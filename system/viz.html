@@ -115,6 +115,7 @@ aside {
   overflow: auto;
 }
 #backlinks h3 { margin: 0 0 8px; font-size: 0.9rem; }
+#coverage { overflow-wrap: anywhere; max-height: 180px; overflow: auto; flex-shrink: 0; }
 #backlinks ul { margin: 0; padding-left: 18px; }
 #backlinks li { margin: 4px 0; }
 #backlinks a { color: var(--accent); cursor: pointer; text-decoration: none; }
@@ -158,6 +159,7 @@ aside {
 <main>
   <div id="cy"></div>
   <aside>
+    <div id="coverage" style="padding:12px"></div>
     <div id="detail"><p class="empty-hint">点击节点查看概念详情</p></div>
     <div id="backlinks"><h3>Cited by</h3><p class="empty-hint">—</p></div>
     <div id="legend"><h3>类型图例</h3></div>
@@ -165,7 +167,6 @@ aside {
 </main>
 <script id="okf-bundle-data" type="application/json">
 {
-  "name": "system OKF",
   "concepts": {
     "DESIGN": {
       "id": "DESIGN",
@@ -173,7 +174,7 @@ aside {
       "title": "系统知识库设计",
       "description": null,
       "tags": [],
-      "body": "# 系统知识库设计\n\n## 版本\n\n版本号表示四层知识库的统一内容发布版本，格式为 `YYYY.MMdd.patch`。版本由维护者人工发布；发布时，四层 `DESIGN.md` 的 `version` 必须同步为同一值。\n\n`system/`：系统层知识编排、架构聚合与应用槽位治理。本文件 = 层根人类入口（契约短表 + 引用）；语义 SSOT ∈ `agent/knowledge/`。\n\n## 阅读顺序\n\n1. [README.md](README.md) — 定位  \n2. 本文 — 本层契约、同步门禁、治理引用  \n3. [knowledge/README.md](knowledge/README.md) — 五视角  \n\n索引：[INDEX-GUIDE.md](INDEX-GUIDE.md) · [index.md](index.md) · [application-slots/](application-slots/README.md) · [knowledge-links.yaml](knowledge-links.yaml)\n\n## 本层契约\n\n| 目录 | 职责 |\n| --- | --- |\n| `knowledge/` | SYS 与实现链 SSOT + 五视角；上层实体只写纯 ID，不建 reference 文件；[`overview/`](knowledge/overview/NAME-overview.md) = 蒸馏缓冲区 |\n| `analysis/` → `features/` → `requirements/` | 系统 SDD；PRD/ASD/TDD ∈ `REQUIREMENT-{IDEA-ID}/`，ASD 列应用承接，DSD 正文归应用；见 [交付入口](requirements/README.md) |\n| `adr/` | 系统层决策 + `CONTEXT.md` |\n| `application-slots/application-{NAME}/` | 应用镜像软链入口 |\n| `knowledge-links.yaml` | parent 一条，为解决方案；child 为应用；键均为 `name` / `label`，不写层前缀 |\n| `TODO-LIST.md` | 烤干未闭合代办（本目录 = `{DOC_DIR}`）；变更溯源用 git。元仓全书仍在仓根 |\n\n路径总则：[knowledge-layout § 四层文档根](../agent/references/knowledge-layout.md#四层文档根) · [§ 文件与目录落点](../agent/references/knowledge-layout.md#文件与目录落点) · [§ overview](../agent/references/knowledge-layout.md#overview) · [§ SDD 与 KNOWLEDGE_TYPE](../agent/references/knowledge-layout.md#sdd-与-knowledge_type)。\n\n## 同步与门禁\n\n1. **docs-link --check / --repair** → 校验/修复 `application-slots/application-{NAME}` 软链\n2. 校核 `knowledge/` 与治理约定  \n3. **本层接收**：在系统侧用 docs-distill 读取应用槽位，写系统 overview；再由系统侧 docs-archive 写本层章节并回写 overview\n4. **进一步上行**：由解决方案侧读取系统槽位，蒸馏到解决方案 overview，再在解决方案侧归档；不直蒸公司\n5. 内容更新遵循各仓 Git 工作流；溯源 `git log` / `git diff`\n\n`DOC_DIR` 与知识层均取接收方，参数见 [distill 工作流](../agent/skills/docs-distill/references/workflow.md#参数与路径)；archive 消费同层 overview，不承担跨层搬运。\n\n全图：[knowledge-layout § 知识流水线](../agent/references/knowledge-layout.md#知识流水线)。跨层无双份主定义；内容更新按各仓 Git 工作流处理；改目录语义先改**本元库模板**再 upgrade。\n\n## 治理引用\n\n| 主题 | 链 |\n| --- | --- |\n| 本层聚焦 / 首次定义 | [knowledge-governance § 系统层](../agent/knowledge/knowledge-governance.md#系统层) |\n| 引用边界 | [knowledge-governance § 业务 knowledge 引用边界](../agent/knowledge/knowledge-governance.md#业务-knowledge-引用边界) |\n| 本层 OKF 模板要点 | [okf-spec § 10.3 system](../agent/knowledge/okf-spec.md#103-system) |\n| 其余语义 | [knowledge-governance](../agent/knowledge/knowledge-governance.md)（四层 · 5A）· [glossary](../agent/knowledge/glossary.md) · [naming-conventions](../agent/knowledge/naming-conventions.md) · [okf-spec](../agent/knowledge/okf-spec.md) · [adr-guidelines](../agent/knowledge/adr-guidelines.md) |",
+      "body": "# 系统知识库设计\n\n## 版本\n\n版本号表示四层知识库的统一内容发布版本，格式为 `YYYY.MMdd.patch`。版本由维护者人工发布；发布时，四层 `DESIGN.md` 的 `version` 必须同步为同一值。\n\n`system/`：系统层知识编排、架构聚合与应用槽位治理。本文件 = 层根人类入口（契约短表 + 引用）；语义 SSOT ∈ `agent/knowledge/`。\n\n## 阅读顺序\n\n1. [README.md](README.md) — 定位  \n2. 本文 — 本层契约、同步门禁、治理引用  \n3. [knowledge/README.md](knowledge/README.md) — 五视角  \n\n索引：[INDEX-GUIDE.md](INDEX-GUIDE.md) · [index.md](index.md) · [application-slots/](application-slots/README.md) · [knowledge-links.yaml](knowledge-links.yaml)\n\n## 本层契约\n\n| 目录 | 职责 |\n| --- | --- |\n| `knowledge/` | SYS 与实现链 SSOT + 五视角；不建上层 reference 文件，引用遵[统一规则](../agent/knowledge/knowledge-reference-rules.md)，SYS 两条上游边保留纯 ID 特例；[`overview/`](knowledge/overview/NAME-overview.md) = 蒸馏缓冲区 |\n| `analysis/` → `features/` → `requirements/` | 系统 SDD；PRD/ASD/TDD ∈ `REQUIREMENT-{IDEA-ID}/`，ASD 列应用承接，DSD 正文归应用；见 [交付入口](requirements/README.md) |\n| `adr/` | 系统层决策 + `CONTEXT.md` |\n| `application-slots/application-{NAME}/` | 应用镜像软链入口 |\n| `knowledge-links.yaml` | parent 一条，为解决方案；child 为应用；键均为 `name` / `label`，不写层前缀 |\n| `TODO-LIST.md` | 烤干未闭合代办（本目录 = `{DOC_DIR}`）；变更溯源用 git。元仓全书仍在仓根 |\n\n路径总则：[knowledge-layout § 四层文档根](../agent/references/knowledge-layout.md#四层文档根) · [§ 文件与目录落点](../agent/references/knowledge-layout.md#文件与目录落点) · [§ overview](../agent/references/knowledge-layout.md#overview) · [§ SDD 与 KNOWLEDGE_TYPE](../agent/references/knowledge-layout.md#sdd-与-knowledge_type)。\n\n## 同步与门禁\n\n验收统一按 [知识校验](../agent/knowledge/knowledge-validation.md) 区分本地、跨库与事实状态；来源关联按 [知识证据](../agent/knowledge/knowledge-evidence.md) 保存。内容版本一致不代表真实实体已兼容，尚未接入的工具能力不得宣称已实现。\n\n1. **docs-link --check / --repair** → 校验/修复 `application-slots/application-{NAME}` 软链\n2. 校核 `knowledge/` 与治理约定  \n3. **本层接收**：在系统侧用 docs-distill 读取应用槽位，写系统 overview；再由系统侧 docs-archive 写本层章节并回写 overview\n4. **进一步上行**：由解决方案侧读取系统槽位，蒸馏到解决方案 overview，再在解决方案侧归档；不直蒸公司\n5. 内容更新遵循各仓 Git 工作流；溯源 `git log` / `git diff`\n\n`DOC_DIR` 与知识层均取接收方，参数见 [distill 工作流](../agent/skills/docs-distill/references/workflow.md#参数与路径)；archive 消费同层 overview，不承担跨层搬运。\n\n全图：[knowledge-layout § 知识流水线](../agent/references/knowledge-layout.md#知识流水线)。跨层无双份主定义；内容更新按各仓 Git 工作流处理；改目录语义先改**本元库模板**再 upgrade。\n\n## 治理引用\n\n| 主题 | 链 |\n| --- | --- |\n| 本层聚焦 / 首次定义 | [knowledge-governance § 系统层](../agent/knowledge/knowledge-governance.md#系统层) |\n| 引用边界 | [knowledge-governance § 业务 knowledge 引用边界](../agent/knowledge/knowledge-governance.md#业务-knowledge-引用边界) |\n| 本层 OKF 模板要点 | [okf-spec § 10.3 system](../agent/knowledge/okf-spec.md#103-system) |\n| 其余语义 | [knowledge-governance](../agent/knowledge/knowledge-governance.md)（四层 · 5A）· [glossary](../agent/knowledge/glossary.md) · [naming-conventions](../agent/knowledge/naming-conventions.md) · [okf-spec](../agent/knowledge/okf-spec.md) · [adr-guidelines](../agent/knowledge/adr-guidelines.md) |",
       "backlinks": [
         "README"
       ]
@@ -223,7 +224,7 @@ aside {
       "tags": [
         "example"
       ],
-      "body": "# 示例系统分析\n\n\u003e **结论**：在本系统内对齐「跨应用状态口径 + 运营异常定位入口」，不扩到跨系统编排与统一视图。  \n\u003e 读者：业务与产品。路径：`system/analysis/`。  \n\u003e 下游：[../features/FEATURE-EXAMPLE.md](../features/FEATURE-EXAMPLE.md)\n\n---\n\n## 1. 背景与目标\n\n### 1.1 业务现状\n\n本系统内多应用共担同一业务对象链路；运营在多应用间切换查状态，缺系统内统一的异常定位入口。\n\n### 1.2 存在问题\n\n应用间状态叫法不一 → 对内解释成本高；异常要跨应用拼证据 → 定位慢。\n\n### 1.3 业务目标\n\n| 目标编号 | 目标 | 度量 | 预期收益 |\n| -------- | ---- | ---- | -------- |\n| G-1 | 本系统内关键状态口径对齐并可追溯 | 高频状态无未解释歧义 | 少内部对账与扯皮 |\n| G-2 | 运营可在系统内单入口定位卡点 | 典型异常定位耗时下降 | 快响应、少跨应用切换 |\n\n---\n\n## 2. 范围与约束\n\n### 2.1 核心场景\n\n运营按业务对象查询 → 看到本系统内各应用关键状态与时间点 → 明确卡点与下一步协作方。\n\n### 2.2 涉及角色\n\n| 用户角色 | 角色描述 | 核心关注点 |\n| -------- | -------- | ---------- |\n| 运营人员 | 异常与时效 | 定位快、证据齐 |\n| 应用业务方 | 本应用环节处理 | 交接清晰、口径一致 |\n| 客服/对内解释 | 对内说明状态 | 话术与系统一致 |\n\n### 2.3 范围边界\n\n#### 范围内（In Scope）\n\n- 本系统内跨应用状态口径对齐与异常定位入口\n- 与本系统 knowledge 五视角可落地的能力边界\n\n#### 范围外（Out of Scope）\n\n- 跨系统编排与统一视图\n- 改各应用原处理规则（本轮只对齐口径与定位呈现）\n\n#### 成功标准\n\n- 运营可在系统内单入口完成典型异常定位\n- 高频状态解释口径一致（业务可验收）\n\n---\n\n## 3. 影响与冲突\n\n### 3.1 影响面\n\n- 运营：少跨应用切换\n- 各应用业务方：状态命名/判定须对齐\n- 对内解释：话术随口径收敛\n\n### 3.2 影响业务能力\n\n| 功能/业务能力 | 影响程度 | 影响类型 | 影响说明 |\n| ------------ | -------- | -------- | -------- |\n| 状态查询 | 高 | 口径调整 | 多应用拼盘 → 系统内统一入口 |\n| 异常定位 | 高 | 追溯增强 | 关键时间点与责任环节提示 |\n| 对内解释 | 中 | 承诺一致性 | 统一词典支撑话术 |\n\n### 3.3 影响传播路径\n\n```text\n[状态查询] → [异常定位] → [应用协作] → [对内解释]\n```\n\n### 3.4 业务冲突\n\n| 冲突编号 | 冲突描述 | 冲突类型 | 严重程度 | 化解方案 | 化解成本 |\n| -------- | -------- | -------- | -------- | -------- | -------- |\n| C-1 | 各应用对同一状态命名/判定不一致 | 规则/数据冲突 | 中 | 系统内统一词典 + 可追溯证据 | 中 |\n\n---\n\n## 4. 思路与方案\n\n### 4.1 解决思路\n\n**结论**：系统内先定状态词典与定位入口，再按高频链路扩展覆盖。跨系统编排与统一视图不在本方案。取舍见 §5.2。\n\n### 4.2 关键约束\n\n| 约束类型 | 约束描述 | 影响 |\n| -------- | -------- | ---- |\n| 业务 | 系统内对外/对内解释须同一词典 | 冲突时以约定优先级 + 证据为准 |\n| 资源 | 优先高频链路与高价值对象 | 不全量一次铺开 |\n| 技术 | 正文不写实现栈；能力限制用业务话术 | 细节待研发确认 |\n| 交付 | 无外部硬截止；每阶段可独立验收 | 节奏由优先级驱动 |\n\n---\n\n## 5. 风险与待定\n\n### 5.1 风险评估\n\n| 风险编号 | 风险描述 | 可能性 | 影响程度 | 应对策略 |\n| -------- | -------- | ------ | -------- | -------- |\n| R-1 | 应用方对词典共识难 | 中 | 中 | 先高频状态，分批扩展 |\n| R-2 | 追溯项不全导致定位仍慢 | 中 | 高 | 明确必填追溯项，分阶段补齐 |\n\n### 5.2 问题决策\n\n| 决策编号 | 决策点 | 影响 | 决策要点 | 状态 |\n| -------- | ------ | ---- | -------- | ---- |\n| Q-1 | 本轮是否扩展到跨系统编排与统一视图 | 范围与成本 | 本轮止于系统内；跨系统编排与统一视图不纳入本轮 | 已决策 |\n| Q-2 | 系统内状态词典的 owner 与变更流程 | 口径稳定性 | 待指定业务 owner 与变更节奏 | 待确认 |\n\n**技术决策索引**：见 [system/adr/CONTEXT.md](../adr/CONTEXT.md)（技术/架构选型不入上表）。\n\n---\n\n## 6. 交付计划\n\n### 6.1 关键里程碑\n\n| 里程碑 | 覆盖范围 | 前置条件 | 交付物 | 验收标准 | 退出条件 |\n| ------ | -------- | -------- | ------ | -------- | -------- |\n| 里程碑-1 | 高频链路状态词典 + 定位入口最小闭环 | Q-1 已决策 | 可验收定位入口 | 典型异常可单入口定位 | 高频状态无未决歧义 |\n| 里程碑-2 | 扩链路与追溯项 | 里程碑-1 退出 | 扩展覆盖 | 约定链路纳入且可验收 | 无阻塞性口径缺口 |\n\n### 6.2 切换方案\n\n| 里程碑 | 试点方式 | 通过标准 | 切换流程 | 回退条件 |\n| ------ | -------- | -------- | -------- | -------- |\n| 里程碑-1 | 选定高频链路试点运营组 | 定位耗时下降；口径争议可控 | 试点通过 → 宣布该链路主用系统入口 | 争议失控或定位不准 → 回退多应用并行查询 |\n\n---\n\n## 7. 附录\n\n### 7.1 术语表\n\n| 术语 | 定义 |\n| ---- | ---- |\n| 状态词典 | 本系统内对同一状态的统一定义与解释 |\n| 定位入口 | 运营在系统内查询业务对象卡点的主入口 |\n\n### 7.2 参考文档\n\n- `system/README.md`\n- `system/features/FEATURE-EXAMPLE.md`\n- `company/domains/DOMAIN-EXAMPLE.md`（域对照）\n\n### 7.3 内部参考（仅供研发接力）\n\n无（示例文档）。\n\n### 7.4 质量自查表 (Self-Check)\n\n- [ ] **结构与占位**：`## 1`–`## 7` 齐全；空节须标「不适用/待补充」\n- [ ] **§1**：§1.1–§1.3 有实质或「不适用」；**G-n** 表含目标/度量/预期收益\n- [ ] **§2**：主路径；§2.3 In/Out + 成功标准\n- [ ] **§3**：与 §3.2 一致；含功能/对外承诺/下游；§3.3 协作链；每 **C-n** 有化解与成本\n- [ ] **§4**：§4.1 可读；§4.2 约束表已填；多方案取舍在 §5.2\n- [ ] **§5**：每 **R-n** 有可能性、影响、应对；**Q-n** 更新（无则「无」）\n- [ ] **§6**：§6.1 含覆盖/前置/交付/验收/退出；§6.2 仅需切换节点；MVP 归 ANALYSIS\n- [ ] **业务可读**：正文无工程标识；技术线索仅 §7.3 且「待研发确认」\n- [ ] **一致性**：与需求、`knowledge/`、领域索引一致或已标盲区\n- [ ] **可追溯**：**G-n**/**C-n**/**R-n**/**Q-n** 可指回；编号连贯\n- [ ] **术语与引用**：§7.1 专用术语；§7.2 已引路径\n- [ ] **格式与元数据**：frontmatter 完整；`id` 与文件名一致",
+      "body": "# 示例系统分析\n\n\u003e **结论**：在本系统内对齐「跨应用状态口径 + 运营异常定位入口」，不扩到跨系统编排与统一视图。  \n\u003e 读者：业务与产品。路径：`system/analysis/`。  \n\u003e 下游：[../features/FEATURE-EXAMPLE.md](../features/FEATURE-EXAMPLE.md)\n\n---\n\n## 1. 背景与目标\n\n### 1.1 业务现状\n\n本系统内多应用共担同一业务对象链路；运营在多应用间切换查状态，缺系统内统一的异常定位入口。\n\n### 1.2 存在问题\n\n应用间状态叫法不一 → 对内解释成本高；异常要跨应用拼证据 → 定位慢。\n\n### 1.3 业务目标\n\n| 目标编号 | 目标 | 度量 | 预期收益 |\n| -------- | ---- | ---- | -------- |\n| G1 | 本系统内关键状态口径对齐并可追溯 | 高频状态无未解释歧义 | 少内部对账与扯皮 |\n| G2 | 运营可在系统内单入口定位卡点 | 典型异常定位耗时下降 | 快响应、少跨应用切换 |\n\n---\n\n## 2. 范围与约束\n\n### 2.1 核心场景\n\n运营按业务对象查询 → 看到本系统内各应用关键状态与时间点 → 明确卡点与下一步协作方。\n\n### 2.2 涉及角色\n\n| 用户角色 | 角色描述 | 核心关注点 |\n| -------- | -------- | ---------- |\n| 运营人员 | 异常与时效 | 定位快、证据齐 |\n| 应用业务方 | 本应用环节处理 | 交接清晰、口径一致 |\n| 客服/对内解释 | 对内说明状态 | 话术与系统一致 |\n\n### 2.3 范围边界\n\n#### 范围内（In Scope）\n\n- 本系统内跨应用状态口径对齐与异常定位入口\n- 与本系统 knowledge 五视角可落地的能力边界\n\n#### 范围外（Out of Scope）\n\n- 跨系统编排与统一视图\n- 改各应用原处理规则（本轮只对齐口径与定位呈现）\n\n#### 成功标准\n\n- 运营可在系统内单入口完成典型异常定位\n- 高频状态解释口径一致（业务可验收）\n\n---\n\n## 3. 影响与冲突\n\n### 3.1 影响面\n\n- 运营：少跨应用切换\n- 各应用业务方：状态命名/判定须对齐\n- 对内解释：话术随口径收敛\n\n### 3.2 影响业务能力\n\n| 功能/业务能力 | 影响程度 | 影响类型 | 影响说明 |\n| ------------ | -------- | -------- | -------- |\n| 状态查询 | 高 | 口径调整 | 多应用拼盘 → 系统内统一入口 |\n| 异常定位 | 高 | 追溯增强 | 关键时间点与责任环节提示 |\n| 对内解释 | 中 | 承诺一致性 | 统一词典支撑话术 |\n\n### 3.3 影响传播路径\n\n```text\n[状态查询] → [异常定位] → [应用协作] → [对内解释]\n```\n\n### 3.4 业务冲突\n\n| 冲突编号 | 冲突描述 | 冲突类型 | 严重程度 | 化解方案 | 化解成本 |\n| -------- | -------- | -------- | -------- | -------- | -------- |\n| C1 | 各应用对同一状态命名/判定不一致 | 规则/数据冲突 | 中 | 系统内统一词典 + 可追溯证据 | 中 |\n\n---\n\n## 4. 思路与方案\n\n### 4.1 解决思路\n\n**结论**：系统内先定状态词典与定位入口，再按高频链路扩展覆盖。跨系统编排与统一视图不在本方案。取舍见 §5.2。\n\n### 4.2 关键约束\n\n| 约束类型 | 约束描述 | 影响 |\n| -------- | -------- | ---- |\n| 业务 | 系统内对外/对内解释须同一词典 | 冲突时以约定优先级 + 证据为准 |\n| 资源 | 优先高频链路与高价值对象 | 不全量一次铺开 |\n| 技术 | 正文不写实现栈；能力限制用业务话术 | 细节待研发确认 |\n| 交付 | 无外部硬截止；每阶段可独立验收 | 节奏由优先级驱动 |\n\n---\n\n## 5. 风险与待定\n\n### 5.1 风险评估\n\n| 风险编号 | 风险描述 | 可能性 | 影响程度 | 应对策略 |\n| -------- | -------- | ------ | -------- | -------- |\n| R1 | 应用方对词典共识难 | 中 | 中 | 先高频状态，分批扩展 |\n| R2 | 追溯项不全导致定位仍慢 | 中 | 高 | 明确必填追溯项，分阶段补齐 |\n\n### 5.2 问题决策\n\n| 决策编号 | 决策点 | 影响 | 决策要点 | 状态 |\n| -------- | ------ | ---- | -------- | ---- |\n| Q1 | 本轮是否扩展到跨系统编排与统一视图 | 范围与成本 | 本轮止于系统内；跨系统编排与统一视图不纳入本轮 | 已决策 |\n| Q2 | 系统内状态词典的 owner 与变更流程 | 口径稳定性 | 待指定业务 owner 与变更节奏 | 待确认 |\n\n**技术决策索引**：见 [system/adr/CONTEXT.md](../adr/CONTEXT.md)（技术/架构选型不入上表）。\n\n---\n\n## 6. 交付计划\n\n### 6.1 关键里程碑\n\n| 里程碑 | 覆盖范围 | 前置条件 | 交付物 | 验收标准 | 退出条件 |\n| ------ | -------- | -------- | ------ | -------- | -------- |\n| 里程碑1 | 高频链路状态词典 + 定位入口最小闭环 | Q1 已决策 | 可验收定位入口 | 典型异常可单入口定位 | 高频状态无未决歧义 |\n| 里程碑2 | 扩链路与追溯项 | 里程碑1 退出 | 扩展覆盖 | 约定链路纳入且可验收 | 无阻塞性口径缺口 |\n\n### 6.2 切换方案\n\n| 里程碑 | 试点方式 | 通过标准 | 切换流程 | 回退条件 |\n| ------ | -------- | -------- | -------- | -------- |\n| 里程碑1 | 选定高频链路试点运营组 | 定位耗时下降；口径争议可控 | 试点通过 → 宣布该链路主用系统入口 | 争议失控或定位不准 → 回退多应用并行查询 |\n\n---\n\n## 7. 附录\n\n### 7.1 术语表\n\n| 术语 | 定义 |\n| ---- | ---- |\n| 状态词典 | 本系统内对同一状态的统一定义与解释 |\n| 定位入口 | 运营在系统内查询业务对象卡点的主入口 |\n\n### 7.2 参考文档\n\n- `system/README.md`\n- `system/features/FEATURE-EXAMPLE.md`\n- `company/domains/DOMAIN-EXAMPLE.md`（域对照）\n\n### 7.3 内部参考（仅供研发接力）\n\n无（示例文档）。\n\n### 7.4 质量自查表 (Self-Check)\n\n- [ ] **结构与占位**：`## 1`–`## 7` 齐全；空节须标「不适用/待补充」\n- [ ] **§1**：§1.1–§1.3 有实质或「不适用」；**Gn** 表含目标/度量/预期收益\n- [ ] **§2**：主路径；§2.3 In/Out + 成功标准\n- [ ] **§3**：与 §3.2 一致；含功能/对外承诺/下游；§3.3 协作链；每 **Cn** 有化解与成本\n- [ ] **§4**：§4.1 可读；§4.2 约束表已填；多方案取舍在 §5.2\n- [ ] **§5**：每 **Rn** 有可能性、影响、应对；**Qn** 更新（无则「无」）\n- [ ] **§6**：§6.1 含覆盖/前置/交付/验收/退出；§6.2 仅需切换节点；MVP 归 ANALYSIS\n- [ ] **业务可读**：正文无工程标识；技术线索仅 §7.3 且「待研发确认」\n- [ ] **一致性**：与需求、`knowledge/`、领域索引一致或已标盲区\n- [ ] **可追溯**：**Gn**/**Cn**/**Rn**/**Qn** 可指回；编号连贯\n- [ ] **术语与引用**：§7.1 专用术语；§7.2 已引路径\n- [ ] **格式与元数据**：frontmatter 完整；`id` 与文件名一致",
       "backlinks": [
         "analysis/README",
         "features/FEATURE-EXAMPLE"
@@ -263,7 +264,7 @@ aside {
       "tags": [
         "example"
       ],
-      "body": "# 示例系统功能特性\n\n\u003e 读者：需求分析师与产品/架构。路径：`system/features/`。\n\u003e 上游：[../analysis/ANALYSIS-EXAMPLE.md](../analysis/ANALYSIS-EXAMPLE.md) §6.1。下游：[../requirements/REQUIREMENT-EXAMPLE/](../requirements/REQUIREMENT-EXAMPLE/README.md)。\n\n## 1. 背景目标\n\n### 1.1 需求背景\n\n- 关联需求分析：`system/analysis/ANALYSIS-EXAMPLE.md`\n- 本系统要收口高频链路的状态口径，并给出运营可单入口定位的能力。\n\n### 1.2 需求目标\n\n| 目标编号 | 目标描述 |\n| -------- | -------- |\n| G-1 | 高频链路状态可按同一口径解释 |\n| G-2 | 运营可依据本系统单入口呈现的证据判断卡点与下一步协作方 |\n\n### 1.3 范围约束\n\n#### 范围与边界\n\n- 范围内：本系统高频链路的状态词典与定位入口\n- 范围外：跨系统编排与统一视图\n\n#### 假设与约束\n\n- 上游 §6.1 的「里程碑-1」覆盖高频链路最小闭环\n\n#### 研究与分析\n\n- 状态歧义来自多应用并行查询；本特性只收本系统入口\n\n## 2. 功能需求\n\n### 概览\n\n本样例上游 §6.1 的里程碑列写的是「里程碑-1」，此处原样抄入。技能常态写法是 `M{n}（短名）`。\n\n| 需求编号 | 需求名称 | 需求概要 | 优先级 | 所属模块 | 所属里程碑 | 关联目标 |\n| -------- | -------- | -------- | ------ | -------- | ---------- | -------- |\n| FR-001 | 统一状态口径与辅助异常定位 | 统一状态解释，呈现链路证据供运营判断卡点与协作方 | P0 | 状态口径与异常定位 | 里程碑-1 | G-1、G-2 |\n\n### FR-001: 统一状态口径与辅助异常定位\n\n**描述**：运营查看高频链路对象时，本系统统一状态解释，并在同一入口呈现各应用的状态、关键时间点、责任环节与协作方。运营据此判断卡点；本轮不自动判定卡点。\n\n**输入**：业务对象标识，以及该对象已进入高频链路；本系统内各应用可提供的状态、关键时间点及对应责任环节与协作方。缺失信息按 BR-003 处理。\n\n**处理逻辑**：\n\n| 规则编号 | 规则名称 | 触发条件 | 执行逻辑 |\n| -------- | -------- | -------- | -------- |\n| BR-001 | 口径统一 | 状态已被词典覆盖且可明确映射 | 按本系统状态词典解释；不得用统一解释掩盖相互冲突的状态证据 |\n| BR-002 | 定位证据呈现 | 运营查询高频链路对象 | 在同一入口展示各应用状态、关键时间点、责任环节与协作方，标明所属应用和环节，供运营判断卡点 |\n| BR-003 | 证据不足提示 | 状态、时间点、责任环节或协作方信息缺失，以及状态冲突、词典未覆盖 | 保留并展示已有信息，逐项标明缺失、冲突或待补内容，提示「证据不足，需人工核实」；不推断缺失内容，不给出确定卡点结论 |\n\n**业务对象**：\n\n| 业务对象 | 操作类型 | 变更说明 | 一致性 / 时效期望 |\n| -------- | -------- | -------- | ----------------- |\n| 链路状态 | 变更 | 展示口径收成一条 | 查询时可见 |\n| 链路定位证据 | 查询 | 汇集状态、时间点、责任环节与协作方，不改各应用原处理规则 | 查询时呈现已有信息与缺口 |\n\n**输出**：可明确映射的统一状态解释，以及按应用和环节关联的定位证据；证据不足时附缺口与人工核实提示。卡点由运营判断。\n\n**异常与边界**：证据不足不阻止已有信息展示，按 BR-003 提示；本轮仅覆盖本系统内的辅助判断，不增加跨系统编排、跨系统统一视图或自动诊断。\n\n**验收标准**：\n\n1. 对证据齐全的典型异常样例，单入口完整呈现各应用状态、关键时间点、责任环节与协作方；运营可据此判断卡点及下一步协作方，与样例预期一致。\n2. 对词典已覆盖且可明确映射的高频状态，统一解释与词典一致；状态冲突不得被静默归并成确定状态。\n3. 分别验证状态、时间点、责任环节或协作方信息缺失，以及状态冲突、词典未覆盖的样例：已有信息仍可见，缺口或冲突标注准确，并提示「证据不足，需人工核实」；不补造缺失内容或自动输出确定卡点。\n\n## 3. 非功能需求\n\n### 3.1 体验与性能\n\n| 维度 | 业务描述 | 备注 |\n| ---- | -------- | ---- |\n| 响应 / 等待感知 | 常规定位查询在可接受等待内可见 | 具体数值由研发共拟 |\n\n### 3.2 可用性与连续性\n\n| 维度 | 业务描述 |\n| ---- | -------- |\n| 服务可用承诺 | 运营值班时段定位入口可用 |\n\n### 3.3 安全与合规\n\n定位结果只给有权查看该业务对象的运营角色。\n\n### 3.4 可追溯与问题定位\n\n状态口径的变更留操作者与时间。\n\n### 3.5 兼容与升级\n\n旧的多应用并行查询在试点通过前可回退。\n\n## 4. 交付计划\n\n### 4.1 MVP 总览\n\n| MVP 阶段 | 核心目标 | 包含需求 | 交付价值 | 预估工期 | 前置依赖 |\n| -------- | -------- | -------- | -------- | -------- | -------- |\n| MVP1（定位入口） | 高频链路状态统一并可单入口辅助定位 | FR-001 | 运营据证据判断卡点，证据不足可识别 | 待共拟 | 无前置 MVP；业务依赖见 §5.1 |\n\n### 4.2 MVP 详细规划\n\n#### MVP1（定位入口）\n\n**目标**：高频链路状态词典与定位入口可验收。\n\n**范围**：\n\n- 功能需求：FR-001\n- 涉及业务流程 / 能力域：状态口径与辅助异常定位\n- 涉及业务对象：链路状态、链路定位证据\n\n**验收标准**：\n\n按 FR-001 的三项验收标准执行，覆盖证据齐全与证据不足样例；不以自动判定卡点作为验收要求。\n\n上述标准验证功能行为；里程碑退出仍须满足上游 ANALYSIS §6.1 的「高频状态无未决歧义」。证据不足或冲突提示测试通过，不豁免交付范围内的该退出条件。\n\n**依赖项**：\n\n- 与运营值班口径在试点前对齐\n- 试点前与运营确认典型异常样例、预期卡点及协作方；证据来源与可用性见 §5.1。\n\n### 4.3 MVP 依赖关系\n\n```text\nMVP1（定位入口）\n```\n\n## 5. 依赖与风险\n\n### 5.1 依赖关系\n\n| 依赖项 | 依赖类型 | 依赖方 | 提供方 | 状态 |\n| ------ | -------- | ------ | ------ | ---- |\n| 高频链路清单 | 功能 | 本系统 | 运营 | 已有 |\n| 各应用状态、关键时间点及责任环节 | 业务证据 | 本系统定位入口 | 本系统内各应用，具体负责人待确认 | 来源及可用性待确认 |\n| 环节协作方对应关系与典型异常验收样例 | 业务口径 | 本系统定位入口 | 运营与相关应用方，具体负责人待确认 | 待确认 |\n\n### 5.2 风险评估\n\n| 风险编号 | 风险描述 | 类型 | 可能性 | 影响 | 应对策略 |\n| -------- | -------- | ---- | ------ | ---- | -------- |\n| R-1 | 试点链路外仍有口径分歧 | 业务 | 中 | 中 | 未覆盖状态标明待补 |\n| R-2 | 定位证据缺失或冲突，无法支持卡点判断 | 业务 | 待评估 | 定位受限 | 按 BR-003 展示已有信息及缺口，人工核实；试点前确认验收样例所需证据 |\n\n## 6. 附录\n\n### 6.1 术语表\n\n| 术语 | 定义 |\n| ---- | ---- |\n| 状态词典 | 本系统内对同一状态的统一定义与解释 |\n\n### 6.2 参考文档\n\n- 上游：`system/analysis/ANALYSIS-EXAMPLE.md`\n- 技术决策索引：`system/adr/CONTEXT.md`\n\n### 6.3 变更历史\n\n| 日期 | 说明 |\n| ---- | ---- |\n| 2026-10-12 | 按六章功能特性模板重写 |\n\n### 6.4 质量自查表 (Self-Check)\n\n- [x] 所属里程碑抄上游 §6.1 原文「里程碑-1」\n- [x] FR-001 只挂 MVP1（定位入口）",
+      "body": "# 示例系统功能特性\n\n\u003e 读者：需求分析师与产品/架构。路径：`system/features/`。\n\u003e 上游：[../analysis/ANALYSIS-EXAMPLE.md](../analysis/ANALYSIS-EXAMPLE.md) §6.1。下游：[../requirements/REQUIREMENT-EXAMPLE/](../requirements/REQUIREMENT-EXAMPLE/README.md)。\n\n## 1. 背景目标\n\n### 1.1 需求背景\n\n- 关联需求分析：`system/analysis/ANALYSIS-EXAMPLE.md`\n- 本系统要收口高频链路的状态口径，并给出运营可单入口定位的能力。\n\n### 1.2 需求目标\n\n| 目标编号 | 目标描述 |\n| -------- | -------- |\n| G1 | 高频链路状态可按同一口径解释 |\n| G2 | 运营可依据本系统单入口呈现的证据判断卡点与下一步协作方 |\n\n### 1.3 范围约束\n\n#### 范围与边界\n\n- 范围内：本系统高频链路的状态词典与定位入口\n- 范围外：跨系统编排与统一视图\n\n#### 假设与约束\n\n- 上游 §6.1 的「里程碑1」覆盖高频链路最小闭环\n\n#### 研究与分析\n\n- 状态歧义来自多应用并行查询；本特性只收本系统入口\n\n## 2. 功能需求\n\n### 概览\n\n本样例上游 §6.1 的里程碑列写的是「里程碑1」，此处原样抄入。技能常态写法是 `M{n}（短名）`。\n\n| 需求编号 | 需求名称 | 需求概要 | 优先级 | 所属模块 | 所属里程碑 | 关联目标 |\n| -------- | -------- | -------- | ------ | -------- | ---------- | -------- |\n| FR-001 | 统一状态口径与辅助异常定位 | 统一状态解释，呈现链路证据供运营判断卡点与协作方 | P0 | 状态口径与异常定位 | 里程碑1 | G1、G2 |\n\n### FR-001: 统一状态口径与辅助异常定位\n\n**描述**：运营查看高频链路对象时，本系统统一状态解释，并在同一入口呈现各应用的状态、关键时间点、责任环节与协作方。运营据此判断卡点；本轮不自动判定卡点。\n\n**输入**：业务对象标识，以及该对象已进入高频链路；本系统内各应用可提供的状态、关键时间点及对应责任环节与协作方。缺失信息按 BR-003 处理。\n\n**处理逻辑**：\n\n| 规则编号 | 规则名称 | 触发条件 | 执行逻辑 |\n| -------- | -------- | -------- | -------- |\n| BR-001 | 口径统一 | 状态已被词典覆盖且可明确映射 | 按本系统状态词典解释；不得用统一解释掩盖相互冲突的状态证据 |\n| BR-002 | 定位证据呈现 | 运营查询高频链路对象 | 在同一入口展示各应用状态、关键时间点、责任环节与协作方，标明所属应用和环节，供运营判断卡点 |\n| BR-003 | 证据不足提示 | 状态、时间点、责任环节或协作方信息缺失，以及状态冲突、词典未覆盖 | 保留并展示已有信息，逐项标明缺失、冲突或待补内容，提示「证据不足，需人工核实」；不推断缺失内容，不给出确定卡点结论 |\n\n**业务对象**：\n\n| 业务对象 | 操作类型 | 变更说明 | 一致性 / 时效期望 |\n| -------- | -------- | -------- | ----------------- |\n| 链路状态 | 变更 | 展示口径收成一条 | 查询时可见 |\n| 链路定位证据 | 查询 | 汇集状态、时间点、责任环节与协作方，不改各应用原处理规则 | 查询时呈现已有信息与缺口 |\n\n**输出**：可明确映射的统一状态解释，以及按应用和环节关联的定位证据；证据不足时附缺口与人工核实提示。卡点由运营判断。\n\n**异常与边界**：证据不足不阻止已有信息展示，按 BR-003 提示；本轮仅覆盖本系统内的辅助判断，不增加跨系统编排、跨系统统一视图或自动诊断。\n\n**验收标准**：\n\n1. 对证据齐全的典型异常样例，单入口完整呈现各应用状态、关键时间点、责任环节与协作方；运营可据此判断卡点及下一步协作方，与样例预期一致。\n2. 对词典已覆盖且可明确映射的高频状态，统一解释与词典一致；状态冲突不得被静默归并成确定状态。\n3. 分别验证状态、时间点、责任环节或协作方信息缺失，以及状态冲突、词典未覆盖的样例：已有信息仍可见，缺口或冲突标注准确，并提示「证据不足，需人工核实」；不补造缺失内容或自动输出确定卡点。\n\n## 3. 非功能需求\n\n### 3.1 体验与性能\n\n| 维度 | 业务描述 | 备注 |\n| ---- | -------- | ---- |\n| 响应 / 等待感知 | 常规定位查询在可接受等待内可见 | 具体数值由研发共拟 |\n\n### 3.2 可用性与连续性\n\n| 维度 | 业务描述 |\n| ---- | -------- |\n| 服务可用承诺 | 运营值班时段定位入口可用 |\n\n### 3.3 安全与合规\n\n定位结果只给有权查看该业务对象的运营角色。\n\n### 3.4 可追溯与问题定位\n\n状态口径的变更留操作者与时间。\n\n### 3.5 兼容与升级\n\n旧的多应用并行查询在试点通过前可回退。\n\n## 4. 交付计划\n\n### 4.1 MVP 总览\n\n| MVP 阶段 | 核心目标 | 包含需求 | 交付价值 | 预估工期 | 前置依赖 |\n| -------- | -------- | -------- | -------- | -------- | -------- |\n| MVP1（定位入口） | 高频链路状态统一并可单入口辅助定位 | FR-001 | 运营据证据判断卡点，证据不足可识别 | 待共拟 | 无前置 MVP；业务依赖见 §5.1 |\n\n### 4.2 MVP 详细规划\n\n#### MVP1（定位入口）\n\n**目标**：高频链路状态词典与定位入口可验收。\n\n**范围**：\n\n- 功能需求：FR-001\n- 涉及业务流程 / 能力域：状态口径与辅助异常定位\n- 涉及业务对象：链路状态、链路定位证据\n\n**验收标准**：\n\n按 FR-001 的三项验收标准执行，覆盖证据齐全与证据不足样例；不以自动判定卡点作为验收要求。\n\n上述标准验证功能行为；里程碑退出仍须满足上游 ANALYSIS §6.1 的「高频状态无未决歧义」。证据不足或冲突提示测试通过，不豁免交付范围内的该退出条件。\n\n**依赖项**：\n\n- 与运营值班口径在试点前对齐\n- 试点前与运营确认典型异常样例、预期卡点及协作方；证据来源与可用性见 §5.1。\n\n### 4.3 MVP 依赖关系\n\n```text\nMVP1（定位入口）\n```\n\n## 5. 依赖与风险\n\n### 5.1 依赖关系\n\n| 依赖项 | 依赖类型 | 依赖方 | 提供方 | 状态 |\n| ------ | -------- | ------ | ------ | ---- |\n| 高频链路清单 | 功能 | 本系统 | 运营 | 已有 |\n| 各应用状态、关键时间点及责任环节 | 业务证据 | 本系统定位入口 | 本系统内各应用，具体负责人待确认 | 来源及可用性待确认 |\n| 环节协作方对应关系与典型异常验收样例 | 业务口径 | 本系统定位入口 | 运营与相关应用方，具体负责人待确认 | 待确认 |\n\n### 5.2 风险评估\n\n| 风险编号 | 风险描述 | 类型 | 可能性 | 影响 | 应对策略 |\n| -------- | -------- | ---- | ------ | ---- | -------- |\n| R1 | 试点链路外仍有口径分歧 | 业务 | 中 | 中 | 未覆盖状态标明待补 |\n| R2 | 定位证据缺失或冲突，无法支持卡点判断 | 业务 | 待评估 | 定位受限 | 按 BR-003 展示已有信息及缺口，人工核实；试点前确认验收样例所需证据 |\n\n## 6. 附录\n\n### 6.1 术语表\n\n| 术语 | 定义 |\n| ---- | ---- |\n| 状态词典 | 本系统内对同一状态的统一定义与解释 |\n\n### 6.2 参考文档\n\n- 上游：`system/analysis/ANALYSIS-EXAMPLE.md`\n- 技术决策索引：`system/adr/CONTEXT.md`\n\n### 6.3 变更历史\n\n| 日期 | 说明 |\n| ---- | ---- |\n| 2026-10-12 | 按六章功能特性模板重写 |\n\n### 6.4 质量自查表 (Self-Check)\n\n- [x] 所属里程碑抄上游 §6.1 原文「里程碑1」\n- [x] FR-001 只挂 MVP1（定位入口）",
       "backlinks": [
         "analysis/ANALYSIS-EXAMPLE",
         "features/README",
@@ -330,7 +331,11 @@ aside {
       "backlinks": [
         "knowledge/application/README",
         "knowledge/application/SYS-EXAMPLE/APP-EXAMPLE/APP-EXAMPLE"
-      ]
+      ],
+      "fullIdentity": "SYS-EXAMPLE",
+      "identityStatus": "PASS",
+      "sourceRoot": "/Users/only/workspaces/ai-knowledge/system",
+      "external": false
     },
     "knowledge/application/SYS-EXAMPLE/APP-EXAMPLE/APP-EXAMPLE": {
       "id": "knowledge/application/SYS-EXAMPLE/APP-EXAMPLE/APP-EXAMPLE",
@@ -348,7 +353,11 @@ aside {
         "knowledge/application/SYS-EXAMPLE/SYS-EXAMPLE",
         "knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BC-EXAMPLE/BC-EXAMPLE",
         "knowledge/data/MDG-EXAMPLE/DS-EXAMPLE/DS-EXAMPLE"
-      ]
+      ],
+      "fullIdentity": "APP-EXAMPLE",
+      "identityStatus": "PASS",
+      "sourceRoot": "/Users/only/workspaces/ai-knowledge/system",
+      "external": false
     },
     "knowledge/application/SYS-EXAMPLE/APP-EXAMPLE/MS-EXAMPLE/MS-EXAMPLE": {
       "id": "knowledge/application/SYS-EXAMPLE/APP-EXAMPLE/MS-EXAMPLE/MS-EXAMPLE",
@@ -364,7 +373,11 @@ aside {
         "knowledge/application/README",
         "knowledge/application/SYS-EXAMPLE/APP-EXAMPLE/APP-EXAMPLE",
         "knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BC-EXAMPLE/AGG-EXAMPLE/AGG-EXAMPLE"
-      ]
+      ],
+      "fullIdentity": "APP-EXAMPLE/MS-EXAMPLE",
+      "identityStatus": "PASS",
+      "sourceRoot": "/Users/only/workspaces/ai-knowledge/system",
+      "external": false
     },
     "knowledge/application/chapters/application-architecture": {
       "id": "knowledge/application/chapters/application-architecture",
@@ -473,7 +486,11 @@ aside {
       "backlinks": [
         "knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BC-EXAMPLE/BC-EXAMPLE",
         "knowledge/business/README"
-      ]
+      ],
+      "fullIdentity": "BSD-EXAMPLE-L3",
+      "identityStatus": "PASS",
+      "sourceRoot": "/Users/only/workspaces/ai-knowledge/system",
+      "external": false
     },
     "knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BC-EXAMPLE/BC-EXAMPLE": {
       "id": "knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BC-EXAMPLE/BC-EXAMPLE",
@@ -491,7 +508,11 @@ aside {
         "knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BSD-EXAMPLE-L3",
         "knowledge/business/README",
         "knowledge/product/PD-EXAMPLE/PM-EXAMPLE/PM-EXAMPLE"
-      ]
+      ],
+      "fullIdentity": "BC-EXAMPLE",
+      "identityStatus": "PASS",
+      "sourceRoot": "/Users/only/workspaces/ai-knowledge/system",
+      "external": false
     },
     "knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BC-EXAMPLE/AGG-EXAMPLE/AB-EXAMPLE": {
       "id": "knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BC-EXAMPLE/AGG-EXAMPLE/AB-EXAMPLE",
@@ -507,7 +528,11 @@ aside {
         "knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BC-EXAMPLE/AGG-EXAMPLE/AGG-EXAMPLE",
         "knowledge/business/README",
         "knowledge/product/PD-EXAMPLE/PM-EXAMPLE/FT-EXAMPLE/FR-EXAMPLE/UC-EXAMPLE"
-      ]
+      ],
+      "fullIdentity": "AB-EXAMPLE",
+      "identityStatus": "PASS",
+      "sourceRoot": "/Users/only/workspaces/ai-knowledge/system",
+      "external": false
     },
     "knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BC-EXAMPLE/AGG-EXAMPLE/AGG-EXAMPLE": {
       "id": "knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BC-EXAMPLE/AGG-EXAMPLE/AGG-EXAMPLE",
@@ -525,7 +550,11 @@ aside {
         "knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BC-EXAMPLE/BC-EXAMPLE",
         "knowledge/business/README",
         "knowledge/data/MDG-EXAMPLE/DS-EXAMPLE/ENT-EXAMPLE"
-      ]
+      ],
+      "fullIdentity": "AGG-EXAMPLE",
+      "identityStatus": "PASS",
+      "sourceRoot": "/Users/only/workspaces/ai-knowledge/system",
+      "external": false
     },
     "knowledge/business/chapters/business-capability-map": {
       "id": "knowledge/business/chapters/business-capability-map",
@@ -605,7 +634,11 @@ aside {
         "knowledge/application/SYS-EXAMPLE/APP-EXAMPLE/APP-EXAMPLE",
         "knowledge/data/MDG-EXAMPLE/DS-EXAMPLE/ENT-EXAMPLE",
         "knowledge/data/README"
-      ]
+      ],
+      "fullIdentity": "DS-EXAMPLE",
+      "identityStatus": "PASS",
+      "sourceRoot": "/Users/only/workspaces/ai-knowledge/system",
+      "external": false
     },
     "knowledge/data/MDG-EXAMPLE/DS-EXAMPLE/ENT-EXAMPLE": {
       "id": "knowledge/data/MDG-EXAMPLE/DS-EXAMPLE/ENT-EXAMPLE",
@@ -621,7 +654,11 @@ aside {
         "knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BC-EXAMPLE/AGG-EXAMPLE/AGG-EXAMPLE",
         "knowledge/data/MDG-EXAMPLE/DS-EXAMPLE/DS-EXAMPLE",
         "knowledge/data/README"
-      ]
+      ],
+      "fullIdentity": "ENT-EXAMPLE",
+      "identityStatus": "PASS",
+      "sourceRoot": "/Users/only/workspaces/ai-knowledge/system",
+      "external": false
     },
     "knowledge/data/chapters/data-model": {
       "id": "knowledge/data/chapters/data-model",
@@ -713,7 +750,11 @@ aside {
         "knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BC-EXAMPLE/BC-EXAMPLE",
         "knowledge/product/PD-EXAMPLE/PM-EXAMPLE/FT-EXAMPLE/FT-EXAMPLE",
         "knowledge/product/README"
-      ]
+      ],
+      "fullIdentity": "PM-EXAMPLE",
+      "identityStatus": "PASS",
+      "sourceRoot": "/Users/only/workspaces/ai-knowledge/system",
+      "external": false
     },
     "knowledge/product/PD-EXAMPLE/PM-EXAMPLE/FT-EXAMPLE/FT-EXAMPLE": {
       "id": "knowledge/product/PD-EXAMPLE/PM-EXAMPLE/FT-EXAMPLE/FT-EXAMPLE",
@@ -729,7 +770,11 @@ aside {
         "knowledge/product/PD-EXAMPLE/PM-EXAMPLE/FT-EXAMPLE/FR-EXAMPLE/FR-EXAMPLE",
         "knowledge/product/PD-EXAMPLE/PM-EXAMPLE/PM-EXAMPLE",
         "knowledge/product/README"
-      ]
+      ],
+      "fullIdentity": "FT-EXAMPLE",
+      "identityStatus": "PASS",
+      "sourceRoot": "/Users/only/workspaces/ai-knowledge/system",
+      "external": false
     },
     "knowledge/product/PD-EXAMPLE/PM-EXAMPLE/FT-EXAMPLE/FR-EXAMPLE/BR-EXAMPLE": {
       "id": "knowledge/product/PD-EXAMPLE/PM-EXAMPLE/FT-EXAMPLE/FR-EXAMPLE/BR-EXAMPLE",
@@ -744,7 +789,11 @@ aside {
       "backlinks": [
         "knowledge/product/PD-EXAMPLE/PM-EXAMPLE/FT-EXAMPLE/FR-EXAMPLE/FR-EXAMPLE",
         "knowledge/product/README"
-      ]
+      ],
+      "fullIdentity": "BR-EXAMPLE",
+      "identityStatus": "PASS",
+      "sourceRoot": "/Users/only/workspaces/ai-knowledge/system",
+      "external": false
     },
     "knowledge/product/PD-EXAMPLE/PM-EXAMPLE/FT-EXAMPLE/FR-EXAMPLE/FR-EXAMPLE": {
       "id": "knowledge/product/PD-EXAMPLE/PM-EXAMPLE/FT-EXAMPLE/FR-EXAMPLE/FR-EXAMPLE",
@@ -761,7 +810,11 @@ aside {
         "knowledge/product/PD-EXAMPLE/PM-EXAMPLE/FT-EXAMPLE/FR-EXAMPLE/UC-EXAMPLE",
         "knowledge/product/PD-EXAMPLE/PM-EXAMPLE/FT-EXAMPLE/FT-EXAMPLE",
         "knowledge/product/README"
-      ]
+      ],
+      "fullIdentity": "FR-EXAMPLE",
+      "identityStatus": "PASS",
+      "sourceRoot": "/Users/only/workspaces/ai-knowledge/system",
+      "external": false
     },
     "knowledge/product/PD-EXAMPLE/PM-EXAMPLE/FT-EXAMPLE/FR-EXAMPLE/UC-EXAMPLE": {
       "id": "knowledge/product/PD-EXAMPLE/PM-EXAMPLE/FT-EXAMPLE/FR-EXAMPLE/UC-EXAMPLE",
@@ -777,7 +830,11 @@ aside {
         "knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BC-EXAMPLE/AGG-EXAMPLE/AB-EXAMPLE",
         "knowledge/product/PD-EXAMPLE/PM-EXAMPLE/FT-EXAMPLE/FR-EXAMPLE/FR-EXAMPLE",
         "knowledge/product/README"
-      ]
+      ],
+      "fullIdentity": "UC-EXAMPLE",
+      "identityStatus": "PASS",
+      "sourceRoot": "/Users/only/workspaces/ai-knowledge/system",
+      "external": false
     },
     "knowledge/product/chapters/product-architecture": {
       "id": "knowledge/product/chapters/product-architecture",
@@ -1719,8 +1776,212 @@ aside {
     {
       "source": "requirements/REQUIREMENT-EXAMPLE/MVP-Phase-1/README",
       "target": "requirements/REQUIREMENT-EXAMPLE/MVP-Phase-1/ASD-EXAMPLE-1"
+    },
+    {
+      "source": "knowledge/application/SYS-EXAMPLE/SYS-EXAMPLE",
+      "target": "knowledge/application/SYS-EXAMPLE/APP-EXAMPLE/APP-EXAMPLE",
+      "relation": "implemented_by",
+      "status": "PASS"
+    },
+    {
+      "source": "knowledge/application/SYS-EXAMPLE/APP-EXAMPLE/APP-EXAMPLE",
+      "target": "knowledge/application/SYS-EXAMPLE/SYS-EXAMPLE",
+      "relation": "implements_to",
+      "status": "PASS"
+    },
+    {
+      "source": "knowledge/application/SYS-EXAMPLE/APP-EXAMPLE/APP-EXAMPLE",
+      "target": "knowledge/application/SYS-EXAMPLE/APP-EXAMPLE/MS-EXAMPLE/MS-EXAMPLE",
+      "relation": "implemented_by",
+      "status": "PASS"
+    },
+    {
+      "source": "knowledge/application/SYS-EXAMPLE/APP-EXAMPLE/APP-EXAMPLE",
+      "target": "knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BC-EXAMPLE/BC-EXAMPLE",
+      "relation": "supports_to",
+      "status": "PASS"
+    },
+    {
+      "source": "knowledge/application/SYS-EXAMPLE/APP-EXAMPLE/APP-EXAMPLE",
+      "target": "knowledge/data/MDG-EXAMPLE/DS-EXAMPLE/DS-EXAMPLE",
+      "relation": "uses_to",
+      "status": "PASS"
+    },
+    {
+      "source": "knowledge/application/SYS-EXAMPLE/APP-EXAMPLE/MS-EXAMPLE/MS-EXAMPLE",
+      "target": "knowledge/application/SYS-EXAMPLE/APP-EXAMPLE/APP-EXAMPLE",
+      "relation": "implements_to",
+      "status": "PASS"
+    },
+    {
+      "source": "knowledge/application/SYS-EXAMPLE/APP-EXAMPLE/MS-EXAMPLE/MS-EXAMPLE",
+      "target": "knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BC-EXAMPLE/AGG-EXAMPLE/AGG-EXAMPLE",
+      "relation": "maps_to",
+      "status": "PASS"
+    },
+    {
+      "source": "knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BSD-EXAMPLE-L3",
+      "target": "knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BC-EXAMPLE/BC-EXAMPLE",
+      "relation": "implemented_by",
+      "status": "PASS"
+    },
+    {
+      "source": "knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BC-EXAMPLE/BC-EXAMPLE",
+      "target": "knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BSD-EXAMPLE-L3",
+      "relation": "implements_to",
+      "status": "PASS"
+    },
+    {
+      "source": "knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BC-EXAMPLE/BC-EXAMPLE",
+      "target": "knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BC-EXAMPLE/AGG-EXAMPLE/AGG-EXAMPLE",
+      "relation": "implemented_by",
+      "status": "PASS"
+    },
+    {
+      "source": "knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BC-EXAMPLE/BC-EXAMPLE",
+      "target": "knowledge/application/SYS-EXAMPLE/APP-EXAMPLE/APP-EXAMPLE",
+      "relation": "supported_by",
+      "status": "PASS"
+    },
+    {
+      "source": "knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BC-EXAMPLE/BC-EXAMPLE",
+      "target": "knowledge/product/PD-EXAMPLE/PM-EXAMPLE/PM-EXAMPLE",
+      "relation": "mapped_by",
+      "status": "PASS"
+    },
+    {
+      "source": "knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BC-EXAMPLE/AGG-EXAMPLE/AB-EXAMPLE",
+      "target": "knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BC-EXAMPLE/AGG-EXAMPLE/AGG-EXAMPLE",
+      "relation": "implements_to",
+      "status": "PASS"
+    },
+    {
+      "source": "knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BC-EXAMPLE/AGG-EXAMPLE/AB-EXAMPLE",
+      "target": "knowledge/product/PD-EXAMPLE/PM-EXAMPLE/FT-EXAMPLE/FR-EXAMPLE/UC-EXAMPLE",
+      "relation": "mapped_by",
+      "status": "PASS"
+    },
+    {
+      "source": "knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BC-EXAMPLE/AGG-EXAMPLE/AGG-EXAMPLE",
+      "target": "knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BC-EXAMPLE/BC-EXAMPLE",
+      "relation": "implements_to",
+      "status": "PASS"
+    },
+    {
+      "source": "knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BC-EXAMPLE/AGG-EXAMPLE/AGG-EXAMPLE",
+      "target": "knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BC-EXAMPLE/AGG-EXAMPLE/AB-EXAMPLE",
+      "relation": "implemented_by",
+      "status": "PASS"
+    },
+    {
+      "source": "knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BC-EXAMPLE/AGG-EXAMPLE/AGG-EXAMPLE",
+      "target": "knowledge/application/SYS-EXAMPLE/APP-EXAMPLE/MS-EXAMPLE/MS-EXAMPLE",
+      "relation": "mapped_by",
+      "status": "PASS"
+    },
+    {
+      "source": "knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BC-EXAMPLE/AGG-EXAMPLE/AGG-EXAMPLE",
+      "target": "knowledge/data/MDG-EXAMPLE/DS-EXAMPLE/ENT-EXAMPLE",
+      "relation": "mapped_by",
+      "status": "PASS"
+    },
+    {
+      "source": "knowledge/data/MDG-EXAMPLE/DS-EXAMPLE/DS-EXAMPLE",
+      "target": "knowledge/data/MDG-EXAMPLE/DS-EXAMPLE/ENT-EXAMPLE",
+      "relation": "implemented_by",
+      "status": "PASS"
+    },
+    {
+      "source": "knowledge/data/MDG-EXAMPLE/DS-EXAMPLE/DS-EXAMPLE",
+      "target": "knowledge/application/SYS-EXAMPLE/APP-EXAMPLE/APP-EXAMPLE",
+      "relation": "used_by",
+      "status": "PASS"
+    },
+    {
+      "source": "knowledge/data/MDG-EXAMPLE/DS-EXAMPLE/ENT-EXAMPLE",
+      "target": "knowledge/data/MDG-EXAMPLE/DS-EXAMPLE/DS-EXAMPLE",
+      "relation": "implements_to",
+      "status": "PASS"
+    },
+    {
+      "source": "knowledge/data/MDG-EXAMPLE/DS-EXAMPLE/ENT-EXAMPLE",
+      "target": "knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BC-EXAMPLE/AGG-EXAMPLE/AGG-EXAMPLE",
+      "relation": "maps_to",
+      "status": "PASS"
+    },
+    {
+      "source": "knowledge/product/PD-EXAMPLE/PM-EXAMPLE/PM-EXAMPLE",
+      "target": "knowledge/product/PD-EXAMPLE/PM-EXAMPLE/FT-EXAMPLE/FT-EXAMPLE",
+      "relation": "implemented_by",
+      "status": "PASS"
+    },
+    {
+      "source": "knowledge/product/PD-EXAMPLE/PM-EXAMPLE/PM-EXAMPLE",
+      "target": "knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BC-EXAMPLE/BC-EXAMPLE",
+      "relation": "maps_to",
+      "status": "PASS"
+    },
+    {
+      "source": "knowledge/product/PD-EXAMPLE/PM-EXAMPLE/FT-EXAMPLE/FT-EXAMPLE",
+      "target": "knowledge/product/PD-EXAMPLE/PM-EXAMPLE/PM-EXAMPLE",
+      "relation": "implements_to",
+      "status": "PASS"
+    },
+    {
+      "source": "knowledge/product/PD-EXAMPLE/PM-EXAMPLE/FT-EXAMPLE/FT-EXAMPLE",
+      "target": "knowledge/product/PD-EXAMPLE/PM-EXAMPLE/FT-EXAMPLE/FR-EXAMPLE/FR-EXAMPLE",
+      "relation": "implemented_by",
+      "status": "PASS"
+    },
+    {
+      "source": "knowledge/product/PD-EXAMPLE/PM-EXAMPLE/FT-EXAMPLE/FR-EXAMPLE/BR-EXAMPLE",
+      "target": "knowledge/product/PD-EXAMPLE/PM-EXAMPLE/FT-EXAMPLE/FR-EXAMPLE/FR-EXAMPLE",
+      "relation": "implements_to",
+      "status": "PASS"
+    },
+    {
+      "source": "knowledge/product/PD-EXAMPLE/PM-EXAMPLE/FT-EXAMPLE/FR-EXAMPLE/FR-EXAMPLE",
+      "target": "knowledge/product/PD-EXAMPLE/PM-EXAMPLE/FT-EXAMPLE/FT-EXAMPLE",
+      "relation": "implements_to",
+      "status": "PASS"
+    },
+    {
+      "source": "knowledge/product/PD-EXAMPLE/PM-EXAMPLE/FT-EXAMPLE/FR-EXAMPLE/FR-EXAMPLE",
+      "target": "knowledge/product/PD-EXAMPLE/PM-EXAMPLE/FT-EXAMPLE/FR-EXAMPLE/UC-EXAMPLE",
+      "relation": "implemented_by",
+      "status": "PASS"
+    },
+    {
+      "source": "knowledge/product/PD-EXAMPLE/PM-EXAMPLE/FT-EXAMPLE/FR-EXAMPLE/FR-EXAMPLE",
+      "target": "knowledge/product/PD-EXAMPLE/PM-EXAMPLE/FT-EXAMPLE/FR-EXAMPLE/BR-EXAMPLE",
+      "relation": "implemented_by",
+      "status": "PASS"
+    },
+    {
+      "source": "knowledge/product/PD-EXAMPLE/PM-EXAMPLE/FT-EXAMPLE/FR-EXAMPLE/UC-EXAMPLE",
+      "target": "knowledge/product/PD-EXAMPLE/PM-EXAMPLE/FT-EXAMPLE/FR-EXAMPLE/FR-EXAMPLE",
+      "relation": "implements_to",
+      "status": "PASS"
+    },
+    {
+      "source": "knowledge/product/PD-EXAMPLE/PM-EXAMPLE/FT-EXAMPLE/FR-EXAMPLE/UC-EXAMPLE",
+      "target": "knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BC-EXAMPLE/AGG-EXAMPLE/AB-EXAMPLE",
+      "relation": "maps_to",
+      "status": "PASS"
     }
   ],
+  "coverage": [
+    {
+      "root": "/Users/only/workspaces/ai-knowledge/system",
+      "layer": "system",
+      "status": "PASS",
+      "purpose": "consumer"
+    }
+  ],
+  "consumption": [],
+  "issues": [],
+  "coverageNote": "仅汇总当前库、显式消费库及已登记 child 的已读取声明；不可读库待核实，不代表全联邦消费清单。",
+  "name": "system OKF",
   "types": [
     "ASD",
     "Ability",
@@ -1780,6 +2041,10 @@ aside {
   const bundle = JSON.parse(document.getElementById('okf-bundle-data').textContent);
   const concepts = bundle.concepts;
   const typeColors = bundle.typeColors || {};
+  const coverage = document.getElementById('coverage');
+  coverage.appendChild(textElement('p', bundle.coverageNote || ''));
+  (bundle.coverage || []).forEach(c => coverage.appendChild(textElement('div', c.status + ' · ' + (c.purpose === 'consumer' ? '声明扫描' : '目标定位') + ' · ' + c.root)));
+  (bundle.issues || []).forEach(i => coverage.appendChild(textElement('div', i.status + ' · ' + i.evidence)));
   let cy = null;
   let selectedId = null;
 
@@ -1819,14 +2084,14 @@ aside {
         type: c.type || 'unknown',
         title: c.title,
         tags: (c.tags || []).join(' '),
-        searchText: [c.id, c.title, ...(c.tags || [])].join(' ').toLowerCase(),
+        searchText: [c.id, c.fullIdentity || "", c.title, ...(c.tags || [])].join(' ').toLowerCase(),
       },
     }));
     const nodeIds = new Set(nodes.map(n => n.data.id));
     const edges = bundle.edges
       .filter(e => nodeIds.has(e.source) && nodeIds.has(e.target))
       .map((e, i) => ({
-        data: { id: 'e' + i, source: e.source, target: e.target },
+        data: { id: 'e' + i, source: e.source, target: e.target, relation: e.derived ? '消费 · ' + e.status : (e.relation || '') },
       }));
     return nodes.concat(edges);
   }
@@ -1876,6 +2141,11 @@ aside {
         selector: 'edge',
         style: {
           width: 1.2,
+          label: 'data(relation)',
+          color: '#c9d1d9',
+          'text-background-color': '#0d1117',
+          'text-background-opacity': 0.85,
+          'font-size': 9,
           'line-color': '#3d4f66',
           'target-arrow-color': '#3d4f66',
           'target-arrow-shape': 'triangle',
@@ -2006,7 +2276,7 @@ aside {
     }
     const desc = c.description != null && c.description !== '' ? String(c.description) : '—';
     const meta = textElement('div', '', 'meta');
-    [['ID:', c.id], ['Type:', c.type || '—'], ['Description:', desc]].forEach(([label, value]) => {
+    [['Identity:', c.fullIdentity || '待核实'], ['Status:', c.identityStatus || '未执行'], ['ID:', c.id], ['Type:', c.type || '—'], ['Description:', desc]].forEach(([label, value]) => {
       const row = document.createElement('div');
       row.append(textElement('strong', label), document.createTextNode(' ' + value));
       meta.appendChild(row);
@@ -2017,6 +2287,10 @@ aside {
     const body = textElement('div', '', 'body');
     renderMarkdown(body, c.body || '');
     detail.replaceChildren(textElement('h2', c.title || c.id), meta, tags, body);
+    if (c.consumers && c.consumers.length) {
+      detail.appendChild(textElement('h3', '已读取的消费方'));
+      c.consumers.forEach(x => detail.appendChild(textElement('p', x.identity + ' · ' + x.status + ' · ' + x.sourceRoot)));
+    }
     body.addEventListener('click', e => {
       const a = e.target.closest('a');
       if (!a) return;

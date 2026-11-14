@@ -30,4 +30,4 @@ level: 2
 
 ## 依据与证据
 
-[../../../chapters/business-domain-division.md](../../../chapters/business-domain-division.md#二级子域)（示例）
+[../../chapters/business-domain-division.md](../../chapters/business-domain-division.md#二级子域)（示例）

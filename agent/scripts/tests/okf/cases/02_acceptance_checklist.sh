@@ -70,9 +70,13 @@ grep -q 'knowledge/business/README.md' "$ki" || {
   exit 1
 }
 
-grep -q 'INDEX-GUIDE.md' "$nav" || {
-  echo "knowledge/index.md 应链到 ../INDEX-GUIDE.md" >&2
+grep -q 'INDEX-GUIDE 第四章' "$nav" || {
+  echo "knowledge/index.md 应说明 INDEX-GUIDE 第四章导航" >&2
   exit 1
 }
+if grep -Eq '\[[^]]*\]\(\.\./INDEX-GUIDE\.md([#)]|\))' "$nav"; then
+  echo "knowledge/index.md 不得 Markdown 链接知识目录外的 INDEX-GUIDE.md" >&2
+  exit 1
+fi
 
 echo "[OK] acceptance checklist (concepts=$count, okf_version, no *-entities.md, INDEX-GUIDE nav block)"

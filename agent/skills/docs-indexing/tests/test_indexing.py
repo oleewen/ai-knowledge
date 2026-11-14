@@ -19,6 +19,9 @@ if not Path(BASH).exists():
     BASH = shutil.which("bash") or "bash"
 SCRIPT = SKILL / "scripts/indexing.sh"
 ANCHOR = SKILL / "scripts/indexing_log.py"
+TEST_COPY_IGNORE = shutil.ignore_patterns(
+    "__pycache__", "*.pyc", "*.pyo", ".pytest_cache", ".hypothesis"
+)
 
 LIST_FENCE_ANCHOR_EXAMPLES = (
     ("ordered continuation", b"1. Example\n\n    ```html\n"
@@ -272,8 +275,8 @@ class IndexingTest(unittest.TestCase):
 
     def test_installed_layout_uses_its_shared_library(self):
         installed = self.base / "installed agent"
-        shutil.copytree(SKILL / "scripts", installed / "skills/docs-indexing/scripts")
-        shutil.copytree(AGENT_HOME / "scripts/lib", installed / "scripts/lib")
+        shutil.copytree(SKILL / "scripts", installed / "skills/docs-indexing/scripts", ignore=TEST_COPY_IGNORE)
+        shutil.copytree(AGENT_HOME / "scripts/lib", installed / "scripts/lib", ignore=TEST_COPY_IGNORE)
         result = self.scan("--mode", "f", "--depth", "1", "--dry-run",
                            script=installed / "skills/docs-indexing/scripts/indexing.sh")
         self.assert_ok(result)
@@ -283,9 +286,9 @@ class IndexingTest(unittest.TestCase):
     def test_installed_bash_case_runs_outside_repository_layout(self):
         installed = self.base / "installed agent"
         skill = installed / "skills/docs-indexing"
-        shutil.copytree(SKILL / "scripts", skill / "scripts")
-        shutil.copytree(SKILL / "tests", skill / "tests")
-        shutil.copytree(AGENT_HOME / "scripts/lib", installed / "scripts/lib")
+        shutil.copytree(SKILL / "scripts", skill / "scripts", ignore=TEST_COPY_IGNORE)
+        shutil.copytree(SKILL / "tests", skill / "tests", ignore=TEST_COPY_IGNORE)
+        shutil.copytree(AGENT_HOME / "scripts/lib", installed / "scripts/lib", ignore=TEST_COPY_IGNORE)
         result = subprocess.run(
             [BASH, str(skill / "tests/cases/01_preserve_guide_and_scan_doc_root.sh")],
             cwd=self.base, text=True, capture_output=True, check=False,
