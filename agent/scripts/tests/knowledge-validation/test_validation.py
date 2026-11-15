@@ -168,6 +168,15 @@ class ValidationTests(unittest.TestCase):
         self.put('knowledge/business/VC-A/CAP/CAP-A.md',entity('CAP-A','CAP',relations='- implements_to: VC-A'))
         self.assertTrue(self.has(self.run_cli(),'relations','FAIL','target'))
 
+    def test_explicit_tbd_missing_target_is_unverified(self):
+        self.put('knowledge/business/VC-A/CAP/CAP-A.md',entity(
+            'CAP-A','CAP',relations='- implements_to: VC-TBD-A'))
+        data=self.run_cli()
+        self.assertTrue(any(
+            x['rule']=='relations.target' and x['status']=='UNVERIFIED' and 'VC-TBD-A' in x['evidence']
+            for x in data['checks']))
+        self.assertFalse(self.has(data,'relations','FAIL','target'))
+
     def test_external_missing_source_is_unverified(self):
         self.config('system')
         self.put('knowledge/application/SYS-A/SYS-A.md',entity('SYS-A','SYS','application','system','- implements_to: SLN-A\n- implemented_by: APP-A'))

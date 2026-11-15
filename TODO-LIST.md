@@ -9,6 +9,10 @@
 
 以下按条目状态推进；工具安装、消费库升级与真实实体迁移另行授权。
 
-- [ ] **隔离行为评测已完成，真实消费环境待授权**：已更新受影响评测并验证旧格式兼容与新增契约；真实安装 Agent 资源、升级消费库及刷新索引/可视化尚未执行。
-  - 已新增 [10 组隔离行为场景](agent/scripts/tests/behavior-evals/README.md)，覆盖四层安装、旧格式、消费范围、恢复、证据生命周期、升级门禁和重装保护；采用临时 HOME、元库副本、工作区与独立评分。
-  - 2026-11-07 首次尝试全部 10 组超时，均为 `not_run`；2026-11-09 修正隔离执行与评分环境后重跑，[10 组均通过](agent/scripts/tests/behavior-evals/results-2026-11-09.json)，每个结果均核验现存 `score.json=passed`。该结果仅覆盖临时夹具，不替代真实消费库安装、升级、索引/可视化刷新。
+- [ ] **真实消费环境结构升级已闭环，正式版本评估待完成**：7 个消费库均已达到本地链接 0 错误、统一校验 `FAIL=0`、viz 一致，且实体 ID/路径全部大写。
+  - 共享 Agent 已同步最新 `docs-okf` 生成器，修复槽位软链被错误写入索引的问题；OKF 全量回归通过。
+  - `policy-spec`、`policy-directive`、`policy-charge-docs`、`policy-rebate-docs`、`policy-vas-docs` 的 `DESIGN.md` 为 `2026.1111.0`。
+  - `policy-docs`、`zto-docs` 仍为 `2026.1020.1`；统一校验已 FAIL=0，但尚未完成 `can_advance_version=true` 所需的人工兼容评估。
+  - 剩余状态为事实复核、联邦覆盖和兼容评估的 `UNVERIFIED/NOT_RUN`，不再存在结构、引用或关系 FAIL。
+  - 重复检出 `policy-vas-docs-for`、重复 EXAMPLE 子树和各仓 `.docs-init` 已按用户授权删除。
+  - 详细逐库日志与迁移映射见 `.superpowers/sdd/2026-11-14-real-consumer-upgrade/`。

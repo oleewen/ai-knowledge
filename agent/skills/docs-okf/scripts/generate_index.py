@@ -78,7 +78,12 @@ def _subdir_entries(
 ) -> List[Tuple[str, str, str]]:
     entries: List[Tuple[str, str, str]] = []
     for path in sorted(directory.iterdir()):
-        if not path.is_dir() or path.name.startswith(".") or okf_lib.is_session_excluded(path):
+        if (
+            path.is_symlink()
+            or not path.is_dir()
+            or path.name.startswith(".")
+            or okf_lib.is_session_excluded(path)
+        ):
             continue
         link = _subdir_link(path, planned_directories)
         if link is None:

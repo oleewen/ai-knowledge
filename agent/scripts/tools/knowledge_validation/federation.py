@@ -203,6 +203,9 @@ class World:
             result=self.catalog.resolve(row.get('full_id') or identity)
             if result[1]=='PASS': return result
         if not candidates:
+            leaf = identity.rsplit('/',1)[-1]
+            if 'TBD' in leaf.split('-'):
+                return None,'UNVERIFIED','显式 TBD 占位目标未核实'
             scope_by_id={r['id']:(r.get('meta') or {}).get('layer_scope') for r in self.catalog.records}
             target_layer=okf_lib.hierarchy_first_layer(kind(identity, scope_by_id),identity,scope_by_id.get(identity.rsplit('/',1)[-1]))
             expected=self.dependencies.get(key)

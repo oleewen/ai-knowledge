@@ -60,6 +60,20 @@ def test_render_index_lists_concepts_and_subdirs():
         assert "子域描述" in body
 
 
+def test_symlink_subdir_is_not_indexed():
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        external = root / "external"
+        external.mkdir()
+        (external / "README.md").write_text("# External\n", encoding="utf-8")
+        (root / "solution-slots").mkdir()
+        (root / "solution-slots/index.md").write_text("# solution-slots\n", encoding="utf-8")
+        (root / "solution-slots/solution-external").symlink_to(external, target_is_directory=True)
+        body = generate_index.render_index_body(root / "solution-slots")
+        assert "(solution-external/README.md)" not in body
+        assert "solution-external/README.md" not in body
+
+
 def test_preserve_bundle_root_okf_version():
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
@@ -263,6 +277,7 @@ def main() -> None:
         test_session_explicit_cli_rejected_without_writes,
         test_render_index_lists_concepts_and_subdirs,
         test_preserve_bundle_root_okf_version,
+        test_symlink_subdir_is_not_indexed,
         test_knowledge_index_nav_links,
         test_patch_index_guide_chapter_four,
         test_system_knowledge_index_scope_and_nav,
