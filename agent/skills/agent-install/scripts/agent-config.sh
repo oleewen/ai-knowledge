@@ -26,15 +26,17 @@ declare -A AGENT_DIR_MAP=(
 readonly DEFAULT_AGENT_SCOPE='a'
 readonly DEFAULT_AGENTS_OPT='a'
 
-# scope=a：hooks + rules + scripts + skills + knowledge + references
+# scope=a：hooks + rules + scripts + skills + knowledge + references + cli
 # scope=k|knowledge：仅 knowledge/ + references/
+# scope=c|cli：仅 IDE 固定 venv CLI
 agent_scope_apply() {
   local _raw="${1:?scope}"
   local -n _ref_rules="${2:?}" _ref_skills="${3:?}" _ref_hooks="${4:?}" _ref_scripts="${5:?}" _ref_knowledge="${6:?}"
-  _ref_rules=0 _ref_skills=0 _ref_hooks=0 _ref_scripts=0 _ref_knowledge=0
+  local -n _ref_cli="${7:?}"
+  _ref_rules=0 _ref_skills=0 _ref_hooks=0 _ref_scripts=0 _ref_knowledge=0 _ref_cli=0
   case "${_raw}" in
     a|A|all)
-      _ref_rules=1 _ref_skills=1 _ref_hooks=1 _ref_scripts=1 _ref_knowledge=1
+      _ref_rules=1 _ref_skills=1 _ref_hooks=1 _ref_scripts=1 _ref_knowledge=1 _ref_cli=1
       ;;
     k|K|knowledge)
       _ref_knowledge=1
@@ -43,14 +45,15 @@ agent_scope_apply() {
     s|S) _ref_skills=1 ;;
     h|H) _ref_hooks=1 ;;
     sh|SH) _ref_scripts=1 ;;
+    c|C|cli) _ref_cli=1 ;;
     *) return 1 ;;
   esac
 }
 
 validate_agent_scope_token() {
   [[ -n "${1:-}" ]] || return 1
-  local _ir _is _ih _ish _ik
-  agent_scope_apply "${1:-}" _ir _is _ih _ish _ik
+  local _ir _is _ih _ish _ik _ic
+  agent_scope_apply "${1:-}" _ir _is _ih _ish _ik _ic
 }
 
 validate_agents() {

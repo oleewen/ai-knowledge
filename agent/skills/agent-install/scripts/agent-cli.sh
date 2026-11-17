@@ -13,9 +13,16 @@ agent_install_usage() {
 所选分类也会为共享树中已有的第三方资源建立 IDE 链接，不覆盖其内容（hooks 整树同步除外）。
 
 选项（同时支持 --key=value）
-  --meta PATH       元库根目录；仓库内默认本仓，已安装副本必须显式传入
+  --meta PATH       元库根目录；仓库内默认本仓。已安装副本在无 --from
+                    且需装元库分类时必须显式传入
   --scope SCOPE     a=全部 | r=rules | s=skills | h=hooks | sh=scripts
-                    k|knowledge=knowledge+references；默认 a
+                    c|cli=IDE 固定 venv CLI | k|knowledge=knowledge+references
+                    默认 a
+  --from PATH       追加/外部安装源（可重复）。可为：元库根（含 agent/）、
+                    agent/ 树、单分类目录、cli/ 或单 CLI 包（含 install.yaml）、
+                    单技能根（含 SKILL.md）或多技能父目录。按 --scope 安装；
+                    无 --meta 时可独立使用。装 skill 时若 SKILL.md 声明 cli:
+                    会同时安装依赖 CLI
   --target PATH     IDE 软链父目录；默认 $HOME
   --agents LIST     cursor、codex、claude、trae、kiro；逗号或空格分隔
                     a|all 表示全部，须单独使用；默认 a
@@ -28,6 +35,10 @@ agent_install_usage() {
 
 AGENTS_OPT 是省略 --agents 时的默认值。target 与 workspace 用途不同。
 工程 target 在显式提供 workspace 时不要求 .docsconfig。
+仅装外部技能（含其 cli: 依赖）：--scope=s --from /path/to/ops-diagnose --agents=cursor,codex
+仅装 CLI：--scope=c --from /path/to/agent/cli/ops-diagnose --agents=cursor,codex
+外部整树：--scope=a --from /path/to/company-or-meta --agents=cursor,codex
+元库 + 外部：--meta /path/to/ai-knowledge --scope=s --from /path/to/company/skills
 
 示例（仓库根执行）
   bash agent/skills/agent-install/scripts/agent-install.sh --scope=a --target "$HOME" --agents=codex --workspace ~/workspaces --dry-run
@@ -40,11 +51,13 @@ agent_install_require_value() {
 
 agent_install_parse_args() {
   local option key value
+  FROM_PATHS=()
   while (( $# > 0 )); do
     option="${1%%=*}"
     case "$option" in
       --meta) key=repo_root ;;
       --scope) key=scope ;;
+      --from) key=from ;;
       --target) key=target_abs ;;
       --agents) key=agents_opt ;;
       --workspace) key=workspace ;;
@@ -69,40 +82,214 @@ agent_install_parse_args() {
     fi
     agent_install_require_value "$option" "$value"
     [[ "$value" != *$'\n'* && "$value" != *$'\r'* ]] || error "$option 不支持换行"
-    CFG[$key]="$value"
+    if [[ "$option" == --from ]]; then
+      FROM_PATHS+=("$value")
+    else
+      CFG[$key]="$value"
+    fi
   done
 }
 
-agent_install_init_repo_root() {
-  if [[ -z "${CFG[repo_root]}" ]]; then
-    local candidate
-    candidate="$(abs_path "$SCRIPT_DIR/../../../..")"
-    [[ "$SCRIPT_DIR" -ef "$candidate/agent/skills/agent-install/scripts" ]] \
-      || error "已安装副本须传 --meta <元库根目录>"
-    CFG[repo_root]="$candidate"
-  fi
-  CFG[repo_root]="$(strip_trailing_slash "$(abs_path "${CFG[repo_root]}")")"
-  local rr="${CFG[repo_root]}" category
-  for category in rules skills hooks scripts; do
-    [[ -d "$rr/agent/$category" ]] || error "未找到 agent/$category: $rr/agent/$category"
-  done
-  [[ -f "$rr/agent/scripts/docs-core.sh" ]] || error "未找到 agent/scripts/docs-core.sh: $rr/agent/scripts/docs-core.sh"
-}
-
+# 仅按 scope 展开开关与分类列表；目录存在性在 init / validate 阶段检查。
 agent_install_select_resources() {
   validate_agent_scope_token "${CFG[scope]}" \
-    || error "无效 --scope: ${CFG[scope]}（支持 a|r|s|h|sh|k|knowledge）"
-  agent_scope_apply "${CFG[scope]}" INSTALL_RULES INSTALL_SKILLS INSTALL_HOOKS INSTALL_SCRIPTS INSTALL_KNOWLEDGE
+    || error "无效 --scope: ${CFG[scope]}（支持 a|r|s|h|sh|c|cli|k|knowledge）"
+  agent_scope_apply "${CFG[scope]}" INSTALL_RULES INSTALL_SKILLS INSTALL_HOOKS INSTALL_SCRIPTS INSTALL_KNOWLEDGE INSTALL_CLI
   INSTALL_CATEGORIES=()
   (( INSTALL_SCRIPTS == 1 )) && INSTALL_CATEGORIES+=(scripts)
   (( INSTALL_RULES == 1 )) && INSTALL_CATEGORIES+=(rules)
   (( INSTALL_SKILLS == 1 )) && INSTALL_CATEGORIES+=(skills)
   (( INSTALL_HOOKS == 1 )) && INSTALL_CATEGORIES+=(hooks)
   (( INSTALL_KNOWLEDGE == 1 )) && INSTALL_CATEGORIES+=(knowledge references)
-  local category
+  # 避免末句 ((0)) && … 在 set -e 下把函数返回值变成非 0。
+  return 0
+}
+
+agent_install_is_cli_package_dir() {
+  local path="$1"
+  [[ -d "$path" && -f "$path/install.yaml" && -f "$path/pyproject.toml" ]]
+}
+
+# 判断 --from 路径是否提供某分类（只读探测，安装阶段再报详细错误）。
+agent_install_from_provides_category() {
+  local path="$1" category="$2" base child
+  path="$(strip_trailing_slash "$(abs_path "$path")")"
+  [[ -d "$path" ]] || return 1
+  if [[ -d "$path/agent" ]]; then
+    if [[ "$category" == cli ]]; then
+      [[ -d "$path/agent/cli" ]] && return 0
+      return 1
+    fi
+    [[ -d "$path/agent/$category" ]] && return 0
+    return 1
+  fi
+  base="${path##*/}"
+  if [[ "$base" == "$category" ]]; then
+    return 0
+  fi
+  if [[ "$category" == cli ]]; then
+    agent_install_is_cli_package_dir "$path" && return 0
+    local _nullglob_was_set=1
+    nullglob_enable _nullglob_was_set
+    for child in "$path"/*; do
+      if agent_install_is_cli_package_dir "$child"; then
+        nullglob_restore _nullglob_was_set
+        return 0
+      fi
+    done
+    nullglob_restore _nullglob_was_set
+    [[ -d "$path/cli" ]] && return 0
+    return 1
+  fi
+  # agent/ 树：直接含分类子目录
+  if [[ -d "$path/$category" ]]; then
+    case "$base" in
+      agent) return 0 ;;
+    esac
+    # 未以 agent 命名时：若含多个标准分类，仍视为 agent 树
+    local hits=0
+    for child in rules skills hooks scripts knowledge references cli; do
+      [[ -d "$path/$child" ]] && hits=$((hits + 1))
+    done
+    (( hits >= 2 )) && return 0
+  fi
+  if [[ "$category" == skills ]]; then
+    [[ -f "$path/SKILL.md" ]] && return 0
+    local _nullglob_was_set=1
+    nullglob_enable _nullglob_was_set
+    for child in "$path"/*; do
+      if [[ -d "$child" && -f "$child/SKILL.md" ]]; then
+        nullglob_restore _nullglob_was_set
+        return 0
+      fi
+    done
+    nullglob_restore _nullglob_was_set
+  fi
+  return 1
+}
+
+agent_install_from_requires_docs_core() {
+  local path="$1" candidate
+  path="$(strip_trailing_slash "$(abs_path "$path")")"
+  if [[ -d "$path/agent" ]]; then
+    candidate="$path/agent/scripts/docs-core.sh"
+  elif [[ -d "$path/scripts" ]]; then
+    candidate="$path/scripts/docs-core.sh"
+  elif [[ "${path##*/}" == scripts ]]; then
+    candidate="$path/docs-core.sh"
+  else
+    return 1
+  fi
+  [[ -f "$candidate" ]]
+}
+
+agent_install_init_repo_root() {
+  local has_from=0
+  (( ${#FROM_PATHS[@]} > 0 )) && has_from=1
+
+  if [[ -z "${CFG[repo_root]}" ]]; then
+    local candidate
+    candidate="$(abs_path "$SCRIPT_DIR/../../../..")"
+    if [[ "$SCRIPT_DIR" -ef "$candidate/agent/skills/agent-install/scripts" ]]; then
+      # 源码入口：仅在未给 --from 时默认本仓；有 --from 则只装外部源。
+      if (( has_from == 0 )); then
+        CFG[repo_root]="$candidate"
+      else
+        CFG[repo_root]=""
+      fi
+    elif (( has_from == 1 )); then
+      CFG[repo_root]=""
+    else
+      error "已安装副本须传 --meta <元库根目录>，或使用 --from <安装源路径>"
+    fi
+  fi
+
+  if [[ -n "${CFG[repo_root]}" ]]; then
+    CFG[repo_root]="$(strip_trailing_slash "$(abs_path "${CFG[repo_root]}")")"
+  fi
+
+  if [[ -z "${CFG[repo_root]}" ]]; then
+    (( has_from == 1 )) || error "缺少 --meta <元库根目录> 或 --from <安装源路径>"
+    local category covered raw path base need_core=0
+    if (( ${#INSTALL_CATEGORIES[@]} == 0 )) && (( INSTALL_CLI != 1 )); then
+      error "当前 scope 未选择可安装资源"
+    fi
+    for category in "${INSTALL_CATEGORIES[@]}"; do
+      covered=0
+      for raw in "${FROM_PATHS[@]}"; do
+        if agent_install_from_provides_category "$raw" "$category"; then
+          covered=1
+          break
+        fi
+      done
+      (( covered == 1 )) || error "当前 scope 需要 $category，但 --from 未提供该分类"
+    done
+    if (( INSTALL_CLI == 1 )); then
+      covered=0
+      for raw in "${FROM_PATHS[@]}"; do
+        if agent_install_from_provides_category "$raw" cli; then
+          covered=1
+          break
+        fi
+      done
+      # 仅 scope=c 强制 CLI 源；scope=a 无 cli/ 时跳过。skill 的 cli: 依赖在安装阶段解析。
+      case "${CFG[scope]}" in
+        c|C|cli)
+          (( covered == 1 )) || error "当前 scope 需要 cli，但 --from 未提供 CLI 源（含 install.yaml）"
+          ;;
+      esac
+    fi
+    # 单分类/技能/CLI 路径不强制 docs-core；元库根或 agent 树才要求。
+    for raw in "${FROM_PATHS[@]}"; do
+      path="$(strip_trailing_slash "$(abs_path "$raw")")"
+      [[ -d "$path" ]] || continue
+      if [[ -d "$path/agent" ]]; then
+        need_core=1
+        break
+      fi
+      base="${path##*/}"
+      if [[ "$base" == agent ]]; then
+        need_core=1
+        break
+      fi
+      local hits=0 child
+      for child in rules skills hooks scripts knowledge references cli; do
+        [[ -d "$path/$child" ]] && hits=$((hits + 1))
+      done
+      if (( hits >= 2 )); then
+        need_core=1
+        break
+      fi
+      if [[ "$base" == scripts ]]; then
+        need_core=1
+        break
+      fi
+    done
+    if (( need_core == 1 )) && (( INSTALL_SCRIPTS == 1 || INSTALL_RULES == 1 || INSTALL_HOOKS == 1 || INSTALL_KNOWLEDGE == 1 )); then
+      covered=0
+      for raw in "${FROM_PATHS[@]}"; do
+        if agent_install_from_requires_docs_core "$raw"; then
+          covered=1
+          break
+        fi
+      done
+      (( covered == 1 )) || error "当前 scope 需要 docs-core.sh，但 --from 源中未找到"
+    fi
+    return 0
+  fi
+
+  local rr="${CFG[repo_root]}" category
   for category in "${INSTALL_CATEGORIES[@]}"; do
-    [[ -d "${CFG[repo_root]}/agent/$category" ]] || error "未找到 agent/$category"
+    [[ -d "$rr/agent/$category" ]] || error "未找到 agent/$category: $rr/agent/$category"
   done
+  if (( INSTALL_CLI == 1 )) && [[ ! -d "$rr/agent/cli" ]]; then
+    # 元库无 cli/ 时允许：可能仅靠 --from 或 skill 无 cli 依赖。
+    :
+  fi
+  # 完整元库布局才强制 docs-core；仅 skills/cli 时可装公司仓等精简树。
+  if (( INSTALL_SCRIPTS == 1 || INSTALL_RULES == 1 || INSTALL_HOOKS == 1 || INSTALL_KNOWLEDGE == 1 )); then
+    [[ -f "$rr/agent/scripts/docs-core.sh" ]] || error "未找到 agent/scripts/docs-core.sh: $rr/agent/scripts/docs-core.sh"
+  fi
 }
 
 agent_install_apply_agents() {
@@ -179,8 +366,9 @@ agent_install_normalize_target() {
 }
 
 agent_install_prepare() {
-  agent_install_init_repo_root
+  # scope 先展开，再按所选分类校验 meta / --from。
   agent_install_select_resources
+  agent_install_init_repo_root
   agent_install_apply_agents
   [[ -n "${HOME:-}" ]] || error "需要 HOME 环境变量"
   CFG[home_abs]="$(abs_path "$HOME")"

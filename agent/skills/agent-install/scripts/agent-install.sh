@@ -26,8 +26,11 @@ INSTALL_SKILLS=0
 INSTALL_HOOKS=0
 INSTALL_SCRIPTS=0
 INSTALL_KNOWLEDGE=0
+INSTALL_CLI=0
 
-declare -a ENABLED_AGENTS=() INSTALL_CATEGORIES=()
+declare -a ENABLED_AGENTS=() INSTALL_CATEGORIES=() FROM_PATHS=()
+# name -> abs path of CLI package dir (has install.yaml)
+declare -A CLI_SOURCES=()
 
 # shellcheck source=agent-cli.sh
 source "${SCRIPT_DIR}/agent-cli.sh"
@@ -190,43 +193,52 @@ link_store_into_agent_root() {
         ;;
     esac
     ensure_dir "$agent_dir/$category"
-    source_dir="${CFG[repo_root]}/agent/$category"
+    source_dir=""
+    [[ -n "${CFG[repo_root]}" ]] && source_dir="${CFG[repo_root]}/agent/$category"
     local -A seen=()
-    local -a items=("$source_dir"/*)
+    local -a items=()
     # 顶层非元库条目被保留；hooks 整目录同步会删除旧条目。
+    if [[ -n "$source_dir" ]]; then
+      items+=("$source_dir"/*)
+    fi
     if [[ "$category" == hooks ]]; then
       # hooks 整树同步后旧实体可能已消失，仍须识别 IDE 中遗留的研发链接。
       items+=("$agent_dir/$category"/*)
     else
       items+=("$store/$category"/*)
     fi
-    append_hidden_development_items items "$source_dir" "$store/$category" "$agent_dir/$category"
+    if [[ -n "$source_dir" ]]; then
+      append_hidden_development_items items "$source_dir" "$store/$category" "$agent_dir/$category"
+    else
+      append_hidden_development_items items "$store/$category" "$agent_dir/$category"
+    fi
     for item in "${items[@]}"; do
       base="${item##*/}"
       if [[ "$item" != */references/README.md ]] && agent_matches_exclusion "$base" "${AGENT_INSTALL_EXCLUDES[@]}"; then
         # 仅清理此前指向本实体树的研发链接，保留 IDE 自有文件及其他链接。
-        if [[ "$category" == hooks || -e "$source_dir/$base" || -L "$source_dir/$base" ]] \
+        if [[ "$category" == hooks || -z "$source_dir" || -e "$source_dir/$base" || -L "$source_dir/$base" ]] \
           && agent_matches_exclusion "$base" "${AGENT_DEV_EXCLUDES[@]}" \
           && symlink_points_to "$agent_dir/$category/$base" "$store/$category/$base"; then
           remove_installed_development_resource "$agent_dir/$category/$base"
         fi
         continue
       fi
-      [[ "$category" != hooks || -e "$source_dir/$base" || -L "$source_dir/$base" ]] || continue
+      if [[ "$category" == hooks ]]; then
+        [[ -n "$source_dir" && ( -e "$source_dir/$base" || -L "$source_dir/$base" ) ]] || continue
+      fi
       [[ -n "${seen[$base]:-}" ]] && continue
       seen[$base]=1
       ensure_symlink "$store/$category/$base" "$agent_dir/$category/$base"
     done
   done
-  if (( INSTALL_HOOKS == 1 )) && [[ -f "${CFG[repo_root]}/agent/hooks.json" ]]; then
+  if (( INSTALL_HOOKS == 1 )) && [[ -n "${CFG[repo_root]}" ]] && [[ -f "${CFG[repo_root]}/agent/hooks.json" ]]; then
     ensure_symlink "$store/hooks.json" "$agent_dir/hooks.json"
   fi
   nullglob_restore nullglob_was_set
 }
 
-install_agent_resource() {
-  local label="$1" src_rel="$2" dst_rel="$3"
-  local src_root="${CFG[repo_root]}/${src_rel}"
+install_agent_resource_from() {
+  local label="$1" src_root="$2" dst_rel="$3"
   local item base dst_dir
 
   dst_dir="$(agent_store_root)/${dst_rel}"
@@ -256,18 +268,433 @@ install_agent_resource() {
   nullglob_restore _nullglob_was_set
 }
 
-agent_install_install() {
-  local category
+install_agent_resource() {
+  local label="$1" src_rel="$2" dst_rel="$3"
+  install_agent_resource_from "$label" "${CFG[repo_root]}/${src_rel}" "$dst_rel"
+}
+
+# 分类名集合：rules|skills|hooks|scripts|knowledge|references|cli
+agent_install_is_category_name() {
+  case "$1" in
+    rules|skills|hooks|scripts|knowledge|references|cli) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+agent_install_is_cli_package_dir() {
+  local path="$1"
+  [[ -d "$path" && -f "$path/install.yaml" && -f "$path/pyproject.toml" ]]
+}
+
+# 解析 --from：输出 kind 与绝对路径。
+# kind=meta|agent|category|cli|cli_bundle|skill|skills_bundle
+agent_install_classify_from() {
+  local raw="$1"
+  local path base child hits=0
+  path="$(strip_trailing_slash "$(abs_path "$raw")")"
+  [[ -d "$path" ]] || error "--from 不是目录: $raw"
+  if [[ -d "$path/agent" ]]; then
+    printf '%s\t%s\n' meta "$path"
+    return 0
+  fi
+  base="${path##*/}"
+  if agent_install_is_category_name "$base"; then
+    printf '%s\t%s\n' category "$path"
+    return 0
+  fi
+  if agent_install_is_cli_package_dir "$path"; then
+    printf '%s\t%s\n' cli "$path"
+    return 0
+  fi
+  if [[ -f "$path/SKILL.md" ]]; then
+    printf '%s\t%s\n' skill "$path"
+    return 0
+  fi
+  for child in rules skills hooks scripts knowledge references cli; do
+    [[ -d "$path/$child" ]] && hits=$((hits + 1))
+  done
+  if [[ "$base" == agent ]] || (( hits >= 2 )); then
+    printf '%s\t%s\n' agent "$path"
+    return 0
+  fi
+  local _nullglob_was_set=1 skill_hits=0 cli_hits=0
+  nullglob_enable _nullglob_was_set
+  for child in "$path"/*; do
+    [[ -d "$child" && -f "$child/SKILL.md" ]] && skill_hits=$((skill_hits + 1))
+    agent_install_is_cli_package_dir "$child" && cli_hits=$((cli_hits + 1))
+  done
+  nullglob_restore _nullglob_was_set
+  if (( cli_hits > 0 )); then
+    printf '%s\t%s\n' cli_bundle "$path"
+    return 0
+  fi
+  if (( skill_hits > 0 )); then
+    printf '%s\t%s\n' skills_bundle "$path"
+    return 0
+  fi
+  error "--from 无法识别（需元库根、agent/ 树、分类目录、CLI 包、技能根或父目录）: $raw"
+}
+
+agent_install_category_selected() {
+  local want="$1" category
   for category in "${INSTALL_CATEGORIES[@]}"; do
+    [[ "$category" == "$want" ]] && return 0
+  done
+  return 1
+}
+
+agent_install_install_agent_tree() {
+  local agent_root="$1" label="$2" category
+  for category in "${INSTALL_CATEGORIES[@]}"; do
+    [[ -d "$agent_root/$category" ]] || continue
     if [[ "$category" == hooks ]]; then
-      sync_runtime_tree "${CFG[repo_root]}/agent/hooks" "$(agent_store_root)/hooks"
+      info ">>> 安装外部 hooks ($label)"
+      sync_runtime_tree "$agent_root/hooks" "$(agent_store_root)/hooks"
     else
-      install_agent_resource "$category" "agent/$category" "$category"
+      install_agent_resource_from "$category ($label)" "$agent_root/$category" "$category"
     fi
   done
-  if (( INSTALL_HOOKS == 1 )) && [[ -f "${CFG[repo_root]}/agent/hooks.json" ]]; then
-    copy_file_plain "${CFG[repo_root]}/agent/hooks.json" "$(agent_store_root)/hooks.json"
+  if (( INSTALL_HOOKS == 1 )) && [[ -f "$agent_root/hooks.json" ]]; then
+    copy_file_plain "$agent_root/hooks.json" "$(agent_store_root)/hooks.json"
   fi
+}
+
+agent_install_register_cli() {
+  local dir="$1" name
+  agent_install_is_cli_package_dir "$dir" || return 1
+  name="${dir##*/}"
+  if [[ -n "${CLI_SOURCES[$name]:-}" && "${CLI_SOURCES[$name]}" != "$dir" ]]; then
+    warn "CLI $name 多源，沿用 ${CLI_SOURCES[$name]}（忽略 $dir）"
+    return 0
+  fi
+  CLI_SOURCES[$name]="$dir"
+}
+
+agent_install_register_cli_tree() {
+  local root="$1" child
+  [[ -d "$root" ]] || return 0
+  local _nullglob_was_set=1
+  nullglob_enable _nullglob_was_set
+  for child in "$root"/*; do
+    agent_install_register_cli "$child" || true
+  done
+  nullglob_restore _nullglob_was_set
+}
+
+# 从 SKILL.md frontmatter 提取 cli: 列表（支持块序列与 [a, b]）。
+agent_install_skill_cli_deps() {
+  local skill_md="$1"
+  [[ -f "$skill_md" ]] || return 0
+  awk '
+    BEGIN { in_fm=0; in_cli=0 }
+    NR==1 && $0=="---" { in_fm=1; next }
+    in_fm && $0=="---" { exit }
+    !in_fm { next }
+    /^cli:[[:space:]]*\[/ {
+      line=$0
+      sub(/^cli:[[:space:]]*\[/, "", line)
+      sub(/\].*$/, "", line)
+      n=split(line, parts, /,/)
+      for (i=1;i<=n;i++) {
+        gsub(/^[[:space:]]+|[[:space:]]+$/, "", parts[i])
+        gsub(/^["'\'']+|["'\'']+$/, "", parts[i])
+        if (parts[i] != "") print parts[i]
+      }
+      in_cli=0
+      next
+    }
+    /^cli:[[:space:]]*$/ { in_cli=1; next }
+    in_cli && /^[[:space:]]*-[[:space:]]+/ {
+      line=$0
+      sub(/^[[:space:]]*-[[:space:]]+/, "", line)
+      gsub(/^["'\'']+|["'\'']+$/, "", line)
+      if (line != "") print line
+      next
+    }
+    in_cli && /^[^[:space:]]/ { in_cli=0 }
+  ' "$skill_md"
+}
+
+# 解析 install.yaml 的 packages: 列表 → 绝对路径（相对 CLI 包目录）。
+agent_install_cli_package_paths() {
+  local cli_dir="$1" yaml="$1/install.yaml" line in_packages=0 rel abs
+  [[ -f "$yaml" ]] || error "缺少 install.yaml: $yaml"
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    [[ "$line" =~ ^[[:space:]]*# ]] && continue
+    if [[ "$line" =~ ^packages:[[:space:]]*$ ]]; then
+      in_packages=1
+      continue
+    fi
+    if (( in_packages == 1 )); then
+      if [[ "$line" =~ ^[^[:space:]] ]]; then
+        break
+      fi
+      if [[ "$line" =~ ^[[:space:]]+-[[:space:]]+(.+)$ ]]; then
+        rel="${BASH_REMATCH[1]}"
+        rel="${rel%\"}" ; rel="${rel#\"}"
+        rel="${rel%\'}" ; rel="${rel#\'}"
+        if [[ "$rel" == . ]]; then
+          abs="$cli_dir"
+        else
+          abs="$(strip_trailing_slash "$(abs_path "$cli_dir/$rel")")"
+        fi
+        [[ -d "$abs" ]] || error "CLI 依赖包不存在: $rel（相对 $cli_dir）"
+        printf '%s\n' "$abs"
+      fi
+    fi
+  done <"$yaml"
+}
+
+agent_install_resolve_cli_name() {
+  local name="$1" candidate skill_dir="${2:-}"
+  if [[ -n "${CLI_SOURCES[$name]:-}" ]]; then
+    printf '%s\n' "${CLI_SOURCES[$name]}"
+    return 0
+  fi
+  if [[ -n "$skill_dir" ]]; then
+    candidate="$(abs_path "$skill_dir/../../cli/$name" 2>/dev/null || true)"
+    if agent_install_is_cli_package_dir "${candidate:-}"; then
+      printf '%s\n' "$candidate"
+      return 0
+    fi
+  fi
+  if [[ -n "${CFG[repo_root]}" ]]; then
+    candidate="${CFG[repo_root]}/agent/cli/$name"
+    if agent_install_is_cli_package_dir "$candidate"; then
+      printf '%s\n' "$candidate"
+      return 0
+    fi
+  fi
+  local raw kind path
+  for raw in "${FROM_PATHS[@]+"${FROM_PATHS[@]}"}"; do
+    [[ -n "$raw" ]] || continue
+    path="$(strip_trailing_slash "$(abs_path "$raw")")"
+    if [[ -d "$path/agent/cli/$name" ]] && agent_install_is_cli_package_dir "$path/agent/cli/$name"; then
+      printf '%s\n' "$path/agent/cli/$name"
+      return 0
+    fi
+    if [[ -d "$path/cli/$name" ]] && agent_install_is_cli_package_dir "$path/cli/$name"; then
+      printf '%s\n' "$path/cli/$name"
+      return 0
+    fi
+    if [[ "${path##*/}" == "$name" ]] && agent_install_is_cli_package_dir "$path"; then
+      printf '%s\n' "$path"
+      return 0
+    fi
+  done
+  return 1
+}
+
+agent_install_venv_python() {
+  # 测试可注入 AGENT_INSTALL_PYTHON；默认 python3。
+  printf '%s\n' "${AGENT_INSTALL_PYTHON:-python3}"
+}
+
+agent_install_one_cli() {
+  local name="$1" cli_dir="$2" agent agent_root venv_dir py pkg
+  local -a pkgs=()
+  while IFS= read -r pkg; do
+    [[ -n "$pkg" ]] && pkgs+=("$pkg")
+  done < <(agent_install_cli_package_paths "$cli_dir")
+  (( ${#pkgs[@]} > 0 )) || error "CLI $name 的 install.yaml 未声明 packages"
+
+  py="$(agent_install_venv_python)"
+  command -v "$py" >/dev/null 2>&1 || error "未找到 Python：$py（安装 CLI 需要）"
+
+  for agent in "${ENABLED_AGENTS[@]}"; do
+    agent_root="$(agent_install_root "$agent")"
+    venv_dir="$agent_root/cli/$name"
+    info ">>> 安装 CLI：$name → $venv_dir"
+    if [[ "${CFG[dry_run]}" == 1 ]]; then
+      info "  [dry-run] $py -m venv $venv_dir"
+      info "  [dry-run] $venv_dir/bin/python -m pip install ${pkgs[*]}"
+      continue
+    fi
+    if [[ ! -x "$venv_dir/bin/python" ]]; then
+      ensure_dir "$(dirname "$venv_dir")"
+      "$py" -m venv "$venv_dir"
+    fi
+    "$venv_dir/bin/python" -m pip install --upgrade pip >/dev/null
+    "$venv_dir/bin/python" -m pip install "${pkgs[@]}"
+  done
+}
+
+agent_install_collect_skill_cli_deps() {
+  local skill_dir dep cli_dir
+  for skill_dir in "$@"; do
+    [[ -f "$skill_dir/SKILL.md" ]] || continue
+    while IFS= read -r dep; do
+      [[ -n "$dep" ]] || continue
+      if cli_dir="$(agent_install_resolve_cli_name "$dep" "$skill_dir")"; then
+        agent_install_register_cli "$cli_dir" || true
+        CLI_SOURCES[$dep]="$cli_dir"
+      else
+        error "技能 ${skill_dir##*/} 依赖 CLI $dep，但未找到含 install.yaml 的包"
+      fi
+    done < <(agent_install_skill_cli_deps "$skill_dir/SKILL.md")
+  done
+}
+
+agent_install_install_skill_dirs() {
+  local skill_dir name dst
+  local -a synced=()
+  ensure_dir "$(agent_store_root)/skills"
+  for skill_dir in "$@"; do
+    [[ -n "$skill_dir" ]] || continue
+    name="${skill_dir##*/}"
+    dst="$(agent_store_root)/skills/$name"
+    info ">>> 安装外部技能：$name"
+    info "  同步 skills：$skill_dir → $dst"
+    sync_runtime_tree "$skill_dir" "$dst"
+    synced+=("$skill_dir")
+  done
+  agent_install_collect_skill_cli_deps "${synced[@]}"
+}
+
+agent_install_install_cli_dirs() {
+  local cli_dir
+  for cli_dir in "$@"; do
+    agent_install_register_cli "$cli_dir" \
+      || error "不是 CLI 包（需 install.yaml + pyproject.toml）: $cli_dir"
+  done
+}
+
+agent_install_flush_clis() {
+  local name
+  (( ${#CLI_SOURCES[@]} > 0 )) || return 0
+  for name in "${!CLI_SOURCES[@]}"; do
+    agent_install_one_cli "$name" "${CLI_SOURCES[$name]}"
+  done
+}
+
+agent_install_install_from_paths() {
+  local raw kind path base child
+  local -a skill_dirs=() cli_dirs=()
+  (( ${#FROM_PATHS[@]} > 0 )) || return 0
+  for raw in "${FROM_PATHS[@]}"; do
+    IFS=$'\t' read -r kind path < <(agent_install_classify_from "$raw")
+    case "$kind" in
+      meta)
+        agent_install_install_agent_tree "$path/agent" "from:$raw"
+        if (( INSTALL_CLI == 1 )); then
+          agent_install_register_cli_tree "$path/agent/cli"
+        fi
+        if (( INSTALL_SKILLS == 1 )) && [[ -d "$path/agent/skills" ]]; then
+          skill_dirs=()
+          local _ng=1
+          nullglob_enable _ng
+          for child in "$path/agent/skills"/*; do
+            [[ -d "$child" && -f "$child/SKILL.md" ]] && skill_dirs+=("$child")
+          done
+          nullglob_restore _ng
+          agent_install_collect_skill_cli_deps "${skill_dirs[@]}"
+        fi
+        ;;
+      agent)
+        agent_install_install_agent_tree "$path" "from:$raw"
+        if (( INSTALL_CLI == 1 )); then
+          agent_install_register_cli_tree "$path/cli"
+        fi
+        if (( INSTALL_SKILLS == 1 )) && [[ -d "$path/skills" ]]; then
+          skill_dirs=()
+          local _ng2=1
+          nullglob_enable _ng2
+          for child in "$path/skills"/*; do
+            [[ -d "$child" && -f "$child/SKILL.md" ]] && skill_dirs+=("$child")
+          done
+          nullglob_restore _ng2
+          agent_install_collect_skill_cli_deps "${skill_dirs[@]}"
+        fi
+        ;;
+      category)
+        base="${path##*/}"
+        if [[ "$base" == cli ]]; then
+          (( INSTALL_CLI == 1 )) || error "--from cli/ 需要 --scope 含 cli（例如 --scope=c 或 a）: $raw"
+          agent_install_register_cli_tree "$path"
+        else
+          agent_install_category_selected "$base" \
+            || error "--from 分类 $base 不在当前 scope（${CFG[scope]}）内: $raw"
+          if [[ "$base" == hooks ]]; then
+            info ">>> 安装外部 hooks (from:$raw)"
+            sync_runtime_tree "$path" "$(agent_store_root)/hooks"
+            [[ -f "$path/../hooks.json" ]] && copy_file_plain "$(abs_path "$path/../hooks.json")" "$(agent_store_root)/hooks.json"
+          else
+            install_agent_resource_from "$base (from:$raw)" "$path" "$base"
+          fi
+          if [[ "$base" == skills ]]; then
+            skill_dirs=()
+            local _ng3=1
+            nullglob_enable _ng3
+            for child in "$path"/*; do
+              [[ -d "$child" && -f "$child/SKILL.md" ]] && skill_dirs+=("$child")
+            done
+            nullglob_restore _ng3
+            agent_install_collect_skill_cli_deps "${skill_dirs[@]}"
+          fi
+        fi
+        ;;
+      cli)
+        (( INSTALL_CLI == 1 )) \
+          || error "--from CLI 包需要 --scope 含 cli（例如 --scope=c 或 a）: $raw"
+        agent_install_install_cli_dirs "$path"
+        ;;
+      cli_bundle)
+        (( INSTALL_CLI == 1 )) || error "--from CLI 父目录需要 --scope 含 cli（例如 --scope=c）: $raw"
+        agent_install_register_cli_tree "$path"
+        ;;
+      skill)
+        agent_install_category_selected skills \
+          || error "--from 技能路径需要 --scope 包含 skills: $raw"
+        agent_install_install_skill_dirs "$path"
+        ;;
+      skills_bundle)
+        agent_install_category_selected skills \
+          || error "--from 技能父目录需要 --scope 包含 skills: $raw"
+        skill_dirs=()
+        local _nullglob_was_set=1
+        nullglob_enable _nullglob_was_set
+        for child in "$path"/*; do
+          [[ -d "$child" && -f "$child/SKILL.md" ]] && skill_dirs+=("$child")
+        done
+        nullglob_restore _nullglob_was_set
+        agent_install_install_skill_dirs "${skill_dirs[@]}"
+        ;;
+      *)
+        error "--from 内部分类失败: $kind"
+        ;;
+    esac
+  done
+}
+
+agent_install_install() {
+  local category child
+  local -a skill_dirs=()
+  if [[ -n "${CFG[repo_root]}" ]]; then
+    for category in "${INSTALL_CATEGORIES[@]}"; do
+      if [[ "$category" == hooks ]]; then
+        sync_runtime_tree "${CFG[repo_root]}/agent/hooks" "$(agent_store_root)/hooks"
+      else
+        install_agent_resource "$category" "agent/$category" "$category"
+      fi
+    done
+    if (( INSTALL_HOOKS == 1 )) && [[ -f "${CFG[repo_root]}/agent/hooks.json" ]]; then
+      copy_file_plain "${CFG[repo_root]}/agent/hooks.json" "$(agent_store_root)/hooks.json"
+    fi
+    if (( INSTALL_CLI == 1 )); then
+      agent_install_register_cli_tree "${CFG[repo_root]}/agent/cli"
+    fi
+    if (( INSTALL_SKILLS == 1 )) && [[ -d "${CFG[repo_root]}/agent/skills" ]]; then
+      local _ng=1
+      nullglob_enable _ng
+      for child in "${CFG[repo_root]}/agent/skills"/*; do
+        [[ -d "$child" && -f "$child/SKILL.md" ]] && skill_dirs+=("$child")
+      done
+      nullglob_restore _ng
+      agent_install_collect_skill_cli_deps "${skill_dirs[@]}"
+    fi
+  fi
+  agent_install_install_from_paths
+  agent_install_flush_clis
   local agent
   for agent in "${ENABLED_AGENTS[@]}"; do
     link_store_into_agent_root "$agent"
