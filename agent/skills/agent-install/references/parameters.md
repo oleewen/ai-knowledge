@@ -4,14 +4,24 @@
 
 | 参数 | 含义与默认值 |
 | --- | --- |
-| `--meta PATH` | 含 `agent/` 的元库根。源码入口默认本仓；安装副本须显式指定元库 |
-| `--scope SCOPE` | `a` 全部；`r` rules；`s` skills；`h` hooks；`sh` scripts；`k`/`knowledge` 为 knowledge + references。默认 `a` |
+| `--meta PATH` | 含 `agent/` 的元库根。源码入口默认本仓；有 `--from` 时不自动绑本仓。安装副本在无 `--from` 时须显式指定 |
+| `--scope SCOPE` | `a` 全部（含 CLI）；`r` rules；`s` skills；`h` hooks；`sh` scripts；`c`/`cli` 为 IDE 固定 venv CLI；`k`/`knowledge` 为 knowledge + references。默认 `a`。元库/`--from` 仅按所选分类校验 |
+| `--from PATH` | 追加或独立安装源（可重复）。可为元库根（含 `agent/`）、`agent/` 树、单分类目录、`cli/` 或单 CLI 包（`install.yaml`+`pyproject.toml`）、单技能根（含 `SKILL.md`）、或多技能父目录。按 `--scope` 安装 |
 | `--target PATH` | IDE 软链父目录，默认 `$HOME`；不改变实体树位置 |
 | `--agents LIST` | `cursor`、`codex`、`claude`、`trae`、`kiro`，逗号或空格分隔；`a`/`all` 单独表示全部。优先级：显式值、`AGENTS_OPT`、默认 `a` |
 | `--workspace PATH` | 写入 `$HOME/.agents/configs` 的工作区路径；省略时按下文推断 |
 | `--dry-run` | 只输出计划，不创建目录、配置、备份或链接 |
 
 有值选项均支持 `--key=value`。空值、缺值、未知参数及无效枚举必须在写盘前报错。
+
+`--from` 可单独使用（不必 `--meta`）。`scope=s` 只要求源提供 skills；`scope=c` 要求 CLI 源；`scope=a` 要求源覆盖全部所选分类，且含 `docs-core.sh`。`--meta` 与 `--from` 可同时用：先装元库，再叠加 `--from`。
+
+### CLI 与 skill 依赖
+
+- CLI 装到 `~/.{ide}/cli/<name>`（venv + `pip install`），不进 `~/.agents`。
+- 每个 CLI 包需 `install.yaml`（`packages:` 相对路径列表）与 `pyproject.toml`。
+- Skill 在 `SKILL.md` frontmatter 声明 `cli: [name, …]`；`--scope=s` 装 skill 时自动解析并安装这些 CLI。
+- `scope=a`/`c` 还会注册源树 `agent/cli/*/install.yaml` 下全部 CLI。
 
 ## 安装过滤
 
@@ -45,4 +55,23 @@
 bash "$HOME/.agents/skills/agent-install/scripts/agent-install.sh" \
   --meta /path/to/ai-knowledge --scope=r --target /path/to/project \
   --agents=codex --workspace "$HOME/workspaces" --dry-run
+```
+
+外部源（安装副本可不传 `--meta`）：
+
+```bash
+# 单技能（含 SKILL.md 的 cli: 依赖）
+bash "$HOME/.agents/skills/agent-install/scripts/agent-install.sh" \
+  --scope=s --from /path/to/zto-docs/agent/skills/ops-diagnose \
+  --agents=cursor,codex --workspace "$HOME/workspaces"
+
+# 仅 CLI
+bash "$HOME/.agents/skills/agent-install/scripts/agent-install.sh" \
+  --scope=c --from /path/to/zto-docs/agent/cli/ops-diagnose \
+  --agents=cursor,codex --workspace "$HOME/workspaces"
+
+# 整树
+bash "$HOME/.agents/skills/agent-install/scripts/agent-install.sh" \
+  --scope=a --from /path/to/company-or-meta \
+  --agents=cursor,codex --workspace "$HOME/workspaces"
 ```

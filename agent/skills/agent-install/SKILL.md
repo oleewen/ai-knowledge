@@ -14,7 +14,7 @@ description: >
 
 ## 执行
 
-1. 沿用用户已给参数，按 [parameters.md](references/parameters.md) 补齐缺口。用 Bash 5+；安装副本须提供 `--meta`。
+1. 沿用用户已给参数，按 [parameters.md](references/parameters.md) 补齐缺口。用 Bash 5+；安装副本装元库分类时须 `--meta`，外部源可用 `--from`（含 CLI / skill 的 `cli:` 依赖）。
 2. 先运行 `--dry-run`，汇总实体树、IDE 链接（含所选分类内已有第三方资源）、覆盖范围和 `WORK_SPACE`。对照 [gates.md](references/gates.md) 核实实跑授权；推断工作区与既有全局值冲突时先让用户选择，不能自行改传显式参数绕过。仅预览请求到此结束。
 3. 对已确认计划去掉 `--dry-run` 执行。失败即停并报告已发生的改动；后续处理见 [失败边界](references/gates.md#失败边界)。
 4. 按 [workflow.md](references/workflow.md) 校核产物与链接，区分「预览完成」与「已安装」，通过受众 A/B 后交付结果。
