@@ -45,7 +45,7 @@ Usage: docs-upgrade.sh [--dry-run | --apply-scaffold] [--meta-path PATH] [--ref 
   --dry-run          只打印清单（默认）；不备份、不写盘、不建链、不重写路径
   --apply-scaffold   先备份，再复制新增骨架、整文件覆盖根 DESIGN.md；不自动合正文
   --check-compat     独立只读最终兼容复核；未闭环返回非零，不推进版本
-  --assessment FILE  已核实旧基线、影响范围及模板完成记录 JSON（与 check-compat 使用）
+  --assessment FILE  旧证据模式：已核实旧基线、影响范围及模板完成记录 JSON（来源身份模式不需要）
   --meta-path PATH   本次覆盖 meta 路径，不修改登记；使用 KNOWLEDGE_TYPE 目录
   --ref REF          显式 Git ref；不传时有效 Git path 用当前 HEAD，回退 clone 用 main
   -h, --help         本帮助

@@ -147,6 +147,8 @@ python3 -B /path/to/agent/scripts/tools/knowledge-evidence.py resume --doc /work
 
 `update` 输入可含 review_status、reviewer、conclusion、processing、buffer；首次落盘同时提供实际 target_sha256。来源状态按 `sources: [{"index": 1, "dependency": "有效"}]` 更新；解除另给 release_basis 和核验人。人提供 reviewer 的 name/带时区 at 及结论，工具不自动认可事实。已绑定来源/目标版本变化必须新建记录并填写 previous。`refresh` 只标记已登记且受影响的记录；`check` 的 PASS 不覆盖未登记事实，历史恢复在 sources.recovery_status 单列。FAIL 或 INCOMPLETE 返回 1；元数据写入命令退出零只表示该操作完成。
 
+实体采用来源身份模式时，`upgrade-compat.py` 自动校验 `- 来源身份：<仓库前缀>:<仓内路径>[#锚点]` 的仓库边界、文件和锚点可达性，不要求 SHA-256、`governance/evidence`、操作 YAML、旧基线或 assessment；该模式只证明来源可达，不证明事实真实性。
+
 [upgrade-compat.py](tools/upgrade-compat.py) 只读输出五面兼容报告与 assessment_template：
 
 ```bash
@@ -154,7 +156,7 @@ python3 -B /path/to/agent/scripts/tools/upgrade-compat.py --doc /workspace/consu
 python3 -B /path/to/agent/scripts/tools/upgrade-compat.py --doc /workspace/consumer/docs --assessment /path/to/assessment.json
 ```
 
-诊断允许 INCOMPLETE 返回零；最终严格检查仅 `can_advance_version: true` 返回零。评估字段、旧基线报告及快照规则见[升级入口](../skills/docs-upgrade/references/workflow.md#兼容检查入口)。工具不执行业务实体迁移、不推进版本。自动化回归为 `bash agent/scripts/tests/run.sh --suite knowledge-evidence`，已纳入 quick/full；这不替代技能行为评测或真实消费环境验收。
+诊断允许 INCOMPLETE 返回零；最终严格检查仅 `can_advance_version: true` 返回零。旧证据模式使用评估字段、旧基线报告及快照规则；来源身份模式不使用这些治理快照。升级入口见[升级入口](../skills/docs-upgrade/references/workflow.md#兼容检查入口)。工具不执行业务实体迁移、不推进版本。自动化回归为 `bash agent/scripts/tests/run.sh --suite knowledge-evidence`，已纳入 quick/full；这不替代技能行为评测或真实消费环境验收。
 
 ## 隔离行为评测
 
