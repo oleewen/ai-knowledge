@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # validate-link-reachable.sh — 校验 agent 下 Markdown 链接：agent 内互链须存在；跨出 agent 须落在
 # 仓库路径或文档路径下（且非 .git），落实 link-reachability §1.1 强校验。
-# 在仓库根执行：bash agent/scripts/tools/validate-link-reachable.sh
+# 在目标仓库根执行：bash "${DOC_DIR}/${AGENT_DIR}/scripts/tools/validate-link-reachable.sh"
 # 文档路径来自 .docsconfig 与工作区文件（见 lib/docsconfig.sh；不向子进程 export，仅前缀传参）。
 # 只检查可点链接；测试夹具由所属测试校验，输出模板按最终文件位置解析。
 
@@ -14,7 +14,13 @@ docsconfig_bootstrap_validate
 
 repo_abs="$(docsconfig_repo_abs)"
 doc_abs="$(docsconfig_doc_abs)"
-AGENT_TREE="$repo_abs/agent"
+configured_agent_tree="${doc_abs%/}/${AGENT_DIR}"
+script_agent_tree="$(cd -P "$SCRIPT_DIR/../.." && pwd)"
+if [[ "$script_agent_tree" == "$repo_abs"/* ]]; then
+  AGENT_TREE="$script_agent_tree"
+else
+  AGENT_TREE="$configured_agent_tree"
+fi
 
 readonly EXIT_FAIL=1
 
