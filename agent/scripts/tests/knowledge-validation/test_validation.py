@@ -15,9 +15,9 @@ if Path('/opt/homebrew/bin/bash').exists():
     BASH = '/opt/homebrew/bin/bash'
 
 
-def entity(eid='VC-A', hierarchy='VC', perspective='business', layer='company', relations='', cross=''):
+def entity(eid='VC-A', hierarchy='VC', perspective='business', layer='company', relations='', cross='', evidence='待核实。'):
     types = {'VC': 'Value Chain', 'BD': 'Business Domain', 'CAP': 'Business Capability',
-             'MS': 'Microservice', 'API': 'API Endpoint', 'APP': 'Application', 'SYS': 'System', 'TPL': 'Technical Platform', 'PD': 'Product'}
+             'MS': 'Microservice', 'API': 'API Endpoint', 'APP': 'Application', 'SYS': 'System', 'TPL': 'Technical Platform', 'PD': 'Product', 'BSD': 'Business Subdomain'}
     return f'''---
 type: {types[hierarchy]}
 title: Example
@@ -39,7 +39,7 @@ layer_scope: {layer}
 ## 详细说明
 Test.
 ## 依据与证据
-待核实。
+{evidence}
 '''
 
 
@@ -293,7 +293,7 @@ layer_scope: solution
 ## 详细说明
 Test.
 ## 依据与证据
-待核实。
+{evidence}
 """)
         data = self.run_cli()
         self.assertFalse(any(x['rule'] == 'relations.required' and x['path'].endswith('MDG-VAS.md') for x in data['checks']))
@@ -318,7 +318,7 @@ layer_scope: solution
 ## 详细说明
 Test.
 ## 依据与证据
-待核实。
+{evidence}
 """)
         self.put('knowledge/data/MDG-VAS/DS-VAS/DS-VAS.md', """---
 type: Data Store
@@ -339,7 +339,7 @@ layer_scope: system
 ## 详细说明
 Test.
 ## 依据与证据
-待核实。
+{evidence}
 """)
         data = self.run_cli()
         self.assertTrue(any(x['rule'] == 'relations.reverse' and x['status'] == 'NOT_APPLICABLE' and 'DS→MDG' in x['evidence'] for x in data['checks']))
@@ -365,7 +365,7 @@ layer_scope: system
 ## 详细说明
 Test.
 ## 依据与证据
-待核实。
+{evidence}
 """)
         data = self.run_cli()
         self.assertTrue(any(x['rule'] == 'relations.required' and x['status'] == 'FAIL' and 'implements_to' in x['evidence'] for x in data['checks']))
@@ -374,6 +374,49 @@ Test.
         self.parent_fixture()
         data=self.run_cli()
         self.assertTrue(any(x['rule']=='relations.target' and x['status']=='FAIL' and 'TPL-A' in x['evidence'] for x in data['checks']))
+
+    def test_cross_library_bsd_child_uses_federated_layer(self):
+        solution=self.base/'solution'
+        solution.mkdir()
+        (solution/'.docsconfig').write_text(
+            f'AGENT_ROOT={self.base}\nAGENT_DIR=agents\nREPO_DIR=solution\nDOC_DIR=docs\nKNOWLEDGE_TYPE=solution\n')
+        self.put('knowledge-links.yaml', 'links:\n'
+                 '  - type: child\n'
+                 '    repository: https://github.com/test/solution.git\n'
+                 '    path: ${WORK_SPACE}/solution\n'
+                 '    dir: docs\n'
+                 '    name: solution\n')
+        self.put('knowledge/business/BD/BD-A/BD-A.md', entity(
+            'BD-A', 'BD', relations='- children: [BSD-A]'))
+        self.put('knowledge/business/BD/BD-A/BSD-A.md', entity(
+            'BSD-A', 'BSD', relations='- parent: BD-A\n- children: [BSD-B]').replace(
+                'layer_scope: company\n', 'layer_scope: company\nlevel: 1\n'))
+        target=solution/'docs/knowledge/business/BSD-A/BSD-B/BSD-B.md'
+        target.parent.mkdir(parents=True)
+        target.write_text(entity(
+            'BSD-B', 'BSD', 'business', 'solution', relations='- parent: BSD-A').replace(
+                'layer_scope: solution\n', 'layer_scope: solution\nlevel: 2\n'))
+        data=self.run_cli()
+        edges=[x for x in data['checks'] if x['rule']=='relations.allowed' and 'BSD-B' in x['evidence']]
+        self.assertTrue(edges, data)
+        self.assertTrue(any(x['status']=='PASS' for x in edges), edges)
+        self.assertFalse(any(x['status']=='UNVERIFIED' for x in edges), edges)
+
+    def test_source_identity_is_validated_without_hash_metadata(self):
+        source_path='custom/docs/knowledge/business/chapters/source.md'
+        (self.repo/source_path).parent.mkdir(parents=True, exist_ok=True)
+        (self.repo/source_path).write_text('## 来源\n\n来源正文。\n')
+        ident=f'repo:{source_path}#来源'
+        self.put('knowledge/business/VC-A/VC-A.md', entity(evidence=f'- 来源身份：`{ident}`'))
+        data=self.run_cli()
+        self.assertTrue(self.has(data,'facts','PASS','facts.source_identity'))
+        self.assertFalse(self.has(data,'facts','NOT_RUN','facts.review'))
+
+    def test_source_identity_missing_target_fails(self):
+        self.put('knowledge/business/VC-A/VC-A.md', entity(
+            evidence='- 来源身份：`repo:custom/docs/knowledge/missing.md#来源`'))
+        data=self.run_cli()
+        self.assertTrue(self.has(data,'facts','FAIL','facts.source_identity'))
 
     def test_federation_inputs_are_in_snapshot(self):
         upstream=self.parent_fixture()

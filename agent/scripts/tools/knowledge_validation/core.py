@@ -60,6 +60,64 @@ def entity_candidate(path, root, meta):
     return bool(meta.get('id') or meta.get('hierarchy') or meta.get('type') in okf_lib.HIERARCHY_TO_TYPE.values() or re.match(r'^[A-Z]+-',path.stem))
 
 
+SOURCE_IDENTITY = re.compile(r'^\s*-\s*来源身份：\s*`([^`]+)`\s*$')
+
+
+def source_identity_check(report, path, text):
+    """Validate repository-qualified source identities without version hashes."""
+    section = re.search(r'^## 依据与证据\s*\n(.*?)(?=^## |\Z)', text, re.M|re.S)
+    lines = [line.strip() for line in (section.group(1) if section else '').splitlines() if line.strip()]
+    if not lines:
+        report.add('facts','NOT_RUN',path,'facts.review','业务事实及证据支持性需人工核实；未登记来源身份')
+        return
+    if not any(SOURCE_IDENTITY.fullmatch(line) for line in lines):
+        # Preserve the legacy evidence mode until an entity opts into source identities.
+        report.add('facts','NOT_RUN',path,'facts.review','业务事实及证据支持性需人工核实；未登记来源身份')
+        return
+    identities = []
+    for line in lines:
+        match = SOURCE_IDENTITY.fullmatch(line)
+        if not match:
+            report.add('facts','FAIL',path,'facts.source_identity',f'依据与证据段只允许来源身份行: {line}')
+            return
+        identities.append(match.group(1))
+    workspace = report.context.get('workspace')
+    if not workspace:
+        report.add('facts','FAIL',path,'facts.source_identity','缺少 WORK_SPACE，无法解析来源身份')
+        return
+    errors = []
+    for identity in identities:
+        if ':' not in identity:
+            errors.append(f'来源身份缺少仓库前缀: {identity}')
+            continue
+        repo, rel = identity.split(':',1)
+        rel_path, _, anchor = rel.partition('#')
+        workspace_root = Path(workspace).resolve()
+        if not repo or Path(repo).name != repo or repo in ('.','..') or '\\' in repo:
+            errors.append(f'来源仓库前缀非法: {identity}')
+            continue
+        source_root = workspace_root/repo
+        source_root_resolved = source_root.resolve()
+        source_path = (source_root_resolved/rel_path).resolve()
+        if not contained(source_root_resolved, workspace_root) or not rel_path or Path(rel_path).is_absolute() or '..' in Path(rel_path).parts or not contained(source_path, source_root_resolved):
+            errors.append(f'来源路径越界: {identity}')
+            continue
+        if not source_path.is_file():
+            errors.append(f'来源文件不存在: {identity}')
+            continue
+        if anchor:
+            try:
+                anchors = markdown_anchors(report.snapshot.read(source_path))
+                if unquote(anchor) not in anchors:
+                    errors.append(f'来源锚点不存在: {identity}')
+            except (OSError, UnicodeError) as exc:
+                errors.append(f'来源不可读: {identity}: {exc}')
+    if errors:
+        report.add('facts','FAIL',path,'facts.source_identity','; '.join(errors))
+    else:
+        report.add('facts','PASS',path,'facts.source_identity',f'来源身份可达: {", ".join(identities)}')
+
+
 def structure(report, path, root, layer, text, selected=True):
     meta, body = okf_lib.parse_frontmatter(text)
     if not entity_candidate(path,root,meta):
@@ -131,7 +189,11 @@ def structure(report, path, root, layer, text, selected=True):
                 report.add('structure','FAIL',path,'structure.profile',error)
         else:
             report.add('structure','PASS',path,'structure.profile','九字段、类型映射、显式逻辑层、文件名与四段正文通过')
-        report.add('facts','NOT_RUN',path,'facts.review','业务事实及证据支持性需人工核实；格式通过不证明真实')
+            is_example = layer == 'meta' or 'EXAMPLE' in (eid or '') or (isinstance(meta.get('tags'),list) and 'example' in meta['tags'])
+            if is_example:
+                report.add('facts','NOT_APPLICABLE',path,'facts.source_identity','模板/示例不要求来源身份')
+            else:
+                source_identity_check(report,path,text)
     return record
 
 
@@ -350,7 +412,9 @@ def validate(start, bundle=None, layer=None, files=(), scopes=(), consumers=(), 
             report.snapshot.read(profile)
         except (OSError,UnicodeError) as exc:
             report.add('context','UNVERIFIED',profile,'context.profile_read',str(exc))
-    report.add('context','UNVERIFIED',profile,'context.adoption','本次按记录的规则基线只读诊断；未自动确认旧库基线、Profile 采用或迁移完成')
+        report.add('context','UNVERIFIED',profile,'context.adoption','本次按记录的规则基线只读诊断；未自动确认旧库基线、Profile 采用或迁移完成')
+    else:
+        report.add('context','NOT_APPLICABLE',profile,'context.adoption','未配置 governance/profile；来源身份模式不要求旧基线')
     entities=[]; selected=[]
     paths=sorted(okf_lib.iter_bundle_markdown_files(root))
     report.snapshot.inventory(root,paths)
@@ -390,9 +454,11 @@ def validate(start, bundle=None, layer=None, files=(), scopes=(), consumers=(), 
     for e in entities:
         report.add('identity',e['identity_status'],e['path'],'identity.resolved',e['identity_evidence'])
         path_check(report,e,world.catalog)
+    source_identity_mode = any(c.get('rule')=='facts.source_identity' and c.get('status')=='PASS' for c in report.checks)
     for identity,rows in world.catalog.duplicates().items():
         report.add('identity','FAIL',identity,'identity.local_unique',f'已读范围有多个 SSOT: {[str(r["path"]) for r in rows]}')
-    report.add('identity','UNVERIFIED',root,'identity.federation_unique','仅核对实际读取范围；未证明全联邦覆盖')
+    report.add('identity','NOT_APPLICABLE' if source_identity_mode else 'UNVERIFIED',root,'identity.federation_unique',
+               '来源身份模式不声明范围外全联邦唯一' if source_identity_mode else '仅核对实际读取范围；未证明全联邦覆盖')
     # Canonicalize references only after evidence has uniquely resolved their ownership.
     for row in world.records:
         row['raw_edges']=list(row['edges'])
@@ -403,7 +469,11 @@ def validate(start, bundle=None, layer=None, files=(), scopes=(), consumers=(), 
         row['edges']=canonical
     def resolve_target(eid,index,source):
         return world.target(source,eid)
-    relations.check(report,entities,resolve_target,lambda k:okf_lib.hierarchy_to_perspective('BSD' if k.startswith('BSD') else k))
+    relations.check(report,world.records,resolve_target,lambda k:okf_lib.hierarchy_to_perspective('BSD' if k.startswith('BSD') else k))
+    if source_identity_mode:
+        for item in report.checks:
+            if item['rule']=='relations.federation_coverage':
+                item.update(status='NOT_APPLICABLE',evidence='来源身份模式不声明范围外全联邦反向完整性')
     report.context['consumption']=world.consumption()
     for edge in report.context['consumption']:
         report.add('relations',edge['status'],edge['source_path'],'relations.consumption',f'{edge["source"]} → {edge["target"]}: {edge["evidence"]}')

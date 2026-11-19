@@ -35,6 +35,14 @@ class UpgradeTests(ManifestFixture,unittest.TestCase):
             assessment[section].update(reviewer=reviewer,conclusion='已核对完整计划、无未落位项与当前影响范围')
         return doc,path,assessment
 
+    def test_source_identity_mode_advances_without_governance(self):
+        doc=self.repo('company','company')
+        path=doc/'knowledge/business/VC-A/VC-A.md'; path.parent.mkdir(parents=True)
+        source=doc/'knowledge/source.md'; source.write_text('## 来源\n\n来源正文。\n')
+        path.write_text(entity(evidence='- 来源身份：`company:docs/knowledge/source.md#来源`'))
+        report=self.tool().check(doc)
+        self.assertTrue(report['can_advance_version'], report['blockers'])
+
     def test_final_check_requires_fresh_review_and_exact_rule_snapshot(self):
         m=self.tool(); doc,path,assessment=self.approved_fixture()
         report=m.check(doc,assessment)

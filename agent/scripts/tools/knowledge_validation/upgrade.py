@@ -39,6 +39,7 @@ def check(doc,assessment=None):
     doc=Path(doc).resolve(); result=validate(doc); context=result.get('context',{})
     repo=Path(context.get('repo',doc.parent)); snapshot=Snapshot(); checks=copy.deepcopy(result['checks'])
     blockers=[]; old=None
+    source_identity_mode=any(c.get('domain')=='facts' and c.get('rule')=='facts.source_identity' for c in checks)
     def block(message): blockers.append(str(message))
     hashes=context.get('source_hashes',{})
     objects=[o for o in context.get('objects',[]) if o['nature']=='business']
@@ -50,7 +51,10 @@ def check(doc,assessment=None):
               'template':{'files':document_files,'reviewer':None,'conclusion':''},
               'old_baseline':{'path':'','sha256':'','reviewer':None,'conclusion':''}}
     scope_ok=False; template_ok=False; baseline_ok=False
-    if assessment is None:
+    if source_identity_mode:
+        # Source-identity mode intentionally has no governance/hash baseline.
+        scope_ok=True; template_ok=True; baseline_ok=True
+    elif assessment is None:
         block('尚未提供模板、影响范围与旧基线的最终人工核验记录')
     else:
         if not isinstance(assessment,dict):
@@ -72,14 +76,20 @@ def check(doc,assessment=None):
         except (ValueError,OSError,KeyError,TypeError) as exc: block(exc)
     for item in checks:
         if item['rule']=='context.adoption':
-            item.update(status='PASS' if baseline_ok else 'UNVERIFIED',evidence='兼容检查核实旧基线；不自动修改 Profile 采用状态')
-        elif item['rule'] in ('identity.federation_unique','relations.federation_coverage') and scope_ok:
-            item.update(status='PASS',evidence='人工确认的本次影响范围已核对；不宣称范围外全联邦唯一')
+            if source_identity_mode:
+                item.update(status='NOT_APPLICABLE',evidence='来源身份模式不要求 governance/profile 或旧基线')
+            else:
+                item.update(status='PASS' if baseline_ok else 'UNVERIFIED',evidence='兼容检查核实旧基线；不自动修改 Profile 采用状态')
+        elif item['rule'] in ('identity.federation_unique','relations.federation_coverage'):
+            if source_identity_mode:
+                item.update(status='NOT_APPLICABLE',evidence='来源身份模式不声明范围外全联邦唯一或反向完整性')
+            elif scope_ok:
+                item.update(status='PASS',evidence='人工确认的本次影响范围已核对；不宣称范围外全联邦唯一')
         elif item['domain']=='facts' and item['status']=='NOT_RUN':
             obj=next((o for o in context.get('objects',[]) if o['path']==item['object']),None)
             if obj and obj['nature']=='template/example':
                 item.update(status='NOT_APPLICABLE',evidence='模板/示例不作为真实业务事实')
-            elif old is not None and scope_ok and obj:
+            elif not source_identity_mode and old is not None and scope_ok and obj:
                 path=item['object']; rel=str(Path(path).relative_to(repo))
                 old_checks=old['checks']; old_hash=old['context'].get('source_hashes',{}).get(path)
                 # Conservative inheritance: a retained target hash alone cannot
@@ -104,8 +114,11 @@ def check(doc,assessment=None):
               'business':status([i for i in checks if i['domain'] in ('structure','identity','relations','facts')]),
               'cross_library':status([i for i in checks if i['domain']=='references' or i['rule'].startswith(('context.federation','identity.federation'))]),
               'evidence':status([i for i in checks if i['domain'] in ('facts','evidence')]),
-              'baseline':'PASS' if baseline_ok else 'INCOMPLETE'}
+              'baseline':'NOT_APPLICABLE' if source_identity_mode else 'PASS' if baseline_ok else 'INCOMPLETE'}
+    limits=['仅覆盖报告列出的库及实体；不执行迁移或更新 DESIGN.version','人工事实结论由证据核验者提供；未提交来源的历史恢复另列状态']
+    if source_identity_mode:
+        limits.append('来源身份模式：仅检查仓库限定路径和锚点可达性，不使用 SHA-256、governance/evidence 或旧基线')
     return {'schema':1,'status':'PASS' if not blockers else 'FAIL' if any(i['status']=='FAIL' for i in checks) else 'INCOMPLETE',
             'can_advance_version':not blockers,'sections':sections,'blockers':blockers,'checks':checks,
-            'assessment_template':template,'context':context,
-            'limits':['仅覆盖报告列出的库及实体；不执行迁移或更新 DESIGN.version','人工事实结论由证据核验者提供；未提交来源的历史恢复另列状态']}
+            'assessment_template':template,'context':context,'source_identity_mode':source_identity_mode,
+            'limits':limits}
