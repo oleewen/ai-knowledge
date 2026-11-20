@@ -93,7 +93,7 @@ docs-link 写入及 docs-install 的 meta 登记共用以下保障；安装模�
 
 ## 实现边界
 
-docs-link 的 `--dependency-add/--dependency-remove` 按完整 ID 增量维护单边登记，`--clear` 明确清空该目标条目；不改变业务关系或建立槽位。既有 link、换父、unlink 与实际 repair 写入共用 Python 计划器。docs-install 在模板写入前持同一锁，保留 dependency 与 governance 运行元数据，meta 登记走同一计划器；未升级的六数组 Bash 写入 API 仍拒绝 dependency，不能直接用于新清单。
+docs-link 的 `--dependency-add/--dependency-remove` 按完整 ID 增量维护单边登记，`--clear` 明确清空该目标条目；不改变业务关系或建立槽位。既有 link、换父、unlink 与实际 repair 写入共用 Python 计划器。docs-install 在模板写入前持同一锁，保留 dependency；不写 governance 运行元数据。meta 登记走同一计划器；未升级的六数组 Bash 写入 API 仍拒绝 dependency，不能直接用于新清单。
 
 新身份、消费登记与治理元数据的采用须按 [Profile v2](knowledge-profile-v2.md) 记录基线及兼容结果。HTTP 生成器按已核实完整身份定位已读的实际 SSOT 文件；身份歧义或归属未核实时不生成可能错指的 URL。
 
