@@ -4,75 +4,59 @@ title: solution INDEX-GUIDE
 ---
 # solution INDEX-GUIDE
 
-> **最后更新**: 2026-10-05  
-> **定位**: `solution/` 九章索引指南。目录索引：[index.md](index.md)。契约见 [DESIGN.md](DESIGN.md)。全量扫描由 `/docs-indexing` 回写。
-
----
+> **最后更新**: 2026-11-20
+> **定位**: 解决方案层九章索引指南。只引用本层 `knowledge/`。
 
 ## 一、项目概览
 
 ### 1.1 速查
 
-* [README.md](README.md) — 人类入口
-* [index.md](index.md) — OKF 目录索引
-* [DESIGN.md](DESIGN.md) — 本层设计入口
 * [knowledge/README.md](knowledge/README.md) — 五视角
-* [knowledge-links.yaml](knowledge-links.yaml) — 建联清单
 
 ### 1.2 元信息
 
-* **角色**: 解决方案知识库；一仓一 SLN；`knowledge/` = SLN/PL/PD/BP/BSP/BSD-L2/BS/MDG/TS SSOT；`system-slots/system-{NAME}` = 系统联邦槽位
+* **角色**: 解决方案知识库。实体 SSOT 在 `knowledge/`。
 * **栈**: Markdown、YAML
-* **范围**: `knowledge/` · `solutions/` · `adr/` · `system-slots/`
-* **装机**: `KNOWLEDGE_TYPE=solution`
-* **规模**（本轮 full/d3，排除 `.agents`）：**73** 文件（`.md` 72 · `.yaml` 1；`viz.html` 1 不计入）
+* **范围**: 本指南只引用 `knowledge/`
 
----
+`[未索引]` 层根说明、契约、建联清单不在 knowledge，本指南不引用。
 
 ## 二、架构视图
 
 ### 2.1 模块结构
 
 ```text
-solution/
-├── README.md / DESIGN.md / INDEX-GUIDE.md / index.md
-├── knowledge-links.yaml
-├── knowledge/ · solutions/ · adr/
-├── system-slots/system-{NAME}/
+knowledge/
+├── business/ · product/ · application/ · data/ · technical/
+└── overview/
 ```
-
-parent：`application → system → solution → company`。
-
----
 
 ## 三、接口清单
 
-文档型仓库，无运行时接口。对外契约：本层实体 ID、`/sdx-solution`、槽位软链。
-
----
+`[未索引]` 不在 knowledge，本指南不引用。
 
 ## 四、数据模型与对象
 
 ### 4.1 业务术语
 
-不适用贴表：术语 SSOT ∈ [glossary.md](../agent/knowledge/glossary.md) / [knowledge-governance.md](../agent/knowledge/knowledge-governance.md)；本层只引不抄。
+`[未索引]` 不在本层 knowledge，本指南不引用。
 
 ### 4.2 聚合根（知识组织）
 
 | 聚合 | 职责 | 关键落点 |
 |------|------|----------|
 | 本层首次实体 | SLN / PL / PD / BP / BSP / BSD-L2 / BS / MDG / TS | [knowledge/](knowledge/README.md)；台账 ∈ 各视角 README |
-| overview 缓冲 | extract / archive / tag；distill 来自系统槽位 | [knowledge/overview/](knowledge/overview/README.md) |
-| SDD | 仅方案正文 | `solutions/`（`/sdx-solution`） |
-| 联邦槽位 | 系统 文档目录 软链 | `system-slots/system-{NAME}/` · [knowledge-links.yaml](knowledge-links.yaml) |
+| overview 缓冲 | extract / archive / tag | [knowledge/overview/](knowledge/overview/README.md) |
+
+`[未索引]` 方案正文与联邦槽位不在 knowledge，本指南不引用。
 
 ### 4.3 领域服务
 
-不适用运行时服务：协作能力见根 [INDEX-GUIDE.md](../INDEX-GUIDE.md) §4.3。
+`[未索引]` 不在 knowledge，本指南不引用。
 
 ### 4.4 领域事件
 
-不适用运行时事件：索引运行见 [INDEX-GUIDE 增量锚点](INDEX-GUIDE 增量锚点)。
+`[未索引]` 不在 knowledge，本指南不引用。
 
 ### 4.5 视角导航
 
@@ -92,34 +76,24 @@ parent：`application → system → solution → company`。
 - [技术](knowledge/technical/README.md)
 <!-- docs-build:entity-index:end -->
 
----
-
 ## 五、工作流
 
-装机 `docs-install --type=solution` → 建联 `/docs-link`（解决方案←系统）→ 蒸馏系统槽位进 overview。
-
----
+`[未索引]` 不在 knowledge，本指南不引用。
 
 ## 六、配置与环境
 
-`.docsconfig`：`KNOWLEDGE_TYPE=solution`，`DOC_DIR` 指向本树。
-
----
+`[未索引]` 不在 knowledge，本指南不引用。
 
 ## 七、质量与测试
 
-`docs-install` type=solution 用例；OKF validate 随模板实体。
-
----
+`[未索引]` 不在 knowledge，本指南不引用。
 
 ## 八、变更与发布
 
-[INDEX-GUIDE 增量锚点](INDEX-GUIDE 增量锚点)
-
----
+本指南只引用 `knowledge/`。knowledge 外文档可以读取，不写链接、路径或转写。
 
 ## 九、附录
 
-治理：[knowledge-governance](../agent/knowledge/knowledge-governance.md) · 布局：[knowledge-layout](../agent/references/knowledge-layout.md)
+入口见 [knowledge/README.md](knowledge/README.md)。
 
 <!-- sdx-indexing:indexing_finished_ms=1791430229875 -->

@@ -4,107 +4,73 @@ title: company INDEX-GUIDE
 ---
 # company INDEX-GUIDE
 
-> **最后更新**: 2026-10-05  
-> **定位**: `company/` 九章索引指南。目录索引：[index.md](index.md)。契约见 [DESIGN.md](DESIGN.md)。
-
----
+> **最后更新**: 2026-11-20
+> **定位**: 公司层九章索引指南。只引用本层 `knowledge/`。
 
 ## 一、项目概览
 
 ### 1.1 速查
 
-* [README.md](README.md) — 人类入口  
-* [index.md](index.md) — OKF 目录索引  
-* [DESIGN.md](DESIGN.md) — 本层设计入口  
-* [knowledge/README.md](knowledge/README.md) — 五视角  
-* [knowledge-links.yaml](knowledge-links.yaml) — 建联清单  
+* [knowledge/README.md](knowledge/README.md) — 五视角入口
 
 ### 1.2 元信息
 
-* **角色**: 公司知识库；`knowledge/` = VC/BD/BSD-L1/CAP/BL/TPL SSOT；`solution-slots/solution-{NAME}` = 解决方案联邦槽位（软链）
-* **栈**: Markdown、YAML  
-* **范围**: `knowledge/` · `domains/` · `adr/` · `solution-slots/`  
-* **规模**（本轮 full/d3，排除 `.agents`）：**75** 文件（`.md` 74 · `.yaml` 1；`viz.html` 1 不计入）  
+* **角色**: 公司知识库。本层 ID 为 VC、BD、BL、BSD（`level: 1`）、CAP、TPL。产品视角无实体。见 [knowledge/README.md](knowledge/README.md)。
+* **栈**: Markdown、YAML
+* **范围**: 本指南只引用 `knowledge/`
 
----
+`[未索引]` 层根说明、契约、建联清单不在 knowledge，本指南不引用。
 
 ## 二、架构视图
 
 ### 2.1 模块结构
 
 ```text
-company/
-├── README.md / DESIGN.md / INDEX-GUIDE.md / index.md
-├── knowledge-links.yaml
-├── knowledge/ · domains/ · adr/
-├── solution-slots/
-│   ├── solution-{NAME}         # 软链 → 解决方案 文档目录
+knowledge/
+├── README.md / index.md
+├── business/ · product/ · application/ · data/ · technical/
+└── overview/
 ```
 
 ### 2.2 依赖关系
 
-* `knowledge/` ↔ `solution/knowledge/`：公司实体参照（禁止直指系统槽位）
-* `domains/` → 各解决方案 `solutions/`
-* `knowledge-links.yaml` → `solution-slots/solution-{NAME}/`  
-
-门禁与同步：[DESIGN.md](DESIGN.md) § 同步与门禁。
+五视角入口见 [knowledge/README.md](knowledge/README.md)。
 
 ### 2.3 包结构
 
-不适用：本层为 Markdown/YAML 知识库，无应用包名 / FQCN 树。
+`[未索引]` 不在 knowledge，本指南不引用。
 
 ### 2.4 文档目录
 
-入口：[knowledge/](knowledge/README.md) · [domains/](domains/README.md) · [adr/](adr/README.md) · [solution-slots/](solution-slots/README.md)
-
----
+文档目录就是上一节的 `knowledge/` 树。
 
 ## 三、接口清单
 
-无运行时 API。契约 = 目录 + Markdown + `knowledge-links.yaml`（细则 [DESIGN.md](DESIGN.md)）。
-
-### 3.1 服务接口
-
-| 小节 | 状态 | 说明 |
-|------|------|------|
-| 3.1 服务接口 | 不适用 | 无 Dubbo/gRPC |
-| 3.2 HTTP 接口 | 不适用 | 无 REST（人类读 Markdown / 本地 `viz.html`） |
-| 3.3 定时任务 | 不适用 | 无内嵌调度 |
-| 3.4 消息队列 | 不适用 | 无 Topic/消费者 |
-
-### 3.2 CLI / Slash 入口
-
-| 入口 | 类型 | 路径/命令 | 说明 |
-|------|------|-----------|------|
-| `/docs-okf` | Slash | [docs-okf/SKILL.md](../agent/skills/docs-okf/SKILL.md) | 刷新本层 `index.md` / `viz.html` |
-| `/docs-indexing` | Slash | [docs-indexing/SKILL.md](../agent/skills/docs-indexing/SKILL.md) | 九章骨架（须保留 entity-index） |
-| `/docs-build` | Slash | [docs-build/SKILL.md](../agent/skills/docs-build/SKILL.md) | 刷新 §4.5 视角导航块 |
-| `/docs-link` | Slash | `agent/skills/docs-link` | 联邦建联与槽位检查/修复 |
-
----
+`[未索引]` 不在 knowledge，本指南不引用。
 
 ## 四、领域模型
 
 ### 4.1 业务术语
 
-不适用贴表：术语 SSOT ∈ [glossary.md](../agent/knowledge/glossary.md) / [knowledge-governance.md](../agent/knowledge/knowledge-governance.md)；本层只引不抄。
+`[未索引]` 不在本层 knowledge，本指南不引用。
 
 ### 4.2 聚合根（知识组织）
 
 | 聚合 | 职责 | 关键落点 |
 |------|------|----------|
-| 公司级实体 | VC / BD / BSD-L1 / CAP / BL / TPL | [knowledge/](knowledge/README.md)；台账 ∈ 各视角 README |
+| 公司级实体 | VC / BD / BSD-L1 / CAP / BL / TPL | [knowledge/](knowledge/README.md) |
 | overview 缓冲 | distill / extract / archive / tag | [knowledge/overview/](knowledge/overview/README.md) |
-| SDD 上游 | 域架构 | `domains/`（无 solutions/analysis/requirements） |
-| 联邦槽位 | 解决方案 文档目录 软链 | `solution-slots/solution-{NAME}/` · [knowledge-links.yaml](knowledge-links.yaml) |
+| 样例 | VC、BD、BSD、BL、CAP、TPL | [VC-EXAMPLE](knowledge/business/VC-EXAMPLE/VC-EXAMPLE.md) · [BD-EXAMPLE](knowledge/business/BD/BD-EXAMPLE/BD-EXAMPLE.md) · [BSD-EXAMPLE](knowledge/business/BD/BD-EXAMPLE/BSD-EXAMPLE.md) · [BL-EXAMPLE](knowledge/business/BL/BL-EXAMPLE.md) · [CAP-EXAMPLE](knowledge/business/VC-EXAMPLE/CAP/CAP-EXAMPLE.md) · [TPL-EXAMPLE](knowledge/technical/TPL/TPL-EXAMPLE.md) |
+
+`[未索引]` 域架构与联邦槽位不在 knowledge，本指南不引用。
 
 ### 4.3 领域服务
 
-不适用运行时服务：协作能力见根 [INDEX-GUIDE.md](../INDEX-GUIDE.md) §4.3 与本层 Skill 入口（§3.2 / §9.3）。
+`[未索引]` 不在 knowledge，本指南不引用。
 
 ### 4.4 领域事件
 
-不适用运行时事件：索引运行见 [INDEX-GUIDE 增量锚点](INDEX-GUIDE 增量锚点)。
+`[未索引]` 不在 knowledge，本指南不引用。
 
 ### 4.5 视角导航
 
@@ -124,106 +90,54 @@ company/
 - [技术](knowledge/technical/README.md)
 <!-- docs-build:entity-index:end -->
 
----
-
 ## 五、业务逻辑
 
-不适用运行时状态机 / 枚举。SDD 上游样例：
-
-| 路径 | 说明 |
-|------|------|
-| [domains/DOMAIN-MAP.md](domains/DOMAIN-MAP.md) | 域架构总图 |
-| [domains/DOMAIN-EXAMPLE.md](domains/DOMAIN-EXAMPLE.md) | 分域样例 |
-| [adr/CONTEXT.md](adr/CONTEXT.md) | ADR 索引入口 |
-
-流程叙事章 ∈ 各视角 `knowledge/*/chapters/`（如 business 六章）；不在九章展开正文。
-
----
+`[未索引]` 不在 knowledge，本指南不引用。样例实体见 §4.2。
 
 ## 六、数据映射
 
 ### 6.1 数据源
 
-| 数据源 | 类型 | 用途 |
-|--------|------|------|
-| `{ID}.md` | Markdown + YAML | 公司实体 SSOT |
-| `knowledge/overview/` | Markdown | overview 缓冲；入口 [overview/README.md](knowledge/overview/README.md) |
-| `knowledge-links.yaml` | YAML | 联邦建联 |
-| `viz.html` | HTML | OKF 可视化 |
+公司实体正文在 `knowledge/`。入口 [overview/README.md](knowledge/overview/README.md)。
 
 ### 6.2 实体映射
 
-不适用贴表：字段与 ID 链 SSOT ∈ 治理 / 各视角 README；样例实体如 `VC-EXAMPLE` / `BD-EXAMPLE` 落在 `knowledge/business/`。
+`[未索引]` 字段表不在本指南展开。样例见 §4.2。
 
 ### 6.3 关系映射
 
-跨视角以 ID + 关系动词（`implements_to` / `maps_to` / `supports_to` 等）维护；入口 [knowledge/README.md](knowledge/README.md) · [glossary.md](../agent/knowledge/glossary.md)。
+关系见各实体正文。总入口 [knowledge/README.md](knowledge/README.md)。
 
 ### 6.4 SQL 索引
 
-不适用：无 RDBMS 表结构。
-
----
+`[未索引]` 不在 knowledge，本指南不引用。
 
 ## 七、配置中心
 
-不适用运行时配置中心。装机与联邦：
-
-| 项 | 落点 |
-|------|------|
-| 文档根 / 类型 | 仓库根 [`.docsconfig`](../.docsconfig)（`DOC_DIR=company`，`KNOWLEDGE_TYPE=meta`） |
-| 建联清单 | [knowledge-links.yaml](knowledge-links.yaml)（现一条 `type: meta`，child 未挂载） |
-| 装机 | `/docs-install` · `/docs-link` |
-
----
+`[未索引]` 不在 knowledge，本指南不引用。
 
 ## 八、索引边界
 
-### 8.1 覆盖范围
-
-本轮 **full / depth 3** 覆盖 `company/` 可读文本（75 文件）。九章已消减 `[未索引]`；实体台账仍以各视角 README 与 per-entity 为准，不在此贴全表。
-
-### 8.2 排除列表
-
-| 排除 | 原因 |
-|------|------|
-| `company/.agents/` | Agent 软链树，非知识正文 |
-| `.git/` · IDE · `node_modules/` | 常规 |
-| 槽位目标仓正文 | 经软链外指；以对端仓 INDEX / git 为准 |
-| `viz.html` 内嵌快照 | 生成物；源以 Markdown 为准 |
-
-### 8.3 维护规则
-
-* 大目录或契约变更后跑 `/docs-indexing`；索引后按需 `/docs-okf`
-
----
+本指南只引用 `knowledge/`。knowledge 外文档可以读取，不写链接、路径或转写。本次只收引用边界，未重跑全量扫描，不更新完成锚点。
 
 ## 九、扩展资源
 
 ### 9.1 核心文档
 
-| 文档 | 路径 | 描述 |
-|------|------|------|
-| 本层九章 | [INDEX-GUIDE.md](INDEX-GUIDE.md) | 本文 |
-| 目录索引 | [index.md](index.md) | OKF 渐进披露 |
-| 设计入口 | [DESIGN.md](DESIGN.md) | 契约与门禁 |
-| OKF 可视化 | [viz.html](viz.html) | 图视图 |
-| 索引运行日志 | [INDEXING-LOG.md](INDEX-GUIDE 增量锚点) | docs-indexing 基线 |
+入口见 [knowledge/README.md](knowledge/README.md)。
 
 ### 9.2 相关项目
 
-| 关系 | 状态 |
-|------|------|
-| `knowledge-links.yaml` child | **空**（仅 `type: meta`，child 未挂载） |
-| `solution-slots/solution-*` | **无**现成软链；仅有槽位 README |
-| 同仓邻层 | [solution/](../solution/README.md) · [system/](../system/README.md) · [application/](../application/README.md)（非联邦 path，开发元库并列） |
+`[未索引]` 不在 knowledge，本指南不引用。
 
 ### 9.3 工具链
 
-| 工具 | 说明 |
+| 用途 | 入口 |
 |------|------|
-| `/docs-okf` | [docs-okf/SKILL.md](../agent/skills/docs-okf/SKILL.md) |
-| `/docs-indexing` | 九章骨架（须保留 entity-index 标记块） |
-| `/docs-build` | 刷新 §4.5 标记块 |
+| 九章地图 | `/docs-indexing` |
+| 第四章实体块 | `/docs-build` |
+| 目录索引与可视化 | `/docs-okf` |
+
+技能文件不在 `knowledge/`，这里只写入口名。
 
 <!-- sdx-indexing:indexing_finished_ms=1791428119711 -->
