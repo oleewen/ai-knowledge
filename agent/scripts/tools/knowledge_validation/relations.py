@@ -15,8 +15,28 @@ FORWARD = {
 ALLOWED = {verb:set(edges) for verb,edges in FORWARD.items()}
 for verb, edges in FORWARD.items():
     ALLOWED[INVERSE[verb]] = {(b,a) for a,b in edges}
+# 跨层回写禁则：上层不得登记下层首次定义实体
 ALLOWED['implemented_by'].discard(('SLN','SYS'))
+ALLOWED['implemented_by'].discard(('PD','PM'))
+ALLOWED['implemented_by'].discard(('MDG','DS'))
+ALLOWED['implemented_by'].discard(('TS','MW'))
+ALLOWED['implemented_by'].discard(('TPL','TS'))
 ALLOWED['mapped_by'].discard(('PD','SYS'))
+ALLOWED['children'].discard(('BSD2','BSD3'))
+ALLOWED['children'].discard(('BSD1','BSD2'))
+# 跨层单侧正向：校验不要求上层反向
+CROSS_LAYER_ONESIDE = {
+    ('PM','implements_to','PD'),
+    ('SYS','implements_to','SLN'),
+    ('SYS','maps_to','PD'),
+    ('DS','implements_to','MDG'),
+    ('MW','implements_to','TS'),
+    ('TS','implements_to','TPL'),
+    ('BSD3','parent','BSD2'),
+    ('BSD2','parent','BSD1'),
+    ('APP','supports_to','BC'),
+    ('API','supports_to','FT'),
+}
 REQUIRED = {'VC':[], 'CAP':['implements_to'], 'BD':['children'], 'BSD1':['parent'],
  'BL':['maps_to','mapped_by'],'BSD2':['parent'],'BS':['maps_to'],'BSD3':['parent'],
  'BC':['implements_to','implemented_by'],'AGG':['implements_to','implemented_by'],'AB':['implements_to'],
@@ -28,7 +48,7 @@ REQUIRED = {'VC':[], 'CAP':['implements_to'], 'BD':['children'], 'BSD1':['parent
  'MS':['implements_to','implemented_by'],'API':['implements_to'],
  'MDG':[],'DS':['implements_to','implemented_by'],
  'ENT':['implements_to','implemented_by'],'TBL':['implements_to'],
- 'TPL':['implemented_by'],'TS':['implements_to','implemented_by'],'MW':['implements_to'],'CMP':['implements_to']}
+ 'TPL':[],'TS':['implements_to'],'MW':['implements_to'],'CMP':['implements_to']}
 ONE_TO_ONE = {('BL','maps_to','BSD1'),('BSD1','maps_to','CAP'),('PL','maps_to','BL'),
               ('PD','maps_to','BSD2'),('BS','maps_to','BSD2'),('SYS','maps_to','PD'),
               ('SLN','maps_to','PL'),('BP','implements_to','SLN')}
@@ -124,13 +144,6 @@ def check(report, entities, resolve_target, perspective):
             optional_map = verb in ('maps_to','mapped_by') and verb not in REQUIRED.get(src,[]) and perspective(src)!=perspective(dst)
             if section != wanted and not (optional_map and section=='跨视角'):
                 add('FAIL','relations.position',f'{verb} → {target} 应位于 {wanted}')
-            if (src,verb,dst) == ('DS','implements_to','MDG'):
-                add('NOT_APPLICABLE','relations.reverse','DS→MDG 实现边由 DS 单侧维护；MDG.implemented_by 为派生视图')
-                target_entity, status, evidence = resolve_target(target, index, e)
-                add(status,'relations.target',f'{target}: {evidence}')
-                if status != 'PASS':
-                    add('NOT_RUN' if status=='FAIL' else 'UNVERIFIED','relations.target',f'{target}: 依赖目标核验')
-                continue
             if (src,verb,dst) in (('PD','uses_to','SYS'),('SYS','used_by','PD')):
                 if src=='SYS':
                     add('UNVERIFIED','relations.consumption_legacy','已有 SYS.used_by 不作消费事实源；视图仅从已读 PD 声明派生')
@@ -142,8 +155,8 @@ def check(report, entities, resolve_target, perspective):
             if status != 'PASS':
                 add('NOT_RUN' if status=='FAIL' else 'UNVERIFIED','relations.reverse',f'{target}: 依赖目标核验')
                 continue
-            if (src,verb,dst) in (('SYS','implements_to','SLN'),('SYS','maps_to','PD')):
-                add('NOT_APPLICABLE','relations.reverse','SYS 上游关系豁免反向回写')
+            if (src,verb,dst) in CROSS_LAYER_ONESIDE:
+                add('NOT_APPLICABLE','relations.reverse','跨层回写禁则：由下层单侧维护，上层不回写')
             else:
                 reverse = any(v==INVERSE[verb] and t==e.get('full_id',e['id']) for v,t,s in target_entity['edges'])
                 add('PASS' if reverse else 'FAIL','relations.reverse',f'{target}.{INVERSE[verb]} → {e["id"]}')

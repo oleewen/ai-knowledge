@@ -31,7 +31,7 @@ MS 必须且只能归属一个 APP，API 必须且只能归属一个 MS；APP �
 
 ## 各层聚焦摘要
 
-**首次定义**指治理语义、字段口径和上游主定义所在层，不等于其他层不能提及。下游承接实现映射与物理锚点；上层实体不建下层 reference 文件，宿主目录可留。引用形态见 [引用规范](knowledge-reference-rules.md)。
+**首次定义**指治理语义、字段口径和上游主定义所在层。下游承接实现映射与物理锚点；上层实体不建下层 reference 文件，宿主目录可留。跨层时上层不回写、不在正文点名下层首次定义实体（`PD.uses_to` SYS 除外）；由下层单侧指向上层。引用形态见 [引用规范](knowledge-reference-rules.md)；回写禁则见 [关系模型](entity-relations.md#动词与双向要求)。
 
 | 首次定义层 | 实体 |
 | --- | --- |
@@ -46,7 +46,7 @@ MS 必须且只能归属一个 APP，API 必须且只能归属一个 MS；APP �
 
 ### 解决方案层
 
-围绕交付包形成跨系统共性。SYS 的上游归属与对标由系统侧声明；解决方案不回写这两类边的反向关系。PD 的消费声明独立维护，不受该反向豁免限制；具体允许边见 [关系模型](entity-relations.md#例外与禁止)。
+围绕交付包形成跨系统共性。SYS / PM / DS / BSD-L3 等下层实体由系统侧单侧指向上层；解决方案不回写实现/对标/父子反向边，也不在正文点名这些下层 ID。PD 的 `uses_to` SYS 消费声明独立维护；具体见 [关系模型](entity-relations.md#例外与禁止)。
 
 ### 系统层
 
@@ -101,4 +101,4 @@ MS 必须且只能归属一个 APP，API 必须且只能归属一个 MS；APP �
 
 ## 业务 knowledge 引用边界
 
-允许目标、跨层形态、读写分离及违规处理见 [业务 knowledge 引用规范](knowledge-reference-rules.md)。`knowledge-links.yaml` 字段、工作区路径、HTTP 生成与离线校验见 [联邦配置契约](federation-config.md)。本节保留旧入口。
+允许目标、跨层形态、读写分离及违规处理见 [业务 knowledge 引用规范](knowledge-reference-rules.md)。四层 `{DOC_DIR}/INDEX-GUIDE.md` 只引用该文档根内的 `knowledge/**`，见该规范「层根索引引用」。`knowledge-links.yaml` 字段、工作区路径、HTTP 生成与离线校验见 [联邦配置契约](federation-config.md)。本节保留旧入口。

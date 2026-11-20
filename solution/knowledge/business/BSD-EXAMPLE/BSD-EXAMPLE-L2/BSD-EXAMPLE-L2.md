@@ -16,7 +16,6 @@ level: 2
 ## 关系
 
 - parent: BSD-EXAMPLE
-- children: BSD-EXAMPLE-L3
 - mapped_by: [PD-EXAMPLE](../../../product/PL-EXAMPLE/PD-EXAMPLE.md)
 
 ## 跨视角

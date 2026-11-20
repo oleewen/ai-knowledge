@@ -15,7 +15,6 @@ layer_scope: solution
 ## 关系
 
 - implements_to: TPL-EXAMPLE
-- implemented_by: MW-EXAMPLE
 
 ## 跨视角
 

@@ -6,7 +6,7 @@ title: 业务架构
 
 [返回 · 解决方案知识库](../README.md)
 
-**本层 SSOT**：BSD-L2（`parent`→公司 L1，`mapped_by`→PD）。下层不建实体文件。反向边只写纯 ID。企业标准只引用公司 business。台账本页；字段 [business-meta.md](../../../agent/knowledge/business-meta.md)。章节见 [chapters/index.md](chapters/index.md)。
+**本层 SSOT**：BSD-L2（`parent`→公司 L1，`mapped_by`→PD）。下层不建实体文件。跨层不回写 L3（由 L3.`parent` 单侧）。企业标准只引用公司 business。台账本页；字段 [business-meta.md](../../../agent/knowledge/business-meta.md)。章节见 [chapters/index.md](chapters/index.md)。
 
 目录与阅读顺序见 [index.md](index.md)。
 

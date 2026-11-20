@@ -18,7 +18,6 @@ layer_scope: solution
 - maps_to: BSD-EXAMPLE-L2
 - implemented_by:
   - [BSP-EXAMPLE](../BP/BSP-EXAMPLE.md)
-  - PM-EXAMPLE
 
 ## 跨视角
 

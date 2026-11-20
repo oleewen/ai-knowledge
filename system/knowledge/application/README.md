@@ -6,7 +6,7 @@ title: 应用架构
 
 [返回 · 系统知识库](../README.md)
 
-**本层 SSOT**：SYS→APP→MS（SYS.`implements_to`→解决方案 SLN）。下层不建实体文件。反向边只写纯 ID。企业标准只引用公司 application。方案 SSOT 只引用解决方案 application。字段 [application-meta.md](../../../agent/knowledge/application-meta.md)。
+**本层 SSOT**：SYS→APP→MS（SYS.`implements_to`→解决方案 SLN）。下层不建实体文件。跨层回写不登记。企业标准只引用公司 application。方案 SSOT 只引用解决方案 application。字段 [application-meta.md](../../../agent/knowledge/application-meta.md)。
 
 目录与阅读顺序见 [index.md](index.md)。
 

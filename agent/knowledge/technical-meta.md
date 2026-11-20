@@ -16,11 +16,11 @@ title: 技术视角元数据
 
 ### TPL
 
-必填：`implemented_by`。无 `parent`。`domain` 能力域：云基础设施 / DevOps / 安全 / 开发环境 / 可观测 / 地图 / 人工智能。
+必填：无。可选：无跨层 `implemented_by`→TS（由 `TS.implements_to` 单侧）。无 `parent`。`domain` 能力域：云基础设施 / DevOps / 安全 / 开发环境 / 可观测 / 地图 / 人工智能。
 
 ### TS
 
-必填：`implements_to`、`implemented_by`。可选：`used_by`，目标为 PD。
+必填：`implements_to`。可选：`used_by`（目标为 PD）。不写跨层 `implemented_by`→MW（由 `MW.implements_to` 单侧）。
 
 ### MW
 
