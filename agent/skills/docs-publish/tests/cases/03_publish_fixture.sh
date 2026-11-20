@@ -15,7 +15,7 @@ cp "$ROOT/agent/skills/docs-publish/scripts/docs-publish.sh" "$fixture/agent/ski
 cp "$ROOT/agent/scripts/lib/version.sh" "$fixture/agent/scripts/lib/"
 for layer in application system solution company; do
   mkdir -p "$fixture/$layer"
-  printf 'version: %s.0\n' "$(date +%Y.%m%d)" >"$fixture/$layer/DESIGN.md"
+  printf 'version: 2026.01.01\n' >"$fixture/$layer/DESIGN.md"
 done
 printf 'initial\n' >"$fixture/TODO-LIST.md"
 printf 'initial\n' >"$fixture/application/TODO-LIST.md"
@@ -40,8 +40,7 @@ output="$(cd "$fixture" && "$BASH5" agent/skills/docs-publish/scripts/docs-publi
   || test_fail "--publish fixture 失败: $output"
 assert_contains 'Published ' <(printf '%s\n' "$output")
 
-expected="$(date +%Y.%m%d).1"
-next="$(date +%Y.%m%d).2"
+expected="$(date +%Y.%m.%d)"
 for layer in application system solution company; do
   assert_contains "version: $expected" "$fixture/$layer/DESIGN.md"
 done
@@ -49,7 +48,7 @@ subject="$(git -C "$fixture" log -1 --format=%s)"
 [[ "$subject" == "docs-publish: version $expected" ]] \
   || test_fail "commit subject 错误: $subject"
 body="$(git -C "$fixture" log -1 --format=%B)"
-assert_contains "上一版本: $(date +%Y.%m%d).0" <(printf '%s\n' "$body")
+assert_contains "上一版本: 2026.01.01" <(printf '%s\n' "$body")
 assert_contains "发布版本: $expected" <(printf '%s\n' "$body")
 assert_contains '发布文件:' <(printf '%s\n' "$body")
 assert_contains 'TODO-LIST.md' <(printf '%s\n' "$body")
@@ -59,8 +58,8 @@ assert_contains 'application/TODO-LIST.md' <(printf '%s\n' "$body")
 [[ "$(version_commit_sha "$fixture" "$expected")" == "$(git -C "$fixture" rev-parse HEAD)" ]] \
   || test_fail '发布版本必须定位到实际发布提交'
 git -C "$fixture" diff --quiet || test_fail '发布完成后工作树应干净'
-[[ "$(git -C "$fixture" branch --show-current)" == "feature-$next" ]] \
-  || test_fail '发布后应切换到下一 feature 分支'
+[[ "$(git -C "$fixture" branch --show-current)" == "feature-$expected" ]] \
+  || test_fail '发布后应切换到 feature-yyyy.MM.dd'
 git --git-dir="$TMP/remote.git" show-ref --verify --quiet "refs/heads/main" \
   || test_fail '远端 main 不存在'
 git --git-dir="$TMP/remote.git" show-ref --verify --quiet "refs/heads/feature-work" \

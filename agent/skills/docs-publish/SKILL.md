@@ -1,7 +1,7 @@
 ---
 name: docs-publish
 description: >
-  发布四层知识库版本：校验四层 DESIGN.md、计算 YYYY.MMdd.patch，并先输出可审阅的 dry-run；
+  发布四层知识库版本：校验四层 DESIGN.md、计算 yyyy.MM.dd，并先输出可审阅的 dry-run；
   获用户明确确认后再执行 commit、rebase、push、快进合并和下一 feature 分支切换。
   仅用于版本发布；文档升级、内容改写和一般 Git 发布请转到对应技能。
 ---
@@ -15,7 +15,7 @@ description: >
 ## 必守不变量
 
 - 四个 `DESIGN.md` 都必须存在，并且 `version` 解析后完全一致。
-- 正式版本为 `YYYY.MMdd.patch`：同日 patch 加一，跨日归零；旧 `YY.MM.DD` 首次迁移为当天 `.0`。
+- 正式版本为 `yyyy.MM.dd`：每天最多一次；旧 `YY.MM.DD` / `YYYY.MMdd.patch` 可读并迁到当天日期。
 - 发布提交 subject 遵循[发布标记](references/versioning.md#发布标记)的精确机器格式；仅此标题适用 [Git 规范窄例外](../../rules/coding/git-guidelines.md#正式发布标题例外)，发布正文使用中文。
 - 允许发布的文件只有四个 `DESIGN.md`；根级或四层目录内的 `TODO-LIST.md` 只有在本次 dry-run 列出并经确认时才可随发布提交。
 - 版本发布提交是 `/docs-upgrade` 识别模板版本边界的依据；不要在其他技能中复制发布点规则。

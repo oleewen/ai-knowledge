@@ -69,7 +69,7 @@ changed_only() {
 readme_mapping() {
   setup_case readme-mapping
   printf '%s\n' '# Released mapped readme' >"$META_ROOT/application/README-s.md"
-  snapshot "$META_ROOT" 'docs-publish: version 2026.1021.1'
+  snapshot "$META_ROOT" 'docs-publish: version 2026.10.22'
   run_upgrade --dry-run || { cat "$OUT_FILE"; return 1; }
   assert_contains ' README.md' "$OUT_FILE"
   assert_not_contains ' README-s.md' "$OUT_FILE"
@@ -96,7 +96,7 @@ padded_release_snapshot() {
   printf '%s\n' '# Unreleased overwrite' >"$META_ROOT/application/new.md"
   snapshot "$META_ROOT" 'unreleased work after padded release'
   run_upgrade --apply-scaffold || { cat "$OUT_FILE"; return 1; }
-  assert_contains '版本增量: 2026.1020.0 -> 2026.1021.8' "$OUT_FILE" || return 1
+  assert_contains '版本增量: 2026.10.20 -> 2026.10.21' "$OUT_FILE" || return 1
   assert_contains "$BASE_SHA..$TARGET_SHA" "$OUT_FILE" || return 1
   assert_contains '# Padded release' "$DOCS_DIR/new.md" || return 1
   assert_not_contains '# Unreleased overwrite' "$DOCS_DIR/new.md" || return 1
@@ -105,7 +105,7 @@ padded_release_snapshot() {
 resume_pending_refill() {
   setup_case resume-pending-refill
   run_upgrade --apply-scaffold || { cat "$OUT_FILE"; return 1; }
-  assert_contains 'version: 2026.1020.0' "$DOCS_DIR/DESIGN.md"
+  assert_contains 'version: 2026.10.20' "$DOCS_DIR/DESIGN.md"
   run_upgrade --dry-run || { cat "$OUT_FILE"; return 1; }
   assert_contains ' changed.md' "$OUT_FILE"
 }
@@ -115,25 +115,26 @@ existing_instance_in_release() {
   mkdir -p "$META_ROOT/application/analysis" "$DOCS_DIR/analysis"
   printf '%s\n' '# Released example' >"$META_ROOT/application/analysis/ANALYSIS-EXAMPLE.md"
   printf '%s\n' '# Real analysis' >"$DOCS_DIR/analysis/ANALYSIS-ORDER.md"
-  snapshot "$META_ROOT" 'docs-publish: version 2026.1021.1'
+  snapshot "$META_ROOT" 'docs-publish: version 2026.10.22'
   run_upgrade --dry-run || { cat "$OUT_FILE"; return 1; }
   assert_contains 'analysis/ANALYSIS-EXAMPLE.md (同类实例已存在: analysis/ANALYSIS-ORDER.md)' "$OUT_FILE"
   run_upgrade --apply-scaffold || { cat "$OUT_FILE"; return 1; }
   assert_file_not_exists "$DOCS_DIR/analysis/ANALYSIS-EXAMPLE.md"
   assert_contains '# Real analysis' "$DOCS_DIR/analysis/ANALYSIS-ORDER.md"
   assert_contains '# Released new' "$DOCS_DIR/new.md"
-  assert_contains 'version: 2026.1020.0' "$DOCS_DIR/DESIGN.md"
+  assert_contains 'version: 2026.10.20' "$DOCS_DIR/DESIGN.md"
 }
 
 other_layer_release() {
   setup_case other-layer-release
-  printf '%s\n' 'version: 2026.1021.0' >"$DOCS_DIR/DESIGN.md"
+  # 已在目标发布日；再发仅含其它层文件的次日发布，应用层增量应为空
+  printf '%s\n' 'version: 2026.10.21' >"$DOCS_DIR/DESIGN.md"
   mkdir -p "$META_ROOT/company" "$META_ROOT/agent"
   printf '%s\n' '# Company change' >"$META_ROOT/company/outside-company.md"
   printf '%s\n' '# Agent change' >"$META_ROOT/agent/outside-agent.md"
-  snapshot "$META_ROOT" 'docs-publish: version 2026.1021.1'
+  snapshot "$META_ROOT" 'docs-publish: version 2026.10.22'
   run_upgrade --dry-run || { cat "$OUT_FILE"; return 1; }
-  assert_contains '版本增量: 2026.1021.0 -> 2026.1021.1' "$OUT_FILE"
+  assert_contains '版本增量: 2026.10.21 -> 2026.10.22' "$OUT_FILE"
   assert_contains '== 新增骨架 (0)' "$OUT_FILE"
   assert_contains '== 结构重填 (0)' "$OUT_FILE"
   assert_contains '== 整文件覆盖 (0)' "$OUT_FILE"
@@ -190,7 +191,7 @@ EOF
     || { cat "$OUT_FILE"; return 1; }
   assert_contains "$BASE_SHA..$TARGET_SHA" "$OUT_FILE"
   assert_contains '# Released new' "$DOCS_DIR/new.md"
-  assert_contains 'version: 2026.1020.0' "$DOCS_DIR/DESIGN.md"
+  assert_contains 'version: 2026.10.20' "$DOCS_DIR/DESIGN.md"
 }
 
 non_git_source() {

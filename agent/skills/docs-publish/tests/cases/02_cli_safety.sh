@@ -15,7 +15,7 @@ make_fixture() {
   cp "$ROOT/agent/scripts/lib/version.sh" "$fixture/agent/scripts/lib/"
   for layer in application system solution company; do
     mkdir -p "$fixture/$layer"
-    printf 'version: %s.3\n' "$(date +%Y.%m%d)" >"$fixture/$layer/DESIGN.md"
+    printf 'version: 2026.01.01\n' >"$fixture/$layer/DESIGN.md"
   done
   printf 'initial\n' >"$fixture/TODO-LIST.md"
   git -C "$fixture" init -q -b main
@@ -72,10 +72,10 @@ assert_contains 'cannot publish from main' <(printf '%s\n' "$output")
 git -C "$fixture" switch -q feature-work
 
 rm -f "$fixture/unrelated.txt"
-printf 'version: %s.4\n' "$(date +%Y.%m%d)" >"$fixture/system/DESIGN.md"
+printf 'version: 2026.02.02\n' >"$fixture/system/DESIGN.md"
 if output="$(cd "$fixture" && "$BASH5" "$script" --dry-run 2>&1)"; then
   test_fail '四层版本不一致时应硬停'
 fi
-assert_contains 'DESIGN versions are missing, invalid, or inconsistent' <(printf '%s\n' "$output")
+assert_contains 'DESIGN versions are missing, invalid' <(printf '%s\n' "$output")
 
 pass '默认预览、子目录执行、模式互斥、脏改动、分支与版本门禁'

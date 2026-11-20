@@ -1,27 +1,42 @@
 #!/usr/bin/env bash
 
+# 规范发布版本：yyyy.MM.dd
+# 可读兼容：YY.MM.DD、YYYY.MMdd.patch（均归一到 yyyy.MM.dd，丢弃 patch）
+
 version_normalize() {
-  local raw="${1:-}"
-  if [[ "$raw" =~ ^[0-9]{2}\.[0-9]{2}\.[0-9]{2}$ ]]; then
-    local month="${raw:3:2}" day="${raw:6:2}"
+  local raw="${1:-}" year month day md
+  if [[ "$raw" =~ ^([0-9]{4})\.([0-9]{2})\.([0-9]{2})$ ]]; then
+    year="${BASH_REMATCH[1]}"
+    month="${BASH_REMATCH[2]}"
+    day="${BASH_REMATCH[3]}"
     ((10#$month >= 1 && 10#$month <= 12 && 10#$day >= 1 && 10#$day <= 31)) || return 1
-    printf '20%s.%s%s.0\n' "${raw:0:2}" "$month" "$day"
-  elif [[ "$raw" =~ ^[0-9]{4}\.[0-9]{4}\.[0-9]+$ ]]; then
-    local md month day patch
-    md="${raw#*.}"; month="${md:0:2}"; day="${md:2:2}"
+    printf '%s.%s.%s\n' "$year" "$month" "$day"
+  elif [[ "$raw" =~ ^([0-9]{2})\.([0-9]{2})\.([0-9]{2})$ ]]; then
+    year="20${BASH_REMATCH[1]}"
+    month="${BASH_REMATCH[2]}"
+    day="${BASH_REMATCH[3]}"
     ((10#$month >= 1 && 10#$month <= 12 && 10#$day >= 1 && 10#$day <= 31)) || return 1
-    patch="${raw##*.}"
-    printf '%s.%d\n' "${raw%.*}" "$((10#$patch))"
+    printf '%s.%s.%s\n' "$year" "$month" "$day"
+  elif [[ "$raw" =~ ^([0-9]{4})\.([0-9]{4})\.([0-9]+)$ ]]; then
+    year="${BASH_REMATCH[1]}"
+    md="${BASH_REMATCH[2]}"
+    month="${md:0:2}"
+    day="${md:2:2}"
+    ((10#$month >= 1 && 10#$month <= 12 && 10#$day >= 1 && 10#$day <= 31)) || return 1
+    printf '%s.%s.%s\n' "$year" "$month" "$day"
   else
     return 1
   fi
 }
 
 version_key() {
-  local normalized
+  local normalized year rest month day
   normalized="$(version_normalize "$1")" || return 1
-  local date_part="${normalized%.*}" patch="${normalized##*.}"
-  printf '%s%s%08d\n' "${date_part%%.*}" "${date_part#*.}" "$patch"
+  year="${normalized%%.*}"
+  rest="${normalized#*.}"
+  month="${rest%%.*}"
+  day="${rest#*.}"
+  printf '%s%s%s\n' "$year" "$month" "$day"
 }
 
 version_compare() {
@@ -32,31 +47,37 @@ version_compare() {
   return 2
 }
 
+version_is_legacy_raw() {
+  local raw="${1:-}"
+  [[ "$raw" =~ ^[0-9]{2}\.[0-9]{2}\.[0-9]{2}$ || "$raw" =~ ^[0-9]{4}\.[0-9]{4}\.[0-9]+$ ]]
+}
+
 version_next_from_files() {
-  local current="" value raw file max_patch=0 date_part today legacy=0
+  local current="" value raw file today legacy=0
   for file in "$@"; do
     [[ -f "$file" ]] || continue
     value="$(sed -n 's/^version:[[:space:]]*\([^[:space:]]*\).*/\1/p' "$file" | head -1)"
     [[ -n "$value" ]] || continue
     raw="$value"
-    [[ "$raw" =~ ^[0-9]{2}\.[0-9]{2}\.[0-9]{2}$ ]] && legacy=1
+    version_is_legacy_raw "$raw" && legacy=1
     value="$(version_normalize "$value")" || return 2
     if [[ -z "$current" ]]; then current="$value"; else [[ "$current" == "$value" ]] || return 3; fi
   done
-  today="$(date +%Y.%m%d)"
-  if [[ -z "$current" ]]; then printf '%s.0\n' "$today"; return; fi
-  date_part="${current%.*}"
-  if [[ "$date_part" > "$today" ]]; then
+  today="$(date +%Y.%m.%d)"
+  if [[ -z "$current" ]]; then printf '%s\n' "$today"; return; fi
+  if [[ "$current" > "$today" ]]; then
     printf '当前版本日期晚于系统日期，请核实版本或时钟\n' >&2
     return 4
   fi
-  if [[ "$legacy" == 1 ]]; then printf '%s.0\n' "$today"; return; fi
-  if [[ "$date_part" == "$today" ]]; then
-    max_patch="${current##*.}"
-    printf '%s.%d\n' "$date_part" "$((10#$max_patch + 1))"
-  else
-    printf '%s.0\n' "$today"
+  if [[ "$legacy" == 1 ]]; then
+    printf '%s\n' "$today"
+    return 0
   fi
+  if [[ "$current" == "$today" ]]; then
+    printf '当天已发布版本 %s，同日不可再次发布\n' "$current" >&2
+    return 5
+  fi
+  printf '%s\n' "$today"
 }
 
 version_commit_sha() {

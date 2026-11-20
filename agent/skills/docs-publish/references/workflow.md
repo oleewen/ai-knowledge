@@ -35,7 +35,7 @@ bash agent/skills/docs-publish/scripts/docs-publish.sh --publish --expect-plan <
 3. 再次独立核对暂存区白名单，创建固定 subject 的 `docs-publish` 提交。
 4. 推送当前 feature 分支。
 5. 快进合并到主分支并推送主分支。
-6. 创建并切换到下一 `feature-YYYY.MMdd.patch` 分支。
+6. 创建并切换到下一 `feature-yyyy.MM.dd` 分支（与本次发布版本同形；已存在则停）。
 
 脚本或远端在任一步失败时立即停止并保留现场；不要把冲突解决、重试、回滚或强推当成默认动作。
 

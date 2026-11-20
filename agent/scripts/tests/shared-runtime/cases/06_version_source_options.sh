@@ -18,7 +18,7 @@ for options in '' '-e' '-u' '-o pipefail' '-eu -o pipefail'; do
     [[ "$-" == "$before_flags" && "$SHELLOPTS" == "$before_options" ]] || {
       printf "FAIL: source version 修改 shell 选项，初始 %s\\n" "$2" >&2; exit 1;
     }
-    [[ "$(version_normalize 2026.1020.08)" == 2026.1020.8 ]]
+    [[ "$(version_normalize 2026.1020.08)" == 2026.10.20 ]]
   ' version-source "$SCRIPTS_ROOT/lib/version.sh" "$options" || fail "version source 选项回归失败: $options"
 done
 pass 'version source 保留全部调用方 shell 选项'

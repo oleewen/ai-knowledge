@@ -23,7 +23,7 @@
 
 | 模式 | 读取内容与范围 |
 | --- | --- |
-| 整树，目标根 `DESIGN.md` 有 `version` | 在元库所选 ref 可达历史中找当前版本和最高 `docs-publish: version YYYY.MMdd.patch` 发布提交；只处理两发布点间变化的本层模板，内容固定为目标发布快照 |
+| 整树，目标根 `DESIGN.md` 有 `version` | 在元库所选 ref 可达历史中找当前版本和最高 `docs-publish: version yyyy.MM.dd`（兼容历史 `YYYY.MMdd.patch`）发布提交；只处理两发布点间变化的本层模板，内容固定为目标发布快照 |
 | 整树，无 `version` | 保留整树扫描，读取所选 HEAD/ref 或非 Git 目录 |
 | 指定路径 | 读取所选 HEAD/ref 或非 Git 目录，按路径名单强制对齐，不做发布差异过滤、不推进整库版本 |
 

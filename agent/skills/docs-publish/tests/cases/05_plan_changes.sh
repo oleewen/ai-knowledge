@@ -14,7 +14,7 @@ cp "$ROOT/agent/skills/docs-publish/scripts/docs-publish.sh" "$fixture/agent/ski
 cp "$ROOT/agent/scripts/lib/version.sh" "$fixture/agent/scripts/lib/"
 for layer in application system solution company; do
   mkdir -p "$fixture/$layer"
-  printf 'version: %s.0\n' "$(date +%Y.%m%d)" >"$fixture/$layer/DESIGN.md"
+  printf 'version: 2026.01.01\n' >"$fixture/$layer/DESIGN.md"
 done
 printf 'initial\n' >"$fixture/TODO-LIST.md"
 printf 'initial\n' >"$fixture/application/TODO-LIST.md"
@@ -54,10 +54,10 @@ git -C "$fixture" restore --staged TODO-LIST.md
 # 只替换日期命令，验证跨日后目标版本变化。
 mkdir "$TMP/bin"
 real_date="$(command -v date)"
-next_day="$(python3 -c 'import datetime; print((datetime.date.today()+datetime.timedelta(days=1)).strftime("%Y.%m%d"))')"
+next_day="$(python3 -c 'import datetime; print((datetime.date.today()+datetime.timedelta(days=1)).strftime("%Y.%m.%d"))')"
 cat > "$TMP/bin/date" <<CLOCK
 #!/usr/bin/env bash
-if [[ "\$*" == '+%Y.%m%d' ]]; then printf '%s\n' '$next_day'; else '$real_date' "\$@"; fi
+if [[ "\$*" == '+%Y.%m.%d' ]]; then printf '%s\n' '$next_day'; else '$real_date' "\$@"; fi
 CLOCK
 chmod +x "$TMP/bin/date"
 old_path="$PATH"

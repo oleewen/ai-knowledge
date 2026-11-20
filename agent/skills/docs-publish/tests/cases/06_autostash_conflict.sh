@@ -14,7 +14,7 @@ cp "$ROOT/agent/skills/docs-publish/scripts/docs-publish.sh" "$fixture/agent/ski
 cp "$ROOT/agent/scripts/lib/version.sh" "$fixture/agent/scripts/lib/"
 for layer in application system solution company; do
   mkdir -p "$fixture/$layer"
-  printf 'version: %s.0\n' "$(date +%Y.%m%d)" >"$fixture/$layer/DESIGN.md"
+  printf 'version: 2026.01.01\n' >"$fixture/$layer/DESIGN.md"
 done
 printf 'initial\n' >"$fixture/TODO-LIST.md"
 printf 'initial\n' >"$fixture/application/TODO-LIST.md"
@@ -46,5 +46,5 @@ if (cd "$fixture" && "$BASH5" "$script" --publish --expect-plan "$plan") > "$TMP
 [[ -n "$(git -C "$fixture" ls-files --unmerged)" ]] || fail '须保留未合并现场'
 assert_not_contains 'Published ' "$TMP/out"
 [[ "$(git --git-dir="$TMP/remote.git" log -1 --format=%s main)" == upstream ]] || fail '不应推送发布提交'
-assert_contains "version: $(date +%Y.%m%d).0" "$fixture/application/DESIGN.md"
+assert_contains 'version: 2026.01.01' "$fixture/application/DESIGN.md"
 pass 'autostash恢复冲突返回0时仍阻止版本写入和发布，保留现场'

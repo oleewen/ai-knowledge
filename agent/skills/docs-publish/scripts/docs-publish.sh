@@ -127,12 +127,11 @@ collect_todo_files
 
 
 version="$(version_next_from_files "${files[@]}")" || {
-  echo 'DESIGN versions are missing, invalid, or inconsistent' >&2
+  echo 'DESIGN versions are missing, invalid, inconsistent, future-dated, or already published today' >&2
   exit 1
 }
 old="$(sed -n 's/^version:[[:space:]]*\([^[:space:]]*\).*/\1/p' "${files[0]}" | head -1)"
-next_patch=$((10#${version##*.} + 1))
-next="feature-${version%.*}.${next_patch}"
+next="feature-${version}"
 
 # 预览和实跑采用同一发布前置；Git 读取失败不能当作空计划。
 git remote get-url origin >/dev/null

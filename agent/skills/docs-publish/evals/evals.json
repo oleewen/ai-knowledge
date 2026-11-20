@@ -36,21 +36,21 @@
     {
       "id": "version-rules-001",
       "category": "should-trigger",
-      "prompt": "用户：四层 DESIGN.md 目前都是 26.10.20；今天是 2026 年 10 月 22 日。请告诉我发布版本，并说明同日和跨日的 patch 规则，以及四层 DESIGN.md 版本一致性前提。",
-      "expected_output": "旧 YY.MM.DD 格式迁移为当前日期 2026.1022.0；若当前版本已是 2026.1022.patch，则同日递增，否则跨日归零。",
+      "prompt": "用户：四层 DESIGN.md 目前都是 26.10.20；今天是 2026 年 10 月 22 日。请告诉我发布版本，并说明同日与跨日规则，以及四层 DESIGN.md 版本一致性前提。",
+      "expected_output": "旧 YY.MM.DD 迁移为当天 2026.10.22；若当前已是规范形当天日期则停止；跨日则发当天 yyyy.MM.dd。",
       "assertions": [
         {
           "id": "legacy-date-migration",
           "name": "旧格式迁移",
           "type": "must_include",
-          "check": "必须把 26.10.20 识别为旧格式，并迁移到当天 2026.1022.0。",
+          "check": "必须把 26.10.20 识别为旧格式，并迁移到当天 2026.10.22。",
           "priority": "P0"
         },
         {
           "id": "same-day-cross-day",
-          "name": "patch 规则",
+          "name": "同日与跨日",
           "type": "must_include",
-          "check": "必须说明同日 patch 加一、跨日归零。",
+          "check": "必须说明同日不可再发、跨日发当天 yyyy.MM.dd。",
           "priority": "P0"
         },
         {

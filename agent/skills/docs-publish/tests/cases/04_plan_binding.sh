@@ -14,7 +14,7 @@ cp "$ROOT/agent/skills/docs-publish/scripts/docs-publish.sh" "$fixture/agent/ski
 cp "$ROOT/agent/scripts/lib/version.sh" "$fixture/agent/scripts/lib/"
 for layer in application system solution company; do
   mkdir -p "$fixture/$layer"
-  printf 'version: %s.0\n' "$(date +%Y.%m%d)" >"$fixture/$layer/DESIGN.md"
+  printf 'version: 2026.01.01\n' >"$fixture/$layer/DESIGN.md"
 done
 printf 'initial\n' >"$fixture/TODO-LIST.md"
 printf 'initial\n' >"$fixture/application/TODO-LIST.md"
@@ -46,5 +46,5 @@ printf 'changed after preview\n' >> "$fixture/TODO-LIST.md"
 if run_publish --publish --expect-plan "$plan" > "$TMP/out" 2>&1; then fail '旧计划不得发布新内容'; fi
 assert_contains 'plan' "$TMP/out"
 [[ "$(git -C "$fixture" rev-parse HEAD)" == "$head_before" ]] || fail '计划失配前不得rebase/commit'
-assert_contains "version: $(date +%Y.%m%d).0" "$fixture/application/DESIGN.md"
+assert_contains 'version: 2026.01.01' "$fixture/application/DESIGN.md"
 pass '暂存区独立范围检查与预览计划内容绑定'

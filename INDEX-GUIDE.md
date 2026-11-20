@@ -249,7 +249,7 @@ flowchart LR
 | 知识库初始化 | `standalone` / `central`；后者仅应用层；`scope=knowledge\|config` | [docs-install 参数](agent/skills/docs-install/references/parameters.md) |
 | 索引 | `full` / `incremental`；深度 `1/2/3`；3 要求范围内文本全文读取 | [scan-spec.md](agent/skills/docs-indexing/references/scan-spec.md) |
 | 联邦清单类型 | `parent` / `child` / `meta`；meta 表示模板来源，不等于父级 | [federation-config.md](agent/knowledge/federation-config.md) |
-| 模板版本 | `YYYY.MMdd.patch`；四层一致，同日递增 patch | [docs-publish 版本规则](agent/skills/docs-publish/references/versioning.md) |
+| 模板版本 | `yyyy.MM.dd`；四层一致，每天最多一次 | [docs-publish 版本规则](agent/skills/docs-publish/references/versioning.md) |
 | 协作流程 | 语义族、轻流程与各技能特例，按路由表及本地门禁执行 | [workflow-routing.md](agent/references/workflow-routing.md) |
 
 ---
