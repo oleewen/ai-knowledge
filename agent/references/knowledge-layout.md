@@ -58,13 +58,13 @@
 
 ### 治理元数据
 
-下列容器位于 knowledge 外，按需建立，不属于业务实体或阶段产物；不要求初始化时创建空目录。
+不写操作记录，不写证据登记，不创建 `{DOC_DIR}/governance`。实体依据只写来源身份行。
 
 | 对象 | 路径 | 契约 |
 | --- | --- | --- |
-| 持久证据登记 | `{DOC_DIR}/governance/evidence/` | [知识证据](../knowledge/knowledge-evidence.md)；纳入版本管理，不复制源正文 |
-| 联邦操作恢复记录 | `{DOC_DIR}/governance/operations/` | [联邦配置](../knowledge/federation-config.md)；区分操作进度与完成，不替代知识证据 |
-| Profile 采用记录 | `{DOC_DIR}/governance/profile.md` | [Profile v2](../knowledge/knowledge-profile-v2.md#采用记录)；记录规则与工具基线、迁移状态，不替代内容发布版本 |
+| 证据登记 | 不建立 | [知识证据](../knowledge/knowledge-evidence.md) |
+| 操作记录 | 不建立 | [联邦配置](../knowledge/federation-config.md) |
+| Profile 采用记录 | `{DOC_DIR}/governance/profile.md` | [Profile v2](../knowledge/knowledge-profile-v2.md#采用记录)；不主动创建 |
 
 元库按被处理层使用 `company|solution|system|application` 文档根，不把本仓 `.docsconfig` 的默认层当作所有对象的落点。证据记录不进入实体图；临时恢复材料也不充当正式知识入口。TODO 仅记录开放动作，不能替代上述持久记录。
 

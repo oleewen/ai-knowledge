@@ -41,6 +41,25 @@ def fingerprint(path):
     return {'kind': 'file', 'sha256': sha(p.read_bytes()), 'mode': stat.S_IMODE(info.st_mode)}
 
 
+def governance_disabled(origin):
+    """不写操作记录，不写证据登记，也不读取 GOVERNANCE 配置。"""
+    return True
+
+
+def operation_journal_dir(origin):
+    origin = Path(origin).resolve()
+    if governance_disabled(origin):
+        return canonical(lock_base() / 'journals' / sha(str(origin).encode()))
+    return origin / 'governance' / 'operations'
+
+
+def evidence_store_dir(doc):
+    doc = Path(doc).resolve()
+    if governance_disabled(doc):
+        return canonical(lock_base() / 'evidence' / sha(str(doc).encode()))
+    return doc / 'governance' / 'evidence'
+
+
 def lock_base(create=True):
     # Outside DOC_DIR: installation may replace DOC_DIR while holding this lock.
     p = Path(tempfile.gettempdir()) / f'ai-knowledge-locks-{os.getuid()}'
@@ -103,7 +122,7 @@ class Locks:
         # Scan origin journals as well, including records received through Git
         # or left behind when a local registry pointer is unavailable.
         for root in self.roots:
-            directory=Path(root)/'governance/operations'
+            directory=operation_journal_dir(root)
             if canonical(directory/'probe') != directory/'probe':
                 raise ValueError('操作记录目录含软链')
             for path in directory.glob('*.yaml'):
@@ -203,9 +222,10 @@ def load_journal(path):
     if record.get('schema') != 1 or record.get('plan_sha256') != plan_hash(record):
         raise ValueError('操作计划指纹不符')
     origin = Path(record['origin'])
-    if canonical(origin/'governance/operations'/f"{record['id']}.yaml") != origin/'governance/operations'/f"{record['id']}.yaml":
+    journal_home=operation_journal_dir(origin)
+    if canonical(journal_home/f"{record['id']}.yaml") != journal_home/f"{record['id']}.yaml":
         raise ValueError('操作记录目录含软链')
-    if p != origin/'governance/operations'/f"{record['id']}.yaml":
+    if p != journal_home/f"{record['id']}.yaml":
         raise ValueError('操作记录位置与发起库不符')
     if str(origin.resolve()) != str(origin) or str(origin) not in record['roots']:
         raise ValueError('非法操作根')
@@ -298,9 +318,12 @@ class Plan:
                        'roots': sorted({str(Path(r).resolve()) for r in roots}|{str(origin)}),
                        'action': action, 'checks': {}, 'steps': [], 'done': [],
                        'validation': {}, 'limitations': [], 'inventories': {}, 'state': 'planned'}
-        self.journal = origin/'governance/operations'/f"{self.record['id']}.yaml"
-        if canonical(self.journal)!=self.journal:
-            raise ValueError('操作记录路径越界或包含软链')
+        if governance_disabled(origin):
+            self.journal = None
+        else:
+            self.journal = operation_journal_dir(origin)/f"{self.record['id']}.yaml"
+            if canonical(self.journal)!=self.journal:
+                raise ValueError('操作记录路径越界或包含软链')
 
     def observe(self, path):
         p = canonical(path)
@@ -337,6 +360,8 @@ class Plan:
 
     def execute(self, dry_run=False, held=None):
         self.record['plan_sha256'] = plan_hash(self.record)
+        if self.journal is None:
+            return execute_without_journal(self, dry_run=dry_run, held=held)
         if dry_run:
             with Locks(self.record['roots'], readonly=True) as locks: locks.pending()
             verify_record(self.record, before_only=True)
@@ -354,6 +379,43 @@ class Plan:
                 if fingerprint(self.journal)['kind']=='absent': locks.clear()
                 raise
             return run_record(self.journal, self.record, locks)
+
+
+def execute_without_journal(plan, dry_run=False, held=None):
+    """只写目标文件，不落操作记录，不留下待办指针。"""
+    record = plan.record
+    if dry_run:
+        with Locks(record['roots'], readonly=True) as locks:
+            locks.pending()
+        verify_record(record, before_only=True)
+        return {**record, 'journal': '无'}
+    with ExitStack() as stack:
+        locks = held or stack.enter_context(Locks(record['roots']))
+        locks.pending()
+        verify_record(record, before_only=True)
+        try:
+            for step in record['steps']:
+                locks.verify()
+                apply_step(step)
+                if step['path'] not in record['done']:
+                    record['done'].append(step['path'])
+            record['state'] = 'complete'
+            if record['validation']:
+                from .validation import validate_result
+                record['result'] = validate_result(record)
+            notes = []
+            if record.get('result') and not record['result']['complete']:
+                notes.append('引用或跨库校验未闭环')
+            notes.extend(record['limitations'])
+            locks.clear()
+            result = {**record, 'journal': '无'}
+            if notes:
+                result['unclosed'] = notes
+            return result
+        except (OSError, ValueError, RuntimeError) as exc:
+            record['error'] = str(exc)
+            locks.clear()
+            raise
 
 
 def run_record(journal, record, locks):

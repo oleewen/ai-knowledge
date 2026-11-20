@@ -7,7 +7,7 @@ import re
 import subprocess
 import sys
 
-from .operations import Plan, Locks, fingerprint, resume, load_journal, verify_record
+from .operations import Locks, fingerprint
 
 
 def remote(repo):
@@ -110,17 +110,7 @@ def main(argv=None):
             if a.target or a.entity_id or a.clear or a.consumer_root: raise ValueError('续办/复核使用原计划，不能追加参数')
             oid=a.resume or a.operation_check
             if not re.fullmatch(r'[0-9a-f]{32}',oid): raise ValueError('非法操作 ID')
-            journal=doc/'governance/operations'/f'{oid}.yaml'
-            if a.resume: show(resume(journal,dry_run=a.dry_run))
-            else:
-                record=load_journal(journal)
-                if record['state'] not in ('complete','pending_validation') or set(record.get('done',[]))!={s['path'] for s in record['steps']}:
-                    raise ValueError('操作步骤未完成；先按操作 ID 续办')
-                from .validation import validate_result
-                result=validate_result(record) if record['validation'] else {'complete':True,'issues':[]}
-                show(result)
-                return 0 if result['complete'] else 1
-            return 0
+            raise ValueError('不使用操作记录')
         if not a.target: raise ValueError('消费登记须指定 --target')
         target=Path(a.target).resolve()
         require_git_root(target)

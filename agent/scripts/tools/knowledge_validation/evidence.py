@@ -249,7 +249,8 @@ def audit(data,doc,snapshot=None):
 
 
 def scan(doc,snapshot=None):
-    snapshot=snapshot or Snapshot(); directory=Path(doc)/'governance/evidence'
+    from federation_write.operations import evidence_store_dir
+    snapshot=snapshot or Snapshot(); directory=evidence_store_dir(doc)
     if directory.is_symlink() or (directory.exists() and directory.resolve()!=directory.absolute()): raise ValueError('证据目录含软链')
     paths=sorted(directory.rglob('*.md')); snapshot.inventory(directory,paths)
     records=[]; issues=[]

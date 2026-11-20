@@ -5,13 +5,13 @@ from pathlib import Path
 import re
 from . import evidence as ev
 from .context import Snapshot, resolve
-from federation_write.operations import Plan
+from federation_write.operations import Plan, evidence_store_dir
 from federation_write.manifests import observe_snapshot
 
 
 def record_path(doc,key):
     if not ev.KEY.fullmatch(key): raise ValueError('非法证据编号')
-    path=Path(doc).resolve()/'governance/evidence'/f'{key}.md'
+    path=evidence_store_dir(doc)/f'{key}.md'
     if path.is_symlink() or path.parent.resolve()!=path.parent: raise ValueError('证据路径含软链')
     return path
 
