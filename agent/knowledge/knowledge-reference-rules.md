@@ -14,13 +14,14 @@
 | 无 `type: parent` 的上层实体 | 纯 ID | 跨层 HTTP 或文件路径 |
 | 更低层实体 | **不**在上层关系段/正文登记（回写类边禁止）；例外仅 `PD.uses_to`→SYS 纯 ID | Markdown 链、HTTP、联邦槽位路径、正文点名下层实体 ID；`children`/`implemented_by`/`mapped_by` 等回写 |
 | PD 消费跨方案 SYS | `uses_to` 写纯 SYS ID；目标 SSOT 由 [消费定位登记](federation-config.md) 解析 | 用 child 改变 SYS 归属；正文手写下层 HTTP；以消费登记代替业务关系；把 SYS 写入 `implemented_by`/`mapped_by` |
-| `resource` / 依据段的库外资产 | 外部 URI、表名、API 名、仓名 | Markdown 链或路径字面量指向库外文档文件；ADR 只摘录要点，无要点写尚无 |
+| `resource` 等非「依据与证据」字段的库外资产名 | 外部 URI、表名、API 名、仓名（纯文本） | Markdown 链或路径字面量指向 `{DOC_DIR}/knowledge/` 外的文档文件；ADR 只摘录要点，无要点写尚无 |
+| `## 依据与证据` 段 | 同层/跨库的 `{DOC_DIR}/knowledge/**`：bundle-relative 链，或来源身份（见 [知识证据](knowledge-evidence.md)） | 链或路径指向 knowledge 外（含 ADR、INDEX、阶段产物、槽位、仓根）；来源身份仓内路径越出对方 `{DOC_DIR}/knowledge/` |
 
 `SYS` 的两条上游边、`PM→PD`、`DS→MDG`、`MW→TS` 等跨层实现/对标边固定由下层纯 ID 指向上层，上层不回写，按 [关系例外](entity-relations.md#例外与禁止)处理。
 
 表中纯 ID 均指 [命名规范](naming-conventions.md#身份范围与限定引用) 定义的完整身份；限定符中的 `/` 不是本地文件路径。完整身份与实际文件链接必须一致，不能凭显示文字掩盖错链。既有裸 MS/API ID 的消歧和工具兼容按命名规范处理。
 
-业务正文可在“依据与证据”段使用纯文本证据编号，指向本库 [证据登记](knowledge-evidence.md) 的记录键；也可使用来源身份索引：`- 来源身份：<仓库前缀>:<仓内路径>[#锚点]`。来源身份是治理令牌，不是 Markdown 链接或关系边；不得据此扩大业务正文引用白名单，也不写来源哈希、核验人、恢复性和治理路径。章节或 overview 的证据放在对应事实处。
+业务正文「依据与证据」优先使用来源身份：`- 来源身份：<仓库前缀>:<仓内路径>[#锚点]`。来源身份是治理令牌，不是 Markdown 链接或关系边；仓内路径必须落在该仓库 `{DOC_DIR}/knowledge/` 下。不得据此扩大业务正文引用白名单，也不写来源哈希、核验人、恢复性。章节或 overview 的依据放在对应事实处，同样不得指向 knowledge 外。
 
 ## 上游实体与目录宿主
 

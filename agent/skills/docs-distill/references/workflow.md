@@ -24,10 +24,10 @@
 2. 读 [scope-clarity.md](scope-clarity.md) 的落盘契约；输出职责/粒度摘要。缺失、模糊或冲突时硬停，先落盘决策。
 3. 正式写入输出公共六项与追加字段，核对有效授权；参数与契约齐备的明确 dry-run 请求直接预览。
 4. 运行脚本校验路径；脚本不写正文或日志。
-5. 全量读取槽位 knowledge 与 SDD，读取目标 overview、同层表行及既有证据。按 [知识证据登记](../../../knowledge/knowledge-evidence.md) 记录实际来源版本；只保存元数据，不复制源正文。
+5. 全量读取槽位 knowledge 与 SDD，读取目标 overview 与同层表行。来源版本在会话预览核对；见 [知识证据](../../../knowledge/knowledge-evidence.md)。
 6. 按 [overview 共用语义](../../../knowledge/overview-spec.md#第三列增量语义) 逐行判定覆盖与删除依据，按 [federation-spec.md](federation-spec.md#第三列规则) 执行全量写入；无契约证据行写 `—`，未决项按该规约保留并澄清。
-7. `--dry-run` 时输出「将写入 / 跳过 / 无命中」及证据变化，不改文件；否则按 [写入与恢复边界](gates.md#原子性) 先登记证据，再更新目标第三列。新建时同步替换文件名和标题；预期章节或实体尚未落盘时保持待落盘状态。
-8. 按 [quality-checklist.md](quality-checklist.md) 烤干，核对来源、delta 与证据一致，确认受众维 A/B/C/E，通过后停等用户动作。来源变化产生的待复核状态不等于派生知识可自动删除；有效事实依赖未解除时不能报告来源删除闭环。
+7. `--dry-run` 时输出「将写入 / 跳过 / 无命中」，不改文件；否则按 [写入与恢复边界](gates.md#原子性) 更新目标第三列。新建时同步替换文件名和标题。
+8. 按 [quality-checklist.md](quality-checklist.md) 烤干，核对来源与 delta，确认受众维 A/B/C/E，通过后停等用户动作。
 
 ## 写后默认
 

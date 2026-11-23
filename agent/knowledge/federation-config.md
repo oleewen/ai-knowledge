@@ -47,7 +47,7 @@
 docs-link 写入及 docs-install 的 meta 登记共用以下保障；安装模板复制本身仍按安装器的部分失败规则处理：
 
 1. 按参与文档根的规范绝对路径排序取得本机排他锁，核对文件读取指纹后再写；写入和恢复均须保留他人的后续编辑。锁冲突、指纹变化或无法确认锁持有者时停止，不能覆盖或擅自清锁。
-2. 不写操作记录，不创建 `{DOC_DIR}/governance`。写入直接落目标文件。涉及另一库的更改仍须相应授权。
+2. 不写操作记录。写入直接落目标文件。涉及另一库的更改仍须相应授权。
 3. 没有操作记录可续办。失败时保留已经落下的目标文件。冲突或范围变化先修订计划，不盲目重跑、回滚或覆盖。
 4. 跨库待核实不能把删除、迁移或注销称为整体完成。未闭环不留下操作记录或待办指针。
 5. 本机锁不协调不同机器。各仓按 Git 工作流集成后重新核对双边登记、消费定位、有效依赖与引用；Git 合并成功不等于语义通过。
@@ -93,7 +93,7 @@ docs-link 写入及 docs-install 的 meta 登记共用以下保障；安装模�
 
 ## 实现边界
 
-docs-link 的 `--dependency-add/--dependency-remove` 按完整 ID 增量维护单边登记，`--clear` 明确清空该目标条目；不改变业务关系或建立槽位。既有 link、换父、unlink 与实际 repair 写入共用 Python 计划器。docs-install 在模板写入前持同一锁，保留 dependency；不写 governance 运行元数据。meta 登记走同一计划器；未升级的六数组 Bash 写入 API 仍拒绝 dependency，不能直接用于新清单。
+docs-link 的 `--dependency-add/--dependency-remove` 按完整 ID 增量维护单边登记，`--clear` 明确清空该目标条目；不改变业务关系或建立槽位。既有 link、换父、unlink 与实际 repair 写入共用 Python 计划器。docs-install 在模板写入前持同一锁，保留 dependency；meta 登记走同一计划器；未升级的六数组 Bash 写入 API 仍拒绝 dependency，不能直接用于新清单。
 
 新身份、消费登记与治理元数据的采用须按 [Profile v2](knowledge-profile-v2.md) 记录基线及兼容结果。HTTP 生成器按已核实完整身份定位已读的实际 SSOT 文件；身份歧义或归属未核实时不生成可能错指的 URL。
 

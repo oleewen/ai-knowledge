@@ -8,8 +8,6 @@
 
 ## refresh / dry-run
 
-写入前检查 bundle 是否包含 `governance/evidence/`、Profile 采用记录或操作记录等新治理元数据。旧生成器尚未按新容器分型；不能保证这些文件不被误收为实体图或台账时，停止受影响的 refresh/viz 生成，报告工具兼容缺口并保留原产物。仅不受该缺口影响的既有范围继续按原工作流执行，不凭人工校验通过绕过生成限制。
-
 ```bash
 bash "${DOC_DIR}/${AGENT_DIR}/skills/docs-okf/scripts/okf-indexing.sh"
 # 指定 bundle 并预览；去掉 --dry-run 才执行

@@ -36,4 +36,4 @@ bootstrap 的 `--meta PATH` 复用已有元库，不克隆、不更新或清理�
 
 ## 联邦元数据保护
 
-knowledge 安装在模板写入前取得与 docs-link 相同的文档根锁，未完成操作或锁冲突时停止。重装原位保留已有清单（含 dependency）；不创建或不保留 `{DOC_DIR}/governance`（无操作日志、无证据登记）。模板不覆盖清单，安装前后与 meta 写前核对同一清单指纹；不把模板复制包装成跨库事务。config-only 沿用原配置职责。
+knowledge 安装在模板写入前取得与 docs-link 相同的文档根锁，未完成操作或锁冲突时停止。重装原位保留已有清单（含 dependency）。模板不覆盖清单，安装前后与 meta 写前核对同一清单指纹；不把模板复制包装成跨库事务。config-only 沿用原配置职责。

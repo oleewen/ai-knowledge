@@ -37,7 +37,7 @@
 
 ### 来源身份模式
 
-当实体普遍使用 `- 来源身份：<仓库前缀>:<仓内路径>[#锚点]` 时，`--check-compat` 自动进入来源身份模式。该模式只校验仓库边界、来源文件和锚点可达性，不要求 `assessment`、旧基线、SHA-256、`governance/evidence` 或操作 YAML；全部结构、身份、关系和引用检查通过时，`can_advance_version` 可为 `true`。该模式不证明事实真实、来源内容未变化或历史可恢复，报告中保留此限制。
+当实体普遍使用 `- 来源身份：<仓库前缀>:<仓内路径>[#锚点]` 时，`--check-compat` 自动进入来源身份模式。该模式校验仓库边界、路径落在对方 `{DOC_DIR}/knowledge/`、文件与锚点可达性，不要求 `assessment`、旧基线、SHA-256或操作 YAML；全部结构、身份、关系和引用检查通过时，`can_advance_version` 可为 `true`。该模式不证明事实真实、来源内容未变化或历史可恢复，报告中保留此限制。
 
 ### 模板与实体兼容状态
 
@@ -61,7 +61,7 @@ bash /path/to/docs-upgrade/scripts/docs-upgrade.sh --check-compat --assessment /
 
 报告含 `assessment_template`，用于填写本次人工评估；无评估时列明未闭合项并非零退出。整树预览和 scaffold 后的自动诊断允许继续修复模板，不能据其退出零推进版本；指定路径流程也须主动运行诊断并按所选范围报告，不能当作整库验收。
 
-评估的 `schema/doc/target_rules` 绑定文档根及完整目标规则哈希。`scope` 保留报告提供的 roots、files、sources，人工逐项确认后填写 affected（仓根相对实体路径）、reviewer（name/带时区 at）、conclusion。`template` 保留 files 快照，填写计划、未落位及路径校核结论和 reviewer。`old_baseline` 指向本库 governance 内已保存的原始统一校验 JSON，含仓根相对 path、文件 sha256、reviewer 和基线核实结论；未知旧基线不可用当前规则猜补。报告文件的保存由已授权工作流执行，诊断本身不落盘。
+评估的 `schema/doc/target_rules` 绑定文档根及完整目标规则哈希。`scope` 保留报告提供的 roots、files、sources，人工逐项确认后填写 affected（仓根相对实体路径）、reviewer（name/带时区 at）、conclusion。`template` 保留 files 快照，填写计划、未落位及路径校核结论和 reviewer。`old_baseline` 为可选的旧统一校验 JSON（仓根相对 path、文件 sha256、reviewer 和基线核实结论）；来源身份模式可不提供。未知旧基线不可用当前规则猜补。报告文件的保存由已授权工作流执行，诊断本身不落盘。
 
 实体来源事实使用[证据工具](../../../knowledge/knowledge-evidence.md#工具生命周期)补核。受影响实体必须有当前核验；未受影响实体可继承可核实旧报告，但当前实现保守要求旧非规则输入全部仍被读取且哈希一致。范围、规则、证据或来源快照变化后旧评估失效，须重核；不能只把新哈希机械复制到旧人工结论。
 

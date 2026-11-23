@@ -56,17 +56,11 @@
 
 身份与物理路径分开：限定身份不是 href，目录名不能替代归属证据；完整身份到已有文件须核对台账。共享解析器已支持限定身份与新 API 落点；新建须传已核实的 APP/MS 宿主链，不能把完整身份直接当路径。旧落点只读兼容；实际迁移另核范围与授权。
 
-### 治理元数据
+### 来源依据
 
-不写操作记录，不写证据登记，不创建 `{DOC_DIR}/governance`。实体依据只写来源身份行。
+实体依据只写正文「来源身份」行，且引用不得越出 `{DOC_DIR}/knowledge/`，见 [知识证据](../knowledge/knowledge-evidence.md)、[引用规范](../knowledge/knowledge-reference-rules.md)。联邦写入不另建操作日志，见 [联邦配置](../knowledge/federation-config.md)。Profile 契约见 [Profile v2](../knowledge/knowledge-profile-v2.md)。
 
-| 对象 | 路径 | 契约 |
-| --- | --- | --- |
-| 证据登记 | 不建立 | [知识证据](../knowledge/knowledge-evidence.md) |
-| 操作记录 | 不建立 | [联邦配置](../knowledge/federation-config.md) |
-| Profile 采用记录 | `{DOC_DIR}/governance/profile.md` | [Profile v2](../knowledge/knowledge-profile-v2.md#采用记录)；不主动创建 |
-
-元库按被处理层使用 `company|solution|system|application` 文档根，不把本仓 `.docsconfig` 的默认层当作所有对象的落点。证据记录不进入实体图；临时恢复材料也不充当正式知识入口。TODO 仅记录开放动作，不能替代上述持久记录。
+元库按被处理层使用 `company|solution|system|application` 文档根，不把本仓 `.docsconfig` 的默认层当作所有对象的落点。TODO 仅记录开放动作，不能替代正文来源身份。
 
 ## overview
 
@@ -77,7 +71,7 @@
 此节仅提供入口顺序，执行规则由各技能维护：
 
 1. [docs-link](../skills/docs-link/SKILL.md)：登记清单、建槽位；`--check` 只读检查，异常槽位逐项 `--repair`。内容更新走下级仓普通 Git 工作流；槽位维护不访问远端、不改 Git 状态。
-2. [docs-distill](../skills/docs-distill/SKILL.md)：从槽位上行提炼到目标层 overview，不写 DISTILL-LOG 运行史；来源与派生目标另记 [持久证据](../knowledge/knowledge-evidence.md)。非槽位源走 [docs-extract](../skills/docs-extract/SKILL.md)，消费登记不自动加入槽位蒸馏。适用层见 [overview-spec.md](../knowledge/overview-spec.md#写入能力)。
+2. [docs-distill](../skills/docs-distill/SKILL.md)：从槽位上行提炼到目标层 overview，不写 DISTILL-LOG；来源核对见 [知识证据](../knowledge/knowledge-evidence.md)。非槽位源走 [docs-extract](../skills/docs-extract/SKILL.md)，消费登记不自动加入槽位蒸馏。适用层见 [overview-spec.md](../knowledge/overview-spec.md#写入能力)。
 3. [docs-tag](../skills/docs-tag/SKILL.md) 标记关键词、摘录架构；[docs-archive](../skills/docs-archive/SKILL.md) 归档到本层五视角。
 
 ## SDD 与 KNOWLEDGE_TYPE
