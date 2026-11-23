@@ -418,6 +418,17 @@ Test.
         data=self.run_cli()
         self.assertTrue(self.has(data,'facts','FAIL','facts.source_identity'))
 
+    def test_source_identity_outside_knowledge_fails(self):
+        outside='custom/docs/README.md'
+        (self.repo/outside).parent.mkdir(parents=True, exist_ok=True)
+        (self.repo/outside).write_text('# Docs Root\n')
+        self.put('knowledge/business/VC-A/VC-A.md', entity(
+            evidence=f'- 来源身份：`repo:{outside}`'))
+        data=self.run_cli()
+        self.assertTrue(self.has(data,'facts','FAIL','facts.source_identity'))
+        evidence=' '.join(x['evidence'] for x in data['checks'] if x['rule']=='facts.source_identity')
+        self.assertIn('DOC_DIR/knowledge', evidence)
+
     def test_federation_inputs_are_in_snapshot(self):
         upstream=self.parent_fixture()
         data=self.run_cli()

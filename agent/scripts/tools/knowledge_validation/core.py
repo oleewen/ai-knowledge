@@ -63,8 +63,19 @@ def entity_candidate(path, root, meta):
 SOURCE_IDENTITY = re.compile(r'^\s*-\s*来源身份：\s*`([^`]+)`\s*$')
 
 
+def _docsconfig_doc_dir(repo_root):
+    cfg = repo_root / '.docsconfig'
+    if not cfg.is_file():
+        return None
+    for line in cfg.read_text(encoding='utf-8').splitlines():
+        if line.startswith('DOC_DIR='):
+            value = line.split('=', 1)[1].strip().strip('"').strip("'")
+            return value or None
+    return None
+
+
 def source_identity_check(report, path, text):
-    """Validate repository-qualified source identities without version hashes."""
+    """Validate repository-qualified source identities under DOC_DIR/knowledge/."""
     section = re.search(r'^## 依据与证据\s*\n(.*?)(?=^## |\Z)', text, re.M|re.S)
     lines = [line.strip() for line in (section.group(1) if section else '').splitlines() if line.strip()]
     if not lines:
@@ -98,9 +109,20 @@ def source_identity_check(report, path, text):
             continue
         source_root = workspace_root/repo
         source_root_resolved = source_root.resolve()
-        source_path = (source_root_resolved/rel_path).resolve()
-        if not contained(source_root_resolved, workspace_root) or not rel_path or Path(rel_path).is_absolute() or '..' in Path(rel_path).parts or not contained(source_path, source_root_resolved):
+        if not contained(source_root_resolved, workspace_root):
+            errors.append(f'来源仓库越界: {identity}')
+            continue
+        if not rel_path or Path(rel_path).is_absolute() or '..' in Path(rel_path).parts:
             errors.append(f'来源路径越界: {identity}')
+            continue
+        doc_dir = _docsconfig_doc_dir(source_root_resolved)
+        if not doc_dir or Path(doc_dir).is_absolute() or '..' in Path(doc_dir).parts:
+            errors.append(f'来源仓库缺少合法 DOC_DIR: {identity}')
+            continue
+        knowledge_root = (source_root_resolved / doc_dir / 'knowledge').resolve()
+        source_path = (source_root_resolved / rel_path).resolve()
+        if not contained(knowledge_root, source_root_resolved) or not contained(source_path, knowledge_root):
+            errors.append(f'来源须位于 DOC_DIR/knowledge/: {identity}')
             continue
         if not source_path.is_file():
             errors.append(f'来源文件不存在: {identity}')

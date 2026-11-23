@@ -117,7 +117,7 @@ def check(doc,assessment=None):
               'baseline':'NOT_APPLICABLE' if source_identity_mode else 'PASS' if baseline_ok else 'INCOMPLETE'}
     limits=['仅覆盖报告列出的库及实体；不执行迁移或更新 DESIGN.version','人工事实结论由证据核验者提供；未提交来源的历史恢复另列状态']
     if source_identity_mode:
-        limits.append('来源身份模式：仅检查仓库限定路径和锚点可达性，不使用 SHA-256、governance/evidence 或旧基线')
+        limits.append('来源身份模式：仅检查仓库边界、DOC_DIR/knowledge/ 内路径与锚点可达性，不使用 SHA-256、governance/evidence 或旧基线')
     return {'schema':1,'status':'PASS' if not blockers else 'FAIL' if any(i['status']=='FAIL' for i in checks) else 'INCOMPLETE',
             'can_advance_version':not blockers,'sections':sections,'blockers':blockers,'checks':checks,
             'assessment_template':template,'context':context,'source_identity_mode':source_identity_mode,
