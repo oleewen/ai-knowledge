@@ -9,8 +9,10 @@
 * [product-architecture.md](product-architecture.md)
 * [product-feature.md](product-feature.md)
 * [product-information-architecture.md](product-information-architecture.md)
+* [product-metrics.md](product-metrics.md)
 * [product-overview.md](product-overview.md)
 * [product-user-journeys.md](product-user-journeys.md)
+* [product-ux.md](product-ux.md)
 
 ## 阅读顺序
 
@@ -19,6 +21,8 @@
 3. [product-information-architecture.md](product-information-architecture.md)
 4. [product-feature.md](product-feature.md)
 5. [product-user-journeys.md](product-user-journeys.md)
+6. [product-metrics.md](product-metrics.md)
+7. [product-ux.md](product-ux.md)
 
 ## 关联索引
 

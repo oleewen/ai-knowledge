@@ -9,7 +9,7 @@ title: 产品概述
 
 本方案的产品与流程组成。
 
-> **产品概述 SSOT**：公司定位、用户与路线见公司层 product · product-overview；度量见 product-metrics；体验见 product-ux。
+> **产品概述 SSOT**：公司定位、用户与路线见公司层 product · product-overview。度量见 [度量标准](product-metrics.md)；体验见 [体验设计](product-ux.md)。
 
 ## 方案产品
 

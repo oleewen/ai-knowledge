@@ -16,11 +16,13 @@ title: 产品架构
 
 | 章节 | 文件 | 概述 |
 |------|------|------|
-| 产品概述 | [chapters/product-overview.md](chapters/product-overview.md) | 本系统纳入的 PM。公司定位、度量、体验与方案产品线、产品服务、流程只引用 |
+| 产品概述 | [chapters/product-overview.md](chapters/product-overview.md) | 本系统纳入的 PM。公司定位与方案产品线/服务/流程只引用 |
 | 产品架构 | [chapters/product-architecture.md](chapters/product-architecture.md) | 产品模块 |
 | 信息架构 | [chapters/product-information-architecture.md](chapters/product-information-architecture.md) | 导航与页面层级。设计规范与页面原型见公司层 product · product-ux |
 | 产品功能 | [chapters/product-feature.md](chapters/product-feature.md) | 功能点与功能需求 |
 | 用户旅程与场景 | [chapters/product-user-journeys.md](chapters/product-user-journeys.md) | 旅程、用例与业务规则 |
+| 度量标准 | [chapters/product-metrics.md](chapters/product-metrics.md) | 本系统北极星与核心指标。公司埋点/A/B 与方案指标只引用 |
+| 体验设计 | [chapters/product-ux.md](chapters/product-ux.md) | 本系统交互流程与产品原型。公司规范与方案体验只引用 |
 
 ## 实体
 

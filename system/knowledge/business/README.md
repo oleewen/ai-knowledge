@@ -16,8 +16,10 @@ title: 业务架构
 
 | 章节 | 文件 | 概述 |
 |------|------|------|
-| 业务概述 | [chapters/business-overview.md](chapters/business-overview.md) | 本系统纳入的 BSD-L3。公司背景、目标、范围与方案范围、二级子域只引用 |
-| 业务术语 | [chapters/business-glossary.md](chapters/business-glossary.md) | 概念模型与业务术语 |
+| 业务概述 | [chapters/business-overview.md](chapters/business-overview.md) | 本系统背景与目标、系统范围。公司/方案完整背景与二级子域只引用 |
+| 价值链 | [chapters/business-value-chain.md](chapters/business-value-chain.md) | 本系统价值环节。公司/方案环节全景只引用 |
+| 组织角色 | [chapters/business-roles-and-organization.md](chapters/business-roles-and-organization.md) | 本系统业务角色。公司组织与方案角色只引用 |
+| 业务术语 | [chapters/business-glossary.md](chapters/business-glossary.md) | 概念模型、业务术语与术语映射 |
 | 能力地图 | [chapters/business-capability-map.md](chapters/business-capability-map.md) | 三级子域、限界上下文、聚合与领域能力。公司能力成熟度只引用 |
 
 ## 实体

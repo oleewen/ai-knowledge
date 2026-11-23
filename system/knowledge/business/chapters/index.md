@@ -9,12 +9,16 @@
 * [business-capability-map.md](business-capability-map.md)
 * [business-glossary.md](business-glossary.md)
 * [business-overview.md](business-overview.md)
+* [business-roles-and-organization.md](business-roles-and-organization.md)
+* [business-value-chain.md](business-value-chain.md)
 
 ## 阅读顺序
 
 1. [business-overview.md](business-overview.md)
-2. [business-glossary.md](business-glossary.md)
-3. [business-capability-map.md](business-capability-map.md)
+2. [business-value-chain.md](business-value-chain.md)
+3. [business-roles-and-organization.md](business-roles-and-organization.md)
+4. [business-glossary.md](business-glossary.md)
+5. [business-capability-map.md](business-capability-map.md)
 
 ## 关联索引
 
