@@ -2,7 +2,8 @@
 name: docs-tag
 description: >
   为四层知识库 overview 扫描候选关键词、维护关键词附录、标记相关表行并刷新架构摘录。
-  用于 /docs-tag、给概览打标签、关键词相关度扫描，或 overview 的 phase 3/excerpt 刷新。
+  用于 /docs-tag、给概览打标签、关键词相关度扫描、候选被 Kafka/Redis/HTTP 等通用专有名词占满、
+  或需优先业务术语时；以及 overview 的 phase 3/excerpt 刷新。
   第三列知识提炼用 docs-extract；全文术语修订用 docs-revise；索引重建用 docs-indexing。
 ---
 

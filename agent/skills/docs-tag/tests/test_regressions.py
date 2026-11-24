@@ -33,6 +33,50 @@ def test_scan_stdout_is_json_and_target_is_unchanged(tmp_path):
     assert target.read_bytes() == before
 
 
+def test_scan_excludes_generic_proper_nouns_and_prefers_business_terms(tmp_path):
+    """高频通用专有名词不得压过低频业务术语；后者须排在候选前列。"""
+    target = tmp_path / 'target.md'
+    target.write_text('# Overview\n', encoding='utf-8')
+    # Kafka/Redis/HTTP 故意更高频；业务词 费用结算/对账单 较少出现
+    (tmp_path / 'source.md').write_text(
+        '# 计费链路\n'
+        '计费 Kafka Kafka Kafka Kafka Kafka Redis Redis Redis Redis '
+        'HTTP HTTP HTTP HTTP MySQL MySQL MySQL Spring Spring Spring '
+        '费用结算 对账单 Invoice\n',
+        encoding='utf-8',
+    )
+    result = run_cli(target, '--phase', '1-scan', '--keywords', '计费',
+                     '--scan-dir', str(tmp_path), '--top-n', '10')
+    assert result.returncode == 0, result.stderr
+    terms = [item['term'] for item in json.loads(result.stdout)['candidates']]
+    for noise in ('Kafka', 'Redis', 'HTTP', 'MySQL', 'Spring'):
+        assert noise not in terms, f'通用专有名词不应入选：{noise} in {terms}'
+    for business in ('费用结算', '对账单', 'Invoice'):
+        assert business in terms, f'业务术语应入选：{business} missing from {terms}'
+    # 业务术语整体优先于残留通用英文噪音（若有）
+    business_ranks = [terms.index(t) for t in ('费用结算', '对账单', 'Invoice')]
+    assert max(business_ranks) < 5, f'业务术语应靠前：{terms}'
+
+
+def test_scan_excludes_entity_type_prefixes(tmp_path):
+    """知识实体 TYPE 前缀（glossary hierarchy）不得作为候选关键词。"""
+    target = tmp_path / 'target.md'
+    target.write_text('# Overview\n', encoding='utf-8')
+    (tmp_path / 'source.md').write_text(
+        '# 计费实体\n'
+        '计费 APP APP APP MS MS MS API API API BD BD BD '
+        'CAP SYS ENT MW CMP 费用结算\n',
+        encoding='utf-8',
+    )
+    result = run_cli(target, '--phase', '1-scan', '--keywords', '计费',
+                     '--scan-dir', str(tmp_path), '--top-n', '20')
+    assert result.returncode == 0, result.stderr
+    terms = [item['term'] for item in json.loads(result.stdout)['candidates']]
+    for prefix in ('APP', 'MS', 'API', 'BD', 'CAP', 'SYS', 'ENT', 'MW', 'CMP'):
+        assert prefix not in terms, f'实体前缀不应入选：{prefix} in {terms}'
+    assert '费用结算' in terms
+
+
 def test_installed_docs_layout_scans_its_own_knowledge(tmp_path):
     knowledge = tmp_path / 'project' / 'docs' / 'knowledge'
     target = knowledge / 'overview' / 'billing-overview.md'

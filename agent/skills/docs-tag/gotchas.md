@@ -22,6 +22,8 @@ HTML 锚点紧接标题（允许空行）时，读取该标题的正文及子节
 
 目标及其所属的扫描根直属子树不参与共现。具体范围和软链行为见 [algorithm.md](references/algorithm.md)。
 
+候选仍被 Kafka/Redis/HTTP 或 APP/MS/API 等实体前缀占满时，查脚本 `GENERIC_PROPER_NOUNS` 是否遗漏；业务词应靠前。glossary 新增 hierarchy 缩写时同步补入。本域统一语言被误滤时从该常量移除，勿改停用词语义去「放行」通用专有名词。
+
 ## 4 `--selected`
 
 词内逗号不受支持；只含逗号或空白的选择会报错。选词规则见 workflow，不把取消解释成接受全部候选。

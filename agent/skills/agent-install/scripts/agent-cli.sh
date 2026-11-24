@@ -25,7 +25,7 @@ agent_install_usage() {
                     会同时安装依赖 CLI
   --target PATH     IDE 软链父目录；默认 $HOME
   --agents LIST     cursor、codex、claude、trae、kiro；逗号或空格分隔
-                    a|all 表示全部，须单独使用；默认 a
+                    a|all 表示全部，须单独使用；默认 cursor,codex,claude
   --workspace PATH  工作区目录，写入 configs/WORK_SPACE
                     省略时从 cwd 上溯 .docsconfig 的 AGENT_ROOT/AGENT_DIR
                     读取对应 configs/WORK_SPACE；无法推断则必须显式传入

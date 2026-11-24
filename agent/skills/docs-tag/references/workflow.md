@@ -25,7 +25,7 @@ python3 agent/skills/docs-tag/scripts/keyword_tag.py \
 
 stdout 是单个 JSON 对象：`{"candidates":[{"term":"Invoice","count":3}]}`。扫描只读，不写缓存；读取失败非零退出，不把失败当成零候选。
 
-展示编号、词和频次，轻量校核候选范围后等待选择。编号或 `all` 表示选词，`q` 表示取消；空候选先报告，不自行写入。调参依据见 [algorithm.md](algorithm.md)。
+展示编号、词和频次（脚本已排除通用专有名词，并让含汉字业务术语靠前）。轻量校核时优先提示业务词，勿默认推荐中间件/协议名。编号或 `all` 表示选词，`q` 表示取消；空候选先报告，不自行写入。调参依据见 [algorithm.md](algorithm.md)。
 
 ## 2 写入选词
 

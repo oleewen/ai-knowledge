@@ -23,6 +23,10 @@ from keyword_tag import (
     phase2,
     infer_knowledge_scan_dir,
     resolve_scan_dir,
+    GENERIC_PROPER_NOUNS,
+    is_business_preferred,
+    candidate_sort_key,
+    collect_candidates,
 )
 
 SCRIPT_PATH = os.path.join(os.path.dirname(__file__), '..', 'scripts', 'keyword_tag.py')
@@ -105,6 +109,35 @@ class TestExtractTerms:
     def test_9字中文不被提取_超出8字上限(self):
         terms = extract_terms('费用类型定义规则集')  # 9字
         assert '费用类型定义规则集' not in terms
+
+
+# ─────────────────────────────────────────────
+# 通用专有名词过滤 / 业务术语优先
+# ─────────────────────────────────────────────
+
+class TestBusinessTermPreference:
+    def test_通用专有名词常量含中间件与协议(self):
+        for term in ('Kafka', 'Redis', 'HTTP', 'MySQL', 'Spring'):
+            assert term in GENERIC_PROPER_NOUNS
+
+    def test_通用专有名词常量含实体类型前缀(self):
+        for term in ('APP', 'MS', 'API', 'BD', 'CAP', 'SYS', 'ENT', 'MW', 'CMP'):
+            assert term in GENERIC_PROPER_NOUNS
+
+    def test_含汉字视为业务优先(self):
+        assert is_business_preferred('费用结算') is True
+        assert is_business_preferred('Invoice') is False
+
+    def test_排序键_汉字优先于英文同频(self):
+        assert candidate_sort_key(('费用结算', 1)) < candidate_sort_key(('Invoice', 5))
+
+    def test_collect_排除通用专有名词(self, tmp_path):
+        target = tmp_path / 't.md'
+        target.write_text('# o\n', encoding='utf-8')
+        (tmp_path / 's.md').write_text('# 计费\n计费 Kafka 费用结算\n', encoding='utf-8')
+        terms = [t for t, _ in collect_candidates(['计费'], str(tmp_path), str(target), 10)]
+        assert 'Kafka' not in terms
+        assert '费用结算' in terms
 
 
 # ─────────────────────────────────────────────

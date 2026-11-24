@@ -14,12 +14,17 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# 不传 --agents → 默认 a（全量）
+# 不传 --agents → 默认 cursor,codex,claude
 run_agent_install "$FAKE_HOME" --scope=a --dry-run >"$OUT_FILE" 2>&1 \
-  || fail "默认 agents=a 应成功。输出:\n$(cat "$OUT_FILE")"
+  || fail "默认 agents=cursor,codex,claude 应成功。输出:\n$(cat "$OUT_FILE")"
 
-for d in cursor codex claude trae kiro; do
+for d in cursor codex claude; do
   assert_contains "链接 ${d}：" "$OUT_FILE"
 done
+for d in trae kiro; do
+  if grep -q "链接 ${d}：" "$OUT_FILE"; then
+    fail "默认不应链接 ${d}。输出:\n$(cat "$OUT_FILE")"
+  fi
+done
 
-pass "默认 --agents=a 链接全部 IDE"
+pass "默认 --agents=cursor,codex,claude 仅链接三 IDE"

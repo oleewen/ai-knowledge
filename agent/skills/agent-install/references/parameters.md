@@ -8,7 +8,7 @@
 | `--scope SCOPE` | `a` 全部（含 CLI）；`r` rules；`s` skills；`h` hooks；`sh` scripts；`c`/`cli` 为 IDE 固定 venv CLI；`k`/`knowledge` 为 knowledge + references。默认 `a`。元库/`--from` 仅按所选分类校验 |
 | `--from PATH` | 追加或独立安装源（可重复）。可为元库根（含 `agent/`）、`agent/` 树、单分类目录、`cli/` 或单 CLI 包（`install.yaml`+`pyproject.toml`）、单技能根（含 `SKILL.md`）、或多技能父目录。按 `--scope` 安装 |
 | `--target PATH` | IDE 软链父目录，默认 `$HOME`；不改变实体树位置 |
-| `--agents LIST` | `cursor`、`codex`、`claude`、`trae`、`kiro`，逗号或空格分隔；`a`/`all` 单独表示全部。优先级：显式值、`AGENTS_OPT`、默认 `a` |
+| `--agents LIST` | `cursor`、`codex`、`claude`、`trae`、`kiro`，逗号或空格分隔；`a`/`all` 单独表示全部。优先级：显式值、`AGENTS_OPT`、默认 `cursor,codex,claude` |
 | `--workspace PATH` | 写入 `$HOME/.agents/configs` 的工作区路径；省略时按下文推断 |
 | `--dry-run` | 只输出计划，不创建目录、配置、备份或链接 |
 

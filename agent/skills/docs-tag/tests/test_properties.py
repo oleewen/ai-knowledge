@@ -197,11 +197,21 @@ def test_property1_scan_output_format(keywords):
             assert isinstance(item['term'], str), f'term 不是字符串：{item}'
             assert isinstance(item['count'], int), f'count 不是整数：{item}'
 
-        # candidates 必须按 count 降序排列
-        counts = [item['count'] for item in candidates]
-        assert counts == sorted(counts, reverse=True), (
-            f'candidates 未按 count 降序排列：{counts}'
+        # 业务术语（含汉字）优先；同档内 count 降序
+        prefs = [
+            0 if keyword_tag.is_business_preferred(item['term']) else 1
+            for item in candidates
+        ]
+        assert prefs == sorted(prefs), (
+            f'candidates 未按业务优先排列：terms={[c["term"] for c in candidates]}'
         )
+        for pref in (0, 1):
+            counts = [
+                item['count'] for item, p in zip(candidates, prefs) if p == pref
+            ]
+            assert counts == sorted(counts, reverse=True), (
+                f'同档 candidates 未按 count 降序：pref={pref} counts={counts}'
+            )
 
 
 # ─────────────────────────────────────────────

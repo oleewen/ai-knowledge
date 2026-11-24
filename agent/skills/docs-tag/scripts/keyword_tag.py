@@ -128,6 +128,46 @@ def extract_terms(text):
     return terms
 
 
+# 跨域通用专有名词：中间件/云厂商/协议、以及知识实体 TYPE 前缀（非业务统一语言）。
+# 实体前缀与 agent/knowledge/glossary.md「实体缩写登记」hierarchy 列对齐；algorithm.md 只描述规则。
+GENERIC_PROPER_NOUNS = frozenset({
+    # 知识实体 TYPE 前缀（glossary hierarchy）
+    'VC', 'BD', 'CAP', 'BL', 'BS', 'PL', 'SLN', 'MDG', 'TPL', 'BSD',
+    'BC', 'AGG', 'AB', 'PD', 'PM', 'BP', 'BSP', 'FT', 'FR', 'UC', 'BR',
+    'SYS', 'APP', 'MS', 'DS', 'ENT', 'TS', 'API', 'TBL', 'MW', 'CMP',
+    # 消息 / 缓存 / 协调
+    'Kafka', 'Redis', 'RabbitMQ', 'RocketMQ', 'Pulsar', 'ZooKeeper', 'Zookeeper',
+    'Nacos', 'Consul', 'Etcd',
+    # 数据库 / 搜索
+    'MySQL', 'PostgreSQL', 'Postgres', 'MongoDB', 'Elasticsearch', 'ClickHouse',
+    'Oracle', 'TiDB', 'HBase', 'Cassandra', 'Doris', 'StarRocks',
+    # 运行时 / 框架 / 网关
+    'Spring', 'SpringBoot', 'Dubbo', 'Netty', 'Tomcat', 'Nginx', 'JVM', 'Jvm',
+    'Docker', 'Kubernetes', 'K8s', 'Istio', 'Helm', 'OpenAPI',
+    # 协议 / 格式
+    'HTTP', 'HTTPS', 'TCP', 'UDP', 'JSON', 'XML', 'YAML', 'REST', 'GRPC', 'gRPC',
+    'SQL', 'GraphQL', 'WebSocket', 'Protobuf',
+    # 云 / 可观测 / CI
+    'AWS', 'Azure', 'GCP', 'Aliyun', '阿里云', '华为云', '腾讯云',
+    'Prometheus', 'Grafana', 'Jenkins', 'GitLab', 'GitHub', 'SkyWalking',
+    'KafkaConnect', 'Flink', 'Spark', 'Hadoop',
+    # 文档模板 / 知识库导航噪音（正则切出的整词及其分词）
+    '关系', '详细', '说明', '目录', '文件',
+    '核实', '结论', '字段', '定义', '承接', '能力',
+})
+
+
+def is_business_preferred(term):
+    """含汉字的候选视为业务术语优先；其余保留词次之。"""
+    return bool(re.search(r'[\u4e00-\u9fff]', term))
+
+
+def candidate_sort_key(item):
+    """业务术语优先，同档按词频降序；stable 同频保留首次出现。"""
+    term, count = item
+    return (0 if is_business_preferred(term) else 1, -count)
+
+
 def find_relevant_sections(seed_keywords, scan_dir, target_file):
     """只读扫描；排除目标及其所在的扫描根直属子树，读取失败则报错。"""
     matched_texts = []
@@ -182,8 +222,8 @@ def collect_candidates(seed_keywords, scan_dir, target_file, top_n):
     1. 找到包含种子关键词的所有章节
     2. 提取这些章节中出现的所有词语
     3. 统计词频作为相关性分数
-    4. 排除种子词本身及过于通用的短词
-    5. 返回按频率降序排列的 (term, count) 列表，最多 top_n 个
+    4. 排除种子词、停用词、通用专有名词
+    5. 业务术语（含汉字）优先，同档按词频降序，最多 top_n 个
     """
     matched_texts = find_relevant_sections(seed_keywords, scan_dir, target_file)
 
@@ -196,8 +236,8 @@ def collect_candidates(seed_keywords, scan_dir, target_file, top_n):
         terms = extract_terms(text)
         counter.update(terms)
 
-    # 过滤：排除种子词本身、单字、过于通用的词
-    stopwords = set(seed_keywords) | {
+    # 过滤：排除种子词本身、单字、过于通用的词、跨域通用专有名词
+    stopwords = set(seed_keywords) | GENERIC_PROPER_NOUNS | {
         # 中文虚词 / 连接词
         '的', '了', '在', '是', '和', '与', '或', '及', '等', '对', '为',
         '中', '上', '下', '内', '外', '前', '后', '该', '其', '此',
@@ -224,11 +264,13 @@ def collect_candidates(seed_keywords, scan_dir, target_file, top_n):
         'README', 'TODO', 'TBD', 'XX', 'YY', 'ZZ', 'Xxx',
     }
 
+    # most_common 保同频首次出现序；再按业务优先重排（stable）
     scored = [
         (term, count)
         for term, count in counter.most_common()
         if term not in stopwords and len(term) >= 2
     ]
+    scored.sort(key=candidate_sort_key)
 
     return scored[:top_n]
 

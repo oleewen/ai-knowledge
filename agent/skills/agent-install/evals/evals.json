@@ -20,7 +20,7 @@
           "id": "preserve-explicit-agent",
           "name": "保留指定 IDE",
           "type": "must_include",
-          "check": "命令使用 --agents=cursor，不能被默认 a 或环境变量覆盖。",
+          "check": "命令使用 --agents=cursor，不能被默认 cursor,codex,claude 或环境变量覆盖。",
           "priority": "P0"
         }
       ]
