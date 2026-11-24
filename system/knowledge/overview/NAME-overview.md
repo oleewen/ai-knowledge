@@ -19,7 +19,7 @@ title: "{域名称}架构概览（{slug}-overview）"
 | 主标题 | 副标题 | 归档业务知识 |
 | --- | --- | --- |
 | [业务概述](../business/chapters/business-overview.md) | [背景与目标](../business/chapters/business-overview.md#背景与目标) | — |
-| [业务概述](../business/chapters/business-overview.md) | [系统范围](../business/chapters/business-overview.md#系统范围) | — |
+| [业务概述](../business/chapters/business-overview.md) | [业务范围](../business/chapters/business-overview.md#业务范围) | — |
 | [价值链](../business/chapters/business-value-chain.md) | [价值环节](../business/chapters/business-value-chain.md#价值环节) | — |
 | [组织角色](../business/chapters/business-roles-and-organization.md) | [业务角色](../business/chapters/business-roles-and-organization.md#业务角色) | — |
 | [业务术语](../business/chapters/business-glossary.md) | [概念模型](../business/chapters/business-glossary.md#概念模型) | — |
