@@ -2,8 +2,8 @@
 # -*- coding: utf-8 -*-
 """
 关键词附录 + 表行 ✅ + 架构摘录。Skill：仓库根执行；勿在非 TTY 用 --phase 1。
-  python3 agent/skills/docs-tag/scripts/keyword_tag.py --file F --phase 1-scan --keywords … [--scan-dir] [--top-n]
-  python3 … --phase 1-write --keywords … --selected A,B
+  python3 agent/skills/docs-tag/scripts/keyword_tag.py --file F --phase 1-scan --keywords … [--ignores …] [--scan-dir] [--top-n]
+  python3 … --phase 1-write --keywords … [--selected A,B] [--ignored C,D]
   python3 … --phase 2
   python3 … --phase 3   # 或 excerpt：从五视角表 ✅ 行生成 ## 架构摘录
 本地兼容：--phase 1 | 2 | 3 | all（1 含 input；all = 1→2→3）
@@ -27,8 +27,10 @@ PERSPECTIVE_H2_RE = re.compile(
 EXCERPT_HEADING = '架构摘录'
 EXCERPT_EMPTY_ROW = '| <!-- excerpt:empty --> | | |'
 KEYWORD_BLOCK_RE = re.compile(
-    r'^###[ \t]+文档关键词[ \t]*\n\s*```yaml[ \t]*\nkeywords:[ \t]*\n'
-    r'(?P<items>(?:[ \t]*-[ \t]+[^\n]+\n)*)\s*```[^\S\n]*\n?',
+    r'^###[ \t]+文档关键词[ \t]*\n\s*```yaml[ \t]*\n'
+    r'keywords:[ \t]*\n(?P<keywords>(?:[ \t]*-[ \t]+[^\n]+\n)*)'
+    r'(?:ignores:[ \t]*\n(?P<ignores>(?:[ \t]*-[ \t]+[^\n]+\n)*))?'
+    r'\s*```[^\S\n]*\n?',
     re.MULTILINE,
 )
 LEGACY_TAGS_RE = re.compile(r'<!--\s*spec-tags\s*\nkeywords:.*?-->', re.DOTALL)
@@ -59,12 +61,16 @@ def parse_args():
                         help='1=交互候选; 2=打勾; 3/excerpt=架构摘录; all=1→2→3; 1-scan/1-write=Skill')
     parser.add_argument('--keywords', nargs='+', default=[],
                         help='种子词（phase 含 1/1-scan/1-write/all 时必填）')
+    parser.add_argument('--ignores', nargs='+', default=[],
+                        help='扫描阶段额外忽略词；与附录 ignores 合并过滤候选')
     parser.add_argument('--scan-dir', default=None,
                         help='共现扫描目录；默认取 overview/ 的父级 knowledge/；无法推断时须显式指定')
     parser.add_argument('--top-n', type=positive_int, default=30,
                         help='Top-N 候选（正整数）')
     parser.add_argument('--selected', default=None,
-                        help='1-write：逗号分隔选中词')
+                        help='1-write：逗号分隔选中关键词；可与 --ignored 二选一或同用')
+    parser.add_argument('--ignored', default=None,
+                        help='1-write：逗号分隔忽略词；可与 --selected 二选一或同用')
     return parser.parse_args()
 
 
@@ -216,13 +222,13 @@ def find_relevant_sections(seed_keywords, scan_dir, target_file):
     return matched_texts
 
 
-def collect_candidates(seed_keywords, scan_dir, target_file, top_n):
+def collect_candidates(seed_keywords, scan_dir, target_file, top_n, extra_ignores=None):
     """
     上下文共现算法：
     1. 找到包含种子关键词的所有章节
     2. 提取这些章节中出现的所有词语
     3. 统计词频作为相关性分数
-    4. 排除种子词、停用词、通用专有名词
+    4. 排除种子词、停用词、通用专有名词、ignores
     5. 业务术语（含汉字）优先，同档按词频降序，最多 top_n 个
     """
     matched_texts = find_relevant_sections(seed_keywords, scan_dir, target_file)
@@ -236,8 +242,8 @@ def collect_candidates(seed_keywords, scan_dir, target_file, top_n):
         terms = extract_terms(text)
         counter.update(terms)
 
-    # 过滤：排除种子词本身、单字、过于通用的词、跨域通用专有名词
-    stopwords = set(seed_keywords) | GENERIC_PROPER_NOUNS | {
+    # 过滤：排除种子词本身、单字、过于通用的词、跨域通用专有名词、用户 ignores
+    stopwords = set(seed_keywords) | GENERIC_PROPER_NOUNS | set(extra_ignores or ()) | {
         # 中文虚词 / 连接词
         '的', '了', '在', '是', '和', '与', '或', '及', '等', '对', '为',
         '中', '上', '下', '内', '外', '前', '后', '该', '其', '此',
@@ -324,34 +330,50 @@ def interactive_select(scored_candidates, top_n):
 # Markdown 附录读写
 # ─────────────────────────────────────────────
 
-def read_tags_from_file(filepath):
-    """读取文件末尾 Markdown 附录中的 keywords 列表，不存在则返回空列表"""
+def decode_yaml_list_items(items_text):
+    """解码附录 YAML 列表项（双引号 JSON / 单引号 / 裸词）。"""
+    if not items_text:
+        return []
+    raw_items = re.findall(r'^[ \t]*-[ \t]+(.+)', items_text, re.MULTILINE)
+    decoded = []
+    for item in raw_items:
+        item = item.strip()
+        if item.startswith('"'):
+            try:
+                item = json.loads(item)
+            except json.JSONDecodeError:
+                pass  # 旧版 writer 原样写入词，例如 '"API"模式'。
+        elif item.startswith("'"):
+            quoted = re.fullmatch(r"'((?:[^']|'')*)'(?:[ \t]+#.*)?", item)
+            if not quoted:
+                raise ValueError('关键词单引号字符串未闭合或含不支持的尾部语法')
+            item = quoted.group(1).replace("''", "'")
+        if item:
+            decoded.append(item)
+    return decoded
+
+
+def parse_csv_terms(raw):
+    """逗号分隔词表：None=未传；否则返回去空白非空列表。"""
+    if raw is None:
+        return None
+    return [s.strip() for s in raw.split(',') if s.strip()]
+
+
+def read_appendix_lists(filepath):
+    """读取附录 (keywords, ignores)；缺失任一则对应空列表。"""
     try:
         with open(filepath, 'r', encoding='utf-8') as f:
             content = f.read()
     except FileNotFoundError:
-        return []
+        return [], []
 
     appendix = APPENDIX_RE.search(content)
     match = KEYWORD_BLOCK_RE.search(appendix.group() if appendix else '')
     if match:
-        keywords = re.findall(r'^[ \t]*-[ \t]+(.+)', match.group('items'), re.MULTILINE)
-        decoded = []
-        for keyword in keywords:
-            keyword = keyword.strip()
-            if keyword.startswith('"'):
-                try:
-                    keyword = json.loads(keyword)
-                except json.JSONDecodeError:
-                    pass  # 旧版 writer 原样写入词，例如 '"API"模式'。
-            elif keyword.startswith("'"):
-                quoted = re.fullmatch(r"'((?:[^']|'')*)'(?:[ \t]+#.*)?", keyword)
-                if not quoted:
-                    raise ValueError('关键词单引号字符串未闭合或含不支持的尾部语法')
-                keyword = quoted.group(1).replace("''", "'")
-            if keyword:
-                decoded.append(keyword)
-        return decoded
+        keywords = decode_yaml_list_items(match.group('keywords') or '')
+        ignores = decode_yaml_list_items(match.group('ignores') or '')
+        return keywords, ignores
 
     # 兼容旧格式：<!-- spec-tags ... -->
     match_old = re.search(
@@ -359,21 +381,49 @@ def read_tags_from_file(filepath):
         content
     )
     if match_old:
-        keywords = re.findall(r'^\s+-\s+(.+)', match_old.group(1), re.MULTILINE)
-        return [k.strip() for k in keywords if k.strip()]
+        keywords = [k.strip() for k in re.findall(r'^\s+-\s+(.+)', match_old.group(1), re.MULTILINE)
+                    if k.strip()]
+        return keywords, []
 
-    return []
+    return [], []
 
 
-def write_tags_to_file(filepath, keywords):
-    """将 keywords 写入文件末尾 Markdown 附录（幂等：已存在则替换，不存在则追加）"""
+def read_tags_from_file(filepath):
+    """读取文件末尾 Markdown 附录中的 keywords 列表，不存在则返回空列表"""
+    keywords, _ignores = read_appendix_lists(filepath)
+    return keywords
+
+
+def read_ignores_from_file(filepath):
+    """读取附录 ignores 列表；无附录或不含 ignores 时返回空列表。"""
+    _keywords, ignores = read_appendix_lists(filepath)
+    return ignores
+
+
+def format_appendix_block(keywords, ignores):
+    """生成 ### 文档关键词 YAML 围栏；无 ignores 时省略该键以兼容旧读者。"""
+    lines = ['### 文档关键词', '', '```yaml', 'keywords:']
+    for k in keywords:
+        lines.append('- ' + json.dumps(k, ensure_ascii=False))
+    if ignores:
+        lines.append('ignores:')
+        for k in ignores:
+            lines.append('- ' + json.dumps(k, ensure_ascii=False))
+    lines.append('```')
+    return '\n'.join(lines) + '\n'
+
+
+def write_tags_to_file(filepath, keywords, ignores=None):
+    """写入 keywords；ignores=None 时保留原附录 ignores，否则替换。"""
     with open(filepath, 'r', encoding='utf-8') as f:
         content = f.read()
 
+    if ignores is None:
+        ignores = read_ignores_from_file(filepath)
+
     # 只替换关键词小节；其他附录正文保持原位。
     # JSON 字符串也是 YAML 字符串，避免 yes、数字、冒号等被解释为其他类型。
-    kw_lines = '\n'.join('- ' + json.dumps(k, ensure_ascii=False) for k in keywords)
-    new_block = f'### 文档关键词\n\n```yaml\nkeywords:\n{kw_lines}\n```\n'
+    new_block = format_appendix_block(keywords, ignores)
     content = LEGACY_TAGS_RE.sub('', content)
     appendix = APPENDIX_RE.search(content)
     if appendix:
@@ -398,11 +448,14 @@ def write_tags_to_file(filepath, keywords):
 # 第一阶段主函数
 # ─────────────────────────────────────────────
 
-def phase1(overview_file, seed_keywords, scan_dir, top_n):
+def phase1(overview_file, seed_keywords, scan_dir, top_n, cli_ignores=None):
     print(f'种子关键词：{seed_keywords}')
     print(f'正在扫描 {scan_dir} ...')
 
-    scored_candidates = collect_candidates(seed_keywords, scan_dir, overview_file, top_n)
+    extra_ignores = list(dict.fromkeys(list(cli_ignores or []) + read_ignores_from_file(overview_file)))
+    scored_candidates = collect_candidates(
+        seed_keywords, scan_dir, overview_file, top_n, extra_ignores=extra_ignores,
+    )
 
     if not scored_candidates:
         print('未找到相关候选词，请尝试其他关键词。')
@@ -420,7 +473,7 @@ def phase1(overview_file, seed_keywords, scan_dir, top_n):
     for seed in seed_keywords:
         score_map[seed] = 999999
 
-    # 仅保留本次种子词 + 选中词，不合并旧词（替换模式）
+    # 仅保留本次种子词 + 选中词，不合并旧词（替换模式）；保留原 ignores
     all_keywords = list(dict.fromkeys(seed_keywords + selected))
 
     # 按相关性分数降序排序写入
@@ -432,9 +485,12 @@ def phase1(overview_file, seed_keywords, scan_dir, top_n):
     return True
 
 
-def phase1_scan(overview_file, scan_dir, seed_keywords, top_n):
+def phase1_scan(overview_file, scan_dir, seed_keywords, top_n, cli_ignores=None):
     """阶段1扫描：输出候选词 JSON 到 stdout，不做交互，不写文件"""
-    scored_candidates = collect_candidates(seed_keywords, scan_dir, overview_file, top_n)
+    extra_ignores = list(dict.fromkeys(list(cli_ignores or []) + read_ignores_from_file(overview_file)))
+    scored_candidates = collect_candidates(
+        seed_keywords, scan_dir, overview_file, top_n, extra_ignores=extra_ignores,
+    )
     result = {
         "candidates": [
             {"term": term, "count": count}
@@ -444,16 +500,37 @@ def phase1_scan(overview_file, scan_dir, seed_keywords, top_n):
     print(json.dumps(result, ensure_ascii=False))
 
 
-def phase1_write(overview_file, seed_keywords, selected_str):
-    """替换关键词附录：种子优先，选中词保持用户顺序，稳定去重。"""
-    selected = [s.strip() for s in selected_str.split(',') if s.strip()]
-    if not selected:
+def phase1_write(overview_file, seed_keywords, selected_str=None, ignored_str=None):
+    """写入 keywords 和/或 ignores：可只更新一类；提供的一类为替换，未提供则保留。"""
+    selected = parse_csv_terms(selected_str)
+    ignored = parse_csv_terms(ignored_str)
+    if selected is None and ignored is None:
+        raise ValueError('须提供 --selected 和/或 --ignored')
+    if (selected is not None and not selected) and (ignored is not None and not ignored):
+        raise ValueError('--selected / --ignored 至少需要一个非空词')
+    if selected is not None and not selected and ignored is None:
         raise ValueError('--selected 至少需要一个非空关键词')
-    merged = list(dict.fromkeys(seed_keywords + selected))
+    if ignored is not None and not ignored and selected is None:
+        raise ValueError('--ignored 至少需要一个非空忽略词')
 
-    write_tags_to_file(overview_file, merged)
-    print(f'已写入 {len(merged)} 个关键词到 {overview_file}')
-    print('关键词列表：' + ', '.join(merged))
+    if selected is not None:
+        keywords = list(dict.fromkeys(seed_keywords + selected))
+    else:
+        keywords = read_tags_from_file(overview_file)
+
+    if ignored is not None:
+        ignores = list(dict.fromkeys(ignored))
+    else:
+        ignores = read_ignores_from_file(overview_file)
+
+    overlap = sorted(set(keywords) & set(ignores))
+    if overlap:
+        raise ValueError('关键词与忽略词不能重叠：' + ', '.join(overlap))
+
+    write_tags_to_file(overview_file, keywords, ignores)
+    print(f'已写入 {len(keywords)} 个关键词、{len(ignores)} 个忽略词到 {overview_file}')
+    print('关键词列表：' + (', '.join(keywords) if keywords else '（空）'))
+    print('忽略词列表：' + (', '.join(ignores) if ignores else '（空）'))
 
 
 # ─────────────────────────────────────────────
@@ -815,22 +892,28 @@ def main():
         if not args.keywords:
             print('错误：--phase 1-scan 时必须提供 --keywords', file=sys.stderr)
             sys.exit(1)
-        phase1_scan(args.file, args.scan_dir, args.keywords, args.top_n)
+        phase1_scan(
+            args.file, args.scan_dir, args.keywords, args.top_n,
+            cli_ignores=args.ignores,
+        )
 
     elif args.phase == '1-write':
         if not args.keywords:
             print('错误：--phase 1-write 时必须提供 --keywords', file=sys.stderr)
             sys.exit(1)
-        if not args.selected:
-            print('错误：--phase 1-write 时必须提供 --selected', file=sys.stderr)
+        if args.selected is None and args.ignored is None:
+            print('错误：--phase 1-write 时须提供 --selected 和/或 --ignored', file=sys.stderr)
             sys.exit(1)
-        phase1_write(args.file, args.keywords, args.selected)
+        phase1_write(args.file, args.keywords, args.selected, args.ignored)
 
     elif args.phase in ('1', 'all'):
         if not args.keywords:
             print('错误：--phase 1 或 --phase all 时必须提供 --keywords', file=sys.stderr)
             sys.exit(1)
-        written = phase1(args.file, args.keywords, args.scan_dir, args.top_n)
+        written = phase1(
+            args.file, args.keywords, args.scan_dir, args.top_n,
+            cli_ignores=args.ignores,
+        )
         if args.phase == 'all' and written:
             phase2(args.file)
             phase3(args.file)
