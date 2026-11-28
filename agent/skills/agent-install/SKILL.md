@@ -15,7 +15,7 @@ description: >
 
 | 负责 | 不负责 |
 | --- | --- |
-| 同步 rules/skills/hooks/scripts/knowledge/CLI 到实体树并链 IDE | 创建或修改工程 `.docsconfig`（→ docs-install） |
+| 同步 rules/skills/hooks/scripts/semantics/layouts/protocols/CLI 到实体树并链 IDE | 创建或修改工程 `.docsconfig`（→ docs-install） |
 | 写入实体树 `configs` 的 `WORK_SPACE` | 升级第三方生态 skills（→ skill-upgrade） |
 | 预览计划、实跑授权、产物校核 | 在安装副本内跑研发测试/评测 |
 
@@ -38,4 +38,4 @@ description: >
 
 ## 评测 / 脚本
 
-运行时脚本：`scripts/agent-install.sh`。维护：聚合 `--suite agent-install`（`cases:`）。行为用例 [evals.json](evals/evals.json)，跑法 [evaluation.md](references/evaluation.md)，判分 [grader.md](agents/grader.md)。SKILL 骨架 SSOT：[skill-skeleton.md](../../references/skill-skeleton.md)。
+运行时脚本：`scripts/agent-install.sh`。维护：聚合 `--suite agent-install`（`cases:`）。行为用例 [evals.json](evals/evals.json)，跑法 [evaluation.md](references/evaluation.md)，判分 [grader.md](agents/grader.md)。SKILL 骨架 SSOT：[skill-md.md](../../layouts/skills/skill-md.md)。

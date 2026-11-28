@@ -42,7 +42,7 @@ dry-run 不改文件树；输出计划 ≠ 已安装。首次与更新都须说�
 - `configs` 的 `WORK_SPACE` 与计划一致；IDE 目录不链接 `configs`
 - 冲突项备份可找到；原工程 `.docsconfig` 不变（无则仍不创建）
 - 受管同步资源不含[安装过滤](parameters.md#安装过滤)条目；运行时校验脚本仍可用；第三方只链不改内容
-- 结果摘要含实际 scope、IDE、target、失败项；按 [轻流程受众 A/B](../../../references/audience-and-language.md#轻流程-ab含-okf) 交付
+- 结果摘要含实际 scope、IDE、target、失败项；按 [轻流程受众 A/B](../../../protocols/quality/audience.md#轻流程-ab含-okf) 交付
 
 ## 维护
 
