@@ -376,7 +376,7 @@ class TestErrorHandling:
         )
         assert result.returncode != 0
 
-    def test_phase_1write_缺selected_非零退出(self, tmp_path):
+    def test_phase_1write_缺selected与ignored_非零退出(self, tmp_path):
         f = tmp_path / 'test.md'
         f.write_text('# 测试', encoding='utf-8')
         result = subprocess.run(
@@ -387,6 +387,22 @@ class TestErrorHandling:
             capture_output=True
         )
         assert result.returncode != 0
+
+    def test_phase_1write_仅ignored可成功(self, tmp_path):
+        f = tmp_path / 'test.md'
+        f.write_text('# 测试\n', encoding='utf-8')
+        result = subprocess.run(
+            [sys.executable, SCRIPT_PATH,
+             '--file', str(f),
+             '--phase', '1-write',
+             '--keywords', '计费',
+             '--ignored', '噪音'],
+            capture_output=True, text=True
+        )
+        assert result.returncode == 0, result.stderr
+        from keyword_tag import read_ignores_from_file, read_tags_from_file
+        assert read_tags_from_file(str(f)) == []
+        assert read_ignores_from_file(str(f)) == ['噪音']
 
     def test_top_n为0_非零退出(self, tmp_path):
         f = tmp_path / 'test.md'

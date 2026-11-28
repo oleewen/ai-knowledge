@@ -77,6 +77,93 @@ def test_scan_excludes_entity_type_prefixes(tmp_path):
     assert '费用结算' in terms
 
 
+def test_scan_excludes_cli_and_appendix_ignores(tmp_path):
+    """CLI --ignores 与附录 ignores 均不得出现在 1-scan 候选中。"""
+    target = tmp_path / 'target.md'
+    target.write_text(
+        '# Overview\n\n## 附录\n\n### 文档关键词\n\n'
+        '```yaml\nkeywords:\n- "计费"\nignores:\n- "附录噪音"\n```\n',
+        encoding='utf-8',
+    )
+    (tmp_path / 'source.md').write_text(
+        '# 计费\n计费 费用结算 附录噪音 命令噪音 Invoice\n',
+        encoding='utf-8',
+    )
+    result = run_cli(
+        target, '--phase', '1-scan', '--keywords', '计费',
+        '--ignores', '命令噪音',
+        '--scan-dir', str(tmp_path), '--top-n', '20',
+    )
+    assert result.returncode == 0, result.stderr
+    terms = [item['term'] for item in json.loads(result.stdout)['candidates']]
+    assert '附录噪音' not in terms
+    assert '命令噪音' not in terms
+    assert '费用结算' in terms
+    assert 'Invoice' in terms
+
+
+def test_write_supports_selected_keywords_or_ignored_terms(tmp_path):
+    """1-write 可将词写入 keywords 或 ignores；允许只写一类。"""
+    target = tmp_path / 'target.md'
+    target.write_text('# Overview\n', encoding='utf-8')
+
+    # 只写 keywords
+    only_kw = run_cli(
+        target, '--phase', '1-write', '--keywords', '计费',
+        '--selected', '费用结算,Invoice',
+    )
+    assert only_kw.returncode == 0, only_kw.stderr
+    assert keyword_tag.read_tags_from_file(str(target)) == ['计费', '费用结算', 'Invoice']
+    assert keyword_tag.read_ignores_from_file(str(target)) == []
+
+    # 追加/替换 ignores，保留 keywords
+    only_ig = run_cli(
+        target, '--phase', '1-write', '--keywords', '计费',
+        '--ignored', '计费链路,Noise',
+    )
+    assert only_ig.returncode == 0, only_ig.stderr
+    assert keyword_tag.read_tags_from_file(str(target)) == ['计费', '费用结算', 'Invoice']
+    assert keyword_tag.read_ignores_from_file(str(target)) == ['计费链路', 'Noise']
+
+    # 同时替换两类
+    both = run_cli(
+        target, '--phase', '1-write', '--keywords', '计费',
+        '--selected', '对账单',
+        '--ignored', '旧噪音',
+    )
+    assert both.returncode == 0, both.stderr
+    assert keyword_tag.read_tags_from_file(str(target)) == ['计费', '对账单']
+    assert keyword_tag.read_ignores_from_file(str(target)) == ['旧噪音']
+
+    body = target.read_text(encoding='utf-8').split('```yaml\n')[1].split('```')[0]
+    loaded = yaml.safe_load(body)
+    assert loaded == {'keywords': ['计费', '对账单'], 'ignores': ['旧噪音']}
+
+
+def test_write_rejects_empty_selected_and_ignored(tmp_path):
+    target = tmp_path / 'target.md'
+    target.write_text('# Overview\n', encoding='utf-8')
+    before = target.read_bytes()
+    result = run_cli(
+        target, '--phase', '1-write', '--keywords', '计费',
+        '--selected', ', ,', '--ignored', ', ',
+    )
+    assert result.returncode != 0
+    assert target.read_bytes() == before
+
+
+def test_write_rejects_overlap_between_keywords_and_ignores(tmp_path):
+    target = tmp_path / 'target.md'
+    target.write_text('# Overview\n', encoding='utf-8')
+    before = target.read_bytes()
+    result = run_cli(
+        target, '--phase', '1-write', '--keywords', '计费',
+        '--selected', '费用结算', '--ignored', '费用结算',
+    )
+    assert result.returncode != 0
+    assert target.read_bytes() == before
+
+
 def test_installed_docs_layout_scans_its_own_knowledge(tmp_path):
     knowledge = tmp_path / 'project' / 'docs' / 'knowledge'
     target = knowledge / 'overview' / 'billing-overview.md'
