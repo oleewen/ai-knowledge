@@ -8,7 +8,7 @@
 | `--scope SCOPE` | `a` 全部（含 CLI）；`r` rules；`s` skills；`h` hooks；`sh` scripts；`c`/`cli` 为 IDE 固定 venv CLI；`k`/`knowledge` 为 knowledge + references。默认 `a`。元库/`--from` 仅按所选分类校验 |
 | `--from PATH` | 追加或独立安装源（可重复）。可为元库根（含 `agent/`）、`agent/` 树、单分类目录、`cli/` 或单 CLI 包（`install.yaml`+`pyproject.toml`）、单技能根（含 `SKILL.md`）、或多技能父目录。按 `--scope` 安装 |
 | `--target PATH` | IDE 软链父目录，默认 `$HOME`；不改变实体树位置 |
-| `--agents LIST` | `cursor`、`codex`、`claude`、`trae`、`kiro`，逗号或空格分隔；`a`/`all` 单独表示全部。优先级：显式值、`AGENTS_OPT`、默认 `cursor,codex,claude` |
+| `--agents LIST` | `cursor`、`codex`、`claude`、`trae`、`kiro`、`workbuddy`，逗号或空格分隔；`a`/`all` 单独表示全部。优先级：显式值、`AGENTS_OPT`、默认 `cursor,codex,claude` |
 | `--workspace PATH` | 写入 `$HOME/.agents/configs` 的工作区路径；省略时按下文推断 |
 | `--dry-run` | 只输出计划，不创建目录、配置、备份或链接 |
 
@@ -75,3 +75,18 @@ bash "$HOME/.agents/skills/agent-install/scripts/agent-install.sh" \
   --scope=a --from /path/to/company-or-meta \
   --agents=cursor,codex --workspace "$HOME/workspaces"
 ```
+
+## 平台适配
+
+安装器在 Bash 5+ 上运行，按平台选择链接实现，行为对上层一致：
+
+| 平台 | 目录链接 | 文件链接 | CLI venv | 说明 |
+| --- | --- | --- | --- | --- |
+| Linux / macOS | POSIX 符号链接 `ln -s` | POSIX 符号链接 | `bin/python` | 默认行为 |
+| Windows（Git Bash / MSYS / Cygwin） | 目录 junction `mklink /J` | 硬链接 `mklink /H` | `Scripts/python.exe` | 无需管理员权限或开发者模式 |
+
+- 平台由 `OSTYPE` / `uname -s` 判定；`to_native_path` 用 `cygpath -w` 做路径转换。
+- `platform_link_create`（`lib/path.sh`）统一创建入口，`symlink_points_to` 同时识别符号链接、junction 与硬链接（后者用 inode 同一性 `-ef` 判定）。
+- rsync 缺失时 `sync_dir` 自动回退到 `cp -R` + 排除项清理；功能一致，增量效率较低。
+- 测试可注入 `LINK_CREATOR`、`WINDOWS_PATH_CONVERTER`、`AGENT_INSTALL_PYTHON`、`AGENT_INSTALL_VENV_PY_REL` 模拟 Windows 行为，无需真实 Windows 环境。
+- Windows 下 IDE 目录默认位于 `$HOME`（如 `C:\Users\<用户>\.workbuddy`）；若目标已存在且非链接，仍按覆盖边界先备份。

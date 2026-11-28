@@ -173,7 +173,7 @@ ensure_symlink() {
     return 0
   fi
   ensure_dir "$(dirname "$dst")"
-  ln -s "$src" "$dst"
+  platform_link_create "$src" "$dst"
 }
 
 link_store_into_agent_root() {
@@ -486,12 +486,30 @@ agent_install_resolve_cli_name() {
 }
 
 agent_install_venv_python() {
-  # 测试可注入 AGENT_INSTALL_PYTHON；默认 python3。
-  printf '%s\n' "${AGENT_INSTALL_PYTHON:-python3}"
+  # 测试可注入 AGENT_INSTALL_PYTHON；Windows 优先 python，其他平台默认 python3。
+  if [[ -n "${AGENT_INSTALL_PYTHON:-}" ]]; then
+    printf '%s\n' "${AGENT_INSTALL_PYTHON}"
+  elif is_windows_platform; then
+    printf '%s\n' python
+  else
+    printf '%s\n' python3
+  fi
+}
+
+# venv 内解释器相对路径：POSIX 为 bin/python，Windows 为 Scripts/python.exe。
+# 可注入 AGENT_INSTALL_VENV_PY_REL 便于测试。
+agent_install_venv_py_rel() {
+  if [[ -n "${AGENT_INSTALL_VENV_PY_REL:-}" ]]; then
+    printf '%s\n' "${AGENT_INSTALL_VENV_PY_REL}"
+  elif is_windows_platform; then
+    printf 'Scripts/python.exe\n'
+  else
+    printf 'bin/python\n'
+  fi
 }
 
 agent_install_one_cli() {
-  local name="$1" cli_dir="$2" agent agent_root venv_dir py pkg
+  local name="$1" cli_dir="$2" agent agent_root venv_dir py py_rel venv_py pkg
   local -a pkgs=()
   while IFS= read -r pkg; do
     [[ -n "$pkg" ]] && pkgs+=("$pkg")
@@ -500,22 +518,24 @@ agent_install_one_cli() {
 
   py="$(agent_install_venv_python)"
   command -v "$py" >/dev/null 2>&1 || error "未找到 Python：$py（安装 CLI 需要）"
+  py_rel="$(agent_install_venv_py_rel)"
 
   for agent in "${ENABLED_AGENTS[@]}"; do
     agent_root="$(agent_install_root "$agent")"
     venv_dir="$agent_root/cli/$name"
+    venv_py="$venv_dir/$py_rel"
     info ">>> 安装 CLI：$name → $venv_dir"
     if [[ "${CFG[dry_run]}" == 1 ]]; then
       info "  [dry-run] $py -m venv $venv_dir"
-      info "  [dry-run] $venv_dir/bin/python -m pip install ${pkgs[*]}"
+      info "  [dry-run] $venv_py -m pip install ${pkgs[*]}"
       continue
     fi
-    if [[ ! -x "$venv_dir/bin/python" ]]; then
+    if [[ ! -x "$venv_py" ]]; then
       ensure_dir "$(dirname "$venv_dir")"
       "$py" -m venv "$venv_dir"
     fi
-    "$venv_dir/bin/python" -m pip install --upgrade pip >/dev/null
-    "$venv_dir/bin/python" -m pip install "${pkgs[@]}"
+    "$venv_py" -m pip install --upgrade pip >/dev/null
+    "$venv_py" -m pip install "${pkgs[@]}"
   done
 }
 

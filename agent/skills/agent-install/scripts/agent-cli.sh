@@ -24,7 +24,7 @@ agent_install_usage() {
                     无 --meta 时可独立使用。装 skill 时若 SKILL.md 声明 cli:
                     会同时安装依赖 CLI
   --target PATH     IDE 软链父目录；默认 $HOME
-  --agents LIST     cursor、codex、claude、trae、kiro；逗号或空格分隔
+  --agents LIST     cursor、codex、claude、trae、kiro、workbuddy；逗号或空格分隔
                     a|all 表示全部，须单独使用；默认 cursor,codex,claude
   --workspace PATH  工作区目录，写入 configs/WORK_SPACE
                     省略时从 cwd 上溯 .docsconfig 的 AGENT_ROOT/AGENT_DIR
@@ -295,7 +295,7 @@ agent_install_init_repo_root() {
 agent_install_apply_agents() {
   local ao="${CFG[agents_opt]:-${AGENTS_OPT:-$DEFAULT_AGENTS_OPT}}"
   validate_agents "$ao" \
-    || error "无效 --agents: ${ao}（支持 cursor、codex、claude、trae、kiro；a|all 须单独使用）"
+    || error "无效 --agents: ${ao}（支持 cursor、codex、claude、trae、kiro、workbuddy；a|all 须单独使用）"
   read -ra ENABLED_AGENTS <<< "$(normalize_agents "$ao")"
 }
 

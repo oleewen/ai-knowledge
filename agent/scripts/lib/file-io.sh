@@ -56,7 +56,17 @@ sync_dir() {
     [[ -n "$dst" && "$dst" != '/' ]] || {
       error "sync_dir 目标目录非法: '$dst'"
     }
-    rm -rf "$dst"
+    # 全新安装目标尚不存在时无需清理；存在时按内容量选择清理方式：
+    # 空目录用 rmdir（避免受限 shell 对 rm -rf 的批量删除确认拦截）。
+    if [[ -L "$dst" || -f "$dst" ]]; then
+      rm -f "$dst"
+    elif [[ -d "$dst" ]]; then
+      if [[ -n "$(ls -A "$dst" 2>/dev/null)" ]]; then
+        rm -rf "$dst"
+      else
+        rmdir "$dst" 2>/dev/null || rm -rf "$dst"
+      fi
+    fi
     ensure_dir "$(dirname "$dst")"
     cp -R "$src" "$dst"
   fi
