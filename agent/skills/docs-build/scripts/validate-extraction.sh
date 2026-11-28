@@ -35,5 +35,6 @@ if [[ "$layer" == meta && ( -z "$explicit_layer" || -z "$explicit_bundle" ) ]]; 
 fi
 export PYTHONDONTWRITEBYTECODE=1
 export KNOWLEDGE_VALIDATION_BASH="$BASH"
-exec python3 "$SCRIPT_DIR/validate_extraction.py" \
+_py="$(resolve_python3)" || exit 1
+exec "$_py" "$SCRIPT_DIR/validate_extraction.py" \
   --repo "$(docsconfig_repo_abs)" --bundle "${explicit_bundle:-$DOC_DIR}" --layer-scope "${explicit_layer:-$layer}" "${args[@]}"

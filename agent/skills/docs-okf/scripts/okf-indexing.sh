@@ -124,12 +124,12 @@ inject_args=(
   "$OKF_DIR/inject_frontmatter.py"
   --bundle "$BUNDLE"
 )
-run_cmd "output-preflight" python3 "$OKF_DIR/artifact_checks.py" --bundle "$BUNDLE" --viz "$OKF_VIZ_OUT"
+run_cmd "output-preflight" run_python "$OKF_DIR/artifact_checks.py" --bundle "$BUNDLE" --viz "$OKF_VIZ_OUT"
 if [[ "$DRY_RUN" -eq 1 ]]; then
   inject_args+=(--dry-run)
 fi
-run_cmd "identity-preflight" python3 "$OKF_DIR/generate_index.py" --bundle "$BUNDLE" --recursive --dry-run "${LAYER_ARGS[@]}" "${CONSUMER_ARGS[@]}"
-run_cmd "inject_frontmatter" python3 "${inject_args[@]}"
+run_cmd "identity-preflight" run_python "$OKF_DIR/generate_index.py" --bundle "$BUNDLE" --recursive --dry-run "${LAYER_ARGS[@]}" "${CONSUMER_ARGS[@]}"
+run_cmd "inject_frontmatter" run_python "${inject_args[@]}"
 
 index_args=(
   "$OKF_DIR/generate_index.py"
@@ -141,16 +141,16 @@ index_args=(
 if [[ "$DRY_RUN" -eq 1 ]]; then
   index_args+=(--dry-run)
 fi
-run_cmd "generate_index" python3 "${index_args[@]}"
+run_cmd "generate_index" run_python "${index_args[@]}"
 
-run_cmd "visualize" python3 \
+run_cmd "visualize" run_python \
   "$OKF_DIR/visualize.py" \
   --bundle "$BUNDLE" \
   --out "$OKF_VIZ_OUT" \
   --name "$OKF_VIZ_NAME" "${LAYER_ARGS[@]}" "${CONSUMER_ARGS[@]}"
 
 run_cmd "validate-okf" "${BASH:-$(command -v bash)}" "$OKF_DIR/okf-validate.sh" --bundle "$BUNDLE" "${LAYER_ARGS[@]}" "${CONSUMER_ARGS[@]}"
-run_cmd "validate-viz-index" python3 \
+run_cmd "validate-viz-index" run_python \
   "$OKF_DIR/validate_viz_index.py" \
   --bundle "$BUNDLE" \
   --viz "$OKF_VIZ_OUT" "${LAYER_ARGS[@]}" "${CONSUMER_ARGS[@]}"

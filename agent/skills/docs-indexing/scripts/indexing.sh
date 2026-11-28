@@ -73,4 +73,5 @@ args=(--repo "$repo_abs" --doc-root "$doc_abs" --mode "$MODE" --depth "$DEPTH" -
 (( REWRITE == 0 )) || args+=(--rewrite)
 (( DRY_RUN == 0 )) || args+=(--dry-run)
 # -B 防止只读扫描在脚本目录创建 __pycache__。
-exec python3 -B "$SCRIPT_DIR/indexing.py" "${args[@]}"
+_py="$(resolve_python3)" || exit 1
+exec "$_py" -B "$SCRIPT_DIR/indexing.py" "${args[@]}"

@@ -71,4 +71,4 @@
 | 索引增量锚点 | 各 `INDEX-GUIDE.md` 内 `<!-- sdx-indexing:indexing_finished_ms=... -->`（docs-indexing） |
 | OKF | [docs-okf/SKILL.md](agent/skills/docs-okf/SKILL.md) |
 
-**技术栈**：Markdown、YAML；Bash 5+、Git；索引、OKF 与校验工具使用 Python 3，`rsync` 可选。详 [INDEX-GUIDE.md §1.2](INDEX-GUIDE.md#12-元信息)。
+**技术栈**：Markdown、YAML；Bash 5+、Git；索引、OKF 与校验工具使用 Python 3（`python3` 或主版本为 3 的 `python`），`rsync` 可选；路径改写需要 Perl。运行平台：macOS、Linux、Windows Git Bash（须真实软链与 LF）。详 [INDEX-GUIDE.md §1.2](INDEX-GUIDE.md#12-元信息)。

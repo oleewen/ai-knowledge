@@ -5,6 +5,8 @@
 #
 
 _LIB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=bash.sh
+source "${_LIB_DIR}/bash.sh"
 # shellcheck source=path.sh
 source "${_LIB_DIR}/path.sh"
 
@@ -109,6 +111,8 @@ ensure_docs_agents_symlink() {
     return 1
   fi
 
+  require_real_symlink_support || return 1
+
   if [[ -L "$link" ]]; then
     cur="$(abs_path "$link" 2>/dev/null || readlink "$link" || true)"
     cur="$(strip_trailing_slash "${cur:-}")"
@@ -121,6 +125,10 @@ ensure_docs_agents_symlink() {
       return 0
     fi
     ln -sfn "$target" "$link"
+    [[ -L "$link" ]] || {
+      _agent_layout_error_msg "错误: 校正软链失败（未得到真实软链）: $link"
+      return 1
+    }
     _agent_layout_msg "已校正 .agents 软链: $link → $target"
     return 0
   fi
@@ -135,5 +143,9 @@ ensure_docs_agents_symlink() {
     return 0
   fi
   ln -s "$target" "$link"
+  [[ -L "$link" ]] || {
+    _agent_layout_error_msg "错误: 创建软链失败（未得到真实软链）: $link"
+    return 1
+  }
   _agent_layout_msg "已创建 .agents 软链: $link → $target"
 }

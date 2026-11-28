@@ -6,6 +6,8 @@
 #
 
 _DOCSCONFIG_LIB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=bash.sh
+source "${_DOCSCONFIG_LIB_DIR}/bash.sh"
 # shellcheck source=path.sh
 source "${_DOCSCONFIG_LIB_DIR}/path.sh"
 

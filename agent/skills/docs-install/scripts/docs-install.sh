@@ -37,12 +37,12 @@ docs_install_run() {
   export KNOWLEDGE_VALIDATION_BASH="${BASH}"
   if [[ "${CFG[dry_run]}" == 0 ]]; then
     if [[ -z "${KNOWLEDGE_INSTALL_GUARD:-}" ]]; then
-      python3 -B "$write_tool" guard-install "${CFG[docs_abs]}" -- "$BASH" "$SCRIPT_DIR/docs-install.sh" "$@"
+      run_python -B "$write_tool" guard-install "${CFG[docs_abs]}" -- "$BASH" "$SCRIPT_DIR/docs-install.sh" "$@"
       return $?
     fi
-    python3 -B "$write_tool" guard-check "${CFG[docs_abs]}" || return 1
+    run_python -B "$write_tool" guard-check "${CFG[docs_abs]}" || return 1
   else
-    python3 -B "$write_tool" guard-preview "${CFG[docs_abs]}" || return 1
+    run_python -B "$write_tool" guard-preview "${CFG[docs_abs]}" || return 1
   fi
   if [[ "${CFG[scope]}" == config ]]; then
     docs_install_write_docsconfig

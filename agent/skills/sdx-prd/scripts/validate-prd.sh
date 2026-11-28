@@ -3,6 +3,8 @@ set -euo pipefail
 
 # Bash 入口只负责参数与共享配置；文档检查使用 Python 3 标准库。
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=../../../scripts/lib/bash.sh
+source "$SCRIPT_DIR/../../../scripts/lib/bash.sh"
 
 usage() {
   cat <<'EOF'
@@ -26,12 +28,12 @@ if [[ $# -ne 0 && ( $# -ne 2 || "$1" != --file || -z "${2:-}" || "${2:-}" == --*
   printf '[ERROR] 参数错误；使用 --help 查看用法。\n' >&2
   exit 2
 fi
-if ! command -v python3 >/dev/null 2>&1; then
+_py="$(resolve_python3)" || {
   printf '[ERROR] 需要 Python 3.8+。\n' >&2
   exit 2
-fi
+}
 if [[ $# -eq 2 ]]; then
-  exec python3 "$SCRIPT_DIR/validate_prd.py" --file "$2"
+  exec "$_py" "$SCRIPT_DIR/validate_prd.py" --file "$2"
 fi
 
 # 显式检查失败，统一映射配置/环境错误为 2；不切换调用目录。
@@ -42,4 +44,4 @@ if ! doc_abs="$(
 )"; then
   exit 2
 fi
-exec python3 "$SCRIPT_DIR/validate_prd.py" --scan-root "$doc_abs/requirements"
+exec "$_py" "$SCRIPT_DIR/validate_prd.py" --scan-root "$doc_abs/requirements"

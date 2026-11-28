@@ -31,7 +31,7 @@
 | --- | --- |
 | 项目 | `ai-knowledge`，四层知识库模板与 Agent 协作资源元库 |
 | 运行形态 | Markdown/YAML 文档及 Bash/Python 工具；没有业务应用服务运行时 |
-| 主要依赖 | 安装与共享库要求 Bash 5+、Git；Python 用于索引、OKF 与校验；其他依赖按入口检查 |
+| 主要依赖 | 安装与共享库要求 Bash 5+、Git；Python 3 用于索引、OKF 与校验（`python3` 或主版本为 3 的 `python`）；路径改写需要 Perl；其他依赖按入口检查 |
 | 本轮规模 | Git 跟踪 1,659 文件；工作树另有 4 份未跟踪源码/测试。统计与阅读口径见 §8.1 |
 | 模板版本 | 四层 `DESIGN.md` 均为 `2026.1020.1`；发布与升级规则见 §5.4 |
 | 本机配置 | `.docsconfig` 的 `DOC_DIR=company`、`KNOWLEDGE_TYPE=meta`；本轮显式选择仓库根地图，不使用默认输出位置 |
@@ -311,7 +311,7 @@ flowchart LR
 | `knowledge + central` | 仅应用层支持，复制范围由安装器定义，中央概设只读消费 |
 | `scope=config` | 只重写 `.docsconfig`，不创建知识库目录；移除旧 `KNOWLEDGE_TYPE` |
 | 元库源码与安装副本 | 元库源码可识别本仓来源；已安装副本执行 knowledge 安装须显式 `--meta` |
-| 本地脚本环境 | 安装与公共库需要 Bash 5+；macOS 自带 Bash 3.2 不满足；具体工具额外依赖按入口检查 |
+| 本地脚本环境 | 安装与公共库需要 Bash 5+；平台为 macOS、Linux、Windows Git Bash；macOS 自带 Bash 3.2 不满足；Windows 须真实软链与 `*.sh` LF；具体工具额外依赖按入口检查 |
 
 ### 7.3 敏感信息
 
@@ -393,9 +393,11 @@ flowchart LR
 
 | 工具 | 用途 |
 | --- | --- |
-| Bash 5+ / Git | 安装、配置、联邦与版本操作 |
-| Python 3 | 索引、OKF、文档校验与辅助工具；最低版本按具体脚本要求 |
-| `rg` / `rsync` / `curl` | 检索、可选同步与网络获取；依赖以各入口检查为准 |
+| Bash 5+ / Git | 安装、配置、联邦与版本操作；Windows 用 Git Bash |
+| Python 3 | 索引、OKF、文档校验与辅助工具；探测顺序 `KNOWLEDGE_PYTHON` → `python3` → `python`；最低版本按具体脚本要求 |
+| Perl | 知识库路径改写硬依赖；缺失时相关入口失败且不写入 |
+| 真实软链 | 联邦槽位与 Agent 安装树依赖 `ln -s`；不可用则入口非零退出 |
+| `rg` / `rsync` / `curl` | 检索、可选同步与网络获取；`rsync` 可缺（回退 `cp`）；其余依赖以各入口检查为准 |
 | Node / Playwright / 浏览器 | 显式 OKF 浏览器测试；普通索引更新不依赖 |
 
 以下为当前 **25** 个 Skill 的路径索引；用途和协议绑定见 [Skill 清单](agent/skills/README.md) 与各 `SKILL.md`。

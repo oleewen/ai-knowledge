@@ -12,4 +12,5 @@ docsconfig_bootstrap_validate
 repo_abs="$(docsconfig_repo_abs)"
 
 # 配置校验沿用共享入口；扫描独立于 Git 忽略规则。
-exec python3 "$SCRIPT_DIR/forbidden_file_refs.py" "$repo_abs"
+_py="$(resolve_python3)" || exit 1
+exec "$_py" "$SCRIPT_DIR/forbidden_file_refs.py" "$repo_abs"

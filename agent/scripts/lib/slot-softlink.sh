@@ -93,6 +93,8 @@ slot_ensure_slot_symlink() {
   parent="$(dirname "$slot_dir")"
   mkdir -p "$parent"
 
+  require_real_symlink_support || return 1
+
   if [[ -L "$slot_dir" ]]; then
     current="$(readlink "$slot_dir" 2>/dev/null || true)"
     if [[ "$current" == "$target_abs" ]]; then
@@ -104,6 +106,10 @@ slot_ensure_slot_symlink() {
   fi
 
   ln -s "$target_abs" "$slot_dir"
+  [[ -L "$slot_dir" ]] || {
+    printf '错误: 创建槽位软链失败（未得到真实软链）: %s\n' "$slot_dir" >&2
+    return 1
+  }
   # 新建软链也记 link-fix，便于追溯
   ((${#actions[@]} > 0)) || actions+=("link-fix")
   _slot_emit_actions actions

@@ -132,7 +132,7 @@ knowledge_links_write_entries() (
     fi
   } >"$temporary" || return 1
   # os.replace 不具备 mv 的“移入目录”行为。末段再次检查，保留旧 mode；新文件 0644。
-  python3 - "$temporary" "$f" <<'PY_REPLACE'
+  run_python - "$temporary" "$f" <<'PY_REPLACE'
 import os, stat, sys
 source, target = sys.argv[1:]
 try:
@@ -169,7 +169,7 @@ knowledge_links_load_into_arrays() {
   local -n _types="${7:?}"
   if [[ "${KNOWLEDGE_LINKS_V2:-0}" == 1 ]]; then
     local rows row_path row_repo row_dir row_name row_label row_type
-    rows="$(python3 -B "$FEDERATION_WRITE" read-old "$f")" || return 1
+    rows="$(run_python -B "$FEDERATION_WRITE" read-old "$f")" || return 1
     _paths=(); _repos=(); _dirs=(); _apps=(); _labels=(); _types=()
     [[ -n "$rows" ]] || return 0
     while IFS=$'\x1f' read -r row_path row_repo row_dir row_name row_label row_type; do

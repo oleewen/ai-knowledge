@@ -86,4 +86,4 @@ echo "BUNDLE:         ${BUNDLE}"
 echo "OKF_VIZ_OUT:    ${OKF_VIZ_OUT}"
 echo ""
 
-python3 "$OKF_DIR/validate_bundle.py" --bundle "$BUNDLE" --repo "$repo_abs" "${LAYER_ARGS[@]}" "${CONSUMER_ARGS[@]}"
+run_python "$OKF_DIR/validate_bundle.py" --bundle "$BUNDLE" --repo "$repo_abs" "${LAYER_ARGS[@]}" "${CONSUMER_ARGS[@]}"

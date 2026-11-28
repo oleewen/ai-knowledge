@@ -33,11 +33,22 @@ EOF
 
 die() { printf '错误: %s\n' "$*" >&2; exit 1; }
 [[ "${BASH_VERSINFO[0]:-0}" -ge 5 ]] || die '需要 Bash 5+'
+# 元库路径；联邦仓复制到 SRC/scripts 时此路径可能不存在，但 --help 须在 source 前退出。
 readonly FEDERATION_WRITE="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../scripts/tools" && pwd)/federation-write.py"
 export KNOWLEDGE_VALIDATION_BASH="${BASH}" PYTHONDONTWRITEBYTECODE=1
 for arg in "$@"; do
   case "$arg" in --dependency-add|--dependency-remove|--resume|--operation-check|--resume=*|--operation-check=*)
-    exec python3 -B "$FEDERATION_WRITE" direct "$@" ;;
+    _bash_lib="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../scripts/lib" 2>/dev/null && pwd)/bash.sh"
+    if [[ -f "${_bash_lib:-}" ]]; then
+      # shellcheck source=../../../scripts/lib/bash.sh
+      source "$_bash_lib"
+      _py="$(resolve_python3)" || exit 1
+    else
+      _py="$(command -v python3 || true)"
+      [[ -n "$_py" ]] || _py="$(command -v python || true)"
+      [[ -n "$_py" ]] || die '需要 Python 3（python3 或 python）'
+    fi
+    exec "$_py" -B "$FEDERATION_WRITE" direct "$@" ;;
   esac
 done
 KNOWLEDGE_LINKS_V2=1
@@ -85,10 +96,13 @@ readonly SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=link-config.sh
 source "$SCRIPT_DIR/link-config.sh"
 source "$SCRIPT_DIR/link-maintenance.sh"
+case "$CMD" in
+  link|repair) require_real_symlink_support || exit 1 ;;
+esac
 
 # DOC_DIR 必须真实落在本仓内；不能把外部目录悄悄改成同名本地目录。
 doc_root_in_repo() {
-  python3 -B - "$1" "$2" <<'PY'
+  run_python -B - "$1" "$2" <<'PY'
 from pathlib import Path
 import sys
 try:
@@ -110,7 +124,7 @@ validate_name() {
 # 共享读取器容许缺 repository/name；写出器要求必填，因此在任何写入前补齐校验。
 load_entries() {
   local file="$1" prefix="$2" i parents=0
-  baseline_args+=(--baseline "$file" "$(python3 -B "$FEDERATION_WRITE" fingerprint "$file")")
+  baseline_args+=(--baseline "$file" "$(run_python -B "$FEDERATION_WRITE" fingerprint "$file")")
   [[ ! -L "$file" ]] || die "清单不能是软链: $file"
   [[ ! -e "$file" || -f "$file" ]] || die "清单不是普通文件: $file"
   if [[ -f "$file" ]]; then
@@ -149,7 +163,7 @@ write_entries() {
 SRC_ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || die '请在源 Git 仓库根执行'
 SRC_ROOT="$(cd "$SRC_ROOT" && pwd -P)"
 [[ "$(pwd -P)" == "$SRC_ROOT" ]] || die '当前 cwd 必须是源 Git 仓库根'
-baseline_args+=(--baseline "$SRC_ROOT/.docsconfig" "$(python3 -B "$FEDERATION_WRITE" fingerprint "$SRC_ROOT/.docsconfig")")
+baseline_args+=(--baseline "$SRC_ROOT/.docsconfig" "$(run_python -B "$FEDERATION_WRITE" fingerprint "$SRC_ROOT/.docsconfig")")
 srepo='' sdoc='' sdir='' sar='' skt='' sad=''
 docsconfig_abs_for_config "$SRC_ROOT/.docsconfig" srepo sdoc sdir sar skt sad || die '无法解析源 .docsconfig'
 case "$skt" in
@@ -199,7 +213,7 @@ fi
 
 TGT_LINKS='' tdoc='' tdir='' target_available=0
 if [[ -f "$TGT_ROOT/.docsconfig" ]]; then
-  baseline_args+=(--baseline "$TGT_ROOT/.docsconfig" "$(python3 -B "$FEDERATION_WRITE" fingerprint "$TGT_ROOT/.docsconfig")")
+  baseline_args+=(--baseline "$TGT_ROOT/.docsconfig" "$(run_python -B "$FEDERATION_WRITE" fingerprint "$TGT_ROOT/.docsconfig")")
   trepo='' tar='' tkt=''
   docsconfig_abs_for_config "$TGT_ROOT/.docsconfig" trepo tdoc tdir tar tkt || die '无法解析目标 .docsconfig'
   [[ "$tkt" == "$target_kind" ]] || die "目标须为 $target_kind（收到 $tkt）"
@@ -317,7 +331,7 @@ fi
 rewrite_py=''
 if ((${#rewrite_args[@]})); then
   # HTTP helper 会跟随 Markdown 文件软链；先校验其真实路径仍在 knowledge 内。
-  python3 -B - "$tdoc" <<'PY'
+  run_python -B - "$tdoc" <<'PY'
 from pathlib import Path
 import sys
 try:
@@ -335,7 +349,7 @@ PY
     rewrite_py="$candidate"; break
   done
   [[ -n "$rewrite_py" ]] || die '未找到 okf_parent.py'
-  python3 -B "$rewrite_py" --dry-run "${rewrite_args[@]}"
+  run_python -B "$rewrite_py" --dry-run "${rewrite_args[@]}"
 fi
 printf '[计划] identity=%s name=%s rewrite-http=%s\n' "$target_identity" "$name" "$REWRITE_HTTP"
 if [[ "$CMD" == link ]]; then
@@ -357,4 +371,4 @@ fi
 ((REWRITE_HTTP == 0)) || plan_args+=(--rewrite-http)
 ((DOWNGRADE_HTTP == 0)) || plan_args+=(--downgrade-http)
 ((DRY == 0)) || plan_args+=(--dry-run)
-python3 -B "$FEDERATION_WRITE" "${plan_args[@]}"
+run_python -B "$FEDERATION_WRITE" "${plan_args[@]}"

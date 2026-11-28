@@ -31,11 +31,11 @@ require_agent_dir() {
   }
 }
 
-# §2.2.2：不 export；仅对本次 python3 进程传入环境变量
+# §2.2.2：不 export；仅对本次 run_python 进程传入环境变量
 run_link_check() {
   DOC_ABS="$doc_abs" REPO_ABS="$repo_abs" AGENT_TREE="$AGENT_TREE" \
     INSTALLED_AGENT="$(expand_tilde "$AGENT_ROOT")/$AGENT_DIR" \
-    python3 "$SCRIPT_DIR/validate_link_reachable.py" "$@"
+    run_python "$SCRIPT_DIR/validate_link_reachable.py" "$@"
 }
 
 main() {

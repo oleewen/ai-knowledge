@@ -1,6 +1,6 @@
 # 共享脚本
 
-本目录提供安装、配置、联邦与文档校验的公共能力。Skill 的业务编排留在各自 `scripts/`；测试设施留在 `tests/`。运行环境为 Bash 5+、Python 3，具体命令依赖由调用入口检查。
+本目录提供安装、配置、联邦与文档校验的公共能力。Skill 的业务编排留在各自 `scripts/`；测试设施留在 `tests/`。运行环境为 Bash 5+、Python 3（`resolve_python3` / `run_python`），平台为 macOS、Linux、Windows Git Bash；软链与路径改写依赖见 [lib/bash.sh](lib/bash.sh) 与各入口检查。
 
 ## 入口
 
@@ -26,7 +26,7 @@
 | [file-io.sh](lib/file-io.sh) | dry-run、目录同步、覆盖决策与文件拷贝 |
 | [knowledge-link-paths.sh](lib/knowledge-link-paths.sh) | 清单所属工作区、占位路径与真实路径边界 |
 | [knowledge-links-yaml.sh](lib/knowledge-links-yaml.sh) | 清单字段编解码、数组加载与序列化 |
-| [path.sh](lib/path.sh) · [bash.sh](lib/bash.sh) | 路径基础操作；Bash 版本守卫 |
+| [path.sh](lib/path.sh) · [bash.sh](lib/bash.sh) | 路径基础操作；Bash 5 守卫、Python 3 探测与真实软链探测 |
 | [agents.sh](lib/agents.sh) · [agent-layout.sh](lib/agent-layout.sh) | IDE 名称与顺序；Agent 树和软链布局 |
 | [resolve.sh](lib/resolve.sh) | 查找、选择及切换共享脚本副本 |
 | [rewrite.sh](lib/rewrite.sh) | 知识库内 Agent 引用路径重写 |

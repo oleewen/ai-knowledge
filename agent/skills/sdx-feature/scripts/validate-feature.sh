@@ -48,16 +48,16 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-command -v python3 >/dev/null 2>&1 || {
-  printf '[ERROR] 未找到 python3，无法执行 FEATURE 结构校验。\n' >&2
+_py="$(resolve_python3)" || {
+  printf '[ERROR] 未找到 Python 3，无法执行 FEATURE 结构校验。\n' >&2
   exit 1
 }
 
 if [[ -n "$TARGET_FILE" ]]; then
-  exec python3 -B "$SCRIPT_DIR/validate_feature.py" "${STRICT[@]}" --file "$TARGET_FILE"
+  exec "$_py" -B "$SCRIPT_DIR/validate_feature.py" "${STRICT[@]}" --file "$TARGET_FILE"
 fi
 
 # shellcheck source=../../../scripts/lib/docsconfig.sh
 source "$_AGENT_HOME/scripts/lib/docsconfig.sh"
 docsconfig_bootstrap_validate
-exec python3 -B "$SCRIPT_DIR/validate_feature.py" "${STRICT[@]}" --scan "$(docsconfig_doc_abs)/features"
+exec "$_py" -B "$SCRIPT_DIR/validate_feature.py" "${STRICT[@]}" --scan "$(docsconfig_doc_abs)/features"

@@ -91,7 +91,7 @@ maintenance_one() (
   actual="$(knowledge_link_git_remote_url_prefer_origin "$root")" || die "目标缺少 remote: $root"
   [[ "$(git_remote_identity_key "$actual")" == "$(git_remote_identity_key "${sr[index]}")" ]] || die "目标 remote 与登记不符: $root"
   local config_stamp
-  config_stamp="$(python3 -B "$FEDERATION_WRITE" fingerprint "$root/.docsconfig")" || exit 1
+  config_stamp="$(run_python -B "$FEDERATION_WRITE" fingerprint "$root/.docsconfig")" || exit 1
   docsconfig_abs_for_config "$root/.docsconfig" trepo tdoc tdir tar tkt || die "无法解析目标 .docsconfig: $root"
   docsconfig_validate_owner_matches_repo "$root" "$trepo" || die "目标配置归属不符: $root"
   [[ "$tkt" == "$target_kind" ]] || die "目标须为 $target_kind（收到 $tkt）"
@@ -101,7 +101,7 @@ maintenance_one() (
   local target_list="$tdoc/knowledge-links.yaml"
   local -a tr=() tp=() td=() tn=() tt=() te=()
   local target_stamp
-  target_stamp="$(python3 -B "$FEDERATION_WRITE" fingerprint "$target_list")" || exit 1
+  target_stamp="$(run_python -B "$FEDERATION_WRITE" fingerprint "$target_list")" || exit 1
   maintenance_load "$target_list" t
   for other in "${!tp[@]}"; do
     [[ "${tt[other]}" == parent ]] || continue
@@ -116,10 +116,10 @@ maintenance_one() (
   [[ ! -e "$slots" || -d "$slots" ]] || die "槽位父路径不是目录: $slots"
   slot="$slots/$target_kind-$name"
   local slot_stamp
-  slot_stamp="$(python3 -B "$FEDERATION_WRITE" fingerprint "$slot")" || exit 1
+  slot_stamp="$(run_python -B "$FEDERATION_WRITE" fingerprint "$slot")" || exit 1
   if [[ -L "$slot" ]]; then
     # resolve 跟随相对链与链式目标；正确的相对链保持原字节。
-    actual="$(python3 -B - "$slot" <<'PY'
+    actual="$(run_python -B - "$slot" <<'PY'
 from pathlib import Path
 import sys
 try:
@@ -141,7 +141,7 @@ PY
     --baseline "$root/.docsconfig" "$config_stamp"
     --baseline "$target_list" "$target_stamp" --baseline "$slot" "$slot_stamp" "${baseline_args[@]}")
   ((DRY == 0)) || repair_args+=(--dry-run)
-  python3 -B "$FEDERATION_WRITE" "${repair_args[@]}" || exit 1
+  run_python -B "$FEDERATION_WRITE" "${repair_args[@]}" || exit 1
   printf '[已修复] %s → %s\n' "$slot" "$tdoc"
 )
 
@@ -153,7 +153,7 @@ maintenance_main() {
   local -a se=() selected=()
   local index root requested='' failures=0
   local source_stamp
-  source_stamp="$(python3 -B "$FEDERATION_WRITE" fingerprint "$LIST_FILE")" || return 1
+  source_stamp="$(run_python -B "$FEDERATION_WRITE" fingerprint "$LIST_FILE")" || return 1
   maintenance_load "$LIST_FILE" s
   if [[ -n "$TARGET_RAW" ]] && ! knowledge_link_value_looks_like_git_remote "$TARGET_RAW"; then
     requested="$(normalize_target_repo_root "$TARGET_RAW")" || die '无法解析 target'

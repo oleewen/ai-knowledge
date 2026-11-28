@@ -169,14 +169,14 @@ docs_install_stash_knowledge_links() {
   knowledge_links_validate_file_target "$src" || return 1
   [[ "${CFG[dry_run]}" == 0 ]] || return 0
   write_tool="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../../scripts/tools" && pwd)/federation-write.py"
-  _DOCS_INSTALL_LINKS_BASELINE="$(python3 -B "$write_tool" fingerprint "$src")" || return 1
+  _DOCS_INSTALL_LINKS_BASELINE="$(run_python -B "$write_tool" fingerprint "$src")" || return 1
 }
 
 docs_install_restore_knowledge_links() {
   [[ "${CFG[dry_run]}" == 0 ]] || return 0
   local write_tool current
   write_tool="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../../scripts/tools" && pwd)/federation-write.py"
-  current="$(python3 -B "$write_tool" fingerprint "${CFG[docs_abs]}/knowledge-links.yaml")" || return 1
+  current="$(run_python -B "$write_tool" fingerprint "${CFG[docs_abs]}/knowledge-links.yaml")" || return 1
   [[ "$current" == "$_DOCS_INSTALL_LINKS_BASELINE" ]] || { warn '安装期间清单指纹变化，保留外部编辑并停止'; return 1; }
 }
 
@@ -212,7 +212,7 @@ docs_install_upsert_knowledge_meta() {
   write_tool="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../../scripts/tools" && pwd)/federation-write.py"
   local -a baseline=()
   [[ -z "${_DOCS_INSTALL_LINKS_BASELINE:-}" ]] || baseline=(--baseline "$_DOCS_INSTALL_LINKS_BASELINE")
-  python3 -B "$write_tool" meta-upsert \
+  run_python -B "$write_tool" meta-upsert \
     "${CFG[docs_abs]}" "$meta_repo" "$meta_path" "${CFG[type]}" "${baseline[@]}" || return 1
   info "已登记 type:meta → ${links_file}（doc_dir=${CFG[type]}）"
 }

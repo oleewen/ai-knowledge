@@ -35,12 +35,12 @@ if [[ "${KNOWLEDGE_TYPE:-}" != "company" ]]; then
 fi
 
 doc_abs="$(docsconfig_doc_abs)"
-if ! command -v python3 >/dev/null 2>&1; then
+resolve_python3 >/dev/null || {
   printf '[ERROR] 结构校验需要 Python 3。\n' >&2
   exit 1
-fi
+}
 
-PYTHONUTF8=1 python3 - "$doc_abs" "$TARGET_FILE" <<'PY'
+PYTHONUTF8=1 run_python - "$doc_abs" "$TARGET_FILE" <<'PY'
 from pathlib import Path
 import json
 import os

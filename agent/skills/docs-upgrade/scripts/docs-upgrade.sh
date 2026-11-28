@@ -100,14 +100,14 @@ if [[ "$CHECK_COMPAT" == 1 ]]; then
   [[ "$APPLY_SCAFFOLD" == 0 && -z "$META_PATH_OVERRIDE" && -z "$REF_OVERRIDE" ]] || error 'check-compat 不能与模板写入或来源选择混用'
   compat_args=(--doc "$doc_abs")
   [[ -z "$ASSESSMENT" ]] || compat_args+=(--assessment "$ASSESSMENT")
-  python3 -B "$COMPAT_TOOL" "${compat_args[@]}"
+  run_python -B "$COMPAT_TOOL" "${compat_args[@]}"
   exit $?
 fi
 [[ -z "$ASSESSMENT" ]] || error '--assessment 仅用于 --check-compat'
 
 compat_diagnostic() {
   info "兼容诊断（不等于模板或整体升级完成）"
-  python3 -B "$COMPAT_TOOL" --doc "$doc_abs" --diagnostic || warn '兼容诊断未完成；保留待核实，不推定通过'
+  run_python -B "$COMPAT_TOOL" --doc "$doc_abs" --diagnostic || warn '兼容诊断未完成；保留待核实，不推定通过'
 }
 
 LINKS_FILE="${doc_abs%/}/knowledge-links.yaml"

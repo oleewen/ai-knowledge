@@ -168,12 +168,15 @@ ensure_symlink() {
     backup_existing_target_path "$dst"
   fi
 
+  require_real_symlink_support || return 1
+
   if [[ "${CFG[dry_run]}" == '1' ]]; then
     log "[dry-run] 链接: $dst -> $src"
     return 0
   fi
   ensure_dir "$(dirname "$dst")"
   ln -s "$src" "$dst"
+  [[ -L "$dst" ]] || error "创建软链失败（未得到真实软链）: $dst"
 }
 
 link_store_into_agent_root() {
@@ -486,8 +489,12 @@ agent_install_resolve_cli_name() {
 }
 
 agent_install_venv_python() {
-  # 测试可注入 AGENT_INSTALL_PYTHON；默认 python3。
-  printf '%s\n' "${AGENT_INSTALL_PYTHON:-python3}"
+  # 测试可注入 AGENT_INSTALL_PYTHON；否则走共享 Python 3 探测（python3 再 python）。
+  if [[ -n "${AGENT_INSTALL_PYTHON:-}" ]]; then
+    printf '%s\n' "$AGENT_INSTALL_PYTHON"
+    return 0
+  fi
+  resolve_python3
 }
 
 agent_install_one_cli() {

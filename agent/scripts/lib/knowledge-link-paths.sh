@@ -23,7 +23,7 @@ knowledge_links_workspace_for_file() {
 
 # 规范化真实路径（含尚不存在的 clone 目标），校验目录边界和符号链接。
 _knowledge_link_relative_to_workspace() {
-  python3 - "$1" "$2" "${3:-relative}" <<'PY_PATH'
+  run_python - "$1" "$2" "${3:-relative}" <<'PY_PATH'
 import sys
 from pathlib import Path
 try:

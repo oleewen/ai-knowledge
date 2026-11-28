@@ -3,7 +3,7 @@
 
 # pathlib.resolve 同时处理未存在的路径、.. 与符号链接，不创建占位目录。
 docs_install_absolute_path() {
-  python3 - "$1" <<'PY'
+  run_python - "$1" <<'PY'
 import sys
 from pathlib import Path
 
@@ -53,7 +53,7 @@ docs_install_plan_config() {
 # 目录名称在大小写不敏感磁盘上不唯一；用现存祖先 inode 识别真实包含关系。
 # 未存在的目标由最近现存祖先向上比较，不通过 lower() 猜测文件系统语义。
 docs_install_validate_source_boundary() {
-  python3 - "${CFG[source_dir]}" "${CFG[docs_abs]}" "${CFG[repo_root]}" <<'PY'
+  run_python - "${CFG[source_dir]}" "${CFG[docs_abs]}" "${CFG[repo_root]}" <<'PY'
 import sys
 from pathlib import Path
 
@@ -109,12 +109,12 @@ docs_install_plan_links() {
   if [[ -f "${CFG[docs_abs]}/knowledge-links.yaml" ]]; then
     local write_tool
     write_tool="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../../scripts/tools" && pwd)/federation-write.py"
-    python3 -B "$write_tool" verify-manifest "${CFG[docs_abs]}" || return 1
+    run_python -B "$write_tool" verify-manifest "${CFG[docs_abs]}" || return 1
   fi
 }
 
 docs_install_preflight() {
-  have_cmd python3 || error '需要 Python 3（用于未存在路径与符号链接解析）'
+  resolve_python3 >/dev/null || error '需要 Python 3（用于未存在路径与符号链接解析）'
   [[ -n "${HOME:-}" ]] || error '需要 HOME 环境变量'
   CFG[home_abs]="$(docs_install_absolute_path "$HOME")"
   docs_install_plan_target
