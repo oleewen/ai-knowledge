@@ -9,9 +9,11 @@
 | `--file` | 全部 | 已存在的 overview Markdown 文件 |
 | `--phase` | 全部 | Agent 用 `1-scan` / `1-write` / `2` / `3` / `excerpt` |
 | `--keywords` | `1-scan`、`1-write`、本地 `1`/`all` | 空格分隔的种子词 |
+| `--ignores` | `1-scan`、本地 `1`/`all` | 空格分隔；与附录 `ignores` 合并，从候选剔除 |
 | `--scan-dir` | 扫描阶段 | 显式值优先；默认从 `knowledge/overview/` 推断父级 `knowledge/`，适用于四层模板和安装后的任意 DOC_DIR；无法推断则要求显式路径 |
 | `--top-n` | 扫描阶段 | 正整数，默认 30 |
-| `--selected` | `1-write` | 逗号分隔的非空选中词；不支持词内含逗号 |
+| `--selected` | `1-write` | 逗号分隔选中**关键词**；可与 `--ignored` 二选一或同用；词内不含逗号 |
+| `--ignored` | `1-write` | 逗号分隔选中**忽略词**；可与 `--selected` 二选一或同用；词内不含逗号 |
 
 只收口当前阶段需要的参数，复述实际路径和默认值；用户已指定的值直接沿用。`2`、`3` 不依赖 scan-dir 或新传 keywords。
 
@@ -20,22 +22,35 @@
 ```bash
 python3 agent/skills/docs-tag/scripts/keyword_tag.py \
   --file "FILE" --phase 1-scan --keywords "计费" "结算" \
-  --scan-dir "SCAN_DIR" --top-n 30
+  --ignores "噪音词" --scan-dir "SCAN_DIR" --top-n 30
 ```
 
-stdout 是单个 JSON 对象：`{"candidates":[{"term":"Invoice","count":3}]}`。扫描只读，不写缓存；读取失败非零退出，不把失败当成零候选。
+stdout 是单个 JSON 对象：`{"candidates":[{"term":"Invoice","count":3}]}`。扫描只读，不写缓存；读取失败非零退出，不把失败当成零候选。CLI `--ignores` 与附录已有 `ignores` 一并过滤。
 
-展示编号、词和频次（脚本已排除通用专有名词，并让含汉字业务术语靠前）。轻量校核时优先提示业务词，勿默认推荐中间件/协议名。编号或 `all` 表示选词，`q` 表示取消；空候选先报告，不自行写入。调参依据见 [algorithm.md](algorithm.md)。
+展示编号、词和频次（脚本已排除通用专有名词与 ignores，并让含汉字业务术语靠前）。轻量校核后请用户把候选分到 **keywords** 和/或 **ignores**（可只选一类）；勿默认代选。空候选先报告，不自行写入。调参依据见 [algorithm.md](algorithm.md)。
 
 ## 2 写入选词
 
 ```bash
+# 只更新 keywords
 python3 agent/skills/docs-tag/scripts/keyword_tag.py \
   --file "FILE" --phase 1-write --keywords "计费" "结算" \
   --selected "费用类型,Invoice"
+
+# 只更新 ignores（保留原 keywords）
+python3 agent/skills/docs-tag/scripts/keyword_tag.py \
+  --file "FILE" --phase 1-write --keywords "计费" \
+  --ignored "计费链路,Noise"
+
+# 同时更新两类
+python3 agent/skills/docs-tag/scripts/keyword_tag.py \
+  --file "FILE" --phase 1-write --keywords "计费" \
+  --selected "对账单" --ignored "旧噪音"
 ```
 
-本次种子与选中词稳定去重，种子优先；**替换**旧词，不累计旧列表。结果是 `## 附录` 下 `### 文档关键词` 的 YAML 列表；字符串加引号，其他附录正文保留。旧 `<!-- spec-tags … -->` 仅兼容读取，写入时迁移。
+`--selected` 与 `--ignored` 至少提供一个且对应列表非空。提供的一类为**替换**：`--selected` 时 keywords = 种子 + 选中（稳定去重，种子优先）；`--ignored` 时 ignores 整表替换。未提供的一类保留原附录值。keywords 与 ignores 不得重叠。
+
+结果是 `## 附录` 下 `### 文档关键词` 的 YAML（含 `keywords:`，有忽略词时再写 `ignores:`）；字符串加引号，其他附录正文保留。旧 `<!-- spec-tags … -->` 仅兼容读取，写入时迁移。
 
 核对词列表与用户选择、重复块及无关正文是否保留。
 
