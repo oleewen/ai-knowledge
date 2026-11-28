@@ -14,7 +14,7 @@
 | 安装后找不到测试或评测 | 研发资源不安装；回元库维护，见 [安装过滤](parameters.md#安装过滤) |
 | 重跑覆盖了本地定制 | 同名资源在同步范围；冲突备份只护 IDE 项，见 [覆盖边界](gates.md#覆盖边界) |
 | Windows `ln -s` 报 Operation not permitted | 安装器改用 junction（目录）/硬链接（文件）；在 Git Bash / MSYS / Cygwin 下用 Bash 5+ |
-| 装好的技能 IDE 里看不到 | 若落成 `.lnk`（受限沙箱回退），原生 IDE 不认；用 PowerShell `mklink /J`（目录）或 `/H`（文件）转 junction/硬链 |
+| 装好的技能 IDE 里看不到 | 若链接是 `.lnk` 模拟（受限沙箱无 cmd.exe 时回退），原生 IDE/WorkBuddy 不认；用 PowerShell `mklink /J`（目录）或 `/H`（文件）转 junction/硬链；普通终端下安装器已优先 junction |
 | Windows 下没有 rsync | 自动回退 `cp -R` + 排除清理；见 [平台适配](parameters.md#平台适配) |
 | IDE 列表记不全 | 支持 cursor、codex、claude、trae、kiro、workbuddy；`--agents=a` = 全部 |
 | 测试套件在沙箱卡住 | 部分沙箱把 `rm` 做成交互确认；在普通终端用 Bash 5+ 跑 `bash agent/scripts/tests/run.sh --suite agent-install` |
