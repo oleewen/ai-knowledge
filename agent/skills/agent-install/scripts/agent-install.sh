@@ -168,15 +168,12 @@ ensure_symlink() {
     backup_existing_target_path "$dst"
   fi
 
-  require_real_symlink_support || return 1
-
   if [[ "${CFG[dry_run]}" == '1' ]]; then
     log "[dry-run] 链接: $dst -> $src"
     return 0
   fi
   ensure_dir "$(dirname "$dst")"
-  ln -s "$src" "$dst"
-  [[ -L "$dst" ]] || error "创建软链失败（未得到真实软链）: $dst"
+  platform_link_create "$src" "$dst" || error "创建软链失败: $dst"
 }
 
 link_store_into_agent_root() {
@@ -489,7 +486,7 @@ agent_install_resolve_cli_name() {
 }
 
 agent_install_venv_python() {
-  # 测试可注入 AGENT_INSTALL_PYTHON；否则走共享 Python 3 探测（python3 再 python）。
+  # 测试可注入 AGENT_INSTALL_PYTHON；否则走共享 Python 3 探测（python3 再 python，跨平台）。
   if [[ -n "${AGENT_INSTALL_PYTHON:-}" ]]; then
     printf '%s\n' "$AGENT_INSTALL_PYTHON"
     return 0
@@ -497,8 +494,20 @@ agent_install_venv_python() {
   resolve_python3
 }
 
+# venv 内解释器相对路径：POSIX 为 bin/python，Windows 为 Scripts/python.exe。
+# 可注入 AGENT_INSTALL_VENV_PY_REL 便于测试。
+agent_install_venv_py_rel() {
+  if [[ -n "${AGENT_INSTALL_VENV_PY_REL:-}" ]]; then
+    printf '%s\n' "${AGENT_INSTALL_VENV_PY_REL}"
+  elif is_windows_platform; then
+    printf 'Scripts/python.exe\n'
+  else
+    printf 'bin/python\n'
+  fi
+}
+
 agent_install_one_cli() {
-  local name="$1" cli_dir="$2" agent agent_root venv_dir py pkg
+  local name="$1" cli_dir="$2" agent agent_root venv_dir py py_rel venv_py pkg
   local -a pkgs=()
   while IFS= read -r pkg; do
     [[ -n "$pkg" ]] && pkgs+=("$pkg")
@@ -507,22 +516,24 @@ agent_install_one_cli() {
 
   py="$(agent_install_venv_python)"
   command -v "$py" >/dev/null 2>&1 || error "未找到 Python：$py（安装 CLI 需要）"
+  py_rel="$(agent_install_venv_py_rel)"
 
   for agent in "${ENABLED_AGENTS[@]}"; do
     agent_root="$(agent_install_root "$agent")"
     venv_dir="$agent_root/cli/$name"
+    venv_py="$venv_dir/$py_rel"
     info ">>> 安装 CLI：$name → $venv_dir"
     if [[ "${CFG[dry_run]}" == 1 ]]; then
       info "  [dry-run] $py -m venv $venv_dir"
-      info "  [dry-run] $venv_dir/bin/python -m pip install ${pkgs[*]}"
+      info "  [dry-run] $venv_py -m pip install ${pkgs[*]}"
       continue
     fi
-    if [[ ! -x "$venv_dir/bin/python" ]]; then
+    if [[ ! -x "$venv_py" ]]; then
       ensure_dir "$(dirname "$venv_dir")"
       "$py" -m venv "$venv_dir"
     fi
-    "$venv_dir/bin/python" -m pip install --upgrade pip >/dev/null
-    "$venv_dir/bin/python" -m pip install "${pkgs[@]}"
+    "$venv_py" -m pip install --upgrade pip >/dev/null
+    "$venv_py" -m pip install "${pkgs[@]}"
   done
 }
 

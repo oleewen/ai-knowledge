@@ -21,6 +21,7 @@ declare -A AGENT_DIR_MAP=(
   [claude]='.claude'
   [kiro]='.kiro'
   [codex]='.codex'
+  [workbuddy]='.workbuddy'
 )
 
 readonly DEFAULT_AGENT_SCOPE='a'

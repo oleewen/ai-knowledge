@@ -15,8 +15,8 @@ if [[ -n "${_LIB_AGENT_LAYOUT_LOADED:-}" ]]; then
 fi
 _LIB_AGENT_LAYOUT_LOADED=1
 
-# 探测顺序：.agents 优先，再 IDE 根（.cursor → .codex → .claude → .trae → .kiro）
-AGENT_PROBE_DIR_NAMES=(.agents .cursor .codex .claude .trae .kiro)
+# 探测顺序：.agents 优先，再 IDE 根（.cursor → .codex → .claude → .trae → .kiro → .workbuddy）
+AGENT_PROBE_DIR_NAMES=(.agents .cursor .codex .claude .trae .kiro .workbuddy)
 
 _agent_layout_msg() {
   if declare -F info >/dev/null 2>&1; then
@@ -111,22 +111,21 @@ ensure_docs_agents_symlink() {
     return 1
   fi
 
-  require_real_symlink_support || return 1
+  if symlink_points_to "$link" "$target"; then
+    _agent_layout_msg "  .agents 软链已正确: $link → $target"
+    return 0
+  fi
 
   if [[ -L "$link" ]]; then
-    cur="$(abs_path "$link" 2>/dev/null || readlink "$link" || true)"
+    cur="$(readlink "$link" 2>/dev/null || true)"
     cur="$(strip_trailing_slash "${cur:-}")"
-    if [[ "$cur" == "$target" ]]; then
-      _agent_layout_msg "  .agents 软链已正确: $link → $target"
-      return 0
-    fi
     if [[ "$dry" == '1' ]]; then
       _agent_layout_msg "[dry-run] 将校正软链: $link → $target（当前 → $cur）"
       return 0
     fi
-    ln -sfn "$target" "$link"
-    [[ -L "$link" ]] || {
-      _agent_layout_error_msg "错误: 校正软链失败（未得到真实软链）: $link"
+    rm -f "$link"
+    platform_link_create "$target" "$link" || {
+      _agent_layout_error_msg "错误: 校正软链失败: $link"
       return 1
     }
     _agent_layout_msg "已校正 .agents 软链: $link → $target"
@@ -142,9 +141,8 @@ ensure_docs_agents_symlink() {
     _agent_layout_msg "[dry-run] 将创建软链: $link → $target"
     return 0
   fi
-  ln -s "$target" "$link"
-  [[ -L "$link" ]] || {
-    _agent_layout_error_msg "错误: 创建软链失败（未得到真实软链）: $link"
+  platform_link_create "$target" "$link" || {
+    _agent_layout_error_msg "错误: 创建软链失败: $link"
     return 1
   }
   _agent_layout_msg "已创建 .agents 软链: $link → $target"

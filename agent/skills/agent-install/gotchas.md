@@ -11,3 +11,8 @@
 | 目标缺少 README | 仅直接位于 `references/` 下的 `README.md` 例外保留；其他 README 排除，研发目录内的参考索引也不安装 |
 | 安装后找不到测试或评测资源 | 研发资源不安装；回到元库执行维护命令，范围见[安装过滤](references/parameters.md#安装过滤) |
 | 重跑覆盖了本地定制 | 同名资源属于同步范围；冲突备份仅保护 IDE 项，见 [覆盖边界](references/gates.md#覆盖边界) |
+| Windows `ln -s` 报 Operation not permitted | 已自动改用 junction（目录）/硬链接（文件）；无需管理员权限。确认在 Git Bash / MSYS / Cygwin 下运行 Bash 5+ |
+| Windows 下没有 rsync | 安装器自动回退 `cp -R` + 排除项清理，功能一致但增量效率低；详见 [平台适配](references/parameters.md#平台适配) |
+| IDE 列表记不全 | 支持 cursor、codex、claude、trae、kiro、workbuddy，`--agents=a` 表示全部 |
+| 测试套件在沙箱里卡住 | 某些 Agent 沙箱把 `rm` 包装为交互确认版，导致 `rm -rf` 清理临时目录挂起；在普通终端用 Bash 5+ 运行 `tests/run.sh` 即可 |
+| 测试报 `rg: command not found` | 部分断言依赖 ripgrep；安装 rg 或改用 grep 环境后重跑 |
