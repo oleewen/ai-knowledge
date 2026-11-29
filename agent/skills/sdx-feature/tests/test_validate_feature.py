@@ -221,8 +221,8 @@ class ValidateFeatureTests(unittest.TestCase):
         self.assert_warning(VALID.replace("### FR-001: 查看待办", extra + "\n### FR-001: 查看待办", 1), "FR-003")
 
     def test_adr_checks_real_reference_section_files_and_exact_context_id(self):
-        text = VALID.replace("### 6.3 变更历史", "[决策](../adr/ADR-1-审批.md)\n"
-                             "[决策索引](../adr/CONTEXT.md)\n\n### 6.3 变更历史", 1)
+        text = VALID.replace("### 6.3 工程线索（待研发确认）", "[决策](../adr/ADR-1-审批.md)\n"
+                             "[决策索引](../adr/CONTEXT.md)\n\n### 6.3 工程线索（待研发确认）", 1)
         adr = self.repo / "docs" / "adr"
         adr.mkdir()
         (adr / "ADR-1-审批.md").write_text("# 审批决策\n", encoding="utf-8")
@@ -252,8 +252,8 @@ class ValidateFeatureTests(unittest.TestCase):
         (adr / "ADR-1-目录.md").mkdir()
         for target in ["../adr/ADR-1-不存在.md", "../other/ADR-1-其他层.md", "../adr/ADR-1-目录.md"]:
             with self.subTest(target=target):
-                text = VALID.replace("### 6.3 变更历史", f"[决策]({target})\n"
-                                     "[决策索引](../adr/CONTEXT.md)\n\n### 6.3 变更历史", 1)
+                text = VALID.replace("### 6.3 工程线索（待研发确认）", f"[决策]({target})\n"
+                                     "[决策索引](../adr/CONTEXT.md)\n\n### 6.3 工程线索（待研发确认）", 1)
                 self.assert_warning(text, target)
 
     def test_adr_exact_link_and_context_with_identifier_remain_valid(self):
@@ -263,16 +263,16 @@ class ValidateFeatureTests(unittest.TestCase):
         (adr / "CONTEXT.md").write_text(CONTEXT_VALID.replace("ADR-1-审批.md", "ADR-1-实际决策.md"), encoding="utf-8")
         for reference in ["[决策](../adr/ADR-1-实际决策.md)", "审批决策见 ADR-1。"]:
             with self.subTest(reference=reference):
-                text = VALID.replace("### 6.3 变更历史", reference + "\n"
-                                     "[决策索引](../adr/CONTEXT.md)\n\n### 6.3 变更历史", 1)
+                text = VALID.replace("### 6.3 工程线索（待研发确认）", reference + "\n"
+                                     "[决策索引](../adr/CONTEXT.md)\n\n### 6.3 工程线索（待研发确认）", 1)
                 self.assert_clean(self.validate(text, strict=True))
 
     def test_adr_mention_in_other_context_columns_is_not_a_registration(self):
         adr = self.repo / "docs" / "adr"
         adr.mkdir()
         (adr / "ADR-1-审批.md").write_text("# 审批决策\n", encoding="utf-8")
-        text = VALID.replace("### 6.3 变更历史", "审批决策见 ADR-1。\n"
-                             "[决策索引](../adr/CONTEXT.md)\n\n### 6.3 变更历史", 1)
+        text = VALID.replace("### 6.3 工程线索（待研发确认）", "审批决策见 ADR-1。\n"
+                             "[决策索引](../adr/CONTEXT.md)\n\n### 6.3 工程线索（待研发确认）", 1)
         contexts = [CONTEXT_VALID.replace("ADR-1", "ADR-2").replace("审批决策", "替代 ADR-1"),
                     CONTEXT_VALID.replace("| ADR-1 |", "| ADR-2 |")]
         for context in contexts:
@@ -287,8 +287,8 @@ class ValidateFeatureTests(unittest.TestCase):
         (adr / "CONTEXT.md").write_text(CONTEXT_VALID, encoding="utf-8")
         for target in ["https://example.invalid/ADR-1-审批.md", "//example.invalid/ADR-1-审批.md"]:
             with self.subTest(target=target):
-                text = VALID.replace("### 6.3 变更历史", f"[决策]({target})\n"
-                                     "[决策索引](../adr/CONTEXT.md)\n\n### 6.3 变更历史", 1)
+                text = VALID.replace("### 6.3 工程线索（待研发确认）", f"[决策]({target})\n"
+                                     "[决策索引](../adr/CONTEXT.md)\n\n### 6.3 工程线索（待研发确认）", 1)
                 self.assert_warning(text, target)
 
 
