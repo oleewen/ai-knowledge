@@ -40,16 +40,18 @@ class OperationsTests(OperationsFixture, unittest.TestCase):
         p.execute(dry_run=True)
         self.assertEqual(before, list(self.root.rglob('*')))
 
-    def test_atomic_steps_journal_and_permissions(self):
+    def test_atomic_steps_preserve_permissions_without_journal(self):
         m, p = self.plan()
         f = self.a / 'knowledge-links.yaml'
         f.write_text('old'); f.chmod(0o600)
         p = m.Plan(self.a, [self.a, self.b], 'test'); p.file(f, 'one')
+        self.assertIsNone(p.journal)
         result = p.execute()
         self.assertEqual(f.read_text(), 'one')
         self.assertEqual(f.stat().st_mode & 0o777, 0o600)
         self.assertEqual(result['state'], 'complete')
-        self.assertEqual(json.loads(Path(result['journal']).read_text())['state'], 'complete')
+        self.assertEqual(result['journal'], '无')
+        self.assertFalse((self.a / 'governance' / 'operations').exists())
 
     def test_changed_baseline_writes_nothing(self):
         m, p = self.plan()
@@ -58,7 +60,7 @@ class OperationsTests(OperationsFixture, unittest.TestCase):
             p.execute()
         self.assertFalse((self.a/'knowledge-links.yaml').exists())
 
-    def test_partial_resume_and_external_edit_protection(self):
+    def test_partial_failure_keeps_writes_and_allows_revised_plan(self):
         m, p = self.plan()
         real = m.apply_step
         def fail_second(step):
@@ -68,17 +70,15 @@ class OperationsTests(OperationsFixture, unittest.TestCase):
         with patch.object(m, 'apply_step', fail_second):
             with self.assertRaises(OSError): p.execute()
         self.assertEqual((self.a/'knowledge-links.yaml').read_text(), 'one')
-        with self.assertRaisesRegex(ValueError, '未完成'):
-            m.Plan(self.b, [self.b], 'new').execute()
-        (self.a/'knowledge-links.yaml').write_text('external')
-        with self.assertRaisesRegex(ValueError, '指纹'):
-            m.resume(p.journal)
         self.assertFalse((self.b/'knowledge-links.yaml').exists())
-        (self.a/'knowledge-links.yaml').write_text('one')
-        self.assertEqual(m.resume(p.journal)['state'], 'complete')
+        self.assertIsNone(p.journal)
+        # 无操作记录可续办；修订计划后可对未完成侧继续写入。
+        revised = m.Plan(self.b, [self.b], 'revised')
+        revised.file(self.b/'knowledge-links.yaml', 'two')
+        self.assertEqual(revised.execute()['state'], 'complete')
         self.assertEqual((self.b/'knowledge-links.yaml').read_text(), 'two')
 
-    def test_crash_after_write_before_checkpoint_is_resumable(self):
+    def test_mid_write_crash_keeps_partial_without_resume(self):
         m, p = self.plan()
         real = m.apply_step
         def interrupted(step):
@@ -86,16 +86,22 @@ class OperationsTests(OperationsFixture, unittest.TestCase):
             raise OSError('after write')
         with patch.object(m, 'apply_step', interrupted):
             with self.assertRaises(OSError): p.execute()
-        self.assertEqual(m.resume(p.journal)['state'], 'complete')
-
-    def test_initial_journal_failure_prevents_data_write(self):
-        m, p = self.plan()
-        with patch.object(m, 'save_journal', side_effect=OSError('journal full')):
-            with self.assertRaises(OSError): p.execute()
-        self.assertFalse((self.a/'knowledge-links.yaml').exists())
+        self.assertEqual((self.a/'knowledge-links.yaml').read_text(), 'one')
         self.assertFalse((self.b/'knowledge-links.yaml').exists())
+        self.assertIsNone(p.journal)
+        with self.assertRaises(TypeError):
+            m.resume(p.journal)
 
-    def test_symlink_and_removal_resume(self):
+    def test_no_journal_path_means_save_journal_unused(self):
+        m, p = self.plan()
+        self.assertIsNone(p.journal)
+        with patch.object(m, 'save_journal', side_effect=OSError('journal full')):
+            result = p.execute()
+        self.assertEqual(result['state'], 'complete')
+        self.assertEqual((self.a/'knowledge-links.yaml').read_text(), 'one')
+        self.assertEqual((self.b/'knowledge-links.yaml').read_text(), 'two')
+
+    def test_symlink_create_and_removal(self):
         m = self.engine()
         link = self.a/'slot'; link.symlink_to('old')
         p = m.Plan(self.a, [self.a], 'repair'); p.symlink(link, str(self.b))
@@ -122,14 +128,12 @@ class OperationsTests(OperationsFixture, unittest.TestCase):
             self.assertIn('锁冲突',run.stderr)
         with m.Locks([self.a,self.b]): pass
 
-    def test_resume_refuses_modified_plan_or_outside_step(self):
+    def test_plan_has_no_resume_handle(self):
         m, p = self.plan()
         with patch.object(m,'apply_step',side_effect=OSError('stop')):
             with self.assertRaises(OSError): p.execute()
-        value=json.loads(p.journal.read_text()); value['steps'][0]['path']=str(self.root/'outside')
-        p.journal.write_text(json.dumps(value))
-        with self.assertRaises(ValueError): m.resume(p.journal)
-        self.assertFalse((self.root/'outside').exists())
+        self.assertIsNone(p.journal)
+        self.assertFalse((self.a/'governance'/'operations').exists())
 
     def test_markdown_recipe_does_not_store_body(self):
         m = self.engine()
@@ -138,9 +142,20 @@ class OperationsTests(OperationsFixture, unittest.TestCase):
         p.replace(f, {'[APP-A](https://host/a)':'APP-A'})
         result=p.execute()
         self.assertEqual(f.read_text(),'secret body APP-A')
-        self.assertNotIn('secret body',Path(result['journal']).read_text())
+        self.assertEqual(result['journal'], '无')
+        self.assertNotIn('secret body', json.dumps(result['steps'], ensure_ascii=False))
 
-if __name__ == '__main__': unittest.main()
+    def test_unclosed_validation_fails_without_operation_id(self):
+        m, p = self.plan()
+        p.record['validation'] = {'mode': 'test'}
+        with patch('federation_write.validation.validate_result', return_value={'complete': False, 'issues': [{'status': 'UNVERIFIED'}], 'coverage': []}):
+            with self.assertRaisesRegex(ValueError, '未闭环') as ctx:
+                p.execute()
+        self.assertNotIn('操作 ID', str(ctx.exception))
+        self.assertEqual((self.a/'knowledge-links.yaml').read_text(), 'one')
+        self.assertEqual((self.b/'knowledge-links.yaml').read_text(), 'two')
+        self.assertFalse((self.a/'governance'/'operations').exists())
+
 
 class InstallGuardTests(OperationsFixture, unittest.TestCase):
     def test_install_guard_holds_lock_across_child_meta_write(self):
@@ -154,79 +169,29 @@ class InstallGuardTests(OperationsFixture, unittest.TestCase):
         self.assertEqual(result,0)
         self.assertEqual((self.a/'knowledge-links.yaml').read_text(),'meta')
 
-    def test_install_guard_blocks_pending_before_child_runs(self):
+    def test_install_guard_after_partial_failure_does_not_require_resume(self):
         m,p=self.plan()
         from federation_write import cli
-        self.assertTrue(hasattr(cli,'guard_install'),'安装器缺少跨进程 guard')
         with patch.object(m,'apply_step',side_effect=OSError('failed')):
             with self.assertRaises(OSError): p.execute()
-        with self.assertRaisesRegex(ValueError,'未完成'):
-            cli.guard_install(self.a,[sys.executable,'-c','raise SystemExit(99)'])
+        # 无操作记录待办；guard 仍可启动子进程（此处立即退出）。
+        result=cli.guard_install(self.a,[sys.executable,'-c','raise SystemExit(0)'])
+        self.assertEqual(result,0)
 
-class JournalProtectionTests(OperationsFixture, unittest.TestCase):
-    def test_external_journal_edit_is_preserved(self):
-        m,p=self.plan(); real=m.apply_step
-        def edit_journal(step):
-            real(step)
-            data=json.loads(p.journal.read_text()); data['operator_note']='keep this'
-            p.journal.write_text(json.dumps(data))
-        with patch.object(m,'apply_step',edit_journal):
-            with self.assertRaisesRegex(ValueError,'日志|操作记录'): p.execute()
-        self.assertEqual(json.loads(p.journal.read_text())['operator_note'],'keep this')
-        self.assertFalse((self.b/'knowledge-links.yaml').exists())
 
-    def test_forged_complete_state_cannot_bypass_pending(self):
-        m,p=self.plan()
-        with patch.object(m,'apply_step',side_effect=OSError('failed')):
-            with self.assertRaises(OSError): p.execute()
-        record=json.loads(p.journal.read_text()); record['state']='complete'
-        p.journal.write_text(json.dumps(record))
-        next_plan=m.Plan(self.b,[self.b],'other'); next_plan.file(self.b/'knowledge-links.yaml','overwrite')
-        with self.assertRaisesRegex(ValueError,'未完成'): next_plan.execute()
-        self.assertFalse((self.b/'knowledge-links.yaml').exists())
-
-    def test_journal_ancestor_changed_after_planning_is_rejected(self):
+class NoJournalContractTests(OperationsFixture, unittest.TestCase):
+    def test_governance_symlink_does_not_redirect_writes(self):
         m,p=self.plan(); outside=self.root/'outside'; outside.mkdir()
         (self.a/'governance').symlink_to(outside,target_is_directory=True)
-        with self.assertRaisesRegex(ValueError,'操作记录'): p.execute()
-        self.assertFalse((self.a/'knowledge-links.yaml').exists())
+        result=p.execute()
+        self.assertEqual(result['journal'], '无')
+        self.assertEqual((self.a/'knowledge-links.yaml').read_text(), 'one')
         self.assertEqual(list(outside.iterdir()),[])
 
-    def test_initial_journal_without_marker_still_blocks_ordinary_retry(self):
-        m,p=self.plan()
-        mark=m.Locks.mark
-        def interrupted(locks,journal):
-            mark(locks,journal)
-            raise OSError('crash after registry')
-        with patch.object(m.Locks,'mark',interrupted):
-            with self.assertRaises(OSError): p.execute()
-        for root in (self.a,self.b):
-            new=m.Plan(root,[root],'retry'); new.file(root/'knowledge-links.yaml','new')
-            with self.assertRaisesRegex(ValueError,'未完成'): new.execute()
-        self.assertFalse((self.a/'knowledge-links.yaml').exists())
-
-    def test_validation_checkpoint_failure_keeps_revalidation_state(self):
-        m,p=self.plan(); source=self.b/'source.md'; source.write_text('before'); p.observe(source)
-        p.record['validation']={'mode':'test'}
-        with patch('federation_write.validation.validate_result',return_value={'complete':False}):
-            with self.assertRaises(ValueError): p.execute()
-        source.write_text('associated change')
-        save=m.save_journal; calls=[]
-        def fail_once(path,record):
-            calls.append(True)
-            if len(calls)==1: raise OSError('checkpoint failure')
-            save(path,record)
-        with patch('federation_write.validation.validate_result',return_value={'complete':True}):
-            with patch.object(m,'save_journal',fail_once):
-                with self.assertRaises(OSError): m.resume(p.journal)
-            self.assertEqual(json.loads(p.journal.read_text())['state'],'pending_validation')
-            self.assertEqual(m.resume(p.journal)['state'],'complete')
-
-    def test_preview_detects_pending_without_creating_files(self):
-        m,p=self.plan()
-        with patch.object(m,'apply_step',side_effect=OSError('failed')):
-            with self.assertRaises(OSError): p.execute()
-        before=sorted(str(x) for x in self.root.rglob('*'))
-        with self.assertRaisesRegex(ValueError,'未完成'):
-            m.Plan(self.b,[self.b],'preview').execute(dry_run=True)
-        self.assertEqual(before,sorted(str(x) for x in self.root.rglob('*')))
+    def test_limitations_fail_closed_without_journal(self):
+        m, p = self.plan()
+        p.record['limitations'].append('目标侧未更新、跨库待核实')
+        with self.assertRaisesRegex(ValueError, '目标侧未更新'):
+            p.execute()
+        self.assertEqual((self.a/'knowledge-links.yaml').read_text(), 'one')
+        self.assertFalse((self.a/'governance'/'operations').exists())

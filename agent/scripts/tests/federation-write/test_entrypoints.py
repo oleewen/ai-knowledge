@@ -1,6 +1,5 @@
 from entry_fixture import EntrypointFixture
 import unittest
-import json
 import subprocess
 
 class EntrypointTests(EntrypointFixture, unittest.TestCase):
@@ -16,7 +15,7 @@ class EntrypointTests(EntrypointFixture, unittest.TestCase):
         p=self.run_link('--dependency-remove','--target',str(self.target.parent),'--entity-id','SYS-A')
         self.assertEqual(p.returncode,0,p.stderr)
 
-    def test_legacy_link_writes_journal_and_preserves_dependency(self):
+    def test_legacy_link_writes_without_journal(self):
         self.add(['SYS-A']).execute()
         other=self.repo('other','system')
         subprocess.run(['git','init','-q',str(other.parent)],check=True)
@@ -25,8 +24,7 @@ class EntrypointTests(EntrypointFixture, unittest.TestCase):
         self.assertEqual(p.returncode,0,p.stderr)
         entries=self.module().read(self.source/'knowledge-links.yaml')
         self.assertTrue(any(e['type']=='dependency' and e['entity_ids']==['SYS-A'] for e in entries))
-        records=[json.loads(p.read_text()) for p in (self.source/'governance/operations').glob('*.yaml')]
-        self.assertTrue(any(r['action']=='link' and r['state']=='complete' for r in records))
+        self.assertFalse((self.source/'governance'/'operations').exists())
         self.assertTrue((self.source/'system-slots/system-other').is_symlink())
 
     def test_legacy_check_accepts_dependency_and_stays_readonly(self):
@@ -43,15 +41,17 @@ class EntrypointTests(EntrypointFixture, unittest.TestCase):
         meta=next(e for e in self.module().read(self.source/'knowledge-links.yaml') if e['type']=='meta')
         self.assertEqual(meta['repository'],str(self.base/'meta'))
 
-    def test_operation_check_cannot_pass_unfinished_writes(self):
+    def test_resume_and_operation_check_rejected(self):
         from federation_write.operations import Plan
         from unittest.mock import patch
         p=Plan(self.source,[self.source],'test')
         p.file(self.source/'pending.txt','planned')
         with patch('federation_write.operations.apply_step',side_effect=OSError('stop')):
             with self.assertRaises(OSError): p.execute()
-        result=self.run_link('--operation-check',p.record['id'])
-        self.assertNotEqual(result.returncode,0)
-        self.assertIn('未完成',result.stdout+result.stderr)
+        self.assertIsNone(p.journal)
+        for flag in ('--resume','--operation-check'):
+            result=self.run_link(flag, p.record['id'])
+            self.assertNotEqual(result.returncode,0)
+            self.assertIn('不使用操作记录', result.stdout+result.stderr)
 
 if __name__=='__main__': unittest.main()

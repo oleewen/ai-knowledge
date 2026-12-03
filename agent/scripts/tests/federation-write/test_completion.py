@@ -1,4 +1,3 @@
-import json
 import os
 from pathlib import Path
 import sys
@@ -25,20 +24,22 @@ class CompletionTests(EntrypointFixture, unittest.TestCase):
         self.assertNotIn(url,body.read_text())
         self.assertIn('上游 SLN-A',body.read_text())
 
-    def test_git_recheck_finds_broken_reverse_registration(self):
+    def test_operation_check_rejected_without_journal(self):
         r=self.run_link('--link','--target',str(self.target.parent)); self.assertEqual(r.returncode,0,r.stderr)
-        records=[json.loads(p.read_text()) for p in (self.source/'governance/operations').glob('*.yaml')]
-        record=next(r for r in records if r['action']=='link')
-        (self.target/'knowledge-links.yaml').write_text('links: []\n')
-        r=self.run_link('--operation-check',record['id'])
+        self.assertFalse((self.source/'governance'/'operations').exists())
+        r=self.run_link('--operation-check','0'*32)
         self.assertNotEqual(r.returncode,0)
-        self.assertIn('双边',r.stdout+r.stderr)
+        self.assertIn('不使用操作记录',r.stdout+r.stderr)
 
-    def test_governance_symlink_cannot_redirect_journal(self):
+    def test_governance_symlink_does_not_block_plan(self):
         outside=self.base/'outside'; outside.mkdir()
         (self.source/'governance').symlink_to(outside,target_is_directory=True)
-        with self.assertRaisesRegex(ValueError,'操作记录|越界'):
-            Plan(self.source,[self.source],'test').execute()
+        plan=Plan(self.source,[self.source],'test')
+        self.assertIsNone(plan.journal)
+        plan.file(self.source/'probe.txt','ok')
+        result=plan.execute()
+        self.assertEqual(result['journal'],'无')
+        self.assertEqual((self.source/'probe.txt').read_text(),'ok')
         self.assertEqual(list(outside.iterdir()),[])
 
     def test_unlink_blocks_live_consumer_and_evidence(self):
@@ -52,7 +53,7 @@ class CompletionTests(EntrypointFixture, unittest.TestCase):
         self.assertIn('有效',r.stderr)
         self.assertEqual((self.source/'knowledge-links.yaml').read_bytes(),before)
 
-    def test_reparent_old_owner_cleanup_then_resume(self):
+    def test_reparent_requires_revised_plan_after_old_owner_cleanup(self):
         import subprocess
         from entry_fixture import ENTRY
         first=self.run_link('--link','--target',str(self.target.parent))
@@ -64,13 +65,13 @@ class CompletionTests(EntrypointFixture, unittest.TestCase):
             return subprocess.run(['/opt/homebrew/bin/bash',str(ENTRY),*args],cwd=new.parent,text=True,capture_output=True)
         moved=from_new('--link','--target',str(self.target.parent))
         self.assertNotEqual(moved.returncode,0)
-        record=json.loads(next((new/'governance/operations').glob('*.yaml')).read_text())
-        self.assertEqual(record['state'],'pending_validation')
+        self.assertIn('未闭环', moved.stdout+moved.stderr)
+        self.assertFalse((new/'governance'/'operations').exists())
         cleaned=self.run_link('--unlink','--target',str(self.target.parent))
         self.assertEqual(cleaned.returncode,0,cleaned.stderr)
-        finished=from_new('--resume',record['id'])
+        finished=from_new('--link','--target',str(self.target.parent))
         self.assertEqual(finished.returncode,0,finished.stderr)
-        self.assertEqual(json.loads(next((new/'governance/operations').glob('*.yaml')).read_text())['state'],'complete')
+        self.assertFalse((new/'governance'/'operations').exists())
 
     def test_selected_repair_ignores_unrelated_invalid_child(self):
         m=self.module()

@@ -399,7 +399,6 @@ def execute_without_journal(plan, dry_run=False, held=None):
                 apply_step(step)
                 if step['path'] not in record['done']:
                     record['done'].append(step['path'])
-            record['state'] = 'complete'
             if record['validation']:
                 from .validation import validate_result
                 record['result'] = validate_result(record)
@@ -408,10 +407,11 @@ def execute_without_journal(plan, dry_run=False, held=None):
                 notes.append('引用或跨库校验未闭环')
             notes.extend(record['limitations'])
             locks.clear()
-            result = {**record, 'journal': '无'}
             if notes:
-                result['unclosed'] = notes
-            return result
+                record['state'] = 'partial'
+                raise ValueError('写入已处理，但未闭环: ' + '; '.join(notes))
+            record['state'] = 'complete'
+            return {**record, 'journal': '无'}
         except (OSError, ValueError, RuntimeError) as exc:
             record['error'] = str(exc)
             locks.clear()

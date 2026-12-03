@@ -55,7 +55,8 @@ class ReferenceRaceTests(ManifestFixture, unittest.TestCase):
     def test_new_evidence_after_preview_blocks_removal(self):
         m=self.module(); self.add(['SYS-A']).execute()
         plan=m.dependency_plan(self.source,self.target,None,['SYS-A'],remove=True)
-        e=self.source/'governance/evidence/EVID-000001.md'; e.parent.mkdir(parents=True)
+        from federation_write.operations import evidence_store_dir
+        e=evidence_store_dir(self.source)/'EVID-000001.md'; e.parent.mkdir(parents=True, exist_ok=True)
         e.write_text('来源 SYS-A\n| 事实依赖 | 有效 |\n')
         with self.assertRaisesRegex(ValueError,'指纹|有效'): plan.execute()
         self.assertEqual(m.read(self.source/'knowledge-links.yaml')[0]['entity_ids'],['SYS-A'])
