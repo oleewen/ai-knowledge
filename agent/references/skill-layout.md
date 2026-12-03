@@ -113,5 +113,5 @@ agent/skills/<skill-name>/
 | 目录 | 约定 |
 | --- | --- |
 | `scripts/lib/` | 技能内共享库 |
-| `tests/cases/`、`tests/fixtures/` | 用例脚本 / 夹具；建议提供可调用的 `tests/run.sh`（或等价入口）供 evals 驱动 |
+| `tests/cases/`、`tests/fixtures/` | 用例脚本 / 夹具；聚合入口为仓根 `agent/scripts/tests/run.sh --suite <skill>`，技能内不设 `tests/run.sh` |
 | `assets/` | `*-template.md`（±json）；可读样例放 `assets/samples/` |

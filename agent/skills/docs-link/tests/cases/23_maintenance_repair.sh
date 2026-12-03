@@ -26,17 +26,16 @@ for state in absent dangling wrong; do
   snapshot_pair > "$TMP_DIR/after-repair"
   python3 -B - "$TMP_DIR/before" "$TMP_DIR/after-repair" "$SRC" <<'CHECK'
 import json, sys
+from pathlib import Path
 before, after = (json.load(open(path)) for path in sys.argv[1:3])
 allowed = {'docs/application-slots', 'docs/application-slots/application-target'}
 def immutable(rows):
-    return [row for row in rows if not (row[0] == sys.argv[3] and (row[1] in allowed or row[1].startswith('docs/governance')))]
-assert immutable(before) == immutable(after), 'repair changed data outside the selected slot and operation journal'
-from pathlib import Path
-records=[json.loads(p.read_text()) for p in Path(sys.argv[3], 'docs/governance/operations').glob('*.yaml')]
-assert any(r['action']=='repair' and r['state']=='complete' for r in records)
+    return [row for row in rows if not (row[0] == sys.argv[3] and row[1] in allowed)]
+assert immutable(before) == immutable(after), 'repair changed data outside the selected slot'
+assert not (Path(sys.argv[3]) / 'docs/governance/operations').exists(), 'repair must not write DOC_DIR operation journals'
 CHECK
   cmp "$TMP_DIR/source-before" "$SRC/docs/knowledge-links.yaml"
   cmp "$TMP_DIR/target-before" "$TGT/docs/knowledge-links.yaml"
   run_link --check --target "$TGT" >> "$TMP_DIR/out" 2>&1
 done
-pass '缺失、悬空和错指槽位可修复，预览不写入'
+pass '缺失、悬空和错指槽位可修复，预览不写入，不落操作记录'

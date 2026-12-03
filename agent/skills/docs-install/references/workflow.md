@@ -62,4 +62,4 @@ bash ~/.agents/skills/docs-install/scripts/docs-install.sh \
 
 ## 联邦元数据（停点摘要）
 
-knowledge 在模板写入前取与 docs-link 相同的文档根锁；锁冲突或未完成 → 停止。重装原位保留已有清单（含 dependency）；安装前后与 meta 写前核对同一清单指纹。细则授权见 [gates.md](gates.md)。
+knowledge 在模板写入前取与 docs-link 相同的文档根锁；锁冲突或清单指纹变化 → 停止。重装原位保留已有清单（含 dependency）；`governance/`（含旧操作历史）随备份清空，不原位保留。安装前后与 meta 写前核对同一清单指纹。不写、不续办 DOC_DIR 操作记录。细则授权见 [gates.md](gates.md)。

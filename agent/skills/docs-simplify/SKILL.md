@@ -4,7 +4,7 @@ description: >
   就地精简 Markdown、按金字塔重组正文或将重复定义改为 SSOT 引用。
   触发：/docs-simplify、删冗余、压缩正文，以及 docs-revise 后的整篇或指定 hunk 改善。
   分流：术语统一与定向纠错 → docs-revise；重建索引 → docs-indexing。
-  约束：单文件/hunk/已确认批次；写前 C + 写后烤干；疑似跨文件重复须确认真源后才处置。
+  约束：参数向导；写前意图澄清；单文件/hunk/已确认批次；写前 C + 写后烤干后 C/M/G/S/F；疑似跨文件重复须确认真源后才处置。
 ---
 
 # docs-simplify
@@ -38,4 +38,4 @@ description: >
 
 ## 评测
 
-用例 [evals.json](evals/evals.json)；判分 [grader.md](agents/grader.md)；跑法 [evaluation.md](references/evaluation.md)。维护：`python3 -B -m unittest discover -s tests -v`（技能目录内）。
+用例 [evals.json](evals/evals.json)；判分 [grader.md](agents/grader.md)；跑法 [evaluation.md](references/evaluation.md)。维护：聚合 `--suite docs-simplify`。

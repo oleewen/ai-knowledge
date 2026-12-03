@@ -1,6 +1,6 @@
 # docs-indexing 评测裁判
 
-判分语义 SSOT。用例见 [evals.json](../evals/evals.json)。跑法要点：独立评测用临时工作区；只提供运行技能、当前请求与原始指南；隐藏预期与评分器；保存实际命令、响应与前后字节。脚本行为另跑 [tests/run.sh](../tests/run.sh)。
+判分语义 SSOT。用例见 [evals.json](../evals/evals.json)。跑法要点：独立评测用临时工作区；只提供运行技能、当前请求与原始指南；隐藏预期与评分器；保存实际命令、响应与前后字节。脚本行为另跑聚合 `--suite docs-indexing` 或 [tests/test_run_suite.sh](../tests/test_run_suite.sh)。
 
 用当前场景 `assertions` 评分，不按措辞或固定标题匹配通过。
 

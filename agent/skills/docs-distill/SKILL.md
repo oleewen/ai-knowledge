@@ -4,7 +4,7 @@ description: >
   将已挂载联邦槽位的核实内容按目标层契约全量去重，写入 system、solution 或 company overview 第三列。
   触发：/docs-distill、槽位上行、同步应用/系统/解决方案到上层 overview。
   分流：非槽位资料 → docs-extract；overview 归档 → docs-archive；索引 → docs-indexing。
-  约束：须挂载非空槽位；单 overview 当前单元；全量模式；写前 C（明确 dry-run 可直预览）+ 写后烤干。
+  约束：参数向导；写前意图澄清；须挂载非空槽位；单 overview 当前单元；全量模式；写前 C（明确 dry-run 可直预览）+ 写后烤干后 C/M/G/S/F。
 ---
 
 # docs-distill
@@ -43,4 +43,4 @@ bash "$SKILL_DIR/scripts/run-docs-distill.sh" \
 
 ## 评测 / 脚本
 
-运行时：`scripts/run-docs-distill.sh`（仅前置校验）。维护：`python3 -B -m unittest discover -s tests -v`（技能目录内）。判分 [grader.md](agents/grader.md)；用例 [evals.json](evals/evals.json)。
+运行时：`scripts/run-docs-distill.sh`（仅前置校验；Bash 5+）。维护：聚合 `--suite docs-distill`。判分 [grader.md](agents/grader.md)；用例 [evals.json](evals/evals.json)；跑法 [evaluation.md](references/evaluation.md)。

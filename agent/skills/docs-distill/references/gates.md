@@ -1,13 +1,17 @@
 # docs-distill 推进协议（binding）
 
-共享契约：
+本文件只定义本地绑定；步骤见 [workflow.md](workflow.md)。误用见 [anti-patterns.md](anti-patterns.md)。
 
-- [intent-clarify.md](../../../references/intent-clarify.md)：写前六项澄清
-- [unit-cycle-protocol.md](../../../references/unit-cycle-protocol.md)：`C/M/G/S/F`、单元推进与重开
-- [grilling-skill.md](../../../references/grilling-skill.md)：写后烤干
-- [simplify-principles.md](../../../references/simplify-principles.md)：精简原则
+## 共享协议
 
-误用见 [anti-patterns.md](anti-patterns.md)。
+| 契约 | 用途 |
+| --- | --- |
+| [意图澄清](../../../references/intent-clarify.md) | 写前公共六项与授权 |
+| [单元推进](../../../references/unit-cycle-protocol.md) | `C/M/G/S/F`、批确认、前文保护、回改重开 |
+| [烤干](../../../references/grilling-skill.md) | 写后缺口检查与收敛 |
+| [精简原则](../../../references/simplify-principles.md) | `S` 动作时的精简口径 |
+
+沿用用户对当前范围已明确的参数和授权；不因换工具或进入下一步而重复索取。
 
 ## 当前单元
 
@@ -27,14 +31,12 @@
 
 ## 必须停下
 
-先给结论、推荐与数字选项：
-
-- 创建或替换影响超出已确认范围，或与旧待归档项冲突
-- 槽位缺失、为空、挂载失效或缺 README
-- 职责/粒度契约缺失、模糊或双边冲突
-- 目标层与槽位内容冲突且无法按既有规则消解
-
-职责/粒度未闭合时必须先落盘契约；在此之前不得 dry-run。
+| 情况 | 处理 |
+| --- | --- |
+| 创建或替换影响超出已确认范围，或与旧待归档项冲突 | 给结论、推荐与数字选项 |
+| 槽位缺失、为空、挂载失效或缺 README | 停；先 [docs-link](../../docs-link/SKILL.md)；不直读源仓绕过 |
+| 职责/粒度契约缺失、模糊或双边冲突 | 硬停；先落盘契约，此前不得 dry-run |
+| 目标层与槽位内容冲突且无法按既有规则消解 | 给选项；未决不得写入 |
 
 ## 原子性
 

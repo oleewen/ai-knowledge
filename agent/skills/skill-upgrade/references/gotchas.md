@@ -1,6 +1,6 @@
 # skill-upgrade 排障
 
-症状 → 处置。误判见 [anti-patterns.md](anti-patterns.md)。
+症状 → 处置。误判见 [anti-patterns.md](anti-patterns.md)；停点见 [gates.md](gates.md)。
 
 | 症状 | 检查与处置 |
 | --- | --- |
@@ -11,3 +11,4 @@
 | 软链目标指向本仓 Agent 树 | 分流 agent-install；勿当生态技能 update |
 | 补源搜索无结果 | 记「未找到」；保留原技能；扩大查询须再获同意 |
 | 执行中途命令失败 | 列出已成功/失败/未执行；不自动重试、换源或回滚 |
+| `--suite skill-upgrade` 找不到 runner | 本技能未注册聚合套件；见 [evaluation](evaluation.md) |

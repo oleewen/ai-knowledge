@@ -1,13 +1,17 @@
 # docs-simplify 推进协议（binding）
 
-共享契约：
+本文件只定义本地绑定；步骤见 [workflow.md](workflow.md)。误用见 [anti-patterns.md](anti-patterns.md)。
 
-- [intent-clarify.md](../../../references/intent-clarify.md)：写前六项澄清
-- [unit-cycle-protocol.md](../../../references/unit-cycle-protocol.md)：`C/M/G/S/F`、单元推进与重开
-- [grilling-skill.md](../../../references/grilling-skill.md)：写后烤干
-- [simplify-principles.md](../../../references/simplify-principles.md)：写作原则
+## 共享协议
 
-步骤见 [workflow.md](workflow.md)。误用见 [anti-patterns.md](anti-patterns.md)。
+| 契约 | 用途 |
+| --- | --- |
+| [意图澄清](../../../references/intent-clarify.md) | 写前公共六项与授权 |
+| [单元推进](../../../references/unit-cycle-protocol.md) | `C/M/G/S/F`、批确认、前文保护、回改重开 |
+| [烤干](../../../references/grilling-skill.md) | 写后缺口检查与收敛 |
+| [精简原则](../../../references/simplify-principles.md) | 写作与去重口径 |
+
+沿用用户对当前范围已明确的参数和授权；不因换工具或进入下一步而重复索取。
 
 ## 当前单元
 
@@ -23,12 +27,16 @@
 
 ## 必须停下
 
-以下未决事项须给结论、推荐与数字选项，确认前不执行：扩围；疑似重复删段/改引用；非日期 C4 契约变更；双目标顺序；语义冲突及前文回改。
+| 情况 | 处理 |
+| --- | --- |
+| 扩围；疑似重复删段/改引用 | 给结论、推荐与数字选项 |
+| 非日期 C4 契约变更；双目标顺序未明 | 同上；确认前不执行 |
+| 语义冲突及前文回改 | 按共享协议重开 |
+| 无法核实真源或引用合法性 | 保留原文，停问该处置，不编造链接 |
 
 ## 原子性 / 失败停顿
 
 - 未获写前 `C` 不写当前单元；意图变更按共享协议重开
-- 无法核实真源或引用合法性，保留原文，停问该处置，不编造链接
 - 范围外命中可报告，不修改、不自动纳入下一批
 - 收敛后等待写后动作，不自动扩批；`F` 按共享协议先批确认剩余意图
 

@@ -22,10 +22,11 @@ description: >
 
 ## 最短路径
 
-1. [gates.md](references/gates.md) — 授权范围
+1. [gates.md](references/gates.md) — 授权范围与轻流程动作
 2. [workflow.md](references/workflow.md) — 盘点、补源、执行与核验
 3. [parameters.md](references/parameters.md) — 会话参数与 CLI 核实
 4. 异常 → [gotchas.md](references/gotchas.md)；误判 → [anti-patterns.md](references/anti-patterns.md)
+5. 验收 → [evaluation.md](references/evaluation.md)
 
 ## 最少输入 / 风险约束
 
@@ -37,4 +38,4 @@ description: >
 
 ## 评测
 
-行为用例 [evals.json](evals/evals.json)；判分 [grader.md](agents/grader.md)。本技能无 tests/scripts。
+用例 [evals.json](evals/evals.json)；判分 [grader.md](agents/grader.md)；跑法 [evaluation.md](references/evaluation.md)。无 tests/scripts；未注册聚合 suite。

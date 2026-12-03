@@ -1,6 +1,22 @@
 # skill-upgrade 推进协议（binding）
 
-遵循 [工程同步门禁](../../../rules/CONVENTIONS.md#artifact-gates) 与 [轻流程 C/M/S/F](../../../references/light-flow-actions.md)。误用见 [anti-patterns.md](anti-patterns.md)。
+本文件只定义本地绑定；步骤见 [workflow.md](workflow.md)。误用见 [anti-patterns.md](anti-patterns.md)。
+
+## 共享协议
+
+| 契约 | 用途 |
+| --- | --- |
+| [轻流程动作](../../../references/light-flow-actions.md) | `C/M/S/F`；**无 `G`**；不绑定语义族意图澄清或强制 grilling |
+| [工程同步门禁](../../../rules/CONVENTIONS.md#artifact-gates) | 写入安装目录 / lock 前的确认 |
+| [受众 A/B](../../../references/audience-and-language.md#轻流程-ab含-okf) | 写后 / 结果摘要出口 |
+
+沿用用户对当前范围已明确的参数和授权；不因换工具或进入下一步而重复索取。搜索许可**不**授权安装。
+
+## 当前单元
+
+一份升级/补源计划（含所选技能与实际写入目标）。未收敛不自动开下一计划。
+
+## 执行前
 
 | 动作 | 确认要求 |
 | --- | --- |
@@ -9,7 +25,7 @@
 | 更新或补源安装 | 用户确认具体清单、来源、安装目标与覆盖风险后执行 |
 | 扩大范围、换源、覆盖新增冲突 | 更新计划并重新确认对应变化 |
 
-同一清单已有明确授权可沿用；`C` 是快捷确认。搜索许可**不**授权安装；`F` 不扩大已确认范围。未决项保持跳过或阻塞，不替用户选择。
+同一清单已有明确授权可沿用；`C` 是快捷确认。`F` 不扩大已确认范围。未决项保持跳过或阻塞，不替用户选择。
 
 ```text
 当前单元：生态 skills 追新计划
@@ -21,4 +37,14 @@
 C 确认 / M 修改 / S 跳过 / F 在已确认范围内补齐
 ```
 
-执行失败停顿与核验见 [workflow.md](workflow.md#执行与核验)。完成前须通过 [受众 A/B](../../../references/audience-and-language.md#轻流程-ab含-okf)；全过可静默。
+## 必须停下
+
+| 情况 | 处理 |
+| --- | --- |
+| 真写前无覆盖清单×来源×目标×覆盖风险的授权 | 停；泛称「升一下」≠ 确认未知写入 |
+| 用户仅选部分技能但 CLI 只能全量 update | 停在计划；可提逐项 add 替代并确认覆盖差异 |
+| 多候选 / 证据不足 / 用户未选来源 | 待决策表；不擅自定源 |
+| 执行中命令失败 | 列已成功/失败/未执行；不自动重试、换源或回滚 |
+| 本仓 Agent 树归属已证实 | 分流 agent-install |
+
+执行失败停顿与核验见 [workflow.md](workflow.md#执行与核验)。完成前须过受众 A/B；全过可静默。写后默认表见 [workflow.md](workflow.md#写后默认表)。

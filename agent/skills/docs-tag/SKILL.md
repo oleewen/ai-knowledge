@@ -24,6 +24,7 @@ description: >
 1. [gates.md](references/gates.md) — 授权、停顿、轻流程动作
 2. [workflow.md](references/workflow.md) — 参数与分阶段命令
 3. 候选质量 → [algorithm.md](references/algorithm.md)；异常 → [gotchas.md](references/gotchas.md)；误用 → [anti-patterns.md](references/anti-patterns.md)
+4. 验收 → [evaluation.md](references/evaluation.md)
 
 ## 最少输入 / 风险约束
 
@@ -41,4 +42,4 @@ python3 agent/skills/docs-tag/scripts/keyword_tag.py --help
 
 ## 评测 / 脚本
 
-运行时：`scripts/keyword_tag.py`（仅 Python 3 标准库）。维护：`python3 -m pytest agent/skills/docs-tag/tests -q`（需 pytest、hypothesis、PyYAML）。判分 [grader.md](agents/grader.md)；用例 [evals.json](evals/evals.json)。
+运行时：`scripts/keyword_tag.py`（仅 Python 3 标准库）。维护：聚合 `--suite docs-tag`（需 pytest、hypothesis、PyYAML）。判分 [grader.md](agents/grader.md)；用例 [evals.json](evals/evals.json)；跑法 [evaluation.md](references/evaluation.md)。

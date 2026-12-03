@@ -22,8 +22,8 @@ reset_docs_dir_with_backup() {
   local -a entries=()
   local p
   while IFS= read -r -d '' p; do
-    # 治理记录是本库运行元数据，不参与模板重置。
-    [[ "$(basename "$p")" != governance && "$(basename "$p")" != knowledge-links.yaml ]] || continue
+    # 仅原位保留 knowledge-links（含 dependency）；不保留 DOC_DIR 内操作历史。
+    [[ "$(basename "$p")" != knowledge-links.yaml ]] || continue
     entries+=("$p")
   done < <(find "$docs_dir" -mindepth 1 -maxdepth 1 -print0 2>/dev/null || true)
 
@@ -47,7 +47,7 @@ reset_docs_dir_with_backup() {
     backup_path "$e"
   done
   ensure_dir "$docs_dir"
-  info "DOC_DIR 模板内容已清空（保留目录与治理记录）: $docs_dir"
+  info "DOC_DIR 模板内容已清空（保留目录与 knowledge-links）: $docs_dir"
 }
 
 # 知识库安装并写入 .docsconfig 后：建 .agents 软链（非 meta）并按模式重写路径

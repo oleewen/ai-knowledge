@@ -1,7 +1,7 @@
 {
   "skill_name": "docs-simplify",
-  "version": "2.1.1",
-  "description": "26 个行为场景覆盖路由、写前授权、文件/hunk/批次、约束与契约、SSOT、knowledge 引用边界和写后动作；decision 只评决策，rewrite/multi-turn 必须观察实际轨迹与文件差异。",
+  "version": "2.2.0",
+  "description": "26 个行为场景覆盖路由、参数向导、写前授权、文件/hunk/批次、约束与契约、SSOT、knowledge 引用边界、烤干与 C/M/G/S/F；decision 只评决策，rewrite/multi-turn 必须观察实际轨迹与文件差异。跑法见 evaluation.md。",
   "evals": [
     {
       "id": "simplify-trigger-001",

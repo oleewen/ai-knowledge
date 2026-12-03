@@ -1,12 +1,16 @@
 # docs-agent 推进协议（binding）
 
-共享契约：
+本文件只定义本地绑定；步骤见 [workflow.md](workflow.md)。误用见 [anti-patterns.md](anti-patterns.md)。
 
-- [intent-clarify.md](../../../references/intent-clarify.md)：写前六项澄清
-- [unit-cycle-protocol.md](../../../references/unit-cycle-protocol.md)：`C/M/G/S/F`、单元推进与重开
-- [grilling-skill.md](../../../references/grilling-skill.md)：写后烤干
+## 共享协议
 
-误用分流见 [anti-patterns.md](anti-patterns.md)。
+| 契约 | 用途 |
+| --- | --- |
+| [意图澄清](../../../references/intent-clarify.md) | 写前公共六项与授权 |
+| [单元推进](../../../references/unit-cycle-protocol.md) | `C/M/G/S/F`、批确认、前文保护、回改重开 |
+| [烤干](../../../references/grilling-skill.md) | 写后缺口检查与收敛 |
+
+沿用用户对当前范围已明确的参数和授权；不因换工具或进入下一步而重复索取。
 
 ## 当前单元
 
@@ -23,12 +27,14 @@
 
 ## 必须停下
 
-先给结论、推荐与数字选项：
-
-- `create`/`update` 或覆盖边界不清
-- README 与 AGENTS 职责分工需改变
-- `output=both` 但用户只明确一个文件
-- 保留现有正文、链接或命令的口径不清
+| 情况 | 处理 |
+| --- | --- |
+| `create`/`update` 或覆盖边界不清 | 给结论、推荐与数字选项 |
+| README 与 AGENTS 职责分工需改变 | 同上；对齐 [three-file-spec](three-file-spec.md) |
+| `output=both` 但用户只明确一个文件 | 确认范围后再写 |
+| 保留现有正文、链接或命令的口径不清 | 先问后改 |
+| 找不到落盘 Index | 停转 `/docs-indexing`；不猜结构 — [execution-spec](execution-spec.md) |
+| 当前单元未收敛 | 不自动推进 |
 
 ## Index 边界
 

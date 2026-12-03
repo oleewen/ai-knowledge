@@ -1,7 +1,7 @@
 {
   "skill_name": "skill-upgrade",
   "version": "1.3.0",
-  "description": "验证生态技能升级的范围、来源分类、授权和结果核验。",
+  "description": "轻流程 C/M/S/F；dry-run 默认；搜索≠安装；范围/来源分类、授权与结果核验；分流 agent-install/docs-upgrade。",
   "evals": [
     {
       "id": "upgrade-trigger-001",

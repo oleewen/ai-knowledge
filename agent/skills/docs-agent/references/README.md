@@ -9,5 +9,5 @@
 | [quality-checklist.md](quality-checklist.md) | 勾选验收 + 受众差额 |
 | [gotchas.md](gotchas.md) | 症状排障 |
 | [anti-patterns.md](anti-patterns.md) | 分流误用 |
-| [skill-skeleton.md](../../../references/skill-skeleton.md) | 维护 SKILL 正文骨架（docs/sdx 共通 + 族差异） |
+| [evaluation.md](evaluation.md) | 如何跑 evals / 脚本回归 |
 | 输出模板 | [../assets/readme-skeleton.md](../assets/readme-skeleton.md)、[../assets/agents-skeleton.md](../assets/agents-skeleton.md) |

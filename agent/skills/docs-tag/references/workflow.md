@@ -62,3 +62,14 @@ python3 agent/skills/docs-tag/scripts/keyword_tag.py --file "FILE" --phase 3
 `all` = 本文件完整流程授权：Agent 依次调非交互阶段，选词与异常处等待。未授权阶段及下一文件按 [轻流程动作](../../../references/light-flow-actions.md) 等待。
 
 本地兼容 `--phase 1` / `--phase all` 含终端输入；Agent **不**调用这两个交互入口。
+
+## 写后默认表
+
+| 动作 | 含义 |
+| --- | --- |
+| `C` | 当前 overview 闭合；可开下一文件 |
+| `M` | 调参或改范围后重跑当前阶段 / 单元 |
+| `S` | 跳过当前单元或剩余阶段 |
+| `F` | 补齐已确认剩余 overview（仍逐文件预览，不代选词） |
+
+无 `G`。加深分析用 `M` 调参或口述下一 phase。

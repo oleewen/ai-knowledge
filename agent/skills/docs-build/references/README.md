@@ -12,4 +12,5 @@
 | [quality-checklist.md](quality-checklist.md) | 勾选验收 + 受众差额 |
 | [gotchas.md](gotchas.md) | 症状排障 |
 | [anti-patterns.md](anti-patterns.md) | 分流误用 |
+| [evaluation.md](evaluation.md) | 如何跑 evals / 脚本回归 |
 | 产物模板 | [../assets/entity-template.md](../assets/entity-template.md)、[../assets/knowledge-index-template.md](../assets/knowledge-index-template.md) |

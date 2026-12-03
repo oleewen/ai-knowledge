@@ -35,9 +35,5 @@ fi
 chmod u+w "$(dirname "$slot")"
 assert_contains 'Permission denied' "$TMP_DIR/out"
 [[ ! -L "$slot" ]] || fail '写入失败不应报告已修复'
-python3 -B - "$SRC/docs/governance/operations" <<'PYTHON'
-import json, pathlib, sys
-records=[json.loads(p.read_text()) for p in pathlib.Path(sys.argv[1]).glob('*.yaml')]
-assert any(r['action']=='repair' and r['state']=='partial' for r in records)
-PYTHON
-pass 'CLI 边界、dirty/detached 和真实槽位写入失败保留恢复记录'
+[[ ! -e "$SRC/docs/governance/operations" ]] || fail '写入失败不应落 DOC_DIR 操作记录'
+pass 'CLI 边界、dirty/detached 和真实槽位写入失败：非零退出且不落操作记录'

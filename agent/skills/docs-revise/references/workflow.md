@@ -22,8 +22,18 @@
 
 按 [quality-checklist.md](quality-checklist.md) 查实际改动。烤干中修订后，依共享推进协议做本轮 hunk 的 simplify 遍，再回烤干；次数、豁免和空 diff 以共享协议为准。
 
+## 写后默认表
+
+| 动作 | 含义 |
+| --- | --- |
+| `C` | 当前单元闭合；可开下一批（须新澄清） |
+| `M` | 按反馈修订当前文件/批次 |
+| `G` | 深烤当前单元 |
+| `S` | 暂停/精简当前单元（共享暂停契约） |
+| `F` | 结束本技能回合（不等于剩余候选已批） |
+
 ## 4. 候选与下一批
 
 在已获准检索范围内，按 [related-doc-discovery.md](related-doc-discovery.md) 与 [semantic-keyword-discovery.md](semantic-keyword-discovery.md) 发现候选。记录路径、同概念证据、建议改动或保留理由。
 
-标明「当前阶段：烤干」，报告已改文件、验证结果、剩余候选与覆盖限制。收敛后停等 `C/M/G/S/F`；获准推进后下一批重新走意图澄清。整篇重组或 SSOT 去重 → docs-simplify。
+标明「当前阶段：烤干」，报告已改文件、验证结果、剩余候选与覆盖限制。收敛后停等动作；获准推进后下一批重新走意图澄清。整篇重组或 SSOT 去重 → docs-simplify。

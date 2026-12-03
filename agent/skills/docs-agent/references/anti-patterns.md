@@ -10,3 +10,4 @@
 | README 写成长篇 Agent 契约 | 契约进 AGENTS |
 | 复制 INDEX §3 / §9.3 长表进入口 | 只链 Index；入口不粘贴 — [AGENTS 契约](../../../../AGENTS.md) |
 | 无落盘 Index 仍猜仓库结构 | 停转 indexing |
+| 解决方案库写 SOLUTION / 系统写 ANALYSIS | [sdx-solution](../../sdx-solution/SKILL.md) / [sdx-analysis](../../sdx-analysis/SKILL.md) |

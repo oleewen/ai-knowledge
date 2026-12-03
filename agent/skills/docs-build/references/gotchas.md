@@ -18,3 +18,4 @@
 | 预检要求导航块已存在 | 归并前用 `--entities-only`，归并后用完整模式 |
 | 结构校验通过但关系不对 | 按 [quality-checklist](quality-checklist.md) 核关系、证据与引用边界 |
 | 报告未开启却被要求写共享 meta | 会话交付增量即可；不把业务事实写入共享 Agent meta |
+| 缺主 INDEX 仍猜结构 | 停转 `/docs-indexing` |

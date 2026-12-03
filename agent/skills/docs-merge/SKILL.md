@@ -4,7 +4,7 @@ description: >
   将源文件或内联文本合入已存在 Markdown 的 H2/H3 章节。
   触发：/docs-merge、把材料合并进文档、合入指定章节及处理章节合并冲突。
   分流：overview 第三列关键词提炼 → docs-extract；正文精简 → docs-simplify；术语替换 → docs-revise。
-  约束：源只读；不新建目标；逐项确认后写前 C；dry-run 授权≠正式写入。
+  约束：参数向导；写前意图澄清；源只读；不新建目标；逐项确认后写前 C；dry-run 授权≠正式写入；写后烤干后 C/M/G/S/F。
 ---
 
 # docs-merge
@@ -42,4 +42,4 @@ description: >
 
 ## 评测
 
-用例 [evals.json](evals/evals.json)；判分 [grader.md](agents/grader.md)；跑法 [evaluation.md](references/evaluation.md)。维护：`python3 -B -m unittest discover -s tests -v`（技能目录内）。无运行时 scripts。
+用例 [evals.json](evals/evals.json)；判分 [grader.md](agents/grader.md)；跑法 [evaluation.md](references/evaluation.md)。维护：聚合 `--suite docs-merge`。无运行时 scripts。

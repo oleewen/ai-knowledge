@@ -1,7 +1,7 @@
 {
   "skill_name": "docs-agent",
-  "version": "3.1.0",
-  "description": "评估触发边界、参数向导、写前意图澄清、当前单元、烤干与动作停顿；供 grader 断言；协议见 unit-cycle-protocol / intent-clarify。",
+  "version": "3.2.0",
+  "description": "评估触发边界、参数向导、写前意图澄清、单文件当前单元、烤干与 C/M/G/S/F 停顿；协议见 unit-cycle-protocol / intent-clarify；脚本回归见 evaluation.md。",
   "evals": [
     {
       "id": "docs-agent-trigger-001",

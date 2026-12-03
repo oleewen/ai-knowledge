@@ -1,12 +1,16 @@
 # docs-merge 推进协议（binding）
 
-共享契约：
+本文件只定义本地绑定；步骤见 [workflow.md](workflow.md)；合入规则见 [merge-spec.md](merge-spec.md)。误用见 [anti-patterns.md](anti-patterns.md)。
 
-- [intent-clarify.md](../../../references/intent-clarify.md)：写前六项澄清
-- [unit-cycle-protocol.md](../../../references/unit-cycle-protocol.md)：`C/M/G/S/F`、单元推进与重开
-- [grilling-skill.md](../../../references/grilling-skill.md)：写后烤干
+## 共享协议
 
-步骤见 [workflow.md](workflow.md)；合入规则见 [merge-spec.md](merge-spec.md)。误用见 [anti-patterns.md](anti-patterns.md)。
+| 契约 | 用途 |
+| --- | --- |
+| [意图澄清](../../../references/intent-clarify.md) | 写前公共六项与授权 |
+| [单元推进](../../../references/unit-cycle-protocol.md) | `C/M/G/S/F`、批确认、前文保护、回改重开 |
+| [烤干](../../../references/grilling-skill.md) | 写后缺口检查与收敛 |
+
+沿用用户对当前范围已明确的参数和授权；不因换工具或进入下一步而重复索取。
 
 ## 当前单元与追加字段
 
@@ -21,7 +25,11 @@
 
 逐项答复收口具体内容与冲突；决议齐备后，写前 `C` 授权将该版本计划写入当前单元。二者不能互相替代。已有有效确认沿用；dry-run 的 `C` ≠ 正式写入授权。
 
-参数歧义、未落位、冲突未决、范围变化或基线改变时，先列结论、推荐与数字选项。清单流转与项内冲突规则见 [合入规范 §6](merge-spec.md#6-逐项提问确认新增--更新)。
+| 情况 | 处理 |
+| --- | --- |
+| 参数歧义、未落位、冲突未决 | 先列结论、推荐与数字选项 |
+| 范围变化或基线改变 | 重核受影响计划与授权 |
+| 清单流转 / 项内冲突 | 见 [合入规范 §6](merge-spec.md#6-逐项提问确认新增--更新) |
 
 `F` 依共享协议批确认剩余意图，不能默认采纳尚无决议的合入项；`S` 遵循[共享暂停契约](../../../references/unit-cycle-protocol.md#s暂停与恢复)。收敛后停等，不能自动换 target 或追加 source。
 

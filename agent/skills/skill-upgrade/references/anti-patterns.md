@@ -14,3 +14,4 @@
 | 用本技能同步本仓 Agent 树 | [agent-install](../../agent-install/SKILL.md) |
 | 用本技能升级知识库模板 | [docs-upgrade](../../docs-upgrade/SKILL.md) |
 | 搜索许可当成安装许可 | [gates](gates.md)：搜索 ≠ 安装 |
+| 虚构聚合 suite / 技能内 tests/run.sh | 本技能无脚本回归；见 [evaluation](evaluation.md) |

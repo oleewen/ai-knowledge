@@ -4,7 +4,13 @@
 
 ## 脚本回归
 
-Bash 5+：`bash tests/run.sh`（相对本技能目录）。隔离目标与 HOME；fixture 见 `tests/fixtures/`（含 `file-mode-directory.sh`）。shell case 的 PASS 不能代替 Agent 预览/写盘行为结果。
+Bash 5+，从元库根：
+
+```bash
+bash agent/scripts/tests/run.sh --suite docs-upgrade
+```
+
+本地入口：`bash tests/test_run_cases.sh`（相对本技能目录）。隔离目标与 HOME；fixture 见 `tests/fixtures/`（含 `file-mode-directory.sh`）。shell case 的 PASS 不能代替 Agent 预览/写盘行为结果。
 
 ## 快照与冲突行为
 

@@ -1,13 +1,17 @@
 # docs-extract 推进协议（binding）
 
-共享契约：
+本文件只定义本地绑定；步骤见 [workflow.md](workflow.md)。误用见 [anti-patterns.md](anti-patterns.md)。
 
-- [intent-clarify.md](../../../references/intent-clarify.md)：写前六项澄清
-- [unit-cycle-protocol.md](../../../references/unit-cycle-protocol.md)：`C/M/G/S/F`、单元推进与重开
-- [grilling-skill.md](../../../references/grilling-skill.md)：写后烤干
-- [simplify-principles.md](../../../references/simplify-principles.md)：生成时精简与修订后 simplify 遍
+## 共享协议
 
-误用见 [anti-patterns.md](anti-patterns.md)。
+| 契约 | 用途 |
+| --- | --- |
+| [意图澄清](../../../references/intent-clarify.md) | 写前公共六项与授权 |
+| [单元推进](../../../references/unit-cycle-protocol.md) | `C/M/G/S/F`、批确认、前文保护、回改重开 |
+| [烤干](../../../references/grilling-skill.md) | 写后缺口检查与收敛 |
+| [精简原则](../../../references/simplify-principles.md) | 生成时精简与修订后 simplify 遍 |
+
+沿用用户对当前范围已明确的参数和授权；不因换工具或进入下一步而重复索取。
 
 ## 当前单元
 
@@ -27,11 +31,13 @@
 
 ## 必须停下
 
-- 实际范围扩大、来源权限不明、旧项冲突或大范围替换 → 展示影响与推荐方案，授权后再执行
-- 来源、关键词、目标或写入策略变化 → 重新收口
-- 新旧待归档项冲突 → 先确认
-- 无命中 → 不得写业务内容
-- 写入失败 → 停推进并如实报告部分状态 — [workflow.md](workflow.md#落盘与失败)
+| 情况 | 处理 |
+| --- | --- |
+| 实际范围扩大、来源权限不明、旧项冲突或大范围替换 | 展示影响与推荐方案，授权后再执行 |
+| 来源、关键词、目标或写入策略变化 | 重新收口 |
+| 新旧待归档项冲突 | 先确认 |
+| 无命中 | 不得写业务内容 |
+| 写入失败 | 停推进并如实报告部分状态 — [workflow.md](workflow.md#落盘与失败) |
 
 只读预览不授予正式写入权限。
 

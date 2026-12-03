@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 消费登记与操作记录重装保留，未完成操作在任何模板写入前阻塞。
+# 重装保留 dependency；不保留 DOC_DIR 操作历史；无操作记录可续办时不因旧式 journal 阻塞。
 source "$(dirname "${BASH_SOURCE[0]}")/../test-lib.sh"
 TMP_DIR="$(new_tmp_dir)"
 ensure_test_agent_home "$TMP_DIR"
@@ -20,11 +20,12 @@ cat >> "$DOCS_DIR/knowledge-links.yaml" <<'YAML'
     target_layer: "system"
     entity_ids: ["SYS-A"]
 YAML
-old_count="$(find "$DOCS_DIR/governance/operations" -name '*.yaml' | wc -l)"
+# 旧式 DOC_DIR 操作目录若存在，重装应移出而非原位保留。
+mkdir -p "$DOCS_DIR/governance/operations"
+printf 'legacy: 1\n' > "$DOCS_DIR/governance/operations/old.yaml"
 "$BASH" "$DOCS_INSTALL_SCRIPT" --type application --target "$DOCS_DIR" --force > "$OUT_FILE" 2>&1 || { cat "$OUT_FILE"; fail '重装应保留 dependency'; }
 assert_contains 'SYS-A' "$DOCS_DIR/knowledge-links.yaml"
-new_count="$(find "$DOCS_DIR/governance/operations" -name '*.yaml' | wc -l)"
-((new_count > old_count)) || fail '已有操作记录被重装丢弃'
+[[ ! -e "$DOCS_DIR/governance/operations/old.yaml" ]] || fail '重装不应原位保留 DOC_DIR 操作历史'
 # An editor does not participate in flock; preserving a stale stash must not
 # overwrite an edit made during template installation.
 (
@@ -36,6 +37,7 @@ new_count="$(find "$DOCS_DIR/governance/operations" -name '*.yaml' | wc -l)"
   if docs_install_restore_knowledge_links > "$OUT_FILE" 2>&1; then fail '安装不能覆盖预读后外部编辑'; fi
   assert_contains 'external-edit' "$DOCS_DIR/knowledge-links.yaml"
 )
+# 无 journal 写入失败不留下 DOC_DIR 待办；不应以「未完成操作」挡住后续重装。
 PYTHONPATH="$ROOT_DIR/agent/scripts/tools" python3 -B - "$DOCS_DIR" <<'PYTHON'
 import sys
 from pathlib import Path
@@ -46,11 +48,9 @@ plan.file(root/'knowledge-links.yaml','links: []\n')
 with patch('federation_write.operations.apply_step',side_effect=OSError('disk')):
     try: plan.execute()
     except OSError: pass
+assert plan.journal is None, 'governance 关闭后不得落操作记录'
 PYTHON
-cp "$DOCS_DIR/knowledge-links.yaml" "$TMP_DIR/before"
-if "$BASH" "$DOCS_INSTALL_SCRIPT" --type application --target "$DOCS_DIR" --force > "$OUT_FILE" 2>&1; then fail '未完成操作不能继续安装'; fi
-assert_contains '未完成' "$OUT_FILE"
-if "$BASH" "$DOCS_INSTALL_SCRIPT" --type application --target "$DOCS_DIR" --force --dry-run > "$OUT_FILE" 2>&1; then fail '预览不能忽略未完成操作'; fi
-assert_contains '未完成' "$OUT_FILE"
-cmp "$TMP_DIR/before" "$DOCS_DIR/knowledge-links.yaml"
-pass '重装保留消费登记与操作历史，未完成操作阻塞模板写入'
+"$BASH" "$DOCS_INSTALL_SCRIPT" --type application --target "$DOCS_DIR" --force > "$OUT_FILE" 2>&1 || { cat "$OUT_FILE"; fail '无操作记录时重装不应被未完成 journal 阻塞'; }
+assert_contains 'SYS-A' "$DOCS_DIR/knowledge-links.yaml"
+[[ ! -e "$DOCS_DIR/governance/operations" ]] || fail '重装后不应残留 DOC_DIR 操作目录'
+pass '重装保留 dependency、不保留 DOC_DIR 操作历史；无 journal 不阻塞重装'

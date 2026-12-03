@@ -10,3 +10,4 @@
 | 纯术语纠错走了 simplify | → docs-revise |
 | 协议内 simplify 遍开了完整环 | 不启动完整技能环；revise grilled 后的独立改写可限 hunk |
 | 双目标顺序已给仍再问 | 沿用已明确顺序 |
+| 未收敛就扩批 | 单单元；等 `C/M/G/S/F` |

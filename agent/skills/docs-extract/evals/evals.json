@@ -1,7 +1,7 @@
 {
   "skill_name": "docs-extract",
-  "version": "3.2.0",
-  "description": "路由与澄清样本，以及带原始文件的 dry-run、delta 保留、无命中、正文缺失和引用边界行为回放。按 grader 分阶段评分；新增用例不代表已执行。",
+  "version": "3.3.0",
+  "description": "路由与澄清样本，以及带原始文件的 dry-run、delta 保留、无命中、正文缺失和引用边界行为回放；含烤干与 C/M/G/S/F。按 grader 分阶段评分；新增用例不代表已执行。跑法见 evaluation.md。",
   "evals": [
     {
       "id": 1,

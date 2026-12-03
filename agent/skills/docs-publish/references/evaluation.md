@@ -7,7 +7,7 @@
 仓库根，Bash 5+：
 
 ```bash
-bash agent/skills/docs-publish/tests/run.sh
+bash agent/scripts/tests/run.sh --suite docs-publish
 ```
 
 只在临时仓与本地 bare 远端运行发布，禁止指向真实托管远端。覆盖：版本、白名单、真实预览后执行、内容/暂存/日期/远端变化拒绝、autostash 冲突现场保留。

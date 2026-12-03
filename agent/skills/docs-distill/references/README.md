@@ -11,4 +11,5 @@
 | [quality-checklist.md](quality-checklist.md) | 勾选验收 + 受众差额 |
 | [gotchas.md](gotchas.md) | 症状排障 |
 | [anti-patterns.md](anti-patterns.md) | 分流误用 |
+| [evaluation.md](evaluation.md) | 如何跑 evals / 脚本回归 |
 | 共用增量语义 | [overview-spec.md](../../../knowledge/overview-spec.md#第三列增量语义) |

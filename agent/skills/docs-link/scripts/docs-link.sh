@@ -17,16 +17,15 @@ usage() {
                   消费登记增量增删；可重复 --entity-id，不建立槽位。
   --clear         仅 dependency-remove：明确清空目标登记，与 entity-id 互斥。
   --consumer-root <文档根> 追加已知消费范围，可重复。
-  --resume <操作ID>         显式续办原计划，可搭配 --dry-run。
-  --operation-check <操作ID> Git 集成后只读复核当前状态。
+  --resume / --operation-check  已停用；引擎拒绝（不使用操作记录）。
   --path          --target 的弃用别名；一次只能传一个目标。
   -h, --help      显示帮助，不读取工作区配置。
 
 link/unlink 双边更新 knowledge-links.yaml；path 使用字面量 ${WORK_SPACE}/…。
 check/repair 仅使用既有登记，不改清单、正文和 Git 状态；缺仓或身份不符时停止。
 只管理槽位软链，普通目录/文件冲突时停止；HTTP 降级须显式授权参数。
-写入持本机锁、核对指纹并记录操作；未完成操作须按 ID 续办，普通重跑停止。
-失联注销或引用未闭环返回非零并保留操作记录。无 clone/pull/提交动作。
+写入持本机锁、核对指纹后直写目标文件；不写 DOC_DIR 操作记录，无操作 ID 可续办。
+失败保留已落盘事实；修订计划后再预览。失联注销或引用未闭环返回非零。无 clone/pull/提交动作。
 依赖 Bash 5+、Git、Python 3，以及元库或已安装 Agent 的 docs-core.sh。
 EOF
 }

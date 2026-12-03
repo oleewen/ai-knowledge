@@ -32,7 +32,7 @@ bash agent/scripts/tests/run.sh --suite federation-write
 
 新增缺陷先写可复现用例，记录修复前失败与修复后通过。不要把测试跳过当通过，也不要为了覆盖率测试措辞或内部函数结构。
 
-专项套件覆盖增量消费登记、清空、完整身份、跨进程锁、预览零写入、失败日志、外部编辑保护、显式续办、HTTP 降级与换父关联清理；安装兼容另见 docs-install 的第 31 项。
+专项套件覆盖增量消费登记、清空、完整身份、跨进程锁、预览零写入、外部编辑保护、HTTP 降级与换父关联清理（不写操作记录、无 ID 续办）；安装兼容另见 docs-install 的第 31 项。
 
 ## 槽位维护验收
 
@@ -42,12 +42,12 @@ bash agent/scripts/tests/run.sh --suite federation-write
 | --- | --- |
 | 全量含失败项 | `--check` 无 target；首项失败后仍覆盖其余 child，总体非零、逐项结果完整 |
 | 单项与三层映射 | `--check --target` / `--repair --target`；按登记 path 精确选择，未选项不变 |
-| 缺失、悬空或错误软链 | `--repair --target ... --dry-run` 无变化；在已确认范围实跑后仅槽位及操作记录变化 |
+| 缺失、悬空或错误软链 | `--repair --target ... --dry-run` 无变化；在已确认范围实跑后仅所选槽位变化，不落 DOC_DIR 操作 YAML |
 | 正确相对软链 | repair 无操作；readlink、lstat 与 Git 元数据不变 |
 | 真文件/目录或父目录软链 | check/repair 非零，原内容与链接保留 |
 | 缺仓、配置/身份/反向 parent 不符 | 非零阻塞，不补 YAML、不猜路径、不 clone/install |
 | dirty/detached | 可检查/修复，用户改动、分支及全部 Git 元数据不变 |
-| CLI 与执行失败 | 四动作冲突、repair 缺目标、非 link 名称/改正文旗标均拒绝；注入槽位目录不可写失败须非零并保留失败证据 |
+| CLI 与执行失败 | 四动作冲突、repair 缺目标、非 link 名称/改正文旗标均拒绝；注入槽位目录不可写失败须非零；不创建 DOC_DIR 操作记录 |
 
 可重复执行的完整回归仍用上节聚合套件；行为评测按下节执行，不从回归成功推断 Agent 行为已通过。
 

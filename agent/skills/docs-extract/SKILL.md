@@ -4,7 +4,7 @@ description: >
   从文件、目录或内联文本提炼未覆盖知识，预览或写入四层 overview 第三列。
   触发：/docs-extract、从资料提炼 overview、按关键词筛选新 delta。
   分流：联邦槽位全量上行 → docs-distill；已有 overview delta 归档 → docs-archive。
-  约束：参数向导；单 overview + 一批来源；写前 C（dry-run 可直预览）+ 写后烤干。
+  约束：参数向导；写前意图澄清；单 overview + 一批来源；写前 C（dry-run 可直预览）+ 写后烤干后 C/M/G/S/F。
 ---
 
 # docs-extract
@@ -36,4 +36,4 @@ description: >
 
 ## 评测
 
-用例 [evals.json](evals/evals.json)；判分 [grader.md](agents/grader.md)；夹具 `tests/fixtures/`。无运行时 scripts。
+用例 [evals.json](evals/evals.json)；判分 [grader.md](agents/grader.md)；夹具 `tests/fixtures/`；跑法 [evaluation.md](references/evaluation.md)。无运行时 scripts；无聚合脚本套件。

@@ -4,7 +4,7 @@ description: >
   定向修订 Markdown、注释和配置中的文档性文本，用于术语统一、事实/表述/链接纠错及关联文档同步。
   触发：/docs-revise、用户指定替换映射、术语链式同步。
   分流：整篇结构精简与 SSOT 去重 → docs-simplify；索引重建 → docs-indexing；overview 归档 → docs-archive。
-  约束：单主文件或已确认批次；写前 C + 写后烤干；检索许可≠写入许可。
+  约束：参数向导；写前意图澄清；单主文件或已确认批次；写前 C + 写后烤干后 C/M/G/S/F；检索许可≠写入许可。
 ---
 
 # docs-revise
@@ -38,4 +38,4 @@ description: >
 
 ## 评测
 
-用例 [evals.json](evals/evals.json)；判分 [grader.md](agents/grader.md)；跑法 [evaluation.md](references/evaluation.md)。维护：`python3 -B -m unittest discover -s tests -v`（技能目录内）。
+用例 [evals.json](evals/evals.json)；判分 [grader.md](agents/grader.md)；跑法 [evaluation.md](references/evaluation.md)。维护：聚合 `--suite docs-revise`。

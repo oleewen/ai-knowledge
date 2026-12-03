@@ -1,6 +1,15 @@
 # docs-tag 推进协议（binding）
 
-遵循 [轻流程 C/M/S/F](../../../references/light-flow-actions.md)（无 `G`）；不绑定语义族意图澄清或强制 grilling。误用见 [anti-patterns.md](anti-patterns.md)。命令参数见 [workflow.md](workflow.md)。
+本文件只定义本地绑定；步骤见 [workflow.md](workflow.md)。误用见 [anti-patterns.md](anti-patterns.md)。
+
+## 共享协议
+
+| 契约 | 用途 |
+| --- | --- |
+| [轻流程动作](../../../references/light-flow-actions.md) | `C/M/S/F`；**无 `G`**；不绑定语义族意图澄清或强制 grilling |
+| [受众 A/B](../../../references/audience-and-language.md#轻流程-ab含-okf) | 写后 / 结果摘要出口 |
+
+沿用用户对当前范围已明确的参数和授权；不因换工具或进入下一阶段而重复索取。
 
 ## 当前单元
 
@@ -24,4 +33,4 @@
 | 关键词明显越义、引用违规且无法确定修法 | 结论、建议与数字选项 |
 | 未授权的下一阶段或下一 overview | 等待用户明确推进 |
 
-每阶段后轻量校核；收敛后按共享协议等待。`M` 调参重跑；`S` 跳过当前单元或剩余阶段；`F` 只覆盖已确认剩余文件。完成前过 [受众 A/B](../../../references/audience-and-language.md#轻流程-ab含-okf)。
+每阶段后轻量校核；收敛后按共享协议等待。`M` 调参重跑；`S` 跳过当前单元或剩余阶段；`F` 只覆盖已确认剩余文件。完成前过受众 A/B。写后默认表见 [workflow.md](workflow.md#写后默认表)。

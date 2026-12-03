@@ -9,4 +9,4 @@
 | [quality-checklist.md](quality-checklist.md) | 勾选验收 + 受众差额 |
 | [gotchas.md](gotchas.md) | 症状排障 |
 | [anti-patterns.md](anti-patterns.md) | 分流误用 |
-| [evaluation.md](evaluation.md) | 维护评测 |
+| [evaluation.md](evaluation.md) | 如何跑 evals / 脚本回归 |
