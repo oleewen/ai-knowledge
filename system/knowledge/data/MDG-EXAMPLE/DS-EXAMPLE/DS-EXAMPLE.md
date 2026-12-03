@@ -24,7 +24,3 @@ layer_scope: system
 ## 详细说明
 
 - 示例数据源。
-
-## 依据与证据
-
-[../../chapters/data-model.md](../../chapters/data-model.md#数据源)（示例）

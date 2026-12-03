@@ -23,7 +23,3 @@ layer_scope: system
 ## 详细说明
 
 - 领域能力。
-
-## 依据与证据
-
-[../../../../chapters/business-capability-map.md](../../../../chapters/business-capability-map.md#领域能力)（示例）

@@ -26,7 +26,3 @@ layer_scope: system
 ## 详细说明
 
 - 功能需求。
-
-## 依据与证据
-
-[../../../../chapters/product-feature.md](../../../../chapters/product-feature.md#功能需求)（示例）

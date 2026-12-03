@@ -24,7 +24,3 @@ layer_scope: application
 ## 详细说明
 
 - 演示技术视角 MW 数据结构（示例）。
-
-## 依据与证据
-
-[../chapters/technical-middleware.md](../chapters/technical-middleware.md)（示例）

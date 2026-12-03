@@ -27,7 +27,3 @@ layer_scope: system
 ## 详细说明
 
 - 应用，代码仓库与部署单元。
-
-## 依据与证据
-
-[../../chapters/application-architecture.md](../../chapters/application-architecture.md#应用)（示例）

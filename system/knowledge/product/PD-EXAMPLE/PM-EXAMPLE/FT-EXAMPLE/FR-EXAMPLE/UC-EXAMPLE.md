@@ -24,7 +24,3 @@ layer_scope: system
 ## 详细说明
 
 - 用例。
-
-## 依据与证据
-
-[../../../../chapters/product-user-journeys.md](../../../../chapters/product-user-journeys.md#场景用例)（示例）

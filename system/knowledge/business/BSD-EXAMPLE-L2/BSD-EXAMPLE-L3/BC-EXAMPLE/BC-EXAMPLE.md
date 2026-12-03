@@ -25,7 +25,3 @@ layer_scope: system
 ## 详细说明
 
 - 限界上下文。
-
-## 依据与证据
-
-[../../../chapters/business-capability-map.md](../../../chapters/business-capability-map.md#限界上下文)（示例）

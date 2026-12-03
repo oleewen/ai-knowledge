@@ -24,7 +24,3 @@ layer_scope: system
 ## 详细说明
 
 - 产品模块。
-
-## 依据与证据
-
-[../../chapters/product-architecture.md](../../chapters/product-architecture.md#产品模块)（示例）

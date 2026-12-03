@@ -24,7 +24,3 @@ layer_scope: system
 ## 详细说明
 
 - 数据实体，表或集合。
-
-## 依据与证据
-
-[../../chapters/data-model.md](../../chapters/data-model.md#数据实体)（示例）

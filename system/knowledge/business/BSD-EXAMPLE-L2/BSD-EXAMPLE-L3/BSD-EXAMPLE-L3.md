@@ -26,7 +26,3 @@ level: 3
 
 - level: 3
 - BSD-L3；parent→解决方案 BSD-L2。
-
-## 依据与证据
-
-[../../chapters/business-capability-map.md](../../chapters/business-capability-map.md#三级子域)（示例）

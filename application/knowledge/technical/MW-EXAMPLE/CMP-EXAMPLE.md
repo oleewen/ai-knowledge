@@ -24,7 +24,3 @@ layer_scope: application
 
 - maven_coordinates: org.example:example-client:1.0.0
 - 演示技术视角 CMP 数据结构（示例）。
-
-## 依据与证据
-
-[../chapters/technical-middleware.md](../chapters/technical-middleware.md)（示例）

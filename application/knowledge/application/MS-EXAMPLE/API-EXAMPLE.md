@@ -24,7 +24,3 @@ layer_scope: application
 ## 详细说明
 
 - 接口端点。
-
-## 依据与证据
-
-[../chapters/application-interface-management.md](../chapters/application-interface-management.md)（示例）

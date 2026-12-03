@@ -23,7 +23,3 @@ layer_scope: application
 ## 详细说明
 
 - 数据表，物理锚点。
-
-## 依据与证据
-
-[../chapters/data-model.md](../chapters/data-model.md#数据表)（示例）

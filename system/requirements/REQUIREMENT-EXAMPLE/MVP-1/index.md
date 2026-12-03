@@ -1,4 +1,4 @@
-# MVP-Phase-1
+# MVP-1
 
 目录说明见 [README.md](README.md)。
 

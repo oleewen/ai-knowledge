@@ -23,7 +23,3 @@ layer_scope: system
 ## 详细说明
 
 - 业务规则。
-
-## 依据与证据
-
-[../../../../chapters/product-user-journeys.md](../../../../chapters/product-user-journeys.md#业务规则清单)（示例）

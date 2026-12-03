@@ -24,7 +24,3 @@ layer_scope: system
 ## 详细说明
 
 - 微服务，入口能力簇。
-
-## 依据与证据
-
-[../../../chapters/application-architecture.md](../../../chapters/application-architecture.md#微服务)（示例）

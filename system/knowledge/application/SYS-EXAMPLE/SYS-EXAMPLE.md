@@ -24,7 +24,3 @@ layer_scope: system
 ## 详细说明
 
 - 系统（别名应用服务）；implements_to 解决方案 SLN（纯 ID）；maps_to PD。解决方案层不回写这条边。
-
-## 依据与证据
-
-[../chapters/application-overview.md](../chapters/application-overview.md)（示例）

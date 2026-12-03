@@ -982,12 +982,12 @@ aside {
       "title": "requirements（需求交付）",
       "description": null,
       "tags": [],
-      "body": "# requirements（需求交付）\n\n系统层 SDD 交付：`REQUIREMENT-{IDEA-ID}/MVP-Phase-*/` 下 PRD / ASD / TDD。ASD 内列应用承接清单，DSD 正文由负责应用库维护。契约：[knowledge-layout](../../agent/references/knowledge-layout.md)·样例：[REQUIREMENT-EXAMPLE/](REQUIREMENT-EXAMPLE/README.md)。\n\n| REQUIREMENT 目录 | 关联 FEATURE | 状态 |\n|------------------|---------------|------|\n| REQUIREMENT-EXAMPLE | FEATURE-EXAMPLE | draft |\n\n本层技能：`sdx-prd` · `sdx-architect` · `sdx-test`",
+      "body": "# requirements（需求交付）\n\n系统层 SDD 交付：`REQUIREMENT-{IDEA-ID}/MVP-*/` 下 PRD / ASD / TDD。ASD 内列应用承接清单，DSD 正文由负责应用库维护。契约：[knowledge-layout](../../agent/references/knowledge-layout.md)·样例：[REQUIREMENT-EXAMPLE/](REQUIREMENT-EXAMPLE/README.md)。\n\n| REQUIREMENT 目录 | 关联 FEATURE | 状态 |\n|------------------|---------------|------|\n| REQUIREMENT-EXAMPLE | FEATURE-EXAMPLE | draft |\n\n本层技能：`sdx-prd` · `sdx-architect` · `sdx-test`",
       "backlinks": [
         "DESIGN",
         "README",
         "features/README",
-        "requirements/REQUIREMENT-EXAMPLE/MVP-Phase-1/ASD-EXAMPLE-1",
+        "requirements/REQUIREMENT-EXAMPLE/MVP-1/ASD-EXAMPLE-1",
         "requirements/REQUIREMENT-EXAMPLE/README"
       ]
     },
@@ -997,14 +997,14 @@ aside {
       "title": "REQUIREMENT-EXAMPLE — 需求包结构示例",
       "description": null,
       "tags": [],
-      "body": "\u003c!-- markdownlint-disable-next-line MD025 --\u003e\n# REQUIREMENT-EXAMPLE — 需求包结构示例\n\n结构占位：`REQUIREMENT-{IDEA-ID}/MVP-Phase-*/` + PRD/ASD/TDD。非生产；应用承接见阶段 ASD。\n\n上游：[../../features/FEATURE-EXAMPLE.md](../../features/FEATURE-EXAMPLE.md) · 约定：[../README.md](../README.md)\n\n```text\nREQUIREMENT-EXAMPLE/\n└── MVP-Phase-1/\n    ├── PRD-EXAMPLE.md\n    ├── ASD-EXAMPLE-1.md\n    ├── TDD-EXAMPLE.md\n    └── specs/\n```",
+      "body": "\u003c!-- markdownlint-disable-next-line MD025 --\u003e\n# REQUIREMENT-EXAMPLE — 需求包结构示例\n\n结构占位：`REQUIREMENT-{IDEA-ID}/MVP-*/` + PRD/ASD/TDD。非生产；应用承接见阶段 ASD。\n\n上游：[../../features/FEATURE-EXAMPLE.md](../../features/FEATURE-EXAMPLE.md) · 约定：[../README.md](../README.md)\n\n```text\nREQUIREMENT-EXAMPLE/\n└── MVP-1/\n    ├── PRD-EXAMPLE.md\n    ├── ASD-EXAMPLE-1.md\n    ├── TDD-EXAMPLE.md\n    └── specs/\n```",
       "backlinks": [
         "features/FEATURE-EXAMPLE",
         "requirements/README"
       ]
     },
-    "requirements/REQUIREMENT-EXAMPLE/MVP-Phase-1/ASD-EXAMPLE-1": {
-      "id": "requirements/REQUIREMENT-EXAMPLE/MVP-Phase-1/ASD-EXAMPLE-1",
+    "requirements/REQUIREMENT-EXAMPLE/MVP-1/ASD-EXAMPLE-1": {
+      "id": "requirements/REQUIREMENT-EXAMPLE/MVP-1/ASD-EXAMPLE-1",
       "type": "ASD",
       "title": "示例 ASD（占位）",
       "description": null,
@@ -1013,31 +1013,31 @@ aside {
       ],
       "body": "\u003c!-- markdownlint-disable-next-line MD025 --\u003e\n# 示例 ASD（占位）\n\n结构演示，非生产。系统交付边界见 [requirements](../../README.md)。\n\n## 应用承接\n\n仅填已核实归属；应用库通过 `/sdx-design` 承接 DSD 正文。下表为占位，不表示已建应用或详设。\n\n| 服务/子域 | 预计应用知识库 | DSD 占位（应用回填） |\n| --- | --- | --- |\n| {服务/子域} | {应用 ID / 已核实路径} | 待建：`DSD-{IDEA-ID}-{N}.md` |",
       "backlinks": [
-        "requirements/REQUIREMENT-EXAMPLE/MVP-Phase-1/README"
+        "requirements/REQUIREMENT-EXAMPLE/MVP-1/README"
       ]
     },
-    "requirements/REQUIREMENT-EXAMPLE/MVP-Phase-1/PRD-EXAMPLE": {
-      "id": "requirements/REQUIREMENT-EXAMPLE/MVP-Phase-1/PRD-EXAMPLE",
+    "requirements/REQUIREMENT-EXAMPLE/MVP-1/PRD-EXAMPLE": {
+      "id": "requirements/REQUIREMENT-EXAMPLE/MVP-1/PRD-EXAMPLE",
       "type": "PRD",
       "title": "示例 PRD（占位）",
       "description": null,
       "tags": [
         "example"
       ],
-      "body": "\u003c!-- markdownlint-disable-next-line MD025 --\u003e\n# 示例 PRD（占位）\n\n结构演示：`REQUIREMENT-EXAMPLE/MVP-Phase-1/PRD-EXAMPLE.md`。无业务扩写。",
+      "body": "\u003c!-- markdownlint-disable-next-line MD025 --\u003e\n# 示例 PRD（占位）\n\n结构演示：`REQUIREMENT-EXAMPLE/MVP-1/PRD-EXAMPLE.md`。无业务扩写。",
       "backlinks": []
     },
-    "requirements/REQUIREMENT-EXAMPLE/MVP-Phase-1/README": {
-      "id": "requirements/REQUIREMENT-EXAMPLE/MVP-Phase-1/README",
+    "requirements/REQUIREMENT-EXAMPLE/MVP-1/README": {
+      "id": "requirements/REQUIREMENT-EXAMPLE/MVP-1/README",
       "type": "Documentation",
-      "title": "MVP-Phase-1",
+      "title": "MVP-1",
       "description": null,
       "tags": [],
-      "body": "\u003c!-- markdownlint-disable-next-line MD025 --\u003e\n# MVP-Phase-1\n\n示例阶段目录。本层产物：PRD / ASD / TDD；[应用承接](ASD-EXAMPLE-1.md#应用承接)见 ASD，规约见 `specs/`。",
+      "body": "\u003c!-- markdownlint-disable-next-line MD025 --\u003e\n# MVP-1\n\n示例阶段目录。本层产物：PRD / ASD / TDD；[应用承接](ASD-EXAMPLE-1.md#应用承接)见 ASD，规约见 `specs/`。",
       "backlinks": []
     },
-    "requirements/REQUIREMENT-EXAMPLE/MVP-Phase-1/TDD-EXAMPLE": {
-      "id": "requirements/REQUIREMENT-EXAMPLE/MVP-Phase-1/TDD-EXAMPLE",
+    "requirements/REQUIREMENT-EXAMPLE/MVP-1/TDD-EXAMPLE": {
+      "id": "requirements/REQUIREMENT-EXAMPLE/MVP-1/TDD-EXAMPLE",
       "type": "TDD",
       "title": "示例 TDD（占位）",
       "description": null,
@@ -1770,12 +1770,12 @@ aside {
       "target": "requirements/README"
     },
     {
-      "source": "requirements/REQUIREMENT-EXAMPLE/MVP-Phase-1/ASD-EXAMPLE-1",
+      "source": "requirements/REQUIREMENT-EXAMPLE/MVP-1/ASD-EXAMPLE-1",
       "target": "requirements/README"
     },
     {
-      "source": "requirements/REQUIREMENT-EXAMPLE/MVP-Phase-1/README",
-      "target": "requirements/REQUIREMENT-EXAMPLE/MVP-Phase-1/ASD-EXAMPLE-1"
+      "source": "requirements/REQUIREMENT-EXAMPLE/MVP-1/README",
+      "target": "requirements/REQUIREMENT-EXAMPLE/MVP-1/ASD-EXAMPLE-1"
     },
     {
       "source": "knowledge/application/SYS-EXAMPLE/SYS-EXAMPLE",
