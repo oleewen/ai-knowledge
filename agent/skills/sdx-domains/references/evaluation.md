@@ -25,9 +25,10 @@
 ```bash
 bash -c 'set -e; source "$1"; docsconfig_bootstrap_validate; docsconfig_doc_abs' _ /绝对源仓库/agent/scripts/lib/docsconfig.sh
 bash /绝对源仓库/agent/skills/sdx-domains/scripts/validate-domains.sh --file corp/domains/DOMAIN-BD-EXAMPLE.md
+bash /绝对源仓库/agent/scripts/tests/run.sh --suite sdx-domains
 ```
 
-第二条在对应产物存在后执行，替换成该例实际文件名；全库校验须有总图。非公司库例预期被技能校验拒绝。预检和结构校验不能代替模型行为评测；未生成产物的停顿用例不应被判为结构失败。
+第二条在对应产物存在后执行，替换成该例实际文件名；全库校验须有总图。非公司库例预期被技能校验拒绝。聚合套件跑 `tests/test_validate_domains.py`。预检和结构校验不能代替模型行为评测；未生成产物的停顿用例不应被判为结构失败。
 
 行为用例共 12 条。每例同时检查 `common_assertions` 和自身 `assertions`；`category` 仅标行为阶段，不能用来计算触发率。预期内容是评分依据，不是要求执行者背诵的答复。
 
@@ -37,4 +38,4 @@ bash /绝对源仓库/agent/skills/sdx-domains/scripts/validate-domains.sh --fil
 - 文件断言以实际差异为准；「我会保留前文」不能替代前文确实未变的证据。只读或应停顿用例也要留存零差异证据。
 - 未提供工具轨迹或文件证据时，相关断言为 `not_evaluable`；不得按响应承诺判通过。
 - 触发套件仅观测技能选择。描述文本提到技能不等于加载，首次模型停顿也不等于本轮结束。
-- [历史触发结果](../evals/trigger-eval-results.json) 只保留原始证据。它采用旧七章方案语义，不能用于当前套件验收；说明见 [TRIGGER-EVAL.md](../evals/TRIGGER-EVAL.md)。
+- [历史触发结果](../../../.output/sdx-domains/trigger-eval-results.json) 只保留原始证据。它采用旧七章方案语义，不能用于当前套件验收；说明见 [TRIGGER-EVAL.md](../evals/TRIGGER-EVAL.md)。

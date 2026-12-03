@@ -1,5 +1,7 @@
 # docs-install 参数
 
+> CLI / 副作用 SSOT。主线见 [workflow.md](workflow.md)；授权见 [gates.md](gates.md)。
+
 CLI 语法以 [docs-install.sh](../scripts/docs-install.sh) 的 `--help` 为准。本文只解释选择与副作用。
 
 ## 选择参数

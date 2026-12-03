@@ -1,6 +1,6 @@
-# skill-upgrade 确认边界
+# skill-upgrade 推进协议（binding）
 
-遵循 [工程同步门禁](../../../rules/CONVENTIONS.md#artifact-gates) 与 [轻流程动作](../../../references/light-flow-actions.md)。本文件只定义本技能的授权范围。
+遵循 [工程同步门禁](../../../rules/CONVENTIONS.md#artifact-gates) 与 [轻流程 C/M/S/F](../../../references/light-flow-actions.md)。误用见 [anti-patterns.md](anti-patterns.md)。
 
 | 动作 | 确认要求 |
 | --- | --- |
@@ -9,9 +9,7 @@
 | 更新或补源安装 | 用户确认具体清单、来源、安装目标与覆盖风险后执行 |
 | 扩大范围、换源、覆盖新增冲突 | 更新计划并重新确认对应变化 |
 
-同一清单已有明确授权可沿用；`C` 是快捷确认，不要求用户逐字输入。搜索许可不授权安装；`F` 不扩大已确认的范围。未决项保持跳过或阻塞，不替用户选择。
-
-确认前展示：
+同一清单已有明确授权可沿用；`C` 是快捷确认。搜索许可**不**授权安装；`F` 不扩大已确认范围。未决项保持跳过或阻塞，不替用户选择。
 
 ```text
 当前单元：生态 skills 追新计划
@@ -23,4 +21,4 @@
 C 确认 / M 修改 / S 跳过 / F 在已确认范围内补齐
 ```
 
-执行失败后的停顿与结果核验见 [workflow.md](workflow.md#执行与核验)；完成前须通过 [受众 A/B](../../../references/audience-and-language.md#轻流程-ab含-okf)。
+执行失败停顿与核验见 [workflow.md](workflow.md#执行与核验)。完成前须通过 [受众 A/B](../../../references/audience-and-language.md#轻流程-ab含-okf)；全过可静默。

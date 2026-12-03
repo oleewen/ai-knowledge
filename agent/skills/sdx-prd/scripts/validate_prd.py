@@ -172,14 +172,14 @@ def identity(path, metadata, report):
         report.error("identity.filename", "文件名须为 PRD-{IDEA-ID}-{N}.md，N 为正整数")
         return
     idea, phase = match.groups()
-    expected = {"id": path.stem, "parent": f"FEATURE-{idea}", "mvp_phase": f"MVP-Phase-{phase}"}
+    expected = {"id": path.stem, "parent": f"FEATURE-{idea}", "mvp_phase": f"MVP-{phase}"}
     for field, value in expected.items():
         if field in metadata and metadata[field] != value:
             report.error("identity.mismatch", f"{field} 应为 {value}，实际 {metadata[field]!r}")
     # Free-form --file paths are allowed. Enforce layout only when this pair exists.
-    if path.parent.name.startswith("MVP-Phase-") and path.parent.parent.name.startswith("REQUIREMENT-"):
+    if path.parent.name.startswith("MVP-") and path.parent.parent.name.startswith("REQUIREMENT-"):
         if path.parent.name != expected["mvp_phase"] or path.parent.parent.name != f"REQUIREMENT-{idea}":
-            report.error("identity.directory", "REQUIREMENT/MVP-Phase 目录与文件身份不一致")
+            report.error("identity.directory", "REQUIREMENT/MVP 目录与文件身份不一致")
 
 
 def without_comments(line, comment):

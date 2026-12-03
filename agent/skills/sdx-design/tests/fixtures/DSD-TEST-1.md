@@ -9,7 +9,7 @@ author: "architect"
 reviewers: []
 parent: "PRD-TEST-1"
 architecture_ref: "ASD-TEST-1"
-mvp_phase: "MVP-Phase-1"
+mvp_phase: "MVP-1"
 ---
 
 # 测试详设

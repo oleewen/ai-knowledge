@@ -2,38 +2,42 @@
 name: sdx-prd
 description: >
   基于已共识 FEATURE 的当前 MVP 编写、修订或评审十一章 PRD 产品需求。
-  用于系统或应用库的用户故事、用例、业务流程与验收细化；
-  功能拆分用 sdx-feature，架构与实现设计用 sdx-architect / sdx-design。
+  触发：/sdx-prd、系统或应用库用户故事、用例、业务流程与验收细化。
+  分流：功能拆分 → sdx-feature；架构/实现设计 → sdx-architect / sdx-design。
+  约束：仅 system|application；参数向导；写前意图澄清；当前单元；烤干后 C/M/G/F（无 S）；只读评审不进写入环。
 ---
 
 # sdx-prd
 
-将 `FEATURE-{IDEA-ID}.md` 的目标 `MVP-Phase-{N}` 细化为 `PRD-{IDEA-ID}-{N}.md`，供产品与业务方确认流程、故事和验收。
+将 `FEATURE-{IDEA-ID}.md` 的目标 `MVP-{N}` 细化为 `PRD-{IDEA-ID}-{N}.md`。
 
-## 开始工作
+## 边界
 
-1. 读 [workflow.md](references/workflow.md) 与 [gates.md](references/gates.md)，区分新建、修订和只读评审；沿用已给参数与授权，只澄清缺口。
-2. 写作前核实目标系统或应用库、FEATURE 与 MVP；缺直接上游时转 [sdx-feature](../sdx-feature/SKILL.md)，ANALYSIS 只作背景。只读评审可先检查能核实的部分，并列明缺失依据。
-3. 按 [十一章模板](assets/prd-template.md) 处理当前段。写作默认走「澄清 → 生成 → 烤干」和 `C/M/G/F`（无 `S`）；局部修订保留其他段，只读评审仅报告证据与建议。
-
-## 按需读取
-
-| 时机 | 资源 |
+| 负责 | 不负责 |
 | --- | --- |
-| 确定 IDEA-ID、阶段、深度与追溯关系 | [core-concepts.md](references/core-concepts.md) |
-| 写作取舍、业务表达 | [design-principles.md](references/design-principles.md)、[受众与语言](references/audience-and-language.md) |
-| 需要追溯和验收示意 | [节选样例](assets/samples/mini-prd-example.md)，不作完整终稿 |
-| 写后及交付前 | [quality-checklist.md](references/quality-checklist.md) |
-| 排查操作失败或边界误用 | [gotchas.md](gotchas.md)、[反模式](references/anti-patterns.md) |
-| 维护或评测技能 | [evaluation.md](references/evaluation.md) |
+| 十一章 PRD；故事、用例、流程、验收 | FEATURE 拆分（→ sdx-feature） |
+| 新建、局部修订、显式重开、只读评审 | ASD/DSD 实现设计（→ sdx-architect / sdx-design） |
+| 对齐 FEATURE 当前 MVP；ANALYSIS 仅作背景 | 在 company/solution/meta 推造 requirements/ |
 
-## 校验
+## 最短路径
 
-依赖 Bash 5+、Python 3.8+（标准库）。从技能安装位置运行 [validate-prd.sh](scripts/validate-prd.sh)：
+1. [gates.md](references/gates.md) — 当前段、语义停问、前文回改
+2. [workflow.md](references/workflow.md) — 定位库、参数、骨架、校验
+3. 概念 → [core-concepts.md](references/core-concepts.md)；验收 → [quality-checklist.md](references/quality-checklist.md)
+4. 异常 → [gotchas.md](references/gotchas.md)；误用 → [anti-patterns.md](references/anti-patterns.md)
+
+## 最少输入 / 风险约束
+
+目标 system/application 与 `DOC_DIR`；已共识 `FEATURE-{IDEA-ID}.md`；`MVP-{N}`；当前段/操作（新建|修订|重开|只读）。缺直接上游 → 转 sdx-feature。只读评审不改正文。
+
+## 产出
+
+`{DOC_DIR}/requirements/REQUIREMENT-{IDEA-ID}/MVP-{N}/PRD-{IDEA-ID}-{N}.md`。模板：[prd-template.md](assets/prd-template.md)。
 
 ```bash
-bash agent/skills/sdx-prd/scripts/validate-prd.sh --file path/to/PRD-xxx.md
-bash agent/skills/sdx-prd/scripts/validate-prd.sh --help
+bash "$SKILL_DIR/scripts/validate-prd.sh" --file path/to/PRD-xxx.md
 ```
 
-不传 `--file` 时按当前工程 `.docsconfig` 扫描 `requirements/`。退出码、检查范围与限制见 [workflow.md](references/workflow.md#结构校验)。脚本不判定业务语义、上游共识或用户授权；无目标不代表通过。
+## 评测 / 脚本
+
+运行时：`scripts/validate-prd.sh`（Bash 5+、Python 3.8+）。维护：聚合 `--suite sdx-prd`。判分 [grader.md](agents/grader.md)；用例 [evals.json](evals/evals.json)。SKILL 骨架 SSOT：[skill-skeleton.md](../../references/skill-skeleton.md)。

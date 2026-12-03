@@ -1,0 +1,9 @@
+# 技能/评测运行产物（规范见 agent/references/skill-layout.md）
+.output/
+
+# 本地/工具缓存
+.DS_Store
+.hypothesis/
+.pytest_cache/
+**/__pycache__/
+*.pyc

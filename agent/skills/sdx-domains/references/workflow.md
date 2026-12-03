@@ -1,6 +1,6 @@
 # sdx-domains 工作流
 
-先确定公司文档根和当前段，再按 [gates.md](gates.md) 推进。总图与分域模板见下表，不套用解决方案七章。
+先确定公司文档根和当前段，再按 [gates.md](gates.md) 推进。总图与分域模板见下表，不套用解决方案七章。误用见 [anti-patterns.md](anti-patterns.md)。
 
 ## 1. 定位输入
 
@@ -31,7 +31,7 @@
 | 总图映射块 | 必须 | VC/BD 关系、文档路径、与已确认分域的一致性 |
 | 分域章节 | 必须 | BSD-L1/CAP 支撑链、范围、PL 归属与来源 |
 
-用 [质量清单](quality-checklist.md) 检查当前段，受众要求见 [audience-and-language.md](audience-and-language.md)。跨对象不一致按 gates 停问，不能静默回写总图或其他域。
+用 [质量清单](quality-checklist.md)（含受众要点）检查当前段。跨对象不一致按 gates 停问，不能静默回写总图或其他域。
 
 收敛后按共享协议等待用户动作。全部对象完成后检查总图与分域一致性，运行全量校验。未完成章节或待确认关系须如实报告。
 

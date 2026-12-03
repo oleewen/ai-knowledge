@@ -63,8 +63,7 @@ def copy_runtime(run_dir):
         shutil.copytree(agent_source / name, agent_target / name)
     skill_target = agent_target / "skills" / "docs-simplify"
     skill_target.mkdir(parents=True)
-    for name in ("SKILL.md", "gotchas.md"):
-        shutil.copy2(SKILL_DIR / name, skill_target / name)
+    shutil.copy2(SKILL_DIR / "SKILL.md", skill_target / "SKILL.md")
     shutil.copytree(SKILL_DIR / "references", skill_target / "references",
                     ignore=shutil.ignore_patterns("evaluation.md"))
     shutil.copytree(SKILL_DIR / "assets", skill_target / "assets")

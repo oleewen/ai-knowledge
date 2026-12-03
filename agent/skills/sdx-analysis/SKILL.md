@@ -2,38 +2,42 @@
 name: sdx-analysis
 description: >
   创建或修订系统、应用知识库的七章需求分析 ANALYSIS-{IDEA-ID}.md。
-  用于把业务材料整理成目标、范围、影响、风险和里程碑，或续写、评审已有 ANALYSIS。
-  FEATURE、PRD、ASD、DSD、TDD 和解决方案层 SOLUTION 交由对应技能。
-metadata:
-  compatibility: Bash 5+；校验脚本仅做结构与内容检查。
+  触发：/sdx-analysis、把业务材料整理成目标/范围/影响/风险/里程碑、续写或评审已有 ANALYSIS。
+  分流：FEATURE/PRD/ASD/DSD/TDD → 对应技能；公司域 → sdx-domains；解决方案 → sdx-solution。
+  约束：仅 KNOWLEDGE_TYPE=system|application；参数向导；写前意图澄清；当前单元；烤干后 C/M/G/F（无 S）。
 ---
 
 # sdx-analysis
 
-把业务材料写成业务与产品可评审的需求分析，产物为 `{DOC_DIR}/analysis/ANALYSIS-{IDEA-ID}.md`。仅支持 `KNOWLEDGE_TYPE=system|application`；公司域架构用 `sdx-domains`，解决方案用 `sdx-solution`，MVP/FR 拆分用 `sdx-feature`。用户已指定其他交付阶段时，直接走对应技能。
+把业务材料写成业务与产品可评审的需求分析，产物为 `{DOC_DIR}/analysis/ANALYSIS-{IDEA-ID}.md`。
 
-## 执行
+## 边界
 
-1. 先读 [workflow.md](references/workflow.md) 与 [gates.md](references/gates.md)，核对材料、配置和已有文件；沿用已给参数与当前段授权，只问缺口。
-2. 按 [analysis-template.md](assets/analysis-template.md) 处理当前章或子章。默认一次一段，写前澄清、写后烤干，再等待 `C/M/G/F`；`F` 的批确认与前文保护见 gates。整篇请求不等于剩余意图已确认；材料不足时先给当前单元的意图与具体材料缺口，不用整篇占位稿替代下一步。
-3. 收尾对照 [quality-checklist.md](references/quality-checklist.md) 并运行校验。脚本结果不能代替业务共识或写后确认。
-
-## 按需读取
-
-| 时机 | 资源 |
+| 负责 | 不负责 |
 | --- | --- |
-| 确定 ID、深度、编号或下游衔接 | [core-concepts.md](references/core-concepts.md) |
-| 生成与审阅业务正文 | [design-principles.md](references/design-principles.md)、[audience-and-language.md](references/audience-and-language.md) |
-| 遇到输入不足、续写或校验问题 | [gotchas.md](gotchas.md)；误用辨别见 [anti-patterns.md](references/anti-patterns.md) |
-| 出现持久技术决策 | gates 中的 ADR 绑定与其共享协议 |
+| 七章 ANALYSIS；目标、范围、影响、风险、里程碑 | FEATURE / PRD / ASD / DSD / TDD（→ 对应技能） |
+| 业务 Qn；技术决策落 ADR + CONTEXT | 公司域（→ sdx-domains）；SOLUTION（→ sdx-solution） |
+| 新建或续写当前段；保留已确认前文 | 用空模板覆盖已有文件；ANALYSIS 内列 MVP/FR |
 
-## 校验
+## 最短路径
 
-在目标工程运行，脚本从 `.docsconfig` 解析文档根。以下路径是元库位置；安装后使用实际技能路径。参数与退出码见 [workflow.md](references/workflow.md#校验)。
+1. [gates.md](references/gates.md) — 当前段、语义停问、ADR 绑定
+2. [workflow.md](references/workflow.md) — 参数、骨架、校验
+3. 概念 → [core-concepts.md](references/core-concepts.md)；验收 → [quality-checklist.md](references/quality-checklist.md)
+4. 异常 → [gotchas.md](references/gotchas.md)；误用 → [anti-patterns.md](references/anti-patterns.md)
+
+## 最少输入 / 风险约束
+
+`.docsconfig` 确认 `system`/`application` 与 `DOC_DIR`；材料或主题；IDEA-ID；当前段（默认 §1）；可选 `depth`。缺层分流不停改配置。未提供的数值/时限/职责标缺口，不冒充验收通过。
+
+## 产出
+
+`{DOC_DIR}/analysis/ANALYSIS-{IDEA-ID}.md`；本轮确有的 `{DOC_DIR}/adr/ADR-*.md` 与 `CONTEXT.md`。模板：[analysis-template.md](assets/analysis-template.md)。
 
 ```bash
-bash agent/skills/sdx-analysis/scripts/validate-analysis.sh --file docs/analysis/ANALYSIS-example.md
-bash agent/skills/sdx-analysis/scripts/validate-analysis.sh --strict
+bash "$SKILL_DIR/scripts/validate-analysis.sh" --file "$DOC_DIR/analysis/ANALYSIS-{IDEA-ID}.md"
 ```
 
-维护本技能时才读 [评测说明](references/evaluation.md)；技能结构参考 [sdx-skill-skeleton.md](references/sdx-skill-skeleton.md)。
+## 评测 / 脚本
+
+运行时：`scripts/validate-analysis.sh`（Bash 5+）。维护：聚合 `--suite sdx-analysis`。判分 [grader.md](agents/grader.md)；用例 [evals.json](evals/evals.json)。SKILL 骨架 SSOT：[skill-skeleton.md](../../references/skill-skeleton.md)。

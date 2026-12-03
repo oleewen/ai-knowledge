@@ -1,13 +1,13 @@
-# sdx-design 参考导航
+# sdx-design references
 
-从 [SKILL.md](../SKILL.md) 按任务进入，不默认通读本目录。
-
-| 任务 | 文件 |
+| 文件 | 何时读 |
 | --- | --- |
-| 开始写作、处理上游缺口 | [workflow.md](workflow.md) |
-| 确认当前段、处理语义冲突 | [gates.md](gates.md) |
-| 核对执行库 | [knowledge-type-modes.md](knowledge-type-modes.md) |
-| 展开内容与追溯 | [design-principles.md](design-principles.md) |
-| 烤干与交付 | [quality-checklist.md](quality-checklist.md)、[audience-and-language.md](audience-and-language.md) |
-| 排查误用 | [anti-patterns.md](anti-patterns.md)、[gotchas.md](../gotchas.md) |
-| 维护评测 | [schemas.md](schemas.md) |
+| [workflow.md](workflow.md) | 输入缺口、参数、骨架、校验 |
+| [gates.md](gates.md) | 当前段、语义停问、前文回改 |
+| [core-concepts.md](core-concepts.md) | 身份、类型落点、章节职责、写作判断 |
+| [central-spec-source.md](central-spec-source.md) | 中央 ASD/spec-asd 只读消费 |
+| [quality-checklist.md](quality-checklist.md) | 产物验收与受众要点 |
+| [gotchas.md](gotchas.md) | 症状排障 |
+| [anti-patterns.md](anti-patterns.md) | 分流误用 |
+| [schemas.md](schemas.md) | 维护评测夹具与证据 |
+| SKILL 骨架 | [skill-skeleton.md](../../../references/skill-skeleton.md) |

@@ -29,4 +29,4 @@ python3 agent/skills/docs-revise/tests/score_evals.py --results /tmp/docs-revise
 
 维护后另运行 skill-creator 的 `quick_validate.py`，检查 UI 元数据、相对链接和 `git diff --check`。测试脚本覆盖评分规则、缺失证据、未知/重复 ID 和 CLI 退出码，不替代真实行为评测。
 
-最近一次实测见 [评测报告](../evals/evaluation-report.md)，保留 [首轮失败证据](../evals/initial-results.json) 与 [各用例最新证据](../evals/final-results.json)。
+最近一次实测见 [评测报告](../../../.output/docs-revise/evaluation-report.md)，保留 [首轮失败证据](../../../.output/docs-revise/initial-results.json) 与 [各用例最新证据](../../../.output/docs-revise/final-results.json)。

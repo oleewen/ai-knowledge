@@ -1,5 +1,7 @@
 # docs-upgrade 参数
 
+> 输入与路径展开 SSOT。主线见 [workflow.md](workflow.md)；授权见 [gates.md](gates.md)。
+
 本文定义技能输入与路径展开；CLI 参数以 [docs-upgrade.sh](../scripts/docs-upgrade.sh) 的 `-h` 为准。
 
 ## 输入

@@ -1,36 +1,43 @@
 ---
 name: sdx-solution
 description: >
-  用于在解决方案知识库创建、续写或修订 SOLUTION-{IDEA-ID}.md，分析业务目标、产品职责边界与跨产品协作。
-  适用于 /sdx-solution、解决方案分析、交付包切分、主数据主权、技术约束和方案级交付计划的成文请求。
-  不用于单独解释术语、通用方案咨询、系统/应用需求分析或公司域设计。
+  在解决方案知识库创建、续写或修订 SOLUTION-{IDEA-ID}.md，分析业务目标、产品职责边界与跨产品协作。
+  触发：/sdx-solution、解决方案分析、交付包切分、主数据主权、技术约束、方案级交付计划成文。
+  分流：公司域设计 → sdx-domains；系统/应用需求分析 → sdx-analysis；单独术语解释 / 通用咨询 → 非本技能。
+  约束：仅 KNOWLEDGE_TYPE=solution|sln；参数向导；写前意图澄清；当前单元；烤干后 C/M/G/F（无 S）。
 ---
 
 # sdx-solution
 
-生成 `{DOC_DIR}/solutions/SOLUTION-{IDEA-ID}.md`：七章解决方案分析，面向业务负责人、产品与方案架构评审。
+生成 `{DOC_DIR}/solutions/SOLUTION-{IDEA-ID}.md`：七章解决方案分析。
 
-## 适用边界
+## 边界
 
-- 仅 `KNOWLEDGE_TYPE=solution`（别名 `sln`）。公司域设计用 `sdx-domains`，系统/应用需求分析用 `sdx-analysis`。
-- 原始业务材料可起步；按需核实知识与产品来源，区分事实、拟议能力与待核实事项。产品职责优先；仅在有已确认依据时说明已知系统对应关系，不推演系统承接，不生成知识实体、系统需求清单或接口详设。
-- 创建新版本与续写当前草稿分别处理；前驱有后继时不另建分支。版本规则见 [core-concepts.md](references/core-concepts.md)。
+| 负责 | 不负责 |
+| --- | --- |
+| 七章 SOLUTION；产品职责、跨产品协作、方案级里程碑 | 公司域设计（→ sdx-domains） |
+| 已确认系统映射说明；事实/拟议/待核实分离 | 系统/应用 ANALYSIS 与 FR/MVP 清单（→ sdx-analysis） |
+| 新建首份/后继、续写指定草稿；线性 parent | 创建 knowledge 实体；推演系统承接；接口/库表详设 |
 
-## 执行
+## 最短路径
 
-1. 读 [workflow.md](references/workflow.md)，确定文档根、创建/续写模式及当前段；只补问缺失参数。
-2. 写前读 [gates.md](references/gates.md)，按共享契约澄清、生成、烤干。动作 `C/M/G/F`，无 `S`；默认一次一段。
-3. 创建时用 [solution-template.md](assets/solution-template.md) 的元数据与七章骨架；旧六段稿先确认内容映射再升级，续写保留已确认内容。
-4. 写后按 [受众差额](references/audience-and-language.md) 评审；完成后运行校验。脚本通过不代表业务事实或用户确认已通过。
+1. [gates.md](references/gates.md) — 写入约束、硬停、烤干
+2. [workflow.md](references/workflow.md) — 参数、旧稿映射、校验
+3. 概念 → [core-concepts.md](references/core-concepts.md)；验收 → [quality-checklist.md](references/quality-checklist.md)
+4. 异常 → [gotchas.md](references/gotchas.md)；误用 → [anti-patterns.md](references/anti-patterns.md)
 
-## 校验
+## 最少输入 / 风险约束
 
-在目标库内用 Bash 5+ 调用已安装的 [校验脚本](scripts/validate-solution.sh)，路径按实际安装位置解析：
+`.docsconfig` 确认 `solution`/`sln` 与 `DOC_DIR`；模式（新建首份/后继/续写）；IDEA-ID；当前段。前驱已有后继或续写目标不明 → 停。未核实实体/关系不得写成事实。
+
+## 产出
+
+`{DOC_DIR}/solutions/SOLUTION-{IDEA-ID}.md`。模板：[solution-template.md](assets/solution-template.md)。
 
 ```bash
-bash /path/to/sdx-solution/scripts/validate-solution.sh --help
+bash "$SKILL_DIR/scripts/validate-solution.sh" --file "$DOC_DIR/solutions/SOLUTION-{IDEA-ID}.md"
 ```
 
-扫描范围、退出码与验收边界见 [workflow.md](references/workflow.md#校验与交付)。
+## 评测 / 脚本
 
-仅维护或评估技能时读取 [评测说明](references/evaluation.md)。
+运行时：`scripts/validate-solution.sh`（Bash 5+）。维护：聚合 `--suite sdx-solution`。判分 [grader.md](agents/grader.md)；用例 [evals.json](evals/evals.json)。SKILL 骨架 SSOT：[skill-skeleton.md](../../references/skill-skeleton.md)。

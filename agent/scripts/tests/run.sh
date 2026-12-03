@@ -20,30 +20,30 @@ SUITE_REGISTRY=(
   'knowledge-validation|agent/scripts/tests/knowledge-validation/run.sh|quick'
   'federation-write|agent/scripts/tests/federation-write/run.sh|quick'
   'knowledge-evidence|agent/scripts/tests/knowledge-evidence/run.sh|quick'
-  'docs-link|agent/skills/docs-link/tests/run.sh|quick'
+  'docs-link|cases:agent/skills/docs-link|quick'
   'okf|agent/scripts/tests/okf/run.sh|quick'
-  'docs-okf|agent/skills/docs-okf/tests/run.sh|quick'
-  'agent-install|agent/skills/agent-install/tests/run.sh|quick'
+  'docs-okf|okf-tests:agent/skills/docs-okf|quick'
+  'agent-install|cases:agent/skills/agent-install|quick'
   'bootstrap|agent/scripts/tests/bootstrap/run.sh|quick'
-  'docs-install|agent/skills/docs-install/tests/run.sh|full'
-  'docs-agent|agent/skills/docs-agent/tests/run.sh|full'
+  'docs-install|cases:agent/skills/docs-install|full'
+  'docs-agent|agent/skills/docs-agent/tests/test-validate-guide.sh|full'
   'docs-upgrade|agent/skills/docs-upgrade/tests/run.sh|full'
   'docs-indexing|agent/skills/docs-indexing/tests/run.sh|full'
-  'sdx-analysis|agent/skills/sdx-analysis/tests/run.sh|full'
-  'sdx-feature|agent/skills/sdx-feature/tests/run.sh|full'
-  'sdx-prd|agent/skills/sdx-prd/tests/run.sh|full'
-  'sdx-architect|agent/skills/sdx-architect/tests/run.sh|full'
-  'sdx-design|agent/skills/sdx-design/tests/run.sh|full'
-  'sdx-test|agent/skills/sdx-test/tests/run.sh|full'
-  'sdx-solution|agent/skills/sdx-solution/tests/run.sh|full'
-  'sdx-domains|agent/skills/sdx-domains/tests/run.sh|full'
-  'docs-archive|agent/skills/docs-archive/tests/run.sh|full'
-  'docs-build|agent/skills/docs-build/tests/run.sh|full'
-  'docs-distill|agent/skills/docs-distill/tests/run.sh|full'
-  'docs-merge|agent/skills/docs-merge/tests/run.sh|full'
-  'docs-revise|agent/skills/docs-revise/tests/run.sh|full'
-  'docs-simplify|agent/skills/docs-simplify/tests/run.sh|full'
-  'docs-tag|agent/skills/docs-tag/tests/run.sh|full'
+  'sdx-analysis|agent/skills/sdx-analysis/tests/test_validate_analysis.sh|full'
+  'sdx-feature|unittest:agent/skills/sdx-feature|full'
+  'sdx-prd|unittest:agent/skills/sdx-prd|full'
+  'sdx-architect|agent/skills/sdx-architect/tests/test_validate_asd.sh|full'
+  'sdx-design|agent/skills/sdx-design/tests/test_validate_dsd.sh|full'
+  'sdx-test|agent/skills/sdx-test/tests/test_validate_tdd.sh|full'
+  'sdx-solution|agent/skills/sdx-solution/tests/test_validate_solution.sh|full'
+  'sdx-domains|unittest:agent/skills/sdx-domains|full'
+  'docs-archive|unittest:agent/skills/docs-archive|full'
+  'docs-build|unittest:agent/skills/docs-build|full'
+  'docs-distill|unittest:agent/skills/docs-distill|full'
+  'docs-merge|unittest:agent/skills/docs-merge|full'
+  'docs-revise|unittest:agent/skills/docs-revise|full'
+  'docs-simplify|unittest:agent/skills/docs-simplify|full'
+  'docs-tag|pytest:agent/skills/docs-tag/tests|full'
   'docs-okf-browser|agent/skills/docs-okf/tests/run-browser.sh|explicit'
 )
 
@@ -100,8 +100,86 @@ parse_args() {
 
 run_suite() {
   local name="${1:?suite name is required}"
-  local runner runner_rel
+  local runner runner_rel skill_dir
   if runner_rel="$(suite_runner "$name")"; then
+    if [[ "$runner_rel" == unittest:* ]]; then
+      skill_dir="$META_ROOT/${runner_rel#unittest:}"
+      [[ -d "$skill_dir/tests" ]] || test_fail "未找到 unittest 套件目录: $skill_dir/tests"
+      printf '\n'
+      printf '########## suite: %s ##########\n' "$name"
+      (
+        cd "$skill_dir"
+        export PYTHONDONTWRITEBYTECODE=1
+        export PATH="$(dirname "$(test_bash5_command)"):$PATH"
+        python3 -B -m unittest discover -s tests -v
+      )
+      return
+    fi
+    if [[ "$runner_rel" == pytest:* ]]; then
+      local pytest_dir="$META_ROOT/${runner_rel#pytest:}"
+      [[ -d "$pytest_dir" ]] || test_fail "未找到 pytest 套件目录: $pytest_dir"
+      printf '\n'
+      printf '########## suite: %s ##########\n' "$name"
+      (
+        export PYTHONDONTWRITEBYTECODE=1
+        python3 -B -c 'import pytest, hypothesis, yaml' || {
+          echo '[ERROR] docs-tag tests require pytest, hypothesis and PyYAML' >&2
+          exit 1
+        }
+        TEST_TMP="$(mktemp -d)"
+        trap 'rm -rf "$TEST_TMP"' EXIT
+        export HYPOTHESIS_STORAGE_DIRECTORY="$TEST_TMP/hypothesis"
+        python3 -B -m pytest -p no:cacheprovider "$pytest_dir"
+      )
+      return
+    fi
+    if [[ "$runner_rel" == okf-tests:* ]]; then
+      local okf_skill="$META_ROOT/${runner_rel#okf-tests:}"
+      local okf_tests="$okf_skill/tests"
+      local okf_cases="$okf_tests/cases"
+      [[ -d "$okf_cases" ]] || test_fail "未找到 docs-okf cases: $okf_cases"
+      printf '\n'
+      printf '########## suite: %s ##########\n' "$name"
+      (
+        local bash5 case_file
+        bash5="$(test_bash5_command)"
+        export BASH="$bash5"
+        export PYTHONDONTWRITEBYTECODE=1
+        shopt -s nullglob
+        local -a cases=( "$okf_cases"/*.sh )
+        shopt -u nullglob
+        ((${#cases[@]})) || test_fail "docs-okf cases 为空: $okf_cases"
+        local IFS=$'\n'
+        local -a sorted=( $(printf '%s\n' "${cases[@]}" | sort) )
+        unset IFS
+        for case_file in "${sorted[@]}"; do
+          printf '>>> %s\n' "$(basename "$case_file")"
+          "$bash5" "$case_file"
+        done
+        python3 -B "$okf_tests/test_entrypoints.py"
+        python3 -B "$okf_tests/test_validation.py"
+        python3 -B "$okf_tests/test_artifact_safety.py"
+        python3 -B "$okf_tests/test_visualize_security.py"
+        echo "[OK] docs-okf tests passed"
+      )
+      return
+    fi
+    if [[ "$runner_rel" == cases:* ]]; then
+      local cases_skill="$META_ROOT/${runner_rel#cases:}"
+      local cases_dir="$cases_skill/tests/cases"
+      [[ -d "$cases_dir" ]] || test_fail "未找到 cases 目录: $cases_dir"
+      printf '\n'
+      printf '########## suite: %s ##########\n' "$name"
+      (
+        local bash5
+        bash5="$(test_bash5_command)"
+        export BASH="$bash5"
+        local -a case_files=()
+        while IFS= read -r case_file; do case_files+=("$case_file"); done < <(test_collect_case_scripts "$cases_dir")
+        test_run_case_suite "$name 测试" "$bash5" "${case_files[@]}"
+      )
+      return
+    fi
     runner="$META_ROOT/$runner_rel"
   elif [[ "$name" == */* ]]; then
     runner="$META_ROOT/$name"

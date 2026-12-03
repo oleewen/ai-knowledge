@@ -30,7 +30,7 @@ assert_file_exists "$DOCS_CONFIG_PATH"
 assert_contains "KNOWLEDGE_TYPE=system" "$DOCS_CONFIG_PATH"
 
 # 系统交付只安装 PRD/ASD/TDD；详设由 ASD 承接表交给应用库。
-PHASE_DIR="$SYSTEM_DIR/requirements/REQUIREMENT-EXAMPLE/MVP-Phase-1"
+PHASE_DIR="$SYSTEM_DIR/requirements/REQUIREMENT-EXAMPLE/MVP-1"
 assert_file_not_exists "$PHASE_DIR/DSD-EXAMPLE-1.md"
 assert_file_exists "$PHASE_DIR/PRD-EXAMPLE.md"
 assert_file_exists "$PHASE_DIR/TDD-EXAMPLE.md"

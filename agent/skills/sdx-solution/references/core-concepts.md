@@ -18,7 +18,7 @@
 
 ## 读者与禁区
 
-见 [受众差额](audience-and-language.md)；实体与正文边界见 [gates.md](gates.md#写入约束)。
+受众与宜写/宜弱化见 [quality-checklist.md](quality-checklist.md)；实体与正文边界见 [gates.md](gates.md)。
 
 ## 下游关系
 

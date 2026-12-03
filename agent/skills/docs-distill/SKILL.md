@@ -1,67 +1,46 @@
 ---
 name: docs-distill
 description: >
-  将已挂载联邦槽位的核实内容按目标层契约全量去重，写入 system、solution 或 company
-  overview 第三列。适用于 /docs-distill、槽位上行、同步应用/系统/解决方案到上层 overview。
-  仅处理联邦槽位；非槽位资料走 docs-extract，overview 归档走 docs-archive，索引走 docs-indexing。
+  将已挂载联邦槽位的核实内容按目标层契约全量去重，写入 system、solution 或 company overview 第三列。
+  触发：/docs-distill、槽位上行、同步应用/系统/解决方案到上层 overview。
+  分流：非槽位资料 → docs-extract；overview 归档 → docs-archive；索引 → docs-indexing。
+  约束：须挂载非空槽位；单 overview 当前单元；全量模式；写前 C（明确 dry-run 可直预览）+ 写后烤干。
 ---
 
 # docs-distill
 
-把一个已挂载、内容已核实的联邦槽位全量提炼到一个上层 `{NAME}-overview.md` 的第三列。Agent 负责正文蒸馏；脚本只做参数、路径和前置条件校验。
+把一个已挂载、内容已核实的联邦槽位全量提炼到上层 `{NAME}-overview.md` 第三列。Agent 写正文；脚本只做参数、路径与前置校验。
 
-## 适用边界
+## 边界
 
-`DOC_DIR` 是实际文档相对目录，`KNOWLEDGE_TYPE` 是知识层，不能互相代替。
-
-| 知识层 | 相对 DOC_DIR 的源槽位 |
+| 负责 | 不负责 |
 | --- | --- |
-| `system` | `application-slots/application-{NAME}/` |
-| `solution` | `system-slots/system-{NAME}/` |
-| `company` | `solution-slots/solution-{NAME}/` |
+| system/solution/company 边：槽位 → 对应层 overview 第三列全量 delta | 非槽位资料（→ docs-extract）；overview 归档（→ docs-archive） |
+| 职责/粒度契约闭合；`--dry-run` 预览；引用边界核对 | `application` overview；`--since` / `DISTILL-LOG`；索引重建 |
+| 新建时从模板替换 `{NAME}` | 脚本生成正文；从源仓直读绕过联邦挂载 |
 
-目标均为 `{DOC_DIR}/knowledge/overview/{NAME}-overview.md`。路径覆盖、旧调用兼容见 [workflow.md](references/workflow.md)。
+`DOC_DIR` ≠ `KNOWLEDGE_TYPE`。边：system ← application；solution ← system；company ← solution。路径见 [workflow.md](references/workflow.md)。
 
-- 模式恒为全量；不支持 `--since`，不写 `DISTILL-LOG` 或全量运行史；来源与目标映射在会话预览核对，见 [知识证据](../../knowledge/knowledge-evidence.md)。
-- `application/knowledge/overview` 不是本技能目标；请走 `docs-extract` 或 `docs-archive`。
-- 一次只处理一个目标 overview；`--dry-run` 只输出预览，不改文件。
+## 最短路径
 
-## 门禁
+1. [gates.md](references/gates.md) — 单元、追加字段、原子性
+2. [workflow.md](references/workflow.md) — 参数、步骤、脚本 I/O
+3. [scope-clarity.md](references/scope-clarity.md) · [federation-spec.md](references/federation-spec.md) · [distill-spec.md](references/distill-spec.md)
+4. 验收 → [quality-checklist.md](references/quality-checklist.md)；异常 → [gotchas.md](references/gotchas.md)；误用 → [anti-patterns.md](references/anti-patterns.md)
 
-1. 先收口 `DOC_DIR`、知识层、`--name`、写入或 `--dry-run`，确认目标是单一 overview。
-2. 按 [scope-clarity.md](references/scope-clarity.md) 读取落盘契约，闭合目标职责、源职责、表行粒度和跨层收束。契约缺失、模糊或冲突时硬停；结论先落盘，再继续。
-3. 核对职责/粒度摘要；明确的只读预览可直接执行。正式写入完成公共六项澄清并核对授权，已有同范围有效授权沿用。
-4. 全量读取槽位知识与 SDD，按 [overview 共用语义](../../knowledge/overview-spec.md#第三列增量语义) 核实覆盖与删除依据，按 [federation-spec.md](references/federation-spec.md) 全量更新第三列；落盘边界见 [门禁](references/gates.md#原子性)。
-5. 写入或预览后按本地写后规则烤干；受众维 A/B/C/E 未通过，不得宣称收敛。当前单元收敛后停等 `C/M/G/S/F`。
+## 最少输入 / 风险约束
 
-落盘 overview 的 knowledge 引用遵守 [knowledge-governance.md](../../knowledge/knowledge-governance.md)：不链槽位或下层路径，不手写爬层关系；实体引用按既有 parent/ID 契约生成。
+收口 `DOC_DIR`、知识层、`--name`、写入或 `--dry-run`。契约缺失/模糊/冲突 → 硬停，结论先落盘。槽位异常先 [docs-link](../docs-link/SKILL.md)。正式写入须写前 `C`；明确 dry-run 且契约齐备可直预览。
 
-共享协议只在以下文件维护：
+## 产出
 
-- 写前与动作：[意图澄清](../../references/intent-clarify.md)、[单元推进](../../references/unit-cycle-protocol.md)
-- 写后烤干：[grilling](../../references/grilling-skill.md)
-- 精简原则：[精简原则](../../references/simplify-principles.md)
-
-## 脚本
+`{DOC_DIR}/knowledge/overview/{NAME}-overview.md` 第三列（或 dry-run 三分区）。不写 `DISTILL-LOG`。
 
 ```bash
 bash "$SKILL_DIR/scripts/run-docs-distill.sh" \
   --root /path/to/repo --doc-dir docs --layer system --name billing-appeal --dry-run
 ```
 
-槽位异常先用 [docs-link](../docs-link/SKILL.md) 检查/修复；缺仓或内容过旧按各仓普通 Git 工作流处理。
+## 评测 / 脚本
 
-`SKILL_DIR` 为已加载技能的绝对目录。脚本需要 Bash 5+ 与整套 Agent 共享配置库；仅执行前置校验，不生成正文。要求槽位存在且非空、槽位根有 `README.md`、目标层模板存在；通过后仍由 Agent 按契约生成正文。详见 [workflow.md](references/workflow.md)。
-
-## 按需读取
-
-| 任务 | 文件 |
-| --- | --- |
-| 参数、步骤、I/O | [workflow.md](references/workflow.md) |
-| 风险、停顿、当前单元 | [gates.md](references/gates.md) |
-| 职责与粒度闭合 | [scope-clarity.md](references/scope-clarity.md) |
-| 共用增量语义 / 本技能全量写入 | [overview-spec.md](../../knowledge/overview-spec.md#第三列增量语义) / [federation-spec.md](references/federation-spec.md) |
-| 受众质检 | [audience-and-language.md](references/audience-and-language.md) |
-| 终检与易错 | [quality-checklist.md](references/quality-checklist.md)、[gotchas.md](gotchas.md) |
-
-评测入口：[evals/evals.json](evals/evals.json)、[agents/grader.md](agents/grader.md)。
+运行时：`scripts/run-docs-distill.sh`（仅前置校验）。维护：`python3 -B -m unittest discover -s tests -v`（技能目录内）。判分 [grader.md](agents/grader.md)；用例 [evals.json](evals/evals.json)。

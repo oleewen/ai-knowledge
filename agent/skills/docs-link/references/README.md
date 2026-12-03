@@ -1,5 +1,10 @@
-# docs-link 参考导航
+# docs-link references
 
-- 执行或排障：[workflow.md](workflow.md)
-- 确认写入范围：[gates.md](gates.md)
-- 修改后验收：[evaluation.md](evaluation.md)
+| 文件 | 何时读 |
+| --- | --- |
+| [workflow.md](workflow.md) | 解析语义、检查/修复、建联/注销、消费与续办 |
+| [gates.md](gates.md) | 预览授权、批次、HTTP 改写、轻流程动作 |
+| [gotchas.md](gotchas.md) | 症状排障 |
+| [anti-patterns.md](anti-patterns.md) | 分流误用 |
+| [evaluation.md](evaluation.md) | 脚本回归、行为评测、结构校验 |
+| 联邦契约 | [federation-config.md](../../../knowledge/federation-config.md)、[knowledge-validation.md](../../../knowledge/knowledge-validation.md) |

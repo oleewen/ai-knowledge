@@ -1,10 +1,6 @@
 # sdx-solution 工作流
 
-主干：[SKILL.md](../SKILL.md)。推进 binding：[gates.md](gates.md)。
-
-## 目标
-
-按章形成可评审、可供下游承接的完整解决方案分析；共享契约入口见 [gates.md](gates.md)。
+停点与授权见 [gates.md](gates.md)；误用见 [anti-patterns.md](anti-patterns.md)。按章形成可评审、可供下游承接的完整解决方案分析。
 
 ## 参数向导
 
@@ -49,7 +45,7 @@
 
 | 对象 | 默认 | 核实重点 |
 | --- | --- | --- |
-| 每个当前段（含批量补齐） | 必须烤干 | 事实、关系、跨段一致性及 [受众 A/B/C/E](audience-and-language.md) |
+| 每个当前段（含批量补齐） | 必须烤干 | 事实、关系、跨段一致性及 [质量清单受众要点](quality-checklist.md) |
 
 ## 校验与交付
 

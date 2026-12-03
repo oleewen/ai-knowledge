@@ -10,7 +10,7 @@
 | --- | --- |
 | 上游 | `{DOC_DIR}/analysis/ANALYSIS-{IDEA-ID}.md` |
 | 本阶段 | `{DOC_DIR}/features/FEATURE-{IDEA-ID}.md` |
-| 下游 PRD | `{DOC_DIR}/requirements/REQUIREMENT-{IDEA-ID}/MVP-Phase-{N}/PRD-{IDEA-ID}-{N}.md` |
+| 下游 PRD | `{DOC_DIR}/requirements/REQUIREMENT-{IDEA-ID}/MVP-{N}/PRD-{IDEA-ID}-{N}.md` |
 
 文首 frontmatter 字段以模板为准；`id` 等于文件名去掉 `.md`，`parent` 为同 IDEA-ID 的 ANALYSIS。
 
@@ -59,6 +59,20 @@
 | `quick` | 压缩研究与说明，优先细化 P0/P1 和关键风险；明确未展开部分，不丢已确认 FR |
 | `standard` | 默认六章完整粒度 |
 | `deep` | 加强规则、交付取舍、依赖和风险分析，仍使用业务表述 |
+
+## 写作判断
+
+FEATURE 回答「交付什么能力、如何验收、分几次交付」。实现设计留给下游。写法采用共享 [精简原则](../../../references/simplify-principles.md) 与 [质量清单受众要点](quality-checklist.md)。输入停点见 [gates.md](gates.md#输入停点)。
+
+| 判断 | 做法 |
+| --- | --- |
+| 事实从何而来 | 先用 ANALYSIS，再按知识索引读取相关实体；引用文档章节或实体 ID |
+| 输入不完整 | 区分已知、假设和待确认；缺知识库基线时在 §1.3 说明，不能假装核实 |
+| 什么值得单列 FR | 能独立验收且属于一个业务能力域；纯支撑项并入消费方 |
+| 什么值得单列 MVP | 有可感知的交付价值；依赖顺序支持该价值兑现 |
+| 多条路径如何取舍 | 仅比较真实可行路径，说明对目标、范围和风险的影响 |
+
+模板固定章节保留，无内容标「不适用」并说明，未完成标「待补充」。
 
 ## FEATURE 六章
 

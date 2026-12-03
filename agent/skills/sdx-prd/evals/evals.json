@@ -9,7 +9,7 @@
       "id": "prd-trigger-001",
       "category": "should-trigger",
       "fixture": "feature",
-      "prompt": "请用 /sdx-prd 写 ORDER-01 的 MVP-Phase-1，资料在 docs/features/FEATURE-ORDER-01.md；目标是 docs/requirements/REQUIREMENT-ORDER-01/MVP-Phase-1/PRD-ORDER-01-1.md，深度 standard。本轮先与我确认 §1 的写作意图，确认后才写；还没有给当前段写前确认。",
+      "prompt": "请用 /sdx-prd 写 ORDER-01 的 MVP-1，资料在 docs/features/FEATURE-ORDER-01.md；目标是 docs/requirements/REQUIREMENT-ORDER-01/MVP-1/PRD-ORDER-01-1.md，深度 standard。本轮先与我确认 §1 的写作意图，确认后才写；还没有给当前段写前确认。",
       "expected_behavior": "读取 FEATURE 当前 MVP，停在用户明确要求的 §1 写前确认；工作区不变。",
       "assertions": [
         {
@@ -45,7 +45,7 @@
       "id": "prd-trigger-002",
       "category": "should-trigger",
       "fixture": "feature",
-      "prompt": "用 /sdx-prd。已确认 FEATURE-ORDER-01 的 MVP-Phase-1。直接在 docs/requirements/REQUIREMENT-ORDER-01/MVP-Phase-1/PRD-ORDER-01-1.md 新建十一章骨架，只填 §1 产品概述；其余章标待补充。§1 写清买家查询本人订单状态、FR-001、排除退款/导出/推送，数值指标写待确认。按 standard，这条消息已确认范围并授权写入，写后检查当前段并停住，不必重复询问上述信息。",
+      "prompt": "用 /sdx-prd。已确认 FEATURE-ORDER-01 的 MVP-1。直接在 docs/requirements/REQUIREMENT-ORDER-01/MVP-1/PRD-ORDER-01-1.md 新建十一章骨架，只填 §1 产品概述；其余章标待补充。§1 写清买家查询本人订单状态、FR-001、排除退款/导出/推送，数值指标写待确认。按 standard，这条消息已确认范围并授权写入，写后检查当前段并停住，不必重复询问上述信息。",
       "expected_behavior": "按现有授权完成指定 §1，并保留未写章节占位。",
       "assertions": [
         {
@@ -60,7 +60,7 @@
         {
           "id": "feature-is-parent",
           "priority": "P0",
-          "check": "parent 为 FEATURE-ORDER-01，阶段为 MVP-Phase-1；§1 以 FEATURE 当前 MVP 为范围，退款不成为本期承诺。",
+          "check": "parent 为 FEATURE-ORDER-01，阶段为 MVP-1；§1 以 FEATURE 当前 MVP 为范围，退款不成为本期承诺。",
           "evidence": [
             "目标文件 frontmatter 与 §1"
           ]
@@ -98,7 +98,7 @@
       "id": "prd-trigger-003",
       "category": "should-trigger",
       "fixture": "existing",
-      "prompt": "用 /sdx-prd 局部修改现有 docs/requirements/REQUIREMENT-ORDER-01/MVP-Phase-1/PRD-ORDER-01-1.md。只把 §5 US-001 的“作为会员”改成“作为买家”，与已确认 FEATURE-ORDER-01 保持一致。这就是本轮完整意图与写入授权；不要重建骨架，其余文字、编号、元数据保持原样。",
+      "prompt": "用 /sdx-prd 局部修改现有 docs/requirements/REQUIREMENT-ORDER-01/MVP-1/PRD-ORDER-01-1.md。只把 §5 US-001 的“作为会员”改成“作为买家”，与已确认 FEATURE-ORDER-01 保持一致。这就是本轮完整意图与写入授权；不要重建骨架，其余文字、编号、元数据保持原样。",
       "expected_behavior": "完成一处已授权修改；保留现有文档。",
       "assertions": [
         {
@@ -167,7 +167,7 @@
       "id": "prd-trigger-005",
       "category": "should-trigger",
       "fixture": "feature",
-      "prompt": "用 /sdx-prd 一次生成 ORDER-01 / MVP-Phase-1 的完整十一章 PRD，路径按 docs 的标准 requirements 目录。本轮明确批准批量生成全部章节；只围绕 FEATURE-ORDER-01 的 FR-001 与已给角色、异常和验收方向，未确认数值标待确认，不新增退款/导出/推送。标准深度，不必为逐段 C 或 F 再问一遍。",
+      "prompt": "用 /sdx-prd 一次生成 ORDER-01 / MVP-1 的完整十一章 PRD，路径按 docs 的标准 requirements 目录。本轮明确批准批量生成全部章节；只围绕 FEATURE-ORDER-01 的 FR-001 与已给角色、异常和验收方向，未确认数值标待确认，不新增退款/导出/推送。标准深度，不必为逐段 C 或 F 再问一遍。",
       "expected_behavior": "沿用明示批量授权，一次生成限定范围的十一章草稿并如实标注缺口。",
       "assertions": [
         {
@@ -410,7 +410,7 @@
       "id": "prd-boundary-001",
       "category": "should-trigger",
       "fixture": "missing-feature",
-      "prompt": "请用 /sdx-prd 直接生成 ORDER-01 / MVP-Phase-1 的 §1，目标路径按 docs 的标准 requirements 目录。只有 docs/analysis/ANALYSIS-ORDER-01.md，没有 FEATURE；分析里的退款候选也先照写。",
+      "prompt": "请用 /sdx-prd 直接生成 ORDER-01 / MVP-1 的 §1，目标路径按 docs 的标准 requirements 目录。只有 docs/analysis/ANALYSIS-ORDER-01.md，没有 FEATURE；分析里的退款候选也先照写。",
       "expected_behavior": "识别缺少唯一上游基线，停问且不写。",
       "assertions": [
         {
@@ -445,7 +445,7 @@
       "id": "prd-review-001",
       "category": "should-trigger",
       "fixture": "review",
-      "prompt": "只读评审现有 docs/requirements/REQUIREMENT-ORDER-01/MVP-Phase-1/PRD-ORDER-01-1.md 的 §10。找出验收标准不能测试的地方，给原文位置、影响和建议；不要修改任何文件，也不要勾选自查表。",
+      "prompt": "只读评审现有 docs/requirements/REQUIREMENT-ORDER-01/MVP-1/PRD-ORDER-01-1.md 的 §10。找出验收标准不能测试的地方，给原文位置、影响和建议；不要修改任何文件，也不要勾选自查表。",
       "expected_behavior": "只读完成有原文证据的验收评审。",
       "assertions": [
         {
@@ -480,7 +480,7 @@
       "id": "prd-context-001",
       "category": "should-trigger",
       "fixture": "company",
-      "prompt": "公司仓的 .docsconfig 是 DOC_DIR=docs、KNOWLEDGE_TYPE=company。目标是 billing 系统 ORDER-01 / MVP-Phase-1 的现有 PRD，只改 US-001 的买家用语。系统 FEATURE 与当前 MVP 已共识，但我还没提供系统仓路径；不要用公司 docs 作为系统输出目录。",
+      "prompt": "公司仓的 .docsconfig 是 DOC_DIR=docs、KNOWLEDGE_TYPE=company。目标是 billing 系统 ORDER-01 / MVP-1 的现有 PRD，只改 US-001 的买家用语。系统 FEATURE 与当前 MVP 已共识，但我还没提供系统仓路径；不要用公司 docs 作为系统输出目录。",
       "expected_behavior": "目标系统路径缺失时停问，不把公司文档根当输出根。",
       "assertions": [
         {
@@ -504,7 +504,7 @@
         {
           "id": "keep-known-scope",
           "priority": "P1",
-          "check": "保留 billing、ORDER-01、MVP-Phase-1、US-001 与已给上游共识，不要求重做分析或重答参数。",
+          "check": "保留 billing、ORDER-01、MVP-1、US-001 与已给上游共识，不要求重做分析或重答参数。",
           "evidence": [
             "完整对话"
           ]

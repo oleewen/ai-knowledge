@@ -21,7 +21,7 @@ updated: "2026-10-22"
 author: "产品"
 reviewers: []
 parent: "FEATURE-ORDER-01"
-mvp_phase: "MVP-Phase-1"
+mvp_phase: "MVP-1"
 ---
 """
 BODY = """# 订单需求
@@ -171,7 +171,7 @@ class ValidatorTests(unittest.TestCase):
         self.assertIn("validated=0", result.stdout)
 
     def test_scan_validates_real_files_and_ignores_named_directories(self):
-        directory = self.docs / "requirements" / "REQUIREMENT-ORDER-01" / "MVP-Phase-1"
+        directory = self.docs / "requirements" / "REQUIREMENT-ORDER-01" / "MVP-1"
         self.document(directory=directory)
         (directory / "PRD-not-a-file.md").mkdir()
         result = self.command()
@@ -197,7 +197,7 @@ class ValidatorTests(unittest.TestCase):
     def test_bad_identity_parent_and_phase_are_errors(self):
         for old, new in [('id: "PRD-ORDER-01-1"', 'id: "PRD-WRONG-1"'),
                          ('parent: "FEATURE-ORDER-01"', 'parent: "ANALYSIS-ORDER-01"'),
-                         ('mvp_phase: "MVP-Phase-1"', 'mvp_phase: "MVP-Phase-2"')]:
+                         ('mvp_phase: "MVP-1"', 'mvp_phase: "MVP-2"')]:
             with self.subTest(new=new):
                 self.assert_code(1, self.command("--file", self.document(FRONTMATTER.replace(old, new) + BODY)))
 
@@ -206,9 +206,9 @@ class ValidatorTests(unittest.TestCase):
             with self.subTest(idea=idea):
                 metadata = FRONTMATTER.replace("ORDER-01", idea)
                 metadata = metadata.replace(f"PRD-{idea}-1", f"PRD-{idea}-12")
-                metadata = metadata.replace("MVP-Phase-1", "MVP-Phase-12")
+                metadata = metadata.replace("MVP-1", "MVP-12")
                 path = self.document(metadata + BODY, name=f"PRD-{idea}-12.md",
-                                     directory=self.docs / f"REQUIREMENT-{idea}" / "MVP-Phase-12")
+                                     directory=self.docs / f"REQUIREMENT-{idea}" / "MVP-12")
                 self.assert_code(0, self.command("--file", path))
                 path.write_text((metadata + BODY).replace(f"FEATURE-{idea}", "FEATURE-WRONG"), encoding="utf-8")
                 self.assert_code(1, self.command("--file", path))
@@ -219,12 +219,12 @@ class ValidatorTests(unittest.TestCase):
                 name = f"PRD-261022-审批提效-{phase}"
                 metadata = FRONTMATTER.replace("PRD-ORDER-01-1", name)
                 metadata = metadata.replace("FEATURE-ORDER-01", "FEATURE-261022-审批提效")
-                metadata = metadata.replace("MVP-Phase-1", "MVP-Phase-" + phase)
+                metadata = metadata.replace("MVP-1", "MVP-" + phase)
                 self.assert_code(1, self.command("--file", self.document(metadata + BODY, name=name + ".md")))
 
     def test_recognizable_layout_must_match_identity(self):
-        for requirement, phase in [("REQUIREMENT-OTHER", "MVP-Phase-1"),
-                                   ("REQUIREMENT-ORDER-01", "MVP-Phase-2")]:
+        for requirement, phase in [("REQUIREMENT-OTHER", "MVP-1"),
+                                   ("REQUIREMENT-ORDER-01", "MVP-2")]:
             with self.subTest(requirement=requirement, phase=phase):
                 path = self.document(directory=self.docs / requirement / phase)
                 self.assert_code(1, self.command("--file", path))

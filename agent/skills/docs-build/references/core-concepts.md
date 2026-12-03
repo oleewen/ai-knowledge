@@ -7,3 +7,9 @@
 | 层根 INDEX 第四章 | 静态视角导航；不扫描或复制实体表 |
 | knowledge/index.md | OKF 目录导航，由 docs-okf 维护 |
 | 首次定义层 / 目录宿主 | 见 [knowledge-governance.md](../../../knowledge/knowledge-governance.md) 与 [knowledge-layout.md](../../../references/knowledge-layout.md)；有宿主目录不代表可复制上层实体 |
+
+## 设计原则
+
+1. 由 INDEX 定位已核实来源，按当前视角加载规则。
+2. 实体正文、README 台账、INDEX 导航各负其责；真源分工见 [builtin-config.md](builtin-config.md)。
+3. 以确认的当前单元限定写入与恢复范围，见 [gates.md](gates.md)。

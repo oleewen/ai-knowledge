@@ -8,7 +8,7 @@ updated: "{YYYY-MM-DD}"
 author: "product-designer"
 reviewers: []
 parent: "FEATURE-{IDEA-ID}"
-mvp_phase: "MVP-Phase-{N}"
+mvp_phase: "MVP-{N}"
 ---
 
 <!-- markdownlint-disable-next-line MD025 -->
@@ -25,7 +25,7 @@ mvp_phase: "MVP-Phase-{N}"
 
 - 关联功能特性：`{DOC_DIR}/features/FEATURE-{IDEA-ID}.md`
 - 背景依据：{已核实的 ANALYSIS / SOLUTION 路径或 ID；无关联材料时说明缺口，不推造路径}
-- MVP阶段：MVP-Phase-{N}
+- MVP阶段：MVP-{N}
 
 ### 1.2 成功标准
 
@@ -275,7 +275,7 @@ graph TD
 <!-- 本节为逐章验收标准真源。生成或重写本节时保留全部条目及标准正文，只更新勾选；检查结论与证据另附其后。任一必需条件待补充、待澄清或未检查，整项保持未勾选；不适用须有理由。结构校验不能替代以下语义验收。 -->
 
 - [ ] **结构与占位**：§1–§11 及必需小节齐全；无未标注空章；适用的流程、用例等 Mermaid 图可渲染。占位仅说明进度，不代表对应章节完成。
-- [ ] **§1 产品概述**：引用已共识 FEATURE；背景 ANALYSIS / SOLUTION 按实际关联填写。目标、成功指标、MVP-Phase-{N} 与 FEATURE 一致；后续 Growth/Vision 范围已说明或标不适用；角色与 §4 一致。
+- [ ] **§1 产品概述**：引用已共识 FEATURE；背景 ANALYSIS / SOLUTION 按实际关联填写。目标、成功指标、MVP-{N} 与 FEATURE 一致；后续 Growth/Vision 范围已说明或标不适用；角色与 §4 一致。
 - [ ] **§2 业务流程**：主流程步骤表六要素完整；EX-n 有关联步骤、触发与处理；涉及跨系统时说明边界、同步/异步和关键输入输出，否则标不适用。
 - [ ] **§3 产品交互**：覆盖核心任务、反馈与校验；原型链接已核实，缺失时有文字说明，不能用占位 URL 充作证据。
 - [ ] **§4 用例模型**：图覆盖 §1.4 业务角色；每个 UC-n 含前后置、主成功与扩展场景，并与 US-n 双向映射。
@@ -288,4 +288,4 @@ graph TD
 - [ ] **一致性**：与 parent 对应 FEATURE、已引用背景及 knowledge 的目标、范围和 MVP 无未解释冲突；缺失背景或基线盲区明确列出。
 - [ ] **可追溯**：US→FR、UC↔US、BR 与 FEATURE 同链；AC/NAC 可指回 US 或 §9；EX 可指回流程步骤；既有编号未被擅自重排。
 - [ ] **术语与引用**：§8.1 术语、§11.2 变更历史已落位；外部链接可访问，或标待补并说明影响。
-- [ ] **格式与元数据**：必需 frontmatter 字段齐全；id=PRD-{IDEA-ID}-{N}、parent=FEATURE-{IDEA-ID}、mvp_phase=MVP-Phase-{N}，与文件名及 REQUIREMENT/MVP-Phase 目录一致。
+- [ ] **格式与元数据**：必需 frontmatter 字段齐全；id=PRD-{IDEA-ID}-{N}、parent=FEATURE-{IDEA-ID}、mvp_phase=MVP-{N}，与文件名及 REQUIREMENT/MVP 目录一致。

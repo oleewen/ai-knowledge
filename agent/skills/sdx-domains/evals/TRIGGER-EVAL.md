@@ -10,7 +10,7 @@
 
 ## 历史证据
 
-[trigger-eval-results.json](trigger-eval-results.json) 保留旧描述、16 条逐项结果和原 summary；仅追加 `evaluation_metadata` 标明历史用途。
+[trigger-eval-results.json](../../../.output/sdx-domains/trigger-eval-results.json) 保留旧描述、16 条逐项结果和原 summary；仅追加 `evaluation_metadata` 标明历史用途。
 
 旧说明记载 2026-07-19 复跑、16/16。原结果使用 SOLUTION 七章、IDEA-ID、里程碑等旧语义，且只检测当时已安装技能的加载；**不能证明当前公司域架构契约通过**。其临时执行脚本未作为可复现依赖保留。
 

@@ -1,6 +1,6 @@
 # docs-simplify 工作流
 
-权限和停顿见 [gates.md](gates.md)；写作标准见 [精简原则](../../../references/simplify-principles.md)。
+主线：锁定目标 → 澄清 → 改写 → 烤干 → 扩批。门禁见 [gates.md](gates.md)；写作标准见 [simplify-principles.md](../../../references/simplify-principles.md)。
 
 ## 参数向导
 
@@ -20,7 +20,7 @@
 
 ### 1. 锁定目标
 
-按主诉求路由。纯术语纠错用 `docs-revise`，索引重建用 `docs-indexing`；正文精简仍可处理用户点名的索引文件。双目标顺序已明确则沿用，未明确才确认。
+按主诉求路由。纯术语纠错 → docs-revise；索引重建 → docs-indexing；正文精简仍可处理用户点名的索引文件。双目标顺序已明确则沿用，未明确才确认。
 
 ### 2. 澄清
 
@@ -36,11 +36,11 @@
 
 ### 4. 烤干
 
-标明「当前阶段：烤干」，对照改前内容与 diff，完成 [质量清单](quality-checklist.md) 和 [受众要求](audience-and-language.md)。语义问题按 gates 停问；非语义修订及后续 simplify 遍按共享推进协议执行，不嵌套完整技能环。
+标明「当前阶段：烤干」，对照改前内容与 diff，完成 [quality-checklist.md](quality-checklist.md)。语义问题按 gates 停问；非语义修订及后续 simplify 遍按共享推进协议执行，不嵌套完整技能环。
 
 ### 5. 扩批（下一单元）
 
-收敛后报告修改、验证、未决项，并给 `C/M/G/S/F` 动作。下一单元及 `F` 批量推进按 [单元推进协议](../../../references/unit-cycle-protocol.md) 执行。
+收敛后报告修改、验证、未决项，并给 `C/M/G/S/F`。下一单元及 `F` 批量推进按 [单元推进协议](../../../references/unit-cycle-protocol.md) 执行。
 
 ## 不确定
 

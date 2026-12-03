@@ -1,6 +1,6 @@
 # docs-upgrade 合并规则
 
-本文件定义分类与内容合并；执行顺序和版本见 [workflow.md](workflow.md)，确认时机见 [gates.md](gates.md)。
+> 分类 / 实例判定 / 重填与未落位写法 SSOT（`*-spec` 类）。执行顺序与版本见 [workflow.md](workflow.md)；确认时机见 [gates.md](gates.md)。
 
 ## 1. 角色
 

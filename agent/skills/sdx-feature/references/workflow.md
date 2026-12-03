@@ -1,6 +1,6 @@
 # sdx-feature 工作流
 
-将同库已共识的 ANALYSIS 细化为六章 FEATURE。推进停点见 [gates.md](gates.md)，内容约束见 [core-concepts.md](core-concepts.md)。
+将同库已共识的 ANALYSIS 细化为六章 FEATURE。停点见 [gates.md](gates.md)；误用见 [anti-patterns.md](anti-patterns.md)；内容约束见 [core-concepts.md](core-concepts.md)。
 
 ## 参数向导
 
@@ -38,7 +38,7 @@
 | --- | --- | --- |
 | 章节、小节、概览、单个 FR | 必须 | 证据、范围、内容约束、跨段一致性、受众 A/B/C/E |
 
-使用 [烤干契约](../../../references/grilling-skill.md) 与本地 [受众要求](audience-and-language.md)。当前段有两条以上真实可行路径时先比选；只有一条时不凑方案。语义冲突、前文回改和技术决策停点见 gates。
+使用 [烤干契约](../../../references/grilling-skill.md) 与 [质量清单受众要点](quality-checklist.md)。当前段有两条以上真实可行路径时先比选；只有一条时不凑方案。语义冲突、前文回改和技术决策停点见 gates。
 
 ## 结构校验
 

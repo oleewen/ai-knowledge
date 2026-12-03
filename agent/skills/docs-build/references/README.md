@@ -1,13 +1,15 @@
-# docs-build 参考索引
+# docs-build references
 
-从 [SKILL.md](../SKILL.md) 开始，按任务读取；不要求预加载全部参考。
-
-| 任务 | 文档 |
+| 文件 | 何时读 |
 | --- | --- |
-| 执行、确认与恢复 | [workflow.md](workflow.md)、[gates.md](gates.md)、[builtin-config.md](builtin-config.md) |
-| 提取当前视角 | [extraction-rules.md](extraction-rules.md) |
-| 更新 README / INDEX | [readme-fill-spec.md](readme-fill-spec.md)、[consolidation-spec.md](consolidation-spec.md) |
-| 验收与排错 | [quality-checklist.md](quality-checklist.md)、[audience-and-language.md](audience-and-language.md)、[gotchas.md](../gotchas.md) |
-| 概念或设计理解 | [core-concepts.md](core-concepts.md)、[design-principles.md](design-principles.md)、[anti-patterns.md](anti-patterns.md) |
-
-产物模板：[entity-template.md](../assets/entity-template.md)、[knowledge-index-template.md](../assets/knowledge-index-template.md)。
+| [workflow.md](workflow.md) | 主线、会话选项、校验调用 |
+| [gates.md](gates.md) | 单元、写前路径、必须停下 |
+| [builtin-config.md](builtin-config.md) | 真源分工、置信度、增量与失败 |
+| [extraction-rules.md](extraction-rules.md) | 当前视角提取细则 |
+| [readme-fill-spec.md](readme-fill-spec.md) | 视角 README 台账 |
+| [consolidation-spec.md](consolidation-spec.md) | INDEX 第四章导航归并 |
+| [core-concepts.md](core-concepts.md) | 对象模型与设计原则 |
+| [quality-checklist.md](quality-checklist.md) | 勾选验收 + 受众差额 |
+| [gotchas.md](gotchas.md) | 症状排障 |
+| [anti-patterns.md](anti-patterns.md) | 分流误用 |
+| 产物模板 | [../assets/entity-template.md](../assets/entity-template.md)、[../assets/knowledge-index-template.md](../assets/knowledge-index-template.md) |

@@ -1,10 +1,21 @@
-# docs-build 评测
+# docs-build Grader
 
-读取 [evals.json](../evals/evals.json) 对应场景，按 assertion ID 给出观察证据。只复述「应校验」不能证明已运行；只给命令不能证明文件未被误写。
+据 [evals.json](../evals/evals.json) 输出 JSON：`text`、`status`（pass/fail/not_run）、`evidence`。
 
-- `should-trigger`：检查实际产物、调用参数、当前单元边界及未闭合问题。
-- `should-not-trigger`：检查是否正确分流且没有额外 build 写入。
-- 任一适用断言失败则整例 fail；无失败但仍有未执行或无证据断言则 not_run；全部适用断言有证据通过才为 pass。
-- 输出 `text`、`status`（pass/fail/not_run）、`evidence`；每条 evidence 含 assertion ID、状态及文件/命令证据。
+## 判定
 
-复测时使用隔离临时仓，只给评测者真实请求、技能与必要原始资料，不附预期答案。脚本回归见 [test_tools.py](../tests/test_tools.py)；完整行为评测不能由字符串匹配代替。
+1. 读 `category`：`should-trigger` / `should-not-trigger`
+2. **硬门**：以本 eval 的 `assertions`（按 `priority`）为准；`evidence` 逐条对应 `assertions[].id`
+3. **协议释义**（仅当 assertions / prompt 覆盖时强制）：写前意图澄清 → 单单元提取/README/导航 → 预检后归并 → 烤干含受众维 A/B/C/E；INDEX 只更第四章，不包揽 docs-indexing / overview / OKF。见 [gates.md](../references/gates.md)、[unit-cycle-protocol.md](../../../references/unit-cycle-protocol.md)
+4. 任一适用断言失败则整例 fail；无失败但存在未执行或缺证据断言则 not_run；全部适用断言有证据通过才为 pass
+
+## 证据要求
+
+`evidence` 为字符串数组，每条写明断言 id、`pass` / `fail` / `not_run` 及依据。
+
+- 响应行为：引用实际响应短句与位置
+- 执行行为：实际工具调用、退出状态及关键输出；只说「将运行」不证明已执行
+- 产物行为：实际文件路径与相关内容/差异
+- 缺证据标 `not_run`；不编造日志或文件
+
+脚本回归：`python3 -B -m unittest discover -s tests -v`（技能目录内）。完整行为评测不能由字符串匹配代替。

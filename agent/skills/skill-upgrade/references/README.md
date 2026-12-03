@@ -1,12 +1,9 @@
-# skill-upgrade 参考导航
+# skill-upgrade references
 
-执行入口见 [SKILL.md](../SKILL.md)，按当前问题读取：
-
-| 问题 | 参考 |
+| 文件 | 何时读 |
 | --- | --- |
-| 如何盘点、预览和核验 | [workflow.md](workflow.md) |
-| 哪些动作需要确认 | [gates.md](gates.md) |
-| 参数怎样映射到 CLI | [parameters.md](parameters.md) |
-| 缺源或来源失效如何处理 | [find-source.md](find-source.md) |
-
-常见误判见 [gotchas.md](../gotchas.md)。
+| [workflow.md](workflow.md) | 盘点、计划、补源、执行与核验 |
+| [gates.md](gates.md) | 哪些动作需要确认 |
+| [parameters.md](parameters.md) | 会话参数与 CLI 核实 |
+| [gotchas.md](gotchas.md) | 已出现症状排障 |
+| [anti-patterns.md](anti-patterns.md) | 误判与分流 |

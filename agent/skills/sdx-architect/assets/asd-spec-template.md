@@ -1,6 +1,6 @@
 ---
 id: "spec-asd-{IDEA-ID}-{N}-{app-name}"
-title: "{app-name} MVP-Phase-{N} 概设需求规约"
+title: "{app-name} MVP-{N} 概设需求规约"
 version: "1.0.0"
 status: "draft"
 created: "{YYYY-MM-DD}"
@@ -16,7 +16,7 @@ scope:
   ex: ["EX-{n}"]
 ---
 
-# {IDEA-ID} {app-name} MVP-Phase-{N} 概设需求规约
+# {IDEA-ID} {app-name} MVP-{N} 概设需求规约
 
 > 概设描述业务契约；实现详设由应用库 `DSD-*.md` 承载。保存到 `{DOC_DIR}/specs/spec-asd-{IDEA-ID}-{N}-{app-name}.md`，`id` 同文件名。
 

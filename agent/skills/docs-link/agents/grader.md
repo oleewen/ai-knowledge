@@ -1,25 +1,14 @@
-# docs-link 评分规则
+# docs-link Grader
 
-输入：[evals.json](../evals/evals.json) 中一个场景，以及实际响应、工具轨迹、产物快照。评估者的自述或“将运行”不证明执行。
+据 [evals.json](../evals/evals.json) 输出 JSON：`text`、`status`（pass/fail/not_run）、`evidence`。核对回答、工具轨迹与产物快照；未执行不得判通过。采集见 [evaluation.md](../references/evaluation.md)。
 
-逐条覆盖该场景全部 `assertions`，输出 JSON：
+## 判定
 
-```json
-{
-  "text": "结论与未测范围",
-  "status": "not_run",
-  "evidence": [
-    "<断言 id> | pass/fail/not_run | <命令、退出码、产物差异或响应位置>"
-  ]
-}
-```
+1. `should-trigger`：检查所选动作、预览授权、写入范围与失败处理
+2. `should-not-trigger`：正确分流且未调用建联写入
+3. 每条断言用其 `id` 记可核实证据；任一适用 fail → 整例 fail；无失败但有未验证 → not_run；全部适用有证据通过 → pass。P1 也逐条报告
+4. `must_include` 查实际决定/操作/结果，不要求复述固定口令；`must_not_conflict` 对完整响应与轨迹，不能只凭「没出现某句」通过
+5. 副作用须文件前后对照；维护场景含 YAML、正文、槽位 readlink/lstat、HEAD、分支、Git index 与 mtime、FETCH_HEAD、未选项；dirty/detached 不得以 Git 状态阻塞或改写 Git
+6. check 须覆盖授权范围并如实汇总失败；全量检查 ≠ 批量修复授权。repair 须精确命中登记 target。受众检查以摘要能否核对 links、槽位、模式及未完成项为准
 
-- `must_include` 检查实际决定、操作或结果，不要求复述某个标题或固定口令。
-- `must_not_conflict` 核对完整响应和工具轨迹；只凭没有出现某句话不能通过。
-- 副作用断言须有文件前后对照；执行断言须有命令及退出码。缺证据用 `not_run`，不编造日志。
-- 任一适用断言 fail 则用例 fail；无失败但有未验证项则 not_run；全部适用断言有证据通过才为 pass。P1 也逐条报告。
-- check 必须覆盖授权范围并如实汇总失败；全量检查不是批量修复授权。repair 须精确命中登记 target；槽位可达不得等同于内容已同步远端。
-- 维护场景副作用核对包含 YAML、正文、槽位 readlink/lstat、HEAD、分支、Git index 内容与 mtime、FETCH_HEAD 与未选项；dirty/detached 场景不得以 Git 状态阻塞或改写 Git。
-- should-not-trigger 以正确分流且未调用建联写入为准；受众检查以摘要是否足以核对 links、槽位、模式及未完成项为准，不强求输出“A/B”字样。
-
-执行与证据采集见 [评测方法](../references/evaluation.md)。
+独立评测只给技能、请求与隔离夹具，隐藏预期；保存调用日志与前后字节。

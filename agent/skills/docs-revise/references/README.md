@@ -1,12 +1,15 @@
-# docs-revise 参考导航
+# docs-revise references
 
-从 [SKILL.md](../SKILL.md) 按情形读取。维护时按职责定位：
-
-| 职责 | 文件 |
+| 文件 | 何时读 |
 | --- | --- |
-| 范围与许可 | [gates.md](gates.md)、[范围预检](brainstorming-integration.md) |
-| 操作与验收 | [workflow.md](workflow.md)、[quality-checklist.md](quality-checklist.md) |
-| 候选发现 | [引用链](related-doc-discovery.md)、[关键词](semantic-keyword-discovery.md) |
-| 语义与读者 | [core-concepts.md](core-concepts.md)、[audience-and-language.md](audience-and-language.md) |
-| 复核 | [design-principles.md](design-principles.md)、[anti-patterns.md](anti-patterns.md)、[易错点](../gotchas.md) |
-| 技能评测 | [evaluation.md](evaluation.md) |
+| [workflow.md](workflow.md) | 收口、修改、烤干、下一批 |
+| [gates.md](gates.md) | 单元、检索与写入许可 |
+| [related-doc-discovery.md](related-doc-discovery.md) | 一层入站/出站候选 |
+| [semantic-keyword-discovery.md](semantic-keyword-discovery.md) | 无直接链接的同概念表述 |
+| [core-concepts.md](core-concepts.md) | 替换简写、范围用语、设计原则 |
+| [brainstorming-integration.md](brainstorming-integration.md) | 意图多解或候选过多 |
+| [quality-checklist.md](quality-checklist.md) | 勾选验收 + 受众差额 |
+| [gotchas.md](gotchas.md) | 症状排障 |
+| [anti-patterns.md](anti-patterns.md) | 分流误用 |
+| [evaluation.md](evaluation.md) | 维护评测 |
+| 范围模板 | [../assets/docs-revise-scope-ack-template.md](../assets/docs-revise-scope-ack-template.md) |

@@ -1,6 +1,6 @@
 # sdx-architect 工作流
 
-按当前段直写 ASD；推进权限见 [gates.md](gates.md)，输出粒度见 [类型模式](knowledge-type-modes.md)。
+按当前段直写 ASD；推进权限见 [gates.md](gates.md)，输出粒度见 [类型模式](core-concepts.md#knowledge_type-与-asd--dsd)。
 
 ## 参数向导
 
@@ -26,7 +26,7 @@
 
 | 产物 | 路径 |
 | --- | --- |
-| ASD | `{DOC_DIR}/requirements/REQUIREMENT-{IDEA-ID}/MVP-Phase-{N}/ASD-{IDEA-ID}-{N}.md` |
+| ASD | `{DOC_DIR}/requirements/REQUIREMENT-{IDEA-ID}/MVP-{N}/ASD-{IDEA-ID}-{N}.md` |
 | 可选概设规约 | `{DOC_DIR}/specs/spec-asd-{IDEA-ID}-{N}-{app-name}.md` |
 
 `{app-name}` 使用 `a-z0-9._-`，与 `knowledge-links.yaml` 对齐。从上述 ASD 位置引用概设规约，使用 `../../../specs/spec-asd-…md`；不要写成同级 `./specs/`。实际输出布局不同则按真实位置计算相对链接。应用侧由 [sdx-design](../../sdx-design/references/central-spec-source.md) 只读消费中央规约；本流程不下发副本或操作目标仓 Git。

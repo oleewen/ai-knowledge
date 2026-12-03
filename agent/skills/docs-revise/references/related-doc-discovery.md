@@ -20,4 +20,4 @@
 
 ## 深度
 
-一层未覆盖时报告遗漏风险。只有用户确认更深范围后才继续；维护已访问集合，避免循环引用无限扩展。无直接链接的表述见 [关键词发现](semantic-keyword-discovery.md)。
+一层未覆盖时报告遗漏风险。只有用户确认更深范围后才继续；维护已访问集合，避免循环引用无限扩展。无直接链接的表述见 [semantic-keyword-discovery.md](semantic-keyword-discovery.md)。

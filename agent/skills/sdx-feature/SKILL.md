@@ -2,41 +2,42 @@
 name: sdx-feature
 description: >
   基于已共识的 ANALYSIS 编写或修订六章 FEATURE 功能特性，细化 FR、MVP、依赖与风险。
-  适用于系统或应用库中的功能拆分、MVP 规划及 FEATURE 分段评审；
-  上游需求分析用 sdx-analysis，用户故事与详细验收规约用 sdx-prd。
+  触发：/sdx-feature、系统或应用库功能拆分、MVP 规划、FEATURE 分段评审。
+  分流：上游需求分析 → sdx-analysis；用户故事与详细验收 → sdx-prd；公司/解决方案 → sdx-domains / sdx-solution。
+  约束：仅 KNOWLEDGE_TYPE=system|application；参数向导；写前意图澄清；当前单元；烤干后 C/M/G/F（无 S）；§2 概览独立确认后才展开 FR。
 ---
 
 # sdx-feature
 
-将同库 `ANALYSIS-{IDEA-ID}.md` 细化为 `{DOC_DIR}/features/FEATURE-{IDEA-ID}.md`，供产品与业务方评审能力、交付价值和风险。
+将同库 `ANALYSIS-{IDEA-ID}.md` 细化为 `{DOC_DIR}/features/FEATURE-{IDEA-ID}.md`。
 
-## 开始工作
+## 边界
 
-1. 读 [workflow.md](references/workflow.md) 和 [gates.md](references/gates.md)，沿用用户已给的参数与授权，只澄清缺口。
-2. 核实库类型、上游共识与本轮范围。仅在 `KNOWLEDGE_TYPE=system|application` 写 FEATURE；缺上游转 [sdx-analysis](../sdx-analysis/SKILL.md)，公司/解决方案分别转 `sdx-domains` / `sdx-solution`。
-3. 按 [模板](assets/feature-template.md) 写当前段并烤干。默认逐段推进；§2 概览独立确认后才展开 FR，`F` 不自动绕过该停点。
-
-上游 §6.1 里程碑不可用于拆能力时，先补齐证据，不自拟里程碑。功能、模块、里程碑与 MVP 的约束见 [core-concepts.md](references/core-concepts.md)。
-
-## 按需读取
-
-| 时机 | 资源 |
+| 负责 | 不负责 |
 | --- | --- |
-| 确定编号、深度，写 §2 或 §4 | [core-concepts.md](references/core-concepts.md) |
-| 写作与证据取舍 | [design-principles.md](references/design-principles.md)、[受众与语言](references/audience-and-language.md) |
-| 需要示意 | [节选样例](assets/samples/mini-feature-example.md)，不作为完整终稿复制 |
-| 涉及技术决策 | [ADR 协议](../../references/sdx-adr-protocol.md)；FEATURE 的引用落 §6.2 |
-| 写后与交付前 | [质量清单](references/quality-checklist.md)；仅通过的项勾选 |
-| 排查失败 | [gotchas.md](gotchas.md)、[反模式](references/anti-patterns.md) |
-| 维护或评测技能 | [evaluation.md](references/evaluation.md) |
+| 六章 FEATURE；FR、MVP、依赖与风险 | 上游 ANALYSIS（→ sdx-analysis） |
+| §2 概览门禁后再写 FR；§6.2 链 ADR | 用户故事/详细验收规约（→ sdx-prd） |
+| 继承上游 IDEA-ID 与 §6.1 里程碑 | 自拟里程碑；公司/解决方案库写 features/ |
 
-## 校验
+## 最短路径
 
-依赖 Bash 5+、Python 3；从技能安装位置运行 [validate-feature.sh](scripts/validate-feature.sh)：
+1. [gates.md](references/gates.md) — 输入停点、概览门禁、ADR
+2. [workflow.md](references/workflow.md) — 参数、分段、校验
+3. 概念 → [core-concepts.md](references/core-concepts.md)；验收 → [quality-checklist.md](references/quality-checklist.md)
+4. 异常 → [gotchas.md](references/gotchas.md)；误用 → [anti-patterns.md](references/anti-patterns.md)
+
+## 最少输入 / 风险约束
+
+`.docsconfig` 确认 `system`/`application`；同库已共识 `ANALYSIS-{IDEA-ID}.md`；§6.1 足以拆能力；当前段。缺上游或里程碑过粗 → 停。`F` 不自动跳过概览确认。
+
+## 产出
+
+`{DOC_DIR}/features/FEATURE-{IDEA-ID}.md`；本轮确有的 `{DOC_DIR}/adr/ADR-*.md` 与 `CONTEXT.md`。模板：[feature-template.md](assets/feature-template.md)。
 
 ```bash
-bash agent/skills/sdx-feature/scripts/validate-feature.sh --file path/to/FEATURE-xxx.md
-bash agent/skills/sdx-feature/scripts/validate-feature.sh --file path/to/FEATURE-xxx.md --strict
+bash "$SKILL_DIR/scripts/validate-feature.sh" --file "$DOC_DIR/features/FEATURE-{IDEA-ID}.md" --strict
 ```
 
-不传 `--file` 时按当前工程 `.docsconfig` 扫描 `features/`。默认保留内容告警，终检用 `--strict`；具体退出码与检查边界见 [workflow.md](references/workflow.md#结构校验)。脚本不判定业务语义、上游共识或用户授权。
+## 评测 / 脚本
+
+运行时：`scripts/validate-feature.sh`（Bash 5+、Python 3）。维护：聚合 `--suite sdx-feature`。判分 [grader.md](agents/grader.md)；用例 [evals.json](evals/evals.json)。SKILL 骨架 SSOT：[skill-skeleton.md](../../references/skill-skeleton.md)。

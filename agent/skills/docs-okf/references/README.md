@@ -1,0 +1,11 @@
+# docs-okf references
+
+| 文件 | 何时读 |
+| --- | --- |
+| [workflow.md](workflow.md) | 模式步骤、命令、失败与结果 |
+| [gates.md](gates.md) | 会话停点、配置硬门禁入口 |
+| [path-resolution.md](path-resolution.md) | `.docsconfig`、bundle 覆盖、嵌套路径 |
+| [scripts.md](scripts.md) | 脚本职责、兼容入口、测试 |
+| [gotchas.md](gotchas.md) | 症状排障 |
+| [anti-patterns.md](anti-patterns.md) | 分流误用 |
+| OKF 格式与命名 | [okf-spec.md](../../../knowledge/okf-spec.md)、[naming-conventions.md](../../../knowledge/naming-conventions.md) |

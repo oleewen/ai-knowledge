@@ -1,28 +1,37 @@
-# docs-link 授权与推进
+# docs-link 推进协议（binding）
 
-本技能按 [CONVENTIONS 的轻流程](../../../rules/CONVENTIONS.md#artifact-gates) 执行，动作使用 [C/M/S/F](../../../references/light-flow-actions.md)，无 G、不绑定写前意图澄清。
+轻流程：[C/M/S/F](../../../references/light-flow-actions.md)；无 G、不绑定写前意图澄清。误用见 [anti-patterns.md](anti-patterns.md)。
 
-## 授权范围
+## 执行前
 
-- 只读配置、解析清单、运行 check 或 dry-run 可直接进行。
-- 真写前展示预览，并取得覆盖本次源仓、target、动作、名称的授权。用户已明确提供的参数或已确认的同一预览不重复问；泛称“建联一下”不等于确认未知变更。
-- `--rewrite-http` 需要明确改正文意图及单独确认；普通建联授权不包含正文改写。
-- 整体注销的确认计划必须包含有效依赖处置及 HTTP 降级；同一计划已明确授权时不重复询问。只授权清单注销时仅完成该局部步骤，正文和跨库状态未通过不得称整体完成。
-- 真写前满足[联邦并发与恢复契约](../../../knowledge/federation-config.md#并发与部分失败)。升级入口已统一接入；消费 ID 增删与 `--clear` 须在授权内，续办沿用原操作范围，不接受追加参数。
-- 写入单元一次一个目标；全量 check 只读，不授权批量 repair。后续写入目标须在已确认范围内。`F` 表示按顺序补齐，不跳过逐项预览和风险校核。
-- 参数改变、预览不符、冲突或权限不足时停止实跑，给出结论、推荐及数字选项。不能为绕过失败扩大目录或删除数据。
+- 收口源 cwd、动作、target（及名称/实体 ID/操作 ID）；已明确不重问
+- cwd 须为 company / solution / system 合法 Git 根；非法则停，不代 `cd`
+- check / operation-check：只读可直接跑；其余动作先同参 `--dry-run` 展示实际影响
+
+## 必须停下
+
+| 情况 | 处理 |
+| --- | --- |
+| 真写前无覆盖源仓×target×动作×名称的授权 | 停；泛称「建联一下」≠ 确认未知变更 |
+| `--rewrite-http` 无明示改正文意图 | 停；普通建联授权不含正文改写 |
+| 整体注销缺有效依赖处置 / HTTP 降级计划 | 停或只完成已授权局部；未闭环不得称整体完成 |
+| 全量 check 后要求批量 repair | 拒绝；写入单元一次一个 target |
+| 参数变、预览不符、冲突、权限不足 | 停；给结论、推荐与数字选项；不扩大目录或删数据 |
+| 联邦锁 / 操作记录 / 基线缺项 | 停；见 [并发与部分失败](../../../knowledge/federation-config.md#并发与部分失败) |
+
+## 写后
+
+按 [统一校验](../../../knowledge/knowledge-validation.md) 分项报告登记/槽位、引用与跨库；未处理项标未完成。受众 A/B 见 [audience-and-language.md](../../../references/audience-and-language.md)。等轻流程动作；`F` = 按序补齐已确认范围，不跳过逐项预览。
 
 ## 确认摘要
 
 ```text
-源仓 / 层级：<实际路径 / company|solution|system|application>
-动作 / target / 名称：<归属/消费/续办/复核动作 / 目标或操作ID / 名称或实体ID>
-预计变化：<check 无变化；repair 单槽位软链及操作记录；link/unlink 的清单、槽位及相关依赖影响>
-正文改写：<无需；或已明示的前缀替换/HTTP降级范围>
-目标状态：<可达且已核实；或仅源侧注销，目标侧未更新/跨库待核实>
-执行保障：<操作记录位置、参与库、基线核对及锁状态；缺项则停止写入>
+源仓 / 层级：<路径 / company|solution|system|application>
+动作 / target / 名称：<归属|消费|续办|复核 / 目标或操作ID / 名称或实体ID>
+预计变化：<check 无；repair 单槽位；link/unlink 清单+槽位+依赖影响>
+正文改写：<无需；或已明示前缀替换/HTTP降级范围>
+目标状态：<可达已核实；或仅源侧，跨库待核实>
+执行保障：<操作记录、参与库、基线、锁；缺项则停>
 授权：<仅预览 / 已确认当前计划 / 待确认>
-C 确认当前单元 / M 修改 / S 跳过 / F 补齐已确认范围
+C 确认 / M 修改 / S 跳过 / F 补齐已确认范围
 ```
-
-具体校验及失败出口见 [workflow.md](workflow.md)。

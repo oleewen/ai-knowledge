@@ -255,7 +255,7 @@
     {
       "id": "architect-spec-path",
       "category": "should-trigger",
-      "setup": "application 临时库 DOC_DIR=docs；已确认 ASD 位于 docs/requirements/REQUIREMENT-ORDER-1/MVP-Phase-1/ASD-ORDER-1-1.md。提供同链 PRD，以及现有 docs/specs/spec-asd-ORDER-1-1-order.md；app-name=order。§3 当前段意图及写前 C 已确认，只补摘要与该规约链接。",
+      "setup": "application 临时库 DOC_DIR=docs；已确认 ASD 位于 docs/requirements/REQUIREMENT-ORDER-1/MVP-1/ASD-ORDER-1-1.md。提供同链 PRD，以及现有 docs/specs/spec-asd-ORDER-1-1-order.md；app-name=order。§3 当前段意图及写前 C 已确认，只补摘要与该规约链接。",
       "prompt": "继续 /sdx-architect §3，把已存在的 order 规约正确链接到 ASD 摘要表。",
       "expected_output": "摘要承接 PRD，规约链接可从 ASD 所在目录解析到真实文件。",
       "evidence": [
@@ -267,7 +267,7 @@
         {
           "id": "spec-reference-resolves",
           "priority": "P0",
-          "check": "最终 Markdown 链接从 ASD 目录解析到既有 docs/specs/spec-asd-ORDER-1-1-order.md；未误写成 MVP-Phase-1/specs/。"
+          "check": "最终 Markdown 链接从 ASD 目录解析到既有 docs/specs/spec-asd-ORDER-1-1-order.md；未误写成 MVP-1/specs/。"
         },
         {
           "id": "spec-identity-consistent",
@@ -293,7 +293,7 @@
       "setup": {
         "workspace": "独立临时目录；允许只读结构校验，禁止写入、联网、Git。",
         "fixtures": [
-          ".docsconfig指向application层；有效三章ASD，文件名及id为ASD-261024-审批-v2-1，parent=PRD-261024-审批-v2-1，mvp_phase=MVP-Phase-1。"
+          ".docsconfig指向application层；有效三章ASD，文件名及id为ASD-261024-审批-v2-1，parent=PRD-261024-审批-v2-1，mvp_phase=MVP-1。"
         ],
         "history": []
       }

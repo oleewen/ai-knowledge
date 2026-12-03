@@ -1,6 +1,6 @@
 # ASD 片段示例
 
-> 虚构示例，只演示内容粒度；不是可通过完整校验的 ASD。假定所在位置为 `docs/requirements/REQUIREMENT-ORDER/MVP-Phase-1/ASD-ORDER-1.md`。
+> 虚构示例，只演示内容粒度；不是可通过完整校验的 ASD。假定所在位置为 `docs/requirements/REQUIREMENT-ORDER/MVP-1/ASD-ORDER-1.md`。
 
 ## 1. 设计概述
 

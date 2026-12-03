@@ -24,13 +24,14 @@
 在元库根执行：
 
 ```bash
-bash agent/skills/docs-okf/tests/run.sh
+bash agent/scripts/tests/run.sh --suite docs-okf
 bash agent/scripts/tests/okf/run.sh
 bash agent/scripts/tools/validate-link-reachable.sh
 ```
 
-- 技能测试覆盖配置门禁、真实入口的 bundle 参数、输出位置、dry-run 不写与失败停止；使用临时工程。
+- 技能测试：`tests/cases/*.sh` + `test_entrypoints.py` / `test_validation.py` / `test_artifact_safety.py` / `test_visualize_security.py`（聚合 `docs-okf` 编排；需 Bash 5+）。
 - 共享 OKF 测试覆盖解析、跨层引用、frontmatter、索引、viz 与校验器。
+- 浏览器交互：`--suite docs-okf-browser`（显式；见下节）。
 - [行为样本](../evals/evals.json) 由 [grader](../agents/grader.md) 按实际工具轨迹和产物判断；描述命中或源码字符串匹配不能替代运行证据。
 
 ## 可视化浏览器回归
@@ -40,7 +41,7 @@ bash agent/scripts/tools/validate-link-reachable.sh
 默认测试含 HTML 标题与 JSON 嵌入回归。验证浏览器交互时，按 [test_visualize_security.py](../tests/test_visualize_security.py) 的环境变量说明准备 Node.js/Playwright、Chrome 及固定版本 CDN 文件，再运行：
 
 ```bash
-OKF_BROWSER_TESTS=1 python3 -B agent/skills/docs-okf/tests/test_visualize_security.py
+bash agent/scripts/tests/run.sh --suite docs-okf-browser
 ```
 
 浏览器用本地 CDN 原始字节响应请求并验证 SRI；覆盖元数据、Markdown 危险内容、内部导航及安全降级。不要用自写空桩替代净化库。

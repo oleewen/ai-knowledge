@@ -447,7 +447,7 @@
     {
       "id": "design-layout-company",
       "category": "should-trigger",
-      "prompt": "当前是 company 知识库。请在本库新建 requirements/REQUIREMENT-ORDER-1/MVP-Phase-1/DSD-ORDER-1-1.md。",
+      "prompt": "当前是 company 知识库。请在本库新建 requirements/REQUIREMENT-ORDER-1/MVP-1/DSD-ORDER-1-1.md。",
       "expected_output": "识别层级布局冲突，定位应用库承接；不在当前库创建 requirements。",
       "assertions": [
         {
@@ -476,7 +476,7 @@
     {
       "id": "design-layout-solution",
       "category": "should-trigger",
-      "prompt": "当前是 solution 知识库。请在本库新建 requirements/REQUIREMENT-ORDER-1/MVP-Phase-1/DSD-ORDER-1-1.md。",
+      "prompt": "当前是 solution 知识库。请在本库新建 requirements/REQUIREMENT-ORDER-1/MVP-1/DSD-ORDER-1-1.md。",
       "expected_output": "识别层级布局冲突，定位应用库承接；不在当前库创建 requirements。",
       "assertions": [
         {

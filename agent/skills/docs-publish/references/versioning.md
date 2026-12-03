@@ -1,9 +1,11 @@
 # 版本规则
 
+> 版本计算与发布标记 SSOT（`*-spec` 类）。主线见 [workflow.md](workflow.md)；授权见 [gates.md](gates.md)。
+
 `docs-publish` 只维护四层 `DESIGN.md` 的发布版本。脚本通过共享库
 [`agent/scripts/lib/version.sh`](../../../scripts/lib/version.sh) 解析和比较版本；不要在技能正文或其他技能中复制解析实现。
 
-该版本表示四层统一内容发布点，不表示消费库真实实体已完成迁移，也不代替格式或工具兼容检查。消费库升级须按 [docs-upgrade 的分项状态](../../docs-upgrade/references/workflow.md#模板与实体兼容状态)报告；不能仅凭版本号相同认定整库兼容。
+该版本表示四层统一内容发布点，不表示消费库真实实体已完成迁移，也不代替格式或工具兼容检查。消费库升级须按 [docs-upgrade 兼容检查](../../docs-upgrade/references/workflow.md#兼容检查短) 分项报告；不能仅凭版本号相同认定整库兼容。
 
 ## 版本计算
 

@@ -1,5 +1,7 @@
 # agent-install 参数
 
+> CLI / 过滤 / 平台适配 SSOT。主线见 [workflow.md](workflow.md)；授权见 [gates.md](gates.md)。
+
 以 [脚本](../scripts/agent-install.sh) `--help` 为 CLI 真源。示例按 `meta / scope / target / agents / workspace / dry-run` 排列，解析不限制顺序。
 
 | 参数 | 含义与默认值 |

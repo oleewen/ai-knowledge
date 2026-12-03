@@ -1,10 +1,10 @@
 # sdx-design 工作流
 
-写作只推进已确认的当前段；纯校验直接使用 [SKILL.md](../SKILL.md#校验) 的命令。
+写作只推进已确认的当前段；纯校验直接使用 [SKILL.md](../SKILL.md#产出) 的命令，不启动写作向导。
 
 ## 输入与缺口
 
-先读 `.docsconfig`，按 [knowledge-type-modes.md](knowledge-type-modes.md) 确认应用文档根。定位同一需求链的 PRD、ASD/spec-asd 和现有 DSD；只加载当前段涉及的章节。ANALYSIS、knowledge、代码与 ADR 按追溯缺口补读。
+先读 `.docsconfig`，按 [类型落点](core-concepts.md#knowledge_type-与-dsd) 确认应用文档根。定位同一需求链的 PRD、ASD/spec-asd 和现有 DSD；只加载当前段涉及的章节。ANALYSIS、knowledge、代码与 ADR 按追溯缺口补读。
 
 中央 ASD/spec-asd 的路径、模糊匹配、parent 兜底、SHA-256 基线与 HTTP 来源链接统一遵循 [只读消费契约](central-spec-source.md)。
 
@@ -36,14 +36,14 @@
 
 1. 参数收口后，新文档按 [dsd-template.md](../assets/dsd-template.md) 建立 frontmatter、§1–§3 与必要表头；未写内容标为待补充。已有 DSD 原地修改，不重建或覆盖已确认内容。
 2. 按 [gates.md](gates.md) 与 [意图澄清契约](../../../references/intent-clarify.md) 收口当前段；骨架不代替正文写前确认。
-3. 依 [design-principles.md](design-principles.md) 写入。出现两条以上真实实现路径时，给出与当前段相关的取舍，确认后记录 DD；不为凑数量虚构方案。
+3. 依 [core-concepts.md](core-concepts.md) 写入。出现两条以上真实实现路径时，给出与当前段相关的取舍，确认后记录 DD；不为凑数量虚构方案。
 4. 写后按下表烤干。动作、`F` 批确认、语义停问和前文重开遵循 [单元推进协议](../../../references/unit-cycle-protocol.md)。
 
 ## 写后默认表
 
 | 对象 | 默认 | 必须停下的情况 |
 | --- | --- | --- |
-| 当前章节或 §2 单个设计块 | 必须自动烤干，含 [受众质检](audience-and-language.md) A/B/C/E | 接口语义、模型、事务/幂等、归属、非功能取舍或上游前提需变更；影响已确认前文 |
+| 当前章节或 §2 单个设计块 | 必须自动烤干，含 [受众质检](quality-checklist.md#受众要点) A/B/C/E | 接口语义、模型、事务/幂等、归属、非功能取舍或上游前提需变更；影响已确认前文 |
 
 按 [grilling-skill.md](../../../references/grilling-skill.md) 检查缺口；修订后执行协议内 simplify 遍。收敛后给 `C/M/G/F` 等待选择。
 

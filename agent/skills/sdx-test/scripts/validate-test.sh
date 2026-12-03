@@ -329,7 +329,7 @@ validate_file() {
       suffix = substr(expected_id, 5)
       phase = expected_id
       sub(/^.*-/, "", phase)
-      if (values["mvp_phase"] != "MVP-Phase-" phase) fail("mvp_phase 应为 MVP-Phase-" phase)
+      if (values["mvp_phase"] != "MVP-" phase) fail("mvp_phase 应为 MVP-" phase)
       if (reference_id(values["parent"]) != "PRD-" suffix) fail("parent 应引用 PRD-" suffix)
       require_heading(2, "1. 概述")
       require_heading(2, "2. 测试用例")

@@ -1,12 +1,11 @@
-# references 索引
+# docs-upgrade references
 
-从 [SKILL.md](../SKILL.md) 按当前工作下钻；同一规则只在下列对应文件维护。
-
-| 文件 | 唯一职责 |
+| 文件 | 何时读 |
 | --- | --- |
-| [parameters.md](parameters.md) | 输入、指定路径规范化与两侧并集 |
-| [workflow.md](workflow.md) | 源解析、发布快照、执行、备份与版本推进 |
-| [merge-rules.md](merge-rules.md) | 分类、实例判定、正文重填与未落位写法 |
-| [gates.md](gates.md) | 确认时机、C/M/S/F、未落位三档策略 |
-
-异常定位见 [gotchas.md](../gotchas.md)，评测见 [grader.md](../agents/grader.md)。
+| [workflow.md](workflow.md) | 源解析、版本、整树/指定路径主线、脚本调用、兼容门禁 |
+| [gates.md](gates.md) | 写前确认、C/M/S/F、未落位三档、写后停顿 |
+| [parameters.md](parameters.md) | 输入与指定路径展开 |
+| [merge-rules.md](merge-rules.md) | 分类、实例判定、重填与未落位写法 |
+| [gotchas.md](gotchas.md) | 已出现症状排障 |
+| [anti-patterns.md](anti-patterns.md) | 误用假设与分流 |
+| [evaluation.md](evaluation.md) | 评测如何跑 |

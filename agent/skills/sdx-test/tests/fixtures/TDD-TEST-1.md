@@ -8,7 +8,7 @@ updated: "2026-10-22"
 author: "quality-engineer"
 reviewers: []
 parent: "PRD-TEST-1"
-mvp_phase: "MVP-Phase-1"
+mvp_phase: "MVP-1"
 ---
 
 # 测试设计样本

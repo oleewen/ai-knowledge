@@ -1,13 +1,12 @@
-# docs-merge 参考索引
+# docs-merge references
 
-从 [SKILL.md](../SKILL.md) 进入；只加载当前任务需要的资料。
-
-| 需要解决的问题 | 真源 |
+| 文件 | 何时读 |
 | --- | --- |
-| 输入后如何推进、何时预览或写入 | [workflow.md](workflow.md) |
-| 当前单元、确认有效性、失败停顿 | [gates.md](gates.md) |
-| 切块、落位、去重、清点、逐项确认与写回 | [merge-spec.md](merge-spec.md) |
-| 名词含义、取舍依据 | [core-concepts.md](core-concepts.md)、[design-principles.md](design-principles.md) |
-| 发现操作异常或流程误用 | [gotchas.md](../gotchas.md)、[anti-patterns.md](anti-patterns.md) |
-| 交付是否可接受 | [quality-checklist.md](quality-checklist.md)、[audience-and-language.md](audience-and-language.md) |
-| 验证技能是否按预期执行 | [evaluation.md](evaluation.md)、[grader.md](../agents/grader.md)、[analyzer.md](../agents/analyzer.md) |
+| [workflow.md](workflow.md) | 参数、执行顺序、写后默认表 |
+| [gates.md](gates.md) | 单元、授权、停顿 |
+| [merge-spec.md](merge-spec.md) | 切块、落位、去重、逐项确认、落盘 |
+| [core-concepts.md](core-concepts.md) | 术语与设计原则 |
+| [quality-checklist.md](quality-checklist.md) | 勾选验收 + 受众差额 |
+| [gotchas.md](gotchas.md) | 症状排障 |
+| [anti-patterns.md](anti-patterns.md) | 分流误用 |
+| [evaluation.md](evaluation.md) | 维护评测 |

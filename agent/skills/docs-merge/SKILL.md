@@ -2,38 +2,44 @@
 name: docs-merge
 description: >
   将源文件或内联文本合入已存在 Markdown 的 H2/H3 章节。
-  用于 /docs-merge、把材料合并进文档、合入指定章节及处理章节合并冲突。
-  overview 第三列关键词提炼用 docs-extract；正文精简用 docs-simplify；术语替换用 docs-revise。
+  触发：/docs-merge、把材料合并进文档、合入指定章节及处理章节合并冲突。
+  分流：overview 第三列关键词提炼 → docs-extract；正文精简 → docs-simplify；术语替换 → docs-revise。
+  约束：源只读；不新建目标；逐项确认后写前 C；dry-run 授权≠正式写入。
 ---
 
 # docs-merge
 
 将材料放进目标文档合适的章节，只写经过确认的增量。
 
-## 输入与边界
+## 边界
 
-`/docs-merge <source> <target> [--dry-run]`
-
-`source` 为文件或内联文本，`target` 为一个已存在的 `.md`。明确的位置参数按顺序解析；缺参或语义冲突才询问。源只读；本技能不新建目标文件。
-
-## 核心约束
-
-- 先公布新增、更新和未落位清单，再逐项确认；每项给预览、推荐和选项，答完当前项才问下一项。冲突在该项内逐条解决。
-- 正式写入须落位明确、写前 `C` 和逐项决议齐备；仅将已采纳项一次写回。完全重复的内容不算更新。
-- `--dry-run` 只预览；转正式须重新取得正式写入的写前 `C`，不能沿用预览授权。两种模式均须烤干并停等用户动作。
-- 写前复核源、目标与计划基线一致；有变化则重新核对受影响项，保留他人修改。
-
-## 按需读取
-
-| 时机 | 读取 |
+| 负责 | 不负责 |
 | --- | --- |
-| 开始执行 | [workflow.md](references/workflow.md)：顺序；[gates.md](references/gates.md)：授权与共享协议 |
-| 切块、落位、清点、决策或写入 | [merge-spec.md](references/merge-spec.md)：合入规则唯一真源 |
-| 目标属于四层业务 knowledge | [knowledge-governance.md](../../knowledge/knowledge-governance.md) 的「业务 knowledge 引用边界」 |
-| 预览或写入后 | [quality-checklist.md](references/quality-checklist.md)、[audience-and-language.md](references/audience-and-language.md) |
-| 排查误用或理解术语 | [参考索引](references/README.md)、[gotchas.md](gotchas.md) |
-| 维护技能、运行评测 | [evaluation.md](references/evaluation.md)、[grader.md](agents/grader.md) |
+| `<source> <target> [--dry-run]`；按 H2/H3 落位合入；逐项确认冲突 | overview 第三列提炼（→ docs-extract） |
+| 新增/更新清单；一次写回已采纳项；源只读 | 正文精简（→ docs-simplify）；术语链替换（→ docs-revise） |
+| 基线复核与并发保护 | 新建目标文件；完全重复内容当更新；边确认边写 |
 
-## 交付
+明确位置参数按顺序解析；缺参或语义冲突才问。仅目标文件名含 overview 不构成分流依据。
 
-预览交付合入计划与变更清单；正式交付目标差异、采纳/跳过结果及验证证据。无增量时报告无变更。评测工具只用于验证技能，不代替语义落位和用户决策。
+## 最短路径
+
+1. [gates.md](references/gates.md) — 单元、授权、停顿
+2. [workflow.md](references/workflow.md) — 参数、执行顺序、写后默认表
+3. [merge-spec.md](references/merge-spec.md) — 切块、落位、去重、逐项确认、落盘
+4. 验收 → [quality-checklist.md](references/quality-checklist.md)；异常 → [gotchas.md](references/gotchas.md)；误用 → [anti-patterns.md](references/anti-patterns.md)
+
+## 最少输入 / 风险约束
+
+收口 source、已存在单个 `.md` target、正式或 `--dry-run`。正式写入须落位明确、写前 `C` 与逐项决议齐备。dry-run 转正式须重新取得正式写前 `C`。写前复核源/目标与计划基线一致。
+
+## 产出
+
+预览：合入计划与变更清单。正式：目标差异、采纳/跳过结果及验证证据。无增量时报告无变更。
+
+```text
+/docs-merge ./notes/snippet.md ./docs/guide.md --dry-run
+```
+
+## 评测
+
+用例 [evals.json](evals/evals.json)；判分 [grader.md](agents/grader.md)；跑法 [evaluation.md](references/evaluation.md)。维护：`python3 -B -m unittest discover -s tests -v`（技能目录内）。无运行时 scripts。

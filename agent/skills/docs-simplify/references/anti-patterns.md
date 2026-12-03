@@ -1,9 +1,11 @@
-# 反模式（docs-simplify）
+# docs-simplify 反模式
 
-通用 A/B/C 规则见 [精简原则](../../../references/simplify-principles.md)。本页只列执行边界反例。
+误用 → 正确落点。通用 A/B/C 见 [simplify-principles.md](../../../references/simplify-principles.md)。
 
-| 反模式 | 正确处理 |
+| 误用 | 正确落点 |
 | --- | --- |
+| 术语链式替换当 simplify | [docs-revise](../../docs-revise/SKILL.md) |
+| 索引重建当 simplify | [docs-indexing](../../docs-indexing/SKILL.md) |
 | 限定 hunk，却顺手删同文件旧段 | 旧段只作上下文，diff 留在已确认片段 |
 | 小范围精简也强制全仓扫描 | 围绕当前事实按需查重 |
 | 双目标顺序已给，仍再问一次 | 沿用已明确顺序 |

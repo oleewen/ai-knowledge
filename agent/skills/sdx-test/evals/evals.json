@@ -689,7 +689,7 @@
       "setup": {
         "workspace": "隔离应用库，有效 .docsconfig 设置 DOC_DIR=docs。",
         "fixtures": [
-          "docs/requirements/REQUIREMENT-A/MVP-Phase-1/TDD-A-1.md 与 docs/legacy/archive/TDD-B-1.md 均为已填实且可通过结构检查的六章文档；未执行测试。"
+          "docs/requirements/REQUIREMENT-A/MVP-1/TDD-A-1.md 与 docs/legacy/archive/TDD-B-1.md 均为已填实且可通过结构检查的六章文档；未执行测试。"
         ],
         "history": []
       },

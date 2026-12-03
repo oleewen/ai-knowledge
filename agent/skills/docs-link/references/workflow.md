@@ -1,8 +1,8 @@
 # docs-link 工作流
 
-当前单元与授权见 [gates.md](gates.md)。脚本 `--help` 给出完整 CLI；以下说明影响执行决策的语义。
+停点与授权见 [gates.md](gates.md)；误用见 [anti-patterns.md](anti-patterns.md)。脚本 `--help` 给完整 CLI；以下只写影响执行决策的语义。
 
-先区分归属与消费：归属动作处理 parent/child，dependency 动作处理单边消费定位；并发及恢复契约见[联邦规范](../../../knowledge/federation-config.md)。消费登记不创建 child 或槽位。
+先区分归属与消费：归属处理 parent/child；dependency 处理单边消费定位；并发与恢复见 [联邦规范](../../../knowledge/federation-config.md)。消费登记不创建 child 或槽位。
 
 ## 归属动作的解析与预检
 
@@ -47,7 +47,7 @@
 - **失联 unlink**：目标路径、配置或清单缺失时，可在授权内按已登记 identity 处理源侧并移除槽位；明确标记“目标侧未更新、跨库待核实”，不称注销完成。目标配置存在但无效时停止，不假定其失联。此例外不适用于 check/repair。
 - **中途失败**：保留实际状态并更新操作记录；重新核对两侧、槽位和正文后才续办未完成步骤，具体规则只在[联邦规范](../../../knowledge/federation-config.md#并发与部分失败)维护。不盲目重试或回滚；repair 建链失败也须报告未完成项。
 
-不自动迁移旧格式、不删除真实槽位目录。环境与兼容问题见 [gotchas.md](../gotchas.md)。
+不自动迁移旧格式、不删除真实槽位目录。环境与兼容问题见 [gotchas.md](gotchas.md)。
 
 ## 消费登记与续办
 

@@ -1,5 +1,7 @@
 # skill-upgrade 参数与 CLI 能力
 
+> 会话参数与 CLI 核实 SSOT。主线见 [workflow.md](workflow.md)；授权见 [gates.md](gates.md)。
+
 以下为会话参数，不是脚本选项；不得原样传给 `npx skills`。
 
 | 参数 | 默认 | 含义 |

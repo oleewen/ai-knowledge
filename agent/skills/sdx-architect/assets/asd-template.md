@@ -8,7 +8,7 @@ updated: "{YYYY-MM-DD}"
 author: "architect"
 reviewers: []
 parent: "PRD-{IDEA-ID}-{N}"
-mvp_phase: "MVP-Phase-{N}"
+mvp_phase: "MVP-{N}"
 tags: ["ASD"]
 ---
 
@@ -26,7 +26,7 @@ tags: ["ASD"]
 
 - 关联产品需求：`./PRD-{IDEA-ID}-{N}.md`
 - 关联需求分析（可选，读取后填写）：`../../../analysis/ANALYSIS-{IDEA-ID}.md`
-- MVP阶段：MVP-Phase-{N}
+- MVP阶段：MVP-{N}
 - 设计目标：{本阶段要达成的架构结果及对应需求 ID}
 
 ### 1.2 设计约束
@@ -132,7 +132,7 @@ erDiagram
 ### 3.1 需求规约摘要
 
 <!-- 摘要足以评审能力边界、需求 ID 和协议口径；实现正文交由应用库 DSD。 -->
-<!-- `{app-name}` 使用 a-z0-9._-，对齐 knowledge-links.yaml。以下相对路径以本模板约定的 MVP-Phase 目录为起点。 -->
+<!-- `{app-name}` 使用 a-z0-9._-，对齐 knowledge-links.yaml。以下相对路径以本模板约定的 MVP 目录为起点。 -->
 <!-- 写入终稿时，将已核实存在的 PRD/规约路径转为可点链接；模板占位与待建路径不伪装成有效链接。 -->
 
 | 应用 | 规约文件 | 规约描述 |

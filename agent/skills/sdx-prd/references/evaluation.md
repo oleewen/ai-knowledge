@@ -7,10 +7,10 @@
 从仓库根执行：
 
 ```bash
-bash agent/skills/sdx-prd/tests/run.sh
+bash agent/scripts/tests/run.sh --suite sdx-prd
 ```
 
-此命令运行确定性的校验器测试，不会执行自然语言用例。校验器入口为 `bash agent/skills/sdx-prd/scripts/validate-prd.sh --file <PRD路径>`，依赖 Python 3.8+；参数以 `--help` 为准。
+此命令运行确定性的校验器测试（`tests/test_validate_prd.py`），不会执行自然语言用例。校验器入口为 `bash agent/skills/sdx-prd/scripts/validate-prd.sh --file <PRD路径>`，依赖 Python 3.8+；参数以 `--help` 为准。
 
 | 退出码 | 解读 |
 | --- | --- |

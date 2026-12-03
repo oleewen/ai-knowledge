@@ -1,6 +1,6 @@
 # docs-okf 工作流
 
-先收口目标工程、`refresh` / `validate` / `viz` / `dry-run` 模式及可选 bundle。用户已明确的参数不重复询问；解析规则见 [path-resolution.md](path-resolution.md)。
+先收口目标工程、`refresh` / `validate` / `viz` / `dry-run` 模式及可选 bundle。用户已明确的参数不重复询问。停点见 [gates.md](gates.md)；解析规则见 [path-resolution.md](path-resolution.md)。
 
 验收遵守[统一校验规范](../../../knowledge/knowledge-validation.md)：明确逻辑层、文档根、范围完整性、规则与源快照、身份上下文，分别报告结构、确定性关系、必需引用及事实真实性。`okf-validate.sh` 已接入统一核心并保留根索引检查；下列命令只证明各自实际覆盖项。MS/API 完整身份与只读消费派生已接入；事实核验及范围未覆盖项明确标记，不把退出 0 当作全量合规。元库 `validate` / `refresh` 须同时传 `--layer <逻辑层> --bundle <文档根>`。
 

@@ -12,6 +12,10 @@
 
 路由用例不要求完成下游技能的全部任务。评估写入的用例则不能只测“模型说会怎么做”。一次样本只证明该次观察；如比较修订效果，使用相同输入与授权重跑，不复用旧版本结果。
 
+## 脚本回归
+
+从仓库根：`bash agent/scripts/tests/run.sh --suite sdx-feature`。不执行自然语言行为用例。
+
 ## 夹具规格
 
 用例中的 ID 以其 `authorization` / prompt 为准。未点名时用 `CRM-01`。默认 `KNOWLEDGE_TYPE=application`、`DOC_DIR=application`。所有内容均为测试材料，不代表真实业务事实。

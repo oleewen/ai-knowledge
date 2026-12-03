@@ -1,6 +1,6 @@
 # sdx-prd 工作流
 
-写作使用 [gates.md](gates.md) 绑定的段落协议。先定位目标和上游，再按用户请求选择操作。
+停点见 [gates.md](gates.md)；误用见 [anti-patterns.md](anti-patterns.md)。先定位目标和上游，再按用户请求选择操作。
 
 ## 定位目标库
 
@@ -21,7 +21,7 @@
 | 参数 | 确定方式 |
 | --- | --- |
 | 上游与 IDEA-ID | 读取已共识 `FEATURE-{IDEA-ID}.md`，核实本 MVP 的 FR、BR、优先级与排除范围 |
-| `N` / `MVP-Phase-{N}` | 对齐 FEATURE 的阶段划分；多阶段不能自行选定 |
+| `N` / `MVP-{N}` | 对齐 FEATURE 的阶段划分；多阶段不能自行选定 |
 | 标题、当前段 | 用户指定优先；新建默认从 §1 开始 |
 | `depth` | 默认 `standard`；`quick` 聚焦补段，`deep` 深化流程、异常与验收，不扩大 MVP |
 | 操作与路径 | 新建、局部修订、显式重开或只读评审；核实实际目标文件及已有内容 |
@@ -30,7 +30,7 @@
 
 ## 产物路径
 
-`{DOC_DIR}/requirements/REQUIREMENT-{IDEA-ID}/MVP-Phase-{N}/PRD-{IDEA-ID}-{N}.md`
+`{DOC_DIR}/requirements/REQUIREMENT-{IDEA-ID}/MVP-{N}/PRD-{IDEA-ID}-{N}.md`
 
 `id`、`parent`、`mvp_phase` 的对应关系见 [core-concepts.md](core-concepts.md)。目录不存在时仅创建已授权的目标目录。
 
@@ -75,6 +75,6 @@
 | `1` | 文档结构错误，须修正后重跑 |
 | `2` | 参数、环境或读取失败，尚未完成校验 |
 
-校验文首必需字段、身份一致性、十一章与关键小节的存在和顺序；忽略引用、代码块中的伪标题。文件位于标准 `REQUIREMENT-*/MVP-Phase-*` 目录时核对目录身份；自由路径仅校验文件与元数据。
+校验文首必需字段、身份一致性、十一章与关键小节的存在和顺序；忽略引用、代码块中的伪标题。文件位于标准 `REQUIREMENT-*/MVP-*` 目录时核对目录身份；自由路径仅校验文件与元数据。
 
 frontmatter 仅支持模板所用的顶层标量与 `reviewers` 字符串列表，不是通用 YAML 解析器。内容告警提示人工复核；脚本不能证明 FEATURE 存在或已共识、FR 覆盖完整、验收可测、Mermaid 可渲染或用户已批准。

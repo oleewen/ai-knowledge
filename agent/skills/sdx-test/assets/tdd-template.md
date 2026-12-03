@@ -8,7 +8,7 @@ updated: "{YYYY-MM-DD}"
 author: "quality-engineer"
 reviewers: []
 parent: "PRD-{IDEA-ID}-{N}"
-mvp_phase: "MVP-Phase-{N}"
+mvp_phase: "MVP-{N}"
 tags: []
 ---
 
@@ -26,7 +26,7 @@ tags: []
 - 产品需求：{同链 PRD 的真实路径及相关 US/FR/BR}
 - 详细设计：{相关 DSD 路径及章节；未提供则说明缺口}
 - 架构设计：{相关 ASD/概要规约；未使用则说明不适用}
-- MVP 阶段：MVP-Phase-{N}
+- MVP 阶段：MVP-{N}
 - 测试目标：{本次需验证的行为、风险与质量要求}
 
 ### 1.2 测试范围

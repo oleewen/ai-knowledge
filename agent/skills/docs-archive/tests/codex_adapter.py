@@ -27,11 +27,11 @@ from run_evals import (EvalError, ROOT, interrupt_on_termination, nonempty, pars
 # An explicit snapshot, not recursive link traversal: evaluation answers and
 # grading instructions must never enter the executor's model context.
 RUNTIME_FILES = (
-    "SKILL.md", "gotchas.md", "assets/archive-template.md",
+    "SKILL.md", "assets/archive-template.md",
     "references/workflow.md", "references/gates.md",
-    "references/core-concepts.md", "references/design-principles.md",
+    "references/core-concepts.md", "references/gotchas.md",
     "references/anti-patterns.md", "references/quality-checklist.md",
-    "references/audience-and-language.md", "references/links-and-index.md",
+    "references/links-and-index.md",
     "../../references/intent-clarify.md", "../../references/unit-cycle-protocol.md",
     "../../references/grilling-skill.md", "../../references/audience-and-language.md",
     "../../references/workflow-routing.md", "../../references/todo-protocol.md",

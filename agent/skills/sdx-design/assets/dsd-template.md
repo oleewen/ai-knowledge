@@ -9,7 +9,7 @@ author: "architect"
 reviewers: []
 parent: "PRD-{IDEA-ID}-{N}"
 architecture_ref: "{主 ASD/spec-asd 的 Git HTTP 文件链接}"
-mvp_phase: "MVP-Phase-{N}"
+mvp_phase: "MVP-{N}"
 tags: ["DSD"]
 ---
 
@@ -33,7 +33,7 @@ tags: ["DSD"]
 - 关联需求分析：{ANALYSIS 的真实路径；缺失则说明影响}
 - 关联产品需求：{PRD 的真实路径}
 - 架构设计说明书 / 概要需求规约：{ASD 和/或 spec-asd 的 Git HTTP 文件链接与章节}
-- MVP 阶段：MVP-Phase-{N}
+- MVP 阶段：MVP-{N}
 - 本次设计目标：{目标与范围；若摘要承接 ASD，说明差异}
 
 <!-- 中央来源逐份记录；SHA-256 对确认时原始文件字节计算。HTTP 仅用于定位，不证明与基线相同。

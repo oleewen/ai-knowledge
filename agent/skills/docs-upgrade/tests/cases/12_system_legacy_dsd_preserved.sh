@@ -11,7 +11,7 @@ DOCS_DIR="$PROJECT_DIR/docs"
 SOURCE_ROOT="$(cd "$DOCS_UPGRADE_SKILL_DIR/../../.." && pwd)"
 META_ROOT="$TMP_DIR/meta"
 OUT_FILE="$TMP_DIR/output"
-LEGACY_REL='requirements/REQUIREMENT-EXAMPLE/MVP-Phase-1/DSD-EXAMPLE-1.md'
+LEGACY_REL='requirements/REQUIREMENT-EXAMPLE/MVP-1/DSD-EXAMPLE-1.md'
 mkdir -p "$(dirname "$DOCS_DIR/$LEGACY_REL")"
 # 非 Git 模板快照用于测试当前工作树；Git 元库按设计只读取已提交的 HEAD。
 mkdir -p "$META_ROOT"

@@ -1,14 +1,15 @@
-# 反模式与纠正
+# docs-distill 反模式
 
-| 反模式 | 纠正 |
+误用 → 正确落点。症状见 [gotchas.md](gotchas.md)。
+
+| 误用 | 正确落点 |
 | --- | --- |
-| 参数未收口就写盘或预览 | 先核实 `DOC_DIR`、知识层、`--name`、模式和单一目标 |
-| 未授权正式写入 | 核对写前授权；明确的只读请求不要求额外确认 |
-| 从正文猜职责或粒度 | 只读 `knowledge-governance`、目标表行、`knowledge-layout`、槽位 README |
-| 契约缺失或冲突仍继续 | 硬停，给数字选项；结论先落盘 |
-| 把非槽位资料当蒸馏源 | 转 `docs-extract`；归档转 `docs-archive` |
-| 仍使用 `--since` 或写 `DISTILL-LOG` | 拒绝该路径；模式恒为全量 |
-| 槽位空、挂载失效或缺 README 仍写 | 停，先补联邦挂载与契约 |
-| 把槽位原文、OpenAPI、整段 DDL 塞入第三列 | 按目标层表行提炼能力摘要 |
-| 已覆盖要点再次复制 | 读目标知识正文去重，旧第三列不能单独证明已归档 |
-| 新建 overview 只改文件名 | 同步替换标题中的 `{NAME}` |
+| 非槽位资料当蒸馏源 | [docs-extract](../../docs-extract/SKILL.md) |
+| overview 归档当 distill | [docs-archive](../../docs-archive/SKILL.md) |
+| 索引重建当 distill | [docs-indexing](../../docs-indexing/SKILL.md) |
+| 参数未收口就写盘或预览 | 先核实 DOC_DIR、知识层、`--name`、模式与单一目标 — [gates](gates.md) |
+| 从正文猜职责或粒度 | 只读 governance、目标表行、layout、槽位 README — [scope-clarity](scope-clarity.md) |
+| 契约缺失/冲突仍继续 | 硬停，给数字选项；结论先落盘 |
+| 仍使用 `--since` 或写 `DISTILL-LOG` | 拒绝；模式恒为全量 |
+| 槽位空/挂载失效仍写 | 停，先补联邦挂载 |
+| 已覆盖要点再次复制 | 读目标知识正文去重；旧第三列不能单独证明已归档 |

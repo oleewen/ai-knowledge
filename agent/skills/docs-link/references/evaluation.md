@@ -2,15 +2,15 @@
 
 **分开报告结构校验、脚本回归和 Agent 行为。** 任一层通过都不能替代另外两层；没有执行轨迹的行为场景记为 `not_run`。
 
-既有 link/unlink 已执行范围见 [验收记录](../evals/results.md)，新增 check/repair 见 [维护验收记录](../evals/maintenance-results.md)。两者分开报告；未跑的行为场景记 `not_run`。
+既有 link/unlink 已执行范围见 [验收记录](../../../.output/docs-link/results.md)，新增 check/repair 见 [维护验收记录](../../../.output/docs-link/maintenance-results.md)。两者分开报告；未跑的行为场景记 `not_run`。
 
 ## 可重复的脚本回归
 
 从元库根运行，`bash` 须为 Bash 5+；macOS 可指定 `/opt/homebrew/bin/bash`。依赖 Git、Python 3、rg，不需要网络或远端凭证。
 
 ```bash
-bash agent/skills/docs-link/tests/run.sh
-bash agent/scripts/tests/federation-write/run.sh
+bash agent/scripts/tests/run.sh --suite docs-link
+bash agent/scripts/tests/run.sh --suite federation-write
 ```
 
 用例自建临时 Git 仓、Agent configs 和清单；只读复用共享库，不写元库 `agent/configs` 或全局配置。断言检查实际文件、软链、退出状态与用户可见计划，不 grep 生产源码。路径边界、check 与 dry-run 用前后快照核对。维护场景还须比较两侧清单、正文、槽位 readlink/lstat、HEAD、分支、Git index 内容与 mtime、FETCH_HEAD 及未选槽位；用隔离的 Git 包装器记录并拒绝网络/写入命令，证明没有远端访问或 Git 变更。
@@ -49,7 +49,7 @@ bash agent/scripts/tests/federation-write/run.sh
 | dirty/detached | 可检查/修复，用户改动、分支及全部 Git 元数据不变 |
 | CLI 与执行失败 | 四动作冲突、repair 缺目标、非 link 名称/改正文旗标均拒绝；注入槽位目录不可写失败须非零并保留失败证据 |
 
-可重复执行的完整回归仍使用上节 `tests/run.sh`；行为评测按下节执行，不从回归成功推断 Agent 行为已通过。
+可重复执行的完整回归仍用上节聚合套件；行为评测按下节执行，不从回归成功推断 Agent 行为已通过。
 
 ## Agent 行为评测
 

@@ -130,7 +130,7 @@ validate_metadata() {
   fi
   if [[ "$basename" =~ ^ASD-(.+)-([0-9]+)\.md$ ]]; then
     expected_parent="PRD-${BASH_REMATCH[1]}-${BASH_REMATCH[2]}"
-    phase="MVP-Phase-${BASH_REMATCH[2]}"
+    phase="MVP-${BASH_REMATCH[2]}"
     if [[ -n "${values[parent]:-}" && "${values[parent]}" != "$expected_parent" ]]; then
       warn "${basename}: parent 应为 ${expected_parent}，实际 ${values[parent]}"
     fi
