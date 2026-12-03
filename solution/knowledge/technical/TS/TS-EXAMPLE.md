@@ -23,7 +23,3 @@ layer_scope: solution
 ## 详细说明
 
 - 方案级技术服务选用；implements_to 公司 TPL。
-
-## 依据与证据
-
-[../chapters/technical-overview.md](../chapters/technical-overview.md)（示例）

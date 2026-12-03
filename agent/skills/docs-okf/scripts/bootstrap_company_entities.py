@@ -41,9 +41,7 @@ layer_scope: company
 
 - 演示公司级 BD；支撑 VC，并下挂 BSD-L1。
 
-## 依据与证据
 
-[business-domain-division.md](../../chapters/business-domain-division.md)（示例）
 """,
     ),
     (
@@ -74,9 +72,7 @@ layer_scope: company
 - level: 1
 - 公司层 BSD-L1；挂 BD；由 BL 一对一映射；maps_to CAP。
 
-## 依据与证据
 
-[business-domain-division.md](../../chapters/business-domain-division.md#业务子域)（示例）
 """,
     ),
     (
@@ -105,9 +101,7 @@ layer_scope: company
 
 - 演示公司级 VC；由 BD 支撑，并由 CAP 实现。
 
-## 依据与证据
 
-[business-value-chain.md](../chapters/business-value-chain.md)（示例）
 """,
     ),
     (
@@ -136,9 +130,7 @@ layer_scope: company
 
 - 演示公司级 CAP；实现 VC；由 BSD-L1 一对一映射。
 
-## 依据与证据
 
-[business-capability.md](../chapters/business-capability.md)（示例）
 """,
     ),
     (
@@ -166,9 +158,7 @@ layer_scope: company
 
 - 演示公司级 BL；无 parent；与 BSD-L1 一对一映射。
 
-## 依据与证据
 
-[../chapters/business-roles-and-organization.md](../chapters/business-roles-and-organization.md)（示例）
 """,
     ),
     (
@@ -196,9 +186,7 @@ layer_scope: company
 
 - 演示公司级 TPL 结构。
 
-## 依据与证据
 
-[../chapters/technical-overview.md](../chapters/technical-overview.md)（示例）
 """,
     ),
 ]

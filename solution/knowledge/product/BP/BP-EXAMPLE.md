@@ -24,7 +24,3 @@ layer_scope: solution
 ## 详细说明
 
 - 一个 SLN 一条业务流程；implements_to SLN。
-
-## 依据与证据
-
-[../chapters/product-architecture.md](../chapters/product-architecture.md#业务流程)（示例）

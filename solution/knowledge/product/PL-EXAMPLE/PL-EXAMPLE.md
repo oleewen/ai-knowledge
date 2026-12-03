@@ -24,7 +24,3 @@ layer_scope: solution
 ## 详细说明
 
 - 产品线；解决方案首次定义；maps_to BL 一对一。
-
-## 依据与证据
-
-[../chapters/product-line.md](../chapters/product-line.md)（示例）

@@ -56,11 +56,11 @@
 
 身份与物理路径分开：限定身份不是 href，目录名不能替代归属证据；完整身份到已有文件须核对台账。共享解析器已支持限定身份与新 API 落点；新建须传已核实的 APP/MS 宿主链，不能把完整身份直接当路径。旧落点只读兼容；实际迁移另核范围与授权。
 
-### 来源依据
+### 来源核对
 
-实体依据只写正文「来源身份」行，且引用不得越出 `{DOC_DIR}/knowledge/`，见 [知识证据](../knowledge/knowledge-evidence.md)、[引用规范](../knowledge/knowledge-reference-rules.md)。联邦写入不另建操作日志，见 [联邦配置](../knowledge/federation-config.md)。Profile 契约见 [Profile v2](../knowledge/knowledge-profile-v2.md)。
+实体正文不写「来源身份」或 `## 依据与证据`（[ADR-001](../knowledge/adr/ADR-001-remove-source-identity-and-evidence-section.md)）。来源位置与版本在 distill/archive 等过程材料核对，见 [knowledge-evidence.md](../knowledge/knowledge-evidence.md)。业务 `knowledge/**` 内 Markdown 链仍须遵守 [引用规范](../knowledge/knowledge-reference-rules.md)。联邦写入不另建操作日志，见 [联邦配置](../knowledge/federation-config.md)。Profile 契约见 [Profile v2](../knowledge/knowledge-profile-v2.md)。
 
-元库按被处理层使用 `company|solution|system|application` 文档根，不把本仓 `.docsconfig` 的默认层当作所有对象的落点。TODO 仅记录开放动作，不能替代正文来源身份。
+元库按被处理层使用 `company|solution|system|application` 文档根，不把本仓 `.docsconfig` 的默认层当作所有对象的落点。TODO 仅记录开放动作，不能替代过程来源核对。
 
 ## overview
 

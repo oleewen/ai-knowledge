@@ -69,15 +69,3 @@ grep -Fq 'name: "sln-foo"' "$COMPANY/docs/knowledge-links.yaml" \
 
 mkdir -p "$(dirname "$STUB")"
 cat >"$STUB" <<EOF
-## 依据与证据
-
-- 上游：[BD-EXAMPLE]($HREF)
-- 其它：保留
-EOF
-
-if run_unlink >"$TMP_DIR/unlink.out" 2>&1; then fail '未授权 HTTP 降级不能注销'; fi
-assert_contains 'downgrade-http' "$TMP_DIR/unlink.out"
-assert_contains 'type: parent' "$SOLUTION/docs/knowledge-links.yaml"
-assert_contains 'name: "sln-foo"' "$COMPANY/docs/knowledge-links.yaml"
-assert_contains "$HREF" "$STUB"
-pass '注销需要显式 HTTP 降级计划，未授权时保持清单和正文'

@@ -49,9 +49,9 @@
 
 升级报告须分列：模板对齐、真实实体兼容、跨库兼容（外库不可读 → 待核实）。模板可先报已对齐；实体或跨库未过 → 整单未闭环。指定路径只报已检查范围。需实体迁移 → 列影响交 docs-build 等所属流程；无授权不得借升级扩写。
 
-来源身份模式：实体普遍使用 `- 来源身份：…` 时，`--check-compat` 自动进入该模式（校验仓库边界、路径落在对方 knowledge、文件与锚点可达；不要求 assessment/旧基线/SHA）。不证明事实真实或历史可恢复。
+来源身份模式已废止（[ADR-001](../../../knowledge/adr/ADR-001-remove-source-identity-and-evidence-section.md)）。`--check-compat` 始终按模板/影响范围/旧基线人工评估门禁；过程来源核对见 [knowledge-evidence](../../../knowledge/knowledge-evidence.md)。
 
-人工评估与旧基线字段填法以 `--check-compat` 报告中的 `assessment_template` 为准；证据补核见 [knowledge-evidence](../../../knowledge/knowledge-evidence.md#工具生命周期)。最终 `--check-compat --assessment …` 仅当无 FAIL/UNVERIFIED/NOT_RUN 且五个检查面闭合时返回零并给出 `can_advance_version: true`——这是推进版本的必要门禁，仍须完成 A/B 与整单条件。命令本身不改版本、不迁实体。
+人工评估与旧基线字段填法以 `--check-compat` 报告中的 `assessment_template` 为准。最终 `--check-compat --assessment …` 仅当无 FAIL/UNVERIFIED/NOT_RUN 且检查面闭合时返回零并给出 `can_advance_version: true`——这是推进版本的必要门禁，仍须完成 A/B 与整单条件。命令本身不改版本、不迁实体。
 
 ## 脚本调用
 

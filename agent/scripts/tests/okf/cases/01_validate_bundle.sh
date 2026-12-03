@@ -42,8 +42,6 @@ layer_scope: company
 - (none)
 ## 详细说明
 Fixture.
-## 依据与证据
-待核实。
 EOF
 cd "$fixture/project"
 if "$BASH" "$VALIDATE_SCRIPT" --bundle docs >"$fixture/missing-layer" 2>&1; then

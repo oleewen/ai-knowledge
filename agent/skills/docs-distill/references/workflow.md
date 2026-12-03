@@ -27,15 +27,19 @@
 5. 全量读槽位 knowledge 与 SDD，读目标 overview 与同层表行。来源版本在会话预览核对 — [知识证据](../../../knowledge/knowledge-evidence.md)。
 6. 按 [overview 共用语义](../../../knowledge/overview-spec.md#第三列增量语义) 判定覆盖与删除；按 [federation-spec.md](federation-spec.md#第三列规则) 全量写入；无契约证据行写 `—`。
 7. `--dry-run` 输出「将写入 / 跳过 / 无命中」；否则按 [原子性](gates.md#原子性) 更新第三列。新建同步替换文件名和标题。
-8. 按 [quality-checklist.md](quality-checklist.md) 烤干；通过后停等 `C/M/G/S/F`。
+8. 按 [quality-checklist.md](quality-checklist.md) 烤干；通过后停等动作。
 
-## 写后默认
+## 写后默认表
 
-| 对象 | 默认烤干 | 强制升级 |
-| --- | --- | --- |
-| 单个 overview（含 dry-run） | 必须 | 实际冲突、范围变化或影响未明的替换 |
+| 动作 | 含义 |
+| --- | --- |
+| `C` | 当前单元闭合；可开下一源/边 |
+| `M` | 按反馈修订当前 overview |
+| `G` | 深烤当前单元 |
+| `S` | 精简当前单元（链 simplify 原则） |
+| `F` | 结束本技能回合（不等于剩余意图已批） |
 
-职责/粒度未闭合时不得用 dry-run 绕过。
+单个 overview（含 dry-run）默认必须烤干；实际冲突、范围变化或影响未明的替换须升级深烤。职责/粒度未闭合时不得用 dry-run 绕过。
 
 ## 脚本 I/O
 

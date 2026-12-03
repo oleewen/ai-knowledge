@@ -42,13 +42,13 @@
 
 ### 必需引用
 
-按[引用规范](knowledge-reference-rules.md)检查关系、证据与导航中要求可达的本地引用，包括相对路径、bundle-relative 路径、引用式链接和章节锚点。目标不存在、锚点无效或越出允许范围判失败；代码示例、注释与合法纯 ID 不误作本地文件链接。
+按[引用规范](knowledge-reference-rules.md)检查关系与导航中要求可达的本地引用，包括相对路径、bundle-relative 路径、引用式链接和章节锚点。目标不存在、锚点无效或越出允许范围判失败；代码示例、注释与合法纯 ID 不误作本地文件链接。
 
 跨层 HTTP 按[联邦配置](federation-config.md)核对生成规则；默认离线不等于目标已核实。上级本地内容可读时核对目标，不可读时分别报告“形式检查结果”和“目标待核实”。纯 ID 也须执行适用的身份、类型与关系检查，不因没有链接而跳过。
 
-### 来源身份模式
+### 事实与来源核对
 
-实体在 `## 依据与证据` 段只登记 `- 来源身份：<仓库前缀>:<仓内路径>[#锚点]`。仓内路径须在对方仓库 `{DOC_DIR}/knowledge/` 内。统一校验解析路径与锚点，成功记为 `facts.source_identity: PASS`；越出 knowledge、文件或锚点不可达记为 `FAIL`。该模式不替代事实真实性判断，也不提供来源内容变化检测或历史恢复。
+实体正文不要求 `## 依据与证据` / 来源身份（[ADR-001](adr/ADR-001-remove-source-identity-and-evidence-section.md)）。统一校验对业务事实记 `facts.review: NOT_RUN`（需人工核实）。来源位置与版本在 distill/archive 过程材料核对，见 [knowledge-evidence.md](knowledge-evidence.md)。结构通过不证明事实真实。
 
 ## 结果与闭环
 
@@ -95,10 +95,8 @@
 
 仅已证明源于旧工具分型的治理元数据格式误报可以单项复核；记录文件、原诊断、适用规则与人工结果，不把脚本结果改报为成功。其他错误继续按真实断言核验，不批量豁免、降为警告或跳过。生成不兼容与只读校验误报分开处理：人工补核不授权旧生成器产出错误实体图。
 
-## 证据与升级门禁
+## 升级门禁
 
-统一报告的 `context.evidence` 列已登记来源的版本检查、受影响目标和单独的历史恢复状态。当前实体匹配已核验记录且同目标当前证据无冲突时，`facts.attestation` 记录人工声明 PASS，明确工具未独立判断事实支持性；未提交文件可按当前字节核验，不冒称 Git 历史可恢复。详见[证据生命周期](knowledge-evidence.md#工具生命周期)。
+[upgrade-compat.py](../scripts/tools/upgrade-compat.py) 将模板、业务、跨库与旧基线分别报告，最终仅在 `can_advance_version: true` 时返回零。诊断模式的零退出只表示报告已生成。评估须绑定当前规则、所有已读输入及覆盖范围，并提供核验人、带时区时间和结论；旧基线为可选的旧统一校验报告。独立 EVID 登记与来源身份模式已废止（ADR-001）。无法核实旧采用基线时保持 INCOMPLETE。
 
-[upgrade-compat.py](../scripts/tools/upgrade-compat.py) 将模板、业务、跨库、证据和旧基线分别报告，最终仅在 `can_advance_version: true` 时返回零。诊断模式的零退出只表示报告已生成。评估须绑定当前规则、所有已读输入及覆盖范围，并提供核验人、带时区时间和结论；旧基线为可选的旧统一校验报告，规则字节须当前可读或能从指定完整 commit 核实。来源身份模式可不依赖旧基线。无法核实旧采用基线时保持 INCOMPLETE。
-
-受影响实体依赖当前证据核验。未受影响实体只可沿用旧报告中同字节版本的事实 PASS；工具目前保守要求旧非规则输入均在本次读取且哈希一致，不能单凭目标未改继承旧结论。完整联邦覆盖的人工评估只批准所列范围，不授权范围外唯一性或迁移。工具不写 Profile 采用记录、DESIGN.version 或业务实体；最终步骤见[升级流程](../skills/docs-upgrade/references/workflow.md#兼容检查入口)。
+完整联邦覆盖的人工评估只批准所列范围，不授权范围外唯一性或迁移。工具不写 Profile 采用记录、DESIGN.version 或业务实体；最终步骤见[升级流程](../skills/docs-upgrade/references/workflow.md#兼容检查入口)。

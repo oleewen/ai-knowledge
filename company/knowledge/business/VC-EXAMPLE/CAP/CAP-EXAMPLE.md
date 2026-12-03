@@ -24,7 +24,3 @@ layer_scope: company
 ## 详细说明
 
 - 演示公司级 CAP；实现 VC；由 BSD-L1 一对一映射。
-
-## 依据与证据
-
-[business-capability.md](../../chapters/business-capability.md)（示例）

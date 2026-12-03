@@ -25,7 +25,3 @@ layer_scope: solution
 
 - kind: core
 - 业务子流程；parent → BP；implements_to PD；kind = core。
-
-## 依据与证据
-
-[../chapters/product-architecture.md](../chapters/product-architecture.md#业务子流程)（示例）

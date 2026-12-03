@@ -51,7 +51,7 @@
 
 | 工具 | 职责 |
 | --- | --- |
-| [federation-write.py](tools/federation-write.py) | docs-link/docs-install 共用写入引擎：增量消费登记、本机锁、指纹、操作记录与显式续办；对外参数见 [docs-link](../skills/docs-link/SKILL.md) |
+| [federation-write.py](tools/federation-write.py) | docs-link/docs-install 共用写入引擎：增量消费登记、本机锁、指纹冲突保护；不写操作记录、无 ID 续办；对外参数见 [docs-link](../skills/docs-link/SKILL.md) |
 | [validate-knowledge.sh](tools/validate-knowledge.sh) | 只读统一实体校验：结构、身份、确定性关系、引用与事实状态；强制配置、显式逻辑层、规则及源快照；JSON 与人读摘要 |
 | [validate-link-reachable.sh](tools/validate-link-reachable.sh) | 解析配置，调用 [Python 扫描器](tools/validate_link_reachable.py) 检查 Markdown 本地链接 |
 | [forbidden-ref-outer.sh](tools/forbidden-ref-outer.sh) | 解析配置，调用 [引用隔离扫描器](tools/forbidden_file_refs.py)；覆盖隐藏和忽略的外部正文，排除会话内部、Git、其他 worktree 与依赖目录；退出 `0/1/2` 表示清洁/违规/工具错误 |
@@ -116,48 +116,19 @@ bash agent/scripts/tools/validate-knowledge.sh --layer system --bundle system --
 
 OKF 导航显示 APP/MS/API 完整身份，图保留实际文件节点键并展示纯 ID 关系、消费边、消费方及覆盖说明。`okf-indexing.sh`、`okf-validate.sh`、`visualize.py` 与 `validate_viz_index.py` 接受同一组 `--consumer-root`；生成与产物校验须使用相同范围。生成前检查完整身份冲突与清单错误；未核实节点明确标记。
 
-## 证据与升级兼容
+## 来源核对与升级兼容
 
-[knowledge-evidence.py](tools/knowledge-evidence.py) 按[证据登记契约](../knowledge/knowledge-evidence.md)维护治理元数据，使用现有锁、指纹与操作日志。Bash 5+ 须在 PATH 中，或设置 `KNOWLEDGE_VALIDATION_BASH` 为其绝对路径；Python 3 使用 `-B` 避免缓存写入。`--doc` 必须是配置对应的消费库文档根。
+独立 EVID 落盘与正文「来源身份」/`## 依据与证据` 已废止（[ADR-001](../knowledge/adr/ADR-001-remove-source-identity-and-evidence-section.md)）。过程核对见 [knowledge-evidence.md](../knowledge/knowledge-evidence.md)。[knowledge-evidence.py](tools/knowledge-evidence.py) 恒返回 `SKIP`，不写操作记录。
 
-```bash
-python3 -B /path/to/agent/scripts/tools/knowledge-evidence.py create --doc /workspace/consumer/docs --input /path/to/evidence.json
-# 已授权写入时添加 --apply；默认预览不写任何文件
-python3 -B /path/to/agent/scripts/tools/knowledge-evidence.py update --doc /workspace/consumer/docs --id EVID-000001 --input /path/to/changes.json --apply
-python3 -B /path/to/agent/scripts/tools/knowledge-evidence.py refresh --doc /workspace/consumer/docs
-python3 -B /path/to/agent/scripts/tools/knowledge-evidence.py check --doc /workspace/consumer/docs
-python3 -B /path/to/agent/scripts/tools/knowledge-evidence.py resume --doc /workspace/consumer/docs --operation-id ORIGINAL_ID --apply
-```
-
-`create` 最小输入示例（实际身份、路径及范围须已读取核实）：
-
-```json
-{
-  "target_identity": "consumer:docs/knowledge/target.md",
-  "target_path": "docs/knowledge/target.md",
-  "sources": [{
-    "identity": "provider:docs/knowledge/source.md",
-    "repository": {"path": "${WORK_SPACE}/provider", "dir": "docs"},
-    "path": "docs/knowledge/source.md"
-  }]
-}
-```
-
-默认自动编号、计算原始字节哈希和带时区采集时间，记录待落盘/待核验。只有显式 `commit` 为完整 SHA 且该路径字节匹配，才登记指定 Git 版本可恢复；不搜索历史、不使用 HEAD 猜测。内联输入在该来源增加 `inline_text`，repository 为“不适用”、path 为 `message:` 定位；正文仅用于哈希比对，不写入元数据或操作日志。
-
-`update` 输入可含 review_status、reviewer、conclusion、processing、buffer；首次落盘同时提供实际 target_sha256。来源状态按 `sources: [{"index": 1, "dependency": "有效"}]` 更新；解除另给 release_basis 和核验人。人提供 reviewer 的 name/带时区 at 及结论，工具不自动认可事实。已绑定来源/目标版本变化必须新建记录并填写 previous。`refresh` 只标记已登记且受影响的记录；`check` 的 PASS 不覆盖未登记事实，历史恢复在 sources.recovery_status 单列。FAIL 或 INCOMPLETE 返回 1；元数据写入命令退出零只表示该操作完成。
-
-实体采用来源身份模式时，`upgrade-compat.py` 自动校验 `- 来源身份：<仓库前缀>:<仓内路径>[#锚点]` 的仓库边界、路径落在 `{DOC_DIR}/knowledge/`、文件和锚点可达性，不要求 SHA-256、操作 YAML、旧基线或 assessment；该模式只证明来源可达，不证明事实真实性。
-
-[upgrade-compat.py](tools/upgrade-compat.py) 只读输出五面兼容报告与 assessment_template：
+[upgrade-compat.py](tools/upgrade-compat.py) 只读输出模板/业务/跨库/事实/旧基线兼容报告与 `assessment_template`：
 
 ```bash
 python3 -B /path/to/agent/scripts/tools/upgrade-compat.py --doc /workspace/consumer/docs --diagnostic
 python3 -B /path/to/agent/scripts/tools/upgrade-compat.py --doc /workspace/consumer/docs --assessment /path/to/assessment.json
 ```
 
-诊断允许 INCOMPLETE 返回零；最终严格检查仅 `can_advance_version: true` 返回零。旧证据模式使用评估字段、旧基线报告及快照规则；来源身份模式不使用这些治理快照。升级入口见[升级入口](../skills/docs-upgrade/references/workflow.md#兼容检查入口)。工具不执行业务实体迁移、不推进版本。自动化回归为 `bash agent/scripts/tests/run.sh --suite knowledge-evidence`，已纳入 quick/full；这不替代技能行为评测或真实消费环境验收。
+诊断允许 INCOMPLETE 返回零；最终严格检查仅 `can_advance_version: true` 返回零。评估须提供已核实旧基线、影响范围与模板完成记录；来源身份快捷门禁已废止。升级入口见[升级入口](../skills/docs-upgrade/references/workflow.md#兼容检查入口)。工具不执行业务实体迁移、不推进版本。相关自动化回归见 `knowledge-validation` / `okf` / `docs-okf` / `docs-build` 套件；这不替代技能行为评测或真实消费环境验收。
 
 ## 隔离行为评测
 
-[behavior-evals](tests/behavior-evals/README.md) 单独覆盖安装、旧格式、联邦消费、操作恢复、证据生命周期和升级门禁。每组场景都在临时 HOME、临时元库副本和临时文档根中执行，使用独立 Agent 实操及独立评分；脚本回归通过不能替代行为评测。结果只允许 `passed`、`failed` 或 `not_run`，超时、认证或夹具缺失统一记 `not_run`。2026-11-07 的 10 组尝试均在隔离执行窗口内超时，详见 [结果](tests/behavior-evals/results-2026-11-07.json)，未宣称行为通过。
+[behavior-evals](tests/behavior-evals/README.md) 单独覆盖安装、旧格式、联邦消费、操作恢复和升级门禁。每组场景都在临时 HOME、临时元库副本和临时文档根中执行，使用独立 Agent 实操及独立评分；脚本回归通过不能替代行为评测。结果只允许 `passed`、`failed` 或 `not_run`，超时、认证或夹具缺失统一记 `not_run`。2026-11-07 的 10 组尝试均在隔离执行窗口内超时，详见 [结果](tests/behavior-evals/results-2026-11-07.json)，未宣称行为通过。

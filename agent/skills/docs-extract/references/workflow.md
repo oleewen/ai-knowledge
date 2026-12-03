@@ -32,11 +32,15 @@
 
 ## 写后默认表
 
-| 对象 | 默认烤干 | 检查重点 |
-| --- | --- | --- |
-| 单个 overview 提炼结果（含 dry-run） | 必须 | 范围与依据、delta/旧项、引用边界、受众 A/B/C/E |
+| 动作 | 含义 |
+| --- | --- |
+| `C` | 当前单元闭合；可开下一批来源或另一 overview |
+| `M` | 按反馈修订当前提炼结果 |
+| `G` | 深烤当前单元 |
+| `S` | 精简当前单元（链 simplify 原则） |
+| `F` | 结束本技能回合（不等于剩余意图已批） |
 
-按 [grilling-skill.md](../../../references/grilling-skill.md) 调用 grilling 或其 fallback。受众见 [quality-checklist.md](quality-checklist.md) 差额 + [共享受众](../../../references/audience-and-language.md)；全过可静默。
+单个 overview 提炼结果（含 dry-run）默认必须烤干；重点：范围与依据、delta/旧项、引用边界、受众 A/B/C/E。按 [grilling-skill.md](../../../references/grilling-skill.md) 调用 grilling 或其 fallback。受众见 [quality-checklist.md](quality-checklist.md) 差额 + [共享受众](../../../references/audience-and-language.md)；全过可静默。
 
 ## 命令示例
 
@@ -47,4 +51,4 @@
 /docs-extract --sources "退款申请须先审批，审批完成后通知申请人。" --overview application/knowledge/overview/order-overview.md --dry-run
 ```
 
-本技能不调用[证据生命周期工具](../../../knowledge/knowledge-evidence.md#工具生命周期)写仓；来源核对止于会话预览。
+本技能不写独立证据文件；来源核对止于会话预览（[ADR-001](../../../knowledge/adr/ADR-001-remove-source-identity-and-evidence-section.md)）。

@@ -26,13 +26,12 @@ REQUIRED_FRONTMATTER_FIELDS = (
     "layer_scope",
 )
 
-# OKF v1 正文 4 段的中文落地标题；旧英文标题仅作为迁移兼容输入
-REQUIRED_SECTIONS = ("关系", "跨视角", "详细说明", "依据与证据")
+# OKF 正文三段中文落地标题；旧英文标题仅作为迁移兼容输入（ADR-001 废除证据段）
+REQUIRED_SECTIONS = ("关系", "跨视角", "详细说明")
 LEGACY_SECTION_ALIASES = {
     "Relations": "关系",
     "Cross-perspective": "跨视角",
     "Details": "详细说明",
-    "Evidence": "依据与证据",
 }
 ALL_SECTION_TITLES = frozenset(REQUIRED_SECTIONS) | frozenset(LEGACY_SECTION_ALIASES.keys())
 

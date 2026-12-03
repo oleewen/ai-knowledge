@@ -41,7 +41,7 @@ def test_validator_accepts_legacy_english_h1_sections() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         root = _write_bundle(
             tmp,
-            ["# Relations", "# Cross-perspective", "# Details", "# Evidence"],
+            ["# Relations", "# Cross-perspective", "# Details"],
         )
         validator = validate_bundle.Validator(root, "application")
         code = validator.run()
@@ -52,7 +52,7 @@ def test_validator_accepts_target_chinese_h2_sections() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         root = _write_bundle(
             tmp,
-            ["## 关系", "## 跨视角", "## 详细说明", "## 依据与证据"],
+            ["## 关系", "## 跨视角", "## 详细说明"],
         )
         validator = validate_bundle.Validator(root, "application")
         code = validator.run()
@@ -63,7 +63,7 @@ def test_validator_rejects_missing_section() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         root = _write_bundle(
             tmp,
-            ["## 关系", "## 跨视角", "## 详细说明"],
+            ["## 关系", "## 跨视角"],
         )
         validator = validate_bundle.Validator(root, "application")
         code = validator.run()
@@ -74,7 +74,7 @@ def test_todo_list_is_not_a_concept() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         root = _write_bundle(
             tmp,
-            ["## 关系", "## 跨视角", "## 详细说明", "## 依据与证据"],
+            ["## 关系", "## 跨视角", "## 详细说明"],
         )
         todo = root / "TODO-LIST.md"
         todo.write_text("# TODO-LIST\n\n- [ ] 待处理事项\n", encoding="utf-8")
@@ -90,7 +90,7 @@ def test_concept_without_frontmatter_still_fails() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         root = _write_bundle(
             tmp,
-            ["## 关系", "## 跨视角", "## 详细说明", "## 依据与证据"],
+            ["## 关系", "## 跨视角", "## 详细说明"],
         )
         (root / "knowledge/business/BD-EXAMPLE.md").write_text(
             "# 没有 frontmatter 的实体\n", encoding="utf-8"
@@ -138,9 +138,7 @@ def test_validator_no_downstream_bundle_fallback() -> None:
             "- map_to_api_id: [API-EXAMPLE]"
             "(/knowledge/application/MS-EXAMPLE/API-EXAMPLE.md)\n\n"
             "## 详细说明\n\n"
-            "- (none)\n\n"
-            "## 依据与证据\n\n"
-            "示例\n",
+            "- (none)\n",
             encoding="utf-8",
         )
 
@@ -165,8 +163,7 @@ def test_validator_http_without_parent_errors() -> None:
             "## 跨视角\n\n- (none)\n\n"
             "## 详细说明\n\n"
             "- 上游：[BD-EXAMPLE](https://github.com/org/ea/blob/main/company/"
-            "knowledge/business/BD/BD-EXAMPLE/BD-EXAMPLE.md)\n\n"
-            "## 依据与证据\n\n示例\n",
+            "knowledge/business/BD/BD-EXAMPLE/BD-EXAMPLE.md)\n",
             encoding="utf-8",
         )
         validator = validate_bundle.Validator(root, "system")
@@ -199,8 +196,7 @@ def test_validator_cross_bundle_missing_still_warns() -> None:
             "## 跨视角\n\n"
             "- map_to_api_id: [API-MISSING]"
             "(/knowledge/application/MS-EXAMPLE/API-MISSING.md)\n\n"
-            "## 详细说明\n\n- (none)\n\n"
-            "## 依据与证据\n\n示例\n",
+            "## 详细说明\n\n- (none)\n",
             encoding="utf-8",
         )
         validator = validate_bundle.Validator(

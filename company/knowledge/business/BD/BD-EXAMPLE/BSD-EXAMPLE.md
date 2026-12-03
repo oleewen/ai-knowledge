@@ -28,7 +28,3 @@ level: 1
 
 - level: 1
 - 公司层 BSD-L1；挂 BD；由 BL 一对一映射；maps_to CAP。
-
-## 依据与证据
-
-[business-domain-division.md](../../chapters/business-domain-division.md#业务子域)（示例）

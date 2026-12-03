@@ -1,12 +1,16 @@
 # docs-archive 推进协议（binding）
 
-共享契约：
+本文件只定义本地绑定；步骤见 [workflow.md](workflow.md)。误用见 [anti-patterns.md](anti-patterns.md)。
 
-- [intent-clarify.md](../../../references/intent-clarify.md)：写前六项澄清
-- [unit-cycle-protocol.md](../../../references/unit-cycle-protocol.md)：`C/M/G/S/F`、单元推进与重开
-- [grilling-skill.md](../../../references/grilling-skill.md)：写后烤干
+## 共享协议
 
-误用见 [anti-patterns.md](anti-patterns.md)。步骤见 [workflow.md](workflow.md)。
+| 契约 | 用途 |
+| --- | --- |
+| [意图澄清](../../../references/intent-clarify.md) | 写前公共六项与授权；本技能以确认书承载 |
+| [单元推进](../../../references/unit-cycle-protocol.md) | `C/M/G/S/F`、批确认、前文保护、回改重开 |
+| [烤干](../../../references/grilling-skill.md) | 写后缺口检查与收敛 |
+
+沿用用户对当前范围已明确的参数和授权；不因换工具或进入下一步而重复索取。
 
 ## 当前单元
 
@@ -25,7 +29,7 @@
 ## 写入顺序与失败保护
 
 1. 保留来源、目标与 overview 的读取版本；每次写入前核对待写文件及所用来源仍为已核验版本。若已有其他编辑，停下重新核对，不能覆盖。
-2. 写目标章节；需要时在章节正文写「来源身份」行（须落在 `{DOC_DIR}/knowledge/`）。
+2. 写目标章节；来源核对留在确认书，不写正文「来源身份」/证据段（ADR-001）。
 3. 目标成功并通过局部检查后，才回写 overview；回写前再确认目标仍含本轮已验收内容。
 4. 任一步失败：停止当前单元归档写入与推进，记录实际状态。目标已成功但 overview 失败仍为未收敛。
 5. 仅可恢复本轮 overview 差异；恢复前核对文件仍等于本轮写后版本。存在后续编辑或无法证明版本时，保留现场并报告冲突。
@@ -33,4 +37,11 @@
 
 ## 必须停下
 
-行内链接缺失或断链；来源/目标冲突无法消解；一次归档多个章节；清理第三列但未明确回写策略；目标体例与来源结构明显不一致。
+| 情况 | 处理 |
+| --- | --- |
+| 行内链接缺失或断链 | 列冲突并停问 |
+| 来源/目标冲突无法消解 | 给推荐与数字选项 |
+| 一次归档多个章节 | 拆成单元 |
+| 清理第三列但未明确回写策略 | 补确认书字段 |
+| 目标体例与来源结构明显不一致 | 停问；目标体例优先 |
+| 实体结构化变化未交接 | 停交 docs-build；保留 delta |

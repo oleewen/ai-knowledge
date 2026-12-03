@@ -24,7 +24,3 @@ layer_scope: company
 ## 详细说明
 
 - 演示公司级 BD；支撑 VC，并下挂 BSD-L1。
-
-## 依据与证据
-
-[business-domain-division.md](../../chapters/business-domain-division.md)（示例）

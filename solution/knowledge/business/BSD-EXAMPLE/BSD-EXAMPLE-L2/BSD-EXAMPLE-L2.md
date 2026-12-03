@@ -26,7 +26,3 @@ level: 2
 
 - level: 2
 - BSD-L2；parent→公司 L1。
-
-## 依据与证据
-
-[../../chapters/business-domain-division.md](../../chapters/business-domain-division.md#二级子域)（示例）

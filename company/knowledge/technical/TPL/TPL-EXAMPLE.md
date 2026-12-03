@@ -23,7 +23,3 @@ layer_scope: company
 ## 详细说明
 
 - 演示公司级 TPL 结构。
-
-## 依据与证据
-
-[../chapters/technical-overview.md](../chapters/technical-overview.md)（示例）

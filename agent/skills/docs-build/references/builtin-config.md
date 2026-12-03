@@ -13,7 +13,7 @@
 | 文件落点 | [knowledge-layout.md](../../../references/knowledge-layout.md)；生成函数 `okf_lib.entity_relpath` |
 | frontmatter、正文分段 | [okf-spec.md](../../../knowledge/okf-spec.md) |
 | 校验上下文、分项状态与兼容证据 | [knowledge-validation.md](../../../knowledge/knowledge-validation.md) |
-| 来源身份 | [knowledge-evidence.md](../../../knowledge/knowledge-evidence.md) |
+| 来源核对（过程材料，无正文证据段） | [knowledge-evidence.md](../../../knowledge/knowledge-evidence.md) |
 
 层职责、关系与引用分别按上表真源执行，视角 meta 补充本视角字段。资源使用关系包括 `PD.uses_to MDG|TS`；消费其他 SYS 由消费方 `PD.uses_to SYS` 单边声明，`SYS.used_by` 派生，不要求手工回写。SYS 归属映射仍按关系真源维护，不因多方消费增加 parent。遇到无法判定的冲突先澄清。
 
@@ -25,7 +25,7 @@
 | medium | 已读文档可支持的推导 | 达到阈值时注明推导依据 |
 | low | 间接或不完整依据 | 仅在用户选择 low 且存在可核依据时保留不确定性；不写成已确认事实 |
 
-未读路径、缺父级或无依据的候选，无论置信度均不生成正式实体；列待确认。协议、Topic、Cron 等可选细节缺失不自动判失败。业务正文「依据与证据」只写 `{DOC_DIR}/knowledge/` 内允许的链接或「来源身份」行；见 [知识证据](../../../knowledge/knowledge-evidence.md)。不强制增加 JSON 或 frontmatter 证据数组。
+未读路径、缺父级或无依据的候选，无论置信度均不生成正式实体；列待确认。协议、Topic、Cron 等可选细节缺失不自动判失败。业务正文不设「依据与证据」/来源身份（ADR-001）；来源核对见 [知识证据](../../../knowledge/knowledge-evidence.md)。不强制增加 JSON 或 frontmatter 证据数组。
 
 ## 增量与一致性
 

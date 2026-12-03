@@ -42,9 +42,7 @@ layer_scope: system
 - level: 3
 - BSD-L3；parent→解决方案 BSD-L2。
 
-## 依据与证据
 
-[../chapters/business-capability-map.md](../chapters/business-capability-map.md#三级子域)（示例）
 """,
     ),
     (
@@ -74,9 +72,7 @@ layer_scope: system
 
 - 限界上下文。
 
-## 依据与证据
 
-[../../chapters/business-capability-map.md](../../chapters/business-capability-map.md#限界上下文)（示例）
 """,
     ),
     (
@@ -107,9 +103,7 @@ layer_scope: system
 
 - 聚合根。
 
-## 依据与证据
 
-[../../../chapters/business-capability-map.md](../../../chapters/business-capability-map.md#聚合)（示例）
 """,
     ),
     (
@@ -137,9 +131,7 @@ layer_scope: system
 
 - 领域能力。
 
-## 依据与证据
 
-[../../../chapters/business-capability-map.md](../../../chapters/business-capability-map.md#领域能力)（示例）
 """,
     ),
 
@@ -168,9 +160,7 @@ layer_scope: system
 
 - 产品模块。
 
-## 依据与证据
 
-[../../chapters/product-architecture.md](../../chapters/product-architecture.md#产品模块)（示例）
 """,
     ),
     (
@@ -199,9 +189,7 @@ layer_scope: system
 
 - 功能点。
 
-## 依据与证据
 
-[../../../chapters/product-feature.md](../../../chapters/product-feature.md#功能点)（示例）
 """,
     ),
     (
@@ -232,9 +220,7 @@ layer_scope: system
 
 - 功能需求。
 
-## 依据与证据
 
-[../../../../chapters/product-feature.md](../../../../chapters/product-feature.md#功能需求)（示例）
 """,
     ),
     (
@@ -262,9 +248,7 @@ layer_scope: system
 
 - 业务规则。
 
-## 依据与证据
 
-[../../../../chapters/product-user-journeys.md](../../../../chapters/product-user-journeys.md#业务规则清单)（示例）
 """,
     ),
     (
@@ -292,9 +276,7 @@ layer_scope: system
 
 - 用例。
 
-## 依据与证据
 
-[../../../../chapters/product-user-journeys.md](../../../../chapters/product-user-journeys.md#场景用例)（示例）
 """,
     ),
     (
@@ -323,9 +305,7 @@ layer_scope: system
 
 - 系统（别名应用服务）；implements_to 解决方案 SLN（纯 ID）；maps_to PD。解决方案层不回写这条边。
 
-## 依据与证据
 
-[../chapters/application-overview.md](../chapters/application-overview.md)（示例）
 """,
     ),
     (
@@ -356,9 +336,7 @@ layer_scope: system
 
 - 应用，代码仓库与部署单元。
 
-## 依据与证据
 
-[../../chapters/application-architecture.md](../../chapters/application-architecture.md#应用)（示例）
 """,
     ),
     (
@@ -386,9 +364,7 @@ layer_scope: system
 
 - 微服务，入口能力簇。
 
-## 依据与证据
 
-[../../../chapters/application-architecture.md](../../../chapters/application-architecture.md#微服务)（示例）
 """,
     ),
     (
@@ -416,9 +392,7 @@ layer_scope: system
 
 - 示例数据源。
 
-## 依据与证据
 
-[../chapters/data-model.md](../chapters/data-model.md#数据源)（示例）
 """,
     ),
     (
@@ -446,9 +420,7 @@ layer_scope: system
 
 - 数据实体，表或集合。
 
-## 依据与证据
 
-[../chapters/data-model.md](../chapters/data-model.md#数据实体)（示例）
 """,
     ),
 ]

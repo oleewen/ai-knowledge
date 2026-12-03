@@ -22,14 +22,14 @@
 ## 当前单元
 
 1. **写前澄清**：按 gates 列公共六项、预期增删改完整身份与路径。单元可按视角、路径组或实体集合划分。
-2. **提取准备**：按 [extraction-rules.md](extraction-rules.md) 查当前视角；默认顺序应用→数据→业务→产品→技术。只引用其他批次已有身份；要改其他批次先回范围确认。依据写「来源身份」行 — [知识证据](../../../knowledge/knowledge-evidence.md)。
+2. **提取准备**：按 [extraction-rules.md](extraction-rules.md) 查当前视角；默认顺序应用→数据→业务→产品→技术。只引用其他批次已有身份；要改其他批次先回范围确认。来源核对留在会话预览/确认材料，不写正文证据段 — [知识证据](../../../knowledge/knowledge-evidence.md)。
 3. **写实体**：再核来源与待写文件版本指纹后保存。授权删除时保留依据与依赖处置，不伪造删除后哈希。
 4. **同步 README**：遵 [readme-fill-spec.md](readme-fill-spec.md)。
 5. **归并前预检**：统一校验与导航专属检查；补核未执行身份检查与未闭合跨库关系。失败先修当前单元，不写导航。
 6. **归并**：按 [consolidation-spec.md](consolidation-spec.md) 预览并更新层根 INDEX 导航块。
-7. **终检与烤干**：完整模式结构校验 → [quality-checklist.md](quality-checklist.md) + 共享受众；收敛后停等 `C/M/G/S/F`。
+7. **终检与烤干**：完整模式结构校验 → [quality-checklist.md](quality-checklist.md) + 共享受众；收敛后停等动作。
 
-任一步部分失败：记录实际状态并停推；恢复只限能证明未被后续编辑的本轮差异 — [写入与完成状态](../../../knowledge/knowledge-evidence.md#写入与完成状态)。
+任一步部分失败：记录实际状态并停推；恢复只限能证明未被后续编辑的本轮差异 — [知识证据](../../../knowledge/knowledge-evidence.md)。
 
 ```bash
 bash "$SKILL_DIR/scripts/validate-extraction.sh" --entities-only --perspectives application
@@ -38,6 +38,16 @@ bash "$SKILL_DIR/scripts/validate-extraction.sh" --perspectives application
 ```
 
 `SKILL_DIR` = 已核实技能绝对目录；在目标仓执行。校验路径来自 `.docsconfig`。元库须同时传 `--layer <逻辑层> --bundle <文档根>`。独立检查可用 [validate-knowledge.sh](../../../scripts/tools/validate-knowledge.sh)；勿因此自动迁移或刷新目录索引。
+
+## 写后默认表
+
+| 动作 | 含义 |
+| --- | --- |
+| `C` | 当前单元闭合；可开下一批次 |
+| `M` | 按反馈修订当前单元 |
+| `G` | 深烤当前单元 |
+| `S` | 精简当前单元（链 simplify 原则） |
+| `F` | 结束本技能回合（不等于剩余意图已批） |
 
 ## 实体与章节交接
 

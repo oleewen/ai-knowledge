@@ -25,7 +25,3 @@ layer_scope: solution
 ## 详细说明
 
 - 交付包锚点；一仓一 SLN；maps_to→PL 一对一。
-
-## 依据与证据
-
-[chapters/application-architecture.md](chapters/application-architecture.md)（示例）

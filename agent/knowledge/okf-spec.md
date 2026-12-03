@@ -15,7 +15,7 @@ timestamp: "2026-06-25T00:00:00+08:00"
 
 ## 规范总览
 
-先分型，再写入。只有实体概念强制使用本仓 per-entity Profile：九个 frontmatter 字段和四段中文 H2；索引、叙事、元数据各按自身职责组织。
+先分型，再写入。只有实体概念强制使用本仓 per-entity Profile：九个 frontmatter 字段和三段中文 H2；索引、叙事、元数据各按自身职责组织。
 
 本轮身份、消费与验收语义归入独立的 [ai-knowledge/v2 Profile](knowledge-profile-v2.md)。它是待工具接入的规范基线，不等于已发布版本；既有消费库按该版本入口核实并迁移，不能自动视为已采用。
 
@@ -75,16 +75,17 @@ timestamp: "2026-06-25T00:00:00+08:00"
 
 BSD 还须结合 layer_scope 与正文 level 或 ID 的 `-L2` / `-L3` 后缀区分层级；不能仅由 `hierarchy: BSD` 推断首次定义层。上层实体在下游的出现方式遵引用规范，不生成 reference 实体副本。
 
-## 4. per-entity 四段正文结构（实体概念 Profile）
+## 4. per-entity 三段正文结构（实体概念 Profile）
 
-正文首标题为 H1，文本与 frontmatter title 相同；上一行使用 `<!-- markdownlint-disable-next-line MD025 -->`。随后 MUST 按以下顺序设置四个中文 H2：
+正文首标题为 H1，文本与 frontmatter title 相同；上一行使用 `<!-- markdownlint-disable-next-line MD025 -->`。随后 MUST 按以下顺序设置三个中文 H2：
 
 | 顺序 | 标题 | 内容 |
 | --- | --- | --- |
 | 1 | `## 关系` | 按 §9 放结构关系 |
 | 2 | `## 跨视角` | 按 §9 放跨 perspective 关系 |
 | 3 | `## 详细说明` | 业务定义、属性、职责、不变量与验收 |
-| 4 | `## 依据与证据` | 可追溯来源，遵引用边界 |
+
+不设 `## 依据与证据`；来源核对见 [knowledge-evidence.md](knowledge-evidence.md) 与 distill/archive 过程材料（[ADR-001](adr/ADR-001-remove-source-identity-and-evidence-section.md)）。
 
 文件必须位于所属知识树，且九字段与路径层级一致。同层引用使用可解析链接，同一文件保持链接风格一致；跨层形态与可引目标完全遵 [knowledge-reference-rules.md](knowledge-reference-rules.md)。
 
@@ -109,10 +110,6 @@ BSD 还须结合 layer_scope 与正文 level 或 ID 的 `-L2` / `-L3` 后缀区�
 ### 4.3 详细说明段
 
 承载业务定义、关键职责、不变量、ADR 要点、通用语言、根实体/API 列表、目标用户、验收标准及业务扩展属性。无内容填 `(none)`。description 保持一句话，长说明置于本段。
-
-### 4.4 依据与证据段
-
-在[允许的引用范围](knowledge-reference-rules.md)内写文件链接与章节锚点、外部 URI/资产名或本库证据编号；多源用换行或分号。仅模板样例可标 `示例数据`，正式实体不能以此冒充已核实来源。持久来源指纹、目标实体/章节及复核状态保存到 [证据登记](knowledge-evidence.md)，不将库外文档路径写入本段。
 
 ## 5. 索引入口处理规则
 
@@ -152,9 +149,8 @@ MUST：保持规则、目录元信息、链接编排或运维职责；不按实�
 | `depends_to` / `depended_by` | 关系 |
 | 同 perspective 引用 | 关系 |
 | 上游主定义说明 | 详细说明 |
-| 证据来源 | 依据与证据 |
 
-不要求在 frontmatter 表达跨视角链路；不得因在两段都有入口而重复写同一事实。
+不要求在 frontmatter 表达跨视角链路；不得因在两段都有入口而重复写同一事实。来源核对不进实体正文。
 
 ## 10. 四层共享模板
 

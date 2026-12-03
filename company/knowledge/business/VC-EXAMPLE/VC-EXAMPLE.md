@@ -24,7 +24,3 @@ layer_scope: company
 ## 详细说明
 
 - 演示公司级 VC；由 BD 支撑，并由 CAP 实现。
-
-## 依据与证据
-
-[business-value-chain.md](../chapters/business-value-chain.md)（示例）

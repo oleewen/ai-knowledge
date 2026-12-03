@@ -11,7 +11,7 @@
 | 身份 | MS/API 从裸 ID 全局查重改为按 APP/MS 限定范围；完整身份、旧引用消歧见 [命名规范](naming-conventions.md#身份范围与限定引用) |
 | 关系 | 新增 PD 单侧消费 SYS、反向派生；原归属、对标与其他双向边保持各自规则，见 [关系模型](entity-relations.md) |
 | 布局与定位 | API 新布局区分 APP/MS；既有无冲突路径可保留，见 [布局契约](../references/knowledge-layout.md)。消费定位格式见 [联邦配置](federation-config.md) |
-| 证据 | 支持实体来源身份索引；需要版本比对时使用来源与目标版本分离的治理元数据，见 [知识证据](knowledge-evidence.md) |
+| 来源核对 | 正文无证据段；过程核对见 [knowledge-evidence.md](knowledge-evidence.md) 与 [ADR-001](adr/ADR-001-remove-source-identity-and-evidence-section.md) |
 | 验收 | 结构、关系、引用、事实状态分报；迁移、注销及升级完成边界见 [统一校验](knowledge-validation.md) |
 
 九个必填 frontmatter 字段的存储类型未变，但身份唯一域、关系目标和消费登记的语义已变化；不能因此宣称与所有旧工具兼容。未采用 v2 的库沿用其已确认的旧规则基线；无法确定旧基线时先核实，不猜测版本或执行迁移。

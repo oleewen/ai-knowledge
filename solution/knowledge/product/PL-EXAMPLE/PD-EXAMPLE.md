@@ -28,7 +28,3 @@ layer_scope: solution
 ## 详细说明
 
 - 解决方案层 PD；implements_to PL；maps_to BSD-L2 一对一。
-
-## 依据与证据
-
-[../chapters/product-architecture.md](../chapters/product-architecture.md#产品服务)（示例）

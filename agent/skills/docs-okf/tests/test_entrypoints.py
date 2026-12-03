@@ -53,7 +53,7 @@ class EntrypointTests(unittest.TestCase):
             'tags: [business, VC]\ntimestamp: "2026-06-16T00:00:00+08:00"\n'
             "id: VC-EXAMPLE\nperspective: business\nhierarchy: VC\nlayer_scope: company\n---\n"
             "<!-- markdownlint-disable-next-line MD025 -->\n# 示例业务域\n\n## 关系\n\n- (none)\n\n## 跨视角\n\n- (none)\n\n"
-            "## 详细说明\n\n示例\n\n## 依据与证据\n\n示例\n", encoding="utf-8"
+            "## 详细说明\n\n示例\n", encoding="utf-8"
         )
         return bundle
 

@@ -23,7 +23,3 @@ layer_scope: solution
 ## 详细说明
 
 - 解决方案层数据主权与逻辑模型。实现侧 DS 由系统层 `implements_to` 本 MDG 单侧声明。
-
-## 依据与证据
-
-[chapters/data-model.md](chapters/data-model.md#主数据)（示例）

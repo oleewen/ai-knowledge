@@ -60,7 +60,7 @@ class BuildToolsTest(unittest.TestCase):
             "perspective: application\nhierarchy: API\nlayer_scope: application\n---\n"
             "<!-- markdownlint-disable-next-line MD025 -->\n# 示例\n\n"
             "## 关系\n\nimplements_to: MS-DEMO\n\n## 跨视角\n\n尚无\n\n"
-            "## 详细说明\n\n接口\n\n## 依据与证据\n\n已核实 API 名称。\n"
+            "## 详细说明\n\n接口\n"
         )
         with (p.parent / "README.md").open("a") as f:
             f.write(f"\n- [{name}]({p.name})\n")
