@@ -18,7 +18,7 @@
 
 历史或一次性工具：`bootstrap_system_entities.py`、`bootstrap_company_entities.py`、`relocate_flat_tree.py`；不进入日常 refresh。
 
-`okf_lib.OKF_RESERVED_NAMES` 继续包含 `index.md`，只用于防止 legacy 文件被误识别为实体，不代表恢复目录索引维护。
+`okf_lib.OKF_RESERVED_NAMES` 继续包含 `index.md`，只用于防止旧文件被误识别为实体，不代表恢复目录索引维护。
 
 ## 测试
 

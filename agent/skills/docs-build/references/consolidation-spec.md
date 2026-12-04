@@ -33,10 +33,10 @@ Python 生成器不解析 `.docsconfig`；调用前从目标仓配置取得参�
 3. 无标记：仅替换唯一 `### 4.5` 正文，保留下一同级/上级标题及内容；标题空白支持空格与 Tab，替换终点不得越出第四章。
 4. 残缺、重复、倒置、混用或跨章标记，以及未闭合 frontmatter/代码围栏：报错且不写；4.5 与标记均须位于唯一第四章。缺主 INDEX 时先 docs-indexing。
 
-保留原文件换行方式与块外内容。生成器不删除 `knowledge/KNOWLEDGE-INDEX.md` 或 `knowledge/INDEX-GUIDE.md`。旧文件迁移另行确认。
+保留原文件换行方式与块外内容。生成器不删除 `knowledge/INDEX-GUIDE.md`。旧文件迁移另行确认。
 
 ## 内容与终检
 
-导航模板见 [knowledge-index-template.md](../assets/knowledge-index-template.md)：职责短注、层范围与 knowledge 总入口/目录索引/五视角 README。脚本使用该模板渲染。
+导航模板见 [knowledge-index-template.md](../assets/knowledge-index-template.md)：职责短注、层范围与 knowledge 总入口/五视角 README。脚本使用该模板渲染。
 
 运行完整模式 `validate-extraction.sh`，并人工确认未改标记外内容、导航与当前层一致。实体结构见 [semantics/schema/okf.md](../../../semantics/schema/okf.md)，实体台账见 [readme-fill-spec.md](readme-fill-spec.md)。

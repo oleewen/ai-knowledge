@@ -9,8 +9,8 @@
 
 以下按条目状态推进；工具安装、消费库升级与真实实体迁移另行授权。
 
-- [ ] **真实消费环境结构升级已闭环，正式版本评估待完成**：7 个消费库均已达到本地链接 0 错误、统一校验 `FAIL=0`、viz 一致，且实体 ID/路径全部大写。
-  - 共享 Agent 已同步最新 `docs-okf` 生成器，修复槽位软链被错误写入索引的问题；OKF 全量回归通过。
+- [ ] **真实消费环境结构升级已闭环，正式版本评估待完成**：7 个消费库均已达到本地链接 0 错误、统一校验 `FAIL=0`，且实体 ID/路径全部大写；旧可视化产物不再作为本项门禁。
+  - 共享 Agent 已同步最新的 `docs-okf` frontmatter 与统一校验入口；旧目录产物已退役，OKF 回归通过。
   - `policy-spec`、`policy-directive`、`policy-charge-docs`、`policy-rebate-docs`、`policy-vas-docs` 的 `DESIGN.md` 为 `2026.1111.0`。
   - `policy-docs`、`zto-docs` 仍为 `2026.1020.1`；统一校验已 FAIL=0，但尚未完成 `can_advance_version=true` 所需的人工兼容评估。
   - 剩余状态为事实复核、联邦覆盖和兼容评估的 `UNVERIFIED/NOT_RUN`，不再存在结构、引用或关系 FAIL。

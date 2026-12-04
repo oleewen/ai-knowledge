@@ -37,7 +37,7 @@ bash "$SKILL_DIR/scripts/validate-extraction.sh" --entities-only --perspectives 
 bash "$SKILL_DIR/scripts/validate-extraction.sh" --perspectives application
 ```
 
-`SKILL_DIR` = 已核实技能绝对目录；在目标仓执行。校验路径来自 `.docsconfig`。元库须同时传 `--layer <逻辑层> --bundle <文档根>`。独立检查可用 [validate-knowledge.sh](../../../scripts/tools/validate-knowledge.sh)；勿因此自动迁移或刷新目录索引。
+`SKILL_DIR` = 已核实技能绝对目录；在目标仓执行。校验路径来自 `.docsconfig`。元库须同时传 `--layer <逻辑层> --bundle <文档根>`。独立检查可用 [validate-knowledge.sh](../../../scripts/tools/validate-knowledge.sh)；勿因此自动迁移或刷新文档入口。
 
 ## 写后默认表
 

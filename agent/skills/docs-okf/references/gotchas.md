@@ -10,5 +10,5 @@
 | ERROR 被当 WARN 续跑 | 校验 ERROR 阻断；仅已证实治理元数据格式误报可转人工补核 |
 | 缺 INDEX-GUIDE / 缺实体导航块仍硬补 | 分别转 docs-indexing / docs-build |
 | 扫进 `.superpowers/` 或历史 superpowers 子树 | 会话路径契约排除；显式指定被排除目标亦停 |
-| 旧 bundle 仍有 `index.md` / `viz.html` | 视为 legacy 文件或普通保留文件，不生成、不刷新、不做产物一致性校验 |
+| 旧 bundle 仍有目录入口专用文件或可视化产物 | 按普通保留文件处理，不生成、不刷新、不做产物一致性校验 |
 | 共享模块改了 docs-build/docs-link 挂了 | 查 [scripts.md](scripts.md) 调用方 |

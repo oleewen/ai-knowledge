@@ -1,4 +1,4 @@
-"""验证 docs-okf refresh/validate 入口，不创建 index 或 viz。"""
+"""验证 docs-okf refresh/validate 入口，不创建已退役的目录产物。"""
 from __future__ import annotations
 
 import os

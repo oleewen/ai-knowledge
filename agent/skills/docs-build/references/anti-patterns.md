@@ -10,4 +10,4 @@
 | 用重提覆盖人工正文、用删除修复冲突 | 保留有效内容，按 [builtin-config](builtin-config.md) 收口 |
 | 将写前澄清称为 grilling | 写前确认范围，写后烤干 — [gates](gates.md) |
 | overview / 归档当实体构建 | [docs-extract](../../docs-extract/SKILL.md) / [docs-archive](../../docs-archive/SKILL.md) |
-| 要求 docs-okf 维护目录索引 | 已删除；使用 README 作为目录入口 |
+| 要求 docs-okf 维护目录入口 | 已删除；使用 README 作为目录入口 |

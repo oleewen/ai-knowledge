@@ -72,7 +72,7 @@
 └── .githooks/pre-commit
 ```
 
-四层均有 `knowledge-links.yaml`、目录 `README.md` 与九章指南；不再生成目录 `index.md` 或 `viz.html`。三个槽位根当前只有说明与 README，无下级软链。评测运行目录另列 §8.2，不计为 Skill。
+四层均有 `knowledge-links.yaml`、目录 `README.md` 与九章指南；不再生成目录入口专用产物或可视化产物。三个槽位根当前只有说明与 README，无下级软链。评测运行目录另列 §8.2，不计为 Skill。
 
 ### 2.2 依赖关系
 
@@ -89,7 +89,7 @@ flowchart TD
   distill --> overview
   overview --> archive["docs-archive 归入视角章节"]
   archive --> build["docs-build 实体与视角导航"]
-  build --> okf["docs-okf 目录索引与可视化"]
+  build --> okf["docs-okf frontmatter 与 OKF 校验"]
 ```
 
 模块依赖为 Skill 编排、共享入口、职责实现、路径与日志基础能力；测试设施可调用生产模块，生产模块不依赖测试。具体边界见 [共享脚本说明](agent/scripts/README.md)。
@@ -155,7 +155,7 @@ flowchart TD
 | 九章索引辅助 | [indexing.sh](agent/skills/docs-indexing/scripts/indexing.sh) | 只枚举 `DOC_DIR` 候选；`--output` 不改变扫描根；不代替正文阅读 |
 | 锚点读写 | [indexing_log.py](agent/skills/docs-indexing/scripts/indexing_log.py) | `read-baseline` / `write-anchor`；仅正文验证成功后推进锚点 |
 | 实体导航 | [generate_knowledge_index.py](agent/skills/docs-build/scripts/generate_knowledge_index.py) | 维护第四章受管导航块；实体提取由 Agent 完成 |
-| OKF | [docs-okf/SKILL.md](agent/skills/docs-okf/SKILL.md) | `refresh` / `validate` / `viz`；配置与执行入口见该 Skill |
+| OKF | [docs-okf/SKILL.md](agent/skills/docs-okf/SKILL.md) | `refresh` / `validate`；配置与执行入口见该 Skill |
 | Markdown 链接 | [validate-link-reachable.sh](agent/scripts/tools/validate-link-reachable.sh) | 检查 Agent Markdown 本地链接与跨目录边界 |
 | 引用隔离 | [forbidden-ref-outer.sh](agent/scripts/tools/forbidden-ref-outer.sh) | 检查库外具名会话稿引用；区分违规与工具错误 |
 | 测试聚合 | [tests/run.sh](agent/scripts/tests/run.sh) | `--quick`、`--full`、`--suite`；浏览器套件需显式选择及现有依赖 |
@@ -229,7 +229,7 @@ flowchart LR
 | 全新安装 | `bootstrap --components=both` 先建立 Agent 树与工作区，再初始化知识库；已有元库显式传 `--meta` |
 | 知识建联 | `docs-link` 双边登记及槽位维护；内容更新遵循各仓 Git 工作流 |
 | 内容归档 | 非槽位来源用 `docs-extract`；下级槽位用 `docs-distill`；核实 overview 后由 `docs-archive` 写目标章节 |
-| 实体与索引 | `docs-build` 管实体和第四章导航；`docs-indexing` 管九章指南；`docs-okf` 管目录索引和可视化 |
+| 实体与入口 | `docs-build` 管实体和第四章导航；`docs-indexing` 管九章指南；`docs-okf` 管 OKF frontmatter、结构与引用校验 |
 | 模板更新 | `docs-upgrade` 按模板结构保留业务正文，已有真实体按同类型样例迁移 Profile，根级 `DESIGN.md` 为整文件覆盖特例；重填、实体阻断/未落位处置与校核完成后才推进版本；发布由 `docs-publish` 管理 |
 | 生态技能更新 | `skill-upgrade` 更新有源生态 skills；本仓 Agent 树更新归 `agent-install` |
 

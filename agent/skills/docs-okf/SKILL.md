@@ -17,7 +17,7 @@ description: >
 | --- | --- |
 | `refresh` / `validate` / `dry-run`；治理 frontmatter、bundle 结构与关系、本地引用、联邦范围 | 九章 INDEX-GUIDE（→ docs-indexing） |
 | 按 `.docsconfig` 定位 bundle 与脚本树 | 实体提取与第四章导航（→ docs-build） |
-| knowledge-links `${WORK_SPACE}` 契约核对 | 目录 `index.md`、`viz.html`；猜路径或回退仓库内 `agent/` |
+| knowledge-links `${WORK_SPACE}` 契约核对 | 目录入口专用产物、可视化；猜路径或回退仓库内 `agent/` |
 
 ## 最短路径
 
@@ -32,7 +32,7 @@ description: >
 
 ## 产出
 
-治理 frontmatter 写入结果、统一校验诊断与未核实范围。不再生成、刷新或校验 `index.md` 与 `viz.html`。脚本走 `{DOC_DIR}/{AGENT_DIR}/skills/docs-okf/scripts/`。
+治理 frontmatter 写入结果、统一校验诊断与未核实范围。本技能不生成目录入口专用产物或可视化产物。脚本走 `{DOC_DIR}/{AGENT_DIR}/skills/docs-okf/scripts/`。
 
 ```bash
 bash "${DOC_DIR}/${AGENT_DIR}/skills/docs-okf/scripts/okf-indexing.sh" --bundle docs/archive --dry-run
