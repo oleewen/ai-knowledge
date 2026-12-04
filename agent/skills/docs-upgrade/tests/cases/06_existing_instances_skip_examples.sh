@@ -31,10 +31,10 @@ write_fixture() {
 SKIPPED=(
   knowledge/business/BL/BL-EXAMPLE.md
   knowledge/business/BD/BD-EXAMPLE/BD-EXAMPLE.md
-  knowledge/business/BD/BD-EXAMPLE/index.md
+  knowledge/business/BD/BD-EXAMPLE/CONTEXT.md
   knowledge/business/BD/BD-EXAMPLE/BSD-EXAMPLE/README.md
   knowledge/business/BD/BD-EXAMPLE/diagram.svg
-  knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/index.md
+  knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/CONTEXT.md
   'analysis with spaces/ANALYSIS-EXAMPLE.md'
 )
 for rel in "${SKIPPED[@]}"; do
@@ -60,18 +60,18 @@ ADDED=(
   knowledge/business/BL/README.md
   knowledge/business/BL/BL-POLICY.md
   knowledge/business/BL/BL-EXAMPLES.md
-  knowledge/business/BD/index.md
-  knowledge/business/BD/BD-EXAMPLEISH/index.md
+  knowledge/business/BD/CONTEXT.md
+  knowledge/business/BD/BD-EXAMPLEISH/CONTEXT.md
   other/BL/BL-EXAMPLE.md
   nested/BL/BL-EXAMPLE.md
   examples-only/BL-EXAMPLE.md
   symlink-file/BL-EXAMPLE.md
-  symlink-dir/BD-EXAMPLE/index.md
-  symlink-entity/BD-EXAMPLE/index.md
-  empty-dir/BD-EXAMPLE/index.md
-  wrong-entity/BD-EXAMPLE/index.md
-  examples-only-dir/BD-EXAMPLE/index.md
-  no-instance/BD-EXAMPLE/index.md
+  symlink-dir/BD-EXAMPLE/CONTEXT.md
+  symlink-entity/BD-EXAMPLE/CONTEXT.md
+  empty-dir/BD-EXAMPLE/CONTEXT.md
+  wrong-entity/BD-EXAMPLE/CONTEXT.md
+  examples-only-dir/BD-EXAMPLE/CONTEXT.md
+  no-instance/BD-EXAMPLE/CONTEXT.md
 )
 for rel in "${ADDED[@]}"; do
   write_fixture "$META_ROOT/company" "$rel" '# Required scaffold'

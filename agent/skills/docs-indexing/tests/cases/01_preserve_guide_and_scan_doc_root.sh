@@ -26,7 +26,6 @@ pin_workspace_for_repo "$PROJECT" "$TMP_DIR/agent-home" .agents
 printf 'root-agent\n' >"$PROJECT/agent/scripts/should-not-index.txt"
 printf 'docs-agent\n' >"$DOCS/.agents/should-not-index.txt"
 printf 'knowledge\n' >"$DOCS/knowledge/knowledge.md"
-printf 'viz\n' >"$DOCS/viz.html"
 printf 'ds\n' >"$DOCS/.DS_Store"
 
 {

@@ -26,7 +26,7 @@ cat "$TMP_DIR/local-files" "$TMP_DIR/meta-files" | sort -u >"$TMP_DIR/union"
 [[ "$(wc -l <"$TMP_DIR/union" | tr -d ' ')" == 5 ]] || fail 'fixture 应含 5 项并集'
 printf '%s\n' './README.md' >"$TMP_DIR/expected-both"
 printf '%s\n' './BL/BL-RETAIL.md' >"$TMP_DIR/expected-local"
-printf '%s\n' './BD/BD-EXAMPLE/BD-EXAMPLE.md' './BD/BD-EXAMPLE/index.md' './BL/BL-EXAMPLE.md' >"$TMP_DIR/expected-meta"
+printf '%s\n' './BD/BD-EXAMPLE/BD-EXAMPLE.md' './BD/BD-EXAMPLE/CONTEXT.md' './BL/BL-EXAMPLE.md' >"$TMP_DIR/expected-meta"
 cmp -s "$TMP_DIR/expected-both" "$TMP_DIR/both" || fail '两侧共有 fixture 不正确'
 cmp -s "$TMP_DIR/expected-local" "$TMP_DIR/local-only" || fail '本库独有 fixture 不正确'
 cmp -s "$TMP_DIR/expected-meta" "$TMP_DIR/meta-only" || fail '元库独有 fixture 不正确'

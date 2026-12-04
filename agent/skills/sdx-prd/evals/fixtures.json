@@ -48,7 +48,7 @@
     "company": {
       "files": {
         ".docsconfig": "DOC_DIR=docs\nKNOWLEDGE_TYPE=company\n",
-        "docs/index.md": "# 公司知识索引\n\n当前未登记 billing 系统仓或文档根。\n",
+        "docs/README.md": "# 公司知识索引\n\n当前未登记 billing 系统仓或文档根。\n",
         "docs/knowledge-links.yaml": "links: []\n"
       }
     },

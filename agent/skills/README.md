@@ -24,7 +24,7 @@
 | 安装与升级 | `/docs-publish` | 按四层 DESIGN 版本规则生成 `yyyy.MM.dd`；记录 `docs-publish` Git 提交；rebase、推送、快进合并 main，并创建下一 feature 分支 |
 | 安装与升级 | `/skill-upgrade` | 生态 skills 追新（`npx skills update`）；无源经确认走 find-skills 补源；本仓 Agent 树 → `/agent-install`；轻流程 |
 | 知识生成与构建 | `/docs-indexing` | 参数 `mode/depth/output/since`；产出九章 `INDEX-GUIDE.md` + `INDEX-GUIDE` 增量锚点注释（须列完整仓库根相对路径） |
-| 知识生成与构建 | `/docs-agent` | 根 `README.md` + `AGENTS.md`；九章地图以已落盘 `INDEX-GUIDE.md` 为准，与 `index.md` 职责不重叠 |
+| 知识生成与构建 | `/docs-agent` | 根 `README.md` + `AGENTS.md`；九章地图以已落盘 `INDEX-GUIDE.md` 为准，不再使用目录 `index.md` |
 | 知识生成与构建 | `/docs-build` | 五视角实体 ID → per-entity `{ID}.md`、视角 README、`INDEX-GUIDE.md` 第四章视角导航块 |
 | 知识生成与构建 | `/docs-tag` | 四层 `{NAME}-overview.md` 关键词：候选附录、表行 ✅、架构摘录；`--scan-dir` 默认同层 `knowledge/`。轻流程。见 [workflow.md](docs-tag/references/workflow.md) |
 | 知识生成与构建 | `/docs-extract` | `--sources / --overview / --dry-run` → 非槽位源写四层 overview 第三列 |
@@ -33,7 +33,7 @@
 | 知识库维护 | `/docs-revise` | 术语/路径链式同步 + 定向纠错；烤干修订后走协议 simplify 遍；整篇结构交 `/docs-simplify` |
 | 知识库维护 | `/docs-merge` | `<source> <target>`〔`--dry-run`〕→ 按目标 H2/H3 章节合入；新增确认、类似合并、冲突 grilling；源只读 |
 | 知识库维护 | `/docs-simplify` | 金字塔结构 + 激进精简 + SSOT 去重引用；原则见 [protocols/quality/simplify.md](../protocols/quality/simplify.md) |
-| 知识库维护 | `/docs-okf` | OKF refresh / validate / viz；须 `.docsconfig` 的 `DOC_DIR`+`AGENT_DIR`+`KNOWLEDGE_TYPE`；脚本走 `{DOC_DIR}/{AGENT_DIR}/`；轻流程 |
+| 知识库维护 | `/docs-okf` | OKF refresh / validate；须 `.docsconfig` 的 `DOC_DIR`+`AGENT_DIR`+`KNOWLEDGE_TYPE`；脚本走 `{DOC_DIR}/{AGENT_DIR}/`；轻流程 |
 | 需求交付 | `/sdx-domains` | → `company/domains/DOMAIN-MAP.md`、`DOMAIN-{BD-ID}.md` |
 | 需求交付 | `/sdx-solution` | 解决方案库 `solutions/SOLUTION-*.md`（七章解决方案分析） |
 | 需求交付 | `/sdx-analysis` | 系统/应用 `{DOC_DIR}/analysis/ANALYSIS-*.md`（七章需求分析） |
@@ -49,4 +49,4 @@
 - 由 Agent 按对应 `SKILL.md` 执行并落盘。
 - **`git commit` / `git push`**：须 [git.md](../protocols/engineering/git.md)「提交前用户确认」；步骤中「Commit」= 确认后再提交。
 - 装机脚本在 `agent/skills/docs-install/scripts/`、`agent/skills/agent-install/scripts/`；仓根 `bootstrap.sh` 编排双轨；`agent/scripts/` = 共享 Bash 库。
-- 索引类产物路径以约定为准（`INDEX-GUIDE.md`、`index.md`、`{DOC_DIR}/`INDEX-GUIDE` 增量锚点注释）；变更溯源用 `git log` / `git diff`。
+- 索引类产物路径以约定为准（`INDEX-GUIDE.md`、`{DOC_DIR}/INDEX-GUIDE.md` 增量锚点注释）；变更溯源用 `git log` / `git diff`。

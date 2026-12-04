@@ -43,7 +43,6 @@ SUITE_REGISTRY=(
   'docs-revise|unittest:agent/skills/docs-revise|full'
   'docs-simplify|unittest:agent/skills/docs-simplify|full'
   'docs-tag|pytest:agent/skills/docs-tag/tests|full'
-  'docs-okf-browser|agent/skills/docs-okf/tests/run-browser.sh|explicit'
 )
 
 QUICK_SUITES=()
@@ -78,7 +77,6 @@ usage() {
   --quick（默认）  ${QUICK_SUITES[*]}
   --full           ${FULL_SUITES[*]}
   --suite NAME     仅运行指定套件（短名或 agent/.../run.sh）
-  显式可选套件     docs-okf-browser（需既有 Node/Playwright/浏览器及匹配 SRI 的资产）
 EOF
 }
 
@@ -157,8 +155,6 @@ run_suite() {
         done
         python3 -B "$okf_tests/test_entrypoints.py"
         python3 -B "$okf_tests/test_validation.py"
-        python3 -B "$okf_tests/test_artifact_safety.py"
-        python3 -B "$okf_tests/test_visualize_security.py"
         echo "[OK] docs-okf tests passed"
       )
       return

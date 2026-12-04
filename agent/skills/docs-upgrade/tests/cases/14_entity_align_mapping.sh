@@ -69,7 +69,7 @@ meta_file 'knowledge/business/BD/BD-EXAMPLE/BD-EXAMPLE.md' 'BD-EXAMPLE' 'Busines
 meta_file 'knowledge/business/BD/BD-EXAMPLE/BSD-EXAMPLE.md' 'BSD-EXAMPLE' 'Business Subdomain' 'business' 'BSD' 'business, BSD'
 meta_file 'knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L2.md' 'BSD-EXAMPLE-L2' 'Business Subdomain Level 2' 'business' 'BSD' 'business, BSD'
 meta_file 'knowledge/application/MS-EXAMPLE/API-EXAMPLE.md' 'API-EXAMPLE' 'API Endpoint' 'application' 'API' 'application, API'
-printf '# MS host\n' | write_file "$META/application" 'knowledge/application/MS-EXAMPLE/index.md'
+printf '# MS host\n' | write_file "$META/application" 'knowledge/application/MS-EXAMPLE/CONTEXT.md'
 meta_file 'knowledge/application/TS-EXAMPLE.md' 'TS-EXAMPLE' 'Technical Service' 'technical' 'TS' 'technical, TS'
 meta_file 'knowledge/application/PL-EXAMPLE.md' 'PL-EXAMPLE' 'Product Line' 'product' 'PL' 'product, PL'
 meta_file 'knowledge/application/VC-EXAMPLE.md' 'VC-EXAMPLE' 'Value Chain' 'business' 'VC' 'business, VC'

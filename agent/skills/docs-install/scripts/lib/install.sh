@@ -120,7 +120,7 @@ install_application_subset_to_docs() {
   done
 
   local base
-  for base in index.md DESIGN.md; do
+  for base in DESIGN.md; do
     [[ -f "$src_root/$base" ]] || continue
     io_copy_file "$src_root/$base" "$dst_root/$base"
   done

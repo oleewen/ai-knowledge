@@ -68,11 +68,10 @@ skill_suites=(docs-agent docs-upgrade docs-indexing sdx-analysis sdx-feature sdx
 expected_full="$expected_quick"$'\ndocs-install\n'"$(printf '%s\n' "${skill_suites[@]}")"
 [[ "$(cat "$SUITE_TRACE")" == "$expected_full" ]] || fail 'full 套件集合或顺序改变'
 
-for selection in test-core agent/scripts/tests/test-core/run.sh docs-okf-browser; do
+for selection in test-core agent/scripts/tests/test-core/run.sh; do
   : >"$SUITE_TRACE"
   "$BASH" "$aggregate" --suite "$selection" >"$fixture/output"
   expected_selection=test-core
-  [[ "$selection" != docs-okf-browser ]] || expected_selection=docs-okf-browser
   [[ "$(cat "$SUITE_TRACE")" == "$expected_selection" ]] || fail '单套件短名或路径选择失效'
 done
 : >"$SUITE_TRACE"

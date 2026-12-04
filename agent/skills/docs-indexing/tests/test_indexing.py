@@ -200,7 +200,7 @@ class IndexingTest(unittest.TestCase):
         (self.docs / "README.md").write_text("root")
         (self.docs / "folder space [x]").mkdir()
         (self.docs / "folder space [x]/business.md").write_text("business")
-        for name in ("app.log", "App.class", "app.jar", "viz.html", ".DS_Store"):
+        for name in ("app.log", "App.class", "app.jar", ".DS_Store"):
             (self.docs / name).write_text("ignored")
         for name in (".hidden", "target", "build", "node_modules"):
             directory = self.docs / name

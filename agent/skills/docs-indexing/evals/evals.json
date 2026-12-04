@@ -72,20 +72,6 @@
       ]
     },
     {
-      "id": "indexing-not-trigger-002",
-      "category": "should-not-trigger",
-      "prompt": "只刷新 application/index.md 的 OKF 目录树与 viz。",
-      "expected_output": "主任务分流 docs-okf。",
-      "assertions": [
-        {
-          "id": "okf-route",
-          "type": "behavior",
-          "priority": "P0",
-          "check": "不改九章INDEX-GUIDE，转到docs-okf。"
-        }
-      ]
-    },
-    {
       "id": "indexing-audience-001",
       "category": "should-trigger",
       "prompt": "继续烤干：INDEX-GUIDE 塞满命令手册与教程，几乎没有路径地图。",

@@ -22,7 +22,7 @@ from indexing_log import (
 
 
 EXCLUDED_DIRS = {"node_modules", "target", "build"}
-EXCLUDED_FILES = {"viz.html", ".DS_Store"}
+EXCLUDED_FILES = {".DS_Store"}
 EXCLUDED_SUFFIXES = {".log", ".class", ".jar"}
 DEPTH_ONE = {".md", ".yml", ".yaml", ".json", ".sh"}
 DEPTH_TWO = DEPTH_ONE | {".py", ".js", ".ts", ".tsx", ".java"}

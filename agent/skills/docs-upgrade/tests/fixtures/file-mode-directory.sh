@@ -83,7 +83,7 @@ cat >"$fixture_meta/knowledge/business/BD/BD-EXAMPLE/BD-EXAMPLE.md" <<'EOF'
 
 填写业务域边界。
 EOF
-cat >"$fixture_meta/knowledge/business/BD/BD-EXAMPLE/index.md" <<'EOF'
+cat >"$fixture_meta/knowledge/business/BD/BD-EXAMPLE/CONTEXT.md" <<'EOF'
 # 业务域索引
 
 - [业务域示例](BD-EXAMPLE.md)

@@ -68,7 +68,6 @@ bash agent/scripts/tests/run.sh --suite shared-config
 bash agent/scripts/tests/run.sh --suite shared-io
 bash agent/scripts/tests/run.sh --suite shared-runtime
 bash agent/scripts/tests/run.sh --suite test-core
-bash agent/scripts/tests/run.sh --suite docs-okf-browser
 bash agent/scripts/tools/validate-link-reachable.sh
 bash agent/scripts/tools/validate-link-reachable.sh --scope root-layers
 bash agent/scripts/tools/forbidden-ref-outer.sh
@@ -80,7 +79,7 @@ bash agent/scripts/tools/forbidden-ref-outer.sh
 
 新模式支持行内/引用式链接、URL 解码、ATX/Setext 标题、常用内联格式、重复标题后缀及显式 HTML ID。代码示例、frontmatter、注释和外部 URL 不作本地链接；不遍历 Agent、`.superpowers/` 会话材料、历史 `superpowers/`、依赖目录或软链目录，不读取联邦槽位中的外仓内容。显式会话材料文档根同样排除。EXAMPLE 与 assets 正文照常检查；未登记的动态模板目标、非 Markdown 锚点列为“待判断”并返回失败，排除项单独统计。`link-reachable` 套件先跑隔离回归，再检查当前元仓；已接入 quick，不依赖个人 WORK_SPACE 定位该检出。
 
-浏览器回归单独选择 `docs-okf-browser`，需要 Node、Playwright、可用 Chrome/Chromium 和与生产 SRI 匹配的固定资源；通过 `NODE_PATH`、`OKF_BROWSER_EXECUTABLE`、`OKF_VIZ_ASSETS` 指定本地依赖。入口只校验、不下载；默认 full 显式跳过浏览器用例。旧 [OKF 夹具](tests/okf/fixtures-v1/) 保留为历史格式样例，不表示一个可通过当前校验的完整 bundle。
+旧 [OKF 夹具](tests/okf/fixtures-v1/) 保留为历史格式样例，不表示一个可通过当前校验的完整 bundle。
 
 ## 统一知识校验
 
@@ -102,7 +101,7 @@ bash agent/scripts/tools/validate-knowledge.sh --layer solution --bundle solutio
 
 规则版本/commit、实际文件 SHA-256、配置及已读来源快照随 JSON 输出；来源在读取期间变化则相关通过结论降为待核实。工具按当前规则基线诊断，不自动批准 Profile 采用。事实真实性需人工核验；MS/API 根据已读归属链解析完整身份，局部重名保留多候选；依赖未核实时明确 UNVERIFIED。当前库、显式消费库及已登记 child 递归汇总 PD→SYS，父链/dependency 只读定位目标；全局覆盖不足仍为 UNVERIFIED。工具不改文件、不修复、不迁移。
 
-`docs-build` 校验保留 README 台账及导航块检查；`docs-okf` 校验保留根索引元数据检查，两者的实体校验共用此核心。旧 Python `Validator` 类保留为底层兼容接口，其历史结果不代表统一校验通过；使用 CLI 取得新协议结果。
+`docs-build` 校验保留 README 台账及导航块检查；`docs-okf` 只保留 OKF 结构与引用适配，两者的实体校验共用此核心。旧 Python `Validator` 类保留为底层兼容接口，其历史结果不代表统一校验通过；使用 CLI 取得新协议结果。
 
 `--consumer-root PATH` 可重复追加消费库文档根（相对调用目录），递归已登记 child，按实际路径去重、防环。`context.identities` 列完整身份及证据，`context.coverage` 列读取范围，`context.consumption` 列 PD→SYS 派生结果。显式 dependency 精确指定 SSOT；离线或冲突不从其他库代选。升级后的 docs-link/docs-install 使用 Python 联邦写入器保留 dependency；未升级的六数组 Bash 写入 API 遇到 dependency 仍明确停止。
 
@@ -114,7 +113,7 @@ bash agent/scripts/tools/validate-knowledge.sh --layer system --bundle system --
 
 迁移预览位于 `context.migration`：列源/目标身份、候选文件路径、Markdown 引用、dependency.entity_ids 登记及阻塞，`executable` 固定为 false。归属变化连带下级 API；目标冲突、歧义、不可读库均阻塞。跨 APP 的 API 所在目标应用库须另行核实，所列当前库路径不表示获准迁移。覆盖外的引用和 Profile 采用仍须补核。
 
-OKF 导航显示 APP/MS/API 完整身份，图保留实际文件节点键并展示纯 ID 关系、消费边、消费方及覆盖说明。`okf-indexing.sh`、`okf-validate.sh`、`visualize.py` 与 `validate_viz_index.py` 接受同一组 `--consumer-root`；生成与产物校验须使用相同范围。生成前检查完整身份冲突与清单错误；未核实节点明确标记。
+`okf-indexing.sh` 与 `okf-validate.sh` 接受同一组 `--consumer-root`；校验使用实际读取范围。未核实节点明确标记。
 
 ## 来源核对与升级兼容
 

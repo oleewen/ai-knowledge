@@ -16,7 +16,7 @@ description: >
 | 负责 | 不负责 |
 | --- | --- |
 | 根 `README.md` / `AGENTS.md`；`output`/`mode`；按落盘 Index 对齐 | 重写 `INDEX-GUIDE.md`（→ docs-indexing） |
-| 三文件去重；`update` 合并有效正文 | `index.md`、knowledge 实体（→ docs-build） |
+| 三文件去重；`update` 合并有效正文 | knowledge 实体（→ docs-build） |
 | 写后校验 `validate-guide.sh` | 术语链（→ docs-revise）；SDD/overview 主流程（→ sdx-* / 对应 docs） |
 
 ## 最短路径

@@ -37,7 +37,7 @@ class BuildToolsTest(unittest.TestCase):
             directory = self.doc / "knowledge" / p
             directory.mkdir(parents=True)
             (directory / "README.md").write_text("# 导航\n")
-        for name in ("README.md", "index.md"):
+        for name in ("README.md",):
             (self.doc / "knowledge" / name).write_text("# 知识库\n")
 
     def command(self, *args):

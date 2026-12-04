@@ -131,11 +131,11 @@ class ValidationTests(unittest.TestCase):
 
     def test_reference_links_and_anchor_failures(self):
         self.valid()
-        self.put('index.md','# Index\n[broken][x]\n\n[x]: missing.md#absent\n')
+        self.put('README.md','# Index\n[broken][x]\n\n[x]: missing.md#absent\n')
         self.assertTrue(self.has(self.run_cli(),'references','FAIL'))
-        self.put('index.md','# Index\n[bad](#absent)\n')
+        self.put('README.md','# Index\n[bad](#absent)\n')
         self.assertTrue(self.has(self.run_cli(),'references','FAIL'))
-        self.put('index.md','# Index\n[ok](#index)\n`[code](gone.md)`\n<!-- [comment](gone.md) -->\n')
+        self.put('README.md','# Index\n[ok](#index)\n`[code](gone.md)`\n<!-- [comment](gone.md) -->\n')
         self.assertFalse(self.has(self.run_cli(),'references','FAIL'))
 
     def test_scoped_identity_does_not_false_duplicate(self):
@@ -440,12 +440,12 @@ Test.
 
     def test_meta_refresh_requires_context_before_writing(self):
         self.config('meta'); self.valid()
-        self.put('index.md','---\nokf_version: \"0.1\"\n---\n# Root\n')
         (self.doc/'agents').symlink_to(ROOT/'agent',target_is_directory=True)
         before={str(p):p.read_bytes() for p in self.doc.rglob('*.md')}
         result=subprocess.run([BASH,str(ROOT/'agent/skills/docs-okf/scripts/okf-indexing.sh'),'--bundle','custom/docs'],cwd=self.repo,text=True,capture_output=True)
         self.assertNotEqual(result.returncode,0)
         self.assertEqual(before,{str(p):p.read_bytes() for p in self.doc.rglob('*.md')})
+        self.assertFalse((self.doc/'index.md').exists())
         self.assertFalse((self.doc/'viz.html').exists())
 
     def test_calendar_timestamp_invalid(self):

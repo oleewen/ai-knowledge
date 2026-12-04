@@ -101,14 +101,6 @@ class FederationTests(unittest.TestCase):
         self.assertIn('APP-B/MS-Q',index)
         self.assertNotIn('MS-Q',index)
 
-    def test_visualization_contains_consumption_and_coverage(self):
-        import visualize
-        (self.solution/'knowledge-links.yaml').write_text('links:\n'+self.link('dependency','provider','system',['SYS-A']))
-        data=visualize.build_bundle_data(self.solution,'Test')
-        self.assertTrue(any(e.get('relation')=='uses_to' and e.get('derived') for e in data['edges']))
-        self.assertIn('coverage',data)
-        self.assertTrue(any(c.get('fullIdentity')=='SYS-A' for c in data['concepts'].values()))
-
     def test_consumer_upgrade_does_not_reregister_dependency(self):
         company=self.repo('company','company')
         self.repo('other','system')
@@ -117,15 +109,6 @@ class FederationTests(unittest.TestCase):
         (self.solution/'knowledge-links.yaml').write_text('links:\n'+self.link('dependency','other','system',['SYS-B']))
         world=self.world(self.system,[company])
         self.assertFalse(any('重复' in i['evidence'] for i in world.issues))
-
-    def test_navigation_displays_qualified_identity(self):
-        import generate_index
-        self.put(self.system,'APP-A','APP','application','system','- implements_to: SYS-A')
-        path=self.system/'knowledge/application/SYS-A/APP-A/MS-Q/MS-Q.md'
-        path.parent.mkdir(parents=True)
-        path.write_text(entity('MS-Q','MS','application','system','- implements_to: APP-A'))
-        generate_index.write_index(path.parent,self.system)
-        self.assertIn('APP-A/MS-Q',(path.parent/'index.md').read_text())
 
     def test_unified_cli_consumption_and_migration_are_single_json_read_only(self):
         import json, subprocess
@@ -195,14 +178,6 @@ class FederationTests(unittest.TestCase):
         result=preview(self.world(),'APP-A/MS-Q','APP-B')
         self.assertTrue(any(x['path'].endswith('knowledge-links.yaml') and x['identity']=='APP-A/MS-Q' for x in result['references']))
 
-    def test_graph_invalid_source_cannot_emit_verified_semantic_edge(self):
-        import visualize
-        self.put(self.system,'APP-A','APP','application','system','- implements_to: SYS-A')
-        path=self.put(self.system,'MS-Q','MS','application','system','- implements_to: APP-A')
-        path.write_text(path.read_text().replace('timestamp: "2026-11-07T00:00:00+08:00"','timestamp: broken'))
-        data=visualize.build_bundle_data(self.system,'Test')
-        self.assertFalse(any(e.get('relation') and e.get('status')=='PASS' and e['source'].endswith('MS-Q') for e in data['edges']))
-
     def test_identity_owner_cannot_bypass_explicit_offline_dependency(self):
         other=self.repo('other','system')
         self.put(other,'APP-A','APP','application','system','- implements_to: SYS-A')
@@ -212,18 +187,6 @@ class FederationTests(unittest.TestCase):
         row=next(r for r in world.records if r['id']=='MS-Q')
         self.assertEqual(row['identity_status'],'UNVERIFIED')
         self.assertIsNone(row.get('full_id'))
-
-    def test_ambiguous_scoped_identity_blocks_navigation_writes(self):
-        import generate_index
-        app=self.repo('application','application')
-        (app/'knowledge-links.yaml').write_text('links:\n'+self.link('parent','provider'))
-        for name in ('APP-A','APP-B'):
-            self.put(self.system,name,'APP','application','system','- implements_to: SYS-A')
-            path=self.system/'knowledge/application'/name/'MS-Q/MS-Q.md';path.parent.mkdir(parents=True)
-            path.write_text(entity('MS-Q','MS','application','system','- implements_to: '+name))
-        api=self.put(app,'API-001','API','application','application','- implements_to: MS-Q')
-        with self.assertRaises(ValueError): generate_index.write_index(api.parent,app)
-        self.assertFalse((api.parent/'index.md').exists())
 
     def test_snapshot_change_downgrades_derived_payloads(self):
         from knowledge_validation.core import Report

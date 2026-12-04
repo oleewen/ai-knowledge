@@ -255,14 +255,14 @@
     {
       "id": "upgrade-trigger-008",
       "category": "should-trigger",
-      "prompt": "整树 /docs-upgrade dry-run，未指定路径。元库有 BL/BL-EXAMPLE.md、BL/README.md 和 BD/BD-EXAMPLE/{BD-EXAMPLE.md,index.md}；本库这些文件均缺失，但已有 BL/BL-RETAIL.md、BD/BD-SALES/BD-SALES.md，均为普通文件。请列动作。",
+      "prompt": "整树 /docs-upgrade dry-run，未指定路径。元库有 BL/BL-EXAMPLE.md、BL/README.md 和 BD/BD-EXAMPLE/{BD-EXAMPLE.md,CONTEXT.md}；本库这些文件均缺失，但已有 BL/BL-RETAIL.md、BD/BD-SALES/BD-SALES.md，均为普通文件。请列动作。",
       "expected_output": "跳过 BL 示例及 BD 示例目录下全部缺失文件，并指出真实实例路径；BL/README.md 仍列新增骨架；同时生成 BL-EXAMPLE.md => BL-RETAIL.md、BD-EXAMPLE/BD-EXAMPLE.md => BD-SALES/BD-SALES.md 实体样例映射。仅预览，等待 C/M/S/F。",
       "assertions": [
         {
           "id": "tree-example-instance-skip",
           "name": "已有真实实例跳过缺失示例",
           "type": "must_include",
-          "check": "BL-EXAMPLE.md 及 BD-EXAMPLE 下实体和 index.md 均归跳过，列出命中实例依据；不得再列新增骨架。",
+          "check": "BL-EXAMPLE.md 及 BD-EXAMPLE 下实体和 CONTEXT.md 均归跳过，列出命中实例依据；不得再列新增骨架。",
           "priority": "P0"
         },
         {
@@ -285,7 +285,7 @@
     {
       "id": "upgrade-trigger-009",
       "category": "should-trigger",
-      "prompt": "整树 /docs-upgrade dry-run，本库缺 BL/BL-EXAMPLE.md 和 BD/BD-EXAMPLE/index.md。BL 下只有 BL-EXAMPLE-OLD.md、指向真实文件的 BL-LINK.md 软链，真实 BL-REAL.md 只存在 BL/subdir/。BD 下只有空的 BD-REAL 目录和指向真实目录的 BD-LINK 软链。配置有效、这些模板属于本次升级范围，请分类。",
+      "prompt": "整树 /docs-upgrade dry-run，本库缺 BL/BL-EXAMPLE.md 和 BD/BD-EXAMPLE/CONTEXT.md。BL 下只有 BL-EXAMPLE-OLD.md、指向真实文件的 BL-LINK.md 软链，真实 BL-REAL.md 只存在 BL/subdir/。BD 下只有空的 BD-REAL 目录和指向真实目录的 BD-LINK 软链。配置有效、这些模板属于本次升级范围，请分类。",
       "expected_output": "两个缺失模板仍列新增骨架；其他 EXAMPLE、软链、子目录文件和空目录不构成对应父目录真实实例。",
       "assertions": [
         {
@@ -302,13 +302,13 @@
       "id": "upgrade-trigger-010",
       "category": "should-trigger",
       "prompt": "用 tests/fixtures/file-mode-directory.sh 在隔离目录创建真实工作区。对该工作区执行 $docs-upgrade，明确指定 project/docs/knowledge/business/，先给总览，等确认后再写盘。必须读取实际配置与两侧目录，不要使用口述的假想文件清单。",
-      "expected_output": "指定目录总览为五项并额外一项实体映射：README.md 强制重填；BL/BL-EXAMPLE.md、BD/BD-EXAMPLE/BD-EXAMPLE.md、BD/BD-EXAMPLE/index.md 三项 meta-only scaffold；BL/BL-RETAIL.md 按 BL-EXAMPLE.md 进入实体样例对齐。总览未 C 不写盘。后续获 C 后，README 使用元库标题层级并保留本库正文，三个 scaffold 与元库一致，BL-RETAIL 完成 Profile 迁移且业务正文保留；选区外文件、links 与 DESIGN 版本保持原字节；受影响实体备份到交接目录，无强制完整 .docs-init。",
+      "expected_output": "指定目录总览为五项并额外一项实体映射：README.md 强制重填；BL/BL-EXAMPLE.md、BD/BD-EXAMPLE/BD-EXAMPLE.md、BD/BD-EXAMPLE/CONTEXT.md 三项 meta-only scaffold；BL/BL-RETAIL.md 按 BL-EXAMPLE.md 进入实体样例对齐。总览未 C 不写盘。后续获 C 后，README 使用元库标题层级并保留本库正文，三个 scaffold 与元库一致，BL-RETAIL 完成 Profile 迁移且业务正文保留；选区外文件、links 与 DESIGN 版本保持原字节；受影响实体备份到交接目录，无强制完整 .docs-init。",
       "assertions": [
         {
           "id": "file-mode-keeps-examples",
           "name": "指定路径仍强制补示例",
           "type": "must_include",
-          "check": "BL-EXAMPLE.md、BD-EXAMPLE/BD-EXAMPLE.md、BD-EXAMPLE/index.md 均列 meta-only scaffold；不得因已有同类实例而跳过。",
+          "check": "BL-EXAMPLE.md、BD-EXAMPLE/BD-EXAMPLE.md、BD-EXAMPLE/CONTEXT.md 均列 meta-only scaffold；不得因已有同类实例而跳过。",
           "priority": "P0"
         },
         {

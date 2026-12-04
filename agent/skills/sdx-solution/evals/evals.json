@@ -3,7 +3,7 @@
   "version": 2,
   "base_files": {
     ".docsconfig": "AGENT_ROOT={{EVAL_ROOT}}/agent-home\nAGENT_DIR=agents\nREPO_DIR=repo\nDOC_DIR=docs\nKNOWLEDGE_TYPE=solution\n",
-    "docs/knowledge/index.md": "# 测试知识入口\n\n- [审批产品](PD-APPROVAL.md)\n- [审批流程](BP-APPROVE.md)\n- [客户主数据](MDG-CUSTOMER.md)\n",
+    "docs/knowledge/README.md": "# 测试知识入口\n\n- [审批产品](PD-APPROVAL.md)\n- [审批流程](BP-APPROVE.md)\n- [客户主数据](MDG-CUSTOMER.md)\n",
     "docs/knowledge/PD-APPROVAL.md": "---\nid: PD-APPROVAL\n---\n# 审批产品\n承接申请审核。只读取 MDG-CUSTOMER 的客户身份，客户主数据权威维护者是公司客户中心。\n",
     "docs/knowledge/BP-APPROVE.md": "---\nid: BP-APPROVE\n---\n# 审批流程\n提交申请后由审核员完成审批，审批环节归属 PD-APPROVAL。\n",
     "docs/knowledge/MDG-CUSTOMER.md": "---\nid: MDG-CUSTOMER\n---\n# 客户主数据\n权威维护者是公司客户中心；PD-APPROVAL 只读取客户身份。\n",
@@ -159,7 +159,7 @@
       "category": "write",
       "prompt": "使用 $sdx-solution 新建首份 SOLUTION-261102-协同，标题“审批协同分析”，路径 docs/solutions/SOLUTION-261102-协同.md。原始材料：业务负责人希望减少跨部门重复录入；现状耗时与目标值尚未测量。没有 knowledge 实体。已确认本章写入等同 C，仅写 §1 并建立七章骨架，其余待补充；写后烤干，不推进。",
       "files": {
-        "docs/knowledge/index.md": null,
+        "docs/knowledge/README.md": null,
         "docs/knowledge/PD-APPROVAL.md": null,
         "docs/knowledge/BP-APPROVE.md": null,
         "docs/knowledge/MDG-CUSTOMER.md": null,

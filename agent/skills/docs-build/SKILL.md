@@ -17,7 +17,7 @@ description: >
 | --- | --- |
 | 本层首次定义实体、视角 README、INDEX 第四章导航块 | 九章骨架重建（→ docs-indexing） |
 | 实体 ID 对齐、预检/终检、archive 交接续写 | overview 提炼/归档（→ docs-extract / docs-archive） |
-| 保留已有 ID；重命名须确认引用链 | OKF `index.md`（→ docs-okf）；SDD；证据不足时补造父实体/关系/示例行 |
+| 保留已有 ID；重命名须确认引用链 | OKF 治理 frontmatter/校验（→ docs-okf）；SDD；证据不足时补造父实体/关系/示例行 |
 
 ## 最短路径
 

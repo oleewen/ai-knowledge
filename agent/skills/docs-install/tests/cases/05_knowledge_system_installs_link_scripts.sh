@@ -35,6 +35,6 @@ assert_file_not_exists "$PHASE_DIR/DSD-EXAMPLE-1.md"
 assert_file_exists "$PHASE_DIR/PRD-EXAMPLE.md"
 assert_file_exists "$PHASE_DIR/TDD-EXAMPLE.md"
 assert_contains '应用承接' "$PHASE_DIR/ASD-EXAMPLE-1.md"
-assert_not_contains '](DSD-EXAMPLE-1.md)' "$PHASE_DIR/index.md"
+assert_not_contains '](DSD-EXAMPLE-1.md)' "$PHASE_DIR/README.md"
 
 pass "系统安装写层级配置、保留 ASD 应用承接入口且不带系统 DSD 占位或 link 脚本"

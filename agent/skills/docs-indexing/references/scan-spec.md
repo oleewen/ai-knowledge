@@ -35,7 +35,7 @@ full 读取已确认范围；incremental 依据 [文内锚点或显式 since](in
 
 `output` 只决定指南位置。脚本始终扫描配置解析的 `DOC_DIR`；Agent 的全仓地图范围须单独明确。
 
-脚本不进入软链或隐藏目录，排除 `target/`、`build/`、`node_modules/`；忽略 `viz.html`、`.DS_Store`、`*.log`、`*.class`、`*.jar`。Agent 阅读时还须识别二进制、生成物及工程声明的排除项，并在第八章说明。
+脚本不进入软链或隐藏目录，排除 `target/`、`build/`、`node_modules/`；忽略 `.DS_Store`、`*.log`、`*.class`、`*.jar`。Agent 阅读时还须识别二进制、生成物及工程声明的排除项，并在第八章说明。
 
 联邦槽位通常是软链，不因 depth 3 自动跨库。扫描根缺失或枚举失败应非零退出，保持指南不变；不能把失败当作零文件成功。
 

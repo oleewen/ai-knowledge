@@ -54,7 +54,7 @@ flowchart LR
 ```
 {DOC_DIR}/
 ├── INDEX-GUIDE.md # 九章索引指南（本文件）
-├── index.md # 目录索引与 OKF 渐进披露入口
+├── README.md # 目录入口与渐进披露
 ├── knowledge/ # 知识库
 ```
 

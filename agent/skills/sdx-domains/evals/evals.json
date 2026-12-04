@@ -23,8 +23,8 @@
         "target": "corp/README.md"
       },
       {
-        "source": "company/index.md",
-        "target": "corp/index.md"
+        "source": "company/README.md",
+        "target": "corp/README.md"
       },
       {
         "source": "solution/knowledge",

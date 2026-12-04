@@ -34,4 +34,4 @@ bash "$SKILL_DIR/scripts/indexing.sh" --mode full --depth 2 --dry-run
 
 指南成功后，按 [indexing-log-spec.md](indexing-log-spec.md) 显式更新文内锚点。预览、仅扫描、更新运行块或失败 ≠ 索引完成。
 
-烤干：覆盖面、增量依据、保留块、导航与受众（共享 audience + checklist 差额）。收敛后按 [单元推进协议](../../../protocols/cycle/unit-cycle.md) 给出 `C/M/G/S/F` 并停住。OKF 刷新仅在用户需要时进 [docs-okf](../../docs-okf/SKILL.md)。
+烤干：覆盖面、增量依据、保留块、导航与受众（共享 audience + checklist 差额）。收敛后按 [单元推进协议](../../../protocols/cycle/unit-cycle.md) 给出 `C/M/G/S/F` 并停住。OKF frontmatter/校验仅在用户需要时进 [docs-okf](../../docs-okf/SKILL.md)。
