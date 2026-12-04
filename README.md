@@ -6,7 +6,7 @@
 [![Maintenance](https://img.shields.io/badge/Maintained%3F-yes-green.svg)](https://github.com/oleewen/ai-knowledge/graphs/commit-activity)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](agent/semantics/governance/governance.md)
 
-本仓提供四层知识库模板、Agent 协作资源及 Bash/Python 工具，用于在目标工程建立 SDD 协作环境。Agent 契约见 [AGENTS.md](AGENTS.md)；九章地图 [INDEX-GUIDE.md](INDEX-GUIDE.md)；目录索引 [index.md](index.md)。
+本仓提供四层知识库模板、Agent 协作资源及 Bash/Python 工具，用于在目标工程建立 SDD 协作环境。Agent 契约见 [AGENTS.md](AGENTS.md)；九章地图 [INDEX-GUIDE.md](INDEX-GUIDE.md)；快速开始见 [quick-start.md](quick-start.md)。
 
 ---
 
@@ -91,7 +91,7 @@ curl -sL "https://raw.githubusercontent.com/oleewen/ai-knowledge/main/bootstrap.
 
 ```text
 ./
-├── README.md / AGENTS.md / INDEX-GUIDE.md / index.md / quick-start.md
+├── README.md / AGENTS.md / INDEX-GUIDE.md / quick-start.md
 ├── TODO-LIST.md
 ├── bootstrap.sh          # agent-install → docs-install
 ├── company/              # knowledge/、domains/、adr/、solution-slots/
@@ -142,7 +142,7 @@ flowchart TD
 | 需求 | 文档 |
 | --- | --- |
 | 从零落地（场景 A–D） | [quick-start.md](quick-start.md) |
-| 九章地图 / 目录索引 | [INDEX-GUIDE.md](INDEX-GUIDE.md) · [index.md](index.md) |
+| 九章地图 / 快速开始 | [INDEX-GUIDE.md](INDEX-GUIDE.md) · [quick-start.md](quick-start.md) |
 | Agent 契约与查阅顺序 | [AGENTS.md](AGENTS.md) |
 | 四层设计入口 | [company/DESIGN.md](company/DESIGN.md) · [solution/DESIGN.md](solution/DESIGN.md) · [system/DESIGN.md](system/DESIGN.md) · [application/DESIGN.md](application/DESIGN.md) |
 | 四层语义 SSOT | [semantics/governance/governance.md](agent/semantics/governance/governance.md) |

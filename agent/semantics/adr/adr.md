@@ -6,7 +6,7 @@
 
 文件名 `ADR-{序号}-{短标题}.md`，例如 `ADR-002-api-versioning.md`。按决策范围落盘于 `company/adr/`、`solution/adr/`、`system/adr/` 或 `application/adr/`；结合当前 `.docsconfig` 的 `KNOWLEDGE_TYPE` / `DOC_DIR` 选层。阶段目录见 [知识布局](../../layouts/knowledge/tree.md)。
 
-同目录 `CONTEXT.md` 是决策台账，`index.md` 仅导航。已有决策先查台账与正文，不建立同主题的平行 Accepted 记录；SDX 新 ADR 的初始状态与复用/冲突规则由运行时协议定义。
+同目录 `CONTEXT.md` 是决策台账，`README.md` 是目录入口。已有决策先查台账与正文，不建立同主题的平行 Accepted 记录；SDX 新 ADR 的初始状态与复用/冲突规则由运行时协议定义。
 
 ## 必备章节
 

@@ -28,7 +28,7 @@
 | 知识树入口 | `{DOC_DIR}/knowledge/README.md` |
 | 视角实体 | `knowledge/{business,product,application,data,technical}/…/{ID}.md`；文件名保留局部 ID，台账按完整身份定位 |
 | 字段定义 | `agent/semantics/schema/perspective-meta.md` 各 `## {视角}` 节；应用注册等可使用 `{id}.yaml`，实体正文仍遵 OKF |
-| 目录导航 | `knowledge/index.md` 及子目录 `index.md`，由 docs-okf 维护；含子概念的目录必须提供 index.md |
+| 目录入口 | `knowledge/README.md` 及各视角/子目录 README；不再要求或维护 `index.md` |
 | 实体台账 | 各视角 README；视角导航在 INDEX-GUIDE.md 第四章，由 docs-build 维护 |
 | 阶段说明 | 各阶段目录 README |
 | ADR | 四层各自 `adr/`；命名与台账见 [semantics/adr/adr.md](../../semantics/adr/adr.md) |

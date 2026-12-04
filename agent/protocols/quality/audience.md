@@ -69,7 +69,7 @@
 | agent-install | Agent 装机者 | agents/target/scope、同步结果与风险 | 把 hooks/rules 当业务知识讲解 |
 | docs-upgrade | 知识库升级者 | 升级清单、实体样例映射/阻断、未落位结论、路径重写要点 | 元库全文粘贴、清空式重装叙事 |
 | skill-upgrade | 技能升级者 | update/补源清单、待决策与确认结果 | 本仓 Agent 树装机细节（归 agent-install） |
-| docs-okf | 工程维护者 | refresh/validate/viz 结论与失败分流 | 把机器日志当知识正文 |
+| docs-okf | 工程维护者 | refresh/validate 结论与失败分流 | 把机器日志当知识正文 |
 | （兜底）其它 light-flow 所列 | 工程维护者 | 参数、执行结果、风险确认 | 当知识正文 |
 
 ---

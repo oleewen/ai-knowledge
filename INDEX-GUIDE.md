@@ -4,7 +4,7 @@
 >
 > **扫描**：`full` · `depth=3` · 全仓根单元；范围与阅读状态见第八章。
 >
-> **定位**：面向维护者与 Agent 的九章地图。先找职责与入口，再沿链接读取事实源；目录索引见 [index.md](index.md)。
+> **定位**：面向维护者与 Agent 的九章地图。先找职责与入口，再沿链接读取事实源；仓库入口见 [README.md](README.md)。
 
 ---
 
@@ -45,7 +45,7 @@
 
 ```text
 ./
-├── README.md / AGENTS.md / INDEX-GUIDE.md / index.md / quick-start.md
+├── README.md / AGENTS.md / INDEX-GUIDE.md / quick-start.md
 ├── TODO-LIST.md
 ├── bootstrap.sh
 ├── company/
@@ -72,7 +72,7 @@
 └── .githooks/pre-commit
 ```
 
-四层均有 `knowledge-links.yaml`、目录索引、九章指南和生成的 `viz.html`。三个槽位根当前只有说明与索引页，无下级软链。评测运行目录另列 §8.2，不计为 Skill。
+四层均有 `knowledge-links.yaml`、目录 `README.md` 与九章指南；不再生成目录 `index.md` 或 `viz.html`。三个槽位根当前只有说明与 README，无下级软链。评测运行目录另列 §8.2，不计为 Skill。
 
 ### 2.2 依赖关系
 
@@ -112,15 +112,15 @@ flowchart TD
 
 ### 2.4 文档目录
 
-| 范围 | 目录索引 | 九章地图 | 稳定知识与阶段产物 |
+| 范围 | 目录入口 | 九章地图 | 稳定知识与阶段产物 |
 | --- | --- | --- | --- |
-| 根仓库 | [index.md](index.md) | 本文件 | 元库入口与工具导航 |
-| 公司 | [company/index.md](company/index.md) | [company/INDEX-GUIDE.md](company/INDEX-GUIDE.md) | `knowledge/`、`domains/`、`adr/` |
-| 解决方案 | [solution/index.md](solution/index.md) | [solution/INDEX-GUIDE.md](solution/INDEX-GUIDE.md) | `knowledge/`、`solutions/`、`adr/` |
-| 系统 | [system/index.md](system/index.md) | [system/INDEX-GUIDE.md](system/INDEX-GUIDE.md) | `knowledge/`、`analysis/`、`features/`、`requirements/`、`adr/` |
-| 应用 | [application/index.md](application/index.md) | [application/INDEX-GUIDE.md](application/INDEX-GUIDE.md) | 同系统阶段目录；实体首次定义范围不同 |
+| 根仓库 | [README.md](README.md) | 本文件 | 元库入口与工具导航 |
+| 公司 | [company/README.md](company/README.md) | [company/INDEX-GUIDE.md](company/INDEX-GUIDE.md) | `knowledge/`、`domains/`、`adr/` |
+| 解决方案 | [solution/README.md](solution/README.md) | [solution/INDEX-GUIDE.md](solution/INDEX-GUIDE.md) | `knowledge/`、`solutions/`、`adr/` |
+| 系统 | [system/README.md](system/README.md) | [system/INDEX-GUIDE.md](system/INDEX-GUIDE.md) | `knowledge/`、`analysis/`、`features/`、`requirements/`、`adr/` |
+| 应用 | [application/README.md](application/README.md) | [application/INDEX-GUIDE.md](application/INDEX-GUIDE.md) | 同系统阶段目录；实体首次定义范围不同 |
 
-物理路径以 [layouts/knowledge/tree.md](agent/layouts/knowledge/tree.md) 为准；会话稿路径由 [layouts/documents/session-path.md](agent/layouts/documents/session-path.md) 解析。本轮不刷新子层指南、目录索引或实体导航块。
+物理路径以 [layouts/knowledge/tree.md](agent/layouts/knowledge/tree.md) 为准；会话稿路径由 [layouts/documents/session-path.md](agent/layouts/documents/session-path.md) 解析。本轮不刷新子层指南、目录入口或实体导航块。
 
 ---
 
@@ -265,7 +265,6 @@ flowchart LR
 | 视角元模型 | [agent/semantics/schema/perspective-meta.md](agent/semantics/schema/perspective-meta.md) | 五视角字段与必填项（合一文件） |
 | `knowledge-links.yaml` | 受约束的 YAML 清单 | 本地仓库路径、Git 来源、文档目录与建联类型 |
 | `knowledge/overview/NAME-overview.md` | 表格模板 | 各层内容缓冲；当前均为占位 |
-| `index.md` / `viz.html` | 导航与生成 HTML | 渐进披露与实体图；不替代实体事实源 |
 | Git | 跟踪文件及历史 | 内容版本与变更溯源 |
 
 ### 6.2 实体映射（应用演示链）
@@ -346,7 +345,6 @@ flowchart LR
 | 范围 | 原因 |
 | --- | --- |
 | 已删除的评测运行产物 | 上次扫描排除 598 份；2026-10-24 按用户要求移除。Skill 的评测规格、源码和测试仍保留，不属于本次删除范围 |
-| 四层 `viz.html` | 4 个生成文件；读取生成器与测试，不以旧图证明实体状态 |
 | Git 元数据、忽略项、本地会话稿、缓存、依赖与构建目录 | 不作本轮知识事实源；本机 `docs/` 存在，不能写成缺席 |
 | 外部软链目标、用户安装树与外部仓库 | 不跨库扫描，不以本地模板证明实际部署或联邦状态 |
 

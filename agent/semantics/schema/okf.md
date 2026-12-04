@@ -33,7 +33,7 @@ timestamp: "2026-06-25T00:00:00+08:00"
 
 ### 1.2 索引入口
 
-回答从哪读、如何下钻或枚举。典型：README.md、index.md、knowledge/index.md、INDEX-GUIDE.md。MUST 遵 §5，不强套实体 Profile。
+回答从哪读、如何下钻或枚举。典型：README.md、knowledge/README.md、INDEX-GUIDE.md。MUST 遵 §5，不强套实体 Profile。
 
 ### 1.3 叙事文件
 
@@ -111,11 +111,11 @@ BSD 还须结合 layer_scope 与正文 level 或 ID 的 `-L2` / `-L3` 后缀区�
 
 承载业务定义、关键职责、不变量、ADR 要点、通用语言、根实体/API 列表、目标用户、验收标准及业务扩展属性。无内容填 `(none)`。description 保持一句话，长说明置于本段。
 
-## 5. 索引入口处理规则
+## 5. 目录入口处理规则
 
-MUST：目录说明清楚、关键文件和子目录入口齐全、下钻链接正确；不强加实体 frontmatter。bundle 根 index.md 的 OKF 区块 frontmatter **仅允许 `okf_version`**。
+MUST：目录说明清楚、关键文件和子目录入口齐全、下钻链接正确；不强加实体 frontmatter。目录入口使用 `README.md`，不再要求 `index.md`。
 
-SHOULD：README 面向人类，index 用于渐进披露；根 index 含 OKF 区块与目录索引。九章索引、视角导航和实体台账的分工见[布局契约](../../layouts/knowledge/tree.md#文件与目录落点)。MAY 添加误用反例。
+SHOULD：README 面向人类并承载渐进披露；九章索引、视角导航和实体台账的分工见[布局契约](../../layouts/knowledge/tree.md#文件与目录落点)。MAY 添加误用反例。
 
 ## 6. 叙事文件处理规则
 
@@ -131,9 +131,9 @@ MUST：保持规则、目录元信息、链接编排或运维职责；不按实�
 
 物理组织原则与路径差额统一见[布局契约](../../layouts/knowledge/tree.md#文件与目录落点)。
 
-### 8.2 父层目录的 `index.md`
+### 8.2 父层目录入口
 
-含子概念目录的 index 要求见同一[布局契约](../../layouts/knowledge/tree.md#文件与目录落点)，本规范不另列目录树。
+含子概念目录的入口要求见同一[布局契约](../../layouts/knowledge/tree.md#文件与目录落点)；使用 README，不要求 `index.md`。
 
 ## 9. 跨视角引用规则
 

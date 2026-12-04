@@ -22,7 +22,7 @@
 
 ## 落盘与引用
 
-按 `.docsconfig` 的 `KNOWLEDGE_TYPE` / `DOC_DIR` 与决策范围选层，目录和 CONTEXT 五列以 [ADR产物规范](../../semantics/adr/adr.md) 为准。技能只维护 `CONTEXT.md` 与 `ADR-*.md`；`index.md` 仅导航。
+按 `.docsconfig` 的 `KNOWLEDGE_TYPE` / `DOC_DIR` 与决策范围选层，目录和 CONTEXT 五列以 [ADR产物规范](../../semantics/adr/adr.md) 为准。技能只维护 `CONTEXT.md` 与 `ADR-*.md`；`README.md` 是目录入口。
 
 **正文引用**
 

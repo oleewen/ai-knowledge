@@ -65,7 +65,7 @@
 
 ## 4. 层入口
 
-实体台账见各层 `knowledge/business/README.md`；目录导航见各层 `knowledge/index.md`。生成与维护职责见 [知识布局](../../layouts/knowledge/tree.md)，不在 meta 固化实例路径或索引开关。
+实体台账见各层 `knowledge/business/README.md`；目录入口见各层 `knowledge/README.md`。生成与维护职责见 [知识布局](../../layouts/knowledge/tree.md)，不在 meta 固化实例路径或索引开关。
 
 
 ## 产品视角
@@ -124,7 +124,7 @@
 
 ## 4. 层入口
 
-实体台账见各层 `knowledge/product/README.md`；目录导航见各层 `knowledge/index.md`。生成与维护职责见 [知识布局](../../layouts/knowledge/tree.md)，不在 meta 固化实例路径或索引开关。
+实体台账见各层 `knowledge/product/README.md`；目录入口见各层 `knowledge/README.md`。生成与维护职责见 [知识布局](../../layouts/knowledge/tree.md)，不在 meta 固化实例路径或索引开关。
 
 
 ## 应用视角
@@ -171,7 +171,7 @@ PD 消费本 SYS 的反向视图由 [消费声明](../schema/relations.md#共享
 
 ## 4. 层入口
 
-实体台账见各层 `knowledge/application/README.md`；目录导航见各层 `knowledge/index.md`。生成与维护职责见 [知识布局](../../layouts/knowledge/tree.md)，不在 meta 固化实例路径或索引开关。
+实体台账见各层 `knowledge/application/README.md`；目录入口见各层 `knowledge/README.md`。生成与维护职责见 [知识布局](../../layouts/knowledge/tree.md)，不在 meta 固化实例路径或索引开关。
 
 
 ## 数据视角
@@ -210,7 +210,7 @@ MDG 定义阶段不要求已有 DS；可实现关系由系统层 DS 单侧声明
 
 ## 4. 层入口
 
-实体台账见各层 `knowledge/data/README.md`；目录导航见各层 `knowledge/index.md`。生成与维护职责见 [知识布局](../../layouts/knowledge/tree.md)，不在 meta 固化实例路径或索引开关。
+实体台账见各层 `knowledge/data/README.md`；目录入口见各层 `knowledge/README.md`。生成与维护职责见 [知识布局](../../layouts/knowledge/tree.md)，不在 meta 固化实例路径或索引开关。
 
 
 ## 技术视角
@@ -247,5 +247,5 @@ MDG 定义阶段不要求已有 DS；可实现关系由系统层 DS 单侧声明
 
 ## 4. 层入口
 
-实体台账见各层 `knowledge/technical/README.md`；目录导航见各层 `knowledge/index.md`。生成与维护职责见 [知识布局](../../layouts/knowledge/tree.md)，不在 meta 固化实例路径或索引开关。
+实体台账见各层 `knowledge/technical/README.md`；目录入口见各层 `knowledge/README.md`。生成与维护职责见 [知识布局](../../layouts/knowledge/tree.md)，不在 meta 固化实例路径或索引开关。
 

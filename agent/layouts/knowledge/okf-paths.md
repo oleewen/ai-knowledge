@@ -25,12 +25,10 @@
 | --- | --- |
 | `BUNDLE` | CLI `--bundle PATH` / `--bundle=PATH` 优先，其次非空环境变量 `BUNDLE`，最后配置 `DOC_DIR` |
 | 相对 bundle | 相对目标工程根；绝对路径保持绝对语义 |
-| `OKF_VIZ_OUT` | 完整 bundle 路径下的 `viz.html`；移除 bundle 末尾多余 `/` |
-| `OKF_VIZ_NAME` | 与默认 bundle 指向同一目录时为 `{KNOWLEDGE_TYPE} OKF`；否则为 `{bundle_basename} OKF` |
 | `OKF_SCRIPTS` / `OKF_DIR` | `{DOC_DIR}/{AGENT_DIR}/skills/docs-okf/scripts` 的绝对路径；不随 bundle 覆盖变化 |
 | `repo_abs` | 经配置与工作区文件核验的工程根 |
 
-显式 CLI bundle 不得为空；指向不同目录的覆盖会输出提示。例如 `--bundle docs/archive/` 写入 `docs/archive/viz.html`，不是 `archive/viz.html`。
+显式 CLI bundle 不得为空；覆盖不同目录时输出提示。
 
 `resolve_okf_paths` 只解析配置映射；`resolve_okf_target` 再应用 bundle 覆盖、核对目录并设置上述运行变量。二者不生成知识产物；后者接受一个可选 bundle 参数。
 
@@ -38,4 +36,4 @@
 
 ## 消费扫描范围
 
-两个 Shell 入口支持重复 `--consumer-root PATH`，追加消费声明扫描根，并递归已登记 child；parent/dependency 只用于目标定位。覆盖结果区分声明扫描与目标定位，并记录不可读来源；局部结果不代表全联邦。生成与校验须传入相同范围。
+两个 Shell 入口支持重复 `--consumer-root PATH`，追加消费声明扫描根，并递归已登记 child；parent/dependency 只用于目标定位。覆盖结果区分声明扫描与目标定位，并记录不可读来源；局部结果不代表全联邦。校验须传入相同范围。
