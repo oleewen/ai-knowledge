@@ -61,7 +61,7 @@ apply 前备份现有文本安全超集及待重填/覆盖文件到唯一 .docs-
 收尾将 agent 路径按深度重写为相对 .agents/（meta 为 agent/），不改 IDE 段；
 非 meta 建 DOC_DIR/.agents 软链，普通根 README 更新注记；空骨架桶也收尾。
 不清空 DOC_DIR、不用元库覆盖 knowledge-links.yaml、不删除本库独有文件、不跟随软链。
-整树缺失 EXAMPLE 遇同目录真实同类实例则跳过；指定路径模式由 Skill 编排，无 --path。
+整树缺失 EXAMPLE 遇同目录真实同类实例则跳过并生成实体样例映射；指定路径模式由 Skill 编排，无 --path。
 EOF
 }
 
@@ -112,12 +112,15 @@ compat_diagnostic() {
 
 LINKS_FILE="${doc_abs%/}/knowledge-links.yaml"
 declare -a ADD_LIST=() SKIP_LIST=() RESTRUCTURE_LIST=() OVERWRITE_LIST=() LOCAL_ONLY_LIST=()
+declare -a ENTITY_ALIGN_LIST=() ENTITY_BLOCK_LIST=()
 declare -a IGNORED_SLOT_DIRS=() SKIP_SYMLINK_LIST=()
 declare -a TYPE_CONFLICT_LIST=()
 declare -A IGNORED_SLOT_SEEN=() SKIP_SYMLINK_SEEN=()
 
 resolve_meta_root "$LINKS_FILE"
 scan_upgrade_tree
+scan_entity_alignments
+filter_entity_aligned_local_only
 print_upgrade_plan
 compat_diagnostic
 [[ ${#TYPE_CONFLICT_LIST[@]} -eq 0 ]] || error '路径类型冲突；请先决定迁移方案，本次未写入'

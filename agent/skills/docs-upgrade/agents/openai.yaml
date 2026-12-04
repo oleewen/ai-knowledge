@@ -1,4 +1,4 @@
 interface:
   display_name: "docs-upgrade 知识库升级"
-  short_description: "按元库模板升级知识库骨架，保留本库正文并支持整树或指定路径对齐"
-  default_prompt: "使用 $docs-upgrade 升级指定知识库；先预览整树或指定路径的模板差异，保留本库正文并等待写前确认。"
+  short_description: "按元库模板升级知识库骨架，已有实体按样例迁移 Profile，保留本库正文"
+  default_prompt: "使用 $docs-upgrade 升级指定知识库；先预览整树或指定路径的模板与实体样例映射，保留本库正文并等待写前确认。"

@@ -56,6 +56,10 @@ apply_scaffold() {
     printf 'layer=%s\nfrom=%s\nto=%s\n' "$META_DOC_DIR" "$VERSION_FROM" "$VERSION_TO"
     printf '\n[restructure]\n'
     printf '%s\n' "${RESTRUCTURE_LIST[@]}"
+    printf '\n[entity-align]\n'
+    printf '%s\n' "${ENTITY_ALIGN_LIST[@]}"
+    printf '\n[entity-blocked]\n'
+    printf '%s\n' "${ENTITY_BLOCK_LIST[@]}"
   } > "$handoff/source.txt"
   info "重填交接: $handoff"
 

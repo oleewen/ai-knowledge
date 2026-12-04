@@ -249,6 +249,54 @@ scan_upgrade_tree() {
   done < <(cd "${doc_abs}" && find . -type f -print0)
 }
 
+scan_entity_alignments() {
+  local tmp kind sample entity reason rc=0
+  tmp="$(mktemp "${TMPDIR:-/tmp}/docs-upgrade-entity-align.XXXXXX")"
+  if [[ -n "$META_GIT_REPO" && -n "$VERSION_FROM_SHA" && -n "$VERSION_TO_SHA" ]]; then
+    run_python -B "$SCRIPT_DIR/lib/entity_align.py" \
+      --meta-src "$META_SRC" \
+      --local-src "$doc_abs" \
+      --layer "$KNOWLEDGE_TYPE" \
+      --git-repo "$META_GIT_REPO" \
+      --git-doc-dir "$META_DOC_DIR" \
+      --from-sha "$VERSION_FROM_SHA" \
+      --to-sha "$VERSION_TO_SHA" >"$tmp" || rc=$?
+  else
+    run_python -B "$SCRIPT_DIR/lib/entity_align.py" \
+      --meta-src "$META_SRC" \
+      --local-src "$doc_abs" \
+      --layer "$KNOWLEDGE_TYPE" >"$tmp" || rc=$?
+  fi
+  if [[ "$rc" -ne 0 ]]; then
+    rm -f "$tmp"
+    error "实体样例扫描失败"
+  fi
+  while IFS=$'\t' read -r kind sample entity reason; do
+    [[ -n "$kind" ]] || continue
+    case "$kind" in
+      ALIGN) ENTITY_ALIGN_LIST+=("${sample}"$'\t'"${entity}") ;;
+      BLOCK) ENTITY_BLOCK_LIST+=("${sample}"$'\t'"${entity}"$'\t'"${reason}") ;;
+      *) error "实体样例扫描返回未知动作: $kind" ;;
+    esac
+  done <"$tmp"
+  rm -f "$tmp"
+}
+
+filter_entity_aligned_local_only() {
+  local pair target item
+  local -a kept=()
+  local -A aligned_targets=()
+  for pair in "${ENTITY_ALIGN_LIST[@]+"${ENTITY_ALIGN_LIST[@]}"}"; do
+    target="${pair#*$'\t'}"
+    aligned_targets["$target"]=1
+  done
+  for item in "${LOCAL_ONLY_LIST[@]+"${LOCAL_ONLY_LIST[@]}"}"; do
+    [[ -n "${aligned_targets[$item]:-}" ]] && continue
+    kept+=("$item")
+  done
+  LOCAL_ONLY_LIST=("${kept[@]+"${kept[@]}"}")
+}
+
 print_bucket() {
   local title="$1"
   shift
@@ -269,5 +317,25 @@ print_upgrade_plan() {
   print_bucket '跳过' "${SKIP_LIST[@]+"${SKIP_LIST[@]}"}"
   print_bucket '结构重填' "${RESTRUCTURE_LIST[@]+"${RESTRUCTURE_LIST[@]}"}"
   print_bucket '整文件覆盖' "${OVERWRITE_LIST[@]+"${OVERWRITE_LIST[@]}"}"
+  print_entity_align_bucket
+  print_entity_block_bucket
   print_bucket '本库独有(保留)' "${LOCAL_ONLY_LIST[@]+"${LOCAL_ONLY_LIST[@]}"}"
+}
+
+print_entity_align_bucket() {
+  local pair sample entity
+  printf '\n== 实体样例对齐 (%d) ==\n' "${#ENTITY_ALIGN_LIST[@]}"
+  for pair in "${ENTITY_ALIGN_LIST[@]+"${ENTITY_ALIGN_LIST[@]}"}"; do
+    IFS=$'\t' read -r sample entity <<<"$pair"
+    printf ' %s => %s\n' "$sample" "$entity"
+  done
+}
+
+print_entity_block_bucket() {
+  local item sample entity reason
+  printf '\n== 实体迁移阻断 (%d) ==\n' "${#ENTITY_BLOCK_LIST[@]}"
+  for item in "${ENTITY_BLOCK_LIST[@]+"${ENTITY_BLOCK_LIST[@]}"}"; do
+    IFS=$'\t' read -r sample entity reason <<<"$item"
+    printf ' %s => %s (%s)\n' "$sample" "$entity" "$reason"
+  done
 }
