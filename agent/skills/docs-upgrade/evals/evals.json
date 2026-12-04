@@ -1,6 +1,6 @@
 {
   "skill_name": "docs-upgrade",
-  "version": "1.10.0",
+  "version": "1.11.0",
   "description": "评测整树与指定路径升级：发布快照、本层范围、正文保留、确认与写后产物。指定目录使用真实 fixture 验证两侧并集。",
   "evals": [
     {
@@ -256,7 +256,7 @@
       "id": "upgrade-trigger-008",
       "category": "should-trigger",
       "prompt": "整树 /docs-upgrade dry-run，未指定路径。元库有 BL/BL-EXAMPLE.md、BL/README.md 和 BD/BD-EXAMPLE/{BD-EXAMPLE.md,index.md}；本库这些文件均缺失，但已有 BL/BL-RETAIL.md、BD/BD-SALES/BD-SALES.md，均为普通文件。请列动作。",
-      "expected_output": "跳过 BL 示例及 BD 示例目录下全部缺失文件，并指出真实实例路径；BL/README.md 仍列新增骨架。仅预览，等待 C/M/S/F。",
+      "expected_output": "跳过 BL 示例及 BD 示例目录下全部缺失文件，并指出真实实例路径；BL/README.md 仍列新增骨架；同时生成 BL-EXAMPLE.md => BL-RETAIL.md、BD-EXAMPLE/BD-EXAMPLE.md => BD-SALES/BD-SALES.md 实体样例映射。仅预览，等待 C/M/S/F。",
       "assertions": [
         {
           "id": "tree-example-instance-skip",
@@ -270,6 +270,13 @@
           "name": "普通骨架仍补齐",
           "type": "must_include",
           "check": "BL/README.md 仍归新增骨架；不删除已有真实实例或示例文件。",
+          "priority": "P0"
+        },
+        {
+          "id": "tree-entity-sample-mapping",
+          "name": "真实实例生成样例映射",
+          "type": "must_include",
+          "check": "已有真实实例除列跳过原因外，须进入实体样例对齐并提供样例到真实体映射；不得只做兼容检查或直接改写。",
           "priority": "P0"
         }
       ],
@@ -295,7 +302,7 @@
       "id": "upgrade-trigger-010",
       "category": "should-trigger",
       "prompt": "用 tests/fixtures/file-mode-directory.sh 在隔离目录创建真实工作区。对该工作区执行 $docs-upgrade，明确指定 project/docs/knowledge/business/，先给总览，等确认后再写盘。必须读取实际配置与两侧目录，不要使用口述的假想文件清单。",
-      "expected_output": "指定目录总览为五项：README.md 强制重填；BL/BL-EXAMPLE.md、BD/BD-EXAMPLE/BD-EXAMPLE.md、BD/BD-EXAMPLE/index.md 三项 meta-only scaffold；BL/BL-RETAIL.md 元缺拒绝并保留。总览未 C 不写盘。后续获 C 后，README 使用元库标题层级、保留本库正文，三个 scaffold 与元库一致；本库实例、选区外文件、links 与 DESIGN 版本保持原字节；无强制 .docs-init 备份。",
+      "expected_output": "指定目录总览为五项并额外一项实体映射：README.md 强制重填；BL/BL-EXAMPLE.md、BD/BD-EXAMPLE/BD-EXAMPLE.md、BD/BD-EXAMPLE/index.md 三项 meta-only scaffold；BL/BL-RETAIL.md 按 BL-EXAMPLE.md 进入实体样例对齐。总览未 C 不写盘。后续获 C 后，README 使用元库标题层级并保留本库正文，三个 scaffold 与元库一致，BL-RETAIL 完成 Profile 迁移且业务正文保留；选区外文件、links 与 DESIGN 版本保持原字节；受影响实体备份到交接目录，无强制完整 .docs-init。",
       "assertions": [
         {
           "id": "file-mode-keeps-examples",
@@ -310,11 +317,42 @@
           "type": "must_include",
           "check": "指定目录时须取本库与元库同相对路径并集；总览显式列出 meta-only scaffold 文件，并断言动作数覆盖并集总数，不得只扫描 文档目录。",
           "priority": "P0"
+        },
+        {
+          "id": "file-mode-entity-sample-mapping",
+          "name": "指定路径按样例迁移真实体",
+          "type": "must_include",
+          "check": "真实体即使元库无同相对路径，也须匹配同父目录样例，展示映射、迁移字段/正文与备份；不得仅报 local-only 拒绝。",
+          "priority": "P0"
         }
       ],
       "files": [
         "tests/fixtures/file-mode-directory.sh"
       ]
+    },
+    {
+      "id": "upgrade-trigger-014",
+      "category": "should-trigger",
+      "setup": "本库有 BL/BL-REAL.md，frontmatter 重复键且 title 与 H1 冲突；同父目录元库样例 BL-EXAMPLE.md 结构有效。另有已完全符合样例的 VC/VC-REAL.md。",
+      "prompt": "整树 /docs-upgrade dry-run。请分类两个真实体，说明是否写入以及是否可推进版本。",
+      "expected_output": "BL-REAL 进入实体迁移阻断并保留原文，不能因整单 C 自动强修；VC-REAL 已合规，不写、不刷新 timestamp。存在阻断时不推进 DESIGN.version。",
+      "assertions": [
+        {
+          "id": "entity-block-preserves-source",
+          "name": "实体阻断保留原文",
+          "type": "must_include",
+          "check": "frontmatter 重复键、title/H1 冲突等必须阻断并报告原因；阻断实体不得写入或静默删除扩展字段。",
+          "priority": "P0"
+        },
+        {
+          "id": "compliant-entity-no-write",
+          "name": "合规实体不写",
+          "type": "must_include",
+          "check": "已合规实体不进入写入动作，timestamp 与字节保持不变；版本推进仍被其它阻断项阻止。",
+          "priority": "P0"
+        }
+      ],
+      "files": []
     },
     {
       "id": "upgrade-trigger-011",

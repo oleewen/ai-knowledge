@@ -40,6 +40,9 @@ SKIPPED=(
 for rel in "${SKIPPED[@]}"; do
   write_fixture "$META_ROOT/company" "$rel" '# Example'
 done
+# 实体样例对齐需要可解析的具体样例；其余缺失示例仍只需验证跳过分类。
+write_fixture "$META_ROOT/company" knowledge/business/BL/BL-EXAMPLE.md $'---\ntype: Business Line\ntitle: 样例业务线\ndescription: 样例\ntags: [business, BL]\ntimestamp: "2026-12-04T08:00:00+08:00"\nid: BL-EXAMPLE\nperspective: business\nhierarchy: BL\nlayer_scope: company\n---\n<!-- markdownlint-disable-next-line MD025 -->\n# 样例业务线\n\n## 关系\n\n- (none)\n\n## 跨视角\n\n- (none)\n\n## 详细说明\n\n- 样例'
+write_fixture "$META_ROOT/company" knowledge/business/BD/BD-EXAMPLE/BD-EXAMPLE.md $'---\ntype: Business Domain\ntitle: 样例业务域\ndescription: 样例\ntags: [business, BD]\ntimestamp: "2026-12-04T08:00:00+08:00"\nid: BD-EXAMPLE\nperspective: business\nhierarchy: BD\nlayer_scope: company\n---\n<!-- markdownlint-disable-next-line MD025 -->\n# 样例业务域\n\n## 关系\n\n- (none)\n\n## 跨视角\n\n- (none)\n\n## 详细说明\n\n- 样例'
 write_fixture "$DOCS_DIR" knowledge/business/BL/BL-RETAIL.md '# Real BL'
 write_fixture "$DOCS_DIR" knowledge/business/BD/BD-SALES/BD-SALES.md '# Real BD'
 write_fixture "$DOCS_DIR" knowledge/business/BSD-EXAMPLE-L2/BSD-ORDERS-L3/BSD-ORDERS-L3.md '# Real BSD'
@@ -92,6 +95,8 @@ run_upgrade --dry-run
 awk '/^== 新增骨架 / { active=1; next } /^== / { active=0 } active' "$OUT_FILE" >"$TMP_DIR/added"
 awk '/^== 跳过 / { active=1; next } /^== / { active=0 } active' "$OUT_FILE" >"$TMP_DIR/skipped"
 awk '/^== 结构重填 / { active=1; next } /^== / { active=0 } active' "$OUT_FILE" >"$TMP_DIR/refill"
+awk '/^== 实体样例对齐 / { active=1; next } /^== / { active=0 } active' "$OUT_FILE" >"$TMP_DIR/entity-align"
+awk '/^== 本库独有\(保留\) \(/ { active=1; next } active && /^ / { print; next } active { exit }' "$OUT_FILE" >"$TMP_DIR/local"
 for rel in "${SKIPPED[@]}"; do
   assert_not_contains " $rel" "$TMP_DIR/added"
   assert_contains " $rel (同类实例已存在:" "$TMP_DIR/skipped"
@@ -99,6 +104,10 @@ for rel in "${SKIPPED[@]}"; do
 done
 assert_contains 'knowledge/business/BL/BL-RETAIL.md' "$TMP_DIR/skipped"
 assert_contains 'knowledge/business/BD/BD-SALES/BD-SALES.md' "$TMP_DIR/skipped"
+assert_contains 'knowledge/business/BL/BL-EXAMPLE.md => knowledge/business/BL/BL-RETAIL.md' "$TMP_DIR/entity-align"
+assert_contains 'knowledge/business/BD/BD-EXAMPLE/BD-EXAMPLE.md => knowledge/business/BD/BD-SALES/BD-SALES.md' "$TMP_DIR/entity-align"
+assert_not_contains 'knowledge/business/BL/BL-RETAIL.md' "$TMP_DIR/local"
+assert_not_contains 'knowledge/business/BD/BD-SALES/BD-SALES.md' "$TMP_DIR/local"
 for rel in "${ADDED[@]}"; do
   assert_contains " $rel" "$TMP_DIR/added"
   assert_file_not_exists "$DOCS_DIR/$rel"
