@@ -1,7 +1,7 @@
 ---
 type: Design Document
 title: 系统知识库设计
-version: 2026.1111.0
+version: 2026.12.04
 ---
 # 系统知识库设计
 
