@@ -16,7 +16,7 @@
 1. [README.md](README.md)
 2. [chapters/index.md](chapters/index.md)
 3. [ENT-EXAMPLE/index.md](ENT-EXAMPLE/index.md)
-4. [data-meta.md](../../../agent/knowledge/data-meta.md)
+4. [data-meta.md](../../../agent/semantics/schema/perspective-meta.md#数据视角)
 
 ## 关联索引
 

@@ -6,7 +6,7 @@ title: 业务架构
 
 [返回 · 公司知识库](../README.md)
 
-**本层 SSOT**：VC / BD / BL / BSD-L1 / CAP。台账 [实体](#实体)；字段 [business-meta.md](../../../agent/knowledge/business-meta.md)。
+**本层 SSOT**：VC / BD / BL / BSD-L1 / CAP。台账 [实体](#实体)；字段 [business-meta.md](../../../agent/semantics/schema/perspective-meta.md#业务视角)。
 
 目录与阅读顺序见 [index.md](index.md)。
 

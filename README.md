@@ -4,7 +4,7 @@
 
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
 [![Maintenance](https://img.shields.io/badge/Maintained%3F-yes-green.svg)](https://github.com/oleewen/ai-knowledge/graphs/commit-activity)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](agent/knowledge/knowledge-governance.md)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](agent/semantics/governance/governance.md)
 
 本仓提供四层知识库模板、Agent 协作资源及 Bash/Python 工具，用于在目标工程建立 SDD 协作环境。Agent 契约见 [AGENTS.md](AGENTS.md)；九章地图 [INDEX-GUIDE.md](INDEX-GUIDE.md)；目录索引 [index.md](index.md)。
 
@@ -38,7 +38,7 @@ Agent = LLM + Harness。平台给模型与工具，**工程知识**须由团队�
 - **联邦**：parent 仅 `application → system → solution → company`；每个下级最多一个直接父级。公司不直管系统。
 - **闭环**：knowledge ← 归档。阶段目录：公司 `domains/`；解决方案 `solutions/`；系统/应用 `analysis/` → `features/` → `requirements/`。
 
-元模型入口：[company/DESIGN.md](company/DESIGN.md) · [solution/DESIGN.md](solution/DESIGN.md) · [system/DESIGN.md](system/DESIGN.md) · [application/DESIGN.md](application/DESIGN.md)；语义 SSOT：[knowledge-governance.md](agent/knowledge/knowledge-governance.md)。
+元模型入口：[company/DESIGN.md](company/DESIGN.md) · [solution/DESIGN.md](solution/DESIGN.md) · [system/DESIGN.md](system/DESIGN.md) · [application/DESIGN.md](application/DESIGN.md)；语义 SSOT：[semantics/governance/governance.md](agent/semantics/governance/governance.md)。
 
 ---
 
@@ -104,7 +104,7 @@ curl -sL "https://raw.githubusercontent.com/oleewen/ai-knowledge/main/bootstrap.
 └── .githooks/pre-commit
 ```
 
-四层的 overview 均位于 `knowledge/overview/`。会话材料统一位于工程根 `.superpowers/`，目录外不得引用其中具体文件；路径和迁移见 [会话材料契约](agent/references/session-spec-path.md)。`.docsconfig` 已被 Git 跟踪；配置约定见 [INDEX-GUIDE.md §7](INDEX-GUIDE.md#七配置中心configuration-hub)。
+四层的 overview 均位于 `knowledge/overview/`。会话材料统一位于工程根 `.superpowers/`，目录外不得引用其中具体文件；路径和迁移见 [会话材料契约](agent/layouts/documents/session-path.md)。`.docsconfig` 已被 Git 跟踪；配置约定见 [INDEX-GUIDE.md §7](INDEX-GUIDE.md#七配置中心configuration-hub)。
 
 ---
 
@@ -145,9 +145,9 @@ flowchart TD
 | 九章地图 / 目录索引 | [INDEX-GUIDE.md](INDEX-GUIDE.md) · [index.md](index.md) |
 | Agent 契约与查阅顺序 | [AGENTS.md](AGENTS.md) |
 | 四层设计入口 | [company/DESIGN.md](company/DESIGN.md) · [solution/DESIGN.md](solution/DESIGN.md) · [system/DESIGN.md](system/DESIGN.md) · [application/DESIGN.md](application/DESIGN.md) |
-| 四层语义 SSOT | [knowledge-governance.md](agent/knowledge/knowledge-governance.md) |
+| 四层语义 SSOT | [semantics/governance/governance.md](agent/semantics/governance/governance.md) |
 | 初始化脚本 | [bootstrap.sh](bootstrap.sh)、[agent/skills/docs-install/SKILL.md](agent/skills/docs-install/SKILL.md)、[agent/skills/agent-install/SKILL.md](agent/skills/agent-install/SKILL.md) |
-| 共享推进契约 | [agent/references/](agent/references/) |
+| 共享推进契约 | [agent/protocols/](agent/protocols/README.md) · [agent/layouts/](agent/layouts/README.md) |
 | 根索引完成基线 | [INDEX-GUIDE.md §8.3](INDEX-GUIDE.md#83-维护规则)（文内时间锚点） |
 | OKF / Skill 清单（25） | [docs-okf/SKILL.md](agent/skills/docs-okf/SKILL.md) · [agent/skills/README.md](agent/skills/README.md) |
 
@@ -157,7 +157,7 @@ flowchart TD
 
 1. [INDEX-GUIDE.md](INDEX-GUIDE.md) — 路径地图  
 2. [application/DESIGN.md](application/DESIGN.md)（或 company/solution/system 同名）— 层设计入口  
-3. [knowledge-governance.md](agent/knowledge/knowledge-governance.md) — 四层语义、首次定义与贡献门禁  
+3. [semantics/governance/governance.md](agent/semantics/governance/governance.md) — 四层语义、首次定义与贡献门禁  
 4. [AGENTS.md](AGENTS.md) — 仓库级禁止项与查阅顺序  
 
 **许可**：Apache-2.0（根目录暂无 `LICENSE` 文件；badge 链 OSI 条文）。

@@ -14,7 +14,7 @@
 
 1. [README.md](README.md) — 视角范围
 2. [chapters/index.md](chapters/index.md) — chapters
-3. [product-meta.md](../../../agent/knowledge/product-meta.md) — 元数据（按需）
+3. [product-meta.md](../../../agent/semantics/schema/perspective-meta.md#产品视角) — 元数据（按需）
 
 ## 关联索引
 

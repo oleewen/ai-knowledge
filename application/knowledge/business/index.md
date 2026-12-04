@@ -13,7 +13,7 @@
 ## 阅读顺序
 
 1. [README.md](README.md)
-2. [business-meta.md](../../../agent/knowledge/business-meta.md)
+2. [business-meta.md](../../../agent/semantics/schema/perspective-meta.md#业务视角)
 3. 上游：公司 `BD-*` / 系统 `BSD-*`→`AB-*`（本层不落 EXAMPLE）
 
 ## 关联索引

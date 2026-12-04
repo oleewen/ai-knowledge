@@ -25,7 +25,7 @@ okf_version: "0.1"
 1. [README.md](README.md)
 2. INDEX-GUIDE 第四章 — 视角 README 导航
 3. 五视角 README：business → product → application → data → technical
-4. 五份视角 meta（字段 SSOT）：[业务](../../agent/knowledge/business-meta.md) · [产品](../../agent/knowledge/product-meta.md) · [应用](../../agent/knowledge/application-meta.md) · [数据](../../agent/knowledge/data-meta.md) · [技术](../../agent/knowledge/technical-meta.md)
+4. 五份视角 meta（字段 SSOT）：[业务](../../agent/semantics/schema/perspective-meta.md#业务视角) · [产品](../../agent/semantics/schema/perspective-meta.md#产品视角) · [应用](../../agent/semantics/schema/perspective-meta.md#应用视角) · [数据](../../agent/semantics/schema/perspective-meta.md#数据视角) · [技术](../../agent/semantics/schema/perspective-meta.md#技术视角)
 
 ## 关联索引
 

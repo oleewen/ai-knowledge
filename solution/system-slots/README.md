@@ -11,7 +11,7 @@ title: system-slots（系统联邦槽位根）
 |--------|------|
 | 本层索引 | [index.md](index.md) |
 | 建联清单 | [../knowledge-links.yaml](../knowledge-links.yaml) |
-| 布局契约 | [../../agent/references/knowledge-layout.md](../../agent/references/knowledge-layout.md) |
+| 布局契约 | [../../agent/layouts/knowledge/tree.md](../../agent/layouts/knowledge/tree.md) |
 
 ## 约定
 

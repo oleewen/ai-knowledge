@@ -6,7 +6,7 @@ title: 数据架构
 
 [返回 · 解决方案知识库](../README.md)
 
-**本层 SSOT**：MDG（一 SLN 可多条）。下层不建实体文件。跨层不回写 DS（由 DS.`implements_to` 单侧）。企业标准只引用公司 data。章节见 [chapters/index.md](chapters/index.md)。字段 [data-meta.md](../../../agent/knowledge/data-meta.md)。
+**本层 SSOT**：MDG（一 SLN 可多条）。下层不建实体文件。跨层不回写 DS（由 DS.`implements_to` 单侧）。企业标准只引用公司 data。章节见 [chapters/index.md](chapters/index.md)。字段 [data-meta.md](../../../agent/semantics/schema/perspective-meta.md#数据视角)。
 
 目录与阅读顺序见 [index.md](index.md)。
 

@@ -16,7 +16,7 @@
 1. [README.md](README.md)
 2. [chapters/index.md](chapters/index.md)
 3. [PD-EXAMPLE/index.md](PD-EXAMPLE/index.md)
-4. [product-meta.md](../../../agent/knowledge/product-meta.md)
+4. [product-meta.md](../../../agent/semantics/schema/perspective-meta.md#产品视角)
 
 ## 关联索引
 

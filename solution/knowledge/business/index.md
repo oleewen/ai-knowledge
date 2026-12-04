@@ -17,7 +17,7 @@
 2. [chapters](chapters/index.md)
 3. [BSD-EXAMPLE](BSD-EXAMPLE/index.md)
 4. [BSD-EXAMPLE-L2](BSD-EXAMPLE/BSD-EXAMPLE-L2/index.md)
-5. [business-meta.md](../../../agent/knowledge/business-meta.md)
+5. [business-meta.md](../../../agent/semantics/schema/perspective-meta.md#业务视角)
 
 ## 关联索引
 

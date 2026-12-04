@@ -7,11 +7,11 @@ title: application（mode=c · central）
 ## 维护主线
 
 ```text
-agent/knowledge（治理 / 命名）
+agent/semantics（治理 / 命名）
   ├──→ knowledge（五视角 + 实现级实体 SSOT）
 ```
 
-**落地顺序**：核 [DESIGN.md](DESIGN.md)（→ [knowledge-governance](../agent/knowledge/knowledge-governance.md)）→ 补 knowledge ID → git 溯源。
+**落地顺序**：核 [DESIGN.md](DESIGN.md)（→ [knowledge-governance](../agent/semantics/governance/governance.md)）→ 补 knowledge ID → git 溯源。
 
 本库：`docs-extract` / `docs-archive` 写 `knowledge/overview/{NAME}-overview.md`。上行：`docs-link` 挂载系统槽位；**docs-distill 只写 system overview**。
 
@@ -19,7 +19,7 @@ agent/knowledge（治理 / 命名）
 
 | 主线 | 目录 | 内容 |
 |------|------|------|
-| 本层设计入口 | [DESIGN.md](DESIGN.md) | 契约短表 + 治理引用；语义 SSOT → [knowledge-governance](../agent/knowledge/knowledge-governance.md) |
-| 治理基线 | [agent/knowledge](../agent/knowledge/README.md) | 术语、原则、命名、ADR |
+| 本层设计入口 | [DESIGN.md](DESIGN.md) | 契约短表 + 治理引用；语义 SSOT → [knowledge-governance](../agent/semantics/governance/governance.md) |
+| 治理基线 | [agent/semantics](../agent/semantics/README.md) | 术语、原则、命名、ADR |
 | 知识基线 | [knowledge](knowledge/README.md) | 五视角与实现级实体 |
 | 变更溯源 | git | 变更溯源 git |

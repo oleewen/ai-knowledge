@@ -9,7 +9,7 @@ version: 2026.1111.0
 
 版本号表示四层知识库的统一内容发布版本，格式为 `yyyy.MM.dd`。版本由维护者人工发布；发布时，四层 `DESIGN.md` 的 `version` 必须同步为同一值。
 
-`solution/`：一个交付包（一仓一 SLN）的共性知识与 SA。本文件 = 层根契约短表 + 引用；语义 SSOT ∈ `agent/knowledge/`。
+`solution/`：一个交付包（一仓一 SLN）的共性知识与 SA。本文件 = 层根契约短表 + 引用；语义 SSOT ∈ `agent/semantics/`。
 
 ## 阅读顺序
 
@@ -30,13 +30,13 @@ version: 2026.1111.0
 | `knowledge-links.yaml` | parent 一条，为公司；child 为系统；键均为 `name` / `label`，不写层前缀 |
 | `TODO-LIST.md` | 烤干未闭合代办（本目录 = `{DOC_DIR}`）；变更溯源用 git。元仓全书仍在仓根 |
 
-共享系统由 PD 声明消费、SLN 汇总，SYS 的唯一治理归属保持不变；见 [消费关系](../agent/knowledge/entity-relations.md#共享系统消费)。消费定位登记及旧工具兼容边界见 [联邦配置](../agent/knowledge/federation-config.md)。
+共享系统由 PD 声明消费、SLN 汇总，SYS 的唯一治理归属保持不变；见 [消费关系](../agent/semantics/schema/relations.md#共享系统消费)。消费定位登记及旧工具兼容边界见 [联邦配置](../agent/semantics/linking/federation.md)。
 
-路径总则：[knowledge-layout § 四层文档根](../agent/references/knowledge-layout.md#四层文档根) · [§ 文件与目录落点](../agent/references/knowledge-layout.md#文件与目录落点) · [§ SDD 与 KNOWLEDGE_TYPE](../agent/references/knowledge-layout.md#sdd-与-knowledge_type)。
+路径总则：[knowledge-layout § 四层文档根](../agent/layouts/knowledge/tree.md#四层文档根) · [§ 文件与目录落点](../agent/layouts/knowledge/tree.md#文件与目录落点) · [§ SDD 与 KNOWLEDGE_TYPE](../agent/layouts/knowledge/tree.md#sdd-与-knowledge_type)。
 
 ## 同步与门禁
 
-验收统一按 [知识校验](../agent/knowledge/knowledge-validation.md) 区分本地、跨库与事实状态；来源关联按 [知识证据](../agent/knowledge/knowledge-evidence.md) 保存。内容版本一致不代表真实实体已兼容，尚未接入的工具能力不得宣称已实现。
+验收统一按 [知识校验](../agent/semantics/quality/validation.md) 区分本地、跨库与事实状态；来源关联按 [知识证据](../agent/semantics/schema/okf.md#来源核对) 保存。内容版本一致不代表真实实体已兼容，尚未接入的工具能力不得宣称已实现。
 
 1. **docs-link --check / --repair** → 校验/修复 `system-slots/system-{NAME}`
 2. 校核 `knowledge/` 与治理约定  
@@ -46,13 +46,13 @@ version: 2026.1111.0
 
 `DOC_DIR` 与知识层均取接收方，参数见 [distill 工作流](../agent/skills/docs-distill/references/workflow.md#参数与路径)；archive 消费同层 overview，不承担跨层搬运。
 
-全图：[knowledge-layout § 知识流水线](../agent/references/knowledge-layout.md#知识流水线)。
+全图：[knowledge-layout § 知识流水线](../agent/layouts/knowledge/tree.md#知识流水线)。
 
 ## 治理引用
 
 | 主题 | 链 |
 | --- | --- |
-| 本层聚焦 / 首次定义 | [knowledge-governance § 解决方案层](../agent/knowledge/knowledge-governance.md#解决方案层) |
-| 引用边界 | [knowledge-governance § 业务 knowledge 引用边界](../agent/knowledge/knowledge-governance.md#业务-knowledge-引用边界) |
-| 本层 OKF 模板要点 | [okf-spec § 10.2 solution](../agent/knowledge/okf-spec.md#102-solution) |
-| 其余语义 | [knowledge-governance](../agent/knowledge/knowledge-governance.md) · [glossary](../agent/knowledge/glossary.md) · [okf-spec](../agent/knowledge/okf-spec.md) |
+| 本层聚焦 / 首次定义 | [knowledge-governance § 解决方案层](../agent/semantics/governance/governance.md#解决方案层) |
+| 引用边界 | [knowledge-governance § 业务 knowledge 引用边界](../agent/semantics/governance/governance.md#业务-knowledge-引用边界) |
+| 本层 OKF 模板要点 | [okf-spec § 10.2 solution](../agent/semantics/schema/okf.md#102-solution) |
+| 其余语义 | [knowledge-governance](../agent/semantics/governance/governance.md) · [glossary](../agent/semantics/governance/glossary.md) · [okf-spec](../agent/semantics/schema/okf.md) |

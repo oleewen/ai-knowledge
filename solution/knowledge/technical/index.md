@@ -16,7 +16,7 @@
 1. [README.md](README.md)
 2. [chapters](chapters/index.md)
 3. [TS-EXAMPLE.md](TS/TS-EXAMPLE.md)
-4. [technical-meta.md](../../../agent/knowledge/technical-meta.md)
+4. [technical-meta.md](../../../agent/semantics/schema/perspective-meta.md#技术视角)
 
 ## 关联索引
 

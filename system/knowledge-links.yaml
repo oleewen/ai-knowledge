@@ -1,6 +1,6 @@
 # 知识库建联清单（可由 docs-link.sh / docs-install.sh 维护）
 # 可含一条 type: parent（上级 solution）、一条 type: meta（装机源元库）与若干 type: child。
-# 每条必须写 type：parent、child 或 meta。字段约定见 agent/knowledge/knowledge-governance.md。
+# 每条必须写 type：parent、child 或 meta。字段约定见 agent/semantics/governance/governance.md。
 # dir：meta 的值 = 本库 KNOWLEDGE_TYPE（system），指向元仓模板子树；parent/child 的值 = 对方 DOC_DIR。空则省略。
 # 示例：
 #   - type: meta

@@ -9,13 +9,13 @@ version: 2026.1111.0
 
 版本号表示四层知识库的统一内容发布版本，格式为 `yyyy.MM.dd`。版本由维护者人工发布；发布时，四层 `DESIGN.md` 的 `version` 必须同步为同一值。
 
-`application/`：实现级实体与应用 SDD。本库 `{NAME}-overview.md` 供 extract / archive；上行 distill 的业务正文只写系统 overview，来源另存治理证据。本文件 = 层根人类入口（契约短表 + 引用）；语义 SSOT ∈ `agent/knowledge/`。
+`application/`：实现级实体与应用 SDD。本库 `{NAME}-overview.md` 供 extract / archive；上行 distill 的业务正文只写系统 overview，来源另存治理证据。本文件 = 层根人类入口（契约短表 + 引用）；语义 SSOT ∈ `agent/semantics/`。
 
 ## 阅读顺序
 
 1. [README.md](README.md) — 定位与 mode 路由  
 2. 本文 — 本层契约、同步门禁、治理引用  
-3. [knowledge/README.md](knowledge/README.md) — 五视角；字段见 [agent/knowledge](../agent/knowledge/README.md) 五份 `*-meta.md`  
+3. [knowledge/README.md](knowledge/README.md) — 五视角；字段见 [agent/semantics/schema/perspective-meta.md](../agent/semantics/schema/perspective-meta.md)  
 
 索引：[INDEX-GUIDE.md](INDEX-GUIDE.md) · [index.md](index.md) · [knowledge-links.yaml](knowledge-links.yaml)
 
@@ -28,13 +28,13 @@ version: 2026.1111.0
 | `adr/` | 应用层 ADR + `CONTEXT.md` |
 | `TODO-LIST.md` | 烤干未闭合代办（本目录 = `{DOC_DIR}`）；变更溯源用 git。元仓全书仍在仓根 |
 
-贡献门禁：[knowledge-governance](../agent/knowledge/knowledge-governance.md)（与本文分工：治理/贡献 vs 设计入口）。
+贡献门禁：[knowledge-governance](../agent/semantics/governance/governance.md)（与本文分工：治理/贡献 vs 设计入口）。
 
-路径总则：[knowledge-layout § 四层文档根](../agent/references/knowledge-layout.md#四层文档根) · [§ 文件与目录落点](../agent/references/knowledge-layout.md#文件与目录落点) · [§ SDD 与 KNOWLEDGE_TYPE](../agent/references/knowledge-layout.md#sdd-与-knowledge_type)。无联邦槽位（槽位在 system）。
+路径总则：[knowledge-layout § 四层文档根](../agent/layouts/knowledge/tree.md#四层文档根) · [§ 文件与目录落点](../agent/layouts/knowledge/tree.md#文件与目录落点) · [§ SDD 与 KNOWLEDGE_TYPE](../agent/layouts/knowledge/tree.md#sdd-与-knowledge_type)。无联邦槽位（槽位在 system）。
 
 ## 同步与门禁
 
-验收统一按 [知识校验](../agent/knowledge/knowledge-validation.md) 区分本地、跨库与事实状态；来源关联按 [知识证据](../agent/knowledge/knowledge-evidence.md) 保存。内容版本一致不代表真实实体已兼容，尚未接入的工具能力不得宣称已实现。
+验收统一按 [知识校验](../agent/semantics/quality/validation.md) 区分本地、跨库与事实状态；来源关联按 [知识证据](../agent/semantics/schema/okf.md#来源核对) 保存。内容版本一致不代表真实实体已兼容，尚未接入的工具能力不得宣称已实现。
 
 1. 本库维护文档树与实体 SSOT  
 2. 系统侧 docs-link 建应用槽位；检查/修复见 docs-link（本库为下级仓）
@@ -42,13 +42,13 @@ version: 2026.1111.0
 4. 上行：各仓 Git 更新 → 检查槽位 → distill（**仅**系统 overview）→ 系统 archive；distill **不**写本库 overview
 5. 术语/目录/链接与 README、INDEX-GUIDE、index 一致；跨层无双份主定义  
 
-全图：[knowledge-layout § 知识流水线](../agent/references/knowledge-layout.md#知识流水线)。改目录语义先改**本元库模板**再 upgrade。
+全图：[knowledge-layout § 知识流水线](../agent/layouts/knowledge/tree.md#知识流水线)。改目录语义先改**本元库模板**再 upgrade。
 
 ## 治理引用
 
 | 主题 | 链 |
 | --- | --- |
-| 本层聚焦 / 首次定义 | [knowledge-governance § 应用层](../agent/knowledge/knowledge-governance.md#应用层) |
-| 引用边界 | [knowledge-governance § 业务 knowledge 引用边界](../agent/knowledge/knowledge-governance.md#业务-knowledge-引用边界) |
-| 本层 OKF 模板要点 | [okf-spec § 10.4 application](../agent/knowledge/okf-spec.md#104-application) |
-| 其余语义 | [knowledge-governance](../agent/knowledge/knowledge-governance.md)（四层 · 5A）· [glossary](../agent/knowledge/glossary.md) · [naming-conventions](../agent/knowledge/naming-conventions.md) · [okf-spec](../agent/knowledge/okf-spec.md) · [adr-guidelines](../agent/knowledge/adr-guidelines.md) |
+| 本层聚焦 / 首次定义 | [knowledge-governance § 应用层](../agent/semantics/governance/governance.md#应用层) |
+| 引用边界 | [knowledge-governance § 业务 knowledge 引用边界](../agent/semantics/governance/governance.md#业务-knowledge-引用边界) |
+| 本层 OKF 模板要点 | [okf-spec § 10.4 application](../agent/semantics/schema/okf.md#104-application) |
+| 其余语义 | [knowledge-governance](../agent/semantics/governance/governance.md)（四层 · 5A）· [glossary](../agent/semantics/governance/glossary.md) · [naming-conventions](../agent/semantics/governance/naming.md) · [okf-spec](../agent/semantics/schema/okf.md) · [adr-guidelines](../agent/semantics/adr/adr.md) |

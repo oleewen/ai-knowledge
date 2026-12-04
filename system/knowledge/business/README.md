@@ -6,7 +6,7 @@ title: 业务架构
 
 [返回 · 系统知识库](../README.md)
 
-**本层 SSOT**：BSD-L3→BC→AGG→AB。BSD-L1、BSD-L2 不落文件。企业标准只引用公司 business。方案 SSOT 只引用解决方案 business。字段 [business-meta.md](../../../agent/knowledge/business-meta.md)。
+**本层 SSOT**：BSD-L3→BC→AGG→AB。BSD-L1、BSD-L2 不落文件。企业标准只引用公司 business。方案 SSOT 只引用解决方案 business。字段 [business-meta.md](../../../agent/semantics/schema/perspective-meta.md#业务视角)。
 
 目录与阅读顺序见 [index.md](index.md)。
 

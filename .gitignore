@@ -1,4 +1,4 @@
-# 技能/评测运行产物（规范见 agent/references/skill-layout.md）
+# 技能/评测运行产物（规范见 agent/layouts/skills/tree.md）
 .output/
 
 # 本地/工具缓存

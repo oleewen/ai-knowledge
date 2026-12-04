@@ -16,7 +16,7 @@
 1. [README.md](README.md)
 2. [chapters/index.md](chapters/index.md)
 3. [MS-EXAMPLE/index.md](MS-EXAMPLE/index.md)
-4. [application-meta.md](../../../agent/knowledge/application-meta.md)
+4. [application-meta.md](../../../agent/semantics/schema/perspective-meta.md#应用视角)
 
 ## 关联索引
 

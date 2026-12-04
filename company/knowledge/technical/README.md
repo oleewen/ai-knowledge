@@ -6,7 +6,7 @@ title: 技术架构
 
 [返回 · 公司知识库](../README.md)
 
-**本层 SSOT**：TPL。台账 [实体](#实体)；字段 [technical-meta.md](../../../agent/knowledge/technical-meta.md)。
+**本层 SSOT**：TPL。台账 [实体](#实体)；字段 [technical-meta.md](../../../agent/semantics/schema/perspective-meta.md#技术视角)。
 
 目录与阅读顺序见 [index.md](index.md)。
 

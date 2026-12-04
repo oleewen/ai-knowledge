@@ -15,7 +15,7 @@
 1. [README.md](README.md)
 2. [chapters](chapters/index.md)
 3. [SLN-EXAMPLE.md](SLN-EXAMPLE.md)
-4. [application-meta.md](../../../agent/knowledge/application-meta.md)
+4. [application-meta.md](../../../agent/semantics/schema/perspective-meta.md#应用视角)
 
 ## 关联索引
 

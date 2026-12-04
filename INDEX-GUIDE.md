@@ -100,8 +100,9 @@ flowchart TD
 
 | 目录/入口 | 职责 |
 | --- | --- |
-| [agent/knowledge/](agent/knowledge/README.md) | 首次定义层、实体关系、字段、联邦配置与 OKF 格式 |
-| [agent/references/](agent/references/README.md) | 布局、意图澄清、单元推进、烤干、受众与待办协议 |
+| [agent/semantics/](agent/semantics/README.md) | 首次定义层、实体关系、字段、联邦与 OKF 语义 |
+| [agent/layouts/](agent/layouts/README.md) | 知识树、Skill 树、Markdown 入口与路径契约 |
+| [agent/protocols/](agent/protocols/README.md) | 技能路由、产出闸门、澄清→烤干与 Git 协作 |
 | [agent/rules/](agent/rules/CONVENTIONS.md) | 仓库约定；Java、Maven、DDD 等供目标工程按需使用 |
 | [agent/skills/](agent/skills/README.md) | 各 Skill 的工作流、门禁、脚本与验证材料 |
 | [docs-core.sh](agent/scripts/docs-core.sh) | 公共 Bash 库聚合入口；职责实现位于 `agent/scripts/lib/` |
@@ -119,7 +120,7 @@ flowchart TD
 | 系统 | [system/index.md](system/index.md) | [system/INDEX-GUIDE.md](system/INDEX-GUIDE.md) | `knowledge/`、`analysis/`、`features/`、`requirements/`、`adr/` |
 | 应用 | [application/index.md](application/index.md) | [application/INDEX-GUIDE.md](application/INDEX-GUIDE.md) | 同系统阶段目录；实体首次定义范围不同 |
 
-物理路径以 [knowledge-layout.md](agent/references/knowledge-layout.md) 为准；会话稿路径由 [session-spec-path.md](agent/references/session-spec-path.md) 解析。本轮不刷新子层指南、目录索引或实体导航块。
+物理路径以 [layouts/knowledge/tree.md](agent/layouts/knowledge/tree.md) 为准；会话稿路径由 [layouts/documents/session-path.md](agent/layouts/documents/session-path.md) 解析。本轮不刷新子层指南、目录索引或实体导航块。
 
 ---
 
@@ -169,12 +170,12 @@ flowchart TD
 
 | 术语 | 定义 | 事实源 |
 | --- | --- | --- |
-| SSOT | 实体只在规定层首次定义，其他层通过 ID 引用 | [knowledge-governance.md](agent/knowledge/knowledge-governance.md) |
-| 五视角 | 业务、产品、应用、数据、技术；各层承载粒度不同 | [glossary.md](agent/knowledge/glossary.md) |
-| 联邦 | 应用→系统→解决方案→公司；每个下级最多一个直接父级 | [federation-config.md](agent/knowledge/federation-config.md) |
-| overview | 已核实内容进入章节前的缓冲表；第三列承接提炼结果 | [overview-spec.md](agent/knowledge/overview-spec.md) |
+| SSOT | 实体只在规定层首次定义，其他层通过 ID 引用 | [semantics/governance/governance.md](agent/semantics/governance/governance.md) |
+| 五视角 | 业务、产品、应用、数据、技术；各层承载粒度不同 | [semantics/governance/glossary.md](agent/semantics/governance/glossary.md) |
+| 联邦 | 应用→系统→解决方案→公司；每个下级最多一个直接父级 | [semantics/linking/federation.md](agent/semantics/linking/federation.md) |
+| overview | 已核实内容进入章节前的缓冲表；第三列承接提炼结果 | [semantics/schema/overview.md](agent/semantics/schema/overview.md) |
 | SDD | 按层、按已共识上游推进需求与设计产物 | [Skill 清单](agent/skills/README.md) |
-| OKF | Markdown 实体、元数据、关系和渐进披露索引格式 | [okf-spec.md](agent/knowledge/okf-spec.md) |
+| OKF | Markdown 实体、元数据、关系和渐进披露索引格式 | [semantics/schema/okf.md](agent/semantics/schema/okf.md) |
 
 ### 4.2 聚合根（知识组织）
 
@@ -191,8 +192,8 @@ flowchart TD
 
 | 能力 | 职责 | 入口 |
 | --- | --- | --- |
-| 知识治理 | 层级、实体关系、引用及字段约束 | [agent/knowledge/README.md](agent/knowledge/README.md) |
-| 知识构建 | 非槽位提炼、槽位上行、归档、实体化与导航 | [workflow-routing.md](agent/references/workflow-routing.md) |
+| 知识治理 | 层级、实体关系、引用及字段约束 | [agent/semantics/README.md](agent/semantics/README.md) |
+| 知识构建 | 非槽位提炼、槽位上行、归档、实体化与导航 | [protocols/routing/skills.md](agent/protocols/routing/skills.md) |
 | 需求交付 | 公司域图、解决方案分析、需求分析至测试设计 | [agent/skills/README.md](agent/skills/README.md) |
 | 安装与维护 | 初始化、联邦建联、模板升级、发布及生态技能更新 | [§3.5 CLI / Slash 入口](#35-cli--slash-入口) |
 
@@ -238,9 +239,9 @@ flowchart LR
 | --- | --- |
 | [AGENTS.md](AGENTS.md) | 先读后写、最小变更、未核实事实不写成结论；提交须确认 |
 | [CONVENTIONS.md](agent/rules/CONVENTIONS.md) | 文件引用、产物门禁与会话稿引用隔离 |
-| [intent-clarify.md](agent/references/intent-clarify.md) · [unit-cycle-protocol.md](agent/references/unit-cycle-protocol.md) | 当前单元写前确认，复用已有明确授权；写后验证与用户动作 |
-| [grilling-skill.md](agent/references/grilling-skill.md) · [audience-and-language.md](agent/references/audience-and-language.md) | 烤干与受众质检 |
-| [entity-relations.md](agent/knowledge/entity-relations.md) | 关系方向与允许边；禁止凭目录层级臆造实体关系 |
+| [protocols/cycle/clarify.md](agent/protocols/cycle/clarify.md) · [protocols/cycle/unit-cycle.md](agent/protocols/cycle/unit-cycle.md) | 当前单元写前确认，复用已有明确授权；写后验证与用户动作 |
+| [protocols/cycle/grilling.md](agent/protocols/cycle/grilling.md) · [protocols/quality/audience.md](agent/protocols/quality/audience.md) | 烤干与受众质检 |
+| [semantics/schema/relations.md](agent/semantics/schema/relations.md) | 关系方向与允许边；禁止凭目录层级臆造实体关系 |
 
 ### 5.4 枚举与模式
 
@@ -248,9 +249,9 @@ flowchart LR
 | --- | --- | --- |
 | 知识库初始化 | `standalone` / `central`；后者仅应用层；`scope=knowledge\|config` | [docs-install 参数](agent/skills/docs-install/references/parameters.md) |
 | 索引 | `full` / `incremental`；深度 `1/2/3`；3 要求范围内文本全文读取 | [scan-spec.md](agent/skills/docs-indexing/references/scan-spec.md) |
-| 联邦清单类型 | `parent` / `child` / `meta`；meta 表示模板来源，不等于父级 | [federation-config.md](agent/knowledge/federation-config.md) |
+| 联邦清单类型 | `parent` / `child` / `meta`；meta 表示模板来源，不等于父级 | [semantics/linking/federation.md](agent/semantics/linking/federation.md) |
 | 模板版本 | `yyyy.MM.dd`；四层一致，每天最多一次 | [docs-publish 版本规则](agent/skills/docs-publish/references/versioning.md) |
-| 协作流程 | 语义族、轻流程与各技能特例，按路由表及本地门禁执行 | [workflow-routing.md](agent/references/workflow-routing.md) |
+| 协作流程 | 语义族、轻流程与各技能特例，按路由表及本地门禁执行 | [protocols/routing/skills.md](agent/protocols/routing/skills.md) |
 
 ---
 
@@ -260,8 +261,8 @@ flowchart LR
 
 | 数据源 | 形态 | 职责 |
 | --- | --- | --- |
-| `{ID}.md` | Markdown 与 YAML frontmatter | 实体定义及关系；格式见 [OKF 规范](agent/knowledge/okf-spec.md) |
-| 视角元模型 | [agent/knowledge/](agent/knowledge/README.md) 中五份 `*-meta.md` | 各视角字段与必填项 |
+| `{ID}.md` | Markdown 与 YAML frontmatter | 实体定义及关系；格式见 [OKF 规范](agent/semantics/schema/okf.md) |
+| 视角元模型 | [agent/semantics/schema/perspective-meta.md](agent/semantics/schema/perspective-meta.md) | 五视角字段与必填项（合一文件） |
 | `knowledge-links.yaml` | 受约束的 YAML 清单 | 本地仓库路径、Git 来源、文档目录与建联类型 |
 | `knowledge/overview/NAME-overview.md` | 表格模板 | 各层内容缓冲；当前均为占位 |
 | `index.md` / `viz.html` | 导航与生成 HTML | 渐进披露与实体图；不替代实体事实源 |
@@ -279,9 +280,9 @@ flowchart LR
 
 ### 6.3 关系映射
 
-实体通过 `parent/children`、`implements_to/implemented_by`、`maps_to/mapped_by` 等规定关系连接；允许边与例外见 [entity-relations.md](agent/knowledge/entity-relations.md)。同层用 bundle-relative 链接；跨层 ID、上层 HTTP 引用边界见 [knowledge-reference-rules.md](agent/knowledge/knowledge-reference-rules.md)。
+实体通过 `parent/children`、`implements_to/implemented_by`、`maps_to/mapped_by` 等规定关系连接；允许边与例外见 [semantics/schema/relations.md](agent/semantics/schema/relations.md)。同层用 bundle-relative 链接；跨层 ID、上层 HTTP 引用边界见 [semantics/linking/federation.md](agent/semantics/linking/federation.md)。
 
-联邦清单 `path` 使用字面量 `${WORK_SPACE}/…`，按清单所属库配置展开；`repository` 保存 Git 远端，`dir` 保存文档子目录。字段、标量与写入保障见 [federation-config.md](agent/knowledge/federation-config.md)。
+联邦清单 `path` 使用字面量 `${WORK_SPACE}/…`，按清单所属库配置展开；`repository` 保存 Git 远端，`dir` 保存文档子目录。字段、标量与写入保障见 [semantics/linking/federation.md](agent/semantics/linking/federation.md)。
 
 ### 6.4 SQL 索引
 
@@ -301,7 +302,7 @@ flowchart LR
 | `GIT_REPO_URL` / `GIT_REF` | [bootstrap.sh](bootstrap.sh) | 来源仓库和克隆引用；显式 `--meta` 可复用本地元库 |
 | 联邦来源 | 四层 `knowledge-links.yaml` | 当前各有一条 `meta`，没有有效 `parent/child` 登记 |
 | 工具钩子 | [agent/hooks.json](agent/hooks.json) · [.githooks/pre-commit](.githooks/pre-commit) | 前者 `preToolUse=[]`；后者调用引用隔离扫描器；不推断 Git 已启用该钩子 |
-| OKF 路径 | [path-resolution.md](agent/skills/docs-okf/references/path-resolution.md) | 完整配置、Agent 树、bundle 与输出解析规则 |
+| OKF 路径 | [path-resolution.md](agent/layouts/knowledge/okf-paths.md) | 完整配置、Agent 树、bundle 与输出解析规则 |
 
 ### 7.2 环境差异
 
@@ -315,7 +316,7 @@ flowchart LR
 
 ### 7.3 敏感信息
 
-本指南只记录配置键、仓内路径与必要的非秘密值，不读取或记录凭据。`.docsconfig` 已被 Git 跟踪；根目录已移除 `.gitignore`，会话落点 `.superpowers/` 由本机 Git 全局忽略管理。不能以点文件名推断是否收录；会话路径见 [路径契约](agent/references/session-spec-path.md)。
+本指南只记录配置键、仓内路径与必要的非秘密值，不读取或记录凭据。`.docsconfig` 已被 Git 跟踪；根目录已移除 `.gitignore`，会话落点 `.superpowers/` 由本机 Git 全局忽略管理。不能以点文件名推断是否收录；会话路径见 [路径契约](agent/layouts/documents/session-path.md)。
 
 ---
 
@@ -369,17 +370,17 @@ flowchart LR
 
 | 查阅问题 | 事实源 |
 | --- | --- |
-| 四层边界与首次定义 | [knowledge-governance.md](agent/knowledge/knowledge-governance.md) |
-| 实体类型与统一语言 | [glossary.md](agent/knowledge/glossary.md) |
-| 关系动词、方向与允许边 | [entity-relations.md](agent/knowledge/entity-relations.md) |
-| 同层、跨层与外源引用 | [knowledge-reference-rules.md](agent/knowledge/knowledge-reference-rules.md) |
-| 联邦路径与 HTTP 展示 | [federation-config.md](agent/knowledge/federation-config.md) |
-| overview 表格与内容归档 | [overview-spec.md](agent/knowledge/overview-spec.md) |
-| OKF 格式与字段 | [okf-spec.md](agent/knowledge/okf-spec.md) |
-| 目录、阶段与槽位路径 | [knowledge-layout.md](agent/references/knowledge-layout.md) |
-| 协作协议与技能路由 | [references/README.md](agent/references/README.md) · [workflow-routing.md](agent/references/workflow-routing.md) |
-| 文档分类 | [document-guidelines.md](agent/rules/document/document-guidelines.md) |
-| 未闭合待办 | [TODO-LIST.md](TODO-LIST.md) · [todo-protocol.md](agent/references/todo-protocol.md) |
+| 四层边界与首次定义 | [semantics/governance/governance.md](agent/semantics/governance/governance.md) |
+| 实体类型与统一语言 | [semantics/governance/glossary.md](agent/semantics/governance/glossary.md) |
+| 关系动词、方向与允许边 | [semantics/schema/relations.md](agent/semantics/schema/relations.md) |
+| 同层、跨层与外源引用 | [semantics/linking/federation.md](agent/semantics/linking/federation.md) |
+| 联邦路径与 HTTP 展示 | [semantics/linking/federation.md](agent/semantics/linking/federation.md) |
+| overview 表格与内容归档 | [semantics/schema/overview.md](agent/semantics/schema/overview.md) |
+| OKF 格式与字段 | [semantics/schema/okf.md](agent/semantics/schema/okf.md) |
+| 目录、阶段与槽位路径 | [layouts/knowledge/tree.md](agent/layouts/knowledge/tree.md) |
+| 协作协议与技能路由 | [references/README.md](agent/protocols/README.md) · [protocols/routing/skills.md](agent/protocols/routing/skills.md) |
+| 文档分类 | [markdown.md](agent/layouts/documents/markdown.md) |
+| 未闭合待办 | [TODO-LIST.md](TODO-LIST.md) · [todo.md](agent/protocols/cycle/todo.md) |
 
 ### 9.2 相关项目
 

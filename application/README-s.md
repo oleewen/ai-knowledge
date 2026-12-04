@@ -24,7 +24,7 @@ analysis ──→ features ──→ requirements
 
 | 阶段 | 目录 | 主要产物 |
 |------|------|----------|
-| 知识基线 | [knowledge](knowledge/README.md) | 五视角实体；治理 [agent/knowledge](../agent/knowledge/README.md) |
+| 知识基线 | [knowledge](knowledge/README.md) | 五视角实体；治理 [agent/semantics](../agent/semantics/README.md) |
 | 分析 | [analysis](analysis/README.md) | `ANALYSIS-{IDEA-ID}.md` |
 | 特性 | [features](features/README.md) | `FEATURE-{IDEA-ID}.md` |
 | 交付 | [requirements](requirements/README.md) | `REQUIREMENT-{IDEA-ID}/MVP-*` |

@@ -6,7 +6,7 @@ title: 技术架构
 
 [返回 · 系统知识库](../README.md)
 
-**本层 SSOT**：无。TS 不落文件，纯 ID `TS-EXAMPLE`（解决方案首次定义）。下层实体不涉及。企业标准只引用公司 technical。方案 SSOT 只引用解决方案 technical。字段 [technical-meta.md](../../../agent/knowledge/technical-meta.md)。
+**本层 SSOT**：无。TS 不落文件，纯 ID `TS-EXAMPLE`（解决方案首次定义）。下层实体不涉及。企业标准只引用公司 technical。方案 SSOT 只引用解决方案 technical。字段 [technical-meta.md](../../../agent/semantics/schema/perspective-meta.md#技术视角)。
 
 目录与阅读顺序见 [index.md](index.md)。
 

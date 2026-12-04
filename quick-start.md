@@ -1,6 +1,6 @@
 # 从零起步构建知识库
 
-> **定位**：落地操作指南；执行规则以各技能及共享协议为准。概念见 [README.md](README.md)；元模型见 [knowledge-governance](agent/knowledge/knowledge-governance.md)。
+> **定位**：落地操作指南；执行规则以各技能及共享协议为准。概念见 [README.md](README.md)；元模型见 [knowledge-governance](agent/semantics/governance/governance.md)。
 
 ---
 
@@ -329,7 +329,7 @@ flowchart LR
 | 2 | `/docs-archive` | 知识落入该层 `knowledge/{perspective}/chapters/`（应用 / 系统 / 解决方案 / 公司） |
 | 3 | `/docs-build` | 本层实体、视角 README、INDEX 第四章导航 |
 
-> **原则**：overview → archive → entity，勿一步硬造 YAML。约定见 [knowledge-governance](agent/knowledge/knowledge-governance.md)、[knowledge-layout](agent/references/knowledge-layout.md)。
+> **原则**：overview → archive → entity，勿一步硬造 YAML。约定见 [knowledge-governance](agent/semantics/governance/governance.md)、[knowledge-layout](agent/layouts/knowledge/tree.md)。
 
 ### 阶段三：变更溯源与按需需求交付
 
@@ -346,6 +346,6 @@ flowchart LR
 | 需求 | 文档 |
 | --- | --- |
 | 流程总览图 | [README.md — Agent 工作流](README.md#agent-工作流) |
-| 元模型与实体层级 | [knowledge-governance.md](agent/knowledge/knowledge-governance.md) |
+| 元模型与实体层级 | [semantics/governance/governance.md](agent/semantics/governance/governance.md) |
 | 初始化脚本 | [bootstrap.sh](bootstrap.sh)、[agent/skills/README.md](agent/skills/README.md) |
 | Skill 清单 | [agent/skills/README.md](agent/skills/README.md) |

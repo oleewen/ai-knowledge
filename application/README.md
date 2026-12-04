@@ -16,8 +16,8 @@ title: "应用知识库（顶层 `application/`）"
 
 初始化模式：`mode=s` → [README-s.md](README-s.md)；`mode=c` → [README-c.md](README-c.md)
 
-按需：[adr/](adr/README.md) · [analysis/](analysis/README.md) · [features/](features/README.md) · [requirements/](requirements/README.md)；贡献门禁见 [knowledge-governance](../agent/knowledge/knowledge-governance.md)
+按需：[adr/](adr/README.md) · [analysis/](analysis/README.md) · [features/](features/README.md) · [requirements/](requirements/README.md)；贡献门禁见 [knowledge-governance](../agent/semantics/governance/governance.md)
 
 模板占位：`*-EXAMPLE`（最小演示链，可替换）。
 
-规范：[okf-spec](../agent/knowledge/okf-spec.md) · [knowledge-layout](../agent/references/knowledge-layout.md)；语义 SSOT 经 [DESIGN.md](DESIGN.md) → [knowledge-governance](../agent/knowledge/knowledge-governance.md)
+规范：[okf-spec](../agent/semantics/schema/okf.md) · [knowledge-layout](../agent/layouts/knowledge/tree.md)；语义 SSOT 经 [DESIGN.md](DESIGN.md) → [knowledge-governance](../agent/semantics/governance/governance.md)

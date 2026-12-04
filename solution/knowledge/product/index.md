@@ -18,7 +18,7 @@
 2. [chapters](chapters/index.md)
 3. [PL](PL-EXAMPLE/index.md)
 4. [BP](BP/index.md)
-5. [product-meta.md](../../../agent/knowledge/product-meta.md)
+5. [product-meta.md](../../../agent/semantics/schema/perspective-meta.md#产品视角)
 
 ## 关联索引
 
