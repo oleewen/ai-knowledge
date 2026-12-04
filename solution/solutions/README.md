@@ -16,4 +16,4 @@ title: solutions（解决方案）文档
 
 规范：[sdx-solution](../../agent/skills/sdx-solution/SKILL.md)。superseded 方案追溯用 git。
 
-目录与阅读顺序见 [index.md](index.md)。
+目录与阅读顺序见本页。

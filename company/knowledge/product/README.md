@@ -8,9 +8,9 @@ title: 产品架构
 
 **本层 SSOT**：无实体。本视角只留企业产品标准。字段 [product-meta.md](../../../agent/semantics/schema/perspective-meta.md#产品视角)。
 
-目录与阅读顺序见 [index.md](index.md)。
+目录与阅读顺序见本页。
 
-上一级索引：[../index.md](../index.md)。
+上一层入口：[../README.md](../README.md)。
 
 ## 章节
 

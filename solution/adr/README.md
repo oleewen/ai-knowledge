@@ -9,6 +9,6 @@ title: ADR 正文目录（解决方案层）
 命名/落盘：[adr-template](../../agent/semantics/adr/adr.md#模板附录) · 章节/状态：[adr-guidelines](../../agent/semantics/adr/adr.md)。  
 决策台账：[CONTEXT.md](CONTEXT.md)。SDX 运行时：[sdx-adr-protocol](../../agent/protocols/sdx/adr.md)。
 
-目录与阅读顺序见 [index.md](index.md)。
+目录与阅读顺序见本页。
 
 对照：公司 [company/adr/README.md](../../company/adr/README.md) · 系统 [system/adr/README.md](../../system/adr/README.md) · 应用 [application/adr/README.md](../../application/adr/README.md)。

@@ -27,7 +27,7 @@ title: system INDEX-GUIDE
 
 ```text
 knowledge/
-├── README.md / index.md
+├── README.md
 ├── business/ · product/ · application/ · data/ · technical/
 └── overview/
 ```
@@ -83,7 +83,6 @@ knowledge/
 ### 视角入口
 
 - [知识库总说明](knowledge/README.md)
-- [目录索引](knowledge/index.md)
 - [业务](knowledge/business/README.md)
 - [产品](knowledge/product/README.md)
 - [应用](knowledge/application/README.md)
@@ -137,7 +136,7 @@ knowledge/
 |------|------|
 | 九章地图 | `/docs-indexing` |
 | 第四章实体块 | `/docs-build` |
-| 目录索引与可视化 | `/docs-okf` |
+| OKF 结构与引用校验 | `/docs-okf` |
 
 技能文件不在 `knowledge/`，这里只写入口名。
 

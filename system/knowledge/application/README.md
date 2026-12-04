@@ -8,9 +8,9 @@ title: 应用架构
 
 **本层 SSOT**：SYS→APP→MS（SYS.`implements_to`→解决方案 SLN）。下层不建实体文件。跨层回写不登记。企业标准只引用公司 application。方案 SSOT 只引用解决方案 application。字段 [application-meta.md](../../../agent/semantics/schema/perspective-meta.md#应用视角)。
 
-目录与阅读顺序见 [index.md](index.md)。
+目录与阅读顺序见本页。
 
-上一级索引：[../index.md](../index.md)。
+上一层入口：[../README.md](../README.md)。
 
 ## 章节
 

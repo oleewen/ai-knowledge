@@ -17,4 +17,4 @@ title: 公司知识库
 
 本层 ID：VC-* / BD-* / BL-* / BSD-*（`level: 1`）/ CAP-* / TPL-*。产品视角无实体。
 
-导航：[index.md](index.md) · 库根 INDEX-GUIDE 第四章。
+导航：[README.md](README.md) · 库根 INDEX-GUIDE 第四章。

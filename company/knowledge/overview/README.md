@@ -12,4 +12,4 @@ title: overview
 - 技能：`docs-distill` / `docs-extract` / `docs-archive` / `docs-tag`
 - **是** `docs-distill`（解决方案槽位上行）目标
 
-导航：[index.md](index.md)
+导航：[README.md](README.md)

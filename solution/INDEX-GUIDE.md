@@ -68,7 +68,6 @@ knowledge/
 ### 视角入口
 
 - [知识库总说明](knowledge/README.md)
-- [目录索引](knowledge/index.md)
 - [业务](knowledge/business/README.md)
 - [产品](knowledge/product/README.md)
 - [应用](knowledge/application/README.md)

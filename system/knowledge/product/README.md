@@ -8,9 +8,9 @@ title: 产品架构
 
 **本层 SSOT**：PM→FT→FR→UC/BR。PD、BP、PL、SLN 不建本层文件，只写纯 ID。企业标准只引用公司 product。方案 SSOT 只引用解决方案 product。字段 [product-meta.md](../../../agent/semantics/schema/perspective-meta.md#产品视角)。
 
-目录与阅读顺序见 [index.md](index.md)。
+目录与阅读顺序见本页。
 
-上一级索引：[../index.md](../index.md)。
+上一层入口：[../README.md](../README.md)。
 
 ## 章节
 

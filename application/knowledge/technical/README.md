@@ -8,9 +8,9 @@ title: 技术架构
 
 应用侧技术入口：MW/CMP SSOT；TPL 公司、TS 解决方案首次定义。实体台账见下方「实体」表。上游实体引用遵循[上游引用说明](../README.md#上游引用)。归档目标章 ∈ `chapters/`。选型、高可用、可观测在上游。
 
-目录与阅读顺序见 [index.md](index.md)。
+目录与阅读顺序见本页。
 
-上一级索引：[../index.md](../index.md)。
+上一层入口：[../README.md](../README.md)。
 
 ## 章节
 

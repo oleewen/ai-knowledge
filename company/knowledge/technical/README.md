@@ -8,7 +8,7 @@ title: 技术架构
 
 **本层 SSOT**：TPL。台账 [实体](#实体)；字段 [technical-meta.md](../../../agent/semantics/schema/perspective-meta.md#技术视角)。
 
-目录与阅读顺序见 [index.md](index.md)。
+目录与阅读顺序见本页。
 
 六章是企业标准；方案同名 overview / infrastructure / observability 是落地，不是本层副本。
 

@@ -17,7 +17,7 @@ title: 业务域划分
 
 | 域类型 | 业务域 | 子域数 | 能力入口 |
 |--------|--------|-------:|----------|
-| 核心域 | [BD-EXAMPLE](../BD/BD-EXAMPLE/BD-EXAMPLE.md) | 1 | [业务子域](../BD/BD-EXAMPLE/index.md) · [业务能力](business-capability.md) |
+| 核心域 | [BD-EXAMPLE](../BD/BD-EXAMPLE/BD-EXAMPLE.md) | 1 | [业务子域](../README.md) · [业务能力](business-capability.md) |
 | 支撑域 | —（示例未登记） | 0 | — |
 | 通用域 | —（示例未登记） | 0 | — |
 
@@ -29,7 +29,7 @@ title: 业务域划分
 |---|---|---|---|---|
 | [BD-EXAMPLE](../BD/BD-EXAMPLE/BD-EXAMPLE.md) | [BSD-EXAMPLE](../BD/BD-EXAMPLE/BSD-EXAMPLE.md) | 对标 CAP-EXAMPLE | 挂在 BD-EXAMPLE 下 | [CAP-EXAMPLE](../VC-EXAMPLE/CAP/CAP-EXAMPLE.md) |
 
-业务子域从各 `BD-*/index.md` 下钻；域与能力映射见各 `BSD-*.md` 与 `CAP-*.md`，汇总冲突以实体正文为准。
+业务子域从各 `BD-*` 目录下钻；域与能力映射见各 `BSD-*.md` 与 `CAP-*.md`，汇总冲突以实体正文为准。
 
 ## 业务域关系图
 

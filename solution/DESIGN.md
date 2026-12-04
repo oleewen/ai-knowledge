@@ -17,7 +17,7 @@ version: 2026.12.04
 2. 本文 — 本层契约、同步门禁、治理引用  
 3. [knowledge/README.md](knowledge/README.md) — 五视角
 
-索引：`INDEX-GUIDE.md` · `index.md` · `knowledge-links.yaml`（装机后）
+入口：`README.md` · `INDEX-GUIDE.md` · `knowledge-links.yaml`（装机后）
 
 ## 本层契约
 

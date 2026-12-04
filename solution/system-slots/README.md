@@ -9,7 +9,7 @@ title: system-slots（系统联邦槽位根）
 
 | 读什么 | 文件 |
 |--------|------|
-| 本层索引 | [index.md](index.md) |
+| 本层索引 | [README.md](README.md) |
 | 建联清单 | [../knowledge-links.yaml](../knowledge-links.yaml) |
 | 布局契约 | [../../agent/layouts/knowledge/tree.md](../../agent/layouts/knowledge/tree.md) |
 

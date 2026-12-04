@@ -8,7 +8,7 @@ title: 数据架构
 
 **本层 SSOT**：无实体。本视角只留企业数据架构标准。字段 [data-meta.md](../../../agent/semantics/schema/perspective-meta.md#数据视角)；说明见 [实体](#实体)。
 
-目录与阅读顺序见 [index.md](index.md)。
+目录与阅读顺序见本页。
 
 ## 章节
 

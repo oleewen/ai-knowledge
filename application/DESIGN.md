@@ -17,7 +17,7 @@ version: 2026.12.04
 2. 本文 — 本层契约、同步门禁、治理引用  
 3. [knowledge/README.md](knowledge/README.md) — 五视角；字段见 [agent/semantics/schema/perspective-meta.md](../agent/semantics/schema/perspective-meta.md)  
 
-索引：[INDEX-GUIDE.md](INDEX-GUIDE.md) · [index.md](index.md) · [knowledge-links.yaml](knowledge-links.yaml)
+入口：[README.md](README.md) · [INDEX-GUIDE.md](INDEX-GUIDE.md) · [knowledge-links.yaml](knowledge-links.yaml)
 
 ## 本层契约
 

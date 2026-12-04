@@ -8,9 +8,9 @@ title: 数据架构
 
 **本层 SSOT**：DS/ENT。MDG 正文在解决方案；本层仅 **目录宿主** `MDG-EXAMPLE/`（不落 MDG 实体）。下层不建实体文件。跨层回写不登记。企业标准只引用公司 data。方案 SSOT 只引用解决方案 data。字段 [data-meta.md](../../../agent/semantics/schema/perspective-meta.md#数据视角)。
 
-目录与阅读顺序见 [index.md](index.md)。
+目录与阅读顺序见本页。
 
-上一级索引：[../index.md](../index.md)。
+上一层入口：[../README.md](../README.md)。
 
 ## 章节
 

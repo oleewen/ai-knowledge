@@ -4,7 +4,7 @@ title: 应用知识库
 ---
 # 应用知识库
 
-五视角实体 SSOT；本层首次：**API / TBL / MW / CMP**。目录 [index.md](index.md) · 视角导航 INDEX-GUIDE 第四章 · 首次定义见 knowledge-governance。overview：[overview/README.md](overview/README.md)（extract / archive / tag；非 distill）。
+五视角实体 SSOT；本层首次：**API / TBL / MW / CMP**。目录入口为本页 · 视角导航 INDEX-GUIDE 第四章 · 首次定义见 knowledge-governance。overview：[overview/README.md](overview/README.md)（extract / archive / tag；非 distill）。
 
 | 文件 | 视角 | 概述 |
 |------|------|------|
