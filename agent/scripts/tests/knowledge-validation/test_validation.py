@@ -184,7 +184,7 @@ class ValidationTests(unittest.TestCase):
     def test_meta_reference_whitelist(self):
         self.valid()
         (self.doc/'.agents').symlink_to(ROOT/'agent',target_is_directory=True)
-        self.put('knowledge/business/README.md','# Business\n[meta](../../.agents/knowledge/business-meta.md)\n')
+        self.put('knowledge/business/README.md','# Business\n[meta](../../.agents/semantics/schema/perspective-meta.md#业务视角)\n')
         self.assertFalse(self.has(self.run_cli(),'references','FAIL'))
 
     def test_numeric_title_is_not_a_string(self):

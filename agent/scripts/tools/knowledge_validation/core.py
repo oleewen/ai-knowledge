@@ -53,7 +53,7 @@ def entity_candidate(path, root, meta):
     rel = path.relative_to(root)
     if len(rel.parts)<2 or rel.parts[0]!='knowledge':
         return False
-    if path.name in okf_lib.OKF_RESERVED_NAMES | {'README.md','extraction_report.md'} or path.name.endswith(('-meta.md','-entities.md')):
+    if path.name in okf_lib.OKF_RESERVED_NAMES | {'README.md','extraction_report.md','perspective-meta.md'} or path.name.endswith('-entities.md'):
         return False
     if any(p in ('chapters','overview') for p in rel.parts[1:-1]):
         return False
@@ -245,7 +245,7 @@ def references(report,path,root,text):
             report.add('references','NOT_APPLICABLE',path,'references.nonlocal',href); continue
         raw=unquote(url.path)
         target=((root/raw.lstrip('/')) if raw.startswith('/') else path.parent/raw).resolve() if raw else path
-        allowed_meta = {str((AGENT/'knowledge'/f'{p}-meta.md').resolve()) for p in okf_lib.VALID_PERSPECTIVES}
+        allowed_meta = {str((AGENT/'semantics/schema/perspective-meta.md').resolve())}
         if str(target) in allowed_meta:
             check_target(report,path,target,unquote(url.fragment)); continue
         is_knowledge = path.relative_to(root).parts[0]=='knowledge'

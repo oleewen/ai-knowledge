@@ -61,9 +61,11 @@ assert_file_exists "$FAKE_HOME/.agents/rules/company.txt"
 assert_file_exists "$FAKE_HOME/.agents/skills/demo/nested/data.txt"
 assert_file_exists "$FAKE_HOME/.agents/hooks/item.txt"
 assert_file_exists "$FAKE_HOME/.agents/scripts/docs-core.sh"
-assert_file_exists "$FAKE_HOME/.agents/knowledge/item.txt"
+assert_file_exists "$FAKE_HOME/.agents/semantics/item.txt"
+assert_file_exists "$FAKE_HOME/.agents/layouts/item.txt"
+assert_file_exists "$FAKE_HOME/.agents/protocols/item.txt"
 assert_symlink_points_to \
-  "$FAKE_HOME/.codex/knowledge" \
-  "$FAKE_HOME/.agents/knowledge"
+  "$FAKE_HOME/.codex/semantics" \
+  "$FAKE_HOME/.agents/semantics"
 
 pass "--from 支持技能/分类/整树，且可不依赖 --meta"

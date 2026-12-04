@@ -9,9 +9,6 @@ make_meta_fixture "$FIXTURE/meta"
 retained=(
   skills/demo/references/README.md
   skills/demo/nested/references/README.md
-  references/README.md
-  references/nested/references/README.md
-  references/references/README.md
 )
 excluded=(
   skills/demo/README.md
@@ -21,8 +18,6 @@ excluded=(
   skills/demo/reference/README.md
   skills/demo/references/nested/README.md
   skills/demo/tests/references/README.md
-  references/tests/README.md
-  references/tests/references/README.md
 )
 for item in "${retained[@]}" "${excluded[@]}"; do
   mkdir -p "$FIXTURE/meta/agent/$(dirname "$item")"
@@ -58,9 +53,11 @@ for mode in native fallback; do
     done
     for item in "${excluded[@]}"; do assert_file_not_exists "$fixture_root/.agents/$item"; done
     assert_file_exists "$fixture_root/.codex/skills/demo/references/README.md"
-    assert_file_exists "$fixture_root/.codex/references/README.md"
+    assert_dir_exists "$fixture_root/.codex/semantics"
+    assert_dir_exists "$fixture_root/.codex/layouts"
+    assert_dir_exists "$fixture_root/.codex/protocols"
   done
 done
 export PATH="$test_base_path"
 for item in "${retained[@]}" "${excluded[@]}"; do assert_file_exists "$FIXTURE/meta/agent/$item"; done
-pass '仅 references/README.md 豁免；两种复制路径与升级一致，研发目录仍排除，预览只读'
+pass '仅 skills/**/references/README.md 豁免；桶 README 仍排除；两种复制路径与升级一致'

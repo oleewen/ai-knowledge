@@ -1,6 +1,6 @@
 # agent-install 推进协议（binding）
 
-当前单元 = 一次安装计划。沿用 [轻流程 C/M/S/F](../../../references/light-flow-actions.md)，不加 `G` 或意图澄清环；总契约见 [CONVENTIONS](../../../rules/CONVENTIONS.md#artifact-gates)。同步/过滤机制细节见 [parameters.md](parameters.md)，本文件只绑停点与授权。
+当前单元 = 一次安装计划。沿用 [轻流程 C/M/S/F](../../../protocols/cycle/light-flow.md)，不加 `G` 或意图澄清环；总契约见 [CONVENTIONS](../../../rules/CONVENTIONS.md#artifact-gates)。同步/过滤机制细节见 [parameters.md](parameters.md)，本文件只绑停点与授权。
 
 ## 写盘授权
 

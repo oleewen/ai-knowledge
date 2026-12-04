@@ -187,7 +187,7 @@ link_store_into_agent_root() {
   nullglob_enable nullglob_was_set
   for category in "${INSTALL_CATEGORIES[@]}"; do
     case "$category" in
-      knowledge|references)
+      semantics|layouts|protocols)
         ensure_symlink "$store/$category" "$agent_dir/$category"
         continue
         ;;
@@ -273,10 +273,10 @@ install_agent_resource() {
   install_agent_resource_from "$label" "${CFG[repo_root]}/${src_rel}" "$dst_rel"
 }
 
-# 分类名集合：rules|skills|hooks|scripts|knowledge|references|cli
+# 分类名集合：rules|skills|hooks|scripts|semantics|layouts|protocols|cli（knowledge|references 为兼容别名）
 agent_install_is_category_name() {
   case "$1" in
-    rules|skills|hooks|scripts|knowledge|references|cli) return 0 ;;
+    rules|skills|hooks|scripts|semantics|layouts|protocols|knowledge|references|cli) return 0 ;;
     *) return 1 ;;
   esac
 }
@@ -310,7 +310,7 @@ agent_install_classify_from() {
     printf '%s\t%s\n' skill "$path"
     return 0
   fi
-  for child in rules skills hooks scripts knowledge references cli; do
+  for child in rules skills hooks scripts semantics layouts protocols knowledge references cli; do
     [[ -d "$path/$child" ]] && hits=$((hits + 1))
   done
   if [[ "$base" == agent ]] || (( hits >= 2 )); then

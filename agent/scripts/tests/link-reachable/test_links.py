@@ -118,7 +118,7 @@ class LinkReachabilityTest(unittest.TestCase):
         self.assertIn("broken.md", result.stderr)
 
     def test_fixture_named_production_directory_is_checked(self):
-        self.write("agent/knowledge/fixtures/sample.md", "[real](broken.md)\n")
+        self.write("agent/semantics/fixtures/sample.md", "[real](broken.md)\n")
         result = self.check()
         self.assertEqual(result.returncode, 1)
         self.assertIn("broken.md", result.stderr)
@@ -142,8 +142,8 @@ class LinkReachabilityTest(unittest.TestCase):
         self.assertIn("broken.md", result.stderr)
 
     def test_real_relative_links_and_boundary(self):
-        self.write("agent/guide.md", "[内部](knowledge/README.md)\n[应用](../application/knowledge/README.md)\n")
-        self.write("agent/knowledge/README.md", "# 导航\n")
+        self.write("agent/guide.md", "[内部](semantics/README.md)\n[应用](../application/knowledge/README.md)\n")
+        self.write("agent/semantics/README.md", "# 导航\n")
         result = self.check()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.write("agent/guide.md", "[越界](../../outside.md)\n")
@@ -284,24 +284,24 @@ Setext
         self.assertIn("越界", result.stderr)
 
     def test_meta_agent_paths_do_not_bypass_relative_depth(self):
-        self.write("agent/knowledge/guide.md", "# 规则\n")
-        self.write("system/knowledge/README.md", "[规则](../../agent/knowledge/guide.md#规则)\n")
+        self.write("agent/semantics/guide.md", "# 规则\n")
+        self.write("system/knowledge/README.md", "[规则](../../agent/semantics/guide.md#规则)\n")
         result = self.check("--scope", "root-layers")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.write("system/knowledge/README.md", "[错层](../agent/knowledge/guide.md#规则)\n")
+        self.write("system/knowledge/README.md", "[错层](../agent/semantics/guide.md#规则)\n")
         result = self.check("--scope", "root-layers")
         self.assertEqual(result.returncode, 1)
-        self.assertIn("../agent/knowledge/guide.md", result.stderr)
+        self.assertIn("../agent/semantics/guide.md", result.stderr)
 
     def test_installed_agent_links_use_actual_layout(self):
-        self.write("../settings/.agents/knowledge/guide.md", "# 已安装\n")
+        self.write("../settings/.agents/semantics/guide.md", "# 已安装\n")
         (self.repo / "application/.agents").symlink_to(self.workspace / "settings/.agents", target_is_directory=True)
-        self.write("application/README.md", "[安装树](.agents/knowledge/guide.md#已安装)\n")
+        self.write("application/README.md", "[安装树](.agents/semantics/guide.md#已安装)\n")
         config = self.repo / ".docsconfig"
         config.write_text(config.read_text().replace("KNOWLEDGE_TYPE=meta", "KNOWLEDGE_TYPE=application"))
         result = self.check("--scope", "root-layers")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.write("application/README.md", "[安装树](.agents/knowledge/guide.md#未安装)\n")
+        self.write("application/README.md", "[安装树](.agents/semantics/guide.md#未安装)\n")
         result = self.check("--scope", "root-layers")
         self.assertEqual(result.returncode, 1)
         self.assertIn("#未安装", result.stderr)

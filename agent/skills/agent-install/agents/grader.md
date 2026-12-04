@@ -1,6 +1,6 @@
 # agent-install 评测裁判
 
-判分语义 SSOT。跑法见 [evaluation.md](../references/evaluation.md)；用例见 [evals.json](../evals/evals.json)。
+判分语义 SSOT。跑法见 [evaluation.md](../protocols/evaluation.md)；用例见 [evals.json](../evals/evals.json)。
 
 按用例逐条输出 `id`、`status`（`pass` / `fail` / `not_run`）、`evidence`。证据须来自实际回复、工具调用或产物，不能用预期答案代替观察。缺证据 → `not_run`，不得默认为通过。
 

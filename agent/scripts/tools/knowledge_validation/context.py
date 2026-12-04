@@ -117,12 +117,17 @@ class Snapshot:
 
 
 def rule_baseline(snapshot):
-    names = ['okf-spec.md','knowledge-validation.md','knowledge-profile-v2.md',
-             'knowledge-governance.md','entity-relations.md','naming-conventions.md',
-             'knowledge-reference-rules.md','federation-config.md','knowledge-evidence.md']
-    paths = [AGENT / 'knowledge' / name for name in names]
-    paths.extend(sorted((AGENT / 'knowledge').rglob('*-meta.md')))
-    paths.append(AGENT / 'references/knowledge-layout.md')
+    paths = [
+        AGENT / 'semantics/schema/okf.md',
+        AGENT / 'semantics/quality/validation.md',
+        AGENT / 'semantics/quality/profile.md',
+        AGENT / 'semantics/governance/governance.md',
+        AGENT / 'semantics/schema/relations.md',
+        AGENT / 'semantics/governance/naming.md',
+        AGENT / 'semantics/linking/federation.md',
+        AGENT / 'semantics/schema/perspective-meta.md',
+        AGENT / 'layouts/knowledge/tree.md',
+    ]
     for path in paths:
         snapshot.read(path)
     return {**git_info(AGENT), 'profile': 'ai-knowledge/v2', 'files': {str(p.resolve()):snapshot.files[str(p.resolve())] for p in paths}}

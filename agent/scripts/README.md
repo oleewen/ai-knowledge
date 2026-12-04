@@ -41,7 +41,7 @@
 - **轻量配置**：不要求先 source `docs-core.sh`；`WORK_SPACE`、`REPO_DIR`、`DOC_DIR`、`AGENT_*` 只赋值到当前 shell。
 - **备份**：两个历史入口均保留备份 API；搬移软链本身，重名递增 `.__N`。
 - **IO**：覆盖决策返回 `0/1/2/3`（覆盖/跳过/取消/未授权冲突），拷贝取消退出 `130`。非交互已有目标须设置 `IO_FORCE=1` 或 `IO_CONFLICT_MODE=overwrite_all`；安装器自行授权受管资源更新。目录同步在写前执行相同检查，授权后仍以 rsync 或 cp 回退替换目标内容。文件操作使用 `DRY_RUN` / `CFG[dry_run]` / `IO_DRY_RUN`，清单写入保留 `DRY`。
-- **清单**：从所属库配置解析工作区；严格 loader 与维护容错只共享标量编解码，不合并错误策略。写前完整校验，同目录原子替换，失败保留原文件；格式与边界见 [联邦清单契约](../knowledge/federation-config.md#标量与写入保障)。
+- **清单**：从所属库配置解析工作区；严格 loader 与维护容错只共享标量编解码，不合并错误策略。写前完整校验，同目录原子替换，失败保留原文件；格式与边界见 [联邦清单契约](../semantics/linking/federation.md#标量与写入保障)。
 - **旧槽位**：保留现有函数名；只维护软链，遇普通文件或真实目录报错保留，删除不存在路径成功。当前 docs-link 仍使用自己的槽位流程。
 - **Git 身份**：`git_remote_identity_key` 只忽略一个末尾 `/`，保留 `.git`、大小写与协议差异；HTTP 展示地址转换另行处理。远端读取优先 origin，兜底支持 worktree 的 `commondir`，只返回一个 URL。
 - **版本**：[version.sh](lib/version.sh) 不改调用方 shell 选项；严格模式由执行入口设置。
@@ -96,7 +96,7 @@ bash agent/scripts/tools/validate-knowledge.sh --layer solution --bundle solutio
 
 `--file PATH` 限定 Markdown 文件；`--scope DIR` 限定目录。为检查本库重复身份及目标关系，局部批次仍只读扫描本库实体上下文，并在结果中标记选择范围；不据此宣称全联邦完整。文件与范围不得越出 bundle，隐藏目录、目录软链及会话材料不作为扫描对象。
 
-默认人读摘要；`--json` 的 stdout 是单一 JSON，包含 `schema_version`、`status`、`context`、`checks`、`summary`。每项包含 `domain/status/object/rule/evidence/limits`。分项五态见[统一规范](../knowledge/knowledge-validation.md)；汇总为 `PASS/FAIL/INCOMPLETE`。有 FAIL 返回 1，否则返回 0；退出 0 但 INCOMPLETE 不能用于宣称验收或迁移完成。配置/参数失败同样产生 FAIL 报告。
+默认人读摘要；`--json` 的 stdout 是单一 JSON，包含 `schema_version`、`status`、`context`、`checks`、`summary`。每项包含 `domain/status/object/rule/evidence/limits`。分项五态见[统一规范](../semantics/quality/validation.md)；汇总为 `PASS/FAIL/INCOMPLETE`。有 FAIL 返回 1，否则返回 0；退出 0 但 INCOMPLETE 不能用于宣称验收或迁移完成。配置/参数失败同样产生 FAIL 报告。
 
 实体 frontmatter 使用受限 YAML 格式：顶层单行字段、字符串与行内列表；支持引号和行尾注释。字符串字段中的数值或布尔值须加引号。重复键、未闭合引号、嵌套映射、锚点、标签、块标量及多行列表会明确报错；当前解析器不支持完整 YAML 语法。
 
@@ -118,7 +118,7 @@ OKF 导航显示 APP/MS/API 完整身份，图保留实际文件节点键并展�
 
 ## 来源核对与升级兼容
 
-独立 EVID 落盘与正文「来源身份」/`## 依据与证据` 已废止（[ADR-001](../knowledge/adr/ADR-001-remove-source-identity-and-evidence-section.md)）。过程核对见 [knowledge-evidence.md](../knowledge/knowledge-evidence.md)。[knowledge-evidence.py](tools/knowledge-evidence.py) 恒返回 `SKIP`，不写操作记录。
+独立 EVID 落盘与正文「来源身份」/`## 依据与证据` 已废止（[ADR-001](../semantics/schema/okf.md#来源核对)）。过程核对见 [semantics/schema/okf.md#来源核对](../semantics/schema/okf.md#来源核对)。[knowledge-evidence.py](tools/knowledge-evidence.py) 恒返回 `SKIP`，不写操作记录。
 
 [upgrade-compat.py](tools/upgrade-compat.py) 只读输出模板/业务/跨库/事实/旧基线兼容报告与 `assessment_template`：
 

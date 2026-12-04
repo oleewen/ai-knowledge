@@ -15,8 +15,9 @@ trap cleanup EXIT
 
 run_agent_install "$FAKE_HOME" --scope=r >"$OUT_FILE" 2>&1
 
-assert_dir_not_exists "$FAKE_HOME/.agents/knowledge"
-assert_dir_not_exists "$FAKE_HOME/.agents/references"
+assert_dir_not_exists "$FAKE_HOME/.agents/semantics"
+assert_dir_not_exists "$FAKE_HOME/.agents/layouts"
+assert_dir_not_exists "$FAKE_HOME/.agents/protocols"
 assert_file_exists "$FAKE_HOME/.agents/rules/CONVENTIONS.md"
 
-pass "scope=r 不安装 knowledge/ 与 references/"
+pass "scope=r 不安装 semantics/layouts/protocols"

@@ -100,7 +100,7 @@ agent_install_select_resources() {
   (( INSTALL_RULES == 1 )) && INSTALL_CATEGORIES+=(rules)
   (( INSTALL_SKILLS == 1 )) && INSTALL_CATEGORIES+=(skills)
   (( INSTALL_HOOKS == 1 )) && INSTALL_CATEGORIES+=(hooks)
-  (( INSTALL_KNOWLEDGE == 1 )) && INSTALL_CATEGORIES+=(knowledge references)
+  (( INSTALL_KNOWLEDGE == 1 )) && INSTALL_CATEGORIES+=(semantics layouts protocols)
   # 避免末句 ((0)) && … 在 set -e 下把函数返回值变成非 0。
   return 0
 }
@@ -253,7 +253,7 @@ agent_install_init_repo_root() {
         break
       fi
       local hits=0 child
-      for child in rules skills hooks scripts knowledge references cli; do
+      for child in rules skills hooks scripts semantics layouts protocols cli; do
         [[ -d "$path/$child" ]] && hits=$((hits + 1))
       done
       if (( hits >= 2 )); then

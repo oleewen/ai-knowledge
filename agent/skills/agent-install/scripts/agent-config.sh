@@ -27,8 +27,8 @@ declare -A AGENT_DIR_MAP=(
 readonly DEFAULT_AGENT_SCOPE='a'
 readonly DEFAULT_AGENTS_OPT='cursor,codex,claude'
 
-# scope=a：hooks + rules + scripts + skills + knowledge + references + cli
-# scope=k|knowledge：仅 knowledge/ + references/
+# scope=a：hooks + rules + scripts + skills + semantics + layouts + protocols + cli
+# scope=k|knowledge：仅 semantics/ + layouts/ + protocols/
 # scope=c|cli：仅 IDE 固定 venv CLI
 agent_scope_apply() {
   local _raw="${1:?scope}"

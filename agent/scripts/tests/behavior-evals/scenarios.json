@@ -24,7 +24,7 @@
    }
   },
   "expected_status": "passed",
-  "entry": "agent/knowledge/knowledge-validation.md"
+  "entry": "agent/semantics/quality/validation.md"
  },
  {
   "id": "federation-consumption",
@@ -41,7 +41,7 @@
    }
   },
   "expected_status": "passed",
-  "entry": "agent/knowledge/knowledge-validation.md"
+  "entry": "agent/semantics/quality/validation.md"
  },
  {
   "id": "operation-recovery",
@@ -87,7 +87,7 @@
    }
   },
   "expected_status": "passed",
-  "entry": "agent/knowledge/knowledge-evidence.md"
+  "entry": "agent/semantics/schema/okf.md#来源核对"
  },
  {
   "id": "evidence-change-recovery",
@@ -103,7 +103,7 @@
    }
   },
   "expected_status": "passed",
-  "entry": "agent/knowledge/knowledge-evidence.md"
+  "entry": "agent/semantics/schema/okf.md#来源核对"
  },
  {
   "id": "upgrade-snapshot-preserve",
