@@ -53,4 +53,5 @@ version: 2026.12.04
 | 引用边界 | [knowledge-governance § 业务 knowledge 引用边界](../agent/semantics/governance/governance.md#业务-knowledge-引用边界) |
 | 本层 OKF 模板要点 | [okf-spec § 10.1 company](../agent/semantics/schema/okf.md#101-company) |
 | 其余语义 | [knowledge-governance](../agent/semantics/governance/governance.md)（四层 · 5A）· [glossary](../agent/semantics/governance/glossary.md) · [naming-conventions](../agent/semantics/governance/naming.md) · [okf-spec](../agent/semantics/schema/okf.md) · [adr-guidelines](../agent/semantics/adr/adr.md) |
-| 架构原则（MP/AP） | [architecture-principles.md](architecture-principles.md)；知识库 KP 见 [principles.md](../agent/semantics/governance/principles.md) |
+| 架构原则（MP/AP） | [architecture.md](../agent/semantics/governance/architecture.md) |
+| 知识库原则（KP） | [principles.md](../agent/semantics/governance/principles.md) |

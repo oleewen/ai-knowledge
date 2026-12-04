@@ -1,6 +1,6 @@
 # 精简写作原则（Agent SSOT）
 
-> **定位**：跨 skill 复用的文档**结构 / 简明 / 真源**写作原则唯一真源。就地改写执行见 [docs-simplify/SKILL.md](../../skills/docs-build/SKILL.md)。  
+> **定位**：跨 skill 复用的文档**结构 / 简明 / 真源**写作原则唯一真源。就地改写执行见 [docs-simplify/SKILL.md](../../skills/docs-simplify/SKILL.md)。  
 > **边界**：不负责术语统一 / 定向纠错主路径（→ `docs-revise`）；不负责 A/B/C 判类（→ [markdown.md](../../layouts/documents/markdown.md)）。  
 > **分工**：本文只维护写作原则；生成与修订后的调用时机、范围、次数和豁免见 [protocols/cycle/unit-cycle.md](../cycle/unit-cycle.md)。
 
@@ -65,4 +65,4 @@
 
 ## 参考来源（不入库抄全文）
 
-Minto Pyramid / MECE / BLUF；Google Technical Writing；本仓 [architecture-principles.md](../../../company/architecture-principles.md) KP-01；OKF 渐进披露。
+Minto Pyramid / MECE / BLUF；Google Technical Writing；本仓 [principles.md](../../semantics/governance/principles.md) KP-01；OKF 渐进披露。

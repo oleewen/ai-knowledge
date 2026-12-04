@@ -9,6 +9,7 @@
 | [governance/governance.md](governance/governance.md) | 层职责、联邦、冲突与身份迁移 |
 | [governance/glossary.md](governance/glossary.md) | 术语与实体缩写登记 |
 | [governance/naming.md](governance/naming.md) | ID、完整身份与命名 |
+| [governance/architecture.md](governance/architecture.md) | 架构原则 MP/AP（Architecture Board） |
 | [governance/principles.md](governance/principles.md) | 知识库原则 KP-* |
 | [schema/okf.md](schema/okf.md) | OKF 分型、实体 Profile、**来源核对** |
 | [schema/overview.md](schema/overview.md) | overview 叙事规范 |

@@ -1,0 +1,82 @@
+"""Guard architecture/knowledge principle ownership and canonical paths."""
+from __future__ import annotations
+
+from pathlib import Path
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[4]
+ARCHITECTURE = ROOT / "agent/semantics/governance/architecture.md"
+PRINCIPLES = ROOT / "agent/semantics/governance/principles.md"
+COMPANY_ARCHITECTURE = ROOT / "company/architecture-principles.md"
+MIGRATION_SCRIPT = ROOT / "agent/scripts/migrate_contract_docs.py"
+SCAN_ROOTS = ("agent", "company", "solution", "system", "application")
+SCAN_SUFFIXES = {".md", ".py", ".sh", ".yaml", ".yml", ".json", ".cjs"}
+RETIRED_MARKERS = (
+    "company/architecture-principles.md",
+    "id: architecture-principles",
+    "migrate_contract_docs",
+)
+
+
+class ContractPrinciplesTests(unittest.TestCase):
+    def test_canonical_files_and_retired_paths(self):
+        self.assertTrue(ARCHITECTURE.is_file())
+        self.assertTrue(PRINCIPLES.is_file())
+        self.assertFalse(COMPANY_ARCHITECTURE.exists())
+        self.assertFalse(MIGRATION_SCRIPT.exists())
+
+    def test_architecture_owner_metadata_and_scope(self):
+        text = ARCHITECTURE.read_text(encoding="utf-8")
+        self.assertIn("id: architecture\n", text)
+        self.assertIn('version: "2.2"\n', text)
+        self.assertIn("last_reviewed: 2026-09-15\n", text)
+        self.assertIn("approved_by: Architecture Board\n", text)
+        self.assertIn("Architecture Board", text)
+        self.assertIn("Agent 语义树", text)
+        self.assertIn("MP-01", text)
+        self.assertIn("MP-02", text)
+        self.assertIn("AP-01", text)
+        self.assertIn("AP-09", text)
+        self.assertNotIn("| KP-01 |", text)
+
+    def test_principles_keep_knowledge_scope(self):
+        text = PRINCIPLES.read_text(encoding="utf-8")
+        self.assertIn('version: "2.1"\n', text)
+        self.assertIn("KP-01", text)
+        self.assertNotIn("| MP-01 |", text)
+        self.assertNotIn("| AP-01 |", text)
+        self.assertIn("[architecture.md](architecture.md)", text)
+
+    def test_navigation_and_known_semantic_links(self):
+        company_design = (ROOT / "company/DESIGN.md").read_text(encoding="utf-8")
+        semantics_readme = (ROOT / "agent/semantics/README.md").read_text(encoding="utf-8")
+        simplify = (ROOT / "agent/protocols/quality/simplify.md").read_text(encoding="utf-8")
+
+        self.assertIn("../agent/semantics/governance/architecture.md", company_design)
+        self.assertIn("../agent/semantics/governance/principles.md", company_design)
+        self.assertNotIn("architecture-principles.md", company_design)
+        self.assertIn("governance/architecture.md", semantics_readme)
+        self.assertIn("governance/principles.md", semantics_readme)
+        self.assertIn("[docs-simplify/SKILL.md](../../skills/docs-simplify/SKILL.md)", simplify)
+        self.assertIn("../../semantics/governance/principles.md", simplify)
+        self.assertNotIn("company/architecture-principles.md", simplify)
+
+    def test_no_retired_path_residue_outside_this_test(self):
+        self_path = Path(__file__).resolve()
+        offenders = []
+        for base in SCAN_ROOTS:
+            for path in (ROOT / base).rglob("*"):
+                if path.resolve() == self_path or not path.is_file():
+                    continue
+                if path.suffix not in SCAN_SUFFIXES or path.stat().st_size > 1_000_000:
+                    continue
+                text = path.read_text(encoding="utf-8", errors="ignore")
+                for marker in RETIRED_MARKERS:
+                    if marker in text:
+                        offenders.append(f"{path.relative_to(ROOT)} :: {marker}")
+        self.assertEqual([], offenders)
+
+
+if __name__ == "__main__":
+    unittest.main()

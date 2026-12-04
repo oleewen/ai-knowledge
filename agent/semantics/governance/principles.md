@@ -11,7 +11,7 @@ tags: ["knowledge", "principles", "governance"]
 
 ## 元原则（知识库语境）
 
-知识库治理沿用组织级元原则 MP-01/MP-02 的精神：原则可执行、可验证。组织级 MP/AP 见 [company/architecture-principles.md](../../../company/architecture-principles.md)。
+知识库治理沿用组织级元原则 MP-01/MP-02 的精神：原则可执行、可验证。组织级 MP/AP 见 [architecture.md](architecture.md)。
 
 ## 知识库原则
 
