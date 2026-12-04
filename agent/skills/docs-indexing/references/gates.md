@@ -2,9 +2,9 @@
 
 共享契约：
 
-- [intent-clarify.md](../../../references/intent-clarify.md)：写前意图澄清。
-- [unit-cycle-protocol.md](../../../references/unit-cycle-protocol.md)：单元推进与 `C/M/G/S/F`。
-- [grilling-skill.md](../../../references/grilling-skill.md)：写后烤干。
+- [protocols/cycle/clarify.md](../../../protocols/cycle/clarify.md)：写前意图澄清。
+- [protocols/cycle/unit-cycle.md](../../../protocols/cycle/unit-cycle.md)：单元推进与 `C/M/G/S/F`。
+- [protocols/cycle/grilling.md](../../../protocols/cycle/grilling.md)：写后烤干。
 
 ## 当前单元与写前条件
 

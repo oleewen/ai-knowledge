@@ -1,6 +1,6 @@
 # docs-agent 质量验收
 
-勾选壳；三文件职责见 [three-file-spec.md](three-file-spec.md)。共享受众：[audience-and-language.md](../../../references/audience-and-language.md)。
+勾选壳；三文件职责见 [three-file-spec.md](three-file-spec.md)。共享受众：[protocols/quality/audience.md](../../../protocols/quality/audience.md)。
 
 ## 本技能受众差额
 

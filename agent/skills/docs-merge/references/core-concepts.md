@@ -19,4 +19,4 @@
 - **将讨论与写入分开**：完整候选构建后再写回，减少中间状态和失败恢复成本。
 - **按情境加载规则**：普通章节合入读 [merge-spec.md](merge-spec.md)；knowledge 目标再读治理契约。
 
-正文写作遵循共享 [精简原则](../../../references/simplify-principles.md)。
+正文写作遵循共享 [精简原则](../../../protocols/quality/simplify.md)。

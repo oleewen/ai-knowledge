@@ -6,9 +6,9 @@ TMP_DIR="$(new_tmp_dir)"
 trap 'rm -rf "$TMP_DIR"' EXIT
 ensure_test_agent_home "$TMP_DIR"
 META="$TMP_DIR/meta"
-mkdir -p "$META/company/knowledge/business" "$META/agent/knowledge"
+mkdir -p "$META/company/knowledge/business" "$META/agent/semantics/schema"
 printf 'AGENT_ROOT=~\nAGENT_DIR=.agents\nREPO_DIR=meta\nDOC_DIR=company\nKNOWLEDGE_TYPE=meta\n' >"$META/.docsconfig"
-printf '../agent/knowledge/business-meta.md\n' >"$META/company/knowledge/business/paths.md"
+printf '../agent/semantics/schema/perspective-meta.md#业务视角\n' >"$META/company/knowledge/business/paths.md"
 (
   source "$ROOT_DIR/agent/skills/docs-install/scripts/docs-config.sh"
   source "$ROOT_DIR/agent/skills/docs-install/scripts/lib/install.sh"
@@ -16,7 +16,7 @@ printf '../agent/knowledge/business-meta.md\n' >"$META/company/knowledge/busines
   docs_install_rewrite_agent_paths
 )
 [[ ! -e "$META/company/.agents" && ! -L "$META/company/.agents" ]] || fail 'meta 重写不得创建 .agents 软链'
-assert_contains '../../../agent/knowledge/business-meta.md' "$META/company/knowledge/business/paths.md"
+assert_contains '../../../agent/semantics/schema/perspective-meta.md#业务视角' "$META/company/knowledge/business/paths.md"
 if "$BASH" "$DOCS_INSTALL_SCRIPT" --type=meta --target "$META/company" --dry-run >"$TMP_DIR/out" 2>&1; then
   fail 'CLI 仅允许四层类型，不允许 --type=meta'
 fi

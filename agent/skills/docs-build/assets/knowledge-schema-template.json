@@ -1,5 +1,5 @@
 {
-  "$comment": "字段样例，非 JSON Schema、非正式聚合产物。正式模板见 entity-template.md；字段规范见 ../../../knowledge/okf-spec.md。",
+  "$comment": "字段样例，非 JSON Schema、非正式聚合产物。正式模板见 entity-template.md；字段规范见 ../../../semantics/schema/okf.md。",
   "frontmatter": {
     "type": "API Endpoint",
     "title": "示例接口",

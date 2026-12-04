@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""将 application/knowledge 五视角嵌套锚点搬迁为域扁平树。格式见 agent/knowledge/okf-spec.md，路径见 agent/references/knowledge-layout.md。"""
+"""将 application/knowledge 五视角嵌套锚点搬迁为域扁平树。格式见 agent/semantics/schema/okf.md，路径见 agent/layouts/knowledge/tree.md。"""
 
 from __future__ import annotations
 

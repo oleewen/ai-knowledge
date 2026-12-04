@@ -17,7 +17,7 @@
 
 ## KNOWLEDGE_TYPE 与 DSD
 
-先读取 `.docsconfig`。层级和阶段目录以 [knowledge-layout.md](../../../references/knowledge-layout.md) 为准。
+先读取 `.docsconfig`。层级和阶段目录以 [layouts/knowledge/tree.md](../../../layouts/knowledge/tree.md) 为准。
 
 | `KNOWLEDGE_TYPE` | 执行落点 |
 | --- | --- |
@@ -30,7 +30,7 @@
 
 ## 章节职责
 
-结构由 [dsd-template.md](../assets/dsd-template.md) 定义；写作遵循 [精简原则](../../../references/simplify-principles.md)。
+结构由 [dsd-template.md](../assets/dsd-template.md) 定义；写作遵循 [精简原则](../../../protocols/quality/simplify.md)。
 
 | 章节 | 内容 |
 | --- | --- |

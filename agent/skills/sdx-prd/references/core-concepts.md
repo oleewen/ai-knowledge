@@ -39,7 +39,7 @@ ANALYSIS / SOLUTION 是背景与溯源材料，不是 `parent`；只读取本段
 
 ## 写作判断
 
-PRD 回答角色如何完成任务、成功如何被验证。章节结构与逐章通过标准以 [prd-template.md](../assets/prd-template.md) 为准。写法采用共享 [精简原则](../../../references/simplify-principles.md) 与 [质量清单受众要点](quality-checklist.md)。
+PRD 回答角色如何完成任务、成功如何被验证。章节结构与逐章通过标准以 [prd-template.md](../assets/prd-template.md) 为准。写法采用共享 [精简原则](../../../protocols/quality/simplify.md) 与 [质量清单受众要点](quality-checklist.md)。
 
 | 原则 | 执行方式 |
 | --- | --- |

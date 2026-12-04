@@ -2,7 +2,7 @@
 
 勾选壳；细则外链各 SSOT。正文完成后、更新完成锚点前检查；写后烤干见 [workflow.md](workflow.md)。
 
-共享受众维 A/B/C/E：[audience-and-language.md](../../../references/audience-and-language.md)。
+共享受众维 A/B/C/E：[protocols/quality/audience.md](../../../protocols/quality/audience.md)。
 
 ## 本技能受众差额
 
@@ -21,7 +21,7 @@
 - [ ] 条目简短、可导航，优先表格；不把指南写成教程或命令手册
 - [ ] 同一事实只在最合适章节定义，跨章用链接
 - [ ] 路径展示与目标仓库约定一致；Markdown 链接从指南位置可解析
-- [ ] 业务库指南链接与路径字面量只指向 `{DOC_DIR}/knowledge/**` — [层根索引引用](../../../knowledge/knowledge-reference-rules.md#层根索引引用)
+- [ ] 业务库指南链接与路径字面量只指向 `{DOC_DIR}/knowledge/**` — [层根索引引用](../../../semantics/linking/federation.md#层根索引引用)
 
 ## 覆盖与增量
 

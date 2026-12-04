@@ -41,7 +41,7 @@
 
 应用 README：`README-s.md` → `README.md`；元库删除项保留本库文件。scaffold 后全树路径重写不受模板差异过滤限制。
 
-`DESIGN.version` = 四层统一内容发布版本，不是实体 schema/工具兼容/验收标记。格式与实体约束按 [统一校验规范](../../../knowledge/knowledge-validation.md)。
+`DESIGN.version` = 四层统一内容发布版本，不是实体 schema/工具兼容/验收标记。格式与实体约束按 [统一校验规范](../../../semantics/quality/validation.md)。
 
 **版本最后更新**：scaffold 覆盖 DESIGN 时保留当前版本。仅当整单模板重填、未落位处理、真实实体兼容检查全部完成，并通过校核与 A/B 后，Agent 才写目标 `version` 并核对落盘值。失败/中断/待核实/跳过待处理 → 保留原基线。指定模式覆盖 DESIGN 也须保留本库版本。
 
@@ -49,7 +49,7 @@
 
 升级报告须分列：模板对齐、真实实体兼容、跨库兼容（外库不可读 → 待核实）。模板可先报已对齐；实体或跨库未过 → 整单未闭环。指定路径只报已检查范围。需实体迁移 → 列影响交 docs-build 等所属流程；无授权不得借升级扩写。
 
-来源身份模式已废止（[ADR-001](../../../knowledge/adr/ADR-001-remove-source-identity-and-evidence-section.md)）。`--check-compat` 始终按模板/影响范围/旧基线人工评估门禁；过程来源核对见 [knowledge-evidence](../../../knowledge/knowledge-evidence.md)。
+来源身份模式已废止（[ADR-001](../../../semantics/schema/okf.md#来源核对)）。`--check-compat` 始终按模板/影响范围/旧基线人工评估门禁；过程来源核对见 [knowledge-evidence](../../../semantics/schema/okf.md#来源核对)。
 
 人工评估与旧基线字段填法以 `--check-compat` 报告中的 `assessment_template` 为准。最终 `--check-compat --assessment …` 仅当无 FAIL/UNVERIFIED/NOT_RUN 且检查面闭合时返回零并给出 `can_advance_version: true`——这是推进版本的必要门禁，仍须完成 A/B 与整单条件。命令本身不改版本、不迁实体。
 

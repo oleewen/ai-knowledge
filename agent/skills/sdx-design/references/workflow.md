@@ -35,9 +35,9 @@
 ## 容器与当前段
 
 1. 参数收口后，新文档按 [dsd-template.md](../assets/dsd-template.md) 建立 frontmatter、§1–§3 与必要表头；未写内容标为待补充。已有 DSD 原地修改，不重建或覆盖已确认内容。
-2. 按 [gates.md](gates.md) 与 [意图澄清契约](../../../references/intent-clarify.md) 收口当前段；骨架不代替正文写前确认。
+2. 按 [gates.md](gates.md) 与 [意图澄清契约](../../../protocols/cycle/clarify.md) 收口当前段；骨架不代替正文写前确认。
 3. 依 [core-concepts.md](core-concepts.md) 写入。出现两条以上真实实现路径时，给出与当前段相关的取舍，确认后记录 DD；不为凑数量虚构方案。
-4. 写后按下表烤干。动作、`F` 批确认、语义停问和前文重开遵循 [单元推进协议](../../../references/unit-cycle-protocol.md)。
+4. 写后按下表烤干。动作、`F` 批确认、语义停问和前文重开遵循 [单元推进协议](../../../protocols/cycle/unit-cycle.md)。
 
 ## 写后默认表
 
@@ -45,7 +45,7 @@
 | --- | --- | --- |
 | 当前章节或 §2 单个设计块 | 必须自动烤干，含 [受众质检](quality-checklist.md#受众要点) A/B/C/E | 接口语义、模型、事务/幂等、归属、非功能取舍或上游前提需变更；影响已确认前文 |
 
-按 [grilling-skill.md](../../../references/grilling-skill.md) 检查缺口；修订后执行协议内 simplify 遍。收敛后给 `C/M/G/F` 等待选择。
+按 [protocols/cycle/grilling.md](../../../protocols/cycle/grilling.md) 检查缺口；修订后执行协议内 simplify 遍。收敛后给 `C/M/G/F` 等待选择。
 
 ## 收口
 

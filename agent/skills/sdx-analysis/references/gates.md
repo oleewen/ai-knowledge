@@ -6,10 +6,10 @@
 
 | 契约 | 用途 |
 | --- | --- |
-| [意图澄清](../../../references/intent-clarify.md) | 当前段写前公共六项与授权 |
-| [单元推进](../../../references/unit-cycle-protocol.md) | `C/M/G/F`、批确认、前文保护、回改重开；sdx 无 S |
-| [烤干](../../../references/grilling-skill.md) | 写后缺口检查与收敛 |
-| [SDX-ADR](../../../references/sdx-adr-protocol.md) | 技术决策生命周期、复用、冲突与登记 |
+| [意图澄清](../../../protocols/cycle/clarify.md) | 当前段写前公共六项与授权 |
+| [单元推进](../../../protocols/cycle/unit-cycle.md) | `C/M/G/F`、批确认、前文保护、回改重开；sdx 无 S |
+| [烤干](../../../protocols/cycle/grilling.md) | 写后缺口检查与收敛 |
+| [SDX-ADR](../../../protocols/sdx/adr.md) | 技术决策生命周期、复用、冲突与登记 |
 
 沿用用户对当前范围已明确的参数和授权；不因换工具或进入下一步而重复索取。`F` 本身仍不等于剩余意图已批确认，其行为以共享推进协议为准。
 

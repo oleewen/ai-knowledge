@@ -1,6 +1,6 @@
 # 触发评测记录
 
-当前执行方法见 [evaluation.md](../references/evaluation.md)。本轮发现用例未重跑；产物行为实测见 [验证记录](../../../.output/sdx-analysis/evaluation-report.md)。以下仅保留历史来源。
+当前执行方法见 [evaluation.md](../protocols/evaluation.md)。本轮发现用例未重跑；产物行为实测见 [验证记录](../../../.output/sdx-analysis/evaluation-report.md)。以下仅保留历史来源。
 
 | 项 | 历史记录 |
 | --- | --- |

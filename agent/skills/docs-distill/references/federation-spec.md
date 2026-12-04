@@ -1,6 +1,6 @@
 # 联邦与 overview 写入规范
 
-布局、路径和表行真源：[knowledge-layout.md](../../../references/knowledge-layout.md)。本文件只定义槽位上行到 system、solution、company overview 的写法。
+布局、路径和表行真源：[layouts/knowledge/tree.md](../../../layouts/knowledge/tree.md)。本文件只定义槽位上行到 system、solution、company overview 的写法。
 
 ## 目标边
 
@@ -12,7 +12,7 @@
 
 ## 第三列规则
 
-先读 [overview 增量语义](../../../knowledge/overview-spec.md#第三列增量语义)，按其覆盖判定、A/U/D 和删除证据要求提炼。本节只定义 distill 的全量写入方式。
+先读 [overview 增量语义](../../../semantics/schema/overview.md#第三列增量语义)，按其覆盖判定、A/U/D 和删除证据要求提炼。本节只定义 distill 的全量写入方式。
 
 逐行读取目标层模板、同层 README 表行、槽位来源和目标知识正文。全量比对后重建各行第三列，不把 extract 的命中批次保留方式套用到本技能：
 

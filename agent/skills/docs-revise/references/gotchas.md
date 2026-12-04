@@ -11,4 +11,4 @@
 | 评测假通过 | 「仅本文件」不能证明工具未搜全库；核轨迹与 diff — [evaluation](evaluation.md) |
 | 未收敛就开下一批 | 单单元；等 `C/M/G/S/F` |
 
-烤干与 simplify 遍的次数、豁免及停顿只按 [共享推进协议](../../../references/unit-cycle-protocol.md)。
+烤干与 simplify 遍的次数、豁免及停顿只按 [共享推进协议](../../../protocols/cycle/unit-cycle.md)。

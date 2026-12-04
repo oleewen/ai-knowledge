@@ -23,7 +23,7 @@ bash "$SKILL_DIR/scripts/indexing.sh" --mode full --depth 2 --dry-run
 
 ## 3. 更新指南
 
-获当前单元写入授权后，按 [nine-chapter-spec.md](nine-chapter-spec.md) 与 [精简原则](../../../references/simplify-principles.md) 整理正文；新建用 [模板](../assets/index-guide-template.md)。
+获当前单元写入授权后，按 [nine-chapter-spec.md](nine-chapter-spec.md) 与 [精简原则](../../../protocols/quality/simplify.md) 整理正文；新建用 [模板](../assets/index-guide-template.md)。
 
 - 增量合并增/改/重命名/删除影响，保留未变章节。
 - 原样保留 frontmatter、OKF 块及 `docs-build:entity-index:begin/end`；实体块失效引用交 docs-build。
@@ -34,4 +34,4 @@ bash "$SKILL_DIR/scripts/indexing.sh" --mode full --depth 2 --dry-run
 
 指南成功后，按 [indexing-log-spec.md](indexing-log-spec.md) 显式更新文内锚点。预览、仅扫描、更新运行块或失败 ≠ 索引完成。
 
-烤干：覆盖面、增量依据、保留块、导航与受众（共享 audience + checklist 差额）。收敛后按 [单元推进协议](../../../references/unit-cycle-protocol.md) 给出 `C/M/G/S/F` 并停住。OKF 刷新仅在用户需要时进 [docs-okf](../../docs-okf/SKILL.md)。
+烤干：覆盖面、增量依据、保留块、导航与受众（共享 audience + checklist 差额）。收敛后按 [单元推进协议](../../../protocols/cycle/unit-cycle.md) 给出 `C/M/G/S/F` 并停住。OKF 刷新仅在用户需要时进 [docs-okf](../../docs-okf/SKILL.md)。

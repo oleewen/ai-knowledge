@@ -30,7 +30,7 @@ description: >
 
 ## 最少输入 / 风险约束
 
-收口改动映射、语义边界与关联策略；用户「仅本文件 / 不要关联 / 不要全库搜」为硬边界。标题锚点、ID、配置键、代码字面量与历史引文须单独判断。涉及四层 `knowledge/` 时先读 [knowledge-governance.md](../../knowledge/knowledge-governance.md)。
+收口改动映射、语义边界与关联策略；用户「仅本文件 / 不要关联 / 不要全库搜」为硬边界。标题锚点、ID、配置键、代码字面量与历史引文须单独判断。涉及四层 `knowledge/` 时先读 [semantics/governance/governance.md](../../semantics/governance/governance.md)。
 
 ## 产出
 

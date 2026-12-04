@@ -1,6 +1,6 @@
 # docs-simplify 反模式
 
-误用 → 正确落点。通用 A/B/C 见 [simplify-principles.md](../../../references/simplify-principles.md)。
+误用 → 正确落点。通用 A/B/C 见 [protocols/quality/simplify.md](../../../protocols/quality/simplify.md)。
 
 | 误用 | 正确落点 |
 | --- | --- |

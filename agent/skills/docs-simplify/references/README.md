@@ -9,5 +9,5 @@
 | [gotchas.md](gotchas.md) | 症状排障 |
 | [anti-patterns.md](anti-patterns.md) | 分流与执行边界误用 |
 | [evaluation.md](evaluation.md) | 如何跑 evals / 脚本回归 |
-| 写作原则 SSOT | [simplify-principles.md](../../../references/simplify-principles.md) |
+| 写作原则 SSOT | [protocols/quality/simplify.md](../../../protocols/quality/simplify.md) |
 | 范围模板 | [../assets/docs-simplify-scope-ack-template.md](../assets/docs-simplify-scope-ack-template.md) |

@@ -2,7 +2,7 @@
 
 ## 库类型与落点
 
-`.docsconfig` 及 [knowledge-layout.md](../../../references/knowledge-layout.md) 决定文档根。
+`.docsconfig` 及 [layouts/knowledge/tree.md](../../../layouts/knowledge/tree.md) 决定文档根。
 
 | `KNOWLEDGE_TYPE` | TDD 落点 |
 | --- | --- |
@@ -14,7 +14,7 @@
 
 ## IDEA-ID 与路径
 
-沿用 PRD 的 IDEA-ID 和 MVP；命名语法见 [naming-conventions.md](../../../knowledge/naming-conventions.md#2-idea-id)。
+沿用 PRD 的 IDEA-ID 和 MVP；命名语法见 [semantics/governance/naming.md](../../../semantics/governance/naming.md#2-idea-id)。
 
 | 项目 | 对应值 |
 | --- | --- |
@@ -52,7 +52,7 @@
 
 ## 用例与追溯
 
-保留模板六章及固定小节；不适用说明原因，未解决标待澄清。生成遵循 [精简原则](../../../references/simplify-principles.md)，逐项验收以模板 §6.2 为准。
+保留模板六章及固定小节；不适用说明原因，未解决标待澄清。生成遵循 [精简原则](../../../protocols/quality/simplify.md)，逐项验收以模板 §6.2 为准。
 
 - 先读 PRD 与变更影响面，再按当前用例类型读取 DSD/ASD 的相关契约；不通读 knowledge 全树。
 - 用例应能复现：前提、输入/触发、步骤或动作、可判断的预期结果、优先级与来源。简表缺少的条件在同组说明中补齐。

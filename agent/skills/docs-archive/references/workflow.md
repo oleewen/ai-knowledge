@@ -4,13 +4,13 @@
 
 ## 1. 探索
 
-读取 overview 或指定锚点、目标章节与同级文件；路径不明时读目标层 README/索引。按 [overview 增量语义](../../../knowledge/overview-spec.md#第三列增量语义) 核对候选与删除依据；依据未闭合时保留当前章节和 delta，列入确认书未决项。写入 knowledge 时同时读 [knowledge-layout.md](../../../references/knowledge-layout.md) 与 [knowledge-governance.md](../../../knowledge/knowledge-governance.md)。见 [知识证据](../../../knowledge/knowledge-evidence.md)。
+读取 overview 或指定锚点、目标章节与同级文件；路径不明时读目标层 README/索引。按 [overview 增量语义](../../../semantics/schema/overview.md#第三列增量语义) 核对候选与删除依据；依据未闭合时保留当前章节和 delta，列入确认书未决项。写入 knowledge 时同时读 [layouts/knowledge/tree.md](../../../layouts/knowledge/tree.md) 与 [semantics/governance/governance.md](../../../semantics/governance/governance.md)。见 [知识证据](../../../semantics/schema/okf.md#来源核对)。
 
 标准路径中，目标只由 overview 表格的行内副标题链接决定。缺链、断链或手写目标与标准路径不一致时，列入冲突清单并停问。
 
 ### 实体依赖与交接
 
-按 [实体事实与章节摘要](../../../knowledge/knowledge-governance.md#实体事实与章节摘要) 核对相关实体及本次 delta：
+按 [实体事实与章节摘要](../../../semantics/governance/governance.md#实体事实与章节摘要) 核对相关实体及本次 delta：
 
 | 情况 | 当前动作 |
 | --- | --- |
@@ -19,19 +19,19 @@
 | 实体尚未更新或校验失败 | 保留输入和交接状态；不以待确认章节替代实体，不清 delta |
 | build 已成功且归属及变更范围经核对 | 重读实体、章节和 overview，核对原授权与文件基线，再接续归档 |
 
-发起方按 [TODO 协议](../../../references/todo-protocol.md) 登记交接；已有相关项则续写同一项。交接不自动授权 build 写入。TODO 与确认书中的流程定位不复制进 knowledge 正文。
+发起方按 [TODO 协议](../../../protocols/cycle/todo.md) 登记交接；已有相关项则续写同一项。交接不自动授权 build 写入。TODO 与确认书中的流程定位不复制进 knowledge 正文。
 
 build 交付实体、台账与导航；archive 接续更新章节与派生摘要，通过本单元检查后才回写 overview。单环节成功只报告局部完成；全链同步核验并获用户确认后按 TODO 勾销。
 
 ## 2. 确认书
 
-模板见 [archive-template.md](../assets/archive-template.md)。确认书标记「当前阶段：意图澄清」，承载[公共六项](../../../references/intent-clarify.md#公共六项清单)，追加来源、目标、映射、写入范围、冲突策略、overview 回写策略和方案推荐。
+模板见 [archive-template.md](../assets/archive-template.md)。确认书标记「当前阶段：意图澄清」，承载[公共六项](../../../protocols/cycle/clarify.md#公共六项清单)，追加来源、目标、映射、写入范围、冲突策略、overview 回写策略和方案推荐。
 
 批次确认书收口并取得写前 `C` 后，才进入单元落盘。同范围确认书与有效授权可复用；仅补缺项或重新确认实际变化的范围。
 
 ## 3. 写目标章节
 
-提取业务含义，去掉来源噪声；正文服从目标章节体例。来源位置与版本留在确认书/会话预览，不写正文「来源身份」或证据段（[ADR-001](../../../knowledge/adr/ADR-001-remove-source-identity-and-evidence-section.md)）；裁决过程留在确认书或冲突清单。
+提取业务含义，去掉来源噪声；正文服从目标章节体例。来源位置与版本留在确认书/会话预览，不写正文「来源身份」或证据段（[ADR-001](../../../semantics/schema/okf.md#来源核对)）；裁决过程留在确认书或冲突清单。
 
 先确认无未解除实体依赖；有则停在交接。保存读取版本。按 [写入与失败保护](gates.md#写入顺序与失败保护) 写当前目标章节。检测到其他编辑先停下核对。
 

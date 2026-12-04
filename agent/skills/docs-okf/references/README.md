@@ -8,4 +8,4 @@
 | [scripts.md](scripts.md) | 脚本职责、兼容入口、测试 |
 | [gotchas.md](gotchas.md) | 症状排障 |
 | [anti-patterns.md](anti-patterns.md) | 分流误用 |
-| OKF 格式与命名 | [okf-spec.md](../../../knowledge/okf-spec.md)、[naming-conventions.md](../../../knowledge/naming-conventions.md) |
+| OKF 格式与命名 | [semantics/schema/okf.md](../../../semantics/schema/okf.md)、[semantics/governance/naming.md](../../../semantics/governance/naming.md) |

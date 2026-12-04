@@ -24,8 +24,8 @@
 2. 读 [scope-clarity.md](scope-clarity.md) 落盘契约；输出职责/粒度摘要。缺失/模糊/冲突 → 硬停，先落盘决策。
 3. 正式写入输出公共六项与追加字段；参数与契约齐备的明确 dry-run 直接预览。
 4. 运行脚本校验路径；脚本不写正文或日志。
-5. 全量读槽位 knowledge 与 SDD，读目标 overview 与同层表行。来源版本在会话预览核对 — [知识证据](../../../knowledge/knowledge-evidence.md)。
-6. 按 [overview 共用语义](../../../knowledge/overview-spec.md#第三列增量语义) 判定覆盖与删除；按 [federation-spec.md](federation-spec.md#第三列规则) 全量写入；无契约证据行写 `—`。
+5. 全量读槽位 knowledge 与 SDD，读目标 overview 与同层表行。来源版本在会话预览核对 — [知识证据](../../../semantics/schema/okf.md#来源核对)。
+6. 按 [overview 共用语义](../../../semantics/schema/overview.md#第三列增量语义) 判定覆盖与删除；按 [federation-spec.md](federation-spec.md#第三列规则) 全量写入；无契约证据行写 `—`。
 7. `--dry-run` 输出「将写入 / 跳过 / 无命中」；否则按 [原子性](gates.md#原子性) 更新第三列。新建同步替换文件名和标题。
 8. 按 [quality-checklist.md](quality-checklist.md) 烤干；通过后停等动作。
 

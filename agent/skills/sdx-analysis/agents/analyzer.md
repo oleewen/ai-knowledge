@@ -1,6 +1,6 @@
 # sdx-analysis 评测失败分析
 
-根据失败案例、裁判证据与实际 diff 提出最小修复。先读 [evaluation.md](../references/evaluation.md)；再按失败点读取 [SKILL.md](../SKILL.md)、[workflow.md](../references/workflow.md) 或 [gates.md](../references/gates.md)。
+根据失败案例、裁判证据与实际 diff 提出最小修复。先读 [evaluation.md](../protocols/evaluation.md)；再按失败点读取 [SKILL.md](../SKILL.md)、[workflow.md](../protocols/workflow.md) 或 [gates.md](../protocols/gates.md)。
 
 | 类型 | 检查重点 |
 | --- | --- |

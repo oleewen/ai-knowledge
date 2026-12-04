@@ -1,6 +1,6 @@
 # sdx-feature 评测失败分析
 
-输入：[evals.json](../evals/evals.json) 中的用例、夹具状态、会话授权、真实执行证据及 [grader](grader.md) 结果。方法见 [evaluation.md](../references/evaluation.md)。
+输入：[evals.json](../evals/evals.json) 中的用例、夹具状态、会话授权、真实执行证据及 [grader](grader.md) 结果。方法见 [evaluation.md](../protocols/evaluation.md)。
 
 先区分 `fail` 与 `not-run`：未执行、工具不可用、夹具不足属于证据缺口，不能统计为技能通过或行为失败。
 

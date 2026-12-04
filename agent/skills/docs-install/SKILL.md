@@ -38,4 +38,4 @@ description: >
 
 ## 评测 / 脚本
 
-运行时：`scripts/docs-install.sh`、`scripts/docs-config.sh`。维护：聚合 `--suite docs-install`（`cases:`）。跑法 [evaluation.md](references/evaluation.md)；判分 [grader.md](agents/grader.md)。SKILL 骨架 SSOT：[skill-skeleton.md](../../references/skill-skeleton.md)。
+运行时：`scripts/docs-install.sh`、`scripts/docs-config.sh`。维护：聚合 `--suite docs-install`（`cases:`）。跑法 [evaluation.md](references/evaluation.md)；判分 [grader.md](agents/grader.md)。SKILL 骨架 SSOT：[skill-skeleton.md](../../layouts/skills/skill-md.md)。

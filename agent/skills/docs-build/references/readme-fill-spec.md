@@ -6,7 +6,7 @@
 
 - 每行取自本层实际 `{ID}.md`：`hierarchy`、`id`、`title` 与实体文件位置；不用 JSON 中间样例或外层 ID 填充台账。
 - 按层级分组，沿用现有栏目。无本层实体时注明「本层无首次定义实体」；预期有实体但证据不足时注明待补充及原因。
-- 实体链接相对当前 README。链接限制同 [knowledge-governance.md](../../../knowledge/knowledge-governance.md)：知识内互引；五种 meta 可按治理例外引用；不新增或保留指向层根 INDEX、SDD、其他 Agent 文档的违规链接。
+- 实体链接相对当前 README。链接限制同 [semantics/governance/governance.md](../../../semantics/governance/governance.md)：知识内互引；五种 meta 可按治理例外引用；不新增或保留指向层根 INDEX、SDD、其他 Agent 文档的违规链接。
 - 不以 README 导航为由新增上层 reference 实体。保持实体、台账与当前授权范围内的引用一致。
 
 ## 现有表头映射
@@ -25,4 +25,4 @@
 
 ## 验收
 
-README 中每个实体链接可解析且对应实际 ID；本轮实体都有台账行；人工维护的有效静态段保留。frontmatter `title` 与 H1 遵 [document-guidelines.md](../../../rules/document/document-guidelines.md)，不为消 MD025 擅删契约字段。
+README 中每个实体链接可解析且对应实际 ID；本轮实体都有台账行；人工维护的有效静态段保留。frontmatter `title` 与 H1 遵 [markdown.md](../../../layouts/documents/markdown.md)，不为消 MD025 擅删契约字段。

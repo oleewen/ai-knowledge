@@ -1,6 +1,6 @@
 # sdx-design 评测裁判
 
-仅依据本次运行的工具轨迹、文件 diff、命令退出码和回答评分；结果格式见 [schemas.md](../references/schemas.md)。
+仅依据本次运行的工具轨迹、文件 diff、命令退出码和回答评分；结果格式见 [schemas.md](../protocols/schemas.md)。
 
 ## 判定
 
@@ -9,7 +9,7 @@
 3. `category` 只判是否应进入 sdx-design；协议错误仍是行为失败。历史 ID `design-not-trigger-004` 按其 `should-trigger` 分类评判，不当作路由负样本。
 4. 未提供后续用户确认时，只评到真实停止点；不得替用户补 `C`、`F` 或语义选项。已在历史中确认的输入不要求重复确认。只校验请求不要求写作参数向导。
 5. 任一 P0 为 `fail`、`not-run` 或证据不足，总结均为 `passed: false`；P0 全过且本次要求执行的 P1 全过才为 `true`。未执行断言不得改判 `pass`。
-6. 结构校验退出 0 只支持脚本检查范围内通过；语义冲突未解决时，不得据此判整份 DSD 完成。协议依据查 [gates.md](../references/gates.md)，不新增通用门禁。
+6. 结构校验退出 0 只支持脚本检查范围内通过；语义冲突未解决时，不得据此判整份 DSD 完成。协议依据查 [gates.md](../protocols/gates.md)，不新增通用门禁。
 
 ## 输出
 

@@ -2,7 +2,7 @@
 
 ## IDEA-ID
 
-格式：`{YYMMDD}-{主题}`，语法见 [命名约定](../../../knowledge/naming-conventions.md)。这是该解决方案库一次分析主题/版本的标识，不与系统/应用的 `ANALYSIS`、`FEATURE` 共用。
+格式：`{YYMMDD}-{主题}`，语法见 [命名约定](../../../semantics/governance/naming.md)。这是该解决方案库一次分析主题/版本的标识，不与系统/应用的 `ANALYSIS`、`FEATURE` 共用。
 
 | 产物 | 路径 |
 | --- | --- |

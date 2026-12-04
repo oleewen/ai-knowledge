@@ -1,6 +1,6 @@
 # docs-simplify 工作流
 
-主线：锁定目标 → 澄清 → 改写 → 烤干 → 扩批。门禁见 [gates.md](gates.md)；写作标准见 [simplify-principles.md](../../../references/simplify-principles.md)。
+主线：锁定目标 → 澄清 → 改写 → 烤干 → 扩批。门禁见 [gates.md](gates.md)；写作标准见 [protocols/quality/simplify.md](../../../protocols/quality/simplify.md)。
 
 ## 参数向导
 
@@ -40,7 +40,7 @@
 
 用户要求跨文件去重，或当前单元存在疑似重复时，再围绕该事实搜索候选；需要时可扫全仓。候选列出源/目标、同义依据和拟处置，确认后只改已授权文件。无命中则处理文件内复述，不虚构真源。
 
-四层业务 knowledge 引用先读 [knowledge-governance.md](../../../knowledge/knowledge-governance.md) 的引用边界；不得直接拼接跨层 HTTP，也不得链出允许层级。无 parent 用纯 ID。
+四层业务 knowledge 引用先读 [semantics/governance/governance.md](../../../semantics/governance/governance.md) 的引用边界；不得直接拼接跨层 HTTP，也不得链出允许层级。无 parent 用纯 ID。
 
 ### 4. 烤干
 
@@ -48,7 +48,7 @@
 
 ### 5. 扩批（下一单元）
 
-收敛后报告修改、验证、未决项，并停等动作。下一单元及 `F` 批量推进按 [单元推进协议](../../../references/unit-cycle-protocol.md) 执行。
+收敛后报告修改、验证、未决项，并停等动作。下一单元及 `F` 批量推进按 [单元推进协议](../../../protocols/cycle/unit-cycle.md) 执行。
 
 ## 不确定
 

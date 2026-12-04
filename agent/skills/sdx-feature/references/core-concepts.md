@@ -62,7 +62,7 @@
 
 ## 写作判断
 
-FEATURE 回答「交付什么能力、如何验收、分几次交付」。实现设计留给下游。写法采用共享 [精简原则](../../../references/simplify-principles.md) 与 [质量清单受众要点](quality-checklist.md)。输入停点见 [gates.md](gates.md#输入停点)。
+FEATURE 回答「交付什么能力、如何验收、分几次交付」。实现设计留给下游。写法采用共享 [精简原则](../../../protocols/quality/simplify.md) 与 [质量清单受众要点](quality-checklist.md)。输入停点见 [gates.md](gates.md#输入停点)。
 
 | 判断 | 做法 |
 | --- | --- |

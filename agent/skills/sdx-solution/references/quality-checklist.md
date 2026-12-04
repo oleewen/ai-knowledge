@@ -1,6 +1,6 @@
 # sdx-solution 质量验收清单
 
-按本轮授权段检查实际文件与 diff；部分章节通过不等于整稿完成。受众要点并入本节（无独立 audience 副本）。公共检查维：[受众与语言](../../../references/audience-and-language.md)。
+按本轮授权段检查实际文件与 diff；部分章节通过不等于整稿完成。受众要点并入本节（无独立 audience 副本）。公共检查维：[受众与语言](../../../protocols/quality/audience.md)。
 
 ## 受众要点
 

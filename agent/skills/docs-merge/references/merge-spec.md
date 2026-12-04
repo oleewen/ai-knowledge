@@ -53,7 +53,7 @@ H2 直属正文与其 H3 子节分开计块，避免父块再次携带全部子�
 
 ## 6. 逐项提问确认（新增 / 更新）
 
-按清单逐项收口写前缺口，包括内容冲突；全部决议齐备后，再汇总六项意图取得正式写前 `C`。已有针对该项、该版本内容的明确答复直接沿用。使用 [grilling 提问格式](../../../references/grilling-skill.md#fallback)，阶段仍是意图澄清，不称作写后烤干。
+按清单逐项收口写前缺口，包括内容冲突；全部决议齐备后，再汇总六项意图取得正式写前 `C`。已有针对该项、该版本内容的明确答复直接沿用。使用 [grilling 提问格式](../../../protocols/cycle/grilling.md#fallback)，阶段仍是意图澄清，不称作写后烤干。
 
 ```text
 [变更 i/N · 新增或更新] 目标完整章节路径
@@ -79,6 +79,6 @@ H2 直属正文与其 H3 子节分开计块，避免父块再次携带全部子�
 
 ## 8. knowledge 目标
 
-目标位于四层业务 `knowledge/**` 时，按 [knowledge-governance.md](../../../knowledge/knowledge-governance.md) 的「业务 knowledge 引用边界」处理正文、链接与路径字面量；迁移链接也不能绕过边界。
+目标位于四层业务 `knowledge/**` 时，按 [semantics/governance/governance.md](../../../semantics/governance/governance.md) 的「业务 knowledge 引用边界」处理正文、链接与路径字面量；迁移链接也不能绕过边界。
 
 ADR 不链出，按已读内容摘录决策要点；无要点才说明尚无。跨层 HTTP 仅用规定生成函数，无 parent 用纯 ID；来源或层级不明则停问。验证在候选写入前完成，写后再核对实际结果。

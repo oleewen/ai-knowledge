@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# OKF 共享库：frontmatter、type 映射见 agent/knowledge/okf-spec.md；concept 路径见 agent/references/knowledge-layout.md
+# OKF 共享库：frontmatter、type 映射见 agent/semantics/schema/okf.md；concept 路径见 agent/layouts/knowledge/tree.md
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ OKF_RESERVED_NAMES = frozenset({
 })
 FRONTMATTER_RE = re.compile(r"\A---\r?\n(.*?)\r?\n---\r?\n?", re.DOTALL)
 
-# OKF v1 frontmatter 必填 9 字段（SSOT：agent/knowledge/okf-spec.md §2）
+# OKF v1 frontmatter 必填 9 字段（SSOT：agent/semantics/schema/okf.md §2）
 REQUIRED_FRONTMATTER_FIELDS = (
     "type",
     "title",
@@ -296,7 +296,7 @@ HIERARCHY_TO_PERSPECTIVE: Dict[str, str] = {
     "CMP": "technical",
 }
 
-# 首次定义层（SSOT：agent/knowledge/knowledge-governance.md「各层聚焦摘要」）
+# 首次定义层（SSOT：agent/semantics/governance/governance.md「各层聚焦摘要」）
 # BSD 分三层：L1 公司、L2 解决方案、L3 系统。判定优先级：ID 后缀（-L2/-L3）> layer_scope > 默认 company。
 HIERARCHY_FIRST_LAYER: Dict[str, str] = {
     "VC": "company",

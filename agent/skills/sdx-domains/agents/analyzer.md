@@ -1,6 +1,6 @@
 # sdx-domains 评测失败分析
 
-输入：本例原始请求、技能版本、夹具、执行轨迹、文件差异与 grader 结论。口径见 [evaluation.md](../references/evaluation.md)。
+输入：本例原始请求、技能版本、夹具、执行轨迹、文件差异与 grader 结论。口径见 [evaluation.md](../protocols/evaluation.md)。
 
 ## 分析
 

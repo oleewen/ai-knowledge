@@ -6,9 +6,9 @@
 
 | 契约 | 用途 |
 | --- | --- |
-| [轻流程动作](../../../references/light-flow-actions.md) | `C/M/S/F`；**无 `G`**；不绑定语义族意图澄清或强制 grilling |
+| [轻流程动作](../../../protocols/cycle/light-flow.md) | `C/M/S/F`；**无 `G`**；不绑定语义族意图澄清或强制 grilling |
 | [工程同步门禁](../../../rules/CONVENTIONS.md#artifact-gates) | 写入安装目录 / lock 前的确认 |
-| [受众 A/B](../../../references/audience-and-language.md#轻流程-ab含-okf) | 写后 / 结果摘要出口 |
+| [受众 A/B](../../../protocols/quality/audience.md#轻流程-ab含-okf) | 写后 / 结果摘要出口 |
 
 沿用用户对当前范围已明确的参数和授权；不因换工具或进入下一步而重复索取。搜索许可**不**授权安装。
 

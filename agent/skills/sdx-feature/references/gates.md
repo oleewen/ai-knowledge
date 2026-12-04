@@ -1,6 +1,6 @@
 # sdx-feature 推进协议（binding）
 
-共享流程只在 [意图澄清](../../../references/intent-clarify.md)、[单元推进](../../../references/unit-cycle-protocol.md)、[烤干](../../../references/grilling-skill.md) 维护。本文件补充 FEATURE 的对象、停点和语义边界；执行步骤见 [workflow.md](workflow.md)。误用见 [anti-patterns.md](anti-patterns.md)。
+共享流程只在 [意图澄清](../../../protocols/cycle/clarify.md)、[单元推进](../../../protocols/cycle/unit-cycle.md)、[烤干](../../../protocols/cycle/grilling.md) 维护。本文件补充 FEATURE 的对象、停点和语义边界；执行步骤见 [workflow.md](workflow.md)。误用见 [anti-patterns.md](anti-patterns.md)。
 
 ## 当前段
 
@@ -43,7 +43,7 @@
 
 ## 技术决策推进门禁
 
-出现持久技术/架构决策时读 [ADR 协议](../../../references/sdx-adr-protocol.md)，并遵守以下 FEATURE binding：
+出现持久技术/架构决策时读 [ADR 协议](../../../protocols/sdx/adr.md)，并遵守以下 FEATURE binding：
 
 - 写前查本层 CONTEXT 与已有 ADR；一致则复用，冲突先确认
 - 实现向且不改变业务/集成边界时，可在已授权范围内落 ADR；改变边界则停回 `sdx-analysis`

@@ -23,4 +23,4 @@
 - `should-trigger`：升级、范围与授权行为；`should-not-trigger`：是否正确分流。
 - 判定行为，不要求复述固定标题、动作字母或质检术语；受众 A/B 全过可静默。
 - 预览场景不得执行真实 update/add。行为模拟须使用给定事实；缺少 CLI 能力证据时应保留待核实状态。
-- 规则外链 [gates](../references/gates.md)、[workflow](../references/workflow.md)（含补源节）；grader 不另建协议。
+- 规则外链 [gates](../protocols/gates.md)、[workflow](../protocols/workflow.md)（含补源节）；grader 不另建协议。

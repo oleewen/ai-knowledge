@@ -1,6 +1,6 @@
 # docs-archive 失败分析
 
-输入：失败样本、[SKILL.md](../SKILL.md)、[gates](../references/gates.md)、[workflow](../references/workflow.md)、[anti-patterns](../references/anti-patterns.md)、[gotchas](../references/gotchas.md)。
+输入：失败样本、[SKILL.md](../SKILL.md)、[gates](../protocols/gates.md)、[workflow](../protocols/workflow.md)、[anti-patterns](../protocols/anti-patterns.md)、[gotchas](../protocols/gotchas.md)。
 
 ## 输出
 

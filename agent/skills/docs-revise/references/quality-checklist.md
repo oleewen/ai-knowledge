@@ -2,7 +2,7 @@
 
 勾选壳；细则外链各 SSOT。收敛前核对实际文件与动作；未执行的检查标为未验证。
 
-共享受众维 A/B/C/E：[audience-and-language.md](../../../references/audience-and-language.md)。
+共享受众维 A/B/C/E：[protocols/quality/audience.md](../../../protocols/quality/audience.md)。
 
 ## 本技能受众差额
 

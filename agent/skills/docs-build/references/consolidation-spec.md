@@ -39,4 +39,4 @@ Python 生成器不解析 `.docsconfig`；调用前从目标仓配置取得参�
 
 导航模板见 [knowledge-index-template.md](../assets/knowledge-index-template.md)：职责短注、层范围与 knowledge 总入口/目录索引/五视角 README。脚本使用该模板渲染。
 
-运行完整模式 `validate-extraction.sh`，并人工确认未改标记外内容、导航与当前层一致。实体结构见 [okf-spec.md](../../../knowledge/okf-spec.md)，实体台账见 [readme-fill-spec.md](readme-fill-spec.md)。
+运行完整模式 `validate-extraction.sh`，并人工确认未改标记外内容、导航与当前层一致。实体结构见 [semantics/schema/okf.md](../../../semantics/schema/okf.md)，实体台账见 [readme-fill-spec.md](readme-fill-spec.md)。

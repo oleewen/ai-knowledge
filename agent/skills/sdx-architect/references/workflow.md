@@ -20,7 +20,7 @@
 
 新建任务参数收口后，用 [模板](../assets/asd-template.md) 初始化 frontmatter、三章标题和表头。保留未写标记；骨架不代表正文已确认。已有文件不重新初始化。
 
-正文按 [写前意图澄清](../../../references/intent-clarify.md) 与 [单元推进](../../../references/unit-cycle-protocol.md) 执行。模板示例须替换成已核实内容；未读的 ANALYSIS、overview 不写成已核实来源。
+正文按 [写前意图澄清](../../../protocols/cycle/clarify.md) 与 [单元推进](../../../protocols/cycle/unit-cycle.md) 执行。模板示例须替换成已核实内容；未读的 ANALYSIS、overview 不写成已核实来源。
 
 ## 产物路径
 
@@ -33,7 +33,7 @@
 
 ## Section Cycle（指针）
 
-按 [gates.md](gates.md) 选定当前段。存在两条以上真实架构路径时，在段内比较约束、收益和代价，再由用户决定取舍。写后调用 [烤干能力](../../../references/grilling-skill.md)，不先攒整篇再集中收口。
+按 [gates.md](gates.md) 选定当前段。存在两条以上真实架构路径时，在段内比较约束、收益和代价，再由用户决定取舍。写后调用 [烤干能力](../../../protocols/cycle/grilling.md)，不先攒整篇再集中收口。
 
 ## 写后默认表
 

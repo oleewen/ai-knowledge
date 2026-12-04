@@ -10,7 +10,7 @@
 4. 逐条记录 `assertion_id`、通过与否、可定位证据。dry-run/无命中须查文件前后内容；口头承诺不算失败恢复测试。
 5. 任一适用断言失败则整例 fail；无失败但有未执行或缺证据断言则 not_run；全部适用断言有证据通过才为 pass。
 
-受众 A/B/C/E 全过允许静默。路由负例须选正确下游，不能只提技能名。协议见 [gates.md](../references/gates.md)、[unit-cycle-protocol.md](../../../references/unit-cycle-protocol.md)。
+受众 A/B/C/E 全过允许静默。路由负例须选正确下游，不能只提技能名。协议见 [gates.md](../protocols/gates.md)、[protocols/cycle/unit-cycle.md](../../../protocols/cycle/unit-cycle.md)。
 
 ## 结果格式
 

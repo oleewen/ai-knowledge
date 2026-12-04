@@ -40,4 +40,4 @@ bash "$SKILL_DIR/scripts/validate-test.sh" --file path/to/TDD-xxx.md
 
 ## 评测 / 脚本
 
-运行时：`scripts/validate-test.sh`（Bash 5+；无参扫描需 `docsconfig.sh`）。维护：聚合 `--suite sdx-test`。判分 [grader.md](agents/grader.md)；约定 [evaluation.md](references/evaluation.md)；用例 [evals.json](evals/evals.json)。SKILL 骨架 SSOT：[skill-skeleton.md](../../references/skill-skeleton.md)。
+运行时：`scripts/validate-test.sh`（Bash 5+；无参扫描需 `docsconfig.sh`）。维护：聚合 `--suite sdx-test`。判分 [grader.md](agents/grader.md)；约定 [evaluation.md](references/evaluation.md)；用例 [evals.json](evals/evals.json)。SKILL 骨架 SSOT：[skill-skeleton.md](../../layouts/skills/skill-md.md)。

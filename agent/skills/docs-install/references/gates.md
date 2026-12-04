@@ -1,6 +1,6 @@
 # docs-install 推进协议（binding）
 
-绑定 [CONVENTIONS 工程同步门禁](../../../rules/CONVENTIONS.md#artifact-gates) 与 [轻流程 C/M/S/F](../../../references/light-flow-actions.md)；不进语义族意图澄清或 `G` 环。分流误用见 [anti-patterns.md](anti-patterns.md)。
+绑定 [CONVENTIONS 工程同步门禁](../../../rules/CONVENTIONS.md#artifact-gates) 与 [轻流程 C/M/S/F](../../../protocols/cycle/light-flow.md)；不进语义族意图澄清或 `G` 环。分流误用见 [anti-patterns.md](anti-patterns.md)。
 
 ## 授权单元
 
@@ -28,4 +28,4 @@
 - 路径改写/README 注记非零退出可能已有部分产物 → 保留事实与备份；不自动回滚、不把局部完成当整单成功。
 - knowledge 文档根锁冲突或清单指纹变化 → 停止。不依赖 DOC_DIR 操作记录续办。
 
-写后按 [workflow.md](workflow.md) 校核，再做 [受众 A/B](../../../references/audience-and-language.md)；全过可静默。完成后按轻流程等待下一动作。
+写后按 [workflow.md](workflow.md) 校核，再做 [受众 A/B](../../../protocols/quality/audience.md)；全过可静默。完成后按轻流程等待下一动作。

@@ -17,7 +17,7 @@
 
 ## KNOWLEDGE_TYPE 与 ASD / DSD
 
-读取 `.docsconfig` 的 `KNOWLEDGE_TYPE`，在创建产物前确定层级。布局真源见 [knowledge-layout.md](../../../references/knowledge-layout.md)。
+读取 `.docsconfig` 的 `KNOWLEDGE_TYPE`，在创建产物前确定层级。布局真源见 [layouts/knowledge/tree.md](../../../layouts/knowledge/tree.md)。
 
 | `KNOWLEDGE_TYPE` | ASD | DSD / 落地 |
 | --- | --- | --- |
@@ -34,7 +34,7 @@
 
 ## 写作判断
 
-ASD 回答边界、取舍与承接，不回答类方法与完整 OpenAPI/DDL。写法采用共享 [精简原则](../../../references/simplify-principles.md) 与 [质量清单受众要点](quality-checklist.md)。
+ASD 回答边界、取舍与承接，不回答类方法与完整 OpenAPI/DDL。写法采用共享 [精简原则](../../../protocols/quality/simplify.md) 与 [质量清单受众要点](quality-checklist.md)。
 
 | 原则 | 执行方式 |
 | --- | --- |

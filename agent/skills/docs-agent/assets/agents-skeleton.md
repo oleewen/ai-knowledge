@@ -39,7 +39,7 @@
 | 速查/树/词典 | `{INDEX}` |
 | 系统知识库 | `{实测 system/README 等}` |
 | 公司知识库 / 企业架构 | `{实测 company/README、company/knowledge/README 等}` |
-| Agent 布局契约 | [agent/references/knowledge-layout.md](agent/references/knowledge-layout.md) |
+| Agent 布局契约 | [agent/layouts/knowledge/tree.md](agent/layouts/knowledge/tree.md) |
 
 <!-- optional: 流程、规范表、Slash 技能表 -->
 

@@ -14,7 +14,7 @@
 | --- | --- |
 | 用服务类名和数据库表清单解释某 BD 的边界 | 写明该 BD 支撑的 VC、承担职责的 BSD-L1 及其业务边界，关系与 ID 仅取已核实内容 |
 
-烤干按 [共享受众契约](../../../references/audience-and-language.md) 的 A/B/C/E；语义改变遵守 [gates.md](gates.md)。
+烤干按 [共享受众契约](../../../protocols/quality/audience.md) 的 A/B/C/E；语义改变遵守 [gates.md](gates.md)。
 
 ## 总图
 

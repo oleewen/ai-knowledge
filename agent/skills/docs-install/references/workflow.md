@@ -17,7 +17,7 @@
 - **环境**：Bash 5+、Python 3、Git。技能须在完整 Agent 树（复用 `scripts/docs-core.sh`）。knowledge 路径改写与 README 注记需 Perl；缺则写入前停止。config 不要求 Perl。
 - **目标**：`--target` = 工程根下文档子目录；工程根缺失须确认 `-r`。源与目标不能重叠。
 - **Agent 路径**：已有有效 `AGENT_ROOT`+`AGENT_DIR` 则保留；否则探测 `.agents` / `.cursor` / `.codex` / `.claude` / `.trae` / `.kiro`。`AGENT_ROOT` 是父目录，不能直接指实体树；全无则先解决 Agent 前置。
-- **knowledge**：源层目录存在；源 Git remote 可读；`WORK_SPACE` 覆盖源仓与目标工程；已有建联须过 [路径契约](../../../knowledge/knowledge-governance.md)。
+- **knowledge**：源层目录存在；源 Git remote 可读；`WORK_SPACE` 覆盖源仓与目标工程；已有建联须过 [路径契约](../../../semantics/governance/governance.md)。
 
 已安装技能调用 knowledge 时按 parameters 显式 `--meta`；config 不依赖元库。
 

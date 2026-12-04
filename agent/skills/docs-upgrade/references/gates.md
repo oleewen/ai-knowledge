@@ -1,6 +1,6 @@
 # docs-upgrade 推进协议（binding）
 
-采用 [light-flow-actions.md](../../../references/light-flow-actions.md) 的 `C/M/S/F`（无 `G`，不绑意图澄清），遵守 [CONVENTIONS](../../../rules/CONVENTIONS.md#artifact-gates)。分类与写法见 [merge-rules.md](merge-rules.md)；误用分流见 [anti-patterns.md](anti-patterns.md)。
+采用 [protocols/cycle/light-flow.md](../../../protocols/cycle/light-flow.md) 的 `C/M/S/F`（无 `G`，不绑意图澄清），遵守 [CONVENTIONS](../../../rules/CONVENTIONS.md#artifact-gates)。分类与写法见 [merge-rules.md](merge-rules.md)；误用分流见 [anti-patterns.md](anti-patterns.md)。
 
 ## 写前确认
 

@@ -57,9 +57,9 @@ python3 agent/skills/docs-tag/scripts/keyword_tag.py --file "FILE" --phase 3
 
 ## 5 当前单元收口
 
-每阶段校核统计、范围与异常；摘要过 [受众 A/B](../../../references/audience-and-language.md#轻流程-ab含-okf)，只报关键词命中与产物变化。
+每阶段校核统计、范围与异常；摘要过 [受众 A/B](../../../protocols/quality/audience.md#轻流程-ab含-okf)，只报关键词命中与产物变化。
 
-`all` = 本文件完整流程授权：Agent 依次调非交互阶段，选词与异常处等待。未授权阶段及下一文件按 [轻流程动作](../../../references/light-flow-actions.md) 等待。
+`all` = 本文件完整流程授权：Agent 依次调非交互阶段，选词与异常处等待。未授权阶段及下一文件按 [轻流程动作](../../../protocols/cycle/light-flow.md) 等待。
 
 本地兼容 `--phase 1` / `--phase all` 含终端输入；Agent **不**调用这两个交互入口。
 

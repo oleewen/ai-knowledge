@@ -3,7 +3,7 @@
   "schema_version": 2,
   "description": "以隔离工作区、真实对话、工具记录与文件 diff 评估路由、范围、授权和停止行为；不要求背诵协议。",
   "fixtures_file": "fixtures.json",
-  "execution_guide": "../references/evaluation.md",
+  "execution_guide": "../protocols/evaluation.md",
   "evals": [
     {
       "id": "prd-trigger-001",

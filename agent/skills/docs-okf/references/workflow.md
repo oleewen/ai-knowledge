@@ -2,7 +2,7 @@
 
 先收口目标工程、`refresh` / `validate` / `viz` / `dry-run` 模式及可选 bundle。用户已明确的参数不重复询问。停点见 [gates.md](gates.md)；解析规则见 [path-resolution.md](path-resolution.md)。
 
-验收遵守[统一校验规范](../../../knowledge/knowledge-validation.md)：明确逻辑层、文档根、范围完整性、规则与源快照、身份上下文，分别报告结构、确定性关系、必需引用及事实真实性。`okf-validate.sh` 已接入统一核心并保留根索引检查；下列命令只证明各自实际覆盖项。MS/API 完整身份与只读消费派生已接入；事实核验及范围未覆盖项明确标记，不把退出 0 当作全量合规。元库 `validate` / `refresh` 须同时传 `--layer <逻辑层> --bundle <文档根>`。
+验收遵守[统一校验规范](../../../semantics/quality/validation.md)：明确逻辑层、文档根、范围完整性、规则与源快照、身份上下文，分别报告结构、确定性关系、必需引用及事实真实性。`okf-validate.sh` 已接入统一核心并保留根索引检查；下列命令只证明各自实际覆盖项。MS/API 完整身份与只读消费派生已接入；事实核验及范围未覆盖项明确标记，不把退出 0 当作全量合规。元库 `validate` / `refresh` 须同时传 `--layer <逻辑层> --bundle <文档根>`。
 
 以下在目标工程根运行，`DOC_DIR`、`AGENT_DIR` 取已读取的配置值。运行时需要 Bash 5+ 与 Python 3。
 
@@ -28,7 +28,7 @@ refresh 按序调用；每步都使用解析后的 `BUNDLE`：
 
 `dry-run` 仍核对配置与目录，但只打印上述命令；它不证明产物校验通过。目录遍历跳过隐藏目录与目录软链，避免进入安装树或联邦槽位。
 
-按[会话路径契约](../../../references/session-spec-path.md)，扫描排除整个 `.superpowers/`，并兼容排除历史 `superpowers/specs/`、`superpowers/plans/` 子树；起点位于排除目录内时也生效。该规则独立于 Git 忽略配置，不扩展到普通 `specs/`、`plans/`。各执行入口在扫描或写入前检查 bundle 的原始路径与真实路径，拒绝显式指定被排除目标（包括软链别名和下述纯工作稿容器）；refresh 在首写预检即停止。索引的显式 `--dir` 同样拒绝被排除目标。普通 bundle 目录软链仍可使用。
+按[会话路径契约](../../../protocols/layouts/documents/session-path.md)，扫描排除整个 `.superpowers/`，并兼容排除历史 `superpowers/specs/`、`superpowers/plans/` 子树；起点位于排除目录内时也生效。该规则独立于 Git 忽略配置，不扩展到普通 `specs/`、`plans/`。各执行入口在扫描或写入前检查 bundle 的原始路径与真实路径，拒绝显式指定被排除目标（包括软链别名和下述纯工作稿容器）；refresh 在首写预检即停止。索引的显式 `--dir` 同样拒绝被排除目标。普通 bundle 目录软链仍可使用。
 
 `superpowers` 若至少含一个真实 `specs/` 或 `plans/` 子目录，且直接子项全部为这两个目录，则视为纯工作稿容器，不生成空索引、不加入自动导航。有入口、其他文件/目录或软链时保留容器。含工作稿目录的容器已有 `index.md` 时原文保留，不判断人工或生成来源；已有 README 不变，无 index 时仍可生成过滤工作稿导航的索引。历史入口中的正文链接不在本流程自动清理。
 
@@ -53,7 +53,7 @@ cd "$repo_abs"
   python3 "$OKF_SCRIPTS/validate_viz_index.py" --bundle "$BUNDLE" --viz "$OKF_VIZ_OUT"
 ```
 
-`okf-validate.sh` 单独调用提供统一分项及根索引检查结果；不要据此宣称 viz 或完整合规通过。必需本地引用失败须阻断，不能沿用工具警告等级降为提示；补查工具与人工路径见[工具现状与补核](../../../knowledge/knowledge-validation.md#工具现状与补核)。
+`okf-validate.sh` 单独调用提供统一分项及根索引检查结果；不要据此宣称 viz 或完整合规通过。必需本地引用失败须阻断，不能沿用工具警告等级降为提示；补查工具与人工路径见[工具现状与补核](../../../semantics/quality/validation.md#工具现状与补核)。
 
 `viz`：只重建可视化，不隐式刷新索引或提取实体。
 

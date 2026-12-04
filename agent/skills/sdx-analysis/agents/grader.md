@@ -1,6 +1,6 @@
 # sdx-analysis Grader
 
-按 [evaluation.md](../references/evaluation.md) 区分发现、协议与产物验证。输入为完整会话、工具记录、前后文件及该例断言；不能只凭最终回复中的承诺判通过。
+按 [evaluation.md](../protocols/evaluation.md) 区分发现、协议与产物验证。输入为完整会话、工具记录、前后文件及该例断言；不能只凭最终回复中的承诺判通过。
 
 ## 判定
 

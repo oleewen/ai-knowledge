@@ -1,6 +1,6 @@
 # sdx-solution 推进协议（binding）
 
-绑定 [写前意图澄清](../../../references/intent-clarify.md)、[单元推进](../../../references/unit-cycle-protocol.md) 与 [写后烤干](../../../references/grilling-skill.md)。动作 `C/M/G/F`（无 `S`）及重开规则只在共享文件维护。生成遵循 [精简原则](../../../references/simplify-principles.md)。误用见 [anti-patterns.md](anti-patterns.md)。流程见 [workflow.md](workflow.md)。
+绑定 [写前意图澄清](../../../protocols/cycle/clarify.md)、[单元推进](../../../protocols/cycle/unit-cycle.md) 与 [写后烤干](../../../protocols/cycle/grilling.md)。动作 `C/M/G/F`（无 `S`）及重开规则只在共享文件维护。生成遵循 [精简原则](../../../protocols/quality/simplify.md)。误用见 [anti-patterns.md](anti-patterns.md)。流程见 [workflow.md](workflow.md)。
 
 ## 当前段
 
@@ -12,7 +12,7 @@
 - 原始业务材料可起步；事实须有已读来源，拟议用业务描述，缺证据标待核实。缺口仅阻塞依赖该事实的结论；不创建知识实体或虚构 ID
 - 交付包切分、影响服务改动、主数据主权、技术约束与例外融入 §2–§5；数据使用者 ≠ 权威维护者
 - 产品职责优先；仅已确认依据可写已知系统对应；不推演系统承接；不写系统 FR/MVP 或接口/库表详设。§6 = 方案级里程碑、验收与退出条件
-- 业务取舍放 §5.2；持久技术决策按 [SDX-ADR](../../../references/sdx-adr-protocol.md)；未读公司基准不得声称无技术例外
+- 业务取舍放 §5.2；持久技术决策按 [SDX-ADR](../../../protocols/sdx/adr.md)；未读公司基准不得声称无技术例外
 - 旧六段续写前展示映射、缺口与保留范围，确认后升级；仅续写授权 ≠ 迁移授权。校验只读识别旧稿，不自动改写
 - 版本链与草稿续写遵循 [core-concepts.md](core-concepts.md#多份与现行)
 

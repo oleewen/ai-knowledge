@@ -1,6 +1,6 @@
 # sdx-feature 质量验收
 
-对应模板 §6.4，只勾选有证据通过的项目。内容规则见 [core-concepts.md](core-concepts.md)，流程停点见 [gates.md](gates.md)。受众要点并入本节（无独立 audience 副本）。公共检查维：[受众与语言](../../../references/audience-and-language.md)。
+对应模板 §6.4，只勾选有证据通过的项目。内容规则见 [core-concepts.md](core-concepts.md)，流程停点见 [gates.md](gates.md)。受众要点并入本节（无独立 audience 副本）。公共检查维：[受众与语言](../../../protocols/quality/audience.md)。
 
 ## 受众要点
 

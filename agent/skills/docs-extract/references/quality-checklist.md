@@ -2,7 +2,7 @@
 
 勾选壳；细则外链各 SSOT。检查实际预览、diff 和读取证据。
 
-共享受众维 A/B/C/E：[audience-and-language.md](../../../references/audience-and-language.md)。
+共享受众维 A/B/C/E：[protocols/quality/audience.md](../../../protocols/quality/audience.md)。
 
 ## 本技能受众差额
 
@@ -23,7 +23,7 @@
 
 ## 产物
 
-- [ ] delta、覆盖和删除依据符合 [overview-spec.md](../../../knowledge/overview-spec.md#第三列增量语义)；批次写入符合 [extract-spec.md](extract-spec.md)
+- [ ] delta、覆盖和删除依据符合 [semantics/schema/overview.md](../../../semantics/schema/overview.md#第三列增量语义)；批次写入符合 [extract-spec.md](extract-spec.md)
 - [ ] 旧待归档项保留，无命中和无新 delta 的行不变；新旧冲突已确认
 - [ ] 正式业务 diff 仅涉本轮第三列；附录、其他列、知识正文及运行日志不变
 - [ ] dry-run 为三分区预览，文件不变；失败已如实记录部分状态，安全恢复未覆盖他人编辑

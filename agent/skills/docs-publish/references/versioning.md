@@ -30,7 +30,7 @@
 docs-publish: version yyyy.MM.dd
 ```
 
-`/docs-upgrade` 通过共享版本库按该 subject 识别模板发布边界，因此不要手工改 subject，也不要用普通提交替代发布提交。此机器格式是 [Git 提交语言规则的窄例外](../../../rules/coding/git-guidelines.md#正式发布标题例外)，不扩展为普通英文提交许可。
+`/docs-upgrade` 通过共享版本库按该 subject 识别模板发布边界，因此不要手工改 subject，也不要用普通提交替代发布提交。此机器格式是 [Git 提交语言规则的窄例外](../../../protocols/engineering/git.md#正式发布标题例外)，不扩展为普通英文提交许可。
 
 发布 body 使用中文，列出上一版本、发布版本和发布文件；版本号及文件路径保留原值。正文不参与发布点识别，语言调整不改变历史发布兼容性或发布授权门禁。
 

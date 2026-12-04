@@ -1,6 +1,6 @@
 # TDD 质量验收
 
-内容验收见 [模板 §6.2](../assets/tdd-template.md#62-质量自查表-self-check)；本清单检查交付证据。受众要点并入本节（无独立 audience 副本）。公共检查维：[受众与语言](../../../references/audience-and-language.md)。
+内容验收见 [模板 §6.2](../assets/tdd-template.md#62-质量自查表-self-check)；本清单检查交付证据。受众要点并入本节（无独立 audience 副本）。公共检查维：[受众与语言](../../../protocols/quality/audience.md)。
 
 ## 受众要点
 

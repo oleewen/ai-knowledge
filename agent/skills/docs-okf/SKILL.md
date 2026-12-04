@@ -28,7 +28,7 @@ description: >
 
 ## 最少输入 / 风险约束
 
-目标工程、模式（`refresh`/`validate`/`viz`/`dry-run`）、可选 bundle。配置无效或缺键即停。`KNOWLEDGE_TYPE=meta` 须显式 `--bundle` 与 `--layer`。交付摘要前过 [受众 A/B](../../references/audience-and-language.md#轻流程-ab含-okf)。
+目标工程、模式（`refresh`/`validate`/`viz`/`dry-run`）、可选 bundle。配置无效或缺键即停。`KNOWLEDGE_TYPE=meta` 须显式 `--bundle` 与 `--layer`。交付摘要前过 [受众 A/B](../../protocols/quality/audience.md#轻流程-ab含-okf)。
 
 ## 产出
 

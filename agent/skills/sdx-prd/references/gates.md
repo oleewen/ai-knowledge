@@ -6,9 +6,9 @@
 
 | 时机 | 真源 |
 | --- | --- |
-| 写前目标、范围、缺口与授权 | [intent-clarify.md](../../../references/intent-clarify.md) |
-| `C/M/G/F`（无 `S`）、批量补齐与前文重开 | [unit-cycle-protocol.md](../../../references/unit-cycle-protocol.md) |
-| 写后烤干与受众质检 | [grilling-skill.md](../../../references/grilling-skill.md) |
+| 写前目标、范围、缺口与授权 | [protocols/cycle/clarify.md](../../../protocols/cycle/clarify.md) |
+| `C/M/G/F`（无 `S`）、批量补齐与前文重开 | [protocols/cycle/unit-cycle.md](../../../protocols/cycle/unit-cycle.md) |
+| 写后烤干与受众质检 | [protocols/cycle/grilling.md](../../../protocols/cycle/grilling.md) |
 
 沿用会话中已明确的参数、范围与授权；缺口和范围变化才需补充确认。只读评审不进入写入推进环。
 

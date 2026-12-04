@@ -26,11 +26,11 @@
 
 ## 分段生成
 
-1. 按 [意图澄清](../../../references/intent-clarify.md) 收口当前段；补充字段见 gates。沿用适用于本段的明确授权，仍有范围或语义缺口时先问清。
-2. 按 [精简原则](../../../references/simplify-principles.md) 写入。只读取本段需要的上游章节、知识索引及命中实体，不通扫 `knowledge/**`。
+1. 按 [意图澄清](../../../protocols/cycle/clarify.md) 收口当前段；补充字段见 gates。沿用适用于本段的明确授权，仍有范围或语义缺口时先问清。
+2. 按 [精简原则](../../../protocols/quality/simplify.md) 写入。只读取本段需要的上游章节、知识索引及命中实体，不通扫 `knowledge/**`。
 3. §2 先写概览，再按已确认清单写 FR；FR 段可同步对齐对应概览行，涉及已确认语义时按前文回改处理。§2 收口检查清单与正文一致。
 4. §4 按交付价值和依赖装载 FR，不把里程碑数量机械转换为 MVP 数量。规则与验收见 core-concepts。
-5. 按下表烤干，再依 [单元推进协议](../../../references/unit-cycle-protocol.md) 返回 `C/M/G/F`（无 `S`）。显式改变推进方式的用户指令见 gates。
+5. 按下表烤干，再依 [单元推进协议](../../../protocols/cycle/unit-cycle.md) 返回 `C/M/G/F`（无 `S`）。显式改变推进方式的用户指令见 gates。
 
 ## 写后默认表
 
@@ -38,7 +38,7 @@
 | --- | --- | --- |
 | 章节、小节、概览、单个 FR | 必须 | 证据、范围、内容约束、跨段一致性、受众 A/B/C/E |
 
-使用 [烤干契约](../../../references/grilling-skill.md) 与 [质量清单受众要点](quality-checklist.md)。当前段有两条以上真实可行路径时先比选；只有一条时不凑方案。语义冲突、前文回改和技术决策停点见 gates。
+使用 [烤干契约](../../../protocols/cycle/grilling.md) 与 [质量清单受众要点](quality-checklist.md)。当前段有两条以上真实可行路径时先比选；只有一条时不凑方案。语义冲突、前文回改和技术决策停点见 gates。
 
 ## 结构校验
 

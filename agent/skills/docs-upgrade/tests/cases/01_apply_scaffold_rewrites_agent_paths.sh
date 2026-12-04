@@ -52,9 +52,9 @@ cat >"$DOCS_DIR/local-only.md" <<'EOF'
 # Local
 
 Still points to agent/skills/docs-install
-Nested one: ../agent/knowledge/glossary.md
+Nested one: ../agent/semantics/governance/glossary.md
 Nested two: ../../agent/skills/docs-indexing
-Nested three: ../../../agent/references/knowledge-layout.md
+Nested three: ../../../agent/layouts/knowledge/tree.md
 Also old IDE: .claude/skills/docs-tag
 Also tilde: ~/.agents/skills/docs-tag
 EOF
@@ -87,9 +87,9 @@ assert_contains "<!-- sdx-agent-dirs-note:begin -->" "$DOCS_DIR/README.md"
 assert_not_contains "IDE 软链目录" "$DOCS_DIR/README.md"
 
 assert_contains ".agents/skills/docs-install" "$DOCS_DIR/local-only.md"
-assert_contains ".agents/knowledge/glossary.md" "$DOCS_DIR/local-only.md"
+assert_contains ".agents/semantics/governance/glossary.md" "$DOCS_DIR/local-only.md"
 assert_contains ".agents/skills/docs-indexing" "$DOCS_DIR/local-only.md"
-assert_contains ".agents/references/knowledge-layout.md" "$DOCS_DIR/local-only.md"
+assert_contains ".agents/layouts/knowledge/tree.md" "$DOCS_DIR/local-only.md"
 assert_contains ".claude/skills/docs-tag" "$DOCS_DIR/local-only.md"
 assert_not_contains "~/.agents/" "$DOCS_DIR/local-only.md"
 assert_not_contains "../agent/" "$DOCS_DIR/local-only.md"

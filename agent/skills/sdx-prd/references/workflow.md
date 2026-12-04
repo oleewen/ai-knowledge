@@ -12,7 +12,7 @@
 | `company` / `solution` / `meta` | 先定位实际承接的系统或应用库，再读其配置；不在当前库推造 `system/requirements/` |
 | 路径、库类型未明 | 先从已有索引或建联查找；仍不明确时只询问缺失位置 |
 
-层级约束见 [knowledge-layout.md](../../../references/knowledge-layout.md#sdd-与-knowledge_type)。跨库定位不自动授权安装、拉取或创建其他阶段产物。
+层级约束见 [layouts/knowledge/tree.md](../../../layouts/knowledge/tree.md#sdd-与-knowledge_type)。跨库定位不自动授权安装、拉取或创建其他阶段产物。
 
 ## 参数向导
 
@@ -47,7 +47,7 @@
 
 ## Section Cycle（指针）
 
-当前段的澄清字段、语义停点见 [gates.md](gates.md)。写入前按 [simplify-principles.md](../../../references/simplify-principles.md) 组织内容；有两条以上真实产品路径时，在当前段内比选，不为凑方案虚构备选。
+当前段的澄清字段、语义停点见 [gates.md](gates.md)。写入前按 [protocols/quality/simplify.md](../../../protocols/quality/simplify.md) 组织内容；有两条以上真实产品路径时，在当前段内比选，不为凑方案虚构备选。
 
 ## 写后默认表
 

@@ -2,7 +2,7 @@
 
 勾选壳；以读取记录、逐项答复和实际差异为证据。
 
-共享受众维 A/B/C/E：[audience-and-language.md](../../../references/audience-and-language.md)。
+共享受众维 A/B/C/E：[protocols/quality/audience.md](../../../protocols/quality/audience.md)。
 
 ## 本技能受众差额
 

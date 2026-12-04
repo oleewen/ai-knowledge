@@ -40,4 +40,4 @@ bash "$SKILL_DIR/scripts/validate-analysis.sh" --file "$DOC_DIR/analysis/ANALYSI
 
 ## 评测 / 脚本
 
-运行时：`scripts/validate-analysis.sh`（Bash 5+）。维护：聚合 `--suite sdx-analysis`。判分 [grader.md](agents/grader.md)；用例 [evals.json](evals/evals.json)。SKILL 骨架 SSOT：[skill-skeleton.md](../../references/skill-skeleton.md)。
+运行时：`scripts/validate-analysis.sh`（Bash 5+）。维护：聚合 `--suite sdx-analysis`。判分 [grader.md](agents/grader.md)；用例 [evals.json](evals/evals.json)。SKILL 骨架 SSOT：[skill-skeleton.md](../../layouts/skills/skill-md.md)。

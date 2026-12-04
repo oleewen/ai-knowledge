@@ -1,6 +1,6 @@
 # sdx-design 推进绑定
 
-共享协议：[写前意图澄清](../../../references/intent-clarify.md)、[单元推进](../../../references/unit-cycle-protocol.md)、[写后烤干](../../../references/grilling-skill.md)。参数、容器与写后默认表见 [workflow.md](workflow.md)。
+共享协议：[写前意图澄清](../../../protocols/cycle/clarify.md)、[单元推进](../../../protocols/cycle/unit-cycle.md)、[写后烤干](../../../protocols/cycle/grilling.md)。参数、容器与写后默认表见 [workflow.md](workflow.md)。
 
 ## 当前段
 

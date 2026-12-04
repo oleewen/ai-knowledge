@@ -2,7 +2,7 @@
   "skill_name": "sdx-domains",
   "suite_version": "company-domains-2026-10-22",
   "description": "已加载技能后的行为评测；检查事实依据、产物差异、停顿点与边界。触发识别另见 trigger-eval.json。",
-  "execution_guide": "../references/evaluation.md",
+  "execution_guide": "../protocols/evaluation.md",
   "status": "not_run",
   "base_fixture": {
     "copy": [

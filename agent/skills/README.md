@@ -7,10 +7,10 @@
 - Skill 路径：`agent/skills/<skill-name>/SKILL.md`
 - 命令名约定：目录名即 Slash 命令（如 `docs-indexing` → `/docs-indexing`）
 - 调用方式：Chat 输入 `/` 选择，或 `@<skill-name>` 附加上下文
-- **技能包目录结构**（必选/可选顶层、`references/` 职责、评测产物落点）：[skill-layout.md](../references/skill-layout.md)
-- **共通协议**（重闸门族）：参数向导 → **澄清 → 生成 → 烤干** → `C/M/G/F`（docs 另有 `S`）；语义性变更先确认。契约：[intent-clarify.md](../references/intent-clarify.md)、[unit-cycle-protocol.md](../references/unit-cycle-protocol.md)、[grilling-skill.md](../references/grilling-skill.md)、[CONVENTIONS.md §3](../rules/CONVENTIONS.md#artifact-gates)
-- **技能族名单与能力分工**：见 [workflow-routing.md](../references/workflow-routing.md)；轻流程动作见 [light-flow-actions.md](../references/light-flow-actions.md)。本入口只维护命令用途，不另定义协议绑定名单。
-- **知识库布局**：[knowledge-layout.md](../references/knowledge-layout.md)
+- **技能包目录结构**（必选/可选顶层、`references/` 职责、评测产物落点）：[skill-layout.md](../layouts/skills/tree.md)
+- **共通协议**（重闸门族）：参数向导 → **澄清 → 生成 → 烤干** → `C/M/G/F`（docs 另有 `S`）；语义性变更先确认。契约：[protocols/cycle/clarify.md](../protocols/cycle/clarify.md)、[protocols/cycle/unit-cycle.md](../protocols/cycle/unit-cycle.md)、[protocols/cycle/grilling.md](../protocols/cycle/grilling.md)、[CONVENTIONS.md §3](../rules/CONVENTIONS.md#artifact-gates)
+- **技能族名单与能力分工**：见 [protocols/routing/skills.md](../protocols/routing/skills.md)；轻流程动作见 [protocols/cycle/light-flow.md](../protocols/cycle/light-flow.md)。本入口只维护命令用途，不另定义协议绑定名单。
+- **知识库布局**：[layouts/knowledge/tree.md](../layouts/knowledge/tree.md)
 
 下表**只写差异**（产物、关键参数、特殊产物）；协议不逐行复述。
 
@@ -32,7 +32,7 @@
 | 知识生成与构建 | `/docs-archive` | overview 表行 → 四层视角章节；冲突策略；方案确认书=意图澄清 |
 | 知识库维护 | `/docs-revise` | 术语/路径链式同步 + 定向纠错；烤干修订后走协议 simplify 遍；整篇结构交 `/docs-simplify` |
 | 知识库维护 | `/docs-merge` | `<source> <target>`〔`--dry-run`〕→ 按目标 H2/H3 章节合入；新增确认、类似合并、冲突 grilling；源只读 |
-| 知识库维护 | `/docs-simplify` | 金字塔结构 + 激进精简 + SSOT 去重引用；原则见 [simplify-principles.md](../references/simplify-principles.md) |
+| 知识库维护 | `/docs-simplify` | 金字塔结构 + 激进精简 + SSOT 去重引用；原则见 [protocols/quality/simplify.md](../protocols/quality/simplify.md) |
 | 知识库维护 | `/docs-okf` | OKF refresh / validate / viz；须 `.docsconfig` 的 `DOC_DIR`+`AGENT_DIR`+`KNOWLEDGE_TYPE`；脚本走 `{DOC_DIR}/{AGENT_DIR}/`；轻流程 |
 | 需求交付 | `/sdx-domains` | → `company/domains/DOMAIN-MAP.md`、`DOMAIN-{BD-ID}.md` |
 | 需求交付 | `/sdx-solution` | 解决方案库 `solutions/SOLUTION-*.md`（七章解决方案分析） |
@@ -47,6 +47,6 @@
 ## 使用说明
 
 - 由 Agent 按对应 `SKILL.md` 执行并落盘。
-- **`git commit` / `git push`**：须 [git-guidelines.md](../rules/coding/git-guidelines.md)「提交前用户确认」；步骤中「Commit」= 确认后再提交。
+- **`git commit` / `git push`**：须 [git.md](../protocols/engineering/git.md)「提交前用户确认」；步骤中「Commit」= 确认后再提交。
 - 装机脚本在 `agent/skills/docs-install/scripts/`、`agent/skills/agent-install/scripts/`；仓根 `bootstrap.sh` 编排双轨；`agent/scripts/` = 共享 Bash 库。
 - 索引类产物路径以约定为准（`INDEX-GUIDE.md`、`index.md`、`{DOC_DIR}/`INDEX-GUIDE` 增量锚点注释）；变更溯源用 `git log` / `git diff`。

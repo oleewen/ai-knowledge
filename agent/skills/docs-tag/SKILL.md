@@ -28,7 +28,7 @@ description: >
 
 ## 最少输入 / 风险约束
 
-收口 `--file`、阶段及该阶段参数；复述解析路径与默认值。`1-write` 须有用户 `--selected` 和/或 `--ignored`。`all` 授权本文件分步衔接，不授权代选词或扩到其他 overview。写入前核 [knowledge 引用边界](../../knowledge/knowledge-governance.md#业务-knowledge-引用边界)。
+收口 `--file`、阶段及该阶段参数；复述解析路径与默认值。`1-write` 须有用户 `--selected` 和/或 `--ignored`。`all` 授权本文件分步衔接，不授权代选词或扩到其他 overview。写入前核 [knowledge 引用边界](../../semantics/governance/governance.md#业务-knowledge-引用边界)。
 
 ## 产出
 

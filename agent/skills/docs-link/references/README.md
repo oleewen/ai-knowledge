@@ -7,4 +7,4 @@
 | [gotchas.md](gotchas.md) | 症状排障 |
 | [anti-patterns.md](anti-patterns.md) | 分流误用 |
 | [evaluation.md](evaluation.md) | 脚本回归、行为评测、结构校验 |
-| 联邦契约 | [federation-config.md](../../../knowledge/federation-config.md)、[knowledge-validation.md](../../../knowledge/knowledge-validation.md) |
+| 联邦契约 | [semantics/linking/federation.md](../../../semantics/linking/federation.md)、[semantics/quality/validation.md](../../../semantics/quality/validation.md) |

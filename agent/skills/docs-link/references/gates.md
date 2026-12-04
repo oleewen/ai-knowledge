@@ -1,6 +1,6 @@
 # docs-link 推进协议（binding）
 
-轻流程：[C/M/S/F](../../../references/light-flow-actions.md)；无 G、不绑定写前意图澄清。误用见 [anti-patterns.md](anti-patterns.md)。
+轻流程：[C/M/S/F](../../../protocols/cycle/light-flow.md)；无 G、不绑定写前意图澄清。误用见 [anti-patterns.md](anti-patterns.md)。
 
 ## 执行前
 
@@ -18,12 +18,12 @@
 | 整体注销缺有效依赖处置 / HTTP 降级计划 | 停或只完成已授权局部；未闭环不得称整体完成 |
 | 全量 check 后要求批量 repair | 拒绝；写入单元一次一个 target |
 | 参数变、预览不符、冲突、权限不足 | 停；给结论、推荐与数字选项；不扩大目录或删数据 |
-| 联邦锁冲突 / 清单指纹变化 | 停；见 [并发与部分失败](../../../knowledge/federation-config.md#并发与部分失败) |
+| 联邦锁冲突 / 清单指纹变化 | 停；见 [并发与部分失败](../../../semantics/linking/federation.md#并发与部分失败) |
 | 要求按操作 ID 续办或查 DOC_DIR 操作 YAML | 停；不写操作记录，无 ID 可续办 |
 
 ## 写后
 
-按 [统一校验](../../../knowledge/knowledge-validation.md) 分项报告登记/槽位、引用与跨库；未处理项标未完成。受众 A/B 见 [audience-and-language.md](../../../references/audience-and-language.md)。等轻流程动作；`F` = 按序补齐已确认范围，不跳过逐项预览。
+按 [统一校验](../../../semantics/quality/validation.md) 分项报告登记/槽位、引用与跨库；未处理项标未完成。受众 A/B 见 [protocols/quality/audience.md](../../../protocols/quality/audience.md)。等轻流程动作；`F` = 按序补齐已确认范围，不跳过逐项预览。
 
 ## 确认摘要
 

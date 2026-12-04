@@ -25,7 +25,7 @@
 
 1. 输出公共六项澄清、写入策略与 Index 锚点（当前阶段：意图澄清）。
 2. 获写前 `C` 后按对应模板生成；`update` 合并有效正文与命令。
-3. 烤干：按 [quality-checklist.md](quality-checklist.md) 与 [共享受众](../../../references/audience-and-language.md) 检查。
+3. 烤干：按 [quality-checklist.md](quality-checklist.md) 与 [共享受众](../../../protocols/quality/audience.md) 检查。
 4. 从已加载技能目录跑校验脚本（见下）；两文件均完成后才用 `both` 查重复度。
 5. 当前单元收敛后等待 `C/M/G/S/F`；仅用户推进才开下一单元。
 

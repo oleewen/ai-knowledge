@@ -1,8 +1,8 @@
 # docs-simplify 验收清单
 
-勾选壳；对照原文和实际 diff。原则细则见 [simplify-principles.md](../../../references/simplify-principles.md)。
+勾选壳；对照原文和实际 diff。原则细则见 [protocols/quality/simplify.md](../../../protocols/quality/simplify.md)。
 
-共享受众维 A/B/C/E：[audience-and-language.md](../../../references/audience-and-language.md)。
+共享受众维 A/B/C/E：[protocols/quality/audience.md](../../../protocols/quality/audience.md)。
 
 ## 本技能受众差额
 

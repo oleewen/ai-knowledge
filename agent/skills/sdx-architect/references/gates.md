@@ -1,6 +1,6 @@
 # sdx-architect 推进协议（binding）
 
-本技能绑定 [写前意图澄清](../../../references/intent-clarify.md)、[单元推进](../../../references/unit-cycle-protocol.md) 和 [写后烤干](../../../references/grilling-skill.md)。公共权限与动作仅在共享协议维护；本技能使用 `C/M/G/F`，无 `S`。
+本技能绑定 [写前意图澄清](../../../protocols/cycle/clarify.md)、[单元推进](../../../protocols/cycle/unit-cycle.md) 和 [写后烤干](../../../protocols/cycle/grilling.md)。公共权限与动作仅在共享协议维护；本技能使用 `C/M/G/F`，无 `S`。
 
 ## 对象定义
 

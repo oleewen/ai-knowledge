@@ -40,4 +40,4 @@ bash "$SKILL_DIR/scripts/validate-prd.sh" --file path/to/PRD-xxx.md
 
 ## 评测 / 脚本
 
-运行时：`scripts/validate-prd.sh`（Bash 5+、Python 3.8+）。维护：聚合 `--suite sdx-prd`。判分 [grader.md](agents/grader.md)；用例 [evals.json](evals/evals.json)。SKILL 骨架 SSOT：[skill-skeleton.md](../../references/skill-skeleton.md)。
+运行时：`scripts/validate-prd.sh`（Bash 5+、Python 3.8+）。维护：聚合 `--suite sdx-prd`。判分 [grader.md](agents/grader.md)；用例 [evals.json](evals/evals.json)。SKILL 骨架 SSOT：[skill-skeleton.md](../../layouts/skills/skill-md.md)。

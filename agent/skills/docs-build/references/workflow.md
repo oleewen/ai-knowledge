@@ -2,7 +2,7 @@
 
 主线：写前澄清 → 提取 → README → 预检 → 归并导航 → 终检 → 烤干。门禁见 [gates.md](gates.md)。
 
-验收以[统一校验规范](../../../knowledge/knowledge-validation.md)为准。校验入口接共享核心并按五态报告；完整宿主身份、消费派生及事实真实性仍需补核，未执行不当作通过。
+验收以[统一校验规范](../../../semantics/quality/validation.md)为准。校验入口接共享核心并按五态报告；完整宿主身份、消费派生及事实真实性仍需补核，未执行不当作通过。
 
 ## 前置与参数
 
@@ -22,14 +22,14 @@
 ## 当前单元
 
 1. **写前澄清**：按 gates 列公共六项、预期增删改完整身份与路径。单元可按视角、路径组或实体集合划分。
-2. **提取准备**：按 [extraction-rules.md](extraction-rules.md) 查当前视角；默认顺序应用→数据→业务→产品→技术。只引用其他批次已有身份；要改其他批次先回范围确认。来源核对留在会话预览/确认材料，不写正文证据段 — [知识证据](../../../knowledge/knowledge-evidence.md)。
+2. **提取准备**：按 [extraction-rules.md](extraction-rules.md) 查当前视角；默认顺序应用→数据→业务→产品→技术。只引用其他批次已有身份；要改其他批次先回范围确认。来源核对留在会话预览/确认材料，不写正文证据段 — [知识证据](../../../semantics/schema/okf.md#来源核对)。
 3. **写实体**：再核来源与待写文件版本指纹后保存。授权删除时保留依据与依赖处置，不伪造删除后哈希。
 4. **同步 README**：遵 [readme-fill-spec.md](readme-fill-spec.md)。
 5. **归并前预检**：统一校验与导航专属检查；补核未执行身份检查与未闭合跨库关系。失败先修当前单元，不写导航。
 6. **归并**：按 [consolidation-spec.md](consolidation-spec.md) 预览并更新层根 INDEX 导航块。
 7. **终检与烤干**：完整模式结构校验 → [quality-checklist.md](quality-checklist.md) + 共享受众；收敛后停等动作。
 
-任一步部分失败：记录实际状态并停推；恢复只限能证明未被后续编辑的本轮差异 — [知识证据](../../../knowledge/knowledge-evidence.md)。
+任一步部分失败：记录实际状态并停推；恢复只限能证明未被后续编辑的本轮差异 — [知识证据](../../../semantics/schema/okf.md#来源核对)。
 
 ```bash
 bash "$SKILL_DIR/scripts/validate-extraction.sh" --entities-only --perspectives application
@@ -51,7 +51,7 @@ bash "$SKILL_DIR/scripts/validate-extraction.sh" --perspectives application
 
 ## 实体与章节交接
 
-遵守 [实体事实与章节摘要](../../../knowledge/knowledge-governance.md#实体事实与章节摘要)。收到 archive 交接时，读同一 TODO 的实体、依据、章节与 overview 行；独立核实证据与授权，不把 overview 候选当事实。失败时续写依赖状态，原 overview delta 留给 archive。
+遵守 [实体事实与章节摘要](../../../semantics/governance/governance.md#实体事实与章节摘要)。收到 archive 交接时，读同一 TODO 的实体、依据、章节与 overview 行；独立核实证据与授权，不把 overview 候选当事实。失败时续写依赖状态，原 overview delta 留给 archive。
 
 | 摘要状态 | 交接 |
 | --- | --- |
@@ -59,7 +59,7 @@ bash "$SKILL_DIR/scripts/validate-extraction.sh" --perspectives application
 | 只有既有章节摘要需修正，无待归档 overview | 交 docs-revise，不伪造 overview 条目 |
 | 未发现受影响摘要 | 报告已检查范围与依据，不新增空交接 |
 
-复用 [TODO 协议](../../../references/todo-protocol.md)：发起方登记，接手方续写同一项。交接不扩展写入授权。摘要未同步核验、用户未确认前不勾销整项。
+复用 [TODO 协议](../../../protocols/cycle/todo.md)：发起方登记，接手方续写同一项。交接不扩展写入授权。摘要未同步核验、用户未确认前不勾销整项。
 
 ## 交付
 

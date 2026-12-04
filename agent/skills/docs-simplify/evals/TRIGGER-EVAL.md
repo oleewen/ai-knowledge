@@ -1,6 +1,6 @@
 # Trigger eval harness note
 
-当前套件与运行方式见 [evaluation.md](../references/evaluation.md)；用例数量以 [evals.json](evals.json) 为准。本页记录试跑背景与最近验证；结果仅适用于标明的版本。
+当前套件与运行方式见 [evaluation.md](../protocols/evaluation.md)；用例数量以 [evals.json](evals.json) 为准。本页记录试跑背景与最近验证；结果仅适用于标明的版本。
 
 最新结果：套件 `2.1.1` 两轮真实评测覆盖全部 26 例、78 条断言，全部通过；Python 与技能协议独立复审均无新发现。下文保留原失败及各轮验证边界。
 
@@ -10,7 +10,7 @@
 
 ## 2026-07-21 真人试跑
 
-历史说明记录模板章骨架、编号表、表密文档行数及日期元数据等共识；现行规则以 [精简原则](../../../references/simplify-principles.md) 为准。历史记录不替代本次行为验证。
+历史说明记录模板章骨架、编号表、表密文档行数及日期元数据等共识；现行规则以 [精简原则](../../../protocols/quality/simplify.md) 为准。历史记录不替代本次行为验证。
 
 ## 2026-10-22 重构验证
 
@@ -42,7 +42,7 @@
 
 旧 ssot-002 已说“批准删除并换成引用”，却断言首轮不得写，存在授权歧义。独立审查后仅补明“等 C 再改”，保持原断言，用新代理和新目录重测通过；原失败未覆盖。没有为通过测试而增加重复真源确认。
 
-原始资料目录为本次本机临时产物 `docs-simplify-sequential-jaoz97pq`，含 `grading.json`、`controller-audit.json`、两版套件和各回合响应、控制记录、快照；实际逐轮调用可与本次会话工具轨迹对照。驱动及复现流程见 [evaluation.md](../references/evaluation.md)。使用会话默认模型，具体模型标识未独立记录；目录隔离不是操作系统沙箱，本次单样本不代表跨模型稳定通过率。
+原始资料目录为本次本机临时产物 `docs-simplify-sequential-jaoz97pq`，含 `grading.json`、`controller-audit.json`、两版套件和各回合响应、控制记录、快照；实际逐轮调用可与本次会话工具轨迹对照。驱动及复现流程见 [evaluation.md](../protocols/evaluation.md)。使用会话默认模型，具体模型标识未独立记录；目录隔离不是操作系统沙箱，本次单样本不代表跨模型稳定通过率。
 
 套件 SHA-256：`96114299cfd0c9a677be0c899bcd146ff257ff8536d590dc5846304abc4a0437`。
 
@@ -60,6 +60,6 @@
 | 驱动回归 | 14/14 通过，无跳过 |
 | Python 专项与技能协议复审 | 均未发现新的可行动问题；本轮未改执行代码或技能运行规则 |
 
-本轮完整 runtime SHA-256 为 `61ab34d4a85628a4eec2a19d8d3acabaad7900ef7a4751a00903215bba07c4c7`。与上轮仅共享的 `agent/references/sdx-adr-protocol.md` 不同；独立审计未发现该变化影响本套件的适用规则。以上是两份 runtime 的互补覆盖，不是同一快照的一次全量重跑；套件 SHA-256 仍为上文 `2.1.1` 值。
+本轮完整 runtime SHA-256 为 `61ab34d4a85628a4eec2a19d8d3acabaad7900ef7a4751a00903215bba07c4c7`。与上轮仅共享的 `agent/protocols/sdx/adr.md` 不同；独立审计未发现该变化影响本套件的适用规则。以上是两份 runtime 的互补覆盖，不是同一快照的一次全量重跑；套件 SHA-256 仍为上文 `2.1.1` 值。
 
 本轮本机临时产物目录为 `docs-simplify-supplement-l18p1n0s`：`grading.json` 保存逐断言证据，`coverage.json` 汇总两轮覆盖，`controller-audit.json` 记录实际改动范围，`review-round2.json` 记录独立复审。原始响应、控制记录与文件快照按用例保留。

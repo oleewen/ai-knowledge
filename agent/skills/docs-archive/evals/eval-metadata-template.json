@@ -6,6 +6,6 @@
   "purpose": "按 case_id 引用用例，记录评测用途；提示词、期望与断言只维护在 suite 中。",
   "executor_input": "仅含 eval_id、prompt、skill_path，不传期望或断言。",
   "grader_input": "含完整 case、response、grader_path。",
-  "result_contract": "../references/evaluation.md",
+  "result_contract": "../protocols/evaluation.md",
   "notes": "本文件是元数据模板，不是评分结果；不得作为 score --results 输入。真实结果由 run 生成，或按结果契约提供。"
 }

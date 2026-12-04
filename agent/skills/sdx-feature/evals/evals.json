@@ -2,7 +2,7 @@
   "skill_name": "sdx-feature",
   "version": "3.0.0",
   "description": "行为回归：检查路由、授权、文件差异、真实停点和业务约束，不以复述流程作为通过证据。",
-  "evaluation_guide": "../references/evaluation.md",
+  "evaluation_guide": "../protocols/evaluation.md",
   "compatibility": "保留既有 analysis-* ID 供历史关联；前缀不代表当前 category。修正用例后须重跑，旧结果不沿用。",
   "fixture_policy": "fixture 是输入规格，不是执行记录。先按 evaluation.md 在隔离目录准备真实文件和会话授权，再记录执行前后快照；未准备/未运行记 not-run。",
   "evals": [

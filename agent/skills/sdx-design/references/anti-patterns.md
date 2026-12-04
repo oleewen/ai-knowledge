@@ -8,5 +8,5 @@
 | 把 `F` 当作覆盖前文的整篇重写 | 按 [gates.md](gates.md) 处理批量补齐；全文修订须重新界定范围 |
 | 缺上游仍写成既定事实 | 按 [输入与缺口](workflow.md#输入与缺口) 停止或标注受限基线 |
 | 将实现契约拆成第二份正文 | 保持 [章节职责](core-concepts.md#章节职责)；§2 维护唯一正文 |
-| 要求旧 HTML gate、CONFIRMED 文件或写前 hook | 使用 [共享推进协议](../../../references/unit-cycle-protocol.md)，不恢复已移除的机制 |
+| 要求旧 HTML gate、CONFIRMED 文件或写前 hook | 使用 [共享推进协议](../../../protocols/cycle/unit-cycle.md)，不恢复已移除的机制 |
 | 只复述流程术语就视为验收通过 | 核对工具输出、实际修改范围和停止点，见 [评测契约](schemas.md) |

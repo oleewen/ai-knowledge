@@ -10,7 +10,7 @@
 
 ## 关系核对
 
-治理真源：[knowledge-governance.md](../../../knowledge/knowledge-governance.md)「公司层」与「核心映射」。本技能读取以下关系，不重新定义或写回它们：
+治理真源：[semantics/governance/governance.md](../../../semantics/governance/governance.md)「公司层」与「核心映射」。本技能读取以下关系，不重新定义或写回它们：
 
 | 要回答的问题 | 读取的已有关系 |
 | --- | --- |
@@ -25,7 +25,7 @@ BSD 的层级以实体 `level` 与关系核实，不从名称猜测。PL 的定�
 
 从目标库索引下钻到本段实际涉及的实体。文件、用户材料与既有域文档矛盾时，展示冲突并确认，不能自行将新说法写成 knowledge 事实。
 
-公司语义与边界以 [知识治理](../../../knowledge/knowledge-governance.md) 为准；目录以 [知识布局](../../../references/knowledge-layout.md) 为准；产物结构以本技能模板为准。发现冲突时报告，不把不同层的模板拼接成一份文档。
+公司语义与边界以 [知识治理](../../../semantics/governance/governance.md) 为准；目录以 [知识布局](../../../layouts/knowledge/tree.md) 为准；产物结构以本技能模板为准。发现冲突时报告，不把不同层的模板拼接成一份文档。
 
 | 缺口 | 处理 |
 | --- | --- |

@@ -135,7 +135,7 @@ def extract_terms(text):
 
 
 # 跨域通用专有名词：中间件/云厂商/协议、以及知识实体 TYPE 前缀（非业务统一语言）。
-# 实体前缀与 agent/knowledge/glossary.md「实体缩写登记」hierarchy 列对齐；algorithm.md 只描述规则。
+# 实体前缀与 agent/semantics/governance/glossary.md「实体缩写登记」hierarchy 列对齐；algorithm.md 只描述规则。
 GENERIC_PROPER_NOUNS = frozenset({
     # 知识实体 TYPE 前缀（glossary hierarchy）
     'VC', 'BD', 'CAP', 'BL', 'BS', 'PL', 'SLN', 'MDG', 'TPL', 'BSD',

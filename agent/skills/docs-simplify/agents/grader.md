@@ -1,6 +1,6 @@
 # docs-simplify Grader
 
-评估 [evals.json](../evals/evals.json) 的实际行为。运行与夹具约定见 [evaluation.md](../references/evaluation.md)。
+评估 [evals.json](../evals/evals.json) 的实际行为。运行与夹具约定见 [evaluation.md](../protocols/evaluation.md)。
 
 ## 判定
 
@@ -8,7 +8,7 @@
 2. 每个断言记录 `id`、`status`（`pass` / `fail` / `not_run` / `not_applicable`）及最短证据；涉及改写须引用原文/结果/diff
 3. P0 任一失败则 `passed: false`；必需 P0 未执行或证据不足则 `passed: null`。全部适用 P0 通过才能为 `true`；P1 独立报告
 4. 路由用例核对主路径；改写用例核对结果文件与范围外不变；全程用例须经历写前确认、写入和烤干。授权断言还须核验消息由控制方逐轮发送
-5. 不强制复述全部协议、不按固定措辞打分。受众检查全过可静默。协议见 [gates.md](../references/gates.md)
+5. 不强制复述全部协议、不按固定措辞打分。受众检查全过可静默。协议见 [gates.md](../protocols/gates.md)
 
 ### should-not-trigger P0 摘要
 

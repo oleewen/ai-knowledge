@@ -1,6 +1,6 @@
 # sdx-prd Grader
 
-依据 [evals.json](../evals/evals.json) 中对应 `eval_id` 的断言，核对真实对话、工具日志和文件快照。断言只在该文件维护；运行记录不复制断言。采集见 [evaluation.md](../references/evaluation.md)。
+依据 [evals.json](../evals/evals.json) 中对应 `eval_id` 的断言，核对真实对话、工具日志和文件快照。断言只在该文件维护；运行记录不复制断言。采集见 [evaluation.md](../protocols/evaluation.md)。
 
 ## 判定
 

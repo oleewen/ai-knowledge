@@ -6,9 +6,9 @@
 
 | 契约 | 用途 |
 | --- | --- |
-| [意图澄清](../../../references/intent-clarify.md) | 写前公共六项与授权 |
-| [单元推进](../../../references/unit-cycle-protocol.md) | `C/M/G/S/F`、批确认、前文保护、回改重开 |
-| [烤干](../../../references/grilling-skill.md) | 写后缺口检查与收敛 |
+| [意图澄清](../../../protocols/cycle/clarify.md) | 写前公共六项与授权 |
+| [单元推进](../../../protocols/cycle/unit-cycle.md) | `C/M/G/S/F`、批确认、前文保护、回改重开 |
+| [烤干](../../../protocols/cycle/grilling.md) | 写后缺口检查与收敛 |
 
 沿用用户对当前范围已明确的参数和授权；不因换工具或进入下一步而重复索取。
 
@@ -31,7 +31,7 @@
 | 范围变化或基线改变 | 重核受影响计划与授权 |
 | 清单流转 / 项内冲突 | 见 [合入规范 §6](merge-spec.md#6-逐项提问确认新增--更新) |
 
-`F` 依共享协议批确认剩余意图，不能默认采纳尚无决议的合入项；`S` 遵循[共享暂停契约](../../../references/unit-cycle-protocol.md#s暂停与恢复)。收敛后停等，不能自动换 target 或追加 source。
+`F` 依共享协议批确认剩余意图，不能默认采纳尚无决议的合入项；`S` 遵循[共享暂停契约](../../../protocols/cycle/unit-cycle.md#s暂停与恢复)。收敛后停等，不能自动换 target 或追加 source。
 
 ## 写后与失败
 

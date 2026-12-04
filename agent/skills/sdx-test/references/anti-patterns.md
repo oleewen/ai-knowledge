@@ -10,4 +10,4 @@
 | 在 TDD 中重写 API/DDL 或输出执行报告 | 追溯设计契约；区分测试设计与测试执行 |
 | 统计 TC 数量就认定覆盖达标 | 对照需求、接口、规则与影响面核查映射及预期结果 |
 | 将默认目标或结构校验通过写成实测结果 | 保留目标/设计状态，不伪造已执行或已通过 |
-| 要求旧 HTML gate、CONFIRMED 文件或写前 hook | 使用 [共享推进协议](../../../references/unit-cycle-protocol.md)，不恢复已移除机制 |
+| 要求旧 HTML gate、CONFIRMED 文件或写前 hook | 使用 [共享推进协议](../../../protocols/cycle/unit-cycle.md)，不恢复已移除机制 |

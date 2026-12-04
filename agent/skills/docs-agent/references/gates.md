@@ -6,9 +6,9 @@
 
 | 契约 | 用途 |
 | --- | --- |
-| [意图澄清](../../../references/intent-clarify.md) | 写前公共六项与授权 |
-| [单元推进](../../../references/unit-cycle-protocol.md) | `C/M/G/S/F`、批确认、前文保护、回改重开 |
-| [烤干](../../../references/grilling-skill.md) | 写后缺口检查与收敛 |
+| [意图澄清](../../../protocols/cycle/clarify.md) | 写前公共六项与授权 |
+| [单元推进](../../../protocols/cycle/unit-cycle.md) | `C/M/G/S/F`、批确认、前文保护、回改重开 |
+| [烤干](../../../protocols/cycle/grilling.md) | 写后缺口检查与收敛 |
 
 沿用用户对当前范围已明确的参数和授权；不因换工具或进入下一步而重复索取。
 

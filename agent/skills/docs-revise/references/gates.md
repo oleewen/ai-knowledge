@@ -6,9 +6,9 @@
 
 | 契约 | 用途 |
 | --- | --- |
-| [意图澄清](../../../references/intent-clarify.md) | 写前公共六项与授权 |
-| [单元推进](../../../references/unit-cycle-protocol.md) | `C/M/G/S/F`、批确认、前文保护、回改重开 |
-| [烤干](../../../references/grilling-skill.md) | 写后缺口检查与收敛 |
+| [意图澄清](../../../protocols/cycle/clarify.md) | 写前公共六项与授权 |
+| [单元推进](../../../protocols/cycle/unit-cycle.md) | `C/M/G/S/F`、批确认、前文保护、回改重开 |
+| [烤干](../../../protocols/cycle/grilling.md) | 写后缺口检查与收敛 |
 
 沿用用户对当前范围已明确的参数和授权；不因换工具或进入下一步而重复索取。
 
@@ -18,7 +18,7 @@
 
 - 写前确认覆盖目标、改动映射、语义边界、文件清单和关联策略。同一单元已确认授权不重复索要。
 - 用户改范围、改术语含义或增加写入文件时，更新意图清单并重新确认。
-- `S` 与恢复遵循[共享暂停契约](../../../references/unit-cycle-protocol.md#s暂停与恢复)。关联批次暂停不改变已确认主文件状态。
+- `S` 与恢复遵循[共享暂停契约](../../../protocols/cycle/unit-cycle.md#s暂停与恢复)。关联批次暂停不改变已确认主文件状态。
 
 ## 检索与写入
 

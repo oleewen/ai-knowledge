@@ -6,8 +6,8 @@
 
 只信以下契约：
 
-- 跨层：`agent/knowledge/knowledge-governance.md` 的层职责与聚焦摘要
-- 目标：同层 `knowledge/overview/NAME-overview.md` 表行和 `agent/references/knowledge-layout.md`
+- 跨层：`agent/semantics/governance/governance.md` 的层职责与聚焦摘要
+- 目标：同层 `knowledge/overview/NAME-overview.md` 表行和 `agent/layouts/knowledge/tree.md`
 - 源：槽位根 `README.md` 与槽位 `knowledge/` 入口
 
 不得从 overview 已有正文或槽位正文归纳职责；会话中的口头结论必须先写回约定契约路径。

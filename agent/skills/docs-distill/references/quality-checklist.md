@@ -2,7 +2,7 @@
 
 勾选壳；细则外链各 SSOT。
 
-共享受众维 A/B/C/E：[audience-and-language.md](../../../references/audience-and-language.md)。
+共享受众维 A/B/C/E：[protocols/quality/audience.md](../../../protocols/quality/audience.md)。
 
 ## 本技能受众差额
 
@@ -26,7 +26,7 @@
 - [ ] 模式为全量；未使用 `--since`；未写 `DISTILL-LOG`
 - [ ] 目标文件名和标题均已替换 `{NAME}`
 - [ ] 目标层全部表行已处理；无命中写 `—`
-- [ ] 第三列只保留 delta；覆盖与删除证据符合 [overview-spec](../../../knowledge/overview-spec.md#第三列增量语义)，全量写入符合 [federation-spec](federation-spec.md)
+- [ ] 第三列只保留 delta；覆盖与删除证据符合 [overview-spec](../../../semantics/schema/overview.md#第三列增量语义)，全量写入符合 [federation-spec](federation-spec.md)
 - [ ] 无 OpenAPI 全文、整段 DDL、槽位原文或来源脚注堆链
 
 ## 烤干

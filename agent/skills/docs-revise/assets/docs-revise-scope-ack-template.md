@@ -16,4 +16,4 @@
 1. **C**：确认意图并授权本单元写入。
 2. **M**：调整范围或改动。
 
-已确认的同一单元复用原确认；边界见 [gates.md](../references/gates.md)。
+已确认的同一单元复用原确认；边界见 [gates.md](../protocols/gates.md)。

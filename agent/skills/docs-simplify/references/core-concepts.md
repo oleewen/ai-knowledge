@@ -2,7 +2,7 @@
 
 ## 写作原则
 
-写作原则唯一真源：[simplify-principles.md](../../../references/simplify-principles.md)（A 结构 / B 简明 / C 真源）。本技能不另设文风规则；失误边界见 [anti-patterns.md](anti-patterns.md)。
+写作原则唯一真源：[protocols/quality/simplify.md](../../../protocols/quality/simplify.md)（A 结构 / B 简明 / C 真源）。本技能不另设文风规则；失误边界见 [anti-patterns.md](anti-patterns.md)。
 
 ## 单元形态
 

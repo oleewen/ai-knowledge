@@ -9,7 +9,7 @@ description: >
 
 # docs-simplify
 
-在确认范围内改善可读性，保留约束、例外和验收条件。写作原则 SSOT：[simplify-principles.md](../../references/simplify-principles.md)。
+在确认范围内改善可读性，保留约束、例外和验收条件。写作原则 SSOT：[protocols/quality/simplify.md](../../protocols/quality/simplify.md)。
 
 ## 边界
 
@@ -25,7 +25,7 @@ description: >
 
 1. [gates.md](references/gates.md) — 单元、追加字段、高风险停点
 2. [workflow.md](references/workflow.md) — 锁定 → 澄清 → 改写 → 烤干 → 扩批
-3. [core-concepts.md](references/core-concepts.md) · [simplify-principles](../../references/simplify-principles.md) · [scope 模板](assets/docs-simplify-scope-ack-template.md)
+3. [core-concepts.md](references/core-concepts.md) · [simplify-principles](../../protocols/quality/simplify.md) · [scope 模板](assets/docs-simplify-scope-ack-template.md)
 4. 验收 → [quality-checklist.md](references/quality-checklist.md)；异常 → [gotchas.md](references/gotchas.md)；误用 → [anti-patterns.md](references/anti-patterns.md)
 
 ## 最少输入 / 风险约束

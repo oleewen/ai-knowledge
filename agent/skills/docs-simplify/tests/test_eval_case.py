@@ -68,7 +68,7 @@ class EvalCaseTests(unittest.TestCase):
         self.assertTrue((skill / "assets" / "docs-simplify-scope-ack-template.md").is_file())
         for omitted in ("evals", "scripts", "tests", "agents", "references/evaluation.md"):
             self.assertFalse((skill / omitted).exists(), omitted)
-        self.assertTrue((skill.parent.parent / "references" / "unit-cycle-protocol.md").is_file())
+        self.assertTrue((skill.parent.parent / "references" / "protocols/cycle/unit-cycle.md").is_file())
         self.assertEqual((Path(packet["workdir"]) / "docs/guide.md").read_text(), "Original requirement.\n")
 
     def test_only_record_advances_and_repeated_next_is_idempotent(self):

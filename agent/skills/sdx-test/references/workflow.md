@@ -32,9 +32,9 @@
 ## 容器与当前段
 
 1. 参数收口后，按 [模板](../assets/tdd-template.md) 建立新稿元数据、六章与表头。来源与基线缺口先列入澄清清单，随已获确认的当前段或补记范围写入 §1。已有 TDD 原地修改，保留已确认正文。
-2. 按 [gates.md](gates.md) 与 [意图澄清契约](../../../references/intent-clarify.md) 确认当前段；骨架不代替正文写前确认。
+2. 按 [gates.md](gates.md) 与 [意图澄清契约](../../../protocols/cycle/clarify.md) 确认当前段；骨架不代替正文写前确认。
 3. 按 [core-concepts.md](core-concepts.md) 写入。若存在两条以上真实测试策略，比较成本、覆盖与风险后确认选择，不为凑数量虚构方案。
-4. 写后按下表烤干。动作、`F` 批确认、语义停问和前文重开遵循 [单元推进协议](../../../references/unit-cycle-protocol.md)。
+4. 写后按下表烤干。动作、`F` 批确认、语义停问和前文重开遵循 [单元推进协议](../../../protocols/cycle/unit-cycle.md)。
 
 ## 写后默认表
 
@@ -42,7 +42,7 @@
 | --- | --- | --- |
 | 章节、用例组、异常组、回归块、进出标准、数据/环境块 | 必须自动烤干，含 [受众质检](quality-checklist.md#受众要点) A/B/C/E | 测试范围、预期行为、优先级、回归边界、环境/数据约束、进出标准或上游前提需变更 |
 
-按 [grilling-skill.md](../../../references/grilling-skill.md) 检查缺口；修订后执行协议内 simplify 遍。收敛后给 `C/M/G/F` 等待选择。
+按 [protocols/cycle/grilling.md](../../../protocols/cycle/grilling.md) 检查缺口；修订后执行协议内 simplify 遍。收敛后给 `C/M/G/F` 等待选择。
 
 ## 收口
 

@@ -32,12 +32,12 @@ RUNTIME_FILES = (
     "references/core-concepts.md", "references/gotchas.md",
     "references/anti-patterns.md", "references/quality-checklist.md",
     "references/links-and-index.md",
-    "../../references/intent-clarify.md", "../../references/unit-cycle-protocol.md",
-    "../../references/grilling-skill.md", "../../references/audience-and-language.md",
-    "../../references/workflow-routing.md", "../../references/todo-protocol.md",
-    "../../knowledge/knowledge-governance.md",
-    "../../knowledge/entity-relations.md", "../../knowledge/knowledge-reference-rules.md",
-    "../../knowledge/federation-config.md", "../../knowledge/overview-spec.md",
+    "../../protocols/cycle/clarify.md", "../../protocols/cycle/unit-cycle.md",
+    "../../protocols/cycle/grilling.md", "../../protocols/quality/audience.md",
+    "../../protocols/routing/skills.md", "../../protocols/cycle/todo.md",
+    "../../semantics/governance/governance.md",
+    "../../semantics/schema/relations.md", "../../semantics/linking/federation.md",
+    "../../semantics/linking/federation.md", "../../semantics/schema/overview.md",
 )
 CONFIG = (
     'approval_policy="never"', "project_doc_max_bytes=0",

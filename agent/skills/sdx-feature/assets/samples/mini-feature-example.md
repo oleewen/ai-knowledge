@@ -31,7 +31,7 @@
 
 - **§6.3**：契约级线索集中并标「待研发确认」。
 - **§6.4**：与
-  [../../references/quality-checklist.md](../../references/quality-checklist.md)
+  [../../protocols/quality-checklist.md](../../protocols/quality-checklist.md)
   逐项对照勾选。
 
 ```yaml

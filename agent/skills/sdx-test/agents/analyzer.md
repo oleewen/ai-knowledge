@@ -1,6 +1,6 @@
 # sdx-test 失败分析
 
-从可观察行为定位根因；准备与记录格式见 [evaluation.md](../references/evaluation.md)。
+从可观察行为定位根因；准备与记录格式见 [evaluation.md](../protocols/evaluation.md)。
 
 ## 输入与分类
 

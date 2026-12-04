@@ -1,6 +1,6 @@
 # PRD 质量验收
 
-逐章通过标准唯一维护在 [prd-template.md §11.3](../assets/prd-template.md#113-质量自查表-self-check)。生成或重写 §11.3 时保留全部验收项及标准正文，检查结论另附其后，不用执行摘要替换标准。仅达标项勾选；合并项中任一必需条件待补充、待澄清或未检查，整项保持未勾选。受众要点并入本节（无独立 audience 副本）。公共检查维：[受众与语言](../../../references/audience-and-language.md)。
+逐章通过标准唯一维护在 [prd-template.md §11.3](../assets/prd-template.md#113-质量自查表-self-check)。生成或重写 §11.3 时保留全部验收项及标准正文，检查结论另附其后，不用执行摘要替换标准。仅达标项勾选；合并项中任一必需条件待补充、待澄清或未检查，整项保持未勾选。受众要点并入本节（无独立 audience 副本）。公共检查维：[受众与语言](../../../protocols/quality/audience.md)。
 
 「与上游一致」不等于「内容已明确」。例如 §1 的成功指标或 Growth/Vision 范围仍待确认时，即使如实沿用 FEATURE，也不能勾选 §1。
 

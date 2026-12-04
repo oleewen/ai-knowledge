@@ -56,7 +56,7 @@ original_bytes_backup() {
   mkdir -p "$DOCS_DIR/nested/deeper" "$CASE_ROOT/original/nested/deeper"
   printf '# README without links\r\n' >"$DOCS_DIR/README.md"
   printf '# Local\r\nagent/skills/docs-upgrade  \r\n' >"$DOCS_DIR/local-only.md"
-  printf '%s\n' 'Read ../../agent/knowledge/glossary.md' >"$DOCS_DIR/nested/deeper/link.txt"
+  printf '%s\n' 'Read ../../agent/semantics/governance/glossary.md' >"$DOCS_DIR/nested/deeper/link.txt"
   printf '# Local Design\r\n\r\n## Policy\r\nOriginal bytes  \r\n' >"$DOCS_DIR/DESIGN.md"
   printf '%s\n' '# Meta Design' '## Policy' 'agent/rules/design/design-guidelines.md' >"$META_DOCS/DESIGN.md"
   printf '%s\n' '# New scaffold' >"$META_DOCS/new.md"
@@ -74,7 +74,7 @@ original_bytes_backup() {
   assert_file_not_exists "$backup/new.md"
   assert_contains 'Agent 路径' "$DOCS_DIR/README.md"
   assert_contains '.agents/skills/docs-upgrade' "$DOCS_DIR/local-only.md"
-  assert_contains '../../.agents/knowledge/glossary.md' "$DOCS_DIR/nested/deeper/link.txt"
+  assert_contains '../../.agents/semantics/governance/glossary.md' "$DOCS_DIR/nested/deeper/link.txt"
   assert_not_contains '../../agent/' "$DOCS_DIR/nested/deeper/link.txt"
   assert_contains '# Meta Design' "$DOCS_DIR/DESIGN.md"
 }

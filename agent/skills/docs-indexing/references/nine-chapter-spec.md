@@ -90,5 +90,5 @@
 - 条目说明职责和定位，删除空话
 - 表格优先，图用 Mermaid
 - 路径展示按仓库约定；Markdown 链接须从指南位置正确解析
-- `{DOC_DIR}/INDEX-GUIDE.md` 只链接同一文档根下的 `knowledge/**`。knowledge 外文档不写链接、路径字面量或转写。见 [层根索引引用](../../../knowledge/knowledge-reference-rules.md#层根索引引用)
+- `{DOC_DIR}/INDEX-GUIDE.md` 只链接同一文档根下的 `knowledge/**`。knowledge 外文档不写链接、路径字面量或转写。见 [层根索引引用](../../../semantics/linking/federation.md#层根索引引用)
 - 未覆盖：`[未索引]` + 原因

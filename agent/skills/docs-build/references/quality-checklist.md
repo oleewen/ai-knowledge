@@ -1,8 +1,8 @@
 # docs-build 验收清单
 
-勾选壳；细则外链各 SSOT。统一口径：[knowledge-validation.md](../../../knowledge/knowledge-validation.md)。工具尚未统一实现，不能仅凭退出码宣称收敛。
+勾选壳；细则外链各 SSOT。统一口径：[semantics/quality/validation.md](../../../semantics/quality/validation.md)。工具尚未统一实现，不能仅凭退出码宣称收敛。
 
-共享受众维 A/B/C/E：[audience-and-language.md](../../../references/audience-and-language.md)。
+共享受众维 A/B/C/E：[protocols/quality/audience.md](../../../protocols/quality/audience.md)。
 
 ## 本技能受众差额
 
@@ -18,7 +18,7 @@
 
 - [ ] 主 INDEX、DOC_DIR、知识层与当前单元已明确；写前确认覆盖实际变更
 - [ ] 模板/示例与业务实体已区分；规则基线、源快照、身份上下文和范围完整性可定位
-- [ ] 写前授权覆盖实际实体/README/INDEX 路径；来源用确认材料/会话预览核对 — [知识证据](../../../knowledge/knowledge-evidence.md)
+- [ ] 写前授权覆盖实际实体/README/INDEX 路径；来源用确认材料/会话预览核对 — [知识证据](../../../semantics/schema/okf.md#来源核对)
 - [ ] 每个 ID 有已读来源；达到选定置信度；缺父级或来源不足的候选未落正式实体
 - [ ] 只写本层实体；Profile、命名及路径遵各自真源
 - [ ] 增量保留有效人工内容；旧 ID 未擅自重命名或删除

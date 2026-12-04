@@ -6,10 +6,10 @@
 
 | 契约 | 用途 |
 | --- | --- |
-| [意图澄清](../../../references/intent-clarify.md) | 写前公共六项与授权 |
-| [单元推进](../../../references/unit-cycle-protocol.md) | `C/M/G/S/F`、批确认、前文保护、回改重开 |
-| [烤干](../../../references/grilling-skill.md) | 写后缺口检查与收敛 |
-| [精简原则](../../../references/simplify-principles.md) | 写作与去重口径 |
+| [意图澄清](../../../protocols/cycle/clarify.md) | 写前公共六项与授权 |
+| [单元推进](../../../protocols/cycle/unit-cycle.md) | `C/M/G/S/F`、批确认、前文保护、回改重开 |
+| [烤干](../../../protocols/cycle/grilling.md) | 写后缺口检查与收敛 |
+| [精简原则](../../../protocols/quality/simplify.md) | 写作与去重口径 |
 
 沿用用户对当前范围已明确的参数和授权；不因换工具或进入下一步而重复索取。
 
@@ -17,7 +17,7 @@
 
 一个文件、文件内已确认 hunk，或用户明确确认的多文件批次。批次作为一个单元，不拆成逐文件重复确认；批次外文件属于下一单元。
 
-`S` 与恢复遵循[共享暂停契约](../../../references/unit-cycle-protocol.md#s暂停与恢复)；扩批须作为新单元另行确认。
+`S` 与恢复遵循[共享暂停契约](../../../protocols/cycle/unit-cycle.md#s暂停与恢复)；扩批须作为新单元另行确认。
 
 ## 写前追加字段
 

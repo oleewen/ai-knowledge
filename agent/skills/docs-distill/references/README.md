@@ -12,4 +12,4 @@
 | [gotchas.md](gotchas.md) | 症状排障 |
 | [anti-patterns.md](anti-patterns.md) | 分流误用 |
 | [evaluation.md](evaluation.md) | 如何跑 evals / 脚本回归 |
-| 共用增量语义 | [overview-spec.md](../../../knowledge/overview-spec.md#第三列增量语义) |
+| 共用增量语义 | [semantics/schema/overview.md](../../../semantics/schema/overview.md#第三列增量语义) |

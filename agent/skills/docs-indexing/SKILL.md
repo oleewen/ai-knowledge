@@ -38,4 +38,4 @@ description: >
 
 ## 评测 / 脚本
 
-运行时：`scripts/indexing.sh` 等。维护：聚合 `--suite docs-indexing`（`tests/test_run_suite.sh`：cases + unittest）。判分 [grader.md](agents/grader.md)；用例 [evals.json](evals/evals.json)。SKILL 骨架 SSOT：[skill-skeleton.md](../../references/skill-skeleton.md)。
+运行时：`scripts/indexing.sh` 等。维护：聚合 `--suite docs-indexing`（`tests/test_run_suite.sh`：cases + unittest）。判分 [grader.md](agents/grader.md)；用例 [evals.json](evals/evals.json)。SKILL 骨架 SSOT：[skill-skeleton.md](../../layouts/skills/skill-md.md)。

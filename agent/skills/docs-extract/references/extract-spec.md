@@ -1,6 +1,6 @@
 # docs-extract 提炼规范
 
-本文件定义来源解析与提炼规则；执行时机见 [workflow.md](workflow.md)，路径与表行见 [knowledge-layout.md](../../../references/knowledge-layout.md)。
+本文件定义来源解析与提炼规则；执行时机见 [workflow.md](workflow.md)，路径与表行见 [layouts/knowledge/tree.md](../../../layouts/knowledge/tree.md)。
 
 ## 关键词附录格式
 
@@ -45,7 +45,7 @@ keywords:
 
 ## 提炼写入
 
-共享规则：[overview 增量语义](../../../knowledge/overview-spec.md#第三列增量语义)。extract 按命中批次处理，本节仅定义筛选后的写入方式。
+共享规则：[overview 增量语义](../../../semantics/schema/overview.md#第三列增量语义)。extract 按命中批次处理，本节仅定义筛选后的写入方式。
 
 1. 读命中行的「应填内容 + 产出建议」，按共用契约核实覆盖关系；正文不可读时保留待核实状态，不生成可执行 delta。
 2. 跳过已覆盖候选，仅提炼新 delta。无命中或无新 delta 时保留第三列原样，不以 `—` 清空旧待归档内容。

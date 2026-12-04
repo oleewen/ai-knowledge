@@ -6,9 +6,9 @@
 
 | 契约 | 用途 |
 | --- | --- |
-| [意图澄清](../../../references/intent-clarify.md) | 写前公共六项与授权；本技能以确认书承载 |
-| [单元推进](../../../references/unit-cycle-protocol.md) | `C/M/G/S/F`、批确认、前文保护、回改重开 |
-| [烤干](../../../references/grilling-skill.md) | 写后缺口检查与收敛 |
+| [意图澄清](../../../protocols/cycle/clarify.md) | 写前公共六项与授权；本技能以确认书承载 |
+| [单元推进](../../../protocols/cycle/unit-cycle.md) | `C/M/G/S/F`、批确认、前文保护、回改重开 |
+| [烤干](../../../protocols/cycle/grilling.md) | 写后缺口检查与收敛 |
 
 沿用用户对当前范围已明确的参数和授权；不因换工具或进入下一步而重复索取。
 
@@ -20,7 +20,7 @@
 
 确认书必须承载公共六项，并追加来源、目标、映射、冲突策略、overview 回写策略和方案推荐。**确认书 = 写前意图澄清**。未获写前 `C`，不得写目标或回写 overview。
 
-原始材料只读；overview 仅可回写确认书允许的行。归档正文写入范围限于确认书、目标章节和这些 overview 行。依据见 [知识证据](../../../knowledge/knowledge-evidence.md)。交接按 TODO 协议记录，不扩写实体或其他业务正文。
+原始材料只读；overview 仅可回写确认书允许的行。归档正文写入范围限于确认书、目标章节和这些 overview 行。依据见 [知识证据](../../../semantics/schema/okf.md#来源核对)。交接按 TODO 协议记录，不扩写实体或其他业务正文。
 
 冲突必须已解决，或用户明确认可保留待确认状态及其影响；仅标注「待确认」不能通过验收。
 
