@@ -150,7 +150,7 @@ flowchart TD
 | Agent 安装 | [agent-install.sh](agent/skills/agent-install/scripts/agent-install.sh) | Agent 实体树写入家目录 `.agents`；`--target` 决定 IDE 链接位置；推断工作区与全局值冲突时，实跑在写入前停止 |
 | 知识库初始化 | [docs-install.sh](agent/skills/docs-install/scripts/docs-install.sh) | `knowledge` 安装模板；`config` 只重写配置；不向目标复制建联脚本 |
 | 联邦维护 | [docs-link.sh](agent/skills/docs-link/scripts/docs-link.sh) | `--link`、`--unlink`、`--check`、`--repair`；不承担 Git 内容更新 |
-| 模板升级 | [docs-upgrade.sh](agent/skills/docs-upgrade/scripts/docs-upgrade.sh) | 整树升级按版本/发布快照比较；指定路径对齐由 Agent 按 Skill 处理 |
+| 模板升级 | [docs-upgrade.sh](agent/skills/docs-upgrade/scripts/docs-upgrade.sh) | 整树升级按版本/发布快照比较；已有真实体生成同类型样例映射；指定路径对齐由 Agent 按 Skill 处理 |
 | 版本发布 | [docs-publish/SKILL.md](agent/skills/docs-publish/SKILL.md) | 四层版本、发布预览与确认后的 Git 发布链 |
 | 九章索引辅助 | [indexing.sh](agent/skills/docs-indexing/scripts/indexing.sh) | 只枚举 `DOC_DIR` 候选；`--output` 不改变扫描根；不代替正文阅读 |
 | 锚点读写 | [indexing_log.py](agent/skills/docs-indexing/scripts/indexing_log.py) | `read-baseline` / `write-anchor`；仅正文验证成功后推进锚点 |
@@ -230,7 +230,7 @@ flowchart LR
 | 知识建联 | `docs-link` 双边登记及槽位维护；内容更新遵循各仓 Git 工作流 |
 | 内容归档 | 非槽位来源用 `docs-extract`；下级槽位用 `docs-distill`；核实 overview 后由 `docs-archive` 写目标章节 |
 | 实体与索引 | `docs-build` 管实体和第四章导航；`docs-indexing` 管九章指南；`docs-okf` 管目录索引和可视化 |
-| 模板更新 | `docs-upgrade` 按模板结构保留业务正文，根级 `DESIGN.md` 为整文件覆盖特例；重填、未落位处置与校核完成后才推进版本；发布由 `docs-publish` 管理 |
+| 模板更新 | `docs-upgrade` 按模板结构保留业务正文，已有真实体按同类型样例迁移 Profile，根级 `DESIGN.md` 为整文件覆盖特例；重填、实体阻断/未落位处置与校核完成后才推进版本；发布由 `docs-publish` 管理 |
 | 生态技能更新 | `skill-upgrade` 更新有源生态 skills；本仓 Agent 树更新归 `agent-install` |
 
 ### 5.3 业务规则（协作）

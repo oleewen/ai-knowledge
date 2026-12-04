@@ -127,7 +127,7 @@ python3 -B /path/to/agent/scripts/tools/upgrade-compat.py --doc /workspace/consu
 python3 -B /path/to/agent/scripts/tools/upgrade-compat.py --doc /workspace/consumer/docs --assessment /path/to/assessment.json
 ```
 
-诊断允许 INCOMPLETE 返回零；最终严格检查仅 `can_advance_version: true` 返回零。评估须提供已核实旧基线、影响范围与模板完成记录；来源身份快捷门禁已废止。升级入口见[升级入口](../skills/docs-upgrade/references/workflow.md#兼容检查入口)。工具不执行业务实体迁移、不推进版本。相关自动化回归见 `knowledge-validation` / `okf` / `docs-okf` / `docs-build` 套件；这不替代技能行为评测或真实消费环境验收。
+诊断允许 INCOMPLETE 返回零；最终严格检查仅 `can_advance_version: true` 返回零。评估须提供已核实旧基线、影响范围与模板完成记录；来源身份快捷门禁已废止。升级入口见[升级入口](../skills/docs-upgrade/references/workflow.md#兼容检查入口)。工具只生成实体样例映射，不执行业务实体迁移、不推进版本。相关自动化回归见 `knowledge-validation` / `okf` / `docs-okf` / `docs-build` 套件；这不替代技能行为评测或真实消费环境验收。
 
 ## 隔离行为评测
 

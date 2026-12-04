@@ -20,7 +20,7 @@
 | ---- | ---- | ---- |
 | 安装与升级 | `/agent-install` | 整棵 Agent 树；`--agents`/`--target`/`--scope`；默认 dry-run；轻流程 |
 | 安装与升级 | `/docs-install` | 知识库同步 + `.docsconfig`；`--target`/`--scope`/`--type`/`--mode`；默认 dry-run；轻流程 |
-| 安装与升级 | `/docs-upgrade` | 读 `.docsconfig` + `type: meta` 对齐最新元库结构；正文保本库；H2至H6 元库结构重填；未落位 C 后三档（批量文件/单文件批量/逐项并入）；指定路径强制对齐（与整树互斥）；禁清空式 install |
+| 安装与升级 | `/docs-upgrade` | 读 `.docsconfig` + `type: meta` 对齐最新元库结构；正文保本库；H2至H6 重填；已有真实体按同类型 `*-EXAMPLE*` 迁移 Profile，脚本只产映射；未落位 C 后三档；指定路径强制对齐（与整树互斥）；禁清空式 install |
 | 安装与升级 | `/docs-publish` | 按四层 DESIGN 版本规则生成 `yyyy.MM.dd`；记录 `docs-publish` Git 提交；rebase、推送、快进合并 main，并创建下一 feature 分支 |
 | 安装与升级 | `/skill-upgrade` | 生态 skills 追新（`npx skills update`）；无源经确认走 find-skills 补源；本仓 Agent 树 → `/agent-install`；轻流程 |
 | 知识生成与构建 | `/docs-indexing` | 参数 `mode/depth/output/since`；产出九章 `INDEX-GUIDE.md` + `INDEX-GUIDE` 增量锚点注释（须列完整仓库根相对路径） |
