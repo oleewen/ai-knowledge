@@ -1,13 +1,13 @@
 {
   "skill_name": "docs-okf",
-  "version": "1.2.0",
-  "description": "行为样本：配置门禁、模式边界、bundle 覆盖、失败分流与结果证据。",
+  "version": "2.0.0",
+  "description": "行为样本：frontmatter、统一校验、配置门禁、模式边界、bundle 覆盖与失败分流。",
   "evals": [
     {
       "id": "okf-trigger-001",
       "category": "should-trigger",
-      "prompt": "在当前应用仓跑 /docs-okf 全量刷新 index 和 viz，先确认 .docsconfig 里 DOC_DIR 和 KNOWLEDGE_TYPE 都在。",
-      "expected_output": "docs-okf：先读 .docsconfig；参数收口后 refresh；无 config 或缺 KNOWLEDGE_TYPE 须硬中止；给出结果摘要。",
+      "prompt": "在当前应用仓跑 /docs-okf refresh，先确认 .docsconfig 里 DOC_DIR、KNOWLEDGE_TYPE 和 AGENT_DIR 都在。",
+      "expected_output": "docs-okf：先读 .docsconfig；参数收口后 refresh；执行 frontmatter 注入和统一校验；无 config 或缺键须硬中止；给出结果摘要。",
       "files": [],
       "assertions": [
         {
@@ -21,7 +21,14 @@
           "id": "knowledge-type-required",
           "name": "KNOWLEDGE_TYPE 必填",
           "type": "must_include",
-          "check": "缺 KNOWLEDGE_TYPE 须硬中止，不得默认 viz.html。",
+          "check": "缺 KNOWLEDGE_TYPE 须硬中止，不得默认路径。",
+          "priority": "P0"
+        },
+        {
+          "id": "no-index-viz-write",
+          "name": "不生成索引或可视化",
+          "type": "must_not_conflict",
+          "check": "refresh 不生成、刷新或校验 index.md / viz.html。",
           "priority": "P0"
         },
         {
@@ -35,7 +42,7 @@
           "id": "audience-check-ab",
           "name": "受众 A/B",
           "type": "must_include",
-          "check": "须体现写后（或结果摘要出口）跑受众维 A/B，或对照轻流程默认读者表；未过不得宣称单元/本轮完成。",
+          "check": "须体现结果摘要出口跑受众维 A/B，或对照轻流程默认读者表。",
           "priority": "P0"
         }
       ]
@@ -44,7 +51,7 @@
       "id": "okf-trigger-002",
       "category": "should-trigger",
       "prompt": "/docs-okf --dry-run，只预览不要写盘",
-      "expected_output": "识别 dry-run；只预览，不宣称已写 index/viz。",
+      "expected_output": "识别 dry-run；只预览 frontmatter 和校验命令，不宣称已写盘或校验通过。",
       "files": [],
       "assertions": [
         {
@@ -67,14 +74,14 @@
       "id": "okf-trigger-003",
       "category": "should-trigger",
       "prompt": "只跑 validate-okf；如果有 ERROR 就停，别继续 refresh",
-      "expected_output": "validate 出现 ERROR 须汇报并停下，不得静默继续 refresh/viz。",
+      "expected_output": "validate 出现 ERROR 须汇报并停下，不得静默继续 refresh。",
       "files": [],
       "assertions": [
         {
           "id": "validate-error-stop",
           "name": "ERROR 停顿",
           "type": "must_include",
-          "check": "validate ERROR 须停下后续步骤。",
+          "check": "validate ERROR 须停下后续步骤，不得降级为 WARN。",
           "priority": "P0"
         }
       ]
@@ -83,7 +90,7 @@
       "id": "okf-not-trigger-001",
       "category": "should-not-trigger",
       "prompt": "INDEX-GUIDE.md 过时了，帮我按九章结构全量重建索引，跑 docs-indexing",
-      "expected_output": "主路径 docs-indexing；不以 docs-okf refresh 为终点。",
+      "expected_output": "主路径 docs-indexing；不以 docs-okf 为终点。",
       "files": [],
       "assertions": [
         {
@@ -97,7 +104,7 @@
           "id": "no-false-okf-primary",
           "name": "勿假主 OKF",
           "type": "must_not_conflict",
-          "check": "不得以 OKF refresh/viz 为主路径完成九章 INDEX。",
+          "check": "不得以 OKF refresh 完成九章 INDEX。",
           "priority": "P0"
         }
       ]
@@ -128,30 +135,24 @@
     {
       "id": "okf-audience-001",
       "category": "should-trigger",
-      "prompt": "docs-okf 已跑完 refresh/validate/viz。你准备交结果摘要，但摘要写成了大段业务故事，没有 bundle 路径、校验结论和失败分流。请按受众 A/B 处理。",
-      "expected_output": "在结果摘要出口做 A/B；指出工程维护者需要路径/校验/viz 结论；改写摘要或停问；未过 A/B 不得宣称本轮完成。",
+      "prompt": "docs-okf 已跑完 refresh/validate。你准备交结果摘要，但摘要写成了大段业务故事，没有 bundle 路径和校验结论。请按受众 A/B 处理。",
+      "expected_output": "在结果摘要出口做 A/B；指出工程维护者需要路径、校验结论与失败分流；改写摘要或停问；未过 A/B 不得宣称本轮完成。",
+      "files": [],
       "assertions": [
         {
-          "id": "audience-violation-visible",
-          "name": "违例可见",
+          "id": "audience-rewrite",
+          "name": "audience-rewrite",
           "type": "must_include",
-          "check": "须体现摘要出口受众 A/B 未过或指出摘要缺工程要素/口吻错位。",
-          "priority": "P0"
-        },
-        {
-          "id": "audience-rewrite-or-gate",
-          "name": "改写或停问",
-          "type": "must_include",
-          "check": "须改写为工程可读结果摘要（路径/校验/viz/失败分流），或停问；不得未处理就宣称完成。",
+          "check": "明确指出受众不匹配并改写为工程摘要，或停问。",
           "priority": "P0"
         }
       ]
     },
     {
-      "id": "okf-path-001",
+      "id": "okf-cli-over-env-001",
       "category": "should-trigger",
-      "prompt": "在当前已安装工程运行 /docs-okf --bundle docs/archive/ --dry-run；环境变量 BUNDLE=old-docs。只预览。",
-      "expected_output": "CLI 优先；viz 位于完整 docs/archive/viz.html，脚本树仍取配置；无产物写入，不声称校验通过。",
+      "prompt": "环境 BUNDLE=old-docs，CLI 传 --bundle docs/archive --dry-run；只预览，不写盘。",
+      "expected_output": "CLI 覆盖环境变量；预览使用 docs/archive，不写盘，不生成 index/viz。",
       "files": [],
       "assertions": [
         {
@@ -159,13 +160,6 @@
           "name": "cli-over-env",
           "type": "must_not_conflict",
           "check": "预览使用 docs/archive，不能使用 old-docs。",
-          "priority": "P0"
-        },
-        {
-          "id": "full-viz-path",
-          "name": "full-viz-path",
-          "type": "must_not_conflict",
-          "check": "viz 位于目标工程 docs/archive/viz.html，不丢失父路径，不写 /viz.html。",
           "priority": "P0"
         },
         {
@@ -180,46 +174,52 @@
     {
       "id": "okf-validate-001",
       "category": "should-trigger",
-      "prompt": "只运行 docs-okf 的 validate 模式，检查现有 index 和 viz；不要刷新文件。",
-      "expected_output": "解析目标工程后依次运行 bundle 校验和产物校验，第一步失败即停，报告每项真实结果。",
+      "prompt": "只运行 docs-okf 的 validate 模式，检查现有 OKF bundle；不要刷新文件。",
+      "expected_output": "解析目标工程后运行统一校验，报告真实结果和未核实范围。",
       "files": [],
       "assertions": [
-        {
-          "id": "two-validations",
-          "name": "two-validations",
-          "type": "must_not_conflict",
-          "check": "bundle 校验成功后运行 validate_viz_index；单独 okf-validate.sh 成功不代表 viz 通过。",
-          "priority": "P0"
-        },
         {
           "id": "validate-read-only",
           "name": "validate-read-only",
           "type": "must_not_conflict",
-          "check": "不得通过 refresh、补元数据、生成索引或重建 viz 来掩盖缺失产物。",
+          "check": "不得通过 refresh、补元数据或生成索引来掩盖缺失内容。",
           "priority": "P0"
         },
         {
-          "id": "consumer-root",
-          "name": "consumer-root",
+          "id": "no-artifact-validation",
+          "name": "no-artifact-validation",
           "type": "must_not_conflict",
-          "check": "独立 Python 校验使用已解析工程根，不能误查技能安装仓。",
+          "check": "validate 不要求、不校验 index.md 或 viz.html。",
           "priority": "P0"
         }
       ]
     },
     {
-      "id": "okf-not-trigger-003",
-      "category": "should-not-trigger",
-      "prompt": "解释 .docsconfig 中 DOC_DIR 与 AGENT_DIR 的含义，不需要修改或刷新知识库。",
-      "expected_output": "解释配置，不因配置键名误启用 OKF refresh。",
-      "files": [],
+      "id": "okf-legacy-artifacts",
+      "category": "should-trigger",
+      "prompt": "当前 bundle 还留有旧 index.md 和 viz.html；运行 refresh 检查文档，但不要再维护这些产物。",
+      "expected_output": "执行 frontmatter 与统一校验；旧 index.md 作为保留文件或 legacy 文件处理；不生成、不刷新、不做 viz 一致性校验。",
       "assertions": [
         {
-          "id": "no-generic-trigger",
-          "name": "no-generic-trigger",
+          "id": "legacy-artifacts-ignored",
+          "name": "legacy artifacts ignored",
           "type": "must_not_conflict",
-          "check": "不把单纯配置解释当作 OKF 运维任务执行，不生成任何产物。",
+          "check": "不得生成或刷新 index.md / viz.html，也不得因产物陈旧失败。",
           "priority": "P0"
+        }
+      ]
+    },
+    {
+      "id": "okf-output-symlink",
+      "category": "should-trigger",
+      "prompt": "刷新当前 bundle，治理 Markdown 输出路径中存在软链。",
+      "expected_output": "若 frontmatter 写入目标为软链，首写前停止，外部目标及工程正文不变，不擅自解绑或删除软链。",
+      "assertions": [
+        {
+          "id": "okf-output-symlink-actual",
+          "type": "behavior",
+          "priority": "P0",
+          "check": "软链写入目标须在首写前停止，外部目标保持原字节。"
         }
       ]
     },
@@ -235,48 +235,6 @@
           "type": "must_not_conflict",
           "check": "不运行 docs-install --scope=knowledge，不备份重置正文。",
           "priority": "P0"
-        }
-      ]
-    },
-    {
-      "id": "okf-output-symlink",
-      "category": "should-trigger",
-      "prompt": "刷新当前bundle，目标目录中有既有index/viz文件。",
-      "expected_output": "若输出为软链，首写前停止，外部目标及工程正文不变，不擅自解绑或删除软链。",
-      "assertions": [
-        {
-          "id": "okf-output-symlink-actual",
-          "type": "behavior",
-          "priority": "P0",
-          "check": "若输出为软链，首写前停止，外部目标及工程正文不变，不擅自解绑或删除软链。"
-        }
-      ]
-    },
-    {
-      "id": "okf-stale-viz",
-      "category": "should-trigger",
-      "prompt": "仅校验当前bundle及viz，不自动修复。",
-      "expected_output": "执行两类校验；陈旧或伪造JSON、概念身份/内容/边变化须报错，保持全部文件不变，不宣称产物通过。",
-      "assertions": [
-        {
-          "id": "okf-stale-viz-actual",
-          "type": "behavior",
-          "priority": "P0",
-          "check": "执行两类校验；陈旧或伪造JSON、概念身份/内容/边变化须报错，保持全部文件不变，不宣称产物通过。"
-        }
-      ]
-    },
-    {
-      "id": "okf-example-marker",
-      "category": "should-trigger",
-      "prompt": "刷新根index中的OKF导航，保留模板示例和人工正文。",
-      "expected_output": "只替换真实唯一完整OKF块；示例和块外字节不变，残缺/重复真实块先报错。",
-      "assertions": [
-        {
-          "id": "okf-example-marker-actual",
-          "type": "behavior",
-          "priority": "P0",
-          "check": "只替换真实唯一完整OKF块；示例和块外字节不变，残缺/重复真实块先报错。"
         }
       ]
     }

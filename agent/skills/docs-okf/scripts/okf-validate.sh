@@ -16,8 +16,8 @@ usage() {
   cat <<EOF
 用法: bash {DOC_DIR}/{AGENT_DIR}/skills/docs-okf/scripts/okf-validate.sh [--bundle NAME] [--layer LAYER] [--consumer-root PATH ...]
 
-调用统一核心校验实体、关系与必需引用；保留根索引检查。元库须显式 --bundle 与 --layer。
-bundle 与默认 viz 输出取自 .docsconfig 的 DOC_DIR；KNOWLEDGE_TYPE、AGENT_DIR 必填。
+调用统一核心校验实体、关系、引用与联邦范围。元库须显式 --bundle 与 --layer。
+bundle 取自 .docsconfig 的 DOC_DIR；KNOWLEDGE_TYPE、AGENT_DIR 必填。
 脚本路径取自 {DOC_DIR}/{AGENT_DIR}/skills/docs-okf/scripts（不依赖 \$repo_abs/agent/）。
 
 --consumer-root 可重复：追加消费声明扫描根，并递归已登记 child；parent/dependency 仅供目标定位。输出报告实际覆盖范围。
@@ -83,7 +83,6 @@ echo "AGENT_DIR:      ${AGENT_DIR}"
 echo "OKF_SCRIPTS:    ${OKF_DIR}"
 echo "KNOWLEDGE_TYPE: ${KNOWLEDGE_TYPE}"
 echo "BUNDLE:         ${BUNDLE}"
-echo "OKF_VIZ_OUT:    ${OKF_VIZ_OUT}"
 echo ""
 
 run_python "$OKF_DIR/validate_bundle.py" --bundle "$BUNDLE" --repo "$repo_abs" "${LAYER_ARGS[@]}" "${CONSUMER_ARGS[@]}"

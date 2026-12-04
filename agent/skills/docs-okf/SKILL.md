@@ -1,8 +1,8 @@
 ---
 name: docs-okf
 description: >
-  刷新 OKF bundle 的目录 index.md、生成 viz.html 并校验产物。
-  触发：/docs-okf、OKF refresh、validate-okf 或 OKF 可视化更新。
+  为已有 OKF bundle 注入治理 frontmatter，并校验结构、身份、关系、引用与联邦范围。
+  触发：/docs-okf、OKF refresh、validate-okf。
   分流：九章 INDEX-GUIDE → docs-indexing；实体提取及第四章视角导航 → docs-build。
   约束：须目标仓 `.docsconfig`；轻流程自有 workflow；无单元循环/grilling；配置无效即停。
 ---
@@ -15,9 +15,9 @@ description: >
 
 | 负责 | 不负责 |
 | --- | --- |
-| `refresh` / `validate` / `viz` / `dry-run`；目录 index、viz、产物校验 | 九章 INDEX-GUIDE（→ docs-indexing） |
+| `refresh` / `validate` / `dry-run`；治理 frontmatter、bundle 结构与关系、本地引用、联邦范围 | 九章 INDEX-GUIDE（→ docs-indexing） |
 | 按 `.docsconfig` 定位 bundle 与脚本树 | 实体提取与第四章导航（→ docs-build） |
-| knowledge-links `${WORK_SPACE}` 契约核对 | 猜路径、回退仓库内 `agent/`；ERROR 降为 WARN 后继续 |
+| knowledge-links `${WORK_SPACE}` 契约核对 | 目录 `index.md`、`viz.html`；猜路径或回退仓库内 `agent/` |
 
 ## 最短路径
 
@@ -28,11 +28,11 @@ description: >
 
 ## 最少输入 / 风险约束
 
-目标工程、模式（`refresh`/`validate`/`viz`/`dry-run`）、可选 bundle。配置无效或缺键即停。`KNOWLEDGE_TYPE=meta` 须显式 `--bundle` 与 `--layer`。交付摘要前过 [受众 A/B](../../protocols/quality/audience.md#轻流程-ab含-okf)。
+目标工程、模式（`refresh`/`validate`/`dry-run`）、可选 bundle。配置无效或缺键即停。`KNOWLEDGE_TYPE=meta` 须显式 `--bundle` 与 `--layer`。交付摘要前过 [受众 A/B](../../protocols/quality/audience.md#轻流程-ab含-okf)。
 
 ## 产出
 
-目标 bundle 内 `index.md`（OKF 标记块）、`viz.html` 及校验报告（按模式）。脚本走 `{DOC_DIR}/{AGENT_DIR}/skills/docs-okf/scripts/`。
+治理 frontmatter 写入结果、统一校验诊断与未核实范围。不再生成、刷新或校验 `index.md` 与 `viz.html`。脚本走 `{DOC_DIR}/{AGENT_DIR}/skills/docs-okf/scripts/`。
 
 ```bash
 bash "${DOC_DIR}/${AGENT_DIR}/skills/docs-okf/scripts/okf-indexing.sh" --bundle docs/archive --dry-run
@@ -40,4 +40,4 @@ bash "${DOC_DIR}/${AGENT_DIR}/skills/docs-okf/scripts/okf-indexing.sh" --bundle 
 
 ## 评测 / 脚本
 
-运行时：`scripts/okf-indexing.sh`、`okf-validate.sh`、`visualize.py` 等。维护：聚合 `--suite docs-okf`；浏览器显式 `--suite docs-okf-browser`。判分 [grader.md](agents/grader.md)；用例 [evals.json](evals/evals.json)。
+运行时：`scripts/okf-indexing.sh`、`okf-validate.sh`、`validate_bundle.py`。维护：聚合 `--suite docs-okf`。判分 [grader.md](agents/grader.md)；用例 [evals.json](evals/evals.json)。

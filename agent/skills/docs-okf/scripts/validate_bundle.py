@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""OKF bundle 校验：frontmatter、id 唯一性、链接与 index 条目。
+"""OKF bundle 校验：frontmatter、id 唯一性与链接。
 
 OKF v1 SSOT：agent/semantics/schema/okf.md
 本脚本是 OKF 10 硬规则 R1~R10 的实现入口。
@@ -21,8 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts/tools"))
 from knowledge_validation.core import validate, render
 
 BUNDLE_LINK_RE = re.compile(r"\]\((/(?:knowledge|application)/[^)]+)\)")
-INDEX_LINK_RE = re.compile(r"(?<!!)\[[^\]]*\]\(([^)]+)\)")
-ALLOWED_ROOT_INDEX_KEYS = frozenset({"okf_version", "type", "title", "tags"})
+MARKDOWN_LINK_RE = re.compile(r"(?<!!)\[[^\]]*\]\(([^)]+)\)")
 
 # 段标题提取正则（迁移期同时兼容旧英文 H1 与新中文 H2）
 SECTION_HEADING_RE = re.compile(r"^(#{1,2})\s+(\S.*?)\s*$", re.MULTILINE)
@@ -94,9 +93,6 @@ class Validator:
             relpath = self.relpath(path)
             text = path.read_text(encoding="utf-8")
             meta, body = okf_lib.parse_frontmatter(text)
-            # index 是保留名，通常没有 concept 元数据，必须在筛选前检查。
-            if path.name == "index.md":
-                self._check_index_links(path, text)
             if not meta:
                 continue
             # 仅对 OKF concept（type 为 OKF 已知层级）做 4 段 + layer_scope 校验
@@ -131,9 +127,6 @@ class Validator:
     def _has_frontmatter(self, text: str) -> bool:
         return bool(okf_lib.FRONTMATTER_RE.match(text))
 
-    def _is_bundle_root_index(self, relpath: str) -> bool:
-        return relpath == "index.md"
-
     def _check_frontmatter(self, path: Path, relpath: str, text: str) -> None:
         name = path.name
         has_fm = self._has_frontmatter(text)
@@ -142,15 +135,7 @@ class Validator:
         if name in okf_lib.OKF_RESERVED_NAMES:
             if not has_fm:
                 return
-            if self._is_bundle_root_index(relpath):
-                extra = set(meta.keys()) - ALLOWED_ROOT_INDEX_KEYS
-                if extra:
-                    self.warn(
-                        f"{relpath}: 根 index.md 仅允许 okf_version frontmatter，"
-                        f"多余键: {', '.join(sorted(extra))}"
-                    )
-                return
-            self.warn(f"{relpath}: index.md/log.md 不应含 frontmatter（OKF §6）")
+            self.warn(f"{relpath}: 保留文件不应含 frontmatter（OKF §6）")
             return
 
         if not has_fm:
@@ -267,13 +252,6 @@ class Validator:
         normalized = link.lstrip("/")
         return self.bundle_root / normalized
 
-    def _resolve_index_target(self, index_path: Path, link: str) -> Path:
-        if link.startswith("/"):
-            return self._resolve_bundle_target(link)
-        if link.startswith(("http://", "https://", "mailto:")):
-            return index_path  # skip external
-        return (index_path.parent / link).resolve()
-
     def _target_exists(self, target: Path) -> bool:
         return target.exists()
 
@@ -285,7 +263,7 @@ class Validator:
         relpath = self.relpath(path)
         if not relpath.startswith("knowledge/"):
             return
-        for match in INDEX_LINK_RE.finditer(text):
+        for match in MARKDOWN_LINK_RE.finditer(text):
             href = match.group(1).strip()
             if not (href.startswith("http://") or href.startswith("https://")):
                 continue
@@ -300,23 +278,6 @@ class Validator:
             if not self._absolute_bundle_link_exists(link):
                 self.warn(f"{relpath}: 链接目标不存在 {link}")
 
-    def _check_index_links(self, index_path: Path, text: str) -> None:
-        relpath = self.relpath(index_path)
-        for match in INDEX_LINK_RE.finditer(text):
-            link = match.group(1).strip()
-            if link.startswith("#"):
-                continue
-            if link.startswith(("http://", "https://", "mailto:")):
-                # knowledge HTTP 边界由 _check_cross_layer_http 统一检查。
-                continue
-            link = link.split("#", 1)[0]
-            if link.startswith("/"):
-                if not self._absolute_bundle_link_exists(link):
-                    self.warn(f"{relpath}: index 链接目标不存在 {link}")
-                continue
-            target = self._resolve_index_target(index_path, link)
-            if not self._target_exists(target):
-                self.warn(f"{relpath}: index 链接目标不存在 {link}")
 
 
 def _repo_root() -> Path:
@@ -360,12 +321,7 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     result = validate(repo, args.bundle, args.layer, consumers=args.consumer_root)
     print(render(result))
-    # Entity rules belong to the shared core. Preserve OKF's root-index metadata check.
-    validator = Validator(bundle_root, bundle_name=args.bundle, repo_root=repo)
-    index = bundle_root / "index.md"
-    if index.is_file() and not index.is_symlink():
-        validator._check_frontmatter(index, "index.md", index.read_text(encoding="utf-8"))
-    return 1 if result['summary']['FAIL'] or validator.errors else 0
+    return 1 if result['summary']['FAIL'] else 0
 
 
 if __name__ == "__main__":

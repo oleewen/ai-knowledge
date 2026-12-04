@@ -28,7 +28,6 @@ layer_scope: application
 def _write_bundle(tmp: str, headings: list[str]) -> Path:
     root = Path(tmp) / "application"
     (root / "knowledge" / "business").mkdir(parents=True)
-    (root / "index.md").write_text('---\nokf_version: "0.1"\n---\n', encoding="utf-8")
     body = "\n\n".join(f"{heading}\n\n- (none)" for heading in headings)
     (root / "knowledge" / "business" / "BD-EXAMPLE.md").write_text(
         FRONTMATTER + body + "\n",
@@ -116,9 +115,6 @@ def test_validator_no_downstream_bundle_fallback() -> None:
 
         sys_root = repo / "system"
         (sys_root / "knowledge" / "product").mkdir(parents=True)
-        (sys_root / "index.md").write_text(
-            '---\nokf_version: "0.1"\n---\n', encoding="utf-8"
-        )
         concept = sys_root / "knowledge" / "product" / "UC-EXAMPLE.md"
         concept.write_text(
             "---\n"
@@ -154,9 +150,6 @@ def test_validator_http_without_parent_errors() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp) / "system"
         (root / "knowledge" / "business").mkdir(parents=True)
-        (root / "index.md").write_text(
-            '---\nokf_version: "0.1"\n---\n', encoding="utf-8"
-        )
         (root / "knowledge" / "business" / "BD-EXAMPLE.md").write_text(
             FRONTMATTER.replace("layer_scope: application", "layer_scope: system")
             + "## 关系\n\n- (none)\n\n"
@@ -177,9 +170,6 @@ def test_validator_cross_bundle_missing_still_warns() -> None:
         (repo / "application").mkdir()
         sys_root = repo / "system"
         (sys_root / "knowledge" / "product").mkdir(parents=True)
-        (sys_root / "index.md").write_text(
-            '---\nokf_version: "0.1"\n---\n', encoding="utf-8"
-        )
         (sys_root / "knowledge" / "product" / "UC-EXAMPLE.md").write_text(
             "---\n"
             "type: Use Case\n"

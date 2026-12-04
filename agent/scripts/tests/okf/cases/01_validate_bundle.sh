@@ -15,12 +15,6 @@ KNOWLEDGE_TYPE=meta
 AGENT_ROOT=$fixture/home
 AGENT_DIR=.agents
 EOF
-cat >"$fixture/project/docs/index.md" <<'EOF'
----
-okf_version: "0.1"
----
-# Root
-EOF
 cat >"$fixture/project/docs/knowledge/business/VC-TEST/VC-TEST.md" <<'EOF'
 ---
 type: Value Chain

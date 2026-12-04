@@ -6,7 +6,7 @@
 
 ## 执行前
 
-- 收口目标工程、模式（`refresh`/`validate`/`viz`/`dry-run`）及可选 bundle；已明确不重问
+- 收口目标工程、模式（`refresh`/`validate`/`dry-run`）及可选 bundle；已明确不重问
 - 读取目标工程 `.docsconfig`；无效或缺键 → 停，不猜路径、不回退仓库内 `agent/`
 - `KNOWLEDGE_TYPE=meta` → 两 Shell 入口均须显式 `--bundle` 与 `--layer`
 
@@ -16,11 +16,11 @@
 | --- | --- |
 | `.docsconfig` 缺失/不可解析/缺键 | 停；config 用 docs-install；缺 `KNOWLEDGE_TYPE` 勿重装 knowledge |
 | bundle 或技能 scripts 目录不存在 | 停；核对目标路径与安装软链 |
-| 任一步非零退出 / 校验 ERROR | 停流水线；保留诊断与已写产物；ERROR 不得降为 WARN 后继续 |
+| 任一步非零退出 / 校验 ERROR | 停流水线；保留诊断与已写 frontmatter；ERROR 不得降为 WARN 后继续 |
 | 缺九章骨架 | 转 docs-indexing；本技能不补造 |
 | 缺第四章 `docs-build:entity-index` 标记块 | 转 docs-build；本技能不补造 |
 | knowledge-links 缺配置、旧格式或越界 | 停；见 [federation-config](../../../semantics/linking/federation.md#knowledge-links-路径契约) |
 
 ## 写后
 
-摘要列 bundle、index/viz 写入情况、两类校验结果及第四章导航块状态；未执行检查明确标注。dry-run 标「仅预览」。不引入 grilling 环。
+摘要列 bundle、frontmatter 写入、统一校验结果、未核实范围及第四章导航块状态；未执行检查明确标注。dry-run 标「仅预览」。不引入 grilling 环。

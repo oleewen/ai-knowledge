@@ -31,23 +31,12 @@ if [[ "$count" -lt "$MIN_CONCEPTS" ]]; then
   exit 1
 fi
 
-grep -q 'okf_version' "$BUNDLE_ROOT/index.md" || {
-  echo "application/index.md 应含 okf_version" >&2
-  exit 1
-}
-
 entities="$(find "$BUNDLE_ROOT/knowledge" -name '*-entities.md' 2>/dev/null || true)"
 if [[ -n "$entities" ]]; then
   echo "application/knowledge 下不应存在 *-entities.md:" >&2
   echo "$entities" >&2
   exit 1
 fi
-
-nav="$BUNDLE_ROOT/knowledge/index.md"
-[[ -f "$nav" ]] || {
-  echo "缺少目录索引: $nav" >&2
-  exit 1
-}
 
 ki="$BUNDLE_ROOT/INDEX-GUIDE.md"
 [[ -f "$ki" ]] || {
@@ -70,13 +59,4 @@ grep -q 'knowledge/business/README.md' "$ki" || {
   exit 1
 }
 
-grep -q 'INDEX-GUIDE 第四章' "$nav" || {
-  echo "knowledge/index.md 应说明 INDEX-GUIDE 第四章导航" >&2
-  exit 1
-}
-if grep -Eq '\[[^]]*\]\(\.\./INDEX-GUIDE\.md([#)]|\))' "$nav"; then
-  echo "knowledge/index.md 不得 Markdown 链接知识目录外的 INDEX-GUIDE.md" >&2
-  exit 1
-fi
-
-echo "[OK] acceptance checklist (concepts=$count, okf_version, no *-entities.md, INDEX-GUIDE nav block)"
+echo "[OK] acceptance checklist (concepts=$count, no *-entities.md, INDEX-GUIDE nav block)"

@@ -1,4 +1,4 @@
-"""校验器须检查保留名索引，即使索引没有 concept frontmatter。"""
+"""Validator requires only the configured knowledge tree; directory entries are not special."""
 from __future__ import annotations
 
 import contextlib
@@ -12,28 +12,26 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from validate_bundle import Validator
 
 
-class IndexValidationTests(unittest.TestCase):
-    def test_root_and_plain_directory_index_links_are_checked_once(self):
-        with tempfile.TemporaryDirectory(prefix="okf-index-validation-") as temp:
+class BundleValidationTests(unittest.TestCase):
+    def test_missing_root_and_directory_index_is_accepted(self):
+        with tempfile.TemporaryDirectory(prefix="okf-validation-") as temp:
             bundle = Path(temp)
-            (bundle / "knowledge").mkdir()
-            (bundle / "index.md").write_text(
-                '---\nokf_version: "0.1"\n---\n# Root\n'
-                '[missing](missing-root.md)\n[valid](knowledge/index.md#section)\n',
+            knowledge = bundle / "knowledge"
+            knowledge.mkdir()
+            (knowledge / "real.md").write_text(
+                "---\ntype: Documentation\ntitle: Real\nid: REAL\n"
+                "perspective: technical\nhierarchy: MS\nlayer_scope: company\n---\n"
+                "# Real\n\n## 关系\n\n- (none)\n\n## 跨视角\n\n- (none)\n\n"
+                "## 详细说明\n\n示例\n",
                 encoding="utf-8",
-            )
-            (bundle / "knowledge/index.md").write_text(
-                '# Section\n[missing](missing-child.md)\n'
-                '[parent](../index.md#root)\n[anchor](#section)\n', encoding="utf-8"
             )
             validator = Validator(bundle)
             errors = io.StringIO()
             with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(errors):
                 result = validator.run()
-            self.assertEqual(result, 0, errors.getvalue())  # 断链维持原有 WARN 契约。
-            self.assertEqual(validator.warnings, 2, errors.getvalue())
-            self.assertIn("missing-root.md", errors.getvalue())
-            self.assertIn("missing-child.md", errors.getvalue())
+            self.assertEqual(result, 0, errors.getvalue())
+            self.assertEqual(validator.warnings, 0, errors.getvalue())
+            self.assertNotIn("index", errors.getvalue().lower())
 
 
 if __name__ == "__main__":

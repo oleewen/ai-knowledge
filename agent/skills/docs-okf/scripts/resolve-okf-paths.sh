@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# resolve-okf-paths.sh — 从当前工程的 .docsconfig 解析 OKF bundle 与 viz 路径
+# resolve-okf-paths.sh — 从当前工程的 .docsconfig 解析 OKF bundle 与脚本路径
 # Usage: source .../resolve-okf-paths.sh && resolve_okf_paths
 set -euo pipefail
 
@@ -35,8 +35,6 @@ resolve_okf_paths() {
 
   doc_abs="$(docsconfig_doc_abs)"
   OKF_BUNDLE="$DOC_DIR"
-  OKF_VIZ_OUT="${DOC_DIR%/}/viz.html"
-  OKF_VIZ_NAME="${KNOWLEDGE_TYPE} OKF"
   # 脚本树：doc_abs/AGENT_DIR（即 {DOC_DIR}/{AGENT_DIR}，通常为软链 .agents）
   OKF_AGENT_TREE="${doc_abs%/}/${AGENT_DIR}"
   OKF_SCRIPTS="${OKF_AGENT_TREE}/skills/docs-okf/scripts"
@@ -65,10 +63,8 @@ resolve_okf_target() {
   fi
   default_abs="$(docsconfig_doc_abs)"
   default_abs="$(cd "$default_abs" && pwd -P)"
-  OKF_VIZ_OUT="${BUNDLE%/}/viz.html"
   if [[ "$target_abs" != "$default_abs" ]]; then
-    OKF_VIZ_NAME="$(basename "$BUNDLE") OKF"
-    printf '[okf] bundle 覆盖: %s；viz: %s\n' "$BUNDLE" "$OKF_VIZ_OUT" >&2
+    printf '[okf] bundle 覆盖: %s\n' "$BUNDLE" >&2
   fi
   OKF_DIR="${OKF_SCRIPTS:?}"
   if [[ ! -d "$OKF_DIR" ]]; then

@@ -5,10 +5,8 @@ python3 "$ROOT/agent/scripts/tests/okf/test_okf_lib.py"
 python3 "$ROOT/agent/scripts/tests/okf/test_okf_cross_layer.py"
 python3 "$ROOT/agent/scripts/tests/okf/test_solution_bsd_paths.py"
 python3 "$ROOT/agent/scripts/tests/okf/test_inject_frontmatter.py"
-python3 "$ROOT/agent/scripts/tests/okf/test_generate_index.py"
-python3 "$ROOT/agent/scripts/tests/okf/test_visualize.py"
-python3 "$ROOT/agent/scripts/tests/okf/test_validate_viz_index.py"
 python3 "$ROOT/agent/scripts/tests/okf/test_validate_bundle.py"
+python3 "$ROOT/agent/scripts/tests/okf/test_remove_okf_index_viz.py"
 CASE_DIR="$ROOT/agent/scripts/tests/okf/cases"
 if [[ -d "$CASE_DIR" ]]; then
   shopt -s nullglob
