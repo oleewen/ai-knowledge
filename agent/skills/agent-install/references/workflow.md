@@ -27,7 +27,7 @@ bash agent/skills/agent-install/scripts/agent-install.sh \
 | 项 | 应展示 |
 | --- | --- |
 | 来源与选择 | 元库绝对路径、scope、IDE 列表；用户指定 IDE 优先于默认 |
-| 实体树 | `$HOME/.agents` 下选中资源、覆盖方式及[安装过滤](parameters.md#安装过滤)清理范围 |
+| 实体树 | `$HOME/.agents` 下选中资源、覆盖方式、同一源类别根陈旧项及[安装过滤](parameters.md#安装过滤)清理范围 |
 | 链接 | target 下各 IDE 目录及链接目标（含所选分类内已有第三方资源）；同名冲突备份计划 |
 | 工作区 | 最终 `WORK_SPACE`、显式或推断来源；冲突时列旧值/候选并待选择 |
 | 状态 | 仅预览 / 等待实跑授权 / 当前授权已覆盖计划 |

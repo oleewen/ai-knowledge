@@ -31,6 +31,8 @@ INSTALL_CLI=0
 declare -a ENABLED_AGENTS=() INSTALL_CATEGORIES=() FROM_PATHS=()
 # name -> abs path of CLI package dir (has install.yaml)
 declare -A CLI_SOURCES=()
+# category/base -> stale managed entry whose IDE links may need cleanup
+declare -A PRUNED_AGENT_RESOURCES=()
 
 # shellcheck source=agent-cli.sh
 source "${SCRIPT_DIR}/agent-cli.sh"
@@ -95,6 +97,120 @@ remove_installed_development_resource() {
   [[ -e "$path" || -L "$path" ]] || return 0
   info "移除旧研发资源：$path"
   run_or_dry rm -rf -- "$path"
+}
+
+remove_stale_managed_resource() {
+  local path="$1"
+  [[ -e "$path" || -L "$path" ]] || return 0
+  if dry_run_enabled; then
+    log "[dry-run] 移除陈旧资源: $path"
+  else
+    info "移除陈旧资源：$path"
+    rm -rf -- "$path"
+  fi
+}
+
+agent_install_manifest_root() {
+  printf '%s/.agent-install/manifests\n' "$(agent_store_root)"
+}
+
+# 稳定短键区分同一分类下的不同安装源，避免多源清单互相覆盖。
+agent_install_owner_key() {
+  local value="${1:?source path is required}"
+  local LC_ALL=C
+  local hash=2166136261 i code
+  for (( i=0; i<${#value}; i++ )); do
+    printf -v code '%d' "'${value:i:1}"
+    hash=$(( ((hash ^ code) * 16777619) & 0xffffffff ))
+  done
+  printf '%08x\n' "$hash"
+}
+
+agent_install_manifest_path() {
+  local category="$1" owner_key="$2"
+  printf '%s/%s/%s.manifest\n' "$(agent_install_manifest_root)" "$category" "$owner_key"
+}
+
+agent_install_manifest_entry_valid() {
+  local entry="$1"
+  [[ -n "$entry" && "$entry" != '.' && "$entry" != '..' && "$entry" != */* ]]
+}
+
+agent_install_manifest_read() {
+  local file="$1" line
+  local -n _manifest_out="${2:?output array is required}"
+  _manifest_out=()
+  [[ -f "$file" ]] || return 0
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    [[ -n "$line" && "$line" != '#'* ]] || continue
+    agent_install_manifest_entry_valid "$line" || continue
+    _manifest_out+=("$line")
+  done <"$file"
+}
+
+agent_install_manifest_other_claims() {
+  local category="$1" owner_key="$2" dir manifest line
+  local -n _claims_out="${3:?claims array is required}"
+  local _nullglob_was_set=1
+  _claims_out=()
+  dir="$(agent_install_manifest_root)/$category"
+  [[ -d "$dir" ]] || return 0
+  nullglob_enable _nullglob_was_set
+  local -a manifests=("$dir"/*.manifest)
+  for manifest in "${manifests[@]}"; do
+    [[ "${manifest##*/}" == "$owner_key.manifest" ]] && continue
+    while IFS= read -r line || [[ -n "$line" ]]; do
+      [[ -n "$line" && "$line" != '#'* ]] || continue
+      agent_install_manifest_entry_valid "$line" || continue
+      _claims_out["$line"]=1
+    done <"$manifest"
+  done
+  nullglob_restore _nullglob_was_set
+}
+
+agent_install_manifest_write() {
+  local category="$1" owner_key="$2" dir file tmp line
+  shift 2
+  dir="$(agent_install_manifest_root)/$category"
+  file="$dir/$owner_key.manifest"
+  if dry_run_enabled; then
+    log "[dry-run] 更新安装清单: $file"
+    return 0
+  fi
+  ensure_dir "$dir"
+  tmp="$file.tmp.$$"
+  {
+    printf '# agent-install manifest v1\n'
+    for line in "$@"; do
+      printf '%s\n' "$line"
+    done
+  } >"$tmp"
+  mv -- "$tmp" "$file"
+}
+
+agent_install_remove_managed_ide_links() {
+  local category="$1" base="$2" source_path="$3" agent link category_link
+  for agent in "${ENABLED_AGENTS[@]}"; do
+    category_link="$(agent_install_root "$agent")/$category"
+    # 整个分类目录已链接到实体树时，删除实体即同步生效。
+    [[ -L "$category_link" ]] && continue
+    link="$category_link/$base"
+    symlink_points_to "$link" "$source_path" || continue
+    if dry_run_enabled; then
+      log "[dry-run] 移除陈旧 IDE 链接: $link"
+    else
+      info "移除陈旧 IDE 链接：$link"
+      rm -rf -- "$link"
+    fi
+  done
+}
+
+agent_install_prune_category_entry() {
+  local category="$1" base="$2" dst_dir="$3"
+  local path="$dst_dir/$base"
+  PRUNED_AGENT_RESOURCES["$category/$base"]=1
+  agent_install_remove_managed_ide_links "$category" "$base" "$path"
+  remove_stale_managed_resource "$path"
 }
 
 copy_file_plain() {
@@ -230,6 +346,21 @@ link_store_into_agent_root() {
       seen[$base]=1
       ensure_symlink "$store/$category/$base" "$agent_dir/$category/$base"
     done
+    local stale key
+    for key in "${!PRUNED_AGENT_RESOURCES[@]}"; do
+      [[ "$key" == "$category/"* ]] || continue
+      base="${key#*/}"
+      # 同一轮另一安装源可能重新提供该项。
+      [[ -e "$store/$category/$base" || -L "$store/$category/$base" ]] && continue
+      stale="$agent_dir/$category/$base"
+      symlink_points_to "$stale" "$store/$category/$base" || continue
+      if dry_run_enabled; then
+        log "[dry-run] 移除陈旧 IDE 链接: $stale"
+      else
+        info "移除陈旧 IDE 链接：$stale"
+        rm -rf -- "$stale"
+      fi
+    done
   done
   if (( INSTALL_HOOKS == 1 )) && [[ -n "${CFG[repo_root]}" ]] && [[ -f "${CFG[repo_root]}/agent/hooks.json" ]]; then
     ensure_symlink "$store/hooks.json" "$agent_dir/hooks.json"
@@ -239,22 +370,37 @@ link_store_into_agent_root() {
 
 install_agent_resource_from() {
   local label="$1" src_root="$2" dst_rel="$3"
-  local item base dst_dir
+  local item base dst_dir owner_key manifest_file
+  local -a items=() previous=() current=()
+  local -A seen=() current_set=() other_claims=()
 
   dst_dir="$(agent_store_root)/${dst_rel}"
   info ">>> 安装：${label}"
   ensure_dir "$dst_dir"
   info "  同步 ${label}：${src_root} → ${dst_dir}"
 
+  owner_key="$(agent_install_owner_key "$src_root")"
+  manifest_file="$(agent_install_manifest_path "$dst_rel" "$owner_key")"
+  agent_install_manifest_read "$manifest_file" previous
+  agent_install_manifest_other_claims "$dst_rel" "$owner_key" other_claims
+
   local _nullglob_was_set=1
   nullglob_enable _nullglob_was_set
-  local -a items=("$src_root"/*)
+  items=("$src_root"/*)
   append_hidden_development_items items "$src_root"
   for item in "${items[@]}"; do
     base="${item##*/}"
+    [[ -n "${seen[$base]:-}" ]] && continue
+    seen[$base]=1
+    current+=("$base")
+    current_set[$base]=1
+
     if [[ "$item" != */references/README.md ]] && agent_matches_exclusion "$base" "${AGENT_INSTALL_EXCLUDES[@]}"; then
       if agent_matches_exclusion "$base" "${AGENT_DEV_EXCLUDES[@]}"; then
         remove_installed_development_resource "$dst_dir/$base"
+      else
+        # 顶层 README 等过滤项可能由旧版安装器遗留，按源端当前状态清理。
+        agent_install_prune_category_entry "$dst_rel" "$base" "$dst_dir"
       fi
       continue
     fi
@@ -266,6 +412,14 @@ install_agent_resource_from() {
     fi
   done
   nullglob_restore _nullglob_was_set
+
+  # 只删除同一安装源上次管理、当前已消失的顶层项；本地/第三方新增项无清单记录，保留。
+  for base in "${previous[@]}"; do
+    [[ -n "${current_set[$base]:-}" ]] && continue
+    [[ -n "${other_claims[$base]:-}" ]] && continue
+    agent_install_prune_category_entry "$dst_rel" "$base" "$dst_dir"
+  done
+  agent_install_manifest_write "$dst_rel" "$owner_key" "${current[@]}"
 }
 
 install_agent_resource() {
@@ -725,7 +879,7 @@ agent_install_main() {
   DRY_RUN="${CFG[dry_run]}"
   IO_DRY_RUN="${CFG[dry_run]}"
   agent_install_prepare
-  info "安装过滤：排除 ${AGENT_INSTALL_EXCLUDES[*]}；references/README.md 例外，保留运行时校验脚本。同步范围内旧研发资源会清理。"
+  info "安装过滤：排除 ${AGENT_INSTALL_EXCLUDES[*]}；references/README.md 例外，保留运行时校验脚本。同步范围内旧研发资源与同一源陈旧类别根项会清理。"
   ensure_dir "$(agent_store_root)"
   docsconfig_write_workspace "$(agent_store_root)" "${CFG[workspace]}" "${CFG[dry_run]}"
   agent_install_install
