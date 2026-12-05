@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-# 规范发布版本：yyyy.MM.dd
+# 规范发布版本：yyyy.MM.dd；同版本可有多个发布提交。
 # 可读兼容：YY.MM.DD、YYYY.MMdd.patch（均归一到 yyyy.MM.dd，丢弃 patch）
 
 version_normalize() {
@@ -74,8 +74,8 @@ version_next_from_files() {
     return 0
   fi
   if [[ "$current" == "$today" ]]; then
-    printf '当天已发布版本 %s，同日不可再次发布\n' "$current" >&2
-    return 5
+    printf '%s\n' "$current"
+    return 0
   fi
   printf '%s\n' "$today"
 }
@@ -99,6 +99,33 @@ version_previous_commit_sha() {
   sha="$(version_commit_sha "$repo" "$version" || true)"
   [[ -n "$sha" ]] || return 1
   git -C "$repo" log --format='%H' --all "${sha}^" --grep='^docs-publish: version ' | head -1
+}
+
+version_previous_distinct_commit_sha() {
+  local repo="$1" version="$2" revision="${3:---all}" sha subject candidate best='' best_sha=''
+  version="$(version_normalize "$version")" || return 1
+  while IFS=$'\t' read -r sha subject; do
+    [[ "$subject" == docs-publish:\ version\ * ]] || continue
+    candidate="$(version_normalize "${subject#docs-publish: version }")" || continue
+    version_compare "$version" "$candidate" || continue
+    if [[ -z "$best" ]] || version_compare "$candidate" "$best"; then
+      best="$candidate"
+      best_sha="$sha"
+    fi
+  done < <(git -C "$repo" log --format='%H%x09%s' "$revision" --grep='^docs-publish: version ')
+  [[ -n "$best_sha" ]] || return 1
+  printf '%s\n' "$best_sha"
+}
+
+version_last_commit_sha() {
+  local repo="$1" revision="${2:---all}" sha subject
+  while IFS=$'\t' read -r sha subject; do
+    [[ "$subject" == docs-publish:\ version\ * ]] || continue
+    version_normalize "${subject#docs-publish: version }" >/dev/null 2>&1 || continue
+    printf '%s\n' "$sha"
+    return 0
+  done < <(git -C "$repo" log --format='%H%x09%s' "$revision" --grep='^docs-publish: version ')
+  return 1
 }
 
 version_latest_from_log() {

@@ -24,6 +24,12 @@ bash agent/skills/docs-publish/scripts/docs-publish.sh --publish --expect-plan <
 
 运行 `--dry-run`。核对项见 [gates 写前](gates.md#写前--预览)。本阶段零写入。
 
+同版本重发预览还须核对：
+
+1. 当前分支恰为 `feature-yyyy.MM.dd`。
+2. `main` 最近发布提交到 HEAD 间存在已提交的 tracked 非四层 `DESIGN.md` 文件变化。
+3. 变化只取当前分支已提交内容；未提交非白名单文件仍硬停。
+
 ## 2. 授权
 
 按 [gates 授权](gates.md#授权与-plan-id) 取得或沿用覆盖本计划的确认后，方可 `--publish --expect-plan`。
@@ -34,10 +40,10 @@ bash agent/skills/docs-publish/scripts/docs-publish.sh --publish --expect-plan <
 
 1. fetch 前核对 plan-id；获取远端主分支后再核。内容/暂存/日期/Git 基线变化 → 停，重新预览。
 2. rebase 当前 feature；即使退出零也查未合并索引。有冲突保留现场并停。核对分支/工作区/版本基线未变后，更新四层版本并暂存允许文件。
-3. 再独立核暂存区白名单，创建固定 subject 的 `docs-publish` 提交（见 [发布标记](versioning.md#发布标记)）。
+3. 再独立核暂存区白名单，创建固定 subject 的 `docs-publish` 提交（见 [发布标记](versioning.md#发布标记)）。同版本重发在其他文件变化已提交时允许空发布提交，正文列出这些变化文件。
 4. 推送当前 feature。
 5. 快进合并到主分支并推送主分支。
-6. 创建并切换下一 `feature-yyyy.MM.dd`（与本次版本同形；已存在则停）。
+6. 新版本创建并切换下一 `feature-yyyy.MM.dd`；同版本重发复用当前同名分支，不另建分支。
 
 任一步失败 → [失败边界](gates.md#失败边界)。
 

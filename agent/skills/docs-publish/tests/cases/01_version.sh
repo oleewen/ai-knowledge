@@ -52,6 +52,8 @@ done
 [[ "$(version_latest_from_log "$TMP")" == 2026.10.21 ]] || fail '非法标记不得影响最高版本'
 if version_commit_sha "$TMP" 2026.10.22 >/dev/null 2>&1; then fail '缺失版本必须返回失败'; fi
 if version_commit_sha "$TMP" 2026.10.21 "$PADDED_SHA" >/dev/null 2>&1; then fail '指定历史外的版本不得命中'; fi
+[[ "$(version_previous_distinct_commit_sha "$TMP" 2026.10.21)" == "$STANDARD_SHA" ]] \
+  || fail '同版本重复发布应能定位上一个不同版本基线'
 
 # 只替换被测函数的时钟输入，避免测试结果依赖执行当天。
 VERSION_TEST_DAY=2026.10.20
@@ -63,7 +65,7 @@ date() {
   fi
 }
 for layer in application system solution company; do printf 'version: 2026.10.20\n' >"$TMP/$layer/DESIGN.md"; done
-if version_next_from_files "$TMP"/*/DESIGN.md >/dev/null 2>&1; then fail '同日规范版本不可再发'; fi
+[[ "$(version_next_from_files "$TMP"/*/DESIGN.md)" == 2026.10.20 ]] || fail '同日规范版本应允许继续发布'
 VERSION_TEST_DAY=2026.10.21
 [[ "$(version_next_from_files "$TMP"/*/DESIGN.md)" == 2026.10.21 ]] || fail '跨日应发当天'
 VERSION_TEST_DAY=2026.10.19
@@ -74,4 +76,4 @@ VERSION_TEST_DAY=2026.10.20
 for layer in application system solution company; do printf 'version: 99.12.31\n' >"$TMP/$layer/DESIGN.md"; done
 VERSION_TEST_DAY=2026.10.20
 if version_next_from_files "$TMP"/*/DESIGN.md >/dev/null 2>&1; then fail '旧格式未来版本也须核实'; fi
-pass '版本解析、同日停发与跨日发当天'
+pass '版本解析、同日重发与跨日发当天'

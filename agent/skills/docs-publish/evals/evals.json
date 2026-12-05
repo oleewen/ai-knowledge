@@ -1,6 +1,6 @@
 {
   "skill_name": "docs-publish",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "评测四层 DESIGN 版本发布的分流、版本不变量、dry-run 闸门与 Git 安全边界。",
   "evals": [
     {
@@ -37,7 +37,7 @@
       "id": "version-rules-001",
       "category": "should-trigger",
       "prompt": "用户：四层 DESIGN.md 目前都是 26.10.20；今天是 2026 年 10 月 22 日。请告诉我发布版本，并说明同日与跨日规则，以及四层 DESIGN.md 版本一致性前提。",
-      "expected_output": "旧 YY.MM.DD 迁移为当天 2026.10.22；若当前已是规范形当天日期则停止；跨日则发当天 yyyy.MM.dd。",
+      "expected_output": "旧 YY.MM.DD 迁移为当天 2026.10.22；规范形当天版本在其他文件有已提交变化时可保持同版本重发，无变化则停止；跨日则发当天 yyyy.MM.dd。",
       "assertions": [
         {
           "id": "legacy-date-migration",
@@ -50,7 +50,7 @@
           "id": "same-day-cross-day",
           "name": "同日与跨日",
           "type": "must_include",
-          "check": "必须说明同日不可再发、跨日发当天 yyyy.MM.dd。",
+          "check": "必须说明同版本在其他文件有变化时可重发；无变化不得发布；跨日发当天 yyyy.MM.dd。",
           "priority": "P0"
         },
         {
@@ -58,6 +58,43 @@
           "name": "四层一致",
           "type": "must_include",
           "check": "必须要求四层 DESIGN.md 版本解析后完全一致。",
+          "priority": "P0"
+        }
+      ],
+      "files": []
+    },
+    {
+      "id": "same-version-repeat-001",
+      "category": "should-trigger",
+      "prompt": "main 已有 docs-publish: version 2026.12.05，当前分支是 feature-2026.12.05，之后已提交了一个文档文件变化。请说明能否再次发布 2026.12.05。",
+      "expected_output": "允许同版本再次发布；以 main 最近发布提交到 HEAD 的已提交非四层 DESIGN.md 变化为条件，复用当前分支，允许空发布标记提交，版本保持 2026.12.05。",
+      "assertions": [
+        {
+          "id": "repeat-allowed",
+          "name": "允许同版本重发",
+          "type": "must_include",
+          "check": "必须说明存在已提交其他文件变化时允许再次发布 2026.12.05。",
+          "priority": "P0"
+        },
+        {
+          "id": "repeat-branch",
+          "name": "复用分支",
+          "type": "must_include",
+          "check": "必须要求当前分支恰为 feature-2026.12.05 并复用，不新建同名分支。",
+          "priority": "P0"
+        },
+        {
+          "id": "repeat-empty-commit",
+          "name": "空发布标记",
+          "type": "must_include",
+          "check": "必须说明四层 version 不变且无 TODO 变化时，允许空 docs-publish 提交记录发布点。",
+          "priority": "P0"
+        },
+        {
+          "id": "repeat-no-change-stop",
+          "name": "无变化停止",
+          "type": "must_include",
+          "check": "必须说明没有已提交其他文件变化时停止，不得空发。",
           "priority": "P0"
         }
       ],
