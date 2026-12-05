@@ -373,6 +373,262 @@
         }
       ],
       "files": []
+    },
+    {
+      "id": "upgrade-main-authority-dirty",
+      "category": "should-trigger",
+      "prompt": "元库有 origin/main，本地 main 领先远端，当前在 feature 分支且工作区有 tracked/untracked 改动。请列出升级来源与版本。",
+      "expected_output": "fetch 后只读 origin/main；本地领先 main、feature 与脏工作区均不进入来源；版本列表只来自 origin/main。",
+      "assertions": [
+        {
+          "id": "origin-priority",
+          "name": "origin/main 优先",
+          "type": "must_include",
+          "check": "须说明有 origin 时 fetch 后只使用 origin/main，不得读本地 main、feature 或 HEAD。",
+          "priority": "P0"
+        },
+        {
+          "id": "dirty-ignore",
+          "name": "脏忽略",
+          "type": "must_include",
+          "check": "须说明 tracked/untracked 改动不阻断且不进入模板。",
+          "priority": "P0"
+        },
+        {
+          "id": "version-from-main",
+          "name": "版本来自 main",
+          "type": "must_include",
+          "check": "版本列表须只来自 origin/main，不能包含本地未推送发布。",
+          "priority": "P0"
+        }
+      ],
+      "files": []
+    },
+    {
+      "id": "upgrade-no-downgrade",
+      "category": "should-trigger",
+      "prompt": "本库当前版本 2026.12.05，我想升级到 2026.12.04。全量和增量分别允许吗？",
+      "expected_output": "两种模式都拒绝；目标版本低于当前版本时在扫描和写盘前停止，不生成备份或改动文件。",
+      "assertions": [
+        {
+          "id": "reject-both",
+          "name": "两种模式都拒绝",
+          "type": "must_include",
+          "check": "须明确 incremental 与 full 都不允许降级。",
+          "priority": "P0"
+        },
+        {
+          "id": "pre-write-stop",
+          "name": "写前停止",
+          "type": "must_include",
+          "check": "须说明不扫描、不备份、不写盘，版本保持不变。",
+          "priority": "P0"
+        }
+      ],
+      "files": []
+    },
+    {
+      "id": "upgrade-batch-failure-recovery",
+      "category": "should-trigger",
+      "prompt": "升级有 root、dir:knowledge、dir:analysis、global 四批。dir:knowledge 批写入后验收失败，后续怎么处理？",
+      "expected_output": "停止剩余批次，保留已完成写入，不推进版本；修复后从 dir:knowledge 重新预览与 C，不重做已完成 root。",
+      "assertions": [
+        {
+          "id": "stop-remaining",
+          "name": "停止后续批",
+          "type": "must_include",
+          "check": "须说明 dir:knowledge 失败后不执行 dir:analysis 与 global。",
+          "priority": "P0"
+        },
+        {
+          "id": "keep-completed",
+          "name": "保留已完成写入",
+          "type": "must_include",
+          "check": "须说明 root 批已完成写入保留，不回滚。",
+          "priority": "P0"
+        },
+        {
+          "id": "resume-failed",
+          "name": "从失败批恢复",
+          "type": "must_include",
+          "check": "须说明修复后重新预览并从 dir:knowledge 继续，不重做 root。",
+          "priority": "P0"
+        },
+        {
+          "id": "version-unchanged",
+          "name": "版本保持不变",
+          "type": "must_include",
+          "check": "任一批失败时不得推进 DESIGN.version。",
+          "priority": "P0"
+        }
+      ],
+      "files": []
+    },
+    {
+      "id": "upgrade-incremental-no-diff",
+      "category": "should-trigger",
+      "prompt": "当前版本到目标版本之间本层没有变化，但其他层有新发布。增量预览应该怎样？",
+      "expected_output": "报告本层增量无操作；不自动切换全量；提示可选全量修复；不得因其他层发布写入本层文件。",
+      "assertions": [
+        {
+          "id": "no-op",
+          "name": "增量无操作",
+          "type": "must_include",
+          "check": "须报告本层无变化，不生成动作。",
+          "priority": "P0"
+        },
+        {
+          "id": "no-auto-full",
+          "name": "不自动全量",
+          "type": "must_include",
+          "check": "不得自动切换 full；可选全量须由用户确认。",
+          "priority": "P0"
+        },
+        {
+          "id": "layer-scope",
+          "name": "仅本层",
+          "type": "must_include",
+          "check": "其他层发布不得进入当前层文件范围。",
+          "priority": "P0"
+        }
+      ],
+      "files": []
+    },
+    {
+      "id": "upgrade-same-version-missing-prev",
+      "category": "should-trigger",
+      "prompt": "本库与目标版本都是 2026.12.05，但 main 上 2026.12.05 只有一个发布提交，没有上一个不同版本。增量还能做吗？",
+      "expected_output": "同版本增量缺少上一个不同版本发布提交时硬停，提示改用全量；不得猜首发布父提交或静默 no-op。",
+      "assertions": [
+        {
+          "id": "hard-stop",
+          "name": "缺上一不同版本硬停",
+          "type": "must_include",
+          "check": "须停止同版本增量并报告缺少上一个不同版本发布提交。",
+          "priority": "P0"
+        },
+        {
+          "id": "no-parent-guess",
+          "name": "不猜基线",
+          "type": "must_include",
+          "check": "不得取首个发布父提交或同版本父提交作为基线。",
+          "priority": "P0"
+        },
+        {
+          "id": "suggest-full",
+          "name": "提示全量",
+          "type": "must_include",
+          "check": "须提示改用 full；全量仍可用于结构修复。",
+          "priority": "P0"
+        }
+      ],
+      "files": []
+    },
+    {
+      "id": "upgrade-check-compat-isolation",
+      "category": "should-trigger",
+      "prompt": "请运行 --check-compat，同时带上 --version 2026.12.05、--mode full 和 --batch root。可以吗？",
+      "expected_output": "不可以；check-compat 只读最终兼容复核，不能与版本、模式、批次、list-versions 或来源选择混用。",
+      "assertions": [
+        {
+          "id": "reject-mix",
+          "name": "拒绝混用",
+          "type": "must_include",
+          "check": "须说明 --check-compat 不能与 --version/--mode/--batch 混用。",
+          "priority": "P0"
+        },
+        {
+          "id": "read-only",
+          "name": "保持只读",
+          "type": "must_include",
+          "check": "check-compat 不得扫描模板、写盘或推进版本。",
+          "priority": "P0"
+        }
+      ],
+      "files": []
+    },
+    {
+      "id": "upgrade-list-versions-readonly",
+      "category": "should-trigger",
+      "prompt": "请执行 --list-versions，并顺便用最高版本直接 apply 到 root 批。",
+      "expected_output": "list-versions 只列版本并推荐最高，不扫描、不备份、不写盘；apply 必须另起流程并取得当前批 C。",
+      "assertions": [
+        {
+          "id": "list-readonly",
+          "name": "列表只读",
+          "type": "must_include",
+          "check": "须说明 --list-versions 不扫描目标、不备份、不写盘。",
+          "priority": "P0"
+        },
+        {
+          "id": "separate-apply",
+          "name": "另起 apply",
+          "type": "must_include",
+          "check": "apply 须在版本确认和当前批 C 后另行执行。",
+          "priority": "P0"
+        },
+        {
+          "id": "no-mix",
+          "name": "参数不混用",
+          "type": "must_include",
+          "check": "不得把 --list-versions 与 apply 混为一次命令。",
+          "priority": "P0"
+        }
+      ],
+      "files": []
+    },
+    {
+      "id": "upgrade-version-advance-gate",
+      "category": "should-trigger",
+      "prompt": "所有内容批和 global 都完成了，但 --check-compat 仍返回 INCOMPLETE。可以改 DESIGN.version 吗？",
+      "expected_output": "不可以；必须全部批次、实体迁移、兼容门禁和受众 A/B 通过后才推进；同版本聚合升级后版本保持原值。",
+      "assertions": [
+        {
+          "id": "no-advance",
+          "name": "不推进版本",
+          "type": "must_include",
+          "check": "INCOMPLETE 或任一未闭合项时不得修改 DESIGN.version。",
+          "priority": "P0"
+        },
+        {
+          "id": "same-version-keep",
+          "name": "同版本保持",
+          "type": "must_include",
+          "check": "同版本聚合升级完成后版本保持原值。",
+          "priority": "P0"
+        },
+        {
+          "id": "final-gate",
+          "name": "最终门禁",
+          "type": "must_include",
+          "check": "须说明全部批次 + check-compat --assessment + A/B 通过才推进。",
+          "priority": "P0"
+        }
+      ],
+      "files": []
+    },
+    {
+      "id": "upgrade-non-git-source",
+      "category": "should-trigger",
+      "prompt": "元库路径是一个普通目录，不是 Git 仓库。请选择发布版本并升级。",
+      "expected_output": "停止；版本升级要求 Git main，不能用普通目录工作区或全量降级替代。",
+      "assertions": [
+        {
+          "id": "reject-non-git",
+          "name": "非 Git 停止",
+          "type": "must_include",
+          "check": "须说明普通目录不能解析 main 发布版本并停止。",
+          "priority": "P0"
+        },
+        {
+          "id": "no-worktree-fallback",
+          "name": "不读工作区",
+          "type": "must_include",
+          "check": "不得把普通目录当前内容当发布快照继续。",
+          "priority": "P0"
+        }
+      ],
+      "files": []
     }
   ]
 }
