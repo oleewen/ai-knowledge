@@ -25,8 +25,8 @@ description: >
 ## 主线
 
 1. **源固定**：有 origin 时 fetch 后只用 `origin/main`；无 origin 时只用本地 `main`。`--ref` 已移除。
-2. **选版本**：列出 main 上 `docs-publish: version ...` 发布版本，默认推荐最高版本；同版本取最新提交。
-3. **选模式**：`incremental` 只处理当前版本到目标版本的变化；`full` 按目标发布快照全树对齐。
+2. **选版本**：列出 main 上 `docs-publish: version ...` 发布版本，默认推荐最高版本；同版本只列一次并取最新提交。
+3. **选模式**：`incremental` 处理版本差异；当前已同版本时聚合上一个不同版本到最新同版本发布的变化；`full` 按目标发布快照全树对齐。
 4. **分批升级**：根文件先一批，之后按顶层目录；每批走 `C/M/S/F`。最后单独执行 `global` 路径收尾。
 5. **收口**：全部批次、实体迁移、兼容门禁与受众 A/B 通过后，才推进 `DESIGN.version`。
 
@@ -39,7 +39,7 @@ description: >
 
 ## 最少输入 / 风险约束
 
-收口工程、元库、目标版本、模式与批次；缺 `.docsconfig` 不得猜。元库工作区未提交改动不参与升级，只读发布 commit 快照。增量要求当前发布提交存在且为目标祖先；全量允许当前基线缺失/分叉，但目标版本不得低于本库当前版本。已有真实体只按同父目录具体 `*-EXAMPLE*` 迁移，缺少样例不猜；脚本只产映射，不把样例正文写入真实体。YAML 解析失败、重复键/anchor/merge、ID/title 冲突、样例候选歧义均阻断。不调用会清空 `DOC_DIR` 的 docs-install knowledge 重装；不删本库独有文件；不用元库覆盖 `knowledge-links.yaml`。只升级本库 `KNOWLEDGE_TYPE` 对应层；`meta.dir` 错配须停止。软链不跟随。
+收口工程、元库、目标版本、模式与批次；缺 `.docsconfig` 不得猜。元库工作区未提交改动不参与升级，只读发布 commit 快照。增量要求当前发布提交存在且为目标祖先；同版本增量要求存在上一个不同版本发布提交，否则硬停并改用 `full`；全量允许当前基线缺失/分叉，但目标版本不得低于本库当前版本。已有真实体只按同父目录具体 `*-EXAMPLE*` 迁移，缺少样例不猜；脚本只产映射，不把样例正文写入真实体。YAML 解析失败、重复键/anchor/merge、ID/title 冲突、样例候选歧义均阻断。不调用会清空 `DOC_DIR` 的 docs-install knowledge 重装；不删本库独有文件；不用元库覆盖 `knowledge-links.yaml`。只升级本库 `KNOWLEDGE_TYPE` 对应层；`meta.dir` 错配须停止。软链不跟随。
 
 ## 产出
 

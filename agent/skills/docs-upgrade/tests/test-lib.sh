@@ -40,11 +40,13 @@ ensure_meta_release() {
 
 # 依赖调用方定义 run_upgrade；按 dry-run 的分批计划逐批 apply，最后执行 global。
 apply_plan_batches() {
-  local output="${1:?dry-run output}" batch
-  local -a batches=()
+  local output="${1:?dry-run output}" batch mode
+  local -a batches=() mode_args=()
   if ! grep -q '^== 分批计划 ==' "$output" 2>/dev/null; then
     run_upgrade --dry-run
   fi
+  mode="$(sed -n 's/.* mode=\([^ ]*\).*/\1/p' "$output" | head -1)"
+  [[ -z "$mode" ]] || mode_args=(--mode "$mode")
   mapfile -t batches < <(
     awk '/^== 分批计划 ==/ { active=1; next }
          active && /^ / { sub(/^ /, ""); print; next }
@@ -52,9 +54,9 @@ apply_plan_batches() {
   )
   for batch in "${batches[@]:-}"; do
     [[ -n "$batch" ]] || continue
-    run_upgrade --apply-scaffold --batch "$batch"
+    run_upgrade --apply-scaffold "${mode_args[@]}" --batch "$batch"
   done
-  run_upgrade --apply-scaffold --batch global
+  run_upgrade --apply-scaffold "${mode_args[@]}" --batch global
 }
 
 ensure_test_agent_home() {

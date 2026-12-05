@@ -163,11 +163,32 @@ missing_release() {
 
 same_version() {
   setup_case same-version
+  printf '%s\n' '# Second same-version release' >"$META_ROOT/application/second.md"
+  snapshot "$META_ROOT" 'docs-publish: version 2026.1021.0'
+  TARGET_SHA="$(git -C "$META_ROOT" rev-parse HEAD)"
   printf '%s\n' 'version: 2026.1021.0' >"$DOCS_DIR/DESIGN.md"
   run_upgrade --dry-run || { cat "$OUT_FILE"; return 1; }
-  assert_contains '== 新增骨架 (0)' "$OUT_FILE"
-  assert_contains '== 结构重填 (0)' "$OUT_FILE"
-  assert_contains '== 整文件覆盖 (0)' "$OUT_FILE"
+  assert_contains "$BASE_SHA..$TARGET_SHA" "$OUT_FILE"
+  assert_contains ' changed.md' "$OUT_FILE"
+  assert_contains ' new.md' "$OUT_FILE"
+  assert_contains ' second.md' "$OUT_FILE"
+  assert_not_contains ' stable.md' "$OUT_FILE"
+}
+
+same_version_without_previous() {
+  setup_case same-version-without-previous
+  git -C "$META_ROOT" checkout -q --orphan only-release
+  git -C "$META_ROOT" rm -rf . >/dev/null
+  mkdir -p "$META_ROOT/application"
+  printf '%s\n' '---' 'version: 2026.1021.0' '---' '# Design' >"$META_ROOT/application/DESIGN.md"
+  printf '%s\n' '# Only release' >"$META_ROOT/application/new.md"
+  snapshot "$META_ROOT" 'docs-publish: version 2026.1021.0'
+  git -C "$META_ROOT" branch -M main
+  printf '%s\n' 'version: 2026.1021.0' >"$DOCS_DIR/DESIGN.md"
+  if run_upgrade --dry-run --mode incremental; then
+    fail '同版本增量缺上一个不同版本发布点必须停止'
+  fi
+  assert_contains '上一个不同版本' "$OUT_FILE"
 }
 
 clone_history() {
@@ -198,7 +219,7 @@ non_git_source() {
 }
 
 failed=0
-for scenario in changed_only readme_mapping release_snapshot padded_release_snapshot resume_pending_refill existing_instance_in_release other_layer_release missing_baseline missing_release same_version clone_history non_git_source; do
+for scenario in changed_only readme_mapping release_snapshot padded_release_snapshot resume_pending_refill existing_instance_in_release other_layer_release missing_baseline missing_release same_version same_version_without_previous clone_history non_git_source; do
   if (set -e; "$scenario"); then
     pass "版本增量: $scenario"
   else

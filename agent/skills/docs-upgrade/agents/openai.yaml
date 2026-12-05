@@ -1,4 +1,4 @@
 interface:
   display_name: "docs-upgrade 知识库升级"
-  short_description: "固定 main 发布线，按版本、全量/增量与批次升级知识库，已有实体按样例迁移 Profile"
+  short_description: "固定 main 发布线，按版本、同版本聚合增量/全量与批次升级知识库，已有实体按样例迁移 Profile"
   default_prompt: "使用 $docs-upgrade 升级指定知识库；先列 main 发布版本并推荐最高版本，再确认全量/增量与批次；逐批预览、保留本库正文并等待写前确认。"

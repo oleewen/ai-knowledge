@@ -102,4 +102,15 @@ set -e
 [[ "$rc" -ne 0 ]] || fail '路径参数必须报错'
 assert_contains '未知参数' "$OUT"
 
+# 全量允许当前基线不在 main；增量仍须硬停。
+printf '%s\n' '---' 'version: 2026.11.30' '---' '# Divergent baseline' >"$DOCS/DESIGN.md"
+run_upgrade --dry-run --mode full --version 2026.12.02
+assert_contains '全量升级: 2026.11.30 -> 2026.12.02' "$OUT"
+set +e
+run_upgrade --dry-run --mode incremental --version 2026.12.02
+rc=$?
+set -e
+[[ "$rc" -ne 0 ]] || fail '增量缺当前基线必须失败'
+assert_contains '找不到当前版本发布提交' "$OUT"
+
 pass 'main 发布线：列表/精确版本/全量/增量/脏忽略/ref 与路径移除'
