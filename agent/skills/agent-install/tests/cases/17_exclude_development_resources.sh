@@ -18,6 +18,8 @@ excluded=(
   scripts/test-core.sh
   scripts/.pytest_cache/v/cache/nodeids
   scripts/.hypothesis/examples/example
+  rules/.DS_Store
+  skills/demo/.DS_Store
 )
 retained=(skills/demo/scripts/validate-output.sh skills/demo/agents/openai.yaml scripts/lib/runtime.sh)
 for item in "${excluded[@]}" "${retained[@]}"; do
@@ -58,11 +60,20 @@ for mode in native fallback; do
     if [[ "$mode" == fallback ]]; then export PATH="$FIXTURE/bin"; else export PATH="$original_path"; fi
     if [[ "$phase" == upgrade ]]; then
       run_agent_install "$home_dir" --meta "$FIXTURE/meta" --scope=r --agents=codex >"$home_dir/rules-only" 2>&1
-      for item in "${excluded[@]}"; do assert_file_exists "$home_dir/.agents/$item"; done
+      for item in "${excluded[@]}"; do
+        if [[ "$item" == rules/.DS_Store ]]; then
+          assert_file_not_exists "$home_dir/.agents/$item"
+        else
+          assert_file_exists "$home_dir/.agents/$item"
+        fi
+      done
     fi
     run_agent_install "$home_dir" --meta "$FIXTURE/meta" --scope=a --agents=codex,claude --dry-run >"$home_dir/preview" 2>&1
     if [[ "$phase" == upgrade ]]; then
-      for item in "${excluded[@]}"; do assert_file_exists "$home_dir/.agents/$item"; done
+      assert_file_not_exists "$home_dir/.agents/rules/.DS_Store"
+      for item in "${excluded[@]}"; do
+        [[ "$item" == rules/.DS_Store ]] || assert_file_exists "$home_dir/.agents/$item"
+      done
       assert_symlink_points_to "$home_dir/.codex/scripts/tests" "$home_dir/.agents/scripts/tests"
       assert_contains "[dry-run] 链接: $home_dir/.codex/skills/third-party -> $home_dir/.agents/skills/third-party" "$home_dir/preview"
     else

@@ -38,7 +38,7 @@ declare -A PRUNED_AGENT_RESOURCES=()
 source "${SCRIPT_DIR}/agent-cli.sh"
 
 # 按资源用途排除研发材料；references/README.md 与运行时校验仍须安装。
-readonly -a AGENT_DEV_EXCLUDES=(tests evals __pycache__ .pytest_cache .hypothesis '*.pyc' '*.pyo' test-core.sh grader.md)
+readonly -a AGENT_DEV_EXCLUDES=(tests evals __pycache__ .pytest_cache .hypothesis .DS_Store '*.pyc' '*.pyo' test-core.sh grader.md)
 readonly -a AGENT_INSTALL_EXCLUDES=(README README.md readme.md "${AGENT_DEV_EXCLUDES[@]}")
 
 agent_matches_exclusion() {
@@ -879,7 +879,7 @@ agent_install_main() {
   DRY_RUN="${CFG[dry_run]}"
   IO_DRY_RUN="${CFG[dry_run]}"
   agent_install_prepare
-  info "安装过滤：排除 ${AGENT_INSTALL_EXCLUDES[*]}；references/README.md 例外，保留运行时校验脚本。同步范围内旧研发资源与同一源陈旧类别根项会清理。"
+  info "安装过滤：排除 ${AGENT_INSTALL_EXCLUDES[*]}；references/README.md 例外，保留运行时校验脚本。同步范围内旧研发资源与同一源陈旧类别根项会清理（.DS_Store）。"
   ensure_dir "$(agent_store_root)"
   docsconfig_write_workspace "$(agent_store_root)" "${CFG[workspace]}" "${CFG[dry_run]}"
   agent_install_install
