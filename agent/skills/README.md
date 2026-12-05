@@ -23,9 +23,9 @@
 | 安装与升级 | `/docs-upgrade` | 读 `.docsconfig` + `type: meta` 对齐最新元库结构；正文保本库；H2至H6 重填；已有真实体按同类型 `*-EXAMPLE*` 迁移 Profile，脚本只产映射；未落位 C 后三档；指定路径强制对齐（与整树互斥）；禁清空式 install |
 | 安装与升级 | `/docs-publish` | 按四层 DESIGN 版本规则生成 `yyyy.MM.dd`；记录 `docs-publish` Git 提交；rebase、推送、快进合并 main，并创建下一 feature 分支 |
 | 安装与升级 | `/skill-upgrade` | 生态 skills 追新（`npx skills update`）；无源经确认走 find-skills 补源；本仓 Agent 树 → `/agent-install`；轻流程 |
-| 知识生成与构建 | `/docs-indexing` | 参数 `mode/depth/output/since`；产出九章 `INDEX-GUIDE.md` + `INDEX-GUIDE` 增量锚点注释（须列完整仓库根相对路径） |
-| 知识生成与构建 | `/docs-agent` | 根 `README.md` + `AGENTS.md`；九章地图以已落盘 `INDEX-GUIDE.md` 为准，不再使用目录 `index.md` |
-| 知识生成与构建 | `/docs-build` | 五视角实体 ID → per-entity `{ID}.md`、视角 README、`INDEX-GUIDE.md` 第四章视角导航块 |
+| 知识生成与构建 | `/docs-indexing` | 参数 `mode/depth/output/since`；按知识库类型选择目录驱动模板，普通软件项目用九章；产出 `INDEX-GUIDE.md` + 文内增量锚点（须列完整仓库根相对路径） |
+| 知识生成与构建 | `/docs-agent` | 根 `README.md` + `AGENTS.md`；知识地图以已落盘 `INDEX-GUIDE.md` 为准，不再使用目录 `index.md` |
+| 知识生成与构建 | `/docs-build` | 五视角实体 ID → per-entity `{ID}.md`、视角 README、`INDEX-GUIDE.md` 视角导航块 |
 | 知识生成与构建 | `/docs-tag` | 四层 `{NAME}-overview.md` 关键词：候选附录、表行 ✅、架构摘录；`--scan-dir` 默认同层 `knowledge/`。轻流程。见 [workflow.md](docs-tag/references/workflow.md) |
 | 知识生成与构建 | `/docs-extract` | `--sources / --overview / --dry-run` → 非槽位源写四层 overview 第三列 |
 | 知识生成与构建 | `/docs-distill` | `--doc-dir` 为实际文档目录，知识层由 `--layer` / `KNOWLEDGE_TYPE` 确定；`--name` + 可选 `--dry-run` → 槽位上行全量写目标层 `overview` 第三列（不写 DISTILL-LOG） |

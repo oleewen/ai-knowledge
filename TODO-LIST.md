@@ -16,3 +16,9 @@
   - 剩余状态为事实复核、联邦覆盖和兼容评估的 `UNVERIFIED/NOT_RUN`，不再存在结构、引用或关系 FAIL。
   - 重复检出 `policy-vas-docs-for`、重复 EXAMPLE 子树和各仓 `.docs-init` 已按用户授权删除。
   - 详细逐库日志与迁移映射见 `.superpowers/sdd/2026-11-14-real-consumer-upgrade/`。
+
+### 旁路备忘（2026-12-05）
+
+> 顺手记下；未评估优先级、依赖与执行条件。
+
+- [x] **按知识库目录结构重建五份 INDEX-GUIDE**：允许各层章节不同，保留 docs-build 实体块与完成锚点。

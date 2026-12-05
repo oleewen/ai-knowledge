@@ -1,7 +1,7 @@
 ---
 name: docs-indexing
 description: >
-  创建或更新九章 INDEX-GUIDE.md 文档地图，支持全量、增量与文内时间锚点。
+  创建或更新 INDEX-GUIDE.md 文档地图；普通软件项目用九章，知识库层用目录驱动模板。
   触发：/docs-indexing、建索引、更新索引指南或仓库 Onboarding 地图。
   分流：实体提取及第四章视角导航 → docs-build；OKF 治理 frontmatter/校验 → docs-okf。
   约束：参数向导；写前意图澄清；完成锚点仅在指南成功后显式写入。
@@ -9,13 +9,13 @@ description: >
 
 # docs-indexing
 
-把已核实仓库内容整理成可导航的九章地图。当前单元 = 一个 `INDEX-GUIDE.md`（增量锚点同文件内）。
+把已核实仓库内容整理成可导航的文档地图。当前单元 = 一个 `INDEX-GUIDE.md`（增量锚点同文件内）；知识库层按目录职责选择模板。
 
 ## 边界
 
 | 负责 | 不负责 |
 | --- | --- |
-| 全量/增量更新九章 `INDEX-GUIDE.md` 与文内完成锚点 | 实体提取与第四章视角导航（→ docs-build） |
+| 全量/增量更新 `INDEX-GUIDE.md` 与文内完成锚点 | 实体提取与 `docs-build` 视角导航（→ docs-build） |
 | 候选枚举脚本辅助；Agent 读证与写正文 | OKF 治理 frontmatter/校验（→ docs-okf） |
 | 原样保留 `docs-build:entity-index` 块 | 自动改写实体、overview、SDD、README、AGENTS |
 
@@ -25,7 +25,7 @@ description: >
 
 1. [gates.md](references/gates.md) — 写前/写后停点
 2. [workflow.md](references/workflow.md) — 主线与脚本调用
-3. [parameters.md](references/parameters.md) · [scan-spec.md](references/scan-spec.md) · [nine-chapter-spec.md](references/nine-chapter-spec.md)
+3. [parameters.md](references/parameters.md) · [scan-spec.md](references/scan-spec.md) · [knowledge-layer-spec.md](references/knowledge-layer-spec.md) · [nine-chapter-spec.md](references/nine-chapter-spec.md)
 4. 验收 → [quality-checklist.md](references/quality-checklist.md)；异常 → [gotchas.md](references/gotchas.md)；误用 → [anti-patterns.md](references/anti-patterns.md)
 
 ## 最少输入 / 风险约束
@@ -34,7 +34,7 @@ description: >
 
 ## 产出
 
-目标仓仓库根相对路径上的 `INDEX-GUIDE.md`（含文内锚点）。新建用 [模板](assets/index-guide-template.md)。脚本调用见 [workflow.md](references/workflow.md#2-收集证据)。
+目标仓仓库根相对路径上的 `INDEX-GUIDE.md`（含文内锚点）。知识库层按 [目录模板](references/knowledge-layer-spec.md) 生成；普通软件项目新建用 [九章模板](assets/index-guide-template.md)。脚本调用见 [workflow.md](references/workflow.md#2-收集证据)。
 
 ## 评测 / 脚本
 

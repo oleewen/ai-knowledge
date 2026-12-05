@@ -1,6 +1,6 @@
 # 扫描执行规范
 
-Agent 负责读取证据和更新九章正文。辅助脚本只统计 `DOC_DIR` 内的候选文件；mode 与 depth 不会让脚本自动阅读或分析文件。
+Agent 负责读取证据和更新指南正文。辅助脚本只统计 `DOC_DIR` 内的候选文件；mode 与 depth 不会让脚本自动阅读或分析文件。
 
 ## 深度级别
 
@@ -16,7 +16,7 @@ Agent 负责读取证据和更新九章正文。辅助脚本只统计 `DOC_DIR` 
 
 ## 模式与 Git 变更
 
-full 读取已确认范围；incremental 依据 [文内锚点或显式 since](indexing-log-spec.md) 合并变化，保持完整九章和未变章节。
+full 读取已确认范围；incremental 依据 [文内锚点或显式 since](indexing-log-spec.md) 合并变化，保持完整模板和未变章节。
 
 增量至少检查四类来源：
 

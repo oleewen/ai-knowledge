@@ -26,6 +26,11 @@ template_outputs = {
         f"{layer}/INDEX-GUIDE.md"
         for layer in ("application", "system", "solution", "company")
     ],
+    "skills/docs-indexing/assets/index-guide-templates/root.md": ["INDEX-GUIDE.md"],
+    **{
+        f"skills/docs-indexing/assets/index-guide-templates/{layer}.md": [f"{layer}/INDEX-GUIDE.md"]
+        for layer in ("application", "system", "solution", "company")
+    },
 }
 
 

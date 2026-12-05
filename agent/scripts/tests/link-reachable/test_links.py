@@ -135,6 +135,28 @@ class LinkReachabilityTest(unittest.TestCase):
         self.assertIn("company", result.stderr)
         self.assertIn("ONLY.md", result.stderr)
 
+    def test_knowledge_layer_templates_resolve_each_output_root(self):
+        root_template = "agent/skills/docs-indexing/assets/index-guide-templates/root.md"
+        self.write(root_template, "[首页](README.md)\n")
+        self.write("README.md", "# 首页\n")
+        for layer in ("application", "system", "solution", "company"):
+            self.write(
+                f"agent/skills/docs-indexing/assets/index-guide-templates/{layer}.md",
+                "[知识库](knowledge/README.md)\n",
+            )
+        result = self.check()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.write(
+            "agent/skills/docs-indexing/assets/index-guide-templates/system.md",
+            "[知识库](knowledge/ONLY.md)\n",
+        )
+        for layer in ("application", "solution", "company"):
+            self.write(f"{layer}/knowledge/ONLY.md", "# 已有\n")
+        result = self.check()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("system/INDEX-GUIDE.md", result.stderr)
+        self.assertIn("ONLY.md", result.stderr)
+
     def test_other_asset_links_still_checked(self):
         self.write("agent/skills/example/assets/guide.md", "[real](broken.md)\n")
         result = self.check()

@@ -6,7 +6,7 @@
 [![Maintenance](https://img.shields.io/badge/Maintained%3F-yes-green.svg)](https://github.com/oleewen/ai-knowledge/graphs/commit-activity)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](agent/semantics/governance/governance.md)
 
-本仓提供四层知识库模板、Agent 协作资源及 Bash/Python 工具，用于在目标工程建立 SDD 协作环境。Agent 契约见 [AGENTS.md](AGENTS.md)；九章地图 [INDEX-GUIDE.md](INDEX-GUIDE.md)；快速开始见 [quick-start.md](quick-start.md)。
+本仓提供四层知识库模板、Agent 协作资源及 Bash/Python 工具，用于在目标工程建立 SDD 协作环境。Agent 契约见 [AGENTS.md](AGENTS.md)；知识地图 [INDEX-GUIDE.md](INDEX-GUIDE.md)；快速开始见 [quick-start.md](quick-start.md)。
 
 ---
 
@@ -34,7 +34,7 @@ Agent = LLM + Harness。平台给模型与工具，**工程知识**须由团队�
 | **系统** | [system/](system/README.md) | 五视角；`application-slots/application-{NAME}/` |
 | **应用** | [application/](application/README.md) | 实现细节与实体 SSOT |
 
-- **SSOT**：实体只在规定层首次定义；范围见 [INDEX-GUIDE.md §4.2](INDEX-GUIDE.md#42-聚合根知识组织)。
+- **SSOT**：实体只在规定层首次定义；范围见 [INDEX-GUIDE.md §三](INDEX-GUIDE.md#三四层知识库)。
 - **联邦**：parent 仅 `application → system → solution → company`；每个下级最多一个直接父级。公司不直管系统。
 - **闭环**：knowledge ← 归档。阶段目录：公司 `domains/`；解决方案 `solutions/`；系统/应用 `analysis/` → `features/` → `requirements/`。
 
@@ -87,7 +87,7 @@ curl -sL "https://raw.githubusercontent.com/oleewen/ai-knowledge/main/bootstrap.
 
 ## 项目结构
 
-> 按 [INDEX-GUIDE.md §2.1](INDEX-GUIDE.md#21-模块结构) 摘录；安装入口为 [bootstrap.sh](bootstrap.sh)。
+> 按 [INDEX-GUIDE.md §2.1](INDEX-GUIDE.md#21-顶层职责) 摘录；安装入口为 [bootstrap.sh](bootstrap.sh)。
 
 ```text
 ./
@@ -104,7 +104,7 @@ curl -sL "https://raw.githubusercontent.com/oleewen/ai-knowledge/main/bootstrap.
 └── .githooks/pre-commit
 ```
 
-四层的 overview 均位于 `knowledge/overview/`。会话材料统一位于工程根 `.superpowers/`，目录外不得引用其中具体文件；路径和迁移见 [会话材料契约](agent/layouts/documents/session-path.md)。`.docsconfig` 已被 Git 跟踪；配置约定见 [INDEX-GUIDE.md §7](INDEX-GUIDE.md#七配置中心configuration-hub)。
+四层的 overview 均位于 `knowledge/overview/`。会话材料统一位于工程根 `.superpowers/`，目录外不得引用其中具体文件；路径和迁移见 [会话材料契约](agent/layouts/documents/session-path.md)。`.docsconfig` 已被 Git 跟踪；配置约定见 [INDEX-GUIDE.md §1.2](INDEX-GUIDE.md#12-元信息)。
 
 ---
 
@@ -112,7 +112,7 @@ curl -sL "https://raw.githubusercontent.com/oleewen/ai-knowledge/main/bootstrap.
 
 `docs-*` 维护知识库，`sdx-*` 产出规约；OKF 见 `/docs-okf`。推进口径与禁止事项见 [AGENTS.md](AGENTS.md)；Skill 清单仅 [agent/skills/README.md](agent/skills/README.md)。场景分步 [quick-start.md](quick-start.md)。
 
-公司域图使用 `/sdx-domains`，解决方案分析使用 `/sdx-solution`；下图需求交付链面向系统/应用。DSD 属于应用详设；TDD 可面向系统或应用，缺少 DSD 时须确认仅设计 PRD 支持的业务行为用例。产物依赖见 [INDEX-GUIDE.md §5.1](INDEX-GUIDE.md#51-状态流转sdd-阶段)。
+公司域图使用 `/sdx-domains`，解决方案分析使用 `/sdx-solution`；下图需求交付链面向系统/应用。DSD 属于应用详设；TDD 可面向系统或应用，缺少 DSD 时须确认仅设计 PRD 支持的业务行为用例。产物依赖见 [quick-start.md 场景 B](quick-start.md#场景-b新交付多应用-中央知识库)。
 
 ```mermaid
 flowchart TD
@@ -142,13 +142,13 @@ flowchart TD
 | 需求 | 文档 |
 | --- | --- |
 | 从零落地（场景 A–D） | [quick-start.md](quick-start.md) |
-| 九章地图 / 快速开始 | [INDEX-GUIDE.md](INDEX-GUIDE.md) · [quick-start.md](quick-start.md) |
+| 知识地图 / 快速开始 | [INDEX-GUIDE.md](INDEX-GUIDE.md) · [quick-start.md](quick-start.md) |
 | Agent 契约与查阅顺序 | [AGENTS.md](AGENTS.md) |
 | 四层设计入口 | [company/DESIGN.md](company/DESIGN.md) · [solution/DESIGN.md](solution/DESIGN.md) · [system/DESIGN.md](system/DESIGN.md) · [application/DESIGN.md](application/DESIGN.md) |
 | 四层语义 SSOT | [semantics/governance/governance.md](agent/semantics/governance/governance.md) |
 | 初始化脚本 | [bootstrap.sh](bootstrap.sh)、[agent/skills/docs-install/SKILL.md](agent/skills/docs-install/SKILL.md)、[agent/skills/agent-install/SKILL.md](agent/skills/agent-install/SKILL.md) |
 | 共享推进契约 | [agent/protocols/](agent/protocols/README.md) · [agent/layouts/](agent/layouts/README.md) |
-| 根索引完成基线 | [INDEX-GUIDE.md §8.3](INDEX-GUIDE.md#83-维护规则)（文内时间锚点） |
+| 根索引完成基线 | [INDEX-GUIDE.md §6.3](INDEX-GUIDE.md#63-维护规则)（文内时间锚点） |
 | OKF / Skill 清单（25） | [docs-okf/SKILL.md](agent/skills/docs-okf/SKILL.md) · [agent/skills/README.md](agent/skills/README.md) |
 
 ---

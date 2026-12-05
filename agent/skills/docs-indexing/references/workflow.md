@@ -23,11 +23,11 @@ bash "$SKILL_DIR/scripts/indexing.sh" --mode full --depth 2 --dry-run
 
 ## 3. 更新指南
 
-获当前单元写入授权后，按 [nine-chapter-spec.md](nine-chapter-spec.md) 与 [精简原则](../../../protocols/quality/simplify.md) 整理正文；新建用 [模板](../assets/index-guide-template.md)。
+获当前单元写入授权后，按 [knowledge-layer-spec.md](knowledge-layer-spec.md) 选择知识库模板；普通软件项目按 [nine-chapter-spec.md](nine-chapter-spec.md) 与 [精简原则](../../../protocols/quality/simplify.md) 整理正文。新建知识库层用 `assets/index-guide-templates/`，普通软件项目用 [九章模板](../assets/index-guide-template.md)。
 
 - 增量合并增/改/重命名/删除影响，保留未变章节。
 - 原样保留 frontmatter、OKF 块及 `docs-build:entity-index:begin/end`；实体块失效引用交 docs-build。
-- 可选 `--rewrite` 仅更新扫描运行块；运行块或文件数 ≠ 九章指南。
+- 可选 `--rewrite` 仅更新扫描运行块；运行块或文件数 ≠ 指南完成。
 - 按 [quality-checklist.md](quality-checklist.md) 检查。失败先修，不写完成锚点。
 
 ## 4. 记录完成并烤干

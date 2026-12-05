@@ -5,7 +5,7 @@ set -euo pipefail
 show_help() {
     cat <<HELP
 Usage: $0 [options]
-索引指南候选扫描；默认只读，不生成九章或写入完成锚点。
+索引指南候选扫描；默认只读，不生成指南或写入完成锚点。
 
   --mode f|full|i|incremental
   --depth 1|2|3

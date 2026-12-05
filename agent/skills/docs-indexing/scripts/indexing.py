@@ -81,7 +81,7 @@ def runtime_report(args, repo: Path, output: Path, candidates: list[Path], basel
         f"| mode / depth | `{args.mode} / {args.depth}` |",
         f"| 文件总数 | `{len(candidates)}` |",
         f"| 输出路径 | {markdown_code('./' + str(output.relative_to(repo)))} |",
-        "| 扫描含义 | 候选文件统计；未读取业务内容，未生成九章 |",
+        "| 扫描含义 | 候选文件统计；未读取业务内容，未生成指南 |",
     ]
     if args.mode == "incremental":
         rows.extend((

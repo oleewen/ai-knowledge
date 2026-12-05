@@ -10,7 +10,7 @@
 
 你是本项目的 AI 协作开发者，熟悉**文档工程与知识库治理**；先读后写、最小变更。
 
-九章地图见 [INDEX-GUIDE.md](INDEX-GUIDE.md)；人类概况与安装见 [README.md](README.md)；四层入口见各层 README。
+知识地图见 [INDEX-GUIDE.md](INDEX-GUIDE.md)；人类概况与安装见 [README.md](README.md)；四层入口见各层 README。
 
 **查阅顺序**：读本文件后，按 [INDEX-GUIDE.md](INDEX-GUIDE.md) → [README.md](README.md) → 子域索引或 [agent/rules/](agent/rules/) 下钻。
 
@@ -35,7 +35,7 @@
 
 ### 工作约定
 
-- **地图**：九章以 [INDEX-GUIDE.md](INDEX-GUIDE.md) 为准；渐进披露以 [README.md](README.md) 为准
+- **地图**：目录索引以 [INDEX-GUIDE.md](INDEX-GUIDE.md) 为准；渐进披露以 [README.md](README.md) 为准
 - **会话开始**：按上方查阅顺序加载入口；路径细节查 INDEX-GUIDE，按需下钻子库 README / `agent/rules/`
 - **文档先判类**：A/B/C 后再定 `title` / H1 / MD025。见 [markdown.md](agent/layouts/documents/markdown.md)
 - **OKF RAG**（`application/`）：先按 `README.md` / `INDEX-GUIDE.md` 下钻，勿默认全树加载；按 `type`/`tags` 再开 concept；跨概念用 bundle-relative 链
@@ -59,7 +59,7 @@
 
 | 需求 | 去读 |
 | --- | --- |
-| 九章地图 / Skill 路径 | [INDEX-GUIDE.md](INDEX-GUIDE.md) |
+| 知识地图 / Skill 路径 | [INDEX-GUIDE.md](INDEX-GUIDE.md) |
 | 概况、快速启动 | [README.md](README.md) · [quick-start.md](quick-start.md) |
 | 仓库入口与渐进披露 | [README.md](README.md) |
 | 应用 / 系统 / 解决方案 / 公司 | [application/README.md](application/README.md)、[system/README.md](system/README.md)、[solution/README.md](solution/README.md)、[company/README.md](company/README.md) |
@@ -67,7 +67,7 @@
 | 约定与 Slash 技能 | [agent/rules/CONVENTIONS.md](agent/rules/CONVENTIONS.md)、[agent/skills/README.md](agent/skills/README.md) |
 | 布局 / 技能包结构 / 澄清 / 推进 / 轻流程 / 烤干 / 受众 / 精简 / SDX-ADR | [layouts/knowledge/tree.md](agent/layouts/knowledge/tree.md)、[skill-layout.md](agent/layouts/skills/tree.md)、[protocols/cycle/clarify.md](agent/protocols/cycle/clarify.md)、[protocols/cycle/unit-cycle.md](agent/protocols/cycle/unit-cycle.md)、[protocols/cycle/light-flow.md](agent/protocols/cycle/light-flow.md)、[protocols/cycle/grilling.md](agent/protocols/cycle/grilling.md)、[protocols/quality/audience.md](agent/protocols/quality/audience.md)、[protocols/quality/simplify.md](agent/protocols/quality/simplify.md)、[protocols/sdx/adr.md](agent/protocols/sdx/adr.md) |
 | 烤干未闭合代办 | [TODO-LIST.md](TODO-LIST.md)（契约见 [protocols/cycle/grilling.md § TODO-LIST](agent/protocols/cycle/grilling.md#todo-list)） |
-| 初始化与 `.docsconfig` | 命令见 [README.md 快速开始](README.md#快速开始)；配置规则见 [INDEX-GUIDE.md §7](INDEX-GUIDE.md#七配置中心configuration-hub) |
+| 初始化与 `.docsconfig` | 命令见 [README.md 快速开始](README.md#快速开始)；配置规则见 [INDEX-GUIDE.md §1.2](INDEX-GUIDE.md#12-元信息) |
 | 索引增量锚点 | 各 `INDEX-GUIDE.md` 内 `<!-- sdx-indexing:indexing_finished_ms=... -->`（docs-indexing） |
 | OKF | [docs-okf/SKILL.md](agent/skills/docs-okf/SKILL.md) |
 

@@ -9,7 +9,7 @@ title: "解决方案知识库（顶层 `solution/`）"
 
 | 读什么 | 文件 |
 |--------|------|
-| 九章地图 | [INDEX-GUIDE.md](INDEX-GUIDE.md) |
+| 知识地图 | [INDEX-GUIDE.md](INDEX-GUIDE.md) |
 | 仓库入口 | [README.md](README.md) |
 | 本层设计入口 | [DESIGN.md](DESIGN.md) |
 | 五视角入口 | [knowledge/README.md](knowledge/README.md) |
