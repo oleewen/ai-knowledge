@@ -1,7 +1,7 @@
 ---
 type: Design Document
 title: 应用知识库设计
-version: 2026.12.04
+version: 2026.12.05
 ---
 # 应用知识库设计
 

@@ -1,7 +1,7 @@
 ---
 type: Design Document
 title: 公司知识库设计
-version: 2026.12.04
+version: 2026.12.05
 ---
 # 公司知识库设计
 
