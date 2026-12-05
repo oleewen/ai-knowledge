@@ -22,6 +22,7 @@ links:
     target_layer: "system"
     entity_ids: ["SYS-A"]
 YAML
+ensure_meta_release "$META"
 (cd "$PROJECT" && "$BASH" "$DOCS_UPGRADE_SCRIPT" --dry-run) > "$TMP_DIR/out" 2>&1 || { cat "$TMP_DIR/out"; fail 'dependency 应允许默认 meta 定位和模板预览'; }
 assert_contains 'can_advance_version' "$TMP_DIR/out"
 assert_contains 'INCOMPLETE' "$TMP_DIR/out"

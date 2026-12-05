@@ -13,7 +13,7 @@ cp -R "$DOCS_UPGRADE_AGENT_DIR/scripts" "$INSTALL_AGENT/scripts"
 cp -R "$DOCS_UPGRADE_SKILL_DIR/scripts" "$INSTALL_SKILL/scripts"
 cp -R "$TEST_DIR/../fixtures" "$INSTALL_SKILL/tests/fixtures"
 cp "$TEST_DIR/../test-lib.sh" "$TEST_DIR/../test_run_cases.sh" "$INSTALL_SKILL/tests/"
-cp "$TEST_DIR/01_apply_scaffold_rewrites_agent_paths.sh" "$TEST_DIR/04_file_mode_directory_union_includes_meta_only.sh" "$INSTALL_SKILL/tests/cases/"
+cp "$TEST_DIR/01_apply_scaffold_rewrites_agent_paths.sh" "$TEST_DIR/04_no_path_scope_batches.sh" "$INSTALL_SKILL/tests/cases/"
 
 # 子套件必须测试复制出来的入口，不能继承外层 override 绕回源码。
 if ! (unset DOCS_UPGRADE_TEST_SCRIPT; "$BASH" "$INSTALL_SKILL/tests/test_run_cases.sh") >"$TMP_DIR/output" 2>&1; then

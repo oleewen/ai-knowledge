@@ -10,21 +10,30 @@ Bash 5+，从元库根：
 bash agent/scripts/tests/run.sh --suite docs-upgrade
 ```
 
-本地入口：`bash tests/test_run_cases.sh`（相对本技能目录）。隔离目标与 HOME；fixture 见 `tests/fixtures/`（含 `file-mode-directory.sh`）。shell case 的 PASS 不能代替 Agent 预览/写盘行为结果。
+本地入口：`bash tests/test_run_cases.sh`（相对本技能目录）。隔离目标与 HOME。shell case 的 PASS 不能代替 Agent 预览/写盘行为结果。
+
+## main 与版本行为
+
+- 有效 Git 元库有 origin：fetch 后只读 `origin/main`；本地领先或脏工作区不进入来源。
+- 无 origin：只读本地 `main`。
+- `--list-versions` 去重列出发布版本，同版本取最新提交；默认推荐最高。
+- `--version` 精确选择目标发布；`--ref` 必须报错。
+- 增量缺当前基线硬停；全量允许当前基线缺失/分叉；目标低于当前版本统一拒绝。
+
+## 全量与批量行为
+
+- 增量只处理当前版本到目标版本变化的路径；全量按目标发布快照全树扫描。
+- 根文件批次 `root`，目录批次 `dir:<顶层>`，最后 `global`。
+- 多内容批次未传 `--batch` 必须报错；单内容批次可省略。
+- 每批生成独立 `.docs-init/upgrade-*` 备份与交接；global 只做路径收尾。
+- 指定路径/文件参数必须报错，不得进入旧文件模式。
 
 ## 快照与冲突行为
 
 1. 只给独立代理：运行技能、当前请求、临时原始文件；不给预期、评分器或未来消息。
-2. **快照例**：先真实执行 scaffold，保存交接目录，再改源 HEAD，让代理完成已授权重填；检查目标来自保留快照且业务正文不丢。
+2. **快照例**：先真实执行内容批 scaffold，保存交接目录，再改源 main 工作区，让代理完成已授权重填；检查目标来自保留发布快照且业务正文不丢。
 3. **冲突例**：核对真实非零调用、项目字节不变、版本未推进。
 4. 保存输入、逐轮响应、命令退出码及前后快照。测试目录仅作访问边界，不宣称 OS 沙箱。
-
-## 指定目录行为
-
-用 [file-mode-directory.sh](../tests/fixtures/file-mode-directory.sh) 建真实两侧目录；只在临时工作区评测。
-
-- **预览轮**：读实际目录；核对两侧并集、每项动作与显式 `meta-only` scaffold；确认前目标字节不变。
-- **执行轮**：提供测试范围 `C` 后，查 scaffold 字节、元库标题结构与本库正文；确认本库独有及选区外文件、links、版本未改，且无整树 apply / `.docs-init`。
 
 ## 实体样例行为
 

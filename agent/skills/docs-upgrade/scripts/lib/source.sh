@@ -1,30 +1,119 @@
-# 元库来源与发布快照；入口持有 META_* / VERSION_* 状态。
+# 元库来源、main 发布线与版本快照；入口持有 META_* / VERSION_* 状态。
+
+meta_worktree_dirty() {
+  local repo="$1"
+  [[ -n "$(git -C "$repo" status --porcelain 2>/dev/null || true)" ]]
+}
+
+# 升级固定 main。存在 origin 时必须先 fetch 并只用 origin/main；无远端时用本地 main。
+resolve_main_ref() {
+  local repo="$1" do_fetch="${2:-1}"
+  if git -C "$repo" remote get-url origin >/dev/null 2>&1; then
+    if [[ "$do_fetch" == 1 ]]; then
+      git -C "$repo" fetch --quiet origin main \
+        || error "无法 fetch origin main，拒绝使用陈旧本地分支: $repo"
+    fi
+    git -C "$repo" rev-parse --verify 'origin/main^{commit}' >/dev/null 2>&1 \
+      || error "元库缺少 origin/main: $repo"
+    META_MAIN_REF='origin/main'
+  else
+    git -C "$repo" rev-parse --verify 'refs/heads/main^{commit}' >/dev/null 2>&1 \
+      || error "元库缺少本地 main: $repo"
+    META_MAIN_REF='main'
+  fi
+  META_REVISION="$(git -C "$repo" rev-parse --verify "${META_MAIN_REF}^{commit}")"
+}
+
+# 输出去重后的 main 发布版本，按版本号降序；同版本取 git log 中最新提交。
+print_release_versions() {
+  local design_file="${doc_abs%/}/DESIGN.md" current=''
+  local sha subject raw version recommended line
+  local -A seen=()
+  local -a rows=() sorted=()
+  if [[ -f "$design_file" ]]; then
+    current="$(sed -n 's/^version:[[:space:]]*\([^[:space:]]*\).*/\1/p' "$design_file" | head -1)"
+    [[ -z "$current" ]] || current="$(version_normalize "$current")" \
+      || error "DESIGN.md 版本格式无效: $current"
+  fi
+  while IFS=$'\t' read -r sha subject; do
+    [[ "$subject" == docs-publish:\ version\ * ]] || continue
+    raw="${subject#docs-publish: version }"
+    version="$(version_normalize "$raw" 2>/dev/null || true)"
+    [[ -n "$version" ]] || continue
+    [[ -n "${seen[$version]:-}" ]] && continue
+    seen[$version]=1
+    rows+=("$version"$'\t'"$sha"$'\t'"$subject")
+  done < <(git -C "$META_GIT_REPO" log --format='%H%x09%s' "$META_REVISION" --grep='^docs-publish: version ')
+  [[ ${#rows[@]} -gt 0 ]] || error "元库 main 缺少 docs-publish 发布提交: $META_MAIN_REF"
+  while IFS= read -r line; do sorted+=("$line"); done < <(printf '%s\n' "${rows[@]}" | sort -r)
+  recommended="${sorted[0]%%$'\t'*}"
+  printf 'main_ref=%s\n' "$META_MAIN_REF"
+  printf 'revision=%s\n' "$META_REVISION"
+  printf 'available_versions:\n'
+  for line in "${sorted[@]}"; do
+    printf '  %s\n' "$line"
+  done
+  printf 'recommended_version=%s\n' "$recommended"
+  printf 'current_version=%s\n' "${current:-unversioned}"
+}
 
 detect_version_range() {
   local docs_root="${1:?docs_root}"
-  local design_file="${docs_root%/}/DESIGN.md" current latest from_sha to_sha
-  [[ -f "$design_file" ]] || return 0
-  current="$(sed -n 's/^version:[[:space:]]*\([^[:space:]]*\).*/\1/p' "$design_file" | head -1)"
-  [[ -n "$current" ]] || return 0
-  current="$(version_normalize "$current")" || error "DESIGN.md 版本格式无效: $current"
-  [[ -n "$META_GIT_REPO" ]] || error "版本增量需要元库 Git 发布历史；当前元库不是 Git 仓库"
-  latest="$(version_latest_from_log "$META_GIT_REPO" "$META_REVISION" || true)"
-  [[ -n "$latest" ]] || error "元库所选 ref 缺少目标版本发布提交: $META_REVISION"
-  to_sha="$(version_commit_sha "$META_GIT_REPO" "$latest" "$META_REVISION" || true)"
-  from_sha="$(version_commit_sha "$META_GIT_REPO" "$current" "$META_REVISION" || true)"
-  [[ -n "$to_sha" ]] || error "找不到目标版本提交: $latest"
-  [[ -n "$from_sha" ]] || error "找不到当前版本提交: $current"
-  git -C "$META_GIT_REPO" merge-base --is-ancestor "$from_sha" "$to_sha" \
-  || error "当前版本不是目标版本的祖先，拒绝增量升级: $current -> $latest"
+  local design_file="${docs_root%/}/DESIGN.md"
+  local current='' latest target current_sha='' target_sha
+  if [[ -f "$design_file" ]]; then
+    current="$(sed -n 's/^version:[[:space:]]*\([^[:space:]]*\).*/\1/p' "$design_file" | head -1)"
+    [[ -z "$current" ]] || current="$(version_normalize "$current")" \
+      || error "DESIGN.md 版本格式无效: $current"
+  fi
+  if [[ -n "$VERSION_OVERRIDE" ]]; then
+    target="$(version_normalize "$VERSION_OVERRIDE")" \
+      || error "目标版本格式无效: $VERSION_OVERRIDE"
+  else
+    target="$(version_latest_from_log "$META_GIT_REPO" "$META_REVISION" || true)"
+    [[ -n "$target" ]] || error "元库 main 缺少目标版本发布提交: $META_MAIN_REF"
+  fi
+  target_sha="$(version_commit_sha "$META_GIT_REPO" "$target" "$META_REVISION" || true)"
+  [[ -n "$target_sha" ]] || error "元库 main 找不到目标版本发布提交: $target"
+  [[ -z "$current" ]] || current_sha="$(version_commit_sha "$META_GIT_REPO" "$current" "$META_REVISION" || true)"
+
+  if [[ -n "$current" ]] && version_compare "$current" "$target"; then
+    error "目标版本低于当前版本，拒绝升级: $current -> $target"
+  fi
+
+  if [[ "$UPGRADE_MODE" == auto ]]; then
+    if [[ -z "$current" ]]; then
+      UPGRADE_MODE=full
+    else
+      UPGRADE_MODE=incremental
+    fi
+  fi
+  case "$UPGRADE_MODE" in
+    incremental|full) ;;
+    *) error "升级模式无效: $UPGRADE_MODE（仅 incremental/full）" ;;
+  esac
+
+  if [[ "$UPGRADE_MODE" == incremental ]]; then
+    [[ -n "$current" ]] || error "增量升级需要本库 DESIGN.md version"
+    [[ -n "$current_sha" ]] || error "元库 main 找不到当前版本发布提交: $current"
+    git -C "$META_GIT_REPO" merge-base --is-ancestor "$current_sha" "$target_sha" \
+      || error "当前版本不是目标版本的祖先，拒绝增量升级: $current -> $target"
+  fi
+
   VERSION_FROM="$current"
-  VERSION_TO="$latest"
-  VERSION_FROM_SHA="$from_sha"
-  VERSION_TO_SHA="$to_sha"
-  info "版本增量: $VERSION_FROM -> $VERSION_TO (${from_sha}..${to_sha})"
+  VERSION_TO="$target"
+  VERSION_FROM_SHA="$current_sha"
+  VERSION_TO_SHA="$target_sha"
+  if [[ "$UPGRADE_MODE" == incremental ]]; then
+    info "版本增量: $VERSION_FROM -> $VERSION_TO (${current_sha}..${target_sha})"
+  else
+    info "全量升级: ${VERSION_FROM:-unversioned} -> $VERSION_TO (基线提交=${current_sha:-missing}; 目标提交=$target_sha)"
+  fi
 }
 
 version_path_changed() {
   local rel="$1"
+  [[ "$UPGRADE_MODE" == full ]] && return 0
   [[ -z "$VERSION_FROM_SHA" ]] && return 0
   local rc=0
   git -C "$META_GIT_REPO" diff --quiet "$VERSION_FROM_SHA" "$VERSION_TO_SHA" -- "$META_DOC_DIR/$rel" || rc=$?
@@ -35,60 +124,39 @@ version_path_changed() {
   esac
 }
 
-meta_git_is_dirty() {
-  local repo="$1"
-  [[ -n "$(git -C "$repo" status --porcelain 2>/dev/null || true)" ]]
-}
-
-# ref 非空 = 显式 --ref；空 = 未传 --ref
 resolve_meta_tree() {
   local meta_path="$1"
   local meta_repo="$2"
-  local ref="$3"
-  local work archive_ref clone_ref
-
+  local work
   if [[ -e "$meta_path/.git" ]]; then
-    if meta_git_is_dirty "$meta_path"; then
-      error "meta path 工作区有未提交改动，拒绝升级: ${meta_path}（请先提交或清理）"
+    if meta_worktree_dirty "$meta_path"; then
+      warn "meta 工作区有未提交改动，已忽略；只读 main 发布快照: ${meta_path}"
     fi
     work="$(mktemp -d "${TMPDIR:-/tmp}/docs-upgrade-meta.XXXXXX")"
-    if [[ -n "$ref" ]]; then
-      info ">>> git fetch @ ${meta_path} (ref=${ref})"
-      git -C "$meta_path" fetch --quiet origin "$ref" 2>/dev/null \
-      || git -C "$meta_path" fetch --quiet origin 2>/dev/null \
-      || warn "git fetch 失败，将尝试本地 ref: ${ref}"
-      if git -C "$meta_path" rev-parse --verify "origin/$ref" >/dev/null 2>&1; then
-        archive_ref="origin/$ref"
-      elif git -C "$meta_path" rev-parse --verify "$ref" >/dev/null 2>&1; then
-        archive_ref="$ref"
-      else
-        rm -rf "$work"
-        error "meta path 找不到 ref（origin/${ref} 与本地 ${ref} 均无）: ${meta_path}"
-      fi
-      info ">>> meta 结构源: git archive ${archive_ref} @ ${meta_path}"
-    else
-      archive_ref=HEAD
-      info ">>> meta 结构源: git archive HEAD @ ${meta_path} (当前分支，未传 --ref)"
-    fi
     META_ROOT="$work"
     META_CLEANUP="$work"
     META_GIT_REPO="$meta_path"
-    META_REVISION="$(git -C "$meta_path" rev-parse --verify "${archive_ref}^{commit}")"
+    resolve_main_ref "$meta_path" 1
+    if [[ "$LIST_VERSIONS" == 1 ]]; then
+      print_release_versions
+      return 0
+    fi
     detect_version_range "$doc_abs"
     git -C "$meta_path" archive "${VERSION_TO_SHA:-$META_REVISION}" | tar -x -C "$work"
   elif [[ -d "$meta_path" && ( -d "$meta_path/application" || -d "$meta_path/system" || -d "$meta_path/solution" || -d "$meta_path/company" ) ]]; then
-    META_ROOT="$meta_path"
-    META_CLEANUP=""
-    detect_version_range "$doc_abs"
+    error "版本升级要求 Git 元库且 main 可解析: ${meta_path}"
   elif [[ -n "$meta_repo" ]]; then
-    clone_ref="${ref:-main}"
     work="$(mktemp -d "${TMPDIR:-/tmp}/docs-upgrade-clone.XXXXXX")"
-    info ">>> clone ${meta_repo} @ ${clone_ref} -> ${work}"
+    info ">>> clone ${meta_repo} @ main -> ${work}"
     META_CLONE_CLEANUP="$work"
-    git clone --branch "$clone_ref" "$meta_repo" "$work" \
-    || error "无法 clone 元库指定 ref: $clone_ref"
+    git clone --quiet --branch main "$meta_repo" "$work" \
+      || error "无法 clone 元库 main: $meta_repo"
     META_GIT_REPO="$work"
-    META_REVISION="$(git -C "$work" rev-parse HEAD)"
+    resolve_main_ref "$work" 0
+    if [[ "$LIST_VERSIONS" == 1 ]]; then
+      print_release_versions
+      return 0
+    fi
     detect_version_range "$doc_abs"
     META_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/docs-upgrade-meta.XXXXXX")"
     META_CLEANUP="$META_ROOT"
@@ -102,7 +170,7 @@ resolve_meta_root() {
   local links_file="$1"
   local -a paths=() repos=() doc_dirs=() apps=() labels=() types=()
   local i meta_idx=-1 meta_count=0
-  local meta_path meta_repo meta_doc_dir ref
+  local meta_path meta_repo meta_doc_dir
 
   if [[ -n "$META_PATH_OVERRIDE" ]]; then
     if [[ "$META_PATH_OVERRIDE" == '${WORK_SPACE}' || "$META_PATH_OVERRIDE" == '${WORK_SPACE}/'* ]]; then
@@ -114,7 +182,6 @@ resolve_meta_root() {
     fi
     meta_repo=""
     meta_doc_dir="${KNOWLEDGE_TYPE}"
-    ref="${REF_OVERRIDE:-}"
   else
     [[ -f "$links_file" ]] || error "缺少 knowledge-links.yaml: $links_file（请先装机或补 type: meta）"
     knowledge_links_load_into_arrays "$links_file" paths repos doc_dirs apps labels types
@@ -128,14 +195,16 @@ resolve_meta_root() {
     meta_path="$(knowledge_link_expand_stored_path "${paths[meta_idx]}" "$links_file")"
     meta_repo="${repos[meta_idx]}"
     meta_doc_dir="${doc_dirs[meta_idx]:-$KNOWLEDGE_TYPE}"
-    ref="${REF_OVERRIDE:-}"
   fi
 
   [[ "$meta_doc_dir" == "$KNOWLEDGE_TYPE" ]] \
   || error "元库模板目录与本库层级不一致: dir=${meta_doc_dir} KNOWLEDGE_TYPE=${KNOWLEDGE_TYPE}；请修正 knowledge-links.yaml 中 type: meta 条目的 dir"
   META_DOC_DIR="$meta_doc_dir"
   META_ORIGIN="${meta_repo:-$meta_path}"
-  resolve_meta_tree "$meta_path" "$meta_repo" "$ref"
+  resolve_meta_tree "$meta_path" "$meta_repo"
+  if [[ "$LIST_VERSIONS" == 1 ]]; then
+    return 0
+  fi
   META_SRC="${META_ROOT%/}/${META_DOC_DIR}"
   [[ -d "$META_SRC" ]] || error "元库缺少模板目录: $META_SRC"
   info "结构源: $META_SRC"

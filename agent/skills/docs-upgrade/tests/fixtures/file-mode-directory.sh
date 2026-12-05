@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 创建供 Agent 文件模式评测使用的真实两侧目录；拒绝覆盖已有内容。
+# 历史目录 fixture，当前 docs-upgrade 不再消费文件模式；仅保留兼容材料。
 set -euo pipefail
 
 [[ $# -eq 1 ]] || { printf 'Usage: %s EMPTY_OUTPUT_DIR\n' "$0" >&2; exit 2; }

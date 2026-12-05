@@ -176,6 +176,7 @@ write_file "$DOCS" 'knowledge/application/VC-REAL.md' <"$TMP_DIR/vc-compliant.md
 cp "$DOCS/knowledge/business/BL/BL-RETAIL.md" "$TMP_DIR/bl-before"
 
 run_upgrade() {
+  ensure_meta_release "$META"
   (cd "$PROJECT" && "$BASH" "$DOCS_UPGRADE_SCRIPT" --meta-path "$META" "$@") >"$OUT" 2>&1 \
     || { cat "$OUT"; fail '升级命令失败'; }
 }
@@ -209,7 +210,7 @@ assert_not_contains 'VC-REAL.md' "$TMP_DIR/align"
 assert_not_contains 'BL-RETAIL.md' "$TMP_DIR/local"
 assert_file_not_exists "$PROJECT/.docs-init"
 
-run_upgrade --apply-scaffold
+run_upgrade --apply-scaffold --batch dir:knowledge
 handoff="$(sed -n 's/^.*重填交接: //p' "$OUT")"
 [[ -f "$handoff/source.txt" ]] || fail '缺少 source.txt'
 assert_contains '[entity-align]' "$handoff/source.txt"

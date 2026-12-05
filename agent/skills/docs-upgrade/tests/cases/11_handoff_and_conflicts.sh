@@ -20,6 +20,7 @@ printf '# Template\n\n## New section\n' > "$META/application/topic.md"
 printf '# Business\n\n## Existing\nKeep this body.\n' > "$PROJECT/docs/topic.md"
 cp "$PROJECT/docs/topic.md" "$TMP_DIR/original"
 run_upgrade() {
+  ensure_meta_release "$META"
   (cd "$PROJECT" && "$BASH" "$DOCS_UPGRADE_SCRIPT" --meta-path "$META" "$@") > "$TMP_DIR/output" 2>&1
 }
 run_upgrade --dry-run
@@ -28,7 +29,7 @@ run_upgrade --apply-scaffold
 handoff="$(sed -n 's/^.*重填交接: //p' "$TMP_DIR/output")"
 [[ -d "$handoff/templates" ]] || fail '退出后须保留重填模板'
 cmp -s "$META/application/topic.md" "$handoff/templates/topic.md" || fail '快照不匹配'
-assert_contains 'revision=unversioned' "$handoff/source.txt"
+assert_contains 'revision=' "$handoff/source.txt"
 printf '# Later source\n' > "$META/application/topic.md"
 assert_contains 'New section' "$handoff/templates/topic.md"
 cmp -s "$TMP_DIR/original" "$PROJECT/docs/topic.md" || fail 'scaffold 不得重填业务正文'
@@ -36,6 +37,10 @@ for collision in directory parent; do
   case "$collision" in
     directory) mkdir -p "$PROJECT/docs/collision.md"; printf 'preserve\n' > "$PROJECT/docs/collision.md/local.txt"; printf '# Collision\n' > "$META/application/collision.md" ;;
     parent) printf 'keep parent\n' > "$PROJECT/docs/blocked"; mkdir -p "$META/application/blocked"; printf '# Child\n' > "$META/application/blocked/child.md" ;;
+  esac
+  case "$collision" in
+    directory) commit_meta_release "$META" 2026.12.02 ;;
+    parent) commit_meta_release "$META" 2026.12.03 ;;
   esac
   for mode in --dry-run --apply-scaffold; do
     if run_upgrade "$mode"; then fail '路径类型冲突必须失败'; fi

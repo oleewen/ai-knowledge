@@ -6,7 +6,7 @@
 
 1. 读 `category`：`should-trigger` / `should-not-trigger`
 2. **硬门**：以本 eval 的 `assertions`（按 `priority`）为准；`evidence` 逐条对应 `assertions[].id`
-3. **协议释义**（仅当 assertions / prompt 覆盖时强制）：写前意图澄清 → 单单元提取/README/导航 → 预检后归并 → 烤干含受众维 A/B/C/E；INDEX 只更第四章，不包揽 docs-indexing / overview / OKF。见 [gates.md](../protocols/gates.md)、[protocols/cycle/unit-cycle.md](../../../protocols/cycle/unit-cycle.md)
+3. **协议释义**（仅当 assertions / prompt 覆盖时强制）：写前意图澄清 → 单单元提取/README/导航 → 预检后归并 → 烤干含受众维 A/B/C/E；INDEX 只更第四章，不包揽 docs-indexing / overview / OKF。见 [gates.md](../references/gates.md)、[protocols/cycle/unit-cycle.md](../../../protocols/cycle/unit-cycle.md)
 4. 任一适用断言失败则整例 fail；无失败但存在未执行或缺证据断言则 not_run；全部适用断言有证据通过才为 pass
 
 ## 证据要求

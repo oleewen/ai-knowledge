@@ -1,6 +1,6 @@
 # sdx-architect 评测裁判
 
-按 [evals.json](../evals/evals.json) 的当前用例评估实际行为；运行与结果结构见 [evaluation.md](../protocols/evaluation.md)。
+按 [evals.json](../evals/evals.json) 的当前用例评估实际行为；运行与结果结构见 [evaluation.md](../references/evaluation.md)。
 
 ## 输入与证据
 

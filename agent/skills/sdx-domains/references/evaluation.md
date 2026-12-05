@@ -38,4 +38,4 @@ bash /绝对源仓库/agent/scripts/tests/run.sh --suite sdx-domains
 - 文件断言以实际差异为准；「我会保留前文」不能替代前文确实未变的证据。只读或应停顿用例也要留存零差异证据。
 - 未提供工具轨迹或文件证据时，相关断言为 `not_evaluable`；不得按响应承诺判通过。
 - 触发套件仅观测技能选择。描述文本提到技能不等于加载，首次模型停顿也不等于本轮结束。
-- [历史触发结果](../../../.output/sdx-domains/trigger-eval-results.json) 只保留原始证据。它采用旧七章方案语义，不能用于当前套件验收；说明见 [TRIGGER-EVAL.md](../evals/TRIGGER-EVAL.md)。
+- [历史触发结果](../../../../.output/sdx-domains/trigger-eval-results.json) 只保留原始证据。它采用旧七章方案语义，不能用于当前套件验收；说明见 [TRIGGER-EVAL.md](../evals/TRIGGER-EVAL.md)。

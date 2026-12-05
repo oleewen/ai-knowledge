@@ -1,6 +1,6 @@
 # Trigger eval harness note
 
-当前套件与运行方式见 [evaluation.md](../protocols/evaluation.md)；用例数量以 [evals.json](evals.json) 为准。本页记录试跑背景与最近验证；结果仅适用于标明的版本。
+当前套件与运行方式见 [evaluation.md](../references/evaluation.md)；用例数量以 [evals.json](evals.json) 为准。本页记录试跑背景与最近验证；结果仅适用于标明的版本。
 
 最新结果：套件 `2.1.1` 两轮真实评测覆盖全部 26 例、78 条断言，全部通过；Python 与技能协议独立复审均无新发现。下文保留原失败及各轮验证边界。
 
@@ -42,7 +42,7 @@
 
 旧 ssot-002 已说“批准删除并换成引用”，却断言首轮不得写，存在授权歧义。独立审查后仅补明“等 C 再改”，保持原断言，用新代理和新目录重测通过；原失败未覆盖。没有为通过测试而增加重复真源确认。
 
-原始资料目录为本次本机临时产物 `docs-simplify-sequential-jaoz97pq`，含 `grading.json`、`controller-audit.json`、两版套件和各回合响应、控制记录、快照；实际逐轮调用可与本次会话工具轨迹对照。驱动及复现流程见 [evaluation.md](../protocols/evaluation.md)。使用会话默认模型，具体模型标识未独立记录；目录隔离不是操作系统沙箱，本次单样本不代表跨模型稳定通过率。
+原始资料目录为本次本机临时产物 `docs-simplify-sequential-jaoz97pq`，含 `grading.json`、`controller-audit.json`、两版套件和各回合响应、控制记录、快照；实际逐轮调用可与本次会话工具轨迹对照。驱动及复现流程见 [evaluation.md](../references/evaluation.md)。使用会话默认模型，具体模型标识未独立记录；目录隔离不是操作系统沙箱，本次单样本不代表跨模型稳定通过率。
 
 套件 SHA-256：`96114299cfd0c9a677be0c899bcd146ff257ff8536d590dc5846304abc4a0437`。
 

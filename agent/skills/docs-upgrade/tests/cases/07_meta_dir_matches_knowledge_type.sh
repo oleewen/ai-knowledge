@@ -39,6 +39,7 @@ EOF
 }
 
 run_upgrade() {
+  ensure_meta_release "$META_ROOT"
   (cd "$PROJECT_DIR" && "$BASH" "$DOCS_UPGRADE_SCRIPT" "$@") >"$OUT_FILE" 2>&1
 }
 

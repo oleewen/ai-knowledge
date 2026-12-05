@@ -87,6 +87,7 @@ ln -s "$DOCS_DIR/knowledge/business/BD/BD-SALES" "$DOCS_DIR/symlink-dir/BD-LINK"
 ln -s "$DOCS_DIR/knowledge/business/BD/BD-SALES/BD-SALES.md" "$DOCS_DIR/symlink-entity/BD-REAL/BD-REAL.md"
 
 run_upgrade() {
+  ensure_meta_release "$META_ROOT"
   (cd "$PROJECT_DIR" && "$BASH" "$DOCS_UPGRADE_SCRIPT" --meta-path "$META_ROOT" "$@") >"$OUT_FILE" 2>&1 \
     || { cat "$OUT_FILE"; fail '升级命令失败'; }
 }
@@ -117,7 +118,7 @@ assert_contains 'knowledge/business/BL/BL-EXAMPLE-OLD.md' "$TMP_DIR/refill"
 assert_dir_not_exists "$PROJECT_DIR/.docs-init"
 [[ ! -L "$DOCS_DIR/.agents" ]] || fail 'dry-run 不应建软链'
 
-run_upgrade --apply-scaffold
+apply_plan_batches "$OUT_FILE"
 for rel in "${SKIPPED[@]}"; do
   assert_file_not_exists "$DOCS_DIR/$rel"
 done

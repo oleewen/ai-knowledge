@@ -43,6 +43,7 @@ ln -s "$TMP_DIR/external/existing.md" "$DOCS_DIR/linked.md"
 printf '%s\n' '# Linked meta' >"$META_ROOT/application/linked.md"
 
 run_upgrade() {
+  ensure_meta_release "$META_ROOT"
   (cd "$PROJECT_DIR" && "$BASH" "$DOCS_UPGRADE_SCRIPT" --meta-path "$META_ROOT" "$@") >"$OUT_FILE" 2>&1 \
     || { cat "$OUT_FILE"; fail '升级命令失败'; }
 }
@@ -73,7 +74,7 @@ assert_not_contains 'protected/new.md' "$TMP_DIR/add"
 assert_not_contains 'application-legacy/new.md' "$TMP_DIR/add"
 assert_dir_not_exists "$PROJECT_DIR/.docs-init"
 
-run_upgrade --apply-scaffold
+apply_plan_batches "$OUT_FILE"
 cmp -s "$TMP_DIR/equal-original" "$DOCS_DIR/equal.md" || fail '规范化相等文件须保留原字节'
 assert_contains 'value: local' "$DOCS_DIR/settings.yaml"
 assert_contains '# Keep local-only' "$DOCS_DIR/local-only.md"

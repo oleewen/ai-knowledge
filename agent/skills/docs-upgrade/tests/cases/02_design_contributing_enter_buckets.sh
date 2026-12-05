@@ -45,6 +45,8 @@ cat >"$META_ROOT/application/README-s.md" <<'EOF'
 # App docs mapped
 EOF
 
+ensure_meta_release "$META_ROOT"
+
 (
   cd "$PROJECT_DIR"
   "${BASH:-$(command -v bash)}" "$DOCS_UPGRADE_SCRIPT" --dry-run --meta-path "$META_ROOT" >"$OUT_FILE" 2>&1

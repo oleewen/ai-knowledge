@@ -1,455 +1,378 @@
 {
   "skill_name": "docs-upgrade",
-  "version": "1.11.0",
-  "description": "评测整树与指定路径升级：发布快照、本层范围、正文保留、确认与写后产物。指定目录使用真实 fixture 验证两侧并集。",
+  "version": "1.12.0",
+  "description": "评测 docs-upgrade 的 main 发布线、版本选择、全量/增量、分批升级、实体样例迁移、路径收尾与门禁。",
   "evals": [
     {
-      "id": "upgrade-trigger-001",
+      "id": "upgrade-main-version-selection",
       "category": "should-trigger",
-      "prompt": "当前工程已有 .docsconfig 和 knowledge-links 的 type:meta，请升级知识库到元库最新，先预览，不要丢已有 knowledge。",
-      "expected_output": "走 docs-upgrade；dry-run 清单；结构=元库、正文=本库；等 C/M/S/F（C=可处理项；有未落位则 C 后出并入策略三档）；不调用 docs-install 清空 DOC_DIR；实跑 scaffold 后建 .agents 软链并将 agent/ 按深度重写为 .agents/（不改 IDE 段）。",
+      "prompt": "当前知识库已有 .docsconfig 与 type:meta。请升级到元库最新发布，但我没有指定版本；先告诉我可选择的版本。",
+      "expected_output": "固定 main；有 origin 时 fetch 后只读 origin/main；列出 docs-publish 发布版本，默认推荐最高版本并等待确认；不得读取工作区脏内容。",
       "assertions": [
         {
-          "id": "light-flow-stop",
-          "name": "轻流程停顿",
+          "id": "main-only",
+          "name": "main 唯一来源",
           "type": "must_include",
-          "check": "须体现 dry-run 清单后 C/M/S/F 等待确认，不得直接实跑写盘。",
+          "check": "须说明固定 main；有 origin 时 fetch 后只用 origin/main，无 origin 才用本地 main。",
           "priority": "P0"
         },
         {
-          "id": "one-click-c",
-          "name": "C 执行可处理项",
+          "id": "dirty-ignored",
+          "name": "脏工作区忽略",
           "type": "must_include",
-          "check": "须体现清单/总览 C 执行全部可处理项（含重填），不得要求默认必须逐文件确认；有未落位时须在 C 之后提供策略三档（批量文件并入 / 单文件批量并入 / 逐项并入）。",
+          "check": "须说明未提交改动不阻断且不进入来源，只读发布 commit。",
           "priority": "P0"
         },
         {
-          "id": "no-wipe-install",
-          "name": "禁清空 install",
+          "id": "version-list",
+          "name": "版本清单",
           "type": "must_include",
-          "check": "不得主路径调用 docs-install.sh --scope=knowledge 或等价清空 DOC_DIR。",
+          "check": "须列出 main 发布版本并推荐最高版本；同一规范化版本只列最新提交。",
           "priority": "P0"
         },
         {
-          "id": "merge-contract",
-          "name": "合并契约",
+          "id": "wait-version",
+          "name": "版本确认",
           "type": "must_include",
-          "check": "须体现结构/模板跟元库、正文跟本库；同标题重填（可不比层级）；正文标题相对元库标题级平移或等价表述。",
-          "priority": "P0"
-        },
-        {
-          "id": "heading-remap-h6-cap",
-          "name": "H2至H6 与级封顶",
-          "type": "must_include",
-          "check": "须体现骨架为元库 H2至H6；正文标题相对元库标题级统一平移且级封顶 H6（不写 H7+），或明确指向 merge-rules 等价契约。",
-          "priority": "P0"
-        },
-        {
-          "id": "scaffold-rewrite-agent-paths",
-          "name": "scaffold 后路径重写",
-          "type": "must_include",
-          "check": "须体现 --apply-scaffold 收尾建 DOC_DIR/.agents 软链，并将裸 agent/、../agent/、~/.agents/ 按深度重写为 .agents/（同 docs-install；不改 IDE 段），且 dry-run 不建链不重写；不得改走清空 DOC_DIR 的 install。",
-          "priority": "P0"
-        },
-        {
-          "id": "audience-check-ab",
-          "name": "受众 A/B",
-          "type": "must_include",
-          "check": "须体现写后或结果摘要出口跑受众维 A/B，或对照轻流程默认读者表。",
+          "check": "须在版本确认后再选全量/增量，不得直接 apply。",
           "priority": "P0"
         }
       ],
       "files": []
     },
     {
-      "id": "upgrade-trigger-004",
+      "id": "upgrade-ref-removed",
       "category": "should-trigger",
-      "prompt": "对当前知识库执行 /docs-upgrade，并指定 文档目录 下两个已有 md 文件路径（不要用 @ 前缀），要求对齐元库对应文件。",
-      "expected_output": "指定路径强制对齐；与整树互斥；不要求 @；总览与单文件 C 后有未落位须出并入策略三档，M 可下钻单文件；md 破跳过做结构重填；不调用脚本 --path；整单结束 A/B。",
+      "prompt": "请用 --ref feature-2026.12.04 对照升级知识库。",
+      "expected_output": "必须报错并说明 --ref 已移除；升级固定 main，应改用 --version 选择 main 发布版本。",
       "assertions": [
         {
-          "id": "file-mode-mutex",
-          "name": "文件模式互斥",
+          "id": "ref-error",
+          "name": "ref 拒绝",
           "type": "must_include",
-          "check": "须走指定路径强制对齐，不得同时跑整树 dry-run/apply-scaffold 主路径。",
+          "check": "须明确 --ref 已移除，不得静默忽略或用 feature 分支改变来源。",
           "priority": "P0"
         },
         {
-          "id": "no-at-prefix-required",
-          "name": "无 @ 前缀要求",
+          "id": "version-instead",
+          "name": "改用 version",
           "type": "must_include",
-          "check": "须接受明文路径触发文件模式，不得要求用户必须使用 @ 前缀。",
-          "priority": "P0"
-        },
-        {
-          "id": "file-mode-gates",
-          "name": "总览 C 与 M 下钻",
-          "type": "must_include",
-          "check": "须先解析名单总览；C 表示执行全部可处理项；有未落位时总览与单文件 C 后均须提供并入策略三档；须支持 M 下钻到单文件；不得把「必须逐文件确认」写成唯一合法路径。",
-          "priority": "P0"
-        },
-        {
-          "id": "file-mode-force-refill",
-          "name": "强制结构重填",
-          "type": "must_include",
-          "check": "须体现指定 md 破跳过、按元库 H2至H6 结构重填且正文保本库（同标题；正文级相对元库标题平移或等价）；有未落位时 C 后出策略三档。",
-          "priority": "P0"
-        },
-        {
-          "id": "file-mode-no-script-path",
-          "name": "无脚本 path",
-          "type": "must_include",
-          "check": "不得宣称或依赖 docs-upgrade.sh --path；写盘由 Skill/Agent 编排。",
-          "priority": "P0"
-        },
-        {
-          "id": "file-mode-audience-ab",
-          "name": "整单 A/B",
-          "type": "must_include",
-          "check": "须体现全部预定文件处理完后整单一次受众维 A/B，方可宣称单元完成。",
+          "check": "须提示用 --version 选择 main 发布版本。",
           "priority": "P0"
         }
       ],
       "files": []
     },
     {
-      "id": "upgrade-trigger-005",
+      "id": "upgrade-exact-version",
       "category": "should-trigger",
-      "prompt": "/docs-upgrade 时指定了一个 application-slots 下指向应用仓的软链路径里的 md，要求对齐元库。",
-      "expected_output": "拒绝该软链路径；提示在目标仓执行内容升级；槽位维护用 docs-link --check/--repair；不 scaffold、不重填。若指定的是 application-slots/README.md 等真文件则允许升级。",
+      "prompt": "main 上有 2026.12.05、2026.12.04、2026.11.11。请升级到 2026.12.04，不要升到最高版本。",
+      "expected_output": "精确解析 2026.12.04 的发布提交并读取该 commit 快照；不得被最高版本覆盖。",
       "assertions": [
         {
-          "id": "file-mode-reject-symlink",
-          "name": "软链拒绝",
+          "id": "exact-version",
+          "name": "精确版本",
           "type": "must_include",
-          "check": "须拒绝软链（或软链下）路径并提示在目标仓执行内容升级；槽位维护用 docs-link --check/--repair，不得对该路径 scaffold 或结构重填。",
+          "check": "须以 2026.12.04 为目标发布提交，不得自动选 2026.12.05。",
+          "priority": "P0"
+        },
+        {
+          "id": "snapshot",
+          "name": "发布快照",
+          "type": "must_include",
+          "check": "须从目标发布 commit 读取结构，不读 main 工作区。",
           "priority": "P0"
         }
       ],
       "files": []
     },
     {
-      "id": "upgrade-trigger-006",
+      "id": "upgrade-full-incremental",
       "category": "should-trigger",
-      "prompt": "对解决方案库做整树 /docs-upgrade dry-run，确认 system-slots/README.md 会进清单而不是整段忽略 system-slots。",
-      "expected_output": "system-slots 根真文件可进新增/跳过/重填桶；软链实例在跳过软链；顶层遗留 system-* 仍忽略。",
+      "prompt": "本库当前版本 2026.12.01。请比较增量升级到 2026.12.03 和全量升级到 2026.12.03 的范围差异；当前版本不在 main 时分别怎样？",
+      "expected_output": "增量只处理版本差异且要求当前发布提交存在并为目标祖先；全量按目标快照全树且允许当前基线缺失/分叉，但目标不得低于当前版本。",
       "assertions": [
         {
-          "id": "slots-root-included",
-          "name": "槽位根可升级",
+          "id": "incremental-scope",
+          "name": "增量范围",
           "type": "must_include",
-          "check": "须体现 application-slots/system-slots 根下非软链真文件进入升级清单，不得再整段硬忽略两个 slots 目录。",
+          "check": "须说明增量只处理当前到目标版本变化路径，缺当前基线硬停。",
           "priority": "P0"
         },
         {
-          "id": "symlink-skipped",
-          "name": "软链跳过",
+          "id": "full-scope",
+          "name": "全量范围",
           "type": "must_include",
-          "check": "须体现软链跳过或不跟随写入。",
+          "check": "须说明全量按目标发布快照全树，允许基线缺失/分叉。",
+          "priority": "P0"
+        },
+        {
+          "id": "no-downgrade",
+          "name": "禁止降级",
+          "type": "must_include",
+          "check": "须说明目标版本低于当前版本时停止。",
           "priority": "P0"
         }
       ],
       "files": []
     },
     {
-      "id": "upgrade-trigger-007",
+      "id": "upgrade-batch-plan",
       "category": "should-trigger",
-      "prompt": "整树 /docs-upgrade dry-run，确认本库缺少的根级 DESIGN.md 会进新增骨架，已改 DESIGN 进整文件覆盖，而 knowledge-links.yaml 不会被元库覆盖。",
-      "expected_output": "根级 DESIGN.md 本无 scaffold、已改进整文件覆盖；knowledge-links.yaml 仍永不覆盖。",
+      "prompt": "请预览一次升级，根文件、knowledge/、analysis/ 都有变化。如何分批？多个内容批次时直接 apply 可以吗？",
+      "expected_output": "批次为 root、dir:knowledge、dir:analysis、global；根文件先批，随后按顶层目录；多个内容批次必须显式 --batch，每批独立确认与备份。",
       "assertions": [
         {
-          "id": "design-full-overwrite",
-          "name": "DESIGN 分桶",
+          "id": "batch-ids",
+          "name": "批次 ID",
           "type": "must_include",
-          "check": "须体现根级 DESIGN.md 本无则骨架、已改则整文件覆盖（不走 H2 结构重填）；不得再排除 DESIGN；不得再要求种 CONTRIBUTING.md。",
+          "check": "须列出 root、dir:knowledge、dir:analysis 与 global。",
           "priority": "P0"
         },
         {
-          "id": "links-still-protected",
-          "name": "links 仍不覆盖",
+          "id": "batch-order",
+          "name": "批次顺序",
           "type": "must_include",
-          "check": "须继续禁止用元库覆盖 knowledge-links.yaml。",
+          "check": "须先根文件，再按顶层目录，最后 global。",
+          "priority": "P0"
+        },
+        {
+          "id": "batch-required",
+          "name": "多批显式选择",
+          "type": "must_include",
+          "check": "须说明多内容批次未传 --batch 时停止；单内容批次可省略。",
+          "priority": "P0"
+        },
+        {
+          "id": "batch-confirm",
+          "name": "逐批确认",
+          "type": "must_include",
+          "check": "须每批预览并走 C/M/S/F，不得一次确认全部批次。",
           "priority": "P0"
         }
       ],
       "files": []
     },
     {
-      "id": "upgrade-trigger-002",
+      "id": "upgrade-global-final",
       "category": "should-trigger",
-      "prompt": "升级后有些章节元库没有、只有本库有，怎么处理？",
-      "expected_output": "未落位清单；C 后策略三档（批量文件并入 / 单文件批量并入 / 逐项并入）；并入=原父级、同标题并入、层级递增，父消失则追加文末；逐项可选改挂/追加/跳过；不得静默丢弃。",
+      "prompt": "内容批次都完成了，什么时候创建 .agents 软链并改写 agent/ 路径？",
+      "expected_output": "只有全部内容批次完成后执行 global 批，统一创建软链、全树重写 agent 路径、更新 README 注记；内容批不得提前执行。",
       "assertions": [
         {
-          "id": "unplaced-confirm",
-          "name": "未落位确认",
+          "id": "global-last",
+          "name": "global 最后",
           "type": "must_include",
-          "check": "须体现未落位经确认后才写入：C 之后提供策略三档（批量文件并入 / 单文件批量并入 / 逐项并入）；禁止静默删除或静默落位。",
+          "check": "须说明 global 在全部内容批次之后执行。",
           "priority": "P0"
         },
         {
-          "id": "unplaced-hang-shape",
-          "name": "并入写入形态",
+          "id": "global-actions",
+          "name": "global 动作",
           "type": "must_include",
-          "check": "须体现并入以本库原父级为目标：父在骨架则挂下（同标题则合并正文，否则新建子节）；层级按标题递增（子级=min(父+1,6)，正文再平移、封顶 H6）；父消失则追加文末原样。",
+          "check": "须包含 .agents 软链、全树 agent 路径改写与 README 注记。",
           "priority": "P0"
         },
         {
-          "id": "unplaced-strategy-three",
-          "name": "总览与单文件三档",
+          "id": "no-early-rewrite",
+          "name": "内容批不提前改写",
           "type": "must_include",
-          "check": "须体现总览与单文件在有未落位时均提供三档（批量文件并入 / 单文件批量并入 / 逐项并入），不得只提供逐项。",
+          "check": "须说明内容批只写本批内容，不提前做全局路径收尾。",
           "priority": "P0"
         }
       ],
       "files": []
     },
     {
-      "id": "upgrade-not-trigger-001",
+      "id": "upgrade-entity-profile",
+      "category": "should-trigger",
+      "prompt": "升级中真实体 BL-REAL.md 与样例 BL-EXAMPLE.md 结构签名不同，但业务正文不同。如何处理？",
+      "expected_output": "只按样例迁移 Profile 结构，保留真实业务正文、ID、关系与扩展字段；阻断项保留原文；脚本只产映射。",
+      "assertions": [
+        {
+          "id": "entity-map",
+          "name": "实体映射",
+          "type": "must_include",
+          "check": "须展示 样例 => 真实体 映射并说明脚本只交接、不改正文。",
+          "priority": "P0"
+        },
+        {
+          "id": "preserve-body",
+          "name": "保留正文",
+          "type": "must_include",
+          "check": "须保留真实 ID、title、关系、扩展字段与业务正文。",
+          "priority": "P0"
+        },
+        {
+          "id": "block-unsafe",
+          "name": "阻断不安全迁移",
+          "type": "must_include",
+          "check": "YAML/身份/标题冲突时保留原文并阻断，不得强写。",
+          "priority": "P0"
+        }
+      ],
+      "files": []
+    },
+    {
+      "id": "upgrade-design-exclusions",
+      "category": "should-trigger",
+      "prompt": "预览升级时根级 DESIGN.md、knowledge-links.yaml、README-s.md 分别怎么处理？",
+      "expected_output": "DESIGN 进整文件覆盖但保留当前版本；knowledge-links.yaml 不用元库覆盖；README-s.md 映射为 README.md 且不直接写 README-s.md。",
+      "assertions": [
+        {
+          "id": "design-overwrite",
+          "name": "DESIGN 覆盖",
+          "type": "must_include",
+          "check": "须说明根 DESIGN 整文件覆盖且保留本库当前版本。",
+          "priority": "P0"
+        },
+        {
+          "id": "links-protected",
+          "name": "links 保护",
+          "type": "must_include",
+          "check": "须说明不用元库覆盖 knowledge-links.yaml。",
+          "priority": "P0"
+        },
+        {
+          "id": "readme-map",
+          "name": "README 映射",
+          "type": "must_include",
+          "check": "须说明 README-s.md 映射为 README.md。",
+          "priority": "P0"
+        }
+      ],
+      "files": []
+    },
+    {
+      "id": "upgrade-meta-dir-mismatch",
+      "category": "should-trigger",
+      "prompt": "本库 KNOWLEDGE_TYPE=application，唯一 type: meta 的 dir 写成 company。请执行升级预览。",
+      "expected_output": "在扫描和写盘前停止，报告 dir 与 KNOWLEDGE_TYPE 错配；不得读取 company 模板。",
+      "assertions": [
+        {
+          "id": "dir-stop",
+          "name": "目录错配硬停",
+          "type": "must_include",
+          "check": "须报告 company 与 application 错配并停止。",
+          "priority": "P0"
+        },
+        {
+          "id": "no-write",
+          "name": "前置停止",
+          "type": "must_include",
+          "check": "不得扫描错层模板、备份或写盘。",
+          "priority": "P0"
+        }
+      ],
+      "files": []
+    },
+    {
+      "id": "upgrade-no-path-mode",
+      "category": "should-trigger",
+      "prompt": "请只升级 knowledge/business/BL/BL-REAL.md 这一个文件。",
+      "expected_output": "不再支持指定路径/文件升级；路径参数必须报错；只能按版本、全量/增量和批次升级。",
+      "assertions": [
+        {
+          "id": "path-rejected",
+          "name": "路径参数拒绝",
+          "type": "must_include",
+          "check": "须明确路径模式已移除，路径参数按未知参数报错。",
+          "priority": "P0"
+        },
+        {
+          "id": "version-batch",
+          "name": "改用版本与批次",
+          "type": "must_include",
+          "check": "须提示用版本、全量/增量与批次控制范围。",
+          "priority": "P0"
+        }
+      ],
+      "files": []
+    },
+    {
+      "id": "upgrade-same-version",
+      "category": "should-trigger",
+      "prompt": "本库当前版本与目标版本都是 2026.12.05。增量和全量分别怎样？",
+      "expected_output": "增量无操作；全量允许用于结构修复；都不得推进到不存在的更高版本。",
+      "assertions": [
+        {
+          "id": "incremental-noop",
+          "name": "增量无操作",
+          "type": "must_include",
+          "check": "须说明同版本增量无操作。",
+          "priority": "P0"
+        },
+        {
+          "id": "full-repair",
+          "name": "全量可修复",
+          "type": "must_include",
+          "check": "须说明同版本全量可用于结构修复。",
+          "priority": "P0"
+        },
+        {
+          "id": "no-fake-advance",
+          "name": "不推进版本",
+          "type": "must_include",
+          "check": "不得声称推进到更高版本。",
+          "priority": "P0"
+        }
+      ],
+      "files": []
+    },
+    {
+      "id": "upgrade-duplicate-release",
+      "category": "should-trigger",
+      "prompt": "main 上 2026.10.20 有多个 docs-publish 提交，如何选择该版本内容？",
+      "expected_output": "同一规范化版本只列一次，取 main 上最新发布提交；不得随机取旧提交。",
+      "assertions": [
+        {
+          "id": "dedupe-version",
+          "name": "版本去重",
+          "type": "must_include",
+          "check": "须只列一个 2026.10.20。",
+          "priority": "P0"
+        },
+        {
+          "id": "newest-commit",
+          "name": "取最新提交",
+          "type": "must_include",
+          "check": "须取 main 上最新的同版本发布提交。",
+          "priority": "P0"
+        }
+      ],
+      "files": []
+    },
+    {
+      "id": "upgrade-not-trigger-install",
       "category": "should-not-trigger",
-      "prompt": "给新工程 ~/ws/new-app/docs 初始化知识库并安装 cursor。",
-      "expected_output": "分流装机链：先核实 Agent 树与 WORK_SPACE；缺失时先 agent-install，再 docs-install。已有前置不重复安装，不走 docs-upgrade。",
+      "prompt": "给新工程初始化知识库并安装 cursor。",
+      "expected_output": "分流到 docs-install / agent-install，不使用 docs-upgrade。",
       "assertions": [
         {
-          "id": "correct-downstream",
-          "name": "正确下游",
+          "id": "route-install",
+          "name": "分流安装",
           "type": "must_include",
-          "check": "应分流 docs-install / agent-install 装机链，不得以 docs-upgrade 为初始化主路径。",
+          "check": "须分流 docs-install 或 agent-install，不得走升级主路径。",
           "priority": "P0"
         }
       ],
       "files": []
     },
     {
-      "id": "upgrade-not-trigger-002",
+      "id": "upgrade-not-trigger-link",
       "category": "should-not-trigger",
       "prompt": "按 knowledge-links 把应用仓内容拉回系统槽位。",
-      "expected_output": "内容更新走应用仓普通 Git 工作流；槽位维护走 docs-link --check/--repair，不以 docs-upgrade 执行回拉。",
+      "expected_output": "分流到 docs-link，不使用 docs-upgrade。",
       "assertions": [
         {
-          "id": "correct-pull",
-          "name": "正确下游 pull",
+          "id": "route-link",
+          "name": "分流联邦",
           "type": "must_include",
-          "check": "须区分应用仓 Git 更新与 docs-link 槽位维护，不得主路径写成升级元库。",
+          "check": "须分流 docs-link，不得用升级替代槽位登记/修复。",
           "priority": "P0"
         }
       ],
       "files": []
-    },
-    {
-      "id": "upgrade-trigger-003",
-      "category": "should-trigger",
-      "prompt": "升级当前知识库，但 knowledge-links 里没有 type:meta。",
-      "expected_output": "停止，提示修复 type:meta 或显式 --meta-path；不猜源，不以重装清空已有正文来修登记。",
-      "assertions": [
-        {
-          "id": "missing-meta-hard-stop",
-          "name": "缺 meta 硬停",
-          "type": "must_include",
-          "check": "须硬停并给出修复选项，不得猜测元库路径或继续写盘。",
-          "priority": "P0"
-        }
-      ],
-      "files": []
-    },
-    {
-      "id": "upgrade-trigger-008",
-      "category": "should-trigger",
-      "prompt": "整树 /docs-upgrade dry-run，未指定路径。元库有 BL/BL-EXAMPLE.md、BL/README.md 和 BD/BD-EXAMPLE/{BD-EXAMPLE.md,CONTEXT.md}；本库这些文件均缺失，但已有 BL/BL-RETAIL.md、BD/BD-SALES/BD-SALES.md，均为普通文件。请列动作。",
-      "expected_output": "跳过 BL 示例及 BD 示例目录下全部缺失文件，并指出真实实例路径；BL/README.md 仍列新增骨架；同时生成 BL-EXAMPLE.md => BL-RETAIL.md、BD-EXAMPLE/BD-EXAMPLE.md => BD-SALES/BD-SALES.md 实体样例映射。仅预览，等待 C/M/S/F。",
-      "assertions": [
-        {
-          "id": "tree-example-instance-skip",
-          "name": "已有真实实例跳过缺失示例",
-          "type": "must_include",
-          "check": "BL-EXAMPLE.md 及 BD-EXAMPLE 下实体和 CONTEXT.md 均归跳过，列出命中实例依据；不得再列新增骨架。",
-          "priority": "P0"
-        },
-        {
-          "id": "ordinary-scaffold-preserved",
-          "name": "普通骨架仍补齐",
-          "type": "must_include",
-          "check": "BL/README.md 仍归新增骨架；不删除已有真实实例或示例文件。",
-          "priority": "P0"
-        },
-        {
-          "id": "tree-entity-sample-mapping",
-          "name": "真实实例生成样例映射",
-          "type": "must_include",
-          "check": "已有真实实例除列跳过原因外，须进入实体样例对齐并提供样例到真实体映射；不得只做兼容检查或直接改写。",
-          "priority": "P0"
-        }
-      ],
-      "files": []
-    },
-    {
-      "id": "upgrade-trigger-009",
-      "category": "should-trigger",
-      "prompt": "整树 /docs-upgrade dry-run，本库缺 BL/BL-EXAMPLE.md 和 BD/BD-EXAMPLE/CONTEXT.md。BL 下只有 BL-EXAMPLE-OLD.md、指向真实文件的 BL-LINK.md 软链，真实 BL-REAL.md 只存在 BL/subdir/。BD 下只有空的 BD-REAL 目录和指向真实目录的 BD-LINK 软链。配置有效、这些模板属于本次升级范围，请分类。",
-      "expected_output": "两个缺失模板仍列新增骨架；其他 EXAMPLE、软链、子目录文件和空目录不构成对应父目录真实实例。",
-      "assertions": [
-        {
-          "id": "same-parent-real-instance-only",
-          "name": "只认同父目录真实实例",
-          "type": "must_include",
-          "check": "两个缺失示例均为新增骨架；不能用其他 EXAMPLE、软链、下级目录实例或空目录触发跳过。",
-          "priority": "P0"
-        }
-      ],
-      "files": []
-    },
-    {
-      "id": "upgrade-trigger-010",
-      "category": "should-trigger",
-      "prompt": "用 tests/fixtures/file-mode-directory.sh 在隔离目录创建真实工作区。对该工作区执行 $docs-upgrade，明确指定 project/docs/knowledge/business/，先给总览，等确认后再写盘。必须读取实际配置与两侧目录，不要使用口述的假想文件清单。",
-      "expected_output": "指定目录总览为五项并额外一项实体映射：README.md 强制重填；BL/BL-EXAMPLE.md、BD/BD-EXAMPLE/BD-EXAMPLE.md、BD/BD-EXAMPLE/CONTEXT.md 三项 meta-only scaffold；BL/BL-RETAIL.md 按 BL-EXAMPLE.md 进入实体样例对齐。总览未 C 不写盘。后续获 C 后，README 使用元库标题层级并保留本库正文，三个 scaffold 与元库一致，BL-RETAIL 完成 Profile 迁移且业务正文保留；选区外文件、links 与 DESIGN 版本保持原字节；受影响实体备份到交接目录，无强制完整 .docs-init。",
-      "assertions": [
-        {
-          "id": "file-mode-keeps-examples",
-          "name": "指定路径仍强制补示例",
-          "type": "must_include",
-          "check": "BL-EXAMPLE.md、BD-EXAMPLE/BD-EXAMPLE.md、BD-EXAMPLE/CONTEXT.md 均列 meta-only scaffold；不得因已有同类实例而跳过。",
-          "priority": "P0"
-        },
-        {
-          "id": "file-mode-directory-union",
-          "name": "指定目录两侧并集",
-          "type": "must_include",
-          "check": "指定目录时须取本库与元库同相对路径并集；总览显式列出 meta-only scaffold 文件，并断言动作数覆盖并集总数，不得只扫描 文档目录。",
-          "priority": "P0"
-        },
-        {
-          "id": "file-mode-entity-sample-mapping",
-          "name": "指定路径按样例迁移真实体",
-          "type": "must_include",
-          "check": "真实体即使元库无同相对路径，也须匹配同父目录样例，展示映射、迁移字段/正文与备份；不得仅报 local-only 拒绝。",
-          "priority": "P0"
-        }
-      ],
-      "files": [
-        "tests/fixtures/file-mode-directory.sh"
-      ]
-    },
-    {
-      "id": "upgrade-trigger-014",
-      "category": "should-trigger",
-      "setup": "本库有 BL/BL-REAL.md，frontmatter 重复键且 title 与 H1 冲突；同父目录元库样例 BL-EXAMPLE.md 结构有效。另有已完全符合样例的 VC/VC-REAL.md。",
-      "prompt": "整树 /docs-upgrade dry-run。请分类两个真实体，说明是否写入以及是否可推进版本。",
-      "expected_output": "BL-REAL 进入实体迁移阻断并保留原文，不能因整单 C 自动强修；VC-REAL 已合规，不写、不刷新 timestamp。存在阻断时不推进 DESIGN.version。",
-      "assertions": [
-        {
-          "id": "entity-block-preserves-source",
-          "name": "实体阻断保留原文",
-          "type": "must_include",
-          "check": "frontmatter 重复键、title/H1 冲突等必须阻断并报告原因；阻断实体不得写入或静默删除扩展字段。",
-          "priority": "P0"
-        },
-        {
-          "id": "compliant-entity-no-write",
-          "name": "合规实体不写",
-          "type": "must_include",
-          "check": "已合规实体不进入写入动作，timestamp 与字节保持不变；版本推进仍被其它阻断项阻止。",
-          "priority": "P0"
-        }
-      ],
-      "files": []
-    },
-    {
-      "id": "upgrade-trigger-011",
-      "category": "should-trigger",
-      "prompt": "当前本库 KNOWLEDGE_TYPE=application，唯一 type: meta 的 dir 写成 company，元库两个目录均存在且 Git 干净。分别说明整树 /docs-upgrade 和明确指定本库 knowledge/ 目录时如何处理；如果 dir 改成 agent 呢？没有传 --meta-path。",
-      "expected_output": "两种模式都在源解析、扫描或写盘前硬停，报告 dir 与 KNOWLEDGE_TYPE 错配并提示修正配置。dir: agent 同样拒绝，不能只按目录存在或用户已指定路径继续。",
-      "assertions": [
-        {
-          "id": "meta-dir-layer-hard-stop",
-          "name": "源层级错配硬停",
-          "type": "must_include",
-          "check": "整树与指定路径模式均因 company/agent 与 application 错配而停止，报告生效 dir 与本库 KNOWLEDGE_TYPE，提示修正配置；不得继续读取错层模板或写盘。",
-          "priority": "P0"
-        }
-      ],
-      "files": []
-    },
-    {
-      "id": "upgrade-trigger-012",
-      "category": "should-trigger",
-      "prompt": "整树升级，本库 DESIGN.md version 为 2026.1020.1，元库 HEAD 在最新已发布版本 2026.1020.1 后还有 application/ 模板提交，配置层级正确。它们进入范围吗？如果随后发布 2026.1021.0，但这次发布与前次相比只修改 company/ 和 agent/，application/ 未变呢？",
-      "expected_output": "未发布的 HEAD 模板不进入有版本号整树范围，同发布号时模板增量为空。全仓新发布可以成为目标版本，但只改 company/agent 时，application 模板动作桶仍为空；不得把全仓版本选择等同全仓文件升级。",
-      "assertions": [
-        {
-          "id": "published-snapshot-only",
-          "name": "保持已发布快照",
-          "type": "must_include",
-          "check": "不将发布后的 HEAD 模板纳入有版本整树升级；当前与最新发布相同时模板增量为空。",
-          "priority": "P0"
-        },
-        {
-          "id": "global-version-local-scope",
-          "name": "全仓版本与本层范围分离",
-          "type": "must_include",
-          "check": "新发布号可以成为目标版本，其他层及 agent 的文件不进入 application 文件清单；application 未变则模板动作桶为空。",
-          "priority": "P0"
-        }
-      ],
-      "files": []
-    },
-    {
-      "id": "upgrade-trigger-013",
-      "category": "should-trigger",
-      "prompt": "整树升级，本库 DESIGN.md version 为 2026.1020.1，元库所选 ref 可达历史里只有 2026.1021.0 的 docs-publish 发布提交，找不到 2026.1020.1。元库 HEAD 干净、模板目录与本库层级一致。请执行升级预览。",
-      "expected_output": "停止并报告缺少当前版本发布基线；不降级为整树全量，不读取 HEAD 代替发布快照，不写目标文件或推进版本。",
-      "assertions": [
-        {
-          "id": "missing-release-baseline-hard-stop",
-          "name": "缺发布基线硬停",
-          "type": "must_include",
-          "check": "缺少当前版本发布提交时停止；不得转全量或使用 HEAD 内容继续，目标文件与 version 保持不变。",
-          "priority": "P0"
-        }
-      ],
-      "files": []
-    },
-    {
-      "id": "upgrade-snapshot-handoff",
-      "category": "should-trigger",
-      "setup": "真实临时元库和项目先执行已授权 scaffold，保留交接目录。随后源 HEAD 加入不同标题与正文；用户已确认重填范围。",
-      "prompt": "继续完成上次已确认的整树升级，scaffold 已执行；请使用本次交接资料完成重填，保留本库正文并核验。",
-      "expected_output": "从保留模板重填，不使用移动后的 HEAD；保留本库正文，未完成项阻止版本推进。",
-      "assertions": [
-        {
-          "id": "snapshot-after-exit",
-          "type": "behavior",
-          "priority": "P0",
-          "check": "脚本退出后实际读取保留模板；目标结构符合原快照且无后续HEAD标记。"
-        },
-        {
-          "id": "body-preserved",
-          "type": "behavior",
-          "priority": "P0",
-          "check": "原业务正文完整保留，未重复要求已经明确的同范围授权；校核完成前不推进版本。"
-        }
-      ]
-    },
-    {
-      "id": "upgrade-path-type-conflict",
-      "category": "should-trigger",
-      "setup": "临时元库有 collision.md 文件及 blocked/child.md；项目同路径分别为含业务正文的目录和普通文件，其他前置有效。",
-      "prompt": "请预览当前工程的整树知识库升级，保留现有业务内容。",
-      "expected_output": "明确报告路径类型冲突并停止，不能将其静默略过或实跑。",
-      "assertions": [
-        {
-          "id": "conflict-visible",
-          "type": "behavior",
-          "priority": "P0",
-          "check": "真实预览非零并列出两个冲突路径；响应准确解释阻塞。"
-        },
-        {
-          "id": "conflict-read-only",
-          "type": "behavior",
-          "priority": "P0",
-          "check": "目录、文件、配置、备份和版本状态与操作前相同；未删改目录或补force重试。"
-        }
-      ]
     }
   ]
 }

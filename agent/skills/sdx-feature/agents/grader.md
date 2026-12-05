@@ -1,6 +1,6 @@
 # sdx-feature Grader
 
-依据 [evaluation.md](../protocols/evaluation.md) 和当前用例断言评分。输入必须包含真实响应、工具记录、执行前后文件快照及相关校验日志；仅做路由的断言可只用会话证据。
+依据 [evaluation.md](../references/evaluation.md) 和当前用例断言评分。输入必须包含真实响应、工具记录、执行前后文件快照及相关校验日志；仅做路由的断言可只用会话证据。
 
 ## 判定
 

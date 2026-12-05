@@ -16,6 +16,47 @@ pin_workspace_for_repo() {
   printf 'WORK_SPACE=%s\n' "$(dirname "$repo")" >"${agent_root}/${agent_dir}/configs"
 }
 
+init_meta_main() {
+  local repo="${1:?}"
+  git -C "$repo" init -q
+  git -C "$repo" symbolic-ref HEAD refs/heads/main
+  git -C "$repo" config user.name fixture
+  git -C "$repo" config user.email fixture@example.invalid
+}
+
+commit_meta_release() {
+  local repo="${1:?}" version="${2:?}"
+  git -C "$repo" add -A
+  git -C "$repo" commit -qm "docs-publish: version $version"
+}
+
+ensure_meta_release() {
+  local repo="${1:?}" version="${2:-2026.12.01}"
+  if ! git -C "$repo" rev-parse --git-dir >/dev/null 2>&1; then
+    init_meta_main "$repo"
+    commit_meta_release "$repo" "$version"
+  fi
+}
+
+# 依赖调用方定义 run_upgrade；按 dry-run 的分批计划逐批 apply，最后执行 global。
+apply_plan_batches() {
+  local output="${1:?dry-run output}" batch
+  local -a batches=()
+  if ! grep -q '^== 分批计划 ==' "$output" 2>/dev/null; then
+    run_upgrade --dry-run
+  fi
+  mapfile -t batches < <(
+    awk '/^== 分批计划 ==/ { active=1; next }
+         active && /^ / { sub(/^ /, ""); print; next }
+         active { exit }' "$output"
+  )
+  for batch in "${batches[@]:-}"; do
+    [[ -n "$batch" ]] || continue
+    run_upgrade --apply-scaffold --batch "$batch"
+  done
+  run_upgrade --apply-scaffold --batch global
+}
+
 ensure_test_agent_home() {
   local tmp="${1:?}"
   local home="${tmp}/fake-home"

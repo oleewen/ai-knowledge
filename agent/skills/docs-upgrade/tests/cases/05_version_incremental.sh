@@ -118,7 +118,7 @@ existing_instance_in_release() {
   snapshot "$META_ROOT" 'docs-publish: version 2026.10.22'
   run_upgrade --dry-run || { cat "$OUT_FILE"; return 1; }
   assert_contains 'analysis/ANALYSIS-EXAMPLE.md (同类实例已存在: analysis/ANALYSIS-ORDER.md)' "$OUT_FILE"
-  run_upgrade --apply-scaffold || { cat "$OUT_FILE"; return 1; }
+  apply_plan_batches "$OUT_FILE" || { cat "$OUT_FILE"; return 1; }
   assert_file_not_exists "$DOCS_DIR/analysis/ANALYSIS-EXAMPLE.md"
   assert_contains '# Real analysis' "$DOCS_DIR/analysis/ANALYSIS-ORDER.md"
   assert_contains '# Released new' "$DOCS_DIR/new.md"
@@ -152,9 +152,12 @@ missing_baseline() {
 
 missing_release() {
   setup_case missing-release
-  git -C "$META_ROOT" checkout -q --orphan unpublished
-  snapshot "$META_ROOT" 'no release on this branch'
-  if run_upgrade --apply-scaffold; then fail '所选分支无发布提交必须停止'; fi
+  git -C "$META_ROOT" checkout -q --orphan no-release
+  git -C "$META_ROOT" rm -rf . >/dev/null
+  printf '# no release\n' >"$META_ROOT/README.md"
+  snapshot "$META_ROOT" 'no release on main'
+  git -C "$META_ROOT" branch -M main
+  if run_upgrade --apply-scaffold; then fail 'main 无发布提交必须停止'; fi
   assert_file_not_exists "$DOCS_DIR/new.md"
 }
 
@@ -165,15 +168,6 @@ same_version() {
   assert_contains '== 新增骨架 (0)' "$OUT_FILE"
   assert_contains '== 结构重填 (0)' "$OUT_FILE"
   assert_contains '== 整文件覆盖 (0)' "$OUT_FILE"
-}
-
-selected_ref() {
-  setup_case selected-ref
-  git -C "$META_ROOT" branch older "$BASE_SHA"
-  run_upgrade --dry-run --ref older || { cat "$OUT_FILE"; return 1; }
-  assert_contains "$BASE_SHA..$BASE_SHA" "$OUT_FILE"
-  assert_not_contains ' new.md' "$OUT_FILE"
-  assert_not_contains ' README.md' "$OUT_FILE"
 }
 
 clone_history() {
@@ -204,7 +198,7 @@ non_git_source() {
 }
 
 failed=0
-for scenario in changed_only readme_mapping release_snapshot padded_release_snapshot resume_pending_refill existing_instance_in_release other_layer_release missing_baseline missing_release same_version selected_ref clone_history non_git_source; do
+for scenario in changed_only readme_mapping release_snapshot padded_release_snapshot resume_pending_refill existing_instance_in_release other_layer_release missing_baseline missing_release same_version clone_history non_git_source; do
   if (set -e; "$scenario"); then
     pass "版本增量: $scenario"
   else

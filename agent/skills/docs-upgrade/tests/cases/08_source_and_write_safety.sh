@@ -28,6 +28,7 @@ EOF
 }
 
 run_upgrade() {
+  ensure_meta_release "$META_ROOT"
   (cd "$PROJECT_DIR" && "$BASH" "$DOCS_UPGRADE_SCRIPT" --meta-path "$META_ROOT" "$@") >"$OUT_FILE" 2>&1
 }
 
@@ -37,7 +38,7 @@ require_upgrade() {
 
 only_backup() {
   local -a paths=("$PROJECT_DIR/.docs-init"/upgrade-*)
-  [[ ${#paths[@]} -eq 1 && -d "${paths[0]}" ]] || fail '应只有一个升级备份目录'
+  [[ ${#paths[@]} -ge 1 && -d "${paths[0]}" ]] || fail '应至少有一个升级备份目录'
   printf '%s\n' "${paths[0]}"
 }
 
@@ -47,7 +48,7 @@ solution_only_source() {
   require_upgrade --dry-run
   assert_contains ' new.md' "$OUT_FILE"
   assert_dir_not_exists "$PROJECT_DIR/.docs-init"
-  require_upgrade --apply-scaffold
+  apply_plan_batches "$OUT_FILE"
   cmp -s "$META_DOCS/new.md" "$DOCS_DIR/new.md" || fail 'solution 源应可写入骨架'
 }
 
@@ -65,7 +66,7 @@ original_bytes_backup() {
   require_upgrade --dry-run
   assert_dir_not_exists "$PROJECT_DIR/.docs-init"
   diff -r "$CASE_ROOT/original" "$DOCS_DIR" >/dev/null || fail 'dry-run 不应改变原文件'
-  require_upgrade --apply-scaffold
+  apply_plan_batches "$OUT_FILE"
   local backup rel
   backup="$(only_backup)"
   for rel in README.md local-only.md nested/deeper/link.txt DESIGN.md; do
@@ -94,12 +95,12 @@ EOF
   printf '%s\n' '# First local design' >"$DOCS_DIR/DESIGN.md"
   printf '%s\n' '# Template design' >"$META_DOCS/DESIGN.md"
   cp "$DOCS_DIR/DESIGN.md" "$CASE_ROOT/first-original"
-  PATH="$CASE_ROOT/bin:$PATH" require_upgrade --apply-scaffold
+  PATH="$CASE_ROOT/bin:$PATH" require_upgrade --apply-scaffold --batch root
   local first second path
   first="$(only_backup)"
   printf '%s\n' '# Second local design' >"$DOCS_DIR/DESIGN.md"
   cp "$DOCS_DIR/DESIGN.md" "$CASE_ROOT/second-original"
-  PATH="$CASE_ROOT/bin:$PATH" require_upgrade --apply-scaffold
+  PATH="$CASE_ROOT/bin:$PATH" require_upgrade --apply-scaffold --batch root
   local -a paths=("$PROJECT_DIR/.docs-init"/upgrade-*)
   [[ ${#paths[@]} -eq 2 ]] || fail '同秒实跑必须创建不同备份目录'
   second=''
@@ -115,7 +116,7 @@ readme_symlink_untouched() {
   ln -s "$CASE_ROOT/external.md" "$DOCS_DIR/README.md"
   printf '%s\n' '# Template README' >"$META_DOCS/README.md"
   printf '%s\n' '# New scaffold' >"$META_DOCS/new.md"
-  require_upgrade --apply-scaffold
+  apply_plan_batches "$OUT_FILE"
   [[ -L "$DOCS_DIR/README.md" ]] || fail 'README 软链应保留'
   cmp -s "$CASE_ROOT/external-original" "$CASE_ROOT/external.md" || fail '收尾注记不得改写 README 软链目标'
   local backup

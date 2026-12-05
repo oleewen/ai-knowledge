@@ -1,6 +1,6 @@
 # docs-link Grader
 
-据 [evals.json](../evals/evals.json) 输出 JSON：`text`、`status`（pass/fail/not_run）、`evidence`。核对回答、工具轨迹与产物快照；未执行不得判通过。采集见 [evaluation.md](../protocols/evaluation.md)。
+据 [evals.json](../evals/evals.json) 输出 JSON：`text`、`status`（pass/fail/not_run）、`evidence`。核对回答、工具轨迹与产物快照；未执行不得判通过。采集见 [evaluation.md](../references/evaluation.md)。
 
 ## 判定
 

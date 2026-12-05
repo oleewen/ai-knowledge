@@ -1,6 +1,6 @@
 # sdx-design 失败分析
 
-把失败归因到可观察行为，给出最小修复；证据格式见 [schemas.md](../protocols/schemas.md)。
+把失败归因到可观察行为，给出最小修复；证据格式见 [schemas.md](../references/schemas.md)。
 
 ## 输入与分类
 

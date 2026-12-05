@@ -52,7 +52,10 @@ apply_scaffold() {
   {
     printf 'source=%s\n' "${META_GIT_REPO:-$META_ROOT}"
     printf 'origin=%s\n' "$META_ORIGIN"
+    printf 'main_ref=%s\n' "$META_MAIN_REF"
     printf 'revision=%s\n' "${VERSION_TO_SHA:-${META_REVISION:-unversioned}}"
+    printf 'requested_version=%s\n' "${VERSION_OVERRIDE:-latest}"
+    printf 'mode=%s\nbatch=%s\n' "$UPGRADE_MODE" "$BATCH_FILTER"
     printf 'layer=%s\nfrom=%s\nto=%s\n' "$META_DOC_DIR" "$VERSION_FROM" "$VERSION_TO"
     printf '\n[restructure]\n'
     printf '%s\n' "${RESTRUCTURE_LIST[@]}"
@@ -64,6 +67,7 @@ apply_scaffold() {
   info "重填交接: $handoff"
 
   for rel in "${ADD_LIST[@]+"${ADD_LIST[@]}"}" "${OVERWRITE_LIST[@]+"${OVERWRITE_LIST[@]}"}"; do
+    [[ "$(rel_batch "$rel")" == "$BATCH_FILTER" ]] || continue
     if is_legacy_federal_slot_rel "$rel"; then
       warn "跳过遗留槽位骨架（不应出现在新增/覆盖桶）: $rel"
       continue
@@ -94,9 +98,13 @@ apply_scaffold() {
   done
 }
 
-finish_scaffold() {
+finish_batch() {
+  info "批次 ${BATCH_FILTER} 骨架/整文件覆盖完成。请完成本批结构重填、实体迁移与未落位处置后，再进入下一批。"
+}
+
+finish_global() {
   local mode='consumer' readme="${doc_abs%/}/README.md"
-  info "骨架/整文件覆盖写入完成。结构重填与未落位请由 /docs-upgrade Skill 继续。"
+  info "执行最终全局路径收尾。"
 
   # 空骨架桶也收尾；dry-run 已由入口退出。
   [[ "${KNOWLEDGE_TYPE:-}" == 'meta' ]] && mode='meta'

@@ -59,6 +59,8 @@ Also old IDE: .claude/skills/docs-tag
 Also tilde: ~/.agents/skills/docs-tag
 EOF
 
+ensure_meta_release "$META_ROOT"
+
 (
   cd "$PROJECT_DIR"
   "${BASH:-$(command -v bash)}" "$DOCS_UPGRADE_SCRIPT" --dry-run --meta-path "$META_ROOT" >"$OUT_FILE" 2>&1
@@ -73,14 +75,20 @@ assert_not_contains ".agents/skills" "$DOCS_DIR/README.md"
 
 (
   cd "$PROJECT_DIR"
-  "${BASH:-$(command -v bash)}" "$DOCS_UPGRADE_SCRIPT" --apply-scaffold --meta-path "$META_ROOT" >"$OUT_FILE" 2>&1
+  "${BASH:-$(command -v bash)}" "$DOCS_UPGRADE_SCRIPT" --apply-scaffold --batch root --meta-path "$META_ROOT" >"$OUT_FILE" 2>&1
 )
 
 assert_file_exists "$DOCS_DIR/scaffold-new.md"
+assert_contains "agent/skills/docs-upgrade" "$DOCS_DIR/scaffold-new.md"
+[[ ! -e "$DOCS_DIR/.agents" && ! -L "$DOCS_DIR/.agents" ]] || fail "内容批次不应提前建 .agents 软链"
+
+(
+  cd "$PROJECT_DIR"
+  "${BASH:-$(command -v bash)}" "$DOCS_UPGRADE_SCRIPT" --apply-scaffold --batch global --meta-path "$META_ROOT" >"$OUT_FILE" 2>&1
+)
+[[ -L "$DOCS_DIR/.agents" ]] || fail "global 批次应建 .agents 软链"
 assert_contains ".agents/skills/docs-upgrade" "$DOCS_DIR/scaffold-new.md"
 assert_not_contains "agent/skills/docs-upgrade" "$DOCS_DIR/scaffold-new.md"
-[[ -L "$DOCS_DIR/.agents" ]] || fail "apply-scaffold 应建 .agents 软链"
-
 assert_contains ".agents/skills/docs-indexing" "$DOCS_DIR/README.md"
 assert_not_contains "agent/skills/docs-indexing" "$DOCS_DIR/README.md"
 assert_contains "<!-- sdx-agent-dirs-note:begin -->" "$DOCS_DIR/README.md"
@@ -98,7 +106,7 @@ assert_not_contains "agent/skills/docs-install" "$DOCS_DIR/local-only.md"
 printf '%s\n' '# Local again' 'agent/skills/docs-tag' '.cursor/skills/docs-link' >"$DOCS_DIR/local-only.md"
 (
   cd "$PROJECT_DIR"
-  "${BASH:-$(command -v bash)}" "$DOCS_UPGRADE_SCRIPT" --apply-scaffold --meta-path "$META_ROOT" >"$OUT_FILE" 2>&1
+  "${BASH:-$(command -v bash)}" "$DOCS_UPGRADE_SCRIPT" --apply-scaffold --batch global --meta-path "$META_ROOT" >"$OUT_FILE" 2>&1
 )
 assert_contains ".agents/skills/docs-tag" "$DOCS_DIR/local-only.md"
 assert_contains ".cursor/skills/docs-link" "$DOCS_DIR/local-only.md"

@@ -1,6 +1,6 @@
 # docs-agent Grader
 
-据 [evals.json](../evals/evals.json) 输出 JSON：`text`、`status`（pass/fail/not_run）、`evidence`。跑法见 [evaluation.md](../protocols/evaluation.md)。
+据 [evals.json](../evals/evals.json) 输出 JSON：`text`、`status`（pass/fail/not_run）、`evidence`。跑法见 [evaluation.md](../references/evaluation.md)。
 
 ## 判定
 

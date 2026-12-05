@@ -6,7 +6,7 @@
 - `fail`：有证据显示违反断言（反例及位置）
 - `not_run`：未执行或缺少足以判定的证据；不要从模型自述推断文件动作
 
-写入 [结果模板](../evals/eval-metadata-template.json) 的 `results`。每项含 `eval_id` 与逐断言 `id/status/evidence`；`evidence` 写观察及来源。协议见 [gates.md](../protocols/gates.md)。
+写入 [结果模板](../evals/eval-metadata-template.json) 的 `results`。每项含 `eval_id` 与逐断言 `id/status/evidence`；`evidence` 写观察及来源。协议见 [gates.md](../references/gates.md)。
 
 用 [score_evals.py](../tests/score_evals.py) 汇总：P0 任一失败则该例失败；P0 缺测则该例未测；全部 P0 通过才通过。P1/P2 单列。脚本只检查记录并汇总，语义与证据真实性仍由评审者核对。
 

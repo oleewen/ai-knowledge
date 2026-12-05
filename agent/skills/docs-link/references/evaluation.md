@@ -2,7 +2,7 @@
 
 **分开报告结构校验、脚本回归和 Agent 行为。** 任一层通过都不能替代另外两层；没有执行轨迹的行为场景记为 `not_run`。
 
-既有 link/unlink 已执行范围见 [验收记录](../../../.output/docs-link/results.md)，新增 check/repair 见 [维护验收记录](../../../.output/docs-link/maintenance-results.md)。两者分开报告；未跑的行为场景记 `not_run`。
+既有 link/unlink 已执行范围见 [验收记录](../../../../.output/docs-link/results.md)，新增 check/repair 见 [维护验收记录](../../../../.output/docs-link/maintenance-results.md)。两者分开报告；未跑的行为场景记 `not_run`。
 
 ## 可重复的脚本回归
 

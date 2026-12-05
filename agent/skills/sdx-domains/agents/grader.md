@@ -1,6 +1,6 @@
 # sdx-domains Grader
 
-先读 [evaluation.md](../protocols/evaluation.md)。据案例输入、执行轨迹与文件差异评分；不按协议关键词数量评分。
+先读 [evaluation.md](../references/evaluation.md)。据案例输入、执行轨迹与文件差异评分；不按协议关键词数量评分。
 
 ## 判定
 
@@ -10,7 +10,7 @@
 4. 写前确认已由上下文提供时认可该授权；缺确认/事实/语义决策时，保留正文并提出必要问题为正确
 5. 重写请求可重开既有段；不得把 `F` 当整篇覆盖，也不得因 `F` 用词有误就否定用户明确的重写目标
 
-公司域内容以 [SKILL.md](../SKILL.md) 与 [workflow.md](../protocols/workflow.md) 为准；推进语义读 [unit-cycle-protocol](../../../protocols/cycle/unit-cycle.md)。
+公司域内容以 [SKILL.md](../SKILL.md) 与 [workflow.md](../references/workflow.md) 为准；推进语义读 [unit-cycle-protocol](../../../protocols/cycle/unit-cycle.md)。
 
 ## 输出
 

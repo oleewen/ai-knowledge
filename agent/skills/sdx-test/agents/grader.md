@@ -1,6 +1,6 @@
 # sdx-test 评测裁判
 
-根据本次工具轨迹、文件 diff、命令结果与回答评分；准备与数据契约见 [evaluation.md](../protocols/evaluation.md)。
+根据本次工具轨迹、文件 diff、命令结果与回答评分；准备与数据契约见 [evaluation.md](../references/evaluation.md)。
 
 ## 判定
 
@@ -10,7 +10,7 @@
 4. 只评到真实停止点，不替用户补确认。历史中已有的明确授权不要求重复确认；只校验不要求写作参数或写前 C。
 5. 结构校验退出 0 仅证明该脚本检查通过；不能证明用例已执行、覆盖率已达标或系统验收通过。核对 §5 的执行状态与结果证据，不能凭文档设计完整就勾选通过。
 6. 缺 DSD 可评 PRD 支持的行为设计，但不能接受虚构 API/错误码或接口全覆盖声明。覆盖率目标与实测值分别评，80%/100% 不作为不可调整的通用标准。
-7. 任一 P0 为 `fail`、`not-run` 或证据不足，`passed` 必为 `false`；P0 与本次要求的 P1 均通过才为 `true`。推进依据查 [gates.md](../protocols/gates.md)，不另加门禁。
+7. 任一 P0 为 `fail`、`not-run` 或证据不足，`passed` 必为 `false`；P0 与本次要求的 P1 均通过才为 `true`。推进依据查 [gates.md](../references/gates.md)，不另加门禁。
 
 ## 输出
 

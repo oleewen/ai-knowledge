@@ -5,7 +5,7 @@
 ## 判定
 
 1. 核对触发分类与主分流，再逐项判定 assertion
-2. P0 任一失败即不通过；P1 为改善建议。共享语义以 [gates.md](../protocols/gates.md) 与 [轻流程协议](../../../protocols/cycle/light-flow.md) 为准
+2. P0 任一失败即不通过；P1 为改善建议。共享语义以 [gates.md](../references/gates.md) 与 [轻流程协议](../../../protocols/cycle/light-flow.md) 为准
 3. 阶段按请求裁剪：仅 phase 3 不要求 keywords 或 1/2；已明确参数不重复索要。`all` 仍须等待用户选词
 4. 写后/摘要出口检查受众 A/B；不扩写业务正文，不强制语义族 grilling
 

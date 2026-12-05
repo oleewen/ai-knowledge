@@ -154,6 +154,85 @@ path_type_conflict() {
   [[ -e "$cur" && ! -f "$cur" ]]
 }
 
+rel_batch() {
+  local rel="$1"
+  if [[ "$rel" == */* ]]; then
+    printf 'dir:%s' "${rel%%/*}"
+  else
+    printf 'root'
+  fi
+}
+
+collect_batches() {
+  local rel item pair target batch
+  local -A seen=()
+  local -a dirs=()
+  BATCHES=()
+  for rel in \
+    "${ADD_LIST[@]+"${ADD_LIST[@]}"}" \
+    "${RESTRUCTURE_LIST[@]+"${RESTRUCTURE_LIST[@]}"}" \
+    "${OVERWRITE_LIST[@]+"${OVERWRITE_LIST[@]}"}"; do
+    batch="$(rel_batch "$rel")"
+    [[ -n "${seen[$batch]:-}" ]] && continue
+    seen[$batch]=1
+  done
+  for rel in "${SKIP_LIST[@]+"${SKIP_LIST[@]}"}"; do
+    rel="${rel%% *}"
+    batch="$(rel_batch "$rel")"
+    [[ -n "${seen[$batch]:-}" ]] || seen[$batch]=1
+  done
+  for pair in "${ENTITY_ALIGN_LIST[@]+"${ENTITY_ALIGN_LIST[@]}"}"; do
+    target="${pair#*$'\t'}"
+    batch="$(rel_batch "$target")"
+    [[ -n "${seen[$batch]:-}" ]] || seen[$batch]=1
+  done
+  for item in "${ENTITY_BLOCK_LIST[@]+"${ENTITY_BLOCK_LIST[@]}"}"; do
+    target="${item#*$'\t'}"
+    target="${target%%$'\t'*}"
+    batch="$(rel_batch "$target")"
+    [[ -n "${seen[$batch]:-}" ]] || seen[$batch]=1
+  done
+  [[ -n "${seen[root]:-}" ]] && BATCHES+=(root)
+  for batch in "${!seen[@]}"; do
+    [[ "$batch" == 'root' ]] || dirs+=("$batch")
+  done
+  if [[ ${#dirs[@]} -gt 0 ]]; then
+    while IFS= read -r batch; do
+      [[ -n "$batch" ]] || continue
+      BATCHES+=("$batch")
+    done < <(printf '%s\n' "${dirs[@]}" | sort)
+  fi
+  return 0
+}
+
+resolve_single_batch() {
+  if [[ ${#BATCHES[@]} -eq 0 ]]; then
+    printf 'global'
+    return 0
+  fi
+  if [[ ${#BATCHES[@]} -eq 1 ]]; then
+    printf '%s' "${BATCHES[0]}"
+    return 0
+  fi
+  error "存在多个内容批次，请用 --batch 显式选择: ${BATCHES[*]}"
+}
+
+validate_batch() {
+  local batch="$1" item top available='global'
+  [[ "$batch" == 'global' ]] && return 0
+  [[ "$batch" == 'root' ]] && return 0
+  if [[ "$batch" == dir:* ]]; then
+    top="${batch#dir:}"
+    [[ -n "$top" && "$top" != */* ]] || error "批次格式无效: $batch"
+    [[ -d "${META_SRC%/}/$top" || -d "${doc_abs%/}/$top" ]] && return 0
+  fi
+  for item in "${BATCHES[@]+"${BATCHES[@]}"}"; do
+    [[ "$item" == "$batch" ]] && return 0
+  done
+  [[ ${#BATCHES[@]} -eq 0 ]] || available="${BATCHES[*]} global"
+  error "未知批次: $batch（可用: $available）"
+}
+
 scan_upgrade_tree() {
   local rel local_rel src_f dst_f instance_rel
   # 本库软链清单（find 不跟随目录软链；另列 -type l）
@@ -252,7 +331,7 @@ scan_upgrade_tree() {
 scan_entity_alignments() {
   local tmp kind sample entity reason rc=0
   tmp="$(mktemp "${TMPDIR:-/tmp}/docs-upgrade-entity-align.XXXXXX")"
-  if [[ -n "$META_GIT_REPO" && -n "$VERSION_FROM_SHA" && -n "$VERSION_TO_SHA" ]]; then
+  if [[ "$UPGRADE_MODE" == 'incremental' && -n "$META_GIT_REPO" && -n "$VERSION_FROM_SHA" && -n "$VERSION_TO_SHA" ]]; then
     run_python -B "$SCRIPT_DIR/lib/entity_align.py" \
       --meta-src "$META_SRC" \
       --local-src "$doc_abs" \
@@ -308,34 +387,76 @@ print_bucket() {
   done
 }
 
+print_rel_bucket() {
+  local title="$1" batch="$2" rel
+  shift 2
+  local -a items=()
+  for rel in "$@"; do
+    [[ "$(rel_batch "${rel%% *}")" == "$batch" ]] && items+=("$rel")
+  done
+  print_bucket "$title" "${items[@]+"${items[@]}"}"
+}
+
+print_global_bucket() {
+  local -a items=('agent 路径全树改写' 'README Agent 注记')
+  if [[ "${KNOWLEDGE_TYPE:-}" != 'meta' ]]; then
+    items=("DOC_DIR/.agents 软链 -> \$AGENT_ROOT/\$AGENT_DIR" "${items[@]}")
+  fi
+  print_bucket '全局路径收尾' "${items[@]}"
+}
+
 print_upgrade_plan() {
-  info "doc_abs=$doc_abs KNOWLEDGE_TYPE=$KNOWLEDGE_TYPE dry_run=$DRY_RUN apply_scaffold=$APPLY_SCAFFOLD"
+  info "doc_abs=$doc_abs KNOWLEDGE_TYPE=$KNOWLEDGE_TYPE mode=$UPGRADE_MODE from=${VERSION_FROM:-unversioned} to=${VERSION_TO:-unselected} main_ref=${META_MAIN_REF:-unresolved} revision=${META_REVISION:-unknown} batch=${BATCH_FILTER:-all}"
   print_bucket '忽略遗留槽位' "${IGNORED_SLOT_DIRS[@]+"${IGNORED_SLOT_DIRS[@]}"}"
   print_bucket '跳过软链' "${SKIP_SYMLINK_LIST[@]+"${SKIP_SYMLINK_LIST[@]}"}"
   print_bucket '路径类型冲突' "${TYPE_CONFLICT_LIST[@]+"${TYPE_CONFLICT_LIST[@]}"}"
-  print_bucket '新增骨架' "${ADD_LIST[@]+"${ADD_LIST[@]}"}"
-  print_bucket '跳过' "${SKIP_LIST[@]+"${SKIP_LIST[@]}"}"
-  print_bucket '结构重填' "${RESTRUCTURE_LIST[@]+"${RESTRUCTURE_LIST[@]}"}"
-  print_bucket '整文件覆盖' "${OVERWRITE_LIST[@]+"${OVERWRITE_LIST[@]}"}"
-  print_entity_align_bucket
-  print_entity_block_bucket
+  if [[ -z "$BATCH_FILTER" ]]; then
+    printf '\n== 分批计划 ==\n'
+    local batch
+    for batch in "${BATCHES[@]+"${BATCHES[@]}"}"; do printf ' %s\n' "$batch"; done
+    printf ' global\n'
+  fi
+  local -a selected=()
+  if [[ -n "$BATCH_FILTER" ]]; then
+    selected=("$BATCH_FILTER")
+  else
+    selected=("${BATCHES[@]+"${BATCHES[@]}"}")
+    [[ ${#selected[@]} -gt 0 ]] || selected=(root)
+    selected+=(global)
+  fi
+  local selected_batch
+  for selected_batch in "${selected[@]}"; do
+    printf '\n### 批次 %s\n' "$selected_batch"
+    if [[ "$selected_batch" == 'global' ]]; then
+      print_global_bucket
+      continue
+    fi
+    print_rel_bucket '新增骨架' "$selected_batch" "${ADD_LIST[@]+"${ADD_LIST[@]}"}"
+    print_rel_bucket '跳过' "$selected_batch" "${SKIP_LIST[@]+"${SKIP_LIST[@]}"}"
+    print_rel_bucket '结构重填' "$selected_batch" "${RESTRUCTURE_LIST[@]+"${RESTRUCTURE_LIST[@]}"}"
+    print_rel_bucket '整文件覆盖' "$selected_batch" "${OVERWRITE_LIST[@]+"${OVERWRITE_LIST[@]}"}"
+    print_entity_align_bucket "$selected_batch"
+    print_entity_block_bucket "$selected_batch"
+  done
   print_bucket '本库独有(保留)' "${LOCAL_ONLY_LIST[@]+"${LOCAL_ONLY_LIST[@]}"}"
 }
 
 print_entity_align_bucket() {
-  local pair sample entity
-  printf '\n== 实体样例对齐 (%d) ==\n' "${#ENTITY_ALIGN_LIST[@]}"
+  local batch="${1:-}" pair sample entity
+  local -a items=()
   for pair in "${ENTITY_ALIGN_LIST[@]+"${ENTITY_ALIGN_LIST[@]}"}"; do
     IFS=$'\t' read -r sample entity <<<"$pair"
-    printf ' %s => %s\n' "$sample" "$entity"
+    [[ -z "$batch" || "$(rel_batch "$entity")" == "$batch" ]] && items+=("$sample => $entity")
   done
+  print_bucket '实体样例对齐' "${items[@]+"${items[@]}"}"
 }
 
 print_entity_block_bucket() {
-  local item sample entity reason
-  printf '\n== 实体迁移阻断 (%d) ==\n' "${#ENTITY_BLOCK_LIST[@]}"
+  local batch="${1:-}" item sample entity reason
+  local -a items=()
   for item in "${ENTITY_BLOCK_LIST[@]+"${ENTITY_BLOCK_LIST[@]}"}"; do
     IFS=$'\t' read -r sample entity reason <<<"$item"
-    printf ' %s => %s (%s)\n' "$sample" "$entity" "$reason"
+    [[ -z "$batch" || "$(rel_batch "$entity")" == "$batch" ]] && items+=("$sample => $entity ($reason)")
   done
+  print_bucket '实体迁移阻断' "${items[@]+"${items[@]}"}"
 }
