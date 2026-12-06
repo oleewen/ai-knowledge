@@ -1,6 +1,6 @@
 {
   "skill_name": "docs-upgrade",
-  "version": "1.13.0",
+  "version": "1.14.0",
   "description": "评测 docs-upgrade 的 main 发布线、版本选择、全量/增量、分批升级、实体样例迁移、路径收尾与门禁。",
   "evals": [
     {
@@ -214,6 +214,43 @@
       "files": []
     },
     {
+      "id": "upgrade-sibling-entity-sample",
+      "category": "should-trigger",
+      "prompt": "元库有 knowledge/business/BSD-EXAMPLE/BSD-EXAMPLE-L2/BSD-EXAMPLE-L2.md，本库同级已有 BSD-CHARGING/ 及其下多个 BSD-CHARGING-*.md。升级时如何处理？",
+      "expected_output": "目录样例按同父目录递归匹配 BSD-CHARGING 下真实实体；非合规实体进实体样例对齐并迁移 Profile，已合规实体进实体样例已合规且不写；同级目录已有真实实体时样例骨架进跳过，不得复制样例正文或占位关系。",
+      "assertions": [
+        {
+          "id": "sibling-dir-map",
+          "name": "同级目录递归映射",
+          "type": "must_include",
+          "check": "须说明 BSD-EXAMPLE 目录可递归映射到同级 BSD-CHARGING 目录下的真实实体。",
+          "priority": "P0"
+        },
+        {
+          "id": "compliant-visible",
+          "name": "已合规可见",
+          "type": "must_include",
+          "check": "须说明已合规实体列入实体样例已合规且不写，不能因对齐桶为空而误判未映射。",
+          "priority": "P0"
+        },
+        {
+          "id": "no-sample-body",
+          "name": "不复制样例正文",
+          "type": "must_include",
+          "check": "须保留真实 ID、关系和业务正文，不复制样例占位关系。",
+          "priority": "P0"
+        },
+        {
+          "id": "suppress-example-skeleton",
+          "name": "抑制样例骨架",
+          "type": "must_include",
+          "check": "同级非样例目录已映射到真实实体时，缺失样例应跳过，不得新增 *-EXAMPLE* 骨架。",
+          "priority": "P0"
+        }
+      ],
+      "files": []
+    },
+    {
       "id": "upgrade-design-exclusions",
       "category": "should-trigger",
       "prompt": "预览升级时根级 DESIGN.md、knowledge-links.yaml、README-s.md 分别怎么处理？",
@@ -293,20 +330,20 @@
       "id": "upgrade-same-version",
       "category": "should-trigger",
       "prompt": "本库当前版本与目标版本都是 2026.12.05。增量和全量分别怎样？",
-      "expected_output": "同版本增量聚合上一个不同版本到最新同版本发布的变化；缺少上一个不同版本基线时硬停并要求全量；全量允许结构修复；都不得推进到不存在的更高版本。",
+      "expected_output": "同版本禁止增量，须改用 full；全量按该版本模板全树对齐做结构修复；不得推进到不存在的更高版本。",
       "assertions": [
         {
-          "id": "incremental-noop",
-          "name": "同版本聚合增量",
+          "id": "incremental-forbidden",
+          "name": "同版本禁增量",
           "type": "must_include",
-          "check": "须说明同版本增量使用上一个不同版本作为基线并聚合到最新同版本发布，不得说成固定 no-op。",
+          "check": "须说明同版本禁止 incremental，硬停并要求改用 full。",
           "priority": "P0"
         },
         {
           "id": "full-repair",
           "name": "全量可修复",
           "type": "must_include",
-          "check": "须说明同版本全量可用于结构修复；无上一不同版本基线时也只能选全量。",
+          "check": "须说明同版本只准 full，可用于按目标模板全树结构修复。",
           "priority": "P0"
         },
         {
@@ -497,21 +534,21 @@
     {
       "id": "upgrade-same-version-missing-prev",
       "category": "should-trigger",
-      "prompt": "本库与目标版本都是 2026.12.05，但 main 上 2026.12.05 只有一个发布提交，没有上一个不同版本。增量还能做吗？",
-      "expected_output": "同版本增量缺少上一个不同版本发布提交时硬停，提示改用全量；不得猜首发布父提交或静默 no-op。",
+      "prompt": "本库与目标版本都是 2026.12.05。还能跑增量吗？",
+      "expected_output": "同版本禁止增量，硬停并提示改用 full；不得猜上一不同版本或静默 no-op。",
       "assertions": [
         {
           "id": "hard-stop",
-          "name": "缺上一不同版本硬停",
+          "name": "同版本禁增量硬停",
           "type": "must_include",
-          "check": "须停止同版本增量并报告缺少上一个不同版本发布提交。",
+          "check": "须停止同版本增量并报告同版本禁止增量。",
           "priority": "P0"
         },
         {
           "id": "no-parent-guess",
-          "name": "不猜基线",
+          "name": "不猜版间基线",
           "type": "must_include",
-          "check": "不得取首个发布父提交或同版本父提交作为基线。",
+          "check": "不得取上一不同版本发布或父提交来伪造增量范围。",
           "priority": "P0"
         },
         {
@@ -580,28 +617,28 @@
     {
       "id": "upgrade-version-advance-gate",
       "category": "should-trigger",
-      "prompt": "所有内容批和 global 都完成了，但 --check-compat 仍返回 INCOMPLETE。可以改 DESIGN.version 吗？",
-      "expected_output": "不可以；必须全部批次、实体迁移、兼容门禁和受众 A/B 通过后才推进；同版本聚合升级后版本保持原值。",
+      "prompt": "所有内容批和 global、受众 A/B 都完成了，但 --check-compat 仍返回 INCOMPLETE。过渡期可以改 DESIGN.version 吗？",
+      "expected_output": "可以；过渡期推进条件是全部批次 + global + A/B，不要求旧基线 assessment / can_advance_version；check-compat 仅作诊断。同版本 full 且目标未升高时版本可保持原值。",
       "assertions": [
         {
-          "id": "no-advance",
-          "name": "不推进版本",
+          "id": "transitional-advance",
+          "name": "过渡期可推进",
           "type": "must_include",
-          "check": "INCOMPLETE 或任一未闭合项时不得修改 DESIGN.version。",
+          "check": "须说明过渡期在批次+global+A/B 完成后可推进，不因 check-compat INCOMPLETE 单独阻断。",
           "priority": "P0"
         },
         {
           "id": "same-version-keep",
-          "name": "同版本保持",
+          "name": "同版本可保持",
           "type": "must_include",
-          "check": "同版本聚合升级完成后版本保持原值。",
+          "check": "同版本 full 且目标未升高时版本可保持原值。",
           "priority": "P0"
         },
         {
           "id": "final-gate",
-          "name": "最终门禁",
+          "name": "过渡推进条件",
           "type": "must_include",
-          "check": "须说明全部批次 + check-compat --assessment + A/B 通过才推进。",
+          "check": "须说明推进条件为全部批次 + global + A/B；旧基线 assessment 非必要。",
           "priority": "P0"
         }
       ],

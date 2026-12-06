@@ -51,23 +51,25 @@ Usage: docs-upgrade.sh [--dry-run | --apply-scaffold] [--meta-path PATH]
 
   --dry-run          只打印清单（默认）；不备份、不写盘、不建链、不重写路径
   --apply-scaffold   执行指定批次：备份、复制新增骨架、覆盖根 DESIGN.md；不自动合正文
-  --check-compat     独立只读最终兼容复核；未闭环返回非零，不推进版本
-  --assessment FILE  已核实旧基线、影响范围及模板完成记录 JSON（推进版本必填）
+  --check-compat     独立只读兼容复核（诊断/后续门禁用）；不推进版本
+  --assessment FILE  可选评估 JSON（旧基线字段已废止；过渡期不作为推进必要条件）
   --meta-path PATH   本次覆盖 meta 路径，不修改登记；使用 KNOWLEDGE_TYPE 目录
   --list-versions    列出 main 发布版本；默认推荐最高版本，不扫描/不写盘
   --version VERSION  指定 main 发布版本；不传时取最高版本
-  --mode MODE        incremental（版本差异）或 full（目标快照全树）
+  --mode MODE        incremental（元库版间模板差）或 full（目标快照全树）
   --batch BATCH      内容批次（root / dir:<顶层目录>）或 global 最终收尾
   -h, --help         本帮助
 
 --ref 已移除：升级固定 main，不能用 ref 改变对照线。
 有 origin 时 fetch 后只用 origin/main；无 origin 时只用本地 main；fetch 失败即停。
 meta 工作区未提交改动不参与升级；只读发布 commit 快照。
-全量允许当前基线缺失/分叉，但目标版本不得低于本库当前版本；增量要求当前发布提交存在且为目标祖先。
+增量：比较 meta@DESIGN.version 与 meta@目标版本 的模板差；DESIGN.version 须存在于元库且为目标祖先；同版本禁止增量。
+全量：按目标版本模板全树对齐；允许 DESIGN.version 缺失或元库无该发布；目标不得低于本库当前版本。
 apply 时若只有一个内容批次可省略 --batch；有多个内容批次必须显式选择。
 最终 global 批次单独执行 .agents 软链、全树 agent 路径改写与 README 注记。
-scaffold 保留当前版本；所有批次、兼容门禁与受众 A/B 完成后才可推进 DESIGN.version。
+scaffold 保留当前版本；全部批次与 global、受众 A/B 完成后可推进 DESIGN.version（过渡期不要求旧基线 assessment）。
 不清空 DOC_DIR、不用元库覆盖 knowledge-links.yaml、不删除本库独有文件、不跟随软链。
+模型契约见 references/upgrade-model.md。
 EOF
 }
 
@@ -144,7 +146,7 @@ compat_diagnostic() {
 
 LINKS_FILE="${doc_abs%/}/knowledge-links.yaml"
 declare -a ADD_LIST=() SKIP_LIST=() RESTRUCTURE_LIST=() OVERWRITE_LIST=() LOCAL_ONLY_LIST=()
-declare -a ENTITY_ALIGN_LIST=() ENTITY_BLOCK_LIST=()
+declare -a ENTITY_ALIGN_LIST=() ENTITY_COMPLIANT_LIST=() ENTITY_BLOCK_LIST=()
 declare -a IGNORED_SLOT_DIRS=() SKIP_SYMLINK_LIST=()
 declare -a TYPE_CONFLICT_LIST=()
 declare -A IGNORED_SLOT_SEEN=() SKIP_SYMLINK_SEEN=()
@@ -154,8 +156,8 @@ if [[ "$LIST_VERSIONS" == 1 ]]; then
   exit 0
 fi
 
-scan_upgrade_tree
 scan_entity_alignments
+scan_upgrade_tree
 filter_entity_aligned_local_only
 collect_batches
 

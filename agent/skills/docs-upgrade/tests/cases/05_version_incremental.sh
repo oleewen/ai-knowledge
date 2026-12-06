@@ -96,7 +96,7 @@ padded_release_snapshot() {
   printf '%s\n' '# Unreleased overwrite' >"$META_ROOT/application/new.md"
   snapshot "$META_ROOT" 'unreleased work after padded release'
   run_upgrade --apply-scaffold || { cat "$OUT_FILE"; return 1; }
-  assert_contains '版本增量: 2026.10.20 -> 2026.10.21' "$OUT_FILE" || return 1
+  assert_contains '模板增量: 2026.10.20 -> 2026.10.21' "$OUT_FILE" || return 1
   assert_contains "$BASE_SHA..$TARGET_SHA" "$OUT_FILE" || return 1
   assert_contains '# Padded release' "$DOCS_DIR/new.md" || return 1
   assert_not_contains '# Unreleased overwrite' "$DOCS_DIR/new.md" || return 1
@@ -134,7 +134,7 @@ other_layer_release() {
   printf '%s\n' '# Agent change' >"$META_ROOT/agent/outside-agent.md"
   snapshot "$META_ROOT" 'docs-publish: version 2026.10.22'
   run_upgrade --dry-run || { cat "$OUT_FILE"; return 1; }
-  assert_contains '版本增量: 2026.10.21 -> 2026.10.22' "$OUT_FILE"
+  assert_contains '模板增量: 2026.10.21 -> 2026.10.22' "$OUT_FILE"
   assert_contains '== 新增骨架 (0)' "$OUT_FILE"
   assert_contains '== 结构重填 (0)' "$OUT_FILE"
   assert_contains '== 整文件覆盖 (0)' "$OUT_FILE"
@@ -145,9 +145,9 @@ other_layer_release() {
 missing_baseline() {
   setup_case missing-baseline
   printf '%s\n' 'version: 2026.1019.0' >"$DOCS_DIR/DESIGN.md"
-  if run_upgrade --apply-scaffold; then fail '缺当前发布提交必须停止'; fi
+  if run_upgrade --apply-scaffold; then fail '缺 DESIGN.version 对应发布必须停止'; fi
   assert_file_not_exists "$DOCS_DIR/new.md"
-  assert_contains '当前版本' "$OUT_FILE"
+  assert_contains 'DESIGN.version 对应发布提交' "$OUT_FILE"
 }
 
 missing_release() {
@@ -165,14 +165,15 @@ same_version() {
   setup_case same-version
   printf '%s\n' '# Second same-version release' >"$META_ROOT/application/second.md"
   snapshot "$META_ROOT" 'docs-publish: version 2026.1021.0'
-  TARGET_SHA="$(git -C "$META_ROOT" rev-parse HEAD)"
   printf '%s\n' 'version: 2026.1021.0' >"$DOCS_DIR/DESIGN.md"
-  run_upgrade --dry-run || { cat "$OUT_FILE"; return 1; }
-  assert_contains "$BASE_SHA..$TARGET_SHA" "$OUT_FILE"
-  assert_contains ' changed.md' "$OUT_FILE"
-  assert_contains ' new.md' "$OUT_FILE"
+  if run_upgrade --dry-run --mode incremental; then
+    fail '同版本禁止增量必须停止'
+  fi
+  assert_contains '同版本禁止增量' "$OUT_FILE"
+  run_upgrade --dry-run --mode full || { cat "$OUT_FILE"; return 1; }
+  assert_contains '全量升级: 2026.10.21 -> 2026.10.21' "$OUT_FILE"
   assert_contains ' second.md' "$OUT_FILE"
-  assert_not_contains ' stable.md' "$OUT_FILE"
+  assert_contains ' stable.md' "$OUT_FILE"
 }
 
 same_version_without_previous() {
@@ -186,9 +187,9 @@ same_version_without_previous() {
   git -C "$META_ROOT" branch -M main
   printf '%s\n' 'version: 2026.1021.0' >"$DOCS_DIR/DESIGN.md"
   if run_upgrade --dry-run --mode incremental; then
-    fail '同版本增量缺上一个不同版本发布点必须停止'
+    fail '同版本禁止增量必须停止'
   fi
-  assert_contains '上一个不同版本' "$OUT_FILE"
+  assert_contains '同版本禁止增量' "$OUT_FILE"
 }
 
 clone_history() {

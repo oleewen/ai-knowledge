@@ -72,7 +72,7 @@ assert_contains '2026.12.01' "$OUT"
 assert_not_contains 'dirty-untracked.md' "$OUT"
 
 run_upgrade --dry-run --mode incremental --version 2026.12.02
-assert_contains '版本增量: 2026.12.01 -> 2026.12.02' "$OUT"
+assert_contains '模板增量: 2026.12.01 -> 2026.12.02' "$OUT"
 assert_contains "$V1_SHA..$V2_SHA" "$OUT"
 assert_contains ' root.md' "$OUT"
 assert_contains ' knowledge/changed.md' "$OUT"
@@ -102,7 +102,7 @@ set -e
 [[ "$rc" -ne 0 ]] || fail '路径参数必须报错'
 assert_contains '未知参数' "$OUT"
 
-# 全量允许当前基线不在 main；增量仍须硬停。
+# 全量允许 DESIGN.version 不在 main；增量仍须硬停。
 printf '%s\n' '---' 'version: 2026.11.30' '---' '# Divergent baseline' >"$DOCS/DESIGN.md"
 run_upgrade --dry-run --mode full --version 2026.12.02
 assert_contains '全量升级: 2026.11.30 -> 2026.12.02' "$OUT"
@@ -110,7 +110,7 @@ set +e
 run_upgrade --dry-run --mode incremental --version 2026.12.02
 rc=$?
 set -e
-[[ "$rc" -ne 0 ]] || fail '增量缺当前基线必须失败'
-assert_contains '找不到当前版本发布提交' "$OUT"
+[[ "$rc" -ne 0 ]] || fail '增量缺 DESIGN.version 对应发布必须失败'
+assert_contains 'DESIGN.version 对应发布提交' "$OUT"
 
 pass 'main 发布线：列表/精确版本/全量/增量/脏忽略/ref 与路径移除'

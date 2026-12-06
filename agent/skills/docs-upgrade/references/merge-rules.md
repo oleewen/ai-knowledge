@@ -43,7 +43,7 @@
 | 示例文件 | `TYPE-EXAMPLE.md` 或 `TYPE-EXAMPLE-后缀.md`；本库对应父目录直接存在真实 `TYPE-*.md` 时，跳过该缺失示例 |
 | 示例目录 | 路径含 `TYPE-EXAMPLE` 或 `TYPE-EXAMPLE-后缀` 目录；对应父目录存在 `TYPE-名称/TYPE-名称.md` 时，跳过该示例目录下全部缺失文件，含索引、README、子示例、非 md |
 | 真实实例 | `TYPE-` 后名称非空且不含大写 `EXAMPLE`；实体是普通文件，路径和文件非软链；目录实例含与目录同名的 `.md`。名称与存在性只用于识别与样例映射，不替代实体结构校验 |
-| 查找边界 | `TYPE` 为 `-EXAMPLE` 前完整前缀，区分大小写；只查同父目录，不递归、不跨目录。空目录、只有索引的目录、软链和 EXAMPLE 均不算 |
+| 查找边界 | `TYPE` 为 `-EXAMPLE` 前完整前缀，区分大小写；先查同父目录同名实例，再复用 §3.2 的同级目录映射判断。映射命中真实实体时视为同类实例；仍不得跨当前父级或跟随软链。空目录、只有索引的目录、软链和 EXAMPLE 均不算 |
 
 已有 `BL/BL-RETAIL.md` 可抑制缺失的 `BL/BL-EXAMPLE.md`；已有 `BD/BD-SALES/BD-SALES.md` 可抑制 `BD/BD-EXAMPLE/**`。非示例骨架仍补齐，已存在的示例仍按 §2 分类，不删除。
 
@@ -51,14 +51,15 @@
 
 ### 3.2 实体样例对齐（脚本映射）
 
-只处理 `knowledge/` 下的实体概念，不把 `README.md`、章节、叙事或 `*-EXAMPLE*` 当真实体。脚本生成 `实体样例对齐`、`实体迁移阻断` 两个桶；dry-run 与 apply 使用同一映射。
+只处理 `knowledge/` 下的实体概念，不把 `README.md`、章节、叙事或 `*-EXAMPLE*` 当真实体。脚本生成 `实体样例对齐`、`实体样例已合规`、`实体迁移阻断` 三个桶；dry-run 与 apply 使用同一映射。
 
-1. **匹配边界**：文件样例匹配同父目录、同 `TYPE` 的真实体；目录样例命中真实目录后递归处理同名实体与子实体。真实体不得与元库同相对路径文件重合。
+1. **匹配边界**：文件样例匹配同父目录、同 `TYPE` 的真实体；目录样例命中同父目录 `TYPE-<非 EXAMPLE 名称>` 时，以该非样例目录为递归根继续匹配其后代实体。
+   示例：`knowledge/business/BSD-EXAMPLE/BSD-EXAMPLE-L2/BSD-EXAMPLE-L2.md` 可映射到 `knowledge/business/BSD-CHARGING/BSD-CHARGING-CHARGE/BSD-CHARGING-CHARGE.md` 等非样例实体；一次样例可为每个匹配真实体生成映射。该映射同时用于 §3.1 缺失示例抑制。真实体不得与元库同相对路径文件重合。
 2. **后缀选择**：真实体优先匹配同后缀样例；其次无后缀 `TYPE-EXAMPLE`；无同后缀且仅一个样例时使用该样例；仍有多个候选即阻断。BSD `-L2/-L3` 仍以 `level` 为权威。
 3. **结构签名**：比较样例 frontmatter 字段集合与顺序、`type/tags/perspective/hierarchy/layer_scope/level` 值、H1 存在与 MD025、H2 顺序。纯示例标题、描述、正文或样例 `timestamp` 变化不触发。有版本号时只处理结构签名变化的样例；无当前版本时全量扫描。
-4. **已合规**：真实体九字段顺序、必要结构值、标签基础集、H1/MD025 与三段 H2 已对齐时只记兼容，不写文件，不刷新 `timestamp`。
+4. **已合规**：真实体九字段顺序、必要结构值、标签基础集、H1/MD025 与三段 H2 已对齐时列入 `实体样例已合规`，不写文件，不刷新 `timestamp`；不得因对齐桶为空而误判未检查同级非样例目录。
 5. **阻断**：样例结构无效、YAML 解析失败、重复键、anchor/alias/merge key、`id` 与文件名冲突、`title` 与 H1 冲突、标题全缺、或样例候选歧义时列入 `实体迁移阻断`。阻断项保留原文，整单不得闭环。
-6. **交接**：脚本只写映射，不复制样例到真实体。每批 apply 在 `source.txt` 写入 `[entity-align]` 与 `[entity-blocked]`；Agent 按同一规则展示与本批迁移。
+6. **交接**：脚本只写映射，不复制样例到真实体。每批 apply 在 `source.txt` 写入 `[entity-align]`、`[entity-compliant]` 与 `[entity-blocked]`；Agent 按同一规则展示本批迁移、已合规与阻断。
 
 ## 4. 非 Markdown
 
@@ -85,7 +86,7 @@
 
 ### 5.1 实体 Profile 迁移（Agent）
 
-对 `[entity-align]` 每对样例与真实体执行迁移；样例只提供结构，不提供业务事实：
+对 `[entity-align]` 每对样例与真实体执行迁移；`[entity-compliant]` 只展示，不写文件。样例只提供结构，不提供业务事实：
 
 1. frontmatter 保留真实 `id/title/description`、扩展字段、关系和业务正文；九字段按样例顺序，扩展字段置后。`id` 缺失时仅可从合法文件名取得；`title` 缺失时取自 H1；`description` 缺失写 `null`；`timestamp` 仅在实际写入时更新为 `+08:00` 当前时间。
 2. `type/hierarchy/perspective/layer_scope/level` 从样例与路径补齐或校正；`tags` 为样例基础标签与本地标签去重合并，样例在前。字段注释随字段移动。
@@ -95,7 +96,7 @@
 
 ## 6. 批次确认
 
-每批先展示动作、实体样例映射与阻断项，再走 [gates.md](gates.md) 的 `C/M/S/F`。有未落位时，当前批 `C` 后提供三档策略；具体确认顺序与策略选项见 gates。合并形态只以 §5 为准。
+每批先展示动作、实体样例映射、实体样例已合规与阻断项，再走 [gates.md](gates.md) 的 `C/M/S/F`。有未落位时，当前批 `C` 后提供三档策略；具体确认顺序与策略选项见 gates。合并形态只以 §5 为准。
 
 ## 7. 批次与 global
 

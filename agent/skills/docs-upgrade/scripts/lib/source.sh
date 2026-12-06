@@ -82,7 +82,7 @@ detect_version_range() {
   fi
 
   if [[ "$UPGRADE_MODE" == auto ]]; then
-    if [[ -z "$current" ]]; then
+    if [[ -z "$current" || "$current" == "$target" ]]; then
       UPGRADE_MODE=full
     else
       UPGRADE_MODE=incremental
@@ -95,14 +95,11 @@ detect_version_range() {
 
   if [[ "$UPGRADE_MODE" == incremental ]]; then
     [[ -n "$current" ]] || error "增量升级需要本库 DESIGN.md version"
-    [[ -n "$current_sha" ]] || error "元库 main 找不到当前版本发布提交: $current"
-    if [[ "$current" == "$target" ]]; then
-      current_sha="$(version_previous_distinct_commit_sha "$META_GIT_REPO" "$target" "$META_REVISION" || true)"
-      [[ -n "$current_sha" ]] \
-        || error "同版本增量缺少上一个不同版本发布提交: ${target}；请改用 full"
-    fi
+    [[ "$current" != "$target" ]] \
+      || error "同版本禁止增量，请改用 full: $current"
+    [[ -n "$current_sha" ]] || error "元库 main 找不到 DESIGN.version 对应发布提交: $current"
     git -C "$META_GIT_REPO" merge-base --is-ancestor "$current_sha" "$target_sha" \
-      || error "当前版本不是目标版本的祖先，拒绝增量升级: $current -> $target"
+      || error "DESIGN.version 不是目标版本的祖先，拒绝增量升级: $current -> $target"
   fi
 
   VERSION_FROM="$current"
@@ -110,13 +107,9 @@ detect_version_range() {
   VERSION_FROM_SHA="$current_sha"
   VERSION_TO_SHA="$target_sha"
   if [[ "$UPGRADE_MODE" == incremental ]]; then
-    if [[ "$VERSION_FROM" == "$VERSION_TO" ]]; then
-      info "同版本聚合增量: $VERSION_FROM (${current_sha}..${target_sha})"
-    else
-      info "版本增量: $VERSION_FROM -> $VERSION_TO (${current_sha}..${target_sha})"
-    fi
+    info "模板增量: $VERSION_FROM -> $VERSION_TO (${current_sha}..${target_sha})"
   else
-    info "全量升级: ${VERSION_FROM:-unversioned} -> $VERSION_TO (基线提交=${current_sha:-missing}; 目标提交=$target_sha)"
+    info "全量升级: ${VERSION_FROM:-unversioned} -> $VERSION_TO (from_sha=${current_sha:-missing}; to_sha=$target_sha)"
   fi
 }
 

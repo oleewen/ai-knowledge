@@ -365,8 +365,9 @@ def map_scope(
     meta_files: dict[str, Path],
     meta_dirs: set[str],
     file_contents: dict[str, str],
-) -> tuple[list[str], list[str]]:
+) -> tuple[list[str], list[str], list[str]]:
     aligned: list[str] = []
+    compliant: list[str] = []
     blocked: list[str] = []
 
     for prefix, samples in sorted(sample_files.get(sample_parent, {}).items()):
@@ -395,6 +396,7 @@ def map_scope(
                 continue
             target = parse_entity((Path(args.local_src) / entity).read_text(encoding="utf-8", errors="replace"))
             if is_compliant(target, parsed_sample, Path(entity).stem):
+                compliant.append(f"COMPLIANT\t{selected.rel}\t{entity}")
                 continue
             aligned.append(f"ALIGN\t{selected.rel}\t{entity}")
 
@@ -409,10 +411,10 @@ def map_scope(
         for entity_dir in sorted(candidates):
             selected, ambiguity = choose_sample(samples, entity_dir.rsplit("/", 1)[-1])
             if selected is None:
-                child_aligned, child_blocked = [], []
+                child_aligned, child_compliant, child_blocked = [], [], []
                 # Ambiguity is reported only when the subtree contains a mappable child.
                 for sample in samples:
-                    a, b = map_scope(
+                    a, c, b = map_scope(
                         args,
                         sample.rel,
                         entity_dir,
@@ -425,11 +427,12 @@ def map_scope(
                         file_contents,
                     )
                     child_aligned.extend(a)
+                    child_compliant.extend(c)
                     child_blocked.extend(b)
-                if child_aligned or child_blocked:
+                if child_aligned or child_compliant or child_blocked:
                     blocked.append(block_line(samples, entity_dir, ambiguity))
                 continue
-            child_aligned, child_blocked = map_scope(
+            child_aligned, child_compliant, child_blocked = map_scope(
                 args,
                 selected.rel,
                 entity_dir,
@@ -442,9 +445,10 @@ def map_scope(
                 file_contents,
             )
             aligned.extend(child_aligned)
+            compliant.extend(child_compliant)
             blocked.extend(child_blocked)
 
-    return aligned, blocked
+    return aligned, compliant, blocked
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -501,9 +505,10 @@ def main() -> int:
     }
 
     aligned: list[str] = []
+    compliant: list[str] = []
     blocked: list[str] = []
     for parent in sorted(top_parents):
-        a, b = map_scope(
+        a, c, b = map_scope(
             args,
             parent,
             parent,
@@ -516,9 +521,12 @@ def main() -> int:
             file_contents,
         )
         aligned.extend(a)
+        compliant.extend(c)
         blocked.extend(b)
 
     for line in sorted(set(aligned)):
+        print(line)
+    for line in sorted(set(compliant)):
         print(line)
     for line in sorted(set(blocked)):
         print(line)

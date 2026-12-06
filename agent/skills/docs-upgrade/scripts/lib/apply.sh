@@ -61,6 +61,8 @@ apply_scaffold() {
     printf '%s\n' "${RESTRUCTURE_LIST[@]}"
     printf '\n[entity-align]\n'
     printf '%s\n' "${ENTITY_ALIGN_LIST[@]}"
+    printf '\n[entity-compliant]\n'
+    printf '%s\n' "${ENTITY_COMPLIANT_LIST[@]}"
     printf '\n[entity-blocked]\n'
     printf '%s\n' "${ENTITY_BLOCK_LIST[@]}"
   } > "$handoff/source.txt"
@@ -121,6 +123,6 @@ finish_global() {
   fi
   info "agent 路径重写完成（模式=${mode}；与 docs-install 同实现）。"
   if [[ -n "$VERSION_TO" ]]; then
-    info "当前版本基线保留为 ${VERSION_FROM}；Agent 完成全部重填、未落位处理与校核后，才可将 DESIGN.md version 更新为 ${VERSION_TO}。"
+    info "DESIGN.version 暂保留为 ${VERSION_FROM:-unversioned}；全部批次、global 与受众 A/B 完成后，才可更新为 ${VERSION_TO}。"
   fi
 }

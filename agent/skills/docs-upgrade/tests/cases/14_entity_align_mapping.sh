@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 已有真实实体按同父目录样例映射；脚本只生成交接，不改实体正文。
+# 已有真实实体按同父目录或同级非样例目录样例递归映射；已合规单列，缺失样例抑制，不写实体正文。
 set -euo pipefail
 
 TEST_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -68,6 +68,8 @@ meta_file 'knowledge/business/BL/BL-EXAMPLE.md' 'BL-EXAMPLE' 'Business Line' 'bu
 meta_file 'knowledge/business/BD/BD-EXAMPLE/BD-EXAMPLE.md' 'BD-EXAMPLE' 'Business Domain' 'business' 'BD' 'business, BD'
 meta_file 'knowledge/business/BD/BD-EXAMPLE/BSD-EXAMPLE.md' 'BSD-EXAMPLE' 'Business Subdomain' 'business' 'BSD' 'business, BSD'
 meta_file 'knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L2.md' 'BSD-EXAMPLE-L2' 'Business Subdomain Level 2' 'business' 'BSD' 'business, BSD'
+meta_file 'knowledge/business/BSD-EXAMPLE/BSD-EXAMPLE-L2/BSD-EXAMPLE-L2.md' 'BSD-EXAMPLE-L2' 'Business Subdomain Level 2' 'business' 'BSD' 'business, BSD'
+meta_file 'knowledge/business/ZZ-EXAMPLE/ZZ-EXAMPLE-L2/ZZ-EXAMPLE-L2.md' 'ZZ-EXAMPLE-L2' 'Business Subdomain Level 2' 'business' 'ZZ' 'business, ZZ'
 meta_file 'knowledge/application/MS-EXAMPLE/API-EXAMPLE.md' 'API-EXAMPLE' 'API Endpoint' 'application' 'API' 'application, API'
 printf '# MS host\n' | write_file "$META/application" 'knowledge/application/MS-EXAMPLE/CONTEXT.md'
 meta_file 'knowledge/application/TS-EXAMPLE.md' 'TS-EXAMPLE' 'Technical Service' 'technical' 'TS' 'technical, TS'
@@ -83,6 +85,9 @@ printf '# Real BL wholesale\n' | write_file "$DOCS" 'knowledge/business/BL/BL-WH
 printf '# Real BD\n' | write_file "$DOCS" 'knowledge/business/BD/BD-SALES/BD-SALES.md'
 printf '# Real BSD\n' | write_file "$DOCS" 'knowledge/business/BD/BD-SALES/BSD-SALES.md'
 printf '# Real BSD L2\n' | write_file "$DOCS" 'knowledge/business/BSD-ORDERS-L2/BSD-ORDERS-L2.md'
+printf '# Real ZZ\n' | write_file "$DOCS" 'knowledge/business/ZZ-REAL/ZZ-REAL-L2/ZZ-REAL-L2.md'
+sample_entity 'BSD-CHARGING-CHARGE' 'Business Subdomain Level 2' 'business' 'BSD' 'business, BSD' | write_file "$DOCS" 'knowledge/business/BSD-CHARGING/BSD-CHARGING-CHARGE/BSD-CHARGING-CHARGE.md'
+cp "$DOCS/knowledge/business/BSD-CHARGING/BSD-CHARGING-CHARGE/BSD-CHARGING-CHARGE.md" "$TMP_DIR/bsd-compliant-before"
 printf '# Real MS\n' | write_file "$DOCS" 'knowledge/application/MS-REAL/MS-REAL.md'
 printf '# Real API\n' | write_file "$DOCS" 'knowledge/application/MS-REAL/API-REAL.md'
 printf '# Real XX\n' | write_file "$DOCS" 'knowledge/application/XX-REAL.md'
@@ -187,7 +192,10 @@ bucket() {
 }
 
 run_upgrade --dry-run
+bucket '新增骨架' "$TMP_DIR/add"
+bucket '跳过' "$TMP_DIR/skip"
 bucket '实体样例对齐' "$TMP_DIR/align"
+bucket '实体样例已合规' "$TMP_DIR/compliant"
 bucket '实体迁移阻断' "$TMP_DIR/blocked"
 bucket '本库独有(保留)' "$TMP_DIR/local"
 
@@ -197,6 +205,7 @@ for pair in \
   'knowledge/business/BD/BD-EXAMPLE/BD-EXAMPLE.md => knowledge/business/BD/BD-SALES/BD-SALES.md' \
   'knowledge/business/BD/BD-EXAMPLE/BSD-EXAMPLE.md => knowledge/business/BD/BD-SALES/BSD-SALES.md' \
   'knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L2.md => knowledge/business/BSD-ORDERS-L2/BSD-ORDERS-L2.md' \
+  'knowledge/business/ZZ-EXAMPLE/ZZ-EXAMPLE-L2/ZZ-EXAMPLE-L2.md => knowledge/business/ZZ-REAL/ZZ-REAL-L2/ZZ-REAL-L2.md' \
   'knowledge/application/MS-EXAMPLE/API-EXAMPLE.md => knowledge/application/MS-REAL/API-REAL.md'; do
   assert_contains "$pair" "$TMP_DIR/align"
 done
@@ -207,6 +216,11 @@ assert_contains '样例候选歧义' "$TMP_DIR/blocked"
 assert_contains 'knowledge/application/WX-EXAMPLE.md => knowledge/application/WX-REAL.md (样例结构无效: 样例正文 H2 顺序必须为: 关系 / 跨视角 / 详细说明)' "$TMP_DIR/blocked"
 assert_contains 'knowledge/application/AN-EXAMPLE.md => knowledge/application/AN-REAL.md (frontmatter 含 YAML anchor/alias/merge，无法安全迁移)' "$TMP_DIR/blocked"
 assert_not_contains 'VC-REAL.md' "$TMP_DIR/align"
+assert_contains 'knowledge/business/BSD-EXAMPLE/BSD-EXAMPLE-L2/BSD-EXAMPLE-L2.md => knowledge/business/BSD-CHARGING/BSD-CHARGING-CHARGE/BSD-CHARGING-CHARGE.md' "$TMP_DIR/compliant"
+assert_not_contains 'knowledge/business/BSD-EXAMPLE/BSD-EXAMPLE-L2/BSD-EXAMPLE-L2.md' "$TMP_DIR/add"
+assert_contains 'knowledge/business/BSD-EXAMPLE/BSD-EXAMPLE-L2/BSD-EXAMPLE-L2.md (同类实例已存在:' "$TMP_DIR/skip"
+assert_not_contains 'BSD-CHARGING-CHARGE.md' "$TMP_DIR/align"
+assert_not_contains 'BSD-CHARGING-CHARGE.md' "$TMP_DIR/local"
 assert_not_contains 'BL-RETAIL.md' "$TMP_DIR/local"
 assert_file_not_exists "$PROJECT/.docs-init"
 
@@ -215,8 +229,12 @@ handoff="$(sed -n 's/^.*重填交接: //p' "$OUT")"
 [[ -f "$handoff/source.txt" ]] || fail '缺少 source.txt'
 assert_contains '[entity-align]' "$handoff/source.txt"
 assert_contains $'knowledge/business/BL/BL-EXAMPLE.md\tknowledge/business/BL/BL-RETAIL.md' "$handoff/source.txt"
+assert_contains '[entity-compliant]' "$handoff/source.txt"
+assert_contains $'knowledge/business/BSD-EXAMPLE/BSD-EXAMPLE-L2/BSD-EXAMPLE-L2.md\tknowledge/business/BSD-CHARGING/BSD-CHARGING-CHARGE/BSD-CHARGING-CHARGE.md' "$handoff/source.txt"
 assert_contains '[entity-blocked]' "$handoff/source.txt"
 cmp -s "$TMP_DIR/bl-before" "$DOCS/knowledge/business/BL/BL-RETAIL.md" || fail '脚本映射阶段不得改写实体'
 cmp -s "$TMP_DIR/vc-compliant.md" "$DOCS/knowledge/application/VC-REAL.md" || fail '合规实体不得改写'
+cmp -s "$TMP_DIR/bsd-compliant-before" "$DOCS/knowledge/business/BSD-CHARGING/BSD-CHARGING-CHARGE/BSD-CHARGING-CHARGE.md" || fail '同级目录已合规实体不得改写'
+assert_file_not_exists "$DOCS/knowledge/business/BSD-EXAMPLE/BSD-EXAMPLE-L2/BSD-EXAMPLE-L2.md"
 
 pass '实体样例：文件/目录/递归/后缀映射，阻断与合规实体均正确交接'

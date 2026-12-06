@@ -75,10 +75,23 @@ path_is_or_under_symlink() {
   return 1
 }
 
-# 只在对应父目录找真实实例；命中示例祖先目录时，其下缺失文件一并跳过。
+example_entity_mapping() {
+  local example_rel="$1" pair sample entity
+  for pair in \
+    "${ENTITY_ALIGN_LIST[@]+"${ENTITY_ALIGN_LIST[@]}"}" \
+    "${ENTITY_COMPLIANT_LIST[@]+"${ENTITY_COMPLIANT_LIST[@]}"}"; do
+    IFS=$'\t' read -r sample entity <<<"$pair"
+    [[ "$sample" == "$example_rel" || "$sample" == "$example_rel/"* ]] || continue
+    printf '%s\n' "$entity"
+    return 0
+  done
+  return 1
+}
+
+# 先查同父目录直接实例，再复用实体映射；命中示例祖先目录时，其下缺失文件一并跳过。
 # 调用前已排除目标路径及祖先软链；候选软链和目录内的实体软链另行排除。
 existing_instance_for_example() {
-  local root="${1%/}" rest="$2" parent="" part stem prefix peer name is_dir
+  local root="${1%/}" rest="$2" parent="" part stem prefix peer name is_dir instance_rel
   while [[ -n "$rest" ]]; do
     part="${rest%%/*}"
     if [[ "$rest" == */* ]]; then
@@ -107,6 +120,10 @@ existing_instance_for_example() {
             fi
             return 0
           done
+          if instance_rel="$(example_entity_mapping "$parent/${part}")"; then
+            printf '%s\n' "$instance_rel"
+            return 0
+          fi
         fi
       ;;
     esac
@@ -354,6 +371,7 @@ scan_entity_alignments() {
     [[ -n "$kind" ]] || continue
     case "$kind" in
       ALIGN) ENTITY_ALIGN_LIST+=("${sample}"$'\t'"${entity}") ;;
+      COMPLIANT) ENTITY_COMPLIANT_LIST+=("${sample}"$'\t'"${entity}") ;;
       BLOCK) ENTITY_BLOCK_LIST+=("${sample}"$'\t'"${entity}"$'\t'"${reason}") ;;
       *) error "实体样例扫描返回未知动作: $kind" ;;
     esac
@@ -365,7 +383,7 @@ filter_entity_aligned_local_only() {
   local pair target item
   local -a kept=()
   local -A aligned_targets=()
-  for pair in "${ENTITY_ALIGN_LIST[@]+"${ENTITY_ALIGN_LIST[@]}"}"; do
+  for pair in "${ENTITY_ALIGN_LIST[@]+"${ENTITY_ALIGN_LIST[@]}"}" "${ENTITY_COMPLIANT_LIST[@]+"${ENTITY_COMPLIANT_LIST[@]}"}"; do
     target="${pair#*$'\t'}"
     aligned_targets["$target"]=1
   done
@@ -436,6 +454,7 @@ print_upgrade_plan() {
     print_rel_bucket '结构重填' "$selected_batch" "${RESTRUCTURE_LIST[@]+"${RESTRUCTURE_LIST[@]}"}"
     print_rel_bucket '整文件覆盖' "$selected_batch" "${OVERWRITE_LIST[@]+"${OVERWRITE_LIST[@]}"}"
     print_entity_align_bucket "$selected_batch"
+    print_entity_compliant_bucket "$selected_batch"
     print_entity_block_bucket "$selected_batch"
   done
   print_bucket '本库独有(保留)' "${LOCAL_ONLY_LIST[@]+"${LOCAL_ONLY_LIST[@]}"}"
@@ -449,6 +468,16 @@ print_entity_align_bucket() {
     [[ -z "$batch" || "$(rel_batch "$entity")" == "$batch" ]] && items+=("$sample => $entity")
   done
   print_bucket '实体样例对齐' "${items[@]+"${items[@]}"}"
+}
+
+print_entity_compliant_bucket() {
+  local batch="${1:-}" pair sample entity
+  local -a items=()
+  for pair in "${ENTITY_COMPLIANT_LIST[@]+"${ENTITY_COMPLIANT_LIST[@]}"}"; do
+    IFS=$'\t' read -r sample entity <<<"$pair"
+    [[ -z "$batch" || "$(rel_batch "$entity")" == "$batch" ]] && items+=("$sample => $entity")
+  done
+  print_bucket '实体样例已合规' "${items[@]+"${items[@]}"}"
 }
 
 print_entity_block_bucket() {

@@ -18,11 +18,11 @@ bash agent/scripts/tests/run.sh --suite docs-upgrade
 - 无 origin：只读本地 `main`。
 - `--list-versions` 去重列出一行版本，行内取最新同版本提交；默认推荐最高。
 - `--version` 精确选择目标发布；`--ref` 必须报错。
-- 增量缺当前基线硬停；同版本增量缺上一个不同版本发布提交也硬停；全量允许当前基线缺失/分叉；目标低于当前版本统一拒绝。
+- 增量缺 `DESIGN.version` 对应元库发布硬停；同版本请求增量硬停；全量允许 `DESIGN.version` 缺失或元库无该发布；目标低于当前版本统一拒绝。
 
 ## 全量与批量行为
 
-- 增量只处理版本差异路径；当前与目标同版本时聚合上一个不同版本到最新同版本发布；全量按目标发布快照全树扫描。
+- 增量只处理 `meta@DESIGN.version`→`meta@目标` 模板差分路径；同版本只准全量；全量按目标发布快照全树扫描。
 - 根文件批次 `root`，目录批次 `dir:<顶层>`，最后 `global`。
 - 多内容批次未传 `--batch` 必须报错；单内容批次可省略。
 - 每批生成独立 `.docs-init/upgrade-*` 备份与交接；global 只做路径收尾。
@@ -39,8 +39,8 @@ bash agent/scripts/tests/run.sh --suite docs-upgrade
 
 用 `tests/cases/14_entity_align_mapping.sh` 与 `tests/cases/15_entity_align_structure_delta.sh` 建真实样例/真实体树：
 
-- **预览轮**：核对文件、目录、递归、后缀映射；阻断项保留原文；已合规实体不写。
-- **执行轮**：`source.txt` 含 `[entity-align]` / `[entity-blocked]`；脚本不改真实体，Agent 只改映射项并保留业务正文。
+- **预览轮**：核对文件、目录、递归、同级非样例目录、后缀映射；非合规进 `实体样例对齐`，已合规进 `实体样例已合规` 且不写；同级目录已命中真实体时，缺失样例进 `跳过` 而非 `新增骨架`；阻断项保留原文。
+- **执行轮**：`source.txt` 含 `[entity-align]` / `[entity-compliant]` / `[entity-blocked]`；脚本不改真实体，Agent 只改非合规映射项并保留业务正文。
 - **增量轮**：样例仅改示例正文不产生映射；frontmatter 结构值或 H2 顺序变化才产生映射。
 
 未抽样用例记 `not_run`；抽样不称全量通过。

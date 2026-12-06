@@ -1,6 +1,6 @@
 # docs-upgrade 参数
 
-> 输入与选择顺序 SSOT。主线见 [workflow.md](workflow.md)；授权见 [gates.md](gates.md)。CLI 参数以 [docs-upgrade.sh](../scripts/docs-upgrade.sh) 的 `-h` 为准。
+> 输入与选择顺序 SSOT。主线见 [workflow.md](workflow.md)；模型见 [upgrade-model.md](upgrade-model.md)；授权见 [gates.md](gates.md)。CLI 参数以 [docs-upgrade.sh](../scripts/docs-upgrade.sh) 的 `-h` 为准。
 
 ## 输入
 
@@ -10,7 +10,7 @@
 | meta | 默认读 `{文档目录}/knowledge-links.yaml` 唯一 `type: meta`；可用 `--meta-path PATH` 本次覆盖，不修改登记 |
 | `--list-versions` | 只读列出 main 发布版本；同版本只列一行并取最新提交；推荐最高版本；不扫描、不写盘 |
 | `--version VERSION` | 可选；指定 main 发布版本；不传时取最高版本 |
-| `--mode incremental\|full` | 必选或在预览中确认；增量按版本差异，全量按目标发布快照全树 |
+| `--mode incremental\|full` | 必选或在预览中确认；增量按元库版间模板差，全量按目标发布快照全树 |
 | `--batch BATCH` | `root` / `dir:<顶层目录>` / `global`；多内容批次 apply 必填 |
 | `--dry-run` | 默认：只生成当前批清单，不写目标、备份或软链 |
 | `--apply-scaffold` | 已确认当前批后：备份、新增骨架、根级 DESIGN 覆盖、实体映射交接；不自动重填正文或真实体 |
@@ -22,14 +22,14 @@
 ## 选择顺序
 
 1. **版本**：`--list-versions` 后选目标版本；无显式选择时推荐最高版本，Skill 等用户确认。
-2. **模式**：当前版本存在且目标更高时推荐增量；当前同版本推荐聚合增量；同版本无上一个不同版本基线、当前基线缺失或分叉时推荐全量。
+2. **模式**：当前版本存在且目标更高时推荐增量；当前同版本、或 `DESIGN.version` 缺失/元库无该发布时推荐全量。
 3. **批次**：根文件先 `root`，之后 `dir:<顶层目录>`，最后 `global`。
 
 ## 边界
 
 - 不接受指定路径/文件升级；路径参数按未知参数报错。
 - 不支持降级；目标版本低于本库当前版本即停。
-- 增量要求当前发布提交存在且为目标祖先；当前与目标同版本时，要求上一个不同版本发布提交存在且为目标祖先。
-- 全量允许当前基线缺失/分叉，但仍禁止降级。
-- 同版本增量聚合上一个不同版本到最新同版本发布的变化；同版本全量允许结构修复。
+- 增量要求 `DESIGN.version` 在元库存在且为目标祖先；同版本禁止增量，须改用 `full`。
+- 全量允许 `DESIGN.version` 缺失或元库无该发布，但仍禁止降级。
+- 增量范围 = `meta@DESIGN.version` 与 `meta@目标版本` 的模板差分；同版本结构修复只准 `full`。
 - 增量无差异时报告无操作，提示可选全量，不自动切换。
