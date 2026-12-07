@@ -10,7 +10,7 @@
 2. **源解析**：固定 main，读发布 commit 快照；工作区脏不影响。
 3. 按 merge-rules 生成当前批动作、实体样例映射与阻断预览；写前走 `C/M/S/F`。
 4. 逐批执行内容写入、结构重填、实体 Profile 迁移与未落位处置。
-5. 所有内容批次完成后执行 `global`：`.agents` 软链、全树 agent 路径改写、README 注记与最终校验。
+5. **consumer 路径**：每个内容批 `--apply-scaffold` 后立即 `.agents` 软链、本批 ADD/OVERWRITE 路径改写、README 注记；重填/迁移后 `--rewrite-agent-paths --batch`；全部内容批完成后 `global` 全树幂等兜底。**meta** 内容批不提前；路径收尾仅 `global`。
 6. **验收**：全部批次与 `global`、受众 A/B 通过后可推进版本（过渡条件见 [upgrade-model §7](upgrade-model.md#7-版本推进过渡)）。`--check-compat` 可作诊断；旧基线 assessment 不再作为推进必要条件。
 
 ## 源解析
@@ -53,7 +53,7 @@
 - 根文件先一批，之后按顶层目录；每批包含该批新增骨架、结构重填、整文件覆盖、实体 Profile 迁移与未落位处理。
 - 每批先预览，`C` 后执行并验收；失败停止剩余批次，保留已完成写入，不推进版本；修复后从失败批继续。
 - 有多个内容批次时 `--apply-scaffold` 必须带 `--batch`；只有一个内容批次可省略。
-- `global` 最后执行，不写入业务骨架；完成后才进入整单兼容与版本推进。
+- `global` 最后执行，不写入业务骨架；幂等全树路径收尾后才进入整单兼容与版本推进。
 
 ## 兼容检查（短）
 
@@ -72,6 +72,9 @@ bash /path/to/docs-upgrade/scripts/docs-upgrade.sh --list-versions [--meta-path 
 bash /path/to/docs-upgrade/scripts/docs-upgrade.sh --dry-run --mode incremental|full [--version VERSION] [--meta-path PATH]
 bash /path/to/docs-upgrade/scripts/docs-upgrade.sh --dry-run --batch BATCH --mode incremental|full [--version VERSION] [--meta-path PATH]
 bash /path/to/docs-upgrade/scripts/docs-upgrade.sh --apply-scaffold --batch BATCH --mode incremental|full [--version VERSION] [--meta-path PATH]
+# consumer：本批结构重填/实体迁移完成后
+bash /path/to/docs-upgrade/scripts/docs-upgrade.sh --rewrite-agent-paths --batch BATCH --mode incremental|full [--version VERSION] [--meta-path PATH]
+bash /path/to/docs-upgrade/scripts/docs-upgrade.sh --apply-scaffold --batch global --mode incremental|full [--version VERSION] [--meta-path PATH]
 
 # 最终只读兼容
 bash /path/to/docs-upgrade/scripts/docs-upgrade.sh --check-compat
@@ -83,8 +86,9 @@ bash /path/to/docs-upgrade/scripts/docs-upgrade.sh --check-compat --assessment /
 ## 内容批次执行
 
 1. **预览**：脚本生成当前批动作桶及 `实体样例对齐 / 实体样例已合规 / 实体迁移阻断`；展示版本、模式、main ref、commit 与批次。
-2. **备份与 scaffold**：`C` 后 `--apply-scaffold --batch BATCH`。写前将现有文本安全超集及待重填/覆盖项镜像到 `{仓库路径}/.docs-init/upgrade-{stamp}-<随机>/`；失败不写目标。
+2. **备份与 scaffold**：`C` 后 `--apply-scaffold --batch BATCH`。写前将现有文本安全超集及待重填/覆盖项镜像到 `{仓库路径}/.docs-init/upgrade-{stamp}-<随机>/`；失败不写目标。consumer 另立即：`ensure` `.agents`、改写本批 ADD/OVERWRITE、幂等 README 注记（ADD/OVERWRITE 空则跳过改写循环仍做软链与注记）。meta 不做此提前收尾。
 3. **结构重填与实体迁移**：从备份内 `重填交接` 读 `source.txt` 与 `templates/`；按 [merge-rules §5](merge-rules.md#5-结构重填agent) 重填 Markdown，按 [§5.1](merge-rules.md#51-实体-profile-迁移agent) 迁移真实体；`[entity-compliant]` 只展示不写，`[entity-blocked]` 保留原文并阻断。未落位另按 gates 选策略。
-4. **批次验收**：检查本批写入、实体迁移、未落位与路径冲突；通过后进入下一批。失败停当前计划，不静默改分类重试。
-5. **global**：所有内容批次完成后 `--apply-scaffold --batch global`，统一建 `.agents` 软链、改写 agent 路径、更新 README 注记。
-6. **整单验收**：查文档目录、links、备份；可跑结构/身份诊断与 `--check-compat`；完成全部批次 + `global` + A/B 后，按 [upgrade-model §7](upgrade-model.md#7-版本推进过渡) 落盘目标版本并停等 `C/M/S/F`。
+4. **consumer 第二次路径改写**：重填/迁移后必须 `--rewrite-agent-paths --batch BATCH`（同批已 `C`，无第二次单独确认）：`ensure` 软链 + 改写本批 RESTRUCTURE/ENTITY_ALIGN 实体/ADD/OVERWRITE + README 注记。meta 禁止该旗标（硬错）。
+5. **批次验收**：检查本批写入、实体迁移、未落位、路径改写与路径冲突；通过后进入下一批。失败停当前计划，不静默改分类重试。
+6. **global**：所有内容批次完成后 `--apply-scaffold --batch global`，全树幂等：软链校正、agent 路径改写、README 注记。
+7. **整单验收**：查文档目录、links、备份；可跑结构/身份诊断与 `--check-compat`；完成全部批次 + `global` + A/B 后，按 [upgrade-model §7](upgrade-model.md#7-版本推进过渡) 落盘目标版本并停等 `C/M/S/F`。

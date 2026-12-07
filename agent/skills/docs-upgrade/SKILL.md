@@ -16,7 +16,7 @@ description: >
 | 负责 | 不负责 |
 | --- | --- |
 | 从 main 发布提交读取目标模板；版本选择、全量/增量、分批 scaffold、结构重填与未落位处置 | 首次装机 / 清空式重装（→ docs-install） |
-| 全部批次完成后执行路径收尾与 version 推进（过渡条件见 upgrade-model §7） | 安装 Agent（→ agent-install）；生态追新（→ skill-upgrade） |
+| consumer 内容批路径提前收尾、`--rewrite-agent-paths`、最终 global 幂等与 version 推进（upgrade-model §7） | 安装 Agent（→ agent-install）；生态追新（→ skill-upgrade） |
 | 真实体九字段、三段正文、身份/结构冲突检查与 Profile 迁移 | ID/关系语义变更、实体合并拆分（→ docs-build 或治理流程） |
 | 槽位真文件可按普通路径升级 | 槽位登记/修复（→ docs-link）；规约跨仓下发（→ sdx-design 只读中央源） |
 
@@ -27,7 +27,7 @@ description: >
 1. **源固定**：有 origin 时 fetch 后只用 `origin/main`；无 origin 时只用本地 `main`。`--ref` 已移除。
 2. **选版本**：列出 main 上 `docs-publish: version ...` 发布版本，默认推荐最高版本；同版本只列一次并取最新提交。
 3. **选模式**：`incremental` = 重填 `meta@DESIGN.version`→`meta@目标版本` 间有变动的模板部分；`full` = 按目标版本模板全树对齐。同版本只准 `full`。
-4. **分批升级**：根文件先一批，之后按顶层目录；每批走 `C/M/S/F`。最后单独执行 `global` 路径收尾。
+4. **分批升级**：根文件先一批，之后按顶层目录；每批走 `C/M/S/F`。consumer：`apply-scaffold` 后立即软链/本批路径改写/README；重填后 `--rewrite-agent-paths`；最后 `global` 全树幂等。meta：路径收尾仅 `global`。
 5. **收口**：全部批次、`global` 与受众 A/B 通过后，可推进 `DESIGN.version`（过渡期不要求旧基线 assessment）。
 
 ## 最短路径
@@ -44,7 +44,7 @@ description: >
 
 ## 产出
 
-按批次更新的文档树骨架/重填正文、实体 Profile 迁移、样例映射与阻断清单、每批 `.docs-init/upgrade-*` 备份、最终 global 路径收尾、兼容诊断与（条件满足时）推进后的 `DESIGN.version`。脚本调用见 [workflow.md](references/workflow.md#脚本调用)。
+按批次更新的文档树骨架/重填正文、实体 Profile 迁移、样例映射与阻断清单、每批 `.docs-init/upgrade-*` 备份、consumer 内容批路径提前收尾与 `--rewrite-agent-paths`、最终 global 幂等路径收尾、兼容诊断与（条件满足时）推进后的 `DESIGN.version`。脚本调用见 [workflow.md](references/workflow.md#脚本调用)。
 
 ## 评测 / 脚本
 

@@ -101,22 +101,128 @@ apply_scaffold() {
 }
 
 finish_batch() {
-  info "批次 ${BATCH_FILTER} 骨架/整文件覆盖完成。请完成本批结构重填、实体迁移与未落位处置后，再进入下一批。"
+  if [[ "${KNOWLEDGE_TYPE:-}" == 'meta' ]]; then
+    info "批次 ${BATCH_FILTER} 骨架/整文件覆盖完成。请完成本批结构重填、实体迁移与未落位处置后，再进入下一批（meta 路径收尾仅在 global）。"
+  else
+    info "批次 ${BATCH_FILTER} 骨架/整文件覆盖与 scaffold 路径收尾完成。请完成本批结构重填、实体迁移与未落位处置后，运行 --rewrite-agent-paths --batch ${BATCH_FILTER}，再进入下一批。"
+  fi
+}
+
+# 本批相对路径去重；参数：batch rel...
+collect_batch_rels() {
+  local batch="${1:?}"
+  shift
+  local rel
+  declare -A seen=()
+  COLLECTED_RELS=()
+  for rel in "$@"; do
+    [[ -n "$rel" ]] || continue
+    [[ "$(rel_batch "$rel")" == "$batch" ]] || continue
+    [[ -z "${seen[$rel]:-}" ]] || continue
+    seen[$rel]=1
+    COLLECTED_RELS+=("$rel")
+  done
+}
+
+# scaffold 后第一次：本批 ADD + OVERWRITE
+collect_scaffold_rewrite_rels() {
+  local batch="${1:?}"
+  collect_batch_rels "$batch" \
+    "${ADD_LIST[@]+"${ADD_LIST[@]}"}" \
+    "${OVERWRITE_LIST[@]+"${OVERWRITE_LIST[@]}"}"
+}
+
+# 重填后第二次：RESTRUCTURE + ENTITY_ALIGN 实体 + ADD + OVERWRITE
+collect_paths_rewrite_rels() {
+  local batch="${1:?}" pair sample entity
+  local -a entity_rels=()
+  for pair in "${ENTITY_ALIGN_LIST[@]+"${ENTITY_ALIGN_LIST[@]}"}"; do
+    IFS=$'\t' read -r sample entity <<<"$pair"
+    [[ -n "$entity" ]] || continue
+    entity_rels+=("$entity")
+  done
+  collect_batch_rels "$batch" \
+    "${ADD_LIST[@]+"${ADD_LIST[@]}"}" \
+    "${OVERWRITE_LIST[@]+"${OVERWRITE_LIST[@]}"}" \
+    "${RESTRUCTURE_LIST[@]+"${RESTRUCTURE_LIST[@]}"}" \
+    "${entity_rels[@]+"${entity_rels[@]}"}"
+}
+
+ensure_consumer_agents_symlink() {
+  [[ -n "${AGENT_ROOT:-}" && -n "${AGENT_DIR:-}" ]] \
+    || error "缺少 AGENT_ROOT/AGENT_DIR，无法建 .agents 软链。请先 docs-install --scope=config 或补充 .docsconfig。"
+  ensure_docs_agents_symlink "$doc_abs" "$AGENT_ROOT" "$AGENT_DIR" 0 \
+    || error "创建/校正 .agents 软链失败"
+}
+
+rewrite_agent_paths_for_rels() {
+  local mode="${1:?}"
+  shift
+  local rel f count=0 candidates=$#
+  info ">>> 重写本批 agent 路径（模式=${mode}；候选 ${candidates} 个文件）"
+  for rel in "$@"; do
+    f="${doc_abs%/}/$rel"
+    [[ -f "$f" && ! -L "$f" ]] || continue
+    rewrite_agent_path_segment_in_file "$f" "$doc_abs" "$mode" || return $?
+    count=$((count + 1))
+  done
+  info "  本批已处理 ${count} 个文件"
+}
+
+inject_consumer_readme_note() {
+  local readme="${doc_abs%/}/README.md"
+  if [[ -f "$readme" && ! -L "$readme" ]]; then
+    inject_readme_agent_note "$readme" consumer
+  fi
+}
+
+# consumer 内容批：ensure 软链 + 按 rel 列表改写 + README 注记（meta 不调用）
+finish_consumer_batch_paths() {
+  local phase="${1:?}" # scaffold | rewrite-paths
+  local -a rels=()
+  ensure_consumer_agents_symlink
+  COLLECTED_RELS=()
+  if [[ "$phase" == 'scaffold' ]]; then
+    collect_scaffold_rewrite_rels "$BATCH_FILTER"
+  else
+    collect_paths_rewrite_rels "$BATCH_FILTER"
+  fi
+  rels=("${COLLECTED_RELS[@]+"${COLLECTED_RELS[@]}"}")
+  rewrite_agent_paths_for_rels consumer "${rels[@]+"${rels[@]}"}"
+  inject_consumer_readme_note
+  info "consumer 批次路径收尾完成（phase=${phase}；batch=${BATCH_FILTER}）"
+}
+
+run_rewrite_agent_paths() {
+  [[ "${KNOWLEDGE_TYPE:-}" != 'meta' ]] \
+    || error "meta 库不做内容批路径提前改写；请在全部内容批完成后执行 --apply-scaffold --batch global"
+  [[ -n "$BATCH_FILTER" ]] || error "--rewrite-agent-paths 必须指定 --batch（内容批次）"
+  [[ "$BATCH_FILTER" != 'global' ]] \
+    || error "--rewrite-agent-paths 不用于 global；请用 --apply-scaffold --batch global"
+  ensure_backup_root
+  COLLECTED_RELS=()
+  collect_paths_rewrite_rels "$BATCH_FILTER"
+  local rel
+  for rel in "${COLLECTED_RELS[@]+"${COLLECTED_RELS[@]}"}"; do
+    backup_file_to_stamp "${doc_abs%/}/$rel" "$rel"
+  done
+  local readme="${doc_abs%/}/README.md"
+  if [[ -f "$readme" && ! -L "$readme" ]]; then
+    backup_file_to_stamp "$readme" "README.md"
+  fi
+  finish_consumer_batch_paths rewrite-paths
 }
 
 finish_global() {
   local mode='consumer' readme="${doc_abs%/}/README.md"
-  info "执行最终全局路径收尾。"
+  info "执行最终全局路径收尾（幂等兜底）。"
 
   # 空骨架桶也收尾；dry-run 已由入口退出。
   [[ "${KNOWLEDGE_TYPE:-}" == 'meta' ]] && mode='meta'
   if [[ "$mode" != 'meta' ]]; then
-    [[ -n "${AGENT_ROOT:-}" && -n "${AGENT_DIR:-}" ]] \
-      || error "缺少 AGENT_ROOT/AGENT_DIR，无法建 .agents 软链。请先 docs-install --scope=config 或补充 .docsconfig。"
-    ensure_docs_agents_symlink "$doc_abs" "$AGENT_ROOT" "$AGENT_DIR" 0 \
-      || error "创建/校正 .agents 软链失败"
+    ensure_consumer_agents_symlink
   fi
-  info ">>> 重写知识库 agent 路径（模式=${mode}）"
+  info ">>> 重写知识库 agent 路径（模式=${mode}；全树）"
   rewrite_agent_path_segment_in_tree "$doc_abs" "$mode"
   if [[ -f "$readme" && ! -L "$readme" ]]; then
     inject_readme_agent_note "$readme" "$mode"

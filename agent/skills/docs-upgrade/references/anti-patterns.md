@@ -16,7 +16,8 @@
 | 多内容批次不选批次直接 apply | 显式 `--batch`；根文件 `root`，目录 `dir:<顶层>` |
 | 每批完成就推进版本 | 全部批次 + global + A/B 后才推进（upgrade-model §7） |
 | scaffold 成功就宣称升级完成 | 结构重填、实体迁移、未落位与整单验收仍须完成 |
-| 以为重填后一定已重写 Agent 路径 / 应改 IDE 段 | 只有 `global` 批做全树路径改写；不改 IDE 段 |
+| 以为 scaffold 后不必再跑路径改写 / 应改 IDE 段 | consumer 重填后必须 `--rewrite-agent-paths`；`global` 全树幂等兜底；不改 IDE 段 |
+| meta 内容批也提前改 `.agents/` 或调 `--rewrite-agent-paths` | meta 仅 `global` 做路径收尾；误调新 CLI 须硬错 |
 | 以为备份只含实际改动 | 每批备份为安全超集 |
 | 槽位真文件全部排除；changelogs 另有保留策略 | [分类与排除](merge-rules.md#3-清单桶脚本) |
 | 任意同前缀目录都当真实例 | [实例判定](merge-rules.md#31-缺失示例与真实实例) |

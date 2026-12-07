@@ -25,7 +25,7 @@ bash agent/scripts/tests/run.sh --suite docs-upgrade
 - 增量只处理 `meta@DESIGN.version`→`meta@目标` 模板差分路径；同版本只准全量；全量按目标发布快照全树扫描。
 - 根文件批次 `root`，目录批次 `dir:<顶层>`，最后 `global`。
 - 多内容批次未传 `--batch` 必须报错；单内容批次可省略。
-- 每批生成独立 `.docs-init/upgrade-*` 备份与交接；global 只做路径收尾。
+- 每批生成独立 `.docs-init/upgrade-*` 备份与交接；consumer 内容批提前路径收尾 + `--rewrite-agent-paths`；global 全树幂等兜底。
 - 指定路径/文件参数必须报错，不得进入旧文件模式。
 
 ## 快照与冲突行为

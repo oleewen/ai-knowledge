@@ -416,11 +416,62 @@ print_rel_bucket() {
 }
 
 print_global_bucket() {
-  local -a items=('agent 路径全树改写' 'README Agent 注记')
+  local -a items=('agent 路径全树改写（幂等兜底）' 'README Agent 注记')
   if [[ "${KNOWLEDGE_TYPE:-}" != 'meta' ]]; then
     items=("DOC_DIR/.agents 软链 -> \$AGENT_ROOT/\$AGENT_DIR" "${items[@]}")
   fi
   print_bucket '全局路径收尾' "${items[@]}"
+}
+
+# consumer 内容批：预览 scaffold 后改写集与重填后须跑的第二次 CLI
+print_consumer_batch_path_preview() {
+  local batch="${1:?}" rel pair sample entity
+  local -a scaffold_rels=() second_rels=() items=()
+  declare -A seen_scaffold=() seen_second=()
+
+  items+=('DOC_DIR/.agents 软链 -> $AGENT_ROOT/$AGENT_DIR')
+  for rel in "${ADD_LIST[@]+"${ADD_LIST[@]}"}" "${OVERWRITE_LIST[@]+"${OVERWRITE_LIST[@]}"}"; do
+    [[ "$(rel_batch "$rel")" == "$batch" ]] || continue
+    [[ -z "${seen_scaffold[$rel]:-}" ]] || continue
+    seen_scaffold[$rel]=1
+    scaffold_rels+=("$rel")
+    seen_second[$rel]=1
+    second_rels+=("$rel")
+  done
+  for rel in "${RESTRUCTURE_LIST[@]+"${RESTRUCTURE_LIST[@]}"}"; do
+    [[ "$(rel_batch "$rel")" == "$batch" ]] || continue
+    [[ -z "${seen_second[$rel]:-}" ]] || continue
+    seen_second[$rel]=1
+    second_rels+=("$rel")
+  done
+  for pair in "${ENTITY_ALIGN_LIST[@]+"${ENTITY_ALIGN_LIST[@]}"}"; do
+    IFS=$'\t' read -r sample entity <<<"$pair"
+    [[ -n "$entity" ]] || continue
+    [[ "$(rel_batch "$entity")" == "$batch" ]] || continue
+    [[ -z "${seen_second[$entity]:-}" ]] || continue
+    seen_second[$entity]=1
+    second_rels+=("$entity")
+  done
+
+  if [[ ${#scaffold_rels[@]} -eq 0 ]]; then
+    items+=('scaffold 后路径改写: （本批 ADD/OVERWRITE 为空，跳过改写循环）')
+  else
+    items+=("scaffold 后路径改写 (${#scaffold_rels[@]}):")
+    for rel in "${scaffold_rels[@]}"; do
+      items+=("  $rel")
+    done
+  fi
+  items+=('README Agent 注记（幂等）')
+  items+=("重填/迁移后须: --rewrite-agent-paths --batch $batch")
+  if [[ ${#second_rels[@]} -eq 0 ]]; then
+    items+=('第二次路径改写候选: （空）')
+  else
+    items+=("第二次路径改写候选 (${#second_rels[@]}):")
+    for rel in "${second_rels[@]}"; do
+      items+=("  $rel")
+    done
+  fi
+  print_bucket 'consumer 路径收尾' "${items[@]}"
 }
 
 print_upgrade_plan() {
@@ -456,6 +507,9 @@ print_upgrade_plan() {
     print_entity_align_bucket "$selected_batch"
     print_entity_compliant_bucket "$selected_batch"
     print_entity_block_bucket "$selected_batch"
+    if [[ "${KNOWLEDGE_TYPE:-}" != 'meta' ]]; then
+      print_consumer_batch_path_preview "$selected_batch"
+    fi
   done
   print_bucket '本库独有(保留)' "${LOCAL_ONLY_LIST[@]+"${LOCAL_ONLY_LIST[@]}"}"
 }

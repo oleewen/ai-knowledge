@@ -17,6 +17,7 @@ CHECK_COMPAT=0
 ASSESSMENT=""
 DRY_RUN=1
 APPLY_SCAFFOLD=0
+REWRITE_AGENT_PATHS=0
 META_PATH_OVERRIDE=""
 VERSION_OVERRIDE=""
 MODE_OVERRIDE=""
@@ -43,22 +44,23 @@ declare -a BATCHES=()
 
 usage() {
   cat <<'EOF'
-Usage: docs-upgrade.sh [--dry-run | --apply-scaffold] [--meta-path PATH]
+Usage: docs-upgrade.sh [--dry-run | --apply-scaffold | --rewrite-agent-paths] [--meta-path PATH]
        [--list-versions] [--version VERSION] [--mode incremental|full] [--batch BATCH]
 
 在目标工程内读取 .docsconfig，固定使用元库 main 的发布快照，按批次对齐本层模板。
 依赖 Bash 5+、Git 和 Agent 共享脚本；正文结构重填由 Skill/Agent 执行。
 
-  --dry-run          只打印清单（默认）；不备份、不写盘、不建链、不重写路径
-  --apply-scaffold   执行指定批次：备份、复制新增骨架、覆盖根 DESIGN.md；不自动合正文
-  --check-compat     独立只读兼容复核（诊断/后续门禁用）；不推进版本
-  --assessment FILE  可选评估 JSON（旧基线字段已废止；过渡期不作为推进必要条件）
-  --meta-path PATH   本次覆盖 meta 路径，不修改登记；使用 KNOWLEDGE_TYPE 目录
-  --list-versions    列出 main 发布版本；默认推荐最高版本，不扫描/不写盘
-  --version VERSION  指定 main 发布版本；不传时取最高版本
-  --mode MODE        incremental（元库版间模板差）或 full（目标快照全树）
-  --batch BATCH      内容批次（root / dir:<顶层目录>）或 global 最终收尾
-  -h, --help         本帮助
+  --dry-run               只打印清单（默认）；不备份、不写盘、不建链、不重写路径
+  --apply-scaffold        执行指定批次：备份、复制新增骨架、覆盖根 DESIGN.md；不自动合正文
+  --rewrite-agent-paths   consumer 内容批：重填/迁移后对本批触达文件改写 agent 路径（须 --batch）
+  --check-compat          独立只读兼容复核（诊断/后续门禁用）；不推进版本
+  --assessment FILE       可选评估 JSON（旧基线字段已废止；过渡期不作为推进必要条件）
+  --meta-path PATH        本次覆盖 meta 路径，不修改登记；使用 KNOWLEDGE_TYPE 目录
+  --list-versions         列出 main 发布版本；默认推荐最高版本，不扫描/不写盘
+  --version VERSION       指定 main 发布版本；不传时取最高版本
+  --mode MODE             incremental（元库版间模板差）或 full（目标快照全树）
+  --batch BATCH           内容批次（root / dir:<顶层目录>）或 global 最终收尾
+  -h, --help              本帮助
 
 --ref 已移除：升级固定 main，不能用 ref 改变对照线。
 有 origin 时 fetch 后只用 origin/main；无 origin 时只用本地 main；fetch 失败即停。
@@ -66,7 +68,10 @@ meta 工作区未提交改动不参与升级；只读发布 commit 快照。
 增量：比较 meta@DESIGN.version 与 meta@目标版本 的模板差；DESIGN.version 须存在于元库且为目标祖先；同版本禁止增量。
 全量：按目标版本模板全树对齐；允许 DESIGN.version 缺失或元库无该发布；目标不得低于本库当前版本。
 apply 时若只有一个内容批次可省略 --batch；有多个内容批次必须显式选择。
-最终 global 批次单独执行 .agents 软链、全树 agent 路径改写与 README 注记。
+consumer 内容批 apply 后立即：.agents 软链、本批 ADD/OVERWRITE 路径改写、README 注记；
+重填/迁移后须 --rewrite-agent-paths --batch BATCH（RESTRUCTURE+ENTITY_ALIGN+ADD+OVERWRITE）。
+meta 内容批不提前改写；路径收尾仅 global。
+最终 global 批次幂等执行软链校正、全树 agent 路径改写与 README 注记。
 scaffold 保留当前版本；全部批次与 global、受众 A/B 完成后可推进 DESIGN.version（过渡期不要求旧基线 assessment）。
 不清空 DOC_DIR、不用元库覆盖 knowledge-links.yaml、不删除本库独有文件、不跟随软链。
 模型契约见 references/upgrade-model.md。
@@ -77,8 +82,15 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --check-compat) CHECK_COMPAT=1; shift ;;
     --assessment) shift; [[ -n "${1:-}" ]] || error "缺少 --assessment 值"; ASSESSMENT="$1"; shift ;;
-    --dry-run) DRY_RUN=1; APPLY_SCAFFOLD=0; shift ;;
-    --apply-scaffold) APPLY_SCAFFOLD=1; DRY_RUN=0; shift ;;
+    --dry-run) DRY_RUN=1; APPLY_SCAFFOLD=0; REWRITE_AGENT_PATHS=0; shift ;;
+    --apply-scaffold)
+      [[ "$REWRITE_AGENT_PATHS" == 0 ]] || error '--apply-scaffold 与 --rewrite-agent-paths 不能同时使用'
+      APPLY_SCAFFOLD=1; DRY_RUN=0; shift
+      ;;
+    --rewrite-agent-paths)
+      [[ "$APPLY_SCAFFOLD" == 0 ]] || error '--apply-scaffold 与 --rewrite-agent-paths 不能同时使用'
+      REWRITE_AGENT_PATHS=1; DRY_RUN=0; shift
+      ;;
     --meta-path)
       shift
       [[ -n "${1:-}" ]] || error "缺少 --meta-path 值"
@@ -125,9 +137,9 @@ UPGRADE_MODE="${MODE_OVERRIDE:-auto}"
 
 readonly COMPAT_TOOL="$SCRIPT_DIR/../../../scripts/tools/upgrade-compat.py"
 if [[ "$CHECK_COMPAT" == 1 ]]; then
-  [[ "$APPLY_SCAFFOLD" == 0 && -z "$META_PATH_OVERRIDE" && -z "$VERSION_OVERRIDE" \
-    && -z "$MODE_OVERRIDE" && -z "$BATCH_FILTER" && "$LIST_VERSIONS" == 0 ]] \
-    || error 'check-compat 不能与模板写入、版本/模式/批次或来源选择混用'
+  [[ "$APPLY_SCAFFOLD" == 0 && "$REWRITE_AGENT_PATHS" == 0 && -z "$META_PATH_OVERRIDE" \
+    && -z "$VERSION_OVERRIDE" && -z "$MODE_OVERRIDE" && -z "$BATCH_FILTER" && "$LIST_VERSIONS" == 0 ]] \
+    || error 'check-compat 不能与模板写入、路径改写、版本/模式/批次或来源选择混用'
   compat_args=(--doc "$doc_abs")
   [[ -z "$ASSESSMENT" ]] || compat_args+=(--assessment "$ASSESSMENT")
   run_python -B "$COMPAT_TOOL" "${compat_args[@]}"
@@ -135,8 +147,12 @@ if [[ "$CHECK_COMPAT" == 1 ]]; then
 fi
 [[ -z "$ASSESSMENT" ]] || error '--assessment 仅用于 --check-compat'
 if [[ "$LIST_VERSIONS" == 1 ]]; then
-  [[ "$APPLY_SCAFFOLD" == 0 && -z "$VERSION_OVERRIDE" && -z "$MODE_OVERRIDE" && -z "$BATCH_FILTER" ]] \
-    || error '--list-versions 不能与 apply、--version、--mode 或 --batch 混用'
+  [[ "$APPLY_SCAFFOLD" == 0 && "$REWRITE_AGENT_PATHS" == 0 && -z "$VERSION_OVERRIDE" \
+    && -z "$MODE_OVERRIDE" && -z "$BATCH_FILTER" ]] \
+    || error '--list-versions 不能与 apply、--rewrite-agent-paths、--version、--mode 或 --batch 混用'
+fi
+if [[ "$APPLY_SCAFFOLD" == 1 && "$REWRITE_AGENT_PATHS" == 1 ]]; then
+  error '--apply-scaffold 与 --rewrite-agent-paths 不能同时使用'
 fi
 
 compat_diagnostic() {
@@ -161,7 +177,7 @@ scan_upgrade_tree
 filter_entity_aligned_local_only
 collect_batches
 
-if [[ "$APPLY_SCAFFOLD" == 1 && -z "$BATCH_FILTER" ]]; then
+if [[ ( "$APPLY_SCAFFOLD" == 1 || "$REWRITE_AGENT_PATHS" == 1 ) && -z "$BATCH_FILTER" ]]; then
   BATCH_FILTER="$(resolve_single_batch)"
 fi
 if [[ -n "$BATCH_FILTER" ]]; then
@@ -172,8 +188,14 @@ print_upgrade_plan
 compat_diagnostic
 [[ ${#TYPE_CONFLICT_LIST[@]} -eq 0 ]] || error '路径类型冲突；请先决定迁移方案，本次未写入'
 
-if [[ "$APPLY_SCAFFOLD" != '1' ]]; then
-  info "dry-run 完成；实跑请用 --apply-scaffold --batch BATCH（须 Skill 已取得当前批 C）"
+if [[ "$APPLY_SCAFFOLD" != '1' && "$REWRITE_AGENT_PATHS" != '1' ]]; then
+  info "dry-run 完成；实跑请用 --apply-scaffold --batch BATCH（须 Skill 已取得当前批 C）；consumer 重填后还须 --rewrite-agent-paths --batch BATCH"
+  exit 0
+fi
+
+if [[ "$REWRITE_AGENT_PATHS" == 1 ]]; then
+  run_rewrite_agent_paths
+  compat_diagnostic
   exit 0
 fi
 
@@ -183,6 +205,9 @@ if [[ "$BATCH_FILTER" == 'global' ]]; then
   finish_global
 else
   apply_scaffold
+  if [[ "${KNOWLEDGE_TYPE:-}" != 'meta' ]]; then
+    finish_consumer_batch_paths scaffold
+  fi
   finish_batch
 fi
 compat_diagnostic

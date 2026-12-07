@@ -18,7 +18,8 @@
 | 备份失败、目标未写 | 查 `.docs-init` 权限与磁盘；修复后重新预览 |
 | 路径类型冲突（文件↔目录） | 预览/实跑非零；先定迁移方案再预览 |
 | scaffold 后 version 未变 | 预期；全部批次 + global + A/B 后才推进 |
-| 重填后仍见裸 `agent/` 路径 | 在 `global` 批统一全树改写；内容批不提前改写 |
+| 重填后仍见裸 `agent/` 路径 | consumer：确认已跑 `--rewrite-agent-paths --batch`；再跑 `global` 全树兜底。meta：仅 `global` |
+| meta 上 `--rewrite-agent-paths` 报错 | 预期硬错；meta 不做内容批路径提前 |
 | `--check-compat` 报未闭环 | 可作诊断继续修模板/实体；过渡期推进不依赖旧基线 assessment（见 upgrade-model §7） |
 | `实体样例对齐` 为空但存在同级非样例目录 | 先看 `实体样例已合规`；已合规不写。若仍空且真实体不合规，核对样例结构签名、同父目录递归与 `TYPE-` 前缀匹配 |
 | 同级 `BSD-CHARGING/` 未被样例升级 | `BSD-EXAMPLE/` 应递归匹配 `BSD-CHARGING/` 下实体；已合规进 `实体样例已合规`，非合规才进 `实体样例对齐` |

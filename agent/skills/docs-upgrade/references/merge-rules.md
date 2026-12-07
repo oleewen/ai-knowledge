@@ -104,9 +104,11 @@
 | --- | --- |
 | `root` | 无目录层级的根文件，优先执行 |
 | `dir:<顶层目录>` | 该顶层目录内的新增骨架、结构重填、整文件覆盖、实体迁移与未落位 |
-| `global` | 全部内容批完成后：`.agents` 软链、全树 agent 路径改写、README 注记与最终校验 |
+| `global` | 全部内容批完成后：全树 `.agents` 软链校正、agent 路径改写、README 注记（幂等兜底）与最终校验 |
 
 - 多内容批次必须显式 `--batch`；单内容批次可省略。
 - 每批独立备份与交接；失败停止后续批次，已完成写入保留。
+- **consumer**：内容批 `--apply-scaffold` 后立即软链 + 本批 ADD/OVERWRITE 路径改写 + README；重填/迁移后 `--rewrite-agent-paths --batch`（RESTRUCTURE + ENTITY_ALIGN 实体 + ADD/OVERWRITE）。
+- **meta**：内容批不提前路径收尾；禁止 `--rewrite-agent-paths`。
 - `global` 不写入业务骨架；未完成 global 不得宣称升级完成或推进版本。
 - 不再支持指定路径/文件升级；路径参数按未知参数报错。

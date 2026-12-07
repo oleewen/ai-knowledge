@@ -68,21 +68,23 @@ run_upgrade --apply-scaffold --mode incremental --version 2026.12.02 --batch roo
 assert_file_exists "$DOCS/root-new.md"
 assert_file_not_exists "$DOCS/knowledge/new.md"
 assert_file_not_exists "$DOCS/analysis/new.md"
-assert_contains 'agent/skills/docs-upgrade' "$DOCS/root-new.md"
-[[ ! -e "$DOCS/.agents" && ! -L "$DOCS/.agents" ]] || fail '内容批次不得提前创建 .agents'
+[[ -L "$DOCS/.agents" ]] || fail 'consumer 内容批应提前创建 .agents'
+assert_contains '.agents/skills/docs-upgrade' "$DOCS/root-new.md"
+assert_not_contains 'agent/skills/docs-upgrade' "$DOCS/root-new.md"
 
 run_upgrade --apply-scaffold --mode incremental --version 2026.12.02 --batch dir:knowledge
 assert_file_exists "$DOCS/knowledge/new.md"
 assert_file_not_exists "$DOCS/analysis/new.md"
+[[ -L "$DOCS/.agents" ]] || fail '后续内容批应保持 .agents'
 
 run_upgrade --apply-scaffold --mode incremental --version 2026.12.02 --batch dir:analysis
 assert_file_exists "$DOCS/analysis/new.md"
-[[ ! -e "$DOCS/.agents" && ! -L "$DOCS/.agents" ]] || fail '全局收尾前不得创建 .agents'
+[[ -L "$DOCS/.agents" ]] || fail '全局收尾前内容批已应有 .agents'
 
 run_upgrade --apply-scaffold --mode incremental --version 2026.12.02 --batch global
-[[ -L "$DOCS/.agents" ]] || fail 'global 批次应创建 .agents 软链'
+[[ -L "$DOCS/.agents" ]] || fail 'global 批次应保持 .agents 软链'
 assert_contains '.agents/skills/docs-upgrade' "$DOCS/root-new.md"
 assert_not_contains 'agent/skills/docs-upgrade' "$DOCS/root-new.md"
 assert_contains 'version: 2026.12.01' "$DOCS/DESIGN.md"
 
-pass '分批计划：root / dir / global，多批显式选择，版本最后推进'
+pass '分批计划：root / dir / global，内容批提前软链改写，版本最后推进'

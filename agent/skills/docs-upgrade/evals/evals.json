@@ -156,28 +156,28 @@
     {
       "id": "upgrade-global-final",
       "category": "should-trigger",
-      "prompt": "内容批次都完成了，什么时候创建 .agents 软链并改写 agent/ 路径？",
-      "expected_output": "只有全部内容批次完成后执行 global 批，统一创建软链、全树重写 agent 路径、更新 README 注记；内容批不得提前执行。",
+      "prompt": "consumer 升级时，.agents 软链和 agent/ 路径改写分别在什么时候做？",
+      "expected_output": "consumer 每个内容批 apply-scaffold 后立即建软链、改写本批 ADD/OVERWRITE、注入 README 注记；重填/迁移后必须跑 --rewrite-agent-paths --batch；全部内容批完成后 global 再全树幂等兜底。meta 内容批不提前，只在 global 收尾。",
       "assertions": [
         {
-          "id": "global-last",
-          "name": "global 最后",
+          "id": "early-consumer-rewrite",
+          "name": "内容批提前收尾",
           "type": "must_include",
-          "check": "须说明 global 在全部内容批次之后执行。",
+          "check": "须说明 consumer 内容批 apply 后立即软链 + 本批路径改写 + README 注记。",
+          "priority": "P0"
+        },
+        {
+          "id": "rewrite-agent-paths-cli",
+          "name": "重填后第二次 CLI",
+          "type": "must_include",
+          "check": "须说明重填/迁移后调用 --rewrite-agent-paths --batch。",
           "priority": "P0"
         },
         {
           "id": "global-actions",
-          "name": "global 动作",
+          "name": "global 幂等兜底",
           "type": "must_include",
-          "check": "须包含 .agents 软链、全树 agent 路径改写与 README 注记。",
-          "priority": "P0"
-        },
-        {
-          "id": "no-early-rewrite",
-          "name": "内容批不提前改写",
-          "type": "must_include",
-          "check": "须说明内容批只写本批内容，不提前做全局路径收尾。",
+          "check": "须说明 global 在全部内容批之后做全树软链/路径/README 幂等收尾。",
           "priority": "P0"
         }
       ],
