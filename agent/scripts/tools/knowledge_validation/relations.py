@@ -21,6 +21,8 @@ ALLOWED['implemented_by'].discard(('PD','PM'))
 ALLOWED['implemented_by'].discard(('MDG','DS'))
 ALLOWED['implemented_by'].discard(('TS','MW'))
 ALLOWED['implemented_by'].discard(('TPL','TS'))
+ALLOWED['implemented_by'].discard(('MS','API'))
+ALLOWED['implemented_by'].discard(('ENT','TBL'))
 ALLOWED['mapped_by'].discard(('PD','SYS'))
 ALLOWED['children'].discard(('BSD2','BSD3'))
 ALLOWED['children'].discard(('BSD1','BSD2'))
@@ -37,6 +39,7 @@ CROSS_LAYER_ONESIDE = {
     ('APP','supports_to','BC'),
     ('API','supports_to','FT'),
 }
+CROSS_LAYER_BACKWRITE = {('MS','implemented_by','API'), ('ENT','implemented_by','TBL')}
 REQUIRED = {'VC':[], 'CAP':['implements_to'], 'BD':['children'], 'BSD1':['parent'],
  'BL':['maps_to','mapped_by'],'BSD2':['parent'],'BS':['maps_to'],'BSD3':['parent'],
  'BC':['implements_to','implemented_by'],'AGG':['implements_to','implemented_by'],'AB':['implements_to'],
@@ -45,9 +48,9 @@ REQUIRED = {'VC':[], 'CAP':['implements_to'], 'BD':['children'], 'BSD1':['parent
  'FT':['implements_to','implemented_by'],'FR':['implements_to','implemented_by'],
  'UC':['implements_to'],'BR':['implements_to'],'SLN':['maps_to','implemented_by'],
  'SYS':['implements_to','implemented_by'],'APP':['implements_to','implemented_by'],
- 'MS':['implements_to','implemented_by'],'API':['implements_to'],
+ 'MS':['implements_to'],'API':['implements_to'],
  'MDG':[],'DS':['implements_to','implemented_by'],
- 'ENT':['implements_to','implemented_by'],'TBL':['implements_to'],
+ 'ENT':['implements_to'],'TBL':['implements_to'],
  'TPL':[],'TS':['implements_to'],'MW':['implements_to'],'CMP':['implements_to']}
 ONE_TO_ONE = {('BL','maps_to','BSD1'),('BSD1','maps_to','CAP'),('PL','maps_to','BL'),
               ('PD','maps_to','BSD2'),('BS','maps_to','BSD2'),('SYS','maps_to','PD'),
@@ -131,6 +134,9 @@ def check(report, entities, resolve_target, perspective):
             continue
         for verb,target,section in edges:
             dst = kind(target, scope_by_id)
+            if (src,verb,dst) in CROSS_LAYER_BACKWRITE:
+                add('FAIL','relations.cross_layer_backwrite',f'不允许跨层回写 {src}.{verb} → {dst}')
+                continue
             if (src,dst) not in ALLOWED.get(verb,set()):
                 # BSD 层级依赖 layer_scope；目标不在已读范围时无法判层，不作 FAIL。
                 _leaf = target.rsplit('/',1)[-1]

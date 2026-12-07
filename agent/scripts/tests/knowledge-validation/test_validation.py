@@ -17,7 +17,8 @@ if Path('/opt/homebrew/bin/bash').exists():
 
 def entity(eid='VC-A', hierarchy='VC', perspective='business', layer='company', relations='', cross=''):
     types = {'VC': 'Value Chain', 'BD': 'Business Domain', 'CAP': 'Business Capability',
-             'MS': 'Microservice', 'API': 'API Endpoint', 'APP': 'Application', 'SYS': 'System', 'TPL': 'Technical Platform', 'PD': 'Product', 'BSD': 'Business Subdomain'}
+             'MS': 'Microservice', 'API': 'API Endpoint', 'APP': 'Application', 'SYS': 'System', 'TPL': 'Technical Platform', 'PD': 'Product', 'BSD': 'Business Subdomain',
+             'DS': 'Data Store', 'ENT': 'Entity', 'TBL': 'Data Table'}
     return f'''---
 type: {types[hierarchy]}
 title: Example
@@ -370,6 +371,61 @@ Test.
             and str(x.get('path') or x.get('object') or '').endswith('DS-VAS.md')
             for x in reverse), reverse or data)
         self.assertTrue(any(x['rule'] == 'relations.required' and x['status'] == 'FAIL' and 'implemented_by' in x['evidence'] for x in data['checks']))
+
+    def _put_application_tree(self, ms_relations='- implements_to: APP-A'):
+        self.put('knowledge/application/SYS-A/SYS-A.md', entity(
+            'SYS-A', 'SYS', 'application', 'system',
+            relations='- implements_to: SLN-A\n- implemented_by: APP-A'))
+        self.put('knowledge/application/SYS-A/APP-A/APP-A.md', entity(
+            'APP-A', 'APP', 'application', 'system',
+            relations='- implements_to: SYS-A\n- implemented_by: MS-A'))
+        self.put('knowledge/application/SYS-A/APP-A/MS-A/MS-A.md', entity(
+            'MS-A', 'MS', 'application', 'system', relations=ms_relations))
+
+    def _put_data_tree(self, ent_relations='- implements_to: DS-A'):
+        self.put('knowledge/data/MDG-A/DS-A/DS-A.md', entity(
+            'DS-A', 'DS', 'data', 'system',
+            relations='- implements_to: MDG-A\n- implemented_by: ENT-A'))
+        self.put('knowledge/data/MDG-A/DS-A/ENT-A/ENT-A.md', entity(
+            'ENT-A', 'ENT', 'data', 'system', relations=ent_relations))
+
+    def test_system_ms_without_implemented_by_is_not_required(self):
+        self.config('system')
+        self._put_application_tree()
+        data = self.run_cli()
+        self.assertFalse(any(
+            x['rule'] == 'relations.required' and x['status'] == 'FAIL'
+            and 'implemented_by' in x.get('evidence', '')
+            and str(x.get('object', '')).endswith('MS-A.md')
+            for x in data['checks']), data)
+
+    def test_system_ent_without_implemented_by_is_not_required(self):
+        self.config('system')
+        self._put_data_tree()
+        data = self.run_cli()
+        self.assertFalse(any(
+            x['rule'] == 'relations.required' and x['status'] == 'FAIL'
+            and 'implemented_by' in x.get('evidence', '')
+            and str(x.get('object', '')).endswith('ENT-A.md')
+            for x in data['checks']), data)
+
+    def test_system_ms_cannot_backwrite_application_api(self):
+        self.config('system')
+        self._put_application_tree('- implements_to: APP-A\n- implemented_by: API-A')
+        data = self.run_cli()
+        self.assertTrue(any(
+            x['rule'] == 'relations.cross_layer_backwrite' and x['status'] == 'FAIL'
+            and str(x.get('object', '')).endswith('MS-A.md')
+            for x in data['checks']), data)
+
+    def test_system_ent_cannot_backwrite_application_tbl(self):
+        self.config('system')
+        self._put_data_tree('- implements_to: DS-A\n- implemented_by: TBL-A')
+        data = self.run_cli()
+        self.assertTrue(any(
+            x['rule'] == 'relations.cross_layer_backwrite' and x['status'] == 'FAIL'
+            and str(x.get('object', '')).endswith('ENT-A.md')
+            for x in data['checks']), data)
 
     def test_ds_missing_mdg_is_fail(self):
         self.config('system')

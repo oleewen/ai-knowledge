@@ -157,7 +157,7 @@ PD 消费本 SYS 的反向视图由 [消费声明](../schema/relations.md#共享
 
 ### MS
 
-必填：`implements_to`、`implemented_by`。可选：`maps_to`、`uses_to`。
+必填：`implements_to`。可选：`maps_to`、`uses_to`。系统层不写 `implemented_by`；API 由应用层单侧 `implements_to` 回指本 MS。
 
 `implements_to` 恰好一个 APP；`id` 在该 APP 内唯一，跨文件完整身份按 [命名规范](../governance/naming.md#身份范围与限定引用) 表达。
 
@@ -202,7 +202,7 @@ MDG 定义阶段不要求已有 DS；可实现关系由系统层 DS 单侧声明
 
 ### ENT
 
-必填：`implements_to`、`implemented_by`。可选：`maps_to`、`used_by`。类名、物理表名写详细说明，缺省不判失败。
+必填：`implements_to`。可选：`maps_to`、`used_by`。系统层不写 `implemented_by`；TBL 由应用层单侧 `implements_to` 回指本 ENT。类名、物理表名写详细说明，缺省不判失败。
 
 ### TBL
 
