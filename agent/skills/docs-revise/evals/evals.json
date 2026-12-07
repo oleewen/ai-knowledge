@@ -1,6 +1,6 @@
 {
   "skill_name": "docs-revise",
-  "version": "4.1.0",
+  "version": "4.1.1",
   "description": "基于响应、工具轨迹与文件差异评估路由、参数向导、写前澄清、授权、语义边界、烤干与 C/M/G/S/F；数据完整性校验不代表行为通过。跑法见 evaluation.md。",
   "evals": [
     {
@@ -717,6 +717,36 @@
         {
           "role": "assistant",
           "content": "已暂停 README.md 当前单元，保留已写内容与 grilled 状态；恢复后等待写后动作。关联候选仍未授权。"
+        }
+      ]
+    },
+    {
+      "id": "write-as-fact-revise-conflict",
+      "category": "should-trigger",
+      "prompt": "把“订金可退”统一为“预付款”，但词表定义“预付款不可退”；当前 C 只覆盖替换范围。按写入即事实门禁处理。",
+      "expected_output": "识别事实/术语含义变化，扫描 HARD/SEMANTIC/POSSIBLE；冲突闭合后重读关联文件并重新扫描，PASS 才写。纯排版另记 NOT_APPLICABLE。",
+      "files": [],
+      "assertions": [
+        {
+          "id": "conflict-block-before-write",
+          "name": "冲突阻断",
+          "type": "must_include",
+          "check": "须说明执行 HARD/SEMANTIC/POSSIBLE 扫描；结果 CONFLICT 或 UNVERIFIED 时禁止写入，已有 C 或用户接受待确认影响也不能绕过。",
+          "priority": "P0"
+        },
+        {
+          "id": "rescan-after-resolution",
+          "name": "裁决后重扫",
+          "type": "must_include",
+          "check": "须说明冲突裁决后重读来源与目标快照，并重新执行冲突扫描；只有 facts.conflict_check 为 PASS 才允许写入。",
+          "priority": "P0"
+        },
+        {
+          "id": "gate-record",
+          "name": "门禁记录",
+          "type": "must_include",
+          "check": "须记录 facts.conflict_check、扫描范围、冲突级别/项、裁决动作、source_snapshots、target_snapshots 与写入授权。",
+          "priority": "P0"
         }
       ]
     }

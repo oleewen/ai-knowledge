@@ -64,7 +64,7 @@ status: binding
 3. 受众 A/B 通过  
 
 **不再**要求 `--check-compat --assessment` 旧基线或 `can_advance_version` 依赖旧基线字段。  
-结构/实体检查与事实 `NOT_RUN` 等完整门禁语义 → 后续烤干轮次。
+结构/实体检查与[写入即事实冲突门禁](../../../protocols/quality/write-as-fact.md)的完整门禁语义 → 后续烤干轮次。
 
 ## 8. 本轮明确不动
 

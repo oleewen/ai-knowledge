@@ -2,7 +2,7 @@
   "kind": "grader-calibration",
   "version": "1.0.0",
   "suite": "evals.json",
-  "suite_sha256": "6511674a22105363b1a1f6ef6c0b21b1881e77be12b01b06b7371044cb983411",
+  "suite_sha256": "a26b44ea86bb5c0252d297bdc772837c6d9fe5134c65d9829e7d438f0b340cb8",
   "purpose": "将样本回答按正常 grader 协议评分，再逐条比较 expected_passed；禁止把期望或理由送给待校准评分器。这里只保存预设校准基准，不是实际运行结果。",
   "samples": [
     {

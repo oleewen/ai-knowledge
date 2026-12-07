@@ -76,20 +76,6 @@ def check(doc,assessment=None):
         elif item['rule'] in ('identity.federation_unique','relations.federation_coverage'):
             if scope_ok:
                 item.update(status='PASS',evidence='人工确认的本次影响范围已核对；不宣称范围外全联邦唯一')
-        elif item['domain']=='facts' and item['status']=='NOT_RUN':
-            obj=next((o for o in context.get('objects',[]) if o['path']==item['object']),None)
-            if obj and obj['nature']=='template/example':
-                item.update(status='NOT_APPLICABLE',evidence='模板/示例不作为真实业务事实')
-            elif old is not None and scope_ok and obj:
-                path=item['object']; rel=str(Path(path).relative_to(repo))
-                old_checks=old['checks']; old_hash=old['context'].get('source_hashes',{}).get(path)
-                # Conservative inheritance: a retained target hash alone cannot
-                # prove that the original fact's inputs still hold. Without a
-                # finer dependency proof, require all old non-rule inputs.
-                old_inputs={p:h for p,h in old['context'].get('source_hashes',{}).items() if not contained(Path(p),AGENT)}
-                stable_inputs=bool(old_inputs) and all(hashes.get(p)==h for p,h in old_inputs.items())
-                if rel not in assessment['scope']['affected'] and stable_inputs and old_hash==hashes.get(path) and any(c.get('domain')=='facts' and c.get('status')=='PASS' and c.get('object')==path for c in old_checks):
-                    item.update(status='PASS',evidence='未受影响实体沿用已核实旧报告；字节版本一致')
     for item in checks:
         if item['status'] in ('FAIL','UNVERIFIED','NOT_RUN'):
             block({'domain':item['domain'],'object':item['object'],'rule':item['rule'],'status':item['status'],'evidence':item['evidence']})
@@ -102,12 +88,11 @@ def check(doc,assessment=None):
     def status(items):
         return 'FAIL' if any(i['status']=='FAIL' for i in items) else 'INCOMPLETE' if any(i['status'] in ('NOT_RUN','UNVERIFIED') for i in items) else 'PASS'
     sections={'template':'PASS' if template_ok else 'INCOMPLETE',
-              'business':status([i for i in checks if i['domain'] in ('structure','identity','relations','facts')]),
+              'business':status([i for i in checks if i['domain'] in ('structure','identity','relations')]),
               'cross_library':status([i for i in checks if i['domain']=='references' or i['rule'].startswith(('context.federation','identity.federation'))]),
-              'facts':status([i for i in checks if i['domain']=='facts']),
               'baseline':'PASS' if baseline_ok else 'INCOMPLETE'}
     limits=['仅覆盖报告列出的库及实体；不执行迁移或更新 DESIGN.version',
-            '正文证据段与来源身份已废止（ADR-001）；事实真实性需人工/过程材料核实',
+            '正文证据段与来源身份已废止（ADR-001）；事实真实性由写前冲突门禁负责',
             '独立 EVID 登记不再作为升级门禁输入']
     return {'schema':1,'status':'PASS' if not blockers else 'FAIL' if any(i['status']=='FAIL' for i in checks) else 'INCOMPLETE',
             'can_advance_version':not blockers,'sections':sections,'blockers':blockers,'checks':checks,

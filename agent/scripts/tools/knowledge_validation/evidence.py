@@ -241,7 +241,7 @@ def audit(data,doc,snapshot=None):
                 changed=True; add('UNVERIFIED','source.location',exc)
         sources.append({'index':i,'identity':source['identity'],'path':str(path) if path else None,'recovery_status':recovery,'changed':changed,'dependency':source['dependency']})
         if changed and source['dependency']!='已解除': impacts.append({'record':data['id'],'target_identity':data['target_identity'],'target_path':str(target),'source':i})
-    if data['review_status']!='已核验' and not historical: add('UNVERIFIED','facts.review',f'人工核验状态: {data["review_status"]}')
+    if data['review_status']!='已核验' and not historical: add('UNVERIFIED','evidence.review',f'人工核验状态: {data["review_status"]}')
     if data['processing'] not in ('已落盘','已结束'): add('UNVERIFIED','target.processing',data['processing'])
     if snapshot.changed(): add('UNVERIFIED','snapshot.changed','证据核验期间文件变化')
     status='FAIL' if any(c['status']=='FAIL' for c in checks) else 'INCOMPLETE' if any(c['status']=='UNVERIFIED' for c in checks) else 'PASS'
@@ -305,5 +305,5 @@ def integrate(report,root,entities):
             entity=next((r for r in entities if str(r['path'])==result['target_path'] and r.get('full_id')==data['target_identity']),None)
             if entity:
                 for item in report.checks:
-                    if item['domain']=='facts' and item['object']==result['target_path']:
-                        item.update(status='PASS',rule='facts.attestation',evidence=f"人工核验声明 {data['id']} 与当前版本绑定；工具未独立判断事实支持性")
+                    if item['domain']=='evidence' and item['object']==result['target_path']:
+                        item.update(status='PASS',rule='evidence.attestation',evidence=f"人工核验声明 {data['id']} 与当前版本绑定；工具未独立判断事实支持性")

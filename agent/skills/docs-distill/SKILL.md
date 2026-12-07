@@ -4,7 +4,7 @@ description: >
   将已挂载联邦槽位的核实内容按目标层契约全量去重，写入 system、solution 或 company overview 第三列。
   触发：/docs-distill、槽位上行、同步应用/系统/解决方案到上层 overview。
   分流：非槽位资料 → docs-extract；overview 归档 → docs-archive；索引 → docs-indexing。
-  约束：参数向导；写前意图澄清；须挂载非空槽位；单 overview 当前单元；全量模式；写前 C（明确 dry-run 可直预览）+ 写后烤干后 C/M/G/S/F。
+  约束：参数向导；写前意图澄清与事实冲突门禁；须挂载非空槽位；单 overview 当前单元；全量模式；写前 C（明确 dry-run 可直预览）+ 写后烤干后 C/M/G/S/F。
 ---
 
 # docs-distill

@@ -12,7 +12,7 @@
 | 关系 | 新增 PD 单侧消费 SYS、反向派生；原归属、对标与其他双向边保持各自规则，见 [关系模型](../schema/relations.md) |
 | 布局与定位 | API 新布局区分 APP/MS；既有无冲突路径可保留，见 [布局契约](../../layouts/knowledge/tree.md)。消费定位格式见 [联邦配置](../linking/federation.md) |
 | 来源核对 | 正文无证据段；过程核对见 [来源核对](../schema/okf.md#来源核对) 与 [来源核对](../schema/okf.md#来源核对) |
-| 验收 | 结构、关系、引用、事实状态分报；迁移、注销及升级完成边界见 [统一校验](../quality/validation.md) |
+| 验收 | 结构、关系、引用分报；事实由[写前冲突门禁](../../protocols/quality/write-as-fact.md)负责，迁移、注销及升级完成边界见 [统一校验](../quality/validation.md) |
 
 九个必填 frontmatter 字段的存储类型未变，但身份唯一域、关系目标和消费登记的语义已变化；不能因此宣称与所有旧工具兼容。未采用 v2 的库沿用其已确认的旧规则基线；无法确定旧基线时先核实，不猜测版本或执行迁移。
 

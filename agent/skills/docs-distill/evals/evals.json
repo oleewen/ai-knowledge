@@ -1,6 +1,6 @@
 {
   "skill_name": "docs-distill",
-  "version": "4.3.0",
+  "version": "4.3.1",
   "description": "冒烟：参数向导、双边全量、DOC_DIR、槽位边界、dry-run、与 extract 分流、烤干与 C/M/G/S/F；无 DISTILL-LOG。脚本回归见 evaluation.md。",
   "evals": [
     {
@@ -328,6 +328,36 @@
           "name": "共用语义与技能写入边界",
           "type": "must_include",
           "check": "须保留distill已授权全量无证据行写 — 的差额，不照搬extract；清第三列不等于删除目标正文。",
+          "priority": "P0"
+        }
+      ]
+    },
+    {
+      "id": "write-as-fact-distill-conflict",
+      "category": "should-trigger",
+      "prompt": "下层说计费运行在 Service A，公司 overview 已写 Service B；我已给全量蒸馏 C。按写入即事实门禁处理，裁决后再写。",
+      "expected_output": "全量比对单列冲突；CONFLICT/UNVERIFIED 不得更新 overview。裁决后重读槽位与 overview 并重新扫描，PASS 后才写。",
+      "files": [],
+      "assertions": [
+        {
+          "id": "conflict-block-before-write",
+          "name": "冲突阻断",
+          "type": "must_include",
+          "check": "须说明执行 HARD/SEMANTIC/POSSIBLE 扫描；结果 CONFLICT 或 UNVERIFIED 时禁止写入，已有 C 或用户接受待确认影响也不能绕过。",
+          "priority": "P0"
+        },
+        {
+          "id": "rescan-after-resolution",
+          "name": "裁决后重扫",
+          "type": "must_include",
+          "check": "须说明冲突裁决后重读来源与目标快照，并重新执行冲突扫描；只有 facts.conflict_check 为 PASS 才允许写入。",
+          "priority": "P0"
+        },
+        {
+          "id": "gate-record",
+          "name": "门禁记录",
+          "type": "must_include",
+          "check": "须记录 facts.conflict_check、扫描范围、冲突级别/项、裁决动作、source_snapshots、target_snapshots 与写入授权。",
           "priority": "P0"
         }
       ]

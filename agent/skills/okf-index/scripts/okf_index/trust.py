@@ -1,11 +1,12 @@
-"""Entity trust score for formula ``ai-knowledge/trust-v1``.
+"""Entity trust score for formula ``ai-knowledge/trust-v2``.
 
-Applicable dimension weights are identity 25, relations 20, references 20,
-facts 20 and freshness 15. ``NOT_APPLICABLE`` leaves the denominator.
-``PASS`` takes the full weight; ``UNVERIFIED``, ``FAIL`` and ``NOT_RUN`` take
-none. The numeric score is one half-up rounded percentage, then clamped to
-0–100. A ``FAIL`` forces ``low``. ``facts=NOT_RUN`` and
-``official_trust_tier=unverified`` cap both score and label at medium.
+Applicable dimension weights are identity 30, relations 25, references 25 and
+freshness 20. ``NOT_APPLICABLE`` leaves the denominator. ``PASS`` takes the
+full weight; ``UNVERIFIED``, ``FAIL`` and ``NOT_RUN`` take none. The numeric
+score is one half-up rounded percentage, then clamped to 0-100. A ``FAIL``
+forces ``low``. ``official_trust_tier=unverified`` caps both score and label at
+medium. Facts are enforced by the write-time conflict gate and are not a trust
+dimension.
 """
 
 from __future__ import annotations
@@ -15,15 +16,14 @@ from datetime import datetime, timedelta
 from fractions import Fraction
 from typing import Optional
 
-FORMULA = "ai-knowledge/trust-v1"
+FORMULA = "ai-knowledge/trust-v2"
 
 _WEIGHTS = (
-    ("identity", 25),
-    ("relations", 20),
-    ("references", 20),
-    ("facts", 20),
+    ("identity", 30),
+    ("relations", 25),
+    ("references", 25),
 )
-_FRESHNESS_WEIGHT = 15
+_FRESHNESS_WEIGHT = 20
 _STATUSES = frozenset({"PASS", "UNVERIFIED", "FAIL", "NOT_RUN", "NOT_APPLICABLE"})
 _AGGREGATE_PRIORITY = ("FAIL", "UNVERIFIED", "NOT_RUN")
 _MEDIUM_SCORE_CAP = 79
@@ -65,12 +65,11 @@ def score_entity(
     identity_status: str,
     relation_status: str,
     reference_status: str,
-    fact_status: str,
     timestamp: Optional[str],
     official_trust_tier: str,
     now: Optional[datetime] = None,
 ) -> TrustScore:
-    """Score one entity and return the fixed ``ai-knowledge/trust-v1`` result."""
+    """Score one entity and return the fixed ``ai-knowledge/trust-v2`` result."""
 
     basis: dict[str, str] = {}
     earned = Fraction(0)
@@ -80,7 +79,6 @@ def score_entity(
         "identity": identity_status,
         "relations": relation_status,
         "references": reference_status,
-        "facts": fact_status,
     }
     for name, weight in _WEIGHTS:
         status = statuses[name]
@@ -100,7 +98,7 @@ def score_entity(
 
     score = _clamp(_round_half_up(_percentage(earned, applicable)))
     label = _label_for(score)
-    if fact_status == "NOT_RUN" or official_trust_tier == "unverified":
+    if official_trust_tier == "unverified":
         if score > _MEDIUM_SCORE_CAP:
             score = _MEDIUM_SCORE_CAP
         if label == "high":
@@ -178,18 +176,19 @@ def _parse_timestamp(timestamp: Optional[str]) -> Optional[datetime]:
     if text.endswith("Z"):
         text = text[:-1] + "+00:00"
     try:
-        return datetime.fromisoformat(text)
+        parsed = datetime.fromisoformat(text)
     except ValueError:
         return None
+    return parsed
 
 
 def _resolve_now(parsed: datetime, now: Optional[datetime]) -> datetime:
-    if now is None:
-        if parsed.tzinfo is None:
-            return datetime.now()
-        return datetime.now(parsed.tzinfo)
-    if parsed.tzinfo is None and now.tzinfo is not None:
-        return now.replace(tzinfo=None)
-    if parsed.tzinfo is not None and now.tzinfo is None:
-        return now.replace(tzinfo=parsed.tzinfo)
-    return now
+    if now is not None:
+        if parsed.tzinfo is None and now.tzinfo is not None:
+            return now.replace(tzinfo=None)
+        if parsed.tzinfo is not None and now.tzinfo is None:
+            return now.replace(tzinfo=parsed.tzinfo)
+        return now
+    if parsed.tzinfo is None:
+        return datetime.now()
+    return datetime.now(parsed.tzinfo)

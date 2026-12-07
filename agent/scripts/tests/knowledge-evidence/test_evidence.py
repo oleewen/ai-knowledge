@@ -75,6 +75,12 @@ class EvidenceTests(ManifestFixture,unittest.TestCase):
         self.origin.unlink(); self.origin.symlink_to(self.destination)
         self.assertEqual(e.audit(data,self.source)['status'],'INCOMPLETE')
 
+    def test_review_failure_is_evidence_not_fact_status(self):
+        e=self.evidence(); data=self.payload(); data.update(review_status='待核验',reviewer='尚未核验')
+        result=e.audit(data,self.source)
+        self.assertFalse(any(c['rule']=='facts.review' for c in result['checks']))
+        self.assertTrue(any(c['rule']=='evidence.review' for c in result['checks']))
+
     def test_ended_record_still_has_active_dependency(self):
         e=self.evidence(); data=self.payload(); data['processing']='已结束'
         self.assertEqual(e.dependencies(data),['consumer:docs/knowledge/fact.md'])

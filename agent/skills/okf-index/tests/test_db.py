@@ -225,7 +225,7 @@ class DbBuildTests(unittest.TestCase):
                 "SELECT schema_version, trust_formula, built_at, source_layer FROM meta"
             ).fetchone()
             self.assertEqual(row[0], 1)
-            self.assertEqual(row[1], "ai-knowledge/trust-v1")
+            self.assertEqual(row[1], "ai-knowledge/trust-v2")
             self.assertTrue(row[2])
             self.assertEqual(row[3], "application")
         finally:

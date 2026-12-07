@@ -1,7 +1,7 @@
 ---
 type: Knowledge Governance
 title: OKF 文件级索引规范
-description: okf-index 的文件分类、SQLite 索引、实体图、校验、trust-v1 与查询契约。
+description: okf-index 的文件分类、SQLite 索引、实体图、校验、trust-v2 与查询契约。
 tags: [okf-index, governance, shared-spec]
 timestamp: "2026-12-06T00:00:00+08:00"
 ---
@@ -44,7 +44,7 @@ timestamp: "2026-12-06T00:00:00+08:00"
 | `entities` | 实体图节点；含九字段实体、已读联邦节点与未解析目标占位节点，并持久化本地 frontmatter `timestamp` 供 freshness 计算 |
 | `relations` | 只存显式实体关系声明；保留 source、verb、target、section、status 与 origin |
 | `federation` | 存 `knowledge-links.yaml` 等解析出的 parent / child / dependency 登记及可读状态 |
-| `meta` | 存 schema 版本、`ai-knowledge/trust-v1` 公式标识、构建时间和源层 |
+| `meta` | 存 schema 版本、`ai-knowledge/trust-v2` 公式标识、构建时间和源层 |
 
 所有表均为派生物，可删除后重建。不得把 SQLite 行反写 Markdown，也不得把 `federation` 登记自动推导成未声明的实体关系边。
 
@@ -85,23 +85,24 @@ timestamp: "2026-12-06T00:00:00+08:00"
 
 官方 validator 解析顺序：`--official-validator`、`OKF_VALIDATE_PY`、Agent 树内受支持路径。只认 JSON 的 `ok` / `status` / error 计数，不把子进程退出码单独当结论。
 
-## 8. trust-v1
+## 8. trust-v2
 
-只对九字段实体计算 `ai-knowledge/trust-v1`。权重固定：
+只对九字段实体计算 `ai-knowledge/trust-v2`。权重固定：
 
 | 维度 | 权重 |
 | --- | ---: |
-| identity | 25 |
-| relations | 20 |
-| references | 20 |
-| facts | 20 |
-| freshness | 15 |
+| identity | 30 |
+| relations | 25 |
+| references | 25 |
+| freshness | 20 |
 
 状态映射：`PASS` 得该项满分；`UNVERIFIED`、`NOT_RUN`、`FAIL` 得 0；`NOT_APPLICABLE` 从分子与分母同时剔除后重算。关系类多值状态按 `FAIL` > `UNVERIFIED` > `NOT_RUN` > `PASS` 聚合。freshness 按时间戳距今天数取 `<=90=1`、`<=180=2/3`、`<=365=1/3`、`>365=0`；缺失或不可解析记 `NOT_RUN=0`。百分比四舍五入为整数并夹取到 0–100。
 
-任一维度 `FAIL` 时标签强制 `low`，数值分不归零。`facts=NOT_RUN` 或 `official_trust_tier=unverified` 时，分数上限 79，标签最高 `medium`。最终区间：`0–49=low`、`50–79=medium`、`80–100=high`；`FAIL` 的强制 `low` 覆盖数值区间。
+任一维度 `FAIL` 时标签强制 `low`，数值分不归零。`official_trust_tier=unverified` 时，分数上限 79，标签最高 `medium`。最终区间：`0–49=low`、`50–79=medium`、`80–100=high`；`FAIL` 的强制 `low` 覆盖数值区间。事实不进入 trust 分数；写入前冲突门禁见 [写入即事实与冲突门禁](../../protocols/quality/write-as-fact.md)。
 
-缺少 references、facts 或官方验证证据时应记 `NOT_RUN` / `unverified`，不得伪造 `PASS`。本地九字段实体的 frontmatter `timestamp` 必须扫描并持久化到 `entities`，CLI 计算 freshness 时使用该值；缺失或不可解析仍记 `NOT_RUN=0`。当前 CLI 固定 `references=NOT_RUN`、`facts=NOT_RUN`、`official_trust_tier=unverified`，因此 evidence 不完整时可用分来自 identity、relations 与 freshness，最高为 60/medium；API 等身份 `UNVERIFIED` 的实体仍保持 low，不得因时间戳存在而升级身份。普通 concept 与非 concept 不输出实体 trust。
+缺少 references 或官方验证证据时应记 `NOT_RUN` / `unverified`，不得伪造 `PASS`。本地九字段实体的 frontmatter `timestamp` 必须扫描并持久化到 `entities`，CLI 计算 freshness 时使用该值；缺失或不可解析仍记 `NOT_RUN=0`。当前 CLI 固定 `references=NOT_RUN`、`official_trust_tier=unverified`，因此 evidence 不完整时可用分来自 identity、relations 与 freshness；API 等身份 `UNVERIFIED` 的实体仍按实际状态计算，不得因时间戳存在而升级身份。普通 concept 与非 concept 不输出实体 trust。
+
+历史 `trust-v1` 报告只读保留，不用新权重重算历史结论；新结果只使用 `trust-v2`。
 
 ## 9. CLI 命令契约
 

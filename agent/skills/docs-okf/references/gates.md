@@ -23,4 +23,4 @@
 
 ## 写后
 
-摘要列 bundle、frontmatter 写入、统一校验结果、未核实范围及第四章导航块状态；未执行检查明确标注。dry-run 标「仅预览」。不引入 grilling 环。
+摘要列 bundle、frontmatter 写入、统一校验结果、未核实范围及第四章导航块状态；未执行检查明确标注。报告不得再输出事实状态或 `facts.review`；事实真实性由写前冲突门禁负责。dry-run 标「仅预览」。不引入 grilling 环。

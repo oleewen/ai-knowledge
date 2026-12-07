@@ -19,7 +19,7 @@ timestamp: "2026-06-25T00:00:00+08:00"
 
 本轮身份、消费与验收语义归入独立的 [ai-knowledge/v2 Profile](../quality/profile.md)。它是待工具接入的规范基线，不等于已发布版本；既有消费库按该版本入口核实并迁移，不能自动视为已采用。
 
-文件级 SQLite 索引、实体图、trust-v1 与查询契约见 [OKF 文件级索引规范](okf-index.md)。本文不复述索引规则。
+文件级 SQLite 索引、实体图、trust-v2 与查询契约见 [OKF 文件级索引规范](okf-index.md)。本文不复述索引规则。
 
 ## 0. 规范定位
 
@@ -68,8 +68,6 @@ timestamp: "2026-06-25T00:00:00+08:00"
 | `layer_scope` | 枚举 | company / solution / system / application；与所在知识库一致 |
 
 允许扩展字段。业务扩展属性 SHOULD 写入「详细说明 / 关系 / 跨视角」，**不得据此把上述九个必填字段移出 frontmatter**。确需跨文件机器消费的扩展字段须在本规范登记语义与示例并长期维护，禁止静默新增共享约定。
-
-`fact_status` 是可选实体扩展，表示业务事实的人工编辑状态。取值 `pending` / `confirmed` / `rejected`；缺省视为 `pending`。统一校验只检查枚举合法性；该字段不构成事实证据，不改变 `facts.review`，也不替代来源核对。`confirmed` / `rejected` 本身不产生 `PASS` / `FAIL`；若需机器验收结论，应另行按证据记录绑定当前实体版本并审计。
 
 `resource` 是可选扩展，可写代码仓、表、接口、工单等底层资产 canonical URI；不得借此绕过[引用边界](../linking/federation.md)。非实体文件的 `okf_version` / `status` 不属于这九个必填字段。
 
@@ -198,19 +196,19 @@ layer_scope 必须与所属知识库层级一致。元库路径为 `{layer_scope
 
 ### 11.5 统一验收
 
-结构、关系、必需本地引用及结果状态遵 [知识统一校验契约](../quality/validation.md)。逻辑层取显式上下文，不从 `docs` 等目录名猜测；事实真实性与历史可恢复性单独报告。外库不可读或规则未执行不得计为通过，旧 CLI 的零退出码不代表新增契约已完整实现。
+结构、关系、必需本地引用及结果状态遵 [知识统一校验契约](../quality/validation.md)。逻辑层取显式上下文，不从 `docs` 等目录名猜测；事实真实性由写前冲突门禁负责，历史可恢复性单独报告。外库不可读或规则未执行不得计为通过，旧 CLI 的零退出码不代表新增契约已完整实现。
 
 ## 来源核对
 
 > **职责**：说明实体/章节**不再**在正文登记「来源身份」或 `## 依据与证据`；来源位置与版本在蒸馏/归档等过程材料中核对。  
-> **替代**：见 [来源核对](#来源核对)。
+> **替代**：来源位置与冲突裁决见[写入即事实与冲突门禁](../../protocols/quality/write-as-fact.md)。
 
 ## 现行规则
 
 1. 实体 Profile 正文仅为三段：`关系`、`跨视角`、`详细说明`（见 [okf-spec](okf.md)）。
 2. 不写独立 `EVID-*` 证据文件；`knowledge-evidence.py` 恒返回 `SKIP`，不写操作记录。
 3. `docs-extract` / `docs-distill` / `docs-archive` / `docs-build`：来源核对留在会话预览或确认书；落盘只改授权的业务正文。overview 不是原始事实依据。
-4. 统一校验对业务事实记 `facts.review: NOT_RUN`（需人工核实）；不再提供 `facts.source_identity`。
+4. 业务事实在写入前由[写入即事实与冲突门禁](../../protocols/quality/write-as-fact.md)完成冲突扫描；统一校验不再生成 `facts.review` 或推断事实真实性。
 
 ## 历史说明
 

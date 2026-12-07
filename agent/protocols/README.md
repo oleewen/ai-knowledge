@@ -15,5 +15,6 @@
 | [cycle/todo.md](cycle/todo.md) | TODO-LIST 协议 |
 | [quality/audience.md](quality/audience.md) | 受众与语言 |
 | [quality/simplify.md](quality/simplify.md) | 精简原则 |
+| [quality/write-as-fact.md](quality/write-as-fact.md) | 写入即事实、三级冲突与写前门禁 |
 | [sdx/adr.md](sdx/adr.md) | SDX ↔ ADR |
 | [engineering/git.md](engineering/git.md) | Git 协作规范 |

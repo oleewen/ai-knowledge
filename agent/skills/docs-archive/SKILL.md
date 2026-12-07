@@ -4,7 +4,7 @@ description: >
   将四层 knowledge overview 的已确认内容归档到其行内副标题指向的视角章节，再按策略回写 overview。
   触发：/docs-archive、overview 行归档、冲突核对和索引壳回写。
   分流：第三列提炼 → docs-extract；联邦槽位上行 → docs-distill；实体/INDEX 第四章 → docs-build；术语链 → docs-revise。
-  约束：参数向导；确认书=写前意图澄清；单章节+行块当前单元；写前 C + 写后烤干后 C/M/G/S/F。
+  约束：参数向导；确认书=写前意图澄清与事实冲突门禁；单章节+行块当前单元；写前 C + 写后烤干后 C/M/G/S/F。
 ---
 
 # docs-archive

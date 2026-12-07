@@ -20,4 +20,4 @@
 
 ## trust
 
-实体结果包含 `ai-knowledge/trust-v1` 的分数、标签、basis 与 official tier。公式唯一真源见 [共享索引规范 § trust-v1](../../../semantics/schema/okf-index.md#8-trust-v1)；本技能入口见 [trust-score.md](trust-score.md)。
+实体结果包含 `ai-knowledge/trust-v2` 的分数、标签、basis 与 official tier。公式唯一真源见 [共享索引规范 § trust-v2](../../../semantics/schema/okf-index.md#8-trust-v2)；本技能入口见 [trust-score.md](trust-score.md)。

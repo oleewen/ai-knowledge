@@ -30,7 +30,8 @@ class IntegrationTests(ManifestFixture,unittest.TestCase):
         self.assertFalse(any(c['domain']=='evidence' for c in result['checks']))
         self.assertEqual(result['context']['evidence']['records'],[])
         self.assertIn('ADR-001',result['context']['evidence']['note'])
-        self.assertFalse(any(c['domain']=='facts' and c['status']=='PASS' for c in result['checks']))
+        self.assertFalse(any(c['domain']=='facts' for c in result['checks']))
+        self.assertFalse(any(c['rule']=='facts.review' for c in result['checks']))
 
     def test_previous_cycles_are_not_valid_evidence_history(self):
         e=self.evidence(); data=self.payload(); p=self.evidence_path(self.source).parent; p.mkdir(parents=True)

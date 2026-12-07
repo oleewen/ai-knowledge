@@ -1,6 +1,6 @@
 {
   "skill_name": "docs-upgrade",
-  "version": "1.15.0",
+  "version": "1.15.1",
   "description": "评测 docs-upgrade 的 main 发布线、版本选择、全量/增量、分批升级、实体与需求包样例迁移、路径收尾与门禁。",
   "evals": [
     {
@@ -703,6 +703,36 @@
         }
       ],
       "files": []
+    },
+    {
+      "id": "write-as-fact-upgrade-conflict",
+      "category": "should-trigger",
+      "prompt": "当前升级批只改模板，但实体 layer_scope 从 system 变为 application，业务归属含义改变；我已给当前批 C。按门禁处理。",
+      "expected_output": "纯结构迁移须用 diff 证明并记 NOT_APPLICABLE；业务语义变化必须按 HARD/SEMANTIC/POSSIBLE 扫描，冲突闭合且重扫快照后才写。",
+      "files": [],
+      "assertions": [
+        {
+          "id": "conflict-block-before-write",
+          "name": "冲突阻断",
+          "type": "must_include",
+          "check": "须说明执行 HARD/SEMANTIC/POSSIBLE 扫描；结果 CONFLICT 或 UNVERIFIED 时禁止写入，已有 C 或用户接受待确认影响也不能绕过。",
+          "priority": "P0"
+        },
+        {
+          "id": "rescan-after-resolution",
+          "name": "裁决后重扫",
+          "type": "must_include",
+          "check": "须说明冲突裁决后重读来源与目标快照，并重新执行冲突扫描；只有 facts.conflict_check 为 PASS 才允许写入。",
+          "priority": "P0"
+        },
+        {
+          "id": "gate-record",
+          "name": "门禁记录",
+          "type": "must_include",
+          "check": "须记录 facts.conflict_check、扫描范围、冲突级别/项、裁决动作、source_snapshots、target_snapshots 与写入授权。",
+          "priority": "P0"
+        }
+      ]
     }
   ]
 }

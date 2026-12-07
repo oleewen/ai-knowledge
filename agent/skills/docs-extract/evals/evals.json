@@ -1,6 +1,6 @@
 {
   "skill_name": "docs-extract",
-  "version": "3.3.0",
+  "version": "3.3.1",
   "description": "路由与澄清样本，以及带原始文件的 dry-run、delta 保留、无命中、正文缺失和引用边界行为回放；含烤干与 C/M/G/S/F。按 grader 分阶段评分；新增用例不代表已执行。跑法见 evaluation.md。",
   "evals": [
     {
@@ -544,6 +544,36 @@
           "name": "共用语义与技能写入边界",
           "type": "must_include",
           "check": "覆盖以目标正文为证据；无新delta不改第三列，旧待办保留且不重复追加。",
+          "priority": "P0"
+        }
+      ]
+    },
+    {
+      "id": "write-as-fact-extract-conflict",
+      "category": "should-trigger",
+      "prompt": "来源 SLA 4 小时，overview 目标行已有 8 小时；我已给正式写入 C。先执行写前事实门禁，用户裁决后再写第三列。",
+      "expected_output": "dry-run 可显示冲突，但 CONFLICT/UNVERIFIED 不得落盘；裁决后重读来源和 overview、重新扫描，PASS 后写第三列。",
+      "files": [],
+      "assertions": [
+        {
+          "id": "conflict-block-before-write",
+          "name": "冲突阻断",
+          "type": "must_include",
+          "check": "须说明执行 HARD/SEMANTIC/POSSIBLE 扫描；结果 CONFLICT 或 UNVERIFIED 时禁止写入，已有 C 或用户接受待确认影响也不能绕过。",
+          "priority": "P0"
+        },
+        {
+          "id": "rescan-after-resolution",
+          "name": "裁决后重扫",
+          "type": "must_include",
+          "check": "须说明冲突裁决后重读来源与目标快照，并重新执行冲突扫描；只有 facts.conflict_check 为 PASS 才允许写入。",
+          "priority": "P0"
+        },
+        {
+          "id": "gate-record",
+          "name": "门禁记录",
+          "type": "must_include",
+          "check": "须记录 facts.conflict_check、扫描范围、冲突级别/项、裁决动作、source_snapshots、target_snapshots 与写入授权。",
           "priority": "P0"
         }
       ]

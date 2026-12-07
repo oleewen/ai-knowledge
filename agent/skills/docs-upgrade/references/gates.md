@@ -2,6 +2,10 @@
 
 采用 [protocols/cycle/light-flow.md](../../../protocols/cycle/light-flow.md) 的 `C/M/S/F`（无 `G`，不绑意图澄清），遵守 [CONVENTIONS](../../../rules/CONVENTIONS.md#artifact-gates)。分类与写法见 [merge-rules.md](merge-rules.md)；误用分流见 [anti-patterns.md](anti-patterns.md)。
 
+## 写前事实冲突
+
+执行[写入即事实与冲突门禁](../../../protocols/quality/write-as-fact.md)。模板迁移、结构重填或实体 Profile 迁移只有在 diff 证明不改业务含义时才可跳过事实扫描；跳过时记录 `facts.conflict_check: NOT_APPLICABLE` 和证明。正文事实、属性、关系、归属或层级发生变化时，必须先完成 `HARD` / `SEMANTIC` / `POSSIBLE` 扫描并重扫快照。`C` 只执行当前批可处理项，不替代语义裁决。
+
 ## 写前确认
 
 先完成 [参数](parameters.md) 与 [源解析](workflow.md#源解析)，再展示当前批 dry-run 清单。未获当前批 `C` 不得写盘。

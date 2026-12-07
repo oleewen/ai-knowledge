@@ -41,7 +41,7 @@ cd "$repo_abs"
   ${LAYER:+--layer "$LAYER"} ${CONSUMER_ROOT:+--consumer-root "$CONSUMER_ROOT"}
 ```
 
-统一核心覆盖 frontmatter、类型/身份、关系、本地引用、跨层 HTTP 与联邦范围。工具未覆盖的断言记为未执行；有 `FAIL`、`UNVERIFIED` 或 `NOT_RUN` 时不得宣称全量合规。
+统一核心覆盖 frontmatter、类型/身份、关系、本地引用、跨层 HTTP 与联邦范围。事实真实性不由静态校验推断；报告不输出 `facts` 域或 `facts.review`。工具未覆盖的断言记为未执行；有 `FAIL`、`UNVERIFIED` 或 `NOT_RUN` 时不得宣称全量合规。
 
 ## 失败与结果
 

@@ -209,11 +209,11 @@ class ApplicationAcceptanceTests(unittest.TestCase):
 
         self.assertEqual(api["identity_status"], "UNVERIFIED")
         self.assertEqual(api["relation_status"], "PASS")
-        self.assertEqual(api["trust_score"], 35)
+        self.assertEqual(api["trust_score"], 45)
         self.assertEqual(api["trust_label"], "low")
         self.assertEqual(table["identity_status"], "PASS")
         self.assertEqual(table["relation_status"], "PASS")
-        self.assertEqual(table["trust_score"], 60)
+        self.assertEqual(table["trust_score"], 75)
         self.assertEqual(table["trust_label"], "medium")
 
     def test_neighbors_keep_unresolved_external_relations(self) -> None:

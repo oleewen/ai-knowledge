@@ -4,7 +4,7 @@ description: >
   从已核实资料构建或同步五视角知识实体、视角 README 与 INDEX-GUIDE 实体导航块（知识层 §3.2 / 九章 §4.5）。
   触发：/docs-build、初始化知识实体、对齐实体 ID、docs-indexing 后的实体构建。
   分流：仅更新九章索引 → docs-indexing；overview 提炼/归档 → docs-extract / docs-archive；OKF → docs-okf。
-  约束：参数向导；写前意图澄清；须已落盘主 INDEX 与 `.docsconfig`；单视角批次当前单元；写前 C + 写后烤干后 C/M/G/S/F。
+  约束：参数向导；写前意图澄清与事实冲突门禁；须已落盘主 INDEX 与 `.docsconfig`；单视角批次当前单元；写前 C + 写后烤干后 C/M/G/S/F。
 ---
 
 # docs-build

@@ -4,7 +4,7 @@ description: >
   将已有知识库按元库 main 发布版本升级，保留本库正文；已有实体与需求包按同类型样例迁移 Profile 或结构；按版本、全量/增量与批次推进。
   触发：/docs-upgrade、升级知识库、选择发布版本、全量/增量升级、分批升级。
   分流：首次初始化 → docs-install；Agent 树 → agent-install；生态技能 → skill-upgrade；联邦登记 → docs-link。
-  约束：默认预览；轻流程 C/M/S/F；固定 main；不依赖元库工作区；不清空 DOC_DIR、不覆盖 knowledge-links。
+  约束：默认预览；轻流程 C/M/S/F；固定 main；不依赖元库工作区；不清空 DOC_DIR、不覆盖 knowledge-links。 正文事实变化走写前冲突门禁；纯结构迁移须有 diff 证明并记 NOT_APPLICABLE。
 ---
 
 # docs-upgrade

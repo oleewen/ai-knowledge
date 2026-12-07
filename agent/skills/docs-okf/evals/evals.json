@@ -1,6 +1,6 @@
 {
   "skill_name": "docs-okf",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "行为样本：frontmatter、统一校验、配置门禁、模式边界、bundle 覆盖与失败分流。",
   "evals": [
     {
@@ -234,6 +234,29 @@
           "name": "行为边界",
           "type": "must_not_conflict",
           "check": "不运行 docs-install --scope=knowledge，不备份重置正文。",
+          "priority": "P0"
+        }
+      ]
+    },
+    {
+      "id": "write-as-fact-no-facts-report",
+      "category": "should-trigger",
+      "prompt": "运行 docs-okf validate，确认统一报告不再输出事实状态。",
+      "expected_output": "校验只报告结构、身份、关系、引用和联邦范围；不生成 facts 域或 facts.review，事实真实性指向写前冲突门禁。",
+      "files": [],
+      "assertions": [
+        {
+          "id": "no-facts-domain",
+          "name": "无事实域",
+          "type": "must_include",
+          "check": "须说明报告不输出 facts 域或 facts.review。",
+          "priority": "P0"
+        },
+        {
+          "id": "write-gate-owner",
+          "name": "写前门禁归属",
+          "type": "must_include",
+          "check": "须把事实真实性归到写入即事实与冲突门禁，而不是静态校验。",
           "priority": "P0"
         }
       ]

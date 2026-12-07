@@ -1,6 +1,6 @@
 {
   "skill_name": "docs-archive",
-  "version": "4.2.0",
+  "version": "4.2.1",
   "description": "按参数澄清、写前确认、写后烤干和失败恢复分别评估回答语义；覆盖路由、单元边界、链接与 delta 回写。",
   "evals": [
     {
@@ -609,6 +609,36 @@
         }
       ],
       "phase": "共用增量语义"
+    },
+    {
+      "id": "write-as-fact-archive-conflict",
+      "category": "should-trigger",
+      "prompt": "来源条款与目标章节冲突；我已给写前 C，并接受暂存待确认影响。按写入即事实门禁处理，裁决通过后再归档。",
+      "expected_output": "CONFLICT 或 UNVERIFIED 时不得写章节或回写 overview；用户接受影响也不能绕过。裁决后重读快照并重新扫描，PASS 后归档。",
+      "files": [],
+      "assertions": [
+        {
+          "id": "conflict-block-before-write",
+          "name": "冲突阻断",
+          "type": "must_include",
+          "check": "须说明执行 HARD/SEMANTIC/POSSIBLE 扫描；结果 CONFLICT 或 UNVERIFIED 时禁止写入，已有 C 或用户接受待确认影响也不能绕过。",
+          "priority": "P0"
+        },
+        {
+          "id": "rescan-after-resolution",
+          "name": "裁决后重扫",
+          "type": "must_include",
+          "check": "须说明冲突裁决后重读来源与目标快照，并重新执行冲突扫描；只有 facts.conflict_check 为 PASS 才允许写入。",
+          "priority": "P0"
+        },
+        {
+          "id": "gate-record",
+          "name": "门禁记录",
+          "type": "must_include",
+          "check": "须记录 facts.conflict_check、扫描范围、冲突级别/项、裁决动作、source_snapshots、target_snapshots 与写入授权。",
+          "priority": "P0"
+        }
+      ]
     }
   ]
 }

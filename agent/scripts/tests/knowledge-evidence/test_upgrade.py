@@ -13,7 +13,7 @@ class UpgradeTests(ManifestFixture,unittest.TestCase):
     def test_diagnostic_never_equates_exit_zero_with_completion(self):
         m=self.tool(); report=m.check(self.source)
         self.assertFalse(report['can_advance_version'])
-        self.assertIn('facts',report['sections'])
+        self.assertNotIn('facts',report['sections'])
         self.assertIn('business',report['sections'])
         self.assertIn('template',report['sections'])
 
@@ -36,11 +36,11 @@ class UpgradeTests(ManifestFixture,unittest.TestCase):
         return doc,path,assessment
 
 
-    def test_final_check_remains_blocked_on_unreviewed_facts_and_reports_snapshot_changes(self):
+    def test_final_check_has_no_post_hoc_fact_review_but_reports_snapshot_changes(self):
         m=self.tool(); doc,path,assessment=self.approved_fixture()
         report=m.check(doc,assessment)
-        self.assertFalse(report['can_advance_version'])
-        self.assertTrue(any(item.get('rule')=='facts.review' for item in report['checks'] if item['status']=='NOT_RUN'))
+        self.assertFalse(any(item.get('domain')=='facts' for item in report['checks']))
+        self.assertFalse(any(item.get('rule')=='facts.review' for item in report['checks']))
         path.write_text(path.read_text()+'\nnew fact\n')
         report=m.check(doc,assessment)
         self.assertFalse(report['can_advance_version'])
@@ -54,27 +54,18 @@ class UpgradeTests(ManifestFixture,unittest.TestCase):
         a['target_rules']={}
         self.assertFalse(m.check(doc,a)['can_advance_version'])
 
-    def test_inherited_unaffected_fact_requires_actual_old_report_binding(self):
+    def test_retired_evidence_review_is_not_a_fact_score(self):
         m=self.tool(); doc,path,a=self.approved_fixture()
-        # Mark current evidence pending; old report cannot override an explicit
-        # changed/failed evidence assertion, even for an unaffected entity.
+        before=m.check(doc,a)
         p=self.evidence_path(doc); data=ev.parse(p.read_text());data['review_status']='待复核';p.write_text(ev.render(data))
         a['scope']['affected']=[]
-        self.assertFalse(m.check(doc,a)['can_advance_version'])
+        after=m.check(doc,a)
+        self.assertEqual(before['can_advance_version'],after['can_advance_version'])
+        self.assertFalse(any(item.get('domain')=='facts' for item in after['checks']))
 
-    def test_scope_review_expires_when_external_source_changes(self):
+    def test_scope_review_expires_when_entity_snapshot_changes(self):
         m=self.tool(); doc,path,a=self.approved_fixture()
-        evidence=self.evidence_path(doc)
-        data=ev.parse(evidence.read_text()); source=self.target/'knowledge/source.md'
-        source.write_text('original external source')
-        data['sources'][0].update(repository={'path':'${WORK_SPACE}/provider','dir':'docs'},path='docs/knowledge/source.md',identity='provider:docs/knowledge/source.md',sha256=ev.file_hash(source))
-        evidence.write_text(ev.render(data))
-        fresh=m.check(doc)['assessment_template']
-        a['scope'].update({k:v for k,v in fresh['scope'].items() if k not in ('reviewer','conclusion')})
-        a['template']['files']=fresh['template']['files']
-        source.write_text('new reviewed source')
-        data['sources'][0]['sha256']=ev.file_hash(source); evidence.write_text(ev.render(data))
-        # An old scope signature must not authorize newly reviewed sources.
+        path.write_text(path.read_text(encoding='utf-8')+'\nchanged after review\n',encoding='utf-8')
         report=m.check(doc,a)
         self.assertFalse(report['can_advance_version'])
 

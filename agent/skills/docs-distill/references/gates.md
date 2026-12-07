@@ -13,6 +13,16 @@
 
 沿用用户对当前范围已明确的参数和授权；不因换工具或进入下一步而重复索取。
 
+## 写前事实冲突
+
+执行[写入即事实与冲突门禁](../../../protocols/quality/write-as-fact.md)。全量比对时单列冲突分区，检查新增事实与目标 overview 同层表行、直接引用实体和相邻视角：
+
+- `HARD`：可读联邦内的身份或重复落盘冲突。
+- `SEMANTIC`：定义、属性、关系、归属或层级不同值。
+- `POSSIBLE`：标题、别名、关键词和同义词候选。
+
+同概念不同值记 `SEMANTIC`；相关范围不可读记 `UNVERIFIED`，不得改记为无冲突。会话预览或确认材料记录 `facts.conflict_check`。结果为 `CONFLICT` 或 `UNVERIFIED` 时不得更新 overview。裁决后重读槽位、目标 overview 并重新扫描；快照变化则门禁失效。
+
 ## 当前单元
 
 一个 `{NAME}-overview.md` + 一次全量范围。收敛前不得自动切换另一源或另一边。

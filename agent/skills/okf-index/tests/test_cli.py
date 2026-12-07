@@ -302,7 +302,7 @@ class CliQueryTests(unittest.TestCase):
             score=15,
             label="low",
             basis={},
-            formula="ai-knowledge/trust-v1",
+            formula="ai-knowledge/trust-v2",
             official_trust_tier="unverified",
         )
         with mock.patch("okf_index.cli.score_entity", return_value=trust) as score:
@@ -311,10 +311,10 @@ class CliQueryTests(unittest.TestCase):
         self.assertEqual(code, 0, stdout + stderr)
         args = score.call_args.args
         self.assertEqual(args[0], "UNVERIFIED")
+        self.assertEqual(args[1], "UNVERIFIED")
         self.assertEqual(args[2], "NOT_RUN")
-        self.assertEqual(args[3], "NOT_RUN")
-        self.assertEqual(args[4], "2026-11-07T00:00:00+08:00")
-        self.assertEqual(args[5], "unverified")
+        self.assertEqual(args[3], "2026-11-07T00:00:00+08:00")
+        self.assertEqual(args[4], "unverified")
 
     def test_entity_text_is_one_line(self) -> None:
         code, stdout, _stderr = _invoke(self._args("entity", "API-EXAMPLE"))

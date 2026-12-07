@@ -14,7 +14,7 @@ from okf_index.graph import GraphBuild
 from okf_index.scan import Document, parse_frontmatter
 
 SCHEMA_VERSION = 1
-TRUST_FORMULA = "ai-knowledge/trust-v1"
+TRUST_FORMULA = "ai-knowledge/trust-v2"
 IDENTITY_UNVERIFIED = "UNVERIFIED"
 
 REQUIRED_TABLES = (

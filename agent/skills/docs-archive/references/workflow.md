@@ -49,7 +49,7 @@ build 交付实体、台账与导航；archive 接续更新章节与派生摘要
 
 ## 5. 烤干与收尾
 
-按 [quality-checklist.md](quality-checklist.md) 验收（含受众差额）。未获用户明确认可的待确认冲突仍按未收敛。任一步失败保持未收敛；恢复遵守 gates，不得用旧快照覆盖后续编辑。收敛后输出变更摘要，停等动作。
+按 [quality-checklist.md](quality-checklist.md) 验收（含受众差额）。任何未闭合 `HARD`、`SEMANTIC` 或 `POSSIBLE` 冲突仍按未收敛，用户认可影响也不例外。任一步失败保持未收敛；恢复遵守 gates，不得用旧快照覆盖后续编辑。收敛后输出变更摘要，停等动作。
 
 ### 写后默认表
 

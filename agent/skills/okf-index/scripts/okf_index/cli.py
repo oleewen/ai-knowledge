@@ -153,7 +153,6 @@ def _trust(identity_status: Optional[str], relation_status: str, timestamp: Opti
         _known_status(identity_status),
         _known_status(relation_status),
         "NOT_RUN",
-        "NOT_RUN",
         timestamp,
         _OFFICIAL_TIER,
     )

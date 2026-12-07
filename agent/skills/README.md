@@ -20,17 +20,17 @@
 | ---- | ---- | ---- |
 | 安装与升级 | `/agent-install` | 整棵 Agent 树；`--agents`/`--target`/`--scope`；默认 dry-run；轻流程 |
 | 安装与升级 | `/docs-install` | 知识库同步 + `.docsconfig`；`--target`/`--scope`/`--type`/`--mode`；默认 dry-run；轻流程 |
-| 安装与升级 | `/docs-upgrade` | 读 `.docsconfig` + `type: meta`，固定 main 发布线；选版本后按全量/增量分批升级；正文保本库；H2至H6 重填；已有真实体按同类型 `*-EXAMPLE*` 迁移 Profile；最后 global 路径收尾；禁指定路径与清空式 install |
+| 安装与升级 | `/docs-upgrade` | 读 `.docsconfig` + `type: meta`，固定 main 发布线；选版本后按全量/增量分批升级；正文保本库；H2至H6 重填；已有真实体按同类型 `*-EXAMPLE*` 迁移 Profile；正文事实变化走写前冲突门禁；最后 global 路径收尾；禁指定路径与清空式 install |
 | 安装与升级 | `/docs-publish` | 按四层 DESIGN 版本规则生成 `yyyy.MM.dd`；记录 `docs-publish` Git 提交；rebase、推送、快进合并 main，并创建下一 feature 分支 |
 | 安装与升级 | `/skill-upgrade` | 生态 skills 追新（`npx skills update`）；无源经确认走 find-skills 补源；本仓 Agent 树 → `/agent-install`；轻流程 |
 | 知识生成与构建 | `/docs-indexing` | 参数 `mode/depth/output/since`；按知识库类型选择目录驱动模板，普通软件项目用九章；产出 `INDEX-GUIDE.md` + 文内增量锚点（须列完整仓库根相对路径） |
 | 知识生成与构建 | `/docs-agent` | 根 `README.md` + `AGENTS.md`；知识地图以已落盘 `INDEX-GUIDE.md` 为准，不再使用目录 `index.md` |
-| 知识生成与构建 | `/docs-build` | 五视角实体 ID → per-entity `{ID}.md`、视角 README、`INDEX-GUIDE.md` 视角导航块 |
+| 知识生成与构建 | `/docs-build` | 五视角实体 ID → per-entity `{ID}.md`、视角 README、`INDEX-GUIDE.md` 视角导航块；写前事实冲突门禁 |
 | 知识生成与构建 | `/docs-tag` | 四层 `{NAME}-overview.md` 关键词：候选附录、表行 ✅、架构摘录；`--scan-dir` 默认同层 `knowledge/`。轻流程。见 [workflow.md](docs-tag/references/workflow.md) |
-| 知识生成与构建 | `/docs-extract` | `--sources / --overview / --dry-run` → 非槽位源写四层 overview 第三列 |
-| 知识生成与构建 | `/docs-distill` | `--doc-dir` 为实际文档目录，知识层由 `--layer` / `KNOWLEDGE_TYPE` 确定；`--name` + 可选 `--dry-run` → 槽位上行全量写目标层 `overview` 第三列（不写 DISTILL-LOG） |
-| 知识生成与构建 | `/docs-archive` | overview 表行 → 四层视角章节；冲突策略；方案确认书=意图澄清 |
-| 知识库维护 | `/docs-revise` | 术语/路径链式同步 + 定向纠错；烤干修订后走协议 simplify 遍；整篇结构交 `/docs-simplify` |
+| 知识生成与构建 | `/docs-extract` | `--sources / --overview / --dry-run` → 非槽位源写四层 overview 第三列；写前事实冲突门禁 |
+| 知识生成与构建 | `/docs-distill` | `--doc-dir` 为实际文档目录，知识层由 `--layer` / `KNOWLEDGE_TYPE` 确定；`--name` + 可选 `--dry-run` → 槽位上行全量写目标层 `overview` 第三列（不写 DISTILL-LOG）；写前事实冲突门禁 |
+| 知识生成与构建 | `/docs-archive` | overview 表行 → 四层视角章节；写前事实冲突门禁；方案确认书=意图澄清 |
+| 知识库维护 | `/docs-revise` | 术语/路径链式同步 + 定向纠错；语义变化走写前事实冲突门禁，纯排版记 NOT_APPLICABLE；烤干修订后走协议 simplify 遍；整篇结构交 `/docs-simplify` |
 | 知识库维护 | `/docs-merge` | `<source> <target>`〔`--dry-run`〕→ 按目标 H2/H3 章节合入；新增确认、类似合并、冲突 grilling；源只读 |
 | 知识库维护 | `/docs-simplify` | 金字塔结构 + 激进精简 + SSOT 去重引用；原则见 [protocols/quality/simplify.md](../protocols/quality/simplify.md) |
 | 知识库维护 | `/docs-okf` | OKF refresh / validate；须 `.docsconfig` 的 `DOC_DIR`+`AGENT_DIR`+`KNOWLEDGE_TYPE`；脚本走 `{DOC_DIR}/{AGENT_DIR}/`；轻流程 |

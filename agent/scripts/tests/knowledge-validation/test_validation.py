@@ -87,30 +87,28 @@ class ValidationTests(unittest.TestCase):
         self.assertEqual(data['context']['layer'], 'company')
         self.assertEqual(data['context']['bundle'], str(self.doc))
         self.assertTrue(self.has(data, 'structure', 'PASS'))
-        self.assertTrue(self.has(data, 'facts', 'NOT_RUN'))
+        self.assertFalse(any(x['domain'] == 'facts' for x in data['checks']))
+        self.assertFalse(any(x['rule'] == 'facts.review' for x in data['checks']))
         self.assertNotEqual(data['status'], 'PASS')
         self.assertTrue(data['context']['rules']['files'])
         self.assertEqual(before, {str(p):p.read_bytes() for p in self.base.rglob('*') if p.is_file()})
 
-    def test_fact_status_does_not_replace_human_fact_review(self):
-        for status in ('pending', 'confirmed', 'rejected'):
-            self.put('knowledge/business/VC-A/VC-A.md', entity().replace(
-                'layer_scope: company\n',
-                f'layer_scope: company\nfact_status: {status}\n'))
-            data = self.run_cli()
-            self.assertTrue(self.has(data, 'facts', 'NOT_RUN'), status)
-            self.assertFalse(self.has(data, 'facts', 'PASS'), status)
-            self.assertFalse(self.has(data, 'facts', 'FAIL'), status)
-
-    def test_invalid_fact_status_fails_structure(self):
+    def test_fact_status_is_not_a_core_profile_field(self):
         self.put('knowledge/business/VC-A/VC-A.md', entity().replace(
             'layer_scope: company\n',
             'layer_scope: company\nfact_status: unknown\n'))
         data = self.run_cli()
-        self.assertTrue(self.has(data, 'structure', 'FAIL'))
-        self.assertTrue(any(
-            item['domain'] == 'structure' and item['status'] == 'FAIL' and 'fact_status' in item['evidence']
-            for item in data['checks']))
+        self.assertFalse(any(
+            item['domain'] == 'structure' and item['status'] == 'FAIL'
+            and 'fact_status' in item['evidence']
+            for item in data['checks']), data)
+        self.assertFalse(any(item['domain'] == 'facts' for item in data['checks']), data)
+
+    def test_unified_report_has_no_post_hoc_facts_domain(self):
+        self.valid()
+        data = self.run_cli()
+        self.assertFalse(any(item['domain'] == 'facts' for item in data['checks']), data)
+        self.assertFalse(any(item['rule'].startswith('facts.') for item in data['checks']), data)
 
     def test_missing_config_is_json_failure(self):
         self.assertTrue(self.has(self.run_cli(cwd=self.base), 'context', 'FAIL'))

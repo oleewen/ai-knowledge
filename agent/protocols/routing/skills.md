@@ -30,6 +30,7 @@
 | 如何发现问题与逐问深挖 | [protocols/cycle/grilling.md](../cycle/grilling.md) | 业务检查问题 |
 | 轻流程如何确认与完成 | [protocols/cycle/light-flow.md](../cycle/light-flow.md) | 参数、执行步骤、单元名称 |
 | 如何检查读者与信息边界 | [protocols/quality/audience.md](../quality/audience.md) | 主读者、宜写/宜弱化、特殊允许区 |
+| 写入前如何核对事实冲突 | [protocols/quality/write-as-fact.md](../quality/write-as-fact.md) | 技能自己的扫描范围、记录位置与失败分支 |
 | 如何组织、精简和引用正文 | [protocols/quality/simplify.md](../quality/simplify.md) | 模板结构 |
 | 未执行动作如何保存和勾销 | [todo.md](../cycle/todo.md) | 具体动作、依赖 |
 
