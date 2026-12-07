@@ -69,6 +69,8 @@ timestamp: "2026-06-25T00:00:00+08:00"
 
 允许扩展字段。业务扩展属性 SHOULD 写入「详细说明 / 关系 / 跨视角」，**不得据此把上述九个必填字段移出 frontmatter**。确需跨文件机器消费的扩展字段须在本规范登记语义与示例并长期维护，禁止静默新增共享约定。
 
+`fact_status` 是可选实体扩展，表示业务事实的人工编辑状态。取值 `pending` / `confirmed` / `rejected`；缺省视为 `pending`。统一校验只检查枚举合法性；该字段不构成事实证据，不改变 `facts.review`，也不替代来源核对。`confirmed` / `rejected` 本身不产生 `PASS` / `FAIL`；若需机器验收结论，应另行按证据记录绑定当前实体版本并审计。
+
 `resource` 是可选扩展，可写代码仓、表、接口、工单等底层资产 canonical URI；不得借此绕过[引用边界](../linking/federation.md)。非实体文件的 `okf_version` / `status` 不属于这九个必填字段。
 
 ## 3. type 与 hierarchy 映射表

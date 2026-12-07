@@ -80,6 +80,8 @@ def structure(report, path, root, layer, text, selected=True):
                 fail('tags 必须为字符串数组')
         elif not isinstance(value,str) or not value.strip():
             fail(f'{field} 必须为非空字符串')
+    if meta.get('fact_status') not in (None,'pending','confirmed','rejected'):
+        fail('fact_status 必须为 pending/confirmed/rejected')
     # The project's simple YAML profile is intentional; do not silently accept duplicate keys.
     fm = okf_lib.FRONTMATTER_RE.match(text)
     if fm:
@@ -131,7 +133,7 @@ def structure(report, path, root, layer, text, selected=True):
                 report.add('structure','FAIL',path,'structure.profile',error)
         else:
             report.add('structure','PASS',path,'structure.profile','九字段、类型映射、显式逻辑层、文件名与三段正文通过')
-            report.add('facts','NOT_RUN',path,'facts.review','业务事实支持性需人工核实；来源核对在 distill/archive 过程材料，不落正文证据段')
+            report.add('facts','NOT_RUN',path,'facts.review','业务事实支持性需人工核实；fact_status 不替代事实审计，来源核对在 distill/archive 过程材料，不落正文证据段')
     return record
 
 
