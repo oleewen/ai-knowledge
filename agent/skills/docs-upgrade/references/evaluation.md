@@ -44,3 +44,11 @@ bash agent/scripts/tests/run.sh --suite docs-upgrade
 - **增量轮**：样例仅改示例正文不产生映射；frontmatter 结构值或 H2 顺序变化才产生映射。
 
 未抽样用例记 `not_run`；抽样不称全量通过。
+
+## 需求包样例行为
+
+用 `tests/cases/19_requirement_package_align.sh` 建应用槽位样例、真实需求包与通用 meta 示例：
+
+- **预览轮**：应用槽位 `REQUIREMENT-EXAMPLE` 优先；真实包 `README.md`、`index.md`、阶段索引及已存在 PRD/ASD/TDD 产生 `需求包样例对齐/已合规`；通用 `requirements/REQUIREMENT-EXAMPLE` 进 `跳过`，不补骨架。
+- **执行轮**：`source.txt` 含 `[requirement-align]` / `[requirement-compliant]` / `[requirement-blocked]`；脚本不改真实包，Agent 只迁移结构并保留业务正文。
+- **边界**：样例无 H2-H6 时真实文档整文件胜出；系统层不自动创建 DSD 正文。

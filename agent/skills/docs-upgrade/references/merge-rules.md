@@ -61,6 +61,15 @@
 5. **阻断**：样例结构无效、YAML 解析失败、重复键、anchor/alias/merge key、`id` 与文件名冲突、`title` 与 H1 冲突、标题全缺、或样例候选歧义时列入 `实体迁移阻断`。阻断项保留原文，整单不得闭环。
 6. **交接**：脚本只写映射，不复制样例到真实体。每批 apply 在 `source.txt` 写入 `[entity-align]`、`[entity-compliant]` 与 `[entity-blocked]`；Agent 按同一规则展示本批迁移、已合规与阻断。
 
+### 3.3 需求包样例对齐（脚本映射）
+
+只处理 `requirements/REQUIREMENT-*` 真实包，不把 `REQUIREMENT-EXAMPLE` 当真实包。脚本按文件类型输出 `需求包样例对齐`、`需求包样例已合规`、`需求包迁移阻断`：
+
+1. **样例来源**：优先本库 `application-slots/application-*/requirements/REQUIREMENT-EXAMPLE`；存在真实包时忽略 meta 通用 `requirements/REQUIREMENT-EXAMPLE`，不补通用骨架。
+2. **匹配边界**：包根 `README.md` / `index.md`、`MVP-Phase-*/index.md`、同阶段 `PRD-*` / `ASD-*` / `DSD-*` / `TDD-*` 与 `specs/index.md` 分别匹配同类型样例；已有真实文档才映射，不凭空创建 DSD/TDD 正文。
+3. **结构签名**：比较 frontmatter 样例字段前缀、H1/MD025 与样例 H2 顺序；样例无 H2-H6 时真实文档整文件胜出。多个同类型样例或应用槽位样例歧义即阻断。
+4. **交接**：`source.txt` 写 `[requirement-align]` / `[requirement-compliant]` / `[requirement-blocked]`；脚本只产映射，不写真实包。
+
 ## 4. 非 Markdown
 
 - 其它非 md：本库已有则不覆盖；元库新增、本库无则可 scaffold。§3 排除项优先。
@@ -94,9 +103,19 @@
 4. 额外本库章节按 §5 列未落位并等待确认。已合规实体不重写；无法安全解析或存在身份冲突时不迁移。
 5. 每批写入前将受影响真实体与待重填/覆盖文本备份到本次交接目录；每批沿用独立 `.docs-init/upgrade-*` 备份。
 
+### 5.2 需求包 Profile 迁移（Agent）
+
+对 `[requirement-align]` 每对样例与真实包执行结构迁移；`[requirement-compliant]` 只展示，不写文件：
+
+1. 保留真实包名、IDEA-ID、PRD/ASD/DSD/TDD 业务正文、demo、附件与本地规约；样例只提供包根/阶段索引和 frontmatter 结构。
+2. 包根 `README.md`、`index.md` 与各 `MVP-Phase-*/index.md` 按样例 H2 顺序重填；未落位章节沿用 §5 三档确认。
+3. PRD/ASD/DSD/TDD 若样例无 H2-H6，按 §4 整文件本库胜出；系统层不得自动创建 DSD 业务正文，TDD 无真实内容时只报缺省，不臆造。
+4. 应用槽位 `REQUIREMENT-EXAMPLE` 是优先结构源；通用 meta 示例不得覆盖真实包结构。
+5. 每批写入前备份受影响真实包；身份、路径或样例歧义无法安全解析时阻断，保留原文。
+
 ## 6. 批次确认
 
-每批先展示动作、实体样例映射、实体样例已合规与阻断项，再走 [gates.md](gates.md) 的 `C/M/S/F`。有未落位时，当前批 `C` 后提供三档策略；具体确认顺序与策略选项见 gates。合并形态只以 §5 为准。
+每批先展示动作、实体样例映射、需求包样例映射、已合规与阻断项，再走 [gates.md](gates.md) 的 `C/M/S/F`。有未落位时，当前批 `C` 后提供三档策略；具体确认顺序与策略选项见 gates。合并形态只以 §5 为准。
 
 ## 7. 批次与 global
 

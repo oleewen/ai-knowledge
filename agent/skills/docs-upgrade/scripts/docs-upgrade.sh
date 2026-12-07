@@ -69,9 +69,10 @@ meta 工作区未提交改动不参与升级；只读发布 commit 快照。
 全量：按目标版本模板全树对齐；允许 DESIGN.version 缺失或元库无该发布；目标不得低于本库当前版本。
 apply 时若只有一个内容批次可省略 --batch；有多个内容批次必须显式选择。
 consumer 内容批 apply 后立即：.agents 软链、本批 ADD/OVERWRITE 路径改写、README 注记；
-重填/迁移后须 --rewrite-agent-paths --batch BATCH（RESTRUCTURE+ENTITY_ALIGN+ADD+OVERWRITE）。
+重填/迁移后须 --rewrite-agent-paths --batch BATCH（RESTRUCTURE+ENTITY_ALIGN+REQUIREMENT_ALIGN+ADD+OVERWRITE）。
 meta 内容批不提前改写；路径收尾仅 global。
 最终 global 批次幂等执行软链校正、全树 agent 路径改写与 README 注记。
+已有 requirements/REQUIREMENT-* 优先按应用槽位 REQUIREMENT-EXAMPLE 迁移结构；通用示例不覆盖真实包。
 scaffold 保留当前版本；全部批次与 global、受众 A/B 完成后可推进 DESIGN.version（过渡期不要求旧基线 assessment）。
 不清空 DOC_DIR、不用元库覆盖 knowledge-links.yaml、不删除本库独有文件、不跟随软链。
 模型契约见 references/upgrade-model.md。
@@ -163,6 +164,7 @@ compat_diagnostic() {
 LINKS_FILE="${doc_abs%/}/knowledge-links.yaml"
 declare -a ADD_LIST=() SKIP_LIST=() RESTRUCTURE_LIST=() OVERWRITE_LIST=() LOCAL_ONLY_LIST=()
 declare -a ENTITY_ALIGN_LIST=() ENTITY_COMPLIANT_LIST=() ENTITY_BLOCK_LIST=()
+declare -a REQUIREMENT_ALIGN_LIST=() REQUIREMENT_COMPLIANT_LIST=() REQUIREMENT_BLOCK_LIST=()
 declare -a IGNORED_SLOT_DIRS=() SKIP_SYMLINK_LIST=()
 declare -a TYPE_CONFLICT_LIST=()
 declare -A IGNORED_SLOT_SEEN=() SKIP_SYMLINK_SEEN=()
@@ -172,9 +174,10 @@ if [[ "$LIST_VERSIONS" == 1 ]]; then
   exit 0
 fi
 
+scan_requirement_alignments
 scan_entity_alignments
 scan_upgrade_tree
-filter_entity_aligned_local_only
+filter_aligned_local_only
 collect_batches
 
 if [[ ( "$APPLY_SCAFFOLD" == 1 || "$REWRITE_AGENT_PATHS" == 1 ) && -z "$BATCH_FILTER" ]]; then

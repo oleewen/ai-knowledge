@@ -88,6 +88,31 @@ example_entity_mapping() {
   return 1
 }
 
+# 需求包示例：已有真实包时，通用 requirements/REQUIREMENT-EXAMPLE 不再补骨架。
+requirement_package_instance_for_example() {
+  local example_rel="$1" pair target pkg peer name
+  [[ "$example_rel" == requirements/REQUIREMENT-EXAMPLE || "$example_rel" == requirements/REQUIREMENT-EXAMPLE/* ]] || return 1
+  for pair in \
+    "${REQUIREMENT_ALIGN_LIST[@]+"${REQUIREMENT_ALIGN_LIST[@]}"}" \
+    "${REQUIREMENT_COMPLIANT_LIST[@]+"${REQUIREMENT_COMPLIANT_LIST[@]}"}"; do
+    target="${pair#*$'\t'}"
+    [[ "$target" == requirements/REQUIREMENT-*/* ]] || continue
+    pkg="${target#requirements/}"
+    pkg="${pkg%%/*}"
+    printf 'requirements/%s\n' "$pkg"
+    return 0
+  done
+  for peer in "$doc_abs"/requirements/REQUIREMENT-*; do
+    [[ -d "$peer" && ! -L "$peer" ]] || continue
+    name="${peer##*/}"
+    [[ "$name" == *EXAMPLE* ]] && continue
+    [[ -f "$peer/index.md" || -f "$peer/README.md" ]] || continue
+    printf 'requirements/%s\n' "$name"
+    return 0
+  done
+  return 1
+}
+
 # 先查同父目录直接实例，再复用实体映射；命中示例祖先目录时，其下缺失文件一并跳过。
 # 调用前已排除目标路径及祖先软链；候选软链和目录内的实体软链另行排除。
 existing_instance_for_example() {
@@ -120,6 +145,10 @@ existing_instance_for_example() {
             fi
             return 0
           done
+          if instance_rel="$(requirement_package_instance_for_example "$parent/${part}")"; then
+            printf '%s\n' "$instance_rel"
+            return 0
+          fi
           if instance_rel="$(example_entity_mapping "$parent/${part}")"; then
             printf '%s\n' "$instance_rel"
             return 0
@@ -209,6 +238,19 @@ collect_batches() {
     batch="$(rel_batch "$target")"
     [[ -n "${seen[$batch]:-}" ]] || seen[$batch]=1
   done
+  for pair in \
+    "${REQUIREMENT_ALIGN_LIST[@]+"${REQUIREMENT_ALIGN_LIST[@]}"}" \
+    "${REQUIREMENT_COMPLIANT_LIST[@]+"${REQUIREMENT_COMPLIANT_LIST[@]}"}"; do
+    target="${pair#*$'\t'}"
+    batch="$(rel_batch "$target")"
+    [[ -n "${seen[$batch]:-}" ]] || seen[$batch]=1
+  done
+  for item in "${REQUIREMENT_BLOCK_LIST[@]+"${REQUIREMENT_BLOCK_LIST[@]}"}"; do
+    target="${item#*$'\t'}"
+    target="${target%%$'\t'*}"
+    batch="$(rel_batch "$target")"
+    [[ -n "${seen[$batch]:-}" ]] || seen[$batch]=1
+  done
   [[ -n "${seen[root]:-}" ]] && BATCHES+=(root)
   for batch in "${!seen[@]}"; do
     [[ "$batch" == 'root' ]] || dirs+=("$batch")
@@ -293,7 +335,11 @@ scan_upgrade_tree() {
     fi
     if [[ ! -e "$dst_f" ]]; then
       if instance_rel="$(existing_instance_for_example "${doc_abs%/}" "$local_rel")"; then
-        SKIP_LIST+=("$local_rel (同类实例已存在: $instance_rel)")
+        if [[ "$local_rel" == requirements/REQUIREMENT-EXAMPLE || "$local_rel" == requirements/REQUIREMENT-EXAMPLE/* ]]; then
+          SKIP_LIST+=("$local_rel (同类需求包实例已存在: $instance_rel)")
+        else
+          SKIP_LIST+=("$local_rel (同类实例已存在: $instance_rel)")
+        fi
         continue
       fi
       ADD_LIST+=("$local_rel")
@@ -345,6 +391,29 @@ scan_upgrade_tree() {
   done < <(cd "${doc_abs}" && find . -type f -print0)
 }
 
+scan_requirement_alignments() {
+  local tmp kind sample target reason rc=0
+  tmp="$(mktemp "${TMPDIR:-/tmp}/docs-upgrade-requirement-align.XXXXXX")"
+  run_python -B "$SCRIPT_DIR/lib/requirement_align.py" \
+    --meta-src "$META_SRC" \
+    --local-src "$doc_abs" \
+    --layer "$KNOWLEDGE_TYPE" >"$tmp" || rc=$?
+  if [[ "$rc" -ne 0 ]]; then
+    rm -f "$tmp"
+    error "需求包样例扫描失败"
+  fi
+  while IFS=$'\t' read -r kind sample target reason; do
+    [[ -n "$kind" ]] || continue
+    case "$kind" in
+      ALIGN) REQUIREMENT_ALIGN_LIST+=("${sample}"$'\t'"${target}") ;;
+      COMPLIANT) REQUIREMENT_COMPLIANT_LIST+=("${sample}"$'\t'"${target}") ;;
+      BLOCK) REQUIREMENT_BLOCK_LIST+=("${sample}"$'\t'"${target}"$'\t'"${reason}") ;;
+      *) error "需求包样例扫描返回未知动作: $kind" ;;
+    esac
+  done <"$tmp"
+  rm -f "$tmp"
+}
+
 scan_entity_alignments() {
   local tmp kind sample entity reason rc=0
   tmp="$(mktemp "${TMPDIR:-/tmp}/docs-upgrade-entity-align.XXXXXX")"
@@ -379,11 +448,15 @@ scan_entity_alignments() {
   rm -f "$tmp"
 }
 
-filter_entity_aligned_local_only() {
+filter_aligned_local_only() {
   local pair target item
   local -a kept=()
   local -A aligned_targets=()
-  for pair in "${ENTITY_ALIGN_LIST[@]+"${ENTITY_ALIGN_LIST[@]}"}" "${ENTITY_COMPLIANT_LIST[@]+"${ENTITY_COMPLIANT_LIST[@]}"}"; do
+  for pair in \
+    "${ENTITY_ALIGN_LIST[@]+"${ENTITY_ALIGN_LIST[@]}"}" \
+    "${ENTITY_COMPLIANT_LIST[@]+"${ENTITY_COMPLIANT_LIST[@]}"}" \
+    "${REQUIREMENT_ALIGN_LIST[@]+"${REQUIREMENT_ALIGN_LIST[@]}"}" \
+    "${REQUIREMENT_COMPLIANT_LIST[@]+"${REQUIREMENT_COMPLIANT_LIST[@]}"}"; do
     target="${pair#*$'\t'}"
     aligned_targets["$target"]=1
   done
@@ -444,7 +517,9 @@ print_consumer_batch_path_preview() {
     seen_second[$rel]=1
     second_rels+=("$rel")
   done
-  for pair in "${ENTITY_ALIGN_LIST[@]+"${ENTITY_ALIGN_LIST[@]}"}"; do
+  for pair in \
+    "${ENTITY_ALIGN_LIST[@]+"${ENTITY_ALIGN_LIST[@]}"}" \
+    "${REQUIREMENT_ALIGN_LIST[@]+"${REQUIREMENT_ALIGN_LIST[@]}"}"; do
     IFS=$'\t' read -r sample entity <<<"$pair"
     [[ -n "$entity" ]] || continue
     [[ "$(rel_batch "$entity")" == "$batch" ]] || continue
@@ -507,6 +582,9 @@ print_upgrade_plan() {
     print_entity_align_bucket "$selected_batch"
     print_entity_compliant_bucket "$selected_batch"
     print_entity_block_bucket "$selected_batch"
+    print_requirement_align_bucket "$selected_batch"
+    print_requirement_compliant_bucket "$selected_batch"
+    print_requirement_block_bucket "$selected_batch"
     if [[ "${KNOWLEDGE_TYPE:-}" != 'meta' ]]; then
       print_consumer_batch_path_preview "$selected_batch"
     fi
@@ -542,4 +620,34 @@ print_entity_block_bucket() {
     [[ -z "$batch" || "$(rel_batch "$entity")" == "$batch" ]] && items+=("$sample => $entity ($reason)")
   done
   print_bucket '实体迁移阻断' "${items[@]+"${items[@]}"}"
+}
+
+print_requirement_align_bucket() {
+  local batch="${1:-}" pair sample target
+  local -a items=()
+  for pair in "${REQUIREMENT_ALIGN_LIST[@]+"${REQUIREMENT_ALIGN_LIST[@]}"}"; do
+    IFS=$'\t' read -r sample target <<<"$pair"
+    [[ -z "$batch" || "$(rel_batch "$target")" == "$batch" ]] && items+=("$sample => $target")
+  done
+  print_bucket '需求包样例对齐' "${items[@]+"${items[@]}"}"
+}
+
+print_requirement_compliant_bucket() {
+  local batch="${1:-}" pair sample target
+  local -a items=()
+  for pair in "${REQUIREMENT_COMPLIANT_LIST[@]+"${REQUIREMENT_COMPLIANT_LIST[@]}"}"; do
+    IFS=$'\t' read -r sample target <<<"$pair"
+    [[ -z "$batch" || "$(rel_batch "$target")" == "$batch" ]] && items+=("$sample => $target")
+  done
+  print_bucket '需求包样例已合规' "${items[@]+"${items[@]}"}"
+}
+
+print_requirement_block_bucket() {
+  local batch="${1:-}" item sample target reason
+  local -a items=()
+  for item in "${REQUIREMENT_BLOCK_LIST[@]+"${REQUIREMENT_BLOCK_LIST[@]}"}"; do
+    IFS=$'\t' read -r sample target reason <<<"$item"
+    [[ -z "$batch" || "$(rel_batch "$target")" == "$batch" ]] && items+=("$sample => $target ($reason)")
+  done
+  print_bucket '需求包迁移阻断' "${items[@]+"${items[@]}"}"
 }

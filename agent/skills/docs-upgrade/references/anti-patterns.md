@@ -27,6 +27,9 @@
 | 同级已有非样例目录就认为无需样例检查 | [匹配边界](merge-rules.md#32-实体样例对齐脚本映射)：目录样例按同父目录同 `TYPE` 递归到非样例目录，非合规进对齐，已合规单列不写 |
 | 把 `实体样例已合规` 为空或 `实体样例对齐` 为空当成未映射 | 已合规只表示无需写；先确认同级非样例目录是否被递归扫描，非合规才应进入 `实体样例对齐` |
 | 实体映射已命中，却仍复制同级 `*-EXAMPLE*` 骨架 | 缺失示例抑制复用实体映射；已命中真实体时样例进 `跳过`，不新增骨架 |
+| 已有需求包，却只 scaffold 通用 `requirements/REQUIREMENT-EXAMPLE` | 优先按应用槽位 `REQUIREMENT-EXAMPLE` 生成需求包映射；通用示例进 `跳过`，真实包手工迁移后不自动写正文 |
+| 需求包样例无 H2-H6 仍重写 PRD/ASD/TDD 正文 | [需求包 Profile 迁移](merge-rules.md#52-需求包-profile-迁移agent)；真实文档整文件胜出，仅迁移索引/包结构 |
+| 为补齐样例在系统层自动创建 DSD/TDD 正文 | DSD 正文归应用库；只迁移已存在文档，不凭空造业务正文 |
 | 未落位只需逐项；轻流程 `S` = 跳过全部未落位 | [未落位三档](gates.md#未落位策略) |
 | 用本技能装 Agent / 追生态技能 / 登联邦 | [agent-install](../../agent-install/SKILL.md) / [skill-upgrade](../../skill-upgrade/SKILL.md) / [docs-link](../../docs-link/SKILL.md) |
 | 根级 DESIGN 本地契约靠升级保留 | 根 DESIGN 整文件覆盖特例；须保留的模板契约先更新元库 |

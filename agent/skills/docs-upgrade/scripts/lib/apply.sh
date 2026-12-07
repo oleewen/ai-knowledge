@@ -65,6 +65,12 @@ apply_scaffold() {
     printf '%s\n' "${ENTITY_COMPLIANT_LIST[@]}"
     printf '\n[entity-blocked]\n'
     printf '%s\n' "${ENTITY_BLOCK_LIST[@]}"
+    printf '\n[requirement-align]\n'
+    printf '%s\n' "${REQUIREMENT_ALIGN_LIST[@]}"
+    printf '\n[requirement-compliant]\n'
+    printf '%s\n' "${REQUIREMENT_COMPLIANT_LIST[@]}"
+    printf '\n[requirement-blocked]\n'
+    printf '%s\n' "${REQUIREMENT_BLOCK_LIST[@]}"
   } > "$handoff/source.txt"
   info "重填交接: $handoff"
 
@@ -136,7 +142,9 @@ collect_scaffold_rewrite_rels() {
 collect_paths_rewrite_rels() {
   local batch="${1:?}" pair sample entity
   local -a entity_rels=()
-  for pair in "${ENTITY_ALIGN_LIST[@]+"${ENTITY_ALIGN_LIST[@]}"}"; do
+  for pair in \
+    "${ENTITY_ALIGN_LIST[@]+"${ENTITY_ALIGN_LIST[@]}"}" \
+    "${REQUIREMENT_ALIGN_LIST[@]+"${REQUIREMENT_ALIGN_LIST[@]}"}"; do
     IFS=$'\t' read -r sample entity <<<"$pair"
     [[ -n "$entity" ]] || continue
     entity_rels+=("$entity")

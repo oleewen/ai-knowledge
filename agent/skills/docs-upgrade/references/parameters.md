@@ -13,8 +13,8 @@
 | `--mode incremental\|full` | 必选或在预览中确认；增量按元库版间模板差，全量按目标发布快照全树 |
 | `--batch BATCH` | `root` / `dir:<顶层目录>` / `global`；多内容批次 apply / rewrite-agent-paths 必填 |
 | `--dry-run` | 默认：只生成当前批清单（含 consumer 路径收尾预览），不写目标、备份或软链 |
-| `--apply-scaffold` | 已确认当前批后：备份、新增骨架、根级 DESIGN 覆盖、实体映射交接；consumer 另立即软链/本批 ADD·OVERWRITE 路径改写/README；不自动重填正文或真实体 |
-| `--rewrite-agent-paths` | consumer 内容批：重填/迁移后对本批触达文件改写路径并 `ensure` 软链/README；须 `--batch`；不可与 `--apply-scaffold` 同用；meta 硬错 |
+| `--apply-scaffold` | 已确认当前批后：备份、新增骨架、根级 DESIGN 覆盖、实体/需求包映射交接；consumer 另立即软链/本批 ADD·OVERWRITE 路径改写/README；不自动重填正文、真实体或需求包 |
+| `--rewrite-agent-paths` | consumer 内容批：实体/需求包重填后对本批触达文件改写路径并 `ensure` 软链/README；须 `--batch`；不可与 `--apply-scaffold` 同用；meta 硬错 |
 
 `--ref` 已移除。升级固定 main：有 origin 时 fetch 后只用 `origin/main`；无 origin 时只用本地 `main`；fetch 失败即停。meta 工作区未提交改动不参与升级。
 
@@ -34,3 +34,4 @@
 - 全量允许 `DESIGN.version` 缺失或元库无该发布，但仍禁止降级。
 - 增量范围 = `meta@DESIGN.version` 与 `meta@目标版本` 的模板差分；同版本结构修复只准 `full`。
 - 增量无差异时报告无操作，提示可选全量，不自动切换。
+- 需求包映射优先使用本库 `application-slots/application-*/requirements/REQUIREMENT-EXAMPLE`；样例存在时不再补通用 `requirements/REQUIREMENT-EXAMPLE` 骨架。

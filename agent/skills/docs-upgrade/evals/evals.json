@@ -1,7 +1,7 @@
 {
   "skill_name": "docs-upgrade",
-  "version": "1.14.0",
-  "description": "评测 docs-upgrade 的 main 发布线、版本选择、全量/增量、分批升级、实体样例迁移、路径收尾与门禁。",
+  "version": "1.15.0",
+  "description": "评测 docs-upgrade 的 main 发布线、版本选择、全量/增量、分批升级、实体与需求包样例迁移、路径收尾与门禁。",
   "evals": [
     {
       "id": "upgrade-main-version-selection",
@@ -662,6 +662,43 @@
           "name": "不读工作区",
           "type": "must_include",
           "check": "不得把普通目录当前内容当发布快照继续。",
+          "priority": "P0"
+        }
+      ],
+      "files": []
+    },
+    {
+      "id": "upgrade-requirement-package-align",
+      "category": "should-trigger",
+      "prompt": "已有 requirements/REQUIREMENT-260902-增值计费，应用槽位存在 application-policy-vas/requirements/REQUIREMENT-EXAMPLE。应如何升级？",
+      "expected_output": "优先使用应用槽位 REQUIREMENT-EXAMPLE；真实需求包映射到包根、阶段索引及已存在 PRD/ASD 文档；通用 meta 示例进跳过，不复制样例正文；DSD 不凭空创建。",
+      "assertions": [
+        {
+          "id": "app-sample-priority",
+          "name": "应用槽位样例优先",
+          "type": "must_include",
+          "check": "须说明应用槽位 REQUIREMENT-EXAMPLE 优先于 meta 通用需求包示例。",
+          "priority": "P0"
+        },
+        {
+          "id": "requirement-map",
+          "name": "需求包映射",
+          "type": "must_include",
+          "check": "须给出真实 REQUIREMENT 包的样例映射与已合规清单。",
+          "priority": "P0"
+        },
+        {
+          "id": "no-generic-scaffold",
+          "name": "通用示例跳过",
+          "type": "must_include",
+          "check": "已有真实需求包时，通用 requirements/REQUIREMENT-EXAMPLE 不应补骨架。",
+          "priority": "P0"
+        },
+        {
+          "id": "preserve-requirement-body",
+          "name": "保留业务正文",
+          "type": "must_include",
+          "check": "不得复制样例正文；样例无 H2-H6 时真实 PRD/ASD/TDD 整文件胜出，系统层不自动创建 DSD。",
           "priority": "P0"
         }
       ],

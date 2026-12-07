@@ -68,7 +68,8 @@ status: binding
 
 ## 8. 本轮明确不动
 
-- 真实体 Profile 迁移、样例映射、阻断规则（保持现状）  
+- 真实体 Profile 迁移、样例映射、阻断规则（保持现状）
+- 需求包按应用槽位 `REQUIREMENT-EXAMPLE` 迁移包/阶段/文档结构；样例无 H2-H6 时真实文档整文件胜出
 - 完整 `--check-compat` 替代门禁设计  
 - `docs-install` / `docs-link` / 实体 ID 语义变更  
 
