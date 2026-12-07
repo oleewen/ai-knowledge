@@ -5,7 +5,7 @@ title: "系统知识库（顶层 `system/`）"
 ---
 # 系统知识库（顶层 `system/`）
 
-系统层治理根。契约与门禁见 [DESIGN.md](DESIGN.md)；语义见 [knowledge-governance](../agent/semantics/governance/governance.md)。parent 是解决方案；键为 `name` / `label`，不写层前缀。
+系统层治理根：一个产品对应一个 **SYS**。系统层明确系统覆盖的三级业务子域、产品模块、限界上下文、聚合根、应用、微服务、功能特性、功能需求、用例、业务规则、数据源与数据实体。契约与门禁见 [DESIGN.md](DESIGN.md)；语义见 [knowledge-governance](../agent/semantics/governance/governance.md)。parent 是解决方案；键为 `name` / `label`，不写层前缀。
 
 | 读什么 | 文件 |
 |--------|------|

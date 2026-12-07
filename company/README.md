@@ -5,7 +5,7 @@ title: "公司知识库（顶层 `company/`）"
 ---
 # 公司知识库（顶层 `company/`）
 
-公司层治理根。契约与门禁见 [DESIGN.md](DESIGN.md)；语义见 [knowledge-governance](../agent/semantics/governance/governance.md)。
+公司层治理根：明确企业价值链、业务能力、业务域、业务线、域架构、企业技术平台及准入；不写系统、应用实现。契约与门禁见 [DESIGN.md](DESIGN.md)；语义见 [knowledge-governance](../agent/semantics/governance/governance.md)。
 
 | 读什么 | 文件 |
 |--------|------|

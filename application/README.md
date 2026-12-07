@@ -5,7 +5,7 @@ title: "应用知识库（顶层 `application/`）"
 ---
 # 应用知识库（顶层 `application/`）
 
-应用层治理与导航根：`knowledge/` = 实现级实体 SSOT（API/TBL/MW/CMP）+ 五视角映射；SDD = `analysis/` → `features/` → `requirements/`。
+应用层治理与导航根：承接一个可部署启动的 **APP**，维护其微服务 API、API 处理过程、物理表、中间件绑定与组件。`knowledge/` = 实现级实体 SSOT（API/TBL/MW/CMP）+ 五视角映射；APP/MS 由系统层首次定义；SDD = `analysis/` → `features/` → `requirements/`。
 
 | 读什么 | 文件 |
 |--------|------|

@@ -9,7 +9,7 @@ version: 2026.12.05
 
 版本号表示四层知识库的统一内容发布版本，格式为 `yyyy.MM.dd`。版本由维护者人工发布；发布时，四层 `DESIGN.md` 的 `version` 必须同步为同一值。
 
-本文件 = `company/` 层契约短表 + 治理引用；不写系统实现。定位见 [README](README.md)；语义 SSOT ∈ `agent/semantics/`。
+本文件 = `company/` 层契约短表 + 治理引用。公司层明确企业价值链、业务能力、业务域、业务线、域架构、企业技术平台及准入；不写系统、应用实现。定位见 [README](README.md)；语义 SSOT ∈ `agent/semantics/`。
 
 ## 阅读顺序
 

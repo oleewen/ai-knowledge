@@ -5,7 +5,7 @@ title: "解决方案知识库（顶层 `solution/`）"
 ---
 # 解决方案知识库（顶层 `solution/`）
 
-解决方案层治理根：对标 **SLN**（一仓一 SLN）。契约见 [DESIGN.md](DESIGN.md)；语义见 [knowledge-governance](../agent/semantics/governance/governance.md)。
+解决方案层治理根：一条业务线对应一个 **SLN**（一仓一 SLN），明确业务架构、主流程、业务子域、产品架构（PL/PD）、数据主权与技术选型；不写系统、应用实现。契约见 [DESIGN.md](DESIGN.md)；语义见 [knowledge-governance](../agent/semantics/governance/governance.md)。
 
 | 读什么 | 文件 |
 |--------|------|
