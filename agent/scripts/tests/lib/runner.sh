@@ -49,7 +49,7 @@ test_run_case_suite() {
     ((++total))
     case_name="$(basename "$case_file")"
     printf '\n[%d/%d] %s\n' "$total" "${#cases[@]}" "$case_name"
-    if "$runner_bin" "$case_file"; then
+    if "$runner_bin" "$case_file" </dev/null; then
       ((++passed))
     else
       ((++failed))
