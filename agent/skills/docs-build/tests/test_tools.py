@@ -14,6 +14,17 @@ sys.path.insert(0, str(SCRIPTS))
 import generate_knowledge_index as generator
 
 GUIDE = "# Guide\n\n## 四、领域模型\n\n### 4.5 视角导航\n\nold\n\n### 4.6 人工说明\n\nKEEP\n\n## 五、业务\n\nTAIL\n"
+KNOWLEDGE_GUIDE = (
+    "# Guide\n\n"
+    "## 一、概览\n\n"
+    "## 二、目录结构\n\n"
+    "## 三、知识视角\n\n"
+    "### 3.1 视角入口\n\n"
+    "### 3.2 实体导航\n\n"
+    "old\n\n"
+    "### 3.3 维护边界\n\nKEEP\n\n"
+    "## 四、领域架构\n\nTAIL\n"
+)
 BLOCK = "<!-- docs-build:entity-index:begin -->\nnew\n<!-- docs-build:entity-index:end -->\n"
 
 
@@ -65,6 +76,19 @@ class BuildToolsTest(unittest.TestCase):
         with (p.parent / "README.md").open("a") as f:
             f.write(f"\n- [{name}]({p.name})\n")
         return p
+
+    def test_knowledge_layer_entity_block_is_accepted(self):
+        updated = generator.patch_index_guide(KNOWLEDGE_GUIDE.replace("old", BLOCK), BLOCK.replace("new", "UPDATED"))
+        self.assertIn("UPDATED", updated)
+        self.assertNotIn("\nold\n", updated)
+        self.assertIn("### 3.3 维护边界\n\nKEEP", updated)
+        self.assertEqual(updated, generator.patch_index_guide(updated, BLOCK.replace("new", "UPDATED")))
+
+    def test_knowledge_layer_unmarked_section_keeps_following_subsection(self):
+        updated = generator.patch_index_guide(KNOWLEDGE_GUIDE, BLOCK)
+        self.assertIn("### 3.3 维护边界\n\nKEEP", updated)
+        self.assertIn("TAIL", updated)
+        self.assertNotIn("\nold\n", updated)
 
     def test_unmarked_section_keeps_following_subsection(self):
         updated = generator.patch_index_guide(GUIDE, BLOCK)

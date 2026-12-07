@@ -1,7 +1,7 @@
 ---
 name: docs-build
 description: >
-  从已核实资料构建或同步五视角知识实体、视角 README 与 INDEX-GUIDE 第四章导航。
+  从已核实资料构建或同步五视角知识实体、视角 README 与 INDEX-GUIDE 实体导航块（知识层 §3.2 / 九章 §4.5）。
   触发：/docs-build、初始化知识实体、对齐实体 ID、docs-indexing 后的实体构建。
   分流：仅更新九章索引 → docs-indexing；overview 提炼/归档 → docs-extract / docs-archive；OKF → docs-okf。
   约束：参数向导；写前意图澄清；须已落盘主 INDEX 与 `.docsconfig`；单视角批次当前单元；写前 C + 写后烤干后 C/M/G/S/F。
@@ -9,13 +9,13 @@ description: >
 
 # docs-build
 
-把已核实事实写成每实体一个 `{ID}.md`，同步视角 README，再更新层根 INDEX 第四章导航。脚本验结构与导航；实体提取由 Agent 完成。
+把已核实事实写成每实体一个 `{ID}.md`，同步视角 README，再更新层根 INDEX 实体导航块（知识层 §3.2 / 九章 §4.5）。脚本验结构与导航；实体提取由 Agent 完成。
 
 ## 边界
 
 | 负责 | 不负责 |
 | --- | --- |
-| 本层首次定义实体、视角 README、INDEX 第四章导航块 | 九章骨架重建（→ docs-indexing） |
+| 本层首次定义实体、视角 README、INDEX 实体导航块 | 九章骨架重建（→ docs-indexing） |
 | 实体 ID 对齐、预检/终检、archive 交接续写 | overview 提炼/归档（→ docs-extract / docs-archive） |
 | 保留已有 ID；重命名须确认引用链 | OKF 治理 frontmatter/校验（→ docs-okf）；SDD；证据不足时补造父实体/关系/示例行 |
 
@@ -32,7 +32,7 @@ description: >
 
 ## 产出
 
-`{DOC_DIR}/knowledge/{视角}/…/{ID}.md`、视角 `README.md`、`{DOC_DIR}/INDEX-GUIDE.md` 第四章导航块。模板：[entity-template](assets/entity-template.md)、[knowledge-index-template](assets/knowledge-index-template.md)。
+`{DOC_DIR}/knowledge/{视角}/…/{ID}.md`、视角 `README.md`、`{DOC_DIR}/INDEX-GUIDE.md` 实体导航块（知识层 §3.2 / 九章 §4.5）。模板：[entity-template](assets/entity-template.md)、[knowledge-index-template](assets/knowledge-index-template.md)。
 
 ```bash
 bash "$SKILL_DIR/scripts/validate-extraction.sh" --entities-only --perspectives application

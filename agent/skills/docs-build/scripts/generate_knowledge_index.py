@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""写入 {DOC_DIR}/INDEX-GUIDE.md 第四章视角导航块（docs-build；静态引用，不扫 concept）。"""
+"""写入 {DOC_DIR}/INDEX-GUIDE.md 实体导航块（知识层 §3.2 / 九章 §4.5；静态引用，不扫 concept）。"""
 
 from __future__ import annotations
 
@@ -56,7 +56,7 @@ def render_knowledge_index(
     bundle_root: Path,
     bundle: str = "application",
 ) -> str:
-    """渲染第四章视角导航正文（静态；实体台账 ∈ 各视角 README）。"""
+    """渲染实体导航正文（静态；实体台账 ∈ 各视角 README）。"""
     del bundle_root  # 静态块；保留参数供调用方/测试签名兼容
     template = (SCRIPT_DIR.parent / "assets" / "knowledge-index-template.md").read_text(encoding="utf-8")
     inner = template.split(ENTITY_BEGIN, 1)[1].split(ENTITY_END, 1)[0].strip()
@@ -84,58 +84,108 @@ def markdown_body(existing: str) -> str:
     return "".join(pieces)
 
 
+def _chapter_number(title: str) -> Optional[int]:
+    """Return chapter 3/4 for Chinese or Arabic knowledge-guide headings."""
+    if re.match(r"^(?:三、|3[. 、])", title):
+        return 3
+    if re.match(r"^(?:四、|4[. 、])", title):
+        return 4
+    return None
+
+
+def _chapter_bounds(existing: str) -> tuple[str, dict[int, list[tuple[int, int]]]]:
+    """Return masked body and unique-ish chapter bounds for chapters three/four."""
+    body = markdown_body(existing)
+    headings = list(re.finditer(r"^##[ \t]+([^\r\n]*)", body, re.MULTILINE))
+    chapters: dict[int, list[tuple[int, int]]] = {}
+    for index, heading in enumerate(headings):
+        number = _chapter_number(heading.group(1).strip())
+        if number not in (3, 4):
+            continue
+        end = headings[index + 1].start() if index + 1 < len(headings) else len(body)
+        chapters.setdefault(number, []).append((heading.start(), heading.end(), end))
+    return body, chapters
+
+
 def chapter_four_bounds(existing: str) -> tuple[int, int]:
-    """定位唯一第四章，防止错放标记吞掉相邻章节。"""
-    existing = markdown_body(existing)
-    chapters = list(re.finditer(r"^##[ \t]+(?:四、|4[. 、])[^\r\n]*", existing, re.MULTILINE))
-    if len(chapters) != 1:
+    """定位唯一第四章，保留给九章模板调用方。"""
+    _, chapters = _chapter_bounds(existing)
+    entries = chapters.get(4, [])
+    if len(entries) != 1:
         raise ValueError("INDEX-GUIDE.md 须有唯一第四章标题")
-    start = chapters[0].end()
-    next_chapter = re.search(r"^#{1,2}[ \t]+", existing[start:], re.MULTILINE)
-    end = start + next_chapter.start() if next_chapter else len(existing)
-    return start, end
+    _, heading_end, chapter_end = entries[0]
+    return heading_end, chapter_end
+
+
+def _navigation_sections(
+    existing: str,
+    ignore_span: Optional[tuple[int, int]] = None,
+) -> tuple[str, list[tuple[int, int, int]]]:
+    """Find entity navigation sections: knowledge-layer 3.2 or nine-chapter 4.5.
+
+    A generated block may contain H3 links such as ``### 视角入口``. Those
+    headings are part of the block and must not truncate its section bounds.
+    """
+    body, chapters = _chapter_bounds(existing)
+    sections: list[tuple[int, int, int]] = []
+    headings = re.finditer(r"^###[ \t]+(3\.2|4\.5)(?:[ \t]+[^\r\n]*)?\r?\n", body, re.MULTILINE)
+    for heading in headings:
+        number = 3 if heading.group(1).startswith("3") else 4
+        for chapter_start, _, chapter_end in chapters.get(number, []):
+            if chapter_start < heading.start() < chapter_end:
+                section_end = chapter_end
+                following = re.finditer(r"^#{1,3}[ \t]+", body[heading.end():chapter_end], re.MULTILINE)
+                for candidate in following:
+                    candidate_start = heading.end() + candidate.start()
+                    if ignore_span and ignore_span[0] <= candidate_start < ignore_span[1]:
+                        continue
+                    section_end = candidate_start
+                    break
+                sections.append((heading.start(), heading.end(), section_end))
+                break
+    return body, sections
 
 
 def entity_block_span(existing: str) -> Optional[tuple[int, int]]:
     """返回唯一完整标记块；拒绝残缺、重复、倒置或混用标记。"""
-    existing = markdown_body(existing)
+    body = markdown_body(existing)
     pairs = ((ENTITY_BEGIN, ENTITY_END), (ENTITY_BEGIN_LEGACY, ENTITY_END_LEGACY))
-    present = [(begin, end) for begin, end in pairs if begin in existing or end in existing]
+    present = [(begin, end) for begin, end in pairs if begin in body or end in body]
     if not present:
         return None
     if len(present) != 1:
         raise ValueError("实体导航混用新旧标记")
     begin, end = present[0]
-    if existing.count(begin) != 1 or existing.count(end) != 1:
+    if body.count(begin) != 1 or body.count(end) != 1:
         raise ValueError("实体导航标记残缺或重复")
-    start, finish = existing.index(begin), existing.index(end)
+    start, finish = body.index(begin), body.index(end)
     if finish < start:
         raise ValueError("实体导航结束标记位于开始标记之前")
-    chapter_start, chapter_end = chapter_four_bounds(existing)
-    if start < chapter_start or finish + len(end) > chapter_end:
-        raise ValueError("实体导航标记须完整位于第四章内，禁止跨章替换")
-    return start, finish + len(end)
+    marker_span = (start, finish + len(end))
+    _, sections = _navigation_sections(existing, ignore_span=marker_span)
+    containing = [
+        (section_start, section_end)
+        for section_start, _, section_end in sections
+        if section_start <= marker_span[0] and marker_span[1] <= section_end
+    ]
+    if len(containing) != 1:
+        raise ValueError("实体导航标记须完整位于知识层 §3.2 或九章 §4.5 导航段内，禁止跨段替换")
+    return marker_span
 
 
 def patch_index_guide(existing: str, block: str) -> str:
-    """只替换标记块；无标记时替换 4.5 正文，保留下一同级或上级节。"""
+    """只替换实体导航标记块；无标记时替换 3.2 或 4.5 段正文。"""
     newline = "\r\n" if "\r\n" in existing else "\n"
     block = block.replace("\r\n", "\n").rstrip().replace("\n", newline) + newline
     span = entity_block_span(existing)
     if span:
         start, end = span
         return existing[:start] + block.rstrip() + existing[end:]
-    body = markdown_body(existing)
-    headings = list(re.finditer(r"^###[ \t]+4\.5(?:[ \t]+[^\r\n]*)?\r?\n", body, re.MULTILINE))
-    if len(headings) != 1:
-        raise ValueError("INDEX-GUIDE.md 须有唯一「### 4.5」或实体块标记")
-    start = headings[0].end()
-    chapter_start, chapter_end = chapter_four_bounds(existing)
-    if not chapter_start <= headings[0].start() < chapter_end:
-        raise ValueError("4.5 标题须位于第四章内")
-    following = re.search(r"^#{1,3}[ \t]+", body[start:chapter_end], re.MULTILINE)
-    end = start + following.start() if following else chapter_end
-    return existing[:start] + newline + block + newline + existing[end:]
+    _, sections = _navigation_sections(existing)
+    if len(sections) != 1:
+        raise ValueError("INDEX-GUIDE.md 须有唯一「### 3.2」或「### 4.5」导航段，或实体块标记")
+    _, heading_end, section_end = sections[0]
+    return existing[:heading_end] + newline + block + newline + existing[section_end:]
 
 
 def main(argv: Optional[list[str]] = None) -> int:
@@ -161,7 +211,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         elif patched != existing:
             with out_path.open("w", encoding="utf-8", newline="") as stream:
                 stream.write(patched)
-            print(f"patched {out_path.relative_to(repo)} 第四章")
+            print(f"patched {out_path.relative_to(repo)} 实体导航块")
         else:
             print(f"unchanged {out_path.relative_to(repo)}")
         return 0

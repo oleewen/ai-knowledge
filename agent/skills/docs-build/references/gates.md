@@ -21,7 +21,7 @@
 公共六项之外：
 
 - 范围：本轮视角、来源、预计新增/变更 ID；重命名另列全部引用影响
-- 第 6 项路径：仓库根相对 `{DOC_DIR}/knowledge/{视角}/…/{ID}.md`、视角 `README.md`、可选报告，以及 **`{DOC_DIR}/INDEX-GUIDE.md` 第四章导航块**（INDEX 不在 knowledge 内）
+- 第 6 项路径：仓库根相对 `{DOC_DIR}/knowledge/{视角}/…/{ID}.md`、视角 `README.md`、可选报告，以及 **`{DOC_DIR}/INDEX-GUIDE.md` 实体导航块（知识层 §3.2 / 九章 §4.5）**（INDEX 不在 knowledge 内）
 
 未获写前 `C` 不写。扩大范围、改 ID 或改变重建策略须重新澄清。参数变化、跨批次依赖或多种修复方案 → 先给结论、推荐与数字选项。
 
