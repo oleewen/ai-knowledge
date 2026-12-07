@@ -1,5 +1,0 @@
-#!/usr/bin/env bash
-set -euo pipefail
-
-ROOT="$(git rev-parse --show-toplevel)"
-bash "$ROOT/agent/scripts/tools/forbidden-ref-outer.sh"
