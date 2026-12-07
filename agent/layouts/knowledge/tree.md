@@ -3,7 +3,7 @@
 > **职责**：四层文档根、实体物理路径、索引落点与阶段目录。
 > **边界**：实体归属见 [semantics/governance/governance.md](../../semantics/governance/governance.md)；字段见五视角 meta；文件格式见 [semantics/schema/okf.md](../../semantics/schema/okf.md)；联邦清单见 [semantics/linking/federation.md](../../semantics/linking/federation.md)；overview 表结构见 [semantics/schema/overview.md](../../semantics/schema/overview.md)。
 
-**最后更新**: 2026-10-28
+**最后更新**: 2026-12-07
 
 ## 四层文档根
 
@@ -16,7 +16,7 @@
 | 系统 | [README](../../../system/README.md) · [DESIGN](../../../system/DESIGN.md) | `system/application-slots/application-{NAME}/` |
 | 应用 | [README](../../../application/README.md) · [DESIGN](../../../application/DESIGN.md) | 无 |
 
-层级与 parent 基数以[治理规则](../../semantics/governance/governance.md#四层职责边界)为准；槽位不能成为业务 knowledge 的链接目标，见[引用规范](../../semantics/linking/federation.md)。
+层职责、对象首次定义与 parent 基数以[治理规则](../../semantics/governance/governance.md#四层职责边界)为准；本表只定义文档根、槽位与物理落点。槽位不能成为业务 knowledge 的链接目标，见[引用规范](../../semantics/linking/federation.md)。
 
 ## 文件与目录落点
 
