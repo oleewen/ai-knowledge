@@ -22,6 +22,7 @@ SUITE_REGISTRY=(
   'docs-link|cases:agent/skills/docs-link|quick'
   'okf|agent/scripts/tests/okf/run.sh|quick'
   'docs-okf|okf-tests:agent/skills/docs-okf|quick'
+  'okf-index|unittest:agent/skills/okf-index|full'
   'agent-install|cases:agent/skills/agent-install|quick'
   'bootstrap|agent/scripts/tests/bootstrap/run.sh|quick'
   'docs-install|cases:agent/skills/docs-install|full'

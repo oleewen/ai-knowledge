@@ -1,0 +1,4 @@
+interface:
+  display_name: "okf-index 索引与查询"
+  short_description: "文件级 OKF 校验与 SQLite 全文/实体/关系索引、查询入口"
+  default_prompt: "使用 $okf-index 建立或查询四层知识库的文件级索引；先确认 DOC_DIR 与可选 --layer，再执行 build / search / entity / neighbors / path / stats / validate。"

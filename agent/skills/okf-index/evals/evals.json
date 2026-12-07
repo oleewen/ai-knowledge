@@ -1,0 +1,6 @@
+{
+  "skill_name": "okf-index",
+  "version": "0.1.0",
+  "description": "行为样本：文件分类、SQLite 索引、查询、图、trust 与校验。用例在后续任务补齐。",
+  "evals": []
+}

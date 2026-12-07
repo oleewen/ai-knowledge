@@ -8,7 +8,7 @@
 - 命令名约定：目录名即 Slash 命令（如 `docs-indexing` → `/docs-indexing`）
 - 调用方式：Chat 输入 `/` 选择，或 `@<skill-name>` 附加上下文
 - **技能包目录结构**（必选/可选顶层、`references/` 职责、评测产物落点）：[skill-layout.md](../layouts/skills/tree.md)
-- **共通协议**（重闸门族）：参数向导 → **澄清 → 生成 → 烤干** → `C/M/G/F`（docs 另有 `S`）；语义性变更先确认。契约：[protocols/cycle/clarify.md](../protocols/cycle/clarify.md)、[protocols/cycle/unit-cycle.md](../protocols/cycle/unit-cycle.md)、[protocols/cycle/grilling.md](../protocols/cycle/grilling.md)、[CONVENTIONS.md §3](../rules/CONVENTIONS.md#artifact-gates)
+- **共通协议**（重闸门族）：参数向导 → **澄清 → 生成 → 烤干** → `C/M/G/F`（docs 另有 `S`）；语义性变更先确认。契约：[protocols/cycle/clarify.md](../protocols/cycle/clarify.md)、[protocols/cycle/unit-cycle.md](../protocols/cycle/unit-cycle.md)、[protocols/cycle/grilling.md](../protocols/cycle/grilling.md)、[CONVENTIONS.md §3](../rules/CONVENTIONS.md#三文档产出协议)
 - **技能族名单与能力分工**：见 [protocols/routing/skills.md](../protocols/routing/skills.md)；轻流程动作见 [protocols/cycle/light-flow.md](../protocols/cycle/light-flow.md)。本入口只维护命令用途，不另定义协议绑定名单。
 - **知识库布局**：[layouts/knowledge/tree.md](../layouts/knowledge/tree.md)
 
@@ -34,6 +34,7 @@
 | 知识库维护 | `/docs-merge` | `<source> <target>`〔`--dry-run`〕→ 按目标 H2/H3 章节合入；新增确认、类似合并、冲突 grilling；源只读 |
 | 知识库维护 | `/docs-simplify` | 金字塔结构 + 激进精简 + SSOT 去重引用；原则见 [protocols/quality/simplify.md](../protocols/quality/simplify.md) |
 | 知识库维护 | `/docs-okf` | OKF refresh / validate；须 `.docsconfig` 的 `DOC_DIR`+`AGENT_DIR`+`KNOWLEDGE_TYPE`；脚本走 `{DOC_DIR}/{AGENT_DIR}/`；轻流程 |
+| 知识库维护 | `/okf-index` | `build/search/entity/neighbors/path/stats/validate`；SQLite 固定 `{DOC_DIR}/.knowledge-index/knowledge.sqlite3`；不生成 bundle / 目录入口 / 可视化产物；轻流程 |
 | 需求交付 | `/sdx-domains` | → `company/domains/DOMAIN-MAP.md`、`DOMAIN-{BD-ID}.md` |
 | 需求交付 | `/sdx-solution` | 解决方案库 `solutions/SOLUTION-*.md`（七章解决方案分析） |
 | 需求交付 | `/sdx-analysis` | 系统/应用 `{DOC_DIR}/analysis/ANALYSIS-*.md`（七章需求分析） |
