@@ -102,6 +102,8 @@
 
 必填：`implements_to`、`implemented_by`。可选：`maps_to`、`depends_to`、`depended_by`。跨系统归属限制见 [关系例外](../schema/relations.md#例外与禁止)。
 
+`maps_to` 指向 BC，只表达产品模块到限界上下文的导航；AGG、MS 与产品模块的关联按标准关系链表达，不在 PM 正文直接登记。
+
 ### FT
 
 必填：`implements_to`、`implemented_by`。可选：`supported_by`。
@@ -162,6 +164,8 @@ PD 消费本 SYS 的反向视图由 [消费声明](../schema/relations.md#共享
 ### API
 
 必填：`implements_to`。可选：`supports_to`、`maps_to`。API 为叶子；别名、方法签名、入口类型写详细说明，缺省不判失败。
+
+API 处理过程写入详细说明，不新增独立流程实体；应用层通过 `implements_to` 回指所属 MS。
 
 `implements_to` 恰好一个已核实 MS，并能确定其 APP；缺任一归属不落正式实体。局部 `id` 在该 MS 内唯一，文件名保持局部 ID；迁移归属按 [身份迁移](../governance/governance.md#身份迁移与删除) 处理。
 
