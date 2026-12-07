@@ -27,8 +27,8 @@ class UpgradeTests(ManifestFixture,unittest.TestCase):
               'identity':'company:docs/knowledge/source.md','repository':{'path':'${WORK_SPACE}/company','dir':'docs'},
               'path':'docs/knowledge/source.md','sha256':ev.file_hash(source),'commit':'未验证',
               'captured_at':reviewer['at'],'recoverability':'当前原件可读但无持久版本保证','dependency':'有效','release_basis':'无'}]}
-        p=doc/'governance/evidence/EVID-000001.md';p.parent.mkdir(parents=True);p.write_text(ev.render(data))
-        baseline=validate(doc); saved=doc/'governance/compatibility/baseline.json';saved.parent.mkdir();saved.write_text(json.dumps(baseline))
+        p=self.evidence_path(doc);p.parent.mkdir(parents=True);p.write_text(ev.render(data))
+        baseline=validate(doc); saved=doc/'governance/compatibility/baseline.json';saved.parent.mkdir(parents=True);saved.write_text(json.dumps(baseline))
         report=self.tool().check(doc); assessment=report['assessment_template']
         assessment['old_baseline']={'path':str(saved.relative_to(doc.parent)),'sha256':ev.file_hash(saved),'reviewer':reviewer,'conclusion':'已核对原采用报告及规则来源'}
         for section in ('scope','template'):
@@ -36,10 +36,11 @@ class UpgradeTests(ManifestFixture,unittest.TestCase):
         return doc,path,assessment
 
 
-    def test_final_check_requires_fresh_review_and_exact_rule_snapshot(self):
+    def test_final_check_remains_blocked_on_unreviewed_facts_and_reports_snapshot_changes(self):
         m=self.tool(); doc,path,assessment=self.approved_fixture()
         report=m.check(doc,assessment)
-        self.assertTrue(report['can_advance_version'],report['blockers'])
+        self.assertFalse(report['can_advance_version'])
+        self.assertTrue(any(item.get('rule')=='facts.review' for item in report['checks'] if item['status']=='NOT_RUN'))
         path.write_text(path.read_text()+'\nnew fact\n')
         report=m.check(doc,assessment)
         self.assertFalse(report['can_advance_version'])
@@ -57,13 +58,13 @@ class UpgradeTests(ManifestFixture,unittest.TestCase):
         m=self.tool(); doc,path,a=self.approved_fixture()
         # Mark current evidence pending; old report cannot override an explicit
         # changed/failed evidence assertion, even for an unaffected entity.
-        p=doc/'governance/evidence/EVID-000001.md'; data=ev.parse(p.read_text());data['review_status']='待复核';p.write_text(ev.render(data))
+        p=self.evidence_path(doc); data=ev.parse(p.read_text());data['review_status']='待复核';p.write_text(ev.render(data))
         a['scope']['affected']=[]
         self.assertFalse(m.check(doc,a)['can_advance_version'])
 
     def test_scope_review_expires_when_external_source_changes(self):
         m=self.tool(); doc,path,a=self.approved_fixture()
-        evidence=doc/'governance/evidence/EVID-000001.md'
+        evidence=self.evidence_path(doc)
         data=ev.parse(evidence.read_text()); source=self.target/'knowledge/source.md'
         source.write_text('original external source')
         data['sources'][0].update(repository={'path':'${WORK_SPACE}/provider','dir':'docs'},path='docs/knowledge/source.md',identity='provider:docs/knowledge/source.md',sha256=ev.file_hash(source))

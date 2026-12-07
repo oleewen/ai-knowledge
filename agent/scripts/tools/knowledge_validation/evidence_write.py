@@ -65,7 +65,7 @@ def create_plan(doc,payload):
     bind_sources(data,doc,snapshot)
     result=ev.audit(data,doc,snapshot)
     if data['review_status']=='已核验' and result['status']!='PASS': raise ValueError('版本或依据未核实，不能登记已核验: '+str(result['checks']))
-    plan=Plan(doc,[doc],'evidence-create')
+    plan=Plan(doc,{doc,evidence_store_dir(doc)},'evidence-create')
     observe_snapshot(plan,snapshot); plan.file(path,ev.render(data))
     plan.record['validation']={'mode':'evidence','source':str(doc),'records':[str(path)]}
     return plan
@@ -104,7 +104,7 @@ def update_plan(doc,key,changes):
     result=ev.audit(data,doc,snapshot)
     confirms=data['review_status']=='已核验' or any(s.get('dependency')=='已解除' or s.get('recoverability')=='已核验可从指定 Git 版本恢复' for s in updates)
     if confirms and result['status']!='PASS': raise ValueError('状态确认依赖未通过的版本/来源核验: '+str(result['checks']))
-    plan=Plan(doc,[doc],'evidence-update'); observe_snapshot(plan,snapshot)
+    plan=Plan(doc,{doc,evidence_store_dir(doc)},'evidence-update'); observe_snapshot(plan,snapshot)
     plan.file(row['path'],ev.render(data))
     plan.record['validation']={'mode':'evidence','source':str(doc),'records':[row['path']]}
     return plan
@@ -112,7 +112,7 @@ def update_plan(doc,key,changes):
 
 def refresh_plan(doc):
     doc=Path(doc).resolve(); snapshot,ctx,contents=inspect(doc)
-    plan=Plan(doc,[doc],'evidence-refresh'); changed=[]
+    plan=Plan(doc,{doc,evidence_store_dir(doc)},'evidence-refresh'); changed=[]
     for row in contents['records']:
         result=row['audit']
         if result['impacts'] or any(c['rule'] in ('target.changed','target.unreadable') and c['status']=='UNVERIFIED' for c in result['checks']):

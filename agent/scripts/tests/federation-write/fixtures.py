@@ -1,6 +1,7 @@
 import importlib.util
 import os
 from pathlib import Path
+import shutil
 import sys
 import tempfile
 import unittest
@@ -30,6 +31,12 @@ class ManifestFixture:
         (r/'.docsconfig').write_text(f'AGENT_ROOT={self.base}\nAGENT_DIR=agents\nREPO_DIR={name}\nDOC_DIR=docs\nKNOWLEDGE_TYPE={layer}\n')
         (r/'docs/knowledge-links.yaml').write_text('links: []\n')
         return r/'docs'
+
+    def evidence_path(self,doc,eid='EVID-000001'):
+        from federation_write.operations import evidence_store_dir
+        path=evidence_store_dir(doc)/f'{eid}.md'
+        self.addCleanup(shutil.rmtree,path.parent,ignore_errors=True)
+        return path
 
     def put(self,doc,eid):
         p=doc/f'knowledge/application/{eid}/{eid}.md'; p.parent.mkdir(parents=True)

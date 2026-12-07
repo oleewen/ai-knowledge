@@ -20,7 +20,7 @@ class WriteTests(ManifestFixture,unittest.TestCase):
         before=list(self.source.rglob('*'))
         plan=m.create_plan(self.source,data); plan.execute(dry_run=True)
         self.assertEqual(before,list(self.source.rglob('*')))
-        plan.execute(); path=self.source/'governance/evidence/EVID-000001.md'
+        plan.execute(); path=self.evidence_path(self.source)
         original=self.evidence().parse(path.read_text())
         m.update_plan(self.source,data['id'],{'review_status':'待复核','conclusion':'来源待重新核实'}).execute()
         now=self.evidence().parse(path.read_text())
@@ -41,28 +41,30 @@ class WriteTests(ManifestFixture,unittest.TestCase):
         newer=copy.deepcopy(data); newer['id']='EVID-000002'
         plan=m.create_plan(self.source,newer); self.origin.write_text('changed')
         with self.assertRaisesRegex(ValueError,'指纹'): plan.execute()
-        self.assertFalse((self.source/'governance/evidence/EVID-000002.md').exists())
+        self.assertFalse(self.evidence_path(self.source,'EVID-000002').exists())
 
-    def test_refresh_only_marks_affected_records_and_is_resumable(self):
+    def test_refresh_only_marks_affected_records_atomically(self):
         m=self.writer(); data=self.payload(); m.create_plan(self.source,data).execute()
         self.origin.write_text('new source version')
         plan=m.refresh_plan(self.source)
         from federation_write import operations
         with patch.object(operations,'apply_step',side_effect=OSError('disk')):
             with self.assertRaises(OSError): plan.execute()
-        operations.resume(plan.journal)
-        current=self.evidence().parse((self.source/'governance/evidence/EVID-000001.md').read_text())
+        self.assertIsNone(plan.journal)
+        plan.execute()
+        current=self.evidence().parse(self.evidence_path(self.source).read_text())
         self.assertEqual(current['review_status'],'待复核')
         self.assertEqual(current['sources'][0]['sha256'],data['sources'][0]['sha256'])
         self.assertEqual(self.destination.read_text(),'target')
 
-    def test_cli_check_incomplete_is_explicit_nonzero(self):
+    def test_cli_check_is_retired_skip_without_evidence_write(self):
         self.writer(); data=self.payload()
-        path=self.source/'governance/evidence/EVID-000001.md'; path.parent.mkdir(parents=True)
+        path=self.evidence_path(self.source); path.parent.mkdir(parents=True)
         path.write_text(self.evidence().render(data)); self.origin.write_text('changed')
         result=subprocess.run([sys.executable,'-B',str(TOOLS/'knowledge-evidence.py'),'check','--doc',str(self.source)],text=True,capture_output=True)
-        self.assertNotEqual(result.returncode,0)
-        self.assertEqual(json.loads(result.stdout)['status'],'INCOMPLETE')
+        self.assertEqual(result.returncode,0)
+        self.assertEqual(json.loads(result.stdout)['status'],'SKIP')
+        self.assertFalse(self.evidence_path(self.source,'EVID-000002').exists())
 
     def test_verified_commit_cannot_be_replaced_or_erased(self):
         m=self.writer(); data=self.payload(); repo=self.source.parent
@@ -84,12 +86,12 @@ class WriteTests(ManifestFixture,unittest.TestCase):
         with self.assertRaises(ValueError): m.update_plan(self.source,data['id'],changes)
         changes['sources']=[{'index':1,'inline_text':text}]
         m.update_plan(self.source,data['id'],changes).execute()
-        path=self.source/'governance/evidence/EVID-000001.md'
+        path=self.evidence_path(self.source)
         self.assertNotIn(text,path.read_text())
         self.assertEqual(m.check(self.source)['status'],'PASS')
         self.assertEqual(m.check(self.source)['records'][0]['audit']['sources'][0]['recovery_status'],'UNVERIFIED')
 
-    def test_create_resume_after_file_write_before_checkpoint(self):
+    def test_interrupted_journal_less_write_has_no_resume_handle(self):
         m=self.writer(); plan=m.create_plan(self.source,self.payload())
         from federation_write import operations
         original=operations.apply_step
@@ -98,12 +100,13 @@ class WriteTests(ManifestFixture,unittest.TestCase):
             raise OSError('interrupted after replace')
         with patch.object(operations,'apply_step',side_effect=interrupted):
             with self.assertRaises(OSError): plan.execute()
-        result=operations.resume(plan.journal)
-        self.assertEqual(result['state'],'complete')
+        self.assertIsNone(plan.journal)
+        with self.assertRaises(TypeError): operations.resume(plan.journal)
+        self.assertTrue(self.evidence_path(self.source).exists())
 
     def test_previous_target_mismatch_rejected_before_writing(self):
         m=self.writer(); data=self.payload(); m.create_plan(self.source,data).execute()
         data.update(id='EVID-000002',previous='EVID-000001',target_identity='other-chapter')
         with self.assertRaisesRegex(ValueError,'目标身份'):
             m.create_plan(self.source,data)
-        self.assertFalse((self.source/'governance/evidence/EVID-000002.md').exists())
+        self.assertFalse(self.evidence_path(self.source,'EVID-000002').exists())
