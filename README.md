@@ -98,10 +98,9 @@ curl -sL "https://raw.githubusercontent.com/oleewen/ai-knowledge/main/bootstrap.
 ├── solution/             # knowledge/、solutions/、adr/、system-slots/
 ├── system/               # knowledge/、analysis/、features/、requirements/、adr/、application-slots/
 ├── application/          # knowledge/、analysis/、features/、requirements/、adr/
-├── agent/                # knowledge/、references/、rules/、skills/、scripts/、hooks/
+├── agent/                # semantics/、layouts/、protocols/、rules/、skills/、scripts/、hooks/、specs/
 ├── .superpowers/         # 本地规格、计划、执行证据；Git 全局忽略
-├── .docsconfig           # 当前 DOC_DIR=company · KNOWLEDGE_TYPE=meta
-└── .githooks/pre-commit
+└── .docsconfig           # 当前 DOC_DIR=company · KNOWLEDGE_TYPE=meta
 ```
 
 四层的 overview 均位于 `knowledge/overview/`。会话材料统一位于工程根 `.superpowers/`，目录外不得引用其中具体文件；路径和迁移见 [会话材料契约](agent/layouts/documents/session-path.md)。`.docsconfig` 已被 Git 跟踪；配置约定见 [INDEX-GUIDE.md §1.2](INDEX-GUIDE.md#12-元信息)。
@@ -149,7 +148,7 @@ flowchart TD
 | 初始化脚本 | [bootstrap.sh](bootstrap.sh)、[agent/skills/docs-install/SKILL.md](agent/skills/docs-install/SKILL.md)、[agent/skills/agent-install/SKILL.md](agent/skills/agent-install/SKILL.md) |
 | 共享推进契约 | [agent/protocols/](agent/protocols/README.md) · [agent/layouts/](agent/layouts/README.md) |
 | 根索引完成基线 | [INDEX-GUIDE.md §6.3](INDEX-GUIDE.md#63-维护规则)（文内时间锚点） |
-| OKF / Skill 清单（25） | [docs-okf/SKILL.md](agent/skills/docs-okf/SKILL.md) · [agent/skills/README.md](agent/skills/README.md) |
+| OKF / Skill 清单（26） | [docs-okf/SKILL.md](agent/skills/docs-okf/SKILL.md) · [agent/skills/README.md](agent/skills/README.md) |
 
 ---
 
