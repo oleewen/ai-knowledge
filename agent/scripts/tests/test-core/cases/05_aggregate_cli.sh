@@ -65,7 +65,7 @@ assert_contains 'shared-config shared-io shared-runtime test-core' "$fixture/hel
 : >"$SUITE_TRACE"
 "$BASH" "$aggregate" --full >"$fixture/output"
 skill_suites=(docs-agent docs-upgrade docs-indexing sdx-analysis sdx-feature sdx-prd sdx-architect sdx-design sdx-test sdx-solution sdx-domains docs-archive docs-build docs-distill docs-merge docs-revise docs-simplify docs-tag)
-expected_full="$(printf '%s\n' "$expected_quick" | awk '1; /^docs-okf$/ { print "okf-index" }')"$'\ndocs-install\n'"$(printf '%s\n' "${skill_suites[@]}")"
+expected_full="$(printf '%s\n' "$expected_quick")"$'\ndocs-install\n'"$(printf '%s\n' "${skill_suites[@]}")"
 [[ "$(cat "$SUITE_TRACE")" == "$expected_full" ]] || fail 'full 套件集合或顺序改变'
 
 for selection in test-core agent/scripts/tests/test-core/run.sh; do

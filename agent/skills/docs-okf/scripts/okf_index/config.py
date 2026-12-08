@@ -1,4 +1,4 @@
-"""Resolve okf-index configuration from a repository ``.docsconfig`` file.
+"""Resolve docs-okf index configuration from a repository ``.docsconfig`` file.
 
 The parser is deliberately non-evaluating: it reads ``KEY=value`` lines and
 never sources the file as shell code. Path values that escape the repository
@@ -89,14 +89,14 @@ def _resolve_agent_tree(config_path: Path, agent_root: str, agent_dir: str) -> P
 
 def resolve_config(
     repo: Path,
-    doc_dir: Optional[str] = None,
+    docs_dir: Optional[str] = None,
     layer: Optional[str] = None,
 ) -> IndexConfig:
     """Resolve a repository's ``.docsconfig`` into an ``IndexConfig``.
 
-    ``repo`` is the repository root that owns ``.docsconfig``. ``doc_dir`` and
-    ``layer`` are the CLI overrides (``--doc-dir`` / ``--layer``) used to select
-    a sub-layer of a meta repository.
+    ``docs_dir`` is the optional CLI override (``--docs-dir``). Meta repositories
+    infer their logical layer from the final directory name; public callers do
+    not need to pass ``--layer``.
     """
     repo = Path(repo).expanduser().resolve()
     config_path = repo / ".docsconfig"
@@ -116,27 +116,29 @@ def resolve_config(
         config_path, values["AGENT_ROOT"], values["AGENT_DIR"]
     )
 
-    configured_doc_dir = values["DOC_DIR"]
-    _validate_doc_dir(configured_doc_dir)
+    configured_docs_dir = values["DOC_DIR"]
+    _validate_doc_dir(configured_docs_dir)
+    effective_docs_dir = docs_dir if docs_dir is not None else configured_docs_dir
+    _validate_doc_dir(effective_docs_dir)
 
     if knowledge_type == "meta":
-        if doc_dir is None or layer is None:
-            raise ConfigError("KNOWLEDGE_TYPE=meta 必须显式指定 --doc-dir 与 --layer")
-        effective_doc_dir = doc_dir
-        effective_layer = layer
+        inferred = Path(effective_docs_dir).name
+        if inferred not in LAYERS:
+            raise ConfigError("meta docs-dir 末级目录必须是 application/system/solution/company")
+        if layer is not None and layer != inferred:
+            raise ConfigError("--layer 与 docs-dir 推断的逻辑层冲突")
+        effective_layer = inferred
     else:
         if layer is not None and layer != knowledge_type:
             raise ConfigError("--layer 与 KNOWLEDGE_TYPE=%s 冲突" % knowledge_type)
-        effective_doc_dir = doc_dir if doc_dir is not None else configured_doc_dir
-        effective_layer = layer or knowledge_type
+        effective_layer = knowledge_type
 
     if effective_layer not in LAYERS:
         raise ConfigError("非法逻辑层: %s" % effective_layer)
 
-    _validate_doc_dir(effective_doc_dir)
-    doc_root = (repo / effective_doc_dir).resolve()
+    doc_root = (repo / effective_docs_dir).resolve()
     if not _contained(doc_root, repo):
-        raise ConfigError("DOC_DIR 越出仓库: %s" % effective_doc_dir)
+        raise ConfigError("DOCS_DIR 越出仓库: %s" % effective_docs_dir)
 
     index_dir = doc_root / _INDEX_DIR_NAME
     return IndexConfig(

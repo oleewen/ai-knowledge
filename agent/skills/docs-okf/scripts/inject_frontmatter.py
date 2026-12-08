@@ -116,8 +116,8 @@ def iter_markdown_files(bundle_root: Path) -> Iterator[Path]:
     return okf_lib.iter_bundle_markdown_files(bundle_root)
 
 
-def run_inject(bundle: str, dry_run: bool = False) -> Tuple[int, int, int]:
-    bundle_root = okf_lib.resolve_bundle_root(_repo_root() / bundle)
+def run_inject(docs_dir: str, dry_run: bool = False) -> Tuple[int, int, int]:
+    bundle_root = okf_lib.resolve_bundle_root(_repo_root() / docs_dir)
     if not bundle_root.is_dir():
         raise SystemExit(f"bundle 不存在: {bundle_root}")
 
@@ -148,14 +148,14 @@ def run_inject(bundle: str, dry_run: bool = False) -> Tuple[int, int, int]:
 def main() -> None:
     parser = argparse.ArgumentParser(description="为 bundle 治理 Markdown 注入 OKF frontmatter")
     parser.add_argument(
-        "--bundle",
+        "--docs-dir",
         required=True,
-        help="bundle 路径（相对仓库根，如 application）",
+        help="文档目录（相对仓库根，如 application）",
     )
     parser.add_argument("--dry-run", action="store_true", help="仅打印将注入的文件")
     args = parser.parse_args()
     try:
-        injected, skipped, unchanged = run_inject(args.bundle, dry_run=args.dry_run)
+        injected, skipped, unchanged = run_inject(args.docs_dir, dry_run=args.dry_run)
     except ValueError as exc:
         parser.exit(1, f"error: {exc}\n")
     print(f"done: injected={injected} skipped={skipped} unchanged={unchanged}")

@@ -56,9 +56,16 @@ printf '%s\\0' "$CONFIG_OWNER_ROOT" "$(docsconfig_doc_abs)" "$KNOWLEDGE_TYPE" "$
     repo = Path(repo).resolve()
     if kind not in LAYERS | {'meta'}:
         raise ValueError('KNOWLEDGE_TYPE 非法或缺失')
-    if kind == 'meta' and (not bundle or not layer):
-        raise ValueError('元库必须显式指定 --layer 与 --bundle')
-    if kind != 'meta' and layer and layer != kind:
+    if kind == 'meta':
+        if not bundle:
+            raise ValueError('元库必须显式指定 --docs-dir')
+        inferred = Path(bundle).name
+        if inferred not in LAYERS:
+            raise ValueError('元库 docs-dir 末级目录必须是 application/system/solution/company')
+        if layer and layer != inferred:
+            raise ValueError('--layer 与 docs-dir 推断的逻辑层冲突')
+        layer = inferred
+    elif layer and layer != kind:
         raise ValueError('--layer 与 .docsconfig 逻辑层冲突')
     layer = layer or kind
     if layer not in LAYERS:

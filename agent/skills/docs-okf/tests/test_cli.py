@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import shlex
 from pathlib import Path
 import sqlite3
 import sys
@@ -160,6 +161,14 @@ class CliParserTests(unittest.TestCase):
     def test_unknown_command_exits_2(self) -> None:
         code, _stdout, _stderr = _invoke(["not-a-command"])
         self.assertEqual(code, 2)
+
+    def test_docs_dir_replaces_doc_dir_and_layer(self) -> None:
+        code, stdout, stderr = _invoke(["build", "--help"])
+        self.assertEqual(code, 0)
+        text = stdout + stderr
+        self.assertIn("--docs-dir", text)
+        self.assertNotIn("--doc-dir", text)
+        self.assertNotIn("--layer", text)
 
     def test_direction_default_is_documented_as_both(self) -> None:
         code, stdout, stderr = _invoke(["neighbors", "--help"])
@@ -410,8 +419,8 @@ class CliValidateTests(unittest.TestCase):
         else:
             os.environ["OKF_VALIDATE_PY"] = self._old_official
 
-    def _write_local(self, exit_code: int) -> None:
-        path = (
+    def _local_script(self) -> Path:
+        return (
             self.doc_root
             / "agents"
             / "skills"
@@ -419,6 +428,9 @@ class CliValidateTests(unittest.TestCase):
             / "scripts"
             / "okf-validate.sh"
         )
+
+    def _write_local(self, exit_code: int) -> None:
+        path = self._local_script()
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("#!/usr/bin/env bash\nexit %d\n" % exit_code, encoding="utf-8")
         path.chmod(0o755)
@@ -430,6 +442,31 @@ class CliValidateTests(unittest.TestCase):
             encoding="utf-8",
         )
         return path
+
+    def test_validate_forwards_consumer_root_to_local(self) -> None:
+        args_file = self.base / "consumer-args.txt"
+        local = self._local_script()
+        local.parent.mkdir(parents=True, exist_ok=True)
+        local.write_text(
+            "#!/bin/sh\n"
+            "printf '%%s\n' \"$@\" > %s\n"
+            "exit 0\n" % shlex.quote(str(args_file)),
+            encoding="utf-8",
+        )
+        local.chmod(0o755)
+        validator = self._write_validator({"errors": [], "warnings": []}, 0)
+        code, stdout, _stderr = _invoke([
+            "validate",
+            "--repo", str(self.repo),
+            "--consumer-root", "consumer-a",
+            "--official-validator", str(validator),
+            "--json",
+        ])
+        self.assertEqual(code, 0, stdout)
+        self.assertEqual(
+            args_file.read_text(encoding="utf-8").splitlines(),
+            ["--docs-dir", "docs", "--consumer-root", "consumer-a"],
+        )
 
     def test_validate_official_error_exits_1_even_if_process_exits_0(self) -> None:
         self._write_local(0)

@@ -23,7 +23,7 @@ source "$RESOLVE_SCRIPT"
   cd "$PROJECT_DIR"
   resolve_okf_paths
 
-  [[ "$OKF_BUNDLE" == "docs" ]] || fail "OKF_BUNDLE 应为 docs，得: $OKF_BUNDLE"
+  [[ "$OKF_DOCS_DIR" == "docs" ]] || fail "OKF_DOCS_DIR 应为 docs，得: $OKF_DOCS_DIR"
   repo_abs="$(docsconfig_repo_abs)"
   [[ "$(cd "$repo_abs" && pwd -P)" == "$(cd "$PROJECT_DIR" && pwd -P)" ]] || fail "仓库路径错误: $repo_abs (expected $PROJECT_DIR)"
   [[ "$DOC_DIR" == "docs" ]] || fail "DOC_DIR 错误: $DOC_DIR"

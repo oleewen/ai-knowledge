@@ -9,8 +9,8 @@ trap 'rm -rf "$TMP"' EXIT
 mkdir -p "$TMP/repo/.agents/skills/docs-okf/scripts"
 cp "$ROOT/agent/skills/docs-okf/scripts/resolve-okf-paths.sh" \
   "$TMP/repo/.agents/skills/docs-okf/scripts/resolve-okf-paths.sh"
-cp "$ROOT/agent/skills/docs-okf/scripts/okf-indexing.sh" \
-  "$TMP/repo/.agents/skills/docs-okf/scripts/okf-indexing.sh"
+cp "$ROOT/agent/skills/docs-okf/scripts/okf-refresh.sh" \
+  "$TMP/repo/.agents/skills/docs-okf/scripts/okf-refresh.sh"
 cp "$ROOT/agent/skills/docs-okf/scripts/okf-validate.sh" \
   "$TMP/repo/.agents/skills/docs-okf/scripts/okf-validate.sh"
 cp "$ROOT/agent/skills/docs-okf/scripts/"*.py \
@@ -35,7 +35,7 @@ printf 'WORK_SPACE=%s\n' "$TMP" >"$TMP/repo/.agents/configs"
 
 mkdir -p "$TMP/repo/application/knowledge/business"
 
-OKF_SH="$TMP/repo/application/.agents/skills/docs-okf/scripts/okf-indexing.sh"
+OKF_SH="$TMP/repo/application/.agents/skills/docs-okf/scripts/okf-refresh.sh"
 output="$(cd "$TMP/repo" && "${BASH:-$(command -v bash)}" "$OKF_SH" --dry-run)"
 printf '%s\n' "$output"
 

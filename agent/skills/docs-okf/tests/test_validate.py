@@ -117,7 +117,27 @@ class ValidationAdapterTests(unittest.TestCase):
         self.assertTrue(result["errors"])
         self.assertIn("local-failed", "\n".join(result["errors"]) + result["message"])
         recorded = args_file.read_text(encoding="utf-8").splitlines()
-        self.assertEqual(recorded, ["--bundle", "application", "--layer", "application"])
+        self.assertEqual(recorded, ["--docs-dir", "application"])
+
+    def test_local_forwards_consumer_roots(self) -> None:
+        args_file = self.repo / "consumer-args.txt"
+        self._write_local(
+            "#!/usr/bin/env bash\n"
+            "printf '%%s\n' \"$@\" > %s\n"
+            "exit 0\n" % shlex.quote(str(args_file))
+        )
+
+        result = run_local(self.config, consumer_roots=["consumer-a", "consumer-b"])
+
+        self.assertTrue(result["ok"], result)
+        self.assertEqual(
+            args_file.read_text(encoding="utf-8").splitlines(),
+            [
+                "--docs-dir", "application",
+                "--consumer-root", "consumer-a",
+                "--consumer-root", "consumer-b",
+            ],
+        )
 
     def test_local_zero_stays_success(self) -> None:
         self._write_local("#!/usr/bin/env bash\nprintf 'warning: ignored\\n'\nexit 0\n")

@@ -52,14 +52,13 @@ class ConfigResolutionTests(unittest.TestCase):
         with self.assertRaises(ConfigError):
             resolve_config(self.repo)
 
-    def test_meta_requires_doc_dir_and_layer(self) -> None:
+    def test_meta_infers_layer_from_docs_dir_without_layer(self) -> None:
         _write_config(self.repo, _base_config(self.repo, "meta", "company"))
-        with self.assertRaises(ConfigError):
-            resolve_config(self.repo)
-        with self.assertRaises(ConfigError):
-            resolve_config(self.repo, doc_dir="application")
-        with self.assertRaises(ConfigError):
-            resolve_config(self.repo, layer="application")
+        cfg = resolve_config(self.repo)
+        self.assertEqual(cfg.knowledge_type, "meta")
+        self.assertEqual(cfg.layer, "company")
+        cfg = resolve_config(self.repo, docs_dir="application")
+        self.assertEqual(cfg.layer, "application")
 
     def test_installed_target_defaults_layer(self) -> None:
         _write_config(self.repo, _base_config(self.repo, "system", "system"))
@@ -69,9 +68,9 @@ class ConfigResolutionTests(unittest.TestCase):
         self.assertEqual(cfg.layer, "system")
         self.assertEqual(cfg.doc_root, (self.repo / "system").resolve())
 
-    def test_meta_sublayer_resolves(self) -> None:
+    def test_meta_sublayer_resolves_without_layer(self) -> None:
         _write_config(self.repo, _base_config(self.repo, "meta", "company"))
-        cfg = resolve_config(self.repo, doc_dir="application", layer="application")
+        cfg = resolve_config(self.repo, docs_dir="application")
         self.assertEqual(cfg.knowledge_type, "meta")
         self.assertEqual(cfg.layer, "application")
         self.assertEqual(cfg.doc_root, (self.repo / "application").resolve())
@@ -81,10 +80,10 @@ class ConfigResolutionTests(unittest.TestCase):
         with self.assertRaises(ConfigError):
             resolve_config(self.repo, layer="system")
 
-    def test_invalid_layer_raises(self) -> None:
+    def test_nonlayer_meta_docs_dir_raises(self) -> None:
         _write_config(self.repo, _base_config(self.repo, "meta", "company"))
         with self.assertRaises(ConfigError):
-            resolve_config(self.repo, doc_dir="application", layer="nonsense")
+            resolve_config(self.repo, docs_dir="docs/archive")
 
     def test_doc_dir_escape_raises(self) -> None:
         _write_config(self.repo, _base_config(self.repo, "application", "../outside"))

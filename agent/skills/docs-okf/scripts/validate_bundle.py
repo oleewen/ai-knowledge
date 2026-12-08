@@ -284,16 +284,16 @@ def _repo_root() -> Path:
     return okf_lib.find_repo_root(Path(__file__).resolve())
 
 
-def _bundle_root(repo: Path, bundle: str) -> Path:
-    return okf_lib.resolve_bundle_root(repo / bundle)
+def _docs_root(repo: Path, docs_dir: str) -> Path:
+    return okf_lib.resolve_bundle_root(repo / docs_dir)
 
 
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="OKF v1 bundle 校验")
     parser.add_argument(
-        "--bundle",
+        "--docs-dir",
         required=True,
-        help="bundle 目录名（相对仓库根），如 application / system / company",
+        help="文档目录（相对仓库根），如 application / system / company",
     )
     parser.add_argument(
         "--repo",
@@ -301,25 +301,25 @@ def main(argv: Optional[List[str]] = None) -> int:
         help="仓库根目录（默认：脚本上两级）",
     )
     parser.add_argument("--consumer-root",action="append",default=[])
-    parser.add_argument("--layer", help="元库必须显式选择逻辑层")
+    parser.add_argument("--layer", help="可选内部逻辑层覆盖；公开入口不暴露")
     args = parser.parse_args(argv)
 
     repo = Path(args.repo).absolute() if args.repo else _repo_root()
     try:
-        bundle_root = _bundle_root(repo, args.bundle)
+        docs_root = _docs_root(repo, args.docs_dir)
     except ValueError as exc:
         parser.exit(1, f"error: {exc}\n")
-    if not bundle_root.is_dir():
-        print(f"[ERROR] bundle 不存在: {bundle_root}", file=sys.stderr)
+    if not docs_root.is_dir():
+        print(f"[ERROR] docs-dir 不存在: {docs_root}", file=sys.stderr)
         return 1
 
     print("=== OKF v1 bundle 校验 ===")
     print(f"仓库路径: {repo}")
-    print(f"BUNDLE:    {args.bundle}")
-    print(f"BUNDLE_ROOT: {bundle_root}")
+    print(f"DOCS_DIR:  {args.docs_dir}")
+    print(f"DOCS_ROOT: {docs_root}")
     print("")
 
-    result = validate(repo, args.bundle, args.layer, consumers=args.consumer_root)
+    result = validate(repo, args.docs_dir, args.layer, consumers=args.consumer_root)
     print(render(result))
     return 1 if result['summary']['FAIL'] else 0
 

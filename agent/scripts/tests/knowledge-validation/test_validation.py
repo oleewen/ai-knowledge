@@ -113,11 +113,13 @@ class ValidationTests(unittest.TestCase):
     def test_missing_config_is_json_failure(self):
         self.assertTrue(self.has(self.run_cli(cwd=self.base), 'context', 'FAIL'))
 
-    def test_meta_requires_both_parameters(self):
-        self.config('meta'); self.valid()
-        for args in [(), ('--layer','company'), ('--bundle','custom/docs')]:
-            self.assertTrue(self.has(self.run_cli(*args), 'context', 'FAIL'))
-        self.assertFalse(self.has(self.run_cli('--layer','company','--bundle','custom/docs'), 'context','FAIL'))
+    def test_meta_infers_layer_from_docs_dir(self):
+        self.config('meta')
+        self.assertTrue(self.has(self.run_cli(), 'context', 'FAIL'))
+        company = self.repo/'custom/company/knowledge/business/VC-A'
+        company.mkdir(parents=True)
+        (company/'VC-A.md').write_text(entity())
+        self.assertFalse(self.has(self.run_cli('--bundle','custom/company'), 'context','FAIL'))
 
     def test_missing_or_wrong_type_and_id_are_not_skipped(self):
         for change in [('type: Value Chain\n',''), ('type: Value Chain','type: typo'), ('id: VC-A\n','')]:
@@ -234,7 +236,7 @@ class ValidationTests(unittest.TestCase):
     def test_legacy_okf_entry_runs_shared_checks(self):
         (self.doc/'agents').symlink_to(ROOT/'agent',target_is_directory=True)
         self.put('knowledge/business/VC-A/VC-A.md',entity().replace('type: Value Chain','type: typo'))
-        result=subprocess.run([BASH,str(ROOT/'agent/skills/docs-okf/scripts/okf-validate.sh'),'--bundle','custom/docs'],cwd=self.repo,text=True,capture_output=True)
+        result=subprocess.run([BASH,str(ROOT/'agent/skills/docs-okf/scripts/okf-validate.sh'),'--docs-dir','custom/docs'],cwd=self.repo,text=True,capture_output=True)
         self.assertNotEqual(result.returncode,0,result.stdout)
         self.assertIn('structure.profile',result.stdout+result.stderr)
 
@@ -516,7 +518,7 @@ Test.
         self.config('meta'); self.valid()
         (self.doc/'agents').symlink_to(ROOT/'agent',target_is_directory=True)
         before={str(p):p.read_bytes() for p in self.doc.rglob('*.md')}
-        result=subprocess.run([BASH,str(ROOT/'agent/skills/docs-okf/scripts/okf-indexing.sh'),'--bundle','custom/docs'],cwd=self.repo,text=True,capture_output=True)
+        result=subprocess.run([BASH,str(ROOT/'agent/skills/docs-okf/scripts/okf-refresh.sh'),'--docs-dir','custom/docs'],cwd=self.repo,text=True,capture_output=True)
         self.assertNotEqual(result.returncode,0)
         self.assertEqual(before,{str(p):p.read_bytes() for p in self.doc.rglob('*.md')})
         self.assertFalse((self.doc/'index.md').exists())

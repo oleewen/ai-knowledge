@@ -1,4 +1,4 @@
-"""okf-index: file-level OKF validation and SQLite index/query entrypoint."""
+"""docs-okf index adapter: file-level OKF classification and SQLite index/query."""
 
 from okf_index.config import ConfigError, IndexConfig, resolve_config  # noqa: F401
 

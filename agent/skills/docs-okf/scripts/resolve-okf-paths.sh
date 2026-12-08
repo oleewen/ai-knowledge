@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# resolve-okf-paths.sh — 从当前工程的 .docsconfig 解析 OKF bundle 与脚本路径
+# resolve-okf-paths.sh — 从当前工程的 .docsconfig 解析 docs 目录与脚本路径
 # Usage: source .../resolve-okf-paths.sh && resolve_okf_paths
 set -euo pipefail
 
@@ -28,43 +28,66 @@ resolve_okf_paths() {
   fi
 
   if [[ -z "${AGENT_DIR:-}" ]]; then
-    docsconfig_bootstrap_fail "[okf] .docsconfig 缺少 AGENT_DIR。OKF 脚本依赖 {DOC_DIR}/{AGENT_DIR}/skills/docs-okf/；请 docs-install --scope=config 补齐。"
+    docsconfig_bootstrap_fail "[okf] .docsconfig 缺少 AGENT_DIR。OKF 脚本依赖 {DOCS_DIR}/{AGENT_DIR}/skills/docs-okf/；请 docs-install --scope=config 补齐。"
   fi
 
   docsconfig_validate_knowledge_type "$KNOWLEDGE_TYPE" || exit 1
 
   doc_abs="$(docsconfig_doc_abs)"
-  OKF_BUNDLE="$DOC_DIR"
-  # 脚本树：doc_abs/AGENT_DIR（即 {DOC_DIR}/{AGENT_DIR}，通常为软链 .agents）
+  OKF_DOCS_DIR="$DOC_DIR"
+  # 脚本树始终来自配置的 DOC_DIR，而不是可覆盖的 --docs-dir。
   OKF_AGENT_TREE="${doc_abs%/}/${AGENT_DIR}"
   OKF_SCRIPTS="${OKF_AGENT_TREE}/skills/docs-okf/scripts"
 }
 
-# CLI 两种写法均须非空，避免 --bundle= 意外扫描整个仓库。
-okf_require_bundle_value() {
-  if [[ -z "${1:-}" || "$1" == -* ]]; then
-    printf '[okf] 缺少 --bundle 参数值\n' >&2
+# --docs-dir 必须是非空、仓库相对的目录字面量。
+okf_require_docs_dir_value() {
+  local value="${1:-}"
+  if [[ -z "$value" || "$value" == -* || "$value" == /* || "$value" == "~"* || "$value" == *".."* ]]; then
+    printf '[okf] 缺少或非法 --docs-dir: %s\n' "$value" >&2
     exit 1
   fi
 }
 
-# 默认与覆盖共享一个路径规则；脚本树始终来自配置。
+# 默认 DOCS_DIR 取 .docsconfig 的 DOC_DIR；--docs-dir 仅覆盖目标文档目录。
 resolve_okf_target() {
-  local requested="${1:-}" target_abs default_abs
+  local requested="${1:-}" target_abs default_abs repo_real
   resolve_okf_paths
   repo_abs="$(docsconfig_repo_abs)"
-  BUNDLE="${requested:-$OKF_BUNDLE}"
-  while [[ "$BUNDLE" != / && "$BUNDLE" == */ ]]; do
-    BUNDLE="${BUNDLE%/}"
+  DOCS_DIR="${requested:-$OKF_DOCS_DIR}"
+  okf_require_docs_dir_value "$DOCS_DIR"
+  while [[ "$DOCS_DIR" != / && "$DOCS_DIR" == */ ]]; do
+    DOCS_DIR="${DOCS_DIR%/}"
   done
-  if ! target_abs="$(cd "$repo_abs" && cd "$BUNDLE" && pwd -P)"; then
-    printf '[okf] bundle 不存在: %s\n' "$BUNDLE" >&2
+  if [[ "$KNOWLEDGE_TYPE" == meta ]]; then
+    case "${DOCS_DIR##*/}" in
+      application|system|solution|company) ;;
+      *)
+        printf '[okf] meta docs-dir 末级目录必须是 application/system/solution/company: %s\n' "$DOCS_DIR" >&2
+        exit 1
+        ;;
+    esac
+  fi
+  repo_real="$(cd "$repo_abs" && pwd -P)"
+  if ! target_abs="$(cd "$repo_real" && cd "$DOCS_DIR" && pwd -P)"; then
+    printf '[okf] docs-dir 不存在: %s\n' "$DOCS_DIR" >&2
+    exit 1
+  fi
+  case "$target_abs" in
+    "$repo_real"/*) ;;
+    *)
+      printf '[okf] docs-dir 越出仓库: %s\n' "$DOCS_DIR" >&2
+      exit 1
+      ;;
+  esac
+  if [[ "$target_abs" == "$repo_real" ]]; then
+    printf '[okf] docs-dir 不能是仓库根: %s\n' "$DOCS_DIR" >&2
     exit 1
   fi
   default_abs="$(docsconfig_doc_abs)"
   default_abs="$(cd "$default_abs" && pwd -P)"
   if [[ "$target_abs" != "$default_abs" ]]; then
-    printf '[okf] bundle 覆盖: %s\n' "$BUNDLE" >&2
+    printf '[okf] docs-dir 覆盖: %s\n' "$DOCS_DIR" >&2
   fi
   OKF_DIR="${OKF_SCRIPTS:?}"
   if [[ ! -d "$OKF_DIR" ]]; then

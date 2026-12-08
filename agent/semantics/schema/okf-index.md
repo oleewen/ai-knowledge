@@ -1,19 +1,19 @@
 ---
 type: Knowledge Governance
 title: OKF 文件级索引规范
-description: okf-index 的文件分类、SQLite 索引、实体图、校验、trust-v2 与查询契约。
-tags: [okf-index, governance, shared-spec]
+description: docs-okf 的文件分类、SQLite 索引、实体图、校验、trust-v2 与查询契约。
+tags: [docs-okf, governance, shared-spec]
 timestamp: "2026-12-06T00:00:00+08:00"
 ---
 <!-- markdownlint-disable-next-line MD025 -->
 # OKF 文件级索引规范
 
-> **职责**：`okf-index` 的文件分类、SQLite schema、节点身份、图查询、校验门禁、信任分、检索排序与命令契约唯一真源。
+> **职责**：`docs-okf` 索引能力的文件分类、SQLite schema、节点身份、图查询、校验门禁、信任分、检索排序与命令契约唯一真源。
 > **边界**：九字段 Profile 与文件分型语义见 [OKF 共享规范](okf.md)；关系动词见 [关系模型](relations.md)；联邦登记见 [引用规范](../linking/federation.md)；统一校验见 [知识统一校验契约](../quality/validation.md)。本规范不生成 OKF bundle，也不替代这些语义真源。
 
 ## 1. 产物与边界
 
-`okf-index` 构建**可重建的派生索引**。Markdown 是事实源，SQLite 只服务检索、实体查询、邻域与路径查询。索引固定写入：
+`docs-okf` 的内部 `okf-index` 入口构建**可重建的派生索引**。Markdown 是事实源，SQLite 只服务检索、实体查询、邻域与路径查询。索引固定写入：
 
 ```text
 {DOC_DIR}/.knowledge-index/knowledge.sqlite3
@@ -21,7 +21,7 @@ timestamp: "2026-12-06T00:00:00+08:00"
 
 `.knowledge-index/.gitignore` 固定为 `*`，目录不进入版本控制。构建先写同目录临时库，校验必需表且文档数非零后原子替换；失败保留旧索引。
 
-本技能**不生成** OKF bundle、`index.md`、`log.md`、`viz.html`、bundle 元数据或目录入口专用产物。需要 bundle refresh / validate 时路由到 [docs-okf](../../skills/docs-okf/SKILL.md)；九章索引路由到 [docs-indexing](../../skills/docs-indexing/SKILL.md)。
+本能力**不生成** OKF bundle、`index.md`、`log.md`、`viz.html`、bundle 元数据或目录入口专用产物。refresh / validate 与索引查询统一由 [docs-okf](../../skills/docs-okf/SKILL.md) 承载；九章索引路由到 [docs-indexing](../../skills/docs-indexing/SKILL.md)。
 
 ## 2. 文件分类
 
@@ -114,6 +114,8 @@ timestamp: "2026-12-06T00:00:00+08:00"
 | `neighbors` | 查询 1–3 跳入边、出边或双向邻域 |
 | `path` | 查询两个身份之间的正向显式路径 |
 | `stats` | 报告 documents、concepts、entities、edges 计数 |
-| `validate` | 运行本地与官方校验 |
+| `validate` | 运行本地与官方校验；对外由 docs-okf 承载 |
 
-trust 是 `search` / `entity` 结果字段，不是独立命令。选项、默认值和适用命令见 [parameters.md](../../skills/okf-index/references/parameters.md)；执行主线见 [workflow.md](../../skills/okf-index/references/workflow.md)；失败停点见 [gates.md](../../skills/okf-index/references/gates.md)。`--json` 输出一个稳定 JSON 对象且不含 ANSI 控制码。
+docs-dir 默认取 `.docsconfig` 的 `DOC_DIR`；可选 `--docs-dir` 必须是仓库相对路径。`KNOWLEDGE_TYPE=meta` 不要求 `--layer`，逻辑层取 docs-dir 末级目录名并限定为四个合法层。不支持 `BUNDLE`、`DOCS_DIR` 等环境变量覆盖。
+
+trust 是 `search` / `entity` 结果字段，不是独立命令。选项、默认值和适用命令见 [parameters.md](../../skills/docs-okf/references/parameters.md)；执行主线见 [workflow.md](../../skills/docs-okf/references/workflow.md)；失败停点见 [gates.md](../../skills/docs-okf/references/gates.md)。`--json` 输出一个稳定 JSON 对象且不含 ANSI 控制码。

@@ -1,0 +1,30 @@
+# docs-okf 参数
+
+> CLI / 会话参数 SSOT。主线见 [workflow.md](workflow.md)；授权见 [gates.md](gates.md)。
+
+## 模式与内部命令
+
+对外模式：`refresh` / `validate` / `build` / `search` / `entity` / `neighbors` / `path` / `stats`。
+
+内部入口：`scripts/okf-index`。它不是独立 Skill，也不创建 `/okf-index` 命令。
+
+## 选项
+
+| 参数 | 规则 |
+| --- | --- |
+| `--repo` | 索引命令；`.docsconfig` 所在仓库根，默认当前目录 |
+| `--docs-dir` | 文档目录，默认取 `.docsconfig` 的 `DOC_DIR`；必须为仓库相对路径 |
+| `--json` | 输出一个稳定 JSON 对象，STDOUT 不含 ANSI 控制码 |
+| `--limit` | `search`；默认 10 |
+| `--full` | `search`；返回完整正文而非约 160 字片段 |
+| `--depth` | `neighbors` / `path`；范围 1–3，默认 1 |
+| `--direction` | `neighbors`；取 `in` / `out` / `both`，默认 `both` |
+| `--type` | `search`；按文档 `type` 过滤 |
+| `--tag` | `search`；按 tag 过滤 |
+| `--official-validator` | 仅 `validate`；官方 OKF validator 路径 |
+| `--consumer-root` | `refresh` / 本地 validate；可重复，追加消费声明扫描根 |
+| `--dry-run` | 仅 `refresh`；只打印命令，不写盘 |
+
+`--doc-dir`、`--bundle`、`--layer` 不作为公开参数。内部共享校验函数可能接受 `layer`，但由 docs-dir 或 `KNOWLEDGE_TYPE` 解析。
+
+CLI 用 Python 入口；本地 docs-okf 校验需要 Bash 5+。索引产物固定为 `{DOC_DIR}/.knowledge-index/knowledge.sqlite3`。

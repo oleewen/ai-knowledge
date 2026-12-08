@@ -34,6 +34,7 @@ class EntrypointTests(unittest.TestCase):
         (self.default / ".agents").symlink_to(ROOT / "agent", target_is_directory=True)
         self.env = os.environ.copy()
         self.env.pop("BUNDLE", None)
+        self.env.pop("DOCS_DIR", None)
         self.env.pop("DOCS_OKF_REPO_ABS", None)
         self.env["PYTHONDONTWRITEBYTECODE"] = "1"
         self.bash = os.environ.get("BASH") or shutil.which("bash") or "/bin/bash"
@@ -73,38 +74,42 @@ class EntrypointTests(unittest.TestCase):
         self.assertFalse((bundle / "index.md").exists())
         self.assertFalse((bundle / "viz.html").exists())
 
-    def test_refresh_cli_nested_bundle_runs_without_artifacts(self):
+    def test_refresh_cli_nested_docs_dir_runs_without_artifacts(self):
         target = self.make_bundle("nested/alternate bundle")
-        result = self.run_entry("okf-indexing.sh", "--bundle", "nested/alternate bundle/")
+        result = self.run_entry("okf-refresh.sh", "--docs-dir", "nested/alternate bundle/")
         self.assert_success(result)
         self.assert_no_artifacts(target)
         self.assertFalse((self.project / "alternate bundle").exists())
-        self.assert_success(self.run_entry("okf-validate.sh", "--bundle", str(target)))
+        self.assert_success(self.run_entry("okf-validate.sh", "--docs-dir", "nested/alternate bundle"))
 
-    def test_refresh_absolute_bundle_runs_without_artifacts(self):
+    def test_refresh_rejects_absolute_docs_dir(self):
         target = self.make_bundle("nested/absolute")
-        self.assert_success(self.run_entry("okf-indexing.sh", f"--bundle={target}/"))
-        self.assert_no_artifacts(target)
+        before = self.snapshot()
+        result = self.run_entry("okf-refresh.sh", f"--docs-dir={target}/")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(before, self.snapshot())
 
-    def test_env_override_keeps_bundle_without_artifacts(self):
+    def test_environment_overrides_are_ignored(self):
         target = self.make_bundle("nested/from-env")
-        env = dict(self.env, BUNDLE="nested/from-env/")
-        self.assert_success(self.run_entry("okf-indexing.sh", env=env))
+        default_before = self.snapshot()
+        env = dict(self.env, BUNDLE="nested/from-env/", DOCS_DIR="nested/from-env/")
+        self.assert_success(self.run_entry("okf-refresh.sh", env=env))
         self.assert_no_artifacts(target)
+        self.assert_no_artifacts(self.default)
+        self.assertEqual(default_before, self.snapshot())
 
-    def test_cli_overrides_env_and_dry_run_has_no_writes(self):
+    def test_cli_docs_dir_and_dry_run_has_no_writes(self):
         self.make_bundle("nested/preview bundle")
         before = self.snapshot()
         result = self.run_entry(
-            "okf-indexing.sh", "--bundle=nested/preview bundle", "--dry-run",
-            env=dict(self.env, BUNDLE="missing-env-target"),
+            "okf-refresh.sh", "--docs-dir=nested/preview bundle", "--dry-run",
         )
         self.assert_success(result)
         commands = [shlex.split(line[4:]) for line in result.stdout.splitlines()
                     if line.startswith(">>> ")]
         self.assertTrue(commands)
         for command in commands:
-            self.assertEqual(command[command.index("--bundle") + 1], "nested/preview bundle")
+            self.assertEqual(command[command.index("--docs-dir") + 1], "nested/preview bundle")
         joined = [" ".join(command) for command in commands]
         self.assertFalse(any("generate_index.py" in command for command in joined))
         self.assertFalse(any("visualize.py" in command for command in joined))
@@ -115,15 +120,15 @@ class EntrypointTests(unittest.TestCase):
 
     def test_empty_bundle_rejected_without_writes(self):
         before = self.snapshot()
-        for script in ("okf-indexing.sh", "okf-validate.sh"):
-            for args in (("--bundle=",), ("--bundle", ""), ("--bundle",), ("--bundle", "--dry-run")):
+        for script in ("okf-refresh.sh", "okf-validate.sh"):
+            for args in (("--docs-dir=",), ("--docs-dir", ""), ("--docs-dir",), ("--docs-dir", "--dry-run")):
                 with self.subTest(script=script, args=args):
                     result = self.run_entry(script, *args)
                     self.assertNotEqual(result.returncode, 0)
                     self.assertEqual(before, self.snapshot())
 
     def test_refresh_does_not_create_artifacts_and_validate_is_read_only(self):
-        self.assert_success(self.run_entry("okf-indexing.sh"))
+        self.assert_success(self.run_entry("okf-refresh.sh"))
         self.assert_no_artifacts(self.default)
         before = self.snapshot()
         self.assert_success(self.run_entry("okf-validate.sh"))
@@ -132,17 +137,17 @@ class EntrypointTests(unittest.TestCase):
     def test_validation_error_stops_remaining_refresh_steps(self):
         entity = self.default / "knowledge/business/VC-EXAMPLE/VC-EXAMPLE.md"
         entity.write_text("# 没有 frontmatter 的实体\n", encoding="utf-8")
-        result = self.run_entry("okf-indexing.sh")
+        result = self.run_entry("okf-refresh.sh")
         self.assertNotEqual(result.returncode, 0)
         self.assertNotIn("=== validate-viz-index ===", result.stdout)
         self.assertNotIn("okf-refresh 完成", result.stdout)
 
-    def test_ordinary_bundle_alias_still_refreshes_and_validates(self):
+    def test_ordinary_docs_dir_alias_still_refreshes_and_validates(self):
         target = self.make_bundle("ordinary/specs")
         alias = self.project / "ordinary-alias"
         alias.symlink_to(target, target_is_directory=True)
-        self.assert_success(self.run_entry("okf-indexing.sh", "--bundle", str(alias)))
-        self.assert_success(self.run_entry("okf-validate.sh", "--bundle", str(alias)))
+        self.assert_success(self.run_entry("okf-refresh.sh", "--docs-dir", "ordinary-alias"))
+        self.assert_success(self.run_entry("okf-validate.sh", "--docs-dir", "ordinary-alias"))
         self.assert_no_artifacts(target)
 
     def test_validation_ignores_governance_profile_document(self):
@@ -157,14 +162,14 @@ class EntrypointTests(unittest.TestCase):
         self.assertNotIn("governance/profile.md", combined)
         self.assertNotIn("context.adoption", combined)
 
-    def test_repo_alias_cannot_hide_session_bundle_path(self):
+    def test_repo_alias_cannot_hide_session_docs_dir(self):
         alias = self.project / "alias" / "superpowers/" "specs"
         alias.parent.mkdir(parents=True)
         alias.symlink_to(self.default, target_is_directory=True)
         before = self.snapshot()
         result = subprocess.run(
             [sys.executable, str(SCRIPTS / "validate_bundle.py"), "--repo", str(alias),
-             "--bundle", "."],
+             "--docs-dir", "."],
             cwd=self.project, env=self.env, text=True, capture_output=True,
         )
         self.assertEqual(before, self.snapshot(), result.stdout + result.stderr)

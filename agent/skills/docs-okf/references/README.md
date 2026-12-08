@@ -1,11 +1,13 @@
 # docs-okf references
 
-| 文件 | 何时读 |
+| 文件 | 职责 |
 | --- | --- |
-| [workflow.md](workflow.md) | 模式步骤、命令、失败与结果 |
-| [gates.md](gates.md) | 会话停点、配置硬门禁入口 |
-| [path-resolution.md](path-resolution.md) | `.docsconfig`、bundle 覆盖、嵌套路径 |
-| [scripts.md](scripts.md) | 脚本职责、历史工具、测试 |
-| [gotchas.md](gotchas.md) | 症状排障 |
-| [anti-patterns.md](anti-patterns.md) | 分流误用 |
-| OKF 格式与命名 | [semantics/schema/okf.md](../../../semantics/schema/okf.md)、[semantics/governance/naming.md](../../../semantics/governance/naming.md) |
+| [workflow.md](workflow.md) | refresh、validate、索引构建、查询与 trust 主线 |
+| [gates.md](gates.md) | 配置、写入、原子替换与失败停点 |
+| [path-resolution.md](path-resolution.md) | `.docsconfig`、docs-dir、meta 层推断与脚本树 |
+| [parameters.md](parameters.md) | CLI / 会话参数 SSOT |
+| [index-schema.md](index-schema.md) | SQLite、FTS、实体图和校验契约入口 |
+| [trust-score.md](trust-score.md) | trust-v2 入口 |
+| [scripts.md](scripts.md) | 脚本、Python 包与测试入口 |
+| [gotchas.md](gotchas.md) | 常见故障 |
+| [anti-patterns.md](anti-patterns.md) | 误用与分流 |

@@ -46,8 +46,7 @@ def _depth(value: str) -> int:
 def build_parser() -> argparse.ArgumentParser:
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument("--repo", default=".", help="仓库根目录，默认当前目录")
-    common.add_argument("--doc-dir", default=None, help="知识库根 DOC_DIR")
-    common.add_argument("--layer", default=None, help="逻辑层；元库必须显式指定")
+    common.add_argument("--docs-dir", default=None, help="文档目录；默认取 .docsconfig 的 DOC_DIR")
     common.add_argument("--json", action="store_true", help="输出一个 JSON 对象，无 ANSI 颜色")
 
     query = argparse.ArgumentParser(add_help=False)
@@ -78,6 +77,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("stats", parents=[common], help="文档、concept、实体与边计数")
     validate_parser = sub.add_parser("validate", parents=[common], help="运行本地与官方校验")
     validate_parser.add_argument("--official-validator", default=None, help="官方 OKF validator 路径")
+    validate_parser.add_argument("--consumer-root", action="append", default=[], help="本地校验消费声明扫描根，可重复")
     return parser
 
 
@@ -110,7 +110,7 @@ def _fail(message: str, *, as_json: bool, code: int = 1) -> int:
 
 
 def _config_from_args(args: argparse.Namespace) -> IndexConfig:
-    return resolve_config(Path(args.repo), doc_dir=args.doc_dir, layer=args.layer)
+    return resolve_config(Path(args.repo), docs_dir=args.docs_dir)
 
 
 def _guard(args: argparse.Namespace, func: Callable[[], int]) -> int:
@@ -503,7 +503,7 @@ def _cmd_validate(args: argparse.Namespace) -> int:
     def run() -> int:
         config = _config_from_args(args)
         validator = Path(args.official_validator) if args.official_validator else None
-        report = validate_index(config, validator)
+        report = validate_index(config, validator, consumer_roots=args.consumer_root)
         code = _validation_exit(report)
         payload = {
             "command": "validate",

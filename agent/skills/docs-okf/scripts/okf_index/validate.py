@@ -103,7 +103,7 @@ def local_script_path(config: IndexConfig) -> Path:
     )
 
 
-def _bundle_arg(config: IndexConfig) -> str:
+def _docs_dir_arg(config: IndexConfig) -> str:
     try:
         return config.doc_root.resolve().relative_to(config.repo.resolve()).as_posix()
     except ValueError:
@@ -179,11 +179,12 @@ def _output_lines(text: str) -> list[str]:
     return [line for line in text.splitlines() if line.strip()]
 
 
-def run_local(config: IndexConfig) -> dict[str, Any]:
+def run_local(config: IndexConfig, consumer_roots: Optional[list[str]] = None) -> dict[str, Any]:
     """Run docs-okf ``okf-validate.sh`` with Bash 5+.
 
     Nonzero exits stay failures. Bash 3.2, or no Bash 5+ at all, returns a
-    failure and does not start the local script.
+    failure and does not start the local script. The public docs-dir is passed
+    through; docs-okf derives the meta layer from the directory name.
     """
     bash, rejected = _resolve_bash5()
     if bash is None:
@@ -210,11 +211,11 @@ def run_local(config: IndexConfig) -> dict[str, Any]:
     command = [
         bash,
         str(script),
-        "--bundle",
-        _bundle_arg(config),
-        "--layer",
-        config.layer,
+        "--docs-dir",
+        _docs_dir_arg(config),
     ]
+    for consumer_root in consumer_roots or []:
+        command.extend(["--consumer-root", consumer_root])
     try:
         completed = subprocess.run(
             command,
@@ -430,11 +431,12 @@ def run_official(config: IndexConfig, validator: Optional[Path] = None) -> dict[
 def validate(
     config: IndexConfig,
     official_validator: Optional[Path] = None,
+    consumer_roots: Optional[list[str]] = None,
 ) -> ValidationReport:
     """Run local and official validators without downgrading either result."""
     path, _missing = _official_choice(config, official_validator)
     return ValidationReport(
-        local=run_local(config),
+        local=run_local(config, consumer_roots=consumer_roots),
         official=run_official(config, official_validator),
         official_path=str(path) if path is not None else None,
     )

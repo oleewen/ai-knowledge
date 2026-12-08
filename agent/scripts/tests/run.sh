@@ -22,7 +22,6 @@ SUITE_REGISTRY=(
   'docs-link|cases:agent/skills/docs-link|quick'
   'okf|agent/scripts/tests/okf/run.sh|quick'
   'docs-okf|okf-tests:agent/skills/docs-okf|quick'
-  'okf-index|unittest:agent/skills/okf-index|full'
   'agent-install|cases:agent/skills/agent-install|quick'
   'bootstrap|agent/scripts/tests/bootstrap/run.sh|quick'
   'docs-install|cases:agent/skills/docs-install|full'
@@ -154,8 +153,7 @@ run_suite() {
           printf '>>> %s\n' "$(basename "$case_file")"
           "$bash5" "$case_file"
         done
-        python3 -B "$okf_tests/test_entrypoints.py"
-        python3 -B "$okf_tests/test_validation.py"
+        python3 -B -m unittest discover -s "$okf_tests" -v
         echo "[OK] docs-okf tests passed"
       )
       return

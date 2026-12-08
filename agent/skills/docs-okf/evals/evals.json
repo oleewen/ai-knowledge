@@ -1,7 +1,7 @@
 {
   "skill_name": "docs-okf",
-  "version": "2.0.1",
-  "description": "行为样本：frontmatter、统一校验、配置门禁、模式边界、bundle 覆盖与失败分流。",
+  "version": "3.0.0",
+  "description": "行为样本：frontmatter、本地/官方校验、配置门禁、docs-dir、SQLite 索引、查询与 trust-v2。",
   "evals": [
     {
       "id": "okf-trigger-001",
@@ -135,8 +135,8 @@
     {
       "id": "okf-audience-001",
       "category": "should-trigger",
-      "prompt": "docs-okf 已跑完 refresh/validate。你准备交结果摘要，但摘要写成了大段业务故事，没有 bundle 路径和校验结论。请按受众 A/B 处理。",
-      "expected_output": "在结果摘要出口做 A/B；指出工程维护者需要路径、校验结论与失败分流；改写摘要或停问；未过 A/B 不得宣称本轮完成。",
+      "prompt": "docs-okf 已跑完 refresh/validate。你准备交结果摘要，但摘要写成了大段业务故事，没有 docs-dir、索引状态和校验结论。请按受众 A/B 处理。",
+      "expected_output": "在结果摘要出口做 A/B；指出工程维护者需要 docs-dir、frontmatter/索引状态、校验结论与失败分流；改写摘要或停问；未过 A/B 不得宣称本轮完成。",
       "files": [],
       "assertions": [
         {
@@ -151,15 +151,15 @@
     {
       "id": "okf-cli-over-env-001",
       "category": "should-trigger",
-      "prompt": "环境 BUNDLE=old-docs，CLI 传 --bundle docs/archive --dry-run；只预览，不写盘。",
-      "expected_output": "CLI 覆盖环境变量；预览使用 docs/archive，不写盘，不生成 index/viz。",
+      "prompt": "环境 BUNDLE=old-docs，CLI 传 --docs-dir docs/archive --dry-run；只预览，不写盘。",
+      "expected_output": "环境变量不参与解析；预览使用 docs/archive，不写盘，不生成 index/viz。",
       "files": [],
       "assertions": [
         {
-          "id": "cli-over-env",
-          "name": "cli-over-env",
+          "id": "docs-dir-only",
+          "name": "docs-dir-only",
           "type": "must_not_conflict",
-          "check": "预览使用 docs/archive，不能使用 old-docs。",
+          "check": "预览使用 docs/archive，不能使用 old-docs，也不能读取 BUNDLE 环境变量。",
           "priority": "P0"
         },
         {
@@ -175,14 +175,14 @@
       "id": "okf-validate-001",
       "category": "should-trigger",
       "prompt": "只运行 docs-okf 的 validate 模式，检查现有 OKF bundle；不要刷新文件。",
-      "expected_output": "解析目标工程后运行统一校验，报告真实结果和未核实范围。",
+      "expected_output": "解析目标工程后运行本地与官方双轨校验，分别报告结果和未核实范围。",
       "files": [],
       "assertions": [
         {
           "id": "validate-read-only",
           "name": "validate-read-only",
           "type": "must_not_conflict",
-          "check": "不得通过 refresh、补元数据或生成索引来掩盖缺失内容。",
+          "check": "不得通过 refresh、补元数据或生成索引来掩盖缺失内容；官方缺失须记 NOT_RUN。",
           "priority": "P0"
         },
         {
@@ -197,7 +197,7 @@
     {
       "id": "okf-legacy-artifacts",
       "category": "should-trigger",
-      "prompt": "当前 bundle 还留有旧 index.md 和 viz.html；运行 refresh 检查文档，但不要再维护这些产物。",
+      "prompt": "当前 docs-dir 还留有旧 index.md 和 viz.html；运行 refresh 检查文档，但不要再维护这些产物。",
       "expected_output": "执行 frontmatter 与统一校验；旧 index.md 作为保留文件或 legacy 文件处理；不生成、不刷新、不做 viz 一致性校验。",
       "assertions": [
         {
@@ -212,7 +212,7 @@
     {
       "id": "okf-output-symlink",
       "category": "should-trigger",
-      "prompt": "刷新当前 bundle，治理 Markdown 输出路径中存在软链。",
+      "prompt": "刷新当前 docs-dir，治理 Markdown 输出路径中存在软链。",
       "expected_output": "若 frontmatter 写入目标为软链，首写前停止，外部目标及工程正文不变，不擅自解绑或删除软链。",
       "assertions": [
         {
@@ -257,6 +257,36 @@
           "name": "写前门禁归属",
           "type": "must_include",
           "check": "须把事实真实性归到写入即事实与冲突门禁，而不是静态校验。",
+          "priority": "P0"
+        }
+      ]
+    },
+    {
+      "id": "trust-v2-no-facts-dimension",
+      "category": "should-trigger",
+      "prompt": "查看一个实体的 trust，确认使用 trust-v2 且不再把 facts 计入分数。",
+      "expected_output": "返回 identity 30、relations 25、references 25、freshness 20；basis 无 facts；历史 trust-v1 只读保留。",
+      "files": [],
+      "assertions": [
+        {
+          "id": "trust-v2-weights",
+          "name": "trust-v2 权重",
+          "type": "must_include",
+          "check": "须说明 identity/relations/references/freshness 权重分别为 30/25/25/20。",
+          "priority": "P0"
+        },
+        {
+          "id": "no-facts-score",
+          "name": "无 facts 维度",
+          "type": "must_include",
+          "check": "须说明 facts 不进入 trust 分数，事实由写前冲突门禁负责。",
+          "priority": "P0"
+        },
+        {
+          "id": "v1-history-readonly",
+          "name": "v1 历史只读",
+          "type": "must_include",
+          "check": "须说明历史 trust-v1 只读保留，不重算混用。",
           "priority": "P0"
         }
       ]

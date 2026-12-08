@@ -1,35 +1,30 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# OKF refresh 编排：frontmatter → 核心校验。
+# OKF refresh 编排：frontmatter → 本地校验。
 # 实体分表 INDEX-GUIDE.md 第四章由 /docs-build 写入，本脚本不写。
-# 用法: bash {DOC_DIR}/{AGENT_DIR}/skills/docs-okf/scripts/okf-indexing.sh [--bundle PATH] [--layer LAYER] [--consumer-root PATH ...] [--dry-run]
+# 用法: bash {DOC_DIR}/{AGENT_DIR}/skills/docs-okf/scripts/okf-refresh.sh [--docs-dir PATH] [--consumer-root PATH ...] [--dry-run]
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 RESOLVE="${SCRIPT_DIR}/resolve-okf-paths.sh"
-BUNDLE="${BUNDLE:-}"
+DOCS_DIR=""
 DRY_RUN=0
-LAYER_ARGS=()
 CONSUMER_ARGS=()
-BUNDLE_EXPLICIT=0
 
 usage() {
   cat <<EOF
-用法: bash {DOC_DIR}/{AGENT_DIR}/skills/docs-okf/scripts/okf-indexing.sh [--bundle PATH] [--layer LAYER] [--consumer-root PATH ...] [--dry-run]
+用法: bash {DOC_DIR}/{AGENT_DIR}/skills/docs-okf/scripts/okf-refresh.sh [--docs-dir PATH] [--consumer-root PATH ...] [--dry-run]
 
 按序执行 OKF refresh（可重复运行）：
   1. inject_frontmatter
-  2. validate-okf
+  2. validate-okf（本地校验）
 
 视角导航块 {DOC_DIR}/INDEX-GUIDE.md 第四章 → /docs-build（generate_knowledge_index.py）。
 
-须有效 .docsconfig（含 KNOWLEDGE_TYPE、AGENT_DIR）。bundle 取自 DOC_DIR。
-脚本路径取自 {DOC_DIR}/{AGENT_DIR}/skills/docs-okf/scripts（不依赖 \$repo_abs/agent/）。
+须有效 .docsconfig（含 KNOWLEDGE_TYPE、AGENT_DIR）。docs-dir 默认取 .docsconfig 的 DOC_DIR。
+脚本路径取自 {DOC_DIR}/{AGENT_DIR}/skills/docs-okf/scripts（不依赖 repo_abs/agent/）。
 
 --consumer-root 可重复：追加消费声明扫描根，并递归已登记 child；parent/dependency 仅供目标定位。输出报告实际覆盖范围。
-
-环境变量:
-  BUNDLE   覆盖 .docsconfig 推导的 bundle（DOC_DIR）
 EOF
 }
 
@@ -44,20 +39,14 @@ while [[ $# -gt 0 ]]; do
     --consumer-root=*)
       [[ -n "${1#*=}" ]] || { echo '缺少 --consumer-root' >&2; exit 1; }
       CONSUMER_ARGS+=(--consumer-root "${1#*=}"); shift ;;
-    --layer)
-      [[ $# -ge 2 ]] || { echo "缺少 --layer" >&2; exit 1; }
-      LAYER_ARGS=(--layer "$2"); shift 2 ;;
-    --layer=*) LAYER_ARGS=(--layer "${1#*=}"); shift ;;
-    --bundle)
-      BUNDLE_EXPLICIT=1
-      okf_require_bundle_value "${2:-}"
-      BUNDLE="$2"
+    --docs-dir)
+      okf_require_docs_dir_value "${2:-}"
+      DOCS_DIR="$2"
       shift 2
       ;;
-    --bundle=*)
-      BUNDLE_EXPLICIT=1
-      BUNDLE="${1#*=}"
-      okf_require_bundle_value "$BUNDLE"
+    --docs-dir=*)
+      DOCS_DIR="${1#*=}"
+      okf_require_docs_dir_value "$DOCS_DIR"
       shift
       ;;
     --dry-run)
@@ -69,23 +58,13 @@ while [[ $# -gt 0 ]]; do
       exit 0
       ;;
     *)
-      echo "未知参数: $1（支持 --bundle PATH、--dry-run）" >&2
+      echo "未知参数: $1（支持 --docs-dir PATH、--dry-run）" >&2
       exit 1
       ;;
   esac
 done
 
-resolve_okf_target "$BUNDLE"
-if [[ "$KNOWLEDGE_TYPE" == meta && ( "$BUNDLE_EXPLICIT" == 0 || ${#LAYER_ARGS[@]} == 0 ) ]]; then
-  echo '元库必须显式指定 --layer 与 --bundle；尚未写入' >&2
-  exit 1
-fi
-if (( ${#LAYER_ARGS[@]} )); then
-  case "${LAYER_ARGS[1]}" in application|system|solution|company) ;; *) echo '非法 --layer' >&2; exit 1 ;; esac
-  if [[ "$KNOWLEDGE_TYPE" != meta && "$KNOWLEDGE_TYPE" != "${LAYER_ARGS[1]}" ]]; then
-    echo '--layer 与配置逻辑层冲突；尚未写入' >&2; exit 1
-  fi
-fi
+resolve_okf_target "$DOCS_DIR"
 
 run_cmd() {
   local desc="$1"
@@ -108,23 +87,23 @@ cd "$repo_abs"
 echo "=== okf-refresh ==="
 echo "repo_abs:      ${repo_abs}"
 echo "DOC_DIR:        ${DOC_DIR}"
+echo "DOCS_DIR:       ${DOCS_DIR}"
 echo "AGENT_DIR:      ${AGENT_DIR}"
 echo "OKF_SCRIPTS:    ${OKF_DIR}"
 echo "KNOWLEDGE_TYPE: ${KNOWLEDGE_TYPE}"
-echo "BUNDLE:         ${BUNDLE}"
 if [[ "$DRY_RUN" -eq 1 ]]; then
   echo "MODE:           dry-run（仅打印命令）"
 fi
 
 inject_args=(
   "$OKF_DIR/inject_frontmatter.py"
-  --bundle "$BUNDLE"
+  --docs-dir "$DOCS_DIR"
 )
 if [[ "$DRY_RUN" -eq 1 ]]; then
   inject_args+=(--dry-run)
 fi
 run_cmd "inject_frontmatter" run_python "${inject_args[@]}"
-run_cmd "validate-okf" "${BASH:-$(command -v bash)}" "$OKF_DIR/okf-validate.sh" --bundle "$BUNDLE" "${LAYER_ARGS[@]}" "${CONSUMER_ARGS[@]}"
+run_cmd "validate-okf" "${BASH:-$(command -v bash)}" "$OKF_DIR/okf-validate.sh" --docs-dir "$DOCS_DIR" "${CONSUMER_ARGS[@]}"
 
 echo ""
 if [[ "$DRY_RUN" -eq 1 ]]; then
