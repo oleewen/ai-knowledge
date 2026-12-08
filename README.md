@@ -148,7 +148,7 @@ flowchart TD
 | 初始化脚本 | [bootstrap.sh](bootstrap.sh)、[agent/skills/docs-install/SKILL.md](agent/skills/docs-install/SKILL.md)、[agent/skills/agent-install/SKILL.md](agent/skills/agent-install/SKILL.md) |
 | 共享推进契约 | [agent/protocols/](agent/protocols/README.md) · [agent/layouts/](agent/layouts/README.md) |
 | 根索引完成基线 | [INDEX-GUIDE.md §6.3](INDEX-GUIDE.md#63-维护规则)（文内时间锚点） |
-| OKF / Skill 清单（26） | [docs-okf/SKILL.md](agent/skills/docs-okf/SKILL.md) · [agent/skills/README.md](agent/skills/README.md) |
+| OKF / Skill 清单（25） | [docs-okf/SKILL.md](agent/skills/docs-okf/SKILL.md) · [agent/skills/README.md](agent/skills/README.md) |
 
 ---
 

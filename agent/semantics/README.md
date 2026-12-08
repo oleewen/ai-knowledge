@@ -12,6 +12,7 @@
 | [governance/architecture.md](governance/architecture.md) | 架构原则 MP/AP（Architecture Board） |
 | [governance/principles.md](governance/principles.md) | 知识库原则 KP-* |
 | [schema/okf.md](schema/okf.md) | OKF 分型、实体 Profile、**来源核对** |
+| [schema/okf-index.md](schema/okf-index.md) | docs-okf 文件级索引、SQLite、trust-v2 与查询契约 |
 | [schema/overview.md](schema/overview.md) | overview 叙事规范 |
 | [schema/relations.md](schema/relations.md) | 实体关系模型 |
 | [schema/perspective-meta.md](schema/perspective-meta.md) | 五视角字段细则 |

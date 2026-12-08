@@ -33,8 +33,7 @@
 | 知识库维护 | `/docs-revise` | 术语/路径链式同步 + 定向纠错；语义变化走写前事实冲突门禁，纯排版记 NOT_APPLICABLE；烤干修订后走协议 simplify 遍；整篇结构交 `/docs-simplify` |
 | 知识库维护 | `/docs-merge` | `<source> <target>`〔`--dry-run`〕→ 按目标 H2/H3 章节合入；新增确认、类似合并、冲突 grilling；源只读 |
 | 知识库维护 | `/docs-simplify` | 金字塔结构 + 激进精简 + SSOT 去重引用；原则见 [protocols/quality/simplify.md](../protocols/quality/simplify.md) |
-| 知识库维护 | `/docs-okf` | OKF refresh / validate；须 `.docsconfig` 的 `DOC_DIR`+`AGENT_DIR`+`KNOWLEDGE_TYPE`；脚本走 `{DOC_DIR}/{AGENT_DIR}/`；轻流程 |
-| 知识库维护 | `/okf-index` | `build/search/entity/neighbors/path/stats/validate`；SQLite 固定 `{DOC_DIR}/.knowledge-index/knowledge.sqlite3`；不生成 bundle / 目录入口 / 可视化产物；轻流程 |
+| 知识库维护 | `/docs-okf` | OKF refresh / validate + `build/search/entity/neighbors/path/stats`；须 `.docsconfig` 的 `DOC_DIR`+`AGENT_DIR`+`KNOWLEDGE_TYPE`；docs-dir 默认 DOC_DIR；SQLite 固定 `{DOC_DIR}/.knowledge-index/knowledge.sqlite3`；不生成 bundle / 目录入口 / 可视化产物；轻流程 |
 | 需求交付 | `/sdx-domains` | → `company/domains/DOMAIN-MAP.md`、`DOMAIN-{BD-ID}.md` |
 | 需求交付 | `/sdx-solution` | 解决方案库 `solutions/SOLUTION-*.md`（七章解决方案分析） |
 | 需求交付 | `/sdx-analysis` | 系统/应用 `{DOC_DIR}/analysis/ANALYSIS-*.md`（七章需求分析） |

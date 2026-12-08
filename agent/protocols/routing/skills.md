@@ -9,7 +9,7 @@
 | 族 | 技能 | 推进契约 |
 | --- | --- | --- |
 | 语义族 | 全部 `/sdx-*`；docs-agent / docs-extract / docs-merge / docs-distill / docs-archive / docs-revise / docs-simplify / docs-indexing / docs-build | [写前澄清](../cycle/clarify.md) + [单元推进](../cycle/unit-cycle.md) |
-| 轻流程 | docs-okf / docs-link / docs-tag / docs-install / agent-install / docs-upgrade / skill-upgrade / okf-index | [轻流程动作](../cycle/light-flow.md)；docs-okf / okf-index 自有 workflow，无当前单元循环，不强制动作字母 |
+| 轻流程 | docs-okf / docs-link / docs-tag / docs-install / agent-install / docs-upgrade / skill-upgrade | [轻流程动作](../cycle/light-flow.md)；docs-okf 自有 workflow，无当前单元循环，不强制动作字母 |
 
 未绑定语义族协议的技能维持既有轻流程；同类参数确认型技能可按轻流程动作执行。
 
@@ -17,7 +17,7 @@
 
 | 任务 | 路由 |
 | --- | --- |
-| 文件级 OKF concept 校验、SQLite 全文检索、实体图、路径或 trust | [okf-index](../../skills/okf-index/SKILL.md)；不生成 bundle |
+| 文件级 OKF concept 校验、SQLite 全文检索、实体图、路径或 trust | [docs-okf](../../skills/docs-okf/SKILL.md)；内部 `okf-index` 入口，不生成 bundle |
 | OKF bundle refresh / validate 或 bundle 目录治理 | [docs-okf](../../skills/docs-okf/SKILL.md) |
 | 九章 `INDEX-GUIDE.md` 知识地图 | [docs-indexing](../../skills/docs-indexing/SKILL.md) |
 

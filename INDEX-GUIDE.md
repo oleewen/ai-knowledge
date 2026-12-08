@@ -103,7 +103,7 @@
 | --- | --- |
 | 知识构建 | [docs-build](agent/skills/docs-build/SKILL.md) · [docs-extract](agent/skills/docs-extract/SKILL.md) · [docs-distill](agent/skills/docs-distill/SKILL.md) · [docs-archive](agent/skills/docs-archive/SKILL.md) · [docs-tag](agent/skills/docs-tag/SKILL.md) |
 | 知识维护 | [docs-revise](agent/skills/docs-revise/SKILL.md) · [docs-merge](agent/skills/docs-merge/SKILL.md) · [docs-simplify](agent/skills/docs-simplify/SKILL.md) |
-| 索引与校验 | [docs-indexing](agent/skills/docs-indexing/SKILL.md) · [docs-okf](agent/skills/docs-okf/SKILL.md) · [okf-index](agent/skills/okf-index/SKILL.md) · [统一知识校验](agent/scripts/tools/validate-knowledge.sh) |
+| 索引与校验 | [docs-indexing](agent/skills/docs-indexing/SKILL.md) · [docs-okf](agent/skills/docs-okf/SKILL.md) · [统一知识校验](agent/scripts/tools/validate-knowledge.sh) |
 | 安装与发布 | [agent-install](agent/skills/agent-install/SKILL.md) · [docs-install](agent/skills/docs-install/SKILL.md) · [docs-publish](agent/skills/docs-publish/SKILL.md) |
 | 联邦与升级 | [docs-link](agent/skills/docs-link/SKILL.md) · [docs-upgrade](agent/skills/docs-upgrade/SKILL.md) |
 | 需求交付 | [SDX 技能清单](agent/skills/README.md#当前可用技能) |
@@ -129,7 +129,7 @@
 | --- | --- |
 | 本地链接 | [validate-link-reachable.sh](agent/scripts/tools/validate-link-reachable.sh) |
 | 统一知识校验 | [validate-knowledge.sh](agent/scripts/tools/validate-knowledge.sh) |
-| OKF 文件索引 | [okf-index](agent/skills/okf-index/scripts/okf-index) |
+| OKF 文件索引 | [docs-okf/internal okf-index](agent/skills/docs-okf/scripts/okf-index) |
 | 测试聚合 | [tests/run.sh](agent/scripts/tests/run.sh) |
 | 索引锚点 | [indexing_log.py](agent/skills/docs-indexing/scripts/indexing_log.py) |
 
@@ -139,7 +139,7 @@
 
 ### 6.1 覆盖范围
 
-本轮 `full + depth=2` 选择仓库根单元。按索引脚本同一过滤规则辅助枚举，根仓候选 1,076 个；其中 `agent/` 877 个、`system/` 68 个、`company/` 45 个、`solution/` 44 个、`application/` 36 个、根文件 6 个。
+本轮 `full + depth=2` 选择仓库根单元。按索引脚本同一过滤规则辅助枚举，根仓候选 1,067 个；其中 `agent/` 868 个、`system/` 68 个、`company/` 45 个、`solution/` 44 个、`application/` 36 个、根文件 6 个。
 
 `scripts/indexing.sh` 依据 `.docsconfig` 只枚举 `DOC_DIR=company` 的 45 个候选，不能代表根仓覆盖。本指南只把已读取的目录职责、入口和实体层级写成导航事实；`depth=2` 不宣称逐文件精读，也不宣称 `depth=3` 覆盖。
 

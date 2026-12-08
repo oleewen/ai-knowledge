@@ -101,7 +101,7 @@ bash agent/scripts/tools/validate-knowledge.sh --layer solution --bundle solutio
 
 规则版本/commit、实际文件 SHA-256、配置及已读来源快照随 JSON 输出；来源在读取期间变化则相关通过结论降为待核实。工具按当前规则基线诊断，不自动批准 Profile 采用。事实真实性需人工核验；MS/API 根据已读归属链解析完整身份，局部重名保留多候选；依赖未核实时明确 UNVERIFIED。当前库、显式消费库及已登记 child 递归汇总 PD→SYS，父链/dependency 只读定位目标；全局覆盖不足仍为 UNVERIFIED。工具不改文件、不修复、不迁移。
 
-`docs-build` 校验保留 README 台账及导航块检查；`docs-okf` 只保留 OKF 结构与引用适配，两者的实体校验共用此核心。旧 Python `Validator` 类保留为底层兼容接口，其历史结果不代表统一校验通过；使用 CLI 取得新协议结果。
+`docs-build` 校验保留 README 台账及导航块检查；`docs-okf` 负责 OKF 结构/引用适配、本地校验与 SQLite 派生索引，两者的实体校验共用此核心。旧 Python `Validator` 类保留为底层兼容接口，其历史结果不代表统一校验通过；使用 CLI 取得新协议结果。
 
 `--consumer-root PATH` 可重复追加消费库文档根（相对调用目录），递归已登记 child，按实际路径去重、防环。`context.identities` 列完整身份及证据，`context.coverage` 列读取范围，`context.consumption` 列 PD→SYS 派生结果。显式 dependency 精确指定 SSOT；离线或冲突不从其他库代选。升级后的 docs-link/docs-install 使用 Python 联邦写入器保留 dependency；未升级的六数组 Bash 写入 API 遇到 dependency 仍明确停止。
 
@@ -113,7 +113,7 @@ bash agent/scripts/tools/validate-knowledge.sh --layer system --bundle system --
 
 迁移预览位于 `context.migration`：列源/目标身份、候选文件路径、Markdown 引用、dependency.entity_ids 登记及阻塞，`executable` 固定为 false。归属变化连带下级 API；目标冲突、歧义、不可读库均阻塞。跨 APP 的 API 所在目标应用库须另行核实，所列当前库路径不表示获准迁移。覆盖外的引用和 Profile 采用仍须补核。
 
-`okf-indexing.sh` 与 `okf-validate.sh` 接受同一组 `--consumer-root`；校验使用实际读取范围。未核实节点明确标记。
+`okf-refresh.sh` 与 `okf-validate.sh` 接受同一组 `--consumer-root`；docs-dir 默认取 `.docsconfig` 的 `DOC_DIR`，不接受环境变量覆盖。校验使用实际读取范围；未核实节点明确标记。
 
 ## 来源核对与升级兼容
 
