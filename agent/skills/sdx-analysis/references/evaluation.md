@@ -35,7 +35,7 @@
 
 ## 记录与复跑
 
-最近一次实测见 [审查与验证记录](../../../../.output/sdx-analysis/evaluation-report.md) 和 [逐断言证据](../../../../.output/sdx-analysis/behavior-results.json)。用例定义中的 not_run 是初始状态，实际执行结果单独记录。
+最近一次实测见 `.output/sdx-analysis/evaluation-report.md` 和 `.output/sdx-analysis/behavior-results.json`（运行时产物，不入库）。用例定义中的 not_run 是初始状态，实际执行结果单独记录。
 
 结果沿用 [eval-metadata-template.json](../evals/eval-metadata-template.json)，记录技能版本/提交或内容摘要、运行时间、使用模型及证据位置。无记录用 null；未运行用 not_run，缺证据用 incomplete。
 
