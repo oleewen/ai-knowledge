@@ -11,4 +11,5 @@
 | 新 delta 覆盖无关旧项，或无命中写 `—` | 保留待归档内容，只处理已确认变更 |
 | 来源没提到旧知识就写 `[D]` | 先取得废止依据或用户确认 |
 | dry-run 改文件或声称已归档 | 只输出 [workflow](workflow.md) 定义的预览 |
+| 从 solutions、ideas、analysis、features、requirements 等原始资料目录直接建 knowledge 实体 | 先提炼到 overview，再由 [docs-archive](../../docs-archive/SKILL.md) 归档到 knowledge 章节；实体交 [docs-build](../../docs-build/SKILL.md) |
 | 宣称执行了 `/docs-extract` shell 命令 | Slash 是会话入口；不得虚构脚本执行证据 |

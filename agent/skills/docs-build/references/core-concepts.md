@@ -7,9 +7,10 @@
 | 层根 INDEX 实体导航块 | 静态视角导航；不扫描或复制实体表 |
 | knowledge/README.md | 知识目录入口使用 README.md |
 | 首次定义层 / 目录宿主 | 见 [semantics/governance/governance.md](../../../semantics/governance/governance.md) 与 [layouts/knowledge/tree.md](../../../layouts/knowledge/tree.md)；有宿主目录不代表可复制上层实体 |
+| 业务事实输入 | 只基于 `{DOC_DIR}/knowledge/**` 的已归档章节与实体；未归档的 `knowledge/overview/**` 不是已确认事实 |
 
 ## 设计原则
 
-1. 由 INDEX 定位已核实来源，按当前视角加载规则。
+1. 由 INDEX 定位 `{DOC_DIR}/knowledge/**` 中已归档的章节与实体，按当前视角加载规则。
 2. 实体正文、README 台账、INDEX 导航各负其责；真源分工见 [builtin-config.md](builtin-config.md)。
 3. 以确认的当前单元限定写入与恢复范围，见 [gates.md](gates.md)。

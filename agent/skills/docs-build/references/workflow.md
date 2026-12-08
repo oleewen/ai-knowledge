@@ -1,6 +1,6 @@
 # docs-build 工作流
 
-主线：写前澄清 → 提取 → README → 预检 → 归并导航 → 终检 → 烤干。门禁见 [gates.md](gates.md)。
+主线：写前澄清 → 读取已归档 knowledge → README → 预检 → 归并导航 → 终检 → 烤干。门禁见 [gates.md](gates.md)。
 
 验收以[统一校验规范](../../../semantics/quality/validation.md)为准。校验入口接共享核心并按五态报告；完整宿主身份、消费派生仍需补核；事实真实性由写前冲突门禁负责，未执行不当作通过。
 
@@ -8,12 +8,14 @@
 
 从目标仓读 `.docsconfig`，解析文档根、知识层与 Agent 树；主 `{DOC_DIR}/INDEX-GUIDE.md` 必须存在。元库 `KNOWLEDGE_TYPE=meta` 时以已选定四层目录定目标层；其余不明先澄清。
 
+业务事实输入只基于 `{DOC_DIR}/knowledge/**` 的已归档章节与实体；未归档的 `knowledge/overview/**` 不是已确认事实。`solutions/`、`ideas/`、`analysis/`、`features/`、`requirements/` 等原始资料目录只通过 [docs-extract](../../docs-extract/SKILL.md) 进入 overview，再由 [docs-archive](../../docs-archive/SKILL.md) 归档到 knowledge；docs-build 不直接读取。
+
 以下为 **Agent 会话选项**（非实体提取 CLI）；校验器另支持 `--perspectives`：
 
 | 选项 | 默认 | 行为 |
 | --- | --- | --- |
 | `--perspectives` | `application,data,business,product` | 可加 technical；按所选视角处理本层实体 |
-| `--skip-existing` | `true` | 仅跳过已确认来源未变的实体；来源变更或无法判断时重核实 |
+| `--skip-existing` | `true` | 仅跳过已确认 knowledge 快照未变的实体；知识快照变更或无法判断时重核实 |
 | `--confidence-threshold` | `medium` | high / medium / low；见 [builtin-config.md](builtin-config.md) |
 | `--emit-report` | `false` | 开启时写当前视角 `extraction_report.md`；关闭不免除持久证据登记 |
 
@@ -22,8 +24,8 @@
 ## 当前单元
 
 1. **写前澄清**：按 gates 列公共六项、预期增删改完整身份与路径。单元可按视角、路径组或实体集合划分。
-2. **提取准备**：按 [extraction-rules.md](extraction-rules.md) 查当前视角；默认顺序应用→数据→业务→产品→技术。只引用其他批次已有身份；要改其他批次先回范围确认。来源核对留在会话预览/确认材料，不写正文证据段 — [知识证据](../../../semantics/schema/okf.md#来源核对)。
-3. **写实体**：先执行共享写前事实冲突门禁，记录 `facts.conflict_check` 并闭合全部冲突；再核来源与待写文件版本指纹后保存。授权删除时保留依据与依赖处置，不伪造删除后哈希。
+2. **知识定位**：按 [extraction-rules.md](extraction-rules.md) 查当前视角；默认顺序应用→数据→业务→产品→技术。只读 knowledge 已归档章节与实体，只引用其他批次已有身份；要改其他批次先回范围确认。知识快照核对留在会话预览/确认材料，不写正文证据段 — [知识证据](../../../semantics/schema/okf.md#来源核对)。
+3. **写实体**：先执行共享写前事实冲突门禁，记录 `facts.conflict_check` 并闭合全部冲突；再核 knowledge 快照与待写文件版本指纹后保存。授权删除时保留依据与依赖处置，不伪造删除后哈希。
 4. **同步 README**：遵 [readme-fill-spec.md](readme-fill-spec.md)。
 5. **归并前预检**：统一校验与导航专属检查；补核未执行身份检查与未闭合跨库关系。失败先修当前单元，不写导航。
 6. **归并**：按 [consolidation-spec.md](consolidation-spec.md) 预览并更新层根 INDEX 导航块。

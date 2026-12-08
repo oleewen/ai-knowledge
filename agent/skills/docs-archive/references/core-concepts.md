@@ -2,7 +2,7 @@
 
 ## 来源与目标
 
-- 来源：overview 文件或 overview 加锚点。
+- 来源：knowledge overview 文件或 overview 加锚点。原始资料目录 solutions、ideas、analysis、features、requirements 先经 docs-extract 提炼，不在本技能直接读取。
 - 标准目标：overview 表格行内副标题链接。
 - 锚点只限制本轮读取范围，不改变目标解析规则。
 - 目标章节应与同层 README 和章节结构一致；不一致时停问。

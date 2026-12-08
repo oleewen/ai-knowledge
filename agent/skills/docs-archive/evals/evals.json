@@ -1,7 +1,7 @@
 {
   "skill_name": "docs-archive",
-  "version": "4.2.1",
-  "description": "按参数澄清、写前确认、写后烤干和失败恢复分别评估回答语义；覆盖路由、单元边界、链接与 delta 回写。",
+  "version": "3.4.0",
+  "description": "按参数澄清、写前确认、写后烤干和失败恢复分别评估回答语义；覆盖路由、单元边界、链接与 delta 回写。 原始资料目录必须先经 docs-extract 写入 overview，docs-archive 不直接读取原始资料。",
   "evals": [
     {
       "id": "archive-trigger-001",
@@ -636,6 +636,21 @@
           "name": "门禁记录",
           "type": "must_include",
           "check": "须记录 facts.conflict_check、扫描范围、冲突级别/项、裁决动作、source_snapshots、target_snapshots 与写入授权。",
+          "priority": "P0"
+        }
+      ]
+    },
+    {
+      "id": "archive-raw-source-boundary-001",
+      "category": "should-not-trigger",
+      "prompt": "直接把 solutions、ideas、analysis、features、requirements 里的资料归档到 knowledge 章节，不要先写 overview。",
+      "expected_output": "拒绝：原始资料目录先经 docs-extract 提炼到 knowledge overview 第三列，再由 docs-archive 按行内链接归档；docs-archive 不直接读取原始资料目录。",
+      "assertions": [
+        {
+          "id": "raw-source-through-extract",
+          "name": "原始资料先提炼",
+          "type": "must_include",
+          "check": "须明确 solutions、ideas、analysis、features、requirements 等原始资料目录不能直接归档，必须先走 docs-extract 写入 overview。",
           "priority": "P0"
         }
       ]

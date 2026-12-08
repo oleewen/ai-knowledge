@@ -19,3 +19,4 @@
 | 结构校验通过但关系不对 | 按 [quality-checklist](quality-checklist.md) 核关系、证据与引用边界 |
 | 报告未开启却被要求写共享 meta | 会话交付增量即可；不把业务事实写入共享 Agent meta |
 | 缺主 INDEX 仍猜结构 | 停转 `/docs-indexing` |
+| 只有原始资料、knowledge 无已归档事实 | 停；先走 docs-extract / docs-archive，不从 solutions、ideas、analysis、features、requirements 直接构建 |

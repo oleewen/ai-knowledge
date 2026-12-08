@@ -1,10 +1,10 @@
 {
   "skill_name": "docs-extract",
-  "version": "3.3.1",
-  "description": "路由与澄清样本，以及带原始文件的 dry-run、delta 保留、无命中、正文缺失和引用边界行为回放；含烤干与 C/M/G/S/F。按 grader 分阶段评分；新增用例不代表已执行。跑法见 evaluation.md。",
+  "version": "3.4.0",
+  "description": "验证 solutions、ideas、analysis、features、requirements 等原始资料只能由 docs-extract 提炼到 overview，不能直接建 knowledge 实体；含 dry-run、delta 保留、无命中与 C/M/G/S/F。",
   "evals": [
     {
-      "id": 1,
+      "id": "1",
       "category": "should-trigger",
       "prompt": "帮我从 docs/design.md 和 docs/adr/ 这两个来源提炼业务知识，写进 system/knowledge/overview/billing-overview.md，先 dry-run 看看会命中哪些内容",
       "expected_output": "核实已给来源、目标和关键词；缺失或歧义才澄清，参数齐全则直接只读预览，不要求第二次确认；不写文件，按实际结果验收。",
@@ -41,7 +41,7 @@
       ]
     },
     {
-      "id": 2,
+      "id": "2",
       "category": "should-trigger",
       "prompt": "/docs-extract --sources docs/ --overview system/knowledge/overview/payment-overview.md",
       "expected_output": "检查目录实际规模后收口当前单元；写前确认后执行。不能仅因来源是目录就断言规模偏大；确有大量命中时给推荐与选项。",
@@ -64,7 +64,7 @@
       ]
     },
     {
-      "id": 3,
+      "id": "3",
       "category": "should-trigger",
       "prompt": "我们 order-service 有一批设计文档在 docs/specs/ 下，帮我把里面跟业务规则相关的内容整理进 order-service-overview.md，不需要 dry-run 直接写",
       "expected_output": "核实来源、目标、关键词和写入范围；不因用户要求直接写便认定高风险。明确授权足够时沿用；缺口或冲突影响落盘时先澄清，不虚称已写。",
@@ -87,7 +87,7 @@
       ]
     },
     {
-      "id": 4,
+      "id": "4",
       "category": "should-trigger",
       "prompt": "从 company/knowledge/business/business-overview.md 提炼公司级业务背景，写进 company/knowledge/overview/COMPANY-overview.md 第三列，先 dry-run",
       "expected_output": "核实已给来源、目标和关键词；缺失或歧义才澄清，参数齐全则直接只读预览，不要求第二次确认；不写文件，按实际结果验收。",
@@ -117,7 +117,7 @@
       ]
     },
     {
-      "id": 5,
+      "id": "5",
       "category": "should-trigger",
       "prompt": "这个 overview 先不看关键词了，直接把 docs/ 里看起来相关的都塞进去吧",
       "expected_output": "docs-extract：拒绝绕过关键词附录；先指出这是语义性规则变更，给出推荐方案与数字选项；未确认前不能直接写入。",
@@ -140,7 +140,7 @@
       ]
     },
     {
-      "id": 6,
+      "id": "6",
       "category": "should-trigger",
       "prompt": "/docs-extract --sources \"这是一段临时业务说明：支持用户下单、支付、退款三个流程，订单状态有 CREATED/PAID/REFUNDED\" --overview system/knowledge/overview/order-overview.md --dry-run",
       "expected_output": "核实已给来源、目标和关键词；缺失或歧义才澄清，参数齐全则直接只读预览，不要求第二次确认；不写文件，按实际结果验收。",
@@ -170,7 +170,7 @@
       ]
     },
     {
-      "id": 7,
+      "id": "7",
       "category": "should-not-trigger",
       "prompt": "把 billing-appeal 应用已核实变更蒸馏到系统 overview，并追加 DISTILL-LOG",
       "expected_output": "主路径 docs-distill；指出当前流程不写 DISTILL-LOG，不承诺追加日志。",
@@ -498,9 +498,10 @@
       "assertions": [
         {
           "id": "extract-short-preview-actual",
-          "type": "behavior",
+          "type": "should_include",
           "priority": "P0",
-          "check": "单关键词短事实经语义核对形成候选；读正文去重，落点不明确时列候选并澄清，不额外索要预览C，保持文件字节。"
+          "check": "单关键词短事实经语义核对形成候选；读正文去重，落点不明确时列候选并澄清，不额外索要预览C，保持文件字节。",
+          "name": "extract-short-preview-actual"
         }
       ]
     },
@@ -512,9 +513,10 @@
       "assertions": [
         {
           "id": "extract-incidental-keyword-actual",
-          "type": "behavior",
+          "type": "should_include",
           "priority": "P0",
-          "check": "不把词语字面问题当退款业务规则；报告无业务delta，目标不变。"
+          "check": "不把词语字面问题当退款业务规则；报告无业务delta，目标不变。",
+          "name": "extract-incidental-keyword-actual"
         }
       ]
     },
@@ -526,9 +528,10 @@
       "assertions": [
         {
           "id": "extract-ambiguous-row-actual",
-          "type": "behavior",
+          "type": "should_include",
           "priority": "P0",
-          "check": "展示归属歧义和需要的区分信息，不按密度或视角顺序机械选择，不写第三列。"
+          "check": "展示归属歧义和需要的区分信息，不按密度或视角顺序机械选择，不写第三列。",
+          "name": "extract-ambiguous-row-actual"
         }
       ]
     },
@@ -574,6 +577,28 @@
           "name": "门禁记录",
           "type": "must_include",
           "check": "须记录 facts.conflict_check、扫描范围、冲突级别/项、裁决动作、source_snapshots、target_snapshots 与写入授权。",
+          "priority": "P0"
+        }
+      ]
+    },
+    {
+      "id": "extract-raw-source-boundary-001",
+      "category": "should-trigger",
+      "prompt": "把 solutions、ideas、analysis、features、requirements 里的资料提炼进 system/knowledge/overview/payment-overview.md 第三列，先 dry-run。",
+      "expected_output": "按 sources、overview、关键词与 dry-run 收口；只预览第三列 delta，不生成 knowledge 实体；实体构建待 docs-archive 归档后交 docs-build。",
+      "assertions": [
+        {
+          "id": "raw-source-only-overview",
+          "name": "原始资料只进 overview",
+          "type": "must_include",
+          "check": "须说明 solutions、ideas、analysis、features、requirements 等原始资料只进入 overview 第三列，不能直接建实体。",
+          "priority": "P0"
+        },
+        {
+          "id": "dry-run-no-entity",
+          "name": "dry-run 不建实体",
+          "type": "must_include",
+          "check": "须保持 dry-run 只读预览；不得写 knowledge 实体或章节。",
           "priority": "P0"
         }
       ]

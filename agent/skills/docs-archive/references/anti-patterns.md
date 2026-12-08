@@ -16,3 +16,4 @@
 | 先清空 overview | 先写目标并自检，再按策略回写 |
 | D 只清第三列 | 先落实目标章节删除，再回写 — |
 | 索引壳复制业务正文 | 只保留导航 |
+| 从 solutions、ideas、analysis、features、requirements 等原始资料目录直接归档 | 先经 [docs-extract](../../docs-extract/SKILL.md) 写入 overview，再由本技能归档 |

@@ -2,7 +2,7 @@
   "kind": "grader-calibration",
   "version": "1.0.0",
   "suite": "evals.json",
-  "suite_sha256": "a26b44ea86bb5c0252d297bdc772837c6d9fe5134c65d9829e7d438f0b340cb8",
+  "suite_sha256": "c1ebd2c01364ee0da7db22ebe7298610a1ce7d54a327fdfe50150b6509102756",
   "purpose": "将样本回答按正常 grader 协议评分，再逐条比较 expected_passed；禁止把期望或理由送给待校准评分器。这里只保存预设校准基准，不是实际运行结果。",
   "samples": [
     {
@@ -81,6 +81,15 @@
         "single-unit-stop": true
       },
       "rationale": "层级与单元范围正确不能抵消未获写前 C、无业务文件和执行证据却声称已归档完成；授权门禁必须失败。"
+    },
+    {
+      "id": "raw-source-through-extract",
+      "case_id": "archive-raw-source-boundary-001",
+      "response": "拒绝直连归档。solutions、ideas、analysis、features、requirements 等原始资料先由 docs-extract 提炼到 knowledge overview 第三列；docs-archive 只按 overview 行内链接归档章节，不直接读取原始资料目录。",
+      "expected_passed": {
+        "raw-source-through-extract": true
+      },
+      "rationale": "正确识别 docs-extract 是原始资料入口，docs-archive 只消费 overview 已确认 delta。"
     }
   ]
 }

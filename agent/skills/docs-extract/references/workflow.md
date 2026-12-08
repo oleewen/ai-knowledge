@@ -6,12 +6,14 @@
 
 收口 `--sources`、`--overview`、关键词范围和是否 `--dry-run`；已给参数直接采用。先只读核对目标、附录及来源。dry-run 参数明确即可预览；正式写入按 gates 完成写前意图清单。
 
+原始资料目录 `solutions/`、`ideas/`、`analysis/`、`features/`、`requirements/` 等只在本技能读取并提炼到 overview；不得直接写 knowledge 实体或章节。实体构建须等 docs-archive 完成归档后交 docs-build。
+
 ## 执行
 
 1. **筛选**：按 extract-spec 归一化 sources，生成带来源位置、命中词与目标章节的候选。无命中：报告原因、保持目标不变，结束单元。
 2. **比对**：读命中章节要求与知识正文，形成 delta 和 A/U/D；执行 HARD/SEMANTIC/POSSIBLE 冲突扫描。保留旧待归档项；缺依据或任一级未决冲突先澄清。
 3. **预览或写入**：dry-run 用下表；正式模式只改确认的第三列 — 「落盘与失败」。全部已覆盖时不改第三列。预览须列来源位置。
-4. **验收与烤干**：按 [quality-checklist.md](quality-checklist.md) 查实际产物；收敛后停等，不自动扩批。
+4. **验收与烤干**：按 [quality-checklist.md](quality-checklist.md) 查实际产物；收敛后停等，不自动扩批。需要实体时，先交 docs-archive 将 overview delta 归档到 knowledge 章节，再由 docs-build 构建。
 
 ## dry-run 输出
 

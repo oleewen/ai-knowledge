@@ -4,7 +4,7 @@
 
 ## 1. 探索
 
-读取 overview 或指定锚点、目标章节与同级文件；路径不明时读目标层 README/索引。按 [overview 增量语义](../../../semantics/schema/overview.md#第三列增量语义) 核对候选与删除依据；依据未闭合时保留当前章节和 delta，列入确认书未决项。写入 knowledge 时同时读 [layouts/knowledge/tree.md](../../../layouts/knowledge/tree.md) 与 [semantics/governance/governance.md](../../../semantics/governance/governance.md)。见 [知识证据](../../../semantics/schema/okf.md#来源核对)。
+读取 knowledge overview 或指定锚点、目标章节与同级文件；路径不明时读目标层 README/索引。原始资料目录不是本技能输入；solutions、ideas、analysis、features、requirements 等资料先经 docs-extract 写入 overview。按 [overview 增量语义](../../../semantics/schema/overview.md#第三列增量语义) 核对候选与删除依据；依据未闭合时保留当前章节和 delta，列入确认书未决项。写入 knowledge 时同时读 [layouts/knowledge/tree.md](../../../layouts/knowledge/tree.md) 与 [semantics/governance/governance.md](../../../semantics/governance/governance.md)。见 [知识证据](../../../semantics/schema/okf.md#来源核对)。
 
 标准路径中，目标只由 overview 表格的行内副标题链接决定。缺链、断链或手写目标与标准路径不一致时，列入冲突清单并停问。
 
@@ -23,9 +23,11 @@
 
 build 交付实体、台账与导航；archive 接续更新章节与派生摘要，通过本单元检查后才回写 overview。单环节成功只报告局部完成；全链同步核验并获用户确认后按 TODO 勾销。
 
+原始资料目录只经 docs-extract 进入 overview；docs-archive 不直接读取或归档原始资料。
+
 ## 2. 确认书
 
-模板见 [archive-template.md](../assets/archive-template.md)。确认书标记「当前阶段：意图澄清」，承载[公共六项](../../../protocols/cycle/clarify.md#公共六项清单)，追加来源、目标、映射、写入范围、冲突策略、overview 回写策略和方案推荐。
+模板见 [archive-template.md](../assets/archive-template.md)。确认书标记「当前阶段：意图澄清」，承载[公共六项](../../../protocols/cycle/clarify.md#公共六项清单)，追加 overview 来源、目标、映射、写入范围、冲突策略、overview 回写策略和方案推荐。
 
 批次确认书收口并取得写前 `C` 后，才进入单元落盘。同范围确认书与有效授权可复用；仅补缺项或重新确认实际变化的范围。
 

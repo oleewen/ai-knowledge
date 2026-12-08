@@ -1,9 +1,9 @@
 ---
 name: docs-archive
 description: >
-  将四层 knowledge overview 的已确认内容归档到其行内副标题指向的视角章节，再按策略回写 overview。
+  将四层 knowledge overview 的已确认内容归档到其行内副标题指向的视角章节，再按策略回写 overview；原始资料目录不直接进入本技能。
   触发：/docs-archive、overview 行归档、冲突核对和索引壳回写。
-  分流：第三列提炼 → docs-extract；联邦槽位上行 → docs-distill；实体/INDEX 第四章 → docs-build；术语链 → docs-revise。
+  分流：solutions/ideas/analysis/features/requirements 等原始资料 → docs-extract；联邦槽位上行 → docs-distill；knowledge 已归档后的实体/INDEX 第四章 → docs-build；术语链 → docs-revise。
   约束：参数向导；确认书=写前意图澄清与事实冲突门禁；单章节+行块当前单元；写前 C + 写后烤干后 C/M/G/S/F。
 ---
 
@@ -15,9 +15,9 @@ description: >
 
 | 负责 | 不负责 |
 | --- | --- |
-| 确认书收口；写目标章节；按策略回写 overview 行 | 第三列提炼（→ docs-extract）；槽位上行（→ docs-distill） |
-| `[A]`/`[U]`/`[D]` 闭环；冲突显式裁决；索引壳导航 | 实体 ID/属性/关系（先 → docs-build）；术语链（→ docs-revise） |
-| 保留行内副标题链接；引用边界核对 | 整篇精简（→ docs-simplify）；猜路径/ID；未获写前 C 写入；自动推进下一单元 |
+| 确认书收口；只消费 knowledge overview 已确认 delta；写目标章节并回写 overview 行 | 第三列提炼（→ docs-extract）；槽位上行（→ docs-distill） |
+| `[A]`/`[U]`/`[D]` 闭环；冲突显式裁决；索引壳导航 | 原始资料目录 solutions/ideas/analysis/features/requirements 直接归档或建实体（→ 先 docs-extract）；术语链（→ docs-revise） |
+| 保留行内副标题链接；引用边界核对 | 实体 ID/属性/关系（先 → docs-build）；整篇精简（→ docs-simplify）；猜路径/ID；未获写前 C 写入；自动推进下一单元 |
 
 ## 最短路径
 
@@ -28,7 +28,7 @@ description: >
 
 ## 最少输入 / 风险约束
 
-确认书承载公共六项 + 来源/目标/映射/冲突策略/overview 回写策略/方案推荐。未获写前 `C` 不写目标、不回写 overview。实体结构化变化 → 先交 docs-build，保留章节与 overview delta。并发编辑按 gates 保留现场。
+确认书承载公共六项 + 来源/目标/映射/冲突策略/overview 回写策略/方案推荐。来源只允许 knowledge overview 行块；原始资料目录先经 docs-extract。未获写前 `C` 不写目标、不回写 overview。实体结构化变化 → 先交 docs-build，保留章节与 overview delta。并发编辑按 gates 保留现场。
 
 ## 产出
 

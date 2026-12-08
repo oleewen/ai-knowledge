@@ -30,7 +30,7 @@
 
 确认书必须承载公共六项，并追加来源、目标、映射、冲突策略、overview 回写策略和方案推荐。**确认书 = 写前意图澄清**。未获写前 `C`，不得写目标或回写 overview。
 
-原始材料只读；overview 仅可回写确认书允许的行。归档正文写入范围限于确认书、目标章节和这些 overview 行。依据见 [知识证据](../../../semantics/schema/okf.md#来源核对)。交接按 TODO 协议记录，不扩写实体或其他业务正文。
+原始资料目录不是本技能输入；solutions、ideas、analysis、features、requirements 等资料先经 docs-extract 写入 overview。overview 仅可回写确认书允许的行。归档正文写入范围限于确认书、目标章节和这些 overview 行。依据见 [知识证据](../../../semantics/schema/okf.md#来源核对)。交接按 TODO 协议记录，不扩写实体或其他业务正文。
 
 任何 `HARD`、`SEMANTIC` 或 `POSSIBLE` 冲突未闭合都禁止归档；用户明确认可影响也不能把待确认冲突写入目标或 overview。
 
@@ -55,3 +55,4 @@
 | 清理第三列但未明确回写策略 | 补确认书字段 |
 | 目标体例与来源结构明显不一致 | 停问；目标体例优先 |
 | 实体结构化变化未交接 | 停交 docs-build；保留 delta |
+| 直接要求从 solutions、ideas、analysis、features、requirements 等原始资料目录归档 | 停；先走 docs-extract 写入 overview |

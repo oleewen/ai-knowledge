@@ -25,7 +25,7 @@ dry-run 可展示冲突分区，但不得把未决项写成已通过。直接引
 
 ## 当前单元
 
-单个 `--overview` + 一批来源的命中段落及其 A/U/D 集合；dry-run 也属当前单元。
+单个 `--overview` + 一批来源的命中段落及其 A/U/D 集合；dry-run 也属当前单元。来源可为 solutions、ideas、analysis、features、requirements 等原始资料目录，但写入目标只能是 overview 第三列。
 
 ## 写前追加字段
 

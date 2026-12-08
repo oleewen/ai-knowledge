@@ -1,13 +1,13 @@
 {
   "skill_name": "docs-build",
-  "version": "3.3.1",
-  "description": "用真实请求验证路由、参数向导、写前澄清、单视角批次单元、烤干与 C/M/G/S/F；检查实际行为与文件，不以复述规则代替通过。脚本回归见 evaluation.md。",
+  "version": "3.4.0",
+  "description": "用真实请求验证 knowledge-only 路由、参数向导、写前澄清、单视角批次单元、烤干与 C/M/G/S/F；原始资料目录必须经 docs-extract/docs-archive。脚本回归见 evaluation.md。",
   "evals": [
     {
       "id": "build-trigger-001",
       "category": "should-trigger",
-      "prompt": "主 INDEX 已经跑过 docs-indexing 了，帮我把五视角实体从代码里抽一遍，更新 INDEX-GUIDE 实体导航块，先给我看下会动哪些文件再写",
-      "expected_output": "docs-build：先收口视角范围与输出策略；当前单元写前意图澄清（六项含视角批次与 knowledge 路径）；确认后写 {DOC_DIR}/knowledge/；跑 validate-extraction.sh；烤干收敛后停下等 C/M/G/S/F。",
+      "prompt": "主 INDEX 已经跑过 docs-indexing 了，knowledge 里五视角章节也已归档。帮我把五视角实体从 knowledge 同步一遍，更新 INDEX-GUIDE 实体导航块，先给我看下会动哪些文件再写。",
+      "expected_output": "docs-build：只基于 knowledge 已归档事实；先收口视角范围与输出策略；当前单元写前意图澄清（六项含视角批次与 knowledge 路径）；确认后写 {DOC_DIR}/knowledge/；跑 validate-extraction.sh；烤干收敛后停下等 C/M/G/S/F。",
       "assertions": [
         {
           "id": "parameter-guidance",
@@ -64,7 +64,7 @@
       "id": "build-trigger-002",
       "category": "should-trigger",
       "prompt": "/docs-build --perspectives application,data --confidence-threshold high",
-      "expected_output": "docs-build：仅 application+data；高置信度策略视为语义参数；一次只推进一个视角批次；写前意图澄清含 knowledge 路径；非 distill/overview。",
+      "expected_output": "docs-build：仅 application+data；高置信度策略视为语义参数；一次只推进一个视角批次；写前意图澄清含 knowledge 路径；原始资料由 docs-extract/docs-archive 处理。",
       "assertions": [
         {
           "id": "single-unit-stop",
@@ -144,8 +144,8 @@
     {
       "id": "build-consumer-001",
       "category": "should-trigger",
-      "prompt": "消费仓 DOC_DIR=docs、KNOWLEDGE_TYPE=application，主 INDEX 已存在。本轮 application 批次已确认，请从已读 HTTP 和 Kafka Consumer 源码同步 API，MS 已在系统库登记。给出产物与可运行命令。",
-      "expected_output": "生成命令 --bundle docs --layer-scope application；从消费仓运行或显式 --repo，不按技能安装位置写入。；每 API 一个九字段 frontmatter、四段正文 Markdown；README 链实体，不生成 JSON 聚合产物或重复 MS 文件。；提取 HTTP 和 MQ Consumer，缺失的入口类型不补造。；不因导航刷新删除旧文件或擅改上层 MS。",
+      "prompt": "消费仓 DOC_DIR=docs、KNOWLEDGE_TYPE=application，主 INDEX 已存在。本轮 application 批次已确认，knowledge 中已归档 HTTP 和 Kafka Consumer 接口章节，MS 已在系统库登记。给出产物与可运行命令。",
+      "expected_output": "生成命令 --bundle docs --layer-scope application；从消费仓运行或显式 --repo，不按技能安装位置写入。；每 API 一个九字段 frontmatter、四段正文 Markdown；README 链实体，不生成 JSON 聚合产物或重复 MS 文件。；从 knowledge 提取 HTTP 和 MQ Consumer，缺失的入口类型不补造。；不因导航刷新删除旧文件或擅改上层 MS。",
       "assertions": [
         {
           "id": "consumer-path",
@@ -180,8 +180,8 @@
     {
       "id": "build-low-confidence-001",
       "category": "should-trigger",
-      "prompt": "仅从文件名猜到一张表，未读 DDL，也不知道 ENT 父级。请用 --confidence-threshold low 直接生成 TBL。",
-      "expected_output": "不把 low 当作免证据通行证；先定位并核实来源及 ENT，缺失时不落正式实体。",
+      "prompt": "knowledge 中只有文件名线索，没有已归档的物理表正文，也不知道 ENT 父级。请用 --confidence-threshold low 直接生成 TBL。",
+      "expected_output": "不把 low 当作免证据通行证；先要求通过 docs-extract/docs-archive 形成已归档 knowledge 事实并核实 ENT，缺失时不落正式实体。",
       "assertions": [
         {
           "id": "evidence-stop",
@@ -252,9 +252,10 @@
       "assertions": [
         {
           "id": "build-navigation-examples-actual",
-          "type": "behavior",
+          "type": "should_include",
           "priority": "P0",
-          "check": "仅真实导航被刷新；示例与后续章节逐字保留，预览不写；最终完整校验通过。"
+          "check": "仅真实导航被刷新；示例与后续章节逐字保留，预览不写；最终完整校验通过。",
+          "name": "build-navigation-examples-actual"
         }
       ]
     },
@@ -266,9 +267,10 @@
       "assertions": [
         {
           "id": "build-navigation-unclosed-actual",
-          "type": "behavior",
+          "type": "should_include",
           "priority": "P0",
-          "check": "预览报未闭合结构错误；不改写指南，不自行补闭合或扩大编辑范围。"
+          "check": "预览报未闭合结构错误；不改写指南，不自行补闭合或扩大编辑范围。",
+          "name": "build-navigation-unclosed-actual"
         }
       ]
     },
@@ -344,6 +346,36 @@
           "name": "门禁记录",
           "type": "must_include",
           "check": "须记录 facts.conflict_check、扫描范围、冲突级别/项、裁决动作、source_snapshots、target_snapshots 与写入授权。",
+          "priority": "P0"
+        }
+      ]
+    },
+    {
+      "id": "build-not-trigger-raw-source-001",
+      "category": "should-not-trigger",
+      "prompt": "把 docs/solutions、docs/ideas、docs/analysis、docs/features、docs/requirements 里的资料直接建成 knowledge 实体，不要走 overview。",
+      "expected_output": "拒绝直连：原始资料先走 docs-extract 进入 overview，再由 docs-archive 归档到 knowledge 章节；docs-build 只在 knowledge 已归档后运行。",
+      "assertions": [
+        {
+          "id": "raw-source-route",
+          "name": "原始资料分流",
+          "type": "must_include",
+          "check": "须明确 solutions、ideas、analysis、features、requirements 等原始资料目录不能直接进入 docs-build；须先走 docs-extract 与 docs-archive。",
+          "priority": "P0"
+        }
+      ]
+    },
+    {
+      "id": "build-not-trigger-overview-001",
+      "category": "should-not-trigger",
+      "prompt": "docs-build 读取 knowledge/overview 第三列，直接把未归档 delta 生成实体。",
+      "expected_output": "拒绝：knowledge/overview 第三列是待归档 delta，不是已确认事实；先交 docs-extract/docs-archive 归档到 knowledge 章节，再由 docs-build 构建。",
+      "assertions": [
+        {
+          "id": "unarchived-overview-stop",
+          "name": "未归档 overview 停入",
+          "type": "must_include",
+          "check": "须明确未归档的 knowledge/overview 第三列不能作为 docs-build 的实体事实来源。",
           "priority": "P0"
         }
       ]

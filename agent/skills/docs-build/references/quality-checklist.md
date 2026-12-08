@@ -14,19 +14,19 @@
 
 质检发现 ID 未同步、证据失真或导航错位时先修当前单元；未处理不得宣称烤干收敛。
 
-## 写入与来源
+## 写入与依据
 
 - [ ] 主 INDEX、DOC_DIR、知识层与当前单元已明确；写前确认覆盖实际变更
-- [ ] 模板/示例与业务实体已区分；规则基线、源快照、身份上下文和范围完整性可定位
-- [ ] 写前授权覆盖实际实体/README/INDEX 路径；来源用确认材料/会话预览核对 — [知识证据](../../../semantics/schema/okf.md#来源核对)
-- [ ] `facts.conflict_check` 为 `PASS`；HARD/SEMANTIC/POSSIBLE 冲突均已闭合，来源与目标快照已重读
-- [ ] 每个 ID 有已读来源；达到选定置信度；缺父级或来源不足的候选未落正式实体
+- [ ] 模板/示例与业务实体已区分；业务事实输入只来自 `{DOC_DIR}/knowledge/**` 已归档内容，未归档 overview 未当作事实
+- [ ] 写前授权覆盖实际实体/README/INDEX 路径；knowledge 快照用确认材料/会话预览核对 — [知识证据](../../../semantics/schema/okf.md#来源核对)
+- [ ] `facts.conflict_check` 为 `PASS`；HARD/SEMANTIC/POSSIBLE 冲突均已闭合，knowledge 与目标快照已重读
+- [ ] 每个 ID 有已归档 knowledge 依据；达到选定置信度；缺父级或依据不足的候选未落正式实体
 - [ ] 只写本层实体；Profile、命名及路径遵各自真源
 - [ ] 增量保留有效人工内容；旧 ID 未擅自重命名或删除
 
 ## 提取语义
 
-- [ ] 对选定来源检查 Dubbo Provider、HTTP、MQ Consumer、Job；不存在的类型说明未发现，不补造
+- [ ] 对选定 knowledge 章节检查 Dubbo Provider、HTTP、MQ Consumer、Job；不存在的类型说明未发现，不补造
 - [ ] MS 按宿主类聚类；MQ 同一 Consumer 多 Tag 不拆多个 API
 - [ ] ENT 按已核实物理表身份去重，不把不同数据源同名表混为一个
 - [ ] 关系、证据与知识引用边界正确；范围外反向边列待办；消费方 `PD.uses_to SYS` 的派生 `used_by` 不误判为缺人工回写
