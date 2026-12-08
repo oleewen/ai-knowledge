@@ -21,7 +21,7 @@ EXACT_GOVERNANCE: Dict[str, Dict[str, Any]] = {
     "DESIGN.md": {"type": "Design Document"},
     "knowledge/README.md": {"type": "Documentation"},
     # knowledge/index.md：OKF §6 保留名；旧文件同样跳过 frontmatter。
-    # INDEX-GUIDE.md：docs-indexing 九章 + docs-build 第四章视角导航块；禁止当 concept 注入
+    # INDEX-GUIDE.md：docs-indexing 指南地图 + docs-build 实体导航块；禁止当 concept 注入
     "knowledge/technical-debt.md": {"type": "Documentation", "tags": ["technical-debt"]},
     "solutions/README.md": {"type": "Documentation"},
     "analysis/README.md": {"type": "Documentation"},

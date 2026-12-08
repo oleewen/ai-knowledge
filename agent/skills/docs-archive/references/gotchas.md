@@ -13,5 +13,5 @@
 | 冲突静默合并 | 先列点，再给推荐和数字选项 |
 | D 只清第三列 | 先落实目标章节删除，再回写 `—` |
 | 索引壳塞业务长文 | 只保留导航 |
-| 实体/ID/INDEX 第四章当归档 | → docs-build；术语链 → docs-revise；整篇结构 → docs-simplify |
+| 实体/ID/INDEX 实体导航当归档 | → docs-build；术语链 → docs-revise；整篇结构 → docs-simplify |
 | overview 回写覆盖他人编辑 | 按 gates 版本核对；无法证明则保留现场 |

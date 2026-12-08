@@ -17,7 +17,7 @@
 
 脚本参数与 mode 见 [agent/skills/docs-install/SKILL.md](agent/skills/docs-install/SKILL.md)；双轨自动化见 [bootstrap.sh](bootstrap.sh)。全新环境先安装 Agent 并配置 `WORK_SPACE`，再初始化知识库；已有 Agent 前置时可直接初始化。bootstrap 的 `--meta PATH` 可复用已有元库，未指定时将元库保留在 `WORK_SPACE/ai-knowledge`。
 
-产物分工：[docs-indexing](agent/skills/docs-indexing/SKILL.md) 按知识库类型维护目录驱动 `INDEX-GUIDE.md` 与文内增量锚点，普通软件项目使用九章模板；[docs-build](agent/skills/docs-build/SKILL.md) 管本层首次定义实体、视角 README 与 `INDEX-GUIDE.md` 视角导航；OKF 治理 frontmatter 与结构/引用校验由 [docs-okf](agent/skills/docs-okf/SKILL.md) 负责；不再生成目录入口专用产物或可视化产物。下文 `/docs` 为示例，实际路径以 `.docsconfig` 的 `DOC_DIR` 为准。
+产物分工：[docs-indexing](agent/skills/docs-indexing/SKILL.md) 按知识库类型维护目录驱动 `INDEX-GUIDE.md` 与文内增量锚点（模板见技能 `assets/index-guide-templates/`）；[docs-build](agent/skills/docs-build/SKILL.md) 管本层首次定义实体、视角 README 与 `INDEX-GUIDE.md` 实体导航块；OKF 治理 frontmatter 与结构/引用校验由 [docs-okf](agent/skills/docs-okf/SKILL.md) 负责；不再生成目录入口专用产物或可视化产物。下文 `/docs` 为示例，实际路径以 `.docsconfig` 的 `DOC_DIR` 为准。
 
 ---
 
@@ -59,7 +59,7 @@ flowchart LR
 | --- | --- | --- |
 | 1 | 先满足 `/agent-install` 前置，再 `/docs-install`（`--mode=standalone`，`--type=application`） | 应用 `/docs` 骨架 + `.docsconfig` + Agent |
 | 2 | `/docs-indexing`（完成 spec 与 gate 确认）+ `/docs-agent` | `INDEX-GUIDE.md`、`README.md`、`AGENTS.md` |
-| 3 | `/docs-build` | 本层实体、视角 README、INDEX 第四章导航 |
+| 3 | `/docs-build` | 本层实体、视角 README、INDEX 实体导航 |
 | 4 | 需求交付按需：`/sdx-analysis` → `/sdx-feature` → `/sdx-prd` → `/sdx-architect` → `/sdx-design` → `/sdx-test` | `ANALYSIS` / `FEATURE` / `PRD` / `ASD` / `DSD` / `TDD` |
 | 5 | `git log` / `git diff` + 定期 `/docs-indexing` | 变更可追溯 |
 
@@ -134,7 +134,7 @@ flowchart LR
 | 2 | `/docs-indexing` + `/docs-agent` 后，按 [只读消费契约](agent/skills/sdx-design/references/central-spec-source.md) 定位并确认中央 ASD/spec-asd | HTTP 来源链接与确认内容基线 |
 | 3 | 规约详细设计链路：`/sdx-design` → `/sdx-test` | `DSD`、`TDD` |
 | 4 | 使用当前工程已安装并确认的实现工作流 | 代码实现 + 规格归档 |
-| 5 | `/docs-build`（按需） | 本层实体、视角 README、INDEX 第四章导航 |
+| 5 | `/docs-build`（按需） | 本层实体、视角 README、INDEX 实体导航 |
 
 应用库 **mode**：**standalone** = 单应用全量模板；**central** = 仅同步 `knowledge/` 等子集并 `docs-link` 建联（见 [agent/skills/docs-install/SKILL.md](agent/skills/docs-install/SKILL.md)）。
 
@@ -239,7 +239,7 @@ flowchart LR
 | 1 | 先满足 Agent 前置，再为各应用 `/docs-install`（`--mode=standalone` 或 `central`） | 应用 `/docs` 骨架 + `.docsconfig` + Agent |
 | 2 | `/docs-indexing`（完成 spec 与 gate 确认）+ `/docs-agent` | `INDEX-GUIDE.md`、`README.md`、`AGENTS.md` |
 | 3 | 按需从 legacy 源 `/docs-extract`，核实后 `/docs-archive`；overview 前置见场景 D | overview 第三列 delta 与已归档章节 |
-| 4 | `/docs-build` | 各应用本层实体、视角 README、INDEX 第四章导航 |
+| 4 | `/docs-build` | 各应用本层实体、视角 README、INDEX 实体导航 |
 | 5 | `git log` / `git diff` | 各应用仓变更历史 |
 
 ### 阶段二：上层业务知识库 — 三跳登记、检查、蒸馏、归档
@@ -327,7 +327,7 @@ flowchart LR
 | --- | --- | --- |
 | 1 | 人工核实高优先级行（先术语与边界，再流程与接口） | 可归档条目 |
 | 2 | `/docs-archive` | 知识落入该层 `knowledge/{perspective}/chapters/`（应用 / 系统 / 解决方案 / 公司） |
-| 3 | `/docs-build` | 本层实体、视角 README、INDEX 第四章导航 |
+| 3 | `/docs-build` | 本层实体、视角 README、INDEX 实体导航 |
 
 > **原则**：overview → archive → entity，勿一步硬造 YAML。约定见 [knowledge-governance](agent/semantics/governance/governance.md)、[knowledge-layout](agent/layouts/knowledge/tree.md)。
 

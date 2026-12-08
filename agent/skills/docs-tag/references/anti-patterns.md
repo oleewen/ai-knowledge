@@ -6,7 +6,7 @@
 | --- | --- |
 | overview 第三列知识提炼当 tag | [docs-extract](../../docs-extract/SKILL.md) |
 | 全文术语/路径链式修订当 tag | [docs-revise](../../docs-revise/SKILL.md) |
-| 九章 INDEX 重建当 tag | [docs-indexing](../../docs-indexing/SKILL.md) |
+| 知识索引指南 重建当 tag | [docs-indexing](../../docs-indexing/SKILL.md) |
 | Agent 代选候选写入 keywords/ignores | 展示候选后等用户分流 — [gates](gates.md) |
 | 调用交互 `--phase 1` / `all` | 拆 `1-scan` → 选词 → `1-write` → … — [workflow](workflow.md) |
 | 未收敛当前 overview 就开下一文件 | 单文件当前单元；等轻流程动作 |

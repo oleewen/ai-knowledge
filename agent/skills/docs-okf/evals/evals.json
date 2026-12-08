@@ -89,7 +89,7 @@
     {
       "id": "okf-not-trigger-001",
       "category": "should-not-trigger",
-      "prompt": "INDEX-GUIDE.md 过时了，帮我按九章结构全量重建索引，跑 docs-indexing",
+      "prompt": "INDEX-GUIDE.md 过时了，帮我按目录驱动模板全量重建 INDEX-GUIDE，跑 docs-indexing",
       "expected_output": "主路径 docs-indexing；不以 docs-okf 为终点。",
       "files": [],
       "assertions": [
@@ -104,7 +104,7 @@
           "id": "no-false-okf-primary",
           "name": "勿假主 OKF",
           "type": "must_not_conflict",
-          "check": "不得以 OKF refresh 完成九章 INDEX。",
+          "check": "不得以 OKF refresh 完成知识索引指南。",
           "priority": "P0"
         }
       ]
@@ -112,7 +112,7 @@
     {
       "id": "okf-not-trigger-002",
       "category": "should-not-trigger",
-      "prompt": "从五视角提取实体 ID，跑 docs-build 生成 per-entity 文件和 INDEX-GUIDE 第四章",
+      "prompt": "从五视角提取实体 ID，跑 docs-build 生成 per-entity 文件和 INDEX-GUIDE 实体导航",
       "expected_output": "主路径 docs-build；不以 docs-okf 为实体提取终点。",
       "files": [],
       "assertions": [

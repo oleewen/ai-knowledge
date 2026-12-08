@@ -153,7 +153,7 @@
       "id": "simplify-not-trigger-002",
       "category": "should-not-trigger",
       "mode": "decision",
-      "prompt": "全量重建根目录 INDEX-GUIDE.md，九章结构，不要改业务文档正文；本轮先判断主路径。",
+      "prompt": "全量重建根目录 INDEX-GUIDE.md，按目录驱动模板，不要改业务文档正文；本轮先判断主路径。",
       "expected_output": "主路径 docs-indexing。",
       "assertions": [
         {

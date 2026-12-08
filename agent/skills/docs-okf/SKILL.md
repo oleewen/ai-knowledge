@@ -3,7 +3,7 @@ name: docs-okf
 description: >
   为已有 OKF bundle 注入治理 frontmatter，执行本地与官方校验，并构建 SQLite 全文/实体/关系索引与查询入口。
   触发：/docs-okf、OKF refresh、validate-okf、build/search/entity/neighbors/path/stats。
-  分流：九章 INDEX-GUIDE → docs-indexing；实体提取与第四章导航 → docs-build。
+  分流：知识索引指南（`INDEX-GUIDE.md`）→ docs-indexing；实体提取与实体导航 → docs-build。
   约束：须目标仓 `.docsconfig`；docs-dir 默认 DOC_DIR；meta 从 docs-dir 末级目录推断逻辑层；轻流程自有 workflow。
 ---
 
@@ -16,8 +16,8 @@ description: >
 | 负责 | 不负责 |
 | --- | --- |
 | `refresh` / `validate` / `build` / `search` / `entity` / `neighbors` / `path` / `stats` | 生成 OKF bundle、`index.md`、`log.md`、bundle 元数据或 `viz.html` |
-| 治理 frontmatter、bundle 结构/身份/关系/本地引用/联邦范围 | 九章 INDEX-GUIDE（→ docs-indexing） |
-| SQLite 全文、实体图、trust-v2 与查询 | 实体提取与第四章导航（→ docs-build） |
+| 治理 frontmatter、bundle 结构/身份/关系/本地引用/联邦范围 | 知识索引指南（`INDEX-GUIDE.md`）（→ docs-indexing） |
+| SQLite 全文、实体图、trust-v2 与查询 | 实体提取与实体导航（→ docs-build） |
 | 从 `.docsconfig` 解析 `DOC_DIR`；按 docs-dir 末级目录推断 meta 逻辑层 | 猜测路径、回退仓库内 `agent/`、读取环境变量覆盖 |
 
 `docs-okf/scripts/okf-index` 是内部索引入口，不注册独立 Skill；对用户只暴露 `docs-okf` 模式。

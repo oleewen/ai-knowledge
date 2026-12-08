@@ -16,7 +16,7 @@ description: >
 | 负责 | 不负责 |
 | --- | --- |
 | `1-scan` / `1-write` / `2` / `3`/`excerpt`；附录 keywords/ignores；表行 ✅；架构摘录 | overview 第三列提炼（→ docs-extract） |
-| 候选展示与用户分流为 keywords 或 ignores | 全文术语链修订（→ docs-revise）；九章索引（→ docs-indexing） |
+| 候选展示与用户分流为 keywords 或 ignores | 全文术语链修订（→ docs-revise）；知识索引（→ docs-indexing） |
 | 引用边界核对（脚本不替代） | Agent 调用交互入口 `--phase 1` / `all`；未经选词写入 |
 
 ## 最短路径

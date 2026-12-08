@@ -18,8 +18,8 @@
 | docs-dir 缺失、绝对、越出仓库，或 meta 末级目录非合法层 | 停；不写盘 |
 | 技能 scripts 目录不存在 | 停；核对目标路径与安装软链 |
 | 任一步非零退出 / 校验 ERROR | 停流水线；保留诊断与已写 frontmatter；ERROR 不得降为 WARN 后继续 |
-| 缺九章骨架 | 转 docs-indexing；本技能不补造 |
-| 缺第四章 `docs-build:entity-index` 标记块 | 转 docs-build；本技能不补造 |
+| 缺 INDEX-GUIDE 地图骨架 | 转 docs-indexing；本技能不补造 |
+| 缺实体导航 `docs-build:entity-index` 标记块 | 转 docs-build；本技能不补造 |
 | 官方 validator error | 阻断；不得降为 warning |
 | 构建中断 / 临时库写失败 / 原子替换失败 | 旧索引必须仍可查询 |
 | 要求生成 bundle、`index.md`、`log.md`、bundle 元数据或 `viz.html` | 停；本技能不生成这些产物 |

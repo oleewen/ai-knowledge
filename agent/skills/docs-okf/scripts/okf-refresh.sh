@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # OKF refresh 编排：frontmatter → 本地校验。
-# 实体分表 INDEX-GUIDE.md 第四章由 /docs-build 写入，本脚本不写。
+# 实体分表 INDEX-GUIDE.md 实体导航由 /docs-build 写入，本脚本不写。
 # 用法: bash {DOC_DIR}/{AGENT_DIR}/skills/docs-okf/scripts/okf-refresh.sh [--docs-dir PATH] [--consumer-root PATH ...] [--dry-run]
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -19,7 +19,7 @@ usage() {
   1. inject_frontmatter
   2. validate-okf（本地校验）
 
-视角导航块 {DOC_DIR}/INDEX-GUIDE.md 第四章 → /docs-build（generate_knowledge_index.py）。
+视角导航块 {DOC_DIR}/INDEX-GUIDE.md 实体导航 → /docs-build（generate_knowledge_index.py）。
 
 须有效 .docsconfig（含 KNOWLEDGE_TYPE、AGENT_DIR）。docs-dir 默认取 .docsconfig 的 DOC_DIR。
 脚本路径取自 {DOC_DIR}/{AGENT_DIR}/skills/docs-okf/scripts（不依赖 repo_abs/agent/）。

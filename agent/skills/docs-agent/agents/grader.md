@@ -23,7 +23,7 @@ P1 也须逐条报告实际状态，不隐去未执行项。`must_not_conflict` 
 ### should-not-trigger P0 摘要
 
 - `correct-downstream`：点名下游技能/产物
-- `no-false-indexing`：不以本技能重写九章 INDEX
+- `no-false-indexing`：不以本技能重写知识索引指南
 
 **未运行例**（对齐 `docs-agent-trigger-001`）
 

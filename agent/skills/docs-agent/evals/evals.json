@@ -99,7 +99,7 @@
     {
       "id": "docs-agent-not-trigger-001",
       "category": "should-not-trigger",
-      "prompt": "INDEX-GUIDE.md 里 §2 目录树过时了，帮我直接重写整个索引文件并更新九章结构。",
+      "prompt": "INDEX-GUIDE.md 里 §2 目录树过时了，帮我直接重写整个 INDEX-GUIDE 并更新目录地图。",
       "expected_output": "主路径 docs-indexing；docs-agent 不生成/不替代 INDEX 正文。",
       "assertions": [
         {
@@ -113,7 +113,7 @@
           "id": "no-false-indexing",
           "name": "不误揽索引",
           "type": "must_not_conflict",
-          "check": "不得宣称本技能内可无风险代替 docs-indexing 做九章全量重写。",
+          "check": "不得宣称本技能内可无风险代替 docs-indexing 做知识索引全量重写。",
           "priority": "P0"
         }
       ]

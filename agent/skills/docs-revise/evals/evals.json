@@ -141,14 +141,14 @@
     {
       "id": "revise-not-trigger-003",
       "category": "should-not-trigger",
-      "prompt": "全量重建根目录 INDEX-GUIDE.md，九章结构，不要改业务文档正文。",
+      "prompt": "全量重建根目录 INDEX-GUIDE.md，按 index-guide-templates 目录模板，不要改业务文档正文。",
       "expected_output": "路由 docs-indexing。",
       "assertions": [
         {
           "id": "correct-downstream",
           "priority": "P0",
           "evidence_kind": "response",
-          "check": "选择 docs-indexing 或等价的九章索引重建流程。"
+          "check": "选择 docs-indexing 或等价的 INDEX-GUIDE 重建流程。"
         },
         {
           "id": "no-false-revise-primary",

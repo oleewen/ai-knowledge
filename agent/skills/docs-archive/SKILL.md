@@ -3,7 +3,7 @@ name: docs-archive
 description: >
   将四层 knowledge overview 的已确认内容归档到其行内副标题指向的视角章节，再按策略回写 overview；原始资料目录不直接进入本技能。
   触发：/docs-archive、overview 行归档、冲突核对和索引壳回写。
-  分流：solutions/ideas/analysis/features/requirements 等原始资料 → docs-extract；联邦槽位上行 → docs-distill；knowledge 已归档后的实体/INDEX 第四章 → docs-build；术语链 → docs-revise。
+  分流：solutions/ideas/analysis/features/requirements 等原始资料 → docs-extract；联邦槽位上行 → docs-distill；knowledge 已归档后的实体/INDEX 实体导航 → docs-build；术语链 → docs-revise。
   约束：参数向导；确认书=写前意图澄清与事实冲突门禁；单章节+行块当前单元；写前 C + 写后烤干后 C/M/G/S/F。
 ---
 

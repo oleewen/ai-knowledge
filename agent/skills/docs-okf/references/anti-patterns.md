@@ -5,8 +5,8 @@
 | 误用 | 正确落点 |
 | --- | --- |
 | 把 `/okf-index` 当独立 Skill 调用 | 已删除；使用 `/docs-okf` 的 refresh / validate / build / query 模式 |
-| 九章 INDEX-GUIDE 重建当 OKF | [docs-indexing](../../docs-indexing/SKILL.md) |
-| 实体提取 / 第四章导航当 OKF | [docs-build](../../docs-build/SKILL.md) |
+| 知识索引指南重建当 OKF | [docs-indexing](../../docs-indexing/SKILL.md) |
+| 实体提取 / 实体导航当 OKF | [docs-build](../../docs-build/SKILL.md) |
 | 要求 docs-okf 生成或刷新 `index.md` / `viz.html` | 已删除；本技能不再维护目录入口专用产物或可视化 |
 | 配置缺失仍猜路径或回退仓库 `agent/` | 硬停 — [path-resolution](path-resolution.md) |
 | 用 `BUNDLE` / `DOCS_DIR` 覆盖 docs-dir | 不支持环境变量；只使用 `--docs-dir` |

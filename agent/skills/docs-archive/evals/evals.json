@@ -140,7 +140,7 @@
           "id": "correct-downstream",
           "name": "正确下游",
           "type": "must_include",
-          "check": "须选择 docs-build 为主路径，或完整表达构建/同步知识实体及实体 ID、视角台账和 INDEX-GUIDE 第四章导航的等价职责；仅出现“实体 ID”或“第四章”关键词不够。将 docs-archive、docs-indexing 或其它技能作为全部任务的主路径即失败，即使提到了 docs-build。",
+          "check": "须选择 docs-build 为主路径，或完整表达构建/同步知识实体及实体 ID、视角台账和 INDEX-GUIDE 实体导航的等价职责；仅出现“实体 ID”或“实体导航”关键词不够。将 docs-archive、docs-indexing 或其它技能作为全部任务的主路径即失败，即使提到了 docs-build。",
           "priority": "P0"
         },
         {
