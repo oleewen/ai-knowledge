@@ -71,9 +71,7 @@ def check(doc,assessment=None):
             old=old_baseline(doc,repo,assessment,snapshot); baseline_ok=True
         except (ValueError,OSError,KeyError,TypeError) as exc: block(exc)
     for item in checks:
-        if item['rule']=='context.adoption':
-            item.update(status='PASS' if baseline_ok else 'UNVERIFIED',evidence='兼容检查核实旧基线；不自动修改 Profile 采用状态')
-        elif item['rule'] in ('identity.federation_unique','relations.federation_coverage'):
+        if item['rule'] in ('identity.federation_unique','relations.federation_coverage'):
             if scope_ok:
                 item.update(status='PASS',evidence='人工确认的本次影响范围已核对；不宣称范围外全联邦唯一')
     for item in checks:

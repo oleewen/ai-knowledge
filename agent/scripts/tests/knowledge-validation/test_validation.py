@@ -537,26 +537,47 @@ Test.
 
     def test_unreadable_context_content_keeps_json(self):
         self.valid()
-        for name in ['knowledge-links.yaml','governance/profile.md']:
-            p=self.put(name,'temporary')
-            p.write_bytes(b'\xff')
-            data=self.run_cli()
-            self.assertTrue(self.has(data,'context','UNVERIFIED') or self.has(data,'context','FAIL'))
-            p.write_text('')
+        p=self.put('knowledge-links.yaml','temporary')
+        p.write_bytes(b'\xff')
+        data=self.run_cli()
+        self.assertTrue(self.has(data,'context','UNVERIFIED') or self.has(data,'context','FAIL'))
+
+    def test_unreadable_governance_profile_has_no_adoption_check(self):
+        self.valid()
+        p=self.put('governance/profile.md','temporary')
+        p.write_bytes(b'\xff')
+        data=self.run_cli()
+        self.assertFalse(any(
+            item['rule'] in ('context.adoption','context.profile_read')
+            for item in data['checks']), data)
 
     def test_permission_denied_context_keeps_json(self):
         self.valid()
-        for name in ['knowledge-links.yaml','governance/profile.md']:
-            p=self.put(name,'temporary')
-            p.chmod(0)
-            try:
-                if os.access(p,os.R_OK):
-                    self.skipTest('privileged user bypasses file permissions')
-                data=self.run_cli()
-                self.assertTrue(any(c['status'] in ('FAIL','UNVERIFIED') for c in data['checks']))
-            finally:
-                p.chmod(0o600)
-                p.write_text('')
+        p=self.put('knowledge-links.yaml','temporary')
+        p.chmod(0)
+        try:
+            if os.access(p,os.R_OK):
+                self.skipTest('privileged user bypasses file permissions')
+            data=self.run_cli()
+            self.assertTrue(any(c['status'] in ('FAIL','UNVERIFIED') for c in data['checks']))
+        finally:
+            p.chmod(0o600)
+            p.write_text('')
+
+    def test_permission_denied_governance_profile_has_no_adoption_check(self):
+        self.valid()
+        p=self.put('governance/profile.md','temporary')
+        p.chmod(0)
+        try:
+            if os.access(p,os.R_OK):
+                self.skipTest('privileged user bypasses file permissions')
+            data=self.run_cli()
+            self.assertFalse(any(
+                item['rule'] in ('context.adoption','context.profile_read')
+                for item in data['checks']), data)
+        finally:
+            p.chmod(0o600)
+            p.write_text('')
 
     def test_shell_payload_in_config_never_executes(self):
         path=self.repo/'.docsconfig'

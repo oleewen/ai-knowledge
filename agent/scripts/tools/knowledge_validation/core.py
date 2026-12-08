@@ -343,15 +343,6 @@ def validate(start, bundle=None, layer=None, files=(), scopes=(), consumers=(), 
         federation_snapshot(report,root)
     except (OSError,UnicodeError,ValueError) as exc:
         report.add('context','UNVERIFIED',root,'context.federation_read',str(exc))
-    profile=root/'governance/profile.md'
-    if profile.is_file():
-        try:
-            report.snapshot.read(profile)
-        except (OSError,UnicodeError) as exc:
-            report.add('context','UNVERIFIED',profile,'context.profile_read',str(exc))
-        report.add('context','UNVERIFIED',profile,'context.adoption','本次按记录的规则基线只读诊断；未自动确认旧库基线、Profile 采用或迁移完成')
-    else:
-        report.add('context','NOT_APPLICABLE',profile,'context.adoption','未配置 governance/profile；采用基线由升级/发布流程另行核验')
     entities=[]; selected=[]
     paths=sorted(okf_lib.iter_bundle_markdown_files(root))
     report.snapshot.inventory(root,paths)

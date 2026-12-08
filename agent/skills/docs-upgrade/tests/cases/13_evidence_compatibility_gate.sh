@@ -26,7 +26,11 @@ ensure_meta_release "$META"
 (cd "$PROJECT" && "$BASH" "$DOCS_UPGRADE_SCRIPT" --dry-run) > "$TMP_DIR/out" 2>&1 || { cat "$TMP_DIR/out"; fail 'dependency 应允许默认 meta 定位和模板预览'; }
 assert_contains 'can_advance_version' "$TMP_DIR/out"
 assert_contains 'INCOMPLETE' "$TMP_DIR/out"
+assert_not_contains 'context.adoption' "$TMP_DIR/out"
+assert_not_contains 'governance/profile.md' "$TMP_DIR/out"
 [[ ! -f "$DOC/new.md" && ! -e "$DOC/governance" ]] || fail '诊断不得写产物'
 if (cd "$PROJECT" && "$BASH" "$DOCS_UPGRADE_SCRIPT" --check-compat) > "$TMP_DIR/final" 2>&1; then fail '无最终核验/离线依赖不能称升级完成'; fi
 assert_contains 'false' "$TMP_DIR/final"
+assert_not_contains 'context.adoption' "$TMP_DIR/final"
+assert_not_contains 'governance/profile.md' "$TMP_DIR/final"
 pass 'dependency 来源兼容；预览诊断不阻塞修复，独立完成门禁拒绝未闭环'
