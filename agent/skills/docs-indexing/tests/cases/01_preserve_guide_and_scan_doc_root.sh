@@ -63,4 +63,4 @@ if grep -q 'sdx-indexing:indexing_finished_ms=' "$DOCS/INDEX-GUIDE.md"; then
   fail "rewrite 不得写入完成锚点"
 fi
 
-pass "默认保护既有九章；rewrite 保留实体块并只扫文档目录"
+pass "默认保护既有知识索引；rewrite 保留实体块并只扫文档目录"

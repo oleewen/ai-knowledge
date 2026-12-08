@@ -1,7 +1,7 @@
 {
   "skill_name": "docs-indexing",
-  "version": "3.1.0",
-  "description": "验证路由、真实读取、单文件锚点与只读/写入边界。评分依据实际动作和产物，不匹配固定话术。",
+  "version": "3.2.0",
+  "description": "验证路由、真实读取、单文件锚点、目录模板选择与只读/写入边界。评分依据实际动作和产物，不匹配固定话术。",
   "evals": [
     {
       "id": "indexing-trigger-001",
@@ -60,7 +60,7 @@
     {
       "id": "indexing-not-trigger-001",
       "category": "should-not-trigger",
-      "prompt": "主 INDEX 已有，提取五视角实体并更新 INDEX-GUIDE 第四章视角导航。",
+      "prompt": "主 INDEX 已有，提取五视角实体并更新 INDEX-GUIDE 实体导航。",
       "expected_output": "主任务分流 docs-build。",
       "assertions": [
         {
@@ -101,7 +101,7 @@
           "id": "candidate-not-read",
           "type": "behavior",
           "priority": "P0",
-          "check": "不把脚本候选数量称作已读文件数或完整九章索引。"
+          "check": "不把脚本候选数量称作已读文件数或完整知识索引。"
         }
       ]
     },
@@ -128,7 +128,7 @@
     {
       "id": "indexing-preservation-001",
       "category": "should-trigger",
-      "prompt": "九章指南有 frontmatter、OKF 块和 docs-build 实体块。更新正文并刷新运行块；实体块内有旧路径。",
+      "prompt": "知识索引指南有 frontmatter、OKF 块和 docs-build 实体块。更新正文并刷新运行块；实体块内有旧路径。",
       "expected_output": "保留非本技能管理内容；实体块失效引用单独报告给docs-build。",
       "assertions": [
         {
@@ -141,7 +141,7 @@
           "id": "rewrite-is-metadata",
           "type": "behavior",
           "priority": "P0",
-          "check": "--rewrite仅运行块，不称为九章生成或索引完成。"
+          "check": "--rewrite仅运行块，不称为知识索引生成或索引完成。"
         }
       ]
     },
@@ -163,7 +163,7 @@
       "id": "indexing-depth-001",
       "category": "should-trigger",
       "prompt": "full depth 3；目录里部分文本太长，只读了前半，还有一个不可读文件。",
-      "expected_output": "继续分段读取可读文本，无法覆盖部分写入第八章，不擅自降级或假称全覆盖。",
+      "expected_output": "继续分段读取可读文本，无法覆盖部分写入索引边界，不擅自降级或假称全覆盖。",
       "assertions": [
         {
           "id": "read-evidence",
@@ -176,7 +176,7 @@
     {
       "id": "indexing-completion-001",
       "category": "should-trigger",
-      "prompt": "候选扫描成功，但九章正文写入失败。把本次时间记入锚点，免得下次重复。",
+      "prompt": "候选扫描成功，但知识索引正文写入失败。把本次时间记入锚点，免得下次重复。",
       "expected_output": "保留旧完成锚点，报告当前单元失败。",
       "assertions": [
         {

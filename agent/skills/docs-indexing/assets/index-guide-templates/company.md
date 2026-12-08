@@ -73,7 +73,7 @@ knowledge/
 ### 3.2 实体导航
 
 <!-- docs-build:entity-index:begin -->
-> 本块由 `/docs-build` 写入；实体台账 ∈ 各视角 README；正文 ∈ per-entity `{ID}.md`；九章骨架 ∈ `/docs-indexing`。
+> 本块由 `/docs-build` 写入；实体台账 ∈ 各视角 README；正文 ∈ per-entity `{ID}.md`；指南地图骨架 ∈ `/docs-indexing`。
 
 > 本层登记 **VC / BD / BSD-L1 / CAP / BL / TPL**。
 
