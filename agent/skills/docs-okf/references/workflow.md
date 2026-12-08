@@ -27,7 +27,8 @@
 ## validate
 
 ```bash
-"$OKF_SCRIPTS/okf-index" validate --docs-dir application
+"$OKF_SCRIPTS/okf-index" validate --docs-dir application \
+  ${CONSUMER_ROOT:+--consumer-root "$CONSUMER_ROOT"}
 ```
 
 内部 `okf-index validate` 运行本地 `docs-okf` 校验和官方 OKF validator 双轨。本地失败阻断；官方缺失记为 `NOT_RUN`，不得宣称通过。需要只做本地检查时，由 refresh 内部调用 `okf-validate.sh`。

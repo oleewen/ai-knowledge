@@ -22,7 +22,7 @@
 | `--type` | `search`；按文档 `type` 过滤 |
 | `--tag` | `search`；按 tag 过滤 |
 | `--official-validator` | 仅 `validate`；官方 OKF validator 路径 |
-| `--consumer-root` | `refresh` / 本地 validate；可重复，追加消费声明扫描根 |
+| `--consumer-root` | `refresh` / `validate` 的本地校验；可重复，追加消费声明扫描根 |
 | `--dry-run` | 仅 `refresh`；只打印命令，不写盘 |
 
 `--doc-dir`、`--bundle`、`--layer` 不作为公开参数。内部共享校验函数可能接受 `layer`，但由 docs-dir 或 `KNOWLEDGE_TYPE` 解析。
