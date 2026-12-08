@@ -117,7 +117,7 @@ BSD 还须结合 layer_scope 与正文 level 或 ID 的 `-L2` / `-L3` 后缀区�
 
 MUST：目录说明清楚、关键文件和子目录入口齐全、下钻链接正确；不强加实体 frontmatter。目录入口使用 `README.md`，不再要求 `index.md`。
 
-SHOULD：README 面向人类并承载渐进披露；九章索引、视角导航和实体台账的分工见[布局契约](../../layouts/knowledge/tree.md#文件与目录落点)。MAY 添加误用反例。
+SHOULD：README 面向人类并承载渐进披露；知识索引、视角导航和实体台账的分工见[布局契约](../../layouts/knowledge/tree.md#文件与目录落点)。MAY 添加误用反例。
 
 ## 6. 叙事文件处理规则
 

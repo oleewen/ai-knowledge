@@ -19,7 +19,7 @@
 | --- | --- |
 | 文件级 OKF concept 校验、SQLite 全文检索、实体图、路径或 trust | [docs-okf](../../skills/docs-okf/SKILL.md)；内部 `okf-index` 入口，不生成 bundle |
 | OKF bundle refresh / validate 或 bundle 目录治理 | [docs-okf](../../skills/docs-okf/SKILL.md) |
-| 九章 `INDEX-GUIDE.md` 知识地图 | [docs-indexing](../../skills/docs-indexing/SKILL.md) |
+| 知识索引指南（`INDEX-GUIDE.md`） | [docs-indexing](../../skills/docs-indexing/SKILL.md) |
 
 ## 能力分工
 

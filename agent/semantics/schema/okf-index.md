@@ -21,7 +21,7 @@ timestamp: "2026-12-06T00:00:00+08:00"
 
 `.knowledge-index/.gitignore` 固定为 `*`，目录不进入版本控制。构建先写同目录临时库，校验必需表且文档数非零后原子替换；失败保留旧索引。
 
-本能力**不生成** OKF bundle、`index.md`、`log.md`、`viz.html`、bundle 元数据或目录入口专用产物。refresh / validate 与索引查询统一由 [docs-okf](../../skills/docs-okf/SKILL.md) 承载；九章索引路由到 [docs-indexing](../../skills/docs-indexing/SKILL.md)。
+本能力**不生成** OKF bundle、`index.md`、`log.md`、`viz.html`、bundle 元数据或目录入口专用产物。refresh / validate 与索引查询统一由 [docs-okf](../../skills/docs-okf/SKILL.md) 承载；知识索引指南路由到 [docs-indexing](../../skills/docs-indexing/SKILL.md)。
 
 ## 2. 文件分类
 
