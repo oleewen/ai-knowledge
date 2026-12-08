@@ -1,8 +1,8 @@
 # ai-knowledge INDEX-GUIDE
 
-> **最后更新**：2026-12-05
+> **最后更新**：2026-12-08
 >
-> **扫描**：`full` · `depth=2` · 仓库根单元；候选文件 1,032 个，范围与边界见第六章。
+> **扫描**：`full` · `depth=2` · 仓库根单元；根仓候选 1,076 个，脚本统计与阅读边界见第六章。
 >
 > **定位**：面向维护者与 Agent 的目录驱动索引。先看顶层职责，再沿四层知识与 Agent 资源下钻。
 
@@ -20,7 +20,7 @@
 | 解决方案知识库 | [solution/INDEX-GUIDE.md](solution/INDEX-GUIDE.md) · [solution/README.md](solution/README.md) | 产品线与解决方案组合 |
 | 系统知识库 | [system/INDEX-GUIDE.md](system/INDEX-GUIDE.md) · [system/README.md](system/README.md) | 业务、产品、应用与数据知识 |
 | 应用知识库 | [application/INDEX-GUIDE.md](application/INDEX-GUIDE.md) · [application/README.md](application/README.md) | API、TBL、MW、CMP 与阶段材料 |
-| Agent 资源 | [agent/README.md](agent/README.md) · [Skill 清单](agent/skills/README.md) | 语义、布局、协议、规则、技能与脚本 |
+| Agent 资源 | [agent/README.md](agent/README.md) · [Skill 清单](agent/skills/README.md) | 语义、布局、协议、规则、技能、脚本与规格 |
 | 安装编排 | [bootstrap.sh](bootstrap.sh) | 先安装 Agent，再初始化知识库 |
 | 共享脚本与回归 | [agent/scripts/README.md](agent/scripts/README.md) | 配置、联邦、校验与测试入口 |
 | 未闭合事项 | [TODO-LIST.md](TODO-LIST.md) | 烤干待办 |
@@ -31,10 +31,11 @@
 | --- | --- |
 | 项目 | `ai-knowledge`，四层知识库模板与 Agent 协作资源元库 |
 | 运行形态 | Markdown、YAML、Bash、Python；没有业务应用服务运行时 |
-| 主要依赖 | Bash 5+、Git、Python 3；路径改写需要 Perl；具体入口按脚本检查 |
+| 主要依赖 | 共享脚本要求 Bash 5+；Git、Python 3 用于版本、索引与校验；路径改写需要 Perl |
 | 本机配置 | `.docsconfig`：`DOC_DIR=company`、`KNOWLEDGE_TYPE=meta`；根指南是显式根单元 |
 | 当前内容性质 | 四层包含 `EXAMPLE` 实体与阶段模板；示例不代表真实业务部署 |
 | 本轮范围 | 仓库根；隐藏目录排除，隐藏配置文件 `.docsconfig` 保留 |
+| 完成基线 | 文内 `indexing_finished_ms` 锚点；只有正文与链接验证通过后才更新 |
 
 ---
 
@@ -55,8 +56,8 @@
 
 | 顶层 | 职责 |
 | --- | --- |
-| `agent/` | 知识语义、布局、协议、规则、技能、共享脚本与测试 |
-| `application/` | 应用层实现知识；首次定义 API、TBL、MW、CMP |
+| `agent/` | AI 协作控制层：语义、布局、协议、规则、技能、共享脚本、Hooks 与设计规格 |
+| `application/` | 应用层实现知识；首次定义 API、TBL、MW、CMP；APP/MS 由系统层首次定义 |
 | `system/` | 系统层业务与产品知识；首次定义 SYS、APP、MS、BSD-L3、BC、AGG、AB、PM、FT、FR、UC、BR、DS、ENT |
 | `solution/` | 解决方案层产品与方案知识；首次定义 SLN、PL、PD、BP、BSP、BSD-L2、BS、MDG、TS |
 | `company/` | 公司层业务、领域架构与解决方案槽位；首次定义 VC、BD、BSD-L1、CAP、BL、TPL |
@@ -64,7 +65,7 @@
 
 ### 2.2 文档边界
 
-- 根指南负责跨层导航。
+- 根指南负责跨层导航与 Agent 资源入口。
 - 四层指南各自维护本层目录、知识视角、阶段材料和索引边界。
 - 隐藏目录、缓存、构建产物、生成目录和外部软链目标不纳入目录事实。
 
@@ -79,7 +80,7 @@
 | 系统 | SYS、BSD-L3、BC、AGG、AB、PM、FT、FR、UC、BR、APP、MS、DS、ENT | [system/INDEX-GUIDE.md](system/INDEX-GUIDE.md) |
 | 应用 | API、TBL、MW、CMP | [application/INDEX-GUIDE.md](application/INDEX-GUIDE.md) |
 
-实体 ID、字段与关系由各层 `knowledge/**` 维护；根指南只做跨层导航。
+实体 ID、字段与关系由各层 `knowledge/**` 维护；APP/MS 在系统层首次定义，应用层消费其身份。根指南只做跨层导航，不复制实体正文。
 
 ---
 
@@ -87,21 +88,27 @@
 
 | 目录 | 职责 |
 | --- | --- |
-| [agent/semantics/](agent/semantics/README.md) | 治理、实体关系、OKF 与联邦语义 |
-| [agent/layouts/](agent/layouts/README.md) | 知识树、技能树、Markdown 与路径布局 |
-| [agent/protocols/](agent/protocols/README.md) | 路由、澄清、烤干、质量与交付协议 |
+| [agent/semantics/](agent/semantics/README.md) | 治理、实体关系、OKF、联邦与统一校验语义 |
+| [agent/layouts/](agent/layouts/README.md) | 知识树、技能树、Markdown、入口文件与路径布局 |
+| [agent/protocols/](agent/protocols/README.md) | 路由、澄清、推进、烤干、质量与交付协议 |
 | [agent/rules/](agent/rules/CONVENTIONS.md) | 通用与目标工程规则 |
 | [agent/skills/](agent/skills/README.md) | Skill 工作流、门禁、脚本与测试 |
 | [agent/scripts/](agent/scripts/README.md) | 共享库、工具与回归入口 |
+| [agent/hooks/](agent/hooks/README.md) | Hooks 配置与安装边界；当前不注册写前拦截 |
+| [agent/specs/](agent/specs/2026-12-07-write-as-fact-design.md) | 跨 Skill 设计规格与落地记录 |
 
 以下入口用于维护知识库，不替代各层 `knowledge/**` 的事实源。
 
 | 能力 | 入口 |
 | --- | --- |
-| 知识构建 | [docs-build](agent/skills/docs-build/SKILL.md) · [docs-extract](agent/skills/docs-extract/SKILL.md) · [docs-archive](agent/skills/docs-archive/SKILL.md) |
-| 索引与校验 | [docs-indexing](agent/skills/docs-indexing/SKILL.md) · [docs-okf](agent/skills/docs-okf/SKILL.md) |
+| 知识构建 | [docs-build](agent/skills/docs-build/SKILL.md) · [docs-extract](agent/skills/docs-extract/SKILL.md) · [docs-distill](agent/skills/docs-distill/SKILL.md) · [docs-archive](agent/skills/docs-archive/SKILL.md) · [docs-tag](agent/skills/docs-tag/SKILL.md) |
+| 知识维护 | [docs-revise](agent/skills/docs-revise/SKILL.md) · [docs-merge](agent/skills/docs-merge/SKILL.md) · [docs-simplify](agent/skills/docs-simplify/SKILL.md) |
+| 索引与校验 | [docs-indexing](agent/skills/docs-indexing/SKILL.md) · [docs-okf](agent/skills/docs-okf/SKILL.md) · [okf-index](agent/skills/okf-index/SKILL.md) · [统一知识校验](agent/scripts/tools/validate-knowledge.sh) |
 | 安装与发布 | [agent-install](agent/skills/agent-install/SKILL.md) · [docs-install](agent/skills/docs-install/SKILL.md) · [docs-publish](agent/skills/docs-publish/SKILL.md) |
 | 联邦与升级 | [docs-link](agent/skills/docs-link/SKILL.md) · [docs-upgrade](agent/skills/docs-upgrade/SKILL.md) |
+| 需求交付 | [SDX 技能清单](agent/skills/README.md#当前可用技能) |
+
+知识正文写入统一执行 [写入即事实与冲突门禁](agent/protocols/quality/write-as-fact.md)。`C` 只授权写入范围，不授权绕过事实冲突。
 
 ---
 
@@ -110,7 +117,7 @@
 | 工具 | 用途 |
 | --- | --- |
 | Bash 5+ / Git | 安装、配置、联邦与版本操作 |
-| Python 3 | 索引、OKF、校验与辅助工具 |
+| Python 3 / SQLite | 索引、OKF、校验与查询 |
 | Perl | 路径改写 |
 | 真实软链 | 联邦槽位与 Agent 安装树 |
 | `rg` / `rsync` / `curl` | 检索、同步与网络获取 |
@@ -121,7 +128,8 @@
 | 检查 | 入口 |
 | --- | --- |
 | 本地链接 | [validate-link-reachable.sh](agent/scripts/tools/validate-link-reachable.sh) |
-| 知识校验 | [knowledge-validation](agent/scripts/tools/knowledge_validation) |
+| 统一知识校验 | [validate-knowledge.sh](agent/scripts/tools/validate-knowledge.sh) |
+| OKF 文件索引 | [okf-index](agent/skills/okf-index/scripts/okf-index) |
 | 测试聚合 | [tests/run.sh](agent/scripts/tests/run.sh) |
 | 索引锚点 | [indexing_log.py](agent/skills/docs-indexing/scripts/indexing_log.py) |
 
@@ -131,23 +139,27 @@
 
 ### 6.1 覆盖范围
 
-本轮 `full + depth=2` 扫描仓库根，候选文件 1,032 个。候选统计不等于全文精读；本指南只把已核实的目录职责、入口和实体层级写成导航事实。
+本轮 `full + depth=2` 选择仓库根单元。按索引脚本同一过滤规则辅助枚举，根仓候选 1,076 个；其中 `agent/` 877 个、`system/` 68 个、`company/` 45 个、`solution/` 44 个、`application/` 36 个、根文件 6 个。
+
+`scripts/indexing.sh` 依据 `.docsconfig` 只枚举 `DOC_DIR=company` 的 45 个候选，不能代表根仓覆盖。本指南只把已读取的目录职责、入口和实体层级写成导航事实；`depth=2` 不宣称逐文件精读，也不宣称 `depth=3` 覆盖。
 
 ### 6.2 排除列表
 
 | 排除项 | 原因 |
 | --- | --- |
-| 隐藏目录 | 用户明确要求排除 `.*/` 目录 |
-| 缓存、构建产物、生成目录 | 不作为知识事实源 |
+| 隐藏目录 | 会话材料、缓存与工具状态不作为知识事实源 |
+| `.superpowers/` | 本地会话材料不跨目录进入索引 |
+| 缓存、构建产物、生成目录 | 不作为稳定事实源 |
 | 外部软链目标 | 不跨库扫描，不以本地模板证明真实部署 |
 | 评测运行产物 | 临时输出不进入索引 |
 
-`.docsconfig` 是隐藏文件，不是目录；作为根配置入口保留。
+`.docsconfig` 是隐藏配置文件；作为根配置入口保留，但不扩展为业务事实。
 
 ### 6.3 维护规则
 
 - 目录、Skill、脚本契约、配置或实体层级变化后更新本指南。
 - 四层指南各自维护结构、内容与完成锚点；根指南只维护跨层入口。
-- 完成锚点只在正文和链接验证通过后写入。
+- 完成锚点只在正文与链接验证通过后写入。
+- 扫描脚本候选数、Agent 实际阅读范围与未覆盖缺口须分别记录，不能互相替代。
 
-<!-- sdx-indexing:indexing_finished_ms=1796472218009 -->
+<!-- sdx-indexing:indexing_finished_ms=1796702241446 -->
