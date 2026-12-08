@@ -145,6 +145,18 @@ class EntrypointTests(unittest.TestCase):
         self.assert_success(self.run_entry("okf-validate.sh", "--bundle", str(alias)))
         self.assert_no_artifacts(target)
 
+    def test_validation_ignores_governance_profile_document(self):
+        profile = self.default / "governance/profile.md"
+        profile.parent.mkdir()
+        profile.write_text(
+            "# Profile\n\n不应被校验器特殊读取。\n", encoding="utf-8"
+        )
+        result = self.run_entry("okf-validate.sh")
+        self.assert_success(result)
+        combined = result.stdout + result.stderr
+        self.assertNotIn("governance/profile.md", combined)
+        self.assertNotIn("context.adoption", combined)
+
     def test_repo_alias_cannot_hide_session_bundle_path(self):
         alias = self.project / "alias" / "superpowers/" "specs"
         alias.parent.mkdir(parents=True)
