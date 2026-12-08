@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""写入 {DOC_DIR}/INDEX-GUIDE.md 实体导航块（知识层 §3.2 / 九章 §4.5；静态引用，不扫 concept）。"""
+"""写入 {DOC_DIR}/INDEX-GUIDE.md 实体导航块（### 3.2 段或标记块；静态引用，不扫 concept）。"""
 
 from __future__ import annotations
 
@@ -108,11 +108,11 @@ def _chapter_bounds(existing: str) -> tuple[str, dict[int, list[tuple[int, int]]
 
 
 def chapter_four_bounds(existing: str) -> tuple[int, int]:
-    """定位唯一第四章，保留给九章模板调用方。"""
+    """定位旧指南第四章实体导航段；新指南请用 ### 3.2 或标记块。"""
     _, chapters = _chapter_bounds(existing)
     entries = chapters.get(4, [])
     if len(entries) != 1:
-        raise ValueError("INDEX-GUIDE.md 须有唯一第四章标题")
+        raise ValueError("INDEX-GUIDE.md 须有唯一实体导航标题")
     _, heading_end, chapter_end = entries[0]
     return heading_end, chapter_end
 
@@ -121,7 +121,7 @@ def _navigation_sections(
     existing: str,
     ignore_span: Optional[tuple[int, int]] = None,
 ) -> tuple[str, list[tuple[int, int, int]]]:
-    """Find entity navigation sections: knowledge-layer 3.2 or nine-chapter 4.5.
+    """Find entity navigation sections: ### 3.2 (canonical) or legacy ### 4.5.
 
     A generated block may contain H3 links such as ``### 视角入口``. Those
     headings are part of the block and must not truncate its section bounds.
@@ -169,7 +169,7 @@ def entity_block_span(existing: str) -> Optional[tuple[int, int]]:
         if section_start <= marker_span[0] and marker_span[1] <= section_end
     ]
     if len(containing) != 1:
-        raise ValueError("实体导航标记须完整位于知识层 §3.2 或九章 §4.5 导航段内，禁止跨段替换")
+        raise ValueError("实体导航标记须完整位于 ### 3.2 或 ### 4.5 导航段内，禁止跨段替换")
     return marker_span
 
 

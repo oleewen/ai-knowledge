@@ -247,7 +247,7 @@
     {
       "id": "build-navigation-examples",
       "category": "should-trigger",
-      "prompt": "实体和台账已核验，只刷新实体导航块（知识层 §3.2 或九章 §4.5）；指南含模板示例、Tab章节标题，保留其他内容。",
+      "prompt": "实体和台账已核验，只刷新实体导航块（### 3.2 或 docs-build:entity-index 标记）；指南含模板示例、Tab章节标题，保留其他内容。",
       "expected_output": "仅真实导航被刷新；示例与后续章节逐字保留，预览不写；最终完整校验通过。",
       "assertions": [
         {
