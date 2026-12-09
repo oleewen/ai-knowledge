@@ -1,0 +1,290 @@
+@prefix ak: <https://ai-knowledge.local/ontology#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+ak:AB a rdfs:Class ;
+    rdfs:label "领域能力"@zh ;
+    rdfs:subClassOf ak:Entity ;
+    ak:layer ak:SystemLayer ;
+    ak:perspective ak:BusinessPerspective ;
+    ak:type "Ability" .
+
+ak:AGG a rdfs:Class ;
+    rdfs:label "聚合根"@zh ;
+    rdfs:subClassOf ak:Entity ;
+    ak:layer ak:SystemLayer ;
+    ak:perspective ak:BusinessPerspective ;
+    ak:type "Aggregate" .
+
+ak:API a rdfs:Class ;
+    rdfs:label "接口端点"@zh ;
+    rdfs:subClassOf ak:Entity ;
+    ak:layer ak:ApplicationLayer ;
+    ak:perspective ak:ApplicationPerspective ;
+    ak:type "API Endpoint" .
+
+ak:APP a rdfs:Class ;
+    rdfs:label "应用"@zh ;
+    rdfs:subClassOf ak:Entity ;
+    ak:layer ak:SystemLayer ;
+    ak:perspective ak:ApplicationPerspective ;
+    ak:type "Application" .
+
+ak:ApplicationLayer a rdfs:Class ;
+    rdfs:label "应用"@zh .
+
+ak:ApplicationPerspective a rdfs:Class ;
+    rdfs:label "应用视角"@zh .
+
+ak:BC a rdfs:Class ;
+    rdfs:label "限界上下文"@zh ;
+    rdfs:subClassOf ak:Entity ;
+    ak:layer ak:SystemLayer ;
+    ak:perspective ak:BusinessPerspective ;
+    ak:type "Bounded Context" .
+
+ak:BD a rdfs:Class ;
+    rdfs:label "业务域"@zh ;
+    rdfs:subClassOf ak:Entity ;
+    ak:layer ak:CompanyLayer ;
+    ak:perspective ak:BusinessPerspective ;
+    ak:type "Business Domain" .
+
+ak:BL a rdfs:Class ;
+    rdfs:label "业务线"@zh ;
+    rdfs:subClassOf ak:Entity ;
+    ak:layer ak:CompanyLayer ;
+    ak:perspective ak:BusinessPerspective ;
+    ak:type "Business Line" .
+
+ak:BP a rdfs:Class ;
+    rdfs:label "业务流程"@zh ;
+    rdfs:subClassOf ak:Entity ;
+    ak:layer ak:SolutionLayer ;
+    ak:perspective ak:ProductPerspective ;
+    ak:type "Business Process" .
+
+ak:BR a rdfs:Class ;
+    rdfs:label "业务规则"@zh ;
+    rdfs:subClassOf ak:Entity ;
+    ak:layer ak:SystemLayer ;
+    ak:perspective ak:ProductPerspective ;
+    ak:type "Business Rule" .
+
+ak:BS a rdfs:Class ;
+    rdfs:label "业务服务"@zh ;
+    rdfs:subClassOf ak:Entity ;
+    ak:layer ak:SolutionLayer ;
+    ak:perspective ak:BusinessPerspective ;
+    ak:type "Business Service" .
+
+ak:BSD a rdfs:Class ;
+    rdfs:label "业务子域"@zh ;
+    rdfs:subClassOf ak:Entity ;
+    ak:perspective ak:BusinessPerspective ;
+    ak:type "Business Subdomain" .
+
+ak:BSD-L1 a rdfs:Class ;
+    rdfs:subClassOf ak:BSD ;
+    ak:layer ak:CompanyLayer ;
+    ak:level 1 .
+
+ak:BSD-L2 a rdfs:Class ;
+    rdfs:subClassOf ak:BSD ;
+    ak:layer ak:SolutionLayer ;
+    ak:level 2 .
+
+ak:BSD-L3 a rdfs:Class ;
+    rdfs:subClassOf ak:BSD ;
+    ak:layer ak:SystemLayer ;
+    ak:level 3 .
+
+ak:BSP a rdfs:Class ;
+    rdfs:label "业务子流程"@zh ;
+    rdfs:subClassOf ak:Entity ;
+    ak:layer ak:SolutionLayer ;
+    ak:perspective ak:ProductPerspective ;
+    ak:type "Business Subprocess" .
+
+ak:BusinessPerspective a rdfs:Class ;
+    rdfs:label "业务视角"@zh .
+
+ak:CAP a rdfs:Class ;
+    rdfs:label "业务能力"@zh ;
+    rdfs:subClassOf ak:Entity ;
+    ak:layer ak:CompanyLayer ;
+    ak:perspective ak:BusinessPerspective ;
+    ak:type "Business Capability" .
+
+ak:CMP a rdfs:Class ;
+    rdfs:label "关键组件"@zh ;
+    rdfs:subClassOf ak:Entity ;
+    ak:layer ak:ApplicationLayer ;
+    ak:perspective ak:TechnicalPerspective ;
+    ak:type "Component" .
+
+ak:CompanyLayer a rdfs:Class ;
+    rdfs:label "公司"@zh .
+
+ak:DS a rdfs:Class ;
+    rdfs:label "数据存储"@zh ;
+    rdfs:subClassOf ak:Entity ;
+    ak:layer ak:SystemLayer ;
+    ak:perspective ak:DataPerspective ;
+    ak:type "Data Store" .
+
+ak:DataPerspective a rdfs:Class ;
+    rdfs:label "数据视角"@zh .
+
+ak:ENT a rdfs:Class ;
+    rdfs:label "数据实体"@zh ;
+    rdfs:subClassOf ak:Entity ;
+    ak:layer ak:SystemLayer ;
+    ak:perspective ak:DataPerspective ;
+    ak:type "Entity" .
+
+ak:Entity a rdfs:Class ;
+    rdfs:label "知识实体"@zh .
+
+ak:FR a rdfs:Class ;
+    rdfs:label "功能需求"@zh ;
+    rdfs:subClassOf ak:Entity ;
+    ak:layer ak:SystemLayer ;
+    ak:perspective ak:ProductPerspective ;
+    ak:type "Functional Requirement" .
+
+ak:FT a rdfs:Class ;
+    rdfs:label "功能点"@zh ;
+    rdfs:subClassOf ak:Entity ;
+    ak:layer ak:SystemLayer ;
+    ak:perspective ak:ProductPerspective ;
+    ak:type "Feature" .
+
+ak:MDG a rdfs:Class ;
+    rdfs:label "主数据域"@zh ;
+    rdfs:subClassOf ak:Entity ;
+    ak:layer ak:SolutionLayer ;
+    ak:perspective ak:DataPerspective ;
+    ak:type "Master Data Domain" .
+
+ak:MS a rdfs:Class ;
+    rdfs:label "微服务"@zh ;
+    rdfs:subClassOf ak:Entity ;
+    ak:layer ak:SystemLayer ;
+    ak:perspective ak:ApplicationPerspective ;
+    ak:type "Microservice" .
+
+ak:MW a rdfs:Class ;
+    rdfs:label "中间件绑定"@zh ;
+    rdfs:subClassOf ak:Entity ;
+    ak:layer ak:ApplicationLayer ;
+    ak:perspective ak:TechnicalPerspective ;
+    ak:type "Middleware Binding" .
+
+ak:PD a rdfs:Class ;
+    rdfs:label "产品服务"@zh ;
+    rdfs:subClassOf ak:Entity ;
+    ak:layer ak:SolutionLayer ;
+    ak:perspective ak:ProductPerspective ;
+    ak:type "Product" .
+
+ak:PL a rdfs:Class ;
+    rdfs:label "产品线"@zh ;
+    rdfs:subClassOf ak:Entity ;
+    ak:layer ak:SolutionLayer ;
+    ak:perspective ak:ProductPerspective ;
+    ak:type "Product Line" .
+
+ak:PM a rdfs:Class ;
+    rdfs:label "产品模块"@zh ;
+    rdfs:subClassOf ak:Entity ;
+    ak:layer ak:SystemLayer ;
+    ak:perspective ak:ProductPerspective ;
+    ak:type "Product Module" .
+
+ak:ProductPerspective a rdfs:Class ;
+    rdfs:label "产品视角"@zh .
+
+ak:SLN a rdfs:Class ;
+    rdfs:label "解决方案"@zh ;
+    rdfs:subClassOf ak:Entity ;
+    ak:layer ak:SolutionLayer ;
+    ak:perspective ak:ApplicationPerspective ;
+    ak:type "Solution" .
+
+ak:SYS a rdfs:Class ;
+    rdfs:label "系统"@zh ;
+    rdfs:subClassOf ak:Entity ;
+    ak:layer ak:SystemLayer ;
+    ak:perspective ak:ApplicationPerspective ;
+    ak:type "System" .
+
+ak:SolutionLayer a rdfs:Class ;
+    rdfs:label "解决方案"@zh .
+
+ak:SystemLayer a rdfs:Class ;
+    rdfs:label "系统"@zh .
+
+ak:TBL a rdfs:Class ;
+    rdfs:label "数据表"@zh ;
+    rdfs:subClassOf ak:Entity ;
+    ak:layer ak:ApplicationLayer ;
+    ak:perspective ak:DataPerspective ;
+    ak:type "Data Table" .
+
+ak:TPL a rdfs:Class ;
+    rdfs:label "技术平台能力"@zh ;
+    rdfs:subClassOf ak:Entity ;
+    ak:layer ak:CompanyLayer ;
+    ak:perspective ak:TechnicalPerspective ;
+    ak:type "Technical Platform" .
+
+ak:TS a rdfs:Class ;
+    rdfs:label "技术服务"@zh ;
+    rdfs:subClassOf ak:Entity ;
+    ak:layer ak:SolutionLayer ;
+    ak:perspective ak:TechnicalPerspective ;
+    ak:type "Technical Service" .
+
+ak:TechnicalPerspective a rdfs:Class ;
+    rdfs:label "技术视角"@zh .
+
+ak:UC a rdfs:Class ;
+    rdfs:label "用例"@zh ;
+    rdfs:subClassOf ak:Entity ;
+    ak:layer ak:SystemLayer ;
+    ak:perspective ak:ProductPerspective ;
+    ak:type "Use Case" .
+
+ak:VC a rdfs:Class ;
+    rdfs:label "价值链"@zh ;
+    rdfs:subClassOf ak:Entity ;
+    ak:layer ak:CompanyLayer ;
+    ak:perspective ak:BusinessPerspective ;
+    ak:type "Value Chain" .
+
+ak:depends_to a rdf:Property ;
+    rdfs:comment "PM↔PM 同层"@zh ;
+    ak:reverse ak:depended_by .
+
+ak:implements_to a rdf:Property ;
+    rdfs:comment "实现者→被实现对象；跨层仅下层→上层"@zh ;
+    ak:reverse ak:implemented_by .
+
+ak:maps_to a rdf:Property ;
+    rdfs:comment "映射方→目标；跨层仅映射方→目标侧"@zh ;
+    ak:reverse ak:mapped_by .
+
+ak:parent a rdf:Property ;
+    rdfs:comment "同类树子指父；跨层仅子→父"@zh ;
+    ak:reverse ak:children .
+
+ak:supports_to a rdf:Property ;
+    rdfs:comment "支撑方→被支撑；跨层仅支撑方→被支撑"@zh ;
+    ak:reverse ak:supported_by .
+
+ak:uses_to a rdf:Property ;
+    rdfs:comment "使用方→被使用；PD→SYS 消费例外"@zh ;
+    ak:reverse ak:used_by .
+

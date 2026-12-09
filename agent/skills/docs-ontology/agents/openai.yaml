@@ -1,0 +1,4 @@
+interface:
+  display_name: "docs-ontology 本体与校验"
+  short_description: "从 SSOT JSON 派生 vocabulary/shapes，用 pyshacl 校验实体"
+  default_prompt: "使用 $docs-ontology 从 glossary/relations/governance/perspective-meta 的 JSON 块生成 vocabulary.ttl 和 shapes.ttl，并按视角跑 pyshacl 校验；Markdown 是唯一事实源，产物可重建，不做 OWL 推理。"

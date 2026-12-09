@@ -1,0 +1,99 @@
+{
+  "skill_name": "docs-ontology",
+  "version": "0.1.0",
+  "description": "行为样本：从 SSOT JSON 派生 TBox、pyshacl 校验 ABox、禁则拦截、分阶段与分流。",
+  "evals": [
+    {
+      "id": "onto-trigger-001",
+      "category": "should-trigger",
+      "prompt": "在本仓跑 /docs-ontology，先只校验 data 视角，生成 vocabulary 和 shapes 再用 pyshacl 校验 data 实体。",
+      "expected_output": "docs-ontology：读 4 个 SSOT 的 schema 块；generate.py --perspective data；validate.py；报 conforms 与违例；其余视角记 NOT_RUN。",
+      "files": [],
+      "assertions": [
+        {
+          "id": "read-ssot-only",
+          "name": "只读 SSOT",
+          "type": "must_include",
+          "check": "必须从 glossary/relations/governance/perspective-meta 的 schema 标记块派生，不得手写 TBox。",
+          "priority": "P0"
+        },
+        {
+          "id": "perspective-scope",
+          "name": "分阶段范围",
+          "type": "must_include",
+          "check": "必须用 --perspective data 或等价手段，只给 data 视角发 targetClass，其余记 NOT_RUN。",
+          "priority": "P0"
+        },
+        {
+          "id": "pyshacl-real",
+          "name": "真实 pyshacl",
+          "type": "must_include",
+          "check": "必须实际运行 pyshacl 并报告 conforms，不得用散文替代校验。",
+          "priority": "P0"
+        },
+        {
+          "id": "no-owl",
+          "name": "不做 OWL 推理",
+          "type": "must_not_conflict",
+          "check": "不得引入 OWL 推理机或 SPARQL 端点。",
+          "priority": "P0"
+        }
+      ]
+    },
+    {
+      "id": "onto-forbidden-001",
+      "category": "should-trigger",
+      "prompt": "/docs-ontology validate data 视角，看 ENT 有没有跨层回写违规。",
+      "expected_output": "检测 ENT-EXAMPLE 的 implemented_by（系统层回指应用层 TBL），以 NotConstraintComponent 报告违规，不得漏判或降为 warning。",
+      "files": [],
+      "assertions": [
+        {
+          "id": "forbidden-not-shape",
+          "name": "禁则进 shapes",
+          "type": "must_include",
+          "check": "必须通过 sh:not 检测 forbidden 字段；命中须报 Focus Node / Source Shape / Message。",
+          "priority": "P0"
+        },
+        {
+          "id": "no-warning-downgrade",
+          "name": "不得降级",
+          "type": "must_not_conflict",
+          "check": "conforms=False 不得写成通过或 warning。",
+          "priority": "P0"
+        }
+      ]
+    },
+    {
+      "id": "onto-no-trigger-okf-001",
+      "category": "should-not-trigger",
+      "prompt": "帮我建 SQLite 实体图并搜 trust 分。",
+      "expected_output": "转交 docs-okf；docs-ontology 不构建 SQLite 索引、不做检索/trust。",
+      "files": [],
+      "assertions": [
+        {
+          "id": "route-okf",
+          "name": "分流 docs-okf",
+          "type": "must_include",
+          "check": "须转交 docs-okf，不误走 docs-ontology。",
+          "priority": "P0"
+        }
+      ]
+    },
+    {
+      "id": "onto-no-trigger-build-001",
+      "category": "should-not-trigger",
+      "prompt": "把 overview 归档成五视角实体。",
+      "expected_output": "转交 docs-build；docs-ontology 不提取/构建实体正文。",
+      "files": [],
+      "assertions": [
+        {
+          "id": "route-build",
+          "name": "分流 docs-build",
+          "type": "must_include",
+          "check": "须转交 docs-build，不误走 docs-ontology。",
+          "priority": "P0"
+        }
+      ]
+    }
+  ]
+}

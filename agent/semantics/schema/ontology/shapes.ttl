@@ -1,0 +1,650 @@
+@prefix ak: <https://ai-knowledge.local/ontology#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+ak:ABShape a sh:NodeShape ;
+    rdfs:label "AB"@zh ;
+    sh:property <https://ai-knowledge.local/ontology#ABShape#implements_to>,
+        <https://ai-knowledge.local/ontology#ABShape#mapped_by> ;
+    sh:targetClass ak:AB .
+
+ak:AGGShape a sh:NodeShape ;
+    rdfs:label "AGG"@zh ;
+    sh:property <https://ai-knowledge.local/ontology#AGGShape#implemented_by>,
+        <https://ai-knowledge.local/ontology#AGGShape#implements_to>,
+        <https://ai-knowledge.local/ontology#AGGShape#mapped_by> ;
+    sh:targetClass ak:AGG .
+
+ak:APIShape a sh:NodeShape ;
+    rdfs:label "API"@zh ;
+    sh:property <https://ai-knowledge.local/ontology#APIShape#implements_to>,
+        <https://ai-knowledge.local/ontology#APIShape#maps_to>,
+        <https://ai-knowledge.local/ontology#APIShape#supports_to> ;
+    sh:targetClass ak:API .
+
+ak:APPShape a sh:NodeShape ;
+    rdfs:label "APP"@zh ;
+    sh:property <https://ai-knowledge.local/ontology#APPShape#implemented_by>,
+        <https://ai-knowledge.local/ontology#APPShape#implements_to>,
+        <https://ai-knowledge.local/ontology#APPShape#supports_to>,
+        <https://ai-knowledge.local/ontology#APPShape#uses_to> ;
+    sh:targetClass ak:APP .
+
+ak:BCShape a sh:NodeShape ;
+    rdfs:label "BC"@zh ;
+    sh:property <https://ai-knowledge.local/ontology#BCShape#implemented_by>,
+        <https://ai-knowledge.local/ontology#BCShape#implements_to>,
+        <https://ai-knowledge.local/ontology#BCShape#mapped_by>,
+        <https://ai-knowledge.local/ontology#BCShape#supported_by> ;
+    sh:targetClass ak:BC .
+
+ak:BDShape a sh:NodeShape ;
+    rdfs:label "BD"@zh ;
+    sh:property <https://ai-knowledge.local/ontology#BDShape#children>,
+        <https://ai-knowledge.local/ontology#BDShape#supports_to> ;
+    sh:targetClass ak:BD .
+
+ak:BLShape a sh:NodeShape ;
+    rdfs:label "BL"@zh ;
+    sh:property <https://ai-knowledge.local/ontology#BLShape#mapped_by>,
+        <https://ai-knowledge.local/ontology#BLShape#maps_to> ;
+    sh:targetClass ak:BL .
+
+ak:BPShape a sh:NodeShape ;
+    rdfs:label "BP"@zh ;
+    sh:property <https://ai-knowledge.local/ontology#BPShape#children>,
+        <https://ai-knowledge.local/ontology#BPShape#implements_to> ;
+    sh:targetClass ak:BP .
+
+ak:BRShape a sh:NodeShape ;
+    rdfs:label "BR"@zh ;
+    sh:property <https://ai-knowledge.local/ontology#BRShape#implements_to> ;
+    sh:targetClass ak:BR .
+
+ak:BSD-L1Shape a sh:NodeShape ;
+    rdfs:label "BSD-L1"@zh ;
+    sh:property <https://ai-knowledge.local/ontology#BSD-L1Shape#children>,
+        <https://ai-knowledge.local/ontology#BSD-L1Shape#level>,
+        <https://ai-knowledge.local/ontology#BSD-L1Shape#mapped_by>,
+        <https://ai-knowledge.local/ontology#BSD-L1Shape#maps_to>,
+        <https://ai-knowledge.local/ontology#BSD-L1Shape#parent> ;
+    sh:targetClass ak:BSD-L1 .
+
+ak:BSD-L2Shape a sh:NodeShape ;
+    rdfs:label "BSD-L2"@zh ;
+    sh:not <https://ai-knowledge.local/ontology#BSD-L2Shape#not_children> ;
+    sh:property <https://ai-knowledge.local/ontology#BSD-L2Shape#level>,
+        <https://ai-knowledge.local/ontology#BSD-L2Shape#mapped_by>,
+        <https://ai-knowledge.local/ontology#BSD-L2Shape#parent> ;
+    sh:targetClass ak:BSD-L2 .
+
+ak:BSD-L3Shape a sh:NodeShape ;
+    rdfs:label "BSD-L3"@zh ;
+    sh:property <https://ai-knowledge.local/ontology#BSD-L3Shape#implemented_by>,
+        <https://ai-knowledge.local/ontology#BSD-L3Shape#level>,
+        <https://ai-knowledge.local/ontology#BSD-L3Shape#parent> ;
+    sh:targetClass ak:BSD-L3 .
+
+ak:BSPShape a sh:NodeShape ;
+    rdfs:label "BSP"@zh ;
+    sh:property <https://ai-knowledge.local/ontology#BSPShape#implements_to>,
+        <https://ai-knowledge.local/ontology#BSPShape#parent> ;
+    sh:targetClass ak:BSP .
+
+ak:BSShape a sh:NodeShape ;
+    rdfs:label "BS"@zh ;
+    sh:property <https://ai-knowledge.local/ontology#BSShape#mapped_by>,
+        <https://ai-knowledge.local/ontology#BSShape#maps_to> ;
+    sh:targetClass ak:BS .
+
+ak:CAPShape a sh:NodeShape ;
+    rdfs:label "CAP"@zh ;
+    sh:property <https://ai-knowledge.local/ontology#CAPShape#implements_to>,
+        <https://ai-knowledge.local/ontology#CAPShape#mapped_by> ;
+    sh:targetClass ak:CAP .
+
+ak:CMPShape a sh:NodeShape ;
+    rdfs:label "CMP"@zh ;
+    sh:property <https://ai-knowledge.local/ontology#CMPShape#implements_to>,
+        <https://ai-knowledge.local/ontology#CMPShape#maven_coordinates> ;
+    sh:targetClass ak:CMP .
+
+ak:DSShape a sh:NodeShape ;
+    rdfs:label "DS"@zh ;
+    sh:property <https://ai-knowledge.local/ontology#DSShape#implemented_by>,
+        <https://ai-knowledge.local/ontology#DSShape#implements_to>,
+        <https://ai-knowledge.local/ontology#DSShape#used_by> ;
+    sh:targetClass ak:DS .
+
+ak:ENTShape a sh:NodeShape ;
+    rdfs:label "ENT"@zh ;
+    sh:not <https://ai-knowledge.local/ontology#ENTShape#not_implemented_by> ;
+    sh:property <https://ai-knowledge.local/ontology#ENTShape#implements_to>,
+        <https://ai-knowledge.local/ontology#ENTShape#maps_to>,
+        <https://ai-knowledge.local/ontology#ENTShape#used_by> ;
+    sh:targetClass ak:ENT .
+
+ak:FRShape a sh:NodeShape ;
+    rdfs:label "FR"@zh ;
+    sh:property <https://ai-knowledge.local/ontology#FRShape#implemented_by>,
+        <https://ai-knowledge.local/ontology#FRShape#implements_to> ;
+    sh:targetClass ak:FR .
+
+ak:FTShape a sh:NodeShape ;
+    rdfs:label "FT"@zh ;
+    sh:property <https://ai-knowledge.local/ontology#FTShape#implemented_by>,
+        <https://ai-knowledge.local/ontology#FTShape#implements_to>,
+        <https://ai-knowledge.local/ontology#FTShape#supported_by> ;
+    sh:targetClass ak:FT .
+
+ak:MDGShape a sh:NodeShape ;
+    rdfs:label "MDG"@zh ;
+    sh:not <https://ai-knowledge.local/ontology#MDGShape#not_implemented_by> ;
+    sh:property <https://ai-knowledge.local/ontology#MDGShape#used_by> ;
+    sh:targetClass ak:MDG .
+
+ak:MSShape a sh:NodeShape ;
+    rdfs:label "MS"@zh ;
+    sh:not <https://ai-knowledge.local/ontology#MSShape#not_implemented_by> ;
+    sh:property <https://ai-knowledge.local/ontology#MSShape#implements_to>,
+        <https://ai-knowledge.local/ontology#MSShape#maps_to>,
+        <https://ai-knowledge.local/ontology#MSShape#uses_to> ;
+    sh:targetClass ak:MS .
+
+ak:MWShape a sh:NodeShape ;
+    rdfs:label "MW"@zh ;
+    sh:property <https://ai-knowledge.local/ontology#MWShape#implemented_by>,
+        <https://ai-knowledge.local/ontology#MWShape#implements_to>,
+        <https://ai-knowledge.local/ontology#MWShape#used_by>,
+        <https://ai-knowledge.local/ontology#MWShape#uses_to> ;
+    sh:targetClass ak:MW .
+
+ak:NoCrossLayerWritebackShape a sh:NodeShape ;
+    rdfs:label "跨层回写禁则"@zh ;
+    sh:sparql <https://ai-knowledge.local/ontology#NoCrossLayerWritebackShape#constraint> ;
+    sh:targetClass ak:Entity .
+
+ak:PDShape a sh:NodeShape ;
+    rdfs:label "PD"@zh ;
+    sh:not <https://ai-knowledge.local/ontology#PDShape#not_implemented_by>,
+        <https://ai-knowledge.local/ontology#PDShape#not_mapped_by> ;
+    sh:property <https://ai-knowledge.local/ontology#PDShape#implemented_by>,
+        <https://ai-knowledge.local/ontology#PDShape#implements_to>,
+        <https://ai-knowledge.local/ontology#PDShape#maps_to>,
+        <https://ai-knowledge.local/ontology#PDShape#uses_to> ;
+    sh:targetClass ak:PD .
+
+ak:PLShape a sh:NodeShape ;
+    rdfs:label "PL"@zh ;
+    sh:property <https://ai-knowledge.local/ontology#PLShape#implemented_by>,
+        <https://ai-knowledge.local/ontology#PLShape#mapped_by>,
+        <https://ai-knowledge.local/ontology#PLShape#maps_to> ;
+    sh:targetClass ak:PL .
+
+ak:PMShape a sh:NodeShape ;
+    rdfs:label "PM"@zh ;
+    sh:property <https://ai-knowledge.local/ontology#PMShape#depended_by>,
+        <https://ai-knowledge.local/ontology#PMShape#depends_to>,
+        <https://ai-knowledge.local/ontology#PMShape#implemented_by>,
+        <https://ai-knowledge.local/ontology#PMShape#implements_to>,
+        <https://ai-knowledge.local/ontology#PMShape#maps_to> ;
+    sh:targetClass ak:PM .
+
+ak:SLNShape a sh:NodeShape ;
+    rdfs:label "SLN"@zh ;
+    sh:not <https://ai-knowledge.local/ontology#SLNShape#not_implemented_by> ;
+    sh:property <https://ai-knowledge.local/ontology#SLNShape#implemented_by>,
+        <https://ai-knowledge.local/ontology#SLNShape#maps_to> ;
+    sh:targetClass ak:SLN .
+
+ak:SYSShape a sh:NodeShape ;
+    rdfs:label "SYS"@zh ;
+    sh:not <https://ai-knowledge.local/ontology#SYSShape#not_uses_to> ;
+    sh:property <https://ai-knowledge.local/ontology#SYSShape#implemented_by>,
+        <https://ai-knowledge.local/ontology#SYSShape#implements_to>,
+        <https://ai-knowledge.local/ontology#SYSShape#maps_to> ;
+    sh:targetClass ak:SYS .
+
+ak:TBLShape a sh:NodeShape ;
+    rdfs:label "TBL"@zh ;
+    sh:property <https://ai-knowledge.local/ontology#TBLShape#implements_to> ;
+    sh:targetClass ak:TBL .
+
+ak:TPLShape a sh:NodeShape ;
+    rdfs:label "TPL"@zh ;
+    sh:not <https://ai-knowledge.local/ontology#TPLShape#not_implemented_by> ;
+    sh:property <https://ai-knowledge.local/ontology#TPLShape#domain> ;
+    sh:targetClass ak:TPL .
+
+ak:TSShape a sh:NodeShape ;
+    rdfs:label "TS"@zh ;
+    sh:not <https://ai-knowledge.local/ontology#TSShape#not_implemented_by> ;
+    sh:property <https://ai-knowledge.local/ontology#TSShape#implements_to>,
+        <https://ai-knowledge.local/ontology#TSShape#used_by> ;
+    sh:targetClass ak:TS .
+
+ak:UCShape a sh:NodeShape ;
+    rdfs:label "UC"@zh ;
+    sh:property <https://ai-knowledge.local/ontology#UCShape#implements_to>,
+        <https://ai-knowledge.local/ontology#UCShape#mapped_by>,
+        <https://ai-knowledge.local/ontology#UCShape#maps_to> ;
+    sh:targetClass ak:UC .
+
+ak:VCShape a sh:NodeShape ;
+    rdfs:label "VC"@zh ;
+    sh:property <https://ai-knowledge.local/ontology#VCShape#implemented_by>,
+        <https://ai-knowledge.local/ontology#VCShape#supported_by> ;
+    sh:targetClass ak:VC .
+
+<https://ai-knowledge.local/ontology#ABShape#implements_to> a sh:PropertyShape ;
+    sh:minCount 1 ;
+    sh:path ak:implements_to .
+
+<https://ai-knowledge.local/ontology#ABShape#mapped_by> a sh:PropertyShape ;
+    sh:path ak:mapped_by .
+
+<https://ai-knowledge.local/ontology#AGGShape#implemented_by> a sh:PropertyShape ;
+    sh:minCount 1 ;
+    sh:path ak:implemented_by .
+
+<https://ai-knowledge.local/ontology#AGGShape#implements_to> a sh:PropertyShape ;
+    sh:minCount 1 ;
+    sh:path ak:implements_to .
+
+<https://ai-knowledge.local/ontology#AGGShape#mapped_by> a sh:PropertyShape ;
+    sh:path ak:mapped_by .
+
+<https://ai-knowledge.local/ontology#APIShape#implements_to> a sh:PropertyShape ;
+    sh:class ak:MS ;
+    sh:minCount 1 ;
+    sh:path ak:implements_to .
+
+<https://ai-knowledge.local/ontology#APIShape#maps_to> a sh:PropertyShape ;
+    sh:path ak:maps_to .
+
+<https://ai-knowledge.local/ontology#APIShape#supports_to> a sh:PropertyShape ;
+    sh:path ak:supports_to .
+
+<https://ai-knowledge.local/ontology#APPShape#implemented_by> a sh:PropertyShape ;
+    sh:minCount 1 ;
+    sh:path ak:implemented_by .
+
+<https://ai-knowledge.local/ontology#APPShape#implements_to> a sh:PropertyShape ;
+    sh:minCount 1 ;
+    sh:path ak:implements_to .
+
+<https://ai-knowledge.local/ontology#APPShape#supports_to> a sh:PropertyShape ;
+    sh:path ak:supports_to .
+
+<https://ai-knowledge.local/ontology#APPShape#uses_to> a sh:PropertyShape ;
+    sh:path ak:uses_to .
+
+<https://ai-knowledge.local/ontology#BCShape#implemented_by> a sh:PropertyShape ;
+    sh:minCount 1 ;
+    sh:path ak:implemented_by .
+
+<https://ai-knowledge.local/ontology#BCShape#implements_to> a sh:PropertyShape ;
+    sh:minCount 1 ;
+    sh:path ak:implements_to .
+
+<https://ai-knowledge.local/ontology#BCShape#mapped_by> a sh:PropertyShape ;
+    sh:path ak:mapped_by .
+
+<https://ai-knowledge.local/ontology#BCShape#supported_by> a sh:PropertyShape ;
+    sh:path ak:supported_by .
+
+<https://ai-knowledge.local/ontology#BDShape#children> a sh:PropertyShape ;
+    sh:class ak:BSD-L1 ;
+    sh:minCount 1 ;
+    sh:path ak:children .
+
+<https://ai-knowledge.local/ontology#BDShape#supports_to> a sh:PropertyShape ;
+    sh:path ak:supports_to .
+
+<https://ai-knowledge.local/ontology#BLShape#mapped_by> a sh:PropertyShape ;
+    sh:path ak:mapped_by .
+
+<https://ai-knowledge.local/ontology#BLShape#maps_to> a sh:PropertyShape ;
+    sh:maxCount 1 ;
+    sh:minCount 1 ;
+    sh:path ak:maps_to .
+
+<https://ai-knowledge.local/ontology#BPShape#children> a sh:PropertyShape ;
+    sh:path ak:children .
+
+<https://ai-knowledge.local/ontology#BPShape#implements_to> a sh:PropertyShape ;
+    sh:maxCount 1 ;
+    sh:minCount 1 ;
+    sh:path ak:implements_to .
+
+<https://ai-knowledge.local/ontology#BRShape#implements_to> a sh:PropertyShape ;
+    sh:minCount 1 ;
+    sh:path ak:implements_to .
+
+<https://ai-knowledge.local/ontology#BSD-L1Shape#children> a sh:PropertyShape ;
+    sh:path ak:children .
+
+<https://ai-knowledge.local/ontology#BSD-L1Shape#level> a sh:PropertyShape ;
+    sh:minCount 1 ;
+    sh:path ak:level .
+
+<https://ai-knowledge.local/ontology#BSD-L1Shape#mapped_by> a sh:PropertyShape ;
+    sh:path ak:mapped_by .
+
+<https://ai-knowledge.local/ontology#BSD-L1Shape#maps_to> a sh:PropertyShape ;
+    sh:maxCount 1 ;
+    sh:path ak:maps_to .
+
+<https://ai-knowledge.local/ontology#BSD-L1Shape#parent> a sh:PropertyShape ;
+    sh:minCount 1 ;
+    sh:path ak:parent .
+
+<https://ai-knowledge.local/ontology#BSD-L2Shape#level> a sh:PropertyShape ;
+    sh:minCount 1 ;
+    sh:path ak:level .
+
+<https://ai-knowledge.local/ontology#BSD-L2Shape#mapped_by> a sh:PropertyShape ;
+    sh:class ak:PD ;
+    sh:path ak:mapped_by .
+
+<https://ai-knowledge.local/ontology#BSD-L2Shape#not_children> a sh:NodeShape ;
+    sh:property <https://ai-knowledge.local/ontology#BSD-L2Shape#not_children#children> .
+
+<https://ai-knowledge.local/ontology#BSD-L2Shape#not_children#children> a sh:PropertyShape ;
+    sh:class ak:BSD-L3 ;
+    sh:minCount 1 ;
+    sh:path ak:children .
+
+<https://ai-knowledge.local/ontology#BSD-L2Shape#parent> a sh:PropertyShape ;
+    sh:minCount 1 ;
+    sh:path ak:parent .
+
+<https://ai-knowledge.local/ontology#BSD-L3Shape#implemented_by> a sh:PropertyShape ;
+    sh:path ak:implemented_by .
+
+<https://ai-knowledge.local/ontology#BSD-L3Shape#level> a sh:PropertyShape ;
+    sh:minCount 1 ;
+    sh:path ak:level .
+
+<https://ai-knowledge.local/ontology#BSD-L3Shape#parent> a sh:PropertyShape ;
+    sh:minCount 1 ;
+    sh:path ak:parent .
+
+<https://ai-knowledge.local/ontology#BSPShape#implements_to> a sh:PropertyShape ;
+    sh:minCount 1 ;
+    sh:path ak:implements_to .
+
+<https://ai-knowledge.local/ontology#BSPShape#parent> a sh:PropertyShape ;
+    sh:minCount 1 ;
+    sh:path ak:parent .
+
+<https://ai-knowledge.local/ontology#BSShape#mapped_by> a sh:PropertyShape ;
+    sh:path ak:mapped_by .
+
+<https://ai-knowledge.local/ontology#BSShape#maps_to> a sh:PropertyShape ;
+    sh:maxCount 1 ;
+    sh:minCount 1 ;
+    sh:path ak:maps_to .
+
+<https://ai-knowledge.local/ontology#CAPShape#implements_to> a sh:PropertyShape ;
+    sh:minCount 1 ;
+    sh:path ak:implements_to .
+
+<https://ai-knowledge.local/ontology#CAPShape#mapped_by> a sh:PropertyShape ;
+    sh:path ak:mapped_by .
+
+<https://ai-knowledge.local/ontology#CMPShape#implements_to> a sh:PropertyShape ;
+    sh:class ak:MW ;
+    sh:minCount 1 ;
+    sh:path ak:implements_to .
+
+<https://ai-knowledge.local/ontology#CMPShape#maven_coordinates> a sh:PropertyShape ;
+    sh:path ak:maven_coordinates .
+
+<https://ai-knowledge.local/ontology#DSShape#implemented_by> a sh:PropertyShape ;
+    sh:minCount 1 ;
+    sh:path ak:implemented_by .
+
+<https://ai-knowledge.local/ontology#DSShape#implements_to> a sh:PropertyShape ;
+    sh:class ak:MDG ;
+    sh:minCount 1 ;
+    sh:path ak:implements_to .
+
+<https://ai-knowledge.local/ontology#DSShape#used_by> a sh:PropertyShape ;
+    sh:path ak:used_by .
+
+<https://ai-knowledge.local/ontology#ENTShape#implements_to> a sh:PropertyShape ;
+    sh:class ak:DS ;
+    sh:minCount 1 ;
+    sh:path ak:implements_to .
+
+<https://ai-knowledge.local/ontology#ENTShape#maps_to> a sh:PropertyShape ;
+    sh:class ak:AGG ;
+    sh:path ak:maps_to .
+
+<https://ai-knowledge.local/ontology#ENTShape#not_implemented_by> a sh:NodeShape ;
+    sh:property <https://ai-knowledge.local/ontology#ENTShape#not_implemented_by#implemented_by> .
+
+<https://ai-knowledge.local/ontology#ENTShape#not_implemented_by#implemented_by> a sh:PropertyShape ;
+    sh:minCount 1 ;
+    sh:path ak:implemented_by .
+
+<https://ai-knowledge.local/ontology#ENTShape#used_by> a sh:PropertyShape ;
+    sh:path ak:used_by .
+
+<https://ai-knowledge.local/ontology#FRShape#implemented_by> a sh:PropertyShape ;
+    sh:minCount 1 ;
+    sh:path ak:implemented_by .
+
+<https://ai-knowledge.local/ontology#FRShape#implements_to> a sh:PropertyShape ;
+    sh:minCount 1 ;
+    sh:path ak:implements_to .
+
+<https://ai-knowledge.local/ontology#FTShape#implemented_by> a sh:PropertyShape ;
+    sh:minCount 1 ;
+    sh:path ak:implemented_by .
+
+<https://ai-knowledge.local/ontology#FTShape#implements_to> a sh:PropertyShape ;
+    sh:minCount 1 ;
+    sh:path ak:implements_to .
+
+<https://ai-knowledge.local/ontology#FTShape#supported_by> a sh:PropertyShape ;
+    sh:path ak:supported_by .
+
+<https://ai-knowledge.local/ontology#MDGShape#not_implemented_by> a sh:NodeShape ;
+    sh:property <https://ai-knowledge.local/ontology#MDGShape#not_implemented_by#implemented_by> .
+
+<https://ai-knowledge.local/ontology#MDGShape#not_implemented_by#implemented_by> a sh:PropertyShape ;
+    sh:minCount 1 ;
+    sh:path ak:implemented_by .
+
+<https://ai-knowledge.local/ontology#MDGShape#used_by> a sh:PropertyShape ;
+    sh:class ak:PD ;
+    sh:path ak:used_by .
+
+<https://ai-knowledge.local/ontology#MSShape#implements_to> a sh:PropertyShape ;
+    sh:class ak:APP ;
+    sh:minCount 1 ;
+    sh:path ak:implements_to .
+
+<https://ai-knowledge.local/ontology#MSShape#maps_to> a sh:PropertyShape ;
+    sh:path ak:maps_to .
+
+<https://ai-knowledge.local/ontology#MSShape#not_implemented_by> a sh:NodeShape ;
+    sh:property <https://ai-knowledge.local/ontology#MSShape#not_implemented_by#implemented_by> .
+
+<https://ai-knowledge.local/ontology#MSShape#not_implemented_by#implemented_by> a sh:PropertyShape ;
+    sh:minCount 1 ;
+    sh:path ak:implemented_by .
+
+<https://ai-knowledge.local/ontology#MSShape#uses_to> a sh:PropertyShape ;
+    sh:path ak:uses_to .
+
+<https://ai-knowledge.local/ontology#MWShape#implemented_by> a sh:PropertyShape ;
+    sh:path ak:implemented_by .
+
+<https://ai-knowledge.local/ontology#MWShape#implements_to> a sh:PropertyShape ;
+    sh:class ak:TS ;
+    sh:minCount 1 ;
+    sh:path ak:implements_to .
+
+<https://ai-knowledge.local/ontology#MWShape#used_by> a sh:PropertyShape ;
+    sh:path ak:used_by .
+
+<https://ai-knowledge.local/ontology#MWShape#uses_to> a sh:PropertyShape ;
+    sh:path ak:uses_to .
+
+<https://ai-knowledge.local/ontology#NoCrossLayerWritebackShape#constraint> a sh:SPARQLConstraint ;
+    sh:message "跨层回写禁则：目标首次定义层低于宿主层时，宿主不得登记反向边"@zh ;
+    sh:select "SELECT $this ?path ?target WHERE { $this ?path ?target . $this <https://ai-knowledge.local/ontology#layerRank> ?hostRank . ?target <https://ai-knowledge.local/ontology#layerRank> ?targetRank . FILTER(?path IN (<https://ai-knowledge.local/ontology#children>, <https://ai-knowledge.local/ontology#implemented_by>, <https://ai-knowledge.local/ontology#mapped_by>, <https://ai-knowledge.local/ontology#supported_by>, <https://ai-knowledge.local/ontology#used_by>, <https://ai-knowledge.local/ontology#depended_by>)) FILTER(?targetRank > ?hostRank) }" .
+
+<https://ai-knowledge.local/ontology#PDShape#implemented_by> a sh:PropertyShape ;
+    sh:class ak:BSP ;
+    sh:minCount 1 ;
+    sh:path ak:implemented_by .
+
+<https://ai-knowledge.local/ontology#PDShape#implements_to> a sh:PropertyShape ;
+    sh:minCount 1 ;
+    sh:path ak:implements_to .
+
+<https://ai-knowledge.local/ontology#PDShape#maps_to> a sh:PropertyShape ;
+    sh:class ak:BSD-L2 ;
+    sh:maxCount 1 ;
+    sh:minCount 1 ;
+    sh:path ak:maps_to .
+
+<https://ai-knowledge.local/ontology#PDShape#not_implemented_by> a sh:NodeShape ;
+    sh:property <https://ai-knowledge.local/ontology#PDShape#not_implemented_by#implemented_by> .
+
+<https://ai-knowledge.local/ontology#PDShape#not_implemented_by#implemented_by> a sh:PropertyShape ;
+    sh:class ak:PM ;
+    sh:minCount 1 ;
+    sh:path ak:implemented_by .
+
+<https://ai-knowledge.local/ontology#PDShape#not_mapped_by> a sh:NodeShape ;
+    sh:property <https://ai-knowledge.local/ontology#PDShape#not_mapped_by#mapped_by> .
+
+<https://ai-knowledge.local/ontology#PDShape#not_mapped_by#mapped_by> a sh:PropertyShape ;
+    sh:class ak:SYS ;
+    sh:minCount 1 ;
+    sh:path ak:mapped_by .
+
+<https://ai-knowledge.local/ontology#PDShape#uses_to> a sh:PropertyShape ;
+    sh:path ak:uses_to .
+
+<https://ai-knowledge.local/ontology#PLShape#implemented_by> a sh:PropertyShape ;
+    sh:path ak:implemented_by .
+
+<https://ai-knowledge.local/ontology#PLShape#mapped_by> a sh:PropertyShape ;
+    sh:path ak:mapped_by .
+
+<https://ai-knowledge.local/ontology#PLShape#maps_to> a sh:PropertyShape ;
+    sh:maxCount 1 ;
+    sh:minCount 1 ;
+    sh:path ak:maps_to .
+
+<https://ai-knowledge.local/ontology#PMShape#depended_by> a sh:PropertyShape ;
+    sh:path ak:depended_by .
+
+<https://ai-knowledge.local/ontology#PMShape#depends_to> a sh:PropertyShape ;
+    sh:path ak:depends_to .
+
+<https://ai-knowledge.local/ontology#PMShape#implemented_by> a sh:PropertyShape ;
+    sh:minCount 1 ;
+    sh:path ak:implemented_by .
+
+<https://ai-knowledge.local/ontology#PMShape#implements_to> a sh:PropertyShape ;
+    sh:minCount 1 ;
+    sh:path ak:implements_to .
+
+<https://ai-knowledge.local/ontology#PMShape#maps_to> a sh:PropertyShape ;
+    sh:class ak:BC ;
+    sh:path ak:maps_to .
+
+<https://ai-knowledge.local/ontology#SLNShape#implemented_by> a sh:PropertyShape ;
+    sh:class ak:BP ;
+    sh:minCount 1 ;
+    sh:path ak:implemented_by .
+
+<https://ai-knowledge.local/ontology#SLNShape#maps_to> a sh:PropertyShape ;
+    sh:maxCount 1 ;
+    sh:minCount 1 ;
+    sh:path ak:maps_to .
+
+<https://ai-knowledge.local/ontology#SLNShape#not_implemented_by> a sh:NodeShape ;
+    sh:property <https://ai-knowledge.local/ontology#SLNShape#not_implemented_by#implemented_by> .
+
+<https://ai-knowledge.local/ontology#SLNShape#not_implemented_by#implemented_by> a sh:PropertyShape ;
+    sh:class ak:SYS ;
+    sh:minCount 1 ;
+    sh:path ak:implemented_by .
+
+<https://ai-knowledge.local/ontology#SYSShape#implemented_by> a sh:PropertyShape ;
+    sh:minCount 1 ;
+    sh:path ak:implemented_by .
+
+<https://ai-knowledge.local/ontology#SYSShape#implements_to> a sh:PropertyShape ;
+    sh:minCount 1 ;
+    sh:path ak:implements_to .
+
+<https://ai-knowledge.local/ontology#SYSShape#maps_to> a sh:PropertyShape ;
+    sh:maxCount 1 ;
+    sh:path ak:maps_to .
+
+<https://ai-knowledge.local/ontology#SYSShape#not_uses_to> a sh:NodeShape ;
+    sh:property <https://ai-knowledge.local/ontology#SYSShape#not_uses_to#uses_to> .
+
+<https://ai-knowledge.local/ontology#SYSShape#not_uses_to#uses_to> a sh:PropertyShape ;
+    sh:class ak:MDG,
+        ak:TS ;
+    sh:minCount 1 ;
+    sh:path ak:uses_to .
+
+<https://ai-knowledge.local/ontology#TBLShape#implements_to> a sh:PropertyShape ;
+    sh:class ak:ENT ;
+    sh:minCount 1 ;
+    sh:path ak:implements_to .
+
+<https://ai-knowledge.local/ontology#TPLShape#domain> a sh:PropertyShape ;
+    sh:path ak:domain .
+
+<https://ai-knowledge.local/ontology#TPLShape#not_implemented_by> a sh:NodeShape ;
+    sh:property <https://ai-knowledge.local/ontology#TPLShape#not_implemented_by#implemented_by> .
+
+<https://ai-knowledge.local/ontology#TPLShape#not_implemented_by#implemented_by> a sh:PropertyShape ;
+    sh:minCount 1 ;
+    sh:path ak:implemented_by .
+
+<https://ai-knowledge.local/ontology#TSShape#implements_to> a sh:PropertyShape ;
+    sh:class ak:TPL ;
+    sh:minCount 1 ;
+    sh:path ak:implements_to .
+
+<https://ai-knowledge.local/ontology#TSShape#not_implemented_by> a sh:NodeShape ;
+    sh:property <https://ai-knowledge.local/ontology#TSShape#not_implemented_by#implemented_by> .
+
+<https://ai-knowledge.local/ontology#TSShape#not_implemented_by#implemented_by> a sh:PropertyShape ;
+    sh:minCount 1 ;
+    sh:path ak:implemented_by .
+
+<https://ai-knowledge.local/ontology#TSShape#used_by> a sh:PropertyShape ;
+    sh:class ak:PD ;
+    sh:path ak:used_by .
+
+<https://ai-knowledge.local/ontology#UCShape#implements_to> a sh:PropertyShape ;
+    sh:minCount 1 ;
+    sh:path ak:implements_to .
+
+<https://ai-knowledge.local/ontology#UCShape#mapped_by> a sh:PropertyShape ;
+    sh:path ak:mapped_by .
+
+<https://ai-knowledge.local/ontology#UCShape#maps_to> a sh:PropertyShape ;
+    sh:path ak:maps_to .
+
+<https://ai-knowledge.local/ontology#VCShape#implemented_by> a sh:PropertyShape ;
+    sh:path ak:implemented_by .
+
+<https://ai-knowledge.local/ontology#VCShape#supported_by> a sh:PropertyShape ;
+    sh:path ak:supported_by .
+
