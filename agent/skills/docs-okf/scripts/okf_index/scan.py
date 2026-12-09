@@ -2,7 +2,7 @@
 
 Classification is purely syntactic and local to this task:
 
-* ``knowledge/**`` with the nine required frontmatter fields -> ``entity``.
+* a file under the configured knowledge root with the nine required frontmatter fields -> ``entity``.
 * a non-empty ``type`` without the nine fields -> ``doc-concept``.
 * no ``type`` -> ``nonconcept``.
 * syntactically invalid YAML frontmatter -> ``nonconcept`` plus a warning
@@ -120,12 +120,12 @@ def _clean_timestamp(value: Any) -> Optional[str]:
 
 
 def scan_documents(config: IndexConfig) -> list[Document]:
-    """Scan every ``*.md`` under ``config.doc_root`` into ``Document`` objects.
+    """Scan every ``*.md`` under ``config.knowledge_root`` into ``Document`` objects.
 
     Hidden path parts, symlinks and ``.knowledge-index`` are skipped.
     """
     documents: list[Document] = []
-    doc_root = config.doc_root
+    doc_root = config.knowledge_root
     if not doc_root.is_dir():
         return documents
 
@@ -152,8 +152,7 @@ def scan_documents(config: IndexConfig) -> list[Document]:
         is_entity = False
         if is_concept:
             has_nine = all(key in meta for key in NINE_FIELDS)
-            under_knowledge = bool(rel.parts) and rel.parts[0] == "knowledge"
-            is_entity = under_knowledge and has_nine
+            is_entity = has_nine
 
         if is_entity:
             kind = "entity"

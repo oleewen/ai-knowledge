@@ -15,14 +15,13 @@ import okf_lib  # noqa: E402
 from artifact_checks import check_output  # noqa: E402
 
 EXACT_GOVERNANCE: Dict[str, Dict[str, Any]] = {
-    "README.md": {"type": "Documentation Root", "tags": ["governance"]},
+    "README.md": {"type": "Documentation", "tags": ["governance"]},
     "README-s.md": {"type": "Documentation"},
     "README-c.md": {"type": "Documentation"},
     "DESIGN.md": {"type": "Design Document"},
-    "knowledge/README.md": {"type": "Documentation"},
-    # knowledge/index.md：OKF §6 保留名；旧文件同样跳过 frontmatter。
+    # index.md：OKF 保留名；跳过 frontmatter。
     # INDEX-GUIDE.md：docs-indexing 指南地图 + docs-build 实体导航块；禁止当 concept 注入
-    "knowledge/technical-debt.md": {"type": "Documentation", "tags": ["technical-debt"]},
+    "technical-debt.md": {"type": "Documentation", "tags": ["technical-debt"]},
     "solutions/README.md": {"type": "Documentation"},
     "analysis/README.md": {"type": "Documentation"},
     "requirements/README.md": {"type": "Documentation"},
@@ -33,12 +32,12 @@ EXACT_GOVERNANCE: Dict[str, Dict[str, Any]] = {
     "requirements/REQUIREMENT-EXAMPLE/README.md": {"type": "Requirement Package"},
 }
 
-PERSPECTIVE_META_RE = re.compile(r"^knowledge/[^/]+/[^/]+-meta\.md$")
-PERSPECTIVE_README_RE = re.compile(r"^knowledge/[^/]+/README\.md$")
+PERSPECTIVE_META_RE = re.compile(r"^[^/]+/[^/]+-meta\.md$")
+PERSPECTIVE_README_RE = re.compile(r"^[^/]+/README\.md$")
 ARCHITECTURE_CHAPTER_RE = re.compile(
-    r"^knowledge/(?:business|product|application|data|technical)/[a-z][a-z0-9-]*\.md$"
+    r"^(?:business|product|application|data|technical)/[a-z][a-z0-9-]*\.md$"
 )
-OVERVIEW_BUFFER_RE = re.compile(r"^knowledge/overview/[^/]+\.md$")
+OVERVIEW_BUFFER_RE = re.compile(r"^overview/[^/]+\.md$")
 TITLE_RE = re.compile(r"^#\s+(.+)$", re.MULTILINE)
 
 
@@ -63,9 +62,9 @@ def classify_governance(relpath: str) -> Optional[Dict[str, Any]]:
 
 
 def is_entity_concept(relpath: str) -> bool:
-    """knowledge/ 下非治理的 concept 实体文件（通常已有 frontmatter）。"""
+    """知识库根下非治理的 concept 实体文件（通常已有 frontmatter）。"""
     posix = relpath.replace("\\", "/")
-    if not posix.startswith("knowledge/") or not posix.endswith(".md"):
+    if not posix.endswith(".md"):
         return False
     if classify_governance(posix) is not None:
         return False
@@ -116,8 +115,8 @@ def iter_markdown_files(bundle_root: Path) -> Iterator[Path]:
     return okf_lib.iter_bundle_markdown_files(bundle_root)
 
 
-def run_inject(docs_dir: str, dry_run: bool = False) -> Tuple[int, int, int]:
-    bundle_root = okf_lib.resolve_bundle_root(_repo_root() / docs_dir)
+def run_inject(knowledge: str, dry_run: bool = False) -> Tuple[int, int, int]:
+    bundle_root = okf_lib.resolve_bundle_root(_repo_root() / knowledge)
     if not bundle_root.is_dir():
         raise SystemExit(f"bundle 不存在: {bundle_root}")
 
@@ -148,14 +147,14 @@ def run_inject(docs_dir: str, dry_run: bool = False) -> Tuple[int, int, int]:
 def main() -> None:
     parser = argparse.ArgumentParser(description="为 bundle 治理 Markdown 注入 OKF frontmatter")
     parser.add_argument(
-        "--docs-dir",
+        "--knowledge",
         required=True,
-        help="文档目录（相对仓库根，如 application）",
+        help="知识库目录（相对仓库根，默认 {DOC_DIR}/knowledge）",
     )
     parser.add_argument("--dry-run", action="store_true", help="仅打印将注入的文件")
     args = parser.parse_args()
     try:
-        injected, skipped, unchanged = run_inject(args.docs_dir, dry_run=args.dry_run)
+        injected, skipped, unchanged = run_inject(args.knowledge, dry_run=args.dry_run)
     except ValueError as exc:
         parser.exit(1, f"error: {exc}\n")
     print(f"done: injected={injected} skipped={skipped} unchanged={unchanged}")

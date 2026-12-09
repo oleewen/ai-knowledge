@@ -46,7 +46,7 @@ def _depth(value: str) -> int:
 def build_parser() -> argparse.ArgumentParser:
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument("--repo", default=".", help="仓库根目录，默认当前目录")
-    common.add_argument("--docs-dir", default=None, help="文档目录；默认取 .docsconfig 的 DOC_DIR")
+    common.add_argument("--knowledge", default=None, help="知识库目录（仓库相对路径）；默认 {DOC_DIR}/knowledge")
     common.add_argument("--json", action="store_true", help="输出一个 JSON 对象，无 ANSI 颜色")
 
     query = argparse.ArgumentParser(add_help=False)
@@ -110,7 +110,7 @@ def _fail(message: str, *, as_json: bool, code: int = 1) -> int:
 
 
 def _config_from_args(args: argparse.Namespace) -> IndexConfig:
-    return resolve_config(Path(args.repo), docs_dir=args.docs_dir)
+    return resolve_config(Path(args.repo), knowledge=args.knowledge)
 
 
 def _guard(args: argparse.Namespace, func: Callable[[], int]) -> int:

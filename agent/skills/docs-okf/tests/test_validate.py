@@ -117,7 +117,7 @@ class ValidationAdapterTests(unittest.TestCase):
         self.assertTrue(result["errors"])
         self.assertIn("local-failed", "\n".join(result["errors"]) + result["message"])
         recorded = args_file.read_text(encoding="utf-8").splitlines()
-        self.assertEqual(recorded, ["--docs-dir", "application"])
+        self.assertEqual(recorded, ["--knowledge", "application/knowledge"])
 
     def test_local_forwards_consumer_roots(self) -> None:
         args_file = self.repo / "consumer-args.txt"
@@ -133,7 +133,7 @@ class ValidationAdapterTests(unittest.TestCase):
         self.assertEqual(
             args_file.read_text(encoding="utf-8").splitlines(),
             [
-                "--docs-dir", "application",
+                "--knowledge", "application/knowledge",
                 "--consumer-root", "consumer-a",
                 "--consumer-root", "consumer-b",
             ],
@@ -248,7 +248,7 @@ class ValidationAdapterTests(unittest.TestCase):
         self.assertEqual(result["errors"], 0)
         self.assertEqual(result["codes"], ["W120", "W125"])
         argv = json.loads(seen.read_text(encoding="utf-8"))
-        self.assertEqual(argv, [str(self.config.doc_root), "--json"])
+        self.assertEqual(argv, [str(self.config.knowledge_root), "--json"])
 
     def test_official_error_list_fails_even_on_zero_exit(self) -> None:
         self._write_validator(

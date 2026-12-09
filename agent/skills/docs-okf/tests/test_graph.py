@@ -120,6 +120,7 @@ class GraphTests(unittest.TestCase):
         self.config = IndexConfig(
             repo=self.repo,
             doc_root=self.doc_root,
+            knowledge_root=self.doc_root / "knowledge",
             layer="application",
             knowledge_type="application",
             agent_tree=AGENT_TREE,
@@ -210,6 +211,7 @@ class GraphTests(unittest.TestCase):
         return IndexConfig(
             repo=repo,
             doc_root=doc_root,
+            knowledge_root=doc_root / "knowledge",
             layer=layer,
             knowledge_type=layer,
             agent_tree=AGENT_TREE,

@@ -135,7 +135,7 @@ def _init_query_repo(base: Path) -> Path:
         ),
         encoding="utf-8",
     )
-    guides = doc_root / "guides"
+    guides = doc_root / "knowledge" / "guides"
     guides.mkdir()
     for index in range(12):
         (guides / ("g%02d.md" % index)).write_text(
@@ -162,11 +162,12 @@ class CliParserTests(unittest.TestCase):
         code, _stdout, _stderr = _invoke(["not-a-command"])
         self.assertEqual(code, 2)
 
-    def test_docs_dir_replaces_doc_dir_and_layer(self) -> None:
+    def test_knowledge_option_replaces_docs_dir(self) -> None:
         code, stdout, stderr = _invoke(["build", "--help"])
         self.assertEqual(code, 0)
         text = stdout + stderr
-        self.assertIn("--docs-dir", text)
+        self.assertIn("--knowledge", text)
+        self.assertNotIn("--docs-dir", text)
         self.assertNotIn("--doc-dir", text)
         self.assertNotIn("--layer", text)
 
@@ -387,14 +388,14 @@ class CliQueryTests(unittest.TestCase):
             self.assertGreater(payload[key], 0)
         markdown = [path for path in self.doc_paths() if path.suffix == ".md"]
         self.assertEqual(payload["documents"], len(markdown))
-        self.assertEqual(payload["concepts"], len(markdown) - 1)
+        self.assertEqual(payload["concepts"], len(markdown))
         self.assertGreaterEqual(payload["entities"], 2)
         self.assertGreaterEqual(payload["edges"], 2)
         self.assertEqual(payload["documents"], self.build["documents"])
         self.assertEqual(payload["edges"], self.build["edges"])
 
     def doc_paths(self) -> list[Path]:
-        return [path for path in (self.repo / "docs").rglob("*.md") if ".knowledge-index" not in path.parts]
+        return [path for path in (self.repo / "docs" / "knowledge").rglob("*.md") if ".knowledge-index" not in path.parts]
 
 
 class CliValidateTests(unittest.TestCase):
@@ -410,6 +411,7 @@ class CliValidateTests(unittest.TestCase):
         (self.agent_root / "agents").mkdir(parents=True)
         _write_docsconfig(self.repo, self.agent_root, self.workspace)
         (self.doc_root / "README.md").write_text("# README\n", encoding="utf-8")
+        (self.doc_root / "knowledge").mkdir()
         self._old_official = os.environ.pop("OKF_VALIDATE_PY", None)
         self.addCleanup(self._restore_official_env)
 
@@ -465,7 +467,7 @@ class CliValidateTests(unittest.TestCase):
         self.assertEqual(code, 0, stdout)
         self.assertEqual(
             args_file.read_text(encoding="utf-8").splitlines(),
-            ["--docs-dir", "docs", "--consumer-root", "consumer-a"],
+            ["--knowledge", "docs/knowledge", "--consumer-root", "consumer-a"],
         )
 
     def test_validate_official_error_exits_1_even_if_process_exits_0(self) -> None:

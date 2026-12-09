@@ -23,7 +23,8 @@ source "$RESOLVE_SCRIPT"
   cd "$PROJECT_DIR"
   resolve_okf_paths
 
-  [[ "$OKF_DOCS_DIR" == "docs" ]] || fail "OKF_DOCS_DIR 应为 docs，得: $OKF_DOCS_DIR"
+  [[ "$OKF_DOC_DIR" == "docs" ]] || fail "OKF_DOC_DIR 应为 docs，得: $OKF_DOC_DIR"
+  [[ "$OKF_KNOWLEDGE_DIR" == "docs/knowledge" ]] || fail "OKF_KNOWLEDGE_DIR 应为 docs/knowledge，得: $OKF_KNOWLEDGE_DIR"
   repo_abs="$(docsconfig_repo_abs)"
   [[ "$(cd "$repo_abs" && pwd -P)" == "$(cd "$PROJECT_DIR" && pwd -P)" ]] || fail "仓库路径错误: $repo_abs (expected $PROJECT_DIR)"
   [[ "$DOC_DIR" == "docs" ]] || fail "DOC_DIR 错误: $DOC_DIR"
@@ -34,4 +35,4 @@ source "$RESOLVE_SCRIPT"
     || fail "OKF_SCRIPTS 错误: $OKF_SCRIPTS (expected …/docs/.agents/skills/docs-okf/scripts)"
 )
 
-pass "resolve-okf-paths 正确解析 DOC_DIR、AGENT_DIR 与 KNOWLEDGE_TYPE"
+pass "resolve-okf-paths 正确解析 DOC_DIR、knowledge 默认路径、AGENT_DIR 与 KNOWLEDGE_TYPE"

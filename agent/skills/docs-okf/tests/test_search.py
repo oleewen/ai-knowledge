@@ -107,6 +107,7 @@ class SearchTests(unittest.TestCase):
         self.config = IndexConfig(
             repo=self.tmp,
             doc_root=self.doc_root,
+            knowledge_root=self.doc_root,
             layer="application",
             knowledge_type="application",
             agent_tree=self.tmp / ".agents",

@@ -74,18 +74,38 @@ class EntrypointTests(unittest.TestCase):
         self.assertFalse((bundle / "index.md").exists())
         self.assertFalse((bundle / "viz.html").exists())
 
-    def test_refresh_cli_nested_docs_dir_runs_without_artifacts(self):
-        target = self.make_bundle("nested/alternate bundle")
-        result = self.run_entry("okf-refresh.sh", "--docs-dir", "nested/alternate bundle/")
+    def test_default_scope_is_doc_dir_knowledge(self):
+        before = self.snapshot()
+        result = self.run_entry("okf-refresh.sh", "--dry-run")
         self.assert_success(result)
-        self.assert_no_artifacts(target)
-        self.assertFalse((self.project / "alternate bundle").exists())
-        self.assert_success(self.run_entry("okf-validate.sh", "--docs-dir", "nested/alternate bundle"))
+        self.assertIn("KNOWLEDGE_DIR:  docs/knowledge", result.stdout)
+        commands = [shlex.split(line[4:]) for line in result.stdout.splitlines()
+                    if line.startswith(">>> ")]
+        self.assertTrue(commands)
+        for command in commands:
+            self.assertIn("--knowledge", command)
+            self.assertEqual(command[command.index("--knowledge") + 1], "docs/knowledge")
+            self.assertNotIn("--docs-dir", command)
+        self.assertEqual(before, self.snapshot())
 
-    def test_refresh_rejects_absolute_docs_dir(self):
+    def test_old_docs_dir_option_is_rejected(self):
+        result = self.run_entry("okf-validate.sh", "--docs-dir", "docs")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("--docs-dir", result.stderr)
+
+    def test_refresh_cli_nested_knowledge_runs_without_artifacts(self):
+        target = self.make_bundle("nested/alternate bundle")
+        knowledge = target / "knowledge"
+        result = self.run_entry("okf-refresh.sh", "--knowledge", "nested/alternate bundle/knowledge/")
+        self.assert_success(result)
+        self.assert_no_artifacts(knowledge)
+        self.assertFalse((self.project / "alternate bundle").exists())
+        self.assert_success(self.run_entry("okf-validate.sh", "--knowledge", "nested/alternate bundle/knowledge"))
+
+    def test_refresh_rejects_absolute_knowledge(self):
         target = self.make_bundle("nested/absolute")
         before = self.snapshot()
-        result = self.run_entry("okf-refresh.sh", f"--docs-dir={target}/")
+        result = self.run_entry("okf-refresh.sh", f"--knowledge={target}/")
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(before, self.snapshot())
 
@@ -98,18 +118,18 @@ class EntrypointTests(unittest.TestCase):
         self.assert_no_artifacts(self.default)
         self.assertEqual(default_before, self.snapshot())
 
-    def test_cli_docs_dir_and_dry_run_has_no_writes(self):
+    def test_cli_knowledge_and_dry_run_has_no_writes(self):
         self.make_bundle("nested/preview bundle")
         before = self.snapshot()
         result = self.run_entry(
-            "okf-refresh.sh", "--docs-dir=nested/preview bundle", "--dry-run",
+            "okf-refresh.sh", "--knowledge=nested/preview bundle/knowledge", "--dry-run",
         )
         self.assert_success(result)
         commands = [shlex.split(line[4:]) for line in result.stdout.splitlines()
                     if line.startswith(">>> ")]
         self.assertTrue(commands)
         for command in commands:
-            self.assertEqual(command[command.index("--docs-dir") + 1], "nested/preview bundle")
+            self.assertEqual(command[command.index("--knowledge") + 1], "nested/preview bundle/knowledge")
         joined = [" ".join(command) for command in commands]
         self.assertFalse(any("generate_index.py" in command for command in joined))
         self.assertFalse(any("visualize.py" in command for command in joined))
@@ -121,7 +141,7 @@ class EntrypointTests(unittest.TestCase):
     def test_empty_bundle_rejected_without_writes(self):
         before = self.snapshot()
         for script in ("okf-refresh.sh", "okf-validate.sh"):
-            for args in (("--docs-dir=",), ("--docs-dir", ""), ("--docs-dir",), ("--docs-dir", "--dry-run")):
+            for args in (("--knowledge=",), ("--knowledge", ""), ("--knowledge",), ("--knowledge", "--dry-run")):
                 with self.subTest(script=script, args=args):
                     result = self.run_entry(script, *args)
                     self.assertNotEqual(result.returncode, 0)
@@ -142,13 +162,14 @@ class EntrypointTests(unittest.TestCase):
         self.assertNotIn("=== validate-viz-index ===", result.stdout)
         self.assertNotIn("okf-refresh 完成", result.stdout)
 
-    def test_ordinary_docs_dir_alias_still_refreshes_and_validates(self):
+    def test_ordinary_knowledge_alias_still_refreshes_and_validates(self):
         target = self.make_bundle("ordinary/specs")
         alias = self.project / "ordinary-alias"
         alias.symlink_to(target, target_is_directory=True)
-        self.assert_success(self.run_entry("okf-refresh.sh", "--docs-dir", "ordinary-alias"))
-        self.assert_success(self.run_entry("okf-validate.sh", "--docs-dir", "ordinary-alias"))
-        self.assert_no_artifacts(target)
+        knowledge = "ordinary-alias/knowledge"
+        self.assert_success(self.run_entry("okf-refresh.sh", "--knowledge", knowledge))
+        self.assert_success(self.run_entry("okf-validate.sh", "--knowledge", knowledge))
+        self.assert_no_artifacts(target / "knowledge")
 
     def test_validation_ignores_governance_profile_document(self):
         profile = self.default / "governance/profile.md"
@@ -162,14 +183,14 @@ class EntrypointTests(unittest.TestCase):
         self.assertNotIn("governance/profile.md", combined)
         self.assertNotIn("context.adoption", combined)
 
-    def test_repo_alias_cannot_hide_session_docs_dir(self):
+    def test_repo_alias_cannot_hide_session_knowledge(self):
         alias = self.project / "alias" / "superpowers/" "specs"
         alias.parent.mkdir(parents=True)
         alias.symlink_to(self.default, target_is_directory=True)
         before = self.snapshot()
         result = subprocess.run(
             [sys.executable, str(SCRIPTS / "validate_bundle.py"), "--repo", str(alias),
-             "--docs-dir", "."],
+             "--knowledge", "."],
             cwd=self.project, env=self.env, text=True, capture_output=True,
         )
         self.assertEqual(before, self.snapshot(), result.stdout + result.stderr)

@@ -38,6 +38,11 @@ class Validator:
         repo_root: Optional[Path] = None,
     ) -> None:
         self.bundle_root = okf_lib.resolve_bundle_root(bundle_root)
+        self.cross_layer_doc_root = (
+            self.bundle_root.parent
+            if self.bundle_root.name == "knowledge"
+            else self.bundle_root
+        )
         self.bundle_name = bundle_name  # 例 "system" / "company" / "application"
         self.repo_root = (
             repo_root.resolve()
@@ -107,7 +112,7 @@ class Validator:
 
         for path in self._md_files:
             relpath = self.relpath(path)
-            if not relpath.startswith("knowledge/"):
+            if not self._is_knowledge_path(relpath):
                 continue
             text = path.read_text(encoding="utf-8")
             self._check_cross_layer_http(path, text)
@@ -248,8 +253,13 @@ class Validator:
                     f"R10 layer_scope={layer_scope_s} 与 bundle={self.bundle_name} 不一致（应为 {expected}）: {relpath}"
                 )
 
+    def _is_knowledge_path(self, relpath: str) -> bool:
+        return self.bundle_root.name == "knowledge" or relpath.startswith("knowledge/")
+
     def _resolve_bundle_target(self, link: str) -> Path:
         normalized = link.lstrip("/")
+        if self.bundle_root.name == "knowledge" and normalized.startswith("knowledge/"):
+            normalized = normalized[len("knowledge/"):]
         return self.bundle_root / normalized
 
     def _target_exists(self, target: Path) -> bool:
@@ -261,13 +271,13 @@ class Validator:
 
     def _check_cross_layer_http(self, path: Path, text: str) -> None:
         relpath = self.relpath(path)
-        if not relpath.startswith("knowledge/"):
+        if not self._is_knowledge_path(relpath):
             return
         for match in MARKDOWN_LINK_RE.finditer(text):
             href = match.group(1).strip()
             if not (href.startswith("http://") or href.startswith("https://")):
                 continue
-            err = okf_cross_layer.validate_http_href(self.bundle_root, href)
+            err = okf_cross_layer.validate_http_href(self.cross_layer_doc_root, href)
             if err:
                 self.error(f"{relpath}: {err}: {href}")
 
@@ -284,16 +294,16 @@ def _repo_root() -> Path:
     return okf_lib.find_repo_root(Path(__file__).resolve())
 
 
-def _docs_root(repo: Path, docs_dir: str) -> Path:
-    return okf_lib.resolve_bundle_root(repo / docs_dir)
+def _knowledge_root(repo: Path, knowledge: str) -> Path:
+    return okf_lib.resolve_bundle_root(repo / knowledge)
 
 
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="OKF v1 bundle 校验")
     parser.add_argument(
-        "--docs-dir",
+        "--knowledge",
         required=True,
-        help="文档目录（相对仓库根），如 application / system / company",
+        help="知识库目录（相对仓库根，默认 {DOC_DIR}/knowledge）",
     )
     parser.add_argument(
         "--repo",
@@ -306,20 +316,34 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     repo = Path(args.repo).absolute() if args.repo else _repo_root()
     try:
-        docs_root = _docs_root(repo, args.docs_dir)
+        knowledge_root = _knowledge_root(repo, args.knowledge)
     except ValueError as exc:
         parser.exit(1, f"error: {exc}\n")
-    if not docs_root.is_dir():
-        print(f"[ERROR] docs-dir 不存在: {docs_root}", file=sys.stderr)
+    if not knowledge_root.is_dir():
+        print(f"[ERROR] --knowledge 不存在: {knowledge_root}", file=sys.stderr)
         return 1
 
     print("=== OKF v1 bundle 校验 ===")
     print(f"仓库路径: {repo}")
-    print(f"DOCS_DIR:  {args.docs_dir}")
-    print(f"DOCS_ROOT: {docs_root}")
+    print(f"KNOWLEDGE_DIR:  {args.knowledge}")
+    print(f"KNOWLEDGE_ROOT: {knowledge_root}")
     print("")
 
-    result = validate(repo, args.docs_dir, args.layer, consumers=args.consumer_root)
+    knowledge_arg = args.knowledge.rstrip("/")
+    knowledge_path = Path(knowledge_arg)
+    if knowledge_path.name == "knowledge":
+        bundle_arg = knowledge_path.parent.as_posix() or "."
+        scopes = ("knowledge",)
+    else:
+        bundle_arg = knowledge_arg
+        scopes = ()
+    result = validate(
+        repo,
+        bundle_arg,
+        args.layer,
+        scopes=scopes,
+        consumers=args.consumer_root,
+    )
     print(render(result))
     return 1 if result['summary']['FAIL'] else 0
 

@@ -530,6 +530,7 @@ def build_graph(config: IndexConfig, documents: list[Document], world: Any) -> G
     prose_only = shared["prose_only"]
     record_by_path = _record_index(world)
     local_root = config.doc_root.resolve()
+    local_knowledge_root = config.knowledge_root.resolve()
 
     warnings: list[str] = []
     for issue in getattr(world, "issues", []):
@@ -548,7 +549,7 @@ def build_graph(config: IndexConfig, documents: list[Document], world: Any) -> G
             warnings.append("%s: %s" % (doc.path, warning))
         if not all(field_name in meta for field_name in NINE_FIELDS):
             continue
-        absolute = (local_root / doc.path).resolve()
+        absolute = (local_knowledge_root / doc.path).resolve()
         if not entity_candidate(absolute, local_root, meta):
             continue
         record = record_by_path.get((local_root, absolute))

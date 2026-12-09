@@ -35,7 +35,8 @@ ENTITY_FM = (
 def _config(doc_root: Path) -> IndexConfig:
     return IndexConfig(
         repo=doc_root.parent,
-        doc_root=doc_root,
+        doc_root=doc_root.parent,
+        knowledge_root=doc_root,
         layer="application",
         knowledge_type="application",
         agent_tree=Path("/tmp/okf-index-unused-agents"),

@@ -93,6 +93,7 @@ class DbBuildTests(unittest.TestCase):
         return IndexConfig(
             repo=self.tmp,
             doc_root=doc_root,
+            knowledge_root=doc_root,
             layer="application",
             knowledge_type="application",
             agent_tree=Path("/tmp/okf-index-unused-agents"),

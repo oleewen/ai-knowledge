@@ -30,6 +30,7 @@ class IndexConfig:
 
     repo: Path
     doc_root: Path
+    knowledge_root: Path
     layer: str
     knowledge_type: str
     agent_tree: Path
@@ -60,17 +61,17 @@ def _parse_config(config_path: Path) -> dict[str, str]:
     return values
 
 
-def _validate_doc_dir(doc_dir: str) -> None:
-    if not doc_dir:
-        raise ConfigError("DOC_DIR 不能为空")
-    if doc_dir.startswith("~"):
-        raise ConfigError("DOC_DIR 不能使用 ~")
-    path = Path(doc_dir)
+def _validate_relative_path(value: str, label: str) -> None:
+    if not value:
+        raise ConfigError("%s 不能为空" % label)
+    if value.startswith("~"):
+        raise ConfigError("%s 不能使用 ~" % label)
+    path = Path(value)
     if path.is_absolute():
-        raise ConfigError("DOC_DIR 必须为相对路径")
+        raise ConfigError("%s 必须为相对路径" % label)
     parts = path.parts
     if not parts or ".." in parts or "." in parts:
-        raise ConfigError("DOC_DIR 含非法段: %s" % doc_dir)
+        raise ConfigError("%s 含非法段: %s" % (label, value))
 
 
 def _resolve_agent_tree(config_path: Path, agent_root: str, agent_dir: str) -> Path:
@@ -89,14 +90,15 @@ def _resolve_agent_tree(config_path: Path, agent_root: str, agent_dir: str) -> P
 
 def resolve_config(
     repo: Path,
-    docs_dir: Optional[str] = None,
+    knowledge: Optional[str] = None,
     layer: Optional[str] = None,
 ) -> IndexConfig:
     """Resolve a repository's ``.docsconfig`` into an ``IndexConfig``.
 
-    ``docs_dir`` is the optional CLI override (``--docs-dir``). Meta repositories
-    infer their logical layer from the final directory name; public callers do
-    not need to pass ``--layer``.
+    ``knowledge`` is the optional repo-relative CLI override (``--knowledge``).
+    It defaults to ``{DOC_DIR}/knowledge``. Meta repositories infer their
+    logical layer from the final directory name; public callers do not need to
+    pass ``--layer``.
     """
     repo = Path(repo).expanduser().resolve()
     config_path = repo / ".docsconfig"
@@ -117,16 +119,17 @@ def resolve_config(
     )
 
     configured_docs_dir = values["DOC_DIR"]
-    _validate_doc_dir(configured_docs_dir)
-    effective_docs_dir = docs_dir if docs_dir is not None else configured_docs_dir
-    _validate_doc_dir(effective_docs_dir)
+    _validate_relative_path(configured_docs_dir, "DOC_DIR")
+    default_knowledge = (Path(configured_docs_dir) / "knowledge").as_posix()
+    effective_knowledge = knowledge if knowledge is not None else default_knowledge
+    _validate_relative_path(effective_knowledge, "--knowledge")
 
     if knowledge_type == "meta":
-        inferred = Path(effective_docs_dir).name
+        inferred = Path(effective_knowledge).name
         if inferred not in LAYERS:
-            raise ConfigError("meta docs-dir 末级目录必须是 application/system/solution/company")
+            raise ConfigError("meta --knowledge 末级目录必须是 application/system/solution/company")
         if layer is not None and layer != inferred:
-            raise ConfigError("--layer 与 docs-dir 推断的逻辑层冲突")
+            raise ConfigError("--layer 与 --knowledge 推断的逻辑层冲突")
         effective_layer = inferred
     else:
         if layer is not None and layer != knowledge_type:
@@ -136,14 +139,18 @@ def resolve_config(
     if effective_layer not in LAYERS:
         raise ConfigError("非法逻辑层: %s" % effective_layer)
 
-    doc_root = (repo / effective_docs_dir).resolve()
+    doc_root = (repo / configured_docs_dir).resolve()
+    knowledge_root = (repo / effective_knowledge).resolve()
     if not _contained(doc_root, repo):
-        raise ConfigError("DOCS_DIR 越出仓库: %s" % effective_docs_dir)
+        raise ConfigError("DOC_DIR 越出仓库: %s" % configured_docs_dir)
+    if not _contained(knowledge_root, repo):
+        raise ConfigError("--knowledge 越出仓库: %s" % effective_knowledge)
 
     index_dir = doc_root / _INDEX_DIR_NAME
     return IndexConfig(
         repo=repo,
         doc_root=doc_root,
+        knowledge_root=knowledge_root,
         layer=effective_layer,
         knowledge_type=knowledge_type,
         agent_tree=agent_tree,

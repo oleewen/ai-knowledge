@@ -103,11 +103,11 @@ def local_script_path(config: IndexConfig) -> Path:
     )
 
 
-def _docs_dir_arg(config: IndexConfig) -> str:
+def _knowledge_arg(config: IndexConfig) -> str:
     try:
-        return config.doc_root.resolve().relative_to(config.repo.resolve()).as_posix()
+        return config.knowledge_root.resolve().relative_to(config.repo.resolve()).as_posix()
     except ValueError:
-        return str(config.doc_root)
+        return str(config.knowledge_root)
 
 
 def _bash_version(executable: str) -> Optional[str]:
@@ -183,8 +183,8 @@ def run_local(config: IndexConfig, consumer_roots: Optional[list[str]] = None) -
     """Run docs-okf ``okf-validate.sh`` with Bash 5+.
 
     Nonzero exits stay failures. Bash 3.2, or no Bash 5+ at all, returns a
-    failure and does not start the local script. The public docs-dir is passed
-    through; docs-okf derives the meta layer from the directory name.
+    failure and does not start the local script. The public knowledge path is
+    passed through; docs-okf derives the meta layer from the directory name.
     """
     bash, rejected = _resolve_bash5()
     if bash is None:
@@ -211,8 +211,8 @@ def run_local(config: IndexConfig, consumer_roots: Optional[list[str]] = None) -
     command = [
         bash,
         str(script),
-        "--docs-dir",
-        _docs_dir_arg(config),
+        "--knowledge",
+        _knowledge_arg(config),
     ]
     for consumer_root in consumer_roots or []:
         command.extend(["--consumer-root", consumer_root])
@@ -383,7 +383,7 @@ def _interpret_official(payload: dict[str, Any], exit_code: int) -> dict[str, An
 
 
 def run_official(config: IndexConfig, validator: Optional[Path] = None) -> dict[str, Any]:
-    """Run ``python3 <validator> <doc_root> --json``.
+    """Run ``python3 <validator> <knowledge_root> --json``.
 
     Resolution order is the explicit path, ``OKF_VALIDATE_PY``, then
     ``okf-generate`` and ``okf`` under ``config.agent_tree``. Error count above
@@ -394,7 +394,7 @@ def run_official(config: IndexConfig, validator: Optional[Path] = None) -> dict[
     if path is None:
         return _not_run(missing)
 
-    command = ["python3", str(path), str(config.doc_root), "--json"]
+    command = ["python3", str(path), str(config.knowledge_root), "--json"]
     try:
         completed = subprocess.run(
             command,
