@@ -74,3 +74,258 @@ tags: ["glossary", "terminology", "governance"]
 ## 映射关系（常用）
 
 动词、允许边、双向要求与废弃字段统一见 [实体关系模型](../schema/relations.md)。本节仅保留旧入口。
+
+## 机器可读契约
+
+> 机器规则以本 JSON 块为准；上方「实体缩写登记」表仅作人类可读解释，生成 `vocabulary.ttl` 只解析本块。
+
+<!-- ai-knowledge:schema:vocabulary -->
+```json
+{
+  "perspectives": [
+    "business",
+    "product",
+    "application",
+    "data",
+    "technical"
+  ],
+  "layers": [
+    "company",
+    "solution",
+    "system",
+    "application"
+  ],
+  "types": [
+    {
+      "hierarchy": "VC",
+      "type": "Value Chain",
+      "perspective": "business",
+      "layer": "company",
+      "label": "价值链"
+    },
+    {
+      "hierarchy": "BD",
+      "type": "Business Domain",
+      "perspective": "business",
+      "layer": "company",
+      "label": "业务域"
+    },
+    {
+      "hierarchy": "CAP",
+      "type": "Business Capability",
+      "perspective": "business",
+      "layer": "company",
+      "label": "业务能力"
+    },
+    {
+      "hierarchy": "BL",
+      "type": "Business Line",
+      "perspective": "business",
+      "layer": "company",
+      "label": "业务线"
+    },
+    {
+      "hierarchy": "BS",
+      "type": "Business Service",
+      "perspective": "business",
+      "layer": "solution",
+      "label": "业务服务"
+    },
+    {
+      "hierarchy": "BC",
+      "type": "Bounded Context",
+      "perspective": "business",
+      "layer": "system",
+      "label": "限界上下文"
+    },
+    {
+      "hierarchy": "AGG",
+      "type": "Aggregate",
+      "perspective": "business",
+      "layer": "system",
+      "label": "聚合根"
+    },
+    {
+      "hierarchy": "AB",
+      "type": "Ability",
+      "perspective": "business",
+      "layer": "system",
+      "label": "领域能力"
+    },
+    {
+      "hierarchy": "BSD",
+      "type": "Business Subdomain",
+      "perspective": "business",
+      "label": "业务子域",
+      "levels": [
+        {
+          "level": 1,
+          "layer": "company"
+        },
+        {
+          "level": 2,
+          "layer": "solution"
+        },
+        {
+          "level": 3,
+          "layer": "system"
+        }
+      ]
+    },
+    {
+      "hierarchy": "PL",
+      "type": "Product Line",
+      "perspective": "product",
+      "layer": "solution",
+      "label": "产品线"
+    },
+    {
+      "hierarchy": "PD",
+      "type": "Product",
+      "perspective": "product",
+      "layer": "solution",
+      "label": "产品服务"
+    },
+    {
+      "hierarchy": "BP",
+      "type": "Business Process",
+      "perspective": "product",
+      "layer": "solution",
+      "label": "业务流程"
+    },
+    {
+      "hierarchy": "BSP",
+      "type": "Business Subprocess",
+      "perspective": "product",
+      "layer": "solution",
+      "label": "业务子流程"
+    },
+    {
+      "hierarchy": "PM",
+      "type": "Product Module",
+      "perspective": "product",
+      "layer": "system",
+      "label": "产品模块"
+    },
+    {
+      "hierarchy": "FT",
+      "type": "Feature",
+      "perspective": "product",
+      "layer": "system",
+      "label": "功能点"
+    },
+    {
+      "hierarchy": "FR",
+      "type": "Functional Requirement",
+      "perspective": "product",
+      "layer": "system",
+      "label": "功能需求"
+    },
+    {
+      "hierarchy": "UC",
+      "type": "Use Case",
+      "perspective": "product",
+      "layer": "system",
+      "label": "用例"
+    },
+    {
+      "hierarchy": "BR",
+      "type": "Business Rule",
+      "perspective": "product",
+      "layer": "system",
+      "label": "业务规则"
+    },
+    {
+      "hierarchy": "SLN",
+      "type": "Solution",
+      "perspective": "application",
+      "layer": "solution",
+      "label": "解决方案"
+    },
+    {
+      "hierarchy": "SYS",
+      "type": "System",
+      "perspective": "application",
+      "layer": "system",
+      "label": "系统"
+    },
+    {
+      "hierarchy": "APP",
+      "type": "Application",
+      "perspective": "application",
+      "layer": "system",
+      "label": "应用"
+    },
+    {
+      "hierarchy": "MS",
+      "type": "Microservice",
+      "perspective": "application",
+      "layer": "system",
+      "label": "微服务"
+    },
+    {
+      "hierarchy": "API",
+      "type": "API Endpoint",
+      "perspective": "application",
+      "layer": "application",
+      "label": "接口端点"
+    },
+    {
+      "hierarchy": "MDG",
+      "type": "Master Data Domain",
+      "perspective": "data",
+      "layer": "solution",
+      "label": "主数据域"
+    },
+    {
+      "hierarchy": "DS",
+      "type": "Data Store",
+      "perspective": "data",
+      "layer": "system",
+      "label": "数据存储"
+    },
+    {
+      "hierarchy": "ENT",
+      "type": "Entity",
+      "perspective": "data",
+      "layer": "system",
+      "label": "数据实体"
+    },
+    {
+      "hierarchy": "TBL",
+      "type": "Data Table",
+      "perspective": "data",
+      "layer": "application",
+      "label": "数据表"
+    },
+    {
+      "hierarchy": "TPL",
+      "type": "Technical Platform",
+      "perspective": "technical",
+      "layer": "company",
+      "label": "技术平台能力"
+    },
+    {
+      "hierarchy": "TS",
+      "type": "Technical Service",
+      "perspective": "technical",
+      "layer": "solution",
+      "label": "技术服务"
+    },
+    {
+      "hierarchy": "MW",
+      "type": "Middleware Binding",
+      "perspective": "technical",
+      "layer": "application",
+      "label": "中间件绑定"
+    },
+    {
+      "hierarchy": "CMP",
+      "type": "Component",
+      "perspective": "technical",
+      "layer": "application",
+      "label": "关键组件"
+    }
+  ]
+}
+```

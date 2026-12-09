@@ -104,3 +104,84 @@ MS 必须且只能归属一个 APP，API 必须且只能归属一个 MS；APP �
 ## 业务 knowledge 引用边界
 
 允许目标、跨层形态、读写分离及违规处理见 [业务 knowledge 引用规范](../linking/federation.md)。四层 `{DOC_DIR}/INDEX-GUIDE.md` 只引用该文档根内的 `knowledge/**`，见该规范「层根索引引用」。`knowledge-links.yaml` 字段、工作区路径、HTTP 生成与离线校验见 [联邦配置契约](../linking/federation.md)。本节保留旧入口。
+
+## 机器可读契约
+
+> 机器规则以本 JSON 块为准；上方「基数」「四层职责」等散文仅作人类可读解释，生成 `shapes.ttl` 基数约束只解析本块。
+
+<!-- ai-knowledge:schema:cardinality -->
+```json
+{
+  "cardinality": {
+    "one_repo_one": [
+      "SLN"
+    ],
+    "one_to_one": [
+      {
+        "source": "SLN",
+        "verb": "maps_to",
+        "target": "PL"
+      },
+      {
+        "source": "PL",
+        "verb": "maps_to",
+        "target": "BL"
+      },
+      {
+        "source": "BL",
+        "verb": "maps_to",
+        "target": "BSD-L1"
+      },
+      {
+        "source": "BSD-L1",
+        "verb": "maps_to",
+        "target": "CAP"
+      },
+      {
+        "source": "PD",
+        "verb": "maps_to",
+        "target": "BSD-L2"
+      },
+      {
+        "source": "BS",
+        "verb": "maps_to",
+        "target": "BSD-L2"
+      },
+      {
+        "source": "SYS",
+        "verb": "maps_to",
+        "target": "PD"
+      },
+      {
+        "source": "BP",
+        "verb": "implements_to",
+        "target": "SLN"
+      }
+    ],
+    "many_to_one": [
+      {
+        "source": "MS",
+        "verb": "implements_to",
+        "target": "APP"
+      },
+      {
+        "source": "API",
+        "verb": "implements_to",
+        "target": "MS"
+      }
+    ],
+    "one_to_many": [
+      {
+        "source": "APP",
+        "verb": "implemented_by",
+        "target": "MS"
+      },
+      {
+        "source": "MS",
+        "verb": "implemented_by",
+        "target": "API"
+      }
+    ]
+  }
+}
+```

@@ -63,3 +63,269 @@ PD 的 `uses_to` 写纯 SYS ID；跨库目标位置按 [联邦配置](../linking
 `implements_*_ids`、`implements_to_vc`、`implemented_by_cap`、`implemented_by_app_id`、`implemented_by_service_ids`、`supports_to_vc`、`supported_by_bd`、带后缀的 `maps_to_*`、`uses_*_ids`、`apis`、`aggregates`、`abilities`、`persisted_as_*`、`owned_by_app_id`、`bound_app_id`、`parent_tsd_id` / `parent_tpl_id` / `parent_mw_id` / `parent_app_id`、`relies_on_context_ids`、`invokes_api_ids`、`depends_pm_ids`、`map_to_api_id`、`maps_to_cap_ids`、`authoritative_mdg_id`、`root_entity` / `entities`、`strategic_classification`。
 
 旧 `parent_*_id` 组成关系改用 `implements_to`；其他旧名按本文件允许边迁移，不保留平行字段。路径父级提取见 [知识布局](../../layouts/knowledge/tree.md)。
+
+## 机器可读契约
+
+> 机器规则以本 JSON 块为准；上方「允许边」「例外与禁止」等散文仅作人类可读解释，生成 `shapes.ttl` 只解析本块。
+
+<!-- ai-knowledge:schema:relations -->
+```json
+{
+  "verbs": [
+    {
+      "verb": "parent",
+      "reverse": "children",
+      "note": "同类树子指父；跨层仅子→父"
+    },
+    {
+      "verb": "implements_to",
+      "reverse": "implemented_by",
+      "note": "实现者→被实现对象；跨层仅下层→上层"
+    },
+    {
+      "verb": "maps_to",
+      "reverse": "mapped_by",
+      "note": "映射方→目标；跨层仅映射方→目标侧"
+    },
+    {
+      "verb": "supports_to",
+      "reverse": "supported_by",
+      "note": "支撑方→被支撑；跨层仅支撑方→被支撑"
+    },
+    {
+      "verb": "uses_to",
+      "reverse": "used_by",
+      "note": "使用方→被使用；PD→SYS 消费例外"
+    },
+    {
+      "verb": "depends_to",
+      "reverse": "depended_by",
+      "note": "PM↔PM 同层"
+    }
+  ],
+  "allowed_edges": {
+    "parent": [
+      "BSD-L1→BD",
+      "BSD-L2→BSD-L1",
+      "BSD-L3→BSD-L2",
+      "BSP→BP"
+    ],
+    "children": [
+      "同层 parent 对端"
+    ],
+    "implements_to": [
+      "CAP→VC",
+      "BC→BSD-L3",
+      "AGG→BC",
+      "AB→AGG",
+      "PD→PL",
+      "PM→PD",
+      "FT→PM",
+      "FR→FT",
+      "UC→FR",
+      "BR→FR",
+      "BP→SLN",
+      "BSP→PD",
+      "SYS→SLN",
+      "APP→SYS",
+      "MS→APP",
+      "API→MS",
+      "DS→MDG",
+      "ENT→DS",
+      "TBL→ENT",
+      "TS→TPL",
+      "MW→TS",
+      "CMP→MW"
+    ],
+    "implemented_by": [
+      "同层 implements_to 对端"
+    ],
+    "maps_to": [
+      "BL→BSD-L1",
+      "BSD-L1→CAP",
+      "PL→BL",
+      "SLN→PL",
+      "PD→BSD-L2",
+      "BS→BSD-L2",
+      "SYS→PD",
+      "PM→BC",
+      "API→UC",
+      "UC→AB",
+      "MS→AGG",
+      "ENT→AGG"
+    ],
+    "mapped_by": [
+      "同层 maps_to 对端"
+    ],
+    "supports_to": [
+      "BD→VC",
+      "APP→BC",
+      "API→FT"
+    ],
+    "supported_by": [
+      "同层 supports_to 对端"
+    ],
+    "uses_to": [
+      "PD→MDG",
+      "PD→TS",
+      "PD→SYS",
+      "APP→DS",
+      "APP→MW",
+      "MS→ENT",
+      "MW→DS"
+    ],
+    "used_by": [
+      "同层 uses_to 对端"
+    ],
+    "depends_to": [
+      "PM→PM"
+    ]
+  },
+  "forbidden": [
+    {
+      "id": "no_cross_layer_writeback",
+      "detail": "目标首次定义层低于宿主层时宿主不得登记该目标（含 children/implemented_by/mapped_by/supported_by/used_by/depended_by）"
+    },
+    {
+      "id": "solution_no_writeback",
+      "detail": "SLN 不回写 implemented_by SYS / PD.mapped_by SYS / PD.implemented_by PM"
+    },
+    {
+      "id": "sys_no_uses_mdg_ts",
+      "detail": "SYS 不 uses_to MDG/TS，由 PD 声明；禁止 SYS 绕过 PD 对标 PL"
+    },
+    {
+      "id": "no_cross_system_pm_pd",
+      "detail": "禁止跨系统 PM→PD；SYS.maps_to PD 与 PD.maps_to BSD-L2 成对"
+    },
+    {
+      "id": "no_direct_link",
+      "detail": "禁止 APP/SYS↔TPL、APP↔CMP、FT↔UC 直连；MW 不替代 MS/API"
+    },
+    {
+      "id": "upper_no_lower_entity",
+      "detail": "除 PD.uses_to SYS 外上层正文与回写关系段不点名下层首次定义实体"
+    },
+    {
+      "id": "mdg_single_side",
+      "detail": "DS.implements_to MDG 单侧；MDG 不回写 implemented_by"
+    }
+  ],
+  "forbidden_edges": [
+    {
+      "source": "SLN",
+      "verb": "implemented_by",
+      "target": "SYS"
+    },
+    {
+      "source": "PD",
+      "verb": "implemented_by",
+      "target": "PM"
+    },
+    {
+      "source": "MDG",
+      "verb": "implemented_by",
+      "target": "DS"
+    },
+    {
+      "source": "TS",
+      "verb": "implemented_by",
+      "target": "MW"
+    },
+    {
+      "source": "TPL",
+      "verb": "implemented_by",
+      "target": "TS"
+    },
+    {
+      "source": "MS",
+      "verb": "implemented_by",
+      "target": "API"
+    },
+    {
+      "source": "ENT",
+      "verb": "implemented_by",
+      "target": "TBL"
+    },
+    {
+      "source": "PD",
+      "verb": "mapped_by",
+      "target": "SYS"
+    },
+    {
+      "source": "BSD-L1",
+      "verb": "children",
+      "target": "BSD-L2"
+    },
+    {
+      "source": "BSD-L2",
+      "verb": "children",
+      "target": "BSD-L3"
+    }
+  ],
+  "cross_layer_backwrite": [
+    {
+      "source": "MS",
+      "verb": "implemented_by",
+      "target": "API"
+    },
+    {
+      "source": "ENT",
+      "verb": "implemented_by",
+      "target": "TBL"
+    }
+  ],
+  "cross_layer_oneside": [
+    {
+      "source": "PM",
+      "verb": "implements_to",
+      "target": "PD"
+    },
+    {
+      "source": "SYS",
+      "verb": "implements_to",
+      "target": "SLN"
+    },
+    {
+      "source": "SYS",
+      "verb": "maps_to",
+      "target": "PD"
+    },
+    {
+      "source": "DS",
+      "verb": "implements_to",
+      "target": "MDG"
+    },
+    {
+      "source": "MW",
+      "verb": "implements_to",
+      "target": "TS"
+    },
+    {
+      "source": "TS",
+      "verb": "implements_to",
+      "target": "TPL"
+    },
+    {
+      "source": "BSD-L3",
+      "verb": "parent",
+      "target": "BSD-L2"
+    },
+    {
+      "source": "BSD-L2",
+      "verb": "parent",
+      "target": "BSD-L1"
+    },
+    {
+      "source": "APP",
+      "verb": "supports_to",
+      "target": "BC"
+    },
+    {
+      "source": "API",
+      "verb": "supports_to",
+      "target": "FT"
+    }
+  ]
+}
+```

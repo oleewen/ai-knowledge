@@ -253,3 +253,321 @@ MDG 定义阶段不要求已有 DS；可实现关系由系统层 DS 单侧声明
 
 实体台账见各层 `knowledge/technical/README.md`；目录入口见各层 `knowledge/README.md`。生成与维护职责见 [知识布局](../../layouts/knowledge/tree.md)，不在 meta 固化实例路径或索引开关。
 
+
+## 机器可读契约
+
+> 机器规则以本 JSON 块为准；上方各视角「必填/可选」散文仅作人类可读解释，生成 `shapes.ttl` 必填性只解析本块。
+
+<!-- ai-knowledge:schema:fields -->
+```json
+{
+  "fields": {
+    "MDG": {
+      "required": [],
+      "optional": [
+        "used_by→PD"
+      ],
+      "forbidden": [
+        "implemented_by"
+      ]
+    },
+    "DS": {
+      "required": [
+        "implements_to→MDG",
+        "implemented_by"
+      ],
+      "optional": [
+        "used_by"
+      ]
+    },
+    "ENT": {
+      "required": [
+        "implements_to→DS"
+      ],
+      "optional": [
+        "maps_to→AGG",
+        "used_by"
+      ],
+      "forbidden": [
+        "implemented_by"
+      ]
+    },
+    "TBL": {
+      "required": [
+        "implements_to→ENT"
+      ]
+    },
+    "VC": {
+      "required": [],
+      "optional": [
+        "supported_by",
+        "implemented_by"
+      ]
+    },
+    "CAP": {
+      "required": [
+        "implements_to"
+      ],
+      "optional": [
+        "mapped_by"
+      ]
+    },
+    "BD": {
+      "required": [
+        "children→BSD-L1"
+      ],
+      "optional": [
+        "supports_to"
+      ]
+    },
+    "BSD-L1": {
+      "required": [
+        "parent",
+        "level"
+      ],
+      "optional": [
+        "children",
+        "maps_to",
+        "mapped_by"
+      ]
+    },
+    "BL": {
+      "required": [
+        "maps_to"
+      ],
+      "optional": [
+        "mapped_by"
+      ]
+    },
+    "BSD-L2": {
+      "required": [
+        "parent",
+        "level"
+      ],
+      "optional": [
+        "mapped_by→PD"
+      ],
+      "forbidden": [
+        "children→BSD-L3"
+      ]
+    },
+    "BS": {
+      "required": [
+        "maps_to"
+      ],
+      "optional": [
+        "mapped_by"
+      ]
+    },
+    "BSD-L3": {
+      "required": [
+        "parent",
+        "level"
+      ],
+      "optional": [
+        "implemented_by"
+      ]
+    },
+    "BC": {
+      "required": [
+        "implements_to",
+        "implemented_by"
+      ],
+      "optional": [
+        "supported_by",
+        "mapped_by"
+      ]
+    },
+    "AGG": {
+      "required": [
+        "implements_to",
+        "implemented_by"
+      ],
+      "optional": [
+        "mapped_by"
+      ]
+    },
+    "AB": {
+      "required": [
+        "implements_to"
+      ],
+      "optional": [
+        "mapped_by"
+      ]
+    },
+    "PL": {
+      "required": [
+        "maps_to"
+      ],
+      "optional": [
+        "implemented_by",
+        "mapped_by"
+      ]
+    },
+    "PD": {
+      "required": [
+        "implements_to",
+        "maps_to→BSD-L2",
+        "implemented_by→BSP"
+      ],
+      "optional": [
+        "uses_to"
+      ],
+      "forbidden": [
+        "mapped_by→SYS",
+        "implemented_by→PM"
+      ]
+    },
+    "BP": {
+      "required": [
+        "implements_to"
+      ],
+      "optional": [
+        "children"
+      ]
+    },
+    "BSP": {
+      "required": [
+        "parent",
+        "implements_to"
+      ],
+      "kind": [
+        "core",
+        "branch",
+        "exception"
+      ]
+    },
+    "PM": {
+      "required": [
+        "implements_to",
+        "implemented_by"
+      ],
+      "optional": [
+        "maps_to→BC",
+        "depends_to",
+        "depended_by"
+      ]
+    },
+    "FT": {
+      "required": [
+        "implements_to",
+        "implemented_by"
+      ],
+      "optional": [
+        "supported_by"
+      ]
+    },
+    "FR": {
+      "required": [
+        "implements_to",
+        "implemented_by"
+      ]
+    },
+    "UC": {
+      "required": [
+        "implements_to"
+      ],
+      "optional": [
+        "maps_to",
+        "mapped_by"
+      ]
+    },
+    "BR": {
+      "required": [
+        "implements_to"
+      ]
+    },
+    "SLN": {
+      "required": [
+        "maps_to",
+        "implemented_by→BP"
+      ],
+      "forbidden": [
+        "implemented_by→SYS"
+      ]
+    },
+    "SYS": {
+      "required": [
+        "implements_to",
+        "implemented_by"
+      ],
+      "optional": [
+        "maps_to"
+      ],
+      "forbidden": [
+        "uses_to→MDG",
+        "uses_to→TS"
+      ]
+    },
+    "APP": {
+      "required": [
+        "implements_to",
+        "implemented_by"
+      ],
+      "optional": [
+        "supports_to",
+        "uses_to"
+      ]
+    },
+    "MS": {
+      "required": [
+        "implements_to→APP"
+      ],
+      "optional": [
+        "maps_to",
+        "uses_to"
+      ],
+      "forbidden": [
+        "implemented_by"
+      ]
+    },
+    "API": {
+      "required": [
+        "implements_to→MS"
+      ],
+      "optional": [
+        "supports_to",
+        "maps_to"
+      ]
+    },
+    "TPL": {
+      "required": [],
+      "optional": [
+        "domain"
+      ],
+      "forbidden": [
+        "implemented_by"
+      ]
+    },
+    "TS": {
+      "required": [
+        "implements_to→TPL"
+      ],
+      "optional": [
+        "used_by→PD"
+      ],
+      "forbidden": [
+        "implemented_by"
+      ]
+    },
+    "MW": {
+      "required": [
+        "implements_to→TS"
+      ],
+      "optional": [
+        "implemented_by",
+        "used_by",
+        "uses_to"
+      ]
+    },
+    "CMP": {
+      "required": [
+        "implements_to→MW"
+      ],
+      "optional": [
+        "maven_coordinates"
+      ]
+    }
+  }
+}
+```

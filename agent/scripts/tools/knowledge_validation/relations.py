@@ -1,65 +1,27 @@
 """Deterministic relationship rules from entity-relations, governance and perspective meta."""
 import re
 
-INVERSE = {'parent':'children','implements_to':'implemented_by','maps_to':'mapped_by',
-           'supports_to':'supported_by','uses_to':'used_by','depends_to':'depended_by'}
-INVERSE.update({v:k for k,v in list(INVERSE.items())})
-FORWARD = {
- 'parent': [('BSD1','BD'),('BSD2','BSD1'),('BSD3','BSD2'),('BSP','BP')],
- 'implements_to': [('CAP','VC'),('BC','BSD3'),('AGG','BC'),('AB','AGG'),('PD','PL'),('PM','PD'),('FT','PM'),('FR','FT'),('UC','FR'),('BR','FR'),('BP','SLN'),('BSP','PD'),('SYS','SLN'),('APP','SYS'),('MS','APP'),('API','MS'),('DS','MDG'),('ENT','DS'),('TBL','ENT'),('TS','TPL'),('MW','TS'),('CMP','MW')],
- 'maps_to': [('BL','BSD1'),('BSD1','CAP'),('PL','BL'),('SLN','PL'),('PD','BSD2'),('BS','BSD2'),('SYS','PD'),('PM','BC'),('API','UC'),('UC','AB'),('MS','AGG'),('ENT','AGG')],
- 'supports_to': [('BD','VC'),('APP','BC'),('API','FT')],
- 'uses_to': [('PD','MDG'),('PD','TS'),('PD','SYS'),('APP','DS'),('APP','MW'),('MS','ENT'),('MW','DS')],
- 'depends_to': [('PM','PM')],
-}
-ALLOWED = {verb:set(edges) for verb,edges in FORWARD.items()}
-for verb, edges in FORWARD.items():
-    ALLOWED[INVERSE[verb]] = {(b,a) for a,b in edges}
-# 跨层回写禁则：上层不得登记下层首次定义实体
-ALLOWED['implemented_by'].discard(('SLN','SYS'))
-ALLOWED['implemented_by'].discard(('PD','PM'))
-ALLOWED['implemented_by'].discard(('MDG','DS'))
-ALLOWED['implemented_by'].discard(('TS','MW'))
-ALLOWED['implemented_by'].discard(('TPL','TS'))
-ALLOWED['implemented_by'].discard(('MS','API'))
-ALLOWED['implemented_by'].discard(('ENT','TBL'))
-ALLOWED['mapped_by'].discard(('PD','SYS'))
-ALLOWED['children'].discard(('BSD2','BSD3'))
-ALLOWED['children'].discard(('BSD1','BSD2'))
-# 跨层单侧正向：校验不要求上层反向
-CROSS_LAYER_ONESIDE = {
-    ('PM','implements_to','PD'),
-    ('SYS','implements_to','SLN'),
-    ('SYS','maps_to','PD'),
-    ('DS','implements_to','MDG'),
-    ('MW','implements_to','TS'),
-    ('TS','implements_to','TPL'),
-    ('BSD3','parent','BSD2'),
-    ('BSD2','parent','BSD1'),
-    ('APP','supports_to','BC'),
-    ('API','supports_to','FT'),
-}
-CROSS_LAYER_BACKWRITE = {('MS','implemented_by','API'), ('ENT','implemented_by','TBL')}
+from .rules_loader import (
+    load_inverse, load_allowed, load_required, load_one_to_one, load_cross_layer_backwrite, load_cross_layer_oneside,
+)
+
+# 规则表惰性加载：bootstrap/federation-write 路径仅需 kind()，不应触发 yaml 依赖。
+INVERSE = ALLOWED = REQUIRED = ONE_TO_ONE = CROSS_LAYER_BACKWRITE = CROSS_LAYER_ONESIDE = None
 LAYER_CROSS = 'LAYER_CROSS'
-REQUIRED = {'VC':[], 'CAP':['implements_to'], 'BD':['children'], 'BSD1':['parent'],
- 'BL':['maps_to','mapped_by'],'BSD2':['parent'],'BS':['maps_to'],'BSD3':['parent'],
- 'BC':['implements_to','implemented_by'],'AGG':['implements_to','implemented_by'],'AB':['implements_to'],
- 'PL':['maps_to'],'PD':['implements_to','maps_to','implemented_by'],'BP':['implements_to'],
- 'BSP':['parent','implements_to'],'PM':['implements_to','implemented_by'],
- 'FT':['implements_to','implemented_by'],'FR':['implements_to','implemented_by'],
- 'UC':['implements_to'],'BR':['implements_to'],'SLN':['maps_to','implemented_by'],
- 'SYS':['implements_to','implemented_by'],'APP':['implements_to','implemented_by'],
- 'MS':['implements_to'],'API':['implements_to'],
- 'MDG':[],'DS':['implements_to','implemented_by'],
- 'ENT':['implements_to'],'TBL':['implements_to'],
- 'TPL':[],'TS':['implements_to'],'MW':['implements_to'],'CMP':['implements_to']}
-ONE_TO_ONE = {('BL','maps_to','BSD1'),('BSD1','maps_to','CAP'),('PL','maps_to','BL'),
-              ('PD','maps_to','BSD2'),('BS','maps_to','BSD2'),('SYS','maps_to','PD'),
-              ('SLN','maps_to','PL'),('BP','implements_to','SLN')}
+# 稳定常量（company/solution/system 三层固定映射）；派生需 yaml，会破坏 bootstrap 路径。
+_SCOPE_TO_BSD_KIND = {'company': 'BSD1', 'solution': 'BSD2', 'system': 'BSD3'}
 ID = re.compile(r'(?<![\w-])(?:[A-Z]+-[A-Za-z0-9_][A-Za-z0-9_-]*)(?:/[A-Z]+-[A-Za-z0-9_][A-Za-z0-9_-]*)*(?![\w-])')
 
 
-_SCOPE_TO_BSD_KIND = {'company': 'BSD1', 'solution': 'BSD2', 'system': 'BSD3'}
+def _ensure_rules():
+    global INVERSE, ALLOWED, REQUIRED, ONE_TO_ONE, CROSS_LAYER_BACKWRITE, CROSS_LAYER_ONESIDE
+    if INVERSE is None:
+        INVERSE = load_inverse()
+        ALLOWED = load_allowed()
+        REQUIRED = load_required()
+        ONE_TO_ONE = load_one_to_one()
+        CROSS_LAYER_BACKWRITE = load_cross_layer_backwrite()
+        CROSS_LAYER_ONESIDE = load_cross_layer_oneside()
 
 
 def kind(eid, scope_by_id=None):
@@ -107,6 +69,7 @@ def parse(body, prose):
 
 
 def check(report, entities, resolve_target, perspective):
+    _ensure_rules()
     index = {}
     scope_by_id = {}
     for e in entities:
