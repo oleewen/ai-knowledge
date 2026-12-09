@@ -60,7 +60,18 @@ class AggregateStatusTests(unittest.TestCase):
     def test_pass_when_remaining_statuses_are_pass_or_not_applicable(self) -> None:
         self.assertEqual(aggregate_status(["PASS"]), "PASS")
         self.assertEqual(aggregate_status(["PASS", "NOT_APPLICABLE"]), "PASS")
+        self.assertEqual(aggregate_status(["PASS", "LAYER_CROSS"]), "PASS")
         self.assertEqual(aggregate_status(["PASS", "PASS"]), "PASS")
+
+    def test_layer_cross_is_excluded_from_trust_denominator(self) -> None:
+        self.assertEqual(
+            aggregate_status(["LAYER_CROSS"]),
+            "LAYER_CROSS",
+        )
+        result = _score(relation_status="LAYER_CROSS")
+        baseline = _score(relation_status="NOT_APPLICABLE")
+        self.assertEqual(result.basis["relations"], "LAYER_CROSS")
+        self.assertEqual(result.score, baseline.score)
 
 
 class TrustScoreTests(unittest.TestCase):

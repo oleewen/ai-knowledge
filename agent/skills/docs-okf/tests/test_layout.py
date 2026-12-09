@@ -3,9 +3,11 @@
 from pathlib import Path
 import unittest
 
+from path_helpers import find_meta_root
+
 
 SKILL_DIR = Path(__file__).resolve().parents[1]
-REPO_ROOT = SKILL_DIR.parents[2]
+REPO_ROOT = find_meta_root()
 
 REQUIRED_FILES = [
     "SKILL.md",

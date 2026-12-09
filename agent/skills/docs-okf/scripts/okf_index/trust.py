@@ -1,12 +1,12 @@
 """Entity trust score for formula ``ai-knowledge/trust-v2``.
 
 Applicable dimension weights are identity 30, relations 25, references 25 and
-freshness 20. ``NOT_APPLICABLE`` leaves the denominator. ``PASS`` takes the
-full weight; ``UNVERIFIED``, ``FAIL`` and ``NOT_RUN`` take none. The numeric
-score is one half-up rounded percentage, then clamped to 0-100. A ``FAIL``
-forces ``low``. ``official_trust_tier=unverified`` caps both score and label at
-medium. Facts are enforced by the write-time conflict gate and are not a trust
-dimension.
+freshness 20. ``NOT_APPLICABLE`` and ``LAYER_CROSS`` leave the
+denominator. ``PASS`` takes the full weight; ``UNVERIFIED``, ``FAIL`` and
+``NOT_RUN`` take none. The numeric score is one half-up rounded percentage,
+then clamped to 0-100. A ``FAIL`` forces ``low``.
+``official_trust_tier=unverified`` caps both score and label at medium. Facts are enforced by the write-time
+conflict gate and are not a trust dimension.
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ _WEIGHTS = (
     ("references", 25),
 )
 _FRESHNESS_WEIGHT = 20
-_STATUSES = frozenset({"PASS", "UNVERIFIED", "FAIL", "NOT_RUN", "NOT_APPLICABLE"})
+_STATUSES = frozenset({"PASS", "UNVERIFIED", "FAIL", "NOT_RUN", "NOT_APPLICABLE", "LAYER_CROSS"})
 _AGGREGATE_PRIORITY = ("FAIL", "UNVERIFIED", "NOT_RUN")
 _MEDIUM_SCORE_CAP = 79
 
@@ -44,8 +44,10 @@ def aggregate_status(statuses: list[str]) -> str:
     """Collapse per-item statuses into one scoring status.
 
     Priority is ``FAIL``, then ``UNVERIFIED``, then ``NOT_RUN``. An empty list
-    and an all-``NOT_APPLICABLE`` list are ``NOT_APPLICABLE``. Any remaining
-    ``PASS`` is ``PASS``. An unrecognized status is ``UNVERIFIED``.
+    and an all-``NOT_APPLICABLE`` list are ``NOT_APPLICABLE``. A list containing
+    ``LAYER_CROSS`` is ``LAYER_CROSS`` unless ``PASS`` is also
+    present. Any remaining ``PASS`` is ``PASS``. An unrecognized status is
+    ``UNVERIFIED``.
     """
 
     if not statuses:
@@ -56,7 +58,9 @@ def aggregate_status(statuses: list[str]) -> str:
             return status
     if present <= {"NOT_APPLICABLE"}:
         return "NOT_APPLICABLE"
-    if present <= {"PASS", "NOT_APPLICABLE"}:
+    if present <= {"NOT_APPLICABLE", "LAYER_CROSS"}:
+        return "LAYER_CROSS" if "LAYER_CROSS" in present else "NOT_APPLICABLE"
+    if present <= {"PASS", "NOT_APPLICABLE", "LAYER_CROSS"}:
         return "PASS"
     return "UNVERIFIED"
 
@@ -117,7 +121,7 @@ def score_entity(
 def _status_factor(status: str) -> Optional[Fraction]:
     if status not in _STATUSES:
         raise ValueError("unknown trust status: %s" % status)
-    if status == "NOT_APPLICABLE":
+    if status in {"NOT_APPLICABLE", "LAYER_CROSS"}:
         return None
     if status == "PASS":
         return Fraction(1)

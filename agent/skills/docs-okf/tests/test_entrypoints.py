@@ -3,15 +3,15 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
-import shutil
 import shlex
 import subprocess
 import sys
 import tempfile
 import unittest
 
-ROOT = Path(__file__).resolve().parents[4]
-SCRIPTS = ROOT / "agent/skills/docs-okf/scripts"
+from path_helpers import AGENT_ROOT, find_bash5
+
+SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 
 
 class EntrypointTests(unittest.TestCase):
@@ -31,13 +31,13 @@ class EntrypointTests(unittest.TestCase):
             f"AGENT_ROOT={self.agent_home}\nAGENT_DIR=.agents\n", encoding="utf-8"
         )
         self.default = self.make_bundle("docs")
-        (self.default / ".agents").symlink_to(ROOT / "agent", target_is_directory=True)
+        (self.default / ".agents").symlink_to(AGENT_ROOT, target_is_directory=True)
         self.env = os.environ.copy()
         self.env.pop("BUNDLE", None)
         self.env.pop("DOCS_DIR", None)
         self.env.pop("DOCS_OKF_REPO_ABS", None)
         self.env["PYTHONDONTWRITEBYTECODE"] = "1"
-        self.bash = os.environ.get("BASH") or shutil.which("bash") or "/bin/bash"
+        self.bash = find_bash5()
 
     def make_bundle(self, name):
         bundle = self.project / name

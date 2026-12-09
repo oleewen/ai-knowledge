@@ -29,7 +29,7 @@ _DESCRIPTION = (
     "为四层知识库建立文件级 OKF concept 校验、SQLite 全文/实体/关系索引与查询入口，"
     "且不生成 OKF bundle。"
 )
-_TRUST_STATUSES = frozenset({"PASS", "UNVERIFIED", "FAIL", "NOT_RUN", "NOT_APPLICABLE"})
+_TRUST_STATUSES = frozenset({"PASS", "UNVERIFIED", "FAIL", "NOT_RUN", "NOT_APPLICABLE", "LAYER_CROSS"})
 _OFFICIAL_TIER = "unverified"
 
 

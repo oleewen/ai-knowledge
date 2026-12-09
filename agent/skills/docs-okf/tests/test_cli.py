@@ -21,8 +21,9 @@ if str(SCRIPTS_DIR) not in sys.path:
 from okf_index.cli import main  # noqa: E402
 from okf_index.trust import TrustScore  # noqa: E402
 
-ROOT = Path(__file__).resolve().parents[4]
-REAL_AGENT = ROOT / "agent"
+from path_helpers import real_agent
+
+REAL_AGENT = real_agent()
 
 _ANSI = "\x1b"
 

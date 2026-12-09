@@ -46,7 +46,7 @@ class Report:
         status = 'FAIL' if counts['FAIL'] else 'INCOMPLETE' if counts['UNVERIFIED'] or counts['NOT_RUN'] else 'PASS'
         self.context['source_hashes'] = dict(self.snapshot.files)
         return {'schema_version':1,'status':status,'context':self.context,'checks':self.checks,
-                'summary':{s:counts[s] for s in ('PASS','FAIL','UNVERIFIED','NOT_APPLICABLE','NOT_RUN')}}
+                'summary':{s:counts[s] for s in ('PASS','FAIL','UNVERIFIED','NOT_APPLICABLE','LAYER_CROSS','NOT_RUN')}}
 
 
 def entity_candidate(path, root, meta):

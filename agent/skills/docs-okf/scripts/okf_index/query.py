@@ -85,7 +85,10 @@ SELECT d.id AS doc_id, d.path, d.kind, d.type, d.title, d.description,
        f.rank AS fts_rank
 FROM documents AS d
 LEFT JOIN entities AS e
-       ON e.path = d.path AND e.layer = d.layer
+       ON e.node_key IN (
+           d.layer || ':' || d.path,
+           d.layer || ':knowledge/' || d.path
+       )
 LEFT JOIN fts_matches AS f
        ON f.doc_id = d.id
 WHERE (
@@ -126,7 +129,10 @@ SELECT d.id AS doc_id, d.path, d.kind, d.type, d.title, d.description,
        NULL AS fts_rank
 FROM documents AS d
 LEFT JOIN entities AS e
-       ON e.path = d.path AND e.layer = d.layer
+       ON e.node_key IN (
+           d.layer || ':' || d.path,
+           d.layer || ':knowledge/' || d.path
+       )
 WHERE (
        __LIKE_CLAUSES__
        OR e.id = ? COLLATE NOCASE

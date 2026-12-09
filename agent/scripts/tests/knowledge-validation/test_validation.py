@@ -236,7 +236,7 @@ class ValidationTests(unittest.TestCase):
     def test_legacy_okf_entry_runs_shared_checks(self):
         (self.doc/'agents').symlink_to(ROOT/'agent',target_is_directory=True)
         self.put('knowledge/business/VC-A/VC-A.md',entity().replace('type: Value Chain','type: typo'))
-        result=subprocess.run([BASH,str(ROOT/'agent/skills/docs-okf/scripts/okf-validate.sh'),'--docs-dir','custom/docs'],cwd=self.repo,text=True,capture_output=True)
+        result=subprocess.run([BASH,str(ROOT/'agent/skills/docs-okf/scripts/okf-validate.sh'),'--knowledge','custom/docs/knowledge'],cwd=self.repo,text=True,capture_output=True)
         self.assertNotEqual(result.returncode,0,result.stdout)
         self.assertIn('structure.profile',result.stdout+result.stderr)
 
@@ -367,7 +367,7 @@ Test.
         data = self.run_cli()
         reverse = [x for x in data['checks'] if x.get('rule') == 'relations.reverse']
         self.assertTrue(any(
-            x.get('status') == 'NOT_APPLICABLE' and '跨层回写禁则' in x.get('evidence', '')
+            x.get('status') == 'LAYER_CROSS' and '跨层单向关系' in x.get('evidence', '')
             and str(x.get('path') or x.get('object') or '').endswith('DS-VAS.md')
             for x in reverse), reverse or data)
         self.assertTrue(any(x['rule'] == 'relations.required' and x['status'] == 'FAIL' and 'implemented_by' in x['evidence'] for x in data['checks']))

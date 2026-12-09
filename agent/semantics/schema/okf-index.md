@@ -96,7 +96,7 @@ timestamp: "2026-12-06T00:00:00+08:00"
 | references | 25 |
 | freshness | 20 |
 
-状态映射：`PASS` 得该项满分；`UNVERIFIED`、`NOT_RUN`、`FAIL` 得 0；`NOT_APPLICABLE` 从分子与分母同时剔除后重算。关系类多值状态按 `FAIL` > `UNVERIFIED` > `NOT_RUN` > `PASS` 聚合。freshness 按时间戳距今天数取 `<=90=1`、`<=180=2/3`、`<=365=1/3`、`>365=0`；缺失或不可解析记 `NOT_RUN=0`。百分比四舍五入为整数并夹取到 0–100。
+状态映射：`PASS` 得该项满分；`UNVERIFIED`、`NOT_RUN`、`FAIL` 得 0；`NOT_APPLICABLE`、`LAYER_CROSS` 从分子与分母同时剔除后重算。关系类多值状态按 `FAIL` > `UNVERIFIED` > `NOT_RUN` > `PASS` 聚合。freshness 按时间戳距今天数取 `<=90=1`、`<=180=2/3`、`<=365=1/3`、`>365=0`；缺失或不可解析记 `NOT_RUN=0`。百分比四舍五入为整数并夹取到 0–100。
 
 任一维度 `FAIL` 时标签强制 `low`，数值分不归零。`official_trust_tier=unverified` 时，分数上限 79，标签最高 `medium`。最终区间：`0–49=low`、`50–79=medium`、`80–100=high`；`FAIL` 的强制 `low` 覆盖数值区间。事实不进入 trust 分数；写入前冲突门禁见 [写入即事实与冲突门禁](../../protocols/quality/write-as-fact.md)。
 

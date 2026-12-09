@@ -40,6 +40,7 @@ CROSS_LAYER_ONESIDE = {
     ('API','supports_to','FT'),
 }
 CROSS_LAYER_BACKWRITE = {('MS','implemented_by','API'), ('ENT','implemented_by','TBL')}
+LAYER_CROSS = 'LAYER_CROSS'
 REQUIRED = {'VC':[], 'CAP':['implements_to'], 'BD':['children'], 'BSD1':['parent'],
  'BL':['maps_to','mapped_by'],'BSD2':['parent'],'BS':['maps_to'],'BSD3':['parent'],
  'BC':['implements_to','implemented_by'],'AGG':['implements_to','implemented_by'],'AB':['implements_to'],
@@ -154,7 +155,7 @@ def check(report, entities, resolve_target, perspective):
                 if src=='SYS':
                     add('UNVERIFIED','relations.consumption_legacy','已有 SYS.used_by 不作消费事实源；视图仅从已读 PD 声明派生')
                 else:
-                    add('NOT_APPLICABLE','relations.reverse','PD→SYS 消费单侧维护；由已读范围派生反向视图')
+                    add(LAYER_CROSS,'relations.reverse','跨层单向关系；反向视图由目标侧或已读范围派生')
                 continue
             target_entity, status, evidence = resolve_target(target, index, e)
             add(status,'relations.target',f'{target}: {evidence}')
@@ -162,7 +163,7 @@ def check(report, entities, resolve_target, perspective):
                 add('NOT_RUN' if status=='FAIL' else 'UNVERIFIED','relations.reverse',f'{target}: 依赖目标核验')
                 continue
             if (src,verb,dst) in CROSS_LAYER_ONESIDE:
-                add('NOT_APPLICABLE','relations.reverse','跨层回写禁则：由下层单侧维护，上层不回写')
+                add(LAYER_CROSS,'relations.reverse','跨层单向关系；由下层单侧维护，上层不回写')
             else:
                 reverse = any(v==INVERSE[verb] and t==e.get('full_id',e['id']) for v,t,s in target_entity['edges'])
                 add('PASS' if reverse else 'FAIL','relations.reverse',f'{target}.{INVERSE[verb]} → {e["id"]}')

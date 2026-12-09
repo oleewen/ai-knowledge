@@ -20,9 +20,10 @@ if str(SCRIPTS_DIR) not in sys.path:
 
 from okf_index.cli import main  # noqa: E402
 
-ROOT = Path(__file__).resolve().parents[4]
-REAL_AGENT = ROOT / "agent"
-SOURCE_DOC_ROOT = ROOT / "application" / "knowledge"
+from path_helpers import find_meta_root, real_agent
+
+REAL_AGENT = real_agent()
+SOURCE_DOC_ROOT = find_meta_root() / "application" / "knowledge"
 FORBIDDEN_BUNDLE_NAMES = ("index.md", "log.md", "viz.html")
 FORBIDDEN_BUNDLE_FILES = ("bundle.json", "okf.yaml")
 
@@ -255,6 +256,19 @@ class ApplicationAcceptanceTests(unittest.TestCase):
                 for result in results
             )
         )
+
+    def test_search_entity_hit_joins_graph_identity(self) -> None:
+        payload = self._command_json(
+            ["search", "API-EXAMPLE", "--repo", str(self.repo), "--json", "--limit", "20"]
+        )
+
+        results = payload["results"]
+        self.assertTrue(results)
+        exact = results[0]
+        self.assertEqual("entity", exact["kind"])
+        self.assertEqual("application/MS-EXAMPLE/API-EXAMPLE.md", exact["path"])
+        self.assertEqual("API-EXAMPLE", exact["id"])
+        self.assertTrue(exact["node_key"])
 
     def test_path_to_external_target_is_one_edge(self) -> None:
         payload = self._command_json(
