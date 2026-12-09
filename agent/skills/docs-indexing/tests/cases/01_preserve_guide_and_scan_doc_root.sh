@@ -30,7 +30,7 @@ printf 'ds\n' >"$DOCS/.DS_Store"
 
 {
   printf -- '---\ntype: Documentation\ntitle: company INDEX-GUIDE\n---\n'
-  printf '<!-- okf:begin -->\n## OKF 渐进披露\n\n* [README.md](README.md)\n<!-- okf:end -->\n\n'
+  printf '<!-- okf:begin -->\n## OKF 渐进披露\n\n* [README.md](README.md)\n\n| 佐证状态 | `PASS` |\n<!-- okf:end -->\n\n'
   printf '# company INDEX-GUIDE\n\n'
   printf '| 文件总数 |\n|---:|\n| 999 |\n\n'
   printf '<!-- docs-build:entity-index:begin -->\n### 视角入口\n\n- [业务](knowledge/business/README.md)\n<!-- docs-build:entity-index:end -->\n\n'
@@ -45,6 +45,7 @@ cmp "$TMP_DIR/original.md" "$DOCS/INDEX-GUIDE.md" || fail "默认扫描须保持
 grep -q '^# company INDEX-GUIDE$' "$DOCS/INDEX-GUIDE.md" || fail "既有 H1 被冲掉"
 grep -q 'docs-build:entity-index:begin' "$DOCS/INDEX-GUIDE.md" || fail "docs-build 块被冲掉"
 grep -q 'okf:begin' "$DOCS/INDEX-GUIDE.md" || fail "OKF 块被冲掉"
+grep -Fq '| 佐证状态 | `PASS` |' "$DOCS/INDEX-GUIDE.md" || fail "OKF 佐证内容被冲掉"
 if grep -q 'docs-indexing:begin' "$DOCS/INDEX-GUIDE.md"; then
   fail "默认模式不应追加生成块"
 fi
@@ -58,6 +59,7 @@ base=$(python3 "$INDEXING_LOG_PY" read-baseline "$DOCS/INDEX-GUIDE.md")
 grep -q 'docs-indexing:begin' "$DOCS/INDEX-GUIDE.md" || fail "rewrite 未写入生成块"
 grep -q 'docs-build:entity-index:begin' "$DOCS/INDEX-GUIDE.md" || fail "rewrite 冲掉 docs-build 块"
 grep -q 'okf:begin' "$DOCS/INDEX-GUIDE.md" || fail "rewrite 冲掉 OKF 块"
+grep -Fq '| 佐证状态 | `PASS` |' "$DOCS/INDEX-GUIDE.md" || fail "rewrite 冲掉 OKF 佐证内容"
 grep -Fq '| 文件总数 | `2` |' "$DOCS/INDEX-GUIDE.md" || fail "候选集应仅包含指南与知识文档"
 if grep -q 'sdx-indexing:indexing_finished_ms=' "$DOCS/INDEX-GUIDE.md"; then
   fail "rewrite 不得写入完成锚点"

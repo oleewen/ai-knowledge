@@ -26,7 +26,7 @@ bash "$SKILL_DIR/scripts/indexing.sh" --mode full --depth 2 --dry-run
 获当前单元写入授权后，按 [knowledge-layer-spec.md](knowledge-layer-spec.md) 选择模板，并遵循 [精简原则](../../../protocols/quality/simplify.md) 整理正文。新建从 `assets/index-guide-templates/` 起步。
 
 - 增量合并增/改/重命名/删除影响，保留未变章节。
-- 原样保留 frontmatter、OKF 块及 `docs-build:entity-index:begin/end`；实体块失效引用交 docs-build。
+- 原样保留 frontmatter、`okf:begin/end` 佐证块及 `docs-build:entity-index:begin/end`；`okf` 块属 docs-okf，实体块失效引用交 docs-build。
 - 可选 `--rewrite` 仅更新扫描运行块；运行块或文件数 ≠ 指南完成。
 - 按 [quality-checklist.md](quality-checklist.md) 检查。失败先修，不写完成锚点。
 

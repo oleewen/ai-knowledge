@@ -17,7 +17,7 @@ description: >
 | --- | --- |
 | 全量/增量更新 `INDEX-GUIDE.md` 与文内完成锚点 | 实体提取与 `docs-build` 视角导航（→ docs-build） |
 | 候选枚举脚本辅助；Agent 读证与写正文 | OKF 治理 frontmatter/校验（→ docs-okf） |
-| 原样保留 `docs-build:entity-index` 块 | 自动改写实体、overview、SDD、README、AGENTS |
+| 原样保留 `okf:begin/end` 佐证块与 `docs-build:entity-index` 块 | 自动改写实体、overview、SDD、README、AGENTS；`okf` 块属 docs-okf |
 
 `scripts/indexing.sh` 只枚举候选与统计，不读正文、不算 Git 增量集合。不生成独立 `INDEXING-LOG.md` 或 `changelogs/`。
 

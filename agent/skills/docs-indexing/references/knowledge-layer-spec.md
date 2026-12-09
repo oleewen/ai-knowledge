@@ -16,7 +16,7 @@
 
 ## 共同契约
 
-- 保留 frontmatter、OKF 块和 `docs-build:entity-index:begin/end`。
+- 保留 frontmatter、`okf:begin/end` 佐证块和 `docs-build:entity-index:begin/end`；`okf` 块由 docs-okf build 维护，本技能只原样保留。
 - 知识库指南的 Markdown 链接只指向本层 `knowledge/**`。
 - 非 `knowledge/**` 目录只写职责与入口名称，不写链接或路径字面量。
 - 隐藏目录、缓存、构建产物、生成目录和外部软链目标不纳入目录事实。
