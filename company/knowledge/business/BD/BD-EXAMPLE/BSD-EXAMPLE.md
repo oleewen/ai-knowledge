@@ -16,7 +16,6 @@ level: 1
 ## 关系
 
 - parent: [BD-EXAMPLE](BD-EXAMPLE.md)
-- children: BSD-EXAMPLE-L2
 - maps_to: [CAP-EXAMPLE](../../VC-EXAMPLE/CAP/CAP-EXAMPLE.md)
 - mapped_by: [BL-EXAMPLE](../../BL/BL-EXAMPLE.md)
 

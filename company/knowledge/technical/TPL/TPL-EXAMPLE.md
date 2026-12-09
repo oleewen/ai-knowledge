@@ -14,7 +14,6 @@ layer_scope: company
 
 ## 关系
 
-- implemented_by: TS-EXAMPLE
 
 ## 跨视角
 

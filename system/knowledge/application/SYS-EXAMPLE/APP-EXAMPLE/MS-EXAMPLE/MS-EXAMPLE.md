@@ -15,7 +15,6 @@ layer_scope: system
 ## 关系
 
 - implements_to: [APP-EXAMPLE](../APP-EXAMPLE.md)
-- implemented_by: API-EXAMPLE
 
 ## 跨视角
 

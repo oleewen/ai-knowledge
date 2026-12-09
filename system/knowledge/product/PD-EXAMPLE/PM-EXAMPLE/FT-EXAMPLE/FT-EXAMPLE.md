@@ -16,7 +16,6 @@ layer_scope: system
 
 - implements_to: [PM-EXAMPLE](../PM-EXAMPLE.md)
 - implemented_by: [FR-EXAMPLE](FR-EXAMPLE/FR-EXAMPLE.md)
-- supported_by: API-EXAMPLE
 
 ## 跨视角
 

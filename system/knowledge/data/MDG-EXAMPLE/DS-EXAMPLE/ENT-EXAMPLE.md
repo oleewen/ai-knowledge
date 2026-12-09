@@ -15,7 +15,6 @@ layer_scope: system
 ## 关系
 
 - implements_to: [DS-EXAMPLE](DS-EXAMPLE.md)
-- implemented_by: TBL-EXAMPLE
 
 ## 跨视角
 

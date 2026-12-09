@@ -19,7 +19,6 @@ layer_scope: system
 ## 跨视角
 
 - maps_to: [AB-EXAMPLE](../../../../../business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BC-EXAMPLE/AGG-EXAMPLE/AB-EXAMPLE.md)
-- mapped_by: API-EXAMPLE
 
 ## 详细说明
 
