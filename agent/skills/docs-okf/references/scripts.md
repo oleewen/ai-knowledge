@@ -7,9 +7,11 @@
 | 文件 | 职责 / 调用方 |
 | --- | --- |
 | [okf-refresh.sh](../scripts/okf-refresh.sh) | `refresh` 编排：frontmatter → 本地 validate；支持 `--dry-run` |
+| [okf-build.sh](../scripts/okf-build.sh) | 用户 build 入口：SQLite → INDEX-GUIDE 佐证块 → AGENTS 优先规则块 |
+| [okf_build.py](../scripts/okf_build.py) | 包装层 Python 实现与稳定 JSON 输出 |
 | [okf-validate.sh](../scripts/okf-validate.sh) | 本地统一核心校验入口；只读 |
-| [okf-index](../scripts/okf-index) | 内部 SQLite 索引、查询与本地+官方 validate 入口 |
-| [okf_index/](../scripts/okf_index/) | 扫描、分类、SQLite、图、查询、trust 与校验适配 |
+| [okf-index](../scripts/okf-index) | 内部纯 SQLite 索引、查询与本地+官方 validate 入口 |
+| [okf_index/](../scripts/okf_index/) | 扫描、分类、SQLite、图、查询、trust、契约块与校验适配 |
 | [resolve-okf-paths.sh](../scripts/resolve-okf-paths.sh) | 从 `.docsconfig` 解析 knowledge 默认路径、脚本树和仓库根 |
 | [inject_frontmatter.py](../scripts/inject_frontmatter.py) | 为治理 Markdown 注入 OKF frontmatter |
 | [artifact_checks.py](../scripts/artifact_checks.py) | frontmatter 写入路径安全检查 |
@@ -22,7 +24,7 @@
 
 ## 测试
 
-- `bash agent/scripts/tests/run.sh --suite docs-okf`
+- `bash agent/scripts/tests/run.sh --suite docs-okf`（含 `tests/test_build_contract.py` 的 build 契约与双索引佐证）
 - `bash agent/scripts/tests/run.sh --suite okf`
 - `bash agent/scripts/tests/run.sh --suite knowledge-validation`
 - `bash agent/scripts/tests/run.sh --suite docs-build`

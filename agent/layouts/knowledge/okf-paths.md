@@ -19,7 +19,7 @@
 
 ## 映射与覆盖
 
-`refresh` / `validate` Shell 入口与内部 `okf-index` 共用 docs-dir 语义：
+`refresh` / `build` / `validate` Shell 入口与内部 `okf-index` 共用 docs-dir 语义：
 
 | 值 | 规则 |
 | --- | --- |

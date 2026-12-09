@@ -15,7 +15,7 @@ import okf_lib  # noqa: E402
 from artifact_checks import check_output  # noqa: E402
 
 EXACT_GOVERNANCE: Dict[str, Dict[str, Any]] = {
-    "README.md": {"type": "Documentation", "tags": ["governance"]},
+    "README.md": {"type": "Documentation Root", "tags": ["governance"]},
     "README-s.md": {"type": "Documentation"},
     "README-c.md": {"type": "Documentation"},
     "DESIGN.md": {"type": "Design Document"},
@@ -32,12 +32,14 @@ EXACT_GOVERNANCE: Dict[str, Dict[str, Any]] = {
     "requirements/REQUIREMENT-EXAMPLE/README.md": {"type": "Requirement Package"},
 }
 
-PERSPECTIVE_META_RE = re.compile(r"^[^/]+/[^/]+-meta\.md$")
-PERSPECTIVE_README_RE = re.compile(r"^[^/]+/README\.md$")
+_KNOWLEDGE_PREFIX = r"(?:knowledge/)?"
+PERSPECTIVE_META_RE = re.compile(r"^" + _KNOWLEDGE_PREFIX + r"[^/]+/[^/]+-meta\.md$")
+PERSPECTIVE_README_RE = re.compile(r"^" + _KNOWLEDGE_PREFIX + r"[^/]+/README\.md$")
 ARCHITECTURE_CHAPTER_RE = re.compile(
-    r"^(?:business|product|application|data|technical)/[a-z][a-z0-9-]*\.md$"
+    r"^" + _KNOWLEDGE_PREFIX
+    + r"(?:business|product|application|data|technical)/[a-z][a-z0-9-]*\.md$"
 )
-OVERVIEW_BUFFER_RE = re.compile(r"^overview/[^/]+\.md$")
+OVERVIEW_BUFFER_RE = re.compile(r"^" + _KNOWLEDGE_PREFIX + r"overview/[^/]+\.md$")
 TITLE_RE = re.compile(r"^#\s+(.+)$", re.MULTILINE)
 
 

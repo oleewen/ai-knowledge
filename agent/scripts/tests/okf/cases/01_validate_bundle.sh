@@ -11,7 +11,7 @@ printf 'WORK_SPACE=%s\n' "$fixture" >"$fixture/home/.agents/configs"
 cat >"$fixture/project/.docsconfig" <<EOF
 REPO_DIR=project
 DOC_DIR=company
-KNOWLEDGE_TYPE=meta
+KNOWLEDGE_TYPE=company
 AGENT_ROOT=$fixture/home
 AGENT_DIR=.agents
 EOF
@@ -38,7 +38,7 @@ layer_scope: company
 Fixture.
 EOF
 cd "$fixture/project"
-out="$("$BASH" "$VALIDATE_SCRIPT" --docs-dir company 2>&1)" || {
+out="$("$BASH" "$VALIDATE_SCRIPT" 2>&1)" || {
   echo "$out"
   echo '受控有效 bundle 应无 FAIL' >&2
   exit 1
@@ -48,4 +48,4 @@ out="$("$BASH" "$VALIDATE_SCRIPT" --docs-dir company 2>&1)" || {
   echo '未执行事实核验不得宣称完整通过' >&2
   exit 1
 }
-echo '[OK] validate_bundle docs-dir 与分项状态'
+echo '[OK] validate_bundle 默认 knowledge 与分项状态'

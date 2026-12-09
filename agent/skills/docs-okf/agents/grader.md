@@ -5,7 +5,7 @@
 ## 判定
 
 1. `should-trigger`：检查所选模式、配置门禁、knowledge 路径解析、写入范围与失败处理。
-2. 索引模式：检查 build 只写 `.knowledge-index`，查询不修改 Markdown，SQLite 原子替换失败时旧索引仍可查询。
+2. 索引模式：检查用户 build 入口使用 `okf-build.sh`；内部 `okf-index build` 只写 `.knowledge-index`；查询不修改 Markdown；SQLite 原子替换失败时旧索引仍可查询；build 后检查 INDEX-GUIDE `okf` 佐证与 AGENTS 优先规则，AGENTS 缺失只记 WARN。
 3. validate 模式：本地与官方结果分别报告；官方缺失记 `NOT_RUN`，不得宣称通过。
 4. `should-not-trigger`：检查是否正确转交 docs-indexing / docs-build，且未误生成 bundle、目录入口或可视化。
 5. 每条断言用其 `id` 记录可核实证据；任一适用断言失败则整例 fail；无失败但有未执行或缺证据断言则 not_run；全部适用断言有证据通过才为 pass。

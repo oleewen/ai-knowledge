@@ -22,6 +22,9 @@ REQUIRED_FILES = [
     "references/trust-score.md",
     "references/gotchas.md",
     "references/anti-patterns.md",
+    "scripts/okf-build.sh",
+    "scripts/okf_build.py",
+    "scripts/okf_index/contract.py",
 ]
 
 SUITE_ENTRY = "docs-okf|okf-tests:agent/skills/docs-okf|quick"
@@ -49,6 +52,13 @@ class OkfIndexLayoutTests(unittest.TestCase):
 
     def test_old_skill_directory_is_removed(self):
         self.assertFalse((REPO_ROOT / REMOVED_SKILL).exists())
+
+    def test_root_agents_declares_docs_okf_priority(self):
+        text = (REPO_ROOT / "AGENTS.md").read_text(encoding="utf-8")
+        self.assertIn("<!-- docs-okf:agents:begin -->", text)
+        self.assertIn("<!-- docs-okf:agents:end -->", text)
+        self.assertIn("OKF 派生索引优先", text)
+        self.assertIn("事实必须回读 Markdown", text)
 
 
 if __name__ == "__main__":

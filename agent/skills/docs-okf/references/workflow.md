@@ -35,18 +35,26 @@
 
 ## build
 
+用户入口是包装层：
+
 ```bash
-"$OKF_SCRIPTS/okf-index" build --knowledge docs/knowledge
+"$OKF_SCRIPTS/okf-build.sh" --knowledge docs/knowledge
 ```
 
-扫描 knowledge 下 Markdown，全部可读文档进入全文索引；只有九字段实体进入实体图。固定写入：
+按序执行：
 
-```text
-{DOC_DIR}/.knowledge-index/knowledge.sqlite3
-{DOC_DIR}/.knowledge-index/.gitignore
-```
+| 步骤 | 行为 |
+| --- | --- |
+| 1 | 扫描 knowledge 下 Markdown；全部可读文档进入全文索引，只有九字段实体进入实体图 |
+| 2 | 原子写入 `{DOC_DIR}/.knowledge-index/knowledge.sqlite3` 与 `.gitignore` |
+| 3 | 检查目标层 `INDEX-GUIDE.md` 是否存在“索引边界”段和实体导航块 |
+| 4 | 对照各视角 `README.md` 实体台账与本地 OKF 实体 ID；差异记 WARN |
+| 5 | 在 `INDEX-GUIDE.md` 的“索引边界”段维护 `<!-- okf:begin -->` 佐证块 |
+| 6 | 在根 `AGENTS.md` 的“工作约定”段中，紧随 `OKF RAG` 条目维护 `<!-- docs-okf:agents:begin -->` 优先规则块 |
 
-先写临时库，校验必需表和文档数后原子替换；失败保留旧索引。
+`INDEX-GUIDE.md` 是目录与所有权主地图；`okf` 状态块是派生索引佐证；Markdown 是事实源。缺 `INDEX-GUIDE.md`、索引边界段或实体导航块时硬停。实体台账差异只报 WARN，不阻断 build。
+
+`AGENTS.md` 缺失、标记残缺或重复时只报 WARN 并跳过；摘要须明确“索引成功，AGENTS 未同步”。`okf-index build` 仍是内部纯 SQLite 入口，不执行本节的佐证块和 AGENTS 同步。
 
 ## 查询
 

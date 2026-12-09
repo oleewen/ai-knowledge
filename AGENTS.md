@@ -2,7 +2,7 @@
 
 > **契约定位**：角色、硬约束、必读索引；细则链向 SSOT，本文不抄全文。
 
-**最后更新**: 2026-12-08
+**最后更新**: 2026-12-09
 
 ---
 
@@ -39,6 +39,10 @@
 - **会话开始**：按上方查阅顺序加载入口；路径细节查 INDEX-GUIDE，按需下钻子库 README / `agent/rules/`
 - **文档先判类**：A/B/C 后再定 `title` / H1 / MD025。见 [markdown.md](agent/layouts/documents/markdown.md)
 - **OKF RAG**（`application/`）：先按 `README.md` / `INDEX-GUIDE.md` 下钻，勿默认全树加载；按 `type`/`tags` 再开 concept；跨概念用 bundle-relative 链
+<!-- docs-okf:agents:begin -->
+- **OKF 派生索引优先**：跨文档检索、实体关系、影响面、路径和统计查询，先用 `/docs-okf`；目录范围与所有权先读 `INDEX-GUIDE.md`，其 `okf` 状态块提供佐证。
+- **事实回读与重建**：索引只做定位，事实必须回读 Markdown；索引缺失或知识正文写入后，先运行 `/docs-okf build`。
+<!-- docs-okf:agents:end -->
 - **文档产出**：先按 [protocols/routing/skills.md](agent/protocols/routing/skills.md) 判定技能族；语义族遵循 **澄清 → 生成 → 烤干**（见 [protocols/cycle/clarify.md](agent/protocols/cycle/clarify.md)、[protocols/cycle/unit-cycle.md](agent/protocols/cycle/unit-cycle.md)），轻流程见 [protocols/cycle/light-flow.md](agent/protocols/cycle/light-flow.md)。具体动作与特例以各 Skill 的 workflow / gates 为准，复用已有明确授权。总闸门 [protocols/routing/gates.md](agent/protocols/routing/gates.md)；命令清单仅 [agent/skills/README.md](agent/skills/README.md)。知识正文写入另执行 [写入即事实与冲突门禁](agent/protocols/quality/write-as-fact.md)。
 - **会话结束**：新规则经确认后写入对应库或本文件；烤干未闭合代办记 [TODO-LIST.md](TODO-LIST.md)；索引增量锚点 ∈ 各 `INDEX-GUIDE.md` HTML 注释；变更溯源 git
 

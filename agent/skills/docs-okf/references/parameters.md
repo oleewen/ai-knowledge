@@ -6,7 +6,7 @@
 
 对外模式：`refresh` / `validate` / `build` / `search` / `entity` / `neighbors` / `path` / `stats`。
 
-内部入口：`scripts/okf-index`。它不是独立 Skill，也不创建 `/okf-index` 命令。
+对外 build 入口：`scripts/okf-build.sh`，负责 SQLite 构建、`INDEX-GUIDE` 佐证块和根 `AGENTS.md` 优先规则块。内部入口：`scripts/okf-index`，只负责 SQLite、查询、validate 与 trust；不是独立 Skill，也不创建 `/okf-index` 命令。直接执行 `okf-index build` 不会同步外部契约块。
 
 ## 选项
 

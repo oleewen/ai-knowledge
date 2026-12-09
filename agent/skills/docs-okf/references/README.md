@@ -2,7 +2,7 @@
 
 | 文件 | 职责 |
 | --- | --- |
-| [workflow.md](workflow.md) | refresh、validate、索引构建、查询与 trust 主线 |
+| [workflow.md](workflow.md) | refresh、validate、索引构建、INDEX-GUIDE/AGENTS 契约同步、查询与 trust 主线 |
 | [gates.md](gates.md) | 配置、写入、原子替换与失败停点 |
 | [path-resolution.md](path-resolution.md) | `.docsconfig`、knowledge 默认路径、meta 层推断与脚本树 |
 | [parameters.md](parameters.md) | CLI / 会话参数 SSOT |

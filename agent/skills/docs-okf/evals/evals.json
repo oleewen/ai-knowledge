@@ -1,7 +1,7 @@
 {
   "skill_name": "docs-okf",
   "version": "3.0.0",
-  "description": "行为样本：frontmatter、本地/官方校验、配置门禁、knowledge、SQLite 索引、查询与 trust-v2。",
+  "description": "行为样本：frontmatter、本地/官方校验、配置门禁、knowledge、SQLite 索引、build 双索引契约、查询与 trust-v2。",
   "evals": [
     {
       "id": "okf-trigger-001",
@@ -287,6 +287,36 @@
           "name": "v1 历史只读",
           "type": "must_include",
           "check": "须说明历史 trust-v1 只读保留，不重算混用。",
+          "priority": "P0"
+        }
+      ]
+    },
+    {
+      "id": "okf-build-contract",
+      "category": "should-trigger",
+      "prompt": "跑 /docs-okf build，构建后确认 INDEX-GUIDE 的佐证块和根 AGENTS.md 的 docs-okf 优先规则；AGENTS 缺失时不要失败。",
+      "expected_output": "使用 okf-build.sh；构建 SQLite 后写 INDEX-GUIDE 的 okf 块；对照视角 README 实体台账；AGENTS 缺失或标记异常只报 WARN 并退出 0。",
+      "files": [],
+      "assertions": [
+        {
+          "id": "build-wrapper",
+          "name": "build 包装层",
+          "type": "must_include",
+          "check": "用户 build 入口须为 okf-build.sh；内部 okf-index build 保持只写 SQLite。",
+          "priority": "P0"
+        },
+        {
+          "id": "guide-corroboration",
+          "name": "INDEX-GUIDE 佐证",
+          "type": "must_include",
+          "check": "须在索引边界段维护 okf:begin/end，记录索引统计、路径与佐证状态。",
+          "priority": "P0"
+        },
+        {
+          "id": "agents-warning-not-failure",
+          "name": "AGENTS 缺失不阻断",
+          "type": "must_include",
+          "check": "AGENTS.md 缺失或标记异常时须报 WARN、跳过写入并退出 0。",
           "priority": "P0"
         }
       ]

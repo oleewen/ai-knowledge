@@ -14,6 +14,9 @@
 | 同局部 `id` 出现在不同路径被覆盖 | 主键用 `layer:path`，不以 `id` 覆盖节点 |
 | 未核实身份被隐藏 | `identity_status=UNVERIFIED` 仍展示节点与关系 |
 | 官方 validator 缺失却宣称通过 | 报 `NOT_RUN`，不静默宣称通过 |
+| `okf-index build` 成功但 AGENTS 未更新 | 用 `okf-build.sh`；内部 `okf-index build` 只写 SQLite |
+| `okf` 块缺失或标记异常 | 用 `okf-build.sh` 幂等维护；残缺或重复不覆盖 |
+| 实体台账与 OKF ID 不一致 | 看 WARN 的 missing / extra；修 README 台账或 knowledge 实体，不让 build 猜 |
 | 构建中断后旧索引不可查 | 临时库 + 原子替换；失败保留旧索引 |
 | 旧 bundle 仍有目录入口专用文件或可视化产物 | 按普通保留文件处理，不生成、不刷新、不做产物一致性校验 |
 | 扫进 `.superpowers/` 或历史 superpowers 子树 | 会话路径契约排除；显式指定被排除目标亦停 |
