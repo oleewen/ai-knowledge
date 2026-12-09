@@ -4,12 +4,12 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[4]
+AGENT_ROOT = Path(__file__).resolve().parents[3]
 SCHEMA_FILES = {
-    "vocabulary": REPO_ROOT / "agent/semantics/governance/glossary.md",
-    "relations": REPO_ROOT / "agent/semantics/schema/relations.md",
-    "cardinality": REPO_ROOT / "agent/semantics/governance/governance.md",
-    "fields": REPO_ROOT / "agent/semantics/schema/perspective-meta.md",
+    "vocabulary": AGENT_ROOT / "semantics/governance/glossary.md",
+    "relations": AGENT_ROOT / "semantics/schema/relations.md",
+    "cardinality": AGENT_ROOT / "semantics/governance/governance.md",
+    "fields": AGENT_ROOT / "semantics/schema/perspective-meta.md",
 }
 NON_RELATION_FIELDS = {"level", "kind", "domain", "maven_coordinates"}
 FORWARD_VERBS = ("parent", "implements_to", "maps_to", "supports_to", "uses_to", "depends_to")
