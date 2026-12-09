@@ -34,6 +34,7 @@
 | 知识库维护 | `/docs-merge` | `<source> <target>`〔`--dry-run`〕→ 按目标 H2/H3 章节合入；新增确认、类似合并、冲突 grilling；源只读 |
 | 知识库维护 | `/docs-simplify` | 金字塔结构 + 激进精简 + SSOT 去重引用；原则见 [protocols/quality/simplify.md](../protocols/quality/simplify.md) |
 | 知识库维护 | `/docs-okf` | OKF refresh / validate + `build/search/entity/neighbors/path/stats`；build 用 `okf-build.sh`，同步 INDEX-GUIDE `okf` 佐证块与 AGENTS 优先规则；须 `.docsconfig` 的 `DOC_DIR`+`AGENT_DIR`+`KNOWLEDGE_TYPE`；SQLite 固定 `{DOC_DIR}/.knowledge-index/knowledge.sqlite3`；不生成 bundle / 目录入口 / 可视化产物；轻流程 |
+| 知识库维护 | `/docs-ontology` | 从 4 个 SSOT 的 YAML 块派生 `vocabulary.ttl`+`shapes.ttl`，pyshacl 校验实体；首切片 data 视角、其余 `NOT_RUN`；无 OWL 推理；产物 `agent/semantics/schema/ontology/` |
 | 需求交付 | `/sdx-domains` | → `company/domains/DOMAIN-MAP.md`、`DOMAIN-{BD-ID}.md` |
 | 需求交付 | `/sdx-solution` | 解决方案库 `solutions/SOLUTION-*.md`（七章解决方案分析） |
 | 需求交付 | `/sdx-analysis` | 系统/应用 `{DOC_DIR}/analysis/ANALYSIS-*.md`（七章需求分析） |

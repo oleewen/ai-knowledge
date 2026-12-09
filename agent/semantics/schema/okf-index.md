@@ -81,9 +81,12 @@ timestamp: "2026-12-06T00:00:00+08:00"
 | 官方 validator `errors > 0` | 阻断，退出 1；不因子进程退出 0 改判通过 |
 | 官方 warning `W120`、`W125` 且无 error | 记录为非阻断 warning，可退出 0 |
 | 官方 validator 缺失或未运行，本地通过 | `NOT_RUN`，退出 2；不得宣称通过 |
+| docs-ontology SHACL 校验（全五视角） | 有违例 → 阻断；单视角运行时未覆盖视角记 `NOT_RUN` |
 | 本地失败且官方缺失或未运行 | 失败，退出 1；本地失败优先 |
 
 官方 validator 解析顺序：`--official-validator`、`OKF_VALIDATE_PY`、Agent 树内受支持路径。只认 JSON 的 `ok` / `status` / error 计数，不把子进程退出码单独当结论。
+
+本仓同时用 `docs-ontology`（入口 `agent/scripts/tools/validate-ontology.sh`）把约束派生为 SHACL shapes 并跑 pyshacl：逐视角覆盖 `business/product/application/technical/data`；`forbidden` 经 `sh:not` 拦截，`cardinality` 经 `sh:maxCount`，跨层回写禁则经 SHACL SPARQL；`upper_no_lower_entity`（正文点名下层）留文本层。
 
 ## 8. trust-v2
 
