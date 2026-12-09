@@ -10,7 +10,7 @@
 | [okf-validate.sh](../scripts/okf-validate.sh) | 本地统一核心校验入口；只读 |
 | [okf-index](../scripts/okf-index) | 内部 SQLite 索引、查询与本地+官方 validate 入口 |
 | [okf_index/](../scripts/okf_index/) | 扫描、分类、SQLite、图、查询、trust 与校验适配 |
-| [resolve-okf-paths.sh](../scripts/resolve-okf-paths.sh) | 从 `.docsconfig` 解析 docs-dir、脚本树和仓库根 |
+| [resolve-okf-paths.sh](../scripts/resolve-okf-paths.sh) | 从 `.docsconfig` 解析 knowledge 默认路径、脚本树和仓库根 |
 | [inject_frontmatter.py](../scripts/inject_frontmatter.py) | 为治理 Markdown 注入 OKF frontmatter |
 | [artifact_checks.py](../scripts/artifact_checks.py) | frontmatter 写入路径安全检查 |
 | [validate_bundle.py](../scripts/validate_bundle.py) | OKF 适配层：结构、身份、关系、普通 Markdown 链接与跨层 HTTP |

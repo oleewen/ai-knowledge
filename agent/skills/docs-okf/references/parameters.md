@@ -13,7 +13,7 @@
 | 参数 | 规则 |
 | --- | --- |
 | `--repo` | 索引命令；`.docsconfig` 所在仓库根，默认当前目录 |
-| `--docs-dir` | 文档目录，默认取 `.docsconfig` 的 `DOC_DIR`；必须为仓库相对路径 |
+| `--knowledge` | 知识库目录；默认 `{DOC_DIR}/knowledge`，也可传仓库相对完整路径 |
 | `--json` | 输出一个稳定 JSON 对象，STDOUT 不含 ANSI 控制码 |
 | `--limit` | `search`；默认 10 |
 | `--full` | `search`；返回完整正文而非约 160 字片段 |
@@ -25,6 +25,6 @@
 | `--consumer-root` | `refresh` / `validate` 的本地校验；可重复，追加消费声明扫描根 |
 | `--dry-run` | 仅 `refresh`；只打印命令，不写盘 |
 
-`--doc-dir`、`--bundle`、`--layer` 不作为公开参数。内部共享校验函数可能接受 `layer`，但由 docs-dir 或 `KNOWLEDGE_TYPE` 解析。
+`--doc-dir`、`--bundle`、`--layer` 不作为公开参数；旧 `--docs-dir` 已移除，传入会报未知参数。内部共享校验函数可能接受 `layer`，但由 knowledge 或 `KNOWLEDGE_TYPE` 解析。
 
 CLI 用 Python 入口；本地 docs-okf 校验需要 Bash 5+。索引产物固定为 `{DOC_DIR}/.knowledge-index/knowledge.sqlite3`。

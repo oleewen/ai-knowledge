@@ -5,8 +5,8 @@
 | 症状 | 检查与处置 |
 | --- | --- |
 | 配置无效却猜到了 application/agent | 禁止回退；按 path-resolution 硬停 |
-| meta 只设了 `DOC_DIR=docs` | 末级目录不是合法层；改用 `company` / `system` / `solution` / `application`，或显式 `--docs-dir company` |
-| 把 `BUNDLE` 当覆盖变量 | 已移除；只使用 `--docs-dir`，默认取 `.docsconfig` 的 `DOC_DIR` |
+| meta 只设了 `DOC_DIR=docs` | 默认 `docs/knowledge` 末级目录不是合法层；显式传 `--knowledge docs/knowledge/company` 等层目录 |
+| 把 `BUNDLE` 当覆盖变量 | 已移除；只使用 `--knowledge`，默认取 `{DOC_DIR}/knowledge` |
 | dry-run 当校验通过 | dry-run 只打印命令，不证明校验通过 |
 | ERROR 被当 WARN 续跑 | 校验 ERROR 阻断；仅已证实治理元数据格式误报可转人工补核 |
 | 缺 INDEX-GUIDE / 缺实体导航块仍硬补 | 分别转 docs-indexing / docs-build |

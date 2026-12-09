@@ -9,7 +9,7 @@
 | 实体提取 / 实体导航当 OKF | [docs-build](../../docs-build/SKILL.md) |
 | 要求 docs-okf 生成或刷新 `index.md` / `viz.html` | 已删除；本技能不再维护目录入口专用产物或可视化 |
 | 配置缺失仍猜路径或回退仓库 `agent/` | 硬停 — [path-resolution](path-resolution.md) |
-| 用 `BUNDLE` / `DOCS_DIR` 覆盖 docs-dir | 不支持环境变量；只使用 `--docs-dir` |
+| 用 `BUNDLE` / `DOCS_DIR` 覆盖 knowledge | 不支持环境变量；只使用 `--knowledge` |
 | 为补 `KNOWLEDGE_TYPE` 重装 knowledge | 定向修订 `.docsconfig`；重装会重置文档树 |
 | 把 bootstrap / relocate 当日常 refresh | 历史/一次性工具，不自动执行 — [scripts](scripts.md) |
 | dry-run、退出 0 或局部校验宣称全量合规 | 分项报告；未覆盖标未执行 — [workflow](workflow.md) |

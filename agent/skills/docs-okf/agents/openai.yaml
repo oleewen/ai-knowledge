@@ -1,4 +1,4 @@
 interface:
   display_name: "docs-okf 治理与索引"
   short_description: "刷新/校验 OKF bundle，构建 SQLite 全文、实体关系索引与 trust 查询"
-  default_prompt: "使用 $docs-okf 处理 OKF bundle：先读取 .docsconfig 并从 DOC_DIR 确定 docs-dir；按需执行 refresh、validate、build、search、entity、neighbors、path 或 stats。不要使用独立 /okf-index，也不要猜测逻辑层。"
+  default_prompt: "使用 $docs-okf 处理 OKF bundle：先读取 .docsconfig 并默认使用 {DOC_DIR}/knowledge，显式 --knowledge 可覆盖；按需执行 refresh、validate、build、search、entity、neighbors、path 或 stats。不要使用独立 /okf-index，也不要猜测逻辑层。"

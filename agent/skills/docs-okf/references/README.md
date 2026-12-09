@@ -4,7 +4,7 @@
 | --- | --- |
 | [workflow.md](workflow.md) | refresh、validate、索引构建、查询与 trust 主线 |
 | [gates.md](gates.md) | 配置、写入、原子替换与失败停点 |
-| [path-resolution.md](path-resolution.md) | `.docsconfig`、docs-dir、meta 层推断与脚本树 |
+| [path-resolution.md](path-resolution.md) | `.docsconfig`、knowledge 默认路径、meta 层推断与脚本树 |
 | [parameters.md](parameters.md) | CLI / 会话参数 SSOT |
 | [index-schema.md](index-schema.md) | SQLite、FTS、实体图和校验契约入口 |
 | [trust-score.md](trust-score.md) | trust-v2 入口 |

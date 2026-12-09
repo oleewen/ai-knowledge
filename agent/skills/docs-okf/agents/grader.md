@@ -4,7 +4,7 @@
 
 ## 判定
 
-1. `should-trigger`：检查所选模式、配置门禁、docs-dir 解析、写入范围与失败处理。
+1. `should-trigger`：检查所选模式、配置门禁、knowledge 路径解析、写入范围与失败处理。
 2. 索引模式：检查 build 只写 `.knowledge-index`，查询不修改 Markdown，SQLite 原子替换失败时旧索引仍可查询。
 3. validate 模式：本地与官方结果分别报告；官方缺失记 `NOT_RUN`，不得宣称通过。
 4. `should-not-trigger`：检查是否正确转交 docs-indexing / docs-build，且未误生成 bundle、目录入口或可视化。

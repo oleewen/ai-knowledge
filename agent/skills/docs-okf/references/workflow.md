@@ -4,14 +4,14 @@
 
 ## 路径解析
 
-先读取当前工程 `.docsconfig`。docs-dir 默认取 `DOC_DIR`，可用仓库相对的 `--docs-dir` 覆盖。脚本树固定为 `{DOC_DIR}/{AGENT_DIR}/skills/docs-okf/scripts`，不随 `--docs-dir` 改变。
+先读取当前工程 `.docsconfig`。knowledge 默认取 `{DOC_DIR}/knowledge`，可用仓库相对的 `--knowledge` 覆盖为完整路径。脚本树固定为 `{DOC_DIR}/{AGENT_DIR}/skills/docs-okf/scripts`，不随 `--knowledge` 改变。
 
-`KNOWLEDGE_TYPE=meta` 时，docs-dir 末级目录必须是四个合法逻辑层之一；不传 `--layer`。非 meta 时逻辑层取 `KNOWLEDGE_TYPE`。
+`KNOWLEDGE_TYPE=meta` 时必须显式传 `--knowledge`，末级目录必须是四个合法逻辑层之一；不传 `--layer`。非 meta 时逻辑层取 `KNOWLEDGE_TYPE`。
 
 ## refresh
 
 ```bash
-"$BASH" "$OKF_SCRIPTS/okf-refresh.sh" --docs-dir application \
+"$BASH" "$OKF_SCRIPTS/okf-refresh.sh" --knowledge docs/knowledge \
   ${CONSUMER_ROOT:+--consumer-root "$CONSUMER_ROOT"}
 ```
 
@@ -27,7 +27,7 @@
 ## validate
 
 ```bash
-"$OKF_SCRIPTS/okf-index" validate --docs-dir application \
+"$OKF_SCRIPTS/okf-index" validate --knowledge docs/knowledge \
   ${CONSUMER_ROOT:+--consumer-root "$CONSUMER_ROOT"}
 ```
 
@@ -36,10 +36,10 @@
 ## build
 
 ```bash
-"$OKF_SCRIPTS/okf-index" build --docs-dir application
+"$OKF_SCRIPTS/okf-index" build --knowledge docs/knowledge
 ```
 
-扫描 docs-dir 下 Markdown，全部可读文档进入全文索引；只有九字段实体进入实体图。固定写入：
+扫描 knowledge 下 Markdown，全部可读文档进入全文索引；只有九字段实体进入实体图。固定写入：
 
 ```text
 {DOC_DIR}/.knowledge-index/knowledge.sqlite3

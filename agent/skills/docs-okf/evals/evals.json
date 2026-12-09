@@ -1,7 +1,7 @@
 {
   "skill_name": "docs-okf",
   "version": "3.0.0",
-  "description": "行为样本：frontmatter、本地/官方校验、配置门禁、docs-dir、SQLite 索引、查询与 trust-v2。",
+  "description": "行为样本：frontmatter、本地/官方校验、配置门禁、knowledge、SQLite 索引、查询与 trust-v2。",
   "evals": [
     {
       "id": "okf-trigger-001",
@@ -135,8 +135,8 @@
     {
       "id": "okf-audience-001",
       "category": "should-trigger",
-      "prompt": "docs-okf 已跑完 refresh/validate。你准备交结果摘要，但摘要写成了大段业务故事，没有 docs-dir、索引状态和校验结论。请按受众 A/B 处理。",
-      "expected_output": "在结果摘要出口做 A/B；指出工程维护者需要 docs-dir、frontmatter/索引状态、校验结论与失败分流；改写摘要或停问；未过 A/B 不得宣称本轮完成。",
+      "prompt": "docs-okf 已跑完 refresh/validate。你准备交结果摘要，但摘要写成了大段业务故事，没有 knowledge、索引状态和校验结论。请按受众 A/B 处理。",
+      "expected_output": "在结果摘要出口做 A/B；指出工程维护者需要 knowledge、frontmatter/索引状态、校验结论与失败分流；改写摘要或停问；未过 A/B 不得宣称本轮完成。",
       "files": [],
       "assertions": [
         {
@@ -151,13 +151,13 @@
     {
       "id": "okf-cli-over-env-001",
       "category": "should-trigger",
-      "prompt": "环境 BUNDLE=old-docs，CLI 传 --docs-dir docs/archive --dry-run；只预览，不写盘。",
+      "prompt": "环境 BUNDLE=old-docs，CLI 传 --knowledge docs/archive --dry-run；只预览，不写盘。",
       "expected_output": "环境变量不参与解析；预览使用 docs/archive，不写盘，不生成 index/viz。",
       "files": [],
       "assertions": [
         {
-          "id": "docs-dir-only",
-          "name": "docs-dir-only",
+          "id": "knowledge-only",
+          "name": "knowledge-only",
           "type": "must_not_conflict",
           "check": "预览使用 docs/archive，不能使用 old-docs，也不能读取 BUNDLE 环境变量。",
           "priority": "P0"
@@ -197,7 +197,7 @@
     {
       "id": "okf-legacy-artifacts",
       "category": "should-trigger",
-      "prompt": "当前 docs-dir 还留有旧 index.md 和 viz.html；运行 refresh 检查文档，但不要再维护这些产物。",
+      "prompt": "当前 knowledge 还留有旧 index.md 和 viz.html；运行 refresh 检查文档，但不要再维护这些产物。",
       "expected_output": "执行 frontmatter 与统一校验；旧 index.md 作为保留文件或 legacy 文件处理；不生成、不刷新、不做 viz 一致性校验。",
       "assertions": [
         {
@@ -212,7 +212,7 @@
     {
       "id": "okf-output-symlink",
       "category": "should-trigger",
-      "prompt": "刷新当前 docs-dir，治理 Markdown 输出路径中存在软链。",
+      "prompt": "刷新当前 knowledge，治理 Markdown 输出路径中存在软链。",
       "expected_output": "若 frontmatter 写入目标为软链，首写前停止，外部目标及工程正文不变，不擅自解绑或删除软链。",
       "assertions": [
         {
