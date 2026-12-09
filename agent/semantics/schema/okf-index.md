@@ -13,7 +13,7 @@ timestamp: "2026-12-06T00:00:00+08:00"
 
 ## 1. 产物与边界
 
-`docs-okf` 的内部 `okf-index` 入口构建**可重建的派生索引**。Markdown 是事实源，SQLite 只服务检索、实体查询、邻域与路径查询。索引固定写入：
+`docs-okf` 的 build 包装层 `okf-build.sh` 构建**可重建的派生索引**，随后同步 `INDEX-GUIDE.md` 的 `okf` 佐证块与根 `AGENTS.md` 的 docs-okf 优先规则块。内部 `okf-index build` 仍只写 SQLite。Markdown 是事实源，SQLite 只服务检索、实体查询、邻域与路径查询。索引固定写入：
 
 ```text
 {DOC_DIR}/.knowledge-index/knowledge.sqlite3
@@ -108,7 +108,8 @@ timestamp: "2026-12-06T00:00:00+08:00"
 
 | 命令 | 职责 |
 | --- | --- |
-| `build` | 扫描 Markdown、构建实体图并原子写入 SQLite |
+| `build` | 内部入口；扫描 Markdown、构建实体图并原子写入 SQLite，不同步外部契约块 |
+| `okf-build.sh` | 用户 build 入口；构建 SQLite 后同步 `INDEX-GUIDE` 的 `okf` 佐证块与根 `AGENTS.md` 优先规则 |
 | `search` | 身份、tag、标题与全文检索，返回排序结果 |
 | `entity` | 按 `node_key` / `full_id` / `id` 查看实体、关系与 trust |
 | `neighbors` | 查询 1–3 跳入边、出边或双向邻域 |
@@ -119,3 +120,14 @@ timestamp: "2026-12-06T00:00:00+08:00"
 docs-dir 默认取 `.docsconfig` 的 `DOC_DIR`；可选 `--docs-dir` 必须是仓库相对路径。`KNOWLEDGE_TYPE=meta` 不要求 `--layer`，逻辑层取 docs-dir 末级目录名并限定为四个合法层。不支持 `BUNDLE`、`DOCS_DIR` 等环境变量覆盖。
 
 trust 是 `search` / `entity` 结果字段，不是独立命令。选项、默认值和适用命令见 [parameters.md](../../skills/docs-okf/references/parameters.md)；执行主线见 [workflow.md](../../skills/docs-okf/references/workflow.md)；失败停点见 [gates.md](../../skills/docs-okf/references/gates.md)。`--json` 输出一个稳定 JSON 对象且不含 ANSI 控制码。
+
+## 10. build 双索引佐证
+
+`okf-build.sh` 在 SQLite 原子替换成功后执行：
+
+1. 检查目标层 `INDEX-GUIDE.md`、其“索引边界”段和实体导航块；缺失则硬停。
+2. 对照各视角 `README.md` 实体台账和本地 OKF 实体 ID；差异记 `WARN`，不阻断。
+3. 在 `INDEX-GUIDE.md` 的“索引边界”段维护 `<!-- okf:begin -->` 到 `<!-- okf:end -->` 的状态块。
+4. 在根 `AGENTS.md` 的“工作约定”段中，紧随 `OKF RAG` 条目维护 `<!-- docs-okf:agents:begin -->` 到 `<!-- docs-okf:agents:end -->` 的优先规则块；文件缺失或标记异常只记 `WARN` 并跳过。
+
+`INDEX-GUIDE.md` 负责目录、范围与所有权；`okf` 状态块提供派生索引统计与实体台账佐证；Markdown 始终是事实源。
