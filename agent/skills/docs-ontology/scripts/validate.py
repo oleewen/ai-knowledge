@@ -5,6 +5,7 @@
 """
 from __future__ import annotations
 
+import hashlib
 import re
 import sys
 from pathlib import Path
@@ -12,12 +13,28 @@ from pathlib import Path
 import yaml
 from rdflib import Graph, Literal, Namespace
 from rdflib.namespace import RDF, XSD
+
+SH = Namespace("http://www.w3.org/ns/shacl#")
 from pyshacl import validate as shacl_validate
 
 AK = Namespace("https://ai-knowledge.local/ontology#")
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
 ONT_DIR = REPO_ROOT / "agent/semantics/schema/ontology"
+SSOT_FILES = [
+    REPO_ROOT / "agent/semantics/governance/glossary.md",
+    REPO_ROOT / "agent/semantics/schema/relations.md",
+    REPO_ROOT / "agent/semantics/governance/governance.md",
+    REPO_ROOT / "agent/semantics/schema/perspective-meta.md",
+]
+
+
+def source_hash() -> str:
+    h = hashlib.sha256()
+    for p in SSOT_FILES:
+        h.update(p.read_bytes())
+        h.update(b"\0")
+    return h.hexdigest()
 SLICE_PERSPECTIVE = "data"
 LAYER_RANK = {"company": 0, "solution": 1, "system": 2, "application": 3}
 
@@ -147,6 +164,17 @@ def main(argv=None) -> int:
     args = ap.parse_args(argv)
 
     shapes = Graph().parse(str(ONT_DIR / "shapes.ttl"), format="turtle")
+    stored = shapes.value(AK.Ontology, AK.sourceHash)
+    current = source_hash()
+    if stored is None or str(stored) != current:
+        print(f"[FAIL] stale: shapes sourceHash={stored} 当前={current}；先跑 generate")
+        return 1
+    # 解耦校验：按 --perspective 只保留该视角 NodeShape 的 targetClass
+    persp_iri = AK[args.perspective.capitalize() + "Perspective"]
+    for s in set(shapes.subjects(RDF.type, SH.NodeShape)):
+        if shapes.value(s, AK.perspective) != persp_iri:
+            for o in list(shapes.objects(s, SH.targetClass)):
+                shapes.remove((s, SH.targetClass, o))
     entities = iter_entity_files()
     if args.skip_examples:
         entities = [(p, fm) for p, fm in entities if "EXAMPLE" not in p.as_posix()]

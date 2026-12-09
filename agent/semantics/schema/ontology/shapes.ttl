@@ -1,3 +1,4 @@
+# source-hash: 879b0cb07c5e107d70a95b591c34ca3844302894bc998bb6f47f87fbf4e37137
 @prefix ak: <https://ai-knowledge.local/ontology#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix sh: <http://www.w3.org/ns/shacl#> .
@@ -7,21 +8,24 @@ ak:ABShape a sh:NodeShape ;
     rdfs:label "AB"@zh ;
     sh:property <https://ai-knowledge.local/ontology#ABShape#implements_to>,
         <https://ai-knowledge.local/ontology#ABShape#mapped_by> ;
-    sh:targetClass ak:AB .
+    sh:targetClass ak:AB ;
+    ak:perspective ak:BusinessPerspective .
 
 ak:AGGShape a sh:NodeShape ;
     rdfs:label "AGG"@zh ;
     sh:property <https://ai-knowledge.local/ontology#AGGShape#implemented_by>,
         <https://ai-knowledge.local/ontology#AGGShape#implements_to>,
         <https://ai-knowledge.local/ontology#AGGShape#mapped_by> ;
-    sh:targetClass ak:AGG .
+    sh:targetClass ak:AGG ;
+    ak:perspective ak:BusinessPerspective .
 
 ak:APIShape a sh:NodeShape ;
     rdfs:label "API"@zh ;
     sh:property <https://ai-knowledge.local/ontology#APIShape#implements_to>,
         <https://ai-knowledge.local/ontology#APIShape#maps_to>,
         <https://ai-knowledge.local/ontology#APIShape#supports_to> ;
-    sh:targetClass ak:API .
+    sh:targetClass ak:API ;
+    ak:perspective ak:ApplicationPerspective .
 
 ak:APPShape a sh:NodeShape ;
     rdfs:label "APP"@zh ;
@@ -29,7 +33,8 @@ ak:APPShape a sh:NodeShape ;
         <https://ai-knowledge.local/ontology#APPShape#implements_to>,
         <https://ai-knowledge.local/ontology#APPShape#supports_to>,
         <https://ai-knowledge.local/ontology#APPShape#uses_to> ;
-    sh:targetClass ak:APP .
+    sh:targetClass ak:APP ;
+    ak:perspective ak:ApplicationPerspective .
 
 ak:BCShape a sh:NodeShape ;
     rdfs:label "BC"@zh ;
@@ -37,30 +42,35 @@ ak:BCShape a sh:NodeShape ;
         <https://ai-knowledge.local/ontology#BCShape#implements_to>,
         <https://ai-knowledge.local/ontology#BCShape#mapped_by>,
         <https://ai-knowledge.local/ontology#BCShape#supported_by> ;
-    sh:targetClass ak:BC .
+    sh:targetClass ak:BC ;
+    ak:perspective ak:BusinessPerspective .
 
 ak:BDShape a sh:NodeShape ;
     rdfs:label "BD"@zh ;
     sh:property <https://ai-knowledge.local/ontology#BDShape#children>,
         <https://ai-knowledge.local/ontology#BDShape#supports_to> ;
-    sh:targetClass ak:BD .
+    sh:targetClass ak:BD ;
+    ak:perspective ak:BusinessPerspective .
 
 ak:BLShape a sh:NodeShape ;
     rdfs:label "BL"@zh ;
     sh:property <https://ai-knowledge.local/ontology#BLShape#mapped_by>,
         <https://ai-knowledge.local/ontology#BLShape#maps_to> ;
-    sh:targetClass ak:BL .
+    sh:targetClass ak:BL ;
+    ak:perspective ak:BusinessPerspective .
 
 ak:BPShape a sh:NodeShape ;
     rdfs:label "BP"@zh ;
     sh:property <https://ai-knowledge.local/ontology#BPShape#children>,
         <https://ai-knowledge.local/ontology#BPShape#implements_to> ;
-    sh:targetClass ak:BP .
+    sh:targetClass ak:BP ;
+    ak:perspective ak:ProductPerspective .
 
 ak:BRShape a sh:NodeShape ;
     rdfs:label "BR"@zh ;
     sh:property <https://ai-knowledge.local/ontology#BRShape#implements_to> ;
-    sh:targetClass ak:BR .
+    sh:targetClass ak:BR ;
+    ak:perspective ak:ProductPerspective .
 
 ak:BSD-L1Shape a sh:NodeShape ;
     rdfs:label "BSD-L1"@zh ;
@@ -69,7 +79,8 @@ ak:BSD-L1Shape a sh:NodeShape ;
         <https://ai-knowledge.local/ontology#BSD-L1Shape#mapped_by>,
         <https://ai-knowledge.local/ontology#BSD-L1Shape#maps_to>,
         <https://ai-knowledge.local/ontology#BSD-L1Shape#parent> ;
-    sh:targetClass ak:BSD-L1 .
+    sh:targetClass ak:BSD-L1 ;
+    ak:perspective ak:BusinessPerspective .
 
 ak:BSD-L2Shape a sh:NodeShape ;
     rdfs:label "BSD-L2"@zh ;
@@ -77,45 +88,52 @@ ak:BSD-L2Shape a sh:NodeShape ;
     sh:property <https://ai-knowledge.local/ontology#BSD-L2Shape#level>,
         <https://ai-knowledge.local/ontology#BSD-L2Shape#mapped_by>,
         <https://ai-knowledge.local/ontology#BSD-L2Shape#parent> ;
-    sh:targetClass ak:BSD-L2 .
+    sh:targetClass ak:BSD-L2 ;
+    ak:perspective ak:BusinessPerspective .
 
 ak:BSD-L3Shape a sh:NodeShape ;
     rdfs:label "BSD-L3"@zh ;
     sh:property <https://ai-knowledge.local/ontology#BSD-L3Shape#implemented_by>,
         <https://ai-knowledge.local/ontology#BSD-L3Shape#level>,
         <https://ai-knowledge.local/ontology#BSD-L3Shape#parent> ;
-    sh:targetClass ak:BSD-L3 .
+    sh:targetClass ak:BSD-L3 ;
+    ak:perspective ak:BusinessPerspective .
 
 ak:BSPShape a sh:NodeShape ;
     rdfs:label "BSP"@zh ;
     sh:property <https://ai-knowledge.local/ontology#BSPShape#implements_to>,
         <https://ai-knowledge.local/ontology#BSPShape#parent> ;
-    sh:targetClass ak:BSP .
+    sh:targetClass ak:BSP ;
+    ak:perspective ak:ProductPerspective .
 
 ak:BSShape a sh:NodeShape ;
     rdfs:label "BS"@zh ;
     sh:property <https://ai-knowledge.local/ontology#BSShape#mapped_by>,
         <https://ai-knowledge.local/ontology#BSShape#maps_to> ;
-    sh:targetClass ak:BS .
+    sh:targetClass ak:BS ;
+    ak:perspective ak:BusinessPerspective .
 
 ak:CAPShape a sh:NodeShape ;
     rdfs:label "CAP"@zh ;
     sh:property <https://ai-knowledge.local/ontology#CAPShape#implements_to>,
         <https://ai-knowledge.local/ontology#CAPShape#mapped_by> ;
-    sh:targetClass ak:CAP .
+    sh:targetClass ak:CAP ;
+    ak:perspective ak:BusinessPerspective .
 
 ak:CMPShape a sh:NodeShape ;
     rdfs:label "CMP"@zh ;
     sh:property <https://ai-knowledge.local/ontology#CMPShape#implements_to>,
         <https://ai-knowledge.local/ontology#CMPShape#maven_coordinates> ;
-    sh:targetClass ak:CMP .
+    sh:targetClass ak:CMP ;
+    ak:perspective ak:TechnicalPerspective .
 
 ak:DSShape a sh:NodeShape ;
     rdfs:label "DS"@zh ;
     sh:property <https://ai-knowledge.local/ontology#DSShape#implemented_by>,
         <https://ai-knowledge.local/ontology#DSShape#implements_to>,
         <https://ai-knowledge.local/ontology#DSShape#used_by> ;
-    sh:targetClass ak:DS .
+    sh:targetClass ak:DS ;
+    ak:perspective ak:DataPerspective .
 
 ak:ENTShape a sh:NodeShape ;
     rdfs:label "ENT"@zh ;
@@ -123,26 +141,30 @@ ak:ENTShape a sh:NodeShape ;
     sh:property <https://ai-knowledge.local/ontology#ENTShape#implements_to>,
         <https://ai-knowledge.local/ontology#ENTShape#maps_to>,
         <https://ai-knowledge.local/ontology#ENTShape#used_by> ;
-    sh:targetClass ak:ENT .
+    sh:targetClass ak:ENT ;
+    ak:perspective ak:DataPerspective .
 
 ak:FRShape a sh:NodeShape ;
     rdfs:label "FR"@zh ;
     sh:property <https://ai-knowledge.local/ontology#FRShape#implemented_by>,
         <https://ai-knowledge.local/ontology#FRShape#implements_to> ;
-    sh:targetClass ak:FR .
+    sh:targetClass ak:FR ;
+    ak:perspective ak:ProductPerspective .
 
 ak:FTShape a sh:NodeShape ;
     rdfs:label "FT"@zh ;
     sh:property <https://ai-knowledge.local/ontology#FTShape#implemented_by>,
         <https://ai-knowledge.local/ontology#FTShape#implements_to>,
         <https://ai-knowledge.local/ontology#FTShape#supported_by> ;
-    sh:targetClass ak:FT .
+    sh:targetClass ak:FT ;
+    ak:perspective ak:ProductPerspective .
 
 ak:MDGShape a sh:NodeShape ;
     rdfs:label "MDG"@zh ;
     sh:not <https://ai-knowledge.local/ontology#MDGShape#not_implemented_by> ;
     sh:property <https://ai-knowledge.local/ontology#MDGShape#used_by> ;
-    sh:targetClass ak:MDG .
+    sh:targetClass ak:MDG ;
+    ak:perspective ak:DataPerspective .
 
 ak:MSShape a sh:NodeShape ;
     rdfs:label "MS"@zh ;
@@ -150,7 +172,8 @@ ak:MSShape a sh:NodeShape ;
     sh:property <https://ai-knowledge.local/ontology#MSShape#implements_to>,
         <https://ai-knowledge.local/ontology#MSShape#maps_to>,
         <https://ai-knowledge.local/ontology#MSShape#uses_to> ;
-    sh:targetClass ak:MS .
+    sh:targetClass ak:MS ;
+    ak:perspective ak:ApplicationPerspective .
 
 ak:MWShape a sh:NodeShape ;
     rdfs:label "MW"@zh ;
@@ -158,12 +181,15 @@ ak:MWShape a sh:NodeShape ;
         <https://ai-knowledge.local/ontology#MWShape#implements_to>,
         <https://ai-knowledge.local/ontology#MWShape#used_by>,
         <https://ai-knowledge.local/ontology#MWShape#uses_to> ;
-    sh:targetClass ak:MW .
+    sh:targetClass ak:MW ;
+    ak:perspective ak:TechnicalPerspective .
 
 ak:NoCrossLayerWritebackShape a sh:NodeShape ;
     rdfs:label "跨层回写禁则"@zh ;
     sh:sparql <https://ai-knowledge.local/ontology#NoCrossLayerWritebackShape#constraint> ;
     sh:targetClass ak:Entity .
+
+ak:Ontology ak:sourceHash "879b0cb07c5e107d70a95b591c34ca3844302894bc998bb6f47f87fbf4e37137" .
 
 ak:PDShape a sh:NodeShape ;
     rdfs:label "PD"@zh ;
@@ -173,14 +199,16 @@ ak:PDShape a sh:NodeShape ;
         <https://ai-knowledge.local/ontology#PDShape#implements_to>,
         <https://ai-knowledge.local/ontology#PDShape#maps_to>,
         <https://ai-knowledge.local/ontology#PDShape#uses_to> ;
-    sh:targetClass ak:PD .
+    sh:targetClass ak:PD ;
+    ak:perspective ak:ProductPerspective .
 
 ak:PLShape a sh:NodeShape ;
     rdfs:label "PL"@zh ;
     sh:property <https://ai-knowledge.local/ontology#PLShape#implemented_by>,
         <https://ai-knowledge.local/ontology#PLShape#mapped_by>,
         <https://ai-knowledge.local/ontology#PLShape#maps_to> ;
-    sh:targetClass ak:PL .
+    sh:targetClass ak:PL ;
+    ak:perspective ak:ProductPerspective .
 
 ak:PMShape a sh:NodeShape ;
     rdfs:label "PM"@zh ;
@@ -189,14 +217,16 @@ ak:PMShape a sh:NodeShape ;
         <https://ai-knowledge.local/ontology#PMShape#implemented_by>,
         <https://ai-knowledge.local/ontology#PMShape#implements_to>,
         <https://ai-knowledge.local/ontology#PMShape#maps_to> ;
-    sh:targetClass ak:PM .
+    sh:targetClass ak:PM ;
+    ak:perspective ak:ProductPerspective .
 
 ak:SLNShape a sh:NodeShape ;
     rdfs:label "SLN"@zh ;
     sh:not <https://ai-knowledge.local/ontology#SLNShape#not_implemented_by> ;
     sh:property <https://ai-knowledge.local/ontology#SLNShape#implemented_by>,
         <https://ai-knowledge.local/ontology#SLNShape#maps_to> ;
-    sh:targetClass ak:SLN .
+    sh:targetClass ak:SLN ;
+    ak:perspective ak:ApplicationPerspective .
 
 ak:SYSShape a sh:NodeShape ;
     rdfs:label "SYS"@zh ;
@@ -204,38 +234,44 @@ ak:SYSShape a sh:NodeShape ;
     sh:property <https://ai-knowledge.local/ontology#SYSShape#implemented_by>,
         <https://ai-knowledge.local/ontology#SYSShape#implements_to>,
         <https://ai-knowledge.local/ontology#SYSShape#maps_to> ;
-    sh:targetClass ak:SYS .
+    sh:targetClass ak:SYS ;
+    ak:perspective ak:ApplicationPerspective .
 
 ak:TBLShape a sh:NodeShape ;
     rdfs:label "TBL"@zh ;
     sh:property <https://ai-knowledge.local/ontology#TBLShape#implements_to> ;
-    sh:targetClass ak:TBL .
+    sh:targetClass ak:TBL ;
+    ak:perspective ak:DataPerspective .
 
 ak:TPLShape a sh:NodeShape ;
     rdfs:label "TPL"@zh ;
     sh:not <https://ai-knowledge.local/ontology#TPLShape#not_implemented_by> ;
     sh:property <https://ai-knowledge.local/ontology#TPLShape#domain> ;
-    sh:targetClass ak:TPL .
+    sh:targetClass ak:TPL ;
+    ak:perspective ak:TechnicalPerspective .
 
 ak:TSShape a sh:NodeShape ;
     rdfs:label "TS"@zh ;
     sh:not <https://ai-knowledge.local/ontology#TSShape#not_implemented_by> ;
     sh:property <https://ai-knowledge.local/ontology#TSShape#implements_to>,
         <https://ai-knowledge.local/ontology#TSShape#used_by> ;
-    sh:targetClass ak:TS .
+    sh:targetClass ak:TS ;
+    ak:perspective ak:TechnicalPerspective .
 
 ak:UCShape a sh:NodeShape ;
     rdfs:label "UC"@zh ;
     sh:property <https://ai-knowledge.local/ontology#UCShape#implements_to>,
         <https://ai-knowledge.local/ontology#UCShape#mapped_by>,
         <https://ai-knowledge.local/ontology#UCShape#maps_to> ;
-    sh:targetClass ak:UC .
+    sh:targetClass ak:UC ;
+    ak:perspective ak:ProductPerspective .
 
 ak:VCShape a sh:NodeShape ;
     rdfs:label "VC"@zh ;
     sh:property <https://ai-knowledge.local/ontology#VCShape#implemented_by>,
         <https://ai-knowledge.local/ontology#VCShape#supported_by> ;
-    sh:targetClass ak:VC .
+    sh:targetClass ak:VC ;
+    ak:perspective ak:BusinessPerspective .
 
 <https://ai-knowledge.local/ontology#ABShape#implements_to> a sh:PropertyShape ;
     sh:minCount 1 ;

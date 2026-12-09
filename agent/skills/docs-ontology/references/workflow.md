@@ -10,6 +10,16 @@
 | 视角范围 | `--perspective {business,product,application,data,technical}` | 缺省全量（所有 NodeShape 都发 `targetClass`） |
 | 实体根 | `{company,solution,system,application}/knowledge/**` | 固定 |
 
+## 触发模型
+
+| 场景 | 动作 |
+| --- | --- |
+| `docs-publish` §4 / `docs-upgrade` §6 完成 | 唤起 `generate`（warn-only） |
+| `docs-build` §7 终检 | 唤起 `validate`（warn-only） |
+| 兜底（提交前 / 未来 CI） | `validate-ontology.sh`（逐视角 generate→validate，fail-closed） |
+
+`generate` 把 4 个 SSOT 的内容 sha256 写入 `shapes.ttl` 头注释与 `ak:sourceHash` 三元组；`validate` 比对，不一致判 `stale → FAIL`。常规挂载失败只告警；严格阻断只在 `validate-ontology.sh`。
+
 ## 0. 安装依赖
 
 ```bash
@@ -31,6 +41,8 @@ python3 agent/skills/docs-ontology/scripts/generate.py --perspective data
 
 产物固定写入 `agent/semantics/schema/ontology/`（跟踪）；不写 `{DOC_DIR}/.knowledge-index/`。
 
+`generate` 同时写入 `# source-hash: <sha256>` 头注释与 `ak:sourceHash`，供 `validate` 判定新鲜度。
+
 ## 2. validate
 
 ```bash
@@ -41,6 +53,8 @@ python3 agent/skills/docs-ontology/scripts/validate.py
 - 以 `SLICE_PERSPECTIVE=data` 为种子建 ABox：data 实体递归、关系目标仅定型不展开。
 - pyshacl 以 `shapes.ttl` 校验；输出 `conforms` 与违例（Focus Node / Source Shape / Message）。
 - 未覆盖视角不参与校验，记 `NOT_RUN`。
+- 先比对 `ak:sourceHash` 与 4 SSOT 当前 sha256；不一致 → `stale → FAIL`，提示先跑 `generate`。
+- `--perspective` 只校验该视角：即使 `shapes.ttl` 是全量，也会在内存中移除其他视角的 `sh:targetClass`。
 
 ## 3. 分阶段扩展
 

@@ -50,3 +50,5 @@ bash agent/skills/docs-publish/scripts/docs-publish.sh --publish --expect-plan <
 ## 4. 完成校核
 
 按 [gates 写后](gates.md#写后校核完成宣称门槛) 核对；无法核实则不宣称完成。
+
+**本体派生（warn-only）**：完成校核后唤起 `/docs-ontology generate` 重建 TBox；失败只报告告警，不阻断发布完成。

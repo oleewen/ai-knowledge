@@ -29,7 +29,7 @@
 4. **同步 README**：遵 [readme-fill-spec.md](readme-fill-spec.md)。
 5. **归并前预检**：统一校验与导航专属检查；补核未执行身份检查与未闭合跨库关系。失败先修当前单元，不写导航。
 6. **归并**：按 [consolidation-spec.md](consolidation-spec.md) 预览并更新层根 INDEX 导航块。
-7. **终检与烤干**：完整模式结构校验 → [quality-checklist.md](quality-checklist.md) + 共享受众；收敛后停等动作。
+7. **终检与烤干**：完整模式结构校验 → [quality-checklist.md](quality-checklist.md) + 共享受众；收敛后停等动作。终检后唤起 `/docs-ontology validate`（warn-only）；`conforms=false` 或 `stale` 只告警，不阻断本单元完成。
 
 任一步部分失败：记录实际状态并停推；恢复只限能证明未被后续编辑的本轮差异 — [知识证据](../../../semantics/schema/okf.md#来源核对)。
 

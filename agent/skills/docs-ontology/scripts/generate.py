@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import re
 import sys
 from pathlib import Path
@@ -27,6 +28,15 @@ SCHEMA_FILES = {
     "cardinality": REPO_ROOT / "agent/semantics/governance/governance.md",
     "fields": REPO_ROOT / "agent/semantics/schema/perspective-meta.md",
 }
+
+
+def source_hash() -> str:
+    """4 个 SSOT 的内容 sha256（顺序固定）。"""
+    h = hashlib.sha256()
+    for tag in ("vocabulary", "relations", "cardinality", "fields"):
+        h.update(SCHEMA_FILES[tag].read_bytes())
+        h.update(b"\0")
+    return h.hexdigest()
 
 PERSPECTIVE_LABEL = {
     "business": "业务视角", "product": "产品视角", "application": "应用视角",
@@ -196,12 +206,19 @@ def main() -> int:
     vg.serialize(destination=str(ONT_DIR / "vocabulary.ttl"), format="turtle")
 
     sg = build_shapes(fields, cardinality, None)
+    for hier in fields["fields"]:
+        persp = hp.get(hier)
+        if persp:
+            sg.add((AK[hier + "Shape"], AK.perspective, AK[persp.capitalize() + "Perspective"]))
     # 分阶段 targetClass：仅切片视角的类获得 targetClass
     if args.perspective:
         for hier in fields["fields"]:
             if hp.get(hier) != args.perspective:
                 sg.remove((AK[hier + "Shape"], SH.targetClass, None))
-    sg.serialize(destination=str(ONT_DIR / "shapes.ttl"), format="turtle")
+    src = source_hash()
+    sg.add((AK.Ontology, AK.sourceHash, Literal(src)))
+    ttl = sg.serialize(format="turtle")
+    (ONT_DIR / "shapes.ttl").write_text(f"# source-hash: {src}\n{ttl}", encoding="utf-8")
 
     n_classes = len(vocab["types"])
     n_verbs = len(relations["verbs"])

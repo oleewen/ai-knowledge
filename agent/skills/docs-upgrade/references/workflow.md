@@ -11,7 +11,7 @@
 3. 按 merge-rules 生成当前批动作、实体与需求包样例映射及阻断预览；判定正文事实是否变化。纯结构迁移须有 diff 证明并记录 `facts.conflict_check: NOT_APPLICABLE`；正文事实变化执行共享三级冲突扫描。写前走 `C/M/S/F`。
 4. 逐批执行内容写入、结构重填、实体 Profile 迁移与未落位处置。
 5. **consumer 路径**：每个内容批 `--apply-scaffold` 后立即 `.agents` 软链、本批 ADD/OVERWRITE 路径改写、README 注记；重填/迁移后 `--rewrite-agent-paths --batch`；全部内容批完成后 `global` 全树幂等兜底。**meta** 内容批不提前；路径收尾仅 `global`。
-6. **验收**：全部批次与 `global`、受众 A/B 通过后可推进版本（过渡条件见 [upgrade-model §7](upgrade-model.md#7-版本推进过渡)）。`--check-compat` 可作诊断；旧基线 assessment 不再作为推进必要条件。
+6. **验收**：全部批次与 `global`、受众 A/B 通过后可推进版本（过渡条件见 [upgrade-model §7](upgrade-model.md#7-版本推进过渡)）。`--check-compat` 可作诊断；旧基线 assessment 不再作为推进必要条件。验收后唤起 `/docs-ontology generate`（warn-only）；失败只报告告警，不阻断版本推进。
 
 ## 源解析
 
