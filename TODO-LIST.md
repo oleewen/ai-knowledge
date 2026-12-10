@@ -17,8 +17,24 @@
   - 重复检出 `policy-vas-docs-for`、重复 EXAMPLE 子树和各仓 `.docs-init` 已按用户授权删除。
   - 详细逐库日志与迁移映射见 `.superpowers/sdd/2026-11-14-real-consumer-upgrade/`。
 
+### 本体引擎化与规则单一事实源（2026-12-10）
+
+设计见 [agent/specs/2026-12-10-ontology-ssot-design.md](agent/specs/2026-12-10-ontology-ssot-design.md)；三期按序推进，实施与消费库迁移另行授权。
+
+- [ ] **第①期：机器块归一**：跨层集合改推算，首次定义层归 `governance.md` 机器块，等价散文表改生成视图，`okf_lib` 三表改派生。
+- [ ] **第②期：引擎切换**：SHACL 内嵌 `validate-knowledge`，并跑对照零差异后删除旧规则段，TTL 不再入库。依赖第①期。
+- [ ] **第③期：Profile 瘦身**：实体必填字段减为六个并入 `ai-knowledge/v2`，宽进严出。依赖第①期，排在第②期之后。
+- [ ] **评估同层反向边单侧化（ADR 候选）**：只写正向动词、反向由索引或本体派生；涉及 11 类实体的必填反向字段、模板与 `docs-build`。未评估，不在上述三期范围内。
+
 ### 旁路备忘（2026-12-05）
 
 > 顺手记下；未评估优先级、依赖与执行条件。
 
 - [x] **按知识库目录结构重建五份 INDEX-GUIDE**：允许各层章节不同，保留 docs-build 实体块与完成锚点。
+
+### 旁路备忘（2026-12-10）
+
+> 顺手记下；未评估优先级、依赖与执行条件。
+
+- [ ] **确认 OKF bundle 能否定义为 OKF formatter**：判断该定义是否成立，并厘清 bundle 与 formatter 的概念边界。
+- [ ] **按 docs-indexing 功能重新推荐命名**：依据 `agent/skills/docs-indexing/` 的职责，重新审定名称并给出推荐理由。
