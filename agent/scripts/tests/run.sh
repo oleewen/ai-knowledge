@@ -33,6 +33,7 @@ SUITE_REGISTRY=(
   'sdx-feature|unittest:agent/skills/sdx-feature|full'
   'sdx-prd|unittest:agent/skills/sdx-prd|full'
   'sdx-architect|agent/skills/sdx-architect/tests/test_validate_asd.sh|full'
+  'sdx-architect-function|agent/skills/sdx-architect/tests/test_validate_function.sh|full'
   'sdx-design|agent/skills/sdx-design/tests/test_validate_dsd.sh|full'
   'sdx-test|agent/skills/sdx-test/tests/test_validate_tdd.sh|full'
   'sdx-solution|agent/skills/sdx-solution/tests/test_validate_solution.sh|full'

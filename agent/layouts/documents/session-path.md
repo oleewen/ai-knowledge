@@ -2,7 +2,7 @@
 
 > **定位**：工程根 `.superpowers/` 的统一落点、迁移与目录外引用隔离。正式产物推进见 [CONVENTIONS.md](../../protocols/routing/gates.md)；会话材料不替代正式知识或用户确认。
 
-**最后更新**: 2026-10-29
+**最后更新**: 2026-12-11
 
 ## 统一落点
 
@@ -40,7 +40,7 @@
 | 类型 | 路径模式 | 职责 |
 | --- | --- | --- |
 | 会话规格、计划、证据 | 工程根 `.superpowers/` 的三个分类目录 | 本地协作材料，非正式 SSOT |
-| 架构规约 spec-asd | `application/requirements/…/specs/spec-asd-*.md` 或 `{DOC_DIR}/specs/spec-asd-*.md` | 正式架构规约；[应用侧只读消费](../../skills/sdx-design/references/central-spec-source.md) |
+| 功能规约 FUNCTION | `{DOC_DIR}/requirements/REQUIREMENT-{IDEA-ID}/MVP-{N}/specs/FUNCTION-*.md` | 正式功能规约；[应用侧只读消费](../../skills/sdx-design/references/central-spec-source.md) |
 | legacy spec | `application/specs/spec-{yyMMdd}-*.md` | 历史规约输入，不随会话材料迁移 |
 
 不得将普通 `specs/`、`plans/` 或 requirements 中的规约目录作为会话材料批量迁移；禁止引用 `ideas/**` 的既有约束继续适用。

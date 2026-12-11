@@ -12,13 +12,14 @@ from pathlib import Path
 
 MD025 = "<!-- markdownlint-disable-next-line MD025 -->"
 KEY_RE = re.compile(r"^([A-Za-z_][A-Za-z0-9_-]*):(?:\s*(.*))?$")
-DOC_TYPES = {"PRD", "ASD", "DSD", "TDD"}
+DOC_TYPES = {"PRD", "ASD", "DSD", "TDD", "FUNCTION"}
 REQUIRED_BY_TYPE = {
     "Requirement Package": ("type", "title"),
     "PRD": ("type", "title", "id", "parent", "status", "tags"),
     "ASD": ("type", "title", "id", "parent", "status", "tags"),
-    "DSD": ("type", "title", "id", "parent", "architecture_ref", "status", "tags"),
+    "DSD": ("type", "title", "id", "parent", "status", "tags"),
     "TDD": ("type", "title", "id", "parent", "status", "tags"),
+    "FUNCTION": ("type", "title", "id", "parent", "status", "tags"),
 }
 
 
@@ -218,9 +219,8 @@ def mapping_for_file(real_root: Path, real: Path, sample_root: Path) -> tuple[Pa
         if len(parts) == 2 and parts[1].startswith(("PRD-", "ASD-", "DSD-", "TDD-")):
             prefix = parts[1].split("-", 1)[0]
             return typed_sample(sample_phase, prefix)
-        if len(parts) == 3 and parts[1] == "specs" and parts[2] == "index.md":
-            sample = sample_phase / "specs" / "index.md"
-            return (sample if sample.is_file() else None), ""
+        if len(parts) == 3 and parts[1] == "specs" and parts[2].startswith("FUNCTION-"):
+            return typed_sample(sample_phase / "specs", "FUNCTION")
     return None, ""
 
 

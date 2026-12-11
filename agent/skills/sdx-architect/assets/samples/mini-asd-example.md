@@ -18,6 +18,6 @@
 
 | 应用 | 规约文件 | 规约描述 |
 | --- | --- | --- |
-| 订单应用 | 待建：`../../../specs/spec-asd-ORDER-1-order.md` | 查询边界、关键参数、异常口径 |
+| 订单应用 | 待建：`specs/FUNCTION-ORDER-1-orderservice-order.md` | 查询边界、关键参数、异常口径 |
 
 下游承接：订单应用 `DSD-ORDER-1.md`（待建）。

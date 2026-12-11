@@ -1,7 +1,7 @@
 ---
 name: sdx-design
 description: >
-  基于 PRD 与 ASD/spec-asd 编写、修订或校验 DSD 详细设计说明书。
+  基于 PRD 与 ASD/FUNCTION 编写、修订或校验 DSD 详细设计说明书。
   触发：/sdx-design、DSD 当前段及 API、DDL、业务逻辑、错误码、幂等与时序设计。
   分流：普通编码/SQL → 直接实现；PRD/ASD/TDD → 对应技能。
   约束：默认应用库；参数向导；写前意图澄清；当前单元；烤干后 C/M/G/F（无 S）；纯校验只读。
@@ -17,7 +17,7 @@ description: >
 | --- | --- |
 | 三章 DSD；§2 实现级契约与追溯 | 普通接口编码、SQL 修改（→ 实现任务） |
 | 新建、补段、只读结构校验 | PRD/ASD/TDD 正文（→ 对应技能） |
-| 只读消费中央 ASD/spec-asd | 在 system/company/solution 自动落详设 |
+| 只读消费中央 ASD/FUNCTION | 在 system/company/solution 自动落详设 |
 
 ## 最短路径
 
@@ -28,7 +28,7 @@ description: >
 
 ## 最少输入 / 风险约束
 
-`.docsconfig` 确认应用文档根；同链 PRD 与 ASD/spec-asd；`IDEA-ID`/`N`；当前段；可选 `depth`。缺 PRD 停止；缺架构须用户确认受限基线。纯校验不启动写作向导。
+`.docsconfig` 确认应用文档根；同链 PRD、ASD 与 FUNCTION；`IDEA-ID`/`N`；当前段；可选 `depth`。PRD、ASD、FUNCTION 任一缺失即停问；用户明确授权后方可受限继续，并在 §1.1 标「未核实」。纯校验不启动写作向导。
 
 ## 产出
 

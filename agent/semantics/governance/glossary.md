@@ -71,6 +71,8 @@ tags: ["glossary", "terminology", "governance"]
 
 易混区分：`SYS` 又称应用服务；`APP` 按可部署启动单元识别，不能直接等同仓名；`MS` 是业务入口能力簇；`MW` 是实例级基础设施绑定；`MDG` 是逻辑模型与数据主权边界；`ENT` 表示实体/集合，`TBL` 表示物理表锚点。`AGG` 在本库登记为聚合根。
 
+`FUNCTION` 是功能规约的文档类型前缀（非实体缩写），与 `FEATURE`（功能特性文档）、`FT`（功能点实体）三者区分：`FUNCTION` 落在 `{DOC_DIR}/requirements/REQUIREMENT-{IDEA-ID}/MVP-{N}/specs/` 下、按 APP/MS 粒度，`FEATURE` 在 `{DOC_DIR}/features/` 下按 IDEA-ID 唯一。
+
 ## 映射关系（常用）
 
 动词、允许边、双向要求与废弃字段统一见 [实体关系模型](../schema/relations.md)。本节仅保留旧入口。

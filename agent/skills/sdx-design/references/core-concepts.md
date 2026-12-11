@@ -6,11 +6,11 @@
 
 | 项目 | 对应值 |
 | --- | --- |
-| 直接上游 | 同链 `PRD-{IDEA-ID}-{N}.md` + `ASD-{IDEA-ID}-{N}.md` 或 `spec-asd-*` |
+| 直接上游 | 同链 `PRD-{IDEA-ID}-{N}.md`、`ASD-{IDEA-ID}-{N}.md` 与 `FUNCTION-{IDEA-ID}-{N}-{APP}-{MS}.md` |
 | DSD 路径 | `{DOC_DIR}/requirements/REQUIREMENT-{IDEA-ID}/MVP-{N}/DSD-{IDEA-ID}-{N}.md` |
 | `id` | `DSD-{IDEA-ID}-{N}`，与文件名一致 |
-| `parent` | `PRD-{IDEA-ID}-{N}` |
-| `architecture_ref` | 真实 ASD 或 spec-asd 路径/标识 |
+| `parent` | `FUNCTION-{IDEA-ID}-{N}-{APP}-{MS}` |
+| 来源基线 | §1.1 记录功能规约的 Git HTTP 链接与 SHA-256 摘要 |
 | `mvp_phase` | `MVP-{N}`，与目录及上游阶段一致 |
 
 `N` 为正整数。保留已有 ID；新增依现有序列分配 `DD-{NNN}`、`API-{NNN}`、`LOGIC-{NNN}`、`TBL-{NNN}`，核对重复与连续性。
@@ -34,11 +34,11 @@
 
 | 章节 | 内容 |
 | --- | --- |
-| §1 设计概述 | 目标、约束、关键决策。与 ASD §1 可追溯一致；仅有 spec-asd 时依其 §1–§2 与 `refs`，摘要须说明差异 |
+| §1 设计概述 | 目标、约束、关键决策。与 ASD §1 可追溯一致；FUNCTION 依其 §1–§2 与 `refs` 承接，摘要须说明差异 |
 | §2 详细设计 | 应用架构、API、业务逻辑、数据访问、非功能；全部实现级契约及其追溯在此维护 |
 | §3 附录 | 变更历史、自查与必要补充，不承接移出的实现正文 |
 
-保留固定章节；不适用写原因，未解决写待澄清。不另建 `specs/{service}/` 或独立详设 Markdown。
+保留固定章节；不适用写原因，未解决写待澄清。不另建 `specs/{service}/` 或独立详设 Markdown；功能规约只存于 `{DOC_DIR}/requirements/REQUIREMENT-{IDEA-ID}/MVP-{N}/specs/`。
 
 ## 实现级条目
 
@@ -52,7 +52,7 @@
 
 ## 编号与证据
 
-- 在条目附近指回 PRD 的 US/FR 与 ASD §3 对应行，或 spec-asd 对应条目；不只在文首列文件名。
+- 在条目附近指回 PRD 的 US/FR 与 ASD §3 对应行，或 FUNCTION 对应条目；不只在文首列文件名。
 - 设计决策对齐需求，接口对齐用例，表变更对齐 FR，非功能对齐已确认需求。
 - knowledge 实体用实际 ID；文档给文件与章节；代码给可核实位置。只读相关证据。
 - 事实、方案与未知分开表达。技术或架构冲突按 [gates.md](gates.md) 处理，不靠 DD 编号把未确认选择写成定论。
