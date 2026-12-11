@@ -1,20 +1,44 @@
-"""Deterministic relationship rules from entity-relations, governance and perspective meta."""
+"""Deterministic relationship rules derived from the ontology schema SSOT."""
 import re
 
 from .rules_loader import (
-    load_inverse, load_allowed, load_required, load_one_to_one, load_cross_layer_backwrite, load_cross_layer_oneside,
+    load_inverse, load_allowed, load_required, load_one_to_one, load_cross_layer_backwrite,
+    load_cross_layer_oneside, load_scope_to_bsd_kind,
 )
 
-# 规则表惰性加载：bootstrap/federation-write 路径仅需 kind()，不应触发 yaml 依赖。
+# 规则表惰性加载：bootstrap/federation-write 路径仅需 kind()，不应加载无关规则。
 INVERSE = ALLOWED = REQUIRED = ONE_TO_ONE = CROSS_LAYER_BACKWRITE = CROSS_LAYER_ONESIDE = None
 LAYER_CROSS = 'LAYER_CROSS'
-# 稳定常量（company/solution/system 三层固定映射）；派生需 yaml，会破坏 bootstrap 路径。
-_SCOPE_TO_BSD_KIND = {'company': 'BSD1', 'solution': 'BSD2', 'system': 'BSD3'}
+# BSD 层级映射由 schema.json 派生；保留惰性加载以兼容 bootstrap 路径。
+SCOPE_TO_BSD_KIND = None
+BSD_SUFFIX_TO_KIND = None
+BSD_DEFAULT_KIND = None
 ID = re.compile(r'(?<![\w-])(?:[A-Z]+-[A-Za-z0-9_][A-Za-z0-9_-]*)(?:/[A-Z]+-[A-Za-z0-9_][A-Za-z0-9_-]*)*(?![\w-])')
+
+
+def reset_bsd_rules():
+    global SCOPE_TO_BSD_KIND, BSD_SUFFIX_TO_KIND, BSD_DEFAULT_KIND
+    SCOPE_TO_BSD_KIND = BSD_SUFFIX_TO_KIND = BSD_DEFAULT_KIND = None
+
+
+def _ensure_bsd_rules():
+    global SCOPE_TO_BSD_KIND, BSD_SUFFIX_TO_KIND, BSD_DEFAULT_KIND
+    if SCOPE_TO_BSD_KIND is not None:
+        return
+    mapping = load_scope_to_bsd_kind()
+    if not mapping:
+        raise RuntimeError('schema.json 未声明 BSD 层级映射')
+    SCOPE_TO_BSD_KIND = dict(mapping)
+    BSD_SUFFIX_TO_KIND = {
+        f'-L{kind_name.removeprefix("BSD")}': kind_name
+        for kind_name in set(mapping.values())
+    }
+    BSD_DEFAULT_KIND = sorted(set(mapping.values()))[0]
 
 
 def _ensure_rules():
     global INVERSE, ALLOWED, REQUIRED, ONE_TO_ONE, CROSS_LAYER_BACKWRITE, CROSS_LAYER_ONESIDE
+    _ensure_bsd_rules()
     if INVERSE is None:
         INVERSE = load_inverse()
         ALLOWED = load_allowed()
@@ -25,17 +49,17 @@ def _ensure_rules():
 
 
 def kind(eid, scope_by_id=None):
-    """实体类型。BSD 层级按 ID 后缀 > layer_scope > 默认 L1。"""
+    """实体类型。BSD 层级按 ID 后缀 > layer_scope > schema 最低层级。"""
     eid = eid.rsplit('/',1)[-1]
     prefix = eid.split('-',1)[0]
     if prefix == 'BSD':
-        if eid.endswith('-L3'):
-            return 'BSD3'
-        if eid.endswith('-L2'):
-            return 'BSD2'
+        _ensure_bsd_rules()
+        for suffix, kind_name in BSD_SUFFIX_TO_KIND.items():
+            if eid.endswith(suffix):
+                return kind_name
         if scope_by_id and eid in scope_by_id:
-            return _SCOPE_TO_BSD_KIND.get(scope_by_id[eid], 'BSD1')
-        return 'BSD1'
+            return SCOPE_TO_BSD_KIND.get(scope_by_id[eid], BSD_DEFAULT_KIND)
+        return BSD_DEFAULT_KIND
     return prefix
 
 

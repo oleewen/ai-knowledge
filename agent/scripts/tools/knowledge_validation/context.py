@@ -125,14 +125,12 @@ class Snapshot:
 
 def rule_baseline(snapshot):
     paths = [
+        AGENT / 'semantics/ontology/schema.json',
         AGENT / 'semantics/schema/okf.md',
         AGENT / 'semantics/quality/validation.md',
         AGENT / 'semantics/quality/profile.md',
-        AGENT / 'semantics/governance/governance.md',
-        AGENT / 'semantics/schema/relations.md',
         AGENT / 'semantics/governance/naming.md',
         AGENT / 'semantics/linking/federation.md',
-        AGENT / 'semantics/schema/perspective-meta.md',
         AGENT / 'layouts/knowledge/tree.md',
     ]
     for path in paths:

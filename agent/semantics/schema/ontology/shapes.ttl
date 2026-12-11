@@ -1,4 +1,7 @@
-# source-hash: 879b0cb07c5e107d70a95b591c34ca3844302894bc998bb6f47f87fbf4e37137
+# source-hash: 9eeb8c14ad10e793c492f3963411db55ed5be422b997ed5f082fd0f9e3737367
+# generator-version: 1.0.0
+# build-id: build-2b55ddc3bb9def18
+# perspective: all
 @prefix ak: <https://ai-knowledge.local/ontology#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix sh: <http://www.w3.org/ns/shacl#> .
@@ -189,7 +192,9 @@ ak:NoCrossLayerWritebackShape a sh:NodeShape ;
     sh:sparql <https://ai-knowledge.local/ontology#NoCrossLayerWritebackShape#constraint> ;
     sh:targetClass ak:Entity .
 
-ak:Ontology ak:sourceHash "879b0cb07c5e107d70a95b591c34ca3844302894bc998bb6f47f87fbf4e37137" .
+ak:Ontology ak:buildId "build-2b55ddc3bb9def18" ;
+    ak:generatorVersion "1.0.0" ;
+    ak:sourceHash "9eeb8c14ad10e793c492f3963411db55ed5be422b997ed5f082fd0f9e3737367" .
 
 ak:PDShape a sh:NodeShape ;
     rdfs:label "PD"@zh ;
