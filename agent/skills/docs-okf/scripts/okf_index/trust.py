@@ -1,198 +1,62 @@
-"""Entity trust score for formula ``ai-knowledge/trust-v2``.
+"""Frozen docs-okf compatibility wrapper for shared ``trust-v2``.
 
-Applicable dimension weights are identity 30, relations 25, references 25 and
-freshness 20. ``NOT_APPLICABLE`` and ``LAYER_CROSS`` leave the
-denominator. ``PASS`` takes the full weight; ``UNVERIFIED``, ``FAIL`` and
-``NOT_RUN`` take none. The numeric score is one half-up rounded percentage,
-then clamped to 0-100. A ``FAIL`` forces ``low``.
-``official_trust_tier=unverified`` caps both score and label at medium. Facts are enforced by the write-time
-conflict gate and are not a trust dimension.
+The formula has one implementation in
+``agent/scripts/tools/knowledge_validation/trust_v2.py``. This module keeps the
+legacy import path and public symbols stable while docs-okf remains a reference
+engine during the shadow-comparison window.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from datetime import datetime, timedelta
-from fractions import Fraction
-from typing import Optional
+from pathlib import Path
+import sys
 
-FORMULA = "ai-knowledge/trust-v2"
+REQUIRED_FORMULA = "ai-knowledge/trust-v2"
 
-_WEIGHTS = (
-    ("identity", 30),
-    ("relations", 25),
-    ("references", 25),
-)
-_FRESHNESS_WEIGHT = 20
-_STATUSES = frozenset({"PASS", "UNVERIFIED", "FAIL", "NOT_RUN", "NOT_APPLICABLE", "LAYER_CROSS"})
-_AGGREGATE_PRIORITY = ("FAIL", "UNVERIFIED", "NOT_RUN")
-_MEDIUM_SCORE_CAP = 79
+_TOOLS_DIR = Path(__file__).resolve().parents[4] / "scripts/tools"
+if str(_TOOLS_DIR) not in sys.path:
+    sys.path.insert(0, str(_TOOLS_DIR))
 
+try:
+    from knowledge_validation.trust_v2 import (  # noqa: E402,F401
+        AGGREGATE_PRIORITY,
+        FORMULA,
+        FRESHNESS_WEIGHT,
+        MEDIUM_SCORE_CAP,
+        STATUSES,
+        TrustScore,
+        WEIGHTS,
+        _AGGREGATE_PRIORITY,
+        _FRESHNESS_WEIGHT,
+        _MEDIUM_SCORE_CAP,
+        _STATUSES,
+        _WEIGHTS,
+        _clamp,
+        _freshness,
+        _label_for,
+        _parse_timestamp,
+        _percentage,
+        _resolve_now,
+        _round_half_up,
+        _status_factor,
+        aggregate_status,
+        score_entity,
+    )
+except ImportError as exc:  # pragma: no cover - installed-tree combination
+    raise ImportError(
+        "docs-okf 依赖共享工具树 agent/scripts/tools/knowledge_validation/trust_v2.py "
+        f"（必需共享树版本：公式 {REQUIRED_FORMULA}，含 score_entity / TrustScore / aggregate_status）；"
+        f"当前缺失或不可导入: {exc}. "
+        "安装 docs-okf 时必须同步安装 agent/scripts/tools 共享树。"
+    ) from exc
 
-@dataclass(frozen=True)
-class TrustScore:
-    """One entity trust result."""
-
-    score: int
-    label: str
-    basis: dict[str, str]
-    formula: str
-    official_trust_tier: str
-
-
-def aggregate_status(statuses: list[str]) -> str:
-    """Collapse per-item statuses into one scoring status.
-
-    Priority is ``FAIL``, then ``UNVERIFIED``, then ``NOT_RUN``. An empty list
-    and an all-``NOT_APPLICABLE`` list are ``NOT_APPLICABLE``. A list containing
-    ``LAYER_CROSS`` is ``LAYER_CROSS`` unless ``PASS`` is also
-    present. Any remaining ``PASS`` is ``PASS``. An unrecognized status is
-    ``UNVERIFIED``.
-    """
-
-    if not statuses:
-        return "NOT_APPLICABLE"
-    present = set(statuses)
-    for status in _AGGREGATE_PRIORITY:
-        if status in present:
-            return status
-    if present <= {"NOT_APPLICABLE"}:
-        return "NOT_APPLICABLE"
-    if present <= {"NOT_APPLICABLE", "LAYER_CROSS"}:
-        return "LAYER_CROSS" if "LAYER_CROSS" in present else "NOT_APPLICABLE"
-    if present <= {"PASS", "NOT_APPLICABLE", "LAYER_CROSS"}:
-        return "PASS"
-    return "UNVERIFIED"
-
-
-def score_entity(
-    identity_status: str,
-    relation_status: str,
-    reference_status: str,
-    timestamp: Optional[str],
-    official_trust_tier: str,
-    now: Optional[datetime] = None,
-) -> TrustScore:
-    """Score one entity and return the fixed ``ai-knowledge/trust-v2`` result."""
-
-    basis: dict[str, str] = {}
-    earned = Fraction(0)
-    applicable = 0
-    any_fail = False
-    statuses = {
-        "identity": identity_status,
-        "relations": relation_status,
-        "references": reference_status,
-    }
-    for name, weight in _WEIGHTS:
-        status = statuses[name]
-        basis[name] = status
-        if status == "FAIL":
-            any_fail = True
-        factor = _status_factor(status)
-        if factor is None:
-            continue
-        applicable += weight
-        earned += weight * factor
-
-    fresh_factor, fresh_basis = _freshness(timestamp, now)
-    basis["freshness"] = fresh_basis
-    applicable += _FRESHNESS_WEIGHT
-    earned += _FRESHNESS_WEIGHT * fresh_factor
-
-    score = _clamp(_round_half_up(_percentage(earned, applicable)))
-    label = _label_for(score)
-    if official_trust_tier == "unverified":
-        if score > _MEDIUM_SCORE_CAP:
-            score = _MEDIUM_SCORE_CAP
-        if label == "high":
-            label = "medium"
-    if any_fail:
-        label = "low"
-    return TrustScore(
-        score=score,
-        label=label,
-        basis=basis,
-        formula=FORMULA,
-        official_trust_tier=official_trust_tier,
+if FORMULA != REQUIRED_FORMULA:  # pragma: no cover - installed-tree combination
+    raise ImportError(
+        "docs-okf 依赖共享工具树 agent/scripts/tools/knowledge_validation/trust_v2.py "
+        f"（必需共享树版本：公式 {REQUIRED_FORMULA}）；"
+        f"当前共享树提供公式 {FORMULA!r}，版本不兼容。"
+        "安装 docs-okf 时必须同步安装与本技能匹配的 agent/scripts/tools 共享树。"
     )
 
 
-def _status_factor(status: str) -> Optional[Fraction]:
-    if status not in _STATUSES:
-        raise ValueError("unknown trust status: %s" % status)
-    if status in {"NOT_APPLICABLE", "LAYER_CROSS"}:
-        return None
-    if status == "PASS":
-        return Fraction(1)
-    return Fraction(0)
-
-
-def _percentage(earned: Fraction, applicable: int) -> Fraction:
-    if applicable <= 0:
-        return Fraction(0)
-    return earned * 100 / applicable
-
-
-def _round_half_up(value: Fraction) -> int:
-    if value < 0:
-        return -_round_half_up(-value)
-    shifted = value + Fraction(1, 2)
-    return shifted.numerator // shifted.denominator
-
-
-def _clamp(score: int) -> int:
-    if score < 0:
-        return 0
-    if score > 100:
-        return 100
-    return score
-
-
-def _label_for(score: int) -> str:
-    if score <= 49:
-        return "low"
-    if score <= 79:
-        return "medium"
-    return "high"
-
-
-def _freshness(timestamp: Optional[str], now: Optional[datetime]) -> tuple[Fraction, str]:
-    parsed = _parse_timestamp(timestamp)
-    if parsed is None:
-        return Fraction(0), "NOT_RUN"
-    age = _resolve_now(parsed, now) - parsed
-    if age <= timedelta(days=90):
-        return Fraction(1), "PASS"
-    if age <= timedelta(days=180):
-        return Fraction(2, 3), "2/3"
-    if age <= timedelta(days=365):
-        return Fraction(1, 3), "1/3"
-    return Fraction(0), "0"
-
-
-def _parse_timestamp(timestamp: Optional[str]) -> Optional[datetime]:
-    if timestamp is None:
-        return None
-    text = timestamp.strip()
-    if not text:
-        return None
-    if text.endswith("Z"):
-        text = text[:-1] + "+00:00"
-    try:
-        parsed = datetime.fromisoformat(text)
-    except ValueError:
-        return None
-    return parsed
-
-
-def _resolve_now(parsed: datetime, now: Optional[datetime]) -> datetime:
-    if now is not None:
-        if parsed.tzinfo is None and now.tzinfo is not None:
-            return now.replace(tzinfo=None)
-        if parsed.tzinfo is not None and now.tzinfo is None:
-            return now.replace(tzinfo=parsed.tzinfo)
-        return now
-    if parsed.tzinfo is None:
-        return datetime.now()
-    return datetime.now(parsed.tzinfo)
+__all__ = ["TrustScore", "aggregate_status", "score_entity"]

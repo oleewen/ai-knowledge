@@ -1,10 +1,12 @@
-# docs-okf 参数
+# docs-okf 参数（legacy）
 
 > CLI / 会话参数 SSOT。主线见 [workflow.md](workflow.md)；授权见 [gates.md](gates.md)。
+>
+> **冻结状态（兼容窗口）**：本技能为 legacy/reference，新权威为 [docs-ontology](../../docs-ontology/SKILL.md)。只允许安全、缺陷、阻塞修复与兼容性抽取；禁止新功能。以下对外模式全部为 legacy。
 
 ## 模式与内部命令
 
-对外模式：`refresh` / `validate` / `build` / `search` / `entity` / `neighbors` / `path` / `stats`。
+对外模式（全部 legacy）：`refresh` / `validate` / `build` / `search` / `entity` / `neighbors` / `path` / `stats`。
 
 对外 build 入口：`scripts/okf-build.sh`，负责 SQLite 构建、`INDEX-GUIDE` 佐证块和根 `AGENTS.md` 优先规则块。内部入口：`scripts/okf-index`，只负责 SQLite、查询、validate 与 trust；不是独立 Skill，也不创建 `/okf-index` 命令。直接执行 `okf-index build` 不会同步外部契约块。
 

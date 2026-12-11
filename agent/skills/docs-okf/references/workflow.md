@@ -1,4 +1,6 @@
-# docs-okf 工作流
+# docs-okf 工作流（legacy）
+
+> **冻结状态（兼容窗口）**：`refresh` / `validate` / `build` / `search` / `entity` / `neighbors` / `path` / `stats` 均为 legacy。新权威为 [docs-ontology](../../docs-ontology/SKILL.md)；本技能仅允许安全、缺陷、阻塞修复与兼容性抽取，禁止新功能。
 
 本技能只维护已有 bundle，并构建可重建的派生索引；不生成目录入口专用产物或可视化。
 
@@ -66,4 +68,6 @@
 
 ## trust
 
-实体结果包含 `ai-knowledge/trust-v2` 的分数、标签、basis 与 official tier。公式唯一真源见 [共享索引规范 § trust-v2](../../../semantics/schema/okf-index.md#8-trust-v2)。
+实体结果包含 `ai-knowledge/trust-v2` 的分数、标签、basis 与 official tier。公式实现统一由 `agent/scripts/tools/knowledge_validation/trust_v2.py` 提供，`okf_index/trust.py` 只做兼容重导出；语义真源见 [共享索引规范 § trust-v2](../../../semantics/schema/okf-index.md#8-trust-v2)。
+
+安装约束：`okf_index/trust.py` 在导入期硬依赖共享工具树 `agent/scripts/tools/knowledge_validation/trust_v2.py`。单独安装 docs-okf 而不同步共享工具树会在导入期抛出带诊断的 `ImportError`（含所需共享树路径与公式名），不得静默降级或回退到旧公式。

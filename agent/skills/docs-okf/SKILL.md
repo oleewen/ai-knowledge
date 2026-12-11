@@ -1,13 +1,15 @@
 ---
 name: docs-okf
 description: >
-  为已有 OKF bundle 注入治理 frontmatter，执行本地与官方校验，并构建 SQLite 全文/实体/关系索引与查询入口；build 同步 INDEX-GUIDE 佐证块和 AGENTS 优先规则。
-  触发：/docs-okf、OKF refresh、validate-okf、build/search/entity/neighbors/path/stats。
+  兼容窗口内的 legacy/reference：为已有 OKF bundle 注入治理 frontmatter，执行本地与官方校验，并构建 SQLite 全文/实体/关系索引与查询入口；新权威为 docs-ontology。
+  触发：/docs-okf、OKF refresh、validate-okf、build/search/entity/neighbors/path/stats（均 legacy）。
   分流：知识索引指南（`INDEX-GUIDE.md`）→ docs-indexing；实体提取与实体导航 → docs-build。
   约束：须目标仓 `.docsconfig`；knowledge 默认 `{DOC_DIR}/knowledge`；meta 从 knowledge 末级目录推断逻辑层；轻流程自有 workflow。
 ---
 
 # docs-okf
+
+> **冻结状态（兼容窗口）**：`docs-okf` 是 legacy/reference 引擎，不再是新索引、新查询或新校验能力的落点。新权威为 [`docs-ontology`](../docs-ontology/SKILL.md)。本技能仅允许安全、缺陷、阻塞修复与兼容性抽取；禁止新功能。`refresh`、`validate`、`build`、`search`、`entity`、`neighbors`、`path`、`stats` 在兼容窗口内均标为 **legacy**，不得扩展语义或输出契约。
 
 维护已有 OKF bundle，并提供可重建的文件级 SQLite 索引。先确定目标工程、模式及可选 `--knowledge`；已有明确输入直接使用。
 
@@ -18,7 +20,8 @@ description: >
 | `refresh` / `validate` / `build` / `search` / `entity` / `neighbors` / `path` / `stats` | 生成 OKF bundle、`index.md`、`log.md`、bundle 元数据或 `viz.html` |
 | 治理 frontmatter、bundle 结构/身份/关系/本地引用/联邦范围 | 重写整份知识索引指南（`INDEX-GUIDE.md`）（→ docs-indexing） |
 | SQLite 全文、实体图、trust-v2 与查询 | 实体提取与实体导航（→ docs-build） |
-| `build` 后维护 `INDEX-GUIDE` 的 `okf` 佐证块与根 `AGENTS.md` 的 `docs-okf` 优先规则块 | 重写 `INDEX-GUIDE` 正文或整份 `AGENTS.md`；INDEX-GUIDE 缺失硬停，AGENTS 缺失或标记异常记 WARN |
+| `build` 后维护 `INDEX-GUIDE` 的 `okf` 佐证块与根 `AGENTS.md` 的 `docs-okf` 优先规则块（legacy 兼容） | 重写 `INDEX-GUIDE` 正文或整份 `AGENTS.md`；INDEX-GUIDE 缺失硬停，AGENTS 缺失或标记异常记 WARN |
+| trust-v2 仅经 `okf_index/trust.py` 重导出共享实现 | 新增 query/build/validate 能力；新能力进入 docs-ontology |
 | 从 `.docsconfig` 解析 `DOC_DIR`；按 knowledge 末级目录推断 meta 逻辑层 | 猜测路径、回退仓库内 `agent/`、读取环境变量覆盖 |
 
 `docs-okf/scripts/okf-index` 是内部索引入口，不注册独立 Skill。用户 build 入口是 `okf-build.sh`；内部 `okf-index build` 只写 SQLite，不同步外部契约块。

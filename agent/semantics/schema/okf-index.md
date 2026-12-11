@@ -8,7 +8,9 @@ timestamp: "2026-12-06T00:00:00+08:00"
 <!-- markdownlint-disable-next-line MD025 -->
 # OKF 文件级索引规范
 
-> **职责**：`docs-okf` 索引能力的文件分类、SQLite schema、节点身份、图查询、校验门禁、信任分、检索排序与命令契约唯一真源。
+> **兼容状态**：本规范描述 legacy/reference `docs-okf` 的文件级索引契约。兼容窗口内的新权威为 [`docs-ontology`](../../skills/docs-ontology/SKILL.md)；只允许安全、缺陷、阻塞修复与兼容性抽取，禁止新增功能。`refresh`、`validate`、`build`、`search`、`entity`、`neighbors`、`path`、`stats` 均按 legacy 解释。
+>
+> **职责**：`docs-okf` 索引能力的文件分类、SQLite schema、节点身份、图查询、校验门禁、信任分、检索排序与 legacy 命令契约。
 > **边界**：九字段 Profile 与文件分型语义见 [OKF 共享规范](okf.md)；关系动词见 [关系模型](relations.md)；联邦登记见 [引用规范](../linking/federation.md)；统一校验见 [知识统一校验契约](../quality/validation.md)。本规范不生成 OKF bundle，也不替代这些语义真源。
 
 ## 1. 产物与边界
@@ -103,11 +105,13 @@ timestamp: "2026-12-06T00:00:00+08:00"
 
 任一维度 `FAIL` 时标签强制 `low`，数值分不归零。`official_trust_tier=unverified` 时，分数上限 79，标签最高 `medium`。最终区间：`0–49=low`、`50–79=medium`、`80–100=high`；`FAIL` 的强制 `low` 覆盖数值区间。事实不进入 trust 分数；写入前冲突门禁见 [写入即事实与冲突门禁](../../protocols/quality/write-as-fact.md)。
 
-缺少 references 或官方验证证据时应记 `NOT_RUN` / `unverified`，不得伪造 `PASS`。本地九字段实体的 frontmatter `timestamp` 必须扫描并持久化到 `entities`，CLI 计算 freshness 时使用该值；缺失或不可解析仍记 `NOT_RUN=0`。当前 CLI 固定 `references=NOT_RUN`、`official_trust_tier=unverified`，因此 evidence 不完整时可用分来自 identity、relations 与 freshness；API 等身份 `UNVERIFIED` 的实体仍按实际状态计算，不得因时间戳存在而升级身份。普通 concept 与非 concept 不输出实体 trust。
+缺少 references 或官方验证证据时应记 `NOT_RUN` / `unverified`，不得伪造 `PASS`。本地九字段实体的 frontmatter `timestamp` 必须扫描并持久化到 `entities`，CLI 计算 freshness 时使用该值；缺失或不可解析仍记 `NOT_RUN=0`。当前 CLI 固定 `references=NOT_RUN`、`official_trust_tier=unverified`，因此 evidence 不完整时可用分来自 identity、relations 与 freshness；API 等身份 `UNVERIFIED` 的实体仍按实际状态计算，不得因时间戳存在而升级身份。普通 concept 与非 concept 不输出实体 trust。兼容窗口内公式实现唯一真源为 `agent/scripts/tools/knowledge_validation/trust_v2.py`；docs-okf 的 `okf_index/trust.py` 只做兼容重导出。
 
 历史 `trust-v1` 报告只读保留，不用新权重重算历史结论；新结果只使用 `trust-v2`。
 
-## 9. CLI 命令契约
+## 9. CLI 命令契约（legacy）
+
+> 本表全部命令在兼容窗口内为 legacy/reference；新实现与新能力进入 docs-ontology。
 
 | 命令 | 职责 |
 | --- | --- |

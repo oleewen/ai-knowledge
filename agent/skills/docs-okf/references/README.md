@@ -1,5 +1,7 @@
 # docs-okf references
 
+> **冻结状态（兼容窗口）**：本目录描述 legacy/reference `docs-okf`。新权威为 [docs-ontology](../../docs-ontology/SKILL.md)；只允许安全、缺陷、阻塞修复与兼容性抽取，禁止新增功能。
+
 | 文件 | 职责 |
 | --- | --- |
 | [workflow.md](workflow.md) | refresh、validate、索引构建、INDEX-GUIDE/AGENTS 契约同步、查询与 trust 主线 |

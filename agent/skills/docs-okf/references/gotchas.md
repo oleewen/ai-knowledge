@@ -1,4 +1,6 @@
-# docs-okf 排障
+# docs-okf 排障（legacy）
+
+> **冻结状态（兼容窗口）**：本技能为 legacy/reference，新权威为 [docs-ontology](../../docs-ontology/SKILL.md)。只允许安全、缺陷、阻塞修复与兼容性抽取；禁止新功能。
 
 症状 → 处置。误用见 [anti-patterns.md](anti-patterns.md)；门禁见 [gates.md](gates.md)。
 
@@ -20,3 +22,4 @@
 | 构建中断后旧索引不可查 | 临时库 + 原子替换；失败保留旧索引 |
 | 旧 bundle 仍有目录入口专用文件或可视化产物 | 按普通保留文件处理，不生成、不刷新、不做产物一致性校验 |
 | 扫进 `.superpowers/` 或历史 superpowers 子树 | 会话路径契约排除；显式指定被排除目标亦停 |
+| 导入 `okf_index.trust` 抛 `ImportError` | docs-okf 硬依赖共享工具树 `agent/scripts/tools/knowledge_validation/trust_v2.py`；安装时必须同步共享树，不得回退旧公式 |

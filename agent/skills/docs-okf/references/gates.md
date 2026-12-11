@@ -1,10 +1,12 @@
-# docs-okf 推进协议（binding）
+# docs-okf 推进协议（binding，legacy 兼容窗口）
+
+> **冻结状态**：本协议仅约束 legacy/reference `docs-okf`。新权威为 [docs-ontology](../../docs-ontology/SKILL.md)。只允许安全、缺陷、阻塞修复与兼容性抽取；禁止新功能。
 
 轻流程自有 workflow：无单元循环、无强制 `C/M/G/S/F` / grilling。参数收口后执行；失败即停。误用见 [anti-patterns.md](anti-patterns.md)。
 
 ## 执行前
 
-- 收口目标工程、模式（`refresh` / `validate` / `build` / 查询）及可选 `--knowledge`；已明确不重问。
+- 收口目标工程、模式（legacy `refresh` / `validate` / `build` / 查询）及可选 `--knowledge`；已明确不重问。任何新能力需求转 docs-ontology，不在本技能实现。
 - 读取目标工程 `.docsconfig`；无效或缺键 → 停，不猜路径、不回退仓库内 `agent/`。
 - 不支持 `BUNDLE`、`DOCS_DIR` 等环境变量覆盖。
 - `KNOWLEDGE_TYPE=meta`：knowledge 末级目录必须是 `application`、`system`、`solution` 或 `company`；必须显式传 `--knowledge`，不要求 `--layer`。

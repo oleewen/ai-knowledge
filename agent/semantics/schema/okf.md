@@ -61,7 +61,8 @@ timestamp: "2026-06-25T00:00:00+08:00"
 | `title` | 字符串 | 实体中文显示名 |
 | `description` | 字符串或 null | 一句定义；暂无定义填 null |
 | `tags` | 字符串数组 | 必含 perspective 与 hierarchy，如 `[business, BD]` |
-| `timestamp` | ISO8601 字符串 | 北京时间格式 `YYYY-MM-DDTHH:MM:SS+08:00` |
+| `timestamp` | ISO8601 字符串 | flat v1 frontmatter 必须为北京时间格式 `YYYY-MM-DDTHH:MM:SS+08:00`（R9 冻结语义）；嵌套 `ontology:` 的 Profile v2 按 [schema.json](../ontology/schema.json) 的 `timestamp.timezone_forms` 接受 `Z` 或 `±HH:MM` |
+
 | `id` | 字符串 | 局部 ID，与文件名一致；唯一范围、完整身份与兼容规则见 [命名规范](../governance/naming.md#身份范围与限定引用) |
 | `perspective` | 枚举 | business / product / application / data / technical |
 | `hierarchy` | 枚举 | 见类型登记表；与 type、perspective 一致 |
