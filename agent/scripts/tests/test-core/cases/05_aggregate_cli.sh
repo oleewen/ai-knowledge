@@ -56,7 +56,7 @@ write_stub(fixture / "agent/scripts/tests/test-core/run.sh", "test-core")
 PY
 
 export SUITE_TRACE="$fixture/trace"
-expected_quick=$'bash-guard\nshared-config\nshared-io\nshared-runtime\ntest-core\ndocs-publish\nforbidden-file-refs\nlink-reachable\nknowledge-validation\nfederation-write\ndocs-link\nokf\ndocs-okf\nagent-install\nbootstrap'
+expected_quick=$'bash-guard\nshared-config\nshared-io\nshared-runtime\ntest-core\ndocs-publish\nforbidden-file-refs\nlink-reachable\nknowledge-validation\nfederation-write\ndocs-link\nokf\ndocs-okf\ndocs-ontology\nagent-install\nbootstrap'
 "$BASH" "$aggregate" --help >"$fixture/help"
 [[ ! -e "$SUITE_TRACE" ]] || fail '帮助调用执行了套件'
 assert_contains 'shared-config shared-io shared-runtime test-core' "$fixture/help"
