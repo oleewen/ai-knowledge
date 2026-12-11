@@ -9,4 +9,4 @@ if ! command -v "$PY" >/dev/null 2>&1; then
 fi
 echo "[INFO] 安装 docs-ontology 依赖（${PY}）..."
 "$PY" -m pip install --quiet -r "$SCRIPT_DIR/requirements.txt"
-"$PY" -c 'import rdflib, pyshacl, pyparsing, yaml; print("[OK] rdflib={} pyshacl={} pyparsing={} PyYAML={}".format(rdflib.__version__, pyshacl.__version__, pyparsing.__version__, yaml.__version__))'
+"$PY" -c 'import rdflib, pyshacl, owlrl, pyparsing, yaml; print("[OK] rdflib={} pyshacl={} owlrl={} pyparsing={} PyYAML={}".format(rdflib.__version__, pyshacl.__version__, owlrl.__version__, pyparsing.__version__, yaml.__version__))'
