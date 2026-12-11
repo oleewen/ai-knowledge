@@ -29,7 +29,7 @@ def main(argv=None):
         if bool(args.move_identity)!=bool(args.to_owner):
             raise ValueError('--move-identity 与 --to-owner 必须同时给出')
         result=validate(args.repo,args.bundle,args.layer,args.file,args.scope,args.consumer_root,args.move_identity,args.to_owner)
-    except ValueError as exc:
+    except (ValueError, RuntimeError) as exc:
         report=Report(); report.add('context','FAIL','CLI','context.arguments',str(exc)); result=report.finish()
     print(json.dumps(result,ensure_ascii=False,indent=2) if '--json' in argv else render(result))
     return 1 if result['summary']['FAIL'] else 0

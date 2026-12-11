@@ -142,7 +142,7 @@ class PathResult:
 
     @property
     def identities(self) -> list[str]:
-        return [node.id for node in self.nodes]
+        return [node.full_id or node.id for node in self.nodes]
 
 
 def _prepend_import_path(path: Path) -> None:
@@ -339,8 +339,13 @@ def _entity_row(config: IndexConfig, record: dict[str, Any]) -> EntityRow:
 
 
 def _pseudo_record(doc: Document, meta: dict[str, Any], root: Path) -> dict[str, Any]:
+    ontology = meta.get("ontology") if isinstance(meta.get("ontology"), dict) else {}
+    full_id = meta.get("full_id") or ontology.get("full_id")
+    hierarchy = str(meta.get("hierarchy") or "")
+    identity_status = IDENTITY_UNVERIFIED if hierarchy in {"MS", "API"} else "PASS"
     return {
         "id": meta.get("id") or Path(doc.path).stem,
+        "full_id": str(full_id) if full_id else None,
         "meta": meta,
         "path": root / doc.path,
         "root": root,
@@ -349,7 +354,7 @@ def _pseudo_record(doc: Document, meta: dict[str, Any], root: Path) -> dict[str,
         "edges": [],
         "valid": True,
         "selected": True,
-        "identity_status": IDENTITY_UNVERIFIED,
+        "identity_status": identity_status,
     }
 
 

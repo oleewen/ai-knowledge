@@ -77,6 +77,25 @@ class BuildToolsTest(unittest.TestCase):
             f.write(f"\n- [{name}]({p.name})\n")
         return p
 
+    def test_navigation_renders_sorted_full_id_table(self):
+        for name in ("MW-Z", "MW-A"):
+            path = self.doc / "knowledge/technical" / name / f"{name}.md"
+            path.parent.mkdir(parents=True)
+            path.write_text(
+                "---\nontology:\n  schema_version: 1\n"
+                f"  full_id: {name}\n  type: Middleware Binding\n  title: {name} 标题\n"
+                "  description: 示例。\n  tags: [technical, MW]\n"
+                '  timestamp: "2026-10-22T00:00:00+08:00"\n  hierarchy: MW\n---\n'
+                f"# {name} 标题\n",
+                encoding="utf-8",
+            )
+        block = generator.render_entity_index_block(self.doc, "application")
+        self.assertTrue(block.startswith(generator.ENTITY_BEGIN))
+        self.assertTrue(block.rstrip().endswith(generator.ENTITY_END))
+        self.assertIn("| full_id | 名称 |", block)
+        self.assertLess(block.index("MW-A"), block.index("MW-Z"))
+        self.assertIn("[MW-A](knowledge/technical/MW-A/MW-A.md)", block)
+
     def test_knowledge_layer_entity_block_is_accepted(self):
         updated = generator.patch_index_guide(KNOWLEDGE_GUIDE.replace("old", BLOCK), BLOCK.replace("new", "UPDATED"))
         self.assertIn("UPDATED", updated)

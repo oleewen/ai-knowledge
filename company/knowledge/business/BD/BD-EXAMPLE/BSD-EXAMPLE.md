@@ -1,14 +1,13 @@
 ---
-type: Business Subdomain
-title: 示例一级业务子域
-description: 公司层 BSD-L1；挂 BD；由 BL 一对一映射；maps_to CAP。
-tags: [business, BSD]
-timestamp: "2026-09-18T00:00:00+08:00"
-id: BSD-EXAMPLE
-perspective: business
-hierarchy: BSD
-layer_scope: company
-level: 1
+ontology:
+  schema_version: 1
+  full_id: "BSD-EXAMPLE"
+  type: "Business Subdomain"
+  title: "示例一级业务子域"
+  description: "公司层 BSD-L1；挂 BD；由 BL 一对一映射；maps_to CAP。"
+  tags: ["business", "BSD-L1"]
+  timestamp: "2026-09-18T00:00:00+08:00"
+  hierarchy: "BSD-L1"
 ---
 <!-- markdownlint-disable-next-line MD025 -->
 # 示例一级业务子域

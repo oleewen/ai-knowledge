@@ -1,13 +1,13 @@
 ---
-type: Functional Requirement
-title: 示例功能需求
-description: 功能需求。
-tags: [product, FR]
-timestamp: "2026-06-26T00:00:00+08:00"
-id: FR-EXAMPLE
-perspective: product
-hierarchy: FR
-layer_scope: system
+ontology:
+  schema_version: 1
+  full_id: "FR-EXAMPLE"
+  type: "Functional Requirement"
+  title: "示例功能需求"
+  description: "功能需求。"
+  tags: ["product", "FR"]
+  timestamp: "2026-06-26T00:00:00+08:00"
+  hierarchy: "FR"
 ---
 <!-- markdownlint-disable-next-line MD025 -->
 # 示例功能需求

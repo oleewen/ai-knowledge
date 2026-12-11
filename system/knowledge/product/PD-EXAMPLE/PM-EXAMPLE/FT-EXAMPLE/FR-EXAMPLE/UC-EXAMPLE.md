@@ -1,13 +1,13 @@
 ---
-type: Use Case
-title: 示例用例
-description: 用例。
-tags: [product, UC]
-timestamp: "2026-06-21T00:00:00+08:00"
-id: UC-EXAMPLE
-perspective: product
-hierarchy: UC
-layer_scope: system
+ontology:
+  schema_version: 1
+  full_id: "UC-EXAMPLE"
+  type: "Use Case"
+  title: "示例用例"
+  description: "用例。"
+  tags: ["product", "UC"]
+  timestamp: "2026-06-21T00:00:00+08:00"
+  hierarchy: "UC"
 ---
 <!-- markdownlint-disable-next-line MD025 -->
 # 示例用例

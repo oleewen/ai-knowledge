@@ -151,12 +151,18 @@ class ApplicationAcceptanceTests(unittest.TestCase):
 
     def test_entity_exposes_unverified_identity_and_low_trust(self) -> None:
         payload = self._command_json(
-            ["entity", "API-EXAMPLE", "--repo", str(self.repo), "--json"]
+            [
+                "entity",
+                "APP-EXAMPLE/MS-EXAMPLE/API-EXAMPLE",
+                "--repo",
+                str(self.repo),
+                "--json",
+            ]
         )
 
         self.assertTrue(payload["found"])
         self.assertEqual("API-EXAMPLE", payload["id"])
-        self.assertIsNone(payload["full_id"])
+        self.assertEqual("APP-EXAMPLE/MS-EXAMPLE/API-EXAMPLE", payload["full_id"])
         self.assertEqual("UNVERIFIED", payload["identity_status"])
         self.assertEqual("UNVERIFIED", payload["relation_status"])
         self.assertEqual("unverified", payload["official_trust_tier"])
@@ -202,12 +208,19 @@ class ApplicationAcceptanceTests(unittest.TestCase):
             connection.close()
 
         api = self._command_json(
-            ["entity", "API-EXAMPLE", "--repo", str(self.repo), "--json"]
+            [
+                "entity",
+                "APP-EXAMPLE/MS-EXAMPLE/API-EXAMPLE",
+                "--repo",
+                str(self.repo),
+                "--json",
+            ]
         )
         table = self._command_json(
             ["entity", "TBL-EXAMPLE", "--repo", str(self.repo), "--json"]
         )
 
+        self.assertEqual(api["full_id"], "APP-EXAMPLE/MS-EXAMPLE/API-EXAMPLE")
         self.assertEqual(api["identity_status"], "UNVERIFIED")
         self.assertEqual(api["relation_status"], "PASS")
         self.assertEqual(api["trust_score"], 45)
@@ -219,7 +232,13 @@ class ApplicationAcceptanceTests(unittest.TestCase):
 
     def test_neighbors_keep_unresolved_external_relations(self) -> None:
         payload = self._command_json(
-            ["neighbors", "API-EXAMPLE", "--repo", str(self.repo), "--json"]
+            [
+                "neighbors",
+                "APP-EXAMPLE/MS-EXAMPLE/API-EXAMPLE",
+                "--repo",
+                str(self.repo),
+                "--json",
+            ]
         )
 
         relations = {
@@ -227,7 +246,7 @@ class ApplicationAcceptanceTests(unittest.TestCase):
         }
         self.assertEqual(
             {
-                ("implements_to", "MS-EXAMPLE"),
+                ("implements_to", "APP-EXAMPLE/MS-EXAMPLE"),
                 ("supports_to", "FT-EXAMPLE"),
                 ("maps_to", "UC-EXAMPLE"),
             },
@@ -236,7 +255,7 @@ class ApplicationAcceptanceTests(unittest.TestCase):
         self.assertTrue(all(edge["status"] == "UNVERIFIED" for edge in payload["outgoing"]))
 
         nodes = {node["id"]: node for node in payload["nodes"]}
-        for target in ("MS-EXAMPLE", "FT-EXAMPLE", "UC-EXAMPLE"):
+        for target in ("APP-EXAMPLE/MS-EXAMPLE", "FT-EXAMPLE", "UC-EXAMPLE"):
             self.assertIn(target, nodes)
             self.assertEqual("UNVERIFIED", nodes[target]["identity_status"])
             self.assertEqual("", nodes[target]["path"])
@@ -268,14 +287,15 @@ class ApplicationAcceptanceTests(unittest.TestCase):
         self.assertEqual("entity", exact["kind"])
         self.assertEqual("application/MS-EXAMPLE/API-EXAMPLE.md", exact["path"])
         self.assertEqual("API-EXAMPLE", exact["id"])
+        self.assertEqual("APP-EXAMPLE/MS-EXAMPLE/API-EXAMPLE", exact["full_id"])
         self.assertTrue(exact["node_key"])
 
     def test_path_to_external_target_is_one_edge(self) -> None:
         payload = self._command_json(
             [
                 "path",
-                "API-EXAMPLE",
-                "MS-EXAMPLE",
+                "APP-EXAMPLE/MS-EXAMPLE/API-EXAMPLE",
+                "APP-EXAMPLE/MS-EXAMPLE",
                 "--repo",
                 str(self.repo),
                 "--json",
@@ -284,8 +304,11 @@ class ApplicationAcceptanceTests(unittest.TestCase):
 
         self.assertTrue(payload["found"])
         self.assertEqual(1, len(payload["edges"]))
-        self.assertEqual("MS-EXAMPLE", payload["edges"][0]["target_id"])
-        self.assertEqual(["API-EXAMPLE", "MS-EXAMPLE"], payload["identities"])
+        self.assertEqual("APP-EXAMPLE/MS-EXAMPLE", payload["edges"][0]["target_id"])
+        self.assertEqual(
+            ["APP-EXAMPLE/MS-EXAMPLE/API-EXAMPLE", "APP-EXAMPLE/MS-EXAMPLE"],
+            payload["identities"],
+        )
 
     def test_official_validation_error_fails_and_warning_passes(self) -> None:
         error_validator = self.base / "validator-error.py"

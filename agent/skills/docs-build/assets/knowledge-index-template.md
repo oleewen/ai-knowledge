@@ -11,4 +11,8 @@
 - [应用](knowledge/application/README.md)
 - [数据](knowledge/data/README.md)
 - [技术](knowledge/technical/README.md)
+
+### 实体索引
+
+{实体导航表}
 <!-- docs-build:entity-index:end -->

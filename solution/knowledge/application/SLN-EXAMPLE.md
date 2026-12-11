@@ -1,13 +1,13 @@
 ---
-type: Solution
-title: 示例解决方案
-description: 交付包锚点；一仓一 SLN；maps_to→PL 一对一。
-tags: [application, SLN]
-timestamp: "2026-10-04T00:00:00+08:00"
-id: SLN-EXAMPLE
-perspective: application
-hierarchy: SLN
-layer_scope: solution
+ontology:
+  schema_version: 1
+  full_id: "SLN-EXAMPLE"
+  type: "Solution"
+  title: "示例解决方案"
+  description: "交付包锚点；一仓一 SLN；maps_to→PL 一对一。"
+  tags: ["application", "SLN"]
+  timestamp: "2026-10-04T00:00:00+08:00"
+  hierarchy: "SLN"
 ---
 <!-- markdownlint-disable-next-line MD025 -->
 # 示例解决方案

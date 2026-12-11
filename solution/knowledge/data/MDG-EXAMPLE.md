@@ -1,13 +1,13 @@
 ---
-type: Master Data Domain
-title: 示例主数据域
-description: 解决方案层数据主权与逻辑模型。
-tags: [data, MDG]
-timestamp: "2026-10-04T00:00:00+08:00"
-id: MDG-EXAMPLE
-perspective: data
-hierarchy: MDG
-layer_scope: solution
+ontology:
+  schema_version: 1
+  full_id: "MDG-EXAMPLE"
+  type: "Master Data Domain"
+  title: "示例主数据域"
+  description: "解决方案层数据主权与逻辑模型。"
+  tags: ["data", "MDG"]
+  timestamp: "2026-10-04T00:00:00+08:00"
+  hierarchy: "MDG"
 ---
 <!-- markdownlint-disable-next-line MD025 -->
 # 示例主数据域

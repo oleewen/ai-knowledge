@@ -29,8 +29,8 @@ class IdentityTests(unittest.TestCase):
         cat=self.catalog(rows)
         self.assertEqual(cat.resolve('APP-A/MS-Q/API-001')[0]['path'],Path('/test/a/api.md'))
         self.assertEqual(cat.resolve('APP-B/MS-Q/API-001')[0]['path'],Path('/test/b/api.md'))
-        self.assertEqual(cat.resolve('MS-Q')[1],'UNVERIFIED')
-        self.assertEqual(cat.resolve('API-001')[1],'UNVERIFIED')
+        self.assertEqual(cat.resolve('MS-Q')[1],'AMBIGUOUS')
+        self.assertEqual(cat.resolve('API-001')[1],'AMBIGUOUS')
 
     def test_bare_id_only_when_unique_and_owner_read(self):
         cat=self.catalog([record('APP-A'),record('MS-Q','APP-A')])
@@ -40,7 +40,7 @@ class IdentityTests(unittest.TestCase):
 
     def test_duplicate_full_identity_is_not_overwritten(self):
         cat=self.catalog([record('APP-A'),record('MS-Q','APP-A','one.md'),record('MS-Q','APP-A','two.md')])
-        self.assertEqual(cat.resolve('APP-A/MS-Q')[1],'UNVERIFIED')
+        self.assertEqual(cat.resolve('APP-A/MS-Q')[1],'AMBIGUOUS')
         self.assertEqual(len(cat.duplicates()['APP-A/MS-Q']),2)
 
     def test_multiple_or_wrong_owner_fails(self):

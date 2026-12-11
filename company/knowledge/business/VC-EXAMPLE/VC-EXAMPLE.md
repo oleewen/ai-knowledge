@@ -1,13 +1,13 @@
 ---
-type: Value Chain
-title: 示例价值链
-description: 演示公司级 VC；由 BD 支撑，并由 CAP 实现。
-tags: [business, VC]
-timestamp: "2026-09-18T00:00:00+08:00"
-id: VC-EXAMPLE
-perspective: business
-hierarchy: VC
-layer_scope: company
+ontology:
+  schema_version: 1
+  full_id: "VC-EXAMPLE"
+  type: "Value Chain"
+  title: "示例价值链"
+  description: "演示公司级 VC；由 BD 支撑，并由 CAP 实现。"
+  tags: ["business", "VC"]
+  timestamp: "2026-09-18T00:00:00+08:00"
+  hierarchy: "VC"
 ---
 <!-- markdownlint-disable-next-line MD025 -->
 # 示例价值链

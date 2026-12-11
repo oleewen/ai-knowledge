@@ -197,13 +197,22 @@ class Validator:
                         f"R8 tags 必含 {expected_prefix}，实得 {tag_list}: {relpath}"
                     )
 
-        # R9 timestamp ISO8601
+        # R9 timestamp ISO8601。flat v1 必须 +08:00；展平的 Profile v2 遵循
+        # schema.json 的 timezone_forms（Z 或 ±HH:MM）。
         timestamp = meta.get("timestamp")
         if timestamp is not None and str(timestamp) != "":
-            if not okf_lib.ISO8601_RE.match(str(timestamp)):
-                self.error(
-                    f"R9 timestamp 非 ISO8601（YYYY-MM-DDTHH:MM:SS+08:00）: {timestamp!r} in {relpath}"
+            is_profile_v2 = isinstance(meta.get("ontology"), dict)
+            pattern = okf_lib.ISO8601_TZ_RE if is_profile_v2 else okf_lib.ISO8601_RE
+            if not pattern.match(str(timestamp)):
+                expected = (
+                    "YYYY-MM-DDTHH:MM:SS（Z 或 ±HH:MM）"
+                    if is_profile_v2
+                    else "YYYY-MM-DDTHH:MM:SS+08:00"
                 )
+                self.error(
+                    f"R9 timestamp 非 ISO8601（{expected}）: {timestamp!r} in {relpath}"
+                )
+
 
     def _check_sections(self, path: Path, relpath: str, body: str) -> None:
         """R4 4 段齐全 + R5 段标题拼写精确。"""

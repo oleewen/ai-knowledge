@@ -1,0 +1,300 @@
+"""Profile v2 parsing and rendering from the ontology machine-schema SSOT."""
+from __future__ import annotations
+
+import json
+import re
+from dataclasses import dataclass, field
+from datetime import datetime
+from functools import lru_cache
+from pathlib import Path
+from typing import Any, Mapping, Optional
+
+from . import frontmatter
+
+AGENT_ROOT = Path(__file__).resolve().parents[3]
+SCHEMA_PATH = AGENT_ROOT / 'semantics/ontology/schema.json'
+_TIMESTAMP_RE = re.compile(
+    r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$'
+)
+_SEGMENT_RE = re.compile(r'^[A-Z][A-Z0-9]*-[A-Za-z0-9_][A-Za-z0-9_-]*$')
+
+
+
+@dataclass
+class OntologyProfile:
+    """Validated entity metadata. Runtime keys are deliberately not persisted."""
+
+    full_id: str
+    type: str
+    title: str
+    description: str
+    timestamp: str
+    hierarchy: str
+    schema_version: Optional[int] = None
+    tags: list[str] = field(default_factory=list)
+    legacy: bool = False
+    legacy_id: Optional[str] = None
+    perspective: Optional[str] = None
+    layer_scope: Optional[str] = None
+    level: Optional[int] = None
+
+    @property
+    def local_id(self) -> str:
+        return self.full_id.rsplit('/', 1)[-1]
+
+    @property
+    def scoped(self) -> bool:
+        return self.hierarchy in ('MS', 'API')
+
+
+@lru_cache(maxsize=1)
+def _scoped_prefixes() -> dict[str, tuple[str, ...]]:
+    """Derive every scoped host chain from ``identity.scoped_hosts``."""
+    hosts = _schema().get('identity', {}).get('scoped_hosts')
+    if not isinstance(hosts, dict) or not hosts:
+        raise RuntimeError('ontology schema 缺少 identity.scoped_hosts')
+    output: dict[str, tuple[str, ...]] = {}
+    # Every hierarchy that takes part in a scoped chain, including root hosts.
+    participants = {str(name) for name in hosts} | {str(value) for value in hosts.values()}
+    for hierarchy in sorted(participants):
+        chain: list[str] = []
+        current = hierarchy
+        seen = {current}
+        while current in hosts:
+            current = str(hosts[current])
+            if current in seen:
+                raise RuntimeError(f'identity.scoped_hosts 存在环: {hierarchy}')
+            seen.add(current)
+            chain.append(current)
+        output[hierarchy] = tuple(reversed(chain)) + (hierarchy,)
+    return output
+
+
+
+@lru_cache(maxsize=1)
+def _schema() -> dict:
+
+    try:
+        data = json.loads(SCHEMA_PATH.read_text(encoding='utf-8'))
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise RuntimeError(f'无法读取 ontology schema {SCHEMA_PATH}: {exc}') from exc
+    if not isinstance(data, dict):
+        raise RuntimeError('ontology schema 根必须为对象')
+    return data
+
+
+def _type_records() -> tuple[dict[str, str], dict[str, str], dict[str, str]]:
+    hierarchy_to_type = {}
+    hierarchy_to_perspective = {}
+    hierarchy_to_layer = {}
+    for item in _schema()['classes']['types']:
+        perspective = item['perspective']
+        if item.get('abstract') and item['hierarchy'] == 'BSD':
+            for level in item.get('levels', []):
+                hierarchy = f"BSD-L{level['level']}"
+                hierarchy_to_type[hierarchy] = item['type']
+                hierarchy_to_perspective[hierarchy] = perspective
+                hierarchy_to_layer[hierarchy] = level['layer']
+            continue
+        hierarchy = item['hierarchy']
+        if not item.get('abstract'):
+            hierarchy_to_type[hierarchy] = item['type']
+            hierarchy_to_perspective[hierarchy] = perspective
+            if item.get('layer'):
+                hierarchy_to_layer[hierarchy] = item['layer']
+    return hierarchy_to_type, hierarchy_to_perspective, hierarchy_to_layer
+
+
+def _require_string(metadata: Mapping[str, Any], key: str) -> str:
+    value = metadata.get(key)
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f'{key} 必须为非空字符串')
+    return value
+
+
+def _validate_timestamp(value: str) -> None:
+    if not _TIMESTAMP_RE.fullmatch(value):
+        raise ValueError('timestamp 必须为带显式时区的 ISO8601 字符串')
+    try:
+        datetime.fromisoformat(value[:-1] + '+00:00' if value.endswith('Z') else value)
+    except ValueError as exc:
+        raise ValueError('timestamp 日期、时间或时区无效') from exc
+
+
+def _validate_tags(value: Any) -> list[str]:
+    if not isinstance(value, list) or any(not isinstance(item, str) for item in value):
+        raise ValueError('tags 必须为字符串数组')
+    return list(value)
+
+
+def _validate_full_id(full_id: str, hierarchy: str) -> None:
+    parts = full_id.split('/')
+    if not parts or any(not _SEGMENT_RE.fullmatch(part) for part in parts):
+        raise ValueError('full_id 必须为以 / 分隔的合法实体身份')
+    expected = _scoped_prefixes().get(hierarchy)
+
+    if expected is None:
+        if len(parts) != 1:
+            raise ValueError(f'{hierarchy} full_id 必须为全局身份')
+        return
+    if len(parts) != len(expected):
+        raise ValueError(f'{hierarchy} full_id 必须包含宿主链 {" / ".join(expected)}')
+    for part, prefix in zip(parts, expected):
+        if part.split('-', 1)[0] != prefix:
+            raise ValueError(f'{hierarchy} full_id 宿主段必须为 {prefix}')
+
+
+def _validate_profile_type(metadata: Mapping[str, Any]) -> tuple[str, str]:
+    hierarchy = _require_string(metadata, 'hierarchy')
+    type_name = _require_string(metadata, 'type')
+    hierarchy_to_type, hierarchy_to_perspective, hierarchy_to_layer = _type_records()
+    if hierarchy not in hierarchy_to_type:
+        raise ValueError(f'非法 hierarchy: {hierarchy}')
+    if type_name != hierarchy_to_type[hierarchy]:
+        raise ValueError('type 与 hierarchy 不一致')
+    return hierarchy_to_perspective[hierarchy], hierarchy_to_layer[hierarchy]
+
+
+def _validate_v2(metadata: Mapping[str, Any], allow_legacy: bool) -> OntologyProfile:
+    del allow_legacy  # New nested Profile v2 never permits legacy-only fields.
+    forbidden = set(_schema()['profiles']['entity']['forbidden'])
+    present_forbidden = sorted(forbidden & set(metadata))
+    if present_forbidden:
+        raise ValueError(f"Profile v2 禁止字段: {', '.join(present_forbidden)}")
+    fields = _schema()['profiles']['entity']['metadata_fields']
+    required = {name for name, spec in fields.items() if spec.get('required') is True}
+    missing = sorted(required - set(metadata))
+    if missing:
+        raise ValueError(f"Profile v2 缺少必填字段: {', '.join(missing)}")
+    unknown = sorted(set(metadata) - set(fields))
+    if unknown:
+        raise ValueError(f"Profile v2 未知字段: {', '.join(unknown)}")
+    perspective, hierarchy_layer = _validate_profile_type(metadata)
+    full_id = _require_string(metadata, 'full_id')
+    _validate_full_id(full_id, metadata['hierarchy'])
+    title = _require_string(metadata, 'title')
+    description = _require_string(metadata, 'description')
+    timestamp = _require_string(metadata, 'timestamp')
+    _validate_timestamp(timestamp)
+    tags = _validate_tags(metadata['tags']) if 'tags' in metadata else []
+    schema_version = None
+    if 'schema_version' in metadata:
+        schema_version = metadata['schema_version']
+        if isinstance(schema_version, bool) or not isinstance(schema_version, int) or schema_version not in (1,):
+            raise ValueError('schema_version 必须为整数 1')
+    return OntologyProfile(
+        full_id=full_id,
+        type=metadata['type'],
+        title=title,
+        description=description,
+        timestamp=timestamp,
+        hierarchy=metadata['hierarchy'],
+        schema_version=schema_version,
+        tags=tags,
+        perspective=perspective,
+        layer_scope=hierarchy_layer,
+    )
+
+
+def _validate_legacy(metadata: Mapping[str, Any]) -> OntologyProfile:
+    legacy_fields = (
+        'type', 'title', 'description', 'tags', 'timestamp', 'id',
+        'perspective', 'hierarchy', 'layer_scope',
+    )
+    missing = [name for name in legacy_fields if name not in metadata]
+    if missing:
+        raise ValueError(f"旧九字段 Profile 缺少必填字段: {', '.join(missing)}")
+    hierarchy = _require_string(metadata, 'hierarchy')
+    type_name = _require_string(metadata, 'type')
+    hierarchy_to_type, hierarchy_to_perspective, _ = _type_records()
+    if hierarchy not in hierarchy_to_type and hierarchy != 'BSD':
+        raise ValueError(f'非法 hierarchy: {hierarchy}')
+    expected_type = 'Business Subdomain' if hierarchy == 'BSD' else hierarchy_to_type[hierarchy]
+    if type_name != expected_type:
+        raise ValueError('type 与 hierarchy 不一致')
+    legacy_id = _require_string(metadata, 'id')
+    if not _SEGMENT_RE.fullmatch(legacy_id):
+        raise ValueError('id 必须为合法局部实体身份')
+    perspective = _require_string(metadata, 'perspective')
+    expected_perspective = 'business' if hierarchy == 'BSD' else hierarchy_to_perspective[hierarchy]
+    if perspective != expected_perspective:
+        raise ValueError('perspective 与 hierarchy 不一致')
+    layer_scope = _require_string(metadata, 'layer_scope')
+    if layer_scope not in _schema()['classes']['layers']:
+        raise ValueError('layer_scope 非法')
+    title = _require_string(metadata, 'title')
+    description = _require_string(metadata, 'description')
+    timestamp = _require_string(metadata, 'timestamp')
+    _validate_timestamp(timestamp)
+    tags_value = metadata.get('tags')
+    if not isinstance(tags_value, list) or any(not isinstance(item, str) for item in tags_value):
+        raise ValueError('旧九字段 Profile 的 tags 必须为字符串数组')
+    tags = list(tags_value)
+    level = metadata.get('level')
+    if level is not None and (isinstance(level, bool) or not isinstance(level, int)):
+        raise ValueError('level 必须为整数')
+    return OntologyProfile(
+        full_id=legacy_id,
+        type=type_name,
+        title=title,
+        description=description,
+        timestamp=timestamp,
+        hierarchy=hierarchy,
+        tags=tags,
+        legacy=True,
+        legacy_id=legacy_id,
+        perspective=perspective,
+        layer_scope=layer_scope,
+        level=level,
+    )
+
+
+def parse_ontology_profile(frontmatter_value: Any, *, allow_legacy: bool = False) -> OntologyProfile:
+    """Parse a Profile v2 mapping, with flat legacy reads behind ``allow_legacy``."""
+    if isinstance(frontmatter_value, str):
+        match = frontmatter.FRONTMATTER_RE.match(frontmatter_value)
+        frontmatter_value = frontmatter.parse(match.group(1) if match else frontmatter_value)
+    if not isinstance(frontmatter_value, Mapping):
+        raise ValueError('frontmatter 必须为映射')
+    nested_key = _schema()['profiles']['entity']['nested_key']
+    if nested_key in frontmatter_value:
+        if set(frontmatter_value) != {nested_key}:
+            raise ValueError(f'Profile v2 顶层只允许 {nested_key} 映射')
+        nested = frontmatter_value[nested_key]
+        if not isinstance(nested, Mapping):
+            raise ValueError(f'{nested_key} 必须为单层映射')
+        return _validate_v2(nested, allow_legacy)
+    if not allow_legacy:
+        raise ValueError('缺少 ontology 嵌套 Profile v2；旧 id 仅允许兼容读取')
+    return _validate_legacy(frontmatter_value)
+
+
+def _yaml_scalar(value: Any) -> str:
+    if isinstance(value, str):
+        return json.dumps(value, ensure_ascii=False)
+    if isinstance(value, list):
+        return '[' + ', '.join(_yaml_scalar(item) for item in value) + ']'
+    if isinstance(value, bool):
+        return 'true' if value else 'false'
+    return str(value)
+
+
+def render_ontology_profile(profile: OntologyProfile) -> str:
+    """Render a complete nested Profile v2 frontmatter block."""
+    lines = ['---', 'ontology:']
+    values = (
+        ('schema_version', profile.schema_version),
+        ('full_id', profile.full_id),
+        ('type', profile.type),
+        ('title', profile.title),
+        ('description', profile.description),
+        ('tags', profile.tags),
+        ('timestamp', profile.timestamp),
+        ('hierarchy', profile.hierarchy),
+    )
+    for key, value in values:
+        if value is None or (key == 'tags' and value == []):
+            continue
+        lines.append(f'  {key}: {_yaml_scalar(value)}')
+    lines.extend(('---', ''))
+    return '\n'.join(lines)

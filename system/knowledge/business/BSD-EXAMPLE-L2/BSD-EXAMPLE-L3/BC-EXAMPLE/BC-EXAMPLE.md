@@ -1,13 +1,13 @@
 ---
-type: Bounded Context
-title: 示例限界上下文
-description: 限界上下文。
-tags: [business, BC]
-timestamp: "2026-06-21T00:00:00+08:00"
-id: BC-EXAMPLE
-perspective: business
-hierarchy: BC
-layer_scope: system
+ontology:
+  schema_version: 1
+  full_id: "BC-EXAMPLE"
+  type: "Bounded Context"
+  title: "示例限界上下文"
+  description: "限界上下文。"
+  tags: ["business", "BC"]
+  timestamp: "2026-06-21T00:00:00+08:00"
+  hierarchy: "BC"
 ---
 <!-- markdownlint-disable-next-line MD025 -->
 # 示例限界上下文

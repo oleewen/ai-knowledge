@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import re
 import os
+from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, Iterator, List, Optional, Tuple
 
@@ -41,8 +42,17 @@ VALID_PERSPECTIVES = frozenset({"business", "product", "application", "data", "t
 # OKF v1 合法 layer_scope 枚举（okf-spec §2 / §11.1：application / system / solution / company）
 VALID_LAYER_SCOPES = frozenset({"application", "system", "solution", "company"})
 
-# ISO8601 时间戳正则（OKF v1 本仓统一北京时间 +08:00）
+# OKF v1 冻结语义：本仓 flat v1 frontmatter 统一北京时间 +08:00（okf.md §2）。
 ISO8601_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+08:00$")
+
+# Profile v2（嵌套 ontology 块）按 schema.json 的 timezone_forms 接受 Z 或 ±HH:MM。
+ISO8601_TZ_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2})$")
+
+
+def parse_iso8601(value: str) -> datetime:
+
+    normalized = value[:-1] + "+00:00" if value.endswith("Z") else value
+    return datetime.fromisoformat(normalized)
 
 
 def find_repo_root(start: Path) -> Path:
@@ -153,6 +163,9 @@ HIERARCHY_TO_TYPE: Dict[str, str] = {
     "VC": "Value Chain",
     "BD": "Business Domain",
     "BSD": "Business Subdomain",
+    "BSD-L1": "Business Subdomain",
+    "BSD-L2": "Business Subdomain",
+    "BSD-L3": "Business Subdomain",
     "BC": "Bounded Context",
     "AGG": "Aggregate",
     "AB": "Ability",
@@ -197,6 +210,10 @@ def _parse_scalar(val: str) -> Any:
         if not inner:
             return []
         return [_strip_quotes(x.strip()) for x in inner.split(",") if x.strip()]
+    if re.fullmatch(r"[-+]?(?:0|[1-9][0-9_]*)", val):
+        return int(val.replace("_", ""))
+    if re.fullmatch(r"[-+]?(?:\d[\d_]*(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?", val):
+        return float(val.replace("_", ""))
     return _strip_quotes(val)
 
 
@@ -206,23 +223,77 @@ def _strip_quotes(val: str) -> str:
     return val
 
 
+def _parse_block(block: str) -> Dict[str, Any]:
+    meta: Dict[str, Any] = {}
+    nested_key: Optional[str] = None
+    key_re = re.compile(r"([A-Za-z_][A-Za-z0-9_-]*):(?:\s+(.*))?")
+    for line in block.splitlines():
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        if "\t" in line[:len(line) - len(line.lstrip())]:
+            raise ValueError("frontmatter 禁止使用制表符缩进")
+        indent = len(line) - len(line.lstrip(" "))
+        match = key_re.fullmatch(line[indent:])
+        if not match:
+            raise ValueError("frontmatter 仅支持单行标量与单层映射")
+        key, val = match.groups()
+        if indent == 0:
+            if key in meta:
+                raise ValueError(f"重复 YAML 字段: {key}")
+            if val is None or not val.strip():
+                meta[key] = {}
+                nested_key = key
+            else:
+                meta[key] = _parse_scalar(val)
+                nested_key = None
+            continue
+        if indent != 2 or nested_key is None or not isinstance(meta.get(nested_key), dict):
+            raise ValueError("frontmatter 仅支持一层、两个空格缩进的嵌套映射")
+        nested = meta[nested_key]
+        if key in nested:
+            raise ValueError(f"重复 YAML 字段: {nested_key}.{key}")
+        if val is None or not val.strip():
+            raise ValueError("frontmatter 嵌套映射禁止再嵌套")
+        nested[key] = _parse_scalar(val)
+    return meta
+
+
 def parse_frontmatter(text: str) -> Tuple[Dict[str, Any], str]:
-    """解析 YAML frontmatter（字符串、行内列表、null）。"""
+    """解析 YAML frontmatter，并把兼容窗口内 Profile v2 展平给旧消费者。"""
     m = FRONTMATTER_RE.match(text)
     if not m:
         return {}, text
     block = m.group(1)
     body = text[m.end():]
-    meta: Dict[str, Any] = {}
-    for line in block.splitlines():
-        stripped = line.strip()
-        if not stripped or stripped.startswith("#"):
-            continue
-        if ":" not in line:
-            continue
-        key, val = line.split(":", 1)
-        key = key.strip()
-        meta[key] = _parse_scalar(val)
+    data = _parse_block(block)
+    ontology = data.get("ontology")
+    if not isinstance(ontology, dict):
+        return data, body
+    meta = dict(data)
+    meta.update(ontology)
+    meta["ontology"] = ontology
+    full_id = ontology.get("full_id")
+    if isinstance(full_id, str) and full_id:
+        meta.setdefault("id", full_id.rsplit("/", 1)[-1])
+    hierarchy = ontology.get("hierarchy")
+    if isinstance(hierarchy, str):
+        perspective = hierarchy_to_perspective(hierarchy)
+        if perspective:
+            meta.setdefault("perspective", perspective)
+        first_layer = hierarchy_first_layer(hierarchy, full_id if isinstance(full_id, str) else None)
+        if first_layer:
+            meta.setdefault("layer_scope", first_layer)
+        if hierarchy.startswith("BSD-L") and hierarchy.rsplit("L", 1)[-1].isdigit():
+            meta.setdefault("level", int(hierarchy.rsplit("L", 1)[-1]))
+    if "tags" not in meta or meta.get("tags") == []:
+        compatibility_tags = []
+        if isinstance(ontology.get("perspective"), str):
+            compatibility_tags.append(ontology["perspective"])
+        elif isinstance(hierarchy, str) and hierarchy_to_perspective(hierarchy):
+            compatibility_tags.append(hierarchy_to_perspective(hierarchy))
+        if isinstance(hierarchy, str):
+            compatibility_tags.append(hierarchy)
+        meta["tags"] = compatibility_tags
     return meta, body
 
 
@@ -266,6 +337,9 @@ HIERARCHY_TO_PERSPECTIVE: Dict[str, str] = {
     "VC": "business",
     "BD": "business",
     "BSD": "business",
+    "BSD-L1": "business",
+    "BSD-L2": "business",
+    "BSD-L3": "business",
     "BC": "business",
     "AGG": "business",
     "AB": "business",
@@ -308,6 +382,9 @@ HIERARCHY_FIRST_LAYER: Dict[str, str] = {
     "MDG": "solution",
     "TPL": "company",
     "BSD": "system",
+    "BSD-L1": "company",
+    "BSD-L2": "solution",
+    "BSD-L3": "system",
     "BC": "system",
     "AGG": "system",
     "AB": "system",

@@ -1,13 +1,13 @@
 ---
-type: Product
-title: 示例产品服务
-description: 解决方案层 PD；implements_to PL；maps_to BSD-L2 一对一。
-tags: [product, PD]
-timestamp: "2026-10-06T00:00:00+08:00"
-id: PD-EXAMPLE
-perspective: product
-hierarchy: PD
-layer_scope: solution
+ontology:
+  schema_version: 1
+  full_id: "PD-EXAMPLE"
+  type: "Product"
+  title: "示例产品服务"
+  description: "解决方案层 PD；implements_to PL；maps_to BSD-L2 一对一。"
+  tags: ["product", "PD"]
+  timestamp: "2026-10-06T00:00:00+08:00"
+  hierarchy: "PD"
 ---
 <!-- markdownlint-disable-next-line MD025 -->
 # 示例产品服务

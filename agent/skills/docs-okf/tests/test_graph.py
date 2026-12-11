@@ -550,7 +550,7 @@ class GraphTests(unittest.TestCase):
         graph = build_graph(self.config, scan_documents(self.config), load_world(self.config))
         row = next(item for item in graph.federation if item.entry_type == "dependency")
 
-        self.assertEqual(row.status, "UNVERIFIED")
+        self.assertEqual(row.status, "AMBIGUOUS")
 
     def test_child_is_not_read_by_default(self) -> None:
         current = self._repo("system-current", "system")

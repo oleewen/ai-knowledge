@@ -9,6 +9,8 @@ from urllib.parse import unquote, urlsplit, urlunsplit
 
 from .context import AGENT, Snapshot, contained, resolve, rule_baseline, git_info
 from . import relations, frontmatter
+from .ontology_profile import parse_ontology_profile
+from .ontology_identity import resolve_entity_identity
 
 sys.path.insert(0, str(AGENT / 'skills/docs-okf/scripts'))
 import okf_lib
@@ -57,42 +59,72 @@ def entity_candidate(path, root, meta):
         return False
     if any(p in ('chapters','overview') for p in rel.parts[1:-1]):
         return False
-    return bool(meta.get('id') or meta.get('hierarchy') or meta.get('type') in okf_lib.HIERARCHY_TO_TYPE.values() or re.match(r'^[A-Z]+-',path.stem))
+    ontology = meta.get('ontology')
+    return bool(
+        meta.get('id') or meta.get('full_id') or meta.get('hierarchy')
+        or (isinstance(ontology, dict) and (ontology.get('full_id') or ontology.get('hierarchy')))
+        or meta.get('type') in okf_lib.HIERARCHY_TO_TYPE.values()
+        or re.match(r'^[A-Z]+-',path.stem)
+    )
+
+
+def _profile_meta(profile, layer):
+    return {
+        'ontology': {
+            'schema_version': profile.schema_version,
+            'full_id': profile.full_id,
+            'type': profile.type,
+            'title': profile.title,
+            'description': profile.description,
+            'tags': list(profile.tags),
+            'timestamp': profile.timestamp,
+            'hierarchy': profile.hierarchy,
+        },
+        'schema_version': profile.schema_version,
+        'full_id': profile.full_id,
+        'type': profile.type,
+        'title': profile.title,
+        'description': profile.description,
+        'tags': list(profile.tags),
+        'timestamp': profile.timestamp,
+        'hierarchy': profile.hierarchy,
+        'id': profile.local_id,
+        'perspective': profile.perspective,
+        'layer_scope': layer,
+        'level': profile.level,
+    }
 
 
 def structure(report, path, root, layer, text, selected=True):
-    meta, body = okf_lib.parse_frontmatter(text)
-    if not entity_candidate(path,root,meta):
+    parsed_meta, body = okf_lib.parse_frontmatter(text)
+    if not entity_candidate(path,root,parsed_meta):
         return None
     errors=[]
-    fm=okf_lib.FRONTMATTER_RE.match(text)
+    strict_meta = parsed_meta
+    profile = None
+    fm=frontmatter.FRONTMATTER_RE.match(text)
     if fm:
         try:
-            meta=frontmatter.parse(fm[1])
-        except ValueError as exc:
+            strict_meta=frontmatter.parse(fm[1])
+            profile=parse_ontology_profile(strict_meta, allow_legacy=True)
+        except (ValueError, RuntimeError) as exc:
             errors.append(f'frontmatter YAML: {exc}')
+    profile_values = strict_meta.get('ontology') if isinstance(strict_meta.get('ontology'),dict) else strict_meta
+    meta = _profile_meta(profile, layer) if profile is not None and not profile.legacy else strict_meta
     def fail(msg):
         errors.append(msg)
-    for field in okf_lib.REQUIRED_FRONTMATTER_FIELDS:
-        value = meta.get(field)
-        if field=='tags':
-            if not isinstance(value,list) or not all(isinstance(x,str) for x in value):
-                fail('tags 必须为字符串数组')
-        elif not isinstance(value,str) or not value.strip():
-            fail(f'{field} 必须为非空字符串')
-    # The project's simple YAML profile is intentional; do not silently accept duplicate keys.
-    fm = okf_lib.FRONTMATTER_RE.match(text)
-    if fm:
-        keys = re.findall(r'^([\w-]+):',fm[1],re.M)
-        for key,value in re.findall(r'^([\w-]+):\s*(.*?)\s*$',fm[1],re.M):
-            if key in okf_lib.REQUIRED_FRONTMATTER_FIELDS and key!='tags' and re.fullmatch(r'(?:[-+]?\d+(?:\.\d+)?|true|false|True|False)',value):
-                fail(f'{key} 必须为字符串，数值/布尔标量需显式引用')
-        if len(set(keys))!=len(keys):
-            fail('frontmatter 重复字段')
-    eid=meta.get('id'); hierarchy=meta.get('hierarchy'); perspective=meta.get('perspective')
-    if not isinstance(hierarchy,str) or hierarchy not in okf_lib.HIERARCHY_TO_TYPE:
-        fail('非法 hierarchy')
-    else:
+    eid=(profile.local_id if profile is not None else profile_values.get('id') or profile_values.get('full_id') or path.stem)
+    hierarchy=(profile.hierarchy if profile is not None else profile_values.get('hierarchy'))
+    perspective=(profile.perspective if profile is not None else profile_values.get('perspective'))
+    if profile is None:
+        for field in okf_lib.REQUIRED_FRONTMATTER_FIELDS:
+            value = strict_meta.get(field)
+            if field=='tags':
+                if not isinstance(value,list) or not all(isinstance(x,str) for x in value):
+                    fail('tags 必须为字符串数组')
+            elif not isinstance(value,str) or not value.strip():
+                fail(f'{field} 必须为非空字符串')
+    elif profile.legacy:
         if meta.get('type')!=okf_lib.hierarchy_to_type(hierarchy):
             fail('type 与 hierarchy 不一致')
         if not isinstance(eid,str) or not eid.startswith(hierarchy+'-') or eid!=path.stem:
@@ -101,19 +133,27 @@ def structure(report, path, root, layer, text, selected=True):
             fail('perspective 与 hierarchy/实体树位置不一致')
         if isinstance(eid,str) and okf_lib.hierarchy_first_layer(hierarchy,eid,meta.get('layer_scope'))!=layer:
             fail('实体首次定义层与显式逻辑层不一致')
-    if meta.get('layer_scope')!=layer:
-        fail('layer_scope 与显式逻辑层不一致')
-    tags=meta.get('tags',[])
-    if isinstance(tags,list) and (perspective not in tags or hierarchy not in tags):
-        fail('tags 必须包含 perspective 与 hierarchy')
-    timestamp=meta.get('timestamp')
-    if not isinstance(timestamp,str) or not okf_lib.ISO8601_RE.fullmatch(timestamp):
-        fail('timestamp 必须为 +08:00 ISO8601 字符串')
+        if meta.get('layer_scope')!=layer:
+            fail('layer_scope 与显式逻辑层不一致')
+        tags=meta.get('tags',[])
+        if isinstance(tags,list) and (perspective not in tags or hierarchy not in tags):
+            fail('tags 必须包含 perspective 与 hierarchy')
+        timestamp=meta.get('timestamp')
+        if not isinstance(timestamp,str) or not okf_lib.ISO8601_RE.fullmatch(timestamp):
+            fail('timestamp 必须为 +08:00 ISO8601 字符串')
+        else:
+            try:
+                okf_lib.parse_iso8601(timestamp)
+            except ValueError:
+                fail('timestamp 日期或时间无效')
     else:
-        try:
-            datetime.fromisoformat(timestamp)
-        except ValueError:
-            fail('timestamp 日期或时间无效')
+        if profile.layer_scope != layer:
+            fail(f'实体首次定义层应为 {profile.layer_scope}，当前为 {layer}')
+        if eid != path.stem:
+            fail('full_id 局部身份与文件名不一致')
+        rel_parts=path.relative_to(root).parts
+        if len(rel_parts)<2 or rel_parts[1]!=perspective:
+            fail('perspective 与实体树位置不一致')
     clean=prose_only(body,keep_inline_code=True)
     headings=re.findall(r'^# (.*?)\s*$',clean,re.M)
     if headings != [meta.get('title')]:
@@ -123,14 +163,18 @@ def structure(report, path, root, layer, text, selected=True):
     if not re.search(r'<!-- markdownlint-disable-next-line MD025 -->\r?\n# ',body):
         fail('H1 前缺少 MD025 单行豁免')
     edges,declarations=relations.parse(body,prose_only)
-    record={'id':eid if isinstance(eid,str) and eid else path.stem,'meta':meta,'path':path,'edges':edges,'declarations':declarations,
+    record={'id':eid if isinstance(eid,str) and eid else path.stem,
+            'full_id': profile.full_id if profile is not None and not profile.legacy else None,
+            'profile':profile,'legacy':bool(profile and profile.legacy),
+            'meta':meta,'path':path,'edges':edges,'declarations':declarations,
             'valid':not errors,'selected':selected,'root':root,'layer':layer,'body':body}
     if selected:
         if errors:
             for error in errors:
                 report.add('structure','FAIL',path,'structure.profile',error)
         else:
-            report.add('structure','PASS',path,'structure.profile','九字段、类型映射、显式逻辑层、文件名与三段正文通过')
+            evidence='Profile v2、类型映射、逻辑层、完整身份与三段正文通过' if profile is not None and not profile.legacy else '九字段、类型映射、显式逻辑层、文件名与三段正文通过'
+            report.add('structure','PASS',path,'structure.profile',evidence)
     return record
 
 
@@ -169,12 +213,25 @@ def path_check(report,e,catalog=None):
                 if target_row and target_row['identity_status']!='PASS':
                     report.add('relations','UNVERIFIED',e['path'],'relations.link_identity',target_row['identity_evidence'])
                     continue
-                target_id=target_row.get('full_id') if target_row else target_meta.get('id')
+                target_id=target_row.get('full_id') if target_row else target_meta.get('full_id') or target_meta.get('id')
                 resolved=catalog.resolve(ids[0])[0] if catalog else None
                 if target_id!=ids[0] and (not resolved or resolved['path']!=target):
                     report.add('relations','FAIL',e['path'],'relations.link_identity',f'{ids[0]} 显示身份与目标文件 id 不一致')
             except (OSError,UnicodeError):
                 pass  # Reference read diagnostics are emitted by references().
+    profile=e.get('profile')
+    if profile is not None and not profile.legacy:
+        try:
+            identity=resolve_entity_identity(profile,e['layer'],e['path'].relative_to(e['root']))
+        except (ValueError, RuntimeError) as exc:
+            report.add('structure','UNVERIFIED',e['path'],'structure.layout',str(exc))
+            return
+        if identity.status!='PASS':
+            report.add('structure','UNVERIFIED' if identity.status != 'FAIL' else 'FAIL',
+                       e['path'],'structure.layout',identity.evidence)
+        else:
+            report.add('structure','PASS',e['path'],'structure.layout',identity.evidence)
+        return
     if hierarchy in ('MS','API') and e.get('identity_status')!='PASS':
         return
     if hierarchy=='MS':
@@ -358,7 +415,7 @@ def validate(start, bundle=None, layer=None, files=(), scopes=(), consumers=(), 
             if chosen:
                 selected.append(path)
                 references(report,path,root,text)
-        except (OSError,UnicodeError,ValueError) as exc:
+        except (OSError,UnicodeError,ValueError,RuntimeError) as exc:
             report.add('structure','FAIL',path,'structure.read',str(exc))
     if not selected:
         report.add('context','UNVERIFIED',root,'coverage.empty','没有可校验文件，不代表知识库通过')

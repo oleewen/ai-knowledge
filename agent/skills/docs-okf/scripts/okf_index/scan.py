@@ -21,6 +21,7 @@ from typing import Any, Optional, Tuple
 import yaml
 
 from okf_index.config import IndexConfig
+from okf_lib import hierarchy_first_layer, hierarchy_to_perspective
 
 NINE_FIELDS = (
     "type",
@@ -95,6 +96,34 @@ def parse_frontmatter(raw: str) -> Tuple[dict, str, Optional[str]]:
             data = {}
         if not isinstance(data, dict):
             raise ValueError("frontmatter 顶层必须是映射")
+        ontology = data.get("ontology")
+        if isinstance(ontology, dict):
+            # Profile v2 remains nested on disk; flatten only the compatibility
+            # view consumed by the legacy scanner/index schema.
+            flattened = dict(data)
+            flattened.update(ontology)
+            flattened["ontology"] = ontology
+            full_id = ontology.get("full_id")
+            if isinstance(full_id, str) and full_id:
+                flattened.setdefault("id", full_id.rsplit("/", 1)[-1])
+            hierarchy = ontology.get("hierarchy")
+            perspective = None
+            if isinstance(hierarchy, str):
+                perspective = hierarchy_to_perspective(hierarchy)
+                if perspective:
+                    flattened.setdefault("perspective", perspective)
+                layer = hierarchy_first_layer(hierarchy, full_id if isinstance(full_id, str) else None)
+                if layer:
+                    flattened.setdefault("layer_scope", layer)
+                suffix = hierarchy.rsplit("L", 1)[-1]
+                if hierarchy.startswith("BSD-L") and suffix.isdigit():
+                    flattened.setdefault("level", int(suffix))
+            if "tags" not in flattened or flattened.get("tags") == []:
+                compatibility_tags = [perspective] if perspective else []
+                if isinstance(hierarchy, str):
+                    compatibility_tags.append(hierarchy)
+                flattened["tags"] = compatibility_tags
+            data = flattened
         return data, body, None
     except Exception as exc:  # noqa: BLE001 - every parse failure is a warning
         return {}, raw, "invalid YAML frontmatter: %s" % exc

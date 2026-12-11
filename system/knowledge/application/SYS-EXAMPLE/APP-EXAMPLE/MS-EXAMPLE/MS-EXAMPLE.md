@@ -1,13 +1,13 @@
 ---
-type: Microservice
-title: 示例微服务
-description: 微服务，入口能力簇。
-tags: [application, MS]
-timestamp: "2026-06-21T00:00:00+08:00"
-id: MS-EXAMPLE
-perspective: application
-hierarchy: MS
-layer_scope: system
+ontology:
+  schema_version: 1
+  full_id: "APP-EXAMPLE/MS-EXAMPLE"
+  type: "Microservice"
+  title: "示例微服务"
+  description: "微服务，入口能力簇。"
+  tags: ["application", "MS"]
+  timestamp: "2026-06-21T00:00:00+08:00"
+  hierarchy: "MS"
 ---
 <!-- markdownlint-disable-next-line MD025 -->
 # 示例微服务

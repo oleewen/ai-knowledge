@@ -84,6 +84,15 @@ knowledge/
 - [应用](knowledge/application/README.md)
 - [数据](knowledge/data/README.md)
 - [技术](knowledge/technical/README.md)
+
+### 实体索引
+
+| full_id | 名称 |
+| --- | --- |
+| [APP-EXAMPLE/MS-EXAMPLE/API-EXAMPLE](knowledge/application/MS-EXAMPLE/API-EXAMPLE.md) | 示例 API：创建 |
+| [CMP-EXAMPLE](knowledge/technical/MW-EXAMPLE/CMP-EXAMPLE.md) | 示例组件 |
+| [MW-EXAMPLE](knowledge/technical/MW-EXAMPLE/MW-EXAMPLE.md) | 示例中间件绑定 |
+| [TBL-EXAMPLE](knowledge/data/ENT-EXAMPLE/TBL-EXAMPLE.md) | 示例数据表 |
 <!-- docs-build:entity-index:end -->
 
 ### 3.3 维护边界

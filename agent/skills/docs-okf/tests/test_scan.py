@@ -127,6 +127,39 @@ class ScanTests(unittest.TestCase):
         self.assertEqual(doc.tags, ["application", "API"])
         self.assertEqual(doc.timestamp, "2026-06-21T08:00:00+08:00")
 
+    def _write_v2_ms(self, path: str, tags_line: str) -> None:
+        target = self.doc_root / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(
+            "---\nontology:\n"
+            "  schema_version: 1\n"
+            "  full_id: APP-V2/MS-V2\n"
+            "  type: Microservice\n"
+            "  title: V2 微服务\n"
+            "  description: 示例。\n"
+            f"{tags_line}"
+            '  timestamp: "2026-12-10T00:00:00+08:00"\n'
+            "  hierarchy: MS\n"
+            "---\n# V2 微服务\n",
+            encoding="utf-8",
+        )
+
+    def test_v2_entity_with_omitted_tags_is_entity(self) -> None:
+        path = "knowledge/application/MS-V2/MS-V2.md"
+        self._write_v2_ms(path, "")
+        doc = {item.path: item for item in scan_documents(self.config)}[path]
+        self.assertEqual("entity", doc.kind)
+        self.assertTrue(doc.is_entity)
+        self.assertEqual(["application", "MS"], doc.tags)
+
+    def test_v2_entity_with_empty_tags_is_entity(self) -> None:
+        path = "knowledge/application/MS-EMPTY/MS-EMPTY.md"
+        self._write_v2_ms(path, "  tags: []\n")
+        doc = {item.path: item for item in scan_documents(self.config)}[path]
+        self.assertEqual("entity", doc.kind)
+        self.assertTrue(doc.is_entity)
+        self.assertEqual(["application", "MS"], doc.tags)
+
     def test_doc_concept_classification(self) -> None:
         doc = self.docs["chapter.md"]
         self.assertEqual(doc.kind, "doc-concept")

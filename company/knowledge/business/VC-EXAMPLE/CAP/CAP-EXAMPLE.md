@@ -1,13 +1,13 @@
 ---
-type: Business Capability
-title: 示例业务能力
-description: 演示公司级 CAP；实现 VC；由 BSD-L1 一对一映射。
-tags: [business, CAP]
-timestamp: "2026-09-18T00:00:00+08:00"
-id: CAP-EXAMPLE
-perspective: business
-hierarchy: CAP
-layer_scope: company
+ontology:
+  schema_version: 1
+  full_id: "CAP-EXAMPLE"
+  type: "Business Capability"
+  title: "示例业务能力"
+  description: "演示公司级 CAP；实现 VC；由 BSD-L1 一对一映射。"
+  tags: ["business", "CAP"]
+  timestamp: "2026-09-18T00:00:00+08:00"
+  hierarchy: "CAP"
 ---
 <!-- markdownlint-disable-next-line MD025 -->
 # 示例业务能力
