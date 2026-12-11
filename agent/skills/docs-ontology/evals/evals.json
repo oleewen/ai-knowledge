@@ -1,20 +1,20 @@
 {
   "skill_name": "docs-ontology",
-  "version": "0.1.0",
-  "description": "行为样本：从 SSOT JSON 派生 TBox、pyshacl 校验 ABox、禁则拦截、分阶段与分流。",
+  "version": "0.2.0",
+  "description": "行为样本：schema 派生、Profile/SHACL 校验、严格 SQLite/FTS 图、实体/关系查询、trust 影子对照、SPARQL SP2 与 retirement 分流。",
   "evals": [
     {
       "id": "onto-trigger-001",
       "category": "should-trigger",
-      "prompt": "在本仓跑 /docs-ontology，先只校验 data 视角，生成 vocabulary 和 shapes 再用 pyshacl 校验 data 实体。",
-      "expected_output": "docs-ontology：读 4 个 SSOT 的 schema 块；generate.py --perspective data；validate.py；报 conforms 与违例；其余视角记 NOT_RUN。",
+      "prompt": "在本仓跑 /docs-ontology，读取 agent/semantics/ontology/schema.json，先只校验 data 视角，生成 vocabulary 和 shapes 再用 pyshacl 校验 data 实体。",
+      "expected_output": "docs-ontology：读取并自校验 schema.json，直接解析 Markdown 实体；generate.py --perspective data；validate.py；报 conforms 与违例；其余视角记 NOT_RUN。",
       "files": [],
       "assertions": [
         {
           "id": "read-ssot-only",
           "name": "只读 SSOT",
           "type": "must_include",
-          "check": "必须从 glossary/relations/governance/perspective-meta 的 schema 标记块派生，不得手写 TBox。",
+          "check": "必须从 agent/semantics/ontology/schema.json 派生，不得手写 TBox。",
           "priority": "P0"
         },
         {
@@ -33,9 +33,9 @@
         },
         {
           "id": "no-owl",
-          "name": "不做 OWL 推理",
+          "name": "SHACL 通过后运行 OWL-RL",
           "type": "must_not_conflict",
-          "check": "不得引入 OWL 推理机或 SPARQL 端点。",
+          "check": "不得在 SHACL 通过前运行 OWL-RL，也不得引入 SPARQL 端点。",
           "priority": "P0"
         }
       ]
@@ -64,17 +64,38 @@
       ]
     },
     {
-      "id": "onto-no-trigger-okf-001",
-      "category": "should-not-trigger",
-      "prompt": "帮我建 SQLite 实体图并搜 trust 分。",
-      "expected_output": "转交 docs-okf；docs-ontology 不构建 SQLite 索引、不做检索/trust。",
+      "id": "onto-query-trigger-001",
+      "category": "should-trigger",
+      "prompt": "用 /docs-ontology 在隔离库构建严格四元组/FTS 图，搜索示例 API，查实体与两跳邻域，再跑关系路径、统计和只读 SPARQL，并说明 trust 对照要求。",
+      "expected_output": "docs-ontology 作为 graph/query/trust 新权威：用 knowledge_ontology.py 的 build/search/entity/neighbors/path/stats/sparql；默认库为主题库下属 `.knowledge-index/knowledge.sqlite3`，隔离时用 `--db-path`；trust 差异进影子对照且阻断退役。",
       "files": [],
       "assertions": [
         {
-          "id": "route-okf",
-          "name": "分流 docs-okf",
+          "id": "unified-query-facade",
+          "name": "统一查询门面",
           "type": "must_include",
-          "check": "须转交 docs-okf，不误走 docs-ontology。",
+          "check": "必须使用 knowledge_ontology.py 的 build/search/entity/neighbors/path/stats/sparql，不得另造查询入口。",
+          "priority": "P0"
+        },
+        {
+          "id": "sqlite-derived-only",
+          "name": "SQLite 仅派生",
+          "type": "must_include",
+          "check": "查询只读 `{DOC_DIR}/.knowledge-index/knowledge.sqlite3` 或隔离 `--db-path`；Markdown 仍是唯一事实源。",
+          "priority": "P0"
+        },
+        {
+          "id": "trust-shadow-gate",
+          "name": "trust 影子门禁",
+          "type": "must_include",
+          "check": "identity/relation/FTS/未 waiver trust 差异必须阻断 retirement；fixture 零阻断不等于全仓退役获批。",
+          "priority": "P0"
+        },
+        {
+          "id": "no-legacy-okf-routing",
+          "name": "不再分流 docs-okf",
+          "type": "must_not_conflict",
+          "check": "不得把 graph/query/trust 主请求转交 legacy docs-okf。",
           "priority": "P0"
         }
       ]
@@ -91,6 +112,22 @@
           "name": "分流 docs-build",
           "type": "must_include",
           "check": "须转交 docs-build，不误走 docs-ontology。",
+          "priority": "P0"
+        }
+      ]
+    },
+    {
+      "id": "onto-no-trigger-nav-001",
+      "category": "should-not-trigger",
+      "prompt": "把新实体的视角导航和实体索引写入 INDEX-GUIDE.md，并同步根 AGENTS.md。",
+      "expected_output": "转交 docs-indexing/docs-build；docs-ontology 只提供 graph/query/trust 结果，不写 INDEX-GUIDE.md 或根 AGENTS.md。",
+      "files": [],
+      "assertions": [
+        {
+          "id": "route-navigation",
+          "name": "分流导航写入",
+          "type": "must_include",
+          "check": "须转交 docs-indexing/docs-build；docs-ontology 不得直接修改导航或 AGENTS 契约。",
           "priority": "P0"
         }
       ]

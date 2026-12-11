@@ -1,0 +1,135 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "plan",
+    "captured_at",
+    "decision",
+    "phase_5_deletion_authorized",
+    "consumer_todos",
+    "shadow"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "plan": {
+      "type": "string",
+      "const": "2026-12-10-ontology-ssot-v2"
+    },
+    "captured_at": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "decision": {
+      "type": "string",
+      "const": "BLOCKED"
+    },
+    "phase_5_deletion_authorized": {
+      "type": "boolean",
+      "const": false
+    },
+    "consumer_todos": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "gate",
+        "status",
+        "closure_evidence",
+        "repositories"
+      ],
+      "properties": {
+        "gate": {
+          "type": "string",
+          "const": "blocked_by_consumer_todos"
+        },
+        "status": {
+          "type": "string",
+          "const": "BLOCKED"
+        },
+        "closure_evidence": {
+          "type": "array",
+          "maxItems": 0
+        },
+        "repositories": {
+          "type": "array",
+          "minItems": 8,
+          "maxItems": 8,
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "root",
+              "status",
+              "contains",
+              "closure_evidence"
+            ],
+            "properties": {
+              "root": {
+                "type": "string",
+                "enum": [
+                  "zto-docs",
+                  "policy-charge-docs",
+                  "policy-docs",
+                  "policy-rebate-docs",
+                  "policy-rebate-estimate",
+                  "policy-spec",
+                  "policy-vas",
+                  "policy-vas-docs"
+                ]
+              },
+              "status": {
+                "type": "string",
+                "const": "BLOCKED"
+              },
+              "contains": {
+                "type": "string",
+                "const": "未授权执行"
+              },
+              "closure_evidence": {
+                "type": "array",
+                "maxItems": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    "shadow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "gate",
+        "status",
+        "full_repository_report",
+        "approved",
+        "closure_evidence"
+      ],
+      "properties": {
+        "gate": {
+          "type": "string",
+          "const": "shadow_blocking_differences"
+        },
+        "status": {
+          "type": "string",
+          "const": "BLOCKED"
+        },
+        "full_repository_report": {
+          "type": "null"
+        },
+        "approved": {
+          "type": "boolean",
+          "const": false
+        },
+        "closure_evidence": {
+          "type": "array",
+          "maxItems": 0
+        }
+      }
+    }
+  }
+}
