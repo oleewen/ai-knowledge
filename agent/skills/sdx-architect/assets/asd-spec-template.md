@@ -1,12 +1,14 @@
 ---
-id: "FUNCTION-{IDEA-ID}-{N}-{APP}-{MS}"
-title: "{APP} MVP-{N} 功能规约"
+id: "spec-asd-{IDEA-ID}-{N}-{app-name}"
+title: "{app-name} MVP-{N} 概设需求规约"
 version: "1.0.0"
 status: "draft"
 created: "{YYYY-MM-DD}"
 updated: "{YYYY-MM-DD}"
 parent: "ASD-{IDEA-ID}-{N}"
-refs: ["../PRD-{IDEA-ID}-{N}.md"]
+refs:
+  - "{PRD-PATH}"
+  - "{ASD-PATH}"
 scope:
   fr: ["FR-{n}"]
   uc: ["UC-{n}"]
@@ -14,24 +16,24 @@ scope:
   ex: ["EX-{n}"]
 ---
 
-# {IDEA-ID} {APP} MVP-{N} 功能规约
+# {IDEA-ID} {app-name} MVP-{N} 概设需求规约
 
-> 功能规约描述 MVP 内单个 APP/MS 的业务契约；实现详设由应用库 `DSD-*.md` 承载。保存到 `{DOC_DIR}/requirements/REQUIREMENT-{IDEA-ID}/MVP-{N}/specs/FUNCTION-{IDEA-ID}-{N}-{APP}-{MS}.md`，`id` 同文件名；`{APP}` / `{MS}` 为无连字符单段 slug，须在本文 §6 标注来源实体 ID。
+> 概设描述业务契约；实现详设由应用库 `DSD-*.md` 承载。保存到 `{DOC_DIR}/specs/spec-asd-{IDEA-ID}-{N}-{app-name}.md`，`id` 同文件名。
 
-## 1. 功能范围
+## 1. 需求规约范围
 
-- 应用：{APP}（来源实体 ID 见 §6）
+- 应用：{app-name}
 - 能力：能力示例
 - 覆盖：FR/UC/BR/EX（按需列出）
 - SSOT：PRD/ASD 路径（按需列出）
 
-## 2. 业务术语与概念
+## 2. 业务术语概念
 
 - 示例概念：{示例概念}
 - 示例字段：{示例字段}
 - 示例口径：{示例口径}
 
-## 3. 功能条目（FR）
+## 3. 需求条目（FR）
 
 - FR-001：{示例FR}
 - FR-002：{示例FR}
@@ -41,7 +43,7 @@ scope:
 - UC-001：{示例UC}
 - UC-002：{示例UC}
 
-## 5. 接口契约
+## 5. 接口定义
 
 ### 示例接口
 
@@ -60,5 +62,3 @@ scope:
 ## 6. 元数据
 
 元数据只在文首 frontmatter 维护；`parent` 指向同链 ASD，`refs` 填已核实来源，`scope` 与正文 ID 一致。未涉及的条目使用空数组，不另造编号。
-
-`{APP}` / `{MS}` 的来源实体 ID 记入本文元数据；文件名只承载无连字符 slug 短形。

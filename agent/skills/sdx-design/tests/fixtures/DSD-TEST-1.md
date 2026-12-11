@@ -7,7 +7,8 @@ created: "2026-10-22"
 updated: "2026-10-22"
 author: "architect"
 reviewers: []
-parent: "FUNCTION-TEST-1-appx-msx"
+parent: "PRD-TEST-1"
+architecture_ref: "ASD-TEST-1"
 mvp_phase: "MVP-1"
 ---
 

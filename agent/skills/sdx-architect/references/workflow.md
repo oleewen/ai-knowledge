@@ -12,7 +12,7 @@
 | PRD、`IDEA-ID`、`N` | 同一条已共识需求链；不能从主题臆造 ID 或用未确认基线替代 PRD |
 | 标题、起始段、范围 | 新建默认从 §1 开始；续写以用户指定段为准 |
 | `depth` | `quick` 补指定段；`standard` 默认；`deep` 加深方案取舍，均不越入 DSD |
-| `FUNCTION-*` | 按需生成功能规约；仅需要摘要时不创建独立文件 |
+| `spec-asd-*` | 按需生成；仅需要摘要时不创建独立规约 |
 
 最小可写条件：类型允许、PRD 可读取并对齐、当前段范围明确、目标可写。必要输入缺失时先补齐，不创建替代业务事实。
 
@@ -27,9 +27,9 @@
 | 产物 | 路径 |
 | --- | --- |
 | ASD | `{DOC_DIR}/requirements/REQUIREMENT-{IDEA-ID}/MVP-{N}/ASD-{IDEA-ID}-{N}.md` |
-| 可选功能规约 | `{DOC_DIR}/requirements/REQUIREMENT-{IDEA-ID}/MVP-{N}/specs/FUNCTION-{IDEA-ID}-{N}-{APP}-{MS}.md` |
+| 可选概设规约 | `{DOC_DIR}/specs/spec-asd-{IDEA-ID}-{N}-{app-name}.md` |
 
-`{APP}` / `{MS}` 使用无连字符单段 slug（`A-Za-z0-9_`），并在功能规约 §6 标注来源实体 ID。从上述 ASD 位置引用功能规约，使用 `specs/FUNCTION-…md`（同在 `MVP-{N}/` 下）；不要写成 `../specs/` 或 `../../../specs/`。实际输出布局不同则按真实位置计算相对链接。应用侧由 [sdx-design](../../sdx-design/references/central-spec-source.md) 只读消费中央规约；本流程不下发副本或操作目标仓 Git。
+`{app-name}` 使用 `a-z0-9._-`，与 `knowledge-links.yaml` 对齐。从上述 ASD 位置引用概设规约，使用 `../../../specs/spec-asd-…md`；不要写成同级 `./specs/`。实际输出布局不同则按真实位置计算相对链接。应用侧由 [sdx-design](../../sdx-design/references/central-spec-source.md) 只读消费中央规约；本流程不下发副本或操作目标仓 Git。
 
 ## Section Cycle（指针）
 

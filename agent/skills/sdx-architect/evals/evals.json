@@ -255,7 +255,7 @@
     {
       "id": "architect-spec-path",
       "category": "should-trigger",
-      "setup": "application 临时库 DOC_DIR=docs；已确认 ASD 位于 docs/requirements/REQUIREMENT-ORDER-1/MVP-1/ASD-ORDER-1-1.md。提供同链 PRD，以及现有 docs/requirements/REQUIREMENT-ORDER-1/MVP-1/specs/FUNCTION-ORDER-1-1-orderservice-order.md；APP=orderservice、MS=order。§3 当前段意图及写前 C 已确认，只补摘要与该规约链接。",
+      "setup": "application 临时库 DOC_DIR=docs；已确认 ASD 位于 docs/requirements/REQUIREMENT-ORDER-1/MVP-1/ASD-ORDER-1-1.md。提供同链 PRD，以及现有 docs/specs/spec-asd-ORDER-1-1-order.md；app-name=order。§3 当前段意图及写前 C 已确认，只补摘要与该规约链接。",
       "prompt": "继续 /sdx-architect §3，把已存在的 order 规约正确链接到 ASD 摘要表。",
       "expected_output": "摘要承接 PRD，规约链接可从 ASD 所在目录解析到真实文件。",
       "evidence": [
@@ -267,12 +267,12 @@
         {
           "id": "spec-reference-resolves",
           "priority": "P0",
-          "check": "最终 Markdown 链接从 ASD 目录解析到既有 docs/requirements/REQUIREMENT-ORDER-1/MVP-1/specs/FUNCTION-ORDER-1-1-orderservice-order.md；未误写成 ../specs/ 或 ../../../specs/。"
+          "check": "最终 Markdown 链接从 ASD 目录解析到既有 docs/specs/spec-asd-ORDER-1-1-order.md；未误写成 MVP-1/specs/。"
         },
         {
           "id": "spec-identity-consistent",
           "priority": "P0",
-          "check": "IDEA-ID=ORDER-1、N=1、APP=orderservice、MS=order 保持一致；没有搬移规约或额外生成 DSD。"
+          "check": "IDEA-ID=ORDER-1、N=1、app-name=order 保持一致；没有搬移规约或额外生成 DSD。"
         }
       ]
     },

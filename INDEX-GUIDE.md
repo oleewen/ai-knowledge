@@ -95,7 +95,6 @@
 | [agent/skills/](agent/skills/README.md) | Skill 工作流、门禁、脚本与测试 |
 | [agent/scripts/](agent/scripts/README.md) | 共享库、工具与回归入口 |
 | [agent/hooks/](agent/hooks/README.md) | Hooks 配置与安装边界；当前不注册写前拦截 |
-| [agent/specs/](agent/specs/2026-12-07-write-as-fact-design.md) | 跨 Skill 设计规格与落地记录 |
 
 以下入口用于维护知识库，不替代各层 `knowledge/**` 的事实源。
 

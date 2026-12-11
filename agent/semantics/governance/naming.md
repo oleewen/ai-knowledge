@@ -52,9 +52,7 @@
 
 需求链统一标识：格式 `*-{YYMMDD}-{主题slug}` 中的 `{YYMMDD}-{主题slug}` 段。
 
-各阶段类型前缀示例：`SOLUTION` / `ANALYSIS` / `REQUIREMENT`（目录）/ `PRD` / `ASD` / `FUNCTION` / `DSD` / `TDD` 等。阶段目录落点见 [layouts/knowledge/tree.md](../../layouts/knowledge/tree.md)。
-
-功能规约文件名 `FUNCTION-{IDEA-ID}-{N}-{APP}-{MS}.md`，落点 `{DOC_DIR}/requirements/REQUIREMENT-{IDEA-ID}/MVP-{N}/specs/`；`{APP}` / `{MS}` 为无连字符单段 slug，须在文档内标注来源实体 ID。反解规则自右向左：末两段为 `{APP}`、`{MS}`，其前紧邻的纯数字段为 `N`，其余为 `{IDEA-ID}`（`IDEA-ID` 可含连字符与数字）。
+各阶段类型前缀示例：`SOLUTION` / `ANALYSIS` / `REQUIREMENT`（目录）/ `PRD` / `ASD` / `DSD` / `TDD` 等。阶段目录落点见 [layouts/knowledge/tree.md](../../layouts/knowledge/tree.md)。
 
 ---
 

@@ -131,7 +131,7 @@ flowchart LR
 | 步骤 | 动作 | 产出 |
 | --- | --- | --- |
 | 1 | 先满足 Agent 前置，再 `/docs-install` 安装应用库，随后 `/docs-link`（系统→应用） | 应用 `/docs` + `application-slots` |
-| 2 | `/docs-indexing` + `/docs-agent` 后，按 [只读消费契约](agent/skills/sdx-design/references/central-spec-source.md) 定位并确认中央 ASD/FUNCTION（功能规约落 `{DOC_DIR}/requirements/REQUIREMENT-{IDEA-ID}/MVP-{N}/specs/`） | HTTP 来源链接与确认内容基线 |
+| 2 | `/docs-indexing` + `/docs-agent` 后，按 [只读消费契约](agent/skills/sdx-design/references/central-spec-source.md) 定位并确认中央 ASD/spec-asd | HTTP 来源链接与确认内容基线 |
 | 3 | 规约详细设计链路：`/sdx-design` → `/sdx-test` | `DSD`、`TDD` |
 | 4 | 使用当前工程已安装并确认的实现工作流 | 代码实现 + 规格归档 |
 | 5 | `/docs-build`（按需） | 本层实体、视角 README、INDEX 实体导航 |
@@ -203,7 +203,7 @@ flowchart LR
             SC["公司：/sdx-domains"]
             SS["解决方案：/sdx-solution"]
             SY["系统：analysis → feature → prd → architect"]
-            S1["系统 ASD/FUNCTION<br/>供应用只读引用"]
+            S1["系统 ASD/spec-asd<br/>供应用只读引用"]
 
             S0 --> SC
             S0 --> SS

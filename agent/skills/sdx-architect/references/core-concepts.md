@@ -11,9 +11,9 @@
 | `id` | `ASD-{IDEA-ID}-{N}`，与文件名一致 |
 | `parent` | `PRD-{IDEA-ID}-{N}` |
 | `mvp_phase` | `MVP-{N}`，与目录及 PRD 阶段一致 |
-| 可选功能规约 | `{DOC_DIR}/requirements/REQUIREMENT-{IDEA-ID}/MVP-{N}/specs/FUNCTION-{IDEA-ID}-{N}-{APP}-{MS}.md` |
+| 可选概设规约 | `{DOC_DIR}/specs/spec-asd-{IDEA-ID}-{N}-{app-name}.md` |
 
-`N` 为正整数。`{APP}` / `{MS}` 使用无连字符单段 slug；反解规则见 [命名规范](../../../semantics/governance/naming.md)。从 ASD 引用功能规约用 `specs/…`（同在 `MVP-{N}/` 下）；不要写成 `../specs/` 或 `../../../specs/`。
+`N` 为正整数。`{app-name}` 使用 `a-z0-9._-`，与 `knowledge-links.yaml` 对齐。从 ASD 引用概设规约用 `../../../specs/…`；不要写成同级 `./specs/`。
 
 ## KNOWLEDGE_TYPE 与 ASD / DSD
 
@@ -21,7 +21,7 @@
 
 | `KNOWLEDGE_TYPE` | ASD | DSD / 落地 |
 | --- | --- | --- |
-| `application` 或未设置 | `§1-§3` 完整 | 应用库 `DSD-*.md`；可选功能规约见上表 |
+| `application` 或未设置 | `§1-§3` 完整 | 应用库 `DSD-*.md`；可选概设规约见上表 |
 | `system` | `§1-§3` 联邦概要 | 本库不落 DSD；详设 → 应用库 `/sdx-design` |
 | `solution` | 本层不写 ASD | 方案用 `sdx-solution`；ASD/PRD 落实际系统库 |
 | `company` | 本层不写 ASD | 域架构用 `sdx-domains`；不直拆系统 PRD |

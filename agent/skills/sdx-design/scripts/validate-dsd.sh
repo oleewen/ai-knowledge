@@ -152,10 +152,6 @@ validate_file() {
         sub(/:.*/, "", key)
         raw = substr(line, length(key) + 2)
         reviewer_block = 0
-        if (key == "architecture_ref") {
-          fail("architecture_ref 已废弃：请删除该字段，改用 parent 指向 FUNCTION-{IDEA-ID}-{N}-{APP}-{MS}")
-          return
-        }
         if (!required[key]) return
         if (++seen[key] > 1) fail("frontmatter 字段重复: " key)
         if (key == "reviewers") {
@@ -245,7 +241,7 @@ validate_file() {
     }
     BEGIN {
       single_quote = sprintf("%c", 39)
-      split("id title version status created updated author reviewers parent mvp_phase", fields, " ")
+      split("id title version status created updated author reviewers parent architecture_ref mvp_phase", fields, " ")
       for (i in fields) required[fields[i]] = 1
       expected_id = filename
       sub(/\.md$/, "", expected_id)
@@ -268,7 +264,7 @@ validate_file() {
     }
     END {
       if (!closed_frontmatter) fail("frontmatter 未闭合或不存在")
-      for (i = 1; i <= 10; i++) {
+      for (i = 1; i <= 11; i++) {
         key = fields[i]
         if (!seen[key]) fail("缺少 frontmatter 字段: " key)
       }
@@ -279,14 +275,10 @@ validate_file() {
       phase = expected_id
       sub(/^.*-/, "", phase)
       if (values["mvp_phase"] != "MVP-" phase) fail("mvp_phase 应为 MVP-" phase)
-      parent = reference_id(values["parent"])
-      function_prefix = "FUNCTION-" suffix "-"
-      if (index(parent, function_prefix) != 1) fail("parent 应为 FUNCTION-" suffix "-{APP}-{MS}")
-      rest = substr(parent, length(function_prefix) + 1)
-      if (split(rest, parent_parts, "-") != 2) fail("parent 应为 FUNCTION-" suffix "-{APP}-{MS}")
-      for (p = 1; p <= 2; p++) {
-        if (parent_parts[p] !~ /^[A-Za-z0-9_]+$/) fail("parent 的 {APP} 与 {MS} 为无连字符单段 slug")
-      }
+      if (reference_id(values["parent"]) != "PRD-" suffix) fail("parent 应引用 PRD-" suffix)
+      architecture = reference_id(values["architecture_ref"])
+      spec_prefix = "spec-asd-" suffix "-"
+      if (architecture != "ASD-" suffix && !(index(architecture, spec_prefix) == 1 && length(architecture) > length(spec_prefix))) fail("architecture_ref 应引用 ASD-" suffix " 或 spec-asd-" suffix "-{APP-NAME}")
       require_heading(2, "1. 设计概述")
       require_heading(2, "2. 详细设计")
       require_heading(2, "3. 附录")

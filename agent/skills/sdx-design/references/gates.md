@@ -11,7 +11,7 @@ DSD §1–§3 中一个章节、子章节，或 §2 内单个 API、DDL/TBL、LO
 在公共六项清单中补充：
 
 - `IDEA-ID`、MVP、`depth` 与当前段类型。
-- PRD/FR 与 ASD/FUNCTION 的具体对齐点；缺失基线及影响。
+- PRD/FR 与 ASD/spec-asd 的具体对齐点；缺失基线及影响。
 - 若存在多条真实实现路径，列出待决策的取舍。
 
 ## 停顿与重开

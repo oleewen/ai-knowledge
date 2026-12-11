@@ -15,7 +15,7 @@ knowledge（实体 SSOT；本层首次：API / TBL / MW / CMP）
     │       （distill 不写本库 overview）
     │
 analysis ──→ features ──→ requirements
-    └──────────────┴──────────────┴──→ 规约：{DOC_DIR}/requirements/REQUIREMENT-{IDEA-ID}/MVP-{N}/specs/
+    └──────────────┴──────────────┴──→ 规约：需求包 specs/ 或 knowledge/application/
 ```
 
 **落地顺序**：补 knowledge ID → 写 analysis / features → 建 requirements（`IDEA-ID` 对齐）。

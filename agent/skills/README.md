@@ -40,8 +40,8 @@
 | 需求交付 | `/sdx-analysis` | 系统/应用 `{DOC_DIR}/analysis/ANALYSIS-*.md`（七章需求分析） |
 | 需求交付 | `/sdx-feature` | 系统/应用 `{DOC_DIR}/features/FEATURE-*.md`（六章功能特性） |
 | 需求交付 | `/sdx-prd` | 基于已共识 FEATURE 当前 MVP → `PRD-*.md` |
-| 需求交付 | `/sdx-architect` | 基于 PRD → `ASD-*.md`（§1–§3）；可选 `FUNCTION-*.md` 功能规约 |
-| 需求交付 | `/sdx-design` | 基于 PRD + ASD/FUNCTION → `DSD-*.md`（实现在 §2）；上游 FUNCTION 落 `{DOC_DIR}/requirements/REQUIREMENT-{IDEA-ID}/MVP-{N}/specs/` |
+| 需求交付 | `/sdx-architect` | 基于 PRD → `ASD-*.md`（§1–§3）；可选 `spec-asd-*.md` |
+| 需求交付 | `/sdx-design` | 基于 PRD + ASD/spec-asd → `DSD-*.md`（实现在 §2）；上游可含 `{DOC_DIR}/specs/spec-asd-*.md` |
 | 需求交付 | `/sdx-test` | 基于 PRD + DSD/ASD → `TDD-*.md`（策略/用例/数据/环境；不产出自动化代码） |
 | 联邦协作 | `/docs-link` | `--link`/`--unlink` 登记；`--check` 全量或单项只读检查；`--repair --target` 单槽位修复；真写先预览，详见 [SKILL.md](docs-link/SKILL.md)；轻流程 |
 

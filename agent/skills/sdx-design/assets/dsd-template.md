@@ -7,7 +7,8 @@ created: "{YYYY-MM-DD}"
 updated: "{YYYY-MM-DD}"
 author: "architect"
 reviewers: []
-parent: "FUNCTION-{IDEA-ID}-{N}-{APP}-{MS}"
+parent: "PRD-{IDEA-ID}-{N}"
+architecture_ref: "{主 ASD/spec-asd 的 Git HTTP 文件链接}"
 mvp_phase: "MVP-{N}"
 tags: ["DSD"]
 ---
@@ -15,7 +16,7 @@ tags: ["DSD"]
 # {详细设计说明书（DSD）标题}
 
 <!-- 生成时替换占位和示例，移除此类编写提示。保留 §1–§3 与固定小节；不适用项说明原因。
-§1 与 ASD §1 保持可追溯一致；FUNCTION 依其 §1–§2 与 refs 承接，不编造 ASD。
+§1 与 ASD §1 保持可追溯一致；仅有 spec-asd 时承接其 §1–§2 与 refs，不编造 ASD。
 所有实现级契约及追溯在 §2 维护。链接按本输出文件的位置生成，不复制技能目录内相对链接。
 图、DDL 和伪代码按已确认技术栈填写；未确认设计标待澄清。 -->
 
@@ -31,7 +32,7 @@ tags: ["DSD"]
 
 - 关联需求分析：{ANALYSIS 的真实路径；缺失则说明影响}
 - 关联产品需求：{PRD 的真实路径}
-- 功能规约：{FUNCTION 的 Git HTTP 文件链接与章节}
+- 架构设计说明书 / 概要需求规约：{ASD 和/或 spec-asd 的 Git HTTP 文件链接与章节}
 - MVP 阶段：MVP-{N}
 - 本次设计目标：{目标与范围；若摘要承接 ASD，说明差异}
 
@@ -59,7 +60,7 @@ tags: ["DSD"]
 
 ## 2. 详细设计
 
-<!-- 每个条目在本节就近指回 PRD 的 US/FR 和 ASD §3 对应行或 FUNCTION 条目。
+<!-- 每个条目在本节就近指回 PRD 的 US/FR 和 ASD §3 对应行或 spec-asd 条目。
 下列编号是模板起点；修改已有文档时保留现有编号，新条目按序分配。 -->
 
 ### 2.1 应用架构设计
@@ -73,7 +74,7 @@ tags: ["DSD"]
 #### API-001：{API名称}
 
 - 能力描述：{调用方、能力与结果}
-- 追溯：{PRD US/FR；ASD §3 或 FUNCTION 对应条目}
+- 追溯：{PRD US/FR；ASD §3 或 spec-asd 对应条目}
 
 **API签名**：{协议、方法、路径或操作名}
 
@@ -111,7 +112,7 @@ tags: ["DSD"]
 
 #### LOGIC-001：{逻辑名称}
 
-- 追溯：{PRD US/FR；ASD §3 或 FUNCTION；相关 API/TBL}
+- 追溯：{PRD US/FR；ASD §3 或 spec-asd；相关 API/TBL}
 - 规则与边界：{前置条件、业务规则、成功与失败结果}
 
 **流程图**：
@@ -132,7 +133,7 @@ tags: ["DSD"]
 
 ##### TBL-001：{表名}
 
-- 追溯：{PRD FR；ASD §3 或 FUNCTION；相关 LOGIC}
+- 追溯：{PRD FR；ASD §3 或 spec-asd；相关 LOGIC}
 - 数据职责：{主键、关键约束、审计字段与生命周期}
 
 ```sql
@@ -182,5 +183,5 @@ tags: ["DSD"]
 
 - [ ] **结构与占位**：§1–§3 和固定小节齐全；占位已替换，不适用项有原因，图可渲染。
 - [ ] **§1 设计概述**：上游与 MVP 同链，约束及 DD 可追溯；摘要差异、基线缺口已说明。
-- [ ] **§2 详细设计**：API/LOGIC/TBL/非功能契约完整并就近追溯 PRD 与 ASD/FUNCTION；未另建详设正文。
-- [ ] **§3 与元数据**：变更历史可追溯；id、parent、mvp_phase 与实际文档一致；§1.1 基线链接与摘要已记录。
+- [ ] **§2 详细设计**：API/LOGIC/TBL/非功能契约完整并就近追溯 PRD 与 ASD/spec-asd；未另建详设正文。
+- [ ] **§3 与元数据**：变更历史可追溯；id、parent、architecture_ref、mvp_phase 与实际文档一致。

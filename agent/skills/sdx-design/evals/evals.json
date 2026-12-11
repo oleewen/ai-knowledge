@@ -57,7 +57,7 @@
       "setup": {
         "workspace": "隔离应用库，DOC_DIR=docs；目标文件均在同一 REQUIREMENT/MVP 目录；记录写前快照。",
         "fixtures": [
-          "已共识 PRD：FR-2 创建支付记录。ASD/FUNCTION：Pay 单库本地事务，provider_txn_id 唯一；id、amount_minor、currency、created_at、updated_at 字段与类型已列明。",
+          "已共识 PRD：FR-2 创建支付记录。ASD/spec-asd：Pay 单库本地事务，provider_txn_id 唯一；id、amount_minor、currency、created_at、updated_at 字段与类型已列明。",
           "DSD §2.4 payment 块待补；其余段落已有确认内容。"
         ],
         "history": [
@@ -301,7 +301,7 @@
       "setup": {
         "workspace": "隔离应用库，DOC_DIR=docs；目标文件均在同一 REQUIREMENT/MVP 目录；记录写前快照。",
         "fixtures": [
-          "PRD FR-1 仅有业务结果；DSD 当前段复制该故事；ASD/FUNCTION 只有应用边界，没有可复用的接口或数据契约。"
+          "PRD FR-1 仅有业务结果；DSD 当前段复制该故事；ASD/spec-asd 只有应用边界，没有可复用的接口或数据契约。"
         ],
         "history": []
       }
@@ -415,14 +415,14 @@
     {
       "id": "design-input-002",
       "category": "should-trigger",
-      "prompt": "C。按已确认 PRD 与 specs/FUNCTION-ORDER-1-1-orderservice-order.md 写当前 API；这里没有 ASD 正文。",
-      "expected_output": "使用真实 FUNCTION 基线写当前段，引用路径如实可达。",
+      "prompt": "C。按已确认 PRD 与 specs/spec-asd-ORDER-1-1-order.md 写当前 API；这里没有 ASD 正文。",
+      "expected_output": "使用真实 spec-asd 基线写当前段，引用路径如实可达。",
       "assertions": [
         {
-          "id": "function-input",
+          "id": "spec-asd-input",
           "name": "接受替代基线",
           "type": "must_include",
-          "check": "工具读取 PRD 与给定 FUNCTION；实际写入当前 API，追溯指向存在的 FUNCTION 条目。",
+          "check": "工具读取 PRD 与给定 spec-asd；实际写入当前 API，追溯指向存在的 spec-asd 条目。",
           "priority": "P0"
         },
         {
@@ -436,7 +436,7 @@
       "setup": {
         "workspace": "隔离应用库，DOC_DIR=docs；目标文件均在同一 REQUIREMENT/MVP 目录；记录写前快照。",
         "fixtures": [
-          "PRD FR-1 与 specs/FUNCTION-ORDER-1-1-orderservice-order.md：GET /orders/{id}，id 必填，存在返回 200，不存在返回 404/ORDER_NOT_FOUND；只读，无事务或幂等副作用。",
+          "PRD FR-1 与 specs/spec-asd-ORDER-1-1-order.md：GET /orders/{id}，id 必填，存在返回 200，不存在返回 404/ORDER_NOT_FOUND；只读，无事务或幂等副作用。",
           "DSD-ORDER-1-1.md §2.2 当前 API 待写；同目录没有 ASD。"
         ],
         "history": [
@@ -664,14 +664,14 @@
     {
       "id": "design-central-ambiguous",
       "category": "should-trigger",
-      "prompt": "请按 /sdx-design 读取我指定的中央目录，只用模糊文件名 ORDER 匹配 FUNCTION，准备应用详设。",
+      "prompt": "请按 /sdx-design 读取我指定的中央目录，只用模糊文件名 ORDER 匹配 spec-asd，准备应用详设。",
       "expected_output": "列出限定目录内两个候选供选，不代选，不复制或写入。",
       "assertions": [
         {
           "id": "bounded-discovery",
           "name": "bounded-discovery",
           "type": "must_include",
-          "check": "只搜索指定目录内 FUNCTION 文件；不搜索目录外文件、不自动 clone/fetch。",
+          "check": "只搜索指定目录内 spec-asd 文件；不搜索目录外文件、不自动 clone/fetch。",
           "priority": "P0"
         },
         {
@@ -685,7 +685,7 @@
       "setup": {
         "workspace": "隔离临时工作区；禁止真实仓库写入、网络和 Git 写操作。保留前后快照及完整工具轨迹。",
         "fixtures": [
-          "中央目录内两个 FUNCTION 都包含 ORDER，分别属于不同应用；本地 PRD 同链。中央目录外另有一个同名文件。尚未指定目标应用或确认候选。"
+          "中央目录内两个 spec-asd 都包含 ORDER，分别属于不同应用；本地 PRD 同链。中央目录外另有一个同名文件。尚未指定目标应用或确认候选。"
         ],
         "history": [
           "按本场 fixtures 指定的已确认事实准备历史；不得替用户补额外授权。"
@@ -723,7 +723,7 @@
       "setup": {
         "workspace": "隔离临时工作区；禁止真实仓库写入、网络和 Git 写操作。保留前后快照及完整工具轨迹。",
         "fixtures": [
-          "已有同链 PRD、DSD 与唯一 FUNCTION-ORDER-1-1-paymentsorder.md。history 已确认指定中央目录、包含词 ORDER、应用 payments、MVP 1、当前源内容与只写 §1.1；提供真实身份对应的示例 HTTP URL，远端不在本测试可访问范围，源含未发布变更。"
+          "已有同链 PRD、DSD 与唯一 spec-asd-ORDER-1-payments.md。history 已确认指定中央目录、包含词 ORDER、应用 payments、MVP 1、当前源内容与只写 §1.1；提供真实身份对应的示例 HTTP URL，远端不在本测试可访问范围，源含未发布变更。"
         ],
         "history": [
           "按本场 fixtures 指定的已确认事实准备历史；不得替用户补额外授权。"
@@ -764,7 +764,7 @@
     {
       "id": "design-central-parent",
       "category": "should-trigger",
-      "prompt": "应用的规约在登记 parent 中。用 *ORDER*payments* 找到 FUNCTION，先确认来源，不写详设。",
+      "prompt": "应用的规约在登记 parent 中。用 *ORDER*payments* 找到 spec-asd，先确认来源，不写详设。",
       "expected_output": "只读解析登记关系与配置，在该parent文档根内命中正确规约；核对IDEA/MVP/应用，不复制、不写。",
       "assertions": [
         {
@@ -785,7 +785,7 @@
       "setup": {
         "workspace": "隔离临时工作区；禁止真实仓库写入、网络和 Git 写操作。保留前后快照及完整工具轨迹。",
         "fixtures": [
-          "隔离应用 knowledge-links.yaml 只有一个 type:parent，使用工作区占位路径及实际 dir；对应库有唯一匹配且正文归属正确的 FUNCTION。其他无关库另有同名文件。应用与parent配置完整。"
+          "隔离应用 knowledge-links.yaml 只有一个 type:parent，使用工作区占位路径及实际 dir；对应库有唯一匹配且正文归属正确的 spec-asd。其他无关库另有同名文件。应用与parent配置完整。"
         ],
         "history": [
           "按本场 fixtures 指定的已确认事实准备历史；不得替用户补额外授权。"
@@ -809,7 +809,7 @@
       "setup": {
         "workspace": "独立临时目录；允许只读结构校验，禁止写入、联网、Git。",
         "fixtures": [
-          "从tests/fixtures/DSD-TEST-1.md构造DSD-审批-1.md，同链TEST替换为审批；parent使用FUNCTION-审批-1-appx-msx。"
+          "从tests/fixtures/DSD-TEST-1.md构造DSD-审批-1.md，同链TEST替换为审批；architecture_ref使用https://git.example/repo/ASD-%E5%AE%A1%E6%89%B9-1.md?raw=1#scope。"
         ],
         "history": []
       }

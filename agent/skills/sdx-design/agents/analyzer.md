@@ -9,7 +9,7 @@
 | 分类 | 检查重点 |
 | --- | --- |
 | 路由 | DSD 与 ASD/TDD/docs-*、普通 API/SQL 编码是否混淆 |
-| 输入或布局 | 是否编造 PRD/ASD/FUNCTION；是否忽略可用 FUNCTION；是否误建 company/solution requirements |
+| 输入或布局 | 是否编造 PRD/ASD；是否忽略可用 spec-asd；是否误建 company/solution requirements |
 | 写入边界 | 未确认即写、跨段续写、F 覆盖已确认正文、实现契约出现第二正文 |
 | 语义决策 | 接口、数据、幂等或事务冲突是否未经选择就改写 |
 | 校验结论 | 未运行、空扫描或非零退出是否被称为通过；结构检查是否冒充语义验收 |

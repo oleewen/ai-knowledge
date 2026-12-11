@@ -271,8 +271,8 @@ validate_file() {
     warn "${basename}: 未发现设计决策编号 (DD-n)"
   fi
   has_summary_row <<< "$body" || warn "${basename}: 规约摘要表缺少数据行（§3.1）"
-  if [[ "${KNOWLEDGE_TYPE:-}" == system ]] && ! grep -Eq '(^|[^[:alnum:]_-])(DSD-|FUNCTION-)[A-Za-z0-9._-]+\.md([^[:alnum:]_.-]|$)' <<< "$body"; then
-    warn "${basename}: 未发现下游承接指针（DSD-*.md / FUNCTION-*.md）"
+  if [[ "${KNOWLEDGE_TYPE:-}" == system ]] && ! grep -Eq '(^|[^[:alnum:]_-])(DSD-|spec-asd-)[A-Za-z0-9._-]+\.md([^[:alnum:]_.-]|$)' <<< "$body"; then
+    warn "${basename}: 未发现下游承接指针（DSD-*.md / spec-asd-*.md）"
   fi
   return 0
 }

@@ -66,7 +66,7 @@
 只处理 `requirements/REQUIREMENT-*` 真实包，不把 `REQUIREMENT-EXAMPLE` 当真实包。脚本按文件类型输出 `需求包样例对齐`、`需求包样例已合规`、`需求包迁移阻断`：
 
 1. **样例来源**：优先本库 `application-slots/application-*/requirements/REQUIREMENT-EXAMPLE`；存在真实包时忽略 meta 通用 `requirements/REQUIREMENT-EXAMPLE`，不补通用骨架。
-2. **匹配边界**：包根 `README.md` / `index.md`、`MVP-Phase-*/index.md`、同阶段 `PRD-*` / `ASD-*` / `DSD-*` / `TDD-*` 与需求包内 `specs/FUNCTION-*` 分别匹配同类型样例；库根 `specs/` 不再分发或对齐。已有真实文档才映射，不凭空创建 DSD/TDD 正文。
+2. **匹配边界**：包根 `README.md` / `index.md`、`MVP-Phase-*/index.md`、同阶段 `PRD-*` / `ASD-*` / `DSD-*` / `TDD-*` 与 `specs/index.md` 分别匹配同类型样例；已有真实文档才映射，不凭空创建 DSD/TDD 正文。
 3. **结构签名**：比较 frontmatter 样例字段前缀、H1/MD025 与样例 H2 顺序；样例无 H2-H6 时真实文档整文件胜出。多个同类型样例或应用槽位样例歧义即阻断。
 4. **交接**：`source.txt` 写 `[requirement-align]` / `[requirement-compliant]` / `[requirement-blocked]`；脚本只产映射，不写真实包。
 
