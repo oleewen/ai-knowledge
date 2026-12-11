@@ -4,18 +4,18 @@
 
 ## 输入与缺口
 
-先读 `.docsconfig`，按 [类型落点](core-concepts.md#knowledge_type-与-dsd) 确认应用文档根。定位同一需求链的 PRD、ASD/spec-asd 和现有 DSD；只加载当前段涉及的章节。ANALYSIS、knowledge、代码与 ADR 按追溯缺口补读。
+先读 `.docsconfig`，按 [类型落点](core-concepts.md#knowledge_type-与-dsd) 确认应用文档根。定位同一需求链的 PRD、ASD、FUNCTION 和现有 DSD；只加载当前段涉及的章节。ANALYSIS、knowledge、代码与 ADR 按追溯缺口补读。
 
-中央 ASD/spec-asd 的路径、模糊匹配、parent 兜底、SHA-256 基线与 HTTP 来源链接统一遵循 [只读消费契约](central-spec-source.md)。
+中央 ASD/FUNCTION 的路径、模糊匹配、parent 兜底、SHA-256 基线与 HTTP 来源链接统一遵循 [只读消费契约](central-spec-source.md)。
 
 沿用用户已确认的基线；共识状态未知且影响当前段时先澄清，不把文件存在当作已获共识。
 
 | 输入情况 | 处理 |
 | --- | --- |
-| PRD 可读，ASD 或 spec-asd 可读 | 核对 IDEA-ID、MVP 与应用归属；进入参数收口 |
+| PRD、ASD、FUNCTION 可读 | 核对 IDEA-ID、MVP 与应用归属；进入参数收口 |
 | PRD 缺失或无法读取 | 停止生成，指出缺失路径并引导补齐 PRD；不自行代写需求 |
-| ASD/spec-asd 均缺失 | 推荐先补架构；用户明确选择受限继续时，将盲区及影响记入 §1.2，不编造 `architecture_ref`，不宣称完整详设已通过 |
-| 仅有 spec-asd | 以其 §1–§2 与 `refs` 承接架构，`architecture_ref` 指向真实 spec-asd；不假造 ASD |
+| ASD 或 FUNCTION 缺失 | 推荐先补上游；用户明确授权受限继续时，将盲区及影响记入 §1.2，并在 §1.1 标「未核实」，不宣称完整详设已通过 |
+| 仅有 FUNCTION | 以其 §1–§2 与 `refs` 承接功能基线，§1.1 记录其 HTTP 链接与摘要；不假造 ASD |
 | PRD 结构不全，或 ANALYSIS/knowledge 缺失 | 列明对当前段的影响；不影响时标注后继续，影响语义时先澄清 |
 | 上游编号、MVP 或架构相互冲突 | 先确认目标基线；边界或能力归属变更回架构阶段 |
 
