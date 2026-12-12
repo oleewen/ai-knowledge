@@ -5,34 +5,22 @@
 
 ## 开放代办
 
-### 本体引擎化与规则单一事实源（2026-12-10）
-
-三期按序推进，实施与消费库迁移另行授权。
-
-- [ ] **第①期：机器块归一**：跨层集合改推算，首次定义层归 `governance.md` 机器块，等价散文表改生成视图，`okf_lib` 三表改派生。
-- [ ] **第②期：引擎切换**：SHACL 内嵌 `validate-knowledge`，并跑对照零差异后删除旧规则段，TTL 不再入库。依赖第①期。
-- [ ] **第③期：Profile 瘦身**：实体必填字段减为六个并入 `ai-knowledge/v2`，宽进严出。依赖第①期，排在第②期之后。
-- [ ] **评估同层反向边单侧化（ADR 候选）**：只写正向动词、反向由索引或本体派生；涉及 11 类实体的必填反向字段、模板与 `docs-build`。未评估，不在上述三期范围内。
-- [ ] **M3 模块拆分延后（本体 SSOT v2 终审波）**：拆分 `agent/skills/docs-ontology/scripts/ontology/query.py`（当前 1185 行）为 `ontology/dataset.py` 与 `ontology/trust_view.py`，拆分 `ontology/shadow.py`（1098 行）为 `shadow_model.py` 与 `shadow_compare.py`；保持公开符号重导出与现有绿色基线（docs-ontology 202/202、shadow 22/22）。理由：本波已改动这些模块的默认图、trust 与身份语义，结构性搬移须作为独立受审步骤。
-
 ### 功能规约断代与消费库迁移（2026-12-11）
 
-架构规约 `spec-asd-*.md` 已在元仓退役，由功能规约 `FUNCTION-{IDEA-ID}-{N}-{APP}-{MS}.md` 取代；唯一落点为 `{DOC_DIR}/requirements/REQUIREMENT-{IDEA-ID}/MVP-{N}/specs/`。本节只覆盖仓外消费库的存量迁移，需单独授权。
-
-- [ ] **消费库存量规约改名**：映射规则 `spec-asd-{IDEA-ID}-{N}-{app-name}.md` → `FUNCTION-{IDEA-ID}-{N}-{APP}-{MS}.md`，`{APP}` / `{MS}` 取无连字符单段 slug，并在功能规约 §6 标注来源 `APP` / `MS` 实体 ID。
-- [ ] **消费库存量 DSD 来源字段迁移**：删除 `architecture_ref` 字段，`parent` 改为 `FUNCTION-{IDEA-ID}-{N}-{APP}-{MS}`；§1.1 补记功能规约的 HTTP 链接与 SHA-256 摘要及一致性状态。
-- [ ] **消费库存量文件清单盘点**：真实文件与分布**未核实**，迁移前须逐库盘点、确认映射结果并取得授权。
+- [ ] **确认 APP/MS 归属并完成 FUNCTION/引用迁移**：当前存量旧规约 6 个（`policy-rebate-docs` 5、`policy-spec` 1），六库 `FUNCTION-*.md` 均为 0；逐项确认 APP/MS 后才可落 FUNCTION。取得真实 FUNCTION HTTP 链接、原始字节 SHA-256、Asia/Shanghai 确认时间和一致性状态后，才可迁移 DSD 的 `parent` / `architecture_ref` 与其余知识引用；旧规约迁移完成前不得删除。
+- [ ] **收口六库记录并回勾**：逐库核对迁移结果、EXAMPLE DSD 处置和引用残留；六库 TODO 完成并经证据复核后，才可删除本节。
 
 ### 旁路备忘（2026-12-10）
 
-> 顺手记下；未评估优先级、依赖与执行条件。
-
-- [ ] **按 docs-indexing 功能重新推荐命名**：依据 `agent/skills/docs-indexing/` 的职责，重新审定名称并给出推荐理由。
 - [ ] **补齐 SPARQL v1 其余能力**：首版按 Q23=SP2 仅实现 BGP、SELECT/ASK/CONSTRUCT、GRAPH、ORDER/LIMIT；后续补齐 FILTER、OPTIONAL、UNION、MINUS、FROM/FROM NAMED、属性路径、聚合、OFFSET、BIND、DISTINCT、REDUCED、VALUES 与 ORDER EXPRESSION，并补能力矩阵测试。
 
 ### 旁路备忘（2026-12-11）
 
-> 顺手记下；未评估优先级、依赖与执行条件。
-
-- [ ] **按 docs-revise 将 OKF 字段 `schema_version` 改为 `version`、`full_id` 改为 `id`**：先收口契约键、代码、文档与示例的同步范围，确认后执行。
-- [ ] **按序实现 ontology 会话实施计划**：先实现 `2026-12-11-ontology-schema-v2-implementation-plan.md`，再实现 `2026-12-11-meta-domain-ontology-extension-implementation-plan.md`；后者依赖前者完成。
+- [ ] **按六阶段实现 ontology 合并序列**：不新建合并计划；以 `2026-12-11-ontology-schema-v2-implementation-plan.md` 与 `2026-12-11-meta-domain-ontology-extension-implementation-plan.md` 为源计划。
+  - 阶段 1 基础契约：v2 Task 1–4。
+  - 阶段 2 元本体/领域本体扩展：扩展 Task 1–3。
+  - 阶段 3 集成实现：v2 Task 5–9 与扩展 Task 4–7 合并；五图、schema FTS、init/种子保护、CLI/文档各实现一次。
+  - 阶段 4 集成验收：v2 Task 10 与扩展 Task 8 一次执行。
+  - 阶段 5 字段重命名：将 `schema_version` 改为 `version`、`full_id` 改为 `id`，schema 版本保持 `2.0.0`；不保留旧键别名，旧输入硬失败并给出重写指引；文档侧按 `docs-revise` 同步，契约、代码、测试、示例及输出一并收口；SQLite/FTS 以空临时库重建验收并完成全套回归。
+  - 阶段 6 `docs-okf` 退役 readiness：门禁未解除时只产出 readiness 证据、冻结 oracle 和消费库 TODO 迁移计划；不删除实现、不安装兼容 shim、不修改仓外消费库，删除须独立授权。
+  - 执行门禁：实现开始时记录当前 HEAD、TODO diff/hash 和文件范围；每阶段通过对应测试/验收并记录证据后硬停，须明确“继续”才推进；未授权 commit 时可用“继续（不提交）”携带累计 diff；commit 逐次确认；不使用 `stash`。

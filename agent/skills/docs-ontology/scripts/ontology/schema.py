@@ -1,6 +1,7 @@
 """Load and generate from the ontology machine-schema SSOT.
 
-Only ``agent/semantics/ontology/schema.json`` carries machine semantic rules.
+Only ``agent/ontology/schema.json`` carries machine semantic rules. Legacy
+1.x schemas are readable through the explicit ``load_legacy_schema`` API.
 TTL, SHACL, profile JSON Schema, and capability JSON are derived artifacts.
 """
 from __future__ import annotations
@@ -19,8 +20,8 @@ from rdflib import Graph, Literal, Namespace, URIRef
 from rdflib.namespace import RDF, RDFS, XSD
 
 REPO_ROOT = Path(__file__).resolve().parents[5]
-DEFAULT_SCHEMA_PATH = REPO_ROOT / "agent/semantics/ontology/schema.json"
-DEFAULT_META_SCHEMA_PATH = REPO_ROOT / "agent/semantics/ontology/schema.schema.json"
+DEFAULT_SCHEMA_PATH = REPO_ROOT / "agent/ontology/schema.json"
+DEFAULT_META_SCHEMA_PATH = REPO_ROOT / "agent/ontology/schema.schema.json"
 
 TOP_LEVEL_KEYS = (
     "schema_version",
@@ -28,6 +29,8 @@ TOP_LEVEL_KEYS = (
     "graphs",
     "classes",
     "properties",
+    "behaviors",
+    "axioms",
     "relations",
     "cardinality",
     "profiles",
@@ -37,7 +40,21 @@ TOP_LEVEL_KEYS = (
     "capabilities",
     "build",
 )
-GRAPH_KEYS = {"ontology", "asserted", "inferred", "federation"}
+LEGACY_TOP_LEVEL_KEYS = tuple(key for key in TOP_LEVEL_KEYS if key not in {"behaviors", "axioms"})
+GRAPH_IRIS = {
+    "meta": "urn:ai-knowledge:graph:meta",
+    "domain": "urn:ai-knowledge:graph:domain",
+    "asserted": "urn:ai-knowledge:graph:asserted",
+    "inferred": "urn:ai-knowledge:graph:inferred",
+    "federation": "urn:ai-knowledge:graph:federation",
+}
+LEGACY_GRAPH_IRIS = {
+    "ontology": "urn:ai-knowledge:graph:ontology",
+    "asserted": "urn:ai-knowledge:graph:asserted",
+    "inferred": "urn:ai-knowledge:graph:inferred",
+    "federation": "urn:ai-knowledge:graph:federation",
+}
+GRAPH_KEYS = set(GRAPH_IRIS)
 
 
 @dataclass(frozen=True)
@@ -268,24 +285,49 @@ def _hierarchy_values(schema: Mapping[str, Any]) -> list[str]:
     return values
 
 
-def validate_schema(schema: Mapping[str, Any]) -> None:
-    """Validate the schema contract without external JSON Schema dependencies."""
+def _validate_properties_v2(properties: Mapping[str, Any]) -> None:
+    _require(isinstance(properties, Mapping), "properties must be an object")
+    _require(set(properties) == {"meta", "data", "relations"},
+             "properties must define exactly meta/data/relations")
+    _require("verbs" not in properties, "properties.verbs is not supported by schema v2")
+    for key in ("meta", "data", "relations"):
+        _require(isinstance(properties[key], Mapping), f"properties.{key} must be an object")
+
+
+def _validate_properties_legacy(properties: Mapping[str, Any]) -> None:
+    _require(isinstance(properties, Mapping), "properties must be an object")
+    verbs = properties.get("verbs", [])
+    _require(isinstance(verbs, list) and bool(verbs), "properties.verbs is required")
+    for item in verbs:
+        _require(isinstance(item, Mapping), "property record must be an object")
+        for key in ("verb", "reverse", "note"):
+            _require(isinstance(item.get(key), str) and bool(item[key]), f"property record missing {key}")
+
+
+def _validate_schema_common(
+    schema: Mapping[str, Any],
+    *,
+    top_level_keys: tuple[str, ...],
+    expected_version: str,
+    graph_iris: Mapping[str, str],
+    validate_properties,
+) -> None:
+    """Validate schema semantics shared by current and legacy contracts."""
     _require(isinstance(schema, Mapping), "schema must be an object")
-    missing = [key for key in TOP_LEVEL_KEYS if key not in schema]
+    missing = [key for key in top_level_keys if key not in schema]
     _require(not missing, "schema missing top-level keys: " + ", ".join(missing))
-    _require(isinstance(schema["schema_version"], str) and schema["schema_version"].count(".") == 2,
-             "schema_version must be semantic x.y.z")
+    _require(schema["schema_version"] == expected_version,
+             f"schema_version must be {expected_version}")
 
     namespace = schema["namespace"]
     _require(isinstance(namespace, Mapping), "namespace must be an object")
     for key in ("ontology", "shacl", "entity_iri_template", "uuid5_namespace"):
         _require(isinstance(namespace.get(key), str) and bool(namespace[key]), f"namespace.{key} is required")
     graphs = schema["graphs"]
-    _require(isinstance(graphs, Mapping) and set(graphs) == GRAPH_KEYS,
-             "graphs must define ontology/asserted/inferred/federation")
-    _require(all(isinstance(value, str) and bool(value) for value in graphs.values()),
-             "graph names must be non-empty strings")
-    _require(len(set(graphs.values())) == len(GRAPH_KEYS), "graph names must be unique")
+    _require(isinstance(graphs, Mapping) and set(graphs) == set(graph_iris),
+             "graphs must define " + "/".join(graph_iris))
+    _require(all(graphs[key] == iri for key, iri in graph_iris.items()),
+             "graph IRIs must match the schema contract")
 
     classes = schema["classes"]
     _require(isinstance(classes, Mapping), "classes must be an object")
@@ -318,14 +360,7 @@ def validate_schema(schema: Mapping[str, Any]) -> None:
             _require(all(level.get("layer") in layers for level in item["levels"]),
                      "BSD levels must have valid layers")
 
-    properties = schema["properties"]
-    _require(isinstance(properties, Mapping), "properties must be an object")
-    verbs = properties.get("verbs", [])
-    _require(isinstance(verbs, list) and bool(verbs), "properties.verbs is required")
-    for item in verbs:
-        _require(isinstance(item, Mapping), "property record must be an object")
-        for key in ("verb", "reverse", "note"):
-            _require(isinstance(item.get(key), str) and bool(item[key]), f"property record missing {key}")
+    validate_properties(schema["properties"])
 
     relations = schema["relations"]
     _require(isinstance(relations, Mapping), "relations must be an object")
@@ -407,8 +442,31 @@ def validate_schema(schema: Mapping[str, Any]) -> None:
              "generator_version is required")
 
 
-def load_schema(path: Path) -> Schema:
-    """Load, meta-schema validate, and semantically validate schema.json."""
+def validate_schema(schema: Mapping[str, Any]) -> None:
+    """Validate a 2.x schema contract without external JSON Schema dependencies."""
+    _validate_schema_common(
+        schema,
+        top_level_keys=TOP_LEVEL_KEYS,
+        expected_version="2.0.0",
+        graph_iris=GRAPH_IRIS,
+        validate_properties=_validate_properties_v2,
+    )
+    for key in ("behaviors", "axioms"):
+        _require(isinstance(schema[key], Mapping), f"{key} must be an object")
+
+
+def validate_legacy_schema(schema: Mapping[str, Any]) -> None:
+    """Validate the read-only 1.x schema contract."""
+    _validate_schema_common(
+        schema,
+        top_level_keys=LEGACY_TOP_LEVEL_KEYS,
+        expected_version="1.0.0",
+        graph_iris=LEGACY_GRAPH_IRIS,
+        validate_properties=_validate_properties_legacy,
+    )
+
+
+def _load_validated_schema(path: Path, validator) -> Schema:
     path = Path(path)
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
@@ -421,8 +479,18 @@ def load_schema(path: Path) -> Schema:
     _check_schema_tree(meta)
     _validate_json_instance(data, meta, meta)
 
-    validate_schema(data)
+    validator(data)
     return Schema(data=data, path=path)
+
+
+def load_schema(path: Path) -> Schema:
+    """Load, meta-schema validate, and semantically validate a 2.x schema."""
+    return _load_validated_schema(path, validate_schema)
+
+
+def load_legacy_schema(path: Path) -> Schema:
+    """Load a 1.x schema through the explicit read-only compatibility path."""
+    return _load_validated_schema(path, validate_legacy_schema)
 
 
 def default_schema_data() -> Mapping[str, Any]:
