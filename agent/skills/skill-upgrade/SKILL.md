@@ -15,7 +15,7 @@ description: >
 
 | 负责 | 不负责 |
 | --- | --- |
-| 生态 skills 盘点、预览、确认后 update/add、缺源补源候选 | 本仓 rules/skills/hooks 同步（→ agent-install） |
+| 生态 skills 盘点、预览、确认后 update/add、缺源补源候选 | 本仓 rules/skills 同步（→ agent-install） |
 | 在用户许可下搜索候选来源（不自动安装） | 知识库模板升级（→ docs-upgrade）；纯发现新技能（→ find-skills） |
 
 无自有执行脚本；命令由已核实的生态 CLI 提供。不猜 CLI 参数。

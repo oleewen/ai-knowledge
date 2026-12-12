@@ -48,9 +48,6 @@ for mode in native fallback; do
       mkdir -p "$home_dir/.agents/rules/tests" "$home_dir/.codex/rules"
       printf 'private\n' >"$home_dir/.agents/rules/tests/private.sh"
       ln -s "$home_dir/.agents/rules/tests" "$home_dir/.codex/rules/tests"
-      mkdir -p "$home_dir/.agents/hooks/tests" "$home_dir/.codex/hooks"
-      printf 'obsolete\n' >"$home_dir/.agents/hooks/tests/old.sh"
-      ln -s "$home_dir/.agents/hooks/tests" "$home_dir/.codex/hooks/tests"
       ln -s "$home_dir/.agents/scripts/tests" "$home_dir/.codex/scripts/tests"
       ln -s "$home_dir/.agents/scripts/test-core.sh" "$home_dir/.codex/scripts/test-core.sh"
       for cache in .pytest_cache .hypothesis; do
@@ -88,7 +85,6 @@ for mode in native fallback; do
     assert_file_not_exists "$home_dir/.agents/skills/linked-demo/tests/cases/check.sh"
     [[ ! -e "$home_dir/.codex/scripts/tests" && ! -L "$home_dir/.codex/scripts/tests" ]] || fail '残留测试目录链接'
     [[ ! -e "$home_dir/.codex/scripts/test-core.sh" && ! -L "$home_dir/.codex/scripts/test-core.sh" ]] || fail '残留测试工具链接'
-    [[ ! -e "$home_dir/.codex/hooks/tests" && ! -L "$home_dir/.codex/hooks/tests" ]] || fail '源端已移除的 hooks 测试目录残留链接'
     for cache in .pytest_cache .hypothesis; do
       [[ ! -e "$home_dir/.codex/scripts/$cache" && ! -L "$home_dir/.codex/scripts/$cache" ]] || fail '顶层缓存残留 IDE 链接'
     done

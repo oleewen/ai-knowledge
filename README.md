@@ -98,7 +98,7 @@ curl -sL "https://raw.githubusercontent.com/oleewen/ai-knowledge/main/bootstrap.
 ├── solution/             # knowledge/、solutions/、adr/、system-slots/
 ├── system/               # knowledge/、analysis/、features/、requirements/、adr/、application-slots/
 ├── application/          # knowledge/、analysis/、features/、requirements/、adr/
-├── agent/                # semantics/、layouts/、protocols/、rules/、skills/、scripts/、hooks/、specs/
+├── agent/                # semantics/、layouts/、protocols/、rules/、skills/、scripts/、specs/
 ├── .superpowers/         # 本地规格、计划、执行证据；Git 全局忽略
 └── .docsconfig           # 当前 DOC_DIR=company · KNOWLEDGE_TYPE=meta
 ```

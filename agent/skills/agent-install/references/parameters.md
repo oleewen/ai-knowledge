@@ -7,7 +7,7 @@
 | 参数 | 含义与默认值 |
 | --- | --- |
 | `--meta PATH` | 含 `agent/` 的元库根。源码入口默认本仓；有 `--from` 时不自动绑本仓。安装副本在无 `--from` 时须显式指定 |
-| `--scope SCOPE` | `a` 全部（含 CLI）；`r` rules；`s` skills；`h` hooks；`sh` scripts；`c`/`cli` 为 IDE 固定 venv CLI；`k`/`knowledge` 为 knowledge + references。默认 `a`。元库/`--from` 仅按所选分类校验 |
+| `--scope SCOPE` | `a` 全部（含 CLI）；`r` rules；`s` skills；`sh` scripts；`c`/`cli` 为 IDE 固定 venv CLI；`k`/`knowledge` 为 knowledge + references。默认 `a`。元库/`--from` 仅按所选分类校验 |
 | `--from PATH` | 追加或独立安装源（可重复）。可为元库根（含 `agent/`）、`agent/` 树、单分类目录、`cli/` 或单 CLI 包（`install.yaml`+`pyproject.toml`）、单技能根（含 `SKILL.md`）、或多技能父目录。按 `--scope` 安装 |
 | `--target PATH` | IDE 软链父目录，默认 `$HOME`；不改变实体树位置 |
 | `--agents LIST` | `cursor`、`codex`、`claude`、`trae`、`kiro`、`workbuddy`，逗号或空格分隔；`a`/`all` 单独表示全部。优先级：显式值、`AGENTS_OPT`、默认 `cursor,codex,claude` |
@@ -33,7 +33,7 @@
 - 排除研发资源与系统垃圾文件：`tests`、`evals`、`test-core.sh`、`grader.md`、`.DS_Store`，以及 `__pycache__`、`.pytest_cache`、`.hypothesis`、`*.pyc`、`*.pyo` 缓存。
 - 保留运行脚本、共享库、`agents/openai.yaml` 和技能执行所需的 `validate-*` 等产物校验脚本；不按名称中的 `test` 或 `validate` 泛删。
 
-同步目录内旧的排除项会清理；顶层清理同一安装源上次管理且本次已从源端删除的项，以及源端仍提供但按过滤规则排除的类别根项（如桶级 `README.md`）。安装源清单存放在 `$HOME/.agents/.agent-install/manifests`，不进入 IDE 链接。无清单记录的本地或第三方顶层项保留；同名项被多个安装源管理时，只要仍有任一源声明即保留。hooks 按既有规则整树同步，也清理源端已移除的研发资源所遗留的 IDE 链接。未选 scope 和 IDE 自有文件不受此规则清理。所选分类内保留的第三方资源也会建立 IDE 链接，但不因建立链接而清理其内容。预览报告过滤、清理和链接范围，不写盘。
+同步目录内旧的排除项会清理；顶层清理同一安装源上次管理且本次已从源端删除的项，以及源端仍提供但按过滤规则排除的类别根项（如桶级 `README.md`）。安装源清单存放在 `$HOME/.agents/.agent-install/manifests`，不进入 IDE 链接。无清单记录的本地或第三方顶层项保留；同名项被多个安装源管理时，只要仍有任一源声明即保留。未选 scope 和 IDE 自有文件不受此规则清理。所选分类内保留的第三方资源也会建立 IDE 链接，但不因建立链接而清理其内容。预览报告过滤、清理和链接范围，不写盘。
 
 研发资源留在元库，相关维护说明中的测试、评测路径须在元库执行。
 

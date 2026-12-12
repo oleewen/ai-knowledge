@@ -23,7 +23,6 @@ declare -A CFG=(
 # scope 展开后的开关（由 agent_scope_apply 填充）
 INSTALL_RULES=0
 INSTALL_SKILLS=0
-INSTALL_HOOKS=0
 INSTALL_SCRIPTS=0
 INSTALL_KNOWLEDGE=0
 INSTALL_CLI=0
@@ -313,16 +312,11 @@ link_store_into_agent_root() {
     [[ -n "${CFG[repo_root]}" ]] && source_dir="${CFG[repo_root]}/agent/$category"
     local -A seen=()
     local -a items=()
-    # 顶层非元库条目被保留；hooks 整目录同步会删除旧条目。
+    # 顶层非元库条目被保留。
     if [[ -n "$source_dir" ]]; then
       items+=("$source_dir"/*)
     fi
-    if [[ "$category" == hooks ]]; then
-      # hooks 整树同步后旧实体可能已消失，仍须识别 IDE 中遗留的研发链接。
-      items+=("$agent_dir/$category"/*)
-    else
-      items+=("$store/$category"/*)
-    fi
+    items+=("$store/$category"/*)
     if [[ -n "$source_dir" ]]; then
       append_hidden_development_items items "$source_dir" "$store/$category" "$agent_dir/$category"
     else
@@ -332,15 +326,12 @@ link_store_into_agent_root() {
       base="${item##*/}"
       if [[ "$item" != */references/README.md ]] && agent_matches_exclusion "$base" "${AGENT_INSTALL_EXCLUDES[@]}"; then
         # 仅清理此前指向本实体树的研发链接，保留 IDE 自有文件及其他链接。
-        if [[ "$category" == hooks || -z "$source_dir" || -e "$source_dir/$base" || -L "$source_dir/$base" ]] \
+        if [[ -z "$source_dir" || -e "$source_dir/$base" || -L "$source_dir/$base" ]] \
           && agent_matches_exclusion "$base" "${AGENT_DEV_EXCLUDES[@]}" \
           && symlink_points_to "$agent_dir/$category/$base" "$store/$category/$base"; then
           remove_installed_development_resource "$agent_dir/$category/$base"
         fi
         continue
-      fi
-      if [[ "$category" == hooks ]]; then
-        [[ -n "$source_dir" && ( -e "$source_dir/$base" || -L "$source_dir/$base" ) ]] || continue
       fi
       [[ -n "${seen[$base]:-}" ]] && continue
       seen[$base]=1
@@ -362,9 +353,6 @@ link_store_into_agent_root() {
       fi
     done
   done
-  if (( INSTALL_HOOKS == 1 )) && [[ -n "${CFG[repo_root]}" ]] && [[ -f "${CFG[repo_root]}/agent/hooks.json" ]]; then
-    ensure_symlink "$store/hooks.json" "$agent_dir/hooks.json"
-  fi
   nullglob_restore nullglob_was_set
 }
 
@@ -427,10 +415,10 @@ install_agent_resource() {
   install_agent_resource_from "$label" "${CFG[repo_root]}/${src_rel}" "$dst_rel"
 }
 
-# 分类名集合：rules|skills|hooks|scripts|semantics|layouts|protocols|cli（knowledge|references 为兼容别名）
+# 分类名集合：rules|skills|scripts|semantics|layouts|protocols|cli（knowledge|references 为兼容别名）
 agent_install_is_category_name() {
   case "$1" in
-    rules|skills|hooks|scripts|semantics|layouts|protocols|knowledge|references|cli) return 0 ;;
+    rules|skills|scripts|semantics|layouts|protocols|knowledge|references|cli) return 0 ;;
     *) return 1 ;;
   esac
 }
@@ -464,7 +452,7 @@ agent_install_classify_from() {
     printf '%s\t%s\n' skill "$path"
     return 0
   fi
-  for child in rules skills hooks scripts semantics layouts protocols knowledge references cli; do
+  for child in rules skills scripts semantics layouts protocols knowledge references cli; do
     [[ -d "$path/$child" ]] && hits=$((hits + 1))
   done
   if [[ "$base" == agent ]] || (( hits >= 2 )); then
@@ -501,16 +489,8 @@ agent_install_install_agent_tree() {
   local agent_root="$1" label="$2" category
   for category in "${INSTALL_CATEGORIES[@]}"; do
     [[ -d "$agent_root/$category" ]] || continue
-    if [[ "$category" == hooks ]]; then
-      info ">>> 安装外部 hooks ($label)"
-      sync_runtime_tree "$agent_root/hooks" "$(agent_store_root)/hooks"
-    else
-      install_agent_resource_from "$category ($label)" "$agent_root/$category" "$category"
-    fi
+    install_agent_resource_from "$category ($label)" "$agent_root/$category" "$category"
   done
-  if (( INSTALL_HOOKS == 1 )) && [[ -f "$agent_root/hooks.json" ]]; then
-    copy_file_plain "$agent_root/hooks.json" "$(agent_store_root)/hooks.json"
-  fi
 }
 
 agent_install_register_cli() {
@@ -786,13 +766,7 @@ agent_install_install_from_paths() {
         else
           agent_install_category_selected "$base" \
             || error "--from 分类 $base 不在当前 scope（${CFG[scope]}）内: $raw"
-          if [[ "$base" == hooks ]]; then
-            info ">>> 安装外部 hooks (from:$raw)"
-            sync_runtime_tree "$path" "$(agent_store_root)/hooks"
-            [[ -f "$path/../hooks.json" ]] && copy_file_plain "$(abs_path "$path/../hooks.json")" "$(agent_store_root)/hooks.json"
-          else
-            install_agent_resource_from "$base (from:$raw)" "$path" "$base"
-          fi
+          install_agent_resource_from "$base (from:$raw)" "$path" "$base"
           if [[ "$base" == skills ]]; then
             skill_dirs=()
             local _ng3=1
@@ -843,15 +817,8 @@ agent_install_install() {
   local -a skill_dirs=()
   if [[ -n "${CFG[repo_root]}" ]]; then
     for category in "${INSTALL_CATEGORIES[@]}"; do
-      if [[ "$category" == hooks ]]; then
-        sync_runtime_tree "${CFG[repo_root]}/agent/hooks" "$(agent_store_root)/hooks"
-      else
-        install_agent_resource "$category" "agent/$category" "$category"
-      fi
+      install_agent_resource "$category" "agent/$category" "$category"
     done
-    if (( INSTALL_HOOKS == 1 )) && [[ -f "${CFG[repo_root]}/agent/hooks.json" ]]; then
-      copy_file_plain "${CFG[repo_root]}/agent/hooks.json" "$(agent_store_root)/hooks.json"
-    fi
     if (( INSTALL_CLI == 1 )); then
       agent_install_register_cli_tree "${CFG[repo_root]}/agent/cli"
     fi

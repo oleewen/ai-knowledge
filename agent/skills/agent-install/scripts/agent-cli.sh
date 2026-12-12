@@ -10,13 +10,13 @@ agent_install_usage() {
 默认会实跑；预览须显式传 --dry-run。各层 README 不安装，references/README.md 例外。
 研发测试/评测、缓存及 .DS_Store 仍不安装，README 例外不穿透这些目录的排除规则。
 同步范围内旧研发资源会清理；保留技能执行所需的产物校验脚本。
-所选分类也会为共享树中已有的第三方资源建立 IDE 链接，不覆盖其内容（hooks 整树同步除外）。
+所选分类也会为共享树中已有的第三方资源建立 IDE 链接，不覆盖其内容。
 同一安装源上次管理、本次源端已删除的类别根项会清理；无清单记录的本地/第三方项保留。
 
 选项（同时支持 --key=value）
   --meta PATH       元库根目录；仓库内默认本仓。已安装副本在无 --from
                     且需装元库分类时必须显式传入
-  --scope SCOPE     a=全部 | r=rules | s=skills | h=hooks | sh=scripts
+  --scope SCOPE     a=全部 | r=rules | s=skills | sh=scripts
                     c|cli=IDE 固定 venv CLI | k|knowledge=knowledge+references
                     默认 a
   --from PATH       追加/外部安装源（可重复）。可为：元库根（含 agent/）、
@@ -94,13 +94,12 @@ agent_install_parse_args() {
 # 仅按 scope 展开开关与分类列表；目录存在性在 init / validate 阶段检查。
 agent_install_select_resources() {
   validate_agent_scope_token "${CFG[scope]}" \
-    || error "无效 --scope: ${CFG[scope]}（支持 a|r|s|h|sh|c|cli|k|knowledge）"
-  agent_scope_apply "${CFG[scope]}" INSTALL_RULES INSTALL_SKILLS INSTALL_HOOKS INSTALL_SCRIPTS INSTALL_KNOWLEDGE INSTALL_CLI
+    || error "无效 --scope: ${CFG[scope]}（支持 a|r|s|sh|c|cli|k|knowledge）"
+  agent_scope_apply "${CFG[scope]}" INSTALL_RULES INSTALL_SKILLS INSTALL_SCRIPTS INSTALL_KNOWLEDGE INSTALL_CLI
   INSTALL_CATEGORIES=()
   (( INSTALL_SCRIPTS == 1 )) && INSTALL_CATEGORIES+=(scripts)
   (( INSTALL_RULES == 1 )) && INSTALL_CATEGORIES+=(rules)
   (( INSTALL_SKILLS == 1 )) && INSTALL_CATEGORIES+=(skills)
-  (( INSTALL_HOOKS == 1 )) && INSTALL_CATEGORIES+=(hooks)
   (( INSTALL_KNOWLEDGE == 1 )) && INSTALL_CATEGORIES+=(semantics layouts protocols)
   # 避免末句 ((0)) && … 在 set -e 下把函数返回值变成非 0。
   return 0
@@ -149,7 +148,7 @@ agent_install_from_provides_category() {
     esac
     # 未以 agent 命名时：若含多个标准分类，仍视为 agent 树
     local hits=0
-    for child in rules skills hooks scripts knowledge references cli; do
+    for child in rules skills scripts knowledge references cli; do
       [[ -d "$path/$child" ]] && hits=$((hits + 1))
     done
     (( hits >= 2 )) && return 0
@@ -254,7 +253,7 @@ agent_install_init_repo_root() {
         break
       fi
       local hits=0 child
-      for child in rules skills hooks scripts semantics layouts protocols cli; do
+      for child in rules skills scripts semantics layouts protocols cli; do
         [[ -d "$path/$child" ]] && hits=$((hits + 1))
       done
       if (( hits >= 2 )); then
@@ -266,7 +265,7 @@ agent_install_init_repo_root() {
         break
       fi
     done
-    if (( need_core == 1 )) && (( INSTALL_SCRIPTS == 1 || INSTALL_RULES == 1 || INSTALL_HOOKS == 1 || INSTALL_KNOWLEDGE == 1 )); then
+    if (( need_core == 1 )) && (( INSTALL_SCRIPTS == 1 || INSTALL_RULES == 1 || INSTALL_KNOWLEDGE == 1 )); then
       covered=0
       for raw in "${FROM_PATHS[@]}"; do
         if agent_install_from_requires_docs_core "$raw"; then
@@ -288,7 +287,7 @@ agent_install_init_repo_root() {
     :
   fi
   # 完整元库布局才强制 docs-core；仅 skills/cli 时可装公司仓等精简树。
-  if (( INSTALL_SCRIPTS == 1 || INSTALL_RULES == 1 || INSTALL_HOOKS == 1 || INSTALL_KNOWLEDGE == 1 )); then
+  if (( INSTALL_SCRIPTS == 1 || INSTALL_RULES == 1 || INSTALL_KNOWLEDGE == 1 )); then
     [[ -f "$rr/agent/scripts/docs-core.sh" ]] || error "未找到 agent/scripts/docs-core.sh: $rr/agent/scripts/docs-core.sh"
   fi
 }

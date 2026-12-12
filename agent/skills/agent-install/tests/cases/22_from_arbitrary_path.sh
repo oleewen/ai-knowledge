@@ -59,7 +59,6 @@ assert_symlink_points_to \
 run_installed --scope=a --from "$FROM_ROOT/full-meta" --agents=codex >/dev/null
 assert_file_exists "$FAKE_HOME/.agents/rules/company.txt"
 assert_file_exists "$FAKE_HOME/.agents/skills/demo/nested/data.txt"
-assert_file_exists "$FAKE_HOME/.agents/hooks/item.txt"
 assert_file_exists "$FAKE_HOME/.agents/scripts/docs-core.sh"
 assert_file_exists "$FAKE_HOME/.agents/semantics/item.txt"
 assert_file_exists "$FAKE_HOME/.agents/layouts/item.txt"

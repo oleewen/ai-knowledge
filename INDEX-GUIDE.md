@@ -94,7 +94,6 @@
 | [agent/rules/](agent/rules/CONVENTIONS.md) | 通用与目标工程规则 |
 | [agent/skills/](agent/skills/README.md) | Skill 工作流、门禁、脚本与测试 |
 | [agent/scripts/](agent/scripts/README.md) | 共享库、工具与回归入口 |
-| [agent/hooks/](agent/hooks/README.md) | Hooks 配置与安装边界；当前不注册写前拦截 |
 
 以下入口用于维护知识库，不替代各层 `knowledge/**` 的事实源。
 
