@@ -3,7 +3,8 @@ set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/../test-lib.sh"
 new_scan_fixture
 mkdir -p "$SCAN_REPO/.superpowers/sdd/""run"
-for suffix in '' specs/ plans/ sdd/ sdd/run/ 'specs/YYYY-MM-DD-<topic>.md' 'plans/*.md' '{specs,plans,sdd}/'; do
+for suffix in '' specs/ plans/ sdd/ sdd/run/ 'specs/YYYY-MM-DD-<topic>.md' 'plans/*.md' '{specs,plans,sdd}/' \
+  'specs/YYMMDD-<topic>-<阶段后缀>.md' 'plans/YYMMDD-<topic>.md' 'specs/YYMMDD.md'; do
   printf '`%s/%s`\n' .superpowers "$suffix" >> "$SCAN_REPO/README.md"
 done
 run_scan_fixture

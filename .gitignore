@@ -1,9 +1,20 @@
-# 技能/评测运行产物（规范见 agent/layouts/skills/tree.md）
-.output/
-
-# 本地/工具缓存
-.DS_Store
-.hypothesis/
-.pytest_cache/
-**/__pycache__/
+*~
+*.class
 *.pyc
+
+# 点文件/目录（白名单：仓内必备）
+.*
+!.gitignore
+!.docsconfig
+
+*/target/*
+*/log/*
+.idea/*
+**/__pycache__/
+
+.superpowers/
+superpowers/
+
+node_modules/
+build/
+*.egg-info/
