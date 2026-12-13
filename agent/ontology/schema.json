@@ -277,9 +277,161 @@
     }
   },
   "properties": {
-    "meta": {},
-    "data": {},
-    "relations": {}
+    "meta": {
+      "schema_version": {
+        "type": "integer",
+        "required": false,
+        "enum": [
+          1
+        ]
+      },
+      "full_id": {
+        "type": "string",
+        "required": true,
+        "min_length": 1,
+        "identity": true
+      },
+      "type": {
+        "type": "string",
+        "required": true,
+        "min_length": 1,
+        "enum_source": "classes.types.type"
+      },
+      "title": {
+        "type": "string",
+        "required": true,
+        "min_length": 1
+      },
+      "description": {
+        "type": "string",
+        "required": true,
+        "min_length": 1,
+        "null_allowed": false
+      },
+      "tags": {
+        "type": "array",
+        "items": "string",
+        "required": false,
+        "default": []
+      },
+      "timestamp": {
+        "type": "string",
+        "required": true,
+        "format": "iso8601",
+        "timezone": "required",
+        "timezone_forms": [
+          "Z",
+          "±HH:MM"
+        ],
+        "naive": "reject"
+      },
+      "hierarchy": {
+        "type": "string",
+        "required": true,
+        "enum_source": "classes.types.hierarchy",
+        "abstract_values_excluded": [
+          "BSD"
+        ],
+        "concrete_values_include": [
+          "BSD-L1",
+          "BSD-L2",
+          "BSD-L3"
+        ]
+      }
+    },
+    "data": {
+      "amount": {
+        "label": "金额",
+        "datatype": "xsd:decimal",
+        "required": true,
+        "multiple": false,
+        "enum": [],
+        "default": null,
+        "constraints": {}
+      }
+    },
+    "relations": {
+      "parent": {
+        "label": "父节点",
+        "verb": "parent",
+        "reverse": "children",
+        "domain": null,
+        "range": null,
+        "deferral": {
+          "scope": "domain_range",
+          "reason": "通用关系，具体 domain/range 由领域 schema 扩展登记；当前仅由 relations.allowed_edges 与 profiles.entity.hierarchy_fields 约束"
+        },
+        "description": "同类树子指父；跨层仅子→父"
+      },
+      "implements_to": {
+        "label": "实现至",
+        "verb": "implements_to",
+        "reverse": "implemented_by",
+        "domain": null,
+        "range": null,
+        "deferral": {
+          "scope": "domain_range",
+          "reason": "通用关系，具体 domain/range 由领域 schema 扩展登记；当前仅由 relations.allowed_edges 与 profiles.entity.hierarchy_fields 约束"
+        },
+        "description": "实现者→被实现对象；跨层仅下层→上层"
+      },
+      "maps_to": {
+        "label": "映射至",
+        "verb": "maps_to",
+        "reverse": "mapped_by",
+        "domain": null,
+        "range": null,
+        "deferral": {
+          "scope": "domain_range",
+          "reason": "通用关系，具体 domain/range 由领域 schema 扩展登记；当前仅由 relations.allowed_edges 与 profiles.entity.hierarchy_fields 约束"
+        },
+        "description": "映射方→目标；跨层仅映射方→目标侧"
+      },
+      "supports_to": {
+        "label": "支撑至",
+        "verb": "supports_to",
+        "reverse": "supported_by",
+        "domain": null,
+        "range": null,
+        "deferral": {
+          "scope": "domain_range",
+          "reason": "通用关系，具体 domain/range 由领域 schema 扩展登记；当前仅由 relations.allowed_edges 与 profiles.entity.hierarchy_fields 约束"
+        },
+        "description": "支撑方→被支撑；跨层仅支撑方→被支撑"
+      },
+      "uses_to": {
+        "label": "使用至",
+        "verb": "uses_to",
+        "reverse": "used_by",
+        "domain": null,
+        "range": null,
+        "deferral": {
+          "scope": "domain_range",
+          "reason": "通用关系，具体 domain/range 由领域 schema 扩展登记；当前仅由 relations.allowed_edges 与 profiles.entity.hierarchy_fields 约束"
+        },
+        "description": "使用方→被使用；PD→SYS 消费例外"
+      },
+      "depends_to": {
+        "label": "依赖至",
+        "verb": "depends_to",
+        "reverse": "depended_by",
+        "domain": null,
+        "range": null,
+        "deferral": {
+          "scope": "domain_range",
+          "reason": "通用关系，具体 domain/range 由领域 schema 扩展登记；当前仅由 relations.allowed_edges 与 profiles.entity.hierarchy_fields 约束"
+        },
+        "description": "PM↔PM 同层"
+      },
+      "settles_to": {
+        "label": "结算至",
+        "verb": "settles_to",
+        "reverse": "settled_by",
+        "domain": "ChargeBill",
+        "range": "Settlement",
+        "description": "收费单结算到结算单"
+      }
+    }
   },
   "relations": {
     "allowed_edges": {
@@ -592,69 +744,27 @@
   "profiles": {
     "entity": {
       "nested_key": "ontology",
-      "metadata_fields": {
-        "schema_version": {
-          "type": "integer",
-          "required": false,
-          "enum": [
-            1
-          ]
-        },
-        "full_id": {
-          "type": "string",
-          "required": true,
-          "min_length": 1,
-          "identity": true
-        },
-        "type": {
-          "type": "string",
-          "required": true,
-          "min_length": 1,
-          "source": "classes.types.type"
-        },
-        "title": {
-          "type": "string",
-          "required": true,
-          "min_length": 1
-        },
-        "description": {
-          "type": "string",
-          "required": true,
-          "min_length": 1,
-          "null_allowed": false
-        },
-        "tags": {
-          "type": "array",
-          "items": "string",
-          "required": false,
-          "default": []
-        },
-        "timestamp": {
-          "type": "string",
-          "required": true,
-          "format": "iso8601",
-          "timezone": "required",
-          "timezone_forms": [
-            "Z",
-            "±HH:MM"
-          ],
-          "naive": "reject"
-        },
-        "hierarchy": {
-          "type": "string",
-          "required": true,
-          "source": "classes.types.hierarchy",
-          "abstract_values_excluded": [
-            "BSD"
-          ],
-          "concrete_values_include": [
-            "BSD-L1",
-            "BSD-L2",
-            "BSD-L3"
-          ]
-        }
-      },
       "fields": {
+        "meta": [
+          "schema_version",
+          "full_id",
+          "type",
+          "title",
+          "description",
+          "tags",
+          "timestamp",
+          "hierarchy"
+        ],
+        "relations": [
+          "parent",
+          "implements_to",
+          "maps_to",
+          "supports_to",
+          "uses_to",
+          "depends_to"
+        ]
+      },
+      "hierarchy_fields": {
         "MDG": {
           "required": [],
           "optional": [

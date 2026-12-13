@@ -10,14 +10,15 @@ import copy
 import hashlib
 import json
 import re
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass
 from datetime import datetime
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
 from rdflib import Graph, Literal, Namespace, URIRef
-from rdflib.namespace import RDF, RDFS, XSD
+from rdflib.namespace import OWL, RDF, RDFS, XSD
 
 REPO_ROOT = Path(__file__).resolve().parents[5]
 DEFAULT_SCHEMA_PATH = REPO_ROOT / "agent/ontology/schema.json"
@@ -56,6 +57,66 @@ LEGACY_GRAPH_IRIS = {
 }
 GRAPH_KEYS = set(GRAPH_IRIS)
 
+# behaviors 声明模型。JSON Schema（schema.schema.json）与本模块共享同一契约：
+# 键集合、必填键与类型在两层完全一致；本模块额外执行 JSON Schema 子集无法表达的
+# 引用校验（owner_class / state / scope）。
+BEHAVIOR_SCOPES = ("meta", "domain")
+BEHAVIOR_REQUIRED_KEYS = ("label", "owner_class", "kind")
+BEHAVIOR_ALLOWED_KEYS = frozenset({
+    "label",
+    "owner_class",
+    "kind",
+    "inputs",
+    "outputs",
+    "preconditions",
+    "effects",
+    "states",
+    "transitions",
+    "process",
+    "realizes",
+    "source",
+})
+BEHAVIOR_STRING_LIST_KEYS = ("inputs", "outputs", "preconditions", "effects")
+BEHAVIOR_OPTIONAL_STRING_KEYS = ("process", "realizes", "source")
+BEHAVIOR_STATE_REQUIRED_KEYS = ("label",)
+BEHAVIOR_STATE_ALLOWED_KEYS = frozenset({"label", "initial", "final", "invariants"})
+BEHAVIOR_TRANSITION_REQUIRED_KEYS = ("from", "to")
+BEHAVIOR_TRANSITION_ALLOWED_KEYS = frozenset({"from", "to", "event", "guard", "effects", "rules"})
+BEHAVIOR_TRANSITION_STRING_LIST_KEYS = ("guard", "effects", "rules")
+_CLASS_STRUCTURE_KEYS = frozenset({"perspectives", "layers", "types", "labels"})
+
+# axioms 公理模型。JSON Schema（schema.schema.json）与本模块共享同一契约：
+# 键集合、必填键、kind/scope 枚举在两层完全一致；本模块额外执行 JSON Schema
+# 子集无法表达的引用校验（TBox 术语、ABox 拒绝、domain 元类拒绝、派生重复）。
+AXIOM_SCOPES = ("meta", "domain")
+AXIOM_KINDS = (
+    "subClassOf",
+    "subPropertyOf",
+    "inverseOf",
+    "domain",
+    "range",
+    "disjointWith",
+    "equivalentClass",
+    "equivalentProperty",
+)
+AXIOM_DERIVABLE_KINDS = ("subClassOf", "subPropertyOf", "inverseOf", "domain", "range")
+AXIOM_CLASS_KINDS = ("subClassOf", "disjointWith", "equivalentClass")
+AXIOM_PROPERTY_KINDS = ("subPropertyOf", "inverseOf", "equivalentProperty")
+AXIOM_PROPERTY_CLASS_KINDS = ("domain", "range")
+AXIOM_REQUIRED_KEYS = ("kind", "subject", "object", "scope", "source", "rule_id")
+AXIOM_ALLOWED_KEYS = frozenset(AXIOM_REQUIRED_KEYS)
+AXIOM_PREDICATES = {
+    "subClassOf": RDFS.subClassOf,
+    "subPropertyOf": RDFS.subPropertyOf,
+    "inverseOf": OWL.inverseOf,
+    "domain": RDFS.domain,
+    "range": RDFS.range,
+    "disjointWith": OWL.disjointWith,
+    "equivalentClass": OWL.equivalentClass,
+    "equivalentProperty": OWL.equivalentProperty,
+}
+_AXIOM_ID_SLUG = re.compile(r"[^0-9A-Za-z]+")
+
 
 @dataclass(frozen=True)
 class Schema(Mapping[str, Any]):
@@ -82,6 +143,25 @@ class GenerationResult:
     generator_version: str
     build_id: str
     files: Mapping[str, Path]
+
+
+@dataclass(frozen=True)
+class Axiom:
+    """One TBox axiom; explicit entries keep their authored stable ID."""
+
+    axiom_id: str
+    kind: str
+    subject: str
+    object: str
+    scope: str
+    source: str
+    rule_id: str
+    derived: bool = False
+
+    @property
+    def key(self) -> tuple[str, str, str]:
+        """Return the ``(subject, kind, object)`` identity used for duplicates."""
+        return (self.subject, self.kind, self.object)
 
 
 def _require(condition: bool, message: str) -> None:
@@ -285,6 +365,98 @@ def _hierarchy_values(schema: Mapping[str, Any]) -> list[str]:
     return values
 
 
+def _validate_meta_properties(meta: Mapping[str, Any]) -> None:
+    for pid, spec in meta.items():
+        _require(isinstance(spec, Mapping), f"properties.meta.{pid} must be an object")
+        _require(isinstance(spec.get("type"), str) and bool(spec["type"]),
+                 f"properties.meta.{pid} missing type")
+        for key in ("required", "identity"):
+            if key in spec:
+                _require(isinstance(spec[key], bool), f"properties.meta.{pid}.{key} must be boolean")
+        for key in ("enum_source", "format"):
+            if key in spec:
+                _require(isinstance(spec[key], str) and bool(spec[key]),
+                         f"properties.meta.{pid}.{key} must be a non-empty string")
+        if "min_length" in spec:
+            _require(isinstance(spec["min_length"], int), f"properties.meta.{pid}.min_length must be integer")
+
+
+def _validate_data_properties(data: Mapping[str, Any]) -> None:
+    for pid, spec in data.items():
+        _require(isinstance(spec, Mapping), f"properties.data.{pid} must be an object")
+        _require(isinstance(spec.get("datatype"), str) and bool(spec["datatype"]),
+                 f"properties.data.{pid} missing datatype")
+        _require(isinstance(spec.get("label"), str) and bool(spec["label"]),
+                 f"properties.data.{pid} missing label")
+        for key in ("required", "multiple"):
+            if key in spec:
+                _require(isinstance(spec[key], bool), f"properties.data.{pid}.{key} must be boolean")
+        if "enum" in spec:
+            _require(isinstance(spec["enum"], list), f"properties.data.{pid}.enum must be array")
+        if "constraints" in spec:
+            _require(isinstance(spec["constraints"], Mapping), f"properties.data.{pid}.constraints must be object")
+
+
+def _validate_relation_deferral(pid: str, deferral: Any) -> None:
+    """Require an explicit, structured domain/range deferral marker."""
+    _require(isinstance(deferral, Mapping),
+             f"properties.relations.{pid} must define domain and range, or declare an explicit deferral")
+    _require(set(deferral) == {"scope", "reason"},
+             f"properties.relations.{pid}.deferral must declare exactly scope and reason")
+    _require(deferral.get("scope") == "domain_range",
+             f"properties.relations.{pid}.deferral.scope must be domain_range")
+    _require(isinstance(deferral.get("reason"), str) and bool(deferral["reason"]),
+             f"properties.relations.{pid}.deferral.reason must be a non-empty string")
+
+
+def _relation_terms(relations: Mapping[str, Any]) -> dict[str, str]:
+    """Return every declared property term mapped to its canonical local name."""
+    terms: dict[str, str] = {}
+    for pid, spec in relations.items():
+        if not isinstance(pid, str) or not pid or not isinstance(spec, Mapping):
+            continue
+        verb = spec.get("verb")
+        if not isinstance(verb, str) or not verb:
+            continue
+        terms.setdefault(pid, verb)
+        terms.setdefault(verb, verb)
+        reverse = spec.get("reverse")
+        if isinstance(reverse, str) and reverse:
+            terms.setdefault(reverse, reverse)
+    return terms
+
+
+def _validate_relation_properties(relations: Mapping[str, Any]) -> None:
+    terms = _relation_terms(relations)
+    for pid, spec in relations.items():
+        _require(isinstance(spec, Mapping), f"properties.relations.{pid} must be an object")
+        for key in ("verb", "reverse", "label", "description"):
+            _require(isinstance(spec.get(key), str) and bool(spec[key]),
+                     f"properties.relations.{pid} missing {key}")
+        sub_property_of = spec.get("sub_property_of")
+        if sub_property_of is not None:
+            _require(isinstance(sub_property_of, str) and bool(sub_property_of),
+                     f"properties.relations.{pid}.sub_property_of must be a non-empty string")
+            _require(sub_property_of in terms,
+                     f"properties.relations.{pid}.sub_property_of references unknown property: {sub_property_of}")
+            _require(terms[sub_property_of] != spec["verb"],
+                     f"properties.relations.{pid}.sub_property_of must not reference itself")
+        defined = []
+        for key in ("domain", "range"):
+            value = spec.get(key)
+            _require(value is None or isinstance(value, str),
+                     f"properties.relations.{pid}.{key} must be a string or null")
+            defined.append(isinstance(value, str) and bool(value))
+        deferral = spec.get("deferral")
+        if all(defined):
+            _require(deferral is None,
+                     f"properties.relations.{pid} must not declare deferral when domain and range are defined")
+        else:
+            _require(not any(defined),
+                     f"properties.relations.{pid} must define both domain and range, or defer both")
+            _validate_relation_deferral(pid, deferral)
+
+
 def _validate_properties_v2(properties: Mapping[str, Any]) -> None:
     _require(isinstance(properties, Mapping), "properties must be an object")
     _require(set(properties) == {"meta", "data", "relations"},
@@ -292,6 +464,15 @@ def _validate_properties_v2(properties: Mapping[str, Any]) -> None:
     _require("verbs" not in properties, "properties.verbs is not supported by schema v2")
     for key in ("meta", "data", "relations"):
         _require(isinstance(properties[key], Mapping), f"properties.{key} must be an object")
+    seen: dict[str, str] = {}
+    for namespace in ("meta", "data", "relations"):
+        for pid in properties[namespace]:
+            _require(pid not in seen,
+                     f"duplicate property id across namespaces: {pid} (in {namespace} and {seen.get(pid)})")
+            seen[pid] = namespace
+    _validate_meta_properties(properties["meta"])
+    _validate_data_properties(properties["data"])
+    _validate_relation_properties(properties["relations"])
 
 
 def _validate_properties_legacy(properties: Mapping[str, Any]) -> None:
@@ -304,6 +485,73 @@ def _validate_properties_legacy(properties: Mapping[str, Any]) -> None:
             _require(isinstance(item.get(key), str) and bool(item[key]), f"property record missing {key}")
 
 
+def _validate_profile_common(
+    schema: Mapping[str, Any],
+    entity_profile: Mapping[str, Any],
+    meta: Mapping[str, Any],
+    required_fields: Any,
+    hierarchy_fields: Any,
+) -> None:
+    """Validate profile rules shared by the 2.x and 1.x contracts."""
+    _require(isinstance(entity_profile.get("nested_key"), str) and bool(entity_profile["nested_key"]),
+             "profile nested key is required")
+    required = {name for name in required_fields if meta[name].get("required") is True}
+    _require(bool(required), "profile must declare required metadata fields")
+    _require(meta.get("full_id", {}).get("identity") is True,
+             "profile full_id must be the identity field")
+    timestamp = meta.get("timestamp", {})
+    _require(timestamp.get("timezone") == "required" and timestamp.get("naive") == "reject",
+             "timestamp policy must require explicit timezone")
+    hierarchy_spec = meta.get("hierarchy", {})
+    expected_hierarchies = set(_hierarchy_values(schema))
+    abstract_hierarchies = {
+        item["hierarchy"] for item in schema["classes"]["types"] if item.get("abstract") is True
+    }
+    concrete_abstract_hierarchies = {
+        hierarchy for hierarchy in expected_hierarchies
+        if any(hierarchy.startswith(f"{abstract}-") for abstract in abstract_hierarchies)
+    }
+    _require(set(hierarchy_spec.get("abstract_values_excluded", [])) == abstract_hierarchies,
+             "profile hierarchy must exclude every abstract class hierarchy")
+    _require(set(hierarchy_spec.get("concrete_values_include", [])) == concrete_abstract_hierarchies,
+             "profile hierarchy must include every concrete abstract-class hierarchy")
+    _require(isinstance(hierarchy_fields, Mapping), "profile hierarchy fields must be an object")
+    _require(set(hierarchy_fields) == expected_hierarchies,
+             "profile hierarchy fields must match concrete entity hierarchies")
+
+
+def _validate_profile_v2(schema: Mapping[str, Any]) -> None:
+    """Validate the 2.x profile: it references property IDs and copies no field definition."""
+    entity_profile = schema["profiles"]["entity"]
+    _require("metadata_fields" not in entity_profile,
+             "profile metadata_fields is removed in schema v2; use properties.meta")
+    meta = schema["properties"]["meta"]
+    fields = entity_profile.get("fields")
+    _require(isinstance(fields, Mapping) and set(fields) == {"meta", "relations"},
+             "profile fields must group meta/relations")
+    _require(isinstance(fields["meta"], list) and bool(fields["meta"]),
+             "profile fields.meta must be a non-empty array")
+    _require(isinstance(fields["relations"], list),
+             "profile fields.relations must be an array")
+    for field_id in fields["meta"]:
+        _require(field_id in meta, f"profile meta field references unknown property: {field_id}")
+    relation_props = schema["properties"]["relations"]
+    for relation_id in fields["relations"]:
+        _require(relation_id in relation_props,
+                 f"profile relation references unknown property: {relation_id}")
+    _validate_profile_common(schema, entity_profile, meta, fields["meta"],
+                             entity_profile.get("hierarchy_fields"))
+
+
+def _validate_profile_legacy(schema: Mapping[str, Any]) -> None:
+    """Validate the read-only 1.x profile that inlines its metadata field definitions."""
+    entity_profile = schema["profiles"]["entity"]
+    metadata_fields = entity_profile.get("metadata_fields")
+    _require(isinstance(metadata_fields, Mapping), "profile metadata_fields is required")
+    _validate_profile_common(schema, entity_profile, metadata_fields, metadata_fields,
+                             entity_profile.get("fields"))
+
+
 def _validate_schema_common(
     schema: Mapping[str, Any],
     *,
@@ -311,6 +559,7 @@ def _validate_schema_common(
     expected_version: str,
     graph_iris: Mapping[str, str],
     validate_properties,
+    validate_profile,
 ) -> None:
     """Validate schema semantics shared by current and legacy contracts."""
     _require(isinstance(schema, Mapping), "schema must be an object")
@@ -377,35 +626,7 @@ def _validate_schema_common(
     profiles = schema["profiles"]
     _require(isinstance(profiles, Mapping) and isinstance(profiles.get("entity"), Mapping),
              "profiles.entity is required")
-    entity_profile = profiles["entity"]
-    _require(isinstance(entity_profile.get("nested_key"), str) and bool(entity_profile["nested_key"]),
-             "profile nested key is required")
-    metadata_fields = entity_profile.get("metadata_fields")
-    _require(isinstance(metadata_fields, Mapping), "profile metadata_fields is required")
-    required = {name for name, spec in metadata_fields.items() if spec.get("required") is True}
-    _require(bool(required), "profile metadata_fields must declare required fields")
-    _require(metadata_fields.get("full_id", {}).get("identity") is True,
-             "profile full_id must be the identity field")
-    timestamp = metadata_fields.get("timestamp", {})
-    _require(timestamp.get("timezone") == "required" and timestamp.get("naive") == "reject",
-             "timestamp policy must require explicit timezone")
-    hierarchy_spec = metadata_fields.get("hierarchy", {})
-    expected_hierarchies = set(_hierarchy_values(schema))
-    abstract_hierarchies = {
-        item["hierarchy"] for item in types if item.get("abstract") is True
-    }
-    concrete_abstract_hierarchies = {
-        hierarchy for hierarchy in expected_hierarchies
-        if any(hierarchy.startswith(f"{abstract}-") for abstract in abstract_hierarchies)
-    }
-    _require(set(hierarchy_spec.get("abstract_values_excluded", [])) == abstract_hierarchies,
-             "profile hierarchy must exclude every abstract class hierarchy")
-    _require(set(hierarchy_spec.get("concrete_values_include", [])) == concrete_abstract_hierarchies,
-             "profile hierarchy must include every concrete abstract-class hierarchy")
-    profile_fields = entity_profile.get("fields")
-    _require(isinstance(profile_fields, Mapping), "profile fields must be an object")
-    _require(set(profile_fields) == expected_hierarchies,
-             "profile fields must match concrete entity hierarchies")
+    validate_profile(schema)
 
     identity = schema["identity"]
     for key in ("authority", "node_key"):
@@ -442,6 +663,429 @@ def _validate_schema_common(
              "generator_version is required")
 
 
+def _require_allowed_keys(spec: Mapping[str, Any], allowed: frozenset[str], path: str) -> None:
+    for key in spec:
+        _require(key in allowed, f"{path}: unexpected property {key}")
+
+
+def _require_string_list(value: Any, path: str) -> None:
+    _require(isinstance(value, list), f"{path} must be an array")
+    for index, item in enumerate(value):
+        _require(isinstance(item, str) and bool(item), f"{path}[{index}] must be a non-empty string")
+    _require(len(set(value)) == len(value), f"{path} items must be unique")
+
+
+def registered_class_ids(schema: Any) -> tuple[str, ...]:
+    """Return every class ID the schema declares.
+
+    Reads persisted schema facts only: ``classes.types`` hierarchies (with their
+    concrete ``levels``) and any keyed class declaration.  No class ID is
+    hardcoded here.
+    """
+    data = schema.data if isinstance(schema, Schema) else schema
+    classes = data.get("classes") if isinstance(data, Mapping) else None
+    if not isinstance(classes, Mapping):
+        return ()
+    ids: set[str] = set()
+    types = classes.get("types")
+    if isinstance(types, list):
+        for item in types:
+            if not isinstance(item, Mapping):
+                continue
+            hierarchy = item.get("hierarchy")
+            if not isinstance(hierarchy, str) or not hierarchy:
+                continue
+            ids.add(hierarchy)
+            levels = item.get("levels")
+            if isinstance(levels, list):
+                for level in levels:
+                    if isinstance(level, Mapping) and isinstance(level.get("level"), int):
+                        ids.add(f"{hierarchy}-L{level['level']}")
+    for key, value in classes.items():
+        if key in _CLASS_STRUCTURE_KEYS or not isinstance(value, Mapping) or not key:
+            continue
+        ids.add(str(key))
+    return tuple(sorted(ids))
+
+
+@lru_cache(maxsize=1)
+def _persisted_meta_schema() -> Mapping[str, Any]:
+    try:
+        data = json.loads(DEFAULT_SCHEMA_PATH.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise ValueError(f"cannot load meta ontology schema {DEFAULT_SCHEMA_PATH}: {exc}") from exc
+    _require(isinstance(data, Mapping), "meta ontology schema root must be an object")
+    return data
+
+
+def meta_class_ids() -> tuple[str, ...]:
+    """Return the class IDs registered by the persisted meta ontology schema."""
+    return registered_class_ids(_persisted_meta_schema())
+
+
+def validate_behaviors(
+    schema: Any,
+    *,
+    scope: str = "meta",
+    meta_classes: Iterable[str] | None = None,
+) -> None:
+    """Validate the declarative ``behaviors`` model.
+
+    ``scope`` selects the ontology layer: a ``domain`` schema must not attach a
+    business behavior to a meta ontology class.  Meta class status is derived
+    from the persisted meta schema, never from a hardcoded class list.
+    """
+    data = schema.data if isinstance(schema, Schema) else schema
+    _require(isinstance(data, Mapping), "schema must be an object")
+    _require(scope in BEHAVIOR_SCOPES, f"unsupported behavior scope: {scope}")
+    behaviors = data.get("behaviors")
+    _require(isinstance(behaviors, Mapping), "behaviors must be an object")
+    class_ids = set(registered_class_ids(data))
+    meta_ids = set(meta_classes) if meta_classes is not None else set(meta_class_ids())
+
+    for behavior_id, spec in behaviors.items():
+        path = f"behaviors.{behavior_id}"
+        _require(isinstance(behavior_id, str) and bool(behavior_id),
+                 f"{path}: behavior id must be a non-empty string")
+        _require(isinstance(spec, Mapping), f"{path} must be an object")
+        _require_allowed_keys(spec, BEHAVIOR_ALLOWED_KEYS, path)
+        for key in BEHAVIOR_REQUIRED_KEYS:
+            _require(key in spec, f"{path}: missing required property {key}")
+            _require(isinstance(spec[key], str) and bool(spec[key]),
+                     f"{path}.{key} must be a non-empty string")
+        for key in BEHAVIOR_STRING_LIST_KEYS:
+            if key in spec:
+                _require_string_list(spec[key], f"{path}.{key}")
+        for key in BEHAVIOR_OPTIONAL_STRING_KEYS:
+            if key in spec:
+                _require(isinstance(spec[key], str) and bool(spec[key]),
+                         f"{path}.{key} must be a non-empty string")
+
+        states = spec.get("states", {})
+        _require(isinstance(states, Mapping), f"{path}.states must be an object")
+        for state_id, state in states.items():
+            state_path = f"{path}.states.{state_id}"
+            _require(isinstance(state_id, str) and bool(state_id),
+                     f"{state_path}: state id must be a non-empty string")
+            _require(isinstance(state, Mapping), f"{state_path} must be an object")
+            _require_allowed_keys(state, BEHAVIOR_STATE_ALLOWED_KEYS, state_path)
+            for key in BEHAVIOR_STATE_REQUIRED_KEYS:
+                _require(key in state, f"{state_path}: missing required property {key}")
+                _require(isinstance(state[key], str) and bool(state[key]),
+                         f"{state_path}.{key} must be a non-empty string")
+            for key in ("initial", "final"):
+                if key in state:
+                    _require(isinstance(state[key], bool), f"{state_path}.{key} must be boolean")
+            if "invariants" in state:
+                _require_string_list(state["invariants"], f"{state_path}.invariants")
+
+        transitions = spec.get("transitions", {})
+        _require(isinstance(transitions, Mapping), f"{path}.transitions must be an object")
+        for transition_id, transition in transitions.items():
+            transition_path = f"{path}.transitions.{transition_id}"
+            _require(isinstance(transition_id, str) and bool(transition_id),
+                     f"{transition_path}: transition id must be a non-empty string")
+            _require(isinstance(transition, Mapping), f"{transition_path} must be an object")
+            _require_allowed_keys(transition, BEHAVIOR_TRANSITION_ALLOWED_KEYS, transition_path)
+            for key in BEHAVIOR_TRANSITION_REQUIRED_KEYS:
+                _require(key in transition, f"{transition_path}: missing required property {key}")
+                _require(isinstance(transition[key], str) and bool(transition[key]),
+                         f"{transition_path}.{key} must be a non-empty string")
+                _require(transition[key] in states,
+                         f"{transition_path}.{key} references unknown state: {transition[key]}")
+            if "event" in transition:
+                _require(isinstance(transition["event"], str) and bool(transition["event"]),
+                         f"{transition_path}.event must be a non-empty string")
+            for key in BEHAVIOR_TRANSITION_STRING_LIST_KEYS:
+                if key in transition:
+                    _require_string_list(transition[key], f"{transition_path}.{key}")
+
+        owner_class = spec["owner_class"]
+        _require(owner_class in class_ids,
+                 f"{path}.owner_class references unknown class: {owner_class}")
+        if scope == "domain":
+            _require(owner_class not in meta_ids,
+                     f"{path}.owner_class must not be a meta ontology class in domain scope: {owner_class}")
+
+
+def _schema_data(schema: Any) -> Mapping[str, Any]:
+    """Return the raw schema mapping behind a ``Schema`` or plain mapping."""
+    data = schema.data if isinstance(schema, Schema) else schema
+    _require(isinstance(data, Mapping), "schema must be an object")
+    return data
+
+
+def _declared_property_terms(data: Mapping[str, Any]) -> dict[str, str]:
+    properties = data.get("properties")
+    relations = properties.get("relations") if isinstance(properties, Mapping) else None
+    return _relation_terms(relations) if isinstance(relations, Mapping) else {}
+
+
+def _abox_prefix(data: Mapping[str, Any]) -> str:
+    namespace = data.get("namespace")
+    template = namespace.get("entity_iri_template") if isinstance(namespace, Mapping) else None
+    if not isinstance(template, str) or not template:
+        return ""
+    return template.split("{", 1)[0]
+
+
+def _is_abox_term(data: Mapping[str, Any], term: str) -> bool:
+    """Report whether a term names an ABox node instead of a TBox term."""
+    prefix = _abox_prefix(data)
+    if prefix and term.startswith(prefix):
+        return True
+    return term.startswith("urn:") or "/" in term
+
+
+def axiom_id(kind: str, subject: str, object: str, scope: str) -> str:
+    """Return the deterministic ID of one axiom statement."""
+    parts = (scope, kind, subject, object)
+    slug = "-".join(_AXIOM_ID_SLUG.sub("-", part).strip("-").lower() for part in parts)
+    digest = hashlib.sha256("\0".join(parts).encode("utf-8")).hexdigest()[:8]
+    return f"ax-{slug}-{digest}"
+
+
+def _derived_axiom(kind: str, subject: str, object: str, scope: str, source: str, rule_id: str) -> Axiom:
+    return Axiom(
+        axiom_id=axiom_id(kind, subject, object, scope),
+        kind=kind,
+        subject=subject,
+        object=object,
+        scope=scope,
+        source=source,
+        rule_id=rule_id,
+        derived=True,
+    )
+
+
+def derive_axioms(schema: Any, *, scope: str = "meta") -> tuple[Axiom, ...]:
+    """Derive every TBox axiom the schema structures already imply.
+
+    ``classes`` yields ``subClassOf`` for concrete abstract-class levels;
+    ``properties.relations`` yields ``inverseOf`` for every verb/reverse pair,
+    ``domain``/``range`` for declared endpoints, and ``subPropertyOf`` for a
+    declared ``sub_property_of`` hierarchy.  ``relations`` and ``cardinality``
+    carry edge and cardinality constraints, not TBox statements of the eight
+    allowed kinds, so they never derive an axiom here.
+    """
+    data = _schema_data(schema)
+    _require(scope in AXIOM_SCOPES, f"unsupported axiom scope: {scope}")
+    terms = _declared_property_terms(data)
+    derived: list[Axiom] = []
+
+    classes = data.get("classes")
+    _require(isinstance(classes, Mapping), "classes must be an object")
+    types = classes.get("types")
+    _require(isinstance(types, list), "classes.types must be an array")
+    for item in sorted((entry for entry in types if isinstance(entry, Mapping)),
+                       key=lambda entry: str(entry.get("hierarchy", ""))):
+        hierarchy = item.get("hierarchy")
+        levels = item.get("levels")
+        if not isinstance(hierarchy, str) or not hierarchy or not isinstance(levels, list):
+            continue
+        for level in levels:
+            if not isinstance(level, Mapping) or not isinstance(level.get("level"), int):
+                continue
+            derived.append(_derived_axiom(
+                "subClassOf", f"{hierarchy}-L{level['level']}", hierarchy, scope,
+                "classes.types", "derive.classes.levels.subClassOf",
+            ))
+
+    properties = data.get("properties")
+    relations = properties.get("relations") if isinstance(properties, Mapping) else None
+    _require(isinstance(relations, Mapping), "properties.relations must be an object")
+    for pid in sorted(relations):
+        spec = relations[pid]
+        if not isinstance(spec, Mapping):
+            continue
+        verb = spec.get("verb")
+        reverse = spec.get("reverse")
+        if not isinstance(verb, str) or not verb or not isinstance(reverse, str) or not reverse:
+            continue
+        derived.append(_derived_axiom(
+            "inverseOf", verb, reverse, scope,
+            "properties.relations", "derive.properties.relations.inverseOf",
+        ))
+        for key in AXIOM_PROPERTY_CLASS_KINDS:
+            value = spec.get(key)
+            if isinstance(value, str) and value:
+                derived.append(_derived_axiom(
+                    key, verb, value, scope,
+                    "properties.relations", f"derive.properties.relations.{key}",
+                ))
+        sub_property_of = spec.get("sub_property_of")
+        if isinstance(sub_property_of, str) and sub_property_of:
+            _require(sub_property_of in terms,
+                     f"properties.relations.{pid}.sub_property_of references unknown property: {sub_property_of}")
+            derived.append(_derived_axiom(
+                "subPropertyOf", verb, terms[sub_property_of], scope,
+                "properties.relations", "derive.properties.relations.subPropertyOf",
+            ))
+
+    return tuple(sorted(derived, key=lambda axiom: (axiom.kind, axiom.subject, axiom.object, axiom.axiom_id)))
+
+
+def explicit_axioms(schema: Any) -> tuple[Axiom, ...]:
+    """Return the authored ``axioms`` entries with canonical property terms."""
+    data = _schema_data(schema)
+    terms = _declared_property_terms(data)
+    axioms = data.get("axioms")
+    _require(isinstance(axioms, Mapping), "axioms must be an object")
+    values = []
+    for key, spec in axioms.items():
+        _require(isinstance(spec, Mapping), f"axioms.{key} must be an object")
+        values.append(Axiom(
+            axiom_id=str(key),
+            kind=str(spec.get("kind")),
+            subject=terms.get(str(spec.get("subject")), str(spec.get("subject"))),
+            object=terms.get(str(spec.get("object")), str(spec.get("object"))),
+            scope=str(spec.get("scope")),
+            source=str(spec.get("source")),
+            rule_id=str(spec.get("rule_id")),
+            derived=False,
+        ))
+    return tuple(sorted(values, key=lambda axiom: axiom.axiom_id))
+
+
+def _declared_relation_usages(data: Mapping[str, Any]) -> tuple[tuple[str, str], ...]:
+    """Return ``(section, verb)`` pairs used by ``relations`` and ``cardinality``."""
+    usages: list[tuple[str, str]] = []
+    relations = data.get("relations")
+    if isinstance(relations, Mapping):
+        allowed = relations.get("allowed_edges")
+        if isinstance(allowed, Mapping):
+            for verb in allowed:
+                if isinstance(verb, str) and verb:
+                    usages.append(("relations.allowed_edges", verb))
+        for key in ("forbidden_edges", "cross_layer_backwrite", "cross_layer_oneside"):
+            entries = relations.get(key)
+            if isinstance(entries, list):
+                for entry in entries:
+                    if isinstance(entry, Mapping) and isinstance(entry.get("verb"), str) and entry["verb"]:
+                        usages.append((f"relations.{key}", entry["verb"]))
+    cardinality = data.get("cardinality")
+    if isinstance(cardinality, Mapping):
+        for key in ("one_to_one", "many_to_one", "one_to_many", "exactly_one"):
+            entries = cardinality.get(key)
+            if isinstance(entries, list):
+                for entry in entries:
+                    if isinstance(entry, Mapping) and isinstance(entry.get("verb"), str) and entry["verb"]:
+                        usages.append((f"cardinality.{key}", entry["verb"]))
+    return tuple(usages)
+
+
+def validate_axioms(
+    schema: Any,
+    *,
+    scope: str = "meta",
+    meta_classes: Iterable[str] | None = None,
+) -> None:
+    """Validate the declarative ``axioms`` model and its derived counterpart.
+
+    ``scope`` selects the ontology layer: a ``domain`` schema must not state an
+    axiom over a meta ontology class.  Meta class status is derived from the
+    persisted meta schema, never from a hardcoded class list.
+    """
+    data = _schema_data(schema)
+    _require(scope in AXIOM_SCOPES, f"unsupported axiom scope: {scope}")
+    axioms = data.get("axioms")
+    _require(isinstance(axioms, Mapping), "axioms must be an object")
+
+    class_terms = frozenset(registered_class_ids(data))
+    property_terms = _declared_property_terms(data)
+    meta_ids = set(meta_classes) if meta_classes is not None else set(meta_class_ids())
+
+    derived = derive_axioms(data, scope=scope)
+    for axiom in derived:
+        for field, term in (("subject", axiom.subject), ("object", axiom.object)):
+            _require(not _is_abox_term(data, term),
+                     f"derived axiom {axiom.axiom_id}.{field} must be a TBox term, not an ABox entity: {term}")
+    derived_keys = {axiom.key for axiom in derived}
+
+    for section, verb in _declared_relation_usages(data):
+        _require(verb in property_terms,
+                 f"{section} references an undeclared relation property: {verb}")
+
+    seen: dict[tuple[str, str, str], str] = {}
+    for key, spec in axioms.items():
+        path = f"axioms.{key}"
+        _require(isinstance(key, str) and bool(key), f"{path}: axiom id must be a non-empty string")
+        _require(isinstance(spec, Mapping), f"{path} must be an object")
+        _require_allowed_keys(spec, AXIOM_ALLOWED_KEYS, path)
+        for name in AXIOM_REQUIRED_KEYS:
+            _require(name in spec, f"{path}: missing required property {name}")
+            _require(isinstance(spec[name], str) and bool(spec[name]),
+                     f"{path}.{name} must be a non-empty string")
+        kind = spec["kind"]
+        _require(kind in AXIOM_KINDS, f"{path}.kind must be one of {', '.join(AXIOM_KINDS)}")
+        _require(spec["scope"] in AXIOM_SCOPES, f"{path}.scope must be one of {', '.join(AXIOM_SCOPES)}")
+        _require(spec["scope"] == scope,
+                 f"{path}.scope must match the validated ontology scope: {scope}")
+        for field in ("subject", "object"):
+            term = spec[field]
+            _require(not _is_abox_term(data, term),
+                     f"{path}.{field} must be a TBox term, not an ABox entity: {term}")
+            if scope == "domain":
+                _require(term not in meta_ids,
+                         f"{path}.{field} must not be a meta ontology class in domain scope: {term}")
+        if kind in AXIOM_CLASS_KINDS:
+            for field in ("subject", "object"):
+                _require(spec[field] in class_terms,
+                         f"{path}.{field} references unknown class: {spec[field]}")
+            subject, obj = spec["subject"], spec["object"]
+        elif kind in AXIOM_PROPERTY_KINDS:
+            for field in ("subject", "object"):
+                _require(spec[field] in property_terms,
+                         f"{path}.{field} references unknown property: {spec[field]}")
+            subject, obj = property_terms[spec["subject"]], property_terms[spec["object"]]
+        else:
+            _require(spec["subject"] in property_terms,
+                     f"{path}.subject references unknown property: {spec['subject']}")
+            _require(spec["object"] in class_terms,
+                     f"{path}.object references unknown class: {spec['object']}")
+            subject, obj = property_terms[spec["subject"]], spec["object"]
+        statement = (subject, kind, obj)
+        _require(statement not in derived_keys,
+                 f"{path} duplicates a derived axiom: {statement}")
+        _require(statement not in seen,
+                 f"{path} duplicates axiom {seen.get(statement)}: {statement}")
+        seen[statement] = key
+
+
+def axiom_triples(schema: Any, *, scope: str = "meta") -> list[tuple]:
+    """Project explicit and derived axioms into TBox triples.
+
+    Projection is fail-closed: the axiom model is validated first, so a raw
+    mapping that bypassed ``load_schema`` cannot project an illegal axiom.
+    """
+    data = _schema_data(schema)
+    validate_axioms(data, scope=scope)
+    axioms = explicit_axioms(data) + derive_axioms(data, scope=scope)
+    if not axioms:
+        return []
+    namespace = str(data["namespace"]["ontology"])
+    ak = Namespace(namespace)
+    terms = _declared_property_terms(data)
+    triples: list[tuple] = [(ak.Axiom, RDF.type, RDFS.Class)]
+    for axiom in axioms:
+        subject = ak[terms.get(axiom.subject, axiom.subject)]
+        obj = ak[terms.get(axiom.object, axiom.object)]
+        node = URIRef(f"{namespace}axiom/{axiom.axiom_id}")
+        triples.extend([
+            (node, RDF.type, ak.Axiom),
+            (node, ak.axiomId, Literal(axiom.axiom_id)),
+            (node, ak.kind, Literal(axiom.kind)),
+            (node, ak.subject, subject),
+            (node, ak.object, obj),
+            (node, ak.scope, Literal(axiom.scope)),
+            (node, ak.source, Literal(axiom.source)),
+            (node, ak.ruleId, Literal(axiom.rule_id)),
+            (node, ak.derived, Literal(axiom.derived)),
+            (subject, AXIOM_PREDICATES[axiom.kind], obj),
+        ])
+    return triples
+
+
 def validate_schema(schema: Mapping[str, Any]) -> None:
     """Validate a 2.x schema contract without external JSON Schema dependencies."""
     _validate_schema_common(
@@ -450,9 +1094,11 @@ def validate_schema(schema: Mapping[str, Any]) -> None:
         expected_version="2.0.0",
         graph_iris=GRAPH_IRIS,
         validate_properties=_validate_properties_v2,
+        validate_profile=_validate_profile_v2,
     )
-    for key in ("behaviors", "axioms"):
-        _require(isinstance(schema[key], Mapping), f"{key} must be an object")
+    _require(isinstance(schema["axioms"], Mapping), "axioms must be an object")
+    validate_axioms(schema)
+    validate_behaviors(schema)
 
 
 def validate_legacy_schema(schema: Mapping[str, Any]) -> None:
@@ -463,6 +1109,7 @@ def validate_legacy_schema(schema: Mapping[str, Any]) -> None:
         expected_version="1.0.0",
         graph_iris=LEGACY_GRAPH_IRIS,
         validate_properties=_validate_properties_legacy,
+        validate_profile=_validate_profile_legacy,
     )
 
 
@@ -519,6 +1166,24 @@ def layer_ranks(schema: Any) -> dict[str, int]:
     return {str(name): index for index, name in enumerate(layers)}
 
 
+def properties_meta(schema: Any) -> Mapping[str, Any]:
+    """Return the ``properties.meta`` map from a validated schema."""
+    data = schema.data if isinstance(schema, Schema) else schema
+    return data["properties"]["meta"]
+
+
+def properties_data(schema: Any) -> Mapping[str, Any]:
+    """Return the ``properties.data`` map from a validated schema."""
+    data = schema.data if isinstance(schema, Schema) else schema
+    return data["properties"]["data"]
+
+
+def properties_relations(schema: Any) -> Mapping[str, Any]:
+    """Return the ``properties.relations`` map from a validated schema."""
+    data = schema.data if isinstance(schema, Schema) else schema
+    return data["properties"]["relations"]
+
+
 def _build_id(schema: Mapping[str, Any], source_hash: str, explicit: str | None) -> str:
     if explicit is not None:
         _require(isinstance(explicit, str) and bool(explicit), "build_id must be non-empty")
@@ -542,7 +1207,7 @@ def _add_metadata(graph: Graph, metadata: Mapping[str, str], ak: Namespace) -> N
 def _build_vocabulary(schema: Mapping[str, Any]) -> Graph:
     ak = Namespace(schema["namespace"]["ontology"])
     graph = Graph()
-    for namespace, prefix in ((RDF, "rdf"), (RDFS, "rdfs"), (ak, "ak"), (XSD, "xsd")):
+    for namespace, prefix in ((RDF, "rdf"), (RDFS, "rdfs"), (OWL, "owl"), (ak, "ak"), (XSD, "xsd")):
         graph.bind(prefix, namespace)
 
     classes = schema["classes"]
@@ -575,11 +1240,15 @@ def _build_vocabulary(schema: Mapping[str, Any]) -> Graph:
             graph.add((sub, ak.level, Literal(level["level"], datatype=XSD.integer)))
             graph.add((sub, ak.layer, ak[level["layer"].capitalize() + "Layer"]))
 
-    for item in schema["properties"]["verbs"]:
+    for item in schema["properties"]["relations"].values():
         prop = ak[item["verb"]]
         graph.add((prop, RDF.type, RDF.Property))
         graph.add((prop, ak.reverse, ak[item["reverse"]]))
-        graph.add((prop, RDFS.comment, Literal(item["note"], lang="zh")))
+        graph.add((prop, RDFS.comment, Literal(item["description"], lang="zh")))
+
+    # 公理是 TBox：显式与派生公理都在此单点投影，生成器与运行时 ontology 图共用。
+    for triple in axiom_triples(schema):
+        graph.add(triple)
     return graph
 
 
@@ -590,7 +1259,7 @@ def _build_shapes(schema: Mapping[str, Any]) -> Graph:
     for namespace, prefix in ((RDF, "rdf"), (RDFS, "rdfs"), (ak, "ak"), (sh, "sh"), (XSD, "xsd")):
         graph.bind(prefix, namespace)
 
-    for hierarchy, spec in schema["profiles"]["entity"]["fields"].items():
+    for hierarchy, spec in schema["profiles"]["entity"]["hierarchy_fields"].items():
         shape = ak[hierarchy + "Shape"]
         graph.add((shape, RDF.type, sh.NodeShape))
         graph.add((shape, sh.targetClass, ak[hierarchy]))
@@ -631,7 +1300,7 @@ def _build_shapes(schema: Mapping[str, Any]) -> Graph:
     for item in schema["classes"]["types"]:
         for level in item.get("levels", []):
             perspectives[f"{item['hierarchy']}-L{level['level']}"] = item["perspective"]
-    for hierarchy in schema["profiles"]["entity"]["fields"]:
+    for hierarchy in schema["profiles"]["entity"]["hierarchy_fields"]:
         owner = perspectives.get(hierarchy)
         if owner:
             graph.add((ak[hierarchy + "Shape"], ak.perspective,
@@ -691,10 +1360,11 @@ def _ttl_text(graph: Graph, metadata: Mapping[str, str]) -> str:
 
 def _profile_schema(schema: Mapping[str, Any], metadata: Mapping[str, str]) -> dict[str, Any]:
     entity = schema["profiles"]["entity"]
-    descriptors = entity["metadata_fields"]
+    descriptors = schema["properties"]["meta"]
     properties: dict[str, Any] = {}
     required: list[str] = []
-    for name, spec in descriptors.items():
+    for name in entity["fields"]["meta"]:
+        spec = descriptors[name]
         if spec.get("required") is True:
             required.append(name)
         prop: dict[str, Any] = {"type": spec["type"]}
@@ -724,7 +1394,7 @@ def _profile_schema(schema: Mapping[str, Any], metadata: Mapping[str, str]) -> d
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "$id": "https://ai-knowledge.local/schema/profile.schema.json",
         "title": "Ontology Profile v2",
-        "description": "Generated from agent/semantics/ontology/schema.json; non-authoritative.",
+        "description": "Generated from agent/ontology/schema.json; non-authoritative.",
         "metadata": dict(metadata),
         "type": "object",
         "additionalProperties": False,

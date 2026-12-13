@@ -1,6 +1,7 @@
 """OWL-RL inference and provenance contracts."""
 from __future__ import annotations
 
+import json
 import sys
 import tempfile
 import unittest
@@ -26,9 +27,15 @@ from ontology.inference import (
 from ontology.graph import build_graph_bundle
 from ontology.model import Source
 from ontology.pipeline import build_database, validate_direct
-from ontology.schema import load_schema
+from ontology.schema import (
+    axiom_triples,
+    derive_axioms,
+    load_schema,
+    validate_axioms,
+)
 
 AK = Namespace("https://ai-knowledge.local/ontology#")
+V2_SCHEMA_PATH = REPO_ROOT / "agent/ontology/schema.json"
 
 
 def source(source_id: str, path: str = "knowledge/a.md") -> Source:
@@ -87,7 +94,7 @@ class InferenceTests(unittest.TestCase):
                 entities={"x": {}},
                 shapes=Graph(),
             )
-            load.return_value = (bundle, load_schema(REPO_ROOT / "agent/semantics/ontology/schema.json"))
+            load.return_value = (bundle, load_schema(V2_SCHEMA_PATH))
             result = validate_direct({"repo_root": Path(tempfile.gettempdir())})
         self.assertEqual(calls, ["shacl", "owlrl"])
         self.assertEqual(result.status.value, "PASS")
@@ -215,7 +222,7 @@ class InferenceTests(unittest.TestCase):
                 encoding="utf-8",
             )
             config = {"repo_root": root, "doc_root": doc_root, "knowledge_root": doc_root / "knowledge"}
-            schema = load_schema(REPO_ROOT / "agent/semantics/ontology/schema.json")
+            schema = load_schema(V2_SCHEMA_PATH)
             bundle = build_graph_bundle(config, schema)
             A = AK.A
             B = AK.B
@@ -255,8 +262,8 @@ class InferenceTests(unittest.TestCase):
             encoding="utf-8",
         )
         schema_path = root / "schema.json"
-        schema_path.write_bytes((REPO_ROOT / "agent/semantics/ontology/schema.json").read_bytes())
-        (root / "schema.schema.json").write_bytes((REPO_ROOT / "agent/semantics/ontology/schema.schema.json").read_bytes())
+        schema_path.write_bytes(V2_SCHEMA_PATH.read_bytes())
+        (root / "schema.schema.json").write_bytes((REPO_ROOT / "agent/ontology/schema.schema.json").read_bytes())
         config = {
             "repo_root": root,
             "doc_root": doc_root,
@@ -271,6 +278,252 @@ class InferenceTests(unittest.TestCase):
         second = build_database(config)
         self.assertEqual(second.status.value, "PASS")
         self.assertNotEqual(first.schema_hash, second.schema_hash)
+
+
+
+EXPLICIT_AXIOMS = {
+    "tbl-subclass-ent": {
+        "kind": "subClassOf",
+        "subject": "TBL",
+        "object": "ENT",
+        "scope": "meta",
+        "source": "meta-schema",
+        "rule_id": "meta.axiom.tbl-subclass-ent",
+    },
+    "depends-subproperty-uses": {
+        "kind": "subPropertyOf",
+        "subject": "depends_to",
+        "object": "uses_to",
+        "scope": "meta",
+        "source": "meta-schema",
+        "rule_id": "meta.axiom.depends-subproperty-uses",
+    },
+    "parent-inverse-used-by": {
+        "kind": "inverseOf",
+        "subject": "parent",
+        "object": "used_by",
+        "scope": "meta",
+        "source": "meta-schema",
+        "rule_id": "meta.axiom.parent-inverse-used-by",
+    },
+    "uses-domain-ent": {
+        "kind": "domain",
+        "subject": "uses_to",
+        "object": "ENT",
+        "scope": "meta",
+        "source": "meta-schema",
+        "rule_id": "meta.axiom.uses-domain-ent",
+    },
+    "uses-range-ds": {
+        "kind": "range",
+        "subject": "uses_to",
+        "object": "DS",
+        "scope": "meta",
+        "source": "meta-schema",
+        "rule_id": "meta.axiom.uses-range-ds",
+    },
+    "ent-disjoint-ds": {
+        "kind": "disjointWith",
+        "subject": "ENT",
+        "object": "DS",
+        "scope": "meta",
+        "source": "meta-schema",
+        "rule_id": "meta.axiom.ent-disjoint-ds",
+    },
+    "tbl-equivalent-ent": {
+        "kind": "equivalentClass",
+        "subject": "TBL",
+        "object": "ENT",
+        "scope": "meta",
+        "source": "meta-schema",
+        "rule_id": "meta.axiom.tbl-equivalent-ent",
+    },
+    "depends-equivalent-uses": {
+        "kind": "equivalentProperty",
+        "subject": "depends_to",
+        "object": "uses_to",
+        "scope": "meta",
+        "source": "meta-schema",
+        "rule_id": "meta.axiom.depends-equivalent-uses",
+    },
+}
+EXPECTED_EXPLICIT_TRIPLES = (
+    (AK.TBL, RDFS.subClassOf, AK.ENT),
+    (AK.depends_to, RDFS.subPropertyOf, AK.uses_to),
+    (AK.parent, OWL.inverseOf, AK.used_by),
+    (AK.uses_to, RDFS.domain, AK.ENT),
+    (AK.uses_to, RDFS.range, AK.DS),
+    (AK.ENT, OWL.disjointWith, AK.DS),
+    (AK.TBL, OWL.equivalentClass, AK.ENT),
+    (AK.depends_to, OWL.equivalentProperty, AK.uses_to),
+)
+EXPECTED_DERIVED_TRIPLES = (
+    (AK.parent, OWL.inverseOf, AK.children),
+    (AK.settles_to, RDFS.domain, AK.ChargeBill),
+    (AK.settles_to, RDFS.range, AK.Settlement),
+    (AK["BSD-L1"], RDFS.subClassOf, AK.BSD),
+)
+EXPLICIT_ONLY_KINDS = ("disjointWith", "equivalentClass", "equivalentProperty")
+
+
+def v2_schema_data(mutate=None) -> dict:
+    data = json.loads(V2_SCHEMA_PATH.read_text(encoding="utf-8"))
+    if mutate is not None:
+        mutate(data)
+    return data
+
+
+class AxiomBridgeTests(unittest.TestCase):
+    """公理层：派生、显式校验与 owl:inverseOf 桥接。"""
+
+    def test_all_eight_kinds_project_expected_triples(self):
+        data = v2_schema_data(lambda schema: schema.__setitem__("axioms", json.loads(json.dumps(EXPLICIT_AXIOMS))))
+        validate_axioms(data)
+        triples = set(axiom_triples(data))
+
+        for expected in EXPECTED_EXPLICIT_TRIPLES + EXPECTED_DERIVED_TRIPLES:
+            with self.subTest(triple=str(expected)):
+                self.assertIn(expected, triples)
+
+        node = URIRef(f"{AK}axiom/ent-disjoint-ds")
+        self.assertIn((node, RDF.type, AK.Axiom), triples)
+        self.assertIn((node, AK.axiomId, Literal("ent-disjoint-ds")), triples)
+        self.assertIn((node, AK.kind, Literal("disjointWith")), triples)
+        self.assertIn((node, AK.subject, AK.ENT), triples)
+        self.assertIn((node, AK.object, AK.DS), triples)
+        self.assertIn((node, AK.scope, Literal("meta")), triples)
+        self.assertIn((node, AK.source, Literal("meta-schema")), triples)
+        self.assertIn((node, AK.ruleId, Literal("meta.axiom.ent-disjoint-ds")), triples)
+        self.assertIn((node, AK.derived, Literal(False)), triples)
+
+    def test_disjoint_and_equivalent_kinds_are_explicit_only(self):
+        derived = derive_axioms(load_schema(V2_SCHEMA_PATH))
+        kinds = {axiom.kind for axiom in derived}
+        self.assertEqual(kinds, {"subClassOf", "inverseOf", "domain", "range"})
+        self.assertFalse(kinds & set(EXPLICIT_ONLY_KINDS))
+        self.assertTrue(all(axiom.derived for axiom in derived))
+        self.assertTrue(all(axiom.scope == "meta" for axiom in derived))
+
+    def test_subclass_of_derived_from_classes_is_not_duplicated_in_axioms(self):
+        data = v2_schema_data(lambda schema: schema.__setitem__("axioms", {
+            "bsd-l1-subclass": {
+                "kind": "subClassOf",
+                "subject": "BSD-L1",
+                "object": "BSD",
+                "scope": "meta",
+                "source": "meta-schema",
+                "rule_id": "meta.axiom.bsd-l1-subclass",
+            },
+        }))
+        derived = derive_axioms(data)
+        self.assertIn(("BSD-L1", "subClassOf", "BSD"), {axiom.key for axiom in derived})
+        with self.assertRaises(ValueError):
+            validate_axioms(data)
+
+    def test_abox_subject_or_object_fails(self):
+        abox_terms = ("urn:ai-knowledge:entity:6f2f1c68-0000-5000-8000-000000000000", "APP-A/MS-A/API-A")
+        for field in ("subject", "object"):
+            for term in abox_terms:
+                with self.subTest(field=field, term=term):
+                    data = v2_schema_data(lambda schema: schema.__setitem__("axioms", {
+                        "abox-axiom": {
+                            "kind": "subClassOf",
+                            "subject": "TBL",
+                            "object": "ENT",
+                            "scope": "meta",
+                            "source": "meta-schema",
+                            "rule_id": "meta.axiom.abox",
+                        },
+                    }))
+                    data["axioms"]["abox-axiom"][field] = term
+                    with self.assertRaises(ValueError):
+                        validate_axioms(data)
+
+    def test_unknown_kind_fails(self):
+        data = v2_schema_data(lambda schema: schema.__setitem__("axioms", {
+            "unknown-kind": {
+                "kind": "sameAs",
+                "subject": "TBL",
+                "object": "ENT",
+                "scope": "meta",
+                "source": "meta-schema",
+                "rule_id": "meta.axiom.unknown-kind",
+            },
+        }))
+        with self.assertRaises(ValueError):
+            validate_axioms(data)
+
+    def test_domain_axiom_with_meta_class_subject_fails(self):
+        def mutate(schema):
+            schema["classes"]["types"].append({
+                "hierarchy": "ChargeBill",
+                "type": "Charge Bill",
+                "perspective": "data",
+                "layer": "system",
+                "label": "收费单",
+            })
+            schema["profiles"]["entity"]["hierarchy_fields"]["ChargeBill"] = {
+                "required": ["full_id"],
+                "optional": [],
+                "forbidden": [],
+            }
+            schema["axioms"] = {
+                "domain-subclass": {
+                    "kind": "subClassOf",
+                    "subject": "ENT",
+                    "object": "ChargeBill",
+                    "scope": "domain",
+                    "source": "domain-schema",
+                    "rule_id": "domain.axiom.ent-subclass-chargebill",
+                },
+            }
+
+        data = v2_schema_data(mutate)
+        with self.assertRaises(ValueError):
+            validate_axioms(data, scope="domain")
+
+    def test_inverse_bridge_reaches_the_runtime_ontology_graph(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            layers = ("company", "solution", "system", "application")
+            for layer in layers:
+                (root / layer / "knowledge").mkdir(parents=True)
+            config = {
+                "repo_root": root,
+                "doc_roots": [root / layer for layer in layers],
+                "workspace": str(root),
+            }
+            bundle = build_graph_bundle(config, load_schema(V2_SCHEMA_PATH), [])
+
+        self.assertIn((AK.parent, OWL.inverseOf, AK.children), bundle.ontology)
+        self.assertIn((AK.parent, AK.reverse, AK.children), bundle.ontology)
+        self.assertTrue(bundle.sources_for((AK.parent, OWL.inverseOf, AK.children)))
+        for graph in (bundle.asserted, bundle.inferred, bundle.federation):
+            self.assertNotIn((AK.parent, OWL.inverseOf, AK.children), graph)
+
+    def test_owlrl_infers_the_declared_reverse_relation(self):
+        ontology = Graph()
+        for triple in axiom_triples(load_schema(V2_SCHEMA_PATH)):
+            ontology.add(triple)
+        asserted = Graph()
+        x = URIRef("https://example.test/x")
+        y = URIRef("https://example.test/y")
+        asserted.add((x, RDF.type, AK.Entity))
+        asserted.add((y, RDF.type, AK.Entity))
+        asserted.add((x, AK.parent, y))
+        source_map = {
+            triple: (source("src-" + str(index)),)
+            for index, triple in enumerate(tuple(ontology) + tuple(asserted))
+        }
+
+        result = run_owlrl(ontology, asserted, source_map=source_map, build_id="build-axiom")
+
+        self.assertEqual(result.status.value, "PASS")
+        target = (y, AK.children, x)
+        self.assertIn(target, result.graph)
+        record = next(item for item in result.provenance if item.triple == target)
+        self.assertEqual(record.rule_id, "owl:inverseOf")
+        self.assertIn((AK.parent, OWL.inverseOf, AK.children), set(record.premises))
 
 
 if __name__ == "__main__":

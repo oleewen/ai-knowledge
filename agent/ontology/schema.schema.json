@@ -207,7 +207,7 @@
         "meta": {
           "type": "object",
           "additionalProperties": {
-            "type": "object"
+            "$ref": "#/$defs/profile_metadata_field"
           }
         },
         "data": {
@@ -402,8 +402,8 @@
           "additionalProperties": false,
           "required": [
             "nested_key",
-            "metadata_fields",
             "fields",
+            "hierarchy_fields",
             "forbidden",
             "legacy_dual_read"
           ],
@@ -411,45 +411,29 @@
             "nested_key": {
               "const": "ontology"
             },
-            "metadata_fields": {
-              "type": "object",
-              "required": [
-                "full_id",
-                "type",
-                "title",
-                "description",
-                "timestamp",
-                "hierarchy"
-              ],
-              "additionalProperties": {
-                "$ref": "#/$defs/profile_metadata_field"
-              }
-            },
             "fields": {
               "type": "object",
-              "additionalProperties": {
-                "type": "object",
-                "properties": {
-                  "required": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    }
+              "additionalProperties": false,
+              "required": [
+                "meta",
+                "relations"
+              ],
+              "properties": {
+                "meta": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
                   },
-                  "optional": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    }
-                  },
-                  "forbidden": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    }
-                  }
+                  "minItems": 1
                 },
-                "additionalProperties": false
+                "relations": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
               }
             },
             "forbidden": {
@@ -477,6 +461,36 @@
                 "legacy_paths": {
                   "type": "string",
                   "minLength": 1
+                }
+              }
+            },
+            "hierarchy_fields": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "required": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "optional": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "forbidden": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
                 }
               }
             }
@@ -722,17 +736,137 @@
     "behaviors": {
       "type": "object",
       "additionalProperties": {
-        "type": "object"
+        "$ref": "#/$defs/behavior"
       }
     },
     "axioms": {
       "type": "object",
       "additionalProperties": {
-        "type": "object"
+        "$ref": "#/$defs/axiom"
       }
     }
   },
   "$defs": {
+    "behavior_string_list": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "behavior": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "label",
+        "owner_class",
+        "kind"
+      ],
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "owner_class": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "type": "string",
+          "minLength": 1
+        },
+        "inputs": {
+          "$ref": "#/$defs/behavior_string_list"
+        },
+        "outputs": {
+          "$ref": "#/$defs/behavior_string_list"
+        },
+        "preconditions": {
+          "$ref": "#/$defs/behavior_string_list"
+        },
+        "effects": {
+          "$ref": "#/$defs/behavior_string_list"
+        },
+        "states": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/behavior_state"
+          }
+        },
+        "transitions": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/behavior_transition"
+          }
+        },
+        "process": {
+          "type": "string",
+          "minLength": 1
+        },
+        "realizes": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "behavior_state": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "label"
+      ],
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "initial": {
+          "type": "boolean"
+        },
+        "final": {
+          "type": "boolean"
+        },
+        "invariants": {
+          "$ref": "#/$defs/behavior_string_list"
+        }
+      }
+    },
+    "behavior_transition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "from",
+        "to"
+      ],
+      "properties": {
+        "from": {
+          "type": "string",
+          "minLength": 1
+        },
+        "to": {
+          "type": "string",
+          "minLength": 1
+        },
+        "event": {
+          "type": "string",
+          "minLength": 1
+        },
+        "guard": {
+          "$ref": "#/$defs/behavior_string_list"
+        },
+        "effects": {
+          "$ref": "#/$defs/behavior_string_list"
+        },
+        "rules": {
+          "$ref": "#/$defs/behavior_string_list"
+        }
+      }
+    },
     "relation_rule": {
       "type": "object",
       "required": [
@@ -815,6 +949,58 @@
           "items": {
             "type": "string"
           }
+        },
+        "enum_source": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "axiom": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "subject",
+        "object",
+        "scope",
+        "source",
+        "rule_id"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "subClassOf",
+            "subPropertyOf",
+            "inverseOf",
+            "domain",
+            "range",
+            "disjointWith",
+            "equivalentClass",
+            "equivalentProperty"
+          ]
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 1
+        },
+        "object": {
+          "type": "string",
+          "minLength": 1
+        },
+        "scope": {
+          "enum": [
+            "meta",
+            "domain"
+          ]
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "rule_id": {
+          "type": "string",
+          "minLength": 1
         }
       }
     }

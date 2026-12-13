@@ -132,6 +132,111 @@ def schema_source(schema: Any, repo_root: Path | None = None) -> Source:
     return _source_from_file(path, root, title="ontology schema")
 
 
+def behavior_iri(behavior_id: str, namespace: str | None = None) -> URIRef:
+    """Return the stable TBox IRI for one behavior declaration."""
+    base = str(namespace) if namespace else str(AK)
+    return URIRef(f"{base}behavior/{behavior_id}")
+
+
+def _behavior_triples(data: Mapping[str, Any]) -> list[tuple]:
+    """Project ``behaviors`` declarations into TBox triples.
+
+    Behavior metadata is TBox only: it never enters ``asserted`` and never adds
+    a sixth graph.  Owner class and transition endpoints become class/state IRIs;
+    unresolved reference IDs stay literals so no unregistered class is implied.
+    """
+    behaviors = data.get("behaviors")
+    if not isinstance(behaviors, Mapping) or not behaviors:
+        return []
+    namespace = str(data["namespace"]["ontology"])
+    ak = Namespace(namespace)
+    triples: list[tuple] = [
+        (ak.Behavior, RDF.type, RDFS.Class),
+        (ak.BehaviorState, RDF.type, RDFS.Class),
+        (ak.BehaviorTransition, RDF.type, RDFS.Class),
+    ]
+    for behavior_id, spec in sorted(behaviors.items(), key=lambda item: str(item[0])):
+        if not isinstance(spec, Mapping):
+            raise ValueError(f"behaviors.{behavior_id} must be an object")
+        missing = [key for key in ("label", "owner_class", "kind")
+                   if not isinstance(spec.get(key), str) or not spec.get(key)]
+        if missing:
+            raise ValueError(f"behaviors.{behavior_id} missing required property: {', '.join(missing)}")
+        node = behavior_iri(str(behavior_id), namespace)
+        triples.extend([
+            (node, RDF.type, ak.Behavior),
+            (node, ak.behaviorId, Literal(str(behavior_id))),
+            (node, ak.ownerClass, ak[str(spec["owner_class"])]),
+            (node, ak.kind, Literal(str(spec["kind"]))),
+            (node, RDFS.label, Literal(str(spec["label"]), lang="zh")),
+        ])
+        for key, predicate in (
+            ("inputs", ak.input),
+            ("outputs", ak.output),
+            ("preconditions", ak.precondition),
+            ("effects", ak.effect),
+        ):
+            for value in spec.get(key) or ():
+                triples.append((node, predicate, Literal(str(value))))
+        for key, predicate in (("process", ak.process), ("realizes", ak.realizes), ("source", ak.source)):
+            value = spec.get(key)
+            if value is not None:
+                triples.append((node, predicate, Literal(str(value))))
+
+        states = spec.get("states") or {}
+        if not isinstance(states, Mapping):
+            raise ValueError(f"behaviors.{behavior_id}.states must be an object")
+        if states:
+            for state_id, state in sorted(states.items(), key=lambda item: str(item[0])):
+                if not isinstance(state, Mapping):
+                    raise ValueError(f"behaviors.{behavior_id}.states.{state_id} must be an object")
+                state_node = URIRef(f"{node}/state/{state_id}")
+                triples.extend([
+                    (node, ak.state, state_node),
+                    (state_node, RDF.type, ak.BehaviorState),
+                    (state_node, ak.stateId, Literal(str(state_id))),
+                    (state_node, RDFS.label, Literal(str(state.get("label", state_id)), lang="zh")),
+                ])
+                for key, predicate in (("initial", ak.initial), ("final", ak.final)):
+                    if key in state:
+                        triples.append((state_node, predicate, Literal(bool(state[key]))))
+                for value in state.get("invariants") or ():
+                    triples.append((state_node, ak.invariant, Literal(str(value))))
+
+        transitions = spec.get("transitions") or {}
+        if not isinstance(transitions, Mapping):
+            raise ValueError(f"behaviors.{behavior_id}.transitions must be an object")
+        if transitions:
+            for transition_id, transition in sorted(transitions.items(), key=lambda item: str(item[0])):
+                if not isinstance(transition, Mapping):
+                    raise ValueError(f"behaviors.{behavior_id}.transitions.{transition_id} must be an object")
+                for key in ("from", "to"):
+                    value = transition.get(key)
+                    if not isinstance(value, str) or not value:
+                        raise ValueError(
+                            f"behaviors.{behavior_id}.transitions.{transition_id} missing required property {key}"
+                        )
+                    if value not in states:
+                        raise ValueError(
+                            f"behaviors.{behavior_id}.transitions.{transition_id}.{key} references unknown state: {value}"
+                        )
+                transition_node = URIRef(f"{node}/transition/{transition_id}")
+                triples.extend([
+                    (node, ak.transition, transition_node),
+                    (transition_node, RDF.type, ak.BehaviorTransition),
+                    (transition_node, ak.transitionId, Literal(str(transition_id))),
+                    (transition_node, ak["from"], URIRef(f"{node}/state/{transition['from']}")),
+                    (transition_node, ak.to, URIRef(f"{node}/state/{transition['to']}")),
+                ])
+                event = transition.get("event")
+                if event is not None:
+                    triples.append((transition_node, ak.event, Literal(str(event))))
+                for key, predicate in (("guard", ak.guard), ("effects", ak.effect), ("rules", ak.rule)):
+                    for value in transition.get(key) or ():
+                        triples.append((transition_node, predicate, Literal(str(value))))
+    return triples
+
+
 def entity_iri(schema: Any, full_id: str) -> URIRef:
     """Build the stable entity IRI from ``schema.namespace.uuid5_namespace``."""
     data = _data(schema)
@@ -169,10 +274,16 @@ def _relation_rules(schema: Any) -> tuple[dict, dict, set, set]:
             source, target = str(value).split("→", 1)
             edges.add((_normalize_kind(source), _normalize_kind(target)))
         forward[verb] = edges
+    properties = data.get("properties", {})
     inverse = {
         item["verb"]: item["reverse"]
-        for item in data.get("properties", {}).get("verbs", [])
+        for item in properties.get("verbs", [])
     }
+    # Schema v2 replaced properties.verbs with properties.relations; read the
+    # reverse verb from there so the 2.x contract keeps its bilateral edges.
+    for spec in properties.get("relations", {}).values():
+        if isinstance(spec, Mapping) and spec.get("verb") and spec.get("reverse"):
+            inverse.setdefault(str(spec["verb"]), str(spec["reverse"]))
     allowed = {verb: set(edges) for verb, edges in forward.items()}
     for verb, edges in forward.items():
         reverse = inverse.get(verb)
@@ -366,6 +477,8 @@ def _add_ontology(bundle: GraphBundle, schema: Any) -> None:
     bundle.shapes = shapes
     src = schema_source(schema)
     data = _data(schema)
+    for triple in _behavior_triples(data):
+        ontology.add(triple)
     build = data.get("build", {}) if isinstance(data.get("build", {}), Mapping) else {}
     generator_version = str(build.get("generator_version", "unknown"))
     build_id = schema_build_id(schema, src.file_hash)

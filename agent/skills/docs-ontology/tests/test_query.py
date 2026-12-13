@@ -17,7 +17,7 @@ for path in (str(SCRIPTS_DIR), str(REPO_ROOT / "agent/scripts/tools")):
         sys.path.insert(0, path)
 
 from rdflib import Literal, URIRef  # noqa: E402
-from rdflib.namespace import RDF, XSD  # noqa: E402
+from rdflib.namespace import RDF, RDFS, XSD  # noqa: E402
 
 from ontology.fts import build_fts  # noqa: E402
 from ontology.graph import AK  # noqa: E402
@@ -322,6 +322,314 @@ class QueryFacadeTests(unittest.TestCase):
             path = Path(tmp) / "schema.json"
             path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
             self.assertEqual(_unresolved_host_status({**config, "schema_path": path}), "FAIL")
+
+
+BEHAVIOR_NODE = URIRef("https://ai-knowledge.local/ontology#behavior/submit")
+SETTLE_NODE = URIRef("https://ai-knowledge.local/ontology#behavior/settle")
+
+
+def create_behavior_database(root: Path) -> Path:
+    """Create a strict SQLite fixture with one entity and one TBox behavior."""
+    docs = root / "docs"
+    db_path = docs / ".knowledge-index" / "knowledge.sqlite3"
+    db_path.parent.mkdir(parents=True, exist_ok=True)
+    sections = [
+        _section(
+            "docs/knowledge/application/APP-A/MS-A/API-A.md",
+            "API A",
+            "接口needle 正文。\n",
+            full_id="APP-A/MS-A/API-A",
+        ),
+        _section(
+            "docs/knowledge/application/APP-A/MS-A/API-Z.md",
+            "API Z",
+            "Z body\n",
+            full_id="APP-A/MS-A/API-Z",
+        ),
+        _section(
+            "docs/knowledge/application/APP-A/MS-A/BILL-1.md",
+            "BILL 1",
+            "收费单 body\n",
+            full_id="APP-A/MS-A/BILL-1",
+        ),
+    ]
+    a = sections[0]
+    bill = sections[2]
+    node = URIRef("urn:ai-knowledge:entity:node-a")
+    bill_node = URIRef("urn:ai-knowledge:entity:node-bill")
+    source = a.as_source()
+    bill_source = bill.as_source()
+    quads = [
+        _quad(node, RDF.type, AK.Entity, source),
+        _quad(node, RDF.type, AK.API, source),
+        _quad(node, AK.id, Literal("API-A"), source),
+        _quad(node, AK.fullId, Literal("APP-A/MS-A/API-A"), source),
+        _quad(node, AK.type, Literal("API Endpoint"), source),
+        _quad(node, AK.title, Literal("API-A"), source),
+        _quad(node, AK.description, Literal("API-A description"), source),
+        _quad(node, AK.timestamp, Literal("2026-12-11T00:00:00Z", datatype=XSD.dateTime), source),
+        _quad(BEHAVIOR_NODE, RDF.type, AK.Behavior, source, graph=GraphIRI.ONTOLOGY),
+        _quad(BEHAVIOR_NODE, AK.behaviorId, Literal("submit"), source, graph=GraphIRI.ONTOLOGY),
+        _quad(BEHAVIOR_NODE, AK.ownerClass, AK.API, source, graph=GraphIRI.ONTOLOGY),
+        _quad(BEHAVIOR_NODE, AK.kind, Literal("action"), source, graph=GraphIRI.ONTOLOGY),
+        _quad(BEHAVIOR_NODE, RDFS.label, Literal("提交收费单"), source, graph=GraphIRI.ONTOLOGY),
+        _quad(bill_node, RDF.type, AK.Entity, bill_source),
+        _quad(bill_node, AK.id, Literal("BILL-1"), bill_source),
+        _quad(bill_node, AK.fullId, Literal("APP-A/MS-A/BILL-1"), bill_source),
+        _quad(bill_node, AK.type, Literal("ChargeBill"), bill_source),
+        _quad(bill_node, AK.title, Literal("BILL-1"), bill_source),
+        _quad(bill_node, AK.description, Literal("BILL-1 description"), bill_source),
+        _quad(bill_node, AK.timestamp, Literal("2026-12-11T00:00:00Z", datatype=XSD.dateTime), bill_source),
+        _quad(SETTLE_NODE, RDF.type, AK.Behavior, bill_source, graph=GraphIRI.ONTOLOGY),
+        _quad(SETTLE_NODE, AK.behaviorId, Literal("settle"), bill_source, graph=GraphIRI.ONTOLOGY),
+        _quad(SETTLE_NODE, AK.ownerClass, AK.ChargeBill, bill_source, graph=GraphIRI.ONTOLOGY),
+        _quad(SETTLE_NODE, AK.kind, Literal("action"), bill_source, graph=GraphIRI.ONTOLOGY),
+        _quad(SETTLE_NODE, RDFS.label, Literal("结算收费单"), bill_source, graph=GraphIRI.ONTOLOGY),
+    ]
+
+    store = StrictStore(db_path)
+    try:
+        store.initialize()
+        for section in sections:
+            store.add_section(section)
+        for quad in quads:
+            store.add_quad(quad)
+        build_fts(store.connection, sections)
+        store.set_meta("build_status", "PASS")
+        store.set_meta("fts_status", "PASS")
+    finally:
+        store.close()
+    return db_path
+
+
+class BehaviorAssociationTests(unittest.TestCase):
+    """entity 查询按 owner_class 关联 behavior；索引无公理三元组时 axioms 仍是稳定空数组。"""
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        (self.root / "docs" / "knowledge").mkdir(parents=True)
+        self.db_path = create_behavior_database(self.root)
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def test_entity_returns_behaviors_and_axioms_keys(self):
+        from ontology.query import entity
+
+        config = query_config(self.root, self.db_path)
+        item = entity(config, "APP-A/MS-A/API-A").results[0]
+
+        self.assertIn("behaviors", item)
+        self.assertIn("axioms", item)
+        self.assertEqual(item["axioms"], [])
+        self.assertEqual([item["behavior_id"] for item in item["behaviors"]], ["submit"])
+        self.assertEqual(item["behaviors"][0]["owner_class"], "API")
+        self.assertEqual(item["behaviors"][0]["kind"], "action")
+        self.assertEqual(item["behaviors"][0]["label"], "提交收费单")
+        self.assertEqual(item["behaviors"][0]["graph"], "ontology")
+        self.assertEqual(item["relations"], [])
+
+    def test_domain_style_entity_associates_through_declared_type(self):
+        from ontology.query import entity
+
+        config = query_config(self.root, self.db_path)
+        item = entity(config, "APP-A/MS-A/BILL-1").results[0]
+
+        self.assertEqual([ref["behavior_id"] for ref in item["behaviors"]], ["settle"])
+        self.assertEqual(item["behaviors"][0]["owner_class"], "ChargeBill")
+        self.assertEqual(item["axioms"], [])
+
+    def test_behaviors_for_matches_owner_class_only(self):
+        from ontology.query import behaviors_for, load_dataset
+
+        dataset = load_dataset(query_config(self.root, self.db_path))
+        self.assertEqual([ref.behavior_id for ref in behaviors_for("API", dataset)], ["submit"])
+        self.assertEqual(behaviors_for("ENT", dataset), ())
+
+    def test_unresolved_entity_keeps_stable_keys(self):
+        from ontology.query import entity
+
+        config = query_config(self.root, self.db_path)
+        item = entity(config, "APP-A/MS-A/API-Z").results[0]
+
+        self.assertEqual(item["behaviors"], [])
+        self.assertEqual(item["axioms"], [])
+
+
+
+AXIOM_NODE = URIRef("https://ai-knowledge.local/ontology#axiom/api-disjoint-ms")
+AXIOM_NODE_DERIVED = URIRef("https://ai-knowledge.local/ontology#axiom/ent-subclass-api")
+AXIOM_NODE_UNRELATED = URIRef("https://ai-knowledge.local/ontology#axiom/ent-disjoint-ds")
+
+
+def _axiom_quads(node: URIRef, *, axiom_id: str, kind: str, subject, obj, scope: str,
+                 source_text: str, rule_id: str, derived: bool, source: Source):
+    return [
+        _quad(node, RDF.type, AK.Axiom, source, graph=GraphIRI.ONTOLOGY),
+        _quad(node, AK.axiomId, Literal(axiom_id), source, graph=GraphIRI.ONTOLOGY),
+        _quad(node, AK.kind, Literal(kind), source, graph=GraphIRI.ONTOLOGY),
+        _quad(node, AK.subject, subject, source, graph=GraphIRI.ONTOLOGY),
+        _quad(node, AK.object, obj, source, graph=GraphIRI.ONTOLOGY),
+        _quad(node, AK.scope, Literal(scope), source, graph=GraphIRI.ONTOLOGY),
+        _quad(node, AK.source, Literal(source_text), source, graph=GraphIRI.ONTOLOGY),
+        _quad(node, AK.ruleId, Literal(rule_id), source, graph=GraphIRI.ONTOLOGY),
+        _quad(node, AK.derived, Literal(derived), source, graph=GraphIRI.ONTOLOGY),
+    ]
+
+
+def create_axiom_database(root: Path) -> Path:
+    """Create a strict SQLite fixture with TBox axiom declarations."""
+    docs = root / "docs"
+    db_path = docs / ".knowledge-index" / "knowledge.sqlite3"
+    db_path.parent.mkdir(parents=True, exist_ok=True)
+    sections = [
+        _section(
+            "docs/knowledge/application/APP-A/MS-A/API-A.md",
+            "API A",
+            "接口needle 正文。\n",
+            full_id="APP-A/MS-A/API-A",
+        ),
+        _section(
+            "docs/knowledge/application/APP-A/MS-A/BILL-1.md",
+            "BILL 1",
+            "收费单 body\n",
+            full_id="APP-A/MS-A/BILL-1",
+        ),
+    ]
+    api_section, bill_section = sections
+    node = URIRef("urn:ai-knowledge:entity:node-a")
+    bill_node = URIRef("urn:ai-knowledge:entity:node-bill")
+    api_source = api_section.as_source()
+    bill_source = bill_section.as_source()
+    quads = [
+        _quad(node, RDF.type, AK.Entity, api_source),
+        _quad(node, RDF.type, AK.API, api_source),
+        _quad(node, AK.id, Literal("API-A"), api_source),
+        _quad(node, AK.fullId, Literal("APP-A/MS-A/API-A"), api_source),
+        _quad(node, AK.type, Literal("API Endpoint"), api_source),
+        _quad(node, AK.title, Literal("API-A"), api_source),
+        _quad(node, AK.description, Literal("API-A description"), api_source),
+        _quad(node, AK.timestamp, Literal("2026-12-11T00:00:00Z", datatype=XSD.dateTime), api_source),
+        _quad(bill_node, RDF.type, AK.Entity, bill_source),
+        _quad(bill_node, AK.id, Literal("BILL-1"), bill_source),
+        _quad(bill_node, AK.fullId, Literal("APP-A/MS-A/BILL-1"), bill_source),
+        _quad(bill_node, AK.type, Literal("ChargeBill"), bill_source),
+        _quad(bill_node, AK.title, Literal("BILL-1"), bill_source),
+        _quad(bill_node, AK.description, Literal("BILL-1 description"), bill_source),
+        _quad(bill_node, AK.timestamp, Literal("2026-12-11T00:00:00Z", datatype=XSD.dateTime), bill_source),
+    ]
+    quads.extend(_axiom_quads(
+        AXIOM_NODE,
+        axiom_id="api-disjoint-ms",
+        kind="disjointWith",
+        subject=AK.API,
+        obj=AK.MS,
+        scope="meta",
+        source_text="meta-schema",
+        rule_id="meta.axiom.api-disjoint-ms",
+        derived=False,
+        source=api_source,
+    ))
+    quads.extend(_axiom_quads(
+        AXIOM_NODE_DERIVED,
+        axiom_id="ent-subclass-api",
+        kind="subClassOf",
+        subject=AK.ENT,
+        obj=AK.API,
+        scope="meta",
+        source_text="classes.types",
+        rule_id="derive.classes.levels.subClassOf",
+        derived=True,
+        source=api_source,
+    ))
+    quads.extend(_axiom_quads(
+        AXIOM_NODE_UNRELATED,
+        axiom_id="ent-disjoint-ds",
+        kind="disjointWith",
+        subject=AK.ENT,
+        obj=AK.DS,
+        scope="meta",
+        source_text="meta-schema",
+        rule_id="meta.axiom.ent-disjoint-ds",
+        derived=False,
+        source=bill_source,
+    ))
+
+    store = StrictStore(db_path)
+    try:
+        store.initialize()
+        for section in sections:
+            store.add_section(section)
+        for quad in quads:
+            store.add_quad(quad)
+        build_fts(store.connection, sections)
+        store.set_meta("build_status", "PASS")
+        store.set_meta("fts_status", "PASS")
+    finally:
+        store.close()
+    return db_path
+
+
+class AxiomAssociationTests(unittest.TestCase):
+    """entity 查询按 subject/object 类关联 TBox 公理。"""
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        (self.root / "docs" / "knowledge").mkdir(parents=True)
+        self.db_path = create_axiom_database(self.root)
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def test_entity_returns_axioms_associated_by_class(self):
+        from ontology.query import entity
+
+        config = query_config(self.root, self.db_path)
+        item = entity(config, "APP-A/MS-A/API-A").results[0]
+
+        self.assertEqual(
+            [axiom["axiom_id"] for axiom in item["axioms"]],
+            ["api-disjoint-ms", "ent-subclass-api"],
+        )
+        explicit = item["axioms"][0]
+        self.assertEqual(explicit["kind"], "disjointWith")
+        self.assertEqual(explicit["subject"], "API")
+        self.assertEqual(explicit["object"], "MS")
+        self.assertEqual(explicit["scope"], "meta")
+        self.assertEqual(explicit["source"], "meta-schema")
+        self.assertEqual(explicit["rule_id"], "meta.axiom.api-disjoint-ms")
+        self.assertIs(explicit["derived"], False)
+        self.assertEqual(explicit["graph"], "ontology")
+        self.assertEqual(explicit["matched_as"], "subject")
+
+        derived = item["axioms"][1]
+        self.assertEqual(derived["kind"], "subClassOf")
+        self.assertIs(derived["derived"], True)
+        self.assertEqual(derived["matched_as"], "object")
+
+    def test_axioms_for_matches_subject_and_object_terms(self):
+        from ontology.query import axioms_for, load_dataset
+
+        dataset = load_dataset(query_config(self.root, self.db_path))
+        self.assertEqual(
+            [ref.axiom_id for ref in axioms_for("API", dataset)],
+            ["api-disjoint-ms", "ent-subclass-api"],
+        )
+        self.assertEqual(
+            [ref.axiom_id for ref in axioms_for("ENT", dataset)],
+            ["ent-disjoint-ds", "ent-subclass-api"],
+        )
+        self.assertEqual(axioms_for("TBL", dataset), ())
+
+    def test_entity_without_matching_axioms_returns_empty_list(self):
+        from ontology.query import entity
+
+        config = query_config(self.root, self.db_path)
+        item = entity(config, "APP-A/MS-A/BILL-1").results[0]
+
+        self.assertEqual(item["axioms"], [])
 
 
 if __name__ == "__main__":

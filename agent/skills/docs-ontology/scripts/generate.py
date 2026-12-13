@@ -18,7 +18,7 @@ from rdflib import Graph
 from ontology.schema import apply_perspective, generate_artifacts, load_schema
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
-SCHEMA_PATH = REPO_ROOT / "agent/semantics/ontology/schema.json"
+SCHEMA_PATH = REPO_ROOT / "agent/ontology/schema.json"
 TTL_DIR = REPO_ROOT / "agent/semantics/schema/ontology"
 JSON_DIR = REPO_ROOT / "agent/semantics/ontology"
 ARTIFACT_DIRS = {
@@ -79,10 +79,10 @@ def main(argv=None) -> int:
             _atomic_replace(result.files[name], directory / name)
 
     n_classes = len(schema["classes"]["types"])
-    n_verbs = len(schema["properties"]["verbs"])
-    n_shapes = len(schema["profiles"]["entity"]["fields"])
+    n_relations = len(schema["properties"]["relations"])
+    n_shapes = len(schema["profiles"]["entity"]["hierarchy_fields"])
     scope_note = f"，targetClass 范围={args.perspective}" if args.perspective else "（全量）"
-    print(f"[OK] vocabulary.ttl: {n_classes} classes, {n_verbs} verbs")
+    print(f"[OK] vocabulary.ttl: {n_classes} classes, {n_relations} relations")
     print(f"[OK] shapes.ttl: {n_shapes} NodeShapes{scope_note}")
     print(f"[OK] profile.schema.json / capabilities.json: {JSON_DIR}")
     print(f"[OK] build_id: {result.build_id}")

@@ -1,6 +1,7 @@
 """Named graph assembly and federation projection contracts."""
 from __future__ import annotations
 
+import copy
 import json
 import os
 import shutil
@@ -12,7 +13,7 @@ from pathlib import Path
 from unittest import mock
 
 import yaml
-from rdflib import Literal, Namespace
+from rdflib import Literal, Namespace, URIRef
 from rdflib.namespace import RDF
 
 TESTS_DIR = Path(__file__).resolve().parent
@@ -22,7 +23,7 @@ for path in (str(TESTS_DIR), str(SCRIPTS_DIR), str(REPO_ROOT / "agent/scripts/to
     if path not in sys.path:
         sys.path.insert(0, path)
 
-from ontology.graph import build_graph_bundle, entity_iri
+from ontology.graph import behavior_iri, build_graph_bundle, entity_iri
 from ontology.model import GraphIRI
 from ontology.schema import load_schema
 from ontology.source import scan_sections
@@ -50,7 +51,7 @@ class GraphTests(unittest.TestCase):
     def setUp(self) -> None:
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)
-        self.schema = load_schema(REPO_ROOT / "agent/semantics/ontology/schema.json")
+        self.schema = load_schema(REPO_ROOT / "agent/ontology/schema.json")
         for layer in ("company", "solution", "system", "application"):
             (self.root / layer / "knowledge").mkdir(parents=True)
         self.config = {
@@ -376,6 +377,129 @@ class GraphTests(unittest.TestCase):
         self.assertEqual(bundle.federation_report.status, ValidationStatus.UNVERIFIED)
         self.assertIn("unreadable", "\n".join(bundle.federation_report.messages))
 
+
+
+DOMAIN_CLASS_RECORD = {
+    "hierarchy": "ChargeBill",
+    "type": "Charge Bill",
+    "perspective": "data",
+    "layer": "system",
+    "label": "收费单",
+}
+
+BEHAVIOR_DECLARATION = {
+    "label": "提交收费单",
+    "owner_class": "ChargeBill",
+    "kind": "action",
+    "inputs": ["ChargeBill"],
+    "outputs": [],
+    "preconditions": ["amount"],
+    "effects": ["submitted"],
+    "states": {
+        "draft": {"label": "草稿", "initial": True, "invariants": ["amount"]},
+        "submitted": {"label": "已提交", "final": True},
+    },
+    "transitions": {
+        "submit": {
+            "from": "draft",
+            "to": "submitted",
+            "event": "submit",
+            "guard": ["amount"],
+            "effects": ["submitted"],
+            "rules": ["BR-1"],
+        },
+    },
+    "process": "BP-CHARGING",
+    "realizes": "UC-CHARGE-SUBMIT",
+    "source": "domain-schema",
+}
+
+
+class BehaviorProjectionTests(unittest.TestCase):
+    """behavior 声明只进入 TBox；不写 asserted，不新增第六图。"""
+
+    def setUp(self) -> None:
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        for layer in ("company", "solution", "system", "application"):
+            (self.root / layer / "knowledge").mkdir(parents=True)
+        self.config = {
+            "repo_root": self.root,
+            "doc_roots": [self.root / layer for layer in ("company", "solution", "system", "application")],
+            "workspace": str(self.root),
+        }
+
+    def tearDown(self) -> None:
+        self.temp.cleanup()
+
+    def behavior_schema(self):
+        data = json.loads((REPO_ROOT / "agent/ontology/schema.json").read_text(encoding="utf-8"))
+        data["classes"]["types"].append(dict(DOMAIN_CLASS_RECORD))
+        data["profiles"]["entity"]["hierarchy_fields"]["ChargeBill"] = {
+            "required": ["full_id"],
+            "optional": [],
+            "forbidden": [],
+        }
+        data["behaviors"] = {"submit": copy.deepcopy(BEHAVIOR_DECLARATION)}
+        path = self.root / "schema.json"
+        path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        return load_schema(path)
+
+    def test_behavior_triples_stay_in_the_ontology_tbox(self):
+        schema = self.behavior_schema()
+        bundle = build_graph_bundle(self.config, schema, [])
+
+        node = behavior_iri("submit")
+        draft = URIRef(f"{node}/state/draft")
+        submitted = URIRef(f"{node}/state/submitted")
+        transition = URIRef(f"{node}/transition/submit")
+
+        self.assertIn((node, RDF.type, AK.Behavior), bundle.ontology)
+        self.assertIn((node, AK.behaviorId, Literal("submit")), bundle.ontology)
+        self.assertIn((node, AK.ownerClass, AK["ChargeBill"]), bundle.ontology)
+        self.assertIn((node, AK.kind, Literal("action")), bundle.ontology)
+        self.assertIn((node, AK.process, Literal("BP-CHARGING")), bundle.ontology)
+        self.assertIn((node, AK.realizes, Literal("UC-CHARGE-SUBMIT")), bundle.ontology)
+        self.assertIn((node, AK.state, draft), bundle.ontology)
+        self.assertIn((draft, RDF.type, AK.BehaviorState), bundle.ontology)
+        self.assertIn((draft, AK.stateId, Literal("draft")), bundle.ontology)
+        self.assertIn((draft, AK.initial, Literal(True)), bundle.ontology)
+        self.assertIn((node, AK.transition, transition), bundle.ontology)
+        self.assertIn((transition, RDF.type, AK.BehaviorTransition), bundle.ontology)
+        self.assertIn((transition, AK["from"], draft), bundle.ontology)
+        self.assertIn((transition, AK.to, submitted), bundle.ontology)
+        self.assertIn((transition, AK.event, Literal("submit")), bundle.ontology)
+        self.assertTrue(bundle.sources_for((node, RDF.type, AK.Behavior)))
+
+        for graph in (bundle.asserted, bundle.inferred, bundle.federation):
+            self.assertFalse(any(graph.triples((node, None, None))))
+            self.assertFalse(any(graph.triples((None, None, node))))
+
+    def test_behavior_projection_adds_no_sixth_graph(self):
+        schema = self.behavior_schema()
+        bundle = build_graph_bundle(self.config, schema, [])
+
+        names = {str(graph.identifier) for graph in bundle.dataset.graphs()} - {"urn:x-rdflib:default"}
+        self.assertEqual(names, {
+            GraphIRI.ONTOLOGY.value,
+            GraphIRI.ASSERTED.value,
+            GraphIRI.INFERRED.value,
+            GraphIRI.FEDERATION.value,
+        })
+
+    def test_projection_rejects_dangling_transition_references(self):
+        schema = self.behavior_schema()
+        data = json.loads(json.dumps(schema.data))
+        data["behaviors"]["submit"]["transitions"]["submit"]["to"] = "archived"
+
+        with self.assertRaises(ValueError):
+            build_graph_bundle(self.config, data, [])
+
+    def test_schema_without_behaviors_projects_no_behavior_node(self):
+        schema = load_schema(REPO_ROOT / "agent/ontology/schema.json")
+        bundle = build_graph_bundle(self.config, schema, [])
+
+        self.assertFalse(any(bundle.ontology.triples((None, RDF.type, AK.Behavior))))
 
 
 if __name__ == "__main__":

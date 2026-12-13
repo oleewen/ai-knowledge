@@ -21,6 +21,7 @@ from ontology.schema import _build_shapes, _check_schema_tree, load_schema  # no
 
 SCHEMA_PATH = REPO_ROOT / "agent/semantics/ontology/schema.json"
 META_PATH = REPO_ROOT / "agent/semantics/ontology/schema.schema.json"
+V2_SCHEMA_PATH = REPO_ROOT / "agent/ontology/schema.json"
 
 
 class SchemaPolicyTests(unittest.TestCase):
@@ -60,7 +61,7 @@ class SchemaPolicyTests(unittest.TestCase):
             self.assertTrue(set(spec) <= {"required", "optional", "forbidden"}, hierarchy)
 
     def test_cardinality_exactly_one_is_declared_and_consumed(self):
-        data = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
+        data = json.loads(V2_SCHEMA_PATH.read_text(encoding="utf-8"))
         self.assertIn("exactly_one", data["cardinality"])
         data["cardinality"]["exactly_one"] = [
             {"source": "APP", "verb": "implements_to", "target": "SYS"}

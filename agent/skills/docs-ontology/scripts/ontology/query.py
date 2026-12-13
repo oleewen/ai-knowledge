@@ -12,12 +12,12 @@ import sys
 
 from collections import defaultdict, deque
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Optional, Sequence
 
 from rdflib import BNode, Dataset, Literal, URIRef
-from rdflib.namespace import RDF
+from rdflib.namespace import RDF, RDFS
 
 from .errors import UnsupportedRequestError
 from .fts import FTSUnavailable, search_sections
@@ -440,6 +440,196 @@ class _Context:
         self.close()
 
 
+@dataclass(frozen=True)
+class BehaviorRef:
+    """One TBox behavior declaration associated with a class."""
+
+    behavior_id: str
+    owner_class: str
+    label: Optional[str] = None
+    kind: Optional[str] = None
+    graph: str = "ontology"
+
+    def to_payload(self) -> dict[str, Any]:
+        return {
+            "behavior_id": self.behavior_id,
+            "label": self.label,
+            "owner_class": self.owner_class,
+            "kind": self.kind,
+            "graph": self.graph,
+        }
+
+
+def _term_keys(value: Any) -> frozenset[str]:
+    """Return the full term text and its local name for class matching."""
+    text = str(value)
+    keys = {text}
+    if "#" in text:
+        keys.add(text.rsplit("#", 1)[-1])
+    return frozenset(keys)
+
+
+def _local_name(value: Any) -> str:
+    """Return the local name of one IRI-like term."""
+    return str(value).rsplit("#", 1)[-1]
+
+
+def _first(graph: Any, node: Any, predicate: Any) -> Optional[str]:
+    values = sorted(str(value) for value in graph.objects(node, predicate))
+    return values[0] if values else None
+
+
+def _behavior_index(dataset: Dataset) -> dict[str, dict[str, BehaviorRef]]:
+    """Index TBox behavior declarations by every owner class key."""
+    graph = dataset.graph(GraphIRI.ONTOLOGY.value)
+    index: dict[str, dict[str, BehaviorRef]] = defaultdict(dict)
+    nodes = sorted({subject for subject in graph.subjects(RDF.type, AK.Behavior)}, key=str)
+    for node in nodes:
+        owners = sorted(str(value) for value in graph.objects(node, AK.ownerClass))
+        if not owners:
+            continue
+        ids = sorted(str(value) for value in graph.objects(node, AK.behaviorId))
+        labels = sorted(str(value) for value in graph.objects(node, RDFS.label))
+        kinds = sorted(str(value) for value in graph.objects(node, AK.kind))
+        behavior_id = ids[0] if ids else str(node).rsplit("/", 1)[-1]
+        ref = BehaviorRef(
+            behavior_id=behavior_id,
+            owner_class=owners[0].rsplit("#", 1)[-1],
+            label=labels[0] if labels else None,
+            kind=kinds[0] if kinds else None,
+            graph="ontology",
+        )
+        for owner in owners:
+            for key in _term_keys(owner):
+                index[key].setdefault(behavior_id, ref)
+    return index
+
+
+def behaviors_for(class_id: str, dataset: Dataset) -> tuple[BehaviorRef, ...]:
+    """Return behavior declarations whose ``owner_class`` matches ``class_id``.
+
+    Association lives here, not in the graph projection: ``graph.py`` writes the
+    TBox triples and this facade reads them back for one entity.
+    """
+    return _behaviors_for_keys(_behavior_index(dataset), _term_keys(class_id))
+
+
+def _behaviors_for_keys(index: Mapping[str, Mapping[str, BehaviorRef]], keys: Iterable[str]) -> tuple[BehaviorRef, ...]:
+    refs: dict[str, BehaviorRef] = {}
+    for key in keys:
+        for behavior_id, ref in index.get(key, {}).items():
+            refs.setdefault(behavior_id, ref)
+    return tuple(refs[behavior_id] for behavior_id in sorted(refs))
+
+
+def _class_ids_for_node(dataset: Dataset, node_key: str) -> set[str]:
+    """Return the class IDs one asserted entity node declares."""
+    asserted = dataset.graph(GraphIRI.ASSERTED.value)
+    node = URIRef(node_key)
+    keys: set[str] = set()
+    for _subject, _predicate, value in asserted.triples((node, RDF.type, None)):
+        keys |= _term_keys(value)
+    for _subject, _predicate, value in asserted.triples((node, AK.type, None)):
+        keys |= _term_keys(value)
+    return keys
+
+
+def _behaviors_for_node(context: _Context, node_key: str) -> list[dict[str, Any]]:
+    index = _behavior_index(context.dataset)
+    refs = _behaviors_for_keys(index, sorted(_class_ids_for_node(context.dataset, node_key)))
+    return [ref.to_payload() for ref in refs]
+
+
+@dataclass(frozen=True)
+class AxiomRef:
+    """One TBox axiom declaration associated with a class."""
+
+    axiom_id: str
+    kind: str
+    subject: str
+    object: str
+    scope: str
+    source: Optional[str] = None
+    rule_id: Optional[str] = None
+    derived: bool = False
+    graph: str = "ontology"
+    matched_as: str = "subject"
+
+    def to_payload(self) -> dict[str, Any]:
+        return {
+            "axiom_id": self.axiom_id,
+            "kind": self.kind,
+            "subject": self.subject,
+            "object": self.object,
+            "scope": self.scope,
+            "source": self.source,
+            "rule_id": self.rule_id,
+            "derived": self.derived,
+            "graph": self.graph,
+            "matched_as": self.matched_as,
+        }
+
+
+def _axiom_index(dataset: Dataset) -> tuple[dict[str, AxiomRef], dict[str, dict[str, set[str]]]]:
+    """Index TBox axiom declarations by every subject/object class key."""
+    graph = dataset.graph(GraphIRI.ONTOLOGY.value)
+    refs: dict[str, AxiomRef] = {}
+    index: dict[str, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
+    nodes = sorted({subject for subject in graph.subjects(RDF.type, AK.Axiom)}, key=str)
+    for node in nodes:
+        subjects = sorted(str(value) for value in graph.objects(node, AK.subject))
+        objects = sorted(str(value) for value in graph.objects(node, AK.object))
+        if not subjects or not objects:
+            continue
+        axiom_id = _first(graph, node, AK.axiomId) or str(node).rsplit("/", 1)[-1]
+        derived = (_first(graph, node, AK.derived) or "").lower() == "true"
+        refs[axiom_id] = AxiomRef(
+            axiom_id=axiom_id,
+            kind=_first(graph, node, AK.kind) or "",
+            subject=_local_name(subjects[0]),
+            object=_local_name(objects[0]),
+            scope=_first(graph, node, AK.scope) or "",
+            source=_first(graph, node, AK.source),
+            rule_id=_first(graph, node, AK.ruleId),
+            derived=derived,
+            graph="ontology",
+        )
+        for key in _term_keys(subjects[0]):
+            index[key][axiom_id].add("subject")
+        for key in _term_keys(objects[0]):
+            index[key][axiom_id].add("object")
+    return refs, index
+
+
+def _axioms_for_keys(
+    refs: Mapping[str, AxiomRef],
+    index: Mapping[str, Mapping[str, set[str]]],
+    keys: Iterable[str],
+) -> tuple[AxiomRef, ...]:
+    matched: dict[str, set[str]] = {}
+    for key in keys:
+        for axiom_id, sides in index.get(key, {}).items():
+            matched.setdefault(axiom_id, set()).update(sides)
+    values = []
+    for axiom_id in sorted(matched):
+        sides = matched[axiom_id]
+        matched_as = "both" if len(sides) > 1 else sorted(sides)[0]
+        values.append(replace(refs[axiom_id], matched_as=matched_as))
+    return tuple(values)
+
+
+def axioms_for(class_id: str, dataset: Dataset) -> tuple[AxiomRef, ...]:
+    """Return axiom declarations whose subject or object matches ``class_id``."""
+    refs, index = _axiom_index(dataset)
+    return _axioms_for_keys(refs, index, _term_keys(class_id))
+
+
+def _axioms_for_node(context: _Context, node_key: str) -> list[dict[str, Any]]:
+    refs, index = _axiom_index(context.dataset)
+    found = _axioms_for_keys(refs, index, sorted(_class_ids_for_node(context.dataset, node_key)))
+    return [ref.to_payload() for ref in found]
+
+
 def _error(code: str, message: str) -> dict[str, str]:
     return {"code": code, "message": message}
 
@@ -696,6 +886,8 @@ def _unresolved_payload(context: _Context, identity: Any) -> dict[str, Any]:
 
         "sections": sections,
         "relations": [],
+        "behaviors": [],
+        "axioms": [],
         "provenance": _provenance_for_node(context.connection, value),
     }
 
@@ -786,6 +978,8 @@ def _entity_payload(context: _Context, node_key: str) -> dict[str, Any]:
         },
         "sections": sections,
         "relations": relations,
+        "behaviors": _behaviors_for_node(context, node_key),
+        "axioms": _axioms_for_node(context, node_key),
         "provenance": provenance,
     }
 

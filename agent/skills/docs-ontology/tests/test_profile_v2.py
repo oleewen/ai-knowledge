@@ -1,6 +1,7 @@
 """Profile v2 parsing, validation, and rendering contracts."""
 from __future__ import annotations
 
+import json
 from pathlib import Path
 import sys
 import unittest
@@ -181,6 +182,38 @@ ontology:
         for value in ("2026-12-10T10:00:00", "2026-12-10"):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 parse_ontology_profile(metadata(timestamp=value))
+
+
+class ProfileSchemaV2ContractTests(unittest.TestCase):
+    """v2 schema.json 的 Profile 结构契约（属性定义归 properties.*）。"""
+
+    @classmethod
+    def setUpClass(cls):
+        schema_path = REPO_ROOT / "agent/ontology/schema.json"
+        cls.schema = json.loads(schema_path.read_text(encoding="utf-8"))
+
+    def test_metadata_fields_absent(self):
+        self.assertNotIn("metadata_fields", self.schema["profiles"]["entity"])
+
+    def test_fields_use_meta_relations_groups(self):
+        fields = self.schema["profiles"]["entity"]["fields"]
+        self.assertEqual(set(fields), {"meta", "relations"})
+        self.assertIsInstance(fields["meta"], list)
+        self.assertIsInstance(fields["relations"], list)
+        self.assertTrue(fields["meta"])
+
+    def test_fields_relations_exclude_finance_only_relation(self):
+        relations = self.schema["profiles"]["entity"]["fields"]["relations"]
+        self.assertNotIn("settles_to", relations)
+        self.assertEqual(
+            sorted(relations),
+            ["depends_to", "implements_to", "maps_to", "parent", "supports_to", "uses_to"],
+        )
+
+    def test_hierarchy_fields_preserved(self):
+        hierarchy_fields = self.schema["profiles"]["entity"]["hierarchy_fields"]
+        self.assertIsInstance(hierarchy_fields, dict)
+        self.assertIn("VC", hierarchy_fields)
 
 
 if __name__ == "__main__":
