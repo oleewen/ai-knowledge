@@ -89,7 +89,7 @@ class CliTests(unittest.TestCase):
         args = build_parser().parse_args(["validate", "--docs-dir", str(self.docs)])
         config = _config(args)
 
-        self.assertEqual(config["schema_path"], REPO_ROOT / "agent/semantics/ontology/schema.json")
+        self.assertEqual(config["schema_path"], REPO_ROOT / "agent/ontology/schema.json")
         self.assertTrue(config["schema_path"].is_file())
 
     def test_neighbors_and_path_text_mode_render_structured_summaries(self):

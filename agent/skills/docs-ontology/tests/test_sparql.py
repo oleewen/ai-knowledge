@@ -533,7 +533,7 @@ class SparqlTests(unittest.TestCase):
         rows = payload["results"][0]["rows"]
         self.assertGreater(len(rows), 0)
         self.assertTrue(any(str(row["s"]).startswith("urn:ai-knowledge:entity:") for row in rows))
-        self.assertEqual(len(payload["coverage"]["graphs"]), 4)
+        self.assertEqual(len(payload["coverage"]["graphs"]), 5)
 
     def test_subquery_is_rejected_at_parse_time_with_a_closed_label(self):
         for text in (

@@ -40,7 +40,7 @@ for path in (str(SCRIPTS_DIR), str(REPO_ROOT / "agent/scripts/tools"), str(TESTS
 
 from support import assert_json_schema  # noqa: E402
 
-COMMANDS = ("build", "validate", "search", "entity", "neighbors", "path", "stats", "sparql")
+COMMANDS = ("schema", "build", "validate", "search", "entity", "neighbors", "path", "stats", "sparql")
 STATUS_EXIT_CODES = {
     "PASS": 0,
     "NOT_APPLICABLE": 0,
@@ -55,6 +55,7 @@ STATUS_EXIT_CODES = {
 }
 REQUIRED_CASES = {
     "ONT-GENERATE": ("OK", 0),
+    "ONT-SCHEMA": ("OK", 0),
     "ONT-PROFILE": ("PASS", 0),
     "ONT-MIGRATE-DRY-RUN": ("OK", 0),
     "ONT-BUILD": ("PASS", 0),
@@ -210,10 +211,10 @@ class AcceptanceMatrixTests(unittest.TestCase):
             skill_root = temp_root / "agent/skills/docs-ontology"
             skill_root.mkdir(parents=True)
             shutil.copytree(SCRIPTS_DIR, skill_root / "scripts")
-            ontology_root = temp_root / "agent/semantics/ontology"
+            ontology_root = temp_root / "agent/ontology"
             ontology_root.mkdir(parents=True)
             for name in ("schema.json", "schema.schema.json"):
-                shutil.copy2(REPO_ROOT / "agent/semantics/ontology" / name, ontology_root / name)
+                shutil.copy2(REPO_ROOT / "agent/ontology" / name, ontology_root / name)
             (temp_root / "agent/semantics/schema/ontology").mkdir(parents=True)
 
             result = subprocess.run(

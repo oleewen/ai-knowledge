@@ -19,9 +19,9 @@ from ontology import graph as graph_module  # noqa: E402
 from ontology import inference as inference_module  # noqa: E402
 from ontology.schema import _build_shapes, _check_schema_tree, load_schema  # noqa: E402
 
-SCHEMA_PATH = REPO_ROOT / "agent/semantics/ontology/schema.json"
-META_PATH = REPO_ROOT / "agent/semantics/ontology/schema.schema.json"
-V2_SCHEMA_PATH = REPO_ROOT / "agent/ontology/schema.json"
+SCHEMA_PATH = REPO_ROOT / "agent/ontology/schema.json"
+META_PATH = REPO_ROOT / "agent/ontology/schema.schema.json"
+V2_SCHEMA_PATH = SCHEMA_PATH
 
 
 class SchemaPolicyTests(unittest.TestCase):
@@ -57,7 +57,7 @@ class SchemaPolicyTests(unittest.TestCase):
 
     def test_profile_field_entries_only_declare_effective_keys(self):
         schema = load_schema(SCHEMA_PATH)
-        for hierarchy, spec in schema["profiles"]["entity"]["fields"].items():
+        for hierarchy, spec in schema["profiles"]["entity"]["hierarchy_fields"].items():
             self.assertTrue(set(spec) <= {"required", "optional", "forbidden"}, hierarchy)
 
     def test_cardinality_exactly_one_is_declared_and_consumed(self):

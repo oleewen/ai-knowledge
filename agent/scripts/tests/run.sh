@@ -109,8 +109,12 @@ run_suite() {
       (
         cd "$skill_dir"
         export PYTHONDONTWRITEBYTECODE=1
-        export PATH="$(dirname "$(test_bash5_command)"):$PATH"
-        python3 -B -m unittest discover -s tests -v
+        if [[ "$runner_rel" == "unittest:agent/skills/docs-ontology" ]]; then
+          python3 -B -m unittest discover -s tests -t . -v
+        else
+          export PATH="$(dirname "$(test_bash5_command)"):$PATH"
+          python3 -B -m unittest discover -s tests -v
+        fi
       )
       return
     fi

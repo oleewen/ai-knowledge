@@ -19,7 +19,7 @@ from ontology import pipeline  # noqa: E402
 from ontology.schema import load_schema  # noqa: E402
 
 FIXTURE = TESTS_DIR / "fixtures/shadow/business-relations"
-SCHEMA_PATH = REPO_ROOT / "agent/semantics/ontology/schema.json"
+SCHEMA_PATH = REPO_ROOT / "agent/ontology/schema.json"
 
 SECOND_DOMAIN = """---
 ontology:
@@ -92,7 +92,7 @@ class BuildPerspectiveTests(unittest.TestCase):
             from rdflib import Namespace
 
             ak = Namespace(schema["namespace"]["ontology"])
-            expected = {str(ak[hierarchy]) for hierarchy in schema["profiles"]["entity"]["fields"]}
+            expected = {str(ak[hierarchy]) for hierarchy in schema["profiles"]["entity"]["hierarchy_fields"]}
             self.assertTrue(expected <= targets, sorted(expected - targets))
 
     def test_build_ignores_the_requested_perspective_and_reports_it(self):

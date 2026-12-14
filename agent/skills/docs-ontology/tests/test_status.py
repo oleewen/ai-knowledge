@@ -2,15 +2,18 @@
 from __future__ import annotations
 
 import io
+import hashlib
+import json
 import subprocess
 import sys
+import tempfile
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
-from unittest import mock
 
 TESTS_DIR = Path(__file__).resolve().parent
 SCRIPTS_DIR = TESTS_DIR.parent / "scripts"
+REPO_ROOT = TESTS_DIR.parents[3]
 for p in (str(TESTS_DIR), str(SCRIPTS_DIR)):
     if p not in sys.path:
         sys.path.insert(0, p)
@@ -26,9 +29,19 @@ class StatusContractTests(unittest.TestCase):
 
     def test_validate_empty_selected_entity_set_is_not_run(self):
         output = io.StringIO()
-        with mock.patch.object(validate_script, "iter_entity_files", return_value=[]):
+        with tempfile.TemporaryDirectory() as temporary:
+            docs = Path(temporary) / "docs"
+            (docs / "knowledge").mkdir(parents=True)
+            (docs / "ontology").mkdir(parents=True)
+            schema = json.loads((REPO_ROOT / "agent/ontology/schema-template.json").read_text(encoding="utf-8"))
+            schema["ontology_id"] = "ai-knowledge/domain/status-test"
+            schema["namespace"] = "urn:ai-knowledge:domain:status-test:"
+            schema["extends"]["sha256"] = hashlib.sha256(
+                (REPO_ROOT / "agent/ontology/schema.json").read_bytes()
+            ).hexdigest()
+            (docs / "ontology/schema.json").write_text(json.dumps(schema), encoding="utf-8")
             with redirect_stdout(output):
-                code = validate_script.main(["--skip-examples"])
+                code = validate_script.main(["--docs-dir", str(docs), "--skip-examples"])
         self.assertEqual(code, 2)
         self.assertIn("[NOT_RUN]", output.getvalue())
 

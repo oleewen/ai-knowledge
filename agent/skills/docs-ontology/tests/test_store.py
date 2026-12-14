@@ -157,12 +157,16 @@ class StrictStoreTests(unittest.TestCase):
 
     def test_graph_names_are_exact(self) -> None:
         expected = {
-            "ontology": "urn:ai-knowledge:graph:ontology",
+            "meta": "urn:ai-knowledge:graph:meta",
+            "domain": "urn:ai-knowledge:graph:domain",
             "asserted": "urn:ai-knowledge:graph:asserted",
             "inferred": "urn:ai-knowledge:graph:inferred",
             "federation": "urn:ai-knowledge:graph:federation",
         }
-        self.assertEqual({graph.value.rsplit(":", 1)[-1]: graph.value for graph in GraphIRI}, expected)
+        self.assertEqual(
+            {name: GraphIRI[name.upper()].value for name in expected},
+            expected,
+        )
         rows = dict(
             self.store.connection.execute("SELECT name, iri FROM graphs").fetchall()
         )
@@ -281,7 +285,7 @@ class StrictStoreTests(unittest.TestCase):
         }
         config["knowledge_root"].mkdir(parents=True)
         (config["knowledge_root"] / "a.md").write_text("# A\n\nbody\n", encoding="utf-8")
-        schema = json.loads((REPO_ROOT / "agent/semantics/ontology/schema.json").read_text(encoding="utf-8"))
+        schema = json.loads((REPO_ROOT / "agent/ontology/schema.json").read_text(encoding="utf-8"))
         schema["build"]["build_id"].update({
             "algorithm": "sha1",
             "digest_length": 12,

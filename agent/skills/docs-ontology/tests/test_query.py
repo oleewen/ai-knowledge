@@ -171,7 +171,7 @@ def query_config(root: Path, db_path: Path, *, compatibility_mode: bool = True) 
         "repo_root": root,
         "doc_root": root / "docs",
         "knowledge_root": root / "docs" / "knowledge",
-        "schema_path": REPO_ROOT / "agent/semantics/ontology/schema.json",
+        "schema_path": REPO_ROOT / "agent/ontology/schema.json",
         "db_path": db_path,
         "compatibility_mode": compatibility_mode,
     }
@@ -268,7 +268,9 @@ class QueryFacadeTests(unittest.TestCase):
         self.assertEqual(result.results[0]["entities"], 5)
         store = StrictStore(self.db_path)
         try:
-            expected_edges = store.connection.execute("SELECT COUNT(*) FROM quads WHERE graph_id=2").fetchone()[0]
+            expected_edges = store.connection.execute(
+                "SELECT COUNT(*) FROM quads q JOIN graphs g ON g.id=q.graph_id WHERE g.name='asserted'"
+            ).fetchone()[0]
         finally:
             store.close()
         self.assertEqual(result.results[0]["edges"]["asserted"], expected_edges)
@@ -312,12 +314,12 @@ class QueryFacadeTests(unittest.TestCase):
     def test_unresolved_status_comes_from_the_machine_schema(self):
         from ontology.query import _unresolved_host_status
 
-        schema = json.loads((REPO_ROOT / "agent/semantics/ontology/schema.json").read_text(encoding="utf-8"))
+        schema = json.loads((REPO_ROOT / "agent/ontology/schema.json").read_text(encoding="utf-8"))
         config = query_config(self.root, self.db_path)
         self.assertEqual(_unresolved_host_status(config), schema["identity"]["unresolved_host_status"])
 
         with tempfile.TemporaryDirectory() as tmp:
-            data = json.loads((REPO_ROOT / "agent/semantics/ontology/schema.json").read_text(encoding="utf-8"))
+            data = json.loads((REPO_ROOT / "agent/ontology/schema.json").read_text(encoding="utf-8"))
             data["identity"]["unresolved_host_status"] = "FAIL"
             path = Path(tmp) / "schema.json"
             path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
@@ -368,11 +370,11 @@ def create_behavior_database(root: Path) -> Path:
         _quad(node, AK.title, Literal("API-A"), source),
         _quad(node, AK.description, Literal("API-A description"), source),
         _quad(node, AK.timestamp, Literal("2026-12-11T00:00:00Z", datatype=XSD.dateTime), source),
-        _quad(BEHAVIOR_NODE, RDF.type, AK.Behavior, source, graph=GraphIRI.ONTOLOGY),
-        _quad(BEHAVIOR_NODE, AK.behaviorId, Literal("submit"), source, graph=GraphIRI.ONTOLOGY),
-        _quad(BEHAVIOR_NODE, AK.ownerClass, AK.API, source, graph=GraphIRI.ONTOLOGY),
-        _quad(BEHAVIOR_NODE, AK.kind, Literal("action"), source, graph=GraphIRI.ONTOLOGY),
-        _quad(BEHAVIOR_NODE, RDFS.label, Literal("提交收费单"), source, graph=GraphIRI.ONTOLOGY),
+        _quad(BEHAVIOR_NODE, RDF.type, AK.Behavior, source, graph=GraphIRI.META),
+        _quad(BEHAVIOR_NODE, AK.behaviorId, Literal("submit"), source, graph=GraphIRI.META),
+        _quad(BEHAVIOR_NODE, AK.ownerClass, AK.API, source, graph=GraphIRI.META),
+        _quad(BEHAVIOR_NODE, AK.kind, Literal("action"), source, graph=GraphIRI.META),
+        _quad(BEHAVIOR_NODE, RDFS.label, Literal("提交收费单"), source, graph=GraphIRI.META),
         _quad(bill_node, RDF.type, AK.Entity, bill_source),
         _quad(bill_node, AK.id, Literal("BILL-1"), bill_source),
         _quad(bill_node, AK.fullId, Literal("APP-A/MS-A/BILL-1"), bill_source),
@@ -380,11 +382,11 @@ def create_behavior_database(root: Path) -> Path:
         _quad(bill_node, AK.title, Literal("BILL-1"), bill_source),
         _quad(bill_node, AK.description, Literal("BILL-1 description"), bill_source),
         _quad(bill_node, AK.timestamp, Literal("2026-12-11T00:00:00Z", datatype=XSD.dateTime), bill_source),
-        _quad(SETTLE_NODE, RDF.type, AK.Behavior, bill_source, graph=GraphIRI.ONTOLOGY),
-        _quad(SETTLE_NODE, AK.behaviorId, Literal("settle"), bill_source, graph=GraphIRI.ONTOLOGY),
-        _quad(SETTLE_NODE, AK.ownerClass, AK.ChargeBill, bill_source, graph=GraphIRI.ONTOLOGY),
-        _quad(SETTLE_NODE, AK.kind, Literal("action"), bill_source, graph=GraphIRI.ONTOLOGY),
-        _quad(SETTLE_NODE, RDFS.label, Literal("结算收费单"), bill_source, graph=GraphIRI.ONTOLOGY),
+        _quad(SETTLE_NODE, RDF.type, AK.Behavior, bill_source, graph=GraphIRI.META),
+        _quad(SETTLE_NODE, AK.behaviorId, Literal("settle"), bill_source, graph=GraphIRI.META),
+        _quad(SETTLE_NODE, AK.ownerClass, AK.ChargeBill, bill_source, graph=GraphIRI.META),
+        _quad(SETTLE_NODE, AK.kind, Literal("action"), bill_source, graph=GraphIRI.META),
+        _quad(SETTLE_NODE, RDFS.label, Literal("结算收费单"), bill_source, graph=GraphIRI.META),
     ]
 
     store = StrictStore(db_path)
@@ -427,7 +429,7 @@ class BehaviorAssociationTests(unittest.TestCase):
         self.assertEqual(item["behaviors"][0]["owner_class"], "API")
         self.assertEqual(item["behaviors"][0]["kind"], "action")
         self.assertEqual(item["behaviors"][0]["label"], "提交收费单")
-        self.assertEqual(item["behaviors"][0]["graph"], "ontology")
+        self.assertEqual(item["behaviors"][0]["graph"], "meta")
         self.assertEqual(item["relations"], [])
 
     def test_domain_style_entity_associates_through_declared_type(self):
@@ -466,15 +468,15 @@ AXIOM_NODE_UNRELATED = URIRef("https://ai-knowledge.local/ontology#axiom/ent-dis
 def _axiom_quads(node: URIRef, *, axiom_id: str, kind: str, subject, obj, scope: str,
                  source_text: str, rule_id: str, derived: bool, source: Source):
     return [
-        _quad(node, RDF.type, AK.Axiom, source, graph=GraphIRI.ONTOLOGY),
-        _quad(node, AK.axiomId, Literal(axiom_id), source, graph=GraphIRI.ONTOLOGY),
-        _quad(node, AK.kind, Literal(kind), source, graph=GraphIRI.ONTOLOGY),
-        _quad(node, AK.subject, subject, source, graph=GraphIRI.ONTOLOGY),
-        _quad(node, AK.object, obj, source, graph=GraphIRI.ONTOLOGY),
-        _quad(node, AK.scope, Literal(scope), source, graph=GraphIRI.ONTOLOGY),
-        _quad(node, AK.source, Literal(source_text), source, graph=GraphIRI.ONTOLOGY),
-        _quad(node, AK.ruleId, Literal(rule_id), source, graph=GraphIRI.ONTOLOGY),
-        _quad(node, AK.derived, Literal(derived), source, graph=GraphIRI.ONTOLOGY),
+        _quad(node, RDF.type, AK.Axiom, source, graph=GraphIRI.META),
+        _quad(node, AK.axiomId, Literal(axiom_id), source, graph=GraphIRI.META),
+        _quad(node, AK.kind, Literal(kind), source, graph=GraphIRI.META),
+        _quad(node, AK.subject, subject, source, graph=GraphIRI.META),
+        _quad(node, AK.object, obj, source, graph=GraphIRI.META),
+        _quad(node, AK.scope, Literal(scope), source, graph=GraphIRI.META),
+        _quad(node, AK.source, Literal(source_text), source, graph=GraphIRI.META),
+        _quad(node, AK.ruleId, Literal(rule_id), source, graph=GraphIRI.META),
+        _quad(node, AK.derived, Literal(derived), source, graph=GraphIRI.META),
     ]
 
 
@@ -601,7 +603,7 @@ class AxiomAssociationTests(unittest.TestCase):
         self.assertEqual(explicit["source"], "meta-schema")
         self.assertEqual(explicit["rule_id"], "meta.axiom.api-disjoint-ms")
         self.assertIs(explicit["derived"], False)
-        self.assertEqual(explicit["graph"], "ontology")
+        self.assertEqual(explicit["graph"], "meta")
         self.assertEqual(explicit["matched_as"], "subject")
 
         derived = item["axioms"][1]

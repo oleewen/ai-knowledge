@@ -227,7 +227,7 @@ class InferenceTests(unittest.TestCase):
             A = AK.A
             B = AK.B
             x = URIRef("https://example.test/x")
-            bundle.ontology.add((A, RDFS.subClassOf, B))
+            bundle.meta.add((A, RDFS.subClassOf, B))
             bundle.asserted.add((x, RDF.type, A))
             schema_source = source("src-schema", "schema.json")
             body_source = source("src-body", "knowledge/a.md")

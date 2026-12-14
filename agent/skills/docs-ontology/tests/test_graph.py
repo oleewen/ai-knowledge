@@ -97,7 +97,8 @@ class GraphTests(unittest.TestCase):
         names = {str(graph.identifier) for graph in bundle.dataset.graphs()}
         self.assertTrue(
             {
-                GraphIRI.ONTOLOGY.value,
+                GraphIRI.META.value,
+                GraphIRI.DOMAIN.value,
                 GraphIRI.ASSERTED.value,
                 GraphIRI.INFERRED.value,
                 GraphIRI.FEDERATION.value,
@@ -481,7 +482,8 @@ class BehaviorProjectionTests(unittest.TestCase):
 
         names = {str(graph.identifier) for graph in bundle.dataset.graphs()} - {"urn:x-rdflib:default"}
         self.assertEqual(names, {
-            GraphIRI.ONTOLOGY.value,
+            GraphIRI.META.value,
+            GraphIRI.DOMAIN.value,
             GraphIRI.ASSERTED.value,
             GraphIRI.INFERRED.value,
             GraphIRI.FEDERATION.value,
