@@ -16,7 +16,7 @@ from .errors import ConfigError, UnsupportedRequestError
 from .formatting import emit_json, exit_code_for_status, make_envelope, render_text
 from .model import GRAPH_ROWS
 
-from .status import EXIT_USAGE, ValidationStatus
+from .status import EXIT_USAGE, ValidationReport, ValidationStatus
 
 PROG = "knowledge-ontology"
 REPO_ROOT = Path(__file__).resolve().parents[5]
@@ -104,6 +104,10 @@ def build_parser() -> argparse.ArgumentParser:
     action.add_argument("--dry-run", action="store_true", help="只预览，不写入（默认）")
     action.add_argument("--yes", action="store_true", help="确认写入")
     schema_init.add_argument("--json", action="store_true", help="输出稳定 JSON")
+    schema_validate = schema_sub.add_parser("validate", help="校验元本体或领域本体")
+    schema_validate.add_argument("--domain", required=True, help="{DOC_DIR}/ontology/schema.json 路径")
+    schema_validate.add_argument("--scope", choices=("meta", "domain"), default="domain")
+    schema_validate.add_argument("--json", action="store_true", help="输出稳定 JSON")
     sub.add_parser("build", parents=[common, build], help="校验并原子构建 SQLite")
     sub.add_parser("validate", parents=[common, build], help="直接校验 Markdown + schema.json")
     search_parser = sub.add_parser("search", parents=[common], help="FTS5 BM25 白名单章节检索")
@@ -188,6 +192,44 @@ def _schema_init(args: argparse.Namespace) -> int:
         mode = "would write" if not written else "wrote"
         sys.stdout.write(f"{mode} {target}\n")
     return 0
+
+
+def _schema_validate(args: argparse.Namespace) -> int:
+    from .compose import validate_extension
+    from .schema import load_domain_schema, load_meta_schema
+    from .formatting import exit_code_for_status
+
+    meta = load_meta_schema(REPO_ROOT, "agent")
+    domain_path = _absolute(args.domain, Path.cwd())
+    if args.scope == "meta":
+        report = ValidationReport(ValidationStatus.PASS, ())
+        schema_id = str(meta["ontology_id"])
+        full_id = schema_id
+    else:
+        domain = load_domain_schema(domain_path.parent.parent) if domain_path is not None else None
+        report = validate_extension(meta, domain)
+        schema_id = str(meta["ontology_id"])
+        full_id = str(domain["ontology_id"]) if domain is not None else None
+    item = {
+        "status": report.status.value,
+        "scope": args.scope,
+        "schema_id": schema_id,
+        "full_id": full_id,
+        "messages": list(report.messages),
+    }
+    payload = make_envelope(
+        status=report.status.value,
+        command=f"schema validate",
+        query={"scope": args.scope, "domain": str(domain_path or "")},
+        results=[item],
+        coverage={"graphs": [name for name, _iri in GRAPH_ROWS], "scope": args.scope},
+        errors=[] if report.status.value == "PASS" else [{"code": report.status.value, "message": message} for message in report.messages],
+    )
+    if args.json:
+        sys.stdout.write(emit_json(payload))
+    else:
+        sys.stdout.write(render_text(payload))
+    return exit_code_for_status(report.status.value)
 
 
 def _config(args: argparse.Namespace) -> dict[str, Any]:
@@ -462,6 +504,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         return EXIT_USAGE
     try:
         if command == "schema":
+            if args.schema_command == "validate":
+                return _schema_validate(args)
             return _schema_init(args)
         result = _execute_command(args)
 

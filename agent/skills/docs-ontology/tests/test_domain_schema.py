@@ -279,6 +279,27 @@ class DomainSchemaLayoutTests(unittest.TestCase):
             self.assertEqual(code, 3)
             self.assertEqual(target.read_text(encoding="utf-8"), "keep\n")
 
+    def test_schema_validate_meta_and_domain_report_scope_and_ids(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            docs = Path(tmp) / "docs"
+            target = docs / "ontology" / "schema.json"
+            target.parent.mkdir(parents=True)
+            document = _domain_document()
+            document["extends"]["sha256"] = __import__("hashlib").sha256(META_SCHEMA_PATH.read_bytes()).hexdigest()
+            target.write_text(json.dumps(document, ensure_ascii=False), encoding="utf-8")
+            for scope in ("meta", "domain"):
+                with self.subTest(scope=scope):
+                    stdout = io.StringIO()
+                    with redirect_stdout(stdout):
+                        code = cli_module.main([
+                            "schema", "validate", "--domain", str(target), "--scope", scope, "--json"
+                        ])
+                    self.assertEqual(code, 0, stdout.getvalue())
+                    result = json.loads(stdout.getvalue())["results"][0]
+                    self.assertEqual(result["scope"], scope)
+                    self.assertTrue(result["schema_id"])
+                    self.assertTrue(result["full_id"])
+
 
 if __name__ == "__main__":
     unittest.main()

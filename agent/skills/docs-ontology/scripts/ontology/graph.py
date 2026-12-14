@@ -1,9 +1,9 @@
 """Named-graph assembly for docs-ontology validation and persistence.
 
-The module deliberately keeps the four graph roles separate.  The ontology graph
-contains the generated TBox, the asserted graph contains only Markdown facts, the
-inferred graph is populated by ``inference.run_owlrl``, and the federation graph
-contains read-only projections from ``knowledge-links.yaml``.
+The module keeps meta and domain TBox graphs separate from asserted, inferred,
+and federation roles.  The asserted graph contains only Markdown facts, the
+inferred graph is populated by ``inference.run_owlrl``, and federation contains
+read-only projections from ``knowledge-links.yaml``.
 """
 from __future__ import annotations
 

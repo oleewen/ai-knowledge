@@ -6,7 +6,7 @@
 
 | 项 | 来源 | 缺省 |
 | --- | --- | --- |
-| 机器 schema | `agent/semantics/ontology/schema.json` | 固定；自校验失败即停 |
+| 机器 schema | `agent/ontology/schema.json` | 固定；自校验失败即停 |
 | 派生视图 | `agent/semantics/schema/ontology/{vocabulary,shapes}.ttl`、`profile.schema.json`、`capabilities.json` | 由机器 schema 生成 |
 | 视角范围 | `--perspective {business,product,application,data,technical}`（仅 `validate`） | `data`；`build` 不接受该参数，必须校验全部五个视角 |
 | 实体根 | `{company,solution,system,application}/knowledge/**` | 固定 |
@@ -63,24 +63,25 @@ python3 agent/skills/docs-ontology/scripts/validate.py --build-db
 schema 自校验
   -> Markdown 扫描与 Profile v2 解析
   -> asserted 命名图
-  -> SHACL(ontology + asserted)
+  -> SHACL(meta + domain + asserted)
   -> OWL-RL
   -> inferred 命名图
   -> closure consistency
   -> 可选原子 SQLite 替换
 ```
 
-四个命名图始终分离：
+五个命名图始终分离：
 
 | 图 | 内容 |
 | --- | --- |
-| `ontology` | schema 派生的 TBox / SHACL 定义 |
+| `meta` | 元本体 TBox / SHACL 定义 |
+| `domain` | 领域本体 TBox / SHACL 定义 |
 | `asserted` | Markdown frontmatter 与正文关系 |
 | `inferred` | OWL-RL 新增三元组 |
 | `federation` | `knowledge-links.yaml` 的已登记投影 |
 
 - 每个 inferred triple 必须找到可验证的 asserted/TBox premise 集；经确定性删除后保存不可约前提、OWL 规则 ID、build ID、`origin=inferred` 和来源并集。没有来源即失败。
-- SHACL 只接收 `ontology + asserted`；inferred 与 federation 不参与 asserted 图形状校验。
+- SHACL 只接收 `meta + domain + asserted`；inferred 与 federation 不参与 asserted 图形状校验。
 - 关系按机器 schema 的允许边判定：跨层仅由下层单侧声明；同层反向关系必须双边；`PD.uses_to SYS` 为单侧消费例外；APP/MW `uses_to` 只接受机器 schema 声明的端点；不按路径、名称相似度或目录猜测目标。
 - 本地 `knowledge-links` 目标缺失为 `FAIL`；外部目标不可读为 `UNVERIFIED`；`meta` 安装源登记不作为实体联邦边。
 - closure 重算缺少任一预期 inferred edge 即 `FAIL`，不得以局部 PASS 掩盖。

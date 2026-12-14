@@ -40,7 +40,7 @@ mkdir -p "$GENERATE_ROOT/agent/skills/docs-ontology" \
   "$GENERATE_ROOT/agent/semantics/ontology" \
   "$GENERATE_ROOT/agent/semantics/schema/ontology"
 cp -R agent/skills/docs-ontology/scripts "$GENERATE_ROOT/agent/skills/docs-ontology/scripts"
-cp agent/semantics/ontology/schema.json agent/semantics/ontology/schema.schema.json \
+cp agent/ontology/schema.json agent/ontology/schema.schema.json \
   "$GENERATE_ROOT/agent/semantics/ontology/"
 (
   cd "$GENERATE_ROOT"

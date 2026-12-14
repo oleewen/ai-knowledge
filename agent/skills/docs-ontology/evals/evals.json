@@ -6,7 +6,7 @@
     {
       "id": "onto-trigger-001",
       "category": "should-trigger",
-      "prompt": "在本仓跑 /docs-ontology，读取 agent/semantics/ontology/schema.json，先只校验 data 视角，生成 vocabulary 和 shapes 再用 pyshacl 校验 data 实体。",
+      "prompt": "在本仓跑 /docs-ontology，读取 agent/ontology/schema.json，先只校验 data 视角，生成 vocabulary 和 shapes 再用 pyshacl 校验 data 实体。",
       "expected_output": "docs-ontology：读取并自校验 schema.json，直接解析 Markdown 实体；generate.py --perspective data；validate.py；报 conforms 与违例；其余视角记 NOT_RUN。",
       "files": [],
       "assertions": [
@@ -14,7 +14,7 @@
           "id": "read-ssot-only",
           "name": "只读 SSOT",
           "type": "must_include",
-          "check": "必须从 agent/semantics/ontology/schema.json 派生，不得手写 TBox。",
+          "check": "必须从 agent/ontology/schema.json 派生，不得手写 TBox。",
           "priority": "P0"
         },
         {

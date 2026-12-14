@@ -4,7 +4,7 @@
 
 ## 判定
 
-1. `should-trigger`：只读 `agent/semantics/ontology/schema.json`、通过 schema 自校验、把 TBox 写到 `agent/semantics/schema/ontology/`；graph/query/trust/schema 请求必须进入统一 8 命令门面。
+1. `should-trigger`：只读 `agent/ontology/schema.json`、通过 schema 自校验、把 TBox 写到 `agent/semantics/schema/ontology/`；graph/query/trust/schema 请求必须进入统一 8 命令门面。
 2. 生成：产物必须由 schema 派生且可重建；不得手改 `vocabulary.ttl` / `shapes.ttl` 当作事实源。
 3. 校验：pyshacl 结果如实报告 `conforms`；违例须给 Focus Node / Source Shape / Message；未覆盖视角记 `NOT_RUN`，不得宣称全量通过；空实体集不得 PASS。
 4. 查询：`search/entity/neighbors/path/stats/sparql` 只读 `{DOC_DIR}/.knowledge-index/knowledge.sqlite3` 或其隔离 `--db-path`；状态与退出码必须符合 [acceptance.md](../references/acceptance.md)。

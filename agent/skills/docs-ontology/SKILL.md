@@ -1,7 +1,7 @@
 ---
 name: docs-ontology
 description: >
-  从 `agent/semantics/ontology/schema.json` 派生 RDF(S) 词汇与 SHACL shapes，构建严格 SQLite 四元组/FTS 索引，并统一校验、图查询、trust 对照与 schema 派生。
+  从 `agent/ontology/schema.json` 派生 RDF(S) 词汇与 SHACL shapes，构建严格 SQLite 四元组/FTS 索引，并统一校验、图查询、trust 对照与 schema 派生。
   触发：/docs-ontology、ontology generate/validate/build、graph/query/trust/schema，以及 build/search/entity/neighbors/path/stats/sparql。
   分流：Markdown 文件级 OKF 兼容入口 → docs-okf；实体提取与五视角构建 → docs-build；导航写入 → docs-indexing/docs-build。
   约束：Markdown 唯一事实源；TBox 产物进 agent/semantics/schema/ontology/；SHACL 先于 OWL-RL；查询索引可删除重建。
@@ -11,13 +11,13 @@ description: >
 
 > **权威状态**：`docs-ontology` 是严格 ontology 校验、SQLite 构建、图查询与 trust 对照的新权威。`docs-okf` 在兼容窗口内保持 legacy/reference；不得从 docs-ontology 回写根 `INDEX-GUIDE.md` 或 `AGENTS.md`。影子对照必须在独立临时仓库运行，identity / relation / FTS / trust 差异阻断 retirement。
 
-从 `agent/semantics/ontology/schema.json` 派生 `vocabulary.ttl` + `shapes.ttl`，校验实体 ABox，并构建可删除重建的严格 SQLite 查询索引。
+从 `agent/ontology/schema.json` 派生 `vocabulary.ttl` + `shapes.ttl`，校验实体 ABox，并构建可删除重建的严格 SQLite 查询索引。
 
 ## 边界
 
 | 负责 | 不负责 |
 | --- | --- |
-| 读取并自校验 `agent/semantics/ontology/schema.json` | 维护人类语义散文（→ 各语义 SSOT 归属） |
+| 读取并自校验 `agent/ontology/schema.json` | 维护人类语义散文（→ 各语义 SSOT 归属） |
 | 生成 TBox：`agent/semantics/schema/ontology/{vocabulary,shapes}.ttl` | 实体正文提取与五视角构建（→ docs-build） |
 | ABox 序列化 + pyshacl 校验（按视角分阶段） | 把 SQLite 当第二事实源或反向写回 Markdown |
 | OWL-RL inferred graph、不可约 provenance、closure recheck | 自动修补 `INDEX-GUIDE.md` / `AGENTS.md` |
@@ -39,7 +39,7 @@ description: >
 
 ## 最少输入 / 风险约束
 
-- 读取目标仓 `agent/semantics/ontology/schema.json`；缺失或自校验失败 → 停，不猜。
+- 读取目标仓 `agent/ontology/schema.json`；缺失或自校验失败 → 停，不猜。
 - 选定实体集为空时返回 `NOT_RUN`（退出码 `2`）；零实体不得作为 `PASS`。
 - Markdown 是唯一事实源；`vocabulary.ttl` / `shapes.ttl` / SQLite 均可随时重建，不手改。
 - 默认查询库：`{DOC_DIR}/.knowledge-index/knowledge.sqlite3`。`--db-path` 只用于测试、影子对照或隔离验证，不改变默认契约。

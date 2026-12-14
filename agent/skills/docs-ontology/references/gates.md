@@ -5,7 +5,7 @@
 ## 执行前
 
 - 确认工作目录是本仓根（含 `agent/semantics/`）。
-- 读取 `agent/semantics/ontology/schema.json`；缺失或自校验失败 → 停，不猜。
+- 读取 `agent/ontology/schema.json`；缺失或自校验失败 → 停，不猜。
 - 确认 Python 3 与 `rdflib` / `pyshacl` / `owlrl` / `pyparsing==2.4.7` / `PyYAML==6.0` 可导入；缺依赖 → 停并退出 `2`，按 [requirements.txt](../scripts/requirements.txt) 安装。`--json` 时须输出六键 `DEPENDENCY_MISSING` envelope；无 `--json` 时输出简短文本错误。
 - 明确校验范围（单视角或全视角）；未指定即 `data`。
 - 明确命令族：`validate` 不读取 SQLite；`build` 原子重建 SQLite；`search/entity/neighbors/path/stats/sparql` 只读默认 `{DOC_DIR}/.knowledge-index/knowledge.sqlite3`。

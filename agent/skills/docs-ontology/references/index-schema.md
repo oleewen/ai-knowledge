@@ -6,7 +6,7 @@
 {DOC_DIR}/.knowledge-index/knowledge.sqlite3
 ```
 
-Markdown 与 `agent/semantics/ontology/schema.json` 是事实源；SQLite 只服务图查询、章节检索和构建佐证。索引可删除重建，不得反写 Markdown。
+Markdown 与 `agent/ontology/schema.json` 是事实源；SQLite 只服务图查询、章节检索和构建佐证。索引可删除重建，不得反写 Markdown。
 
 ## 1. 表
 
@@ -14,11 +14,13 @@ Markdown 与 `agent/semantics/ontology/schema.json` 是事实源；SQLite 只服
 | --- | --- |
 | `terms` | RDF term：`iri` / `literal` / `blank`，含 datatype 与 language |
 | `quads` | 四元组与主来源；主来源保留在 `source_id` |
-| `graphs` | 四个命名图 IRI 与短名 |
+| `graphs` | 五个命名图 IRI 与短名 |
 | `sources` | 文档路径、标题路径、行范围、`full_id`、文件/行/来源 hash |
 | `builds` | build、schema hash、来源 hash、解析器版本、时间与状态 |
 | `document_sections` | frontmatter 之外的章节正文、标题路径、行范围与身份 |
 | `document_sections_fts` | FTS5 `trigram` 章节全文索引 |
+| `schema_terms` | 元本体/领域本体的 class、property、behavior、axiom 术语 |
+| `schema_terms_fts` | FTS5 `trigram` schema 术语索引；与 Markdown FTS 分离 |
 | `meta` | schema、构建、来源与 FTS 状态键值 |
 | `quad_sources` | 四元组来源并集 |
 | `inference_rules` | 推理规则 provenance：`build_id`、目标 inferred quad、`origin=inferred`、规则 ID |
@@ -40,10 +42,11 @@ Markdown 与 `agent/semantics/ontology/schema.json` 是事实源；SQLite 只服
 
 ## 3. 命名图
 
-只允许以下四个 IRI：
+只允许以下五个 IRI：
 
 ```text
-urn:ai-knowledge:graph:ontology
+urn:ai-knowledge:graph:meta
+urn:ai-knowledge:graph:domain
 urn:ai-knowledge:graph:asserted
 urn:ai-knowledge:graph:inferred
 urn:ai-knowledge:graph:federation
@@ -65,7 +68,7 @@ urn:ai-knowledge:graph:federation
 
 ## 5. 原子构建
 
-构建先写目标目录下的临时 SQLite。完成后依次 fsync、校验 `integrity_check`、必需表、外键和四个命名图，再为旧目标保留同目录备份并 `os.replace`。目录 fsync 失败时恢复旧库；任一步失败不得丢失可恢复的上一个数据库。`builds.schema_hash` 或 `meta.schema_hash` 与当前 schema 不一致时，旧索引必须整体重建。
+构建先写目标目录下的临时 SQLite。完成后依次 fsync、校验 `integrity_check`、必需表、外键和五个命名图，再为旧目标保留同目录备份并 `os.replace`。目录 fsync 失败时恢复旧库；任一步失败不得丢失可恢复的上一个数据库。`builds.schema_hash` 或 `meta.schema_hash` 与当前 schema 不一致时，旧索引必须整体重建。
 
 ## 6. Hash 语义
 
