@@ -15,14 +15,17 @@ class TermKind(str, Enum):
 
 
 class GraphIRI(str, Enum):
-    ONTOLOGY = "urn:ai-knowledge:graph:ontology"
+    META = "urn:ai-knowledge:graph:meta"
+    DOMAIN = "urn:ai-knowledge:graph:domain"
     ASSERTED = "urn:ai-knowledge:graph:asserted"
     INFERRED = "urn:ai-knowledge:graph:inferred"
     FEDERATION = "urn:ai-knowledge:graph:federation"
+    ONTOLOGY = "urn:ai-knowledge:graph:ontology"
 
 
 GRAPH_ROWS = (
-    ("ontology", GraphIRI.ONTOLOGY.value),
+    ("meta", GraphIRI.META.value),
+    ("domain", GraphIRI.DOMAIN.value),
     ("asserted", GraphIRI.ASSERTED.value),
     ("inferred", GraphIRI.INFERRED.value),
     ("federation", GraphIRI.FEDERATION.value),

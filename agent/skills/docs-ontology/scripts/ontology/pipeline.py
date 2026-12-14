@@ -9,14 +9,21 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Iterable, Mapping
 
+from .compose import CompositionError, compose_schemas, validate_extension
+from .errors import ConfigError
 from .model import GraphIRI, Quad, Source, Term, TermKind, unique_sources
-from .schema import build_id as schema_build_id, schema_source_hash
+from .schema import (
+    build_id as schema_build_id,
+    domain_schema_report,
+    load_domain_schema,
+    schema_source_hash,
+)
 from .status import ValidationReport, ValidationStatus, aggregate_status
 
 REQUIRED_DEPENDENCIES = ("rdflib", "pyshacl", "owlrl", "pyparsing", "yaml")
 AGENT_ROOT = Path(__file__).resolve().parents[4]
 REPO_ROOT = Path(__file__).resolve().parents[5]
-SCHEMA_PATH = AGENT_ROOT / "semantics/ontology/schema.json"
+SCHEMA_PATH = AGENT_ROOT / "ontology/schema.json"
 
 
 def dependencies_available() -> tuple[bool, tuple[str, ...]]:
@@ -45,11 +52,41 @@ def _merge_reports(*reports: ValidationReport | ValidationStatus | None) -> Vali
     return ValidationReport(aggregate_status(values), tuple(sorted(messages)))
 
 
+def _domain_doc_dir(config: Any) -> Path | None:
+    """Return the explicit DOC_DIR that owns the domain ontology schema.
+
+    Only an explicitly configured ``doc_root`` (``--docs-dir``) identifies a
+    single domain ontology home.  ``repo_root`` / ``doc_roots`` do not: the
+    four-layer layout has no single ``{DOC_DIR}/ontology/schema.json``, so the
+    domain gate is deferred to the per-library wiring (Task 4/5) there.
+    """
+    if not isinstance(config, Mapping):
+        return None
+    if not config.get("domain_gate"):
+        return None
+    if config.get("doc_root"):
+        return Path(config["doc_root"])
+    if config.get("bundle"):
+        return Path(config["bundle"])
+    return None
+
+
+def _domain_gate(config: Any) -> ValidationReport | None:
+    """Return ``NOT_RUN`` when ``{DOC_DIR}/ontology/schema.json`` is absent."""
+    doc_dir = _domain_doc_dir(config)
+    if doc_dir is None:
+        return None
+    report = domain_schema_report(doc_dir)
+    if report.status == ValidationStatus.NOT_RUN:
+        return report
+    return None
+
+
 def _schema_path(config: Any) -> Path:
     if isinstance(config, Mapping) and config.get("schema_path"):
         return Path(config["schema_path"])
     if isinstance(config, Mapping) and (config.get("repo_root") or config.get("repo")):
-        candidate = Path(config.get("repo_root") or config.get("repo")) / "agent/semantics/ontology/schema.json"
+        candidate = Path(config.get("repo_root") or config.get("repo")) / "agent/ontology/schema.json"
         if candidate.is_file():
             return candidate
         return SCHEMA_PATH
@@ -66,7 +103,10 @@ def _load_schema(config: Any):
             validate_schema(value)
             schema_path = config.get("schema_path", SCHEMA_PATH) if isinstance(config, Mapping) else SCHEMA_PATH
             return Schema(data=value, path=Path(schema_path))
-    return load_schema(_schema_path(config))
+    path = _schema_path(config)
+    if not path.is_file():
+        raise ConfigError(f"meta ontology schema not found: {path}")
+    return load_schema(path)
 
 
 def _schema_layers(config: Any) -> tuple[str, ...]:
@@ -123,7 +163,15 @@ def _db_path(config: Any) -> Path:
 def _load_direct_bundle(config: Any):
     from .graph import build_graph_bundle
     schema = _load_schema(config)
-    return build_graph_bundle(_bundle_config(config), schema, None), schema
+    graph_schema = schema
+    doc_dir = _domain_doc_dir(config)
+    if doc_dir is not None:
+        domain = load_domain_schema(doc_dir)
+        report = validate_extension(schema, domain)
+        if report.status != ValidationStatus.PASS:
+            raise CompositionError(report)
+        graph_schema = compose_schemas(schema, domain)
+    return build_graph_bundle(_bundle_config(config), graph_schema, None), graph_schema
 
 
 def run_owlrl(*args, **kwargs):
@@ -165,6 +213,9 @@ def _quad(graph: GraphIRI, triple: tuple, sources: Iterable[Source], origin: str
 
 
 def _schema_hash(schema: Any) -> str:
+    from .compose import ComposedSchema
+    if isinstance(schema, ComposedSchema):
+        return schema.source_hash
     path = Path(getattr(schema, "path", SCHEMA_PATH))
     if path.is_file():
         return schema_source_hash(path)
@@ -192,13 +243,14 @@ def _all_quads(bundle, inferred_result) -> tuple[list[Quad], list[Any]]:
     source_map = bundle.source_map
     schema_row = schema_source(bundle.schema) if getattr(bundle, "schema", None) is not None else None
     for graph, graph_iri, origin in (
-        (bundle.ontology, GraphIRI.ONTOLOGY, "asserted"),
+        (bundle.meta, GraphIRI.META, "asserted"),
+        (bundle.domain, GraphIRI.DOMAIN, "asserted"),
         (bundle.asserted, GraphIRI.ASSERTED, "asserted"),
         (bundle.federation, GraphIRI.FEDERATION, "federation"),
     ):
         for triple in sorted(graph, key=lambda item: tuple(str(part) for part in item)):
             sources = source_map.get(triple, ())
-            if not sources and graph_iri == GraphIRI.ONTOLOGY and schema_row is not None:
+            if not sources and graph_iri in {GraphIRI.META, GraphIRI.DOMAIN} and schema_row is not None:
                 sources = (schema_row,)
             if not sources:
                 raise ValueError(f"quad 缺少 source: {triple!r}")
@@ -214,7 +266,12 @@ def _all_quads(bundle, inferred_result) -> tuple[list[Quad], list[Any]]:
                 premise_sources = (schema_row,)
             if not premise_sources:
                 raise ValueError(f"推理前提缺少 source: {premise!r}")
-            premise_graph = GraphIRI.ONTOLOGY if premise in bundle.ontology else GraphIRI.ASSERTED
+            if premise in bundle.meta:
+                premise_graph = GraphIRI.META
+            elif premise in bundle.domain:
+                premise_graph = GraphIRI.DOMAIN
+            else:
+                premise_graph = GraphIRI.ASSERTED
             premise_quads.append(_quad(premise_graph, premise, premise_sources, "asserted"))
         record.target_quad = target_quad
         record.premise_quads = tuple(premise_quads)
@@ -265,7 +322,19 @@ def _evaluate(config: Any, *, persist: bool = False) -> BuildResult:
     if not available:
         report = ValidationReport(ValidationStatus.NOT_RUN, ("DEPENDENCY_MISSING: " + ", ".join(missing),))
         return BuildResult(report.status, _db_path(config), None, None, None, None, None, report)
-    loaded = _load_direct_bundle(config)
+    try:
+        loaded = _load_direct_bundle(config)
+    except CompositionError as exc:
+        return BuildResult(
+            exc.report.status,
+            _db_path(config),
+            None,
+            None,
+            None,
+            None,
+            None,
+            exc.report,
+        )
     if isinstance(loaded, tuple):
         bundle, schema = loaded
     else:
@@ -315,7 +384,12 @@ def _evaluate(config: Any, *, persist: bool = False) -> BuildResult:
 
 
 def validate_direct(config: Any) -> ValidationReport:
-    """Validate Markdown + schema directly without reading persistent SQLite."""
+    """Validate Markdown + schema directly without reading persistent SQLite.
+
+    A missing domain ontology schema is a ``NOT_RUN`` stop with ``schema init``
+    guidance (exit code 2), never an auto-created empty schema.  Dependency
+    absence is checked first so ``DEPENDENCY_MISSING`` keeps its precedence.
+    """
     return _evaluate(config, persist=False).report
 
 

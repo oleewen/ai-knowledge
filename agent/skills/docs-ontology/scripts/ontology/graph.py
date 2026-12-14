@@ -13,6 +13,7 @@ import os
 import re
 import sys
 import uuid
+import copy
 from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
@@ -22,8 +23,19 @@ import yaml
 from rdflib import Dataset, Graph, Literal, Namespace, URIRef
 from rdflib.namespace import RDF, RDFS, XSD
 
+from .compose import ComposedSchema
 from .model import GraphIRI, Section, Source, Term, TermKind, unique_sources
-from .schema import Schema, _build_shapes, _build_vocabulary, apply_perspective, build_id as schema_build_id, layer_ranks
+from .schema import (
+    DomainClass,
+    Schema,
+    _build_shapes,
+    _build_vocabulary,
+    apply_perspective,
+    axiom_triples,
+    build_id as schema_build_id,
+    layer_ranks,
+    resolve_domain_class,
+)
 from .source import resolve_source_config, scan_sections
 
 REPO_ROOT = Path(__file__).resolve().parents[5]
@@ -61,6 +73,64 @@ def _data(schema: Any) -> Mapping[str, Any]:
     if isinstance(schema, Mapping):
         return schema
     raise TypeError("schema 必须为映射或 Schema")
+
+
+def _meta_type_for_hierarchy(schema: Any, hierarchy: str) -> str | None:
+    data = _data(schema)
+    classes = data.get("classes") if isinstance(data, Mapping) else None
+    types = classes.get("types") if isinstance(classes, Mapping) else None
+    if not isinstance(types, list):
+        return None
+    for item in types:
+        if not isinstance(item, Mapping):
+            continue
+        matches = item.get("hierarchy") == hierarchy
+        levels = item.get("levels")
+        if isinstance(levels, list):
+            matches = matches or any(
+                isinstance(level, Mapping) and f"{item.get('hierarchy')}-L{level.get('level')}" == hierarchy
+                for level in levels
+            )
+        if matches:
+            value = item.get("type")
+            return value if isinstance(value, str) and value else None
+    return None
+
+
+def _meta_type_for_type(schema: Any, type_id: str) -> str | None:
+    data = _data(schema)
+    classes = data.get("classes") if isinstance(data, Mapping) else None
+    types = classes.get("types") if isinstance(classes, Mapping) else None
+    if not isinstance(types, list):
+        return None
+    for item in types:
+        if (
+            isinstance(item, Mapping)
+            and type_id in {item.get("type"), item.get("hierarchy")}
+        ):
+            value = item.get("type")
+            return value if isinstance(value, str) and value else None
+    return None
+
+
+def _domain_class_triples(schema: Any) -> list[tuple]:
+    if not isinstance(schema, ComposedSchema):
+        return []
+    classes = schema.domain["classes"]
+    if not isinstance(classes, Mapping):
+        return []
+    triples: list[tuple] = []
+    for class_id in sorted(classes):
+        resolved = resolve_domain_class(schema, str(class_id))
+        if resolved is None:
+            continue
+        domain_class = URIRef(resolved.domain_class)
+        meta_class = URIRef(resolved.meta_class)
+        triples.append((domain_class, RDF.type, RDFS.Class))
+        triples.append((domain_class, RDFS.subClassOf, meta_class))
+        label = resolved.label or str(class_id)
+        triples.append((domain_class, RDFS.label, Literal(label, lang="zh")))
+    return triples
 
 
 def _sha256(value: bytes) -> str:
@@ -109,7 +179,7 @@ def _source_from_file(path: Path, repo_root: Path, *, full_id: str | None = None
 
 def schema_source(schema: Any, repo_root: Path | None = None) -> Source:
     """Return the synthetic source row used by TBox triples."""
-    path = Path(getattr(schema, "path", Path("agent/semantics/ontology/schema.json")))
+    path = Path(getattr(schema, "path", Path("agent/ontology/schema.json")))
     if not path.is_file():
         payload = _sha256(json.dumps(_data(schema), ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8"))
         return Source(
@@ -138,7 +208,12 @@ def behavior_iri(behavior_id: str, namespace: str | None = None) -> URIRef:
     return URIRef(f"{base}behavior/{behavior_id}")
 
 
-def _behavior_triples(data: Mapping[str, Any]) -> list[tuple]:
+def _behavior_triples(
+    data: Mapping[str, Any],
+    *,
+    namespace: str | None = None,
+    class_iri: Any = None,
+) -> list[tuple]:
     """Project ``behaviors`` declarations into TBox triples.
 
     Behavior metadata is TBox only: it never enters ``asserted`` and never adds
@@ -148,8 +223,8 @@ def _behavior_triples(data: Mapping[str, Any]) -> list[tuple]:
     behaviors = data.get("behaviors")
     if not isinstance(behaviors, Mapping) or not behaviors:
         return []
-    namespace = str(data["namespace"]["ontology"])
-    ak = Namespace(namespace)
+    namespace = namespace or str(data["namespace"]["ontology"])
+    ak = AK
     triples: list[tuple] = [
         (ak.Behavior, RDF.type, RDFS.Class),
         (ak.BehaviorState, RDF.type, RDFS.Class),
@@ -166,7 +241,7 @@ def _behavior_triples(data: Mapping[str, Any]) -> list[tuple]:
         triples.extend([
             (node, RDF.type, ak.Behavior),
             (node, ak.behaviorId, Literal(str(behavior_id))),
-            (node, ak.ownerClass, ak[str(spec["owner_class"])]),
+            (node, ak.ownerClass, class_iri(str(spec["owner_class"])) if class_iri else ak[str(spec["owner_class"])]),
             (node, ak.kind, Literal(str(spec["kind"]))),
             (node, RDFS.label, Literal(str(spec["label"]), lang="zh")),
         ])
@@ -418,7 +493,7 @@ def _sections_from_sources(sources: Iterable[Any], config: Any) -> list[Section]
 
 @dataclass
 class GraphBundle:
-    """Four named graphs plus deterministic source/premise metadata."""
+    """Five named graphs plus deterministic source/premise metadata."""
 
     dataset: Dataset
     sources: tuple[Source, ...] = ()
@@ -435,8 +510,17 @@ class GraphBundle:
         self.entities = dict(self.entities or {})
 
     @property
+    def meta(self) -> Graph:
+        return self.dataset.graph(GraphIRI.META.value)
+
+    @property
+    def domain(self) -> Graph:
+        return self.dataset.graph(GraphIRI.DOMAIN.value)
+
+    @property
     def ontology(self) -> Graph:
-        return self.dataset.graph(GraphIRI.ONTOLOGY.value)
+        """Read-only compatibility union of the meta and domain TBox graphs."""
+        return self.dataset.graph(GraphIRI.META.value) + self.dataset.graph(GraphIRI.DOMAIN.value)
 
     @property
     def asserted(self) -> Graph:
@@ -451,6 +535,8 @@ class GraphBundle:
         return self.dataset.graph(GraphIRI.FEDERATION.value)
 
     # Explicit aliases make the graph roles clear at call sites and in tests.
+    meta_graph = meta
+    domain_graph = domain
     ontology_graph = ontology
     asserted_graph = asserted
     inferred_graph = inferred
@@ -467,9 +553,11 @@ def _report(values: Sequence[tuple[Any, str]]) -> Any:
 
 
 def _add_ontology(bundle: GraphBundle, schema: Any) -> None:
-    ontology = bundle.ontology
-    shapes = _build_shapes(_data(schema))
-    vocabulary = _build_vocabulary(_data(schema))
+    ontology = bundle.meta
+    domain_graph = bundle.domain
+    meta_data = schema.meta.data if isinstance(schema, ComposedSchema) else _data(schema)
+    shapes = _build_shapes(meta_data)
+    vocabulary = _build_vocabulary(meta_data)
     for triple in tuple(vocabulary):
         ontology.add(triple)
     for triple in tuple(shapes):
@@ -477,7 +565,7 @@ def _add_ontology(bundle: GraphBundle, schema: Any) -> None:
     bundle.shapes = shapes
     src = schema_source(schema)
     data = _data(schema)
-    for triple in _behavior_triples(data):
+    for triple in _behavior_triples(meta_data):
         ontology.add(triple)
     build = data.get("build", {}) if isinstance(data.get("build", {}), Mapping) else {}
     generator_version = str(build.get("generator_version", "unknown"))
@@ -491,6 +579,28 @@ def _add_ontology(bundle: GraphBundle, schema: Any) -> None:
         if triple not in ontology:
             ontology.add(triple)
         _merge_source(bundle.source_map, triple, src)
+    if isinstance(schema, ComposedSchema):
+        domain_src = schema_source(schema.domain)
+        for triple in _domain_class_triples(schema):
+            domain_graph.add(triple)
+            _merge_source(bundle.source_map, triple, domain_src)
+        domain_data = dict(schema.domain.data)
+        domain_namespace = str(schema.namespaces["domain"])
+        domain_data["namespace"] = {"ontology": domain_namespace}
+
+        def domain_class_iri(class_id: str) -> URIRef:
+            resolved = resolve_domain_class(schema, class_id)
+            return URIRef(resolved.domain_class if resolved is not None else f"{domain_namespace}{class_id}")
+
+        domain_triples = list(_behavior_triples(
+            domain_data,
+            namespace=domain_namespace,
+            class_iri=domain_class_iri,
+        ))
+        domain_triples.extend(axiom_triples(domain_data, scope="domain"))
+        for triple in domain_triples:
+            domain_graph.add(triple)
+            _merge_source(bundle.source_map, triple, domain_src)
 
 
 def _workspace_for(config: Any, repo: Path, doc_roots: Sequence[Any]) -> Path | None:
@@ -642,14 +752,20 @@ def _build_federation(bundle: GraphBundle, config: Any) -> Any:
     return _report(messages)
 
 
-def _entity_metadata(bundle: GraphBundle, schema: Any, full_id: str, metadata: Mapping[str, Any], source: Source) -> None:
+def _entity_metadata(
+    bundle: GraphBundle,
+    schema: Any,
+    full_id: str,
+    metadata: Mapping[str, Any],
+    source: Source,
+    domain_class: DomainClass | None = None,
+) -> None:
     asserted = bundle.asserted
     node = entity_iri(schema, full_id)
     fields = metadata
     hierarchy = str(fields["hierarchy"])
     triples = [
         (node, RDF.type, AK.Entity),
-        (node, RDF.type, AK[hierarchy]),
         (node, AK.type, Literal(str(fields["type"]))),
         (node, AK.id, Literal(full_id.rsplit("/", 1)[-1])),
         (node, AK.fullId, Literal(full_id)),
@@ -657,6 +773,21 @@ def _entity_metadata(bundle: GraphBundle, schema: Any, full_id: str, metadata: M
         (node, AK.description, Literal(str(fields["description"]))),
         (node, AK.timestamp, Literal(str(fields["timestamp"]))),
     ]
+    if domain_class is None:
+        meta_class = AK[hierarchy]
+        triples.extend([
+            (node, RDF.type, meta_class),
+            (node, AK.metaClass, meta_class),
+            (node, AK.hierarchy, Literal(hierarchy)),
+        ])
+    else:
+        triples.extend([
+            (node, RDF.type, URIRef(domain_class.domain_class)),
+            (node, RDF.type, URIRef(domain_class.meta_class)),
+            (node, AK.domainClass, URIRef(domain_class.domain_class)),
+            (node, AK.metaClass, URIRef(domain_class.meta_class)),
+            (node, AK.hierarchy, Literal(domain_class.hierarchy)),
+        ])
     perspective = fields.get("perspective")
     if perspective:
         triples.append((node, AK.perspective, AK[str(perspective).capitalize() + "Perspective"]))
@@ -719,9 +850,41 @@ def _build_asserted(bundle: GraphBundle, schema: Any, sections: Sequence[Section
             normalized_metadata["ontology"] = normalized_fields
         metadata = normalized_metadata
         fields = normalized_fields
+        domain_class = None
+        parse_metadata = metadata
+        if isinstance(schema, ComposedSchema):
+            type_id = str(fields.get("type") or "")
+            hierarchy = str(fields.get("hierarchy") or "")
+            domain_class = resolve_domain_class(schema, type_id)
+            if domain_class is not None:
+                if hierarchy != domain_class.hierarchy:
+                    messages.append((
+                        ValidationStatus.FAIL,
+                        f"domain.hierarchy: {type_id} requires {domain_class.hierarchy}, got {hierarchy}",
+                    ))
+                    continue
+                meta_type = _meta_type_for_hierarchy(schema, domain_class.hierarchy)
+                if meta_type is None:
+                    messages.append((
+                        ValidationStatus.FAIL,
+                        f"domain.hierarchy: {domain_class.hierarchy} has no registered meta type",
+                    ))
+                    continue
+                parse_metadata = copy.deepcopy(metadata)
+                parse_fields = _profile_values(parse_metadata)
+                if parse_fields is not None:
+                    parse_fields["type"] = meta_type
+                else:
+                    parse_metadata["type"] = meta_type
+            elif _meta_type_for_type(schema, type_id) is None:
+                messages.append((
+                    ValidationStatus.FAIL,
+                    f"domain.type: {type_id} is not registered by the meta or domain schema",
+                ))
+                continue
         try:
             from knowledge_validation.ontology_profile import OntologyProfile, parse_ontology_profile
-            profile = parse_ontology_profile(metadata, allow_legacy=True)
+            profile = parse_ontology_profile(parse_metadata, allow_legacy=True)
             full_id = profile.full_id
             values = dict(fields)
             values.update({
@@ -735,6 +898,8 @@ def _build_asserted(bundle: GraphBundle, schema: Any, sections: Sequence[Section
                 "layer_scope": profile.layer_scope,
                 "tags": profile.tags,
             })
+            if domain_class is not None:
+                values["type"] = domain_class.class_id
         except Exception as exc:
             messages.append((ValidationStatus.FAIL, f"markdown.profile: {path}: {exc}"))
             continue
@@ -748,7 +913,7 @@ def _build_asserted(bundle: GraphBundle, schema: Any, sections: Sequence[Section
         entities[full_id] = values
         entity_paths[full_id] = path
         by_local[full_id.rsplit("/", 1)[-1]].append(full_id)
-        _entity_metadata(bundle, schema, full_id, values, source)
+        _entity_metadata(bundle, schema, full_id, values, source, domain_class)
         for section in path_sections:
             for verb, target, line_number in _relation_records(section):
                 relation_source = next(
@@ -831,11 +996,11 @@ def _build_asserted(bundle: GraphBundle, schema: Any, sections: Sequence[Section
 
 
 def build_graph_bundle(config: Any, schema: Any, sources: Iterable[Any] | None = None) -> GraphBundle:
-    """Build all four graph roles from Markdown sources and schema."""
+    """Build all five graph roles from Markdown sources and schema."""
     config = _normalize_config(config)
     data = _data(schema)
     dataset = Dataset()
-    for graph in (GraphIRI.ONTOLOGY, GraphIRI.ASSERTED, GraphIRI.INFERRED, GraphIRI.FEDERATION):
+    for graph in (GraphIRI.META, GraphIRI.DOMAIN, GraphIRI.ASSERTED, GraphIRI.INFERRED, GraphIRI.FEDERATION):
         dataset.graph(graph.value)
     bundle = GraphBundle(dataset=dataset, schema=schema)
     _add_ontology(bundle, schema)

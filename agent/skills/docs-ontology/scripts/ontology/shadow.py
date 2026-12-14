@@ -42,6 +42,9 @@ _METADATA_PREDICATES = frozenset(
         AK_IRI + "id",
         AK_IRI + "fullId",
         AK_IRI + "type",
+        AK_IRI + "metaClass",
+        AK_IRI + "domainClass",
+        AK_IRI + "hierarchy",
         AK_IRI + "title",
         AK_IRI + "description",
         AK_IRI + "timestamp",
@@ -513,10 +516,30 @@ def _copy_fixture(source: Path, destination: Path) -> Path:
 def _prepare_copy(repo: Path, engine: _Engine, perspective: str) -> None:
     _write_agent_overlay(repo, engine)
     _rewrite_docsconfig(repo)
+    if engine.name == "docs-ontology":
+        _write_domain_seed(repo, engine)
     (repo / "shadow.runtime.json").write_text(
         json.dumps({"perspective": perspective}, ensure_ascii=False, sort_keys=True) + "\n",
         encoding="utf-8",
     )
+
+
+def _write_domain_seed(repo: Path, engine: _Engine) -> None:
+    values = _read_key_values(repo / ".docsconfig")
+    doc_dir = values.get("DOC_DIR") or "docs"
+    repo_dir = values.get("REPO_DIR") or repo.name
+    target = repo / doc_dir / "ontology" / "schema.json"
+    if target.exists():
+        return
+    template = engine.agent_tree / "ontology" / "schema-template.json"
+    meta = engine.agent_tree / "ontology" / "schema.json"
+    if not template.is_file() or not meta.is_file():
+        raise FileNotFoundError("shadow ontology seed requires agent/ontology schema files")
+    text = template.read_text(encoding="utf-8")
+    text = text.replace("{{REPO_DIR}}", repo_dir)
+    text = text.replace("{{META_SCHEMA_SHA256}}", hashlib.sha256(meta.read_bytes()).hexdigest())
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(text, encoding="utf-8")
 
 
 def _write_agent_overlay(repo: Path, engine: _Engine) -> None:

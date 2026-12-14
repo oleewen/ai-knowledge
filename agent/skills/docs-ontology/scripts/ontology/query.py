@@ -43,7 +43,7 @@ UNVERIFIED = "UNVERIFIED"
 UNSUPPORTED = "UNSUPPORTED"
 
 _GRAPH_NAMES = tuple(name for name, _iri in GRAPH_ROWS)
-_QUERY_GRAPH_NAMES = ("asserted", "inferred", "federation")
+_QUERY_GRAPH_NAMES = ("meta", "domain", "asserted", "inferred", "federation")
 _METADATA_PREDICATES = frozenset({
     RDF.type,
     AK.id,
@@ -55,6 +55,9 @@ _METADATA_PREDICATES = frozenset({
     AK.perspective,
     AK.layerRank,
     AK.level,
+    AK.domainClass,
+    AK.metaClass,
+    AK.hierarchy,
     AK.tags,
 })
 
@@ -181,23 +184,27 @@ def _term(row: sqlite3.Row):
 
 
 def load_dataset(config: Any) -> Dataset:
-    """Load all strict SQLite quads into the four named RDFLib graphs."""
+    """Load strict SQLite quads into the requested named graph scope."""
     connection = _connect(config)
     try:
-        return _load_dataset(connection)
+        scope = str(_value(config, "scope", default="all") or "all")
+        return _load_dataset(connection, scope=scope)
     finally:
         connection.close()
 
 
-def _load_dataset(connection: sqlite3.Connection) -> Dataset:
+def _load_dataset(connection: sqlite3.Connection, *, scope: str = "all") -> Dataset:
     # ``default_union`` makes a legal SP2 query without ``GRAPH`` read the union
     # of the four named graphs (spec §6.3).  Without it the default graph stays
     # empty and a no-GRAPH SELECT would return PASS with zero rows.
     dataset = Dataset(default_union=True)
+    allowed = set(_GRAPH_NAMES) if scope == "all" else {scope}
 
     graph_rows = connection.execute("SELECT id, name, iri FROM graphs ORDER BY id").fetchall()
     graph_by_id = {}
     for row in graph_rows:
+        if row["name"] not in allowed:
+            continue
         dataset.graph(row["iri"])
         graph_by_id[int(row["id"])] = row["iri"]
     query = """
@@ -222,6 +229,19 @@ def _load_dataset(connection: sqlite3.Connection) -> Dataset:
     return dataset
 
 
+def _tbox_graphs(dataset: Dataset) -> tuple[tuple[str, Any], ...]:
+    output = []
+    for name, graph_iri in (
+        ("meta", GraphIRI.META.value),
+        ("domain", GraphIRI.DOMAIN.value),
+        ("ontology", GraphIRI.ONTOLOGY.value),
+    ):
+        graph = dataset.graph(graph_iri)
+        if any(graph.triples((None, None, None))):
+            output.append((name, graph))
+    return tuple(output)
+
+
 def _record_from_graph(dataset: Dataset, node: URIRef) -> dict[str, Any]:
     asserted = dataset.graph(GraphIRI.ASSERTED.value)
     full_ids = sorted(str(value) for value in asserted.objects(node, AK.fullId))
@@ -232,6 +252,21 @@ def _record_from_graph(dataset: Dataset, node: URIRef) -> dict[str, Any]:
     timestamps = sorted(str(value) for value in asserted.objects(node, AK.timestamp))
     tags = sorted({str(value) for value in asserted.objects(node, AK.tags)})
     rdf_types = sorted(str(value) for value in asserted.objects(node, RDF.type))
+    explicit_meta_class = sorted(str(value) for value in asserted.objects(node, AK.metaClass))
+    explicit_domain_class = sorted(str(value) for value in asserted.objects(node, AK.domainClass))
+    explicit_hierarchy = sorted(str(value) for value in asserted.objects(node, AK.hierarchy))
+    meta_classes = [
+        value for value in rdf_types
+        if value.startswith(str(AK)) and value != str(AK.Entity)
+    ]
+    domain_classes = [
+        value for value in rdf_types
+        if value.startswith("urn:ai-knowledge:domain:")
+    ]
+    meta_class = explicit_meta_class[0] if explicit_meta_class else (meta_classes[0] if meta_classes else None)
+    hierarchy = explicit_hierarchy[0] if explicit_hierarchy else None
+    if hierarchy is None and meta_class:
+        hierarchy = meta_class.rsplit("#", 1)[-1].rsplit("/", 1)[-1]
     return {
         "node_key": str(node),
         "full_id": full_ids[0] if full_ids else None,
@@ -243,6 +278,9 @@ def _record_from_graph(dataset: Dataset, node: URIRef) -> dict[str, Any]:
         "timestamp": timestamps[0] if timestamps else None,
         "tags": tags,
         "types": rdf_types,
+        "meta_class": meta_class,
+        "domain_class": explicit_domain_class[0] if explicit_domain_class else (domain_classes[0] if domain_classes else None),
+        "hierarchy": hierarchy,
     }
 
 
@@ -422,7 +460,8 @@ class _Context:
         self.config = _normalized_config(config)
         self.db_path = database_path(config)
         self.connection = _connect(config)
-        self.dataset = _load_dataset(self.connection)
+        scope = str(_value(config, "scope", default="all") or "all")
+        self.dataset = _load_dataset(self.connection, scope=scope)
         self.records = _records(self.dataset)
         self.by_full_id = _records_by_full_id(self.records)
         self.origins = _origin_map(self.connection)
@@ -481,27 +520,27 @@ def _first(graph: Any, node: Any, predicate: Any) -> Optional[str]:
 
 def _behavior_index(dataset: Dataset) -> dict[str, dict[str, BehaviorRef]]:
     """Index TBox behavior declarations by every owner class key."""
-    graph = dataset.graph(GraphIRI.ONTOLOGY.value)
     index: dict[str, dict[str, BehaviorRef]] = defaultdict(dict)
-    nodes = sorted({subject for subject in graph.subjects(RDF.type, AK.Behavior)}, key=str)
-    for node in nodes:
-        owners = sorted(str(value) for value in graph.objects(node, AK.ownerClass))
-        if not owners:
-            continue
-        ids = sorted(str(value) for value in graph.objects(node, AK.behaviorId))
-        labels = sorted(str(value) for value in graph.objects(node, RDFS.label))
-        kinds = sorted(str(value) for value in graph.objects(node, AK.kind))
-        behavior_id = ids[0] if ids else str(node).rsplit("/", 1)[-1]
-        ref = BehaviorRef(
-            behavior_id=behavior_id,
-            owner_class=owners[0].rsplit("#", 1)[-1],
-            label=labels[0] if labels else None,
-            kind=kinds[0] if kinds else None,
-            graph="ontology",
-        )
-        for owner in owners:
-            for key in _term_keys(owner):
-                index[key].setdefault(behavior_id, ref)
+    for graph_name, graph in _tbox_graphs(dataset):
+        nodes = sorted({subject for subject in graph.subjects(RDF.type, AK.Behavior)}, key=str)
+        for node in nodes:
+            owners = sorted(str(value) for value in graph.objects(node, AK.ownerClass))
+            if not owners:
+                continue
+            ids = sorted(str(value) for value in graph.objects(node, AK.behaviorId))
+            labels = sorted(str(value) for value in graph.objects(node, RDFS.label))
+            kinds = sorted(str(value) for value in graph.objects(node, AK.kind))
+            behavior_id = ids[0] if ids else str(node).rsplit("/", 1)[-1]
+            ref = BehaviorRef(
+                behavior_id=behavior_id,
+                owner_class=owners[0].rsplit("#", 1)[-1],
+                label=labels[0] if labels else None,
+                kind=kinds[0] if kinds else None,
+                graph=graph_name,
+            )
+            for owner in owners:
+                for key in _term_keys(owner):
+                    index[key].setdefault(behavior_id, ref)
     return index
 
 
@@ -572,32 +611,32 @@ class AxiomRef:
 
 def _axiom_index(dataset: Dataset) -> tuple[dict[str, AxiomRef], dict[str, dict[str, set[str]]]]:
     """Index TBox axiom declarations by every subject/object class key."""
-    graph = dataset.graph(GraphIRI.ONTOLOGY.value)
     refs: dict[str, AxiomRef] = {}
     index: dict[str, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
-    nodes = sorted({subject for subject in graph.subjects(RDF.type, AK.Axiom)}, key=str)
-    for node in nodes:
-        subjects = sorted(str(value) for value in graph.objects(node, AK.subject))
-        objects = sorted(str(value) for value in graph.objects(node, AK.object))
-        if not subjects or not objects:
-            continue
-        axiom_id = _first(graph, node, AK.axiomId) or str(node).rsplit("/", 1)[-1]
-        derived = (_first(graph, node, AK.derived) or "").lower() == "true"
-        refs[axiom_id] = AxiomRef(
-            axiom_id=axiom_id,
-            kind=_first(graph, node, AK.kind) or "",
-            subject=_local_name(subjects[0]),
-            object=_local_name(objects[0]),
-            scope=_first(graph, node, AK.scope) or "",
-            source=_first(graph, node, AK.source),
-            rule_id=_first(graph, node, AK.ruleId),
-            derived=derived,
-            graph="ontology",
-        )
-        for key in _term_keys(subjects[0]):
-            index[key][axiom_id].add("subject")
-        for key in _term_keys(objects[0]):
-            index[key][axiom_id].add("object")
+    for graph_name, graph in _tbox_graphs(dataset):
+        nodes = sorted({subject for subject in graph.subjects(RDF.type, AK.Axiom)}, key=str)
+        for node in nodes:
+            subjects = sorted(str(value) for value in graph.objects(node, AK.subject))
+            objects = sorted(str(value) for value in graph.objects(node, AK.object))
+            if not subjects or not objects:
+                continue
+            axiom_id = _first(graph, node, AK.axiomId) or str(node).rsplit("/", 1)[-1]
+            derived = (_first(graph, node, AK.derived) or "").lower() == "true"
+            refs[axiom_id] = AxiomRef(
+                axiom_id=axiom_id,
+                kind=_first(graph, node, AK.kind) or "",
+                subject=_local_name(subjects[0]),
+                object=_local_name(objects[0]),
+                scope=_first(graph, node, AK.scope) or "",
+                source=_first(graph, node, AK.source),
+                rule_id=_first(graph, node, AK.ruleId),
+                derived=derived,
+                graph=graph_name,
+            )
+            for key in _term_keys(subjects[0]):
+                index[key][axiom_id].add("subject")
+            for key in _term_keys(objects[0]):
+                index[key][axiom_id].add("object")
     return refs, index
 
 
@@ -955,6 +994,9 @@ def _entity_payload(context: _Context, node_key: str) -> dict[str, Any]:
         "id": record.get("id"),
         "full_id": record.get("full_id"),
         "type": record.get("type"),
+        "meta_class": record.get("meta_class"),
+        "domain_class": record.get("domain_class"),
+        "hierarchy": record.get("hierarchy"),
         "title": record.get("title"),
         "description": record.get("description"),
         "timestamp": record.get("timestamp"),

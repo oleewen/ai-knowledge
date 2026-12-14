@@ -6,13 +6,16 @@
   "additionalProperties": false,
   "required": [
     "schema_version",
+    "ontology_id",
     "namespace",
+    "extends",
     "graphs",
     "classes",
     "properties",
     "behaviors",
     "axioms",
     "relations",
+    "constraints",
     "cardinality",
     "profiles",
     "identity",
@@ -24,6 +27,10 @@
   "properties": {
     "schema_version": {
       "const": "2.0.0"
+    },
+    "ontology_id": {
+      "type": "string",
+      "minLength": 1
     },
     "namespace": {
       "type": "object",
@@ -52,6 +59,9 @@
           "minLength": 1
         }
       }
+    },
+    "extends": {
+      "type": "null"
     },
     "graphs": {
       "type": "object",
@@ -345,6 +355,9 @@
           }
         }
       }
+    },
+    "constraints": {
+      "type": "object"
     },
     "cardinality": {
       "type": "object",

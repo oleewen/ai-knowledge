@@ -28,7 +28,7 @@ PRAGMA foreign_keys = ON;
 
 CREATE TABLE IF NOT EXISTS graphs(
     id INTEGER PRIMARY KEY,
-    name TEXT NOT NULL UNIQUE CHECK(name IN ('ontology','asserted','inferred','federation')),
+    name TEXT NOT NULL UNIQUE CHECK(name IN ('meta','domain','asserted','inferred','federation','ontology')),
     iri TEXT NOT NULL UNIQUE
 );
 

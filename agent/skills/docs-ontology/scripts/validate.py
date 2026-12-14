@@ -19,7 +19,7 @@ if str(_TOOLS_DIR) not in sys.path:
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
 AGENT_ROOT = REPO_ROOT / "agent"
-SCHEMA_PATH = AGENT_ROOT / "semantics/ontology/schema.json"
+SCHEMA_PATH = AGENT_ROOT / "ontology/schema.json"
 EXIT_USAGE = 3
 
 

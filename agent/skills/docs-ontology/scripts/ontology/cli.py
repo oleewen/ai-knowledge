@@ -2,23 +2,33 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import importlib
 import json
+import os
 import sqlite3
 import sys
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, Optional, Sequence
 
-from .errors import UnsupportedRequestError
+from .errors import ConfigError, UnsupportedRequestError
 from .formatting import emit_json, exit_code_for_status, make_envelope, render_text
+from .model import GRAPH_ROWS
 
 from .status import EXIT_USAGE, ValidationStatus
 
 PROG = "knowledge-ontology"
 REPO_ROOT = Path(__file__).resolve().parents[5]
-SCHEMA_PATH = REPO_ROOT / "agent/semantics/ontology/schema.json"
-COMMANDS = ("build", "validate", "search", "entity", "neighbors", "path", "stats", "sparql")
+SCHEMA_PATH = REPO_ROOT / "agent/ontology/schema.json"
+COMMANDS = ("schema", "build", "validate", "search", "entity", "neighbors", "path", "stats", "sparql")
 REQUIRED_DEPENDENCIES = ("rdflib", "pyshacl", "owlrl", "pyparsing", "yaml")
+
+
+def _value_scope(config: Any) -> str:
+    if isinstance(config, Mapping):
+        return str(config.get("scope") or "all")
+    return "all"
 
 
 class _UsageArgumentParser(argparse.ArgumentParser):
@@ -61,6 +71,12 @@ def build_parser() -> argparse.ArgumentParser:
     common.add_argument("--docs-dir", help="单库 DOC_DIR；缺省使用当前仓库四层")
     common.add_argument("--schema", default=None, help="schema.json 路径")
     common.add_argument("--db-path", default=None, help="测试/影子隔离数据库路径；默认 {DOC_DIR}/.knowledge-index/knowledge.sqlite3")
+    common.add_argument(
+        "--scope",
+        choices=("meta", "domain", "asserted", "instance", "inferred", "federation", "all"),
+        default="all",
+        help="图谱/校验范围（默认 all）",
+    )
     common.add_argument("--no-legacy-compatibility", action="store_true", help="关闭迁移期 legacy id 查询")
     common.add_argument("--json", action="store_true", help="输出稳定 JSON 对象")
 
@@ -79,6 +95,15 @@ def build_parser() -> argparse.ArgumentParser:
         description="docs-ontology 统一校验、SQLite 构建和只读查询入口",
     )
     sub = parser.add_subparsers(dest="command", required=True, metavar="COMMAND")
+    schema_parser = sub.add_parser("schema", help="领域 schema 初始化")
+    schema_sub = schema_parser.add_subparsers(dest="schema_command", required=True, metavar="ACTION")
+    schema_init = schema_sub.add_parser("init", help="从元本体模板初始化领域 schema")
+    schema_init.add_argument("--domain", required=True, help="{DOC_DIR}/ontology/schema.json 路径")
+    schema_init.add_argument("--repo-dir", default=None, help="REPO_DIR；缺省读取 .docsconfig 或目录名")
+    action = schema_init.add_mutually_exclusive_group()
+    action.add_argument("--dry-run", action="store_true", help="只预览，不写入（默认）")
+    action.add_argument("--yes", action="store_true", help="确认写入")
+    schema_init.add_argument("--json", action="store_true", help="输出稳定 JSON")
     sub.add_parser("build", parents=[common, build], help="校验并原子构建 SQLite")
     sub.add_parser("validate", parents=[common, build], help="直接校验 Markdown + schema.json")
     search_parser = sub.add_parser("search", parents=[common], help="FTS5 BM25 白名单章节检索")
@@ -110,6 +135,61 @@ def _absolute(value: Optional[str], base: Path) -> Optional[Path]:
     return path if path.is_absolute() else (base / path).resolve()
 
 
+def _docsconfig_repo_dir(start: Path) -> str | None:
+    for directory in (start, *start.parents):
+        path = directory / ".docsconfig"
+        if not path.is_file():
+            continue
+        for line in path.read_text(encoding="utf-8").splitlines():
+            key, sep, value = line.partition("=")
+            if sep and key.strip() == "REPO_DIR":
+                return value.strip().strip('"').strip("'")
+    return None
+
+
+def _schema_init(args: argparse.Namespace) -> int:
+    target = _absolute(args.domain, Path.cwd())
+    if target is None:
+        raise ConfigError("schema init requires --domain")
+    if target.exists():
+        raise ConfigError(f"domain schema already exists: {target}")
+    repo_dir = args.repo_dir or _docsconfig_repo_dir(Path.cwd()) or target.parent.parent.name or Path.cwd().name
+    template_path = REPO_ROOT / "agent/ontology/schema-template.json"
+    meta_path = REPO_ROOT / "agent/ontology/schema.json"
+    template = template_path.read_text(encoding="utf-8")
+    meta_hash = hashlib.sha256(meta_path.read_bytes()).hexdigest()
+    text = template.replace("{{REPO_DIR}}", repo_dir).replace("{{META_SCHEMA_HASH}}", meta_hash)
+    text = text.replace("{{META_SCHEMA_SHA256}}", meta_hash)
+    data = json.loads(text)
+
+    from .compose import validate_extension
+    from .schema import Schema, load_meta_schema
+
+    report = validate_extension(load_meta_schema(REPO_ROOT, "agent"), Schema(data, target))
+    if report.status.value != "PASS":
+        raise ConfigError("generated schema seed is invalid: " + "; ".join(report.messages))
+    written = bool(args.yes)
+    if written:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        temporary = target.with_name(f".{target.name}.tmp")
+        temporary.write_text(text, encoding="utf-8")
+        os.replace(temporary, target)
+    payload = {
+        "status": "OK",
+        "command": "schema init",
+        "dry_run": not written,
+        "path": str(target),
+        "repo_dir": repo_dir,
+        "extends_sha256": meta_hash,
+    }
+    if args.json:
+        sys.stdout.write(json.dumps(payload, ensure_ascii=False, sort_keys=True) + "\n")
+    else:
+        mode = "would write" if not written else "wrote"
+        sys.stdout.write(f"{mode} {target}\n")
+    return 0
+
+
 def _config(args: argparse.Namespace) -> dict[str, Any]:
     schema_path = _absolute(args.schema, Path.cwd()) or SCHEMA_PATH
     if args.docs_dir:
@@ -119,6 +199,7 @@ def _config(args: argparse.Namespace) -> dict[str, Any]:
             "repo_root": repo_root,
             "doc_root": doc_root,
             "knowledge_root": doc_root / "knowledge",
+            "domain_gate": True,
         }
     else:
         repo_root = Path.cwd().resolve()
@@ -141,6 +222,7 @@ def _config(args: argparse.Namespace) -> dict[str, Any]:
 
         "skip_examples": bool(getattr(args, "skip_examples", False)),
         "compatibility_mode": not bool(getattr(args, "no_legacy_compatibility", False)),
+        "scope": getattr(args, "scope", "all"),
     })
     if getattr(args, "db_path", None):
         config["db_path"] = _absolute(args.db_path, Path.cwd())
@@ -171,7 +253,10 @@ def _configured_db_path(config: Any) -> Optional[Path]:
 
 def _query_args(args: argparse.Namespace, config: dict[str, Any]) -> dict[str, Any]:
     db_path = _configured_db_path(config)
-    common = {"db_path": str(db_path) if db_path is not None else None}
+    common = {
+        "db_path": str(db_path) if db_path is not None else None,
+        "scope": config.get("scope", "all"),
+    }
     command = args.command
     if command in {"build", "validate"}:
         return {
@@ -179,7 +264,7 @@ def _query_args(args: argparse.Namespace, config: dict[str, Any]) -> dict[str, A
             "docs_dir": str(config.get("doc_root") or config.get("repo_root") or ""),
             "schema": str(config.get("schema_path") or ""),
             "perspective": config.get("perspective"),
-
+            "scope": config.get("scope"),
             "skip_examples": bool(getattr(args, "skip_examples", False)),
         }
     if command == "search":
@@ -208,7 +293,8 @@ def _failure_coverage(config: Any) -> dict[str, Any]:
     db_path = _configured_db_path(config)
     return {
         "database": str(db_path) if db_path is not None else None,
-        "graphs": ["ontology", "asserted", "inferred", "federation"],
+        "graphs": [name for name, _iri in GRAPH_ROWS],
+        "scope": _value_scope(config),
     }
 
 
@@ -244,7 +330,8 @@ def _validation_result(
                 item[key] = value
     coverage = {
         "database": str(db_path) if db_path is not None else None,
-        "graphs": ["ontology", "asserted", "inferred", "federation"],
+        "graphs": [name for name, _iri in GRAPH_ROWS],
+        "scope": _value_scope(config),
         **_perspective_coverage(command, config if config is not None else {}),
     }
     return make_envelope(
@@ -374,8 +461,13 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         sys.stderr.write(f"{PROG}: error: build 必须校验全部五个视角，不接受 --perspective\n")
         return EXIT_USAGE
     try:
+        if command == "schema":
+            return _schema_init(args)
         result = _execute_command(args)
 
+    except ConfigError as exc:
+        sys.stderr.write(f"{PROG}: error: {exc}\n")
+        return EXIT_USAGE
     except FileNotFoundError as exc:
         config = _config(args)
         result = _query_failure(command, _query_args(args, config), "NOT_FOUND", str(exc), config)

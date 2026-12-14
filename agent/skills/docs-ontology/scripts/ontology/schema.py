@@ -20,19 +20,25 @@ from typing import Any
 from rdflib import Graph, Literal, Namespace, URIRef
 from rdflib.namespace import OWL, RDF, RDFS, XSD
 
+from .errors import ConfigError
+from .status import ValidationReport, ValidationStatus
+
 REPO_ROOT = Path(__file__).resolve().parents[5]
 DEFAULT_SCHEMA_PATH = REPO_ROOT / "agent/ontology/schema.json"
 DEFAULT_META_SCHEMA_PATH = REPO_ROOT / "agent/ontology/schema.schema.json"
 
 TOP_LEVEL_KEYS = (
     "schema_version",
+    "ontology_id",
     "namespace",
+    "extends",
     "graphs",
     "classes",
     "properties",
     "behaviors",
     "axioms",
     "relations",
+    "constraints",
     "cardinality",
     "profiles",
     "identity",
@@ -41,7 +47,9 @@ TOP_LEVEL_KEYS = (
     "capabilities",
     "build",
 )
-LEGACY_TOP_LEVEL_KEYS = tuple(key for key in TOP_LEVEL_KEYS if key not in {"behaviors", "axioms"})
+LEGACY_TOP_LEVEL_KEYS = tuple(
+    key for key in TOP_LEVEL_KEYS if key not in {"behaviors", "axioms", "ontology_id", "extends", "constraints"}
+)
 GRAPH_IRIS = {
     "meta": "urn:ai-knowledge:graph:meta",
     "domain": "urn:ai-knowledge:graph:domain",
@@ -133,6 +141,17 @@ class Schema(Mapping[str, Any]):
 
     def __len__(self) -> int:
         return len(self.data)
+
+
+@dataclass(frozen=True)
+class DomainClass:
+    """Resolved domain class and its registered meta-class anchor."""
+
+    class_id: str
+    domain_class: str
+    meta_class: str
+    hierarchy: str
+    label: str | None = None
 
 
 @dataclass(frozen=True)
@@ -696,6 +715,9 @@ def registered_class_ids(schema: Any) -> tuple[str, ...]:
             if not isinstance(hierarchy, str) or not hierarchy:
                 continue
             ids.add(hierarchy)
+            type_name = item.get("type")
+            if isinstance(type_name, str) and type_name:
+                ids.add(type_name)
             levels = item.get("levels")
             if isinstance(levels, list):
                 for level in levels:
@@ -706,6 +728,45 @@ def registered_class_ids(schema: Any) -> tuple[str, ...]:
             continue
         ids.add(str(key))
     return tuple(sorted(ids))
+
+
+def resolve_domain_class(schema: Any, type_id: str) -> DomainClass | None:
+    """Resolve a domain ``type`` class ID against a composed schema.
+
+    Only ``ComposedSchema`` carries a domain source.  A plain meta schema has no
+    domain classes, so resolution returns ``None`` rather than inventing a
+    class from a label or path.
+    """
+    domain = getattr(schema, "domain", None)
+    namespaces = getattr(schema, "namespaces", None)
+    if not isinstance(domain, Schema) or not isinstance(namespaces, Mapping):
+        return None
+    domain_data = domain.data
+    classes = domain_data.get("classes") if isinstance(domain_data, Mapping) else None
+    if not isinstance(classes, Mapping):
+        return None
+    spec = classes.get(type_id)
+    if not isinstance(spec, Mapping):
+        return None
+    hierarchy = spec.get("hierarchy")
+    if not isinstance(hierarchy, str) or not hierarchy:
+        return None
+    meta_namespace = namespaces.get("meta")
+    if isinstance(meta_namespace, Mapping):
+        meta_base = meta_namespace.get("ontology")
+    else:
+        meta_base = None
+    domain_base = namespaces.get("domain")
+    if not isinstance(meta_base, str) or not isinstance(domain_base, str):
+        return None
+    label = spec.get("label") if isinstance(spec.get("label"), str) else None
+    return DomainClass(
+        class_id=type_id,
+        domain_class=f"{domain_base}{type_id}",
+        meta_class=f"{meta_base}{hierarchy}",
+        hierarchy=hierarchy,
+        label=label,
+    )
 
 
 @lru_cache(maxsize=1)
@@ -876,6 +937,8 @@ def derive_axioms(schema: Any, *, scope: str = "meta") -> tuple[Axiom, ...]:
     classes = data.get("classes")
     _require(isinstance(classes, Mapping), "classes must be an object")
     types = classes.get("types")
+    if scope == "domain" and types is None:
+        types = []
     _require(isinstance(types, list), "classes.types must be an array")
     for item in sorted((entry for entry in types if isinstance(entry, Mapping)),
                        key=lambda entry: str(entry.get("hierarchy", ""))):
@@ -1096,6 +1159,11 @@ def validate_schema(schema: Mapping[str, Any]) -> None:
         validate_properties=_validate_properties_v2,
         validate_profile=_validate_profile_v2,
     )
+    ontology_id = schema["ontology_id"]
+    _require(isinstance(ontology_id, str) and bool(ontology_id),
+             "ontology_id must be a non-empty string")
+    _require(schema["extends"] is None, "meta ontology extends must be null")
+    _require(isinstance(schema["constraints"], Mapping), "constraints must be an object")
     _require(isinstance(schema["axioms"], Mapping), "axioms must be an object")
     validate_axioms(schema)
     validate_behaviors(schema)
@@ -1138,6 +1206,91 @@ def load_schema(path: Path) -> Schema:
 def load_legacy_schema(path: Path) -> Schema:
     """Load a 1.x schema through the explicit read-only compatibility path."""
     return _load_validated_schema(path, validate_legacy_schema)
+
+
+_AGENT_DIR_COMPONENT = re.compile(r"^[^/\\]+$")
+
+
+def _validate_agent_dir(agent_dir: str) -> None:
+    """Fail closed unless ``agent_dir`` is a single relative path component.
+
+    Only a non-empty tree name such as ``agent`` or ``.agents`` is accepted.
+    Absolute paths, ``.``, ``..`` and any path separator are rejected so the
+    loader can never silently scan the wrong ontology tree.
+    """
+    if not isinstance(agent_dir, str) or not agent_dir:
+        raise ConfigError("agent_dir must be a non-empty string")
+    if _AGENT_DIR_COMPONENT.search(agent_dir) is None:
+        raise ConfigError("agent_dir must be a single path component without separators")
+    if agent_dir in {".", ".."}:
+        raise ConfigError("agent_dir must not be '.' or '..'")
+    if Path(agent_dir).is_absolute():
+        raise ConfigError("agent_dir must be a relative path component")
+
+
+def _meta_ontology_path(agent_root: Path, agent_dir: str) -> Path:
+    """Resolve the meta ontology source from the agent tree root and dir name.
+
+    ``agent_dir`` is the tree name (e.g. ``agent`` or ``.agents``); the root is
+    ``AGENT_ROOT``.  The two are joined so a wrong ``agent_dir`` yields an
+    explicit path error instead of silently scanning a sibling tree.
+    """
+    _validate_agent_dir(agent_dir)
+    return Path(agent_root) / agent_dir / "ontology" / "schema.json"
+
+
+def _domain_ontology_path(doc_dir: Path) -> Path:
+    """Resolve a repository's domain ontology source under its ``DOC_DIR``."""
+    return Path(doc_dir) / "ontology" / "schema.json"
+
+
+def load_meta_schema(agent_root: Path, agent_dir: str) -> Schema:
+    """Load and fully validate the meta ontology schema.
+
+    The meta ontology lives at ``${AGENT_ROOT}/${AGENT_DIR}/ontology/schema.json``
+    and carries the machine semantic rules.  A missing or invalid file is a
+    configuration error and fails closed (exit code 3 semantics in the CLI).
+    """
+    path = _meta_ontology_path(agent_root, agent_dir)
+    if not path.is_file():
+        raise ConfigError(f"meta ontology schema not found: {path}")
+    return load_schema(path)
+
+
+def load_domain_schema(doc_dir: Path) -> Schema | None:
+    """Load a repository's domain schema, or ``None`` when it is absent.
+
+    A missing domain schema is a valid state, not an error: the caller converts
+    ``None`` into ``NOT_RUN`` with ``schema init`` guidance and must not
+    auto-create an empty schema.  The domain document is a partial ``extends``
+    declaration; composition and conflict checks run in ``compose_schemas``, so
+    this loader only parses the JSON and confirms the root is an object.
+    """
+    path = _domain_ontology_path(doc_dir)
+    if not path.is_file():
+        return None
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise ValueError(f"cannot load domain schema {path}: {exc}") from exc
+    _require(isinstance(data, Mapping), "domain schema root must be an object")
+    return Schema(data=data, path=path)
+
+
+def domain_schema_report(doc_dir: Path) -> ValidationReport:
+    """Return the caller-facing validation status for a repository's domain schema.
+
+    A missing ``{DOC_DIR}/ontology/schema.json`` converts the loader's ``None``
+    into ``NOT_RUN`` (exit code 2) with ``schema init`` guidance; a present
+    document reports ``PASS``.  This never auto-creates an empty domain schema.
+    """
+    if load_domain_schema(doc_dir) is None:
+        path = _domain_ontology_path(doc_dir)
+        return ValidationReport(
+            ValidationStatus.NOT_RUN,
+            (f"domain schema not found: {path}; run `schema init` to create it",),
+        )
+    return ValidationReport(ValidationStatus.PASS, ())
 
 
 def default_schema_data() -> Mapping[str, Any]:
