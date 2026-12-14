@@ -20,6 +20,7 @@ python3 --version
 
 | 命令 | 验收行 |
 | --- | --- |
+| `schema` | `ONT-SCHEMA` |
 | `build` | `ONT-BUILD` |
 | `validate` | `ONT-PROFILE` |
 | `search` | `ONT-SEARCH` |
@@ -65,6 +66,7 @@ test -f "$GENERATE_ROOT/agent/semantics/schema/ontology/shapes.ttl"
 | ID | 场景 | 精确命令 | 期望 status / 结果 | 期望退出码 | 判定证据 |
 | --- | --- | --- | --- | --- | --- |
 | `ONT-GENERATE` | 临时最小仓生成 TBox | `python3 -B agent/skills/docs-ontology/tests/test_acceptance.py AcceptanceMatrixTests.test_generate_acceptance_runs_in_isolated_repo_without_source_writes -v` | `OK` | `0` | 按“Generate 隔离”在临时根运行生成器；输出 `[OK] vocabulary.ttl`、`[OK] shapes.ttl`；真实仓 knowledge、导航与已跟踪生成物哈希不变 |
+| `ONT-SCHEMA` | 领域 schema 初始化 | `python3 -B "$CLI" schema init --domain "$ACCEPT_ROOT/docs/ontology/schema.json" --repo-dir acceptance --json` | `OK` | `0` | 默认 dry-run 零写入；`--yes` 才原子写入 `extends.version=2.0.0` 与元本体 SHA-256；已有文件不得覆盖 |
 | `ONT-PROFILE` | Profile v2 + SHACL + OWL-RL 校验 | `python3 -B "$CLI" validate --docs-dir "$REL_FIXTURE/docs" --perspective business --json` | `PASS` | `0` | `results[0].messages` 含 `SHACL 通过` 与 `closure.consistent`；空实体集必须为 `NOT_RUN`/`2` |
 | `ONT-MIGRATE-DRY-RUN` | Profile 迁移 dry-run | `python3 -B agent/skills/docs-build/tests/test_migrate_entity_profiles.py MigrateEntityProfilesTest.test_cli_dry_run_json_reports_complete_plan_without_writes -v` | `OK` | `0` | JSON 为 `status=ok`、`write=false`、`entity_rewrites=32`、`reference_rewrites=3`、`navigation_rewrites=4`、`unresolved_identities=[]`、`written=[]`；快照不变 |
 | `ONT-BUILD` | 严格构建与原子替换 | `python3 -B "$CLI" build --docs-dir "$REL_FIXTURE/docs" --db-path "$ACCEPT_DB" --json` | `PASS` | `0` | `results[0]` 有 `build_id`、`schema_hash`、`source_hash`、`quad_count`；`coverage.perspective_scope=all` 且 `coverage.perspectives` 列全部五个视角；默认生产路径仍为 `{DOC_DIR}/.knowledge-index/knowledge.sqlite3` |

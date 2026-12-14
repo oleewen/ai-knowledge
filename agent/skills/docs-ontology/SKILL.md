@@ -24,6 +24,7 @@ description: >
 | 严格 term/quad、来源、章节 FTS、原子 SQLite 构建 | 文件级 OKF concept 治理（→ legacy docs-okf） |
 | `scripts/ontology/shadow.py` 的隔离影子对照与阻断分类 | 在影子运行中改写真实索引、导航或 Markdown 事实源 |
 | 统一 CLI：`build` / `validate` / `search` / `entity` / `neighbors` / `path` / `stats` / `sparql` | SPARQL 仅支持本地只读 SP2；不提供端点、更新或 Graph Store Protocol |
+| `schema init`：从 `agent/ontology/schema-template.json` 初始化 `{DOC_DIR}/ontology/schema.json` | 不覆盖已有领域 schema；默认 dry-run |
 | 校验状态与查询状态、稳定 JSON/退出码 | 用索引存在替代 Markdown 事实核实 |
 
 ## 最短路径
