@@ -20,7 +20,7 @@ from rdflib import BNode, Dataset, Literal, URIRef
 from rdflib.namespace import RDF, RDFS
 
 from .errors import UnsupportedRequestError
-from .fts import FTSUnavailable, search_sections
+from .fts import FTSUnavailable, search_schema_terms, search_sections
 
 _TOOLS_DIR = Path(__file__).resolve().parents[5] / "agent/scripts/tools"
 if str(_TOOLS_DIR) not in sys.path:
@@ -1133,6 +1133,7 @@ def search(config: Any, query: str, limit: int = 10, type_filter: Optional[str] 
         try:
             # Oversample so whitelist/type/tag filters cannot starve a later valid hit.
             rows = search_sections(context.connection, text, limit=max(10000, limit * 100))
+            schema_rows = search_schema_terms(context.connection, text, limit=max(10000, limit * 100))
         except FTSUnavailable:
             return SearchResult(
                 UNVERIFIED,
@@ -1173,8 +1174,41 @@ def search(config: Any, query: str, limit: int = 10, type_filter: Optional[str] 
                     "official_tier": "unverified",
                 },
                 "provenance": _provenance_for_source(context.connection, source_id) if source_id else [],
+                "term_kind": "document",
+                "ontology_scope": None,
+                "schema_id": None,
             })
-        results.sort(key=lambda item: (item["score"], item["path"], item["line_start"], item["line_end"], item["full_id"] or ""))
+        for row in schema_rows:
+            results.append({
+                "path": None,
+                "title_path": row["label"],
+                "line_start": 0,
+                "line_end": 0,
+                "full_id": row["full_id"],
+                "node_key": None,
+                "id": None,
+                "type": row["term_kind"],
+                "tags": [],
+                "snippet": row["snippet"],
+                "score": float(row["score"]),
+                "trust": {
+                    "status": "NOT_APPLICABLE",
+                    "identity": "NOT_APPLICABLE",
+                    "official_tier": "unverified",
+                },
+                "provenance": [],
+                "term_kind": row["term_kind"],
+                "ontology_scope": row["ontology_scope"],
+                "schema_id": row["schema_id"],
+            })
+        results.sort(key=lambda item: (
+            item["score"],
+            str(item.get("path") or ""),
+            int(item.get("line_start") or 0),
+            int(item.get("line_end") or 0),
+            item.get("full_id") or "",
+            item.get("term_kind") or "",
+        ))
         kept = results[:limit]
         for item in kept:
             record = context.by_full_id.get(item.get("full_id"))

@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any, Iterable, Mapping, Optional
 
 from .atomic import atomic_replace_db
-from .fts import FTSUnavailable, build_fts, fts5_trigram_available
+from .fts import FTSUnavailable, build_fts, build_schema_terms, fts5_trigram_available
 from .model import GRAPH_ROWS, QUAD_INDEXES, GraphIRI, Quad, Section, Source, Term, unique_sources
 from .schema import (
     Schema,
@@ -104,6 +104,24 @@ CREATE VIRTUAL TABLE IF NOT EXISTS document_sections_fts USING fts5(
     full_id,
     body,
     content='document_sections',
+    content_rowid='id',
+    tokenize='trigram'
+);
+
+CREATE TABLE IF NOT EXISTS schema_terms(
+    id INTEGER PRIMARY KEY,
+    term_kind TEXT NOT NULL CHECK(term_kind IN ('class','property','behavior','axiom')),
+    schema_id TEXT NOT NULL,
+    full_id TEXT NOT NULL,
+    label TEXT NOT NULL,
+    ontology_scope TEXT NOT NULL CHECK(ontology_scope IN ('meta','domain')),
+    UNIQUE(ontology_scope, term_kind, schema_id)
+);
+
+CREATE VIRTUAL TABLE IF NOT EXISTS schema_terms_fts USING fts5(
+    schema_id,
+    label,
+    content='schema_terms',
     content_rowid='id',
     tokenize='trigram'
 );
@@ -541,6 +559,12 @@ def build_asserted_store(config: Any, schema: Any, sources: Iterable, db_path: P
             store.connection.execute("SELECT COUNT(*) FROM quads").fetchone()[0]
         )
         build_fts(store.connection, sections)
+        from .compose import ComposedSchema
+        if isinstance(schema, ComposedSchema):
+            schema_layers = (("meta", schema.meta.data), ("domain", schema.domain.data))
+        else:
+            schema_layers = (("meta", data),)
+        build_schema_terms(store.connection, schema_layers)
         completed_at = _utc_now()
         store.add_build(
             build_id=build_id,

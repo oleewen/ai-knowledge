@@ -39,6 +39,8 @@ REQUIRED_TABLES = (
     "builds",
     "document_sections",
     "document_sections_fts",
+    "schema_terms",
+    "schema_terms_fts",
     "meta",
     "quad_sources",
     "inference_rules",
