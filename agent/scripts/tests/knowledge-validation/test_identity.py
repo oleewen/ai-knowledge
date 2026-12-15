@@ -34,7 +34,7 @@ class IdentityTests(unittest.TestCase):
 
     def test_bare_id_only_when_unique_and_owner_read(self):
         cat=self.catalog([record('APP-A'),record('MS-Q','APP-A')])
-        self.assertEqual(cat.resolve('MS-Q')[0]['full_id'],'APP-A/MS-Q')
+        self.assertEqual(cat.resolve('MS-Q')[0]['id'],'APP-A/MS-Q')
         cat=self.catalog([record('API-001','APP-A/MS-MISSING')])
         self.assertEqual(cat.resolve('APP-A/MS-MISSING/API-001')[1],'UNVERIFIED')
 
@@ -67,7 +67,7 @@ class IdentityTests(unittest.TestCase):
         self.assertEqual([(x['from_identity'],x['to_identity']) for x in result['changes']],
                          [('APP-A/MS-Q','APP-B/MS-Q'),('APP-A/MS-Q/API-001','APP-B/MS-Q/API-001')])
         self.assertFalse(result['executable'])
-        self.assertEqual(rows[2]['full_id'],'APP-A/MS-Q')
+        self.assertEqual(rows[2]['id'],'APP-A/MS-Q')
 
     def test_migration_collision_and_unknown_owner_block(self):
         self.assertIsNotNone(importlib.util.find_spec('knowledge_validation.migration'), 'migration preview missing')

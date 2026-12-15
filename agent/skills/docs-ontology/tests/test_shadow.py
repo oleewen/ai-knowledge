@@ -73,8 +73,8 @@ class ShadowComparisonTests(unittest.TestCase):
             new_repo = _copy_fixture(BASE, root / "new")
             _replace(
                 new_repo / "docs/knowledge/business/VC-SHADOW-01.md",
-                "full_id: VC-SHADOW-01",
-                "full_id: VC-SHADOW-02",
+                "id: VC-SHADOW-01",
+                "id: VC-SHADOW-02",
             )
             report = compare_engines(
                 REPO_ROOT,
@@ -360,8 +360,8 @@ class ShadowComparisonTests(unittest.TestCase):
             new_repo = _copy_fixture(BASE, root / "new")
             _replace(
                 new_repo / "docs/knowledge/business/VC-SHADOW-01.md",
-                "full_id: VC-SHADOW-01",
-                "full_id: VC-SHADOW-02",
+                "id: VC-SHADOW-01",
+                "id: VC-SHADOW-02",
             )
             report = compare_engines(
                 REPO_ROOT,

@@ -42,7 +42,7 @@ class SchemaContractTests(unittest.TestCase):
         schema = load_schema(SCHEMA_PATH)
         required = {"properties", "behaviors", "axioms"}
         self.assertTrue(required.issubset(set(schema)))
-        self.assertEqual(schema["schema_version"], "2.0.0")
+        self.assertEqual(schema["version"], "2.0.0")
         self.assertEqual(set(schema["properties"]), {"meta", "data", "relations"})
         self.assertNotIn("verbs", schema["properties"])
         self.assertEqual(schema["graphs"], {
@@ -56,7 +56,7 @@ class SchemaContractTests(unittest.TestCase):
     def test_legacy_schema_top_level_contract(self):
         schema = load_legacy_schema(LEGACY_SCHEMA_PATH)
         required = {
-            "schema_version",
+            "version",
             "namespace",
             "graphs",
             "classes",
@@ -67,7 +67,7 @@ class SchemaContractTests(unittest.TestCase):
             "build",
         }
         self.assertTrue(required.issubset(set(schema)))
-        self.assertEqual(schema["schema_version"], "1.0.0")
+        self.assertEqual(schema["version"], "1.0.0")
         self.assertEqual(schema["graphs"], {
             "ontology": "urn:ai-knowledge:graph:ontology",
             "asserted": "urn:ai-knowledge:graph:asserted",
@@ -77,7 +77,7 @@ class SchemaContractTests(unittest.TestCase):
         metadata_fields = schema["profiles"]["entity"]["metadata_fields"]
         self.assertEqual(
             {name for name, spec in metadata_fields.items() if spec.get("required") is True},
-            {"full_id", "type", "title", "description", "timestamp", "hierarchy"},
+            {"id", "type", "title", "description", "timestamp", "hierarchy"},
         )
         validate_legacy_schema(dict(schema))
 
@@ -224,7 +224,7 @@ class BehaviorContractTests(unittest.TestCase):
             data["classes"]["types"].append(dict(record))
             data["profiles"]["entity"]["hierarchy_fields"].setdefault(
                 record["hierarchy"],
-                {"required": ["full_id"], "optional": [], "forbidden": []},
+                {"required": ["id"], "optional": [], "forbidden": []},
             )
         data["behaviors"] = behaviors
         return data
@@ -370,7 +370,7 @@ class AxiomContractTests(unittest.TestCase):
         data["classes"]["types"].append(record)
         data["profiles"]["entity"]["hierarchy_fields"].setdefault(
             record["hierarchy"],
-            {"required": ["full_id"], "optional": [], "forbidden": []},
+            {"required": ["id"], "optional": [], "forbidden": []},
         )
         data["axioms"] = axioms
         return data

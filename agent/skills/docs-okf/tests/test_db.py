@@ -146,7 +146,7 @@ class DbBuildTests(unittest.TestCase):
         con = self._connect(cfg)
         try:
             cols = {r[1] for r in con.execute("PRAGMA table_info(entities)")}
-            for name in ("node_key", "id", "full_id", "path", "layer", "type",
+            for name in ("node_key", "id", "id", "path", "layer", "type",
                          "perspective", "hierarchy", "layer_scope", "identity_status", "timestamp"):
                 self.assertIn(name, cols)
         finally:
@@ -182,7 +182,7 @@ class DbBuildTests(unittest.TestCase):
         con = self._connect(cfg)
         try:
             cols = {r[1] for r in con.execute("PRAGMA table_info(meta)")}
-            for name in ("schema_version", "trust_formula", "built_at", "source_layer"):
+            for name in ("version", "trust_formula", "built_at", "source_layer"):
                 self.assertIn(name, cols)
         finally:
             con.close()
@@ -204,16 +204,15 @@ class DbBuildTests(unittest.TestCase):
         con = self._connect(cfg)
         try:
             row = con.execute(
-                "SELECT node_key, id, full_id, perspective, hierarchy, layer_scope, identity_status, timestamp FROM entities"
+                "SELECT node_key, id, perspective, hierarchy, layer_scope, identity_status, timestamp FROM entities"
             ).fetchone()
             self.assertEqual(row[0], "application:knowledge/application/MS-EXAMPLE/API-EXAMPLE.md")
             self.assertEqual(row[1], "API-EXAMPLE")
-            self.assertIsNone(row[2])
-            self.assertEqual(row[3], "application")
-            self.assertEqual(row[4], "API")
-            self.assertEqual(row[5], "application")
-            self.assertEqual(row[6], "UNVERIFIED")
-            self.assertEqual(row[7], "2026-06-21T08:00:00+08:00")
+            self.assertEqual(row[2], "application")
+            self.assertEqual(row[3], "API")
+            self.assertEqual(row[4], "application")
+            self.assertEqual(row[5], "UNVERIFIED")
+            self.assertEqual(row[6], "2026-06-21T08:00:00+08:00")
         finally:
             con.close()
 
@@ -223,7 +222,7 @@ class DbBuildTests(unittest.TestCase):
         con = self._connect(cfg)
         try:
             row = con.execute(
-                "SELECT schema_version, trust_formula, built_at, source_layer FROM meta"
+                "SELECT version, trust_formula, built_at, source_layer FROM meta"
             ).fetchone()
             self.assertEqual(row[0], 1)
             self.assertEqual(row[1], "ai-knowledge/trust-v2")
@@ -333,7 +332,6 @@ class DbBuildTests(unittest.TestCase):
             entities=[
                 EntityRow(
                     "application:knowledge/a.md",
-                    "API-EXAMPLE",
                     "APP/API-EXAMPLE",
                     "knowledge/a.md",
                     "application",
@@ -347,7 +345,6 @@ class DbBuildTests(unittest.TestCase):
                 EntityRow(
                     "external:application:MS-EXAMPLE",
                     "MS-EXAMPLE",
-                    None,
                     "",
                     "application",
                     "",
@@ -389,7 +386,7 @@ class DbBuildTests(unittest.TestCase):
         con = self._connect(cfg)
         try:
             entities = con.execute(
-                "SELECT node_key, id, full_id, timestamp FROM entities ORDER BY node_key"
+                "SELECT node_key, id, timestamp FROM entities ORDER BY node_key"
             ).fetchall()
             relations = con.execute(
                 "SELECT source_key, verb, target_key, target_id, section, status, origin FROM relations"
@@ -402,8 +399,8 @@ class DbBuildTests(unittest.TestCase):
         self.assertEqual(
             entities,
             [
-                ("application:knowledge/a.md", "API-EXAMPLE", "APP/API-EXAMPLE", "2026-06-21T08:00:00+08:00"),
-                ("external:application:MS-EXAMPLE", "MS-EXAMPLE", None, None),
+                ("application:knowledge/a.md", "APP/API-EXAMPLE", "2026-06-21T08:00:00+08:00"),
+                ("external:application:MS-EXAMPLE", "MS-EXAMPLE", None),
             ],
         )
         self.assertEqual(

@@ -293,7 +293,7 @@ class GraphTests(unittest.TestCase):
             con.execute("DELETE FROM relations")
             con.execute("DELETE FROM federation")
             entity_columns = (
-                "node_key", "id", "full_id", "path", "layer", "type",
+                "node_key", "id", "id", "path", "layer", "type",
                 "perspective", "hierarchy", "layer_scope", "identity_status",
             )
             for row in entities:
@@ -334,7 +334,7 @@ class GraphTests(unittest.TestCase):
         row = next(item for item in graph.entities if item.id == "API-EXAMPLE")
 
         self.assertEqual(row.node_key, "application:" + api_path)
-        self.assertIsNone(row.full_id)
+        self.assertEqual(row.id, "API-EXAMPLE")
         self.assertEqual(row.identity_status, "UNVERIFIED")
 
     def test_api_example_explicit_relations_survive_unreadable_targets(self) -> None:

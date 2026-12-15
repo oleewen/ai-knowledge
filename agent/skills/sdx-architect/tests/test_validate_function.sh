@@ -106,10 +106,17 @@ mkdir -p "${CASE_REPO}/docs/requirements/REQUIREMENT-CASE/MVP-2/specs"
 mv "$(valid_path)" "${CASE_REPO}/docs/requirements/REQUIREMENT-CASE/MVP-2/specs/FUNCTION-CASE-1-appx-msx.md"
 check 'MVP 编号与目录不一致' 1 'MVP' --file "${CASE_REPO}/docs/requirements/REQUIREMENT-CASE/MVP-2/specs/FUNCTION-CASE-1-appx-msx.md"
 
-new_case slug_hyphen
+new_case registered_hyphen_label
 write_valid_function
-mv "$(valid_path)" "${CASE_REPO}/docs/requirements/REQUIREMENT-CASE/MVP-1/specs/FUNCTION-CASE-1-app-x-msx.md"
-check 'APP/MS 段含连字符' 1 'slug' --file "${CASE_REPO}/docs/requirements/REQUIREMENT-CASE/MVP-1/specs/FUNCTION-CASE-1-app-x-msx.md"
+mv "$(valid_path)" "${CASE_REPO}/docs/requirements/REQUIREMENT-CASE/MVP-1/specs/FUNCTION-CASE-1-rebate-quote.md"
+sed -i.bak 's/^id:.*/id: "FUNCTION-CASE-1-rebate-quote"/' "${CASE_REPO}/docs/requirements/REQUIREMENT-CASE/MVP-1/specs/FUNCTION-CASE-1-rebate-quote.md"
+check '已登记连字符归属标签通过' 0 '[OK]' --file "${CASE_REPO}/docs/requirements/REQUIREMENT-CASE/MVP-1/specs/FUNCTION-CASE-1-rebate-quote.md"
+
+new_case unknown_hyphen_label
+write_valid_function
+mv "$(valid_path)" "${CASE_REPO}/docs/requirements/REQUIREMENT-CASE/MVP-1/specs/FUNCTION-CASE-1-foo-bar.md"
+sed -i.bak 's/^id:.*/id: "FUNCTION-CASE-1-foo-bar"/' "${CASE_REPO}/docs/requirements/REQUIREMENT-CASE/MVP-1/specs/FUNCTION-CASE-1-foo-bar.md"
+check '未登记连字符归属标签被拒' 1 '白名单' --file "${CASE_REPO}/docs/requirements/REQUIREMENT-CASE/MVP-1/specs/FUNCTION-CASE-1-foo-bar.md"
 
 new_case parent_mismatch
 write_valid_function

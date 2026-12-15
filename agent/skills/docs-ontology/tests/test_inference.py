@@ -48,7 +48,7 @@ def source(source_id: str, path: str = "knowledge/a.md") -> Source:
         file_hash="a" * 64,
         line_hash="b" * 64,
         source_hash="c" * 64,
-        full_id="A",
+        id="A",
     )
 
 
@@ -216,7 +216,7 @@ class InferenceTests(unittest.TestCase):
             entity_path = doc_root / "knowledge" / "VC-A" / "VC-A.md"
             entity_path.parent.mkdir(parents=True)
             entity_path.write_text(
-                "---\nontology:\n  schema_version: 1\n  full_id: VC-A\n  type: Value Chain\n"
+                "---\nontology:\n  version: 1\n  id: VC-A\n  type: Value Chain\n"
                 "  title: A\n  description: A\n  tags: [business]\n"
                 "  timestamp: \"2026-12-10T00:00:00+08:00\"\n  hierarchy: VC\n---\n# A\n",
                 encoding="utf-8",
@@ -256,7 +256,7 @@ class InferenceTests(unittest.TestCase):
         doc_root = root / "company"
         (doc_root / "knowledge").mkdir(parents=True)
         (doc_root / "knowledge" / "a.md").write_text(
-            "---\nontology:\n  schema_version: 1\n  full_id: VC-A\n  type: Value Chain\n"
+            "---\nontology:\n  version: 1\n  id: VC-A\n  type: Value Chain\n"
             "  title: A\n  description: A\n  tags: [business]\n"
             "  timestamp: 2026-12-10T00:00:00+08:00\n  hierarchy: VC\n---\n# A\n",
             encoding="utf-8",
@@ -463,7 +463,7 @@ class AxiomBridgeTests(unittest.TestCase):
                 "label": "收费单",
             })
             schema["profiles"]["entity"]["hierarchy_fields"]["ChargeBill"] = {
-                "required": ["full_id"],
+                "required": ["id"],
                 "optional": [],
                 "forbidden": [],
             }

@@ -32,11 +32,11 @@ from ontology.status import ValidationStatus
 AK = Namespace("https://ai-knowledge.local/ontology#")
 
 
-def profile(full_id: str, hierarchy: str, type_name: str, title: str = "实体") -> dict:
+def profile(id: str, hierarchy: str, type_name: str, title: str = "实体") -> dict:
     return {
         "ontology": {
-            "schema_version": 1,
-            "full_id": full_id,
+            "version": 1,
+            "id": id,
             "type": type_name,
             "title": title,
             "description": "已核实。",
@@ -67,14 +67,14 @@ class GraphTests(unittest.TestCase):
         self,
         layer: str,
         relative: str,
-        full_id: str,
+        id: str,
         hierarchy: str,
         type_name: str,
         relations: str = "",
     ) -> Path:
         path = self.root / layer / "knowledge" / relative
         path.parent.mkdir(parents=True, exist_ok=True)
-        metadata = yaml.safe_dump(profile(full_id, hierarchy, type_name), allow_unicode=True, sort_keys=False)
+        metadata = yaml.safe_dump(profile(id, hierarchy, type_name), allow_unicode=True, sort_keys=False)
         path.write_text(
             "---\n" + metadata + "---\n\n# 实体\n\n## 关系\n\n" + relations + "\n",
             encoding="utf-8",
@@ -110,10 +110,10 @@ class GraphTests(unittest.TestCase):
         self.assertFalse(any(bundle.inferred.triples((None, None, None))))
 
     def test_entity_iri_matches_uuid5_contract(self):
-        full_id = "VC-A"
-        expected = uuid.uuid5(uuid.UUID(self.schema["namespace"]["uuid5_namespace"]), full_id)
+        id = "VC-A"
+        expected = uuid.uuid5(uuid.UUID(self.schema["namespace"]["uuid5_namespace"]), id)
         self.assertEqual(
-            str(entity_iri(self.schema, full_id)),
+            str(entity_iri(self.schema, id)),
             f"urn:ai-knowledge:entity:{expected}",
         )
 
@@ -437,7 +437,7 @@ class BehaviorProjectionTests(unittest.TestCase):
         data = json.loads((REPO_ROOT / "agent/ontology/schema.json").read_text(encoding="utf-8"))
         data["classes"]["types"].append(dict(DOMAIN_CLASS_RECORD))
         data["profiles"]["entity"]["hierarchy_fields"]["ChargeBill"] = {
-            "required": ["full_id"],
+            "required": ["id"],
             "optional": [],
             "forbidden": [],
         }

@@ -132,8 +132,8 @@ class ScanTests(unittest.TestCase):
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(
             "---\nontology:\n"
-            "  schema_version: 1\n"
-            "  full_id: APP-V2/MS-V2\n"
+            "  version: 1\n"
+            "  id: APP-V2/MS-V2\n"
             "  type: Microservice\n"
             "  title: V2 微服务\n"
             "  description: 示例。\n"

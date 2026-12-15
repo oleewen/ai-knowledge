@@ -42,12 +42,12 @@ Test.
 '''
 
 
-def v2_entity(full_id, hierarchy, perspective, layer, relations=''):
+def v2_entity(id, hierarchy, perspective, layer, relations=''):
     types = {'APP': 'Application', 'MS': 'Microservice', 'API': 'API Endpoint'}
     return f'''---
 ontology:
-  schema_version: 1
-  full_id: "{full_id}"
+  version: 1
+  id: "{id}"
   type: "{types[hierarchy]}"
   title: Example
   description: Test entity
@@ -274,9 +274,9 @@ class ValidationTests(unittest.TestCase):
             v2_entity('APP-A/MS-A', 'MS', 'application', 'system', '- implements_to: APP-A'),
         )
         data = self.run_cli()
-        identities = {(row['id'], row['full_id'], row['status']) for row in data['context']['identities']}
-        self.assertIn(('APP-A', 'APP-A', 'PASS'), identities)
-        self.assertIn(('MS-A', 'APP-A/MS-A', 'PASS'), identities)
+        identities = {(row['id'], row['status']) for row in data['context']['identities']}
+        self.assertIn(('APP-A', 'PASS'), identities)
+        self.assertIn(('APP-A/MS-A', 'PASS'), identities)
         layout_pass = [
             item for item in data['checks']
             if item['domain'] == 'structure' and item['status'] == 'PASS'

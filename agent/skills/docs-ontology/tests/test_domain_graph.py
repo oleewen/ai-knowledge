@@ -34,12 +34,12 @@ from ontology.store import StrictStore  # noqa: E402
 
 def _domain_document(meta: Schema) -> dict:
     return {
-        "schema_version": "2.0.0",
+        "version": "2.0.0",
         "ontology_id": "ai-knowledge/domain/test-repo",
         "namespace": "urn:ai-knowledge:domain:test-repo:",
         "extends": {
             "id": meta["ontology_id"],
-            "version": meta["schema_version"],
+            "version": meta["version"],
             "sha256": schema_source_hash(meta.path),
         },
         "classes": {
@@ -69,9 +69,9 @@ def _hash(value: str) -> str:
     return hashlib.sha256(value.encode("utf-8")).hexdigest()
 
 
-def _source(path: str, full_id: str, body: str) -> Source:
+def _source(path: str, id: str, body: str) -> Source:
     file_hash = _hash(body)
-    source_hash = _hash(path + full_id + body)
+    source_hash = _hash(path + id + body)
     return Source(
         source_id="src-" + source_hash[:32],
         path=path,
@@ -81,7 +81,7 @@ def _source(path: str, full_id: str, body: str) -> Source:
         file_hash=file_hash,
         line_hash=file_hash,
         source_hash=source_hash,
-        full_id=full_id,
+        id=id,
     )
 
 
@@ -134,8 +134,8 @@ class DomainGraphTests(unittest.TestCase):
         path.parent.mkdir(parents=True, exist_ok=True)
         metadata = {
             "ontology": {
-                "schema_version": 1,
-                "full_id": "ENT-CHARGE-BILL",
+                "version": 1,
+                "id": "ENT-CHARGE-BILL",
                 "type": type_id,
                 "title": "收费单",
                 "description": "已核实。",
@@ -183,9 +183,9 @@ class DomainGraphTests(unittest.TestCase):
         self.assertIn("domain.hierarchy", "\n".join(bundle.report.messages))
 
     def test_entity_query_returns_meta_domain_class_and_hierarchy(self):
-        full_id = "ENT-CHARGE-BILL"
+        id = "ENT-CHARGE-BILL"
         node = URIRef("urn:ai-knowledge:entity:charge-bill")
-        source = _source("docs/knowledge/ENT-CHARGE-BILL/ENT-CHARGE-BILL.md", full_id, "收费单")
+        source = _source("docs/knowledge/ENT-CHARGE-BILL/ENT-CHARGE-BILL.md", id, "收费单")
         meta_class = URIRef(f"{self.meta['namespace']['ontology']}ENT")
         domain_class = URIRef("https://example.org/billing#ChargeBill")
         quads = [
@@ -196,7 +196,7 @@ class DomainGraphTests(unittest.TestCase):
             _quad(node, AK.domainClass, domain_class, source),
             _quad(node, AK.hierarchy, Literal("ENT"), source),
             _quad(node, AK.id, Literal("ENT-CHARGE-BILL"), source),
-            _quad(node, AK.fullId, Literal(full_id), source),
+            _quad(node, AK.id, Literal(id), source),
             _quad(node, AK.type, Literal("ChargeBill"), source),
             _quad(node, AK.title, Literal("收费单"), source),
             _quad(node, AK.description, Literal("已核实。"), source),
@@ -220,9 +220,9 @@ class DomainGraphTests(unittest.TestCase):
                 "db_path": db_path,
                 "compatibility_mode": False,
             },
-            full_id,
+            id,
         )
-        self.assertEqual(result.results[0]["full_id"], full_id)
+        self.assertEqual(result.results[0]["id"], id)
         self.assertEqual(result.results[0]["type"], "ChargeBill")
         self.assertEqual(result.results[0]["hierarchy"], "ENT")
         self.assertEqual(result.results[0]["meta_class"], f"{self.meta['namespace']['ontology']}ENT")
@@ -234,18 +234,18 @@ class DomainGraphTests(unittest.TestCase):
             charge_bill.read_text(encoding="utf-8") + "\n## 关系\n\n- implements_to: DS-TEST\n",
             encoding="utf-8",
         )
-        for full_id, hierarchy, type_id, relations in (
+        for id, hierarchy, type_id, relations in (
             ("DS-TEST", "DS", "Data Store", "- implements_to: MDG-TEST\n"),
             ("MDG-TEST", "MDG", "Master Data Domain", ""),
         ):
-            path = self.docs / "knowledge" / full_id / f"{full_id}.md"
+            path = self.docs / "knowledge" / id / f"{id}.md"
             path.parent.mkdir(parents=True, exist_ok=True)
             metadata = {
                 "ontology": {
-                    "schema_version": 1,
-                    "full_id": full_id,
+                    "version": 1,
+                    "id": id,
                     "type": type_id,
-                    "title": full_id,
+                    "title": id,
                     "description": "已核实。",
                     "tags": ["data", hierarchy],
                     "timestamp": "2026-12-10T00:00:00+08:00",
@@ -308,8 +308,8 @@ class DomainGraphTests(unittest.TestCase):
         path.parent.mkdir(parents=True, exist_ok=True)
         metadata = {
             "ontology": {
-                "schema_version": 1,
-                "full_id": "BSD-L1-TEST",
+                "version": 1,
+                "id": "BSD-L1-TEST",
                 "type": "BusinessSubdomain",
                 "title": "业务子域",
                 "description": "已核实。",

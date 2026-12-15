@@ -1,6 +1,6 @@
 ---
 ontology:
-  full_id: VC-SHADOW-01
+  id: VC-SHADOW-01
   type: Value Chain
   title: Shadow Value Chain
   description: Shadow comparison fixture value chain.

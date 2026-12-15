@@ -121,7 +121,7 @@ RELATED = {
 }
 
 HIERARCHY = {local: hierarchy for _, _, local, _, hierarchy in ENTITY_MAP}
-EXPECTED = {local: full_id for _, _, local, full_id, _ in ENTITY_MAP}
+EXPECTED = {local: id for _, _, local, id, _ in ENTITY_MAP}
 
 
 BUSINESS_PREFIXES = {"VC", "BD", "CAP", "BL", "BS", "BC", "AGG", "AB", "BSD"}
@@ -242,7 +242,7 @@ class MigrateEntityProfilesTest(unittest.TestCase):
     def test_arbitrary_full_id_segments_cannot_authorize_legacy_api_path(self):
         api_path = self.fixture.root / "application/knowledge/application/MS-Q/API-Q.md"
         legacy = migration.OntologyProfile(
-            full_id="API-Q",
+            id="API-Q",
             type="API Endpoint",
             title="API Q",
             description="接口。",
@@ -265,7 +265,7 @@ class MigrateEntityProfilesTest(unittest.TestCase):
             host_local_id="MS-Q",
         )
         forged = migration.OntologyProfile(
-            full_id="APP-A/MS-Q/API-Q",
+            id="APP-A/MS-Q/API-Q",
             type="API Endpoint",
             title="API Q",
             description="接口。",
@@ -274,7 +274,7 @@ class MigrateEntityProfilesTest(unittest.TestCase):
         )
         self.assertIsNone(migration._verified_legacy_api_path(record, forged))
         verified = migration.OntologyProfile(
-            full_id="APP-B/MS-Q/API-Q",
+            id="APP-B/MS-Q/API-Q",
             type="API Endpoint",
             title="API Q",
             description="接口。",
@@ -327,8 +327,8 @@ class MigrateEntityProfilesTest(unittest.TestCase):
         migration.apply_migration(self.plan(), write=True)
         api = parse_frontmatter_fields(self.fixture.entity_path("API-EXAMPLE").read_text(encoding="utf-8").split("---", 2)[1])
         ms = parse_frontmatter_fields(self.fixture.entity_path("MS-EXAMPLE").read_text(encoding="utf-8").split("---", 2)[1])
-        self.assertEqual(api["ontology"]["full_id"], "APP-EXAMPLE/MS-EXAMPLE/API-EXAMPLE")
-        self.assertEqual(ms["ontology"]["full_id"], "APP-EXAMPLE/MS-EXAMPLE")
+        self.assertEqual(api["ontology"]["id"], "APP-EXAMPLE/MS-EXAMPLE/API-EXAMPLE")
+        self.assertEqual(ms["ontology"]["id"], "APP-EXAMPLE/MS-EXAMPLE")
 
     def test_references_and_navigation_use_full_id(self):
         migration.apply_migration(self.plan(), write=True)
@@ -342,7 +342,7 @@ class MigrateEntityProfilesTest(unittest.TestCase):
             guide = (self.fixture.root / layer / "INDEX-GUIDE.md").read_text(encoding="utf-8")
             self.assertIn("<!-- docs-build:entity-index:begin -->", guide)
             self.assertIn("<!-- docs-build:entity-index:end -->", guide)
-            self.assertIn("| full_id | 名称 |", guide)
+            self.assertIn("| id | 名称 |", guide)
             rows = [line for line in guide.splitlines() if line.startswith("| [")]
             self.assertEqual(rows, sorted(rows, key=lambda line: line.split("](", 1)[0]))
         system_guide = (self.fixture.root / "system/INDEX-GUIDE.md").read_text(encoding="utf-8")

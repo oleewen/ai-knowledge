@@ -25,12 +25,12 @@ from ontology.store import build_asserted_store  # noqa: E402
 
 def _domain_document(meta: Schema) -> dict:
     return {
-        "schema_version": "2.0.0",
+        "version": "2.0.0",
         "ontology_id": "ai-knowledge/domain/fts-test",
         "namespace": "urn:ai-knowledge:domain:fts-test:",
         "extends": {
             "id": meta["ontology_id"],
-            "version": meta["schema_version"],
+            "version": meta["version"],
             "sha256": schema_source_hash(meta.path),
         },
         "classes": {
@@ -120,8 +120,8 @@ class DomainFTSTests(unittest.TestCase):
         path.parent.mkdir(parents=True)
         metadata = {
             "ontology": {
-                "schema_version": 1,
-                "full_id": "ENT-TEST",
+                "version": 1,
+                "id": "ENT-TEST",
                 "type": "Entity",
                 "title": "收费账单说明",
                 "description": "markdownneedle",

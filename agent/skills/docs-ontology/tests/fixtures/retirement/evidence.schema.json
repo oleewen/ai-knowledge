@@ -3,7 +3,7 @@
   "type": "object",
   "additionalProperties": false,
   "required": [
-    "schema_version",
+    "version",
     "plan",
     "captured_at",
     "decision",
@@ -12,7 +12,7 @@
     "shadow"
   ],
   "properties": {
-    "schema_version": {
+    "version": {
       "type": "integer",
       "const": 1
     },

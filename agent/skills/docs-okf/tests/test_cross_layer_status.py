@@ -17,7 +17,7 @@ from knowledge_validation.core import Report  # noqa: E402
 def _entity(identity: str, edges: list[tuple[str, str, str]]) -> dict:
     return {
         "id": identity,
-        "full_id": identity,
+        "id": identity,
         "path": Path("/tmp") / (identity + ".md"),
         "root": Path("/tmp"),
         "valid": True,

@@ -28,7 +28,7 @@ def write_entity(root: Path) -> Path:
     path = knowledge / "VC-A" / "VC-A.md"
     path.parent.mkdir(parents=True)
     path.write_text(
-        "---\nontology:\n  schema_version: 1\n  full_id: VC-A\n  type: Value Chain\n"
+        "---\nontology:\n  version: 1\n  id: VC-A\n  type: Value Chain\n"
         "  title: A\n  description: A\n  tags: [business, VC]\n"
         "  timestamp: 2026-12-10T00:00:00+08:00\n  hierarchy: VC\n---\n# A\n",
         encoding="utf-8",

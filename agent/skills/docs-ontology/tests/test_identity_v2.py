@@ -56,26 +56,25 @@ TYPE_BY_HIERARCHY = {
 }
 
 
-def profile(full_id, hierarchy, type_name=None):
+def profile(id, hierarchy, type_name=None):
     type_name = type_name or TYPE_BY_HIERARCHY[hierarchy]
     return parse_ontology_profile({"ontology": {
-        "full_id": full_id,
+        "id": id,
         "type": type_name,
-        "title": full_id,
+        "title": id,
         "description": "已核实定义",
         "timestamp": "2026-12-10T10:00:00+08:00",
         "hierarchy": hierarchy,
     }})
 
 
-def v2_record(full_id, hierarchy, type_name, path, *, edges=(), root=Path("/test")):
-    parsed = profile(full_id, hierarchy, type_name)
+def v2_record(id, hierarchy, type_name, path, *, edges=(), root=Path("/test")):
+    parsed = profile(id, hierarchy, type_name)
     return {
-        "id": full_id.rsplit("/", 1)[-1],
-        "full_id": full_id,
+        "id": id,
         "profile": parsed,
         "meta": {
-            "full_id": full_id,
+            "id": id,
             "type": type_name,
             "hierarchy": hierarchy,
             "timestamp": parsed.timestamp,
@@ -95,16 +94,16 @@ class IdentityV2Tests(unittest.TestCase):
         value = profile("APP-EXAMPLE", "APP", "Application")
         path = Path("knowledge/application/SYS-EXAMPLE/APP-EXAMPLE/APP-EXAMPLE.md")
         identity = resolve_entity_identity(value, "system", path)
-        self.assertEqual(identity.full_id, "APP-EXAMPLE")
+        self.assertEqual(identity.id, "APP-EXAMPLE")
         self.assertEqual(identity.local_id, "APP-EXAMPLE")
         self.assertEqual(identity.status, "PASS")
 
     def test_ms_api_full_id_is_host_scoped(self):
         ms = profile("APP-EXAMPLE/MS-EXAMPLE", "MS", "Microservice")
         api = profile("APP-EXAMPLE/MS-EXAMPLE/API-EXAMPLE", "API", "API Endpoint")
-        self.assertEqual(resolve_entity_identity(ms, "system", Path("knowledge/application/APP-EXAMPLE/MS-EXAMPLE/MS-EXAMPLE.md")).full_id,
+        self.assertEqual(resolve_entity_identity(ms, "system", Path("knowledge/application/APP-EXAMPLE/MS-EXAMPLE/MS-EXAMPLE.md")).id,
                          "APP-EXAMPLE/MS-EXAMPLE")
-        self.assertEqual(resolve_entity_identity(api, "application", Path("knowledge/application/APP-EXAMPLE/MS-EXAMPLE/API-EXAMPLE/API-EXAMPLE.md")).full_id,
+        self.assertEqual(resolve_entity_identity(api, "application", Path("knowledge/application/APP-EXAMPLE/MS-EXAMPLE/API-EXAMPLE/API-EXAMPLE.md")).id,
                          "APP-EXAMPLE/MS-EXAMPLE/API-EXAMPLE")
 
     def test_same_short_name_under_two_apps_does_not_merge(self):
@@ -182,11 +181,11 @@ class IdentityV2Tests(unittest.TestCase):
             ("system", "BR-EXAMPLE", "BR", "knowledge/product/PD-EXAMPLE/PM-EXAMPLE/FT-EXAMPLE/FR-EXAMPLE/BR-EXAMPLE.md"),
         )
         self.assertEqual(len(cases), 32)
-        for layer, full_id, hierarchy, path in cases:
-            with self.subTest(layer=layer, hierarchy=hierarchy, full_id=full_id):
-                identity = resolve_entity_identity(profile(full_id, hierarchy), layer, Path(path))
+        for layer, id, hierarchy, path in cases:
+            with self.subTest(layer=layer, hierarchy=hierarchy, id=id):
+                identity = resolve_entity_identity(profile(id, hierarchy), layer, Path(path))
                 self.assertEqual(identity.status, "PASS", identity.evidence)
-                self.assertEqual(identity.full_id, full_id)
+                self.assertEqual(identity.id, id)
 
     def test_unknown_host_is_unverified(self):
         value = profile("APP-UNKNOWN/MS-001", "MS", "Microservice")

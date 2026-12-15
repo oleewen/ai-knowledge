@@ -69,7 +69,7 @@ class GeneratorTests(unittest.TestCase):
     def test_profile_schema_accepts_only_nested_ontology_block(self):
         nested = {
             "ontology": {
-                "full_id": "VC-A",
+                "id": "VC-A",
                 "type": "Value Chain",
                 "title": "示例",
                 "description": "说明",
@@ -192,7 +192,7 @@ class GenerateCliContractTests(unittest.TestCase):
 
         self.assertEqual(generate.SCHEMA_PATH, REPO_ROOT / "agent/ontology/schema.json")
         self.assertEqual(generate.SCHEMA_PATH, SCHEMA_PATH)
-        self.assertEqual(load_schema(generate.SCHEMA_PATH)["schema_version"], "2.0.0")
+        self.assertEqual(load_schema(generate.SCHEMA_PATH)["version"], "2.0.0")
 
 
 GENERAL_RELATION_IDS = (
@@ -211,7 +211,7 @@ class PropertyContractTests(unittest.TestCase):
 
     def test_properties_meta_full_id_identity(self):
         schema = load_schema(SCHEMA_PATH)
-        self.assertIs(properties_meta(schema)["full_id"]["identity"], True)
+        self.assertIs(properties_meta(schema)["id"]["identity"], True)
 
     def test_properties_data_amount_datatype(self):
         schema = load_schema(SCHEMA_PATH)
@@ -302,7 +302,7 @@ class PropertyContractTests(unittest.TestCase):
 
     def test_duplicate_property_ids_across_namespaces_fail(self):
         base = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
-        base["properties"]["data"]["full_id"] = {
+        base["properties"]["data"]["id"] = {
             "label": "重复",
             "datatype": "xsd:string",
             "required": False,

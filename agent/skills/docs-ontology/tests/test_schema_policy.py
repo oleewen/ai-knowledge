@@ -79,7 +79,7 @@ class SchemaPolicyTests(unittest.TestCase):
         for keyword, value in (("maxLength", 10), ("allOf", []), ("patternProperties", {})):
             with self.subTest(keyword=keyword):
                 broken = json.loads(META_PATH.read_text(encoding="utf-8"))
-                broken["properties"]["schema_version"][keyword] = value
+                broken["properties"]["version"][keyword] = value
                 with self.assertRaises(ValueError) as caught:
                     _check_schema_tree(broken)
                 self.assertIn("unsupported meta-schema keyword", str(caught.exception))
@@ -88,7 +88,7 @@ class SchemaPolicyTests(unittest.TestCase):
         import tempfile
 
         meta = json.loads(META_PATH.read_text(encoding="utf-8"))
-        meta["properties"]["schema_version"]["maxLength"] = 10
+        meta["properties"]["version"]["maxLength"] = 10
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
             (tmp_path / "schema.schema.json").write_text(json.dumps(meta), encoding="utf-8")

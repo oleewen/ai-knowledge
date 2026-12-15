@@ -271,7 +271,7 @@ class SearchTests(unittest.TestCase):
 
         self.assertIsNone(hit.node_key)
         self.assertIsNone(hit.id)
-        self.assertIsNone(hit.full_id)
+        self.assertIsNone(hit.id)
         self.assertFalse(hasattr(hit, "trust_score"))
 
     def test_three_or_more_characters_use_fts_match_parameter(self) -> None:
@@ -406,7 +406,6 @@ class SearchTests(unittest.TestCase):
 
         self.assertEqual(hit.node_key, "application:%s" % entity_path)
         self.assertEqual(hit.id, "API-EXAMPLE")
-        self.assertIsNone(hit.full_id)
 
 
 if __name__ == "__main__":

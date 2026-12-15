@@ -29,12 +29,12 @@ from ontology.store import StrictStore  # noqa: E402
 
 def _domain_document(meta: Schema) -> dict:
     return {
-        "schema_version": "2.0.0",
+        "version": "2.0.0",
         "ontology_id": "ai-knowledge/domain/graphs-test",
         "namespace": "urn:ai-knowledge:domain:graphs-test:",
         "extends": {
             "id": meta["ontology_id"],
-            "version": meta["schema_version"],
+            "version": meta["version"],
             "sha256": schema_source_hash(meta.path),
         },
         "classes": {
@@ -96,8 +96,8 @@ class FiveGraphTests(unittest.TestCase):
         path.parent.mkdir(parents=True, exist_ok=True)
         metadata = {
             "ontology": {
-                "schema_version": 1,
-                "full_id": "ENT-CHARGE-BILL",
+                "version": 1,
+                "id": "ENT-CHARGE-BILL",
                 "type": "ChargeBill",
                 "title": "收费单",
                 "description": "已核实。",
@@ -143,7 +143,7 @@ class FiveGraphTests(unittest.TestCase):
             file_hash="1" * 64,
             line_hash="2" * 64,
             source_hash="3" * 64,
-            full_id="ENT-TEST",
+            id="ENT-TEST",
         )
         db_path = self.docs / ".knowledge-index" / "scope.sqlite3"
         db_path.parent.mkdir(parents=True)

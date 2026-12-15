@@ -26,12 +26,12 @@ from ontology.status import ValidationStatus  # noqa: E402
 def _domain_document(meta: Schema, *, repo_dir: str = "test-repo") -> dict:
     meta_iri = str(meta["namespace"]["ontology"])
     return {
-        "schema_version": "2.0.0",
+        "version": "2.0.0",
         "ontology_id": f"ai-knowledge/domain/{repo_dir}",
         "namespace": f"urn:ai-knowledge:domain:{repo_dir}:",
         "extends": {
             "id": meta["ontology_id"],
-            "version": meta["schema_version"],
+            "version": meta["version"],
             "sha256": schema_source_hash(meta.path),
         },
         "classes": {
@@ -259,13 +259,13 @@ class DomainCompositionTests(unittest.TestCase):
 
     def test_property_id_collision_across_meta_groups_fails(self):
         document = copy.deepcopy(dict(self.domain.data))
-        document["properties"]["data"]["full_id"] = {
+        document["properties"]["data"]["id"] = {
             "label": "重复身份",
             "datatype": "xsd:string",
         }
         report = validate_extension(self.meta, Schema(document, self.domain.path))
         self.assertEqual(report.status, ValidationStatus.FAIL)
-        self.assertTrue(any("properties.data.full_id" in item for item in report.messages))
+        self.assertTrue(any("properties.data.id" in item for item in report.messages))
 
     def test_top_level_relation_cannot_redefine_relationship_property(self):
         document = copy.deepcopy(dict(self.domain.data))

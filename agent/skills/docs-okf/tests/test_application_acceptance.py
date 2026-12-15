@@ -161,8 +161,8 @@ class ApplicationAcceptanceTests(unittest.TestCase):
         )
 
         self.assertTrue(payload["found"])
-        self.assertEqual("API-EXAMPLE", payload["id"])
-        self.assertEqual("APP-EXAMPLE/MS-EXAMPLE/API-EXAMPLE", payload["full_id"])
+        self.assertEqual("APP-EXAMPLE/MS-EXAMPLE/API-EXAMPLE", payload["id"])
+        self.assertEqual("APP-EXAMPLE/MS-EXAMPLE/API-EXAMPLE", payload["id"])
         self.assertEqual("UNVERIFIED", payload["identity_status"])
         self.assertEqual("UNVERIFIED", payload["relation_status"])
         self.assertEqual("unverified", payload["official_trust_tier"])
@@ -180,10 +180,10 @@ class ApplicationAcceptanceTests(unittest.TestCase):
         try:
             columns = {row[1] for row in connection.execute("PRAGMA table_info(entities)")}
             api_key = connection.execute(
-                "SELECT node_key FROM entities WHERE id = ?", ("API-EXAMPLE",)
+                "SELECT node_key FROM entities WHERE id LIKE ?", ("%/API-EXAMPLE",)
             ).fetchone()[0]
             table_key = connection.execute(
-                "SELECT node_key FROM entities WHERE id = ?", ("TBL-EXAMPLE",)
+                "SELECT node_key FROM entities WHERE node_key LIKE ?", ("%TBL-EXAMPLE%",)
             ).fetchone()[0]
             for key in (api_key, table_key):
                 connection.execute(
@@ -220,7 +220,7 @@ class ApplicationAcceptanceTests(unittest.TestCase):
             ["entity", "TBL-EXAMPLE", "--repo", str(self.repo), "--json"]
         )
 
-        self.assertEqual(api["full_id"], "APP-EXAMPLE/MS-EXAMPLE/API-EXAMPLE")
+        self.assertEqual(api["id"], "APP-EXAMPLE/MS-EXAMPLE/API-EXAMPLE")
         self.assertEqual(api["identity_status"], "UNVERIFIED")
         self.assertEqual(api["relation_status"], "PASS")
         self.assertEqual(api["trust_score"], 45)
@@ -278,7 +278,7 @@ class ApplicationAcceptanceTests(unittest.TestCase):
 
     def test_search_entity_hit_joins_graph_identity(self) -> None:
         payload = self._command_json(
-            ["search", "API-EXAMPLE", "--repo", str(self.repo), "--json", "--limit", "20"]
+            ["search", "APP-EXAMPLE/MS-EXAMPLE/API-EXAMPLE", "--repo", str(self.repo), "--json", "--limit", "20"]
         )
 
         results = payload["results"]
@@ -286,8 +286,7 @@ class ApplicationAcceptanceTests(unittest.TestCase):
         exact = results[0]
         self.assertEqual("entity", exact["kind"])
         self.assertEqual("application/MS-EXAMPLE/API-EXAMPLE.md", exact["path"])
-        self.assertEqual("API-EXAMPLE", exact["id"])
-        self.assertEqual("APP-EXAMPLE/MS-EXAMPLE/API-EXAMPLE", exact["full_id"])
+        self.assertEqual("APP-EXAMPLE/MS-EXAMPLE/API-EXAMPLE", exact["id"])
         self.assertTrue(exact["node_key"])
 
     def test_path_to_external_target_is_one_edge(self) -> None:

@@ -293,7 +293,7 @@ class CliQueryTests(unittest.TestCase):
         for key in (
             "node_key",
             "id",
-            "full_id",
+            "id",
             "path",
             "identity_status",
             "trust_score",

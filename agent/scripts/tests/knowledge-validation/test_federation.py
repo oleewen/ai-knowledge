@@ -140,7 +140,7 @@ class FederationTests(unittest.TestCase):
             p.write_text(entity('API-001','API','application','application','- implements_to: '+name+'/MS-Q'))
         data=validate(app)
         self.assertFalse(any(x['status']=='FAIL' and x['domain'] in ('identity','structure') for x in data['checks']),data['checks'])
-        self.assertEqual(len([r for r in data['context']['identities'] if r['full_id'] and r['full_id'].endswith('/API-001')]),2)
+        self.assertEqual(len([r for r in data['context']['identities'] if r['id'] and r['id'].endswith('API-001')]),2)
         path=app/'knowledge/application/APP-A/MS-Q/API-001/API-001.md'
         legacy=app/'knowledge/application/MS-Q/API-001.md';legacy.parent.mkdir(parents=True)
         path.rename(legacy)
@@ -186,7 +186,7 @@ class FederationTests(unittest.TestCase):
         world=self.world(self.system,[other])
         row=next(r for r in world.records if r['id']=='MS-Q')
         self.assertEqual(row['identity_status'],'UNVERIFIED')
-        self.assertIsNone(row.get('full_id'))
+        self.assertEqual(row.get('id'),'MS-Q')
 
     def test_snapshot_change_downgrades_derived_payloads(self):
         from knowledge_validation.core import Report

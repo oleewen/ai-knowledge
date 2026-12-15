@@ -17,7 +17,7 @@ from ontology.migrate_schema import migrate_schema  # noqa: E402
 class SchemaMigrationTests(unittest.TestCase):
     def legacy(self):
         return {
-            "schema_version": "1.0.0",
+            "version": "1.0.0",
             "ontology_id": "ai-knowledge/meta-ontology",
             "namespace": {"ontology": "https://ai-knowledge.local/ontology#"},
             "graphs": {
@@ -33,7 +33,7 @@ class SchemaMigrationTests(unittest.TestCase):
             },
             "profiles": {
                 "entity": {
-                    "metadata_fields": {"full_id": {"type": "string"}},
+                    "metadata_fields": {"id": {"type": "string"}},
                     "fields": {"relations": ["parent"]},
                 }
             },
@@ -41,12 +41,12 @@ class SchemaMigrationTests(unittest.TestCase):
 
     def test_migrates_legacy_groups_and_removes_aliases(self):
         migrated = migrate_schema(self.legacy())
-        self.assertEqual(migrated["schema_version"], "2.0.0")
+        self.assertEqual(migrated["version"], "2.0.0")
         self.assertNotIn("verbs", migrated["properties"])
         self.assertEqual(migrated["properties"]["relations"]["parent"]["verb"], "parent")
-        self.assertIn("full_id", migrated["properties"]["meta"])
+        self.assertIn("id", migrated["properties"]["meta"])
         self.assertNotIn("metadata_fields", migrated["profiles"]["entity"])
-        self.assertEqual(migrated["profiles"]["entity"]["fields"]["meta"], ["full_id"])
+        self.assertEqual(migrated["profiles"]["entity"]["fields"]["meta"], ["id"])
         self.assertEqual(migrated["graphs"]["meta"], "urn:ai-knowledge:graph:meta")
         self.assertEqual(migrated["behaviors"], {})
         self.assertEqual(migrated["axioms"], {})

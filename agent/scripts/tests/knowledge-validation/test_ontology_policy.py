@@ -38,10 +38,10 @@ Test.
 """
 
 
-def _v2(full_id: str, hierarchy: str, type_name: str, timestamp: str = '2026-12-10T10:00:00Z') -> dict:
+def _v2(id: str, hierarchy: str, type_name: str, timestamp: str = '2026-12-10T10:00:00Z') -> dict:
     return {
         'ontology': {
-            'full_id': full_id,
+            'id': id,
             'type': type_name,
             'title': 'Example',
             'description': 'Test entity',
@@ -98,7 +98,7 @@ class ScopedHostPolicyTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             ontology_profile.parse_ontology_profile(_v2('APP-A/SYS-B', 'MS', 'Microservice'))
         profile = ontology_profile.parse_ontology_profile(_v2('APP-A/MS-B', 'MS', 'Microservice'))
-        self.assertEqual(profile.full_id, 'APP-A/MS-B')
+        self.assertEqual(profile.id, 'APP-A/MS-B')
 
 
 if __name__ == '__main__':

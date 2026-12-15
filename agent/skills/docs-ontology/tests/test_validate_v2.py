@@ -19,8 +19,8 @@ from validate import AK, build_abox, flatten_profile  # noqa: E402
 class ValidateV2Tests(unittest.TestCase):
     def test_nested_profile_is_flattened_for_legacy_abox(self):
         metadata = {"ontology": {
-            "schema_version": 1,
-            "full_id": "APP-EXAMPLE/MS-EXAMPLE/API-EXAMPLE",
+            "version": 1,
+            "id": "APP-EXAMPLE/MS-EXAMPLE/API-EXAMPLE",
             "type": "API Endpoint",
             "title": "示例 API",
             "description": "接口。",
@@ -29,20 +29,19 @@ class ValidateV2Tests(unittest.TestCase):
             "hierarchy": "API",
         }}
         flattened = flatten_profile(metadata)
-        self.assertEqual("APP-EXAMPLE/MS-EXAMPLE/API-EXAMPLE", flattened["full_id"])
-        self.assertEqual("API-EXAMPLE", flattened["id"])
+        self.assertEqual("APP-EXAMPLE/MS-EXAMPLE/API-EXAMPLE", flattened["id"])
         self.assertEqual("application", flattened["perspective"])
         self.assertEqual("application", flattened["layer_scope"])
         self.assertEqual("API", flattened["hierarchy"])
 
     def test_scoped_ms_and_api_homonyms_keep_distinct_abox_subjects(self):
-        def profile(full_id: str, hierarchy: str) -> dict:
+        def profile(id: str, hierarchy: str) -> dict:
             type_name = "Microservice" if hierarchy == "MS" else "API Endpoint"
             return flatten_profile({"ontology": {
-                "schema_version": 1,
-                "full_id": full_id,
+                "version": 1,
+                "id": id,
                 "type": type_name,
-                "title": full_id,
+                "title": id,
                 "description": "已核实。",
                 "tags": ["application", hierarchy],
                 "timestamp": "2026-12-10T00:00:00+08:00",
@@ -57,12 +56,12 @@ class ValidateV2Tests(unittest.TestCase):
                 api_path = root / app / "API-Q.md"
                 ms_path.parent.mkdir(parents=True, exist_ok=True)
                 ms_path.write_text(
-                    f"---\nontology:\n  full_id: {app}/MS-Q\n---\n"
+                    f"---\nontology:\n  id: {app}/MS-Q\n---\n"
                     f"## 关系\n\n- implements_to: {app}\n",
                     encoding="utf-8",
                 )
                 api_path.write_text(
-                    f"---\nontology:\n  full_id: {app}/MS-Q/API-Q\n---\n"
+                    f"---\nontology:\n  id: {app}/MS-Q/API-Q\n---\n"
                     f"## 关系\n\n- implements_to: {app}/MS-Q\n",
                     encoding="utf-8",
                 )
@@ -90,8 +89,8 @@ class ValidateV2Tests(unittest.TestCase):
 
     def test_concrete_bsd_level_is_flattened_for_legacy_shape(self):
         metadata = {"ontology": {
-            "schema_version": 1,
-            "full_id": "BSD-EXAMPLE-L2",
+            "version": 1,
+            "id": "BSD-EXAMPLE-L2",
             "type": "Business Subdomain",
             "title": "示例二级业务子域",
             "description": "子域。",

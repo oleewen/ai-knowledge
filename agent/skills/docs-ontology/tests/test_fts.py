@@ -45,7 +45,7 @@ class FTSTests(unittest.TestCase):
         path = self.knowledge_root / "business" / "A-EXAMPLE.md"
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(
-            """---\nontology:\n  schema_version: 1\n  full_id: "A-EXAMPLE"\n  type: "Business Domain"\n  title: "Strict Section"\n  description: "FrontmatterTokenOnly"\n  tags: ["business", "BD"]\n  timestamp: "2026-12-10T00:00:00+08:00"\n  hierarchy: "BD"\n---\n# Strict Section\n\nStrictTermBody\n\n## Code\n\n```python\nCodeBlockToken = 1\n```\n""",
+            """---\nontology:\n  version: 1\n  id: "A-EXAMPLE"\n  type: "Business Domain"\n  title: "Strict Section"\n  description: "FrontmatterTokenOnly"\n  tags: ["business", "BD"]\n  timestamp: "2026-12-10T00:00:00+08:00"\n  hierarchy: "BD"\n---\n# Strict Section\n\nStrictTermBody\n\n## Code\n\n```python\nCodeBlockToken = 1\n```\n""",
             encoding="utf-8",
         )
 
@@ -69,7 +69,7 @@ class FTSTests(unittest.TestCase):
         self.assertEqual(len(hits), 1)
         hit = hits[0]
         self.assertEqual(hit["path"], "company/knowledge/business/A-EXAMPLE.md")
-        self.assertEqual(hit["full_id"], "A-EXAMPLE")
+        self.assertEqual(hit["id"], "A-EXAMPLE")
         self.assertIn("Strict Section", hit["title_path"])
         self.assertLessEqual(hit["line_start"], hit["line_end"])
         self.assertIn("snippet", hit)

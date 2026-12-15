@@ -111,7 +111,7 @@ class JsonContractTests(unittest.TestCase):
         item = payload["results"][0]
 
         self.assertEqual(item["path"], "docs/knowledge/application/APP-A/MS-A/API-A.md")
-        self.assertEqual(item["full_id"], "APP-A/MS-A/API-A")
+        self.assertEqual(item["id"], "APP-A/MS-A/API-A")
         self.assertIn("line_start", item)
         self.assertIn("line_end", item)
         self.assertIn("title_path", item)

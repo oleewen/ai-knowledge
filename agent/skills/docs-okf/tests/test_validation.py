@@ -22,7 +22,7 @@ class BundleValidationTests(unittest.TestCase):
                 entity.write_text(
                     "---\n"
                     "ontology:\n"
-                    "  full_id: APP-A/MS-A\n"
+                    "  id: APP-A/MS-A\n"
                     "  type: Microservice\n"
                     "  title: 示例微服务\n"
                     "  description: 示例\n"
@@ -157,7 +157,7 @@ class BundleValidationTests(unittest.TestCase):
             entity.write_text(
                 "---\n"
                 "ontology:\n"
-                "  full_id: APP-A/MS-A\n"
+                "  id: APP-A/MS-A\n"
                 "  type: Microservice\n"
                 "  title: 示例微服务\n"
                 "  description: 示例\n"

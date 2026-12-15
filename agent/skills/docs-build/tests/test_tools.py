@@ -82,8 +82,8 @@ class BuildToolsTest(unittest.TestCase):
             path = self.doc / "knowledge/technical" / name / f"{name}.md"
             path.parent.mkdir(parents=True)
             path.write_text(
-                "---\nontology:\n  schema_version: 1\n"
-                f"  full_id: {name}\n  type: Middleware Binding\n  title: {name} 标题\n"
+                "---\nontology:\n  version: 1\n"
+                f"  id: {name}\n  type: Middleware Binding\n  title: {name} 标题\n"
                 "  description: 示例。\n  tags: [technical, MW]\n"
                 '  timestamp: "2026-10-22T00:00:00+08:00"\n  hierarchy: MW\n---\n'
                 f"# {name} 标题\n",
@@ -92,7 +92,7 @@ class BuildToolsTest(unittest.TestCase):
         block = generator.render_entity_index_block(self.doc, "application")
         self.assertTrue(block.startswith(generator.ENTITY_BEGIN))
         self.assertTrue(block.rstrip().endswith(generator.ENTITY_END))
-        self.assertIn("| full_id | 名称 |", block)
+        self.assertIn("| id | 名称 |", block)
         self.assertLess(block.index("MW-A"), block.index("MW-Z"))
         self.assertIn("[MW-A](knowledge/technical/MW-A/MW-A.md)", block)
 

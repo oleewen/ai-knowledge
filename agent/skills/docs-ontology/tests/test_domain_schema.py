@@ -35,7 +35,7 @@ TEMPLATE_PATH = REPO_ROOT / "agent" / "ontology" / "schema-template.json"
 def _domain_document(repo_dir: str = "test-repo") -> dict:
     """Return a minimal ``extends`` domain document matching schema-template.json."""
     return {
-        "schema_version": "2.0.0",
+        "version": "2.0.0",
         "ontology_id": f"ai-knowledge/domain/{repo_dir}",
         "namespace": f"urn:ai-knowledge:domain:{repo_dir}:",
         "extends": {
@@ -59,7 +59,7 @@ class DomainSchemaLayoutTests(unittest.TestCase):
     def test_meta_schema_path_resolves_to_agent_tree(self):
         schema = load_meta_schema(REPO_ROOT, "agent")
         self.assertEqual(schema.path, META_SCHEMA_PATH)
-        self.assertEqual(schema["schema_version"], "2.0.0")
+        self.assertEqual(schema["version"], "2.0.0")
 
     def test_domain_schema_path_resolves_to_doc_dir(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -89,7 +89,7 @@ class DomainSchemaLayoutTests(unittest.TestCase):
         self.assertTrue(TEMPLATE_PATH.is_file())
         data = json.loads(TEMPLATE_PATH.read_text(encoding="utf-8"))
         self.assertIsInstance(data, dict)
-        self.assertEqual(data["schema_version"], "2.0.0")
+        self.assertEqual(data["version"], "2.0.0")
         self.assertEqual(data["extends"]["id"], "ai-knowledge/meta-ontology")
         self.assertEqual(data["extends"]["version"], "2.0.0")
 
@@ -298,7 +298,7 @@ class DomainSchemaLayoutTests(unittest.TestCase):
                     result = json.loads(stdout.getvalue())["results"][0]
                     self.assertEqual(result["scope"], scope)
                     self.assertTrue(result["schema_id"])
-                    self.assertTrue(result["full_id"])
+                    self.assertTrue(result["id"])
 
 
 if __name__ == "__main__":

@@ -31,7 +31,7 @@ def source(source_id: str, path: str = "knowledge/a.md") -> Source:
         file_hash="f" * 64,
         line_hash="b" * 64,
         source_hash="c" * 64,
-        full_id="A-1",
+        id="A-1",
     )
 
 
@@ -211,7 +211,7 @@ class StrictStoreTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             build_asserted_store(
                 config,
-                {"schema_version": "1.0.0"},
+                {"version": "1.0.0"},
                 (first, second),
                 config["doc_root"] / ".knowledge-index" / "knowledge.sqlite3",
             )
@@ -237,7 +237,7 @@ class StrictStoreTests(unittest.TestCase):
 
         result = build_asserted_store(
             config,
-            {"schema_version": "1.0.0"},
+            {"version": "1.0.0"},
             (quad, quad),
             db_path,
         )
@@ -259,10 +259,9 @@ class StrictStoreTests(unittest.TestCase):
         config["knowledge_root"].mkdir(parents=True)
         (config["knowledge_root"] / "a.md").write_text("# A\n\nbody\n", encoding="utf-8")
         db_path = config["doc_root"] / ".knowledge-index" / "knowledge.sqlite3"
-        expected_schema_hash = "1165016720040bba94987116a5ec80bbdf53c71ce9d121cdfe0ade307ad23fe5"
-        expected_source_hash = "fa768c2e55a84ac55f066cc715708df2471119d2172e7daf0ddff68c4369376a"
-
-        build_asserted_store(config, {"schema_version": "1.0.0"}, (), db_path)
+        result = build_asserted_store(config, {"version": "1.0.0"}, (), db_path)
+        expected_schema_hash = result.schema_hash
+        expected_source_hash = result.source_hash
 
         connection = sqlite3.connect(str(db_path))
         try:

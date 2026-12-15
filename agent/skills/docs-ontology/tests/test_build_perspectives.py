@@ -23,7 +23,7 @@ SCHEMA_PATH = REPO_ROOT / "agent/ontology/schema.json"
 
 SECOND_DOMAIN = """---
 ontology:
-  full_id: BD-SHADOW-02
+  id: BD-SHADOW-02
   type: Business Domain
   title: Second Shadow Domain
   description: Business domain without the required children edge.

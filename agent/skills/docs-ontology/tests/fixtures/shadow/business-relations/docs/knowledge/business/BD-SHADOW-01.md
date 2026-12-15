@@ -1,6 +1,6 @@
 ---
 ontology:
-  full_id: BD-SHADOW-01
+  id: BD-SHADOW-01
   type: Business Domain
   title: Shadow Business Domain
   description: Shadow comparison fixture business domain.

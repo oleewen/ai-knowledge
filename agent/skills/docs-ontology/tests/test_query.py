@@ -29,7 +29,7 @@ def _hash(value: str) -> str:
     return hashlib.sha256(value.encode("utf-8")).hexdigest()
 
 
-def _source(path: str, title_path: str, body: str, *, full_id=None, line_start=1) -> Source:
+def _source(path: str, title_path: str, body: str, *, id=None, line_start=1) -> Source:
     file_hash = _hash(path + body)
     line_hash = _hash(body)
     source_hash = _hash(path + title_path + str(line_start) + body)
@@ -42,12 +42,12 @@ def _source(path: str, title_path: str, body: str, *, full_id=None, line_start=1
         file_hash=file_hash,
         line_hash=line_hash,
         source_hash=source_hash,
-        full_id=full_id,
+        id=id,
     )
 
 
-def _section(path: str, title_path: str, body: str, *, full_id=None, line_start=1) -> Section:
-    source = _source(path, title_path, body, full_id=full_id, line_start=line_start)
+def _section(path: str, title_path: str, body: str, *, id=None, line_start=1) -> Section:
+    source = _source(path, title_path, body, id=id, line_start=line_start)
     return Section(
         path=source.path,
         title_path=source.title_path,
@@ -58,7 +58,7 @@ def _section(path: str, title_path: str, body: str, *, full_id=None, line_start=
         line_hash=source.line_hash,
         source_hash=source.source_hash,
         source_id=source.source_id,
-        full_id=source.full_id,
+        id=source.id,
     )
 
 
@@ -82,38 +82,38 @@ def create_query_database(root: Path) -> Path:
             "docs/knowledge/application/APP-A/MS-A/API-A.md",
             "API A",
             "接口needle 正文。\n",
-            full_id="APP-A/MS-A/API-A",
+            id="APP-A/MS-A/API-A",
         ),
         _section(
             "docs/knowledge/application/APP-A/MS-A/API-A/关系.md",
             "API A / 关系",
             "A 与 B 的显式关系。\n",
-            full_id="APP-A/MS-A/API-A",
+            id="APP-A/MS-A/API-A",
             line_start=20,
         ),
         _section(
             "docs/knowledge/application/APP-A/MS-A/API-B.md",
             "API B",
             "B body\n",
-            full_id="APP-A/MS-A/API-B",
+            id="APP-A/MS-A/API-B",
         ),
         _section(
             "docs/knowledge/application/APP-A/MS-A/API-C.md",
             "API C",
             "C body\n",
-            full_id="APP-A/MS-A/API-C",
+            id="APP-A/MS-A/API-C",
         ),
         _section(
             "docs/knowledge/application/APP-B/MS-B/DUP-X.md",
             "DUP B",
             "duplicate one\n",
-            full_id="APP-B/MS-B/DUP-X",
+            id="APP-B/MS-B/DUP-X",
         ),
         _section(
             "docs/knowledge/application/APP-C/MS-C/DUP-X.md",
             "DUP C",
             "duplicate two\n",
-            full_id="APP-C/MS-C/DUP-X",
+            id="APP-C/MS-C/DUP-X",
         ),
         _section("README.md", "README", "forbiddenneedle must stay out.\n"),
     ]
@@ -132,17 +132,16 @@ def create_query_database(root: Path) -> Path:
         ("urn:ai-knowledge:entity:node-dup-c", "APP-C/MS-C/DUP-X", "DUP-X", "API Endpoint", dup_c),
     )
     quads = []
-    for node_key, full_id, local_id, _type, section in entities:
+    for node_key, id, local_id, _type, section in entities:
         node = URIRef(node_key)
         source = section.as_source()
         quads.extend([
             _quad(node, RDF.type, AK.Entity, source),
             _quad(node, RDF.type, AK.API, source),
-            _quad(node, AK.id, Literal(local_id), source),
-            _quad(node, AK.fullId, Literal(full_id), source),
+            _quad(node, AK.id, Literal(id), source),
             _quad(node, AK.type, Literal(_type), source),
-            _quad(node, AK.title, Literal(full_id.rsplit("/", 1)[-1]), source),
-            _quad(node, AK.description, Literal(full_id + " description"), source),
+            _quad(node, AK.title, Literal(id.rsplit("/", 1)[-1]), source),
+            _quad(node, AK.description, Literal(id + " description"), source),
             _quad(node, AK.timestamp, Literal("2026-12-11T00:00:00Z", datatype=XSD.dateTime), source),
         ])
     quads.extend([
@@ -196,7 +195,7 @@ class QueryFacadeTests(unittest.TestCase):
         by_legacy = entity(config, "API-A")
 
         self.assertEqual(by_iri.status, "PASS")
-        self.assertEqual(by_iri.results[0]["full_id"], "APP-A/MS-A/API-A")
+        self.assertEqual(by_iri.results[0]["id"], "APP-A/MS-A/API-A")
         self.assertEqual(by_full_id.results[0]["node_key"], "urn:ai-knowledge:entity:node-a")
         self.assertEqual(by_legacy.results[0]["node_key"], "urn:ai-knowledge:entity:node-a")
 
@@ -210,7 +209,7 @@ class QueryFacadeTests(unittest.TestCase):
 
         self.assertEqual(result.status, "AMBIGUOUS")
         self.assertEqual(len(result.results), 2)
-        self.assertEqual([item["full_id"] for item in result.results], ["APP-B/MS-B/DUP-X", "APP-C/MS-C/DUP-X"])
+        self.assertEqual([item["id"] for item in result.results], ["APP-B/MS-B/DUP-X", "APP-C/MS-C/DUP-X"])
 
     def test_neighbors_depth_and_direction_limits(self):
         from ontology.query import neighbors
@@ -221,8 +220,8 @@ class QueryFacadeTests(unittest.TestCase):
         both = neighbors(config, "APP-A/MS-A/API-A", depth=3, direction="both")
 
         self.assertEqual(outgoing.status, "PASS")
-        self.assertEqual({node["full_id"] for node in outgoing.nodes}, {"APP-A/MS-A/API-A", "APP-A/MS-A/API-B", "APP-A/MS-A/API-C"})
-        self.assertEqual({node["full_id"] for node in incoming.nodes}, {"APP-A/MS-A/API-A", "APP-A/MS-A/API-B"})
+        self.assertEqual({node["id"] for node in outgoing.nodes}, {"APP-A/MS-A/API-A", "APP-A/MS-A/API-B", "APP-A/MS-A/API-C"})
+        self.assertEqual({node["id"] for node in incoming.nodes}, {"APP-A/MS-A/API-A", "APP-A/MS-A/API-B"})
         keys = [node["node_key"] for node in both.nodes]
         self.assertEqual(len(keys), len(set(keys)))
         self.assertEqual(len({edge["key"] for edge in both.edges}), len(both.edges))
@@ -340,19 +339,19 @@ def create_behavior_database(root: Path) -> Path:
             "docs/knowledge/application/APP-A/MS-A/API-A.md",
             "API A",
             "接口needle 正文。\n",
-            full_id="APP-A/MS-A/API-A",
+            id="APP-A/MS-A/API-A",
         ),
         _section(
             "docs/knowledge/application/APP-A/MS-A/API-Z.md",
             "API Z",
             "Z body\n",
-            full_id="APP-A/MS-A/API-Z",
+            id="APP-A/MS-A/API-Z",
         ),
         _section(
             "docs/knowledge/application/APP-A/MS-A/BILL-1.md",
             "BILL 1",
             "收费单 body\n",
-            full_id="APP-A/MS-A/BILL-1",
+            id="APP-A/MS-A/BILL-1",
         ),
     ]
     a = sections[0]
@@ -365,7 +364,7 @@ def create_behavior_database(root: Path) -> Path:
         _quad(node, RDF.type, AK.Entity, source),
         _quad(node, RDF.type, AK.API, source),
         _quad(node, AK.id, Literal("API-A"), source),
-        _quad(node, AK.fullId, Literal("APP-A/MS-A/API-A"), source),
+        _quad(node, AK.id, Literal("APP-A/MS-A/API-A"), source),
         _quad(node, AK.type, Literal("API Endpoint"), source),
         _quad(node, AK.title, Literal("API-A"), source),
         _quad(node, AK.description, Literal("API-A description"), source),
@@ -377,7 +376,7 @@ def create_behavior_database(root: Path) -> Path:
         _quad(BEHAVIOR_NODE, RDFS.label, Literal("提交收费单"), source, graph=GraphIRI.META),
         _quad(bill_node, RDF.type, AK.Entity, bill_source),
         _quad(bill_node, AK.id, Literal("BILL-1"), bill_source),
-        _quad(bill_node, AK.fullId, Literal("APP-A/MS-A/BILL-1"), bill_source),
+        _quad(bill_node, AK.id, Literal("APP-A/MS-A/BILL-1"), bill_source),
         _quad(bill_node, AK.type, Literal("ChargeBill"), bill_source),
         _quad(bill_node, AK.title, Literal("BILL-1"), bill_source),
         _quad(bill_node, AK.description, Literal("BILL-1 description"), bill_source),
@@ -490,13 +489,13 @@ def create_axiom_database(root: Path) -> Path:
             "docs/knowledge/application/APP-A/MS-A/API-A.md",
             "API A",
             "接口needle 正文。\n",
-            full_id="APP-A/MS-A/API-A",
+            id="APP-A/MS-A/API-A",
         ),
         _section(
             "docs/knowledge/application/APP-A/MS-A/BILL-1.md",
             "BILL 1",
             "收费单 body\n",
-            full_id="APP-A/MS-A/BILL-1",
+            id="APP-A/MS-A/BILL-1",
         ),
     ]
     api_section, bill_section = sections
@@ -508,14 +507,14 @@ def create_axiom_database(root: Path) -> Path:
         _quad(node, RDF.type, AK.Entity, api_source),
         _quad(node, RDF.type, AK.API, api_source),
         _quad(node, AK.id, Literal("API-A"), api_source),
-        _quad(node, AK.fullId, Literal("APP-A/MS-A/API-A"), api_source),
+        _quad(node, AK.id, Literal("APP-A/MS-A/API-A"), api_source),
         _quad(node, AK.type, Literal("API Endpoint"), api_source),
         _quad(node, AK.title, Literal("API-A"), api_source),
         _quad(node, AK.description, Literal("API-A description"), api_source),
         _quad(node, AK.timestamp, Literal("2026-12-11T00:00:00Z", datatype=XSD.dateTime), api_source),
         _quad(bill_node, RDF.type, AK.Entity, bill_source),
         _quad(bill_node, AK.id, Literal("BILL-1"), bill_source),
-        _quad(bill_node, AK.fullId, Literal("APP-A/MS-A/BILL-1"), bill_source),
+        _quad(bill_node, AK.id, Literal("APP-A/MS-A/BILL-1"), bill_source),
         _quad(bill_node, AK.type, Literal("ChargeBill"), bill_source),
         _quad(bill_node, AK.title, Literal("BILL-1"), bill_source),
         _quad(bill_node, AK.description, Literal("BILL-1 description"), bill_source),

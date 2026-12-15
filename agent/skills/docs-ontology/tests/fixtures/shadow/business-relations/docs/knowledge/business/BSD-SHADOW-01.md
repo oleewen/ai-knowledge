@@ -1,6 +1,6 @@
 ---
 ontology:
-  full_id: BSD-SHADOW-01
+  id: BSD-SHADOW-01
   type: Business Subdomain
   title: Shadow Subdomain
   description: Shadow comparison fixture subdomain.
