@@ -1,7 +1,7 @@
 ---
 ontology:
-  schema_version: 1
-  full_id: "PD-EXAMPLE"
+  version: 1
+  id: "PD-EXAMPLE"
   type: "Product"
   title: "示例产品服务"
   description: "解决方案层 PD；implements_to PL；maps_to BSD-L2 一对一。"

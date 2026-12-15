@@ -1,7 +1,7 @@
 ---
 ontology:
-  schema_version: 1
-  full_id: "BD-EXAMPLE"
+  version: 1
+  id: "BD-EXAMPLE"
   type: "Business Domain"
   title: "示例业务域"
   description: "演示公司级 BD；支撑 VC，并下挂 BSD-L1。"

@@ -1,7 +1,7 @@
 ---
 ontology:
-  schema_version: 1
-  full_id: "MW-EXAMPLE"
+  version: 1
+  id: "MW-EXAMPLE"
   type: "Middleware Binding"
   title: "示例中间件绑定"
   description: "演示技术视角 MW 数据结构（示例）。"

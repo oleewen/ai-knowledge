@@ -12,8 +12,8 @@
 | 一元/多元基数未拦截 | cardinality 是否已译入 shapes | 已译：`sh:maxCount 1`（one_to_one/exactly_one）；one_to_many 不设上限 |
 | 元级禁则未拦截 | `no_cross_layer_writeback` 已 SPARQL；`upper_no_lower_entity` 文本层 | 前者看 `ak:NoCrossLayerWritebackShape`；后者靠 federation 引用规则 |
 | `知识索引不存在` / 查询 `NOT_FOUND` | 默认 `{DOC_DIR}/.knowledge-index/knowledge.sqlite3` 是否已由 `build` 生成 | 先执行 `knowledge_ontology.py build`；查询期不得回退扫描 Markdown |
-| 查询返回 `AMBIGUOUS` | 输入是否命中多个 `node_key` / `full_id` / 兼容 `id` | 改用 `full_id` 或 `node_key`；不得默认取第一个候选 |
-| 兼容 `id` 查询 `NOT_FOUND` | 是否已关闭兼容模式，或短 ID 跨宿主重复 | 提供 `full_id` / `node_key`；迁移期启用兼容时才查 `id` |
+| 查询返回 `AMBIGUOUS` | 输入是否命中多个 `node_key` / `id` / 兼容 `id` | 改用 `id` 或 `node_key`；不得默认取第一个候选 |
+| 兼容 `id` 查询 `NOT_FOUND` | 是否已关闭兼容模式，或短 ID 跨宿主重复 | 提供 `id` / `node_key`；迁移期启用兼容时才查 `id` |
 | 查询返回 `UNVERIFIED` | 目标是否只在 federation / inferred 图、本地元数据或来源缺失 | 补建并核实联邦目标；不得写死为 `PASS` |
 | FTS 两字短词无命中 | 当前 tokenizer 是否为 trigram | 使用至少 3 个字符的连续检索词；不得以 `LIKE` 静默回退 |
 | `neighbors` / `path` 用法错误 | `--depth` 是否 `1..3`，direction 是否 `in/out/both` | 修正参数；用法错误退出 `3` |

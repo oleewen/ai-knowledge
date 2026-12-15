@@ -1,7 +1,7 @@
 ---
 ontology:
-  schema_version: 1
-  full_id: "CMP-EXAMPLE"
+  version: 1
+  id: "CMP-EXAMPLE"
   type: "Component"
   title: "示例组件"
   description: "演示技术视角 CMP 数据结构（示例）。"

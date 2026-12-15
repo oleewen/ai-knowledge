@@ -1,7 +1,7 @@
 ---
 ontology:
-  schema_version: 1
-  full_id: "FT-EXAMPLE"
+  version: 1
+  id: "FT-EXAMPLE"
   type: "Feature"
   title: "示例功能"
   description: "功能点。"

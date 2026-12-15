@@ -1,7 +1,7 @@
 ---
 ontology:
-  schema_version: 1
-  full_id: "PM-EXAMPLE"
+  version: 1
+  id: "PM-EXAMPLE"
   type: "Product Module"
   title: "示例产品模块"
   description: "产品模块。"

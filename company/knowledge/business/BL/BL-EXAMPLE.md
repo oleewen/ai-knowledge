@@ -1,7 +1,7 @@
 ---
 ontology:
-  schema_version: 1
-  full_id: "BL-EXAMPLE"
+  version: 1
+  id: "BL-EXAMPLE"
   type: "Business Line"
   title: "示例业务线"
   description: "演示公司级 BL；无 parent；与 BSD-L1 一对一映射。"

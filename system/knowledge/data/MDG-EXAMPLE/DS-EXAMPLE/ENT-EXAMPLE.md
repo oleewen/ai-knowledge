@@ -1,7 +1,7 @@
 ---
 ontology:
-  schema_version: 1
-  full_id: "ENT-EXAMPLE"
+  version: 1
+  id: "ENT-EXAMPLE"
   type: "Entity"
   title: "示例实体"
   description: "数据实体，表或集合。"

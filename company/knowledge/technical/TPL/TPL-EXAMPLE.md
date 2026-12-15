@@ -1,7 +1,7 @@
 ---
 ontology:
-  schema_version: 1
-  full_id: "TPL-EXAMPLE"
+  version: 1
+  id: "TPL-EXAMPLE"
   type: "Technical Platform"
   title: "示例技术平台能力"
   description: "演示公司级 TPL 结构。"

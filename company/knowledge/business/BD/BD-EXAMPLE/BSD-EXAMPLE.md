@@ -1,7 +1,7 @@
 ---
 ontology:
-  schema_version: 1
-  full_id: "BSD-EXAMPLE"
+  version: 1
+  id: "BSD-EXAMPLE"
   type: "Business Subdomain"
   title: "示例一级业务子域"
   description: "公司层 BSD-L1；挂 BD；由 BL 一对一映射；maps_to CAP。"

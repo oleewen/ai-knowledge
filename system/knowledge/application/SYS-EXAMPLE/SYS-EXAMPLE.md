@@ -1,7 +1,7 @@
 ---
 ontology:
-  schema_version: 1
-  full_id: "SYS-EXAMPLE"
+  version: 1
+  id: "SYS-EXAMPLE"
   type: "System"
   title: "示例系统"
   description: "系统（别名应用服务）；implements_to 解决方案 SLN；maps_to PD。"

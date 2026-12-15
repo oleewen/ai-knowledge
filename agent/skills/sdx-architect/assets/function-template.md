@@ -16,7 +16,7 @@ scope:
 
 # {IDEA-ID} {APP} MVP-{N} 功能规约
 
-> 功能规约描述 MVP 内单个 APP/MS 的业务契约；实现详设由应用库 `DSD-*.md` 承载。保存到 `{DOC_DIR}/requirements/REQUIREMENT-{IDEA-ID}/MVP-{N}/specs/FUNCTION-{IDEA-ID}-{N}-{APP}-{MS}.md`，`id` 同文件名；`{APP}` / `{MS}` 为无连字符单段 slug，须在本文 §6 标注来源实体 ID。
+> 功能规约描述 MVP 内单个 APP/MS 的业务契约；实现详设由应用库 `DSD-*.md` 承载。保存到 `{DOC_DIR}/requirements/REQUIREMENT-{IDEA-ID}/MVP-{N}/specs/FUNCTION-{IDEA-ID}-{N}-{APP}-{MS}.md`，`id` 同文件名；归属标签由 `{APP}` / `{MS}` 的 slug 组成，可含连字符；MS 与 APP 同名时省略 MS，MS 以 APP 为前缀时只写去掉该前缀的增量后缀；须在本文 §6 标注来源实体 ID。
 
 ## 1. 功能范围
 
@@ -61,4 +61,4 @@ scope:
 
 元数据只在文首 frontmatter 维护；`parent` 指向同链 ASD，`refs` 填已核实来源，`scope` 与正文 ID 一致。未涉及的条目使用空数组，不另造编号。
 
-`{APP}` / `{MS}` 的来源实体 ID 记入本文元数据；文件名只承载无连字符 slug 短形。
+`{APP}` / `{MS}` 的来源实体 ID 记入本文元数据；文件名只承载归属标签短形。

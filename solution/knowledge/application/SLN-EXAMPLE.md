@@ -1,7 +1,7 @@
 ---
 ontology:
-  schema_version: 1
-  full_id: "SLN-EXAMPLE"
+  version: 1
+  id: "SLN-EXAMPLE"
   type: "Solution"
   title: "示例解决方案"
   description: "交付包锚点；一仓一 SLN；maps_to→PL 一对一。"

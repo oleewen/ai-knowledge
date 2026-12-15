@@ -1,7 +1,7 @@
 ---
 ontology:
-  schema_version: 1
-  full_id: "BSD-EXAMPLE-L2"
+  version: 1
+  id: "BSD-EXAMPLE-L2"
   type: "Business Subdomain"
   title: "示例二级业务子域"
   description: "BSD-L2；parent→公司 L1。"

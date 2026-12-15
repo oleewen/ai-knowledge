@@ -1,7 +1,7 @@
 ---
 ontology:
-  schema_version: 1
-  full_id: "TBL-EXAMPLE"
+  version: 1
+  id: "TBL-EXAMPLE"
   type: "Data Table"
   title: "示例数据表"
   description: "数据表，物理锚点。"

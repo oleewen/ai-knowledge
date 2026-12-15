@@ -39,7 +39,7 @@
 
 ## 查询门禁
 
-- 身份顺序只能是 `node_key` → `full_id` → 兼容模式 `id`；不得倒序或按路径相似度猜测。
+- 身份顺序只能是 `node_key` → `id` → 兼容模式 `id`；不得倒序或按路径相似度猜测。
 - `neighbors` 深度必须为 `1..3`，方向仅 `in/out/both`；`path` 深度 `1..3` 且只沿正向显式边。
 - FTS 只允许白名单章节，按 BM25 排序；不得把 README、AGENTS、TODO 或隐藏路径纳入检索。
 - `stats` 只查 SQLite 计数，不加载 RDF Dataset。

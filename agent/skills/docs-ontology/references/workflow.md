@@ -106,14 +106,14 @@ python3 agent/skills/docs-ontology/scripts/knowledge_ontology.py sparql --query 
 
 - 默认库：`{DOC_DIR}/.knowledge-index/knowledge.sqlite3`；`--db-path` 仅用于测试、影子对照或隔离验证。
 - `search` 只检索 FTS 白名单 `knowledge/**/*.md`、`DESIGN.md`、`INDEX-GUIDE.md`，使用 FTS5 trigram 与 BM25；不得用 `LIKE` 静默回退。
-- `entity` 身份顺序固定：`node_key` → `full_id` → 兼容模式 `id`。多候选 `AMBIGUOUS`，零候选 `NOT_FOUND`，只有未解析图/联邦节点时 `UNVERIFIED`；`--no-legacy-compatibility` 可关闭短 ID 查询。
+- `entity` 身份顺序固定：`node_key` → `id` → 兼容模式 `id`。多候选 `AMBIGUOUS`，零候选 `NOT_FOUND`，只有未解析图/联邦节点时 `UNVERIFIED`；`--no-legacy-compatibility` 可关闭短 ID 查询。
 - `neighbors` 深度 `1..3`、方向 `in/out/both`；`path` 仅正向显式边、最大深度 `1..3`；两者均去重并防环。
 - `stats` 只查 SQLite 计数：documents、sections、entities 与按四命名图的 edges，不重建 RDF Dataset。
 - `sparql` 先用 RDFLib parser/algebra 解析并白名单校验，再执行本地只读 SP2；只支持 BGP、`SELECT` / `ASK` / `CONSTRUCT`、`GRAPH`、`ORDER` / `LIMIT`。
 - SP2 上限固定为 `max_rows=1000`、`max_scan=100000`、`timeout_seconds=5`；超限、`FILTER` / `OPTIONAL` / `UNION` / `MINUS` / `FROM` / `FROM NAMED` / 属性路径 / 聚合 / `SERVICE` / `UPDATE` / Graph Store Protocol / `OFFSET` / `BIND` / `DISTINCT` / `REDUCED` / `VALUES` / `ORDER EXPRESSION` / 子查询 `SUBQUERY` 均在加载数据集前返回 `UNSUPPORTED`/退出 `3`，不返回部分结果；子查询必须在解析期拒绝，不得先读库再在求值期报错，也不得把内部代数节点名暴露给用户。
 - `neighbors.results[0]` 固定含 `nodes/edges/depth/direction`；`path.results[0]` 固定含 `found/path/nodes/edges/max_depth/forward/cycle_safe`。边携带方向、图、origin 与可获知 provenance。
 - 非正 `limit` 是用法错误：直接查询抛 `ValueError`，CLI 返回 `UNSUPPORTED` 与退出码 `3`，并保留已解析的 query 字段。
-- `--json` 顶层键固定为 `status`、`command`、`query`、`results`、`coverage`、`errors`；实体/命中项包含路径、标题路径、行范围、`full_id`、trust 与可获知 provenance。实体与命中项的 `trust` 必须携带共享 `ai-knowledge/trust-v2` 结果字段 `score`、`label`、`basis`、`formula`、`official_trust_tier`；`trust.status` 仍是查询状态与退出码的唯一判定依据，不得被分数覆盖。非 JSON 模式渲染结构化摘要，`neighbors/path` 不省略节点、边与路径约束；边 provenance 至少展开到 `path:line_start-line_end`；SPARQL 结果按类型输出 rows、boolean 或 triples。
+- `--json` 顶层键固定为 `status`、`command`、`query`、`results`、`coverage`、`errors`；实体/命中项包含路径、标题路径、行范围、`id`、trust 与可获知 provenance。实体与命中项的 `trust` 必须携带共享 `ai-knowledge/trust-v2` 结果字段 `score`、`label`、`basis`、`formula`、`official_trust_tier`；`trust.status` 仍是查询状态与退出码的唯一判定依据，不得被分数覆盖。非 JSON 模式渲染结构化摘要，`neighbors/path` 不省略节点、边与路径约束；边 provenance 至少展开到 `path:line_start-line_end`；SPARQL 结果按类型输出 rows、boolean 或 triples。
 - `docs-ontology` 不补写 `INDEX-GUIDE.md` 或根 `AGENTS.md`；索引仅作派生定位，事实必须回读 Markdown。
 
 ## 兼容窗口：隔离影子对照

@@ -1,7 +1,7 @@
 ---
 ontology:
-  schema_version: 1
-  full_id: "MDG-EXAMPLE"
+  version: 1
+  id: "MDG-EXAMPLE"
   type: "Master Data Domain"
   title: "示例主数据域"
   description: "解决方案层数据主权与逻辑模型。"

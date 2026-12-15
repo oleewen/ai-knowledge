@@ -1,7 +1,7 @@
 ---
 ontology:
-  schema_version: 1
-  full_id: "APP-EXAMPLE"
+  version: 1
+  id: "APP-EXAMPLE"
   type: "Application"
   title: "示例应用"
   description: "应用，代码仓库与部署单元。"

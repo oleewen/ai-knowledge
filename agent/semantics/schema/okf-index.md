@@ -56,10 +56,10 @@ timestamp: "2026-12-06T00:00:00+08:00"
 | --- | --- |
 | `node_key` | 图与关系主键。本地节点固定 `layer:path`；已读外部节点用 `external:layer:path`，未解析目标用 `external:<source-layer>:<target-id>` |
 | `id` | 用户可见局部身份；同一 `id` 可在不同路径合法存在，不能作全局主键 |
-| `full_id` | 可选完整身份；仅在实际可确定并登记时写入 |
+| `id` | 可选完整身份；仅在实际可确定并登记时写入 |
 | `identity_status` | 身份解析结果；无法唯一确认时为 `UNVERIFIED` |
 
-身份查找顺序为 `node_key`、`full_id`、`id`。命中多个候选即歧义，必须报告并停止猜测。关系目标未解析时仍保留占位节点和边，不得为得到干净图而丢弃。
+身份查找顺序为 `node_key`、`id`、`id`。命中多个候选即歧义，必须报告并停止猜测。关系目标未解析时仍保留占位节点和边，不得为得到干净图而丢弃。
 
 ## 5. 实体图与联邦
 
@@ -118,7 +118,7 @@ timestamp: "2026-12-06T00:00:00+08:00"
 | `build` | 内部入口；扫描 Markdown、构建实体图并原子写入 SQLite，不同步外部契约块 |
 | `okf-build.sh` | 用户 build 入口；构建 SQLite 后同步 `INDEX-GUIDE` 的 `okf` 佐证块与根 `AGENTS.md` 优先规则 |
 | `search` | 身份、tag、标题与全文检索，返回排序结果 |
-| `entity` | 按 `node_key` / `full_id` / `id` 查看实体、关系与 trust |
+| `entity` | 按 `node_key` / `id` / `id` 查看实体、关系与 trust |
 | `neighbors` | 查询 1–3 跳入边、出边或双向邻域 |
 | `path` | 查询两个身份之间的正向显式路径 |
 | `stats` | 报告 documents、concepts、entities、edges 计数 |

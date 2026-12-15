@@ -89,7 +89,7 @@ knowledge/
 
 ### 实体索引
 
-| full_id | 名称 |
+| id | 名称 |
 | --- | --- |
 | [BD-EXAMPLE](knowledge/business/BD/BD-EXAMPLE/BD-EXAMPLE.md) | 示例业务域 |
 | [BL-EXAMPLE](knowledge/business/BL/BL-EXAMPLE.md) | 示例业务线 |

@@ -1,7 +1,7 @@
 ---
 ontology:
-  schema_version: 1
-  full_id: "AB-EXAMPLE"
+  version: 1
+  id: "AB-EXAMPLE"
   type: "Ability"
   title: "示例能力"
   description: "领域能力。"

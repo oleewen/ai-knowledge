@@ -13,7 +13,7 @@
 | `mvp_phase` | `MVP-{N}`，与目录及 PRD 阶段一致 |
 | 可选功能规约 | `{DOC_DIR}/requirements/REQUIREMENT-{IDEA-ID}/MVP-{N}/specs/FUNCTION-{IDEA-ID}-{N}-{APP}-{MS}.md` |
 
-`N` 为正整数。`{APP}` / `{MS}` 使用无连字符单段 slug；反解规则见 [命名规范](../../../semantics/governance/naming.md)。从 ASD 引用功能规约用 `specs/…`（同在 `MVP-{N}/` 下）；不要写成 `../specs/` 或 `../../../specs/`。
+`N` 为正整数。`{APP}` / `{MS}` 的归属标签可含连字符、允许省略/前缀去重；反解规则见 [命名规范](../../../semantics/governance/naming.md)。从 ASD 引用功能规约用 `specs/…`（同在 `MVP-{N}/` 下）；不要写成 `../specs/` 或 `../../../specs/`。
 
 ## KNOWLEDGE_TYPE 与 ASD / DSD
 

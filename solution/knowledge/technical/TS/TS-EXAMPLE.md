@@ -1,7 +1,7 @@
 ---
 ontology:
-  schema_version: 1
-  full_id: "TS-EXAMPLE"
+  version: 1
+  id: "TS-EXAMPLE"
   type: "Technical Service"
   title: "示例技术服务"
   description: "方案级技术服务选用；implements_to 公司 TPL。"

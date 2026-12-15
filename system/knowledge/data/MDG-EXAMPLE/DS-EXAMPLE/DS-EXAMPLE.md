@@ -1,7 +1,7 @@
 ---
 ontology:
-  schema_version: 1
-  full_id: "DS-EXAMPLE"
+  version: 1
+  id: "DS-EXAMPLE"
   type: "Data Store"
   title: "示例数据源"
   description: "示例数据源。"

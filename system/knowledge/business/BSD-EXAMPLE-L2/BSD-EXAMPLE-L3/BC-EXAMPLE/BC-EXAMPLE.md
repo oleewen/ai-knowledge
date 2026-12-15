@@ -1,7 +1,7 @@
 ---
 ontology:
-  schema_version: 1
-  full_id: "BC-EXAMPLE"
+  version: 1
+  id: "BC-EXAMPLE"
   type: "Bounded Context"
   title: "示例限界上下文"
   description: "限界上下文。"

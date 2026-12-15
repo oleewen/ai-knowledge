@@ -1,7 +1,7 @@
 ---
 ontology:
-  schema_version: 1
-  full_id: "VC-EXAMPLE"
+  version: 1
+  id: "VC-EXAMPLE"
   type: "Value Chain"
   title: "示例价值链"
   description: "演示公司级 VC；由 BD 支撑，并由 CAP 实现。"

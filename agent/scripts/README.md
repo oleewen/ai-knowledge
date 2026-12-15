@@ -95,7 +95,7 @@ bash agent/scripts/tools/validate-knowledge.sh --layer solution --bundle solutio
 
 `--file PATH` 限定 Markdown 文件；`--scope DIR` 限定目录。为检查本库重复身份及目标关系，局部批次仍只读扫描本库实体上下文，并在结果中标记选择范围；不据此宣称全联邦完整。文件与范围不得越出 bundle，隐藏目录、目录软链及会话材料不作为扫描对象。
 
-默认人读摘要；`--json` 的 stdout 是单一 JSON，包含 `schema_version`、`status`、`context`、`checks`、`summary`。每项包含 `domain/status/object/rule/evidence/limits`。分项五态见[统一规范](../semantics/quality/validation.md)；汇总为 `PASS/FAIL/INCOMPLETE`。有 FAIL 返回 1，否则返回 0；退出 0 但 INCOMPLETE 不能用于宣称验收或迁移完成。配置/参数失败同样产生 FAIL 报告。
+默认人读摘要；`--json` 的 stdout 是单一 JSON，包含 `version`、`status`、`context`、`checks`、`summary`。每项包含 `domain/status/object/rule/evidence/limits`。分项五态见[统一规范](../semantics/quality/validation.md)；汇总为 `PASS/FAIL/INCOMPLETE`。有 FAIL 返回 1，否则返回 0；退出 0 但 INCOMPLETE 不能用于宣称验收或迁移完成。配置/参数失败同样产生 FAIL 报告。
 
 实体 frontmatter 使用受限 YAML 格式：顶层单行字段、字符串与行内列表；支持引号和行尾注释。字符串字段中的数值或布尔值须加引号。重复键、未闭合引号、嵌套映射、锚点、标签、块标量及多行列表会明确报错；当前解析器不支持完整 YAML 语法。
 

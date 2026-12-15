@@ -1,7 +1,7 @@
 ---
 ontology:
-  schema_version: 1
-  full_id: "APP-EXAMPLE/MS-EXAMPLE/API-EXAMPLE"
+  version: 1
+  id: "APP-EXAMPLE/MS-EXAMPLE/API-EXAMPLE"
   type: "API Endpoint"
   title: "示例 API：创建"
   description: "接口端点。"

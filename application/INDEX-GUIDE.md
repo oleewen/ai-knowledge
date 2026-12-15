@@ -87,7 +87,7 @@ knowledge/
 
 ### 实体索引
 
-| full_id | 名称 |
+| id | 名称 |
 | --- | --- |
 | [APP-EXAMPLE/MS-EXAMPLE/API-EXAMPLE](knowledge/application/MS-EXAMPLE/API-EXAMPLE.md) | 示例 API：创建 |
 | [CMP-EXAMPLE](knowledge/technical/MW-EXAMPLE/CMP-EXAMPLE.md) | 示例组件 |

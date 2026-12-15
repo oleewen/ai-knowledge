@@ -1,7 +1,7 @@
 ---
 ontology:
-  schema_version: 1
-  full_id: "UC-EXAMPLE"
+  version: 1
+  id: "UC-EXAMPLE"
   type: "Use Case"
   title: "示例用例"
   description: "用例。"

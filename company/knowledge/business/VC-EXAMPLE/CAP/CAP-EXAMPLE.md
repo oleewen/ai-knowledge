@@ -1,7 +1,7 @@
 ---
 ontology:
-  schema_version: 1
-  full_id: "CAP-EXAMPLE"
+  version: 1
+  id: "CAP-EXAMPLE"
   type: "Business Capability"
   title: "示例业务能力"
   description: "演示公司级 CAP；实现 VC；由 BSD-L1 一对一映射。"

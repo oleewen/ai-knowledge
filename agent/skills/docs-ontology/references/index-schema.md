@@ -15,7 +15,7 @@ Markdown 与 `agent/ontology/schema.json` 是事实源；SQLite 只服务图查�
 | `terms` | RDF term：`iri` / `literal` / `blank`，含 datatype 与 language |
 | `quads` | 四元组与主来源；主来源保留在 `source_id` |
 | `graphs` | 五个命名图 IRI 与短名 |
-| `sources` | 文档路径、标题路径、行范围、`full_id`、文件/行/来源 hash |
+| `sources` | 文档路径、标题路径、行范围、`id`、文件/行/来源 hash |
 | `builds` | build、schema hash、来源 hash、解析器版本、时间与状态 |
 | `document_sections` | frontmatter 之外的章节正文、标题路径、行范围与身份 |
 | `document_sections_fts` | FTS5 `trigram` 章节全文索引 |
@@ -62,7 +62,7 @@ urn:ai-knowledge:graph:federation
 {DOC_DIR}/INDEX-GUIDE.md
 ```
 
-排除 `README.md`、`AGENTS.md`、`TODO-LIST.md`、软链和任一以 `.` 开头的路径段。frontmatter 不进入正文；代码块进入正文。每块保存路径、标题路径、行范围与实体 `full_id`。
+排除 `README.md`、`AGENTS.md`、`TODO-LIST.md`、软链和任一以 `.` 开头的路径段。frontmatter 不进入正文；代码块进入正文。每块保存路径、标题路径、行范围与实体 `id`。
 
 若 SQLite 不支持 FTS5 `trigram`，构建返回 `NOT_RUN`；不得静默降级为 `LIKE`。
 
@@ -76,6 +76,6 @@ urn:ai-knowledge:graph:federation
 | --- | --- |
 | `file_hash` | 原 Markdown 文件字节的 sha256 |
 | `line_hash` | 当前章节原始行范围的 sha256 |
-| `source_hash` | 路径、标题路径、行范围、`full_id`、文件 hash、行 hash 的规范 JSON sha256 |
+| `source_hash` | 路径、标题路径、行范围、`id`、文件 hash、行 hash 的规范 JSON sha256 |
 | `builds.source_hash` | 全部来源 `source_hash` 的去重排序后联合 sha256 |
 | `schema_hash` | `schema.json` 原始字节按构建策略计算的 sha256 |

@@ -1,7 +1,7 @@
 ---
 ontology:
-  schema_version: 1
-  full_id: "{full_id}"
+  version: 1
+  id: "{id}"
   type: "{OKF type}"
   title: "{中文名称}"
   description: "{定义；无已核实定义时停止并澄清}"

@@ -46,7 +46,7 @@ description: >
 - `validate` 始终从 Markdown + `schema.json` 重建图；删除 SQLite 不改变校验结论。`search/entity/neighbors/path/stats/sparql` 只读该派生索引。
 - 运行时：Python 3 + `rdflib==7.6.0` + `pyshacl==0.40.2` + `owlrl==7.6.2` + `pyparsing==2.4.7` + `PyYAML==6.0`。安装：`bash scripts/install-deps.sh`。
 - 全视角校验：`business/product/application/technical/data` 逐视角生成 `targetClass`；可单视角或全量运行。
-- 身份解析顺序固定为 `node_key` → `full_id` → 兼容模式 `id`。命中多个候选返回 `AMBIGUOUS`；零候选返回 `NOT_FOUND`；仅存在于未解析联邦/图中但缺少本地核实数据返回 `UNVERIFIED`。
+- 身份解析顺序固定为 `node_key` → `id` → 兼容模式 `id`。命中多个候选返回 `AMBIGUOUS`；零候选返回 `NOT_FOUND`；仅存在于未解析联邦/图中但缺少本地核实数据返回 `UNVERIFIED`。
 - 兼容 `id` 仅在迁移兼容模式启用时查询；CLI 用 `--no-legacy-compatibility` 显式关闭，避免短 ID 跨宿主误合并。
 - 任一运行依赖缺失时，统一 CLI 在导入 RDF 栈前停止，退出 `2`；带 `--json` 时输出六键 JSON：`NOT_RUN`、`DEPENDENCY_MISSING`，否则输出简短文本错误。
 - `search --limit` 必须为正整数；非正值为用法错误（`UNSUPPORTED`/退出 `3`）。
@@ -93,7 +93,7 @@ python3 "${AGENT_DIR}/skills/docs-ontology/scripts/knowledge_ontology.py" sparql
 | `UNVERIFIED` / `NOT_RUN` | `2` |
 | `AMBIGUOUS` / `UNSUPPORTED` / 用法错误 | `3` |
 
-`--json` 始终输出一个无 ANSI 控制码的稳定对象；顶层键顺序固定为 `status`、`command`、`query`、`results`、`coverage`、`errors`。SPARQL 解析或能力拒绝也保留原始 `query` 与 `unsupported`，结果为空，不执行查询。列表按路径、行号、身份或图/边键确定性排序。实体结果包含路径、标题路径、行范围、`full_id`、trust 与可获知的 provenance。非 JSON 模式输出文本摘要；`neighbors` / `path` 必须列出深度、方向、路径约束、节点与边。每条边必须下钻 provenance，至少输出 `path:line_start-line_end`，并可获知时附 `source_id`、图与 origin。
+`--json` 始终输出一个无 ANSI 控制码的稳定对象；顶层键顺序固定为 `status`、`command`、`query`、`results`、`coverage`、`errors`。SPARQL 解析或能力拒绝也保留原始 `query` 与 `unsupported`，结果为空，不执行查询。列表按路径、行号、身份或图/边键确定性排序。实体结果包含路径、标题路径、行范围、`id`、trust 与可获知的 provenance。非 JSON 模式输出文本摘要；`neighbors` / `path` 必须列出深度、方向、路径约束、节点与边。每条边必须下钻 provenance，至少输出 `path:line_start-line_end`，并可获知时附 `source_id`、图与 origin。
 
 ## 评测 / 脚本
 

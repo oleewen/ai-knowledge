@@ -29,7 +29,7 @@
 | ASD | `{DOC_DIR}/requirements/REQUIREMENT-{IDEA-ID}/MVP-{N}/ASD-{IDEA-ID}-{N}.md` |
 | 可选功能规约 | `{DOC_DIR}/requirements/REQUIREMENT-{IDEA-ID}/MVP-{N}/specs/FUNCTION-{IDEA-ID}-{N}-{APP}-{MS}.md` |
 
-`{APP}` / `{MS}` 使用无连字符单段 slug（`A-Za-z0-9_`），并在功能规约 §6 标注来源实体 ID。从上述 ASD 位置引用功能规约，使用 `specs/FUNCTION-…md`（同在 `MVP-{N}/` 下）；不要写成 `../specs/` 或 `../../../specs/`。实际输出布局不同则按真实位置计算相对链接。应用侧由 [sdx-design](../../sdx-design/references/central-spec-source.md) 只读消费中央规约；本流程不下发副本或操作目标仓 Git。
+`{APP}` / `{MS}` 的归属标签可含连字符，按已登记来源实体 slug 白名单解析；MS 与 APP 同名时省略 MS，MS 以 APP 为前缀时只写增量后缀，并在功能规约 §6 标注来源实体 ID。从上述 ASD 位置引用功能规约，使用 `specs/FUNCTION-…md`（同在 `MVP-{N}/` 下）；不要写成 `../specs/` 或 `../../../specs/`。实际输出布局不同则按真实位置计算相对链接。应用侧由 [sdx-design](../../sdx-design/references/central-spec-source.md) 只读消费中央规约；本流程不下发副本或操作目标仓 Git。
 
 ## Section Cycle（指针）
 

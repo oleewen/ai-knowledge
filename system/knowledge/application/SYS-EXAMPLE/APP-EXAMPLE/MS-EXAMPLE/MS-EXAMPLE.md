@@ -1,7 +1,7 @@
 ---
 ontology:
-  schema_version: 1
-  full_id: "APP-EXAMPLE/MS-EXAMPLE"
+  version: 1
+  id: "APP-EXAMPLE/MS-EXAMPLE"
   type: "Microservice"
   title: "示例微服务"
   description: "微服务，入口能力簇。"

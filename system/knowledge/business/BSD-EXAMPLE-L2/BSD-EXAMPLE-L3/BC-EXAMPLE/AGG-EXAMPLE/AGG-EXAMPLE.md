@@ -1,7 +1,7 @@
 ---
 ontology:
-  schema_version: 1
-  full_id: "AGG-EXAMPLE"
+  version: 1
+  id: "AGG-EXAMPLE"
   type: "Aggregate"
   title: "示例聚合"
   description: "聚合根。"

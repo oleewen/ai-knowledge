@@ -1,7 +1,7 @@
 ---
 ontology:
-  schema_version: 1
-  full_id: "BR-EXAMPLE"
+  version: 1
+  id: "BR-EXAMPLE"
   type: "Business Rule"
   title: "示例规则"
   description: "业务规则。"

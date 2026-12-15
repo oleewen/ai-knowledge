@@ -1,7 +1,7 @@
 ---
 ontology:
-  schema_version: 1
-  full_id: "PL-EXAMPLE"
+  version: 1
+  id: "PL-EXAMPLE"
   type: "Product Line"
   title: "示例产品线"
   description: "产品线；解决方案首次定义；maps_to BL 一对一。"

@@ -1,7 +1,7 @@
 ---
 ontology:
-  schema_version: 1
-  full_id: "FR-EXAMPLE"
+  version: 1
+  id: "FR-EXAMPLE"
   type: "Functional Requirement"
   title: "示例功能需求"
   description: "功能需求。"

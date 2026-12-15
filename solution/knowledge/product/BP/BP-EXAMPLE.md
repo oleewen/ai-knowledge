@@ -1,7 +1,7 @@
 ---
 ontology:
-  schema_version: 1
-  full_id: "BP-EXAMPLE"
+  version: 1
+  id: "BP-EXAMPLE"
   type: "Business Process"
   title: "示例解决方案业务流程"
   description: "一个 SLN 一条业务流程；implements_to SLN。"
