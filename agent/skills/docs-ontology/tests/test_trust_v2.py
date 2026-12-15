@@ -1,4 +1,4 @@
-"""Shared trust-v2 compatibility tests against the frozen docs-okf formula."""
+"""Shared trust-v2 score and status contract tests."""
 
 from __future__ import annotations
 
@@ -10,8 +10,7 @@ import unittest
 TESTS_DIR = Path(__file__).resolve().parent
 REPO_ROOT = TESTS_DIR.parents[3]
 TOOLS_DIR = REPO_ROOT / "agent/scripts/tools"
-OKF_SCRIPTS = REPO_ROOT / "agent/skills/docs-okf/scripts"
-for path in (str(TOOLS_DIR), str(OKF_SCRIPTS)):
+for path in (str(TOOLS_DIR),):
     if path not in sys.path:
         sys.path.insert(0, path)
 
@@ -23,7 +22,6 @@ from knowledge_validation.trust_v2 import (  # noqa: E402
     aggregate_status,
     score_entity,
 )
-from okf_index.trust import score_entity as legacy_score_entity  # noqa: E402
 
 NOW = datetime(2026, 6, 1, 12, 0, 0)
 
@@ -45,7 +43,7 @@ def _score(**overrides: object) -> TrustScore:
     return score_entity(**params)  # type: ignore[arg-type]
 
 
-class TrustV2CompatibilityTests(unittest.TestCase):
+class TrustV2Tests(unittest.TestCase):
     def test_weights_are_30_25_25_20(self) -> None:
         self.assertEqual(
             dict(WEIGHTS),
@@ -81,8 +79,7 @@ class TrustV2CompatibilityTests(unittest.TestCase):
         for score, label in expectations:
             self.assertEqual(_label_for(score), label, score)
 
-    def test_docs_okf_reexports_the_shared_function(self) -> None:
-        self.assertIs(legacy_score_entity, score_entity)
+    def test_pass_and_layer_cross_aggregate(self) -> None:
         self.assertEqual(aggregate_status(["PASS", "LAYER_CROSS"]), "PASS")
 
 

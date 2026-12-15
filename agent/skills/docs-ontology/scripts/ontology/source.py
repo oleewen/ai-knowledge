@@ -50,7 +50,7 @@ def _value(config: Any, *names: str) -> Optional[Any]:
 
 
 def resolve_source_config(config: Any) -> ResolvedSourceConfig:
-    """Resolve mapping, path, or docs-okf-like config without shell evaluation."""
+    """Resolve a mapping, path, or .docsconfig source without shell evaluation."""
     if isinstance(config, (str, Path)):
         path = Path(config).expanduser().resolve()
         repo_root = path.parent if path.is_file() else path

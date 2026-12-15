@@ -152,7 +152,7 @@ def _doc_root(config: Any) -> Optional[Path]:
 
 
 def database_path(config: Any) -> Path:
-    """Resolve the explicit shadow path or ``{DOC_DIR}/.knowledge-index/...``."""
+    """Resolve an explicit database path or ``{DOC_DIR}/.knowledge-index/...``."""
     values = _normalized_config(config)
     explicit = values.get("db_path") or values.get("database_path")
     if explicit:

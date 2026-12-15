@@ -1,7 +1,7 @@
 {
   "skill_name": "docs-ontology",
   "version": "0.2.0",
-  "description": "行为样本：schema 派生、Profile/SHACL 校验、严格 SQLite/FTS 图、实体/关系查询、trust 影子对照、SPARQL SP2 与 retirement 分流。",
+  "description": "行为样本：schema 派生、Profile/SHACL 校验、严格 SQLite/FTS 图、实体/关系查询、trust 计算与 SPARQL SP2 分流。",
   "evals": [
     {
       "id": "onto-trigger-001",
@@ -67,7 +67,7 @@
       "id": "onto-query-trigger-001",
       "category": "should-trigger",
       "prompt": "用 /docs-ontology 在隔离库构建严格四元组/FTS 图，搜索示例 API，查实体与两跳邻域，再跑关系路径、统计和只读 SPARQL，并说明 trust 对照要求。",
-      "expected_output": "docs-ontology 作为 graph/query/trust 新权威：用 knowledge_ontology.py 的 build/search/entity/neighbors/path/stats/sparql；默认库为主题库下属 `.knowledge-index/knowledge.sqlite3`，隔离时用 `--db-path`；trust 差异进影子对照且阻断退役。",
+      "expected_output": "docs-ontology 作为 graph/query/trust 唯一权威：用 knowledge_ontology.py 的 build/search/entity/neighbors/path/stats/sparql；默认库为主题库下属 `.knowledge-index/knowledge.sqlite3`，隔离时用 `--db-path`。",
       "files": [],
       "assertions": [
         {
@@ -85,17 +85,10 @@
           "priority": "P0"
         },
         {
-          "id": "trust-shadow-gate",
-          "name": "trust 影子门禁",
+          "id": "trust-contract",
+          "name": "trust 计算契约",
           "type": "must_include",
-          "check": "identity/relation/FTS/未 waiver trust 差异必须阻断 retirement；fixture 零阻断不等于全仓退役获批。",
-          "priority": "P0"
-        },
-        {
-          "id": "no-legacy-okf-routing",
-          "name": "不再分流 docs-okf",
-          "type": "must_not_conflict",
-          "check": "不得把 graph/query/trust 主请求转交 legacy docs-okf。",
+          "check": "必须按 identity/relations/references/freshness 四维公式报告 trust；不得引入旧索引分流。",
           "priority": "P0"
         }
       ]

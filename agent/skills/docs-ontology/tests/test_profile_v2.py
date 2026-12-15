@@ -11,20 +11,18 @@ SCRIPTS_DIR = TESTS_DIR.parent / "scripts"
 REPO_ROOT = Path(__file__).resolve().parents[4]
 for path in (
     str(REPO_ROOT / "agent/scripts/tools"),
-    str(REPO_ROOT / "agent/skills/docs-okf/scripts"),
     str(SCRIPTS_DIR),
     str(TESTS_DIR),
 ):
     if path not in sys.path:
         sys.path.insert(0, path)
 
-from knowledge_validation import frontmatter  # noqa: E402
+from knowledge_validation import document, frontmatter  # noqa: E402
 from knowledge_validation.ontology_profile import (  # noqa: E402
     OntologyProfile,
     parse_ontology_profile,
     render_ontology_profile,
 )
-import okf_lib  # noqa: E402
 
 
 def metadata(**overrides):
@@ -84,7 +82,7 @@ class ProfileV2Tests(unittest.TestCase):
     def test_z_timestamp_is_python39_compatible(self):
         profile = parse_ontology_profile(metadata(timestamp="2026-12-10T10:00:00Z"))
         self.assertEqual(profile.timestamp, "2026-12-10T10:00:00Z")
-        self.assertEqual(okf_lib.parse_iso8601(profile.timestamp).isoformat(), "2026-12-10T10:00:00+00:00")
+        self.assertEqual(document.parse_iso8601(profile.timestamp).isoformat(), "2026-12-10T10:00:00+00:00")
 
     def test_bsd_l1_l2_l3_pass(self):
         for hierarchy in ("BSD-L1", "BSD-L2", "BSD-L3"):
@@ -155,27 +153,6 @@ ontology:
         for block in bad_blocks:
             with self.subTest(block=block), self.assertRaises(ValueError):
                 frontmatter.parse(block)
-
-    def test_docs_okf_reader_flattens_profile_v2_for_legacy_consumers(self):
-        text = """---
-ontology:
-  id: APP-EXAMPLE/MS-EXAMPLE/API-EXAMPLE
-  type: API Endpoint
-  title: 示例接口
-  description: 已核实定义
-  tags: [application, API]
-  timestamp: "2026-12-10T10:00:00+08:00"
-  hierarchy: API
----
-# 示例接口
-"""
-        meta, body = okf_lib.parse_frontmatter(text)
-        self.assertEqual(meta["id"], "APP-EXAMPLE/MS-EXAMPLE/API-EXAMPLE")
-        self.assertEqual(meta["perspective"], "application")
-        self.assertEqual(meta["hierarchy"], "API")
-        self.assertEqual(meta["layer_scope"], "application")
-        self.assertEqual(meta["ontology"]["id"], meta["id"])
-        self.assertTrue(body.startswith("# 示例接口"))
 
     def test_naive_timestamp_fails(self):
         for value in ("2026-12-10T10:00:00", "2026-12-10"):

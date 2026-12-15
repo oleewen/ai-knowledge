@@ -10,12 +10,7 @@
 - 明确校验范围（单视角或全视角）；未指定即 `data`。
 - 明确命令族：`validate` 不读取 SQLite；`build` 原子重建 SQLite；`search/entity/neighbors/path/stats/sparql` 只读默认 `{DOC_DIR}/.knowledge-index/knowledge.sqlite3`。
 - SPARQL 必须先经 RDFLib parser/algebra 白名单校验，再执行本地只读 SP2；拒绝项不得进入 Dataset 求值。
-- `--db-path` 仅允许用于测试、影子对照或隔离验证；不得把临时路径当作正式契约。
-- 影子对照必须复制 fixture 到独立 old/new 临时仓库：legacy docs-okf 用临时固定库路径，docs-ontology 用临时 `--db-path`；不得写真实索引、`INDEX-GUIDE.md`、根 `AGENTS.md` 或 Markdown 事实源。
-- retirement 证据必须使用 fixture 固定 `now`；缺失即 `deterministic=false` / `retirement_ready=false` / `ok=false`。
-- FTS 必须调用实际 `search` 面，并在 query 前使用 `--`；覆盖多词 OR 语义与 `DESIGN.md` / `INDEX-GUIDE.md` 白名单。search 子进程失败即 blocking `fts`，报告 query/error，`retirement_ready=false` / `ok=false`；不得把两侧空命中当 PASS。
-- sections 用完整 fingerprint，coverage 用状态对象。
-- trust 先比较 legacy raw status/结果。兼容 waiver 只能由冻结 fixture 的 `trust_identity_waivers` 显式声明，并在报告列 name/old/new；不得静默归一化身份。
+- `--db-path` 仅允许用于测试或隔离验证；不得把临时路径当作正式契约。
 
 ## 必须停下
 
@@ -34,8 +29,6 @@
 | 仅未解析联邦/图节点 | 返回 `UNVERIFIED`（退出 `2`）；不得伪装本地实体 |
 | 要求补写 `INDEX-GUIDE.md` / 根 `AGENTS.md` | 停；`docs-ontology` 只报告，不补写；交对应文档技能 |
 | 要求 SPARQL 端点 / 更新 / Graph Store Protocol | 停；本入口只提供本地只读 SP2，不提供端点、更新或 GSP |
-| 影子对照出现 identity / relation / FTS / trust blocking 差异 | 停；不得宣称 docs-okf 可 retirement |
-| 影子对照写入真实导航、真实索引或源 fixture | 停；`ShadowReport.isolated=False`，保留现场并修复隔离 |
 
 ## 查询门禁
 
@@ -46,12 +39,6 @@
 - `sparql` 只允许 BGP、`SELECT` / `ASK` / `CONSTRUCT`、`GRAPH`、`ORDER` / `LIMIT`；`FILTER` / `OPTIONAL` / `UNION` / `MINUS` / `FROM` / `FROM NAMED` / 属性路径 / 聚合 / `SERVICE` / `UPDATE` / Graph Store Protocol / `OFFSET` / `BIND` / `DISTINCT` / `REDUCED` / `VALUES` / `ORDER EXPRESSION` / 子查询 `SUBQUERY` 必须在求值前（含加载数据库前）拒绝；`SUBQUERY` 属于已发布能力矩阵的 unsupported 项。
 - SPARQL 资源上限固定为 `max_rows=1000`、`max_scan=100000`、`timeout_seconds=5`；超限返回 `UNSUPPORTED`/退出 `3`，不得保留部分 rows 或 triples。
 - `--json` 顶层键固定：`status` / `command` / `query` / `results` / `coverage` / `errors`；列表必须确定性排序。非 JSON 的 `neighbors/path` 必须渲染结构化节点、边和路径约束；每条边还须渲染 provenance 来源 `path:line_start-line_end`，可获知时附 `source_id`、图与 origin。
-
-## 影子对照门禁
-
-- fixture old/new 仓库必须复制到独立临时根；比较结束不得留下或改写真实 `.knowledge-index`、`INDEX-GUIDE.md`、根 `AGENTS.md`。
-- 比较集合按实体身份、关系 `(source, verb, target)`、章节身份、FTS 路径命中与 trust-v2 结果归一化；顺序、正文措辞、error/coverage 差异只作审计。
-- `identity` / `relations` / `fts` / 未 waiver `trust` 任一差异即 `blocking_count > 0`，阻断 retirement。冻结 fixture 的 unwaived `blocking_count` 必须为 `0`，且 raw trust 差异必须出现在 `raw_blocking_categories` 与 `waivers`。
 
 ## 写后
 

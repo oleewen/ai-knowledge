@@ -18,19 +18,19 @@ for path in (str(SCRIPTS_DIR), str(REPO_ROOT / "agent/scripts/tools")):
 from ontology import pipeline  # noqa: E402
 from ontology.schema import load_schema  # noqa: E402
 
-FIXTURE = TESTS_DIR / "fixtures/shadow/business-relations"
+FIXTURE = TESTS_DIR / "fixtures/business-relations"
 SCHEMA_PATH = REPO_ROOT / "agent/ontology/schema.json"
 
 SECOND_DOMAIN = """---
 ontology:
-  id: BD-SHADOW-02
+  id: BD-FIXTURE-02
   type: Business Domain
-  title: Second Shadow Domain
+  title: Second Fixture Domain
   description: Business domain without the required children edge.
   timestamp: "2026-12-01T00:00:00+08:00"
   hierarchy: BD
 ---
-# Second Shadow Domain
+# Second Fixture Domain
 
 Body.
 
@@ -58,7 +58,7 @@ class BuildPerspectiveTests(unittest.TestCase):
     def _fixture_with_violation(self, temp: Path) -> Path:
         root = temp / "fixture"
         shutil.copytree(FIXTURE, root)
-        (root / "docs/knowledge/business/BD-SHADOW-02.md").write_text(SECOND_DOMAIN, encoding="utf-8")
+        (root / "docs/knowledge/business/BD-FIXTURE-02.md").write_text(SECOND_DOMAIN, encoding="utf-8")
         return root
 
     def test_build_rejects_a_perspective_slice_the_single_slice_validate_passes(self):

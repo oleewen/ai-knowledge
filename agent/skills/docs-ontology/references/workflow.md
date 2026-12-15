@@ -1,6 +1,6 @@
 # docs-ontology 主线
 
-轻流程：参数收口后执行 `generate` / `validate` / `build`，再按需只读查询；失败即停。无单元循环、无 grilling、无强制 `C/M/G/S/F`。严格 ontology 校验、构建与查询的新权威是本技能；docs-okf 在兼容窗口内保持 legacy/reference。
+轻流程：参数收口后执行 `generate` / `validate` / `build`，再按需只读查询；失败即停。无单元循环、无 grilling、无强制 `C/M/G/S/F`。严格 ontology 校验、构建与查询的唯一权威是本技能。
 
 ## 输入
 
@@ -104,7 +104,7 @@ python3 agent/skills/docs-ontology/scripts/knowledge_ontology.py stats --json
 python3 agent/skills/docs-ontology/scripts/knowledge_ontology.py sparql --query "SELECT ?s WHERE { GRAPH ?g { ?s ?p ?o } } LIMIT 10" --json
 ```
 
-- 默认库：`{DOC_DIR}/.knowledge-index/knowledge.sqlite3`；`--db-path` 仅用于测试、影子对照或隔离验证。
+- 默认库：`{DOC_DIR}/.knowledge-index/knowledge.sqlite3`；`--db-path` 仅用于测试或隔离验证。
 - `search` 只检索 FTS 白名单 `knowledge/**/*.md`、`DESIGN.md`、`INDEX-GUIDE.md`，使用 FTS5 trigram 与 BM25；不得用 `LIKE` 静默回退。
 - `entity` 身份顺序固定：`node_key` → `id` → 兼容模式 `id`。多候选 `AMBIGUOUS`，零候选 `NOT_FOUND`，只有未解析图/联邦节点时 `UNVERIFIED`；`--no-legacy-compatibility` 可关闭短 ID 查询。
 - `neighbors` 深度 `1..3`、方向 `in/out/both`；`path` 仅正向显式边、最大深度 `1..3`；两者均去重并防环。
@@ -115,30 +115,6 @@ python3 agent/skills/docs-ontology/scripts/knowledge_ontology.py sparql --query 
 - 非正 `limit` 是用法错误：直接查询抛 `ValueError`，CLI 返回 `UNSUPPORTED` 与退出码 `3`，并保留已解析的 query 字段。
 - `--json` 顶层键固定为 `status`、`command`、`query`、`results`、`coverage`、`errors`；实体/命中项包含路径、标题路径、行范围、`id`、trust 与可获知 provenance。实体与命中项的 `trust` 必须携带共享 `ai-knowledge/trust-v2` 结果字段 `score`、`label`、`basis`、`formula`、`official_trust_tier`；`trust.status` 仍是查询状态与退出码的唯一判定依据，不得被分数覆盖。非 JSON 模式渲染结构化摘要，`neighbors/path` 不省略节点、边与路径约束；边 provenance 至少展开到 `path:line_start-line_end`；SPARQL 结果按类型输出 rows、boolean 或 triples。
 - `docs-ontology` 不补写 `INDEX-GUIDE.md` 或根 `AGENTS.md`；索引仅作派生定位，事实必须回读 Markdown。
-
-## 兼容窗口：隔离影子对照
-
-`scripts/ontology/shadow.py` 接收 `old_repo`、`new_repo` 与 fixture 列表，将每个 fixture 复制到独立 old/new 临时仓库后分别运行 legacy docs-okf 与 docs-ontology。清理与结果口径：
-
-- legacy docs-okf 使用临时仓库内固定 `{DOC_DIR}/.knowledge-index/knowledge.sqlite3`；docs-ontology 使用临时仓库内 `--db-path`。
-- FTS 必须调用两引擎实际 `search` 面；不得自写 phrase-only oracle。查询前固定加 `--`，避免 `-` 开头查询被当作 CLI 选项。比较实际路径命中，保留 docs-okf 的“短语 OR 单词”语义和 docs-ontology 的 `knowledge/**` + `DESIGN.md` + `INDEX-GUIDE.md` 白名单差异。
-- 任一 search 子进程失败都必须 fail closed：写入 blocking `fts` 差异与 `search_errors`，并令 `retirement_ready=false` / `ok=false`；两侧同为空集不得视为匹配。
-- sections 比较实际 `(path, title_path, line_start, line_end, source_hash)`；coverage 比较状态对象（build/database/entities/relations/sections/fts/errors），不比较计数替代物。
-- trust-v2 先比较两引擎原始 status/结果。默认 raw trust 差异为 blocking；若冻结 fixture 需兼容 waiver，必须在 `shadow.json` 声明 `trust_identity_waivers`，并在报告 `waivers` 与 raw/unwaived 计数中显式呈现。禁止隐式改写 legacy identity。
-- fixture 必须提供固定 `now`。缺失时报告 `deterministic=false`、`retirement_ready=false`、`ok=false`；不得用运行时钟生成 retirement 证据。
-- `identity`、`relations`、`fts`、未 waiver 的 `trust` 差异为 blocking；sections、errors、coverage 与已声明 waiver 保留审计。raw blocking 与 unwaived blocking 均须输出。
-- 原 fixture 与临时副本的 `INDEX-GUIDE.md` / `AGENTS.md` 均须保持哈希不变；任何 navigation/source write 使 `ShadowReport.isolated=False`。
-- `retirement_ready` 只在 `deterministic`、`isolated`、无 search 失败且未 waiver 的 `blocking_count=0` 同时成立时为 true；冻结 fixture 的 unwaived `blocking_count` 必须为 `0`，才能进入下一阶段；cutover 仍需独立计划与 consumer closure 证据。
-
-```python
-from ontology.shadow import ShadowFixture, compare_engines
-report = compare_engines(
-    old_repo=".",
-    new_repo=".",
-    fixtures=[ShadowFixture("frozen", fixture_repo, fixture_repo)],
-)
-assert report.ok and report.blocking_count == 0
-```
 
 ## 3. 状态与退出码
 

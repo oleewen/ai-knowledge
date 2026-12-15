@@ -70,7 +70,7 @@ def build_parser() -> argparse.ArgumentParser:
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument("--docs-dir", help="单库 DOC_DIR；缺省使用当前仓库四层")
     common.add_argument("--schema", default=None, help="schema.json 路径")
-    common.add_argument("--db-path", default=None, help="测试/影子隔离数据库路径；默认 {DOC_DIR}/.knowledge-index/knowledge.sqlite3")
+    common.add_argument("--db-path", default=None, help="测试/隔离数据库路径；默认 {DOC_DIR}/.knowledge-index/knowledge.sqlite3")
     common.add_argument(
         "--scope",
         choices=("meta", "domain", "asserted", "instance", "inferred", "federation", "all"),

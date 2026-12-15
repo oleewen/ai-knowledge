@@ -1,4 +1,4 @@
-"""Checked-in acceptance matrix and retirement-gate contract tests."""
+"""Checked-in docs-ontology acceptance matrix tests."""
 from __future__ import annotations
 
 import json
@@ -21,24 +21,9 @@ SKILL = SKILL_DIR / "SKILL.md"
 CLI = SCRIPTS_DIR / "knowledge_ontology.py"
 
 GENERATED_ROOT = REPO_ROOT / "agent/semantics/schema/ontology"
-RETIREMENT_EVIDENCE = TESTS_DIR / "fixtures/retirement/evidence.json"
-RETIREMENT_SCHEMA = TESTS_DIR / "fixtures/retirement/evidence.schema.json"
-CONSUMER_ROOTS = (
-    "zto-docs",
-    "policy-charge-docs",
-    "policy-docs",
-    "policy-rebate-docs",
-    "policy-rebate-estimate",
-    "policy-spec",
-    "policy-vas",
-    "policy-vas-docs",
-)
-
 for path in (str(SCRIPTS_DIR), str(REPO_ROOT / "agent/scripts/tools"), str(TESTS_DIR)):
     if path not in sys.path:
         sys.path.insert(0, path)
-
-from support import assert_json_schema  # noqa: E402
 
 COMMANDS = ("schema", "build", "validate", "search", "entity", "neighbors", "path", "stats", "sparql")
 STATUS_EXIT_CODES = {
@@ -68,8 +53,6 @@ REQUIRED_CASES = {
     "ONT-SPARQL": ("PASS", 0),
     "ONT-SPARQL-UNSUPPORTED": ("UNSUPPORTED", 3),
     "ONT-MISSING-DEPS": ("NOT_RUN", 2),
-    "ONT-SHADOW": ("OK", 0),
-    "ONT-RETIREMENT": ("BLOCKED", 0),
 }
 
 
@@ -237,70 +220,6 @@ class AcceptanceMatrixTests(unittest.TestCase):
 
         self.assertEqual(_source_guard_state(), before)
 
-    def test_shadow_zero_blocking_differences_is_required(self) -> None:
-        from ontology.shadow import ShadowDifference, ShadowFixture, ShadowReport, compare_engines
-
-        fixture = TESTS_DIR / "fixtures/shadow/base"
-        report = compare_engines(
-            REPO_ROOT,
-            REPO_ROOT,
-            [ShadowFixture("acceptance", fixture, fixture)],
-        )
-        self.assertTrue(report.deterministic)
-        self.assertTrue(report.retirement_ready)
-        self.assertEqual(report.blocking_count, 0)
-        self.assertTrue(report.ok)
-
-        blocked = ShadowReport(
-            fixtures=("acceptance",),
-            differences=(ShadowDifference("identity", ("old",), ("new",), "identity mismatch"),),
-            old_errors=(),
-            new_errors=(),
-            old_coverage={},
-            new_coverage={},
-            isolated=True,
-            deterministic=True,
-            retirement_ready=True,
-        )
-        self.assertFalse(blocked.ok)
-        self.assertEqual(blocked.blocking_categories, frozenset({"identity"}))
-
-        acceptance = _acceptance_text()
-        for required in ("blocking_count=0", "retirement_ready=true", "deterministic=true", "ok=true"):
-            self.assertIn(required, acceptance)
-
-    def test_retirement_stays_blocked_without_consumer_closure(self) -> None:
-        evidence = json.loads(RETIREMENT_EVIDENCE.read_text(encoding="utf-8"))
-        schema = json.loads(RETIREMENT_SCHEMA.read_text(encoding="utf-8"))
-        assert_json_schema(evidence, schema, schema)
-
-        self.assertEqual(evidence["decision"], "BLOCKED")
-        self.assertFalse(evidence["phase_5_deletion_authorized"])
-        consumer = evidence["consumer_todos"]
-        self.assertEqual(consumer["gate"], "blocked_by_consumer_todos")
-        self.assertEqual(consumer["status"], "BLOCKED")
-        self.assertEqual(consumer["closure_evidence"], [])
-        repositories = consumer["repositories"]
-        self.assertEqual(len(repositories), 8)
-        self.assertEqual({item["root"] for item in repositories}, set(CONSUMER_ROOTS))
-        for item in repositories:
-            self.assertEqual(item["status"], "BLOCKED")
-            self.assertEqual(item["contains"], "未授权执行")
-            self.assertEqual(item["closure_evidence"], [])
-
-        shadow = evidence["shadow"]
-        self.assertEqual(shadow["gate"], "shadow_blocking_differences")
-        self.assertEqual(shadow["status"], "BLOCKED")
-        self.assertIsNone(shadow["full_repository_report"])
-        self.assertFalse(shadow["approved"])
-        self.assertEqual(shadow["closure_evidence"], [])
-
-        acceptance = _acceptance_text()
-        self.assertIn("phase-5-deletion: NOT_AUTHORIZED", acceptance)
-        self.assertIn("完成退役", acceptance)
-        self.assertIn("fixtures/retirement/evidence.json", acceptance)
-        self.assertTrue((REPO_ROOT / "agent/skills/docs-okf/SKILL.md").is_file())
-        self.assertIn("<!-- docs-okf:agents:begin -->", (REPO_ROOT / "AGENTS.md").read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

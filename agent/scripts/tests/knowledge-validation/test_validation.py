@@ -330,13 +330,6 @@ class ValidationTests(unittest.TestCase):
         self.put('knowledge/business/VC-A/VC-A.md',entity().replace('hierarchy: VC','hierarchy: [VC]'))
         self.assertTrue(self.has(self.run_cli(),'structure','FAIL'))
 
-    def test_legacy_okf_entry_runs_shared_checks(self):
-        (self.doc/'agents').symlink_to(ROOT/'agent',target_is_directory=True)
-        self.put('knowledge/business/VC-A/VC-A.md',entity().replace('type: Value Chain','type: typo'))
-        result=subprocess.run([BASH,str(ROOT/'agent/skills/docs-okf/scripts/okf-validate.sh'),'--knowledge','custom/docs/knowledge'],cwd=self.repo,text=True,capture_output=True)
-        self.assertNotEqual(result.returncode,0,result.stdout)
-        self.assertIn('structure.profile',result.stdout+result.stderr)
-
     def test_null_tags_keeps_structured_failure(self):
         self.put('knowledge/business/VC-A/VC-A.md',entity().replace('tags: [business, VC]','tags: null'))
         self.assertTrue(self.has(self.run_cli(),'structure','FAIL'))
@@ -610,16 +603,6 @@ Test.
         (self.repo/'README.md').write_text('# Root\n')
         self.put('README.md','# Docs\n[Root](../../README.md#root)\n')
         self.assertFalse(self.has(self.run_cli(),'references','FAIL'))
-
-    def test_meta_refresh_requires_context_before_writing(self):
-        self.config('meta'); self.valid()
-        (self.doc/'agents').symlink_to(ROOT/'agent',target_is_directory=True)
-        before={str(p):p.read_bytes() for p in self.doc.rglob('*.md')}
-        result=subprocess.run([BASH,str(ROOT/'agent/skills/docs-okf/scripts/okf-refresh.sh'),'--docs-dir','custom/docs'],cwd=self.repo,text=True,capture_output=True)
-        self.assertNotEqual(result.returncode,0)
-        self.assertEqual(before,{str(p):p.read_bytes() for p in self.doc.rglob('*.md')})
-        self.assertFalse((self.doc/'index.md').exists())
-        self.assertFalse((self.doc/'viz.html').exists())
 
     def test_calendar_timestamp_invalid(self):
         self.put('knowledge/business/VC-A/VC-A.md',entity().replace('2026-11-07','2026-99-99'))

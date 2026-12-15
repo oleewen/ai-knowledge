@@ -20,8 +20,6 @@ SUITE_REGISTRY=(
   'knowledge-validation|agent/scripts/tests/knowledge-validation/run.sh|quick'
   'federation-write|agent/scripts/tests/federation-write/run.sh|quick'
   'docs-link|cases:agent/skills/docs-link|quick'
-  'okf|agent/scripts/tests/okf/run.sh|quick'
-  'docs-okf|okf-tests:agent/skills/docs-okf|quick'
   'docs-ontology|unittest:agent/skills/docs-ontology|quick'
   'agent-install|cases:agent/skills/agent-install|quick'
   'bootstrap|agent/scripts/tests/bootstrap/run.sh|quick'
@@ -133,34 +131,6 @@ run_suite() {
         trap 'rm -rf "$TEST_TMP"' EXIT
         export HYPOTHESIS_STORAGE_DIRECTORY="$TEST_TMP/hypothesis"
         python3 -B -m pytest -p no:cacheprovider "$pytest_dir"
-      )
-      return
-    fi
-    if [[ "$runner_rel" == okf-tests:* ]]; then
-      local okf_skill="$META_ROOT/${runner_rel#okf-tests:}"
-      local okf_tests="$okf_skill/tests"
-      local okf_cases="$okf_tests/cases"
-      [[ -d "$okf_cases" ]] || test_fail "未找到 docs-okf cases: $okf_cases"
-      printf '\n'
-      printf '########## suite: %s ##########\n' "$name"
-      (
-        local bash5 case_file
-        bash5="$(test_bash5_command)"
-        export BASH="$bash5"
-        export PYTHONDONTWRITEBYTECODE=1
-        shopt -s nullglob
-        local -a cases=( "$okf_cases"/*.sh )
-        shopt -u nullglob
-        ((${#cases[@]})) || test_fail "docs-okf cases 为空: $okf_cases"
-        local IFS=$'\n'
-        local -a sorted=( $(printf '%s\n' "${cases[@]}" | sort) )
-        unset IFS
-        for case_file in "${sorted[@]}"; do
-          printf '>>> %s\n' "$(basename "$case_file")"
-          "$bash5" "$case_file"
-        done
-        python3 -B -m unittest discover -s "$okf_tests" -v
-        echo "[OK] docs-okf tests passed"
       )
       return
     fi
