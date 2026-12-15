@@ -66,7 +66,7 @@ PKG
 
 ## 子目录
 
-* [specs](specs/index.md)
+* [specs](specs/FUNCTION-EXAMPLE-1-exampleapp-examplems.md)
 
 ## 目录文件
 
@@ -96,6 +96,20 @@ tags: [example]
 ---
 <!-- markdownlint-disable-next-line MD025 -->
 # 示例 PRD
+
+结构示例。
+PKG
+  cat <<'PKG' | write_file "$root" 'requirements/REQUIREMENT-EXAMPLE/MVP-Phase-1/specs/FUNCTION-EXAMPLE-1-exampleapp-examplems.md'
+---
+type: FUNCTION
+title: 示例功能规约
+id: "FUNCTION-EXAMPLE-1-exampleapp-examplems"
+parent: "ASD-EXAMPLE-1"
+status: draft
+tags: [example]
+---
+<!-- markdownlint-disable-next-line MD025 -->
+# 示例功能规约
 
 结构示例。
 PKG
@@ -166,6 +180,20 @@ tags: [vas]
 
 真实业务正文。
 PKG
+cat <<'PKG' | write_file "$DOCS" "$REAL_REL/MVP-Phase-1/specs/FUNCTION-260902-增值计费-1-收单.md"
+---
+type: FUNCTION
+title: 真实功能规约
+id: "FUNCTION-260902-增值计费-1-收单"
+parent: "ASD-260902-增值计费-1-收单"
+status: draft
+tags: [vas]
+---
+<!-- markdownlint-disable-next-line MD025 -->
+# 真实功能规约
+
+真实业务正文。
+PKG
 cat <<'PKG' | write_file "$DOCS" "$REAL_REL/MVP-Phase-1/ASD-260902-增值计费-1-收单.md"
 ---
 type: ASD
@@ -194,9 +222,10 @@ run_upgrade --dry-run
 assert_contains '== 需求包样例对齐 (2) ==' "$OUT"
 assert_contains 'application-slots/application-demo/requirements/REQUIREMENT-EXAMPLE/index.md => requirements/REQUIREMENT-260902-增值计费/index.md' "$OUT"
 assert_contains 'application-slots/application-demo/requirements/REQUIREMENT-EXAMPLE/MVP-Phase-1/index.md => requirements/REQUIREMENT-260902-增值计费/MVP-Phase-1/index.md' "$OUT"
-assert_contains '== 需求包样例已合规 (3) ==' "$OUT"
+assert_contains '== 需求包样例已合规 (4) ==' "$OUT"
 assert_contains 'application-slots/application-demo/requirements/REQUIREMENT-EXAMPLE/MVP-Phase-1/ASD-EXAMPLE-1.md => requirements/REQUIREMENT-260902-增值计费/MVP-Phase-1/ASD-260902-增值计费-1-收单.md' "$OUT"
 assert_contains 'requirements/REQUIREMENT-EXAMPLE/README.md (同类需求包实例已存在: requirements/REQUIREMENT-260902-增值计费)' "$OUT"
+assert_contains 'MVP-Phase-1/specs/FUNCTION-EXAMPLE-1-exampleapp-examplems.md' "$OUT"
 assert_not_contains '== 新增骨架 (1) ==' "$OUT"
 cmp "$DOCS/$REAL_REL/index.md" "$TMP_DIR/real-before"
 

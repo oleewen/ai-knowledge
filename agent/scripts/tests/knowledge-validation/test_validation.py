@@ -42,6 +42,30 @@ Test.
 '''
 
 
+def v2_entity(id, hierarchy, perspective, layer, relations=''):
+    types = {'APP': 'Application', 'MS': 'Microservice', 'API': 'API Endpoint'}
+    return f'''---
+ontology:
+  version: 1
+  id: "{id}"
+  type: "{types[hierarchy]}"
+  title: Example
+  description: Test entity
+  tags: [{perspective}, {hierarchy}]
+  timestamp: "2026-11-07T00:00:00+08:00"
+  hierarchy: {hierarchy}
+---
+<!-- markdownlint-disable-next-line MD025 -->
+# Example
+
+## 关系
+{relations}
+## 跨视角
+## 详细说明
+Test.
+'''
+
+
 class ValidationTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(prefix='knowledge-validation-')
@@ -79,6 +103,19 @@ class ValidationTests(unittest.TestCase):
 
     def valid(self):
         return self.put('knowledge/business/VC-A/VC-A.md', entity())
+
+    def test_rule_baseline_uses_schema_ssot(self):
+        self.valid()
+        data = self.run_cli()
+        files = set(data['context']['rules']['files'])
+        schema = str((ROOT/'agent/semantics/ontology/schema.json').resolve())
+        self.assertIn(schema, files)
+        for old in (
+            ROOT/'agent/semantics/governance/governance.md',
+            ROOT/'agent/semantics/schema/relations.md',
+            ROOT/'agent/semantics/schema/perspective-meta.md',
+        ):
+            self.assertNotIn(str(old.resolve()), files)
 
     def test_arbitrary_doc_dir_and_read_only_snapshot(self):
         path = self.valid()
@@ -229,16 +266,69 @@ class ValidationTests(unittest.TestCase):
         self.put('knowledge/business/VC-A/CAP/CAP-A.md',entity('CAP-A','CAP',relations='- implements_to:\n  - VC-A\n  - VC-B'))
         self.assertTrue(self.has(self.run_cli(),'relations','FAIL','cardinality'))
 
+    def test_v2_profile_full_id_and_path_round_trip(self):
+        self.config('system')
+        self.put('knowledge/application/SYS-A/APP-A/APP-A.md', v2_entity('APP-A', 'APP', 'application', 'system'))
+        self.put(
+            'knowledge/application/SYS-A/APP-A/MS-A/MS-A.md',
+            v2_entity('APP-A/MS-A', 'MS', 'application', 'system', '- implements_to: APP-A'),
+        )
+        data = self.run_cli()
+        identities = {(row['id'], row['status']) for row in data['context']['identities']}
+        self.assertIn(('APP-A', 'PASS'), identities)
+        self.assertIn(('APP-A/MS-A', 'PASS'), identities)
+        layout_pass = [
+            item for item in data['checks']
+            if item['domain'] == 'structure' and item['status'] == 'PASS'
+            and item['rule'] == 'structure.layout'
+        ]
+        self.assertEqual(len(layout_pass), 2, layout_pass)
+        self.assertFalse(self.has(data, 'structure', 'FAIL', 'structure.layout'))
+
+    def test_v2_unknown_host_is_unverified(self):
+        self.config('system')
+        self.put(
+            'knowledge/application/SYS-MISSING/APP-MISSING/MS-A/MS-A.md',
+            v2_entity('APP-MISSING/MS-A', 'MS', 'application', 'system', '- implements_to: APP-MISSING'),
+        )
+        data = self.run_cli()
+        self.assertTrue(self.has(data, 'identity', 'UNVERIFIED'))
+        self.assertFalse(self.has(data, 'identity', 'FAIL'))
+
+    def test_legacy_z_timestamp_keeps_frozen_v1_semantics(self):
+        """flat v1 R9 is frozen at +08:00; Z must not silently pass."""
+        self.valid()
+        path = self.doc / 'knowledge/business/VC-A/VC-A.md'
+        path.write_text(path.read_text().replace(
+            '2026-11-07T00:00:00+08:00', '2026-11-07T00:00:00Z'
+        ))
+        data = self.run_cli()
+        self.assertTrue(self.has(data, 'structure', 'FAIL', 'structure.profile'))
+
+    def test_v2_z_timestamp_follows_schema_timezone_forms(self):
+        self.config('system')
+        self.put(
+            'knowledge/application/SYS-A/APP-A/APP-A.md',
+            v2_entity('APP-A', 'APP', 'application', 'system').replace(
+                '2026-11-07T00:00:00+08:00', '2026-11-07T00:00:00Z'
+            ),
+        )
+        data = self.run_cli()
+        self.assertFalse(self.has(data, 'structure', 'FAIL', 'structure.profile'))
+
+    def test_v2_nested_id_is_forbidden(self):
+        self.config('system')
+        self.put(
+            'knowledge/application/SYS-A/APP-A/APP-A.md',
+            v2_entity('APP-A', 'APP', 'application', 'system').replace(
+                '  hierarchy: APP\n', '  hierarchy: APP\n  id: APP-A\n'
+            ),
+        )
+        self.assertTrue(self.has(self.run_cli(), 'structure', 'FAIL'))
+
     def test_bad_frontmatter_type_does_not_crash(self):
         self.put('knowledge/business/VC-A/VC-A.md',entity().replace('hierarchy: VC','hierarchy: [VC]'))
         self.assertTrue(self.has(self.run_cli(),'structure','FAIL'))
-
-    def test_legacy_okf_entry_runs_shared_checks(self):
-        (self.doc/'agents').symlink_to(ROOT/'agent',target_is_directory=True)
-        self.put('knowledge/business/VC-A/VC-A.md',entity().replace('type: Value Chain','type: typo'))
-        result=subprocess.run([BASH,str(ROOT/'agent/skills/docs-okf/scripts/okf-validate.sh'),'--knowledge','custom/docs/knowledge'],cwd=self.repo,text=True,capture_output=True)
-        self.assertNotEqual(result.returncode,0,result.stdout)
-        self.assertIn('structure.profile',result.stdout+result.stderr)
 
     def test_null_tags_keeps_structured_failure(self):
         self.put('knowledge/business/VC-A/VC-A.md',entity().replace('tags: [business, VC]','tags: null'))
@@ -513,16 +603,6 @@ Test.
         (self.repo/'README.md').write_text('# Root\n')
         self.put('README.md','# Docs\n[Root](../../README.md#root)\n')
         self.assertFalse(self.has(self.run_cli(),'references','FAIL'))
-
-    def test_meta_refresh_requires_context_before_writing(self):
-        self.config('meta'); self.valid()
-        (self.doc/'agents').symlink_to(ROOT/'agent',target_is_directory=True)
-        before={str(p):p.read_bytes() for p in self.doc.rglob('*.md')}
-        result=subprocess.run([BASH,str(ROOT/'agent/skills/docs-okf/scripts/okf-refresh.sh'),'--docs-dir','custom/docs'],cwd=self.repo,text=True,capture_output=True)
-        self.assertNotEqual(result.returncode,0)
-        self.assertEqual(before,{str(p):p.read_bytes() for p in self.doc.rglob('*.md')})
-        self.assertFalse((self.doc/'index.md').exists())
-        self.assertFalse((self.doc/'viz.html').exists())
 
     def test_calendar_timestamp_invalid(self):
         self.put('knowledge/business/VC-A/VC-A.md',entity().replace('2026-11-07','2026-99-99'))

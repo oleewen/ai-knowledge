@@ -86,6 +86,25 @@ knowledge/
 - [应用](knowledge/application/README.md)
 - [数据](knowledge/data/README.md)
 - [技术](knowledge/technical/README.md)
+
+### 实体索引
+
+| id | 名称 |
+| --- | --- |
+| [AB-EXAMPLE](knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BC-EXAMPLE/AGG-EXAMPLE/AB-EXAMPLE.md) | 示例能力 |
+| [AGG-EXAMPLE](knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BC-EXAMPLE/AGG-EXAMPLE/AGG-EXAMPLE.md) | 示例聚合 |
+| [APP-EXAMPLE](knowledge/application/SYS-EXAMPLE/APP-EXAMPLE/APP-EXAMPLE.md) | 示例应用 |
+| [APP-EXAMPLE/MS-EXAMPLE](knowledge/application/SYS-EXAMPLE/APP-EXAMPLE/MS-EXAMPLE/MS-EXAMPLE.md) | 示例微服务 |
+| [BC-EXAMPLE](knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BC-EXAMPLE/BC-EXAMPLE.md) | 示例限界上下文 |
+| [BR-EXAMPLE](knowledge/product/PD-EXAMPLE/PM-EXAMPLE/FT-EXAMPLE/FR-EXAMPLE/BR-EXAMPLE.md) | 示例规则 |
+| [BSD-EXAMPLE-L3](knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BSD-EXAMPLE-L3.md) | 示例三级业务子域 |
+| [DS-EXAMPLE](knowledge/data/MDG-EXAMPLE/DS-EXAMPLE/DS-EXAMPLE.md) | 示例数据源 |
+| [ENT-EXAMPLE](knowledge/data/MDG-EXAMPLE/DS-EXAMPLE/ENT-EXAMPLE.md) | 示例实体 |
+| [FR-EXAMPLE](knowledge/product/PD-EXAMPLE/PM-EXAMPLE/FT-EXAMPLE/FR-EXAMPLE/FR-EXAMPLE.md) | 示例功能需求 |
+| [FT-EXAMPLE](knowledge/product/PD-EXAMPLE/PM-EXAMPLE/FT-EXAMPLE/FT-EXAMPLE.md) | 示例功能 |
+| [PM-EXAMPLE](knowledge/product/PD-EXAMPLE/PM-EXAMPLE/PM-EXAMPLE.md) | 示例产品模块 |
+| [SYS-EXAMPLE](knowledge/application/SYS-EXAMPLE/SYS-EXAMPLE.md) | 示例系统 |
+| [UC-EXAMPLE](knowledge/product/PD-EXAMPLE/PM-EXAMPLE/FT-EXAMPLE/FR-EXAMPLE/UC-EXAMPLE.md) | 示例用例 |
 <!-- docs-build:entity-index:end -->
 
 ### 3.3 维护边界

@@ -1,13 +1,13 @@
 ---
-type: Entity
-title: 示例实体
-description: 数据实体，表或集合。
-tags: [data, ENT]
-timestamp: "2026-06-21T00:00:00+08:00"
-id: ENT-EXAMPLE
-perspective: data
-hierarchy: ENT
-layer_scope: system
+ontology:
+  version: 1
+  id: "ENT-EXAMPLE"
+  type: "Entity"
+  title: "示例实体"
+  description: "数据实体，表或集合。"
+  tags: ["data", "ENT"]
+  timestamp: "2026-06-21T00:00:00+08:00"
+  hierarchy: "ENT"
 ---
 <!-- markdownlint-disable-next-line MD025 -->
 # 示例实体

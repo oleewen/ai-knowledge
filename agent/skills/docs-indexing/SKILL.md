@@ -3,7 +3,7 @@ name: docs-indexing
 description: >
   创建或更新 INDEX-GUIDE.md 文档地图；按知识库目录职责选择 index-guide-templates 模板。
   触发：/docs-indexing、建索引、更新索引指南或仓库 Onboarding 地图。
-  分流：实体提取及实体导航 → docs-build；OKF 治理 frontmatter/校验 → docs-okf。
+  分流：实体提取及实体导航 → docs-build；严格 ontology 校验与查询 → docs-ontology。
   约束：参数向导；写前意图澄清；完成锚点仅在指南成功后显式写入。
 ---
 
@@ -16,8 +16,8 @@ description: >
 | 负责 | 不负责 |
 | --- | --- |
 | 全量/增量更新 `INDEX-GUIDE.md` 与文内完成锚点 | 实体提取与 `docs-build` 视角导航（→ docs-build） |
-| 候选枚举脚本辅助；Agent 读证与写正文 | OKF 治理 frontmatter/校验（→ docs-okf） |
-| 原样保留 `okf:begin/end` 佐证块与 `docs-build:entity-index` 块 | 自动改写实体、overview、SDD、README、AGENTS；`okf` 块属 docs-okf |
+| 候选枚举脚本辅助；Agent 读证与写正文 | 严格 ontology 校验与查询（→ docs-ontology） |
+| 原样保留 `docs-build:entity-index` 块 | 自动改写实体、overview、SDD、README、AGENTS |
 
 `scripts/indexing.sh` 只枚举候选与统计，不读正文、不算 Git 增量集合。不生成独立 `INDEXING-LOG.md` 或 `changelogs/`。
 

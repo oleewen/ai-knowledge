@@ -1,28 +1,55 @@
 #!/usr/bin/env bash
-# 独立可组合入口：docs-ontology 全视角 SHACL 校验。
-# 逐视角 generate+validate，最后恢复全量 shapes.ttl（规范 TBox）。
-# 轻量封装：不 source lib/bash.sh（避免 Bash 5+ 硬门；仅需 Python 3 + pyshacl/rdflib）。
+# 独立可组合入口：docs-ontology 直接校验（Markdown + schema.json）与派生 TBox 刷新。
+# 校验器不信任持久化 SQLite；构建数据库只作为通过后的显式动作。
 set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/../../.." && pwd)"
 PY="${KNOWLEDGE_PYTHON:-python3}"
-SKILL="$SCRIPT_DIR/../../skills/docs-ontology/scripts"
+SKILL="$REPO_ROOT/agent/skills/docs-ontology/scripts"
 GEN="$SKILL/generate.py"
 VAL="$SKILL/validate.py"
+
 if [ ! -f "$GEN" ] || [ ! -f "$VAL" ]; then
   echo "[NOT_RUN] docs-ontology: scripts 不存在" >&2
   exit 2
 fi
-if ! "$PY" -c "import pyshacl, rdflib" >/dev/null 2>&1; then
-  echo "[NOT_RUN] docs-ontology: pyshacl/rdflib 未安装（见 docs-ontology/scripts/requirements.txt）" >&2
+
+if ! "$PY" -B -c "import rdflib, pyshacl, owlrl, pyparsing, yaml" >/dev/null 2>&1; then
+  if [ -n "${DOCS_ONTOLOGY_JSON:-}" ]; then
+    printf '%s\n' '{"status":"NOT_RUN","exit_code":2,"error_code":"DEPENDENCY_MISSING"}'
+  else
+    echo "[NOT_RUN] docs-ontology: rdflib/pyshacl/owlrl/pyparsing/PyYAML 未安装（见 docs-ontology/scripts/requirements.txt）" >&2
+  fi
   exit 2
 fi
-STATUS=0
-for P in business product application technical data; do
-  "$PY" -B "$GEN" --perspective "$P" >/dev/null
-  if ! "$PY" -B "$VAL" --perspective "$P"; then
-    STATUS=1
-  fi
-done
-# 恢复全量规范 TBox
+
 "$PY" -B "$GEN" >/dev/null
-exit "$STATUS"
+
+# 聚合优先级：用法/配置/环境错误 3 最高，其次 FAIL 1，再次 UNVERIFIED/NOT_RUN 2。
+# 之前的 max 聚合会让 FAIL + UNVERIFIED 退化为 2，掩盖失败。
+SEEN_USAGE=0
+SEEN_FAIL=0
+SEEN_UNVERIFIED=0
+for P in business product application data technical; do
+  set +e
+  "$PY" -B "$VAL" --perspective "$P"
+  CODE=$?
+  set -e
+  case "$CODE" in
+    0) ;;
+    1) SEEN_FAIL=1 ;;
+    2) SEEN_UNVERIFIED=1 ;;
+    *) SEEN_USAGE=1 ;;
+  esac
+done
+
+if [ "$SEEN_USAGE" -eq 1 ]; then
+  exit 3
+fi
+if [ "$SEEN_FAIL" -eq 1 ]; then
+  exit 1
+fi
+if [ "$SEEN_UNVERIFIED" -eq 1 ]; then
+  exit 2
+fi
+exit 0

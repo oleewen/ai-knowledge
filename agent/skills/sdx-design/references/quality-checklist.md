@@ -22,7 +22,7 @@
 ## 脚本检查
 
 - [ ] 对实际目标运行 [validate-dsd.sh](../scripts/validate-dsd.sh)，已读取退出码和输出；未执行或空扫描不算通过。
-- [ ] frontmatter 与必需字段符合 [模板](../assets/dsd-template.md)，`id` 与文件名一致，`parent`、`architecture_ref`、`mvp_phase` 对齐同链。
+- [ ] frontmatter 与必需字段符合 [模板](../assets/dsd-template.md)，`id` 与文件名一致，`parent`（FUNCTION 同链）、`mvp_phase` 对齐同链；§1.1 已记录来源基线。
 - [ ] §1–§3、§1.1–§1.3、§2.1–§2.5 为真实章节；不是注释或代码中的示例标题。
 
 ## 人工审核

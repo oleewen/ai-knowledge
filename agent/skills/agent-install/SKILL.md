@@ -2,7 +2,7 @@
 name: agent-install
 description: >
   将 ai-knowledge 元库的 Agent 资源安装或更新到 ~/.agents，并为指定 IDE 建立软链。
-  触发：/agent-install、安装本仓 rules/skills/hooks、配置 IDE 共享 Agent 树。
+  触发：/agent-install、安装本仓 rules/skills、配置 IDE 共享 Agent 树。
   分流：知识库初始化 → docs-install；第三方生态技能升级 → skill-upgrade。
   约束：默认 dry-run；轻流程 C/M/S/F；不写工程 .docsconfig。
 ---
@@ -15,7 +15,7 @@ description: >
 
 | 负责 | 不负责 |
 | --- | --- |
-| 同步 rules/skills/hooks/scripts/semantics/layouts/protocols/CLI 到实体树并链 IDE | 创建或修改工程 `.docsconfig`（→ docs-install） |
+| 同步 rules/skills/scripts/semantics/layouts/protocols/CLI 到实体树并链 IDE | 创建或修改工程 `.docsconfig`（→ docs-install） |
 | 写入实体树 `configs` 的 `WORK_SPACE` | 升级第三方生态 skills（→ skill-upgrade） |
 | 预览计划、实跑授权、产物校核 | 在安装副本内跑研发测试/评测 |
 

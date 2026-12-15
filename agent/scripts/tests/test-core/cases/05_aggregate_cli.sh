@@ -56,7 +56,7 @@ write_stub(fixture / "agent/scripts/tests/test-core/run.sh", "test-core")
 PY
 
 export SUITE_TRACE="$fixture/trace"
-expected_quick=$'bash-guard\nshared-config\nshared-io\nshared-runtime\ntest-core\ndocs-publish\nforbidden-file-refs\nlink-reachable\nknowledge-validation\nfederation-write\ndocs-link\nokf\ndocs-okf\nagent-install\nbootstrap'
+expected_quick=$'bash-guard\nshared-config\nshared-io\nshared-runtime\ntest-core\ndocs-publish\nforbidden-file-refs\nlink-reachable\nknowledge-validation\nfederation-write\ndocs-link\ndocs-ontology\nagent-install\nbootstrap'
 "$BASH" "$aggregate" --help >"$fixture/help"
 [[ ! -e "$SUITE_TRACE" ]] || fail '帮助调用执行了套件'
 assert_contains 'shared-config shared-io shared-runtime test-core' "$fixture/help"
@@ -64,7 +64,7 @@ assert_contains 'shared-config shared-io shared-runtime test-core' "$fixture/hel
 [[ "$(cat "$SUITE_TRACE")" == "$expected_quick" ]] || fail '默认 quick 套件集合或顺序改变'
 : >"$SUITE_TRACE"
 "$BASH" "$aggregate" --full >"$fixture/output"
-skill_suites=(docs-agent docs-upgrade docs-indexing sdx-analysis sdx-feature sdx-prd sdx-architect sdx-design sdx-test sdx-solution sdx-domains docs-archive docs-build docs-distill docs-merge docs-revise docs-simplify docs-tag)
+skill_suites=(docs-agent docs-upgrade docs-indexing sdx-analysis sdx-feature sdx-prd sdx-architect sdx-architect-function sdx-design sdx-test sdx-solution sdx-domains docs-archive docs-build docs-distill docs-merge docs-revise docs-simplify docs-tag)
 expected_full="$(printf '%s\n' "$expected_quick")"$'\ndocs-install\n'"$(printf '%s\n' "${skill_suites[@]}")"
 [[ "$(cat "$SUITE_TRACE")" == "$expected_full" ]] || fail 'full 套件集合或顺序改变'
 

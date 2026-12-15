@@ -236,7 +236,7 @@ class IndexingTest(unittest.TestCase):
         self.assertTrue(self.guide.read_bytes().startswith(original + b"\r\n\r\n"))
 
     def test_rewrite_preserves_bytes_outside_runtime_block(self):
-        before = b"---\r\ntitle: untouched\r\n---\r\n\r\n# Guide\r\n<!-- okf:begin -->\r\nOKF\r\n<!-- okf:end -->\r\n"
+        before = b"---\r\ntitle: untouched\r\n---\r\n\r\n# Guide\r\nLegacy prose\r\n"
         after = b"\r\n<!-- docs-build:entity-index:begin -->\r\nentities\r\n<!-- docs-build:entity-index:end -->\r\n## Nine chapters\r\n   "
         self.guide.write_bytes(before + b"<!-- docs-indexing:begin -->\nold\n<!-- docs-indexing:end -->" + after)
         self.guide.chmod(0o640)
@@ -455,7 +455,7 @@ class IndexingTest(unittest.TestCase):
     def test_rewrite_rejects_overlap_with_protected_blocks(self):
         begin = b"<!-- docs-indexing:begin -->\n"
         end = b"<!-- docs-indexing:end -->\n"
-        for owner in (b"okf", b"docs-build:entity-index"):
+        for owner in (b"docs-build:entity-index",):
             protected_begin = b"<!-- " + owner + b":begin -->\n"
             protected_end = b"<!-- " + owner + b":end -->\n"
             for original in (protected_begin + begin + b"runtime\n" + end + protected_end,

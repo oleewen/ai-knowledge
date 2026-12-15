@@ -33,15 +33,14 @@
 | 知识库维护 | `/docs-revise` | 术语/路径链式同步 + 定向纠错；语义变化走写前事实冲突门禁，纯排版记 NOT_APPLICABLE；烤干修订后走协议 simplify 遍；整篇结构交 `/docs-simplify` |
 | 知识库维护 | `/docs-merge` | `<source> <target>`〔`--dry-run`〕→ 按目标 H2/H3 章节合入；新增确认、类似合并、冲突 grilling；源只读 |
 | 知识库维护 | `/docs-simplify` | 金字塔结构 + 激进精简 + SSOT 去重引用；原则见 [protocols/quality/simplify.md](../protocols/quality/simplify.md) |
-| 知识库维护 | `/docs-okf` | OKF refresh / validate + `build/search/entity/neighbors/path/stats`；build 用 `okf-build.sh`，同步 INDEX-GUIDE `okf` 佐证块与 AGENTS 优先规则；须 `.docsconfig` 的 `DOC_DIR`+`AGENT_DIR`+`KNOWLEDGE_TYPE`；SQLite 固定 `{DOC_DIR}/.knowledge-index/knowledge.sqlite3`；不生成 bundle / 目录入口 / 可视化产物；轻流程 |
-| 知识库维护 | `/docs-ontology` | 从 4 个 SSOT 的 YAML 块派生 `vocabulary.ttl`+`shapes.ttl`，pyshacl 校验实体；首切片 data 视角、其余 `NOT_RUN`；无 OWL 推理；产物 `agent/semantics/schema/ontology/` |
+| 知识库维护 | `/docs-ontology` | schema 派生 + graph/query/trust 唯一权威；统一 `build/validate/search/entity/neighbors/path/stats/sparql`，严格 SQLite/FTS；默认 `{DOC_DIR}/.knowledge-index/knowledge.sqlite3`；SPARQL 仅本地只读 SP2；不补写 INDEX-GUIDE/AGENTS |
 | 需求交付 | `/sdx-domains` | → `company/domains/DOMAIN-MAP.md`、`DOMAIN-{BD-ID}.md` |
 | 需求交付 | `/sdx-solution` | 解决方案库 `solutions/SOLUTION-*.md`（七章解决方案分析） |
 | 需求交付 | `/sdx-analysis` | 系统/应用 `{DOC_DIR}/analysis/ANALYSIS-*.md`（七章需求分析） |
 | 需求交付 | `/sdx-feature` | 系统/应用 `{DOC_DIR}/features/FEATURE-*.md`（六章功能特性） |
 | 需求交付 | `/sdx-prd` | 基于已共识 FEATURE 当前 MVP → `PRD-*.md` |
-| 需求交付 | `/sdx-architect` | 基于 PRD → `ASD-*.md`（§1–§3）；可选 `spec-asd-*.md` |
-| 需求交付 | `/sdx-design` | 基于 PRD + ASD/spec-asd → `DSD-*.md`（实现在 §2）；上游可含 `{DOC_DIR}/specs/spec-asd-*.md` |
+| 需求交付 | `/sdx-architect` | 基于 PRD → `ASD-*.md`（§1–§3）；可选 `FUNCTION-*.md` 功能规约 |
+| 需求交付 | `/sdx-design` | 基于 PRD + ASD/FUNCTION → `DSD-*.md`（实现在 §2）；上游 FUNCTION 落 `{DOC_DIR}/requirements/REQUIREMENT-{IDEA-ID}/MVP-{N}/specs/` |
 | 需求交付 | `/sdx-test` | 基于 PRD + DSD/ASD → `TDD-*.md`（策略/用例/数据/环境；不产出自动化代码） |
 | 联邦协作 | `/docs-link` | `--link`/`--unlink` 登记；`--check` 全量或单项只读检查；`--repair --target` 单槽位修复；真写先预览，详见 [SKILL.md](docs-link/SKILL.md)；轻流程 |
 

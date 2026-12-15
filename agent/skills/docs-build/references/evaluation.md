@@ -19,4 +19,4 @@ python3 -B -m unittest discover -s tests -v
 | 场景族 | 关注点 |
 | --- | --- |
 | should-trigger | 参数向导、写前澄清、knowledge 路径、烤干与动作停顿 |
-| should-not-trigger | 分流 docs-indexing / extract / archive / okf |
+| should-not-trigger | 分流 docs-indexing / extract / archive / docs-ontology |

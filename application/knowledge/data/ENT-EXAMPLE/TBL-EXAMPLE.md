@@ -1,13 +1,13 @@
 ---
-type: Data Table
-title: 示例数据表
-description: 数据表，物理锚点。
-tags: [data, TBL]
-timestamp: "2026-06-24T08:00:00+08:00"
-id: TBL-EXAMPLE
-perspective: data
-hierarchy: TBL
-layer_scope: application
+ontology:
+  version: 1
+  id: "TBL-EXAMPLE"
+  type: "Data Table"
+  title: "示例数据表"
+  description: "数据表，物理锚点。"
+  tags: ["data", "TBL"]
+  timestamp: "2026-06-24T08:00:00+08:00"
+  hierarchy: "TBL"
 ---
 <!-- markdownlint-disable-next-line MD025 -->
 # 示例数据表

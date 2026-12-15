@@ -1,13 +1,13 @@
 ---
-type: Business Rule
-title: 示例规则
-description: 业务规则。
-tags: [product, BR]
-timestamp: "2026-06-26T00:00:00+08:00"
-id: BR-EXAMPLE
-perspective: product
-hierarchy: BR
-layer_scope: system
+ontology:
+  version: 1
+  id: "BR-EXAMPLE"
+  type: "Business Rule"
+  title: "示例规则"
+  description: "业务规则。"
+  tags: ["product", "BR"]
+  timestamp: "2026-06-26T00:00:00+08:00"
+  hierarchy: "BR"
 ---
 <!-- markdownlint-disable-next-line MD025 -->
 # 示例规则

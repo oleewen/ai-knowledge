@@ -1,13 +1,13 @@
 ---
-type: Business Subprocess
-title: 示例业务子流程
-description: 业务子流程；parent → BP；implements_to PD；kind = core。
-tags: [product, BSP]
-timestamp: "2026-10-06T00:00:00+08:00"
-id: BSP-EXAMPLE
-perspective: product
-hierarchy: BSP
-layer_scope: solution
+ontology:
+  version: 1
+  id: "BSP-EXAMPLE"
+  type: "Business Subprocess"
+  title: "示例业务子流程"
+  description: "业务子流程；parent → BP；implements_to PD；kind = core。"
+  tags: ["product", "BSP"]
+  timestamp: "2026-10-06T00:00:00+08:00"
+  hierarchy: "BSP"
 ---
 <!-- markdownlint-disable-next-line MD025 -->
 # 示例业务子流程

@@ -28,7 +28,7 @@ DEPTH_ONE = {".md", ".yml", ".yaml", ".json", ".sh"}
 DEPTH_TWO = DEPTH_ONE | {".py", ".js", ".ts", ".tsx", ".java"}
 RE_RUNTIME_MARKER = re.compile(rb"<!--\s*docs-indexing:(begin|end)\s*-->")
 RE_PROTECTED_MARKER = re.compile(
-    rb"<!--\s*(okf|docs-build(?::[\w-]+)*):(begin|end)\s*-->"
+    rb"<!--\s*(docs-build(?::[\w-]+)*):(begin|end)\s*-->"
 )
 
 

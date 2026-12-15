@@ -108,11 +108,11 @@ class LinkReachabilityTest(unittest.TestCase):
         self.assertIn("broken.md", result.stderr)
 
     def test_test_fixture_is_excluded_but_test_readme_is_checked(self):
-        self.write("agent/scripts/tests/okf/fixtures-v1/pass/EXAMPLE.md", "[id](/knowledge/example.md)\n")
+        self.write("agent/scripts/tests/fixture-suite/fixtures/pass/EXAMPLE.md", "[id](/knowledge/example.md)\n")
         self.write("agent/skills/example/tests/fixtures/input.md", "[invalid](absent.md)\n")
         result = self.check()
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.write("agent/scripts/tests/okf/README.md", "[real](broken.md)\n")
+        self.write("agent/scripts/tests/fixture-suite/README.md", "[real](broken.md)\n")
         result = self.check()
         self.assertEqual(result.returncode, 1)
         self.assertIn("broken.md", result.stderr)

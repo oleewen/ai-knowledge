@@ -94,8 +94,6 @@
 | [agent/rules/](agent/rules/CONVENTIONS.md) | 通用与目标工程规则 |
 | [agent/skills/](agent/skills/README.md) | Skill 工作流、门禁、脚本与测试 |
 | [agent/scripts/](agent/scripts/README.md) | 共享库、工具与回归入口 |
-| [agent/hooks/](agent/hooks/README.md) | Hooks 配置与安装边界；当前不注册写前拦截 |
-| [agent/specs/](agent/specs/2026-12-07-write-as-fact-design.md) | 跨 Skill 设计规格与落地记录 |
 
 以下入口用于维护知识库，不替代各层 `knowledge/**` 的事实源。
 
@@ -103,7 +101,7 @@
 | --- | --- |
 | 知识构建 | [docs-build](agent/skills/docs-build/SKILL.md) · [docs-extract](agent/skills/docs-extract/SKILL.md) · [docs-distill](agent/skills/docs-distill/SKILL.md) · [docs-archive](agent/skills/docs-archive/SKILL.md) · [docs-tag](agent/skills/docs-tag/SKILL.md) |
 | 知识维护 | [docs-revise](agent/skills/docs-revise/SKILL.md) · [docs-merge](agent/skills/docs-merge/SKILL.md) · [docs-simplify](agent/skills/docs-simplify/SKILL.md) |
-| 索引与校验 | [docs-indexing](agent/skills/docs-indexing/SKILL.md) · [docs-okf](agent/skills/docs-okf/SKILL.md) · [统一知识校验](agent/scripts/tools/validate-knowledge.sh) |
+| 索引与校验 | [docs-indexing](agent/skills/docs-indexing/SKILL.md) · [docs-ontology](agent/skills/docs-ontology/SKILL.md) · [统一知识校验](agent/scripts/tools/validate-knowledge.sh) |
 | 安装与发布 | [agent-install](agent/skills/agent-install/SKILL.md) · [docs-install](agent/skills/docs-install/SKILL.md) · [docs-publish](agent/skills/docs-publish/SKILL.md) |
 | 联邦与升级 | [docs-link](agent/skills/docs-link/SKILL.md) · [docs-upgrade](agent/skills/docs-upgrade/SKILL.md) |
 | 需求交付 | [SDX 技能清单](agent/skills/README.md#当前可用技能) |
@@ -129,7 +127,7 @@
 | --- | --- |
 | 本地链接 | [validate-link-reachable.sh](agent/scripts/tools/validate-link-reachable.sh) |
 | 统一知识校验 | [validate-knowledge.sh](agent/scripts/tools/validate-knowledge.sh) |
-| OKF 文件索引 | [docs-okf/internal okf-index](agent/skills/docs-okf/scripts/okf-index) |
+| 知识索引与查询 | [docs-ontology](agent/skills/docs-ontology/SKILL.md) |
 | 测试聚合 | [tests/run.sh](agent/scripts/tests/run.sh) |
 | 索引锚点 | [indexing_log.py](agent/skills/docs-indexing/scripts/indexing_log.py) |
 

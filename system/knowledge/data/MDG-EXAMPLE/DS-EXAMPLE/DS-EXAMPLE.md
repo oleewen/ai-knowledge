@@ -1,13 +1,13 @@
 ---
-type: Data Store
-title: 示例数据源
-description: 示例数据源。
-tags: [data, DS]
-timestamp: "2026-06-21T00:00:00+08:00"
-id: DS-EXAMPLE
-perspective: data
-hierarchy: DS
-layer_scope: system
+ontology:
+  version: 1
+  id: "DS-EXAMPLE"
+  type: "Data Store"
+  title: "示例数据源"
+  description: "示例数据源。"
+  tags: ["data", "DS"]
+  timestamp: "2026-06-21T00:00:00+08:00"
+  hierarchy: "DS"
 ---
 <!-- markdownlint-disable-next-line MD025 -->
 # 示例数据源

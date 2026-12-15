@@ -1,13 +1,13 @@
 ---
-type: Ability
-title: 示例能力
-description: 领域能力。
-tags: [business, AB]
-timestamp: "2026-06-21T00:00:00+08:00"
-id: AB-EXAMPLE
-perspective: business
-hierarchy: AB
-layer_scope: system
+ontology:
+  version: 1
+  id: "AB-EXAMPLE"
+  type: "Ability"
+  title: "示例能力"
+  description: "领域能力。"
+  tags: ["business", "AB"]
+  timestamp: "2026-06-21T00:00:00+08:00"
+  hierarchy: "AB"
 ---
 <!-- markdownlint-disable-next-line MD025 -->
 # 示例能力

@@ -181,7 +181,7 @@ def location_checks(path, identity, locator, doc, snapshot):
             rows=[r for r in world.records if r['path'].resolve()==path.resolve()]
             if len(rows)!=1 or rows[0].get('identity_status')!='PASS':
                 checks.append(('UNVERIFIED','location.identity','目标文件完整身份未核实'))
-            elif rows[0].get('full_id')!=identity:
+            elif rows[0].get('id')!=identity:
                 checks.append(('FAIL','location.identity','登记身份与实际 SSOT 文件不一致'))
     except (ValueError,OSError,UnicodeError) as exc:
         checks.append(('UNVERIFIED','location.identity',str(exc)))
@@ -208,7 +208,7 @@ def audit(data,doc,snapshot=None):
             add('NOT_APPLICABLE' if historical else 'UNVERIFIED','target.changed','历史目标版本' if historical else '目标字节已变化，须新建版本记录')
     except OSError:
         snapshot.absent.add(str(target)); add('NOT_APPLICABLE' if historical else 'UNVERIFIED','target.unreadable',target)
-    from .federation import okf_cross_layer
+    from . import links
     for i,source in enumerate(data['sources'],1):
         recovery='UNVERIFIED'; changed=False; path=None
         if source['repository']=='不适用':
@@ -216,7 +216,7 @@ def audit(data,doc,snapshot=None):
             add(state,'source.inline',f'来源 {i}: 仅采用人工原文核验声明；未保存原文，哈希不提供恢复')
         else:
             try:
-                source_repo=okf_cross_layer.resolve_link_path(Path(doc),source['repository']['path'])
+                source_repo=links.resolve_link_path(Path(doc),source['repository']['path'])
                 path=secure_file(source_repo,source['path'])
                 try:
                     current=observe_bytes(snapshot,path)
@@ -302,7 +302,7 @@ def integrate(report,root,entities):
         data=row['data']
         related=[r for r in contents['records'] if r['audit']['target_path']==result['target_path'] and not r['audit']['historical']]
         if not contents['issues'] and all(r['audit']['status']=='PASS' for r in related) and result['status']=='PASS' and data['review_status']=='已核验' and not result['historical']:
-            entity=next((r for r in entities if str(r['path'])==result['target_path'] and r.get('full_id')==data['target_identity']),None)
+            entity=next((r for r in entities if str(r['path'])==result['target_path'] and r.get('id')==data['target_identity']),None)
             if entity:
                 for item in report.checks:
                     if item['domain']=='evidence' and item['object']==result['target_path']:

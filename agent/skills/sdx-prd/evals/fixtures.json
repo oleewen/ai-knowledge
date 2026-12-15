@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "version": 1,
   "description": "仅供隔离行为评测的合成材料；不是已验收 PRD，也不是当前业务事实。fixture 按 extends 继承，files 同路径覆盖。",
   "fixtures": {
     "feature": {

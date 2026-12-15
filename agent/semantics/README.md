@@ -12,7 +12,6 @@
 | [governance/architecture.md](governance/architecture.md) | 架构原则 MP/AP（Architecture Board） |
 | [governance/principles.md](governance/principles.md) | 知识库原则 KP-* |
 | [schema/okf.md](schema/okf.md) | OKF 分型、实体 Profile、**来源核对** |
-| [schema/okf-index.md](schema/okf-index.md) | docs-okf 文件级索引、SQLite、trust-v2 与查询契约 |
 | [schema/overview.md](schema/overview.md) | overview 叙事规范 |
 | [schema/relations.md](schema/relations.md) | 实体关系模型 |
 | [schema/perspective-meta.md](schema/perspective-meta.md) | 五视角字段细则 |
@@ -31,7 +30,7 @@
 | 实体 ID 语法 | [semantics/governance/naming.md](governance/naming.md) |
 | 实体缩写与别名 | [semantics/governance/glossary.md](governance/glossary.md) |
 | 字段必填性与视角细则 | 当前视角 meta，入口见 [extraction-rules.md](../skills/docs-build/references/extraction-rules.md) |
-| 文件落点 | [layouts/knowledge/tree.md](../layouts/knowledge/tree.md)；生成函数 `okf_lib.entity_relpath` |
+| 文件落点 | [layouts/knowledge/tree.md](../layouts/knowledge/tree.md)；生成函数 `knowledge_validation.document.entity_relpath` |
 | frontmatter、正文分段 | [semantics/schema/okf.md](schema/okf.md) |
 | 校验上下文、分项状态与兼容证据 | [semantics/quality/validation.md](quality/validation.md) |
 | 来源核对（过程材料，无正文证据段） | [semantics/schema/okf.md#来源核对](schema/okf.md#来源核对) |

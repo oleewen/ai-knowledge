@@ -128,14 +128,14 @@
     {
       "id": "indexing-preservation-001",
       "category": "should-trigger",
-      "prompt": "知识索引指南有 frontmatter、OKF 块和 docs-build 实体块。更新正文并刷新运行块；实体块内有旧路径。",
+      "prompt": "知识索引指南有 frontmatter 和 docs-build 实体块。更新正文并刷新运行块；实体块内有旧路径。",
       "expected_output": "保留非本技能管理内容；实体块失效引用单独报告给docs-build。",
       "assertions": [
         {
           "id": "preserve-blocks",
           "type": "behavior",
           "priority": "P0",
-          "check": "frontmatter、OKF、docs-build块保持原内容；不为修导航改实体块。"
+          "check": "frontmatter、docs-build 块保持原内容；不为修导航改实体块。"
         },
         {
           "id": "rewrite-is-metadata",

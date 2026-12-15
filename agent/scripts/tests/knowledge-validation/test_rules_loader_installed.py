@@ -10,12 +10,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[4]
 SOURCE = ROOT / "agent/scripts/tools/knowledge_validation/rules_loader.py"
-SCHEMA_PATHS = (
-    "agent/semantics/governance/glossary.md",
-    "agent/semantics/schema/relations.md",
-    "agent/semantics/governance/governance.md",
-    "agent/semantics/schema/perspective-meta.md",
-)
+SCHEMA_PATH = "agent/semantics/ontology/schema.json"
 
 
 class InstalledRulesLoaderTests(unittest.TestCase):
@@ -25,11 +20,10 @@ class InstalledRulesLoaderTests(unittest.TestCase):
             target = agent / "scripts/tools/knowledge_validation/rules_loader.py"
             target.parent.mkdir(parents=True)
             shutil.copy2(SOURCE, target)
-            for rel in SCHEMA_PATHS:
-                source = ROOT / rel
-                dest = agent / rel.removeprefix("agent/")
-                dest.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(source, dest)
+            source = ROOT / SCHEMA_PATH
+            dest = agent / SCHEMA_PATH.removeprefix("agent/")
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source, dest)
 
             spec = importlib.util.spec_from_file_location("installed_rules_loader", target)
             self.assertIsNotNone(spec)
@@ -37,8 +31,10 @@ class InstalledRulesLoaderTests(unittest.TestCase):
             module = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(module)
 
-            self.assertTrue(all(path.is_file() for path in module.SCHEMA_FILES.values()))
+            self.assertTrue(module.SCHEMA_PATH.is_file())
             self.assertIn("parent", module.load_inverse())
+            self.assertEqual(module.normalize_kind("BSD-L3"), "BSD3")
+            self.assertEqual(module.load_scope_to_bsd_kind()["system"], "BSD3")
 
 
 if __name__ == "__main__":

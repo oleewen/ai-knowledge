@@ -1,0 +1,1172 @@
+{
+  "version": "2.0.0",
+  "ontology_id": "ai-knowledge/meta-ontology",
+  "namespace": {
+    "ontology": "https://ai-knowledge.local/ontology#",
+    "shacl": "http://www.w3.org/ns/shacl#",
+    "entity_iri_template": "urn:ai-knowledge:entity:{uuid5}",
+    "uuid5_namespace": "6ba7b810-9dad-11d1-80b4-00c04fd430c8"
+  },
+  "extends": null,
+  "graphs": {
+    "meta": "urn:ai-knowledge:graph:meta",
+    "domain": "urn:ai-knowledge:graph:domain",
+    "asserted": "urn:ai-knowledge:graph:asserted",
+    "inferred": "urn:ai-knowledge:graph:inferred",
+    "federation": "urn:ai-knowledge:graph:federation"
+  },
+  "classes": {
+    "perspectives": [
+      "business",
+      "product",
+      "application",
+      "data",
+      "technical"
+    ],
+    "layers": [
+      "company",
+      "solution",
+      "system",
+      "application"
+    ],
+    "types": [
+      {
+        "hierarchy": "VC",
+        "type": "Value Chain",
+        "perspective": "business",
+        "layer": "company",
+        "label": "价值链"
+      },
+      {
+        "hierarchy": "BD",
+        "type": "Business Domain",
+        "perspective": "business",
+        "layer": "company",
+        "label": "业务域"
+      },
+      {
+        "hierarchy": "CAP",
+        "type": "Business Capability",
+        "perspective": "business",
+        "layer": "company",
+        "label": "业务能力"
+      },
+      {
+        "hierarchy": "BL",
+        "type": "Business Line",
+        "perspective": "business",
+        "layer": "company",
+        "label": "业务线"
+      },
+      {
+        "hierarchy": "BS",
+        "type": "Business Service",
+        "perspective": "business",
+        "layer": "solution",
+        "label": "业务服务"
+      },
+      {
+        "hierarchy": "BC",
+        "type": "Bounded Context",
+        "perspective": "business",
+        "layer": "system",
+        "label": "限界上下文"
+      },
+      {
+        "hierarchy": "AGG",
+        "type": "Aggregate",
+        "perspective": "business",
+        "layer": "system",
+        "label": "聚合根"
+      },
+      {
+        "hierarchy": "AB",
+        "type": "Ability",
+        "perspective": "business",
+        "layer": "system",
+        "label": "领域能力"
+      },
+      {
+        "hierarchy": "BSD",
+        "type": "Business Subdomain",
+        "perspective": "business",
+        "label": "业务子域",
+        "levels": [
+          {
+            "level": 1,
+            "layer": "company"
+          },
+          {
+            "level": 2,
+            "layer": "solution"
+          },
+          {
+            "level": 3,
+            "layer": "system"
+          }
+        ],
+        "abstract": true
+      },
+      {
+        "hierarchy": "PL",
+        "type": "Product Line",
+        "perspective": "product",
+        "layer": "solution",
+        "label": "产品线"
+      },
+      {
+        "hierarchy": "PD",
+        "type": "Product",
+        "perspective": "product",
+        "layer": "solution",
+        "label": "产品服务"
+      },
+      {
+        "hierarchy": "BP",
+        "type": "Business Process",
+        "perspective": "product",
+        "layer": "solution",
+        "label": "业务流程"
+      },
+      {
+        "hierarchy": "BSP",
+        "type": "Business Subprocess",
+        "perspective": "product",
+        "layer": "solution",
+        "label": "业务子流程"
+      },
+      {
+        "hierarchy": "PM",
+        "type": "Product Module",
+        "perspective": "product",
+        "layer": "system",
+        "label": "产品模块"
+      },
+      {
+        "hierarchy": "FT",
+        "type": "Feature",
+        "perspective": "product",
+        "layer": "system",
+        "label": "功能点"
+      },
+      {
+        "hierarchy": "FR",
+        "type": "Functional Requirement",
+        "perspective": "product",
+        "layer": "system",
+        "label": "功能需求"
+      },
+      {
+        "hierarchy": "UC",
+        "type": "Use Case",
+        "perspective": "product",
+        "layer": "system",
+        "label": "用例"
+      },
+      {
+        "hierarchy": "BR",
+        "type": "Business Rule",
+        "perspective": "product",
+        "layer": "system",
+        "label": "业务规则"
+      },
+      {
+        "hierarchy": "SLN",
+        "type": "Solution",
+        "perspective": "application",
+        "layer": "solution",
+        "label": "解决方案"
+      },
+      {
+        "hierarchy": "SYS",
+        "type": "System",
+        "perspective": "application",
+        "layer": "system",
+        "label": "系统"
+      },
+      {
+        "hierarchy": "APP",
+        "type": "Application",
+        "perspective": "application",
+        "layer": "system",
+        "label": "应用"
+      },
+      {
+        "hierarchy": "MS",
+        "type": "Microservice",
+        "perspective": "application",
+        "layer": "system",
+        "label": "微服务"
+      },
+      {
+        "hierarchy": "API",
+        "type": "API Endpoint",
+        "perspective": "application",
+        "layer": "application",
+        "label": "接口端点"
+      },
+      {
+        "hierarchy": "MDG",
+        "type": "Master Data Domain",
+        "perspective": "data",
+        "layer": "solution",
+        "label": "主数据域"
+      },
+      {
+        "hierarchy": "DS",
+        "type": "Data Store",
+        "perspective": "data",
+        "layer": "system",
+        "label": "数据存储"
+      },
+      {
+        "hierarchy": "ENT",
+        "type": "Entity",
+        "perspective": "data",
+        "layer": "system",
+        "label": "数据实体"
+      },
+      {
+        "hierarchy": "TBL",
+        "type": "Data Table",
+        "perspective": "data",
+        "layer": "application",
+        "label": "数据表"
+      },
+      {
+        "hierarchy": "TPL",
+        "type": "Technical Platform",
+        "perspective": "technical",
+        "layer": "company",
+        "label": "技术平台能力"
+      },
+      {
+        "hierarchy": "TS",
+        "type": "Technical Service",
+        "perspective": "technical",
+        "layer": "solution",
+        "label": "技术服务"
+      },
+      {
+        "hierarchy": "MW",
+        "type": "Middleware Binding",
+        "perspective": "technical",
+        "layer": "application",
+        "label": "中间件绑定"
+      },
+      {
+        "hierarchy": "CMP",
+        "type": "Component",
+        "perspective": "technical",
+        "layer": "application",
+        "label": "关键组件"
+      }
+    ],
+    "labels": {
+      "perspectives": {
+        "business": "业务视角",
+        "product": "产品视角",
+        "application": "应用视角",
+        "data": "数据视角",
+        "technical": "技术视角"
+      },
+      "layers": {
+        "company": "公司",
+        "solution": "解决方案",
+        "system": "系统",
+        "application": "应用"
+      }
+    }
+  },
+  "properties": {
+    "meta": {
+      "version": {
+        "type": "integer",
+        "required": false,
+        "enum": [
+          1
+        ]
+      },
+      "id": {
+        "type": "string",
+        "required": true,
+        "min_length": 1,
+        "identity": true
+      },
+      "type": {
+        "type": "string",
+        "required": true,
+        "min_length": 1,
+        "enum_source": "classes.types.type"
+      },
+      "title": {
+        "type": "string",
+        "required": true,
+        "min_length": 1
+      },
+      "description": {
+        "type": "string",
+        "required": true,
+        "min_length": 1,
+        "null_allowed": false
+      },
+      "tags": {
+        "type": "array",
+        "items": "string",
+        "required": false,
+        "default": []
+      },
+      "timestamp": {
+        "type": "string",
+        "required": true,
+        "format": "iso8601",
+        "timezone": "required",
+        "timezone_forms": [
+          "Z",
+          "±HH:MM"
+        ],
+        "naive": "reject"
+      },
+      "hierarchy": {
+        "type": "string",
+        "required": true,
+        "enum_source": "classes.types.hierarchy",
+        "abstract_values_excluded": [
+          "BSD"
+        ],
+        "concrete_values_include": [
+          "BSD-L1",
+          "BSD-L2",
+          "BSD-L3"
+        ]
+      }
+    },
+    "data": {
+      "amount": {
+        "label": "金额",
+        "datatype": "xsd:decimal",
+        "required": true,
+        "multiple": false,
+        "enum": [],
+        "default": null,
+        "constraints": {}
+      }
+    },
+    "relations": {
+      "parent": {
+        "label": "父节点",
+        "verb": "parent",
+        "reverse": "children",
+        "domain": null,
+        "range": null,
+        "deferral": {
+          "scope": "domain_range",
+          "reason": "通用关系，具体 domain/range 由领域 schema 扩展登记；当前仅由 relations.allowed_edges 与 profiles.entity.hierarchy_fields 约束"
+        },
+        "description": "同类树子指父；跨层仅子→父"
+      },
+      "implements_to": {
+        "label": "实现至",
+        "verb": "implements_to",
+        "reverse": "implemented_by",
+        "domain": null,
+        "range": null,
+        "deferral": {
+          "scope": "domain_range",
+          "reason": "通用关系，具体 domain/range 由领域 schema 扩展登记；当前仅由 relations.allowed_edges 与 profiles.entity.hierarchy_fields 约束"
+        },
+        "description": "实现者→被实现对象；跨层仅下层→上层"
+      },
+      "maps_to": {
+        "label": "映射至",
+        "verb": "maps_to",
+        "reverse": "mapped_by",
+        "domain": null,
+        "range": null,
+        "deferral": {
+          "scope": "domain_range",
+          "reason": "通用关系，具体 domain/range 由领域 schema 扩展登记；当前仅由 relations.allowed_edges 与 profiles.entity.hierarchy_fields 约束"
+        },
+        "description": "映射方→目标；跨层仅映射方→目标侧"
+      },
+      "supports_to": {
+        "label": "支撑至",
+        "verb": "supports_to",
+        "reverse": "supported_by",
+        "domain": null,
+        "range": null,
+        "deferral": {
+          "scope": "domain_range",
+          "reason": "通用关系，具体 domain/range 由领域 schema 扩展登记；当前仅由 relations.allowed_edges 与 profiles.entity.hierarchy_fields 约束"
+        },
+        "description": "支撑方→被支撑；跨层仅支撑方→被支撑"
+      },
+      "uses_to": {
+        "label": "使用至",
+        "verb": "uses_to",
+        "reverse": "used_by",
+        "domain": null,
+        "range": null,
+        "deferral": {
+          "scope": "domain_range",
+          "reason": "通用关系，具体 domain/range 由领域 schema 扩展登记；当前仅由 relations.allowed_edges 与 profiles.entity.hierarchy_fields 约束"
+        },
+        "description": "使用方→被使用；PD→SYS 消费例外"
+      },
+      "depends_to": {
+        "label": "依赖至",
+        "verb": "depends_to",
+        "reverse": "depended_by",
+        "domain": null,
+        "range": null,
+        "deferral": {
+          "scope": "domain_range",
+          "reason": "通用关系，具体 domain/range 由领域 schema 扩展登记；当前仅由 relations.allowed_edges 与 profiles.entity.hierarchy_fields 约束"
+        },
+        "description": "PM↔PM 同层"
+      },
+      "settles_to": {
+        "label": "结算至",
+        "verb": "settles_to",
+        "reverse": "settled_by",
+        "domain": "ChargeBill",
+        "range": "Settlement",
+        "description": "收费单结算到结算单"
+      }
+    }
+  },
+  "relations": {
+    "allowed_edges": {
+      "parent": [
+        "BSD-L1→BD",
+        "BSD-L2→BSD-L1",
+        "BSD-L3→BSD-L2",
+        "BSP→BP"
+      ],
+      "children": [
+        "同层 parent 对端"
+      ],
+      "implements_to": [
+        "CAP→VC",
+        "BC→BSD-L3",
+        "AGG→BC",
+        "AB→AGG",
+        "PD→PL",
+        "PM→PD",
+        "FT→PM",
+        "FR→FT",
+        "UC→FR",
+        "BR→FR",
+        "BP→SLN",
+        "BSP→PD",
+        "SYS→SLN",
+        "APP→SYS",
+        "MS→APP",
+        "API→MS",
+        "DS→MDG",
+        "ENT→DS",
+        "TBL→ENT",
+        "TS→TPL",
+        "MW→TS",
+        "CMP→MW"
+      ],
+      "implemented_by": [
+        "同层 implements_to 对端"
+      ],
+      "maps_to": [
+        "BL→BSD-L1",
+        "BSD-L1→CAP",
+        "PL→BL",
+        "SLN→PL",
+        "PD→BSD-L2",
+        "BS→BSD-L2",
+        "SYS→PD",
+        "PM→BC",
+        "API→UC",
+        "UC→AB",
+        "MS→AGG",
+        "ENT→AGG"
+      ],
+      "mapped_by": [
+        "同层 maps_to 对端"
+      ],
+      "supports_to": [
+        "BD→VC",
+        "APP→BC",
+        "API→FT"
+      ],
+      "supported_by": [
+        "同层 supports_to 对端"
+      ],
+      "uses_to": [
+        "PD→MDG",
+        "PD→TS",
+        "PD→SYS",
+        "APP→DS",
+        "APP→MW",
+        "MS→ENT",
+        "MW→DS"
+      ],
+      "used_by": [
+        "同层 uses_to 对端"
+      ],
+      "depends_to": [
+        "PM→PM"
+      ]
+    },
+    "forbidden": [
+      {
+        "id": "no_cross_layer_writeback",
+        "detail": "目标首次定义层低于宿主层时宿主不得登记该目标（含 children/implemented_by/mapped_by/supported_by/used_by/depended_by）"
+      },
+      {
+        "id": "solution_no_writeback",
+        "detail": "SLN 不回写 implemented_by SYS / PD.mapped_by SYS / PD.implemented_by PM"
+      },
+      {
+        "id": "sys_no_uses_mdg_ts",
+        "detail": "SYS 不 uses_to MDG/TS，由 PD 声明；禁止 SYS 绕过 PD 对标 PL"
+      },
+      {
+        "id": "no_cross_system_pm_pd",
+        "detail": "禁止跨系统 PM→PD；SYS.maps_to PD 与 PD.maps_to BSD-L2 成对"
+      },
+      {
+        "id": "no_direct_link",
+        "detail": "禁止 APP/SYS↔TPL、APP↔CMP、FT↔UC 直连；MW 不替代 MS/API"
+      },
+      {
+        "id": "upper_no_lower_entity",
+        "detail": "除 PD.uses_to SYS 外上层正文与回写关系段不点名下层首次定义实体"
+      },
+      {
+        "id": "mdg_single_side",
+        "detail": "DS.implements_to MDG 单侧；MDG 不回写 implemented_by"
+      }
+    ],
+    "forbidden_edges": [
+      {
+        "source": "SLN",
+        "verb": "implemented_by",
+        "target": "SYS"
+      },
+      {
+        "source": "PD",
+        "verb": "implemented_by",
+        "target": "PM"
+      },
+      {
+        "source": "MDG",
+        "verb": "implemented_by",
+        "target": "DS"
+      },
+      {
+        "source": "TS",
+        "verb": "implemented_by",
+        "target": "MW"
+      },
+      {
+        "source": "TPL",
+        "verb": "implemented_by",
+        "target": "TS"
+      },
+      {
+        "source": "MS",
+        "verb": "implemented_by",
+        "target": "API"
+      },
+      {
+        "source": "ENT",
+        "verb": "implemented_by",
+        "target": "TBL"
+      },
+      {
+        "source": "PD",
+        "verb": "mapped_by",
+        "target": "SYS"
+      },
+      {
+        "source": "BSD-L1",
+        "verb": "children",
+        "target": "BSD-L2"
+      },
+      {
+        "source": "BSD-L2",
+        "verb": "children",
+        "target": "BSD-L3"
+      }
+    ],
+    "cross_layer_backwrite": [
+      {
+        "source": "MS",
+        "verb": "implemented_by",
+        "target": "API"
+      },
+      {
+        "source": "ENT",
+        "verb": "implemented_by",
+        "target": "TBL"
+      }
+    ],
+    "cross_layer_oneside": [
+      {
+        "source": "PM",
+        "verb": "implements_to",
+        "target": "PD"
+      },
+      {
+        "source": "SYS",
+        "verb": "implements_to",
+        "target": "SLN"
+      },
+      {
+        "source": "SYS",
+        "verb": "maps_to",
+        "target": "PD"
+      },
+      {
+        "source": "DS",
+        "verb": "implements_to",
+        "target": "MDG"
+      },
+      {
+        "source": "MW",
+        "verb": "implements_to",
+        "target": "TS"
+      },
+      {
+        "source": "TS",
+        "verb": "implements_to",
+        "target": "TPL"
+      },
+      {
+        "source": "BSD-L3",
+        "verb": "parent",
+        "target": "BSD-L2"
+      },
+      {
+        "source": "BSD-L2",
+        "verb": "parent",
+        "target": "BSD-L1"
+      },
+      {
+        "source": "APP",
+        "verb": "supports_to",
+        "target": "BC"
+      },
+      {
+        "source": "API",
+        "verb": "supports_to",
+        "target": "FT"
+      },
+      {
+        "source": "PD",
+        "verb": "uses_to",
+        "target": "SYS"
+      },
+      {
+        "source": "APP",
+        "verb": "uses_to",
+        "target": "MW"
+      }
+    ]
+  },
+  "constraints": {},
+  "cardinality": {
+    "one_repo_one": [
+      "SLN"
+    ],
+    "one_to_one": [
+      {
+        "source": "SLN",
+        "verb": "maps_to",
+        "target": "PL"
+      },
+      {
+        "source": "PL",
+        "verb": "maps_to",
+        "target": "BL"
+      },
+      {
+        "source": "BL",
+        "verb": "maps_to",
+        "target": "BSD-L1"
+      },
+      {
+        "source": "BSD-L1",
+        "verb": "maps_to",
+        "target": "CAP"
+      },
+      {
+        "source": "PD",
+        "verb": "maps_to",
+        "target": "BSD-L2"
+      },
+      {
+        "source": "BS",
+        "verb": "maps_to",
+        "target": "BSD-L2"
+      },
+      {
+        "source": "SYS",
+        "verb": "maps_to",
+        "target": "PD"
+      },
+      {
+        "source": "BP",
+        "verb": "implements_to",
+        "target": "SLN"
+      }
+    ],
+    "many_to_one": [
+      {
+        "source": "MS",
+        "verb": "implements_to",
+        "target": "APP"
+      },
+      {
+        "source": "API",
+        "verb": "implements_to",
+        "target": "MS"
+      }
+    ],
+    "one_to_many": [
+      {
+        "source": "APP",
+        "verb": "implemented_by",
+        "target": "MS"
+      },
+      {
+        "source": "MS",
+        "verb": "implemented_by",
+        "target": "API"
+      }
+    ],
+    "exactly_one": []
+  },
+  "profiles": {
+    "entity": {
+      "nested_key": "ontology",
+      "fields": {
+        "meta": [
+          "version",
+          "id",
+          "type",
+          "title",
+          "description",
+          "tags",
+          "timestamp",
+          "hierarchy"
+        ],
+        "relations": [
+          "parent",
+          "implements_to",
+          "maps_to",
+          "supports_to",
+          "uses_to",
+          "depends_to"
+        ]
+      },
+      "hierarchy_fields": {
+        "MDG": {
+          "required": [],
+          "optional": [
+            "used_by→PD"
+          ],
+          "forbidden": [
+            "implemented_by"
+          ]
+        },
+        "DS": {
+          "required": [
+            "implements_to→MDG",
+            "implemented_by"
+          ],
+          "optional": [
+            "used_by"
+          ]
+        },
+        "ENT": {
+          "required": [
+            "implements_to→DS"
+          ],
+          "optional": [
+            "maps_to→AGG",
+            "used_by"
+          ],
+          "forbidden": [
+            "implemented_by"
+          ]
+        },
+        "TBL": {
+          "required": [
+            "implements_to→ENT"
+          ]
+        },
+        "VC": {
+          "required": [],
+          "optional": [
+            "supported_by",
+            "implemented_by"
+          ]
+        },
+        "CAP": {
+          "required": [
+            "implements_to"
+          ],
+          "optional": [
+            "mapped_by"
+          ]
+        },
+        "BD": {
+          "required": [
+            "children→BSD-L1"
+          ],
+          "optional": [
+            "supports_to"
+          ]
+        },
+        "BSD-L1": {
+          "required": [
+            "parent",
+            "level"
+          ],
+          "optional": [
+            "children",
+            "maps_to",
+            "mapped_by"
+          ]
+        },
+        "BL": {
+          "required": [
+            "maps_to"
+          ],
+          "optional": [
+            "mapped_by"
+          ]
+        },
+        "BSD-L2": {
+          "required": [
+            "parent",
+            "level"
+          ],
+          "optional": [
+            "mapped_by→PD"
+          ],
+          "forbidden": [
+            "children→BSD-L3"
+          ]
+        },
+        "BS": {
+          "required": [
+            "maps_to"
+          ],
+          "optional": [
+            "mapped_by"
+          ]
+        },
+        "BSD-L3": {
+          "required": [
+            "parent",
+            "level"
+          ],
+          "optional": [
+            "implemented_by"
+          ]
+        },
+        "BC": {
+          "required": [
+            "implements_to",
+            "implemented_by"
+          ],
+          "optional": [
+            "supported_by",
+            "mapped_by"
+          ]
+        },
+        "AGG": {
+          "required": [
+            "implements_to",
+            "implemented_by"
+          ],
+          "optional": [
+            "mapped_by"
+          ]
+        },
+        "AB": {
+          "required": [
+            "implements_to"
+          ],
+          "optional": [
+            "mapped_by"
+          ]
+        },
+        "PL": {
+          "required": [
+            "maps_to"
+          ],
+          "optional": [
+            "implemented_by",
+            "mapped_by"
+          ]
+        },
+        "PD": {
+          "required": [
+            "implements_to",
+            "maps_to→BSD-L2",
+            "implemented_by→BSP"
+          ],
+          "optional": [
+            "uses_to"
+          ],
+          "forbidden": [
+            "mapped_by→SYS",
+            "implemented_by→PM"
+          ]
+        },
+        "BP": {
+          "required": [
+            "implements_to"
+          ],
+          "optional": [
+            "children"
+          ]
+        },
+        "BSP": {
+          "required": [
+            "parent",
+            "implements_to"
+          ]
+        },
+        "PM": {
+          "required": [
+            "implements_to",
+            "implemented_by"
+          ],
+          "optional": [
+            "maps_to→BC",
+            "depends_to",
+            "depended_by"
+          ]
+        },
+        "FT": {
+          "required": [
+            "implements_to",
+            "implemented_by"
+          ],
+          "optional": [
+            "supported_by"
+          ]
+        },
+        "FR": {
+          "required": [
+            "implements_to",
+            "implemented_by"
+          ]
+        },
+        "UC": {
+          "required": [
+            "implements_to"
+          ],
+          "optional": [
+            "maps_to",
+            "mapped_by"
+          ]
+        },
+        "BR": {
+          "required": [
+            "implements_to"
+          ]
+        },
+        "SLN": {
+          "required": [
+            "maps_to",
+            "implemented_by→BP"
+          ],
+          "forbidden": [
+            "implemented_by→SYS"
+          ]
+        },
+        "SYS": {
+          "required": [
+            "implements_to",
+            "implemented_by"
+          ],
+          "optional": [
+            "maps_to"
+          ],
+          "forbidden": [
+            "uses_to→MDG",
+            "uses_to→TS"
+          ]
+        },
+        "APP": {
+          "required": [
+            "implements_to",
+            "implemented_by"
+          ],
+          "optional": [
+            "supports_to",
+            "uses_to"
+          ]
+        },
+        "MS": {
+          "required": [
+            "implements_to→APP"
+          ],
+          "optional": [
+            "maps_to",
+            "uses_to"
+          ],
+          "forbidden": [
+            "implemented_by"
+          ]
+        },
+        "API": {
+          "required": [
+            "implements_to→MS"
+          ],
+          "optional": [
+            "supports_to",
+            "maps_to"
+          ]
+        },
+        "TPL": {
+          "required": [],
+          "optional": [
+            "domain"
+          ],
+          "forbidden": [
+            "implemented_by"
+          ]
+        },
+        "TS": {
+          "required": [
+            "implements_to→TPL"
+          ],
+          "optional": [
+            "used_by→PD"
+          ],
+          "forbidden": [
+            "implemented_by"
+          ]
+        },
+        "MW": {
+          "required": [
+            "implements_to→TS"
+          ],
+          "optional": [
+            "implemented_by",
+            "used_by",
+            "uses_to"
+          ]
+        },
+        "CMP": {
+          "required": [
+            "implements_to→MW"
+          ],
+          "optional": [
+            "maven_coordinates"
+          ]
+        }
+      },
+      "forbidden": [
+        "perspective",
+        "layer_scope",
+        "level"
+      ],
+      "legacy_dual_read": {
+        "enabled_during_migration": true,
+        "legacy_id_field": "id",
+        "legacy_paths": "read_only"
+      }
+    }
+  },
+  "identity": {
+    "authority": "id",
+    "unique": true,
+    "node_key": "uuid5",
+    "scoped_hosts": {
+      "MS": "APP",
+      "API": "MS"
+    },
+    "unresolved_host_status": "UNVERIFIED"
+  },
+  "paths": {
+    "rule": "derived_from_full_id_and_hierarchy",
+    "legacy_paths": "read_only_during_migration",
+    "full_id_is_href": false
+  },
+  "inference": {
+    "engine": "owlrl",
+    "version": "7.6.2",
+    "input_graph": "asserted",
+    "output_graph": "inferred",
+    "materialize_inverse_properties": true,
+    "provenance_required": true
+  },
+  "capabilities": {
+    "sparql": {
+      "supported": [
+        "BGP",
+        "SELECT",
+        "ASK",
+        "CONSTRUCT",
+        "GRAPH",
+        "ORDER",
+        "LIMIT"
+      ],
+      "unsupported": [
+        "FILTER",
+        "OPTIONAL",
+        "UNION",
+        "MINUS",
+        "FROM",
+        "FROM NAMED",
+        "PROPERTY PATH",
+        "AGGREGATE",
+        "SERVICE",
+        "UPDATE",
+        "GRAPH STORE PROTOCOL",
+        "OFFSET",
+        "BIND",
+        "DISTINCT",
+        "REDUCED",
+        "VALUES",
+        "ORDER EXPRESSION",
+        "SUBQUERY"
+      ],
+      "limits": {
+        "max_rows": 1000,
+        "max_scan": 100000,
+        "timeout_seconds": 5
+      }
+    }
+  },
+  "build": {
+    "generator_version": "1.0.0",
+    "source_hash_algorithm": "sha256",
+    "metadata": [
+      "source_hash",
+      "generator_version",
+      "build_id"
+    ],
+    "artifacts": [
+      "vocabulary.ttl",
+      "shapes.ttl",
+      "profile.schema.json",
+      "capabilities.json"
+    ],
+    "build_id": {
+      "algorithm": "sha256",
+      "inputs": [
+        "generator_version",
+        "source_hash"
+      ],
+      "digest_length": 16,
+      "prefix": "build-"
+    }
+  },
+  "behaviors": {},
+  "axioms": {}
+}

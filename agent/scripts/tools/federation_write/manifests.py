@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 import re
 
+from knowledge_validation import links as federation_links
 from knowledge_validation.context import Snapshot, resolve
 from knowledge_validation.federation import World, parse_entries, link_scalar
 from .operations import Plan, fingerprint
@@ -92,13 +93,12 @@ def observe_snapshot(plan, snapshot):
 
 
 def validate_paths(doc, entries):
-    from knowledge_validation.federation import okf_cross_layer
     for e in entries:
         # Bootstrap may clone a local Git repository and retain that origin for
         # its meta source. Ownership and dependency entries still require URLs.
         if not e.get('repository') or (e['type']!='meta' and not re.match(r'^(https?://|ssh://|[^\s/@]+@[^\s/:]+:)',e['repository'])):
             raise ValueError('repository 须为 Git remote URL')
-        base=okf_cross_layer.resolve_link_path(Path(doc),e['path'])
+        base=federation_links.resolve_link_path(Path(doc),e['path'])
         directory=e.get('dir','')
         if directory and (Path(directory).is_absolute() or '..' in Path(directory).parts or not (base/directory).resolve().is_relative_to(base)):
             raise ValueError('dir 越出登记仓库')
@@ -132,9 +132,8 @@ def dependency_plan(source, target, repository, ids, *, remove=False, clear=Fals
     world=World(source,sc['layer'],consumers,snapshot)
     if any(i['status']!='PASS' for i in world.issues):
         raise ValueError('登记范围存在冲突或外库未核实: '+str(world.issues))
-    from knowledge_validation.federation import okf_cross_layer
     matches=[e for e in entries if e['type']=='dependency' and
-             (okf_cross_layer.resolve_link_path(source,e['path'])/e['dir']).resolve()==target]
+             (federation_links.resolve_link_path(source,e['path'])/e['dir']).resolve()==target]
     if len(matches)>1: raise ValueError('同一目标库存在多个登记，请先核实')
     if len(set(ids))!=len(ids): raise ValueError('entity_ids 重复')
     old=matches[0] if matches else None
@@ -156,7 +155,7 @@ def dependency_plan(source, target, repository, ids, *, remove=False, clear=Fals
         if destination.issues: raise ValueError('目标库范围未核实: '+str(destination.issues))
         for eid in ids:
             row,status,_=destination.catalog.resolve(eid)
-            if status!='PASS' or row['root']!=target or row.get('full_id')!=eid:
+            if status!='PASS' or row['root']!=target or row.get('id')!=eid:
                 raise ValueError(f'目标完整身份未核实: {eid}')
             current,status,_=world.target({'root':source},eid)
             if status=='PASS' and (not old or eid not in old['entity_ids']):

@@ -1,13 +1,13 @@
 ---
-type: "{OKF type}"
-title: "{中文名称}"
-description: "{定义；无已核实定义时填 null}"
-tags: ["{perspective}", "{hierarchy}"]
-timestamp: "{生成时间，ISO8601 +08:00}"
-id: "{ID}"
-perspective: "{perspective}"
-hierarchy: "{hierarchy}"
-layer_scope: "{company|solution|system|application}"
+ontology:
+  version: 1
+  id: "{id}"
+  type: "{OKF type}"
+  title: "{中文名称}"
+  description: "{定义；无已核实定义时停止并澄清}"
+  tags: ["{perspective}", "{hierarchy}"]
+  timestamp: "{生成时间，ISO8601 显式时区}"
+  hierarchy: "{hierarchy}"
 ---
 
 <!-- markdownlint-disable-next-line MD025 -->

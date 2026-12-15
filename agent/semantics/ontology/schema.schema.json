@@ -1,0 +1,815 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-knowledge.local/schema/schema.schema.json",
+  "title": "ai-knowledge ontology machine schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "namespace",
+    "graphs",
+    "classes",
+    "properties",
+    "relations",
+    "cardinality",
+    "profiles",
+    "identity",
+    "paths",
+    "inference",
+    "capabilities",
+    "build"
+  ],
+  "properties": {
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "namespace": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ontology",
+        "shacl",
+        "entity_iri_template",
+        "uuid5_namespace"
+      ],
+      "properties": {
+        "ontology": {
+          "type": "string",
+          "minLength": 1
+        },
+        "shacl": {
+          "type": "string",
+          "minLength": 1
+        },
+        "entity_iri_template": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uuid5_namespace": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "graphs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ontology",
+        "asserted",
+        "inferred",
+        "federation"
+      ],
+      "properties": {
+        "ontology": {
+          "const": "urn:ai-knowledge:graph:ontology"
+        },
+        "asserted": {
+          "const": "urn:ai-knowledge:graph:asserted"
+        },
+        "inferred": {
+          "const": "urn:ai-knowledge:graph:inferred"
+        },
+        "federation": {
+          "const": "urn:ai-knowledge:graph:federation"
+        }
+      }
+    },
+    "classes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "perspectives",
+        "layers",
+        "types",
+        "labels"
+      ],
+      "properties": {
+        "perspectives": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "layers": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "types": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "hierarchy",
+              "type",
+              "perspective",
+              "label"
+            ],
+            "properties": {
+              "hierarchy": {
+                "type": "string",
+                "minLength": 1
+              },
+              "type": {
+                "type": "string",
+                "minLength": 1
+              },
+              "perspective": {
+                "type": "string",
+                "minLength": 1
+              },
+              "layer": {
+                "type": "string",
+                "minLength": 1
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "abstract": {
+                "type": "boolean"
+              },
+              "levels": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "level",
+                    "layer"
+                  ],
+                  "properties": {
+                    "level": {
+                      "type": "integer"
+                    },
+                    "layer": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "labels": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "perspectives",
+            "layers"
+          ],
+          "properties": {
+            "perspectives": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "layers": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    "properties": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "verbs"
+      ],
+      "properties": {
+        "verbs": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "verb",
+              "reverse",
+              "note"
+            ],
+            "properties": {
+              "verb": {
+                "type": "string",
+                "minLength": 1
+              },
+              "reverse": {
+                "type": "string",
+                "minLength": 1
+              },
+              "note": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    "relations": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "allowed_edges",
+        "forbidden",
+        "forbidden_edges",
+        "cross_layer_backwrite",
+        "cross_layer_oneside"
+      ],
+      "properties": {
+        "allowed_edges": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "forbidden": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "detail"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "detail": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "forbidden_edges": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "source",
+              "verb",
+              "target"
+            ],
+            "properties": {
+              "source": {
+                "type": "string",
+                "minLength": 1
+              },
+              "verb": {
+                "type": "string",
+                "minLength": 1
+              },
+              "target": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "cross_layer_backwrite": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "source",
+              "verb",
+              "target"
+            ],
+            "properties": {
+              "source": {
+                "type": "string",
+                "minLength": 1
+              },
+              "verb": {
+                "type": "string",
+                "minLength": 1
+              },
+              "target": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "cross_layer_oneside": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "source",
+              "verb",
+              "target"
+            ],
+            "properties": {
+              "source": {
+                "type": "string",
+                "minLength": 1
+              },
+              "verb": {
+                "type": "string",
+                "minLength": 1
+              },
+              "target": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    "cardinality": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "one_repo_one",
+        "one_to_one",
+        "many_to_one",
+        "one_to_many",
+        "exactly_one"
+      ],
+
+      "properties": {
+        "one_repo_one": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "one_to_one": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/relation_rule"
+          }
+        },
+        "many_to_one": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/relation_rule"
+          }
+        },
+        "one_to_many": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/relation_rule"
+          }
+        },
+        "exactly_one": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/relation_rule"
+          }
+        }
+      }
+    },
+
+    "profiles": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "entity"
+      ],
+      "properties": {
+        "entity": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "nested_key",
+            "metadata_fields",
+            "fields",
+            "forbidden",
+            "legacy_dual_read"
+          ],
+          "properties": {
+            "nested_key": {
+              "const": "ontology"
+            },
+            "metadata_fields": {
+              "type": "object",
+              "required": [
+                "id",
+                "type",
+                "title",
+                "description",
+                "timestamp",
+                "hierarchy"
+              ],
+              "additionalProperties": {
+                "$ref": "#/$defs/profile_metadata_field"
+              }
+            },
+            "fields": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "object",
+                "properties": {
+                  "required": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "optional": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "forbidden": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+
+                "additionalProperties": false
+              }
+            },
+            "forbidden": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "legacy_dual_read": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "enabled_during_migration",
+                "legacy_id_field",
+                "legacy_paths"
+              ],
+              "properties": {
+                "enabled_during_migration": {
+                  "type": "boolean"
+                },
+                "legacy_id_field": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "legacy_paths": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "authority",
+        "unique",
+        "node_key",
+        "scoped_hosts",
+        "unresolved_host_status"
+      ],
+      "properties": {
+        "authority": {
+          "const": "id"
+        },
+        "unique": {
+          "type": "boolean"
+        },
+        "node_key": {
+          "const": "uuid5"
+        },
+        "scoped_hosts": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "unresolved_host_status": {
+          "const": "UNVERIFIED"
+        }
+      }
+    },
+    "paths": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rule",
+        "legacy_paths",
+        "full_id_is_href"
+      ],
+      "properties": {
+        "rule": {
+          "type": "string",
+          "minLength": 1
+        },
+        "legacy_paths": {
+          "type": "string",
+          "minLength": 1
+        },
+        "full_id_is_href": {
+          "type": "boolean"
+        }
+      }
+    },
+    "inference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "engine",
+        "version",
+        "input_graph",
+        "output_graph",
+        "materialize_inverse_properties",
+        "provenance_required"
+      ],
+      "properties": {
+        "engine": {
+          "const": "owlrl"
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "input_graph": {
+          "type": "string",
+          "minLength": 1
+        },
+        "output_graph": {
+          "type": "string",
+          "minLength": 1
+        },
+        "materialize_inverse_properties": {
+          "type": "boolean"
+        },
+        "provenance_required": {
+          "type": "boolean"
+        }
+      }
+    },
+    "capabilities": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sparql"
+      ],
+      "properties": {
+        "sparql": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "supported",
+            "unsupported",
+            "limits"
+          ],
+          "properties": {
+            "supported": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "unsupported": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "limits": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "max_rows",
+                "max_scan",
+                "timeout_seconds"
+              ],
+              "properties": {
+                "max_rows": {
+                  "type": "integer"
+                },
+                "max_scan": {
+                  "type": "integer"
+                },
+                "timeout_seconds": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "build": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "generator_version",
+        "source_hash_algorithm",
+        "metadata",
+        "artifacts",
+        "build_id"
+      ],
+      "properties": {
+        "generator_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_hash_algorithm": {
+          "const": "sha256"
+        },
+        "metadata": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "prefixItems": [
+            {
+              "const": "source_hash"
+            },
+            {
+              "const": "generator_version"
+            },
+            {
+              "const": "build_id"
+            }
+          ],
+          "items": false
+        },
+        "artifacts": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "prefixItems": [
+            {
+              "const": "vocabulary.ttl"
+            },
+            {
+              "const": "shapes.ttl"
+            },
+            {
+              "const": "profile.schema.json"
+            },
+            {
+              "const": "capabilities.json"
+            }
+          ],
+          "items": false
+        },
+        "build_id": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "algorithm",
+            "inputs",
+            "digest_length",
+            "prefix"
+          ],
+          "properties": {
+            "algorithm": {
+              "const": "sha256"
+            },
+            "inputs": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "prefixItems": [
+                {
+                  "const": "generator_version"
+                },
+                {
+                  "const": "source_hash"
+                }
+              ],
+              "items": false
+            },
+            "digest_length": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 64
+            },
+            "prefix": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "relation_rule": {
+      "type": "object",
+      "required": [
+        "source",
+        "verb",
+        "target"
+      ],
+      "properties": {
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "verb": {
+          "type": "string",
+          "minLength": 1
+        },
+        "target": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "profile_metadata_field": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "type": "string",
+          "minLength": 1
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "enum": {
+          "type": "array"
+        },
+        "min_length": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "identity": {
+          "type": "boolean"
+        },
+        "source": {
+          "type": "string"
+        },
+        "null_allowed": {
+          "type": "boolean"
+        },
+        "items": {
+          "type": "string"
+        },
+        "default": {
+          "type": "array"
+        },
+        "format": {
+          "type": "string"
+        },
+        "timezone": {
+          "type": "string"
+        },
+        "timezone_forms": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "naive": {
+          "type": "string"
+        },
+        "abstract_values_excluded": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "concrete_values_include": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

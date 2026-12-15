@@ -11,7 +11,7 @@ from urllib.parse import unquote
 SESSION_NAMES = {"superpowers", ".superpowers"}
 PREFIX = r"(?<![\w.+@-])(?:[^/\s`\"'<>\[\]():=，。；]+/|/)*\.?" + "superpowers/"
 REFERENCE = re.compile(PREFIX + r"[^\s`\"'\[\](),，。；]+")
-PLACEHOLDER = re.compile(r"[{}*$<>|\\]|%(?:[0-9.+-]*[sd])|YYYY-MM-DD")
+PLACEHOLDER = re.compile(r"[{}*$<>|\\]|%(?:[0-9.+-]*[sd])|YYYY-MM-DD|YYMMDD")
 EXCLUDED = (".git", ".worktrees", "node_modules", "__pycache__", "target")
 
 

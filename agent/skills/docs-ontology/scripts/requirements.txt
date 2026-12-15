@@ -1,6 +1,8 @@
 # docs-ontology 运行时依赖
+# SQLite FTS5 trigram 由 Python 标准库 sqlite3 提供；缺失时存储构建返回 NOT_RUN。
 # pyparsing 固定 2.4.7：rdflib 7.6.0 的 pyparsing_compat 在 3.x 下报 DelimitedList 缺失
 rdflib==7.6.0
 pyshacl==0.40.2
+owlrl==7.6.2
 pyparsing==2.4.7
-PyYAML>=6.0
+PyYAML==6.0

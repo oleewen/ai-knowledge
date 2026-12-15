@@ -86,6 +86,17 @@ knowledge/
 - [应用](knowledge/application/README.md)
 - [数据](knowledge/data/README.md)
 - [技术](knowledge/technical/README.md)
+
+### 实体索引
+
+| id | 名称 |
+| --- | --- |
+| [BD-EXAMPLE](knowledge/business/BD/BD-EXAMPLE/BD-EXAMPLE.md) | 示例业务域 |
+| [BL-EXAMPLE](knowledge/business/BL/BL-EXAMPLE.md) | 示例业务线 |
+| [BSD-EXAMPLE](knowledge/business/BD/BD-EXAMPLE/BSD-EXAMPLE.md) | 示例一级业务子域 |
+| [CAP-EXAMPLE](knowledge/business/VC-EXAMPLE/CAP/CAP-EXAMPLE.md) | 示例业务能力 |
+| [TPL-EXAMPLE](knowledge/technical/TPL/TPL-EXAMPLE.md) | 示例技术平台能力 |
+| [VC-EXAMPLE](knowledge/business/VC-EXAMPLE/VC-EXAMPLE.md) | 示例价值链 |
 <!-- docs-build:entity-index:end -->
 
 ### 3.3 维护边界

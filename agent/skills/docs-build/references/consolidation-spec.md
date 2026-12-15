@@ -22,7 +22,7 @@ python3 "$SKILL_DIR/scripts/generate_knowledge_index.py" --bundle application --
 | `--layer-scope` | company / solution / system / application；bundle 为标准层名时可省略，其他名字必须指定 |
 | `--dry-run` | 校验目标与标记后，仅向 stdout 输出导航块 |
 
-Python 生成器不解析 `.docsconfig`；调用前从目标仓配置取得参数。Bash 校验入口自动读取该配置。两者均须指向同一目标仓，运行环境需要 Python 3；Bash 入口需要 Bash 5+。校验器复用相邻 docs-okf 的 `okf_lib.py` 与 Agent 树的 `docsconfig.sh`，不要单独复制技能脚本运行。
+Python 生成器不解析 `.docsconfig`；调用前从目标仓配置取得参数。Bash 校验入口自动读取该配置。两者均须指向同一目标仓，运行环境需要 Python 3；Bash 入口需要 Bash 5+。校验器复用 `knowledge_validation` 共享模块与 Agent 树的 `docsconfig.sh`，不要单独复制技能脚本运行。
 
 导航定位复用相邻 docs-indexing 的正文区域解析器，排除 frontmatter、围栏与缩进代码；运行时须保留 Agent 树中的这两个技能。生成器和校验器共用导航定位，示例标记不满足真实导航要求。
 

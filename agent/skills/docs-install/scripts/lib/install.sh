@@ -23,7 +23,9 @@ reset_docs_dir_with_backup() {
   local p
   while IFS= read -r -d '' p; do
     # 仅原位保留 knowledge-links（含 dependency）；不保留 DOC_DIR 内操作历史。
-    [[ "$(basename "$p")" != knowledge-links.yaml ]] || continue
+    local base
+    base="$(basename "$p")"
+    [[ "$base" != knowledge-links.yaml && "$base" != ontology ]] || continue
     entries+=("$p")
   done < <(find "$docs_dir" -mindepth 1 -maxdepth 1 -print0 2>/dev/null || true)
 
@@ -108,7 +110,7 @@ install_application_subset_to_docs() {
   info "    目标: $dst_root"
 
   local d rel src_f dst_f
-  for d in knowledge specs; do
+  for d in knowledge; do
     [[ -d "$src_root/$d" ]] || { warn "§2.1 子集：跳过缺失目录 application/$d"; continue; }
     while IFS= read -r -d '' rel; do
       rel="${rel#./}"
@@ -229,6 +231,37 @@ docs_install_copy_templates() {
     system|solution|company) install_org_template_to_docs "${CFG[type]}" "${CFG[source_dir]}" ;;
     *)       error "内部错误：未知 type=${CFG[type]}" ;;
   esac
+  docs_install_seed_domain_schema
+}
+
+docs_install_seed_domain_schema() {
+  local target="${CFG[docs_abs]}/ontology/schema.json"
+  [[ ! -e "$target" ]] || return 0
+  local template="${CFG[repo_root]}/agent/ontology/schema-template.json"
+  local meta="${CFG[repo_root]}/agent/ontology/schema.json"
+  if [[ ! -f "$template" || ! -f "$meta" ]]; then
+    warn "跳过领域 schema 种子：元库缺少 agent/ontology 模板"
+    return 0
+  fi
+  if [[ "${CFG[dry_run]}" == 1 ]]; then
+    log "[dry-run] seed domain schema: $target"
+    return 0
+  fi
+  run_python -B - "$template" "$meta" "$target" "${CFG[repo_dir]}" <<'PY'
+import hashlib
+import sys
+from pathlib import Path
+template, meta, target = (Path(value) for value in sys.argv[1:4])
+repo_dir = sys.argv[4]
+text = template.read_text(encoding="utf-8")
+text = text.replace("{{REPO_DIR}}", repo_dir)
+text = text.replace("{{META_SCHEMA_SHA256}}", hashlib.sha256(meta.read_bytes()).hexdigest())
+target.parent.mkdir(parents=True, exist_ok=True)
+tmp = target.with_name("." + target.name + ".tmp")
+tmp.write_text(text, encoding="utf-8")
+tmp.replace(target)
+PY
+  info "已初始化领域 schema 种子: $target"
 }
 
 # 路径已由纯预检验证；复用共享序列化规则，避免 writer 的实存目录要求。

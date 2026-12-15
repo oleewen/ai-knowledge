@@ -27,12 +27,11 @@ run_agent_install_infer_workspace() {
 # Small source tree for behavioral tests; ordinary baseline cases use the repository.
 make_meta_fixture() {
   local meta="$1" category
-  for category in rules skills hooks scripts semantics layouts protocols; do
+  for category in rules skills scripts semantics layouts protocols; do
     mkdir -p "$meta/agent/$category"
     printf '%s\n' "$category" >"$meta/agent/$category/item.txt"
   done
   printf '#!/usr/bin/env bash\n' >"$meta/agent/scripts/docs-core.sh"
-  printf '{}\n' >"$meta/agent/hooks.json"
   mkdir -p "$meta/agent/skills/demo/nested"
   printf 'payload\n' >"$meta/agent/skills/demo/nested/data.txt"
   printf 'not installed\n' >"$meta/agent/skills/demo/README.md"

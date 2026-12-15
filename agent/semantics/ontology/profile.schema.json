@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ai-knowledge.local/schema/profile.schema.json",
+  "title": "Ontology Profile v2",
+  "description": "Generated from agent/semantics/ontology/schema.json; non-authoritative.",
+  "metadata": {
+    "source_hash": "9eeb8c14ad10e793c492f3963411db55ed5be422b997ed5f082fd0f9e3737367",
+    "generator_version": "1.0.0",
+    "build_id": "build-2b55ddc3bb9def18"
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "ontology"
+  ],
+  "properties": {
+    "ontology": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "title",
+        "description",
+        "timestamp",
+        "hierarchy"
+      ],
+      "properties": {
+        "version": {
+          "type": "integer",
+          "enum": [
+            1
+          ]
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "type": "string",
+          "minLength": 1,
+          "enum": [
+            "Value Chain",
+            "Business Domain",
+            "Business Capability",
+            "Business Line",
+            "Business Service",
+            "Bounded Context",
+            "Aggregate",
+            "Ability",
+            "Business Subdomain",
+            "Product Line",
+            "Product",
+            "Business Process",
+            "Business Subprocess",
+            "Product Module",
+            "Feature",
+            "Functional Requirement",
+            "Use Case",
+            "Business Rule",
+            "Solution",
+            "System",
+            "Application",
+            "Microservice",
+            "API Endpoint",
+            "Master Data Domain",
+            "Data Store",
+            "Entity",
+            "Data Table",
+            "Technical Platform",
+            "Technical Service",
+            "Middleware Binding",
+            "Component"
+          ]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T.*(?:Z|[+-][0-9]{2}:[0-9]{2})$"
+        },
+        "hierarchy": {
+          "type": "string",
+          "enum": [
+            "VC",
+            "BD",
+            "CAP",
+            "BL",
+            "BS",
+            "BC",
+            "AGG",
+            "AB",
+            "BSD-L1",
+            "BSD-L2",
+            "BSD-L3",
+            "PL",
+            "PD",
+            "BP",
+            "BSP",
+            "PM",
+            "FT",
+            "FR",
+            "UC",
+            "BR",
+            "SLN",
+            "SYS",
+            "APP",
+            "MS",
+            "API",
+            "MDG",
+            "DS",
+            "ENT",
+            "TBL",
+            "TPL",
+            "TS",
+            "MW",
+            "CMP"
+          ]
+        }
+      }
+    }
+  }
+}

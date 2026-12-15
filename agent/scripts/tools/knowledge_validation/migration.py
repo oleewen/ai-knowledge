@@ -1,6 +1,6 @@
 """Impact-only ownership migration preview. No write or apply mode is provided."""
+from . import document, links
 from .relations import ID, kind
-import okf_lib
 from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit, unquote
 
@@ -16,19 +16,19 @@ def preview(world, identity, owner):
     if kind(identity) not in ('MS','API') or kind(owner)!=('APP' if kind(identity)=='MS' else 'MS'):
         result['blockers'].append('预览仅接受 MS→APP 或 API→完整 MS 的归属变更')
         return result
-    old=source['full_id']; new=target['full_id']+'/'+source['id']
+    old=source['id']; new=target['id']+'/'+source['id'].rsplit('/', 1)[-1]
     if old==new:
         result['blockers'].append('归属未发生变化')
         return result
     for row in world.records:
-        full=row.get('full_id','')
+        full=row.get('id','')
         if full!=old and not full.startswith(old+'/'): continue
         proposed=new+full[len(old):]
         conflicts=world.catalog.full.get(proposed,[])
         if conflicts: result['blockers'].append(f'完整身份冲突: {proposed}')
         if kind(full)=='API':
             app,ms,local=proposed.split('/')
-            dest=row['root']/okf_lib.entity_relpath('application',local,path_parent=f'{app}/{ms}',bundle='application')
+            dest=row['root']/document.entity_relpath('application',local,path_parent=f'{app}/{ms}',bundle='application')
             if old.split('/')[0]!=new.split('/')[0]:
                 result['blockers'].append(f'{full}: APP 变化后目标应用库需另行核实，所列路径仅为当前库候选')
         else:
@@ -47,9 +47,8 @@ def preview(world, identity, owner):
                     result['blockers'].append(f'{root}/knowledge-links.yaml: dependency 登记须随身份变更；本轮不执行清单写入')
     old_paths={Path(c["from_path"]):c["from_identity"] for c in result["changes"]}
     from .core import prose_only, markdown_links
-    import okf_cross_layer
     for root in sorted(world.readable):
-        for path in okf_lib.iter_bundle_markdown_files(root):
+        for path in document.iter_bundle_markdown_files(root):
             if path.is_symlink():
                 result['blockers'].append(f'引用文件为软链: {path}'); continue
             try:
@@ -59,7 +58,7 @@ def preview(world, identity, owner):
                     destination=None
                     if url.scheme in ('http','https'):
                         plain=urlunsplit((url.scheme,url.netloc,url.path,'',''))
-                        for parent,base in okf_cross_layer.collect_web_bases(root):
+                        for parent,base in links.collect_web_bases(root):
                             if plain.startswith(base+'/'):
                                 destination=(parent.local_doc_root()/unquote(plain[len(base)+1:])).resolve()
                                 break
@@ -71,9 +70,9 @@ def preview(world, identity, owner):
                 tokens=set(ID.findall(prose_only(text,keep_inline_code=True)))
                 for token in tokens:
                     row,status,_=world.catalog.resolve(token)
-                    if token in old_ids or (row and row.get('full_id') in old_ids):
+                    if token in old_ids or (row and row.get('id') in old_ids):
                         result['references'].append({'path':str(path),'identity':token,
-                                                     'resolved_identity':row.get('full_id') if row else token})
+                                                     'resolved_identity':row.get('id') if row else token})
                     elif status!='PASS' and token in {x.rsplit('/',1)[-1] for x in old_ids}:
                         result['blockers'].append(f'{path}: 裸引用 {token} 有歧义')
             except (OSError,UnicodeError,ValueError,RuntimeError) as exc:

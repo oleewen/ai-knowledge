@@ -18,11 +18,71 @@ REPO_DIR=project
 DOC_DIR=docs
 AGENT_ROOT=$TEST_TMP/agent home
 AGENT_DIR=.agents
-KNOWLEDGE_TYPE=application
+KNOWLEDGE_TYPE=system
 EOF
 printf 'WORK_SPACE=%s\n' "$TEST_TMP" > "$TEST_TMP/agent home/.agents/configs"
 cp "$TEST_TMP/project/.docsconfig" "$TEST_TMP/docsconfig.before"
 cp "$TEST_TMP/agent home/.agents/configs" "$TEST_TMP/workspace.before"
+
+write_app_ms_fixtures() {
+  local app="$1" ms="$2" root="$TEST_TMP/project/docs/knowledge/application/SYS-TEST"
+  mkdir -p "$root/$app/$ms"
+  cat >"$root/$app/$app.md" <<EOF
+---
+ontology:
+  version: 1
+  id: "$app"
+  type: "Application"
+  title: "Test Application"
+  description: "Test entity"
+  tags: [application, APP]
+  timestamp: "2026-11-07T00:00:00+08:00"
+  hierarchy: APP
+---
+<!-- markdownlint-disable-next-line MD025 -->
+# Test Application
+
+## 关系
+
+- implements_to: SYS-TEST
+- implemented_by: $app/$ms
+
+## 跨视角
+
+## 详细说明
+
+Test.
+EOF
+  cat >"$root/$app/$ms/$ms.md" <<EOF
+---
+ontology:
+  version: 1
+  id: "$app/$ms"
+  type: "Microservice"
+  title: "Test Microservice"
+  description: "Test entity"
+  tags: [application, MS]
+  timestamp: "2026-11-07T00:00:00+08:00"
+  hierarchy: MS
+---
+<!-- markdownlint-disable-next-line MD025 -->
+# Test Microservice
+
+## 关系
+
+- implements_to: $app
+
+## 跨视角
+
+## 详细说明
+
+Test.
+EOF
+}
+
+write_app_ms_fixtures APP-REBATE-QUOTE MS-REBATE-QUOTE
+write_app_ms_fixtures APP-APPX MS-MSX
+write_app_ms_fixtures APP-ORDERSERVICE MS-ORDER
 
 check() {
   local name="$1" expected="$2" cwd="$3" needle="$4" status=0
@@ -70,7 +130,7 @@ else
   printf 'PASS: standard template headings must not warn\n'
 fi
 check 'relative file is resolved from caller cwd' 0 "$TEST_TMP/project/docs" '校验通过' --file requirements/DSD-TEST-1.md
-cp "$FIXTURE" "$TEST_TMP/standalone dir/DSD-TEST-1.md"
+sed 's/^parent:.*/parent: "FUNCTION-TEST-1-appx"/' "$FIXTURE" > "$TEST_TMP/standalone dir/DSD-TEST-1.md"
 check 'standalone file and spaces need no config' 0 "$TEST_TMP/standalone dir" '校验通过' --file DSD-TEST-1.md
 check 'absolute file and spaces' 0 "$TEST_TMP" '校验通过' --file "$TEST_TMP/standalone dir/DSD-TEST-1.md"
 printf 'DOC_DIR=invalid\n' > "$TEST_TMP/standalone dir/.docsconfig"
@@ -107,45 +167,33 @@ sed 's/^title:.*/title: |\n  author: "块字符串伪字段"/; /^author:/d' "$FI
 check 'block content cannot provide metadata' 1 "$TEST_TMP/project" 'author' --file "$DOCUMENT"
 tail -n +2 "$FIXTURE" > "$DOCUMENT"
 check 'frontmatter must start on first line' 1 "$TEST_TMP/project" 'frontmatter' --file "$DOCUMENT"
-sed '13d' "$FIXTURE" > "$DOCUMENT"
+sed '12d' "$FIXTURE" > "$DOCUMENT"
 check 'frontmatter must close' 1 "$TEST_TMP/project" 'frontmatter' --file "$DOCUMENT"
 
-# 引用须位于指定字段并与当前 IDEA/MVP 对应，任意 PRD-/ASD- 文本不能兜底。
-sed 's/^parent:.*/parent: "PRD-OTHER-1"/' "$FIXTURE" > "$DOCUMENT"
-check 'wrong PRD identity fails' 1 "$TEST_TMP/project" 'parent' --file "$DOCUMENT"
-sed 's/^architecture_ref:.*/architecture_ref: "ASD-TEST-2"/' "$FIXTURE" > "$DOCUMENT"
-check 'wrong ASD phase fails' 1 "$TEST_TMP/project" 'architecture_ref' --file "$DOCUMENT"
-sed 's/^mvp_phase:.*/mvp_phase: "MVP-2"/' "$FIXTURE" > "$DOCUMENT"
-check 'wrong MVP phase fails' 1 "$TEST_TMP/project" 'mvp_phase' --file "$DOCUMENT"
-sed 's/^architecture_ref:.*/architecture_ref: "spec-asd-TEST-2-payments"/' "$FIXTURE" > "$DOCUMENT"
-check 'wrong spec-asd phase fails' 1 "$TEST_TMP/project" 'architecture_ref' --file "$DOCUMENT"
-sed 's/^architecture_ref:.*/architecture_ref: "spec-asd-TEST-1-payments"/' "$FIXTURE" > "$DOCUMENT"
-check 'matching spec-asd is accepted' 0 "$TEST_TMP/project" '校验通过' --file "$DOCUMENT"
-sed 's|^architecture_ref:.*|architecture_ref: "specs/spec-asd-TEST-1-payments.md"|; s|^parent:.*|parent: "../PRD-TEST-1.md"|' "$FIXTURE" > "$DOCUMENT"
-check 'local reference paths are accepted' 0 "$TEST_TMP/project" '校验通过' --file "$DOCUMENT"
+# parent 必须是同链 FUNCTION 功能规约；PRD- 形态在断代后不再接受。
+sed 's/^parent:.*/parent: "PRD-TEST-1"/' "$FIXTURE" > "$DOCUMENT"
+check 'PRD parent fails' 1 "$TEST_TMP/project" 'parent' --file "$DOCUMENT"
+sed 's/^parent:.*/parent: "FUNCTION-TEST-1-rebate-quote"/' "$FIXTURE" > "$DOCUMENT"
+check 'registered hyphen parent passes' 0 "$TEST_TMP/project" '校验通过' --file "$DOCUMENT"
+sed 's/^parent:.*/parent: "FUNCTION-TEST-1-foo-bar"/' "$FIXTURE" > "$DOCUMENT"
+check 'unknown hyphen parent fails' 1 "$TEST_TMP/project" '归属标签' --file "$DOCUMENT"
+sed 's/^parent:.*/parent: "FUNCTION-TEST-1-orderservice-order"/' "$FIXTURE" > "$DOCUMENT"
+check 'derived APP/MS parent passes' 0 "$TEST_TMP/project" '校验通过' --file "$DOCUMENT"
+sed 's/^parent:.*/parent: "FUNCTION-OTHER-1-appx-msx"/' "$FIXTURE" > "$DOCUMENT"
+check 'wrong FUNCTION identity fails' 1 "$TEST_TMP/project" 'parent' --file "$DOCUMENT"
+sed 's/^parent:.*/parent: "FUNCTION-TEST-2-appx-msx"/' "$FIXTURE" > "$DOCUMENT"
+check 'wrong FUNCTION phase fails' 1 "$TEST_TMP/project" 'parent' --file "$DOCUMENT"
+sed 's/^parent:.*/parent: "FUNCTION-TEST-1-App_X"/' "$FIXTURE" > "$DOCUMENT"
+check 'uppercase and underscore slug is accepted' 0 "$TEST_TMP/project" '校验通过' --file "$DOCUMENT"
+sed 's/^parent:.*/parent: "FUNCTION-TEST-1-"/' "$FIXTURE" > "$DOCUMENT"
+check 'empty ownership label fails' 1 "$TEST_TMP/project" '归属标签' --file "$DOCUMENT"
+sed 's|^parent:.*|parent: "../specs/FUNCTION-TEST-1-appx-msx.md"|' "$FIXTURE" > "$DOCUMENT"
+check 'local reference path is accepted' 0 "$TEST_TMP/project" '校验通过' --file "$DOCUMENT"
+reset_document
+check 'source field is absent by default' 0 "$TEST_TMP/project" '校验通过' --file "$DOCUMENT"
 
-# HTTP 文件定位允许 query/fragment；这些片段不能伪装成同链文件名。
-sed 's|^architecture_ref:.*|architecture_ref: "https://git.example/team/repo/blob/main/specs/spec-asd-TEST-1-payments.md?raw=1#section-2"|' "$FIXTURE" > "$DOCUMENT"
-check 'HTTP spec-asd query and fragment are accepted' 0 "$TEST_TMP/project" '校验通过' --file "$DOCUMENT"
-sed 's|^architecture_ref:.*|architecture_ref: "https://git.example/team/repo/blob/main/ASD-TEST-1.md#scope"|' "$FIXTURE" > "$DOCUMENT"
-check 'HTTP ASD fragment is accepted' 0 "$TEST_TMP/project" '校验通过' --file "$DOCUMENT"
-sed 's|^architecture_ref:.*|architecture_ref: "https://git.example/team/repo/blob/main/ASD-WRONG-1.md?file=/ASD-TEST-1.md"|' "$FIXTURE" > "$DOCUMENT"
-check 'query cannot repair a wrong source identity' 1 "$TEST_TMP/project" 'architecture_ref' --file "$DOCUMENT"
-sed 's|^architecture_ref:.*|architecture_ref: "https://git.example/team/repo/blob/main/ASD-TEST-2.md#ASD-TEST-1"|' "$FIXTURE" > "$DOCUMENT"
-check 'HTTP wrong phase remains invalid' 1 "$TEST_TMP/project" 'architecture_ref' --file "$DOCUMENT"
-# URL 路径百分号编码不改变同链文档身份。
-for idea in '审批' '旧 ID'; do
-  if [[ "$idea" == '审批' ]]; then encoded='%E5%AE%A1%E6%89%B9'; else encoded='旧%20ID'; fi
-  encoded_doc="$TEST_TMP/standalone dir/DSD-$idea-1.md"
-  sed "s/TEST/$idea/g; s|^architecture_ref:.*|architecture_ref: \"https://git.example/repo/ASD-$encoded-1.md?raw=1#scope\"|" "$FIXTURE" > "$encoded_doc"
-  check "encoded identity $idea" 0 "$TEST_TMP/standalone dir" '校验通过' --file "$encoded_doc"
-done
-sed 's/TEST/审批/g; s|^architecture_ref:.*|architecture_ref: "https://git.example/repo/ASD-%E5%AE%A1%E6%89%B9-2.md?x=/ASD-审批-1.md"|' "$FIXTURE" > "$TEST_TMP/standalone dir/DSD-审批-1.md"
-check 'encoded wrong phase still fails' 1 "$TEST_TMP/standalone dir" 'architecture_ref' --file "$TEST_TMP/standalone dir/DSD-审批-1.md"
-
-sed 's/^architecture_ref:.*/architecture_ref: ""/' "$FIXTURE" > "$DOCUMENT"
-printf '\nASD-TEST-1 PRD-TEST-1\n' >> "$DOCUMENT"
-check 'body cannot repair empty reference' 1 "$TEST_TMP/project" 'architecture_ref' --file "$DOCUMENT"
+sed 's/^parent:.*/parent: "FUNCTION-TEST-1-appx-msx"\narchitecture_ref: "ASD-TEST-1"/' "$FIXTURE" > "$DOCUMENT"
+check 'architecture_ref is rejected' 1 "$TEST_TMP/project" 'architecture_ref' --file "$DOCUMENT"
 
 # 真实标题可使用常见 Markdown 空白和闭合 #；伪标题必须失败。
 sed '/^## 2\. 详细设计/d' "$FIXTURE" > "$DOCUMENT"

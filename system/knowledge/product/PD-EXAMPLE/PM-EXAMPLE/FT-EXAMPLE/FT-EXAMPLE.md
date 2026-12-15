@@ -1,13 +1,13 @@
 ---
-type: Feature
-title: 示例功能
-description: 功能点。
-tags: [product, FT]
-timestamp: "2026-06-21T00:00:00+08:00"
-id: FT-EXAMPLE
-perspective: product
-hierarchy: FT
-layer_scope: system
+ontology:
+  version: 1
+  id: "FT-EXAMPLE"
+  type: "Feature"
+  title: "示例功能"
+  description: "功能点。"
+  tags: ["product", "FT"]
+  timestamp: "2026-06-21T00:00:00+08:00"
+  hierarchy: "FT"
 ---
 <!-- markdownlint-disable-next-line MD025 -->
 # 示例功能

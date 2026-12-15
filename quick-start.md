@@ -17,7 +17,7 @@
 
 脚本参数与 mode 见 [agent/skills/docs-install/SKILL.md](agent/skills/docs-install/SKILL.md)；双轨自动化见 [bootstrap.sh](bootstrap.sh)。全新环境先安装 Agent 并配置 `WORK_SPACE`，再初始化知识库；已有 Agent 前置时可直接初始化。bootstrap 的 `--meta PATH` 可复用已有元库，未指定时将元库保留在 `WORK_SPACE/ai-knowledge`。
 
-产物分工：[docs-indexing](agent/skills/docs-indexing/SKILL.md) 按知识库类型维护目录驱动 `INDEX-GUIDE.md` 与文内增量锚点（模板见技能 `assets/index-guide-templates/`）；[docs-build](agent/skills/docs-build/SKILL.md) 管本层首次定义实体、视角 README 与 `INDEX-GUIDE.md` 实体导航块；OKF 治理 frontmatter 与结构/引用校验由 [docs-okf](agent/skills/docs-okf/SKILL.md) 负责；不再生成目录入口专用产物或可视化产物。下文 `/docs` 为示例，实际路径以 `.docsconfig` 的 `DOC_DIR` 为准。
+产物分工：[docs-indexing](agent/skills/docs-indexing/SKILL.md) 按知识库类型维护目录驱动 `INDEX-GUIDE.md` 与文内增量锚点（模板见技能 `assets/index-guide-templates/`）；[docs-build](agent/skills/docs-build/SKILL.md) 管本层首次定义实体、视角 README 与 `INDEX-GUIDE.md` 实体导航块；结构校验由统一知识校验与 `docs-ontology` 负责；不再生成目录入口专用产物或可视化产物。下文 `/docs` 为示例，实际路径以 `.docsconfig` 的 `DOC_DIR` 为准。
 
 ---
 
@@ -131,7 +131,7 @@ flowchart LR
 | 步骤 | 动作 | 产出 |
 | --- | --- | --- |
 | 1 | 先满足 Agent 前置，再 `/docs-install` 安装应用库，随后 `/docs-link`（系统→应用） | 应用 `/docs` + `application-slots` |
-| 2 | `/docs-indexing` + `/docs-agent` 后，按 [只读消费契约](agent/skills/sdx-design/references/central-spec-source.md) 定位并确认中央 ASD/spec-asd | HTTP 来源链接与确认内容基线 |
+| 2 | `/docs-indexing` + `/docs-agent` 后，按 [只读消费契约](agent/skills/sdx-design/references/central-spec-source.md) 定位并确认中央 ASD/FUNCTION（功能规约落 `{DOC_DIR}/requirements/REQUIREMENT-{IDEA-ID}/MVP-{N}/specs/`） | HTTP 来源链接与确认内容基线 |
 | 3 | 规约详细设计链路：`/sdx-design` → `/sdx-test` | `DSD`、`TDD` |
 | 4 | 使用当前工程已安装并确认的实现工作流 | 代码实现 + 规格归档 |
 | 5 | `/docs-build`（按需） | 本层实体、视角 README、INDEX 实体导航 |
@@ -203,7 +203,7 @@ flowchart LR
             SC["公司：/sdx-domains"]
             SS["解决方案：/sdx-solution"]
             SY["系统：analysis → feature → prd → architect"]
-            S1["系统 ASD/spec-asd<br/>供应用只读引用"]
+            S1["系统 ASD/FUNCTION<br/>供应用只读引用"]
 
             S0 --> SC
             S0 --> SS

@@ -1,14 +1,13 @@
 ---
-type: Business Subdomain
-title: 示例三级业务子域
-description: BSD-L3；parent→解决方案 BSD-L2。
-tags: [business, BSD]
-timestamp: "2026-10-06T00:00:00+08:00"
-id: BSD-EXAMPLE-L3
-perspective: business
-hierarchy: BSD
-layer_scope: system
-level: 3
+ontology:
+  version: 1
+  id: "BSD-EXAMPLE-L3"
+  type: "Business Subdomain"
+  title: "示例三级业务子域"
+  description: "BSD-L3；parent→解决方案 BSD-L2。"
+  tags: ["business", "BSD-L3"]
+  timestamp: "2026-10-06T00:00:00+08:00"
+  hierarchy: "BSD-L3"
 ---
 <!-- markdownlint-disable-next-line MD025 -->
 # 示例三级业务子域

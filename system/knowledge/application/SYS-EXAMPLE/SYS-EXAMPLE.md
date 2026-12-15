@@ -1,13 +1,13 @@
 ---
-type: System
-title: 示例系统
-description: 系统（别名应用服务）；implements_to 解决方案 SLN；maps_to PD。
-tags: [application, SYS]
-timestamp: "2026-09-13T00:00:00+08:00"
-id: SYS-EXAMPLE
-perspective: application
-hierarchy: SYS
-layer_scope: system
+ontology:
+  version: 1
+  id: "SYS-EXAMPLE"
+  type: "System"
+  title: "示例系统"
+  description: "系统（别名应用服务）；implements_to 解决方案 SLN；maps_to PD。"
+  tags: ["application", "SYS"]
+  timestamp: "2026-09-13T00:00:00+08:00"
+  hierarchy: "SYS"
 ---
 <!-- markdownlint-disable-next-line MD025 -->
 # 示例系统

@@ -3,14 +3,11 @@ from pathlib import Path
 import re
 import sys
 
+from . import document, links
 from .context import AGENT, Snapshot, contained, resolve, git_info
 from .frontmatter import scalar
 from .identity import Catalog
 from .relations import ID, kind
-
-sys.path.insert(0, str(AGENT/'skills/docs-okf/scripts'))
-import okf_lib
-import okf_cross_layer
 
 PARENT = {'application':'system','system':'solution','solution':'company'}
 CHILD = {v:k for k,v in PARENT.items()}
@@ -70,7 +67,7 @@ def read_records(root, layer, snapshot):
     from .core import Report, structure
     probe=Report(); probe.snapshot=snapshot
     rows=[]
-    paths=list(okf_lib.iter_bundle_markdown_files(root/'knowledge'))
+    paths=list(document.iter_bundle_markdown_files(root/'knowledge'))
     snapshot.inventory(root/'knowledge',paths)
     for path in paths:
         if path.is_symlink():
@@ -136,7 +133,7 @@ class World:
                     continue
                 processed_entries.add((doc,entry_number))
                 try:
-                    base=okf_cross_layer.resolve_link_path(doc,entry.get('path',''))
+                    base=links.resolve_link_path(doc,entry.get('path',''))
                     target=(base/entry.get('dir','')).resolve()
                     if not contained(target,base) or Path(entry.get('dir','')).is_absolute():
                         raise ValueError('登记 dir 越出仓库')
@@ -155,7 +152,7 @@ class World:
                             self.dependency_layers[key]=expected_layer
                             _leaf = eid.rsplit('/',1)[-1]
                             _scope = next(((r.get('meta') or {}).get('layer_scope') for r in self.records if r['id']==_leaf), None)
-                            if okf_lib.hierarchy_first_layer(_leaf.split('-',1)[0],_leaf,_scope)!=expected_layer:
+                            if document.hierarchy_first_layer(_leaf.split('-',1)[0],_leaf,_scope)!=expected_layer:
                                 self.bad_dependencies.add(key)
                                 self.issue(doc,'FAIL',f'{eid} 首次定义层与 target_layer 不一致')
                     if target in self.layers and self.layers[target]!=expected_layer:
@@ -197,17 +194,17 @@ class World:
         scope,error=self.scope(source,identity)
         if error: return None,'UNVERIFIED',error
         candidates=[r for r in self.catalog.records if r['root'] in scope and
-                    (r.get('full_id')==identity if '/' in identity else r['id']==identity)]
+                    (r.get('id')==identity if '/' in identity else r['id']==identity)]
         if len(candidates)==1:
             row=candidates[0]
-            result=self.catalog.resolve(row.get('full_id') or identity)
+            result=self.catalog.resolve(row.get('id') or identity)
             if result[1]=='PASS': return result
         if not candidates:
             leaf = identity.rsplit('/',1)[-1]
             if 'TBD' in leaf.split('-'):
                 return None,'UNVERIFIED','显式 TBD 占位目标未核实'
             scope_by_id={r['id']:(r.get('meta') or {}).get('layer_scope') for r in self.catalog.records}
-            target_layer=okf_lib.hierarchy_first_layer(kind(identity, scope_by_id),identity,scope_by_id.get(identity.rsplit('/',1)[-1]))
+            target_layer=document.hierarchy_first_layer(kind(identity, scope_by_id),identity,scope_by_id.get(identity.rsplit('/',1)[-1]))
             expected=self.dependencies.get(key)
             if expected and expected not in self.readable:
                 return None,'UNVERIFIED','登记目标库不可读或配置未核实'
@@ -239,13 +236,13 @@ def for_bundle(root, layer=None, consumers=()):
     if layer is None:
         cfg=next((p/'.docsconfig' for p in (root,*root.parents) if (p/'.docsconfig').is_file()),None)
         if cfg:
-            configured=okf_cross_layer._config_values(cfg).get('KNOWLEDGE_TYPE')
+            configured=links._config_values(cfg).get('KNOWLEDGE_TYPE')
             if configured!='meta': layer=configured
         if layer is None:
             layers=set()
-            for path in okf_lib.iter_bundle_markdown_files(root/'knowledge'):
+            for path in document.iter_bundle_markdown_files(root/'knowledge'):
                 if path.is_symlink(): continue
-                meta,_=okf_lib.parse_frontmatter(path.read_text(encoding='utf-8'))
+                meta,_=document.parse_frontmatter(path.read_text(encoding='utf-8'))
                 if meta.get('id') and meta.get('layer_scope'): layers.add(meta['layer_scope'])
             if len(layers)==1: layer=next(iter(layers))
     return World(root,layer,consumers,allow_unconfigured=True)

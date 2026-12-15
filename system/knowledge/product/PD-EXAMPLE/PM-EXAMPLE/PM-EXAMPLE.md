@@ -1,13 +1,13 @@
 ---
-type: Product Module
-title: 示例产品模块
-description: 产品模块。
-tags: [product, PM]
-timestamp: "2026-09-13T00:00:00+08:00"
-id: PM-EXAMPLE
-perspective: product
-hierarchy: PM
-layer_scope: system
+ontology:
+  version: 1
+  id: "PM-EXAMPLE"
+  type: "Product Module"
+  title: "示例产品模块"
+  description: "产品模块。"
+  tags: ["product", "PM"]
+  timestamp: "2026-09-13T00:00:00+08:00"
+  hierarchy: "PM"
 ---
 <!-- markdownlint-disable-next-line MD025 -->
 # 示例产品模块

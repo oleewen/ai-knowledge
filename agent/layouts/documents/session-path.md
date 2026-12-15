@@ -2,14 +2,14 @@
 
 > **定位**：工程根 `.superpowers/` 的统一落点、迁移与目录外引用隔离。正式产物推进见 [CONVENTIONS.md](../../protocols/routing/gates.md)；会话材料不替代正式知识或用户确认。
 
-**最后更新**: 2026-10-29
+**最后更新**: 2026-12-11
 
 ## 统一落点
 
-| 材料 | 工程根相对目录 | 用途 |
+| 材料 | 工程根相对落点 | 用途 |
 | --- | --- | --- |
-| 工作规格 / 设计备忘 | `.superpowers/specs/` | 可选工作稿与 brainstorming 备忘 |
-| 实施计划 | `.superpowers/plans/` | 计划及执行任务说明 |
+| 工作规格 / 设计备忘 | `.superpowers/specs/YYMMDD-<topic>-<阶段后缀>.md` | 可选工作稿与 brainstorming 备忘 |
+| 实施计划 | `.superpowers/plans/YYMMDD-<topic>.md` | 计划及执行任务说明 |
 | 执行证据 | `.superpowers/sdd/` | 日志、快照、diff、运行记录 |
 
 三类材料均从目标工程根解析，与 `DOC_DIR`、知识库层级和配置是否存在无关。技能源码、安装资源及正式知识产物仍由各自契约管理。
@@ -19,7 +19,7 @@
 - **版本管理**：在当前生效的 Git 全局忽略文件中配置 `.superpowers/`，覆盖各工程会话目录。忽略不影响已跟踪文件；不得自动取消跟踪。旧目录忽略规则可留作兼容。
 - **扫描边界**：知识入口、正文链接与联邦范围扫描排除整个 `.superpowers/`，包括显式指定该目录、其子目录或软链别名的情况。Git 忽略不能代替扫描器自身的排除。
 
-规格命名模式：`.superpowers/specs/YYYY-MM-DD-<topic>-<阶段后缀>.md`；计划模式：`.superpowers/plans/YYYY-MM-DD-<topic>.md`。
+规格与计划命名模式见「统一落点」表。
 
 ## 引用隔离
 
@@ -40,7 +40,7 @@
 | 类型 | 路径模式 | 职责 |
 | --- | --- | --- |
 | 会话规格、计划、证据 | 工程根 `.superpowers/` 的三个分类目录 | 本地协作材料，非正式 SSOT |
-| 架构规约 spec-asd | `application/requirements/…/specs/spec-asd-*.md` 或 `{DOC_DIR}/specs/spec-asd-*.md` | 正式架构规约；[应用侧只读消费](../../skills/sdx-design/references/central-spec-source.md) |
+| 功能规约 FUNCTION | `{DOC_DIR}/requirements/REQUIREMENT-{IDEA-ID}/MVP-{N}/specs/FUNCTION-*.md` | 正式功能规约；[应用侧只读消费](../../skills/sdx-design/references/central-spec-source.md) |
 | legacy spec | `application/specs/spec-{yyMMdd}-*.md` | 历史规约输入，不随会话材料迁移 |
 
 不得将普通 `specs/`、`plans/` 或 requirements 中的规约目录作为会话材料批量迁移；禁止引用 `ideas/**` 的既有约束继续适用。

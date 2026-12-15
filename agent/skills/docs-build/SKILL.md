@@ -3,7 +3,7 @@ name: docs-build
 description: >
   只基于 `{DOC_DIR}/knowledge/**` 的已归档事实，构建或同步五视角知识实体、视角 README 与 INDEX-GUIDE 实体导航块（`### 3.2` 段或 `docs-build:entity-index` 标记）。
   触发：/docs-build、knowledge 已归档后的实体构建、初始化知识实体、对齐实体 ID、docs-indexing 后的实体构建。
-  分流：solutions/ideas/analysis/features/requirements 等原始资料 → docs-extract → overview → docs-archive；仅更新知识索引 → docs-indexing；OKF → docs-okf。
+  分流：solutions/ideas/analysis/features/requirements 等原始资料 → docs-extract → overview → docs-archive；仅更新知识索引 → docs-indexing；严格 ontology 校验与查询 → docs-ontology。
   约束：参数向导；写前意图澄清与事实冲突门禁；须已落盘主 INDEX 与 `.docsconfig`；单视角批次当前单元；写前 C + 写后烤干后 C/M/G/S/F。
 ---
 
@@ -18,7 +18,7 @@ description: >
 | 从 knowledge 已归档章节、实体和视角 README 构建/同步本层实体 | 读取 solutions、ideas、analysis、features、requirements 等原始资料目录（→ docs-extract / docs-archive） |
 | 本层首次定义实体、视角 README、INDEX 实体导航块 | INDEX-GUIDE 地图重建（→ docs-indexing） |
 | 实体 ID 对齐、预检/终检、archive 交接续写 | overview 提炼/归档（→ docs-extract / docs-archive） |
-| 保留已有 ID；重命名须确认引用链 | OKF 治理 frontmatter/校验（→ docs-okf）；SDD；证据不足时补造父实体/关系/示例行 |
+| 保留已有 ID；重命名须确认引用链 | 严格 ontology 校验与图查询（→ docs-ontology）；SDD；证据不足时补造父实体/关系/示例行 |
 
 ## 最短路径
 

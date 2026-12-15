@@ -1,13 +1,13 @@
 ---
-type: Component
-title: 示例组件
-description: 演示技术视角 CMP 数据结构（示例）。
-tags: [technical, CMP]
-timestamp: "2026-06-21T08:00:00+08:00"
-id: CMP-EXAMPLE
-perspective: technical
-hierarchy: CMP
-layer_scope: application
+ontology:
+  version: 1
+  id: "CMP-EXAMPLE"
+  type: "Component"
+  title: "示例组件"
+  description: "演示技术视角 CMP 数据结构（示例）。"
+  tags: ["technical", "CMP"]
+  timestamp: "2026-06-21T08:00:00+08:00"
+  hierarchy: "CMP"
 ---
 <!-- markdownlint-disable-next-line MD025 -->
 # 示例组件

@@ -10,7 +10,7 @@
 
 ## 适用范围
 
-技能族名单见 [protocols/routing/skills.md](../routing/skills.md)。语义族须有满足下文语义要求的本地 audience；轻流程（含 docs-okf）不建本地文件，使用默认读者表。各流程决定必检维与检查时机。
+技能族名单见 [protocols/routing/skills.md](../routing/skills.md)。语义族须有满足下文语义要求的本地 audience；轻流程不建本地文件，使用默认读者表。各流程决定必检维与检查时机。
 
 ---
 
@@ -53,9 +53,9 @@
 
 ---
 
-## 轻流程 A/B（含 okf）
+## 轻流程 A/B
 
-检查使用下文默认读者表和上述举证格式；时机、完成门禁及 docs-okf 纯机器输出例外见 [轻流程动作](../cycle/light-flow.md#边界)。
+检查使用下文默认读者表和上述举证格式；时机与完成门禁见 [轻流程动作](../cycle/light-flow.md#边界)。
 
 ---
 
@@ -66,10 +66,9 @@
 | docs-tag | overview 维护者 | phase 结果、关键词命中摘要 | 无依据扩写业务正文 |
 | docs-link | 联邦维护者 | 登记/检查/修复结果、槽位状态、失败与授权范围 | 改正文当知识更新 |
 | docs-install | 知识库装机者 | target/scope/mode、dry-run 与写入结果 | 业务实体正文 |
-| agent-install | Agent 装机者 | agents/target/scope、同步结果与风险 | 把 hooks/rules 当业务知识讲解 |
+| agent-install | Agent 装机者 | agents/target/scope、同步结果与风险 | 把 rules 当业务知识讲解 |
 | docs-upgrade | 知识库升级者 | 升级清单、实体样例映射/阻断、未落位结论、路径重写要点 | 元库全文粘贴、清空式重装叙事 |
 | skill-upgrade | 技能升级者 | update/补源清单、待决策与确认结果 | 本仓 Agent 树装机细节（归 agent-install） |
-| docs-okf | 工程维护者 | refresh/validate 结论与失败分流 | 把机器日志当知识正文 |
 | （兜底）其它 light-flow 所列 | 工程维护者 | 参数、执行结果、风险确认 | 当知识正文 |
 
 ---

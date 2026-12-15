@@ -5,7 +5,8 @@ import re
 from urllib.parse import unquote
 
 from knowledge_validation.context import Snapshot
-from knowledge_validation.federation import World, okf_cross_layer
+from knowledge_validation import links as federation_links
+from knowledge_validation.federation import World
 from .operations import Plan, fingerprint
 from .manifests import read, render, context, observe_snapshot, validate_paths, active_references
 
@@ -30,26 +31,26 @@ def add_manifest(plan, doc, rows):
 
 
 def http_steps(plan, doc, old_parent, source, downgrade, rewrite):
-    old_base=okf_cross_layer.web_base_from_repo(old_parent.get('repository',''),old_parent.get('dir',''))
+    old_base=federation_links.web_base_from_repo(old_parent.get('repository',''),old_parent.get('dir',''))
     if not old_base: return
     snapshot=Snapshot(); ctx=context(doc,snapshot)
     world=World(doc,ctx['layer'],snapshot=snapshot)
-    new_base=okf_cross_layer.web_base_from_repo(source.get('repository',''),source.get('dir','')) if source else None
+    new_base=federation_links.web_base_from_repo(source.get('repository',''),source.get('dir','')) if source else None
     for path in sorted((Path(doc)/'knowledge').rglob('*.md')):
         if path.is_symlink() or not path.resolve().is_relative_to(Path(doc)/'knowledge'):
             raise ValueError('HTTP 改写路径越界或软链')
         text=snapshot.read(path); replacements={}
-        for match in okf_cross_layer.MD_LINK_RE.finditer(text):
+        for match in federation_links.MD_LINK_RE.finditer(text):
             label,url=match.group(1),match.group(2)
             if not (url==old_base or url.startswith(old_base+'/')): continue
             if downgrade:
                 if not rewrite: raise ValueError('注销含 HTTP 引用；须在预览中明确 --downgrade-http')
                 suffix=unquote(url[len(old_base):].split('#',1)[0].lstrip('/'))
-                root=okf_cross_layer.resolve_link_path(Path(doc),old_parent['path'])/old_parent['dir']
+                root=federation_links.resolve_link_path(Path(doc),old_parent['path'])/old_parent['dir']
                 actual=(root/suffix).resolve()
-                rows=[r for r in world.records if r['path'].resolve()==actual and r.get('full_id') and r['valid']]
+                rows=[r for r in world.records if r['path'].resolve()==actual and r.get('id') and r['valid']]
                 if len(rows)!=1: raise ValueError(f'HTTP 目标身份待核实: {url}')
-                full=rows[0]['full_id']
+                full=rows[0]['id']
                 if re.fullmatch(r'[A-Z]+-[\w/-]+',label) and label not in (full,rows[0]['id']):
                     raise ValueError('HTTP 标签与目标身份不符')
                 replacements[match.group(0)]=full
@@ -65,7 +66,7 @@ def legacy_plan(args):
     old_entries=read(target/'knowledge-links.yaml',maintenance=args.action=='repair') if target else []
     old_parent=next((e for e in old_entries if e['type']=='parent'),None)
     stale_cleanup=bool(args.action=='unlink' and target and old_parent and
-        (okf_cross_layer.resolve_link_path(target,old_parent['path'])/old_parent['dir']).resolve()!=source)
+        (federation_links.resolve_link_path(target,old_parent['path'])/old_parent['dir']).resolve()!=source)
     roots=[source]+([target] if target and not stale_cleanup else [])
     plan=Plan(source,roots,args.action)
     for path,expected in args.baseline:
@@ -76,11 +77,11 @@ def legacy_plan(args):
         world=World(source,sc['layer'],args.consumer_root,snapshot)
         relevant_issues=[i for i in world.issues if not stale_cleanup or Path(i['root']) in (source,target)]
         if relevant_issues: raise ValueError('注销跨库范围待核实: '+str(relevant_issues))
-        ids=[r['full_id'] for r in world.records if r['root']==target and r.get('full_id')]
+        ids=[r['id'] for r in world.records if r['root']==target and r.get('id')]
         consumer_roots=set(world.consumer_roots)-{target}
         findings=active_references(world,ids,consumer_roots) if ids else []
         # Evidence in the child can still depend on the parent after its HTTP is downgraded.
-        source_ids=[r['full_id'] for r in world.records if r['root']==source and r.get('full_id')]
+        source_ids=[r['id'] for r in world.records if r['root']==source and r.get('id')]
         from knowledge_validation.evidence import blockers
         findings.extend(blockers(target,source_ids,snapshot))
         if findings: raise ValueError('有效消费或事实依赖未解除: '+'; '.join(findings))

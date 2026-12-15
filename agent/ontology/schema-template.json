@@ -1,0 +1,19 @@
+{
+  "version": "2.0.0",
+  "ontology_id": "ai-knowledge/domain/{{REPO_DIR}}",
+  "namespace": "urn:ai-knowledge:domain:{{REPO_DIR}}:",
+  "extends": {
+    "id": "ai-knowledge/meta-ontology",
+    "version": "2.0.0",
+    "sha256": "{{META_SCHEMA_SHA256}}"
+  },
+  "classes": {},
+  "properties": {"meta": {}, "data": {}, "relations": {}},
+  "relations": {},
+  "constraints": {},
+  "cardinality": {},
+  "profiles": {},
+  "behaviors": {},
+  "axioms": {},
+  "build": {}
+}
