@@ -7,7 +7,24 @@
 
 ### 功能规约断代与消费库迁移（2026-12-11）
 
-- [ ] **确认 APP/MS 归属并完成 FUNCTION/引用迁移**：当前存量旧规约 6 个（`policy-rebate-docs` 5、`policy-spec` 1），六库 `FUNCTION-*.md` 均为 0；逐项确认 APP/MS 后才可落 FUNCTION。取得真实 FUNCTION HTTP 链接、原始字节 SHA-256、Asia/Shanghai 确认时间和一致性状态后，才可迁移 DSD 的 `parent` / `architecture_ref` 与其余知识引用；旧规约迁移完成前不得删除。
+- [ ] **建立旧规约映射表并冻结 FUNCTION/引用迁移门禁**：本轮只细化任务文本，按 Q1=3 收敛为「只做映射表」，不落 FUNCTION、不迁移引用、不改 DSD、不删旧规约、不写入外库。存量旧规约 6 个（`policy-rebate-docs` 5、`policy-spec` 1）；原条目记载六库 `FUNCTION-*.md` 均为 0，六库完整清单未核实 / 待确认，不据此扩展范围。
+  - 旧规约盘点表（已烤条目内的表与路径 = 落地必遵）：
+
+  | 库 | 旧规约相对路径 | 已核实线索 | 来源 `APP` 实体 ID | 来源 `MS` 实体 ID | 备注 |
+  | --- | --- | --- | --- | --- | --- |
+  | `policy-rebate-docs` | `docs/requirements/REQUIREMENT-260720-policy-configuration/MVP-1/specs/spec-asd-260720-policy-configuration-1-policy-directive.md` | `policy-directive`（标题与 `id` 末段） | `APP-REBATE-QUOTE` | `MS-REBATE-QUOTE` | — |
+  | `policy-rebate-docs` | `docs/requirements/REQUIREMENT-260720-quote-configuration/MVP-1/specs/spec-asd-260720-quote-configuration-1-policy-directive.md` | `policy-directive`（标题与 `id` 末段） | `APP-REBATE-QUOTE` | `MS-REBATE-QUOTE` | — |
+  | `policy-rebate-docs` | `docs/requirements/REQUIREMENT-260720-policy-mode-configuration/MVP-1/specs/spec-asd-260720-policy-mode-configuration-1-policy-directive.md` | `policy-directive`（标题与 `id` 末段） | `APP-REBATE-QUOTE` | `MS-REBATE-QUOTE` | — |
+  | `policy-rebate-docs` | `docs/requirements/REQUIREMENT-260803-policy-category-configuration/MVP-1/specs/spec-asd-260803-policy-category-configuration-1-policy-directive.md` | `policy-directive`（标题与 `id` 末段） | `APP-REBATE-QUOTE` | `MS-REBATE-QUOTE` | — |
+  | `policy-rebate-docs` | `docs/requirements/REQUIREMENT-260427-计费规约模块/MVP-1/specs/spec-asd-260427-1-policy-spec.md` | `policy-spec`（标题与 `id` 末段） | `APP-POLICY-SPEC` | `MS-POLICY-SPEC` | 历史契约副本 |
+  | `policy-spec` | `docs/requirements/REQUIREMENT-260427-计费规约模块/MVP-1/specs/spec-asd-260427-1-policy-spec.md` | `policy-spec`（标题与 `id` 末段） | `APP-POLICY-SPEC` | `MS-POLICY-SPEC` | — |
+
+  - 实体映射来源：用户在「创建 `policy-directive` / `policy-spec` 对应 APP 和 MS」轮次指定 `policy-directive` → `APP-REBATE-QUOTE` / `MS-REBATE-QUOTE`，`policy-spec` → `APP-POLICY-SPEC` / `MS-POLICY-SPEC`；后者已在 `policy-rebate-docs` 的 `docs/knowledge/application/SYS-POLICY-REBATE/APP-POLICY-SPEC/` 落盘九字段 APP/MS。ADR 台账、服务设计章节与 overview 已按 `ADR-20261214-01` 同步取代链；服务设计章节只摘录决策要点，ADR 正文仍是决策 SSOT。`policy-directive` → `APP-REBATE-QUOTE` 属用户指定映射，不改写既有实体正文；FUNCTION 的 `{APP}` / `{MS}` slug 与 DSD 迁移门禁仍待单独授权。
+  - 消歧：`policy-directive` / `policy-spec` 是旧文件标题与 `id` 末段线索，不等于 FUNCTION 的 `{APP}`；按命名契约，APP 不等于仓名、槽位名或部署路径，`{APP}` / `{MS}` 必须为无连字符单段 slug，且正文须标注来源 APP/MS 实体 ID。当前表不臆造目标 `FUNCTION-*.md` 文件名或 slug。
+  - 落 FUNCTION 硬阻塞：六份旧规约正文尚未标注来源 APP/MS 实体 ID；`policy-directive` 库无九字段 APP/MS 实体，`policy-spec` 库无任何 APP/MS 实体；逐项确认 APP/MS 后才可落 FUNCTION，本轮不落。
+  - 历史契约处置按 Q2=2：具体语义未核实 / 待确认；仅确认不采用「废弃历史契约」口径；执行前回读原轮次或定向确认，`260427` 历史契约处置不得猜写。
+  - 消费库迁移按 Q3=2：只保留为「待单独授权 TODO 草案」，不写入外库（含 `policy-rebate-docs`、`policy-spec`）。
+  - 后续单独授权后的迁移门禁：取得真实 FUNCTION HTTP 链接、原始字节 SHA-256、Asia/Shanghai 确认时间和一致性状态后，才可迁移 DSD 的 `parent` / `architecture_ref` 与其余知识引用；旧规约迁移完成前不得删除。
 - [ ] **收口六库记录并回勾**：逐库核对迁移结果、EXAMPLE DSD 处置和引用残留；六库 TODO 完成并经证据复核后，才可删除本节。
 
 ### 旁路备忘（2026-12-10）
