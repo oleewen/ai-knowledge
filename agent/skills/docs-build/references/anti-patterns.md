@@ -11,4 +11,4 @@
 | 将写前澄清称为 grilling | 写前确认范围，写后烤干 — [gates](gates.md) |
 | overview / 归档当实体构建 | [docs-extract](../../docs-extract/SKILL.md) / [docs-archive](../../docs-archive/SKILL.md) |
 | 直接读取 solutions、ideas、analysis、features、requirements 等原始资料目录建实体 | 先走 docs-extract → overview → docs-archive → knowledge 已归档章节，再交 docs-build |
-| 要求 docs-okf 维护目录入口 | 已删除；使用 README 作为目录入口 |
+| 要求维护 `index.md` 目录入口 | 已删除；使用 README 作为目录入口 |

@@ -26,7 +26,7 @@ bash "$SKILL_DIR/scripts/indexing.sh" --mode full --depth 2 --dry-run
 获当前单元写入授权后，按 [knowledge-layer-spec.md](knowledge-layer-spec.md) 选择模板，并遵循 [精简原则](../../../protocols/quality/simplify.md) 整理正文。新建从 `assets/index-guide-templates/` 起步。
 
 - 增量合并增/改/重命名/删除影响，保留未变章节。
-- 原样保留 frontmatter、`okf:begin/end` 佐证块及 `docs-build:entity-index:begin/end`；`okf` 块属 docs-okf，实体块失效引用交 docs-build。
+- 原样保留 frontmatter 与 `docs-build:entity-index:begin/end`；实体块失效引用交 docs-build。
 - 可选 `--rewrite` 仅更新扫描运行块；运行块或文件数 ≠ 指南完成。
 - 按 [quality-checklist.md](quality-checklist.md) 检查。失败先修，不写完成锚点。
 
@@ -34,4 +34,4 @@ bash "$SKILL_DIR/scripts/indexing.sh" --mode full --depth 2 --dry-run
 
 指南成功后，按 [indexing-log-spec.md](indexing-log-spec.md) 显式更新文内锚点。预览、仅扫描、更新运行块或失败 ≠ 索引完成。
 
-烤干：覆盖面、增量依据、保留块、导航与受众（共享 audience + checklist 差额）。收敛后按 [单元推进协议](../../../protocols/cycle/unit-cycle.md) 给出 `C/M/G/S/F` 并停住。OKF frontmatter/校验仅在用户需要时进 [docs-okf](../../docs-okf/SKILL.md)。
+烤干：覆盖面、增量依据、保留块、导航与受众（共享 audience + checklist 差额）。收敛后按 [单元推进协议](../../../protocols/cycle/unit-cycle.md) 给出 `C/M/G/S/F` 并停住。严格 ontology 校验与查询仅在用户需要时进 [docs-ontology](../../docs-ontology/SKILL.md)。

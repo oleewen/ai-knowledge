@@ -165,12 +165,12 @@
 
 合法边与双向规则见 [semantics/governance/governance.md](../../../semantics/governance/governance.md)、[semantics/governance/glossary.md](../../../semantics/governance/glossary.md#映射关系常用)。同层链接留在 knowledge 内；范围外反向边只列依赖，不扩写。
 
-有 parent 的上层实体链接由相邻 docs-okf 的 `okf_cross_layer.cross_layer_href(start_doc_root, id, path_parent=...)` 生成；输入为当前文档根、已核实 ID 与必要父链。无可用 HTTP 时仅按引用规范允许的情形保留完整身份；配置无效或身份/层/实体不明时报错澄清，不手拼 URL。无 parent 与指向下层时均只写完整身份。该现有函数尚未接入限定身份时，不把含 `/` 的身份当作路径或已支持参数传入；受影响生成保持待实现，不降级为有歧义的裸 ID。
+有 parent 的上层实体链接由 `knowledge_validation.links.cross_layer_href(start_doc_root, id, path_parent=...)` 生成；输入为当前文档根、已核实 ID 与必要父链。无可用 HTTP 时仅按引用规范允许的情形保留完整身份；配置无效或身份/层/实体不明时报错澄清，不手拼 URL。无 parent 与指向下层时均只写完整身份。该现有函数尚未接入限定身份时，不把含 `/` 的身份当作路径或已支持参数传入；受影响生成保持待实现，不降级为有歧义的裸 ID。
 
 ## 通用字段说明
 
 正式实体遵 [semantics/schema/okf.md](../../../semantics/schema/okf.md) 的九字段 frontmatter、与 title 一致的 H1（前置 MD025 单行豁免）及四个中文 H2；关系、业务属性、证据分别进入对应正文。可用 [entity-template.md](../assets/entity-template.md)，替换全部占位并填写已核实内容。
 
-路径契约见 [layouts/knowledge/tree.md](../../../layouts/knowledge/tree.md)；bundle-relative 与解析细则见 [okf-paths.md](../../../layouts/knowledge/okf-paths.md)。推导落点用 `okf_lib.entity_relpath(...)`，父链来自已核实关系与宿主目录，不用 EXAMPLE 回退。
+路径契约见 [layouts/knowledge/tree.md](../../../layouts/knowledge/tree.md)。推导落点用 `knowledge_validation.document.entity_relpath(...)`，父链来自已核实关系与宿主目录，不用 EXAMPLE 回退。
 
 [knowledge-schema-template.json](../assets/knowledge-schema-template.json) 仅保留可编程消费的字段样例，不是落盘 JSON schema，也不是批量实体集合模板。
