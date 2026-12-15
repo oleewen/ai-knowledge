@@ -4,18 +4,13 @@ from datetime import datetime
 from pathlib import Path
 import hashlib
 import re
-import sys
 from urllib.parse import unquote, urlsplit, urlunsplit
 
 from .context import AGENT, Snapshot, contained, resolve, rule_baseline, git_info
-from . import relations, frontmatter
+from . import document, frontmatter, links, relations
 from .ontology_profile import parse_ontology_profile
 from .ontology_identity import resolve_entity_identity
 
-sys.path.insert(0, str(AGENT / 'skills/docs-okf/scripts'))
-import okf_lib
-import okf_cross_layer
-sys.path.insert(0, str(AGENT / 'scripts/tools'))
 from validate_link_reachable import markdown_links, markdown_anchors, prose_only, markdown_body
 
 
@@ -55,7 +50,7 @@ def entity_candidate(path, root, meta):
     rel = path.relative_to(root)
     if len(rel.parts)<2 or rel.parts[0]!='knowledge':
         return False
-    if path.name in okf_lib.OKF_RESERVED_NAMES | {'README.md','extraction_report.md','perspective-meta.md'} or path.name.endswith('-entities.md'):
+    if path.name in document.RESERVED_NAMES | {'README.md','extraction_report.md','perspective-meta.md'} or path.name.endswith('-entities.md'):
         return False
     if any(p in ('chapters','overview') for p in rel.parts[1:-1]):
         return False
@@ -63,7 +58,7 @@ def entity_candidate(path, root, meta):
     return bool(
         meta.get('id') or meta.get('id') or meta.get('hierarchy')
         or (isinstance(ontology, dict) and (ontology.get('id') or ontology.get('hierarchy')))
-        or meta.get('type') in okf_lib.HIERARCHY_TO_TYPE.values()
+        or meta.get('type') in document.HIERARCHY_TO_TYPE.values()
         or re.match(r'^[A-Z]+-',path.stem)
     )
 
@@ -96,7 +91,7 @@ def _profile_meta(profile, layer):
 
 
 def structure(report, path, root, layer, text, selected=True):
-    parsed_meta, body = okf_lib.parse_frontmatter(text)
+    parsed_meta, body = document.parse_frontmatter(text)
     if not entity_candidate(path,root,parsed_meta):
         return None
     errors=[]
@@ -117,7 +112,7 @@ def structure(report, path, root, layer, text, selected=True):
     hierarchy=(profile.hierarchy if profile is not None else profile_values.get('hierarchy'))
     perspective=(profile.perspective if profile is not None else profile_values.get('perspective'))
     if profile is None:
-        for field in okf_lib.REQUIRED_FRONTMATTER_FIELDS:
+        for field in document.REQUIRED_FRONTMATTER_FIELDS:
             value = strict_meta.get(field)
             if field=='tags':
                 if not isinstance(value,list) or not all(isinstance(x,str) for x in value):
@@ -125,13 +120,13 @@ def structure(report, path, root, layer, text, selected=True):
             elif not isinstance(value,str) or not value.strip():
                 fail(f'{field} 必须为非空字符串')
     elif profile.legacy:
-        if meta.get('type')!=okf_lib.hierarchy_to_type(hierarchy):
+        if meta.get('type')!=document.hierarchy_to_type(hierarchy):
             fail('type 与 hierarchy 不一致')
         if not isinstance(eid,str) or not eid.startswith(hierarchy+'-') or eid!=path.stem:
             fail('id、hierarchy 与文件名不一致')
-        if perspective!=okf_lib.hierarchy_to_perspective(hierarchy) or path.relative_to(root).parts[1]!=perspective:
+        if perspective!=document.hierarchy_to_perspective(hierarchy) or path.relative_to(root).parts[1]!=perspective:
             fail('perspective 与 hierarchy/实体树位置不一致')
-        if isinstance(eid,str) and okf_lib.hierarchy_first_layer(hierarchy,eid,meta.get('layer_scope'))!=layer:
+        if isinstance(eid,str) and document.hierarchy_first_layer(hierarchy,eid,meta.get('layer_scope'))!=layer:
             fail('实体首次定义层与显式逻辑层不一致')
         if meta.get('layer_scope')!=layer:
             fail('layer_scope 与显式逻辑层不一致')
@@ -139,11 +134,11 @@ def structure(report, path, root, layer, text, selected=True):
         if isinstance(tags,list) and (perspective not in tags or hierarchy not in tags):
             fail('tags 必须包含 perspective 与 hierarchy')
         timestamp=meta.get('timestamp')
-        if not isinstance(timestamp,str) or not okf_lib.ISO8601_RE.fullmatch(timestamp):
+        if not isinstance(timestamp,str) or not document.ISO8601_RE.fullmatch(timestamp):
             fail('timestamp 必须为 +08:00 ISO8601 字符串')
         else:
             try:
-                okf_lib.parse_iso8601(timestamp)
+                document.parse_iso8601(timestamp)
             except ValueError:
                 fail('timestamp 日期或时间无效')
     else:
@@ -158,7 +153,7 @@ def structure(report, path, root, layer, text, selected=True):
     headings=re.findall(r'^# (.*?)\s*$',clean,re.M)
     if headings != [meta.get('title')]:
         fail('必须有与 title 一致的唯一 H1')
-    if re.findall(r'^## (.*?)\s*$',clean,re.M)!=list(okf_lib.REQUIRED_SECTIONS):
+    if re.findall(r'^## (.*?)\s*$',clean,re.M)!=list(document.REQUIRED_SECTIONS):
         fail('正文必须有三个有序中文 H2（关系、跨视角、详细说明）')
     if not re.search(r'<!-- markdownlint-disable-next-line MD025 -->\r?\n# ',body):
         fail('H1 前缺少 MD025 单行豁免')
@@ -191,7 +186,7 @@ def path_check(report,e,catalog=None):
         if destination.scheme in ('http','https'):
             plain=urlunsplit((destination.scheme,destination.netloc,destination.path,'',''))
             try:
-                matched=next(((parent,base) for parent,base in okf_cross_layer.collect_web_bases(e['root']) if plain.startswith(base+'/')),None)
+                matched=next(((parent,base) for parent,base in links.collect_web_bases(e['root']) if plain.startswith(base+'/')),None)
                 if not matched:
                     report.add('relations','UNVERIFIED',e['path'],'relations.link_identity','HTTP 目标不在已核实父链')
                     continue
@@ -208,7 +203,7 @@ def path_check(report,e,catalog=None):
             if not contained(target,e['root']): continue
         if target.is_file():
             try:
-                target_meta,_=okf_lib.parse_frontmatter(report.snapshot.read(target))
+                target_meta,_=document.parse_frontmatter(report.snapshot.read(target))
                 target_row=next((r for r in catalog.records if r['path']==target),None) if catalog else None
                 if target_row and target_row['identity_status']!='PASS':
                     report.add('relations','UNVERIFIED',e['path'],'relations.link_identity',target_row['identity_evidence'])
@@ -244,7 +239,7 @@ def path_check(report,e,catalog=None):
         full=e['id']; app,ms,_=full.split('/')
         local=e.get('local_id') or full.rsplit('/', 1)[-1]
         actual=e['path'].relative_to(e['root']).as_posix()
-        expected=okf_lib.entity_relpath('application',local,path_parent=f'{app}/{ms}',bundle='application')
+        expected=document.entity_relpath('application',local,path_parent=f'{app}/{ms}',bundle='application')
         legacy=f'knowledge/application/{ms}/{local}.md'
         if actual not in (expected,legacy):
             report.add('structure','FAIL',e['path'],'structure.layout',f'API 目录与已核实归属不一致，应为 {expected}（兼容旧路径 {legacy}）')
@@ -263,7 +258,7 @@ def path_check(report,e,catalog=None):
         if same_type and last not in same_type:
             report.add('structure','FAIL',e['path'],'structure.layout','目录宿主与正文 parent/implements_to 不一致')
     try:
-        expected=okf_lib.entity_relpath(e['meta']['perspective'],e.get('local_id') or e['id'],path_parent=path_parent,bundle=e['layer'])
+        expected=document.entity_relpath(e['meta']['perspective'],e.get('local_id') or e['id'],path_parent=path_parent,bundle=e['layer'])
         if expected!=rel:
             report.add('structure','FAIL',e['path'],'structure.layout',f'目录应为 {expected}')
     except ValueError as exc:
@@ -280,8 +275,8 @@ def references(report,path,root,text):
                 continue
             plain=urlunsplit((url.scheme,url.netloc,url.path,url.query,''))
             try:
-                error=okf_cross_layer.validate_http_href(root,plain)
-                bases=okf_cross_layer.collect_web_bases(root)
+                error=links.validate_http_href(root,plain)
+                bases=links.collect_web_bases(root)
             except (OSError,ValueError,RuntimeError) as exc:
                 report.add('references','FAIL',path,'references.http_form',str(exc)); continue
             if error:
@@ -344,20 +339,20 @@ def federation_snapshot(report, root):
         cfg=next((p/'.docsconfig' for p in (current,*current.parents) if (p/'.docsconfig').is_file()),None)
         if cfg:
             report.snapshot.read(cfg)
-            values=okf_cross_layer._config_values(cfg)
+            values=links._config_values(cfg)
             home=Path(values.get('AGENT_ROOT','')).expanduser()
             report.snapshot.observe_optional(home/values.get('AGENT_DIR','')/'configs')
         text=report.snapshot.observe_optional(current/'knowledge-links.yaml')
         if text is None:
             continue
-        entries=okf_cross_layer._parse_link_entries(text)
+        entries=links._parse_link_entries(text)
         parents=[entry for entry in entries if entry.get('type')=='parent']
         if len(parents)>1:
             report.add('context','FAIL',current,'context.federation','联邦只能登记一个 parent')
             continue
         for entry in parents:
             try:
-                base=okf_cross_layer.resolve_link_path(current,entry.get('path',''))
+                base=links.resolve_link_path(current,entry.get('path',''))
                 report.snapshot.observe_optional(base/'.docsconfig')
                 doc=(base/entry.get('dir','')).resolve()
                 if not contained(doc,base.resolve()):
@@ -378,7 +373,7 @@ def validate(start, bundle=None, layer=None, files=(), scopes=(), consumers=(), 
         report.context['rules']=rule_baseline(report.snapshot)
         report.snapshot.read(report.context['config'])
         root=Path(report.context['bundle'])
-        if okf_lib.is_session_excluded(root):
+        if document.is_session_excluded(root):
             raise ValueError('会话工作稿不得作为校验范围')
         report.context['selection']={'files':list(map(str,files)),'scopes':list(map(str,scopes)),
                                      'partial':bool(files or scopes),'excluded':['隐藏目录','目录软链','会话工作稿']}
@@ -386,13 +381,13 @@ def validate(start, bundle=None, layer=None, files=(), scopes=(), consumers=(), 
         for value in files:
             p=Path(value)
             p=(Path.cwd()/p if not p.is_absolute() else p).resolve()
-            if not contained(p,root) or not p.is_file() or p.suffix!='.md' or okf_lib.is_session_excluded(p):
+            if not contained(p,root) or not p.is_file() or p.suffix!='.md' or document.is_session_excluded(p):
                 raise ValueError(f'--file 不存在、越界或不是允许的 Markdown: {value}')
             selected_paths.append(p)
         scoped=[]
         for value in scopes:
             p=(root/value).resolve()
-            if not contained(p,root) or not p.is_dir() or okf_lib.is_session_excluded(p):
+            if not contained(p,root) or not p.is_dir() or document.is_session_excluded(p):
                 raise ValueError(f'--scope 不存在或越界: {value}')
             scoped.append(p)
     except (OSError,UnicodeError,ValueError,RuntimeError) as exc:
@@ -403,7 +398,7 @@ def validate(start, bundle=None, layer=None, files=(), scopes=(), consumers=(), 
     except (OSError,UnicodeError,ValueError) as exc:
         report.add('context','UNVERIFIED',root,'context.federation_read',str(exc))
     entities=[]; selected=[]
-    paths=sorted(okf_lib.iter_bundle_markdown_files(root))
+    paths=sorted(document.iter_bundle_markdown_files(root))
     report.snapshot.inventory(root,paths)
     for path in paths:
         if path.is_symlink():
@@ -454,7 +449,7 @@ def validate(start, bundle=None, layer=None, files=(), scopes=(), consumers=(), 
         row['edges']=canonical
     def resolve_target(eid,index,source):
         return world.target(source,eid)
-    relations.check(report,world.records,resolve_target,lambda k:okf_lib.hierarchy_to_perspective('BSD' if k.startswith('BSD') else k))
+    relations.check(report,world.records,resolve_target,lambda k:document.hierarchy_to_perspective('BSD' if k.startswith('BSD') else k))
     report.context['consumption']=world.consumption()
     for edge in report.context['consumption']:
         report.add('relations',edge['status'],edge['source_path'],'relations.consumption',f'{edge["source"]} → {edge["target"]}: {edge["evidence"]}')

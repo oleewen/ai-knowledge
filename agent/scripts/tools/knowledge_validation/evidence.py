@@ -208,7 +208,7 @@ def audit(data,doc,snapshot=None):
             add('NOT_APPLICABLE' if historical else 'UNVERIFIED','target.changed','历史目标版本' if historical else '目标字节已变化，须新建版本记录')
     except OSError:
         snapshot.absent.add(str(target)); add('NOT_APPLICABLE' if historical else 'UNVERIFIED','target.unreadable',target)
-    from .federation import okf_cross_layer
+    from . import links
     for i,source in enumerate(data['sources'],1):
         recovery='UNVERIFIED'; changed=False; path=None
         if source['repository']=='不适用':
@@ -216,7 +216,7 @@ def audit(data,doc,snapshot=None):
             add(state,'source.inline',f'来源 {i}: 仅采用人工原文核验声明；未保存原文，哈希不提供恢复')
         else:
             try:
-                source_repo=okf_cross_layer.resolve_link_path(Path(doc),source['repository']['path'])
+                source_repo=links.resolve_link_path(Path(doc),source['repository']['path'])
                 path=secure_file(source_repo,source['path'])
                 try:
                     current=observe_bytes(snapshot,path)

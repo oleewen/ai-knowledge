@@ -18,9 +18,8 @@ from typing import Optional
 SCRIPT_DIR = Path(__file__).resolve().parent
 REPO_ROOT_GUESS = SCRIPT_DIR.parents[3]
 sys.path.insert(0, str(REPO_ROOT_GUESS / "agent/scripts/tools"))
-sys.path.insert(0, str(SCRIPT_DIR.parents[1] / "docs-okf/scripts"))
 
-from knowledge_validation import frontmatter  # noqa: E402
+from knowledge_validation import document, frontmatter  # noqa: E402
 from knowledge_validation import relations  # noqa: E402
 from knowledge_validation.ontology_identity import (  # noqa: E402
     _perspective_and_layer,
@@ -32,12 +31,11 @@ from knowledge_validation.ontology_profile import (  # noqa: E402
     render_ontology_profile,
 )
 import generate_knowledge_index  # noqa: E402
-import okf_lib  # noqa: E402
 
 EXPECTED_ENTITY_COUNT = 32
 LAYERS = ("company", "solution", "system", "application")
 REQUIRED_RELATION_SECTIONS = {"关系", "跨视角"}
-_RESERVED = set(okf_lib.OKF_RESERVED_NAMES) | {
+_RESERVED = set(document.RESERVED_NAMES) | {
     "README.md",
     "INDEX-GUIDE.md",
     "DESIGN.md",

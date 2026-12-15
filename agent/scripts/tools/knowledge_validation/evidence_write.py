@@ -25,7 +25,7 @@ def inspect(doc):
 
 
 def bind_sources(data,doc,snapshot):
-    from .federation import okf_cross_layer
+    from . import links
     for source in data['sources']:
         if source['repository']=='不适用':
             text=source.pop('inline_text',None)
@@ -33,7 +33,7 @@ def bind_sources(data,doc,snapshot):
             import hashlib
             digest=hashlib.sha256(text.encode('utf-8')).hexdigest()
         else:
-            repo=okf_cross_layer.resolve_link_path(Path(doc),source['repository']['path'])
+            repo=links.resolve_link_path(Path(doc),source['repository']['path'])
             path=ev.secure_file(repo,source['path']); digest=ev.observe_bytes(snapshot,path)
         if source.get('sha256') and source['sha256']!=digest: raise ValueError('来源哈希与当前原始字节不符')
         source['sha256']=digest

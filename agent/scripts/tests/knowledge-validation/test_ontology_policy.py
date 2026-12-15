@@ -8,10 +8,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT / 'agent/scripts/tools'))
-sys.path.insert(0, str(ROOT / 'agent/skills/docs-okf/scripts'))
 
-import okf_lib  # noqa: E402
-from knowledge_validation import core  # noqa: E402
+from knowledge_validation import core, document  # noqa: E402
 from knowledge_validation import ontology_profile  # noqa: E402
 
 LEGACY = """---
@@ -53,11 +51,11 @@ def _v2(id: str, hierarchy: str, type_name: str, timestamp: str = '2026-12-10T10
 
 class TimestampPolicyTests(unittest.TestCase):
     def test_flat_v1_regex_stays_strict_plus_0800(self):
-        self.assertTrue(okf_lib.ISO8601_RE.match('2026-12-10T10:00:00+08:00'))
+        self.assertTrue(document.ISO8601_RE.match('2026-12-10T10:00:00+08:00'))
         for value in ('2026-12-10T10:00:00Z', '2026-12-10T10:00:00+00:00', '2026-12-10T10:00:00'):
             with self.subTest(value=value):
-                self.assertIsNone(okf_lib.ISO8601_RE.match(value))
-        self.assertTrue(okf_lib.ISO8601_TZ_RE.match('2026-12-10T10:00:00Z'))
+                self.assertIsNone(document.ISO8601_RE.match(value))
+        self.assertTrue(document.ISO8601_TZ_RE.match('2026-12-10T10:00:00Z'))
 
     def _structure(self, timestamp: str):
         with tempfile.TemporaryDirectory(prefix='kv-timestamp-') as tmp:

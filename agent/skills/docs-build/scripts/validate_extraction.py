@@ -11,10 +11,8 @@ from urllib.parse import unquote
 
 from generate_knowledge_index import _bundle_root, entity_block_span, ENTITY_BEGIN
 
-OKF_SCRIPTS = Path(__file__).resolve().parents[2] / "docs-okf" / "scripts"
-sys.path.insert(0, str(OKF_SCRIPTS))
-import okf_lib  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts/tools"))
+from knowledge_validation import document  # noqa: E402
 from knowledge_validation.core import validate, render, entity_candidate
 
 PERSPECTIVES = ("application", "data", "business", "product", "technical")
@@ -51,11 +49,11 @@ def check_bundle(root: Path, layer: str, perspectives: list[str], entities_only:
         if directory.is_symlink() or not directory.is_dir():
             errors.append(f"缺少普通视角目录: {directory}")
             continue
-        for path in okf_lib.iter_bundle_markdown_files(directory):
+        for path in document.iter_bundle_markdown_files(directory):
             if path.is_symlink():
                 errors.append(f"不读取符号链接: {path}")
                 continue
-            meta, _ = okf_lib.parse_frontmatter(path.read_text(encoding="utf-8"))
+            meta, _ = document.parse_frontmatter(path.read_text(encoding="utf-8"))
             if entity_candidate(path, root, meta):
                 entities[perspective].append(path)
 
@@ -110,7 +108,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", type=Path, required=True)
     parser.add_argument("--bundle", required=True)
-    parser.add_argument("--layer-scope", choices=sorted(okf_lib.VALID_LAYER_SCOPES), required=True)
+    parser.add_argument("--layer-scope", choices=sorted(document.VALID_LAYER_SCOPES), required=True)
     parser.add_argument("--perspectives", default=",".join(PERSPECTIVES))
     parser.add_argument("--entities-only", action="store_true", help="归并前仅检查实体与 README")
     args = parser.parse_args(argv)

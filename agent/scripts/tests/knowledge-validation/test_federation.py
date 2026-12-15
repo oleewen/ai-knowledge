@@ -89,14 +89,14 @@ class FederationTests(unittest.TestCase):
         self.assertEqual(self.world(consumers=[self.system]).consumption()[0]['status'],'UNVERIFIED')
 
     def test_cross_layer_index_keeps_homonyms_and_full_identity(self):
-        import okf_cross_layer
+        from knowledge_validation import links as federation_links
         self.put(self.system,'APP-A','APP','application','system','- implements_to: SYS-A')
         self.put(self.system,'APP-B','APP','application','system','- implements_to: SYS-A')
         for app in ('APP-A','APP-B'):
             path=self.system/'knowledge/application'/app/'MS-Q/MS-Q.md'
             path.parent.mkdir(parents=True)
             path.write_text(entity('MS-Q','MS','application','system','- implements_to: '+app))
-        index=okf_cross_layer._index_concepts(self.system)
+        index=federation_links._index_concepts(self.system)
         self.assertIn('APP-A/MS-Q',index)
         self.assertIn('APP-B/MS-Q',index)
         self.assertNotIn('MS-Q',index)
@@ -211,13 +211,13 @@ class FederationTests(unittest.TestCase):
         self.assertTrue(any(r['path']==str(note) and r.get('target_path')==str(path) for r in result['references']))
 
     def test_app_http_generation_refuses_duplicate_global_identity(self):
-        import okf_cross_layer
+        from knowledge_validation import links as federation_links
         app=self.repo('application','application')
         (app/'knowledge-links.yaml').write_text('links:\n'+self.link('parent','provider'))
         self.put(self.system,'APP-A','APP','application','system','- implements_to: SYS-A')
         p=self.system/'knowledge/application/other/APP-A.md';p.parent.mkdir(parents=True)
         p.write_text(entity('APP-A','APP','application','system','- implements_to: SYS-B'))
         with self.assertRaises(ValueError):
-            okf_cross_layer.cross_layer_href(app,'APP-A',path_parent='SYS-A')
+            federation_links.cross_layer_href(app,'APP-A',path_parent='SYS-A')
 
 if __name__=='__main__': unittest.main()

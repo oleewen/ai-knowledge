@@ -13,10 +13,9 @@ from typing import Optional
 SCRIPT_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPT_DIR.parents[1] / "docs-indexing" / "scripts"))
 sys.path.insert(0, str(SCRIPT_DIR.parents[2] / "scripts" / "tools"))
-sys.path.insert(0, str(SCRIPT_DIR.parents[1] / "docs-okf" / "scripts"))
 from indexing_log import body_regions  # noqa: E402
+from knowledge_validation import document  # noqa: E402
 from knowledge_validation.ontology_profile import parse_ontology_profile  # noqa: E402
-import okf_lib  # noqa: E402
 
 ENTITY_BEGIN = "<!-- docs-build:entity-index:begin -->"
 ENTITY_END = "<!-- docs-build:entity-index:end -->"
@@ -74,10 +73,10 @@ def _is_entity(path: Path, bundle_root: Path, meta: Mapping[str, object]) -> boo
 def load_entity_navigation_rows(bundle_root: Path) -> list[dict[str, str]]:
     """读取本层实体，返回按 ``id`` 排序的导航行。"""
     rows: list[dict[str, str]] = []
-    for path in okf_lib.iter_bundle_markdown_files(bundle_root / "knowledge"):
+    for path in document.iter_bundle_markdown_files(bundle_root / "knowledge"):
         if path.is_symlink():
             continue
-        meta, _body = okf_lib.parse_frontmatter(path.read_text(encoding="utf-8"))
+        meta, _body = document.parse_frontmatter(path.read_text(encoding="utf-8"))
         if not _is_entity(path, bundle_root, meta):
             continue
         ontology = meta.get("ontology")

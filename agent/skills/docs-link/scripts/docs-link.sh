@@ -343,11 +343,8 @@ try:
 except (ValueError, OSError, RuntimeError) as exc:
     sys.exit(f'HTTP 改写路径越界或无法解析: {exc}')
 PY
-  for candidate in "$SCRIPT_DIR/../../docs-okf/scripts/okf_parent.py" "$sar/$sad/skills/docs-okf/scripts/okf_parent.py" "$HOME/.agents/skills/docs-okf/scripts/okf_parent.py"; do
-    [[ -f "$candidate" ]] || continue
-    rewrite_py="$candidate"; break
-  done
-  [[ -n "$rewrite_py" ]] || die '未找到 okf_parent.py'
+  rewrite_py="$SCRIPT_DIR/rewrite_http.py"
+  [[ -f "$rewrite_py" ]] || die '未找到 rewrite_http.py'
   run_python -B "$rewrite_py" --dry-run "${rewrite_args[@]}"
 fi
 printf '[计划] identity=%s name=%s rewrite-http=%s\n' "$target_identity" "$name" "$REWRITE_HTTP"

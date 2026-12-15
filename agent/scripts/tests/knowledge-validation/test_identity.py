@@ -6,8 +6,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT/'agent/scripts/tools'))
-sys.path.insert(0, str(ROOT/'agent/skills/docs-okf/scripts'))
-import okf_lib
+from knowledge_validation import document
 
 
 def record(eid, owner=None, path=None, root=Path('/test')):
@@ -51,10 +50,10 @@ class IdentityTests(unittest.TestCase):
         self.assertEqual(rows[-1]['identity_status'],'FAIL')
 
     def test_new_api_layout_includes_app(self):
-        self.assertEqual(okf_lib.entity_relpath('application','API-001',path_parent='APP-A/MS-Q',bundle='application'),
+        self.assertEqual(document.entity_relpath('application','API-001',path_parent='APP-A/MS-Q',bundle='application'),
                          'knowledge/application/APP-A/MS-Q/API-001/API-001.md')
         with self.assertRaises(ValueError):
-            okf_lib.entity_relpath('application','API-001',path_parent='MS-Q',bundle='application')
+            document.entity_relpath('application','API-001',path_parent='MS-Q',bundle='application')
 
     def test_migration_preview_changes_descendants_without_mutating_records(self):
         self.assertIsNotNone(importlib.util.find_spec('knowledge_validation.migration'), 'migration preview missing')

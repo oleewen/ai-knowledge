@@ -1,12 +1,13 @@
 """Current-state readback and semantic checks, including after Git integration."""
 from pathlib import Path
 from knowledge_validation.context import Snapshot
-from knowledge_validation.federation import World, okf_cross_layer
+from knowledge_validation import links as federation_links
+from knowledge_validation.federation import World
 from .manifests import read, context, active_references
 
 
 def linked_doc(root, entry):
-    return (okf_cross_layer.resolve_link_path(root,entry['path'])/entry['dir']).resolve()
+    return (federation_links.resolve_link_path(root,entry['path'])/entry['dir']).resolve()
 
 
 def matches(root, entry, target):

@@ -13,6 +13,7 @@ from . import frontmatter
 
 AGENT_ROOT = Path(__file__).resolve().parents[3]
 SCHEMA_PATH = AGENT_ROOT / 'ontology/schema.json'
+SCHEMA_FALLBACK = AGENT_ROOT / 'semantics/ontology/schema.json'
 _TIMESTAMP_RE = re.compile(
     r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$'
 )
@@ -74,10 +75,11 @@ def _scoped_prefixes() -> dict[str, tuple[str, ...]]:
 @lru_cache(maxsize=1)
 def _schema() -> dict:
 
+    path = SCHEMA_PATH if SCHEMA_PATH.is_file() else SCHEMA_FALLBACK
     try:
-        data = json.loads(SCHEMA_PATH.read_text(encoding='utf-8'))
+        data = json.loads(path.read_text(encoding='utf-8'))
     except (OSError, UnicodeError, json.JSONDecodeError) as exc:
-        raise RuntimeError(f'无法读取 ontology schema {SCHEMA_PATH}: {exc}') from exc
+        raise RuntimeError(f'无法读取 ontology schema {path}: {exc}') from exc
     if not isinstance(data, dict):
         raise RuntimeError('ontology schema 根必须为对象')
     return data

@@ -2,20 +2,17 @@
 from __future__ import annotations
 
 import json
-import sys
 import uuid
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 from typing import Optional
 
+from . import document
 from .ontology_profile import OntologyProfile
 
 AGENT_ROOT = Path(__file__).resolve().parents[3]
 SCHEMA_PATH = AGENT_ROOT / 'semantics/ontology/schema.json'
-sys.path.insert(0, str(AGENT_ROOT / 'skills/docs-okf/scripts'))
-import okf_lib  # noqa: E402
-
 
 @dataclass(frozen=True)
 class EntityIdentity:
@@ -87,7 +84,7 @@ def _base_hierarchy(hierarchy: str) -> str:
 
 
 def _required_parent_count(profile: OntologyProfile, layer: str) -> Optional[int]:
-    return okf_lib.relpath_parent_count(_base_hierarchy(profile.hierarchy), layer)
+    return document.relpath_parent_count(_base_hierarchy(profile.hierarchy), layer)
 
 
 def _derive_parent_from_actual(profile: OntologyProfile, layer: str, path) -> Optional[str]:
@@ -126,7 +123,7 @@ def expected_relpath(profile: OntologyProfile, layer: str, path_parent: Optional
             raise ValueError(f'{profile.hierarchy} 需要 {count} 段宿主上下文')
     elif path_parent is not None:
         raise ValueError(f'{profile.hierarchy} 不接受路径宿主上下文')
-    return Path(okf_lib.entity_relpath(
+    return Path(document.entity_relpath(
         perspective,
         profile.local_id,
         path_parent=path_parent,

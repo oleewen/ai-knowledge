@@ -1,5 +1,7 @@
 """Configuration and evidence snapshots; never evaluate configuration as shell code."""
 from pathlib import Path
+
+from . import document
 import hashlib
 import os
 import re
@@ -108,9 +110,8 @@ class Snapshot:
     def changed(self):
         changed = [name for name in self.absent if Path(name).exists()]
         if self.inventories:
-            import okf_lib
             for root,expected in self.inventories.items():
-                actual=set(map(str,okf_lib.iter_bundle_markdown_files(Path(root))))
+                actual=set(map(str,document.iter_bundle_markdown_files(Path(root))))
                 if expected!=actual:
                     changed.append(root)
         for name, expected in self.files.items():
