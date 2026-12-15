@@ -127,6 +127,8 @@ PY
 
 phase-5-deletion: NOT_AUTHORIZED
 
+阶段 6 readiness 只追加证据，不改变退役决定：结构化快照见 [phase6-readiness.json](../tests/fixtures/retirement/phase6-readiness.json)。快照冻结 `docs-okf` tracked tree 与固定 fixture `ShadowReport` 的 SHA-256，并列出八个消费库的 TODO-only 迁移步骤；`deletion_authorized=false`，`consumer_repositories_modified=false`。
+
 消费库 TODO 未闭环时，不得完成退役。`docs-okf`、兼容旧命令、旧 SQLite 语义、旧索引/生成块、`INDEX-GUIDE` 的 okf 佐证块、`AGENTS.md` 的 docs-okf 契约块和已安装 Skill 均保留，待独立退役计划审批后处理。`docs-ontology` 不修改根 `INDEX-GUIDE.md` 或 `AGENTS.md`。
 
 ## 当前基线说明

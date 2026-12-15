@@ -1,0 +1,185 @@
+{
+  "captured_at": "2026-12-15",
+  "compatibility_shim_installed": false,
+  "consumer_migration_plan": {
+    "mode": "TODO_ONLY_NO_WRITE",
+    "repositories": [
+      {
+        "root": "zto-docs",
+        "status": "WAITING_AUTHORIZATION",
+        "steps": [
+          "冻结迁移前 TODO 与 HEAD",
+          "逐库映射 schema_version→version、full_id→id",
+          "运行 docs-ontology 全量回归",
+          "保存实体/关系/FTS/trust 差异证据",
+          "独立授权后删除 docs-okf 入口"
+        ]
+      },
+      {
+        "root": "policy-charge-docs",
+        "status": "WAITING_AUTHORIZATION",
+        "steps": [
+          "冻结迁移前 TODO 与 HEAD",
+          "逐库映射 schema_version→version、full_id→id",
+          "运行 docs-ontology 全量回归",
+          "保存实体/关系/FTS/trust 差异证据",
+          "独立授权后删除 docs-okf 入口"
+        ]
+      },
+      {
+        "root": "policy-docs",
+        "status": "WAITING_AUTHORIZATION",
+        "steps": [
+          "冻结迁移前 TODO 与 HEAD",
+          "逐库映射 schema_version→version、full_id→id",
+          "运行 docs-ontology 全量回归",
+          "保存实体/关系/FTS/trust 差异证据",
+          "独立授权后删除 docs-okf 入口"
+        ]
+      },
+      {
+        "root": "policy-rebate-docs",
+        "status": "WAITING_AUTHORIZATION",
+        "steps": [
+          "冻结迁移前 TODO 与 HEAD",
+          "逐库映射 schema_version→version、full_id→id",
+          "运行 docs-ontology 全量回归",
+          "保存实体/关系/FTS/trust 差异证据",
+          "独立授权后删除 docs-okf 入口"
+        ]
+      },
+      {
+        "root": "policy-rebate-estimate",
+        "status": "WAITING_AUTHORIZATION",
+        "steps": [
+          "冻结迁移前 TODO 与 HEAD",
+          "逐库映射 schema_version→version、full_id→id",
+          "运行 docs-ontology 全量回归",
+          "保存实体/关系/FTS/trust 差异证据",
+          "独立授权后删除 docs-okf 入口"
+        ]
+      },
+      {
+        "root": "policy-spec",
+        "status": "WAITING_AUTHORIZATION",
+        "steps": [
+          "冻结迁移前 TODO 与 HEAD",
+          "逐库映射 schema_version→version、full_id→id",
+          "运行 docs-ontology 全量回归",
+          "保存实体/关系/FTS/trust 差异证据",
+          "独立授权后删除 docs-okf 入口"
+        ]
+      },
+      {
+        "root": "policy-vas",
+        "status": "WAITING_AUTHORIZATION",
+        "steps": [
+          "冻结迁移前 TODO 与 HEAD",
+          "逐库映射 schema_version→version、full_id→id",
+          "运行 docs-ontology 全量回归",
+          "保存实体/关系/FTS/trust 差异证据",
+          "独立授权后删除 docs-okf 入口"
+        ]
+      },
+      {
+        "root": "policy-vas-docs",
+        "status": "WAITING_AUTHORIZATION",
+        "steps": [
+          "冻结迁移前 TODO 与 HEAD",
+          "逐库映射 schema_version→version、full_id→id",
+          "运行 docs-ontology 全量回归",
+          "保存实体/关系/FTS/trust 差异证据",
+          "独立授权后删除 docs-okf 入口"
+        ]
+      }
+    ]
+  },
+  "consumer_repositories_modified": false,
+  "decision": "BLOCKED",
+  "deletion_authorized": false,
+  "docs_okf_removed": false,
+  "gates": {
+    "consumer_todos": {
+      "closure_evidence": [],
+      "reason": "八个消费库尚无授权迁移与闭环证据",
+      "status": "BLOCKED"
+    },
+    "full_repository_shadow": {
+      "closure_evidence": [],
+      "reason": "本轮只冻结固定 oracle；未执行全仓全联邦差异审批",
+      "status": "NOT_RUN"
+    },
+    "independent_deletion_authorization": {
+      "authorized": false,
+      "status": "BLOCKED"
+    }
+  },
+  "head": "7d9d235aee6bacd948b63aaf09d25a62394248cd",
+  "oracle": {
+    "docs_okf_tracked_tree_sha256": "15702069410af3abd0eea5838be1d8e318eb5c25221aec113f734655984af36c",
+    "shadow_fixture": "agent/skills/docs-ontology/tests/fixtures/shadow/base",
+    "shadow_report": {
+      "blocking_categories": [],
+      "blocking_count": 0,
+      "deterministic": true,
+      "differences": [
+        {
+          "blocking": true,
+          "category": "trust",
+          "detail": "raw trust-v2 results; explicit frozen identity compatibility waiver",
+          "new": [
+            "[\"VC-SHADOW-01\",\"{\\\"basis\\\":{\\\"freshness\\\":\\\"PASS\\\",\\\"identity\\\":\\\"PASS\\\",\\\"references\\\":\\\"NOT_RUN\\\",\\\"relations\\\":\\\"NOT_APPLICABLE\\\"},\\\"formula\\\":\\\"ai-knowledge/trust-v2\\\",\\\"label\\\":\\\"medium\\\",\\\"official_trust_tier\\\":\\\"unverified\\\",\\\"score\\\":67}\"]"
+          ],
+          "old": [
+            "[\"VC-SHADOW-01\",\"{\\\"basis\\\":{\\\"freshness\\\":\\\"PASS\\\",\\\"identity\\\":\\\"UNVERIFIED\\\",\\\"references\\\":\\\"NOT_RUN\\\",\\\"relations\\\":\\\"NOT_APPLICABLE\\\"},\\\"formula\\\":\\\"ai-knowledge/trust-v2\\\",\\\"label\\\":\\\"low\\\",\\\"official_trust_tier\\\":\\\"unverified\\\",\\\"score\\\":27}\"]"
+          ],
+          "waived": true,
+          "waiver": "legacy-local-identity-unverified"
+        }
+      ],
+      "fixtures": [
+        "phase6"
+      ],
+      "isolated": true,
+      "navigation_writes": [],
+      "new_coverage": {
+        "phase6:build": "PASS",
+        "phase6:database": "PASS",
+        "phase6:entities": "PASS",
+        "phase6:errors": "PASS",
+        "phase6:fts": "PASS",
+        "phase6:relations": "NOT_APPLICABLE",
+        "phase6:sections": "PASS"
+      },
+      "new_errors": [],
+      "ok": true,
+      "old_coverage": {
+        "phase6:build": "PASS",
+        "phase6:database": "PASS",
+        "phase6:entities": "PASS",
+        "phase6:errors": "PASS",
+        "phase6:fts": "PASS",
+        "phase6:relations": "NOT_APPLICABLE",
+        "phase6:sections": "PASS"
+      },
+      "old_errors": [],
+      "raw_blocking_categories": [
+        "trust"
+      ],
+      "raw_blocking_count": 1,
+      "retirement_ready": true,
+      "search_errors": [],
+      "source_writes": [],
+      "waivers": [
+        {
+          "category": "trust",
+          "name": "legacy-local-identity-unverified",
+          "new": "PASS",
+          "old": "UNVERIFIED"
+        }
+      ]
+    },
+    "shadow_report_sha256": "b5758ecfc481e5b537aacc713e5daa67255f3719461de56d1163ea26e1fe004f"
+  },
+  "version": 1
+}
