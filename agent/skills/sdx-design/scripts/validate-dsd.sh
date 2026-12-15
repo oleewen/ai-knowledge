@@ -43,6 +43,11 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+AGENT_HOME="$(cd "$SCRIPT_DIR/../../.." && pwd)"
+# shellcheck source=../../../scripts/lib/function_labels.sh
+source "$AGENT_HOME/scripts/lib/function_labels.sh"
+
 FILES=()
 if [[ -n "$TARGET_FILE" ]]; then
   # 不改变 cwd；独立文件无需安装知识库或配置工作区。
@@ -51,14 +56,24 @@ if [[ -n "$TARGET_FILE" ]]; then
     printf '[ERROR] 指定文件不存在或不可读: %s\n' "$TARGET_FILE" >&2
     exit 2
   fi
+  DOC_ABS=''
+  # Find the nearest .docsconfig only when it can describe APP/MS sources.
+  config_dir="$(dirname "$TARGET_FILE")"
+  while [[ "$config_dir" != '/' && ! -f "$config_dir/.docsconfig" ]]; do
+    config_dir="$(dirname "$config_dir")"
+  done
+  if [[ -f "$config_dir/.docsconfig" ]]; then
+    # shellcheck source=../../../scripts/lib/docsconfig.sh
+    source "$AGENT_HOME/scripts/lib/docsconfig.sh"
+    docsconfig_abs_for_config "$config_dir/.docsconfig" _repo_abs DOC_ABS _doc_dir >/dev/null 2>&1 || DOC_ABS=''
+  fi
   FILES=("$TARGET_FILE")
 else
-  SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-  AGENT_HOME="$(cd "$SCRIPT_DIR/../../.." && pwd)"
   # shellcheck source=../../../scripts/lib/docsconfig.sh
   source "$AGENT_HOME/scripts/lib/docsconfig.sh"
   docsconfig_bootstrap_validate || exit 2
-  REQUIREMENTS_DIR="$(docsconfig_doc_abs)/requirements"
+  DOC_ABS="$(docsconfig_doc_abs)"
+  REQUIREMENTS_DIR="${DOC_ABS}/requirements"
   if [[ ! -d "$REQUIREMENTS_DIR" ]]; then
     printf '[SKIP] requirements/ 目录不存在，未校验任何文件: %s\n' "$REQUIREMENTS_DIR"
     exit 3
@@ -77,14 +92,70 @@ else
   fi
 fi
 
+fm_parent_value() {
+  awk '
+    NR==1 { next }
+    $0=="---" { exit }
+    index($0, "parent:")==1 {
+      line=substr($0, length("parent:")+1)
+      sub(/^[ 	]+/, "", line)
+      sub(/\r$/, "", line)
+      print line
+      exit
+    }
+  ' "$1"
+}
+
+parent_label_from_value() {
+  local value="$1" match=''
+  if [[ "$value" =~ FUNCTION-.+-[0-9]+-([A-Za-z0-9_-]+)(\.md)?$ ]]; then
+    match="${BASH_REMATCH[1]}"
+    printf '%s' "$match"
+  fi
+}
+
+LABELS_FILE=''
+cleanup_labels() {
+  [[ -z "$LABELS_FILE" ]] || rm -f "$LABELS_FILE"
+}
+trap cleanup_labels EXIT
+
+ensure_labels() {
+  [[ -n "$LABELS_FILE" ]] && return 0
+  [[ -n "$DOC_ABS" ]] || return 1
+  LABELS_FILE="$(mktemp "${TMPDIR:-/tmp}/dsd-labels.XXXXXX")" || return 2
+  function_labels_write "$AGENT_HOME" "$DOC_ABS" "$LABELS_FILE"
+}
+
 validate_file() {
   local file="$1" basename="${1##*/}"
   # 受支持的模板格式由本检查器定义。字段是否真实、章节是否存在可静态校验；
   # 内容完整性、引用文件可达性、每项 PRD/ASD 追溯及定稿决定仍须人工审阅。
-  LC_ALL=C awk -v filename="$basename" '
+  local parent_value parent_label
+  parent_value="$(fm_parent_value "$file")"
+  parent_value="${parent_value%$'\r'}"
+  parent_value="${parent_value#\"}"; parent_value="${parent_value%\"}"
+  parent_value="${parent_value#\'}"; parent_value="${parent_value%\'}"
+  parent_label="$(parent_label_from_value "$parent_value")"
+  if [[ "$parent_label" == *-* ]]; then
+    if ! ensure_labels; then
+      printf '[ERROR] %s: 无法从 APP/MS 实体派生归属标签（需可读 .docsconfig）\n' "$basename" >&2
+      return 1
+    fi
+  fi
+  LC_ALL=C awk -v filename="$basename" -v labels_file="$LABELS_FILE" '
     function fail(message) {
       printf "[ERROR] %s: %s\n", filename, message
       errors++
+    }
+    BEGIN {
+      if (labels_file != "") {
+        while ((getline line < labels_file) > 0) {
+          sub(/\r$/, "", line)
+          if (line != "" && line !~ /^#/) labels[line] = 1
+        }
+        close(labels_file)
+      }
     }
     function trim(value) {
       sub(/^[ \t]+/, "", value)
@@ -283,10 +354,11 @@ validate_file() {
       function_prefix = "FUNCTION-" suffix "-"
       if (index(parent, function_prefix) != 1) fail("parent 应为 FUNCTION-" suffix "-{APP}-{MS}")
       rest = substr(parent, length(function_prefix) + 1)
-      if (rest !~ /^[A-Za-z0-9_-]+$/) fail("parent 归属标签仅允许 [A-Za-z0-9_-]，按已登记来源实体 slug 白名单解析")
-      if (rest ~ /^(rebate-quote|policy-spec|appx-msx|exampleapp-examplems)(-[A-Za-z0-9_-]+)?$/ || rest ~ /^[A-Za-z0-9_]+$/) {
-        # 已登记形态：APP=MS 省略、MS 以 APP 为前缀时只写增量后缀，或旧式无连字符单/双段。
-      } else fail("parent 归属标签不在已登记来源实体 slug 白名单: " rest)
+      if (rest !~ /^[A-Za-z0-9_-]+$/) fail("parent 归属标签仅允许 [A-Za-z0-9_-]，按当前可读 APP/MS 实体动态派生")
+      if (rest ~ /-/) {
+        if (labels_file == "") fail("parent 归属标签无法核实：缺少 APP/MS 上下文")
+        else if (!(rest in labels)) fail("parent 归属标签不在当前 APP/MS 派生列表: " rest)
+      } else if (rest !~ /^[A-Za-z0-9_]+$/) fail("parent 归属标签不是合法的单段标签: " rest)
       require_heading(2, "1. 设计概述")
       require_heading(2, "2. 详细设计")
       require_heading(2, "3. 附录")

@@ -40,6 +40,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 _AGENT_HOME="$(cd "$SCRIPT_DIR/../../.." && pwd)"
 # shellcheck source=../../../scripts/lib/docsconfig.sh
 source "$_AGENT_HOME/scripts/lib/docsconfig.sh"
+# shellcheck source=../../../scripts/lib/function_labels.sh
+source "$_AGENT_HOME/scripts/lib/function_labels.sh"
 docsconfig_bootstrap_validate
 DOC_ABS="$(docsconfig_doc_abs)"
 REQUIREMENTS_DIR="${DOC_ABS}/requirements"
@@ -48,6 +50,24 @@ info()    { printf '[INFO]  %s\n' "$1"; }
 warn()    { printf '[WARN]  %s\n' "$1"; WARNINGS=$((WARNINGS + 1)); }
 error()   { printf '[ERROR] %s\n' "$1"; ERRORS=$((ERRORS + 1)); }
 success() { printf '[OK]    %s\n' "$1"; }
+
+FUNCTION_LABELS_FILE=''
+cleanup_function_labels() {
+  [[ -z "$FUNCTION_LABELS_FILE" ]] || rm -f "$FUNCTION_LABELS_FILE"
+}
+trap cleanup_function_labels EXIT
+
+ensure_function_labels() {
+  [[ -n "$FUNCTION_LABELS_FILE" ]] && return 0
+  FUNCTION_LABELS_FILE="$(mktemp "${TMPDIR:-/tmp}/function-labels.XXXXXX")" || {
+    error '无法创建 FUNCTION 归属标签临时文件'
+    return 1
+  }
+  if ! function_labels_write "$_AGENT_HOME" "$DOC_ABS" "$FUNCTION_LABELS_FILE"; then
+    error '无法从当前 APP/MS 实体派生 FUNCTION 归属标签'
+    return 1
+  fi
+}
 
 trim() {
   local value="$1"
@@ -149,7 +169,7 @@ validate_file() {
   fi
 
   if [[ ! "$base" =~ ^FUNCTION-(.+)-([1-9][0-9]*)-(.+)\.md$ ]]; then
-    error "${base}: 文件名应为 FUNCTION-{IDEA-ID}-{N}-<归属标签>.md；归属标签按已登记来源实体 slug 白名单解析"
+    error "${base}: 文件名应为 FUNCTION-{IDEA-ID}-{N}-<归属标签>.md；归属标签按当前可读 APP/MS 实体动态派生"
     return
   fi
   local idea="${BASH_REMATCH[1]}" phase="${BASH_REMATCH[2]}" label="${BASH_REMATCH[3]%.md}"
@@ -157,13 +177,14 @@ validate_file() {
     error "${base}: 归属标签仅允许 [A-Za-z0-9_-]，实际 ${label}"
     return
   fi
-  local known=0
-  case "$label" in
-    rebate-quote|rebate-quote-*|policy-spec|policy-spec-*|appx-msx|appx|msx|exampleapp-examplems) known=1 ;;
-  esac
-  if [[ "$known" -ne 1 && "$label" =~ ^[A-Za-z0-9_]+$ ]]; then known=1; fi
-  if [[ "$known" -ne 1 ]]; then
-    error "${base}: 归属标签 ${label} 不在已登记来源实体 slug 白名单"
+  if [[ "$label" == *-* ]]; then
+    ensure_function_labels || return
+    grep -Fqx -- "$label" "$FUNCTION_LABELS_FILE" || {
+      error "${base}: 归属标签 ${label} 不在当前 APP/MS 派生列表"
+      return
+    }
+  elif [[ ! "$label" =~ ^[A-Za-z0-9_]+$ ]]; then
+    error "${base}: 归属标签 ${label} 不是合法的单段标签"
     return
   fi
 

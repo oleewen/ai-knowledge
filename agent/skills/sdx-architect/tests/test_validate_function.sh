@@ -14,7 +14,7 @@ OUTPUT=''
 STATUS=0
 
 new_case() {
-  local name="$1" kind="${2:-application}"
+  local name="$1" kind="${2:-system}"
   CASE_REPO="${TEST_ROOT}/${name}/repo space"
   CASE_CWD="$CASE_REPO"
   mkdir -p "$CASE_REPO/docs/requirements" "${TEST_ROOT}/${name}/agent"
@@ -26,6 +26,69 @@ REPO_DIR=repo space
 DOC_DIR=docs
 KNOWLEDGE_TYPE=${kind}
 EOF
+  write_entities
+}
+
+write_app_ms_fixtures() {
+  local app="$1" ms="$2" root="$CASE_REPO/docs/knowledge/application/SYS-CASE"
+  mkdir -p "$root/$app/$ms"
+  cat >"$root/$app/$app.md" <<EOF
+---
+ontology:
+  version: 1
+  id: "$app"
+  type: "Application"
+  title: "Test Application"
+  description: "Test entity"
+  tags: [application, APP]
+  timestamp: "2026-11-07T00:00:00+08:00"
+  hierarchy: APP
+---
+<!-- markdownlint-disable-next-line MD025 -->
+# Test Application
+
+## 关系
+
+- implements_to: SYS-CASE
+- implemented_by: $app/$ms
+
+## 跨视角
+
+## 详细说明
+
+Test.
+EOF
+  cat >"$root/$app/$ms/$ms.md" <<EOF
+---
+ontology:
+  version: 1
+  id: "$app/$ms"
+  type: "Microservice"
+  title: "Test Microservice"
+  description: "Test entity"
+  tags: [application, MS]
+  timestamp: "2026-11-07T00:00:00+08:00"
+  hierarchy: MS
+---
+<!-- markdownlint-disable-next-line MD025 -->
+# Test Microservice
+
+## 关系
+
+- implements_to: $app
+
+## 跨视角
+
+## 详细说明
+
+Test.
+EOF
+}
+
+write_entities() {
+  write_app_ms_fixtures APP-REBATE-QUOTE MS-REBATE-QUOTE
+  write_app_ms_fixtures APP-APPX MS-MSX
+  write_app_ms_fixtures APP-ORDERSERVICE MS-ORDER
 }
 
 write_valid_function() {
@@ -86,6 +149,7 @@ check() {
 valid_path() { printf '%s' "${CASE_REPO}/docs/requirements/REQUIREMENT-CASE/MVP-1/specs/FUNCTION-CASE-1-appx-msx.md"; }
 
 new_case baseline
+write_entities
 write_valid_function
 check '合法功能规约通过' 0 '错误: 0' --file "$(valid_path)"
 check '合法功能规约严格模式通过' 0 '校验通过' --strict --file "$(valid_path)"
@@ -107,16 +171,25 @@ mv "$(valid_path)" "${CASE_REPO}/docs/requirements/REQUIREMENT-CASE/MVP-2/specs/
 check 'MVP 编号与目录不一致' 1 'MVP' --file "${CASE_REPO}/docs/requirements/REQUIREMENT-CASE/MVP-2/specs/FUNCTION-CASE-1-appx-msx.md"
 
 new_case registered_hyphen_label
+write_entities
 write_valid_function
 mv "$(valid_path)" "${CASE_REPO}/docs/requirements/REQUIREMENT-CASE/MVP-1/specs/FUNCTION-CASE-1-rebate-quote.md"
 sed -i.bak 's/^id:.*/id: "FUNCTION-CASE-1-rebate-quote"/' "${CASE_REPO}/docs/requirements/REQUIREMENT-CASE/MVP-1/specs/FUNCTION-CASE-1-rebate-quote.md"
 check '已登记连字符归属标签通过' 0 '[OK]' --file "${CASE_REPO}/docs/requirements/REQUIREMENT-CASE/MVP-1/specs/FUNCTION-CASE-1-rebate-quote.md"
 
+new_case dynamic_hyphen_label
+write_entities
+write_valid_function
+mv "$(valid_path)" "${CASE_REPO}/docs/requirements/REQUIREMENT-CASE/MVP-1/specs/FUNCTION-CASE-1-orderservice-order.md"
+sed -i.bak 's/^id:.*/id: "FUNCTION-CASE-1-orderservice-order"/' "${CASE_REPO}/docs/requirements/REQUIREMENT-CASE/MVP-1/specs/FUNCTION-CASE-1-orderservice-order.md"
+check 'APP/MS 动态派生连字符标签通过' 0 '[OK]' --file "${CASE_REPO}/docs/requirements/REQUIREMENT-CASE/MVP-1/specs/FUNCTION-CASE-1-orderservice-order.md"
+
 new_case unknown_hyphen_label
+write_entities
 write_valid_function
 mv "$(valid_path)" "${CASE_REPO}/docs/requirements/REQUIREMENT-CASE/MVP-1/specs/FUNCTION-CASE-1-foo-bar.md"
 sed -i.bak 's/^id:.*/id: "FUNCTION-CASE-1-foo-bar"/' "${CASE_REPO}/docs/requirements/REQUIREMENT-CASE/MVP-1/specs/FUNCTION-CASE-1-foo-bar.md"
-check '未登记连字符归属标签被拒' 1 '白名单' --file "${CASE_REPO}/docs/requirements/REQUIREMENT-CASE/MVP-1/specs/FUNCTION-CASE-1-foo-bar.md"
+check '未登记连字符归属标签被拒' 1 '归属标签' --file "${CASE_REPO}/docs/requirements/REQUIREMENT-CASE/MVP-1/specs/FUNCTION-CASE-1-foo-bar.md"
 
 new_case parent_mismatch
 write_valid_function

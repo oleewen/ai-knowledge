@@ -18,11 +18,71 @@ REPO_DIR=project
 DOC_DIR=docs
 AGENT_ROOT=$TEST_TMP/agent home
 AGENT_DIR=.agents
-KNOWLEDGE_TYPE=application
+KNOWLEDGE_TYPE=system
 EOF
 printf 'WORK_SPACE=%s\n' "$TEST_TMP" > "$TEST_TMP/agent home/.agents/configs"
 cp "$TEST_TMP/project/.docsconfig" "$TEST_TMP/docsconfig.before"
 cp "$TEST_TMP/agent home/.agents/configs" "$TEST_TMP/workspace.before"
+
+write_app_ms_fixtures() {
+  local app="$1" ms="$2" root="$TEST_TMP/project/docs/knowledge/application/SYS-TEST"
+  mkdir -p "$root/$app/$ms"
+  cat >"$root/$app/$app.md" <<EOF
+---
+ontology:
+  version: 1
+  id: "$app"
+  type: "Application"
+  title: "Test Application"
+  description: "Test entity"
+  tags: [application, APP]
+  timestamp: "2026-11-07T00:00:00+08:00"
+  hierarchy: APP
+---
+<!-- markdownlint-disable-next-line MD025 -->
+# Test Application
+
+## 关系
+
+- implements_to: SYS-TEST
+- implemented_by: $app/$ms
+
+## 跨视角
+
+## 详细说明
+
+Test.
+EOF
+  cat >"$root/$app/$ms/$ms.md" <<EOF
+---
+ontology:
+  version: 1
+  id: "$app/$ms"
+  type: "Microservice"
+  title: "Test Microservice"
+  description: "Test entity"
+  tags: [application, MS]
+  timestamp: "2026-11-07T00:00:00+08:00"
+  hierarchy: MS
+---
+<!-- markdownlint-disable-next-line MD025 -->
+# Test Microservice
+
+## 关系
+
+- implements_to: $app
+
+## 跨视角
+
+## 详细说明
+
+Test.
+EOF
+}
+
+write_app_ms_fixtures APP-REBATE-QUOTE MS-REBATE-QUOTE
+write_app_ms_fixtures APP-APPX MS-MSX
+write_app_ms_fixtures APP-ORDERSERVICE MS-ORDER
 
 check() {
   local name="$1" expected="$2" cwd="$3" needle="$4" status=0
@@ -70,7 +130,7 @@ else
   printf 'PASS: standard template headings must not warn\n'
 fi
 check 'relative file is resolved from caller cwd' 0 "$TEST_TMP/project/docs" '校验通过' --file requirements/DSD-TEST-1.md
-cp "$FIXTURE" "$TEST_TMP/standalone dir/DSD-TEST-1.md"
+sed 's/^parent:.*/parent: "FUNCTION-TEST-1-appx"/' "$FIXTURE" > "$TEST_TMP/standalone dir/DSD-TEST-1.md"
 check 'standalone file and spaces need no config' 0 "$TEST_TMP/standalone dir" '校验通过' --file DSD-TEST-1.md
 check 'absolute file and spaces' 0 "$TEST_TMP" '校验通过' --file "$TEST_TMP/standalone dir/DSD-TEST-1.md"
 printf 'DOC_DIR=invalid\n' > "$TEST_TMP/standalone dir/.docsconfig"
@@ -116,7 +176,9 @@ check 'PRD parent fails' 1 "$TEST_TMP/project" 'parent' --file "$DOCUMENT"
 sed 's/^parent:.*/parent: "FUNCTION-TEST-1-rebate-quote"/' "$FIXTURE" > "$DOCUMENT"
 check 'registered hyphen parent passes' 0 "$TEST_TMP/project" '校验通过' --file "$DOCUMENT"
 sed 's/^parent:.*/parent: "FUNCTION-TEST-1-foo-bar"/' "$FIXTURE" > "$DOCUMENT"
-check 'unknown hyphen parent fails' 1 "$TEST_TMP/project" '白名单' --file "$DOCUMENT"
+check 'unknown hyphen parent fails' 1 "$TEST_TMP/project" '归属标签' --file "$DOCUMENT"
+sed 's/^parent:.*/parent: "FUNCTION-TEST-1-orderservice-order"/' "$FIXTURE" > "$DOCUMENT"
+check 'derived APP/MS parent passes' 0 "$TEST_TMP/project" '校验通过' --file "$DOCUMENT"
 sed 's/^parent:.*/parent: "FUNCTION-OTHER-1-appx-msx"/' "$FIXTURE" > "$DOCUMENT"
 check 'wrong FUNCTION identity fails' 1 "$TEST_TMP/project" 'parent' --file "$DOCUMENT"
 sed 's/^parent:.*/parent: "FUNCTION-TEST-2-appx-msx"/' "$FIXTURE" > "$DOCUMENT"
