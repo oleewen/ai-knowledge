@@ -19,7 +19,7 @@ from .status import ValidationReport, ValidationStatus
 
 _PROPERTY_GROUPS = ("meta", "data", "relations")
 _DOMAIN_REQUIRED_KEYS = frozenset({
-    "schema_version",
+    "version",
     "ontology_id",
     "namespace",
     "extends",
@@ -254,8 +254,8 @@ def validate_extension(meta: Schema, domain: Schema | None) -> ValidationReport:
     for key in sorted(_DOMAIN_REQUIRED_KEYS - set(data)):
         errors.append(f"domain: missing required property {key}")
 
-    if data.get("schema_version") != "2.0.0":
-        errors.append("domain.schema_version must be 2.0.0")
+    if data.get("version") != "2.0.0":
+        errors.append("domain.version must be 2.0.0")
     _string(data.get("ontology_id"), "domain.ontology_id", errors)
     namespace = _string(data.get("namespace"), "domain.namespace", errors)
     if namespace is not None and _namespace_overlap(meta, namespace):
@@ -264,7 +264,7 @@ def validate_extension(meta: Schema, domain: Schema | None) -> ValidationReport:
     extends = _mapping(data.get("extends", {}), "domain.extends", errors)
     expected = {
         "id": str(meta["ontology_id"]),
-        "version": str(meta["schema_version"]),
+        "version": str(meta["version"]),
         "sha256": schema_source_hash(meta.path),
     }
     for key, expected_value in expected.items():

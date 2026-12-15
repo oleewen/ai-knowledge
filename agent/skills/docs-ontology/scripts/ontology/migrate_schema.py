@@ -27,7 +27,7 @@ def migrate_schema(data: Mapping[str, Any]) -> dict[str, Any]:
     relation_properties = properties.get("relations") if isinstance(properties.get("relations"), Mapping) else verbs
     data_properties = properties.get("data") if isinstance(properties.get("data"), Mapping) else {}
 
-    out["schema_version"] = SCHEMA_VERSION
+    out["version"] = SCHEMA_VERSION
     out.setdefault("ontology_id", "ai-knowledge/meta-ontology")
     out.setdefault("extends", None)
     out["graphs"] = dict(GRAPHS)

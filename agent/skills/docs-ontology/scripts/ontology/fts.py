@@ -48,7 +48,7 @@ def search_sections(connection: sqlite3.Connection, query: str, limit: int = 20)
         return []
     require_fts5_trigram(connection)
     sql = """
-        SELECT s.path, s.title_path, s.line_start, s.line_end, s.full_id,
+        SELECT s.path, s.title_path, s.line_start, s.line_end, s.entity_id,
                snippet(document_sections_fts, 3, '[', ']', '…', 24) AS snippet,
                bm25(document_sections_fts, 4.0, 2.0, 1.0, 1.0) AS score
           FROM document_sections_fts
@@ -64,7 +64,7 @@ def search_sections(connection: sqlite3.Connection, query: str, limit: int = 20)
             "title_path": row[1],
             "line_start": row[2],
             "line_end": row[3],
-            "full_id": row[4],
+            "id": row[4],
             "snippet": row[5],
             "score": float(row[6]),
         }
@@ -80,8 +80,8 @@ def _schema_rows(scope: str, data: Mapping[str, Any]) -> list[tuple[str, str, st
         if not isinstance(term_id, str) or not term_id:
             return
         display = str(label) if isinstance(label, str) and label else term_id
-        full_id = f"{ontology_id}/{term_kind}/{term_id}"
-        rows.append((term_kind, term_id, full_id, display, scope))
+        entity_id = f"{ontology_id}/{term_kind}/{term_id}"
+        rows.append((term_kind, term_id, entity_id, display, scope))
 
     classes = data.get("classes")
     if isinstance(classes, Mapping):
@@ -123,7 +123,7 @@ def build_schema_terms(connection: sqlite3.Connection, layers: Iterable[tuple[st
     with connection:
         connection.execute("DELETE FROM schema_terms")
         connection.executemany(
-            "INSERT INTO schema_terms(term_kind, schema_id, full_id, label, ontology_scope) VALUES(?,?,?,?,?)",
+            "INSERT INTO schema_terms(term_kind, schema_id, term_id, label, ontology_scope) VALUES(?,?,?,?,?)",
             rows,
         )
         connection.execute("INSERT INTO schema_terms_fts(schema_terms_fts) VALUES('rebuild')")
@@ -134,7 +134,7 @@ def search_schema_terms(connection: sqlite3.Connection, query: str, limit: int =
         return []
     require_fts5_trigram(connection)
     sql = """
-        SELECT t.schema_id, t.ontology_scope, t.term_kind, t.full_id, t.label,
+        SELECT t.schema_id, t.ontology_scope, t.term_kind, t.term_id, t.label,
                snippet(schema_terms_fts, 1, '[', ']', '…', 24) AS snippet,
                bm25(schema_terms_fts, 2.0, 1.0) AS score
           FROM schema_terms_fts
@@ -149,7 +149,7 @@ def search_schema_terms(connection: sqlite3.Connection, query: str, limit: int =
             "schema_id": row[0],
             "ontology_scope": row[1],
             "term_kind": row[2],
-            "full_id": row[3],
+            "id": row[3],
             "label": row[4],
             "snippet": row[5],
             "score": float(row[6]),

@@ -108,16 +108,16 @@ def _split_frontmatter(raw: str) -> Tuple[dict, str, int]:
 def _metadata_identity(metadata: Mapping[str, Any]) -> Tuple[Optional[str], Optional[str]]:
     ontology = metadata.get("ontology")
     if isinstance(ontology, Mapping):
-        full_id = ontology.get("full_id")
+        id = ontology.get("id")
         title = ontology.get("title")
         return (
-            full_id if isinstance(full_id, str) and full_id else None,
+            id if isinstance(id, str) and id else None,
             title if isinstance(title, str) and title else None,
         )
-    full_id = metadata.get("full_id")
+    id = metadata.get("id")
     title = metadata.get("title")
     return (
-        full_id if isinstance(full_id, str) and full_id else None,
+        id if isinstance(id, str) and id else None,
         title if isinstance(title, str) and title else None,
     )
 
@@ -141,7 +141,7 @@ def _make_section(
     start: int,
     end: int,
     body: str,
-    full_id: Optional[str],
+    id: Optional[str],
     file_hash: str,
 ) -> Section:
     line_text = "".join(lines[start - 1 : end])
@@ -153,7 +153,7 @@ def _make_section(
         "line_end": end,
         "line_hash": line_hash,
         "file_hash": file_hash,
-        "full_id": full_id,
+        "id": id,
     }
     encoded = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
     source_hash = _hash_bytes(encoded)
@@ -167,7 +167,7 @@ def _make_section(
         line_hash=line_hash,
         source_hash=source_hash,
         source_id="src-" + source_hash[:32],
-        full_id=full_id,
+        id=id,
     )
 
 
@@ -180,7 +180,7 @@ def scan_file(path: Path, config: Any) -> list:
     raw_bytes = path.read_bytes()
     raw = raw_bytes.decode("utf-8")
     metadata, body, body_start = _split_frontmatter(raw)
-    full_id, document_title = _metadata_identity(metadata)
+    id, document_title = _metadata_identity(metadata)
     all_lines = raw.splitlines(keepends=True)
     body_lines = body.splitlines(keepends=True)
     file_hash = _hash_bytes(raw_bytes)
@@ -205,7 +205,7 @@ def scan_file(path: Path, config: Any) -> list:
                 start=section_start,
                 end=end,
                 body=text,
-                full_id=full_id,
+                id=id,
                 file_hash=file_hash,
             )
         )

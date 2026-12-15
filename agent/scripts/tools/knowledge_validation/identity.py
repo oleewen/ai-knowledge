@@ -14,18 +14,18 @@ class Catalog:
         self.full = defaultdict(list)
         for row in records:
             profile = row.get('profile')
-            row['id'] = (
-                profile.local_id if profile is not None
-                else row.get('id') or (row.get('meta') or {}).get('id') or row['path'].stem
+            row['id'] = profile.id if profile is not None and not profile.legacy else (
+                row.get('id') or (row.get('meta') or {}).get('id') or row['path'].stem
             )
             row['identity_status'] = 'UNVERIFIED'
             row['identity_evidence'] = '归属链未核实'
-            self.local[row['id']].append(row)
+            local_id = profile.local_id if profile is not None and not profile.legacy else row['id']
+            self.local[local_id].append(row)
         for row in records:
             self._identify(row, set())
         for row in records:
-            if row.get('full_id'):
-                self.full[row['full_id']].append(row)
+            if row.get('id'):
+                self.full[row['id']].append(row)
 
     def _owner_candidates_for(self, row, target, wanted, active):
         leaf = target.rsplit('/', 1)[-1]
@@ -37,9 +37,9 @@ class Catalog:
             self._identify(candidate, active | {str(row['path'])})
             if candidate.get('identity_status') != 'PASS':
                 continue
-            if kind(candidate.get('full_id', '')) != wanted:
+            if kind(candidate.get('local_id') or candidate.get('id', '')) != wanted:
                 continue
-            if '/' in target and candidate.get('full_id') != target:
+            if '/' in target and candidate.get('id') != target:
                 continue
             verified.append(candidate)
         return verified
@@ -53,11 +53,12 @@ class Catalog:
         profile = row.get('profile')
         is_v2 = profile is not None and not profile.legacy
         if is_v2:
-            row['full_id'] = profile.full_id
-        entity_kind = kind((profile.full_id if is_v2 else row['id']))
+            row['id'] = profile.id
+            row['local_id'] = profile.local_id
+        entity_kind = kind((profile.id if is_v2 else row['id']))
         if entity_kind not in ('MS', 'API'):
             row.update(
-                full_id=profile.full_id if is_v2 else row['id'],
+                id=profile.id if is_v2 else row['id'],
                 identity_status='PASS',
                 identity_evidence=(
                     'Profile v2 全局身份；唯一性按实际覆盖另查'
@@ -87,16 +88,17 @@ class Catalog:
         if len(verified) != 1:
             row['identity_evidence'] = f'归属 {owner} 有 {len(verified)} 个已核实候选，禁止猜选'
             return
-        resolved_owner = verified[0]['full_id']
-        computed = f'{resolved_owner}/{row["id"]}'
-        if is_v2 and profile.full_id != computed:
+        resolved_owner = verified[0]['id']
+        computed = f'{resolved_owner}/{profile.local_id if is_v2 else row["id"]}'
+        if is_v2 and profile.id != computed:
             row.update(
                 identity_status='FAIL',
-                identity_evidence=f'full_id {profile.full_id} 与已核实归属 {computed} 不一致',
+                identity_evidence=f'id {profile.id} 与已核实归属 {computed} 不一致',
             )
             return
         row.update(
-            full_id=computed,
+            id=computed,
+            local_id=computed.rsplit('/', 1)[-1],
             identity_status='PASS',
             identity_evidence=f'已读取 implements_to 归属: {verified[0]["path"]}',
         )
@@ -111,21 +113,25 @@ class Catalog:
         profile = row.get('profile')
         if ('/' not in identity and profile is not None and not profile.legacy
                 and kind(profile.hierarchy) in ('MS', 'API')):
-            return None, 'UNVERIFIED', 'Profile v2 限定身份只允许 full_id 查询，裸局部 ID 仅兼容旧格式'
+            return None, 'UNVERIFIED', 'Profile v2 限定身份只允许 id 查询，裸局部 ID 仅兼容旧格式'
         if row.get('identity_status') != 'PASS':
             return None, row['identity_status'], row['identity_evidence']
-        if len(self.full.get(row['full_id'], [])) != 1:
+        if len(self.full.get(row['id'], [])) != 1:
             return None, 'AMBIGUOUS', '完整身份存在多个 SSOT'
         return row, 'PASS', row['identity_evidence']
 
     def duplicates(self):
-        return {identity: rows for identity, rows in self.full.items() if len(rows) > 1}
+        return {
+            identity: rows for identity, rows in self.full.items()
+            if len(rows) > 1 and (
+                '/' in identity or any(row.get('identity_status') == 'PASS' for row in rows)
+            )
+        }
 
     def public(self):
         return [
             {
-                'id': row['id'],
-                'full_id': row.get('full_id'),
+                'id': row.get('id'),
                 'path': str(row['path']),
                 'root': str(row['root']),
                 'status': row['identity_status'],

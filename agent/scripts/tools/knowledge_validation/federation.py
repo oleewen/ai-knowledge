@@ -197,10 +197,10 @@ class World:
         scope,error=self.scope(source,identity)
         if error: return None,'UNVERIFIED',error
         candidates=[r for r in self.catalog.records if r['root'] in scope and
-                    (r.get('full_id')==identity if '/' in identity else r['id']==identity)]
+                    (r.get('id')==identity if '/' in identity else r['id']==identity)]
         if len(candidates)==1:
             row=candidates[0]
-            result=self.catalog.resolve(row.get('full_id') or identity)
+            result=self.catalog.resolve(row.get('id') or identity)
             if result[1]=='PASS': return result
         if not candidates:
             leaf = identity.rsplit('/',1)[-1]

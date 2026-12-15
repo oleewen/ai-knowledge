@@ -24,7 +24,6 @@ _ELLIPSIS = "..."
 class SearchHit:
     node_key: str | None
     id: str | None
-    full_id: str | None
     path: str
     type: str | None
     title: str
@@ -81,7 +80,7 @@ WITH fts_matches AS (
 )
 SELECT d.id AS doc_id, d.path, d.kind, d.type, d.title, d.description,
        d.tags_json, d.body,
-       e.node_key, e.id AS entity_id, e.full_id,
+       e.node_key, e.id,
        f.rank AS fts_rank
 FROM documents AS d
 LEFT JOIN entities AS e
@@ -125,7 +124,7 @@ WHERE (
         sql = """
 SELECT d.id AS doc_id, d.path, d.kind, d.type, d.title, d.description,
        d.tags_json, d.body,
-       e.node_key, e.id AS entity_id, e.full_id,
+       e.node_key, e.id,
        NULL AS fts_rank
 FROM documents AS d
 LEFT JOIN entities AS e
@@ -216,7 +215,7 @@ def _lexical_score(row: sqlite3.Row, query: str) -> float:
 
 def _score(row: sqlite3.Row, query: str) -> float:
     folded = query.casefold()
-    entity_id = row["entity_id"]
+    entity_id = row["id"]
     if entity_id and str(entity_id).casefold() == folded:
         return 1000.0
 
@@ -306,8 +305,7 @@ def _hit(row: sqlite3.Row, query: str, full: bool) -> SearchHit:
     description = row["description"]
     return SearchHit(
         node_key=row["node_key"],
-        id=row["entity_id"],
-        full_id=row["full_id"],
+        id=row["id"],
         path=row["path"],
         type=row["type"],
         title=title,

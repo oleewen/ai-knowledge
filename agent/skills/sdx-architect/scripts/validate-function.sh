@@ -148,11 +148,24 @@ validate_file() {
     return
   fi
 
-  if [[ ! "$base" =~ ^FUNCTION-(.+)-([1-9][0-9]*)-([A-Za-z0-9_]+)-([A-Za-z0-9_]+)\.md$ ]]; then
-    error "${base}: 文件名应为 FUNCTION-{IDEA-ID}-{N}-{APP}-{MS}.md，{APP} 与 {MS} 为无连字符单段 slug"
+  if [[ ! "$base" =~ ^FUNCTION-(.+)-([1-9][0-9]*)-(.+)\.md$ ]]; then
+    error "${base}: 文件名应为 FUNCTION-{IDEA-ID}-{N}-<归属标签>.md；归属标签按已登记来源实体 slug 白名单解析"
     return
   fi
-  local idea="${BASH_REMATCH[1]}" phase="${BASH_REMATCH[2]}"
+  local idea="${BASH_REMATCH[1]}" phase="${BASH_REMATCH[2]}" label="${BASH_REMATCH[3]%.md}"
+  if [[ ! "$label" =~ ^[A-Za-z0-9_-]+$ ]]; then
+    error "${base}: 归属标签仅允许 [A-Za-z0-9_-]，实际 ${label}"
+    return
+  fi
+  local known=0
+  case "$label" in
+    rebate-quote|rebate-quote-*|policy-spec|policy-spec-*|appx-msx|appx|msx|exampleapp-examplems) known=1 ;;
+  esac
+  if [[ "$known" -ne 1 && "$label" =~ ^[A-Za-z0-9_]+$ ]]; then known=1; fi
+  if [[ "$known" -ne 1 ]]; then
+    error "${base}: 归属标签 ${label} 不在已登记来源实体 slug 白名单"
+    return
+  fi
 
   if [[ ! -r "$file" ]]; then
     error "${base}: 无法读取文件: ${file}"

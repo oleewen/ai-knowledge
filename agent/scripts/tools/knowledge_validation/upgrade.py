@@ -20,7 +20,7 @@ def old_baseline(doc,repo,assessment,snapshot):
     if not contained(path,doc/'governance'): raise ValueError('旧基线报告须位于本库 governance')
     if ev.observe_bytes(snapshot,path)!=item.get('sha256'): raise ValueError('旧基线报告快照不符')
     data=json.loads(path.read_text())
-    if data.get('schema_version')!=1 or not isinstance(data.get('checks'),list): raise ValueError('旧基线须为原始统一校验报告')
+    if data.get('version')!=1 or not isinstance(data.get('checks'),list): raise ValueError('旧基线须为原始统一校验报告')
     context=data.get('context',{})
     if Path(context.get('bundle','')).resolve()!=doc: raise ValueError('旧基线文档根不符')
     rules=context.get('rules',{}); files=rules.get('files',{})

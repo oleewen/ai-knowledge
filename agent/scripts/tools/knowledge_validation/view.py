@@ -17,7 +17,7 @@ def world_for_output(root, layer=None, consumers=()):
 
 
 def identity_labels(world):
-    return {r['path']:(r.get('full_id') or r['id']+'（身份待核实）') for r in world.records}
+    return {r['path']:(r.get('id') or r['id']+'（身份待核实）') for r in world.records}
 
 
 def enrich_graph(data, root, world):
@@ -31,7 +31,7 @@ def enrich_graph(data, root, world):
             concepts[cid]={'id':cid,'title':row['meta'].get('title') or row['id'],
                            'type':row['meta'].get('type') or '', 'description':'已读取的外库实体',
                            'tags':[], 'body':row['body'],'backlinks':[]}
-        concepts[cid].update(fullIdentity=row.get('full_id'),identityStatus=row['identity_status'],
+        concepts[cid].update(fullIdentity=row.get('id'),identityStatus=row['identity_status'],
                              sourceRoot=str(row['root']),external=row['root']!=root)
         return cid
     for row in world.records:

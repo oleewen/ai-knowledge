@@ -47,9 +47,9 @@ def http_steps(plan, doc, old_parent, source, downgrade, rewrite):
                 suffix=unquote(url[len(old_base):].split('#',1)[0].lstrip('/'))
                 root=okf_cross_layer.resolve_link_path(Path(doc),old_parent['path'])/old_parent['dir']
                 actual=(root/suffix).resolve()
-                rows=[r for r in world.records if r['path'].resolve()==actual and r.get('full_id') and r['valid']]
+                rows=[r for r in world.records if r['path'].resolve()==actual and r.get('id') and r['valid']]
                 if len(rows)!=1: raise ValueError(f'HTTP 目标身份待核实: {url}')
-                full=rows[0]['full_id']
+                full=rows[0]['id']
                 if re.fullmatch(r'[A-Z]+-[\w/-]+',label) and label not in (full,rows[0]['id']):
                     raise ValueError('HTTP 标签与目标身份不符')
                 replacements[match.group(0)]=full
@@ -76,11 +76,11 @@ def legacy_plan(args):
         world=World(source,sc['layer'],args.consumer_root,snapshot)
         relevant_issues=[i for i in world.issues if not stale_cleanup or Path(i['root']) in (source,target)]
         if relevant_issues: raise ValueError('注销跨库范围待核实: '+str(relevant_issues))
-        ids=[r['full_id'] for r in world.records if r['root']==target and r.get('full_id')]
+        ids=[r['id'] for r in world.records if r['root']==target and r.get('id')]
         consumer_roots=set(world.consumer_roots)-{target}
         findings=active_references(world,ids,consumer_roots) if ids else []
         # Evidence in the child can still depend on the parent after its HTTP is downgraded.
-        source_ids=[r['full_id'] for r in world.records if r['root']==source and r.get('full_id')]
+        source_ids=[r['id'] for r in world.records if r['root']==source and r.get('id')]
         from knowledge_validation.evidence import blockers
         findings.extend(blockers(target,source_ids,snapshot))
         if findings: raise ValueError('有效消费或事实依赖未解除: '+'; '.join(findings))

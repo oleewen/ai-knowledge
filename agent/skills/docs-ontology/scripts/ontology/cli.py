@@ -116,8 +116,8 @@ def build_parser() -> argparse.ArgumentParser:
     search_parser.add_argument("--type", dest="type_filter", default=None, help="实体 type 过滤")
     search_parser.add_argument("--tag", dest="tag_filter", default=None, help="实体 tag 过滤")
     search_parser.add_argument("--full", action="store_true", help="返回完整章节正文")
-    entity_parser = sub.add_parser("entity", parents=[common], help="按 node_key/full_id/兼容 id 查看实体")
-    entity_parser.add_argument("identity", help="node_key、full_id 或兼容模式 id")
+    entity_parser = sub.add_parser("entity", parents=[common], help="按 node_key/id/兼容 id 查看实体")
+    entity_parser.add_argument("identity", help="node_key、id 或兼容模式 id")
     neighbors_parser = sub.add_parser("neighbors", parents=[common], help="查询 1–3 跳入/出/双向邻域")
     neighbors_parser.add_argument("identity", help="起点身份")
     neighbors_parser.add_argument("--depth", type=_depth, default=1, help="跳数 1–3（默认 1）")
@@ -204,17 +204,17 @@ def _schema_validate(args: argparse.Namespace) -> int:
     if args.scope == "meta":
         report = ValidationReport(ValidationStatus.PASS, ())
         schema_id = str(meta["ontology_id"])
-        full_id = schema_id
+        id = schema_id
     else:
         domain = load_domain_schema(domain_path.parent.parent) if domain_path is not None else None
         report = validate_extension(meta, domain)
         schema_id = str(meta["ontology_id"])
-        full_id = str(domain["ontology_id"]) if domain is not None else None
+        id = str(domain["ontology_id"]) if domain is not None else None
     item = {
         "status": report.status.value,
         "scope": args.scope,
         "schema_id": schema_id,
-        "full_id": full_id,
+        "id": id,
         "messages": list(report.messages),
     }
     payload = make_envelope(

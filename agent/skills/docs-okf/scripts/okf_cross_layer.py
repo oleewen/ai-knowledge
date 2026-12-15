@@ -711,7 +711,7 @@ def validate_http_href(
             row=next((r for r in world.records if r['path']==target),None)
             if row is None: return f'本机上级文件不存在: {target}'
             if row['identity_status']!='PASS': return row['identity_evidence']
-            if row['full_id'] in world.catalog.duplicates(): return '完整身份多个 SSOT'
+            if row['id'] in world.catalog.duplicates(): return '完整身份多个 SSOT'
         return None
     need = okf_lib.relpath_parent_count(prefix, parent.knowledge_type)
     chain = None

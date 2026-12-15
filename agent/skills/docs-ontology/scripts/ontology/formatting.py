@@ -143,7 +143,7 @@ def _cell(value: Any) -> str:
 
 
 def _node_text(node: Mapping[str, Any]) -> str:
-    identity = node.get("full_id") or node.get("node_key") or node.get("id") or ""
+    identity = node.get("id") or node.get("node_key") or node.get("id") or ""
     trust = node.get("trust") if isinstance(node.get("trust"), Mapping) else {}
     status = trust.get("status") or node.get("status") or ""
     line_range = ""
@@ -244,7 +244,7 @@ def _structured_text(item: Mapping[str, Any], command: str) -> list[str] | None:
         )
     node_mappings = [node for node in nodes if isinstance(node, Mapping)]
     identities = {
-        str(node.get("node_key")): str(node.get("full_id") or node.get("node_key"))
+        str(node.get("node_key")): str(node.get("id") or node.get("node_key"))
         for node in node_mappings
         if node.get("node_key")
     }
@@ -267,7 +267,7 @@ def render_text(result: Any) -> str:
             if structured is not None:
                 lines.extend(structured)
                 continue
-            identity = item.get("full_id") or item.get("node_key") or item.get("path") or item.get("name") or ""
+            identity = item.get("id") or item.get("node_key") or item.get("path") or item.get("name") or ""
             path = item.get("path") or item.get("db_path") or ""
             status = (item.get("trust") or {}).get("status") if isinstance(item.get("trust"), Mapping) else item.get("status")
             lines.append("\t".join(_cell(value) for value in (identity, path, status or payload["status"])))

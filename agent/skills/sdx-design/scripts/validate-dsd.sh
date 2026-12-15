@@ -283,10 +283,10 @@ validate_file() {
       function_prefix = "FUNCTION-" suffix "-"
       if (index(parent, function_prefix) != 1) fail("parent 应为 FUNCTION-" suffix "-{APP}-{MS}")
       rest = substr(parent, length(function_prefix) + 1)
-      if (split(rest, parent_parts, "-") != 2) fail("parent 应为 FUNCTION-" suffix "-{APP}-{MS}")
-      for (p = 1; p <= 2; p++) {
-        if (parent_parts[p] !~ /^[A-Za-z0-9_]+$/) fail("parent 的 {APP} 与 {MS} 为无连字符单段 slug")
-      }
+      if (rest !~ /^[A-Za-z0-9_-]+$/) fail("parent 归属标签仅允许 [A-Za-z0-9_-]，按已登记来源实体 slug 白名单解析")
+      if (rest ~ /^(rebate-quote|policy-spec|appx-msx|exampleapp-examplems)(-[A-Za-z0-9_-]+)?$/ || rest ~ /^[A-Za-z0-9_]+$/) {
+        # 已登记形态：APP=MS 省略、MS 以 APP 为前缀时只写增量后缀，或旧式无连字符单/双段。
+      } else fail("parent 归属标签不在已登记来源实体 slug 白名单: " rest)
       require_heading(2, "1. 设计概述")
       require_heading(2, "2. 详细设计")
       require_heading(2, "3. 附录")

@@ -159,7 +159,7 @@ def flatten_profile(metadata: dict) -> dict:
     flattened.update(ontology)
     flattened.update({
         "id": profile.local_id,
-        "full_id": profile.full_id,
+        "id": profile.id,
         "perspective": profile.perspective,
         "layer_scope": profile.layer_scope,
         "hierarchy": profile.hierarchy,
@@ -252,9 +252,9 @@ def build_abox(entities: list[tuple[Path, dict]], slice_perspective: str):
     rank = layer_ranks(load_schema(SCHEMA_PATH))
     graph = Graph()
     graph.bind("ak", AK)
-    by_full = {str(fm.get("full_id") or fm["id"]): fm for _path, fm in entities}
+    by_full = {str(fm.get("id") or fm["id"]): fm for _path, fm in entities}
     by_local = defaultdict(list)
-    path_by_key = {str(fm.get("full_id") or fm["id"]): path for path, fm in entities}
+    path_by_key = {str(fm.get("id") or fm["id"]): path for path, fm in entities}
     for _path, fm in entities:
         by_local[fm["id"]].append(fm)
 
@@ -265,7 +265,7 @@ def build_abox(entities: list[tuple[Path, dict]], slice_perspective: str):
         return candidates[0] if len(candidates) == 1 else None
 
     def type_node(fm: dict):
-        key = str(fm.get("full_id") or fm["id"])
+        key = str(fm.get("id") or fm["id"])
         node = AK[key]
         if (node, RDF.type, AK.Entity) in graph:
             return
@@ -282,7 +282,7 @@ def build_abox(entities: list[tuple[Path, dict]], slice_perspective: str):
     seen = set()
     while queue:
         fm = queue.pop(0)
-        key = str(fm.get("full_id") or fm["id"])
+        key = str(fm.get("id") or fm["id"])
         if key in seen:
             continue
         seen.add(key)
@@ -295,7 +295,7 @@ def build_abox(entities: list[tuple[Path, dict]], slice_perspective: str):
             target_metadata = resolve_target(target)
             if target_metadata:
                 type_node(target_metadata)
-                target_key = str(target_metadata.get("full_id") or target_metadata["id"])
+                target_key = str(target_metadata.get("id") or target_metadata["id"])
                 if target_metadata.get("perspective") == slice_perspective and target_key not in seen:
                     queue.append(target_metadata)
     return graph

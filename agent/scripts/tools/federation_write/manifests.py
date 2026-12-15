@@ -156,7 +156,7 @@ def dependency_plan(source, target, repository, ids, *, remove=False, clear=Fals
         if destination.issues: raise ValueError('目标库范围未核实: '+str(destination.issues))
         for eid in ids:
             row,status,_=destination.catalog.resolve(eid)
-            if status!='PASS' or row['root']!=target or row.get('full_id')!=eid:
+            if status!='PASS' or row['root']!=target or row.get('id')!=eid:
                 raise ValueError(f'目标完整身份未核实: {eid}')
             current,status,_=world.target({'root':source},eid)
             if status=='PASS' and (not old or eid not in old['entity_ids']):

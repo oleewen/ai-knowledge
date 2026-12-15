@@ -67,12 +67,12 @@ def _is_entity(path: Path, bundle_root: Path, meta: Mapping[str, object]) -> boo
         return False
     ontology = meta.get("ontology")
     if isinstance(ontology, Mapping):
-        return bool(ontology.get("full_id") and ontology.get("hierarchy"))
+        return bool(ontology.get("id") and ontology.get("hierarchy"))
     return bool(meta.get("id") and meta.get("hierarchy"))
 
 
 def load_entity_navigation_rows(bundle_root: Path) -> list[dict[str, str]]:
-    """读取本层实体，返回按 ``full_id`` 排序的导航行。"""
+    """读取本层实体，返回按 ``id`` 排序的导航行。"""
     rows: list[dict[str, str]] = []
     for path in okf_lib.iter_bundle_markdown_files(bundle_root / "knowledge"):
         if path.is_symlink():
@@ -84,7 +84,7 @@ def load_entity_navigation_rows(bundle_root: Path) -> list[dict[str, str]]:
         profile_input = {"ontology": ontology} if isinstance(ontology, Mapping) else meta
         profile = parse_ontology_profile(profile_input, allow_legacy=True)
         rows.append({
-            "full_id": profile.full_id,
+            "id": profile.id,
             "title": profile.title,
             "path": path.relative_to(bundle_root).as_posix(),
         })
@@ -98,18 +98,18 @@ def _markdown_cell(value: str) -> str:
 def _render_entity_table(entities: Sequence[Mapping[str, str]]) -> str:
     rows = sorted(
         (
-            str(entity["full_id"]),
+            str(entity["id"]),
             str(entity["title"]),
             Path(str(entity["path"])).as_posix(),
         )
         for entity in entities
     )
-    full_ids = [full_id for full_id, _title, _path in rows]
+    full_ids = [id for id, _title, _path in rows]
     if len(full_ids) != len(set(full_ids)):
-        raise ValueError("实体导航存在重复 full_id")
-    lines = ["| full_id | 名称 |", "| --- | --- |"]
-    for full_id, title, path in rows:
-        lines.append(f"| [{_markdown_cell(full_id)}]({path}) | {_markdown_cell(title)} |")
+        raise ValueError("实体导航存在重复 id")
+    lines = ["| id | 名称 |", "| --- | --- |"]
+    for id, title, path in rows:
+        lines.append(f"| [{_markdown_cell(id)}]({path}) | {_markdown_cell(title)} |")
     return "\n".join(lines)
 
 

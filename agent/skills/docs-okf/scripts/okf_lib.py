@@ -272,15 +272,15 @@ def parse_frontmatter(text: str) -> Tuple[Dict[str, Any], str]:
     meta = dict(data)
     meta.update(ontology)
     meta["ontology"] = ontology
-    full_id = ontology.get("full_id")
-    if isinstance(full_id, str) and full_id:
-        meta.setdefault("id", full_id.rsplit("/", 1)[-1])
+    id = ontology.get("id")
+    if isinstance(id, str) and id:
+        meta.setdefault("id", id.rsplit("/", 1)[-1])
     hierarchy = ontology.get("hierarchy")
     if isinstance(hierarchy, str):
         perspective = hierarchy_to_perspective(hierarchy)
         if perspective:
             meta.setdefault("perspective", perspective)
-        first_layer = hierarchy_first_layer(hierarchy, full_id if isinstance(full_id, str) else None)
+        first_layer = hierarchy_first_layer(hierarchy, id if isinstance(id, str) else None)
         if first_layer:
             meta.setdefault("layer_scope", first_layer)
         if hierarchy.startswith("BSD-L") and hierarchy.rsplit("L", 1)[-1].isdigit():

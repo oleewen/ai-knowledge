@@ -47,7 +47,7 @@ class Report:
         counts = Counter(x['status'] for x in self.checks)
         status = 'FAIL' if counts['FAIL'] else 'INCOMPLETE' if counts['UNVERIFIED'] or counts['NOT_RUN'] else 'PASS'
         self.context['source_hashes'] = dict(self.snapshot.files)
-        return {'schema_version':1,'status':status,'context':self.context,'checks':self.checks,
+        return {'version':1,'status':status,'context':self.context,'checks':self.checks,
                 'summary':{s:counts[s] for s in ('PASS','FAIL','UNVERIFIED','NOT_APPLICABLE','LAYER_CROSS','NOT_RUN')}}
 
 
@@ -61,8 +61,8 @@ def entity_candidate(path, root, meta):
         return False
     ontology = meta.get('ontology')
     return bool(
-        meta.get('id') or meta.get('full_id') or meta.get('hierarchy')
-        or (isinstance(ontology, dict) and (ontology.get('full_id') or ontology.get('hierarchy')))
+        meta.get('id') or meta.get('id') or meta.get('hierarchy')
+        or (isinstance(ontology, dict) and (ontology.get('id') or ontology.get('hierarchy')))
         or meta.get('type') in okf_lib.HIERARCHY_TO_TYPE.values()
         or re.match(r'^[A-Z]+-',path.stem)
     )
@@ -71,8 +71,8 @@ def entity_candidate(path, root, meta):
 def _profile_meta(profile, layer):
     return {
         'ontology': {
-            'schema_version': profile.schema_version,
-            'full_id': profile.full_id,
+            'version': profile.version,
+            'id': profile.id,
             'type': profile.type,
             'title': profile.title,
             'description': profile.description,
@@ -80,8 +80,8 @@ def _profile_meta(profile, layer):
             'timestamp': profile.timestamp,
             'hierarchy': profile.hierarchy,
         },
-        'schema_version': profile.schema_version,
-        'full_id': profile.full_id,
+        'version': profile.version,
+        'id': profile.id,
         'type': profile.type,
         'title': profile.title,
         'description': profile.description,
@@ -113,7 +113,7 @@ def structure(report, path, root, layer, text, selected=True):
     meta = _profile_meta(profile, layer) if profile is not None and not profile.legacy else strict_meta
     def fail(msg):
         errors.append(msg)
-    eid=(profile.local_id if profile is not None else profile_values.get('id') or profile_values.get('full_id') or path.stem)
+    eid=(profile.local_id if profile is not None else profile_values.get('id') or profile_values.get('id') or path.stem)
     hierarchy=(profile.hierarchy if profile is not None else profile_values.get('hierarchy'))
     perspective=(profile.perspective if profile is not None else profile_values.get('perspective'))
     if profile is None:
@@ -150,7 +150,7 @@ def structure(report, path, root, layer, text, selected=True):
         if profile.layer_scope != layer:
             fail(f'实体首次定义层应为 {profile.layer_scope}，当前为 {layer}')
         if eid != path.stem:
-            fail('full_id 局部身份与文件名不一致')
+            fail('id 局部身份与文件名不一致')
         rel_parts=path.relative_to(root).parts
         if len(rel_parts)<2 or rel_parts[1]!=perspective:
             fail('perspective 与实体树位置不一致')
@@ -163,8 +163,8 @@ def structure(report, path, root, layer, text, selected=True):
     if not re.search(r'<!-- markdownlint-disable-next-line MD025 -->\r?\n# ',body):
         fail('H1 前缺少 MD025 单行豁免')
     edges,declarations=relations.parse(body,prose_only)
-    record={'id':eid if isinstance(eid,str) and eid else path.stem,
-            'full_id': profile.full_id if profile is not None and not profile.legacy else None,
+    record={'id': profile.id if profile is not None and not profile.legacy else (eid if isinstance(eid,str) and eid else path.stem),
+            'local_id': profile.local_id if profile is not None and not profile.legacy else (eid if isinstance(eid,str) and eid else path.stem),
             'profile':profile,'legacy':bool(profile and profile.legacy),
             'meta':meta,'path':path,'edges':edges,'declarations':declarations,
             'valid':not errors,'selected':selected,'root':root,'layer':layer,'body':body}
@@ -213,7 +213,7 @@ def path_check(report,e,catalog=None):
                 if target_row and target_row['identity_status']!='PASS':
                     report.add('relations','UNVERIFIED',e['path'],'relations.link_identity',target_row['identity_evidence'])
                     continue
-                target_id=target_row.get('full_id') if target_row else target_meta.get('full_id') or target_meta.get('id')
+                target_id=target_row.get('id') if target_row else target_meta.get('id') or target_meta.get('id')
                 resolved=catalog.resolve(ids[0])[0] if catalog else None
                 if target_id!=ids[0] and (not resolved or resolved['path']!=target):
                     report.add('relations','FAIL',e['path'],'relations.link_identity',f'{ids[0]} 显示身份与目标文件 id 不一致')
@@ -236,21 +236,23 @@ def path_check(report,e,catalog=None):
         return
     if hierarchy=='MS':
         relative=e['path'].relative_to(e['root']).as_posix()
-        app=e['full_id'].split('/')[0]
-        if relative==f'knowledge/application/{e["id"]}.md' or e['path'].parent.name==app:
+        local=e.get('local_id') or e['id']
+        app=e['id'].split('/')[0]
+        if relative==f'knowledge/application/{local}.md' or e['path'].parent.name==app:
             return  # 已核实归属、无重复身份的旧扁平落点只读兼容。
     if hierarchy=='API':
-        full=e['full_id']; app,ms,_=full.split('/')
+        full=e['id']; app,ms,_=full.split('/')
+        local=e.get('local_id') or full.rsplit('/', 1)[-1]
         actual=e['path'].relative_to(e['root']).as_posix()
-        expected=okf_lib.entity_relpath('application',e['id'],path_parent=f'{app}/{ms}',bundle='application')
-        legacy=f'knowledge/application/{ms}/{e["id"]}.md'
+        expected=okf_lib.entity_relpath('application',local,path_parent=f'{app}/{ms}',bundle='application')
+        legacy=f'knowledge/application/{ms}/{local}.md'
         if actual not in (expected,legacy):
             report.add('structure','FAIL',e['path'],'structure.layout',f'API 目录与已核实归属不一致，应为 {expected}（兼容旧路径 {legacy}）')
         return
     rel=e['path'].relative_to(e['root']).as_posix()
     # Physical chain is checked as layout only, never asserted as verified identity.
     parts=rel.split('/')[2:-1]
-    if parts and parts[-1]==e['id']:
+    if parts and parts[-1]==(e.get('local_id') or e['id']):
         parts=parts[:-1]
     path_parent='/'.join(p for p in parts if re.match(r'^[A-Z]+-',p)) or None
     declared = [t for v,t,s in e['edges'] if v=='parent'] or [t for v,t,s in e['edges'] if v=='implements_to']
@@ -261,7 +263,7 @@ def path_check(report,e,catalog=None):
         if same_type and last not in same_type:
             report.add('structure','FAIL',e['path'],'structure.layout','目录宿主与正文 parent/implements_to 不一致')
     try:
-        expected=okf_lib.entity_relpath(e['meta']['perspective'],e['id'],path_parent=path_parent,bundle=e['layer'])
+        expected=okf_lib.entity_relpath(e['meta']['perspective'],e.get('local_id') or e['id'],path_parent=path_parent,bundle=e['layer'])
         if expected!=rel:
             report.add('structure','FAIL',e['path'],'structure.layout',f'目录应为 {expected}')
     except ValueError as exc:
@@ -448,7 +450,7 @@ def validate(start, bundle=None, layer=None, files=(), scopes=(), consumers=(), 
         canonical=[]
         for verb,target,section in row['edges']:
             resolved,status,_=world.target(row,target)
-            canonical.append((verb,resolved['full_id'] if status=='PASS' else target,section))
+            canonical.append((verb,resolved.get('local_id') or resolved['id'] if status=='PASS' else target,section))
         row['edges']=canonical
     def resolve_target(eid,index,source):
         return world.target(source,eid)

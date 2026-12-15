@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.0.0",
+  "version": "1.0.0",
   "namespace": {
     "ontology": "https://ai-knowledge.local/ontology#",
     "shacl": "http://www.w3.org/ns/shacl#",
@@ -622,14 +622,14 @@
     "entity": {
       "nested_key": "ontology",
       "metadata_fields": {
-        "schema_version": {
+        "version": {
           "type": "integer",
           "required": false,
           "enum": [
             1
           ]
         },
-        "full_id": {
+        "id": {
           "type": "string",
           "required": true,
           "min_length": 1,
@@ -1001,7 +1001,7 @@
     }
   },
   "identity": {
-    "authority": "full_id",
+    "authority": "id",
     "unique": true,
     "node_key": "uuid5",
     "scoped_hosts": {

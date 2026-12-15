@@ -18,7 +18,7 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "full_id",
+        "id",
         "type",
         "title",
         "description",
@@ -26,13 +26,13 @@
         "hierarchy"
       ],
       "properties": {
-        "schema_version": {
+        "version": {
           "type": "integer",
           "enum": [
             1
           ]
         },
-        "full_id": {
+        "id": {
           "type": "string",
           "minLength": 1
         },

@@ -113,7 +113,7 @@ class Source:
     file_hash: str
     line_hash: str
     source_hash: str
-    full_id: Optional[str] = None
+    id: Optional[str] = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.source_id, str) or not self.source_id:
@@ -127,8 +127,8 @@ class Source:
         _hash(self.file_hash, "file_hash")
         _hash(self.line_hash, "line_hash")
         _hash(self.source_hash, "source_hash")
-        if self.full_id is not None and not isinstance(self.full_id, str):
-            raise ValueError("full_id 必须为字符串或 None")
+        if self.id is not None and not isinstance(self.id, str):
+            raise ValueError("id 必须为字符串或 None")
 
 
 @dataclass(frozen=True)
@@ -144,7 +144,7 @@ class Section:
     line_hash: str
     source_hash: str
     source_id: str
-    full_id: Optional[str] = None
+    id: Optional[str] = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.body, str):
@@ -158,7 +158,7 @@ class Section:
             self.file_hash,
             self.line_hash,
             self.source_hash,
-            self.full_id,
+            self.id,
         )
 
     def as_source(self) -> Source:
@@ -171,7 +171,7 @@ class Section:
             file_hash=self.file_hash,
             line_hash=self.line_hash,
             source_hash=self.source_hash,
-            full_id=self.full_id,
+            id=self.id,
         )
 
 

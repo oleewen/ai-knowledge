@@ -19,7 +19,7 @@ import okf_lib  # noqa: E402
 
 @dataclass(frozen=True)
 class EntityIdentity:
-    full_id: str
+    id: str
     local_id: str
     node_key: str
     iri: str
@@ -51,13 +51,13 @@ def _uuid_namespace(namespace) -> uuid.UUID:
         raise ValueError('namespace 必须为 UUIDv5 命名空间') from exc
 
 
-def node_key(full_id: str, namespace) -> str:
-    return str(uuid.uuid5(_uuid_namespace(namespace), full_id))
+def node_key(id: str, namespace) -> str:
+    return str(uuid.uuid5(_uuid_namespace(namespace), id))
 
 
-def entity_iri(full_id: str, namespace) -> str:
+def entity_iri(id: str, namespace) -> str:
     template = _schema()['namespace']['entity_iri_template']
-    return template.format(uuid5=node_key(full_id, namespace))
+    return template.format(uuid5=node_key(id, namespace))
 
 
 def _perspective_and_layer(hierarchy: str) -> tuple[str, str]:
@@ -119,7 +119,7 @@ def expected_relpath(profile: OntologyProfile, layer: str, path_parent: Optional
     count = _required_parent_count(profile, layer)
     if count:
         if path_parent is None and profile.hierarchy == 'API':
-            path_parent = '/'.join(profile.full_id.split('/')[:2])
+            path_parent = '/'.join(profile.id.split('/')[:2])
         if path_parent is None:
             raise ValueError(f'{profile.hierarchy} 需要已核实宿主上下文，不能构造规范路径')
         if len(Path(path_parent).parts) != count:
@@ -136,14 +136,14 @@ def expected_relpath(profile: OntologyProfile, layer: str, path_parent: Optional
 
 def _host_conflict(profile: OntologyProfile, path_parent: Optional[str]) -> Optional[str]:
     if profile.hierarchy == 'API' and path_parent is not None:
-        expected = '/'.join(profile.full_id.split('/')[:2])
+        expected = '/'.join(profile.id.split('/')[:2])
         if path_parent != expected:
-            return f'API 路径宿主 {path_parent} 与 full_id 宿主 {expected} 不一致'
+            return f'API 路径宿主 {path_parent} 与 id 宿主 {expected} 不一致'
     if profile.hierarchy == 'MS' and path_parent is not None:
-        expected_app = profile.full_id.split('/')[0]
+        expected_app = profile.id.split('/')[0]
         actual_app = path_parent.rsplit('/', 1)[-1]
         if actual_app != expected_app:
-            return f'MS 路径 APP 宿主 {actual_app} 与 full_id 宿主 {expected_app} 不一致'
+            return f'MS 路径 APP 宿主 {actual_app} 与 id 宿主 {expected_app} 不一致'
     return None
 
 
@@ -153,7 +153,7 @@ def resolve_entity_identity(profile: OntologyProfile, layer: str, path) -> Entit
     relative = _relative_path(actual)
     perspective, _ = _perspective_and_layer(profile.hierarchy)
     namespace = _schema()['namespace']['uuid5_namespace']
-    key = node_key(profile.full_id, namespace)
+    key = node_key(profile.id, namespace)
     canonical = None
     path_parent = None
     try:
@@ -165,7 +165,7 @@ def resolve_entity_identity(profile: OntologyProfile, layer: str, path) -> Entit
             evidence = conflict
         elif relative == canonical:
             status = 'PASS'
-            evidence = 'full_id 与规范路径一致'
+            evidence = 'id 与规范路径一致'
         else:
             status = 'UNVERIFIED'
             evidence = f'完整身份宿主未核实或路径不一致；规范路径为 {canonical.as_posix()}'
@@ -173,10 +173,10 @@ def resolve_entity_identity(profile: OntologyProfile, layer: str, path) -> Entit
         status = 'UNVERIFIED'
         evidence = str(exc)
     return EntityIdentity(
-        full_id=profile.full_id,
+        id=profile.id,
         local_id=profile.local_id,
         node_key=key,
-        iri=entity_iri(profile.full_id, namespace),
+        iri=entity_iri(profile.id, namespace),
         path=relative,
         layer=layer,
         hierarchy=profile.hierarchy,

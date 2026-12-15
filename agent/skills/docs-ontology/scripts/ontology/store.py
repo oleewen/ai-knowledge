@@ -52,7 +52,7 @@ CREATE TABLE IF NOT EXISTS sources(
     file_hash TEXT NOT NULL,
     line_hash TEXT NOT NULL,
     source_hash TEXT NOT NULL,
-    full_id TEXT,
+    entity_id TEXT,
     UNIQUE(path, line_start, line_end, line_hash)
 );
 
@@ -92,7 +92,7 @@ CREATE TABLE IF NOT EXISTS document_sections(
     line_start INTEGER NOT NULL,
     line_end INTEGER NOT NULL,
     body TEXT NOT NULL,
-    full_id TEXT,
+    entity_id TEXT,
     file_hash TEXT NOT NULL,
     line_hash TEXT NOT NULL,
     source_hash TEXT NOT NULL
@@ -101,7 +101,7 @@ CREATE TABLE IF NOT EXISTS document_sections(
 CREATE VIRTUAL TABLE IF NOT EXISTS document_sections_fts USING fts5(
     path,
     title_path,
-    full_id,
+    entity_id,
     body,
     content='document_sections',
     content_rowid='id',
@@ -112,7 +112,7 @@ CREATE TABLE IF NOT EXISTS schema_terms(
     id INTEGER PRIMARY KEY,
     term_kind TEXT NOT NULL CHECK(term_kind IN ('class','property','behavior','axiom')),
     schema_id TEXT NOT NULL,
-    full_id TEXT NOT NULL,
+    term_id TEXT NOT NULL,
     label TEXT NOT NULL,
     ontology_scope TEXT NOT NULL CHECK(ontology_scope IN ('meta','domain')),
     UNIQUE(ontology_scope, term_kind, schema_id)
@@ -253,7 +253,7 @@ class StrictStore:
 
     def add_source(self, source: Source) -> Source:
         existing = self._connection.execute(
-            "SELECT source_id, path, title_path, line_start, line_end, file_hash, line_hash, source_hash, full_id "
+            "SELECT source_id, path, title_path, line_start, line_end, file_hash, line_hash, source_hash, entity_id "
             "FROM sources WHERE source_id=?",
             (source.source_id,),
         ).fetchone()
@@ -267,14 +267,14 @@ class StrictStore:
                 source.file_hash,
                 source.line_hash,
                 source.source_hash,
-                source.full_id,
+                source.id,
             )
             if tuple(existing) != expected:
                 raise ValueError(f"source_id 冲突: {source.source_id}")
             return source
         with self._connection:
             self._connection.execute(
-                "INSERT INTO sources(source_id, path, title_path, line_start, line_end, file_hash, line_hash, source_hash, full_id) "
+                "INSERT INTO sources(source_id, path, title_path, line_start, line_end, file_hash, line_hash, source_hash, entity_id) "
                 "VALUES(?,?,?,?,?,?,?,?,?)",
                 (
                     source.source_id,
@@ -285,7 +285,7 @@ class StrictStore:
                     source.file_hash,
                     source.line_hash,
                     source.source_hash,
-                    source.full_id,
+                    source.id,
                 ),
             )
         return source
@@ -294,7 +294,7 @@ class StrictStore:
         self.add_source(section.as_source())
         with self._connection:
             self._connection.execute(
-                "INSERT INTO document_sections(source_id, path, title_path, line_start, line_end, body, full_id, file_hash, line_hash, source_hash) "
+                "INSERT INTO document_sections(source_id, path, title_path, line_start, line_end, body, entity_id, file_hash, line_hash, source_hash) "
                 "VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT(source_id) DO UPDATE SET body=excluded.body",
                 (
                     section.source_id,
@@ -303,7 +303,7 @@ class StrictStore:
                     section.line_start,
                     section.line_end,
                     section.body,
-                    section.full_id,
+                    section.id,
                     section.file_hash,
                     section.line_hash,
                     section.source_hash,
@@ -578,7 +578,7 @@ def build_asserted_store(config: Any, schema: Any, sources: Iterable, db_path: P
         )
         for key, value in {
             "schema_hash": schema_hash,
-            "schema_version": str(data.get("schema_version", "unknown")),
+            "version": str(data.get("version", "unknown")),
             "generator_version": generator_version,
             "build_id": build_id,
             "source_hash": aggregate_hash,

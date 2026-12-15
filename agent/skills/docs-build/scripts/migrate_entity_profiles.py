@@ -123,7 +123,7 @@ class _EntityRecord:
     profile: OntologyProfile
     relation_targets: Mapping[str, tuple[str, ...]]
     concrete_hierarchy: str
-    full_id: str = ""
+    id: str = ""
     expected_profile: Optional[OntologyProfile] = None
     host_full_id: Optional[str] = None
     host_local_id: Optional[str] = None
@@ -271,7 +271,7 @@ def _identify_records(
 
     for record in records:
         if record.concrete_hierarchy not in ("MS", "API"):
-            record.full_id = record.profile.local_id
+            record.id = record.profile.local_id
 
     for record in records:
         if record.concrete_hierarchy != "MS":
@@ -281,9 +281,9 @@ def _identify_records(
         if len(candidates) != 1 or candidates[0].concrete_hierarchy != "APP":
             unresolved.append(f"{record.profile.local_id}: MS 的 implements_to APP 宿主未唯一核实")
             continue
-        record.host_full_id = candidates[0].full_id
+        record.host_full_id = candidates[0].id
         record.host_local_id = candidates[0].profile.local_id
-        record.full_id = f"{record.host_full_id}/{record.profile.local_id}"
+        record.id = f"{record.host_full_id}/{record.profile.local_id}"
 
     for record in records:
         if record.concrete_hierarchy != "API":
@@ -293,15 +293,15 @@ def _identify_records(
         if len(candidates) != 1 or candidates[0].concrete_hierarchy != "MS":
             unresolved.append(f"{record.profile.local_id}: API 的 implements_to MS 宿主未唯一核实")
             continue
-        if not candidates[0].full_id:
-            unresolved.append(f"{record.profile.local_id}: API 宿主 MS full_id 未解析")
+        if not candidates[0].id:
+            unresolved.append(f"{record.profile.local_id}: API 宿主 MS id 未解析")
             continue
-        record.host_full_id = candidates[0].full_id
+        record.host_full_id = candidates[0].id
         record.host_local_id = candidates[0].profile.local_id
-        record.full_id = f"{record.host_full_id}/{record.profile.local_id}"
+        record.id = f"{record.host_full_id}/{record.profile.local_id}"
 
     for record in records:
-        if not record.full_id:
+        if not record.id:
             continue
         tags = [
             record.concrete_hierarchy if tag == record.profile.hierarchy else tag
@@ -309,8 +309,8 @@ def _identify_records(
         ]
         try:
             record.expected_profile = parse_ontology_profile({"ontology": {
-                "schema_version": 1,
-                "full_id": record.full_id,
+                "version": 1,
+                "id": record.id,
                 "type": record.profile.type,
                 "title": record.profile.title,
                 "description": record.profile.description,
@@ -331,7 +331,7 @@ def _verified_legacy_api_path(record: _EntityRecord, profile: OntologyProfile) -
     if record.concrete_hierarchy != "API" or not record.host_full_id or not record.host_local_id:
         return None
     expected_full_id = f"{record.host_full_id}/{profile.local_id}"
-    if profile.full_id != expected_full_id:
+    if profile.id != expected_full_id:
         return None
     return Path(f"knowledge/application/{record.host_local_id}/{profile.local_id}.md")
 
@@ -349,9 +349,9 @@ def _validate_layout(record: _EntityRecord, profile: OntologyProfile, repo_root:
 
 
 def _replace_tokens(value: str, mapping: Mapping[str, str]) -> str:
-    for local_id, full_id in sorted(mapping.items(), key=lambda item: len(item[0]), reverse=True):
+    for local_id, id in sorted(mapping.items(), key=lambda item: len(item[0]), reverse=True):
         pattern = rf"(?<![A-Za-z0-9_/-]){re.escape(local_id)}(?![A-Za-z0-9_/-])"
-        value = re.sub(pattern, full_id, value)
+        value = re.sub(pattern, id, value)
     return value
 
 
@@ -394,7 +394,7 @@ def _rewrite_references(
             output.append(line)
             continue
         changed_targets = [
-            full_id for local_id, full_id in mapping.items()
+            id for local_id, id in mapping.items()
             if re.search(rf"(?<![A-Za-z0-9_/-]){re.escape(local_id)}(?![A-Za-z0-9_/-])", content)
         ]
         changes.append(ReferenceChange(
@@ -437,7 +437,7 @@ def build_migration_plan(repo_root: Path, layers: Sequence[str]) -> MigrationPla
         if record.expected_profile is None:
             continue
         entity_paths.append(record.path)
-        full_id_by_local[record.profile.local_id].add(record.full_id)
+        full_id_by_local[record.profile.local_id].add(record.id)
         match = frontmatter.FRONTMATTER_RE.match(record.text)
         assert match is not None
         rendered = render_ontology_profile(record.expected_profile)
@@ -448,7 +448,7 @@ def build_migration_plan(repo_root: Path, layers: Sequence[str]) -> MigrationPla
         _set_updated(updates, record.path, original, migrated_text, "entity")
         _validate_layout(record, record.expected_profile, repo_root, errors)
         navigation_rows[record.layer].append({
-            "full_id": record.full_id,
+            "id": record.id,
             "title": record.expected_profile.title,
             "path": record.path.relative_to(repo_root / record.layer).as_posix(),
         })
@@ -460,7 +460,7 @@ def build_migration_plan(repo_root: Path, layers: Sequence[str]) -> MigrationPla
     }
     for local_id, full_ids in full_id_by_local.items():
         if len(full_ids) > 1:
-            unresolved.append(f"{local_id}: 迁移后出现多个 full_id")
+            unresolved.append(f"{local_id}: 迁移后出现多个 id")
 
     reference_changes: list[ReferenceChange] = []
     for record in records:

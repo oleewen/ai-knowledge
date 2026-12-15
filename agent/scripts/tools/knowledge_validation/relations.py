@@ -97,7 +97,7 @@ def check(report, entities, resolve_target, perspective):
     index = {}
     scope_by_id = {}
     for e in entities:
-        index.setdefault(e.get('full_id',e['id']),[]).append(e)
+        index.setdefault(e.get('id',e['id']),[]).append(e)
         _scope = (e.get('meta') or {}).get('layer_scope')
         if _scope:
             scope_by_id[e['id']] = _scope
@@ -152,7 +152,7 @@ def check(report, entities, resolve_target, perspective):
             if (src,verb,dst) in CROSS_LAYER_ONESIDE:
                 add(LAYER_CROSS,'relations.reverse','跨层单向关系；由下层单侧维护，上层不回写')
             else:
-                reverse = any(v==INVERSE[verb] and t==e.get('full_id',e['id']) for v,t,s in target_entity['edges'])
+                reverse = any(v==INVERSE[verb] and t==e.get('id',e['id']) for v,t,s in target_entity['edges'])
                 add('PASS' if reverse else 'FAIL','relations.reverse',f'{target}.{INVERSE[verb]} → {e["id"]}')
         # A scalar parent and composition target have at most one host.
         for verb in ('parent','implements_to'):
@@ -170,7 +170,7 @@ def check(report, entities, resolve_target, perspective):
         for verb,target,section in e['edges']:
             key=(kind(e['id'], scope_by_id),verb,kind(target, scope_by_id))
             if key in ONE_TO_ONE:
-                incoming.setdefault((key,target),set()).add(e.get('full_id',e['id']))
+                incoming.setdefault((key,target),set()).add(e.get('id',e['id']))
     for (key,target), sources in incoming.items():
         if len(sources)>1:
             report.add('relations','FAIL',target,'relations.cardinality',f'{key}: 多个入边 {sorted(sources)}')

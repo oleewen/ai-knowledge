@@ -28,7 +28,7 @@ DEFAULT_SCHEMA_PATH = REPO_ROOT / "agent/ontology/schema.json"
 DEFAULT_META_SCHEMA_PATH = REPO_ROOT / "agent/ontology/schema.schema.json"
 
 TOP_LEVEL_KEYS = (
-    "schema_version",
+    "version",
     "ontology_id",
     "namespace",
     "extends",
@@ -516,8 +516,8 @@ def _validate_profile_common(
              "profile nested key is required")
     required = {name for name in required_fields if meta[name].get("required") is True}
     _require(bool(required), "profile must declare required metadata fields")
-    _require(meta.get("full_id", {}).get("identity") is True,
-             "profile full_id must be the identity field")
+    _require(meta.get("id", {}).get("identity") is True,
+             "profile id must be the identity field")
     timestamp = meta.get("timestamp", {})
     _require(timestamp.get("timezone") == "required" and timestamp.get("naive") == "reject",
              "timestamp policy must require explicit timezone")
@@ -584,8 +584,8 @@ def _validate_schema_common(
     _require(isinstance(schema, Mapping), "schema must be an object")
     missing = [key for key in top_level_keys if key not in schema]
     _require(not missing, "schema missing top-level keys: " + ", ".join(missing))
-    _require(schema["schema_version"] == expected_version,
-             f"schema_version must be {expected_version}")
+    _require(schema["version"] == expected_version,
+             f"version must be {expected_version}")
 
     namespace = schema["namespace"]
     _require(isinstance(namespace, Mapping), "namespace must be an object")
@@ -655,7 +655,7 @@ def _validate_schema_common(
              "identity.scoped_hosts is required")
     _require(all(isinstance(value, str) and bool(value) for value in identity["scoped_hosts"].values()),
              "identity scoped hosts must be strings")
-    _require(schema["paths"].get("full_id_is_href") is False, "full_id must not be a href")
+    _require(schema["paths"].get("full_id_is_href") is False, "id must not be a href")
 
     inference = schema["inference"]
     for key in ("engine", "version", "input_graph", "output_graph"):

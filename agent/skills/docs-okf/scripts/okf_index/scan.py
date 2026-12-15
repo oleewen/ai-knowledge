@@ -103,16 +103,16 @@ def parse_frontmatter(raw: str) -> Tuple[dict, str, Optional[str]]:
             flattened = dict(data)
             flattened.update(ontology)
             flattened["ontology"] = ontology
-            full_id = ontology.get("full_id")
-            if isinstance(full_id, str) and full_id:
-                flattened.setdefault("id", full_id.rsplit("/", 1)[-1])
+            id = ontology.get("id")
+            if isinstance(id, str) and id:
+                flattened.setdefault("id", id.rsplit("/", 1)[-1])
             hierarchy = ontology.get("hierarchy")
             perspective = None
             if isinstance(hierarchy, str):
                 perspective = hierarchy_to_perspective(hierarchy)
                 if perspective:
                     flattened.setdefault("perspective", perspective)
-                layer = hierarchy_first_layer(hierarchy, full_id if isinstance(full_id, str) else None)
+                layer = hierarchy_first_layer(hierarchy, id if isinstance(id, str) else None)
                 if layer:
                     flattened.setdefault("layer_scope", layer)
                 suffix = hierarchy.rsplit("L", 1)[-1]

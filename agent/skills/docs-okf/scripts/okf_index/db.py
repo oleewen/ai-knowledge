@@ -51,7 +51,6 @@ CREATE VIRTUAL TABLE documents_fts USING fts5(
 CREATE TABLE entities (
     node_key TEXT PRIMARY KEY,
     id TEXT,
-    full_id TEXT,
     path TEXT,
     layer TEXT,
     type TEXT,
@@ -84,7 +83,7 @@ CREATE TABLE federation (
 );
 
 CREATE TABLE meta (
-    schema_version INTEGER NOT NULL,
+    version INTEGER NOT NULL,
     trust_formula TEXT NOT NULL,
     built_at TEXT NOT NULL,
     source_layer TEXT NOT NULL
@@ -186,13 +185,12 @@ def build_index(
                     entities += 1
                     node_key = "%s:%s" % (doc.layer, doc.path)
                     con.execute(
-                        "INSERT INTO entities(node_key, id, full_id, path, layer, type, "
+                        "INSERT INTO entities(node_key, id, path, layer, type, "
                         "perspective, hierarchy, layer_scope, identity_status, timestamp) "
-                        "VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+                        "VALUES(?,?,?,?,?,?,?,?,?,?)",
                         (
                             node_key,
                             meta.get("id"),
-                            None,
                             doc.path,
                             doc.layer,
                             doc.type,
@@ -205,14 +203,13 @@ def build_index(
                     )
             if graph is not None:
                 con.executemany(
-                    "INSERT INTO entities(node_key, id, full_id, path, layer, type, "
+                    "INSERT INTO entities(node_key, id, path, layer, type, "
                     "perspective, hierarchy, layer_scope, identity_status, timestamp) "
-                    "VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+                    "VALUES(?,?,?,?,?,?,?,?,?,?)",
                     [
                         (
                             row.node_key,
                             row.id,
-                            row.full_id,
                             row.path,
                             row.layer,
                             row.type,
@@ -264,7 +261,7 @@ def build_index(
                         warnings.append(warning)
             con.execute("INSERT INTO documents_fts(documents_fts) VALUES('rebuild')")
             con.execute(
-                "INSERT INTO meta(schema_version, trust_formula, built_at, source_layer) "
+                "INSERT INTO meta(version, trust_formula, built_at, source_layer) "
                 "VALUES(?,?,?,?)",
                 (SCHEMA_VERSION, TRUST_FORMULA, _built_at(), config.layer),
             )

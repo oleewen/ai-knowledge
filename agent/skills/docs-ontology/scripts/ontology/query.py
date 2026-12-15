@@ -47,7 +47,6 @@ _QUERY_GRAPH_NAMES = ("meta", "domain", "asserted", "inferred", "federation")
 _METADATA_PREDICATES = frozenset({
     RDF.type,
     AK.id,
-    AK.fullId,
     AK.type,
     AK.title,
     AK.description,
@@ -244,8 +243,7 @@ def _tbox_graphs(dataset: Dataset) -> tuple[tuple[str, Any], ...]:
 
 def _record_from_graph(dataset: Dataset, node: URIRef) -> dict[str, Any]:
     asserted = dataset.graph(GraphIRI.ASSERTED.value)
-    full_ids = sorted(str(value) for value in asserted.objects(node, AK.fullId))
-    legacy_ids = sorted(str(value) for value in asserted.objects(node, AK.id))
+    ids = sorted(str(value) for value in asserted.objects(node, AK.id))
     titles = sorted(str(value) for value in asserted.objects(node, AK.title))
     descriptions = sorted(str(value) for value in asserted.objects(node, AK.description))
     display_types = sorted(str(value) for value in asserted.objects(node, AK.type))
@@ -269,9 +267,8 @@ def _record_from_graph(dataset: Dataset, node: URIRef) -> dict[str, Any]:
         hierarchy = meta_class.rsplit("#", 1)[-1].rsplit("/", 1)[-1]
     return {
         "node_key": str(node),
-        "full_id": full_ids[0] if full_ids else None,
-        "all_full_ids": tuple(full_ids),
-        "id": legacy_ids[0] if legacy_ids else (full_ids[0].rsplit("/", 1)[-1] if full_ids else None),
+        "id": ids[0] if ids else None,
+        "all_ids": tuple(ids),
         "type": display_types[0] if display_types else None,
         "title": titles[0] if titles else None,
         "description": descriptions[0] if descriptions else None,
@@ -286,15 +283,15 @@ def _record_from_graph(dataset: Dataset, node: URIRef) -> dict[str, Any]:
 
 def _records(dataset: Dataset) -> dict[str, dict[str, Any]]:
     asserted = dataset.graph(GraphIRI.ASSERTED.value)
-    nodes = sorted({subject for subject in asserted.subjects(AK.fullId, None) if isinstance(subject, URIRef)}, key=str)
+    nodes = sorted({subject for subject in asserted.subjects(AK.id, None) if isinstance(subject, URIRef)}, key=str)
     return {str(node): _record_from_graph(dataset, node) for node in nodes}
 
 
 def _records_by_full_id(records: Mapping[str, Mapping[str, Any]]) -> dict[str, Mapping[str, Any]]:
     output = {}
     for record in records.values():
-        for full_id in record.get("all_full_ids") or ():
-            output[full_id] = record
+        for id in record.get("all_ids") or ():
+            output[id] = record
     return output
 
 
@@ -324,7 +321,7 @@ def _source_dict(row: Mapping[str, Any]) -> dict[str, Any]:
         "title_path": row["title_path"],
         "line_start": int(row["line_start"]),
         "line_end": int(row["line_end"]),
-        "full_id": row["full_id"],
+        "id": row["entity_id"],
         "source_hash": row["source_hash"],
     }
 
@@ -332,7 +329,7 @@ def _source_dict(row: Mapping[str, Any]) -> dict[str, Any]:
 def _provenance_for_node(connection: sqlite3.Connection, node_key: str) -> list[dict[str, Any]]:
     rows = connection.execute(
         """
-        SELECT s.source_id, s.path, s.title_path, s.line_start, s.line_end, s.full_id, s.source_hash,
+        SELECT s.source_id, s.path, s.title_path, s.line_start, s.line_end, s.entity_id, s.source_hash,
                g.name AS graph_name, q.origin
           FROM quads q
           JOIN terms subject_term ON subject_term.id=q.subject_id
@@ -369,7 +366,7 @@ def _provenance_for_triple(
 ) -> list[dict[str, Any]]:
     rows = connection.execute(
         """
-        SELECT s.source_id, s.path, s.title_path, s.line_start, s.line_end, s.full_id, s.source_hash,
+        SELECT s.source_id, s.path, s.title_path, s.line_start, s.line_end, s.entity_id, s.source_hash,
                g.name AS graph_name, q.origin
           FROM quads q
           JOIN graphs g ON g.id=q.graph_id
@@ -398,7 +395,7 @@ def _provenance_for_triple(
 
 def _provenance_for_source(connection: sqlite3.Connection, source_id: str) -> list[dict[str, Any]]:
     row = connection.execute(
-        "SELECT source_id, path, title_path, line_start, line_end, full_id, source_hash FROM sources WHERE source_id=?",
+        "SELECT source_id, path, title_path, line_start, line_end, entity_id, source_hash FROM sources WHERE source_id=?",
         (source_id,),
     ).fetchone()
     if row is None:
@@ -409,17 +406,17 @@ def _provenance_for_source(connection: sqlite3.Connection, source_id: str) -> li
     return [output]
 
 
-def _sections_for_full_id(connection: sqlite3.Connection, full_id: Optional[str]) -> list[dict[str, Any]]:
-    if not full_id:
+def _sections_for_full_id(connection: sqlite3.Connection, id: Optional[str]) -> list[dict[str, Any]]:
+    if not id:
         return []
     rows = connection.execute(
         """
-        SELECT source_id, path, title_path, line_start, line_end, full_id
+        SELECT source_id, path, title_path, line_start, line_end, entity_id
           FROM document_sections
-         WHERE full_id=?
+         WHERE entity_id=?
          ORDER BY path, line_start, line_end, source_id
         """,
-        (full_id,),
+        (id,),
     ).fetchall()
     return [
         {
@@ -427,7 +424,7 @@ def _sections_for_full_id(connection: sqlite3.Connection, full_id: Optional[str]
             "title_path": row["title_path"],
             "line_start": int(row["line_start"]),
             "line_end": int(row["line_end"]),
-            "full_id": row["full_id"],
+            "id": row["entity_id"],
             "source_id": row["source_id"],
         }
         for row in rows
@@ -839,11 +836,14 @@ def _lookup(context: _Context, identity: Any, compatibility: bool) -> tuple[Opti
     wanted = _clean_identity(identity)
     if wanted in context.records:
         return "node_key", [wanted]
-    full_ids = sorted(node for node, record in context.records.items() if wanted in (record.get("all_full_ids") or ()))
-    if full_ids:
-        return "full_id", full_ids
+    ids = sorted(node for node, record in context.records.items() if wanted in (record.get("all_ids") or ()))
+    if ids:
+        return "id", ids
     if compatibility:
-        legacy = sorted(node for node, record in context.records.items() if record.get("id") == wanted)
+        legacy = sorted(
+            node for node, record in context.records.items()
+            if record.get("id") and str(record["id"]).rsplit("/", 1)[-1] == wanted
+        )
         if legacy:
             return "id", legacy
     return None, []
@@ -856,7 +856,7 @@ def _term_exists(context: _Context, identity: Any) -> bool:
         graph = context.dataset.graph(GraphIRI.__members__[graph_name.upper()].value)
         if any(graph.triples((term, None, None))) or any(graph.triples((None, None, term))):
             return True
-    row = context.connection.execute("SELECT 1 FROM document_sections WHERE full_id=? LIMIT 1", (wanted,)).fetchone()
+    row = context.connection.execute("SELECT 1 FROM document_sections WHERE entity_id=? LIMIT 1", (wanted,)).fetchone()
     return row is not None
 
 
@@ -896,14 +896,13 @@ def _unresolved_payload(context: _Context, identity: Any) -> dict[str, Any]:
     title_path = sections[0]["title_path"] if sections else None
     line_start = sections[0]["line_start"] if sections else None
     line_end = sections[0]["line_end"] if sections else None
-    full_id = value if sections else None
+    id = value if sections else None
     federation = _in_federation(context, value)
     unresolved_status = _unresolved_host_status(context.config)
     return {
         "node_key": value if value.startswith("urn:ai-knowledge:entity:") else None,
 
-        "id": full_id.rsplit("/", 1)[-1] if full_id else None,
-        "full_id": full_id,
+        "id": id,
         "type": None,
         "title": None,
         "description": None,
@@ -946,7 +945,6 @@ def _relation_payload(context: _Context, graph_name: str, source: URIRef, predic
         "predicate": str(predicate),
         "target_key": str(target),
         "target_id": target_record.get("id") if target_record else None,
-        "target_full_id": target_record.get("full_id") if target_record else None,
         "graph": graph_name,
         "origin": _edge_origin(context, graph_name, source, predicate, target),
         "status": target_status,
@@ -978,21 +976,20 @@ def _entity_payload(context: _Context, node_key: str) -> dict[str, Any]:
     if record is None:
         return _unresolved_payload(context, node_key)
     provenance = _provenance_for_node(context.connection, node_key)
-    sections = _sections_for_full_id(context.connection, record.get("full_id"))
-    source = next((item for item in provenance if item.get("full_id") == record.get("full_id")), None)
+    sections = _sections_for_full_id(context.connection, record.get("id"))
+    source = next((item for item in provenance if item.get("id") == record.get("id")), None)
     if source is None and provenance:
         source = provenance[0]
     path = source.get("path") if source else (sections[0]["path"] if sections else None)
     title_path = source.get("title_path") if source else (sections[0]["title_path"] if sections else None)
     line_start = source.get("line_start") if source else (sections[0]["line_start"] if sections else None)
     line_end = source.get("line_end") if source else (sections[0]["line_end"] if sections else None)
-    identity_status = PASS if record.get("full_id") and provenance else UNVERIFIED
+    identity_status = PASS if record.get("id") and provenance else UNVERIFIED
     relations = _relations_for_node(context, node_key)
     return {
         "node_key": record["node_key"],
 
         "id": record.get("id"),
-        "full_id": record.get("full_id"),
         "type": record.get("type"),
         "meta_class": record.get("meta_class"),
         "domain_class": record.get("domain_class"),
@@ -1146,13 +1143,13 @@ def search(config: Any, query: str, limit: int = 10, type_filter: Optional[str] 
         for row in rows:
             if not _whitelisted(row["path"], config):
                 continue
-            record = context.by_full_id.get(row.get("full_id"))
+            record = context.by_full_id.get(row.get("id"))
             if type_filter and (not record or str(record.get("type") or "").casefold() != str(type_filter).casefold()):
                 continue
             if tag_filter and (not record or str(tag_filter).casefold() not in {str(tag).casefold() for tag in record.get("tags") or ()}):
                 continue
             body, source_id = _search_body(context.connection, row)
-            if row.get("full_id"):
+            if row.get("id"):
                 trust_status = PASS if record else UNVERIFIED
             else:
                 trust_status = "NOT_APPLICABLE"
@@ -1161,7 +1158,7 @@ def search(config: Any, query: str, limit: int = 10, type_filter: Optional[str] 
                 "title_path": row["title_path"],
                 "line_start": int(row["line_start"]),
                 "line_end": int(row["line_end"]),
-                "full_id": row.get("full_id"),
+                "id": row.get("id"),
                 "node_key": record.get("node_key") if record else None,
                 "id": record.get("id") if record else None,
                 "type": record.get("type") if record else None,
@@ -1184,7 +1181,7 @@ def search(config: Any, query: str, limit: int = 10, type_filter: Optional[str] 
                 "title_path": row["label"],
                 "line_start": 0,
                 "line_end": 0,
-                "full_id": row["full_id"],
+                "id": row["id"],
                 "node_key": None,
                 "id": None,
                 "type": row["term_kind"],
@@ -1206,12 +1203,12 @@ def search(config: Any, query: str, limit: int = 10, type_filter: Optional[str] 
             str(item.get("path") or ""),
             int(item.get("line_start") or 0),
             int(item.get("line_end") or 0),
-            item.get("full_id") or "",
+            item.get("id") or "",
             item.get("term_kind") or "",
         ))
         kept = results[:limit]
         for item in kept:
-            record = context.by_full_id.get(item.get("full_id"))
+            record = context.by_full_id.get(item.get("id"))
             item["trust"] = {
                 **item["trust"],
                 **_trust_v2(
@@ -1390,7 +1387,7 @@ def path(config: Any, source: Any, target: Any, max_depth: int = 3) -> PathResul
         unresolved = any(node["trust"]["status"] != PASS for node in nodes)
         status = UNVERIFIED if unresolved else PASS
         errors = [_error(UNVERIFIED, "路径包含未核实节点")] if unresolved else []
-        identities = [node["full_id"] or node["node_key"] for node in nodes]
+        identities = [node["id"] or node["node_key"] for node in nodes]
         return PathResult(status, query, nodes, context.coverage, True, identities, nodes, edges, max_depth, errors)
 
 
@@ -1408,7 +1405,7 @@ def stats(config: Any) -> StatsResult:
                   JOIN terms p ON p.id=q.predicate_id
                  WHERE g.name='asserted' AND p.value=?
                 """,
-                (str(AK.fullId),),
+                (str(AK.id),),
             ).fetchone()[0]
         )
         counts = {name: 0 for name in _GRAPH_NAMES}

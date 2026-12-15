@@ -1,5 +1,5 @@
 {
-  "schema_version": "2.0.0",
+  "version": "2.0.0",
   "ontology_id": "ai-knowledge/meta-ontology",
   "namespace": {
     "ontology": "https://ai-knowledge.local/ontology#",
@@ -280,14 +280,14 @@
   },
   "properties": {
     "meta": {
-      "schema_version": {
+      "version": {
         "type": "integer",
         "required": false,
         "enum": [
           1
         ]
       },
-      "full_id": {
+      "id": {
         "type": "string",
         "required": true,
         "min_length": 1,
@@ -749,8 +749,8 @@
       "nested_key": "ontology",
       "fields": {
         "meta": [
-          "schema_version",
-          "full_id",
+          "version",
+          "id",
           "type",
           "title",
           "description",
@@ -1071,7 +1071,6 @@
         }
       },
       "forbidden": [
-        "id",
         "perspective",
         "layer_scope",
         "level"
@@ -1084,7 +1083,7 @@
     }
   },
   "identity": {
-    "authority": "full_id",
+    "authority": "id",
     "unique": true,
     "node_key": "uuid5",
     "scoped_hosts": {

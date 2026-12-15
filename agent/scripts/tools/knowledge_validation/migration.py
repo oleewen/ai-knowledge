@@ -16,12 +16,12 @@ def preview(world, identity, owner):
     if kind(identity) not in ('MS','API') or kind(owner)!=('APP' if kind(identity)=='MS' else 'MS'):
         result['blockers'].append('预览仅接受 MS→APP 或 API→完整 MS 的归属变更')
         return result
-    old=source['full_id']; new=target['full_id']+'/'+source['id']
+    old=source['id']; new=target['id']+'/'+source['id'].rsplit('/', 1)[-1]
     if old==new:
         result['blockers'].append('归属未发生变化')
         return result
     for row in world.records:
-        full=row.get('full_id','')
+        full=row.get('id','')
         if full!=old and not full.startswith(old+'/'): continue
         proposed=new+full[len(old):]
         conflicts=world.catalog.full.get(proposed,[])
@@ -71,9 +71,9 @@ def preview(world, identity, owner):
                 tokens=set(ID.findall(prose_only(text,keep_inline_code=True)))
                 for token in tokens:
                     row,status,_=world.catalog.resolve(token)
-                    if token in old_ids or (row and row.get('full_id') in old_ids):
+                    if token in old_ids or (row and row.get('id') in old_ids):
                         result['references'].append({'path':str(path),'identity':token,
-                                                     'resolved_identity':row.get('full_id') if row else token})
+                                                     'resolved_identity':row.get('id') if row else token})
                     elif status!='PASS' and token in {x.rsplit('/',1)[-1] for x in old_ids}:
                         result['blockers'].append(f'{path}: 裸引用 {token} 有歧义')
             except (OSError,UnicodeError,ValueError,RuntimeError) as exc:

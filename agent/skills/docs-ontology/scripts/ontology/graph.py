@@ -144,7 +144,7 @@ def _relative(path: Path, repo_root: Path) -> str:
         return path.resolve().as_posix()
 
 
-def _source_from_file(path: Path, repo_root: Path, *, full_id: str | None = None, title: str | None = None) -> Source:
+def _source_from_file(path: Path, repo_root: Path, *, id: str | None = None, title: str | None = None) -> Source:
     raw = path.read_bytes()
     file_hash = _sha256(raw)
     line_hash = file_hash
@@ -155,7 +155,7 @@ def _source_from_file(path: Path, repo_root: Path, *, full_id: str | None = None
                 "title_path": title or path.stem,
                 "line_start": 1,
                 "line_end": max(1, len(raw.splitlines())),
-                "full_id": full_id,
+                "id": id,
                 "file_hash": file_hash,
                 "line_hash": line_hash,
             },
@@ -173,7 +173,7 @@ def _source_from_file(path: Path, repo_root: Path, *, full_id: str | None = None
         file_hash=file_hash,
         line_hash=line_hash,
         source_hash=source_hash,
-        full_id=full_id,
+        id=id,
     )
 
 
@@ -312,11 +312,11 @@ def _behavior_triples(
     return triples
 
 
-def entity_iri(schema: Any, full_id: str) -> URIRef:
+def entity_iri(schema: Any, id: str) -> URIRef:
     """Build the stable entity IRI from ``schema.namespace.uuid5_namespace``."""
     data = _data(schema)
     namespace = uuid.UUID(str(data["namespace"]["uuid5_namespace"]))
-    return URIRef(_ENTITY_PREFIX + str(uuid.uuid5(namespace, str(full_id))))
+    return URIRef(_ENTITY_PREFIX + str(uuid.uuid5(namespace, str(id))))
 
 
 def _merge_source(mapping: dict, triple: tuple, source: Source) -> None:
@@ -328,8 +328,8 @@ def _normalize_kind(value: str) -> str:
     return re.sub(r"^BSD-L(\d+)$", r"BSD\1", str(value))
 
 
-def _kind_from_id(full_id: str) -> str:
-    leaf = str(full_id).rsplit("/", 1)[-1]
+def _kind_from_id(id: str) -> str:
+    leaf = str(id).rsplit("/", 1)[-1]
     if leaf.startswith("BSD-L"):
         match = re.match(r"BSD-L(\d+)", leaf)
         if match:
@@ -755,20 +755,19 @@ def _build_federation(bundle: GraphBundle, config: Any) -> Any:
 def _entity_metadata(
     bundle: GraphBundle,
     schema: Any,
-    full_id: str,
+    id: str,
     metadata: Mapping[str, Any],
     source: Source,
     domain_class: DomainClass | None = None,
 ) -> None:
     asserted = bundle.asserted
-    node = entity_iri(schema, full_id)
+    node = entity_iri(schema, id)
     fields = metadata
     hierarchy = str(fields["hierarchy"])
     triples = [
         (node, RDF.type, AK.Entity),
         (node, AK.type, Literal(str(fields["type"]))),
-        (node, AK.id, Literal(full_id.rsplit("/", 1)[-1])),
-        (node, AK.fullId, Literal(full_id)),
+        (node, AK.id, Literal(id)),
         (node, AK.title, Literal(str(fields["title"]))),
         (node, AK.description, Literal(str(fields["description"]))),
         (node, AK.timestamp, Literal(str(fields["timestamp"]))),
@@ -885,10 +884,10 @@ def _build_asserted(bundle: GraphBundle, schema: Any, sections: Sequence[Section
         try:
             from knowledge_validation.ontology_profile import OntologyProfile, parse_ontology_profile
             profile = parse_ontology_profile(parse_metadata, allow_legacy=True)
-            full_id = profile.full_id
+            id = profile.id
             values = dict(fields)
             values.update({
-                "full_id": profile.full_id,
+                "id": profile.id,
                 "type": profile.type,
                 "title": profile.title,
                 "description": profile.description,
@@ -903,24 +902,24 @@ def _build_asserted(bundle: GraphBundle, schema: Any, sections: Sequence[Section
         except Exception as exc:
             messages.append((ValidationStatus.FAIL, f"markdown.profile: {path}: {exc}"))
             continue
-        if full_id in entities:
+        if id in entities:
             messages.append((
                 ValidationStatus.FAIL,
-                f"markdown.duplicate_full_id: {full_id} at {path} (already {entity_paths[full_id]})",
+                f"markdown.duplicate_full_id: {id} at {path} (already {entity_paths[id]})",
             ))
             continue
         source = path_sections[0].as_source() if path_sections else _source_from_file(path, repo)
-        entities[full_id] = values
-        entity_paths[full_id] = path
-        by_local[full_id.rsplit("/", 1)[-1]].append(full_id)
-        _entity_metadata(bundle, schema, full_id, values, source, domain_class)
+        entities[id] = values
+        entity_paths[id] = path
+        by_local[id.rsplit("/", 1)[-1]].append(id)
+        _entity_metadata(bundle, schema, id, values, source, domain_class)
         for section in path_sections:
             for verb, target, line_number in _relation_records(section):
                 relation_source = next(
                     (item.as_source() for item in path_sections if item.line_start <= line_number <= item.line_end),
                     source,
                 )
-                relation_edges.append((full_id, verb, target, relation_source))
+                relation_edges.append((id, verb, target, relation_source))
         messages.append((ValidationStatus.PASS, f"markdown.profile: {path}"))
 
     def resolve(target: str) -> tuple[Optional[str], Optional[str]]:

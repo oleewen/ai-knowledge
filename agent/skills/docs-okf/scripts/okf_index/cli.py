@@ -68,9 +68,9 @@ def build_parser() -> argparse.ArgumentParser:
     search_parser = sub.add_parser("search", parents=[common, query], help="全文与身份检索")
     search_parser.add_argument("query", help="检索词")
     entity_parser = sub.add_parser("entity", parents=[common, query], help="按 id 或 node_key 查看实体与信任分")
-    entity_parser.add_argument("identity", help="实体 id、full_id 或 node_key")
+    entity_parser.add_argument("identity", help="实体 id、id 或 node_key")
     neighbors_parser = sub.add_parser("neighbors", parents=[common, query], help="查看邻域，默认 both")
-    neighbors_parser.add_argument("identity", help="起点 id、full_id 或 node_key")
+    neighbors_parser.add_argument("identity", help="起点 id、id 或 node_key")
     path_parser = sub.add_parser("path", parents=[common, query], help="查找有向路径")
     path_parser.add_argument("source", help="起点身份")
     path_parser.add_argument("target", help="终点身份")
@@ -159,7 +159,7 @@ def _trust(identity_status: Optional[str], relation_status: str, timestamp: Opti
 
 
 def _lookup_entities(connection: sqlite3.Connection, identity: str) -> list[sqlite3.Row]:
-    for column in ("node_key", "full_id", "id"):
+    for column in ("node_key", "id", "id"):
         rows = connection.execute(
             "SELECT * FROM entities WHERE %s = ?" % column,
             (identity,),
@@ -185,7 +185,7 @@ def _node_payload(node: Any) -> dict[str, Any]:
     return {
         "node_key": node.node_key,
         "id": node.id,
-        "full_id": node.full_id,
+        "id": node.id,
         "path": node.path,
         "layer": node.layer,
         "type": node.type,
@@ -276,7 +276,7 @@ def _cmd_search(args: argparse.Namespace) -> int:
                 results.append({
                     "node_key": hit.node_key,
                     "id": hit.id,
-                    "full_id": hit.full_id,
+                    "id": hit.id,
                     "path": hit.path,
                     "type": hit.type,
                     "title": hit.title,
@@ -322,7 +322,7 @@ def _cmd_entity(args: argparse.Namespace) -> int:
                     "status": status,
                     "node_key": None,
                     "id": None,
-                    "full_id": None,
+                    "id": None,
                     "path": None,
                     "identity_status": None,
                     "trust_score": None,
@@ -365,7 +365,7 @@ def _cmd_entity(args: argparse.Namespace) -> int:
             "found": True,
             "node_key": row["node_key"],
             "id": row["id"],
-            "full_id": row["full_id"],
+            "id": row["id"],
             "path": row["path"],
             "layer": row["layer"],
             "type": row["type"],
@@ -397,7 +397,7 @@ def _cmd_neighbors(args: argparse.Namespace) -> int:
         result = neighbors(config, args.identity, depth=args.depth, direction=args.direction)
         start_key = None
         for node in result.nodes:
-            if args.identity in (node.node_key, node.full_id, node.id):
+            if args.identity in (node.node_key, node.id, node.id):
                 start_key = node.node_key
                 break
         outgoing = [_edge_payload(edge) for edge in result.edges if start_key is not None and edge.source_key == start_key]

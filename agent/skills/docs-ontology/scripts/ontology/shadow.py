@@ -40,7 +40,7 @@ BLOCKING_CATEGORIES = frozenset({"identity", "relations", "fts", "trust"})
 _METADATA_PREDICATES = frozenset(
     {
         AK_IRI + "id",
-        AK_IRI + "fullId",
+        AK_IRI + "id",
         AK_IRI + "type",
         AK_IRI + "metaClass",
         AK_IRI + "domainClass",
@@ -703,11 +703,11 @@ def _old_snapshot(
     connection.row_factory = sqlite3.Row
     try:
         entity_rows = connection.execute(
-            "SELECT node_key, id, full_id, path, identity_status, timestamp "
+            "SELECT node_key, id, id, path, identity_status, timestamp "
             "FROM entities WHERE COALESCE(path, '') <> '' ORDER BY node_key"
         ).fetchall()
         node_identity = {
-            row["node_key"]: str(row["full_id"] or row["id"] or row["node_key"])
+            row["node_key"]: str(row["id"] or row["id"] or row["node_key"])
             for row in entity_rows
         }
         identities = frozenset(node_identity.values())
@@ -729,7 +729,7 @@ def _old_snapshot(
                     relation_statuses[row["node_key"]].append(_known_status(relation["status"]))
         sections = _section_fingerprints(repo)
         trust_inputs = {
-            str(row["full_id"] or row["id"] or row["node_key"]): (
+            str(row["id"] or row["id"] or row["node_key"]): (
                 _known_status(row["identity_status"]),
                 aggregate_status(relation_statuses[row["node_key"]]),
                 REFERENCE_STATUS,
@@ -791,7 +791,7 @@ def _new_snapshot(
         node_id: dict[str, str] = {}
         node_timestamp: dict[str, str] = {}
         for row in metadata_rows:
-            if row["predicate"] == AK_IRI + "fullId":
+            if row["predicate"] == AK_IRI + "id":
                 node_full_id[row["subject"]] = str(row["object"])
             elif row["predicate"] == AK_IRI + "id":
                 node_id[row["subject"]] = str(row["object"])

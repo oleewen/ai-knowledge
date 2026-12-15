@@ -12,7 +12,7 @@ from typing import Any, Mapping, Optional
 from . import frontmatter
 
 AGENT_ROOT = Path(__file__).resolve().parents[3]
-SCHEMA_PATH = AGENT_ROOT / 'semantics/ontology/schema.json'
+SCHEMA_PATH = AGENT_ROOT / 'ontology/schema.json'
 _TIMESTAMP_RE = re.compile(
     r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$'
 )
@@ -24,13 +24,13 @@ _SEGMENT_RE = re.compile(r'^[A-Z][A-Z0-9]*-[A-Za-z0-9_][A-Za-z0-9_-]*$')
 class OntologyProfile:
     """Validated entity metadata. Runtime keys are deliberately not persisted."""
 
-    full_id: str
+    id: str
     type: str
     title: str
     description: str
     timestamp: str
     hierarchy: str
-    schema_version: Optional[int] = None
+    version: Optional[int] = None
     tags: list[str] = field(default_factory=list)
     legacy: bool = False
     legacy_id: Optional[str] = None
@@ -40,7 +40,7 @@ class OntologyProfile:
 
     @property
     def local_id(self) -> str:
-        return self.full_id.rsplit('/', 1)[-1]
+        return self.id.rsplit('/', 1)[-1]
 
     @property
     def scoped(self) -> bool:
@@ -127,21 +127,21 @@ def _validate_tags(value: Any) -> list[str]:
     return list(value)
 
 
-def _validate_full_id(full_id: str, hierarchy: str) -> None:
-    parts = full_id.split('/')
+def _validate_full_id(id: str, hierarchy: str) -> None:
+    parts = id.split('/')
     if not parts or any(not _SEGMENT_RE.fullmatch(part) for part in parts):
-        raise ValueError('full_id 必须为以 / 分隔的合法实体身份')
+        raise ValueError('id 必须为以 / 分隔的合法实体身份')
     expected = _scoped_prefixes().get(hierarchy)
 
     if expected is None:
         if len(parts) != 1:
-            raise ValueError(f'{hierarchy} full_id 必须为全局身份')
+            raise ValueError(f'{hierarchy} id 必须为全局身份')
         return
     if len(parts) != len(expected):
-        raise ValueError(f'{hierarchy} full_id 必须包含宿主链 {" / ".join(expected)}')
+        raise ValueError(f'{hierarchy} id 必须包含宿主链 {" / ".join(expected)}')
     for part, prefix in zip(parts, expected):
         if part.split('-', 1)[0] != prefix:
-            raise ValueError(f'{hierarchy} full_id 宿主段必须为 {prefix}')
+            raise ValueError(f'{hierarchy} id 宿主段必须为 {prefix}')
 
 
 def _validate_profile_type(metadata: Mapping[str, Any]) -> tuple[str, str]:
@@ -161,35 +161,36 @@ def _validate_v2(metadata: Mapping[str, Any], allow_legacy: bool) -> OntologyPro
     present_forbidden = sorted(forbidden & set(metadata))
     if present_forbidden:
         raise ValueError(f"Profile v2 禁止字段: {', '.join(present_forbidden)}")
-    fields = _schema()['profiles']['entity']['metadata_fields']
-    required = {name for name, spec in fields.items() if spec.get('required') is True}
+    field_names = _schema()['profiles']['entity']['fields']['meta']
+    properties = _schema()['properties']['meta']
+    required = {name for name, spec in properties.items() if spec.get('required') is True}
     missing = sorted(required - set(metadata))
     if missing:
         raise ValueError(f"Profile v2 缺少必填字段: {', '.join(missing)}")
-    unknown = sorted(set(metadata) - set(fields))
+    unknown = sorted(set(metadata) - set(field_names))
     if unknown:
         raise ValueError(f"Profile v2 未知字段: {', '.join(unknown)}")
     perspective, hierarchy_layer = _validate_profile_type(metadata)
-    full_id = _require_string(metadata, 'full_id')
-    _validate_full_id(full_id, metadata['hierarchy'])
+    id = _require_string(metadata, 'id')
+    _validate_full_id(id, metadata['hierarchy'])
     title = _require_string(metadata, 'title')
     description = _require_string(metadata, 'description')
     timestamp = _require_string(metadata, 'timestamp')
     _validate_timestamp(timestamp)
     tags = _validate_tags(metadata['tags']) if 'tags' in metadata else []
-    schema_version = None
-    if 'schema_version' in metadata:
-        schema_version = metadata['schema_version']
-        if isinstance(schema_version, bool) or not isinstance(schema_version, int) or schema_version not in (1,):
-            raise ValueError('schema_version 必须为整数 1')
+    version = None
+    if 'version' in metadata:
+        version = metadata['version']
+        if isinstance(version, bool) or not isinstance(version, int) or version not in (1,):
+            raise ValueError('version 必须为整数 1')
     return OntologyProfile(
-        full_id=full_id,
+        id=id,
         type=metadata['type'],
         title=title,
         description=description,
         timestamp=timestamp,
         hierarchy=metadata['hierarchy'],
-        schema_version=schema_version,
+        version=version,
         tags=tags,
         perspective=perspective,
         layer_scope=hierarchy_layer,
@@ -234,7 +235,7 @@ def _validate_legacy(metadata: Mapping[str, Any]) -> OntologyProfile:
     if level is not None and (isinstance(level, bool) or not isinstance(level, int)):
         raise ValueError('level 必须为整数')
     return OntologyProfile(
-        full_id=legacy_id,
+        id=legacy_id,
         type=type_name,
         title=title,
         description=description,
@@ -263,6 +264,8 @@ def parse_ontology_profile(frontmatter_value: Any, *, allow_legacy: bool = False
         nested = frontmatter_value[nested_key]
         if not isinstance(nested, Mapping):
             raise ValueError(f'{nested_key} 必须为单层映射')
+        if 'full_id' in nested or 'schema_version' in nested:
+            raise ValueError('旧键 full_id/schema_version 已移除；请改写为 id/version')
         return _validate_v2(nested, allow_legacy)
     if not allow_legacy:
         raise ValueError('缺少 ontology 嵌套 Profile v2；旧 id 仅允许兼容读取')
@@ -283,8 +286,8 @@ def render_ontology_profile(profile: OntologyProfile) -> str:
     """Render a complete nested Profile v2 frontmatter block."""
     lines = ['---', 'ontology:']
     values = (
-        ('schema_version', profile.schema_version),
-        ('full_id', profile.full_id),
+        ('version', profile.version),
+        ('id', profile.id),
         ('type', profile.type),
         ('title', profile.title),
         ('description', profile.description),

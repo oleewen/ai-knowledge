@@ -36,7 +36,6 @@ _CHILD = {value: key for key, value in _PARENT.items()}
 class EntityRow:
     node_key: str
     id: str
-    full_id: Optional[str]
     path: str
     layer: str
     type: str
@@ -82,7 +81,6 @@ class GraphBuild:
 class GraphNode:
     node_key: str
     id: str
-    full_id: Optional[str]
     path: str
     layer: str
     type: str
@@ -142,7 +140,7 @@ class PathResult:
 
     @property
     def identities(self) -> list[str]:
-        return [node.full_id or node.id for node in self.nodes]
+        return [node.id or node.id for node in self.nodes]
 
 
 def _prepend_import_path(path: Path) -> None:
@@ -326,7 +324,6 @@ def _entity_row(config: IndexConfig, record: dict[str, Any]) -> EntityRow:
     return EntityRow(
         node_key=_node_key(config, record),
         id=_record_id(record),
-        full_id=record.get("full_id"),
         path=_record_relative_path(record),
         layer=str(record.get("layer") or config.layer),
         type=str(meta.get("type") or record.get("type") or ""),
@@ -340,12 +337,12 @@ def _entity_row(config: IndexConfig, record: dict[str, Any]) -> EntityRow:
 
 def _pseudo_record(doc: Document, meta: dict[str, Any], root: Path) -> dict[str, Any]:
     ontology = meta.get("ontology") if isinstance(meta.get("ontology"), dict) else {}
-    full_id = meta.get("full_id") or ontology.get("full_id")
+    id = meta.get("id") or ontology.get("id")
     hierarchy = str(meta.get("hierarchy") or "")
     identity_status = IDENTITY_UNVERIFIED if hierarchy in {"MS", "API"} else "PASS"
     return {
         "id": meta.get("id") or Path(doc.path).stem,
-        "full_id": str(full_id) if full_id else None,
+        "id": str(id) if id else None,
         "meta": meta,
         "path": root / doc.path,
         "root": root,
@@ -372,7 +369,6 @@ def _external_node(source_layer: str, target_id: str) -> EntityRow:
     return EntityRow(
         node_key=f"external:{source_layer}:{target_id}",
         id=target_id,
-        full_id=None,
         path="",
         layer=source_layer,
         type="",
@@ -400,7 +396,7 @@ def _matching_candidate(world: Any, source: dict[str, Any], target_id: str) -> O
     for record in getattr(world, "records", []):
         if Path(record["root"]).resolve() not in scope:
             continue
-        identity = record.get("full_id") if "/" in target_id else record.get("id")
+        identity = record.get("id") if "/" in target_id else record.get("id")
         if identity == target_id:
             candidates.append(record)
     return candidates[0] if len(candidates) == 1 else None
@@ -590,7 +586,7 @@ def build_graph(config: IndexConfig, documents: list[Document], world: Any) -> G
                 entities.setdefault(target_key, _external_node(source_row.layer, raw_target))
             else:
                 target_key = _node_key(config, target_record)
-                target_id = str(target_record.get("full_id") or _record_id(target_record))
+                target_id = str(target_record.get("id") or _record_id(target_record))
                 entities.setdefault(target_key, _entity_row(config, target_record))
             key = (source_row.node_key, verb, target_key, section)
             relations.setdefault(
@@ -635,7 +631,6 @@ def _row_to_node(row: sqlite3.Row) -> GraphNode:
     return GraphNode(
         node_key=row["node_key"],
         id=row["id"] or "",
-        full_id=row["full_id"],
         path=path,
         layer=row["layer"] or "",
         type=row["type"] or "",
@@ -660,7 +655,7 @@ def _row_to_relation(row: sqlite3.Row) -> RelationRow:
 
 
 def _resolve_identity(con: sqlite3.Connection, identity: str) -> tuple[list[sqlite3.Row], str]:
-    for column in ("node_key", "full_id", "id"):
+    for column in ("node_key", "id", "id"):
         rows = con.execute(f"SELECT * FROM entities WHERE {column}=?", (identity,)).fetchall()
         if rows:
             unique = {row["node_key"]: row for row in rows}
@@ -678,10 +673,10 @@ def _edge(row: RelationRow, nodes: dict[str, GraphNode]) -> GraphEdge:
         status=row.status,
         origin=row.origin,
         source_available=nodes.get(row.source_key, GraphNode(
-            row.source_key, row.source_key, None, "", "", "", "", "", "", IDENTITY_UNVERIFIED, False
+            row.source_key, row.source_key, "", "", "", "", "", "", IDENTITY_UNVERIFIED, False
         )).available,
         target_available=nodes.get(row.target_key, GraphNode(
-            row.target_key, row.target_id, None, "", "", "", "", "", "", IDENTITY_UNVERIFIED, False
+            row.target_key, row.target_id, "", "", "", "", "", "", IDENTITY_UNVERIFIED, False
         )).available,
     )
 

@@ -47,7 +47,7 @@ def _is_entity(fm: Optional[Dict[str, Any]]) -> bool:
     if not fm:
         return False
     ontology = fm.get("ontology")
-    if isinstance(ontology, dict) and ontology.get("hierarchy") and ontology.get("full_id"):
+    if isinstance(ontology, dict) and ontology.get("hierarchy") and ontology.get("id"):
         return True
     return bool(fm.get("hierarchy") and fm.get("id"))
 
@@ -56,7 +56,7 @@ def baseline_manifest(root: Path) -> Dict[str, Any]:
     """返回只读基线清单，键固定为 ``documents``、``entities``、``by_layer``、``sha256``。
 
     ``documents`` 统计四层 ``knowledge/**/*.md`` 全量；``entities`` 统计具备实体
-    frontmatter（旧 ``id``+``hierarchy`` 或 v2 ``ontology.full_id``+``ontology.hierarchy``）
+    frontmatter（旧 ``id``+``hierarchy`` 或 v2 ``ontology.id``+``ontology.hierarchy``）
     的文件；``by_layer`` 按四层目录计数实体；``sha256`` 为排序实体路径与内容的确定性摘要。
     """
     root = Path(root)

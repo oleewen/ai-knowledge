@@ -5,7 +5,7 @@
   "type": "object",
   "additionalProperties": false,
   "required": [
-    "schema_version",
+    "version",
     "ontology_id",
     "namespace",
     "extends",
@@ -25,7 +25,7 @@
     "build"
   ],
   "properties": {
-    "schema_version": {
+    "version": {
       "const": "2.0.0"
     },
     "ontology_id": {
@@ -523,7 +523,7 @@
       ],
       "properties": {
         "authority": {
-          "const": "full_id"
+          "const": "id"
         },
         "unique": {
           "type": "boolean"
