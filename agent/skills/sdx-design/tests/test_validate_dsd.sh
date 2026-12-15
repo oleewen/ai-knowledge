@@ -80,9 +80,9 @@ Test.
 EOF
 }
 
-write_app_ms_fixtures APP-REBATE-QUOTE MS-REBATE-QUOTE
-write_app_ms_fixtures APP-APPX MS-MSX
-write_app_ms_fixtures APP-ORDERSERVICE MS-ORDER
+write_app_ms_fixtures APP-SAMPLE-QUOTE MS-SAMPLE-QUOTE
+write_app_ms_fixtures APP-SAMPLE-APP MS-SAMPLE-MS
+write_app_ms_fixtures APP-SAMPLE-SERVICE MS-SAMPLE-ORDER
 
 check() {
   local name="$1" expected="$2" cwd="$3" needle="$4" status=0
@@ -173,26 +173,26 @@ check 'frontmatter must close' 1 "$TEST_TMP/project" 'frontmatter' --file "$DOCU
 # parent 必须是同链 FUNCTION 功能规约；PRD- 形态在断代后不再接受。
 sed 's/^parent:.*/parent: "PRD-TEST-1"/' "$FIXTURE" > "$DOCUMENT"
 check 'PRD parent fails' 1 "$TEST_TMP/project" 'parent' --file "$DOCUMENT"
-sed 's/^parent:.*/parent: "FUNCTION-TEST-1-rebate-quote"/' "$FIXTURE" > "$DOCUMENT"
+sed 's/^parent:.*/parent: "FUNCTION-TEST-1-sample-quote"/' "$FIXTURE" > "$DOCUMENT"
 check 'registered hyphen parent passes' 0 "$TEST_TMP/project" '校验通过' --file "$DOCUMENT"
 sed 's/^parent:.*/parent: "FUNCTION-TEST-1-foo-bar"/' "$FIXTURE" > "$DOCUMENT"
 check 'unknown hyphen parent fails' 1 "$TEST_TMP/project" '归属标签' --file "$DOCUMENT"
-sed 's/^parent:.*/parent: "FUNCTION-TEST-1-orderservice-order"/' "$FIXTURE" > "$DOCUMENT"
+sed 's/^parent:.*/parent: "FUNCTION-TEST-1-sample-service-sample-order"/' "$FIXTURE" > "$DOCUMENT"
 check 'derived APP/MS parent passes' 0 "$TEST_TMP/project" '校验通过' --file "$DOCUMENT"
-sed 's/^parent:.*/parent: "FUNCTION-OTHER-1-appx-msx"/' "$FIXTURE" > "$DOCUMENT"
+sed 's/^parent:.*/parent: "FUNCTION-OTHER-1-sample-app-sample-ms"/' "$FIXTURE" > "$DOCUMENT"
 check 'wrong FUNCTION identity fails' 1 "$TEST_TMP/project" 'parent' --file "$DOCUMENT"
-sed 's/^parent:.*/parent: "FUNCTION-TEST-2-appx-msx"/' "$FIXTURE" > "$DOCUMENT"
+sed 's/^parent:.*/parent: "FUNCTION-TEST-2-sample-app-sample-ms"/' "$FIXTURE" > "$DOCUMENT"
 check 'wrong FUNCTION phase fails' 1 "$TEST_TMP/project" 'parent' --file "$DOCUMENT"
 sed 's/^parent:.*/parent: "FUNCTION-TEST-1-App_X"/' "$FIXTURE" > "$DOCUMENT"
 check 'uppercase and underscore slug is accepted' 0 "$TEST_TMP/project" '校验通过' --file "$DOCUMENT"
 sed 's/^parent:.*/parent: "FUNCTION-TEST-1-"/' "$FIXTURE" > "$DOCUMENT"
 check 'empty ownership label fails' 1 "$TEST_TMP/project" '归属标签' --file "$DOCUMENT"
-sed 's|^parent:.*|parent: "../specs/FUNCTION-TEST-1-appx-msx.md"|' "$FIXTURE" > "$DOCUMENT"
+sed 's|^parent:.*|parent: "../specs/FUNCTION-TEST-1-sample-app-sample-ms.md"|' "$FIXTURE" > "$DOCUMENT"
 check 'local reference path is accepted' 0 "$TEST_TMP/project" '校验通过' --file "$DOCUMENT"
 reset_document
 check 'source field is absent by default' 0 "$TEST_TMP/project" '校验通过' --file "$DOCUMENT"
 
-sed 's/^parent:.*/parent: "FUNCTION-TEST-1-appx-msx"\narchitecture_ref: "ASD-TEST-1"/' "$FIXTURE" > "$DOCUMENT"
+sed 's/^parent:.*/parent: "FUNCTION-TEST-1-sample-app-sample-ms"\narchitecture_ref: "ASD-TEST-1"/' "$FIXTURE" > "$DOCUMENT"
 check 'architecture_ref is rejected' 1 "$TEST_TMP/project" 'architecture_ref' --file "$DOCUMENT"
 
 # 真实标题可使用常见 Markdown 空白和闭合 #；伪标题必须失败。

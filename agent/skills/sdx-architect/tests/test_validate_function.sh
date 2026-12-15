@@ -86,17 +86,17 @@ EOF
 }
 
 write_entities() {
-  write_app_ms_fixtures APP-REBATE-QUOTE MS-REBATE-QUOTE
-  write_app_ms_fixtures APP-APPX MS-MSX
-  write_app_ms_fixtures APP-ORDERSERVICE MS-ORDER
+  write_app_ms_fixtures APP-SAMPLE-QUOTE MS-SAMPLE-QUOTE
+  write_app_ms_fixtures APP-SAMPLE-APP MS-SAMPLE-MS
+  write_app_ms_fixtures APP-SAMPLE-SERVICE MS-SAMPLE-ORDER
 }
 
 write_valid_function() {
-  local path="${1:-${CASE_REPO}/docs/requirements/REQUIREMENT-CASE/MVP-1/specs/FUNCTION-CASE-1-appx-msx.md}"
+  local path="${1:-${CASE_REPO}/docs/requirements/REQUIREMENT-CASE/MVP-1/specs/FUNCTION-CASE-1-sample-app-sample-ms.md}"
   mkdir -p "$(dirname "$path")"
   cat >"$path" <<'FIXTURE'
 ---
-id: "FUNCTION-CASE-1-appx-msx"
+id: "FUNCTION-CASE-1-sample-app-sample-ms"
 title: "测试功能规约"
 version: "1.0.0"
 status: "draft"
@@ -146,7 +146,7 @@ check() {
   fi
 }
 
-valid_path() { printf '%s' "${CASE_REPO}/docs/requirements/REQUIREMENT-CASE/MVP-1/specs/FUNCTION-CASE-1-appx-msx.md"; }
+valid_path() { printf '%s' "${CASE_REPO}/docs/requirements/REQUIREMENT-CASE/MVP-1/specs/FUNCTION-CASE-1-sample-app-sample-ms.md"; }
 
 new_case baseline
 write_entities
@@ -161,28 +161,28 @@ check 'id 与文件名不一致' 1 'id 与文件名不一致' --file "$(valid_pa
 
 new_case wrong_directory
 write_valid_function
-mv "$(valid_path)" "${CASE_REPO}/docs/requirements/FUNCTION-CASE-1-appx-msx.md"
-check '落点目录不符' 1 '落点目录' --file "${CASE_REPO}/docs/requirements/FUNCTION-CASE-1-appx-msx.md"
+mv "$(valid_path)" "${CASE_REPO}/docs/requirements/FUNCTION-CASE-1-sample-app-sample-ms.md"
+check '落点目录不符' 1 '落点目录' --file "${CASE_REPO}/docs/requirements/FUNCTION-CASE-1-sample-app-sample-ms.md"
 
 new_case mvp_mismatch
 write_valid_function
 mkdir -p "${CASE_REPO}/docs/requirements/REQUIREMENT-CASE/MVP-2/specs"
-mv "$(valid_path)" "${CASE_REPO}/docs/requirements/REQUIREMENT-CASE/MVP-2/specs/FUNCTION-CASE-1-appx-msx.md"
-check 'MVP 编号与目录不一致' 1 'MVP' --file "${CASE_REPO}/docs/requirements/REQUIREMENT-CASE/MVP-2/specs/FUNCTION-CASE-1-appx-msx.md"
+mv "$(valid_path)" "${CASE_REPO}/docs/requirements/REQUIREMENT-CASE/MVP-2/specs/FUNCTION-CASE-1-sample-app-sample-ms.md"
+check 'MVP 编号与目录不一致' 1 'MVP' --file "${CASE_REPO}/docs/requirements/REQUIREMENT-CASE/MVP-2/specs/FUNCTION-CASE-1-sample-app-sample-ms.md"
 
 new_case registered_hyphen_label
 write_entities
 write_valid_function
-mv "$(valid_path)" "${CASE_REPO}/docs/requirements/REQUIREMENT-CASE/MVP-1/specs/FUNCTION-CASE-1-rebate-quote.md"
-sed -i.bak 's/^id:.*/id: "FUNCTION-CASE-1-rebate-quote"/' "${CASE_REPO}/docs/requirements/REQUIREMENT-CASE/MVP-1/specs/FUNCTION-CASE-1-rebate-quote.md"
-check '已登记连字符归属标签通过' 0 '[OK]' --file "${CASE_REPO}/docs/requirements/REQUIREMENT-CASE/MVP-1/specs/FUNCTION-CASE-1-rebate-quote.md"
+mv "$(valid_path)" "${CASE_REPO}/docs/requirements/REQUIREMENT-CASE/MVP-1/specs/FUNCTION-CASE-1-sample-quote.md"
+sed -i.bak 's/^id:.*/id: "FUNCTION-CASE-1-sample-quote"/' "${CASE_REPO}/docs/requirements/REQUIREMENT-CASE/MVP-1/specs/FUNCTION-CASE-1-sample-quote.md"
+check '已登记连字符归属标签通过' 0 '[OK]' --file "${CASE_REPO}/docs/requirements/REQUIREMENT-CASE/MVP-1/specs/FUNCTION-CASE-1-sample-quote.md"
 
 new_case dynamic_hyphen_label
 write_entities
 write_valid_function
-mv "$(valid_path)" "${CASE_REPO}/docs/requirements/REQUIREMENT-CASE/MVP-1/specs/FUNCTION-CASE-1-orderservice-order.md"
-sed -i.bak 's/^id:.*/id: "FUNCTION-CASE-1-orderservice-order"/' "${CASE_REPO}/docs/requirements/REQUIREMENT-CASE/MVP-1/specs/FUNCTION-CASE-1-orderservice-order.md"
-check 'APP/MS 动态派生连字符标签通过' 0 '[OK]' --file "${CASE_REPO}/docs/requirements/REQUIREMENT-CASE/MVP-1/specs/FUNCTION-CASE-1-orderservice-order.md"
+mv "$(valid_path)" "${CASE_REPO}/docs/requirements/REQUIREMENT-CASE/MVP-1/specs/FUNCTION-CASE-1-sample-service-sample-order.md"
+sed -i.bak 's/^id:.*/id: "FUNCTION-CASE-1-sample-service-sample-order"/' "${CASE_REPO}/docs/requirements/REQUIREMENT-CASE/MVP-1/specs/FUNCTION-CASE-1-sample-service-sample-order.md"
+check 'APP/MS 动态派生连字符标签通过' 0 '[OK]' --file "${CASE_REPO}/docs/requirements/REQUIREMENT-CASE/MVP-1/specs/FUNCTION-CASE-1-sample-service-sample-order.md"
 
 new_case unknown_hyphen_label
 write_entities
@@ -272,9 +272,9 @@ check 'refs 块列表形态通过' 0 '错误: 0' --file "$(valid_path)"
 new_case idea_with_digits
 write_valid_function
 mkdir -p "${CASE_REPO}/docs/requirements/REQUIREMENT-CASE-2/MVP-1/specs"
-mv "$(valid_path)" "${CASE_REPO}/docs/requirements/REQUIREMENT-CASE-2/MVP-1/specs/FUNCTION-CASE-2-1-appx-msx.md"
-sed -i '' -e 's/FUNCTION-CASE-1-appx-msx/FUNCTION-CASE-2-1-appx-msx/' -e 's/ASD-CASE-1/ASD-CASE-2-1/' "${CASE_REPO}/docs/requirements/REQUIREMENT-CASE-2/MVP-1/specs/FUNCTION-CASE-2-1-appx-msx.md"
-check 'IDEA-ID 含数字段仍可反解' 0 '错误: 0' --file "${CASE_REPO}/docs/requirements/REQUIREMENT-CASE-2/MVP-1/specs/FUNCTION-CASE-2-1-appx-msx.md"
+mv "$(valid_path)" "${CASE_REPO}/docs/requirements/REQUIREMENT-CASE-2/MVP-1/specs/FUNCTION-CASE-2-1-sample-app-sample-ms.md"
+sed -i '' -e 's/FUNCTION-CASE-1-sample-app-sample-ms/FUNCTION-CASE-2-1-sample-app-sample-ms/' -e 's/ASD-CASE-1/ASD-CASE-2-1/' "${CASE_REPO}/docs/requirements/REQUIREMENT-CASE-2/MVP-1/specs/FUNCTION-CASE-2-1-sample-app-sample-ms.md"
+check 'IDEA-ID 含数字段仍可反解' 0 '错误: 0' --file "${CASE_REPO}/docs/requirements/REQUIREMENT-CASE-2/MVP-1/specs/FUNCTION-CASE-2-1-sample-app-sample-ms.md"
 
 new_case no_files
 check '空扫描默认不失败' 0 '未找到 FUNCTION 文档'

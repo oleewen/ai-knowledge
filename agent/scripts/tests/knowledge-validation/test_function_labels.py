@@ -61,20 +61,20 @@ class FunctionLabelsTests(unittest.TestCase):
         return result
 
     def test_derives_combined_and_deduplicated_labels(self):
-        self.put_app("APP-ORDERSERVICE", "MS-ORDER")
-        self.put_app("APP-REBATE-QUOTE", "MS-REBATE-QUOTE")
-        self.put_app("APP-EXAMPLEAPP", "MS-EXAMPLEMS")
+        self.put_app("APP-SAMPLE-SERVICE", "MS-SAMPLE-ORDER")
+        self.put_app("APP-SAMPLE-QUOTE", "MS-SAMPLE-QUOTE")
+        self.put_app("APP-SAMPLE-APP", "MS-SAMPLE-MS")
 
         result = self.run_labels()
         self.assertEqual(result.returncode, 0, result.stderr)
         labels = set(result.stdout.splitlines())
-        self.assertIn("orderservice-order", labels)
-        self.assertIn("rebate-quote", labels)
-        self.assertIn("exampleapp-examplems", labels)
+        self.assertIn("sample-service-sample-order", labels)
+        self.assertIn("sample-quote", labels)
+        self.assertIn("sample-app-sample-ms", labels)
 
     def test_colliding_labels_fail_closed(self):
-        self.put_app("APP-A-B")
-        self.put_app("APP-A", "MS-B")
+        self.put_app("APP-COLLIDE-A-B")
+        self.put_app("APP-COLLIDE-A", "MS-B")
 
         result = self.run_labels()
         self.assertNotEqual(result.returncode, 0)

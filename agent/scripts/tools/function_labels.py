@@ -36,6 +36,34 @@ def _add_label(labels: dict[str, set[str]], label: str, owner: str) -> None:
     labels.setdefault(label, set()).add(owner)
 
 
+def _record_identity(row: dict) -> tuple[str, str] | None:
+    meta = row.get("meta")
+    if not isinstance(meta, dict):
+        return None
+    nested = meta.get("ontology")
+    values = nested if isinstance(nested, dict) else meta
+    identity = values.get("id")
+    hierarchy = values.get("hierarchy")
+    if not isinstance(identity, str):
+        identity = row.get("id")
+    if not isinstance(identity, str) or not identity:
+        return None
+    if not isinstance(hierarchy, str):
+        local = identity.rsplit("/", 1)[-1]
+        hierarchy = local.split("-", 1)[0]
+    local = identity.rsplit("/", 1)[-1]
+    path = row.get("path")
+    if path is None or Path(path).stem != local:
+        return None
+    if hierarchy not in ("APP", "MS"):
+        return None
+    if hierarchy == "APP" and "/" in identity:
+        return None
+    if hierarchy == "MS" and ("/" not in identity or not identity.split("/", 1)[1].startswith("MS-")):
+        return None
+    return identity, hierarchy
+
+
 def derive_labels(doc_root: Path) -> list[str]:
     context = resolve(doc_root, bundle=str(doc_root), snapshot=Snapshot())
     root = Path(context["bundle"])
@@ -47,14 +75,13 @@ def derive_labels(doc_root: Path) -> list[str]:
     apps: dict[str, dict] = {}
     ms_rows: list[dict] = []
     for row in world.records:
-        identity = row.get("id")
-        if not isinstance(identity, str) or not row.get("valid"):
+        record = _record_identity(row)
+        if record is None:
             continue
-        if row.get("identity_status") != "PASS":
-            continue
-        if identity.startswith("APP-") and "/" not in identity:
+        identity, hierarchy = record
+        if hierarchy == "APP":
             apps[identity] = row
-        elif "/" in identity and identity.split("/", 1)[1].startswith("MS-"):
+        else:
             ms_rows.append(row)
 
     labels: dict[str, set[str]] = {}
