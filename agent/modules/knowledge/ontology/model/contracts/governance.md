@@ -99,11 +99,11 @@ MS 必须且只能归属一个 APP，API 必须且只能归属一个 MS；APP �
 
 ### 5A ↔ 五视角层级
 
-各视角字段分别见 [业务](../../../instance/contracts/perspective-meta.md#业务视角)、[产品](../../../instance/contracts/perspective-meta.md#产品视角)、[应用](../../../instance/contracts/perspective-meta.md#应用视角)、[数据](../../../instance/contracts/perspective-meta.md#数据视角)、[技术](../../../instance/contracts/perspective-meta.md#技术视角)。本节保留旧入口，不重复实体链。
+各视角字段分别见 [业务](../../../instance/contracts/perspective-meta.md#业务视角)、[产品](../../../instance/contracts/perspective-meta.md#产品视角)、[应用](../../../instance/contracts/perspective-meta.md#应用视角)、[数据](../../../instance/contracts/perspective-meta.md#数据视角)、[技术](../../../instance/contracts/perspective-meta.md#技术视角)。细则见链接目标，本节不重复实体链。
 
 ## 业务 knowledge 引用边界
 
-允许目标、跨层形态、读写分离及违规处理见 [业务 knowledge 引用规范](../../../federation/contracts/federation.md)。四层 `{DOC_DIR}/INDEX-GUIDE.md` 只引用该文档根内的 `knowledge/**`，见该规范「层根索引引用」。`knowledge-links.yaml` 字段、工作区路径、HTTP 生成与离线校验见 [联邦配置契约](../../../federation/contracts/federation.md)。本节保留旧入口。
+允许目标、跨层形态、读写分离及违规处理见 [业务 knowledge 引用规范](../../../federation/contracts/federation.md)。四层 `{DOC_DIR}/INDEX-GUIDE.md` 只引用该文档根内的 `knowledge/**`，见该规范「层根索引引用」。`knowledge-links.yaml` 字段、工作区路径、HTTP 生成与离线校验见 [联邦配置契约](../../../federation/contracts/federation.md)。细则见链接目标，本节不重复。
 
 ## 机器可读契约
 

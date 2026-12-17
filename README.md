@@ -44,7 +44,7 @@ Agent = LLM + Harness。平台给模型与工具，**工程知识**须由团队�
 
 ## 从零选型
 
-**口诀**：有应用仓 → bootstrap + build；有多应用 → 系统 link + Git 更新 + distill；有多系统 → 解决方案层再 hop；只有 legacy → extract → archive → build。
+**口诀**：有应用仓 → bootstrap + build；有多应用 → 系统 link + Git 更新 + distill；有多系统 → 解决方案层再 hop；仅有非结构化文档 → extract → archive → build。
 
 场景 A–D 逐步操作见 [quick-start.md](quick-start.md)。
 
@@ -98,12 +98,12 @@ curl -sL "https://raw.githubusercontent.com/oleewen/ai-knowledge/main/bootstrap.
 ├── solution/             # knowledge/、solutions/、adr/、system-slots/
 ├── system/               # knowledge/、analysis/、features/、requirements/、adr/、application-slots/
 ├── application/          # knowledge/、analysis/、features/、requirements/、adr/
-├── agent/                # modules/、skills/、dev/、scripts/（scripts 待 P11-D）
+├── agent/                # modules/、skills/、dev/
 ├── .superpowers/         # 本地规格、计划、执行证据；Git 全局忽略
 └── .docsconfig           # 当前 DOC_DIR=company · KNOWLEDGE_TYPE=meta
 ```
 
-四层的 overview 均位于 `knowledge/overview/`。会话材料统一位于工程根 `.superpowers/`，目录外不得引用其中具体文件；路径和迁移见 [会话材料契约](agent/modules/core/collaboration/contracts/documents/session-path.md)。`.docsconfig` 已被 Git 跟踪；配置约定见 [INDEX-GUIDE.md §1.2](INDEX-GUIDE.md#12-元信息)。
+四层的 overview 均位于 `knowledge/overview/`。会话材料统一位于工程根 `.superpowers/`，目录外不得引用其中具体文件；路径约定见 [会话材料契约](agent/modules/core/collaboration/contracts/documents/session-path.md)。`.docsconfig` 已被 Git 跟踪；配置约定见 [INDEX-GUIDE.md §1.2](INDEX-GUIDE.md#12-元信息)。
 
 ---
 

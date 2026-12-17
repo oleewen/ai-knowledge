@@ -43,18 +43,18 @@
 | --- | --- |
 | 公司 / 业务 | `business/BD/{BD-ID}/{BD-ID}.md`，BSD-L1 同域目录；`business/BL/{BL-ID}.md`；`business/{VC-ID}/`，CAP 可同 VC 目录或在 CAP/ 子目录 |
 | 公司 / 技术 | `technical/TPL/{TPL-ID}.md` |
-| 解决方案 / 业务 | BSD-L2：`business/BS/{L1宿主}/{ID}/{ID}.md`；BS：`business/BS/{ID}.md`。BSD-L2 新建时从已核实 L1 `parent` 取得显式宿主，不从子 ID 换后缀猜名。既有实体沿用核实后的实际目录链（含旧 `BSD-*-L1` 宿主）；目录名不反推关系。缺宿主或显式宿主与既有落点冲突时停止生成并澄清 |
+| 解决方案 / 业务 | BSD-L2：`business/BS/{L1宿主}/{ID}/{ID}.md`；BS：`business/BS/{ID}.md`。BSD-L2 新建时从已核实 L1 `parent` 取得显式宿主，不从子 ID 换后缀猜名。既有实体沿用核实后的实际目录链（含既有 `BSD-*-L1` 宿主目录名）；目录名不反推关系。缺宿主或显式宿主与既有落点冲突时停止生成并澄清 |
 | 解决方案 / 产品 | PL：`product/{PL-ID}/{PL-ID}.md`；PD：`product/{PL-ID}/{PD-ID}.md`；BP/BSP 保持 BP/ 类型桶 |
 | 解决方案 / 技术 | `technical/TS/{ID}.md` |
 | 系统 / 业务 | `business/BSD-{L2}/BSD-{L3}/BSD-{L3}.md`，其下 BC/AGG/AB；L2 仅宿主，不加 L1 段，不落 L2 实体；聚合使用普通 README/index |
 | 系统 / 产品 | 可留 `product/PD-{NAME}/` 宿主，其下 PM 目录承载 FT/FR/UC/BR |
 | 系统 / 应用 | `application/SYS-{NAME}/APP-{NAME}/MS-{NAME}/`；既有扁平 MS-*.md 仅在完整身份能唯一解析且路径不冲突时保留 |
 | 系统 / 数据 | `data/MDG-{NAME}/DS-{NAME}/`，承载 DS/ENT；MDG 为宿主 |
-| 应用 / 接口 | 新建采用 `application/{APP-ID}/{MS-ID}/{API-ID}/{API-ID}.md`，APP/MS 仅目录宿主。既有 `application/{MS-ID}/` 可在归属链核实且路径不冲突时保留，不自动迁移 |
+| 应用 / 接口 | 新建采用 `application/{APP-ID}/{MS-ID}/{API-ID}/{API-ID}.md`，APP/MS 仅目录宿主。既有 `application/{MS-ID}/` 可在归属链核实且路径不冲突时保留，不自动改写 |
 
 未单列的实体遵通用落点及现有层模板；ID 字面规则见 [modules/knowledge/instance/contracts/identity.md](identity.md)。
 
-身份与物理路径分开：限定身份不是 href，目录名不能替代归属证据；完整身份到已有文件须核对台账。共享解析器已支持限定身份与新 API 落点；新建须传已核实的 APP/MS 宿主链，不能把完整身份直接当路径。旧落点只读兼容；实际迁移另核范围与授权。
+身份与物理路径分开：限定身份不是 href，目录名不能替代归属证据；完整身份到已有文件须核对台账。共享解析器已支持限定身份与现行 API 落点；新建须传已核实的 APP/MS 宿主链，不能把完整身份直接当路径。非现行落点不自动改写；路径调整须另核范围与授权。
 
 ### 来源核对
 

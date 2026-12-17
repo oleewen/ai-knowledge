@@ -188,15 +188,15 @@ layer_scope 必须与所属知识库层级一致。元库路径为 `{layer_scope
 
 兼容增量可在本规范补充；不兼容变更须另起版本文件，明确语义真源、旧基线与采用条件。本轮版本入口为 [modules/knowledge/instance/contracts/profile.md](profile.md)，共享正文同步说明目标语义；不以原地改文档代替消费库迁移。扩展字段成为共享约定时必须同步更新对应规范。
 
-`DESIGN.version` 表示内容发布版本，`okf_version` 表示 OKF 格式版本；两者都不单独证明本仓实体 Profile 兼容。规则基线、工具覆盖与业务实体迁移结果须按 [Profile 采用记录](profile.md#采用记录) 及 [统一校验](../../../platform/validation/contracts/quality.md) 记录。本轮不发布内容版本；虽未修改九个必填字段的存储类型，限定身份仍是不兼容语义变更。工具接入完成前，不用旧工具处理这些新形态，旧实体不自动迁移。
+`DESIGN.version` 表示内容发布版本，`okf_version` 表示 OKF 格式版本；两者都不单独证明本仓实体 Profile 已采用。规则基线、工具覆盖与业务实体采用结果须按 [Profile 采用记录](profile.md#采用记录) 及 [统一校验](../../../platform/validation/contracts/quality.md) 记录。本轮不发布内容版本；虽未修改九个必填字段的存储类型，限定身份仍是不兼容语义变更。工具未接入对应能力前，不得用不支持现行形态的工具生成或覆盖；未采用实体不自动改写。
 
-### 11.4 删除旧规范约束
+### 11.4 规范真源
 
-旧 system schema 规范不再是真源；不得恢复其引用。本文与明确链接的职责模块共同构成现行规范。
+system schema 类旁路规范不是真源；不得恢复其引用。本文与明确链接的职责模块共同构成现行规范。
 
 ### 11.5 统一验收
 
-结构、关系、必需本地引用及结果状态遵 [知识统一校验契约](../../../platform/validation/contracts/quality.md)。逻辑层取显式上下文，不从 `docs` 等目录名猜测；事实真实性由写前冲突门禁负责，历史可恢复性单独报告。外库不可读或规则未执行不得计为通过，旧 CLI 的零退出码不代表新增契约已完整实现。
+结构、关系、必需本地引用及结果状态遵 [知识统一校验契约](../../../platform/validation/contracts/quality.md)。逻辑层取显式上下文，不从 `docs` 等目录名猜测；事实真实性由写前冲突门禁负责，可恢复性单独报告。外库不可读或规则未执行不得计为通过；CLI 零退出码不代表本契约已完整实现。
 
 ## 来源核对
 
@@ -205,11 +205,7 @@ layer_scope 必须与所属知识库层级一致。元库路径为 `{layer_scope
 
 ## 现行规则
 
-1. 实体 Profile 正文仅为三段：`关系`、`跨视角`、`详细说明`（见 [okf-spec](okf.md)）。
+1. 实体 Profile 正文仅为三段：`关系`、`跨视角`、`详细说明`；勿写入来源身份令牌或第四段。本仓 EXAMPLE 与模板按三段对齐；消费库采用见 [Profile v2](profile.md)。
 2. 不写独立 `EVID-*` 证据文件；`knowledge-evidence.py` 恒返回 `SKIP`，不写操作记录。
 3. `docs-extract` / `docs-distill` / `docs-archive` / `docs-build`：来源核对留在会话预览或确认书；落盘只改授权的业务正文。overview 不是原始事实依据。
 4. 业务事实在写入前由[写入即事实与冲突门禁](../../authoring/contracts/write-as-fact.md)完成冲突扫描；统一校验不再生成 `facts.review` 或推断事实真实性。
-
-## 历史说明
-
-旧「最小记录模板」、来源身份令牌与正文第四段已废止，勿再写入新实体。存量生产库迁移不在本元库强制范围；本仓 EXAMPLE 与模板已按三段对齐。

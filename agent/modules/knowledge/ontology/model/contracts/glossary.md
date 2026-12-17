@@ -75,7 +75,7 @@ tags: ["glossary", "terminology", "governance"]
 
 ## 映射关系（常用）
 
-动词、允许边、双向要求与废弃字段统一见 [实体关系模型](relations.md)。本节仅保留旧入口。
+动词、允许边、双向要求与废弃字段统一见 [实体关系模型](relations.md)；本节不重复。
 
 ## 机器可读契约
 

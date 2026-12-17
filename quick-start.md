@@ -6,14 +6,14 @@
 
 ## 选型
 
-**口诀**（与 [README 从零选型](README.md#从零选型) 同口径）：有应用仓 → bootstrap + build；有多应用 → 系统 link + Git 更新 + distill；有多系统 → 解决方案层再 hop；只有 legacy → extract → archive → build。
+**口诀**（与 [README 从零选型](README.md#从零选型) 同口径）：有应用仓 → bootstrap + build；有多应用 → 系统 link + Git 更新 + distill；有多系统 → 解决方案层再 hop；仅有非结构化文档 → extract → archive → build。
 
 | 场景 | 适用 | 一句话 |
 | --- | --- | --- |
 | **A** | 单一应用，无联邦 | 应用仓 standalone，建 SSOT + 按需 SDD（含 `/sdx-analysis`） |
 | **B** | 新交付（多应用）+ 上层业务知识库 | 先解决方案/系统需求与概设，再应用库详设 |
-| **C** | 老系统（多应用）+ 上层业务知识库 | 先各应用 SSOT，再三跳 link/distill/archive |
-| **D** | 仅有 Wiki/协作文档等 legacy | overview 缓冲区 → archive → build |
+| **C** | 在运多应用 + 上层业务知识库 | 先各应用 SSOT，再三跳 link/distill/archive |
+| **D** | 仅有 Wiki/协作文档等非结构化材料 | overview 缓冲区 → archive → build |
 
 脚本参数与 mode 见 [agent/skills/docs-install/SKILL.md](agent/skills/docs-install/SKILL.md)；双轨自动化见 [bootstrap.sh](bootstrap.sh)。全新环境先安装 Agent 并配置 `WORK_SPACE`，再初始化知识库；已有 Agent 前置时可直接初始化。bootstrap 的 `--meta PATH` 可复用已有元库，未指定时将元库保留在 `WORK_SPACE/ai-knowledge`。
 
@@ -147,7 +147,7 @@ flowchart LR
 
 ---
 
-## 场景 C：老系统（多应用）+ 中央知识库
+## 场景 C：在运多应用 + 中央知识库
 
 **目标**：先各应用落地 SSOT，再按 `application → system → solution → company` 上行聚合，再接分层 SDD。
 
@@ -238,7 +238,7 @@ flowchart LR
 | --- | --- | --- |
 | 1 | 先满足 Agent 前置，再为各应用 `/docs-install`（`--mode=standalone` 或 `central`） | 应用 `/docs` 骨架 + `.docsconfig` + Agent |
 | 2 | `/docs-indexing`（完成 spec 与 gate 确认）+ `/docs-agent` | `INDEX-GUIDE.md`、`README.md`、`AGENTS.md` |
-| 3 | 按需从 legacy 源 `/docs-extract`，核实后 `/docs-archive`；overview 前置见场景 D | overview 第三列 delta 与已归档章节 |
+| 3 | 按需从非结构化源 `/docs-extract`，核实后 `/docs-archive`；overview 前置见场景 D | overview 第三列 delta 与已归档章节 |
 | 4 | `/docs-build` | 各应用本层实体、视角 README、INDEX 实体导航 |
 | 5 | `git log` / `git diff` | 各应用仓变更历史 |
 
@@ -273,7 +273,7 @@ flowchart LR
 
 ## 场景 D：从现存文档抽取结构化知识库
 
-**目标**：仅有 Wiki / 协作文档等 legacy；overview 作缓冲区，再抽成 SSOT。
+**目标**：仅有 Wiki / 协作文档等非结构化材料；overview 作缓冲区，再抽成 SSOT。
 
 ```mermaid
 flowchart LR

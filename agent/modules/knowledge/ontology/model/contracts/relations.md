@@ -62,7 +62,7 @@ PD 的 `uses_to` 写纯 SYS ID；跨库目标位置按 [联邦配置](../../../f
 
 `implements_*_ids`、`implements_to_vc`、`implemented_by_cap`、`implemented_by_app_id`、`implemented_by_service_ids`、`supports_to_vc`、`supported_by_bd`、带后缀的 `maps_to_*`、`uses_*_ids`、`apis`、`aggregates`、`abilities`、`persisted_as_*`、`owned_by_app_id`、`bound_app_id`、`parent_tsd_id` / `parent_tpl_id` / `parent_mw_id` / `parent_app_id`、`relies_on_context_ids`、`invokes_api_ids`、`depends_pm_ids`、`map_to_api_id`、`maps_to_cap_ids`、`authoritative_mdg_id`、`root_entity` / `entities`、`strategic_classification`。
 
-旧 `parent_*_id` 组成关系改用 `implements_to`；其他旧名按本文件允许边迁移，不保留平行字段。路径父级提取见 [知识布局](../../../instance/contracts/storage.md)。
+组成关系使用 `implements_to`；上表字段名禁止平行并存。路径父级提取见 [知识布局](../../../instance/contracts/storage.md)。
 
 ## 机器可读契约
 

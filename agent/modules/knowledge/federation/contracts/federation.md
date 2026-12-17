@@ -69,7 +69,7 @@
 
 `label` 缺省等于 `name`。parent/child 层别由所在库的 KNOWLEDGE_TYPE 与条目 `type` 决定，键上不写层前缀。parent 只允许治理规定的相邻上层，一库最多一个 parent。
 
-`docs-install` 重装保留已有清单；meta 的 repository 兼容本地 Git 克隆来源，parent/child/dependency 仍要求远端 URL。旧 `knowledge-parent.yaml` 可留盘，但不再读写。登记、换父与注销步骤见 [docs-link](../../../../skills/docs-build/SKILL.md)。
+`docs-install` 重装保留已有清单；meta 的 repository 允许本地 Git 克隆来源，parent/child/dependency 仍要求远端 URL。现行清单为 `knowledge-links.yaml`；`knowledge-parent.yaml` 非现行契约，工具不读写。登记、换父与注销步骤见 [docs-link](../../../../skills/docs-build/SKILL.md)。
 
 ### 消费定位
 
@@ -115,7 +115,7 @@ docs-link 写入及 docs-install 的 meta 登记共用以下保障；安装模�
 
 1. 从清单所属库的 `.docsconfig` 读取 `AGENT_ROOT`、`AGENT_DIR`。
 2. 从该 Agent 树的 `configs` 读取 `WORK_SPACE`。不得用同名环境变量覆盖，不执行 `eval` 或任意变量展开。
-3. 解析后校验工作区边界，包括 `..` 与符号链接。配置缺失、旧 `~/…` / 绝对路径、越界均报错停止。
+3. 解析后校验工作区边界，包括 `..` 与符号链接。配置缺失、未展开的 `~/…` / 绝对路径、越界均报错停止。
 4. 写入接口先校验本机路径，再转成占位符；双边建联分别使用各库配置。Bash 边界检查依赖 Python 3。
 
 迁移旧清单时，仅把工作区前缀换成 `${WORK_SPACE}`，保留其余字段；越界项不迁移。读取器与已授权清单一起迁移；未迁移清单不再兼容。

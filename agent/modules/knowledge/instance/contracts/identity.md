@@ -44,7 +44,7 @@
 
 查重须报告实际覆盖的库与范围；未读取整个声明范围时不得宣称全局唯一。发现冲突先解决身份，不静默覆盖。归属前缀变化遵 [身份迁移与删除](../../ontology/model/contracts/governance.md#身份迁移与删除)。
 
-**工具接入边界**：统一校验、OKF 跨层定位、导航与可视化已共用完整身份目录；歧义候选不覆盖、不任选。API 新建路径含 APP/MS，旧路径只读兼容。`--move-identity` / `--to-owner` 仅输出身份、路径、引用及 dependency 登记影响与阻塞，不执行迁移；用法见[统一知识校验](../../../../dev/tooling/tools/validate-knowledge.sh)。旧底层校验类不代表本契约全部覆盖。
+**工具接入边界**：统一校验、OKF 跨层定位、导航与可视化已共用完整身份目录；歧义候选不覆盖、不任选。API 新建须落在现行 APP/MS 路径；非现行落点仅可只读核验，不得当作新建模板。`--move-identity` / `--to-owner` 仅输出身份、路径、引用及 dependency 登记影响与阻塞，不执行改写；用法见[统一知识校验](../../../../dev/tooling/tools/validate-knowledge.sh)。底层校验实现不代表本契约全部覆盖。
 
 ---
 
