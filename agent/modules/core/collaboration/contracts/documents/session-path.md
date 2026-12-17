@@ -1,6 +1,6 @@
 # 会话材料路径契约（Agent SSOT）
 
-> **定位**：工程根 `.superpowers/` 的统一落点、迁移与目录外引用隔离。正式产物推进见 [CONVENTIONS.md](../../protocols/routing/gates.md)；会话材料不替代正式知识或用户确认。
+> **定位**：工程根 `.superpowers/` 的统一落点、迁移与目录外引用隔离。正式产物推进见 [CONVENTIONS.md](../gates.md)；会话材料不替代正式知识或用户确认。
 
 **最后更新**: 2026-12-11
 
@@ -26,7 +26,7 @@
 - 目录外不得引用 `.superpowers/` 或历史 `superpowers/` 下的任何具体文件，包括无日期、无扩展名、日志、JSON 和 diff；隐藏或被 Git 忽略的外部正文同样适用。
 - 目录内部可互引；目录契约、占位模式与通用正则可写入规则说明。测试路径在隔离夹具中构造，不能以无日期文件名绕过检查。
 - 知识库已有会话稿引用时，先把必要结论整理至正式知识来源；已有正式来源则改引，再移除会话稿引用。未经核实的结论仍标为待确认。
-- 内部引用豁免不代表历史目录仍是合法的新产物落点。验收入口及规则见 [CONVENTIONS.md](../../rules/CONVENTIONS.md#superpowers-ref-isolation)。
+- 内部引用豁免不代表历史目录仍是合法的新产物落点。验收入口及规则见 [CONVENTIONS.md](../../../engineering/contracts/CONVENTIONS.md#superpowers-ref-isolation)。
 
 ## 迁移
 
@@ -40,7 +40,7 @@
 | 类型 | 路径模式 | 职责 |
 | --- | --- | --- |
 | 会话规格、计划、证据 | 工程根 `.superpowers/` 的三个分类目录 | 本地协作材料，非正式 SSOT |
-| 功能规约 FUNCTION | `{DOC_DIR}/requirements/REQUIREMENT-{IDEA-ID}/MVP-{N}/specs/FUNCTION-*.md` | 正式功能规约；[应用侧只读消费](../../skills/sdx-design/references/central-spec-source.md) |
+| 功能规约 FUNCTION | `{DOC_DIR}/requirements/REQUIREMENT-{IDEA-ID}/MVP-{N}/specs/FUNCTION-*.md` | 正式功能规约；[应用侧只读消费](../../../../../skills/sdx-design/references/central-spec-source.md) |
 | legacy spec | `application/specs/spec-{yyMMdd}-*.md` | 历史规约输入，不随会话材料迁移 |
 
 不得将普通 `specs/`、`plans/` 或 requirements 中的规约目录作为会话材料批量迁移；禁止引用 `ideas/**` 的既有约束继续适用。

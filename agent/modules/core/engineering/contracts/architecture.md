@@ -10,7 +10,7 @@ tags: ["architecture", "principles", "governance"]
 
 # 架构原则
 
-与 [agent/rules](../../rules/CONVENTIONS.md) 治理配套；细则以 ADR / 评审为准。知识库原则 KP-01 见 [principles.md](principles.md)。
+与 [agent/rules](CONVENTIONS.md) 治理配套；细则以 ADR / 评审为准。知识库原则 KP-01 见 [principles.md](../../../../modules/knowledge/ontology/model/contracts/principles.md)。
 
 所有权：本文件正文归 Architecture Board；Agent 语义树仅承载共享契约，文件位置不改变审批边界。
 

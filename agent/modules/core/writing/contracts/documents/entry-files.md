@@ -23,5 +23,5 @@ README、`AGENTS`、当前 **INDEX**：职责与去重。
 
 ## 规范
 
-- README：骨架 [../assets/readme-skeleton.md](../../skills/docs-agent/assets/readme-skeleton.md)；30 秒可懂；路径可点；树与 INDEX §2 **一致**。
-- AGENTS：骨架 [../assets/agents-skeleton.md](../../skills/docs-agent/assets/agents-skeleton.md)；首条参考 = 步骤 1 实测 Index 路径；§6 / 未读路径不写死为已核实。
+- README：骨架 [../assets/readme-skeleton.md](../../../../../skills/docs-agent/assets/readme-skeleton.md)；30 秒可懂；路径可点；树与 INDEX §2 **一致**。
+- AGENTS：骨架 [../assets/agents-skeleton.md](../../../../../skills/docs-agent/assets/agents-skeleton.md)；首条参考 = 步骤 1 实测 Index 路径；§6 / 未读路径不写死为已核实。

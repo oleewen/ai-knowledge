@@ -1,6 +1,6 @@
 # SKILL 正文骨架 SSOT
 
-> **定位**：`docs-*` / `sdx-*` 对齐 `SKILL.md` 正文形状的唯一真源。目录树契约见 [skill-layout.md](tree.md)；能力路由见 [protocols/routing/skills.md](../../protocols/routing/skills.md)。  
+> **定位**：`docs-*` / `sdx-*` 对齐 `SKILL.md` 正文形状的唯一真源。目录树契约见 [skill-layout.md](tree.md)；能力路由见 [skills/routing.md](../../../../../skills/routing.md)。  
 > 改通用模板须同步各技能 diff；族差异只改下文对应节。
 
 **最后更新**: 2026-12-02
@@ -27,8 +27,8 @@ description: >
 
 ## 最短路径
 
-1. [gates.md](../../skills/sdx-design/references/gates.md)
-2. [workflow.md](../../skills/sdx-design/references/workflow.md)
+1. [gates.md](../../../../../skills/sdx-design/references/gates.md)
+2. [workflow.md](../../../../../skills/sdx-design/references/workflow.md)
 3. …（仅文件名，无长解释）
 
 ## 最少输入 / 风险约束
@@ -75,7 +75,7 @@ description: >
 | --- | --- |
 | description 协议句 | 「参数向导 / 当前单元 / 轻量校核」或 `.docsconfig` 等真实硬约束；轻流程技能写轻流程动作，不强制意图澄清全文 |
 | 可选 references | `brainstorming-integration.md`（≤20 行 + 链 gates）；按需 `quality-checklist` / `core-concepts` |
-| 受众 / 设计原则 | 不建技能内 audience 或 design-principles 副本；受众并入 checklist 或外链 [protocols/quality/audience.md](../../protocols/quality/audience.md) |
+| 受众 / 设计原则 | 不建技能内 audience 或 design-principles 副本；受众并入 checklist 或外链 [modules/core/writing/contracts/audience.md](../../../writing/contracts/audience.md) |
 
 ## sdx 族差异
 
@@ -84,6 +84,6 @@ description: >
 | description 协议句 | 参数向导；写前意图澄清；当前单元；写后烤干；动作 **C/M/G/F（无 S）** |
 | 额外禁止 | 在 SKILL 复制 SOLUTION 七章、IDEA-ID、里程碑或 ADR 落盘全文 |
 | 建议 references | `quality-checklist.md`（含受众要点）；`core-concepts.md`（身份/关系；可并入原 design-principles） |
-| 共享协议 | 只链 [intent-clarify](../../protocols/cycle/clarify.md)、[unit-cycle-protocol](../../protocols/cycle/unit-cycle.md)、[grilling-skill](../../protocols/cycle/grilling.md)、[simplify-principles](../../protocols/quality/simplify.md) |
+| 共享协议 | 只链 [intent-clarify](../../../collaboration/contracts/clarify.md)、[unit-cycle-protocol](../../../collaboration/contracts/unit-cycle.md)、[grilling-skill](../../../collaboration/contracts/grilling.md)、[simplify-principles](../../../writing/contracts/simplify.md) |
 
 旧名 `docs-skill-skeleton.md` / `sdx-skill-skeleton.md` 已并入本文；勿再新增副本。

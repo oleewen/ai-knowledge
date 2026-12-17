@@ -8,7 +8,7 @@
 
 | 环境 | 落点 |
 | --- | --- |
-| 元仓 `ai-knowledge` | 仓根 [`TODO-LIST.md`](../../../TODO-LIST.md)，全书一份 |
+| 元仓 `ai-knowledge` | 仓根 [`TODO-LIST.md`](../../../../../TODO-LIST.md)，全书一份 |
 | 下游四层 | `{DOC_DIR}/TODO-LIST.md`，与层内 `DESIGN.md` 同目录，常为 `docs/TODO-LIST.md` |
 
 ## 生命周期

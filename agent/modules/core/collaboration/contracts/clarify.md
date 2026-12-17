@@ -1,12 +1,12 @@
 # 意图澄清契约（Agent SSOT）
 
 > **定位**：跨 skill 复用的**写前意图澄清**唯一真源。  
-> **分工**：推进环 / 用户动作 / 重开 / 前文回改见 [protocols/cycle/unit-cycle.md](unit-cycle.md)；写后提问能力见 [protocols/cycle/grilling.md](grilling.md)。  
+> **分工**：推进环 / 用户动作 / 重开 / 前文回改见 [modules/core/collaboration/contracts/unit-cycle.md](unit-cycle.md)；写后提问能力见 [modules/core/collaboration/contracts/grilling.md](grilling.md)。  
 > **主线口令**：`澄清 → 生成 → 烤干`。
 
 **最后更新**: 2026-10-23
 
-**落地状态**：技能族名单与公共分工见 [protocols/routing/skills.md](../routing/skills.md)。
+**落地状态**：技能族名单与公共分工见 [skills/routing.md](../../../../skills/routing.md)。
 
 ---
 
@@ -34,10 +34,10 @@
 ## 收口到「可以写」
 
 1. **无缺口**（第 3 项为「无」，且无未决冲突）：一屏列出六项（含推荐填空）→ 用户 `C` 后写入。  
-2. **有缺口/冲突**：按 [protocols/cycle/grilling.md](grilling.md) fallback **一次一问**填缺口 → 再一屏确认 → 写前 `C` 后写入。  
+2. **有缺口/冲突**：按 [modules/core/collaboration/contracts/grilling.md](grilling.md) fallback **一次一问**填缺口 → 再一屏确认 → 写前 `C` 后写入。  
 3. 未获写前 `C`，**不得**写入当前段/单元正文。
 
-`C` 在写前与写后同符异义，阶段横幅与动作细则见 [protocols/cycle/unit-cycle.md](unit-cycle.md)。
+`C` 在写前与写后同符异义，阶段横幅与动作细则见 [modules/core/collaboration/contracts/unit-cycle.md](unit-cycle.md)。
 
 ---
 

@@ -1,9 +1,9 @@
 # 轻流程用户动作（Agent SSOT）
 
 > **定位**：未绑定意图澄清 / 单元推进环的 docs 技能共用动作字母。  
-> **适用**：技能名单见 [protocols/routing/skills.md](../routing/skills.md)（及同类参数确认型技能）。
-> **不适用**：语义族（见 [protocols/cycle/unit-cycle.md](unit-cycle.md) 的 `C/M/G/S/F`）。
-> **受众**：检查维与默认读者见 [protocols/quality/audience.md](../quality/audience.md)；时机与完成条件见下文。
+> **适用**：技能名单见 [skills/routing.md](../../../../skills/routing.md)（及同类参数确认型技能）。
+> **不适用**：语义族（见 [modules/core/collaboration/contracts/unit-cycle.md](unit-cycle.md) 的 `C/M/G/S/F`）。
+> **受众**：检查维与默认读者见 [modules/core/writing/contracts/audience.md](../../writing/contracts/audience.md)；时机与完成条件见下文。
 
 **最后更新**: 2026-10-23
 
@@ -38,4 +38,4 @@ C 确认当前单元 / M 修改参数 / S 跳过当前单元 / F 补齐剩余单
 
 ## 边界
 
-宣称当前单元完成前，须已执行本技能写入或脚本步骤（或用户确认的 dry-run），并通过 [受众质检](../quality/audience.md) **A/B**。全过静默；违例须举证并处理完毕，未过不得宣称完成。不新增动作字母，也不引入语义族推进环。
+宣称当前单元完成前，须已执行本技能写入或脚本步骤（或用户确认的 dry-run），并通过 [受众质检](../../writing/contracts/audience.md) **A/B**。全过静默；违例须举证并处理完毕，未过不得宣称完成。不新增动作字母，也不引入语义族推进环。

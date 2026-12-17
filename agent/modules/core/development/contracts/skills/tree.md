@@ -1,7 +1,7 @@
 # 技能包目录结构（SSOT）
 
 > **定位**：`agent/skills/<skill-name>/` 的规范目标布局与职责边界。新技能必须对齐；旧技能按偏离表迁移。  
-> **非目标**：不规定 `SKILL.md` 正文骨架（见 [skill-skeleton.md](skill-md.md)）；不替代 [protocols/routing/skills.md](../../protocols/routing/skills.md)。
+> **非目标**：不规定 `SKILL.md` 正文骨架（见 [skill-skeleton.md](skill-md.md)）；不替代 [skills/routing.md](../../../../../skills/routing.md)。
 
 **最后更新**: 2026-12-02
 
@@ -90,7 +90,7 @@ agent/skills/<skill-name>/
 
 | 现名 | 处置 |
 | --- | --- |
-| `protocols/quality/audience.md` | 只链 [protocols/quality/audience.md](../../protocols/quality/audience.md) |
+| `modules/core/writing/contracts/audience.md` | 只链 [modules/core/writing/contracts/audience.md](../../../writing/contracts/audience.md) |
 | `design-principles.md` | 并入 `core-concepts.md` 短节，或删并链共享原则 |
 
 `gotchas` 与 `anti-patterns` 分工：前者处理**已出现症状**；后者处理**误用选型与概念模型**（可不建）。「不要跳过某 gate」类条文只属于 `gates.md`。
@@ -113,5 +113,5 @@ agent/skills/<skill-name>/
 | 目录 | 约定 |
 | --- | --- |
 | `scripts/lib/` | 技能内共享库 |
-| `tests/cases/`、`tests/fixtures/` | 用例脚本 / 夹具；聚合入口为仓根 `agent/scripts/tests/run.sh --suite <skill>`，技能内不设 `tests/run.sh` |
+| `tests/cases/`、`tests/fixtures/` | 用例脚本 / 夹具；聚合入口为仓根 `agent/dev/testing/run.sh --suite <skill>`（兼容 `agent/dev/testing/run.sh`），技能内不设 `tests/run.sh` |
 | `assets/` | `*-template.md`（±json）；可读样例放 `assets/samples/` |

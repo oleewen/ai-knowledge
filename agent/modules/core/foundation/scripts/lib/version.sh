@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 
 # 规范发布版本：yyyy.MM.dd；同版本可有多个发布提交。
-# 可读兼容：YY.MM.DD、YYYY.MMdd.patch（均归一到 yyyy.MM.dd，丢弃 patch）
+# 可读兼容：YY.MM.DD、YYYY.MMdd.patch（均归一到 yyyy.MM.dd，丢弃 patch）。
+# 包版本 yyyy.MM.dd.N 也可读，发布标记丢弃流水号；整数比较见 package_version_compare。
 
 version_normalize() {
-  local raw="${1:-}" year month day md
+  local raw="${1:-}" year month day md serial
   if [[ "$raw" =~ ^([0-9]{4})\.([0-9]{2})\.([0-9]{2})$ ]]; then
     year="${BASH_REMATCH[1]}"
     month="${BASH_REMATCH[2]}"
@@ -17,6 +18,15 @@ version_normalize() {
     day="${BASH_REMATCH[3]}"
     ((10#$month >= 1 && 10#$month <= 12 && 10#$day >= 1 && 10#$day <= 31)) || return 1
     printf '%s.%s.%s\n' "$year" "$month" "$day"
+  elif [[ "$raw" =~ ^([0-9]{4})\.([0-9]{2})\.([0-9]{2})\.([0-9]+)$ ]]; then
+    year="${BASH_REMATCH[1]}"
+    month="${BASH_REMATCH[2]}"
+    day="${BASH_REMATCH[3]}"
+    serial="${BASH_REMATCH[4]}"
+    ((10#$month >= 1 && 10#$month <= 12 && 10#$day >= 1 && 10#$day <= 31)) || return 1
+    ((10#$serial >= 1)) || return 1
+    # 发布标记只保留三段日期。第四段流水号由 package_version_compare 按整数比较。
+    printf '%s.%s.%s\n' "$year" "$month" "$day"
   elif [[ "$raw" =~ ^([0-9]{4})\.([0-9]{4})\.([0-9]+)$ ]]; then
     year="${BASH_REMATCH[1]}"
     md="${BASH_REMATCH[2]}"
@@ -27,6 +37,49 @@ version_normalize() {
   else
     return 1
   fi
+}
+
+# 包版本：yyyy.MM.dd 或 yyyy.MM.dd.N。缺省流水号按 0 参与整数比较，写出的 N 去掉前导零。
+package_version_normalize() {
+  local raw="${1:-}" year month day serial
+  if [[ "$raw" =~ ^([0-9]{4})\.([0-9]{2})\.([0-9]{2})\.([0-9]+)$ ]]; then
+    year="${BASH_REMATCH[1]}"
+    month="${BASH_REMATCH[2]}"
+    day="${BASH_REMATCH[3]}"
+    serial="${BASH_REMATCH[4]}"
+    ((10#$month >= 1 && 10#$month <= 12 && 10#$day >= 1 && 10#$day <= 31)) || return 1
+    ((10#$serial >= 1)) || return 1
+    printf '%s.%s.%s.%s\n' "$year" "$month" "$day" "$((10#$serial))"
+  elif [[ "$raw" =~ ^([0-9]{4})\.([0-9]{2})\.([0-9]{2})$ ]]; then
+    year="${BASH_REMATCH[1]}"
+    month="${BASH_REMATCH[2]}"
+    day="${BASH_REMATCH[3]}"
+    ((10#$month >= 1 && 10#$month <= 12 && 10#$day >= 1 && 10#$day <= 31)) || return 1
+    printf '%s.%s.%s.0\n' "$year" "$month" "$day"
+  else
+    return 1
+  fi
+}
+
+# 与 version_compare 相同：0 表示左高，1 表示相等，2 表示左低。流水号按整数，不按字符串。
+package_version_compare() {
+  local a b i ai bi
+  local -a ap=() bp=()
+  a="$(package_version_normalize "$1")" || return 2
+  b="$(package_version_normalize "$2")" || return 2
+  IFS='.' read -r -a ap <<<"$a"
+  IFS='.' read -r -a bp <<<"$b"
+  for i in 0 1 2 3; do
+    ai=$((10#${ap[$i]}))
+    bi=$((10#${bp[$i]}))
+    if ((ai > bi)); then
+      return 0
+    fi
+    if ((ai < bi)); then
+      return 2
+    fi
+  done
+  return 1
 }
 
 version_key() {

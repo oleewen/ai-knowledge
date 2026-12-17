@@ -1,13 +1,13 @@
 # 单元/段落推进协议（Agent SSOT）
 
 > **定位**：跨 skill 复用的 **Section/Unit Cycle**（生成 → 烤干 → 用户动作 → 重开）唯一真源。  
-> **分工**：写前 [protocols/cycle/clarify.md](clarify.md)；写后提问 [protocols/cycle/grilling.md](grilling.md)；受众质检 [protocols/quality/audience.md](../quality/audience.md)。  
+> **分工**：写前 [modules/core/collaboration/contracts/clarify.md](clarify.md)；写后提问 [modules/core/collaboration/contracts/grilling.md](grilling.md)；受众质检 [modules/core/writing/contracts/audience.md](../../writing/contracts/audience.md)。  
 > **主线口令**：`澄清 → 生成 → 烤干`。
 
 **最后更新**: 2026-10-23
 
-**适用**：[protocols/routing/skills.md](../routing/skills.md) 所列语义族；轻流程不绑。
-**生成步**：生成并写入前须读 [protocols/quality/simplify.md](../quality/simplify.md)（或已缓存等价要点），按其 A/B/C 落笔。用户明示「跳过精简 / 草稿优先 / 先堆素材再精简」等，仅对本轮/当前对象豁免。原则只在该契约维护。
+**适用**：[skills/routing.md](../../../../skills/routing.md) 所列语义族；轻流程不绑。
+**生成步**：生成并写入前须读 [modules/core/writing/contracts/simplify.md](../../writing/contracts/simplify.md)（或已缓存等价要点），按其 A/B/C 落笔。用户明示「跳过精简 / 草稿优先 / 先堆素材再精简」等，仅对本轮/当前对象豁免。原则只在该契约维护。
 
 ---
 
@@ -68,7 +68,7 @@ stateDiagram-v2
 | `intent_confirmed` | 写前 `C` 已过 |
 | `draft` | 初稿已写入目标容器 |
 | `grilling` | 写后自动烤干中 |
-| `simplify_pass` | 修订后按 [protocols/quality/simplify.md](../quality/simplify.md) 改善本轮改动行 |
+| `simplify_pass` | 修订后按 [modules/core/writing/contracts/simplify.md](../../writing/contracts/simplify.md) 改善本轮改动行 |
 | `grilled` | 已收敛（或合法跳过烤干），待写后动作 |
 | `paused` | docs 语义族暂停；保留暂停前状态与模式，不表示确认完成 |
 | `revised` / `reopened` / `confirmed` | 修订中 / 须回澄清 / 写后已确认 |
@@ -97,7 +97,7 @@ stateDiagram-v2
 1. 已通过写前意图澄清并完成写入（或技能允许的 dry-run 预览）
 2. 已按本地**写后默认表**进入烤干（或合法跳过）
 3. 烤干已收敛，或语义问题经用户确认修订后（含 simplify 遍）再次收敛
-4. 烤干中须按技能本地 audience 通过 [受众质检](../quality/audience.md) **A/B/C/E**；全过静默，有违例先举证；未过不得进入 `grilled`
+4. 烤干中须按技能本地 audience 通过 [受众质检](../../writing/contracts/audience.md) **A/B/C/E**；全过静默，有违例先举证；未过不得进入 `grilled`
 5. 用户在「当前阶段：烤干」下给出写后 `C`
 
 烤干收敛后仍有未执行动作，按 [开放代办契约](todo.md) 保存；纯问答不记代办。
@@ -121,7 +121,7 @@ stateDiagram-v2
 
 | 项 | 规则 |
 | --- | --- |
-| 做什么 | 按 [protocols/quality/simplify.md](../quality/simplify.md) A/B/C，只改善**本轮修订触及的行 / hunk** |
+| 做什么 | 按 [modules/core/writing/contracts/simplify.md](../../writing/contracts/simplify.md) A/B/C，只改善**本轮修订触及的行 / hunk** |
 | 不做什么 | **不**另开完整 `/docs-simplify` 技能环（无嵌套写前 `C` / 第二套 `C/M/G/S/F`） |
 | 空 diff | 修订无实质 diff，或仅空白/标点 → 立即结束本遍，回烤干 |
 | 豁免 | 用户明示「跳过精简 / 草稿优先」等 → 跳过本遍 |
@@ -192,7 +192,7 @@ stateDiagram-v2
 
 本地 `gates.md` / `workflow.md` **只保留**：
 
-1. 链到本文 + [protocols/cycle/clarify.md](clarify.md) + [protocols/cycle/grilling.md](grilling.md)（不复制全文）
+1. 链到本文 + [modules/core/collaboration/contracts/clarify.md](clarify.md) + [modules/core/collaboration/contracts/grilling.md](grilling.md)（不复制全文）
 2. 对象定义（段 vs 单元）与产物路径
 3. **写后默认表**（建议只写在 `workflow.md`）
 4. 技能追加澄清字段、语义问题清单、高风险场景、失败停顿/原子性
