@@ -29,7 +29,7 @@
 #   --agents=LIST              要安装的 Agent，/ 或 , 分隔（components 含 agent 时；缺省交互询问，默认 cursor）
 #   --agent-scope=home|project Agent 安装位置（默认 home=$HOME；project 需 --doc-target 以推导工程根）
 #
-# 配置项（GIT_REPO_URL/GIT_REF）：agent/scripts/lib/docsconfig.sh（经 docs-core.sh 聚合）
+# 配置项（GIT_REPO_URL/GIT_REF）：foundation lib/docsconfig.sh（经 docs-core.sh 聚合）
 #
 set -euo pipefail
 
@@ -41,9 +41,14 @@ _BOOTSTRAP_SCRIPT_DIR=''
 if [[ -n "${BASH_SOURCE[0]:-}" && "${BASH_SOURCE[0]}" != '-' ]]; then
   _BOOTSTRAP_SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)" || true
 fi
-if [[ -n "$_BOOTSTRAP_SCRIPT_DIR" && -f "${_BOOTSTRAP_SCRIPT_DIR}/agent/scripts/docs-core.sh" ]]; then
-  # shellcheck source=/dev/null
-  source "${_BOOTSTRAP_SCRIPT_DIR}/agent/scripts/docs-core.sh"
+if [[ -n "$_BOOTSTRAP_SCRIPT_DIR" ]]; then
+  if [[ -f "${_BOOTSTRAP_SCRIPT_DIR}/agent/modules/core/foundation/scripts/docs-core.sh" ]]; then
+    # shellcheck source=/dev/null
+    source "${_BOOTSTRAP_SCRIPT_DIR}/agent/modules/core/foundation/scripts/docs-core.sh"
+  elif [[ -f "${_BOOTSTRAP_SCRIPT_DIR}/agent/scripts/docs-core.sh" ]]; then
+    # shellcheck source=/dev/null
+    source "${_BOOTSTRAP_SCRIPT_DIR}/agent/scripts/docs-core.sh"
+  fi
 fi
 if [[ -n "$_BOOTSTRAP_SCRIPT_DIR" && -f "${_BOOTSTRAP_SCRIPT_DIR}/agent/skills/agent-install/scripts/agent-config.sh" ]]; then
   # shellcheck source=/dev/null
@@ -182,12 +187,23 @@ bs_cleanup() {
   fi
 }
 
+bs_docs_core_path() {
+  local root="${1:?}"
+  if [[ -f "$root/agent/modules/core/foundation/scripts/docs-core.sh" ]]; then
+    printf '%s\n' "$root/agent/modules/core/foundation/scripts/docs-core.sh"
+  elif [[ -f "$root/agent/scripts/docs-core.sh" ]]; then
+    printf '%s\n' "$root/agent/scripts/docs-core.sh"
+  else
+    return 1
+  fi
+}
+
 # knowledge-links 的元库来源须留在 WORK_SPACE 内，不能指向退出即删的临时树。
 bs_retain_docs_source() {
   local workspace="$BS_WORKSPACE" destination
   if [[ -z "$workspace" ]]; then
     workspace="$(
-      source "$BS_CLONE_DIR/agent/scripts/docs-core.sh"
+      source "$(bs_docs_core_path "$BS_CLONE_DIR")"
       rd='' dd='' ar='' kt='' ad='' root='' dir=''
       cfg="$(dirname "$BS_DOC_TARGET")/.docsconfig"
       if [[ -f "$cfg" ]]; then
@@ -198,7 +214,7 @@ bs_retain_docs_source() {
     )" || error '无法确定知识库 WORK_SPACE，请先 /agent-install 或指定 --meta'
   fi
   workspace="$(
-    source "$BS_CLONE_DIR/agent/scripts/docs-core.sh"
+    source "$(bs_docs_core_path "$BS_CLONE_DIR")"
     abs_path "${workspace/#\~/$HOME}"
   )"
   destination="${workspace%/}/ai-knowledge"
@@ -630,7 +646,8 @@ bs_main() {
 
   local docs_install="${BS_CLONE_DIR}/agent/skills/docs-install/scripts/docs-install.sh"
   local agent_install="${BS_CLONE_DIR}/agent/skills/agent-install/scripts/agent-install.sh"
-  local shared_config="${BS_CLONE_DIR}/agent/scripts/docs-core.sh"
+  local shared_config
+  shared_config="$(bs_docs_core_path "$BS_CLONE_DIR" 2>/dev/null)" || shared_config=""
 
   if bs_want_docs; then
     [[ -f "$docs_install" ]] || error "仓库中未找到 agent/skills/docs-install/scripts/docs-install.sh"
@@ -638,14 +655,14 @@ bs_main() {
   if bs_want_agent; then
     [[ -f "$agent_install" ]] || error "仓库中未找到 agent/skills/agent-install/scripts/agent-install.sh"
   fi
-  [[ -f "$shared_config" ]] || error "仓库中未找到 agent/scripts/docs-core.sh"
+  [[ -n "$shared_config" && -f "$shared_config" ]] || error "仓库中未找到 docs-core.sh（foundation 或 scripts）"
 
   # 克隆后统一加载 SSOT（若预载阶段已 source，此处因 _AGENT_SHARED_DOCS_CONFIG_LOADED 短路）
   # shellcheck disable=SC1090
   source "$shared_config"
 
   log ''
-  info "已加载共享配置（agent/scripts/docs-core.sh）"
+  info "已加载共享配置（${shared_config#"$BS_CLONE_DIR"/}）"
 
   # docs-install 依赖 Agent 安装树及其 WORK_SPACE；单选 docs 不补装 Agent。
   if bs_want_agent; then
@@ -655,8 +672,200 @@ bs_main() {
     bs_run_docs_install "$docs_install"
   fi
 
+  # 现有装载之后才预览。默认不跑，避免改变原有引导用例。
+  if [[ "${BOOTSTRAP_PREVIEW_PROFILES:-}" == 1 ]]; then
+    bs_preview_profiles "${BOOTSTRAP_PROFILE_CATALOG:-$BS_CLONE_DIR}"
+  fi
+
   log ''
   info '完成：bootstrap'
 }
 
-bs_main "$@"
+# 引导只求解清单，不把七种组合复制进预览 HOME。最小组合同样只求解。
+bs_distribution_src() {
+  local here="${_BOOTSTRAP_SCRIPT_DIR:-}"
+  if [[ -z "$here" ]]; then
+    here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+  fi
+  printf '%s\n' "${here}/agent/modules/platform/distribution/src"
+}
+
+bs_profile_root() {
+  case "$1" in
+    minimal) printf '%s\n' core/foundation ;;
+    engineering) printf '%s\n' core/engineering ;;
+    knowledge) printf '%s\n' knowledge/instance ;;
+    ontology) printf '%s\n' knowledge/ontology/engine ;;
+    sdx) printf '%s\n' sdx ;;
+    development) printf '%s\n' core/development ;;
+    full) printf '%s\n' full ;;
+    *) error "未知安装组合: $1" ;;
+  esac
+}
+
+bs_profile_closure() {
+  local catalog="${1:?}" root="${2:?}" src
+  src="$(bs_distribution_src)"
+  PYTHONDONTWRITEBYTECODE=1 python3 - "$src" "$catalog" "$root" <<'PY'
+import sys
+
+sys.path.insert(0, sys.argv[1])
+from packages import resolve_packages
+
+order = resolve_packages([sys.argv[3]], sys.argv[2])
+sys.stdout.write(",".join(order))
+PY
+}
+
+bs_preview_profiles() {
+  local catalog="${1:?}" profile root home closure
+  local -a profiles=(minimal engineering knowledge ontology sdx development full)
+  for profile in "${profiles[@]}"; do
+    root="$(bs_profile_root "$profile")"
+    if [[ -n "${BOOTSTRAP_PREVIEW_HOME_ROOT:-}" ]]; then
+      home="${BOOTSTRAP_PREVIEW_HOME_ROOT%/}/$profile"
+      mkdir -p "$home"
+    else
+      home="$(mktemp -d "${TMPDIR:-/tmp}/bootstrap-preview.XXXXXX")"
+    fi
+    # 预览进程的 HOME 是空目录。求解不向该目录或安装目标写包。
+    closure="$(HOME="$home" bs_profile_closure "$catalog" "$root")"
+    if [[ -n "$(find "$home" -mindepth 1 -print -quit)" ]]; then
+      printf '预览写入了安装目标: %s\n' "$profile" >&2
+      return 1
+    fi
+    printf 'profile=%s\nclosure=%s\npreview_home_empty=%s\n' "$profile" "$closure" "$profile"
+    if [[ -z "${BOOTSTRAP_PREVIEW_HOME_ROOT:-}" ]]; then
+      rm -rf "$home"
+    fi
+  done
+}
+
+bs_sha256_file() {
+  python3 -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$1"
+}
+
+bs_switch_restore() {
+  local target="$1" backup="$2" rel
+  if [[ -f "$backup/created.txt" ]]; then
+    while IFS= read -r rel; do
+      [[ -n "$rel" ]] || continue
+      rm -f "$target/$rel"
+    done <"$backup/created.txt"
+  fi
+  if [[ -f "$backup/existed.txt" ]]; then
+    while IFS= read -r rel; do
+      [[ -n "$rel" ]] || continue
+      mkdir -p "$(dirname "$target/$rel")"
+      cp "$backup/files/$rel" "$target/$rel"
+    done <"$backup/existed.txt"
+  fi
+  if [[ -f "$backup/lock.bytes" ]]; then
+    cp "$backup/lock.bytes" "$target/manifest.lock"
+  elif [[ -f "$backup/lock.created" ]]; then
+    rm -f "$target/manifest.lock"
+  fi
+}
+
+# 摘要不一致时不写目标。校验失败时恢复原锁和本次已写的包。
+bs_switch_packages() {
+  local target="${1:?}" payload="${2:?}"
+  local order_file="$payload/order" rel='' expected='' actual='' backup failed=0
+  [[ -f "$order_file" ]] || error "缺少安装顺序"
+  while IFS=$'\t' read -r rel expected || [[ -n "$rel" ]]; do
+    [[ -n "$rel" ]] || continue
+    [[ -f "$payload/files/$rel" ]] || error "缺少资源包: $rel"
+    actual="$(bs_sha256_file "$payload/files/$rel")"
+    if [[ "$actual" != "$expected" ]]; then
+      printf '摘要异常: %s\n' "$rel" >&2
+      return 1
+    fi
+  done <"$order_file"
+
+  backup="$(mktemp -d "${TMPDIR:-/tmp}/bootstrap-switch.XXXXXX")"
+  : >"$backup/created.txt"
+  : >"$backup/existed.txt"
+  mkdir -p "$backup/files"
+  if [[ -f "$target/manifest.lock" ]]; then
+    cp "$target/manifest.lock" "$backup/lock.bytes"
+  else
+    : >"$backup/lock.created"
+  fi
+  while IFS=$'\t' read -r rel expected || [[ -n "$rel" ]]; do
+    [[ -n "$rel" ]] || continue
+    if [[ -f "$target/$rel" ]]; then
+      mkdir -p "$backup/files/$(dirname "$rel")"
+      cp "$target/$rel" "$backup/files/$rel"
+      printf '%s\n' "$rel" >>"$backup/existed.txt"
+    else
+      printf '%s\n' "$rel" >>"$backup/created.txt"
+    fi
+    mkdir -p "$(dirname "$target/$rel")"
+    cp "$payload/files/$rel" "$target/$rel"
+  done <"$order_file"
+  if [[ -f "$payload/manifest.lock" ]]; then
+    cp "$payload/manifest.lock" "$target/manifest.lock"
+  fi
+
+  if [[ "${BOOTSTRAP_INSTALL_INJECT:-}" == verify ]]; then
+    bs_switch_restore "$target" "$backup"
+    rm -rf "$backup"
+    printf '安装校验失败\n' >&2
+    return 1
+  fi
+  while IFS=$'\t' read -r rel expected || [[ -n "$rel" ]]; do
+    [[ -n "$rel" ]] || continue
+    actual="$(bs_sha256_file "$target/$rel")"
+    if [[ "$actual" != "$expected" ]]; then
+      failed=1
+      break
+    fi
+  done <"$order_file"
+  if ((failed != 0)); then
+    bs_switch_restore "$target" "$backup"
+    rm -rf "$backup"
+    printf '安装校验失败\n' >&2
+    return 1
+  fi
+  rm -rf "$backup"
+}
+
+# 发布计划失败时不切换安装目标。成功时只打印计划，不在这里写目标。
+bs_apply_release_plan() {
+  local previous="${1:?}" packages="${2:?}" target="${3:?}" src status
+  src="$(bs_distribution_src)"
+  set +e
+  PYTHONDONTWRITEBYTECODE=1 python3 - "$src" "$previous" "$packages" <<'PY' >&2
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, sys.argv[1])
+from release import release_plan
+
+previous = json.loads(Path(sys.argv[2]).read_text(encoding="utf-8"))
+packages = json.loads(Path(sys.argv[3]).read_text(encoding="utf-8"))
+given = packages.get("bytes") or {}
+if isinstance(given, dict):
+    packages["bytes"] = {
+        name: value.encode("utf-8") if isinstance(value, str) else value
+        for name, value in given.items()
+    }
+try:
+    plan = release_plan(previous, packages)
+except ValueError as exc:
+    print(str(exc), file=sys.stderr)
+    raise SystemExit(1)
+sys.stderr.write(json.dumps(plan, ensure_ascii=False) + "\n")
+PY
+  status=$?
+  set -e
+  if ((status != 0)); then
+    return "$status"
+  fi
+  # target 保留给调用方；摘要错误已经在上面返回，这里不写安装目标。
+  [[ -d "$target" ]] || return 1
+  return 0
+}
+
+[[ "${BOOTSTRAP_SOURCE_ONLY:-}" == 1 ]] || bs_main "$@"

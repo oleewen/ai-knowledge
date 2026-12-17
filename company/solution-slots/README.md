@@ -11,7 +11,7 @@ title: solution-slots（解决方案联邦槽位根）
 |--------|------|
 | 本层索引 | [README.md](README.md) |
 | 建联清单 | [../knowledge-links.yaml](../knowledge-links.yaml) |
-| 布局契约 | [../../agent/layouts/knowledge/tree.md](../../agent/layouts/knowledge/tree.md) |
+| 布局契约 | [../../agent/modules/knowledge/instance/contracts/storage.md](../../agent/modules/knowledge/instance/contracts/storage.md) |
 
 ## 约定
 

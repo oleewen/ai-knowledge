@@ -22,7 +22,7 @@
 | 应用知识库 | [application/INDEX-GUIDE.md](application/INDEX-GUIDE.md) · [application/README.md](application/README.md) | API、TBL、MW、CMP 与阶段材料 |
 | Agent 资源 | [agent/README.md](agent/README.md) · [Skill 清单](agent/skills/README.md) | 语义、布局、协议、规则、技能、脚本与规格 |
 | 安装编排 | [bootstrap.sh](bootstrap.sh) | 先安装 Agent，再初始化知识库 |
-| 共享脚本与回归 | [agent/scripts/README.md](agent/scripts/README.md) | 配置、联邦、校验与测试入口 |
+| 共享脚本与回归 | [agent/README.md](agent/README.md#运行入口) | foundation / tooling / 测试入口 |
 | 未闭合事项 | [TODO-LIST.md](TODO-LIST.md) | 烤干待办 |
 
 ### 1.2 元信息
@@ -88,12 +88,12 @@
 
 | 目录 | 职责 |
 | --- | --- |
-| [agent/semantics/](agent/semantics/README.md) | 治理、实体关系、OKF、联邦与统一校验语义 |
-| [agent/layouts/](agent/layouts/README.md) | 知识树、技能树、Markdown、入口文件与路径布局 |
-| [agent/protocols/](agent/protocols/README.md) | 路由、澄清、推进、烤干、质量与交付协议 |
-| [agent/rules/](agent/rules/CONVENTIONS.md) | 通用与目标工程规则 |
+| [agent/modules/knowledge/](agent/modules/knowledge/README.md) | 治理、实体关系、OKF、联邦与统一校验语义 |
+| [agent/modules/core/writing/](agent/modules/core/writing/contracts/README.md) | 知识树、技能树、Markdown、入口文件与路径布局 |
+| [agent/modules/core/collaboration/](agent/modules/core/collaboration/contracts/README.md) | 路由、澄清、推进、烤干、质量与交付协议 |
+| [agent/modules/](agent/modules/core/engineering/contracts/CONVENTIONS.md) | 通用与目标工程规则 |
 | [agent/skills/](agent/skills/README.md) | Skill 工作流、门禁、脚本与测试 |
-| [agent/scripts/](agent/scripts/README.md) | 共享库、工具与回归入口 |
+| [agent/README.md · 运行入口](agent/README.md#运行入口) | foundation、tooling 与回归入口 |
 
 以下入口用于维护知识库，不替代各层 `knowledge/**` 的事实源。
 
@@ -101,12 +101,12 @@
 | --- | --- |
 | 知识构建 | [docs-build](agent/skills/docs-build/SKILL.md) · [docs-extract](agent/skills/docs-extract/SKILL.md) · [docs-distill](agent/skills/docs-distill/SKILL.md) · [docs-archive](agent/skills/docs-archive/SKILL.md) · [docs-tag](agent/skills/docs-tag/SKILL.md) |
 | 知识维护 | [docs-revise](agent/skills/docs-revise/SKILL.md) · [docs-merge](agent/skills/docs-merge/SKILL.md) · [docs-simplify](agent/skills/docs-simplify/SKILL.md) |
-| 索引与校验 | [docs-indexing](agent/skills/docs-indexing/SKILL.md) · [docs-ontology](agent/skills/docs-ontology/SKILL.md) · [统一知识校验](agent/scripts/tools/validate-knowledge.sh) |
+| 索引与校验 | [docs-indexing](agent/skills/docs-indexing/SKILL.md) · [docs-ontology](agent/skills/docs-ontology/SKILL.md) · [统一知识校验](agent/dev/tooling/tools/validate-knowledge.sh) |
 | 安装与发布 | [agent-install](agent/skills/agent-install/SKILL.md) · [docs-install](agent/skills/docs-install/SKILL.md) · [docs-publish](agent/skills/docs-publish/SKILL.md) |
 | 联邦与升级 | [docs-link](agent/skills/docs-link/SKILL.md) · [docs-upgrade](agent/skills/docs-upgrade/SKILL.md) |
 | 需求交付 | [SDX 技能清单](agent/skills/README.md#当前可用技能) |
 
-知识正文写入统一执行 [写入即事实与冲突门禁](agent/protocols/quality/write-as-fact.md)。`C` 只授权写入范围，不授权绕过事实冲突。
+知识正文写入统一执行 [写入即事实与冲突门禁](agent/modules/knowledge/authoring/contracts/write-as-fact.md)。`C` 只授权写入范围，不授权绕过事实冲突。
 
 ---
 
@@ -125,10 +125,10 @@
 
 | 检查 | 入口 |
 | --- | --- |
-| 本地链接 | [validate-link-reachable.sh](agent/scripts/tools/validate-link-reachable.sh) |
-| 统一知识校验 | [validate-knowledge.sh](agent/scripts/tools/validate-knowledge.sh) |
+| 本地链接 | [validate-link-reachable.sh](agent/dev/tooling/tools/validate-link-reachable.sh) |
+| 统一知识校验 | [validate-knowledge.sh](agent/dev/tooling/tools/validate-knowledge.sh) |
 | 知识索引与查询 | [docs-ontology](agent/skills/docs-ontology/SKILL.md) |
-| 测试聚合 | [tests/run.sh](agent/scripts/tests/run.sh) |
+| 测试聚合 | [dev/testing/run.sh](agent/dev/testing/run.sh) |
 | 索引锚点 | [indexing_log.py](agent/skills/docs-indexing/scripts/indexing_log.py) |
 
 ---

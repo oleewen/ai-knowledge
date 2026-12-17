@@ -20,4 +20,4 @@ title: 应用知识库
 
 关系特例仍按既有契约处理：系统侧 `SYS.implements_to`→SLN、`SYS.maps_to`→PD 固定纯 ID，不能推广为应用引用 SYS 的限制；指向下层的关系保持纯 ID。
 
-链与字段见 [业务](../../agent/semantics/schema/perspective-meta.md#业务视角)、[产品](../../agent/semantics/schema/perspective-meta.md#产品视角)、[应用](../../agent/semantics/schema/perspective-meta.md#应用视角)、[数据](../../agent/semantics/schema/perspective-meta.md#数据视角)、[技术](../../agent/semantics/schema/perspective-meta.md#技术视角)。
+链与字段见 [业务](../../agent/modules/knowledge/instance/contracts/perspective-meta.md#业务视角)、[产品](../../agent/modules/knowledge/instance/contracts/perspective-meta.md#产品视角)、[应用](../../agent/modules/knowledge/instance/contracts/perspective-meta.md#应用视角)、[数据](../../agent/modules/knowledge/instance/contracts/perspective-meta.md#数据视角)、[技术](../../agent/modules/knowledge/instance/contracts/perspective-meta.md#技术视角)。

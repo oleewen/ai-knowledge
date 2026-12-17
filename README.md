@@ -4,7 +4,7 @@
 
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
 [![Maintenance](https://img.shields.io/badge/Maintained%3F-yes-green.svg)](https://github.com/oleewen/ai-knowledge/graphs/commit-activity)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](agent/semantics/governance/governance.md)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](agent/modules/knowledge/ontology/model/contracts/governance.md)
 
 本仓提供四层知识库模板、Agent 协作资源及 Bash/Python 工具，用于在目标工程建立 SDD 协作环境。Agent 契约见 [AGENTS.md](AGENTS.md)；知识地图 [INDEX-GUIDE.md](INDEX-GUIDE.md)；快速开始见 [quick-start.md](quick-start.md)。
 
@@ -38,7 +38,7 @@ Agent = LLM + Harness。平台给模型与工具，**工程知识**须由团队�
 - **联邦**：parent 仅 `application → system → solution → company`；每个下级最多一个直接父级。公司不直管系统。
 - **闭环**：knowledge ← 归档。阶段目录：公司 `domains/`；解决方案 `solutions/`；系统/应用 `analysis/` → `features/` → `requirements/`。
 
-元模型入口：[company/DESIGN.md](company/DESIGN.md) · [solution/DESIGN.md](solution/DESIGN.md) · [system/DESIGN.md](system/DESIGN.md) · [application/DESIGN.md](application/DESIGN.md)；语义 SSOT：[semantics/governance/governance.md](agent/semantics/governance/governance.md)。
+元模型入口：[company/DESIGN.md](company/DESIGN.md) · [solution/DESIGN.md](solution/DESIGN.md) · [system/DESIGN.md](system/DESIGN.md) · [application/DESIGN.md](application/DESIGN.md)；语义 SSOT：[modules/knowledge/ontology/model/contracts/governance.md](agent/modules/knowledge/ontology/model/contracts/governance.md)。
 
 ---
 
@@ -98,12 +98,12 @@ curl -sL "https://raw.githubusercontent.com/oleewen/ai-knowledge/main/bootstrap.
 ├── solution/             # knowledge/、solutions/、adr/、system-slots/
 ├── system/               # knowledge/、analysis/、features/、requirements/、adr/、application-slots/
 ├── application/          # knowledge/、analysis/、features/、requirements/、adr/
-├── agent/                # semantics/、layouts/、protocols/、rules/、skills/、scripts/、specs/
+├── agent/                # modules/、skills/、dev/、scripts/（scripts 待 P11-D）
 ├── .superpowers/         # 本地规格、计划、执行证据；Git 全局忽略
 └── .docsconfig           # 当前 DOC_DIR=company · KNOWLEDGE_TYPE=meta
 ```
 
-四层的 overview 均位于 `knowledge/overview/`。会话材料统一位于工程根 `.superpowers/`，目录外不得引用其中具体文件；路径和迁移见 [会话材料契约](agent/layouts/documents/session-path.md)。`.docsconfig` 已被 Git 跟踪；配置约定见 [INDEX-GUIDE.md §1.2](INDEX-GUIDE.md#12-元信息)。
+四层的 overview 均位于 `knowledge/overview/`。会话材料统一位于工程根 `.superpowers/`，目录外不得引用其中具体文件；路径和迁移见 [会话材料契约](agent/modules/core/collaboration/contracts/documents/session-path.md)。`.docsconfig` 已被 Git 跟踪；配置约定见 [INDEX-GUIDE.md §1.2](INDEX-GUIDE.md#12-元信息)。
 
 ---
 
@@ -144,9 +144,9 @@ flowchart TD
 | 知识地图 / 快速开始 | [INDEX-GUIDE.md](INDEX-GUIDE.md) · [quick-start.md](quick-start.md) |
 | Agent 契约与查阅顺序 | [AGENTS.md](AGENTS.md) |
 | 四层设计入口 | [company/DESIGN.md](company/DESIGN.md) · [solution/DESIGN.md](solution/DESIGN.md) · [system/DESIGN.md](system/DESIGN.md) · [application/DESIGN.md](application/DESIGN.md) |
-| 四层语义 SSOT | [semantics/governance/governance.md](agent/semantics/governance/governance.md) |
+| 四层语义 SSOT | [modules/knowledge/ontology/model/contracts/governance.md](agent/modules/knowledge/ontology/model/contracts/governance.md) |
 | 初始化脚本 | [bootstrap.sh](bootstrap.sh)、[agent/skills/docs-install/SKILL.md](agent/skills/docs-install/SKILL.md)、[agent/skills/agent-install/SKILL.md](agent/skills/agent-install/SKILL.md) |
-| 共享推进契约 | [agent/protocols/](agent/protocols/README.md) · [agent/layouts/](agent/layouts/README.md) |
+| 共享推进契约 | [collaboration](agent/modules/core/collaboration/contracts/README.md) · [writing](agent/modules/core/writing/contracts/README.md) |
 | 根索引完成基线 | [INDEX-GUIDE.md §6.3](INDEX-GUIDE.md#63-维护规则)（文内时间锚点） |
 | Skill 清单 | [agent/skills/README.md](agent/skills/README.md) |
 
@@ -156,7 +156,7 @@ flowchart TD
 
 1. [INDEX-GUIDE.md](INDEX-GUIDE.md) — 路径地图  
 2. [application/DESIGN.md](application/DESIGN.md)（或 company/solution/system 同名）— 层设计入口  
-3. [semantics/governance/governance.md](agent/semantics/governance/governance.md) — 四层语义、首次定义与贡献门禁  
+3. [modules/knowledge/ontology/model/contracts/governance.md](agent/modules/knowledge/ontology/model/contracts/governance.md) — 四层语义、首次定义与贡献门禁  
 4. [AGENTS.md](AGENTS.md) — 仓库级禁止项与查阅顺序  
 
 **许可**：Apache-2.0（根目录暂无 `LICENSE` 文件；badge 链 OSI 条文）。

@@ -6,7 +6,7 @@ title: 技术架构
 
 [返回 · 解决方案知识库](../README.md)
 
-**本层 SSOT**：TS（`implements_to` 公司 TPL）。下层不建实体文件。跨层不回写 MW（由 MW.`implements_to` 单侧）。企业标准只引用公司 technical。章节文件位于 `chapters/`。字段 [technical-meta.md](../../../agent/semantics/schema/perspective-meta.md#技术视角)。
+**本层 SSOT**：TS（`implements_to` 公司 TPL）。下层不建实体文件。跨层不回写 MW（由 MW.`implements_to` 单侧）。企业标准只引用公司 technical。章节文件位于 `chapters/`。字段 [technical-meta.md](../../../agent/modules/knowledge/instance/contracts/perspective-meta.md#技术视角)。
 
 目录与阅读顺序见本页。
 

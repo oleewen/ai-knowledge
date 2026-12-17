@@ -6,7 +6,7 @@ title: 产品架构
 
 [返回 · 解决方案知识库](../README.md)
 
-**本层 SSOT**：PL、PD、BP、BSP。下层不建实体文件。跨层回写不登记（PM 等由系统侧 `implements_to` 单侧指向上层）；`PD.uses_to` SYS 除外。企业标准只引用公司 product。章节文件位于 `chapters/`。字段 [product-meta.md](../../../agent/semantics/schema/perspective-meta.md#产品视角)。
+**本层 SSOT**：PL、PD、BP、BSP。下层不建实体文件。跨层回写不登记（PM 等由系统侧 `implements_to` 单侧指向上层）；`PD.uses_to` SYS 除外。企业标准只引用公司 product。章节文件位于 `chapters/`。字段 [product-meta.md](../../../agent/modules/knowledge/instance/contracts/perspective-meta.md#产品视角)。
 
 目录与阅读顺序见本页。
 
