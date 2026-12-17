@@ -80,6 +80,7 @@ install_application_full_to_docs() {
     rel="${rel#./}"
     [[ -z "$rel" ]] && continue
     [[ "$rel" != knowledge-links.yaml ]] || continue
+    case "$rel" in .agents|.codex|.cursor|.claude|.trae|.kiro|.workbuddy) continue ;; esac
     # 仅排除 application/ 根部多版本 README（子目录 README.md 须照常同步）
     # 根级 DESIGN.md 随源树整文件覆盖同步（DESIGN = 层设计入口模板）
     [[ "$rel" == 'README.md' || "$rel" == 'README-s.md' || "$rel" == 'README-c.md' ]] && continue
@@ -153,6 +154,7 @@ install_org_template_to_docs() {
     rel="${rel#./}"
     [[ -z "$rel" ]] && continue
     [[ "$rel" != knowledge-links.yaml ]] || continue
+    case "$rel" in .agents|.codex|.cursor|.claude|.trae|.kiro|.workbuddy) continue ;; esac
     src_f="$src_root/$rel"
     dst_f="$dst_root/$rel"
     io_copy_file "$src_f" "$dst_f"

@@ -95,6 +95,9 @@ BS_AGENTS=''          # --agents（规范化后逗号分隔）
 BS_AGENT_SCOPE='home' # --agent-scope: home | project
 BS_AGENT_TARGET=''
 BS_WORKSPACE=''
+BS_PACKAGES=''
+BS_PACKAGES_FILE=''
+BS_BOOTSTRAP_PREVIEW=0
 
 bs_want_docs() {
   case "$BS_COMPONENTS" in
@@ -262,6 +265,9 @@ EOF
   --workspace PATH           Agent 配置使用的工作区目录
                              home    → 默认 $HOME/workspaces
                              project → 默认 dirname(--doc-target) 的父目录
+  --packages LIST            Agent 包选择（逗号分隔）；传递给 agent-install
+  --packages-file PATH       固定 Agent 预览计划；传递给 agent-install 执行
+  --preview                  只预览 Agent 安装，不写入
   -h, --help                 显示此帮助
 
 环境变量
@@ -381,6 +387,30 @@ bs_parse_args() {
         shift
         bs_require_value "--workspace" "${1:-}"
         BS_WORKSPACE="$1"
+        shift
+        ;;
+      --packages=*)
+        BS_PACKAGES="${1#*=}"
+        shift
+        ;;
+      --packages)
+        shift
+        bs_require_value "--packages" "${1:-}"
+        BS_PACKAGES="$1"
+        shift
+        ;;
+      --packages-file=*)
+        BS_PACKAGES_FILE="${1#*=}"
+        shift
+        ;;
+      --packages-file)
+        shift
+        bs_require_value "--packages-file" "${1:-}"
+        BS_PACKAGES_FILE="$1"
+        shift
+        ;;
+      --preview)
+        BS_BOOTSTRAP_PREVIEW=1
         shift
         ;;
       -h|--help)
@@ -514,7 +544,7 @@ bs_confirm_plan() {
   log '=========================================='
   log '即将执行以下操作：'
   if bs_want_agent; then
-    log "  ${step}. agent-install --agents=${BS_AGENTS} --target ${BS_AGENT_TARGET} --workspace ${BS_WORKSPACE}"
+    log "  ${step}. agent-install --agents=${BS_AGENTS} --target ${BS_AGENT_TARGET} --workspace ${BS_WORKSPACE} --packages ${BS_PACKAGES:-<legacy>}"
     step=$((step + 1))
   fi
   if bs_want_docs; then
@@ -589,14 +619,39 @@ bs_run_docs_install() {
   info '>>> 执行 docs-install.sh...'
   # 仅前缀传参，不 export（与 lib/docsconfig §禁止 export 一致）
   "${BASH:-$(command -v bash)}" "$docs_install" --meta "$BS_CLONE_DIR" --target "$BS_DOC_TARGET" \
-    || error "docs-install 执行失败，已中止"
+    || { printf '%s\n' '部分完成：Agent 安装已保留；知识库初始化失败，可重试 docs 阶段' >&2; exit 1; }
+}
+
+bs_verify_existing_ownership() {
+  local store="${BS_AGENT_TARGET:-${HOME:-}}/.agents"
+  local ownership="$store/.agent-install/ownership.json"
+  [[ -f "$ownership" ]] || return 0
+  [[ -n "${BS_PACKAGES:-}" ]] || return 0
+  PYTHONDONTWRITEBYTECODE=1 python3 - "$ownership" "$BS_CLONE_DIR" "$BS_PACKAGES" <<'PY'
+import json, sys
+from pathlib import Path
+ownership, catalog, names = Path(sys.argv[1]), Path(sys.argv[2]), [x.strip() for x in sys.argv[3].split(',') if x.strip()]
+data = json.loads(ownership.read_text(encoding='utf-8'))
+installed = {str(p.get('name')): p for p in data.get('packages', [])}
+if not names or any(name not in installed for name in names):
+    raise SystemExit('既有安装归属与本次包选择不一致')
+PY
 }
 
 bs_run_agent_install() {
   local agent_install="${1:?agent_install}"
+  bs_verify_existing_ownership
   log ''
   info '>>> 执行 agent-install.sh...'
-  "${BASH:-$(command -v bash)}" "$agent_install" --meta "$BS_CLONE_DIR" --agents="$BS_AGENTS" --target "$BS_AGENT_TARGET" --workspace "$BS_WORKSPACE" \
+  local -a args=(--meta "$BS_CLONE_DIR" --agents="$BS_AGENTS" --target "$BS_AGENT_TARGET" --workspace "$BS_WORKSPACE")
+  if [[ -n "${BS_PACKAGES:-}" ]]; then
+    args+=(--packages "$BS_PACKAGES")
+  elif [[ "${BS_BOOTSTRAP_PREVIEW:-0}" == 1 ]]; then
+    info "旧分类未提供包映射；请用 --packages 指定实际包"
+  fi
+  [[ -n "${BS_PACKAGES_FILE:-}" ]] && args+=(--packages-file "$BS_PACKAGES_FILE")
+  [[ "${BS_BOOTSTRAP_PREVIEW:-0}" == 1 ]] && args+=(--dry-run)
+  "${BASH:-$(command -v bash)}" "$agent_install" "${args[@]}" \
     || error "agent-install 执行失败"
 }
 
@@ -606,6 +661,10 @@ bs_main() {
 
   bs_parse_args "$@"
   bs_collect_params
+  if [[ "${BS_BOOTSTRAP_PREVIEW:-0}" == 1 ]]; then
+    # Preview is strictly read-only; do not proceed to docs writes.
+    BS_COMPONENTS='agent'
+  fi
 
   local repo_url ref tmpdir
   repo_url="$(docsconfig_bootstrap_get_repo_url)"
