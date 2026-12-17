@@ -19,6 +19,7 @@ SUITE_REGISTRY=(
   'bootstrap|agent/dev/testing/bootstrap/run.sh|quick'
   'docs-install|cases:agent/skills/docs-install|full'
   'docs-agent|agent/skills/docs-agent/tests/test-validate-guide.sh|full'
+  'docs-agent-assets|agent/skills/docs-agent/tests/test-assets.sh|quick'
   'docs-upgrade|cases:agent/skills/docs-upgrade|full'
   'docs-indexing|agent/skills/docs-indexing/tests/test_run_suite.sh|full'
   'sdx-analysis|agent/skills/sdx-analysis/tests/test_validate_analysis.sh|full'

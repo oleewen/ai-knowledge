@@ -2,12 +2,12 @@
 
 `{...}` 替换；`<!-- optional -->` 可略。路径相对仓库根；落盘时用可点链接。
 分类：`AGENTS.md` 默认属于 **A 类：人类入口文档**，优先保留可见 `# H1`；如保留 frontmatter `title` 造成 `MD025`，须按全局文档分类矩阵判断是否属于必要豁免。
-全局基线：`~/.Codex/AGENTS.md`；本模板只落项目特有内容，全局已定义条目不再抄写。
+全局基线：`~/.Codex/AGENTS.md`；「行为准则 / 任务与验证 / 设计与多智能体」与全局入口同源，全局改动后须同步本模板，其余小节只写项目特有内容。
 
 ```markdown
 # {项目名} AI Agent 指南
 
-> **契约**：角色、约束、必读索引；全局通用基线由 `~/.Codex/AGENTS.md` 生效，本文只写项目特有内容。
+> **契约**：角色、约束、必读索引；全局基线由 `~/.Codex/AGENTS.md` 生效，基线小节与全局入口同源，改动须同步。
 
 **最后更新**: {日期}
 
@@ -70,7 +70,7 @@
 | 速查/树/词典 | `{INDEX}` |
 | 系统知识库 | `{实测 system/README 等}` |
 | 公司知识库 / 企业架构 | `{实测 company/README、company/knowledge/README 等}` |
-| Agent 布局契约 | [agent/modules/knowledge/instance/contracts/storage.md](agent/modules/knowledge/instance/contracts/storage.md) |
+| Agent 布局契约 | `{实测 Agent 布局契约路径}` |
 
 <!-- optional: 项目流程、规范表、Slash 技能表 -->
 
