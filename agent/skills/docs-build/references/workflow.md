@@ -8,7 +8,7 @@
 
 从目标仓读 `.docsconfig`，解析文档根、知识层与 Agent 树；主 `{DOC_DIR}/INDEX-GUIDE.md` 必须存在。元库 `KNOWLEDGE_TYPE=meta` 时以已选定四层目录定目标层；其余不明先澄清。
 
-业务事实输入只基于 `{DOC_DIR}/knowledge/**` 的已归档章节与实体；未归档的 `knowledge/overview/**` 不是已确认事实。`solutions/`、`ideas/`、`analysis/`、`features/`、`requirements/` 等原始资料目录只通过 [docs-extract](../../docs-extract/SKILL.md) 进入 overview，再由 [docs-archive](../../docs-archive/SKILL.md) 归档到 knowledge；docs-build 不直接读取。
+业务事实输入只基于 `{DOC_DIR}/knowledge/**` 的已归档章节与实体；未归档的 `knowledge/overview/**` 不是已确认事实。收到用户明确选择的已归档章节锚点时，可由该章节独立提炼首次实体（首次实体）；已有实体变更须核实依据、裁决冲突并取得授权。未裁决冲突不得写入。构建失败续做时先核对变化范围再重试，不把既有章节当作已完成实体。章节省略某条描述时保留对应实体事实（章节省略），明确撤回与删除须单独裁决并取得删除授权。`solutions/`、`ideas/`、`analysis/`、`features/`、`requirements/` 等原始资料目录只通过 [docs-extract](../../docs-extract/SKILL.md) 进入 overview，再由 [docs-archive](../../docs-archive/SKILL.md) 归档到 knowledge；docs-build 不直接读取。
 
 以下为 **Agent 会话选项**（非实体提取 CLI）；校验器另支持 `--perspectives`：
 
@@ -31,7 +31,7 @@
 6. **归并**：按 [consolidation-spec.md](consolidation-spec.md) 预览并更新层根 INDEX 导航块。
 7. **终检与烤干**：完整模式结构校验 → [quality-checklist.md](quality-checklist.md) + 共享受众；收敛后停等动作。终检后唤起 `/docs-ontology validate`（warn-only）；`conforms=false` 或 `stale` 只告警，不阻断本单元完成。
 
-任一步部分失败：记录实际状态并停推；恢复只限能证明未被后续编辑的本轮差异 — [知识证据](../../../modules/knowledge/instance/contracts/okf.md#来源核对)。
+任一步部分失败：记录实际状态并停推；保留已验收章节和未核验待办；恢复时先重读章节、实体、证据与引用快照，再只处理未完成环节。恢复只限能证明未被后续编辑的本轮差异 — [知识证据](../../../modules/knowledge/instance/contracts/okf.md#来源核对)。
 
 ```bash
 bash "$SKILL_DIR/scripts/validate-extraction.sh" --entities-only --perspectives application
