@@ -95,7 +95,8 @@ class ValidationTests(unittest.TestCase):
             data = json.loads(p.stdout)
         except json.JSONDecodeError:
             self.fail(f'not a JSON report: {p.stdout}\n{p.stderr}')
-        self.assertEqual(p.returncode, int(any(x['status']=='FAIL' for x in data['checks'])), p.stderr)
+        expected = 1 if any(x['status']=='FAIL' for x in data['checks']) else 2 if (data.get('summary',{}).get('UNVERIFIED') or data.get('summary',{}).get('NOT_RUN') or data.get('status') in ('INCOMPLETE','NOT_RUN')) else 0
+        self.assertEqual(p.returncode, expected, p.stderr)
         return data
 
     def has(self, report, domain, status, rule=None):

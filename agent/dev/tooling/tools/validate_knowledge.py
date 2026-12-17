@@ -24,15 +24,36 @@ def main(argv=None):
     parser.add_argument('--move-identity',help='只读预览需要变更归属的 MS/API 完整身份')
     parser.add_argument('--to-owner',help='迁移预览的新 APP 或完整 MS 身份')
     parser.add_argument('--json',action='store_true',help='stdout 仅输出一个 JSON 报告')
+    parser.add_argument('--scenario', choices=('default','federation','install'), default='default', help='验收场景')
+    parser.add_argument('--write', action='store_true', help='已废弃；校验全程只读')
+    parser.add_argument('--build-db', action='store_true', help='已废弃；构建请用 docs-ontology build')
+    parser.add_argument('--generate', action='store_true', help='已废弃；派生请用 docs-ontology generate')
     try:
         args=parser.parse_args(argv)
+        if args.write or args.build_db or args.generate:
+            raise ValueError('校验入口只读；构建用 knowledge_ontology.py build，派生用 generate.py')
         if bool(args.move_identity)!=bool(args.to_owner):
             raise ValueError('--move-identity 与 --to-owner 必须同时给出')
         result=validate(args.repo,args.bundle,args.layer,args.file,args.scope,args.consumer_root,args.move_identity,args.to_owner)
+        result['scenario']=args.scenario
+        result['scope']={'directories':list(args.scope),'files':list(args.file),'consumer_roots':list(args.consumer_root),'partial':bool(args.scope or args.file or args.consumer_root)}
+        result['required_checks'] = ['structure','relations','identity'] if args.scenario == 'default' else ['structure','relations','identity','federation']
+        if args.scenario == 'install':
+            result['required_checks'].append('install')
+        # Keep out-of-scope gaps separate from the current evidence.
+        result.setdefault('out_of_scope_gaps', [])
+        if args.scope or args.file:
+            result['out_of_scope_gaps'].append({'scope': args.scope or args.file, 'covered': False, 'reason': '当前范围外未执行全联邦覆盖'})
     except (ValueError, RuntimeError) as exc:
         report=Report(); report.add('context','FAIL','CLI','context.arguments',str(exc)); result=report.finish()
+    if result.get('status') == 'FAIL' or result.get('summary',{}).get('FAIL'):
+        code = 1
+    elif result.get('status') in ('INCOMPLETE','NOT_RUN') or result.get('summary',{}).get('UNVERIFIED') or result.get('summary',{}).get('NOT_RUN'):
+        code = 2
+    else:
+        code = 0
     print(json.dumps(result,ensure_ascii=False,indent=2) if '--json' in argv else render(result))
-    return 1 if result['summary']['FAIL'] else 0
+    return code
 
 
 if __name__=='__main__':

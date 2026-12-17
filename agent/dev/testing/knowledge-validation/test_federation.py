@@ -123,7 +123,8 @@ class FederationTests(unittest.TestCase):
         data=json.loads(proc.stdout)
         self.assertEqual(data['context']['consumption'][0]['status'],'PASS')
         self.assertEqual(data['context']['migration']['changes'][0]['to_identity'],'APP-B/MS-Q')
-        self.assertEqual(proc.returncode,int(data['summary']['FAIL']>0))
+        expected = 1 if data['summary']['FAIL'] else 2 if data['summary'].get('UNVERIFIED') or data['summary'].get('NOT_RUN') or data.get('status') in ('INCOMPLETE','NOT_RUN') else 0
+        self.assertEqual(proc.returncode, expected)
         self.assertEqual(before,{str(p):p.read_bytes() for p in self.base.rglob('*') if p.is_file()})
 
     def test_verified_legacy_api_and_homonyms_in_new_layout(self):

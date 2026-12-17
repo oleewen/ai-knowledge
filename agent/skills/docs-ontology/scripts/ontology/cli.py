@@ -78,6 +78,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="图谱/校验范围（默认 all）",
     )
     common.add_argument("--no-legacy-compatibility", action="store_true", help="关闭迁移期 legacy id 查询")
+    common.add_argument("--scenario", choices=("default", "federation", "install"), default="default", help="验收场景")
     common.add_argument("--json", action="store_true", help="输出稳定 JSON 对象")
 
     build = argparse.ArgumentParser(add_help=False)
@@ -374,6 +375,8 @@ def _validation_result(
         "database": str(db_path) if db_path is not None else None,
         "graphs": [name for name, _iri in GRAPH_ROWS],
         "scope": _value_scope(config),
+        "scenario": getattr(config, "get", lambda *_: None)("scenario") if isinstance(config, Mapping) else None,
+        "required_checks": ["structure", "relations", "identity", "perspectives", "closure"] if command == "validate" else ["all_perspectives", "closure", "provenance"],
         **_perspective_coverage(command, config if config is not None else {}),
     }
     return make_envelope(
@@ -532,6 +535,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         result = _query_failure(command, _query_args(args, config), "UNVERIFIED", str(exc), config)
     _emit(result, as_json=bool(getattr(args, "json", False)))
     status = result.get("status") if isinstance(result, dict) else getattr(result, "status", None)
+    if command in {"validate", "build"}:
+        if str(status).upper() in {"FAIL", "UNVERIFIED", "NOT_RUN", "INCOMPLETE"}:
+            return 0 if str(status).upper() in {"PASS", "NOT_APPLICABLE", "LAYER_CROSS"} else (1 if str(status).upper() == "FAIL" else 2)
     return exit_code_for_status(status)
 
 

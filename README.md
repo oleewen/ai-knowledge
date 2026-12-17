@@ -99,11 +99,11 @@ curl -sL "https://raw.githubusercontent.com/oleewen/ai-knowledge/main/bootstrap.
 ├── system/               # knowledge/、analysis/、features/、requirements/、adr/、application-slots/
 ├── application/          # knowledge/、analysis/、features/、requirements/、adr/
 ├── agent/                # modules/、skills/、dev/
-├── .superpowers/         # 本地规格、计划、执行证据；Git 全局忽略
+├── .sdd/                 # 按功能组织的本地规格、计划、任务与执行证据
 └── .docsconfig           # 当前 DOC_DIR=company · KNOWLEDGE_TYPE=meta
 ```
 
-四层的 overview 均位于 `knowledge/overview/`。会话材料统一位于工程根 `.superpowers/`，目录外不得引用其中具体文件；路径约定见 [会话材料契约](agent/modules/core/collaboration/contracts/documents/session-path.md)。`.docsconfig` 已被 Git 跟踪；配置约定见 [INDEX-GUIDE.md §1.2](INDEX-GUIDE.md#12-元信息)。
+四层的 overview 均位于 `knowledge/overview/`。会话材料统一位于工程根 `.sdd/`，目录外不得引用其中具体文件；路径约定见 [会话材料契约](agent/modules/core/collaboration/contracts/documents/session-path.md)。`.docsconfig` 已被 Git 跟踪；配置约定见 [INDEX-GUIDE.md §1.2](INDEX-GUIDE.md#12-元信息)。
 
 ---
 
