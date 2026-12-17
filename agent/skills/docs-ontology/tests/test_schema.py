@@ -12,14 +12,14 @@ from pathlib import Path
 TESTS_DIR = Path(__file__).resolve().parent
 SCRIPTS_DIR = TESTS_DIR.parent / "scripts"
 REPO_ROOT = Path(__file__).resolve().parents[4]
-SCHEMA_PATH = REPO_ROOT / "agent/ontology/schema.json"
-META_SCHEMA_PATH = REPO_ROOT / "agent/ontology/schema.schema.json"
-LEGACY_SCHEMA_PATH = REPO_ROOT / "agent/semantics/ontology/schema.json"
+SCHEMA_PATH = REPO_ROOT / "agent/modules/knowledge/ontology/model/schemas/schema.json"
+META_SCHEMA_PATH = REPO_ROOT / "agent/modules/knowledge/ontology/model/schemas/schema.schema.json"
+LEGACY_SCHEMA_PATH = REPO_ROOT / "agent/dev/migrations/ontology-v1/fixtures/schema.json"
 LEGACY_SCHEMA_FILES = (
-    REPO_ROOT / "agent/semantics/governance/glossary.md",
-    REPO_ROOT / "agent/semantics/schema/relations.md",
-    REPO_ROOT / "agent/semantics/governance/governance.md",
-    REPO_ROOT / "agent/semantics/schema/perspective-meta.md",
+    REPO_ROOT / "agent/modules/knowledge/ontology/model/contracts/glossary.md",
+    REPO_ROOT / "agent/modules/knowledge/ontology/model/contracts/relations.md",
+    REPO_ROOT / "agent/modules/knowledge/ontology/model/contracts/governance.md",
+    REPO_ROOT / "agent/modules/knowledge/instance/contracts/perspective-meta.md",
 )
 for path in (str(TESTS_DIR), str(SCRIPTS_DIR)):
     if path not in sys.path:

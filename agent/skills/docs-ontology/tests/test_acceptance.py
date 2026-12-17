@@ -20,8 +20,8 @@ ACCEPTANCE = SKILL_DIR / "references/acceptance.md"
 SKILL = SKILL_DIR / "SKILL.md"
 CLI = SCRIPTS_DIR / "knowledge_ontology.py"
 
-GENERATED_ROOT = REPO_ROOT / "agent/semantics/schema/ontology"
-for path in (str(SCRIPTS_DIR), str(REPO_ROOT / "agent/scripts/tools"), str(TESTS_DIR)):
+GENERATED_ROOT = REPO_ROOT / "agent/modules/knowledge/ontology/model/generated"
+for path in (str(SCRIPTS_DIR), str(REPO_ROOT / "agent/dev/tooling/tools"), str(TESTS_DIR)):
     if path not in sys.path:
         sys.path.insert(0, path)
 
@@ -82,7 +82,10 @@ def _source_guard_state() -> dict[str, str]:
         files.add(REPO_ROOT / relative)
     for layer in ("company", "solution", "system", "application"):
         files.add(REPO_ROOT / layer / "INDEX-GUIDE.md")
-    for generated in (GENERATED_ROOT, REPO_ROOT / "agent/semantics/ontology"):
+    for generated in (
+        GENERATED_ROOT,
+        REPO_ROOT / "agent/modules/knowledge/ontology/model/generated",
+    ):
         if generated.is_dir():
             files.update(path for path in generated.rglob("*") if path.is_file())
     return {
@@ -194,11 +197,12 @@ class AcceptanceMatrixTests(unittest.TestCase):
             skill_root = temp_root / "agent/skills/docs-ontology"
             skill_root.mkdir(parents=True)
             shutil.copytree(SCRIPTS_DIR, skill_root / "scripts")
-            ontology_root = temp_root / "agent/ontology"
-            ontology_root.mkdir(parents=True)
+            schema_root = temp_root / "agent/modules/knowledge/ontology/model/schemas"
+            schema_root.mkdir(parents=True)
+            src_schemas = REPO_ROOT / "agent/modules/knowledge/ontology/model/schemas"
             for name in ("schema.json", "schema.schema.json"):
-                shutil.copy2(REPO_ROOT / "agent/ontology" / name, ontology_root / name)
-            (temp_root / "agent/semantics/schema/ontology").mkdir(parents=True)
+                shutil.copy2(src_schemas / name, schema_root / name)
+            (temp_root / "agent/modules/knowledge/ontology/model/generated").mkdir(parents=True)
 
             result = subprocess.run(
                 [sys.executable, "-B", str(skill_root / "scripts/generate.py"), "--perspective", "data"],
@@ -211,10 +215,10 @@ class AcceptanceMatrixTests(unittest.TestCase):
             self.assertIn("[OK] vocabulary.ttl", result.stdout)
             self.assertIn("[OK] shapes.ttl", result.stdout)
             for relative in (
-                "agent/semantics/schema/ontology/vocabulary.ttl",
-                "agent/semantics/schema/ontology/shapes.ttl",
-                "agent/semantics/ontology/profile.schema.json",
-                "agent/semantics/ontology/capabilities.json",
+                "agent/modules/knowledge/ontology/model/generated/vocabulary.ttl",
+                "agent/modules/knowledge/ontology/model/generated/shapes.ttl",
+                "agent/modules/knowledge/ontology/model/generated/profile.schema.json",
+                "agent/modules/knowledge/ontology/model/generated/capabilities.json",
             ):
                 self.assertTrue((temp_root / relative).is_file(), relative)
 

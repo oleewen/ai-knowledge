@@ -6,9 +6,9 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../../.." && pwd)"
   before_flags=$- before_options=$SHELLOPTS
   source "$1"
   [[ "$-" == "$before_flags" && "$SHELLOPTS" == "$before_options" ]]
-' version-source "$ROOT/agent/scripts/lib/version.sh"
-source "$ROOT/agent/scripts/lib/version.sh"
-source "$ROOT/agent/scripts/test-core.sh"
+' version-source "$ROOT/agent/modules/core/foundation/scripts/lib/version.sh"
+source "$ROOT/agent/modules/core/foundation/scripts/lib/version.sh"
+source "$ROOT/agent/dev/testing/test-core.sh"
 [[ "$(version_normalize 26.10.20)" == 2026.10.20 ]]
 [[ "$(version_normalize 2026.10.20)" == 2026.10.20 ]]
 [[ "$(version_normalize 2026.1020.3)" == 2026.10.20 ]]

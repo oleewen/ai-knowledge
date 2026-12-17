@@ -39,7 +39,7 @@ assert_file_exists "$DOCS_DIR/DESIGN.md"
 mkdir -p "$DOCS_DIR/sub/deep"
 printf '%s\n' '../agent/semantics/a.md' '../../agent/skills/b.md' '~/.agents/protocols/c.md' '.agents/layouts/d.md' >"$DOCS_DIR/sub/deep/paths.md"
 (
-  source "$ROOT_DIR/agent/scripts/lib/rewrite.sh"
+  source "$ROOT_DIR/agent/modules/core/foundation/scripts/lib/rewrite.sh"
   rewrite_agent_path_segment_in_file "$DOCS_DIR/sub/deep/paths.md" "$DOCS_DIR" consumer
 )
 printf '%s\n' '../../.agents/semantics/a.md' '../../.agents/skills/b.md' '../../.agents/protocols/c.md' '../../.agents/layouts/d.md' >"$DOCS_DIR/expected-paths.md"
@@ -59,17 +59,17 @@ assert_not_contains "IDE 软链目录" "$ROOT_README"
 
 META_REPO="$TMP_DIR/meta-repo"
 mkdir -p "$META_REPO/agent/semantics/schema" "$META_REPO/company/knowledge/business"
-printf '%s\n' '../../../agent/semantics/schema/perspective-meta.md#业务视角' >"$META_REPO/company/knowledge/business/paths.md"
-printf '%s\n' '../../agent/semantics/schema/perspective-meta.md#业务视角' >"$META_REPO/company/knowledge/business/short.md"
-printf '%s\n' '../agent/semantics/governance/glossary.md' >"$META_REPO/company/INDEX-GUIDE.md"
+printf '%s\n' '../../../agent/modules/knowledge/instance/contracts/perspective-meta.md#业务视角' >"$META_REPO/company/knowledge/business/paths.md"
+printf '%s\n' '../../agent/modules/knowledge/instance/contracts/perspective-meta.md#业务视角' >"$META_REPO/company/knowledge/business/short.md"
+printf '%s\n' '../agent/modules/knowledge/ontology/model/contracts/glossary.md' >"$META_REPO/company/INDEX-GUIDE.md"
 (
-  source "$ROOT_DIR/agent/scripts/lib/rewrite.sh"
+  source "$ROOT_DIR/agent/modules/core/foundation/scripts/lib/rewrite.sh"
   rewrite_agent_path_segment_in_file "$META_REPO/company/knowledge/business/paths.md" "$META_REPO/company" meta
   rewrite_agent_path_segment_in_file "$META_REPO/company/knowledge/business/short.md" "$META_REPO/company" meta
   rewrite_agent_path_segment_in_file "$META_REPO/company/INDEX-GUIDE.md" "$META_REPO/company" meta
 )
-assert_contains "../../../agent/semantics/schema/perspective-meta.md#业务视角" "$META_REPO/company/knowledge/business/paths.md"
-assert_contains "../../../agent/semantics/schema/perspective-meta.md#业务视角" "$META_REPO/company/knowledge/business/short.md"
-assert_contains "../agent/semantics/governance/glossary.md" "$META_REPO/company/INDEX-GUIDE.md"
+assert_contains "../../../agent/modules/knowledge/instance/contracts/perspective-meta.md#业务视角" "$META_REPO/company/knowledge/business/paths.md"
+assert_contains "../../../agent/modules/knowledge/instance/contracts/perspective-meta.md#业务视角" "$META_REPO/company/knowledge/business/short.md"
+assert_contains "../agent/modules/knowledge/ontology/model/contracts/glossary.md" "$META_REPO/company/INDEX-GUIDE.md"
 
 pass "knowledge 安装后将 agent/ 重写为深度相对 .agents/，建软链，并注入 README 注记"

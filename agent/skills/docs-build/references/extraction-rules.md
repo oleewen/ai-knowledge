@@ -1,14 +1,14 @@
 # 五视角提取规则
 
-只基于 `{DOC_DIR}/knowledge/**` 的已归档章节、实体和视角 README 定位事实；未归档的 `knowledge/overview/**` 不能作为构建依据。原始资料目录 `solutions/`、`ideas/`、`analysis/`、`features/`、`requirements/` 等只通过 [docs-extract](../../docs-extract/SKILL.md) 进入 overview，再由 [docs-archive](../../docs-archive/SKILL.md) 归档到 knowledge。先读当前视角对应节与 [perspective-meta](../../../semantics/schema/perspective-meta.md)，再用 [governance.md](../../../semantics/governance/governance.md) 确定本层职责。
+只基于 `{DOC_DIR}/knowledge/**` 的已归档章节、实体和视角 README 定位事实；未归档的 `knowledge/overview/**` 不能作为构建依据。原始资料目录 `solutions/`、`ideas/`、`analysis/`、`features/`、`requirements/` 等只通过 [docs-extract](../../docs-extract/SKILL.md) 进入 overview，再由 [docs-archive](../../docs-archive/SKILL.md) 归档到 knowledge。先读当前视角对应节与 [perspective-meta](../../../modules/knowledge/instance/contracts/perspective-meta.md)，再用 [governance.md](../../../modules/knowledge/ontology/model/contracts/governance.md) 确定本层职责。
 
 | 视角 | 字段真源 | 本节关注 |
 | --- | --- | --- |
-| [应用](#1-应用视角application) | [perspective-meta.md § 应用视角](../../../semantics/schema/perspective-meta.md#应用视角) | 运行边界、宿主聚类、四类 API |
-| [数据](#2-数据视角data) | [perspective-meta.md § 数据视角](../../../semantics/schema/perspective-meta.md#数据视角) | 数据主权、数据源、物理表身份 |
-| [业务](#3-业务视角business) | [perspective-meta.md § 业务视角](../../../semantics/schema/perspective-meta.md#业务视角) | 业务边界与领域模型证据 |
-| [产品](#4-产品视角product) | [perspective-meta.md § 产品视角](../../../semantics/schema/perspective-meta.md#产品视角) | 产品链、流程链与用户场景 |
-| [技术](#5-技术视角technical) | [perspective-meta.md § 技术视角](../../../semantics/schema/perspective-meta.md#技术视角) | 技术准入、绑定、关键依赖 |
+| [应用](#1-应用视角application) | [perspective-meta.md § 应用视角](../../../modules/knowledge/instance/contracts/perspective-meta.md#应用视角) | 运行边界、宿主聚类、四类 API |
+| [数据](#2-数据视角data) | [perspective-meta.md § 数据视角](../../../modules/knowledge/instance/contracts/perspective-meta.md#数据视角) | 数据主权、数据源、物理表身份 |
+| [业务](#3-业务视角business) | [perspective-meta.md § 业务视角](../../../modules/knowledge/instance/contracts/perspective-meta.md#业务视角) | 业务边界与领域模型证据 |
+| [产品](#4-产品视角product) | [perspective-meta.md § 产品视角](../../../modules/knowledge/instance/contracts/perspective-meta.md#产品视角) | 产品链、流程链与用户场景 |
+| [技术](#5-技术视角technical) | [perspective-meta.md § 技术视角](../../../modules/knowledge/instance/contracts/perspective-meta.md#技术视角) | 技术准入、绑定、关键依赖 |
 
 关系字段按当前 meta 与治理规则核对；已知冲突处理见 [builtin-config.md](builtin-config.md)。本文件只说明如何从已归档 knowledge 中提取，不复制原始资料处理流程。
 
@@ -18,7 +18,7 @@
 
 ### SLN（解决方案层级）
 
-从 knowledge 的解决方案边界章节和已登记实体识别一仓一 SLN，并核实 PL 与 BP。方案层不首次定义 SYS，也不回写其归属/对标反向边；PD 可单侧声明消费 SYS，SLN 只汇总，见 [共享系统消费](../../../semantics/schema/relations.md#共享系统消费)。
+从 knowledge 的解决方案边界章节和已登记实体识别一仓一 SLN，并核实 PL 与 BP。方案层不首次定义 SYS，也不回写其归属/对标反向边；PD 可单侧声明消费 SYS，SLN 只汇总，见 [共享系统消费](../../../modules/knowledge/ontology/model/contracts/relations.md#共享系统消费)。
 
 ### SYS（系统层级）
 
@@ -34,7 +34,7 @@
 
 ### API（接口层级）
 
-从 knowledge 已归档的接口条目和四类入口摘要核实；未发现的类型如实说明，不补造。每条 API 的 `implements_to` 指向唯一已核实 MS，完整身份按 [APP/MS/API 规则](../../../semantics/governance/naming.md#身份范围与限定引用) 确定；别名以 `{MS别名}.` 开头，不能替代身份。
+从 knowledge 已归档的接口条目和四类入口摘要核实；未发现的类型如实说明，不补造。每条 API 的 `implements_to` 指向唯一已核实 MS，完整身份按 [APP/MS/API 规则](../../../modules/knowledge/instance/contracts/identity.md#身份范围与限定引用) 确定；别名以 `{MS别名}.` 开头，不能替代身份。
 
 | 类型 | 已归档 knowledge 线索 | 边界与详细说明 |
 | --- | --- | --- |
@@ -163,14 +163,14 @@
 
 ## 跨视角依赖
 
-合法边与双向规则见 [semantics/governance/governance.md](../../../semantics/governance/governance.md)、[semantics/governance/glossary.md](../../../semantics/governance/glossary.md#映射关系常用)。同层链接留在 knowledge 内；范围外反向边只列依赖，不扩写。
+合法边与双向规则见 [modules/knowledge/ontology/model/contracts/governance.md](../../../modules/knowledge/ontology/model/contracts/governance.md)、[modules/knowledge/ontology/model/contracts/glossary.md](../../../modules/knowledge/ontology/model/contracts/glossary.md#映射关系常用)。同层链接留在 knowledge 内；范围外反向边只列依赖，不扩写。
 
 有 parent 的上层实体链接由 `knowledge_validation.links.cross_layer_href(start_doc_root, id, path_parent=...)` 生成；输入为当前文档根、已核实 ID 与必要父链。无可用 HTTP 时仅按引用规范允许的情形保留完整身份；配置无效或身份/层/实体不明时报错澄清，不手拼 URL。无 parent 与指向下层时均只写完整身份。该现有函数尚未接入限定身份时，不把含 `/` 的身份当作路径或已支持参数传入；受影响生成保持待实现，不降级为有歧义的裸 ID。
 
 ## 通用字段说明
 
-正式实体遵 [semantics/schema/okf.md](../../../semantics/schema/okf.md) 的九字段 frontmatter、与 title 一致的 H1（前置 MD025 单行豁免）及四个中文 H2；关系、业务属性、证据分别进入对应正文。可用 [entity-template.md](../assets/entity-template.md)，替换全部占位并填写已核实内容。
+正式实体遵 [modules/knowledge/instance/contracts/okf.md](../../../modules/knowledge/instance/contracts/okf.md) 的九字段 frontmatter、与 title 一致的 H1（前置 MD025 单行豁免）及四个中文 H2；关系、业务属性、证据分别进入对应正文。可用 [entity-template.md](../assets/entity-template.md)，替换全部占位并填写已核实内容。
 
-路径契约见 [layouts/knowledge/tree.md](../../../layouts/knowledge/tree.md)。推导落点用 `knowledge_validation.document.entity_relpath(...)`，父链来自已核实关系与宿主目录，不用 EXAMPLE 回退。
+路径契约见 [modules/knowledge/instance/contracts/storage.md](../../../modules/knowledge/instance/contracts/storage.md)。推导落点用 `knowledge_validation.document.entity_relpath(...)`，父链来自已核实关系与宿主目录，不用 EXAMPLE 回退。
 
 [knowledge-schema-template.json](../assets/knowledge-schema-template.json) 仅保留可编程消费的字段样例，不是落盘 JSON schema，也不是批量实体集合模板。

@@ -6,15 +6,15 @@
 
 | 契约 | 用途 |
 | --- | --- |
-| [意图澄清](../../../protocols/cycle/clarify.md) | 写前公共六项与授权；本技能以确认书承载 |
-| [单元推进](../../../protocols/cycle/unit-cycle.md) | `C/M/G/S/F`、批确认、前文保护、回改重开 |
-| [烤干](../../../protocols/cycle/grilling.md) | 写后缺口检查与收敛 |
+| [意图澄清](../../../modules/core/collaboration/contracts/clarify.md) | 写前公共六项与授权；本技能以确认书承载 |
+| [单元推进](../../../modules/core/collaboration/contracts/unit-cycle.md) | `C/M/G/S/F`、批确认、前文保护、回改重开 |
+| [烤干](../../../modules/core/collaboration/contracts/grilling.md) | 写后缺口检查与收敛 |
 
 沿用用户对当前范围已明确的参数和授权；不因换工具或进入下一步而重复索取。
 
 ## 写前事实冲突
 
-执行[写入即事实与冲突门禁](../../../protocols/quality/write-as-fact.md)。归档前检查目标章节与对应实体、同章节、相邻实体和 overview 行：
+执行[写入即事实与冲突门禁](../../../modules/knowledge/authoring/contracts/write-as-fact.md)。归档前检查目标章节与对应实体、同章节、相邻实体和 overview 行：
 
 - `HARD`：可读联邦内的身份或重复落盘冲突。
 - `SEMANTIC`：定义、属性、关系、归属、层级或章节叙事不一致。
@@ -30,7 +30,7 @@
 
 确认书必须承载公共六项，并追加来源、目标、映射、冲突策略、overview 回写策略和方案推荐。**确认书 = 写前意图澄清**。未获写前 `C`，不得写目标或回写 overview。
 
-原始资料目录不是本技能输入；solutions、ideas、analysis、features、requirements 等资料先经 docs-extract 写入 overview。overview 仅可回写确认书允许的行。归档正文写入范围限于确认书、目标章节和这些 overview 行。依据见 [知识证据](../../../semantics/schema/okf.md#来源核对)。交接按 TODO 协议记录，不扩写实体或其他业务正文。
+原始资料目录不是本技能输入；solutions、ideas、analysis、features、requirements 等资料先经 docs-extract 写入 overview。overview 仅可回写确认书允许的行。归档正文写入范围限于确认书、目标章节和这些 overview 行。依据见 [知识证据](../../../modules/knowledge/instance/contracts/okf.md#来源核对)。交接按 TODO 协议记录，不扩写实体或其他业务正文。
 
 任何 `HARD`、`SEMANTIC` 或 `POSSIBLE` 冲突未闭合都禁止归档；用户明确认可影响也不能把待确认冲突写入目标或 overview。
 

@@ -9,7 +9,7 @@
 
 ## 第三列 delta
 
-A/U/D、覆盖判定和删除证据要求统一见 [semantics/schema/overview.md](../../../semantics/schema/overview.md#第三列增量语义)。本技能只消费已核实的待归档项；目标成功后才回写，具体动作见 [workflow.md](workflow.md#3-写目标章节)。
+A/U/D、覆盖判定和删除证据要求统一见 [modules/knowledge/instance/contracts/overview.md](../../../modules/knowledge/instance/contracts/overview.md#第三列增量语义)。本技能只消费已核实的待归档项；目标成功后才回写，具体动作见 [workflow.md](workflow.md#3-写目标章节)。
 
 ## 简写与路径
 

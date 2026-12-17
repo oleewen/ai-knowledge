@@ -14,7 +14,7 @@ from rdflib.namespace import OWL, RDF, RDFS
 TESTS_DIR = Path(__file__).resolve().parent
 SCRIPTS_DIR = TESTS_DIR.parent / "scripts"
 REPO_ROOT = Path(__file__).resolve().parents[4]
-for path in (str(TESTS_DIR), str(SCRIPTS_DIR), str(REPO_ROOT / "agent/scripts/tools")):
+for path in (str(TESTS_DIR), str(SCRIPTS_DIR), str(REPO_ROOT / "agent/dev/tooling/tools")):
     if path not in sys.path:
         sys.path.insert(0, path)
 
@@ -35,7 +35,7 @@ from ontology.schema import (
 )
 
 AK = Namespace("https://ai-knowledge.local/ontology#")
-V2_SCHEMA_PATH = REPO_ROOT / "agent/ontology/schema.json"
+V2_SCHEMA_PATH = REPO_ROOT / "agent/modules/knowledge/ontology/model/schemas/schema.json"
 
 
 def source(source_id: str, path: str = "knowledge/a.md") -> Source:
@@ -263,7 +263,7 @@ class InferenceTests(unittest.TestCase):
         )
         schema_path = root / "schema.json"
         schema_path.write_bytes(V2_SCHEMA_PATH.read_bytes())
-        (root / "schema.schema.json").write_bytes((REPO_ROOT / "agent/ontology/schema.schema.json").read_bytes())
+        (root / "schema.schema.json").write_bytes((REPO_ROOT / "agent/modules/knowledge/ontology/model/schemas/schema.schema.json").read_bytes())
         config = {
             "repo_root": root,
             "doc_root": doc_root,

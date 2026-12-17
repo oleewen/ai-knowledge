@@ -17,5 +17,5 @@
 | 装好的技能 IDE 里看不到 | 若链接是 `.lnk` 模拟（受限沙箱无 cmd.exe 时回退），原生 IDE/WorkBuddy 不认；用 PowerShell `mklink /J`（目录）或 `/H`（文件）转 junction/硬链；普通终端下安装器已优先 junction |
 | Windows 下没有 rsync | 自动回退 `cp -R` + 排除清理；见 [平台适配](parameters.md#平台适配) |
 | IDE 列表记不全 | 支持 cursor、codex、claude、trae、kiro、workbuddy；`--agents=a` = 全部 |
-| 测试套件在沙箱卡住 | 部分沙箱把 `rm` 做成交互确认；在普通终端用 Bash 5+ 跑 `bash agent/scripts/tests/run.sh --suite agent-install` |
+| 测试套件在沙箱卡住 | 部分沙箱把 `rm` 做成交互确认；在普通终端用 Bash 5+ 跑 `bash agent/dev/testing/run.sh --suite agent-install` |
 | 测试报 `rg: command not found` | 安装 ripgrep，或换可用 grep 的环境后重跑 |

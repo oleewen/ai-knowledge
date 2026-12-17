@@ -24,6 +24,29 @@ resolve_main_ref() {
   META_REVISION="$(git -C "$repo" rev-parse --verify "${META_MAIN_REF}^{commit}")"
 }
 
+# 历史记录里的包版本可带第四段。发布身份仍归一成三段日期；流水号按整数比较。
+source_accept_recorded_version() {
+  local raw="${1:-}" package_version
+  if [[ "$raw" =~ ^[0-9]{4}\.[0-9]{2}\.[0-9]{2}\.[0-9]+$ ]]; then
+    package_version="$(package_version_normalize "$raw")" || return 1
+    printf '%s\n' "${package_version%.*}"
+    return 0
+  fi
+  version_normalize "$raw"
+}
+
+source_highest_package_version() {
+  local best="" item normalized
+  [[ $# -gt 0 ]] || return 1
+  for item in "$@"; do
+    normalized="$(package_version_normalize "$item")" || return 1
+    if [[ -z "$best" ]] || package_version_compare "$normalized" "$best"; then
+      best="$normalized"
+    fi
+  done
+  printf '%s\n' "$best"
+}
+
 # 输出去重后的 main 发布版本，按版本号降序；同版本取 git log 中最新提交。
 print_release_versions() {
   local design_file="${doc_abs%/}/DESIGN.md" current=''
@@ -32,13 +55,13 @@ print_release_versions() {
   local -a rows=() sorted=()
   if [[ -f "$design_file" ]]; then
     current="$(sed -n 's/^version:[[:space:]]*\([^[:space:]]*\).*/\1/p' "$design_file" | head -1)"
-    [[ -z "$current" ]] || current="$(version_normalize "$current")" \
+    [[ -z "$current" ]] || current="$(source_accept_recorded_version "$current")" \
       || error "DESIGN.md 版本格式无效: $current"
   fi
   while IFS=$'\t' read -r sha subject; do
     [[ "$subject" == docs-publish:\ version\ * ]] || continue
     raw="${subject#docs-publish: version }"
-    version="$(version_normalize "$raw" 2>/dev/null || true)"
+    version="$(source_accept_recorded_version "$raw" 2>/dev/null || true)"
     [[ -n "$version" ]] || continue
     [[ -n "${seen[$version]:-}" ]] && continue
     seen[$version]=1
@@ -63,11 +86,11 @@ detect_version_range() {
   local current='' latest target current_sha='' target_sha
   if [[ -f "$design_file" ]]; then
     current="$(sed -n 's/^version:[[:space:]]*\([^[:space:]]*\).*/\1/p' "$design_file" | head -1)"
-    [[ -z "$current" ]] || current="$(version_normalize "$current")" \
+    [[ -z "$current" ]] || current="$(source_accept_recorded_version "$current")" \
       || error "DESIGN.md 版本格式无效: $current"
   fi
   if [[ -n "$VERSION_OVERRIDE" ]]; then
-    target="$(version_normalize "$VERSION_OVERRIDE")" \
+    target="$(source_accept_recorded_version "$VERSION_OVERRIDE")" \
       || error "目标版本格式无效: $VERSION_OVERRIDE"
   else
     target="$(version_latest_from_log "$META_GIT_REPO" "$META_REVISION" || true)"
@@ -129,6 +152,13 @@ version_path_changed() {
 resolve_meta_tree() {
   local meta_path="$1"
   local meta_repo="$2"
+  if [[ -n "${DOCS_UPGRADE_PACKAGE_PLAN_INSTALLED:-}" ]]; then
+    # 包升级计划不是知识库发布：不读 docs-publish 提交，不改四层 DESIGN.md version。
+    resolve_package_upgrade_plan \
+      "$DOCS_UPGRADE_PACKAGE_PLAN_INSTALLED" \
+      "${DOCS_UPGRADE_PACKAGE_PLAN_REQUESTED:-}"
+    return $?
+  fi
   local work
   if [[ -e "$meta_path/.git" ]]; then
     if meta_worktree_dirty "$meta_path"; then
@@ -203,13 +233,57 @@ resolve_meta_root() {
   || error "元库模板目录与本库层级不一致: dir=${meta_doc_dir} KNOWLEDGE_TYPE=${KNOWLEDGE_TYPE}；请修正 knowledge-links.yaml 中 type: meta 条目的 dir"
   META_DOC_DIR="$meta_doc_dir"
   META_ORIGIN="${meta_repo:-$meta_path}"
+  local tree_status=0
   resolve_meta_tree "$meta_path" "$meta_repo"
+  tree_status=$?
+  if [[ -n "${DOCS_UPGRADE_PACKAGE_PLAN_INSTALLED:-}" ]]; then
+    # 立刻带回退出码。继续会在 META_ROOT 为空时把 META_SRC 拼成 /${KNOWLEDGE_TYPE}。
+    return "$tree_status"
+  fi
   if [[ "$LIST_VERSIONS" == 1 ]]; then
     return 0
   fi
   META_SRC="${META_ROOT%/}/${META_DOC_DIR}"
   [[ -d "$META_SRC" ]] || error "元库缺少模板目录: $META_SRC"
   info "结构源: $META_SRC"
+}
+
+# 相对本脚本定位发行模块。安装布局把脚本复制到 .agents 时，旁边没有 modules/。
+distribution_upgrade_module() {
+  local here module
+  here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+  module="${here}/../../../../modules/platform/distribution/src/upgrade.py"
+  if [[ -f "$module" ]]; then
+    printf '%s\n' "$module"
+    return 0
+  fi
+  return 1
+}
+
+# 仅在本次是包升级计划且模块存在时调用 upgrade_plan。
+# 模块缺失时不调用计划，也不改写发布标记或 DESIGN.md version。
+resolve_package_upgrade_plan() {
+  local installed_file="${1:-}" requested_file="${2:-}" module
+  if ! module="$(distribution_upgrade_module)"; then
+    return 0
+  fi
+  [[ -n "$installed_file" && -f "$installed_file" ]] || return 1
+  [[ -n "$requested_file" && -f "$requested_file" ]] || return 1
+  PYTHONDONTWRITEBYTECODE=1 python3 - "$module" "$installed_file" "$requested_file" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+module = Path(sys.argv[1]).resolve()
+sys.path.insert(0, str(module.parent))
+from upgrade import upgrade_plan
+
+installed = json.loads(Path(sys.argv[2]).read_text(encoding="utf-8"))
+requested = json.loads(Path(sys.argv[3]).read_text(encoding="utf-8"))
+plan = upgrade_plan(installed, requested)
+json.dump(plan, sys.stdout, ensure_ascii=False)
+sys.stdout.write("\n")
+PY
 }
 
 cleanup() {

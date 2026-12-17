@@ -25,7 +25,7 @@
 ```bash
 bash -c 'set -e; source "$1"; docsconfig_bootstrap_validate; docsconfig_doc_abs' _ /绝对源仓库/agent/scripts/lib/docsconfig.sh
 bash /绝对源仓库/agent/skills/sdx-domains/scripts/validate-domains.sh --file corp/domains/DOMAIN-BD-EXAMPLE.md
-bash /绝对源仓库/agent/scripts/tests/run.sh --suite sdx-domains
+bash /绝对源仓库/agent/dev/testing/run.sh --suite sdx-domains
 ```
 
 第二条在对应产物存在后执行，替换成该例实际文件名；全库校验须有总图。非公司库例预期被技能校验拒绝。聚合套件跑 `tests/test_validate_domains.py`。预检和结构校验不能代替模型行为评测；未生成产物的停顿用例不应被判为结构失败。

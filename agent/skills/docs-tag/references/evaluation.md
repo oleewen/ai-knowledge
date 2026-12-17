@@ -5,7 +5,7 @@
 ## 脚本回归
 
 ```bash
-bash agent/scripts/tests/run.sh --suite docs-tag
+bash agent/dev/testing/run.sh --suite docs-tag
 # 等价（需 pytest、hypothesis、PyYAML）：
 python3 -B -m pytest -p no:cacheprovider agent/skills/docs-tag/tests
 ```

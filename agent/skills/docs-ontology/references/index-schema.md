@@ -6,7 +6,7 @@
 {DOC_DIR}/.knowledge-index/knowledge.sqlite3
 ```
 
-Markdown 与 `agent/ontology/schema.json` 是事实源；SQLite 只服务图查询、章节检索和构建佐证。索引可删除重建，不得反写 Markdown。
+Markdown 与 `agent/modules/knowledge/ontology/model/schemas/schema.json` 是事实源；SQLite 只服务图查询、章节检索和构建佐证。索引可删除重建，不得反写 Markdown。
 
 ## 1. 表
 

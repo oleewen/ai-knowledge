@@ -7,7 +7,7 @@ source "$TEST_DIR/../test-lib.sh"
 # 本用例验证跨平台链接原语：在 Windows 模拟下，目录/文件链接走 winsymlinks:lnk
 # 或注入的 LINK_CREATOR，行为与 POSIX 一致；不依赖真实 Windows 环境。
 
-PATH_LIB="$ROOT_DIR/agent/scripts/lib/path.sh"
+PATH_LIB="$ROOT_DIR/agent/modules/core/foundation/scripts/lib/path.sh"
 
 # 用注入的 creator 捕获 platform_link_create 的实际调用形态。
 creator_log="/tmp/link-creator.$$"

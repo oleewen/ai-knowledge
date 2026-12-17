@@ -1,11 +1,36 @@
 #!/usr/bin/env bash
+# 技能入口：仓库内转调模块实现。安装副本没有 modules 时，继续执行下方随技能复制的实现。
+set -euo pipefail
+_sdx_here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+_sdx_relative="modules/sdx/feature/src/sdx-feature/validate-feature.sh"
+_sdx_dir="$_sdx_here"
+while true; do
+  if [[ -f "$_sdx_dir/$_sdx_relative" ]]; then
+    exec "$BASH" "$_sdx_dir/$_sdx_relative" "$@"
+  fi
+  _sdx_parent="$(dirname "$_sdx_dir")"
+  [[ "$_sdx_parent" == "$_sdx_dir" ]] && break
+  _sdx_dir="$_sdx_parent"
+done
+unset _sdx_here _sdx_relative _sdx_dir _sdx_parent
+
+#!/usr/bin/env bash
 set -euo pipefail
 
 # FEATURE 结构校验入口；只读，不承担业务语义或用户确认门禁。
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 _AGENT_HOME="$(cd "$SCRIPT_DIR/../../.." && pwd)"
-# shellcheck source=../../../scripts/lib/bash.sh
-source "$_AGENT_HOME/scripts/lib/bash.sh"
+if [[ -f "$_AGENT_HOME/modules/core/foundation/scripts/lib/bash.sh" ]]; then
+  _BASH_LIB="$_AGENT_HOME/modules/core/foundation/scripts/lib/bash.sh"
+elif [[ -f "$_AGENT_HOME/scripts/lib/bash.sh" ]]; then
+  _BASH_LIB="$_AGENT_HOME/scripts/lib/bash.sh"
+else
+  _BASH_LIB=""
+fi
+if [[ -n "$_BASH_LIB" ]]; then
+  # shellcheck disable=SC1090
+  source "$_BASH_LIB"
+fi
 
 usage() {
   cat <<'USAGE'
@@ -48,16 +73,37 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-_py="$(resolve_python3)" || {
-  printf '[ERROR] 未找到 Python 3，无法执行 FEATURE 结构校验。\n' >&2
-  exit 1
-}
+if [[ -f "$_BASH_LIB" ]]; then
+  _py="$(resolve_python3)" || {
+    printf '[ERROR] 未找到 Python 3，无法执行 FEATURE 结构校验。\n' >&2
+    exit 1
+  }
+else
+  _py="$(command -v python3 || true)"
+  [[ -n "$_py" ]] || _py="$(command -v python || true)"
+  [[ -n "$_py" ]] || {
+    printf '[ERROR] 未找到 Python 3，无法执行 FEATURE 结构校验。\n' >&2
+    exit 1
+  }
+fi
 
 if [[ -n "$TARGET_FILE" ]]; then
   exec "$_py" -B "$SCRIPT_DIR/validate_feature.py" "${STRICT[@]}" --file "$TARGET_FILE"
 fi
+if [[ ! -f "$_BASH_LIB" ]]; then
+  printf '[ERROR] 未找到共享库: %s\n' "$_BASH_LIB" >&2
+  exit 2
+fi
 
-# shellcheck source=../../../scripts/lib/docsconfig.sh
-source "$_AGENT_HOME/scripts/lib/docsconfig.sh"
+if [[ -f "$_AGENT_HOME/modules/core/foundation/scripts/lib/docsconfig.sh" ]]; then
+  # shellcheck disable=SC1090
+  source "$_AGENT_HOME/modules/core/foundation/scripts/lib/docsconfig.sh"
+elif [[ -f "$_AGENT_HOME/scripts/lib/docsconfig.sh" ]]; then
+  # shellcheck disable=SC1090
+  source "$_AGENT_HOME/scripts/lib/docsconfig.sh"
+else
+  echo "[ERROR] missing lib/docsconfig.sh" >&2
+  exit 1
+fi
 docsconfig_bootstrap_validate
 exec "$_py" -B "$SCRIPT_DIR/validate_feature.py" "${STRICT[@]}" --scan "$(docsconfig_doc_abs)/features"

@@ -2,24 +2,28 @@
 """Direct docs-ontology validation and optional atomic database build.
 
 Validation always parses Markdown plus ``schema.json`` in memory.  The
-persistent SQLite index is never used as a source of truth.
+persistent SQLite index is never used as a source of truth.  When the
+semantic engine is present this entry delegates to it.  A skill-only
+install keeps validating here and still rejects a domain digest mismatch.
 """
 from __future__ import annotations
 
 import argparse
 import importlib
+import importlib.util
+import inspect
 import json
 import sys
 from pathlib import Path
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
-_TOOLS_DIR = _REPO_ROOT / "agent/scripts/tools"
+_TOOLS_DIR = _REPO_ROOT / "agent/dev/tooling/tools"
 if str(_TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(_TOOLS_DIR))
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
 AGENT_ROOT = REPO_ROOT / "agent"
-SCHEMA_PATH = AGENT_ROOT / "ontology/schema.json"
+SCHEMA_PATH = AGENT_ROOT / "modules/knowledge/ontology/model/schemas/schema.json"
 EXIT_USAGE = 3
 
 
@@ -90,7 +94,141 @@ def _print_report(report, *, as_json: bool) -> None:
         print(message)
 
 
-def main(argv=None) -> int:
+_ENGINE_TAIL = Path("knowledge/ontology/engine/cli/main.py")
+_LOADER_TAIL = Path("knowledge/ontology/model/src/loader.py")
+_ALIGNED = False
+
+
+def _layout_candidates(tail: Path) -> list[Path]:
+    """只认两个固定位置，不沿父目录继续向上找。
+
+    ``parents[3]/modules`` 覆盖仓库里的 ``agent/modules``，以及将来与
+    ``skills`` 同级的 ``modules``。``parents[4]/agent/modules`` 只在本文件
+    确实位于那棵 ``agent`` 树下时才采用，避免技能装到家目录时碰到别的仓库。
+    """
+    here = Path(__file__).resolve()
+    parents = here.parents
+    found: list[Path] = []
+    if len(parents) > 3:
+        found.append(parents[3] / "modules" / tail)
+    if len(parents) > 4:
+        agent_root = parents[4] / "agent"
+        if here.is_relative_to(agent_root):
+            found.append(agent_root / "modules" / tail)
+    unique: list[Path] = []
+    seen: set[str] = set()
+    for path in found:
+        key = str(path)
+        if key in seen:
+            continue
+        seen.add(key)
+        unique.append(path)
+    return unique
+
+
+def _first_file(tail: Path) -> Path | None:
+    for path in _layout_candidates(tail):
+        if path.is_file():
+            return path
+    return None
+
+
+def _engine_cli_path() -> Path | None:
+    return _first_file(_ENGINE_TAIL)
+
+
+def _module_from_path(path: Path, name: str):
+    spec = importlib.util.spec_from_file_location(name, path)
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"cannot load {path}")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _ensure_loader_alignment() -> None:
+    """两边都在时，垫片的 load_model 必须与 modules loader 同源。缺一则跳过。"""
+    global _ALIGNED
+    if _ALIGNED:
+        return
+    shim_path = Path(__file__).resolve().with_name("model_loader.py")
+    canonical = _first_file(_LOADER_TAIL)
+    if shim_path.is_file() and canonical is not None:
+        shim = _module_from_path(shim_path, "docs_ontology_model_loader_align")
+        other = _module_from_path(canonical, "ontology_model_loader_align")
+        if inspect.getsource(shim.load_model) != inspect.getsource(other.load_model):
+            raise RuntimeError(f"{shim_path} load_model diverges from {canonical}")
+    _ALIGNED = True
+
+
+def _load_model():
+    shim_path = Path(__file__).resolve().with_name("model_loader.py")
+    if not shim_path.is_file():
+        raise RuntimeError(f"model loader shim missing: {shim_path}")
+    _ensure_loader_alignment()
+    module = _module_from_path(shim_path, "docs_ontology_model_loader")
+    return module.load_model, module.ModelIntegrityError
+
+
+def _domain_file(config: dict) -> Path | None:
+    doc_root = config.get("doc_root")
+    if doc_root is None:
+        return None
+    domain = Path(doc_root) / "ontology" / "schema.json"
+    return domain if domain.is_file() else None
+
+
+def _domain_digest(path: Path) -> str:
+    try:
+        data = json.loads(path.read_bytes())
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise ValueError(f"cannot read domain schema {path}: {exc}") from exc
+    extends = data.get("extends") if isinstance(data, dict) else None
+    digest = extends.get("sha256") if isinstance(extends, dict) else None
+    if not isinstance(digest, str):
+        return ""
+    return digest
+
+
+def _print_fail(message: str, *, as_json: bool) -> None:
+    if as_json:
+        print(json.dumps({
+            "status": "FAIL",
+            "exit_code": 1,
+            "error_code": None,
+            "messages": [message],
+        }, ensure_ascii=False, sort_keys=True))
+        return
+    print("[FAIL] exit_code=1")
+    print(message)
+
+
+def _reject_bad_domain_digest(config: dict, domain: Path, *, as_json: bool) -> int | None:
+    """摘要失配在导入图引擎之前失败，并且不写目录。"""
+    model_value = config.get("schema_path")
+    model_path = Path(model_value) if model_value else SCHEMA_PATH
+    load_model, integrity_error = _load_model()
+    try:
+        load_model(model_path, _domain_digest(domain))
+    except integrity_error as exc:
+        _print_fail(str(exc), as_json=as_json)
+        return 1
+    return None
+
+
+def _ensure_scripts_path() -> None:
+    scripts = str(Path(__file__).resolve().parent)
+    if scripts in sys.path:
+        sys.path.remove(scripts)
+    sys.path.insert(0, scripts)
+
+
+def _engine_main(path: Path, argv) -> int:
+    module = _module_from_path(path, "ontology_engine_cli")
+    return module.main(list(argv))
+
+
+def _skill_local_parser() -> _UsageArgumentParser:
     parser = _UsageArgumentParser(description="docs-ontology 直接校验（Markdown + schema.json）")
     parser.add_argument("--skip-examples", action="store_true", help="跳过 *EXAMPLE* 占位实体")
     parser.add_argument(
@@ -103,8 +241,19 @@ def main(argv=None) -> int:
     parser.add_argument("--schema", help="schema.json 路径")
     parser.add_argument("--build-db", action="store_true", help="校验通过后原子构建 SQLite")
     parser.add_argument("--json", action="store_true", help="输出稳定 JSON")
-    args = parser.parse_args(argv)
+    return parser
 
+
+def _skill_local_main(argv: list[str]) -> int:
+    parser = _skill_local_parser()
+    args = parser.parse_args(argv)
+    _ensure_scripts_path()
+    config = _config(args)
+    domain = _domain_file(config)
+    if domain is not None:
+        rejected = _reject_bad_domain_digest(config, domain, as_json=args.json)
+        if rejected is not None:
+            return rejected
     available, missing = _dependency_gate()
     if not available:
         if args.json:
@@ -117,23 +266,35 @@ def main(argv=None) -> int:
         else:
             print(f"[NOT_RUN] DEPENDENCY_MISSING: {', '.join(missing)}", file=sys.stderr)
         return 2
-
     try:
         pipeline = importlib.import_module("ontology.pipeline")
-        config = _config(args)
         if args.build_db:
-            result = pipeline.build_database(config)
-            report = result.report
+            report = pipeline.build_database(config).report
         else:
             report = pipeline.validate_direct(config)
         _print_report(report, as_json=args.json)
         return report.exit_code
     except (OSError, UnicodeError, ValueError, TypeError, RuntimeError) as exc:
         if args.json:
-            print(json.dumps({"status": "NOT_RUN", "exit_code": EXIT_USAGE, "error": str(exc)}, ensure_ascii=False, sort_keys=True))
+            print(json.dumps({
+                "status": "NOT_RUN",
+                "exit_code": EXIT_USAGE,
+                "error": str(exc),
+            }, ensure_ascii=False, sort_keys=True))
         else:
             print(f"[ERROR] {exc}", file=sys.stderr)
         return EXIT_USAGE
+
+
+def main(argv=None) -> int:
+    args = list(sys.argv[1:] if argv is None else argv)
+    engine = _engine_cli_path()
+    if engine is not None:
+        _ensure_loader_alignment()
+        if not args or args[0].startswith("-"):
+            args = ["validate", *args]
+        return _engine_main(engine, args)
+    return _skill_local_main(args)
 
 
 if __name__ == "__main__":

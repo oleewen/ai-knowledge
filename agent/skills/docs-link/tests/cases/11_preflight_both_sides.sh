@@ -6,7 +6,7 @@ trap 'rm -rf "$TMP"' EXIT
 SRC="$TMP/ws/company"
 TGT="$TMP/ws/narrow/solution"
 mkdir -p "$SRC/docs/solution-slots" "$TGT/docs" "$TMP/src-agent" "$TMP/tgt-agent"
-ln -s "$ROOT_DIR/agent/scripts" "$TMP/src-agent/scripts"
+ln -s "$ROOT_DIR/agent/modules/core/foundation/scripts" "$TMP/src-agent/scripts"
 for repo in "$SRC" "$TGT"; do
   git -C "$repo" init -q
   git -C "$repo" remote add origin "https://example.com/$(basename "$repo").git"

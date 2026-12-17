@@ -1,4 +1,20 @@
 #!/usr/bin/env bash
+# 技能入口：仓库内转调模块实现。安装副本没有 modules 时，继续执行下方随技能复制的实现。
+set -euo pipefail
+_sdx_here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+_sdx_relative="modules/sdx/architecture/src/sdx-architect/validate-asd.sh"
+_sdx_dir="$_sdx_here"
+while true; do
+  if [[ -f "$_sdx_dir/$_sdx_relative" ]]; then
+    exec "$BASH" "$_sdx_dir/$_sdx_relative" "$@"
+  fi
+  _sdx_parent="$(dirname "$_sdx_dir")"
+  [[ "$_sdx_parent" == "$_sdx_dir" ]] && break
+  _sdx_dir="$_sdx_parent"
+done
+unset _sdx_here _sdx_relative _sdx_dir _sdx_parent
+
+#!/usr/bin/env bash
 set -euo pipefail
 
 # ASD 结构校验：frontmatter 边界、模板字段形状及同链、可见正文结构。
@@ -38,8 +54,16 @@ done
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 _AGENT_HOME="$(cd "$SCRIPT_DIR/../../.." && pwd)"
-# shellcheck source=../../../scripts/lib/docsconfig.sh
-source "$_AGENT_HOME/scripts/lib/docsconfig.sh"
+if [[ -f "$_AGENT_HOME/modules/core/foundation/scripts/lib/docsconfig.sh" ]]; then
+  # shellcheck disable=SC1090
+  source "$_AGENT_HOME/modules/core/foundation/scripts/lib/docsconfig.sh"
+elif [[ -f "$_AGENT_HOME/scripts/lib/docsconfig.sh" ]]; then
+  # shellcheck disable=SC1090
+  source "$_AGENT_HOME/scripts/lib/docsconfig.sh"
+else
+  echo "[ERROR] missing lib/docsconfig.sh" >&2
+  exit 1
+fi
 docsconfig_bootstrap_validate
 DOC_ABS="$(docsconfig_doc_abs)"
 REQUIREMENTS_DIR="${DOC_ABS}/requirements"

@@ -32,12 +32,12 @@ RUNTIME_FILES = (
     "references/core-concepts.md", "references/gotchas.md",
     "references/anti-patterns.md", "references/quality-checklist.md",
     "references/links-and-index.md",
-    "../../protocols/cycle/clarify.md", "../../protocols/cycle/unit-cycle.md",
-    "../../protocols/cycle/grilling.md", "../../protocols/quality/audience.md",
-    "../../protocols/routing/skills.md", "../../protocols/cycle/todo.md",
-    "../../semantics/governance/governance.md",
-    "../../semantics/schema/relations.md", "../../semantics/linking/federation.md",
-    "../../semantics/linking/federation.md", "../../semantics/schema/overview.md",
+    "../../modules/core/collaboration/contracts/clarify.md", "../../modules/core/collaboration/contracts/unit-cycle.md",
+    "../../modules/core/collaboration/contracts/grilling.md", "../../modules/core/writing/contracts/audience.md",
+    "../../skills/routing.md", "../../modules/core/collaboration/contracts/todo.md",
+    "../../modules/knowledge/ontology/model/contracts/governance.md",
+    "../../modules/knowledge/ontology/model/contracts/relations.md", "../../modules/knowledge/federation/contracts/federation.md",
+    "../../modules/knowledge/federation/contracts/federation.md", "../../modules/knowledge/instance/contracts/overview.md",
 )
 CONFIG = (
     'approval_policy="never"', "project_doc_max_bytes=0",

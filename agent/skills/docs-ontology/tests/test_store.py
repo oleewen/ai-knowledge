@@ -284,7 +284,7 @@ class StrictStoreTests(unittest.TestCase):
         }
         config["knowledge_root"].mkdir(parents=True)
         (config["knowledge_root"] / "a.md").write_text("# A\n\nbody\n", encoding="utf-8")
-        schema = json.loads((REPO_ROOT / "agent/ontology/schema.json").read_text(encoding="utf-8"))
+        schema = json.loads((REPO_ROOT / "agent/modules/knowledge/ontology/model/schemas/schema.json").read_text(encoding="utf-8"))
         schema["build"]["build_id"].update({
             "algorithm": "sha1",
             "digest_length": 12,

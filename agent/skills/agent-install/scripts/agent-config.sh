@@ -8,10 +8,27 @@ fi
 readonly _AGENT_CONFIG_SH_LOADED=1
 
 readonly AGENT_CONFIG_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=../../../scripts/lib/bash.sh
-source "${AGENT_CONFIG_DIR}/../../../scripts/lib/bash.sh"
-# shellcheck source=../../../scripts/docs-core.sh
-source "${AGENT_CONFIG_DIR}/../../../scripts/docs-core.sh"
+_AGENT_HOME="$(cd "${AGENT_CONFIG_DIR}/../../.." && pwd)"
+if [[ -f "$_AGENT_HOME/modules/core/foundation/scripts/lib/bash.sh" ]]; then
+  # shellcheck disable=SC1090
+  source "$_AGENT_HOME/modules/core/foundation/scripts/lib/bash.sh"
+elif [[ -f "$_AGENT_HOME/scripts/lib/bash.sh" ]]; then
+  # shellcheck disable=SC1090
+  source "$_AGENT_HOME/scripts/lib/bash.sh"
+else
+  echo "[ERROR] missing lib/bash.sh under $_AGENT_HOME" >&2
+  exit 1
+fi
+if [[ -f "$_AGENT_HOME/modules/core/foundation/scripts/docs-core.sh" ]]; then
+  # shellcheck disable=SC1090
+  source "$_AGENT_HOME/modules/core/foundation/scripts/docs-core.sh"
+elif [[ -f "$_AGENT_HOME/scripts/docs-core.sh" ]]; then
+  # shellcheck disable=SC1090
+  source "$_AGENT_HOME/scripts/docs-core.sh"
+else
+  echo "[ERROR] missing docs-core.sh under $_AGENT_HOME" >&2
+  exit 1
+fi
 
 readonly VERSION='3.0.0'
 
@@ -27,8 +44,9 @@ declare -A AGENT_DIR_MAP=(
 readonly DEFAULT_AGENT_SCOPE='a'
 readonly DEFAULT_AGENTS_OPT='cursor,codex,claude'
 
-# scope=a：rules + scripts + skills + semantics + layouts + protocols + cli
-# scope=k|knowledge：仅 semantics/ + layouts/ + protocols/
+# scope=a：rules + scripts + skills + modules + cli（知识/协作契约真源在 modules/）
+# scope=r：rules/；元库含 modules/ 时额外安装（契约真源）
+# scope=k|knowledge：仅 modules/（知识契约）
 # scope=c|cli：仅 IDE 固定 venv CLI
 agent_scope_apply() {
   local _raw="${1:?scope}"

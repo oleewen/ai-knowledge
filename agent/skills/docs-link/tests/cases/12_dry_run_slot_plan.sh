@@ -8,7 +8,7 @@ TASK_TMP="$(cd "$TASK_TMP" && pwd -P)"
 SRC="$TASK_TMP/work space/system"
 TGT="$TASK_TMP/work space/billing"
 mkdir -p "$SRC/docs" "$TGT/docs" "$TASK_TMP/agent-data"
-ln -s "$ROOT_DIR/agent/scripts" "$TASK_TMP/agent-data/scripts"
+ln -s "$ROOT_DIR/agent/modules/core/foundation/scripts" "$TASK_TMP/agent-data/scripts"
 for repo in "$SRC" "$TGT"; do
   git -C "$repo" init -q
   git -C "$repo" remote add origin "https://example.com/$(basename "$repo").git"

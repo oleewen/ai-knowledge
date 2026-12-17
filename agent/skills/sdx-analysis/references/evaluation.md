@@ -31,7 +31,7 @@
 
 ## 脚本回归
 
-从仓库根：`bash agent/scripts/tests/run.sh --suite sdx-analysis`（或 `bash agent/skills/sdx-analysis/tests/test_validate_analysis.sh`）。不执行自然语言行为用例。
+从仓库根：`bash agent/dev/testing/run.sh --suite sdx-analysis`（或 `bash agent/skills/sdx-analysis/tests/test_validate_analysis.sh`）。不执行自然语言行为用例。
 
 ## 记录与复跑
 

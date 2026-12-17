@@ -61,7 +61,7 @@ PY
 done
 # upsert 本身失败须传播，并且不能先留下 links: [] 空壳。
 (
-  source "$ROOT_DIR/agent/scripts/docs-core.sh"
+  source "$ROOT_DIR/agent/modules/core/foundation/scripts/docs-core.sh"
   source "$ROOT_DIR/agent/skills/docs-install/scripts/lib/install.sh"
   PROJECT="$TMP_DIR/work/upsert"
   mkdir -p "$PROJECT/docs"

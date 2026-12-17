@@ -33,11 +33,11 @@ class StatusContractTests(unittest.TestCase):
             docs = Path(temporary) / "docs"
             (docs / "knowledge").mkdir(parents=True)
             (docs / "ontology").mkdir(parents=True)
-            schema = json.loads((REPO_ROOT / "agent/ontology/schema-template.json").read_text(encoding="utf-8"))
+            schema = json.loads((REPO_ROOT / "agent/modules/knowledge/ontology/model/templates/schema-template.json").read_text(encoding="utf-8"))
             schema["ontology_id"] = "ai-knowledge/domain/status-test"
             schema["namespace"] = "urn:ai-knowledge:domain:status-test:"
             schema["extends"]["sha256"] = hashlib.sha256(
-                (REPO_ROOT / "agent/ontology/schema.json").read_bytes()
+                (REPO_ROOT / "agent/modules/knowledge/ontology/model/schemas/schema.json").read_bytes()
             ).hexdigest()
             (docs / "ontology/schema.json").write_text(json.dumps(schema), encoding="utf-8")
             with redirect_stdout(output):

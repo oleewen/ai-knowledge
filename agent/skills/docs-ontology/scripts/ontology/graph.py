@@ -39,7 +39,7 @@ from .schema import (
 from .source import resolve_source_config, scan_sections
 
 REPO_ROOT = Path(__file__).resolve().parents[5]
-TOOLS_DIR = REPO_ROOT / "agent/scripts/tools"
+TOOLS_DIR = REPO_ROOT / "agent/dev/tooling/tools"
 if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
 
@@ -179,7 +179,7 @@ def _source_from_file(path: Path, repo_root: Path, *, id: str | None = None, tit
 
 def schema_source(schema: Any, repo_root: Path | None = None) -> Source:
     """Return the synthetic source row used by TBox triples."""
-    path = Path(getattr(schema, "path", Path("agent/ontology/schema.json")))
+    path = Path(getattr(schema, "path", Path("agent/modules/knowledge/ontology/model/schemas/schema.json")))
     if not path.is_file():
         payload = _sha256(json.dumps(_data(schema), ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8"))
         return Source(

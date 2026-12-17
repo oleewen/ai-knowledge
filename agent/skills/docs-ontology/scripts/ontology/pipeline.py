@@ -23,7 +23,7 @@ from .status import ValidationReport, ValidationStatus, aggregate_status
 REQUIRED_DEPENDENCIES = ("rdflib", "pyshacl", "owlrl", "pyparsing", "yaml")
 AGENT_ROOT = Path(__file__).resolve().parents[4]
 REPO_ROOT = Path(__file__).resolve().parents[5]
-SCHEMA_PATH = AGENT_ROOT / "ontology/schema.json"
+SCHEMA_PATH = AGENT_ROOT / "modules/knowledge/ontology/model/schemas/schema.json"
 
 
 def dependencies_available() -> tuple[bool, tuple[str, ...]]:
@@ -86,7 +86,7 @@ def _schema_path(config: Any) -> Path:
     if isinstance(config, Mapping) and config.get("schema_path"):
         return Path(config["schema_path"])
     if isinstance(config, Mapping) and (config.get("repo_root") or config.get("repo")):
-        candidate = Path(config.get("repo_root") or config.get("repo")) / "agent/ontology/schema.json"
+        candidate = Path(config.get("repo_root") or config.get("repo")) / "agent/modules/knowledge/ontology/model/schemas/schema.json"
         if candidate.is_file():
             return candidate
         return SCHEMA_PATH

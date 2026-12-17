@@ -32,12 +32,36 @@ EOF
 
 die() { printf '错误: %s\n' "$*" >&2; exit 1; }
 [[ "${BASH_VERSINFO[0]:-0}" -ge 5 ]] || die '需要 Bash 5+'
-# 元库路径；联邦仓复制到 SRC/scripts 时此路径可能不存在，但 --help 须在 source 前退出。
-readonly FEDERATION_WRITE="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../scripts/tools" && pwd)/federation-write.py"
+# 元库有 modules 时记下领域实现；安装树只有 scripts 时仍用 tools 入口。
+# --help 须在 source 之前退出，因此这里只解析路径，不加载实现。
+_link_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+_agent_root="$(cd "$_link_dir/../../.." && pwd)"
+_module_ops="$_agent_root/modules/knowledge/federation/src/operations.py"
+if [[ -f "$_agent_root/dev/tooling/tools/federation-write.py" ]]; then
+  _tools_entry="$_agent_root/dev/tooling/tools/federation-write.py"
+else
+  _tools_entry="$_agent_root/scripts/tools/federation-write.py"
+fi
+_beside_entry="$_link_dir/federation-write.py"
+if [[ -f "$_module_ops" ]]; then
+  export KNOWLEDGE_FEDERATION_OPERATIONS="$_module_ops"
+fi
+if [[ -f "$_tools_entry" ]]; then
+  readonly FEDERATION_WRITE="$_tools_entry"
+elif [[ -f "$_beside_entry" ]]; then
+  readonly FEDERATION_WRITE="$_beside_entry"
+else
+  readonly FEDERATION_WRITE="$_tools_entry"
+fi
 export KNOWLEDGE_VALIDATION_BASH="${BASH}" PYTHONDONTWRITEBYTECODE=1
 for arg in "$@"; do
   case "$arg" in --dependency-add|--dependency-remove|--resume|--operation-check|--resume=*|--operation-check=*)
-    _bash_lib="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../scripts/lib" 2>/dev/null && pwd)/bash.sh"
+    _bash_lib=""
+    if [[ -f "$_agent_root/modules/core/foundation/scripts/lib/bash.sh" ]]; then
+      _bash_lib="$_agent_root/modules/core/foundation/scripts/lib/bash.sh"
+    elif [[ -f "$_agent_root/scripts/lib/bash.sh" ]]; then
+      _bash_lib="$_agent_root/scripts/lib/bash.sh"
+    fi
     if [[ -f "${_bash_lib:-}" ]]; then
       # shellcheck source=../../../scripts/lib/bash.sh
       source "$_bash_lib"
@@ -354,7 +378,9 @@ if [[ "$CMD" == link ]]; then
 else
   printf '[计划] 将移除槽位软链（若存在）: %s\n' "$slot"
 fi
-plan_args=(legacy --source "$sdoc" --action "$CMD" --slot "$slot" --old-slot "$old_slot" "${baseline_args[@]}" "${consumer_args[@]}")
+# link/unlink 实写与预览：prepare 计算指纹和 plan_hash，apply 锁内复验并执行。
+# --resume / --operation-check 在脚本前部单独拒绝，不进入这条路径。
+plan_args=(prepare-apply --source "$sdoc" --action "$CMD" --slot "$slot" --old-slot "$old_slot" "${baseline_args[@]}" "${consumer_args[@]}")
 ((target_available == 0)) || plan_args+=(--target-doc "$tdoc")
 for i in "${!sp[@]}"; do
   plan_args+=(--source-entry "${st[i]}" "${sr[i]}" "${sp[i]}" "${sd[i]}" "${sn[i]}" "${sl[i]}")

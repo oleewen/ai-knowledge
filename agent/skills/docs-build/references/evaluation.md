@@ -5,7 +5,7 @@
 ## 脚本回归
 
 ```bash
-bash agent/scripts/tests/run.sh --suite docs-build
+bash agent/dev/testing/run.sh --suite docs-build
 # 或在技能目录：
 python3 -B -m unittest discover -s tests -v
 ```

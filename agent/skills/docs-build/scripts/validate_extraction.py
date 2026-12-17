@@ -11,7 +11,11 @@ from urllib.parse import unquote
 
 from generate_knowledge_index import _bundle_root, entity_block_span, ENTITY_BEGIN
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts/tools"))
+_agent = Path(__file__).resolve().parents[2]
+_tools = _agent / "dev/tooling/tools"
+if not _tools.is_dir():
+    _tools = _agent / "scripts/tools"
+sys.path.insert(0, str(_tools))
 from knowledge_validation import document  # noqa: E402
 from knowledge_validation.core import validate, render, entity_candidate
 

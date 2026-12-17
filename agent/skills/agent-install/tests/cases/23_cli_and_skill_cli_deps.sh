@@ -64,8 +64,8 @@ MD
 # 安装副本入口
 mkdir -p "$FAKE_HOME/.agents/skills/agent-install" "$FAKE_HOME/.agents/scripts"
 cp -R "$ROOT_DIR/agent/skills/agent-install/scripts" "$FAKE_HOME/.agents/skills/agent-install/"
-cp -R "$ROOT_DIR/agent/scripts/lib" "$FAKE_HOME/.agents/scripts/"
-cp "$ROOT_DIR/agent/scripts/docs-core.sh" "$FAKE_HOME/.agents/scripts/"
+cp -R "$ROOT_DIR/agent/modules/core/foundation/scripts/lib" "$FAKE_HOME/.agents/scripts/"
+cp "$ROOT_DIR/agent/modules/core/foundation/scripts/docs-core.sh" "$FAKE_HOME/.agents/scripts/"
 INSTALLED="$FAKE_HOME/.agents/skills/agent-install/scripts/agent-install.sh"
 
 run_installed() {

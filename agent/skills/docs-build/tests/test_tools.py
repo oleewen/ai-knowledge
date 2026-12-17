@@ -10,6 +10,8 @@ import unittest
 from unittest.mock import patch
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
+TOOLS = Path(__file__).resolve().parents[3] / "dev/tooling/tools"
+sys.path.insert(0, str(TOOLS))
 sys.path.insert(0, str(SCRIPTS))
 import generate_knowledge_index as generator
 

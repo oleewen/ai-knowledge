@@ -17,7 +17,7 @@ from rdflib.namespace import OWL, RDF, RDFS
 TESTS_DIR = Path(__file__).resolve().parent
 SCRIPTS_DIR = TESTS_DIR.parent / "scripts"
 REPO_ROOT = Path(__file__).resolve().parents[4]
-SCHEMA_PATH = REPO_ROOT / "agent/ontology/schema.json"
+SCHEMA_PATH = REPO_ROOT / "agent/modules/knowledge/ontology/model/schemas/schema.json"
 FIXTURES_DIR = TESTS_DIR / "fixtures/legacy-artifacts"
 for path in (str(TESTS_DIR), str(SCRIPTS_DIR)):
     if path not in sys.path:
@@ -146,15 +146,14 @@ class GeneratorTests(unittest.TestCase):
             skill_scripts.parent.mkdir(parents=True)
             shutil.copytree(SCRIPTS_DIR, skill_scripts)
 
-            schema_root = root / "agent/ontology"
+            schema_root = root / "agent/modules/knowledge/ontology/model/schemas"
             schema_root.mkdir(parents=True)
+            src_schemas = REPO_ROOT / "agent/modules/knowledge/ontology/model/schemas"
             for name in ("schema.json", "schema.schema.json"):
-                shutil.copy2(REPO_ROOT / "agent/ontology" / name, schema_root / name)
+                shutil.copy2(src_schemas / name, schema_root / name)
 
-            ontology_root = root / "agent/semantics/ontology"
-            ontology_root.mkdir(parents=True)
-            ttl_dir = root / "agent/semantics/schema/ontology"
-            ttl_dir.mkdir(parents=True)
+            generated_root = root / "agent/modules/knowledge/ontology/model/generated"
+            generated_root.mkdir(parents=True)
 
             result = subprocess.run(
                 [sys.executable, "-B", str(skill_scripts / "generate.py"), "--perspective", "data"],
@@ -164,15 +163,16 @@ class GeneratorTests(unittest.TestCase):
             )
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
-            self.assertEqual(sorted(item.name for item in ttl_dir.iterdir()), ["shapes.ttl", "vocabulary.ttl"])
-            self.assertTrue((ontology_root / "profile.schema.json").is_file())
-            self.assertTrue((ontology_root / "capabilities.json").is_file())
+            self.assertTrue((generated_root / "shapes.ttl").is_file())
+            self.assertTrue((generated_root / "vocabulary.ttl").is_file())
+            self.assertTrue((generated_root / "profile.schema.json").is_file())
+            self.assertTrue((generated_root / "capabilities.json").is_file())
             self.assertEqual(
-                [item.name for item in (root / "agent/semantics").iterdir() if item.name.startswith("ontology-generate-")],
+                [item.name for item in generated_root.iterdir() if item.name.startswith("ontology-generate-")],
                 [],
             )
 
-            header = (ttl_dir / "shapes.ttl").read_text(encoding="utf-8").splitlines()[:4]
+            header = (generated_root / "shapes.ttl").read_text(encoding="utf-8").splitlines()[:4]
             self.assertEqual(header[0].split(": ", 1)[0], "# source-hash")
             self.assertEqual(header[3], "# perspective: data")
 
@@ -190,7 +190,7 @@ class GenerateCliContractTests(unittest.TestCase):
     def test_default_schema_path_is_the_v2_ssot(self):
         import generate
 
-        self.assertEqual(generate.SCHEMA_PATH, REPO_ROOT / "agent/ontology/schema.json")
+        self.assertEqual(generate.SCHEMA_PATH, REPO_ROOT / "agent/modules/knowledge/ontology/model/schemas/schema.json")
         self.assertEqual(generate.SCHEMA_PATH, SCHEMA_PATH)
         self.assertEqual(load_schema(generate.SCHEMA_PATH)["version"], "2.0.0")
 

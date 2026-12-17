@@ -14,7 +14,7 @@
 
 ## 脚本回归
 
-从仓库根：`bash agent/scripts/tests/run.sh --suite sdx-feature`。不执行自然语言行为用例。
+从仓库根：`bash agent/dev/testing/run.sh --suite sdx-feature`。不执行自然语言行为用例。
 
 ## 夹具规格
 

@@ -22,7 +22,7 @@ from rdflib.namespace import RDF, RDFS
 from .errors import UnsupportedRequestError
 from .fts import FTSUnavailable, search_schema_terms, search_sections
 
-_TOOLS_DIR = Path(__file__).resolve().parents[5] / "agent/scripts/tools"
+_TOOLS_DIR = Path(__file__).resolve().parents[5] / "agent/dev/tooling/tools"
 if str(_TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(_TOOLS_DIR))
 

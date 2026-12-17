@@ -6,15 +6,15 @@
 
 | 契约 | 用途 |
 | --- | --- |
-| [意图澄清](../../../protocols/cycle/clarify.md) | 写前公共六项与授权 |
-| [单元推进](../../../protocols/cycle/unit-cycle.md) | `C/M/G/S/F`、批确认、前文保护、回改重开 |
-| [烤干](../../../protocols/cycle/grilling.md) | 写后缺口检查与收敛 |
+| [意图澄清](../../../modules/core/collaboration/contracts/clarify.md) | 写前公共六项与授权 |
+| [单元推进](../../../modules/core/collaboration/contracts/unit-cycle.md) | `C/M/G/S/F`、批确认、前文保护、回改重开 |
+| [烤干](../../../modules/core/collaboration/contracts/grilling.md) | 写后缺口检查与收敛 |
 
 沿用用户对当前范围已明确的参数和授权；不因换工具或进入下一步而重复索取。
 
 ## 写前事实冲突
 
-执行[写入即事实与冲突门禁](../../../protocols/quality/write-as-fact.md)。修订前判定是否改变事实、属性、关系、术语含义或作用域：
+执行[写入即事实与冲突门禁](../../../modules/knowledge/authoring/contracts/write-as-fact.md)。修订前判定是否改变事实、属性、关系、术语含义或作用域：
 
 - 语义变化：扫描 `HARD` 身份冲突、`SEMANTIC` 目标层与直接/相邻事实、`POSSIBLE` 标题别名关键词；记录 `facts.conflict_check`，未决不得写入。
 - 非事实修正：仅排版、错字、链接或格式修正，须用 diff 证明无语义变化，并记录 `facts.conflict_check: NOT_APPLICABLE` 及原因。
@@ -27,7 +27,7 @@
 
 - 写前确认覆盖目标、改动映射、语义边界、文件清单和关联策略。同一单元已确认授权不重复索要。
 - 用户改范围、改术语含义或增加写入文件时，更新意图清单并重新确认。
-- `S` 与恢复遵循[共享暂停契约](../../../protocols/cycle/unit-cycle.md#s暂停与恢复)。关联批次暂停不改变已确认主文件状态。
+- `S` 与恢复遵循[共享暂停契约](../../../modules/core/collaboration/contracts/unit-cycle.md#s暂停与恢复)。关联批次暂停不改变已确认主文件状态。
 
 ## 检索与写入
 

@@ -29,7 +29,7 @@ assert_contains 'SYS-A' "$DOCS_DIR/knowledge-links.yaml"
 # An editor does not participate in flock; preserving a stale stash must not
 # overwrite an edit made during template installation.
 (
-  source "$ROOT_DIR/agent/scripts/docs-core.sh"
+  source "$ROOT_DIR/agent/modules/core/foundation/scripts/docs-core.sh"
   source "$ROOT_DIR/agent/skills/docs-install/scripts/lib/install.sh"
   declare -A CFG=([docs_abs]="$DOCS_DIR" [dry_run]=0)
   docs_install_stash_knowledge_links
@@ -38,7 +38,7 @@ assert_contains 'SYS-A' "$DOCS_DIR/knowledge-links.yaml"
   assert_contains 'external-edit' "$DOCS_DIR/knowledge-links.yaml"
 )
 # 无 journal 写入失败不留下 DOC_DIR 待办；不应以「未完成操作」挡住后续重装。
-PYTHONPATH="$ROOT_DIR/agent/scripts/tools" python3 -B - "$DOCS_DIR" <<'PYTHON'
+PYTHONPATH="$ROOT_DIR/agent/dev/tooling/tools" python3 -B - "$DOCS_DIR" <<'PYTHON'
 import sys
 from pathlib import Path
 from unittest.mock import patch

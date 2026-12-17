@@ -53,9 +53,7 @@ for mode in native fallback; do
     done
     for item in "${excluded[@]}"; do assert_file_not_exists "$fixture_root/.agents/$item"; done
     assert_file_exists "$fixture_root/.codex/skills/demo/references/README.md"
-    assert_dir_exists "$fixture_root/.codex/semantics"
-    assert_dir_exists "$fixture_root/.codex/layouts"
-    assert_dir_exists "$fixture_root/.codex/protocols"
+    assert_dir_exists "$fixture_root/.codex/modules"
   done
 done
 export PATH="$test_base_path"

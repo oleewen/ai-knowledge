@@ -9,7 +9,7 @@ import unittest
 
 TESTS_DIR = Path(__file__).resolve().parent
 REPO_ROOT = TESTS_DIR.parents[3]
-TOOLS_DIR = REPO_ROOT / "agent/scripts/tools"
+TOOLS_DIR = REPO_ROOT / "agent/dev/tooling/tools"
 for path in (str(TOOLS_DIR),):
     if path not in sys.path:
         sys.path.insert(0, path)

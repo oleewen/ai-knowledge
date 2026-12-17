@@ -2,9 +2,15 @@
 # link-config.sh — docs-link 配置层；knowledge-links 解析见 docs-core.sh
 
 readonly LINK_CONFIG_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-_core="${LINK_CONFIG_DIR}/../../../scripts/docs-core.sh"
-if [[ -f "$_core" ]]; then
-  # shellcheck source=../../../scripts/docs-core.sh
+_AGENT_HOME="$(cd "$LINK_CONFIG_DIR/../../.." && pwd)"
+_core=""
+if [[ -f "$_AGENT_HOME/modules/core/foundation/scripts/docs-core.sh" ]]; then
+  _core="$_AGENT_HOME/modules/core/foundation/scripts/docs-core.sh"
+elif [[ -f "$_AGENT_HOME/scripts/docs-core.sh" ]]; then
+  _core="$_AGENT_HOME/scripts/docs-core.sh"
+fi
+if [[ -n "$_core" ]]; then
+  # shellcheck disable=SC1090
   source "$_core"
 else
   for _bootstrap in \
@@ -22,7 +28,7 @@ else
   done
 fi
 declare -f source_docs_core_from_layout >/dev/null 2>&1 || {
-  printf '错误: 未找到 docs-core（中央库或 ~/.agents|cursor/scripts/docs-core.sh）。\n' >&2
+  printf '错误: 未找到 docs-core（foundation/scripts 或 ~/.agents|cursor/scripts/docs-core.sh）。\n' >&2
   exit 1
 }
 source_docs_core_from_layout "$LINK_CONFIG_DIR" || exit 1

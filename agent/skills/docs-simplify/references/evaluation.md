@@ -5,7 +5,7 @@
 ## 脚本回归
 
 ```bash
-bash agent/scripts/tests/run.sh --suite docs-simplify
+bash agent/dev/testing/run.sh --suite docs-simplify
 # 或：
 python3 -m unittest discover -s agent/skills/docs-simplify/tests -v
 ```

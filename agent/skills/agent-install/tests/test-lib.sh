@@ -3,7 +3,7 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
 AGENT_INSTALL_SCRIPT="$ROOT_DIR/agent/skills/agent-install/scripts/agent-install.sh"
-source "$ROOT_DIR/agent/scripts/test-core.sh"
+source "$ROOT_DIR/agent/dev/testing/test-core.sh"
 
 new_fake_home() {
   local fixture
@@ -27,7 +27,7 @@ run_agent_install_infer_workspace() {
 # Small source tree for behavioral tests; ordinary baseline cases use the repository.
 make_meta_fixture() {
   local meta="$1" category
-  for category in rules skills scripts semantics layouts protocols; do
+  for category in rules skills scripts modules; do
     mkdir -p "$meta/agent/$category"
     printf '%s\n' "$category" >"$meta/agent/$category/item.txt"
   done

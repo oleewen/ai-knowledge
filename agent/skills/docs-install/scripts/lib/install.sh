@@ -166,18 +166,28 @@ install_org_template_to_docs() {
 # 清单原位保留，模板复制不触碰；预读指纹贯穿安装阶段直至 meta 写入。
 _DOCS_INSTALL_LINKS_BASELINE=""
 
+_docs_install_federation_write() {
+  local ah
+  ah="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
+  if [[ -f "$ah/dev/tooling/tools/federation-write.py" ]]; then
+    printf '%s\n' "$ah/dev/tooling/tools/federation-write.py"
+  else
+    printf '%s\n' "$ah/scripts/tools/federation-write.py"
+  fi
+}
+
 docs_install_stash_knowledge_links() {
   local src="${CFG[docs_abs]}/knowledge-links.yaml" write_tool
   knowledge_links_validate_file_target "$src" || return 1
   [[ "${CFG[dry_run]}" == 0 ]] || return 0
-  write_tool="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../../scripts/tools" && pwd)/federation-write.py"
+  write_tool="$(_docs_install_federation_write)"
   _DOCS_INSTALL_LINKS_BASELINE="$(run_python -B "$write_tool" fingerprint "$src")" || return 1
 }
 
 docs_install_restore_knowledge_links() {
   [[ "${CFG[dry_run]}" == 0 ]] || return 0
   local write_tool current
-  write_tool="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../../scripts/tools" && pwd)/federation-write.py"
+  write_tool="$(_docs_install_federation_write)"
   current="$(run_python -B "$write_tool" fingerprint "${CFG[docs_abs]}/knowledge-links.yaml")" || return 1
   [[ "$current" == "$_DOCS_INSTALL_LINKS_BASELINE" ]] || { warn '安装期间清单指纹变化，保留外部编辑并停止'; return 1; }
 }
@@ -211,7 +221,7 @@ docs_install_upsert_knowledge_meta() {
   fi
 
   local write_tool
-  write_tool="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../../scripts/tools" && pwd)/federation-write.py"
+  write_tool="$(_docs_install_federation_write)"
   local -a baseline=()
   [[ -z "${_DOCS_INSTALL_LINKS_BASELINE:-}" ]] || baseline=(--baseline "$_DOCS_INSTALL_LINKS_BASELINE")
   run_python -B "$write_tool" meta-upsert \
@@ -237,10 +247,10 @@ docs_install_copy_templates() {
 docs_install_seed_domain_schema() {
   local target="${CFG[docs_abs]}/ontology/schema.json"
   [[ ! -e "$target" ]] || return 0
-  local template="${CFG[repo_root]}/agent/ontology/schema-template.json"
-  local meta="${CFG[repo_root]}/agent/ontology/schema.json"
+  local template="${CFG[repo_root]}/agent/modules/knowledge/ontology/model/templates/schema-template.json"
+  local meta="${CFG[repo_root]}/agent/modules/knowledge/ontology/model/schemas/schema.json"
   if [[ ! -f "$template" || ! -f "$meta" ]]; then
-    warn "跳过领域 schema 种子：元库缺少 agent/ontology 模板"
+    warn "跳过领域 schema 种子：元库缺少 ontology/model 模板或 schema"
     return 0
   fi
   if [[ "${CFG[dry_run]}" == 1 ]]; then

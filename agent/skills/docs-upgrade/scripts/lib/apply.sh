@@ -240,3 +240,156 @@ finish_global() {
     info "DESIGN.version 暂保留为 ${VERSION_FROM:-unversioned}；全部批次、global 与受众 A/B 完成后，才可更新为 ${VERSION_TO}。"
   fi
 }
+
+# 包文件先进入临时副本，摘要与计划一致后才替换目标。锁是目标旁的 manifest.lock。
+# DOCS_UPGRADE_INJECT=copy|second-write|lock 在复制、第二包写入、锁更新处失败并恢复。
+apply_package_switch() {
+  local target="${1:?target}" plan="${2:?plan}"
+  local stage backup status
+  stage="$(mktemp -d "${TMPDIR:-/tmp}/docs-upgrade-stage.XXXXXX")"
+  backup="$(mktemp -d "${TMPDIR:-/tmp}/docs-upgrade-backup.XXXXXX")"
+  # || 左侧会关掉函数体内的 set -e。子 shell 打开 set -e，外层 set +e 后再读 $?。
+  set +e
+  (
+    set -euo pipefail
+    _apply_package_switch_body "$target" "$plan" "$stage" "$backup"
+  )
+  status=$?
+  set -e
+  rm -rf "$stage" "$backup"
+  return "$status"
+}
+
+_apply_package_switch_body() {
+  set -euo pipefail
+  local target="$1" plan="$2" stage="$3" backup="$4"
+  local order="$plan/order" new_lock="$plan/manifest.lock"
+  local -a rels=() digests=()
+  local rel digest i source actual expected
+  [[ -f "$order" && -f "$new_lock" ]] || { printf '%s\n' '缺少切换计划' >&2; return 1; }
+  while IFS=$'\t' read -r rel digest || [[ -n "${rel:-}" ]]; do
+    [[ -n "${rel:-}" ]] || continue
+    case "$rel" in
+      /*|../*|*/../*|*/..)
+        printf '%s\n' "拒绝路径: $rel" >&2
+        return 1
+        ;;
+    esac
+    rels+=("$rel")
+    digests+=("$digest")
+  done <"$order"
+  [[ ${#rels[@]} -gt 0 ]] || { printf '%s\n' '切换计划为空' >&2; return 1; }
+
+  for i in "${!rels[@]}"; do
+    rel="${rels[$i]}"
+    source="$plan/files/$rel"
+    [[ -f "$source" ]] || { printf '%s\n' "缺少包文件: $rel" >&2; return 1; }
+    if [[ "${DOCS_UPGRADE_INJECT:-}" == copy ]]; then
+      printf '%s\n' '复制失败，未替换目标' >&2
+      return 1
+    fi
+    mkdir -p "$stage/$(dirname "$rel")"
+    cp "$source" "$stage/$rel" || { printf '%s\n' "复制失败: $rel" >&2; return 1; }
+    actual="$(_upgrade_sha256 "$stage/$rel")"
+    expected="$(printf '%s' "${digests[$i]}" | tr '[:upper:]' '[:lower:]')"
+    if [[ "$actual" != "$expected" ]]; then
+      printf '%s\n' "摘要不一致: $rel" >&2
+      return 1
+    fi
+  done
+
+  : >"$backup/existed.txt"
+  : >"$backup/created.txt"
+  : >"$backup/rels.txt"
+  if [[ -f "$target/manifest.lock" ]]; then
+    printf '%s\n' 'manifest.lock' >>"$backup/existed.txt"
+    if ! cp "$target/manifest.lock" "$backup/manifest.lock"; then
+      printf '%s\n' '锁备份失败，未写入目标' >&2
+      return 1
+    fi
+  fi
+  for rel in "${rels[@]}"; do
+    printf '%s\n' "$rel" >>"$backup/rels.txt"
+    if [[ -f "$target/$rel" ]]; then
+      printf '%s\n' "$rel" >>"$backup/existed.txt"
+      mkdir -p "$backup/files/$(dirname "$rel")"
+      if ! cp "$target/$rel" "$backup/files/$rel"; then
+        printf '%s\n' "备份失败，未写入目标: $rel" >&2
+        return 1
+      fi
+    fi
+  done
+
+  for i in "${!rels[@]}"; do
+    if [[ "${DOCS_UPGRADE_INJECT:-}" == second-write && "$i" -eq 1 ]]; then
+      _apply_package_restore "$target" "$backup"
+      printf '%s\n' '第二包写入失败，已恢复' >&2
+      return 1
+    fi
+    rel="${rels[$i]}"
+    if [[ ! -e "$target/$rel" ]]; then
+      printf '%s\n' "$rel" >>"$backup/created.txt"
+    fi
+    mkdir -p "$target/$(dirname "$rel")"
+    if ! cp "$stage/$rel" "$target/$rel"; then
+      _apply_package_restore "$target" "$backup" || true
+      printf '%s\n' "写入失败: $rel" >&2
+      return 1
+    fi
+  done
+
+  if [[ "${DOCS_UPGRADE_INJECT:-}" == lock ]]; then
+    _apply_package_restore "$target" "$backup"
+    printf '%s\n' '锁更新失败，已恢复' >&2
+    return 1
+  fi
+
+  if [[ ! -e "$target/manifest.lock" ]]; then
+    printf '%s\n' 'manifest.lock' >>"$backup/created.txt"
+  fi
+  if ! cp "$new_lock" "$target/manifest.lock"; then
+    _apply_package_restore "$target" "$backup" || true
+    printf '%s\n' '锁更新失败，已恢复' >&2
+    return 1
+  fi
+}
+
+_apply_package_restore() {
+  set -euo pipefail
+  local target="$1" backup="$2" rel missing=0
+  [[ -f "$backup/rels.txt" ]] || return 0
+  while IFS= read -r rel || [[ -n "${rel:-}" ]]; do
+    [[ -n "${rel:-}" ]] || continue
+    if [[ -f "$backup/files/$rel" ]]; then
+      mkdir -p "$(dirname "$target/$rel")"
+      cp "$backup/files/$rel" "$target/$rel"
+    elif _upgrade_listed "$backup/created.txt" "$rel"; then
+      rm -f "$target/$rel"
+    elif _upgrade_listed "$backup/existed.txt" "$rel"; then
+      printf '%s\n' "备份缺失，保留原文件: $rel" >&2
+      missing=1
+    fi
+  done <"$backup/rels.txt"
+  if [[ -f "$backup/manifest.lock" ]]; then
+    cp "$backup/manifest.lock" "$target/manifest.lock"
+  elif _upgrade_listed "$backup/created.txt" 'manifest.lock'; then
+    rm -f "$target/manifest.lock"
+  elif _upgrade_listed "$backup/existed.txt" 'manifest.lock'; then
+    printf '%s\n' '锁备份缺失，保留原锁' >&2
+    missing=1
+  fi
+  [[ "$missing" -eq 0 ]]
+}
+
+_upgrade_listed() {
+  local file="$1" needle="$2" line
+  [[ -f "$file" ]] || return 1
+  while IFS= read -r line || [[ -n "${line:-}" ]]; do
+    [[ "$line" == "$needle" ]] && return 0
+  done <"$file"
+  return 1
+}
+
+_upgrade_sha256() {
+  python3 -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$1"
+}

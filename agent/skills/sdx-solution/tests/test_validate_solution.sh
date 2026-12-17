@@ -3,7 +3,7 @@ set -euo pipefail
 
 TEST_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 META_ROOT="$(cd "$TEST_ROOT/../../../.." && pwd)"
-source "$META_ROOT/agent/scripts/test-core.sh"
+source "$META_ROOT/agent/dev/testing/test-core.sh"
 VALIDATOR="$TEST_ROOT/../scripts/validate-solution.sh"
 
 new_repo() {

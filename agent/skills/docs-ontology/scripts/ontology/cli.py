@@ -20,7 +20,7 @@ from .status import EXIT_USAGE, ValidationReport, ValidationStatus
 
 PROG = "knowledge-ontology"
 REPO_ROOT = Path(__file__).resolve().parents[5]
-SCHEMA_PATH = REPO_ROOT / "agent/ontology/schema.json"
+SCHEMA_PATH = REPO_ROOT / "agent/modules/knowledge/ontology/model/schemas/schema.json"
 COMMANDS = ("schema", "build", "validate", "search", "entity", "neighbors", "path", "stats", "sparql")
 REQUIRED_DEPENDENCIES = ("rdflib", "pyshacl", "owlrl", "pyparsing", "yaml")
 
@@ -158,8 +158,8 @@ def _schema_init(args: argparse.Namespace) -> int:
     if target.exists():
         raise ConfigError(f"domain schema already exists: {target}")
     repo_dir = args.repo_dir or _docsconfig_repo_dir(Path.cwd()) or target.parent.parent.name or Path.cwd().name
-    template_path = REPO_ROOT / "agent/ontology/schema-template.json"
-    meta_path = REPO_ROOT / "agent/ontology/schema.json"
+    template_path = REPO_ROOT / "agent/modules/knowledge/ontology/model/templates/schema-template.json"
+    meta_path = REPO_ROOT / "agent/modules/knowledge/ontology/model/schemas/schema.json"
     template = template_path.read_text(encoding="utf-8")
     meta_hash = hashlib.sha256(meta_path.read_bytes()).hexdigest()
     text = template.replace("{{REPO_DIR}}", repo_dir).replace("{{META_SCHEMA_HASH}}", meta_hash)

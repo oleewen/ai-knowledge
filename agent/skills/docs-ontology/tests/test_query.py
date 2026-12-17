@@ -12,7 +12,7 @@ from pathlib import Path
 TESTS_DIR = Path(__file__).resolve().parent
 REPO_ROOT = Path(__file__).resolve().parents[4]
 SCRIPTS_DIR = REPO_ROOT / "agent/skills/docs-ontology/scripts"
-for path in (str(SCRIPTS_DIR), str(REPO_ROOT / "agent/scripts/tools")):
+for path in (str(SCRIPTS_DIR), str(REPO_ROOT / "agent/dev/tooling/tools")):
     if path not in sys.path:
         sys.path.insert(0, path)
 
@@ -170,7 +170,7 @@ def query_config(root: Path, db_path: Path, *, compatibility_mode: bool = True) 
         "repo_root": root,
         "doc_root": root / "docs",
         "knowledge_root": root / "docs" / "knowledge",
-        "schema_path": REPO_ROOT / "agent/ontology/schema.json",
+        "schema_path": REPO_ROOT / "agent/modules/knowledge/ontology/model/schemas/schema.json",
         "db_path": db_path,
         "compatibility_mode": compatibility_mode,
     }
@@ -313,12 +313,12 @@ class QueryFacadeTests(unittest.TestCase):
     def test_unresolved_status_comes_from_the_machine_schema(self):
         from ontology.query import _unresolved_host_status
 
-        schema = json.loads((REPO_ROOT / "agent/ontology/schema.json").read_text(encoding="utf-8"))
+        schema = json.loads((REPO_ROOT / "agent/modules/knowledge/ontology/model/schemas/schema.json").read_text(encoding="utf-8"))
         config = query_config(self.root, self.db_path)
         self.assertEqual(_unresolved_host_status(config), schema["identity"]["unresolved_host_status"])
 
         with tempfile.TemporaryDirectory() as tmp:
-            data = json.loads((REPO_ROOT / "agent/ontology/schema.json").read_text(encoding="utf-8"))
+            data = json.loads((REPO_ROOT / "agent/modules/knowledge/ontology/model/schemas/schema.json").read_text(encoding="utf-8"))
             data["identity"]["unresolved_host_status"] = "FAIL"
             path = Path(tmp) / "schema.json"
             path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")

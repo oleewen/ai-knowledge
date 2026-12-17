@@ -27,9 +27,29 @@ from ontology.schema import (  # noqa: E402
 )
 from ontology.status import ValidationStatus  # noqa: E402
 
-META_SCHEMA_PATH = REPO_ROOT / "agent" / "ontology" / "schema.json"
-META_JSON_SCHEMA_PATH = REPO_ROOT / "agent" / "ontology" / "schema.schema.json"
-TEMPLATE_PATH = REPO_ROOT / "agent" / "ontology" / "schema-template.json"
+META_SCHEMA_PATH = (
+    REPO_ROOT / "agent" / "modules" / "knowledge" / "ontology" / "model" / "schemas" / "schema.json"
+)
+META_JSON_SCHEMA_PATH = (
+    REPO_ROOT
+    / "agent"
+    / "modules"
+    / "knowledge"
+    / "ontology"
+    / "model"
+    / "schemas"
+    / "schema.schema.json"
+)
+TEMPLATE_PATH = (
+    REPO_ROOT
+    / "agent"
+    / "modules"
+    / "knowledge"
+    / "ontology"
+    / "model"
+    / "templates"
+    / "schema-template.json"
+)
 
 
 def _domain_document(repo_dir: str = "test-repo") -> dict:

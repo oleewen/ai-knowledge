@@ -2,9 +2,9 @@
 
 共享契约：
 
-- [protocols/cycle/clarify.md](../../../protocols/cycle/clarify.md)：写前意图澄清。
-- [protocols/cycle/unit-cycle.md](../../../protocols/cycle/unit-cycle.md)：单元推进与 `C/M/G/S/F`。
-- [protocols/cycle/grilling.md](../../../protocols/cycle/grilling.md)：写后烤干。
+- [modules/core/collaboration/contracts/clarify.md](../../../modules/core/collaboration/contracts/clarify.md)：写前意图澄清。
+- [modules/core/collaboration/contracts/unit-cycle.md](../../../modules/core/collaboration/contracts/unit-cycle.md)：单元推进与 `C/M/G/S/F`。
+- [modules/core/collaboration/contracts/grilling.md](../../../modules/core/collaboration/contracts/grilling.md)：写后烤干。
 
 ## 当前单元与写前条件
 

@@ -5,7 +5,7 @@
 ## 脚本回归
 
 ```bash
-bash agent/scripts/tests/run.sh --suite docs-revise
+bash agent/dev/testing/run.sh --suite docs-revise
 # 或：
 python3 -B -m unittest discover -s agent/skills/docs-revise/tests -v
 python3 agent/skills/docs-revise/tests/score_evals.py

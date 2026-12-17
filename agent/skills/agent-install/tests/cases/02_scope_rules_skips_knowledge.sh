@@ -18,6 +18,6 @@ run_agent_install "$FAKE_HOME" --scope=r >"$OUT_FILE" 2>&1
 assert_dir_not_exists "$FAKE_HOME/.agents/semantics"
 assert_dir_not_exists "$FAKE_HOME/.agents/layouts"
 assert_dir_not_exists "$FAKE_HOME/.agents/protocols"
-assert_file_exists "$FAKE_HOME/.agents/rules/CONVENTIONS.md"
+assert_file_exists "$FAKE_HOME/.agents/modules/core/engineering/contracts/CONVENTIONS.md"
 
-pass "scope=r 不安装 semantics/layouts/protocols"
+pass "scope=r 安装 modules 契约，不安装 semantics/layouts/protocols"

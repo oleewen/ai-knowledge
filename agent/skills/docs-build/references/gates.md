@@ -6,15 +6,15 @@
 
 | 契约 | 用途 |
 | --- | --- |
-| [意图澄清](../../../protocols/cycle/clarify.md) | 写前公共六项与授权 |
-| [单元推进](../../../protocols/cycle/unit-cycle.md) | `C/M/G/S/F`、批确认、前文保护、回改重开 |
-| [烤干](../../../protocols/cycle/grilling.md) | 写后缺口检查与收敛 |
+| [意图澄清](../../../modules/core/collaboration/contracts/clarify.md) | 写前公共六项与授权 |
+| [单元推进](../../../modules/core/collaboration/contracts/unit-cycle.md) | `C/M/G/S/F`、批确认、前文保护、回改重开 |
+| [烤干](../../../modules/core/collaboration/contracts/grilling.md) | 写后缺口检查与收敛 |
 
 沿用用户对当前范围已明确的参数和授权；不因换工具或进入下一步而重复索取。
 
 ## 写前事实冲突
 
-执行[写入即事实与冲突门禁](../../../protocols/quality/write-as-fact.md)。实体写入前只基于 `{DOC_DIR}/knowledge/**` 已归档事实扫描：
+执行[写入即事实与冲突门禁](../../../modules/knowledge/authoring/contracts/write-as-fact.md)。实体写入前只基于 `{DOC_DIR}/knowledge/**` 已归档事实扫描：
 
 - `HARD`：当前可读联邦全范围的身份、完整身份、层级身份和重复落盘。
 - `SEMANTIC`：目标层、直接引用实体、同视角相邻实体、章节与对应 overview 的定义、属性、关系和归属。

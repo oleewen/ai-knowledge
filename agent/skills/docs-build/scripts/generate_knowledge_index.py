@@ -4,23 +4,55 @@
 from __future__ import annotations
 
 import argparse
-import re
+import importlib.util
 import sys
 from pathlib import Path
 from collections.abc import Mapping, Sequence
 from typing import Optional
 
 SCRIPT_DIR = Path(__file__).resolve().parent
-sys.path.insert(0, str(SCRIPT_DIR.parents[1] / "docs-indexing" / "scripts"))
-sys.path.insert(0, str(SCRIPT_DIR.parents[2] / "scripts" / "tools"))
-from indexing_log import body_regions  # noqa: E402
+_AGENT_ROOT = SCRIPT_DIR.parents[2]
+_TOOLS = _AGENT_ROOT / "dev" / "tooling" / "tools"
+if not _TOOLS.is_dir():
+    _TOOLS = _AGENT_ROOT / "scripts" / "tools"
+sys.path.insert(0, str(_TOOLS))
 from knowledge_validation import document  # noqa: E402
 from knowledge_validation.ontology_profile import parse_ontology_profile  # noqa: E402
 
-ENTITY_BEGIN = "<!-- docs-build:entity-index:begin -->"
-ENTITY_END = "<!-- docs-build:entity-index:end -->"
-ENTITY_BEGIN_LEGACY = "<!-- docs-build:entity-index -->"
-ENTITY_END_LEGACY = "<!-- /docs-build:entity-index -->"
+
+def _load_agent_module(relative: str, module_name: str):
+    """向上查找模块文件，不按固定父目录层数拼接。"""
+    start = Path(__file__).resolve().parent
+    for directory in (start, *start.parents):
+        candidate = directory / relative
+        if not candidate.is_file():
+            continue
+        spec = importlib.util.spec_from_file_location(module_name, candidate)
+        if spec is None or spec.loader is None:
+            continue
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module
+    raise ImportError(f"未找到 {relative}")
+
+
+_blocks = _load_agent_module(
+    "modules/knowledge/indexing/src/blocks.py",
+    "knowledge_indexing_blocks",
+)
+_authoring = _load_agent_module(
+    "modules/knowledge/authoring/src/source.py",
+    "knowledge_authoring_source",
+)
+update_block = _blocks.update_block
+entity_block_span = _blocks.entity_block_span
+markdown_body = _blocks.markdown_body
+chapter_four_bounds = _blocks.chapter_four_bounds
+classify_source = _authoring.classify_source
+ENTITY_BEGIN = _blocks.ENTITY_BEGIN
+ENTITY_END = _blocks.ENTITY_END
+ENTITY_BEGIN_LEGACY = _blocks.ENTITY_BEGIN_LEGACY
+ENTITY_END_LEGACY = _blocks.ENTITY_END_LEGACY
 
 _SCOPE_NOTE = {
     "company": "> 本层登记 **VC / BD / BSD-L1 / CAP / BL / TPL**。",
@@ -70,13 +102,33 @@ def _is_entity(path: Path, bundle_root: Path, meta: Mapping[str, object]) -> boo
     return bool(meta.get("id") and meta.get("hierarchy"))
 
 
+def _source_record(path: Path, bundle_root: Path, meta: Mapping[str, object]) -> dict[str, object]:
+    """overview 中的材料是未核验候选；其余 knowledge 事实按已归档分类。"""
+    relative = path.relative_to(bundle_root)
+    ontology = meta.get("ontology")
+    if isinstance(ontology, Mapping) and ontology.get("id"):
+        entity: object = {"id": ontology.get("id")}
+    elif meta.get("id"):
+        entity = {"id": meta.get("id")}
+    else:
+        entity = None
+    status = "candidate" if "overview" in relative.parts else "archived"
+    return {"status": status, "entity": entity}
+
+
 def load_entity_navigation_rows(bundle_root: Path) -> list[dict[str, str]]:
-    """读取本层实体，返回按 ``id`` 排序的导航行。"""
+    """读取本层已归档实体，返回按 ``id`` 排序的导航行。
+
+    候选与缺实体的阻断记录不能当作可构建来源。
+    """
     rows: list[dict[str, str]] = []
     for path in document.iter_bundle_markdown_files(bundle_root / "knowledge"):
         if path.is_symlink():
             continue
         meta, _body = document.parse_frontmatter(path.read_text(encoding="utf-8"))
+        record = _source_record(path, bundle_root, meta)
+        if classify_source(record) != "archived":
+            continue
         if not _is_entity(path, bundle_root, meta):
             continue
         ontology = meta.get("ontology")
@@ -137,124 +189,9 @@ def render_entity_index_block(
     return f"{ENTITY_BEGIN}\n{inner}\n{ENTITY_END}\n"
 
 
-def markdown_body(existing: str) -> str:
-    """Mask metadata/code while retaining character offsets and line endings."""
-    raw = existing.encode("utf-8")
-    regions, safe_end = body_regions(raw)
-    if not safe_end:
-        raise ValueError("INDEX-GUIDE.md 存在未闭合的 frontmatter 或代码围栏，拒绝改写")
-    pieces = []
-    offset = 0
-    for start, end in regions:
-        pieces.append(re.sub(r"[^\r\n]", " ", raw[offset:start].decode("utf-8")))
-        pieces.append(raw[start:end].decode("utf-8"))
-        offset = end
-    pieces.append(re.sub(r"[^\r\n]", " ", raw[offset:].decode("utf-8")))
-    return "".join(pieces)
-
-
-def _chapter_number(title: str) -> Optional[int]:
-    """Return chapter 3/4 for Chinese or Arabic knowledge-guide headings."""
-    if re.match(r"^(?:三、|3[. 、])", title):
-        return 3
-    if re.match(r"^(?:四、|4[. 、])", title):
-        return 4
-    return None
-
-
-def _chapter_bounds(existing: str) -> tuple[str, dict[int, list[tuple[int, int]]]]:
-    """Return masked body and unique-ish chapter bounds for chapters three/four."""
-    body = markdown_body(existing)
-    headings = list(re.finditer(r"^##[ \t]+([^\r\n]*)", body, re.MULTILINE))
-    chapters: dict[int, list[tuple[int, int]]] = {}
-    for index, heading in enumerate(headings):
-        number = _chapter_number(heading.group(1).strip())
-        if number not in (3, 4):
-            continue
-        end = headings[index + 1].start() if index + 1 < len(headings) else len(body)
-        chapters.setdefault(number, []).append((heading.start(), heading.end(), end))
-    return body, chapters
-
-
-def chapter_four_bounds(existing: str) -> tuple[int, int]:
-    """定位旧指南第四章实体导航段；新指南请用 ### 3.2 或标记块。"""
-    _, chapters = _chapter_bounds(existing)
-    entries = chapters.get(4, [])
-    if len(entries) != 1:
-        raise ValueError("INDEX-GUIDE.md 须有唯一实体导航标题")
-    _, heading_end, chapter_end = entries[0]
-    return heading_end, chapter_end
-
-
-def _navigation_sections(
-    existing: str,
-    ignore_span: Optional[tuple[int, int]] = None,
-) -> tuple[str, list[tuple[int, int, int]]]:
-    """Find entity navigation sections: ### 3.2 (canonical) or legacy ### 4.5.
-
-    A generated block may contain H3 links such as ``### 视角入口``. Those
-    headings are part of the block and must not truncate its section bounds.
-    """
-    body, chapters = _chapter_bounds(existing)
-    sections: list[tuple[int, int, int]] = []
-    headings = re.finditer(r"^###[ \t]+(3\.2|4\.5)(?:[ \t]+[^\r\n]*)?\r?\n", body, re.MULTILINE)
-    for heading in headings:
-        number = 3 if heading.group(1).startswith("3") else 4
-        for chapter_start, _, chapter_end in chapters.get(number, []):
-            if chapter_start < heading.start() < chapter_end:
-                section_end = chapter_end
-                following = re.finditer(r"^#{1,3}[ \t]+", body[heading.end():chapter_end], re.MULTILINE)
-                for candidate in following:
-                    candidate_start = heading.end() + candidate.start()
-                    if ignore_span and ignore_span[0] <= candidate_start < ignore_span[1]:
-                        continue
-                    section_end = candidate_start
-                    break
-                sections.append((heading.start(), heading.end(), section_end))
-                break
-    return body, sections
-
-
-def entity_block_span(existing: str) -> Optional[tuple[int, int]]:
-    """返回唯一完整标记块；拒绝残缺、重复、倒置或混用标记。"""
-    body = markdown_body(existing)
-    pairs = ((ENTITY_BEGIN, ENTITY_END), (ENTITY_BEGIN_LEGACY, ENTITY_END_LEGACY))
-    present = [(begin, end) for begin, end in pairs if begin in body or end in body]
-    if not present:
-        return None
-    if len(present) != 1:
-        raise ValueError("实体导航混用新旧标记")
-    begin, end = present[0]
-    if body.count(begin) != 1 or body.count(end) != 1:
-        raise ValueError("实体导航标记残缺或重复")
-    start, finish = body.index(begin), body.index(end)
-    if finish < start:
-        raise ValueError("实体导航结束标记位于开始标记之前")
-    marker_span = (start, finish + len(end))
-    _, sections = _navigation_sections(existing, ignore_span=marker_span)
-    containing = [
-        (section_start, section_end)
-        for section_start, _, section_end in sections
-        if section_start <= marker_span[0] and marker_span[1] <= section_end
-    ]
-    if len(containing) != 1:
-        raise ValueError("实体导航标记须完整位于 ### 3.2 或 ### 4.5 导航段内，禁止跨段替换")
-    return marker_span
-
-
 def patch_index_guide(existing: str, block: str) -> str:
     """只替换实体导航标记块；无标记时替换 3.2 或 4.5 段正文。"""
-    newline = "\r\n" if "\r\n" in existing else "\n"
-    block = block.replace("\r\n", "\n").rstrip().replace("\n", newline) + newline
-    span = entity_block_span(existing)
-    if span:
-        start, end = span
-        return existing[:start] + block.rstrip() + existing[end:]
-    _, sections = _navigation_sections(existing)
-    if len(sections) != 1:
-        raise ValueError("INDEX-GUIDE.md 须有唯一「### 3.2」或「### 4.5」导航段，或实体块标记")
-    _, heading_end, section_end = sections[0]
-    return existing[:heading_end] + newline + block + newline + existing[section_end:]
+    return update_block(existing, block)
 
 
 def main(argv: Optional[list[str]] = None) -> int:
@@ -274,7 +211,7 @@ def main(argv: Optional[list[str]] = None) -> int:
             raise ValueError("INDEX-GUIDE.md 不得为符号链接")
         with out_path.open(encoding="utf-8", newline="") as stream:
             existing = stream.read()
-        patched = patch_index_guide(existing, block)
+        patched = update_block(existing, block)
         if args.dry_run:
             print(block, end="")
         elif patched != existing:

@@ -9,8 +9,8 @@
 从元库根运行，`bash` 须为 Bash 5+；macOS 可指定 `/opt/homebrew/bin/bash`。依赖 Git、Python 3、rg，不需要网络或远端凭证。
 
 ```bash
-bash agent/scripts/tests/run.sh --suite docs-link
-bash agent/scripts/tests/run.sh --suite federation-write
+bash agent/dev/testing/run.sh --suite docs-link
+bash agent/dev/testing/run.sh --suite federation-write
 ```
 
 用例自建临时 Git 仓、Agent configs 和清单；只读复用共享库，不写元库 `agent/configs` 或全局配置。断言检查实际文件、软链、退出状态与用户可见计划，不 grep 生产源码。路径边界、check 与 dry-run 用前后快照核对。维护场景还须比较两侧清单、正文、槽位 readlink/lstat、HEAD、分支、Git index 内容与 mtime、FETCH_HEAD 及未选槽位；用隔离的 Git 包装器记录并拒绝网络/写入命令，证明没有远端访问或 Git 变更。
@@ -63,5 +63,5 @@ bash agent/scripts/tests/run.sh --suite federation-write
 ## 结构与交付校验
 
 - 用当前 `skill-creator/scripts/quick_validate.py` 校验技能入口；该脚本来自技能安装位置，不是本仓依赖。
-- 从元库根运行 `bash agent/scripts/tools/validate-link-reachable.sh`，检查引用可达性；语法检查覆盖修改的 Shell 文件。
+- 从元库根运行 `bash agent/dev/tooling/tools/validate-link-reachable.sh`，检查引用可达性；语法检查覆盖修改的 Shell 文件。
 - 最终报告写清版本/日期、命令、测试计数、行为场景状态、证据位置及未测边界。不要把“无新发现”写成绝对无缺陷。

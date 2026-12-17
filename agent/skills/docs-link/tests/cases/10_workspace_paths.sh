@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../../.." && pwd)"
-source "$ROOT_DIR/agent/scripts/docs-core.sh"
+source "$ROOT_DIR/agent/modules/core/foundation/scripts/docs-core.sh"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 mkdir -p "$TMP/ws/owner/docs" "$TMP/agent" "$TMP/outside"

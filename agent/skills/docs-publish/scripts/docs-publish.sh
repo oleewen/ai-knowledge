@@ -11,7 +11,16 @@ ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || {
   exit 1
 }
 cd "$ROOT"
-source "$ROOT/agent/scripts/lib/version.sh"
+if [[ -f "$ROOT/agent/modules/core/foundation/scripts/lib/version.sh" ]]; then
+  # shellcheck disable=SC1090
+  source "$ROOT/agent/modules/core/foundation/scripts/lib/version.sh"
+elif [[ -f "$ROOT/agent/scripts/lib/version.sh" ]]; then
+  # shellcheck disable=SC1090
+  source "$ROOT/agent/scripts/lib/version.sh"
+else
+  echo "[ERROR] missing version.sh under agent/" >&2
+  exit 1
+fi
 
 MODE='default'
 EXPECTED_PLAN=''
@@ -151,6 +160,11 @@ collect_todo_files
 
 
 version="$(version_next_from_files "${files[@]}")" || {
+  echo 'DESIGN versions are missing, invalid, inconsistent, or future-dated' >&2
+  exit 1
+}
+# 包版本可带第四段流水号。发布标记和四层 version 只写三段日期，subject 仍是 docs-publish: version yyyy.MM.dd。
+version="$(version_normalize "$version")" || {
   echo 'DESIGN versions are missing, invalid, inconsistent, or future-dated' >&2
   exit 1
 }

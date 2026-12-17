@@ -9,4 +9,4 @@
 | [gotchas.md](gotchas.md) | 症状排障 |
 | [anti-patterns.md](anti-patterns.md) | 分流误用 |
 | [evaluation.md](evaluation.md) | 维护评测夹具与证据 |
-| SKILL 骨架 | [skill-skeleton.md](../../../layouts/skills/skill-md.md) |
+| SKILL 骨架 | [skill-skeleton.md](../../../modules/core/development/contracts/skills/skill-md.md) |

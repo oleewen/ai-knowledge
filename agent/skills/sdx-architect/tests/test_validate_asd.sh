@@ -4,7 +4,17 @@ set -euo pipefail
 # 行为回归：只在系统临时目录准备样例，逐次检查被校验工程未发生写入。
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 VALIDATOR="${SCRIPT_DIR}/../scripts/validate-asd.sh"
-source "${SCRIPT_DIR}/../../../scripts/lib/bash.sh"
+_rt_home="$(cd "${SCRIPT_DIR}/../../.." && pwd)"
+if [[ -f "$_rt_home/modules/core/foundation/scripts/lib/bash.sh" ]]; then
+  # shellcheck disable=SC1090
+  source "$_rt_home/modules/core/foundation/scripts/lib/bash.sh"
+elif [[ -f "$_rt_home/scripts/lib/bash.sh" ]]; then
+  # shellcheck disable=SC1090
+  source "$_rt_home/scripts/lib/bash.sh"
+else
+  echo "[ERROR] missing lib/bash.sh" >&2
+  exit 1
+fi
 TEST_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/sdx-architect-test.XXXXXX")"
 PASSED=0
 FAILED=0

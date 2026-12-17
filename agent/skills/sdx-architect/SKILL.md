@@ -41,4 +41,4 @@ bash "$SKILL_DIR/scripts/validate-function.sh" --strict --file path/to/FUNCTION-
 
 ## 评测 / 脚本
 
-运行时：`scripts/validate-asd.sh` 与 `scripts/validate-function.sh`（Bash 5+、`docsconfig.sh`）。维护：聚合 `--suite sdx-architect` 与 `--suite sdx-architect-function`。判分 [grader.md](agents/grader.md)；用例 [evals.json](evals/evals.json)。SKILL 骨架 SSOT：[skill-skeleton.md](../../layouts/skills/skill-md.md)。
+运行时：`scripts/validate-asd.sh` 与 `scripts/validate-function.sh`（Bash 5+、`docsconfig.sh`）。维护：聚合 `--suite sdx-architect` 与 `--suite sdx-architect-function`。判分 [grader.md](agents/grader.md)；用例 [evals.json](evals/evals.json)。SKILL 骨架 SSOT：[skill-skeleton.md](../../modules/core/development/contracts/skills/skill-md.md)。

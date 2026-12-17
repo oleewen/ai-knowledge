@@ -7,7 +7,7 @@
 Bash 5+，元库根：
 
 ```bash
-bash agent/scripts/tests/run.sh --suite docs-install
+bash agent/dev/testing/run.sh --suite docs-install
 ```
 
 测试隔离目标与 HOME。[test-lib.sh](../tests/test-lib.sh) 亦供 docs-link 使用；改接口须检查调用者。脚本改动同时跑 docs-upgrade 回归（共用路径改写库）。

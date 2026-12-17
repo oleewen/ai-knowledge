@@ -11,7 +11,7 @@ from pathlib import Path
 
 TESTS_DIR = Path(__file__).resolve().parent
 REPO_ROOT = TESTS_DIR.parents[3]
-SCRIPT = REPO_ROOT / "agent/scripts/tools/validate-ontology.sh"
+SCRIPT = REPO_ROOT / "agent/dev/tooling/tools/validate-ontology.sh"
 PERSPECTIVES = ("business", "product", "application", "data", "technical")
 
 STUB_GENERATE = "#!/usr/bin/env python3\nimport sys\nsys.exit(0)\n"
@@ -36,7 +36,7 @@ class ValidateOntologyAggregationTests(unittest.TestCase):
     def _run(self, codes: dict[str, int]) -> subprocess.CompletedProcess:
         with tempfile.TemporaryDirectory(prefix="validate-ontology-exit-") as tmp:
             root = Path(tmp)
-            tools = root / "agent/scripts/tools"
+            tools = root / "agent/dev/tooling/tools"
             tools.mkdir(parents=True)
             scripts = root / "agent/skills/docs-ontology/scripts"
             scripts.mkdir(parents=True)

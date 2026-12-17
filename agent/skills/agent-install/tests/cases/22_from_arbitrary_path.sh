@@ -21,8 +21,8 @@ printf 'company\n' >"$FROM_ROOT/full-meta/agent/rules/company.txt"
 # 模拟已安装副本（非源码入口）
 mkdir -p "$FAKE_HOME/.agents/skills/agent-install" "$FAKE_HOME/.agents/scripts"
 cp -R "$ROOT_DIR/agent/skills/agent-install/scripts" "$FAKE_HOME/.agents/skills/agent-install/"
-cp -R "$ROOT_DIR/agent/scripts/lib" "$FAKE_HOME/.agents/scripts/"
-cp "$ROOT_DIR/agent/scripts/docs-core.sh" "$FAKE_HOME/.agents/scripts/"
+cp -R "$ROOT_DIR/agent/modules/core/foundation/scripts/lib" "$FAKE_HOME/.agents/scripts/"
+cp "$ROOT_DIR/agent/modules/core/foundation/scripts/docs-core.sh" "$FAKE_HOME/.agents/scripts/"
 INSTALLED="$FAKE_HOME/.agents/skills/agent-install/scripts/agent-install.sh"
 
 run_installed() {
@@ -60,11 +60,9 @@ run_installed --scope=a --from "$FROM_ROOT/full-meta" --agents=codex >/dev/null
 assert_file_exists "$FAKE_HOME/.agents/rules/company.txt"
 assert_file_exists "$FAKE_HOME/.agents/skills/demo/nested/data.txt"
 assert_file_exists "$FAKE_HOME/.agents/scripts/docs-core.sh"
-assert_file_exists "$FAKE_HOME/.agents/semantics/item.txt"
-assert_file_exists "$FAKE_HOME/.agents/layouts/item.txt"
-assert_file_exists "$FAKE_HOME/.agents/protocols/item.txt"
+assert_file_exists "$FAKE_HOME/.agents/modules/item.txt"
 assert_symlink_points_to \
-  "$FAKE_HOME/.codex/semantics" \
-  "$FAKE_HOME/.agents/semantics"
+  "$FAKE_HOME/.codex/modules" \
+  "$FAKE_HOME/.agents/modules"
 
 pass "--from 支持技能/分类/整树，且可不依赖 --meta"

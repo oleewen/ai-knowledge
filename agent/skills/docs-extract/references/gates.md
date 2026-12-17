@@ -6,16 +6,16 @@
 
 | 契约 | 用途 |
 | --- | --- |
-| [意图澄清](../../../protocols/cycle/clarify.md) | 写前公共六项与授权 |
-| [单元推进](../../../protocols/cycle/unit-cycle.md) | `C/M/G/S/F`、批确认、前文保护、回改重开 |
-| [烤干](../../../protocols/cycle/grilling.md) | 写后缺口检查与收敛 |
-| [精简原则](../../../protocols/quality/simplify.md) | 生成时精简与修订后 simplify 遍 |
+| [意图澄清](../../../modules/core/collaboration/contracts/clarify.md) | 写前公共六项与授权 |
+| [单元推进](../../../modules/core/collaboration/contracts/unit-cycle.md) | `C/M/G/S/F`、批确认、前文保护、回改重开 |
+| [烤干](../../../modules/core/collaboration/contracts/grilling.md) | 写后缺口检查与收敛 |
+| [精简原则](../../../modules/core/writing/contracts/simplify.md) | 生成时精简与修订后 simplify 遍 |
 
 沿用用户对当前范围已明确的参数和授权；不因换工具或进入下一步而重复索取。
 
 ## 写前事实冲突
 
-执行[写入即事实与冲突门禁](../../../protocols/quality/write-as-fact.md)。正式写入 overview 第三列前检查候选 A/U/D 与目标行、同层事实及直接引用实体：
+执行[写入即事实与冲突门禁](../../../modules/knowledge/authoring/contracts/write-as-fact.md)。正式写入 overview 第三列前检查候选 A/U/D 与目标行、同层事实及直接引用实体：
 
 - `HARD`：可读联邦内的身份或重复落盘冲突。
 - `SEMANTIC`：同一概念、属性、关系或归属的不同值。

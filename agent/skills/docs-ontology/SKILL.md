@@ -1,29 +1,29 @@
 ---
 name: docs-ontology
 description: >
-  从 `agent/ontology/schema.json` 派生 RDF(S) 词汇与 SHACL shapes，构建严格 SQLite 四元组/FTS 索引，并统一校验、图查询、trust 对照与 schema 派生。
+  从 `agent/modules/knowledge/ontology/model/schemas/schema.json` 派生 RDF(S) 词汇与 SHACL shapes，构建严格 SQLite 四元组/FTS 索引，并统一校验、图查询、trust 对照与 schema 派生。
   触发：/docs-ontology、ontology generate/validate/build、graph/query/trust/schema，以及 build/search/entity/neighbors/path/stats/sparql。
   分流：实体提取与五视角构建 → docs-build；导航写入 → docs-indexing/docs-build。
-  约束：Markdown 唯一事实源；TBox 产物进 agent/semantics/schema/ontology/；SHACL 先于 OWL-RL；查询索引可删除重建。
+  约束：Markdown 唯一事实源；TBox 产物进 agent/modules/knowledge/ontology/model/generated/；SHACL 先于 OWL-RL；查询索引可删除重建。
 ---
 
 # docs-ontology
 
 > **权威状态**：`docs-ontology` 是严格 ontology 校验、SQLite 构建、图查询与 trust 对照的唯一权威。不得从 docs-ontology 回写根 `INDEX-GUIDE.md` 或 `AGENTS.md`。
 
-从 `agent/ontology/schema.json` 派生 `vocabulary.ttl` + `shapes.ttl`，校验实体 ABox，并构建可删除重建的严格 SQLite 查询索引。
+从 `agent/modules/knowledge/ontology/model/schemas/schema.json` 派生 `vocabulary.ttl` + `shapes.ttl`，校验实体 ABox，并构建可删除重建的严格 SQLite 查询索引。
 
 ## 边界
 
 | 负责 | 不负责 |
 | --- | --- |
-| 读取并自校验 `agent/ontology/schema.json` | 维护人类语义散文（→ 各语义 SSOT 归属） |
-| 生成 TBox：`agent/semantics/schema/ontology/{vocabulary,shapes}.ttl` | 实体正文提取与五视角构建（→ docs-build） |
+| 读取并自校验 `agent/modules/knowledge/ontology/model/schemas/schema.json` | 维护人类语义散文（→ 各语义 SSOT 归属） |
+| 生成 TBox：`agent/modules/knowledge/ontology/model/generated/{vocabulary,shapes}.ttl` | 实体正文提取与五视角构建（→ docs-build） |
 | ABox 序列化 + pyshacl 校验（按视角分阶段） | 把 SQLite 当第二事实源或反向写回 Markdown |
 | OWL-RL inferred graph、不可约 provenance、closure recheck | 自动修补 `INDEX-GUIDE.md` / `AGENTS.md` |
 | 严格 term/quad、来源、章节 FTS、原子 SQLite 构建 | 文件级 Markdown concept 治理（→ docs-build / docs-indexing） |
 | 统一 CLI：`build` / `validate` / `search` / `entity` / `neighbors` / `path` / `stats` / `sparql` | SPARQL 仅支持本地只读 SP2；不提供端点、更新或 Graph Store Protocol |
-| `schema init`：从 `agent/ontology/schema-template.json` 初始化 `{DOC_DIR}/ontology/schema.json` | 不覆盖已有领域 schema；默认 dry-run |
+| `schema init`：从 `agent/modules/knowledge/ontology/model/templates/schema-template.json` 初始化 `{DOC_DIR}/ontology/schema.json` | 不覆盖已有领域 schema；默认 dry-run |
 | 校验状态与查询状态、稳定 JSON/退出码 | 用索引存在替代 Markdown 事实核实 |
 
 ## 最短路径
@@ -37,7 +37,7 @@ description: >
 
 ## 最少输入 / 风险约束
 
-- 读取目标仓 `agent/ontology/schema.json`；缺失或自校验失败 → 停，不猜。
+- 读取目标仓 `agent/modules/knowledge/ontology/model/schemas/schema.json`；缺失或自校验失败 → 停，不猜。
 - 选定实体集为空时返回 `NOT_RUN`（退出码 `2`）；零实体不得作为 `PASS`。
 - Markdown 是唯一事实源；`vocabulary.ttl` / `shapes.ttl` / SQLite 均可随时重建，不手改。
 - 默认查询库：`{DOC_DIR}/.knowledge-index/knowledge.sqlite3`。`--db-path` 只用于测试或隔离验证，不改变默认契约。
@@ -56,8 +56,8 @@ description: >
 
 ## 产出
 
-- `agent/semantics/schema/ontology/vocabulary.ttl`：schema 派生词汇与关系谓词。
-- `agent/semantics/schema/ontology/shapes.ttl`：按视角启用的 SHACL NodeShape。
+- `agent/modules/knowledge/ontology/model/generated/vocabulary.ttl`：schema 派生词汇与关系谓词。
+- `agent/modules/knowledge/ontology/model/generated/shapes.ttl`：按视角启用的 SHACL NodeShape。
 - `{DOC_DIR}/.knowledge-index/knowledge.sqlite3`：四命名图、来源、章节 FTS、推理 provenance。
 - 校验报告：六态状态、违例清单与退出码。
 - `--json` 查询结果：稳定顶层键 `status` / `command` / `query` / `results` / `coverage` / `errors`。`neighbors` 的 `results[0]` 含 nodes/edges/depth/direction；`path` 含 found/path/nodes/edges/max_depth/forward/cycle_safe；`sparql` 含 type/variables/limit/scan_count 及 rows、boolean 或 triples。
@@ -94,4 +94,4 @@ python3 "${AGENT_DIR}/skills/docs-ontology/scripts/knowledge_ontology.py" sparql
 
 ## 评测 / 脚本
 
-运行时：`scripts/generate.py`、`scripts/validate.py`、`scripts/knowledge_ontology.py`、`scripts/requirements.txt`。验收：`python3 -B -m unittest discover -s agent/skills/docs-ontology/tests -p 'test_acceptance.py' -v`；全量：`python3 -B -m unittest discover -s agent/skills/docs-ontology/tests -p 'test_*.py' -v`。聚合测试：`/opt/homebrew/opt/bash/bin/bash agent/scripts/tests/run.sh --suite docs-ontology`。判分 [grader.md](agents/grader.md)；用例 [evals.json](evals/evals.json)。
+运行时：`scripts/generate.py`、`scripts/validate.py`、`scripts/knowledge_ontology.py`、`scripts/requirements.txt`。验收：`python3 -B -m unittest discover -s agent/skills/docs-ontology/tests -p 'test_acceptance.py' -v`；全量：`python3 -B -m unittest discover -s agent/skills/docs-ontology/tests -p 'test_*.py' -v`。聚合测试：`/opt/homebrew/opt/bash/bin/bash agent/dev/testing/run.sh --suite docs-ontology`。判分 [grader.md](agents/grader.md)；用例 [evals.json](evals/evals.json)。

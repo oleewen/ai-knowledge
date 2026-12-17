@@ -13,11 +13,11 @@
 | `mvp_phase` | `MVP-{N}`，与目录及 PRD 阶段一致 |
 | 可选功能规约 | `{DOC_DIR}/requirements/REQUIREMENT-{IDEA-ID}/MVP-{N}/specs/FUNCTION-{IDEA-ID}-{N}-{APP}-{MS}.md` |
 
-`N` 为正整数。`{APP}` / `{MS}` 的归属标签可含连字符、允许省略/前缀去重；反解规则见 [命名规范](../../../semantics/governance/naming.md)。从 ASD 引用功能规约用 `specs/…`（同在 `MVP-{N}/` 下）；不要写成 `../specs/` 或 `../../../specs/`。
+`N` 为正整数。`{APP}` / `{MS}` 的归属标签可含连字符、允许省略/前缀去重；反解规则见 [命名规范](../../../modules/knowledge/instance/contracts/identity.md)。从 ASD 引用功能规约用 `specs/…`（同在 `MVP-{N}/` 下）；不要写成 `../specs/` 或 `../../../specs/`。
 
 ## KNOWLEDGE_TYPE 与 ASD / DSD
 
-读取 `.docsconfig` 的 `KNOWLEDGE_TYPE`，在创建产物前确定层级。布局真源见 [layouts/knowledge/tree.md](../../../layouts/knowledge/tree.md)。
+读取 `.docsconfig` 的 `KNOWLEDGE_TYPE`，在创建产物前确定层级。布局真源见 [modules/knowledge/instance/contracts/storage.md](../../../modules/knowledge/instance/contracts/storage.md)。
 
 | `KNOWLEDGE_TYPE` | ASD | DSD / 落地 |
 | --- | --- | --- |
@@ -34,7 +34,7 @@
 
 ## 写作判断
 
-ASD 回答边界、取舍与承接，不回答类方法与完整 OpenAPI/DDL。写法采用共享 [精简原则](../../../protocols/quality/simplify.md) 与 [质量清单受众要点](quality-checklist.md)。
+ASD 回答边界、取舍与承接，不回答类方法与完整 OpenAPI/DDL。写法采用共享 [精简原则](../../../modules/core/writing/contracts/simplify.md) 与 [质量清单受众要点](quality-checklist.md)。
 
 | 原则 | 执行方式 |
 | --- | --- |

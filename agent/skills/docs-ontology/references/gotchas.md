@@ -4,7 +4,7 @@
 | --- | --- | --- |
 | `AttributeError: module 'pyparsing' has no attribute 'DelimitedList'` | `python3 -c "import pyparsing; print(pyparsing.__version__)"` | 跑 `bash scripts/install-deps.sh`（固定 `pyparsing==2.4.7`） |
 | `ModuleNotFoundError` / `DEPENDENCY_MISSING` | 导入 `rdflib` / `pyshacl` / `owlrl` / `pyparsing` / `yaml` | 运行 `install-deps.sh`；统一 CLI 必须先停止并退出 `2`。带 `--json` 时输出六键 JSON `status=NOT_RUN`、`errors[0].code=DEPENDENCY_MISSING`；无 `--json` 时输出简短文本错误，不得 traceback/ImportError |
-| `schema.json` 缺失或自校验失败 | `agent/ontology/schema.json` 是否存在且符合 `schema.schema.json` | 修正 schema；不得回退到 Markdown 内嵌 JSON 块 |
+| `schema.json` 缺失或自校验失败 | `agent/modules/knowledge/ontology/model/schemas/schema.json` 是否存在且符合 `schema.schema.json` | 修正 schema；不得回退到 Markdown 内嵌 JSON 块 |
 | `conforms=True` 但明显该违规 | shapes 是否有 `sh:targetClass`；ABox 是否含该边 | 检查 generate 的 `--perspective` 与 ABox 种子 |
 | 本不该校验的视角报错 | 该视角 NodeShape 是否仍带 `sh:targetClass` | 用 `--perspective data` 重新生成 |
 | `sh:class ak:BSD-L1` 落空 | vocabulary 是否声明 BSD-L1/2/3 子类 | 重新 generate；确认 `levels` 建模 |

@@ -1,6 +1,6 @@
 """Load and generate from the ontology machine-schema SSOT.
 
-Only ``agent/ontology/schema.json`` carries machine semantic rules. Legacy
+Only ``agent/modules/knowledge/ontology/model/schemas/schema.json`` carries machine semantic rules. Legacy
 1.x schemas are readable through the explicit ``load_legacy_schema`` API.
 TTL, SHACL, profile JSON Schema, and capability JSON are derived artifacts.
 """
@@ -24,8 +24,8 @@ from .errors import ConfigError
 from .status import ValidationReport, ValidationStatus
 
 REPO_ROOT = Path(__file__).resolve().parents[5]
-DEFAULT_SCHEMA_PATH = REPO_ROOT / "agent/ontology/schema.json"
-DEFAULT_META_SCHEMA_PATH = REPO_ROOT / "agent/ontology/schema.schema.json"
+DEFAULT_SCHEMA_PATH = REPO_ROOT / "agent/modules/knowledge/ontology/model/schemas/schema.json"
+DEFAULT_META_SCHEMA_PATH = REPO_ROOT / "agent/modules/knowledge/ontology/model/schemas/schema.schema.json"
 
 TOP_LEVEL_KEYS = (
     "version",
@@ -1234,9 +1234,20 @@ def _meta_ontology_path(agent_root: Path, agent_dir: str) -> Path:
     ``agent_dir`` is the tree name (e.g. ``agent`` or ``.agents``); the root is
     ``AGENT_ROOT``.  The two are joined so a wrong ``agent_dir`` yields an
     explicit path error instead of silently scanning a sibling tree.
+
+    真源按 DESIGN 落在 ``modules/knowledge/ontology/model/schemas/schema.json``。
     """
     _validate_agent_dir(agent_dir)
-    return Path(agent_root) / agent_dir / "ontology" / "schema.json"
+    return (
+        Path(agent_root)
+        / agent_dir
+        / "modules"
+        / "knowledge"
+        / "ontology"
+        / "model"
+        / "schemas"
+        / "schema.json"
+    )
 
 
 def _domain_ontology_path(doc_dir: Path) -> Path:
@@ -1247,7 +1258,7 @@ def _domain_ontology_path(doc_dir: Path) -> Path:
 def load_meta_schema(agent_root: Path, agent_dir: str) -> Schema:
     """Load and fully validate the meta ontology schema.
 
-    The meta ontology lives at ``${AGENT_ROOT}/${AGENT_DIR}/ontology/schema.json``
+    The meta ontology lives at ``agent/modules/knowledge/ontology/model/schemas/schema.json``
     and carries the machine semantic rules.  A missing or invalid file is a
     configuration error and fails closed (exit code 3 semantics in the CLI).
     """
@@ -1547,7 +1558,7 @@ def _profile_schema(schema: Mapping[str, Any], metadata: Mapping[str, str]) -> d
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "$id": "https://ai-knowledge.local/schema/profile.schema.json",
         "title": "Ontology Profile v2",
-        "description": "Generated from agent/ontology/schema.json; non-authoritative.",
+        "description": "Generated from agent/modules/knowledge/ontology/model/schemas/schema.json; non-authoritative.",
         "metadata": dict(metadata),
         "type": "object",
         "additionalProperties": False,

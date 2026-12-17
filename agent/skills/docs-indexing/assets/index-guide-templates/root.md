@@ -70,12 +70,12 @@
 
 | 目录 | 职责 |
 | --- | --- |
-| [agent/semantics/](agent/semantics/README.md) | 治理、实体关系、OKF 与联邦语义 |
-| [agent/layouts/](agent/layouts/README.md) | 知识树、技能树、Markdown 与路径布局 |
-| [agent/protocols/](agent/protocols/README.md) | 路由、澄清、烤干、质量与交付协议 |
-| [agent/rules/](agent/rules/CONVENTIONS.md) | 通用与目标工程规则 |
+| [agent/modules/knowledge/](agent/modules/knowledge/README.md) | 治理、实体关系、OKF 与联邦语义 |
+| [agent/modules/core/writing/](agent/modules/core/writing/contracts/README.md) | 知识树、技能树、Markdown 与路径布局 |
+| [agent/modules/core/collaboration/](agent/modules/core/collaboration/contracts/README.md) | 路由、澄清、烤干、质量与交付协议 |
+| [agent/rules/](agent/modules/core/engineering/contracts/CONVENTIONS.md) | 通用与目标工程规则 |
 | [agent/skills/](agent/skills/README.md) | Skill 工作流、门禁、脚本与测试 |
-| [agent/scripts/](agent/scripts/README.md) | 共享库、工具与回归入口 |
+| [agent/README.md · 运行入口](agent/README.md#运行入口) | foundation、tooling 与回归入口 |
 
 ## 五、工具链与验证
 

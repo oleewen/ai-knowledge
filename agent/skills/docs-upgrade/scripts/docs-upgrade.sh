@@ -3,11 +3,32 @@
 set -euo pipefail
 
 readonly SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-readonly FEDERATION_WRITE="$SCRIPT_DIR/../../../scripts/tools/federation-write.py"
-# shellcheck source=../../../scripts/docs-core.sh
-source "$SCRIPT_DIR/../../../scripts/docs-core.sh"
-# shellcheck source=../../../scripts/lib/version.sh
-source "$SCRIPT_DIR/../../../scripts/lib/version.sh"
+readonly _AGENT_HOME="$(cd "$SCRIPT_DIR/../../.." && pwd)"
+if [[ -f "$_AGENT_HOME/dev/tooling/tools/federation-write.py" ]]; then
+  readonly FEDERATION_WRITE="$_AGENT_HOME/dev/tooling/tools/federation-write.py"
+else
+  readonly FEDERATION_WRITE="$_AGENT_HOME/scripts/tools/federation-write.py"
+fi
+if [[ -f "$_AGENT_HOME/modules/core/foundation/scripts/docs-core.sh" ]]; then
+  # shellcheck disable=SC1090
+  source "$_AGENT_HOME/modules/core/foundation/scripts/docs-core.sh"
+elif [[ -f "$_AGENT_HOME/scripts/docs-core.sh" ]]; then
+  # shellcheck disable=SC1090
+  source "$_AGENT_HOME/scripts/docs-core.sh"
+else
+  echo "[ERROR] missing docs-core.sh under $_AGENT_HOME" >&2
+  exit 1
+fi
+if [[ -f "$_AGENT_HOME/modules/core/foundation/scripts/lib/version.sh" ]]; then
+  # shellcheck disable=SC1090
+  source "$_AGENT_HOME/modules/core/foundation/scripts/lib/version.sh"
+elif [[ -f "$_AGENT_HOME/scripts/lib/version.sh" ]]; then
+  # shellcheck disable=SC1090
+  source "$_AGENT_HOME/scripts/lib/version.sh"
+else
+  echo "[ERROR] missing version.sh under $_AGENT_HOME" >&2
+  exit 1
+fi
 source "$SCRIPT_DIR/lib/source.sh"
 source "$SCRIPT_DIR/lib/scan.sh"
 source "$SCRIPT_DIR/lib/apply.sh"
@@ -136,7 +157,11 @@ doc_abs="$(docsconfig_doc_abs)"
 [[ -n "${KNOWLEDGE_TYPE:-}" ]] || error ".docsconfig 缺少 KNOWLEDGE_TYPE"
 UPGRADE_MODE="${MODE_OVERRIDE:-auto}"
 
-readonly COMPAT_TOOL="$SCRIPT_DIR/../../../scripts/tools/upgrade-compat.py"
+if [[ -f "$_AGENT_HOME/dev/tooling/tools/upgrade-compat.py" ]]; then
+  readonly COMPAT_TOOL="$_AGENT_HOME/dev/tooling/tools/upgrade-compat.py"
+else
+  readonly COMPAT_TOOL="$_AGENT_HOME/scripts/tools/upgrade-compat.py"
+fi
 if [[ "$CHECK_COMPAT" == 1 ]]; then
   [[ "$APPLY_SCAFFOLD" == 0 && "$REWRITE_AGENT_PATHS" == 0 && -z "$META_PATH_OVERRIDE" \
     && -z "$VERSION_OVERRIDE" && -z "$MODE_OVERRIDE" && -z "$BATCH_FILTER" && "$LIST_VERSIONS" == 0 ]] \
@@ -170,7 +195,8 @@ declare -a TYPE_CONFLICT_LIST=()
 declare -A IGNORED_SLOT_SEEN=() SKIP_SYMLINK_SEEN=()
 
 resolve_meta_root "$LINKS_FILE"
-if [[ "$LIST_VERSIONS" == 1 ]]; then
+# 包升级计划与 --list-versions 一样在扫描和写盘前停止。
+if [[ "$LIST_VERSIONS" == 1 || -n "${DOCS_UPGRADE_PACKAGE_PLAN_INSTALLED:-}" ]]; then
   exit 0
 fi
 

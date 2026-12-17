@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# unlink 删除目标 links 中 type:parent；不改正文跨层 HTTP（company → solution）
+# unlink：含跨层 HTTP 无 --downgrade-http 则拒绝；无 HTTP 时删除 type:parent
 set -euo pipefail
 
 TEST_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -69,3 +69,30 @@ grep -Fq 'name: "sln-foo"' "$COMPANY/docs/knowledge-links.yaml" \
 
 mkdir -p "$(dirname "$STUB")"
 cat >"$STUB" <<EOF
+## 依据与证据
+
+- 上游：[BD-EXAMPLE]($HREF)
+- 其它：保留
+EOF
+
+# 无 --downgrade-http：含跨层 HTTP 时须拒绝，零写入
+if run_unlink >"$TMP_DIR/unlink.out" 2>&1; then
+  fail "含 HTTP 引用时无 --downgrade-http 的 unlink 应失败"
+fi
+grep -Fq -- '--downgrade-http' "$TMP_DIR/unlink.out" \
+  || fail "应提示须显式 --downgrade-http"
+grep -Fq 'type: parent' "$SOLUTION/docs/knowledge-links.yaml" \
+  || fail "拒绝后目标 type:parent 应保留"
+grep -Fq 'name: "sln-foo"' "$COMPANY/docs/knowledge-links.yaml" \
+  || fail "拒绝后源清单应仍含 sln-foo"
+grep -Fq "$HREF" "$STUB" || fail "拒绝后正文 HTTP 应原样保留"
+
+# 无正文 HTTP 时方可注销
+rm -f "$STUB"
+run_unlink || fail "无 HTTP 引用时 unlink 应成功"
+grep -Fq 'type: parent' "$SOLUTION/docs/knowledge-links.yaml" \
+  && fail "unlink 后目标不应再含 type: parent"
+grep -Fq 'name: "sln-foo"' "$COMPANY/docs/knowledge-links.yaml" \
+  && fail "unlink 后源清单不应再含 sln-foo"
+
+pass "unlink：无授权拒 HTTP 降级；无 HTTP 时删除 type:parent"

@@ -1,6 +1,6 @@
 # sdx-domains 推进协议（binding）
 
-绑定 [写前意图澄清](../../../protocols/cycle/clarify.md)、[单元推进](../../../protocols/cycle/unit-cycle.md) 与 [写后烤干](../../../protocols/cycle/grilling.md)。共享状态机、`C/M/G/F`（无 `S`）及重开规则只在共享文件维护。误用见 [anti-patterns.md](anti-patterns.md)。
+绑定 [写前意图澄清](../../../modules/core/collaboration/contracts/clarify.md)、[单元推进](../../../modules/core/collaboration/contracts/unit-cycle.md) 与 [写后烤干](../../../modules/core/collaboration/contracts/grilling.md)。共享状态机、`C/M/G/F`（无 `S`）及重开规则只在共享文件维护。误用见 [anti-patterns.md](anti-patterns.md)。
 
 ## 当前段
 

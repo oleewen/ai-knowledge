@@ -1,1 +1,1 @@
-真源分工表见 [semantics/README.md](../../../semantics/README.md)。
+真源分工表见 [../../../modules/knowledge/README.md](../../../modules/knowledge/README.md)。

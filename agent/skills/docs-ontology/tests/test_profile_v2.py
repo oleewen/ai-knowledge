@@ -10,7 +10,7 @@ TESTS_DIR = Path(__file__).resolve().parent
 SCRIPTS_DIR = TESTS_DIR.parent / "scripts"
 REPO_ROOT = Path(__file__).resolve().parents[4]
 for path in (
-    str(REPO_ROOT / "agent/scripts/tools"),
+    str(REPO_ROOT / "agent/dev/tooling/tools"),
     str(SCRIPTS_DIR),
     str(TESTS_DIR),
 ):
@@ -165,7 +165,7 @@ class ProfileSchemaV2ContractTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        schema_path = REPO_ROOT / "agent/ontology/schema.json"
+        schema_path = REPO_ROOT / "agent/modules/knowledge/ontology/model/schemas/schema.json"
         cls.schema = json.loads(schema_path.read_text(encoding="utf-8"))
 
     def test_metadata_fields_absent(self):

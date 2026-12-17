@@ -1,6 +1,6 @@
 # docs-publish 推进协议（binding）
 
-绑定 [产出闸门](../../../protocols/routing/gates.md) 与项目 [Git 提交前确认](../../../protocols/engineering/git.md)。轻流程：预览确认后实跑；无语义族 `G` 环。误用分流见 [anti-patterns.md](anti-patterns.md)。
+绑定 [产出闸门](../../../modules/core/collaboration/contracts/gates.md) 与项目 [Git 提交前确认](../../../modules/core/engineering/contracts/git.md)。轻流程：预览确认后实跑；无语义族 `G` 环。误用分流见 [anti-patterns.md](anti-patterns.md)。
 
 ## 写前 / 预览
 

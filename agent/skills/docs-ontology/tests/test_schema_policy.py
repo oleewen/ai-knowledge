@@ -9,7 +9,7 @@ from pathlib import Path
 TESTS_DIR = Path(__file__).resolve().parent
 REPO_ROOT = TESTS_DIR.parents[3]
 SCRIPTS_DIR = REPO_ROOT / "agent/skills/docs-ontology/scripts"
-for path in (str(SCRIPTS_DIR), str(REPO_ROOT / "agent/scripts/tools")):
+for path in (str(SCRIPTS_DIR), str(REPO_ROOT / "agent/dev/tooling/tools")):
     if path not in sys.path:
         sys.path.insert(0, path)
 
@@ -19,8 +19,8 @@ from ontology import graph as graph_module  # noqa: E402
 from ontology import inference as inference_module  # noqa: E402
 from ontology.schema import _build_shapes, _check_schema_tree, load_schema  # noqa: E402
 
-SCHEMA_PATH = REPO_ROOT / "agent/ontology/schema.json"
-META_PATH = REPO_ROOT / "agent/ontology/schema.schema.json"
+SCHEMA_PATH = REPO_ROOT / "agent/modules/knowledge/ontology/model/schemas/schema.json"
+META_PATH = REPO_ROOT / "agent/modules/knowledge/ontology/model/schemas/schema.schema.json"
 V2_SCHEMA_PATH = SCHEMA_PATH
 
 

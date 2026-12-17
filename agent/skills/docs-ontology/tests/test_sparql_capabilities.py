@@ -14,7 +14,7 @@ if str(SCRIPTS_DIR) not in sys.path:
 
 from ontology.sparql import SPARQL_LIMITS, SPARQL_SUPPORTED, SPARQL_UNSUPPORTED, parse_sparql  # noqa: E402
 
-CAPABILITIES = REPO_ROOT / "agent/semantics/ontology/capabilities.json"
+CAPABILITIES = REPO_ROOT / "agent/modules/knowledge/ontology/model/generated/capabilities.json"
 TODO_LIST = REPO_ROOT / "TODO-LIST.md"
 
 

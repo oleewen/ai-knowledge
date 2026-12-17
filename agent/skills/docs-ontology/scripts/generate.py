@@ -18,12 +18,11 @@ from rdflib import Graph
 from ontology.schema import apply_perspective, generate_artifacts, load_schema
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
-SCHEMA_PATH = REPO_ROOT / "agent/ontology/schema.json"
-TTL_DIR = REPO_ROOT / "agent/semantics/schema/ontology"
-JSON_DIR = REPO_ROOT / "agent/semantics/ontology"
+SCHEMA_PATH = REPO_ROOT / "agent/modules/knowledge/ontology/model/schemas/schema.json"
+JSON_DIR = REPO_ROOT / "agent/modules/knowledge/ontology/model/generated"
 ARTIFACT_DIRS = {
-    "vocabulary.ttl": TTL_DIR,
-    "shapes.ttl": TTL_DIR,
+    "vocabulary.ttl": JSON_DIR,
+    "shapes.ttl": JSON_DIR,
     "profile.schema.json": JSON_DIR,
     "capabilities.json": JSON_DIR,
 }

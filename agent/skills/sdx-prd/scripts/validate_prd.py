@@ -345,5 +345,23 @@ def main():
     return 2 if environment_error else 1 if errors else 0
 
 
+
+def _installed_module():
+    """仓库内转调模块实现；安装副本没有 modules 时返回空，改走本文件。"""
+    relative = Path("modules/sdx/prd/src/sdx-prd/validate_prd.py")
+    start = Path(__file__).resolve().parent
+    here = Path(__file__).resolve()
+    for directory in (start, *start.parents):
+        candidate = directory / relative
+        if candidate.is_file() and candidate.resolve() != here:
+            return candidate
+    return None
+
+
 if __name__ == "__main__":
-    sys.exit(main())
+    found = _installed_module()
+    if found is not None:
+        import runpy
+        runpy.run_path(str(found), run_name="__main__")
+    else:
+        sys.exit(main())

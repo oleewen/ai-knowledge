@@ -9,10 +9,27 @@ readonly _DOCS_CONFIG_SH_LOADED=1
 if ! declare -p DOCS_CONFIG_DIR >/dev/null 2>&1; then
   readonly DOCS_CONFIG_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 fi
-# shellcheck source=../../../scripts/lib/bash.sh
-source "${DOCS_CONFIG_DIR}/../../../scripts/lib/bash.sh"
-# shellcheck source=../../../scripts/docs-core.sh
-source "${DOCS_CONFIG_DIR}/../../../scripts/docs-core.sh"
+_AGENT_HOME="$(cd "${DOCS_CONFIG_DIR}/../../.." && pwd)"
+if [[ -f "$_AGENT_HOME/modules/core/foundation/scripts/lib/bash.sh" ]]; then
+  # shellcheck disable=SC1090
+  source "$_AGENT_HOME/modules/core/foundation/scripts/lib/bash.sh"
+elif [[ -f "$_AGENT_HOME/scripts/lib/bash.sh" ]]; then
+  # shellcheck disable=SC1090
+  source "$_AGENT_HOME/scripts/lib/bash.sh"
+else
+  echo "[ERROR] missing lib/bash.sh under $_AGENT_HOME" >&2
+  exit 1
+fi
+if [[ -f "$_AGENT_HOME/modules/core/foundation/scripts/docs-core.sh" ]]; then
+  # shellcheck disable=SC1090
+  source "$_AGENT_HOME/modules/core/foundation/scripts/docs-core.sh"
+elif [[ -f "$_AGENT_HOME/scripts/docs-core.sh" ]]; then
+  # shellcheck disable=SC1090
+  source "$_AGENT_HOME/scripts/docs-core.sh"
+else
+  echo "[ERROR] missing docs-core.sh under $_AGENT_HOME" >&2
+  exit 1
+fi
 
 readonly KINIT_DEFAULT_SCOPE='k'
 readonly KINIT_DEFAULT_TYPE='application'

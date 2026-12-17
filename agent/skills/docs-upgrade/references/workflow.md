@@ -59,7 +59,7 @@
 
 升级报告须分列：模板对齐、实体 Profile 迁移、需求包结构迁移、真实实体结构/身份/确定性关系兼容、跨库兼容（外库不可读 → 待核实）。模板可先报已对齐；实体或跨库未过 → 整单未闭环。事实真实性由写前冲突门禁负责；不因结构迁移通过。ID、关系语义、合并拆分等业务迁移仍交 docs-build 或治理流程；无授权不得借升级扩写。
 
-来源身份模式已废止（[ADR-001](../../../semantics/schema/okf.md#来源核对)）。过程来源核对见 [knowledge-evidence](../../../semantics/schema/okf.md#来源核对)。
+来源身份模式已废止（[ADR-001](../../../modules/knowledge/instance/contracts/okf.md#来源核对)）。过程来源核对见 [knowledge-evidence](../../../modules/knowledge/instance/contracts/okf.md#来源核对)。
 
 `--check-compat`（及可选 `--assessment`）保留作诊断/后续门禁工具；**旧基线 assessment 字段已废止**，过渡期不作为推进 `DESIGN.version` 的必要条件。推进条件见 [upgrade-model §7](upgrade-model.md#7-版本推进过渡)。命令本身不改版本、不迁实体。同版本 `full` 修复完成后若目标未升高，`DESIGN.version` 可保持原值。
 

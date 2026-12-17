@@ -110,7 +110,17 @@ fi
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # Shared parser reads values without executing configuration text.
-source "$SCRIPT_DIR/../../../scripts/lib/docsconfig.sh"
+_rt_home="$(cd "$SCRIPT_DIR/../../.." && pwd)"
+if [[ -f "$_rt_home/modules/core/foundation/scripts/lib/docsconfig.sh" ]]; then
+  # shellcheck disable=SC1090
+  source "$_rt_home/modules/core/foundation/scripts/lib/docsconfig.sh"
+elif [[ -f "$_rt_home/scripts/lib/docsconfig.sh" ]]; then
+  # shellcheck disable=SC1090
+  source "$_rt_home/scripts/lib/docsconfig.sh"
+else
+  echo "[ERROR] missing lib/docsconfig.sh" >&2
+  exit 1
+fi
 config_repo='' config_doc='' config_agent='' config_type=''
 if [[ -f "$root_dir/.docsconfig" ]]; then
   docsconfig_read_into "$root_dir/.docsconfig" config_repo config_doc config_agent config_type

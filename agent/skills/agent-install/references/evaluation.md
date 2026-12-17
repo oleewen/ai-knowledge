@@ -9,7 +9,7 @@
 Bash 5+，从元库根：
 
 ```bash
-bash agent/scripts/tests/run.sh --suite agent-install
+bash agent/dev/testing/run.sh --suite agent-install
 ```
 
 测试调用真实安装器；临时目录承载源、安装树与 IDE 链接；沿用 [test-lib.sh](../tests/test-lib.sh)。代表用例：`cases/17_exclude_development_resources.sh`（过滤/升级/rsync·cp）；`cases/18_inferred_workspace_conflict.sh`（冲突零写入与显式选择）。

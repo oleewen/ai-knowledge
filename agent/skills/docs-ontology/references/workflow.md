@@ -6,8 +6,8 @@
 
 | 项 | 来源 | 缺省 |
 | --- | --- | --- |
-| 机器 schema | `agent/ontology/schema.json` | 固定；自校验失败即停 |
-| 派生视图 | `agent/semantics/schema/ontology/{vocabulary,shapes}.ttl`、`profile.schema.json`、`capabilities.json` | 由机器 schema 生成 |
+| 机器 schema | `agent/modules/knowledge/ontology/model/schemas/schema.json` | 固定；自校验失败即停 |
+| 派生视图 | `agent/modules/knowledge/ontology/model/generated/{vocabulary,shapes}.ttl`、`profile.schema.json`、`capabilities.json` | 由机器 schema 生成 |
 | 视角范围 | `--perspective {business,product,application,data,technical}`（仅 `validate`） | `data`；`build` 不接受该参数，必须校验全部五个视角 |
 | 实体根 | `{company,solution,system,application}/knowledge/**` | 固定 |
 | 来源清单 | 各 `{DOC_DIR}/knowledge-links.yaml` | 可空；只投影已登记目标 |
@@ -42,7 +42,7 @@ python3 agent/skills/docs-ontology/scripts/generate.py --perspective data
 - `vocabulary.ttl`：31 类（`rdfs:Class`，含 BSD-L1/2/3 子类）、6 组动词（`rdf:Property` + `ak:reverse`）、5 视角、4 层。
 - `shapes.ttl`：每个实体类一个 `sh:NodeShape`；required → `sh:minCount 1`；`→Target` → `sh:class`；forbidden → `sh:not`。
 - `--perspective` 只给该视角类加 `sh:targetClass`；其余类仍可被 `sh:class` 引用但无 `targetClass`。
-- 产物固定写入 `agent/semantics/schema/ontology/`（跟踪）；`generate` 不写 `{DOC_DIR}/.knowledge-index/`。
+- 产物固定写入 `agent/modules/knowledge/ontology/model/generated/`（跟踪）；`generate` 不写 `{DOC_DIR}/.knowledge-index/`。
 - 严格查询索引由 `build` / `build_database` 单独生成：term/quad、来源、章节、FTS 与推理 provenance 写入 `{DOC_DIR}/.knowledge-index/knowledge.sqlite3`。Schema 与 hash 契约见 [index-schema.md](index-schema.md)。
 
 ## 2. validate

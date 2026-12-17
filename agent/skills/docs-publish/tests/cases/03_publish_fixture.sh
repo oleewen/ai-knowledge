@@ -2,8 +2,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../../.." && pwd)"
-source "$ROOT/agent/scripts/test-core.sh"
-source "$ROOT/agent/scripts/lib/version.sh"
+source "$ROOT/agent/dev/testing/test-core.sh"
+source "$ROOT/agent/modules/core/foundation/scripts/lib/version.sh"
 
 BASH5="$(test_bash5_command)" || test_fail '需要 Bash 5+ 执行 publish fixture'
 TMP="$(mktemp -d)"
@@ -12,7 +12,7 @@ trap 'rm -rf "$TMP"' EXIT
 fixture="$TMP/fixture"
 mkdir -p "$fixture/agent/skills/docs-publish/scripts" "$fixture/agent/scripts/lib"
 cp "$ROOT/agent/skills/docs-publish/scripts/docs-publish.sh" "$fixture/agent/skills/docs-publish/scripts/"
-cp "$ROOT/agent/scripts/lib/version.sh" "$fixture/agent/scripts/lib/"
+cp "$ROOT/agent/modules/core/foundation/scripts/lib/version.sh" "$fixture/agent/scripts/lib/"
 for layer in application system solution company; do
   mkdir -p "$fixture/$layer"
   printf 'version: 2026.01.01\n' >"$fixture/$layer/DESIGN.md"

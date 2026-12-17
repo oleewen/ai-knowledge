@@ -59,8 +59,8 @@ def copy_runtime(run_dir):
     """Copy only the skill's runtime instructions and their shared dependencies."""
     agent_source = SKILL_DIR.parent.parent
     agent_target = run_dir / "runtime" / "agent"
-    for name in ("protocols", "rules", "semantics", "layouts"):
-        shutil.copytree(agent_source / name, agent_target / name)
+    # 旧 protocols/rules/semantics/layouts 已迁入 modules/
+    shutil.copytree(agent_source / "modules", agent_target / "modules")
     skill_target = agent_target / "skills" / "docs-simplify"
     skill_target.mkdir(parents=True)
     shutil.copy2(SKILL_DIR / "SKILL.md", skill_target / "SKILL.md")

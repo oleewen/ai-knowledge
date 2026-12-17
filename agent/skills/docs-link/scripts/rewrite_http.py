@@ -8,7 +8,11 @@ from pathlib import Path
 
 SKILL_SCRIPTS = Path(__file__).resolve().parent
 REPO_ROOT = SKILL_SCRIPTS.parents[3]
-TOOLS_DIR = REPO_ROOT / "agent/scripts/tools"
+_tools_candidates = (
+    REPO_ROOT / "agent/dev/tooling/tools",
+    REPO_ROOT / "agent/scripts/tools",
+)
+TOOLS_DIR = next((p for p in _tools_candidates if p.is_dir()), _tools_candidates[0])
 if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
 

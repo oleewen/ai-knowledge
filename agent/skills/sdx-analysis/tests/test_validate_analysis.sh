@@ -4,7 +4,16 @@ set -euo pipefail
 TEST_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SKILL_DIR="$(cd "$TEST_DIR/.." && pwd)"
 AGENT_HOME="$(cd "$SKILL_DIR/../.." && pwd)"
-source "$AGENT_HOME/scripts/lib/bash.sh"
+if [[ -f "$AGENT_HOME/modules/core/foundation/scripts/lib/bash.sh" ]]; then
+  # shellcheck disable=SC1090
+  source "$AGENT_HOME/modules/core/foundation/scripts/lib/bash.sh"
+elif [[ -f "$AGENT_HOME/scripts/lib/bash.sh" ]]; then
+  # shellcheck disable=SC1090
+  source "$AGENT_HOME/scripts/lib/bash.sh"
+else
+  echo "[ERROR] missing lib/bash.sh" >&2
+  exit 1
+fi
 
 TEST_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/sdx-analysis-tests.XXXXXX")"
 REPO="$TEST_ROOT/project"
@@ -242,7 +251,7 @@ check 'CRLF document passes' 0 '错误: 0  警告: 0'
 
 mkdir -p "$REPO/agent/skills/sdx-analysis" "$REPO/agent/scripts/lib"
 cp -R "$SKILL_DIR/scripts" "$SKILL_DIR/assets" "$REPO/agent/skills/sdx-analysis/"
-cp "$AGENT_HOME/scripts/lib/"{docsconfig,docsconfig-fields,docsconfig-workspace,docsconfig-store,backup,path,bash}.sh "$REPO/agent/scripts/lib/"
+cp "$AGENT_HOME/modules/core/foundation/scripts/lib/"{docsconfig,docsconfig-fields,docsconfig-workspace,docsconfig-store,backup,path,bash}.sh "$REPO/agent/scripts/lib/"
 ORIGINAL_SCRIPT="$SCRIPT"
 SCRIPT='../agent/skills/sdx-analysis/scripts/validate-analysis.sh'
 run "$REPO/sub" --strict --file ../docs/analysis/ANALYSIS-BASE-1.md

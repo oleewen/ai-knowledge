@@ -19,6 +19,7 @@ if not Path(BASH).exists():
     BASH = shutil.which("bash") or "bash"
 SCRIPT = SKILL / "scripts/indexing.sh"
 ANCHOR = SKILL / "scripts/indexing_log.py"
+FOUNDATION_RESOURCES = AGENT_HOME / "modules/core/foundation/src/resources.py"
 TEST_COPY_IGNORE = shutil.ignore_patterns(
     "__pycache__", "*.pyc", "*.pyo", ".pytest_cache", ".hypothesis"
 )
@@ -60,6 +61,11 @@ class IndexingTest(unittest.TestCase):
             f"REPO_DIR={self.repo.name}\nDOC_DIR=docs\nKNOWLEDGE_TYPE=company\n"
             f"AGENT_ROOT={agent_home}\nAGENT_DIR=.agents\n"
         )
+
+    def install_foundation(self, installed_root: Path) -> None:
+        target = installed_root / "modules/core/foundation/src/resources.py"
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(FOUNDATION_RESOURCES, target)
 
     def scan(self, *args, cwd=None, script=SCRIPT):
         return subprocess.run(
@@ -276,7 +282,8 @@ class IndexingTest(unittest.TestCase):
     def test_installed_layout_uses_its_shared_library(self):
         installed = self.base / "installed agent"
         shutil.copytree(SKILL / "scripts", installed / "skills/docs-indexing/scripts", ignore=TEST_COPY_IGNORE)
-        shutil.copytree(AGENT_HOME / "scripts/lib", installed / "scripts/lib", ignore=TEST_COPY_IGNORE)
+        shutil.copytree(AGENT_HOME / "modules/core/foundation/scripts/lib", installed / "scripts/lib", ignore=TEST_COPY_IGNORE)
+        self.install_foundation(installed)
         result = self.scan("--mode", "f", "--depth", "1", "--dry-run",
                            script=installed / "skills/docs-indexing/scripts/indexing.sh")
         self.assert_ok(result)
@@ -288,7 +295,8 @@ class IndexingTest(unittest.TestCase):
         skill = installed / "skills/docs-indexing"
         shutil.copytree(SKILL / "scripts", skill / "scripts", ignore=TEST_COPY_IGNORE)
         shutil.copytree(SKILL / "tests", skill / "tests", ignore=TEST_COPY_IGNORE)
-        shutil.copytree(AGENT_HOME / "scripts/lib", installed / "scripts/lib", ignore=TEST_COPY_IGNORE)
+        shutil.copytree(AGENT_HOME / "modules/core/foundation/scripts/lib", installed / "scripts/lib", ignore=TEST_COPY_IGNORE)
+        self.install_foundation(installed)
         result = subprocess.run(
             [BASH, str(skill / "tests/cases/01_preserve_guide_and_scan_doc_root.sh")],
             cwd=self.base, text=True, capture_output=True, check=False,

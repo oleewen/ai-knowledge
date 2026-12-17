@@ -9,6 +9,5 @@ OUT_FILE="$FAKE_HOME/out.txt"
 run_agent_install "$FAKE_HOME" --scope=k --agents=cursor --dry-run >"$OUT_FILE" 2>&1
 assert_dir_not_exists "$FAKE_HOME/.agents"
 assert_dir_not_exists "$FAKE_HOME/.cursor"
-assert_contains "$FAKE_HOME/.cursor/semantics -> $FAKE_HOME/.agents/semantics" "$OUT_FILE"
-assert_contains "$FAKE_HOME/.cursor/protocols -> $FAKE_HOME/.agents/protocols" "$OUT_FILE"
-pass "首次 dry-run 无写入且列出 semantics/protocols 链接"
+assert_contains "$FAKE_HOME/.cursor/modules -> $FAKE_HOME/.agents/modules" "$OUT_FILE"
+pass "首次 dry-run 无写入且列出 modules 链接"

@@ -5,7 +5,7 @@
 ## 脚本回归
 
 ```bash
-bash agent/scripts/tests/run.sh --suite docs-merge
+bash agent/dev/testing/run.sh --suite docs-merge
 # 或：
 python3 -m unittest discover -s agent/skills/docs-merge/tests -v
 python3 agent/skills/docs-merge/tests/evaluate.py validate

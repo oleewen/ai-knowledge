@@ -37,17 +37,18 @@ python3 --version
 ```bash
 export GENERATE_ROOT="$(mktemp -d)"
 mkdir -p "$GENERATE_ROOT/agent/skills/docs-ontology" \
-  "$GENERATE_ROOT/agent/semantics/ontology" \
-  "$GENERATE_ROOT/agent/semantics/schema/ontology"
+  "$GENERATE_ROOT/agent/modules/knowledge/ontology/model/generated"
 cp -R agent/skills/docs-ontology/scripts "$GENERATE_ROOT/agent/skills/docs-ontology/scripts"
-cp agent/ontology/schema.json agent/ontology/schema.schema.json \
-  "$GENERATE_ROOT/agent/semantics/ontology/"
+mkdir -p "$GENERATE_ROOT/agent/modules/knowledge/ontology/model/schemas"
+cp agent/modules/knowledge/ontology/model/schemas/schema.json \
+  agent/modules/knowledge/ontology/model/schemas/schema.schema.json \
+  "$GENERATE_ROOT/agent/modules/knowledge/ontology/model/schemas/"
 (
   cd "$GENERATE_ROOT"
   python3 -B agent/skills/docs-ontology/scripts/generate.py --perspective data
 )
-test -f "$GENERATE_ROOT/agent/semantics/schema/ontology/vocabulary.ttl"
-test -f "$GENERATE_ROOT/agent/semantics/schema/ontology/shapes.ttl"
+test -f "$GENERATE_ROOT/agent/modules/knowledge/ontology/model/generated/vocabulary.ttl"
+test -f "$GENERATE_ROOT/agent/modules/knowledge/ontology/model/generated/shapes.ttl"
 ```
 
 ## 状态与退出码
@@ -96,4 +97,4 @@ test -f "$GENERATE_ROOT/agent/semantics/schema/ontology/shapes.ttl"
 
 - 元仓 live 校验：`python3 -B "$CLI" validate --docs-dir application --perspective data --json` 在历史基线中曾为 `FAIL`/`1`；当前状态须重新执行，不得沿用历史结论。
 - 已迁移仓库再次执行 `migrate_entity_profiles.py --dry-run` 会因旧九字段实体数为 `0` 返回 `error`/`1`；迁移 dry-run 的通过证据使用上面的临时 fixture 测试，不得把当前零旧实体误判为迁移完成。
-- 仓库门禁命令：`"$BASH5" agent/scripts/tests/run.sh --quick` 与 `"$BASH5" agent/scripts/tests/run.sh --full`。环境缺少 Bash 5 或固定依赖时记 `NOT_RUN`，不得记 `PASS`。
+- 仓库门禁命令：`"$BASH5" agent/dev/testing/run.sh --quick` 与 `"$BASH5" agent/dev/testing/run.sh --full`。环境缺少 Bash 5 或固定依赖时记 `NOT_RUN`，不得记 `PASS`。

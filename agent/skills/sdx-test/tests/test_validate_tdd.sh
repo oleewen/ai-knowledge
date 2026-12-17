@@ -4,8 +4,8 @@ set -euo pipefail
 TEST_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 VALIDATOR="$TEST_DIR/../scripts/validate-test.sh"
 FIXTURE="$TEST_DIR/fixtures/TDD-TEST-1.md"
-# shellcheck source=../../../scripts/test-core.sh
-source "$TEST_DIR/../../../scripts/test-core.sh"
+# shellcheck source=../../../dev/testing/test-core.sh
+source "$TEST_DIR/../../../dev/testing/test-core.sh"
 TEST_BASH="$(test_bash5_command)" || test_fail '未找到 Bash 5+ 运行器'
 TEST_TMP="$(mktemp -d /tmp/sdx-test-tests.XXXXXX)"
 trap 'rm -rf "$TEST_TMP"' EXIT

@@ -62,7 +62,16 @@ fi
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 _AGENT_HOME="$(cd "$SCRIPT_DIR/../../.." && pwd)"
 # shellcheck disable=SC1091
-source "$_AGENT_HOME/scripts/lib/docsconfig.sh"
+if [[ -f "$_AGENT_HOME/modules/core/foundation/scripts/lib/docsconfig.sh" ]]; then
+  # shellcheck disable=SC1090
+  source "$_AGENT_HOME/modules/core/foundation/scripts/lib/docsconfig.sh"
+elif [[ -f "$_AGENT_HOME/scripts/lib/docsconfig.sh" ]]; then
+  # shellcheck disable=SC1090
+  source "$_AGENT_HOME/scripts/lib/docsconfig.sh"
+else
+  echo "[ERROR] missing lib/docsconfig.sh" >&2
+  exit 1
+fi
 docsconfig_bootstrap_validate
 repo_abs="$(docsconfig_repo_abs)"
 doc_abs="$(docsconfig_doc_abs)"

@@ -13,7 +13,7 @@ fi
 
 TMP_DIR="$(new_tmp_dir)"
 ROOT_DIR="$(cd "$TEST_DIR/../../../../.." && pwd)"
-CORE="$ROOT_DIR/agent/scripts/docs-core.sh"
+CORE="$ROOT_DIR/agent/modules/core/foundation/scripts/docs-core.sh"
 FAKE_HOME="$TMP_DIR/home"
 SRC="$TMP_DIR/src"
 
@@ -24,8 +24,7 @@ trap cleanup EXIT
 
 mkdir -p "$FAKE_HOME/.agents/scripts" "$SRC/scripts" "$SRC/docs"
 cp "$CORE" "$FAKE_HOME/.agents/scripts/docs-core.sh"
-cp -R "$ROOT_DIR/agent/scripts/lib" "$FAKE_HOME/.agents/scripts/lib"
-cp "$ROOT_DIR/agent/scripts/lib/slot-softlink.sh" "$FAKE_HOME/.agents/scripts/lib/slot-softlink.sh"
+cp -R "$ROOT_DIR/agent/modules/core/foundation/scripts/lib" "$FAKE_HOME/.agents/scripts/lib"
 cp "$ROOT_DIR/agent/skills/docs-link/scripts/docs-link.sh" "$SRC/scripts/docs-link.sh"
 cp "$ROOT_DIR/agent/skills/docs-link/scripts/link-config.sh" "$SRC/scripts/link-config.sh"
 chmod +x "$SRC/scripts/docs-link.sh"

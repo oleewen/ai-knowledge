@@ -4,7 +4,8 @@ set -euo pipefail
 DOCS_UPGRADE_SKILL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DOCS_UPGRADE_AGENT_DIR="$(cd "$DOCS_UPGRADE_SKILL_DIR/../.." && pwd)"
 DOCS_UPGRADE_SCRIPT="${DOCS_UPGRADE_TEST_SCRIPT:-$DOCS_UPGRADE_SKILL_DIR/scripts/docs-upgrade.sh}"
-source "$DOCS_UPGRADE_AGENT_DIR/scripts/test-core.sh"
+# shellcheck source=../../../dev/testing/test-core.sh
+source "$DOCS_UPGRADE_AGENT_DIR/dev/testing/test-core.sh"
 
 new_tmp_dir() {
   mktemp -d "${TMPDIR:-/tmp}/docs-upgrade-tests.XXXXXX"

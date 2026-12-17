@@ -5,7 +5,7 @@
 ## 脚本回归
 
 ```bash
-bash agent/scripts/tests/run.sh --suite docs-agent
+bash agent/dev/testing/run.sh --suite docs-agent
 ```
 
 覆盖：`validate-guide.sh` 单文件选择、缺 Index / 缺所选文件失败、`--strict` 升警告为失败、非法 `--output`。

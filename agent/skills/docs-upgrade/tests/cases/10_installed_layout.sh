@@ -8,8 +8,23 @@ TMP_DIR="$(new_tmp_dir)"
 trap 'rm -rf "$TMP_DIR"' EXIT
 INSTALL_AGENT="$TMP_DIR/.agents"
 INSTALL_SKILL="$INSTALL_AGENT/skills/docs-upgrade"
-mkdir -p "$INSTALL_SKILL/tests/cases"
-cp -R "$DOCS_UPGRADE_AGENT_DIR/scripts" "$INSTALL_AGENT/scripts"
+mkdir -p "$INSTALL_SKILL/tests/cases" "$INSTALL_AGENT/dev/testing/lib"
+# 元库无顶层 scripts/：物化 foundation → 安装树 scripts/
+mkdir -p "$INSTALL_AGENT/scripts"
+cp "$DOCS_UPGRADE_AGENT_DIR/modules/core/foundation/scripts/docs-core.sh" "$INSTALL_AGENT/scripts/"
+cp -R "$DOCS_UPGRADE_AGENT_DIR/modules/core/foundation/scripts/lib" "$INSTALL_AGENT/scripts/lib"
+if [[ -d "$DOCS_UPGRADE_AGENT_DIR/dev/tooling/tools" ]]; then
+  mkdir -p "$INSTALL_AGENT/scripts/tools"
+  cp -R "$DOCS_UPGRADE_AGENT_DIR/dev/tooling/tools/." "$INSTALL_AGENT/scripts/tools/"
+fi
+# 测试入口真源：test-core；scripts 薄包装依赖 foundation docs-core/lib
+cp "$DOCS_UPGRADE_AGENT_DIR/dev/testing/test-core.sh" "$INSTALL_AGENT/dev/testing/"
+cp "$DOCS_UPGRADE_AGENT_DIR/dev/testing/lib/"*.sh "$INSTALL_AGENT/dev/testing/lib/"
+mkdir -p "$INSTALL_AGENT/modules/core/foundation/scripts"
+cp "$DOCS_UPGRADE_AGENT_DIR/modules/core/foundation/scripts/docs-core.sh" \
+  "$INSTALL_AGENT/modules/core/foundation/scripts/"
+cp -R "$DOCS_UPGRADE_AGENT_DIR/modules/core/foundation/scripts/lib" \
+  "$INSTALL_AGENT/modules/core/foundation/scripts/lib"
 cp -R "$DOCS_UPGRADE_SKILL_DIR/scripts" "$INSTALL_SKILL/scripts"
 cp -R "$TEST_DIR/../fixtures" "$INSTALL_SKILL/tests/fixtures"
 cp "$TEST_DIR/../test-lib.sh" "$TEST_DIR/../test_run_cases.sh" "$INSTALL_SKILL/tests/"

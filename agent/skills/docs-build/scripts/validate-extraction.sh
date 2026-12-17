@@ -25,8 +25,17 @@ while [[ $# -gt 0 ]]; do
     *) echo "未知参数: $1" >&2; exit 1 ;;
   esac
 done
-# shellcheck source=../../../scripts/lib/docsconfig.sh
-source "$SCRIPT_DIR/../../../scripts/lib/docsconfig.sh"
+_rt_home="$(cd "$SCRIPT_DIR/../../.." && pwd)"
+if [[ -f "$_rt_home/modules/core/foundation/scripts/lib/docsconfig.sh" ]]; then
+  # shellcheck disable=SC1090
+  source "$_rt_home/modules/core/foundation/scripts/lib/docsconfig.sh"
+elif [[ -f "$_rt_home/scripts/lib/docsconfig.sh" ]]; then
+  # shellcheck disable=SC1090
+  source "$_rt_home/scripts/lib/docsconfig.sh"
+else
+  echo "[ERROR] missing lib/docsconfig.sh" >&2
+  exit 1
+fi
 docsconfig_bootstrap_validate
 layer="${KNOWLEDGE_TYPE:-}"
 if [[ "$layer" == meta && ( -z "$explicit_layer" || -z "$explicit_bundle" ) ]]; then

@@ -6,7 +6,7 @@
 
 1. 读 `category`：`should-trigger` / `should-not-trigger`
 2. **硬门**：以本 eval 的 `assertions`（按 `priority`）为准；`evidence` 逐条对应 `assertions[].id` 并包含可核对的实际证据
-3. **协议释义**（仅当 assertions / prompt 覆盖时强制）：参数向导 → 写前意图澄清 → 单单元「澄清 → 生成 → 烤干」→ `C/M/G/S/F`；烤干须含受众维 A/B/C/E（见 [protocols/quality/audience.md](../../../protocols/quality/audience.md)）；INDEX 驱动且不包揽 docs-indexing。见 [protocols/cycle/unit-cycle.md](../../../protocols/cycle/unit-cycle.md)、[protocols/cycle/clarify.md](../../../protocols/cycle/clarify.md)
+3. **协议释义**（仅当 assertions / prompt 覆盖时强制）：参数向导 → 写前意图澄清 → 单单元「澄清 → 生成 → 烤干」→ `C/M/G/S/F`；烤干须含受众维 A/B/C/E（见 [modules/core/writing/contracts/audience.md](../../../modules/core/writing/contracts/audience.md)）；INDEX 驱动且不包揽 docs-indexing。见 [modules/core/collaboration/contracts/unit-cycle.md](../../../modules/core/collaboration/contracts/unit-cycle.md)、[modules/core/collaboration/contracts/clarify.md](../../../modules/core/collaboration/contracts/clarify.md)
 4. 任一适用断言失败则整例 fail；无失败但存在未执行或缺证据断言则 not_run；全部适用断言有证据通过才为 pass。
 
 ## 证据要求

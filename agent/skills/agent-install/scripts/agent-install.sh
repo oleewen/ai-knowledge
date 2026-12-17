@@ -3,8 +3,17 @@
 set -euo pipefail
 
 readonly SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=../../../scripts/lib/bash.sh
-source "${SCRIPT_DIR}/../../../scripts/lib/bash.sh"
+_AGENT_HOME="$(cd "${SCRIPT_DIR}/../../.." && pwd)"
+if [[ -f "$_AGENT_HOME/modules/core/foundation/scripts/lib/bash.sh" ]]; then
+  # shellcheck disable=SC1090
+  source "$_AGENT_HOME/modules/core/foundation/scripts/lib/bash.sh"
+elif [[ -f "$_AGENT_HOME/scripts/lib/bash.sh" ]]; then
+  # shellcheck disable=SC1090
+  source "$_AGENT_HOME/scripts/lib/bash.sh"
+else
+  echo "[ERROR] missing lib/bash.sh under $_AGENT_HOME" >&2
+  exit 1
+fi
 # shellcheck source=agent-config.sh
 source "${SCRIPT_DIR}/agent-config.sh"
 
@@ -27,7 +36,7 @@ INSTALL_SCRIPTS=0
 INSTALL_KNOWLEDGE=0
 INSTALL_CLI=0
 
-declare -a ENABLED_AGENTS=() INSTALL_CATEGORIES=() FROM_PATHS=()
+declare -a ENABLED_AGENTS=() INSTALL_CATEGORIES=() FROM_PATHS=() RESOLVED_PACKAGE_SPECS=()
 # name -> abs path of CLI package dir (has install.yaml)
 declare -A CLI_SOURCES=()
 # category/base -> stale managed entry whose IDE links may need cleanup
@@ -64,12 +73,124 @@ append_hidden_development_items() {
   done
 }
 
+# 清单声明了 distribution.include 时只复制这些路径；没有该字段则沿用整树排除规则。
+agent_install_manifest_include_status() {
+  local manifest="$1" python
+  python="$(agent_install_venv_python)"
+  "$python" -B - "$manifest" <<'PY'
+import sys
+from pathlib import Path
+try:
+    import yaml
+except ImportError:
+    raise SystemExit(3)
+data = yaml.safe_load(Path(sys.argv[1]).read_text(encoding="utf-8")) or {}
+distribution = data.get("distribution") if isinstance(data, dict) else None
+if isinstance(distribution, dict) and "include" in distribution:
+    raise SystemExit(0)
+raise SystemExit(2)
+PY
+}
+
+# 任一段命中排除表就不复制。include 写了 tests、evals 或 grader.md 也一样。
+# references/README.md 仍是唯一的 README 例外。
+agent_install_rel_excluded() {
+  local rel="$1" part rest base
+  rel="${rel#./}"
+  rel="${rel%/}"
+  [[ -n "$rel" && "$rel" != "." ]] || return 1
+  base="${rel##*/}"
+  if [[ "$base" == README.md && ( "$rel" == references/README.md || "$rel" == */references/README.md ) ]]; then
+    return 1
+  fi
+  if agent_matches_exclusion "$base" "${AGENT_INSTALL_EXCLUDES[@]}"; then
+    return 0
+  fi
+  rest="$rel"
+  while [[ "$rest" == */* ]]; do
+    part="${rest%%/*}"
+    if agent_matches_exclusion "$part" "${AGENT_INSTALL_EXCLUDES[@]}"; then
+      return 0
+    fi
+    rest="${rest#*/}"
+  done
+  return 1
+}
+
+agent_install_select_included_file() {
+  local src_file="$1" src_root="$2" dst="$3"
+  local -n _selected="${4:?}"
+  local rel
+  rel="${src_file#"$src_root"/}"
+  agent_install_rel_excluded "$rel" && return 0
+  ensure_dir "$(dirname "$dst/$rel")"
+  copy_file_plain "$src_file" "$dst/$rel"
+  _selected["$rel"]=1
+}
+
+# 本次 include 没选中的目标文件要删掉，包括上次安装留下的 grader.md。
+agent_install_prune_unselected() {
+  local dst="$1"
+  local -n _keep="${2:?}"
+  local file rel
+  dry_run_enabled && return 0
+  [[ -d "$dst" ]] || return 0
+  while IFS= read -r -d '' file; do
+    rel="${file#"$dst"/}"
+    [[ -n "${_keep[$rel]+x}" ]] && continue
+    rm -f -- "$file"
+  done < <(find "$dst" \( -type f -o -type l \) -print0)
+  while IFS= read -r -d '' file; do
+    [[ "$file" == "$dst" ]] && continue
+    rmdir "$file" 2>/dev/null || true
+  done < <(find "$dst" -depth -type d -print0)
+}
+
+agent_install_sync_included_tree() {
+  local src="$1" dst="$2" python rel file
+  local -a includes=()
+  local -A selected=()
+  python="$(agent_install_venv_python)"
+  while IFS= read -r rel; do
+    [[ -n "$rel" ]] && includes+=("$rel")
+  done < <("$python" -B - "$src/manifest.yaml" <<'PY'
+import sys
+from pathlib import Path
+import yaml
+data = yaml.safe_load(Path(sys.argv[1]).read_text(encoding="utf-8")) or {}
+include = ((data.get("distribution") or {}).get("include")) or []
+for item in include:
+    text = str(item).strip().lstrip("/")
+    if text:
+        print(text)
+PY
+)
+  ensure_dir "$dst"
+  for rel in "${includes[@]}"; do
+    rel="${rel#./}"
+    rel="${rel%/}"
+    [[ -n "$rel" ]] || continue
+    [[ -e "$src/$rel" || -L "$src/$rel" ]] || continue
+    if agent_install_rel_excluded "$rel"; then
+      continue
+    fi
+    if [[ -d "$src/$rel" && ! -L "$src/$rel" ]]; then
+      while IFS= read -r -d '' file; do
+        agent_install_select_included_file "$file" "$src" "$dst" selected
+      done < <(find "$src/$rel" -type f -print0)
+    else
+      agent_install_select_included_file "$src/$rel" "$src" "$dst" selected
+    fi
+  done
+  agent_install_prune_unselected "$dst" selected
+}
+
 # rsync 与 cp 回退共享同一排除表；更新时移除同步目录内的旧研发材料。
 sync_runtime_tree() {
   local src="$1" dst="$2"
   # 安装操作明确授权受管资源更新；局部变量不改变调用方覆盖策略。
   local IO_FORCE=1
-  local pattern
+  local pattern include_status=0
   # openrsync 的 **/ 不匹配零层目录，因此首层与嵌套路径分别声明。
   local -a rsync_args=(--delete-excluded --include 'references/README.md' --include '**/references/README.md') find_args=()
   local -a readme_exceptions=(! -path '*/references/README.md')
@@ -80,6 +201,15 @@ sync_runtime_tree() {
   fi
   # rsync 会物化源根软链；cp 回退也须复制实体，避免过滤绕过或误删源树。
   src="$(cd "$src" && pwd -P)"
+  if [[ -f "$src/manifest.yaml" ]]; then
+    agent_install_manifest_include_status "$src/manifest.yaml" || include_status=$?
+    if (( include_status == 0 )); then
+      agent_install_sync_included_tree "$src" "$dst"
+      return 0
+    elif (( include_status != 2 )); then
+      error "无法读取 distribution.include: $src/manifest.yaml"
+    fi
+  fi
   for pattern in "${AGENT_INSTALL_EXCLUDES[@]}"; do
     rsync_args+=(--exclude "$pattern")
     (( ${#find_args[@]} == 0 )) || find_args+=(-o)
@@ -302,11 +432,12 @@ link_store_into_agent_root() {
   nullglob_enable nullglob_was_set
   for category in "${INSTALL_CATEGORIES[@]}"; do
     case "$category" in
-      semantics|layouts|protocols)
+      semantics|layouts|protocols|modules)
         ensure_symlink "$store/$category" "$agent_dir/$category"
         continue
         ;;
     esac
+
     ensure_dir "$agent_dir/$category"
     source_dir=""
     [[ -n "${CFG[repo_root]}" ]] && source_dir="${CFG[repo_root]}/agent/$category"
@@ -415,10 +546,10 @@ install_agent_resource() {
   install_agent_resource_from "$label" "${CFG[repo_root]}/${src_rel}" "$dst_rel"
 }
 
-# 分类名集合：rules|skills|scripts|semantics|layouts|protocols|cli（knowledge|references 为兼容别名）
+# 分类名集合：rules|modules|skills|scripts|semantics|layouts|protocols|cli（knowledge|references 为兼容别名）
 agent_install_is_category_name() {
   case "$1" in
-    rules|skills|scripts|semantics|layouts|protocols|knowledge|references|cli) return 0 ;;
+    rules|modules|skills|scripts|semantics|layouts|protocols|knowledge|references|cli) return 0 ;;
     *) return 1 ;;
   esac
 }
@@ -452,7 +583,7 @@ agent_install_classify_from() {
     printf '%s\t%s\n' skill "$path"
     return 0
   fi
-  for child in rules skills scripts semantics layouts protocols knowledge references cli; do
+  for child in rules modules skills scripts semantics layouts protocols knowledge references cli; do
     [[ -d "$path/$child" ]] && hits=$((hits + 1))
   done
   if [[ "$base" == agent ]] || (( hits >= 2 )); then
@@ -491,6 +622,32 @@ agent_install_install_agent_tree() {
     [[ -d "$agent_root/$category" ]] || continue
     install_agent_resource_from "$category ($label)" "$agent_root/$category" "$category"
   done
+  if agent_install_category_selected scripts; then
+    local foundation="$agent_root/modules/core/foundation/scripts"
+    local scripts_dest
+    scripts_dest="$(agent_store_root)/scripts"
+    if [[ -d "$foundation/lib" && -f "$foundation/docs-core.sh" ]]; then
+      ensure_dir "$scripts_dest"
+      sync_runtime_tree "$foundation/lib" "$scripts_dest/lib"
+      io_copy_file "$foundation/docs-core.sh" "$scripts_dest/docs-core.sh"
+    elif [[ -n "${CFG[repo_root]:-}" && -d "${CFG[repo_root]}/agent/modules/core/foundation/scripts/lib" ]]; then
+      agent_install_materialize_foundation_scripts
+    fi
+    if [[ -d "$agent_root/dev/tooling/tools" ]]; then
+      agent_install_materialize_tools_from_agent "$agent_root"
+    elif [[ -n "${CFG[repo_root]:-}" && -d "${CFG[repo_root]}/agent/dev/tooling/tools" ]]; then
+      agent_install_materialize_tools
+    fi
+  fi
+  # modules 与 rules/knowledge 旁路一致：不在 INSTALL_CATEGORIES，仍从该 agent 树安装
+  if (( INSTALL_RULES == 1 || INSTALL_KNOWLEDGE == 1 )) && [[ -d "$agent_root/modules" ]]; then
+    install_agent_resource_from "modules ($label)" "$agent_root/modules" "modules"
+    local _has_modules=0 _cat
+    for _cat in "${INSTALL_CATEGORIES[@]}"; do
+      [[ "$_cat" == modules ]] && _has_modules=1 && break
+    done
+    (( _has_modules == 0 )) && INSTALL_CATEGORIES+=(modules)
+  fi
 }
 
 agent_install_register_cli() {
@@ -812,13 +969,145 @@ agent_install_install_from_paths() {
   done
 }
 
+# P1 只登记解析入口。预览、写锁与安装顺序切换留到 P7。
+# AGENT_INSTALL_RESOLVE_PACKAGES 默认关闭，打开时也不在这里写盘。
+agent_install_resolve_packages_hook() {
+  if [[ "${AGENT_INSTALL_RESOLVE_PACKAGES:-0}" != "1" ]]; then
+    return 0
+  fi
+  return 0
+}
+
+# 依赖求解复用 resolve_packages。失败时只报告，不在这里写盘。
+agent_install_resolve_requested_packages() {
+  [[ -n "${AGENT_INSTALL_PACKAGES:-}" ]] || return 0
+  local catalog resolver python output status line
+  if [[ -d "${CFG[repo_root]}/agent" ]]; then
+    catalog="${CFG[repo_root]}/agent"
+  else
+    catalog="${CFG[repo_root]}"
+  fi
+  resolver="$(cd "${SCRIPT_DIR}/../../../modules/platform/distribution/src" && pwd)"
+  python="$(agent_install_venv_python)"
+  set +e
+  output="$("$python" -B - "$catalog" "$resolver" <<'PY'
+import os
+import sys
+from pathlib import Path
+
+import yaml
+
+catalog = Path(sys.argv[1])
+sys.path.insert(0, sys.argv[2])
+from packages import PackageResolveError, resolve_packages
+
+names = [part.strip() for part in os.environ.get("AGENT_INSTALL_PACKAGES", "").split(",") if part.strip()]
+try:
+    order = resolve_packages(names, catalog)
+except PackageResolveError as exc:
+    print(exc.chain, file=sys.stderr)
+    raise SystemExit(2)
+except ValueError as exc:
+    print(str(exc), file=sys.stderr)
+    raise SystemExit(2)
+found = {}
+for path in catalog.rglob("manifest.yaml"):
+    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    if isinstance(data, dict) and data.get("name"):
+        found[str(data["name"])] = path.parent
+for name in order:
+    directory = found.get(name)
+    if directory is None:
+        print(f"缺少包目录: {name}", file=sys.stderr)
+        raise SystemExit(2)
+    print(f"{name}\t{directory}")
+PY
+)"
+  status=$?
+  set -e
+  if (( status != 0 )); then
+    error "依赖未解决，未写入安装树"
+  fi
+  RESOLVED_PACKAGE_SPECS=()
+  while IFS= read -r line; do
+    [[ -n "$line" ]] && RESOLVED_PACKAGE_SPECS+=("$line")
+  done <<<"$output"
+}
+
+agent_install_copy_resolved_packages() {
+  local spec name src agent_root rel dest
+  (( ${#RESOLVED_PACKAGE_SPECS[@]} > 0 )) || return 0
+  agent_root="$(cd "${CFG[repo_root]}/agent" && pwd -P)"
+  for spec in "${RESOLVED_PACKAGE_SPECS[@]}"; do
+    name="${spec%%$'\t'*}"
+    src="${spec#*$'\t'}"
+    src="$(cd "$src" && pwd -P)"
+    [[ "$src" == "$agent_root/"* ]] || error "包不在 agent 树内: $name"
+    rel="${src#"$agent_root"/}"
+    dest="$(agent_store_root)/$rel"
+    ensure_dir "$(dirname "$dest")"
+    sync_runtime_tree "$src" "$dest"
+  done
+}
+
+# docs-core/lib 真源在 modules/core/foundation/scripts/；安装到 scripts/ 时物化实文件，避免薄包装在无 modules 的安装树断链。
+agent_install_materialize_foundation_scripts() {
+  local repo="${CFG[repo_root]:-}"
+  local foundation scripts_dest
+  [[ -n "$repo" ]] || return 0
+  foundation="$repo/agent/modules/core/foundation/scripts"
+  [[ -d "$foundation/lib" && -f "$foundation/docs-core.sh" ]] || return 0
+  scripts_dest="$(agent_store_root)/scripts"
+  [[ -d "$scripts_dest" || -L "$scripts_dest" ]] || ensure_dir "$scripts_dest"
+  sync_runtime_tree "$foundation/lib" "$scripts_dest/lib"
+  io_copy_file "$foundation/docs-core.sh" "$scripts_dest/docs-core.sh"
+}
+
+# tools 真源在 dev/tooling/tools/；安装到 scripts/tools 时物化实文件，避免薄包装在无 dev/ 的安装树断链。
+agent_install_materialize_tools() {
+  local repo="${CFG[repo_root]:-}"
+  local tools_src tools_dest
+  [[ -n "$repo" ]] || return 0
+  tools_src="$repo/agent/dev/tooling/tools"
+  [[ -d "$tools_src" ]] || return 0
+  tools_dest="$(agent_store_root)/scripts/tools"
+  ensure_dir "$(dirname "$tools_dest")"
+  sync_runtime_tree "$tools_src" "$tools_dest"
+}
+
+agent_install_materialize_tools_from_agent() {
+  local agent_root="$1"
+  local tools_src tools_dest
+  tools_src="$agent_root/dev/tooling/tools"
+  [[ -d "$tools_src" ]] || return 0
+  tools_dest="$(agent_store_root)/scripts/tools"
+  ensure_dir "$(dirname "$tools_dest")"
+  sync_runtime_tree "$tools_src" "$tools_dest"
+}
+
 agent_install_install() {
+  agent_install_resolve_packages_hook
+  agent_install_copy_resolved_packages
   local category child
   local -a skill_dirs=()
   if [[ -n "${CFG[repo_root]}" ]]; then
     for category in "${INSTALL_CATEGORIES[@]}"; do
+      [[ -d "${CFG[repo_root]}/agent/$category" ]] || continue
       install_agent_resource "$category" "agent/$category" "$category"
     done
+    if agent_install_category_selected scripts; then
+      agent_install_materialize_foundation_scripts
+      agent_install_materialize_tools
+    fi
+    # rules/knowledge 契约真源在 modules/；旁路安装，不加入 INSTALL_CATEGORIES（避免 --from 强制）。
+    if (( INSTALL_RULES == 1 || INSTALL_KNOWLEDGE == 1 )) && [[ -d "${CFG[repo_root]}/agent/modules" ]]; then
+      install_agent_resource "modules" "agent/modules" "modules"
+      local _has_modules=0 _cat
+      for _cat in "${INSTALL_CATEGORIES[@]}"; do
+        [[ "$_cat" == modules ]] && _has_modules=1 && break
+      done
+      (( _has_modules == 0 )) && INSTALL_CATEGORIES+=(modules)
+    fi
     if (( INSTALL_CLI == 1 )); then
       agent_install_register_cli_tree "${CFG[repo_root]}/agent/cli"
     fi
@@ -846,6 +1135,7 @@ agent_install_main() {
   DRY_RUN="${CFG[dry_run]}"
   IO_DRY_RUN="${CFG[dry_run]}"
   agent_install_prepare
+  agent_install_resolve_requested_packages
   info "安装过滤：排除 ${AGENT_INSTALL_EXCLUDES[*]}；references/README.md 例外，保留运行时校验脚本。同步范围内旧研发资源与同一源陈旧类别根项会清理（.DS_Store）。"
   ensure_dir "$(agent_store_root)"
   docsconfig_write_workspace "$(agent_store_root)" "${CFG[workspace]}" "${CFG[dry_run]}"

@@ -107,8 +107,13 @@ docs_install_plan_links() {
   _knowledge_link_relative_to_workspace "${CFG[target_dir]}" "$workspace" >/dev/null
   CFG[meta_path_stored]="$(_knowledge_link_store_with_workspace "${CFG[repo_root]}" "$workspace")"
   if [[ -f "${CFG[docs_abs]}/knowledge-links.yaml" ]]; then
-    local write_tool
-    write_tool="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../../scripts/tools" && pwd)/federation-write.py"
+    local write_tool _ah
+    _ah="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
+    if [[ -f "$_ah/dev/tooling/tools/federation-write.py" ]]; then
+      write_tool="$_ah/dev/tooling/tools/federation-write.py"
+    else
+      write_tool="$_ah/scripts/tools/federation-write.py"
+    fi
     run_python -B "$write_tool" verify-manifest "${CFG[docs_abs]}" || return 1
   fi
 }

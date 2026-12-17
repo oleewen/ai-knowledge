@@ -3,14 +3,14 @@
 set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
 DOCS_LINK="$ROOT_DIR/agent/skills/docs-link/scripts/docs-link.sh"
-source "$ROOT_DIR/agent/scripts/test-core.sh"
+source "$ROOT_DIR/agent/dev/testing/test-core.sh"
 
 new_tmp_dir() { mktemp -d "${TMPDIR:-/tmp}/docs-link-tests.XXXXXX"; }
 
 pin_workspace_for_repo() {
   local repo="${1:?}" agent_root="${2:?}" agent_dir="${3:-agent}"
   mkdir -p "$agent_root/$agent_dir"
-  [[ -e "$agent_root/$agent_dir/scripts" ]] || ln -s "$ROOT_DIR/agent/scripts" "$agent_root/$agent_dir/scripts"
+  [[ -e "$agent_root/$agent_dir/scripts" ]] || ln -s "$ROOT_DIR/agent/modules/core/foundation/scripts" "$agent_root/$agent_dir/scripts"
   printf 'WORK_SPACE=%s\n' "$(dirname "$repo")" > "$agent_root/$agent_dir/configs"
 }
 

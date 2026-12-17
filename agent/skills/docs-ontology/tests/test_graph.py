@@ -19,7 +19,7 @@ from rdflib.namespace import RDF
 TESTS_DIR = Path(__file__).resolve().parent
 SCRIPTS_DIR = TESTS_DIR.parent / "scripts"
 REPO_ROOT = Path(__file__).resolve().parents[4]
-for path in (str(TESTS_DIR), str(SCRIPTS_DIR), str(REPO_ROOT / "agent/scripts/tools")):
+for path in (str(TESTS_DIR), str(SCRIPTS_DIR), str(REPO_ROOT / "agent/dev/tooling/tools")):
     if path not in sys.path:
         sys.path.insert(0, path)
 
@@ -51,7 +51,7 @@ class GraphTests(unittest.TestCase):
     def setUp(self) -> None:
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)
-        self.schema = load_schema(REPO_ROOT / "agent/ontology/schema.json")
+        self.schema = load_schema(REPO_ROOT / "agent/modules/knowledge/ontology/model/schemas/schema.json")
         for layer in ("company", "solution", "system", "application"):
             (self.root / layer / "knowledge").mkdir(parents=True)
         self.config = {
@@ -434,7 +434,7 @@ class BehaviorProjectionTests(unittest.TestCase):
         self.temp.cleanup()
 
     def behavior_schema(self):
-        data = json.loads((REPO_ROOT / "agent/ontology/schema.json").read_text(encoding="utf-8"))
+        data = json.loads((REPO_ROOT / "agent/modules/knowledge/ontology/model/schemas/schema.json").read_text(encoding="utf-8"))
         data["classes"]["types"].append(dict(DOMAIN_CLASS_RECORD))
         data["profiles"]["entity"]["hierarchy_fields"]["ChargeBill"] = {
             "required": ["id"],
@@ -498,7 +498,7 @@ class BehaviorProjectionTests(unittest.TestCase):
             build_graph_bundle(self.config, data, [])
 
     def test_schema_without_behaviors_projects_no_behavior_node(self):
-        schema = load_schema(REPO_ROOT / "agent/ontology/schema.json")
+        schema = load_schema(REPO_ROOT / "agent/modules/knowledge/ontology/model/schemas/schema.json")
         bundle = build_graph_bundle(self.config, schema, [])
 
         self.assertFalse(any(bundle.ontology.triples((None, RDF.type, AK.Behavior))))

@@ -10,7 +10,7 @@
 
 ## 2026-07-21 真人试跑
 
-历史说明记录模板章骨架、编号表、表密文档行数及日期元数据等共识；现行规则以 [精简原则](../../../protocols/quality/simplify.md) 为准。历史记录不替代本次行为验证。
+历史说明记录模板章骨架、编号表、表密文档行数及日期元数据等共识；现行规则以 [精简原则](../../../modules/core/writing/contracts/simplify.md) 为准。历史记录不替代本次行为验证。
 
 ## 2026-10-22 重构验证
 
@@ -60,6 +60,6 @@
 | 驱动回归 | 14/14 通过，无跳过 |
 | Python 专项与技能协议复审 | 均未发现新的可行动问题；本轮未改执行代码或技能运行规则 |
 
-本轮完整 runtime SHA-256 为 `61ab34d4a85628a4eec2a19d8d3acabaad7900ef7a4751a00903215bba07c4c7`。与上轮仅共享的 `agent/protocols/sdx/adr.md` 不同；独立审计未发现该变化影响本套件的适用规则。以上是两份 runtime 的互补覆盖，不是同一快照的一次全量重跑；套件 SHA-256 仍为上文 `2.1.1` 值。
+本轮完整 runtime SHA-256 为 `61ab34d4a85628a4eec2a19d8d3acabaad7900ef7a4751a00903215bba07c4c7`。与上轮仅共享的 `agent/modules/sdx/decision/contracts/lifecycle.md` 不同；独立审计未发现该变化影响本套件的适用规则。以上是两份 runtime 的互补覆盖，不是同一快照的一次全量重跑；套件 SHA-256 仍为上文 `2.1.1` 值。
 
 本轮本机临时产物目录为 `docs-simplify-supplement-l18p1n0s`：`grading.json` 保存逐断言证据，`coverage.json` 汇总两轮覆盖，`controller-audit.json` 记录实际改动范围，`review-round2.json` 记录独立复审。原始响应、控制记录与文件快照按用例保留。

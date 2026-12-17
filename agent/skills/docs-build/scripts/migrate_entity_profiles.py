@@ -17,7 +17,11 @@ from typing import Optional
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 REPO_ROOT_GUESS = SCRIPT_DIR.parents[3]
-sys.path.insert(0, str(REPO_ROOT_GUESS / "agent/scripts/tools"))
+_agent = SCRIPT_DIR.parents[2]
+_tools = _agent / "dev/tooling/tools"
+if not _tools.is_dir():
+    _tools = _agent / "scripts/tools"
+sys.path.insert(0, str(_tools))
 
 from knowledge_validation import document, frontmatter  # noqa: E402
 from knowledge_validation import relations  # noqa: E402

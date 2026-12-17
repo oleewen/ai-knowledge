@@ -13,7 +13,7 @@ from unittest.mock import patch
 TESTS_DIR = Path(__file__).resolve().parent
 REPO_ROOT = Path(__file__).resolve().parents[4]
 SCRIPTS = TESTS_DIR.parent / "scripts"
-for path in (str(SCRIPTS), str(REPO_ROOT / "agent/scripts/tools")):
+for path in (str(SCRIPTS), str(REPO_ROOT / "agent/dev/tooling/tools")):
     if path not in sys.path:
         sys.path.insert(0, path)
 

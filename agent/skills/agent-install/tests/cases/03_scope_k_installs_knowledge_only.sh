@@ -17,11 +17,14 @@ run_agent_install "$FAKE_HOME" --scope=k >"$OUT_FILE" 2>&1
 
 STORE="$FAKE_HOME/.agents"
 
-assert_file_exists "$STORE/semantics/governance/naming.md"
-assert_file_exists "$STORE/layouts/knowledge/tree.md"
-assert_file_exists "$STORE/protocols/routing/gates.md"
+assert_file_exists "$STORE/modules/knowledge/instance/contracts/identity.md"
+assert_file_exists "$STORE/modules/knowledge/instance/contracts/storage.md"
+assert_file_exists "$STORE/modules/knowledge/authoring/contracts/write-as-fact.md"
 assert_dir_not_exists "$STORE/rules"
 assert_dir_not_exists "$STORE/skills"
 assert_dir_not_exists "$STORE/scripts"
+assert_dir_not_exists "$STORE/semantics"
+assert_dir_not_exists "$STORE/layouts"
+assert_dir_not_exists "$STORE/protocols"
 
-pass "scope=k 仅安装 semantics/layouts/protocols"
+pass "scope=k 仅安装 modules 知识契约"

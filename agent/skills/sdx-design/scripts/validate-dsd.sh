@@ -1,4 +1,20 @@
 #!/usr/bin/env bash
+# 技能入口：仓库内转调模块实现。安装副本没有 modules 时，继续执行下方随技能复制的实现。
+set -euo pipefail
+_sdx_here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+_sdx_relative="modules/sdx/design/src/sdx-design/validate-dsd.sh"
+_sdx_dir="$_sdx_here"
+while true; do
+  if [[ -f "$_sdx_dir/$_sdx_relative" ]]; then
+    exec "$BASH" "$_sdx_dir/$_sdx_relative" "$@"
+  fi
+  _sdx_parent="$(dirname "$_sdx_dir")"
+  [[ "$_sdx_parent" == "$_sdx_dir" ]] && break
+  _sdx_dir="$_sdx_parent"
+done
+unset _sdx_here _sdx_relative _sdx_dir _sdx_parent
+
+#!/usr/bin/env bash
 set -euo pipefail
 
 # DSD 模板子集的静态结构检查；不解析完整 YAML/Markdown、不验证语义追溯或会话授权。
@@ -45,8 +61,16 @@ done
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 AGENT_HOME="$(cd "$SCRIPT_DIR/../../.." && pwd)"
-# shellcheck source=../../../scripts/lib/function_labels.sh
-source "$AGENT_HOME/scripts/lib/function_labels.sh"
+if [[ -f "$AGENT_HOME/modules/core/foundation/scripts/lib/function_labels.sh" ]]; then
+  # shellcheck disable=SC1090
+  source "$AGENT_HOME/modules/core/foundation/scripts/lib/function_labels.sh"
+elif [[ -f "$AGENT_HOME/scripts/lib/function_labels.sh" ]]; then
+  # shellcheck disable=SC1090
+  source "$AGENT_HOME/scripts/lib/function_labels.sh"
+else
+  echo "[ERROR] missing lib/function_labels.sh" >&2
+  exit 1
+fi
 
 FILES=()
 if [[ -n "$TARGET_FILE" ]]; then
@@ -63,14 +87,30 @@ if [[ -n "$TARGET_FILE" ]]; then
     config_dir="$(dirname "$config_dir")"
   done
   if [[ -f "$config_dir/.docsconfig" ]]; then
-    # shellcheck source=../../../scripts/lib/docsconfig.sh
-    source "$AGENT_HOME/scripts/lib/docsconfig.sh"
+    if [[ -f "$AGENT_HOME/modules/core/foundation/scripts/lib/docsconfig.sh" ]]; then
+      # shellcheck disable=SC1090
+      source "$AGENT_HOME/modules/core/foundation/scripts/lib/docsconfig.sh"
+    elif [[ -f "$AGENT_HOME/scripts/lib/docsconfig.sh" ]]; then
+      # shellcheck disable=SC1090
+      source "$AGENT_HOME/scripts/lib/docsconfig.sh"
+    else
+      echo "[ERROR] missing lib/docsconfig.sh" >&2
+      exit 1
+    fi
     docsconfig_abs_for_config "$config_dir/.docsconfig" _repo_abs DOC_ABS _doc_dir >/dev/null 2>&1 || DOC_ABS=''
   fi
   FILES=("$TARGET_FILE")
 else
-  # shellcheck source=../../../scripts/lib/docsconfig.sh
-  source "$AGENT_HOME/scripts/lib/docsconfig.sh"
+  if [[ -f "$AGENT_HOME/modules/core/foundation/scripts/lib/docsconfig.sh" ]]; then
+    # shellcheck disable=SC1090
+    source "$AGENT_HOME/modules/core/foundation/scripts/lib/docsconfig.sh"
+  elif [[ -f "$AGENT_HOME/scripts/lib/docsconfig.sh" ]]; then
+    # shellcheck disable=SC1090
+    source "$AGENT_HOME/scripts/lib/docsconfig.sh"
+  else
+    echo "[ERROR] missing lib/docsconfig.sh" >&2
+    exit 1
+  fi
   docsconfig_bootstrap_validate || exit 2
   DOC_ABS="$(docsconfig_doc_abs)"
   REQUIREMENTS_DIR="${DOC_ABS}/requirements"

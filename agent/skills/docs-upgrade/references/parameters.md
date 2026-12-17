@@ -18,7 +18,7 @@
 
 `--ref` 已移除。升级固定 main：有 origin 时 fetch 后只用 `origin/main`；无 origin 时只用本地 `main`；fetch 失败即停。meta 工作区未提交改动不参与升级。
 
-登记 `path` 使用 `${WORK_SPACE}/…`；`--meta-path` 也可用本机路径。均按文件所属库配置展开并校验工作区边界；缺配置、旧格式或越界即停止。完整契约见 [knowledge-links 路径契约](../../../semantics/linking/federation.md#knowledge-links-路径契约)。`dir` 校验先于目录展开，见 [workflow.md](workflow.md#源解析)。
+登记 `path` 使用 `${WORK_SPACE}/…`；`--meta-path` 也可用本机路径。均按文件所属库配置展开并校验工作区边界；缺配置、旧格式或越界即停止。完整契约见 [knowledge-links 路径契约](../../../modules/knowledge/federation/contracts/federation.md#knowledge-links-路径契约)。`dir` 校验先于目录展开，见 [workflow.md](workflow.md#源解析)。
 
 ## 选择顺序
 

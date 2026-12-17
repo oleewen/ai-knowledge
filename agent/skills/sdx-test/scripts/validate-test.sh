@@ -1,4 +1,20 @@
 #!/usr/bin/env bash
+# 技能入口：仓库内转调模块实现。安装副本没有 modules 时，继续执行下方随技能复制的实现。
+set -euo pipefail
+_sdx_here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+_sdx_relative="modules/sdx/testing/src/sdx-test/validate-test.sh"
+_sdx_dir="$_sdx_here"
+while true; do
+  if [[ -f "$_sdx_dir/$_sdx_relative" ]]; then
+    exec "$BASH" "$_sdx_dir/$_sdx_relative" "$@"
+  fi
+  _sdx_parent="$(dirname "$_sdx_dir")"
+  [[ "$_sdx_parent" == "$_sdx_dir" ]] && break
+  _sdx_dir="$_sdx_parent"
+done
+unset _sdx_here _sdx_relative _sdx_dir _sdx_parent
+
+#!/usr/bin/env bash
 set -euo pipefail
 
 # TDD 模板子集的静态结构检查；不解析完整 YAML/Markdown、不验证语义追溯或会话授权。
@@ -55,8 +71,16 @@ if [[ -n "$TARGET_FILE" ]]; then
 else
   SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
   AGENT_HOME="$(cd "$SCRIPT_DIR/../../.." && pwd)"
-  # shellcheck source=../../../scripts/lib/docsconfig.sh
-  source "$AGENT_HOME/scripts/lib/docsconfig.sh" || exit 2
+  if [[ -f "$AGENT_HOME/modules/core/foundation/scripts/lib/docsconfig.sh" ]]; then
+    # shellcheck disable=SC1090
+    source "$AGENT_HOME/modules/core/foundation/scripts/lib/docsconfig.sh"
+  elif [[ -f "$AGENT_HOME/scripts/lib/docsconfig.sh" ]]; then
+    # shellcheck disable=SC1090
+    source "$AGENT_HOME/scripts/lib/docsconfig.sh"
+  else
+    echo "[ERROR] missing lib/docsconfig.sh" >&2
+    exit 2
+  fi
   docsconfig_bootstrap_validate || exit 2
   SCAN_DIR="$(docsconfig_doc_abs)"
   if [[ ! -d "$SCAN_DIR" ]]; then

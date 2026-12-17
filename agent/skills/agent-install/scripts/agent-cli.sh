@@ -100,7 +100,8 @@ agent_install_select_resources() {
   (( INSTALL_SCRIPTS == 1 )) && INSTALL_CATEGORIES+=(scripts)
   (( INSTALL_RULES == 1 )) && INSTALL_CATEGORIES+=(rules)
   (( INSTALL_SKILLS == 1 )) && INSTALL_CATEGORIES+=(skills)
-  (( INSTALL_KNOWLEDGE == 1 )) && INSTALL_CATEGORIES+=(semantics layouts protocols)
+  # 知识契约真源在 modules/；旁路安装（不进 INSTALL_CATEGORIES，避免 --from 强制）
+  # skills/routing.md 随 skills 安装
   # 避免末句 ((0)) && … 在 set -e 下把函数返回值变成非 0。
   return 0
 }
@@ -172,7 +173,8 @@ agent_install_from_requires_docs_core() {
   local path="$1" candidate
   path="$(strip_trailing_slash "$(abs_path "$path")")"
   if [[ -d "$path/agent" ]]; then
-    candidate="$path/agent/scripts/docs-core.sh"
+    candidate="$path/agent/modules/core/foundation/scripts/docs-core.sh"
+    [[ -f "$candidate" ]] || candidate="$path/agent/scripts/docs-core.sh"
   elif [[ -d "$path/scripts" ]]; then
     candidate="$path/scripts/docs-core.sh"
   elif [[ "${path##*/}" == scripts ]]; then
@@ -222,7 +224,7 @@ agent_install_init_repo_root() {
           break
         fi
       done
-      (( covered == 1 )) || error "当前 scope 需要 $category，但 --from 未提供该分类"
+      (( covered == 1 )) || error "当前 scope 需要 ${category}，但 --from 未提供该分类"
     done
     if (( INSTALL_CLI == 1 )); then
       covered=0
@@ -280,7 +282,19 @@ agent_install_init_repo_root() {
 
   local rr="${CFG[repo_root]}" category
   for category in "${INSTALL_CATEGORIES[@]}"; do
-    [[ -d "$rr/agent/$category" ]] || error "未找到 agent/$category: $rr/agent/$category"
+    if [[ -d "$rr/agent/$category" ]]; then
+      continue
+    fi
+    # rules 已迁入 modules 后允许缺省 rules/；契约由 modules 安装路径覆盖。
+    if [[ "$category" == rules && -d "$rr/agent/modules" ]]; then
+      continue
+    fi
+    # scripts 已迁出顶层：foundation + tooling 物化到安装树，允许缺省 agent/scripts/。
+    if [[ "$category" == scripts ]] && \
+       [[ -f "$rr/agent/modules/core/foundation/scripts/docs-core.sh" || -d "$rr/agent/dev/tooling/tools" ]]; then
+      continue
+    fi
+    error "未找到 agent/${category}: $rr/agent/$category"
   done
   if (( INSTALL_CLI == 1 )) && [[ ! -d "$rr/agent/cli" ]]; then
     # 元库无 cli/ 时允许：可能仅靠 --from 或 skill 无 cli 依赖。
@@ -288,7 +302,7 @@ agent_install_init_repo_root() {
   fi
   # 完整元库布局才强制 docs-core；仅 skills/cli 时可装公司仓等精简树。
   if (( INSTALL_SCRIPTS == 1 || INSTALL_RULES == 1 || INSTALL_KNOWLEDGE == 1 )); then
-    [[ -f "$rr/agent/scripts/docs-core.sh" ]] || error "未找到 agent/scripts/docs-core.sh: $rr/agent/scripts/docs-core.sh"
+    [[ -f "$rr/agent/modules/core/foundation/scripts/docs-core.sh" || -f "$rr/agent/scripts/docs-core.sh" ]] || error "未找到 docs-core.sh（foundation 或 scripts）: $rr"
   fi
 }
 

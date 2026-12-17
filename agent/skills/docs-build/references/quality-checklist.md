@@ -1,8 +1,8 @@
 # docs-build 验收清单
 
-勾选壳；细则外链各 SSOT。统一口径：[semantics/quality/validation.md](../../../semantics/quality/validation.md)。工具尚未统一实现，不能仅凭退出码宣称收敛。
+勾选壳；细则外链各 SSOT。统一口径：[modules/platform/validation/contracts/quality.md](../../../modules/platform/validation/contracts/quality.md)。工具尚未统一实现，不能仅凭退出码宣称收敛。
 
-共享受众维 A/B/C/E：[protocols/quality/audience.md](../../../protocols/quality/audience.md)。
+共享受众维 A/B/C/E：[modules/core/writing/contracts/audience.md](../../../modules/core/writing/contracts/audience.md)。
 
 ## 本技能受众差额
 
@@ -18,7 +18,7 @@
 
 - [ ] 主 INDEX、DOC_DIR、知识层与当前单元已明确；写前确认覆盖实际变更
 - [ ] 模板/示例与业务实体已区分；业务事实输入只来自 `{DOC_DIR}/knowledge/**` 已归档内容，未归档 overview 未当作事实
-- [ ] 写前授权覆盖实际实体/README/INDEX 路径；knowledge 快照用确认材料/会话预览核对 — [知识证据](../../../semantics/schema/okf.md#来源核对)
+- [ ] 写前授权覆盖实际实体/README/INDEX 路径；knowledge 快照用确认材料/会话预览核对 — [知识证据](../../../modules/knowledge/instance/contracts/okf.md#来源核对)
 - [ ] `facts.conflict_check` 为 `PASS`；HARD/SEMANTIC/POSSIBLE 冲突均已闭合，knowledge 与目标快照已重读
 - [ ] 每个 ID 有已归档 knowledge 依据；达到选定置信度；缺父级或依据不足的候选未落正式实体
 - [ ] 只写本层实体；Profile、命名及路径遵各自真源
