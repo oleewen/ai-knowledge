@@ -23,6 +23,9 @@ declare -A CFG=(
   [home_abs]=""
   [store_abs]=""
   [workspace]=""
+  [packages]=""
+  [packages_file]=""
+  [lock]=""
   [scope]="${DEFAULT_AGENT_SCOPE}"
   [agents_opt]=""
   [dry_run]="0"
@@ -1129,15 +1132,107 @@ agent_install_install() {
   done
 }
 
+
+# 包清单预检：显式包选择必须能解析清单、依赖和版本区间。
+# 目录发现允许无清单的分组导航；只有被选中的根包或依赖缺清单才失败。
+agent_install_package_preflight() {
+  [[ -n "${CFG[packages]:-}" || -n "${CFG[packages_file]:-}" || -n "${CFG[lock]:-}" ]] || return 0
+  local catalog="${CFG[repo_root]:-}"
+  local resolver python output status
+  [[ -n "$catalog" ]] || error "包选择需要 --meta 或元库根"
+  if [[ -d "$catalog/agent" ]]; then catalog="$catalog/agent"; fi
+  resolver="$(cd "${SCRIPT_DIR}/../../../modules/platform/distribution/src" && pwd)"
+  python="$(agent_install_venv_python)"
+  set +e
+  output="$("$python" -B - "$catalog" "$resolver" "${CFG[packages]:-}" "${CFG[packages_file]:-}" "${CFG[lock]:-}" <<'PY'
+import json, os, sys
+from pathlib import Path
+catalog, resolver, requested, plan_file, lock_file = sys.argv[1:6]
+sys.path.insert(0, resolver)
+from install_plan import InstallPlanError, build_install_plan, validate_lock, validate_plan_source, load_lock, serialize_plan
+names=[x.strip() for x in requested.split(',') if x.strip()]
+try:
+    if plan_file:
+        plan=json.loads(Path(plan_file).read_text(encoding='utf-8'))
+        validate_plan_source(plan, catalog)
+    else:
+        if not names:
+            raise InstallPlanError('缺少包选择')
+        plan=build_install_plan(catalog, names, target=os.environ.get('AGENT_INSTALL_TARGET',''))
+    if lock_file:
+        validate_lock(plan, load_lock(lock_file))
+except (InstallPlanError, ValueError, OSError) as exc:
+    print(str(exc), file=sys.stderr)
+    raise SystemExit(2)
+sys.stdout.write(serialize_plan(plan))
+PY
+)"
+  status=$?
+  set -e
+  (( status == 0 )) || error "安装预检失败，未写入安装树"
+  INSTALL_PLAN_JSON="$output"
+}
+
+# 从固定计划执行：只复制计划固定的包来源；执行前再次核对清单与制品摘要。
+agent_install_apply_install_plan() {
+  local output="$1" catalog="${CFG[repo_root]:-}" python spec names name src rel dst
+  [[ -n "$output" ]] || return 0
+  if [[ -d "$catalog/agent" ]]; then catalog="$catalog/agent"; fi
+  python="$(agent_install_venv_python)"
+  names="$(printf '%s\n' "$output" | "$python" -c 'import json,sys; print("\n".join(p["name"] for p in json.load(sys.stdin)["packages"]))')"
+  while IFS= read -r name; do
+    [[ -n "$name" ]] || continue
+    spec="$(printf '%s\n' "$output" | "$python" -c 'import json,sys; n=sys.argv[1]; p=next(x for x in json.load(sys.stdin)["packages"] if x["name"]==n); print(p["source"]+"\t"+p["name"])' "$name")"
+    src="${spec%%$'\t'*}"
+    rel="${src#"$(cd "$catalog" && pwd -P)"/}"
+    dst="$(agent_store_root)/$rel"
+    ensure_dir "$(dirname "$dst")"
+    sync_runtime_tree "$src" "$dst"
+  done <<<"$names"
+  PLAN_OUTPUT="$output" PLAN_LOCK_PATH="$(agent_store_root)/manifest.lock" "$python" - <<'PY'
+import json, os
+from pathlib import Path
+plan = json.loads(os.environ["PLAN_OUTPUT"])
+lines = ["packages:"]
+for item in plan["packages"]:
+    lines.extend([
+        f"  - kind: {item['kind']}",
+        f"    name: {item['name']}",
+        f'    version: "{item["version"]}"',
+        f'    digest: "{item["artifact_digest"]}"',
+        f'    manifest_digest: "{item["manifest_digest"]}"',
+    ])
+Path(os.environ["PLAN_LOCK_PATH"]).write_text("\n".join(lines) + "\n", encoding="utf-8")
+PY
+}
+
 agent_install_main() {
   agent_install_parse_args "$@"
   # 共享库也读这两个变量；预览与实跑统一以本次 CLI 为准。
   DRY_RUN="${CFG[dry_run]}"
   IO_DRY_RUN="${CFG[dry_run]}"
   agent_install_prepare
-  agent_install_resolve_requested_packages
+  AGENT_INSTALL_TARGET="${CFG[target_abs]}" agent_install_package_preflight
+  if [[ -z "${INSTALL_PLAN_JSON:-}" ]]; then
+    agent_install_resolve_requested_packages
+  fi
   info "安装过滤：排除 ${AGENT_INSTALL_EXCLUDES[*]}；references/README.md 例外，保留运行时校验脚本。同步范围内旧研发资源与同一源陈旧类别根项会清理（.DS_Store）。"
   ensure_dir "$(agent_store_root)"
+  if [[ -n "${INSTALL_PLAN_JSON:-}" ]]; then
+    info "安装计划：${INSTALL_PLAN_JSON}"
+    if [[ "${CFG[dry_run]}" == 1 ]]; then
+      info "预览完成：agent-install（未写入）"
+      return 0
+    fi
+    docsconfig_write_workspace "$(agent_store_root)" "${CFG[workspace]}" "${CFG[dry_run]}"
+    agent_install_apply_install_plan "$INSTALL_PLAN_JSON"
+    local agent
+    for agent in "${ENABLED_AGENTS[@]}"; do
+      link_store_into_agent_root "$agent"
+    done
+    info "完成：agent-install"
+    return 0
+  fi
   docsconfig_write_workspace "$(agent_store_root)" "${CFG[workspace]}" "${CFG[dry_run]}"
   agent_install_install
   if [[ "${CFG[dry_run]}" == 1 ]]; then

@@ -12,7 +12,10 @@
 | `--target PATH` | IDE 软链父目录，默认 `$HOME`；不改变实体树位置 |
 | `--agents LIST` | `cursor`、`codex`、`claude`、`trae`、`kiro`、`workbuddy`，逗号或空格分隔；`a`/`all` 单独表示全部。优先级：显式值、`AGENTS_OPT`、默认 `cursor,codex,claude` |
 | `--workspace PATH` | 写入 `$HOME/.agents/configs` 的工作区路径；省略时按下文推断 |
-| `--dry-run` | 只输出计划，不创建目录、配置、备份或链接 |
+| `--dry-run` | 只输出计划，不创建目录、配置、备份或链接；显式 `--packages` 时输出精确版本、来源、目标路径、清单摘要和运行制品摘要 |
+| `--packages LIST` | 包选择（逗号分隔）；缺根包或依赖清单、无解或冲突时在任何目标写入前失败 |
+| `--packages-file PATH` | 执行固定预览计划；再次核对清单与制品摘要，失配零写入 |
+| `--lock PATH` | 校验 `manifest.lock` 的精确版本、清单摘要和运行制品摘要；失配零写入 |
 
 有值选项均支持 `--key=value`。空值、缺值、未知参数及无效枚举必须在写盘前报错。
 

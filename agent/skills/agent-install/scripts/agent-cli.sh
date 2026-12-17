@@ -31,7 +31,10 @@ agent_install_usage() {
                     省略时从 cwd 上溯 .docsconfig 的 AGENT_ROOT/AGENT_DIR
                     读取对应 configs/WORK_SPACE；无法推断则必须显式传入
                     推断值与既有全局值冲突时，仅预览；确认后显式传入所选值
-  --dry-run         只读预览
+  --packages LIST   包选择（逗号分隔）；启用清单预检、精确版本与锁
+  --packages-file P 预览计划 JSON；执行时直接消费该计划并核对来源
+  --lock PATH       期望的 manifest.lock；失配时零目标写入
+  --dry-run         只读预览（输出精确版本、来源、目标路径和制品摘要）
   -h, --help        显示帮助
 
 AGENTS_OPT 是省略 --agents 时的默认值。target 与 workspace 用途不同。
@@ -62,6 +65,9 @@ agent_install_parse_args() {
       --target) key=target_abs ;;
       --agents) key=agents_opt ;;
       --workspace) key=workspace ;;
+      --packages) key=packages ;;
+      --packages-file) key=packages_file ;;
+      --lock) key=lock ;;
       --dry-run) [[ "$1" == --dry-run ]] || cli_unknown_arg "$1"; CFG[dry_run]=1; shift; continue ;;
       -h|--help) [[ "$1" == "$option" ]] || cli_unknown_arg "$1"; agent_install_usage; exit 0 ;;
       *) cli_unknown_arg "$1" ;;
@@ -277,6 +283,11 @@ agent_install_init_repo_root() {
       done
       (( covered == 1 )) || error "当前 scope 需要 docs-core.sh，但 --from 源中未找到"
     fi
+    return 0
+  fi
+
+  # 显式包选择走清单解析；不要求旧分类目录齐全。
+  if [[ -n "${CFG[packages]:-}" || -n "${CFG[packages_file]:-}" || -n "${CFG[lock]:-}" ]]; then
     return 0
   fi
 
