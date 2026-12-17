@@ -41,13 +41,13 @@
 - **禁止**未获用户明确同意即 `git commit` / `git push`。细则 [modules/core/engineering/contracts/git.md](git.md)。
 - 远程默认 SSH；`origin` 为 HTTPS 时 Agent 静默修正。
 
-### 4) superpowers 引用隔离
+### 4) SDD 会话材料引用隔离
 
 #### superpowers-ref-isolation
 
-工程根 `.superpowers/` 为会话材料区，不作为正式 SSOT。
+工程根 `.sdd/` 为各框架共用的会话材料区，不作为正式 SSOT。
 
-- **禁止**：会话目录外不得引用 `.superpowers/` 或历史 `superpowers/` 下的任何具体文件。
+- **禁止**：会话目录外不得引用 `.sdd/`、`.superpowers/` 或历史 `superpowers/` 下的任何具体文件。
 - **验收**：`bash agent/dev/tooling/tools/forbidden-ref-outer.sh`。
 - **细则**：[modules/core/collaboration/contracts/documents/session-path.md](../../collaboration/contracts/documents/session-path.md)。
 
