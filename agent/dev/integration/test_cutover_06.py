@@ -14,9 +14,9 @@ from pathlib import Path
 
 AGENT = Path(__file__).resolve().parents[2]
 MODULE = AGENT / "modules" / "knowledge" / "federation" / "src" / "operations.py"
-WRAPPER = AGENT / "scripts" / "tools" / "federation_write" / "operations.py"
+WRAPPER = AGENT / "dev" / "tooling" / "tools" / "federation_write" / "operations.py"
 LINK = AGENT / "skills" / "docs-link" / "scripts" / "docs-link.sh"
-TOOLS = AGENT / "scripts" / "tools"
+TOOLS = AGENT / "dev" / "tooling" / "tools"
 INSTANCE_IMPORT = re.compile(
     r"knowledge[/.]instance|^from\s+identity\s+import|^import\s+identity\b",
     re.M,
@@ -248,15 +248,18 @@ class Cutover06Tests(unittest.TestCase):
             self.assertIsNone(INSTANCE_IMPORT.search(path.read_text(encoding="utf-8")), path)
 
     def test_scripts_only_tree_prepares_and_apply_without_modules(self):
-        """安装只复制 scripts/。没有 modules 时同目录垫片仍能准备并写入。"""
+        """安装只复制 dev/tooling/tools。没有 modules 时同目录垫片仍能准备并写入。"""
         install = self.root / "scripts-only" / "agent"
-        package = install / "scripts" / "tools" / "federation_write"
+        package = install / "dev" / "tooling" / "tools" / "federation_write"
         shutil.copytree(
             WRAPPER.parent,
             package,
             ignore=shutil.ignore_patterns("__pycache__", "*.pyc"),
         )
         self.assertFalse((install / "modules").exists())
+        schema_path = Path("dev/migrations/ontology-v1/fixtures/schema.json")
+        (install / schema_path).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(AGENT / schema_path, install / schema_path)
         self.assertTrue((package / "operations_local.py").is_file())
         ops = _load(package / "operations.py", "scripts_only_federation_ops_06")
         origin = (self.root / "work").resolve()

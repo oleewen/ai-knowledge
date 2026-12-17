@@ -20,7 +20,7 @@ REPO = AGENT.parent
 ENGINE_MAIN = AGENT / "modules" / "knowledge" / "ontology" / "engine" / "cli" / "main.py"
 ENGINE_ROOT = ENGINE_MAIN.parents[1]
 SKILL_VALIDATE = AGENT / "skills" / "docs-ontology" / "scripts" / "validate.py"
-SHELL = AGENT / "scripts" / "tools" / "validate-ontology.sh"
+SHELL = AGENT / "dev" / "tooling" / "tools" / "validate-ontology.sh"
 META_SCHEMA = AGENT / "modules" / "knowledge" / "ontology" / "model" / "schemas" / "schema.json"
 INSTANCE_IMPORT = re.compile(
     r"(?m)^(?:from\s+identity\s+import|import\s+identity\b|.*knowledge[/.]instance)"

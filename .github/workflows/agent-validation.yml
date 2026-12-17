@@ -38,16 +38,34 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install pytest hypothesis pyyaml rdflib pyshacl owlrl
 
+      - name: Check Bash syntax
+        run: |
+          bash -n agent/dev/testing/run.sh
+          bash -n agent/dev/testing/suite-registry.sh
+          bash -n agent/dev/tooling/task-brief.sh
+          bash -n bootstrap.sh
+          python - <<'PYTHON'
+          import pathlib
+          import subprocess
+          import yaml
+
+          workflow = yaml.safe_load(pathlib.Path(".github/workflows/agent-validation.yml").read_text())
+          for job in workflow["jobs"].values():
+              for step in job["steps"]:
+                  if "run" in step:
+                      subprocess.run(["bash", "-n"], input=step["run"], text=True, check=True)
+          PYTHON
+
       - name: Environment gates
         run: |
           set -euo pipefail
-          bash --version | head -1
+          bash --version
           major="$(bash -c 'echo ${BASH_VERSINFO[0]}')"
           test "$major" -ge 5
           python3 --version
-          perl -v | head -2
+          perl -v
           # LF：抽查关键脚本无 CR
-          if rg -l $'\r' agent/dev/testing/run.sh agent/dev/testing/suite-registry.sh agent/scripts/tests/run.sh agent/modules/core/foundation/scripts/lib/version.sh bootstrap.sh 2>/dev/null; then then
+          if rg -l $'\r' agent/dev/testing/run.sh agent/dev/testing/suite-registry.sh agent/modules/core/foundation/scripts/lib/version.sh bootstrap.sh 2>/dev/null; then
             echo "CRLF found in gated scripts" >&2
             exit 1
           fi
@@ -65,4 +83,17 @@ jobs:
           set -euo pipefail
           export PYTHONDONTWRITEBYTECODE=1
           # 注册表 SSOT：dev/testing；--no-integration 保持与历史 CI 同等范围（34 套）
-          bash agent/dev/testing/run.sh --full --no-integration
+          bash agent/dev/testing/run.sh --full --no-integration --results-dir "$RUNNER_TEMP/agent-full"
+
+      - name: Integration suites
+        if: success() || failure()
+        run: bash agent/dev/testing/run.sh --suite integration --results-dir "$RUNNER_TEMP/agent-integration"
+
+      - name: Upload suite results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-validation-${{ matrix.os }}
+          path: |
+            ${{ runner.temp }}/agent-full/
+            ${{ runner.temp }}/agent-integration/
