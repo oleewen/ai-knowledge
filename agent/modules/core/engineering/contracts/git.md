@@ -2,11 +2,11 @@
 
 > Conventional Commits；**本仓 Agent 强制**（非「按需启用」）。
 
-**结论**：未获用户确认不得 `commit`/`push`；`origin` 远程优先 SSH；message 为 `<type>(<scope>): <中文主题>`。
+**结论**：未获用户确认不得 `push`；`origin` 远程优先 SSH；message 为 `<type>(<scope>): <中文主题>`。
 
 ## 提交前确认（强制）
 
-**禁止**未经用户同意执行 `git commit` / `git push`。须先给变更摘要与建议说明，用户**明确确认**后再执行。
+**禁止**未经用户同意执行 `git push`。须先给变更摘要与建议说明，用户**明确确认**后再执行。
 
 **例外**：同一会话用户明确说「请提交」并认可说明 → 可直接执行。
 
@@ -106,6 +106,6 @@ Fixes: PROJ-456
 - [ ] message 格式正确、范围准确  
 - [ ] 已关联需求/问题编号（若有）
 
-**大功能**：功能分支多次提交后，合并可用 `git merge --squash` 收成一次完整 message（仍须用户确认后再 commit）。
+**大功能**：功能分支多次提交后，合并可用 `git merge --squash` 收成一次完整 message。
 
-push 与 commit 同属文首确认闸门；**无**自动 rebase / 自动 push。
+push 同属文首确认闸门；**无**自动 rebase / 自动 push。
