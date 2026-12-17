@@ -16,15 +16,17 @@ INTEGRATION="$ROOT/agent/dev/integration"
 MODE='quick'
 SUITE=''
 RUN_INTEGRATION=1
+RESULTS_DIR=''
 
 usage() {
   cat <<EOF
-用法: bash agent/dev/testing/run.sh [--quick|--full] [--suite NAME] [--no-integration]
+用法: bash agent/dev/testing/run.sh [--quick|--full] [--suite NAME] [--no-integration] [--results-dir DIR]
 
   --quick（默认）  ${QUICK_SUITES[*]}
   --full           ${FULL_SUITES[*]}
   --suite NAME     仅运行指定套件（短名、路径，或 integration / cutover / architecture / release）
   --no-integration 不跑 agent/dev/integration
+  --results-dir DIR 写入套件日志、逐项退出码及总退出码（目录必须尚不存在）
 EOF
 }
 
@@ -37,6 +39,9 @@ parse_args() {
       [[ $# -ge 2 ]] || test_fail "缺少 --suite 值"
       SUITE="$2"; shift 2 ;;
     --suite=*) SUITE="${1#*=}"; shift ;;
+    --results-dir)
+      [[ $# -ge 2 && -n "$2" ]] || test_fail "缺少 --results-dir 值"
+      RESULTS_DIR="$2"; shift 2 ;;
     --no-integration) RUN_INTEGRATION=0; shift ;;
     -h|--help) usage; exit 0 ;;
     *) printf '未知参数: %s\n' "$1" >&2; usage; exit 1 ;;
@@ -54,26 +59,52 @@ run_integration() {
   )
 }
 
+run_recorded() {
+  local label="$1" code=0
+  shift
+  if [[ -z "$RESULTS_DIR" ]]; then
+    "$@"
+    return
+  fi
+  local log
+  log="$(mktemp "$RESULTS_DIR/suite.XXXXXX")" || return 1
+  printf '运行 %s，日志 %s\n' "$label" "$log"
+  ( "$@" ) >"$log" 2>&1 || code=$?
+  printf '%s\t%d\t%s\n' "$label" "$code" "${log##*/}" >>"$RESULTS_DIR/results.tsv" || return 1
+  cat "$log"
+  return "$code"
+}
+
+record_exit() {
+  local code="$1"
+  printf '%d\n' "$code" >"$RESULTS_DIR/exit-code" || exit 1
+}
+
 main() {
   parse_args "$@"
+  if [[ -n "$RESULTS_DIR" ]]; then
+    mkdir -- "$RESULTS_DIR" || exit 1
+    trap 'record_exit "$?"' EXIT
+    printf 'suite\texit_code\tlog\n' >"$RESULTS_DIR/results.tsv"
+  fi
   local failed=0
 
   if [[ -n "$SUITE" ]]; then
     case "$SUITE" in
     integration)
-      run_integration 'test_*.py' || failed=1
+      run_recorded integration run_integration 'test_*.py' || failed=1
       ;;
     cutover)
-      run_integration 'test_cutover_*.py' || failed=1
+      run_recorded cutover run_integration 'test_cutover_*.py' || failed=1
       ;;
     architecture)
-      run_integration 'test_architecture.py' || failed=1
+      run_recorded architecture run_integration 'test_architecture.py' || failed=1
       ;;
     release)
-      run_integration 'test_release.py' || failed=1
+      run_recorded release run_integration 'test_release.py' || failed=1
       ;;
     *)
-      run_suite "$SUITE" || failed=1
+      run_recorded "$SUITE" run_suite "$SUITE" || failed=1
       ;;
     esac
   else
@@ -85,10 +116,10 @@ main() {
       suites=("${QUICK_SUITES[@]}")
     fi
     for s in "${suites[@]}"; do
-      run_suite "$s" || failed=$((failed + 1))
+      run_recorded "$s" run_suite "$s" || failed=$((failed + 1))
     done
     if [[ "$RUN_INTEGRATION" == 1 ]]; then
-      run_integration 'test_*.py' || failed=$((failed + 1))
+      run_recorded integration run_integration 'test_*.py' || failed=$((failed + 1))
     fi
   fi
 
