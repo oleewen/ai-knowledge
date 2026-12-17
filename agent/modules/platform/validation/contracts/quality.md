@@ -1,7 +1,7 @@
 # 知识库统一校验规范
 
 > **职责**：结构、确定性关系与必需引用的共同验收口径，以及事实核验、覆盖范围和兼容结果的表达。
-> **边界**：文件格式见 [OKF](../schema/okf.md)，身份见 [命名规范](../governance/naming.md)，层级与基数见 [治理规则](../governance/governance.md)，关系见 [关系模型](../schema/relations.md)，引用见 [引用规范](../linking/federation.md)。本文件定义校验契约，不替代这些语义真源。
+> **边界**：文件格式见 [OKF](../../../knowledge/instance/contracts/okf.md)，身份见 [命名规范](../../../knowledge/instance/contracts/identity.md)，层级与基数见 [治理规则](../../../knowledge/ontology/model/contracts/governance.md)，关系见 [关系模型](../../../knowledge/ontology/model/contracts/relations.md)，引用见 [引用规范](../../../knowledge/federation/contracts/federation.md)。本文件定义校验契约，不替代这些语义真源。
 
 ## 校验入口与上下文
 
@@ -26,13 +26,13 @@
 
 先按用途、稳定 ID 和实体树位置判型，再验证字段；不能因 `type` 拼错、缺失或未知而把应为实体的文件降为叙事、跳过校验。README/index 等真正的导航入口按自身规则检查，不强套实体 Profile。
 
-实体须验证九字段及其类型、type/hierarchy/perspective 映射、逻辑层、文件名与目录、H1 和有序正文。身份按[命名规范](../governance/naming.md)解析后检查唯一性：APP 在当前治理联邦内唯一；MS 在所属 APP 内唯一；API 在所属 MS 内唯一；其余实体全局唯一。MS 的完整身份包含 APP，API 的完整身份包含 APP 和 MS；同一局部 ID 出现在不同合法宿主内不构成重复。
+实体须验证九字段及其类型、type/hierarchy/perspective 映射、逻辑层、文件名与目录、H1 和有序正文。身份按[命名规范](../../../knowledge/instance/contracts/identity.md)解析后检查唯一性：APP 在当前治理联邦内唯一；MS 在所属 APP 内唯一；API 在所属 MS 内唯一；其余实体全局唯一。MS 的完整身份包含 APP，API 的完整身份包含 APP 和 MS；同一局部 ID 出现在不同合法宿主内不构成重复。
 
 已读文件缺少必填宿主声明或同一完整身份重复落盘，判失败；宿主声明存在但目标不可读、存在歧义或所属库无法确定时，不猜全限定身份，标明待核实。全局唯一通过必须限定已覆盖的联邦范围，未读取范围保留待核实。
 
 ### 确定性关系
 
-按所属视角 meta 检查必填关系，按[关系模型](../schema/relations.md)检查动词、目标类型、正文位置、基数及反向要求。关系目标身份解析、引用解析与重复检测使用相同身份上下文。
+按所属视角 meta 检查必填关系，按[关系模型](../../../knowledge/ontology/model/contracts/relations.md)检查动词、目标类型、正文位置、基数及反向要求。关系目标身份解析、引用解析与重复检测使用相同身份上下文。
 
 - 既有 `1:1` 表示两端均至多一个对端；是否必须存在由必填规则另定。“多个”表示允许多个，不据此推导最少两个。
 - 同库目标与反向关系可读时，缺少必填关系、非法边、基数超限或应有反向缺失判失败。检查全局入边上限时，必须覆盖完整相关范围。
@@ -42,13 +42,13 @@
 
 ### 必需引用
 
-按[引用规范](../linking/federation.md)检查关系与导航中要求可达的本地引用，包括相对路径、bundle-relative 路径、引用式链接和章节锚点。目标不存在、锚点无效或越出允许范围判失败；代码示例、注释与合法纯 ID 不误作本地文件链接。
+按[引用规范](../../../knowledge/federation/contracts/federation.md)检查关系与导航中要求可达的本地引用，包括相对路径、bundle-relative 路径、引用式链接和章节锚点。目标不存在、锚点无效或越出允许范围判失败；代码示例、注释与合法纯 ID 不误作本地文件链接。
 
-跨层 HTTP 按[联邦配置](../linking/federation.md)核对生成规则；默认离线不等于目标已核实。上级本地内容可读时核对目标，不可读时分别报告“形式检查结果”和“目标待核实”。纯 ID 也须执行适用的身份、类型与关系检查，不因没有链接而跳过。
+跨层 HTTP 按[联邦配置](../../../knowledge/federation/contracts/federation.md)核对生成规则；默认离线不等于目标已核实。上级本地内容可读时核对目标，不可读时分别报告“形式检查结果”和“目标待核实”。纯 ID 也须执行适用的身份、类型与关系检查，不因没有链接而跳过。
 
 ### 事实与来源核对
 
-实体正文不要求 `## 依据与证据` / 来源身份（[来源核对](../schema/okf.md#来源核对)）。业务事实在写入前由[写入即事实与冲突门禁](../../protocols/quality/write-as-fact.md)完成冲突扫描并记录 `facts.conflict_check`；统一校验不再生成 `facts.review`，也不把事实真实性作为结构校验后的独立状态。来源位置与版本在 distill/archive 过程材料核对，见 [来源核对](../schema/okf.md#来源核对)。结构通过不证明事实真实。
+实体正文不要求 `## 依据与证据` / 来源身份（[来源核对](../../../knowledge/instance/contracts/okf.md#来源核对)）。业务事实在写入前由[写入即事实与冲突门禁](../../../knowledge/authoring/contracts/write-as-fact.md)完成冲突扫描并记录 `facts.conflict_check`；统一校验不再生成 `facts.review`，也不把事实真实性作为结构校验后的独立状态。来源位置与版本在 distill/archive 过程材料核对，见 [来源核对](../../../knowledge/instance/contracts/okf.md#来源核对)。结构通过不证明事实真实。
 
 ## 结果与闭环
 
@@ -73,12 +73,12 @@
 
 模板/示例检查格式、关系规则及示例内部一致性，显式登记的占位不冒充生产事实；不得把占位豁免泛化为忽略非法类型、身份冲突或坏链接。业务实体须核实真实身份、宿主与来源，不以“示例数据”替代证据。模板检查通过与业务实体迁移通过分别报告。
 
-`okf_version: 0.1` 继续表示基础交换格式，不表示本项目实体 Profile 已兼容。[项目 Profile v2](../quality/profile.md) 使用独立契约标识 `ai-knowledge/v2`，当前已部分接入校验工具，完整覆盖与发布仍待完成。采用基线由发布/人工流程跟踪。不改根 OKF 版本，旧库不自动采用。兼容核验需记录旧/新规则基线、受影响实体与引用范围、迁移或保留策略，以及对当前业务快照的校验结果；缺少兼容证据时，不宣称升级或迁移完成。
+`okf_version: 0.1` 继续表示基础交换格式，不表示本项目实体 Profile 已兼容。[项目 Profile v2](../../../knowledge/instance/contracts/profile.md) 使用独立契约标识 `ai-knowledge/v2`，当前已部分接入校验工具，完整覆盖与发布仍待完成。采用基线由发布/人工流程跟踪。不改根 OKF 版本，旧库不自动采用。兼容核验需记录旧/新规则基线、受影响实体与引用范围、迁移或保留策略，以及对当前业务快照的校验结果；缺少兼容证据时，不宣称升级或迁移完成。
 
 
 
 ## 升级门禁
 
-[upgrade-compat.py](../../scripts/tools/upgrade-compat.py) 将模板、业务、跨库与旧基线分别报告，最终仅在 `can_advance_version: true` 时返回零。诊断模式的零退出只表示报告已生成。评估须绑定当前规则、所有已读输入及覆盖范围，并提供核验人、带时区时间和结论；旧基线为可选的旧统一校验报告。独立 EVID 登记与来源身份模式已废止（ADR-001）。无法核实旧采用基线时保持 INCOMPLETE。
+[upgrade-compat.py](../../../../dev/tooling/tools/upgrade-compat.py) 将模板、业务、跨库与旧基线分别报告，最终仅在 `can_advance_version: true` 时返回零。诊断模式的零退出只表示报告已生成。评估须绑定当前规则、所有已读输入及覆盖范围，并提供核验人、带时区时间和结论；旧基线为可选的旧统一校验报告。独立 EVID 登记与来源身份模式已废止（ADR-001）。无法核实旧采用基线时保持 INCOMPLETE。
 
-完整联邦覆盖的人工评估只批准所列范围，不授权范围外唯一性或迁移。工具不写 Profile 采用记录、DESIGN.version 或业务实体；最终步骤见[升级流程](../../skills/sdx-design/references/workflow.md#兼容检查入口)。
+完整联邦覆盖的人工评估只批准所列范围，不授权范围外唯一性或迁移。工具不写 Profile 采用记录、DESIGN.version 或业务实体；最终步骤见[升级流程](../../../../skills/sdx-design/references/workflow.md#兼容检查入口)。

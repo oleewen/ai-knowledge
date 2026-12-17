@@ -1,10 +1,10 @@
 # ADR 编写约定
 
-> **定位**：ADR 命名、落盘、章节、状态与决策台账的唯一真源。正文从 [模板附录](#模板附录)起写；SDX 的触发、推进门禁与冲突处理见 [SDX ↔ ADR 协议](../../protocols/sdx/adr.md)。
+> **定位**：ADR 命名、落盘、章节、状态与决策台账的唯一真源。正文从 [模板附录](#模板附录)起写；SDX 的触发、推进门禁与冲突处理见 [SDX ↔ ADR 协议](lifecycle.md)。
 
 ## 命名与落盘
 
-文件名 `ADR-{序号}-{短标题}.md`，例如 `ADR-002-api-versioning.md`。按决策范围落盘于 `company/adr/`、`solution/adr/`、`system/adr/` 或 `application/adr/`；结合当前 `.docsconfig` 的 `KNOWLEDGE_TYPE` / `DOC_DIR` 选层。阶段目录见 [知识布局](../../layouts/knowledge/tree.md)。
+文件名 `ADR-{序号}-{短标题}.md`，例如 `ADR-002-api-versioning.md`。按决策范围落盘于 `company/adr/`、`solution/adr/`、`system/adr/` 或 `application/adr/`；结合当前 `.docsconfig` 的 `KNOWLEDGE_TYPE` / `DOC_DIR` 选层。阶段目录见 [知识布局](../../../knowledge/instance/contracts/storage.md)。
 
 同目录 `CONTEXT.md` 是决策台账，`README.md` 是目录入口。已有决策先查台账与正文，不建立同主题的平行 Accepted 记录；SDX 新 ADR 的初始状态与复用/冲突规则由运行时协议定义。
 
@@ -29,7 +29,7 @@
 
 ## 输入依赖
 
-治理组件与阅读顺序见 [README.md](../README.md)。
+治理组件与阅读顺序见 [README.md](../../../knowledge/README.md)。
 
 ## 模板附录
 

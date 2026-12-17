@@ -1,9 +1,9 @@
 # SDX ↔ ADR 协议
 
 > **定位**：`sdx-analysis` / `sdx-feature` 运行时如何落技术决策到 `{DOC_DIR}/adr/`。  
-> **产物规范**：命名、目录、章节、状态与 CONTEXT 列见 [semantics/adr/adr.md](../../semantics/adr/adr.md)；内容骨架见 [adr-template.md](../../semantics/adr/adr.md#模板附录)。
+> **产物规范**：命名、目录、章节、状态与 CONTEXT 列见 [modules/sdx/decision/contracts/adr.md](adr.md)；内容骨架见 [adr-template.md](adr.md#模板附录)。
 > **不负责**：业务/范围/优先级决策（仍用 ANALYSIS 或 SOLUTION §5.2 Qn）。
-> **技能挂接**：[sdx-analysis](../../skills/sdx-analysis/references/workflow.md) · [gates](../../skills/sdx-analysis/references/gates.md)；[sdx-feature](../../skills/sdx-feature/references/workflow.md) · [gates](../../skills/sdx-feature/references/gates.md)。
+> **技能挂接**：[sdx-analysis](../../../../skills/sdx-analysis/references/workflow.md) · [gates](../../../../skills/sdx-analysis/references/gates.md)；[sdx-feature](../../../../skills/sdx-feature/references/workflow.md) · [gates](../../../../skills/sdx-feature/references/gates.md)。
 
 **最后更新**: 2026-10-23
 
@@ -22,7 +22,7 @@
 
 ## 落盘与引用
 
-按 `.docsconfig` 的 `KNOWLEDGE_TYPE` / `DOC_DIR` 与决策范围选层，目录和 CONTEXT 五列以 [ADR产物规范](../../semantics/adr/adr.md) 为准。技能只维护 `CONTEXT.md` 与 `ADR-*.md`；`README.md` 是目录入口。
+按 `.docsconfig` 的 `KNOWLEDGE_TYPE` / `DOC_DIR` 与决策范围选层，目录和 CONTEXT 五列以 [ADR产物规范](adr.md) 为准。技能只维护 `CONTEXT.md` 与 `ADR-*.md`；`README.md` 是目录入口。
 
 **正文引用**
 
