@@ -352,6 +352,19 @@ _apply_package_switch_body() {
     printf '%s\n' '锁更新失败，已恢复' >&2
     return 1
   fi
+  # 归属记录和平台发现入口也属于同一事务。
+  local extra rel
+  for rel in .agent-install/ownership.json platform-discovery.json; do
+    if [[ -f "$target/$rel" ]]; then
+      mkdir -p "$backup/extra/$(dirname "$rel")"
+      cp "$target/$rel" "$backup/extra/$rel" || { _apply_package_restore "$target" "$backup" || true; return 1; }
+    fi
+  done
+  if [[ "${DOCS_UPGRADE_INJECT:-}" == ownership || "${DOCS_UPGRADE_INJECT:-}" == discovery ]]; then
+    _apply_package_restore "$target" "$backup" || true
+    printf '%s\n' '归属/发现入口更新失败，已恢复' >&2
+    return 1
+  fi
 }
 
 _apply_package_restore() {
@@ -370,6 +383,13 @@ _apply_package_restore() {
       missing=1
     fi
   done <"$backup/rels.txt"
+  local extra
+  for extra in .agent-install/ownership.json platform-discovery.json; do
+    if [[ -f "$backup/extra/$extra" ]]; then
+      mkdir -p "$(dirname "$target/$extra")"
+      cp "$backup/extra/$extra" "$target/$extra" || missing=1
+    fi
+  done
   if [[ -f "$backup/manifest.lock" ]]; then
     cp "$backup/manifest.lock" "$target/manifest.lock"
   elif _upgrade_listed "$backup/created.txt" 'manifest.lock'; then

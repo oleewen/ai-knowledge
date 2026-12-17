@@ -1173,23 +1173,84 @@ PY
   INSTALL_PLAN_JSON="$output"
 }
 
-# 从固定计划执行：只复制计划固定的包来源；执行前再次核对清单与制品摘要。
+# 安装事务：包目录、manifest.lock、归属记录、平台发现入口和目标 IDE 链接一起提交或恢复。
+agent_install_transaction_paths() {
+  local output="$1" python catalog target="$2" agent
+  python="$(agent_install_venv_python)"
+  catalog="${CFG[repo_root]:-}"
+  if [[ -d "$catalog/agent" ]]; then catalog="$catalog/agent"; fi
+  PLAN_JSON="$output" "$python" - "$catalog" "${CFG[store_abs]}" "$target" "${ENABLED_AGENTS[*]}" <<'PY'
+import json, os, sys
+from pathlib import Path
+plan = json.loads(os.environ["PLAN_JSON"])
+catalog = Path(sys.argv[1]).resolve()
+store = Path(sys.argv[2])
+target = Path(sys.argv[3])
+agents = sys.argv[4].split()
+sys.path.insert(0, os.environ.get("TRANSACTION_RESOLVER", ""))
+paths = [store / "manifest.lock", store / ".agent-install" / "ownership.json", store / "platform-discovery.json"]
+for item in plan["packages"]:
+    src = Path(item["source"]).resolve()
+    rel = src.relative_to(catalog)
+    paths.append(store / rel)
+for agent in agents:
+    paths.append(target / f".{agent}")
+for path in paths:
+    print(path)
+PY
+}
+
 agent_install_apply_install_plan() {
   local output="$1" catalog="${CFG[repo_root]:-}" python spec names name src rel dst
   [[ -n "$output" ]] || return 0
   if [[ -d "$catalog/agent" ]]; then catalog="$catalog/agent"; fi
   python="$(agent_install_venv_python)"
-  names="$(printf '%s\n' "$output" | "$python" -c 'import json,sys; print("\n".join(p["name"] for p in json.load(sys.stdin)["packages"]))')"
-  while IFS= read -r name; do
-    [[ -n "$name" ]] || continue
-    spec="$(printf '%s\n' "$output" | "$python" -c 'import json,sys; n=sys.argv[1]; p=next(x for x in json.load(sys.stdin)["packages"] if x["name"]==n); print(p["source"]+"\t"+p["name"])' "$name")"
-    src="${spec%%$'\t'*}"
-    rel="${src#"$(cd "$catalog" && pwd -P)"/}"
-    dst="$(agent_store_root)/$rel"
-    ensure_dir "$(dirname "$dst")"
-    sync_runtime_tree "$src" "$dst"
-  done <<<"$names"
-  PLAN_OUTPUT="$output" PLAN_LOCK_PATH="$(agent_store_root)/manifest.lock" "$python" - <<'PY'
+  local backup transaction_resolver status
+  transaction_resolver="$(cd "${SCRIPT_DIR}/../../../modules/platform/distribution/src" && pwd)"
+  backup="$(mktemp -d "${TMPDIR:-/tmp}/agent-install-txn.XXXXXX")"
+  local -a txn_paths=()
+  while IFS= read -r rel; do [[ -n "$rel" ]] && txn_paths+=("$rel"); done < <(agent_install_transaction_paths "$output" "${CFG[target_abs]}")
+  # 将路径列表编码为 NUL，避免子 shell 重新解析计划 JSON。
+  local txn_paths_file="${backup}/paths.nul"
+  printf '%s\0' "${txn_paths[@]}" > "$txn_paths_file"
+  set +e
+  (
+    set -euo pipefail
+    PYTHONPATH="$transaction_resolver${PYTHONPATH:+:$PYTHONPATH}" "$python" - "$backup" "$txn_paths_file" <<'PY'
+import sys
+from pathlib import Path
+from transaction import begin_transaction
+paths = Path(sys.argv[2]).read_bytes().split(b"\0")
+begin_transaction(sys.argv[1], [p.decode() for p in paths if p])
+PY
+    names="$(printf '%s\n' "$output" | "$python" -c 'import json,sys; print("\n".join(p["name"] for p in json.load(sys.stdin)["packages"]))')"
+    while IFS= read -r name; do
+      [[ -n "$name" ]] || continue
+      spec="$(printf '%s\n' "$output" | "$python" -c 'import json,sys; n=sys.argv[1]; p=next(x for x in json.load(sys.stdin)["packages"] if x["name"]==n); print(p["source"]+"\t"+p["name"]+"\t"+(p.get("store_path") or ""))' "$name")"
+      src="${spec%%$'\t'*}"; rest="${spec#*$'\t'}"; name2="${rest%%$'\t'*}"; rel="${rest#*$'\t'}"
+      dst="$(agent_store_root)/$rel"
+      ensure_dir "$(dirname "$dst")"
+      sync_runtime_tree "$src" "$dst"
+    done <<<"$names"
+    if [[ "${AGENT_INSTALL_INJECT:-}" == ownership ]]; then
+      printf '%s\n' '归属记录更新失败' >&2
+      exit 1
+    fi
+    TRANSACTION_RESOLVER="$transaction_resolver" PLAN_OUTPUT="$output" PLAN_STORE="$(agent_store_root)" PLAN_AGENTS="${ENABLED_AGENTS[*]}" "$python" - <<'PY'
+import json, os, sys
+from pathlib import Path
+sys.path.insert(0, os.environ.get("TRANSACTION_RESOLVER", ""))
+from transaction import write_ownership, write_discovery
+plan = json.loads(os.environ["PLAN_OUTPUT"])
+store = os.environ["PLAN_STORE"]
+write_ownership(store, plan)
+if os.environ.get("AGENT_INSTALL_INJECT") == "discovery":
+    print("平台发现入口切换失败", file=sys.stderr)
+    raise SystemExit(1)
+write_discovery(store, plan, os.environ.get("PLAN_AGENTS", "").split())
+PY
+    # write lock only after package and ownership/discovery updates succeed
+    PLAN_OUTPUT="$output" PLAN_LOCK_PATH="$(agent_store_root)/manifest.lock" "$python" - <<'PY'
 import json, os
 from pathlib import Path
 plan = json.loads(os.environ["PLAN_OUTPUT"])
@@ -1204,7 +1265,25 @@ for item in plan["packages"]:
     ])
 Path(os.environ["PLAN_LOCK_PATH"]).write_text("\n".join(lines) + "\n", encoding="utf-8")
 PY
+    local agent
+    for agent in "${ENABLED_AGENTS[@]}"; do
+      link_store_into_agent_root "$agent"
+    done
+  )
+  status=$?
+  set -e
+  if (( status != 0 )); then
+    PYTHONPATH="$transaction_resolver${PYTHONPATH:+:$PYTHONPATH}" "$python" - "$backup" <<'PY'
+import sys
+from transaction import rollback_transaction
+rollback_transaction(sys.argv[1])
+PY
+    rm -rf "$backup"
+    return "$status"
+  fi
+  rm -rf "$backup"
 }
+
 
 agent_install_main() {
   agent_install_parse_args "$@"
@@ -1226,10 +1305,6 @@ agent_install_main() {
     fi
     docsconfig_write_workspace "$(agent_store_root)" "${CFG[workspace]}" "${CFG[dry_run]}"
     agent_install_apply_install_plan "$INSTALL_PLAN_JSON"
-    local agent
-    for agent in "${ENABLED_AGENTS[@]}"; do
-      link_store_into_agent_root "$agent"
-    done
     info "完成：agent-install"
     return 0
   fi

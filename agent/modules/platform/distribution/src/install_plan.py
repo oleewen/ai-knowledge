@@ -145,6 +145,7 @@ def build_install_plan(source_root: str | Path, requested: list[str], *, target:
             rel = ""
         target_path = f"{target.rstrip('/')}/{rel}" if target else rel
         record["target"] = target_path
+        record["store_path"] = rel
         record["manifest_digest"] = item["digest"]
         record["artifact_digest"] = artifact_digest(root, str(item["digest"]), name)
         records.append(record)
