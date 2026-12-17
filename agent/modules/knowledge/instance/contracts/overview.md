@@ -1,7 +1,7 @@
 # overview 缓冲表规范
 
 > **职责**：overview 的表行结构、层级内容边界、归档章节与共用增量语义。
-> **边界**：文件路径见 [layouts/knowledge/tree.md](../../layouts/knowledge/tree.md#overview)；各技能的输入、写入与回写方式见[写入能力](#写入能力)；文件分型见 [semantics/schema/okf.md](../schema/okf.md#6-叙事文件处理规则)。
+> **边界**：文件路径见 [modules/knowledge/instance/contracts/storage.md](storage.md#overview)；各技能的输入、写入与回写方式见[写入能力](#写入能力)；文件分型见 [modules/knowledge/instance/contracts/okf.md](okf.md#6-叙事文件处理规则)。
 
 ## 表行与内容边界
 
@@ -14,7 +14,7 @@
 
 第三列只存尚待归档的 delta，不替代目标知识正文。候选进入第三列不表示已归档，也不自动成为已确认事实。
 
-来源版本、候选与派生实体/章节的关联另按 [知识证据契约](../schema/okf.md#来源核对) 保存，不把来源路径、指纹或运行日志堆入第三列。A/U/D 写入第三列前须过[写入即事实与冲突门禁](../../protocols/quality/write-as-fact.md)；`CONFLICT` 或 `UNVERIFIED` 时不得落盘。来源变化时先标待复核；归档成功须同时核对目标与证据关联，再回写 delta。
+来源版本、候选与派生实体/章节的关联另按 [知识证据契约](okf.md#来源核对) 保存，不把来源路径、指纹或运行日志堆入第三列。A/U/D 写入第三列前须过[写入即事实与冲突门禁](../../authoring/contracts/write-as-fact.md)；`CONFLICT` 或 `UNVERIFIED` 时不得落盘。来源变化时先标待复核；归档成功须同时核对目标与证据关联，再回写 delta。
 
 ### 覆盖与等价判定
 
@@ -33,7 +33,7 @@
 
 提炼和归档均须核对 `[D]` 的依据；标记本身或一般流程授权不能代替具体删除决定。依据未核实时保持未决，不生成可执行删除说明、不删除目标正文，也不清除已有待核实 delta。
 
-`[D]` 不自动删除实体或级联删除上层摘要；涉及实体及有效依赖时，先满足 [身份迁移与删除](../governance/governance.md#身份迁移与删除) 的条件。保留历史证据关联不等于保留有效业务依赖。
+`[D]` 不自动删除实体或级联删除上层摘要；涉及实体及有效依赖时，先满足 [身份迁移与删除](../../ontology/model/contracts/governance.md#身份迁移与删除) 的条件。保留历史证据关联不等于保留有效业务依赖。
 
 本节定义数据含义，不统一各技能的写入动作。全量替换、命中批次保留旧项、归档成功后的回写分别由对应技能定义；“已覆盖”或“无命中”不能单独授权清空第三列。
 
@@ -61,7 +61,7 @@
 
 | 操作 | 技能 |
 | --- | --- |
-| 槽位上行提炼（系统 / 解决方案 / 公司） | [docs-distill](../../skills/docs-build/SKILL.md)；应用 overview 不属于其目标 |
-| 非槽位来源提炼（四层） | [docs-extract](../../skills/docs-build/SKILL.md) |
-| 关键词标记 / 架构摘录 | [docs-tag](../../skills/docs-build/SKILL.md) |
-| 归档与第三列回写 | [docs-archive](../../skills/docs-build/SKILL.md) |
+| 槽位上行提炼（系统 / 解决方案 / 公司） | [docs-distill](../../../../skills/docs-build/SKILL.md)；应用 overview 不属于其目标 |
+| 非槽位来源提炼（四层） | [docs-extract](../../../../skills/docs-build/SKILL.md) |
+| 关键词标记 / 架构摘录 | [docs-tag](../../../../skills/docs-build/SKILL.md) |
+| 归档与第三列回写 | [docs-archive](../../../../skills/docs-build/SKILL.md) |

@@ -1,0 +1,17 @@
+kind: module
+name: knowledge/ontology/model
+version: "2026.12.17.1"
+exports:
+  load_model: src/loader.py
+  schema: schemas/schema.json
+  schema_schema: schemas/schema.schema.json
+  schema_template: templates/schema-template.json
+distribution:
+  include:
+    - src/
+    - schemas/
+    - templates/
+    - generated/
+    - contracts/
+    - manifest.yaml
+    - README.md

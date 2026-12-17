@@ -244,7 +244,7 @@ def validate_step_path(record, path):
         raise ValueError('业务步骤不能改操作记录')
 
 
-def verify_record(record, before_only=False):
+def verify_record(record, before_only=False, allow_planned_before=False):
     revalidate = record['state'] == 'pending_validation'
     for root, expected in record['inventories'].items():
         if revalidate: continue
@@ -268,8 +268,14 @@ def verify_record(record, before_only=False):
         step = steps.get(path)
         permitted = [expected]
         if step and not before_only:
-            permitted.append(step['after'])
-            if revalidate or path in record.get('done', []): permitted = [step['after']]
+            if allow_planned_before:
+                permitted.append(step['before'])
+                if path in record.get('done', []):
+                    permitted.append(step['after'])
+            elif revalidate or path in record.get('done', []):
+                permitted = [step['after']]
+            else:
+                permitted.append(step['after'])
         if current not in permitted:
             raise ValueError(f'指纹变化，保留他人编辑: {path}')
     for step in record['steps']: validate_step_path(record, step['path'])
@@ -359,63 +365,18 @@ class Plan:
         self._add(path, 'symlink', after, target=target)
 
     def execute(self, dry_run=False, held=None):
-        self.record['plan_sha256'] = plan_hash(self.record)
-        if self.journal is None:
-            return execute_without_journal(self, dry_run=dry_run, held=held)
-        if dry_run:
-            with Locks(self.record['roots'], readonly=True) as locks: locks.pending()
-            verify_record(self.record, before_only=True)
-            return {**self.record, 'journal': str(self.journal)}
-        with ExitStack() as stack:
-            locks = held or stack.enter_context(Locks(self.record['roots']))
-            locks.pending()
-            verify_record(self.record, before_only=True)
-            # Register every root before publishing a journal or touching data.
-            # An interrupted registry is unknown and must block, never disappear.
-            locks.mark(self.journal)
-            try:
-                save_journal(self.journal, self.record)
-            except (OSError, ValueError):
-                if fingerprint(self.journal)['kind']=='absent': locks.clear()
-                raise
-            return run_record(self.journal, self.record, locks)
+        prepared = prepare({
+            'origin': self.record['origin'],
+            'roots': self.record['roots'],
+            'action': self.record['action'],
+            'record': self.record,
+        }, {'files': dict(self.record['checks'])})
+        return apply(prepared['plan'], prepared['fingerprint'], dry_run=dry_run, held=held)
 
 
 def execute_without_journal(plan, dry_run=False, held=None):
-    """只写目标文件，不落操作记录，不留下待办指针。"""
-    record = plan.record
-    if dry_run:
-        with Locks(record['roots'], readonly=True) as locks:
-            locks.pending()
-        verify_record(record, before_only=True)
-        return {**record, 'journal': '无'}
-    with ExitStack() as stack:
-        locks = held or stack.enter_context(Locks(record['roots']))
-        locks.pending()
-        verify_record(record, before_only=True)
-        try:
-            for step in record['steps']:
-                locks.verify()
-                apply_step(step)
-                if step['path'] not in record['done']:
-                    record['done'].append(step['path'])
-            if record['validation']:
-                from .validation import validate_result
-                record['result'] = validate_result(record)
-            notes = []
-            if record.get('result') and not record['result']['complete']:
-                notes.append('引用或跨库校验未闭环')
-            notes.extend(record['limitations'])
-            locks.clear()
-            if notes:
-                record['state'] = 'partial'
-                raise ValueError('写入已处理，但未闭环: ' + '; '.join(notes))
-            record['state'] = 'complete'
-            return {**record, 'journal': '无'}
-        except (OSError, ValueError, RuntimeError) as exc:
-            record['error'] = str(exc)
-            locks.clear()
-            raise
+    """历史无日志入口。现在只转给 prepare 与 apply。"""
+    return plan.execute(dry_run=dry_run, held=held)
 
 
 def run_record(journal, record, locks):
@@ -457,8 +418,149 @@ def run_record(journal, record, locks):
         raise type(exc)(f"{exc}；操作 ID: {record['id']}；记录: {journal}") from exc
 
 
+def recheck_baseline(record, baseline):
+    """锁内复验。当前字节只能是快照、计划前或计划后，第三态即停止。"""
+    if not isinstance(baseline, dict):
+        raise ValueError('fingerprint 必须是字典')
+    steps = {step['path']: step for step in record.get('steps') or []}
+    for path in set(baseline) | set(steps):
+        current = fingerprint(path)
+        allowed = []
+        if path in baseline:
+            allowed.append(baseline[path])
+        step = steps.get(path)
+        if step:
+            allowed.append(step['before'])
+            allowed.append(step['after'])
+        if current not in allowed:
+            raise ValueError(f'指纹变化，保留他人编辑: {path}')
+
+
+def confirm_written(step):
+    """写后检查。落盘字节必须等于计划中的 after。"""
+    if fingerprint(step['path']) != step['after']:
+        raise ValueError(f'写后指纹不符: {step["path"]}')
+
+
+def _step_result(step, status, basis, error):
+    return {
+        'path': step['path'],
+        'status': status,
+        'before': step.get('before'),
+        'after': step.get('after'),
+        'recovery': {
+            'basis': basis,
+            'before': step.get('before'),
+            'after': step.get('after'),
+            'error': error,
+        },
+    }
+
+
+def _snapshot_matches(checks, snapshot):
+    supplied = snapshot['files'] if isinstance(snapshot, dict) and 'files' in snapshot else snapshot
+    if not supplied:
+        return
+    for path, expected in supplied.items():
+        key = str(canonical(path))
+        current = checks.get(key, checks.get(path))
+        if current != expected:
+            raise ValueError(f'快照与当前文件不符: {path}')
+
+
+def prepare(change, snapshot):
+    """生成计划并快照。plan_hash 只在这里计算。"""
+    if not isinstance(change, dict) or not isinstance(snapshot, dict):
+        raise TypeError('change 与 snapshot 必须是字典')
+    existing = change.get('record')
+    if existing is not None:
+        _snapshot_matches(existing['checks'], snapshot)
+        digest = plan_hash(existing)
+        existing['plan_sha256'] = digest
+        return {'plan': existing, 'fingerprint': dict(existing['checks']), 'plan_hash': digest}
+    origin = change['origin']
+    roots = change.get('roots') or [origin]
+    plan = Plan(origin, roots, change.get('action') or 'federation')
+    for step in change.get('steps') or []:
+        kind = step['kind']
+        path = step['path']
+        if kind == 'file':
+            plan.file(path, step['text'])
+        elif kind == 'replace':
+            plan.replace(path, step['replacements'])
+        elif kind == 'symlink':
+            plan.symlink(path, step.get('target'))
+        else:
+            raise ValueError('未知操作步骤')
+    _snapshot_matches(plan.record['checks'], snapshot)
+    digest = plan_hash(plan.record)
+    plan.record['plan_sha256'] = digest
+    return {'plan': plan.record, 'fingerprint': dict(plan.record['checks']), 'plan_hash': digest}
+
+
+def _unclosed(record):
+    """全部步骤写完后的闭环。不写操作记录，也不重新打开已关闭日志。"""
+    notes = []
+    if record.get('validation'):
+        from .validation import validate_result
+        record['result'] = validate_result(record)
+        if not record['result']['complete']:
+            notes.append('引用或跨库校验未闭环')
+    notes.extend(record.get('limitations') or [])
+    return notes
+
+
+def apply(plan, fingerprint, dry_run=False, held=None):
+    """锁内复验后逐项执行。失配停止。部分成功返回已写、失败、未写。"""
+    if not isinstance(plan, dict):
+        raise TypeError('plan 必须是字典')
+    record = plan
+    if dry_run:
+        with Locks(record['roots'], readonly=True) as locks:
+            locks.pending()
+        recheck_baseline(record, fingerprint)
+        verify_record(record, before_only=True)
+        return []
+    steps = list(record.get('steps') or [])
+    basis = record.get('plan_sha256') or ''
+    with ExitStack() as stack:
+        locks = held or stack.enter_context(Locks(record['roots']))
+        locks.pending()
+        locks.verify()
+        recheck_baseline(record, fingerprint)
+        verify_record(record, before_only=False, allow_planned_before=True)
+        results = []
+        failed = False
+        for step in steps:
+            if failed:
+                results.append(_step_result(step, 'not-written', basis, ''))
+                continue
+            try:
+                locks.verify()
+                apply_step(step)
+                confirm_written(step)
+            except (OSError, ValueError, RuntimeError) as exc:
+                failed = True
+                results.append(_step_result(step, 'failed', basis, str(exc)))
+                continue
+            done = record.setdefault('done', [])
+            if step['path'] not in done:
+                done.append(step['path'])
+            results.append(_step_result(step, 'written', basis, ''))
+        locks.clear()
+        if not failed:
+            notes = _unclosed(record)
+            if notes:
+                record['state'] = 'partial'
+                raise ValueError('写入已处理，但未闭环: ' + '; '.join(notes))
+            record['state'] = 'complete'
+        return results
+
+
 def resume(journal, dry_run=False):
     record = load_journal(journal)
+    if record.get('state') == 'complete':
+        raise ValueError('已关闭的操作记录不可重新启用')
     if dry_run:
         with Locks(record['roots'], readonly=True) as locks: locks.pending(allowed=journal)
         verify_record(record)

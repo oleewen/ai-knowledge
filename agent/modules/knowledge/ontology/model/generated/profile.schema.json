@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://ai-knowledge.local/schema/profile.schema.json",
   "title": "Ontology Profile v2",
-  "description": "Generated from agent/semantics/ontology/schema.json; non-authoritative.",
+  "description": "Generated from agent/modules/knowledge/ontology/model/schemas/schema.json; non-authoritative.",
   "metadata": {
     "source_hash": "9eeb8c14ad10e793c492f3963411db55ed5be422b997ed5f082fd0f9e3737367",
     "generator_version": "1.0.0",

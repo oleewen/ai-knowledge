@@ -11,7 +11,7 @@ tags: ["glossary", "terminology", "governance"]
 # 全局术语表
 
 > **定位**：词义、别名、易混区分与实体 `hierarchy` / `type` / `perspective` 登记的唯一真源。
-> **不分管**：首次定义层 → [semantics/governance/governance.md](../governance/governance.md)；关系 → [semantics/schema/relations.md](../schema/relations.md)；引用边界 → [semantics/linking/federation.md](../linking/federation.md)；ID 语法 `{TYPE}-{NAME}` → [semantics/governance/naming.md](../governance/naming.md)；路径树 → [layouts/knowledge/tree.md](../../layouts/knowledge/tree.md)。
+> **不分管**：首次定义层 → [modules/knowledge/ontology/model/contracts/governance.md](governance.md)；关系 → [modules/knowledge/ontology/model/contracts/relations.md](relations.md)；引用边界 → [modules/knowledge/federation/contracts/federation.md](../../../federation/contracts/federation.md)；ID 语法 `{TYPE}-{NAME}` → [modules/knowledge/instance/contracts/identity.md](../../../instance/contracts/identity.md)；路径树 → [modules/knowledge/instance/contracts/storage.md](../../../instance/contracts/storage.md)。
 
 ## 知识库术语
 
@@ -19,8 +19,8 @@ tags: ["glossary", "terminology", "governance"]
 | --- | --- | --- |
 | 单一事实源 | SSOT (Single Source of Truth) | 每个知识实体只在一处定义，其他地方通过 ID 引用。 |
 | 联邦治理 | Federated Governance | 四层 parent（application→system→solution→company）；下级实现、上级索引与共性，蒸馏按层上收。 |
-| 共享系统消费 | Shared System Consumption | PD 声明使用 SYS，治理归属保持唯一；语义与反向派生见 [关系模型](../schema/relations.md#共享系统消费)。 |
-| 完整身份 | Qualified Identity | 区分局部 ID 与所属范围，按 [命名规范](../governance/naming.md#身份范围与限定引用) 解析；不是文件路径。 |
+| 共享系统消费 | Shared System Consumption | PD 声明使用 SYS，治理归属保持唯一；语义与反向派生见 [关系模型](relations.md#共享系统消费)。 |
+| 完整身份 | Qualified Identity | 区分局部 ID 与所属范围，按 [命名规范](../../../instance/contracts/identity.md#身份范围与限定引用) 解析；不是文件路径。 |
 | 限界上下文 | Bounded Context | DDD 中明确边界的业务上下文，拥有统一语言与领域模型。 |
 | 聚合根 | Aggregate Root | DDD 中聚合的根实体，保证聚合内一致性边界。 |
 | 架构决策记录 | ADR (Architecture Decision Record) | 记录架构决策的上下文、决定与后果的文档。 |
@@ -29,11 +29,11 @@ tags: ["glossary", "terminology", "governance"]
 | 应用架构 | AA (Application Architecture) | 解决方案/系统/应用/入口簇/接口；对应五视角 `application/`。 |
 | 数据架构 | DA (Data Architecture) | 主数据域/存储/实体/表；对应五视角 `data/`。 |
 | 技术架构 | TA (Technology Architecture) | 平台能力/技术服务/中间件绑定/组件；对应五视角 `technical/`。 |
-| 五视角 | Five Perspectives | 业务 / 产品 / 应用 / 数据 / 技术 五个 `knowledge/<perspective>/` 目录；[INDEX-GUIDE.md](../../../INDEX-GUIDE.md) §4.1 亦称 **五架构视角**（同义，偏目录组织语境）。 |
+| 五视角 | Five Perspectives | 业务 / 产品 / 应用 / 数据 / 技术 五个 `knowledge/<perspective>/` 目录；[INDEX-GUIDE.md](../../../../../../INDEX-GUIDE.md) §4.1 亦称 **五架构视角**（同义，偏目录组织语境）。 |
 
 ## 实体缩写登记
 
-本表唯一登记知识实体的 `hierarchy`、精确 `type`、`perspective` 与短义。仅实体缩写可作 ID 前缀；首次定义层见 [治理规则](../governance/governance.md#各层聚焦摘要)，字面语法见 [命名规范](../governance/naming.md)。
+本表唯一登记知识实体的 `hierarchy`、精确 `type`、`perspective` 与短义。仅实体缩写可作 ID 前缀；首次定义层见 [治理规则](governance.md#各层聚焦摘要)，字面语法见 [命名规范](../../../instance/contracts/identity.md)。
 
 | hierarchy | type | perspective | 短义 |
 | --- | --- | --- | --- |
@@ -75,8 +75,8 @@ tags: ["glossary", "terminology", "governance"]
 
 ## 映射关系（常用）
 
-动词、允许边、双向要求与废弃字段统一见 [实体关系模型](../schema/relations.md)。本节仅保留旧入口。
+动词、允许边、双向要求与废弃字段统一见 [实体关系模型](relations.md)。本节仅保留旧入口。
 
 ## 机器可读契约
 
-> 机器规则以 [ontology/schema.json](../ontology/schema.json) 为准；上方「实体缩写登记」表仅作人类可读解释。
+> 机器规则以 [schema.json](../schemas/schema.json) 为准；上方「实体缩写登记」表仅作人类可读解释。
