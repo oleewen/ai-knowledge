@@ -1,4 +1,6 @@
 """Configuration and evidence snapshots; never evaluate configuration as shell code."""
+from __future__ import annotations
+
 from pathlib import Path
 
 from . import document
@@ -97,7 +99,7 @@ printf '%s\\0' "$CONFIG_OWNER_ROOT" "$(docsconfig_doc_abs)" "$KNOWLEDGE_TYPE" "$
     target = target.resolve()
     if not contained(target, repo) or not target.is_dir():
         raise ValueError('bundle 不存在或越出配置仓库')
-    if '.superpowers' in target.parts or ('superpowers' in target.parts and any(x in target.parts for x in ('specs','plans'))):
+    if '.sdd' in target.parts or '.superpowers' in target.parts or ('superpowers' in target.parts and any(x in target.parts for x in ('specs','plans'))):
         raise ValueError('会话目录不能作为知识校验目标')
     return {'repo': str(repo), 'bundle': str(target), 'doc_dir': default, 'layer': layer,
             'knowledge_type': kind, 'agent_root': agent_root, 'agent_dir': agent_dir,

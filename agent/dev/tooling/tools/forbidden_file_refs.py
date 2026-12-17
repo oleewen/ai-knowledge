@@ -8,8 +8,8 @@ import sys
 from urllib.parse import unquote
 
 
-SESSION_NAMES = {"superpowers", ".superpowers"}
-PREFIX = r"(?<![\w.+@-])(?:[^/\s`\"'<>\[\]():=，。；]+/|/)*\.?" + "superpowers/"
+SESSION_NAMES = {"superpowers", ".superpowers", ".sdd"}
+PREFIX = r"(?<![\w.+@-])(?:[^/\s`\"'<>\[\]():=，。；]+/|/)*(?:\.?superpowers|\.sdd)/"
 REFERENCE = re.compile(PREFIX + r"[^\s`\"'\[\](),，。；]+")
 PLACEHOLDER = re.compile(r"[{}*$<>|\\]|%(?:[0-9.+-]*[sd])|YYYY-MM-DD|YYMMDD")
 EXCLUDED = (".git", ".worktrees", "node_modules", "__pycache__", "target")
@@ -17,7 +17,7 @@ EXCLUDED = (".git", ".worktrees", "node_modules", "__pycache__", "target")
 
 def concrete_reference(value: str, source: Path, root: Path, markdown: bool) -> bool:
     value = value.split("#", 1)[0].split("?", 1)[0]
-    suffix = value.split("superpowers/", 1)[1]
+    suffix = re.split(r"(?:^|/)(?:\.?superpowers|\.sdd)/", value, maxsplit=1)[1]
     if not suffix or suffix.endswith("/") or PLACEHOLDER.search(suffix):
         return False
     # 无斜杠的标准分类名仍是目录说明；其他无扩展名目标照常检查。
@@ -60,9 +60,9 @@ def scan(root: Path) -> int:
                 violations.append(f"{source.relative_to(root)}:{number}:{column}: {value}")
     if violations:
         print("\n".join(violations), file=sys.stderr)
-        print(f"[FAIL] 发现 {len(violations)} 处 superpowers 具体文件引用（目录外）", file=sys.stderr)
+        print(f"[FAIL] 发现 {len(violations)} 处会话材料具体文件引用（目录外）", file=sys.stderr)
         return 1
-    print("[OK] 未发现目录外 superpowers 具体文件引用")
+    print("[OK] 未发现目录外会话材料具体文件引用")
     return 0
 
 

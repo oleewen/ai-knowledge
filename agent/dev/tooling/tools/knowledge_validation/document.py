@@ -128,7 +128,7 @@ def is_session_excluded(path: Path) -> bool:
     """Exclude fixed session draft trees in lexical and resolved forms."""
     for candidate in (Path(os.path.abspath(path)), path.resolve()):
         parts = candidate.parts
-        if ".superpowers" in parts:
+        if ".sdd" in parts or ".superpowers" in parts:
             return True
         if any(
             parent == "superpowers" and child in SESSION_DRAFT_DIRS

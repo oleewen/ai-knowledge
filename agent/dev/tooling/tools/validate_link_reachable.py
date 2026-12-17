@@ -418,7 +418,7 @@ class RootLayerCheck:
                 self.errors.append(f"配置文档根越界：{self.docs}")
         for base in bases:
             if any(name in candidate.parts for candidate in (base, base.resolve())
-                   for name in ("superpowers", ".superpowers")):
+                   for name in ("superpowers", ".superpowers", ".sdd")):
                 self.excluded["会话材料文档根"] += 1
                 continue
             if base.is_symlink() or not base.is_dir():
@@ -431,7 +431,7 @@ class RootLayerCheck:
                 kept = []
                 for name in dirs:
                     path = Path(directory) / name
-                    if name in (".git", ".agents", "agent", "node_modules", "superpowers", ".superpowers") or path.is_symlink():
+                    if name in (".git", ".agents", "agent", "node_modules", "superpowers", ".superpowers", ".sdd") or path.is_symlink():
                         self.excluded["Agent/工作稿/依赖/软链目录"] += 1
                     else:
                         kept.append(name)
@@ -439,7 +439,7 @@ class RootLayerCheck:
                 paths.extend(Path(directory) / name for name in names if name.endswith(".md"))
         kept_paths = []
         for path in paths:
-            if any(name in path.resolve().parts for name in ("superpowers", ".superpowers")):
+            if any(name in path.resolve().parts for name in ("superpowers", ".superpowers", ".sdd")):
                 self.excluded["会话材料文件或别名"] += 1
             else:
                 kept_paths.append(path)
