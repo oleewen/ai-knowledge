@@ -18,6 +18,7 @@
 
 | 分类 | 命令 | 差异要点 |
 | ---- | ---- | ---- |
+| 安装与升级 | `/agent-publish` | 只发行已验证且有变化的 Agent 包组合；记录精确锁、制品 SHA-256 与验收范围；不并入知识库发布或第三方技能更新 |
 | 安装与升级 | `/agent-install` | 整棵 Agent 树；`--agents`/`--target`/`--scope`；默认 dry-run；轻流程 |
 | 安装与升级 | `/docs-install` | 知识库同步 + `.docsconfig`；`--target`/`--scope`/`--type`/`--mode`；默认 dry-run；轻流程 |
 | 安装与升级 | `/docs-upgrade` | 读 `.docsconfig` + `type: meta`，固定 main 发布线；选版本后按全量/增量分批升级；正文保本库；H2至H6 重填；已有真实体按同类型 `*-EXAMPLE*` 迁移 Profile；正文事实变化走写前冲突门禁；最后 global 路径收尾；禁指定路径与清空式 install |

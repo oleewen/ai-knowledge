@@ -1,0 +1,4 @@
+interface:
+  display_name: "agent-publish 包发布"
+  short_description: "只发行已验证且有变化的 Agent 包组合，记录精确锁、制品摘要、验收范围和包级 Tag"
+  default_prompt: "使用 $agent-publish 读取运行清单和上次发布记录，调用 release_plan，只列出变化包及验证组合；实际发布前等待授权。"

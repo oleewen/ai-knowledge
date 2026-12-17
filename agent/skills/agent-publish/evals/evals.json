@@ -1,0 +1,18 @@
+{
+  "skill_name": "agent-publish",
+  "version": "1.0.0",
+  "description": "Agent 包发布与已验证组合锁复现。",
+  "evals": [
+    {
+      "id": "agent-publish-001",
+      "category": "should-trigger",
+      "prompt": "发布这些已验证包，先计算哪些包有变化，说明 Tag、制品摘要和组合验收范围。",
+      "expected_output": "运行 release_plan，只列变化包；保留 Tag/制品格式；记录精确锁、摘要与验收范围；未授权不实际发布。",
+      "assertions": [
+        {"id": "changed-only", "type": "must_include", "priority": "P0", "check": "只发布有变化的包，未变化包不发行。"},
+        {"id": "verified-combo", "type": "must_include", "priority": "P0", "check": "组合验收范围和精确锁必须随记录保存。"},
+        {"id": "no-mixed-entry", "type": "must_include", "priority": "P0", "check": "不把知识库发布或第三方技能更新并入 agent-publish。"}
+      ]
+    }
+  ]
+}

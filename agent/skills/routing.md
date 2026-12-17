@@ -18,6 +18,7 @@
 | 任务 | 路由 |
 | --- | --- |
 | ontology schema、严格 SQLite/FTS、实体图、路径或 trust | [docs-ontology](docs-ontology/SKILL.md) |
+| Agent 包组合发布、精确锁与制品摘要 | [agent-publish](agent-publish/SKILL.md) |
 | 实体提取、五视角构建与导航 | [docs-build](docs-build/SKILL.md) / [docs-indexing](docs-indexing/SKILL.md) |
 | 知识索引指南（`INDEX-GUIDE.md`） | [docs-indexing](docs-indexing/SKILL.md) |
 

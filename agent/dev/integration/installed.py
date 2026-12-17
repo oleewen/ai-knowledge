@@ -22,6 +22,7 @@ from packages import PackageResolveError, resolve_packages  # noqa: E402
 
 SKILLS = (
     "agent-install",
+    "agent-publish",
     "docs-agent",
     "docs-archive",
     "docs-build",
