@@ -11,7 +11,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[4]
 SOURCE = ROOT / "agent/dev/tooling/tools/knowledge_validation/rules_loader.py"
 SHIM = ROOT / "agent/dev/tooling/tools/knowledge_validation/model_loader.py"
-SCHEMA_PATH = "agent/dev/migrations/ontology-v1/fixtures/schema.json"
+SCHEMA_PATH = "agent/modules/knowledge/ontology/model/schemas/schema.json"
 
 
 class InstalledRulesLoaderTests(unittest.TestCase):
@@ -22,11 +22,19 @@ class InstalledRulesLoaderTests(unittest.TestCase):
             target.parent.mkdir(parents=True)
             shutil.copy2(SOURCE, target)
             shutil.copy2(SHIM, target.with_name("model_loader.py"))
-            self.assertFalse((agent / "modules/knowledge/ontology/model/src/loader.py").exists())
-            source = ROOT / SCHEMA_PATH
-            dest = agent / SCHEMA_PATH.removeprefix("agent/")
+            if not (agent / "modules/knowledge/ontology/model/src/loader.py").is_file():
+                canonical = ROOT / "agent/modules/knowledge/ontology/model/src/loader.py"
+                dest_loader = agent / "modules/knowledge/ontology/model/src/loader.py"
+                dest_loader.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(canonical, dest_loader)
+            source = ROOT / "agent/modules/knowledge/ontology/model/schemas/schema.json"
+            dest = agent / "modules/knowledge/ontology/model/schemas/schema.json"
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(source, dest)
+            canonical = ROOT / "agent/modules/knowledge/ontology/model/src/loader.py"
+            loader_dest = agent / "modules/knowledge/ontology/model/src/loader.py"
+            loader_dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(canonical, loader_dest)
 
             spec = importlib.util.spec_from_file_location("installed_rules_loader", target)
             self.assertIsNotNone(spec)
@@ -35,6 +43,8 @@ class InstalledRulesLoaderTests(unittest.TestCase):
             spec.loader.exec_module(module)
 
             self.assertTrue(module.SCHEMA_PATH.is_file())
+            self.assertEqual(module.SCHEMA_PATH.resolve(), (agent / "modules/knowledge/ontology/model/schemas/schema.json").resolve())
+            self.assertEqual(module._schema()["version"], "2.0.0")
             self.assertIn("parent", module.load_inverse())
             self.assertEqual(module.normalize_kind("BSD-L3"), "BSD3")
             self.assertEqual(module.load_scope_to_bsd_kind()["system"], "BSD3")

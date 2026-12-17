@@ -28,7 +28,9 @@ def _discover_agent_root(start: Path | None = None) -> Path:
     raise RuntimeError(f"cannot locate agent root from {cur}")
 
 AGENT_ROOT = _discover_agent_root()
-SCHEMA_PATH = AGENT_ROOT / 'dev/migrations/ontology-v1/fixtures/schema.json'
+_V2_SCHEMA_PATH = AGENT_ROOT / 'modules/knowledge/ontology/model/schemas/schema.json'
+_V1_SCHEMA_PATH = AGENT_ROOT / 'dev/migrations/ontology-v1/fixtures/schema.json'
+SCHEMA_PATH = _V2_SCHEMA_PATH if _V2_SCHEMA_PATH.is_file() else _V1_SCHEMA_PATH
 
 @dataclass(frozen=True)
 class EntityIdentity:

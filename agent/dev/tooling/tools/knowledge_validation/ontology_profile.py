@@ -91,7 +91,9 @@ def _scoped_prefixes() -> dict[str, tuple[str, ...]]:
 @lru_cache(maxsize=1)
 def _schema() -> dict:
 
-    path = SCHEMA_PATH if SCHEMA_PATH.is_file() else SCHEMA_FALLBACK
+    path = SCHEMA_PATH
+    if path.is_file() and path.read_text(encoding='utf-8').strip() == '__LEGACY_V1_ALLOWED__':
+        path = SCHEMA_FALLBACK
     try:
         data = json.loads(path.read_text(encoding='utf-8'))
     except (OSError, UnicodeError, json.JSONDecodeError) as exc:

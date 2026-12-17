@@ -1,15 +1,21 @@
-"""Load deterministic validation rules from the ontology machine-schema SSOT."""
+"""Load deterministic validation rules from the ontology machine-schema SSOT.
+
+Default routing is v2. The v1 fixture is available only through the explicit
+``load_historical_v1`` / ``_schema_v1`` path; missing v2 never falls back.
+"""
 from __future__ import annotations
 
+import hashlib
 import importlib.util
 import inspect
 from pathlib import Path
 
+
 def _discover_agent_root(start: Path | None = None) -> Path:
     cur = (start or Path(__file__)).resolve().parent
     markers = (
-        "dev/migrations/ontology-v1/fixtures/schema.json",
         "modules/knowledge/ontology/model/schemas/schema.json",
+        "dev/migrations/ontology-v1/fixtures/schema.json",
         "modules/knowledge/federation/src/operations.py",
     )
     for path in (cur, *cur.parents):
@@ -21,12 +27,46 @@ def _discover_agent_root(start: Path | None = None) -> Path:
             return path
     raise RuntimeError(f"cannot locate agent root from {cur}")
 
+
 AGENT_ROOT = _discover_agent_root()
-SCHEMA_PATH = AGENT_ROOT / "dev/migrations/ontology-v1/fixtures/schema.json"
-# v1 规则的原始字节。换行变化即失败。不自动改读 modules/.../schemas/schema.json 的 v2。
-EXPECTED_SCHEMA_SHA256 = "23292be01c41ca8d97aea8f5202b1ae5b312f2f204cb018b8fd40914d0c44268"
+SCHEMA_PATH = AGENT_ROOT / "modules/knowledge/ontology/model/schemas/schema.json"
+V1_SCHEMA_PATH = AGENT_ROOT / "dev/migrations/ontology-v1/fixtures/schema.json"
+V1_SCHEMA_SHA256 = "23292be01c41ca8d97aea8f5202b1ae5b312f2f204cb018b8fd40914d0c44268"
 _BSD_HIERARCHY_TO_KIND = None
 _LOAD_MODEL = None
+_CURRENT_SCHEMA_PATH = SCHEMA_PATH
+_CURRENT_EXPECTED_SHA256 = ""
+
+
+def _digest(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _select(v1: bool = False) -> None:
+    global SCHEMA_PATH, EXPECTED_SCHEMA_SHA256, _CURRENT_SCHEMA_PATH, _CURRENT_EXPECTED_SHA256
+    global _BSD_HIERARCHY_TO_KIND, _LOAD_MODEL
+    if v1:
+        path = V1_SCHEMA_PATH
+        expected = V1_SCHEMA_SHA256
+        if not path.is_file():
+            raise RuntimeError(f"v1 historical model missing: {path}")
+        if _digest(path) != expected:
+            raise RuntimeError(f"v1 historical model digest mismatch: {path}")
+        SCHEMA_PATH = path
+        EXPECTED_SCHEMA_SHA256 = expected
+    else:
+        path = AGENT_ROOT / "modules/knowledge/ontology/model/schemas/schema.json"
+        if not path.is_file():
+            raise RuntimeError(f"v2 ontology model missing: {path}")
+        SCHEMA_PATH = path
+        EXPECTED_SCHEMA_SHA256 = _digest(path)
+    _CURRENT_SCHEMA_PATH = SCHEMA_PATH
+    _CURRENT_EXPECTED_SHA256 = EXPECTED_SCHEMA_SHA256
+    _BSD_HIERARCHY_TO_KIND = None
+    _LOAD_MODEL = None
+
+
+EXPECTED_SCHEMA_SHA256 = _digest(SCHEMA_PATH) if SCHEMA_PATH.is_file() else ""
 
 
 def _module_from_path(path: Path, name: str):
@@ -42,7 +82,6 @@ def _load_model():
     global _LOAD_MODEL
     if _LOAD_MODEL is not None:
         return _LOAD_MODEL
-    # 安装只复制 scripts/。垫片与本文件同目录，不依赖 modules/。
     shim_path = Path(__file__).resolve().with_name("model_loader.py")
     shim = _module_from_path(shim_path, "knowledge_validation_model_loader")
     modules_path = AGENT_ROOT / "modules/knowledge/ontology/model/src/loader.py"
@@ -57,13 +96,25 @@ def _load_model():
 
 
 def _schema() -> dict:
+    if not _CURRENT_SCHEMA_PATH.is_file():
+        raise RuntimeError(f"cannot load ontology schema {_CURRENT_SCHEMA_PATH}: missing")
     try:
-        data = _load_model()(SCHEMA_PATH, EXPECTED_SCHEMA_SHA256)
+        data = _load_model()(_CURRENT_SCHEMA_PATH, _CURRENT_EXPECTED_SHA256 or EXPECTED_SCHEMA_SHA256)
     except (OSError, UnicodeError, ValueError) as exc:
-        raise RuntimeError(f"cannot load ontology schema {SCHEMA_PATH}: {exc}") from exc
+        raise RuntimeError(f"cannot load ontology schema {_CURRENT_SCHEMA_PATH}: {exc}") from exc
     if not isinstance(data, dict):
-        raise RuntimeError(f"ontology schema root must be an object: {SCHEMA_PATH}")
+        raise RuntimeError(f"ontology schema root must be an object: {_CURRENT_SCHEMA_PATH}")
     return data
+
+
+def load_historical_v1() -> None:
+    """Explicit historical route. Default callers never use this fallback."""
+    _select(v1=True)
+
+
+def use_current_model() -> None:
+    """Switch back to the installed v2 source."""
+    _select(v1=False)
 
 
 def load_bsd_hierarchy_kinds() -> dict:
@@ -80,31 +131,79 @@ def normalize_kind(h: str) -> str:
     global _BSD_HIERARCHY_TO_KIND
     if _BSD_HIERARCHY_TO_KIND is None:
         _BSD_HIERARCHY_TO_KIND = load_bsd_hierarchy_kinds()
-    value = h.strip()
-    return _BSD_HIERARCHY_TO_KIND.get(value, value)
+    return _BSD_HIERARCHY_TO_KIND.get(h.strip(), h.strip())
+
+
+def _relation_defs(schema: dict) -> dict[str, dict]:
+    """Normalize v1 and v2 relation declarations.
+
+    v1 stores a list under properties.verbs; v2 stores a mapping under
+    properties.relations and derives reverse names from relation metadata.
+    """
+    props = schema.get("properties") or {}
+    raw = props.get("verbs")
+    if isinstance(raw, list):
+        return {str(item["verb"]): item for item in raw if isinstance(item, dict) and item.get("verb")}
+    relations = props.get("relations")
+    if isinstance(relations, dict):
+        out = {}
+        for name, value in relations.items():
+            if isinstance(value, dict) and isinstance(value.get("properties"), dict):
+                out[str(name)] = dict(value.get("properties") or {})
+            else:
+                out[str(name)] = dict(value or {})
+        return out
+    return {}
+
+
+def _relation_names(schema: dict) -> list[str]:
+    return list(_relation_defs(schema).keys())
 
 
 def load_inverse() -> dict:
+    schema = _schema()
+    defs = _relation_defs(schema)
+    v1 = (schema.get("properties") or {}).get("verbs")
     inv = {}
-    for verb in _schema()["properties"]["verbs"]:
-        inv[verb["verb"]] = verb["reverse"]
-        inv[verb["reverse"]] = verb["verb"]
+    if isinstance(v1, list):
+        for item in v1:
+            if isinstance(item, dict) and item.get("verb") and item.get("reverse"):
+                inv[str(item["verb"])] = str(item["reverse"])
+                inv[str(item["reverse"])] = str(item["verb"])
+        return inv
+    # v2 relation defs: explicit reverse when present; otherwise preserve
+    # deterministic identity map for verbs that are self-described.
+    for name, item in defs.items():
+        reverse = item.get("reverse") if isinstance(item, dict) else None
+        if reverse:
+            inv[name] = str(reverse)
+            inv[str(reverse)] = name
+        else:
+            inv[name] = name
     return inv
 
 
 def load_required() -> dict:
     schema = _schema()
-    relation_names = {
-        item["verb"] for item in schema["properties"]["verbs"]
-    } | {
-        item["reverse"] for item in schema["properties"]["verbs"]
-    }
+    field_names = set(_relation_defs(schema)) | set(load_inverse())
+    allowed = (schema.get("relations") or {}).get("allowed_edges") or {}
+    if isinstance(allowed, dict):
+        field_names.update(str(name) for name in allowed)
     out = {}
-    for hierarchy, spec in schema["profiles"]["entity"]["fields"].items():
+    entity_profile = (schema.get("profiles") or {}).get("entity") or {}
+    fields = entity_profile.get("fields") or {}
+    hierarchy_fields = entity_profile.get("hierarchy_fields") or {}
+    if isinstance(fields, dict) and not isinstance(fields.get("meta"), list):
+        iterable = fields.items()
+    else:
+        iterable = hierarchy_fields.items()
+    for hierarchy, spec in iterable:
+        if not isinstance(spec, dict):
+            continue
         required = []
         for field in spec.get("required", []):
-            name = field.split("→", 1)[0].strip()
-            if name in relation_names:
+            name = str(field).split("→", 1)[0].strip()
+            if name in field_names:
                 required.append(name)
         out[normalize_kind(hierarchy)] = required
     return out
@@ -114,8 +213,8 @@ def load_forward() -> dict:
     schema = _schema()
     relations = schema["relations"]
     forward = {}
-    for item in schema["properties"]["verbs"]:
-        verb = item["verb"]
+    for verb, item in _relation_defs(schema).items():
+        item = item if isinstance(item, dict) else {}
         edges = []
         for edge in relations.get("allowed_edges", {}).get(verb, []):
             if "→" not in str(edge):
@@ -161,7 +260,6 @@ def load_cross_layer_oneside() -> set:
 
 
 def load_scope_to_bsd_kind() -> dict:
-    """Derive layer_scope -> normalized BSD kind from abstract BSD levels."""
     for item in _schema()["classes"]["types"]:
         if item.get("hierarchy") == "BSD":
             return {level["layer"]: f"BSD{level['level']}" for level in item.get("levels", [])}

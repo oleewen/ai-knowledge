@@ -13,23 +13,26 @@ _BOOTED = False
 
 def _repo_root() -> Path:
     here = Path(__file__).resolve()
-    marker = (
-        Path("agent")
-        / "modules"
+    direct = (
+        Path("modules")
         / "knowledge"
         / "ontology"
         / "model"
         / "schemas"
         / "schema.json"
     )
+    nested = Path("agent") / direct
     for parent in here.parents:
-        if (parent / marker).is_file():
+        if (parent / nested).is_file():
+            return parent
+    for parent in here.parents:
+        if (parent / direct).is_file():
             return parent
     raise RuntimeError(f"repository root not found from {here}")
 
 
 REPO_ROOT = _repo_root()
-AGENT_ROOT = REPO_ROOT / "agent"
+AGENT_ROOT = REPO_ROOT / "agent" if (REPO_ROOT / "agent").is_dir() else REPO_ROOT
 SCHEMA_PATH = (
     AGENT_ROOT
     / "modules"
