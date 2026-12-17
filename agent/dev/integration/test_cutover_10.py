@@ -13,6 +13,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from support import bash5 as _shared_bash5, python as _shared_python
 
 
 REPO = Path(__file__).resolve().parents[3]
@@ -54,19 +55,7 @@ SKILLS = (
 
 
 def _bash5() -> str:
-    for candidate in ("/opt/homebrew/bin/bash", "/usr/local/bin/bash", "bash"):
-        path = candidate if candidate.startswith("/") else shutil.which(candidate)
-        if not path or not os.access(path, os.X_OK):
-            continue
-        probe = subprocess.run(
-            [path, "-c", '(( BASH_VERSINFO[0] >= 5 ))'],
-            capture_output=True,
-            text=True,
-        )
-        if probe.returncode == 0:
-            return path
-    raise AssertionError("未找到 Bash 5+")
-
+    return _shared_bash5()
 
 def _manifest(kind: str, name: str, dependencies: dict[str, str] | None = None, include: list[str] | None = None) -> str:
     lines = [f"kind: {kind}", f"name: {name}", 'version: "2026.12.16.1"']

@@ -13,4 +13,15 @@ source "${_TEST_CORE_DIR}/../../modules/core/foundation/scripts/lib/path.sh"
 source "${_TEST_CORE_DIR}/lib/assertions.sh"
 # shellcheck source=lib/runner.sh
 source "${_TEST_CORE_DIR}/lib/runner.sh"
+# shellcheck source=env.sh
+source "${_TEST_CORE_DIR}/env.sh"
+if [[ -z "${BASH5:-}" ]]; then
+  BASH5="$(env_select_bash5)" || test_fail "需要 Bash 5+"
+fi
+if [[ -z "${TEST_PYTHON:-}" ]]; then
+  TEST_PYTHON="$(env_select_python)" || test_fail "需要 Python 3.10+"
+fi
+export BASH5 TEST_PYTHON
+export KNOWLEDGE_PYTHON="${KNOWLEDGE_PYTHON:-$TEST_PYTHON}"
+export PYTHON="${PYTHON:-$TEST_PYTHON}"
 unset _TEST_CORE_DIR

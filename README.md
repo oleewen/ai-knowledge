@@ -52,7 +52,7 @@ Agent = LLM + Harness。平台给模型与工具，**工程知识**须由团队�
 
 ## 快速开始
 
-**预备**：Bash 5.0+、Git；索引、OKF 与校验工具需要 Python 3（优先 `python3`，否则接受主版本为 3 的 `python`；可用 `KNOWLEDGE_PYTHON` 指定）；`docs-ontology` 另需 `bash agent/skills/docs-ontology/scripts/install-deps.sh` 安装 pyshacl/rdflib。推荐 `rsync`（脚本可回退 `cp`）。路径改写需要 Perl。支持 macOS、Linux、Windows Git Bash；macOS 自带 Bash 3.2 不满足。Windows 须能创建真实软链（开发者模式或符号链接权限，且 `git config core.symlinks true`）；`*.sh` 保持 LF。
+**预备**：Bash 5.0+、Git；测试与校验需要 Python 3.10+（推荐 3.12）。执行 `bash agent/dev/testing/bootstrap-env.sh` 会在仓内创建 `.venv` 并安装测试依赖；运行入口会自动选择 Bash 5+ 与 Python 3.12。`docs-ontology` 另可用 `bash agent/skills/docs-ontology/scripts/install-deps.sh` 安装运行依赖。推荐 `rsync`（脚本可回退 `cp`），路径改写需要 Perl。支持 macOS、Linux、Windows Git Bash；macOS 自带 Bash 3.2 不满足。Windows 须能创建真实软链（开发者模式或符号链接权限，且 `git config core.symlinks true`）；`*.sh` 保持 LF。
 
 ### 1. 手动安装（克隆后执行）
 

@@ -76,10 +76,10 @@ run_suite() {
         cd "$skill_dir"
         export PYTHONDONTWRITEBYTECODE=1
         if [[ "$runner_rel" == "unittest:agent/skills/docs-ontology" ]]; then
-          python3 -B -m unittest discover -s tests -t . -v
+          "${PYTHON:-${TEST_PYTHON:-python3}}" -B -m unittest discover -s tests -t . -v
         else
           export PATH="$(dirname "$(test_bash5_command)"):$PATH"
-          python3 -B -m unittest discover -s tests -v
+          "${PYTHON:-${TEST_PYTHON:-python3}}" -B -m unittest discover -s tests -v
         fi
       )
       return
@@ -91,14 +91,14 @@ run_suite() {
       printf '########## suite: %s ##########\n' "$name"
       (
         export PYTHONDONTWRITEBYTECODE=1
-        python3 -B -c 'import pytest, hypothesis, yaml' || {
+        "${PYTHON:-${TEST_PYTHON:-python3}}" -B -c 'import pytest, hypothesis, yaml' || {
           echo '[ERROR] docs-tag tests require pytest, hypothesis and PyYAML' >&2
           exit 1
         }
         TEST_TMP="$(mktemp -d)"
         trap 'rm -rf "$TEST_TMP"' EXIT
         export HYPOTHESIS_STORAGE_DIRECTORY="$TEST_TMP/hypothesis"
-        python3 -B -m pytest -p no:cacheprovider "$pytest_dir"
+        "${PYTHON:-${TEST_PYTHON:-python3}}" -B -m pytest -p no:cacheprovider "$pytest_dir"
       )
       return
     fi

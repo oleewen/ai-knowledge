@@ -11,6 +11,7 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from support import bash5 as _shared_bash5, python as _shared_python
 
 AGENT = Path(__file__).resolve().parents[2]
 MODULE = AGENT / "modules" / "knowledge" / "federation" / "src" / "operations.py"
@@ -35,11 +36,7 @@ def _load(path: Path, name: str):
 
 
 def _bash() -> str:
-    for candidate in ("/opt/homebrew/bin/bash", "/usr/local/bin/bash"):
-        if Path(candidate).is_file():
-            return candidate
-    return shutil.which("bash") or "bash"
-
+    return _shared_bash5()
 
 def _origin(root: Path) -> Path:
     path = (root / "origin").resolve()

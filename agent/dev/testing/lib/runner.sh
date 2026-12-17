@@ -16,13 +16,27 @@ test_collect_case_scripts() {
 
 test_bash5_command() {
   local candidate
-  for candidate in "${BASH:-}" /opt/homebrew/bin/bash /usr/local/bin/bash bash; do
+  for candidate in "${BASH5:-}" "${TEST_BASH5:-}" "${BASH:-}" /opt/homebrew/bin/bash /usr/local/bin/bash "$(command -v bash 2>/dev/null || true)"; do
     [[ -n "$candidate" ]] || continue
     candidate="$(command -v "$candidate" 2>/dev/null)" || continue
     [[ -x "$candidate" ]] || continue
     "$candidate" -c '((BASH_VERSINFO[0] >= 5))' >/dev/null 2>&1 || continue
     printf '%s\n' "$candidate"
     return 0
+  done
+  return 1
+}
+
+test_python_command() {
+  local candidate
+  for candidate in "${TEST_PYTHON:-}" "${KNOWLEDGE_PYTHON:-}" /opt/homebrew/bin/python3.12 /opt/homebrew/bin/python3.13 /usr/bin/python3 "$(command -v python3 2>/dev/null || true)"; do
+    [[ -n "$candidate" ]] || continue
+    candidate="$(command -v "$candidate" 2>/dev/null)" || continue
+    [[ -x "$candidate" ]] || continue
+    if "$candidate" -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 10) else 1)' >/dev/null 2>&1; then
+      printf '%s\n' "$candidate"
+      return 0
+    fi
   done
   return 1
 }

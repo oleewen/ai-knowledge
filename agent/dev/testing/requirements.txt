@@ -1,0 +1,8 @@
+# 仓库测试与校验依赖；运行时入口按 Python 3.10+ 选择解释器。
+pytest>=8,<10
+hypothesis>=6,<7
+PyYAML>=6,<7
+rdflib==7.6.0
+pyshacl==0.40.2
+owlrl==7.6.2
+pyparsing==2.4.7

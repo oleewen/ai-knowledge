@@ -11,6 +11,7 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from support import bash5 as _shared_bash5, python as _shared_python
 
 
 AGENT = Path(__file__).resolve().parents[2]
@@ -76,24 +77,7 @@ AC-001
 
 
 def bash5() -> str:
-    candidates = [
-        os.environ.get("BASH5"),
-        shutil.which("bash"),
-        "/opt/homebrew/bin/bash",
-        "/usr/local/bin/bash",
-    ]
-    for candidate in candidates:
-        if not candidate or not Path(candidate).is_file():
-            continue
-        result = subprocess.run(
-            [candidate, "-c", "test ${BASH_VERSINFO[0]} -ge 5"],
-            check=False,
-            capture_output=True,
-        )
-        if result.returncode == 0:
-            return candidate
-    raise AssertionError("需要 Bash 5+，当前环境找不到")
-
+    return _shared_bash5()
 
 def _entity(app: str, ms: str) -> tuple[str, str]:
     app_body = f"""---

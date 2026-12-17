@@ -15,7 +15,7 @@
 | [skills/README.md](skills/README.md) | Slash 命令清单（权威） |
 | [modules/core/foundation/scripts/](modules/core/foundation/scripts/) | docs-core / lib 真源 |
 | [dev/tooling/tools/](dev/tooling/tools/) | 校验 / 联邦 CLI |
-| [dev/testing/](dev/testing/) | 测试聚合与断言 |
+| [dev/testing/](dev/testing/) | 测试聚合、环境选择与断言 |
 
 ## 运行入口
 
@@ -25,12 +25,16 @@
 | --- | --- |
 | docs-core / lib | [modules/core/foundation/scripts/](modules/core/foundation/scripts/) |
 | 校验 / 联邦 CLI | [dev/tooling/tools/](dev/tooling/tools/) |
+| 测试环境 | [dev/testing/README.md](dev/testing/README.md) · [env.sh](dev/testing/env.sh) |
 | 测试聚合 | [dev/testing/run.sh](dev/testing/run.sh) |
+| 静态门禁 | [dev/testing/static-check.sh](dev/testing/static-check.sh) |
 | 测试断言 | [dev/testing/test-core.sh](dev/testing/test-core.sh) |
 
 ```bash
-bash agent/dev/testing/run.sh --quick --no-integration
-bash agent/dev/testing/run.sh --full --no-integration
+bash agent/dev/testing/bootstrap-env.sh
+bash agent/dev/testing/run.sh --quick
+bash agent/dev/testing/run.sh --full
+bash agent/dev/testing/static-check.sh
 bash agent/dev/tooling/tools/validate-link-reachable.sh
 bash agent/dev/tooling/tools/forbidden-ref-outer.sh
 ```

@@ -1,5 +1,13 @@
 #!/usr/bin/env bash
 # 测试聚合入口（注册表 SSOT）：34 套 + 可选 dev/integration。
+if (( ${BASH_VERSINFO[0]:-0} < 5 )); then
+  _self_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+  _bash5="$(bash "$_self_dir/env.sh" --bash)" || {
+    printf '[FATAL] 需要 Bash 5+\n' >&2
+    exit 1
+  }
+  exec "$_bash5" "$0" "$@"
+fi
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
@@ -55,7 +63,7 @@ run_integration() {
   (
     cd "$ROOT"
     export PYTHONDONTWRITEBYTECODE=1
-    python3 -B -m unittest discover -s agent/dev/integration -p "$pattern" -q
+    "$PYTHON" -B -m unittest discover -s agent/dev/integration -p "$pattern" -q
   )
 }
 
