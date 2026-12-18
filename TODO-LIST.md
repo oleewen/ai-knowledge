@@ -13,7 +13,7 @@
 
 - [ ] **待《Agent 架构 Grill 增量实施计划》全部完成后，统一 Agent 最终架构设计与验收口径**。先更新 [agent/DESIGN.md](agent/DESIGN.md)，再更新模块组和独立包 README，随后完善 Skills、dev 及发行设计。依赖、引用、统计及职责一致性验收通过后，另行制定源码迁移计划。以下模块待办共用此前提，本轮不执行迁移。
   - [ ] 总体设计仅写最终方案，先放模块依赖图，再放逐项注释职责的目录树。图中区分运行依赖、研发依赖、动态能力调用和交付物消费。`agent/modules/README.md` 提供能力导航，模块组 README 维护子包边界、依赖与协作矩阵，各包 README 写明文件级结构、公开契约、使用及独立升级条件。
-  - [ ] 统一目标为 **96 个独立发布单元**，含 **70 个模块包、26 个技能包**。Core 28（Foundation 9、Engineering 5、Development 4、Collaboration 9、Writing 1），Knowledge 23（Ontology 5、Instance 4、Federation 1、Authoring 10、Indexing 3），SDX 10，Platform 9（Validation 3、Distribution 6）。导航目录、dev、发行组合和引导资源集合不另计。
+  - [ ] 统一目标为 **104 个独立发布单元**，含 **70 个模块包、34 个技能包**。Core 28（Foundation 9、Engineering 5、Development 4、Collaboration 9、Writing 1），Knowledge 23（Ontology 5、Instance 4、Federation 1、Authoring 10、Indexing 3），SDX 10，Platform 9（Validation 3、Distribution 6）。导航目录、dev、发行组合和引导资源集合不另计。
   - [ ] 所有包仅消费公开契约及资源，实际调用必须声明直接依赖。静态声明、启用能力闭包及安装组合分别检查运行依赖环。模块不得反向依赖 Skill，正式运行不得依赖 dev。动态发现通过公开注册协议实现，消费交付物无需安装生成方，使用解析实现时仍声明依赖。
   - [ ] 独立模块必备 README.md、manifest.yaml 和包内验收测试。优先按能力组织，共同阅读修改的内容就近合并。interfaces/、contracts/、profiles/、examples/ 及能力内 src/ 按需设置。模块组、独立包和需要导航的复杂能力目录提供 README。
   - [ ] 分开声明运行资源、可选研发资源、构建输入及派生产物。正式引用在源码树与安装树均须可达。缓存和临时结果不发布，可重建产物按消费需求及复现要求决定是否交付。验收身份版本唯一、依赖完整无环、契约兼容、最小隔离安装、独立运行与升级、消费者兼容、包级及必要集成回归、制品复现和失败恢复。
@@ -24,13 +24,14 @@
   - [ ] 通用基础 `common/` 可脱离 Agent 使用，分为 `runtime`（环境与进程）、`filesystem`（路径、文件与备份）、`logging`（日志与输出流）、`git`（仓库操作）、`markdown`（语法结构解析）。内部仅 `git → runtime`。
   - [ ] Agent 基础 `agent/` 分为 `workspace`（工作区发现与上下文）、`config`（配置读写与公共结构校验）、`resources`（公开资源定位）和 `cli`（统一命令注册与分发）。前三者均依赖 `filesystem`，`workspace` 另依赖 `config`。消费方按需直接依赖两组模块，禁止通用基础反向依赖 Agent 基础或形成依赖环。
   - [ ] 在 `agent/modules/core/foundation/agent/cli/README.md` 设计独立 CLI 包。contracts/ 定义命令、参数和基础结果 Schema，registry/ 发现已安装命令并检查重名，routing/ 定位子命令，arguments/ 解析公共参数，execution/ 调用公开入口，help/ 查询可用能力，output/ 管理输出流，compatibility/ 适配历史别名，interfaces/ 提供入口，tests/ 验证注册及调用。按声明加载，缺少能力时明确报告。领域包保留专属命令、业务参数和退出码，CLI 不静态依赖全部提供方。
-  - [ ] 为 Federation 提供工作区、文档根与本机运行目录定位。`filesystem` 提供文件摘要、备份、原子替换和本机文件锁。Foundation 不解析联邦清单，不反向依赖 Federation。为 Indexing 提供文件快照所需的基础操作、有效 Markdown 正文区域与章节边界解析。
+  - [ ] 为 Federation 提供工作区、文档根与本机运行目录定位。`filesystem` 提供文件快照、备份、原子替换和本机文件锁。快照记录修改时间（mtime）与内容摘要，支持锁内比对写前基线，发现外部变更时停止写入并报告冲突。写后返回新的修改时间与实读摘要。Foundation 不解析联邦清单，不反向依赖 Federation。`markdown` 为 Indexing 等消费方解析有效正文、章节与代码块边界。消费方负责变更计划、差异预览与业务验收。Agent 简单局部修改优先使用原生补丁，写前复核快照，写后核对实际差异。
   - [ ] 每个模块就近维护 `README.md`、`manifest.yaml` 和 `tests/`，`contracts/`、`src/` 等按职责与复杂度设置。Python 实现核心逻辑并通过标准导入调用公开接口，Bash 仅负责引导与调用公开 CLI，跨包资源文件通过 `resources` 定位。独立升级按独立清单、独立版本、独立回归测试和直接依赖声明验收。
 
 - [ ] **待《Agent 架构 Grill 增量实施计划》全部完成后，更新 Collaboration 模块化设计文档**。与 Foundation 设计并列推进，仅更新设计，不迁移源码。
   - [ ] 在 [agent/DESIGN.md](agent/DESIGN.md) 同步整体架构图、目录树、职责与依赖。
   - [ ] 在 `agent/modules/core/collaboration/README.md` 写明逐项注释的文件级目录树、职责边界表、依赖矩阵和升级验收条件。根目录与 3 个分组仅作导航，9 个叶子模块独立发布、安装和升级。按共同阅读和修改场景合并契约文件。
   - [ ] `interaction/` 下由 `questioning` 提供逐问和分轮批量提问策略，`clarification`（意图澄清）与 `grilling`（决策挑战与收敛）分别依赖它。`authorization` 独立定义授权范围、复用、失效与撤回。
+  - [ ] `grilling` 定义决策记录与状态转换。每项记录稳定编号、主题、状态（待定、已确认、已替代、待复核）、结论、依赖项、被替代项和影响范围。修订时保留替代关系，沿依赖链识别影响，仅将受影响的结论标为待复核。每轮展示增量，续跑与交接时复用仍有效的结论。需要持久化时由调用方通过 `session/artifacts` 保存和读取记录。
   - [ ] `workflow/` 下由 `model` 定义状态、动作、转换和 Profile 的公共结构，不引入运行引擎。`cycle` 与 `light-flow` 均依赖 `model` 和 `authorization`，各自定义动作语义与状态转换。`cycle` 另依赖 `clarification` 和 `grilling`。暂停与恢复归所属流程，领域提供 Profile 和检查条件，Skill 绑定具体动作与风险。
   - [ ] `session/` 下由 `todo` 管理待办生命周期，Skill 将流程输出的未闭合事项交给 `todo`。`artifacts` 维护会话材料存放、引用隔离和公开校验器，按需使用 `foundation/common/filesystem`。纯协议模块无需 Foundation 运行时。由 Handoff 适配开放任务，Collaboration 管理待办生命周期与材料隔离，不解析知识交接字段。
   - [ ] 用 Markdown 维护行为语义、YAML 定义可枚举规则、JSON Schema 约束结构。逐模块验收独立清单与版本、回归测试、直接依赖声明、结构校验、状态转换引用、Profile 兼容性和跨模块引用可达性。
@@ -60,7 +61,7 @@
   - [ ] 在 `agent/modules/knowledge/instance/README.md` 维护整体架构、依赖矩阵、安装组合和交接契约。由 `identity/`、`document/`、`exchange/`、`cli/` 各自的 README 维护逐项注释的文件级目录树、公开接口与验收条件。保留能力目录，合并共同阅读和修改的文件。
   - [ ] `identity` 依据 Ontology Model 的身份规则构造、解析和核验限定身份。文档 `id` 保存完整身份，文件名使用局部身份。按已核实的宿主链消歧，内存 Catalog 由消费方填充并报告查重覆盖范围。禁止从路径推断归属。各模块分别预览身份迁移影响，由 Skill 协调授权与执行。
   - [ ] `document` 分离逻辑实体、文档表达和原文快照。按 `model/`、`formats/markdown/`、`standards/okf/`、`profiles/`、`layout/`、`repository/`、`validation/` 组织，提供 OKF 统一分类与阅读入口。五视角表达归具体 Profile，四层存储布局单独配置。包、OKF、Profile、布局分别管理版本，保留已发布 v2 契约，按兼容性判定新增版本或代际。向 Archive、Build、Merge、Revise 提供知识章节表达、锚点定位、局部变更预览与无损读写接口，归档语义归 Authoring。
-  - [ ] 在 Profile 中登记 `ontology.properties`，按生效模型适配命名空间限定的属性和关系。已有类型只追加可选属性，必填扩展使用子类型。用不可变快照和变更集预览差异，默认局部无损修改，新建或显式重写时完整序列化。写前核对基线、结构与身份，通过 Foundation 原子替换单个文件。
+  - [ ] 在 Profile 中登记 `ontology.properties`，按生效模型适配命名空间限定的属性和关系。已有类型只追加可选属性，必填扩展使用子类型。用不可变快照和变更集预览差异，默认局部无损修改，新建或显式重写时完整序列化。预览和执行共用同一变更集。写前核对基线、结构与身份，通过 Foundation 原子替换单个文件。写后比对实读摘要与计划输出，复验实体身份、结构及局部修改范围。
   - [ ] `exchange` 复用 Document 的逻辑字段，声明式映射仅维护交换差异。单向导出标准实体，预留导入契约。内存批次与标准目录共用 Ontology Model 契约，保留显式类型、关系、正文区块、来源、模型摘要及覆盖范围。Skill 组合 Instance 与 Federation 的结果，Instance 禁止反向依赖 Federation。
   - [ ] 向 Federation 公开 `identity` 的限定身份解析与消歧接口，以及 `document` 的实体定位、变更预览与单文件无损写入接口。跨库链接改写由 Federation 规划。
   - [ ] `cli` 作为第四个包独立发布，集中提供身份解析、文档检查与预览、批次导出与核验入口。通过三个核心包的公开接口执行，核心包可脱离 CLI 独立使用。
@@ -90,7 +91,7 @@
   - [ ] Modules 与 Skills 依赖 Packaging，分别维护 `manifest/`、`layout/`、`testing/`、`scaffolding/`。统一文件职责，允许模块按能力组织。Modules 的 `architecture/` 约束模块边界和依赖方向，禁止模块反向依赖 Skill。`interfaces/` 定义 Python API、CLI、契约、Schema、模板与校验器的设计和兼容要求。
   - [ ] Skills 以最小必选结构和条件扩展管理布局，可发布 Skill 必含 `manifest.yaml`。`entrypoint/` 管 SKILL.md，`routing/` 管触发与分流，`references/` 管渐进披露，`orchestration/` 管编排与调用，`platforms/openai/` 管平台元数据。技能族自行维护扩展。脚本只做专属编排、参数转换与薄适配，禁止跨包调用私有实现或内嵌领域实现副本。
   - [ ] Evaluation 独立于 Skills，按 `cases/`、`assertions/`、`evidence/`、`grading/`、`analysis/`、`calibration/`、`reporting/`、`regression/` 维护公共模型、Schema 与模板。用例可组合路由、回答、交互、执行、产物、集成场景。逐断言声明证据，区分 `pass`、`fail`、`not-run`、`inconclusive`。关键断言必须通过，未执行和证据不足不得算通过。消费方按公共优先级和聚合规则声明验收策略。
-  - [ ] Skills 按需消费 Evaluation。各 Skill 的 `agents/` 只放平台适配，`evals/` 放 README、`evals.json`、`grader.md` 及可选的 `analyzer.md`、`calibration/`，`tests/` 放编排回归、夹具与驱动。`dev/evaluation/` 负责仓库级运行和汇总。同步运行入口、研发导航和分发范围，避免运行链接指向未安装的研发材料。
+  - [ ] Skills 按需消费 Evaluation。各 Skill 的 `agents/` 只放平台适配，`evals/` 放 README、`evals.json`、`grader.md` 及可选的 `analyzer.md`、`calibration/`，`tests/` 放编排回归、夹具与驱动。`dev/evaluation/` 负责仓库级运行和汇总。每个技能在 `evals/` 提供不含命令名的自然语言正例，存在相邻职责时补充边界反例。同步运行入口、研发导航和分发范围，避免运行链接指向未安装的研发材料。
   - [ ] 按共同阅读与修改场景合并文件。领域能力就近维护正式模板和具体检查，`scaffolding/` 按参数契约组合模板生成骨架，`validation/` 只组合检查并公开调用。提供 Python API，按需增加 CLI，实际调用 Writing、Foundation 时声明直接依赖。逐包验收独立回归、契约兼容、消费方兼容与隔离安装，覆盖清单约束、骨架生成、平台适配、判分校准及退化比较。
 
 - [ ] **待《Agent 架构 Grill 增量实施计划》全部完成后，更新 Authoring 模块化设计文档**。仅更新设计，不迁移源码、技能或知识数据。
@@ -103,8 +104,8 @@
   - [ ] 每个可独立验收的知识变更单元复用一条开放待办，按阶段记录检查点、必要来源定位与快照，复杂恢复材料按需隔离。来源核验细节留在过程材料，不建永久证据库或独立 EVID 文件，不向实体正文或元数据添加流程状态。接续前核对快照和已验收产物，保护后续编辑，避免重复写入。
   - [ ] `production/extract/` 按接入、分段、筛选、提取、映射、计划组织。文件、目录及内联文本共用来源适配契约。显式选择关键词、语义或混合策略，按命中批次更新，保留无关候选。通过 Overview 消费词表，不依赖 Tag 实现。
   - [ ] `production/distill/` 按选择、采集、抽象、聚合、映射、计划和分层 Profile 组织。经 Federation 只读取归属范围，沿应用到系统、系统到解决方案、解决方案到公司逐级蒸馏。全量比较仅替换归属明确的本范围候选，保护其他来源。覆盖不全时报告缺口，仅允许写入不受影响的已核实独立变更。
-  - [ ] `production/archive/` 按选择、映射、核对、章节组织、影响、计划、执行、结清和交接组织。涉及实体变更时先登记交接，再经 Instance Document 按锚点局部写入章节。章节验收后结清对应要点，回写失败只重试结清。首次新增实体无需预先存在，构建失败保留已验收章节及开放交接。
-  - [ ] `production/build/` 按选择、提炼、映射、核对、影响、计划、执行、导航与交接组织。接续交接或从明确选定的已归档章节独立构建，重新核验事实与授权。依生效 Ontology Model 识别扩展属性与关系，交 Instance 应用新增、更新、保留或明确撤回的变更集。删除前核实依赖并取得专项授权。实体及受影响引用验收后关闭交接。声明并维护实体导航区块，向 Navigation 提供已归档实体的完整身份、标题、视角、路径与覆盖范围，核对预期全集后通过 Blocks 更新，不推进扫描基线。按需接入 Federation 和 Ontology Engine，未执行检查不得计为通过。
+  - [ ] `production/archive/` 按选择、映射、核对、章节组织、影响、计划、执行、结清和交接组织。涉及实体变更时，Archive 与 Build 共享 Handoff 已核验变更计划，分别复核基线、治理结论和授权，不互设完成前提。实体正文保留结构化事实权威，计划不充当事实库。先登记交接，再经 Instance Document 按锚点局部写入章节。章节验收后结清对应要点，回写失败只重试结清。首次新增实体无需预先存在，构建失败保留已验收章节及开放交接。
+  - [ ] `production/build/` 按选择、提炼、映射、核对、影响、计划、执行、导航与交接组织。支持消费有效变更计划、从已归档章节独立构建及定向维护已有实体。直接修订先形成受控计划，重新核验事实与授权。依生效 Ontology Model 识别扩展属性与关系，交 Instance 应用新增、更新、保留或明确撤回的变更集。删除前核实依赖并取得专项授权。章节、实体及受影响引用等必要产物全部验收后关闭交接。声明并维护实体导航区块，向 Navigation 提供已归档实体的完整身份、标题、视角、路径与覆盖范围，核对预期全集后通过 Blocks 更新，不推进扫描基线。按需接入 Federation 和 Ontology Engine，未执行检查不得计为通过。
   - [ ] `maintenance/merge/` 按输入、分块、落位、比较、决议、计划、转换和执行组织。结合结构、语义与显式落位，逐项记录决议，复核基线后一次写入采纳项。保护未采纳内容与源文件。知识正文接入事实治理，结构化实体经 Instance 变更接口处理。
   - [ ] `maintenance/revise/` 按意图、分类、关联发现、影响、计划、转换和执行组织。编辑、语义和结构修订可组合，分离检索与写入授权。主文件、关联文件和回链修复分批验收。身份、跨库引用和导航变更调用所属模块或交接，未闭合的一致性问题阻止整体验收通过。
   - [ ] `maintenance/tag/` 按词表、发现、匹配、标记、摘录、计划和执行组织。支持词频、规则与可选语义推荐，由用户选词。通过 Overview 局部更新附录、章节标记和架构摘录，分别验收并保护第三列。标记仅用于检索，不作为事实依据。
@@ -118,7 +119,7 @@
   - [ ] 模板定义结构，Profile 决定范围、分组、排序与引用边界。维护通用仓库、文档目录、元库根与四层知识库模板及可嵌入片段。业务层指南按本层知识引用规则生成链接，元库根显式选用 Profile。新文档生成完整骨架，存量文档只局部更新已声明区域。Build 提供视角入口和已归档实体全集，Navigation 按 Profile 渲染并对照预期集合核对缺失、多余、重复、路径及视角。
   - [ ] 每个输出独立验收。保留文内 `sdx-indexing:indexing_finished_ms`，与版本化 `indexing:baseline:v1` 元数据一起更新，记录范围与策略摘要、适用的 Git 版本和快照摘要。详细快照只存本机。旧时间锚点、缓存缺失或范围变化时复核兼容性，无法证明覆盖则补充基线或在授权范围内重扫。正文、覆盖、链接、受管区块及并发复核通过后才推进基线。局部成功不推进未完成范围，Build 单独更新实体块不推进扫描基线。
   - [ ] `blocks/` 按 `model/`、`markers/`、`ownership/`、`resolution/`、`planning/`、`execution/`、`validation/` 组织。仅依赖 Foundation Markdown 和 Filesystem，默认通过 Python API 调用。生产方声明命名空间、稳定区块名、容器、允许操作和兼容标记。支持成对区块与单点锚点，同名多实例须有显式标识。解析有效正文，独立核验标记和章节边界，禁止交叉、嵌套和跨段。
-  - [ ] 在区块声明或相邻受管元数据保存规范化内容摘要，排除摘要自身。人工修改或归属不明时预览并裁决。旧标记兼容读，迁移、初始化和修复显式执行。异常标记阻断常规写入。分离内存变换和文件写入，同一快照组合多区块计划，逐块核权后一次原子替换。并发变更时重新定位并复核差异与授权，目标冲突则停止，保持块外字节、其他锚点、代码示例及换行方式。
+  - [ ] 在区块声明或相邻受管元数据保存规范化内容摘要，排除摘要自身。人工修改或归属不明时预览并裁决。旧标记兼容读，迁移、初始化和修复显式执行。异常标记阻断常规写入。分离内存变换和文件写入，同一快照组合多区块计划，预览组合差异，逐块核权后一次原子替换。写后核对实读摘要与计划输出，复验区块边界和块外字节。并发变更时重新定位并复核差异与授权，目标冲突则停止，保持块外字节、其他锚点、代码示例及换行方式。
   - [ ] 分别管理包、扫描结果、导航贡献、模板、Profile、基线及区块契约兼容性。隔离验收仅扫描、仅渲染、仅区块更新与完整导航，覆盖 Git 与非 Git、缓存丢失、历史格式、部分失败和幂等性。回归验证实体块不得越过 `### 3.3` 吞掉人工正文，无标记导航段初始化不得丢失完成锚点。验证 Build 与 Indexing 交替更新时相互保留内容，统一实体导航规范与全集验收口径。
 
 - [ ] **待《Agent 架构 Grill 增量实施计划》全部完成后，更新 Distribution 模块化设计文档**。仅更新设计，不迁移脚本、制品、安装环境或知识库。
@@ -134,10 +135,10 @@
   - [ ] Agent 升级保持无关版本，已选研发资源同步升级。知识库按 main 发布快照独立选版，全量对齐或基于可信版本增量升级，同版仅全量。根文件、顶层目录分批、领域迁移及全局收尾分别验收，保护正文和联邦身份，纯结构变更须有差异证明，事实与关系变化交领域裁决。全部必要条件通过后才推进版本。第三方 Skill 按来源、链接、锁识别归属，补源与安装分别授权。旧上游、本地、新上游三方比较，合并仅作候选。委托工具不得扩大范围，失败停写，不自动重试、换源或回滚。核对输出、实际内容与锁，留存恢复材料及逐项状态。
   - [ ] `publishing/` 按 model、discovery、changes、versioning、building、integrity、bundles、validation、planning、destinations、execution、profiles/{agent,knowledge}、interfaces、tests 组织。按有效制品、声明及契约识别变化包，消费者只因自身变化重新发行。每包独立分配 yyyy.MM.dd.N，正式构建固定已提交源码，开发构建另标。按清单可复现构建，自身制品不嵌套依赖。研发资源单独变化需发行时也递增所属包版本。核验 SHA-256、来源和策略要求的签名。正式版本不可覆盖，废弃、撤回、替代另记。
   - [ ] 在 `releases/` 以 packages/{modules,skills}/<name>/<version>、bundles/<profile>/<bundle-version>、indexes 分开组织记录，Git 保存元数据和验收依据，制品独立交付。Tag 分 modules、skills、bundles 命名空间，版本段用 v 前缀。Profile 表达需求，Bundle 独立版本锁定精确制品及验收范围，可导出完整离线集合。复用证据须匹配版本、摘要、能力和环境。必要回归、行为评测、消费者兼容、隔离安装和组合验收缺失时阻断。
-  - [ ] 知识库四层统一 yyyy.MM.dd，发布点由版本与提交共同定位，保留同日重发条件、文件白名单、分支流程及 `docs-publish: version yyyy.MM.dd` 标记。消费端兼容和升级单独判断。提交、推送和远端动作须明确授权，计划指纹仅核对一致性。发生部分失败立即停止，保留各目标、引用、制品及检查点，明确授权后恢复或接续。可重建派生产物失败单列告警。
+  - [ ] 知识库四层统一 yyyy.MM.dd，发布点由版本与提交共同定位，保留同日重发条件、文件白名单、分支流程及 `docs-publish: version yyyy.MM.dd` 标记。列出同日全部发布点，日期有歧义时推荐最新，经确认锁定完整提交 SHA 并核验 main 可达性。消费端记录来源库身份、版本与完整 SHA，历史日期无法唯一定位时禁止增量。消费端兼容和升级单独判断。提交、推送和远端动作须明确授权，计划指纹仅核对一致性。发生部分失败立即停止，保留各目标、引用、制品及检查点，明确授权后恢复或接续。可重建派生产物失败单列告警。
   - [ ] `bootstrap/` 按 model、launcher、environment、acquisition、runtime、configuration、planning、stages/{agent,knowledge,completion}、orchestration、recovery、interfaces、tests 组织。launcher 生成可独立分发的根 `bootstrap.sh` 并验证一致性。Bash 5+ 仅检查启动前提、获取并核验引导资源，Python 负责正式编排。Publishing 构建预锁定最小运行集合，无额外包身份，启动时无需预装求解器。支持本地脚本、管道、本地元库、离线包及获准远程来源。分开检查发现、求解、获取和完整离线安装，禁止隐式修改全局环境。
   - [ ] Bootstrap 支持 agent、docs、both。命令参数、指定配置、环境变量、默认值依次解析，旧参数薄适配，冲突须澄清。整体预览零持久化写入，阶段分别验收，既有环境按需增量、修复、升级或恢复。Agent 交 Installation，失败阻断后续阶段。知识库由领域模块初始化，Federation 创建或核实 self.id、self.layer 并登记 sources.meta，保护正文与既有身份。知识库失败保留成功安装，复核基线后仅接续未完成阶段。保护用户元库、长期来源和恢复材料。
-  - [ ] 统一 agent 命令命名空间，按公开导出注册 catalog、resolve、install、remove、repair、upgrade、publish、bootstrap、validate，由 Foundation Agent CLI 提供统一入口，Distribution 不另发 CLI 包。六个 Skill 按意图编排，模块不回调 Skill 私有脚本。跨包验收归 `agent/dev/integration/`，覆盖空环境自举、按锁复现、单包升级、离线零联网、HOME 隔离、多平台入口、写入失败回滚后重试、共享资源卸载、同目标仅重试知识库、部分发布失败与显式接续。
+  - [ ] 统一 agent 命令命名空间，按公开导出注册 catalog、resolve、install、remove、repair、upgrade、publish、bootstrap、validate，由 Foundation Agent CLI 提供统一入口，Distribution 不另发 CLI 包。九个分发 Skill（Agent 五项、知识库安装、升级、重置和发布四项） 按意图编排，模块不回调 Skill 私有脚本。跨包验收归 `agent/dev/integration/`，覆盖空环境自举、按锁复现、单包升级、离线零联网、HOME 隔离、多平台入口、写入失败回滚后重试、共享资源卸载、同目标仅重试知识库、部分发布失败与显式接续。
 - [ ] **待《Agent 架构 Grill 增量实施计划》全部完成后，更新 Validation 模块化设计文档**。仅更新设计，不迁移源码、脚本或历史结果。
   - [ ] 在 `agent/DESIGN.md` 更新架构与依赖。`agent/modules/platform/validation/README.md` 仅维护导航、架构、依赖与接入说明。contracts、engine、reporting 独立发布，各包 README 逐项注释文件级目录，说明公开接口、版本范围和验收。
   - [ ] `contracts/` 按 registration、identity、request、result、coverage、invocation、compatibility、examples、tests 组织。以 YAML 编写 JSON Schema，Markdown 补充语义，按需提供轻量解析和检查。组合 Packaging 清单 Schema，扩展校验器与场景声明，仅实际解析时依赖必要实现。公开协议独立版本，兼容新增可选字段，破坏性变更显式迁移。
@@ -151,12 +152,12 @@
   - [ ] Reporting 维护报告模板，复用 Writing。Markdown 七章为结论、范围、统计、失败诊断、未完成与覆盖缺口、执行基线、附录。HTML 可选、自包含、离线筛选折叠并安全转义。人读和机器输出均按最小披露保护路径、凭证与正文。默认标准输出，显式导出文件。按规则、目标、断言比较新增、解决、持续、状态与覆盖变化，未复查不得标为解决，不可比项单列。
   - [ ] 从清单发现并调度公开只读校验器，分别报告本地和跨库覆盖、未核实目标与缺项，未执行不得计为通过。按需接入 Development 四个包的契约检查，源码依赖扫描归 `dev/tooling/`。按场景调度 Authoring 公开校验器，分别报告阶段验收与跨阶段缺口，机器校验不代替事实核验。分别调度 Scanning、Navigation、Blocks 公开校验器，区分候选统计、导航验收与未覆盖范围。按需调度 SDX 各包公开校验器，汇总 Shared 交接、阶段引用、Decision 有效性和 Authoring 摘录复核结果。 结构归 Instance，类型、关系与基数归 Ontology，跨库身份、引用与归属归 Federation。Distribution 自管最小安装与修复检查，按需接入平台，避免引导循环。
   - [ ] Engine 适配公共旧协议，领域转换专属语义。为 validate-knowledge.sh、构建提取、联邦写入、升级、SDX 和研发回归保留薄入口，明确弃用条件。旧退出码 0 不证明验收完成，未知信息不得补造。包内独立自测，跨包组合及领域接入归 `agent/dev/integration/`，覆盖最小安装、离线报告、协议兼容、缺包、异常隔离、来源不可读、历史入口及独立升级。
-- [ ] **补充 `docs-ontology` 的任务编排设计**（增量实施计划完成后）。Skill 负责意图、授权和命令组合，分别调用 Instance 与 Federation 生成标准实体批次，再交独立 CLI 执行。核心模块和 CLI 均不得回调 Skill 私有实现。
-- [ ] **补充 `docs-link` 的联邦操作编排设计**（增量实施计划完成后）。Skill 确认范围和授权，调用 Federation 公开接口预览、执行与复验建联、换父、注销、消费登记、槽位修复和链接改写，按恢复记录接续或显式回滚。
+- [ ] **补充 `kn-ontology` 的任务编排设计**（增量实施计划完成后）。Skill 负责意图、授权和命令组合，分别调用 Instance 与 Federation 生成标准实体批次，再交独立 CLI 执行。核心模块和 CLI 均不得回调 Skill 私有实现。
+- [ ] **补充 `kb-link` 的联邦操作编排设计**（增量实施计划完成后）。Skill 确认范围和授权，调用 Federation 公开接口预览、执行与复验建联、换父、注销、消费登记、槽位修复和链接改写，按恢复记录接续或显式回滚。
 
 - [ ] **待《Agent 架构 Grill 增量实施计划》全部完成后，更新 SDX 模块化设计文档**。仅更新设计，不迁移源码、技能或交付物。
   - [ ] 在 `agent/DESIGN.md` 区分包依赖和交付物传递，在 `agent/modules/sdx/README.md` 汇总十个独立发布包的职责、依赖矩阵、产物归属及交接图。根目录仅导航。各包 README 写到文件级，逐项注释职责，合并共同读写的内容，按需设置目录。
-  - [ ] 八个阶段 Skill 负责交互、授权和编排。各包公开版本化契约、Python 接口和只读校验命令，按实际调用声明能力依赖，消费产物无需安装生成方实现。区分包、公开契约、数据格式、模板版本。正式模板、规范、字段与局部校验同归产物模块，自检项归校验器和 Skill 清单。旧格式只读识别，显式迁移，稳定编号不重排或复用。
+  - [ ] 十个模块包支撑 11 个技能。九个交付入口复用八个阶段模块，另设决策管理与跨阶段审查。架构和功能规约共享 Architecture。先核验 ASD 设计快照供 FUNCTION 编写，再核验含全部必要规约的完整交付快照。技能负责交互、授权和编排。各包公开版本化契约、Python 接口和只读校验命令，按实际调用声明能力依赖，消费产物无需安装生成方实现。区分包、公开契约、数据格式、模板版本。正式模板、规范、字段与局部校验同归产物模块，自检项归校验器和 Skill 清单。旧格式只读识别，显式迁移，稳定编号不重排或复用。
   - [ ] `shared/` 以 identity、artifacts、layout、lifecycle、traceability、handoff、profiles 分管身份、产物注册与版本、路径、状态、追溯、交接及适配。模型独立于 Markdown，各阶段组合公共契约并定义专有命名。知识库 IDEA-ID 用 `{YYMMDD}-{slug}`，领域及 ADR 独立编号。Analysis 与 Feature 同链，PRD 起含 FUNCTION 显式声明 `mvp_phase: MVP-{N}`，N 为正整数。
   - [ ] Shared 区分会话确认、产物审批和基线有效性。阶段按需采用 draft、review、approved、superseded、withdrawn。各产物只维护直接引用及身份、版本和摘要，按需派生追溯图、覆盖矩阵和反向影响。基线分 valid、stale、unverified，变化时重审受影响范围，不自动改写状态。区分必需、条件、可选及等价输入，按交接目标判定就绪。
   - [ ] `domains/` 按 model、inputs、methods、artifacts/{domain-map,domain}、traceability/{value-chains,capabilities,product-lines,views}、profiles 组织。DOMAIN-MAP.md 总览价值链与领域，DOMAIN-{BD-ID}.md 分定位、价值链、子域与能力、范围、协作、产品线六章。支持候选划分、递归拆分、可选 DDD 分类、重叠与缺口检查、系统多对多映射。公司层绑定已核实的 VC、BD、BSD-L1、CAP，解决方案层维护 PL、BSD-L2。新实体交 Authoring，领域文档与本体分开。
@@ -180,14 +181,19 @@
   - [ ] ADR 正文为权威，CONTEXT.md 派生分类、编号、要点、状态、范围、主要来源、替代关系及 ADR 链接。显式预览差异和重建，重号、解析失败或扫描不全时禁止覆盖。阶段校验具体引用位置及关联，Decision 查编号、文件、登记、审批与适用性。仅阻断依赖未决、冲突、失效、占位或无法核实决策的交接。复用 Shared 分析影响，按需投影到 Ontology。
   - [ ] 以独立安装、契约兼容、缺失输入、基线漂移、跨库同号、替代循环与台账重建验证模块边界。模块自测归各包，跨阶段端到端测试归 `agent/dev/integration/`。覆盖从 Analysis 到 TDD 的完整链路、单服务缺 FUNCTION 阻断及多规约消费。
 
-- [ ] **待《Agent 架构 Grill 增量实施计划》全部完成后，更新 Skills 设计文档**。在 `agent/skills/README.md` 维护完整命令清单及带注释的扁平目录树，在 `agent/skills/routing.md` 维护技能族、意图分流与协作协议。按用途核对分发 6 项（含规划新增的 agent-publish）、文档写作 2 项、知识库联邦与检索导航 3 项、知识生产维护 7 项、SDX 8 项。Decision、Validation 和 Bootstrap 通过公开能力复用。
-  - [ ] 分发入口按对象及意图分工。agent-install 管 Agent 安装、升级与修复，agent-publish 仅管本仓模块、技能及组合发行，skill-upgrade 管第三方技能。docs-install、docs-upgrade、docs-publish 分别编排知识库初始化、升级、发布。复用对应分发和领域能力，授权范围与失败处理按对象区分。
+- [ ] **待《Agent 架构 Grill 增量实施计划》全部完成后，更新 Skills 设计文档**。在 `agent/skills/README.md` 维护完整命令清单及带注释的扁平目录树，在 `agent/skills/routing.md` 维护技能族、意图分流与协作协议。按五个命令族核对 34 个技能。架构视图按分发、文档编写与维护、知识生产与维护、联邦协作、索引导航、本体与图谱、SDX 七域说明能力归属。Validation、Bootstrap 通过公开能力复用。
+  - [ ] Agent 管理（5）。`agent-install` 安装与按锁复现，`agent-upgrade` 合并本仓及第三方技能升级，按来源分别计划、授权、执行、验收与恢复。`agent-repair` 恢复原基线，`agent-remove` 按归属卸载，`agent-publish` 仅提供组合发行入口，随组合发行获授权的变化包，各包独立版本。
+  - [ ] 知识库管理（5）。`kb-install` 初始化和配置，`kb-upgrade` 对齐已有库，`kb-reset` 分 generated、structure、full 三级，分别重建派生资源、保留正文重置结构、完整重置。full 保留库身份与联邦关系，须完整备份、核验恢复能力并取得专项覆盖授权。`kb-publish` 发布四层知识库，`kb-link` 统一管理联邦关系、检查、修复和恢复。
+  - [ ] 知识管理（9）。`kn-agent` 消费已落盘索引维护根 README、AGENTS。`kn-index` 支持普通仓库和知识库，负责索引指南及扫描基线。`kn-tag` 维护词表、标记和摘录，`kn-extract` 从原始材料提取，`kn-distill` 按联邦归属逐层蒸馏。`kn-archive` 归档章节并结清要点，`kn-build` 构建和定向维护实体、引用及局部导航，不推进扫描基线。`kn-ontology` 单入口分操作管理模型、校验、图谱构建与查询。`kn-review` 只读审查知识事实、语义与来源。
+  - [ ] 通用文档（4）。`doc-merge` 合入既有目标，`doc-revise` 定向修订和关联同步，`doc-simplify` 保持语义优化表达，`doc-review` 只读审查文档质量。普通新建沿用 Agent 通用能力。按变更语义确定唯一主责入口，涉及领域事实、受管结构或专有契约时交所属领域。
+  - [ ] SDX（11）。`sdx-domain-division` 划分业务域并维护总图和分域文档，`sdx-solution` 交付解决方案，`sdx-analysis` 明确目标与里程碑，`sdx-feature` 拆分功能和规划 MVP，`sdx-prd` 细化单期需求。`sdx-architecture` 负责 ASD 和职责分配，`sdx-function-spec` 独立编写 FUNCTION，`sdx-design` 交付应用详设，`sdx-test` 负责测试设计，不执行测试。`sdx-decision` 复用 Decision 管理 ADR 及台账，`sdx-review` 只读审查跨阶段追溯、覆盖和交付就绪。
+  - [ ] 同一对象的相关操作分别授权和验收。阶段间由用户发起下一步，不增加跨阶段组合技能。逐项核对原 26 个入口及新增意图，迁移时直接替换旧名，不保留别名或兼容技能。同步路由、平台发现、清单、评测、文档和自动化引用，保留发布标记、索引锚点和交付物身份。验收无命令名分流、相邻意图、只读越权、独立安装、失败接续和升级兼容。
   - [ ] 每个可发布 Skill 必含 SKILL.md 与 manifest.yaml，声明直接依赖、必要能力和契约范围，独立发版。agents/ 只放平台适配。references/ 按需提供 README、workflow、gates、parameters、quality-checklist、anti-patterns、gotchas，复杂交接另设 handoff.md。共用流程引用 Collaboration。跨技能仅按意图、上下文和交付物契约交接。
   - [ ] assets/ 仅放交互示例和提示材料，正式模板、分析方法及业务规则归领域模块。scripts/ 限参数转换、平台适配和薄编排。tests/ 承载确定性编排回归，evals/ 承载专属用例、判分、失败分析与校准，按 Development 约定验收运行及研发资源隔离。
 
 - [ ] **待《Agent 架构 Grill 增量实施计划》全部完成后，更新 dev 研发基础设施设计文档**。在 `agent/dev/README.md` 维护五类目录职责、独立研发入口及执行矩阵，各类 README 说明执行范围和验收口径。Development 维护可复用规范与模型，dev 负责本仓执行。
   - [ ] `testing/` 按 runner、registry、profiles、assertions、fixtures、environments、reporting、tests 和 run.sh 组织。包声明测试入口，仓库注册组合及集成矩阵。Quick、Full、Release 分级执行，Affected 按变更和依赖图动态选择。测试、评测框架和工具自身的确定性测试纳入回归。涉及写入和故障注入的测试独立于只读校验。
-  - [ ] `evaluation/` 按 discovery、runner、environments、evidence、grading、analysis、calibration、baselines、comparison、reporting、profiles、tests 和 run.sh 组织。scenarios/ 维护跨技能路由、交接、知识生产、SDX 及分发授权行为。按技能与用例版本、模型、运行条件比较已确认基线。行为评测独立运行，发行组合关键门禁，确定性测试通过不得替代未执行的行为评测。
+  - [ ] `evaluation/` 按 discovery、runner、environments、evidence、grading、analysis、calibration、baselines、comparison、reporting、profiles、tests 和 run.sh 组织。scenarios/ 维护跨技能路由、交接、知识生产、SDX 及分发授权行为。跨技能路由覆盖多个技能同时匹配的场景，意图无法唯一确定时允许先澄清。逐例记录期望与实际选择，标明误触发或漏触发，分别统计显式调用成功率和自然语言路由正确率。按技能与用例版本、模型、运行条件比较已确认基线。行为评测独立运行，发行组合关键门禁，确定性测试通过不得替代未执行的行为评测。
   - [ ] `integration/` 按 architecture、modules、skills、knowledge、sdx、validation、distribution、compatibility、platforms、scenarios、fixtures 和 matrix.py 组织。验证真实跨包调用、交付物交接与安装环境，Testing 注册调度。覆盖源码树与隔离安装树、当前及代表性兼容版本、最低支持和明确不兼容版本。单包内部或模拟外部接口的测试留在包内。
   - [ ] `migrations/` 通过 registry.yaml 登记计划中、可执行、已完成、历史归档及已停用状态。每项仓库级一次性迁移按需提供说明、预览、执行、核验、恢复、历史样本及专项回归。历史迁移默认禁用，人工参考样例与有效测试隔离，产品可复用迁移归所属领域。
   - [ ] `tooling/` 按 architecture、manifests、references、inventory、generation、release、maintenance、tests 组织。依照 Development 规范审计导入、声明、循环、边界、公开资源、职责归属及研发依赖，报告未覆盖范围。知识校验、联邦写入和实体转换等正式实现归还领域包。
