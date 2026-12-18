@@ -1,0 +1,44 @@
+name: docs-validation
+
+on:
+  push:
+    paths:
+      - "*.md"
+      - "application/**/*.md"
+      - "company/**/*.md"
+      - "solution/**/*.md"
+      - "system/**/*.md"
+      - ".docsconfig"
+      - "agent/dev/tooling/tools/validate_link_reachable.py"
+      - "agent/skills/docs-agent/scripts/validate-guide.sh"
+      - ".github/workflows/docs-validation.yml"
+  pull_request:
+    paths:
+      - "*.md"
+      - "application/**/*.md"
+      - "company/**/*.md"
+      - "solution/**/*.md"
+      - "system/**/*.md"
+      - ".docsconfig"
+      - "agent/dev/tooling/tools/validate_link_reachable.py"
+      - "agent/skills/docs-agent/scripts/validate-guide.sh"
+      - ".github/workflows/docs-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check root and knowledge layer links and anchors
+        run: |
+          REPO_ABS="$PWD" DOC_ABS="$PWD" AGENT_TREE="$PWD/agent" INSTALLED_AGENT="$PWD/agent" \
+            python3 -B agent/dev/tooling/tools/validate_link_reachable.py --scope root-layers
+      - name: Check root navigation
+        run: bash agent/skills/docs-agent/scripts/validate-guide.sh --root . --output both --strict
