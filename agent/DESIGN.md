@@ -24,7 +24,7 @@
 - **公开契约边界**：所有包只消费公开契约及公开资源；实际调用必须声明直接依赖。模块不得反向依赖 Skill；正式运行不得依赖 `dev/`；Skill 不得跨包访问私有实现或内嵌领域实现副本。
 - **版本分层**：包版本、清单格式、公开契约、模型、Profile、文档布局、存储格式与知识库发布点分别管理版本和兼容性，不能以日期相近代替兼容判断。
 - **稳定领域语义**：四层知识库的实体 ID、跨库引用、`requirements/REQUIREMENT-{IDEA-ID}/` 路径和业务产物语义保持稳定。
-- **目标数量口径**：统一目标为 **96 个独立发布单元 = 70 个模块包 + 26 个技能包**；导航目录、`agent/dev/`、发行组合和引导资源集合不另计。96 是最终目标发布单元数量，不代表当前源码已经完成拆包。
+- **目标数量口径**：统一目标为 **104 个独立发布单元 = 70 个模块包 + 34 个技能包**；导航目录、`agent/dev/`、发行组合和引导资源集合不另计。104 是最终目标发布单元数量，不代表当前源码已经完成拆包。
 
 ## 整体架构与四类关系图例
 
@@ -39,12 +39,12 @@
 
 ```mermaid
 flowchart TD
-    subgraph SKILLS["skills/ 用户命令与工作流（26 个技能包）"]
-        SK_DIST["分发 6"]
-        SK_WRITE["写作 2"]
-        SK_KNOW["联邦与检索导航 3"]
-        SK_AUTH["知识生产维护 7"]
-        SK_SDX["SDX 8"]
+    subgraph SKILLS["skills/ 用户命令与工作流（34 个技能包）"]
+        SK_DIST["Agent 环境与发行 5"]
+        SK_KB["知识库管理 5"]
+        SK_KNOW["知识内容与导航 9"]
+        SK_WRITE["通用文档 4"]
+        SK_SDX["SDX 规约驱动交付 11"]
     end
     subgraph CORE["modules/core 通用基础与协作（28 包）"]
         FOUND["Foundation 9"]
@@ -75,16 +75,18 @@ flowchart TD
     SK_DIST --> DIST
     SK_DIST --> FOUND
     SK_DIST --> COLLAB
+    SK_KB --> DIST
+    SK_KB --> FED
+    SK_KB --> INST
     SK_WRITE --> WRITE
     SK_WRITE --> FOUND
     SK_KNOW --> ONTO
     SK_KNOW --> INST
     SK_KNOW --> FED
     SK_KNOW --> INDEX
+    SK_KNOW --> AUTH
     SK_KNOW --> WRITE
-    SK_AUTH --> AUTH
-    SK_AUTH --> FOUND
-    SK_AUTH --> COLLAB
+    SK_KNOW --> FOUND
     SK_SDX --> SDX_G
     SK_SDX --> INST
     SK_SDX --> COLLAB
@@ -252,35 +254,43 @@ agent/                                      # Agent 协作资源根目录
 │           ├── upgrade/                    # [包 68] 兼容影响、迁移路径、检查点、升级、回滚
 │           ├── publishing/                 # [包 69] 变化发现、版本、可复现构建、制品、组合、Tag
 │           └── bootstrap/                  # [包 70] 最小启动资源、获取、Agent/知识库分阶段引导
-├── skills/                                 # 26 个扁平技能包，独立发布与安装
+├── skills/                                 # 34 个扁平技能包，独立发布与安装
 │   ├── README.md                           # 现行技能清单与命令导航
 │   ├── routing.md                          # 现行技能族、意图路由、协作协议分工
-│   ├── agent-install/                      # [技能 1] Agent 安装、升级与修复编排
-│   ├── agent-publish/                      # [技能 2] 本仓模块、技能与组合发行编排
-│   ├── skill-upgrade/                      # [技能 3] 第三方技能升级编排
-│   ├── docs-install/                       # [技能 4] 知识库初始化编排
-│   ├── docs-upgrade/                       # [技能 5] 知识库升级编排
-│   ├── docs-publish/                       # [技能 6] 知识库发布编排
-│   ├── docs-agent/                         # [技能 7] Agent 入口与导航写作编排
-│   ├── docs-simplify/                      # [技能 8] 精简、结构、SSOT 去重编排
-│   ├── docs-link/                          # [技能 9] 联邦链接预览、授权、变更与恢复编排
-│   ├── docs-ontology/                      # [技能 10] 本体 schema、校验、查询、联邦批次编排
-│   ├── docs-indexing/                      # [技能 11] 四层索引指南与增量锚点编排
-│   ├── docs-extract/                       # [技能 12] 来源提取与候选映射编排
-│   ├── docs-distill/                       # [技能 13] 逐级蒸馏与候选筛选编排
-│   ├── docs-archive/                       # [技能 14] overview 到章节归档编排
-│   ├── docs-build/                         # [技能 15] 知识实体构建与导航贡献编排
-│   ├── docs-merge/                         # [技能 16] 知识合并编排
-│   ├── docs-revise/                        # [技能 17] 修订与链式同步编排
-│   ├── docs-tag/                           # [技能 18] 关键词检索标记编排
-│   ├── sdx-domains/                        # [技能 19] SDX 领域规划编排
-│   ├── sdx-solution/                       # [技能 20] SDX 方案版本编排
-│   ├── sdx-analysis/                       # [技能 21] SDX 需求分析编排
-│   ├── sdx-feature/                        # [技能 22] SDX 特性分解与 MVP 编排
-│   ├── sdx-prd/                            # [技能 23] SDX PRD 编排
-│   ├── sdx-architect/                      # [技能 24] SDX 架构与 FUNCTION 编排
-│   ├── sdx-design/                         # [技能 25] SDX 详设与多规约绑定编排
-│   └── sdx-test/                           # [技能 26] SDX 测试设计与追溯编排
+│   ├── agent-install/                       # [技能 1] agent-install 意图、授权与薄编排 
+│   ├── agent-upgrade/                       # [技能 2] agent-upgrade 意图、授权与薄编排 〔目标/未落地〕
+│   ├── agent-repair/                        # [技能 3] agent-repair 意图、授权与薄编排 〔目标/未落地〕
+│   ├── agent-remove/                        # [技能 4] agent-remove 意图、授权与薄编排 〔目标/未落地〕
+│   ├── agent-publish/                       # [技能 5] agent-publish 意图、授权与薄编排 
+│   ├── kb-install/                          # [技能 6] kb-install 意图、授权与薄编排 〔目标/未落地〕
+│   ├── kb-upgrade/                          # [技能 7] kb-upgrade 意图、授权与薄编排 〔目标/未落地〕
+│   ├── kb-reset/                            # [技能 8] kb-reset 意图、授权与薄编排 〔目标/未落地〕
+│   ├── kb-publish/                          # [技能 9] kb-publish 意图、授权与薄编排 〔目标/未落地〕
+│   ├── kb-link/                             # [技能 10] kb-link 意图、授权与薄编排 〔目标/未落地〕
+│   ├── kn-agent/                            # [技能 11] kn-agent 意图、授权与薄编排 〔目标/未落地〕
+│   ├── kn-index/                            # [技能 12] kn-index 意图、授权与薄编排 〔目标/未落地〕
+│   ├── kn-tag/                              # [技能 13] kn-tag 意图、授权与薄编排 〔目标/未落地〕
+│   ├── kn-extract/                          # [技能 14] kn-extract 意图、授权与薄编排 〔目标/未落地〕
+│   ├── kn-distill/                          # [技能 15] kn-distill 意图、授权与薄编排 〔目标/未落地〕
+│   ├── kn-archive/                          # [技能 16] kn-archive 意图、授权与薄编排 〔目标/未落地〕
+│   ├── kn-build/                            # [技能 17] kn-build 意图、授权与薄编排 〔目标/未落地〕
+│   ├── kn-ontology/                         # [技能 18] kn-ontology 意图、授权与薄编排 〔目标/未落地〕
+│   ├── kn-review/                           # [技能 19] kn-review 意图、授权与薄编排 〔目标/未落地〕
+│   ├── doc-merge/                           # [技能 20] doc-merge 意图、授权与薄编排 〔目标/未落地〕
+│   ├── doc-revise/                          # [技能 21] doc-revise 意图、授权与薄编排 〔目标/未落地〕
+│   ├── doc-simplify/                        # [技能 22] doc-simplify 意图、授权与薄编排 〔目标/未落地〕
+│   ├── doc-review/                          # [技能 23] doc-review 意图、授权与薄编排 〔目标/未落地〕
+│   ├── sdx-domain-division/                 # [技能 24] sdx-domain-division 意图、授权与薄编排 〔目标/未落地〕
+│   ├── sdx-solution/                        # [技能 25] sdx-solution 意图、授权与薄编排 
+│   ├── sdx-analysis/                        # [技能 26] sdx-analysis 意图、授权与薄编排 
+│   ├── sdx-feature/                         # [技能 27] sdx-feature 意图、授权与薄编排 
+│   ├── sdx-prd/                             # [技能 28] sdx-prd 意图、授权与薄编排 
+│   ├── sdx-architecture/                    # [技能 29] sdx-architecture 意图、授权与薄编排 〔目标/未落地〕
+│   ├── sdx-function-spec/                   # [技能 30] sdx-function-spec 意图、授权与薄编排 〔目标/未落地〕
+│   ├── sdx-design/                          # [技能 31] sdx-design 意图、授权与薄编排 
+│   ├── sdx-test/                            # [技能 32] sdx-test 意图、授权与薄编排 
+│   ├── sdx-decision/                        # [技能 33] sdx-decision 意图、授权与薄编排 〔目标/未落地〕
+│   └── sdx-review/                          # [技能 34] sdx-review 意图、授权与薄编排 〔目标/未落地〕
 └── dev/                                    # 仓库研发设施（不计发布单元）
     ├── testing/                            # 测试运行器、注册、断言、夹具与环境（目标/未落地）
     ├── evaluation/                         # 行为评测、证据、判分、校准、基线（目标/未落地）
@@ -297,7 +307,7 @@ agent/                                      # Agent 协作资源根目录
 
 ## 发布单元计数
 
-目标总计 **96 个独立发布单元 = 70 个模块包 + 26 个技能包**。
+目标总计 **104 个独立发布单元 = 70 个模块包 + 34 个技能包**。
 
 ### 模块包 70
 
@@ -397,16 +407,16 @@ agent/modules/platform/distribution/publishing
 agent/modules/platform/distribution/bootstrap
 ```
 
-### 技能包 26
+### 技能包 34
 
-| 技能类别 | 数量 | 技能目录 |
+| 命令族 | 数量 | 技能目录 |
 | --- | ---: | --- |
-| 分发 | 6 | `agent-install`、`agent-publish`、`skill-upgrade`、`docs-install`、`docs-upgrade`、`docs-publish` |
-| 文档写作 | 2 | `docs-agent`、`docs-simplify` |
-| 知识库联邦与检索导航 | 3 | `docs-link`、`docs-ontology`、`docs-indexing` |
-| 知识生产维护 | 7 | `docs-extract`、`docs-distill`、`docs-archive`、`docs-build`、`docs-merge`、`docs-revise`、`docs-tag` |
-| SDX 交付 | 8 | `sdx-domains`、`sdx-solution`、`sdx-analysis`、`sdx-feature`、`sdx-prd`、`sdx-architect`、`sdx-design`、`sdx-test` |
-| **技能合计** | **26** |  |
+| Agent 环境与发行 | 5 | `agent-install`、`agent-upgrade`、`agent-repair`、`agent-remove`、`agent-publish` |
+| 知识库管理 | 5 | `kb-install`、`kb-upgrade`、`kb-reset`、`kb-publish`、`kb-link` |
+| 知识内容与导航 | 9 | `kn-agent`、`kn-index`、`kn-tag`、`kn-extract`、`kn-distill`、`kn-archive`、`kn-build`、`kn-ontology`、`kn-review` |
+| 通用文档 | 4 | `doc-merge`、`doc-revise`、`doc-simplify`、`doc-review` |
+| SDX 规约驱动交付 | 11 | `sdx-domain-division`、`sdx-solution`、`sdx-analysis`、`sdx-feature`、`sdx-prd`、`sdx-architecture`、`sdx-function-spec`、`sdx-design`、`sdx-test`、`sdx-decision`、`sdx-review` |
+| **技能合计** | **34** |  |
 
 ### 不计数对象与复算口径
 
@@ -415,7 +425,7 @@ agent/modules/platform/distribution/bootstrap
 - **发行组合**：Profile、`releases/` 记录、组合级锁与验收记录是发行编排结果，不另计包。
 - **引导资源集合**：根 `bootstrap.sh`、预锁定最小运行资源与引导清单是交付/启动资源，不另计包。
 - **缓存与临时产物**：缓存、运行数据、日志和可重建临时结果不发布，不形成发布单元。
-- **复算**：Core 28（9+5+4+9+1）+ Knowledge 23（5+4+1+10+3）+ SDX 10 + Platform 9（3+6）= 70；技能 6+2+3+7+8 = 26；70 + 26 = **96**。
+- **复算**：Core 28（9+5+4+9+1）+ Knowledge 23（5+4+1+10+3）+ SDX 10 + Platform 9（3+6）= 70；技能 5+5+9+4+11 = 34；70 + 34 = **104**。
 
 ## 领域职责与依赖矩阵
 
@@ -463,33 +473,33 @@ agent/modules/platform/distribution/bootstrap
 
 ## 技能编排与跨模块交接
 
-技能目录保持扁平：完整命令清单唯一维护在 [技能清单](skills/README.md)，技能族、意图路由与协作协议唯一维护在 [共享工作流路由](skills/routing.md)。Skill 只负责参数、交互、授权与薄编排；正式模板、分析方法与业务规则归领域模块，不复制到 Skill。
+技能目录保持扁平：完整命令清单唯一维护在 [技能清单](skills/README.md)，技能族、意图路由与协作协议唯一维护在 [共享工作流路由](skills/routing.md)。下表使用 34 个目标技能名；〔目标/未落地〕的名称只作设计说明，不对应当前可点击目录，现行命令仍按当前实现运行。Skill 只负责参数、交互、授权与薄编排；正式模板、分析方法与业务规则归领域模块，不复制到 Skill。
 
 ### 技能与主要消费模块
 
 | 技能 | 主要消费模块 / 公开能力 |
 | --- | --- |
-| `docs-agent`、`docs-simplify` | `core/writing`、`core/foundation` 的公开入口 |
-| `docs-extract`、`docs-archive`、`docs-merge`、`docs-revise`、`docs-tag` | `knowledge/authoring` 对应生产/维护包 |
-| `docs-distill` | `knowledge/authoring/production/distill`、`knowledge/federation` |
-| `docs-build` | `knowledge/authoring/production/build`、`knowledge/instance`、`knowledge/indexing` |
-| `docs-indexing` | `knowledge/indexing/scanning`、`knowledge/indexing/navigation`、`knowledge/indexing/blocks` |
-| `docs-ontology` | `knowledge/ontology/{model,engine,storage,query,cli}` 与 `knowledge/federation` 公开契约 |
-| `docs-link` | `knowledge/federation`、`knowledge/instance`、`platform/validation` |
-| `agent-install`、`agent-publish` | `platform/distribution`：`agent-install` 负责 Agent 安装/升级/修复，`agent-publish` 负责本仓模块、技能与组合发行 |
-| `skill-upgrade` | `platform/distribution/upgrade`：仅处理第三方技能升级 |
-| `docs-install`、`docs-upgrade`、`docs-publish` | `platform/distribution`（知识库初始化、升级、发布）及所选内容对应的领域模块 |
-| `sdx-domains`、`sdx-solution`、`sdx-analysis`、`sdx-feature`、`sdx-prd`、`sdx-architect`、`sdx-design`、`sdx-test` | `modules/sdx/*` 对应阶段契约与 `platform/validation` 公开校验；Shared 提供身份/路径/追溯，Decision 按阶段查询有效结论 |
+| `kn-agent`、`doc-simplify` | `core/writing`、`core/foundation` 的公开入口 |
+| `kn-extract`、`kn-archive`、`doc-merge`、`doc-revise`、`kn-tag` | `knowledge/authoring` 对应生产/维护包 |
+| `kn-distill` | `knowledge/authoring/production/distill`、`knowledge/federation` |
+| `kn-build` | `knowledge/authoring/production/build`、`knowledge/instance`、`knowledge/indexing` |
+| `kn-index` | `knowledge/indexing/scanning`、`knowledge/indexing/navigation`、`knowledge/indexing/blocks` |
+| `kn-ontology` | `knowledge/ontology/{model,engine,storage,query,cli}` 与 `knowledge/federation` 公开契约 |
+| `kb-link` | `knowledge/federation`、`knowledge/instance`、`platform/validation` |
+| `agent-install`、`agent-upgrade`、`agent-repair`、`agent-remove`、`agent-publish` | `platform/distribution`：安装、升级、修复、卸载与组合发行分别编排 |
+| `agent-upgrade` 的第三方来源策略 | `platform/distribution/upgrade`：与第三方技能升级按来源分别计划与授权 |
+| `kb-install`、`kb-upgrade`、`kb-reset`、`kb-publish` | `platform/distribution`（知识库初始化、升级、发布）及所选内容对应的领域模块 |
+| `sdx-domain-division`、`sdx-solution`、`sdx-analysis`、`sdx-feature`、`sdx-prd`、`sdx-architecture`、`sdx-function-spec`、`sdx-design`、`sdx-test`、`sdx-decision`、`sdx-review` | `modules/sdx/*` 对应阶段契约与 `platform/validation` 公开校验；Shared 提供身份/路径/追溯，Decision 按阶段查询有效结论 |
 
 每个可发布 Skill 必含 `SKILL.md` 与 `manifest.yaml`，声明直接依赖、必要能力与契约范围，并独立发版。`agents/` 只放平台适配；`references/` 按需提供 README、workflow、gates、parameters、quality-checklist、anti-patterns、gotchas，复杂交接另设 `handoff.md`；`assets/` 仅放交互示例与提示材料；`scripts/` 限参数转换、平台适配与薄编排；`tests/` 放确定性编排回归；`evals/` 放专属行为评测用例、判分、失败分析与校准。跨 Skill 仅按意图、上下文和交付物契约交接，共用流程引用 Collaboration，不复制领域实现。
 
 ### 关键交接与恢复
 
-- **知识变更链**：`docs-extract`（提取）→ `docs-distill`（蒸馏）→ `docs-archive`（归档）→ `docs-build`（实体构建）→ `docs-indexing`（导航更新）；`docs-merge`、`docs-revise`、`docs-tag` 按维护意图独立进入。每个阶段按公开产物交接，不串联调用下一阶段。
+- **知识变更链**：`kn-extract`（提取）→ `kn-distill`（蒸馏）→ `kn-archive`（归档）→ `kn-build`（实体构建）→ `kn-index`（导航更新）；`doc-merge`、`doc-revise`、`kn-tag` 按维护意图独立进入。每个阶段按公开产物交接，不串联调用下一阶段。
 - **事实与治理**：写入前核对来源、候选事实、冲突与授权；PASS 且授权有效才写事实；HARD/SEMANTIC/POSSIBLE 冲突、UNVERIFIED、未闭合冲突阻断或交领域裁决；非事实修正须有差异证明 NOT_APPLICABLE。
 - **归档与构建接续**：归档产物为章节；章节验收通过后结清对应 overview 要点。若之后实体构建失败，只重试构建，不重复写已验收章节；构建可读取明确选定的已归档章节；实体及受影响引用验收后关闭交接待办。
-- **联邦与链接**：`docs-link` 先读取实际身份与基线、生成预览和授权，再执行建联、换父、注销、消费登记、槽位修复与链接改写；跨库部分失败立即停止并保留恢复记录，接续前核对已写产物、保护后续编辑，允许显式回滚；校验器只读，不能反向调用写入。
-- **导航与区块**：`docs-indexing` 分开扫描范围、导航贡献与受管区块；只更新声明的受管区域，保护人工正文、代码示例与锚点；完整范围收尾复核后才推进扫描基线，局部成功不推进未完成范围；Build 单独更新实体区块不推进扫描基线。
+- **联邦与链接**：`kb-link` 先读取实际身份与基线、生成预览和授权，再执行建联、换父、注销、消费登记、槽位修复与链接改写；跨库部分失败立即停止并保留恢复记录，接续前核对已写产物、保护后续编辑，允许显式回滚；校验器只读，不能反向调用写入。
+- **导航与区块**：`kn-index` 分开扫描范围、导航贡献与受管区块；只更新声明的受管区域，保护人工正文、代码示例与锚点；完整范围收尾复核后才推进扫描基线，局部成功不推进未完成范围；Build 单独更新实体区块不推进扫描基线。
 - **SDX 交付链**：Domains → Solution → Analysis → Feature → PRD → Architecture（ASD 必须含至少一份 FUNCTION）→ Design（可绑定多份 FUNCTION）与 Testing（TDD）；Decision 提供 ADR 权威与适用性查询，Shared 统一身份、路径与追溯。上游变更只重评受影响下游产物。
 - **校验与发行**：Validation 发现并汇总领域检查器；Distribution 的 Resolution/Installation/Upgrade 复用公开计划与事务；Publishing 只发行有效变化包；Bootstrap 先完成 Agent 再初始化知识库。
 
@@ -525,7 +535,7 @@ agent/modules/platform/distribution/bootstrap
 | 验收面 | 通过条件 |
 | --- | --- |
 | 范围与结构 | 架构图位于逐项注释目录树之前；图例明确区分运行依赖、研发依赖、动态能力调用与交付物消费，并写明箭头方向；正文只写最终目标设计，不伪造已落地入口；未落地路径仅用文本说明 |
-| 数量可复算 | 逐组枚举得到 Core 28（Foundation 9 + Engineering 5 + Development 4 + Collaboration 9 + Writing 1）、Knowledge 23（Ontology 5 + Instance 4 + Federation 1 + Authoring 10 + Indexing 3）、SDX 10、Platform 9（Validation 3 + Distribution 6），技能 26（分发 6 + 写作 2 + 联邦检索导航 3 + 知识生产维护 7 + SDX 8），模块 70 + 技能 26 = 96；导航目录、`dev/`、发行组合和引导资源不计数 |
+| 数量可复算 | 逐组枚举得到 Core 28（Foundation 9 + Engineering 5 + Development 4 + Collaboration 9 + Writing 1）、Knowledge 23（Ontology 5 + Instance 4 + Federation 1 + Authoring 10 + Indexing 3）、SDX 10、Platform 9（Validation 3 + Distribution 6），技能 34（Agent 环境与发行 5 + 知识库管理 5 + 知识内容与导航 9 + 通用文档 4 + SDX 规约驱动交付 11），模块 70 + 技能 34 = 104；导航目录、`dev/`、发行组合和引导资源不计数 |
 | 模块边界与依赖 | 所有包只消费公开契约与公开资源；实际调用声明直接依赖；模块不依赖 Skill；Skill 不跨包访问私有实现或复制领域实现；生产代码不依赖 `dev/`；运行依赖无环；仅研发依赖不进入正式运行闭包；静态声明、启用能力闭包及安装组合分别检查运行依赖环 |
 | 动态发现与独立安装 | CLI/校验入口通过公开注册协议发现已安装能力，缺少能力明确报告；消费标准交付物无需安装生成方，使用解析实现时仍声明依赖；可分别验证实例读写、图谱查询、单个 SDX 技能及组合安装，源码树和安装树均能定位公开资源 |
 | 模型与身份一致性 | 隔离安装中各运行消费者加载同一所选模型，核对加载路径、版本与摘要；覆盖治理、关系与身份加载、Profile、引擎及领域 Schema 初始化；扩展属性与关系随标准实体进入校验、构建、查询与溯源；身份消歧基于宿主链，不依赖路径 |
@@ -537,7 +547,7 @@ agent/modules/platform/distribution/bootstrap
 
 ### 文档走查结论（2026-12-18）
 
-- 本文件已统一目标口径为 **96 = 70 个模块包 + 26 个技能包**：Core 28（9+5+4+9+1）、Knowledge 23（5+4+1+10+3）、SDX 10、Platform 9（3+6）、Skills 26（6+2+3+7+8）；70 个模块包路径在计数节逐条列出，可逐行复算。
+- 本文件已统一目标口径为 **104 = 70 个模块包 + 34 个技能包**：Core 28（9+5+4+9+1）、Knowledge 23（5+4+1+10+3）、SDX 10、Platform 9（3+6）、Skills 34（5+5+9+4+11）；70 个模块包路径在计数节逐条列出，可逐行复算。
 - 架构图位于目录树之前，图例明确四种关系及箭头方向；目录树逐项注释职责；可点击链接仅指向当前存在的文件。
 - `agent/modules/README.md` 与各目标包 README 已作为设计文档落盘；未迁移/新建模块运行实现、清单、锁、Tag 或制品。
 
