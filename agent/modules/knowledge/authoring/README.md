@@ -13,7 +13,7 @@
 | `production/extract` | 文件/目录/内联文本接入、分段、筛选、关键词/语义/混合提取、映射与计划 | `governance`、`overview`、Instance Document；不依赖 Tag 实现 |
 | `production/distill` | 经 Federation 只读归属范围，逐级蒸馏（应用→系统→解决方案→公司）与覆盖缺口 | `governance`、`overview`、Federation 公开接口 |
 | `production/archive` | 选择/映射/核对/章节组织/影响/计划/执行/结清/交接；章节验收后结清对应 overview 要点 | `governance`、`overview`、`handoff`、Instance Document（锚点局部写入） |
-| `production/build` | 接续交接或选定已归档章节独立提炼实体；依生效 Model 识别扩展属性/关系；实体变更集交 Instance；实体及引用验收后关闭交接 | `governance`、`overview`、`handoff`、`authoring` 导航、Instance、按需 Federation/Ontology Engine |
+| `production/build` | 接续交接或选定已归档章节独立提炼实体；依生效 Model 识别扩展属性/关系；实体变更集交 Instance；实体及引用验收后关闭交接 | `governance`、`overview`、`handoff`、Indexing Navigation/Blocks、Instance、按需 Federation/Ontology Engine |
 | `maintenance/merge` | 输入/分块/落位/比较/决议/计划/转换/执行；结构化实体经 Instance、知识正文经治理 | `governance`、`overview`、Instance（结构化实体）；源只读 |
 | `maintenance/revise` | 意图/分类/关联发现/影响/计划/转换/执行；主文件/关联/回链分批验收 | `governance`、`overview`、Instance 与索引/联邦公开接口 |
 | `maintenance/tag` | 词表/发现/匹配/标记/摘录/计划/执行；由用户选词；只供检索不作事实 | `overview`（局部更新附录/章节标记/摘录）；不接治理写事实 |
@@ -54,4 +54,4 @@ agent/modules/knowledge/authoring/
 
 - 包、数据契约、Profile、恢复记录分别管理版本；兼容时接续，不兼容时显式转换或阻断。
 - 维护模块通用处理可独立使用；目标缺必需治理能力时阻断；治理结果/证据在过程材料，不写实体正文。
-- 验收：隔离安装、直接依赖无环、并发保护、失败接续；来源证据口径一致；Archive 与 Build 交接顺序；Overview 中 4 个技能导航链接有效（docs-extract/distill/archive/build）；可点击链接只指向现存文件（如 `contracts/write-as-fact.md`）。
+- 验收：隔离安装、直接依赖无环、并发保护、失败接续；来源证据口径一致；Archive 与 Build 交接顺序；Overview 的提取、蒸馏、归档、构建分别对应目标入口 `kn-extract`、`kn-distill`、`kn-archive`、`kn-build`，切换时逐项核对链接意图；可点击链接只指向现存文件（如 `contracts/write-as-fact.md`）。

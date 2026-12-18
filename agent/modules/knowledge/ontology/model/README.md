@@ -56,16 +56,16 @@ agent/modules/knowledge/ontology/model/
 │   ├── README.md                          # [目标/未落地] 通用元本体文档入口
 │   └── *.schema.json                      # [目标/未落地] 通用元本体 JSON Schema
 ├── definitions/                           # [目标/未落地] 知识库元本体定义
-│   └── knowledge-model/
+│   └── knowledge-model/                   # [目标/未落地] 知识库元本体规则与分类说明
 │       ├── schema.json                    # [目标/未落地] 知识库元本体机器规则真源
 │       └── ...                            # [目标/未落地] 分类语义与示例
-├── schemas/
+├── schemas/                               # 现行机器规则与结构校验
 │   ├── schema.json                        # 当前 v2 机器规则（与目标 definitions 对齐前的现行真源）
 │   ├── schema.schema.json                 # schema.json 的 JSON Schema 结构约束
 │   └── ...                                # [目标/未落地] 扩展/批次相关结构校验
-├── templates/
+├── templates/                             # 领域扩展初始化资源
 │   └── schema-template.json               # 领域扩展初始化模板
-├── contracts/
+├── contracts/                             # 治理约定与公开数据契约
 │   ├── governance.md                      # 治理规则（唯一真源）
 │   ├── relations.md                       # 关系规则（唯一真源）
 │   ├── glossary.md                        # 术语与实体缩写
@@ -87,7 +87,7 @@ agent/modules/knowledge/ontology/model/
 │   │   ├── *.schema.json                  # [目标/未落地] 领域扩展 Schema
 │   │   └── *.py                           # [目标/未落地] 扩展轻量类型
 │   └── tests/                             # [目标/未落地] 契约一致性测试
-├── src/
+├── src/                                   # 模型加载与摘要核验
 │   └── loader.py                          # load_model(path, expected_sha256) 原始字节摘要核对
 ├── generated/                             # 可重建派生产物（不手改）
 │   ├── capabilities.json                  # SPARQL 能力与限制
