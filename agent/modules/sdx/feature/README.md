@@ -10,7 +10,7 @@ agent/modules/sdx/feature/
 ├── manifest.yaml          # 身份/版本/公开导出（目标态）
 ├── inputs/                # 已确认 Analysis/方案输入
 ├── capabilities/          # 业务能力与模块归属
-├── requirements/
+├── requirements/          # FR、BR、NFR 与追溯关系
 │   ├── functional/        # FR（≥三位编号、可验证、唯一模块/里程碑）
 │   ├── rules/             # BR（随 FR，共用规则仅在 §2.2 定义一次）
 │   ├── nonfunctional/     # NFR

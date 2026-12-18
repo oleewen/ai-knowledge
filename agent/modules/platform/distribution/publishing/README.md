@@ -1,7 +1,7 @@
 # publishing · 版本、构建与发行（目标态）
 
 > **定位**：仅发行有效变化包；单包发行独立于验证组合；固定提交、版本、制品摘要与验收范围；`releases/` 记录 Profile/Bundle/验收依据。`model/ discovery/ changes/ versioning/ building/ integrity/ bundles/ validation/ planning/ destinations/ execution/ profiles/{agent,knowledge}/ interfaces/ tests/`。
-> **边界**：不发行知识库内容发布（归 docs-publish）或第三方技能更新（归 skill-upgrade）；不隐式推送、打 Tag 或修改全局配置。
+> **边界**：不发行知识库内容发布（目标入口 kb-publish）或第三方技能更新（目标入口 agent-upgrade）；不隐式推送、打 Tag 或修改全局配置。
 
 ## 文件级目标目录树
 

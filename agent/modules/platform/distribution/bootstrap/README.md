@@ -30,7 +30,7 @@ agent/modules/platform/distribution/bootstrap/
 - 支持 `agent`、`docs`、`both`；命令参数 > 指定配置 > 环境变量 > 默认值；旧参数薄适配，冲突须澄清；整体预览零持久化写入。
 - 预锁定最小运行集合无额外包身份；启动时无需预装求解器；获取失败不写目标；禁止隐式修改全局环境。
 - 阶段分别验收：Agent 失败阻断知识库阶段；知识库失败保留已成功 Agent；重试前核对身份与组合后仅接续未完成阶段；知识库由领域模块初始化并保护用户元库、长期来源与恢复材料。
-- 统一 agent 命令命名空间由 Foundation Agent CLI 提供，Distribution 不另发 CLI 包；六个 Skill 按意图编排，模块不回调 Skill 私有脚本。
+- 统一 agent 命令命名空间由 Foundation Agent CLI 提供，Distribution 不另发 CLI 包；目标技能按安装、升级、修复、卸载、发行与知识库管理意图分别编排，模块不回调 Skill 私有脚本。
 
 ## 依赖与验收
 

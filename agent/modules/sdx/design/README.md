@@ -8,7 +8,7 @@
 agent/modules/sdx/design/
 ├── README.md              # 边界、产出、目录树与验收
 ├── manifest.yaml          # 身份/版本/公开导出（目标态）
-├── inputs/
+├── inputs/                # 绑定 FUNCTION 并核对来源与基线
 │   ├── requirements/      # PRD/AC/NAC 交接
 │   ├── specifications/    # FUNCTION 绑定（多份；身份/归属/摘要）
 │   ├── knowledge/         # 适用知识/约束

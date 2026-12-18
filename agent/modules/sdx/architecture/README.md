@@ -1,6 +1,6 @@
 # architecture · 架构设计与功能规约（目标态）
 
-> **定位**：`ASD-*.md` 三章（概述与 DD、视图与演进、分配与规约交接）与 `FUNCTION-*.md` 六章（范围归属、业务语义、FR/US/NFR、UC/EX 协作、接口事件数据与重试契约、AC/NAC 验收交接）。**每份正式 ASD 至少包含一份 FUNCTION，单服务同样适用。** 编排 Skill：`sdx-architect`。现行契约见 [contracts/central-spec.md](contracts/central-spec.md)。
+> **定位**：`ASD-*.md` 三章（概述与 DD、视图与演进、分配与规约交接）与 `FUNCTION-*.md` 六章（范围归属、业务语义、FR/US/NFR、UC/EX 协作、接口事件数据与重试契约、AC/NAC 验收交接）。**每份正式 ASD 至少包含一份 FUNCTION，单服务同样适用。** 目标入口 `sdx-architecture` 负责 ASD 分配与设计快照，`sdx-function-spec` 依此编写 FUNCTION。现行契约见 [contracts/central-spec.md](contracts/central-spec.md)。
 
 ## 文件级目标目录树
 
@@ -33,4 +33,4 @@ agent/modules/sdx/architecture/
 ## 依赖与独立升级验收
 
 - 依赖 `shared` 公共契约并消费 `prd` 产物；经 Federation 公开接口定位来源；不依赖 Skill/`dev/`、Tests/Design 实现。
-- 验收：正式 ASD 必有 ≥1 FUNCTION；无规约仪式交付阻断；独立版本与基线；来源/摘要漂移与不可读阻断；旧版缺 FUNCTION 只读分析。
+- 验收：正式 ASD 必有 ≥1 FUNCTION；缺少规约时阻断正式交付；独立版本与基线；来源/摘要漂移与不可读阻断；旧版缺 FUNCTION 只读分析。

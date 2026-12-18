@@ -42,7 +42,7 @@ agent/modules/platform/
 
 - Validation 退出码固定 `0` 通过、`1` 失败、`2` 未完成；失败与缺项并存返回 `1` 且报告保留两者；缺必需项报告检查项与原因；影响结论的不可读依赖计未完成；范围外覆盖缺口单列；`validate` 全程只读。
 - Distribution 复用 `Development Packaging` 的身份/清单/能力/版本契约与 Foundation 环境/文件/摘要/Git/资源定位；外部输入只产出需求，预览与执行共用精确计划；缺失必需能力或基线失配在写入前阻断，变化部分重新预览授权。
-- 统一 `agent` 命令命名空间由 Foundation Agent CLI 提供（Distribution 不另发 CLI 包）；六个 Skill 按意图编排，模块不回调 Skill 私有脚本；跨包验收归 `agent/dev/integration/`。
+- 统一 `agent` 命令命名空间由 Foundation Agent CLI 提供（Distribution 不另发 CLI 包）；目标技能按安装、升级、修复、卸载、发行与知识库管理意图分别编排，模块不回调 Skill 私有脚本；跨包验收归 `agent/dev/integration/`。
 - 可点击链接仅指向现存 `validation/contracts/quality.md` 等文件；未落地目录以文本说明。
 
 ## 验收范围
