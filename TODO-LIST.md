@@ -11,6 +11,8 @@
 
 ### 旁路备忘（2026-12-16）
 
+> **状态（2026-12-18）**：本段共 18 项主任务、155 项子任务，已由 8 份会话规格承接（总体架构与包契约、Core 模块、知识模型与联邦、知识运营与索引、Platform 运行时与发行、技能树、SDX 模块与交付链、研发基础设施），规格状态均为 `ready-for-agent`，尚未通过正式设计验收。待各规格验收通过后再逐项勾销；在此之前本段不作为任务计数与发布单元口径的真源。
+
 - [ ] **待《Agent 架构 Grill 增量实施计划》全部完成后，统一 Agent 最终架构设计与验收口径**。先更新 [agent/DESIGN.md](agent/DESIGN.md)，再更新模块组和独立包 README，随后完善 Skills、dev 及发行设计。依赖、引用、统计及职责一致性验收通过后，另行制定源码迁移计划。以下模块待办共用此前提，本轮不执行迁移。
   - [ ] 总体设计仅写最终方案，先放模块依赖图，再放逐项注释职责的目录树。图中区分运行依赖、研发依赖、动态能力调用和交付物消费。`agent/modules/README.md` 提供能力导航，模块组 README 维护子包边界、依赖与协作矩阵，各包 README 写明文件级结构、公开契约、使用及独立升级条件。
   - [ ] 统一目标为 **104 个独立发布单元**，含 **70 个模块包、34 个技能包**。Core 28（Foundation 9、Engineering 5、Development 4、Collaboration 9、Writing 1），Knowledge 23（Ontology 5、Instance 4、Federation 1、Authoring 10、Indexing 3），SDX 10，Platform 9（Validation 3、Distribution 6）。导航目录、dev、发行组合和引导资源集合不另计。
