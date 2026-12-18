@@ -16,5 +16,4 @@
 superpowers/
 
 node_modules/
-build/
 *.egg-info/
