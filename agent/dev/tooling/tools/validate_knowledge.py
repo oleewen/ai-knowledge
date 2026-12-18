@@ -40,6 +40,19 @@ def main(argv=None):
         result['required_checks'] = ['structure','relations','identity'] if args.scenario == 'default' else ['structure','relations','identity','federation']
         if args.scenario == 'install':
             result['required_checks'].append('install')
+            checks = result.setdefault('checks', [])
+            if not any(str(item.get('domain') or item.get('check') or '') == 'install' for item in checks if isinstance(item, dict)):
+                checks.append({
+                    'domain': 'install',
+                    'status': 'NOT_RUN',
+                    'object': str(args.repo),
+                    'rule': 'install.required',
+                    'evidence': '安装验收检查项未提供；影响当前结论，按未完成报告',
+                    'limits': [],
+                })
+                summary = result.setdefault('summary', {})
+                summary['NOT_RUN'] = int(summary.get('NOT_RUN', 0) or 0) + 1
+                result['status'] = 'INCOMPLETE'
         # Keep out-of-scope gaps separate from the current evidence.
         result.setdefault('out_of_scope_gaps', [])
         if args.scope or args.file:

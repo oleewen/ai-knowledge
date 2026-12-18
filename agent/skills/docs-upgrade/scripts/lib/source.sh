@@ -1,3 +1,11 @@
+if ! declare -F resolve_python3 >/dev/null 2>&1; then
+  _lib_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+  _candidate="$_lib_dir/../../../../modules/core/foundation/scripts/lib/bash.sh"
+  [[ -f "$_candidate" ]] && source "$_candidate"
+fi
+if ! declare -F resolve_python3 >/dev/null 2>&1; then
+  resolve_python3() { printf '%s\n' "${KNOWLEDGE_PYTHON:-$(command -v python3)}"; }
+fi
 # 元库来源、main 发布线与版本快照；入口持有 META_* / VERSION_* 状态。
 
 meta_worktree_dirty() {
@@ -269,7 +277,7 @@ resolve_package_upgrade_plan() {
   fi
   [[ -n "$installed_file" && -f "$installed_file" ]] || return 1
   [[ -n "$requested_file" && -f "$requested_file" ]] || return 1
-  PYTHONDONTWRITEBYTECODE=1 python3 - "$module" "$installed_file" "$requested_file" <<'PY'
+  PYTHONDONTWRITEBYTECODE=1 "$(resolve_python3)" - "$module" "$installed_file" "$requested_file" <<'PY'
 import json
 import sys
 from pathlib import Path

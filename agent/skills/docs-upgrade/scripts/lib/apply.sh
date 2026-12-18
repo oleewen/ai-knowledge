@@ -1,3 +1,11 @@
+if ! declare -F resolve_python3 >/dev/null 2>&1; then
+  _lib_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+  _candidate="$_lib_dir/../../../../modules/core/foundation/scripts/lib/bash.sh"
+  [[ -f "$_candidate" ]] && source "$_candidate"
+fi
+if ! declare -F resolve_python3 >/dev/null 2>&1; then
+  resolve_python3() { printf '%s\n' "${KNOWLEDGE_PYTHON:-$(command -v python3)}"; }
+fi
 # 写盘与原字节备份；入口持有 BACKUP_ROOT。
 
 backup_file_to_stamp() {
@@ -411,5 +419,5 @@ _upgrade_listed() {
 }
 
 _upgrade_sha256() {
-  python3 -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$1"
+  "$(resolve_python3)" -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$1"
 }

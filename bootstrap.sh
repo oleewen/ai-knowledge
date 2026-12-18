@@ -143,6 +143,24 @@ bs_check_deps() {
   command -v git >/dev/null 2>&1 || error "未找到 git 命令，请先安装 Git"
 }
 
+bs_python() {
+  if [[ -n "${KNOWLEDGE_PYTHON:-}" && -x "${KNOWLEDGE_PYTHON}" ]]; then
+    printf '%s\n' "${KNOWLEDGE_PYTHON}"
+    return 0
+  fi
+  local venv=""
+  if [[ -n "${_BOOTSTRAP_SCRIPT_DIR:-}" && -x "${_BOOTSTRAP_SCRIPT_DIR}/.venv/bin/python" ]]; then
+    venv="${_BOOTSTRAP_SCRIPT_DIR}/.venv/bin/python"
+  elif [[ -x "${PWD}/.venv/bin/python" ]]; then
+    venv="${PWD}/.venv/bin/python"
+  fi
+  if [[ -n "$venv" ]]; then
+    printf '%s\n' "$venv"
+    return 0
+  fi
+  resolve_python3
+}
+
 # =============================================================================
 # § 5  Git
 # =============================================================================
@@ -627,14 +645,42 @@ bs_verify_existing_ownership() {
   local ownership="$store/.agent-install/ownership.json"
   [[ -f "$ownership" ]] || return 0
   [[ -n "${BS_PACKAGES:-}" ]] || return 0
-  PYTHONDONTWRITEBYTECODE=1 python3 - "$ownership" "$BS_CLONE_DIR" "$BS_PACKAGES" <<'PY'
-import json, sys
+  PYTHONDONTWRITEBYTECODE=1 "$(bs_python)" - "$ownership" "$BS_CLONE_DIR" "$BS_PACKAGES" "$store" <<'PY'
+import hashlib, json, sys
 from pathlib import Path
-ownership, catalog, names = Path(sys.argv[1]), Path(sys.argv[2]), [x.strip() for x in sys.argv[3].split(',') if x.strip()]
+ownership, catalog, names_raw, store = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3], Path(sys.argv[4])
+names = [x.strip() for x in names_raw.split(',') if x.strip()]
 data = json.loads(ownership.read_text(encoding='utf-8'))
 installed = {str(p.get('name')): p for p in data.get('packages', [])}
 if not names or any(name not in installed for name in names):
     raise SystemExit('既有安装归属与本次包选择不一致')
+# Reuse canonical artifact digest rules from distribution/install_plan.py.
+dist = None
+for parent in Path(__file__).resolve().parents:
+    c = parent / 'modules/platform/distribution/src'
+    if (c / 'install_plan.py').is_file():
+        dist = c
+        break
+if dist is None:
+    raise SystemExit('缺少公共安装计划模块')
+sys.path.insert(0, str(dist))
+from install_plan import InstallPlanError, artifact_digest
+for name in names:
+    entry = installed[name]
+    expected = str(entry.get('artifact_digest') or '')
+    manifest_digest = str(entry.get('manifest_digest') or '')
+    source = str(entry.get('source') or '')
+    if not expected or not manifest_digest or not source:
+        raise SystemExit(f'既有安装归属缺少来源、清单摘要或制品摘要: {name}')
+    src = Path(source)
+    if not src.is_dir():
+        raise SystemExit(f'既有安装来源缺失: {name}')
+    try:
+        actual = artifact_digest(Path(catalog), manifest_digest, name)
+    except InstallPlanError as exc:
+        raise SystemExit(f'既有安装制品摘要不一致: {name}: {exc}')
+    if actual != expected:
+        raise SystemExit(f'既有安装制品摘要与归属记录不一致: {name}')
 PY
 }
 
@@ -765,7 +811,7 @@ bs_profile_root() {
 bs_profile_closure() {
   local catalog="${1:?}" root="${2:?}" src
   src="$(bs_distribution_src)"
-  PYTHONDONTWRITEBYTECODE=1 python3 - "$src" "$catalog" "$root" <<'PY'
+  PYTHONDONTWRITEBYTECODE=1 "$(bs_python)" - "$src" "$catalog" "$root" <<'PY'
 import sys
 
 sys.path.insert(0, sys.argv[1])
@@ -801,7 +847,7 @@ bs_preview_profiles() {
 }
 
 bs_sha256_file() {
-  python3 -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$1"
+  "$(bs_python)" -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$1"
 }
 
 bs_switch_restore() {
@@ -894,7 +940,7 @@ bs_apply_release_plan() {
   local previous="${1:?}" packages="${2:?}" target="${3:?}" src status
   src="$(bs_distribution_src)"
   set +e
-  PYTHONDONTWRITEBYTECODE=1 python3 - "$src" "$previous" "$packages" <<'PY' >&2
+  PYTHONDONTWRITEBYTECODE=1 "$(bs_python)" - "$src" "$previous" "$packages" <<'PY' >&2
 import json
 import sys
 from pathlib import Path

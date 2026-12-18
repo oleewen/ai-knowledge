@@ -15,7 +15,7 @@ require_bash5() {
   fi
 }
 
-# 解析 Python 3 可执行文件。优先 KNOWLEDGE_PYTHON，再 python3，再 python；主版本必须为 3。
+# 解析 Python 3 可执行文件。优先 KNOWLEDGE_PYTHON、项目 .venv、常见 3.10+ 解释器，再 python3/python。
 # stdout：可执行路径。失败返回 1。结果缓存在 _PYTHON3_CMD。
 resolve_python3() {
   if [[ -n "${_PYTHON3_CMD:-}" ]]; then
@@ -24,28 +24,31 @@ resolve_python3() {
   fi
 
   local candidate='' ver
-  if [[ -n "${KNOWLEDGE_PYTHON:-}" ]]; then
-    candidate="$KNOWLEDGE_PYTHON"
-  elif command -v python3 >/dev/null 2>&1; then
-    candidate="$(command -v python3)"
-  elif command -v python >/dev/null 2>&1; then
-    candidate="$(command -v python)"
-  else
-    printf '[FATAL] 需要 Python 3（python3 或 python）\n' >&2
-    return 1
-  fi
+  local -a candidates=()
+  [[ -n "${KNOWLEDGE_PYTHON:-}" ]] && candidates+=("$KNOWLEDGE_PYTHON")
+  local here repo
+  here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+  repo="$here"
+  while [[ -n "$repo" && "$repo" != "/" ]]; do
+    [[ -x "$repo/.venv/bin/python" ]] && candidates+=("$repo/.venv/bin/python")
+    repo="${repo%/*}"
+  done
+  [[ -x "$PWD/.venv/bin/python" ]] && candidates+=("$PWD/.venv/bin/python")
+  candidates+=(/opt/homebrew/bin/python3.13 /opt/homebrew/bin/python3.12 /usr/local/bin/python3)
+  command -v python3 >/dev/null 2>&1 && candidates+=("$(command -v python3)")
+  command -v python >/dev/null 2>&1 && candidates+=("$(command -v python)")
 
-  ver="$("$candidate" -c 'import sys; print(sys.version_info[0])' 2>/dev/null)" || {
-    printf '[FATAL] 无法用 %s 探测 Python 版本\n' "$candidate" >&2
-    return 1
-  }
-  if [[ "$ver" != '3' ]]; then
-    printf '[FATAL] 需要 Python 3，当前 %s 报告主版本 %s\n' "$candidate" "$ver" >&2
-    return 1
-  fi
+  for candidate in "${candidates[@]}"; do
+    [[ -n "$candidate" && -x "$candidate" ]] || continue
+    ver="$("$candidate" -c 'import sys; print(sys.version_info[0])' 2>/dev/null)" || continue
+    [[ "$ver" == '3' ]] || continue
+    _PYTHON3_CMD="$candidate"
+    printf '%s\n' "$_PYTHON3_CMD"
+    return 0
+  done
 
-  _PYTHON3_CMD="$candidate"
-  printf '%s\n' "$_PYTHON3_CMD"
+  printf '[FATAL] 需要 Python 3（python3 或 python）\n' >&2
+  return 1
 }
 
 # 以已解析的 Python 3 执行参数。若当前 shell 定义了 python3 函数（测试覆盖），优先调用该函数。
