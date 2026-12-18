@@ -86,4 +86,4 @@
 
 功能规约 `FUNCTION-*.md` 落在 `{DOC_DIR}/requirements/REQUIREMENT-{IDEA-ID}/MVP-{N}/specs/`；库根 `specs/` 不再是规约落点。
 
-公司 domains 表达 BD/BSD-L1 如何支撑 VC，不放 SLN；解决方案 solutions 承载七章解决方案分析，含交付包切分、跨系统承接和方案级交付计划。系统联邦 ASD 概要与应用详设的分工见 [sdx-architect core-concepts](../../../../skills/sdx-design/references/core-concepts.md#knowledge_type-与-asd--dsd)。可选会话稿另遵 [modules/core/collaboration/contracts/documents/sdd-convention.md](../../../core/collaboration/contracts/documents/sdd-convention.md)。
+公司 domains 表达 BD/BSD-L1 如何支撑 VC，不放 SLN；解决方案 solutions 承载七章解决方案分析，含交付包切分、跨系统承接和方案级交付计划。系统联邦 ASD 概要与应用详设的分工见 [sdx-architect core-concepts](../../../../skills/sdx-design/references/core-concepts.md)。可选会话稿另遵 [modules/core/collaboration/contracts/documents/sdd-convention.md](../../../core/collaboration/contracts/documents/sdd-convention.md)。

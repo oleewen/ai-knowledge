@@ -13,7 +13,7 @@ from pathlib import Path
 from matrix import audit
 
 REPO = Path(__file__).resolve().parents[3]
-DESIGN_SHA256 = "cf9538bc14360e83a98e79c8471e4e2ba6a33d3775b129170c8837af4e5d4095"
+DESIGN_SHA256 = "7e45548babe13489195c6d653ff46fdb0e3df103cbf5fa8eb20156b2af1a83ad"
 
 
 def _row(source: str, digest: str, targets: str, operation: str = "改写") -> dict[str, str]:

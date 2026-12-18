@@ -1,0 +1,32 @@
+# ontology/query · 只读查询门面（目标态）
+
+> **定位**：依赖 Model 与 Storage 公开只读接口，按实体、遍历、检索、统计、溯源、SPARQL 与结果契约组织。Storage 提供 FTS 匹配与评分；Query 负责过滤与排序。
+> **边界**：禁止直接依赖私有表结构；不得调用写入接口或 Engine 推理；不替代领域事实核验。
+
+## 文件级目标目录树
+
+```text
+agent/modules/knowledge/ontology/query/
+├── README.md        # 包边界、目录树、公开接口与验收
+├── manifest.yaml    # 身份/版本/公开导出/依赖（目标态）
+├── entity/          # 实体读取、类型/关系投影
+├── traverse/        # 相邻、路径与图遍历
+├── search/          # 全文检索过滤、排序与覆盖范围
+├── stats/           # 统计与覆盖指标
+├── provenance/      # 溯源查询
+├── sparql/          # 本地只读 SPARQL（SP2 能力集）
+├── result/          # 结果契约、分页与错误语义
+└── tests/           # 查询语义、覆盖不足、只读性与兼容
+```
+
+## 公开输入输出
+
+- 输入：模型/存储公开句柄、实体或关系查询、检索词、统计范围、只读 SPARQL。
+- 输出：结构化结果、覆盖范围与未解析/不可读目标、来源/审计信息；明确标注结果覆盖不足，不得宣称全量。
+- 版本：查询接口/结果 Schema 版本独立于包版本与存储格式版本；SPARQL 能力范围显式声明（当前仅只读 SP2 子集，不宣称完整 SPARQL 1.1）。
+
+## 依赖与独立升级验收
+
+- 依赖 `knowledge/ontology/model` 与 `knowledge/ontology/storage` 的公开只读接口；不得依赖 Engine、CLI、Skill 或私有表。
+- 查询无需 Engine；Storage 的 FTS 负责匹配/评分，Query 负责过滤/排序。
+- 验收：只读查询、覆盖不足报告、存储/模型版本兼容、私有表依赖阻断；可点击链接只指向现存文件。

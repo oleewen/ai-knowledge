@@ -1,53 +1,55 @@
-# Cursor Skills 指南
+# Agent Skills 命令清单（目标态）
 
-## Slash 命令（Skills）
+> **定位**：本页是完整命令清单与 Skill 扁平目录树的唯一维护入口；技能路由（技能族、意图分流、协作协议）由 [routing.md](routing.md) 维护。目录保持扁平 `agent/skills/<skill-name>/`，平台发现依赖命令名。
+> **边界**：Skill 只负责参数、交互、授权与薄编排；正式模板与领域规则归 `agent/modules/` 各领域包；脚本不做领域实现副本。本页描述目标态，现有命令仍可按当前实现运行。
 
-本目录下的命令均为 **Skill**（`SKILL.md` 工作流，由 Agent 执行），不是仓库 `scripts/` 下的 Bash 脚本。
+## 26 个可发布技能（六类）
 
-- Skill 路径：`agent/skills/<skill-name>/SKILL.md`
-- 命令名约定：目录名即 Slash 命令（如 `docs-indexing` → `/docs-indexing`）
-- 调用方式：Chat 输入 `/` 选择，或 `@<skill-name>` 附加上下文
-- **技能包目录结构**（必选/可选顶层、`references/` 职责、评测产物落点）：[skill-layout.md](../modules/core/development/contracts/skills/tree.md)
-- **共通协议**（重闸门族）：参数向导 → **澄清 → 生成 → 烤干** → `C/M/G/F`（docs 另有 `S`）；语义性变更先确认。契约：[modules/core/collaboration/contracts/clarify.md](../modules/core/collaboration/contracts/clarify.md)、[modules/core/collaboration/contracts/unit-cycle.md](../modules/core/collaboration/contracts/unit-cycle.md)、[modules/core/collaboration/contracts/grilling.md](../modules/core/collaboration/contracts/grilling.md)、[CONVENTIONS.md §3](../modules/core/engineering/contracts/CONVENTIONS.md#三文档产出协议)
-- **技能族名单与能力分工**：见 [skills/routing.md](routing.md)；轻流程动作见 [modules/core/collaboration/contracts/light-flow.md](../modules/core/collaboration/contracts/light-flow.md)。本入口只维护命令用途，不另定义协议绑定名单。
-- **知识库布局**：[modules/knowledge/instance/contracts/storage.md](../modules/knowledge/instance/contracts/storage.md)
+| 类别 | 数量 | 技能 |
+| --- | ---: | --- |
+| 分发 | 6 | `agent-install`、`agent-publish`、`skill-upgrade`、`docs-install`、`docs-upgrade`、`docs-publish` |
+| 文档写作 | 2 | `docs-agent`、`docs-simplify` |
+| 知识库联邦与检索导航 | 3 | `docs-link`、`docs-ontology`、`docs-indexing` |
+| 知识生产维护 | 7 | `docs-extract`、`docs-distill`、`docs-archive`、`docs-build`、`docs-merge`、`docs-revise`、`docs-tag` |
+| SDX 交付 | 8 | `sdx-domains`、`sdx-solution`、`sdx-analysis`、`sdx-feature`、`sdx-prd`、`sdx-architect`、`sdx-design`、`sdx-test` |
+| **合计** | **26** | |
 
-下表**只写差异**（产物、关键参数、特殊产物）；协议不逐行复述。
+> `agent-publish` 为规划新增：只负责本仓模块、技能与组合发行；不并入知识库发布（docs-publish）或第三方技能更新（skill-upgrade）。Decision、Validation 与 Bootstrap 通过公开能力复用，不另设独立技能。
 
-## 当前可用技能
+## 分发入口分工
 
-| 分类 | 命令 | 差异要点 |
-| ---- | ---- | ---- |
-| 安装与升级 | `/agent-publish` | 只发行已验证且有变化的 Agent 包组合；记录精确锁、制品 SHA-256 与验收范围；不并入知识库发布或第三方技能更新 |
-| 安装与升级 | `/agent-install` | 整棵 Agent 树；`--agents`/`--target`/`--scope`；默认 dry-run；轻流程 |
-| 安装与升级 | `/docs-install` | 知识库同步 + `.docsconfig`；`--target`/`--scope`/`--type`/`--mode`；默认 dry-run；轻流程 |
-| 安装与升级 | `/docs-upgrade` | 读 `.docsconfig` + `type: meta`，固定 main 发布线；选版本后按全量/增量分批升级；正文保本库；H2至H6 重填；已有真实体按同类型 `*-EXAMPLE*` 迁移 Profile；正文事实变化走写前冲突门禁；最后 global 路径收尾；禁指定路径与清空式 install |
-| 安装与升级 | `/docs-publish` | 按四层 DESIGN 版本规则生成 `yyyy.MM.dd`；记录 `docs-publish` Git 提交；rebase、推送、快进合并 main，并创建下一 feature 分支 |
-| 安装与升级 | `/skill-upgrade` | 生态 skills 追新（`npx skills update`）；无源经确认走 find-skills 补源；本仓 Agent 树 → `/agent-install`；轻流程 |
-| 知识生成与构建 | `/docs-indexing` | 参数 `mode/depth/output/since`；按 `KNOWLEDGE_TYPE` 选用 `index-guide-templates`；产出 `INDEX-GUIDE.md` + 文内增量锚点（须列完整仓库根相对路径） |
-| 知识生成与构建 | `/docs-agent` | 根 `README.md` + `AGENTS.md`；知识地图以已落盘 `INDEX-GUIDE.md` 为准，不再使用目录 `index.md` |
-| 知识生成与构建 | `/docs-build` | 五视角实体 ID → per-entity `{ID}.md`、视角 README、`INDEX-GUIDE.md` 视角导航块；写前事实冲突门禁 |
-| 知识生成与构建 | `/docs-tag` | 四层 `{NAME}-overview.md` 关键词：候选附录、表行 ✅、架构摘录；`--scan-dir` 默认同层 `knowledge/`。轻流程。见 [workflow.md](docs-tag/references/workflow.md) |
-| 知识生成与构建 | `/docs-extract` | `--sources / --overview / --dry-run` → 非槽位源写四层 overview 第三列；写前事实冲突门禁 |
-| 知识生成与构建 | `/docs-distill` | `--doc-dir` 为实际文档目录，知识层由 `--layer` / `KNOWLEDGE_TYPE` 确定；`--name` + 可选 `--dry-run` → 槽位上行全量写目标层 `overview` 第三列（不写 DISTILL-LOG）；写前事实冲突门禁 |
-| 知识生成与构建 | `/docs-archive` | overview 表行 → 四层视角章节；写前事实冲突门禁；方案确认书=意图澄清 |
-| 知识库维护 | `/docs-revise` | 术语/路径链式同步 + 定向纠错；语义变化走写前事实冲突门禁，纯排版记 NOT_APPLICABLE；烤干修订后走协议 simplify 遍；整篇结构交 `/docs-simplify` |
-| 知识库维护 | `/docs-merge` | `<source> <target>`〔`--dry-run`〕→ 按目标 H2/H3 章节合入；新增确认、类似合并、冲突 grilling；源只读 |
-| 知识库维护 | `/docs-simplify` | 金字塔结构 + 激进精简 + SSOT 去重引用；原则见 [modules/core/writing/contracts/simplify.md](../modules/core/writing/contracts/simplify.md) |
-| 知识库维护 | `/docs-ontology` | schema 派生 + graph/query/trust 唯一权威；统一 `build/validate/search/entity/neighbors/path/stats/sparql`，严格 SQLite/FTS；默认 `{DOC_DIR}/.knowledge-index/knowledge.sqlite3`；SPARQL 仅本地只读 SP2；不补写 INDEX-GUIDE/AGENTS |
-| 需求交付 | `/sdx-domains` | → `company/domains/DOMAIN-MAP.md`、`DOMAIN-{BD-ID}.md` |
-| 需求交付 | `/sdx-solution` | 解决方案库 `solutions/SOLUTION-*.md`（七章解决方案分析） |
-| 需求交付 | `/sdx-analysis` | 系统/应用 `{DOC_DIR}/analysis/ANALYSIS-*.md`（七章需求分析） |
-| 需求交付 | `/sdx-feature` | 系统/应用 `{DOC_DIR}/features/FEATURE-*.md`（六章功能特性） |
-| 需求交付 | `/sdx-prd` | 基于已共识 FEATURE 当前 MVP → `PRD-*.md` |
-| 需求交付 | `/sdx-architect` | 基于 PRD → `ASD-*.md`（§1–§3）；可选 `FUNCTION-*.md` 功能规约 |
-| 需求交付 | `/sdx-design` | 基于 PRD + ASD/FUNCTION → `DSD-*.md`（实现在 §2）；上游 FUNCTION 落 `{DOC_DIR}/requirements/REQUIREMENT-{IDEA-ID}/MVP-{N}/specs/` |
-| 需求交付 | `/sdx-test` | 基于 PRD + DSD/ASD → `TDD-*.md`（策略/用例/数据/环境；不产出自动化代码） |
-| 联邦协作 | `/docs-link` | `--link`/`--unlink` 登记；`--check` 全量或单项只读检查；`--repair --target` 单槽位修复；真写先预览，详见 [SKILL.md](docs-link/SKILL.md)；轻流程 |
+- `agent-install`：Agent 树安装、升级与修复；按包选择/预览/归属核对执行。
+- `agent-publish`：仅发布本仓已验收模块、技能与组合（精确锁/制品 SHA-256/Tag/验收范围）。
+- `skill-upgrade`：第三方技能追新（来源/链接/锁识别归属，补源与安装分别授权）。
+- `docs-install`：知识库初始化与配置；`docs-upgrade`：知识库升级；`docs-publish`：知识库发布。三者分别编排对应的领域/分发公开能力，授权范围与失败处理按对象区分。
 
-## 使用说明
+## 技能包最小结构与职责
 
-- 由 Agent 按对应 `SKILL.md` 执行并落盘。
-- **`git commit` / `git push`**：须 [git.md](../modules/core/engineering/contracts/git.md)「提交前用户确认」；步骤中「Commit」= 确认后再提交。
-- 装机脚本在 `agent/skills/docs-install/scripts/`、`agent/skills/agent-install/scripts/`；仓根 `bootstrap.sh` 编排双轨；共享 Bash 真源 ∈ `modules/core/foundation/scripts/`（安装树物化为 `scripts/`）。
-- 索引类产物路径以约定为准（`INDEX-GUIDE.md`、`{DOC_DIR}/INDEX-GUIDE.md` 增量锚点注释）；变更溯源用 `git log` / `git diff`。
+```text
+agent/skills/<skill-name>/
+├── SKILL.md                 # 必选入口（触发/边界/最短路径/产出；唯一 H1）
+├── manifest.yaml            # 可发布 Skill 必选：kind: skill、name、version、dependencies、exports、distribution（目标态）
+├── agents/                  # 仅平台适配：openai.yaml、grader.md、可选 analyzer.md
+├── references/              # 渐进披露：README、workflow、gates、parameters、quality-checklist、anti-patterns、gotchas、可选 handoff
+├── assets/                  # 仅交互示例和提示材料；正式模板/分析方法/业务规则归领域模块
+├── scripts/                 # 仅参数转换、平台适配与薄编排
+├── tests/                   # 确定性编排回归、夹具与驱动
+└── evals/                   # 专属用例、判分、失败分析与校准
+```
+
+- 共用流程引用 Collaboration 公开契约（clarify/unit-cycle/grilling/light-flow/todo/authorization），不复制流程条文。
+- 跨技能仅按意图、上下文和交付物契约交接；不得跨包访问私有实现（ARCH-02）。
+- `assets/` 只放交互示例和提示材料；正式模板/规则/校验由领域模块维护。
+- `scripts/` 只做专属编排、参数转换与薄适配，禁止内嵌领域实现副本或回调其它模块私有实现。
+
+## 分发与验收
+
+- Skill 通过公开能力消费模块契约；运行资源不得包含研发材料（`tests/`、`evals/`、`grader.md` 等按分发规则排除，除非显式声明研发资源）。
+- 每个可发布 Skill 声明直接依赖、必要能力与契约范围，独立发版；`manifest.yaml` 声明身份/版本/导出/分发范围。
+- 验收：清单与版本、依赖完整无环、公开资源可达、确定性编排回归与行为评测分离（未运行评测标 `NOT_RUN`）；跨技能交接走查 `docs-ontology`、`docs-link` 与六个分发技能；可点击链接仅指向现存文件（如 `routing.md`）。
+
+## 现有入口（当前仓库可点击）
+
+- 需求与问题跟踪：使用工程根 `.sdd/feature-<feature>/`（会话目录外只写路径模式，不引用具体文件）。
+- [技能路由](routing.md)
+- 领域与包导航见 [agent/modules/README.md](../modules/README.md) 与 [总体设计](../DESIGN.md)。

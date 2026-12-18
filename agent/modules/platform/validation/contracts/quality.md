@@ -81,4 +81,4 @@
 
 [upgrade-compat.py](../../../../dev/tooling/tools/upgrade-compat.py) 将模板、业务、跨库与旧基线分别报告，最终仅在 `can_advance_version: true` 时返回零。诊断模式的零退出只表示报告已生成。评估须绑定当前规则、所有已读输入及覆盖范围，并提供核验人、带时区时间和结论；旧基线为可选的旧统一校验报告。独立 EVID 登记与来源身份模式已废止（ADR-001）。无法核实旧采用基线时保持 INCOMPLETE。
 
-完整联邦覆盖的人工评估只批准所列范围，不授权范围外唯一性或迁移。工具不写 Profile 采用记录、DESIGN.version 或业务实体；最终步骤见[升级流程](../../../../skills/sdx-design/references/workflow.md#兼容检查入口)。
+完整联邦覆盖的人工评估只批准所列范围，不授权范围外唯一性或迁移。工具不写 Profile 采用记录、DESIGN.version 或业务实体；最终步骤见[升级流程](../../../../skills/sdx-design/references/workflow.md)。
