@@ -104,7 +104,7 @@
 | 索引与校验 | [docs-indexing](agent/skills/docs-indexing/SKILL.md) · [docs-ontology](agent/skills/docs-ontology/SKILL.md) · [统一知识校验](agent/dev/tooling/tools/validate-knowledge.sh) |
 | 安装与发布 | [agent-install](agent/skills/agent-install/SKILL.md) · [docs-install](agent/skills/docs-install/SKILL.md) · [docs-publish](agent/skills/docs-publish/SKILL.md) |
 | 联邦与升级 | [docs-link](agent/skills/docs-link/SKILL.md) · [docs-upgrade](agent/skills/docs-upgrade/SKILL.md) |
-| 需求交付 | [SDX 技能清单](agent/skills/README.md#当前可用技能) |
+| 需求交付 | [SDX 技能清单](agent/skills/README.md) |
 
 知识正文写入统一执行 [写入即事实与冲突门禁](agent/modules/knowledge/authoring/contracts/write-as-fact.md)。`C` 只授权写入范围，不授权绕过事实冲突。
 

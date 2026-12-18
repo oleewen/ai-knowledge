@@ -64,6 +64,26 @@ class LinkReachabilityTest(unittest.TestCase):
         self.assertEqual(result.stdout, "")
         self.assertEqual(result.stderr, "")
 
+    def test_skill_labels_match_the_linked_entry(self):
+        for name in ("new-reader", "new-writer"):
+            self.write(f"agent/skills/{name}/SKILL.md", f"---\nname: {name}\n---\n")
+        target = "skills/new-writer/SKILL.md"
+        self.write("agent/guide.md", f"[new-reader]({target})")
+        result = self.check()
+        self.assertEqual(result.returncode, 1, result.stderr)
+        for part in ("guide.md", "new-reader", "new-writer"):
+            self.assertIn(part, result.stderr)
+
+        self.write("agent/guide.md", f"[写作说明]({target}) [/new-writer]({target}) "
+                   f"`[new-reader]({target})`")
+        result = self.check()
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+        self.write("README.md", f"[`/new-reader`][entry]\n\n[entry]: agent/{target}\n")
+        result = self.check("--scope", "root-layers")
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("new-reader", result.stderr)
+
     def test_code_examples_are_not_links(self):
         self.write("agent/example.md", """# 文档
 `[inline](missing-inline.md)`

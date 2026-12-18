@@ -61,7 +61,7 @@
 
 | 操作 | 技能 |
 | --- | --- |
-| 槽位上行提炼（系统 / 解决方案 / 公司） | [docs-distill](../../../../skills/docs-build/SKILL.md)；应用 overview 不属于其目标 |
-| 非槽位来源提炼（四层） | [docs-extract](../../../../skills/docs-build/SKILL.md) |
-| 关键词标记 / 架构摘录 | [docs-tag](../../../../skills/docs-build/SKILL.md) |
-| 归档与第三列回写 | [docs-archive](../../../../skills/docs-build/SKILL.md) |
+| 槽位上行提炼（系统 / 解决方案 / 公司） | [docs-distill](../../../../skills/docs-distill/SKILL.md)；应用 overview 不属于其目标 |
+| 非槽位来源提炼（四层） | [docs-extract](../../../../skills/docs-extract/SKILL.md) |
+| 关键词标记 / 架构摘录 | [docs-tag](../../../../skills/docs-tag/SKILL.md) |
+| 归档与第三列回写 | [docs-archive](../../../../skills/docs-archive/SKILL.md) |

@@ -70,9 +70,9 @@
 
 此节仅提供入口顺序，执行规则由各技能维护：
 
-1. [docs-link](../../../../skills/docs-build/SKILL.md)：登记清单、建槽位；`--check` 只读检查，异常槽位逐项 `--repair`。内容更新走下级仓普通 Git 工作流；槽位维护不访问远端、不改 Git 状态。
-2. [docs-distill](../../../../skills/docs-build/SKILL.md)：从槽位上行提炼到目标层 overview，不写 DISTILL-LOG；来源核对见 [知识证据](okf.md#来源核对)。非槽位源走 [docs-extract](../../../../skills/docs-build/SKILL.md)，消费登记不自动加入槽位蒸馏。适用层见 [modules/knowledge/instance/contracts/overview.md](overview.md#写入能力)。
-3. [docs-tag](../../../../skills/docs-build/SKILL.md) 标记关键词、摘录架构；[docs-archive](../../../../skills/docs-build/SKILL.md) 归档到本层五视角。
+1. [docs-link](../../../../skills/docs-link/SKILL.md)：登记清单、建槽位；`--check` 只读检查，异常槽位逐项 `--repair`。内容更新走下级仓普通 Git 工作流；槽位维护不访问远端、不改 Git 状态。
+2. [docs-distill](../../../../skills/docs-distill/SKILL.md)：从槽位上行提炼到目标层 overview，不写 DISTILL-LOG；来源核对见 [知识证据](okf.md#来源核对)。非槽位源走 [docs-extract](../../../../skills/docs-extract/SKILL.md)，消费登记不自动加入槽位蒸馏。适用层见 [modules/knowledge/instance/contracts/overview.md](overview.md#写入能力)。
+3. [docs-tag](../../../../skills/docs-tag/SKILL.md) 标记关键词、摘录架构；[docs-archive](../../../../skills/docs-archive/SKILL.md) 归档到本层五视角。
 
 ## SDD 与 KNOWLEDGE_TYPE
 

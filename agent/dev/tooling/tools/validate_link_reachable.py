@@ -55,7 +55,11 @@ def strip_code_spans(paragraph: str) -> str:
         if closing is None:
             index += 1
             continue
-        pieces.extend((paragraph[cursor:opening.start()], " "))
+        # 保留整个标签为命令的链接，仍跳过行内代码中的 Markdown 示例。
+        code = paragraph[opening.end():runs[closing].start()]
+        label = (before.endswith("[") and paragraph.startswith("]", runs[closing].end())
+                 and re.fullmatch(r"[/@]?[a-z0-9-]+", code))
+        pieces.extend((paragraph[cursor:opening.start()], code if label else " "))
         cursor = runs[closing].end()
         index = closing + 1
     pieces.append(paragraph[cursor:])
@@ -165,8 +169,40 @@ def check_link(rel_md: str, md_path: str, raw_target: str) -> None:
     check_l3_bare_root_link(rel_md, target)
 
 
+def skill_entries() -> dict[Path, str]:
+    entries = {}
+    for entry in (Path(agent) / "skills").glob("*/SKILL.md"):
+        try:
+            header = entry.read_text(encoding="utf-8").split("---", 2)
+        except (OSError, UnicodeError):
+            continue
+        name = None
+        if len(header) == 3 and not header[0].strip():
+            name = re.search(r"""^name:[ \t]*['"]?([a-z0-9-]+)['"]?[ \t]*$""", header[1], re.M)
+        entries[entry] = name[1] if name else entry.parent.name
+    return entries
+
+
+def check_skill_labels(source: Path, text: str, entries: dict[Path, str], errors: list[str]) -> None:
+    if not entries:
+        return
+    commands = set(entries.values()) | {entry.parent.name for entry in entries}
+    body, definitions = link_definitions(markdown_body(text))
+    for start, _, label, target in inline_links(body, definitions):
+        if start and body[start - 1] == "!":
+            continue
+        command = label.strip().removeprefix("/").removeprefix("@")
+        if command not in commands or is_external(target):
+            continue
+        path = Path(norm(str(source.parent / unquote(target.split("#", 1)[0]))))
+        actual = entries.get(path)
+        if actual and command != actual:
+            errors.append(f"{source}: 技能链接不匹配 [{label}] → {target}（目标技能 {actual}）")
+
+
 def scan_agent_markdown() -> None:
     global skipped_fixtures, checked_templates
+    entries = skill_entries()
     for dirpath, _, files in os.walk(agent):
         for name in files:
             if not name.endswith(".md"):
@@ -186,6 +222,7 @@ def scan_agent_markdown() -> None:
             outputs = template_outputs.get(rel_agent.replace(os.sep, "/"))
             if outputs:
                 checked_templates += 1
+            check_skill_labels(Path(path), text, entries, errs)
             for m in link_re.finditer(prose_only(text)):
                 if outputs:
                     for output in outputs:
@@ -509,6 +546,7 @@ class RootLayerCheck:
                 self.errors.append(f"{label} 锚点不存在")
 
     def run(self) -> int:
+        entries = skill_entries()
         for source in self.sources():
             if source.is_symlink():
                 self.excluded["软链 Markdown 源文件"] += 1
@@ -516,6 +554,7 @@ class RootLayerCheck:
             self.files += 1
             try:
                 content = source.read_text(encoding="utf-8")
+                check_skill_labels(source, content, entries, self.errors)
                 for target in markdown_links(content):
                     self.check(source, target)
             except (OSError, UnicodeError) as error:

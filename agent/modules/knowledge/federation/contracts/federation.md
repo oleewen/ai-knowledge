@@ -69,7 +69,7 @@
 
 `label` 缺省等于 `name`。parent/child 层别由所在库的 KNOWLEDGE_TYPE 与条目 `type` 决定，键上不写层前缀。parent 只允许治理规定的相邻上层，一库最多一个 parent。
 
-`docs-install` 重装保留已有清单；meta 的 repository 允许本地 Git 克隆来源，parent/child/dependency 仍要求远端 URL。现行清单为 `knowledge-links.yaml`；`knowledge-parent.yaml` 非现行契约，工具不读写。登记、换父与注销步骤见 [docs-link](../../../../skills/docs-build/SKILL.md)。
+`docs-install` 重装保留已有清单；meta 的 repository 允许本地 Git 克隆来源，parent/child/dependency 仍要求远端 URL。现行清单为 `knowledge-links.yaml`；`knowledge-parent.yaml` 非现行契约，工具不读写。登记、换父与注销步骤见 [docs-link](../../../../skills/docs-link/SKILL.md)。
 
 ### 消费定位
 
