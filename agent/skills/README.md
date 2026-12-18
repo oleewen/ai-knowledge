@@ -3,25 +3,26 @@
 > **定位**：本页是完整命令清单与 Skill 扁平目录树的唯一维护入口；技能路由（技能族、意图分流、协作协议）由 [routing.md](routing.md) 维护。目录保持扁平 `agent/skills/<skill-name>/`，平台发现依赖命令名。
 > **边界**：Skill 只负责参数、交互、授权与薄编排；正式模板与领域规则归 `agent/modules/` 各领域包；脚本不做领域实现副本。本页描述目标态，现有命令仍可按当前实现运行。
 
-## 26 个可发布技能（六类）
+## 34 个可发布技能（五族）
 
-| 类别 | 数量 | 技能 |
+| 命令族 | 数量 | 技能 |
 | --- | ---: | --- |
-| 分发 | 6 | `agent-install`、`agent-publish`、`skill-upgrade`、`docs-install`、`docs-upgrade`、`docs-publish` |
-| 文档写作 | 2 | `docs-agent`、`docs-simplify` |
-| 知识库联邦与检索导航 | 3 | `docs-link`、`docs-ontology`、`docs-indexing` |
-| 知识生产维护 | 7 | `docs-extract`、`docs-distill`、`docs-archive`、`docs-build`、`docs-merge`、`docs-revise`、`docs-tag` |
-| SDX 交付 | 8 | `sdx-domains`、`sdx-solution`、`sdx-analysis`、`sdx-feature`、`sdx-prd`、`sdx-architect`、`sdx-design`、`sdx-test` |
-| **合计** | **26** | |
+| Agent 环境与发行 | 5 | `agent-install`、`agent-upgrade`、`agent-repair`、`agent-remove`、`agent-publish` |
+| 知识库管理 | 5 | `kb-install`、`kb-upgrade`、`kb-reset`、`kb-publish`、`kb-link` |
+| 知识内容与导航 | 9 | `kn-agent`、`kn-index`、`kn-tag`、`kn-extract`、`kn-distill`、`kn-archive`、`kn-build`、`kn-ontology`、`kn-review` |
+| 通用文档 | 4 | `doc-merge`、`doc-revise`、`doc-simplify`、`doc-review` |
+| SDX 规约驱动交付 | 11 | `sdx-domain-division`、`sdx-solution`、`sdx-analysis`、`sdx-feature`、`sdx-prd`、`sdx-architecture`、`sdx-function-spec`、`sdx-design`、`sdx-test`、`sdx-decision`、`sdx-review` |
+| **合计** | **34** |  |
 
-> `agent-publish` 为规划新增：只负责本仓模块、技能与组合发行；不并入知识库发布（docs-publish）或第三方技能更新（skill-upgrade）。Decision、Validation 与 Bootstrap 通过公开能力复用，不另设独立技能。
+> 本页为 34 个目标技能包清单。现有 26 个命令目录仍按当前实现运行，切换到目标名时直接替换、不保留别名或兼容技能；`coverage.md` 式的旧入口去向仅用于迁移核对。`agent-upgrade` 合并本仓与第三方技能升级，`kb-link` 统一联邦关系，`sdx-decision` 与 `sdx-review` 分别承担决策管理与跨阶段只读审查；Validation 与 Bootstrap 通过公开能力复用，不另设独立技能。
 
-## 分发入口分工
+## 五族职责概述
 
-- `agent-install`：Agent 树安装、升级与修复；按包选择/预览/归属核对执行。
-- `agent-publish`：仅发布本仓已验收模块、技能与组合（精确锁/制品 SHA-256/Tag/验收范围）。
-- `skill-upgrade`：第三方技能追新（来源/链接/锁识别归属，补源与安装分别授权）。
-- `docs-install`：知识库初始化与配置；`docs-upgrade`：知识库升级；`docs-publish`：知识库发布。三者分别编排对应的领域/分发公开能力，授权范围与失败处理按对象区分。
+- **Agent 环境与发行**：安装、升级、修复、卸载与组合发行分别编排；`agent-upgrade` 按本仓与第三方来源分别计划、授权与恢复。
+- **知识库管理**：初始化、对齐发布点、分级重置、四层发布与联邦关系管理各自独立；完整重置须保护库身份与联邦关系并取得专项授权。
+- **知识内容与导航**：入口、索引、词表、提取、蒸馏、归档、构建、本体操作与只读事实审查按对象分工；文档地图与实体导航交替更新时互不覆盖。
+- **通用文档**：合入、修订、精简与只读表达审查分开；涉及业务事实、受管结构或专有契约时交所属领域。
+- **SDX 规约驱动交付**：领域划分、方案、分析、特性、PRD、架构、FUNCTION、详设、测试设计、决策管理与跨阶段审查各自独立；正式 ASD 必含至少一份 FUNCTION。
 
 ## 技能包最小结构与职责
 
@@ -46,7 +47,7 @@ agent/skills/<skill-name>/
 
 - Skill 通过公开能力消费模块契约；运行资源不得包含研发材料（`tests/`、`evals/`、`grader.md` 等按分发规则排除，除非显式声明研发资源）。
 - 每个可发布 Skill 声明直接依赖、必要能力与契约范围，独立发版；`manifest.yaml` 声明身份/版本/导出/分发范围。
-- 验收：清单与版本、依赖完整无环、公开资源可达、确定性编排回归与行为评测分离（未运行评测标 `NOT_RUN`）；跨技能交接走查 `docs-ontology`、`docs-link` 与六个分发技能；可点击链接仅指向现存文件（如 `routing.md`）。
+- 验收：清单与版本、依赖完整无环、公开资源可达、确定性编排回归与行为评测分离（未运行评测标 `NOT_RUN`）；跨技能交接走查 `kn-ontology`、`kb-link` 与分发族技能；可点击链接仅指向现存文件（如 `routing.md`）。
 
 ## 现有入口（当前仓库可点击）
 
