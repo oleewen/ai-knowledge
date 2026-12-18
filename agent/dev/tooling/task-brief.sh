@@ -8,7 +8,7 @@ fi
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 printf -v number '%02d' "$((10#$2))"
 shopt -s nullglob
-issues=("$root/.sdd/$1/issues/$number-"*.md)
+issues=("$root/.sdd/feature-$1/issues/$number-"*.md)
 if [[ ${#issues[@]} != 1 || ! -f "${issues[0]:-}" ]]; then
   printf '任务编号 %s 在 %s 中必须匹配一个任务文件，实际匹配 %s\n' "$number" "$1" "${#issues[@]}" >&2
   exit 1

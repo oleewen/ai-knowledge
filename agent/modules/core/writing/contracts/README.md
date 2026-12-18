@@ -11,4 +11,4 @@
 | [skills/skill-md.md](../../development/contracts/skills/skill-md.md) | `SKILL.md` 骨架 |
 | [documents/markdown.md](documents/markdown.md) | A/B/C 分类与 MD025 |
 | [documents/entry-files.md](documents/entry-files.md) | 三文件入口规约 |
-| [documents/session-path.md](../../collaboration/contracts/documents/session-path.md) | SDD 会话目录与引用隔离 |
+| [documents/sdd-convention.md](../../collaboration/contracts/documents/sdd-convention.md) | SDD 会话目录、任务约定与引用隔离 |

@@ -42,6 +42,45 @@ Agent = LLM + Harness。平台给模型与工具，**工程知识**须由团队�
 
 ---
 
+## 领域文档约定
+
+### 阅读顺序
+
+1. 通过仓库知识地图定位相关领域。
+2. 阅读公共术语表及相关领域文档。
+3. 查找适用范围内的 ADR 及决策台账。
+
+### 术语表
+
+复用 `agent/modules/knowledge/ontology/model/contracts/glossary.md`。
+
+规格、任务、设计及测试统一使用已定义的领域术语。
+发现术语缺口时记录待确认事项。
+
+### 架构决策记录
+
+按照决策作用域查阅以下目录。
+
+- `company/adr/`
+- `solution/adr/`
+- `system/adr/`
+- `application/adr/`
+
+先查阅 CONTEXT.md 决策台账，再读取相关 ADR 正文。
+
+### 冲突处理
+
+遵循已生效的架构决策。
+新方案与已有决策冲突时，明确指出冲突及重新评估的理由。
+禁止静默覆盖已确认的决策。
+
+### 文档缺失
+
+缺少可选领域材料时继续处理。
+涉及事实判断或决策依据时，明确标记未核实范围。
+
+---
+
 ## 从零选型
 
 **口诀**：有应用仓 → bootstrap + build；有多应用 → 系统 link + Git 更新 + distill；有多系统 → 解决方案层再 hop；仅有非结构化文档 → extract → archive → build。
@@ -103,7 +142,7 @@ curl -sL "https://raw.githubusercontent.com/oleewen/ai-knowledge/main/bootstrap.
 └── .docsconfig           # 当前 DOC_DIR=company · KNOWLEDGE_TYPE=meta
 ```
 
-四层的 overview 均位于 `knowledge/overview/`。会话材料统一位于工程根 `.sdd/`，目录外不得引用其中具体文件；路径约定见 [会话材料契约](agent/modules/core/collaboration/contracts/documents/session-path.md)。`.docsconfig` 已被 Git 跟踪；配置约定见 [INDEX-GUIDE.md §1.2](INDEX-GUIDE.md#12-元信息)。
+四层的 overview 均位于 `knowledge/overview/`。会话材料统一位于工程根 `.sdd/`，目录外不得引用其中具体文件；路径约定见 [SDD 会话约定](agent/modules/core/collaboration/contracts/documents/sdd-convention.md)。`.docsconfig` 已被 Git 跟踪；配置约定见 [INDEX-GUIDE.md §1.2](INDEX-GUIDE.md#12-元信息)。
 
 ---
 

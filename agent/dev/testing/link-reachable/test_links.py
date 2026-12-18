@@ -187,7 +187,7 @@ class LinkReachabilityTest(unittest.TestCase):
             self.assertIn(f"{name}-missing.md", result.stderr)
 
     def test_session_material_is_not_scanned_as_knowledge(self):
-        self.write("application/.sdd/" "feature/spec.md", "[draft](absent.md)\n")
+        self.write("application/.sdd/" "feature-sample/spec.md", "[draft](absent.md)\n")
         self.write("application/.superpowers/" "specs/note.md", "[draft](absent.md)\n")
         result = self.check("--scope", "root-layers")
         self.assertEqual(result.returncode, 0, result.stderr)

@@ -13,12 +13,12 @@ run_scan_fixture
 assert_contains '.config/notes.md:' "$SCAN_TMP/stderr"
 pass '内部互引豁免，隐藏和忽略的外部正文仍检查'
 
-mkdir -p "$SCAN_REPO/.sdd/""topic"
-printf '%s/%s\n' .sdd topic/spec.md > "$SCAN_REPO/.sdd/""topic/plan.md"
-printf '%s\n' '.sdd/<feature>/spec.md' > "$SCAN_REPO/.config/notes.md"
+mkdir -p "$SCAN_REPO/.sdd/""feature-topic"
+printf '%s/%s\n' .sdd feature-topic/spec.md > "$SCAN_REPO/.sdd/""feature-topic/plan.md"
+printf '%s\n' '.sdd/feature-<feature>/spec.md' > "$SCAN_REPO/.config/notes.md"
 run_scan_fixture
 [[ "$SCAN_STATUS" -eq 0 ]] || fail 'SDD 内部链接及目录模板应允许'
-printf '%s/%s\n' .sdd topic/spec.md > "$SCAN_REPO/.config/notes.md"
+printf '%s/%s\n' .sdd feature-topic/spec.md > "$SCAN_REPO/.config/notes.md"
 run_scan_fixture
 [[ "$SCAN_STATUS" -eq 1 ]] || fail 'SDD 外部具体文件引用必须阻断'
 assert_contains '.config/notes.md:' "$SCAN_TMP/stderr"

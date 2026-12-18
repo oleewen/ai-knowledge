@@ -49,7 +49,7 @@
 
 - **禁止**：会话目录外不得引用 `.sdd/`、`.superpowers/` 或历史 `superpowers/` 下的任何具体文件。
 - **验收**：`bash agent/dev/tooling/tools/forbidden-ref-outer.sh`。
-- **细则**：[modules/core/collaboration/contracts/documents/session-path.md](../../collaboration/contracts/documents/session-path.md)。
+- **细则**：[modules/core/collaboration/contracts/documents/sdd-convention.md](../../collaboration/contracts/documents/sdd-convention.md)。
 
 ### 5) 文档分类矩阵（`title` / `H1` / `MD025`）
 

@@ -34,8 +34,8 @@
 
 ### Issue tracker
 
-Superpowers、OpenSpec、Spec Kit 及其他 SDD 框架统一按功能使用 `.sdd/<feature>/`，读写前先查[任务跟踪约定](docs/agents/issue-tracker.md)。
+Superpowers、OpenSpec、Spec Kit 及其他 SDD 框架统一按功能使用 `.sdd/feature-<feature>/`，读写前先查 [SDD 会话约定](agent/modules/core/collaboration/contracts/documents/sdd-convention.md)。
 
 ### Domain docs
 
-复用知识库术语表与四层 ADR 治理体系。详见 [领域文档约定](docs/agents/domain.md)。
+复用知识库术语表与四层 ADR 治理体系。详见 [领域文档约定](README.md#领域文档约定)。
