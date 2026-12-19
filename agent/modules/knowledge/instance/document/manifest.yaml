@@ -1,0 +1,17 @@
+schema_version: 1
+kind: module
+name: knowledge/instance/document
+version: "2026.12.19.1"
+contract_version: "1.0"
+dependencies:
+  knowledge/ontology/model: ">=2026.12.19.1,<2027.01.01.1"
+  knowledge/instance/identity: ">=2026.12.19.1,<2027.01.01.1"
+  core/foundation/common/filesystem: ">=2026.12.19.2,<2027.01.01.1"
+  core/foundation/common/markdown: ">=2026.12.19.1,<2027.01.01.1"
+exports:
+  api: __init__.py
+  markdown: markdown.py
+  identity_paths: identity_paths.py
+distribution:
+  include: [manifest.yaml, __init__.py, markdown.py, identity_paths.py]
+  dev: [tests]
