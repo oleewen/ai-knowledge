@@ -5,8 +5,17 @@ version: "2026.12.19.1"
 contract_version: "1.0"
 dependencies:
   knowledge/ontology/model: ">=2026.12.19.1,<2027.01.01.1"
+  knowledge/instance/identity: ">=2026.12.19.1,<2027.01.01.1"
+  knowledge/instance/document: ">=2026.12.19.1,<2027.01.01.1"
 exports:
   operations: operations/__init__.py
+  manifest: manifest/__init__.py
+  links: links.py
 distribution:
-  include: [manifest.yaml, operations/, src/operations.py]
+  include:
+    - manifest.yaml
+    - operations/
+    - manifest/
+    - links.py
+    - src/operations.py
   dev: [tests]
