@@ -3,6 +3,10 @@
 > **定位**：Foundation `common/` 通用基础独立发布包：Git 仓库探测、提交/分支/状态/远端/身份等基础操作封装。
 > **边界**：依赖 Runtime（调用外部 git 进程）；为 Federation/Indexing/Distribution 提供只读或受控操作；审批/授权归 Engineering/Collaboration。完整依赖矩阵见 [foundation/README.md](../../README.md)。
 
+## 当前入口
+
+[清单](manifest.yaml) 导出 [Python 接口](__init__.py)。`inspect(repository)` 返回仓库根、分支、提交、首选远端和原始 NUL 分隔状态。禁用可选锁和交互。`remote.sh` 保留无 Git 命令时的本地配置读取。
+
 ## 文件级目标目录树
 
 ```text

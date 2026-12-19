@@ -104,6 +104,13 @@ io_should_overwrite() {
   esac
 }
 
+# BEGIN generated: filesystem/copy.sh
+io_copy_bytes() {
+  local src="${1:?}" dst="${2:?}"
+  mkdir -p "$(dirname "$dst")" && cp "$src" "$dst"
+}
+# END generated: filesystem/copy.sh
+
 io_copy_file() {
   local src="$1" dst="$2"
   if dry_run_enabled; then
@@ -119,6 +126,5 @@ io_copy_file() {
       "$IO_BACKUP_FN" "$dst"
     fi
   fi
-  ensure_dir "$(dirname "$dst")"
-  cp "$src" "$dst"
+  io_copy_bytes "$src" "$dst"
 }

@@ -10,24 +10,8 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
-import re
 
 import yaml
-
-
-RE_FENCE = re.compile(rb"^ {0,3}(`{3,}|~{3,})([^\r\n]*)\r?\n?$")
-RE_QUOTE_PREFIX = re.compile(rb"^ {0,3}>[ \t]?")
-RE_LIST_PREFIX = re.compile(rb"^( {0,3}(?:[-+*]|[0-9]{1,9}[.)]))( +|(?=\r?\n?$))")
-RE_PARAGRAPH_BREAK = re.compile(
-    rb"^ {0,3}(?:#{1,6}(?:[ \t]|$)|(?:=+|-+)[ \t]*$|"
-    rb"(?:\*[ \t]*){3,}$|(?:_[ \t]*){3,}$|(?:-[ \t]*){3,}$|"
-    rb"<(?:!--|\?|![A-Z]|!\[CDATA\[)|"
-    rb"</?(?:address|article|aside|base|basefont|blockquote|body|caption|center|col|colgroup|"
-    rb"dd|details|dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|form|frame|frameset|"
-    rb"h[1-6]|head|header|hr|html|iframe|legend|li|link|main|menu|menuitem|nav|noframes|ol|"
-    rb"optgroup|option|p|param|pre|script|search|section|style|summary|table|tbody|td|textarea|"
-    rb"tfoot|th|thead|title|tr|track|ul)(?:[ \t/>]|$))", re.IGNORECASE,
-)
 
 
 class ExportResolveError(ValueError):
@@ -103,120 +87,12 @@ def _load_manifest(path: Path) -> dict:
     return data
 
 
-def is_paragraph_line(line: bytes) -> bool:
-    """Identify text that can lazily continue a list or blockquote paragraph."""
-    line = line.rstrip(b"\r\n")
-    if not line.strip() or RE_PARAGRAPH_BREAK.match(line) or RE_QUOTE_PREFIX.match(line):
-        return False
-    if match := RE_FENCE.match(line):
-        ticks, remainder = match.groups()
-        if ticks[:1] != b"`" or b"`" not in remainder:
-            return False
-    if match := RE_LIST_PREFIX.match(line):
-        marker = match.group(1).lstrip()
-        # Only nonempty bullets and ordered items starting at 1 interrupt paragraphs.
-        if line[match.end():].strip() and (len(marker) == 1 or marker in (b"1.", b"1)")):
-            return False
-    return True
+def body_regions(content: bytes):
+    """旧路径调用者继续使用同一份 Markdown 解析实现。"""
+    from importlib.util import module_from_spec, spec_from_file_location
 
-
-def body_regions(content: bytes) -> tuple[list[tuple[int, int]], bool]:
-    """Locate body bytes outside metadata and code; report safe EOF appends."""
-    offset = 0
-    section_start = 0
-    fence = None
-    # Zero denotes a blockquote; positive widths are list continuation indents.
-    containers: list[int] = []
-    paragraph_open = False
-    indented_code = False
-    in_frontmatter = False
-    regions = []
-    for line_number, line in enumerate(content.splitlines(keepends=True)):
-        if line_number == 0 and line.removeprefix(b"\xef\xbb\xbf").strip() == b"---":
-            in_frontmatter = True
-            offset += len(line)
-            continue
-        if in_frontmatter:
-            offset += len(line)
-            if line.rstrip(b" \t\r\n") in (b"---", b"..."):
-                in_frontmatter = False
-                section_start = offset
-            continue
-
-        line_size = len(line)
-        line = line.expandtabs(4)
-        continued = []
-        for width in containers:
-            if width == 0:
-                prefix = RE_QUOTE_PREFIX.match(line)
-                if prefix is None:
-                    break
-                line = line[prefix.end():]
-            elif line.strip():
-                if not line.startswith(b" " * width):
-                    break
-                line = line[width:]
-            continued.append(width)
-        # A sibling item may start at any number, unlike a new list interrupting
-        # an ordinary paragraph. It starts its own paragraph/code state.
-        sibling_item = (len(continued) < len(containers)
-                        and containers[len(continued)] > 0
-                        and RE_LIST_PREFIX.match(line) is not None)
-        if sibling_item:
-            paragraph_open = False
-        lazy = (fence is None and paragraph_open and len(continued) < len(containers)
-                and is_paragraph_line(line))
-        if lazy:
-            continued = containers
-        # Leaving any enclosing item or quote also ends its fenced example.
-        if fence is not None and len(continued) < len(containers):
-            fence = None
-            section_start = offset
-        containers = continued
-        if fence is None and not lazy:
-            while True:
-                if prefix := RE_QUOTE_PREFIX.match(line):
-                    containers.append(0)
-                    line = line[prefix.end():]
-                    paragraph_open = False
-                elif prefix := RE_LIST_PREFIX.match(line):
-                    if paragraph_open and is_paragraph_line(line):
-                        break
-                    marker, padding = prefix.groups()
-                    # Five or more spaces leave indented content after one separator.
-                    width = len(marker) + (len(padding) if 1 <= len(padding) <= 4 else 1)
-                    containers.append(width)
-                    line = line[width:]
-                    paragraph_open = False
-                else:
-                    break
-        # Indented code cannot interrupt a paragraph. Container indentation has
-        # already been removed, so list continuation text remains body content.
-        if fence is None:
-            if (line.startswith(b"    ") and not paragraph_open
-                    or indented_code and not line.strip()):
-                regions.append((section_start, offset))
-                section_start = offset + line_size
-                indented_code = True
-                paragraph_open = False
-                offset += line_size
-                continue
-            indented_code = False
-        match = RE_FENCE.match(line)
-        if match:
-            ticks, remainder = match.groups()
-            if fence is None:
-                if ticks[:1] != b"`" or b"`" not in remainder:
-                    regions.append((section_start, offset))
-                    fence = ticks
-            elif (ticks[:1] == fence[:1]
-                  and len(ticks) >= len(fence) and not remainder.strip()):
-                fence = None
-                section_start = offset + line_size
-        paragraph_open = (fence is None and is_paragraph_line(line)
-                          and (paragraph_open or not line.startswith(b"    ")))
-        offset += line_size
-    safe_append = fence is None and not in_frontmatter
-    if safe_append:
-        regions.append((section_start, len(content)))
-    return regions, safe_append
+    path = Path(__file__).resolve().parents[1] / "common/markdown/__init__.py"
+    spec = spec_from_file_location("foundation_markdown", path)
+    module = module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.body_regions(content)

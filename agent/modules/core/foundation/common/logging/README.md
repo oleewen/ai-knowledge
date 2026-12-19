@@ -3,6 +3,10 @@
 > **定位**：Foundation `common/` 通用基础独立发布包：日志级别与输出流、统一诊断格式与脱敏约定。
 > **边界**：被各包/CLI 复用；不负责报告渲染（归 Validation Reporting）；不泄露路径/凭证/正文。完整依赖矩阵见 [foundation/README.md](../../README.md)。
 
+## 当前入口
+
+[清单](manifest.yaml) 导出 [Python 接口](__init__.py)。`emit(level, message, fields=..., stream=...)` 默认向标准错误写入 JSON 行，遮盖常见敏感字段。调用方仍须限制输入。`logging.sh` 供现有文本日志调用。
+
 ## 文件级目标目录树
 
 ```text

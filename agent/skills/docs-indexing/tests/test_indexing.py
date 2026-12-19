@@ -19,7 +19,7 @@ if not Path(BASH).exists():
     BASH = shutil.which("bash") or "bash"
 SCRIPT = SKILL / "scripts/indexing.sh"
 ANCHOR = SKILL / "scripts/indexing_log.py"
-FOUNDATION_RESOURCES = AGENT_HOME / "modules/core/foundation/src/resources.py"
+FOUNDATION_MARKDOWN = AGENT_HOME / "modules/core/foundation/common/markdown/__init__.py"
 TEST_COPY_IGNORE = shutil.ignore_patterns(
     "__pycache__", "*.pyc", "*.pyo", ".pytest_cache", ".hypothesis"
 )
@@ -63,9 +63,9 @@ class IndexingTest(unittest.TestCase):
         )
 
     def install_foundation(self, installed_root: Path) -> None:
-        target = installed_root / "modules/core/foundation/src/resources.py"
+        target = installed_root / "modules/core/foundation/common/markdown/__init__.py"
         target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(FOUNDATION_RESOURCES, target)
+        shutil.copy2(FOUNDATION_MARKDOWN, target)
 
     def scan(self, *args, cwd=None, script=SCRIPT):
         return subprocess.run(

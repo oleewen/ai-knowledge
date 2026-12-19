@@ -20,7 +20,7 @@ def _load_body_regions():
     """向上查找 foundation 实现，不按固定父目录层数拼包路径。"""
     start = Path(__file__).resolve().parent
     for directory in (start, *start.parents):
-        candidate = directory / "modules" / "core" / "foundation" / "src" / "resources.py"
+        candidate = directory / "modules" / "core" / "foundation" / "common" / "markdown" / "__init__.py"
         if not candidate.is_file():
             continue
         spec = importlib.util.spec_from_file_location(

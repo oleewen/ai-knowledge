@@ -3,6 +3,10 @@
 > **定位**：Foundation `common/` 通用基础独立发布包：Markdown 正文区域、章节标题与边界、有效正文/围栏代码/列表/链接等语法解析；只做语法层，不做领域语义、事实或归档判断。
 > **边界**：向 Writing、Document、Indexing、Blocks 提供公开解析能力；可脱离 Agent 使用；保持原文偏移可回写。完整依赖矩阵见 [foundation/README.md](../../README.md)。
 
+## 当前入口
+
+[清单](manifest.yaml) 导出 [Python 接口](__init__.py)。`body_regions` 保留原有返回格式。`parse_markdown` 按原始字节返回 ATX 标题和章节范围、正文区间、排除区、结束位置安全性和未闭合诊断。未处理完整 Markdown 方言，局部语法结果不代表文档语义验收。
+
 ## 文件级目标目录树
 
 ```text

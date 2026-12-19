@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # lib/bash.sh — Bash 版本守卫与跨平台运行时探测；供脚本或共享库最早加载。
 
+# BEGIN generated: runtime/bash.sh
 if [[ -n "${_LIB_BASH_GUARD_LOADED:-}" ]]; then
   return 0 2>/dev/null || exit 0
 fi
@@ -95,3 +96,4 @@ require_real_symlink_support() {
 }
 
 require_bash5
+# END generated: runtime/bash.sh

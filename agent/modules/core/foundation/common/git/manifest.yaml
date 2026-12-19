@@ -1,0 +1,13 @@
+schema_version: 1
+kind: module
+name: core/foundation/common/git
+version: "2026.12.19.1"
+contract_version: "1.0"
+dependencies:
+  core/foundation/common/runtime: ">=2026.12.19.1,<2027.01.01.1"
+exports:
+  api: __init__.py
+  remote: remote.sh
+distribution:
+  include: [manifest.yaml, __init__.py, remote.sh]
+  dev: [tests]

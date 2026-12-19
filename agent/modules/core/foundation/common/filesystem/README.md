@@ -3,6 +3,10 @@
 > **定位**：Foundation `common/` 通用基础独立发布包：路径、文件摘要、备份、原子替换与本机文件锁。
 > **边界**：可脱离 Agent 工作区使用；为 Federation、Indexing、Document 提供公开文件操作；不解析联邦清单、不反向依赖 Agent 基础或 Federation。完整依赖矩阵见 [foundation/README.md](../../README.md)。
 
+## 当前入口
+
+[清单](manifest.yaml) 导出 [Python 接口](__init__.py)。`snapshot(root, relative)` 返回修改时间与摘要。`replace(root, relative, expected, content)` 锁定父目录并复核后替换。`backup` 仅创建新备份。目录锁要求 POSIX flock 和协作写入者，其他平台拒绝更新。`shell.sh` 提供路径、备份定位和底层复制，不负责批准覆盖。
+
 ## 文件级目标目录树
 
 ```text

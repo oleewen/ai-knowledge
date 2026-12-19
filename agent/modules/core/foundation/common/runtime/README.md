@@ -3,6 +3,10 @@
 > **定位**：Foundation `common/` 通用基础独立发布包：环境探测、跨平台运行时选择（Bash 5+、Python 3.10+ 等）与进程调用适配。
 > **边界**：被 Git 与上层复用；只读探测，不改全局环境；不依赖 Agent 基础或 Federation。完整依赖矩阵见 [foundation/README.md](../../README.md)。
 
+## 当前入口
+
+[清单](manifest.yaml) 导出 [Python 接口](__init__.py)。`select` 按最低版本选择 Bash 5 或 Python 3.10，`run` 使用参数数组，关闭标准输入并捕获输出和退出码。`bash.sh` 提供已有 Bash 启动探针。
+
 ## 文件级目标目录树
 
 ```text

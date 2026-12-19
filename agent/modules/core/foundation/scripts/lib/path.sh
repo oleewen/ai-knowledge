@@ -7,6 +7,7 @@
 # shellcheck source=bash.sh
 source "${BASH_SOURCE[0]%/*}/bash.sh"
 
+# BEGIN generated: filesystem/path.sh
 expand_tilde() {
   local p="${1:-}"
   if [[ "$p" == '~' ]]; then
@@ -162,3 +163,4 @@ symlink_points_to() {
   actual="$(readlink "$link" 2>/dev/null || true)"
   [[ -n "$actual" && "$actual" == "$expect" ]]
 }
+# END generated: filesystem/path.sh

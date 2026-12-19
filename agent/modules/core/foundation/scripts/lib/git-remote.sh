@@ -4,6 +4,7 @@
 # 依赖：无（仅读 .git/config）
 #
 
+# BEGIN generated: git/remote.sh
 if [[ -n "${_LIB_GIT_REMOTE_LOADED:-}" ]]; then
   return 0 2>/dev/null || exit 0
 fi
@@ -74,7 +75,7 @@ git_remote_url_prefer_origin() {
   [[ -n "$url" ]] || return 1
   printf '%s\n' "$url"
 }
-
+# END generated: git/remote.sh
 # 兼容旧名（knowledge-links / docs-link / docs-install）
 knowledge_link_git_remote_url_prefer_origin() {
   git_remote_url_prefer_origin "$@"

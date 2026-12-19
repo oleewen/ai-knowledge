@@ -13,6 +13,7 @@ _backup_info() {
   fi
 }
 
+# BEGIN generated: filesystem/backup.sh
 # 保留链接末段本身；目录链接和失效链接均不能跟随实体。
 _backup_path_abs() {
   local existing="${1:?}"
@@ -36,7 +37,7 @@ backup_rel_under_root() {
     printf '%s' "${existing#/}"
   fi
 }
-
+# END generated: filesystem/backup.sh
 docs_backup_path_to_init() {
   local repo_root="${1:?}" existing="${2:?}" stamp="${3:-}" dry_run="${4:-0}"
   local backup_root rel backup_target

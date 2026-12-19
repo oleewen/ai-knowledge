@@ -1,0 +1,12 @@
+schema_version: 1
+kind: module
+name: core/foundation/common/logging
+version: "2026.12.19.1"
+contract_version: "1.0"
+dependencies: {}
+exports:
+  api: __init__.py
+  logging: logging.sh
+distribution:
+  include: [manifest.yaml, __init__.py, logging.sh]
+  dev: [tests]

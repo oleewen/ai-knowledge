@@ -1,0 +1,15 @@
+schema_version: 1
+kind: module
+name: core/foundation/common/filesystem
+version: "2026.12.19.1"
+contract_version: "1.0"
+dependencies: {}
+exports:
+  api: __init__.py
+  path: path.sh
+  backup: backup.sh
+  copy: copy.sh
+  shell: shell.sh
+distribution:
+  include: [manifest.yaml, __init__.py, path.sh, backup.sh, copy.sh, shell.sh]
+  dev: [tests]
