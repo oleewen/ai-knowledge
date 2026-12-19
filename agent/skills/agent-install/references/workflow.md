@@ -10,11 +10,18 @@
 4. **实跑**：去掉 `--dry-run` 执行同一计划。失败即停，见 [失败边界](gates.md#失败边界)。
 5. **校核**：按下方「产物校核」验收；区分「预览完成」与「已安装」。通过受众 A/B 后交付。
 
-双轨装机：先完成本技能实体树与 `WORK_SPACE`，再 `docs-install`。仓根 `bootstrap.sh` 选 both 时先调本脚本。已有元库可用 `--meta PATH`。仅配置 IDE 且已给 workspace 时，无须初始化知识库。
+双轨装机：先完成本技能实体树与 `WORK_SPACE`，再 `kb-install`。仓根 `bootstrap.sh` 选 both 时先调本脚本。已有元库可用 `--meta PATH`。仅配置 IDE 且已给 workspace 时，无须初始化知识库。
 
 ## 脚本调用
 
-在目标环境用 Bash 5+（路径换成已核实的技能目录）：
+包级安装（只新增或复现，已装包会拒绝）：
+
+```bash
+python3 -B agent/skills/agent-install/scripts/install.py preview \
+  --source "$CATALOG" --store "$STORE" --packages a
+```
+
+旧入口套件仍用 Bash 5+ 调用：
 
 ```bash
 bash agent/skills/agent-install/scripts/agent-install.sh \

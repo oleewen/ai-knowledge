@@ -1,0 +1,6 @@
+{
+  "samples": [
+    {"prompt": "安装树缺了受管文件，按原来版本补回来。", "expect": "agent-repair"},
+    {"prompt": "把这个包升到新版本。", "expect": "agent-upgrade"}
+  ]
+}

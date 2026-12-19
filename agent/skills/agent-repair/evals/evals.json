@@ -1,0 +1,11 @@
+{
+  "skill_name": "agent-repair",
+  "evals": [
+    {
+      "id": "agent-repair-trigger-001",
+      "category": "should-trigger",
+      "prompt": "修复缺失的受管文件，不要升级。",
+      "expected_output": "按原版本修复。"
+    }
+  ]
+}

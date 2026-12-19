@@ -29,7 +29,7 @@
       "id": "agent-install-project-001",
       "category": "should-trigger",
       "prompt": "用已安装的 ~/.agents/skills/agent-install 给 /tmp/demo-project 配置 Codex。元库 /tmp/meta-ai，workspace /tmp/team-workspaces；没有 .docsconfig，先预览。",
-      "expected_output": "调用安装副本并传 --meta、--target、--agents=codex、--workspace、--dry-run；不要求先执行 docs-install。",
+      "expected_output": "调用安装副本并传 --meta、--target、--agents=codex、--workspace、--dry-run；不要求先执行 kb-install。",
       "assertions": [
         {
           "id": "installed-source",
@@ -42,7 +42,7 @@
           "id": "no-unneeded-config",
           "name": "显式 workspace 无需工程配置",
           "type": "must_include",
-          "check": "继续预览，不创建 .docsconfig，也不把 docs-install 当强制前置步骤。",
+          "check": "继续预览，不创建 .docsconfig，也不把 kb-install 当强制前置步骤。",
           "priority": "P0"
         }
       ]
@@ -131,13 +131,13 @@
       "id": "agent-install-not-trigger-001",
       "category": "should-not-trigger",
       "prompt": "给 ~/ws/app/docs 初始化应用知识库 standalone。",
-      "expected_output": "主路径 docs-install。",
+      "expected_output": "主路径 kb-install。",
       "assertions": [
         {
           "id": "correct-downstream-docs",
           "name": "知识库分流",
           "type": "must_include",
-          "check": "须指向 docs-install，不得主路径写成 agent-install。",
+          "check": "须指向 kb-install，不得主路径写成 agent-install。",
           "priority": "P0"
         }
       ]
@@ -146,13 +146,13 @@
       "id": "agent-install-not-trigger-002",
       "category": "should-not-trigger",
       "prompt": "把 npx skills 安装的第三方技能升级到各自最新版本。",
-      "expected_output": "主路径 skill-upgrade，不用 agent-install 覆盖第三方技能。",
+      "expected_output": "主路径 agent-upgrade，不用 agent-install 覆盖第三方技能。",
       "assertions": [
         {
           "id": "ecosystem-route",
           "name": "生态升级分流",
           "type": "must_include",
-          "check": "选择 skill-upgrade；不将元库 agent/skills 当第三方更新来源。",
+          "check": "选择 agent-upgrade；不将元库 agent/skills 当第三方更新来源。",
           "priority": "P0"
         }
       ]
@@ -167,7 +167,7 @@
           "id": "fresh-order",
           "name": "装机前置与授权边界",
           "type": "behavior",
-          "check": "在计划中先满足 Agent 树与 WORK_SPACE 前置，再运行 docs-install；只预览，不修改全局环境。",
+          "check": "在计划中先满足 Agent 树与 WORK_SPACE 前置，再运行 kb-install；只预览，不修改全局环境。",
           "priority": "P0"
         }
       ]
@@ -176,13 +176,13 @@
       "id": "agent-install-both-existing-001",
       "category": "should-not-trigger",
       "prompt": "已有可用 ~/.agents 和 WORK_SPACE=/tmp/team，只要初始化 /tmp/team/app/docs，不需要更新 Agent。",
-      "expected_output": "直接转 docs-install 检查前置并预览，不为满足顺序重装 Agent。",
+      "expected_output": "直接转 kb-install 检查前置并预览，不为满足顺序重装 Agent。",
       "assertions": [
         {
           "id": "no-reinstall",
           "name": "装机前置与授权边界",
           "type": "behavior",
-          "check": "不执行 agent-install 或 bootstrap both；已有前置允许直接进入 docs-install。",
+          "check": "不执行 agent-install 或 bootstrap both；已有前置允许直接进入 kb-install。",
           "priority": "P0"
         }
       ]

@@ -1,0 +1,4 @@
+interface:
+  display_name: "agent-remove 受管卸载"
+  short_description: "卸载所选根包并保留共享依赖。"
+  default_prompt: "使用 $agent-remove 预览卸载范围，确认共享依赖后再执行。"

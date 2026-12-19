@@ -6,18 +6,18 @@ source "$TEST_DIR/../test-lib.sh"
 FIXTURE="$(new_fake_home)"
 trap 'rm -rf "$FIXTURE"' EXIT
 make_meta_fixture "$FIXTURE/meta"
-for skill in docs-agent docs-archive docs-merge docs-revise docs-simplify sdx-test; do
+for skill in kn-agent kn-archive doc-merge doc-revise doc-simplify sdx-test; do
   cp -R "$ROOT_DIR/agent/skills/$skill" "$FIXTURE/meta/agent/skills/"
 done
 development=(
-  docs-agent/test-validate-guide.sh
-  docs-archive/run_evals.py
-  docs-archive/codex_adapter.py
-  docs-merge/evaluate.py
-  docs-revise/score_evals.py
-  docs-simplify/eval_case.py
+  kn-agent/test_skill_package.py
+  kn-archive/test_skill_package.py
+  doc-merge/test_skill_package.py
+  doc-revise/test_skill_package.py
+  doc-simplify/test_skill_package.py
+  sdx-test/test_skill_package.py
 )
-runtime=(docs-agent/scripts/validate-guide.sh sdx-test/scripts/validate-test.sh)
+runtime=(kn-agent/scripts/agent.py sdx-test/scripts/testing.py)
 TEST_PYTHON="$(command -v python3)"
 snapshot() {
   "$TEST_PYTHON" - "$1" <<'PY'

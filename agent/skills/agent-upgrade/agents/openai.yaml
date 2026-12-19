@@ -1,0 +1,4 @@
+interface:
+  display_name: "agent-upgrade 分源升级"
+  short_description: "分别预览本仓组件与第三方技能升级，确认后按来源执行。"
+  default_prompt: "使用 $agent-upgrade 按来源预览升级计划，确认后再执行。"

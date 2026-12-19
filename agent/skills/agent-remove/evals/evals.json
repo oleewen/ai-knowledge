@@ -1,0 +1,11 @@
+{
+  "skill_name": "agent-remove",
+  "evals": [
+    {
+      "id": "agent-remove-trigger-001",
+      "category": "should-trigger",
+      "prompt": "卸载这个根包，先预览共享依赖。",
+      "expected_output": "预览卸载范围并保留共享依赖。"
+    }
+  ]
+}

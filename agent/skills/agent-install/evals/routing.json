@@ -1,0 +1,9 @@
+{
+  "samples": [
+    {"prompt": "把元库 Agent 包装进这个空环境，先预览。", "expect": "agent-install"},
+    {"prompt": "按这份锁复现已发布组合。", "expect": "agent-install"},
+    {"prompt": "把已安装的本仓包升到新版本。", "expect": "agent-upgrade"},
+    {"prompt": "安装树缺了几个受管文件，按原版本补回。", "expect": "agent-repair"},
+    {"prompt": "卸载这个根包，但别动还在用的共享依赖。", "expect": "agent-remove"}
+  ]
+}

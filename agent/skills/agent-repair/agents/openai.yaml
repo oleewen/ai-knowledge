@@ -1,0 +1,4 @@
+interface:
+  display_name: "agent-repair 基线修复"
+  short_description: "按原版本修复受管缺失文件，不借修复升级。"
+  default_prompt: "使用 $agent-repair 预览修复计划，确认后恢复原基线。"

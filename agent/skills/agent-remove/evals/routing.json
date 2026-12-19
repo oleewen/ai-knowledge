@@ -1,0 +1,6 @@
+{
+  "samples": [
+    {"prompt": "卸载这个根包，共享依赖留给其他组件。", "expect": "agent-remove"},
+    {"prompt": "缺文件了，先修回来。", "expect": "agent-repair"}
+  ]
+}

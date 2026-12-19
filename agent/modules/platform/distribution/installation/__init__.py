@@ -131,45 +131,62 @@ def artifact_digest(source_root: Path, manifest_digest: str, name: str) -> str:
     return digest.hexdigest()
 
 
-def build_install_plan(source_root: str | Path, requested: list[str], *, target: str = "") -> dict:
-    """生成预览计划。每个包固定版本、来源、目标路径、清单摘要与制品摘要。"""
-    root = Path(source_root)
+def build_install_plan(
+    source_root: str | Path, requested: list[str], *, target: str = "",
+    pins: Mapping[str, str] | None = None, canonical: bool = False,
+) -> dict:
+    """Resolve exact candidate files and plan their versioned activation."""
+    root = Path(source_root).resolve()
     if not requested:
         raise InstallPlanError("缺少包选择")
     try:
-        order = _resolution.resolve_packages(list(requested), root)
-        selected = _resolution.resolved_packages(list(requested), root)
+        candidates = _resolution.load_tree(root)
+        parsed_pins = {name: _resolution.parse_version(version) for name, version in (pins or {}).items()}
+        lock = _resolution.load_lock(root / "manifest.lock")
+        request = {"roots": requested, "lock": lock}
+        selected = _resolution.resolved_packages(request, candidates, parsed_pins)
     except PackageResolveError as exc:
-        raise InstallPlanError(f"依赖未解决: {exc.chain}") from exc
+        raise InstallPlanError(f"依赖未解决: {exc.chain or exc}") from exc
     except ValueError as exc:
         raise InstallPlanError(str(exc)) from exc
-    records: list[dict[str, Any]] = []
-    root_path = root.resolve()
+    by_digest = {item["digest"]: item for item in candidates}
+    records = []
     for item in selected:
-        name = str(item["name"])
-        record = package_record(root, name)
-        source = Path(record["source"])
+        name = item["name"]
+        candidate = by_digest[item["digest"]]
+        source = Path(candidate["manifest"]).parent.resolve()
         try:
-            source.relative_to(root_path)
+            relative = source.relative_to(root)
         except ValueError as exc:
             raise InstallPlanError(f"包来源越界: {name}") from exc
-        rel = source.relative_to(root_path).as_posix()
-        if rel == ".":
-            rel = ""
-        target_path = f"{target.rstrip('/')}/{rel}" if target else rel
-        record["target"] = target_path
-        record["store_path"] = rel
-        record["manifest_digest"] = item["digest"]
-        record["artifact_digest"] = artifact_digest(root, str(item["digest"]), name)
-        records.append(record)
-    return {
-        "version": 1,
-        "requested": list(requested),
-        "target": target,
-        "source_root": str(root_path),
-        "order": order,
-        "packages": records,
+        if canonical:
+            parts = name.split("/")
+            if any(not part or part in {".", ".."} or not all(
+                    char.isalnum() or char in "-_." for char in part) for part in parts):
+                raise InstallPlanError(f"包名不能映射到运行目录: {name}")
+            relative = Path(item["kind"] + "s", *parts)
+        elif not relative.parts:
+            raise InstallPlanError("目录根不能同时作为包安装目标")
+        rel = relative.as_posix()
+        records.append({
+            "kind": item["kind"],
+            "name": name,
+            "version": str(candidate["version"]),
+            "source": str(source),
+            "target": f"{target.rstrip('/')}/{rel}" if target else rel,
+            "store_path": rel,
+            "manifest_digest": item["digest"],
+            "artifact_digest": artifact_digest_of_dir(source, item["digest"]),
+        })
+    plan = {
+        "version": 1, "requested": list(requested), "target": target,
+        "source_root": str(root), "order": [item["name"] for item in selected], "packages": records,
     }
+    if pins:
+        plan["pins"] = dict(pins)
+    if canonical:
+        plan["canonical"] = True
+    return plan
 
 
 def serialize_plan(plan: Mapping[str, Any]) -> str:
@@ -186,14 +203,15 @@ def load_plan(path: str | Path) -> dict:
 def validate_plan_source(plan: Mapping[str, Any], source_root: str | Path) -> None:
     """执行前重新计算并核对预览计划中的清单和制品摘要。"""
     root = Path(source_root)
-    current = build_install_plan(root, list(plan.get("requested") or []), target=str(plan.get("target") or ""))
+    current = build_install_plan(root, list(plan.get("requested") or []), target=str(plan.get("target") or ""),
+                                 pins=plan.get("pins"), canonical=plan.get("canonical", False))
     old_packages = {str(p["name"]): p for p in plan.get("packages") or []}
     current_packages = {str(p["name"]): p for p in current["packages"]}
     if set(old_packages) != set(current_packages):
         raise InstallPlanError("安装计划包集合变化")
     for name, current_item in current_packages.items():
         old = old_packages[name]
-        for key in ("version", "source", "target", "manifest_digest", "artifact_digest"):
+        for key in ("version", "kind", "source", "target", "store_path", "manifest_digest", "artifact_digest"):
             if old.get(key) != current_item.get(key):
                 raise InstallPlanError(f"安装计划失配: {name}:{key}")
 
@@ -499,27 +517,52 @@ def apply_plan(
         raise
 
 
+from .environment import (  # noqa: E402
+    apply as apply_environment,
+    approval_digest,
+    preview,
+)
+from .library import (  # noqa: E402
+    initialize_library,
+    preview_initialize_library,
+    preview_reset_library,
+    preview_seed_library,
+    reset_library,
+    seed_library,
+    verify_reset_restore,
+)
+
 __all__ = [
     "InstallPlan",
     "InstallPlanError",
     "PackageResolveError",
     "TransactionError",
+    "apply_environment",
     "apply_plan",
+    "approval_digest",
+    "preview",
     "artifact_digest",
     "artifact_digest_of_dir",
     "begin_transaction",
     "build_install_plan",
     "commit_transaction",
     "hand_modified_files",
+    "initialize_library",
     "load_lock",
     "load_plan",
     "package_record",
+    "preview_initialize_library",
+    "preview_reset_library",
+    "preview_seed_library",
+    "reset_library",
+    "seed_library",
     "rollback_transaction",
     "runtime_files",
     "serialize_plan",
     "transaction_paths",
     "validate_lock",
     "validate_plan_source",
+    "verify_reset_restore",
     "write_discovery",
     "write_lock",
     "write_ownership",

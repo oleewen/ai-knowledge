@@ -1,0 +1,6 @@
+{
+  "samples": [
+    {"prompt": "把已验证的 Agent 组合在本地算出变化包发行计划。", "expect": "agent-publish"},
+    {"prompt": "发布四层知识库。", "expect": "kb-publish"}
+  ]
+}

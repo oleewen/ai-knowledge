@@ -14,4 +14,4 @@
 
 ## 边界
 
-不调用知识库 `docs-publish`，不调用 `skill-upgrade`。实际发布默认不执行，需用户明确授权。
+不调用知识库发布，不调用 `agent-upgrade`。实际发布默认不执行，需用户明确授权。本地组合计划用 `scripts/publish.py`。

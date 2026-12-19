@@ -1066,7 +1066,7 @@ agent_install_materialize_foundation_scripts() {
   io_copy_file "$foundation/docs-core.sh" "$scripts_dest/docs-core.sh"
 }
 
-# tools 真源在 dev/tooling/tools/；安装到 scripts/tools 时物化实文件，避免薄包装在无 dev/ 的安装树断链。
+# tools 真源在 agent/dev/tooling/tools/；安装到 scripts/tools 时物化实文件，避免薄包装在无研发目录的安装树断链。
 agent_install_materialize_tools() {
   local repo="${CFG[repo_root]:-}"
   local tools_src tools_dest

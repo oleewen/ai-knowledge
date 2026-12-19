@@ -1,25 +1,25 @@
 ---
 name: agent-install
 description: >
-  将 ai-knowledge 元库的 Agent 资源安装或更新到 ~/.agents，并为指定 IDE 建立软链。
-  触发：/agent-install、安装本仓 rules/skills、配置 IDE 共享 Agent 树。
-  分流：知识库初始化 → docs-install；第三方生态技能升级 → skill-upgrade。
-  约束：默认 dry-run；轻流程 C/M/S/F；不写工程 .docsconfig。
+  在指定环境安装本仓 Agent 组件或按锁复现，不改变已装版本。
+  触发：/agent-install、安装本仓 rules/skills、按锁复现组合。
+  分流：已装组件变版 → agent-upgrade；恢复缺失资源 → agent-repair；卸载 → agent-remove；知识库初始化 → kb-install。
+  约束：默认 dry-run；轻流程 C/M/S/F；安装不升级；不写工程 .docsconfig。
 ---
 
 # agent-install
 
-把元库 Agent 树装入 `$HOME/.agents`，并按 IDE 建链接。
+把尚未安装的本仓 Agent 包装入目标环境。已装包的版本变化不在本入口处理。
 
 ## 边界
 
 | 负责 | 不负责 |
 | --- | --- |
-| 同步 rules/skills/scripts/modules/CLI 到实体树并链 IDE | 创建或修改工程 `.docsconfig`（→ docs-install） |
-| 写入实体树 `configs` 的 `WORK_SPACE` | 升级第三方生态 skills（→ skill-upgrade） |
-| 预览计划、实跑授权、产物校核 | 在安装副本内跑研发测试/评测 |
+| 新增安装、按锁复现、预览与归属核对 | 升级已装本仓组件或第三方技能（→ agent-upgrade） |
+| 写入实体树与 IDE 链接 | 修复缺失文件（→ agent-repair）；卸载（→ agent-remove） |
+| 预览计划、实跑授权、产物校核 | 知识库初始化（→ kb-install）；在安装副本内跑研发测试 |
 
-实体始终在 `$HOME/.agents`；`--target` 只定 IDE 软链父目录。安装过滤见 [parameters.md](references/parameters.md#安装过滤)。
+实体树与 IDE 链接规则仍见 [parameters.md](references/parameters.md)。包级预览调用 [install.py](scripts/install.py)。
 
 ## 最短路径
 
@@ -30,12 +30,12 @@ description: >
 
 ## 最少输入 / 风险约束
 
-沿用已给 `meta/scope/target/agents/workspace`；缺口按 parameters 补齐。先 dry-run，对照 gates 获实跑 `C` 后再去 `--dry-run`。推断 `WORK_SPACE` 与全局冲突时必须用户选择，不得自行改参绕过。
+沿用已给来源、目标环境和包选择。先预览，对照 gates 获实跑 `C` 后再写入。已装包再次安装会被拒绝，须改走升级或修复。
 
 ## 产出
 
-`$HOME/.agents` 实体树 + `--target` 下 IDE 链接；可选更新 `configs/WORK_SPACE`。调用示例见 [workflow.md](references/workflow.md#脚本调用)。
+目标环境中的新增包、精确锁与归属记录。包级调用：`python3 -B scripts/install.py preview|apply ...`。
 
 ## 评测 / 脚本
 
-运行时脚本：`scripts/agent-install.sh`。维护：聚合 `--suite agent-install`（`cases:`）。行为用例 [evals.json](evals/evals.json)，跑法 [evaluation.md](references/evaluation.md)，判分 [grader.md](agents/grader.md)。SKILL 骨架 SSOT：[skill-md.md](../../modules/core/development/contracts/skills/skill-md.md)。
+运行时脚本：`scripts/install.py`；旧入口套件仍跑 `scripts/agent-install.sh`。包内测试 `tests/test_skill_package.py`。行为用例 [evals.json](evals/evals.json)，路由样本 [routing.json](evals/routing.json)。

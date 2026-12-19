@@ -1,0 +1,17 @@
+{
+  "skill_name": "agent-upgrade",
+  "evals": [
+    {
+      "id": "agent-upgrade-trigger-001",
+      "category": "should-trigger",
+      "prompt": "升级已安装的第三方技能，先预览。",
+      "expected_output": "走第三方来源计划，未授权不写盘。"
+    },
+    {
+      "id": "agent-upgrade-not-trigger-001",
+      "category": "should-not-trigger",
+      "prompt": "这个环境还没装 Agent 包，先安装。",
+      "expected_output": "分流 agent-install。"
+    }
+  ]
+}

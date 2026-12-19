@@ -1,0 +1,7 @@
+{
+  "samples": [
+    {"prompt": "把已安装的本仓 Agent 包升到目录中的新版本。", "expect": "agent-upgrade"},
+    {"prompt": "升级家里用 npx skills 安装的第三方技能，先预览。", "expect": "agent-upgrade"},
+    {"prompt": "这个环境还没装过这些包，先装上。", "expect": "agent-install"}
+  ]
+}
