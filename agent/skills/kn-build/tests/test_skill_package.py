@@ -1,4 +1,4 @@
-"""docs-build package contract: entity write, retract/delete auth, no scan baseline."""
+"""kn-build package contract: entity write, retract/delete auth, no scan baseline."""
 from __future__ import annotations
 
 import hashlib

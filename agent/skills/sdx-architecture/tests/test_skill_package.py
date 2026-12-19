@@ -112,6 +112,7 @@ class ArchitecturePackageTests(unittest.TestCase):
         expects = {item["expect"] for item in samples["samples"]}
         self.assertIn("sdx-architecture", expects)
         self.assertIn("sdx-function-spec", expects)
+        self.assertIn("sdx-design", expects)
         self.assertTrue(any(item.get("clarify") for item in samples["samples"]))
 
 

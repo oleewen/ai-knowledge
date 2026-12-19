@@ -72,10 +72,46 @@ class DecisionPackageTests(unittest.TestCase):
             rebuilt = subprocess.run(
                 [sys.executable, "-B", str(SCRIPT), "rebuild",
                  "--directory", str(root), "--library", "lib",
-                 "--approve", preview["approval"]],
+                 "--approve", preview["approval"],
+                 "--approver", "reviewer", "--basis", "explicit confirmation",
+                 "--approved-at", datetime.now(timezone.utc).isoformat()],
                 check=False, capture_output=True, text=True,
             )
             self.assertNotEqual(rebuilt.returncode, 0)
+            self.assertIn("明确批准", rebuilt.stderr)
+            self.assertNotIn("审批须有依据", rebuilt.stderr)
+            self.assertFalse((root / "CONTEXT.md").exists())
+
+    def test_rebuild_requires_basis(self):
+        with tempfile.TemporaryDirectory(prefix="sdx-decision-rebuild-") as tmp:
+            root = Path(tmp)
+            adr = root / "ADR-001-topic.md"
+            adr.write_text("## 状态\n- Proposed\n\n## 决策\n- Keep ledger derived\n", encoding="utf-8")
+            preview = json.loads(subprocess.run(
+                [sys.executable, "-B", str(SCRIPT), "preview",
+                 "--directory", str(root), "--library", "lib"],
+                check=True, capture_output=True, text=True,
+            ).stdout)
+            refused = subprocess.run(
+                [sys.executable, "-B", str(SCRIPT), "rebuild",
+                 "--directory", str(root), "--library", "lib",
+                 "--approve", preview["approval"]],
+                check=False, capture_output=True, text=True,
+            )
+            self.assertNotEqual(refused.returncode, 0)
+            self.assertFalse((root / "CONTEXT.md").exists())
+            rebuilt = subprocess.run(
+                [sys.executable, "-B", str(SCRIPT), "rebuild",
+                 "--directory", str(root), "--library", "lib",
+                 "--approve", preview["approval"],
+                 "--approver", "reviewer", "--basis", "explicit confirmation",
+                 "--approved-at", datetime.now(timezone.utc).isoformat()],
+                check=False, capture_output=True, text=True,
+            )
+            self.assertEqual(rebuilt.returncode, 0, rebuilt.stderr)
+            payload = json.loads(rebuilt.stdout)
+            self.assertTrue(payload["writes"])
+            self.assertTrue((root / "CONTEXT.md").is_file())
 
     def test_routing_samples(self):
         samples = json.loads((ROOT / "evals" / "routing.json").read_text(encoding="utf-8"))

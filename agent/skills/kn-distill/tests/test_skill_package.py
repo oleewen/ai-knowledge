@@ -1,4 +1,4 @@
-"""docs-distill package contract: Federation ownership scope, consumption excluded."""
+"""kn-distill package contract: Federation ownership scope, consumption excluded."""
 from __future__ import annotations
 
 import json

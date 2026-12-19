@@ -1,4 +1,4 @@
-"""docs-revise package contract: retrieval is not write permission."""
+"""doc-revise package contract: retrieval is not write permission."""
 from __future__ import annotations
 
 import json

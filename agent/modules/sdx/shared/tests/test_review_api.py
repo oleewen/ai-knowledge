@@ -1,6 +1,7 @@
 """Public Shared read-only delivery review API."""
 from __future__ import annotations
 
+from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -33,3 +34,38 @@ class ReviewApiTests(unittest.TestCase):
             }
             self.assertEqual(after, before)
             self.assertEqual(analysis.read_text(encoding="utf-8"), "# Analysis\n")
+
+    def test_review_reports_baseline_drift_and_missing_baseline(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            analysis = root / "ANALYSIS-CASE.md"
+            original = b"# Analysis\n"
+            analysis.write_bytes(original)
+            missing = review_delivery(
+                artifacts={"ANALYSIS": analysis},
+                handoff_target="FEATURE",
+                required=["ANALYSIS"],
+            )
+            self.assertFalse(missing["writes"])
+            self.assertIn("baseline", missing.get("incomplete", []))
+            self.assertNotEqual(missing["conclusions"], ["ready"])
+            digest = sha256(original).hexdigest()
+            matching = review_delivery(
+                artifacts={"ANALYSIS": analysis},
+                handoff_target="FEATURE",
+                required=["ANALYSIS"],
+                baseline={"ANALYSIS": digest},
+            )
+            self.assertEqual(matching.get("drift", []), [])
+            self.assertNotIn("baseline", matching.get("incomplete", []))
+            analysis.write_bytes(b"# Analysis changed\n")
+            drifted = review_delivery(
+                artifacts={"ANALYSIS": analysis},
+                handoff_target="FEATURE",
+                required=["ANALYSIS"],
+                baseline={"ANALYSIS": digest},
+            )
+            self.assertIn("ANALYSIS", drifted.get("drift", []))
+            self.assertNotEqual(drifted["conclusions"], ["ready"])
+            self.assertFalse(drifted["writes"])
+            self.assertEqual(analysis.read_bytes(), b"# Analysis changed\n")

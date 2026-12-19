@@ -1,4 +1,4 @@
-"""docs-agent package contract: consume landed index, maintain README/AGENTS separately."""
+"""kn-agent package contract: consume landed index, maintain README/AGENTS separately."""
 from __future__ import annotations
 
 import json

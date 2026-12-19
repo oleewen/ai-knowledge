@@ -12,6 +12,10 @@
       "prompt": "帮我写订单审核的功能规格",
       "expect": "clarify",
       "clarify": true
+    },
+    {
+      "prompt": "给风控应用设计内部幂等表和事务边界",
+      "expect": "sdx-design"
     }
   ]
 }

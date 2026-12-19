@@ -1,4 +1,4 @@
-"""docs-tag package contract: user selection, third-column protection, candidate-only."""
+"""kn-tag package contract: user selection, third-column protection, candidate-only."""
 from __future__ import annotations
 
 import json

@@ -1,4 +1,4 @@
-"""docs-indexing package contract: document map, preserve entity blocks, gated baseline."""
+"""kn-index package contract: document map, preserve entity blocks, gated baseline."""
 from __future__ import annotations
 
 import json

@@ -1,4 +1,4 @@
-"""docs-install package contract and empty-target initialize."""
+"""kb-install package contract and empty-target initialize."""
 from __future__ import annotations
 
 import json

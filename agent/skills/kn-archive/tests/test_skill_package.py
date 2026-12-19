@@ -1,4 +1,4 @@
-"""docs-archive package contract: chapter first, missing build keeps handoff open."""
+"""kn-archive package contract: chapter first, missing build keeps handoff open."""
 from __future__ import annotations
 
 import hashlib

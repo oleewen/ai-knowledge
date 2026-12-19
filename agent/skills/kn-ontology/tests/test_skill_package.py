@@ -1,4 +1,4 @@
-"""docs-ontology package contract: capability subsets, query gap, no reverse write."""
+"""kn-ontology package contract: capability subsets, query gap, no reverse write."""
 from __future__ import annotations
 
 import json

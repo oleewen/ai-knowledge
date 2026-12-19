@@ -1,4 +1,4 @@
-"""docs-merge package contract: adopt-only write, source read-only, no new target."""
+"""doc-merge package contract: adopt-only write, source read-only, no new target."""
 from __future__ import annotations
 
 import json

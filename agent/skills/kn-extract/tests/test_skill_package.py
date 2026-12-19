@@ -1,4 +1,4 @@
-"""docs-extract package contract: Overview vocabulary, retain unrelated, no Tag required."""
+"""kn-extract package contract: Overview vocabulary, retain unrelated, no Tag required."""
 from __future__ import annotations
 
 import json

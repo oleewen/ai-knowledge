@@ -166,6 +166,23 @@ def coverage_matrix(produced: Iterable[str], required: Iterable[str]) -> dict[st
     }
 
 
+def _baseline_map(baseline: Mapping[str, Any] | None) -> dict[str, str]:
+    if not baseline:
+        return {}
+    raw = baseline.get("artifacts") if isinstance(baseline.get("artifacts"), Mapping) else baseline
+    mapped: dict[str, str] = {}
+    for key, value in dict(raw).items():
+        if key in {"schema_version", "handoff_target", "required"}:
+            continue
+        if isinstance(value, Mapping):
+            digest = value.get("sha256")
+            if isinstance(digest, str) and digest:
+                mapped[str(key)] = digest
+        elif isinstance(value, str) and value:
+            mapped[str(key)] = value
+    return mapped
+
+
 def review_delivery(
     *,
     artifacts: Mapping[str, Any],
@@ -177,6 +194,7 @@ def review_delivery(
     produced: list[str] = []
     evidence: list[str] = []
     unverifiable: list[str] = []
+    hashes: dict[str, str] = {}
     for name in required:
         raw = artifacts.get(name)
         path = Path(raw) if raw is not None else None
@@ -184,16 +202,37 @@ def review_delivery(
             unverifiable.append(str(name))
             continue
         try:
-            path.read_bytes()
+            content = path.read_bytes()
         except OSError:
             unverifiable.append(str(name))
             continue
         produced.append(str(name))
         evidence.append(str(path))
+        hashes[str(name)] = sha256(content).hexdigest()
     matrix = coverage_matrix(produced, required)
     gaps = list(matrix["gaps"])
-    conclusions = ["incomplete"] if gaps or unverifiable else ["ready"]
-    suggestions = ["补齐缺失或不可读产物后再交接"] if gaps else []
+    expected = _baseline_map(baseline)
+    incomplete: list[str] = []
+    drift: list[str] = []
+    if not expected:
+        incomplete.append("baseline")
+    else:
+        for name in produced:
+            digest = expected.get(name)
+            if not digest:
+                incomplete.append(f"baseline:{name}")
+            elif hashes.get(name) != digest:
+                drift.append(name)
+    impact = list(gaps) + drift
+    blocked = bool(gaps or unverifiable or drift or incomplete)
+    conclusions = ["incomplete"] if blocked else ["ready"]
+    suggestions: list[str] = []
+    if gaps:
+        suggestions.append("补齐缺失或不可读产物后再交接")
+    if drift:
+        suggestions.append("基线已漂移，复核受影响产物后再交接")
+    if incomplete:
+        suggestions.append("补齐缺失检查后再判定交接就绪")
     return {
         "scope": {
             "handoff_target": handoff_target,
@@ -202,11 +241,14 @@ def review_delivery(
         },
         "conclusions": conclusions,
         "evidence": evidence,
-        "impact": gaps,
+        "impact": impact,
         "gaps": gaps,
         "unverifiable": unverifiable,
         "suggestions": suggestions,
         "coverage": matrix,
+        "hashes": hashes,
+        "drift": drift,
+        "incomplete": incomplete,
         "writes": False,
     }
 

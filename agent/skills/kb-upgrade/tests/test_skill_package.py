@@ -1,4 +1,4 @@
-"""docs-upgrade package contract and publish-point alignment."""
+"""kb-upgrade package contract and publish-point alignment."""
 from __future__ import annotations
 
 import json

@@ -1,4 +1,4 @@
-"""docs-publish package contract and four-layer publish points."""
+"""kb-publish package contract and four-layer publish points."""
 from __future__ import annotations
 
 import json

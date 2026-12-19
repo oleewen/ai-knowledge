@@ -1,4 +1,4 @@
-"""docs-simplify package contract: keep facts and exceptions."""
+"""doc-simplify package contract: keep facts and exceptions."""
 from __future__ import annotations
 
 import json

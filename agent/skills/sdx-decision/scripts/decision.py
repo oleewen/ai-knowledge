@@ -82,7 +82,10 @@ def main(argv: list[str] | None = None) -> int:
         if not args.approve:
             print("重建台账须先预览并提供批准摘要", file=sys.stderr)
             return 1
-        approval = _approval(args.approve, args.approver or "cli", args.basis or "preview approval", args.approved_at)
+        if not args.approver or not args.basis:
+            print("审批须有依据", file=sys.stderr)
+            return 1
+        approval = _approval(args.approve, args.approver, args.basis, args.approved_at)
         changed = decision.apply_context(preview, approval=approval)
         print(json.dumps({"changed": changed, "writes": changed}, ensure_ascii=False, sort_keys=True))
         return 0

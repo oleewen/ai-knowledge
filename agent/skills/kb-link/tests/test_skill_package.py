@@ -1,4 +1,4 @@
-"""docs-link package contract, read-only check and per-action authorization."""
+"""kb-link package contract, read-only check and per-action authorization."""
 from __future__ import annotations
 
 import json

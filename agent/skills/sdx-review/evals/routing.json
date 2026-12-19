@@ -11,6 +11,10 @@
     {
       "prompt": "核对知识事实、来源和归属是否一致。",
       "expect": "kn-review"
+    },
+    {
+      "prompt": "只审查这份 ANALYSIS 的问题边界和里程碑是否写完整",
+      "expect": "sdx-analysis"
     }
   ]
 }
