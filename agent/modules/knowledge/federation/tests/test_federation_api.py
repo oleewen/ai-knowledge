@@ -149,3 +149,55 @@ class ContextApiTests(unittest.TestCase):
             self.assertEqual(snap.changed(), [])
             (docs / "new.md").write_text("changed", encoding="utf-8")
             self.assertIn(str((docs / "new.md").resolve()), snap.changed())
+
+
+class TopologyApiTests(unittest.TestCase):
+    def test_for_bundle_reads_layer_and_dependencies(self):
+        from modules.knowledge.federation import topology
+        from modules.knowledge.federation._context import Snapshot
+
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp).resolve()
+            (base / "agents").mkdir()
+            (base / "agents" / "configs").write_text(f"WORK_SPACE={base}\n", encoding="utf-8")
+            consumer = base / "consumer"
+            provider = base / "provider"
+            (consumer / "docs").mkdir(parents=True)
+            (provider / "docs" / "knowledge" / "application" / "SYS-A").mkdir(parents=True)
+            (consumer / ".docsconfig").write_text(
+                f"AGENT_ROOT={base}\nAGENT_DIR=agents\nREPO_DIR=consumer\nDOC_DIR=docs\nKNOWLEDGE_TYPE=solution\n",
+                encoding="utf-8",
+            )
+            (provider / ".docsconfig").write_text(
+                f"AGENT_ROOT={base}\nAGENT_DIR=agents\nREPO_DIR=provider\nDOC_DIR=docs\nKNOWLEDGE_TYPE=system\n",
+                encoding="utf-8",
+            )
+            (provider / "docs" / "knowledge" / "application" / "SYS-A" / "SYS-A.md").write_text(
+                "---\ntype: System\ntitle: A\ndescription: d\ntags: [application, SYS]\n"
+                "timestamp: '2026-11-07T00:00:00+08:00'\nid: SYS-A\nperspective: application\n"
+                "hierarchy: SYS\nlayer_scope: system\n---\n<!-- markdownlint-disable-next-line MD025 -->\n"
+                "# A\n\n## 关系\n\n## 跨视角\n\n## 详细说明\n\nbody\n",
+                encoding="utf-8",
+            )
+            (consumer / "docs" / "knowledge-links.yaml").write_text(
+                "links:\n  - type: dependency\n    repository: https://github.com/test/provider.git\n"
+                "    path: ${WORK_SPACE}/provider\n    dir: docs\n    name: provider\n"
+                "    target_layer: system\n    entity_ids: [SYS-A]\n",
+                encoding="utf-8",
+            )
+            world = topology.World(consumer / "docs", "solution", snapshot=Snapshot())
+            self.assertEqual(world.layers.get((consumer / "docs").resolve()), "solution")
+            self.assertTrue(any(c["root"] == str((provider / "docs").resolve()) for c in world.coverage))
+            self.assertEqual(world.dependencies[((consumer / "docs").resolve(), "SYS-A")], (provider / "docs").resolve())
+
+
+class RelationParseTests(unittest.TestCase):
+    def test_parse_relations_from_markdown(self):
+        from modules.knowledge.federation import relations
+        from modules.knowledge.federation._markdown import prose_only
+
+        body = "## 关系\n\n- implements_to: APP-1\n- uses_to: SYS-1\n\n## 跨视角\n\n- uses_to: SYS-2\n"
+        edges, declarations = relations.parse(body, prose_only)
+        self.assertIn(("implements_to", "APP-1", "关系"), edges)
+        self.assertIn(("uses_to", "SYS-2", "跨视角"), edges)
+        self.assertEqual(declarations, {"implements_to", "uses_to"})

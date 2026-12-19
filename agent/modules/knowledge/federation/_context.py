@@ -128,7 +128,9 @@ def resolve(start, bundle=None, layer=None, snapshot=None) -> dict:
     layer = layer or kind
     if layer not in LAYERS:
         raise ValueError("逻辑层非法")
-    target = Path(bundle) if bundle else Path(doc_dir)
+    doc_abs = Path(doc_dir) if Path(doc_dir).is_absolute() else repo / doc_dir
+    doc_abs = doc_abs.resolve()
+    target = Path(bundle) if bundle else doc_abs
     if not target.is_absolute():
         target = repo / target
     target = target.resolve()
@@ -137,7 +139,7 @@ def resolve(start, bundle=None, layer=None, snapshot=None) -> dict:
     if ".sdd" in target.parts or ".superpowers" in target.parts:
         raise ValueError("会话目录不能作为知识校验目标")
     return {
-        "repo": str(repo), "bundle": str(target), "doc_dir": doc_dir, "layer": layer,
+        "repo": str(repo), "bundle": str(target), "doc_dir": str(doc_abs), "layer": layer,
         "knowledge_type": kind, "agent_root": agent_root, "agent_dir": agent_dir,
         "workspace": str(workspace), "config": str(cfg), "source_revision": git_info(repo),
     }

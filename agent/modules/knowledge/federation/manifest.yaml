@@ -12,6 +12,8 @@ exports:
   manifest: manifest/__init__.py
   links: links.py
   context: _context.py
+  topology: topology.py
+  relations: relations.py
 distribution:
   include:
     - manifest.yaml
@@ -19,5 +21,8 @@ distribution:
     - manifest/
     - links.py
     - _context.py
+    - topology.py
+    - relations.py
+    - _markdown.py
     - src/operations.py
   dev: [tests]

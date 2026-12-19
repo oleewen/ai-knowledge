@@ -1,8 +1,12 @@
-"""Read-only registered federation traversal, scoped identity catalog and consumption view.
+"""Compatibility re-export; federation topology now lives in knowledge/federation."""
+import sys
+from pathlib import Path
 
-遍历实现在 read_model。本模块与 core 互不导入。
-"""
-from .read_model import (
+_agent = Path(__file__).resolve().parents[4]
+if str(_agent) not in sys.path:
+    sys.path.insert(0, str(_agent))
+
+from modules.knowledge.federation.topology import (  # noqa: F401
     CHILD,
     PARENT,
     World,
