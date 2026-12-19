@@ -122,3 +122,30 @@ class OperationsApiTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ContextApiTests(unittest.TestCase):
+    def test_resolve_layer_and_snapshot_change_detection(self):
+        from modules.knowledge.federation import _context
+
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp).resolve()
+            (base / "agents" / "configs").parent.mkdir(parents=True, exist_ok=True)
+            (base / "agents").mkdir(exist_ok=True)
+            (base / "agents" / "configs").write_text(f"WORK_SPACE={base}\n", encoding="utf-8")
+            repo = base / "repo"
+            docs = repo / "docs"
+            docs.mkdir(parents=True)
+            (repo / ".docsconfig").write_text(
+                f"AGENT_ROOT={base}\nAGENT_DIR=agents\nREPO_DIR=repo\nDOC_DIR=docs\nKNOWLEDGE_TYPE=system\n",
+                encoding="utf-8",
+            )
+            snap = _context.Snapshot()
+            ctx = _context.resolve(docs, str(docs), snapshot=snap)
+            self.assertEqual(ctx["layer"], "system")
+            self.assertEqual(Path(ctx["bundle"]), docs)
+            (docs / "new.md").write_text("hello", encoding="utf-8")
+            snap.observe_optional(docs / "new.md")
+            self.assertEqual(snap.changed(), [])
+            (docs / "new.md").write_text("changed", encoding="utf-8")
+            self.assertIn(str((docs / "new.md").resolve()), snap.changed())
