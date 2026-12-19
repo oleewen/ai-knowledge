@@ -18,6 +18,7 @@ exports:
   plan_legacy: plan_legacy.py
   plan_validation: plan_validation.py
   cli: cli.py
+  slots: slots.py
 distribution:
   include:
     - manifest.yaml
@@ -31,6 +32,7 @@ distribution:
     - plan_legacy.py
     - plan_validation.py
     - cli.py
+    - slots.py
     - _markdown.py
     - src/operations.py
   dev: [tests]
