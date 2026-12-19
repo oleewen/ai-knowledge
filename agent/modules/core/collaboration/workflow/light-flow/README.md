@@ -1,5 +1,7 @@
 # light-flow · 轻流程（目标态）
 
+[发布清单](manifest.yaml) · [包接口](contract.md)
+
 > **定位**：轻流程：参数确认、最短动作序列与失败停点；依赖 `workflow/model` 与 `interaction/authorization`。现行协议见 [contracts/light-flow.md](../../contracts/light-flow.md)。
 > **边界**：只用于同类参数确认型技能；不承载语义族完整澄清→生成→烤干协议。领域提供检查条件，Skill 绑定动作与风险。
 

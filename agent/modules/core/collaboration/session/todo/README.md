@@ -1,5 +1,7 @@
 # todo · 待办生命周期（目标态）
 
+[发布清单](manifest.yaml) · [包接口](contract.md)
+
 > **定位**：管理开放待办生命周期：登记、更新、挂起与勾销；Skill 将流程输出的未闭合事项交给本包。纯协议包，无需 Foundation 运行时。
 > **边界**：只记可执行未勾销待办；不记录决策日志或运行史。现行协议见 [contracts/todo.md](../../contracts/todo.md)。
 

@@ -1,5 +1,7 @@
 # cycle · 单元推进（目标态）
 
+[发布清单](manifest.yaml) · [包接口](contract.md)
+
 > **定位**：单元推进环：澄清 → 生成 → 烤干；定义动作语义、状态转换、暂停与恢复。依赖 `workflow/model`、`interaction/authorization`、`interaction/clarification`、`interaction/grilling`。现行协议见 [contracts/unit-cycle.md](../../contracts/unit-cycle.md)。
 > **边界**：领域提供 Profile 与检查条件，Skill 绑定具体动作与风险；暂停/恢复归本流程；授权有效性由 `authorization` 判定。
 

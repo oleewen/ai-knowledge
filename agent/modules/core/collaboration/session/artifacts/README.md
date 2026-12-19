@@ -1,5 +1,7 @@
 # artifacts · 会话材料隔离（目标态）
 
+[发布清单](manifest.yaml) · [包接口](contract.md)
+
 > **定位**：维护会话材料存放、引用隔离与公开校验器；按需使用 Foundation `common/filesystem`。
 > **边界**：只管理协作材料路径与隔离；不解析知识本体或实体，不替代 Handoff/领域文档。
 

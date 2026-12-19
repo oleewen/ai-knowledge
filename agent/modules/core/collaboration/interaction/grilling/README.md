@@ -1,5 +1,7 @@
 # grilling · 决策挑战与收敛（目标态）
 
+[发布清单](manifest.yaml) · [包接口](contract.md)
+
 > **定位**：写后/决策挑战与收敛：暴露假设、冲突、反例并收敛到可执行结论；依赖 `interaction/questioning`。现行协议见 [contracts/grilling.md](../../contracts/grilling.md)。
 > **边界**：本包不定义写前门禁、动作字母或写入权限；领域提供检查条件，Skill 绑定动作与风险；未闭合事项交 `session/todo`。
 

@@ -1,0 +1,11 @@
+schema_version: 1
+kind: module
+name: core/collaboration/session/todo
+version: "2026.12.19.1"
+contract_version: "1.0"
+dependencies: {}
+exports:
+  contract: contract.md
+distribution:
+  include: [manifest.yaml, contract.md]
+  dev: [tests]

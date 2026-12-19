@@ -1,5 +1,7 @@
 # model · 流程公共结构（目标态）
 
+[发布清单](manifest.yaml) · [包接口](contract.md)
+
 > **定位**：定义流程状态、动作、转换与 Profile 的公共结构；不引入运行引擎。
 > **边界**：具体步骤、交互、授权与风险由 `cycle`/`light-flow`、领域和 Skill 绑定。
 

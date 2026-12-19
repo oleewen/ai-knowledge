@@ -1,5 +1,7 @@
 # clarification · 意图澄清（目标态）
 
+[发布清单](manifest.yaml) · [包接口](contract.md)
+
 > **定位**：在生成前确认目标、范围、缺口、禁止臆测项与写入路径；依赖 `interaction/questioning`。现行协议见 [contracts/clarify.md](../../contracts/clarify.md)。
 > **边界**：领域提供检查条件；Skill 负责交互、授权与具体动作；默认无缺口或经提问填平后，显式写前授权才可写入。
 

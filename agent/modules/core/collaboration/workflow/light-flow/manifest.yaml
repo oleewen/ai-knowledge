@@ -1,0 +1,13 @@
+schema_version: 1
+kind: module
+name: core/collaboration/workflow/light-flow
+version: "2026.12.19.1"
+contract_version: "1.0"
+dependencies:
+  core/collaboration/workflow/model: ">=2026.12.19.1,<2027.01.01.1"
+  core/collaboration/interaction/authorization: ">=2026.12.19.1,<2027.01.01.1"
+exports:
+  contract: contract.md
+distribution:
+  include: [manifest.yaml, contract.md]
+  dev: [tests]

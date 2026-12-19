@@ -1,0 +1,19 @@
+schema_version: 1
+kind: module
+name: core/writing
+version: "2026.12.19.1"
+contract_version: "1.0"
+dependencies:
+  core/foundation/common/markdown: ">=2026.12.19.1,<2027.01.01.1"
+exports:
+  audience: contracts/audience.md
+  execution-spec: contracts/docs-agent/execution-spec.md
+  three-file-spec: contracts/docs-agent/three-file-spec.md
+  core-concepts: contracts/docs-simplify/core-concepts.md
+  entry-files: contracts/documents/entry-files.md
+  markdown: contracts/documents/markdown.md
+  simplify: contracts/simplify.md
+  api: __init__.py
+distribution:
+  include: [manifest.yaml, contracts/audience.md, contracts/docs-agent/execution-spec.md, contracts/docs-agent/three-file-spec.md, contracts/docs-simplify/core-concepts.md, contracts/documents/entry-files.md, contracts/documents/markdown.md, contracts/simplify.md, __init__.py]
+  dev: [tests]

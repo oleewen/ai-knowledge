@@ -1,5 +1,7 @@
 # questioning · 提问策略（目标态）
 
+[发布清单](manifest.yaml) · [包接口](contract.md)
+
 > **定位**：逐问与分轮批量提问策略，供 `clarification` 与 `grilling` 复用；纯协议包，不依赖 Foundation 运行时。
 > **边界**：本包只定义问题表达、分流与收敛节奏；领域提供检查条件与风险，Skill 绑定具体动作。
 
