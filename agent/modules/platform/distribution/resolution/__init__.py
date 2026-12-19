@@ -249,13 +249,15 @@ def reuse_lock(roots, root_constraints, lock, catalog) -> dict[str, Package] | N
     return assignment
 
 
-def solve(roots: list[str], root_constraints: list[tuple[str, str]], catalog) -> dict[str, Package]:
+def solve(roots: list[str], root_constraints: list[tuple[str, str]], catalog,
+          pins: Mapping[str, tuple[int, int, int, int]] | None = None) -> dict[str, Package]:
     if not roots:
         return {}
     assignment: dict[str, Package] = {}
     constraints: dict[str, list[str]] = defaultdict(list)
     for name, constraint in root_constraints:
         constraints[name].append(constraint)
+    pinned = dict(pins or {})
     constraint_log: list[str] = []
     failures: list[tuple[str, str]] = []
 
@@ -293,6 +295,8 @@ def solve(roots: list[str], root_constraints: list[tuple[str, str]], catalog) ->
             return False
         frame = ancestors + [name]
         viable = [item for item in catalog.get(name, []) if satisfies(item, constraints[name])]
+        if name in pinned:
+            viable = [item for item in viable if item.version == pinned[name]]
         if not viable:
             failures.append(("conflict", "/".join(frame)))
             return False
@@ -336,7 +340,7 @@ def solve(roots: list[str], root_constraints: list[tuple[str, str]], catalog) ->
     raise PackageResolveError("/".join(roots))
 
 
-def resolve_assignment(requests, manifests):
+def resolve_assignment(requests, manifests, pins=None):
     file_lock = None
     if isinstance(manifests, (str, Path)):
         root = Path(manifests)
@@ -346,11 +350,11 @@ def resolve_assignment(requests, manifests):
         items = list(manifests)
     roots, root_constraints, lock = parse_requests(requests, file_lock)
     catalog = build_catalog(items)
-    if lock:
+    if lock and not pins:
         locked = reuse_lock(roots, root_constraints, lock, catalog)
         if locked is not None:
             return roots, locked
-    return roots, solve(roots, root_constraints, catalog)
+    return roots, solve(roots, root_constraints, catalog, pins)
 
 
 def selected_record(package: Package) -> dict:
@@ -363,16 +367,19 @@ def selected_record(package: Package) -> dict:
     }
 
 
-def resolved_packages(requests, manifests) -> list[dict]:
+def resolved_packages(requests, manifests, pins=None) -> list[dict]:
     """Same selection as ``resolve_packages`` plus kind, version and digest."""
-    roots, assignment = resolve_assignment(requests, manifests)
+    roots, assignment = resolve_assignment(requests, manifests, pins)
     order = install_order(assignment, roots)
     return [selected_record(assignment[name]) for name in order]
 
 
-def resolve_packages(requests, manifests) -> list[str]:
-    """Return the install order with dependencies first."""
-    return [item["name"] for item in resolved_packages(requests, manifests)]
+def resolve_packages(requests, manifests, pins=None) -> list[str]:
+    """Return the install order with dependencies first.
+
+    ``pins`` maps a package name to an exact version tuple that must be kept.
+    """
+    return [item["name"] for item in resolved_packages(requests, manifests, pins)]
 
 
 def build_lock(
