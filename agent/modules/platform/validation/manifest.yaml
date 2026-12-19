@@ -1,8 +1,0 @@
-kind: module
-name: platform/validation
-version: "2026.12.16.1"
-exports:
-  run_checks: src/runner.py
-validators: [structure, relations]
-distribution:
-  include: [src/]
