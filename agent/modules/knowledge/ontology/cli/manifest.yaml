@@ -1,0 +1,19 @@
+schema_version: 1
+kind: module
+name: knowledge/ontology/cli
+version: "2026.12.19.1"
+contract_version: "1.0"
+dependencies:
+  knowledge/ontology/model: ">=2026.12.19.1,<2027.01.01.1"
+  knowledge/ontology/query: ">=2026.12.19.1,<2027.01.01.1"
+optional_dependencies:
+  validate:
+    knowledge/ontology/engine: ">=2026.12.19.1,<2027.01.01.1"
+  build:
+    knowledge/ontology/engine: ">=2026.12.19.1,<2027.01.01.1"
+    knowledge/ontology/storage: ">=2026.12.19.1,<2027.01.01.1"
+exports:
+  command: __init__.py
+distribution:
+  include: [manifest.yaml, __init__.py]
+  dev: [tests]

@@ -8,10 +8,9 @@ import sys
 from pathlib import Path
 
 EXIT_USAGE = 3
-_BOOTED = False
 
 
-def _repo_root() -> Path:
+def _agent_root() -> Path:
     here = Path(__file__).resolve()
     direct = (
         Path("modules")
@@ -21,18 +20,14 @@ def _repo_root() -> Path:
         / "schemas"
         / "schema.json"
     )
-    nested = Path("agent") / direct
-    for parent in here.parents:
-        if (parent / nested).is_file():
-            return parent
     for parent in here.parents:
         if (parent / direct).is_file():
             return parent
     raise RuntimeError(f"repository root not found from {here}")
 
 
-REPO_ROOT = _repo_root()
-AGENT_ROOT = REPO_ROOT / "agent" if (REPO_ROOT / "agent").is_dir() else REPO_ROOT
+AGENT_ROOT = _agent_root()
+REPO_ROOT = AGENT_ROOT.parent if AGENT_ROOT.name == "agent" else AGENT_ROOT
 SCHEMA_PATH = (
     AGENT_ROOT
     / "modules"
@@ -42,20 +37,25 @@ SCHEMA_PATH = (
     / "schemas"
     / "schema.json"
 )
-_SRC = Path(__file__).resolve().parents[1] / "src"
-_SCRIPTS = AGENT_ROOT / "skills" / "docs-ontology" / "scripts"
 
 
-def _boot() -> None:
-    global _BOOTED
-    if _BOOTED:
-        return
-    for path in (_SCRIPTS, _SRC):
-        text = str(path)
-        if text in sys.path:
-            sys.path.remove(text)
+def _ensure_importable() -> None:
+    text = str(AGENT_ROOT)
+    if text not in sys.path:
         sys.path.insert(0, text)
-    _BOOTED = True
+
+
+def _module(name: str):
+    _ensure_importable()
+    return importlib.import_module(name)
+
+
+def _pipeline():
+    return _module("modules.knowledge.ontology.engine.pipeline")
+
+
+def _src_schema():
+    return _module("modules.knowledge.ontology.engine.src.schema")
 
 
 class _UsageArgumentParser(argparse.ArgumentParser):
@@ -98,7 +98,7 @@ def _config(args: argparse.Namespace) -> dict:
 
 def _dependency_gate() -> tuple[bool, tuple[str, ...]]:
     try:
-        pipeline = importlib.import_module("ontology.pipeline")
+        pipeline = _pipeline()
     except (ImportError, ModuleNotFoundError) as exc:
         return False, (str(exc),)
     return pipeline.dependencies_available()
@@ -158,12 +158,14 @@ def _domain_file(config: dict) -> Path | None:
     return domain if domain.is_file() else None
 
 
+def _loader_error():
+    return _src_schema()._loader().ModelIntegrityError
+
+
 def _reject_bad_domain_digest(config: dict, domain: Path, *, as_json: bool) -> int | None:
     """摘要失配在导入图引擎之前失败，并且不写目录。"""
-    from schema import check_domain_model
-
     try:
-        check_domain_model(_model_path(config), domain)
+        _src_schema().check_domain_model(_model_path(config), domain)
     except _loader_error() as exc:
         _print_fail(str(exc), as_json=as_json)
         return 1
@@ -171,10 +173,10 @@ def _reject_bad_domain_digest(config: dict, domain: Path, *, as_json: bool) -> i
 
 
 def _read_model_source(config: dict) -> None:
-    from ontology.schema import Schema
-    from graph import read_sources
-
-    read_sources(Schema({}, _model_path(config)), REPO_ROOT)
+    _module("modules.knowledge.ontology.engine.src.graph").read_sources(
+        _module("modules.knowledge.ontology.engine.schema").Schema({}, _model_path(config)),
+        REPO_ROOT,
+    )
 
 
 def _validate_parser() -> _UsageArgumentParser:
@@ -208,7 +210,7 @@ def _validate(argv: list[str], *, persist: bool = False) -> int:
     try:
         if domain is not None:
             _read_model_source(config)
-        pipeline = importlib.import_module("ontology.pipeline")
+        pipeline = _pipeline()
         if persist or args.build_db:
             report = pipeline.build_database(config).report
         else:
@@ -230,12 +232,6 @@ def _validate(argv: list[str], *, persist: bool = False) -> int:
         return EXIT_USAGE
 
 
-def _loader_error():
-    from schema import _loader
-
-    return _loader().ModelIntegrityError
-
-
 def _generate(argv: list[str]) -> int:
     parser = _UsageArgumentParser(description="只把派生产物写到 --output")
     parser.add_argument("--output", required=True, help="派生产物目录")
@@ -246,9 +242,7 @@ def _generate(argv: list[str]) -> int:
         return _missing(False, missing)
     schema_path = Path(args.schema) if args.schema else SCHEMA_PATH
     try:
-        from schema import derive_artifacts
-
-        derive_artifacts(schema_path, args.output)
+        _src_schema().derive_artifacts(schema_path, args.output)
     except (OSError, UnicodeError, ValueError, TypeError, RuntimeError) as exc:
         print(f"[ERROR] {exc}", file=sys.stderr)
         return EXIT_USAGE
@@ -256,26 +250,23 @@ def _generate(argv: list[str]) -> int:
 
 
 def _query(argv: list[str]) -> int:
-    from query import dispatch
-
-    return dispatch(argv)
+    return _module("modules.knowledge.ontology.cli").main(argv)
 
 
 def main(argv=None) -> int:
     """validate、generate、build、query。validate 默认不写目录。"""
-    _boot()
     args = list(sys.argv[1:] if argv is None else argv)
     if not args or args[0].startswith("-"):
         args = ["validate", *args]
     command, rest = args[0], args[1:]
+    if command == "query":
+        return _query(rest)
     if command == "validate":
         return _validate(rest, persist=False)
     if command == "generate":
         return _generate(rest)
     if command == "build":
         return _validate(rest, persist=True)
-    if command == "query":
-        return _query(rest)
     print(f"[ERROR] 未知命令: {command}", file=sys.stderr)
     return EXIT_USAGE
 
