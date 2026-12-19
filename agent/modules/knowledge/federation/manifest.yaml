@@ -11,11 +11,13 @@ exports:
   operations: operations/__init__.py
   manifest: manifest/__init__.py
   links: links.py
+  context: _context.py
 distribution:
   include:
     - manifest.yaml
     - operations/
     - manifest/
     - links.py
+    - _context.py
     - src/operations.py
   dev: [tests]
