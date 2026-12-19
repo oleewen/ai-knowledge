@@ -1,0 +1,15 @@
+schema_version: 1
+kind: module
+name: knowledge/indexing/navigation
+version: "2026.12.19.1"
+contract_version: "1.0"
+dependencies:
+  core/foundation/common/markdown: ">=2026.12.19.1,<2027.01.01.1"
+  knowledge/indexing/blocks: ">=2026.12.19.1,<2027.01.01.1"
+  knowledge/ontology/model: ">=2026.12.19.1,<2027.01.01.1"
+  knowledge/instance/document: ">=2026.12.19.1,<2027.01.01.1"
+exports:
+  api: __init__.py
+distribution:
+  include: [manifest.yaml, __init__.py, assets/]
+  dev: [tests]

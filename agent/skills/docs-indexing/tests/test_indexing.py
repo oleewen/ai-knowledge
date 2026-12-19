@@ -66,6 +66,11 @@ class IndexingTest(unittest.TestCase):
         target = installed_root / "modules/core/foundation/common/markdown/__init__.py"
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(FOUNDATION_MARKDOWN, target)
+        # Skills delegate scanning/blocks to the installed knowledge/indexing domain packages.
+        indexing = installed_root / "modules/knowledge/indexing"
+        source = AGENT_HOME / "modules/knowledge/indexing"
+        if source.is_dir():
+            shutil.copytree(source, indexing, ignore=TEST_COPY_IGNORE)
 
     def scan(self, *args, cwd=None, script=SCRIPT):
         return subprocess.run(
