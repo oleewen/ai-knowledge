@@ -201,3 +201,76 @@ class RelationParseTests(unittest.TestCase):
         self.assertIn(("implements_to", "APP-1", "关系"), edges)
         self.assertIn(("uses_to", "SYS-2", "跨视角"), edges)
         self.assertEqual(declarations, {"implements_to", "uses_to"})
+
+
+class PlansApiTests(unittest.TestCase):
+    def _repo(self, base: Path, name: str, layer: str) -> Path:
+        root = base / name
+        docs = root / "docs"
+        (docs / "knowledge").mkdir(parents=True)
+        (root / ".docsconfig").write_text(
+            f"AGENT_ROOT={base}\nAGENT_DIR=agents\nREPO_DIR={name}\nDOC_DIR=docs\nKNOWLEDGE_TYPE={layer}\n",
+            encoding="utf-8",
+        )
+        return docs
+
+    def _entity(self, docs: Path, eid: str, hierarchy: str, perspective: str, layer: str, relations: str = "") -> None:
+        types = {"APP": "Application", "SYS": "System", "PD": "Product"}
+        path = docs / "knowledge" / perspective / eid / f"{eid}.md"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(
+            f"---\ntype: {types.get(hierarchy, hierarchy)}\ntitle: T\ndescription: d\n"
+            f"tags: [{perspective}, {hierarchy}]\ntimestamp: '2026-11-07T00:00:00+08:00'\n"
+            f"id: {eid}\nperspective: {perspective}\nhierarchy: {hierarchy}\nlayer_scope: {layer}\n"
+            f"---\n<!-- markdownlint-disable-next-line MD025 -->\n# T\n\n## 关系\n\n{relations}\n"
+            "## 跨视角\n\n## 详细说明\n\nbody\n",
+            encoding="utf-8",
+        )
+
+    def test_dependency_add_and_remove(self):
+        from modules.knowledge.federation import plans
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp).resolve()
+            (base / "agents").mkdir()
+            (base / "agents" / "configs").write_text(f"WORK_SPACE={base}\n", encoding="utf-8")
+            consumer = self._repo(base, "consumer", "solution")
+            provider = self._repo(base, "provider", "system")
+            self._entity(provider, "SYS-A", "SYS", "application", "system")
+            self._entity(consumer, "PD-A", "PD", "product", "solution", "- implements_to: PL-A\n- uses_to: SYS-A")
+            plan = plans.dependency_plan(
+                consumer, provider, "https://github.com/test/provider.git",
+                ["SYS-A"], consumers=[consumer],
+            )
+            plan.execute()
+            entries = plans.read(consumer / "knowledge-links.yaml")
+            self.assertEqual(entries[0]["entity_ids"], ["SYS-A"])
+            # A live PD uses_to reference blocks removal.
+            with self.assertRaises(ValueError):
+                plans.dependency_plan(consumer, provider, None, ["SYS-A"], remove=True, consumers=[consumer])
+            self.assertEqual(plans.read(consumer / "knowledge-links.yaml")[0]["entity_ids"], ["SYS-A"])
+
+    def test_meta_plan_upsert(self):
+        from modules.knowledge.federation import plans
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp).resolve()
+            (base / "agents").mkdir()
+            (base / "agents" / "configs").write_text(f"WORK_SPACE={base}\n", encoding="utf-8")
+            consumer = self._repo(base, "consumer", "solution")
+            plan = plans.meta_plan(consumer, "https://github.com/test/meta.git", "${WORK_SPACE}/meta", "solution")
+            plan.execute()
+            entries = plans.read(consumer / "knowledge-links.yaml")
+            self.assertEqual(entries[0]["type"], "meta")
+
+
+class CliApiTests(unittest.TestCase):
+    def test_fingerprint_command(self):
+        from modules.knowledge.federation import cli
+        import io, json, contextlib
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "f.txt"
+            path.write_text("x", encoding="utf-8")
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = cli.main(["fingerprint", str(path)])
+            self.assertEqual(code, 0)
+            self.assertEqual(json.loads(out.getvalue())["kind"], "file")

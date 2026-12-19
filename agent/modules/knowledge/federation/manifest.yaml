@@ -14,6 +14,10 @@ exports:
   context: _context.py
   topology: topology.py
   relations: relations.py
+  plans: plans.py
+  plan_legacy: plan_legacy.py
+  plan_validation: plan_validation.py
+  cli: cli.py
 distribution:
   include:
     - manifest.yaml
@@ -23,6 +27,10 @@ distribution:
     - _context.py
     - topology.py
     - relations.py
+    - plans.py
+    - plan_legacy.py
+    - plan_validation.py
+    - cli.py
     - _markdown.py
     - src/operations.py
   dev: [tests]
