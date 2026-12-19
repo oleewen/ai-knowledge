@@ -1,0 +1,4 @@
+interface:
+  display_name: "kn-index 文档地图"
+  short_description: "生成或更新 INDEX-GUIDE，验收后才推进扫描基线。"
+  default_prompt: "使用 $kn-index 更新文档地图并保留实体区块。"

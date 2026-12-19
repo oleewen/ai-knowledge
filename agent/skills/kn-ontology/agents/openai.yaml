@@ -1,0 +1,4 @@
+interface:
+  display_name: "kn-ontology 本体与图谱"
+  short_description: "按操作管理模型、校验、构建图谱或查询。"
+  default_prompt: "使用 $kn-ontology 执行所选本体操作。"

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -37,6 +38,33 @@ class DistillApiTests(unittest.TestCase):
         plan = d.compare("system", "application", [], {}, scope={"app-a"}, readable=False)
         self.assertTrue(any("不可读" in gap for gap in plan.gaps))
         self.assertFalse(plan.writable)
+
+    def test_attribution_scope_excludes_consumption_registrations(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            doc = Path(tmp) / "docs"
+            doc.mkdir()
+            (doc / "knowledge-links.yaml").write_text(
+                "links:\n"
+                "  - type: child\n"
+                '    repository: "https://example.invalid/app.git"\n'
+                '    path: "app"\n'
+                '    dir: "docs"\n'
+                '    name: "app-a"\n'
+                '    label: "app-a"\n'
+                "  - type: dependency\n"
+                '    repository: "https://example.invalid/other.git"\n'
+                '    path: "other"\n'
+                '    dir: "docs"\n'
+                '    name: "other"\n'
+                '    label: "other"\n'
+                "    target_layer: system\n"
+                '    entity_ids: ["SYS-X"]\n',
+                encoding="utf-8",
+            )
+            scope = d.attribution_scope(doc)
+            self.assertIn("app-a", scope["owners"])
+            self.assertNotIn("other", scope["owners"])
+            self.assertTrue(scope["readable"])
 
 
 if __name__ == "__main__":

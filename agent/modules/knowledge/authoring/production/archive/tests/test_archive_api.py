@@ -47,6 +47,21 @@ class ArchiveApiTests(unittest.TestCase):
                 ar.archive_chapter(**{**base, **kwargs})
         self.assertEqual(called, [])
 
+    def test_missing_build_keeps_handoff_open_and_does_not_start_build(self):
+        records: list[dict] = []
+        result = ar.archive_chapter(
+            overview_key="支付", chapter="knowledge/application/arch.md", chapter_anchor="#支付",
+            content="正文", authorized=True, governance_pass=True,
+            records=records, structured_change=True, entity_id="MS-PAY", fields=["maps_to"],
+            old={}, target={"maps_to": "AGG-B"}, basis="overview", affected_refs=["API-refund.md"],
+            write_chapter=lambda chapter, content: True,
+        )
+        status = ar.handoff_status(records, build_available=False)
+        self.assertTrue(result.accepted)
+        self.assertTrue(status["open"])
+        self.assertFalse(status["started_build"])
+        self.assertEqual(status["next_action"], "handoff")
+
     def test_settle_requires_acceptance_and_can_retry(self):
         table = ov.OverviewTable([ov.OverviewItem("支付", "x", ("A",))])
         with self.assertRaises(ar.ArchiveError):

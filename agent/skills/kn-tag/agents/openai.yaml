@@ -1,0 +1,4 @@
+interface:
+  display_name: "kn-tag 关键词标记"
+  short_description: "维护关键词、忽略词、行标记和摘录，不改第三列。"
+  default_prompt: "使用 $kn-tag 发现候选并由用户选词。"

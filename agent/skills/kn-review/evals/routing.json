@@ -1,0 +1,12 @@
+{
+  "samples": [
+    {
+      "prompt": "只读审查知识事实和来源。",
+      "expect": "kn-review"
+    },
+    {
+      "prompt": "按审查结论更新实体。",
+      "expect": "kn-build"
+    }
+  ]
+}

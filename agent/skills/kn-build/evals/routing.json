@@ -1,0 +1,12 @@
+{
+  "samples": [
+    {
+      "prompt": "从已归档章节构建知识实体。",
+      "expect": "kn-build"
+    },
+    {
+      "prompt": "校验并查询知识图谱。",
+      "expect": "kn-ontology"
+    }
+  ]
+}

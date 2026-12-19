@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -72,6 +73,35 @@ class GovernanceApiTests(unittest.TestCase):
         self.assertEqual(rec.result, "PASS")
         with self.assertRaises(g.GovernanceError):
             g.validate_gate_record({"result": "BOGUS"})
+
+    def test_review_knowledge_is_read_only(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            target = root / "knowledge" / "a.md"
+            target.parent.mkdir()
+            original = "# Fact\n"
+            target.write_text(original, encoding="utf-8")
+            report = g.review_knowledge(root, scope="facts")
+            self.assertFalse(report["writes"])
+            self.assertIn("scope", report)
+            self.assertIn("issues", report)
+            self.assertIn("basis", report)
+            self.assertIn("impact", report)
+            self.assertIn("suggestions", report)
+            self.assertEqual(target.read_text(encoding="utf-8"), original)
+
+    def test_review_validators_run_read_only_structure_check(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            target = root / "knowledge" / "fact.md"
+            target.parent.mkdir()
+            original = "# Fact\n\nbody\n"
+            target.write_text(original, encoding="utf-8")
+            checks = g.review_validators(root)
+            self.assertIn("structure", checks)
+            result = checks["structure"]()
+            self.assertIn(result["status"], {"pass", "fail", "incomplete"})
+            self.assertEqual(target.read_text(encoding="utf-8"), original)
 
 
 if __name__ == "__main__":

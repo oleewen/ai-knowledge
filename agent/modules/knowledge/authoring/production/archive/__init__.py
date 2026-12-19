@@ -136,10 +136,23 @@ def retry_settlement(table, keys: Sequence[str], *, chapter_accepted: bool):
     return settle_after_acceptance(table, keys, chapter_accepted=chapter_accepted)
 
 
+def handoff_status(records: Sequence[Mapping[str, Any]], *, build_available: bool = False) -> dict[str, Any]:
+    """Archive never starts Build. Missing Build keeps the handoff open."""
+    open_records = list(records or ())
+    return {
+        "open": bool(open_records),
+        "started_build": False,
+        "build_available": bool(build_available),
+        "next_action": "handoff" if open_records else "none",
+        "records": open_records,
+    }
+
+
 __all__ = [
     "ArchiveError",
     "ArchiveResult",
     "archive_chapter",
+    "handoff_status",
     "register_handoff_for_change",
     "retry_settlement",
     "settle_after_acceptance",

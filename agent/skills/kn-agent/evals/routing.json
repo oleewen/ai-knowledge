@@ -1,0 +1,12 @@
+{
+  "samples": [
+    {
+      "prompt": "按已落盘索引对齐根 README 和 AGENTS。",
+      "expect": "kn-agent"
+    },
+    {
+      "prompt": "重建仓库文档地图和扫描基线。",
+      "expect": "kn-index"
+    }
+  ]
+}

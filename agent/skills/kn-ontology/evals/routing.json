@@ -1,0 +1,12 @@
+{
+  "samples": [
+    {
+      "prompt": "查询实体邻居和路径。",
+      "expect": "kn-ontology"
+    },
+    {
+      "prompt": "更新 INDEX-GUIDE 文档地图。",
+      "expect": "kn-index"
+    }
+  ]
+}

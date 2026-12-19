@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import json
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any, Mapping, Sequence
 
 
@@ -49,6 +50,86 @@ class ChangePlan:
 def baseline_matches(baseline: Mapping[str, str], current: Mapping[str, str]) -> bool:
     """True when every path in the baseline still has the same digest."""
     return all(current.get(path) == digest for path, digest in baseline.items())
+
+
+PLAN_DIRNAME = ".handoff-plans"
+
+
+def plan_payload(plan: ChangePlan) -> dict[str, Any]:
+    """Serialize a change plan for the shared Archive/Build carrier."""
+    return {
+        "origin": plan.origin,
+        "action": plan.action,
+        "scope": list(plan.scope),
+        "baseline": [list(item) for item in plan.baseline],
+        "changes": [dict(item) for item in plan.changes],
+        "preconditions": list(plan.preconditions),
+        "acceptance": list(plan.acceptance),
+        "recovery": plan.recovery,
+        "format_version": plan.format_version,
+        "plan_id": plan.plan_id,
+    }
+
+
+def plan_from_payload(data: Mapping[str, Any]) -> ChangePlan:
+    """Rebuild a ChangePlan and reject a carrier whose identity does not match."""
+    plan = ChangePlan(
+        origin=str(data["origin"]),
+        action=str(data["action"]),
+        scope=tuple(str(item) for item in data["scope"]),
+        baseline=tuple((str(path), str(digest)) for path, digest in data["baseline"]),
+        changes=tuple(dict(item) for item in data.get("changes") or ()),
+        preconditions=tuple(str(item) for item in data.get("preconditions") or ()),
+        acceptance=tuple(str(item) for item in data.get("acceptance") or ()),
+        recovery=str(data.get("recovery") or "revise-plan"),
+        format_version=str(data.get("format_version") or "1"),
+    )
+    stored = str(data.get("plan_id") or "")
+    if stored and stored != plan.plan_id:
+        raise HandoffError("计划身份与内容不一致")
+    return plan
+
+
+def persist_plan(directory, plan: ChangePlan, *, approval: str = "", preview: Mapping[str, Any] | None = None) -> Path:
+    """Write the verified plan carrier. Not a permanent fact store."""
+    root = Path(directory)
+    dest = root / PLAN_DIRNAME
+    dest.mkdir(parents=True, exist_ok=True)
+    path = dest / f"{plan.plan_id}.json"
+    payload = plan_payload(plan)
+    if approval:
+        payload["approval"] = approval
+    if preview:
+        payload["preview"] = dict(preview)
+    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return path
+
+
+def load_plan_record(directory, plan_id: str) -> dict[str, Any]:
+    """Load the persisted plan plus preview digest and proposed changes."""
+    identity = str(plan_id or "").strip()
+    if not identity.startswith("plan-"):
+        raise HandoffError(f"无法加载计划: {plan_id}")
+    path = Path(directory) / PLAN_DIRNAME / f"{identity}.json"
+    if not path.is_file():
+        raise HandoffError(f"计划不存在: {identity}")
+    data = json.loads(path.read_text(encoding="utf-8"))
+    plan = plan_from_payload(data)
+    if plan.plan_id != identity:
+        raise HandoffError("计划身份失配")
+    preview = data.get("preview") or {}
+    if not isinstance(preview, Mapping):
+        raise HandoffError("计划预览记录损坏")
+    return {
+        "plan": plan,
+        "approval": str(data.get("approval") or ""),
+        "preview": dict(preview),
+    }
+
+
+def load_plan(directory, plan_id: str) -> ChangePlan:
+    """Load a persisted plan and reject missing or fabricated identities."""
+    return load_plan_record(directory, plan_id)["plan"]
 
 
 class PendingSync:
@@ -196,9 +277,15 @@ def validate_publication(records: list[Mapping[str, Any]], *, entity_scope: list
 __all__ = [
     "ChangePlan",
     "HandoffError",
+    "PLAN_DIRNAME",
     "PendingSync",
     "ProductionError",
     "baseline_matches",
+    "load_plan",
+    "load_plan_record",
+    "persist_plan",
+    "plan_from_payload",
+    "plan_payload",
     "close_pending_sync",
     "pending_fields_for_entity",
     "publish_blockers",

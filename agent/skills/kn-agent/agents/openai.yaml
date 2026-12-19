@@ -1,0 +1,4 @@
+interface:
+  display_name: "kn-agent 工程入口"
+  short_description: "消费已落盘索引，分别维护根 README 与 AGENTS。"
+  default_prompt: "使用 $kn-agent 按已落盘 INDEX 维护 README 或 AGENTS。"

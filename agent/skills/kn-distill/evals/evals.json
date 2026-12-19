@@ -1,0 +1,11 @@
+{
+  "skill_name": "kn-distill",
+  "evals": [
+    {
+      "id": "kn-distill-trigger-001",
+      "category": "should-trigger",
+      "prompt": "把应用层归属知识蒸馏到系统 overview。",
+      "expected_output": "消费登记不参与。只替换可确认属于本次范围的候选。"
+    }
+  ]
+}

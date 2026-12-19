@@ -22,6 +22,89 @@ PROG = "knowledge-ontology"
 SCHEMA_PATH = Path(__file__).resolve().parents[1] / "model/schemas/schema.json"
 COMMANDS = ("schema", "build", "validate", "search", "entity", "neighbors", "path", "stats", "sparql")
 REQUIRED_DEPENDENCIES = ("rdflib", "pyshacl", "owlrl", "pyparsing", "yaml")
+COMMAND_CAPABILITIES = {
+    "schema": ("model",),
+    "validate": ("model", "engine"),
+    "build": ("model", "engine", "storage"),
+    "search": ("query", "storage"),
+    "entity": ("query", "storage"),
+    "neighbors": ("query", "storage"),
+    "path": ("query", "storage"),
+    "stats": ("query", "storage"),
+    "sparql": ("query", "storage"),
+}
+
+
+def required_capabilities(command: str) -> tuple[str, ...]:
+    """Return the capability subset a command actually loads."""
+    if command not in COMMAND_CAPABILITIES:
+        raise ValueError(f"未知命令: {command}")
+    return COMMAND_CAPABILITIES[command]
+
+
+def query_index_gap(db_path) -> dict[str, Any]:
+    """Report a missing derived index. Query must not convert itself into a build."""
+    path = Path(db_path)
+    if not path.is_file():
+        return {
+            "status": "NOT_FOUND",
+            "started_build": False,
+            "gap": f"缺少派生索引: {path}",
+            "writes": False,
+        }
+    return {"status": "OK", "started_build": False, "gap": None, "writes": False}
+
+
+def validate_docs(root) -> dict[str, Any]:
+    """Run read-only ontology validate against a knowledge root. Never persists."""
+    root = Path(root)
+    args = argparse.Namespace(
+        docs_dir=str(root),
+        schema=None,
+        db_path=None,
+        scope="all",
+        no_legacy_compatibility=False,
+        perspective=None,
+        skip_examples=False,
+        command="validate",
+        json=True,
+        scenario="default",
+    )
+    config = _config(args)
+    available, missing = _dependency_gate()
+    if not available:
+        message = ", ".join(missing)
+        return {
+            "status": ValidationStatus.NOT_RUN.value,
+            "messages": [message],
+            "writes": False,
+            "errors": [{"code": "DEPENDENCY_MISSING", "message": message}],
+        }
+    try:
+        pipeline = importlib.import_module("modules.knowledge.ontology.engine.pipeline")
+        report = pipeline.validate_direct(config)
+    except (ImportError, ModuleNotFoundError) as exc:
+        return {
+            "status": ValidationStatus.NOT_RUN.value,
+            "messages": [str(exc)],
+            "writes": False,
+            "errors": [{"code": "ENGINE_MISSING", "message": str(exc)}],
+        }
+    except Exception as exc:
+        return {
+            "status": "UNVERIFIED",
+            "messages": [str(exc)],
+            "writes": False,
+            "errors": [{"code": "UNVERIFIED", "message": str(exc)}],
+        }
+    status = report.status.value if hasattr(report.status, "value") else str(report.status)
+    messages = [str(item) for item in getattr(report, "messages", ())]
+    return {
+        "status": status,
+        "messages": messages,
+        "writes": False,
+        "errors": _validation_errors(status, messages),
+    }
 
 
 def _value_scope(config: Any) -> str:

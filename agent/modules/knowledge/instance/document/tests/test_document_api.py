@@ -13,6 +13,7 @@ if str(_AGENT) not in sys.path:
 from modules.knowledge.instance.document import (  # noqa: E402
     BaselineConflict,
     apply_preview,
+    inspect,
     preview_body,
     preview_fields,
     preview_section,
@@ -84,6 +85,14 @@ class DocumentApiTests(unittest.TestCase):
             out = apply_preview(root, "APP-1.md", preview, state)
             self.assertEqual(out.digest, __import__("hashlib").sha256(preview.updated).hexdigest())
             self.assertEqual(view(path.read_text(encoding="utf-8")).fields["title"], "新标题")
+
+    def test_inspect_reports_missing_required_fields_without_writing(self):
+        complete = inspect(ENTITY)
+        self.assertTrue(complete["ok"])
+        self.assertEqual(complete["missing"], [])
+        broken = inspect("# 无身份\n")
+        self.assertFalse(broken["ok"])
+        self.assertTrue(broken["missing"] or broken["issues"])
 
 
 if __name__ == "__main__":

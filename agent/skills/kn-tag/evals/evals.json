@@ -1,0 +1,11 @@
+{
+  "skill_name": "kn-tag",
+  "evals": [
+    {
+      "id": "kn-tag-trigger-001",
+      "category": "should-trigger",
+      "prompt": "给 overview 维护关键词附录。",
+      "expected_output": "用户选词；不改第三列；候选发现不写词表。"
+    }
+  ]
+}

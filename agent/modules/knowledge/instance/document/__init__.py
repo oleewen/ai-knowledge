@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -118,6 +119,37 @@ def view(text: str) -> DocumentView:
     return DocumentView(metadata, body, start, _flatten(metadata))
 
 
+_INSPECT_REQUIRED = ("id", "type", "title", "description", "hierarchy")
+
+
+def inspect(text: str) -> dict[str, Any]:
+    """Read-only identity and structure check. Never writes the document."""
+    issues: list[str] = []
+    try:
+        parsed = view(text)
+    except DocumentError as exc:
+        return {
+            "ok": False,
+            "missing": list(_INSPECT_REQUIRED),
+            "issues": [str(exc)],
+            "fields": {},
+            "writes": False,
+        }
+    fields = parsed.fields
+    missing = [name for name in _INSPECT_REQUIRED if not str(fields.get(name) or "").strip()]
+    if missing:
+        issues.append("缺少必填字段: " + ", ".join(missing))
+    if not parsed.body.strip():
+        issues.append("正文为空")
+    return {
+        "ok": not missing and not issues,
+        "missing": missing,
+        "issues": issues,
+        "fields": dict(fields),
+        "writes": False,
+    }
+
+
 def _render_scalar(value: Any) -> str:
     if isinstance(value, bool):
         return "true" if value else "false"
@@ -224,6 +256,33 @@ def snapshot(root: Path, relative: str) -> tuple[filesystem.Snapshot, bytes]:
     return filesystem.read_snapshot(root, relative)
 
 
+def create(root: Path, relative: str, content: bytes) -> filesystem.Snapshot:
+    """Create a new document exclusively, then return its snapshot."""
+    if not isinstance(content, bytes):
+        raise TypeError("expected bytes")
+    root = Path(root)
+    target = root / relative
+    target.parent.mkdir(parents=True, exist_ok=True)
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
+    try:
+        fd = os.open(target, flags, 0o644)
+    except FileExistsError as exc:
+        raise DocumentError(f"文件已存在: {relative}") from exc
+    try:
+        with os.fdopen(fd, "wb") as stream:
+            stream.write(content)
+            stream.flush()
+            os.fsync(stream.fileno())
+    except BaseException:
+        if target.exists():
+            target.unlink()
+        raise
+    state, current = snapshot(root, relative)
+    if current != content:
+        raise DocumentError(f"新建后内容失配: {relative}")
+    return state
+
+
 def document_digest(raw: bytes) -> str:
     return hashlib.sha256(raw).hexdigest()
 
@@ -237,9 +296,11 @@ __all__ = [
     "FieldChange",
     "Preview",
     "apply_preview",
+    "create",
     "document_digest",
     "entity_iri",
     "expected_relpath",
+    "inspect",
     "markdown",
     "node_key",
     "parse_document",

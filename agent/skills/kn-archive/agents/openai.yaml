@@ -1,0 +1,4 @@
+interface:
+  display_name: "kn-archive 章节归档"
+  short_description: "把已核验要点归入章节，交接不自动构建。"
+  default_prompt: "使用 $kn-archive 归档章节并保持交接开放。"

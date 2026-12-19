@@ -1,0 +1,4 @@
+interface:
+  display_name: "kn-review 事实审查"
+  short_description: "只读审查事实、归属、关系和来源。"
+  default_prompt: "使用 $kn-review 只读审查知识事实。"

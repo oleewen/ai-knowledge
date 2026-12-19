@@ -1,0 +1,11 @@
+{
+  "skill_name": "kn-archive",
+  "evals": [
+    {
+      "id": "kn-archive-trigger-001",
+      "category": "should-trigger",
+      "prompt": "把已确认要点归档到章节。",
+      "expected_output": "交接不自动推动下一阶段。缺 Build 仍保持交接开放。"
+    }
+  ]
+}

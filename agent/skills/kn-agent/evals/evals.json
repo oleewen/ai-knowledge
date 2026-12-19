@@ -1,0 +1,11 @@
+{
+  "skill_name": "kn-agent",
+  "evals": [
+    {
+      "id": "kn-agent-trigger-001",
+      "category": "should-trigger",
+      "prompt": "按已落盘索引对齐根 README 和 AGENTS。",
+      "expected_output": "缺索引时交接 kn-index，不代写索引。"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "samples": [
+    {
+      "prompt": "给 overview 维护关键词附录。",
+      "expect": "kn-tag"
+    },
+    {
+      "prompt": "从原始资料提炼第三列要点。",
+      "expect": "kn-extract"
+    }
+  ]
+}

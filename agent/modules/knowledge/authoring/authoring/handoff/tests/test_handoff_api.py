@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -23,7 +24,7 @@ def _pending(**overrides):
         "chapter": "knowledge/application/architecture.md",
         "entity": "knowledge/application/MS-PAY.md",
         "affected_refs": ["knowledge/application/API-refund.md"],
-        "next_action": "docs-build 更新 MS-PAY 与引用",
+        "next_action": "kn-build 更新 MS-PAY 与引用",
         "acceptance": "章节、实体、引用核验通过",
     }
     record.update(overrides)
@@ -38,6 +39,20 @@ class HandoffApiTests(unittest.TestCase):
         self.assertTrue(a.plan_id.startswith("plan-"))
         self.assertTrue(h.baseline_matches({"a": "h"}, {"a": "h"}))
         self.assertFalse(h.baseline_matches({"a": "h"}, {"a": "other"}))
+
+    def test_persist_and_load_plan_rejects_fabricated_id(self):
+        plan = h.ChangePlan("repo", "archive", ("ch.md",), (("ch.md", "abc"),), ({"op": "write"},), ("pre",), ("acc",))
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = h.persist_plan(root, plan)
+            self.assertTrue(path.is_file())
+            loaded = h.load_plan(root, plan.plan_id)
+            self.assertEqual(loaded.plan_id, plan.plan_id)
+            self.assertEqual(loaded.baseline, plan.baseline)
+            with self.assertRaises(h.HandoffError):
+                h.load_plan(root, "plan-fabricated")
+            with self.assertRaises(h.HandoffError):
+                h.load_plan(root, "x")
 
     def test_pending_idempotent_and_publish_gate(self):
         records: list[dict] = []

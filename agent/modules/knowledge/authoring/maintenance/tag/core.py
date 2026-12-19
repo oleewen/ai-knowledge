@@ -20,13 +20,7 @@ PERSPECTIVE_H2_RE = re.compile(
 )
 EXCERPT_HEADING = '架构摘录'
 EXCERPT_EMPTY_ROW = '| <!-- excerpt:empty --> | | |'
-KEYWORD_BLOCK_RE = re.compile(
-    r'^###[ \t]+文档关键词[ \t]*\n\s*```yaml[ \t]*\n'
-    r'keywords:[ \t]*\n(?P<keywords>(?:[ \t]*-[ \t]+[^\n]+\n)*)'
-    r'(?:ignores:[ \t]*\n(?P<ignores>(?:[ \t]*-[ \t]+[^\n]+\n)*))?'
-    r'\s*```[^\S\n]*\n?',
-    re.MULTILINE,
-)
+from modules.knowledge.authoring.authoring.overview import KEYWORD_BLOCK_RE
 LEGACY_TAGS_RE = re.compile(r'<!--\s*spec-tags\s*\nkeywords:.*?-->', re.DOTALL)
 APPENDIX_RE = re.compile(r'^##[ \t]+附录[ \t]*\n.*?(?=^##[ \t]+|\Z)', re.MULTILINE | re.DOTALL)
 

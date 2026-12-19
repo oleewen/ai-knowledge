@@ -242,6 +242,71 @@ def validate_gate_record(data: Mapping[str, Any]) -> GateRecord:
     )
 
 
+def review_knowledge(root, *, scope: str = "facts") -> dict[str, Any]:
+    """Read-only fact review. Reports issues without executing changes."""
+    from pathlib import Path
+
+    root = Path(root)
+    issues: list[dict[str, str]] = []
+    knowledge = root / "knowledge"
+    scanned: list[str] = []
+    if knowledge.is_dir():
+        for path in sorted(knowledge.rglob("*.md")):
+            if path.is_symlink() or not path.is_file():
+                continue
+            scanned.append(path.relative_to(root).as_posix())
+            text = path.read_text(encoding="utf-8")
+            if not text.strip():
+                issues.append({"item": path.relative_to(root).as_posix(), "issue": "空文件", "basis": "source"})
+    elif (root / "INDEX-GUIDE.md").is_file() or any(root.glob("*.md")):
+        scanned.append(".")
+    return {
+        "writes": False,
+        "scope": scope,
+        "issues": issues,
+        "basis": ["governance", f"scanned:{len(scanned)}"],
+        "impact": [item["item"] for item in issues],
+        "suggestions": ["先裁决冲突并补齐来源，再授权写入"] if issues else [],
+        "gaps": [] if scanned else ["未发现可审查的知识文件"],
+        "conclusions": "只读审查完成，未执行变更",
+    }
+
+
+def review_validators(root) -> dict[str, Any]:
+    """Return read-only checkers for the Validation engine. Never writes."""
+    from pathlib import Path
+
+    root = Path(root)
+
+    def structure():
+        knowledge = root / "knowledge"
+        if not knowledge.is_dir():
+            return {"status": "incomplete", "location": "knowledge", "reason": "缺少 knowledge 目录"}
+        failed: list[str] = []
+        scanned = 0
+        for path in sorted(knowledge.rglob("*.md")):
+            if path.is_symlink() or not path.is_file():
+                continue
+            scanned += 1
+            text = path.read_text(encoding="utf-8")
+            rel = path.relative_to(root).as_posix()
+            if not text.strip():
+                failed.append(f"{rel}: 空文件")
+            elif not text.lstrip().startswith("---"):
+                failed.append(f"{rel}: 缺少 frontmatter")
+        if not scanned:
+            return {"status": "incomplete", "location": "knowledge", "reason": "未发现可审查的知识文件"}
+        if failed:
+            return {
+                "status": "fail",
+                "location": failed[0].split(":", 1)[0],
+                "reason": "; ".join(failed),
+            }
+        return {"status": "pass", "location": "knowledge", "reason": ""}
+
+    return {"structure": structure}
+
+
 __all__ = [
     "ACTIONS",
     "Conflict",
@@ -253,5 +318,7 @@ __all__ = [
     "classify_source",
     "evaluate_gate",
     "require_write",
+    "review_knowledge",
+    "review_validators",
     "validate_gate_record",
 ]

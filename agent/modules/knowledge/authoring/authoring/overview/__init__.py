@@ -64,6 +64,31 @@ def render_table(table: OverviewTable) -> str:
     return "\n".join(lines) + "\n"
 
 
+def replace_table(text: str, table: OverviewTable) -> str:
+    """Replace only the overview points table; keep prefix and trailing human text."""
+    rendered = render_table(table)
+    marker = "| 要点 |"
+    start = text.find(marker)
+    if start < 0:
+        return text.rstrip() + "\n\n" + rendered
+    rest = text[start:]
+    lines = rest.splitlines(keepends=True)
+    consumed = 0
+    seen_row = False
+    for line in lines:
+        stripped = line.strip()
+        if stripped.startswith("|"):
+            consumed += len(line)
+            seen_row = True
+            continue
+        if not seen_row:
+            consumed += len(line)
+            continue
+        break
+    suffix = rest[consumed:]
+    return text[:start] + rendered + suffix
+
+
 def merge_delta(existing: Iterable[OverviewItem], incoming: Iterable[OverviewItem]) -> OverviewTable:
     """Merge new [A]/[U]/[D] items without inferring deletion of unmentioned rows."""
     table = {item.key: item for item in existing}
@@ -100,14 +125,49 @@ def unsettled(table: OverviewTable) -> tuple[str, ...]:
     return tuple(item.key for item in table.items if item.delta and not item.settled)
 
 
+KEYWORD_BLOCK_RE = re.compile(
+    r"^###[ \t]+文档关键词[ \t]*\n\s*```yaml[ \t]*\n"
+    r"keywords:[ \t]*\n(?P<keywords>(?:[ \t]*-[ \t]+[^\n]+\n)*)"
+    r"(?:ignores:[ \t]*\n(?P<ignores>(?:[ \t]*-[ \t]+[^\n]+\n)*))?"
+    r"\s*```[^\S\n]*\n?",
+    re.MULTILINE,
+)
+_VOCAB_RE = KEYWORD_BLOCK_RE
+
+
+def _yaml_list(block: str | None) -> tuple[str, ...]:
+    if not block:
+        return ()
+    items = []
+    for line in block.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("- "):
+            items.append(stripped[2:].strip())
+    return tuple(items)
+
+
+def read_vocabulary(text: str) -> dict[str, tuple[str, ...]]:
+    """Read overview keyword appendix without requiring the Tag package."""
+    match = _VOCAB_RE.search(text or "")
+    if not match:
+        return {"keywords": (), "ignores": ()}
+    return {
+        "keywords": _yaml_list(match.group("keywords")),
+        "ignores": _yaml_list(match.group("ignores")),
+    }
+
+
 __all__ = [
     "DELTA_MARKERS",
+    "KEYWORD_BLOCK_RE",
     "OverviewError",
     "OverviewItem",
     "OverviewTable",
     "merge_delta",
     "parse_table",
+    "read_vocabulary",
     "render_table",
+    "replace_table",
     "settle",
     "unsettled",
 ]

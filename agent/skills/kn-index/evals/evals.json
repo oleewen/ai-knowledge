@@ -1,0 +1,11 @@
+{
+  "skill_name": "kn-index",
+  "evals": [
+    {
+      "id": "kn-index-trigger-001",
+      "category": "should-trigger",
+      "prompt": "更新 INDEX-GUIDE 文档地图。",
+      "expected_output": "局部更新保留实体区块，验收通过后才推进扫描基线。"
+    }
+  ]
+}

@@ -268,6 +268,120 @@ def scan(repo, *, doc_root, mode, depth, output, since=None, rewrite=False, dry_
     return 0, report + f"\n\n{action}"
 
 
+_LINK_RE = re.compile(r"\]\(([^)]+)\)")
+_HEADING_RE = re.compile(r"^#{1,6}[ \t]+(.+?)\s*$", re.MULTILINE)
+_REQUIRED_HEADING_TOKENS = ("概览", "目录结构", "索引边界")
+
+
+def _guide_headings(text: str) -> list[str]:
+    return [match.group(1).strip() for match in _HEADING_RE.finditer(text)]
+
+
+def _candidate_mentioned(text: str, relative: Path) -> bool:
+    posix = relative.as_posix()
+    return posix in text or f"./{posix}" in text
+
+
+def _map_coverage_targets(candidates: list[Path]) -> list[Path]:
+    """Document-map coverage is declared markdown range, not every scanned source file."""
+    targets = []
+    for relative in candidates:
+        if relative.name == "INDEX-GUIDE.md":
+            continue
+        if relative.suffix.lower() != ".md":
+            continue
+        targets.append(relative)
+    return targets
+
+
+def verify_index_acceptance(guide, *, repo=None, doc_root=None, depth: int = 2) -> dict:
+    """Inspect scan range, coverage gaps, links and managed blocks. Never writes."""
+    path = Path(guide)
+    root = Path(repo).resolve() if repo else path.parent.resolve()
+    scan_root = Path(doc_root).resolve() if doc_root else path.parent.resolve()
+    candidates: list[Path] = []
+    scope_ok = False
+    try:
+        if (
+            path.is_file()
+            and path.name == "INDEX-GUIDE.md"
+            and scan_root.is_dir()
+            and path.resolve().is_relative_to(root)
+        ):
+            candidates = collect_candidates(scan_root, depth)
+            scope_ok = True
+    except (OSError, ValueError):
+        scope_ok = False
+        candidates = []
+    text = path.read_text(encoding="utf-8") if path.is_file() else ""
+    headings = _guide_headings(text)
+    heading_ok = all(any(token in heading for heading in headings) for token in _REQUIRED_HEADING_TOKENS)
+    coverage_gaps: list[str] = []
+    if scope_ok:
+        for relative in _map_coverage_targets(candidates):
+            if not _candidate_mentioned(text, relative):
+                coverage_gaps.append(relative.as_posix())
+    coverage_ok = bool(scope_ok and heading_ok and text.strip() and not coverage_gaps)
+    links_ok = True
+    if text:
+        for raw in _LINK_RE.findall(text):
+            link = raw.strip().split()[0].strip("<>")
+            if not link or link.startswith(("http://", "https://", "mailto:", "#")):
+                continue
+            relative = link.split("#", 1)[0]
+            targets = [root / relative, path.parent / relative]
+            if doc_root:
+                targets.append(Path(doc_root) / relative)
+            if not any(item.exists() for item in targets):
+                links_ok = False
+                break
+    blocks_ok = True
+    if text:
+        begin = text.count("docs-build:entity-index:begin")
+        end = text.count("docs-build:entity-index:end")
+        if begin != end or begin > 1:
+            blocks_ok = False
+        runtime = list(unfenced_matches(text.encode("utf-8"), RE_RUNTIME_MARKER))
+        if runtime and [match.group(1) for match in runtime] != [b"begin", b"end"]:
+            blocks_ok = False
+        _, safe = body_regions(text.encode("utf-8"))
+        if not safe:
+            blocks_ok = False
+    return {
+        "writes": False,
+        "scope_ok": scope_ok,
+        "coverage_ok": coverage_ok,
+        "links_ok": links_ok,
+        "blocks_ok": blocks_ok,
+        "guide": str(path),
+        "candidates": [item.as_posix() for item in candidates],
+        "coverage_gaps": coverage_gaps,
+        "headings": headings,
+        "depth": depth,
+    }
+
+
+def advance_scan_baseline(
+    path,
+    finished_ms: int,
+    *,
+    coverage_ok: bool,
+    links_ok: bool,
+    blocks_ok: bool,
+    scope_ok: bool,
+    repo=None,
+    doc_root=None,
+    depth: int = 2,
+) -> None:
+    """Advance the in-document scan baseline only after acceptance checks pass."""
+    acceptance = verify_index_acceptance(path, repo=repo, doc_root=doc_root, depth=depth)
+    verified = all(acceptance[key] for key in ("coverage_ok", "links_ok", "blocks_ok", "scope_ok"))
+    claimed = coverage_ok and links_ok and blocks_ok and scope_ok
+    if not (verified and claimed):
+        raise ValueError("范围、覆盖、链接与受管区块未全部通过，拒绝推进扫描基线")
+    write_anchor(path, positive_ms(finished_ms))
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="INDEX-GUIDE 增量锚点读取与显式写入")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -321,7 +435,9 @@ __all__ = [
     "repository_path",
     "rewrite_runtime",
     "runtime_report",
+    "advance_scan_baseline",
     "scan",
     "unfenced_matches",
+    "verify_index_acceptance",
     "write_anchor",
 ]

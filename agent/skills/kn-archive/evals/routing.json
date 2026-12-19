@@ -1,0 +1,12 @@
+{
+  "samples": [
+    {
+      "prompt": "把已确认要点归档到章节。",
+      "expect": "kn-archive"
+    },
+    {
+      "prompt": "根据已归档章节构建实体。",
+      "expect": "kn-build"
+    }
+  ]
+}

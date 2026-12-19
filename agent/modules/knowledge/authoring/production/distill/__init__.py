@@ -93,12 +93,29 @@ def distill_gaps(plan: DistillPlan) -> tuple[str, ...]:
     return plan.gaps
 
 
+def attribution_scope(doc) -> dict:
+    """Read Federation ownership. Consumption registrations do not participate."""
+    from pathlib import Path
+
+    from modules.knowledge.federation.manifest import read as read_manifest
+
+    root = Path(doc)
+    path = root / "knowledge-links.yaml"
+    try:
+        entries = read_manifest(path)
+    except (OSError, ValueError) as exc:
+        return {"owners": [], "readable": False, "gaps": [str(exc)]}
+    owners = [str(item.get("name")) for item in entries if item.get("type") == "child" and item.get("name")]
+    return {"owners": owners, "readable": True, "gaps": []}
+
+
 __all__ = [
     "DistillCandidate",
     "DistillError",
     "DistillPlan",
     "EDGE",
     "LAYERS",
+    "attribution_scope",
     "compare",
     "distill_gaps",
     "validate_edge",

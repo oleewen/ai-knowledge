@@ -1,0 +1,4 @@
+interface:
+  display_name: "kn-build 实体构建"
+  short_description: "构建、更新、核对或撤回实体，不推进扫描基线。"
+  default_prompt: "使用 $kn-build 从已归档事实维护实体。"

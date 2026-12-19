@@ -1,0 +1,12 @@
+{
+  "samples": [
+    {
+      "prompt": "从原始资料提炼 overview 候选。",
+      "expect": "kn-extract"
+    },
+    {
+      "prompt": "把下层归属知识蒸馏到上层。",
+      "expect": "kn-distill"
+    }
+  ]
+}

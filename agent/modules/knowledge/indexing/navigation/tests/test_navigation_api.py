@@ -26,6 +26,52 @@ GUIDE = (
 
 
 class NavigationApiTests(unittest.TestCase):
+    def test_select_template_by_target_kind(self):
+        ordinary = navigation.select_index_template("ordinary")
+        root = navigation.select_index_template("root")
+        layer = navigation.select_index_template("application")
+        self.assertTrue(ordinary.is_file())
+        self.assertTrue(root.is_file())
+        self.assertTrue(layer.is_file())
+        self.assertNotEqual(ordinary, layer)
+        with self.assertRaises(ValueError):
+            navigation.select_index_template("ontology")
+
+    def test_preserve_entity_block_when_updating_map(self):
+        existing = (
+            "# Guide\n\n## 三、知识视角\n\n### 3.2 实体导航\n\n"
+            "<!-- docs-build:entity-index:begin -->\nKEEP-ENTITY\n"
+            "<!-- docs-build:entity-index:end -->\n\n### 3.3 维护边界\n\nHUMAN\n"
+        )
+        updated = navigation.preserve_entity_block(existing, "# New map\n\nbody\n")
+        self.assertIn("KEEP-ENTITY", updated)
+        self.assertIn("docs-build:entity-index:begin", updated)
+        self.assertIn("HUMAN", updated)
+        self.assertIn("### 3.3 维护边界", updated)
+        self.assertNotEqual(updated.strip(), "# New map\n\nbody")
+
+    def test_preserve_patches_declared_blocks_from_body(self):
+        existing = (
+            "# Guide\n\n## 三、知识视角\n\n### 3.2 实体导航\n\n"
+            "<!-- docs-build:entity-index:begin -->\nKEEP-ENTITY\n"
+            "<!-- docs-build:entity-index:end -->\n\n"
+            "<!-- docs-indexing:begin -->\nOLD-RUNTIME\n<!-- docs-indexing:end -->\n\n"
+            "HUMAN\n"
+        )
+        incoming = (
+            "# New map\n\n## 三、知识视角\n\n### 3.2 实体导航\n\n"
+            "<!-- docs-build:entity-index:begin -->\nNEW-ENTITY\n"
+            "<!-- docs-build:entity-index:end -->\n\n"
+            "<!-- docs-indexing:begin -->\nNEW-RUNTIME\n<!-- docs-indexing:end -->\n"
+        )
+        updated = navigation.preserve_entity_block(existing, incoming)
+        self.assertIn("NEW-ENTITY", updated)
+        self.assertIn("NEW-RUNTIME", updated)
+        self.assertNotIn("KEEP-ENTITY", updated)
+        self.assertNotIn("OLD-RUNTIME", updated)
+        self.assertIn("HUMAN", updated)
+        self.assertIn("### 3.2 实体导航", updated)
+
     def _doc(self, tmp: Path) -> Path:
         doc = tmp / "docs"
         (doc / "knowledge" / "application").mkdir(parents=True)

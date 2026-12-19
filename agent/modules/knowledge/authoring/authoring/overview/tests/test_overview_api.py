@@ -52,6 +52,33 @@ class OverviewApiTests(unittest.TestCase):
         third = data_row.split("|")[3].strip()
         self.assertEqual(third, "[A]")
 
+    def test_read_vocabulary_without_tag_package(self):
+        text = (
+            "# Overview\n\n### 文档关键词\n```yaml\nkeywords:\n  - 支付\n  - 退款\n"
+            "ignores:\n  - 流程\n```\n"
+        )
+        vocab = ov.read_vocabulary(text)
+        self.assertEqual(vocab["keywords"], ("支付", "退款"))
+        self.assertEqual(vocab["ignores"], ("流程",))
+        empty = ov.read_vocabulary("# Overview\n")
+        self.assertEqual(empty["keywords"], ())
+
+    def test_replace_table_keeps_trailing_human_text(self):
+        original = (
+            "# Overview\n\n| 要点 | 说明 | 待归档 |\n| --- | --- | --- |\n"
+            "| 库存 | 预留 |  |\n\n## 人工说明\n\nKEEP\n"
+        )
+        table = ov.parse_table(original)
+        updated = ov.replace_table(original, table)
+        self.assertIn("KEEP", updated)
+        self.assertIn("## 人工说明", updated)
+        self.assertIn("| 库存 | 预留 |", updated)
+
+    def test_vocabulary_regex_is_owned_here(self):
+        from modules.knowledge.authoring.maintenance.tag import core as tag_core
+
+        self.assertIs(tag_core.KEYWORD_BLOCK_RE, ov.KEYWORD_BLOCK_RE)
+
 
 if __name__ == "__main__":
     unittest.main()

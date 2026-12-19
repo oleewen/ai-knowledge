@@ -1,0 +1,12 @@
+{
+  "samples": [
+    {
+      "prompt": "把应用层归属知识蒸馏到系统 overview。",
+      "expect": "kn-distill"
+    },
+    {
+      "prompt": "从 ideas 目录提炼候选。",
+      "expect": "kn-extract"
+    }
+  ]
+}

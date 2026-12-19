@@ -8,6 +8,7 @@ bytes outside the declared block.
 from __future__ import annotations
 
 import argparse
+import re
 import sys
 from collections.abc import Mapping, Sequence
 from pathlib import Path
@@ -178,6 +179,106 @@ def _bundle_root(repo: Path, bundle: str) -> Path:
     return root
 
 
+_TEMPLATE_KINDS = {
+    "ordinary": "generic.md",
+    "generic": "generic.md",
+    "root": "root.md",
+    "company": "company.md",
+    "solution": "solution.md",
+    "system": "system.md",
+    "application": "application.md",
+}
+_ANCHOR_RE = re.compile(r"<!--\s*sdx-indexing:indexing_finished_ms=[^\r\n]*?\s*-->")
+_RUNTIME_BEGIN = "<!-- docs-indexing:begin -->"
+_RUNTIME_END = "<!-- docs-indexing:end -->"
+
+
+def _runtime_block_span(text: str) -> tuple[int, int] | None:
+    """Return the unique runtime managed block, ignoring fenced examples."""
+    body = blocks.markdown_body(text)
+    begin_count = body.count(_RUNTIME_BEGIN)
+    end_count = body.count(_RUNTIME_END)
+    if begin_count == 0 and end_count == 0:
+        return None
+    if begin_count != 1 or end_count != 1:
+        raise ValueError("运行块标记残缺或重复")
+    start = body.index(_RUNTIME_BEGIN)
+    finish = body.index(_RUNTIME_END)
+    if finish < start:
+        raise ValueError("运行块结束标记位于开始标记之前")
+    return start, finish + len(_RUNTIME_END)
+
+
+def _patch_runtime_block(existing: str, incoming: str) -> str:
+    span_new = _runtime_block_span(incoming) if incoming.strip() else None
+    if not span_new:
+        return existing
+    block = incoming[span_new[0]:span_new[1]]
+    span_old = _runtime_block_span(existing)
+    if span_old:
+        return existing[:span_old[0]] + block + existing[span_old[1]:]
+    suffix = "" if existing.endswith("\n") else "\n"
+    return existing + suffix + "\n" + block + "\n"
+
+
+def select_index_template(kind: str) -> Path:
+    """Choose the INDEX-GUIDE template for an ordinary repo or knowledge library."""
+    name = _TEMPLATE_KINDS.get(str(kind))
+    if not name:
+        raise ValueError(f"未知索引模板类型: {kind}")
+    path = _ASSETS / "index-guide-templates" / name
+    if not path.is_file():
+        raise ValueError(f"缺少索引模板: {name}")
+    return path
+
+
+def classify_map_update(existing: str, new_body: str) -> dict[str, object]:
+    """Report missing entry, anchor conflict and human-text changes separately."""
+    missing_entry = not existing.strip()
+    existing_anchor = _ANCHOR_RE.search(existing)
+    incoming_anchor = _ANCHOR_RE.search(new_body or "")
+    anchor_conflict = bool(
+        existing_anchor and incoming_anchor and existing_anchor.group(0) != incoming_anchor.group(0)
+    )
+    human_changes = []
+    if existing.strip() and new_body and new_body.strip() not in existing:
+        human_changes.append("incoming body is not a declared-block patch")
+    return {
+        "missing_entry": missing_entry,
+        "anchor_conflict": anchor_conflict,
+        "human_changes": human_changes,
+        "writes": False,
+    }
+
+
+def preserve_entity_block(existing: str, new_body: str) -> str:
+    """Patch declared managed blocks only; keep human text outside those blocks."""
+    if not existing.strip():
+        updated = new_body if new_body.endswith("\n") else new_body + "\n"
+        return updated
+    updated = existing
+    incoming = new_body or ""
+    span_new = blocks.entity_block_span(incoming) if incoming.strip() else None
+    span_old = blocks.entity_block_span(existing)
+    if span_new and span_old:
+        block = incoming[span_new[0]:span_new[1]]
+        updated = blocks.update_block(existing, block)
+    elif span_new and not span_old:
+        block = incoming[span_new[0]:span_new[1]]
+        updated = blocks.update_block(existing, block)
+    elif span_old and blocks.ENTITY_BEGIN not in incoming and blocks.ENTITY_BEGIN_LEGACY not in incoming:
+        # Incoming map has no declared entity block: keep the existing managed block and human text.
+        updated = existing
+    updated = _patch_runtime_block(updated, incoming)
+    anchor = _ANCHOR_RE.search(existing)
+    incoming_anchor = _ANCHOR_RE.search(incoming)
+    if anchor and incoming_anchor and anchor.group(0) != incoming_anchor.group(0):
+        raise ValueError("扫描锚点冲突，拒绝覆盖")
+    if anchor and "indexing_finished_ms=" not in updated:
+        updated = updated.rstrip() + "\n\n" + anchor.group(0) + "\n"
+    return updated
+
+
 def main(argv: Optional[list[str]] = None, *, repo_resolver=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--bundle", required=True, help="仓库内文档目录，如 application 或 docs")
@@ -226,5 +327,8 @@ __all__ = [
     "render_entity_index_block",
     "render_knowledge_index",
     "scope_note",
+    "classify_map_update",
+    "preserve_entity_block",
+    "select_index_template",
     "update_block",
 ]
