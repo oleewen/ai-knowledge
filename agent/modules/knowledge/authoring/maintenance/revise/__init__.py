@@ -89,6 +89,14 @@ def acceptance(batches: Sequence[Batch], *, open_inconsistencies: Sequence[str] 
     return all(batch.verified for batch in batches)
 
 
+def delete_requires_authorization(*, delete_authorized: bool, dependencies_verified: bool = True) -> None:
+    """Deleting content requires explicit deletion authorization (and dependency check)."""
+    if not dependencies_verified:
+        raise ReviseError("删除前必须核实依赖")
+    if not delete_authorized:
+        raise ReviseError("删除前缺少专项授权")
+
+
 def not_applicable(intent: ReviseIntent) -> bool:
     """Only non-fact edits with diff proof can be NOT_APPLICABLE."""
     return intent.kind in ("typo", "layout", "link") and bool(intent.diff_proof.strip())
@@ -102,6 +110,7 @@ __all__ = [
     "acceptance",
     "apply_batch",
     "classify",
+    "delete_requires_authorization",
     "discover_related",
     "not_applicable",
     "plan_batches",

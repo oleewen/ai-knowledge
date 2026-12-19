@@ -40,6 +40,13 @@ class ReviseApiTests(unittest.TestCase):
         self.assertTrue(r.acceptance([batch]))
         self.assertFalse(r.acceptance([batch], open_inconsistencies=["a.md: unresolved link"]))
 
+    def test_delete_requires_explicit_authorization(self):
+        with self.assertRaises(r.ReviseError):
+            r.delete_requires_authorization(delete_authorized=False)
+        with self.assertRaises(r.ReviseError):
+            r.delete_requires_authorization(delete_authorized=True, dependencies_verified=False)
+        r.delete_requires_authorization(delete_authorized=True)
+
     def test_not_applicable_only_with_diff_proof(self):
         self.assertFalse(r.not_applicable(r.ReviseIntent("fact", ("a.md",), "diff")))
         self.assertFalse(r.not_applicable(r.ReviseIntent("typo", ("a.md",), "")))
