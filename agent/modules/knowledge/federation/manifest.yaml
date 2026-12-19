@@ -19,6 +19,8 @@ exports:
   plan_validation: plan_validation.py
   cli: cli.py
   slots: slots.py
+  check: check.py
+  recovery: recovery.py
 distribution:
   include:
     - manifest.yaml
@@ -33,6 +35,8 @@ distribution:
     - plan_validation.py
     - cli.py
     - slots.py
+    - check.py
+    - recovery.py
     - _markdown.py
     - src/operations.py
   dev: [tests]

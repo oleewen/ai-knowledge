@@ -8,5 +8,5 @@ dependencies:
 exports:
   api: __init__.py
 distribution:
-  include: [manifest.yaml, __init__.py]
+  include: [manifest.yaml, __init__.py, library.py]
   dev: [tests]

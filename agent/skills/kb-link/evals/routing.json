@@ -1,0 +1,6 @@
+{
+  "samples": [
+    {"prompt": "检查已登记的下级槽位，先不要修。", "expect": "kb-link"},
+    {"prompt": "初始化一个新的知识库。", "expect": "kb-install"}
+  ]
+}

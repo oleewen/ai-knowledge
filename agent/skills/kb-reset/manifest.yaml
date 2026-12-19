@@ -1,0 +1,18 @@
+schema_version: 1
+kind: skill
+name: kb-reset
+version: "2026.12.19.1"
+contract_version: "1.0"
+dependencies:
+  platform/distribution/installation: ">=2026.12.19.1,<2027.01.01.1"
+exports:
+  entry: SKILL.md
+  cli: scripts/reset.py
+distribution:
+  include:
+    - manifest.yaml
+    - SKILL.md
+    - agents/openai.yaml
+    - references
+    - scripts/reset.py
+  dev: [tests, evals, agents/grader.md]

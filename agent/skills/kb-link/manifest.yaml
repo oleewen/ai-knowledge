@@ -1,0 +1,18 @@
+schema_version: 1
+kind: skill
+name: kb-link
+version: "2026.12.19.1"
+contract_version: "1.0"
+dependencies:
+  knowledge/federation: ">=2026.12.19.1,<2027.01.01.1"
+exports:
+  entry: SKILL.md
+  cli: scripts/link.py
+distribution:
+  include:
+    - manifest.yaml
+    - SKILL.md
+    - agents/openai.yaml
+    - references
+    - scripts/link.py
+  dev: [tests, evals, agents/grader.md]

@@ -1,0 +1,11 @@
+{
+  "skill_name": "kb-link",
+  "evals": [
+    {
+      "id": "kb-link-trigger-001",
+      "category": "should-trigger",
+      "prompt": "只读检查联邦槽位，不要自动修复。",
+      "expected_output": "输出检查报告且不写文件。"
+    }
+  ]
+}

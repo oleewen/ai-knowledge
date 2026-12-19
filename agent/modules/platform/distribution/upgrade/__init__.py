@@ -153,13 +153,26 @@ def delegate_external(delegate, *, state: Mapping[str, Any]) -> dict[str, Any]:
             "result": result}
 
 
+from .knowledge import (  # noqa: E402
+    accept_library_upgrade,
+    apply_library_upgrade,
+    library_approval_digest,
+    list_library_publish_points,
+    preview_library_upgrade,
+)
+
 __all__ = [
     "Assessment",
     "COMPATIBILITY",
     "PackageResolveError",
     "UpgradeError",
+    "accept_library_upgrade",
+    "apply_library_upgrade",
     "assess",
     "delegate_external",
+    "library_approval_digest",
+    "list_library_publish_points",
+    "preview_library_upgrade",
     "selective_plan",
     "upgrade_plan",
 ]

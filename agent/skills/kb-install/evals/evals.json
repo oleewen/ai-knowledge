@@ -1,0 +1,11 @@
+{
+  "skill_name": "kb-install",
+  "evals": [
+    {
+      "id": "kb-install-trigger-001",
+      "category": "should-trigger",
+      "prompt": "初始化一个新的知识库身份和路径配置。",
+      "expected_output": "预览后写入空目标。"
+    }
+  ]
+}

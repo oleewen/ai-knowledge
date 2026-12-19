@@ -1,0 +1,4 @@
+interface:
+  display_name: "kb-link 联邦关系"
+  short_description: "只读检查联邦关系，写入按动作分别授权。"
+  default_prompt: "使用 $kb-link 先只读检查，再按动作授权写入。"

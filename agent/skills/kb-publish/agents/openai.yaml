@@ -1,0 +1,4 @@
+interface:
+  display_name: "kb-publish 四层发布"
+  short_description: "按来源、日期版本和完整提交发布四层知识库。"
+  default_prompt: "使用 $kb-publish 预览四层发布计划，确认后写入版本。"

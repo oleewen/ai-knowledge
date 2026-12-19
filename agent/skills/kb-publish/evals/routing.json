@@ -1,0 +1,6 @@
+{
+  "samples": [
+    {"prompt": "发布四层知识库，今天已经发过一次还要再发。", "expect": "kb-publish"},
+    {"prompt": "把消费库升到那个发布点。", "expect": "kb-upgrade"}
+  ]
+}

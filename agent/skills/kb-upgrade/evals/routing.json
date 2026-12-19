@@ -1,0 +1,6 @@
+{
+  "samples": [
+    {"prompt": "把消费库对齐到昨天那个发布提交。", "expect": "kb-upgrade"},
+    {"prompt": "发布四层知识库的新日期版本。", "expect": "kb-publish"}
+  ]
+}

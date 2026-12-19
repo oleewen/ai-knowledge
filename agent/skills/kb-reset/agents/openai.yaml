@@ -1,0 +1,4 @@
+interface:
+  display_name: "kb-reset 分级重置"
+  short_description: "按级别重置知识库并保留身份与联邦关系。"
+  default_prompt: "使用 $kb-reset 预览重置影响，确认后按级别执行。"

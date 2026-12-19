@@ -1,0 +1,4 @@
+interface:
+  display_name: "kb-install 知识库初始化"
+  short_description: "为空目标写入库身份、层级、路径和来源。"
+  default_prompt: "使用 $kb-install 预览初始化计划，确认后写入空目标。"

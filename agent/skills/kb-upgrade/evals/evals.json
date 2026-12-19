@@ -1,0 +1,11 @@
+{
+  "skill_name": "kb-upgrade",
+  "evals": [
+    {
+      "id": "kb-upgrade-trigger-001",
+      "category": "should-trigger",
+      "prompt": "按指定提交全量对齐已有知识库。",
+      "expected_output": "保护正文，验收后更新基线。"
+    }
+  ]
+}

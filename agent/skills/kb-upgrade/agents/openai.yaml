@@ -1,0 +1,4 @@
+interface:
+  display_name: "kb-upgrade 发布点对齐"
+  short_description: "按选定发布点对齐消费库，验收后更新基线。"
+  default_prompt: "使用 $kb-upgrade 选择发布点并预览对齐计划。"

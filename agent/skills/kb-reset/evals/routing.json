@@ -1,0 +1,6 @@
+{
+  "samples": [
+    {"prompt": "把这个库的派生索引清掉，正文留下。", "expect": "kb-reset"},
+    {"prompt": "给空目录建一个新库。", "expect": "kb-install"}
+  ]
+}

@@ -1,0 +1,38 @@
+---
+name: kb-upgrade
+description: >
+  将已有知识库对齐到选定发布点，保护正文和联邦身份，验收后才更新基线。
+  触发：/kb-upgrade、升级知识库、选择发布点、全量或增量对齐。
+  分流：首次初始化 → kb-install；分级重置 → kb-reset；发布元库 → kb-publish。
+  约束：默认可预览；基线不明禁止增量；同版本仅全量；轻流程 C/M/S/F。
+---
+
+# kb-upgrade
+
+按来源、日期版本和完整提交选定发布点，对齐消费库。
+
+## 边界
+
+| 负责 | 不负责 |
+| --- | --- |
+| 列出并选择发布点，全量或增量对齐 | 首次初始化（→ kb-install） |
+| 保护正文与联邦身份，验收后更新基线 | 分级重置（→ kb-reset） |
+| 同日发布点按提交区分 | 发布四层元库（→ kb-publish） |
+
+## 最短路径
+
+1. [gates.md](references/gates.md) — 发布点、模式与验收
+2. [workflow.md](references/workflow.md) — 选点、对齐与验收
+3. 异常 → [gotchas.md](references/gotchas.md)；误用分流 → [anti-patterns.md](references/anti-patterns.md)
+
+## 最少输入 / 风险约束
+
+须提供消费库、来源、版本和模式。同日多个提交时必须给出完整提交。基线不明不得增量。
+
+## 产出
+
+对齐后的结构与待验收基线；验收后写入基线版本和提交。脚本：`scripts/upgrade.py`。
+
+## 评测 / 脚本
+
+包内测试 `tests/test_skill_package.py`。路由样本 [routing.json](evals/routing.json)。

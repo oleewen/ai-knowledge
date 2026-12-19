@@ -22,8 +22,13 @@ __all__ = [
     "PackageResolveError",
     "PublishingError",
     "build_offline_bundle",
+    "library_approval_digest",
+    "list_library_publish_points",
+    "preview_publish_library",
+    "publish_library",
     "publish_point",
     "release_plan",
+    "select_library_publish_point",
     "simulate_destinations",
 ]
 
@@ -125,16 +130,23 @@ def _changed(selected: dict, published) -> bool:
     return not same_version
 
 
-def publish_point(version: str, commit: str) -> dict[str, str]:
-    """A knowledge publish point is identified by version **and** commit."""
+def publish_point(version: str, commit: str, source: str | None = None) -> dict[str, str]:
+    """A knowledge publish point is identified by version **and** commit.
+
+    When ``source`` is given, the point is also bound to that source.
+    """
     if not str(version).strip() or not str(commit).strip():
         raise PublishingError("发布点须同时给出版本与提交")
-    return {
+    point = {
         "version": str(version),
         "commit": str(commit),
         "marker": f"docs-publish: version {version}",
         "identity": f"{version}@{commit}",
     }
+    if source is not None and str(source).strip():
+        point["source"] = str(source)
+        point["identity"] = f"{source}@{version}@{commit}"
+    return point
 
 
 def build_offline_bundle(plan: Mapping[str, Any], sources: Mapping[str, Path],
@@ -189,3 +201,12 @@ def simulate_destinations(plan: Mapping[str, Any], destinations: Sequence[str],
         "partial": stopped_at is not None,
         "evidence": {"pending": [str(i["name"]) for i in plan.get("releases") or []]},
     }
+
+
+from .library import (  # noqa: E402
+    library_approval_digest,
+    list_library_publish_points,
+    preview_publish_library,
+    publish_library,
+    select_library_publish_point,
+)

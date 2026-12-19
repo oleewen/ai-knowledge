@@ -1,0 +1,11 @@
+{
+  "skill_name": "kb-reset",
+  "evals": [
+    {
+      "id": "kb-reset-trigger-001",
+      "category": "should-trigger",
+      "prompt": "按 generated 级别重置，保留身份和联邦。",
+      "expected_output": "预览影响后重置派生数据。"
+    }
+  ]
+}

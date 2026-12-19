@@ -1,0 +1,11 @@
+{
+  "skill_name": "kb-publish",
+  "evals": [
+    {
+      "id": "kb-publish-trigger-001",
+      "category": "should-trigger",
+      "prompt": "发布四层 DESIGN 版本并保留发布标记。",
+      "expected_output": "预览后写入四层版本。"
+    }
+  ]
+}
