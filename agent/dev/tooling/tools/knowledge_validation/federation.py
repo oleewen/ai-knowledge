@@ -1,12 +1,8 @@
 """Compatibility re-export; federation topology now lives in knowledge/federation."""
-import sys
-from pathlib import Path
+from ._domain import ensure_agent_root
 
-_agent = Path(__file__).resolve().parents[4]
-if str(_agent) not in sys.path:
-    sys.path.insert(0, str(_agent))
-
-from modules.knowledge.federation.topology import (  # noqa: F401
+ensure_agent_root()
+from modules.knowledge.federation.topology import (  # noqa: E402,F401
     CHILD,
     PARENT,
     World,

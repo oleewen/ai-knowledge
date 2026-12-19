@@ -142,8 +142,12 @@ class Cutover09Tests(unittest.TestCase):
         self.assertNotIn("knowledge_validation", runner_text)
         self.assertNotRegex(runner_text, r"(?m)^(?:from|import)\s+(?:agent|scripts|modules)\b")
 
-    def test_scripts_only_tree_imports_core_without_modules(self):
-        """只复制 scripts/tools/knowledge_validation 时，核心仍能导入。"""
+    def test_installed_tree_imports_core_with_modules(self):
+        """安装布局（modules + scripts/tools/knowledge_validation）下核心仍能导入。
+
+        领域实现迁移后 knowledge_validation 只是转发层，没有 modules 的纯脚本树
+        不再是受支持布局；这里按真实安装布局验证。
+        """
         tools = self.root / "agent" / "scripts" / "tools"
         package = tools / "knowledge_validation"
         shutil.copytree(
@@ -151,11 +155,11 @@ class Cutover09Tests(unittest.TestCase):
             package,
             ignore=shutil.ignore_patterns("__pycache__", "*.pyc"),
         )
-        # 无 modules 时 document.py 走 v1 fixture 回退路径
-        schema = self.root / "agent" / "dev" / "migrations" / "ontology-v1" / "fixtures"
-        schema.mkdir(parents=True)
-        shutil.copy2(AGENT / "modules" / "knowledge" / "ontology" / "model" / "schemas" / "schema.json", schema / "schema.json")
-        self.assertFalse((self.root / "agent" / "modules").exists())
+        shutil.copytree(
+            AGENT / "modules",
+            self.root / "agent" / "modules",
+            ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "tests", "evals"),
+        )
         self.assertFalse((tools / "validate_link_reachable.py").exists())
         inserted = str(tools)
         sys.path.insert(0, inserted)

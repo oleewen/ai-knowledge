@@ -13,7 +13,7 @@ from .read_model import Report, World, entity_candidate, structure
 
 
 _RUN_CHECKS = False
-_RUNNER_PARTS = ("modules", "platform", "validation", "src", "runner.py")
+_RUNNER_PARTS = ("modules", "platform", "validation", "engine", "__init__.py")
 _STATUS_RANK = {"fail": 0, "incomplete": 1, "pass": 2}
 _LEGACY_STATUS = {"FAIL": "fail", "PASS": "pass"}
 
@@ -47,7 +47,10 @@ def _load_run_checks():
 
 
 def _module_root(runner):
+    """Return the directory whose manifest declares the public checkers."""
     current = runner.parent
+    if (current / "manifest.yaml").is_file():
+        return current
     if current.name == "src":
         current = current.parent
     return current
