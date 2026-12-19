@@ -18,8 +18,11 @@ MODULE = AGENT / "modules" / "knowledge" / "federation" / "src" / "operations.py
 WRAPPER = AGENT / "dev" / "tooling" / "tools" / "federation_write" / "operations.py"
 LINK = AGENT / "skills" / "docs-link" / "scripts" / "docs-link.sh"
 TOOLS = AGENT / "dev" / "tooling" / "tools"
-INSTANCE_IMPORT = re.compile(
-    r"knowledge[/.]instance|^from\s+identity\s+import|^import\s+identity\b",
+# Federation may consume Instance only through its public packages
+# (``modules.knowledge.instance.identity`` / ``...document``); private ``src``
+# imports and legacy flat ``identity`` imports stay forbidden.
+INSTANCE_PRIVATE_IMPORT = re.compile(
+    r"knowledge[/.]instance[/.]src\b|^from\s+identity\s+import|^import\s+identity\b",
     re.M,
 )
 
@@ -237,12 +240,12 @@ class Cutover06Tests(unittest.TestCase):
         self.assertEqual(len(hashed), 1)
         self.assertEqual(other.read_text(encoding="utf-8"), "once\n")
 
-    def test_federation_package_does_not_import_instance(self):
+    def test_federation_package_uses_instance_public_api_only(self):
         root = MODULE.parents[1]
         files = [path for path in root.rglob("*.py") if path.is_file()]
         self.assertTrue(files, MODULE)
         for path in files:
-            self.assertIsNone(INSTANCE_IMPORT.search(path.read_text(encoding="utf-8")), path)
+            self.assertIsNone(INSTANCE_PRIVATE_IMPORT.search(path.read_text(encoding="utf-8")), path)
 
     def test_scripts_only_tree_prepares_and_apply_without_modules(self):
         """安装只复制 dev/tooling/tools。没有 modules 时同目录垫片仍能准备并写入。"""
