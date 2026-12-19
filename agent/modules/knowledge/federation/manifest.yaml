@@ -1,0 +1,12 @@
+schema_version: 1
+kind: module
+name: knowledge/federation
+version: "2026.12.19.1"
+contract_version: "1.0"
+dependencies:
+  knowledge/ontology/model: ">=2026.12.19.1,<2027.01.01.1"
+exports:
+  operations: operations/__init__.py
+distribution:
+  include: [manifest.yaml, operations/, src/operations.py]
+  dev: [tests]
