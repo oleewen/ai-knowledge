@@ -914,7 +914,7 @@ def _build_asserted(bundle: GraphBundle, schema: Any, sections: Sequence[Section
                 ))
                 continue
         try:
-            from modules.knowledge.ontology.engine.profile import OntologyProfile, parse_ontology_profile
+            from modules.knowledge.ontology.model.profile import OntologyProfile, parse_ontology_profile
             profile = parse_ontology_profile(parse_metadata, allow_legacy=True)
             id = profile.id
             values = dict(fields)

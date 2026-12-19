@@ -7,6 +7,7 @@ exports:
   errors: errors.py
   source: source.py
   frontmatter: frontmatter.py
+  profile: profile.py
   load_model: src/loader.py
   schema: schemas/schema.json
   schema_schema: schemas/schema.schema.json
@@ -18,6 +19,7 @@ distribution:
     - errors.py
     - source.py
     - frontmatter.py
+    - profile.py
     - src/
     - schemas/
     - templates/
