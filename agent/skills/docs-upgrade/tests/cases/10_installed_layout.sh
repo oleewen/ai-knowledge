@@ -18,7 +18,7 @@ if [[ -d "$DOCS_UPGRADE_AGENT_DIR/dev/tooling/tools" ]]; then
   cp -R "$DOCS_UPGRADE_AGENT_DIR/dev/tooling/tools/." "$INSTALL_AGENT/scripts/tools/"
 fi
 # 测试入口真源：test-core；scripts 薄包装依赖 foundation docs-core/lib
-cp "$DOCS_UPGRADE_AGENT_DIR/dev/testing/test-core.sh" "$INSTALL_AGENT/dev/testing/"
+cp "$DOCS_UPGRADE_AGENT_DIR/dev/testing/"{test-core,env}.sh "$INSTALL_AGENT/dev/testing/"
 cp "$DOCS_UPGRADE_AGENT_DIR/dev/testing/lib/"*.sh "$INSTALL_AGENT/dev/testing/lib/"
 mkdir -p "$INSTALL_AGENT/modules/core/foundation/scripts"
 cp "$DOCS_UPGRADE_AGENT_DIR/modules/core/foundation/scripts/docs-core.sh" \
