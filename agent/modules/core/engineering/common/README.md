@@ -1,5 +1,7 @@
 # Common 通用工程规范包
 
+[发布清单](manifest.yaml) · [工程策略](policy.md)
+
 > **定位**：Engineering 的通用规则与 Profile 包（目标态，尚未拆包落地）。它面向普通工程使用者和工程规范维护者，定义不依赖具体 Java/Spring/Dubbo/Maven 的架构、设计、编码、构建、测试与 Git 审批规则，并提供可校验的 Profile 合并约束。
 
 ## 职责与边界

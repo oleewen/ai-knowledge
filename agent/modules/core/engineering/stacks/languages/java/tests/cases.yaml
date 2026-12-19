@@ -1,0 +1,5 @@
+supported:
+- '17'
+- '21'
+unsupported: '0'
+policy: 分层依赖朝向领域契约。公开接口与实现分包，编译目标随所选 Java Profile。

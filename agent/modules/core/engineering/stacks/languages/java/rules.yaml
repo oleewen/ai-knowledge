@@ -1,0 +1,8 @@
+schema_version: 1
+contract_version: '1.0'
+rule_version: 2026.12.19.1
+profiles:
+  '17':
+    release: 17
+  '21':
+    release: 21

@@ -1,5 +1,7 @@
 # Dubbo 工程规范包
 
+[发布清单](manifest.yaml) · [工程策略](policy.md)
+
 > **定位**：Engineering 的 Dubbo 中间件技术栈包（目标态，尚未拆包落地）。面向 Dubbo 服务与集成负责人，维护 Dubbo RPC 约束、与 Spring 的集成用法、版本差异、模板和只读检查。技术版本与包版本分离。
 
 ## 职责与边界

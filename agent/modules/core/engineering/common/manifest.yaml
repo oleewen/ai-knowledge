@@ -1,0 +1,16 @@
+schema_version: 1
+kind: module
+name: core/engineering/common
+version: 2026.12.19.1
+contract_version: '1.0'
+dependencies: {}
+exports:
+  policy: policy.md
+  api: __init__.py
+distribution:
+  include:
+  - manifest.yaml
+  - policy.md
+  - __init__.py
+  dev:
+  - tests

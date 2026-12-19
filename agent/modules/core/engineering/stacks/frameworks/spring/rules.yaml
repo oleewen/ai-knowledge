@@ -1,0 +1,12 @@
+schema_version: 1
+contract_version: '1.0'
+rule_version: 2026.12.19.1
+profiles:
+  '2.7':
+    minimum: 2.7.10
+    java_minimum: 17
+    api_namespace: javax
+  3.x:
+    minimum: 3.0.0
+    java_minimum: 17
+    api_namespace: jakarta

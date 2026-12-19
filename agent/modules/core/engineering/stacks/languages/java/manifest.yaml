@@ -1,0 +1,17 @@
+schema_version: 1
+kind: module
+name: core/engineering/stacks/languages/java
+version: 2026.12.19.1
+contract_version: '1.0'
+dependencies:
+  core/engineering/common: '>=2026.12.19.1,<2027.01.01.1'
+exports:
+  policy: policy.md
+  rules: rules.yaml
+distribution:
+  include:
+  - manifest.yaml
+  - policy.md
+  - rules.yaml
+  dev:
+  - tests
