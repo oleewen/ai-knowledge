@@ -9,6 +9,7 @@
 agent/dev/testing/
 ├── README.md          # 职责、入口、执行矩阵与验收
 ├── run.sh             # 聚合入口：--quick/--full/--suite NAME/--no-integration/--results-dir
+├── migration_harness.py  # 在隔离检出中逐套运行、核对工作树并补跑缺项
 ├── suite-registry.sh  # 单注册表：短名|runner|quick/full
 ├── env.sh             # Bash5/Python3.10+ 选择器（只读探测）
 ├── static-check.sh    # Bash/Python/YAML 静态门禁
@@ -27,3 +28,15 @@ agent/dev/testing/
 - 验收：套件发现真实（0 用例不得视为通过）、失败/缺项不掩盖、结果可复现、框架自身回归纳入聚合。
 
 目标调度按变更包与反向依赖选择 Affected 套件。套件超时保留日志和非通过状态。汇总保留失败、超时与未执行明细，补跑结果按原基线核对后再合并。
+
+## 迁移验收
+
+在独立检出中使用工程测试环境的 Python，输出目录须在检出之外且尚不存在。先运行以下命令。
+
+```bash
+python3 -B agent/dev/testing/migration_harness.py --output "$OUT/first" test-core integration
+```
+
+每套使用新 HOME、TMPDIR 和空 INSTALL_ROOT，默认 600 秒超时，可用 `--timeout` 调整。套件仍在当前检出执行。前后摘要包括跟踪文件与未忽略的新文件。运行失败、超时或工作树变化均返回非零。
+
+中断后保持套件名、顺序、Python 版本、工作树与超时不变，用新目录和 `--previous "$OUT/first"` 补跑缺项。已有失败原样计入，变更后须开新轮。日志仅用于本地验收，不进入发行资源。合成包、越界与中断回归随 integration 执行。
