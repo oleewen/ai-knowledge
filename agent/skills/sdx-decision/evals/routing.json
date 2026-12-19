@@ -1,0 +1,12 @@
+{
+  "samples": [
+    {
+      "prompt": "把这条跨应用的持久取舍登记成 ADR 并预览台账差异",
+      "expect": "sdx-decision"
+    },
+    {
+      "prompt": "把这次审核超时的原始需求整理成目标、范围和里程碑",
+      "expect": "sdx-analysis"
+    }
+  ]
+}

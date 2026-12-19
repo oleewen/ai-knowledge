@@ -63,7 +63,7 @@ write_stub(fixture / "agent/dev/testing/test-core/run.sh", "test-core")
 PY
 
 export SUITE_TRACE="$fixture/trace"
-expected_quick=$'bash-guard\nshared-config\nshared-io\nshared-runtime\ntest-core\ndocs-publish\nforbidden-file-refs\nlink-reachable\nknowledge-validation\nfederation-write\ndocs-link\ndocs-ontology\nagent-install\nbootstrap\ndocs-agent-assets'
+expected_quick=$'bash-guard\nshared-config\nshared-io\nshared-runtime\ntest-core\nkb-publish\nforbidden-file-refs\nlink-reachable\nknowledge-validation\nfederation-write\nkb-link\nkn-ontology\nagent-install\nbootstrap\nkn-agent'
 "$BASH" "$aggregate" --help >"$fixture/help"
 [[ ! -e "$SUITE_TRACE" ]] || fail '帮助调用执行了套件'
 assert_contains 'shared-config shared-io shared-runtime test-core' "$fixture/help"
@@ -71,8 +71,8 @@ assert_contains 'shared-config shared-io shared-runtime test-core' "$fixture/hel
 [[ "$(cat "$SUITE_TRACE")" == "$expected_quick" ]] || fail '默认 quick 套件集合或顺序改变'
 : >"$SUITE_TRACE"
 "$BASH" "$aggregate" --full --no-integration >"$fixture/output"
-skill_suites=(docs-agent docs-upgrade docs-indexing sdx-analysis sdx-feature sdx-prd sdx-architect sdx-architect-function sdx-design sdx-test sdx-solution sdx-domains docs-archive docs-build docs-distill docs-merge docs-revise docs-simplify docs-tag)
-expected_full="${expected_quick%$'\ndocs-agent-assets'}"$'\ndocs-install\ndocs-agent\ndocs-agent-assets\n'"$(printf '%s\n' "${skill_suites[@]:1}")"
+skill_suites=(kb-install kb-upgrade kn-index sdx-analysis sdx-feature sdx-prd sdx-architecture sdx-function-spec sdx-design sdx-test sdx-solution sdx-domain-division sdx-decision sdx-review sdx-architecture-asd sdx-function-spec-validate sdx-design-validate sdx-test-validate sdx-analysis-validate sdx-solution-validate sdx-feature-validate sdx-prd-validate sdx-domains-validate kn-archive kn-build kn-distill doc-merge doc-revise doc-simplify kn-tag)
+expected_full="${expected_quick}"$'\n'"$(printf '%s\n' "${skill_suites[@]}")"
 [[ "$(cat "$SUITE_TRACE")" == "$expected_full" ]] || fail 'full 套件集合或顺序改变'
 
 for selection in test-core agent/dev/testing/test-core/run.sh; do

@@ -1,0 +1,12 @@
+{
+  "samples": [
+    {
+      "prompt": "梳理履约域如何支撑从下单到签收的价值链，并标出与售后域的边界",
+      "expect": "sdx-domain-division"
+    },
+    {
+      "prompt": "比较两种履约方案并给出交付包",
+      "expect": "sdx-solution"
+    }
+  ]
+}

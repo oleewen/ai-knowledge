@@ -91,7 +91,7 @@ Agent = LLM + Harness。平台给模型与工具，**工程知识**须由团队�
 
 ## 快速开始
 
-**预备**：Bash 5.0+、Git；测试与校验需要 Python 3.10+（推荐 3.12）。执行 `bash agent/dev/testing/bootstrap-env.sh` 会在仓内创建 `.venv` 并安装测试依赖；运行入口会自动选择 Bash 5+ 与 Python 3.12。`docs-ontology` 另可用 `bash agent/skills/docs-ontology/scripts/install-deps.sh` 安装运行依赖。推荐 `rsync`（脚本可回退 `cp`），路径改写需要 Perl。支持 macOS、Linux、Windows Git Bash；macOS 自带 Bash 3.2 不满足。Windows 须能创建真实软链（开发者模式或符号链接权限，且 `git config core.symlinks true`）；`*.sh` 保持 LF。
+**预备**：Bash 5.0+、Git；测试与校验需要 Python 3.10+（推荐 3.12）。执行 `bash agent/dev/testing/bootstrap-env.sh` 会在仓内创建 `.venv` 并安装测试依赖；运行入口会自动选择 Bash 5+ 与 Python 3.12。`kn-ontology` 另可用 `bash agent/modules/knowledge/ontology/cli/scripts/install-deps.sh` 安装运行依赖。推荐 `rsync`（脚本可回退 `cp`），路径改写需要 Perl。支持 macOS、Linux、Windows Git Bash；macOS 自带 Bash 3.2 不满足。Windows 须能创建真实软链（开发者模式或符号链接权限，且 `git config core.symlinks true`）；`*.sh` 保持 LF。
 
 ### 1. 手动安装（克隆后执行）
 
@@ -104,7 +104,7 @@ bash agent/skills/agent-install/scripts/agent-install.sh --agents=cursor --works
 核对计划并完成 Agent 安装后，再预览知识库安装。元库和目标工程都须位于同一 `WORK_SPACE` 内；已有可用 Agent 树和工作区配置时可直接执行这一步。
 
 ```bash
-bash agent/skills/docs-install/scripts/docs-install.sh --target "$HOME/workspaces/your-project/docs" --dry-run
+python3 -B agent/skills/kb-install/scripts/install.py preview --target "$HOME/workspaces/your-project/docs" --identity your-project --layer application --source "$PWD" --repo-dir "$HOME/workspaces/your-project" --agent-root "$PWD/agent"
 ```
 
 ### 2. 远程 Bootstrap（无需克隆）
@@ -132,7 +132,7 @@ curl -sL "https://raw.githubusercontent.com/oleewen/ai-knowledge/main/bootstrap.
 ./
 ├── README.md / AGENTS.md / INDEX-GUIDE.md / quick-start.md
 ├── TODO-LIST.md
-├── bootstrap.sh          # agent-install → docs-install
+├── bootstrap.sh          # agent-install → kb-install
 ├── company/              # knowledge/、domains/、adr/、solution-slots/
 ├── solution/             # knowledge/、solutions/、adr/、system-slots/
 ├── system/               # knowledge/、analysis/、features/、requirements/、adr/、application-slots/
@@ -148,20 +148,20 @@ curl -sL "https://raw.githubusercontent.com/oleewen/ai-knowledge/main/bootstrap.
 
 ## Agent 工作流
 
-`docs-*` 维护知识库，`sdx-*` 产出规约；知识索引与查询见 `/docs-ontology`。推进口径与禁止事项见 [AGENTS.md](AGENTS.md)；Skill 清单仅 [agent/skills/README.md](agent/skills/README.md)。场景分步 [quick-start.md](quick-start.md)。
+`kb-*` / `kn-*` / `doc-*` 维护知识库与文档，`sdx-*` 产出规约；知识索引与查询见 `/kn-ontology`。推进口径与禁止事项见 [AGENTS.md](AGENTS.md)；Skill 清单仅 [agent/skills/README.md](agent/skills/README.md)。场景分步 [quick-start.md](quick-start.md)。
 
-公司域图使用 `/sdx-domains`，解决方案分析使用 `/sdx-solution`；下图需求交付链面向系统/应用。DSD 属于应用详设；TDD 可面向系统或应用，缺少 DSD 时须确认仅设计 PRD 支持的业务行为用例。产物依赖见 [quick-start.md 场景 B](quick-start.md#场景-b新交付多应用-中央知识库)。
+公司域图使用 `/sdx-domain-division`，解决方案分析使用 `/sdx-solution`；下图需求交付链面向系统/应用。DSD 属于应用详设；TDD 可面向系统或应用，缺少 DSD 时须确认仅设计 PRD 支持的业务行为用例。产物依赖见 [quick-start.md 场景 B](quick-start.md#场景-b新交付多应用-中央知识库)。
 
 ```mermaid
 flowchart TD
-    subgraph KB["知识库构建链 docs-*"]
+    subgraph KB["知识库构建链 kn-*"]
         direction LR
         KB_APP["application"] -. 只读引用 .-> KB_SYS["system"] -. 只读引用 .-> KB_SLN["solution"] -. 只读引用 .-> KB_CO["company"]
         KB_APP -. distill .-> KB_SYS -. distill .-> KB_SLN -. distill .-> KB_CO
     end
     subgraph RD["需求交付链 sdx-*"]
         direction LR
-        RD1["/sdx-analysis → /sdx-feature"] --> RD2["/sdx-prd → /sdx-architect"]
+        RD1["/sdx-analysis → /sdx-feature"] -->         RD2["/sdx-prd → /sdx-architecture → /sdx-function-spec"]
         RD2 --> RD3["应用 /sdx-design"] --> RDT["系统 / 应用 /sdx-test"]
         RD2 --> RDT
     end
@@ -184,7 +184,7 @@ flowchart TD
 | Agent 契约与查阅顺序 | [AGENTS.md](AGENTS.md) |
 | 四层设计入口 | [company/DESIGN.md](company/DESIGN.md) · [solution/DESIGN.md](solution/DESIGN.md) · [system/DESIGN.md](system/DESIGN.md) · [application/DESIGN.md](application/DESIGN.md) |
 | 四层语义 SSOT | [modules/knowledge/ontology/model/contracts/governance.md](agent/modules/knowledge/ontology/model/contracts/governance.md) |
-| 初始化脚本 | [bootstrap.sh](bootstrap.sh)、[agent/skills/docs-install/SKILL.md](agent/skills/docs-install/SKILL.md)、[agent/skills/agent-install/SKILL.md](agent/skills/agent-install/SKILL.md) |
+| 初始化脚本 | [bootstrap.sh](bootstrap.sh)、[agent/skills/kb-install/SKILL.md](agent/skills/kb-install/SKILL.md)、[agent/skills/agent-install/SKILL.md](agent/skills/agent-install/SKILL.md) |
 | 共享推进契约 | [collaboration](agent/modules/core/collaboration/contracts/README.md) · [writing](agent/modules/core/writing/contracts/README.md) |
 | 根索引完成基线 | [INDEX-GUIDE.md §6.3](INDEX-GUIDE.md#63-维护规则)（文内时间锚点） |
 | Skill 清单 | [agent/skills/README.md](agent/skills/README.md) |

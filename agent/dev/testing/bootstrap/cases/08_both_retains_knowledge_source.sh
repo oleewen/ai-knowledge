@@ -11,7 +11,7 @@ run_docs_bootstrap "$FAKE_HOME" --components=both \
 assert_file_exists "$FAKE_HOME/workspaces/app/.docsconfig"
 assert_file_exists "$FAKE_HOME/workspaces/app/docs/knowledge-links.yaml"
 assert_dir_exists "$FAKE_HOME/workspaces/ai-knowledge/.git"
-assert_file_exists "$FAKE_HOME/workspaces/ai-knowledge/agent/skills/docs-install/scripts/docs-install.sh"
+assert_file_exists "$FAKE_HOME/workspaces/ai-knowledge/agent/skills/kb-install/scripts/install.py"
 assert_contains '${WORK_SPACE}/ai-knowledge' "$FAKE_HOME/workspaces/app/docs/knowledge-links.yaml"
 assert_contains 'type: meta' "$FAKE_HOME/workspaces/app/docs/knowledge-links.yaml"
 pass "双轨 knowledge 保留工作区内可追溯元库"

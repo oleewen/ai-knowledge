@@ -7,7 +7,7 @@ import unittest
 from fixtures import ManifestFixture
 
 ROOT=Path(__file__).resolve().parents[4]
-ENTRY=ROOT/'agent/skills/docs-link/scripts/docs-link.sh'
+ENTRY=ROOT/'agent/dev/tooling/tools/federation-link/docs-link.sh'
 
 class EntrypointFixture(ManifestFixture):
     def setUp(self):

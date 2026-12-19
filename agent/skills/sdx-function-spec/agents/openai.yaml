@@ -1,0 +1,4 @@
+interface:
+  display_name: "sdx-function-spec 功能规约"
+  short_description: "按已分配应用独立编写 FUNCTION。"
+  default_prompt: "使用 $sdx-function-spec 编写功能规约。"

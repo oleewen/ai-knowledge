@@ -10,4 +10,4 @@ title: requirements（需求交付）
 |------------------|---------------|------|
 | REQUIREMENT-EXAMPLE | FEATURE-EXAMPLE | draft |
 
-技能：`sdx-prd` · `sdx-architect` · `sdx-design` · `sdx-test`
+技能：`sdx-prd` · `sdx-architecture` · `sdx-function-spec` · `sdx-design` · `sdx-test`

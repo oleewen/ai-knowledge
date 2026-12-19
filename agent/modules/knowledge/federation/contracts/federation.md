@@ -58,7 +58,7 @@
 
 ## 清单结构
 
-每个文档根使用 `knowledge-links.yaml`；`type` 必写，规范允许 `parent`、`child`、`meta`、`dependency`。统一 Python 读取器与 docs-link 已支持 `dependency` 读写，见[实现边界](#实现边界)。
+每个文档根使用 `knowledge-links.yaml`；`type` 必写，规范允许 `parent`、`child`、`meta`、`dependency`。统一 Python 读取器与 kb-link 已支持 `dependency` 读写，见[实现边界](#实现边界)。
 
 | type | 字段 | 约束 |
 | --- | --- | --- |
@@ -69,7 +69,7 @@
 
 `label` 缺省等于 `name`。parent/child 层别由所在库的 KNOWLEDGE_TYPE 与条目 `type` 决定，键上不写层前缀。parent 只允许治理规定的相邻上层，一库最多一个 parent。
 
-`docs-install` 重装保留已有清单；meta 的 repository 允许本地 Git 克隆来源，parent/child/dependency 仍要求远端 URL。现行清单为 `knowledge-links.yaml`；`knowledge-parent.yaml` 非现行契约，工具不读写。登记、换父与注销步骤见 [docs-link](../../../../skills/docs-link/SKILL.md)。
+`kb-install` 重装保留已有清单；meta 的 repository 允许本地 Git 克隆来源，parent/child/dependency 仍要求远端 URL。现行清单为 `knowledge-links.yaml`；`knowledge-parent.yaml` 非现行契约，工具不读写。登记、换父与注销步骤见 [kb-link](../../../../skills/kb-link/SKILL.md)。
 
 ### 消费定位
 
@@ -83,7 +83,7 @@
 
 ## 标量与写入保障
 
-下述单行标量与旧读写器规则适用于 parent/child/meta；dependency 的 entity_ids 行内列表由 Python 读写器处理；升级后的 docs-link 与 docs-install 使用该路径。
+下述单行标量与旧读写器规则适用于 parent/child/meta；dependency 的 entity_ids 行内列表由 Python 读写器处理；升级后的 kb-link 与 kb-install 使用该路径。
 
 清单字段使用单行字符串：双引号支持 `\\`、`\"` 转义，单引号以 `''` 表示一个单引号；裸值按字面读取。未闭合引号、未知双引号转义及控制字符报错；不支持多行、锚点、对象或字段行内注释语法。写入器统一输出双引号，保留中文、空格、反斜杠与引号。
 
@@ -97,7 +97,7 @@
 
 ### 并发与部分失败
 
-docs-link 写入及 docs-install 的 meta 登记共用以下保障；安装模板复制本身仍按安装器的部分失败规则处理：
+kb-link 写入及 kb-install 的 meta 登记共用以下保障；安装模板复制本身仍按安装器的部分失败规则处理：
 
 1. 按参与文档根的规范绝对路径排序取得本机排他锁，核对文件读取指纹后再写；写入和恢复均须保留他人的后续编辑。锁冲突、指纹变化或无法确认锁持有者时停止，不能覆盖或擅自清锁。
 2. 不写操作记录。写入直接落目标文件。涉及另一库的更改仍须相应授权。
@@ -122,7 +122,7 @@ docs-link 写入及 docs-install 的 meta 登记共用以下保障；安装模�
 
 ## HTTP 生成
 
-技能、docs-link 与校验共用同一生成规则，禁止手写不同的 href：
+技能、kb-link 与校验共用同一生成规则，禁止手写不同的 href：
 
 1. 输入[完整身份](../../instance/contracts/identity.md#身份范围与限定引用)与[首次定义层](../../ontology/model/contracts/governance.md#各层聚焦摘要)，沿 parent 链到该层；裸 MS/API ID 仅在归属链及查找范围内已证明唯一时兼容补全。
 2. 解析根优先 `{repository}/{dir}`，否则用 `{path}/{dir}` 本机定位。
@@ -139,14 +139,14 @@ docs-link 写入及 docs-install 的 meta 登记共用以下保障；安装模�
 | 有 parent | href 必须等于推导的 web_base + 目标层 relpath；本机 path 存在时再查文件 |
 | 无 parent | 跨层 HTTP 判失败；不得把 `/knowledge/...` 回退到下游 bundle |
 | 校验方式 | 默认离线，不发 HTTP GET |
-| repository / ref / dir 变化 | docs-link 扫描下级 `*/knowledge/**`，替换旧 web_base；换上级时须传 `--rewrite-http` 才替换旧 HTTP 前缀 |
+| repository / ref / dir 变化 | kb-link 扫描下级 `*/knowledge/**`，替换旧 web_base；换上级时须传 `--rewrite-http` 才替换旧 HTTP 前缀 |
 | unlink | 先核实并解除或迁移有效依赖；在已授权范围内移除登记/槽位并将失去 parent 的 HTTP 降级纯 ID。不能合法降级或跨库影响未核实时保留未闭环状态 |
 
 注销结果分别报告“登记/槽位已处理”“引用已降级”“跨库校验状态”；全部适用项通过才称注销完成。历史证据关联不阻止删除，仍生效的事实依赖须先处理，见[证据规范](../../instance/contracts/okf.md#来源核对)。
 
 ## 实现边界
 
-docs-link 的 `--dependency-add/--dependency-remove` 按完整 ID 增量维护单边登记，`--clear` 明确清空该目标条目；不改变业务关系或建立槽位。既有 link、换父、unlink 与实际 repair 写入共用 Python 计划器。docs-install 在模板写入前持同一锁，保留 dependency；meta 登记走同一计划器；未升级的六数组 Bash 写入 API 仍拒绝 dependency，不能直接用于新清单。
+kb-link 的 `--dependency-add/--dependency-remove` 按完整 ID 增量维护单边登记，`--clear` 明确清空该目标条目；不改变业务关系或建立槽位。既有 link、换父、unlink 与实际 repair 写入共用 Python 计划器。kb-install 在模板写入前持同一锁，保留 dependency；meta 登记走同一计划器；未升级的六数组 Bash 写入 API 仍拒绝 dependency，不能直接用于新清单。
 
 新身份、消费登记与治理元数据的采用须按 [Profile v2](../../instance/contracts/profile.md) 记录基线及兼容结果。HTTP 生成器按已核实完整身份定位已读的实际 SSOT 文件；身份歧义或归属未核实时不生成可能错指的 URL。
 

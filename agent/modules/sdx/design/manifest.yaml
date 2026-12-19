@@ -1,0 +1,15 @@
+schema_version: 1
+kind: module
+name: sdx/design
+version: "2026.12.19.1"
+contract_version: "1.0"
+dependencies:
+  core/foundation/scripts/lib: ">=2026.12.19.1,<2027.01.01.1"
+  sdx/architecture: ">=2026.12.19.1,<2027.01.01.1"
+exports:
+  api: __init__.py
+  validate_dsd: src/sdx-design/validate-dsd.sh
+  dsd-template: templates/dsd-template.md
+distribution:
+  include: [manifest.yaml, __init__.py, src/, templates/]
+  dev: [tests]

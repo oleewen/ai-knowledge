@@ -1,12 +1,7 @@
 # sdx-design 反模式
 
-| 误用 | 正确入口或处理 |
+| 误用 | 正确落点 |
 | --- | --- |
-| 普通 API 编码、SQL 修改也启动 DSD 向导 | 按用户的实现任务处理；只有 DSD 设计或校验才进入本技能 |
-| 用 DSD 代写 PRD、重定服务边界或生成 TDD | 分别回需求、架构、测试设计阶段 |
-| 把纯校验变成写作确认流程 | 运行只读校验，报告实际结果 |
-| 把 `F` 当作覆盖前文的整篇重写 | 按 [gates.md](gates.md) 处理批量补齐；全文修订须重新界定范围 |
-| 缺上游仍写成既定事实 | 按 [输入与缺口](workflow.md#输入与缺口) 停止或标注受限基线 |
-| 将实现契约拆成第二份正文 | 保持 [章节职责](core-concepts.md#章节职责)；§2 维护唯一正文 |
-| 要求旧 HTML gate、CONFIRMED 文件或写前 hook | 使用 [共享推进协议](../../../modules/core/collaboration/contracts/unit-cycle.md)，不恢复已移除的机制 |
-| 只复述流程术语就视为验收通过 | 核对工具输出、实际修改范围和停止点，见 [评测契约](schemas.md) |
+| 改外部拒绝原因 | sdx-function-spec |
+| 决定应用分工 | sdx-architecture |
+| 用 ASD 替代 FUNCTION | 阻断正式详设 |

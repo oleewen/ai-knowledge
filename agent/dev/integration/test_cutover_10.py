@@ -27,30 +27,38 @@ from installed import verify_install  # noqa: E402
 SKILLS = (
     "agent-install",
     "agent-publish",
-    "docs-agent",
-    "docs-archive",
-    "docs-build",
-    "docs-distill",
-    "docs-extract",
-    "docs-indexing",
-    "docs-install",
-    "docs-link",
-    "docs-merge",
-    "docs-ontology",
-    "docs-publish",
-    "docs-revise",
-    "docs-simplify",
-    "docs-tag",
-    "docs-upgrade",
+    "agent-remove",
+    "agent-repair",
+    "agent-upgrade",
+    "doc-merge",
+    "doc-review",
+    "doc-revise",
+    "doc-simplify",
+    "kb-install",
+    "kb-link",
+    "kb-publish",
+    "kb-reset",
+    "kb-upgrade",
+    "kn-agent",
+    "kn-archive",
+    "kn-build",
+    "kn-distill",
+    "kn-extract",
+    "kn-index",
+    "kn-ontology",
+    "kn-review",
+    "kn-tag",
     "sdx-analysis",
-    "sdx-architect",
+    "sdx-architecture",
+    "sdx-decision",
     "sdx-design",
-    "sdx-domains",
+    "sdx-domain-division",
     "sdx-feature",
+    "sdx-function-spec",
     "sdx-prd",
+    "sdx-review",
     "sdx-solution",
     "sdx-test",
-    "skill-upgrade",
 )
 
 
@@ -148,11 +156,11 @@ class Cutover10Tests(unittest.TestCase):
             self.assertTrue(str(resolved).startswith(str(store.resolve()) + os.sep), resolved)
             self.assertFalse((store / "skills" / name / "agents" / "grader.md").exists())
             self.assertTrue((source / "agent" / "skills" / name / "agents" / "grader.md").is_file())
-        self.assertFalse((store / "skills" / "docs-agent" / "notes.txt").exists())
-        self.assertTrue((store / "skills" / "skill-upgrade" / "notes.txt").is_file())
+        self.assertFalse((store / "skills" / "kn-agent" / "notes.txt").exists())
+        self.assertTrue((store / "skills" / "agent-upgrade" / "notes.txt").is_file())
         self.assertEqual(
-            (source / "agent" / "skills" / "docs-agent" / "agents" / "grader.md").read_text(encoding="utf-8"),
-            "grade docs-agent\n",
+            (source / "agent" / "skills" / "kn-agent" / "agents" / "grader.md").read_text(encoding="utf-8"),
+            "grade kn-agent\n",
         )
 
     def test_engine_dependency_or_import_is_reported(self):
@@ -188,11 +196,11 @@ class Cutover10Tests(unittest.TestCase):
         source = self._source_with_instance_and_skills()
         outside = self.root / "outside.md"
         outside.write_text("# outside\n", encoding="utf-8")
-        link = source / "agent" / "skills" / "docs-tag" / "SKILL.md"
+        link = source / "agent" / "skills" / "kn-tag" / "SKILL.md"
         link.unlink()
         link.symlink_to(outside)
         problems = verify_install(source, ["knowledge/instance"])
-        self.assertTrue(any("docs-tag" in item for item in problems))
+        self.assertTrue(any("kn-tag" in item for item in problems))
 
     def test_real_skill_graders_remain_in_source_tree(self):
         """真实技能源树仍保留 agents/grader.md，评测工具按这个路径能找到。"""
@@ -204,8 +212,8 @@ class Cutover10Tests(unittest.TestCase):
     def test_include_drops_named_dev_files_and_removes_stale_grader(self):
         """include 点名 tests、evals 或 grader.md 时安装树仍没有这些字节，目标里的旧 grader 也会被删掉。"""
         source = self.root / "source"
-        skill = source / "agent" / "skills" / "docs-agent"
-        _write(skill / "SKILL.md", "# docs-agent\n")
+        skill = source / "agent" / "skills" / "kn-agent"
+        _write(skill / "SKILL.md", "# kn-agent\n")
         _write(skill / "agents" / "grader.md", "grade-secret\n")
         _write(skill / "agents" / "openai.yaml", "name: demo\n")
         _write(skill / "tests" / "case.sh", "secret-test-bytes\n")
@@ -215,14 +223,14 @@ class Cutover10Tests(unittest.TestCase):
             skill / "manifest.yaml",
             _manifest(
                 "skill",
-                "docs-agent",
+                "kn-agent",
                 {},
                 ["SKILL.md", "scripts/", "agents/grader.md", "tests/", "evals/", "agents/"],
             ),
         )
         home = self.root / "home"
         store = home / ".agents"
-        installed = store / "skills" / "docs-agent"
+        installed = store / "skills" / "kn-agent"
         _write(installed / "agents" / "grader.md", "stale-grader-bytes\n")
         _write(installed / "tests" / "old.sh", "old-test-bytes\n")
         _write(installed / "notes.txt", "stale-note-bytes\n")
@@ -292,14 +300,14 @@ class Cutover10Tests(unittest.TestCase):
             _write(skill / "references" / "note.md", "note\n")
             _write(skill / "tests" / "test.sh", "#!/usr/bin/env bash\n")
             _write(skill / "evals" / "evals.json", "{}\n")
-            if name != "skill-upgrade":
+            if name != "agent-upgrade":
                 _write(
                     skill / "manifest.yaml",
                     _manifest("skill", name, {}, ["SKILL.md", "scripts/", "agents/", "references/"]),
                 )
             else:
                 _write(skill / "notes.txt", "legacy-copy\n")
-        _write(source / "agent" / "skills" / "docs-agent" / "notes.txt", "include-hides-me\n")
+        _write(source / "agent" / "skills" / "kn-agent" / "notes.txt", "include-hides-me\n")
         return source
 
     def _install(self, source: Path, home: Path, packages: str, resolve_hook: str = "0") -> subprocess.CompletedProcess[str]:

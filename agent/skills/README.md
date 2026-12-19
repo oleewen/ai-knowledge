@@ -1,7 +1,7 @@
 # Agent Skills 命令清单（目标态）
 
 > **定位**：本页是完整命令清单与 Skill 扁平目录树的唯一维护入口；技能路由（技能族、意图分流、协作协议）由 [routing.md](routing.md) 维护。目录保持扁平 `agent/skills/<skill-name>/`，平台发现依赖命令名。
-> **边界**：Skill 只负责参数、交互、授权与薄编排；正式模板与领域规则归 `agent/modules/` 各领域包；脚本不做领域实现副本。本页描述目标态，现有命令仍可按当前实现运行。
+> **边界**：Skill 只负责参数、交互、授权与薄编排；正式模板与领域规则归 `agent/modules/` 各领域包；脚本不做领域实现副本。本页是现行 34 个可发布技能清单。
 
 ## 34 个可发布技能（五族）
 
@@ -14,7 +14,7 @@
 | SDX 规约驱动交付 | 11 | `sdx-domain-division`、`sdx-solution`、`sdx-analysis`、`sdx-feature`、`sdx-prd`、`sdx-architecture`、`sdx-function-spec`、`sdx-design`、`sdx-test`、`sdx-decision`、`sdx-review` |
 | **合计** | **34** |  |
 
-> 本页为 34 个目标技能包清单。现有 26 个命令目录仍按当前实现运行，切换到目标名时直接替换、不保留别名或兼容技能；`coverage.md` 式的旧入口去向仅用于迁移核对。`agent-upgrade` 合并本仓与第三方技能升级，`kb-link` 统一联邦关系，`sdx-decision` 与 `sdx-review` 分别承担决策管理与跨阶段只读审查；Validation 与 Bootstrap 通过公开能力复用，不另设独立技能。
+> 本页为 34 个现行技能包清单。切换后不保留别名或兼容技能。`agent-upgrade` 合并本仓与第三方技能升级，`kb-link` 统一联邦关系，`sdx-decision` 与 `sdx-review` 分别承担决策管理与跨阶段只读审查；Validation 与 Bootstrap 通过公开能力复用，不另设独立技能。
 
 ## 五族职责概述
 
@@ -49,8 +49,13 @@ agent/skills/<skill-name>/
 - 每个可发布 Skill 声明直接依赖、必要能力与契约范围，独立发版；`manifest.yaml` 声明身份/版本/导出/分发范围。
 - 验收：清单与版本、依赖完整无环、公开资源可达、确定性编排回归与行为评测分离（未运行评测标 `NOT_RUN`）；跨技能交接走查 `kn-ontology`、`kb-link` 与分发族技能；可点击链接仅指向现存文件（如 `routing.md`）。
 
-## 现有入口（当前仓库可点击）
+## 现行入口（当前仓库可点击）
 
 - 需求与问题跟踪：使用工程根 `.sdd/feature-<feature>/`（会话目录外只写路径模式，不引用具体文件）。
 - [技能路由](routing.md)
+- Agent：[agent-install](agent-install/SKILL.md)、[agent-upgrade](agent-upgrade/SKILL.md)、[agent-repair](agent-repair/SKILL.md)、[agent-remove](agent-remove/SKILL.md)、[agent-publish](agent-publish/SKILL.md)
+- 知识库：[kb-install](kb-install/SKILL.md)、[kb-upgrade](kb-upgrade/SKILL.md)、[kb-reset](kb-reset/SKILL.md)、[kb-publish](kb-publish/SKILL.md)、[kb-link](kb-link/SKILL.md)
+- 知识内容：[kn-agent](kn-agent/SKILL.md)、[kn-index](kn-index/SKILL.md)、[kn-tag](kn-tag/SKILL.md)、[kn-extract](kn-extract/SKILL.md)、[kn-distill](kn-distill/SKILL.md)、[kn-archive](kn-archive/SKILL.md)、[kn-build](kn-build/SKILL.md)、[kn-ontology](kn-ontology/SKILL.md)、[kn-review](kn-review/SKILL.md)
+- 文档：[doc-merge](doc-merge/SKILL.md)、[doc-revise](doc-revise/SKILL.md)、[doc-simplify](doc-simplify/SKILL.md)、[doc-review](doc-review/SKILL.md)
+- SDX：[sdx-domain-division](sdx-domain-division/SKILL.md)、[sdx-solution](sdx-solution/SKILL.md)、[sdx-analysis](sdx-analysis/SKILL.md)、[sdx-feature](sdx-feature/SKILL.md)、[sdx-prd](sdx-prd/SKILL.md)、[sdx-architecture](sdx-architecture/SKILL.md)、[sdx-function-spec](sdx-function-spec/SKILL.md)、[sdx-design](sdx-design/SKILL.md)、[sdx-test](sdx-test/SKILL.md)、[sdx-decision](sdx-decision/SKILL.md)、[sdx-review](sdx-review/SKILL.md)
 - 领域与包导航见 [agent/modules/README.md](../modules/README.md) 与 [总体设计](../DESIGN.md)。

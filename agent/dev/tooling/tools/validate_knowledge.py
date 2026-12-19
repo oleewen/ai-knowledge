@@ -26,8 +26,8 @@ def main(argv=None):
     parser.add_argument('--json',action='store_true',help='stdout 仅输出一个 JSON 报告')
     parser.add_argument('--scenario', choices=('default','federation','install'), default='default', help='验收场景')
     parser.add_argument('--write', action='store_true', help='已废弃；校验全程只读')
-    parser.add_argument('--build-db', action='store_true', help='已废弃；构建请用 docs-ontology build')
-    parser.add_argument('--generate', action='store_true', help='已废弃；派生请用 docs-ontology generate')
+    parser.add_argument('--build-db', action='store_true', help='已废弃；构建请用 kn-ontology build')
+    parser.add_argument('--generate', action='store_true', help='已废弃；派生请用 kn-ontology generate')
     try:
         args=parser.parse_args(argv)
         if args.write or args.build_db or args.generate:

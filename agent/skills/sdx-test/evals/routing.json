@@ -1,0 +1,12 @@
+{
+  "samples": [
+    {
+      "prompt": "按第一期 PRD 设计验收用例并标出还没详设的盲区",
+      "expect": "sdx-test"
+    },
+    {
+      "prompt": "给风控应用设计内部幂等表和事务边界",
+      "expect": "sdx-design"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "samples": [
+    {
+      "prompt": "设计履约聚合、值对象和仓储接口",
+      "expect": "sdx-design"
+    },
+    {
+      "prompt": "给风控应用设计内部幂等表和事务边界",
+      "expect": "sdx-design"
+    },
+    {
+      "prompt": "订单应用和风控应用之间由谁作出拦截决定",
+      "expect": "sdx-architecture"
+    },
+    {
+      "prompt": "风控已确定负责拦截，写清它向订单应用返回的拒绝原因、事件和重试承诺",
+      "expect": "sdx-function-spec"
+    }
+  ]
+}

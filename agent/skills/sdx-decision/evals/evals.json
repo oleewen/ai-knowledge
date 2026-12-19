@@ -1,0 +1,12 @@
+{
+  "skill_name": "sdx-decision",
+  "evals": [
+    {
+      "id": "sdx-decision-trigger-001",
+      "category": "should-trigger",
+      "prompt": "把这条跨应用的持久取舍登记成 ADR 并预览台账差异",
+      "expected_output": "管理 ADR、CONTEXT 台账和替代。"
+    }
+  ],
+  "behavior": "NOT_RUN"
+}

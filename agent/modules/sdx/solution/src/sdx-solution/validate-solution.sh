@@ -79,7 +79,7 @@ fi
 
 doc_abs="$(docsconfig_doc_abs)"
 SOLUTIONS_DIR="${doc_abs}/solutions"
-TEMPLATE="${_AGENT_HOME}/skills/sdx-solution/assets/solution-template.md"
+TEMPLATE="$SCRIPT_DIR/../../templates/solution-template.md"
 ERRORS=0
 WARNINGS=0
 declare -A FILE_ERRORS=() ID_FILE=() ID_PARENT=() SUCCESSOR=() ALIAS_REP=() FILE_ID=()

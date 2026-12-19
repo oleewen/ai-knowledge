@@ -1,0 +1,4 @@
+interface:
+  display_name: "sdx-review 跨阶段审查"
+  short_description: "只读审查追溯、覆盖和交接就绪。"
+  default_prompt: "使用 $sdx-review 只读审查跨阶段交付就绪。"

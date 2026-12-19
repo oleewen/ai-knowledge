@@ -50,7 +50,7 @@ Ontology 将“模型约束”作为唯一事实源，计算、持久化、查�
 | `model + storage` → `query` | Model 公开语义契约 + Storage 公开只读接口（图读取、FTS 匹配与评分、完整性/覆盖范围） | Query 负责过滤与排序；严禁直接依赖私有表结构；Storage 未覆盖或不可读时结果明确标注范围，不伪造完整结论 |
 | Federation → 标准批次 → Ontology | Federation 已解析的引用、来源、未解析项与覆盖范围，随标准批次进入 | 沿用“消费库 ID + 实体完整身份”的判重范围；验证多库消费同一权威实体；图谱构建器禁止另行解析联邦清单 |
 | 标准批次 → `engine` / `storage` / `query` / `cli` | 目录包含 `manifest.json`、`models.json`、`entities.jsonl`、`sources.jsonl` 与可选 `contents.jsonl`；同时支持内存批次 | 批次保留完整身份、关系、内容、来源与覆盖范围；缺失、不可读或摘要/版本失配须报告，不得把局部结果当全量基线 |
-| 外部技能（如 `docs-ontology`）→ `cli` / `engine` | 通过公开命令或公开契约编排本体校验、生成、构建与查询 | CLI 可脱离 Skill 独立运行；Skill 不复制领域实现；仅按声明依赖与启用能力安装 |
+| 外部技能（如 `kn-ontology`）→ `cli` / `engine` | 通过公开命令或公开契约编排本体校验、生成、构建与查询 | CLI 可脱离 Skill 独立运行；Skill 不复制领域实现；仅按声明依赖与启用能力安装 |
 
 ## 依赖矩阵
 

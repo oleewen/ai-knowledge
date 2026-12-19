@@ -1,0 +1,4 @@
+interface:
+  display_name: "sdx-decision 决策管理"
+  short_description: "管理 ADR、CONTEXT 台账和替代。"
+  default_prompt: "使用 $sdx-decision 查询、审批或重建决策台账。"

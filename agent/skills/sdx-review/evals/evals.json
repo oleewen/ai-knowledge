@@ -1,0 +1,12 @@
+{
+  "skill_name": "sdx-review",
+  "evals": [
+    {
+      "id": "sdx-review-trigger-001",
+      "category": "should-trigger",
+      "prompt": "只读核对这些阶段产物能否交接，不要改文件",
+      "expected_output": "只读审查追溯、覆盖和交接就绪。"
+    }
+  ],
+  "behavior": "NOT_RUN"
+}

@@ -18,7 +18,7 @@ run_docs_bootstrap "$FAKE_HOME" \
   >"$OUT_FILE" 2>&1
 
 grep -q 'components:  agent' "$OUT_FILE" || fail "日志应含 components: agent"
-grep -q '执行 docs-install' "$OUT_FILE" && fail "agent-only 不应执行 docs-install"
+grep -q '执行 kb-install' "$OUT_FILE" && fail "agent-only 不应执行 kb-install"
 grep -q '执行 agent-install' "$OUT_FILE" || fail "应执行 agent-install"
 
 assert_dir_exists "$FAKE_HOME/.agents/skills"

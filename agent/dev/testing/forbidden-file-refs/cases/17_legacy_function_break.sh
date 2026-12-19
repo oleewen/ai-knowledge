@@ -7,12 +7,10 @@ source "$(dirname "${BASH_SOURCE[0]}")/../test-lib.sh"
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../../.." && pwd)"
 TARGETS=(agent application system solution company)
 WHITELIST=(
-  "agent/skills/sdx-architect/scripts/validate-function.sh"
-  "agent/skills/sdx-architect/tests/test_validate_function.sh"
   "agent/modules/sdx/architecture/src/sdx-architect/validate-function.sh"
-  "agent/skills/sdx-design/scripts/validate-dsd.sh"
-  "agent/skills/sdx-design/tests/test_validate_dsd.sh"
+  "agent/modules/sdx/architecture/tests/test_validate_function.sh"
   "agent/modules/sdx/design/src/sdx-design/validate-dsd.sh"
+  "agent/modules/sdx/design/tests/test_validate_dsd.sh"
   "agent/dev/testing/forbidden-file-refs/cases/17_legacy_function_break.sh"
 )
 

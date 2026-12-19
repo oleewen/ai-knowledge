@@ -9,7 +9,7 @@ from pathlib import Path
 
 SRC = Path(__file__).resolve().parents[2] / "modules" / "core" / "foundation" / "src"
 INDEXING_LOG = (
-    Path(__file__).resolve().parents[2] / "skills" / "docs-indexing" / "scripts" / "indexing_log.py"
+    Path(__file__).resolve().parents[2] / "modules" / "knowledge" / "indexing" / "scanning" / "__init__.py"
 )
 sys.path.insert(0, str(SRC))
 

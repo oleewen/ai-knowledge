@@ -10,7 +10,7 @@ on:
       - "system/**/*.md"
       - ".docsconfig"
       - "agent/dev/tooling/tools/validate_link_reachable.py"
-      - "agent/skills/docs-agent/scripts/validate-guide.sh"
+      - "agent/dev/tooling/tools/validate-guide.sh"
       - ".github/workflows/docs-validation.yml"
   pull_request:
     paths:
@@ -21,7 +21,7 @@ on:
       - "system/**/*.md"
       - ".docsconfig"
       - "agent/dev/tooling/tools/validate_link_reachable.py"
-      - "agent/skills/docs-agent/scripts/validate-guide.sh"
+      - "agent/dev/tooling/tools/validate-guide.sh"
       - ".github/workflows/docs-validation.yml"
   workflow_dispatch:
 
@@ -41,4 +41,4 @@ jobs:
           REPO_ABS="$PWD" DOC_ABS="$PWD" AGENT_TREE="$PWD/agent" INSTALLED_AGENT="$PWD/agent" \
             python3 -B agent/dev/tooling/tools/validate_link_reachable.py --scope root-layers
       - name: Check root navigation
-        run: bash agent/skills/docs-agent/scripts/validate-guide.sh --root . --output both --strict
+        run: bash agent/dev/tooling/tools/validate-guide.sh --root . --output both --strict

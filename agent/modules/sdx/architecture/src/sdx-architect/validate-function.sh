@@ -1,6 +1,16 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+if [[ "${1:-}" == --handoff ]]; then
+  if [[ $# -ne 4 || -z "$2" || "$3" != --file || -z "$4" ]]; then
+    printf '[ERROR] 用法: %s --handoff BASELINE.json --file PATH\n' "${0##*/}" >&2
+    exit 2
+  fi
+  agent_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../../.." && pwd)"
+  "$BASH" "$0" --strict --file "$4"
+  PYTHONPATH="$agent_root" exec python3 -B -m modules.sdx.architecture.handoff FUNCTION --baseline "$2" --file "$4"
+fi
+
 # FUNCTION 功能规约结构校验：文件名与落点一致性、parent 同链、refs/scope 形状、旧前缀拒绝。
 # 不解析完整 YAML，不判断功能内容质量，不承担写前或会话确认门禁。
 TARGET_FILE=''
@@ -11,6 +21,7 @@ WARNINGS=0
 usage() {
   cat <<'HELP'
 用法：validate-function.sh [--strict] [--file <path>]
+  --handoff BASELINE.json --file PATH  核验结构与正式交接基线
   --file <path>  校验单文件；相对路径以调用目录为准。省略时扫描 requirements/。
   --strict       有警告即失败；默认仅错误导致失败。
   --help         显示帮助，无需工程配置。
@@ -62,8 +73,6 @@ done
 unset _sdx_parent
 # shellcheck source=../../../scripts/lib/docsconfig.sh
 source "$(_sdx_lib "$_AGENT_HOME" "docsconfig.sh")"
-# shellcheck source=../../../scripts/lib/function_labels.sh
-source "$(_sdx_lib "$_AGENT_HOME" "function_labels.sh")"
 docsconfig_bootstrap_validate
 DOC_ABS="$(docsconfig_doc_abs)"
 REQUIREMENTS_DIR="${DOC_ABS}/requirements"
@@ -85,7 +94,7 @@ ensure_function_labels() {
     error '无法创建 FUNCTION 归属标签临时文件'
     return 1
   }
-  if ! function_labels_write "$_AGENT_HOME" "$DOC_ABS" "$FUNCTION_LABELS_FILE"; then
+  if ! PYTHONPATH="$_AGENT_HOME" python3 -B -m modules.sdx.architecture.labels --docs-dir "$DOC_ABS" > "$FUNCTION_LABELS_FILE"; then
     error '无法从当前 APP/MS 实体派生 FUNCTION 归属标签'
     return 1
   fi

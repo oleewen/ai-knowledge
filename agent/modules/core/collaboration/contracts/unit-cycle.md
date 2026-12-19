@@ -122,11 +122,11 @@ stateDiagram-v2
 | 项 | 规则 |
 | --- | --- |
 | 做什么 | 按 [modules/core/writing/contracts/simplify.md](../../writing/contracts/simplify.md) A/B/C，只改善**本轮修订触及的行 / hunk** |
-| 不做什么 | **不**另开完整 `/docs-simplify` 技能环（无嵌套写前 `C` / 第二套 `C/M/G/S/F`） |
+| 不做什么 | **不**另开完整 `/doc-simplify` 技能环（无嵌套写前 `C` / 第二套 `C/M/G/S/F`） |
 | 空 diff | 修订无实质 diff，或仅空白/标点 → 立即结束本遍，回烤干 |
 | 豁免 | 用户明示「跳过精简 / 草稿优先」等 → 跳过本遍 |
 | 次数 | **同一对象、同一烤干周期**最多 1 次 simplify 遍；本周期内再修订 → 只烤干、不再 simplify |
-| `grilled` 后 | 若仍需整篇结构重组 / SSOT 去重 → 提示可开 `/docs-simplify`（独立技能单元） |
+| `grilled` 后 | 若仍需整篇结构重组 / SSOT 去重 → 提示可开 `/doc-simplify`（独立技能单元） |
 
 ---
 

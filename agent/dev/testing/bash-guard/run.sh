@@ -27,22 +27,21 @@ for file in \
   agent/modules/core/foundation/scripts/lib/slot-softlink.sh \
   agent/skills/agent-install/scripts/agent-config.sh \
   agent/skills/agent-install/scripts/agent-install.sh \
-  agent/skills/docs-install/scripts/docs-config.sh \
-  agent/skills/docs-install/scripts/docs-install.sh \
-  agent/skills/sdx-solution/scripts/validate-solution.sh; do
+  agent/dev/tooling/tools/federation-link/docs-link.sh \
+  agent/modules/sdx/solution/src/sdx-solution/validate-solution.sh; do
   assert_contains 'bash.sh' "$META_ROOT/$file"
 done
 
-# docs-upgrade 通过共享入口加载守卫，无须重复直接 source bash.sh。
-upgrade="$META_ROOT/agent/skills/docs-upgrade/scripts/docs-upgrade.sh"
+# docs-upgrade 走 Python 公开 API；共享 docs-core 仍须加载 Bash 守卫。
+upgrade="$META_ROOT/agent/dev/tooling/upgrade-cli/docs-upgrade.sh"
 assert_contains 'docs-core.sh' "$upgrade"
 assert_file_exists "$DOCS_CORE_SSOT"
 assert_contains 'bash.sh' "$DOCS_CORE_SSOT"
 if [[ -x /bin/bash ]] && (( $(/bin/bash -c 'printf "%s" "${BASH_VERSINFO[0]}"') < 5 )); then
   if guard_output="$(/bin/bash "$upgrade" --help 2>&1)"; then
-    test_fail 'docs-upgrade 未拒绝 Bash 5 以下版本'
+    test_fail 'upgrade-cli 未拒绝 Bash 5 以下版本'
   fi
-  [[ "$guard_output" == *'需要 Bash 5+'* ]] || test_fail "docs-upgrade 未通过版本守卫停止: $guard_output"
+  [[ "$guard_output" == *'需要 Bash 5+'* ]] || test_fail "upgrade-cli 未通过版本守卫停止: $guard_output"
 else
   printf '[SKIP] 无 /bin/bash 旧版本；已检查共享守卫加载链\n'
 fi

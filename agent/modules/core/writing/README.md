@@ -140,7 +140,7 @@ profile:
       primary_reader: knowledge-maintainer
       evidence_first: true
   skill:
-    source: docs-simplify
+    source: doc-simplify
     language:
       concision: aggressive
     simplification:
@@ -176,9 +176,9 @@ profile:
 | [精简写作原则](contracts/simplify.md) | 结构、简明、真源与模板硬结构保护 | `common/simplification/` |
 | [Markdown 文档规范](contracts/documents/markdown.md) | A/B/C 分类、title/H1、MD025 规则 | `formats/classification/` 与 `formats/markdown/` |
 | [三文件分工](contracts/documents/entry-files.md) | README、AGENTS、INDEX 职责与去重 | `formats/entrypoints/`；INDEX 模板仍归 Indexing Navigation |
-| [docs-agent 执行契约](contracts/docs-agent/execution-spec.md) | Index 路径、探索范围与错误处理 | `formats/entrypoints/` 的现行引用 |
+| [入口执行契约](contracts/docs-agent/execution-spec.md) | Index 路径、探索范围与错误处理 | `formats/entrypoints/` 的现行引用 |
 | [三文件职责摘要](contracts/docs-agent/three-file-spec.md) | 指向现行入口分工，不复制正文 | `formats/entrypoints/` 的兼容入口 |
-| [docs-simplify 概念](contracts/docs-simplify/core-concepts.md) | 单元形态与精简原则映射 | `common/simplification/` 的现行引用 |
+| [精简概念](contracts/docs-simplify/core-concepts.md) | 单元形态与精简原则映射 | `common/simplification/` 的现行引用 |
 
 从 [Agent 模块化架构设计](../../../DESIGN.md) 可定位 Writing 位于 Core（1 包）、依赖方向为 Core Writing → Core Foundation，并可核对导航目录不计数。协作门禁与推进边界见 [文档产出闸门](../collaboration/contracts/gates.md) 和 [单元/段落推进协议](../collaboration/contracts/unit-cycle.md)；技能路由见 [共享工作流路由](../../../skills/routing.md)。
 

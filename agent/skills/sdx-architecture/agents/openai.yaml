@@ -1,0 +1,4 @@
+interface:
+  display_name: "sdx-architecture 架构分配"
+  short_description: "分配应用职责并形成设计快照。"
+  default_prompt: "使用 $sdx-architecture 编写 ASD 分配与设计快照。"

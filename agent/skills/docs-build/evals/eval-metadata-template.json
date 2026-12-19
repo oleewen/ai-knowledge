@@ -1,9 +1,0 @@
-{
-  "skill_name": "docs-build",
-  "eval_id": "填写 evals.json 中的 id",
-  "expected_category": "should-trigger 或 should-not-trigger",
-  "assertions_source": "evals.json 对应场景的 assertions；不复制断言正文",
-  "passed": false,
-  "evidence": [],
-  "notes": "记录实际行为、产物路径与每条断言的观察证据。"
-}

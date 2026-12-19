@@ -8,36 +8,46 @@ SUITE_REGISTRY=(
   'shared-io|agent/dev/testing/shared-io/run.sh|quick'
   'shared-runtime|agent/dev/testing/shared-runtime/run.sh|quick'
   'test-core|agent/dev/testing/test-core/run.sh|quick'
-  'docs-publish|cases:agent/skills/docs-publish|quick'
+  'kb-publish|unittest:agent/skills/kb-publish|quick'
   'forbidden-file-refs|agent/dev/testing/forbidden-file-refs/run.sh|quick'
   'link-reachable|agent/dev/testing/link-reachable/run.sh|quick'
   'knowledge-validation|agent/dev/testing/knowledge-validation/run.sh|quick'
   'federation-write|agent/dev/testing/federation-write/run.sh|quick'
-  'docs-link|cases:agent/skills/docs-link|quick'
-  'docs-ontology|unittest:agent/skills/docs-ontology|quick'
+  'kb-link|unittest:agent/skills/kb-link|quick'
+  'kn-ontology|unittest:agent/skills/kn-ontology|quick'
   'agent-install|cases:agent/skills/agent-install|quick'
   'bootstrap|agent/dev/testing/bootstrap/run.sh|quick'
-  'docs-install|cases:agent/skills/docs-install|full'
-  'docs-agent|agent/skills/docs-agent/tests/test-validate-guide.sh|full'
-  'docs-agent-assets|agent/skills/docs-agent/tests/test-assets.sh|quick'
-  'docs-upgrade|cases:agent/skills/docs-upgrade|full'
-  'docs-indexing|agent/skills/docs-indexing/tests/test_run_suite.sh|full'
-  'sdx-analysis|agent/skills/sdx-analysis/tests/test_validate_analysis.sh|full'
+  'kn-agent|unittest:agent/skills/kn-agent|quick'
+  'kb-install|unittest:agent/skills/kb-install|full'
+  'kb-upgrade|unittest:agent/skills/kb-upgrade|full'
+  'kn-index|unittest:agent/skills/kn-index|full'
+  'sdx-analysis|unittest:agent/skills/sdx-analysis|full'
   'sdx-feature|unittest:agent/skills/sdx-feature|full'
   'sdx-prd|unittest:agent/skills/sdx-prd|full'
-  'sdx-architect|agent/skills/sdx-architect/tests/test_validate_asd.sh|full'
-  'sdx-architect-function|agent/skills/sdx-architect/tests/test_validate_function.sh|full'
-  'sdx-design|agent/skills/sdx-design/tests/test_validate_dsd.sh|full'
-  'sdx-test|agent/skills/sdx-test/tests/test_validate_tdd.sh|full'
-  'sdx-solution|agent/skills/sdx-solution/tests/test_validate_solution.sh|full'
-  'sdx-domains|unittest:agent/skills/sdx-domains|full'
-  'docs-archive|unittest:agent/skills/docs-archive|full'
-  'docs-build|unittest:agent/skills/docs-build|full'
-  'docs-distill|unittest:agent/skills/docs-distill|full'
-  'docs-merge|unittest:agent/skills/docs-merge|full'
-  'docs-revise|unittest:agent/skills/docs-revise|full'
-  'docs-simplify|unittest:agent/skills/docs-simplify|full'
-  'docs-tag|pytest:agent/skills/docs-tag/tests|full'
+  'sdx-architecture|unittest:agent/skills/sdx-architecture|full'
+  'sdx-function-spec|unittest:agent/skills/sdx-function-spec|full'
+  'sdx-design|unittest:agent/skills/sdx-design|full'
+  'sdx-test|unittest:agent/skills/sdx-test|full'
+  'sdx-solution|unittest:agent/skills/sdx-solution|full'
+  'sdx-domain-division|unittest:agent/skills/sdx-domain-division|full'
+  'sdx-decision|unittest:agent/skills/sdx-decision|full'
+  'sdx-review|unittest:agent/skills/sdx-review|full'
+  'sdx-architecture-asd|agent/modules/sdx/architecture/tests/test_validate_asd.sh|full'
+  'sdx-function-spec-validate|agent/modules/sdx/architecture/tests/test_validate_function.sh|full'
+  'sdx-design-validate|agent/modules/sdx/design/tests/test_validate_dsd.sh|full'
+  'sdx-test-validate|agent/modules/sdx/testing/tests/test_validate_tdd.sh|full'
+  'sdx-analysis-validate|agent/modules/sdx/analysis/tests/test_validate_analysis.sh|full'
+  'sdx-solution-validate|agent/modules/sdx/solution/tests/test_validate_solution.sh|full'
+  'sdx-feature-validate|unittest:agent/modules/sdx/feature|full'
+  'sdx-prd-validate|unittest:agent/modules/sdx/prd|full'
+  'sdx-domains-validate|unittest:agent/modules/sdx/domains|full'
+  'kn-archive|unittest:agent/skills/kn-archive|full'
+  'kn-build|unittest:agent/skills/kn-build|full'
+  'kn-distill|unittest:agent/skills/kn-distill|full'
+  'doc-merge|unittest:agent/skills/doc-merge|full'
+  'doc-revise|unittest:agent/skills/doc-revise|full'
+  'doc-simplify|unittest:agent/skills/doc-simplify|full'
+  'kn-tag|unittest:agent/skills/kn-tag|full'
 )
 
 QUICK_SUITES=()
@@ -75,12 +85,8 @@ run_suite() {
       (
         cd "$skill_dir"
         export PYTHONDONTWRITEBYTECODE=1
-        if [[ "$runner_rel" == "unittest:agent/skills/docs-ontology" ]]; then
-          "${PYTHON:-${TEST_PYTHON:-python3}}" -B -m unittest discover -s tests -t . -v
-        else
-          export PATH="$(dirname "$(test_bash5_command)"):$PATH"
-          "${PYTHON:-${TEST_PYTHON:-python3}}" -B -m unittest discover -s tests -v
-        fi
+        export PATH="$(dirname "$(test_bash5_command)"):$PATH"
+        "${PYTHON:-${TEST_PYTHON:-python3}}" -B -m unittest discover -s tests -v
       )
       return
     fi
@@ -92,7 +98,7 @@ run_suite() {
       (
         export PYTHONDONTWRITEBYTECODE=1
         "${PYTHON:-${TEST_PYTHON:-python3}}" -B -c 'import pytest, hypothesis, yaml' || {
-          echo '[ERROR] docs-tag tests require pytest, hypothesis and PyYAML' >&2
+          echo '[ERROR] kn-tag tests require pytest, hypothesis and PyYAML' >&2
           exit 1
         }
         TEST_TMP="$(mktemp -d)"

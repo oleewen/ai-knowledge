@@ -62,7 +62,7 @@ class ContractPrinciplesTests(unittest.TestCase):
         self.assertNotIn("architecture-principles.md", company_design)
         self.assertIn("core/engineering/contracts/architecture.md", knowledge_readme)
         self.assertIn("ontology/model/contracts/principles.md", knowledge_readme)
-        self.assertIn("[docs-simplify/SKILL.md](../../../../skills/docs-simplify/SKILL.md)", simplify)
+        self.assertIn("[doc-simplify/SKILL.md](../../../../skills/doc-simplify/SKILL.md)", simplify)
         self.assertIn("knowledge/ontology/model/contracts/principles.md", simplify)
         self.assertNotIn("company/architecture-principles.md", simplify)
 

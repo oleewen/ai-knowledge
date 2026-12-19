@@ -15,5 +15,5 @@ exports:
   simplify: contracts/simplify.md
   api: __init__.py
 distribution:
-  include: [manifest.yaml, contracts/audience.md, contracts/docs-agent/execution-spec.md, contracts/docs-agent/three-file-spec.md, contracts/docs-simplify/core-concepts.md, contracts/documents/entry-files.md, contracts/documents/markdown.md, contracts/simplify.md, __init__.py]
+  include: [manifest.yaml, contracts/audience.md, contracts/docs-agent/execution-spec.md, contracts/docs-agent/three-file-spec.md, contracts/docs-simplify/core-concepts.md, contracts/documents/entry-files.md, contracts/documents/markdown.md, contracts/simplify.md, assets/, __init__.py]
   dev: [tests]

@@ -13,5 +13,5 @@ exports:
   markdown: markdown.py
   identity_paths: identity_paths.py
 distribution:
-  include: [manifest.yaml, __init__.py, markdown.py, identity_paths.py]
+  include: [manifest.yaml, __init__.py, markdown.py, identity_paths.py, assets/]
   dev: [tests]

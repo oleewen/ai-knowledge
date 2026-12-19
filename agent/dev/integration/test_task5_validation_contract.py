@@ -14,9 +14,9 @@ from support import bash5 as _shared_bash5, python as _shared_python
 
 ROOT = Path(__file__).resolve().parents[3]
 KNOWLEDGE_CLI = ROOT / "agent/dev/tooling/tools/validate-knowledge.sh"
-ONTOLOGY_CLI = ROOT / "agent/skills/docs-ontology/scripts/knowledge_ontology.py"
-VALIDATE_PY = ROOT / "agent/skills/docs-ontology/scripts/validate.py"
-GENERATE_PY = ROOT / "agent/skills/docs-ontology/scripts/generate.py"
+ONTOLOGY_CLI = ROOT / "agent/skills/kn-ontology/scripts/ontology.py"
+VALIDATE_PY = ROOT / "agent/modules/knowledge/ontology/cli/__init__.py"
+GENERATE_PY = ROOT / "agent/modules/knowledge/ontology/engine/cli/main.py"
 
 
 def bash5():

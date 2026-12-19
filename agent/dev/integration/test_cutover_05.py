@@ -19,7 +19,7 @@ AGENT = Path(__file__).resolve().parents[2]
 REPO = AGENT.parent
 ENGINE_MAIN = AGENT / "modules" / "knowledge" / "ontology" / "engine" / "cli" / "main.py"
 ENGINE_ROOT = ENGINE_MAIN.parents[1]
-SKILL_VALIDATE = AGENT / "skills" / "docs-ontology" / "scripts" / "validate.py"
+SKILL_VALIDATE = AGENT / "modules" / "knowledge" / "ontology" / "cli" / "scripts" / "validate.py"
 SHELL = AGENT / "dev" / "tooling" / "tools" / "validate-ontology.sh"
 META_SCHEMA = AGENT / "modules" / "knowledge" / "ontology" / "model" / "schemas" / "schema.json"
 INSTANCE_IMPORT = re.compile(
@@ -141,7 +141,7 @@ class Cutover05Tests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="validate-ontology-branch-") as tmp:
             root = Path(tmp)
             tools = root / "agent/scripts/tools"
-            scripts = root / "agent/skills/docs-ontology/scripts"
+            scripts = root / "agent/modules/knowledge/ontology/cli/scripts"
             tools.mkdir(parents=True)
             scripts.mkdir(parents=True)
             shutil.copy2(SHELL, tools / "validate-ontology.sh")
@@ -184,7 +184,7 @@ class Cutover05Tests(unittest.TestCase):
     def test_skill_only_scripts_print_usage_and_reject_bad_digest(self):
         """只复制技能 scripts/。去掉无引擎回退时，用法和摘要失配都会失败。"""
         install = self.root / "skill-only"
-        dest_scripts = install / "skills" / "docs-ontology" / "scripts"
+        dest_scripts = install / "cli" / "scripts"
         shutil.copytree(
             SKILL_VALIDATE.parent,
             dest_scripts,

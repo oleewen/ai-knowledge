@@ -1,4 +1,4 @@
-# 知识库建联清单（docs-link.sh / docs-install.sh 维护）
+# 知识库建联清单（kb-link.sh / kb-install.sh 维护）
 # application：可含 type: parent（上级 system）、type: meta（装机源元库）。每条必须写 type。
 # dir：meta 的值 = 本库 KNOWLEDGE_TYPE（application），指向元仓模板子树；parent 的值 = 对方 DOC_DIR。空则省略。
 # 样例：

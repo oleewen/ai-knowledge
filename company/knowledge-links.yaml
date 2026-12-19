@@ -1,4 +1,4 @@
-# 知识库建联清单（可由 docs-link.sh / docs-install.sh 维护）
+# 知识库建联清单（可由 kb-link.sh / kb-install.sh 维护）
 # company 层解决方案建联唯一事实源；允许空。公司无 type: parent。
 # 已有一条 type: meta（装机源元库；dir=company，指向元仓模板子树）。child 未挂载；实例化后按解决方案追加。
 # 每条必须写 type：parent、child 或 meta。child 用 name / label。

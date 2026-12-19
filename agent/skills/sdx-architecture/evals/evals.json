@@ -1,0 +1,12 @@
+{
+  "skill_name": "sdx-architecture",
+  "evals": [
+    {
+      "id": "sdx-architecture-trigger-001",
+      "category": "should-trigger",
+      "prompt": "订单应用和风控应用之间由谁作出拦截决定",
+      "expected_output": "分配应用职责并形成设计快照。"
+    }
+  ],
+  "behavior": "NOT_RUN"
+}

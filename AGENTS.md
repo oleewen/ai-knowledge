@@ -26,7 +26,7 @@
 
 按[工具链与验证](INDEX-GUIDE.md#五工具链与验证)运行与改动相关的检查，报告结果、未通过项和阻塞原因。
 
-- **导航**。改动前查找受影响的引用，改动后验证目标文件和锚点。根入口变更在仓库根运行 `bash agent/skills/docs-agent/scripts/validate-guide.sh --root . --output both --strict`。
+- **导航**。改动前查找受影响的引用，改动后验证目标文件和锚点。根入口变更在仓库根运行 `bash agent/dev/tooling/tools/validate-guide.sh --root . --output both --strict`。
 - **知识与索引**。确认跨视角引用仍能解析。索引增量锚点保留在各自的 `INDEX-GUIDE.md` 中，格式为 `<!-- sdx-indexing:indexing_finished_ms=... -->`。
 - **收尾**。烤干后仍未闭合的事项记入 [TODO-LIST.md](TODO-LIST.md)，变更历史由 Git 追溯。
 

@@ -14,6 +14,7 @@ optional_dependencies:
     knowledge/ontology/storage: ">=2026.12.19.1,<2027.01.01.1"
 exports:
   command: __init__.py
+  scripts: scripts/validate.py
 distribution:
-  include: [manifest.yaml, __init__.py]
+  include: [manifest.yaml, __init__.py, scripts/]
   dev: [tests]

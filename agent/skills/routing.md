@@ -1,7 +1,7 @@
-# 共享工作流路由（Agent SSOT，目标态）
+# 共享工作流路由（Agent SSOT）
 
 > **定位**：技能族名单、意图分流与协作协议的唯一维护点；本地 workflow / gates 只补技能差额。完整命令清单见 [README.md](README.md)；总体设计见 [DESIGN.md](../DESIGN.md)。
-> **边界**：路由只维护技能族与意图分流，不复制完整命令表、领域规则或协作协议全文。下表使用 34 个目标技能名；〔目标/未落地〕的名称只作设计说明，不作可点击入口。
+> **边界**：路由只维护技能族与意图分流，不复制完整命令表、领域规则或协作协议全文。下表使用 34 个目标技能名，可点击入口仅指向现存目标包。
 
 ## 技能族
 
@@ -14,20 +14,20 @@
 
 ## 能力路由（意图 → 技能）
 
-目标名后标〔目标/未落地〕表示当前无对应目录；现行 26 个命令目录仍按当前实现运行，切换时直接替换旧名，不保留别名、兼容技能或转调入口。
+现行发现清单为 34 个目标技能。切换后不保留别名、兼容技能或转调入口。
 
 | 任务 | 路由（目标技能名） |
 | --- | --- |
-| ontology schema、严格 SQLite/FTS、实体图、路径或 trust | `kn-ontology`〔目标/未落地〕 |
-| Agent 包组合发布、精确锁与制品摘要 | `agent-publish`（[现有入口](agent-publish/SKILL.md)） |
-| Agent 安装、升级、修复、卸载（包选择/预览/归属核对） | `agent-install`（[现有入口](agent-install/SKILL.md)）、`agent-upgrade`、`agent-repair`、`agent-remove`〔后三者目标/未落地〕 |
-| 实体提取、五视角构建与导航 | `kn-build`、`kn-index`〔目标/未落地〕 |
-| 知识索引指南（`INDEX-GUIDE.md`）与扫描基线 | `kn-index`〔目标/未落地〕 |
-| 知识生产：提取/蒸馏/归档/合并/修订/标记 | `kn-extract`、`kn-distill`、`kn-archive`、`doc-merge`、`doc-revise`、`kn-tag`〔目标/未落地〕 |
-| 文档入口、精简与只读表达审查 | `kn-agent`、`doc-simplify`、`doc-review`〔目标/未落地〕 |
-| 知识库初始化/对齐/分级重置/发布与联邦关系 | `kb-install`、`kb-upgrade`、`kb-reset`、`kb-publish`、`kb-link`〔目标/未落地〕 |
-| 第三方技能追新 | `agent-upgrade` 的第三方来源策略〔目标/未落地〕 |
-| SDX 交付、决策管理与跨阶段审查 | `sdx-domain-division`、`sdx-solution`（[现有入口](sdx-solution/SKILL.md)）、`sdx-analysis`（[现有入口](sdx-analysis/SKILL.md)）、`sdx-feature`（[现有入口](sdx-feature/SKILL.md)）、`sdx-prd`（[现有入口](sdx-prd/SKILL.md)）、`sdx-architecture`、`sdx-function-spec`、`sdx-design`（[现有入口](sdx-design/SKILL.md)）、`sdx-test`（[现有入口](sdx-test/SKILL.md)）、`sdx-decision`、`sdx-review` |
+| ontology schema、严格 SQLite/FTS、实体图、路径或 trust | [kn-ontology](kn-ontology/SKILL.md) |
+| Agent 包组合发布、精确锁与制品摘要 | [agent-publish](agent-publish/SKILL.md) |
+| Agent 安装、升级、修复、卸载（包选择/预览/归属核对） | [agent-install](agent-install/SKILL.md)、[agent-upgrade](agent-upgrade/SKILL.md)、[agent-repair](agent-repair/SKILL.md)、[agent-remove](agent-remove/SKILL.md) |
+| 实体提取、五视角构建与导航 | [kn-build](kn-build/SKILL.md)、[kn-index](kn-index/SKILL.md) |
+| 知识索引指南（`INDEX-GUIDE.md`）与扫描基线 | [kn-index](kn-index/SKILL.md) |
+| 知识生产：提取/蒸馏/归档/合并/修订/标记 | [kn-extract](kn-extract/SKILL.md)、[kn-distill](kn-distill/SKILL.md)、[kn-archive](kn-archive/SKILL.md)、[doc-merge](doc-merge/SKILL.md)、[doc-revise](doc-revise/SKILL.md)、[kn-tag](kn-tag/SKILL.md) |
+| 文档入口、精简与只读表达审查 | [kn-agent](kn-agent/SKILL.md)、[doc-simplify](doc-simplify/SKILL.md)、[doc-review](doc-review/SKILL.md) |
+| 知识库初始化/对齐/分级重置/发布与联邦关系 | [kb-install](kb-install/SKILL.md)、[kb-upgrade](kb-upgrade/SKILL.md)、[kb-reset](kb-reset/SKILL.md)、[kb-publish](kb-publish/SKILL.md)、[kb-link](kb-link/SKILL.md) |
+| 第三方技能追新 | [agent-upgrade](agent-upgrade/SKILL.md) 的第三方来源策略 |
+| SDX 交付、决策管理与跨阶段审查 | [sdx-domain-division](sdx-domain-division/SKILL.md)、[sdx-solution](sdx-solution/SKILL.md)、[sdx-analysis](sdx-analysis/SKILL.md)、[sdx-feature](sdx-feature/SKILL.md)、[sdx-prd](sdx-prd/SKILL.md)、[sdx-architecture](sdx-architecture/SKILL.md)、[sdx-function-spec](sdx-function-spec/SKILL.md)、[sdx-design](sdx-design/SKILL.md)、[sdx-test](sdx-test/SKILL.md)、[sdx-decision](sdx-decision/SKILL.md)、[sdx-review](sdx-review/SKILL.md) |
 
 ## 协作协议
 

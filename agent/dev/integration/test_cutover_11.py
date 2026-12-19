@@ -20,9 +20,9 @@ from support import bash5 as _shared_bash5, python as _shared_python
 
 REPO = Path(__file__).resolve().parents[3]
 SRC = REPO / "agent" / "modules" / "platform" / "distribution" / "src"
-APPLY_SH = REPO / "agent" / "skills" / "docs-upgrade" / "scripts" / "lib" / "apply.sh"
-SOURCE_SH = REPO / "agent" / "skills" / "docs-upgrade" / "scripts" / "lib" / "source.sh"
-UPGRADE_SH = REPO / "agent" / "skills" / "docs-upgrade" / "scripts" / "docs-upgrade.sh"
+APPLY_SH = REPO / "agent" / "dev" / "tooling" / "upgrade-cli" / "lib" / "apply.sh"
+SOURCE_SH = REPO / "agent" / "dev" / "tooling" / "upgrade-cli" / "lib" / "source.sh"
+UPGRADE_SH = REPO / "agent" / "dev" / "tooling" / "upgrade-cli" / "docs-upgrade.sh"
 sys.path.insert(0, str(SRC))
 
 from packages import PackageResolveError, resolve_packages  # noqa: E402
@@ -309,7 +309,7 @@ class Cutover11Tests(unittest.TestCase):
         self.assert_designs_unchanged(kb)
 
     def test_package_plan_without_module_keeps_shell_path(self):
-        skill_lib = self.root / "agents" / "skills" / "docs-upgrade" / "scripts" / "lib"
+        skill_lib = self.root / "agents" / "dev" / "tooling" / "upgrade-cli" / "lib"
         skill_lib.mkdir(parents=True)
         shutil.copyfile(SOURCE_SH, skill_lib / "source.sh")
         kb = self.root / "kb"

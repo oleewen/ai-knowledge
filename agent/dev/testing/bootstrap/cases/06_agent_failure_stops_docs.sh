@@ -12,7 +12,7 @@ if SCOPE=config run_docs_bootstrap "$FAKE_HOME" --components=both \
   fail 'Agent 安装根冲突时应停止'
 fi
 assert_contains '执行 agent-install' "$FAKE_HOME/out"
-if grep -q '执行 docs-install' "$FAKE_HOME/out"; then
+if grep -q '执行 kb-install' "$FAKE_HOME/out"; then
   fail 'Agent 失败后不应开始知识库安装'
 fi
 assert_file_not_exists "$FAKE_HOME/workspaces/app/.docsconfig"

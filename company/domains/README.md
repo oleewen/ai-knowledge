@@ -4,7 +4,7 @@ title: domains — 公司域架构
 ---
 # domains — 公司域架构
 
-公司层 SDD：**只**本目录。`/sdx-domains` 写总图 + `DOMAIN-{BD-ID}.md`（BD/BSD-L1 如何支撑 VC，不放方案正文）。**不**建 `solutions/` / `analysis/` / `features/` / `requirements/`。不在此新建 knowledge 实体。
+公司层 SDD：**只**本目录。`/sdx-domain-division` 写总图 + `DOMAIN-{BD-ID}.md`（BD/BSD-L1 如何支撑 VC，不放方案正文）。**不**建 `solutions/` / `analysis/` / `features/` / `requirements/`。不在此新建 knowledge 实体。
 
 目录与阅读顺序见本页。
 
@@ -18,4 +18,4 @@ title: domains — 公司域架构
 |------|---------|------|
 | DOMAIN-EXAMPLE.md | BD-EXAMPLE | draft |
 
-规范：[sdx-domains](../../agent/skills/sdx-domains/SKILL.md)
+规范：[sdx-domain-division](../../agent/skills/sdx-domain-division/SKILL.md)

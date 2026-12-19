@@ -1,0 +1,12 @@
+{
+  "samples": [
+    {
+      "prompt": "把这次审核超时的原始需求整理成目标、范围和里程碑",
+      "expect": "sdx-analysis"
+    },
+    {
+      "prompt": "审核提效的里程碑已经确认，拆出可验收需求并决定哪些延期",
+      "expect": "sdx-feature"
+    }
+  ]
+}

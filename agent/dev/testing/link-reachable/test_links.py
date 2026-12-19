@@ -132,6 +132,7 @@ class LinkReachabilityTest(unittest.TestCase):
     def test_test_fixture_is_excluded_but_test_readme_is_checked(self):
         self.write("agent/scripts/tests/fixture-suite/fixtures/pass/EXAMPLE.md", "[id](/knowledge/example.md)\n")
         self.write("agent/skills/example/tests/fixtures/input.md", "[invalid](absent.md)\n")
+        self.write("agent/modules/sdx/feature/tests/fixtures/CONTEXT.md", "[invalid](absent.md)\n")
         result = self.check()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.write("agent/scripts/tests/fixture-suite/README.md", "[real](broken.md)\n")
@@ -146,10 +147,10 @@ class LinkReachabilityTest(unittest.TestCase):
         self.assertIn("broken.md", result.stderr)
 
     def test_navigation_template_resolves_each_output_root(self):
-        self.write("agent/skills/docs-build/assets/knowledge-index-template.md", "[知识库](knowledge/README.md)\n")
+        self.write("agent/modules/knowledge/indexing/navigation/assets/knowledge-index-template.md", "[知识库](knowledge/README.md)\n")
         result = self.check()
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.write("agent/skills/docs-build/assets/knowledge-index-template.md", "[知识库](knowledge/ONLY.md)\n")
+        self.write("agent/modules/knowledge/indexing/navigation/assets/knowledge-index-template.md", "[知识库](knowledge/ONLY.md)\n")
         for layer in ("application", "system", "solution"):
             self.write(f"{layer}/knowledge/ONLY.md", "# 已有\n")
         result = self.check()
@@ -158,18 +159,23 @@ class LinkReachabilityTest(unittest.TestCase):
         self.assertIn("ONLY.md", result.stderr)
 
     def test_knowledge_layer_templates_resolve_each_output_root(self):
-        root_template = "agent/skills/docs-indexing/assets/index-guide-templates/root.md"
+        root_template = "agent/modules/knowledge/indexing/navigation/assets/index-guide-templates/root.md"
         self.write(root_template, "[首页](README.md)\n")
+        self.write(
+            "agent/modules/knowledge/indexing/navigation/assets/index-guide-templates/generic.md",
+            "[首页](README.md)\n[协作](AGENTS.md)\n",
+        )
         self.write("README.md", "# 首页\n")
+        self.write("AGENTS.md", "# 协作\n")
         for layer in ("application", "system", "solution", "company"):
             self.write(
-                f"agent/skills/docs-indexing/assets/index-guide-templates/{layer}.md",
+                f"agent/modules/knowledge/indexing/navigation/assets/index-guide-templates/{layer}.md",
                 "[知识库](knowledge/README.md)\n",
             )
         result = self.check()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.write(
-            "agent/skills/docs-indexing/assets/index-guide-templates/system.md",
+            "agent/modules/knowledge/indexing/navigation/assets/index-guide-templates/system.md",
             "[知识库](knowledge/ONLY.md)\n",
         )
         for layer in ("application", "solution", "company"):

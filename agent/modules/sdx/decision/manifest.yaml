@@ -1,0 +1,14 @@
+schema_version: 1
+kind: module
+name: sdx/decision
+version: "2026.12.19.1"
+contract_version: "1.0"
+dependencies: {}
+exports:
+  api: __init__.py
+  check: __main__.py
+  adr: contracts/adr.md
+  lifecycle: contracts/lifecycle.md
+distribution:
+  include: [manifest.yaml, __init__.py, __main__.py, contracts/]
+  dev: [tests]

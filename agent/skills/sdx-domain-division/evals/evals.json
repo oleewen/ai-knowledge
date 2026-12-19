@@ -1,0 +1,12 @@
+{
+  "skill_name": "sdx-domain-division",
+  "evals": [
+    {
+      "id": "sdx-domain-division-trigger-001",
+      "category": "should-trigger",
+      "prompt": "梳理履约域如何支撑从下单到签收的价值链，并标出与售后域的边界",
+      "expected_output": "划分业务域并维护 DOMAIN-MAP 与 DOMAIN。"
+    }
+  ],
+  "behavior": "NOT_RUN"
+}

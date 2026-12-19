@@ -56,7 +56,7 @@
 
 ## 6. 门禁记录
 
-写入确认书、会话预览或 `docs-build` 可选 `extraction_report.md` 中记录：
+写入确认书、会话预览或 `kn-build` 可选 `extraction_report.md` 中记录：
 
 ```yaml
 facts:
@@ -94,12 +94,12 @@ facts:
 
 | 技能 | 最低事实范围 |
 | --- | --- |
-| `docs-build` | 新实体与更新实体的 ID、定义、属性、关系、归属和重复落盘 |
-| `docs-archive` | 目标章节写入内容与对应实体、同章节、overview 行 |
-| `docs-extract` | 候选 A/U/D 与目标行、同层事实和直接引用实体 |
-| `docs-distill` | 全量新增冲突分区与目标 overview 同层表行 |
-| `docs-revise` | 事实、属性、关系、术语含义变化；纯排版或错字按 `NOT_APPLICABLE` |
-| `docs-upgrade` | 正文事实变化；仅模板迁移且 diff 证明无语义变化时跳过 |
+| `kn-build` | 新实体与更新实体的 ID、定义、属性、关系、归属和重复落盘 |
+| `kn-archive` | 目标章节写入内容与对应实体、同章节、overview 行 |
+| `kn-extract` | 候选 A/U/D 与目标行、同层事实和直接引用实体 |
+| `kn-distill` | 全量新增冲突分区与目标 overview 同层表行 |
+| `doc-revise` | 事实、属性、关系、术语含义变化；纯排版或错字按 `NOT_APPLICABLE` |
+| `kb-upgrade` | 正文事实变化；仅模板迁移且 diff 证明无语义变化时跳过 |
 
 ## 8. 红牌
 

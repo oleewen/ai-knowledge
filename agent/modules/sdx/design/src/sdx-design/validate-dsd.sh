@@ -1,6 +1,16 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+if [[ "${1:-}" == --handoff ]]; then
+  if [[ $# -ne 4 || -z "$2" || "$3" != --file || -z "$4" ]]; then
+    printf '[ERROR] 用法: %s --handoff BASELINE.json --file PATH\n' "${0##*/}" >&2
+    exit 2
+  fi
+  agent_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../../.." && pwd)"
+  "$BASH" "$0" --file "$4"
+  PYTHONPATH="$agent_root" exec python3 -B -m modules.sdx.architecture.handoff DSD --baseline "$2" --file "$4"
+fi
+
 # DSD 模板子集的静态结构检查；不解析完整 YAML/Markdown、不验证语义追溯或会话授权。
 # 必需元数据支持单行 plain/single/double-quoted scalar；reviewers 支持 []、单行列表或块列表。
 # 仅从文首 frontmatter 取元数据；仅从非代码块、非 HTML 注释的 ATX 标题取章节。
@@ -8,6 +18,7 @@ set -euo pipefail
 usage() {
   cat <<'USAGE'
 用法: validate-dsd.sh [--file <path>] | --help
+  --handoff BASELINE.json --file PATH  核验结构与正式交接基线
 
   --file <path>  只校验该文件；相对调用目录解析，不读取 .docsconfig。
   无参数         只读加载当前工程 .docsconfig，扫描 DOC_DIR/requirements/DSD-*.md。
@@ -67,8 +78,6 @@ while ! _sdx_agent_home_has_docsconfig "$AGENT_HOME"; do
   AGENT_HOME="$_sdx_parent"
 done
 unset _sdx_parent
-# shellcheck source=../../../scripts/lib/function_labels.sh
-source "$(_sdx_lib "$AGENT_HOME" "function_labels.sh")"
 
 FILES=()
 if [[ -n "$TARGET_FILE" ]]; then
@@ -146,7 +155,7 @@ ensure_labels() {
   [[ -n "$LABELS_FILE" ]] && return 0
   [[ -n "$DOC_ABS" ]] || return 1
   LABELS_FILE="$(mktemp "${TMPDIR:-/tmp}/dsd-labels.XXXXXX")" || return 2
-  function_labels_write "$AGENT_HOME" "$DOC_ABS" "$LABELS_FILE"
+  PYTHONPATH="$AGENT_HOME" python3 -B -m modules.sdx.architecture.labels --docs-dir "$DOC_ABS" > "$LABELS_FILE"
 }
 
 validate_file() {

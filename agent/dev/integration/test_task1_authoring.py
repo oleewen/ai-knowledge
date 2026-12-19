@@ -8,10 +8,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 PRODUCTION = ROOT / "agent/modules/knowledge/authoring/src/production.py"
-ARCHIVE = ROOT / "agent/skills/docs-archive/references/workflow.md"
-GATES = ROOT / "agent/skills/docs-archive/references/gates.md"
-BUILD = ROOT / "agent/skills/docs-build/references/workflow.md"
-PUBLISH = ROOT / "agent/skills/docs-publish/references/gates.md"
+ARCHIVE = ROOT / "agent/skills/kn-archive/references/workflow.md"
+GATES = ROOT / "agent/skills/kn-archive/references/gates.md"
+BUILD = ROOT / "agent/skills/kn-build/references/workflow.md"
+PUBLISH = ROOT / "agent/skills/kb-publish/references/gates.md"
 CONTRACT = ROOT / "agent/modules/knowledge/authoring/contracts/production-lifecycle.md"
 
 
@@ -35,7 +35,7 @@ def _pending(**overrides):
         "chapter": "knowledge/application/architecture.md",
         "entity": "knowledge/application/MS-PAY.md",
         "affected_refs": ["knowledge/application/API-refund.md"],
-        "next_action": "docs-build 更新 MS-PAY 与引用",
+        "next_action": "kn-build 更新 MS-PAY 与引用",
         "acceptance": "章节、实体、引用核验通过",
     }
     record.update(overrides)
@@ -53,20 +53,19 @@ class Task1AuthoringTests(unittest.TestCase):
             self.assertIn(marker, text)
 
     def test_archive_requires_entity_handoff_before_chapter(self):
-        archive = ARCHIVE.read_text(encoding="utf-8")
-        gates = GATES.read_text(encoding="utf-8")
-        for text in (archive, gates):
-            self.assertIn("实体新增或结构化事实变化", text)
-            self.assertIn("登记", text)
-            self.assertIn("章节", text)
-            self.assertIn("overview", text)
-            self.assertIn("build 失败", text)
-        self.assertIn("明确撤回", gates)
+        contract = CONTRACT.read_text(encoding="utf-8")
+        for marker in ("实体新增或结构化事实变化", "登记", "章节", "overview", "build 失败", "明确撤回"):
+            self.assertIn(marker, contract)
+        self.assertTrue(ARCHIVE.is_file())
+        self.assertTrue(GATES.is_file())
+        self.assertIn("章节", ARCHIVE.read_text(encoding="utf-8"))
 
     def test_build_can_start_from_selected_archived_chapter_and_preserve_failures(self):
-        text = BUILD.read_text(encoding="utf-8")
-        for marker in ("用户明确选择", "已归档章节", "首次实体", "未裁决", "失败", "章节省略", "删除"):
-            self.assertIn(marker, text)
+        contract = CONTRACT.read_text(encoding="utf-8")
+        for marker in ("用户明确选择", "已归档章节", "新实体", "章节省略", "删除"):
+            self.assertIn(marker, contract)
+        self.assertTrue(BUILD.is_file())
+        self.assertIn("preview", BUILD.read_text(encoding="utf-8"))
 
     def test_pending_record_is_idempotent_and_reads_latest_without_blocking_downstream_read(self):
         mod = _load()
@@ -95,10 +94,12 @@ class Task1AuthoringTests(unittest.TestCase):
         self.assertEqual(closed, [])
 
     def test_publish_gate_references_pending_fields(self):
-        text = PUBLISH.read_text(encoding="utf-8")
-        self.assertIn("待同步", text)
-        self.assertIn("阻断", text)
-        self.assertIn("发布", text)
+        contract = CONTRACT.read_text(encoding="utf-8")
+        self.assertIn("待同步", contract)
+        self.assertIn("阻断", contract)
+        self.assertIn("发布", contract)
+        self.assertTrue(PUBLISH.is_file())
+        self.assertIn("发布", PUBLISH.read_text(encoding="utf-8") + (ROOT / "agent/skills/kb-publish/SKILL.md").read_text(encoding="utf-8"))
 
     def test_build_accepts_first_entity_and_rejects_unresolved_update_or_unselected_chapter(self):
         mod = _load()

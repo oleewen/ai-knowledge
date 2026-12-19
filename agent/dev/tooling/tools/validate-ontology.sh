@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 独立可组合入口：docs-ontology 直接校验（Markdown + schema.json）。
+# 独立可组合入口：kn-ontology 直接校验（Markdown + schema.json）。
 # validate 只读。generate 只在 generate 分支运行。
 set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -7,7 +7,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 _discover_agent_root() {
   local d="$SCRIPT_DIR"
   while [[ "$d" != "/" ]]; do
-    if [[ -d "$d/skills/docs-ontology/scripts" ]]; then
+    if [[ -d "$d/modules/knowledge/ontology/cli/scripts" ]]; then
       printf '%s\n' "$d"
       return 0
     fi
@@ -25,12 +25,12 @@ AGENT_ROOT="$(_discover_agent_root)" || {
   exit 3
 }
 PY="${KNOWLEDGE_PYTHON:-python3}"
-SKILL="$AGENT_ROOT/skills/docs-ontology/scripts"
+SKILL="$AGENT_ROOT/modules/knowledge/ontology/cli/scripts"
 GEN="$SKILL/generate.py"
 VAL="$SKILL/validate.py"
 
 if [ ! -f "$GEN" ] || [ ! -f "$VAL" ]; then
-  echo "[NOT_RUN] docs-ontology: scripts 不存在" >&2
+  echo "[NOT_RUN] ontology CLI: scripts 不存在" >&2
   exit 2
 fi
 
@@ -38,7 +38,7 @@ if ! "$PY" -B -c "import rdflib, pyshacl, owlrl, pyparsing, yaml" >/dev/null 2>&
   if [ -n "${DOCS_ONTOLOGY_JSON:-}" ]; then
     printf '%s\n' '{"status":"NOT_RUN","exit_code":2,"error_code":"DEPENDENCY_MISSING"}'
   else
-    echo "[NOT_RUN] docs-ontology: rdflib/pyshacl/owlrl/pyparsing/PyYAML 未安装（见 docs-ontology/scripts/requirements.txt）" >&2
+    echo "[NOT_RUN] kn-ontology: rdflib/pyshacl/owlrl/pyparsing/PyYAML 未安装（见 modules/knowledge/ontology/cli/scripts/requirements.txt）" >&2
   fi
   exit 2
 fi

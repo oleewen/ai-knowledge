@@ -257,40 +257,40 @@ agent/                                      # Agent 协作资源根目录
 ├── skills/                                 # 34 个扁平技能包，独立发布与安装
 │   ├── README.md                           # 现行技能清单与命令导航
 │   ├── routing.md                          # 现行技能族、意图路由、协作协议分工
-│   ├── agent-install/                       # [技能 1] agent-install 意图、授权与薄编排 
-│   ├── agent-upgrade/                       # [技能 2] agent-upgrade 意图、授权与薄编排 〔目标/未落地〕
-│   ├── agent-repair/                        # [技能 3] agent-repair 意图、授权与薄编排 〔目标/未落地〕
-│   ├── agent-remove/                        # [技能 4] agent-remove 意图、授权与薄编排 〔目标/未落地〕
-│   ├── agent-publish/                       # [技能 5] agent-publish 意图、授权与薄编排 
-│   ├── kb-install/                          # [技能 6] kb-install 意图、授权与薄编排 〔目标/未落地〕
-│   ├── kb-upgrade/                          # [技能 7] kb-upgrade 意图、授权与薄编排 〔目标/未落地〕
-│   ├── kb-reset/                            # [技能 8] kb-reset 意图、授权与薄编排 〔目标/未落地〕
-│   ├── kb-publish/                          # [技能 9] kb-publish 意图、授权与薄编排 〔目标/未落地〕
-│   ├── kb-link/                             # [技能 10] kb-link 意图、授权与薄编排 〔目标/未落地〕
-│   ├── kn-agent/                            # [技能 11] kn-agent 意图、授权与薄编排 〔目标/未落地〕
-│   ├── kn-index/                            # [技能 12] kn-index 意图、授权与薄编排 〔目标/未落地〕
-│   ├── kn-tag/                              # [技能 13] kn-tag 意图、授权与薄编排 〔目标/未落地〕
-│   ├── kn-extract/                          # [技能 14] kn-extract 意图、授权与薄编排 〔目标/未落地〕
-│   ├── kn-distill/                          # [技能 15] kn-distill 意图、授权与薄编排 〔目标/未落地〕
-│   ├── kn-archive/                          # [技能 16] kn-archive 意图、授权与薄编排 〔目标/未落地〕
-│   ├── kn-build/                            # [技能 17] kn-build 意图、授权与薄编排 〔目标/未落地〕
-│   ├── kn-ontology/                         # [技能 18] kn-ontology 意图、授权与薄编排 〔目标/未落地〕
-│   ├── kn-review/                           # [技能 19] kn-review 意图、授权与薄编排 〔目标/未落地〕
-│   ├── doc-merge/                           # [技能 20] doc-merge 意图、授权与薄编排 〔目标/未落地〕
-│   ├── doc-revise/                          # [技能 21] doc-revise 意图、授权与薄编排 〔目标/未落地〕
-│   ├── doc-simplify/                        # [技能 22] doc-simplify 意图、授权与薄编排 〔目标/未落地〕
-│   ├── doc-review/                          # [技能 23] doc-review 意图、授权与薄编排 〔目标/未落地〕
-│   ├── sdx-domain-division/                 # [技能 24] sdx-domain-division 意图、授权与薄编排 〔目标/未落地〕
-│   ├── sdx-solution/                        # [技能 25] sdx-solution 意图、授权与薄编排 
-│   ├── sdx-analysis/                        # [技能 26] sdx-analysis 意图、授权与薄编排 
-│   ├── sdx-feature/                         # [技能 27] sdx-feature 意图、授权与薄编排 
-│   ├── sdx-prd/                             # [技能 28] sdx-prd 意图、授权与薄编排 
-│   ├── sdx-architecture/                    # [技能 29] sdx-architecture 意图、授权与薄编排 〔目标/未落地〕
-│   ├── sdx-function-spec/                   # [技能 30] sdx-function-spec 意图、授权与薄编排 〔目标/未落地〕
-│   ├── sdx-design/                          # [技能 31] sdx-design 意图、授权与薄编排 
-│   ├── sdx-test/                            # [技能 32] sdx-test 意图、授权与薄编排 
-│   ├── sdx-decision/                        # [技能 33] sdx-decision 意图、授权与薄编排 〔目标/未落地〕
-│   └── sdx-review/                          # [技能 34] sdx-review 意图、授权与薄编排 〔目标/未落地〕
+│   ├── agent-install/                       # [技能 1] agent-install 意图、授权与薄编排
+│   ├── agent-upgrade/                       # [技能 2] agent-upgrade 意图、授权与薄编排
+│   ├── agent-repair/                        # [技能 3] agent-repair 意图、授权与薄编排
+│   ├── agent-remove/                        # [技能 4] agent-remove 意图、授权与薄编排
+│   ├── agent-publish/                       # [技能 5] agent-publish 意图、授权与薄编排
+│   ├── kb-install/                          # [技能 6] kb-install 意图、授权与薄编排
+│   ├── kb-upgrade/                          # [技能 7] kb-upgrade 意图、授权与薄编排
+│   ├── kb-reset/                            # [技能 8] kb-reset 意图、授权与薄编排
+│   ├── kb-publish/                          # [技能 9] kb-publish 意图、授权与薄编排
+│   ├── kb-link/                             # [技能 10] kb-link 意图、授权与薄编排
+│   ├── kn-agent/                            # [技能 11] kn-agent 意图、授权与薄编排
+│   ├── kn-index/                            # [技能 12] kn-index 意图、授权与薄编排
+│   ├── kn-tag/                              # [技能 13] kn-tag 意图、授权与薄编排
+│   ├── kn-extract/                          # [技能 14] kn-extract 意图、授权与薄编排
+│   ├── kn-distill/                          # [技能 15] kn-distill 意图、授权与薄编排
+│   ├── kn-archive/                          # [技能 16] kn-archive 意图、授权与薄编排
+│   ├── kn-build/                            # [技能 17] kn-build 意图、授权与薄编排
+│   ├── kn-ontology/                         # [技能 18] kn-ontology 意图、授权与薄编排
+│   ├── kn-review/                           # [技能 19] kn-review 意图、授权与薄编排
+│   ├── doc-merge/                           # [技能 20] doc-merge 意图、授权与薄编排
+│   ├── doc-revise/                          # [技能 21] doc-revise 意图、授权与薄编排
+│   ├── doc-simplify/                        # [技能 22] doc-simplify 意图、授权与薄编排
+│   ├── doc-review/                          # [技能 23] doc-review 意图、授权与薄编排
+│   ├── sdx-domain-division/                 # [技能 24] sdx-domain-division 意图、授权与薄编排
+│   ├── sdx-solution/                        # [技能 25] sdx-solution 意图、授权与薄编排
+│   ├── sdx-analysis/                        # [技能 26] sdx-analysis 意图、授权与薄编排
+│   ├── sdx-feature/                         # [技能 27] sdx-feature 意图、授权与薄编排
+│   ├── sdx-prd/                             # [技能 28] sdx-prd 意图、授权与薄编排
+│   ├── sdx-architecture/                    # [技能 29] sdx-architecture 意图、授权与薄编排
+│   ├── sdx-function-spec/                   # [技能 30] sdx-function-spec 意图、授权与薄编排
+│   ├── sdx-design/                          # [技能 31] sdx-design 意图、授权与薄编排
+│   ├── sdx-test/                            # [技能 32] sdx-test 意图、授权与薄编排
+│   ├── sdx-decision/                        # [技能 33] sdx-decision 意图、授权与薄编排
+│   └── sdx-review/                          # [技能 34] sdx-review 意图、授权与薄编排
 └── dev/                                    # 仓库研发设施（不计发布单元）
     ├── testing/                            # 测试运行器、注册、断言、夹具与环境（目标/未落地）
     ├── evaluation/                         # 行为评测、证据、判分、校准、基线（目标/未落地）
@@ -473,7 +473,7 @@ agent/modules/platform/distribution/bootstrap
 
 ## 技能编排与跨模块交接
 
-技能目录保持扁平：完整命令清单唯一维护在 [技能清单](skills/README.md)，技能族、意图路由与协作协议唯一维护在 [共享工作流路由](skills/routing.md)。下表使用 34 个目标技能名；〔目标/未落地〕的名称只作设计说明，不对应当前可点击目录，现行命令仍按当前实现运行。Skill 只负责参数、交互、授权与薄编排；正式模板、分析方法与业务规则归领域模块，不复制到 Skill。
+技能目录保持扁平：完整命令清单唯一维护在 [技能清单](skills/README.md)，技能族、意图路由与协作协议唯一维护在 [共享工作流路由](skills/routing.md)。下表使用 34 个现行技能名。Skill 只负责参数、交互、授权与薄编排；正式模板、分析方法与业务规则归领域模块，不复制到 Skill。
 
 ### 技能与主要消费模块
 

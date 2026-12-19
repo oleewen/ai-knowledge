@@ -13,7 +13,7 @@ agent/semantics（治理 / 命名）
 
 **落地顺序**：核 [DESIGN.md](DESIGN.md)（→ [knowledge-governance](../agent/modules/knowledge/ontology/model/contracts/governance.md)）→ 补 knowledge ID → git 溯源。
 
-本库：`docs-extract` / `docs-archive` 写 `knowledge/overview/{NAME}-overview.md`。上行：`docs-link` 挂载系统槽位；**docs-distill 只写 system overview**。
+本库：`kn-extract` / `kn-archive` 写 `knowledge/overview/{NAME}-overview.md`。上行：`kb-link` 挂载系统槽位；**kn-distill 只写 system overview**。
 
 ## 主线目录
 

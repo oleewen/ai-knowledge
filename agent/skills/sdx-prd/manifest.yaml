@@ -1,0 +1,19 @@
+schema_version: 1
+kind: skill
+name: sdx-prd
+version: "2026.12.19.1"
+contract_version: "1.0"
+dependencies:
+  sdx/prd: ">=2026.12.19.1,<2027.01.01.1"
+  sdx/shared: ">=2026.12.19.1,<2027.01.01.1"
+exports:
+  entry: SKILL.md
+  cli: scripts/prd.py
+distribution:
+  include:
+    - manifest.yaml
+    - SKILL.md
+    - agents/openai.yaml
+    - references
+    - scripts/prd.py
+  dev: [tests, evals, agents/grader.md]

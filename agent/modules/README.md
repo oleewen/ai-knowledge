@@ -98,7 +98,7 @@
 - **Collaboration**：`clarification --> questioning`；`grilling --> questioning`；`workflow/cycle --> workflow/model, authorization, clarification, grilling`；`workflow/light-flow --> workflow/model, authorization`；`session/artifacts` 按需使用 `foundation/common/filesystem`。
 - **Ontology / Instance / Federation / Indexing**：`engine --> model`；`storage --> model`；`query --> model, storage`（不依赖 Engine，校验无需 Storage）；`identity`、`document --> model`；`exchange --> document`；`cli --> identity, document, exchange`；`federation --> instance, ontology`；`indexing/blocks --> foundation/common/markdown, foundation/common/filesystem`；Instance 不反向依赖 Federation，Federation 消费 Instance 公开契约。
 - **Validation / Distribution**：Validation 动态发现 Ontology、Instance、SDX 的公开检查器，不静态依赖全部提供方；Distribution 组内同时存在固定基础依赖与动态发现（`DIST ==> FOUND`），精确包级归属以 Distribution 各包 README 与清单为准；Packaging 只定义清单/身份/版本/能力/导出契约，求解、安装、升级分别归 Distribution 的对应包，遵循规范不等于运行依赖。
-- **Packaging 示例（目标态）**：`docs-ontology` 实际调用 `knowledge/ontology/model` 公开加载契约和 `knowledge/ontology/engine` 公开构建/校验入口属于运行依赖，必须声明并安装提供方；启用联邦输入或图谱查询能力时，`knowledge/federation` 或相应 Ontology 能力包按启用与否进入能力闭包；读取已交付标准实体批次、`models.json` 及来源/覆盖清单属于仅消费交付物，不要求安装生成方；若实际调用解析实现，则自动转为运行依赖。
+- **Packaging 示例（目标态）**：`kn-ontology` 实际调用 `knowledge/ontology/model` 公开加载契约和 `knowledge/ontology/engine` 公开构建/校验入口属于运行依赖，必须声明并安装提供方；启用联邦输入或图谱查询能力时，`knowledge/federation` 或相应 Ontology 能力包按启用与否进入能力闭包；读取已交付标准实体批次、`models.json` 及来源/覆盖清单属于仅消费交付物，不要求安装生成方；若实际调用解析实现，则自动转为运行依赖。
 
 ## 70 个目标模块包路径索引
 

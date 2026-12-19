@@ -27,7 +27,7 @@ while ! _sdx_agent_home_has_docsconfig "$AGENT_HOME"; do
   AGENT_HOME="$_sdx_parent"
 done
 unset _sdx_parent
-TEMPLATE="$AGENT_HOME/skills/sdx-analysis/assets/analysis-template.md"
+TEMPLATE="$SCRIPT_DIR/../../templates/analysis-template.md"
 TARGET_FILE=''
 STRICT=0
 ERRORS=0

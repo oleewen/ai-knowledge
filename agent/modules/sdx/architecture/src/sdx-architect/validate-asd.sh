@@ -1,6 +1,16 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+if [[ "${1:-}" == --handoff ]]; then
+  if [[ $# -ne 4 || -z "$2" || "$3" != --file || -z "$4" ]]; then
+    printf '[ERROR] 用法: %s --handoff BASELINE.json --file PATH\n' "${0##*/}" >&2
+    exit 2
+  fi
+  agent_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../../.." && pwd)"
+  "$BASH" "$0" --strict --file "$4"
+  PYTHONPATH="$agent_root" exec python3 -B -m modules.sdx.architecture.handoff ASD --baseline "$2" --file "$4"
+fi
+
 # ASD 结构校验：frontmatter 边界、模板字段形状及同链、可见正文结构。
 # 不解析完整 YAML，不判断设计内容质量，不承担写前或会话确认门禁。
 TARGET_FILE=''
@@ -11,6 +21,7 @@ WARNINGS=0
 usage() {
   cat <<'HELP'
 用法：validate-asd.sh [--strict] [--file <path>]
+  --handoff BASELINE.json --file PATH  核验结构与正式交接基线
   --file <path>  校验单文件；相对路径以调用目录为准。省略时扫描 requirements/。
   --strict       有警告即失败；默认仅错误导致失败。
   --help         显示帮助，无需工程配置。
@@ -304,7 +315,7 @@ case "${KNOWLEDGE_TYPE:-application}" in
   application|system|meta) ;;
   *) error "KNOWLEDGE_TYPE=${KNOWLEDGE_TYPE} 不支持 ASD；请在 application/system 库执行" ;;
 esac
-[[ -f "$_AGENT_HOME/skills/sdx-architect/assets/asd-template.md" ]] || warn 'asd-template.md 不存在'
+[[ -r "$SCRIPT_DIR/../../templates/asd-template.md" ]] || warn 'asd-template.md 不存在'
 FILES=()
 if [[ "$ERRORS" -eq 0 ]]; then
   if [[ -n "$TARGET_FILE" ]]; then

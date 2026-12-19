@@ -154,7 +154,7 @@ docsconfig_abs_for_config() {
   docsconfig_read_into "$path" rd dd ar kt ad || return 1
   if [[ -z "$rd" || -z "$dd" ]]; then
     _docsconfig_err "[config] .docsconfig 缺少 REPO_DIR 或 DOC_DIR: ${path}"
-    _docsconfig_err "[config] 请重新执行 docs-install。"
+    _docsconfig_err "[config] 请重新执行 kb-install。"
     return 1
   fi
   docsconfig_validate_repo_dir "$rd" || return 1
@@ -178,8 +178,8 @@ docsconfig_bootstrap_fail() {
   local msg="${1:-[config] 配置校验失败。}"
   printf '%s\n' "$msg" >&2
   cat >&2 <<'EOF'
-[config] 请使用 /docs-install 或 docs-install.sh 初始化并写入 .docsconfig，例如：
-  bash agent/skills/docs-install/scripts/docs-install.sh --scope=config --target <目标工程文档目录>
+[config] 请使用 /kb-install 初始化并写入 .docsconfig，例如：
+  python3 -B agent/skills/kb-install/scripts/install.py preview --target <目标工程文档目录> --identity <库身份> --layer application --source <元库> --repo-dir <工程根> --agent-root <元库>/agent
 （在已克隆 ai-knowledge 的仓库根执行；路径请按实际工程调整）
 EOF
   if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
@@ -239,7 +239,7 @@ docsconfig_bootstrap_validate() {
   WORK_SPACE="$(docsconfig_load_workspace_abs "$AGENT_ROOT" "$AGENT_DIR")" || return 1
   repo_abs="$(docsconfig_repo_abs)"
   docsconfig_validate_owner_matches_repo "$config_owner_root" "$repo_abs" || {
-    docsconfig_bootstrap_fail "[config] .docsconfig 与仓库路径不一致。请重新执行 docs-install。"
+    docsconfig_bootstrap_fail "[config] .docsconfig 与仓库路径不一致。请重新执行 kb-install。"
     return 1
   }
 }

@@ -174,7 +174,7 @@ source_docs_core_from_layout() {
     cfg="${repo_root}/.docsconfig"
   fi
   if [[ ! -f "$cfg" ]]; then
-    printf '错误: 未找到 docs-core 布局，且当前工程无 .docsconfig（%s）。请在源 Git 仓库根执行 docs-link，或先 docs-install --scope=config 并安装 agent 脚本（含 docs-core.sh）。\n' \
+    printf '错误: 未找到 docs-core 布局，且当前工程无 .docsconfig（%s）。请在源 Git 仓库根执行 kb-link，或先 kb-install 并安装 agent 脚本（含 docs-core.sh）。\n' \
       "$cfg" >&2
     return 1
   fi
@@ -188,7 +188,7 @@ source_docs_core_from_layout() {
   fi
 
   if [[ -z "$_layout_ar" ]]; then
-    printf '错误: .docsconfig（%s）缺少 AGENT_ROOT。请执行 docs-install --scope=config 或补充配置。\n' "$cfg" >&2
+    printf '错误: .docsconfig（%s）缺少 AGENT_ROOT。请执行 kb-install 或补充配置。\n' "$cfg" >&2
     return 1
   fi
   if [[ -z "$_layout_ad" ]]; then

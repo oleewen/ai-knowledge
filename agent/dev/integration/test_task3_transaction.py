@@ -21,7 +21,7 @@ from transaction import (  # noqa: E402
 from install_plan import build_install_plan  # noqa: E402
 
 INSTALLER = ROOT / "agent/skills/agent-install/scripts/agent-install.sh"
-APPLY_SH = ROOT / "agent/skills/docs-upgrade/scripts/lib/apply.sh"
+APPLY_SH = ROOT / "agent/dev/tooling/upgrade-cli/lib/apply.sh"
 
 
 def bash5():

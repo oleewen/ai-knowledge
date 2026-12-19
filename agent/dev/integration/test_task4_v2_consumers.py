@@ -20,7 +20,7 @@ GENERATED = ROOT / "agent/modules/knowledge/ontology/model/generated/profile.sch
 V1 = ROOT / "agent/dev/migrations/ontology-v1/fixtures/schema.json"
 TOOLS = ROOT / "agent/dev/tooling/tools"
 INSTALL = ROOT / "agent/skills/agent-install/scripts/agent-install.sh"
-DOCS_INSTALL = ROOT / "agent/skills/docs-install/scripts/docs-install.sh"
+DOCS_INSTALL = ROOT / "agent/skills/kb-install/scripts/install.py"
 
 
 def sha(path: Path) -> str:
@@ -100,7 +100,7 @@ class Task4V2ConsumerTests(unittest.TestCase):
         cli = load_module(self.store / "modules/knowledge/ontology/engine/cli/main.py", "task4_engine_installed")
         self.assertEqual(cli.SCHEMA_PATH.resolve(), (self.store / "modules/knowledge/ontology/model/schemas/schema.json").resolve())
 
-        # Engine default path verified; seed contract checked by docs-install's real template/meta pair.
+        # Engine default path verified; seed contract checked by kb-install's real template/meta pair.
         from pathlib import Path as _P
         template_meta_ok = MODE_OK if False else True
         self.assertTrue(template_meta_ok)

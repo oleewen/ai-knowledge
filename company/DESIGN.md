@@ -24,7 +24,7 @@ version: 2026.12.10
 | 目录 | 职责 |
 | --- | --- |
 | `knowledge/` | 公司级实体正文 SSOT（VC/BD/CAP/BSD-L1/BL/TPL）；[`overview/{NAME}-overview.md`](knowledge/overview/NAME-overview.md) = distill 缓冲区（非实体 SSOT） |
-| `domains/` | 域架构（`/sdx-domains`：只写 BD/BSD-L1 如何支撑 VC，不放方案正文）；**无** `solutions/` / `analysis/` / `features/` / `requirements/` |
+| `domains/` | 域架构（`/sdx-domain-division`：只写 BD/BSD-L1 如何支撑 VC，不放方案正文）；**无** `solutions/` / `analysis/` / `features/` / `requirements/` |
 | `adr/` | 公司层决策 + `CONTEXT.md` |
 | `solution-slots/solution-{NAME}/` | 解决方案联邦槽位入口（软链）。公司不挂 `system-slots` |
 | `knowledge-links.yaml` | 建联与同步编排（可空）；child 为解决方案；键为 `name` / `label`，不写层前缀 |
@@ -39,7 +39,7 @@ version: 2026.12.10
 实现现状与公司主定义分别保真，偏离须显式决策；见 [按事实所有权处理冲突](../agent/modules/knowledge/ontology/model/contracts/governance.md#按事实所有权处理冲突)。
 
 1. 下游 `solution/` 整理可同步内容  
-2. docs-link --check / --repair → 校验/修复 `solution-slots/solution-{NAME}` 软链
+2. kb-link --check / --repair → 校验/修复 `solution-slots/solution-{NAME}` 软链
 3. 校核 `knowledge/` 与 `knowledge-links.yaml`  
 4. 内容更新遵循各仓 Git 工作流；溯源 `git log` / `git diff`
 

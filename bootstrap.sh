@@ -4,7 +4,7 @@
 #
 # 职责：
 #   无需预先克隆 ai-knowledge：克隆到临时目录后，按 --components 执行
-#   docs-install（知识库初始化）和/或 agent-install（Agent 安装）。
+#   kb-install（知识库初始化）和/或 agent-install（Agent 安装）。
 #
 # 依赖：Bash 5+、Git、网络连接（可访问 GitHub；本地 GIT_REPO_URL 路径时可免网）
 #
@@ -259,9 +259,9 @@ bs_usage() {
 
 选项
   --components=docs|agent|both  装机范围（默认 both）
-                             docs  → 仅 docs-install
+                             docs  → 仅 kb-install
                              agent → 仅 agent-install
-                             both  → 先 agent-install，再 docs-install
+                             both  → 先 agent-install，再 kb-install
   --meta PATH                复用已有元库，不克隆、不清理；须位于完整元库根目录
                              未指定时 docs/both 保留元库到 WORK_SPACE/ai-knowledge
                              目标已存在则停止，要求显式 --meta；agent-only 使用临时克隆
@@ -566,7 +566,7 @@ bs_confirm_plan() {
     step=$((step + 1))
   fi
   if bs_want_docs; then
-    log "  ${step}. docs-install  --target ${BS_DOC_TARGET}"
+    log "  ${step}. kb-install  --target ${BS_DOC_TARGET}"
   fi
   if [[ -n "$BS_META" ]]; then
     log "  元库: $BS_META（复用）"
@@ -632,12 +632,55 @@ bs_collect_params() {
 # =============================================================================
 
 bs_run_docs_install() {
-  local docs_install="${1:?docs_install}"
+  local kb_install="${1:?kb_install}"
   log ''
-  info '>>> 执行 docs-install.sh...'
-  # 仅前缀传参，不 export（与 lib/docsconfig §禁止 export 一致）
-  "${BASH:-$(command -v bash)}" "$docs_install" --meta "$BS_CLONE_DIR" --target "$BS_DOC_TARGET" \
+  info '>>> 执行 kb-install...'
+  if [[ ! -f "${HOME:-}/.agents/configs" && ! -d "${HOME:-}/.agents" ]]; then
+    error '请先 /agent-install 或修正 Agent 前置'
+  fi
+  PYTHONDONTWRITEBYTECODE=1 "$(bs_python)" - "$kb_install" "$BS_CLONE_DIR" "$BS_DOC_TARGET" "$BS_WORKSPACE" "${HOME:-}" <<'PY' \
     || { printf '%s\n' '部分完成：Agent 安装已保留；知识库初始化失败，可重试 docs 阶段' >&2; exit 1; }
+import sys
+from pathlib import Path
+
+script, source, doc_target, workspace, home = sys.argv[1:6]
+agent_root = Path(script).resolve().parents[3]
+sys.path.insert(0, str(agent_root))
+from modules.platform.distribution import installation
+
+doc_path = Path(doc_target).expanduser()
+repo = doc_path.parent
+doc_dir = doc_path.name or "docs"
+identity = repo.name or "library"
+path_config = {
+    "repo_dir": repo.name or ".",
+    "doc_dir": doc_dir,
+    "agent_root": str(Path(home) if home else Path.home()),
+    "agent_dir": ".agents",
+}
+kwargs = {
+    "identity": identity,
+    "layer": "application",
+    "source": source,
+    "path_config": path_config,
+}
+plan = installation.preview_seed_library(repo, **kwargs)
+digest = installation.approval_digest(plan)
+installation.seed_library(repo, approve=digest, **kwargs)
+links = repo / doc_dir / "knowledge-links.yaml"
+if links.is_file() and workspace:
+    text = links.read_text(encoding="utf-8")
+    meta = Path(source).resolve()
+    workspace_path = Path(workspace).expanduser().resolve()
+    try:
+        relative = meta.relative_to(workspace_path).as_posix()
+        replacement = "${WORK_SPACE}/" + relative
+    except ValueError:
+        replacement = str(meta)
+    text = text.replace("${WORK_SPACE}/ai-knowledge", replacement)
+    links.write_text(text, encoding="utf-8")
+print("完成：kb-install", repo)
+PY
 }
 
 bs_verify_existing_ownership() {
@@ -749,13 +792,13 @@ bs_main() {
     fi
   fi
 
-  local docs_install="${BS_CLONE_DIR}/agent/skills/docs-install/scripts/docs-install.sh"
+  local docs_install="${BS_CLONE_DIR}/agent/skills/kb-install/scripts/install.py"
   local agent_install="${BS_CLONE_DIR}/agent/skills/agent-install/scripts/agent-install.sh"
   local shared_config
   shared_config="$(bs_docs_core_path "$BS_CLONE_DIR" 2>/dev/null)" || shared_config=""
 
   if bs_want_docs; then
-    [[ -f "$docs_install" ]] || error "仓库中未找到 agent/skills/docs-install/scripts/docs-install.sh"
+    [[ -f "$docs_install" ]] || error "仓库中未找到 agent/skills/kb-install/scripts/install.py"
   fi
   if bs_want_agent; then
     [[ -f "$agent_install" ]] || error "仓库中未找到 agent/skills/agent-install/scripts/agent-install.sh"
@@ -769,7 +812,7 @@ bs_main() {
   log ''
   info "已加载共享配置（${shared_config#"$BS_CLONE_DIR"/}）"
 
-  # docs-install 依赖 Agent 安装树及其 WORK_SPACE；单选 docs 不补装 Agent。
+  # kb-install 依赖 Agent 安装树及其 WORK_SPACE；单选 docs 不补装 Agent。
   if bs_want_agent; then
     bs_run_agent_install "$agent_install"
   fi

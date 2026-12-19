@@ -1,0 +1,19 @@
+schema_version: 1
+kind: skill
+name: sdx-feature
+version: "2026.12.19.1"
+contract_version: "1.0"
+dependencies:
+  sdx/feature: ">=2026.12.19.1,<2027.01.01.1"
+  sdx/shared: ">=2026.12.19.1,<2027.01.01.1"
+exports:
+  entry: SKILL.md
+  cli: scripts/feature.py
+distribution:
+  include:
+    - manifest.yaml
+    - SKILL.md
+    - agents/openai.yaml
+    - references
+    - scripts/feature.py
+  dev: [tests, evals, agents/grader.md]

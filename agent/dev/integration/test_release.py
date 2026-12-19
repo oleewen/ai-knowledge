@@ -21,7 +21,7 @@ REPO = Path(__file__).resolve().parents[3]
 SRC = REPO / "agent" / "modules" / "platform" / "distribution" / "src"
 BOOTSTRAP = REPO / "bootstrap.sh"
 VERSION_SH = REPO / "agent" / "modules" / "core" / "foundation" / "scripts" / "lib" / "version.sh"
-SOURCE_SH = REPO / "agent" / "skills" / "docs-upgrade" / "scripts" / "lib" / "source.sh"
+SOURCE_SH = REPO / "agent" / "dev" / "tooling" / "upgrade-cli" / "lib" / "source.sh"
 
 SPAN = ">=2026.12.01.1,<2027.01.01.1"
 sys.path.insert(0, str(SRC))

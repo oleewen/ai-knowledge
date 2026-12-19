@@ -207,5 +207,5 @@ system schema 类旁路规范不是真源；不得恢复其引用。本文与明
 
 1. 实体 Profile 正文仅为三段：`关系`、`跨视角`、`详细说明`；勿写入来源身份令牌或第四段。本仓 EXAMPLE 与模板按三段对齐；消费库采用见 [Profile v2](profile.md)。
 2. 不写独立 `EVID-*` 证据文件；`knowledge-evidence.py` 恒返回 `SKIP`，不写操作记录。
-3. `docs-extract` / `docs-distill` / `docs-archive` / `docs-build`：来源核对留在会话预览或确认书；落盘只改授权的业务正文。overview 不是原始事实依据。
+3. `kn-extract` / `kn-distill` / `kn-archive` / `kn-build`：来源核对留在会话预览或确认书；落盘只改授权的业务正文。overview 不是原始事实依据。
 4. 业务事实在写入前由[写入即事实与冲突门禁](../../authoring/contracts/write-as-fact.md)完成冲突扫描；统一校验不再生成 `facts.review` 或推断事实真实性。

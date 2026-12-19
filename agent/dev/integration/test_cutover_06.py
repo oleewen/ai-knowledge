@@ -16,7 +16,7 @@ from support import bash5 as _shared_bash5, python as _shared_python
 AGENT = Path(__file__).resolve().parents[2]
 MODULE = AGENT / "modules" / "knowledge" / "federation" / "src" / "operations.py"
 WRAPPER = AGENT / "dev" / "tooling" / "tools" / "federation_write" / "operations.py"
-LINK = AGENT / "skills" / "docs-link" / "scripts" / "docs-link.sh"
+LINK = AGENT / "dev" / "tooling" / "tools" / "federation-link" / "docs-link.sh"
 TOOLS = AGENT / "dev" / "tooling" / "tools"
 # Federation may consume Instance only through its public packages
 # (``modules.knowledge.instance.identity`` / ``...document``); private ``src``

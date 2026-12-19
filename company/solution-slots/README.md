@@ -16,7 +16,7 @@ title: solution-slots（解决方案联邦槽位根）
 ## 约定
 
 - 路径：`company/solution-slots/solution-{NAME}` → 软链至解决方案仓 `文档目录`
-- 建槽：`docs-link`（company→solution）
-- 维护：`docs-link --check` 全量检查；`--repair --target <已登记路径或URL>` 单槽位修复，可先 `--dry-run`。
+- 建槽：`kb-link`（company→solution）
+- 维护：`kb-link --check` 全量检查；`--repair --target <已登记路径或URL>` 单槽位修复，可先 `--dry-run`。
 - 内容更新：遵循解决方案仓普通 Git 工作流；缺仓先按已登记 `path` 准备本地仓。检查/修复不访问远端。
 - 公司不挂 `system-slots`。系统槽位在解决方案层 `system-slots`

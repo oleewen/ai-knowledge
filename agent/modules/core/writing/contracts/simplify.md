@@ -1,7 +1,7 @@
 # 精简写作原则（Agent SSOT）
 
-> **定位**：跨 skill 复用的文档**结构 / 简明 / 真源**写作原则唯一真源。就地改写执行见 [docs-simplify/SKILL.md](../../../../skills/docs-simplify/SKILL.md)。  
-> **边界**：不负责术语统一 / 定向纠错主路径（→ `docs-revise`）；不负责 A/B/C 判类（→ [markdown.md](documents/markdown.md)）。  
+> **定位**：跨 skill 复用的文档**结构 / 简明 / 真源**写作原则唯一真源。就地改写执行见 [doc-simplify/SKILL.md](../../../../skills/doc-simplify/SKILL.md)。  
+> **边界**：不负责术语统一 / 定向纠错主路径（→ `doc-revise`）；不负责 A/B/C 判类（→ [markdown.md](documents/markdown.md)）。  
 > **分工**：本文只维护写作原则；生成与修订后的调用时机、范围、次数和豁免见 [modules/core/collaboration/contracts/unit-cycle.md](../../collaboration/contracts/unit-cycle.md)。
 
 **最后更新**: 2026-10-23
@@ -10,9 +10,9 @@
 
 ## 适用与强制
 
-`/docs-simplify` 按本文改写当前单元；绑定 [单元推进协议](../../collaboration/contracts/unit-cycle.md) 的生成与修订按该协议调用本文。轻流程不强制，人类可读正文建议遵守。
+`/doc-simplify` 按本文改写当前单元；绑定 [单元推进协议](../../collaboration/contracts/unit-cycle.md) 的生成与修订按该协议调用本文。轻流程不强制，人类可读正文建议遵守。
 
-原则只维护于此，各 Skill 仅短链，禁止复制整表。结构重组、删冗余与SSOT去重由 `/docs-simplify` 执行；统一术语、链式替换与定向纠错由 `docs-revise` 执行。两者都要且顺序未明确时先确认主目标与顺序，推荐先 revise 再 simplify。
+原则只维护于此，各 Skill 仅短链，禁止复制整表。结构重组、删冗余与SSOT去重由 `/doc-simplify` 执行；统一术语、链式替换与定向纠错由 `doc-revise` 执行。两者都要且顺序未明确时先确认主目标与顺序，推荐先 revise 再 simplify。
 
 ---
 

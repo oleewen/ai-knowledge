@@ -6,7 +6,7 @@ title: "{域名称}架构概览（{slug}-overview）"
 <!-- markdownlint-disable-next-line MD025 -->
 # {域名称}架构概览（{slug}-overview）
 
-> **维护**：`docs-tag` phase 2（✅）→ phase 3（架构摘录，勿手改摘录行）。表行 ↔ 视角章节 `##`。应用 overview **非** docs-distill 目标；供 `docs-extract` / `docs-archive`。占位 `{域名称}`/`{slug}` 实例化时替换。
+> **维护**：`kn-tag` phase 2（✅）→ phase 3（架构摘录，勿手改摘录行）。表行 ↔ 视角章节 `##`。应用 overview **非** kn-distill 目标；供 `kn-extract` / `kn-archive`。占位 `{域名称}`/`{slug}` 实例化时替换。
 
 ## 架构摘录
 

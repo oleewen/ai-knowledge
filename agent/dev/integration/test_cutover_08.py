@@ -204,7 +204,7 @@ class Cutover08Tests(unittest.TestCase):
         """只复制技能脚本、没有 modules 时，feature 与 prd 仍给出校验结果。"""
         bash = bash5()
         feature_doc = (
-            AGENT / "skills" / "sdx-feature" / "tests" / "fixtures" / "FEATURE-261022-审批提效.md"
+            SDX / "feature" / "tests" / "fixtures" / "FEATURE-261022-审批提效.md"
         ).read_text(encoding="utf-8")
         with tempfile.TemporaryDirectory(prefix="cutover-08-nomodules-") as temporary:
             root = Path(temporary)
@@ -213,10 +213,10 @@ class Cutover08Tests(unittest.TestCase):
             feature_scripts.mkdir(parents=True)
             prd_scripts.mkdir(parents=True)
             for name, source, dest in (
-                ("validate-feature.sh", AGENT / "skills" / "sdx-feature" / "scripts", feature_scripts),
-                ("validate_feature.py", AGENT / "skills" / "sdx-feature" / "scripts", feature_scripts),
-                ("validate-prd.sh", AGENT / "skills" / "sdx-prd" / "scripts", prd_scripts),
-                ("validate_prd.py", AGENT / "skills" / "sdx-prd" / "scripts", prd_scripts),
+                ("validate-feature.sh", SDX / "feature" / "src" / "sdx-feature", feature_scripts),
+                ("validate_feature.py", SDX / "feature" / "src" / "sdx-feature", feature_scripts),
+                ("validate-prd.sh", SDX / "prd" / "src" / "sdx-prd", prd_scripts),
+                ("validate_prd.py", SDX / "prd" / "src" / "sdx-prd", prd_scripts),
             ):
                 shutil.copy(source / name, dest / name)
             self.assertFalse((root / "modules").exists())

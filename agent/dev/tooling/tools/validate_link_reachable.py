@@ -22,13 +22,14 @@ checked_templates = 0
 
 # 模板中的链接相对生成文件，而非 assets 目录；只登记已核实的生成器契约。
 template_outputs = {
-    "skills/docs-build/assets/knowledge-index-template.md": [
+    "modules/knowledge/indexing/navigation/assets/knowledge-index-template.md": [
         f"{layer}/INDEX-GUIDE.md"
         for layer in ("application", "system", "solution", "company")
     ],
-    "skills/docs-indexing/assets/index-guide-templates/root.md": ["INDEX-GUIDE.md"],
+    "modules/knowledge/indexing/navigation/assets/index-guide-templates/root.md": ["INDEX-GUIDE.md"],
+    "modules/knowledge/indexing/navigation/assets/index-guide-templates/generic.md": ["INDEX-GUIDE.md"],
     **{
-        f"skills/docs-indexing/assets/index-guide-templates/{layer}.md": [f"{layer}/INDEX-GUIDE.md"]
+        f"modules/knowledge/indexing/navigation/assets/index-guide-templates/{layer}.md": [f"{layer}/INDEX-GUIDE.md"]
         for layer in ("application", "system", "solution", "company")
     },
 }
@@ -100,6 +101,8 @@ def is_test_fixture(relative: str) -> bool:
         remaining = parts[2:-1]
     elif len(parts) > 3 and parts[0] == "skills" and parts[2] == "tests":
         remaining = parts[3:-1]
+    elif "tests" in parts:
+        remaining = parts[parts.index("tests") + 1 : -1]
     else:
         return False
     return any(part == "fixtures" or part.startswith("fixtures-") for part in remaining)

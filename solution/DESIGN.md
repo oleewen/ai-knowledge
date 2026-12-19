@@ -38,13 +38,13 @@ version: 2026.12.10
 
 验收统一按 [知识校验](../agent/modules/platform/validation/contracts/quality.md) 区分本地、跨库与事实状态；来源关联按 [知识证据](../agent/modules/knowledge/instance/contracts/okf.md#来源核对) 保存。内容版本一致不代表真实实体已兼容，尚未接入的工具能力不得宣称已实现。
 
-1. **docs-link --check / --repair** → 校验/修复 `system-slots/system-{NAME}`
+1. **kb-link --check / --repair** → 校验/修复 `system-slots/system-{NAME}`
 2. 校核 `knowledge/` 与治理约定  
-3. **本层接收**：在解决方案侧用 docs-distill 读取系统槽位，写解决方案 overview；再由本层 docs-archive 写章节并回写 overview
+3. **本层接收**：在解决方案侧用 kn-distill 读取系统槽位，写解决方案 overview；再由本层 kn-archive 写章节并回写 overview
 4. **进一步上行**：由公司侧读取解决方案槽位，蒸馏到公司 overview，再在公司侧归档
 5. 内容更新按各仓 Git 工作流处理；改目录语义先改**本元库模板**再 upgrade
 
-`DOC_DIR` 与知识层均取接收方，参数见 [distill 工作流](../agent/skills/docs-distill/references/workflow.md#参数与路径)；archive 消费同层 overview，不承担跨层搬运。
+`DOC_DIR` 与知识层均取接收方，参数见 [kn-distill](../agent/skills/kn-distill/SKILL.md)；archive 消费同层 overview，不承担跨层搬运。
 
 全图：[knowledge-layout § 知识流水线](../agent/modules/knowledge/instance/contracts/storage.md#知识流水线)。
 

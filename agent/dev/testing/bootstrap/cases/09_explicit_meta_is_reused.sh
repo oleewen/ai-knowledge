@@ -7,6 +7,12 @@ trap 'rm -rf "$FAKE_HOME"' EXIT
 mkdir -p "$FAKE_HOME/workspaces/app"
 META="$FAKE_HOME/workspaces/existing-meta"
 git clone --quiet --local "$ROOT_DIR" "$META"
+# 本地 --meta 须看到当前工作区，含未提交的 kb-install。
+if command -v rsync >/dev/null 2>&1; then
+  rsync -a --delete --exclude '.git' "$ROOT_DIR/" "$META/"
+else
+  find "$ROOT_DIR" -mindepth 1 -maxdepth 1 ! -name .git -exec cp -R {} "$META/" \;
+fi
 printf 'keep\n' >"$META/local-note"
 BEFORE="$(git -C "$META" rev-parse HEAD)"
 # 无效远端证明 --meta 路径不会再次克隆。

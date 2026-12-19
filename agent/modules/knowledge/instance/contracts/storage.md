@@ -29,7 +29,7 @@
 | 视角实体 | `knowledge/{business,product,application,data,technical}/…/{ID}.md`；文件名保留局部 ID，台账按完整身份定位 |
 | 字段定义 | `agent/modules/knowledge/instance/contracts/perspective-meta.md` 各 `## {视角}` 节；应用注册等可使用 `{id}.yaml`，实体正文仍遵 OKF |
 | 目录入口 | `knowledge/README.md` 及各视角/子目录 README；不再要求或维护 `index.md` |
-| 实体台账 | 各视角 README；视角导航在 INDEX-GUIDE.md 实体导航，由 docs-build 维护 |
+| 实体台账 | 各视角 README；视角导航在 INDEX-GUIDE.md 实体导航，由 kn-build 维护 |
 | 阶段说明 | 各阶段目录 README |
 | ADR | 四层各自 `adr/`；命名与台账见 [modules/sdx/decision/contracts/adr.md](../../../sdx/decision/contracts/adr.md) |
 
@@ -70,9 +70,9 @@
 
 此节仅提供入口顺序，执行规则由各技能维护：
 
-1. [docs-link](../../../../skills/docs-link/SKILL.md)：登记清单、建槽位；`--check` 只读检查，异常槽位逐项 `--repair`。内容更新走下级仓普通 Git 工作流；槽位维护不访问远端、不改 Git 状态。
-2. [docs-distill](../../../../skills/docs-distill/SKILL.md)：从槽位上行提炼到目标层 overview，不写 DISTILL-LOG；来源核对见 [知识证据](okf.md#来源核对)。非槽位源走 [docs-extract](../../../../skills/docs-extract/SKILL.md)，消费登记不自动加入槽位蒸馏。适用层见 [modules/knowledge/instance/contracts/overview.md](overview.md#写入能力)。
-3. [docs-tag](../../../../skills/docs-tag/SKILL.md) 标记关键词、摘录架构；[docs-archive](../../../../skills/docs-archive/SKILL.md) 归档到本层五视角。
+1. [kb-link](../../../../skills/kb-link/SKILL.md)：登记清单、建槽位；`--check` 只读检查，异常槽位逐项 `--repair`。内容更新走下级仓普通 Git 工作流；槽位维护不访问远端、不改 Git 状态。
+2. [kn-distill](../../../../skills/kn-distill/SKILL.md)：从槽位上行提炼到目标层 overview，不写 DISTILL-LOG；来源核对见 [知识证据](okf.md#来源核对)。非槽位源走 [kn-extract](../../../../skills/kn-extract/SKILL.md)，消费登记不自动加入槽位蒸馏。适用层见 [modules/knowledge/instance/contracts/overview.md](overview.md#写入能力)。
+3. [kn-tag](../../../../skills/kn-tag/SKILL.md) 标记关键词、摘录架构；[kn-archive](../../../../skills/kn-archive/SKILL.md) 归档到本层五视角。
 
 ## SDD 与 KNOWLEDGE_TYPE
 
@@ -86,4 +86,4 @@
 
 功能规约 `FUNCTION-*.md` 落在 `{DOC_DIR}/requirements/REQUIREMENT-{IDEA-ID}/MVP-{N}/specs/`；库根 `specs/` 不再是规约落点。
 
-公司 domains 表达 BD/BSD-L1 如何支撑 VC，不放 SLN；解决方案 solutions 承载七章解决方案分析，含交付包切分、跨系统承接和方案级交付计划。系统联邦 ASD 概要与应用详设的分工见 [sdx-architect core-concepts](../../../../skills/sdx-design/references/core-concepts.md)。可选会话稿另遵 [modules/core/collaboration/contracts/documents/sdd-convention.md](../../../core/collaboration/contracts/documents/sdd-convention.md)。
+公司 domains 表达 BD/BSD-L1 如何支撑 VC，不放 SLN；解决方案 solutions 承载七章解决方案分析，含交付包切分、跨系统承接和方案级交付计划。系统联邦 ASD 概要与应用详设的分工见 [中央规约只读消费](../../../sdx/architecture/contracts/central-spec.md)。可选会话稿另遵 [modules/core/collaboration/contracts/documents/sdd-convention.md](../../../core/collaboration/contracts/documents/sdd-convention.md)。

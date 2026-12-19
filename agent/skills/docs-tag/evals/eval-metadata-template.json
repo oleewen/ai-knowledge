@@ -1,9 +1,0 @@
-{
-  "skill_name": "docs-tag",
-  "eval_id": "<对应 evals.json 的 id>",
-  "expected_category": "<should-trigger 或 should-not-trigger>",
-  "expected_route": "<docs-tag 或实际分流技能>",
-  "status": "not-run",
-  "evidence": [],
-  "notes": "记录实际响应、命令及产物；断言仅引用 evals.json，不另存副本。"
-}

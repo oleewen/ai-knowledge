@@ -52,11 +52,11 @@ class Task6BootstrapTests(unittest.TestCase):
         self.assertEqual(after, before)
 
     def test_agent_success_and_docs_failure_preserves_agent_and_retry_continues(self):
-        # Invalid doc target parent makes docs-install fail after agent-install succeeds.
+        # Invalid doc target parent makes kb-install fail after agent-install succeeds.
         bad_doc = self.project / "docs"
         parent = self.project
-        # Make docs-install fail after agent-install by making the docs target a file.
-        # Doc target parent exists, so bootstrap reaches docs-install; docs-install rejects the path.
+        # Make kb-install fail after agent-install by making the docs target a file.
+        # Doc target parent exists, so bootstrap reaches kb-install; kb-install rejects the path.
         (self.project / "docs").parent.mkdir(parents=True, exist_ok=True)
         (self.project / "docs").write_text("not a directory\n", encoding="utf-8")
 
@@ -70,13 +70,13 @@ class Task6BootstrapTests(unittest.TestCase):
         self.assertTrue((self.home / ".codex").is_dir())
         # Retry docs phase with a valid target; existing agent tree is retained and docs completes.
         (self.project / "docs").unlink()
-        # Clean leftover partial directory from failed docs-install before retry.
+        # Clean leftover partial directory from failed kb-install before retry.
         import shutil as _sh
         if (self.project / "docs").is_dir():
             _sh.rmtree(self.project / "docs")
         # The failed docs attempt can leave a symlink target surface; retry uses a clean target.
         good_doc = self.project / "docs"
-        # docs-install writes project/config agent link; project must be under the configured workspace.
+        # kb-install writes project/config agent link; project must be under the configured workspace.
         # move project under WORK_SPACE before retry while preserving the agent tree.
         if (good_doc / ".agents").exists() or (good_doc / ".agents").is_symlink():
             if (good_doc / ".agents").is_dir() and not (good_doc / ".agents").is_symlink():
@@ -84,7 +84,7 @@ class Task6BootstrapTests(unittest.TestCase):
             else:
                 (good_doc / ".agents").unlink()
         # Reuse the workspace/config created by the successful agent phase.
-        # Retry docs after agent success; docs-install requires meta under WORK_SPACE,
+        # Retry docs after agent success; kb-install requires meta under WORK_SPACE,
         # so use bootstrap's normal both path with the retained agent tree.
         meta_copy = self.root / "meta"
         import shutil as _sh

@@ -9,7 +9,7 @@
 
 ## 发现约定
 
-包是含 `manifest.yaml` 的目录。`kind` 只取 `module` 或 `skill`。模块 `name` 是相对 `modules/` 的路径，例如 `core/foundation`。技能 `name` 是命令名，例如 `docs-build`。同一 `kind` 加 `name` 只能出现一次。
+包是含 `manifest.yaml` 的目录。`kind` 只取 `module` 或 `skill`。模块 `name` 是相对 `modules/` 的路径，例如 `core/foundation`。技能 `name` 是命令名，例如 `kn-build`。同一 `kind` 加 `name` 只能出现一次。
 
 清单字段：
 
@@ -40,7 +40,7 @@
 | source | 模块 `manifest.yaml`，或写有引用的文件 |
 | target | 技能 `manifest.yaml`，或被引用的 `skills/` 路径 |
 
-清单反例：`core/foundation` 依赖 `docs-build`。正例：模块只依赖另一个模块。
+清单反例：`core/foundation` 依赖 `kn-build`。正例：模块只依赖另一个模块。
 
 ## ARCH-02 跨技能私有导入
 
@@ -136,4 +136,4 @@
 
 两个或多个清单的 `kind` 与 `name` 都相同。以路径排序后的第一份为 source，其余每一份各报一条，target 为该清单路径。
 
-正例：模块 `core/foundation` 与技能 `docs-build` 身份不同。反例：两份清单都是模块 `core/foundation`。
+正例：模块 `core/foundation` 与技能 `kn-build` 身份不同。反例：两份清单都是模块 `core/foundation`。

@@ -18,4 +18,4 @@ title: "解决方案知识库（顶层 `solution/`）"
 
 模板占位：`knowledge/overview/NAME-overview.md`（拷为 `{NAME}-overview.md`）、`*-EXAMPLE`（可替换）。
 
-装机：`docs-install --type=solution`（别名 `sln`）。
+装机：`kb-install`，层级 `solution`。

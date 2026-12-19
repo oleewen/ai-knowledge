@@ -1,0 +1,4 @@
+interface:
+  display_name: "sdx-domain-division 业务域划分"
+  short_description: "划分业务域并维护 DOMAIN-MAP 与 DOMAIN。"
+  default_prompt: "使用 $sdx-domain-division 维护公司业务域划分。"
