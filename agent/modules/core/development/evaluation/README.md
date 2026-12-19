@@ -3,6 +3,10 @@
 > **定位**：独立于 Skills 的行为评测公共模型：用例、断言、证据、判分、分析、校准、报告与回归基线。Skill 的 `evals/` 通过该模型消费评测，而不是各自定义判分语义。
 > **边界**：本包只定义可复用模型与契约；仓库级评测运行器和结果汇总归 `agent/dev/evaluation/`（目标态），不要求安装任何具体 Skill。
 
+## 当前实现
+
+[清单](manifest.yaml) 声明 [Python 入口](__init__.py)。`evaluate(skill, release, assertions)` 接收状态和证据引用，返回逐项结果及汇总。无证据的通过降为 `inconclusive`，空集合返回 `not-run`。证据真实性由执行方核实。
+
 ## 负责与不负责
 
 | 负责 | 不负责 |

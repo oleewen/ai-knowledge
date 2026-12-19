@@ -3,6 +3,10 @@
 > **定位**：规定独立模块包的布局、边界、架构约束、接口与脚手架；依赖 `development/packaging`。
 > **边界**：本页是目标态规范。现行静态审计规则见 [依赖与架构图规则](../contracts/dependencies.md)。
 
+## 当前实现
+
+[清单](manifest.yaml) 声明 [Python 入口](__init__.py)。`check_module(root)` 核对模块名与源码路径、README 和包内测试入口。只对源码包执行布局检查，安装树按公开导出核验。
+
 ## 负责与不负责
 
 | 负责 | 不负责 |

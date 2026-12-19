@@ -1,6 +1,10 @@
 # Skills 模块规范（Development · 独立包，目标态）
 
-> **定位**：规定可发布 Skill 的最小必选结构、条件扩展、触发路由、渐进披露、编排与平台适配边界；依赖 `development/packaging`。现行布局参考 [skills/tree.md](../contracts/skills/tree.md) 与 [skills/skill-md.md](../contracts/skills/skill-md.md)。
+> **定位**：规定可发布 Skill 的最小必选结构、条件扩展、触发路由、渐进披露、编排与平台适配边界；依赖 `development/packaging`。现行布局参考 [技能目录约定](../contracts/skills/tree.md) 与 [技能正文约定](../contracts/skills/skill-md.md)。
+
+## 当前实现
+
+[清单](manifest.yaml) 声明 [Python 入口](__init__.py)。`check_skill(root)` 核对技能身份、入口元数据、正文唯一一级标题及引用索引，返回技能身份。
 
 ## 负责与不负责
 
