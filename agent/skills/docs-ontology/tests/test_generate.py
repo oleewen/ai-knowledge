@@ -151,6 +151,15 @@ class GeneratorTests(unittest.TestCase):
             src_schemas = REPO_ROOT / "agent/modules/knowledge/ontology/model/schemas"
             for name in ("schema.json", "schema.schema.json"):
                 shutil.copy2(src_schemas / name, schema_root / name)
+            for name in ("errors.py", "status.py"):
+                shutil.copy2(src_schemas.parent / name, schema_root.parent / name)
+
+            engine_root = root / "agent/modules/knowledge/ontology/engine"
+            engine_root.mkdir(parents=True)
+            shutil.copy2(
+                REPO_ROOT / "agent/modules/knowledge/ontology/engine/schema.py",
+                engine_root / "schema.py",
+            )
 
             generated_root = root / "agent/modules/knowledge/ontology/model/generated"
             generated_root.mkdir(parents=True)

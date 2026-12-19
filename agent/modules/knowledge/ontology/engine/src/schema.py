@@ -49,7 +49,7 @@ def check_domain_model(model_path, domain_path) -> dict:
 
 def derive_artifacts(schema_path, out_dir):
     """只把派生产物写到 out_dir。"""
-    from ontology.schema import generate_artifacts
+    from modules.knowledge.ontology.engine.schema import generate_artifacts
 
     out = Path(out_dir).expanduser().resolve()
     result = generate_artifacts(Path(schema_path), out)

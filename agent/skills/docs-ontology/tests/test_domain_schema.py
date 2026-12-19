@@ -139,8 +139,10 @@ class DomainSchemaLayoutTests(unittest.TestCase):
 
     # Finding 3: missing meta schema -> config error -> exit 3 (not 1/2).
     def test_config_error_maps_to_exit_3(self):
+        from modules.knowledge.ontology import cli as domain_cli
+
         with mock.patch.object(
-            cli_module,
+            domain_cli,
             "_execute_command",
             side_effect=ConfigError("meta ontology schema not found: /missing/schema.json"),
         ):

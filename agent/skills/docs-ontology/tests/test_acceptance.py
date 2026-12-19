@@ -202,6 +202,14 @@ class AcceptanceMatrixTests(unittest.TestCase):
             src_schemas = REPO_ROOT / "agent/modules/knowledge/ontology/model/schemas"
             for name in ("schema.json", "schema.schema.json"):
                 shutil.copy2(src_schemas / name, schema_root / name)
+            for name in ("errors.py", "status.py"):
+                shutil.copy2(src_schemas.parent / name, schema_root.parent / name)
+            engine_root = temp_root / "agent/modules/knowledge/ontology/engine"
+            engine_root.mkdir(parents=True)
+            shutil.copy2(
+                REPO_ROOT / "agent/modules/knowledge/ontology/engine/schema.py",
+                engine_root / "schema.py",
+            )
             (temp_root / "agent/modules/knowledge/ontology/model/generated").mkdir(parents=True)
 
             result = subprocess.run(

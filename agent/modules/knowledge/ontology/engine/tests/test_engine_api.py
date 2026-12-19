@@ -1,0 +1,63 @@
+"""Engine package standalone tests: validate without Storage; no skill/dev imports."""
+from __future__ import annotations
+
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+_HERE = Path(__file__).resolve()
+_AGENT = _HERE.parents[5]
+if str(_AGENT) not in sys.path:
+    sys.path.insert(0, str(_AGENT))
+
+from modules.knowledge.ontology.engine import validation  # noqa: E402
+from modules.knowledge.ontology.engine import profile as engine_profile  # noqa: E402
+from modules.knowledge.ontology.engine import schema  # noqa: E402
+from modules.knowledge.ontology.model.status import ValidationStatus  # noqa: E402
+
+
+class EngineApiTests(unittest.TestCase):
+    def test_shacl_without_storage(self):
+        from rdflib import Graph, Literal, Namespace
+        from rdflib.namespace import RDF, SH
+
+        ex = Namespace("https://example.test/ontology#")
+        ontology, asserted, shapes = Graph(), Graph(), Graph()
+        ontology.add((ex.ext, ex.subPropertyOf, ex.label))
+        asserted.add((ex.entity, ex.ext, Literal("v")))
+        shapes.add((ex.shape, RDF.type, SH.NodeShape))
+        shapes.add((ex.shape, SH.targetClass, ex.entity))
+        shapes.add((ex.shape, SH.property, ex.pshape))
+        shapes.add((ex.pshape, SH.path, ex.ext))
+        shapes.add((ex.pshape, SH.minCount, Literal(1)))
+        report = validation.run_shacl(ontology, asserted, shapes)
+        self.assertEqual(report.status, ValidationStatus.PASS)
+        self.assertNotIn("modules.knowledge.ontology.storage", sys.modules)
+
+    def test_engine_schema_generates_manually(self):
+        result = schema.generate_artifacts(
+            schema.DEFAULT_SCHEMA_PATH,
+            Path(tempfile.mkdtemp(prefix="engine-schema-")),
+        )
+        self.assertEqual(set(result.files), {"vocabulary.ttl", "shapes.ttl", "profile.schema.json", "capabilities.json"})
+
+    def test_profile_parses_nested_v2_without_dev_tools(self):
+        profile = engine_profile.parse_ontology_profile({
+            "ontology": {
+                "version": 1,
+                "id": "APP-A",
+                "type": "Application",
+                "title": "A",
+                "description": "d",
+                "tags": ["a"],
+                "timestamp": "2026-12-10T10:00:00+08:00",
+                "hierarchy": "APP",
+            }
+        })
+        self.assertEqual(profile.id, "APP-A")
+        self.assertNotIn("knowledge_validation", sys.modules)
+
+
+if __name__ == "__main__":
+    unittest.main()

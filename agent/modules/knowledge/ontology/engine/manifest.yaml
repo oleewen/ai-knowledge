@@ -1,0 +1,21 @@
+schema_version: 1
+kind: module
+name: knowledge/ontology/engine
+version: "2026.12.19.1"
+contract_version: "1.0"
+dependencies:
+  knowledge/ontology/model: ">=2026.12.19.1,<2027.01.01.1"
+exports:
+  validate: validation.py
+  inference: inference.py
+  provenance: provenance.py
+  schema: schema.py
+  compose: compose.py
+  graph: graph.py
+  pipeline: pipeline.py
+  migrate_schema: migrate_schema.py
+  profile: profile.py
+  src: src/
+distribution:
+  include: [manifest.yaml, validation.py, inference.py, provenance.py, schema.py, compose.py, graph.py, pipeline.py, migrate_schema.py, profile.py, src/, cli/]
+  dev: [tests]
