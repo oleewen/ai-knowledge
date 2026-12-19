@@ -1,6 +1,6 @@
 # Workspace 工作区发现与上下文独立包
 
-> **定位**：本文是 `agent/modules/core/foundation/agent/workspace` 的目标态独立包设计。该包负责工作区、仓库根、文档根与本机运行目录锚点的发现和上下文快照，供 Agent 维护者、Federation 及需要定位工程上下文的消费方使用。当前工作树尚未落地该包目录或清单；下文目录与文件均为目标树，只以文本和代码字体标注，不伪造可点击入口。
+> 版本 2026.12.19.1 的[清单](manifest.yaml)导出 [Python API](__init__.py)，入口为 discover 和 runtime_scripts。下文的目标目录和契约示例供后续扩展，实际交付范围以清单为准。
 
 ## 边界与职责
 

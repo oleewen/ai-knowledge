@@ -58,6 +58,12 @@ def _read(parent, name):
     return Snapshot(end.st_mtime_ns, hashlib.sha256(content).hexdigest()), content, end
 
 
+def read_snapshot(root, relative):
+    """Return a baseline and its bytes from one checked descriptor."""
+    with _parent(root, relative) as location:
+        return _read(*location)[:2]
+
+
 def snapshot(root, relative):
     with _parent(root, relative) as location:
         return _read(*location)[0]

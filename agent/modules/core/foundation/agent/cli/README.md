@@ -1,8 +1,18 @@
 # Foundation Agent CLI 独立包
 
-> **定位**：本文是 `agent/modules/core/foundation/agent/cli` 的目标态独立包设计。它作为 1 个独立发布单元，为 Agent 安装环境提供统一的命令契约、按声明发现、重名与能力检查、路由、公共参数处理、帮助、输出和历史兼容。当前工作树尚未落地该包目录或清单；下文的目录与文件均为目标树，只以文本和代码字体呈现，不伪造可点击入口。
+> 版本 2026.12.19.1 的[清单](manifest.yaml)导出 [Python API](__init__.py)，入口为 help_text、run、main。下文的目标目录和契约示例供后续扩展，实际交付范围以清单为准。
 
 本包只承担**通用 CLI 基础设施**。领域命令的业务语义、专属参数、结果字段和退出码归领域包或技能所有。CLI 不静态依赖全部命令提供方，也不通过动态发现绕过依赖声明。Foundation 组入口为 `agent/modules/core/foundation/README.md`（目标态，本轮不改），总体架构见 [Agent 模块化架构设计](../../../../../DESIGN.md)。
+
+## 当前入口
+
+在安装树中运行本包的 `python __init__.py help`。仅信任安装器已核验的包。提供方在清单的 `exports` 中以 `commands` 指向 JSON 文件，以 `run` 等自定义键指向公开 Python 文件。后者提供 `main(args)` 并返回退出码。注册文件示例如下。
+
+```json
+{"contract_version":"1.0","commands":[{"name":"demo show","aliases":["show"],"entry":"run","summary":"查看示例"}]}
+```
+
+当前只接入无额外能力要求的命令，有额外能力要求时拒绝执行。帮助与执行支持文本输出。下文所列结构化输出和完整能力协商仍属目标设计。
 
 ## 边界与职责
 
