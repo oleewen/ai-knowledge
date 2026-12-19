@@ -1,13 +1,23 @@
 kind: module
 name: knowledge/ontology/model
-version: "2026.12.17.1"
+version: "2026.12.19.1"
 exports:
+  terms: terms.py
+  status: status.py
+  errors: errors.py
+  source: source.py
+  frontmatter: frontmatter.py
   load_model: src/loader.py
   schema: schemas/schema.json
   schema_schema: schemas/schema.schema.json
   schema_template: templates/schema-template.json
 distribution:
   include:
+    - terms.py
+    - status.py
+    - errors.py
+    - source.py
+    - frontmatter.py
     - src/
     - schemas/
     - templates/
@@ -15,3 +25,4 @@ distribution:
     - contracts/
     - manifest.yaml
     - README.md
+  dev: [tests]
