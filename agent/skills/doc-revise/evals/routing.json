@@ -1,0 +1,6 @@
+{
+  "samples": [
+    {"prompt": "把文档里的旧术语按映射改成新名称，并列出关联文件。", "expect": "doc-revise"},
+    {"prompt": "整篇按金字塔重排，去掉重复定义。", "expect": "doc-simplify"}
+  ]
+}

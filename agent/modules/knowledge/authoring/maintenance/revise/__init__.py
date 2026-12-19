@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import re
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
 
 
@@ -48,7 +49,7 @@ def classify(intent: str) -> str:
     for kind in ("typo", "link", "term", "structure", "fact"):
         if kind in text:
             return kind
-    return "fact"
+    return "unknown"
 
 
 def discover_related(text: str, *, pattern: str) -> tuple[RelatedFile, ...]:
@@ -102,6 +103,47 @@ def not_applicable(intent: ReviseIntent) -> bool:
     return intent.kind in ("typo", "layout", "link") and bool(intent.diff_proof.strip())
 
 
+def require_search_not_write(*, search_authorized: bool, write_authorized: bool) -> None:
+    """Search permission never grants write permission."""
+    if search_authorized and not write_authorized:
+        raise ReviseError("检索许可不等于写入许可")
+    if not write_authorized:
+        raise ReviseError("批次写入需要授权")
+
+
+def apply_replacements(text: str, mapping: Mapping[str, str]) -> str:
+    result = text
+    for old, new in mapping.items():
+        result = result.replace(str(old), str(new))
+    return result
+
+
+def discover_related_files(root, *, pattern: str, files: Sequence[str]) -> tuple[RelatedFile, ...]:
+    """Read-only related-file discovery. Hits stay candidates and never grant write."""
+    base = Path(root)
+    found: list[RelatedFile] = []
+    for relative in files:
+        path = base / relative
+        if not path.is_file() or path.is_symlink():
+            continue
+        text = path.read_text(encoding="utf-8")
+        hits = discover_related(text, pattern=pattern)
+        if hits or pattern in text:
+            found.append(RelatedFile(str(relative), "backlink", True))
+    return tuple(found)
+
+
+def fact_change_handoff(intent: str, paths: Sequence[str] = ()) -> str | None:
+    """Managed fact or unknown-intent knowledge writes hand off to the owning skill."""
+    managed = any("knowledge" in Path(path).parts for path in paths)
+    if not managed:
+        return None
+    text = str(intent).strip().lower()
+    if "fact" in text or classify(intent) == "unknown":
+        return "kn-build"
+    return None
+
+
 __all__ = [
     "Batch",
     "RelatedFile",
@@ -109,9 +151,13 @@ __all__ = [
     "ReviseIntent",
     "acceptance",
     "apply_batch",
+    "apply_replacements",
     "classify",
     "delete_requires_authorization",
     "discover_related",
+    "discover_related_files",
+    "fact_change_handoff",
     "not_applicable",
     "plan_batches",
+    "require_search_not_write",
 ]

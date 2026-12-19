@@ -1,0 +1,6 @@
+{
+  "samples": [
+    {"prompt": "只读审查这篇文档的结构、表达和引用，不要改文件。", "expect": "doc-review"},
+    {"prompt": "核对知识事实、来源和归属是否一致。", "expect": "kn-review"}
+  ]
+}

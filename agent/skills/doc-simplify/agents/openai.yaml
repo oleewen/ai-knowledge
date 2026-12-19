@@ -1,0 +1,4 @@
+interface:
+  display_name: "doc-simplify 表达精简"
+  short_description: "改善结构与表达，保留事实和例外。"
+  default_prompt: "使用 $doc-simplify 预览精简结果，确认后写入。"

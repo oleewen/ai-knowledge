@@ -1,0 +1,6 @@
+{
+  "samples": [
+    {"prompt": "把 notes/snippet.md 合入已有的 docs/guide.md，先看计划。", "expect": "doc-merge"},
+    {"prompt": "把这篇指南的套话删掉，但保留例外条款。", "expect": "doc-simplify"}
+  ]
+}

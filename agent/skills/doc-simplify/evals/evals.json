@@ -1,0 +1,11 @@
+{
+  "skill_name": "doc-simplify",
+  "evals": [
+    {
+      "id": "doc-simplify-trigger-001",
+      "category": "should-trigger",
+      "prompt": "精简这篇说明，约束和例外都留下。",
+      "expected_output": "表达修订保留事实和例外。"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "skill_name": "doc-review",
+  "evals": [
+    {
+      "id": "doc-review-trigger-001",
+      "category": "should-trigger",
+      "prompt": "只读审查这篇文档的结构和表达。",
+      "expected_output": "只读，不自动修订。"
+    }
+  ]
+}

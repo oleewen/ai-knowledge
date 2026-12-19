@@ -52,6 +52,42 @@ class ReviseApiTests(unittest.TestCase):
         self.assertFalse(r.not_applicable(r.ReviseIntent("typo", ("a.md",), "")))
         self.assertTrue(r.not_applicable(r.ReviseIntent("typo", ("a.md",), "--- a\n+++ b\n-x\n+y\n")))
 
+    def test_search_does_not_grant_write(self):
+        with self.assertRaises(r.ReviseError):
+            r.require_search_not_write(search_authorized=True, write_authorized=False)
+        r.require_search_not_write(search_authorized=True, write_authorized=True)
+
+    def test_apply_replacements_and_related_files_are_candidates(self):
+        import tempfile
+        from pathlib import Path
+
+        text = r.apply_replacements("keep old term here\n", {"old term": "new term"})
+        self.assertEqual(text, "keep new term here\n")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            main = root / "a.md"
+            related = root / "b.md"
+            main.write_text("see [b](b.md) and old term\n", encoding="utf-8")
+            related.write_text("backlink old term\n", encoding="utf-8")
+            found = r.discover_related_files(root, pattern="old term", files=("a.md", "b.md"))
+            self.assertTrue(found)
+            self.assertTrue(all(item.read_only for item in found))
+            self.assertEqual({item.path for item in found}, {"a.md", "b.md"})
+            self.assertEqual(related.read_text(encoding="utf-8"), "backlink old term\n")
+
+    def test_fact_handoff_only_for_managed_paths(self):
+        self.assertEqual(
+            r.fact_change_handoff("fact", ("knowledge/fact.md",)),
+            "kn-build",
+        )
+        self.assertIsNone(r.fact_change_handoff("fact", ("guide.md",)))
+        self.assertEqual(
+            r.fact_change_handoff("修订说明", ("knowledge/fact.md",)),
+            "kn-build",
+        )
+        self.assertIsNone(r.fact_change_handoff("修订说明", ("guide.md",)))
+        self.assertIsNone(r.fact_change_handoff("term", ("knowledge/fact.md",)))
+
 
 if __name__ == "__main__":
     unittest.main()

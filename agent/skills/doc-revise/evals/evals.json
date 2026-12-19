@@ -1,0 +1,11 @@
+{
+  "skill_name": "doc-revise",
+  "evals": [
+    {
+      "id": "doc-revise-trigger-001",
+      "category": "should-trigger",
+      "prompt": "按术语映射修订主文件，并列出关联候选。",
+      "expected_output": "检索许可不等于写入许可。"
+    }
+  ]
+}

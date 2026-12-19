@@ -1,0 +1,11 @@
+{
+  "skill_name": "doc-merge",
+  "evals": [
+    {
+      "id": "doc-merge-trigger-001",
+      "category": "should-trigger",
+      "prompt": "把材料合入已有文档，先看计划。",
+      "expected_output": "源只读，不新建目标，只写已采纳项。"
+    }
+  ]
+}

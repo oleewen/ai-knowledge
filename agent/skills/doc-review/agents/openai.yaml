@@ -1,0 +1,4 @@
+interface:
+  display_name: "doc-review 表达审查"
+  short_description: "只读审查结构、表达和引用，不自动修订。"
+  default_prompt: "使用 $doc-review 只读审查文档表达。"

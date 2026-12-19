@@ -1,0 +1,4 @@
+interface:
+  display_name: "doc-merge 文档合入"
+  short_description: "以只读来源合入既有目标，只写已采纳项。"
+  default_prompt: "使用 $doc-merge 预览合入计划，确认后写入已采纳项。"

@@ -1,0 +1,19 @@
+schema_version: 1
+kind: skill
+name: doc-merge
+version: "2026.12.19.1"
+contract_version: "1.0"
+dependencies:
+  knowledge/authoring/maintenance/merge: ">=2026.12.19.1,<2027.01.01.1"
+  core/writing: ">=2026.12.19.1,<2027.01.01.1"
+exports:
+  entry: SKILL.md
+  cli: scripts/merge.py
+distribution:
+  include:
+    - manifest.yaml
+    - SKILL.md
+    - agents/openai.yaml
+    - references
+    - scripts/merge.py
+  dev: [tests, evals, agents/grader.md]

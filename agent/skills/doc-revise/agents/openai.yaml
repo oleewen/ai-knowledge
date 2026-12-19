@@ -1,0 +1,4 @@
+interface:
+  display_name: "doc-revise 定向修订"
+  short_description: "按指定问题或术语映射定向修订，检索不扩大写入。"
+  default_prompt: "使用 $doc-revise 列出候选并在授权范围内修订。"

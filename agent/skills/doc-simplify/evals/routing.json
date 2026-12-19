@@ -1,0 +1,6 @@
+{
+  "samples": [
+    {"prompt": "精简这篇说明的结构和表达，约束和例外都留下。", "expect": "doc-simplify"},
+    {"prompt": "把全文的旧产品名替换成新名称。", "expect": "doc-revise"}
+  ]
+}
