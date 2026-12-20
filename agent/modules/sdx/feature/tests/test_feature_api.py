@@ -1,11 +1,16 @@
 """Public Feature validate API."""
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from modules.sdx.feature import FeatureError, validate
+_AGENT = Path(__file__).resolve().parents[4]
+if str(_AGENT) not in sys.path:
+    sys.path.insert(0, str(_AGENT))
+
+from modules.sdx.feature import FeatureError, validate  # noqa: E402
 
 
 class FeatureApiTests(unittest.TestCase):
