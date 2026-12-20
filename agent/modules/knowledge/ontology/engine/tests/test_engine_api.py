@@ -197,6 +197,48 @@ class EngineApiTests(unittest.TestCase):
             self.assertEqual(bundle.report.status, ValidationStatus.FAIL, messages)
             self.assertIn("relations.allowed: 不允许", messages)
 
+    def _meta_graph_bundle(self, vc_relations):
+        import yaml
+
+        from modules.knowledge.ontology.engine import graph
+
+        meta = schema.load_schema(schema.DEFAULT_SCHEMA_PATH)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            docs = root / "docs"
+            (docs / "knowledge").mkdir(parents=True)
+
+            def write(entity_id, type_id, hierarchy, relations=""):
+                payload = {"ontology": {
+                    "version": 1, "id": entity_id, "type": type_id, "title": entity_id,
+                    "description": "已核实。", "tags": ["x"],
+                    "timestamp": "2026-12-10T00:00:00+08:00", "hierarchy": hierarchy,
+                }}
+                path = docs / "knowledge" / entity_id / f"{entity_id}.md"
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(
+                    "---\n" + yaml.safe_dump(payload, allow_unicode=True, sort_keys=False)
+                    + "---\n\n# 实体\n\n## 关系\n\n" + relations,
+                    encoding="utf-8",
+                )
+
+            write("CAP-A", "Business Capability", "CAP", "- implements_to: VC-A\n")
+            write("VC-A", "Value Chain", "VC", vc_relations)
+            config = {"repo_root": root, "doc_root": docs,
+                      "knowledge_root": docs / "knowledge", "workspace": str(root)}
+            return graph.build_graph_bundle(config, meta, None)
+
+    def test_missing_reverse_edge_fails(self):
+        bundle = self._meta_graph_bundle("")
+        messages = "\n".join(str(item) for item in bundle.report.messages)
+        self.assertEqual(bundle.report.status, ValidationStatus.FAIL, messages)
+        self.assertIn("relations.reverse: 缺少 VC-A.implemented_by -> CAP-A", messages)
+
+    def test_declared_reverse_edge_passes(self):
+        bundle = self._meta_graph_bundle("- implemented_by: CAP-A\n")
+        messages = "\n".join(str(item) for item in bundle.report.messages)
+        self.assertEqual(bundle.report.status, ValidationStatus.PASS, messages)
+
     def test_profile_parses_nested_v2_without_dev_tools(self):
         profile = engine_profile.parse_ontology_profile({
             "ontology": {

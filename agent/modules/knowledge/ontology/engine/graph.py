@@ -1018,7 +1018,7 @@ def _build_asserted(bundle: GraphBundle, schema: Any, sections: Sequence[Section
             continue
         source_kind = _normalize_kind(entities[source_id]["hierarchy"])
         target_kind = _normalize_kind(entities[resolved]["hierarchy"])
-        reverse_pairs.add((resolved, inverse.get(verb, verb), source_id))
+        reverse_pairs.add((source_id, verb, resolved))
         source_iri = entity_iri(schema, source_id)
         target_iri = entity_iri(schema, resolved)
         triple = (source_iri, AK[verb], target_iri)
