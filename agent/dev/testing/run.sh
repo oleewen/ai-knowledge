@@ -99,12 +99,12 @@ suite_log_path() {
 }
 
 run_recorded() {
-  local label="$1" code=0
+  local label="$1" code=0 start=$EPOCHREALTIME
   shift
   local log
   log="$(suite_log_path "$label")"
   ( "$@" ) >"$log" 2>&1 || code=$?
-  printf '%s\t%d\t%s\n' "$label" "$code" "$log" >>"$SUITE_STATUS_FILE"
+  printf '%s\t%d\t%s\t%s\t%s\n' "$label" "$code" "$log" "$start" "$EPOCHREALTIME" >>"$SUITE_STATUS_FILE"
   return "$code"
 }
 
@@ -139,7 +139,7 @@ print_summary() {
   local line label code log
   printf '\n== agent/dev/testing 聚合结果 ==\n'
   if [[ -f "$SUITE_STATUS_FILE" ]]; then
-    while IFS=$'\t' read -r label code log; do
+    while IFS=$'\t' read -r label code log start end; do
       if [[ "$code" == 0 ]]; then
         printf '[PASS] %s\n' "$label"
       else
@@ -161,12 +161,13 @@ print_summary() {
 launch_suite() {
   local name="$1"
   local log
+  STARTED["$name"]=$EPOCHREALTIME
   log="$(suite_log_path "$name")"
   (
     if [[ "$name" == integration ]]; then
       run_integration 'test_*.py'
     else
-      run_suite "$name"
+      dispatch "$name"
     fi
   ) >"$log" 2>&1 &
   SUITE_PIDS["$name"]=$!
@@ -179,7 +180,7 @@ reap_finished() {
     if ! kill -0 "$pid" 2>/dev/null; then
       code=0
       wait "$pid" || code=$?
-      printf '%s\t%d\t%s\n' "$name" "$code" "$(suite_log_path "$name")" >>"$SUITE_STATUS_FILE"
+      printf '%s\t%d\t%s\t%s\t%s\n' "$name" "$code" "$(suite_log_path "$name")" "${STARTED[$name]}" "$EPOCHREALTIME" >>"$SUITE_STATUS_FILE"
       unset 'SUITE_PIDS[$name]'
       if [[ "$code" -ne 0 ]]; then
         FAILED=$((FAILED + 1))
@@ -192,14 +193,14 @@ run_selected_suites() {
   local -a suites=("$@")
   local name jobs
   jobs="$TEST_JOBS"
-  declare -gA SUITE_PIDS=()
+  declare -gA SUITE_PIDS=() STARTED=()
   FAILED=0
   if (( jobs <= 1 )); then
     for name in "${suites[@]}"; do
       if [[ "$name" == integration ]]; then
         run_recorded integration run_integration 'test_*.py' || FAILED=$((FAILED + 1))
       else
-        run_recorded "$name" run_suite "$name" || FAILED=$((FAILED + 1))
+        run_recorded "$name" dispatch "$name" || FAILED=$((FAILED + 1))
       fi
       if [[ "$FAIL_FAST" == 1 && "$FAILED" -gt 0 ]]; then
         break
@@ -223,6 +224,15 @@ run_selected_suites() {
   done
 }
 
+dispatch() {
+  local key="${IDENTITIES[$1]}"
+  if [[ "$key" == *:* ]]; then
+    PATH="$(dirname "$BASH5"):$PATH" "$PYTHON" -B "$ROOT/agent/dev/testing/discovery.py" "$ROOT" --suite "$key"
+  else
+    run_suite "$key"
+  fi
+}
+
 main() {
   parse_args "$@"
   [[ -n "$JOBS" ]] || JOBS="$(default_jobs)"
@@ -231,12 +241,17 @@ main() {
   [[ "$FAIL_FAST" == 1 ]] && export TEST_FAIL_FAST=1
 
   if [[ -n "$RESULTS_DIR" ]]; then
-    mkdir -- "$RESULTS_DIR" || exit 1
+    mkdir -m 700 -- "$RESULTS_DIR" || exit 1
+    printf '%s\n' '{"complete": false, "results": []}' >"$RESULTS_DIR/report.json"
+    trap 'exit 143' TERM
+    trap 'exit 130' INT
     trap 'record_exit "$?"' EXIT
     printf 'suite\texit_code\tlog\n' >"$RESULTS_DIR/results.tsv"
   fi
 
   SUITE_LOG_DIR="$(mktemp -d "${TMPDIR:-/tmp}/suite-logs.XXXXXX")"
+  export HYPOTHESIS_STORAGE_DIRECTORY="$SUITE_LOG_DIR/hypothesis"
+  export PYTEST_ADDOPTS="-p no:cacheprovider ${PYTEST_ADDOPTS:-}"
   SUITE_STATUS_FILE="$SUITE_LOG_DIR/status.tsv"
   : >"$SUITE_STATUS_FILE"
 
@@ -279,13 +294,24 @@ main() {
     fi
   fi
 
+  local plan label identity
+  declare -gA IDENTITIES=()
+  plan="$("$PYTHON" -B "$ROOT/agent/dev/testing/runner.py" "$MODE" "${suites[*]}" "${SUITE_REGISTRY[@]}")"
+  printf '%s\n' "$plan" >"$SUITE_LOG_DIR/plan"
+  suites=()
+  while read -r label identity; do
+    [[ -n "$label" ]] || continue
+    IDENTITIES["$label"]="$identity"
+    suites+=("$label")
+  done <<<"$plan"
+
   if [[ -n "$SUITE" ]]; then
     case "$SUITE" in
     integration) run_recorded integration run_integration 'test_*.py' || true ;;
     cutover) run_recorded cutover run_integration 'test_cutover_*.py' || true ;;
     architecture) run_recorded architecture run_integration 'test_architecture.py' || true ;;
     release) run_recorded release run_integration 'test_release.py' || true ;;
-    *) run_recorded "$SUITE" run_suite "$SUITE" || true ;;
+    *) run_recorded "$SUITE" dispatch "$SUITE" || true ;;
     esac
     FAILED=0
     if awk -F'\t' '$2 != 0 { exit 1 }' "$SUITE_STATUS_FILE"; then
@@ -297,14 +323,7 @@ main() {
     run_selected_suites "${suites[@]}"
   fi
 
-  if [[ -n "$RESULTS_DIR" ]]; then
-    while IFS=$'\t' read -r label code log; do
-      local copied
-      copied="$(mktemp "$RESULTS_DIR/suite.XXXXXX")"
-      cp "$log" "$copied"
-      printf '%s\t%d\t%s\n' "$label" "$code" "${copied##*/}" >>"$RESULTS_DIR/results.tsv"
-    done < <(sort "$SUITE_STATUS_FILE")
-  fi
+  "$PYTHON" -B "$ROOT/agent/dev/testing/reporting.py" "$RESULTS_DIR" "$SUITE_LOG_DIR"
 
   local rc=0
   print_summary "$FAILED" || rc=1
