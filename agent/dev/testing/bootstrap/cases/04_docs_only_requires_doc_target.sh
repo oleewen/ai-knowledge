@@ -11,7 +11,7 @@ cleanup() { rm -rf "$FAKE_HOME"; }
 trap cleanup EXIT
 
 set +e
-run_docs_bootstrap "$FAKE_HOME" --components=docs >"$OUT_FILE" 2>&1
+run_docs_bootstrap_meta "$FAKE_HOME" --components=docs >"$OUT_FILE" 2>&1
 rc=$?
 set -e
 

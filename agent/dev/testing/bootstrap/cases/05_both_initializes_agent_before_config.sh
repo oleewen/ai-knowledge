@@ -6,7 +6,7 @@ FAKE_HOME="$(new_fake_home)"
 trap 'rm -rf "$FAKE_HOME"' EXIT
 mkdir -p "$FAKE_HOME/workspaces/app"
 # 隔离验证双轨前置顺序：先 Agent，再知识库初始化。
-run_docs_bootstrap "$FAKE_HOME" --components=both \
+run_docs_bootstrap_meta "$FAKE_HOME" --components=both \
   --doc-target "$FAKE_HOME/workspaces/app/docs" --agents=codex \
   >"$FAKE_HOME/out" 2>&1 || fail "全新环境双轨安装失败：$(cat "$FAKE_HOME/out")"
 assert_file_exists "$FAKE_HOME/.agents/configs"

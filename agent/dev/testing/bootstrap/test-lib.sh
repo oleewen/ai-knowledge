@@ -17,3 +17,13 @@ run_docs_bootstrap() {
     GIT_REF='HEAD' \
     "${BASH:-$(command -v bash)}" "$DOCS_BOOTSTRAP_SCRIPT" "$@"
 }
+
+# 不验收 clone 的用例复用当前仓，避免重复本地同步。
+run_docs_bootstrap_meta() {
+  local fake_home="$1"
+  shift
+  HOME="$fake_home" \
+    GIT_REPO_URL='/not-a-repository' \
+    GIT_REF='HEAD' \
+    "${BASH:-$(command -v bash)}" "$DOCS_BOOTSTRAP_SCRIPT" --meta "$ROOT_DIR" "$@"
+}

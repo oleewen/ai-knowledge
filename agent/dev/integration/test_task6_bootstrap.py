@@ -36,7 +36,10 @@ class Task6BootstrapTests(unittest.TestCase):
         env2 = dict(os.environ, HOME=str(self.home), GIT_REPO_URL=str(ROOT), GIT_REF="HEAD", PATH="/opt/homebrew/bin:/usr/bin:" + os.environ.get("PATH", ""))
         if env:
             env2.update(env)
-        return subprocess.run([bash5(), str(BOOTSTRAP), *args], capture_output=True, text=True, env=env2)
+        argv = list(args)
+        if "--meta" not in argv and not any(item.startswith("--meta=") for item in argv):
+            argv.extend(["--meta", str(ROOT)])
+        return subprocess.run([bash5(), str(BOOTSTRAP), *argv], capture_output=True, text=True, env=env2)
 
     def test_help_lists_package_preview_and_legacy_options(self):
         result = self.run_bs("--help")

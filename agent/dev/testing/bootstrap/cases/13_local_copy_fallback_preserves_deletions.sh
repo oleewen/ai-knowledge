@@ -12,7 +12,7 @@ printf 'local addition\n' >"$SOURCE/local-note"
 # 仅加载 bootstrap 函数，隔离调用真实本地快照逻辑。
 source <(sed '$d' "$DOCS_BOOTSTRAP_SCRIPT")
 command() {
-  if [[ "$*" == '-v rsync' ]]; then return 1; fi
+  if [[ "$*" == '-v rsync' || "$*" == '-v ditto' ]]; then return 1; fi
   builtin command "$@"
 }
 bs_clone_repo "$SOURCE" HEAD "$SNAPSHOT" >"$FAKE_HOME/out" 2>&1

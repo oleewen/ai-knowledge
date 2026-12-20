@@ -6,7 +6,7 @@ FAKE_HOME="$(new_fake_home)"
 trap 'rm -rf "$FAKE_HOME"' EXIT
 mkdir -p "$FAKE_HOME/workspaces/app"
 printf 'occupied\n' >"$FAKE_HOME/.agents"
-if SCOPE=config run_docs_bootstrap "$FAKE_HOME" --components=both \
+if SCOPE=config run_docs_bootstrap_meta "$FAKE_HOME" --components=both \
   --doc-target "$FAKE_HOME/workspaces/app/docs" --agents=codex \
   >"$FAKE_HOME/out" 2>&1; then
   fail 'Agent 安装根冲突时应停止'

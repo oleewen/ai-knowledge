@@ -5,7 +5,7 @@ source "$TEST_DIR/../test-lib.sh"
 FAKE_HOME="$(new_fake_home)"
 trap 'rm -rf "$FAKE_HOME"' EXIT
 mkdir -p "$FAKE_HOME/workspaces/app"
-if run_docs_bootstrap "$FAKE_HOME" --components=docs \
+if run_docs_bootstrap_meta "$FAKE_HOME" --components=docs \
   --doc-target "$FAKE_HOME/workspaces/app/docs" >"$FAKE_HOME/out" 2>&1; then
   fail '缺少 Agent 前置时 docs-only 应停止'
 fi

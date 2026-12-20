@@ -165,6 +165,29 @@ bs_python() {
 # § 5  Git
 # =============================================================================
 
+bs_sync_local_worktree() {
+  local src="$1" dest="$2" item probe
+  # 同卷 APFS 优先 clonefile，失败再回退 rsync / cp。
+  if command -v ditto >/dev/null 2>&1; then
+    probe="$(mktemp "${TMPDIR:-/tmp}/bs-clone.XXXXXX")"
+    if ditto --clone "$probe" "${probe}.clone" >/dev/null 2>&1; then
+      rm -f "$probe" "${probe}.clone"
+      while IFS= read -r -d '' item; do
+        ditto --clone "$item" "$dest/$(basename "$item")" || return 1
+      done < <(find "$src" -mindepth 1 -maxdepth 1 ! -name .git -print0)
+      return 0
+    fi
+    rm -f "$probe" "${probe}.clone"
+  fi
+  if command -v rsync >/dev/null 2>&1; then
+    rsync -a --delete --exclude '.git' "${src%/}/" "${dest}/"
+    return
+  fi
+  while IFS= read -r -d '' item; do
+    cp -R "$item" "$dest/" || return 1
+  done < <(find "$src" -mindepth 1 -maxdepth 1 ! -name .git -print0)
+}
+
 bs_clone_repo() {
   local repo_url="$1" ref="$2" dest_dir="$3"
 
@@ -177,15 +200,7 @@ bs_clone_repo() {
     # 保留 Git remote / HEAD，供 knowledge 安装登记与后续升级追溯。
     git clone --local --no-checkout "$repo_url" "$dest_dir" || error "本地克隆失败: $repo_url"
     git -C "$dest_dir" read-tree HEAD || error "无法建立元库索引: $dest_dir"
-    if command -v rsync >/dev/null 2>&1; then
-      rsync -a --delete --exclude '.git' "${repo_url%/}/" "${dest_dir}/" \
-        || error "本地同步失败: $repo_url"
-    else
-      local item
-      while IFS= read -r -d '' item; do
-        cp -R "$item" "$dest_dir/" || error "本地复制失败: $item"
-      done < <(find "$repo_url" -mindepth 1 -maxdepth 1 ! -name .git -print0)
-    fi
+    bs_sync_local_worktree "$repo_url" "$dest_dir" || error "本地同步失败: $repo_url"
     return 0
   fi
 
@@ -785,6 +800,11 @@ bs_main() {
     BS_CLONE_DIR="$(cd "$BS_META" && pwd -P)"
     info "复用元库: $BS_CLONE_DIR"
   else
+    if bs_want_docs && [[ -n "$BS_WORKSPACE" ]]; then
+      local existing_meta="${BS_WORKSPACE%/}/ai-knowledge"
+      [[ ! -e "$existing_meta" && ! -L "$existing_meta" ]] \
+        || error "元库目标已存在: ${existing_meta}；请用 --meta PATH 显式选择已有元库"
+    fi
     BS_CLONE_DIR="$(docsconfig_bootstrap_gen_clone_dir "$tmpdir")"
     bs_clone_repo "$repo_url" "$ref" "$BS_CLONE_DIR"
     if bs_want_docs; then
