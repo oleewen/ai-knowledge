@@ -54,6 +54,42 @@ class EngineApiTests(unittest.TestCase):
                     self.assertEqual(result.files[name].read_bytes(), committed.read_bytes())
             self.assertEqual(result.source_hash, "f7382a4f3d7418e3114d9489586cf15dc4a61ea328e5debdb5ad54c007c642b3")
 
+    def test_derived_domain_range_rejects_unregistered_endpoint(self):
+        """派生公理的 domain/range 端点必须登记在 classes.types。"""
+        import copy
+        import json
+
+        data = json.loads(schema.DEFAULT_SCHEMA_PATH.read_text(encoding="utf-8"))
+        mutate = copy.deepcopy(data)
+        mutate["properties"]["relations"]["settles_to"]["domain"] = "ChargeBill"
+        mutate["properties"]["relations"]["settles_to"]["range"] = "Settlement"
+        mutate["properties"]["relations"]["settles_to"].pop("deferral", None)
+        with self.assertRaisesRegex(ValueError, "references unknown class"):
+            schema.validate_axioms(mutate)
+
+    def test_derived_domain_range_accepts_registered_endpoints(self):
+        import copy
+        import json
+
+        data = json.loads(schema.DEFAULT_SCHEMA_PATH.read_text(encoding="utf-8"))
+        mutate = copy.deepcopy(data)
+        mutate["classes"]["types"].append({
+            "hierarchy": "CMP2", "type": "Registered", "perspective": "technical",
+            "layer": "application", "label": "已登记类",
+        })
+        mutate["properties"]["relations"]["settles_to"]["domain"] = "CMP2"
+        mutate["properties"]["relations"]["settles_to"]["range"] = "APP"
+        mutate["properties"]["relations"]["settles_to"].pop("deferral", None)
+        schema.validate_axioms(mutate)
+
+    def test_derived_axiom_counts_for_current_schema(self):
+        data = schema.default_schema_data()
+        derived = schema.derive_axioms(data)
+        kinds = {item.kind for item in derived}
+        self.assertEqual(kinds, {"inverseOf", "subClassOf"})
+        self.assertEqual(len(derived), 10)
+        self.assertTrue(all(item.subject != "settles_to" or item.kind == "inverseOf" for item in derived))
+
     def test_profile_parses_nested_v2_without_dev_tools(self):
         profile = engine_profile.parse_ontology_profile({
             "ontology": {

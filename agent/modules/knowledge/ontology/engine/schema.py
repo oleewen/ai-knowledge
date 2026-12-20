@@ -1063,6 +1063,21 @@ def validate_axioms(
         for field, term in (("subject", axiom.subject), ("object", axiom.object)):
             _require(not _is_abox_term(data, term),
                      f"derived axiom {axiom.axiom_id}.{field} must be a TBox term, not an ABox entity: {term}")
+        if axiom.kind in AXIOM_CLASS_KINDS:
+            _require(axiom.subject in class_terms,
+                     f"derived axiom {axiom.axiom_id}.subject references unknown class: {axiom.subject}")
+            _require(axiom.object in class_terms,
+                     f"derived axiom {axiom.axiom_id}.object references unknown class: {axiom.object}")
+        elif axiom.kind in AXIOM_PROPERTY_KINDS:
+            _require(axiom.subject in property_terms,
+                     f"derived axiom {axiom.axiom_id}.subject references unknown property: {axiom.subject}")
+            _require(axiom.object in property_terms,
+                     f"derived axiom {axiom.axiom_id}.object references unknown property: {axiom.object}")
+        else:
+            _require(axiom.subject in property_terms,
+                     f"derived axiom {axiom.axiom_id}.subject references unknown property: {axiom.subject}")
+            _require(axiom.object in class_terms,
+                     f"derived axiom {axiom.axiom_id}.object references unknown class: {axiom.object}")
     derived_keys = {axiom.key for axiom in derived}
 
     for section, verb in _declared_relation_usages(data):
