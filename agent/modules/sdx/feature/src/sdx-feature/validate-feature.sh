@@ -17,17 +17,17 @@ _sdx_lib() {
   fi
 }
 
-while ! _sdx_agent_home_has_docsconfig "$_AGENT_HOME"; do
-  _sdx_parent="$(dirname "$_AGENT_HOME")"
-  if [[ "$_sdx_parent" == "$_AGENT_HOME" ]]; then
-    printf '[ERROR] 未找到 Agent 根\n' >&2
-    exit 1
-  fi
-  _AGENT_HOME="$_sdx_parent"
-done
-unset _sdx_parent
-# shellcheck source=../../../scripts/lib/bash.sh
-source "$(_sdx_lib "$_AGENT_HOME" "bash.sh")"
+_sdx_find_agent_home() {
+  local home="$SCRIPT_DIR" parent
+  while ! _sdx_agent_home_has_docsconfig "$home"; do
+    parent="$(dirname "$home")"
+    if [[ "$parent" == "$home" ]]; then
+      return 1
+    fi
+    home="$parent"
+  done
+  printf '%s\n' "$home"
+}
 
 usage() {
   cat <<'USAGE'
@@ -70,10 +70,23 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-_py="$(resolve_python3)" || {
-  printf '[ERROR] 未找到 Python 3，无法执行 FEATURE 结构校验。\n' >&2
+if _AGENT_HOME="$(_sdx_find_agent_home)"; then
+  # shellcheck source=../../../scripts/lib/bash.sh
+  source "$(_sdx_lib "$_AGENT_HOME" "bash.sh")"
+  _py="$(resolve_python3)" || {
+    printf '[ERROR] 未找到 Python 3，无法执行 FEATURE 结构校验。\n' >&2
+    exit 1
+  }
+elif [[ -n "$TARGET_FILE" ]]; then
+  _py="$(command -v python3 || true)"
+  if [[ -z "$_py" ]]; then
+    printf '[ERROR] 未找到 Python 3，无法执行 FEATURE 结构校验。\n' >&2
+    exit 1
+  fi
+else
+  printf '[ERROR] 未找到 Agent 根\n' >&2
   exit 1
-}
+fi
 
 if [[ -n "$TARGET_FILE" ]]; then
   exec "$_py" -B "$SCRIPT_DIR/validate_feature.py" "${STRICT[@]}" --file "$TARGET_FILE"

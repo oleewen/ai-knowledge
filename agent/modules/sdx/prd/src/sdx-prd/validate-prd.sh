@@ -17,17 +17,17 @@ _sdx_lib() {
   fi
 }
 
-while ! _sdx_agent_home_has_docsconfig "$AGENT_HOME"; do
-  _sdx_parent="$(dirname "$AGENT_HOME")"
-  if [[ "$_sdx_parent" == "$AGENT_HOME" ]]; then
-    printf '[ERROR] 未找到 Agent 根\n' >&2
-    exit 1
-  fi
-  AGENT_HOME="$_sdx_parent"
-done
-unset _sdx_parent
-# shellcheck source=../../../scripts/lib/bash.sh
-source "$(_sdx_lib "$AGENT_HOME" "bash.sh")"
+_sdx_find_agent_home() {
+  local home="$SCRIPT_DIR" parent
+  while ! _sdx_agent_home_has_docsconfig "$home"; do
+    parent="$(dirname "$home")"
+    if [[ "$parent" == "$home" ]]; then
+      return 1
+    fi
+    home="$parent"
+  done
+  printf '%s\n' "$home"
+}
 
 usage() {
   cat <<'EOF'
@@ -51,10 +51,23 @@ if [[ $# -ne 0 && ( $# -ne 2 || "$1" != --file || -z "${2:-}" || "${2:-}" == --*
   printf '[ERROR] 参数错误；使用 --help 查看用法。\n' >&2
   exit 2
 fi
-_py="$(resolve_python3)" || {
-  printf '[ERROR] 需要 Python 3.8+。\n' >&2
-  exit 2
-}
+if AGENT_HOME="$(_sdx_find_agent_home)"; then
+  # shellcheck source=../../../scripts/lib/bash.sh
+  source "$(_sdx_lib "$AGENT_HOME" "bash.sh")"
+  _py="$(resolve_python3)" || {
+    printf '[ERROR] 需要 Python 3.8+。\n' >&2
+    exit 2
+  }
+elif [[ $# -eq 2 ]]; then
+  _py="$(command -v python3 || true)"
+  if [[ -z "$_py" ]]; then
+    printf '[ERROR] 需要 Python 3.8+。\n' >&2
+    exit 2
+  fi
+else
+  printf '[ERROR] 未找到 Agent 根\n' >&2
+  exit 1
+fi
 if [[ $# -eq 2 ]]; then
   exec "$_py" "$SCRIPT_DIR/validate_prd.py" --file "$2"
 fi
