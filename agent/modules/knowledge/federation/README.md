@@ -55,3 +55,9 @@ agent/modules/knowledge/federation/
 
 - 输入：`knowledge-links.yaml`（self/ownership/dependencies/sources）、参与库文档根、基线/快照、跨库共享范围、恢复记录与授权计划。
 - 输出：只读拓扑快照（基线/覆盖/未解析）、解析目标/来源与链接策略结果、槽位/符号链接计划与修复结果、不可变跨库写入计划与逐项进度、恢复/回滚记录、验证报告；失败保留现场并按恢复记录接续或显式回滚。
+
+## 联邦命令
+
+联邦模块维护者负责 [write](federation-write.py)、[link](docs-link.sh) 与 [rewrite_http](rewrite_http.py)。按 [manifest](manifest.yaml) 物化，在源码与安装树分别用 Python 3、Bash 5 和 Python 3 调用。建联需要同树的 Foundation docs-core 和 lib。成功返回 0，失败返回非零。
+
+旧 federation-write.py 与 federation-link 目录继续为既有脚本和测试单向转发，暂留至 2.0 评审。回退时恢复同版本包和转发器。覆盖已有文件时，recovery.rollback 的 expected 须传入审批时的目标指纹，缺失或不符即拒绝。用 federation-write 和 kb-link 套件验证。
