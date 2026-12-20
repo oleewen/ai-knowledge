@@ -161,7 +161,9 @@ def main(argv: list[str] | None = None) -> int:
             })
             if current["approval"] != args.approve:
                 raise ValueError("预检后指纹变化，请重新预览")
-            result = recovery.rollback(args.backup, target, authorized=True)
+            result = recovery.rollback(
+                args.backup, target, authorized=True, expected=preview["target_fingerprint"]
+            )
             report = federation_check.view(args.doc)
             print(json.dumps(
                 {"writes": True, "action": "rollback", "checked": True, "check": report, "result": result},

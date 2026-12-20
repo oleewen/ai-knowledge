@@ -27,7 +27,7 @@ for file in \
   agent/modules/core/foundation/scripts/lib/slot-softlink.sh \
   agent/skills/agent-install/scripts/agent-config.sh \
   agent/skills/agent-install/scripts/agent-install.sh \
-  agent/dev/tooling/tools/federation-link/docs-link.sh \
+  agent/modules/knowledge/federation/docs-link.sh \
   agent/modules/sdx/solution/src/sdx-solution/validate-solution.sh; do
   assert_contains 'bash.sh' "$META_ROOT/$file"
 done
