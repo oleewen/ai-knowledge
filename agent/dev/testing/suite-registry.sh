@@ -56,6 +56,7 @@ SUITE_REGISTRY=(
   'kn-extract|unittest:agent/skills/kn-extract|full'
   'kn-review|unittest:agent/skills/kn-review|full'
   'doc-review|unittest:agent/skills/doc-review|full'
+  'evaluation-routing|unittest:agent/dev/evaluation|explicit'
 )
 
 QUICK_SUITES=()
