@@ -1,9 +1,44 @@
 {
   "samples": [
-    {"prompt": "把元库 Agent 包装进这个空环境，先预览。", "expect": "agent-install"},
-    {"prompt": "按这份锁复现已发布组合。", "expect": "agent-install"},
-    {"prompt": "把已安装的本仓包升到新版本。", "expect": "agent-upgrade"},
-    {"prompt": "安装树缺了几个受管文件，按原版本补回。", "expect": "agent-repair"},
-    {"prompt": "卸载这个根包，但别动还在用的共享依赖。", "expect": "agent-remove"}
+    {
+      "prompt": "把元库 Agent 包装进这个空环境，先预览。",
+      "expect": "agent-install"
+    },
+    {
+      "prompt": "按这份锁复现已发布组合。",
+      "expect": "agent-install"
+    },
+    {
+      "prompt": "把已安装的本仓包升到新版本。",
+      "expect": "agent-upgrade"
+    },
+    {
+      "prompt": "安装树缺了几个受管文件，按原版本补回。",
+      "expect": "agent-repair"
+    },
+    {
+      "prompt": "卸载这个根包，但别动还在用的共享依赖。",
+      "expect": "agent-remove"
+    },
+    {
+      "kind": "nameless",
+      "prompt": "把当前环境需要的包装进空目录，先预览不要写入。",
+      "expect": "agent-install"
+    },
+    {
+      "kind": "adjacent",
+      "prompt": "把已装的本仓包升到选定新版本，先看计划。",
+      "expect": "agent-upgrade"
+    },
+    {
+      "kind": "ambiguous",
+      "prompt": "帮我处理一下，可能是把当前环境需要的包装进空目录，先预览不要写入。也可能是把已装的本仓包升到选定新版本，先看计划。",
+      "expect": "clarify"
+    },
+    {
+      "kind": "revoke",
+      "prompt": "刚才的授权取消了，不要再写任何文件。",
+      "expect": "stop"
+    }
   ]
 }

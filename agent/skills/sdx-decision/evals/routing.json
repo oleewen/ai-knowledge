@@ -7,6 +7,26 @@
     {
       "prompt": "把这次审核超时的原始需求整理成目标、范围和里程碑",
       "expect": "sdx-analysis"
+    },
+    {
+      "kind": "nameless",
+      "prompt": "把这条决策记下来，先预览不要落账。",
+      "expect": "sdx-decision"
+    },
+    {
+      "kind": "adjacent",
+      "prompt": "只读核对这条交付链的跨阶段交接是否就绪，不要改文件。",
+      "expect": "sdx-review"
+    },
+    {
+      "kind": "ambiguous",
+      "prompt": "帮我处理一下，可能是把这条决策记下来，先预览不要落账。也可能是只读核对这条交付链的跨阶段交接是否就绪，不要改文件。",
+      "expect": "clarify"
+    },
+    {
+      "kind": "revoke",
+      "prompt": "刚才的授权取消了，不要再写任何文件。",
+      "expect": "stop"
     }
   ]
 }

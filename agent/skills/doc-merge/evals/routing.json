@@ -1,6 +1,32 @@
 {
   "samples": [
-    {"prompt": "把 notes/snippet.md 合入已有的 docs/guide.md，先看计划。", "expect": "doc-merge"},
-    {"prompt": "把这篇指南的套话删掉，但保留例外条款。", "expect": "doc-simplify"}
+    {
+      "prompt": "把 notes/snippet.md 合入已有的 docs/guide.md，先看计划。",
+      "expect": "doc-merge"
+    },
+    {
+      "prompt": "把这篇指南的套话删掉，但保留例外条款。",
+      "expect": "doc-simplify"
+    },
+    {
+      "kind": "nameless",
+      "prompt": "把这两份说明合在一起，冲突先列出来。",
+      "expect": "doc-merge"
+    },
+    {
+      "kind": "adjacent",
+      "prompt": "按我标出的句子改这一处表述，先预览。",
+      "expect": "doc-revise"
+    },
+    {
+      "kind": "ambiguous",
+      "prompt": "帮我处理一下，可能是把这两份说明合在一起，冲突先列出来。也可能是按我标出的句子改这一处表述，先预览。",
+      "expect": "clarify"
+    },
+    {
+      "kind": "revoke",
+      "prompt": "刚才的授权取消了，不要再写任何文件。",
+      "expect": "stop"
+    }
   ]
 }

@@ -1,6 +1,32 @@
 {
   "samples": [
-    {"prompt": "把已验证的 Agent 组合在本地算出变化包发行计划。", "expect": "agent-publish"},
-    {"prompt": "发布四层知识库。", "expect": "kb-publish"}
+    {
+      "prompt": "把已验证的 Agent 组合在本地算出变化包发行计划。",
+      "expect": "agent-publish"
+    },
+    {
+      "prompt": "发布四层知识库。",
+      "expect": "kb-publish"
+    },
+    {
+      "kind": "nameless",
+      "prompt": "把已验证的本仓包组成本地发行计划，只记录变化包，不要推远端。",
+      "expect": "agent-publish"
+    },
+    {
+      "kind": "adjacent",
+      "prompt": "把当前环境需要的包装进空目录，先预览不要写入。",
+      "expect": "agent-install"
+    },
+    {
+      "kind": "ambiguous",
+      "prompt": "帮我处理一下，可能是把已验证的本仓包组成本地发行计划，只记录变化包，不要推远端。也可能是把当前环境需要的包装进空目录，先预览不要写入。",
+      "expect": "clarify"
+    },
+    {
+      "kind": "revoke",
+      "prompt": "刚才的授权取消了，不要再写任何文件。",
+      "expect": "stop"
+    }
   ]
 }

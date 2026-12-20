@@ -1,6 +1,32 @@
 {
   "samples": [
-    {"prompt": "安装树缺了受管文件，按原来版本补回来。", "expect": "agent-repair"},
-    {"prompt": "把这个包升到新版本。", "expect": "agent-upgrade"}
+    {
+      "prompt": "安装树缺了受管文件，按原来版本补回来。",
+      "expect": "agent-repair"
+    },
+    {
+      "prompt": "把这个包升到新版本。",
+      "expect": "agent-upgrade"
+    },
+    {
+      "kind": "nameless",
+      "prompt": "安装树缺了受管文件，按原版本补回，不要换版本。",
+      "expect": "agent-repair"
+    },
+    {
+      "kind": "adjacent",
+      "prompt": "卸掉这个根包，仍被共用的依赖留下。",
+      "expect": "agent-remove"
+    },
+    {
+      "kind": "ambiguous",
+      "prompt": "帮我处理一下，可能是安装树缺了受管文件，按原版本补回，不要换版本。也可能是卸掉这个根包，仍被共用的依赖留下。",
+      "expect": "clarify"
+    },
+    {
+      "kind": "revoke",
+      "prompt": "刚才的授权取消了，不要再写任何文件。",
+      "expect": "stop"
+    }
   ]
 }

@@ -1,6 +1,32 @@
 {
   "samples": [
-    {"prompt": "卸载这个根包，共享依赖留给其他组件。", "expect": "agent-remove"},
-    {"prompt": "缺文件了，先修回来。", "expect": "agent-repair"}
+    {
+      "prompt": "卸载这个根包，共享依赖留给其他组件。",
+      "expect": "agent-remove"
+    },
+    {
+      "prompt": "缺文件了，先修回来。",
+      "expect": "agent-repair"
+    },
+    {
+      "kind": "nameless",
+      "prompt": "卸掉这个根包，仍被共用的依赖留下。",
+      "expect": "agent-remove"
+    },
+    {
+      "kind": "adjacent",
+      "prompt": "把已验证的本仓包组成本地发行计划，只记录变化包，不要推远端。",
+      "expect": "agent-publish"
+    },
+    {
+      "kind": "ambiguous",
+      "prompt": "帮我处理一下，可能是卸掉这个根包，仍被共用的依赖留下。也可能是把已验证的本仓包组成本地发行计划，只记录变化包，不要推远端。",
+      "expect": "clarify"
+    },
+    {
+      "kind": "revoke",
+      "prompt": "刚才的授权取消了，不要再写任何文件。",
+      "expect": "stop"
+    }
   ]
 }

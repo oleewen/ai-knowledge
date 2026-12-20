@@ -15,6 +15,26 @@
     {
       "prompt": "只审查这份 ANALYSIS 的问题边界和里程碑是否写完整",
       "expect": "sdx-analysis"
+    },
+    {
+      "kind": "nameless",
+      "prompt": "只读核对这条交付链的跨阶段交接是否就绪，不要改文件。",
+      "expect": "sdx-review"
+    },
+    {
+      "kind": "adjacent",
+      "prompt": "根据现有材料整理领域划分，先预览。",
+      "expect": "sdx-domain-division"
+    },
+    {
+      "kind": "ambiguous",
+      "prompt": "帮我处理一下，可能是只读核对这条交付链的跨阶段交接是否就绪，不要改文件。也可能是根据现有材料整理领域划分，先预览。",
+      "expect": "clarify"
+    },
+    {
+      "kind": "revoke",
+      "prompt": "刚才的授权取消了，不要再写任何文件。",
+      "expect": "stop"
     }
   ]
 }

@@ -7,6 +7,26 @@
     {
       "prompt": "给风控应用设计内部幂等表和事务边界",
       "expect": "sdx-design"
+    },
+    {
+      "kind": "nameless",
+      "prompt": "根据详细设计写测试设计，先预览。",
+      "expect": "sdx-test"
+    },
+    {
+      "kind": "adjacent",
+      "prompt": "把这条决策记下来，先预览不要落账。",
+      "expect": "sdx-decision"
+    },
+    {
+      "kind": "ambiguous",
+      "prompt": "帮我处理一下，可能是根据详细设计写测试设计，先预览。也可能是把这条决策记下来，先预览不要落账。",
+      "expect": "clarify"
+    },
+    {
+      "kind": "revoke",
+      "prompt": "刚才的授权取消了，不要再写任何文件。",
+      "expect": "stop"
     }
   ]
 }

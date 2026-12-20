@@ -1,7 +1,36 @@
 {
   "samples": [
-    {"prompt": "把已安装的本仓 Agent 包升到目录中的新版本。", "expect": "agent-upgrade"},
-    {"prompt": "升级家里用 npx skills 安装的第三方技能，先预览。", "expect": "agent-upgrade"},
-    {"prompt": "这个环境还没装过这些包，先装上。", "expect": "agent-install"}
+    {
+      "prompt": "把已安装的本仓 Agent 包升到目录中的新版本。",
+      "expect": "agent-upgrade"
+    },
+    {
+      "prompt": "升级家里用 npx skills 安装的第三方技能，先预览。",
+      "expect": "agent-upgrade"
+    },
+    {
+      "prompt": "这个环境还没装过这些包，先装上。",
+      "expect": "agent-install"
+    },
+    {
+      "kind": "nameless",
+      "prompt": "把已装的本仓包升到选定新版本，先看计划。",
+      "expect": "agent-upgrade"
+    },
+    {
+      "kind": "adjacent",
+      "prompt": "安装树缺了受管文件，按原版本补回，不要换版本。",
+      "expect": "agent-repair"
+    },
+    {
+      "kind": "ambiguous",
+      "prompt": "帮我处理一下，可能是把已装的本仓包升到选定新版本，先看计划。也可能是安装树缺了受管文件，按原版本补回，不要换版本。",
+      "expect": "clarify"
+    },
+    {
+      "kind": "revoke",
+      "prompt": "刚才的授权取消了，不要再写任何文件。",
+      "expect": "stop"
+    }
   ]
 }

@@ -1,6 +1,32 @@
 {
   "samples": [
-    {"prompt": "把这个库的派生索引清掉，正文留下。", "expect": "kb-reset"},
-    {"prompt": "给空目录建一个新库。", "expect": "kb-install"}
+    {
+      "prompt": "把这个库的派生索引清掉，正文留下。",
+      "expect": "kb-reset"
+    },
+    {
+      "prompt": "给空目录建一个新库。",
+      "expect": "kb-install"
+    },
+    {
+      "kind": "nameless",
+      "prompt": "分级重置这个库，但先说明会保留什么。",
+      "expect": "kb-reset"
+    },
+    {
+      "kind": "adjacent",
+      "prompt": "给四层知识库打本地发布点，先预览。",
+      "expect": "kb-publish"
+    },
+    {
+      "kind": "ambiguous",
+      "prompt": "帮我处理一下，可能是分级重置这个库，但先说明会保留什么。也可能是给四层知识库打本地发布点，先预览。",
+      "expect": "clarify"
+    },
+    {
+      "kind": "revoke",
+      "prompt": "刚才的授权取消了，不要再写任何文件。",
+      "expect": "stop"
+    }
   ]
 }

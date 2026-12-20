@@ -7,6 +7,26 @@
     {
       "prompt": "从原始资料提炼第三列要点。",
       "expect": "kn-extract"
+    },
+    {
+      "kind": "nameless",
+      "prompt": "给这篇文档找候选词，等我挑选后再写。",
+      "expect": "kn-tag"
+    },
+    {
+      "kind": "adjacent",
+      "prompt": "从这份材料抽出候选知识，先不要落库。",
+      "expect": "kn-extract"
+    },
+    {
+      "kind": "ambiguous",
+      "prompt": "帮我处理一下，可能是给这篇文档找候选词，等我挑选后再写。也可能是从这份材料抽出候选知识，先不要落库。",
+      "expect": "clarify"
+    },
+    {
+      "kind": "revoke",
+      "prompt": "刚才的授权取消了，不要再写任何文件。",
+      "expect": "stop"
     }
   ]
 }

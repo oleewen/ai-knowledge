@@ -1,6 +1,32 @@
 {
   "samples": [
-    {"prompt": "把消费库对齐到昨天那个发布提交。", "expect": "kb-upgrade"},
-    {"prompt": "发布四层知识库的新日期版本。", "expect": "kb-publish"}
+    {
+      "prompt": "把消费库对齐到昨天那个发布提交。",
+      "expect": "kb-upgrade"
+    },
+    {
+      "prompt": "发布四层知识库的新日期版本。",
+      "expect": "kb-publish"
+    },
+    {
+      "kind": "nameless",
+      "prompt": "把知识库对齐到指定发布点，先预览。",
+      "expect": "kb-upgrade"
+    },
+    {
+      "kind": "adjacent",
+      "prompt": "分级重置这个库，但先说明会保留什么。",
+      "expect": "kb-reset"
+    },
+    {
+      "kind": "ambiguous",
+      "prompt": "帮我处理一下，可能是把知识库对齐到指定发布点，先预览。也可能是分级重置这个库，但先说明会保留什么。",
+      "expect": "clarify"
+    },
+    {
+      "kind": "revoke",
+      "prompt": "刚才的授权取消了，不要再写任何文件。",
+      "expect": "stop"
+    }
   ]
 }

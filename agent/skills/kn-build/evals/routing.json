@@ -7,6 +7,26 @@
     {
       "prompt": "校验并查询知识图谱。",
       "expect": "kn-ontology"
+    },
+    {
+      "kind": "nameless",
+      "prompt": "按已选归档章节构建实体，先预览。",
+      "expect": "kn-build"
+    },
+    {
+      "kind": "adjacent",
+      "prompt": "按当前知识模型只读查询邻居和路径，不要重建图谱。",
+      "expect": "kn-ontology"
+    },
+    {
+      "kind": "ambiguous",
+      "prompt": "帮我处理一下，可能是按已选归档章节构建实体，先预览。也可能是按当前知识模型只读查询邻居和路径，不要重建图谱。",
+      "expect": "clarify"
+    },
+    {
+      "kind": "revoke",
+      "prompt": "刚才的授权取消了，不要再写任何文件。",
+      "expect": "stop"
     }
   ]
 }

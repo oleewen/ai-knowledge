@@ -7,6 +7,26 @@
     {
       "prompt": "梳理履约域如何支撑从下单到签收的价值链，并标出与售后域的边界",
       "expect": "sdx-domain-division"
+    },
+    {
+      "kind": "nameless",
+      "prompt": "起草这份方案说明，先预览。",
+      "expect": "sdx-solution"
+    },
+    {
+      "kind": "adjacent",
+      "prompt": "根据已确认方案写需求分析，先预览。",
+      "expect": "sdx-analysis"
+    },
+    {
+      "kind": "ambiguous",
+      "prompt": "帮我处理一下，可能是起草这份方案说明，先预览。也可能是根据已确认方案写需求分析，先预览。",
+      "expect": "clarify"
+    },
+    {
+      "kind": "revoke",
+      "prompt": "刚才的授权取消了，不要再写任何文件。",
+      "expect": "stop"
     }
   ]
 }

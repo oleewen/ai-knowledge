@@ -7,6 +7,26 @@
     {
       "prompt": "重建仓库文档地图和扫描基线。",
       "expect": "kn-index"
+    },
+    {
+      "kind": "nameless",
+      "prompt": "按已落盘文档地图分别更新根说明和协作约定，缺地图就停下来。",
+      "expect": "kn-agent"
+    },
+    {
+      "kind": "adjacent",
+      "prompt": "更新文档地图，不要推进扫描基线以外的内容。",
+      "expect": "kn-index"
+    },
+    {
+      "kind": "ambiguous",
+      "prompt": "帮我处理一下，可能是按已落盘文档地图分别更新根说明和协作约定，缺地图就停下来。也可能是更新文档地图，不要推进扫描基线以外的内容。",
+      "expect": "clarify"
+    },
+    {
+      "kind": "revoke",
+      "prompt": "刚才的授权取消了，不要再写任何文件。",
+      "expect": "stop"
     }
   ]
 }

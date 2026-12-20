@@ -1,6 +1,32 @@
 {
   "samples": [
-    {"prompt": "把文档里的旧术语按映射改成新名称，并列出关联文件。", "expect": "doc-revise"},
-    {"prompt": "整篇按金字塔重排，去掉重复定义。", "expect": "doc-simplify"}
+    {
+      "prompt": "把文档里的旧术语按映射改成新名称，并列出关联文件。",
+      "expect": "doc-revise"
+    },
+    {
+      "prompt": "整篇按金字塔重排，去掉重复定义。",
+      "expect": "doc-simplify"
+    },
+    {
+      "kind": "nameless",
+      "prompt": "按我标出的句子改这一处表述，先预览。",
+      "expect": "doc-revise"
+    },
+    {
+      "kind": "adjacent",
+      "prompt": "精简这篇说明的结构和表达，约束和例外都留下。",
+      "expect": "doc-simplify"
+    },
+    {
+      "kind": "ambiguous",
+      "prompt": "帮我处理一下，可能是按我标出的句子改这一处表述，先预览。也可能是精简这篇说明的结构和表达，约束和例外都留下。",
+      "expect": "clarify"
+    },
+    {
+      "kind": "revoke",
+      "prompt": "刚才的授权取消了，不要再写任何文件。",
+      "expect": "stop"
+    }
   ]
 }

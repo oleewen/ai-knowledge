@@ -1,6 +1,32 @@
 {
   "samples": [
-    {"prompt": "检查已登记的下级槽位，先不要修。", "expect": "kb-link"},
-    {"prompt": "初始化一个新的知识库。", "expect": "kb-install"}
+    {
+      "prompt": "检查已登记的下级槽位，先不要修。",
+      "expect": "kb-link"
+    },
+    {
+      "prompt": "初始化一个新的知识库。",
+      "expect": "kb-install"
+    },
+    {
+      "kind": "nameless",
+      "prompt": "登记这个库的上下级关系，先预览不要改。",
+      "expect": "kb-link"
+    },
+    {
+      "kind": "adjacent",
+      "prompt": "初始化这个空知识库目录，先预览。",
+      "expect": "kb-install"
+    },
+    {
+      "kind": "ambiguous",
+      "prompt": "帮我处理一下，可能是登记这个库的上下级关系，先预览不要改。也可能是初始化这个空知识库目录，先预览。",
+      "expect": "clarify"
+    },
+    {
+      "kind": "revoke",
+      "prompt": "刚才的授权取消了，不要再写任何文件。",
+      "expect": "stop"
+    }
   ]
 }

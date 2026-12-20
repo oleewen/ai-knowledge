@@ -7,6 +7,26 @@
     {
       "prompt": "审核提效的里程碑已经确认，拆出可验收需求并决定哪些延期",
       "expect": "sdx-feature"
+    },
+    {
+      "kind": "nameless",
+      "prompt": "根据已确认方案写需求分析，先预览。",
+      "expect": "sdx-analysis"
+    },
+    {
+      "kind": "adjacent",
+      "prompt": "把当前需求收成特性说明，先预览。",
+      "expect": "sdx-feature"
+    },
+    {
+      "kind": "ambiguous",
+      "prompt": "帮我处理一下，可能是根据已确认方案写需求分析，先预览。也可能是把当前需求收成特性说明，先预览。",
+      "expect": "clarify"
+    },
+    {
+      "kind": "revoke",
+      "prompt": "刚才的授权取消了，不要再写任何文件。",
+      "expect": "stop"
     }
   ]
 }

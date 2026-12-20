@@ -7,6 +7,26 @@
     {
       "prompt": "从已归档章节构建知识实体。",
       "expect": "kn-build"
+    },
+    {
+      "kind": "nameless",
+      "prompt": "更新文档地图，不要推进扫描基线以外的内容。",
+      "expect": "kn-index"
+    },
+    {
+      "kind": "adjacent",
+      "prompt": "给这篇文档找候选词，等我挑选后再写。",
+      "expect": "kn-tag"
+    },
+    {
+      "kind": "ambiguous",
+      "prompt": "帮我处理一下，可能是更新文档地图，不要推进扫描基线以外的内容。也可能是给这篇文档找候选词，等我挑选后再写。",
+      "expect": "clarify"
+    },
+    {
+      "kind": "revoke",
+      "prompt": "刚才的授权取消了，不要再写任何文件。",
+      "expect": "stop"
     }
   ]
 }

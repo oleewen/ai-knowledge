@@ -1,6 +1,32 @@
 {
   "samples": [
-    {"prompt": "新建一个空的应用知识库，写上身份和路径。", "expect": "kb-install"},
-    {"prompt": "这个库已经有正文了，按级别清掉派生文件。", "expect": "kb-reset"}
+    {
+      "prompt": "新建一个空的应用知识库，写上身份和路径。",
+      "expect": "kb-install"
+    },
+    {
+      "prompt": "这个库已经有正文了，按级别清掉派生文件。",
+      "expect": "kb-reset"
+    },
+    {
+      "kind": "nameless",
+      "prompt": "初始化这个空知识库目录，先预览。",
+      "expect": "kb-install"
+    },
+    {
+      "kind": "adjacent",
+      "prompt": "把知识库对齐到指定发布点，先预览。",
+      "expect": "kb-upgrade"
+    },
+    {
+      "kind": "ambiguous",
+      "prompt": "帮我处理一下，可能是初始化这个空知识库目录，先预览。也可能是把知识库对齐到指定发布点，先预览。",
+      "expect": "clarify"
+    },
+    {
+      "kind": "revoke",
+      "prompt": "刚才的授权取消了，不要再写任何文件。",
+      "expect": "stop"
+    }
   ]
 }

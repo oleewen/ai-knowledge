@@ -1,7 +1,7 @@
 ---
 name: sdx-solution
 description: >
-  比较方案、核对系统分工与演进，按交付包移交 SOLUTION。
+  起草、比较和编写方案说明，核对系统分工与演进，按交付包移交 SOLUTION。
   触发：/sdx-solution、解决方案、交付包。
   分流：公司域划分 → sdx-domain-division；系统需求分析 → sdx-analysis。
   约束：仅 solution；参数向导；写前意图澄清；当前单元；烤干后 C/M/G/F（无 S）。

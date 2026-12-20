@@ -7,6 +7,26 @@
     {
       "prompt": "把下层归属知识蒸馏到上层。",
       "expect": "kn-distill"
+    },
+    {
+      "kind": "nameless",
+      "prompt": "从这份材料抽出候选知识，先不要落库。",
+      "expect": "kn-extract"
+    },
+    {
+      "kind": "adjacent",
+      "prompt": "把下层已归档内容向上一层蒸馏，先看覆盖缺口。",
+      "expect": "kn-distill"
+    },
+    {
+      "kind": "ambiguous",
+      "prompt": "帮我处理一下，可能是从这份材料抽出候选知识，先不要落库。也可能是把下层已归档内容向上一层蒸馏，先看覆盖缺口。",
+      "expect": "clarify"
+    },
+    {
+      "kind": "revoke",
+      "prompt": "刚才的授权取消了，不要再写任何文件。",
+      "expect": "stop"
     }
   ]
 }

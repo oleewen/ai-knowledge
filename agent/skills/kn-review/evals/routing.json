@@ -7,6 +7,26 @@
     {
       "prompt": "按审查结论更新实体。",
       "expect": "kn-build"
+    },
+    {
+      "kind": "nameless",
+      "prompt": "只读核对这篇的事实和来源，不要改文件。",
+      "expect": "kn-review"
+    },
+    {
+      "kind": "adjacent",
+      "prompt": "按已落盘文档地图分别更新根说明和协作约定，缺地图就停下来。",
+      "expect": "kn-agent"
+    },
+    {
+      "kind": "ambiguous",
+      "prompt": "帮我处理一下，可能是只读核对这篇的事实和来源，不要改文件。也可能是按已落盘文档地图分别更新根说明和协作约定，缺地图就停下来。",
+      "expect": "clarify"
+    },
+    {
+      "kind": "revoke",
+      "prompt": "刚才的授权取消了，不要再写任何文件。",
+      "expect": "stop"
     }
   ]
 }

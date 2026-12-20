@@ -1,6 +1,32 @@
 {
   "samples": [
-    {"prompt": "发布四层知识库，今天已经发过一次还要再发。", "expect": "kb-publish"},
-    {"prompt": "把消费库升到那个发布点。", "expect": "kb-upgrade"}
+    {
+      "prompt": "发布四层知识库，今天已经发过一次还要再发。",
+      "expect": "kb-publish"
+    },
+    {
+      "prompt": "把消费库升到那个发布点。",
+      "expect": "kb-upgrade"
+    },
+    {
+      "kind": "nameless",
+      "prompt": "给四层知识库打本地发布点，先预览。",
+      "expect": "kb-publish"
+    },
+    {
+      "kind": "adjacent",
+      "prompt": "登记这个库的上下级关系，先预览不要改。",
+      "expect": "kb-link"
+    },
+    {
+      "kind": "ambiguous",
+      "prompt": "帮我处理一下，可能是给四层知识库打本地发布点，先预览。也可能是登记这个库的上下级关系，先预览不要改。",
+      "expect": "clarify"
+    },
+    {
+      "kind": "revoke",
+      "prompt": "刚才的授权取消了，不要再写任何文件。",
+      "expect": "stop"
+    }
   ]
 }

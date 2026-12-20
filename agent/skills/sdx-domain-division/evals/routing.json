@@ -7,6 +7,26 @@
     {
       "prompt": "比较两种履约方案并给出交付包",
       "expect": "sdx-solution"
+    },
+    {
+      "kind": "nameless",
+      "prompt": "根据现有材料整理领域划分，先预览。",
+      "expect": "sdx-domain-division"
+    },
+    {
+      "kind": "adjacent",
+      "prompt": "起草这份方案说明，先预览。",
+      "expect": "sdx-solution"
+    },
+    {
+      "kind": "ambiguous",
+      "prompt": "帮我处理一下，可能是根据现有材料整理领域划分，先预览。也可能是起草这份方案说明，先预览。",
+      "expect": "clarify"
+    },
+    {
+      "kind": "revoke",
+      "prompt": "刚才的授权取消了，不要再写任何文件。",
+      "expect": "stop"
     }
   ]
 }

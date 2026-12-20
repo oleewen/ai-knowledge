@@ -7,6 +7,26 @@
     {
       "prompt": "根据已归档章节构建实体。",
       "expect": "kn-build"
+    },
+    {
+      "kind": "nameless",
+      "prompt": "把已验收章节归档，先预览。",
+      "expect": "kn-archive"
+    },
+    {
+      "kind": "adjacent",
+      "prompt": "按已选归档章节构建实体，先预览。",
+      "expect": "kn-build"
+    },
+    {
+      "kind": "ambiguous",
+      "prompt": "帮我处理一下，可能是把已验收章节归档，先预览。也可能是按已选归档章节构建实体，先预览。",
+      "expect": "clarify"
+    },
+    {
+      "kind": "revoke",
+      "prompt": "刚才的授权取消了，不要再写任何文件。",
+      "expect": "stop"
     }
   ]
 }

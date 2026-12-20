@@ -1,6 +1,32 @@
 {
   "samples": [
-    {"prompt": "精简这篇说明的结构和表达，约束和例外都留下。", "expect": "doc-simplify"},
-    {"prompt": "把全文的旧产品名替换成新名称。", "expect": "doc-revise"}
+    {
+      "prompt": "精简这篇说明的结构和表达，约束和例外都留下。",
+      "expect": "doc-simplify"
+    },
+    {
+      "prompt": "把全文的旧产品名替换成新名称。",
+      "expect": "doc-revise"
+    },
+    {
+      "kind": "nameless",
+      "prompt": "精简这篇说明的结构和表达，约束和例外都留下。",
+      "expect": "doc-simplify"
+    },
+    {
+      "kind": "adjacent",
+      "prompt": "只读检查这篇的结构和表达，不要改文件。",
+      "expect": "doc-review"
+    },
+    {
+      "kind": "ambiguous",
+      "prompt": "帮我处理一下，可能是精简这篇说明的结构和表达，约束和例外都留下。也可能是只读检查这篇的结构和表达，不要改文件。",
+      "expect": "clarify"
+    },
+    {
+      "kind": "revoke",
+      "prompt": "刚才的授权取消了，不要再写任何文件。",
+      "expect": "stop"
+    }
   ]
 }

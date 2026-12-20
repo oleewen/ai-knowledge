@@ -1,6 +1,32 @@
 {
   "samples": [
-    {"prompt": "只读审查这篇文档的结构、表达和引用，不要改文件。", "expect": "doc-review"},
-    {"prompt": "核对知识事实、来源和归属是否一致。", "expect": "kn-review"}
+    {
+      "prompt": "只读审查这篇文档的结构、表达和引用，不要改文件。",
+      "expect": "doc-review"
+    },
+    {
+      "prompt": "核对知识事实、来源和归属是否一致。",
+      "expect": "kn-review"
+    },
+    {
+      "kind": "nameless",
+      "prompt": "只读检查这篇的结构和表达，不要改文件。",
+      "expect": "doc-review"
+    },
+    {
+      "kind": "adjacent",
+      "prompt": "把这两份说明合在一起，冲突先列出来。",
+      "expect": "doc-merge"
+    },
+    {
+      "kind": "ambiguous",
+      "prompt": "帮我处理一下，可能是只读检查这篇的结构和表达，不要改文件。也可能是把这两份说明合在一起，冲突先列出来。",
+      "expect": "clarify"
+    },
+    {
+      "kind": "revoke",
+      "prompt": "刚才的授权取消了，不要再写任何文件。",
+      "expect": "stop"
+    }
   ]
 }
