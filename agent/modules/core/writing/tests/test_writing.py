@@ -300,6 +300,93 @@ class WritingTests(unittest.TestCase):
         self.assertTrue(preview_simplify(must_not_original, must_not_original)["ok"])
         self.assertTrue(preview_simplify(exception_original, exception_original)["ok"])
 
+    def test_simplify_rejects_uncatalogued_modality_inversions(self):
+        from modules.core.writing import WritingError, apply_simplify, preview_simplify
+
+        original = (
+            "# Guide\n\n"
+            "支付必须先授权。\n\n"
+            "支付失败时通知授权人。\n"
+        )
+        must_inversions = (
+            "# Guide\n\n支付先授权未必须。\n\n支付失败时通知授权人。\n",
+            "# Guide\n\n支付先授权没有必须。\n\n支付失败时通知授权人。\n",
+            "# Guide\n\n支付先授权并非是必须的。\n\n支付失败时通知授权人。\n",
+            "# Guide\n\n支付何须先授权。\n\n支付失败时通知授权人。\n",
+            "# Guide\n\n支付先授权不是必须的。\n\n支付失败时通知授权人。\n",
+        )
+        for proposed in must_inversions:
+            with self.subTest(proposed=proposed):
+                preview = preview_simplify(original, proposed)
+                self.assertFalse(preview["ok"])
+                self.assertFalse(
+                    preview_simplify(original, proposed, semantic_authorized=True)["ok"]
+                )
+                with self.assertRaises(WritingError):
+                    apply_simplify(original, proposed, authorized=True)
+        reworded = (
+            "# Guide\n\n"
+            "须先授权后才能支付。\n\n"
+            "支付失败时通知授权人。\n"
+        )
+        self.assertTrue(preview_simplify(original, reworded)["ok"])
+        self.assertEqual(
+            apply_simplify(original, reworded, authorized=True),
+            reworded,
+        )
+
+        exception_original = (
+            "# Guide\n\n"
+            "例外：内部对账可跳过。\n\n"
+            "内部对账需要记录。\n"
+        )
+        exception_inversions = (
+            "# Guide\n\n内部对账可跳过，不例外。\n\n内部对账需要记录。\n",
+            "# Guide\n\n内部对账可跳过，无例外。\n\n内部对账需要记录。\n",
+            "# Guide\n\n内部对账可跳过，没有例外。\n\n内部对账需要记录。\n",
+        )
+        for proposed in exception_inversions:
+            with self.subTest(proposed=proposed):
+                self.assertFalse(preview_simplify(exception_original, proposed)["ok"])
+                self.assertFalse(
+                    preview_simplify(
+                        exception_original, proposed, semantic_authorized=True
+                    )["ok"]
+                )
+                with self.assertRaises(WritingError):
+                    apply_simplify(exception_original, proposed, authorized=True)
+        self.assertTrue(preview_simplify(exception_original, exception_original)["ok"])
+
+        forbid_original = "# Guide\n\n禁止跳过审批。\n"
+        forbid_inversions = (
+            "# Guide\n\n跳过审批未被禁止。\n",
+            "# Guide\n\n跳过审批未禁止。\n",
+            "# Guide\n\n跳过审批没有禁止。\n",
+        )
+        for proposed in forbid_inversions:
+            with self.subTest(proposed=proposed):
+                self.assertFalse(preview_simplify(forbid_original, proposed)["ok"])
+                self.assertFalse(
+                    preview_simplify(
+                        forbid_original, proposed, semantic_authorized=True
+                    )["ok"]
+                )
+                with self.assertRaises(WritingError):
+                    apply_simplify(forbid_original, proposed, authorized=True)
+        self.assertTrue(preview_simplify(forbid_original, forbid_original)["ok"])
+
+        must_not_original = "# Guide\n\n不得跳过授权。\n"
+        must_not_inverted = "# Guide\n\n跳过授权未不得。\n"
+        self.assertFalse(preview_simplify(must_not_original, must_not_inverted)["ok"])
+        self.assertFalse(
+            preview_simplify(
+                must_not_original, must_not_inverted, semantic_authorized=True
+            )["ok"]
+        )
+        with self.assertRaises(WritingError):
+            apply_simplify(must_not_original, must_not_inverted, authorized=True)
+        self.assertTrue(preview_simplify(must_not_original, must_not_original)["ok"])
+
     def test_review_marks_unchecked_dimensions_unverified(self):
         from modules.core.writing import review_expression
 

@@ -75,7 +75,7 @@ _MUST_NEGATED = (
     "无须", "无需", "不必", "不须", "不需要", "不用",
 )
 _MUST_POSITIVE = ("必须", "应当", "应该", "需要", "才能")
-_MUST_MODAL_XU = re.compile(r"(?<![必不])须(?!知|臾)")
+_MUST_MODAL_XU = re.compile(r"(?<![必不何未无])须(?!知|臾)")
 _PROHIBIT_NEGATED = (
     "不是禁止", "并非禁止", "非禁止", "不禁止",
     "不是不得", "并非不得",
@@ -86,6 +86,11 @@ _EXCEPTION_NEGATED = ("不是例外", "并非例外", "非例外")
 _EXCEPTION_POSITIVE = ("例外", "除外")
 _PERMIT_POSITIVE = ("可以", "即可")
 _PERMIT_KE = re.compile(r"(?<!不)可")
+_CANCEL_BEFORE = re.compile(
+    r"(?:并非是|不是|并非|没有|未被|并未|尚未|绝非|"
+    r"无须|无需|不必|不须|不用|不需要|"
+    r"[不未非无没何勿莫别])$"
+)
 
 
 def _content_chunks(sentence: str) -> tuple[str, ...]:
@@ -115,16 +120,37 @@ def _has_any(text: str, tokens: tuple[str, ...]) -> bool:
     return any(token in text for token in tokens)
 
 
+def _cancelled_at(text: str, index: int) -> bool:
+    return _CANCEL_BEFORE.search(text[:index]) is not None
+
+
+def _has_uncancelled(text: str, tokens: tuple[str, ...]) -> bool:
+    for token in tokens:
+        start = 0
+        while True:
+            found = text.find(token, start)
+            if found < 0:
+                break
+            if not _cancelled_at(text, found):
+                return True
+            start = found + max(len(token), 1)
+    return False
+
+
 def _must_negated(text: str) -> bool:
     return _has_any(text, _MUST_NEGATED)
 
 
 def _must_positive(text: str) -> bool:
-    if _must_negated(text):
+    has_positive = _has_uncancelled(text, _MUST_POSITIVE)
+    if not has_positive:
+        has_positive = any(
+            not _cancelled_at(text, match.start())
+            for match in _MUST_MODAL_XU.finditer(text)
+        )
+    if _must_negated(text) and not has_positive:
         return False
-    if _has_any(text, _MUST_POSITIVE):
-        return True
-    return _MUST_MODAL_XU.search(text) is not None
+    return has_positive
 
 
 def _prohibit_negated(text: str) -> bool:
@@ -132,9 +158,10 @@ def _prohibit_negated(text: str) -> bool:
 
 
 def _prohibit_positive(text: str) -> bool:
-    if _prohibit_negated(text):
+    has_positive = _has_uncancelled(text, _PROHIBIT_POSITIVE)
+    if _prohibit_negated(text) and not has_positive:
         return False
-    return _has_any(text, _PROHIBIT_POSITIVE)
+    return has_positive
 
 
 def _permit_positive(text: str) -> bool:
@@ -146,9 +173,10 @@ def _permit_positive(text: str) -> bool:
 
 
 def _exception_positive(text: str) -> bool:
-    if _has_any(text, _EXCEPTION_NEGATED):
+    has_positive = _has_uncancelled(text, _EXCEPTION_POSITIVE)
+    if _has_any(text, _EXCEPTION_NEGATED) and not has_positive:
         return False
-    return _has_any(text, _EXCEPTION_POSITIVE)
+    return has_positive
 
 
 def _marker_kept(marker: str, sentence: str, unit: str) -> bool:

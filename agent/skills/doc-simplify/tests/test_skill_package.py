@@ -269,6 +269,104 @@ class DocSimplifyPackageTests(unittest.TestCase):
                     self.assertNotEqual(authorized.returncode, 0)
                     self.assertEqual(target.read_text(encoding="utf-8"), original)
 
+    def test_uncatalogued_modality_inversions_are_rejected(self):
+        cases = (
+            (
+                "# Guide\n\n支付必须先授权。\n\n支付失败时通知授权人。\n",
+                "# Guide\n\n支付先授权未必须。\n\n支付失败时通知授权人。\n",
+            ),
+            (
+                "# Guide\n\n支付必须先授权。\n\n支付失败时通知授权人。\n",
+                "# Guide\n\n支付先授权没有必须。\n\n支付失败时通知授权人。\n",
+            ),
+            (
+                "# Guide\n\n支付必须先授权。\n\n支付失败时通知授权人。\n",
+                "# Guide\n\n支付先授权并非是必须的。\n\n支付失败时通知授权人。\n",
+            ),
+            (
+                "# Guide\n\n支付必须先授权。\n\n支付失败时通知授权人。\n",
+                "# Guide\n\n支付何须先授权。\n\n支付失败时通知授权人。\n",
+            ),
+            (
+                "# Guide\n\n支付必须先授权。\n\n支付失败时通知授权人。\n",
+                "# Guide\n\n支付先授权不是必须的。\n\n支付失败时通知授权人。\n",
+            ),
+            (
+                "# Guide\n\n例外：内部对账可跳过。\n\n内部对账需要记录。\n",
+                "# Guide\n\n内部对账可跳过，不例外。\n\n内部对账需要记录。\n",
+            ),
+            (
+                "# Guide\n\n例外：内部对账可跳过。\n\n内部对账需要记录。\n",
+                "# Guide\n\n内部对账可跳过，无例外。\n\n内部对账需要记录。\n",
+            ),
+            (
+                "# Guide\n\n例外：内部对账可跳过。\n\n内部对账需要记录。\n",
+                "# Guide\n\n内部对账可跳过，没有例外。\n\n内部对账需要记录。\n",
+            ),
+            (
+                "# Guide\n\n禁止跳过审批。\n",
+                "# Guide\n\n跳过审批未被禁止。\n",
+            ),
+            (
+                "# Guide\n\n禁止跳过审批。\n",
+                "# Guide\n\n跳过审批未禁止。\n",
+            ),
+            (
+                "# Guide\n\n禁止跳过审批。\n",
+                "# Guide\n\n跳过审批没有禁止。\n",
+            ),
+            (
+                "# Guide\n\n不得跳过授权。\n",
+                "# Guide\n\n跳过授权未不得。\n",
+            ),
+        )
+        for original, proposed_text in cases:
+            with self.subTest(proposed=proposed_text):
+                with tempfile.TemporaryDirectory(prefix="doc-simplify-uncatalogued-") as tmp:
+                    root = Path(tmp)
+                    target = root / "guide.md"
+                    proposed = root / "proposed.md"
+                    target.write_text(original, encoding="utf-8")
+                    proposed.write_text(proposed_text, encoding="utf-8")
+                    preview = subprocess.run(
+                        [sys.executable, "-B", str(SCRIPT), "preview",
+                         "--target", str(target), "--proposed", str(proposed)],
+                        check=False, capture_output=True, text=True,
+                    )
+                    self.assertNotEqual(preview.returncode, 0)
+                    self.assertEqual(target.read_text(encoding="utf-8"), original)
+                    preview_payload = json.loads(preview.stdout or "{}")
+                    applied = subprocess.run(
+                        [sys.executable, "-B", str(SCRIPT), "apply",
+                         "--target", str(target), "--proposed", str(proposed),
+                         "--authorized", "--approve", preview_payload.get("approval", "missing")],
+                        check=False, capture_output=True, text=True,
+                    )
+                    self.assertNotEqual(applied.returncode, 0)
+                    self.assertEqual(target.read_text(encoding="utf-8"), original)
+
+        with tempfile.TemporaryDirectory(prefix="doc-simplify-reword-") as tmp:
+            root = Path(tmp)
+            target = root / "guide.md"
+            proposed = root / "proposed.md"
+            original = "# Guide\n\n支付必须先授权。\n\n支付失败时通知授权人。\n"
+            reworded = "# Guide\n\n须先授权后才能支付。\n\n支付失败时通知授权人。\n"
+            target.write_text(original, encoding="utf-8")
+            proposed.write_text(reworded, encoding="utf-8")
+            preview = json.loads(subprocess.run(
+                [sys.executable, "-B", str(SCRIPT), "preview",
+                 "--target", str(target), "--proposed", str(proposed)],
+                check=True, capture_output=True, text=True,
+            ).stdout)
+            applied = subprocess.run(
+                [sys.executable, "-B", str(SCRIPT), "apply",
+                 "--target", str(target), "--proposed", str(proposed),
+                 "--authorized", "--approve", preview["approval"]],
+                check=False, capture_output=True, text=True,
+            )
+            self.assertEqual(applied.returncode, 0, applied.stderr)
+            self.assertEqual(target.read_text(encoding="utf-8"), reworded)
+
     def test_apply_rejects_changed_target_baseline(self):
         with tempfile.TemporaryDirectory(prefix="doc-simplify-baseline-") as tmp:
             root = Path(tmp)
