@@ -1,0 +1,5 @@
+suites:
+  - id: sdx-domains-validate
+    runner: unittest
+    path: .
+    tags: [full]

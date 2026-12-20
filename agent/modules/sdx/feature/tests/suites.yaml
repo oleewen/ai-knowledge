@@ -1,0 +1,5 @@
+suites:
+  - id: sdx-feature-validate
+    runner: unittest
+    path: .
+    tags: [full]

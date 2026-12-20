@@ -1,0 +1,9 @@
+suites:
+  - id: sdx-design-validate
+    runner: bash
+    path: test_validate_dsd.sh
+    tags: [full]
+  - id: sdx-design-python
+    runner: unittest
+    path: .
+    tags: [explicit]
