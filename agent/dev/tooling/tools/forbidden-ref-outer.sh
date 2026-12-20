@@ -10,12 +10,14 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 _source_lib() {
   local name="$1" d="$SCRIPT_DIR"
   if [[ -f "$SCRIPT_DIR/../lib/$name" ]]; then
+    scanner_lib="$SCRIPT_DIR/../lib"
     # shellcheck disable=SC1090
     source "$SCRIPT_DIR/../lib/$name"
     return 0
   fi
   while [[ "$d" != "/" ]]; do
     if [[ -f "$d/modules/core/foundation/scripts/lib/$name" ]]; then
+      scanner_lib="$d/modules/core/foundation/scripts/lib"
       # shellcheck disable=SC1090
       source "$d/modules/core/foundation/scripts/lib/$name"
       return 0
@@ -33,4 +35,12 @@ repo_abs="$(docsconfig_repo_abs)"
 
 # 配置校验沿用共享入口；扫描独立于 Git 忽略规则。
 _py="$(resolve_python3)" || exit 1
-exec "$_py" "$SCRIPT_DIR/forbidden_file_refs.py" "$repo_abs"
+entry="$scanner_lib/forbidden_file_refs.py"
+if [[ "${AGENT_LEGACY_TOOL_ENTRY:-0}" == 1 ]]; then
+  entry="$SCRIPT_DIR/forbidden_file_refs.py"
+fi
+if [[ ! -f "$entry" ]]; then
+  printf '[ERROR] missing required export: %s\n' "$entry" >&2
+  exit 2
+fi
+exec "$_py" "$entry" "$repo_abs"
