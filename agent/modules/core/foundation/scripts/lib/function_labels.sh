@@ -2,14 +2,8 @@
 # Dynamic FUNCTION ownership labels derived from registered APP/MS entities.
 
 function_labels_tool() {
-  local agent_home="${1:?agent home is required}" tools
-  # shellcheck source=runtime-paths.sh
-  source "${BASH_SOURCE[0]%/*}/runtime-paths.sh"
-  tools="$(agent_tools_dir "$agent_home")" || {
-    printf '%s/scripts/tools/function_labels.py' "$agent_home"
-    return 0
-  }
-  printf '%s/function_labels.py' "$tools"
+  local agent_home="${1:?agent home is required}"
+  printf '%s/modules/sdx/architecture/labels.py' "$agent_home"
 }
 
 function_labels_write() {
@@ -21,5 +15,5 @@ function_labels_write() {
     return 2
   }
   KNOWLEDGE_VALIDATION_BASH="${KNOWLEDGE_VALIDATION_BASH:-${BASH:-bash}}" \
-    python3 -B "$tool" --docs-dir "$docs_dir" >"$output"
+    PYTHONPATH="$agent_home" python3 -B "$tool" --docs-dir "$docs_dir" >"$output"
 }

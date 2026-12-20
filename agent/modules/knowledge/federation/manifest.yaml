@@ -8,6 +8,9 @@ dependencies:
   knowledge/instance/identity: ">=2026.12.19.1,<2027.01.01.1"
   knowledge/instance/document: ">=2026.12.19.1,<2027.01.01.1"
 exports:
+  link: docs-link.sh
+  rewrite_http: rewrite_http.py
+  write: federation-write.py
   operations: operations/__init__.py
   manifest: manifest/__init__.py
   links: links.py
@@ -34,6 +37,11 @@ distribution:
     - plan_legacy.py
     - plan_validation.py
     - cli.py
+    - docs-link.sh
+    - link-config.sh
+    - link-maintenance.sh
+    - rewrite_http.py
+    - federation-write.py
     - slots.py
     - check.py
     - recovery.py
