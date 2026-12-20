@@ -2,11 +2,16 @@
 from __future__ import annotations
 
 from hashlib import sha256
+import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from modules.sdx.shared import review_delivery
+_AGENT = Path(__file__).resolve().parents[4]
+if str(_AGENT) not in sys.path:
+    sys.path.insert(0, str(_AGENT))
+
+from modules.sdx.shared import review_delivery  # noqa: E402
 
 
 class ReviewApiTests(unittest.TestCase):

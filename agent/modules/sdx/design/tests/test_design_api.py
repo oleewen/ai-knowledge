@@ -3,12 +3,17 @@ from __future__ import annotations
 
 from hashlib import sha256
 import json
+import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from modules.sdx.architecture.handoff import allocation_digest, read_artifact
-from modules.sdx.design import DesignError, consume_specs, validate
+_AGENT = Path(__file__).resolve().parents[4]
+if str(_AGENT) not in sys.path:
+    sys.path.insert(0, str(_AGENT))
+
+from modules.sdx.architecture.handoff import allocation_digest, read_artifact  # noqa: E402
+from modules.sdx.design import DesignError, consume_specs, validate  # noqa: E402
 
 
 ALLOCATION = (

@@ -1,7 +1,13 @@
 from hashlib import sha256
+import sys
+from pathlib import Path
 import unittest
 
-from modules.sdx import shared
+_AGENT = Path(__file__).resolve().parents[4]
+if str(_AGENT) not in sys.path:
+    sys.path.insert(0, str(_AGENT))
+
+from modules.sdx import shared  # noqa: E402
 
 
 class SharedContractTest(unittest.TestCase):

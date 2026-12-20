@@ -1,10 +1,15 @@
 from hashlib import sha256
 import json
+import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from modules.sdx.architecture.handoff import allocation_digest, read_artifact, verify_handoff
+_AGENT = Path(__file__).resolve().parents[4]
+if str(_AGENT) not in sys.path:
+    sys.path.insert(0, str(_AGENT))
+
+from modules.sdx.architecture.handoff import allocation_digest, read_artifact, verify_handoff  # noqa: E402
 
 
 class HandoffTest(unittest.TestCase):
