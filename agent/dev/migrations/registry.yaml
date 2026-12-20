@@ -1,0 +1,17 @@
+# 仓库级一次性迁移登记（唯一真源）。
+# 状态取值：planned（计划中）、executable（可执行）、completed（已完成）、archived（历史归档）、disabled（已停用）。
+# 全部条目默认停用：不在产品正常运行路径启用，仅在显式授权时执行。
+version: 1
+migrations:
+  - id: skill-cutover
+    title: 技能入口切换与恢复演练
+    status: disabled
+    scope: agent/skills 入口切换（26 旧名 → 34 新名）
+    entry: agent/dev/migrations/skill-cutover
+    evidence: .sdd/feature-migrate-release/evidence/02
+  - id: ontology-v1
+    title: Ontology v1 迁移夹具
+    status: archived
+    scope: 只读历史夹具，仅供显式迁移参考
+    entry: agent/dev/migrations/ontology-v1
+    evidence: ""
