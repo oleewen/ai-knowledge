@@ -76,9 +76,89 @@ append_hidden_development_items() {
   done
 }
 
+# 一次进程读完安装范围内的清单，避免按包反复拉起 Python。
+declare -A AGENT_INSTALL_INCLUDE_STATUS=()
+declare -A AGENT_INSTALL_INCLUDE_LIST=()
+AGENT_INSTALL_MANIFEST_CACHE_READY=0
+
+agent_install_manifest_key() {
+  local manifest="$1" dir
+  dir="$(cd "$(dirname "$manifest")" && pwd -P)"
+  printf '%s\n' "$dir/$(basename "$manifest")"
+}
+
+agent_install_load_manifest_cache() {
+  (( AGENT_INSTALL_MANIFEST_CACHE_READY == 0 )) || return 0
+  local python catalog raw line key status includes
+  python="$(agent_install_venv_python)"
+  catalog="${CFG[repo_root]:-}"
+  if ! raw="$("$python" -B - "$catalog" "${FROM_PATHS[@]+"${FROM_PATHS[@]}"}" <<'PY'
+import os
+import sys
+from pathlib import Path
+
+try:
+    import yaml
+except ImportError:
+    raise SystemExit(3)
+
+roots = []
+catalog = sys.argv[1]
+if catalog:
+    base = Path(catalog)
+    agent = base / "agent"
+    roots.append(agent if agent.is_dir() else base)
+for extra in sys.argv[2:]:
+    if extra:
+        roots.append(Path(extra))
+
+seen = set()
+for root in roots:
+    if not root.exists():
+        continue
+    manifests = [root] if root.name == "manifest.yaml" else list(root.rglob("manifest.yaml"))
+    for manifest in manifests:
+        if not manifest.is_file():
+            continue
+        key = str(manifest.resolve())
+        if key in seen:
+            continue
+        seen.add(key)
+        data = yaml.safe_load(manifest.read_text(encoding="utf-8")) or {}
+        distribution = data.get("distribution") if isinstance(data, dict) else None
+        if isinstance(distribution, dict) and "include" in distribution:
+            include = distribution.get("include") or []
+            items = []
+            if isinstance(include, list):
+                for item in include:
+                    text = str(item).strip().lstrip("/")
+                    if text:
+                        items.append(text)
+            print(f"{key}\t0\t{os.pathsep.join(items)}")
+        else:
+            print(f"{key}\t2\t")
+PY
+)"; then
+    AGENT_INSTALL_MANIFEST_CACHE_READY=1
+    return 0
+  fi
+  while IFS=$'\t' read -r key status includes; do
+    [[ -n "$key" ]] || continue
+    AGENT_INSTALL_INCLUDE_STATUS["$key"]="$status"
+    AGENT_INSTALL_INCLUDE_LIST["$key"]="$includes"
+  done <<<"$raw"
+  AGENT_INSTALL_MANIFEST_CACHE_READY=1
+}
+
 # 清单声明了 distribution.include 时只复制这些路径；没有该字段则沿用整树排除规则。
 agent_install_manifest_include_status() {
-  local manifest="$1" python
+  local manifest="$1" python key status
+  agent_install_load_manifest_cache || true
+  key="$(agent_install_manifest_key "$manifest")"
+  if [[ -n "${AGENT_INSTALL_INCLUDE_STATUS[$key]+x}" ]]; then
+    status="${AGENT_INSTALL_INCLUDE_STATUS[$key]}"
+    return "$status"
+  fi
   python="$(agent_install_venv_python)"
   "$python" -B - "$manifest" <<'PY'
 import sys
@@ -150,13 +230,21 @@ agent_install_prune_unselected() {
 }
 
 agent_install_sync_included_tree() {
-  local src="$1" dst="$2" python rel file
+  local src="$1" dst="$2" python rel file key cached
   local -a includes=()
   local -A selected=()
-  python="$(agent_install_venv_python)"
-  while IFS= read -r rel; do
-    [[ -n "$rel" ]] && includes+=("$rel")
-  done < <("$python" -B - "$src/manifest.yaml" <<'PY'
+  agent_install_load_manifest_cache || true
+  key="$(agent_install_manifest_key "$src/manifest.yaml")"
+  cached="${AGENT_INSTALL_INCLUDE_LIST[$key]-}"
+  if [[ -n "${AGENT_INSTALL_INCLUDE_STATUS[$key]+x}" ]]; then
+    if [[ -n "$cached" ]]; then
+      IFS=':' read -r -a includes <<<"$cached"
+    fi
+  else
+    python="$(agent_install_venv_python)"
+    while IFS= read -r rel; do
+      [[ -n "$rel" ]] && includes+=("$rel")
+    done < <("$python" -B - "$src/manifest.yaml" <<'PY'
 import sys
 from pathlib import Path
 import yaml
@@ -168,6 +256,7 @@ for item in include:
         print(text)
 PY
 )
+  fi
   ensure_dir "$dst"
   for rel in "${includes[@]}"; do
     rel="${rel#./}"
@@ -1291,6 +1380,7 @@ agent_install_main() {
   DRY_RUN="${CFG[dry_run]}"
   IO_DRY_RUN="${CFG[dry_run]}"
   agent_install_prepare
+  agent_install_load_manifest_cache || true
   AGENT_INSTALL_TARGET="${CFG[target_abs]}" agent_install_package_preflight
   if [[ -z "${INSTALL_PLAN_JSON:-}" ]]; then
     agent_install_resolve_requested_packages
