@@ -221,6 +221,33 @@ class Cutover11Tests(unittest.TestCase):
         self._assert_lock_matches_packages(target, {"alpha/payload.txt": b"alpha-old\n", "beta/payload.txt": b"beta-old\n"})
         self.assert_designs_unchanged(target)
 
+    def test_failed_switch_preserves_external_edit_and_restores_other_package(self):
+        target, _, _ = self._plant_switch_target()
+        plan = self._plant_switch_plan()
+        tools = self.root / "bin"
+        tools.mkdir()
+        copier = tools / "cp"
+        copier.write_text("""#!/bin/sh
+/bin/cp "$@" || exit 1
+if [ "$2" = "$TARGET/beta/payload.txt" ] && grep -q beta-new "$2"; then
+    echo external > "$TARGET/alpha/payload.txt"
+fi
+""")
+        copier.chmod(0o755)
+        entry = SRC.parent / "upgrade/cli/lib/apply.sh"
+        result = self._bash('source "$1"; apply_package_switch "$2" "$3"',
+                            entry, target, plan, env={
+                                "PATH": f"{tools}:{os.environ['PATH']}",
+                                "TARGET": str(target), "DOCS_UPGRADE_INJECT": "lock",
+                                "TMPDIR": str(self.root),
+                            })
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual((target / "alpha/payload.txt").read_text(), "external\n")
+        self.assertEqual((target / "beta/payload.txt").read_text(), "beta-old\n")
+        self.assertIn("冲突", result.stderr)
+        self.assertIn("alpha/payload.txt", result.stderr)
+        self.assertNotIn("已恢复", result.stderr)
+
     def test_lock_inject_restores_files_and_lock_digest(self):
         target, before, _mtimes = self._plant_switch_target()
         plan = self._plant_switch_plan()
@@ -311,7 +338,7 @@ class Cutover11Tests(unittest.TestCase):
     def test_package_plan_without_module_keeps_shell_path(self):
         skill_lib = self.root / "agents" / "dev" / "tooling" / "upgrade-cli" / "lib"
         skill_lib.mkdir(parents=True)
-        shutil.copyfile(SOURCE_SH, skill_lib / "source.sh")
+        shutil.copyfile(SRC.parent / "upgrade/cli/lib/source.sh", skill_lib / "source.sh")
         kb = self.root / "kb"
         self.plant_designs(kb)
         before = _snapshot(kb)
@@ -403,6 +430,26 @@ class Cutover11Tests(unittest.TestCase):
         self.assertEqual((target / "manifest.lock").read_bytes(), b"original-lock\n")
         self.assertFalse(created.exists())
 
+    def test_isolated_compat_diagnostic_matches_legacy(self):
+        agent = self.root / "agent"
+        shutil.copytree(REPO / "agent/modules", agent / "modules",
+                        ignore=shutil.ignore_patterns("tests", "dev", "__pycache__"))
+        tools = REPO / "agent/dev/tooling/tools"
+        validation = agent / "modules/knowledge/instance/cli/scripts/knowledge_validation"
+        if not validation.exists():
+            shutil.copytree(tools / "knowledge_validation", validation)
+        doc = self.root / "project/docs"
+        doc.mkdir(parents=True)
+        def diagnostic(entry):
+            return subprocess.run([sys.executable, "-B", str(entry), "--doc", str(doc),
+                                   "--diagnostic"], capture_output=True, text=True, cwd=doc)
+        result = diagnostic(agent / "modules/platform/distribution/upgrade/upgrade-compat.py")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(json.loads(result.stdout)["can_advance_version"])
+        legacy = diagnostic(tools / "upgrade-compat.py")
+        self.assertEqual(legacy.returncode, 0, legacy.stderr)
+        self.assertEqual(json.loads(legacy.stdout)["status"], json.loads(result.stdout)["status"])
+
     def test_package_plan_entry_stops_before_scan_and_apply(self):
         manifests = self._write_catalog()
         beta_digest = _sha((manifests / "beta" / "manifest.yaml").read_bytes())
@@ -444,6 +491,15 @@ class Cutover11Tests(unittest.TestCase):
         before = _snapshot(docs)
         result = self._run_upgrade(project, meta, installed_file, requested_file)
         self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+        isolated = self.root / "isolated"
+        shutil.copytree(REPO / "agent/modules", isolated / "modules",
+                        ignore=shutil.ignore_patterns("tests", "dev", "__pycache__"))
+        # 安装只带领域包，不带旧版发行兼容加载器。
+        (isolated / "modules/platform/distribution/src").rename(self.root / "legacy-src")
+        entry = isolated / "modules/platform/distribution/upgrade/cli/docs-upgrade.sh"
+        preview = self._run_upgrade(project, meta, installed_file, requested_file, entry)
+        self.assertEqual(preview.returncode, 0, preview.stderr)
+        self.assertEqual(preview.stdout, result.stdout)
         plan = json.loads(result.stdout)
         self.assertEqual(plan["publish_marker"], PUBLISH_MARKER)
         self.assertNotIn("元库缺少模板目录", result.stderr)
@@ -451,6 +507,29 @@ class Cutover11Tests(unittest.TestCase):
         self.assertNotIn("结构源", result.stderr)
         self.assertEqual(_snapshot(docs), before)
         self.assertFalse((project / ".docs-init").exists())
+
+        switch = self.root / "switch"
+        switch.mkdir()
+        (switch / "files").mkdir()
+        updated = dict(installed, packages=dict(installed["packages"]))
+        for change in plan["changes"]:
+            updated["packages"][change["name"]] = change
+        payload = json.dumps(updated).encode()
+        (switch / "files" / installed_file.name).write_bytes(payload)
+        (switch / "order").write_text(f"{installed_file.name}\t{_sha(payload)}\n")
+        (switch / "manifest.lock").write_text(json.dumps(plan))
+        applied = self._bash('source "$1"; apply_package_switch "$2" "$3"',
+                             entry.parent / "lib/apply.sh", self.root, switch)
+        self.assertEqual(applied.returncode, 0, applied.stderr)
+        after = self._run_upgrade(project, meta, installed_file, requested_file, entry)
+        self.assertEqual(after.returncode, 0, after.stderr)
+        self.assertEqual(json.loads(after.stdout)["changes"], [])
+        self.assertEqual(_snapshot(docs), before)
+
+        (entry.parents[1] / "__init__.py").rename(self.root / "hidden-api")
+        missing = self._run_upgrade(project, meta, installed_file, requested_file, entry)
+        self.assertNotEqual(missing.returncode, 0)
+        self.assertIn("missing required export", missing.stderr)
 
     def _write_catalog(self) -> Path:
         manifests = self.root / "catalog"
@@ -554,6 +633,7 @@ class Cutover11Tests(unittest.TestCase):
         meta: Path,
         installed_file: Path,
         requested_file: Path,
+        entry: Path = UPGRADE_SH,
     ) -> subprocess.CompletedProcess[str]:
         env = os.environ.copy()
         env.update(
@@ -565,7 +645,7 @@ class Cutover11Tests(unittest.TestCase):
             }
         )
         return subprocess.run(
-            [self.bash, str(UPGRADE_SH), "--apply-scaffold", "--batch", "root", "--meta-path", str(meta)],
+            [self.bash, str(entry), "--apply-scaffold", "--batch", "root", "--meta-path", str(meta)],
             cwd=project,
             capture_output=True,
             text=True,
