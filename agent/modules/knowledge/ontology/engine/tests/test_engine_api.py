@@ -42,6 +42,18 @@ class EngineApiTests(unittest.TestCase):
         )
         self.assertEqual(set(result.files), {"vocabulary.ttl", "shapes.ttl", "profile.schema.json", "capabilities.json"})
 
+    def test_generated_artifacts_match_current_schema_and_generator(self):
+        repo = _HERE.parents[6]
+        generated = repo / "agent/modules/knowledge/ontology/model/generated"
+        with tempfile.TemporaryDirectory(prefix="engine-schema-digest-") as tmp:
+            result = schema.generate_artifacts(schema.DEFAULT_SCHEMA_PATH, Path(tmp))
+            for name in ("vocabulary.ttl", "shapes.ttl", "profile.schema.json", "capabilities.json"):
+                with self.subTest(artifact=name):
+                    committed = generated / name
+                    self.assertTrue(committed.is_file(), committed)
+                    self.assertEqual(result.files[name].read_bytes(), committed.read_bytes())
+            self.assertEqual(result.source_hash, "c230932cd1346646012439ce1d5fbe0af336e665f836ceb4ec32a39c32d69cb3")
+
     def test_profile_parses_nested_v2_without_dev_tools(self):
         profile = engine_profile.parse_ontology_profile({
             "ontology": {
