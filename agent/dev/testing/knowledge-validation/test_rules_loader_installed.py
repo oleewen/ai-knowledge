@@ -9,8 +9,8 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[4]
-SOURCE = ROOT / "agent/dev/tooling/tools/knowledge_validation/rules_loader.py"
-SHIM = ROOT / "agent/dev/tooling/tools/knowledge_validation/model_loader.py"
+SOURCE = ROOT / "agent/modules/knowledge/instance/cli/scripts/knowledge_validation/rules_loader.py"
+SHIM = ROOT / "agent/modules/knowledge/instance/cli/scripts/knowledge_validation/model_loader.py"
 SCHEMA_PATH = "agent/modules/knowledge/ontology/model/schemas/schema.json"
 
 

@@ -4,12 +4,21 @@ name: knowledge/instance/cli
 version: "2026.12.19.1"
 contract_version: "1.0"
 dependencies:
+  knowledge/federation: ">=2026.12.19.1,<2027.01.01.1"
+  core/foundation/scripts/lib: ">=2026.12.19.1,<2027.01.01.1"
+  platform/validation/engine: ">=2026.12.19.1,<2027.01.01.1"
   knowledge/ontology/model: ">=2026.12.19.1,<2027.01.01.1"
   knowledge/instance/identity: ">=2026.12.19.1,<2027.01.01.1"
   knowledge/instance/document: ">=2026.12.19.1,<2027.01.01.1"
   knowledge/instance/exchange: ">=2026.12.19.1,<2027.01.01.1"
 exports:
+  upgrade: scripts/knowledge_validation/upgrade.py
+  evidence: scripts/knowledge-evidence.py
+  ontology_profile: scripts/knowledge_validation/ontology_profile.py
+  evidence_reader: scripts/knowledge_validation/evidence.py
+  validate: scripts/validate-knowledge.sh
+  validate_python: scripts/validate_knowledge.py
   command: __init__.py
 distribution:
-  include: [manifest.yaml, __init__.py]
+  include: [manifest.yaml, __init__.py, scripts/]
   dev: [tests]
