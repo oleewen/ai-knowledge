@@ -3,6 +3,14 @@
 > **定位**：兼容评估、迁移路径、检查点与恢复；覆盖 Agent、知识库、第三方技能三类 Profile。`model/ assessment/ comparison/ compatibility/ impact/ paths/ migrations/ planning/ execution/ recovery/ profiles/{agent,knowledge,external-skills}/ interfaces/ tests/`。
 > **边界**：复用 Resolution 分析消费者、Installation 事务；领域提供迁移与兼容判断；外部委托失败停写并保留现场，不自动重试、换源或回滚。
 
+## 升级工具公开入口
+
+发行升级维护者负责 [工具导出](manifest.yaml)。知识库使用者可在目标工程执行 [docs_upgrade](cli/docs-upgrade.sh) 的 `--dry-run`，或用 [upgrade_compat](upgrade-compat.py) 的 `--doc PATH` 读取兼容结论。诊断模式退出 0 仍须核对 `can_advance_version`。缺少校验导出时退出 2。
+
+包切换调用方加载 [package_switch](cli/lib/apply.sh) 后执行 `apply_package_switch TARGET PLAN`。失败返回非零。若写后摘要变化，保留外部内容，在标准错误列出冲突和备份目录，人工核对后再重试。
+
+旧升级命令与发布检查脚本可切回原路径，转发到同一份实现。兼容期至 2.0 评审，退役前核对调用日志。回退版本时同时恢复匹配的领域包与转发器。
+
 ## 文件级目标目录树
 
 ```text
