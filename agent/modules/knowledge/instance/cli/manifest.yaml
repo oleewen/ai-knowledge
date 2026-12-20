@@ -12,6 +12,7 @@ dependencies:
   knowledge/instance/document: ">=2026.12.19.1,<2027.01.01.1"
   knowledge/instance/exchange: ">=2026.12.19.1,<2027.01.01.1"
 exports:
+  python_root: scripts
   upgrade: scripts/knowledge_validation/upgrade.py
   evidence: scripts/knowledge-evidence.py
   ontology_profile: scripts/knowledge_validation/ontology_profile.py
