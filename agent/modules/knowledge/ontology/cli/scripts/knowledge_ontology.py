@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unified docs-ontology command entrypoint, including local SPARQL SP2."""
+"""Unified docs-ontology command entrypoint, including bounded local SPARQL."""
 from __future__ import annotations
 
 import sys

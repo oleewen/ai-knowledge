@@ -14,7 +14,7 @@ agent/modules/knowledge/ontology/query/
 ├── search/          # 全文检索过滤、排序与覆盖范围
 ├── stats/           # 统计与覆盖指标
 ├── provenance/      # 溯源查询
-├── sparql/          # 本地只读 SPARQL（SP2 能力集）
+├── sparql/          # 本地只读 SPARQL（声明式能力集，有界求值）
 ├── result/          # 结果契约、分页与错误语义
 └── tests/           # 查询语义、覆盖不足、只读性与兼容
 ```
@@ -23,7 +23,7 @@ agent/modules/knowledge/ontology/query/
 
 - 输入：模型/存储公开句柄、实体或关系查询、检索词、统计范围、只读 SPARQL。
 - 输出：结构化结果、覆盖范围与未解析/不可读目标、来源/审计信息；明确标注结果覆盖不足，不得宣称全量。
-- 版本：查询接口/结果 Schema 版本独立于包版本与存储格式版本；SPARQL 能力范围显式声明（当前仅只读 SP2 子集，不宣称完整 SPARQL 1.1）。
+- 版本：查询接口/结果 Schema 版本独立于包版本与存储格式版本；SPARQL 能力范围显式声明。当前支持 BGP、SELECT/ASK/CONSTRUCT、GRAPH、ORDER/LIMIT/OFFSET、FILTER、OPTIONAL、UNION、MINUS、BIND、VALUES、DISTINCT/REDUCED、聚合、属性路径、ORDER 表达式与 FROM/FROM NAMED；SERVICE、UPDATE、Graph Store Protocol 与子查询（SUBQUERY）仍拒绝，不宣称完整 SPARQL 1.1。
 
 ## 依赖与独立升级验收
 

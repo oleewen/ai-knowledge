@@ -1,4 +1,4 @@
-"""Unified docs-ontology CLI: build, validate, query and SPARQL SP2."""
+"""Unified docs-ontology CLI: build, validate, query and bounded SPARQL."""
 from __future__ import annotations
 
 import argparse
@@ -210,8 +210,8 @@ def build_parser() -> argparse.ArgumentParser:
     path_parser.add_argument("target", help="终点身份")
     path_parser.add_argument("--depth", "--max-depth", dest="max_depth", type=_depth, default=3, help="最大跳数 1–3（默认 3）")
     sub.add_parser("stats", parents=[common], help="SQLite 文档、章节、实体与分图边计数")
-    sparql_parser = sub.add_parser("sparql", parents=[common], help="严格 SPARQL SP2 只读查询")
-    sparql_parser.add_argument("--query", required=True, help="SPARQL SP2 查询文本")
+    sparql_parser = sub.add_parser("sparql", parents=[common], help="有界、只读 SPARQL 查询")
+    sparql_parser.add_argument("--query", required=True, help="SPARQL 查询文本")
     return parser
 
 

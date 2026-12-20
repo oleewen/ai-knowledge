@@ -1,4 +1,4 @@
-"""Strict SPARQL SP2 evaluation over RDFLib Datasets.
+"""Bounded read-only SPARQL evaluation over RDFLib Datasets.
 
 Parse-time rejection lives in :mod:`ontology.sparql_parse`; this module owns the
 bounded, deterministic evaluator and the stable result envelope.  No partial
@@ -11,7 +11,18 @@ from dataclasses import dataclass, field
 from typing import Any, Iterable, Mapping, Optional
 
 from rdflib import BNode, Dataset, Literal, URIRef, Variable
+from rdflib.namespace import XSD
+from rdflib.paths import (
+    AlternativePath,
+    InvPath,
+    MulPath,
+    NegatedPath,
+    SequencePath,
+)
+from rdflib.plugins.sparql.evaluate import _ebv as _rdflib_ebv
+from rdflib.plugins.sparql.evaluate import _eval as _rdflib_eval
 from rdflib.plugins.sparql.parserutils import CompValue
+from rdflib.plugins.sparql.sparql import FrozenBindings, QueryContext
 
 
 from .formatting import make_envelope
@@ -35,7 +46,7 @@ UNSUPPORTED = "UNSUPPORTED"
 
 @dataclass(frozen=True)
 class SparqlResult:
-    """Deterministic result from one bounded SP2 evaluation."""
+    """Deterministic result from one bounded read-only evaluation."""
 
     status: str
     query: Mapping[str, Any]
@@ -182,7 +193,7 @@ def _unsupported_result(
     limits: Optional[Mapping[str, Any]] = None,
 ) -> SparqlResult:
     label = feature or (query.unsupported[0] if query.unsupported else "SPARQL")
-    message = f"SPARQL SP2 不支持: {label}"
+    message = f"SPARQL 不支持: {label}"
     return SparqlResult(
         status=UNSUPPORTED,
         query=query.query_payload(),
@@ -223,13 +234,18 @@ class _InternalVar:
 
 
 class _Evaluator:
+    """Bounded deterministic evaluator for the supported SPARQL subset."""
+
     def __init__(self, dataset: Dataset, *, max_rows: int, max_scan: int, timeout_seconds: float):
         self.dataset = dataset
         self.max_rows = max_rows
         self.max_scan = max_scan
         self.deadline = time.monotonic() + timeout_seconds
         self.scan_count = 0
+        self._query: Optional[SparqlQuery] = None
+        self._ctx: Optional[QueryContext] = None
 
+    # --- resource bounds -------------------------------------------------
     def _check_timeout(self) -> None:
         if time.monotonic() > self.deadline:
             raise _LimitExceeded("timeout_seconds", "SPARQL 查询超时")
@@ -273,25 +289,70 @@ class _Evaluator:
             identifier = getattr(graph, "identifier", None)
             if identifier is not None and identifier != default_id:
                 identifiers.append(identifier)
+        if self._query is not None and self._query.from_named:
+            allowed = set(self._query.from_named)
+            identifiers = [identifier for identifier in identifiers if identifier in allowed]
         identifiers.sort(key=lambda identifier: (self._check_timeout(), str(identifier))[1])
         self._check_timeout()
         return tuple(identifiers)
 
-    def _triples(self, active_graph: Any) -> Iterable[tuple[Any, Any, Any]]:
+    def _scope_graphs(self, active_graph: Any) -> tuple[Any, ...]:
+        """Graphs consulted for a default-graph pattern."""
         if active_graph is not None:
-            graphs = (self.dataset.graph(active_graph),)
-        elif getattr(self.dataset, "default_union", False):
-            graphs = (self.dataset.default_graph, *(self.dataset.graph(identifier) for identifier in self._named_graphs()))
-        else:
-            graphs = (self.dataset.default_graph,)
+            return (self.dataset.graph(active_graph),)
+        if self._query is not None and self._query.from_default:
+            return tuple(self.dataset.graph(identifier) for identifier in self._query.from_default)
+        if getattr(self.dataset, "default_union", False):
+            return (self.dataset.default_graph, *(self.dataset.graph(identifier) for identifier in self._named_graphs()))
+        return (self.dataset.default_graph,)
 
-        triples = []
-        for graph in graphs:
+    def _iter_triples(self, active_graph: Any) -> Iterable[tuple[Any, Any, Any]]:
+        for graph in self._scope_graphs(active_graph):
             for triple in graph.triples((None, None, None)):
                 self._scan()
-                triples.append(triple)
+                yield triple
+
+    def _triples(self, active_graph: Any) -> Iterable[tuple[Any, Any, Any]]:
+        triples = []
+        for triple in self._iter_triples(active_graph):
+            triples.append(triple)
         yield from self._sort_triples(triples)
 
+    # --- expression evaluation ------------------------------------------
+    def _context(self) -> QueryContext:
+        if self._ctx is None:
+            self._ctx = QueryContext(self.dataset, initBindings={})
+        return self._ctx
+
+    def _frozen(self, row: Mapping[Any, Any]) -> FrozenBindings:
+        bindings = {}
+        for key, value in row.items():
+            if isinstance(key, Variable):
+                bindings[key] = value
+        return FrozenBindings(self._context(), bindings)
+
+    def _expr_value(self, expr: Any, row: Mapping[Any, Any]) -> Any:
+        """Evaluate an expression against a row, returning None on error."""
+        self._check_timeout()
+        if expr is None:
+            return None
+        try:
+            return _rdflib_eval(expr, self._frozen(row))
+        except Exception:
+            return None
+
+    def _expr_true(self, expr: Any, row: Mapping[Any, Any]) -> bool:
+        self._check_timeout()
+        if expr is None:
+            return True
+        if isinstance(expr, CompValue) and _operator_name(expr) == "TrueFilter":
+            return True
+        try:
+            return bool(_rdflib_ebv(expr, self._frozen(row)))
+        except Exception:
+            return False
+
+    # --- triple patterns -------------------------------------------------
     @staticmethod
     def _bind(term: Any, value: Any, row: dict[Variable, Any]) -> Optional[dict[Variable, Any]]:
         if isinstance(term, (Variable, _InternalVar)):
@@ -301,6 +362,9 @@ class _Evaluator:
             updated = dict(row)
             updated[term] = value
             return updated
+        if isinstance(term, BNode):
+            # Blank node in a BGP acts as a variable scoped to the pattern.
+            return dict(row)
         return dict(row) if term == value else None
 
     @staticmethod
@@ -316,18 +380,155 @@ class _Evaluator:
 
         return [tuple(as_term(term) for term in triple) for triple in triples]
 
-    def _join_triple(self, row: dict[Variable, Any], triple: tuple[Any, Any, Any], active_graph: Any):
-        for actual in self._triples(active_graph):
-            candidate = self._bind(triple[0], actual[0], row)
-            if candidate is None:
-                continue
-            candidate = self._bind(triple[1], actual[1], candidate)
-            if candidate is None:
-                continue
-            candidate = self._bind(triple[2], actual[2], candidate)
-            if candidate is not None:
-                yield candidate
+    def _is_path(self, term: Any) -> bool:
+        return isinstance(term, (SequencePath, AlternativePath, MulPath, InvPath, NegatedPath))
 
+    def _path_from(self, path: Any, start: Any, active_graph: Any) -> set[Any]:
+        """End terms reachable from ``start`` following ``path``."""
+        self._check_timeout()
+        ends: set[Any] = set()
+        if isinstance(path, URIRef):
+            for triple in self._iter_triples(active_graph):
+                if triple[0] == start and triple[1] == path:
+                    ends.add(triple[2])
+            return ends
+        if isinstance(path, InvPath):
+            inner = path.arg
+            for triple in self._iter_triples(active_graph):
+                if triple[2] == start and triple[1] == inner:
+                    ends.add(triple[0])
+            return ends
+        if isinstance(path, SequencePath):
+            frontier = {start}
+            for step in path.args:
+                following: set[Any] = set()
+                for term in frontier:
+                    following |= self._path_from(step, term, active_graph)
+                frontier = following
+                if not frontier:
+                    break
+            return frontier
+        if isinstance(path, AlternativePath):
+            for branch in path.args:
+                ends |= self._path_from(branch, start, active_graph)
+            return ends
+        if isinstance(path, MulPath):
+            inner = path.path
+            mod = path.mod
+            if mod == "?":
+                ends.add(start)
+                ends |= self._path_from(inner, start, active_graph)
+                return ends
+            if mod in ("*", "+"):
+                seen = set()
+                frontier = {start}
+                if mod == "*":
+                    ends.add(start)
+                while frontier:
+                    nxt: set[Any] = set()
+                    for term in frontier:
+                        for reached in self._path_from(inner, term, active_graph):
+                            if reached not in seen:
+                                seen.add(reached)
+                                nxt.add(reached)
+                    if mod == "+":
+                        ends |= nxt
+                    else:
+                        ends |= nxt
+                    frontier = nxt
+                return ends
+            return self._path_from(inner, start, active_graph)
+        if isinstance(path, NegatedPath):
+            excluded = set()
+            for arg in path.args:
+                if isinstance(arg, (AlternativePath, SequencePath, MulPath, InvPath)):
+                    for sub in getattr(arg, "args", ()):
+                        excluded.add(sub)
+                else:
+                    excluded.add(arg)
+            for triple in self._iter_triples(active_graph):
+                if triple[0] == start and triple[1] not in excluded:
+                    ends.add(triple[2])
+            return ends
+        return ends
+
+    def _invert_path(self, path: Any) -> Any:
+        if isinstance(path, URIRef):
+            return InvPath(path)
+        if isinstance(path, InvPath):
+            return path.arg
+        if isinstance(path, SequencePath):
+            return SequencePath(*(self._invert_path(item) for item in reversed(path.args)))
+        if isinstance(path, AlternativePath):
+            return AlternativePath(*(self._invert_path(item) for item in path.args))
+        if isinstance(path, MulPath):
+            return MulPath(self._invert_path(path.path), path.mod)
+        if isinstance(path, NegatedPath):
+            return path
+        return path
+
+    def _join_pattern(
+        self,
+        row: dict[Variable, Any],
+        triple: tuple[Any, Any, Any],
+        active_graph: Any,
+        subject_term: Any,
+        predicate: Any,
+        object_term: Any,
+    ) -> list[dict[Variable, Any]]:
+        """Join one triple (or property path) against the active graph."""
+        if not self._is_path(predicate):
+            results = []
+            for actual in self._iter_triples(active_graph):
+                candidate = self._bind(subject_term, actual[0], row)
+                if candidate is None:
+                    continue
+                candidate = self._bind(predicate, actual[1], candidate)
+                if candidate is None:
+                    continue
+                candidate = self._bind(object_term, actual[2], candidate)
+                if candidate is not None:
+                    results.append(candidate)
+            return results
+
+        results = []
+        bound_start = None
+        bound_end = None
+        if isinstance(subject_term, (Variable, _InternalVar)) and subject_term in row:
+            bound_start = row[subject_term]
+        elif not isinstance(subject_term, (Variable, _InternalVar)):
+            bound_start = subject_term
+        if isinstance(object_term, (Variable, _InternalVar)) and object_term in row:
+            bound_end = row[object_term]
+        elif not isinstance(object_term, (Variable, _InternalVar)):
+            bound_end = object_term
+
+        pairs: set[tuple[Any, Any]] = set()
+        if bound_start is not None:
+            for reached in self._path_from(predicate, bound_start, active_graph):
+                pairs.add((bound_start, reached))
+        elif bound_end is not None:
+            inverse = self._invert_path(predicate)
+            for reached in self._path_from(inverse, bound_end, active_graph):
+                pairs.add((reached, bound_end))
+        else:
+            starts = set()
+            for triple in self._iter_triples(active_graph):
+                starts.add(triple[0])
+            for start_term in starts:
+                for reached in self._path_from(predicate, start_term, active_graph):
+                    pairs.add((start_term, reached))
+        for (start_value, end_value) in sorted(pairs, key=lambda pair: (_term_key(pair[0]), _term_key(pair[1]))):
+            self._check_timeout()
+            candidate = self._bind(subject_term, start_value, row)
+            if candidate is None:
+                continue
+            candidate = self._bind(object_term, end_value, candidate)
+            if candidate is not None:
+                results.append(candidate)
+        return results
+
+    # --- algebra evaluation ---------------------------------------------
     def _sort_rows(self, rows: list[dict[Variable, Any]], key_fn, *, reverse: bool = False) -> None:
         self._check_timeout()
 
@@ -340,15 +541,29 @@ class _Evaluator:
 
     def _eval(self, node: Any, active_graph: Any = None, initial: Optional[Mapping[Variable, Any]] = None) -> list[dict[Variable, Any]]:
         self._check_timeout()
+        if node is None:
+            return [dict(initial or {})]
         if not isinstance(node, CompValue):
             raise _Unsupported("UNSUPPORTED OPERATOR")
         name = _operator_name(node)
         rows = [dict(initial or {})]
         if name == "BGP":
-            for triple in self._pattern_triples(node.get("triples") or ()):
+            # Blank nodes in a basic graph pattern act as pattern-scoped
+            # variables; keep one mapping for the whole BGP.
+            scope: dict[BNode, _InternalVar] = {}
+
+            def scoped(term: Any) -> Any:
+                if isinstance(term, BNode):
+                    if term not in scope:
+                        scope[term] = _InternalVar()
+                    return scope[term]
+                return term
+
+            for triple in node.get("triples") or ():
+                subject, predicate, obj = (scoped(item) for item in triple)
                 next_rows: list[dict[Variable, Any]] = []
                 for row in rows:
-                    next_rows.extend(self._join_triple(row, triple, active_graph))
+                    next_rows.extend(self._join_pattern(row, triple, active_graph, subject, predicate, obj))
                 rows = next_rows
                 if not rows:
                     break
@@ -364,14 +579,70 @@ class _Evaluator:
             return rows
         if name == "GroupOrUnionGraphPattern":
             graphs = node.get("graph") or ()
-            if len(graphs) != 1:
-                raise _Unsupported("UNION")
-            return self._eval(graphs[0], active_graph, initial)
+            if len(graphs) == 1:
+                return self._eval(graphs[0], active_graph, initial)
+            output: list[dict[Variable, Any]] = []
+            for branch in graphs:
+                output.extend(self._eval(branch, active_graph, initial))
+            return output
+        if name == "Union":
+            output = []
+            for branch in (node.get("p1"), node.get("p2")):
+                output.extend(self._eval(branch, active_graph, initial))
+            return output
         if name == "Join":
             left = self._eval(node.get("p1"), active_graph, initial)
-            output: list[dict[Variable, Any]] = []
+            output = []
             for row in left:
                 output.extend(self._eval(node.get("p2"), active_graph, row))
+            return output
+        if name == "LeftJoin":
+            left = self._eval(node.get("p1"), active_graph, initial)
+            output = []
+            condition = node.get("expr")
+            for row in left:
+                matched = []
+                for candidate in self._eval(node.get("p2"), active_graph, row):
+                    if self._expr_true(condition, candidate):
+                        matched.append(candidate)
+                if matched:
+                    output.extend(matched)
+                else:
+                    output.append(row)
+            return output
+        if name == "Minus":
+            left = self._eval(node.get("p1"), active_graph, initial)
+            right = self._eval(node.get("p2"), active_graph, initial)
+            right_vars = set()
+            for row in right:
+                right_vars.update(row.keys())
+            output = []
+            for row in left:
+                shared = right_vars & set(row.keys())
+                drop = False
+                if shared:
+                    for candidate in right:
+                        if all(candidate.get(var) == row.get(var) for var in shared):
+                            drop = True
+                            break
+                if not drop:
+                    output.append(row)
+            return output
+        if name == "Filter":
+            inner = self._eval(node.get("p"), active_graph, initial)
+            expr = node.get("expr")
+            return [row for row in inner if self._expr_true(expr, row)]
+        if name == "Extend":
+            inner = self._eval(node.get("p"), active_graph, initial)
+            var = node.get("var")
+            expr = node.get("expr")
+            output = []
+            for row in inner:
+                value = self._expr_value(expr, row)
+                updated = dict(row)
+                if value is not None and not isinstance(value, Exception):
+                    updated[var] = value
+                output.append(updated)
             return output
         if name == "Graph":
             term = node.get("term")
@@ -398,11 +669,12 @@ class _Evaluator:
             conditions = []
             for item in node.get("expr") or ():
                 expr = item.get("expr")
-                if not isinstance(expr, Variable):
-                    raise _Unsupported("ORDER EXPRESSION")
-                conditions.append((expr, str(item.get("order") or "ASC").upper()))
+                order = str(item.get("order") or "ASC").upper()
+                conditions.append((expr, order))
             for expr, order in reversed(conditions):
-                self._sort_rows(rows, lambda row, expr=expr: _term_key(row.get(expr)), reverse=order == "DESC")
+                self._sort_rows(rows, lambda row, expr=expr: _term_key(self._expr_value(expr, row)), reverse=order == "DESC")
+            return rows
+        if name == "OrderCondition":
             return rows
         if name == "Slice":
             rows = self._eval(node.get("p"), active_graph, initial)
@@ -410,11 +682,135 @@ class _Evaluator:
             length = int(node["length"]) if "length" in node else None
             end = None if length is None else start + length
             return rows[start:end]
-        if name == "OrderCondition":
+        if name == "Distinct":
+            rows = self._eval(node.get("p"), active_graph, initial)
+            seen = set()
+            output = []
+            for row in rows:
+                key = tuple(sorted((str(k), _term_key(v)) for k, v in row.items()))
+                if key in seen:
+                    continue
+                seen.add(key)
+                output.append(row)
+            return output
+        if name == "Reduced":
+            rows = self._eval(node.get("p"), active_graph, initial)
+            seen = set()
+            output = []
+            for row in rows:
+                key = tuple(sorted((str(k), _term_key(v)) for k, v in row.items()))
+                if key in seen:
+                    continue
+                seen.add(key)
+                output.append(row)
+            return output
+        if name == "values":
+            output = []
+            for binding in node.get("res") or ():
+                output.append({var: value for var, value in binding.items() if str(value) != "UNDEF"})
+            return output
+        if name == "ToMultiSet":
+            return self._eval(node.get("p"), active_graph, initial)
+        if name == "Group":
+            # Aggregation is handled by AggregateJoin; a bare Group returns rows.
+            return self._eval(node.get("p"), active_graph, initial)
+        if name == "AggregateJoin":
+            return self._eval_aggregate(node, active_graph, initial)
+        if name == "TrueFilter":
             return rows
         raise _Unsupported(_feature_for_operator(name))
 
+    def _group_key(self, expressions: Any, row: Mapping[Any, Any]) -> tuple[Any, ...]:
+        if not expressions:
+            return (True,)
+        return tuple(_term_key(self._expr_value(expr, row)) for expr in expressions)
+
+    def _aggregate_value(self, aggregate: CompValue, rows: list[dict[Variable, Any]]) -> Any:
+        name = _operator_name(aggregate)
+        var = aggregate.get("vars")
+        distinct = bool(aggregate.get("distinct"))
+        values: list[Any] = []
+        if var == "*" or var is None:
+            values = [Literal(1)] * len(rows)
+        elif isinstance(var, (list, tuple)):
+            for row in rows:
+                parts = [row.get(item) for item in var]
+                if all(part is not None for part in parts):
+                    values.append(tuple(parts))
+        else:
+            for row in rows:
+                value = row.get(var)
+                if value is not None:
+                    values.append(value)
+        if distinct:
+            seen = set()
+            unique = []
+            for value in values:
+                key = _term_key(value) if not isinstance(value, tuple) else tuple(_term_key(x) for x in value)
+                if key in seen:
+                    continue
+                seen.add(key)
+                unique.append(value)
+            values = unique
+        if name == "Aggregate_Count":
+            return Literal(len(values), datatype=XSD.integer)
+        if name == "Aggregate_Sum":
+            total = 0
+            for value in values:
+                total += float(value)
+            if all(isinstance(v, Literal) and isinstance(v.toPython(), int) for v in values):
+                return Literal(int(total), datatype=XSD.integer)
+            return Literal(total)
+        if name == "Aggregate_Avg":
+            if not values:
+                return Literal(0)
+            return Literal(sum(float(v) for v in values) / len(values))
+        if name == "Aggregate_Min":
+            return min(values, key=_term_key) if values else None
+        if name == "Aggregate_Max":
+            return max(values, key=_term_key) if values else None
+        if name == "Aggregate_Sample":
+            return values[0] if values else None
+        if name == "Aggregate_GroupConcat":
+            separator = aggregate.get("separator")
+            sep = str(separator) if separator is not None else " "
+            return Literal(sep.join(str(v) for v in values))
+        return None
+
+    def _eval_aggregate(self, node: CompValue, active_graph: Any, initial: Optional[Mapping[Variable, Any]]) -> list[dict[Variable, Any]]:
+        group = node.get("p")
+        aggregations = list(node.get("A") or ())
+        inner = group.get("p") if isinstance(group, CompValue) else group
+        expressions = group.get("expr") if isinstance(group, CompValue) else None
+        rows = self._eval(inner, active_graph, initial)
+        buckets: dict[tuple[Any, ...], list[dict[Variable, Any]]] = {}
+        for row in rows:
+            key = self._group_key(expressions, row)
+            buckets.setdefault(key, []).append(row)
+        if not buckets:
+            # Aggregation without GROUP BY always yields one row.
+            if not expressions:
+                buckets[(True,)] = []
+        output = []
+        for members in buckets.values():
+            self._check_timeout()
+            row: dict[Variable, Any] = {}
+            if members and expressions:
+                for expr, member in zip(expressions or (), members[0].values()):
+                    if isinstance(expr, Variable):
+                        row[expr] = members[0].get(expr)
+            for aggregate in aggregations:
+                self._check_timeout()
+                result = self._aggregate_value(aggregate, members)
+                target = aggregate.get("res")
+                if target is not None and result is not None:
+                    row[target] = result
+            output.append(row)
+        return output
+
+    # --- query entry points ---------------------------------------------
     def select(self, query: SparqlQuery) -> list[dict[Variable, Any]]:
+        self._query = query
         rows = self._eval(query.algebra.get("p"))
         if not query.ordered:
             self._sort_rows(
@@ -425,11 +821,13 @@ class _Evaluator:
         return rows
 
     def ask(self, query: SparqlQuery) -> bool:
+        self._query = query
         rows = self._eval(query.algebra.get("p"))
         self._check_timeout()
         return bool(rows)
 
     def construct(self, query: SparqlQuery) -> list[tuple[Any, Any, Any]]:
+        self._query = query
         template = query.algebra.get("template") or ()
         rows = self._eval(query.algebra.get("p"))
         output: set[tuple[Any, Any, Any]] = set()
@@ -473,8 +871,6 @@ class _Evaluator:
                 output.add(triple)
         return self._sort_triples(output)
 
-
-
 def execute_sparql(
     dataset: Optional[Dataset],
     query: SparqlQuery,
@@ -484,7 +880,7 @@ def execute_sparql(
     timeout_seconds: float = SPARQL_LIMITS["timeout_seconds"],
     coverage: Optional[Mapping[str, Any]] = None,
 ) -> SparqlResult:
-    """Evaluate one parsed SP2 query under deterministic resource bounds."""
+    """Evaluate one parsed supported query under deterministic resource bounds."""
     limits = {
         "max_rows": max_rows,
         "max_scan": max_scan,

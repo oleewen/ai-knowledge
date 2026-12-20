@@ -1114,9 +1114,7 @@
         "CONSTRUCT",
         "GRAPH",
         "ORDER",
-        "LIMIT"
-      ],
-      "unsupported": [
+        "LIMIT",
         "FILTER",
         "OPTIONAL",
         "UNION",
@@ -1125,15 +1123,17 @@
         "FROM NAMED",
         "PROPERTY PATH",
         "AGGREGATE",
-        "SERVICE",
-        "UPDATE",
-        "GRAPH STORE PROTOCOL",
         "OFFSET",
         "BIND",
         "DISTINCT",
         "REDUCED",
         "VALUES",
-        "ORDER EXPRESSION",
+        "ORDER EXPRESSION"
+      ],
+      "unsupported": [
+        "SERVICE",
+        "UPDATE",
+        "GRAPH STORE PROTOCOL",
         "SUBQUERY"
       ],
       "limits": {

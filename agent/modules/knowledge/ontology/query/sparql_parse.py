@@ -1,8 +1,8 @@
-"""Parse-time SPARQL SP2 allowlist.
+"""Parse-time SPARQL capability allowlist.
 
 RDFLib parses the query and translates it to algebra; this module rejects every
 operator, path, dataset clause, aggregate, update, service, subquery, or other
-construct outside the SP2 allowlist before any dataset is loaded.  It performs
+construct outside the declared capability set before any dataset is loaded.  It performs
 no evaluation and never touches a dataset.
 """
 from __future__ import annotations
@@ -26,8 +26,6 @@ SPARQL_SUPPORTED = (
     "GRAPH",
     "ORDER",
     "LIMIT",
-)
-SPARQL_UNSUPPORTED = (
     "FILTER",
     "OPTIONAL",
     "UNION",
@@ -36,15 +34,17 @@ SPARQL_UNSUPPORTED = (
     "FROM NAMED",
     "PROPERTY PATH",
     "AGGREGATE",
-    "SERVICE",
-    "UPDATE",
-    "GRAPH STORE PROTOCOL",
     "OFFSET",
     "BIND",
     "DISTINCT",
     "REDUCED",
     "VALUES",
     "ORDER EXPRESSION",
+)
+SPARQL_UNSUPPORTED = (
+    "SERVICE",
+    "UPDATE",
+    "GRAPH STORE PROTOCOL",
     "SUBQUERY",
 )
 
@@ -55,7 +55,7 @@ SPARQL_LIMITS = {
 }
 
 _SAFE_UNKNOWN_FEATURE = "UNSUPPORTED QUERY"
-_KNOWN_FEATURES = frozenset(SPARQL_UNSUPPORTED) | {"EXPRESSION"}
+_KNOWN_FEATURES = frozenset(SPARQL_UNSUPPORTED) | {"EXPRESSION"} | frozenset(SPARQL_SUPPORTED)
 
 _QUERY_NAMES = {
     "SelectQuery": "SELECT",
@@ -75,6 +75,26 @@ _ALLOWED_OPERATORS = {
     "OrderBy",
     "OrderCondition",
     "Slice",
+    "Filter",
+    "LeftJoin",
+    "Union",
+    "Minus",
+    "Extend",
+    "Distinct",
+    "Reduced",
+    "Group",
+    "AggregateJoin",
+    "Aggregate_Count",
+    "Aggregate_Sum",
+    "Aggregate_Avg",
+    "Aggregate_Min",
+    "Aggregate_Max",
+    "Aggregate_Sample",
+    "Aggregate_GroupConcat",
+    "ToMultiSet",
+    "values",
+    "TrueFilter",
+    "TriplesBlock",
 }
 _FEATURE_NAMES = {
     "Filter": "FILTER",
@@ -108,6 +128,9 @@ _EXPRESSION_OPERATORS = {
     "ADDITIVEEXPRESSION",
     "MULTIPLICATIVEEXPRESSION",
     "UNARYEXPRESSION",
+    "UNARYNOT",
+    "UNARYMINUS",
+    "UNARYPLUS",
     "BUILTINCALL",
     "FUNCTION",
     "EXPRESSION",
@@ -132,7 +155,7 @@ _UPDATE_NAMES = {
 
 @dataclass(frozen=True)
 class SparqlQuery:
-    """Parsed query plus the pre-execution SP2 decision."""
+    """Parsed query plus the pre-execution capability decision."""
 
     text: str
     kind: Optional[str] = None
@@ -144,6 +167,9 @@ class SparqlQuery:
     offset: int = 0
     variables: tuple[str, ...] = ()
     ordered: bool = False
+    order: tuple[Any, ...] = ()
+    from_default: tuple[Any, ...] = ()
+    from_named: tuple[Any, ...] = ()
 
     @property
     def command(self) -> str:
@@ -242,15 +268,14 @@ def _slice_details(algebra: CompValue) -> tuple[Optional[int], int]:
     return None, 0
 
 
-def _order_conditions(algebra: CompValue) -> tuple[tuple[Variable, str], ...]:
+def _order_conditions(algebra: CompValue) -> tuple[tuple[Any, str], ...]:
+    """Return (expression, direction) pairs; expressions are evaluated later."""
     current: Any = algebra
     while isinstance(current, CompValue):
         if _operator_name(current) == "OrderBy":
             conditions = []
             for item in current.get("expr") or ():
                 expr = item.get("expr")
-                if not isinstance(expr, Variable):
-                    raise _Unsupported("ORDER EXPRESSION", "ORDER BY 只支持变量")
                 order = str(item.get("order") or "ASC").upper()
                 conditions.append((expr, order))
             return tuple(conditions)
@@ -283,6 +308,21 @@ def _dataset_features(algebra: CompValue) -> tuple[str, ...]:
     return tuple(features)
 
 
+def _dataset_iris(algebra: CompValue) -> tuple[tuple[Any, ...], tuple[Any, ...]]:
+    """Return (FROM defaults, FROM NAMED graphs) as URIRef tuples."""
+    default: list[Any] = []
+    named: list[Any] = []
+    clauses = algebra.get("datasetClause") if isinstance(algebra, CompValue) else None
+    for clause in clauses or ():
+        if not isinstance(clause, CompValue):
+            continue
+        if "named" in clause:
+            named.append(clause["named"])
+        elif "default" in clause:
+            default.append(clause["default"])
+    return tuple(default), tuple(named)
+
+
 def _raw_features(parsed: Any) -> list[str]:
     features: list[str] = []
     for operator in _walk_comp_values(parsed):
@@ -313,7 +353,13 @@ def _looks_like_graph_store(text: str) -> bool:
     if "GRAPH STORE PROTOCOL" in normalized:
         return True
     # Graph Store Protocol requests are HTTP operations, not SPARQL queries.
-    return bool(re.match(r"^(GET|POST|PUT|DELETE|PATCH)\b", normalized)) and "GRAPH" in normalized
+    # DELETE is also a legal SPARQL Update keyword, so only treat it as HTTP
+    # when the text carries an HTTP version marker or names GRAPH.
+    if re.match(r"^(GET|POST|PUT|PATCH)\b", normalized):
+        return True
+    return bool(re.match(r"^DELETE\b", normalized)) and (
+        "GRAPH" in normalized or "HTTP/1" in normalized
+    )
 
 
 def _unsupported_query(text: str, feature: str, *, kind: Optional[str] = None) -> SparqlQuery:
@@ -325,8 +371,19 @@ def _unsupported_query(text: str, feature: str, *, kind: Optional[str] = None) -
     )
 
 
+def _subquery_multiset(operator: CompValue) -> bool:
+    """ToMultiSet holding a values table is VALUES, not a subquery."""
+    child = operator.get("p")
+    return not (isinstance(child, CompValue) and _operator_name(child) == "values")
+
+
 def parse_sparql(query: str) -> SparqlQuery:
-    """Parse and allowlist one SPARQL query without executing it."""
+    """Parse and allowlist one SPARQL query without executing it.
+
+    Supported features (SPARQL_SUPPORTED) are accepted; SERVICE, UPDATE,
+    Graph Store Protocol and subqueries remain rejected before any dataset
+    is touched.
+    """
     text = str(query).strip() if query is not None else ""
     if not text:
         return _unsupported_query(text, "SYNTAX")
@@ -352,55 +409,41 @@ def parse_sparql(query: str) -> SparqlQuery:
     if kind is None:
         return _unsupported_query(text, "UNSUPPORTED QUERY")
 
-    unsupported: list[str] = [*_dataset_features(algebra), *raw_features]
+    unsupported: list[str] = [feature for feature in raw_features if feature in SPARQL_UNSUPPORTED]
     for operator in _walk_comp_values(algebra):
         name = _operator_name(operator)
         if name == "GroupOrUnionGraphPattern":
-            graphs = operator.get("graph") or ()
-            if len(graphs) > 1:
-                unsupported.append("UNION")
             continue
-        if name not in _ALLOWED_OPERATORS:
-            if name == "Extend":
-                feature = "AGGREGATE" if _contains_aggregate(operator.get("expr")) else "BIND"
-            else:
-                feature = _feature_for_operator(name)
-            if (
-                feature not in _EXPRESSION_OPERATORS
-                and name.upper() not in _EXPRESSION_OPERATORS
-                and name != "TrueFilter"
-            ):
-                unsupported.append(feature)
-
-
-
-    # The algebra translator may leave a path object in a BGP triple without
-    # creating a separate algebra node, so inspect terms explicitly as well.
-    for operator in _walk_comp_values(algebra):
-        if _operator_name(operator) != "BGP":
+        if name in {"ToMultiSet", "MultiSet"}:
+            if _subquery_multiset(operator):
+                unsupported.append("SUBQUERY")
             continue
-        for triple in operator.get("triples") or ():
-            for term in triple:
-                if isinstance(term, RDFPath) or "Path" in _operator_name(term):
-                    unsupported.append("PROPERTY PATH")
+        if name in _ALLOWED_OPERATORS:
+            continue
+        if name in {"ServiceGraphPattern"}:
+            unsupported.append("SERVICE")
+            continue
+        if name.upper() in _EXPRESSION_OPERATORS or name.startswith(("Builtin", "BuiltIn", "BUILTIN")):
+            continue
+        if name.startswith("Aggregate"):
+            unsupported.append("AGGREGATE")
+            continue
+        feature = _feature_for_operator(name)
+        if feature in SPARQL_UNSUPPORTED or feature in SPARQL_SUPPORTED:
+            unsupported.append(feature)
+        elif feature not in _EXPRESSION_OPERATORS:
+            unsupported.append(feature)
 
-    unsupported_unique = tuple(dict.fromkeys(unsupported))
-    if "AGGREGATE" in unsupported_unique:
-        unsupported_unique = tuple(value for value in unsupported_unique if value not in {"BIND", "GROUP"})
+    unsupported_unique = tuple(dict.fromkeys(
+        value for value in unsupported if value not in SPARQL_SUPPORTED
+    ))
     if any(value in SPARQL_UNSUPPORTED for value in unsupported_unique):
-        # A known closed capability already explains the rejection; never add
-        # the internal fallback label next to it.
         unsupported_unique = tuple(value for value in unsupported_unique if value != _SAFE_UNKNOWN_FEATURE)
 
-    try:
-        limit, offset = _slice_details(algebra)
-        conditions = _order_conditions(algebra)
-    except _Unsupported as exc:
-        unsupported_unique = tuple(dict.fromkeys((*unsupported_unique, exc.feature)))
-        limit, offset, conditions = None, 0, ()
-    if offset:
-        unsupported_unique = tuple(dict.fromkeys((*unsupported_unique, "OFFSET")))
+    limit, offset = _slice_details(algebra)
+    conditions = _order_conditions(algebra)
     variables = _projection_variables(algebra, text)
+    from_default, from_named = _dataset_iris(algebra)
     return SparqlQuery(
         text=text,
         kind=kind,
@@ -412,6 +455,9 @@ def parse_sparql(query: str) -> SparqlQuery:
         offset=offset,
         variables=variables,
         ordered=bool(conditions),
+        order=conditions,
+        from_default=from_default,
+        from_named=from_named,
     )
 
 
