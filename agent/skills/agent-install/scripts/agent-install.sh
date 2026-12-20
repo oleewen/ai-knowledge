@@ -229,6 +229,84 @@ agent_install_prune_unselected() {
   done < <(find "$dst" -depth -type d -print0)
 }
 
+AGENT_INSTALL_CLONEFILE_STATE=0
+
+agent_install_clonefile_available() {
+  local probe
+  if (( AGENT_INSTALL_CLONEFILE_STATE == 1 )); then
+    return 0
+  fi
+  if (( AGENT_INSTALL_CLONEFILE_STATE == 2 )); then
+    return 1
+  fi
+  have_cmd ditto || {
+    AGENT_INSTALL_CLONEFILE_STATE=2
+    return 1
+  }
+  probe="$(mktemp "${TMPDIR:-/tmp}/agent-install-clone.XXXXXX")"
+  if ditto --clone "$probe" "${probe}.clone" >/dev/null 2>&1; then
+    rm -f "$probe" "${probe}.clone"
+    AGENT_INSTALL_CLONEFILE_STATE=1
+    return 0
+  fi
+  rm -f "$probe" "${probe}.clone"
+  AGENT_INSTALL_CLONEFILE_STATE=2
+  return 1
+}
+
+agent_install_mark_included_files() {
+  local dst_root="$1" tree="$2"
+  local -n _selected="${3:?}"
+  local file rel
+  [[ -d "$tree" ]] || return 0
+  while IFS= read -r -d '' file; do
+    rel="${file#"$dst_root"/}"
+    if agent_install_rel_excluded "$rel"; then
+      rm -f -- "$file"
+      continue
+    fi
+    _selected["$rel"]=1
+  done < <(find "$tree" -type f -print0)
+  while IFS= read -r -d '' file; do
+    rel="${file#"$dst_root"/}"
+    if agent_install_rel_excluded "$rel"; then
+      rm -f -- "$file"
+    fi
+  done < <(find "$tree" -type l -print0)
+  while IFS= read -r -d '' file; do
+    [[ "$file" == "$tree" ]] && continue
+    rmdir "$file" 2>/dev/null || true
+  done < <(find "$tree" -depth -type d -print0)
+}
+
+agent_install_copy_included_dir() {
+  local src_dir="$1" dst_dir="$2" src_root="$3" dst_root="$4" selected_name="${5:?}"
+  local file
+  if dry_run_enabled; then
+    while IFS= read -r -d '' file; do
+      agent_install_select_included_file "$file" "$src_root" "$dst_root" "$selected_name"
+    done < <(find "$src_dir" -type f -print0)
+    return 0
+  fi
+  ensure_dir "$(dirname "$dst_dir")"
+  if [[ ! -e "$dst_dir" && ! -L "$dst_dir" ]] && agent_install_clonefile_available; then
+    ditto --clone "$src_dir" "$dst_dir"
+  elif have_cmd rsync; then
+    local -a rsync_args=(--delete-excluded --include 'references/README.md' --include '**/references/README.md')
+    local pattern
+    for pattern in "${AGENT_INSTALL_EXCLUDES[@]}"; do
+      rsync_args+=(--exclude "$pattern")
+    done
+    sync_dir "$src_dir" "$dst_dir" "${rsync_args[@]}"
+  else
+    while IFS= read -r -d '' file; do
+      agent_install_select_included_file "$file" "$src_root" "$dst_root" "$selected_name"
+    done < <(find "$src_dir" -type f -print0)
+    return 0
+  fi
+  agent_install_mark_included_files "$dst_root" "$dst_dir" "$selected_name"
+}
+
 agent_install_sync_included_tree() {
   local src="$1" dst="$2" python rel file key cached
   local -a includes=()
@@ -267,9 +345,7 @@ PY
       continue
     fi
     if [[ -d "$src/$rel" && ! -L "$src/$rel" ]]; then
-      while IFS= read -r -d '' file; do
-        agent_install_select_included_file "$file" "$src" "$dst" selected
-      done < <(find "$src/$rel" -type f -print0)
+      agent_install_copy_included_dir "$src/$rel" "$dst/$rel" "$src" "$dst" selected
     else
       agent_install_select_included_file "$src/$rel" "$src" "$dst" selected
     fi

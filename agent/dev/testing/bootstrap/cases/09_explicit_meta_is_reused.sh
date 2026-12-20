@@ -8,7 +8,13 @@ mkdir -p "$FAKE_HOME/workspaces/app"
 META="$FAKE_HOME/workspaces/existing-meta"
 git clone --quiet --local "$ROOT_DIR" "$META"
 # 本地 --meta 须看到当前工作区，含未提交的 kb-install。
-if command -v rsync >/dev/null 2>&1; then
+if command -v ditto >/dev/null 2>&1 && ditto --clone "$ROOT_DIR/README.md" "$META/.clone-probe" >/dev/null 2>&1; then
+  rm -f "$META/.clone-probe"
+  find "$META" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+  find "$ROOT_DIR" -mindepth 1 -maxdepth 1 ! -name .git -print0 | while IFS= read -r -d '' item; do
+    ditto --clone "$item" "$META/$(basename "$item")"
+  done
+elif command -v rsync >/dev/null 2>&1; then
   rsync -a --delete --exclude '.git' "$ROOT_DIR/" "$META/"
 else
   find "$ROOT_DIR" -mindepth 1 -maxdepth 1 ! -name .git -exec cp -R {} "$META/" \;
