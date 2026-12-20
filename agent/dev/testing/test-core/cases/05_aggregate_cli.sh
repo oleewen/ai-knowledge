@@ -71,7 +71,7 @@ assert_contains 'shared-config shared-io shared-runtime test-core' "$fixture/hel
 [[ "$(cat "$SUITE_TRACE")" == "$expected_quick" ]] || fail '默认 quick 套件集合或顺序改变'
 : >"$SUITE_TRACE"
 "$BASH" "$aggregate" --full --no-integration >"$fixture/output"
-skill_suites=(kb-install kb-upgrade kn-index sdx-analysis sdx-feature sdx-prd sdx-architecture sdx-function-spec sdx-design sdx-test sdx-solution sdx-domain-division sdx-decision sdx-review sdx-architecture-asd sdx-function-spec-validate sdx-design-validate sdx-test-validate sdx-analysis-validate sdx-solution-validate sdx-feature-validate sdx-prd-validate sdx-domains-validate kn-archive kn-build kn-distill doc-merge doc-revise doc-simplify kn-tag)
+skill_suites=(kb-install kb-upgrade kn-index sdx-analysis sdx-feature sdx-prd sdx-architecture sdx-function-spec sdx-design sdx-test sdx-solution sdx-domain-division sdx-decision sdx-review sdx-architecture-asd sdx-function-spec-validate sdx-design-validate sdx-test-validate sdx-analysis-validate sdx-solution-validate sdx-feature-validate sdx-prd-validate sdx-domains-validate kn-archive kn-build kn-distill doc-merge doc-revise doc-simplify kn-tag agent-upgrade agent-repair agent-remove agent-publish kb-reset kn-extract kn-review doc-review)
 expected_full="${expected_quick}"$'\n'"$(printf '%s\n' "${skill_suites[@]}")"
 [[ "$(cat "$SUITE_TRACE")" == "$expected_full" ]] || fail 'full 套件集合或顺序改变'
 

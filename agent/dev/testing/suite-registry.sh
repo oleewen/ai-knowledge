@@ -48,6 +48,14 @@ SUITE_REGISTRY=(
   'doc-revise|unittest:agent/skills/doc-revise|full'
   'doc-simplify|unittest:agent/skills/doc-simplify|full'
   'kn-tag|unittest:agent/skills/kn-tag|full'
+  'agent-upgrade|unittest:agent/skills/agent-upgrade|full'
+  'agent-repair|unittest:agent/skills/agent-repair|full'
+  'agent-remove|unittest:agent/skills/agent-remove|full'
+  'agent-publish|unittest:agent/skills/agent-publish|full'
+  'kb-reset|unittest:agent/skills/kb-reset|full'
+  'kn-extract|unittest:agent/skills/kn-extract|full'
+  'kn-review|unittest:agent/skills/kn-review|full'
+  'doc-review|unittest:agent/skills/doc-review|full'
 )
 
 QUICK_SUITES=()
