@@ -52,7 +52,7 @@ class EngineApiTests(unittest.TestCase):
                     committed = generated / name
                     self.assertTrue(committed.is_file(), committed)
                     self.assertEqual(result.files[name].read_bytes(), committed.read_bytes())
-            self.assertEqual(result.source_hash, "c230932cd1346646012439ce1d5fbe0af336e665f836ceb4ec32a39c32d69cb3")
+            self.assertEqual(result.source_hash, "f7382a4f3d7418e3114d9489586cf15dc4a61ea328e5debdb5ad54c007c642b3")
 
     def test_profile_parses_nested_v2_without_dev_tools(self):
         profile = engine_profile.parse_ontology_profile({

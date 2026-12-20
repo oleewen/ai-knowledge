@@ -23,7 +23,7 @@ from modules.knowledge.ontology.engine import schema as engine_schema  # noqa: E
 SCHEMA = AGENT / "modules/knowledge/ontology/model/schemas/schema.json"
 GENERATED = AGENT / "modules/knowledge/ontology/model/generated"
 ARTIFACTS = ("vocabulary.ttl", "shapes.ttl", "profile.schema.json", "capabilities.json")
-EXPECTED_SOURCE_HASH = "c230932cd1346646012439ce1d5fbe0af336e665f836ceb4ec32a39c32d69cb3"
+EXPECTED_SOURCE_HASH = "f7382a4f3d7418e3114d9489586cf15dc4a61ea328e5debdb5ad54c007c642b3"
 
 
 class OntologyGeneratedArtifactsTests(unittest.TestCase):
@@ -54,6 +54,42 @@ class OntologyGeneratedArtifactsTests(unittest.TestCase):
         self.assertIn(f"# source-hash: {EXPECTED_SOURCE_HASH}", shapes)
         profile = json.loads((GENERATED / "profile.schema.json").read_text(encoding="utf-8"))
         self.assertEqual(profile["metadata"]["source_hash"], EXPECTED_SOURCE_HASH)
+
+    def test_every_relation_defers_domain_range_or_declares_known_endpoints(self):
+        """关系要么声明 domain/range，要么显式 deferral；端点必须是已登记类。"""
+        import json
+
+        data = json.loads(SCHEMA.read_text(encoding="utf-8"))
+        classes = set()
+        for item in data["classes"]["types"]:
+            classes.add(item["hierarchy"])
+            classes.update(n for n in (item.get("type"),) if n)
+            for level in item.get("levels") or []:
+                classes.add(f"{item['hierarchy']}-L{level['level']}")
+        for pid, spec in data["properties"]["relations"].items():
+            with self.subTest(relation=pid):
+                domain, rng = spec.get("domain"), spec.get("range")
+                if domain and rng:
+                    self.assertIn(domain, classes, f"{pid}.domain 未登记")
+                    self.assertIn(rng, classes, f"{pid}.range 未登记")
+                else:
+                    self.assertIsNone(domain)
+                    self.assertIsNone(rng)
+                    self.assertEqual(spec.get("deferral", {}).get("scope"), "domain_range")
+
+    def test_settles_to_domain_range_is_deferred_not_derived(self):
+        """settles_to 的端点属领域类，不再从元本体派生出 domain/range 公理。"""
+        from rdflib import Graph, Namespace
+        from rdflib.namespace import RDF, RDFS
+
+        graph = Graph().parse(GENERATED / "vocabulary.ttl", format="turtle")
+        ak = Namespace("https://ai-knowledge.local/ontology#")
+        self.assertIn((ak.settles_to, RDF.type, RDF.Property), graph)
+        self.assertNotIn((ak.settles_to, RDFS.domain, None), graph)
+        self.assertNotIn((ak.settles_to, RDFS.range, None), graph)
+        axioms = list(graph.subjects(RDF.type, ak.Axiom))
+        self.assertEqual(len(axioms), 10)
+        self.assertFalse(any(str(graph.value(a, ak.object) or "").split("#")[-1] in {"ChargeBill", "Settlement"} for a in axioms))
 
     def test_manifest_derived_entries_match_current_schema_digest(self):
         """模型清单若声明 derived，fingerprint 必须与 schema 源字节一致。"""
