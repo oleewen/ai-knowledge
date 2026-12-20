@@ -323,6 +323,29 @@ def _normalize_kind(value: str) -> str:
     return re.sub(r"^BSD-L(\d+)$", r"BSD\1", str(value))
 
 
+def _entity_kinds(entity: Mapping[str, Any]) -> tuple[str, ...]:
+    """Kinds an entity can match: meta hierarchy and domain class id (if any).
+
+    Domain entities carry the meta hierarchy in ``hierarchy`` and the domain
+    class id in ``type``; domain relation edges are declared with the domain
+    class ids, so both forms must be considered.
+    """
+    kinds = []
+    hierarchy = _normalize_kind(entity.get("hierarchy", ""))
+    if hierarchy:
+        kinds.append(hierarchy)
+    type_id = str(entity.get("type") or "")
+    if type_id and type_id not in kinds:
+        kinds.append(_normalize_kind(type_id))
+    return tuple(kinds)
+
+
+def _allowed_for(verb: str, rules_allowed: Mapping[str, set], source: Mapping[str, Any],
+                 target: Mapping[str, Any]) -> bool:
+    return any((sk, tk) in rules_allowed[verb]
+               for sk in _entity_kinds(source) for tk in _entity_kinds(target))
+
+
 def _kind_from_id(id: str) -> str:
     leaf = str(id).rsplit("/", 1)[-1]
     if leaf.startswith("BSD-L"):
@@ -354,11 +377,32 @@ def _relation_rules(schema: Any) -> tuple[dict, dict, set, set]:
     for spec in properties.get("relations", {}).values():
         if isinstance(spec, Mapping) and spec.get("verb") and spec.get("reverse"):
             inverse.setdefault(str(spec["verb"]), str(spec["reverse"]))
+
     allowed = {verb: set(edges) for verb, edges in forward.items()}
     for verb, edges in forward.items():
         reverse = inverse.get(verb)
         if reverse:
             allowed[reverse] = {(target, source) for source, target in edges}
+
+    # Domain-declared relations (not in the meta allowed_edges table) carry
+    # their endpoint classes on the declaration; derive the allowed edge from
+    # them so domain entities can use the verb.  Domain classes are compared
+    # by entity `type` (see `_entity_kinds`), not by hierarchy.
+    for spec in properties.get("relations", {}).values():
+        if not isinstance(spec, Mapping):
+            continue
+        verb = spec.get("verb")
+        domain = spec.get("domain")
+        rng = spec.get("range")
+        if not (isinstance(verb, str) and verb and isinstance(domain, str) and domain
+                and isinstance(rng, str) and rng):
+            continue
+        if verb in allowed:
+            continue
+        allowed[verb] = {(domain, rng)}
+        reverse = spec.get("reverse")
+        if isinstance(reverse, str) and reverse:
+            allowed[reverse] = {(rng, domain)}
     for edge in relations.get("forbidden_edges", []):
         verb = edge.get("verb")
         if verb in allowed:
@@ -983,7 +1027,7 @@ def _build_asserted(bundle: GraphBundle, schema: Any, sections: Sequence[Section
         if verb not in rules_allowed:
             messages.append((ValidationStatus.FAIL, f"relations.verb: 未知或退役关系字段 {verb}"))
             continue
-        if (source_kind, target_kind) not in rules_allowed[verb]:
+        if not _allowed_for(verb, rules_allowed, entities[source_id], entities[resolved]):
             messages.append((ValidationStatus.FAIL, f"relations.allowed: 不允许 {source_kind}.{verb} -> {target_kind}"))
             continue
         messages.append((ValidationStatus.PASS, f"relations.allowed: {verb} -> {resolved}"))

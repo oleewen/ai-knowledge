@@ -92,6 +92,111 @@ class EngineApiTests(unittest.TestCase):
         self.assertEqual(len(derived), 9)
         self.assertFalse(any("settle" in item.subject or "settle" in item.object for item in derived))
 
+    def _domain_schema(self):
+        from modules.knowledge.ontology.engine.schema import Schema
+
+        meta = schema.load_schema(schema.DEFAULT_SCHEMA_PATH)
+        sha = schema.schema_source_hash(schema.DEFAULT_SCHEMA_PATH)
+        data = {
+            "version": "2.0.0", "ontology_id": "ai-knowledge/domain/test-repo",
+            "namespace": "urn:ai-knowledge:domain:test-repo:",
+            "extends": {"id": meta["ontology_id"], "version": meta["version"], "sha256": sha},
+            "classes": {
+                "ChargeBill": {"hierarchy": "ENT", "subClassOf": "meta:ENT", "label": "收费单"},
+                "Settlement": {"hierarchy": "ENT", "subClassOf": "meta:ENT", "label": "结算单"},
+            },
+            "properties": {"meta": {}, "data": {}, "relations": {
+                "settles_to": {"verb": "settles_to", "reverse": "settled_by", "label": "结算至",
+                               "description": "收费单结算到结算单", "domain": "ChargeBill", "range": "Settlement"},
+            }},
+            "relations": {}, "constraints": {}, "cardinality": {}, "profiles": {},
+            "behaviors": {}, "axioms": {}, "build": {},
+        }
+        return meta, Schema(data, Path("domain-schema.json"))
+
+    def test_domain_relation_from_domain_schema_enters_allowed_graph(self):
+        from modules.knowledge.ontology.engine import graph
+
+        meta, domain = self._domain_schema()
+        from modules.knowledge.ontology.engine.compose import compose_schemas
+        composed = compose_schemas(meta, domain)
+        allowed, _inverse, _back, _one = graph._relation_rules(composed)
+        self.assertIn(("ChargeBill", "Settlement"), allowed["settles_to"])
+        self.assertIn(("Settlement", "ChargeBill"), allowed["settled_by"])
+
+    def test_domain_relation_validates_entities_in_graph(self):
+        import yaml
+
+        from modules.knowledge.ontology.engine import graph
+
+        meta, domain = self._domain_schema()
+        from modules.knowledge.ontology.engine.compose import compose_schemas
+        composed = compose_schemas(meta, domain)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            docs = root / "docs"
+            (docs / "knowledge").mkdir(parents=True)
+
+            def write(entity_id, type_id, relations=""):
+                payload = {"ontology": {
+                    "version": 1, "id": entity_id, "type": type_id, "title": entity_id,
+                    "description": "已核实。", "tags": ["data", "ENT"],
+                    "timestamp": "2026-12-10T00:00:00+08:00", "hierarchy": "ENT",
+                }}
+                path = docs / "knowledge" / entity_id / f"{entity_id}.md"
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(
+                    "---\n" + yaml.safe_dump(payload, allow_unicode=True, sort_keys=False)
+                    + "---\n\n# 实体\n\n## 关系\n\n" + relations,
+                    encoding="utf-8",
+                )
+
+            write("ENT-CB", "ChargeBill", "- settles_to: ENT-ST\n")
+            write("ENT-ST", "Settlement", "- settled_by: ENT-CB\n")
+            config = {"repo_root": root, "doc_root": docs,
+                      "knowledge_root": docs / "knowledge", "workspace": str(root)}
+            bundle = graph.build_graph_bundle(config, composed, None)
+            messages = "\n".join(str(item) for item in bundle.report.messages)
+            self.assertEqual(bundle.report.status, ValidationStatus.PASS, messages)
+            self.assertIn("relations.allowed: settles_to -> ENT-ST", messages)
+
+    def test_domain_relation_rejects_wrong_endpoint_class(self):
+        import yaml
+
+        from modules.knowledge.ontology.engine import graph
+
+        meta, domain = self._domain_schema()
+        from modules.knowledge.ontology.engine.compose import compose_schemas
+        composed = compose_schemas(meta, domain)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            docs = root / "docs"
+            (docs / "knowledge").mkdir(parents=True)
+
+            def write(entity_id, type_id, relations=""):
+                payload = {"ontology": {
+                    "version": 1, "id": entity_id, "type": type_id, "title": entity_id,
+                    "description": "已核实。", "tags": ["data", "ENT"],
+                    "timestamp": "2026-12-10T00:00:00+08:00", "hierarchy": "ENT",
+                }}
+                path = docs / "knowledge" / entity_id / f"{entity_id}.md"
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(
+                    "---\n" + yaml.safe_dump(payload, allow_unicode=True, sort_keys=False)
+                    + "---\n\n# 实体\n\n## 关系\n\n" + relations,
+                    encoding="utf-8",
+                )
+
+            # settles_to 只允许 ChargeBill -> Settlement；ChargeBill -> ChargeBill 应被拒
+            write("ENT-CB", "ChargeBill", "- settles_to: ENT-CB2\n")
+            write("ENT-CB2", "ChargeBill", "- settled_by: ENT-CB\n")
+            config = {"repo_root": root, "doc_root": docs,
+                      "knowledge_root": docs / "knowledge", "workspace": str(root)}
+            bundle = graph.build_graph_bundle(config, composed, None)
+            messages = "\n".join(str(item) for item in bundle.report.messages)
+            self.assertEqual(bundle.report.status, ValidationStatus.FAIL, messages)
+            self.assertIn("relations.allowed: 不允许", messages)
+
     def test_profile_parses_nested_v2_without_dev_tools(self):
         profile = engine_profile.parse_ontology_profile({
             "ontology": {
