@@ -52,7 +52,7 @@ class EngineApiTests(unittest.TestCase):
                     committed = generated / name
                     self.assertTrue(committed.is_file(), committed)
                     self.assertEqual(result.files[name].read_bytes(), committed.read_bytes())
-            self.assertEqual(result.source_hash, "f7382a4f3d7418e3114d9489586cf15dc4a61ea328e5debdb5ad54c007c642b3")
+            self.assertEqual(result.source_hash, "a65cfec995e53c099a522aa868f402fe7ba890de9318e9eb85d44c6b72e05ff4")
 
     def test_derived_domain_range_rejects_unregistered_endpoint(self):
         """派生公理的 domain/range 端点必须登记在 classes.types。"""
@@ -61,9 +61,10 @@ class EngineApiTests(unittest.TestCase):
 
         data = json.loads(schema.DEFAULT_SCHEMA_PATH.read_text(encoding="utf-8"))
         mutate = copy.deepcopy(data)
-        mutate["properties"]["relations"]["settles_to"]["domain"] = "ChargeBill"
-        mutate["properties"]["relations"]["settles_to"]["range"] = "Settlement"
-        mutate["properties"]["relations"]["settles_to"].pop("deferral", None)
+        mutate["properties"]["relations"]["settles_to"] = {
+            "label": "结算至", "verb": "settles_to", "reverse": "settled_by",
+            "domain": "ChargeBill", "range": "Settlement", "description": "收费单结算到结算单",
+        }
         with self.assertRaisesRegex(ValueError, "references unknown class"):
             schema.validate_axioms(mutate)
 
@@ -77,9 +78,10 @@ class EngineApiTests(unittest.TestCase):
             "hierarchy": "CMP2", "type": "Registered", "perspective": "technical",
             "layer": "application", "label": "已登记类",
         })
-        mutate["properties"]["relations"]["settles_to"]["domain"] = "CMP2"
-        mutate["properties"]["relations"]["settles_to"]["range"] = "APP"
-        mutate["properties"]["relations"]["settles_to"].pop("deferral", None)
+        mutate["properties"]["relations"]["settles_to"] = {
+            "label": "结算至", "verb": "settles_to", "reverse": "settled_by",
+            "domain": "CMP2", "range": "APP", "description": "收费单结算到结算单",
+        }
         schema.validate_axioms(mutate)
 
     def test_derived_axiom_counts_for_current_schema(self):
@@ -87,8 +89,8 @@ class EngineApiTests(unittest.TestCase):
         derived = schema.derive_axioms(data)
         kinds = {item.kind for item in derived}
         self.assertEqual(kinds, {"inverseOf", "subClassOf"})
-        self.assertEqual(len(derived), 10)
-        self.assertTrue(all(item.subject != "settles_to" or item.kind == "inverseOf" for item in derived))
+        self.assertEqual(len(derived), 9)
+        self.assertFalse(any("settle" in item.subject or "settle" in item.object for item in derived))
 
     def test_profile_parses_nested_v2_without_dev_tools(self):
         profile = engine_profile.parse_ontology_profile({

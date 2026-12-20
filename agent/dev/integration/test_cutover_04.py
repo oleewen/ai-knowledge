@@ -16,7 +16,7 @@ RULES_LOADER = AGENT / "dev" / "tooling" / "tools" / "knowledge_validation" / "r
 V1_SCHEMA = AGENT / "dev" / "migrations" / "ontology-v1" / "fixtures" / "schema.json"
 V2_SCHEMA = AGENT / "modules" / "knowledge" / "ontology" / "model" / "schemas" / "schema.json"
 V1_SHA256 = "23292be01c41ca8d97aea8f5202b1ae5b312f2f204cb018b8fd40914d0c44268"
-V2_SHA256 = "f7382a4f3d7418e3114d9489586cf15dc4a61ea328e5debdb5ad54c007c642b3"
+V2_SHA256 = "a65cfec995e53c099a522aa868f402fe7ba890de9318e9eb85d44c6b72e05ff4"
 V1_RULES_SHA256 = "321e7d3fc1a576304c498b3f6f4c3931dca09e18eb7cf53cf86681b0f5995499"
 
 sys.path.insert(0, str(MODEL_SRC))

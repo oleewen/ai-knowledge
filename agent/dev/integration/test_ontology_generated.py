@@ -23,7 +23,7 @@ from modules.knowledge.ontology.engine import schema as engine_schema  # noqa: E
 SCHEMA = AGENT / "modules/knowledge/ontology/model/schemas/schema.json"
 GENERATED = AGENT / "modules/knowledge/ontology/model/generated"
 ARTIFACTS = ("vocabulary.ttl", "shapes.ttl", "profile.schema.json", "capabilities.json")
-EXPECTED_SOURCE_HASH = "f7382a4f3d7418e3114d9489586cf15dc4a61ea328e5debdb5ad54c007c642b3"
+EXPECTED_SOURCE_HASH = "a65cfec995e53c099a522aa868f402fe7ba890de9318e9eb85d44c6b72e05ff4"
 
 
 class OntologyGeneratedArtifactsTests(unittest.TestCase):
@@ -77,19 +77,20 @@ class OntologyGeneratedArtifactsTests(unittest.TestCase):
                     self.assertIsNone(rng)
                     self.assertEqual(spec.get("deferral", {}).get("scope"), "domain_range")
 
-    def test_settles_to_domain_range_is_deferred_not_derived(self):
-        """settles_to 的端点属领域类，不再从元本体派生出 domain/range 公理。"""
-        from rdflib import Graph, Namespace
-        from rdflib.namespace import RDF, RDFS
+    def test_settles_to_is_not_part_of_meta_relation_set(self):
+        """settles_to 属领域关系，已从元本体 relations 与生成产物中移除。"""
+        import json
 
+        from rdflib import Graph, Namespace
+        from rdflib.namespace import RDF
+
+        declared = json.loads(SCHEMA.read_text(encoding="utf-8"))["properties"]["relations"]
+        self.assertNotIn("settles_to", declared)
+        self.assertNotIn("settled_by", declared)
         graph = Graph().parse(GENERATED / "vocabulary.ttl", format="turtle")
         ak = Namespace("https://ai-knowledge.local/ontology#")
-        self.assertIn((ak.settles_to, RDF.type, RDF.Property), graph)
-        self.assertNotIn((ak.settles_to, RDFS.domain, None), graph)
-        self.assertNotIn((ak.settles_to, RDFS.range, None), graph)
-        axioms = list(graph.subjects(RDF.type, ak.Axiom))
-        self.assertEqual(len(axioms), 10)
-        self.assertFalse(any(str(graph.value(a, ak.object) or "").split("#")[-1] in {"ChargeBill", "Settlement"} for a in axioms))
+        self.assertNotIn((ak.settles_to, RDF.type, RDF.Property), graph)
+        self.assertEqual(len(list(graph.subjects(RDF.type, ak.Axiom))), 9)
 
     def test_manifest_derived_entries_match_current_schema_digest(self):
         """模型清单若声明 derived，fingerprint 必须与 schema 源字节一致。"""

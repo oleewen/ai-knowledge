@@ -1,6 +1,6 @@
-# source-hash: f7382a4f3d7418e3114d9489586cf15dc4a61ea328e5debdb5ad54c007c642b3
+# source-hash: a65cfec995e53c099a522aa868f402fe7ba890de9318e9eb85d44c6b72e05ff4
 # generator-version: 1.0.0
-# build-id: build-16300960f57faa64
+# build-id: build-8570954a502edbd3
 # perspective: all
 @prefix ak: <https://ai-knowledge.local/ontology#> .
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
@@ -271,9 +271,9 @@ ak:VC a rdfs:Class ;
     ak:perspective ak:BusinessPerspective ;
     ak:type "Value Chain" .
 
-ak:Ontology ak:buildId "build-16300960f57faa64" ;
+ak:Ontology ak:buildId "build-8570954a502edbd3" ;
     ak:generatorVersion "1.0.0" ;
-    ak:sourceHash "f7382a4f3d7418e3114d9489586cf15dc4a61ea328e5debdb5ad54c007c642b3" .
+    ak:sourceHash "a65cfec995e53c099a522aa868f402fe7ba890de9318e9eb85d44c6b72e05ff4" .
 
 <https://ai-knowledge.local/ontology#axiom/ax-meta-inverseof-depends-to-depended-by-d2a7b2c8> a ak:Axiom ;
     ak:axiomId "ax-meta-inverseof-depends-to-depended-by-d2a7b2c8" ;
@@ -314,16 +314,6 @@ ak:Ontology ak:buildId "build-16300960f57faa64" ;
     ak:scope "meta" ;
     ak:source "properties.relations" ;
     ak:subject ak:parent .
-
-<https://ai-knowledge.local/ontology#axiom/ax-meta-inverseof-settles-to-settled-by-c0504fdf> a ak:Axiom ;
-    ak:axiomId "ax-meta-inverseof-settles-to-settled-by-c0504fdf" ;
-    ak:derived true ;
-    ak:kind "inverseOf" ;
-    ak:object ak:settled_by ;
-    ak:ruleId "derive.properties.relations.inverseOf" ;
-    ak:scope "meta" ;
-    ak:source "properties.relations" ;
-    ak:subject ak:settles_to .
 
 <https://ai-knowledge.local/ontology#axiom/ax-meta-inverseof-supports-to-supported-by-b21ca079> a ak:Axiom ;
     ak:axiomId "ax-meta-inverseof-supports-to-supported-by-b21ca079" ;
@@ -394,11 +384,6 @@ ak:parent a rdf:Property ;
     rdfs:comment "同类树子指父；跨层仅子→父"@zh ;
     owl:inverseOf ak:children ;
     ak:reverse ak:children .
-
-ak:settles_to a rdf:Property ;
-    rdfs:comment "收费单结算到结算单"@zh ;
-    owl:inverseOf ak:settled_by ;
-    ak:reverse ak:settled_by .
 
 ak:supports_to a rdf:Property ;
     rdfs:comment "支撑方→被支撑；跨层仅支撑方→被支撑"@zh ;

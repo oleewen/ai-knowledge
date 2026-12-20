@@ -424,18 +424,6 @@
           "reason": "通用关系，具体 domain/range 由领域 schema 扩展登记；当前仅由 relations.allowed_edges 与 profiles.entity.hierarchy_fields 约束"
         },
         "description": "PM↔PM 同层"
-      },
-      "settles_to": {
-        "label": "结算至",
-        "verb": "settles_to",
-        "reverse": "settled_by",
-        "domain": null,
-        "range": null,
-        "description": "收费单结算到结算单",
-        "deferral": {
-          "scope": "domain_range",
-          "reason": "领域关系，具体 domain/range 由领域 schema 扩展登记（收费单与结算单属领域类，不在元本体类表）"
-        }
       }
     }
   },
