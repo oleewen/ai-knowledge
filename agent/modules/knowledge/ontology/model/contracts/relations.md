@@ -58,6 +58,17 @@ PD 的 `uses_to` 写纯 SYS ID；跨库目标位置按 [联邦配置](../../../f
 - 禁止 APP/SYS↔TPL、APP↔CMP、FT↔UC 直连；MW 不替代 MS/API。
 - 除 `PD.uses_to SYS` 外，上层正文与回写类关系段不得点名下层首次定义实体；其他引用形态见 [引用规范](../../../federation/contracts/federation.md)。
 
+## 领域扩展关系
+
+本页与 `schema.json` 的 `properties.relations` 只收**通用关系**（上表六对）。**领域关系**（结算、计费等特定业务的动词）不进元本体：元本体不登记业务专属类（如 `ChargeBill` / `Settlement`），也不在 `classes.types` 或 `properties.relations` 中保留这类条目。
+
+领域 schema 是领域关系与领域类的声明位置：
+
+- 领域类在 `classes` 中登记，`hierarchy` 指向已登记的元本体类型，`subClassOf` 写 `meta:<类型>`（或元本体命名空间前缀），随命名空间一起合并。
+- 领域关系在 `properties.relations` 中声明 `verb` / `reverse` / `label` / `description`，并同时给 `domain` 与 `range`（或按元本体约定给 `deferral`）。领域关系不得与元本体已声明的 verb/reverse 重名。
+- `relations.allowed_edges` 属元本体资产，领域 schema 不能再写同名键（`compose_schemas` 对同名 key 判重）；领域 schema 的 `relations` 顶层键由合并保留，但实体图与校验消费方目前只读取 `allowed_edges`，因此**领域关系在被消费方读取前尚不会在实体图中生效**。
+- 元本体 `properties.relations` 不保留“已声明但没有对应 `allowed_edges` 条目”的关系；出现这类条目即按领域关系移出元本体。
+
 ## 已废（勿再用）
 
 `implements_*_ids`、`implements_to_vc`、`implemented_by_cap`、`implemented_by_app_id`、`implemented_by_service_ids`、`supports_to_vc`、`supported_by_bd`、带后缀的 `maps_to_*`、`uses_*_ids`、`apis`、`aggregates`、`abilities`、`persisted_as_*`、`owned_by_app_id`、`bound_app_id`、`parent_tsd_id` / `parent_tpl_id` / `parent_mw_id` / `parent_app_id`、`relies_on_context_ids`、`invokes_api_ids`、`depends_pm_ids`、`map_to_api_id`、`maps_to_cap_ids`、`authoritative_mdg_id`、`root_entity` / `entities`、`strategic_classification`。
