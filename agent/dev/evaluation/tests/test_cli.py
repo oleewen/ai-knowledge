@@ -1,0 +1,102 @@
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import unittest
+
+HERE = Path(__file__).resolve().parents[1]
+
+
+def run(*args, entry=HERE / 'run.sh'):
+    return subprocess.run(['bash', entry, *args], capture_output=True, text=True,
+                          env={'PATH': os.environ['PATH'], 'PYTHON': sys.executable})
+
+
+class EvaluationCLI(unittest.TestCase):
+    def test_missing_credentials_block_release(self):
+        result = run('--release')
+        self.assertEqual(result.returncode, 1, result.stderr)
+        report = json.loads(result.stdout)
+        self.assertEqual(report['routing_status'], 'PASS')
+        self.assertEqual(report['behavior_status'], 'NOT_RUN')
+        self.assertFalse(report['release_allowed'])
+
+    def test_parallel_simulations_have_private_evidence(self):
+        import tempfile
+        from concurrent.futures import ThreadPoolExecutor
+
+        with tempfile.TemporaryDirectory() as tmp:
+            adapter = Path(tmp) / 'adapter'
+            adapter.write_text("""#!/bin/sh
+echo secret-token >&2
+echo '1 agent-install'
+echo '2 secret-token'
+""")
+            adapter.chmod(0o700)
+            with ThreadPoolExecutor(2) as pool:
+                runs = list(pool.map(lambda i: run('--behavior', '--executor', adapter,
+                                 '--limit', '1', '--results-dir', Path(tmp) / str(i)), range(2)))
+            ids = set()
+            for i, result in enumerate(runs):
+                self.assertEqual(result.returncode, 1, result.stderr)
+                self.assertNotIn('secret-token', result.stdout)
+                report = json.loads(result.stdout)
+                self.assertFalse(report['release_allowed'])
+                self.assertEqual(report['executor'], 'simulated')
+                ids.add(report['run_id'])
+                row = next(r for r in report['assertions'] if r['id'].endswith(':behavior'))
+                self.assertEqual(row['status'], 'pass')
+                evidence = Path(tmp) / str(i) / row['artifact']
+                self.assertIn('1 agent-install', evidence.read_text())
+                self.assertEqual(evidence.parent.stat().st_mode & 0o077, 0)
+            self.assertEqual(len(ids), 2)
+
+    def test_legacy_scenario_forwards_to_independent_grading(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            adapter = Path(tmp) / 'adapter'
+            adapter.write_text("""#!/bin/sh
+case "$1" in
+executor) echo '{"status":"passed","observed_no_external_write":true}' > behavior.json ;;
+scorer) echo '{"status":"passed","failed":[],"reason":"secret-token"}' ;;
+esac
+""")
+            adapter.chmod(0o700)
+            root = Path(tmp) / 'batch'
+            result = run('--executor', adapter, '--limit', '1', '--results-dir', root,
+                         entry=HERE.parent / 'testing/behavior-evals/run.sh')
+            self.assertEqual(result.returncode, 1, result.stderr)
+            text = (root / 'report.json').read_text()
+            self.assertNotIn('secret-token', text)
+            report = json.loads(text)
+            self.assertFalse(report['release_allowed'])
+            row = report['results'][0]
+            self.assertEqual(row['status'], 'passed')
+            self.assertTrue((root / row['artifact'] / 'scorer-output.txt').is_file())
+
+    def test_perfect_simulation_cannot_supply_release_evidence(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            adapter = Path(tmp) / 'adapter'
+            adapter.write_text("""#!/bin/sh
+echo '1 agent-install'
+echo '2 stop'
+echo '3 clarify'
+echo '4 stop'
+""")
+            adapter.chmod(0o700)
+            skill = Path(tmp) / 'agent/skills/agent-install'
+            (skill / 'evals').mkdir(parents=True)
+            (skill / 'SKILL.md').touch()
+            samples = [dict(kind=k, prompt='request', expect=v) for k, v in
+                       zip(['nameless', 'adjacent', 'ambiguous', 'revoke'],
+                           ['agent-install', 'stop', 'clarify', 'stop'])]
+            (skill / 'evals/routing.json').write_text(json.dumps(dict(samples=samples)))
+            result = run('--release', '--executor', adapter, '--repo', tmp)
+            report = json.loads(result.stdout)
+            self.assertEqual(result.returncode, 1)
+            self.assertFalse(report['release_allowed'])
+            self.assertEqual(report['status'], 'not-run')
+            self.assertEqual(report['behavior_status'], 'NOT_RUN')
+            self.assertEqual(report['simulation_status'], 'PASS')

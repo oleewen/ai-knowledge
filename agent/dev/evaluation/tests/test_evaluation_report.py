@@ -34,7 +34,7 @@ class EvaluationReportTests(unittest.TestCase):
 
         calls = []
 
-        def fake_batch(prompts, skills, timeout, model, catalog):
+        def fake_batch(prompts, skills, timeout, model, catalog, **kwargs):
             calls.append(prompts)
             return {"status": "completed", "choices": {1: "a", 2: "b", 3: "c", 4: "d"}, "error": ""}
 
