@@ -8,7 +8,8 @@
 ```text
 agent/dev/testing/
 ├── README.md          # 职责、入口、执行矩阵与验收
-├── run.sh             # 聚合入口：--quick/--full/--suite NAME/--no-integration/--results-dir
+├── run.sh             # 聚合入口：默认 Affected；--quick/--full/--suite/--jobs/--fail-fast/--results-dir
+├── affected.py        # 按 Git 变更与反向依赖选择 Affected 套件
 ├── migration_harness.py  # 在隔离检出中逐套运行、核对工作树并补跑缺项
 ├── suite-registry.sh  # 单注册表：短名|runner|quick/full
 ├── env.sh             # Bash5/Python3.10+ 选择器（只读探测）
@@ -20,7 +21,8 @@ agent/dev/testing/
 
 ## 执行与报告
 
-- 分级：Quick（快速反馈）、Full（完整回归）、Release（发行门禁）；Affected 按变更与依赖图动态选择。
+- 分级：无参数默认 Affected（干净树或无法映射时回退 Quick）、Quick（快速反馈）、Full（完整回归）、Release（发行门禁）。Affected 按变更包与反向依赖选择；文档变更只跑链接/禁引/知识校验；横切入口回退 Quick。
+- 默认按本机核数并行套件、套件内用例和 integration 模块；`--jobs 1` 串行。默认跑完再按套件名汇总；`--fail-fast` 停止派发新套件。
 - 包声明测试入口；仓库在 `suite-registry.sh` 注册组合与集成矩阵。
 - 聚合在失败时返回非零；`--results-dir` 保存 `results.tsv`（套件/退出码/日志）、日志与 `exit-code`；缺整轮结果时保留证据，仅用 `--suite NAME` 补跑缺项并另存。
 - 只读校验与写入/故障注入测试分离；确定性测试、集成测试与行为评测不互相替代；未运行标 `NOT_RUN`。

@@ -16,6 +16,7 @@ cp "$TESTING/"{test-core,env}.sh "$fixture/agent/dev/testing/"
 cp "$TESTING/lib/"{assertions,runner}.sh "$fixture/agent/dev/testing/lib/"
 cp "$TESTING/suite-registry.sh" "$fixture/agent/dev/testing/suite-registry.sh"
 cp "$TESTING/run.sh" "$fixture/agent/dev/testing/run.sh"
+[[ -f "$TESTING/affected.py" ]] && cp "$TESTING/affected.py" "$fixture/agent/dev/testing/affected.py"
 
 registry="$fixture/agent/dev/testing/suite-registry.sh"
 aggregate="$fixture/agent/dev/testing/run.sh"
@@ -67,10 +68,19 @@ expected_quick=$'bash-guard\nshared-config\nshared-io\nshared-runtime\ntest-core
 "$BASH" "$aggregate" --help >"$fixture/help"
 [[ ! -e "$SUITE_TRACE" ]] || fail '帮助调用执行了套件'
 assert_contains 'shared-config shared-io shared-runtime test-core' "$fixture/help"
-"$BASH" "$aggregate" --no-integration >"$fixture/output"
-[[ "$(cat "$SUITE_TRACE")" == "$expected_quick" ]] || fail '默认 quick 套件集合或顺序改变'
+grep -F -- '--affected' "$fixture/help" >/dev/null || fail '帮助未列出 --affected'
+grep -F -- '--jobs' "$fixture/help" >/dev/null || fail '帮助未列出 --jobs'
+grep -F -- '--fail-fast' "$fixture/help" >/dev/null || fail '帮助未列出 --fail-fast'
+
+# 非 Git 夹具无法计算 Affected，无参数应回退 quick；jobs=1 时保持原顺序。
+"$BASH" "$aggregate" --jobs 1 --no-integration >"$fixture/output"
+[[ "$(cat "$SUITE_TRACE")" == "$expected_quick" ]] || fail '默认入口回退 quick 后套件集合或顺序改变'
+assert_contains '回退' "$fixture/output"
 : >"$SUITE_TRACE"
-"$BASH" "$aggregate" --full --no-integration >"$fixture/output"
+"$BASH" "$aggregate" --quick --jobs 1 --no-integration >"$fixture/output"
+[[ "$(cat "$SUITE_TRACE")" == "$expected_quick" ]] || fail 'quick 套件集合或顺序改变'
+: >"$SUITE_TRACE"
+"$BASH" "$aggregate" --full --jobs 1 --no-integration >"$fixture/output"
 skill_suites=(kb-install kb-upgrade kn-index sdx-analysis sdx-feature sdx-prd sdx-architecture sdx-function-spec sdx-design sdx-test sdx-solution sdx-domain-division sdx-decision sdx-review sdx-architecture-asd sdx-function-spec-validate sdx-design-validate sdx-test-validate sdx-analysis-validate sdx-solution-validate sdx-feature-validate sdx-prd-validate sdx-domains-validate kn-archive kn-build kn-distill doc-merge doc-revise doc-simplify kn-tag agent-upgrade agent-repair agent-remove agent-publish kb-reset kn-extract kn-review doc-review)
 expected_full="${expected_quick}"$'\n'"$(printf '%s\n' "${skill_suites[@]}")"
 [[ "$(cat "$SUITE_TRACE")" == "$expected_full" ]] || fail 'full 套件集合或顺序改变'
@@ -82,12 +92,25 @@ for selection in test-core agent/dev/testing/test-core/run.sh; do
   [[ "$(cat "$SUITE_TRACE")" == "$expected_selection" ]] || fail '单套件短名或路径选择失效'
 done
 : >"$SUITE_TRACE"
-if FAIL_SUITE=test-core "$BASH" "$aggregate" --quick --no-integration >"$fixture/output"; then
+if FAIL_SUITE=test-core "$BASH" "$aggregate" --quick --jobs 1 --no-integration >"$fixture/output"; then
   fail '聚合器吞掉失败套件退出码'
 fi
 [[ "$(cat "$SUITE_TRACE")" == "$expected_quick" ]] || fail '聚合器遇到失败后未继续'
 assert_contains '失败套件数: 1' "$fixture/output"
+: >"$SUITE_TRACE"
+if FAIL_SUITE=bash-guard "$BASH" "$aggregate" --quick --jobs 1 --fail-fast --no-integration >"$fixture/output"; then
+  fail 'fail-fast 未传播失败套件退出码'
+fi
+[[ "$(cat "$SUITE_TRACE")" == "bash-guard" ]] || fail 'fail-fast 在首个失败后仍继续派发'
 if "$BASH" "$aggregate" --suite absent --no-integration >"$fixture/output" 2>&1; then
   fail '聚合器接受了缺失套件'
 fi
-pass '聚合 quick/full 顺序、帮助、单套件与失败传播保持'
+
+# 默认并行：集合不变，结束时统一汇总。
+: >"$SUITE_TRACE"
+"$BASH" "$aggregate" --quick --jobs 4 --no-integration >"$fixture/output"
+got="$(sort "$SUITE_TRACE")"
+want="$(printf '%s\n' bash-guard shared-config shared-io shared-runtime test-core kb-publish forbidden-file-refs link-reachable knowledge-validation federation-write kb-link kn-ontology agent-install bootstrap kn-agent | sort)"
+[[ "$got" == "$want" ]] || fail '并行 quick 套件集合改变'
+assert_contains '聚合结果' "$fixture/output"
+pass '聚合默认 Affected 回退、quick/full、并行、失败继续与 fail-fast 保持'

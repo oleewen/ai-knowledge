@@ -41,6 +41,66 @@ test_python_command() {
   return 1
 }
 
+test_job_count() {
+  local n="${TEST_JOBS:-}"
+  if [[ -z "$n" ]]; then
+    n="$(sysctl -n hw.ncpu 2>/dev/null || getconf _NPROCESSORS_ONLN 2>/dev/null || printf '1')"
+  fi
+  [[ "$n" =~ ^[1-9][0-9]*$ ]] || n=1
+  printf '%s\n' "$n"
+}
+
+test_running_jobs() {
+  local count=0 pid
+  for pid in $(jobs -rp); do
+    [[ -n "$pid" ]] || continue
+    ((++count))
+  done
+  printf '%s\n' "$count"
+}
+
+test_run_unittest_dir() {
+  local dir="${1:?dir is required}"
+  local pattern="${2:-test_*.py}"
+  local verbose="${3:-}"
+  local python jobs file failed=0
+  local -a files=() extra=()
+  python="${PYTHON:-${TEST_PYTHON:-python3}}"
+  jobs="$(test_job_count)"
+  [[ "$verbose" == -v ]] && extra+=(-v)
+  [[ "$verbose" == -q ]] && extra+=(-q)
+  while IFS= read -r file; do
+    files+=("$file")
+  done < <(find "$dir" -maxdepth 1 -type f -name "$pattern" | sort)
+  ((${#files[@]} > 0)) || test_fail "未发现 unittest: $dir/$pattern"
+  if (( jobs <= 1 || ${#files[@]} == 1 )); then
+    "$python" -B -m unittest discover -s "$dir" -p "$pattern" "${extra[@]}"
+    return
+  fi
+  local tmpdir
+  tmpdir="$(mktemp -d "${TMPDIR:-/tmp}/unittest-dir.XXXXXX")"
+  for file in "${files[@]}"; do
+    while (( $(test_running_jobs) >= jobs )); do
+      wait -n || true
+    done
+    (
+      if "$python" -B -m unittest discover -s "$dir" -p "$(basename "$file")" "${extra[@]}" \
+        >"$tmpdir/$(basename "$file").log" 2>&1; then
+        printf '0\n' >"$tmpdir/$(basename "$file").code"
+      else
+        printf '1\n' >"$tmpdir/$(basename "$file").code"
+      fi
+    ) &
+  done
+  wait
+  for file in "${files[@]}"; do
+    cat "$tmpdir/$(basename "$file").log"
+    [[ "$(cat "$tmpdir/$(basename "$file").code")" == 0 ]] || failed=1
+  done
+  rm -rf "$tmpdir"
+  return "$failed"
+}
+
 test_run_case_suite() {
   local title="${1:?title is required}"
   local runner_bin="${2:-}"
@@ -55,20 +115,61 @@ test_run_case_suite() {
     runner_bin="$(test_bash5_command)" || test_fail "未找到 Bash 5+ 运行器"
   fi
   local total=0 passed=0 failed=0
-  local case_file case_name
+  local case_file case_name jobs
+  jobs="$(test_job_count)"
 
   printf '== %s ==\n' "$title"
 
-  for case_file in "${cases[@]}"; do
-    ((++total))
-    case_name="$(basename "$case_file")"
-    printf '\n[%d/%d] %s\n' "$total" "${#cases[@]}" "$case_name"
-    if "$runner_bin" "$case_file" </dev/null; then
-      ((++passed))
-    else
-      ((++failed))
-    fi
-  done
+  if (( jobs <= 1 )); then
+    for case_file in "${cases[@]}"; do
+      ((++total))
+      case_name="$(basename "$case_file")"
+      printf '\n[%d/%d] %s\n' "$total" "${#cases[@]}" "$case_name"
+      if "$runner_bin" "$case_file" </dev/null; then
+        ((++passed))
+      else
+        ((++failed))
+      fi
+    done
+  else
+    local tmpdir case_log
+    tmpdir="$(mktemp -d "${TMPDIR:-/tmp}/case-suite.XXXXXX")"
+    for case_file in "${cases[@]}"; do
+      ((++total))
+      case_name="$(basename "$case_file")"
+      while (( $(test_running_jobs) >= jobs )); do
+        wait -n || true
+      done
+      if [[ "${TEST_FAIL_FAST:-0}" == 1 && "$failed" -gt 0 ]]; then
+        break
+      fi
+      case_log="$tmpdir/$case_name"
+      (
+        if "$runner_bin" "$case_file" </dev/null >"$case_log.out" 2>&1; then
+          printf 'pass\n' >"$case_log.status"
+        else
+          printf 'fail\n' >"$case_log.status"
+        fi
+      ) &
+    done
+    wait
+    local status
+    for case_file in "${cases[@]}"; do
+      case_name="$(basename "$case_file")"
+      case_log="$tmpdir/$case_name"
+      [[ -f "$case_log.status" ]] || continue
+      status="$(cat "$case_log.status")"
+      printf '\n== %s ==\n' "$case_name"
+      cat "$case_log.out"
+      if [[ "$status" == pass ]]; then
+        ((++passed))
+      else
+        ((++failed))
+      fi
+    done
+    rm -rf "$tmpdir"
+    total=$((passed + failed))
+  fi
 
   printf '\n== 测试结果 ==\n'
   printf '总计: %d, 通过: %d, 失败: %d\n' "$total" "$passed" "$failed"

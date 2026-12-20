@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
-# shellcheck source=../../testing/env.sh
-source "$ROOT/agent/dev/testing/env.sh"
-PYTHON="$(env_select_python)" || { echo '[FAIL] 需要 Python 3.10+' >&2; exit 1; }
+TEST_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "$TEST_ROOT/../test-core.sh"
 export PYTHONDONTWRITEBYTECODE=1
-"$PYTHON" -B -m unittest discover -s "$(dirname "${BASH_SOURCE[0]}")" -p "test_*.py"
+test_run_unittest_dir "$TEST_ROOT" 'test_*.py'

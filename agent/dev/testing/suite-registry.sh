@@ -94,7 +94,7 @@ run_suite() {
         cd "$skill_dir"
         export PYTHONDONTWRITEBYTECODE=1
         export PATH="$(dirname "$(test_bash5_command)"):$PATH"
-        "${PYTHON:-${TEST_PYTHON:-python3}}" -B -m unittest discover -s tests -v
+        test_run_unittest_dir tests 'test_*.py' -v
       )
       return
     fi

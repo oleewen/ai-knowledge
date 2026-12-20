@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 测试聚合入口（注册表 SSOT）：34 套 + 可选 dev/integration。
+# 测试聚合入口（注册表 SSOT）：Affected 默认、quick/full 显式全量、可选并行。
 if (( ${BASH_VERSINFO[0]:-0} < 5 )); then
   _self_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
   _bash5="$(bash "$_self_dir/env.sh" --bash)" || {
@@ -21,32 +21,57 @@ source "$ROOT/agent/dev/testing/suite-registry.sh"
 export PYTHONDONTWRITEBYTECODE=1
 
 INTEGRATION="$ROOT/agent/dev/integration"
-MODE='quick'
+MODE='affected'
 SUITE=''
 RUN_INTEGRATION=1
 RESULTS_DIR=''
+JOBS=''
+FAIL_FAST=0
+AFFECTED_BASE='HEAD'
+AFFECTED_REASON=''
 
 usage() {
   cat <<EOF
-用法: bash agent/dev/testing/run.sh [--quick|--full] [--suite NAME] [--no-integration] [--results-dir DIR]
+用法: bash agent/dev/testing/run.sh [--affected|--quick|--full] [--suite NAME] [--jobs N] [--fail-fast] [--no-integration] [--results-dir DIR] [--affected-base REF]
 
-  --quick（默认）  ${QUICK_SUITES[*]}
+  无参数           按 Git 变更选择 Affected；干净树或无法映射时回退 --quick
+  --affected       显式 Affected
+  --quick          ${QUICK_SUITES[*]}
   --full           ${FULL_SUITES[*]}
   --suite NAME     仅运行指定套件（短名、路径，或 integration / cutover / architecture / release）
+  --jobs N         并行度，默认本机核数；1 为串行
+  --fail-fast      出现失败后停止派发新套件，已在跑的结束后再汇总
   --no-integration 不跑 agent/dev/integration
   --results-dir DIR 写入套件日志、逐项退出码及总退出码（目录必须尚不存在）
+  --affected-base REF  Affected 比较基线，默认 HEAD
 EOF
+}
+
+default_jobs() {
+  sysctl -n hw.ncpu 2>/dev/null || getconf _NPROCESSORS_ONLN 2>/dev/null || printf '1'
 }
 
 parse_args() {
   while [[ $# -gt 0 ]]; do
     case "$1" in
+    --affected) MODE='affected'; shift ;;
     --quick) MODE='quick'; shift ;;
     --full) MODE='full'; shift ;;
     --suite)
       [[ $# -ge 2 ]] || test_fail "缺少 --suite 值"
       SUITE="$2"; shift 2 ;;
     --suite=*) SUITE="${1#*=}"; shift ;;
+    --jobs)
+      [[ $# -ge 2 && "$2" =~ ^[1-9][0-9]*$ ]] || test_fail "缺少或非法 --jobs 值"
+      JOBS="$2"; shift 2 ;;
+    --jobs=*)
+      JOBS="${1#*=}"
+      [[ "$JOBS" =~ ^[1-9][0-9]*$ ]] || test_fail "非法 --jobs 值"
+      shift ;;
+    --fail-fast) FAIL_FAST=1; shift ;;
+    --affected-base)
+      [[ $# -ge 2 && -n "$2" ]] || test_fail "缺少 --affected-base 值"
+      AFFECTED_BASE="$2"; shift 2 ;;
     --results-dir)
       [[ $# -ge 2 && -n "$2" ]] || test_fail "缺少 --results-dir 值"
       RESULTS_DIR="$2"; shift 2 ;;
@@ -63,80 +88,228 @@ run_integration() {
   (
     cd "$ROOT"
     export PYTHONDONTWRITEBYTECODE=1
-    "$PYTHON" -B -m unittest discover -s agent/dev/integration -p "$pattern" -q
+    export PYTHONPATH="$ROOT/agent:$ROOT/agent/dev/integration${PYTHONPATH:+:$PYTHONPATH}"
+    test_run_unittest_dir "$ROOT/agent/dev/integration" "$pattern" -q
   )
+}
+
+suite_log_path() {
+  local label="$1"
+  printf '%s/%s.log\n' "$SUITE_LOG_DIR" "${label//\//_}"
 }
 
 run_recorded() {
   local label="$1" code=0
   shift
-  if [[ -z "$RESULTS_DIR" ]]; then
-    "$@"
-    return
-  fi
   local log
-  log="$(mktemp "$RESULTS_DIR/suite.XXXXXX")" || return 1
-  printf '运行 %s，日志 %s\n' "$label" "$log"
+  log="$(suite_log_path "$label")"
   ( "$@" ) >"$log" 2>&1 || code=$?
-  printf '%s\t%d\t%s\n' "$label" "$code" "${log##*/}" >>"$RESULTS_DIR/results.tsv" || return 1
-  cat "$log"
+  printf '%s\t%d\t%s\n' "$label" "$code" "$log" >>"$SUITE_STATUS_FILE"
   return "$code"
 }
 
 record_exit() {
   local code="$1"
+  [[ -n "$RESULTS_DIR" ]] || return 0
   printf '%d\n' "$code" >"$RESULTS_DIR/exit-code" || exit 1
+}
+
+read_affected() {
+  local line key value
+  local output
+  output="$("$PYTHON" -B "$ROOT/agent/dev/testing/affected.py" --root "$ROOT" --base "$AFFECTED_BASE")" || return 1
+  while IFS= read -r line; do
+    key="${line%%=*}"
+    value="${line#*=}"
+    case "$key" in
+    mode) MODE="$value" ;;
+    reason) AFFECTED_REASON="$value" ;;
+    suites) AFFECTED_SUITES="$value" ;;
+    integration)
+      if [[ "$RUN_INTEGRATION" == 1 ]]; then
+        RUN_INTEGRATION="$value"
+      fi
+      ;;
+    esac
+  done <<<"$output"
+}
+
+print_summary() {
+  local failed="$1"
+  local line label code log
+  printf '\n== agent/dev/testing 聚合结果 ==\n'
+  if [[ -f "$SUITE_STATUS_FILE" ]]; then
+    while IFS=$'\t' read -r label code log; do
+      if [[ "$code" == 0 ]]; then
+        printf '[PASS] %s\n' "$label"
+      else
+        printf '[FAIL] %s (exit %s)\n' "$label" "$code"
+        if [[ -f "$log" ]]; then
+          printf -- '----- %s -----\n' "$label"
+          cat "$log"
+        fi
+      fi
+    done < <(sort "$SUITE_STATUS_FILE")
+  fi
+  if [[ "$failed" -gt 0 ]]; then
+    printf '失败套件数: %d\n' "$failed"
+    return 1
+  fi
+  printf '[OK] 全部套件通过（mode=%s integration=%s jobs=%s）\n' "$MODE" "$RUN_INTEGRATION" "$TEST_JOBS"
+}
+
+launch_suite() {
+  local name="$1"
+  local log
+  log="$(suite_log_path "$name")"
+  (
+    if [[ "$name" == integration ]]; then
+      run_integration 'test_*.py'
+    else
+      run_suite "$name"
+    fi
+  ) >"$log" 2>&1 &
+  SUITE_PIDS["$name"]=$!
+}
+
+reap_finished() {
+  local name pid code
+  for name in "${!SUITE_PIDS[@]}"; do
+    pid="${SUITE_PIDS[$name]}"
+    if ! kill -0 "$pid" 2>/dev/null; then
+      code=0
+      wait "$pid" || code=$?
+      printf '%s\t%d\t%s\n' "$name" "$code" "$(suite_log_path "$name")" >>"$SUITE_STATUS_FILE"
+      unset 'SUITE_PIDS[$name]'
+      if [[ "$code" -ne 0 ]]; then
+        FAILED=$((FAILED + 1))
+      fi
+    fi
+  done
+}
+
+run_selected_suites() {
+  local -a suites=("$@")
+  local name jobs
+  jobs="$TEST_JOBS"
+  declare -gA SUITE_PIDS=()
+  FAILED=0
+  if (( jobs <= 1 )); then
+    for name in "${suites[@]}"; do
+      if [[ "$name" == integration ]]; then
+        run_recorded integration run_integration 'test_*.py' || FAILED=$((FAILED + 1))
+      else
+        run_recorded "$name" run_suite "$name" || FAILED=$((FAILED + 1))
+      fi
+      if [[ "$FAIL_FAST" == 1 && "$FAILED" -gt 0 ]]; then
+        break
+      fi
+    done
+    return 0
+  fi
+  for name in "${suites[@]}"; do
+    while (( ${#SUITE_PIDS[@]} >= jobs )); do
+      wait -n || true
+      reap_finished
+    done
+    if [[ "$FAIL_FAST" == 1 && "$FAILED" -gt 0 ]]; then
+      break
+    fi
+    launch_suite "$name"
+  done
+  while (( ${#SUITE_PIDS[@]} > 0 )); do
+    wait -n || true
+    reap_finished
+  done
 }
 
 main() {
   parse_args "$@"
+  [[ -n "$JOBS" ]] || JOBS="$(default_jobs)"
+  TEST_JOBS="$JOBS"
+  export TEST_JOBS
+  [[ "$FAIL_FAST" == 1 ]] && export TEST_FAIL_FAST=1
+
   if [[ -n "$RESULTS_DIR" ]]; then
     mkdir -- "$RESULTS_DIR" || exit 1
     trap 'record_exit "$?"' EXIT
     printf 'suite\texit_code\tlog\n' >"$RESULTS_DIR/results.tsv"
   fi
-  local failed=0
 
+  SUITE_LOG_DIR="$(mktemp -d "${TMPDIR:-/tmp}/suite-logs.XXXXXX")"
+  SUITE_STATUS_FILE="$SUITE_LOG_DIR/status.tsv"
+  : >"$SUITE_STATUS_FILE"
+
+  local -a suites=()
+  local s
   if [[ -n "$SUITE" ]]; then
+    MODE='suite'
     case "$SUITE" in
-    integration)
-      run_recorded integration run_integration 'test_*.py' || failed=1
-      ;;
-    cutover)
-      run_recorded cutover run_integration 'test_cutover_*.py' || failed=1
-      ;;
-    architecture)
-      run_recorded architecture run_integration 'test_architecture.py' || failed=1
-      ;;
-    release)
-      run_recorded release run_integration 'test_release.py' || failed=1
+    integration|cutover|architecture|release)
+      suites=("$SUITE")
+      RUN_INTEGRATION=0
       ;;
     *)
-      run_recorded "$SUITE" run_suite "$SUITE" || failed=1
+      suites=("$SUITE")
+      RUN_INTEGRATION=0
       ;;
     esac
   else
-    local -a suites=()
-    local s
-    if [[ "$MODE" == 'full' ]]; then
+    if [[ "$MODE" == affected ]]; then
+      AFFECTED_SUITES=''
+      if [[ ! -f "$ROOT/agent/dev/testing/affected.py" ]] || ! read_affected; then
+        MODE='quick'
+        AFFECTED_REASON='selector-missing'
+      fi
+      if [[ "$MODE" == quick ]]; then
+        printf 'Affected 回退 --quick（%s）\n' "${AFFECTED_REASON:-unknown}"
+        suites=("${QUICK_SUITES[@]}")
+      else
+        printf 'Affected 套件: %s\n' "$AFFECTED_SUITES"
+        # shellcheck disable=SC2206
+        suites=($AFFECTED_SUITES)
+      fi
+    elif [[ "$MODE" == full ]]; then
       suites=("${FULL_SUITES[@]}")
     else
       suites=("${QUICK_SUITES[@]}")
     fi
-    for s in "${suites[@]}"; do
-      run_recorded "$s" run_suite "$s" || failed=$((failed + 1))
-    done
     if [[ "$RUN_INTEGRATION" == 1 ]]; then
-      run_recorded integration run_integration 'test_*.py' || failed=$((failed + 1))
+      suites+=(integration)
     fi
   fi
 
-  printf '\n== agent/dev/testing 聚合结果 ==\n'
-  if [[ "$failed" -gt 0 ]]; then
-    printf '失败套件数: %d\n' "$failed"
-    exit 1
+  if [[ -n "$SUITE" ]]; then
+    case "$SUITE" in
+    integration) run_recorded integration run_integration 'test_*.py' || true ;;
+    cutover) run_recorded cutover run_integration 'test_cutover_*.py' || true ;;
+    architecture) run_recorded architecture run_integration 'test_architecture.py' || true ;;
+    release) run_recorded release run_integration 'test_release.py' || true ;;
+    *) run_recorded "$SUITE" run_suite "$SUITE" || true ;;
+    esac
+    FAILED=0
+    if awk -F'\t' '$2 != 0 { exit 1 }' "$SUITE_STATUS_FILE"; then
+      FAILED=0
+    else
+      FAILED=1
+    fi
+  else
+    run_selected_suites "${suites[@]}"
   fi
-  printf '[OK] 全部套件通过（mode=%s integration=%s）\n' "$MODE" "$RUN_INTEGRATION"
+
+  if [[ -n "$RESULTS_DIR" ]]; then
+    while IFS=$'\t' read -r label code log; do
+      local copied
+      copied="$(mktemp "$RESULTS_DIR/suite.XXXXXX")"
+      cp "$log" "$copied"
+      printf '%s\t%d\t%s\n' "$label" "$code" "${copied##*/}" >>"$RESULTS_DIR/results.tsv"
+    done < <(sort "$SUITE_STATUS_FILE")
+  fi
+
+  local rc=0
+  print_summary "$FAILED" || rc=1
+  rm -rf "$SUITE_LOG_DIR"
+  exit "$rc"
 }
 
 main "$@"

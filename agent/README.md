@@ -32,6 +32,7 @@
 
 ```bash
 bash agent/dev/testing/bootstrap-env.sh
+bash agent/dev/testing/run.sh
 bash agent/dev/testing/run.sh --quick
 bash agent/dev/testing/run.sh --full
 bash agent/dev/testing/static-check.sh
