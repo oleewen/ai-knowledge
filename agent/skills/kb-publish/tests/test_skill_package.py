@@ -87,6 +87,43 @@ class KbPublishPackageTests(unittest.TestCase):
             self.assertNotEqual(refused.returncode, 0)
             self.assertIn("确认", refused.stderr)
 
+    def test_apply_refuses_current_meta_worktree(self):
+        library_py = AGENT / "modules" / "platform" / "distribution" / "publishing" / "library.py"
+        source = library_py.read_text(encoding="utf-8")
+        self.assertNotIn("/Users/only/workspaces/ai-knowledge", source)
+        module_root = Path(subprocess.run(
+            ["git", "-C", str(AGENT), "rev-parse", "--show-toplevel"],
+            check=True, capture_output=True, text=True,
+        ).stdout.strip())
+        snapshots = {
+            layer: (module_root / layer / "DESIGN.md").read_bytes()
+            for layer in LAYERS
+        }
+        head_before = _git(module_root, "rev-parse", "HEAD")
+        status_before = _git(module_root, "status", "--porcelain")
+        self.addCleanup(lambda: [
+            (module_root / layer / "DESIGN.md").write_bytes(snapshots[layer])
+            for layer in LAYERS
+        ])
+        preview = subprocess.run(
+            [sys.executable, "-B", str(SCRIPT), "preview", "--root", str(module_root),
+             "--source", str(module_root), "--version", "2026.12.19"],
+            check=True, capture_output=True, text=True,
+        )
+        approval = json.loads(preview.stdout)["approval"]
+        applied = subprocess.run(
+            [sys.executable, "-B", str(SCRIPT), "apply", "--root", str(module_root),
+             "--source", str(module_root), "--version", "2026.12.19", "--approve", approval],
+            check=False, capture_output=True, text=True,
+        )
+        self.assertNotEqual(applied.returncode, 0)
+        self.assertIn("工作树", applied.stderr)
+        self.assertEqual(_git(module_root, "rev-parse", "HEAD"), head_before)
+        self.assertEqual(_git(module_root, "status", "--porcelain"), status_before)
+        for layer in LAYERS:
+            self.assertEqual(
+                (module_root / layer / "DESIGN.md").read_bytes(), snapshots[layer])
+
     def test_routing_samples(self):
         samples = json.loads((ROOT / "evals" / "routing.json").read_text(encoding="utf-8"))
         self.assertTrue(any(item["expect"] == "kb-publish" for item in samples["samples"]))

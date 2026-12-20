@@ -104,6 +104,38 @@ class LibraryPublishApiTests(unittest.TestCase):
         ).stdout.strip()
         self.assertEqual(remotes, "")
 
+    def test_publish_protection_uses_portable_worktree_identity(self):
+        library_py = Path(__file__).resolve().parents[1] / "library.py"
+        source = library_py.read_text(encoding="utf-8")
+        self.assertNotIn("/Users/only/workspaces/ai-knowledge", source)
+        self.assertNotIn('Path("/Users/', source)
+        module_root = Path(subprocess.run(
+            ["git", "-C", str(library_py.parent), "rev-parse", "--show-toplevel"],
+            check=True, capture_output=True, text=True,
+        ).stdout.strip()).resolve()
+        snapshots = {
+            layer: (module_root / layer / "DESIGN.md").read_bytes()
+            for layer in LAYERS
+        }
+        head_before = _git(module_root, "rev-parse", "HEAD")
+        status_before = _git(module_root, "status", "--porcelain")
+        self.addCleanup(lambda: [
+            (module_root / layer / "DESIGN.md").write_bytes(snapshots[layer])
+            for layer in LAYERS
+        ])
+        plan = p.preview_publish_library(
+            module_root, version="2026.12.19", source=str(module_root))
+        with self.assertRaises(p.PublishingError) as caught:
+            p.publish_library(
+                module_root, version="2026.12.19", source=str(module_root),
+                approve=p.library_approval_digest(plan))
+        self.assertIn("工作树", str(caught.exception))
+        self.assertEqual(_git(module_root, "rev-parse", "HEAD"), head_before)
+        self.assertEqual(_git(module_root, "status", "--porcelain"), status_before)
+        for layer in LAYERS:
+            self.assertEqual(
+                (module_root / layer / "DESIGN.md").read_bytes(), snapshots[layer])
+
 
 if __name__ == "__main__":
     unittest.main()

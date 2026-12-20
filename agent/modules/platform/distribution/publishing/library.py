@@ -13,7 +13,6 @@ from . import PublishingError, publish_point
 LAYERS = ("application", "system", "solution", "company")
 MARKER = re.compile(r"^docs-publish: version ([0-9]{4}\.[0-9]{2}\.[0-9]{2})$")
 VERSION = re.compile(r"^[0-9]{4}\.[0-9]{2}\.[0-9]{2}$")
-WORKTREE = Path("/Users/only/workspaces/ai-knowledge").resolve()
 
 
 def library_approval_digest(plan: Mapping[str, Any]) -> str:
@@ -110,6 +109,7 @@ def publish_library(
     if library_approval_digest(plan) != approve:
         raise PublishingError("计划已变化或未批准，请重新预览")
     repo = Path(root)
+    _refuse_current_worktree(repo)
     for layer in LAYERS:
         path = repo / layer / "DESIGN.md"
         text = path.read_text(encoding="utf-8")
@@ -128,9 +128,18 @@ def publish_library(
     return result
 
 
-def _commit_publish_point(repo: Path, version: str) -> str:
-    if repo.resolve() == WORKTREE:
+def _module_worktree() -> Path:
+    module_dir = Path(__file__).resolve().parent
+    return Path(_git(module_dir, "rev-parse", "--show-toplevel")).resolve()
+
+
+def _refuse_current_worktree(repo: Path) -> None:
+    if repo.resolve() == _module_worktree():
         raise PublishingError("拒绝提交当前工作树")
+
+
+def _commit_publish_point(repo: Path, version: str) -> str:
+    _refuse_current_worktree(repo)
     marker = f"docs-publish: version {version}"
     for layer in LAYERS:
         _git(repo, "add", "--", f"{layer}/DESIGN.md")
