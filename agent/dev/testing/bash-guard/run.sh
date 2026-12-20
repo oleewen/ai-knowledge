@@ -34,7 +34,7 @@ done
 
 # docs-upgrade 走 Python 公开 API；共享 docs-core 仍须加载 Bash 守卫。
 upgrade="$META_ROOT/agent/dev/tooling/upgrade-cli/docs-upgrade.sh"
-assert_contains 'docs-core.sh' "$upgrade"
+assert_contains 'docs-core.sh' "$META_ROOT/agent/modules/platform/distribution/upgrade/cli/docs-upgrade.sh"
 assert_file_exists "$DOCS_CORE_SSOT"
 assert_contains 'bash.sh' "$DOCS_CORE_SSOT"
 if [[ -x /bin/bash ]] && (( $(/bin/bash -c 'printf "%s" "${BASH_VERSINFO[0]}"') < 5 )); then
