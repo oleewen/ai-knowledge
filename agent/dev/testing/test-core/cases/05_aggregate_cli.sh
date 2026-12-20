@@ -16,6 +16,7 @@ cp "$TESTING/"{test-core,env}.sh "$fixture/agent/dev/testing/"
 cp "$TESTING/lib/"{assertions,runner}.sh "$fixture/agent/dev/testing/lib/"
 cp "$TESTING/suite-registry.sh" "$fixture/agent/dev/testing/suite-registry.sh"
 cp "$TESTING/run.sh" "$fixture/agent/dev/testing/run.sh"
+cp "$TESTING/"{runner,discovery,reporting}.py "$fixture/agent/dev/testing/"
 [[ -f "$TESTING/affected.py" ]] && cp "$TESTING/affected.py" "$fixture/agent/dev/testing/affected.py"
 
 registry="$fixture/agent/dev/testing/suite-registry.sh"
@@ -114,3 +115,61 @@ want="$(printf '%s\n' bash-guard shared-config shared-io shared-runtime test-cor
 [[ "$got" == "$want" ]] || fail '并行 quick 套件集合改变'
 assert_contains '聚合结果' "$fixture/output"
 pass '聚合默认 Affected 回退、quick/full、并行、失败继续与 fail-fast 保持'
+
+pkg="$fixture/agent/skills/demo"
+mkdir -p "$pkg/tests"
+printf 'kind: skill\nname: demo\n' >"$pkg/manifest.yaml"
+cat >"$pkg/tests/suites.yaml" <<'YAML'
+suites:
+  - {id: smoke, runner: bash, path: smoke.sh, tags: [quick]}
+  - {id: slow, runner: bash, path: slow.sh}
+  - {id: manual, runner: bash, path: manual.sh, tags: [quick, explicit]}
+YAML
+for id in smoke slow manual; do
+  echo "echo $id >>\"\$SUITE_TRACE\"" >"$pkg/tests/$id.sh"
+done
+for mode in quick full; do
+  : >"$SUITE_TRACE"
+  "$BASH" "$aggregate" "--$mode" --jobs 1 --no-integration >"$fixture/out"
+  want="$expected_quick"$'\nsmoke'
+  [[ $mode == quick ]] || want="$expected_full"$'\nsmoke\nslow'
+  [[ "$(cat "$SUITE_TRACE")" == "$want" ]] || fail "声明选集错误 $mode"
+done
+
+echo 'echo "总计: 2, 通过: 2, 失败: 0"' >"$pkg/tests/manual.sh"
+for name in manual skill:demo:manual; do
+  "$BASH" "$aggregate" --suite "$name" --results-dir "$fixture/$name" >"$fixture/out-$name" &
+  pids+=("$!")
+done
+for pid in "${pids[@]}"; do wait "$pid"; done
+for name in manual skill:demo:manual; do
+  "$PYTHON" - "$fixture/$name" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+batch = Path(sys.argv[1])
+report = json.loads((batch / "report.json").read_text())
+assert report["complete"] and (batch / "exit-code").read_text().strip() == "0"
+row, = report["results"]
+assert row["identity"] == "skill:demo:manual" and row["status"] == "PASS"
+assert row["duration_ms"] >= 0 and not row["diagnostics"]
+assert row["details"]["exit_code"] == 0 and row["details"]["cases"] == 2
+log, = row["artifacts"]
+assert (batch / log).is_file() and log in (batch / "results.tsv").read_text()
+PY
+done
+
+printf 'echo "Authorization: Bearer private-example-static"\necho "$DEMO_TOKEN"\nexit 7\n' >"$pkg/tests/manual.sh"
+if DEMO_TOKEN=private-example-env "$BASH" "$aggregate" --suite manual --results-dir "$fixture/bad" >"$fixture/error"; then
+  fail '未传播失败'
+fi
+grep -F 'private-example' "$fixture/error" "$fixture/bad/"* && fail '泄漏凭据'
+assert_contains $'manual\t7\t' "$fixture/bad/results.tsv"
+
+echo 'kill -TERM "$(cat "$SUITE_TRACE.pid")"' >"$pkg/tests/manual.sh"
+"$BASH" "$aggregate" --suite manual --results-dir "$fixture/interrupted" >"$fixture/interrupted.out" &
+pid=$!
+echo "$pid" >"$SUITE_TRACE.pid"
+if wait "$pid"; then fail '中断未传播'; fi
+assert_contains '"complete": false' "$fixture/interrupted/report.json"

@@ -21,6 +21,10 @@ agent/dev/testing/
 
 ## 执行与报告
 
+聚合入口 `run.sh --suite NAME` 接受旧短名、仓库相对路径、唯一局部名及 `kind:name:id`。使用安装了 PyYAML 的测试 Python。迁移期间保留注册表顺序与分级，声明与旧路径重合时只执行一次。仅推断出的未注册套件可单独点选。包内 `tests/suites.yaml` 的 `tags: [quick]` 同时加入 Quick 和 Full，无标签新项进入 Full，`explicit` 优先且须点选。
+
+每批指定独立、尚不存在的 `--results-dir`。先检查 `report.json` 的 `complete` 与 `exit-code`，再按 `results[].identity` 复核。中断或停发缺项时 complete 为 false，已汇总的缺项标 NOT_RUN。日志路径相对批次目录，常见凭据字段与敏感环境变量值会脱敏。无法识别用例总数时 `details.cases` 为 null。
+
 - 分级：无参数默认 Affected（干净树或无法映射时回退 Quick）、Quick（快速反馈）、Full（完整回归）、Release（发行门禁）。Affected 按变更包与反向依赖选择；文档变更只跑链接/禁引/知识校验；横切入口回退 Quick。
 - 默认按本机核数并行套件、套件内用例和 integration 模块；`--jobs 1` 串行。默认跑完再按套件名汇总；`--fail-fast` 停止派发新套件。
 - 包声明测试入口；仓库在 `suite-registry.sh` 注册组合与集成矩阵。
