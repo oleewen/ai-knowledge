@@ -1,6 +1,7 @@
 """List package suites as JSON or run one: discovery.py ROOT [--strict] [--suite KIND:NAME:ID]."""
 import argparse
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -95,15 +96,22 @@ def main():
     return run_suite(suites[matches[0]], root)
 
 
+def _python_env(root):
+    env = os.environ.copy()
+    source = str(Path(root) / "agent")
+    env["PYTHONPATH"] = os.pathsep.join(filter(None, (source, env.get("PYTHONPATH"))))
+    return env
+
+
 def run_suite(suite, root):
     path = Path(suite["path"])
     if suite["runner"] == "pytest":
         return subprocess.call([sys.executable, "-B", "-m", "pytest", "-p", "no:cacheprovider",
-                                str(path)], cwd=root)
+                                str(path)], cwd=root, env=_python_env(root))
     if suite["runner"] == "unittest":
         command = [sys.executable, "-B", "-m", "unittest", "discover", "-s"]
         command += [str(path)] if path.is_dir() else [str(path.parent), "-p", path.name]
-        result = subprocess.run(command, cwd=root, stderr=subprocess.PIPE)
+        result = subprocess.run(command, cwd=root, env=_python_env(root), stderr=subprocess.PIPE)
         sys.stderr.buffer.write(result.stderr)
         return result.returncode or int(b"Ran 0 tests" in result.stderr)
     if suite["runner"] == "cases":

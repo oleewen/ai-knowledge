@@ -10,7 +10,7 @@ def redact(text):
     for key, value in os.environ.items():
         if value and re.search(r"token|password|secret|api_?key|credential", key, re.I):
             text = text.replace(value, "[REDACTED]")
-    return re.sub(r"(?im)\b(authorization|bearer|[\w-]*(?:token|password|secret|api[_-]?key))"
+    return re.sub(r"(?im)\b(authorization|bearer|set-cookie|cookie|[\w-]*(?:token|password|secret|api[_-]?key))"
                   r"""["']?(?:\s*[:=]\s*| +).*""", r"\1 [REDACTED]", text)
 
 

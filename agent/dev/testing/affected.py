@@ -168,7 +168,7 @@ def select(root: Path, base: str, repository: list[str]) -> dict[str, str]:
     for identity, suite in discover(root).items():
         kind, name, _ = identity.split(":", 2)
         if (name in impacted and packages[name]["kind"] == kind
-                and "suites.yaml[" in suite["source"] and "explicit" not in suite.get("tags", [])):
+                and "explicit" not in suite.get("tags", [])):
             suites.add(identity)
 
     for name in impacted:
