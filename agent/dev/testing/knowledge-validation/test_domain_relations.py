@@ -11,7 +11,9 @@ from pathlib import Path
 import yaml
 
 from validation_fixture import ROOT, ValidationCase, BASH, CLI
-import subprocess, os
+import os
+import subprocess
+import sys
 
 
 class DomainRelationValidationTests(ValidationCase):
@@ -100,6 +102,67 @@ class DomainRelationValidationTests(ValidationCase):
         data = self._run()
         self.assertTrue(any(c["status"] == "FAIL" and c["rule"].startswith("relations.allowed")
                             for c in data["checks"]), data["checks"])
+
+
+class DomainEntityMetaRelationTests(ValidationCase):
+    """领域实体仍按元层级匹配通用关系（kind() 不得被领域类 id 覆盖）。"""
+
+    def test_kind_of_domain_entity_stays_meta_hierarchy(self):
+        sys.path.insert(0, str(ROOT / "agent/dev/tooling/tools"))
+        from knowledge_validation import relations
+
+        self.assertEqual(relations.kind("ENT-CB"), "ENT")
+        self.assertEqual(relations.kind("APP-A/MS-A"), "MS")
+
+    def test_allowed_edge_matches_meta_kind_or_domain_class(self):
+        sys.path.insert(0, str(ROOT / "agent/dev/tooling/tools"))
+        from knowledge_validation import relations
+
+        allowed = {"implements_to": {("ENT", "DS")}, "settles_to": {("ChargeBill", "Settlement")}}
+        self.assertTrue(relations._allowed_edge(allowed, "implements_to", "ENT", "DS", "ChargeBill", None))
+        self.assertTrue(relations._allowed_edge(allowed, "settles_to", "ENT", "ENT", "ChargeBill", "Settlement"))
+        self.assertFalse(relations._allowed_edge(allowed, "settles_to", "ENT", "ENT", None, None))
+
+    def test_domain_entity_uses_generic_implements_to(self):
+        self.config("system")
+        meta_path = ROOT / "agent/modules/knowledge/ontology/model/schemas/schema.json"
+        meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        sha = hashlib.sha256(meta_path.read_bytes()).hexdigest()
+        document = {
+            "version": "2.0.0", "ontology_id": "ai-knowledge/domain/test-repo",
+            "namespace": "urn:ai-knowledge:domain:test-repo:",
+            "extends": {"id": meta["ontology_id"], "version": meta["version"], "sha256": sha},
+            "classes": {
+                "ChargeBill": {"hierarchy": "ENT", "subClassOf": "meta:ENT", "label": "收费单"},
+            },
+            "properties": {"meta": {}, "data": {}, "relations": {}},
+            "relations": {}, "constraints": {}, "cardinality": {}, "profiles": {},
+            "behaviors": {}, "axioms": {}, "build": {},
+        }
+        self.put("ontology/schema.json", json.dumps(document, ensure_ascii=False))
+
+        def write(entity_id: str, type_id: str, hierarchy: str, relations: str = "") -> None:
+            self.put(
+                f"knowledge/data/{entity_id}.md",
+                "---\nontology:\n  version: 1\n"
+                f'  id: "{entity_id}"\n  type: "{type_id}"\n  title: "{entity_id}"\n'
+                '  description: "已核实。"\n'
+                f'  tags: ["data", "{hierarchy}"]\n'
+                '  timestamp: "2026-12-10T00:00:00+08:00"\n'
+                f"  hierarchy: {hierarchy}\n"
+                "---\n<!-- markdownlint-disable-next-line MD025 -->\n"
+                f"# {entity_id}\n\n## 关系\n\n{relations}\n"
+                "## 跨视角\n\n## 详细说明\n\n内容\n",
+            )
+
+        write("ENT-CB", "ChargeBill", "ENT", "- implements_to: DS-1\n")
+        write("DS-1", "Data Store", "DS",
+              "- implements_to: MDG-1\n- implemented_by: ENT-CB\n")
+        data = self.run_cli()
+        messages = [f"{c['status']} {c['rule']}: {c['evidence']}" for c in data["checks"]]
+        relation_fails = [m for m in messages if m.startswith("FAIL relations.")]
+        self.assertEqual(relation_fails, [], relation_fails)
+        self.assertIn("PASS relations.allowed: implements_to → DS-1", messages)
 
 
 class DomainRelationValidateSkillPathTests(unittest.TestCase):
