@@ -6,6 +6,8 @@ ARCH-08 只校验 derived 源的 fingerprint；本用例补上产物本身的逐
 from __future__ import annotations
 
 import hashlib
+import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -18,6 +20,7 @@ for path in (str(AGENT), str(HERE)):
     if path not in sys.path:
         sys.path.insert(0, path)
 
+from support import bash5  # noqa: E402
 from modules.knowledge.ontology.engine import schema as engine_schema  # noqa: E402
 
 SCHEMA = AGENT / "modules/knowledge/ontology/model/schemas/schema.json"
@@ -26,7 +29,34 @@ ARTIFACTS = ("vocabulary.ttl", "shapes.ttl", "profile.schema.json", "capabilitie
 EXPECTED_SOURCE_HASH = "c230932cd1346646012439ce1d5fbe0af336e665f836ceb4ec32a39c32d69cb3"
 
 
+def artifact_drift(installed: Path) -> list[str]:
+    return [name for name in ARTIFACTS
+            if not (installed / name).is_file()
+            or (installed / name).read_bytes() != (GENERATED / name).read_bytes()]
+
+
 class OntologyGeneratedArtifactsTests(unittest.TestCase):
+    def test_isolated_install_detects_byte_drift(self):
+        with tempfile.TemporaryDirectory(prefix="ontology-install-") as tmp:
+            home = Path(tmp)
+            workspace = home / "workspaces"
+            workspace.mkdir()
+            subprocess.run(
+                [bash5(), AGENT / "skills/agent-install/scripts/agent-install.sh",
+                 "--meta", REPO, "--scope=s", "--agents=cursor",
+                 "--workspace", workspace, "--target", home],
+                env=dict(os.environ, HOME=tmp, AGENT_INSTALL_PACKAGES="knowledge/ontology/model",
+                         AGENT_INSTALL_RESOLVE_PACKAGES="0"), check=True,
+            )
+            installed = home / ".agents" / GENERATED.relative_to(AGENT)
+            self.assertTrue(installed.resolve().is_relative_to(home.resolve()))
+            self.assertEqual(artifact_drift(installed), [])
+            changed = installed / ARTIFACTS[0]
+            self.assertFalse(changed.is_symlink())
+            self.assertEqual(changed.stat().st_nlink, 1)
+            changed.write_bytes(changed.read_bytes() + b"\n")
+            self.assertEqual(artifact_drift(installed), [changed.name])
+
     def test_committed_artifacts_match_fresh_generation(self):
         self.assertEqual(hashlib.sha256(SCHEMA.read_bytes()).hexdigest(), EXPECTED_SOURCE_HASH)
         with tempfile.TemporaryDirectory(prefix="ontology-generated-") as tmp:

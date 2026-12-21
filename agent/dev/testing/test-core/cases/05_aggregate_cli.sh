@@ -15,6 +15,7 @@ cp -R "$META_SRC/agent/modules/core/foundation/scripts/lib/." "$fixture/agent/mo
 cp "$TESTING/"{test-core,env}.sh "$fixture/agent/dev/testing/"
 cp "$TESTING/lib/"{assertions,runner}.sh "$fixture/agent/dev/testing/lib/"
 cp "$TESTING/suite-registry.sh" "$fixture/agent/dev/testing/suite-registry.sh"
+cp -R "$TESTING/repository" "$fixture/agent/dev/testing/"
 cp "$TESTING/run.sh" "$fixture/agent/dev/testing/run.sh"
 cp "$TESTING/"{runner,discovery,reporting}.py "$fixture/agent/dev/testing/"
 [[ -f "$TESTING/affected.py" ]] && cp "$TESTING/affected.py" "$fixture/agent/dev/testing/affected.py"
@@ -83,7 +84,9 @@ assert_contains '回退 --full（not-git）' "$fixture/output"
 "$BASH" "$aggregate" --quick --jobs 1 --no-integration >"$fixture/output"
 [[ "$(cat "$SUITE_TRACE")" == "$expected_quick" ]] || fail 'quick 套件集合或顺序改变'
 : >"$SUITE_TRACE"
-"$BASH" "$aggregate" --full --jobs 1 --no-integration >"$fixture/output"
+"$BASH" "$aggregate" --full --jobs 1 --no-integration --results-dir "$fixture/skipped" >"$fixture/output"
+assert_contains '未执行' "$fixture/output"
+assert_contains '"identity": "integration", "status": "NOT_RUN"' "$fixture/skipped/report.json"
 [[ "$(cat "$SUITE_TRACE")" == "$expected_full" ]] || fail 'full 套件集合或顺序改变'
 
 for selection in test-core agent/dev/testing/test-core/run.sh; do
