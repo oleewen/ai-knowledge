@@ -66,7 +66,7 @@ PD 的 `uses_to` 写纯 SYS ID；跨库目标位置按 [联邦配置](../../../f
 
 - 领域类在 `classes` 中登记，`hierarchy` 指向已登记的元本体类型，`subClassOf` 写 `meta:<类型>`（或元本体命名空间前缀），随命名空间一起合并。
 - 领域关系在 `properties.relations` 中声明 `verb` / `reverse` / `label` / `description`，并同时给 `domain` 与 `range`（或按元本体约定给 `deferral`）。领域关系不得与元本体已声明的 verb/reverse 重名。
-- `relations.allowed_edges` 属元本体资产，领域 schema 不能再写同名 key（`compose_schemas` 对同名 key 判重）。领域关系的允许边由实体图的 `_relation_rules` 从声明的 `domain`/`range` 派生（反向按 `reverse` 生成），领域实体按领域类 id（`type`）匹配；`knowledge_validation` 侧只读元本体 schema，不消费领域关系。
+- `relations.allowed_edges` 属元本体资产，领域 schema 不能再写同名 key（`compose_schemas` 对同名 key 判重）。领域关系的允许边由实体图的 `_relation_rules` 从声明的 `domain`/`range` 派生（反向按 `reverse` 生成），领域实体按领域类 id（`type`）匹配；统一校验（`knowledge_validation`）同样读取 `{DOC_DIR}/ontology/schema.json` 的领域类与关系：领域类实体的 `type` 取领域类 id、`hierarchy` 须等于该类声明的元层级，领域关系的允许边按其 `domain`/`range` 派生并同样生成反向边。
 - 元本体 `properties.relations` 不保留“已声明但没有对应 `allowed_edges` 条目”的关系；出现这类条目即按领域关系移出元本体。
 
 ## 已废（勿再用）

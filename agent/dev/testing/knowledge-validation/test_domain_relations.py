@@ -1,0 +1,95 @@
+"""领域 schema 的类型与关系进入统一校验：领域类按 type 匹配领域关系边。"""
+from __future__ import annotations
+
+import hashlib
+import json
+import shutil
+import tempfile
+import unittest
+from pathlib import Path
+
+import yaml
+
+from validation_fixture import ROOT, ValidationCase, BASH, CLI
+import subprocess, os
+
+
+class DomainRelationValidationTests(ValidationCase):
+    def setUp(self):
+        super().setUp()
+        self.config("system")
+
+    def _domain_schema(self) -> dict:
+        meta_path = ROOT / "agent/modules/knowledge/ontology/model/schemas/schema.json"
+        meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        sha = hashlib.sha256(meta_path.read_bytes()).hexdigest()
+        return {
+            "version": "2.0.0",
+            "ontology_id": "ai-knowledge/domain/test-repo",
+            "namespace": "urn:ai-knowledge:domain:test-repo:",
+            "extends": {"id": meta["ontology_id"], "version": meta["version"], "sha256": sha},
+            "classes": {
+                "ChargeBill": {"hierarchy": "ENT", "subClassOf": "meta:ENT", "label": "收费单"},
+                "Settlement": {"hierarchy": "ENT", "subClassOf": "meta:ENT", "label": "结算单"},
+            },
+            "properties": {"meta": {}, "data": {}, "relations": {
+                "settles_to": {"verb": "settles_to", "reverse": "settled_by", "label": "结算至",
+                               "description": "收费单结算到结算单",
+                               "domain": "ChargeBill", "range": "Settlement"},
+            }},
+            "relations": {}, "constraints": {}, "cardinality": {}, "profiles": {},
+            "behaviors": {}, "axioms": {}, "build": {},
+        }
+
+    def _write_entity(self, entity_id: str, type_id: str, relations: str = "") -> Path:
+        # frontmatter 只接受内联列表与单层嵌套映射
+        text = (
+            "---\n"
+            "ontology:\n"
+            "  version: 1\n"
+            f'  id: "{entity_id}"\n'
+            f'  type: "{type_id}"\n'
+            f'  title: "{entity_id}"\n'
+            '  description: "已核实。"\n'
+            '  tags: ["data", "ENT"]\n'
+            '  timestamp: "2026-12-10T00:00:00+08:00"\n'
+            "  hierarchy: ENT\n"
+            "---\n"
+            "<!-- markdownlint-disable-next-line MD025 -->\n"
+            f"# {entity_id}\n\n"
+            "## 关系\n\n" + relations + "\n"
+            "## 跨视角\n\n"
+            "## 详细说明\n\nTest.\n"
+        )
+        return self.put("knowledge/data/" + entity_id + ".md", text)
+
+    def _run(self, *args):
+        return self.run_cli(*args)
+
+    def test_domain_type_entity_passes_structure(self):
+        self.put("ontology/schema.json", json.dumps(self._domain_schema(), ensure_ascii=False))
+        self._write_entity("ENT-CB", "ChargeBill")
+        data = self._run()
+        fails = [c for c in data["checks"] if c["domain"] == "structure" and c["status"] == "FAIL"]
+        self.assertEqual(fails, [], fails)
+
+    def test_domain_relation_settles_to_allowed(self):
+        self.put("ontology/schema.json", json.dumps(self._domain_schema(), ensure_ascii=False))
+        self._write_entity("ENT-CB", "ChargeBill", "- settles_to: ENT-ST\n")
+        self._write_entity("ENT-ST", "Settlement", "- settled_by: ENT-CB\n")
+        data = self._run()
+        failures = [c for c in data["checks"] if c["status"] == "FAIL"]
+        self.assertEqual(failures, [], failures)
+        self.assertTrue(any("settles_to" in str(c["evidence"]) for c in data["checks"]))
+
+    def test_domain_relation_rejects_wrong_endpoint(self):
+        self.put("ontology/schema.json", json.dumps(self._domain_schema(), ensure_ascii=False))
+        self._write_entity("ENT-CB", "ChargeBill", "- settles_to: ENT-CB2\n")
+        self._write_entity("ENT-CB2", "ChargeBill", "- settled_by: ENT-CB\n")
+        data = self._run()
+        self.assertTrue(any(c["status"] == "FAIL" and c["rule"].startswith("relations.allowed")
+                            for c in data["checks"]), data["checks"])
+
+
+if __name__ == "__main__":
+    unittest.main()

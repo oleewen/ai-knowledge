@@ -1,5 +1,6 @@
 """结构分类与联邦只读遍历。不导入 core，也不导入 federation。"""
 from collections import Counter
+from collections.abc import Mapping
 from pathlib import Path
 import re
 
@@ -90,7 +91,36 @@ def _profile_meta(profile, layer):
     }
 
 
-def structure(report, path, root, layer, text, selected=True):
+def load_domain_info(root):
+    """Load a repository's domain schema: (class_id -> hierarchy, relation defs).
+
+    Returns empty mappings when ``{DOC_DIR}/ontology/schema.json`` is absent or
+    unreadable; domain classes/relations only extend the meta ontology.
+    """
+    import json
+
+    path = Path(root) / "ontology" / "schema.json"
+    if not path.is_file():
+        return {}, {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError):
+        return {}, {}
+    if not isinstance(data, dict):
+        return {}, {}
+    classes = {}
+    for class_id, spec in (data.get("classes") or {}).items():
+        if isinstance(spec, Mapping) and isinstance(spec.get("hierarchy"), str) and spec["hierarchy"]:
+            classes[str(class_id)] = spec["hierarchy"]
+    relations = {}
+    props = data.get("properties") or {}
+    for name, spec in (props.get("relations") or {}).items():
+        if isinstance(spec, Mapping) and spec.get("verb"):
+            relations[str(spec["verb"])] = dict(spec)
+    return classes, relations
+
+
+def structure(report, path, root, layer, text, selected=True, domain_classes=None):
     parsed_meta, body = document.parse_frontmatter(text)
     if not entity_candidate(path,root,parsed_meta):
         return None
@@ -101,7 +131,7 @@ def structure(report, path, root, layer, text, selected=True):
     if fm:
         try:
             strict_meta=frontmatter.parse(fm[1])
-            profile=parse_ontology_profile(strict_meta, allow_legacy=True)
+            profile=parse_ontology_profile(strict_meta, allow_legacy=True, domain_classes=domain_classes)
         except (ValueError, RuntimeError) as exc:
             errors.append(f'frontmatter YAML: {exc}')
     profile_values = strict_meta.get('ontology') if isinstance(strict_meta.get('ontology'),dict) else strict_meta
@@ -177,7 +207,7 @@ PARENT = {'application':'system','system':'solution','solution':'company'}
 CHILD = {v:k for k,v in PARENT.items()}
 
 
-def read_records(root, layer, snapshot):
+def read_records(root, layer, snapshot, domain_classes=None):
     # Reuse structural classification, including invalid entities. Never infer ownership from folders.
     probe=Report(); probe.snapshot=snapshot
     rows=[]
@@ -187,7 +217,7 @@ def read_records(root, layer, snapshot):
         if path.is_symlink():
             raise ValueError(f'实体软链未核实: {path}')
         text=snapshot.read(path)
-        row=structure(probe,path,root,layer,text,False)
+        row=structure(probe,path,root,layer,text,False,domain_classes)
         if row:
             rows.append(row)
     return rows
@@ -229,7 +259,8 @@ class World:
                     text=self.snapshot.observe_optional(doc/'knowledge-links.yaml')
                     entries=parse_entries(text) if text else []
                     self.entries[doc]=entries
-                    self.records.extend(read_records(doc,actual,self.snapshot))
+                    _domain_classes, _domain_relations = load_domain_info(doc)
+                    self.records.extend(read_records(doc,actual,self.snapshot,_domain_classes))
                     self.readable.add(doc)
                     self.coverage.append({'root':str(doc),'layer':actual,'status':'PASS'})
                 except (OSError,UnicodeError,ValueError,RuntimeError) as exc:

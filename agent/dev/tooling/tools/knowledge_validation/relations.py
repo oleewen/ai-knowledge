@@ -48,17 +48,25 @@ def _ensure_rules():
         CROSS_LAYER_ONESIDE = load_cross_layer_oneside()
 
 
-def kind(eid, scope_by_id=None):
-    """实体类型。BSD 层级按 ID 后缀 > layer_scope > schema 最低层级。"""
-    eid = eid.rsplit('/',1)[-1]
-    prefix = eid.split('-',1)[0]
+def kind(eid, scope_by_id=None, domain_types=None):
+    """实体类型。BSD 层级按 ID 后缀 > layer_scope > schema 最低层级。
+
+    ``domain_types`` maps entity id -> domain class id (``type``) for domain
+    entities, so domain relation edges declared with domain class ids match.
+    """
+    value = eid.rsplit('/',1)[-1]
+    if domain_types:
+        for key in (eid, value):
+            if key in domain_types:
+                return domain_types[key]
+    prefix = value.split('-',1)[0]
     if prefix == 'BSD':
         _ensure_bsd_rules()
         for suffix, kind_name in BSD_SUFFIX_TO_KIND.items():
-            if eid.endswith(suffix):
+            if value.endswith(suffix):
                 return kind_name
-        if scope_by_id and eid in scope_by_id:
-            return SCOPE_TO_BSD_KIND.get(scope_by_id[eid], BSD_DEFAULT_KIND)
+        if scope_by_id and value in scope_by_id:
+            return SCOPE_TO_BSD_KIND.get(scope_by_id[value], BSD_DEFAULT_KIND)
         return BSD_DEFAULT_KIND
     return prefix
 
@@ -92,8 +100,32 @@ def parse(body, prose):
     return edges, declarations
 
 
-def check(report, entities, resolve_target, perspective):
+def check(report, entities, resolve_target, perspective, *, domain_classes=None, domain_relations=None):
     _ensure_rules()
+    domain_classes = dict(domain_classes or {})
+    allowed = {verb: set(edges) for verb, edges in ALLOWED.items()}
+    inverse = dict(INVERSE)
+    domain_types = {}
+    for e in entities:
+        meta = e.get('meta') or {}
+        type_id = str(meta.get('type') or '')
+        if type_id in domain_classes:
+            entity_id = e.get('id', e['id'])
+            domain_types[entity_id] = type_id
+            domain_types[entity_id.rsplit('/', 1)[-1]] = type_id
+    for verb, spec in dict(domain_relations or {}).items():
+        if not isinstance(spec, dict):
+            continue
+        verb = str(spec.get('verb') or verb)
+        domain = spec.get('domain')
+        rng = spec.get('range')
+        if isinstance(domain, str) and domain and isinstance(rng, str) and rng:
+            allowed.setdefault(verb, set()).add((domain, rng))
+            reverse = spec.get('reverse')
+            if isinstance(reverse, str) and reverse:
+                inverse.setdefault(verb, reverse)
+                inverse.setdefault(reverse, verb)
+                allowed.setdefault(reverse, set()).add((rng, domain))
     index = {}
     scope_by_id = {}
     for e in entities:
@@ -109,23 +141,23 @@ def check(report, entities, resolve_target, perspective):
         if not e['valid']:
             add('NOT_RUN','relations.dependencies','结构/身份字段错误，关系结论未执行')
             continue
-        src = kind(e['id'], scope_by_id)
+        src = kind(e['id'], scope_by_id, domain_types)
         edges = e['edges']
         for required in REQUIRED.get(src,[]):
             values = [t for v,t,s in edges if v==required]
             add('PASS' if values else 'FAIL','relations.required',f'{required}: {len(values)} 个目标')
         for verb in e['declarations']:
-            if verb not in ALLOWED:
+            if verb not in allowed:
                 add('FAIL','relations.verb',f'未知或退役关系字段 {verb}')
         if src in ('MS','API') and e.get('identity_status')!='PASS':
             add('UNVERIFIED','relations.scoped_identity','完整宿主身份未核实')
             continue
         for verb,target,section in edges:
-            dst = kind(target, scope_by_id)
+            dst = kind(target, scope_by_id, domain_types)
             if (src,verb,dst) in CROSS_LAYER_BACKWRITE:
                 add('FAIL','relations.cross_layer_backwrite',f'不允许跨层回写 {src}.{verb} → {dst}')
                 continue
-            if (src,dst) not in ALLOWED.get(verb,set()):
+            if (src,dst) not in allowed.get(verb,set()):
                 # BSD 层级依赖 layer_scope；目标不在已读范围时无法判层，不作 FAIL。
                 _leaf = target.rsplit('/',1)[-1]
                 if _leaf.startswith('BSD-') and _leaf not in scope_by_id:
@@ -152,8 +184,8 @@ def check(report, entities, resolve_target, perspective):
             if (src,verb,dst) in CROSS_LAYER_ONESIDE:
                 add(LAYER_CROSS,'relations.reverse','跨层单向关系；由下层单侧维护，上层不回写')
             else:
-                reverse = any(v==INVERSE[verb] and t==e.get('id',e['id']) for v,t,s in target_entity['edges'])
-                add('PASS' if reverse else 'FAIL','relations.reverse',f'{target}.{INVERSE[verb]} → {e["id"]}')
+                reverse = any(v==inverse.get(verb) and t==e.get('id',e['id']) for v,t,s in target_entity['edges'])
+                add('PASS' if reverse else 'FAIL','relations.reverse',f'{target}.{inverse.get(verb)} → {e["id"]}')
         # A scalar parent and composition target have at most one host.
         for verb in ('parent','implements_to'):
             targets = set(t for v,t,s in edges if v==verb)
@@ -161,14 +193,14 @@ def check(report, entities, resolve_target, perspective):
         for sk,verb,tk in ONE_TO_ONE:
             if src != sk:
                 continue
-            targets = set(t for v,t,s in edges if v==verb and kind(t, scope_by_id)==tk)
+            targets = set(t for v,t,s in edges if v==verb and kind(t, scope_by_id, domain_types)==tk)
             add('FAIL' if len(targets)>1 else 'PASS','relations.cardinality',f'{verb} → {tk} 数量 {len(targets)}，上限 1')
     # Inspect all read entities for the reverse side of a 1:1 edge, even in a selected batch.
     for e in entities:
         if not e['valid']:
             continue
         for verb,target,section in e['edges']:
-            key=(kind(e['id'], scope_by_id),verb,kind(target, scope_by_id))
+            key=(kind(e['id'], scope_by_id, domain_types),verb,kind(target, scope_by_id, domain_types))
             if key in ONE_TO_ONE:
                 incoming.setdefault((key,target),set()).add(e.get('id',e['id']))
     for (key,target), sources in incoming.items():

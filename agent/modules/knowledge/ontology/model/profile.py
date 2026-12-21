@@ -144,18 +144,29 @@ def _validate_full_id(id: str, hierarchy: str) -> None:
             raise ValueError(f'{hierarchy} id 宿主段必须为 {prefix}')
 
 
-def _validate_profile_type(metadata: Mapping[str, Any]) -> tuple[str, str]:
+def _validate_profile_type(
+    metadata: Mapping[str, Any],
+    domain_classes: Optional[Mapping[str, str]] = None,
+) -> tuple[str, str]:
     hierarchy = _require_string(metadata, 'hierarchy')
     type_name = _require_string(metadata, 'type')
     hierarchy_to_type, hierarchy_to_perspective, hierarchy_to_layer = _type_records()
     if hierarchy not in hierarchy_to_type:
         raise ValueError(f'非法 hierarchy: {hierarchy}')
-    if type_name != hierarchy_to_type[hierarchy]:
+    if type_name in (domain_classes or {}):
+        # 领域类：type 是领域类 id，hierarchy 必须等于该类声明的元本体层级
+        if domain_classes[type_name] != hierarchy:
+            raise ValueError('type 与 hierarchy 不一致')
+    elif type_name != hierarchy_to_type[hierarchy]:
         raise ValueError('type 与 hierarchy 不一致')
     return hierarchy_to_perspective[hierarchy], hierarchy_to_layer[hierarchy]
 
 
-def _validate_v2(metadata: Mapping[str, Any], allow_legacy: bool) -> OntologyProfile:
+def _validate_v2(
+    metadata: Mapping[str, Any],
+    allow_legacy: bool,
+    domain_classes: Optional[Mapping[str, str]] = None,
+) -> OntologyProfile:
     del allow_legacy  # New nested Profile v2 never permits legacy-only fields.
     forbidden = set(_schema()['profiles']['entity']['forbidden'])
     present_forbidden = sorted(forbidden & set(metadata))
@@ -170,7 +181,7 @@ def _validate_v2(metadata: Mapping[str, Any], allow_legacy: bool) -> OntologyPro
     unknown = sorted(set(metadata) - set(field_names))
     if unknown:
         raise ValueError(f"Profile v2 未知字段: {', '.join(unknown)}")
-    perspective, hierarchy_layer = _validate_profile_type(metadata)
+    perspective, hierarchy_layer = _validate_profile_type(metadata, domain_classes)
     id = _require_string(metadata, 'id')
     _validate_full_id(id, metadata['hierarchy'])
     title = _require_string(metadata, 'title')
@@ -250,7 +261,12 @@ def _validate_legacy(metadata: Mapping[str, Any]) -> OntologyProfile:
     )
 
 
-def parse_ontology_profile(frontmatter_value: Any, *, allow_legacy: bool = False) -> OntologyProfile:
+def parse_ontology_profile(
+    frontmatter_value: Any,
+    *,
+    allow_legacy: bool = False,
+    domain_classes: Optional[Mapping[str, str]] = None,
+) -> OntologyProfile:
     """Parse a Profile v2 mapping, with flat legacy reads behind ``allow_legacy``."""
     if isinstance(frontmatter_value, str):
         match = frontmatter.FRONTMATTER_RE.match(frontmatter_value)
@@ -266,7 +282,7 @@ def parse_ontology_profile(frontmatter_value: Any, *, allow_legacy: bool = False
             raise ValueError(f'{nested_key} 必须为单层映射')
         if 'full_id' in nested or 'schema_version' in nested:
             raise ValueError('旧键 full_id/schema_version 已移除；请改写为 id/version')
-        return _validate_v2(nested, allow_legacy)
+        return _validate_v2(nested, allow_legacy, domain_classes)
     if not allow_legacy:
         raise ValueError('缺少 ontology 嵌套 Profile v2；旧 id 仅允许兼容读取')
     return _validate_legacy(frontmatter_value)

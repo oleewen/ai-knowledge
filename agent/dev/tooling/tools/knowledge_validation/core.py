@@ -323,13 +323,15 @@ def validate(start, bundle=None, layer=None, files=(), scopes=(), consumers=(), 
     entities=[]; selected=[]
     paths=sorted(document.iter_bundle_markdown_files(root))
     report.snapshot.inventory(root,paths)
+    from .read_model import load_domain_info
+    domain_classes, domain_relations = load_domain_info(root)
     for path in paths:
         if path.is_symlink():
             report.add('context','UNVERIFIED',path,'coverage.symlink','不读取文件软链'); continue
         chosen=not(files or scopes) or path.resolve() in selected_paths or any(contained(path.resolve(),s) for s in scoped)
         try:
             text=report.snapshot.read(path)
-            record=structure(report,path,root,report.context['layer'],text,chosen)
+            record=structure(report,path,root,report.context['layer'],text,chosen,domain_classes)
             if record:
                 entities.append(record)
             if chosen:
@@ -371,7 +373,7 @@ def validate(start, bundle=None, layer=None, files=(), scopes=(), consumers=(), 
         row['edges']=canonical
     def resolve_target(eid,index,source):
         return world.target(source,eid)
-    relations.check(report,world.records,resolve_target,lambda k:document.hierarchy_to_perspective('BSD' if k.startswith('BSD') else k))
+    relations.check(report,world.records,resolve_target,lambda k:document.hierarchy_to_perspective('BSD' if k.startswith('BSD') else k), domain_classes=domain_classes, domain_relations=domain_relations)
     report.context['consumption']=world.consumption()
     for edge in report.context['consumption']:
         report.add('relations',edge['status'],edge['source_path'],'relations.consumption',f'{edge["source"]} → {edge["target"]}: {edge["evidence"]}')
