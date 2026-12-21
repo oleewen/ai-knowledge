@@ -69,6 +69,8 @@ PD 的 `uses_to` 写纯 SYS ID；跨库目标位置按 [联邦配置](../../../f
 - `relations.allowed_edges` 属元本体资产，领域 schema 不能再写同名 key（`compose_schemas` 对同名 key 判重）。领域关系的允许边由实体图的 `_relation_rules` 从声明的 `domain`/`range` 派生（反向按 `reverse` 生成），领域实体按领域类 id（`type`）匹配；统一校验（`knowledge_validation`）同样读取 `{DOC_DIR}/ontology/schema.json` 的领域类与关系：领域类实体的 `type` 取领域类 id、`hierarchy` 须等于该类声明的元层级，领域关系的允许边按其 `domain`/`range` 派生并同样生成反向边。
 - 元本体 `properties.relations` 不保留“已声明但没有对应 `allowed_edges` 条目”的关系；出现这类条目即按领域关系移出元本体。
 
+允许边匹配与派生只有一份实现：`edge_rules.py`（kind 规范化、实体候选 kind、允许边匹配、反向动词表、声明式端点并入）。实体图与统一校验各自装配数据后调用它，不再各写一份；反向动词表双向登记，因此只声明反向动词（`children` / `*_by` / 领域关系的 `reverse`）而对端缺正向动词时，两条路径同样判 `relations.reverse` 失败。三条校验路径（统一校验、`validate.py`、engine CLI）的判定一致性由集成用例 `test_ontology_paths_parity.py` 覆盖。
+
 ## 已废（勿再用）
 
 `implements_*_ids`、`implements_to_vc`、`implemented_by_cap`、`implemented_by_app_id`、`implemented_by_service_ids`、`supports_to_vc`、`supported_by_bd`、带后缀的 `maps_to_*`、`uses_*_ids`、`apis`、`aggregates`、`abilities`、`persisted_as_*`、`owned_by_app_id`、`bound_app_id`、`parent_tsd_id` / `parent_tpl_id` / `parent_mw_id` / `parent_app_id`、`relies_on_context_ids`、`invokes_api_ids`、`depends_pm_ids`、`map_to_api_id`、`maps_to_cap_ids`、`authoritative_mdg_id`、`root_entity` / `entities`、`strategic_classification`。
