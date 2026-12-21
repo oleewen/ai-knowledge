@@ -40,6 +40,11 @@
 - 其他关系仍按真源的双向规则及明确例外检查；不得将单侧例外推广到全部关系。SYS 上游归属边与 `DS → MDG` 实现边的既有反向例外继续适用。
 - 跨库目标不可读时，可先检查本侧必填、类型和引用形式；目标存在、反向一致性及完整基数列待核实，不把不可读当作目标不存在。
 
+### 领域 schema 与单库 `--docs-dir`
+
+- 单库校验须有 `{DOC_DIR}/ontology/schema.json`；缺失时返回 `NOT_RUN`（退出 2，提示 `schema init`），不自动创建空 schema。四层仓库布局（不传 `--docs-dir`）不做该门禁。
+- 领域类的 `hierarchy` 指元本体层级，`subClassOf` 写 `meta:<类型>`；领域实体 `type` 为领域类 id、`hierarchy` 与类声明一致。领域关系按 `domain`/`range` 派生允许边，反向按 `reverse` 生成；`domain`/`range` 或 `deferral` 二选一，不得与元本体 verb/reverse 重名。
+
 ### 必需引用
 
 按[引用规范](../../../knowledge/federation/contracts/federation.md)检查关系与导航中要求可达的本地引用，包括相对路径、bundle-relative 路径、引用式链接和章节锚点。目标不存在、锚点无效或越出允许范围判失败；代码示例、注释与合法纯 ID 不误作本地文件链接。

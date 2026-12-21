@@ -52,6 +52,13 @@ Ontology 将“模型约束”作为唯一事实源，计算、持久化、查�
 | 标准批次 → `engine` / `storage` / `query` / `cli` | 目录包含 `manifest.json`、`models.json`、`entities.jsonl`、`sources.jsonl` 与可选 `contents.jsonl`；同时支持内存批次 | 批次保留完整身份、关系、内容、来源与覆盖范围；缺失、不可读或摘要/版本失配须报告，不得把局部结果当全量基线 |
 | 外部技能（如 `kn-ontology`）→ `cli` / `engine` | 通过公开命令或公开契约编排本体校验、生成、构建与查询 | CLI 可脱离 Skill 独立运行；Skill 不复制领域实现；仅按声明依赖与启用能力安装 |
 
+## 单库领域 schema 门禁
+
+- 传入 `--docs-dir <单库>` 时按单一领域本体处理：文档根必须有 `ontology/schema.json`（`cli/__init__.py`、`cli/scripts/validate.py`、`engine/cli/main.py` 三个单库入口的配置都带 `domain_gate`）。
+- 缺失时不自动创建空 schema：`validate` / `build` 返回 `NOT_RUN`（退出 2）并提示 `schema init`。不传 `--docs-dir` 的四层仓库布局不做该门禁。
+- 领域 schema 的 `classes` 声明领域类（`hierarchy` 为元本体层级，`subClassOf` 写 `meta:<类型>` 或元本体命名空间前缀），`properties.relations` 声明领域关系（`verb`/`reverse` 加 `domain`/`range` 或 `deferral`）；领域类/关系不得与元本体重名。
+- 领域实体：`type` 为领域类 id，`hierarchy` 须等于该类声明的元层级；领域关系按其 `domain`/`range` 派生允许边，反向按 `reverse` 生成。`knowledge_validation` 与 `engine` 两条校验路径均按此消费。
+
 ## 依赖矩阵
 
 > 方向为“消费方 → 提供方”。表中只表达运行依赖与公开交付物消费；研发/测试设施（`agent/dev/`）不进入正式运行闭包。Core Foundation 为本组提供通用文件、摘要、Markdown 与 CLI 支撑，具体按包的实际调用声明直接依赖。
