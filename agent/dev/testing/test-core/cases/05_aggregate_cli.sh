@@ -11,7 +11,8 @@ mkdir -p \
   "$fixture/agent/dev/testing/lib" \
   "$fixture/agent/modules/core/foundation/scripts/lib"
 # 夹具物化聚合入口依赖：foundation lib + testing test-core/lib + 注册表/入口
-cp -R "$META_SRC/agent/modules/core/foundation/scripts/lib/." "$fixture/agent/modules/core/foundation/scripts/lib/"
+# 只复制运行库，避免自动发现真实包内套件。
+cp "$META_SRC/agent/modules/core/foundation/scripts/lib/"*.sh "$fixture/agent/modules/core/foundation/scripts/lib/"
 cp "$TESTING/"{test-core,env}.sh "$fixture/agent/dev/testing/"
 cp "$TESTING/lib/"{assertions,runner}.sh "$fixture/agent/dev/testing/lib/"
 cp "$TESTING/suite-registry.sh" "$fixture/agent/dev/testing/suite-registry.sh"
