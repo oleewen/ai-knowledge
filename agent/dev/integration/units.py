@@ -16,7 +16,6 @@ RELEASE_UNITS = (
     "agent/modules/core/collaboration/workflow/cycle",
     "agent/modules/core/collaboration/workflow/light-flow",
     "agent/modules/core/collaboration/workflow/model",
-    "agent/modules/core/development/evaluation",
     "agent/modules/core/development/modules",
     "agent/modules/core/development/packaging",
     "agent/modules/core/development/skills",
