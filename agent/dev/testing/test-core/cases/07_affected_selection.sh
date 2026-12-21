@@ -36,7 +36,7 @@ run_affected() {
 }
 
 run_affected
-assert_contains 'mode=quick' "$fixture/out"
+assert_contains 'mode=full' "$fixture/out"
 assert_contains 'reason=clean' "$fixture/out"
 
 printf 'print(2)\n' >"$repo/agent/skills/kn-build/build.py"
@@ -68,7 +68,7 @@ assert_contains 'integration=0' "$fixture/out"
 rm -f "$repo/INDEX-GUIDE.md"
 printf 'cross\n' >"$repo/agent/dev/testing/run.sh"
 run_affected
-assert_contains 'mode=quick' "$fixture/out"
+assert_contains 'mode=full' "$fixture/out"
 assert_contains 'reason=cross-cutting' "$fixture/out"
 
 pass 'Affected 按变更、反向依赖、文档门禁与横切回退选择套件'

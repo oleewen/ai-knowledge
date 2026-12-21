@@ -29,6 +29,8 @@ def select(root, mode, names, entries):
         declared = "suites.yaml[" in suite["source"]
         if alias and (declared or mode == "suite"):
             aliases[alias] = key
+        if mode == "affected" and registry.get(alias) == "explicit":
+            selected.pop(key, None)
         if mode not in ("quick", "full") or not declared:
             continue
         tags = suite.get("tags", [])
@@ -39,6 +41,7 @@ def select(root, mode, names, entries):
         if mode == "full" or "quick" in tags or registry.get(alias) == "quick":
             selected[key] = None
 
+    emitted = set()
     for name in selected:
         key = aliases.get(name, name)
         if key not in packages and name not in registry and ":" not in name:
@@ -49,6 +52,12 @@ def select(root, mode, names, entries):
                 key = matches[0]
         if ":" in key and key not in packages:
             raise ValueError(f"unknown suite {key}")
+        if mode == "affected":
+            if key in emitted or registry.get(name) == "explicit":
+                continue
+            if "explicit" in packages.get(key, {}).get("tags", []):
+                continue
+            emitted.add(key)
         yield name, key
 
 
