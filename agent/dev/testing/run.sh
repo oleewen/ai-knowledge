@@ -21,6 +21,7 @@ source "$ROOT/agent/dev/testing/suite-registry.sh"
 export PYTHONDONTWRITEBYTECODE=1
 
 INTEGRATION="$ROOT/agent/dev/integration"
+LIST=0
 MODE='affected'
 SUITE=''
 RUN_INTEGRATION=1
@@ -38,7 +39,8 @@ usage() {
   --affected       显式 Affected
   --quick          ${QUICK_SUITES[*]}
   --full           ${FULL_SUITES[*]}
-  --suite NAME     仅运行指定套件（短名、路径，或 integration / cutover / architecture / release）
+  --list           列出场景模块后退出
+  --suite NAME     仅运行指定套件（短名、路径，或 integration / install / release / compatibility / repository / cutover / architecture）
   --jobs N         并行度，默认本机核数；1 为串行
   --fail-fast      出现失败后停止派发新套件，已在跑的结束后再汇总
   --no-integration 不跑 agent/dev/integration
@@ -55,6 +57,7 @@ parse_args() {
   while [[ $# -gt 0 ]]; do
     case "$1" in
     --affected) MODE='affected'; shift ;;
+    --list) LIST=1; shift ;;
     --quick) MODE='quick'; shift ;;
     --full) MODE='full'; shift ;;
     --suite)
@@ -83,7 +86,21 @@ parse_args() {
 }
 
 run_integration() {
+  local item failed=0
+  local -a patterns
+  read -ra patterns <<<"$1"
+  for item in "${patterns[@]}"; do
+    run_pattern "$item" || failed=1
+  done
+  return "$failed"
+}
+
+run_pattern() {
   local pattern="$1"
+  if [[ "$LIST" == 1 ]]; then
+    find "$INTEGRATION" -maxdepth 1 -type f -name "$pattern" | sed 's|.*/||;s/\.py$//' | sort
+    return
+  fi
   printf '\n########## suite: integration (%s) ##########\n' "$pattern"
   (
     cd "$ROOT"
@@ -235,6 +252,14 @@ dispatch() {
 
 main() {
   parse_args "$@"
+  source "$ROOT/agent/dev/testing/repository/scenarios.sh"
+  local pattern
+  pattern="$(scenario_patterns "$SUITE")"
+  if [[ "$LIST" == 1 ]]; then
+    [[ -n "$pattern" ]] || test_fail "--list 需要指定场景套件"
+    run_integration "$pattern"
+    return
+  fi
   [[ -n "$JOBS" ]] || JOBS="$(default_jobs)"
   TEST_JOBS="$JOBS"
   export TEST_JOBS
@@ -259,16 +284,8 @@ main() {
   local s
   if [[ -n "$SUITE" ]]; then
     MODE='suite'
-    case "$SUITE" in
-    integration|cutover|architecture|release)
-      suites=("$SUITE")
-      RUN_INTEGRATION=0
-      ;;
-    *)
-      suites=("$SUITE")
-      RUN_INTEGRATION=0
-      ;;
-    esac
+    suites=("$SUITE")
+    RUN_INTEGRATION=0
   else
     if [[ "$MODE" == affected ]]; then
       AFFECTED_SUITES=''
@@ -306,13 +323,11 @@ main() {
   done <<<"$plan"
 
   if [[ -n "$SUITE" ]]; then
-    case "$SUITE" in
-    integration) run_recorded integration run_integration 'test_*.py' || true ;;
-    cutover) run_recorded cutover run_integration 'test_cutover_*.py' || true ;;
-    architecture) run_recorded architecture run_integration 'test_architecture.py' || true ;;
-    release) run_recorded release run_integration 'test_release.py' || true ;;
-    *) run_recorded "$SUITE" dispatch "$SUITE" || true ;;
-    esac
+    if [[ -n "$pattern" ]]; then
+      run_recorded "$SUITE" run_integration "$pattern" || true
+    else
+      run_recorded "$SUITE" dispatch "$SUITE" || true
+    fi
     FAILED=0
     if awk -F'\t' '$2 != 0 { exit 1 }' "$SUITE_STATUS_FILE"; then
       FAILED=0
@@ -323,6 +338,10 @@ main() {
     run_selected_suites "${suites[@]}"
   fi
 
+  if [[ -z "$SUITE" && "$RUN_INTEGRATION" == 0 ]]; then
+    printf '未执行范围：integration（agent/dev/integration/test_*.py）\n'
+    printf 'integration integration\n' >>"$SUITE_LOG_DIR/plan"
+  fi
   "$PYTHON" -B "$ROOT/agent/dev/testing/reporting.py" "$RESULTS_DIR" "$SUITE_LOG_DIR"
 
   local rc=0
