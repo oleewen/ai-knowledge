@@ -82,6 +82,7 @@ def _config(args: argparse.Namespace) -> dict:
             "repo_root": doc_root.parent,
             "doc_root": doc_root,
             "knowledge_root": doc_root / "knowledge",
+            "domain_gate": True,
             "schema_path": args.schema,
             "perspective": args.perspective,
             "skip_examples": args.skip_examples,

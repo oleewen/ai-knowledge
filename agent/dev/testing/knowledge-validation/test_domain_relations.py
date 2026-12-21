@@ -102,5 +102,78 @@ class DomainRelationValidationTests(ValidationCase):
                             for c in data["checks"]), data["checks"])
 
 
+class DomainRelationValidateSkillPathTests(unittest.TestCase):
+    """kn-ontology 的 validate.py 入口：单库 --docs-dir 同样识别领域类与领域关系。"""
+
+    def test_docs_dir_validates_domain_types_and_relations(self):
+        import hashlib
+        import subprocess
+        import sys
+
+        meta_path = ROOT / "agent/modules/knowledge/ontology/model/schemas/schema.json"
+        meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        sha = hashlib.sha256(meta_path.read_bytes()).hexdigest()
+        document = {
+            "version": "2.0.0", "ontology_id": "ai-knowledge/domain/test-repo",
+            "namespace": "urn:ai-knowledge:domain:test-repo:",
+            "extends": {"id": meta["ontology_id"], "version": meta["version"], "sha256": sha},
+            "classes": {
+                "ChargeBill": {"hierarchy": "ENT", "subClassOf": "meta:ENT", "label": "收费单"},
+                "Settlement": {"hierarchy": "ENT", "subClassOf": "meta:ENT", "label": "结算单"},
+            },
+            "properties": {"meta": {}, "data": {}, "relations": {
+                "settles_to": {"verb": "settles_to", "reverse": "settled_by", "label": "结算至",
+                               "description": "收费单结算到结算单",
+                               "domain": "ChargeBill", "range": "Settlement"},
+            }},
+            "relations": {}, "constraints": {}, "cardinality": {}, "profiles": {},
+            "behaviors": {}, "axioms": {}, "build": {},
+        }
+        validate_py = ROOT / "agent/modules/knowledge/ontology/cli/scripts/validate.py"
+
+        def run(rel_cb: str, rel_st: str, type_st: str = "Settlement"):
+            with tempfile.TemporaryDirectory(prefix="domain-skill-path-") as tmp:
+                docs = Path(tmp) / "docs"
+                (docs / "knowledge" / "data").mkdir(parents=True)
+                (docs / "ontology").mkdir(parents=True)
+                (docs / "ontology" / "schema.json").write_text(
+                    json.dumps(document, ensure_ascii=False), encoding="utf-8")
+
+                def write(entity_id: str, type_id: str, relations: str = ""):
+                    (docs / "knowledge" / "data" / f"{entity_id}.md").write_text(
+                        "---\nontology:\n  version: 1\n"
+                        f'  id: "{entity_id}"\n  type: "{type_id}"\n'
+                        f'  title: "{entity_id}"\n  description: "已核实。"\n'
+                        '  tags: ["data", "ENT"]\n'
+                        '  timestamp: "2026-12-10T00:00:00+08:00"\n  hierarchy: ENT\n'
+                        "---\n"
+                        "<!-- markdownlint-disable-next-line MD025 -->\n"
+                        f"# {entity_id}\n\n## 关系\n\n{relations}\n"
+                        "## 跨视角\n\n## 详细说明\n\n内容\n",
+                        encoding="utf-8")
+
+                write("ENT-CB", "ChargeBill", rel_cb)
+                write("ENT-ST", type_st, rel_st)
+                env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1",
+                       "PYTHONPATH": str(ROOT / "agent")}
+                result = subprocess.run(
+                    [sys.executable, "-B", str(validate_py), "--docs-dir", str(docs), "--json"],
+                    capture_output=True, text=True, env=env,
+                )
+                return json.loads(result.stdout)
+
+        good = run("- settles_to: ENT-ST\n", "- settled_by: ENT-CB\n")
+        good_messages = [str(item) for item in good.get("messages", [])]
+        self.assertFalse(any("type 与 hierarchy 不一致" in item for item in good_messages), good_messages)
+        self.assertIn("relations.allowed: settles_to -> ENT-ST", "\n".join(good_messages))
+
+        missing = run("- settles_to: ENT-ST\n", "")
+        missing_messages = "\n".join(str(item) for item in missing.get("messages", []))
+        self.assertIn("relations.reverse: 缺少 ENT-ST.settled_by -> ENT-CB", missing_messages)
+
+        wrong = run("- settles_to: ENT-ST\n", "- settled_by: ENT-CB\n", type_st="ChargeBill")
+        self.assertIn("relations.allowed: 不允许", "\n".join(str(item) for item in wrong.get("messages", [])))
+
+
 if __name__ == "__main__":
     unittest.main()
