@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 测试聚合入口（注册表 SSOT）：Affected 默认、quick/full 显式全量、可选并行。
+# 测试聚合入口（包声明与仓库策略）：Affected 默认、quick/full 显式全量、可选并行。
 if (( ${BASH_VERSINFO[0]:-0} < 5 )); then
   _self_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
   _bash5="$(bash "$_self_dir/env.sh" --bash)" || {
@@ -16,11 +16,12 @@ META_ROOT="$ROOT"
 source "$ROOT/agent/modules/core/foundation/scripts/lib/bash.sh"
 # shellcheck source=test-core.sh
 source "$ROOT/agent/dev/testing/test-core.sh"
-# shellcheck source=suite-registry.sh
-source "$ROOT/agent/dev/testing/suite-registry.sh"
+# shellcheck source=repository/profiles.sh
+source "$ROOT/agent/dev/testing/repository/profiles.sh"
 export PYTHONDONTWRITEBYTECODE=1
 
 INTEGRATION="$ROOT/agent/dev/integration"
+LIST=0
 MODE='affected'
 SUITE=''
 RUN_INTEGRATION=1
@@ -29,21 +30,26 @@ JOBS=''
 FAIL_FAST=0
 AFFECTED_BASE='HEAD'
 AFFECTED_REASON=''
+STRICT=0
+RELEASE=0
 
 usage() {
   cat <<EOF
 用法: bash agent/dev/testing/run.sh [--affected|--quick|--full] [--suite NAME] [--jobs N] [--fail-fast] [--no-integration] [--results-dir DIR] [--affected-base REF]
 
-  无参数           按 Git 变更选择 Affected；干净树或无法映射时回退 --quick
+  无参数           按 Git 变更选择 Affected；干净树或无法映射时回退 --full
   --affected       显式 Affected
-  --quick          ${QUICK_SUITES[*]}
-  --full           ${FULL_SUITES[*]}
-  --suite NAME     仅运行指定套件（短名、路径，或 integration / cutover / architecture / release）
+  --quick          quick 包套件及 ${REPOSITORY_QUICK[*]}
+  --full           快速检查和所有常规包套件
+  --list           列出场景模块或 Quick/Full 选集后退出
+  --suite NAME     仅运行指定套件（短名、路径，或 integration / install / release / compatibility / repository / cutover / architecture）
   --jobs N         并行度，默认本机核数；1 为串行
   --fail-fast      出现失败后停止派发新套件，已在跑的结束后再汇总
   --no-integration 不跑 agent/dev/integration
   --results-dir DIR 写入套件日志、逐项退出码及总退出码（目录必须尚不存在）
   --affected-base REF  Affected 比较基线，默认 HEAD
+  --strict         严格套件发现；无法识别的测试布局改为失败
+  --release        汇总 Full、架构、隔离安装与真实行为证据；缺必要项阻断
 EOF
 }
 
@@ -55,6 +61,9 @@ parse_args() {
   while [[ $# -gt 0 ]]; do
     case "$1" in
     --affected) MODE='affected'; shift ;;
+    --strict) STRICT=1; shift ;;
+    --release) RELEASE=1; shift ;;
+    --list) LIST=1; shift ;;
     --quick) MODE='quick'; shift ;;
     --full) MODE='full'; shift ;;
     --suite)
@@ -83,7 +92,21 @@ parse_args() {
 }
 
 run_integration() {
+  local item failed=0
+  local -a patterns
+  read -ra patterns <<<"$1"
+  for item in "${patterns[@]}"; do
+    run_pattern "$item" || failed=1
+  done
+  return "$failed"
+}
+
+run_pattern() {
   local pattern="$1"
+  if [[ "$LIST" == 1 ]]; then
+    find "$INTEGRATION" -maxdepth 1 -type f -name "$pattern" | sed 's|.*/||;s/\.py$//' | sort
+    return
+  fi
   printf '\n########## suite: integration (%s) ##########\n' "$pattern"
   (
     cd "$ROOT"
@@ -99,12 +122,12 @@ suite_log_path() {
 }
 
 run_recorded() {
-  local label="$1" code=0
+  local label="$1" code=0 start=$EPOCHREALTIME
   shift
   local log
   log="$(suite_log_path "$label")"
   ( "$@" ) >"$log" 2>&1 || code=$?
-  printf '%s\t%d\t%s\n' "$label" "$code" "$log" >>"$SUITE_STATUS_FILE"
+  printf '%s\t%d\t%s\t%s\t%s\n' "$label" "$code" "$log" "$start" "$EPOCHREALTIME" >>"$SUITE_STATUS_FILE"
   return "$code"
 }
 
@@ -117,7 +140,9 @@ record_exit() {
 read_affected() {
   local line key value
   local output
-  output="$("$PYTHON" -B "$ROOT/agent/dev/testing/affected.py" --root "$ROOT" --base "$AFFECTED_BASE")" || return 1
+  if ! output="$("$PYTHON" -B "$ROOT/agent/dev/testing/affected.py" --root "$ROOT" --base "$AFFECTED_BASE" --repository "${REPOSITORY_QUICK[@]}")"; then
+    return 1
+  fi
   while IFS= read -r line; do
     key="${line%%=*}"
     value="${line#*=}"
@@ -139,7 +164,7 @@ print_summary() {
   local line label code log
   printf '\n== agent/dev/testing 聚合结果 ==\n'
   if [[ -f "$SUITE_STATUS_FILE" ]]; then
-    while IFS=$'\t' read -r label code log; do
+    while IFS=$'\t' read -r label code log start end; do
       if [[ "$code" == 0 ]]; then
         printf '[PASS] %s\n' "$label"
       else
@@ -161,12 +186,13 @@ print_summary() {
 launch_suite() {
   local name="$1"
   local log
+  STARTED["$name"]=$EPOCHREALTIME
   log="$(suite_log_path "$name")"
   (
     if [[ "$name" == integration ]]; then
       run_integration 'test_*.py'
     else
-      run_suite "$name"
+      dispatch "$name"
     fi
   ) >"$log" 2>&1 &
   SUITE_PIDS["$name"]=$!
@@ -179,7 +205,7 @@ reap_finished() {
     if ! kill -0 "$pid" 2>/dev/null; then
       code=0
       wait "$pid" || code=$?
-      printf '%s\t%d\t%s\n' "$name" "$code" "$(suite_log_path "$name")" >>"$SUITE_STATUS_FILE"
+      printf '%s\t%d\t%s\t%s\t%s\n' "$name" "$code" "$(suite_log_path "$name")" "${STARTED[$name]}" "$EPOCHREALTIME" >>"$SUITE_STATUS_FILE"
       unset 'SUITE_PIDS[$name]'
       if [[ "$code" -ne 0 ]]; then
         FAILED=$((FAILED + 1))
@@ -192,14 +218,14 @@ run_selected_suites() {
   local -a suites=("$@")
   local name jobs
   jobs="$TEST_JOBS"
-  declare -gA SUITE_PIDS=()
+  declare -gA SUITE_PIDS=() STARTED=()
   FAILED=0
   if (( jobs <= 1 )); then
     for name in "${suites[@]}"; do
       if [[ "$name" == integration ]]; then
         run_recorded integration run_integration 'test_*.py' || FAILED=$((FAILED + 1))
       else
-        run_recorded "$name" run_suite "$name" || FAILED=$((FAILED + 1))
+        run_recorded "$name" dispatch "$name" || FAILED=$((FAILED + 1))
       fi
       if [[ "$FAIL_FAST" == 1 && "$FAILED" -gt 0 ]]; then
         break
@@ -223,20 +249,55 @@ run_selected_suites() {
   done
 }
 
+dispatch() {
+  local key="${IDENTITIES[$1]}"
+  if [[ "$key" == *:* ]]; then
+    PATH="$(dirname "$BASH5"):$PATH" "$PYTHON" -B "$ROOT/agent/dev/testing/discovery.py" "$ROOT" --suite "$key"
+  else
+    run_suite "$key"
+  fi
+}
+
+plan_suites() {
+  local -a strict=()
+  (( STRICT == 1 )) && strict=(--strict)
+  "$PYTHON" -B "$ROOT/agent/dev/testing/runner.py" "$MODE" "$1" "${strict[@]}" -- "${REPOSITORY_QUICK[@]}"
+}
+
 main() {
   parse_args "$@"
+  source "$ROOT/agent/dev/testing/repository/scenarios.sh"
+  local pattern
+  pattern="$(scenario_patterns "$SUITE")"
+  if [[ "$LIST" == 1 ]]; then
+    if [[ -n "$pattern" ]]; then
+      run_integration "$pattern"
+    elif [[ -z "$SUITE" && "$MODE" != affected ]]; then
+      local -a checks=("${REPOSITORY_QUICK[@]}")
+      [[ "$RUN_INTEGRATION" == 0 ]] || checks+=(integration)
+      plan_suites "${checks[*]}" | awk '{print $1}'
+    else
+      test_fail "--list 需要指定场景套件或 --quick/--full"
+    fi
+    return
+  fi
   [[ -n "$JOBS" ]] || JOBS="$(default_jobs)"
   TEST_JOBS="$JOBS"
   export TEST_JOBS
   [[ "$FAIL_FAST" == 1 ]] && export TEST_FAIL_FAST=1
 
   if [[ -n "$RESULTS_DIR" ]]; then
-    mkdir -- "$RESULTS_DIR" || exit 1
+    mkdir -m 700 -- "$RESULTS_DIR" || exit 1
+    printf '%s\n' '{"complete": false, "results": []}' >"$RESULTS_DIR/report.json"
+    trap 'exit 143' TERM
+    trap 'exit 130' INT
     trap 'record_exit "$?"' EXIT
     printf 'suite\texit_code\tlog\n' >"$RESULTS_DIR/results.tsv"
   fi
 
   SUITE_LOG_DIR="$(mktemp -d "${TMPDIR:-/tmp}/suite-logs.XXXXXX")"
+  export HYPOTHESIS_STORAGE_DIRECTORY="$SUITE_LOG_DIR/hypothesis"
+  export PYTEST_ADDOPTS="-p no:cacheprovider ${PYTEST_ADDOPTS:-}"
   SUITE_STATUS_FILE="$SUITE_LOG_DIR/status.tsv"
   : >"$SUITE_STATUS_FILE"
 
@@ -244,49 +305,50 @@ main() {
   local s
   if [[ -n "$SUITE" ]]; then
     MODE='suite'
-    case "$SUITE" in
-    integration|cutover|architecture|release)
-      suites=("$SUITE")
-      RUN_INTEGRATION=0
-      ;;
-    *)
-      suites=("$SUITE")
-      RUN_INTEGRATION=0
-      ;;
-    esac
+    suites=("$SUITE")
+    RUN_INTEGRATION=0
   else
-    if [[ "$MODE" == affected ]]; then
+    if [[ "$MODE" == affected && "$RELEASE" == 0 ]]; then
       AFFECTED_SUITES=''
       if [[ ! -f "$ROOT/agent/dev/testing/affected.py" ]] || ! read_affected; then
-        MODE='quick'
-        AFFECTED_REASON='selector-missing'
+        test_fail "Affected 影响分析失败"
       fi
-      if [[ "$MODE" == quick ]]; then
-        printf 'Affected 回退 --quick（%s）\n' "${AFFECTED_REASON:-unknown}"
-        suites=("${QUICK_SUITES[@]}")
+      if [[ "$MODE" == full ]]; then
+        printf 'Affected 回退 --full（%s）\n' "${AFFECTED_REASON:-unknown}"
+        suites=("${REPOSITORY_QUICK[@]}")
       else
         printf 'Affected 套件: %s\n' "$AFFECTED_SUITES"
         # shellcheck disable=SC2206
         suites=($AFFECTED_SUITES)
       fi
-    elif [[ "$MODE" == full ]]; then
-      suites=("${FULL_SUITES[@]}")
     else
-      suites=("${QUICK_SUITES[@]}")
+      suites=("${REPOSITORY_QUICK[@]}")
     fi
     if [[ "$RUN_INTEGRATION" == 1 ]]; then
       suites+=(integration)
     fi
   fi
 
+  local plan label identity
+  declare -gA IDENTITIES=()
+  if (( RELEASE == 1 )); then
+    suites=("${REPOSITORY_QUICK[@]}")
+  fi
+  plan="$(plan_suites "${suites[*]}")"
+  printf '%s\n' "$plan" >"$SUITE_LOG_DIR/plan"
+  suites=()
+  while read -r label identity; do
+    [[ -n "$label" ]] || continue
+    IDENTITIES["$label"]="$identity"
+    suites+=("$label")
+  done <<<"$plan"
+
   if [[ -n "$SUITE" ]]; then
-    case "$SUITE" in
-    integration) run_recorded integration run_integration 'test_*.py' || true ;;
-    cutover) run_recorded cutover run_integration 'test_cutover_*.py' || true ;;
-    architecture) run_recorded architecture run_integration 'test_architecture.py' || true ;;
-    release) run_recorded release run_integration 'test_release.py' || true ;;
-    *) run_recorded "$SUITE" run_suite "$SUITE" || true ;;
-    esac
+    if [[ -n "$pattern" ]]; then
+      run_recorded "$SUITE" run_integration "$pattern" || true
+    else
+      run_recorded "$SUITE" dispatch "$SUITE" || true
+    fi
     FAILED=0
     if awk -F'\t' '$2 != 0 { exit 1 }' "$SUITE_STATUS_FILE"; then
       FAILED=0
@@ -297,16 +359,35 @@ main() {
     run_selected_suites "${suites[@]}"
   fi
 
-  if [[ -n "$RESULTS_DIR" ]]; then
-    while IFS=$'\t' read -r label code log; do
-      local copied
-      copied="$(mktemp "$RESULTS_DIR/suite.XXXXXX")"
-      cp "$log" "$copied"
-      printf '%s\t%d\t%s\n' "$label" "$code" "${copied##*/}" >>"$RESULTS_DIR/results.tsv"
-    done < <(sort "$SUITE_STATUS_FILE")
+  if [[ -z "$SUITE" && "$RUN_INTEGRATION" == 0 ]]; then
+    printf '未执行范围：integration（agent/dev/integration/test_*.py）\n'
+    printf 'integration integration\n' >>"$SUITE_LOG_DIR/plan"
   fi
+  "$PYTHON" -B "$ROOT/agent/dev/testing/reporting.py" "$RESULTS_DIR" "$SUITE_LOG_DIR"
 
-  local rc=0
+  local rc=0 release
+  if (( RELEASE == 1 )); then
+    release="${RELEASE_EVIDENCE_ROOT:-}"
+    [[ -n "$release" ]] || release="$SUITE_LOG_DIR/release-evidence"
+    mkdir -p "$release"
+    if [[ -n "$RESULTS_DIR" ]]; then
+      "$PYTHON" -B "$ROOT/agent/dev/testing/repository/release.py" "$release" \
+        --out "$RESULTS_DIR/release.json" || rc=1
+      "$PYTHON" -B - "$RESULTS_DIR/report.json" "$RESULTS_DIR/release.json" <<'PY'
+import json
+import sys
+from pathlib import Path
+path = Path(sys.argv[1])
+report = json.loads(path.read_text(encoding="utf-8"))
+report["release"] = json.loads(Path(sys.argv[2]).read_text(encoding="utf-8"))
+report["release_allowed"] = report["release"]["release_allowed"]
+path.write_text(json.dumps(report, ensure_ascii=False), encoding="utf-8")
+PY
+    else
+      "$PYTHON" -B "$ROOT/agent/dev/testing/repository/release.py" "$release" || rc=1
+    fi
+    (( rc == 0 )) || printf '缺少真实行为证据或必要检查；发行不放行\n'
+  fi
   print_summary "$FAILED" || rc=1
   rm -rf "$SUITE_LOG_DIR"
   exit "$rc"

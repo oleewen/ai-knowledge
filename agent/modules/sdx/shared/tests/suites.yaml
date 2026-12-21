@@ -1,0 +1,5 @@
+suites:
+  - id: sdx-shared-python
+    runner: unittest
+    path: .
+    tags: [explicit]

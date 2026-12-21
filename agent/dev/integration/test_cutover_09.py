@@ -19,8 +19,8 @@ from pathlib import Path
 
 AGENT = Path(__file__).resolve().parents[2]
 RUNNER = AGENT / "modules" / "platform" / "validation" / "src" / "runner.py"
-CORE = AGENT / "dev" / "tooling" / "tools" / "knowledge_validation" / "core.py"
-FEDERATION = AGENT / "dev" / "tooling" / "tools" / "knowledge_validation" / "federation.py"
+CORE = AGENT / "modules/knowledge/instance/cli/scripts/knowledge_validation" / "core.py"
+FEDERATION = AGENT / "modules/knowledge/instance/cli/scripts/knowledge_validation" / "federation.py"
 EVIDENCE = AGENT / "dev" / "tooling" / "tools" / "knowledge-evidence.py"
 SKIP = {"status": "SKIP", "evidence": "不登记证据，也不写操作记录"}
 ACTIONS = ("check", "create", "update", "refresh", "resume")

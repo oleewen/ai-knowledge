@@ -1,0 +1,11 @@
+suites:
+  - id: shared-config
+    runner: bash
+    path: shared-config/run.sh
+    tags: [quick]
+    isolation: process
+  - id: shared-io
+    runner: bash
+    path: shared-io/run.sh
+    tags: [quick]
+    isolation: process

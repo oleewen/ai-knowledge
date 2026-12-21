@@ -45,13 +45,9 @@ class Task6BootstrapRetryTests(Task6BootstrapCase):
         # so use bootstrap's normal both path with the retained agent tree.
         meta_copy = self.root / "meta"
         import shutil as _sh
-        cloned = subprocess.run(["ditto", "--clone", str(ROOT), str(meta_copy)], capture_output=True, text=True)
-        if cloned.returncode == 0:
-            git_dir = meta_copy / ".git"
-            if git_dir.exists():
-                _sh.rmtree(git_dir)
-        else:
-            _sh.copytree(ROOT, meta_copy, ignore=_sh.ignore_patterns(".git", ".superpowers", "__pycache__", "*.pyc"), symlinks=True)
+        # 工作树的 .git 是指向原仓的文件，夹具只复制源码并独立初始化。
+        _sh.copytree(ROOT, meta_copy, symlinks=True,
+                     ignore=_sh.ignore_patterns(".git", ".superpowers", "__pycache__", "*.pyc"))
         if (meta_copy / "application/.agents").exists() or (meta_copy / "application/.agents").is_symlink():
             try:
                 (meta_copy / "application/.agents").unlink()

@@ -1,26 +1,29 @@
-# dev/tooling · 仓库审计与维护工具（目标态）
+# 仓库维护检查
 
-> **定位**：审计导入、声明、循环、边界、公开资源、职责归属与研发依赖，报告未覆盖范围；包含 architecture、manifests、references、inventory、generation、release、maintenance、tests。
-> **边界**：只读审计（不修改目标）；正式领域实现（知识校验、联邦写入、实体转换等）归还领域包，tools 只保留薄入口/编排适配。
+仓库维护者在仓库根用 Bash 5 和 Python 3.10+ 执行。以下命令只读，结果输出到终端。非零时先核对环境和诊断，检查未执行不能算通过。
 
-## 文件级目标目录树
-
-```text
-agent/dev/tooling/
-├── README.md          # 工具清单、只读原则与验收
-├── architecture/      # 依赖/边界/环/导出审计（architecture.py）
-├── manifests/         # 清单/版本/身份核对
-├── references/        # 路径引用与链接可达性
-├── inventory/         # 包/技能/资源清点
-├── generation/        # 受控生成编排（仅薄适配）
-├── release/           # 发行辅助与发布计划核对
-├── maintenance/       # 仓库维护只读检查
-├── tests/             # 工具自身确定性回归
-└── tools/             # 兼容薄入口（指向领域公开实现）
+```bash
+bash agent/dev/tooling/tools/validate-guide.sh --root . --output both --strict
+bash agent/dev/architecture/run.sh
 ```
 
-## 原则与验收
+[导航检查](tools/validate-guide.sh)将警告也视为失败。[独立架构审计](../architecture/run.sh)默认报告全部违规，按[基线说明](../architecture/README.md)区分存量与新增。无新增返回 0，新增返回 1，参数或基线错误返回 2。
 
-- 审计依据 Development Packaging/Modules/Skills 规范，报告规则、source、target 与未覆盖范围；不按迁移基线静默删减违规。
-- 工具只读；写操作必须由领域公开 API 与授权执行；`tools/` 下的兼容入口不得内嵌领域实现或反向导入私有模块。
-- 验收：ARCH 规则正反夹具、路径/链接/引用校验通过；工具自身测试纳入聚合；未执行范围明确报告。
+以下两项还要求工作区配置中的 WORK_SPACE 与 .docsconfig 的 REPO_DIR 拼接后指向当前仓库。另名工作树可在临时 HOME 下配置 .agents/configs，将 WORK_SPACE 指向同名隔离副本的父目录。
+
+```bash
+bash agent/dev/tooling/tools/validate-link-reachable.sh
+bash agent/dev/tooling/tools/forbidden-ref-outer.sh
+```
+
+## 旧命令消费者与替代入口
+
+| 旧入口 | 消费者 | 新入口与责任方 |
+| --- | --- | --- |
+| [architecture.py](architecture.py) | [架构夹具](../integration/test_architecture.py)和[迁移夹具](../integration/test_migration_harness.py)导入 audit_graph | 架构维护者提供[独立审计](../architecture/run.sh)，JSON 报告与 Python 返回值不同，保留旧接口 |
+| [引用扫描器](tools/forbidden_file_refs.py)、知识与本体校验 | 外层检查、安装和兼容测试 | 见[正式导出与回退](public-tools.md) |
+| [联邦写入](tools/federation-write.py)与[链接维护](tools/federation-link/docs-link.sh) | 旧脚本调用方，联邦操作测试仍导入兼容包 | [联邦包](../../modules/knowledge/federation/manifest.yaml)的 write 和 link |
+| [函数标签](tools/function_labels.py) | [标签兼容测试](../testing/knowledge-validation/test_function_labels.py) | [架构标签](../../modules/sdx/architecture/labels.py) |
+| [升级兼容](tools/upgrade-compat.py) | [质量契约](../../modules/platform/validation/contracts/quality.md) | [升级包](../../modules/platform/distribution/upgrade/manifest.yaml)的 upgrade_compat |
+
+兼容命令可能执行写入，不属于上面的只读检查。各包维护者在 2.0 评审前复核仓内引用和外部调用日志，外部使用情况待确认，暂不移除。截止版本、负责人、活跃消费者和调用日志核对结果尚待用户核定，[兼容期待核项](compatibility-window.yaml)以结构化字段记录，结论为 DEFER；不得据此推断日期或删除入口。

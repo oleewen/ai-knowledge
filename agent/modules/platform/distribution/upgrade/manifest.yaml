@@ -4,10 +4,15 @@ name: platform/distribution/upgrade
 version: "2026.12.19.1"
 contract_version: "1.0"
 dependencies:
+  knowledge/instance/cli: ">=2026.12.19.1,<2027.01.01.1"
   platform/distribution/resolution: ">=2026.12.19.1,<2027.01.01.1"
   platform/distribution/installation: ">=2026.12.19.1,<2027.01.01.1"
 exports:
   api: __init__.py
+  upgrade_compat: upgrade-compat.py
+  docs_upgrade: cli/docs-upgrade.sh
+  package_switch: cli/lib/apply.sh
+  upgrade_source: cli/lib/source.sh
 distribution:
-  include: [manifest.yaml, __init__.py, knowledge.py]
+  include: [manifest.yaml, __init__.py, knowledge.py, upgrade-compat.py, cli/]
   dev: [tests]

@@ -1,0 +1,5 @@
+suites:
+  - id: sdx-decision
+    runner: unittest
+    path: .
+    tags: [full]

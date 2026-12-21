@@ -1,0 +1,5 @@
+suites:
+  - id: sdx-domain-division
+    runner: unittest
+    path: .
+    tags: [full]

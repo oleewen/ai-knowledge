@@ -1,0 +1,10 @@
+suites:
+  - id: cli
+    runner: unittest
+    path: .
+    tags: [explicit]
+  - id: knowledge-validation
+    runner: bash
+    path: knowledge-validation/run.sh
+    tags: [quick]
+    isolation: process

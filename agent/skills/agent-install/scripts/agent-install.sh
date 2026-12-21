@@ -323,6 +323,8 @@ agent_install_sync_included_tree() {
     while IFS= read -r rel; do
       [[ -n "$rel" ]] && includes+=("$rel")
     done < <("$python" -B - "$src/manifest.yaml" <<'PY'
+import os
+import subprocess
 import sys
 from pathlib import Path
 import yaml
@@ -792,23 +794,14 @@ agent_install_install_agent_tree() {
   done
   if agent_install_category_selected scripts; then
     local foundation="$agent_root/modules/core/foundation/scripts"
-    local scripts_dest
-    scripts_dest="$(agent_store_root)/scripts"
     if [[ -d "$foundation/lib" && -f "$foundation/docs-core.sh" ]]; then
-      ensure_dir "$scripts_dest"
-      sync_runtime_tree "$foundation/lib" "$scripts_dest/lib"
-      io_copy_file "$foundation/docs-core.sh" "$scripts_dest/docs-core.sh"
+      agent_install_materialize_foundation_scripts "$foundation"
     elif [[ -n "${CFG[repo_root]:-}" && -d "${CFG[repo_root]}/agent/modules/core/foundation/scripts/lib" ]]; then
       agent_install_materialize_foundation_scripts
     fi
-    if [[ -d "$agent_root/dev/tooling/tools" ]]; then
-      agent_install_materialize_tools_from_agent "$agent_root"
-    elif [[ -n "${CFG[repo_root]:-}" && -d "${CFG[repo_root]}/agent/dev/tooling/tools" ]]; then
-      agent_install_materialize_tools
-    fi
   fi
-  # modules 与 rules/knowledge 旁路一致：不在 INSTALL_CATEGORIES，仍从该 agent 树安装
-  if (( INSTALL_RULES == 1 || INSTALL_KNOWLEDGE == 1 )) && [[ -d "$agent_root/modules" ]]; then
+  # scripts、rules 和 knowledge 共享同一套正式模块。
+  if (( INSTALL_SCRIPTS == 1 || INSTALL_RULES == 1 || INSTALL_KNOWLEDGE == 1 )) && [[ -d "$agent_root/modules" ]]; then
     install_agent_resource_from "modules ($label)" "$agent_root/modules" "modules"
     local _has_modules=0 _cat
     for _cat in "${INSTALL_CATEGORIES[@]}"; do
@@ -1218,39 +1211,64 @@ agent_install_copy_resolved_packages() {
   done
 }
 
+# 旧命令只转发到 modules。以受管目录同步，升级时清除旧版复制的研发工具。
+agent_install_runtime_commands() {
+  local dest="$1" stage
+  [[ "${CFG[dry_run]}" != 1 ]] || return 0
+  stage="$(mktemp -d)"
+  "$(agent_install_venv_python)" -B - "$stage" <<'PYTHON'
+import sys
+from pathlib import Path
+
+commands = {
+    "validate-knowledge.sh": "knowledge/instance/cli/scripts/validate-knowledge.sh",
+    "validate-ontology.sh": "knowledge/ontology/cli/scripts/validate-ontology.sh",
+    "validate_knowledge.py": "knowledge/instance/cli/scripts/validate_knowledge.py",
+    "knowledge-evidence.py": "knowledge/instance/cli/scripts/knowledge-evidence.py",
+    "federation-link/docs-link.sh": "knowledge/federation/docs-link.sh",
+    "federation-write.py": "knowledge/federation/federation-write.py",
+    "function_labels.py": "sdx/architecture/labels.py",
+    "forbidden_file_refs.py": "core/foundation/scripts/lib/forbidden_file_refs.py",
+    "upgrade-compat.py": "platform/distribution/upgrade/upgrade-compat.py",
+}
+for name, target in commands.items():
+    script = Path(sys.argv[1]) / name
+    script.parent.mkdir(parents=True, exist_ok=True)
+    if script.suffix == ".sh":
+        relative = "../" * (2 + name.count("/"))
+        body = f"""#!/usr/bin/env bash
+set -eu
+home="$(cd "$(dirname "$0")/{relative}" && pwd)"
+exec "$BASH" "$home/modules/{target}" "$@"
+"""
+    else:
+        body = f"""#!/usr/bin/env python3
+import os, sys
+from pathlib import Path
+home = Path(__file__).resolve().parents[2]
+os.environ["PYTHONPATH"] = str(home)
+os.execv(sys.executable, [sys.executable, "-B", str(home / "modules/{target}"), *sys.argv[1:]])
+"""
+    script.write_text(body, encoding="utf-8")
+    script.chmod(0o755)
+PYTHON
+  sync_runtime_tree "$stage" "$dest/tools"
+  rm -rf "$stage"
+}
+
 # docs-core/lib 真源在 modules/core/foundation/scripts/；安装到 scripts/ 时物化实文件，避免薄包装在无 modules 的安装树断链。
 agent_install_materialize_foundation_scripts() {
   local repo="${CFG[repo_root]:-}"
   local foundation scripts_dest
-  [[ -n "$repo" ]] || return 0
-  foundation="$repo/agent/modules/core/foundation/scripts"
+  foundation="${1:-$repo/agent/modules/core/foundation/scripts}"
   [[ -d "$foundation/lib" && -f "$foundation/docs-core.sh" ]] || return 0
   scripts_dest="$(agent_store_root)/scripts"
   [[ -d "$scripts_dest" || -L "$scripts_dest" ]] || ensure_dir "$scripts_dest"
   sync_runtime_tree "$foundation/lib" "$scripts_dest/lib"
-  io_copy_file "$foundation/docs-core.sh" "$scripts_dest/docs-core.sh"
-}
-
-# tools 真源在 agent/dev/tooling/tools/；安装到 scripts/tools 时物化实文件，避免薄包装在无研发目录的安装树断链。
-agent_install_materialize_tools() {
-  local repo="${CFG[repo_root]:-}"
-  local tools_src tools_dest
-  [[ -n "$repo" ]] || return 0
-  tools_src="$repo/agent/dev/tooling/tools"
-  [[ -d "$tools_src" ]] || return 0
-  tools_dest="$(agent_store_root)/scripts/tools"
-  ensure_dir "$(dirname "$tools_dest")"
-  sync_runtime_tree "$tools_src" "$tools_dest"
-}
-
-agent_install_materialize_tools_from_agent() {
-  local agent_root="$1"
-  local tools_src tools_dest
-  tools_src="$agent_root/dev/tooling/tools"
-  [[ -d "$tools_src" ]] || return 0
-  tools_dest="$(agent_store_root)/scripts/tools"
-  ensure_dir "$(dirname "$tools_dest")"
-  sync_runtime_tree "$tools_src" "$tools_dest"
+  agent_install_runtime_commands "$scripts_dest"
+  if ! cmp -s "$foundation/docs-core.sh" "$scripts_dest/docs-core.sh"; then
+    io_copy_file "$foundation/docs-core.sh" "$scripts_dest/docs-core.sh"
+  fi
 }
 
 agent_install_install() {
@@ -1265,10 +1283,9 @@ agent_install_install() {
     done
     if agent_install_category_selected scripts; then
       agent_install_materialize_foundation_scripts
-      agent_install_materialize_tools
     fi
-    # rules/knowledge 契约真源在 modules/；旁路安装，不加入 INSTALL_CATEGORIES（避免 --from 强制）。
-    if (( INSTALL_RULES == 1 || INSTALL_KNOWLEDGE == 1 )) && [[ -d "${CFG[repo_root]}/agent/modules" ]]; then
+    # 模块随所选能力安装，分类检查仍允许旧布局。
+    if (( INSTALL_SCRIPTS == 1 || INSTALL_RULES == 1 || INSTALL_KNOWLEDGE == 1 )) && [[ -d "${CFG[repo_root]}/agent/modules" ]]; then
       install_agent_resource "modules" "agent/modules" "modules"
       local _has_modules=0 _cat
       for _cat in "${INSTALL_CATEGORIES[@]}"; do
@@ -1450,6 +1467,91 @@ PY
 }
 
 
+# 在配置、包复制和链接变动前验证整套正式工具。纯分类来源沿用原有契约。
+agent_install_check_runtime() {
+  (( INSTALL_SCRIPTS || INSTALL_RULES || INSTALL_KNOWLEDGE )) || return 0
+  local raw kind path
+  local -a roots=()
+  if [[ -n "${CFG[repo_root]:-}" ]]; then
+    roots+=("${CFG[repo_root]}/agent")
+  fi
+  for raw in "${FROM_PATHS[@]}"; do
+    IFS=$'\t' read -r kind path < <(agent_install_classify_from "$raw")
+    case "$kind" in
+      meta) roots+=("$path/agent") ;;
+      agent) roots+=("$path") ;;
+    esac
+  done
+  for path in "${roots[@]}"; do
+    [[ -d "$path/modules/core/foundation" || -d "$path/modules/knowledge" ]] || continue
+    "$(agent_install_venv_python)" -B - "$path/modules" <<'PYTHON' || error "正式工具不完整，未激活: $path"
+import os
+import subprocess
+import sys
+from pathlib import Path
+import yaml
+
+required = {
+    "core/foundation/scripts/lib": "forbidden_file_refs bash docsconfig",
+    "knowledge/federation": "link rewrite_http write operations manifest links context topology relations plans plan_legacy plan_validation cli slots check recovery",
+    "knowledge/instance/cli": "validate validate_python evidence evidence_reader upgrade ontology_profile command",
+    "knowledge/ontology/cli": "validate scripts command",
+    "sdx/architecture": "labels",
+    "platform/distribution/upgrade": "api upgrade_compat docs_upgrade package_switch upgrade_source",
+}
+modules_root = Path(sys.argv[1])
+for package, keys in required.items():
+    root = modules_root / package
+    manifest = root / "manifest.yaml"
+    if not manifest.is_file():
+        sys.exit(f"缺少必需清单: {manifest}")
+    data = yaml.safe_load(manifest.read_text(encoding="utf-8"))
+    exports = data.get("exports") or {}
+    include = data.get("distribution", {}).get("include") or []
+    for item in include:
+        resource = root / item
+        if not resource.exists() or root.resolve() not in resource.resolve().parents:
+            sys.exit(f"必需分发资源缺失或越界: {resource}")
+    checked = set()
+    for key in keys.split():
+        entry = root / exports.get(key, "")
+        if (not entry.is_file() or root.resolve() not in entry.resolve().parents
+                or not any(root / item == entry or root / item in entry.parents for item in include)):
+            sys.exit(f"缺少必需导出或未分发: {manifest} {key} -> {entry}")
+        checked.add(entry.resolve())
+    for item in include:
+        resource = root / item
+        if resource.is_file():
+            checked.add(resource.resolve())
+        elif resource.is_dir():
+            checked.update(path.resolve() for path in resource.rglob("*") if path.is_file())
+for manifest in sorted(modules_root.rglob("manifest.yaml")):
+    root = manifest.parent
+    try:
+        data = yaml.safe_load(manifest.read_text(encoding="utf-8")) or {}
+    except (OSError, UnicodeDecodeError, yaml.YAMLError) as exc:
+        sys.exit(f"正式清单解析失败: {manifest}: {exc}")
+    include = (data.get("distribution") or {}).get("include") or []
+    for item in include:
+        resource = root / item
+        if not resource.exists() or root.resolve() not in resource.resolve().parents:
+            sys.exit(f"必需分发资源缺失或越界: {resource}")
+        paths = [resource.resolve()] if resource.is_file() else [
+            path.resolve() for path in resource.rglob("*") if path.is_file()]
+        checked.update(paths)
+for path in sorted(checked):
+    try:
+        if path.suffix == ".py":
+            compile(path.read_bytes(), str(path), "exec")
+        elif path.suffix == ".sh" or path.read_bytes().startswith(b"#!/"):
+            subprocess.run([os.environ.get("BASH5") or "/bin/bash", "-n", str(path)],
+                           check=True, capture_output=True)
+    except (OSError, SyntaxError, UnicodeDecodeError, subprocess.CalledProcessError) as exc:
+        sys.exit(f"正式工具语法或资源检查失败: {path}: {exc}")
+PYTHON
+  done
+}
+
 agent_install_main() {
   agent_install_parse_args "$@"
   # 共享库也读这两个变量；预览与实跑统一以本次 CLI 为准。
@@ -1459,6 +1561,7 @@ agent_install_main() {
   agent_install_load_manifest_cache || true
   AGENT_INSTALL_TARGET="${CFG[target_abs]}" agent_install_package_preflight
   if [[ -z "${INSTALL_PLAN_JSON:-}" ]]; then
+    agent_install_check_runtime
     agent_install_resolve_requested_packages
   fi
   info "安装过滤：排除 ${AGENT_INSTALL_EXCLUDES[*]}；references/README.md 例外，保留运行时校验脚本。同步范围内旧研发资源与同一源陈旧类别根项会清理（.DS_Store）。"

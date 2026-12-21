@@ -1,0 +1,10 @@
+suites:
+  - id: federation
+    runner: unittest
+    path: .
+    tags: [explicit]
+  - id: federation-write
+    runner: bash
+    path: federation-write/run.sh
+    tags: [quick]
+    isolation: process

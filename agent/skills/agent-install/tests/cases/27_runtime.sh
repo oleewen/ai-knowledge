@@ -1,0 +1,108 @@
+#!/usr/bin/env bash
+set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/../test-lib.sh"
+home="$(new_fake_home)"
+trap 'rm -rf "$home"' EXIT
+meta="$home/meta"
+mkdir -p "$meta/agent"
+cp -R "$ROOT_DIR"/agent/{modules,skills} "$meta/agent/"
+store="$home/.agents"
+install_runtime() {
+  HOME="$home" bash "$meta/agent/skills/agent-install/scripts/agent-install.sh" \
+    --scope=sh --workspace "$home" --target "$home" --agents=codex "$@"
+}
+install_runtime --meta "$meta" >"$home/log"
+[[ -f "$store/modules/sdx/architecture/labels.py" ]] || fail "sh 缺少标签模块"
+[[ ! -e "$store/dev" && ! -e "$store/scripts/tools/validate-guide.sh" ]]
+bash -ec 'source "$1"' bash "$store/scripts/docs-core.sh"
+bash "$store/scripts/tools/validate-knowledge.sh" --help >/dev/null
+mkdir -p "$meta/agent/dev/tooling/tools"
+echo poison >"$meta/agent/dev/tooling/tools/validate-guide.sh"
+install_runtime --from "$meta" >"$home/log"
+[[ ! -e "$store/scripts/tools/validate-guide.sh" ]]
+mv "$meta/agent/modules/sdx/architecture/labels.py" "$home/labels"
+if install_runtime --meta "$meta" >"$home/log" 2>&1; then fail "缺导出仍激活"; fi
+grep -q labels "$home/log"
+cmp "$home/labels" "$store/modules/sdx/architecture/labels.py"
+mv "$home/labels" "$meta/agent/modules/sdx/architecture/labels.py"
+# 导出文件存在但语法/导入失败时，不得继续激活安装树。
+broken="$meta/agent/modules/core/foundation/scripts/lib/forbidden_file_refs.py"
+cp "$broken" "$home/forbidden_file_refs.py"
+printf 'def broken(:\n' >"$broken"
+if install_runtime --meta "$meta" >"$home/log" 2>&1; then fail "损坏的 Python 导出仍激活"; fi
+grep -qE '正式工具不完整|语法|导入' "$home/log"
+cp "$home/forbidden_file_refs.py" "$broken"
+printf '#!/usr/bin/env bash\nif [[ ; then\n' >"$meta/agent/modules/core/foundation/scripts/lib/version.sh"
+if install_runtime --meta "$meta" >"$home/log" 2>&1; then fail "损坏的 shell 资源仍激活"; fi
+grep -qE '正式工具不完整|语法|shell' "$home/log"
+cp "$ROOT_DIR/agent/modules/core/foundation/scripts/lib/version.sh" "$meta/agent/modules/core/foundation/scripts/lib/version.sh"
+
+source "$meta/agent/modules/core/foundation/scripts/lib/runtime-paths.sh"
+if agent_tools_dir "$meta/agent" | grep -q '/dev/'; then fail "源码解析回退到 dev"; fi
+
+# 在独立消费仓执行安装后的命令，测试数据由既有知识样本生成。
+export HOME="$home" PYTHONPATH="" PYTHONDONTWRITEBYTECODE=1
+py="${TEST_PYTHON:-python3}"
+tools="$store/scripts/tools"
+for pair in consumer:solution provider:system valid:company; do
+  name="${pair%:*}"
+  repo="$home/$name"
+  mkdir -p "$repo/docs"
+  git init -q "$repo"
+  git -C "$repo" remote add origin "https://github.com/test/$name.git"
+  printf 'AGENT_ROOT=%s\nAGENT_DIR=.agents\nREPO_DIR=%s\nDOC_DIR=docs\nKNOWLEDGE_TYPE=%s\n' \
+    "$home" "$name" "${pair#*:}" >"$repo/.docsconfig"
+done
+"$py" - "$ROOT_DIR/agent/dev/testing/knowledge-validation" <<'PY'
+from pathlib import Path
+import sys
+sys.path.insert(0, sys.argv[1])
+from validation_fixture import entity, v2_entity
+
+def put(name, text):
+    path = Path.home() / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text)
+
+put("valid/docs/knowledge/business/VC-A/VC-A.md", entity())
+put("provider/docs/knowledge-links.yaml", "links: []\n")
+put("consumer/docs/knowledge-links.yaml", "links: []\n")
+base = "provider/docs/knowledge/application/SYS-A/"
+put(base + "SYS-A.md", entity("SYS-A", "SYS", "application", "system", "- implements_to: SLN-A"))
+put(base + "APP-SHOP/APP-SHOP.md", v2_entity("APP-SHOP", "APP", "application", "system"))
+PY
+cd "$home/valid"
+for entry in "$meta/agent/modules/knowledge/instance/cli/scripts/validate-knowledge.sh" "$tools/validate-knowledge.sh"; do
+  rc=0
+  bash "$entry" --json >"$home/report" || rc=$?
+  [[ "$rc" == 2 ]]
+  "$py" -c 'import json,sys; s=json.load(sys.stdin)["summary"]; assert s["FAIL"] == 0 and s["PASS"] > 0 and s["UNVERIFIED"] == 2' <"$home/report"
+done
+printf '%s\n' --- 'invalid: [' --- >docs/knowledge/business/VC-A/VC-A.md
+rc=0
+bash "$tools/validate-knowledge.sh" --json >"$home/report" || rc=$?
+[[ "$rc" == 1 ]]
+cd "$home/provider"
+[[ "$("$py" "$tools/function_labels.py" --docs-dir docs)" == shop ]] || fail "标签不匹配"
+cd "$home/consumer"
+before="$(shasum docs/knowledge-links.yaml)"
+"$py" "$tools/federation-write.py" direct --dependency-add --target "$home/provider" --entity-id SYS-A --dry-run
+[[ "$(shasum docs/knowledge-links.yaml)" == "$before" ]]
+bash "$tools/federation-link/docs-link.sh" --link --target "$home/provider"
+bash "$tools/federation-link/docs-link.sh" --check
+
+mkdir -p plan/files target
+for item in alpha beta; do
+  echo old >"target/$item"
+  echo new >"plan/files/$item"
+  printf '%s\t%s\n' "$item" "$(shasum -a 256 "plan/files/$item" | cut -d ' ' -f1)" >>plan/order
+done
+echo old >target/manifest.lock
+echo new >plan/manifest.lock
+if DOCS_UPGRADE_INJECT=second-write bash -c 'source "$1"; apply_package_switch target plan' \
+  bash "$store/modules/platform/distribution/upgrade/cli/lib/apply.sh" 2>error.log; then
+  fail "第二次写入故障未阻断"
+fi
+grep -q 第二包写入失败 error.log
+for item in alpha beta manifest.lock; do [[ "$(cat "target/$item")" == old ]]; done
+pass "隔离 sh 安装、导出检查、校验、标签、预览、链接与升级回退"

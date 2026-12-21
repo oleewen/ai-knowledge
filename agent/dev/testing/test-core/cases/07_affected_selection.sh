@@ -16,6 +16,13 @@ mkdir -p \
   "$repo/agent/modules/knowledge/authoring/production/build" \
   "$repo/agent/dev/testing" \
   "$repo/docs-root"
+mkdir -p "$repo/agent/dev/testing/repository"
+cp -R "$AGENT_ROOT/dev/testing/repository/." "$repo/agent/dev/testing/repository/"
+cp "$AGENT_ROOT/dev/testing/"{run,test-core,env}.sh "$repo/agent/dev/testing/"
+cp -R "$AGENT_ROOT/dev/testing/lib" "$repo/agent/dev/testing/"
+cp "$AGENT_ROOT/dev/testing/"{runner,discovery,reporting,affected}.py "$repo/agent/dev/testing/"
+mkdir -p "$repo/agent/modules/core/foundation/scripts/lib"
+cp "$AGENT_ROOT/modules/core/foundation/scripts/lib/"*.sh "$repo/agent/modules/core/foundation/scripts/lib/"
 git -C "$repo" init -q
 git -C "$repo" config user.email 'test@example.com'
 git -C "$repo" config user.name 'test'
@@ -27,7 +34,12 @@ printf 'kind: module\nname: knowledge/authoring/production/build\ndependencies:\
 printf 'print(1)\n' >"$repo/agent/skills/kn-build/build.py"
 printf 'print(1)\n' >"$repo/agent/modules/knowledge/ontology/model/terms.py"
 mkdir -p "$repo/agent/dev/testing"
-cp "$AGENT_ROOT/dev/testing/suite-registry.sh" "$repo/agent/dev/testing/suite-registry.sh"
+for skill in kn-build kn-archive; do
+  tests="$repo/agent/skills/$skill/tests"
+  mkdir -p "$tests"
+  echo "suites: [{id: $skill, runner: bash, path: check.sh}]" >"$tests/suites.yaml"
+  echo true >"$tests/check.sh"
+done
 git -C "$repo" add .
 git -C "$repo" commit -qm 'seed'
 
@@ -36,7 +48,7 @@ run_affected() {
 }
 
 run_affected
-assert_contains 'mode=quick' "$fixture/out"
+assert_contains 'mode=full' "$fixture/out"
 assert_contains 'reason=clean' "$fixture/out"
 
 printf 'print(2)\n' >"$repo/agent/skills/kn-build/build.py"
@@ -68,7 +80,76 @@ assert_contains 'integration=0' "$fixture/out"
 rm -f "$repo/INDEX-GUIDE.md"
 printf 'cross\n' >"$repo/agent/dev/testing/run.sh"
 run_affected
-assert_contains 'mode=quick' "$fixture/out"
+assert_contains 'mode=full' "$fixture/out"
 assert_contains 'reason=cross-cutting' "$fixture/out"
+
+
+# Git 树内的解析失败不得伪装成非 Git 回退，须保留诊断并阻断聚合。
+printf 'print(2)\n' >"$repo/agent/skills/kn-build/build.py"
+if "$PYTHON" -B "$AFFECTED" --root "$repo" --base no-such-revision >"$fixture/invalid.out" 2>&1; then
+  fail '无效基线被当作非 Git 回退'
+fi
+assert_contains 'no-such-revision' "$fixture/invalid.out"
+assert_not_contains 'reason=not-git' "$fixture/invalid.out"
+if "$BASH" "$AGENT_ROOT/dev/testing/run.sh" --affected --jobs 1 --no-integration --affected-base no-such-revision >"$fixture/aggregate-invalid.out" 2>&1; then
+  fail '聚合入口吞掉影响分析解析失败'
+fi
+assert_contains 'no-such-revision' "$fixture/aggregate-invalid.out"
+assert_contains '影响分析失败' "$fixture/aggregate-invalid.out"
+# 同一夹具使用合法基线时，选集恢复且不被诊断污染。
+run_affected
+assert_contains 'reason=cross-cutting' "$fixture/out"
+assert_not_contains '影响分析解析失败' "$fixture/out"
+git -C "$repo" checkout -q -- agent/dev/testing/run.sh
+# 技能依赖模块时，底层模块变更仍应触达完整技能身份。
+printf 'print(3)\n' >"$repo/agent/modules/knowledge/authoring/production/build/terms.py"
+run_affected() {
+  "$PYTHON" -B "$AFFECTED" --root "$repo" "$@" >"$fixture/out"
+}
+run_affected
+assert_contains 'skill:kn-build:kn-build' "$fixture/out"
+assert_not_contains 'skill:kn-archive:kn-archive' "$fixture/out"
+"$PYTHON" -B -c 'import sys; from pathlib import Path; Path(sys.argv[1]).unlink()' "$repo/agent/modules/knowledge/authoring/production/build/terms.py"
+
+
+
+# 同名模块与技能是不同身份，反向依赖不能越 kind 串扰。
+shared="$repo/agent/dev/testing/shared-kind"
+mkdir -p "$shared/agent/dev/testing" "$shared/agent/modules/same/tests" "$shared/agent/skills/same/tests" \
+  "$shared/agent/skills/consumer/tests"
+cp "$AGENT_ROOT/dev/testing/"{discovery,runner,affected}.py "$shared/agent/dev/testing/"
+printf 'kind: module\nname: same\ndependencies: {}\n' >"$shared/agent/modules/same/manifest.yaml"
+printf 'kind: skill\nname: same\ndependencies: {}\n' >"$shared/agent/skills/same/manifest.yaml"
+printf 'kind: skill\nname: consumer\ndependencies: {same: "*"}\n' >"$shared/agent/skills/consumer/manifest.yaml"
+for dir in "$shared/agent/modules/same" "$shared/agent/skills/same" "$shared/agent/skills/consumer"; do
+  echo "suites: [{id: check, runner: bash, path: check.sh}]" >"$dir/tests/suites.yaml"
+  echo "echo $(basename "$dir") module-or-skill-check" >"$dir/tests/check.sh"
+done
+git -C "$shared" init -q
+git -C "$shared" config user.email 'test@example.com'
+git -C "$shared" config user.name 'test'
+git -C "$shared" add .
+git -C "$shared" commit -qm seed
+run_affected() {
+  "$PYTHON" -B "$AFFECTED" --root "$shared" "$@" >"$fixture/out"
+}
+run_affected
+assert_contains 'reason=clean' "$fixture/out"
+printf 'change\n' >"$shared/agent/modules/same/input"
+run_affected
+assert_contains 'mode=affected' "$fixture/out"
+assert_contains 'module:same:check' "$fixture/out"
+assert_not_contains 'skill:same:check' "$fixture/out"
+assert_not_contains 'skill:consumer:check' "$fixture/out"
+"$PYTHON" -B -c 'import sys; from pathlib import Path; Path(sys.argv[1]).unlink()' "$shared/agent/modules/same/input"
+printf 'change\n' >"$shared/agent/skills/same/input"
+run_affected
+assert_contains 'skill:same:check' "$fixture/out"
+assert_contains 'skill:consumer:check' "$fixture/out"
+assert_not_contains 'module:same:check' "$fixture/out"
+for identity in module:same:check skill:same:check; do
+  "$PYTHON" -B "$shared/agent/dev/testing/discovery.py" "$shared" --suite "$identity" >"$fixture/run-$identity"
+  assert_contains 'module-or-skill-check' "$fixture/run-$identity"
+done
 
 pass 'Affected 按变更、反向依赖、文档门禁与横切回退选择套件'

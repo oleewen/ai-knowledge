@@ -30,3 +30,11 @@ agent/dev/evaluation/
 - 运行产物与敏感证据不进入版本化样本；共享样本归本目录，包内仅保留最小独立样本。
 - 确定性测试通过不得替代未执行的行为评测；历史结果保留，不静默改写。
 - 验收：真实隔离执行、证据可追溯（不含临时绝对路径/会话材料）、校准/退化比较可复现、失败分析可定位、框架自身回归通过。
+
+## 执行与证据
+
+评测维护者负责本入口。运行 `bash agent/dev/evaluation/run.sh` 只检查确定性路由，检查通过返回 0。显式加 `--behavior` 执行模型路由，加 `--scenarios` 运行仓库场景。旧行为脚本转发到后者，沿用原场景文件、筛选参数与历史样本。两种模式分别加 `--release` 核验完整覆盖，发行需两份真实报告均满足 `release_allowed=true`。缺少 Codex 或受控环境的 CODEX_API_KEY、超时、模拟运行均不能放行，退出 1。参数错误退出 2。
+
+`--executor /path/to/program` 仅用于受控模拟。程序接收 routing、executor 或 scorer 作为首参数，从标准输入读提示，在私有目录运行。路由按行输出编号与选择，执行阶段写 behavior.json，评分阶段输出含 status 和 failed 的 JSON。模拟成绩看 simulation_status，真实行为保持 NOT_RUN。
+
+`--results-dir` 指向尚不存在的批次目录，省略时使用系统临时目录下的 evaluation-<run_id>。按 report.json 内的 artifact 相对路径复核证据。仅共享报告，原始日志留在私有目录。`--out` 可另存报告，拒绝覆盖。

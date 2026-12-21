@@ -8,7 +8,7 @@ migrations:
     status: disabled
     scope: agent/skills 入口切换（26 旧名 → 34 新名）
     entry: agent/dev/migrations/skill-cutover
-    evidence: .sdd/feature-migrate-release/evidence/02
+    evidence: .sdd/feature-migrate-release/evidence/02/
   - id: ontology-v1
     title: Ontology v1 迁移夹具
     status: archived

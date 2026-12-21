@@ -1,0 +1,5 @@
+suites:
+  - id: doc-merge
+    runner: unittest
+    path: .
+    tags: [full]

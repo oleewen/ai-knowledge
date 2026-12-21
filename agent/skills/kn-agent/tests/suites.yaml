@@ -1,0 +1,5 @@
+suites:
+  - id: kn-agent
+    runner: unittest
+    path: .
+    tags: [quick]

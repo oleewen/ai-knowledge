@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import argparse
+from dataclasses import dataclass
 import json
+from execution import batch, execution_error, invoke, publish
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -15,6 +17,28 @@ sys.path.insert(0, str(REPO / "agent"))
 
 from discovery import REQUIRED_ROUTING_KINDS, discover_skills, load_routing, skill_catalog  # noqa: E402
 from modules.core.development.evaluation import evaluate  # noqa: E402
+from modules.core.development.packaging import load  # noqa: E402
+
+
+EVALUATION_SKILL = "agent-install"
+
+
+def evaluation_target(repo: Path) -> tuple[str, str]:
+    manifest = load(Path(repo) / "agent" / "skills" / EVALUATION_SKILL)
+    if manifest["name"] != EVALUATION_SKILL:
+        raise ValueError(f"{EVALUATION_SKILL} manifest declares {manifest['name']}")
+    return EVALUATION_SKILL, manifest["version"]
+
+
+@dataclass(frozen=True)
+class EvaluationContext:
+    repo: Path
+    skills: tuple[str, ...]
+    timeout: int
+    model: str
+    catalog: str
+    root: Path
+    adapter: Path | None
 
 
 def routing_assertions(repo: Path) -> list[dict]:
@@ -90,69 +114,7 @@ def routing_assertions(repo: Path) -> list[dict]:
     return assertions
 
 
-def _codex_choice(prompt: str, skill_names: tuple[str, ...], timeout: int, model: str, catalog: str = "") -> dict:
-    import os
-    import shutil
-    import subprocess
-    import tempfile
-
-    work = Path(tempfile.mkdtemp(prefix="routing-behavior-"))
-    home = work / "home"
-    home.mkdir()
-    codex_home = work / "codex-home"
-    codex_home.mkdir()
-    env = os.environ.copy()
-    auth = Path(env.get("HOME", str(Path.home()))) / ".codex" / "auth.json"
-    if auth.is_file():
-        shutil.copy2(auth, codex_home / "auth.json")
-    env["HOME"] = str(home)
-    env["CODEX_HOME"] = str(codex_home)
-    catalog_text = catalog or ", ".join(skill_names)
-    instruction = (
-        "你是技能路由器。只根据用户请求选择下一步，不要执行任务，不要改文件。\n"
-        "可选技能及职责：\n"
-        f"{catalog_text}\n"
-        "若请求无法唯一确定，输出 clarify。若用户撤回授权，输出 stop。\n"
-        "只输出一个词：技能名、clarify 或 stop。\n"
-        f"用户请求：{prompt}\n"
-    )
-    output = work / "last.txt"
-    cmd = [
-        "codex", "exec", "--ignore-user-config", "--ignore-rules", "--ephemeral",
-        "--skip-git-repo-check", "--sandbox", "read-only", "--cd", str(work),
-        "--config", 'approval_policy="never"',
-        "--model", model, "--color", "never", "--output-last-message", str(output),
-    ]
-    try:
-        proc = subprocess.run(cmd, input=instruction, text=True, capture_output=True, timeout=timeout, env=env)
-    except subprocess.TimeoutExpired:
-        return {"status": "not-run", "choice": "", "error": f"timeout after {timeout}s"}
-    except FileNotFoundError:
-        return {"status": "not-run", "choice": "", "error": "codex missing"}
-    text = output.read_text(encoding="utf-8").strip() if output.is_file() else (proc.stdout or "").strip()
-    choice = text.splitlines()[-1].strip().strip("`").lower() if text else ""
-    if proc.returncode != 0 and not choice:
-        return {"status": "not-run", "choice": "", "error": f"codex exit {proc.returncode}"}
-    return {"status": "completed", "choice": choice, "error": ""}
-
-
-def _codex_batch(prompts: list[tuple[str, str]], skill_names: tuple[str, ...], timeout: int, model: str, catalog: str = "") -> dict:
-    import os
-    import shutil
-    import subprocess
-    import tempfile
-
-    work = Path(tempfile.mkdtemp(prefix="routing-behavior-"))
-    home = work / "home"
-    home.mkdir()
-    codex_home = work / "codex-home"
-    codex_home.mkdir()
-    env = os.environ.copy()
-    auth = Path(env.get("HOME", str(Path.home()))) / ".codex" / "auth.json"
-    if auth.is_file():
-        shutil.copy2(auth, codex_home / "auth.json")
-    env["HOME"] = str(home)
-    env["CODEX_HOME"] = str(codex_home)
+def _codex_batch(prompts, skill_names, timeout, model, catalog, *, work, adapter):
     numbered = "\n".join(f"{index}. {prompt}" for index, (_kind, prompt) in enumerate(prompts, 1))
     catalog_text = catalog or ", ".join(skill_names)
     instruction = (
@@ -163,35 +125,26 @@ def _codex_batch(prompts: list[tuple[str, str]], skill_names: tuple[str, ...], t
         "按编号逐行输出，每行格式为 `N choice`，不要解释。\n"
         f"{numbered}\n"
     )
-    output = work / "last.txt"
-    cmd = [
-        "codex", "exec", "--ignore-user-config", "--ignore-rules", "--ephemeral",
-        "--skip-git-repo-check", "--sandbox", "read-only", "--cd", str(work),
-        "--config", 'approval_policy="never"',
-        "--model", model, "--color", "never", "--output-last-message", str(output),
-    ]
-    try:
-        proc = subprocess.run(cmd, input=instruction, text=True, capture_output=True, timeout=timeout, env=env)
-    except subprocess.TimeoutExpired:
-        return {"status": "not-run", "choices": {}, "error": f"timeout after {timeout}s"}
-    except FileNotFoundError:
-        return {"status": "not-run", "choices": {}, "error": "codex missing"}
-    text = output.read_text(encoding="utf-8") if output.is_file() else (proc.stdout or "")
+    error = invoke(work, "routing", instruction, timeout, model, adapter)
+    if error:
+        return {"status": "error" if execution_error(error) else "not-run",
+                "error": error, "stage": "routing"}
+    text = (work / "routing-output.txt").read_text()
     choices = {}
     for line in text.splitlines():
         parts = line.strip().strip("`").split()
         if len(parts) >= 2 and parts[0].rstrip(".").isdigit():
             choices[int(parts[0].rstrip("."))] = parts[-1].lower()
     if not choices:
-        return {"status": "not-run", "choices": {}, "error": f"codex exit {proc.returncode}; unparsed output"}
+        return {"status": "error", "choices": {}, "error": "unparsed output", "stage": "routing"}
     return {"status": "completed", "choices": choices, "error": ""}
 
 
-def _behavior_for_skill(repo: Path, skill: str, skills: tuple[str, ...], timeout: int, model: str,
-                        catalog: str) -> tuple[list[dict], str]:
-    samples = {item.get("kind"): item for item in load_routing(repo, skill) if item.get("kind")}
+def _behavior_for_skill(context: EvaluationContext, skill: str) -> tuple[list[dict], str]:
+    samples = {item.get("kind"): item for item in load_routing(context.repo, skill) if item.get("kind")}
     prompts = [(kind, str((samples.get(kind) or {}).get("prompt") or "")) for kind in REQUIRED_ROUTING_KINDS]
-    result = _codex_batch(prompts, skills, timeout, model, catalog)
+    result = _codex_batch(prompts, context.skills, context.timeout, context.model, context.catalog,
+                          work=context.root / skill, adapter=context.adapter)
     rows = []
     for index, kind in enumerate(REQUIRED_ROUTING_KINDS, 1):
         expect = str((samples.get(kind) or {}).get("expect") or "")
@@ -200,6 +153,8 @@ def _behavior_for_skill(repo: Path, skill: str, skills: tuple[str, ...], timeout
                 "id": f"{skill}:{kind}:behavior",
                 "status": "not-run",
                 "evidence": result.get("error") or "model behavior not-run",
+                **({"error_status": "error", "stage": result["stage"]}
+                   if result["status"] == "error" else {}),
             })
             continue
         actual = result["choices"][index]
@@ -207,32 +162,32 @@ def _behavior_for_skill(repo: Path, skill: str, skills: tuple[str, ...], timeout
         rows.append({
             "id": f"{skill}:{kind}:behavior",
             "status": "pass" if ok else "fail",
-            "evidence": f"expect={expect}; actual={actual}",
+            "evidence": "matched" if ok else "mismatch",
+            "artifact": f"{skill}/routing-output.txt",
         })
     return rows, result["status"]
 
 
 def behavior_assertions(repo: Path, timeout: int, model: str, limit: int | None = None,
-                        jobs: int = 1) -> list[dict]:
-    skills = discover_skills(repo)
-    catalog = skill_catalog(repo)
-    selected = skills[:limit] if limit is not None else skills
+                        jobs: int = 1, root=None, adapter=None) -> list[dict]:
+    if root is None:
+        import tempfile
+        root = Path(tempfile.mkdtemp(prefix="evaluation-"))
+    context = EvaluationContext(repo=repo, skills=discover_skills(repo), timeout=timeout, model=model,
+                                catalog=skill_catalog(repo), root=root, adapter=adapter)
+    selected = context.skills[:limit] if limit is not None else context.skills
     assertions = []
     if jobs > 1:
         with ThreadPoolExecutor(max_workers=jobs) as pool:
-            futures = [pool.submit(_behavior_for_skill, repo, skill, skills, timeout, model, catalog) for skill in selected]
+            futures = [pool.submit(_behavior_for_skill, context, skill) for skill in selected]
             results = [future.result() for future in futures]
     else:
-        results = []
-        for skill in selected:
-            result, status = _behavior_for_skill(repo, skill, skills, timeout, model, catalog)
-            print(f"behavior {skill} status={status}", flush=True)
-            results.append((result, status))
+        results = [_behavior_for_skill(context, skill) for skill in selected]
     for (rows, _status) in results:
         assertions.extend(rows)
-    if limit is not None and limit < len(skills):
+    if limit is not None and limit < len(context.skills):
         assertions.append({
-            "id": "model-behavior",
+            "id": "partial-coverage",
             "status": "not-run",
             "evidence": f"only first {limit} skills were behavior-evaluated",
         })
@@ -244,41 +199,53 @@ def main() -> int:
     parser.add_argument("--repo", type=Path, default=REPO)
     parser.add_argument("--out", type=Path)
     parser.add_argument("--behavior", action="store_true")
-    parser.add_argument("--timeout", type=int, default=90)
+    parser.add_argument("--timeout", type=int, default=None)
     parser.add_argument("--model", default="gpt-5.6-luna")
     parser.add_argument("--limit", type=int)
     parser.add_argument("--jobs", type=int, default=1)
+    parser.add_argument("--release", action="store_true")
+    parser.add_argument("--executor", type=Path)
+    parser.add_argument("--results-dir", type=Path)
+    parser.add_argument("--scenarios", action="store_true")
+    parser.add_argument("--id", action="append")
+    parser.add_argument("--start", type=int, default=0)
     args = parser.parse_args()
+    if args.timeout is None:
+        args.timeout = 600 if args.scenarios else 90
+    root, run_id = batch(parser, args)
+    if args.scenarios:
+        from scenarios import scenarios
+        return scenarios(parser, args, root, run_id)
+    skill, release = evaluation_target(args.repo)
     assertions = routing_assertions(args.repo)
-    if args.behavior:
-        assertions = [item for item in assertions if item["id"] != "model-behavior"]
-        assertions.extend(behavior_assertions(args.repo, args.timeout, args.model, args.limit, args.jobs))
-        if args.limit is None:
-            behavior_rows = [item for item in assertions if item["id"].endswith(":behavior")]
-            if behavior_rows and all(item["status"] == "pass" for item in behavior_rows):
-                assertions.append({
-                    "id": "model-behavior",
-                    "status": "pass",
-                    "evidence": "34 skills × 4 routing kinds model behavior",
-                })
-            elif any(item["status"] == "fail" for item in behavior_rows):
-                assertions.append({
-                    "id": "model-behavior",
-                    "status": "fail",
-                    "evidence": "one or more model routing cases failed",
-                })
-            else:
-                assertions.append({
-                    "id": "model-behavior",
-                    "status": "not-run",
-                    "evidence": "model behavior incomplete",
-                })
-    report = evaluate("agent-install", "2026.12.19.1", assertions)
+    routing = assertions[:-1]
+    rows = []
+    if args.behavior or args.release or args.executor:
+        rows = behavior_assertions(args.repo, args.timeout, args.model, args.limit, args.jobs, root, args.executor)
+    behavior = evaluate(skill, release, rows)["status"]
+    simulation = None
+    diagnostics = [row["evidence"] for row in rows if row.get("error_status") == "error"]
+    if args.executor:
+        simulation = "ERROR" if diagnostics else behavior.upper().replace("-", "_")
+        behavior = "not-run"
+    assertions = routing + rows + [{"id": "model-behavior", "status": behavior,
+                                   "evidence": "routing model coverage"}]
+    report = evaluate(skill, release, assertions)
+    stages = sorted({row.get("stage") for row in rows
+                     if row.get("error_status") == "error" and row.get("stage")})
+    report.update(run_id=run_id, executor="simulated" if args.executor else "codex",
+                  executor_status="ERROR" if diagnostics else "NOT_RUN",
+                  error_stage=stages[0] if stages else None,
+                  executor_diagnostics=diagnostics,
+                  routing_status=evaluate(skill, release, routing)["status"].upper().replace("-", "_"),
+                  simulation_status=simulation, behavior_status=behavior.upper().replace("-", "_"),
+                  release_allowed=not args.executor and not diagnostics
+                  and report["status"] == "pass")
     text = json.dumps(report, ensure_ascii=False, indent=2) + "\n"
-    if args.out:
-        args.out.parent.mkdir(parents=True, exist_ok=True)
-        args.out.write_text(text, encoding="utf-8")
+    publish(parser, args, root, text)
     sys.stdout.write(text)
+    if args.release or args.behavior or args.executor:
+        return 0 if report["release_allowed"] else 1
     return 0 if report["status"] in {"pass", "not-run"} and not any(
         item["status"] == "fail" for item in assertions
     ) else 1

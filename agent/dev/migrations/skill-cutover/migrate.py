@@ -8,7 +8,6 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import os
 import shutil
 import sys
 import tempfile
@@ -259,30 +258,36 @@ def restore(root: Path, backup: Path) -> dict:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("preview", "execute", "verify", "restore"))
-    parser.add_argument("--root", type=Path, required=True)
-    parser.add_argument("--fixture", type=Path, default=FIXTURE)
-    parser.add_argument("--approved", default="")
-    parser.add_argument("--inject", default=None)
-    parser.add_argument("--backup", type=Path)
-    parser.add_argument("--checkpoint", type=Path)
+    parser.add_argument("action", choices=("preview", "rehearse"))
+    parser.add_argument("--approved")
     args = parser.parse_args(argv)
-    fixture = load_fixture(args.fixture)
-    if args.action == "preview":
-        print(json.dumps(preview(args.root, fixture), ensure_ascii=False, indent=2))
-    elif args.action == "execute":
-        code = approval_digest(preview(args.root, fixture))
-        result = execute(args.root, fixture, args.approved or code, inject=args.inject, checkpoint=args.checkpoint)
-        print(json.dumps(result, ensure_ascii=False, indent=2))
-    elif args.action == "verify":
-        result = verify(args.root, fixture)
-        print(json.dumps(result, ensure_ascii=False, indent=2))
-        return 0 if result["ok"] else 1
-    else:
-        if not args.backup:
-            parser.error("restore 需要 --backup")
-        print(json.dumps(restore(args.root, args.backup), ensure_ascii=False, indent=2))
-    return 0
+    fixture = load_fixture()
+    for key in ("legacy_skills", "new", "retained", "retired"):
+        for name in fixture[key]:
+            if not name or name in (".", "..") or Path(name).name != name:
+                parser.error("非法夹具入口名")
+    with tempfile.TemporaryDirectory(prefix="skill-cutover-") as temp:
+        root = Path(temp) / "home"
+        before = build_anonymous_fixture(root, fixture)
+        plan = preview(root, fixture)
+        plan["approval"] = approval_digest(plan)
+        if args.action == "preview":
+            print(json.dumps(plan, ensure_ascii=False, indent=2))
+            return 0
+        if args.approved != plan["approval"]:
+            parser.error("请先预览并显式提供匹配的 --approved 摘要")
+        backup = Path(temp) / "backup"
+        begin_transaction(backup, [root / rel for rel in STATE_PATHS])
+        applied = execute(root, fixture, args.approved)
+        try:
+            checked = verify(root, fixture)
+        finally:
+            if _snapshot(root) != applied["after"]:
+                raise MigrationError("写后摘要变化，拒绝恢复")
+            restored = restore(root, backup)
+        report = {"preview": plan, "execute": applied, "verify": checked, "restore": restored}
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+        return 0 if checked["ok"] and restored["snapshot"] == before else 1
 
 
 if __name__ == "__main__":

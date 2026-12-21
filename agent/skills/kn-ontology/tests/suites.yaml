@@ -1,0 +1,5 @@
+suites:
+  - id: kn-ontology
+    runner: unittest
+    path: .
+    tags: [quick]

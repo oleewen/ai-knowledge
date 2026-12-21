@@ -16,8 +16,7 @@ from support import bash5 as _shared_bash5, python as _shared_python
 AGENT = Path(__file__).resolve().parents[2]
 MODULE = AGENT / "modules" / "knowledge" / "federation" / "src" / "operations.py"
 WRAPPER = AGENT / "dev" / "tooling" / "tools" / "federation_write" / "operations.py"
-LINK = AGENT / "dev" / "tooling" / "tools" / "federation-link" / "docs-link.sh"
-TOOLS = AGENT / "dev" / "tooling" / "tools"
+LINK = AGENT / "modules/knowledge/federation/docs-link.sh"
 # Federation may consume Instance only through its public packages
 # (``modules.knowledge.instance.identity`` / ``...document``); private ``src``
 # imports and legacy flat ``identity`` imports stay forbidden.
@@ -274,13 +273,11 @@ class Cutover06Tests(unittest.TestCase):
         self.assertEqual(target.read_text(encoding="utf-8"), "installed\n")
 
     def test_docs_link_help_works_without_modules(self):
-        """只复制技能脚本和 scripts/tools。没有 modules 时帮助仍退出 0，并说明恢复已关闭。"""
+        """只复制领域公开脚本。没有 modules 时帮助仍退出 0，并说明恢复已关闭。"""
         install = self.root / "link-only"
         scripts = install / "skills" / "docs-link" / "scripts"
-        tools = install / "scripts" / "tools"
-        shutil.copytree(LINK.parent, scripts, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
-        tools.mkdir(parents=True)
-        shutil.copy2(TOOLS / "federation-write.py", tools / "federation-write.py")
+        scripts.mkdir(parents=True)
+        shutil.copy2(LINK, scripts)
         self.assertFalse((install / "modules").exists())
         help_run = subprocess.run(
             [_bash(), str(scripts / "docs-link.sh"), "--help"],
