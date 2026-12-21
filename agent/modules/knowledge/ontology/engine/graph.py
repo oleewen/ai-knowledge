@@ -36,6 +36,15 @@ from modules.knowledge.ontology.engine.schema import (
     layer_ranks,
     resolve_domain_class,
 )
+from modules.knowledge.ontology.model.edge_rules import (
+    apply_domain_relations,
+    apply_reverse_edges,
+    edge_allowed,
+    entity_kinds,
+    normalize_kind,
+    relation_inverse,
+    relation_specs,
+)
 from modules.knowledge.ontology.model.source import resolve_source_config, scan_sections
 
 AK = Namespace("https://ai-knowledge.local/ontology#")
@@ -319,8 +328,8 @@ def _merge_source(mapping: dict, triple: tuple, source: Source) -> None:
     mapping[triple] = unique_sources((*existing, source))
 
 
-def _normalize_kind(value: str) -> str:
-    return re.sub(r"^BSD-L(\d+)$", r"BSD\1", str(value))
+def _normalize_kind(value: Any) -> str:
+    return normalize_kind(value)
 
 
 def _entity_kinds(entity: Mapping[str, Any]) -> tuple[str, ...]:
@@ -328,22 +337,16 @@ def _entity_kinds(entity: Mapping[str, Any]) -> tuple[str, ...]:
 
     Domain entities carry the meta hierarchy in ``hierarchy`` and the domain
     class id in ``type``; domain relation edges are declared with the domain
-    class ids, so both forms must be considered.
+    class ids, so both forms must be considered.  The semantics live in the
+    shared contract so the unified validator cannot drift from this module.
     """
-    kinds = []
-    hierarchy = _normalize_kind(entity.get("hierarchy", ""))
-    if hierarchy:
-        kinds.append(hierarchy)
-    type_id = str(entity.get("type") or "")
-    if type_id and type_id not in kinds:
-        kinds.append(_normalize_kind(type_id))
-    return tuple(kinds)
+    return entity_kinds(entity.get("hierarchy", ""), entity.get("type"))
 
 
 def _allowed_for(verb: str, rules_allowed: Mapping[str, set], source: Mapping[str, Any],
                  target: Mapping[str, Any]) -> bool:
-    return any((sk, tk) in rules_allowed[verb]
-               for sk in _entity_kinds(source) for tk in _entity_kinds(target))
+    return edge_allowed(rules_allowed.get(verb, set()),
+                        _entity_kinds(source), _entity_kinds(target))
 
 
 def _kind_from_id(id: str) -> str:
@@ -367,42 +370,21 @@ def _relation_rules(schema: Any) -> tuple[dict, dict, set, set]:
             source, target = str(value).split("→", 1)
             edges.add((_normalize_kind(source), _normalize_kind(target)))
         forward[verb] = edges
-    properties = data.get("properties", {})
-    inverse = {
-        item["verb"]: item["reverse"]
-        for item in properties.get("verbs", [])
-    }
-    # Schema v2 replaced properties.verbs with properties.relations; read the
-    # reverse verb from there so the 2.x contract keeps its bilateral edges.
-    for spec in properties.get("relations", {}).values():
-        if isinstance(spec, Mapping) and spec.get("verb") and spec.get("reverse"):
-            inverse.setdefault(str(spec["verb"]), str(spec["reverse"]))
+    # Schema v2 replaced properties.verbs with properties.relations; the shared
+    # contract reads both shapes and registers the reverse verb in both
+    # directions, so a reverse verb also requires its forward counterpart.
+    specs = relation_specs(data.get("properties", {}) or {})
+    inverse = relation_inverse(specs)
 
     allowed = {verb: set(edges) for verb, edges in forward.items()}
-    for verb, edges in forward.items():
-        reverse = inverse.get(verb)
-        if reverse:
-            allowed[reverse] = {(target, source) for source, target in edges}
+    apply_reverse_edges(allowed, forward, specs)
 
     # Domain-declared relations (not in the meta allowed_edges table) carry
-    # their endpoint classes on the declaration; derive the allowed edge from
-    # them so domain entities can use the verb.  Domain classes are compared
-    # by entity `type` (see `_entity_kinds`), not by hierarchy.
-    for spec in properties.get("relations", {}).values():
-        if not isinstance(spec, Mapping):
-            continue
-        verb = spec.get("verb")
-        domain = spec.get("domain")
-        rng = spec.get("range")
-        if not (isinstance(verb, str) and verb and isinstance(domain, str) and domain
-                and isinstance(rng, str) and rng):
-            continue
-        if verb in allowed:
-            continue
-        allowed[verb] = {(domain, rng)}
-        reverse = spec.get("reverse")
-        if isinstance(reverse, str) and reverse:
-            allowed[reverse] = {(rng, domain)}
+    # their endpoint classes on the declaration; the shared contract derives
+    # the allowed edge from them so domain entities can use the verb.  Domain
+    # classes are compared by entity `type` (see `_entity_kinds`), not by
+    # hierarchy.
+    apply_domain_relations(allowed, inverse, specs)
     for edge in relations.get("forbidden_edges", []):
         verb = edge.get("verb")
         if verb in allowed:

@@ -13,6 +13,7 @@ LAYER_CROSS = 'LAYER_CROSS'
 SCOPE_TO_BSD_KIND = None
 BSD_SUFFIX_TO_KIND = None
 BSD_DEFAULT_KIND = None
+_EDGE_RULES = None
 ID = re.compile(r'(?<![\w-])(?:[A-Z]+-[A-Za-z0-9_][A-Za-z0-9_-]*)(?:/[A-Z]+-[A-Za-z0-9_][A-Za-z0-9_-]*)*(?![\w-])')
 
 
@@ -96,16 +97,27 @@ def parse(body, prose):
     return edges, declarations
 
 
+def _edge_rules():
+    """共用契约按需加载：bootstrap/迁移路径只取 kind()，导入期不得拉起 agent 模块树。"""
+    global _EDGE_RULES
+    if _EDGE_RULES is None:
+        from ._domain import ensure_agent_root
+
+        ensure_agent_root()
+        from modules.knowledge.ontology.model import edge_rules
+
+        _EDGE_RULES = edge_rules
+    return _EDGE_RULES
+
+
 def _allowed_edge(allowed, verb, src_kind, dst_kind, src_domain, dst_domain) -> bool:
     """元层级与领域类 id 都参与允许边匹配（任一组合命中即允许）。"""
-    edges = allowed.get(verb, set())
-    for left in (src_kind, src_domain):
-        if not left:
-            continue
-        for right in (dst_kind, dst_domain):
-            if right and (left, right) in edges:
-                return True
-    return False
+    rules = _edge_rules()
+    return rules.edge_allowed(
+        allowed.get(verb, set()),
+        rules.entity_kinds(src_kind, src_domain),
+        rules.entity_kinds(dst_kind, dst_domain),
+    )
 
 
 def check(report, entities, resolve_target, perspective, *, domain_classes=None, domain_relations=None):
@@ -121,19 +133,14 @@ def check(report, entities, resolve_target, perspective, *, domain_classes=None,
             entity_id = e.get('id', e['id'])
             domain_types[entity_id] = type_id
             domain_types[entity_id.rsplit('/', 1)[-1]] = type_id
-    for verb, spec in dict(domain_relations or {}).items():
+    domain_specs = []
+    for name, spec in dict(domain_relations or {}).items():
         if not isinstance(spec, dict):
             continue
-        verb = str(spec.get('verb') or verb)
-        domain = spec.get('domain')
-        rng = spec.get('range')
-        if isinstance(domain, str) and domain and isinstance(rng, str) and rng:
-            allowed.setdefault(verb, set()).add((domain, rng))
-            reverse = spec.get('reverse')
-            if isinstance(reverse, str) and reverse:
-                inverse.setdefault(verb, reverse)
-                inverse.setdefault(reverse, verb)
-                allowed.setdefault(reverse, set()).add((rng, domain))
+        item = dict(spec)
+        item['verb'] = str(spec.get('verb') or name)
+        domain_specs.append(item)
+    _edge_rules().apply_domain_relations(allowed, inverse, domain_specs)
     index = {}
     scope_by_id = {}
     for e in entities:
