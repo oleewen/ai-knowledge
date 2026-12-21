@@ -8,8 +8,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-TOOLS = Path(__file__).resolve().parents[5] / 'dev/tooling/tools'
-sys.path.insert(0, str(TOOLS))
+AGENT = Path(__file__).resolve().parents[5]
+sys.path.insert(0, str(AGENT))
 
 
 class OperationsFixture:
@@ -21,8 +21,8 @@ class OperationsFixture:
         self.a.mkdir(); self.b.mkdir()
 
     def engine(self):
-        self.assertIsNotNone(importlib.util.find_spec('federation_write'), '缺少联邦写入引擎')
-        from federation_write import operations
+        self.assertIsNotNone(importlib.util.find_spec('modules.knowledge.federation'), '缺少联邦写入引擎')
+        from modules.knowledge.federation import operations
         return operations
 
     def plan(self):
@@ -123,8 +123,8 @@ class OperationsTests(OperationsFixture, unittest.TestCase):
     def test_sorted_cross_process_locks(self):
         m = self.engine()
         with m.Locks([self.b, self.a]):
-            code='from federation_write.operations import Locks; import sys\nwith Locks(sys.argv[1:]): pass'
-            env={**os.environ,'PYTHONPATH':str(TOOLS),'PYTHONDONTWRITEBYTECODE':'1'}
+            code='from modules.knowledge.federation.operations import Locks; import sys\nwith Locks(sys.argv[1:]): pass'
+            env={**os.environ,'PYTHONPATH':str(AGENT),'PYTHONDONTWRITEBYTECODE':'1'}
             run=subprocess.run([sys.executable,'-B','-c',code,str(self.a),str(self.b)],env=env,capture_output=True,text=True)
             self.assertNotEqual(run.returncode,0)
             self.assertIn('锁冲突',run.stderr)
@@ -151,7 +151,7 @@ class OperationsTests(OperationsFixture, unittest.TestCase):
     def test_unclosed_validation_fails_without_operation_id(self):
         m, p = self.plan()
         p.record['validation'] = {'mode': 'test'}
-        with patch('federation_write.validation.validate_result', return_value={'complete': False, 'issues': [{'status': 'UNVERIFIED'}], 'coverage': []}):
+        with patch('modules.knowledge.federation.plan_validation.validate_result', return_value={'complete': False, 'issues': [{'status': 'UNVERIFIED'}], 'coverage': []}):
             with self.assertRaisesRegex(ValueError, '未闭环') as ctx:
                 p.execute()
         self.assertNotIn('操作 ID', str(ctx.exception))
@@ -163,10 +163,10 @@ class OperationsTests(OperationsFixture, unittest.TestCase):
 class InstallGuardTests(OperationsFixture, unittest.TestCase):
     def test_install_guard_holds_lock_across_child_meta_write(self):
         m=self.engine()
-        from federation_write import cli
+        from modules.knowledge.federation import cli
         self.assertTrue(hasattr(cli,'guard_install'),'安装器缺少跨进程 guard')
-        script='from federation_write.operations import Plan; import sys; from pathlib import Path; p=Plan(sys.argv[1],[sys.argv[1]],"meta-upsert"); p.file(Path(sys.argv[1])/"knowledge-links.yaml","meta"); p.execute()'
-        env={**os.environ,'PYTHONPATH':str(TOOLS)}
+        script='from modules.knowledge.federation.operations import Plan; import sys; from pathlib import Path; p=Plan(sys.argv[1],[sys.argv[1]],"meta-upsert"); p.file(Path(sys.argv[1])/"knowledge-links.yaml","meta"); p.execute()'
+        env={**os.environ,'PYTHONPATH':str(AGENT)}
         with patch.dict(os.environ,env):
             result=cli.guard_install(self.a,[sys.executable,'-B','-c',script,str(self.a)])
         self.assertEqual(result,0)
@@ -174,7 +174,7 @@ class InstallGuardTests(OperationsFixture, unittest.TestCase):
 
     def test_install_guard_after_partial_failure_does_not_require_resume(self):
         m,p=self.plan()
-        from federation_write import cli
+        from modules.knowledge.federation import cli
         with patch.object(m,'apply_step',side_effect=OSError('failed')):
             stopped = p.execute()
         self.assertEqual(stopped[0]['status'], 'failed')
