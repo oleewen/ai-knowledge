@@ -134,7 +134,9 @@ record_exit() {
 read_affected() {
   local line key value
   local output
-  output="$("$PYTHON" -B "$ROOT/agent/dev/testing/affected.py" --root "$ROOT" --base "$AFFECTED_BASE" --repository "${REPOSITORY_QUICK[@]}")" || return 1
+  if ! output="$("$PYTHON" -B "$ROOT/agent/dev/testing/affected.py" --root "$ROOT" --base "$AFFECTED_BASE" --repository "${REPOSITORY_QUICK[@]}")"; then
+    return 1
+  fi
   while IFS= read -r line; do
     key="${line%%=*}"
     value="${line#*=}"

@@ -38,25 +38,31 @@ def git(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
     )
 
 
+def git_required(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    proc = git(root, *args)
+    if proc.returncode:
+        detail = (proc.stderr or proc.stdout).strip().replace("\n", "; ")
+        raise ValueError(f"git {' '.join(args)} 失败: {detail}")
+    return proc
+
+
 def changed_files(root: Path, base: str) -> list[str] | None:
     probe = git(root, "rev-parse", "--is-inside-work-tree")
     if probe.returncode != 0 or probe.stdout.strip() != "true":
         return None
     names: set[str] = set()
-    diff = git(root, "diff", "--name-only", "-z", "--no-renames", base, "--")
-    if diff.returncode != 0:
-        return None
+    diff = git_required(root, "diff", "--name-only", "-z", "--no-renames", base, "--")
     names.update(filter(None, diff.stdout.split("\0")))
-    extra = git(root, "ls-files", "--others", "--exclude-standard", "-z")
-    if extra.returncode:
-        return None
+    extra = git_required(root, "ls-files", "--others", "--exclude-standard", "-z")
     names.update(filter(None, extra.stdout.split("\0")))
     return sorted(names)
 
 
-def load_packages(root: Path) -> tuple[dict[str, dict], dict[str, str]]:
-    packages: dict[str, dict] = {}
-    path_to_name: dict[str, str] = {}
+def load_packages(root: Path) -> tuple[dict[tuple[str, str], dict],
+                                      dict[str, tuple[str, str]],
+                                      dict[str, list[tuple[str, str]]]]:
+    packages: dict[tuple[str, str], dict] = {}
+    path_to_identity: dict[str, tuple[str, str]] = {}
     agent = root / "agent"
     for manifest in sorted(agent.rglob("manifest.yaml")):
         parts = manifest.relative_to(agent).parts
@@ -65,35 +71,51 @@ def load_packages(root: Path) -> tuple[dict[str, dict], dict[str, str]]:
         data = read_yaml(manifest)
         if not isinstance(data, dict) or data.get("kind") != parts[0][:-1]:
             raise ValueError(f"{manifest}: invalid package kind")
+        kind = data["kind"]
         name = data.get("name")
         deps = data.get("dependencies", {})
-        if not isinstance(name, str) or not name.strip() or name in packages:
-            raise ValueError(f"{manifest}: invalid or duplicate name {name!r}")
+        identity = (kind, name)
+        if not isinstance(name, str) or not name.strip() or identity in packages:
+            raise ValueError(f"{manifest}: invalid or duplicate {kind} name {name!r}")
         if not isinstance(deps, dict) or not all(isinstance(k, str) for k in deps):
             raise ValueError(f"{manifest}: invalid dependencies")
         rel = manifest.parent.relative_to(root).as_posix()
-        packages[name] = dict(kind=data["kind"], path=rel, deps=list(deps))
-        path_to_name[rel] = name
-    for info in packages.values():
-        missing = set(info["deps"]) - packages.keys()
-        if missing:
-            raise ValueError(f"{info['path']}/manifest.yaml: missing dependencies {sorted(missing)}")
-    return packages, path_to_name
+        packages[identity] = dict(kind=kind, name=name, path=rel, deps=list(deps))
+        path_to_identity[rel] = identity
+    by_name: dict[str, list[tuple[str, str]]] = {}
+    for identity in packages:
+        by_name.setdefault(identity[1], []).append(identity)
+    return packages, path_to_identity, by_name
 
 
-def reverse_deps(packages: dict[str, dict]) -> dict[str, set[str]]:
-    rev: dict[str, set[str]] = {name: set() for name in packages}
-    for name, info in packages.items():
+def dependency_identity(kind: str, dep: str, packages: dict[tuple[str, str], dict],
+                        by_name: dict[str, list[tuple[str, str]]]) -> tuple[str, str]:
+    same_kind = (kind, dep)
+    if same_kind in packages:
+        return same_kind
+    candidates = by_name.get(dep, ())
+    if len(candidates) == 1:
+        return candidates[0]
+    return (kind, dep)
+
+
+def reverse_deps(packages: dict[tuple[str, str], dict],
+                 by_name: dict[str, list[tuple[str, str]]]) -> dict[tuple[str, str], set[tuple[str, str]]]:
+    rev: dict[tuple[str, str], set[tuple[str, str]]] = {identity: set() for identity in packages}
+    for identity, info in packages.items():
         for dep in info["deps"]:
-            rev.setdefault(dep, set()).add(name)
+            target = dependency_identity(info["kind"], dep, packages, by_name)
+            if target not in packages:
+                raise ValueError(f"{info['path']}/manifest.yaml: missing or ambiguous dependency {dep!r}")
+            rev.setdefault(target, set()).add(identity)
     return rev
 
 
-def package_for_path(path: str, path_to_name: dict[str, str]) -> str | None:
+def package_for_path(path: str, path_to_identity: dict[str, tuple[str, str]]) -> tuple[str, str] | None:
     current = path
     while current and current != ".":
-        if current in path_to_name:
-            return path_to_name[current]
+        if current in path_to_identity:
+            return path_to_identity[current]
         parent = str(Path(current).parent)
         if parent == current:
             break
@@ -101,7 +123,8 @@ def package_for_path(path: str, path_to_name: dict[str, str]) -> str | None:
     return None
 
 
-def expand_consumers(seeds: set[str], rev: dict[str, set[str]]) -> set[str]:
+def expand_consumers(seeds: set[tuple[str, str]], rev: dict[tuple[str, str],
+                                                       set[tuple[str, str]]]) -> set[tuple[str, str]]:
     seen = set(seeds)
     stack = list(seeds)
     while stack:
@@ -130,7 +153,7 @@ def needs_integration(path: str) -> bool:
 
 
 def select(root: Path, base: str, repository: list[str]) -> dict[str, str]:
-    packages, path_to_name = load_packages(root)
+    packages, path_to_identity, by_name = load_packages(root)
     files = changed_files(root, base)
     if files is None:
         return {"mode": "full", "reason": "not-git", "suites": "", "integration": "1"}
@@ -139,9 +162,9 @@ def select(root: Path, base: str, repository: list[str]) -> dict[str, str]:
     if any(is_cross_cutting(path) for path in files):
         return {"mode": "full", "reason": "cross-cutting", "suites": "", "integration": "1"}
 
-    rev = reverse_deps(packages)
+    rev = reverse_deps(packages, by_name)
     suites: set[str] = set()
-    seeds: set[str] = set()
+    seeds: set[tuple[str, str]] = set()
     integration = False
     saw_doc = False
 
@@ -157,7 +180,7 @@ def select(root: Path, base: str, repository: list[str]) -> dict[str, str]:
             if len(parts) >= 4 and parts[3] in repository:
                 suites.add(parts[3])
                 mapped = True
-        pkg = package_for_path(path, path_to_name)
+        pkg = package_for_path(path, path_to_identity)
         if pkg:
             seeds.add(pkg)
             mapped = True
@@ -167,12 +190,11 @@ def select(root: Path, base: str, repository: list[str]) -> dict[str, str]:
     impacted = expand_consumers(seeds, rev)
     for identity, suite in discover(root).items():
         kind, name, _ = identity.split(":", 2)
-        if (name in impacted and packages[name]["kind"] == kind
-                and "explicit" not in suite.get("tags", [])):
+        if ((kind, name) in impacted and "explicit" not in suite.get("tags", [])):
             suites.add(identity)
 
-    for name in impacted:
-        info = packages.get(name)
+    for identity in impacted:
+        info = packages.get(identity)
         if not info:
             continue
         if info["path"].startswith(("agent/skills/agent-install", "agent/skills/kb-install")):
@@ -196,7 +218,11 @@ def main() -> int:
     parser.add_argument("--base", default="HEAD")
     parser.add_argument("--repository", nargs="*", default=[])
     args = parser.parse_args()
-    result = select(args.root.resolve(), args.base, args.repository)
+    try:
+        result = select(args.root.resolve(), args.base, args.repository)
+    except (ValueError, OSError) as error:
+        print(f"影响分析解析失败: {error}", file=sys.stderr)
+        return 2
     for key in ("mode", "reason", "suites", "integration"):
         print(f"{key}={result[key]}")
     return 0
