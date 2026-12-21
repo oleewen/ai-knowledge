@@ -7,4 +7,4 @@
 | [parameters.md](parameters.md) | CLI 参数、安装过滤、workspace 推断、平台适配 |
 | [gotchas.md](gotchas.md) | 已出现症状的排障 |
 | [anti-patterns.md](anti-patterns.md) | 分流/选型误用 |
-| [evaluation.md](evaluation.md) | 如何在元库跑脚本回归与行为评测 |
+| [行为验收清单](../tests/ACCEPTANCE.md) | 高风险变更的真实任务验收清单 |

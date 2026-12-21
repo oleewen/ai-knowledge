@@ -1,4 +1,4 @@
-"""发行汇总入口：保留旧机器接口，缺真实评测证据时阻断。"""
+"""发行汇总入口：仅按 Full、架构和隔离安装检查决定放行。"""
 import json
 import os
 import subprocess
@@ -20,10 +20,6 @@ class ReleaseProfile(unittest.TestCase):
                 folder = root / name
                 folder.mkdir()
                 (folder / "report.json").write_text(json.dumps({"complete": True, "results": []}))
-            for directory, allowed in (("evaluation-release", True), ("evaluation-scenarios-release", False)):
-                folder = root / directory
-                folder.mkdir()
-                (folder / "report.json").write_text(json.dumps({"release_allowed": allowed}))
             result = summarize(root)
             self.assertTrue(result["release_allowed"])
             self.assertEqual(result["behavior_evidence"], "NOT_REQUIRED")

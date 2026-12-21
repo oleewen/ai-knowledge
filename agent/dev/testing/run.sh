@@ -49,7 +49,7 @@ usage() {
   --results-dir DIR 写入套件日志、逐项退出码及总退出码（目录必须尚不存在）
   --affected-base REF  Affected 比较基线，默认 HEAD
   --strict         严格套件发现；无法识别的测试布局改为失败
-  --release        汇总 Full、架构、隔离安装与真实行为证据；缺必要项阻断
+  --release        汇总 Full、架构和隔离安装；任一必要项未通过则阻断
 EOF
 }
 

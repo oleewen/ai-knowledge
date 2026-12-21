@@ -21,4 +21,4 @@ distribution:
     - scripts/agent-install.sh
     - scripts/agent-cli.sh
     - scripts/agent-config.sh
-  dev: [tests, evals, agents/grader.md]
+  dev: [tests, evals]
