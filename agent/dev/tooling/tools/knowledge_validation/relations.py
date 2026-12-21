@@ -48,17 +48,13 @@ def _ensure_rules():
         CROSS_LAYER_ONESIDE = load_cross_layer_oneside()
 
 
-def kind(eid, scope_by_id=None, domain_types=None):
+def kind(eid, scope_by_id=None):
     """实体类型。BSD 层级按 ID 后缀 > layer_scope > schema 最低层级。
 
-    ``domain_types`` maps entity id -> domain class id (``type``) for domain
-    entities, so domain relation edges declared with domain class ids match.
+    领域类归属由 ``check()`` 内部的 domain_types 映射单独参与允许边匹配，
+    本函数始终返回元层级，以免领域实体失去通用关系语义（如 ENT 的 implements_to）。
     """
     value = eid.rsplit('/',1)[-1]
-    if domain_types:
-        for key in (eid, value):
-            if key in domain_types:
-                return domain_types[key]
     prefix = value.split('-',1)[0]
     if prefix == 'BSD':
         _ensure_bsd_rules()
@@ -98,6 +94,18 @@ def parse(body, prose):
         for target in dict.fromkeys(ID.findall(value)):
             edges.append((verb,target,section))
     return edges, declarations
+
+
+def _allowed_edge(allowed, verb, src_kind, dst_kind, src_domain, dst_domain) -> bool:
+    """元层级与领域类 id 都参与允许边匹配（任一组合命中即允许）。"""
+    edges = allowed.get(verb, set())
+    for left in (src_kind, src_domain):
+        if not left:
+            continue
+        for right in (dst_kind, dst_domain):
+            if right and (left, right) in edges:
+                return True
+    return False
 
 
 def check(report, entities, resolve_target, perspective, *, domain_classes=None, domain_relations=None):
@@ -141,7 +149,7 @@ def check(report, entities, resolve_target, perspective, *, domain_classes=None,
         if not e['valid']:
             add('NOT_RUN','relations.dependencies','结构/身份字段错误，关系结论未执行')
             continue
-        src = kind(e['id'], scope_by_id, domain_types)
+        src = kind(e['id'], scope_by_id)
         edges = e['edges']
         for required in REQUIRED.get(src,[]):
             values = [t for v,t,s in edges if v==required]
@@ -153,11 +161,13 @@ def check(report, entities, resolve_target, perspective, *, domain_classes=None,
             add('UNVERIFIED','relations.scoped_identity','完整宿主身份未核实')
             continue
         for verb,target,section in edges:
-            dst = kind(target, scope_by_id, domain_types)
+            dst = kind(target, scope_by_id)
             if (src,verb,dst) in CROSS_LAYER_BACKWRITE:
                 add('FAIL','relations.cross_layer_backwrite',f'不允许跨层回写 {src}.{verb} → {dst}')
                 continue
-            if (src,dst) not in allowed.get(verb,set()):
+            if not _allowed_edge(allowed, verb, src, dst,
+                                domain_types.get(e.get('id', e['id'])),
+                                domain_types.get(target) or domain_types.get(target.rsplit('/',1)[-1])):
                 # BSD 层级依赖 layer_scope；目标不在已读范围时无法判层，不作 FAIL。
                 _leaf = target.rsplit('/',1)[-1]
                 if _leaf.startswith('BSD-') and _leaf not in scope_by_id:
@@ -193,14 +203,14 @@ def check(report, entities, resolve_target, perspective, *, domain_classes=None,
         for sk,verb,tk in ONE_TO_ONE:
             if src != sk:
                 continue
-            targets = set(t for v,t,s in edges if v==verb and kind(t, scope_by_id, domain_types)==tk)
+            targets = set(t for v,t,s in edges if v==verb and kind(t, scope_by_id)==tk)
             add('FAIL' if len(targets)>1 else 'PASS','relations.cardinality',f'{verb} → {tk} 数量 {len(targets)}，上限 1')
     # Inspect all read entities for the reverse side of a 1:1 edge, even in a selected batch.
     for e in entities:
         if not e['valid']:
             continue
         for verb,target,section in e['edges']:
-            key=(kind(e['id'], scope_by_id, domain_types),verb,kind(target, scope_by_id, domain_types))
+            key=(kind(e['id'], scope_by_id),verb,kind(target, scope_by_id))
             if key in ONE_TO_ONE:
                 incoming.setdefault((key,target),set()).add(e.get('id',e['id']))
     for (key,target), sources in incoming.items():

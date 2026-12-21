@@ -17,7 +17,7 @@ import subprocess, os
 class DomainRelationValidationTests(ValidationCase):
     def setUp(self):
         super().setUp()
-        self.config("system")
+        self.config("company")
 
     def _domain_schema(self) -> dict:
         meta_path = ROOT / "agent/modules/knowledge/ontology/model/schemas/schema.json"
@@ -29,8 +29,8 @@ class DomainRelationValidationTests(ValidationCase):
             "namespace": "urn:ai-knowledge:domain:test-repo:",
             "extends": {"id": meta["ontology_id"], "version": meta["version"], "sha256": sha},
             "classes": {
-                "ChargeBill": {"hierarchy": "ENT", "subClassOf": "meta:ENT", "label": "收费单"},
-                "Settlement": {"hierarchy": "ENT", "subClassOf": "meta:ENT", "label": "结算单"},
+                "ChargeBill": {"hierarchy": "VC", "subClassOf": "meta:VC", "label": "收费单"},
+                "Settlement": {"hierarchy": "VC", "subClassOf": "meta:VC", "label": "结算单"},
             },
             "properties": {"meta": {}, "data": {}, "relations": {
                 "settles_to": {"verb": "settles_to", "reverse": "settled_by", "label": "结算至",
@@ -51,9 +51,9 @@ class DomainRelationValidationTests(ValidationCase):
             f'  type: "{type_id}"\n'
             f'  title: "{entity_id}"\n'
             '  description: "已核实。"\n'
-            '  tags: ["data", "ENT"]\n'
+            '  tags: ["business", "VC"]\n'
             '  timestamp: "2026-12-10T00:00:00+08:00"\n'
-            "  hierarchy: ENT\n"
+            "  hierarchy: VC\n"
             "---\n"
             "<!-- markdownlint-disable-next-line MD025 -->\n"
             f"# {entity_id}\n\n"
@@ -61,22 +61,22 @@ class DomainRelationValidationTests(ValidationCase):
             "## 跨视角\n\n"
             "## 详细说明\n\nTest.\n"
         )
-        return self.put("knowledge/data/" + entity_id + ".md", text)
+        return self.put("knowledge/business/" + entity_id + ".md", text)
 
     def _run(self, *args):
         return self.run_cli(*args)
 
     def test_domain_type_entity_passes_structure(self):
         self.put("ontology/schema.json", json.dumps(self._domain_schema(), ensure_ascii=False))
-        self._write_entity("ENT-CB", "ChargeBill")
+        self._write_entity("VC-CB", "ChargeBill")
         data = self._run()
         fails = [c for c in data["checks"] if c["domain"] == "structure" and c["status"] == "FAIL"]
         self.assertEqual(fails, [], fails)
 
     def test_domain_relation_settles_to_allowed(self):
         self.put("ontology/schema.json", json.dumps(self._domain_schema(), ensure_ascii=False))
-        self._write_entity("ENT-CB", "ChargeBill", "- settles_to: ENT-ST\n")
-        self._write_entity("ENT-ST", "Settlement", "- settled_by: ENT-CB\n")
+        self._write_entity("VC-CB", "ChargeBill", "- settles_to: VC-ST\n")
+        self._write_entity("VC-ST", "Settlement", "- settled_by: VC-CB\n")
         data = self._run()
         failures = [c for c in data["checks"] if c["status"] == "FAIL"]
         self.assertEqual(failures, [], failures)
@@ -84,19 +84,19 @@ class DomainRelationValidationTests(ValidationCase):
 
     def test_domain_relation_missing_reverse_fails(self):
         self.put("ontology/schema.json", json.dumps(self._domain_schema(), ensure_ascii=False))
-        self._write_entity("ENT-CB", "ChargeBill", "- settles_to: ENT-ST\n")
-        self._write_entity("ENT-ST", "Settlement", "")
+        self._write_entity("VC-CB", "ChargeBill", "- settles_to: VC-ST\n")
+        self._write_entity("VC-ST", "Settlement", "")
         data = self._run()
         reverse_fails = [c for c in data["checks"]
                          if c["domain"] == "relations" and c["rule"] == "relations.reverse"
                          and c["status"] == "FAIL"]
         self.assertEqual(len(reverse_fails), 1, data["checks"])
-        self.assertIn("ENT-ST.settled_by", reverse_fails[0]["evidence"])
+        self.assertIn("VC-ST.settled_by", reverse_fails[0]["evidence"])
 
     def test_domain_relation_rejects_wrong_endpoint(self):
         self.put("ontology/schema.json", json.dumps(self._domain_schema(), ensure_ascii=False))
-        self._write_entity("ENT-CB", "ChargeBill", "- settles_to: ENT-CB2\n")
-        self._write_entity("ENT-CB2", "ChargeBill", "- settled_by: ENT-CB\n")
+        self._write_entity("VC-CB", "ChargeBill", "- settles_to: VC-CB2\n")
+        self._write_entity("VC-CB2", "ChargeBill", "- settled_by: VC-CB\n")
         data = self._run()
         self.assertTrue(any(c["status"] == "FAIL" and c["rule"].startswith("relations.allowed")
                             for c in data["checks"]), data["checks"])
@@ -118,8 +118,8 @@ class DomainRelationValidateSkillPathTests(unittest.TestCase):
             "namespace": "urn:ai-knowledge:domain:test-repo:",
             "extends": {"id": meta["ontology_id"], "version": meta["version"], "sha256": sha},
             "classes": {
-                "ChargeBill": {"hierarchy": "ENT", "subClassOf": "meta:ENT", "label": "收费单"},
-                "Settlement": {"hierarchy": "ENT", "subClassOf": "meta:ENT", "label": "结算单"},
+                "ChargeBill": {"hierarchy": "VC", "subClassOf": "meta:VC", "label": "收费单"},
+                "Settlement": {"hierarchy": "VC", "subClassOf": "meta:VC", "label": "结算单"},
             },
             "properties": {"meta": {}, "data": {}, "relations": {
                 "settles_to": {"verb": "settles_to", "reverse": "settled_by", "label": "结算至",
@@ -134,26 +134,26 @@ class DomainRelationValidateSkillPathTests(unittest.TestCase):
         def run(rel_cb: str, rel_st: str, type_st: str = "Settlement"):
             with tempfile.TemporaryDirectory(prefix="domain-skill-path-") as tmp:
                 docs = Path(tmp) / "docs"
-                (docs / "knowledge" / "data").mkdir(parents=True)
+                (docs / "knowledge" / "business").mkdir(parents=True)
                 (docs / "ontology").mkdir(parents=True)
                 (docs / "ontology" / "schema.json").write_text(
                     json.dumps(document, ensure_ascii=False), encoding="utf-8")
 
                 def write(entity_id: str, type_id: str, relations: str = ""):
-                    (docs / "knowledge" / "data" / f"{entity_id}.md").write_text(
+                    (docs / "knowledge" / "business" / f"{entity_id}.md").write_text(
                         "---\nontology:\n  version: 1\n"
                         f'  id: "{entity_id}"\n  type: "{type_id}"\n'
                         f'  title: "{entity_id}"\n  description: "已核实。"\n'
-                        '  tags: ["data", "ENT"]\n'
-                        '  timestamp: "2026-12-10T00:00:00+08:00"\n  hierarchy: ENT\n'
+                        '  tags: ["business", "VC"]\n'
+                        '  timestamp: "2026-12-10T00:00:00+08:00"\n  hierarchy: VC\n'
                         "---\n"
                         "<!-- markdownlint-disable-next-line MD025 -->\n"
                         f"# {entity_id}\n\n## 关系\n\n{relations}\n"
                         "## 跨视角\n\n## 详细说明\n\n内容\n",
                         encoding="utf-8")
 
-                write("ENT-CB", "ChargeBill", rel_cb)
-                write("ENT-ST", type_st, rel_st)
+                write("VC-CB", "ChargeBill", rel_cb)
+                write("VC-ST", type_st, rel_st)
                 env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1",
                        "PYTHONPATH": str(ROOT / "agent")}
                 result = subprocess.run(
@@ -162,16 +162,16 @@ class DomainRelationValidateSkillPathTests(unittest.TestCase):
                 )
                 return json.loads(result.stdout)
 
-        good = run("- settles_to: ENT-ST\n", "- settled_by: ENT-CB\n")
+        good = run("- settles_to: VC-ST\n", "- settled_by: VC-CB\n")
         good_messages = [str(item) for item in good.get("messages", [])]
         self.assertFalse(any("type 与 hierarchy 不一致" in item for item in good_messages), good_messages)
-        self.assertIn("relations.allowed: settles_to -> ENT-ST", "\n".join(good_messages))
+        self.assertIn("relations.allowed: settles_to -> VC-ST", "\n".join(good_messages))
 
-        missing = run("- settles_to: ENT-ST\n", "")
+        missing = run("- settles_to: VC-ST\n", "")
         missing_messages = "\n".join(str(item) for item in missing.get("messages", []))
-        self.assertIn("relations.reverse: 缺少 ENT-ST.settled_by -> ENT-CB", missing_messages)
+        self.assertIn("relations.reverse: 缺少 VC-ST.settled_by -> VC-CB", missing_messages)
 
-        wrong = run("- settles_to: ENT-ST\n", "- settled_by: ENT-CB\n", type_st="ChargeBill")
+        wrong = run("- settles_to: VC-ST\n", "- settled_by: VC-CB\n", type_st="ChargeBill")
         self.assertIn("relations.allowed: 不允许", "\n".join(str(item) for item in wrong.get("messages", [])))
 
 
