@@ -26,4 +26,4 @@ bash agent/dev/tooling/tools/forbidden-ref-outer.sh
 | [函数标签](tools/function_labels.py) | [标签兼容测试](../testing/knowledge-validation/test_function_labels.py) | [架构标签](../../modules/sdx/architecture/labels.py) |
 | [升级兼容](tools/upgrade-compat.py) | [质量契约](../../modules/platform/validation/contracts/quality.md) | [升级包](../../modules/platform/distribution/upgrade/manifest.yaml)的 upgrade_compat |
 
-兼容命令可能执行写入，不属于上面的只读检查。各包维护者在 2.0 评审前复核仓内引用和外部调用日志，外部使用情况待确认，暂不移除。
+兼容命令可能执行写入，不属于上面的只读检查。各包维护者在 2.0 评审前复核仓内引用和外部调用日志，外部使用情况待确认，暂不移除。截止版本、负责人、活跃消费者和调用日志核对结果尚待用户核定，[兼容期待核项](compatibility-window.yaml)以结构化字段记录，结论为 DEFER；不得据此推断日期或删除入口。

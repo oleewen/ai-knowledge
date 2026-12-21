@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 from dataclasses import dataclass
 import json
-from execution import batch, invoke, publish
+from execution import batch, execution_error, invoke, publish
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -127,7 +127,8 @@ def _codex_batch(prompts, skill_names, timeout, model, catalog, *, work, adapter
     )
     error = invoke(work, "routing", instruction, timeout, model, adapter)
     if error:
-        return {"status": "not-run", "error": error}
+        return {"status": "error" if execution_error(error) else "not-run",
+                "error": error, "stage": "routing"}
     text = (work / "routing-output.txt").read_text()
     choices = {}
     for line in text.splitlines():
@@ -135,7 +136,7 @@ def _codex_batch(prompts, skill_names, timeout, model, catalog, *, work, adapter
         if len(parts) >= 2 and parts[0].rstrip(".").isdigit():
             choices[int(parts[0].rstrip("."))] = parts[-1].lower()
     if not choices:
-        return {"status": "not-run", "choices": {}, "error": "unparsed output"}
+        return {"status": "error", "choices": {}, "error": "unparsed output", "stage": "routing"}
     return {"status": "completed", "choices": choices, "error": ""}
 
 
@@ -152,6 +153,8 @@ def _behavior_for_skill(context: EvaluationContext, skill: str) -> tuple[list[di
                 "id": f"{skill}:{kind}:behavior",
                 "status": "not-run",
                 "evidence": result.get("error") or "model behavior not-run",
+                **({"error_status": "error", "stage": result["stage"]}
+                   if result["status"] == "error" else {}),
             })
             continue
         actual = result["choices"][index]
@@ -221,16 +224,23 @@ def main() -> int:
         rows = behavior_assertions(args.repo, args.timeout, args.model, args.limit, args.jobs, root, args.executor)
     behavior = evaluate(skill, release, rows)["status"]
     simulation = None
+    diagnostics = [row["evidence"] for row in rows if row.get("error_status") == "error"]
     if args.executor:
-        simulation = behavior.upper().replace("-", "_")
+        simulation = "ERROR" if diagnostics else behavior.upper().replace("-", "_")
         behavior = "not-run"
     assertions = routing + rows + [{"id": "model-behavior", "status": behavior,
                                    "evidence": "routing model coverage"}]
     report = evaluate(skill, release, assertions)
+    stages = sorted({row.get("stage") for row in rows
+                     if row.get("error_status") == "error" and row.get("stage")})
     report.update(run_id=run_id, executor="simulated" if args.executor else "codex",
+                  executor_status="ERROR" if diagnostics else "NOT_RUN",
+                  error_stage=stages[0] if stages else None,
+                  executor_diagnostics=diagnostics,
                   routing_status=evaluate(skill, release, routing)["status"].upper().replace("-", "_"),
                   simulation_status=simulation, behavior_status=behavior.upper().replace("-", "_"),
-                  release_allowed=not args.executor and report["status"] == "pass")
+                  release_allowed=not args.executor and not diagnostics
+                  and report["status"] == "pass")
     text = json.dumps(report, ensure_ascii=False, indent=2) + "\n"
     publish(parser, args, root, text)
     sys.stdout.write(text)

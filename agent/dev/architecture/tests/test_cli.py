@@ -47,6 +47,29 @@ class AuditCLI(unittest.TestCase):
             {"rule": "REPO-01", "source": "manifest.yaml", "target": "manifest.yaml"}
         ])
 
+    def test_duplicate_baseline_entries_are_rejected(self):
+        baseline = self.root.parent / "duplicate.json"
+        old = {"rule": "ARCH-03", "source": "run", "target": "dev/a"}
+        baseline.write_text(json.dumps([old, old]))
+        result = subprocess.run(["bash", RUN, self.root, "--baseline", baseline],
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("基线", result.stderr)
+
+    def test_symlinks_are_recorded_as_blind_spots_not_followed(self):
+        outside = self.root.parent / "outside"
+        outside.mkdir()
+        (outside / "secret").write_text("dev/tooling/tools")
+        (self.root / "linked-dir").symlink_to(outside, target_is_directory=True)
+        (self.root / "linked-file").symlink_to(outside / "secret")
+        report = self.audit(0)
+        self.assertEqual(report["findings"], [])
+        skipped = report["blind_spots"]["skipped"]
+        self.assertEqual(skipped.get("linked-dir"), "directory_symlink")
+        self.assertEqual(skipped.get("linked-file"), "file_symlink")
+        self.assertNotIn("directory_symlinks", report["blind_spots"]["unsupported"])
+        self.assertIn("file_symlinks", report["blind_spots"]["unsupported"])
+
     def test_skipped_inputs_are_locatable(self):
         (self.root / "binary").write_bytes(b"\xff")
         (self.root / "bad").mkdir()

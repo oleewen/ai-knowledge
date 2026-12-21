@@ -23,11 +23,11 @@ agent/dev/testing/
 
 聚合入口 `run.sh --suite NAME` 接受旧短名、仓库相对路径、唯一局部名及 `kind:name:id`。使用安装了 PyYAML 的测试 Python。按完整身份调度，短名冲突时使用完整身份。仅推断出的套件可单独点选。包内 `tests/suites.yaml` 的 `tags: [quick]` 同时加入 Quick 和 Full，无标签新项进入 Full，`explicit` 优先且须点选。
 
-每批指定独立、尚不存在的 `--results-dir`。先检查 `report.json` 的 `complete` 与 `exit-code`，再按 `results[].identity` 复核。中断或停发缺项时 complete 为 false，已汇总的缺项标 NOT_RUN。日志路径相对批次目录，常见凭据字段与敏感环境变量值会脱敏。无法识别用例总数时 `details.cases` 为 null。
+每批指定独立、尚不存在的 `--results-dir`。先检查 `report.json` 的 `complete` 与 `exit-code`，再按 `results[].identity` 复核。中断或停发缺项时 complete 为 false，已汇总的缺项标 NOT_RUN。日志路径相对批次目录，常见凭据字段与敏感环境变量值会脱敏；只有 Cookie/Set-Cookie 赋值脱敏，普通 cookie 诊断保留。`report.json` 的 `details.outcome`、`failure_category` 和 `status_counts` 提供 SKIP/ERROR/NOT_RUN 与失败类别，旧 `status` 和 `results.tsv` 语义不变；汇总的 `总计: N` 优先于独立 `Ran N tests` 之和。无法识别用例总数时 `details.cases` 为 null。
 
-- 分级：无参数默认 Affected（干净树或无法映射时回退 Full）、Quick（快速反馈）、Full（完整回归）、Release（发行门禁）。Affected 按变更包与反向依赖选择；文档变更只跑链接/禁引/知识校验；横切入口回退 Full。
+- 分级：无参数默认 Affected（干净树或无法映射时回退 Full）、Quick（快速反馈）、Full（完整回归）、Release（发行门禁，`--release` 汇总 Full、架构、隔离安装与两份真实评测报告；缺证据不放行，证据目录用 `RELEASE_EVIDENCE_ROOT` 指定）。Affected 按变更包与反向依赖选择；文档变更只跑链接/禁引/知识校验；横切入口回退 Full。
 - 默认按本机核数并行套件、套件内用例和 integration 模块；`--jobs 1` 串行。默认跑完再按套件名汇总；`--fail-fast` 停止派发新套件。
-- 用 `run.sh --list --quick` 和 `run.sh --list --full` 预览选集。仓库自身的快速检查由 `repository/profiles.sh` 维护，场景由 `repository/scenarios.sh` 选择。
+- 用 `run.sh --list --quick` 和 `run.sh --list --full` 预览选集；`--strict` 让无法识别的测试布局硬失败，默认仍告警。仓库自身的快速检查由 `repository/profiles.sh` 维护，场景由 `repository/scenarios.sh` 选择。
 - 聚合在失败时返回非零；`--results-dir` 保存 `results.tsv`（套件/退出码/日志）、日志与 `exit-code`；缺整轮结果时保留证据，仅用 `--suite NAME` 补跑缺项并另存。
 - 只读校验与写入/故障注入测试分离；确定性测试、集成测试与行为评测不互相替代；未运行标 `NOT_RUN`。
 - 环境由 `env.sh` 统一选择 Bash 5+ 与 Python 3.10+（项目 `.venv` 优先）；不改全局环境。

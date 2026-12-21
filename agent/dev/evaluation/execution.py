@@ -6,6 +6,17 @@ import tempfile
 import uuid
 
 
+EXECUTION_ERRORS = frozenset({"timeout", "executor unavailable", "executor failed",
+                              "missing output", "unparsed output"})
+
+
+def execution_error(error):
+    """执行器实际故障与未取得运行条件分开。"""
+    if not error or not any(error.startswith(prefix) for prefix in EXECUTION_ERRORS):
+        return None
+    return error
+
+
 def batch(parser, args):
     os.umask(0o077)
     run_id = uuid.uuid4().hex
@@ -46,7 +57,7 @@ def invoke(work, role, prompt, timeout, model, adapter, sandbox="read-only"):
         return "executor failed"
     if adapter:
         output.write_text(proc.stdout)
-    return "" if output.is_file() else "missing output"
+    return "" if output.is_file() else f"{role}: missing output"
 
 
 def publish(parser, args, root, text):

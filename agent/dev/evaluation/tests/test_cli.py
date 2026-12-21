@@ -22,6 +22,46 @@ class EvaluationCLI(unittest.TestCase):
         self.assertEqual(report['behavior_status'], 'NOT_RUN')
         self.assertFalse(report['release_allowed'])
 
+    def test_executor_failure_is_error_not_not_run(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            adapter = Path(tmp) / 'broken-adapter'
+            adapter.write_text("#!/bin/sh\nexit 7\n")
+            adapter.chmod(0o700)
+            result = run('--behavior', '--executor', adapter, '--limit', '1')
+            self.assertEqual(result.returncode, 1, result.stderr)
+            report = json.loads(result.stdout)
+            self.assertEqual(report['behavior_status'], 'NOT_RUN')
+            self.assertFalse(report['release_allowed'])
+            self.assertEqual(report['simulation_status'], 'ERROR')
+            self.assertEqual(report['executor_status'], 'ERROR')
+            self.assertEqual(report['error_stage'], 'routing')
+            self.assertIn('executor failed', report['executor_diagnostics'])
+            rows = [r for r in report['assertions'] if r['id'].endswith(':behavior')]
+            self.assertTrue(rows)
+            self.assertTrue(all(r['error_status'] == 'error' for r in rows))
+            self.assertTrue(all(r['stage'] == 'routing' for r in rows))
+
+    def test_scenario_executor_failure_is_diagnosable(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            adapter = Path(tmp) / 'broken-adapter'
+            adapter.write_text("#!/bin/sh\nexit 7\n")
+            adapter.chmod(0o700)
+            batch = Path(tmp) / 'batch'
+            result = run('--scenarios', '--executor', adapter, '--limit', '1',
+                         '--results-dir', batch)
+            self.assertEqual(result.returncode, 1, result.stderr)
+            report = json.loads((batch / 'report.json').read_text())
+            self.assertFalse(report['release_allowed'])
+            self.assertEqual(report['behavior_status'], 'NOT_RUN')
+            self.assertEqual(report['simulation_status'], 'ERROR')
+            row, = report['results']
+            self.assertEqual(row['status'], 'error')
+            self.assertEqual(row['error_stage'], 'executor')
+            self.assertIn('executor failed', row['error'])
+            self.assertIn('executor failed', row['failed'])
+
     def test_parallel_simulations_have_private_evidence(self):
         import tempfile
         from concurrent.futures import ThreadPoolExecutor

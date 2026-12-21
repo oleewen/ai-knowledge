@@ -30,6 +30,8 @@ JOBS=''
 FAIL_FAST=0
 AFFECTED_BASE='HEAD'
 AFFECTED_REASON=''
+STRICT=0
+RELEASE=0
 
 usage() {
   cat <<EOF
@@ -46,6 +48,8 @@ usage() {
   --no-integration 不跑 agent/dev/integration
   --results-dir DIR 写入套件日志、逐项退出码及总退出码（目录必须尚不存在）
   --affected-base REF  Affected 比较基线，默认 HEAD
+  --strict         严格套件发现；无法识别的测试布局改为失败
+  --release        汇总 Full、架构、隔离安装与真实行为证据；缺必要项阻断
 EOF
 }
 
@@ -57,6 +61,8 @@ parse_args() {
   while [[ $# -gt 0 ]]; do
     case "$1" in
     --affected) MODE='affected'; shift ;;
+    --strict) STRICT=1; shift ;;
+    --release) RELEASE=1; shift ;;
     --list) LIST=1; shift ;;
     --quick) MODE='quick'; shift ;;
     --full) MODE='full'; shift ;;
@@ -253,7 +259,9 @@ dispatch() {
 }
 
 plan_suites() {
-  "$PYTHON" -B "$ROOT/agent/dev/testing/runner.py" "$MODE" "$1" "${REPOSITORY_QUICK[@]}"
+  local -a strict=()
+  (( STRICT == 1 )) && strict=(--strict)
+  "$PYTHON" -B "$ROOT/agent/dev/testing/runner.py" "$MODE" "$1" "${strict[@]}" -- "${REPOSITORY_QUICK[@]}"
 }
 
 main() {
@@ -300,7 +308,7 @@ main() {
     suites=("$SUITE")
     RUN_INTEGRATION=0
   else
-    if [[ "$MODE" == affected ]]; then
+    if [[ "$MODE" == affected && "$RELEASE" == 0 ]]; then
       AFFECTED_SUITES=''
       if [[ ! -f "$ROOT/agent/dev/testing/affected.py" ]] || ! read_affected; then
         test_fail "Affected 影响分析失败"
@@ -323,6 +331,9 @@ main() {
 
   local plan label identity
   declare -gA IDENTITIES=()
+  if (( RELEASE == 1 )); then
+    suites=("${REPOSITORY_QUICK[@]}")
+  fi
   plan="$(plan_suites "${suites[*]}")"
   printf '%s\n' "$plan" >"$SUITE_LOG_DIR/plan"
   suites=()
@@ -354,7 +365,29 @@ main() {
   fi
   "$PYTHON" -B "$ROOT/agent/dev/testing/reporting.py" "$RESULTS_DIR" "$SUITE_LOG_DIR"
 
-  local rc=0
+  local rc=0 release
+  if (( RELEASE == 1 )); then
+    release="${RELEASE_EVIDENCE_ROOT:-}"
+    [[ -n "$release" ]] || release="$SUITE_LOG_DIR/release-evidence"
+    mkdir -p "$release"
+    if [[ -n "$RESULTS_DIR" ]]; then
+      "$PYTHON" -B "$ROOT/agent/dev/testing/repository/release.py" "$release" \
+        --out "$RESULTS_DIR/release.json" || rc=1
+      "$PYTHON" -B - "$RESULTS_DIR/report.json" "$RESULTS_DIR/release.json" <<'PY'
+import json
+import sys
+from pathlib import Path
+path = Path(sys.argv[1])
+report = json.loads(path.read_text(encoding="utf-8"))
+report["release"] = json.loads(Path(sys.argv[2]).read_text(encoding="utf-8"))
+report["release_allowed"] = report["release"]["release_allowed"]
+path.write_text(json.dumps(report, ensure_ascii=False), encoding="utf-8")
+PY
+    else
+      "$PYTHON" -B "$ROOT/agent/dev/testing/repository/release.py" "$release" || rc=1
+    fi
+    (( rc == 0 )) || printf '缺少真实行为证据或必要检查；发行不放行\n'
+  fi
   print_summary "$FAILED" || rc=1
   rm -rf "$SUITE_LOG_DIR"
   exit "$rc"
