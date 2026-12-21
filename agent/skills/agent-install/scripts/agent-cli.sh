@@ -122,6 +122,10 @@ agent_install_from_provides_category() {
   local path="$1" category="$2" base child
   path="$(strip_trailing_slash "$(abs_path "$path")")"
   [[ -d "$path" ]] || return 1
+  if [[ "$category" == scripts ]] && [[ -f "$path/agent/modules/core/foundation/scripts/docs-core.sh" ||
+      -f "$path/modules/core/foundation/scripts/docs-core.sh" ]]; then
+    return 0
+  fi
   if [[ -d "$path/agent" ]]; then
     if [[ "$category" == cli ]]; then
       [[ -d "$path/agent/cli" ]] && return 0
@@ -181,6 +185,8 @@ agent_install_from_requires_docs_core() {
   if [[ -d "$path/agent" ]]; then
     candidate="$path/agent/modules/core/foundation/scripts/docs-core.sh"
     [[ -f "$candidate" ]] || candidate="$path/agent/scripts/docs-core.sh"
+  elif [[ -f "$path/modules/core/foundation/scripts/docs-core.sh" ]]; then
+    return 0
   elif [[ -d "$path/scripts" ]]; then
     candidate="$path/scripts/docs-core.sh"
   elif [[ "${path##*/}" == scripts ]]; then
@@ -300,9 +306,9 @@ agent_install_init_repo_root() {
     if [[ "$category" == rules && -d "$rr/agent/modules" ]]; then
       continue
     fi
-    # scripts 已迁出顶层：foundation + tooling 物化到安装树，允许缺省 agent/scripts/。
+    # scripts 已迁出顶层：foundation 物化到安装树，允许缺省 agent/scripts/。
     if [[ "$category" == scripts ]] && \
-       [[ -f "$rr/agent/modules/core/foundation/scripts/docs-core.sh" || -d "$rr/agent/dev/tooling/tools" ]]; then
+       [[ -f "$rr/agent/modules/core/foundation/scripts/docs-core.sh" ]]; then
       continue
     fi
     error "未找到 agent/${category}: $rr/agent/$category"
