@@ -161,7 +161,7 @@ def location_checks(path, identity, locator, doc, snapshot):
     checks=[]
     if not path.is_file(): return checks
     if '#' in locator:
-        from validate_link_reachable import markdown_anchors
+        from .markdown_text import markdown_anchors
         from urllib.parse import unquote
         try:
             text=path.read_text()
@@ -249,7 +249,7 @@ def audit(data,doc,snapshot=None):
 
 
 def scan(doc,snapshot=None):
-    from federation_write.operations import evidence_store_dir
+    from modules.knowledge.federation.operations import evidence_store_dir
     snapshot=snapshot or Snapshot(); directory=evidence_store_dir(doc)
     if directory.is_symlink() or (directory.exists() and directory.resolve()!=directory.absolute()): raise ValueError('证据目录含软链')
     paths=sorted(directory.rglob('*.md')); snapshot.inventory(directory,paths)

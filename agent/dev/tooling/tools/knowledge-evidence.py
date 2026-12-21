@@ -1,19 +1,12 @@
 #!/usr/bin/env python3
-"""证据不落盘。命令保留原参数，不写证据登记，也不写操作记录。"""
-import argparse
-import json
+"""Forward the legacy Python command."""
+import os
 from pathlib import Path
+import sys
 
-
-def main(argv=None):
-    p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('action',choices=('check','create','update','refresh','resume'))
-    p.add_argument('--doc',type=Path,required=True)
-    p.add_argument('--input',type=Path,help='JSON metadata or status changes; source bodies are never persisted')
-    p.add_argument('--id'); p.add_argument('--operation-id')
-    mode=p.add_mutually_exclusive_group(); mode.add_argument('--apply',action='store_true'); mode.add_argument('--dry-run',action='store_true')
-    p.parse_args(argv)
-    print(json.dumps({'status':'SKIP','evidence':'不登记证据，也不写操作记录'},ensure_ascii=False))
-    return 0
-
-if __name__=='__main__': raise SystemExit(main())
+tools = Path(__file__).resolve().parent
+root = tools.parents[2 if tools.parent.name == 'tooling' else 1]
+entry = root / 'modules/knowledge/instance/cli/scripts/knowledge-evidence.py'
+if not entry.is_file():
+    sys.exit(f'missing required export: {entry}')
+os.execv(sys.executable, [sys.executable, '-B', str(entry), *sys.argv[1:]])

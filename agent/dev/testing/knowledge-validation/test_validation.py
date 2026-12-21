@@ -8,7 +8,7 @@ class ValidationTests(ValidationCase):
         self.valid()
         data = self.run_cli()
         files = set(data['context']['rules']['files'])
-        schema = str((ROOT/'agent/dev/migrations/ontology-v1/fixtures/schema.json').resolve())
+        schema = str((ROOT/'agent/modules/knowledge/ontology/model/schemas/schema.json').resolve())
         self.assertIn(schema, files)
         for old in (
             ROOT/'agent/modules/knowledge/ontology/model/contracts/governance.md',

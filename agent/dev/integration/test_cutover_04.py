@@ -12,7 +12,7 @@ from pathlib import Path
 AGENT = Path(__file__).resolve().parents[2]
 MODEL_SRC = AGENT / "modules" / "knowledge" / "ontology" / "model" / "src"
 INSTANCE_SRC = AGENT / "modules" / "knowledge" / "instance" / "src"
-RULES_LOADER = AGENT / "dev" / "tooling" / "tools" / "knowledge_validation" / "rules_loader.py"
+RULES_LOADER = AGENT / "modules/knowledge/instance/cli/scripts/knowledge_validation" / "rules_loader.py"
 V1_SCHEMA = AGENT / "dev" / "migrations" / "ontology-v1" / "fixtures" / "schema.json"
 V2_SCHEMA = AGENT / "modules" / "knowledge" / "ontology" / "model" / "schemas" / "schema.json"
 V1_SHA256 = "23292be01c41ca8d97aea8f5202b1ae5b312f2f204cb018b8fd40914d0c44268"
@@ -109,7 +109,7 @@ class Cutover04Tests(unittest.TestCase):
         module = _load_rules()
         self.assertEqual(module.SCHEMA_PATH, V2_SCHEMA)
         self.assertEqual(module._schema()["version"], "2.0.0")
-        module.load_historical_v1()
+        module.load_historical_v1(V1_SCHEMA)
         raw = module.SCHEMA_PATH.read_bytes()
         self.assertEqual(module.SCHEMA_PATH, V1_SCHEMA)
         self.assertEqual(hashlib.sha256(raw).hexdigest(), V1_SHA256)
