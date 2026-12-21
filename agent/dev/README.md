@@ -7,7 +7,7 @@
 
 | 目录 | 职责 | 独立入口 |
 | --- | --- | --- |
-| `testing/` | runner / registry / profiles / assertions / fixtures / environments / reporting / tests / run.sh；包声明测试入口、仓库注册组合与集成矩阵；Quick/Full/Release 分级、Affected 按变更与依赖图选择 | `agent/dev/testing/run.sh`、`static-check.sh`、`env.sh` |
+| `testing/` | runner / discovery / profiles / assertions / fixtures / environments / reporting / tests / run.sh；包声明测试入口、仓库按策略选择组合与集成矩阵；Quick/Full/Release 分级、Affected 按变更与依赖图选择 | `agent/dev/testing/run.sh`、`static-check.sh`、`env.sh` |
 | `evaluation/` | discovery / runner / environments / evidence / grading / analysis / calibration / baselines / comparison / reporting / profiles / tests / run.sh；行为评测独立于 Skill 确定性回归 | `agent/dev/evaluation/run.sh` |
 | `integration/` | architecture / modules / skills / knowledge / sdx / validation / distribution / compatibility / platforms / scenarios / fixtures / matrix.py；覆盖源码树与隔离安装树、跨包组合与平台 | `python3 -m unittest discover -s agent/dev/integration` 或 testing runner |
 | `migrations/` | `registry.yaml` 登记计划中/可执行/已完成/历史归档/已停用；每项提供说明/预览/执行/核验/恢复/历史样本/专项回归；历史迁移默认停用 | 各迁移入口 + registry |
@@ -18,9 +18,9 @@
 ```text
 agent/dev/
 ├── README.md            # 五类目录职责、研发入口与执行矩阵
-├── testing/             # 聚合器、注册表、环境选择、断言、夹具、报告、run.sh
+├── testing/             # 聚合器、自动发现、环境选择、断言、夹具、报告、run.sh
 │   ├── run.sh           # 聚合入口（--quick/--full/--suite/--results-dir）
-│   ├── suite-registry.sh# 单注册表（短名|runner|模式）
+│   ├── runner.py       # 按声明与仓库策略选择套件
 │   ├── env.sh           # 环境选择器（Bash5/Python3.10+）
 │   ├── static-check.sh  # 静态门禁（Bash/Python/YAML）
 │   ├── lib/             # 断言与 runner 库

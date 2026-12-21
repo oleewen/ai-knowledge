@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 测试聚合入口（注册表 SSOT）：Affected 默认、quick/full 显式全量、可选并行。
+# 测试聚合入口（包声明与仓库策略）：Affected 默认、quick/full 显式全量、可选并行。
 if (( ${BASH_VERSINFO[0]:-0} < 5 )); then
   _self_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
   _bash5="$(bash "$_self_dir/env.sh" --bash)" || {
@@ -16,8 +16,8 @@ META_ROOT="$ROOT"
 source "$ROOT/agent/modules/core/foundation/scripts/lib/bash.sh"
 # shellcheck source=test-core.sh
 source "$ROOT/agent/dev/testing/test-core.sh"
-# shellcheck source=suite-registry.sh
-source "$ROOT/agent/dev/testing/suite-registry.sh"
+# shellcheck source=repository/profiles.sh
+source "$ROOT/agent/dev/testing/repository/profiles.sh"
 export PYTHONDONTWRITEBYTECODE=1
 
 INTEGRATION="$ROOT/agent/dev/integration"
@@ -37,9 +37,9 @@ usage() {
 
   无参数           按 Git 变更选择 Affected；干净树或无法映射时回退 --full
   --affected       显式 Affected
-  --quick          ${QUICK_SUITES[*]}
-  --full           ${FULL_SUITES[*]}
-  --list           列出场景模块后退出
+  --quick          quick 包套件及 ${REPOSITORY_QUICK[*]}
+  --full           快速检查和所有常规包套件
+  --list           列出场景模块或 Quick/Full 选集后退出
   --suite NAME     仅运行指定套件（短名、路径，或 integration / install / release / compatibility / repository / cutover / architecture）
   --jobs N         并行度，默认本机核数；1 为串行
   --fail-fast      出现失败后停止派发新套件，已在跑的结束后再汇总
@@ -134,7 +134,7 @@ record_exit() {
 read_affected() {
   local line key value
   local output
-  output="$("$PYTHON" -B "$ROOT/agent/dev/testing/affected.py" --root "$ROOT" --base "$AFFECTED_BASE")" || return 1
+  output="$("$PYTHON" -B "$ROOT/agent/dev/testing/affected.py" --root "$ROOT" --base "$AFFECTED_BASE" --repository "${REPOSITORY_QUICK[@]}")" || return 1
   while IFS= read -r line; do
     key="${line%%=*}"
     value="${line#*=}"
@@ -250,14 +250,25 @@ dispatch() {
   fi
 }
 
+plan_suites() {
+  "$PYTHON" -B "$ROOT/agent/dev/testing/runner.py" "$MODE" "$1" "${REPOSITORY_QUICK[@]}"
+}
+
 main() {
   parse_args "$@"
   source "$ROOT/agent/dev/testing/repository/scenarios.sh"
   local pattern
   pattern="$(scenario_patterns "$SUITE")"
   if [[ "$LIST" == 1 ]]; then
-    [[ -n "$pattern" ]] || test_fail "--list 需要指定场景套件"
-    run_integration "$pattern"
+    if [[ -n "$pattern" ]]; then
+      run_integration "$pattern"
+    elif [[ -z "$SUITE" && "$MODE" != affected ]]; then
+      local -a checks=("${REPOSITORY_QUICK[@]}")
+      [[ "$RUN_INTEGRATION" == 0 ]] || checks+=(integration)
+      plan_suites "${checks[*]}" | awk '{print $1}'
+    else
+      test_fail "--list 需要指定场景套件或 --quick/--full"
+    fi
     return
   fi
   [[ -n "$JOBS" ]] || JOBS="$(default_jobs)"
@@ -294,16 +305,14 @@ main() {
       fi
       if [[ "$MODE" == full ]]; then
         printf 'Affected 回退 --full（%s）\n' "${AFFECTED_REASON:-unknown}"
-        suites=("${FULL_SUITES[@]}")
+        suites=("${REPOSITORY_QUICK[@]}")
       else
         printf 'Affected 套件: %s\n' "$AFFECTED_SUITES"
         # shellcheck disable=SC2206
         suites=($AFFECTED_SUITES)
       fi
-    elif [[ "$MODE" == full ]]; then
-      suites=("${FULL_SUITES[@]}")
     else
-      suites=("${QUICK_SUITES[@]}")
+      suites=("${REPOSITORY_QUICK[@]}")
     fi
     if [[ "$RUN_INTEGRATION" == 1 ]]; then
       suites+=(integration)
@@ -312,7 +321,7 @@ main() {
 
   local plan label identity
   declare -gA IDENTITIES=()
-  plan="$("$PYTHON" -B "$ROOT/agent/dev/testing/runner.py" "$MODE" "${suites[*]}" "${SUITE_REGISTRY[@]}")"
+  plan="$(plan_suites "${suites[*]}")"
   printf '%s\n' "$plan" >"$SUITE_LOG_DIR/plan"
   suites=()
   while read -r label identity; do

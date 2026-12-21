@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 from discovery import discover, read_yaml
-import re
 import subprocess
 import sys
 from pathlib import Path
@@ -13,7 +12,7 @@ DOC_GATES = ("forbidden-file-refs", "link-reachable", "knowledge-validation")
 CROSS_CUTTING_PREFIXES = (
     "bootstrap.sh",
     "agent/dev/testing/run.sh",
-    "agent/dev/testing/suite-registry.sh",
+    "agent/dev/testing/repository/",
     "agent/dev/testing/affected.py",
     "agent/dev/testing/test-core.sh",
     "agent/dev/testing/env.sh",
@@ -30,49 +29,6 @@ INTEGRATION_MARKERS = (
     "manifest.yaml",
     "/contracts/",
 )
-MODULE_PREFIX_SUITES = (
-    ("agent/modules/knowledge/ontology/", ("kn-ontology",)),
-    ("agent/modules/knowledge/indexing/", ("kn-index",)),
-    ("agent/modules/knowledge/federation/", ("kb-link", "federation-write")),
-    ("agent/modules/knowledge/instance/", ("kn-ontology", "kn-index")),
-    ("agent/modules/knowledge/authoring/production/build/", ("kn-build",)),
-    ("agent/modules/knowledge/authoring/production/archive/", ("kn-archive",)),
-    ("agent/modules/knowledge/authoring/production/distill/", ("kn-distill",)),
-    ("agent/modules/knowledge/authoring/production/extract/", ("kn-extract",)),
-    ("agent/modules/knowledge/authoring/maintenance/merge/", ("doc-merge",)),
-    ("agent/modules/knowledge/authoring/maintenance/revise/", ("doc-revise",)),
-    ("agent/modules/knowledge/authoring/", ("kn-build", "kn-archive")),
-    ("agent/modules/platform/validation/", ("knowledge-validation",)),
-    ("agent/modules/platform/distribution/installation/", ("agent-install", "kb-install")),
-    ("agent/modules/platform/distribution/upgrade/", ("kb-upgrade", "agent-upgrade")),
-    ("agent/modules/platform/distribution/publishing/", ("kb-publish", "agent-publish")),
-    ("agent/modules/platform/distribution/", ("agent-install", "kb-install", "kb-upgrade")),
-    ("agent/modules/sdx/analysis/", ("sdx-analysis", "sdx-analysis-validate")),
-    ("agent/modules/sdx/feature/", ("sdx-feature", "sdx-feature-validate")),
-    ("agent/modules/sdx/prd/", ("sdx-prd", "sdx-prd-validate")),
-    ("agent/modules/sdx/architecture/", ("sdx-architecture", "sdx-architecture-asd", "sdx-function-spec-validate")),
-    ("agent/modules/sdx/design/", ("sdx-design", "sdx-design-validate")),
-    ("agent/modules/sdx/testing/", ("sdx-test", "sdx-test-validate")),
-    ("agent/modules/sdx/solution/", ("sdx-solution", "sdx-solution-validate")),
-    ("agent/modules/sdx/domains/", ("sdx-domain-division", "sdx-domains-validate")),
-    ("agent/modules/sdx/decision/", ("sdx-decision",)),
-    ("agent/modules/sdx/shared/", ("sdx-review",)),
-    ("agent/modules/core/collaboration/", ("kn-agent",)),
-    ("agent/modules/core/writing/", ("doc-simplify", "doc-revise")),
-    ("agent/dev/evaluation/", ("evaluation-routing",)),
-    ("agent/dev/testing/knowledge-validation/", ("knowledge-validation",)),
-    ("agent/dev/testing/federation-write/", ("federation-write",)),
-    ("agent/dev/testing/link-reachable/", ("link-reachable",)),
-    ("agent/dev/testing/forbidden-file-refs/", ("forbidden-file-refs",)),
-    ("agent/dev/testing/bootstrap/", ("bootstrap",)),
-    ("agent/dev/testing/bash-guard/", ("bash-guard",)),
-    ("agent/dev/testing/shared-config/", ("shared-config",)),
-    ("agent/dev/testing/shared-io/", ("shared-io",)),
-    ("agent/dev/testing/shared-runtime/", ("shared-runtime",)),
-    ("agent/dev/testing/test-core/", ("test-core",)),
-)
-
-
 def git(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         ["git", "-C", str(root), *args],
@@ -96,14 +52,6 @@ def changed_files(root: Path, base: str) -> list[str] | None:
         return None
     names.update(filter(None, extra.stdout.split("\0")))
     return sorted(names)
-
-
-def load_registry(root: Path) -> set[str]:
-    text = (root / "agent/dev/testing/suite-registry.sh").read_text(encoding="utf-8")
-    names = set()
-    for match in re.finditer(r"^\s*'([^'|]+)\|", text, re.M):
-        names.add(match.group(1))
-    return names
 
 
 def load_packages(root: Path) -> tuple[dict[str, dict], dict[str, str]]:
@@ -165,24 +113,6 @@ def expand_consumers(seeds: set[str], rev: dict[str, set[str]]) -> set[str]:
     return seen
 
 
-def suites_for_package(name: str, info: dict, registry: set[str]) -> set[str]:
-    suites: set[str] = set()
-    path = info["path"]
-    if info.get("kind") == "skill" and name in registry:
-        suites.add(name)
-    skill_prefix = "agent/skills/"
-    if path.startswith(skill_prefix):
-        skill = path[len(skill_prefix) :].split("/", 1)[0]
-        if skill in registry:
-            suites.add(skill)
-    for prefix, mapped in MODULE_PREFIX_SUITES:
-        if path == prefix.rstrip("/") or path.startswith(prefix) or (prefix.rstrip("/") + "/").startswith(path + "/"):
-            suites.update(item for item in mapped if item in registry)
-        elif prefix.startswith(path + "/"):
-            suites.update(item for item in mapped if item in registry)
-    return suites
-
-
 def is_doc_path(path: str) -> bool:
     if path.startswith(("company/", "solution/", "system/", "application/")):
         return True
@@ -199,7 +129,7 @@ def needs_integration(path: str) -> bool:
     return any(marker in path or path == marker.rstrip("/") for marker in INTEGRATION_MARKERS)
 
 
-def select(root: Path, base: str) -> dict[str, str]:
+def select(root: Path, base: str, repository: list[str]) -> dict[str, str]:
     packages, path_to_name = load_packages(root)
     files = changed_files(root, base)
     if files is None:
@@ -209,13 +139,11 @@ def select(root: Path, base: str) -> dict[str, str]:
     if any(is_cross_cutting(path) for path in files):
         return {"mode": "full", "reason": "cross-cutting", "suites": "", "integration": "1"}
 
-    registry = load_registry(root)
     rev = reverse_deps(packages)
     suites: set[str] = set()
     seeds: set[str] = set()
     integration = False
     saw_doc = False
-    saw_code = False
 
     for path in files:
         if needs_integration(path):
@@ -224,29 +152,16 @@ def select(root: Path, base: str) -> dict[str, str]:
             saw_doc = True
             continue
         mapped = False
-        if path.startswith("agent/skills/"):
-            skill = path.split("/")[2]
-            if skill in registry:
-                suites.add(skill)
-                mapped = True
         if path.startswith("agent/dev/testing/"):
             parts = path.split("/")
-            if len(parts) >= 4 and parts[3] in registry:
+            if len(parts) >= 4 and parts[3] in repository:
                 suites.add(parts[3])
                 mapped = True
         pkg = package_for_path(path, path_to_name)
         if pkg:
             seeds.add(pkg)
             mapped = True
-        for prefix, mapped_suites in MODULE_PREFIX_SUITES:
-            if path.startswith(prefix):
-                suites.update(item for item in mapped_suites if item in registry)
-                mapped = True
-        if path.startswith("agent/") and not mapped:
-            return {"mode": "full", "reason": "unmapped", "suites": "", "integration": "1"}
-        if mapped:
-            saw_code = True
-        elif not is_doc_path(path):
+        if not mapped:
             return {"mode": "full", "reason": "unmapped", "suites": "", "integration": "1"}
 
     impacted = expand_consumers(seeds, rev)
@@ -260,17 +175,11 @@ def select(root: Path, base: str) -> dict[str, str]:
         info = packages.get(name)
         if not info:
             continue
-        suites.update(suites_for_package(name, info, registry))
         if info["path"].startswith(("agent/skills/agent-install", "agent/skills/kb-install")):
             integration = True
 
-    if saw_doc and not saw_code:
-        suites.update(item for item in DOC_GATES if item in registry)
-        integration = False
-    elif saw_doc:
-        suites.update(item for item in DOC_GATES if item in registry)
-
-    suites.discard("evaluation-routing")
+    if saw_doc:
+        suites.update(DOC_GATES)
     if not suites:
         return {"mode": "full", "reason": "unmapped", "suites": "", "integration": "1"}
     return {
@@ -285,8 +194,9 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--root", type=Path, required=True)
     parser.add_argument("--base", default="HEAD")
+    parser.add_argument("--repository", nargs="*", default=[])
     args = parser.parse_args()
-    result = select(args.root.resolve(), args.base)
+    result = select(args.root.resolve(), args.base, args.repository)
     for key in ("mode", "reason", "suites", "integration"):
         print(f"{key}={result[key]}")
     return 0
