@@ -1,64 +1,42 @@
-"""Resolve aggregate selections against the registry and package declarations."""
+"""Plan repository checks and declared package suites exactly once."""
 import sys
 from pathlib import Path
 
 from discovery import discover
 
 
-def select(root, mode, names, entries):
-    registry = {}
-    targets = {}
-    for entry in entries:
-        name, runner, profile = entry.split("|")
-        registry[name] = profile
-        kind, _, path = runner.partition(":")
-        target = root / (path or runner)
-        if kind == "unittest":
-            target /= "tests"
-        elif kind == "cases":
-            target /= "tests/cases"
-        targets[target.resolve()] = name
-
+def select(root, mode, names, repository):
     packages = discover(root)
+    reserved = set(repository) | {"integration", "evaluation-routing"}
     aliases = {}
-    selected = dict.fromkeys(names)
     for key, suite in packages.items():
         if any(c.isspace() for c in key):
             raise ValueError(f"invalid identity {key!r}")
-        alias = targets.get(Path(suite["path"]))
-        declared = "suites.yaml[" in suite["source"]
-        if alias and (declared or mode == "suite"):
-            aliases[alias] = key
-        if mode == "affected" and registry.get(alias) == "explicit":
-            selected.pop(key, None)
-        if mode not in ("quick", "full") or not declared:
-            continue
-        tags = suite.get("tags", [])
-        if alias:
-            selected.pop(alias, None)
-        if "explicit" in tags or registry.get(alias) == "explicit":
-            continue
-        if mode == "full" or "quick" in tags or registry.get(alias) == "quick":
-            selected[key] = None
+        aliases.setdefault(suite["id"], []).append(key)
 
-    emitted = set()
-    for name in selected:
-        key = aliases.get(name, name)
-        if key not in packages and name not in registry and ":" not in name:
-            matches = [k for k, s in packages.items() if s["id"] == name]
-            if len(matches) > 1:
+    if mode in ("quick", "full"):
+        for key, suite in packages.items():
+            tags = suite.get("tags", [])
+            if "suites.yaml[" not in suite["source"] or "explicit" in tags:
+                continue
+            if mode == "full" or "quick" in tags:
+                names.append(key)
+
+    for name in dict.fromkeys(names):
+        key = name
+        if name not in reserved and name in aliases:
+            matches = aliases[name]
+            if len(matches) != 1:
                 raise ValueError(f"{name}: candidates {matches}")
-            if matches:
-                key = matches[0]
+            key = matches[0]
         if ":" in key and key not in packages:
             raise ValueError(f"unknown suite {key}")
-        if mode == "affected":
-            if key in emitted or registry.get(name) == "explicit":
-                continue
-            if "explicit" in packages.get(key, {}).get("tags", []):
-                continue
-            emitted.add(key)
-        yield name, key
+        label = name
+        if mode != "suite" and key in packages:
+            short = packages[key]["id"]
+            if len(aliases[short]) == 1 and short not in reserved:
+                label = short
+        yield label, key
 
 
 if __name__ == "__main__":
