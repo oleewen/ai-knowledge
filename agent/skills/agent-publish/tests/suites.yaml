@@ -1,0 +1,5 @@
+suites:
+  - id: agent-publish
+    runner: unittest
+    path: .
+    tags: [full]

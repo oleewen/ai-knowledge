@@ -1,0 +1,13 @@
+suites:
+  - id: sdx-architecture-asd
+    runner: bash
+    path: test_validate_asd.sh
+    tags: [full]
+  - id: sdx-function-spec-validate
+    runner: bash
+    path: test_validate_function.sh
+    tags: [full]
+  - id: sdx-architecture-python
+    runner: unittest
+    path: .
+    tags: [explicit]

@@ -1,0 +1,5 @@
+suites:
+  - id: kn-index
+    runner: unittest
+    path: .
+    tags: [full]

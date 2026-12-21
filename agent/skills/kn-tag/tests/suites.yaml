@@ -1,0 +1,5 @@
+suites:
+  - id: kn-tag
+    runner: unittest
+    path: .
+    tags: [full]

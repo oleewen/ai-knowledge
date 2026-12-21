@@ -1,0 +1,5 @@
+suites:
+  - id: doc-review
+    runner: unittest
+    path: .
+    tags: [full]
