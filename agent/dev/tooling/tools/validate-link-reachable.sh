@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # validate-link-reachable.sh — 校验 agent 下 Markdown 链接：agent 内互链须存在；跨出 agent 须落在
 # 仓库路径或文档路径下（且非 .git），落实 link-reachability §1.1 强校验。
-# 在目标仓库根执行：bash "${DOC_DIR}/${AGENT_DIR}/scripts/tools/validate-link-reachable.sh"
+# 在仓库根执行 bash agent/dev/tooling/tools/validate-link-reachable.sh
 # 文档路径来自 .docsconfig 与工作区文件（见 lib/docsconfig.sh；不向子进程 export，仅前缀传参）。
 # 只检查可点链接；测试夹具由所属测试校验，输出模板按最终文件位置解析。
 
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 _source_lib() {
   local name="$1" d="$SCRIPT_DIR"
@@ -31,7 +31,7 @@ _source_lib() {
 _discover_agent_tree() {
   local d="$SCRIPT_DIR"
   while [[ "$d" != "/" ]]; do
-    if [[ -d "$d/scripts/tools" && -d "$d/scripts/lib" ]]; then
+    if [[ -d "$d/modules/core/foundation/scripts/lib" || ( -d "$d/scripts/tools" && -d "$d/scripts/lib" ) ]]; then
       printf '%s\n' "$d"
       return 0
     fi
@@ -62,7 +62,7 @@ readonly EXIT_FAIL=1
 
 require_agent_dir() {
   [[ -d "$AGENT_TREE" ]] || {
-    echo "[ERROR] 未找到 ${AGENT_TREE}（仓库路径=$repo_abs）" >&2
+    echo "[ERROR] 未找到 ${AGENT_TREE}（仓库路径=${repo_abs}）" >&2
     exit "$EXIT_FAIL"
   }
 }

@@ -5,7 +5,7 @@
 
 **最后更新**: 2026-12-15
 
-本文是架构审计契约。实现位于 `dev/tooling/architecture.py`。正反夹具位于 `dev/integration/test_architecture.py`。路径均相对 `agent/`，审计时相对传入的 `root`。
+本文是架构审计契约。独立入口为 `dev/architecture/run.sh`，旧 `dev/tooling/architecture.py` 仅保留标准规则兼容接口。正反夹具位于 `dev/integration/test_architecture.py`。路径均相对 `agent/`，审计时相对传入的 `root`。
 
 ## 发现约定
 
