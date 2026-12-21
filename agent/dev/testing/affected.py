@@ -3,16 +3,11 @@
 from __future__ import annotations
 
 import argparse
-import os
+from discovery import discover, read_yaml
 import re
 import subprocess
 import sys
 from pathlib import Path
-
-try:
-    import yaml
-except ImportError:  # pragma: no cover
-    yaml = None
 
 DOC_GATES = ("forbidden-file-refs", "link-reachable", "knowledge-validation")
 CROSS_CUTTING_PREFIXES = (
@@ -92,13 +87,14 @@ def changed_files(root: Path, base: str) -> list[str] | None:
     if probe.returncode != 0 or probe.stdout.strip() != "true":
         return None
     names: set[str] = set()
-    diff = git(root, "diff", "--name-only", base)
+    diff = git(root, "diff", "--name-only", "-z", "--no-renames", base, "--")
     if diff.returncode != 0:
         return None
-    names.update(line.strip() for line in diff.stdout.splitlines() if line.strip())
-    extra = git(root, "ls-files", "--others", "--exclude-standard")
-    if extra.returncode == 0:
-        names.update(line.strip() for line in extra.stdout.splitlines() if line.strip())
+    names.update(filter(None, diff.stdout.split("\0")))
+    extra = git(root, "ls-files", "--others", "--exclude-standard", "-z")
+    if extra.returncode:
+        return None
+    names.update(filter(None, extra.stdout.split("\0")))
     return sorted(names)
 
 
@@ -114,23 +110,26 @@ def load_packages(root: Path) -> tuple[dict[str, dict], dict[str, str]]:
     packages: dict[str, dict] = {}
     path_to_name: dict[str, str] = {}
     agent = root / "agent"
-    if yaml is None or not agent.is_dir():
-        return packages, path_to_name
-    for manifest in agent.rglob("manifest.yaml"):
-        if any(part in {"tests", "evals", "dev"} for part in manifest.parts):
+    for manifest in sorted(agent.rglob("manifest.yaml")):
+        parts = manifest.relative_to(agent).parts
+        if parts[0] not in ("modules", "skills") or {"tests", "evals"} & set(parts):
             continue
-        data = yaml.safe_load(manifest.read_text(encoding="utf-8")) or {}
-        if not isinstance(data, dict) or not data.get("name"):
-            continue
-        name = str(data["name"])
+        data = read_yaml(manifest)
+        if not isinstance(data, dict) or data.get("kind") != parts[0][:-1]:
+            raise ValueError(f"{manifest}: invalid package kind")
+        name = data.get("name")
+        deps = data.get("dependencies", {})
+        if not isinstance(name, str) or not name.strip() or name in packages:
+            raise ValueError(f"{manifest}: invalid or duplicate name {name!r}")
+        if not isinstance(deps, dict) or not all(isinstance(k, str) for k in deps):
+            raise ValueError(f"{manifest}: invalid dependencies")
         rel = manifest.parent.relative_to(root).as_posix()
-        deps = data.get("dependencies") or {}
-        packages[name] = {
-            "kind": data.get("kind"),
-            "path": rel,
-            "deps": list(deps) if isinstance(deps, dict) else [],
-        }
+        packages[name] = dict(kind=data["kind"], path=rel, deps=list(deps))
         path_to_name[rel] = name
+    for info in packages.values():
+        missing = set(info["deps"]) - packages.keys()
+        if missing:
+            raise ValueError(f"{info['path']}/manifest.yaml: missing dependencies {sorted(missing)}")
     return packages, path_to_name
 
 
@@ -201,16 +200,16 @@ def needs_integration(path: str) -> bool:
 
 
 def select(root: Path, base: str) -> dict[str, str]:
+    packages, path_to_name = load_packages(root)
     files = changed_files(root, base)
     if files is None:
-        return {"mode": "quick", "reason": "not-git", "suites": "", "integration": "1"}
+        return {"mode": "full", "reason": "not-git", "suites": "", "integration": "1"}
     if not files:
-        return {"mode": "quick", "reason": "clean", "suites": "", "integration": "1"}
+        return {"mode": "full", "reason": "clean", "suites": "", "integration": "1"}
     if any(is_cross_cutting(path) for path in files):
-        return {"mode": "quick", "reason": "cross-cutting", "suites": "", "integration": "1"}
+        return {"mode": "full", "reason": "cross-cutting", "suites": "", "integration": "1"}
 
     registry = load_registry(root)
-    packages, path_to_name = load_packages(root)
     rev = reverse_deps(packages)
     suites: set[str] = set()
     seeds: set[str] = set()
@@ -244,13 +243,20 @@ def select(root: Path, base: str) -> dict[str, str]:
                 suites.update(item for item in mapped_suites if item in registry)
                 mapped = True
         if path.startswith("agent/") and not mapped:
-            return {"mode": "quick", "reason": "unmapped", "suites": "", "integration": "1"}
+            return {"mode": "full", "reason": "unmapped", "suites": "", "integration": "1"}
         if mapped:
             saw_code = True
         elif not is_doc_path(path):
-            return {"mode": "quick", "reason": "unmapped", "suites": "", "integration": "1"}
+            return {"mode": "full", "reason": "unmapped", "suites": "", "integration": "1"}
 
-    for name in expand_consumers(seeds, rev):
+    impacted = expand_consumers(seeds, rev)
+    for identity, suite in discover(root).items():
+        kind, name, _ = identity.split(":", 2)
+        if (name in impacted and packages[name]["kind"] == kind
+                and "suites.yaml[" in suite["source"] and "explicit" not in suite.get("tags", [])):
+            suites.add(identity)
+
+    for name in impacted:
         info = packages.get(name)
         if not info:
             continue
@@ -266,7 +272,7 @@ def select(root: Path, base: str) -> dict[str, str]:
 
     suites.discard("evaluation-routing")
     if not suites:
-        return {"mode": "quick", "reason": "unmapped", "suites": "", "integration": "1"}
+        return {"mode": "full", "reason": "unmapped", "suites": "", "integration": "1"}
     return {
         "mode": "affected",
         "reason": "mapped",
