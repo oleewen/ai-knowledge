@@ -35,7 +35,7 @@ usage() {
   cat <<EOF
 用法: bash agent/dev/testing/run.sh [--affected|--quick|--full] [--suite NAME] [--jobs N] [--fail-fast] [--no-integration] [--results-dir DIR] [--affected-base REF]
 
-  无参数           按 Git 变更选择 Affected；干净树或无法映射时回退 --quick
+  无参数           按 Git 变更选择 Affected；干净树或无法映射时回退 --full
   --affected       显式 Affected
   --quick          ${QUICK_SUITES[*]}
   --full           ${FULL_SUITES[*]}
@@ -290,12 +290,11 @@ main() {
     if [[ "$MODE" == affected ]]; then
       AFFECTED_SUITES=''
       if [[ ! -f "$ROOT/agent/dev/testing/affected.py" ]] || ! read_affected; then
-        MODE='quick'
-        AFFECTED_REASON='selector-missing'
+        test_fail "Affected 影响分析失败"
       fi
-      if [[ "$MODE" == quick ]]; then
-        printf 'Affected 回退 --quick（%s）\n' "${AFFECTED_REASON:-unknown}"
-        suites=("${QUICK_SUITES[@]}")
+      if [[ "$MODE" == full ]]; then
+        printf 'Affected 回退 --full（%s）\n' "${AFFECTED_REASON:-unknown}"
+        suites=("${FULL_SUITES[@]}")
       else
         printf 'Affected 套件: %s\n' "$AFFECTED_SUITES"
         # shellcheck disable=SC2206

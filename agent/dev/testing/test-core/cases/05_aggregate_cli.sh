@@ -74,10 +74,12 @@ grep -F -- '--affected' "$fixture/help" >/dev/null || fail '帮助未列出 --af
 grep -F -- '--jobs' "$fixture/help" >/dev/null || fail '帮助未列出 --jobs'
 grep -F -- '--fail-fast' "$fixture/help" >/dev/null || fail '帮助未列出 --fail-fast'
 
-# 非 Git 夹具无法计算 Affected，无参数应回退 quick；jobs=1 时保持原顺序。
+skill_suites=(kb-install kb-upgrade kn-index sdx-analysis sdx-feature sdx-prd sdx-architecture sdx-function-spec sdx-design sdx-test sdx-solution sdx-domain-division sdx-decision sdx-review sdx-architecture-asd sdx-function-spec-validate sdx-design-validate sdx-test-validate sdx-analysis-validate sdx-solution-validate sdx-feature-validate sdx-prd-validate sdx-domains-validate kn-archive kn-build kn-distill doc-merge doc-revise doc-simplify kn-tag agent-upgrade agent-repair agent-remove agent-publish kb-reset kn-extract kn-review doc-review)
+expected_full="${expected_quick}"$'\n'"$(printf '%s\n' "${skill_suites[@]}")"
+# 非 Git 夹具无法计算 Affected，无参数应回退 full；jobs=1 时保持原顺序。
 "$BASH" "$aggregate" --jobs 1 --no-integration >"$fixture/output"
-[[ "$(cat "$SUITE_TRACE")" == "$expected_quick" ]] || fail '默认入口回退 quick 后套件集合或顺序改变'
-assert_contains '回退' "$fixture/output"
+[[ "$(cat "$SUITE_TRACE")" == "$expected_full" ]] || fail '默认入口回退 full 后套件集合或顺序改变'
+assert_contains '回退 --full（not-git）' "$fixture/output"
 : >"$SUITE_TRACE"
 "$BASH" "$aggregate" --quick --jobs 1 --no-integration >"$fixture/output"
 [[ "$(cat "$SUITE_TRACE")" == "$expected_quick" ]] || fail 'quick 套件集合或顺序改变'
@@ -85,8 +87,6 @@ assert_contains '回退' "$fixture/output"
 "$BASH" "$aggregate" --full --jobs 1 --no-integration --results-dir "$fixture/skipped" >"$fixture/output"
 assert_contains '未执行' "$fixture/output"
 assert_contains '"identity": "integration", "status": "NOT_RUN"' "$fixture/skipped/report.json"
-skill_suites=(kb-install kb-upgrade kn-index sdx-analysis sdx-feature sdx-prd sdx-architecture sdx-function-spec sdx-design sdx-test sdx-solution sdx-domain-division sdx-decision sdx-review sdx-architecture-asd sdx-function-spec-validate sdx-design-validate sdx-test-validate sdx-analysis-validate sdx-solution-validate sdx-feature-validate sdx-prd-validate sdx-domains-validate kn-archive kn-build kn-distill doc-merge doc-revise doc-simplify kn-tag agent-upgrade agent-repair agent-remove agent-publish kb-reset kn-extract kn-review doc-review)
-expected_full="${expected_quick}"$'\n'"$(printf '%s\n' "${skill_suites[@]}")"
 [[ "$(cat "$SUITE_TRACE")" == "$expected_full" ]] || fail 'full 套件集合或顺序改变'
 
 for selection in test-core agent/dev/testing/test-core/run.sh; do
@@ -176,3 +176,41 @@ pid=$!
 echo "$pid" >"$SUITE_TRACE.pid"
 if wait "$pid"; then fail '中断未传播'; fi
 assert_contains '"complete": false' "$fixture/interrupted/report.json"
+
+# 通过聚合入口观察菱形依赖，两个分支共享同一消费者。
+for name in base left right; do
+  dir="$fixture/agent/modules/$name"
+  mkdir -p "$dir/tests"
+  printf 'kind: module\nname: %s\n' "$name" >"$dir/manifest.yaml"
+  if [[ $name != base ]]; then echo 'dependencies: {base: "*"}' >>"$dir/manifest.yaml"; fi
+  echo 'suites: [{id: check, runner: bash, path: check.sh}]' >"$dir/tests/suites.yaml"
+  echo "echo $name >>\"\$SUITE_TRACE\"" >"$dir/tests/check.sh"
+done
+echo 'dependencies: {left: "*", right: "*"}' >>"$pkg/manifest.yaml"
+echo 'echo manual >>"$SUITE_TRACE"' >"$pkg/tests/manual.sh"
+# 同一入口兼有旧短名和声明身份，只能运行一次。
+awk '{print} /^SUITE_REGISTRY=\(/ {print "  \047demo|agent/skills/demo/tests/smoke.sh|full\047"}' "$registry" >"$fixture/aliases"
+cp "$fixture/aliases" "$registry"
+git -C "$fixture" init -q
+printf '/*\n!/agent/\n' >"$fixture/.gitignore"
+git -C "$fixture" add agent
+git -C "$fixture" -c user.name=test -c user.email=test@example.com commit -qm seed
+echo change >"$fixture/agent/modules/base/input"
+: >"$SUITE_TRACE"
+"$BASH" "$aggregate" --affected --jobs 1 --no-integration >"$fixture/out"
+[[ "$(sort "$SUITE_TRACE")" == $'base\nleft\nright\nslow\nsmoke' ]] || fail '反向闭包漏测、重复或误选'
+
+echo unknown >"$fixture/agent/unmapped.py"
+: >"$SUITE_TRACE"
+"$BASH" "$aggregate" --affected --jobs 1 --no-integration >"$fixture/out"
+assert_contains '回退 --full（unmapped）' "$fixture/out"
+want="$(printf '%s\n' "$expected_full" base left right smoke slow | sort)"
+[[ "$(sort "$SUITE_TRACE")" == "$want" ]] || fail '未知范围未运行完整常规集合'
+
+printf 'kind: module\nname: base\ndependencies: [bad]\n' >"$fixture/agent/modules/base/manifest.yaml"
+: >"$SUITE_TRACE"
+if "$BASH" "$aggregate" --affected --no-integration >"$fixture/out" 2>&1; then
+  fail '无效依赖未阻断聚合'
+fi
+assert_contains 'base/manifest.yaml' "$fixture/out"
+[[ ! -s "$SUITE_TRACE" ]] || fail '解析失败后仍运行套件'
