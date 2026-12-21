@@ -82,6 +82,17 @@ class DomainRelationValidationTests(ValidationCase):
         self.assertEqual(failures, [], failures)
         self.assertTrue(any("settles_to" in str(c["evidence"]) for c in data["checks"]))
 
+    def test_domain_relation_missing_reverse_fails(self):
+        self.put("ontology/schema.json", json.dumps(self._domain_schema(), ensure_ascii=False))
+        self._write_entity("ENT-CB", "ChargeBill", "- settles_to: ENT-ST\n")
+        self._write_entity("ENT-ST", "Settlement", "")
+        data = self._run()
+        reverse_fails = [c for c in data["checks"]
+                         if c["domain"] == "relations" and c["rule"] == "relations.reverse"
+                         and c["status"] == "FAIL"]
+        self.assertEqual(len(reverse_fails), 1, data["checks"])
+        self.assertIn("ENT-ST.settled_by", reverse_fails[0]["evidence"])
+
     def test_domain_relation_rejects_wrong_endpoint(self):
         self.put("ontology/schema.json", json.dumps(self._domain_schema(), ensure_ascii=False))
         self._write_entity("ENT-CB", "ChargeBill", "- settles_to: ENT-CB2\n")
