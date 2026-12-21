@@ -145,6 +145,7 @@ class Cutover05Tests(unittest.TestCase):
             tools.mkdir(parents=True)
             scripts.mkdir(parents=True)
             shutil.copy2(SHELL, tools / "validate-ontology.sh")
+            shutil.copy2(AGENT / "modules/knowledge/ontology/cli/scripts/validate-ontology.sh", scripts)
             (scripts / "generate.py").write_text(
                 "#!/usr/bin/env python3\nfrom pathlib import Path\n"
                 "Path(__file__).with_name('generated.marker').write_text('wrote\\n', encoding='utf-8')\n",
