@@ -149,11 +149,11 @@ assert (batch / log).is_file() and log in (batch / "results.tsv").read_text()
 PY
 done
 
-printf 'echo "Authorization: Bearer private-example-static"\necho "$DEMO_TOKEN"\nexit 7\n' >"$pkg/tests/manual.sh"
+printf 'echo "Authorization: Bearer private-example-static"\necho "Cookie: session=private-cookie"\necho "Set-Cookie: session=private-set-cookie; Path=/; HttpOnly"\necho "$DEMO_TOKEN"\nexit 7\n' >"$pkg/tests/manual.sh"
 if DEMO_TOKEN=private-example-env "$BASH" "$aggregate" --suite manual --results-dir "$fixture/bad" >"$fixture/error"; then
   fail '未传播失败'
 fi
-grep -F 'private-example' "$fixture/error" "$fixture/bad/"* && fail '泄漏凭据'
+grep -F -e 'private-example' -e 'private-cookie' -e 'private-set-cookie' "$fixture/error" "$fixture/bad/"* && fail '泄漏凭据'
 assert_contains $'manual\t7\t' "$fixture/bad/results.tsv"
 
 echo 'kill -TERM "$(cat "$SUITE_TRACE.pid")"' >"$pkg/tests/manual.sh"
@@ -164,16 +164,24 @@ if wait "$pid"; then fail '中断未传播'; fi
 assert_contains '"complete": false' "$fixture/interrupted/report.json"
 
 # 通过聚合入口观察菱形依赖，两个分支共享同一消费者。
-for name in base left right; do
+for name in base left right inferred; do
   dir="$fixture/agent/modules/$name"
   mkdir -p "$dir/tests"
   printf 'kind: module\nname: %s\n' "$name" >"$dir/manifest.yaml"
   if [[ $name != base ]]; then echo 'dependencies: {base: "*"}' >>"$dir/manifest.yaml"; fi
+  if [[ $name == inferred ]]; then
+    echo 'echo inferred >>"$SUITE_TRACE"' >"$dir/tests/test_auto.sh"
+    continue
+  fi
   echo 'suites: [{id: check, runner: bash, path: check.sh}]' >"$dir/tests/suites.yaml"
   echo "echo $name >>\"\$SUITE_TRACE\"" >"$dir/tests/check.sh"
 done
 echo 'dependencies: {left: "*", right: "*"}' >>"$pkg/manifest.yaml"
 echo 'echo manual >>"$SUITE_TRACE"' >"$pkg/tests/manual.sh"
+: >"$SUITE_TRACE"
+"$BASH" "$aggregate" --full --jobs 1 --no-integration >"$fixture/out"
+want="$(printf '%s\n' "$expected_full" base inferred left right smoke slow | sort)"
+[[ "$(sort "$SUITE_TRACE")" == "$want" ]] || fail 'Full 漏掉推断套件、重复或误选显式套件'
 # 菱形依赖经两条路径到达同一消费者，只能运行一次。
 git -C "$fixture" init -q
 printf '/*\n!/agent/\n' >"$fixture/.gitignore"
@@ -182,13 +190,13 @@ git -C "$fixture" -c user.name=test -c user.email=test@example.com commit -qm se
 echo change >"$fixture/agent/modules/base/input"
 : >"$SUITE_TRACE"
 "$BASH" "$aggregate" --affected --jobs 1 --no-integration >"$fixture/out"
-[[ "$(sort "$SUITE_TRACE")" == $'base\nleft\nright\nslow\nsmoke' ]] || fail '反向闭包漏测、重复或误选'
+[[ "$(sort "$SUITE_TRACE")" == $'base\ninferred\nleft\nright\nslow\nsmoke' ]] || fail '反向闭包漏测、重复或误选'
 
 echo unknown >"$fixture/agent/unmapped.py"
 : >"$SUITE_TRACE"
 "$BASH" "$aggregate" --affected --jobs 1 --no-integration >"$fixture/out"
 assert_contains '回退 --full（unmapped）' "$fixture/out"
-want="$(printf '%s\n' "$expected_full" base left right smoke slow | sort)"
+want="$(printf '%s\n' "$expected_full" base inferred left right smoke slow | sort)"
 [[ "$(sort "$SUITE_TRACE")" == "$want" ]] || fail '未知范围未运行完整常规集合'
 
 printf 'kind: module\nname: base\ndependencies: [bad]\n' >"$fixture/agent/modules/base/manifest.yaml"

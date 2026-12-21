@@ -17,12 +17,14 @@ def select(root, mode, names, repository):
     if mode in ("quick", "full"):
         for key, suite in packages.items():
             tags = suite.get("tags", [])
-            if "suites.yaml[" not in suite["source"] or "explicit" in tags:
+            if "explicit" in tags:
                 continue
-            if mode == "full" or "quick" in tags:
+            inferred = "suites.yaml[" not in suite["source"]
+            if mode == "full" or ("quick" in tags and not inferred):
                 names.append(key)
 
-    for name in dict.fromkeys(names):
+    seen = set()
+    for name in names:
         key = name
         if name not in reserved and name in aliases:
             matches = aliases[name]
@@ -31,6 +33,9 @@ def select(root, mode, names, repository):
             key = matches[0]
         if ":" in key and key not in packages:
             raise ValueError(f"unknown suite {key}")
+        if key in seen:
+            continue
+        seen.add(key)
         label = name
         if mode != "suite" and key in packages:
             short = packages[key]["id"]

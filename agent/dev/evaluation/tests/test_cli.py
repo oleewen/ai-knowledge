@@ -75,6 +75,47 @@ esac
             self.assertEqual(row['status'], 'passed')
             self.assertTrue((root / row['artifact'] / 'scorer-output.txt').is_file())
 
+    def test_report_identity_is_stable_when_earlier_skill_is_discovered(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            adapter = Path(tmp) / 'adapter'
+            adapter.write_text("""#!/bin/sh
+echo '1 agent-install'
+echo '2 stop'
+echo '3 clarify'
+echo '4 stop'
+""")
+            adapter.chmod(0o700)
+
+            def write_skill(name, version):
+                skill = Path(tmp) / 'agent/skills' / name
+                (skill / 'evals').mkdir(parents=True)
+                (skill / 'SKILL.md').touch()
+                (skill / 'manifest.yaml').write_text(f"""schema_version: 1
+kind: skill
+name: {name}
+version: "{version}"
+dependencies: {{}}
+distribution:
+  include: [SKILL.md]
+  dev: [evals]
+exports:
+  skill: SKILL.md
+""")
+                samples = [dict(kind=k, prompt='request', expect=v) for k, v in
+                           zip(['nameless', 'adjacent', 'ambiguous', 'revoke'],
+                               [name, 'stop', 'clarify', 'stop'])]
+                (skill / 'evals/routing.json').write_text(json.dumps(dict(samples=samples)))
+
+            write_skill('aaa-skill', '2026.12.21.9')
+            write_skill('agent-install', '2026.12.20.7')
+            result = run('--release', '--executor', adapter, '--repo', tmp)
+            report = json.loads(result.stdout)
+            self.assertEqual(result.returncode, 1, result.stderr)
+            self.assertEqual(report['identity'], ['skill', 'agent-install'])
+            self.assertEqual(report['version'], '2026.12.20.7')
+
     def test_perfect_simulation_cannot_supply_release_evidence(self):
         import tempfile
         with tempfile.TemporaryDirectory() as tmp:
@@ -89,6 +130,17 @@ echo '4 stop'
             skill = Path(tmp) / 'agent/skills/agent-install'
             (skill / 'evals').mkdir(parents=True)
             (skill / 'SKILL.md').touch()
+            (skill / 'manifest.yaml').write_text("""schema_version: 1
+kind: skill
+name: agent-install
+version: "2026.12.19.1"
+dependencies: {}
+distribution:
+  include: [SKILL.md]
+  dev: [evals]
+exports:
+  skill: SKILL.md
+""")
             samples = [dict(kind=k, prompt='request', expect=v) for k, v in
                        zip(['nameless', 'adjacent', 'ambiguous', 'revoke'],
                            ['agent-install', 'stop', 'clarify', 'stop'])]

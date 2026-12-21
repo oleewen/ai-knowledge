@@ -70,6 +70,17 @@ class Discovery(unittest.TestCase):
         script.write_text("import unittest\nclass Demo(unittest.TestCase):\n def test_ok(self): print('ok')")
         self.assertEqual(self.cli("-B", "--suite", "demo").strip(), "ok")
 
+    def test_inferred_unittest_imports_source_modules(self):
+        tests = self.package("module", "demo")
+        (tests.parent / "__init__.py").write_text("VALUE = 'source-module'\n")
+        (tests / "test_demo.py").write_text(
+            "import unittest\n"
+            "from modules.demo import VALUE\n"
+            "class Demo(unittest.TestCase):\n"
+            " def test_ok(self): print(VALUE)\n"
+        )
+        self.assertEqual(self.cli("-B", "--suite", "demo").strip(), "source-module")
+
     def test_missing_parser(self):
         self.package()
         error = self.cli("-S", ok=False)
