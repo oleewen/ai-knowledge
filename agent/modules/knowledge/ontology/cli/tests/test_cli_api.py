@@ -1,6 +1,7 @@
 """CLI package standalone tests: command surface and parse behavior."""
 from __future__ import annotations
 
+import json
 import sys
 import unittest
 from pathlib import Path
@@ -57,6 +58,59 @@ class CliApiTests(unittest.TestCase):
             self.assertIn("status", report)
             self.assertNotEqual(report.get("probe"), True)
             self.assertEqual(target.read_text(encoding="utf-8"), original)
+
+
+    def test_docs_dir_without_domain_schema_is_not_run(self):
+        """单库 --docs-dir 缺 {DOC_DIR}/ontology/schema.json 时返回 NOT_RUN（退出 2）。"""
+        import contextlib
+        import io
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            docs = Path(tmp) / "docs"
+            (docs / "knowledge" / "business").mkdir(parents=True)
+            (docs / "knowledge" / "business" / "VC-A.md").write_text("# VC\n", encoding="utf-8")
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = cli.main(["validate", "--docs-dir", str(docs), "--json"])
+            payload = json.loads(out.getvalue())
+            self.assertEqual(code, 2)
+            self.assertEqual(payload["status"], "NOT_RUN")
+
+    def test_docs_dir_with_domain_schema_passes_domain_gate(self):
+        """存在 {DOC_DIR}/ontology/schema.json 时不再报 domain schema 缺失。"""
+        import contextlib
+        import hashlib
+        import io
+        import json
+        import tempfile
+
+        meta_path = _AGENT / "modules/knowledge/ontology/model/schemas/schema.json"
+        meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        sha = hashlib.sha256(meta_path.read_bytes()).hexdigest()
+        document = {
+            "version": "2.0.0", "ontology_id": "ai-knowledge/domain/test-repo",
+            "namespace": "urn:ai-knowledge:domain:test-repo:",
+            "extends": {"id": meta["ontology_id"], "version": meta["version"], "sha256": sha},
+            "classes": {
+                "ChargeBill": {"hierarchy": "ENT", "subClassOf": "meta:ENT", "label": "收费单"},
+            },
+            "properties": {"meta": {}, "data": {}, "relations": {}},
+            "relations": {}, "constraints": {}, "cardinality": {}, "profiles": {},
+            "behaviors": {}, "axioms": {}, "build": {},
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            docs = Path(tmp) / "docs"
+            (docs / "knowledge" / "data").mkdir(parents=True)
+            (docs / "ontology").mkdir(parents=True)
+            (docs / "ontology" / "schema.json").write_text(
+                json.dumps(document, ensure_ascii=False), encoding="utf-8")
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                cli.main(["validate", "--docs-dir", str(docs), "--json"])
+            payload = json.loads(out.getvalue())
+            text = json.dumps(payload, ensure_ascii=False)
+            self.assertNotIn("domain schema not found", text)
 
 
 if __name__ == "__main__":
