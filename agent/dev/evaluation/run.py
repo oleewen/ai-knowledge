@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import argparse
+from dataclasses import dataclass
 import json
-from functools import partial
 from execution import batch, invoke, publish
 import sys
 from concurrent.futures import ThreadPoolExecutor
@@ -17,6 +17,28 @@ sys.path.insert(0, str(REPO / "agent"))
 
 from discovery import REQUIRED_ROUTING_KINDS, discover_skills, load_routing, skill_catalog  # noqa: E402
 from modules.core.development.evaluation import evaluate  # noqa: E402
+from modules.core.development.packaging import load  # noqa: E402
+
+
+EVALUATION_SKILL = "agent-install"
+
+
+def evaluation_target(repo: Path) -> tuple[str, str]:
+    manifest = load(Path(repo) / "agent" / "skills" / EVALUATION_SKILL)
+    if manifest["name"] != EVALUATION_SKILL:
+        raise ValueError(f"{EVALUATION_SKILL} manifest declares {manifest['name']}")
+    return EVALUATION_SKILL, manifest["version"]
+
+
+@dataclass(frozen=True)
+class EvaluationContext:
+    repo: Path
+    skills: tuple[str, ...]
+    timeout: int
+    model: str
+    catalog: str
+    root: Path
+    adapter: Path | None
 
 
 def routing_assertions(repo: Path) -> list[dict]:
@@ -117,12 +139,11 @@ def _codex_batch(prompts, skill_names, timeout, model, catalog, *, work, adapter
     return {"status": "completed", "choices": choices, "error": ""}
 
 
-def _behavior_for_skill(repo: Path, skill: str, skills: tuple[str, ...], timeout: int, model: str,
-                        catalog: str, root, adapter) -> tuple[list[dict], str]:
-    samples = {item.get("kind"): item for item in load_routing(repo, skill) if item.get("kind")}
+def _behavior_for_skill(context: EvaluationContext, skill: str) -> tuple[list[dict], str]:
+    samples = {item.get("kind"): item for item in load_routing(context.repo, skill) if item.get("kind")}
     prompts = [(kind, str((samples.get(kind) or {}).get("prompt") or "")) for kind in REQUIRED_ROUTING_KINDS]
-    execute = partial(_codex_batch, work=root / skill, adapter=adapter)
-    result = execute(prompts, skills, timeout, model, catalog)
+    result = _codex_batch(prompts, context.skills, context.timeout, context.model, context.catalog,
+                          work=context.root / skill, adapter=context.adapter)
     rows = []
     for index, kind in enumerate(REQUIRED_ROUTING_KINDS, 1):
         expect = str((samples.get(kind) or {}).get("expect") or "")
@@ -149,23 +170,19 @@ def behavior_assertions(repo: Path, timeout: int, model: str, limit: int | None 
     if root is None:
         import tempfile
         root = Path(tempfile.mkdtemp(prefix="evaluation-"))
-    skills = discover_skills(repo)
-    catalog = skill_catalog(repo)
-    selected = skills[:limit] if limit is not None else skills
+    context = EvaluationContext(repo=repo, skills=discover_skills(repo), timeout=timeout, model=model,
+                                catalog=skill_catalog(repo), root=root, adapter=adapter)
+    selected = context.skills[:limit] if limit is not None else context.skills
     assertions = []
     if jobs > 1:
         with ThreadPoolExecutor(max_workers=jobs) as pool:
-            futures = [pool.submit(_behavior_for_skill, repo, skill, skills, timeout, model, catalog, root, adapter) for skill in selected]
+            futures = [pool.submit(_behavior_for_skill, context, skill) for skill in selected]
             results = [future.result() for future in futures]
     else:
-        results = []
-        for skill in selected:
-            result, status = _behavior_for_skill(repo, skill, skills, timeout, model, catalog, root, adapter)
-
-            results.append((result, status))
+        results = [_behavior_for_skill(context, skill) for skill in selected]
     for (rows, _status) in results:
         assertions.extend(rows)
-    if limit is not None and limit < len(skills):
+    if limit is not None and limit < len(context.skills):
         assertions.append({
             "id": "partial-coverage",
             "status": "not-run",
@@ -196,21 +213,22 @@ def main() -> int:
     if args.scenarios:
         from scenarios import scenarios
         return scenarios(parser, args, root, run_id)
+    skill, release = evaluation_target(args.repo)
     assertions = routing_assertions(args.repo)
     routing = assertions[:-1]
     rows = []
     if args.behavior or args.release or args.executor:
         rows = behavior_assertions(args.repo, args.timeout, args.model, args.limit, args.jobs, root, args.executor)
-    behavior = evaluate("agent-install", "2026.12.19.1", rows)["status"]
+    behavior = evaluate(skill, release, rows)["status"]
     simulation = None
     if args.executor:
         simulation = behavior.upper().replace("-", "_")
         behavior = "not-run"
     assertions = routing + rows + [{"id": "model-behavior", "status": behavior,
                                    "evidence": "routing model coverage"}]
-    report = evaluate("agent-install", "2026.12.19.1", assertions)
+    report = evaluate(skill, release, assertions)
     report.update(run_id=run_id, executor="simulated" if args.executor else "codex",
-                  routing_status=evaluate("agent-install", "2026.12.19.1", routing)["status"].upper().replace("-", "_"),
+                  routing_status=evaluate(skill, release, routing)["status"].upper().replace("-", "_"),
                   simulation_status=simulation, behavior_status=behavior.upper().replace("-", "_"),
                   release_allowed=not args.executor and report["status"] == "pass")
     text = json.dumps(report, ensure_ascii=False, indent=2) + "\n"
