@@ -386,7 +386,7 @@ PY
     else
       "$PYTHON" -B "$ROOT/agent/dev/testing/repository/release.py" "$release" || rc=1
     fi
-    (( rc == 0 )) || printf '缺少真实行为证据或必要检查；发行不放行\n'
+    (( rc == 0 )) || printf 'Full、架构或隔离安装检查未通过；发行不放行\n'
   fi
   print_summary "$FAILED" || rc=1
   rm -rf "$SUITE_LOG_DIR"
