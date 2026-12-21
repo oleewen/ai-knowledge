@@ -17,10 +17,6 @@ agent_foundation_scripts() {
 
 agent_tools_dir() {
   local home="${1:?agent home is required}"
-  if [[ -d "$home/dev/tooling/tools" ]]; then
-    printf '%s\n' "$home/dev/tooling/tools"
-    return 0
-  fi
   if [[ -d "$home/scripts/tools" ]]; then
     printf '%s\n' "$home/scripts/tools"
     return 0
