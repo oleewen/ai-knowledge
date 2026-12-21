@@ -23,7 +23,7 @@ bash agent/dev/tooling/tools/forbidden-ref-outer.sh
 | [architecture.py](architecture.py) | [架构夹具](../integration/test_architecture.py)和[迁移夹具](../integration/test_migration_harness.py)导入 audit_graph | 架构维护者提供[独立审计](../architecture/run.sh)，JSON 报告与 Python 返回值不同，保留旧接口 |
 | [引用扫描器](tools/forbidden_file_refs.py)、知识与本体校验 | 外层检查、安装和兼容测试 | 见[正式导出与回退](public-tools.md) |
 | [联邦写入](tools/federation-write.py)与[链接维护](tools/federation-link/docs-link.sh) | 旧脚本调用方，联邦操作测试仍导入兼容包 | [联邦包](../../modules/knowledge/federation/manifest.yaml)的 write 和 link |
-| [函数标签](tools/function_labels.py) | 旧标签解析调用方 | [架构标签](../../modules/sdx/architecture/labels.py) |
-| [升级兼容](tools/upgrade-compat.py) | 旧升级检查调用方 | [升级包](../../modules/platform/distribution/upgrade/manifest.yaml)的 upgrade_compat |
+| [函数标签](tools/function_labels.py) | [标签兼容测试](../testing/knowledge-validation/test_function_labels.py) | [架构标签](../../modules/sdx/architecture/labels.py) |
+| [升级兼容](tools/upgrade-compat.py) | [质量契约](../../modules/platform/validation/contracts/quality.md) | [升级包](../../modules/platform/distribution/upgrade/manifest.yaml)的 upgrade_compat |
 
 兼容命令可能执行写入，不属于上面的只读检查。各包维护者在 2.0 评审前复核仓内引用和外部调用日志，外部使用情况待确认，暂不移除。

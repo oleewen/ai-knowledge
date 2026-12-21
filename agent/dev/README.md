@@ -6,7 +6,7 @@
 
 | 能力 | 入口 | 用途 |
 | --- | --- | --- |
-| [测试](testing/README.md) | `bash agent/dev/testing/run.sh --quick` | 聚合确定性回归，跨包和隔离安装场景见[集成入口](testing/integration/run.sh) |
+| [测试](testing/README.md) | `bash agent/dev/testing/run.sh --quick` | [自动发现](testing/runner.py)包声明并按仓库策略聚合确定性回归，跨包和隔离安装场景见[集成入口](testing/integration/run.sh) |
 | [评测](evaluation/README.md) | [run.sh](evaluation/run.sh) | 独立采集和评审行为证据 |
 | [架构](architecture/README.md) | `bash agent/dev/architecture/run.sh` | 只读检查依赖与公开边界 |
 | [迁移](migrations/README.md) | [登记表](migrations/registry.yaml) | 按项查阅预览、执行和恢复条件，登记不触发执行 |
