@@ -14,6 +14,7 @@ install_runtime() {
 install_runtime --meta "$meta" >"$home/log"
 [[ -f "$store/modules/sdx/architecture/labels.py" ]] || fail "sh 缺少标签模块"
 [[ ! -e "$store/dev" && ! -e "$store/scripts/tools/validate-guide.sh" ]]
+bash -ec 'source "$1"' bash "$store/scripts/docs-core.sh"
 bash "$store/scripts/tools/validate-knowledge.sh" --help >/dev/null
 mkdir -p "$meta/agent/dev/tooling/tools"
 echo poison >"$meta/agent/dev/tooling/tools/validate-guide.sh"

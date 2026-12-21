@@ -9,4 +9,28 @@ exports:
   bash: bash.sh
   docsconfig: docsconfig.sh
 distribution:
-  include: [manifest.yaml, forbidden_file_refs.py, bash.sh, path.sh, backup.sh, docsconfig.sh, docsconfig-fields.sh, docsconfig-workspace.sh, docsconfig-store.sh, agent-layout.sh]
+  include:
+    - manifest.yaml
+    - forbidden_file_refs.py
+    - agent-layout.sh
+    - agents.sh
+    - backup.sh
+    - bash.sh
+    - docsconfig-fields.sh
+    - docsconfig-store.sh
+    - docsconfig-workspace.sh
+    - docsconfig.sh
+    - file-io.sh
+    - function_labels.sh
+    - git-remote.sh
+    - knowledge-link-paths.sh
+    - knowledge-links-yaml.sh
+    - knowledge-links.sh
+    - log-io.sh
+    - logging.sh
+    - path.sh
+    - resolve.sh
+    - rewrite.sh
+    - runtime-paths.sh
+    - slot-softlink.sh
+    - version.sh

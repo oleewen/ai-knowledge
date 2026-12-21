@@ -1503,6 +1503,10 @@ for package, keys in required.items():
     data = yaml.safe_load(manifest.read_text(encoding="utf-8"))
     exports = data.get("exports") or {}
     include = data.get("distribution", {}).get("include") or []
+    for item in include:
+        resource = root / item
+        if not resource.exists() or root.resolve() not in resource.resolve().parents:
+            sys.exit(f"必需分发资源缺失或越界: {resource}")
     for key in keys.split():
         entry = root / exports.get(key, "")
         if (not entry.is_file() or root.resolve() not in entry.resolve().parents
