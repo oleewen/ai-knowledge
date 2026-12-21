@@ -15,7 +15,7 @@ REPO = HERE.parents[2]
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(REPO / "agent"))
 
-from discovery import REQUIRED_ROUTING_KINDS, discover_skills, load_routing, skill_catalog  # noqa: E402
+from discovery import REQUIRED_ROUTING_KINDS, discover_skills, load_routing, skill_catalog, validate_routing_contract  # noqa: E402
 from modules.core.development.evaluation import evaluate  # noqa: E402
 from modules.core.development.packaging import load  # noqa: E402
 
@@ -199,6 +199,7 @@ def main() -> int:
     parser.add_argument("--repo", type=Path, default=REPO)
     parser.add_argument("--out", type=Path)
     parser.add_argument("--behavior", action="store_true")
+    parser.add_argument("--routing-contract", action="store_true", help="仅校验全量路由样本契约")
     parser.add_argument("--timeout", type=int, default=None)
     parser.add_argument("--model", default="gpt-5.6-luna")
     parser.add_argument("--limit", type=int)
@@ -213,6 +214,13 @@ def main() -> int:
     if args.timeout is None:
         args.timeout = 600 if args.scenarios else 90
     root, run_id = batch(parser, args)
+    if args.routing_contract:
+        errors = validate_routing_contract(args.repo)
+        for error in errors:
+            print(f"FAIL {error}")
+        if not errors:
+            print("PASS routing contract")
+        return 1 if errors else 0
     if args.scenarios:
         from scenarios import scenarios
         return scenarios(parser, args, root, run_id)
