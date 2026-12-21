@@ -9,7 +9,7 @@ bash agent/dev/architecture/run.sh
 
 [导航检查](tools/validate-guide.sh)将警告也视为失败。[独立架构审计](../architecture/run.sh)默认报告全部违规，按[基线说明](../architecture/README.md)区分存量与新增。无新增返回 0，新增返回 1，参数或基线错误返回 2。
 
-以下两项还要求仓库路径与 .docsconfig 匹配。在另名工作树中可用同名隔离副本检查，无需改动原配置。
+以下两项还要求工作区配置中的 WORK_SPACE 与 .docsconfig 的 REPO_DIR 拼接后指向当前仓库。另名工作树可在临时 HOME 下配置 .agents/configs，将 WORK_SPACE 指向同名隔离副本的父目录。
 
 ```bash
 bash agent/dev/tooling/tools/validate-link-reachable.sh
