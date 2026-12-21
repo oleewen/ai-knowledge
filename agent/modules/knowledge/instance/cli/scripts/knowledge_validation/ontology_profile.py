@@ -14,22 +14,20 @@ from . import frontmatter
 def _discover_agent_root(start: Path | None = None) -> Path:
     cur = (start or Path(__file__)).resolve().parent
     markers = (
-        "dev/migrations/ontology-v1/fixtures/schema.json",
         "modules/knowledge/ontology/model/schemas/schema.json",
-        "modules/knowledge/federation/src/operations.py",
+        "modules/knowledge/federation/operations/__init__.py",
     )
     for path in (cur, *cur.parents):
         if any((path / marker).is_file() for marker in markers):
             return path
         if (path / "scripts").is_dir() and (
-            (path / "modules").is_dir() or (path / "dev").is_dir() or (path / "skills").is_dir()
+            (path / "modules").is_dir() or (path / "skills").is_dir()
         ):
             return path
     raise RuntimeError(f"cannot locate agent root from {cur}")
 
 AGENT_ROOT = _discover_agent_root()
 SCHEMA_PATH = AGENT_ROOT / 'modules/knowledge/ontology/model/schemas/schema.json'
-SCHEMA_FALLBACK = AGENT_ROOT / 'dev/migrations/ontology-v1/fixtures/schema.json'
 _TIMESTAMP_RE = re.compile(
     r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$'
 )
@@ -92,8 +90,6 @@ def _scoped_prefixes() -> dict[str, tuple[str, ...]]:
 def _schema() -> dict:
 
     path = SCHEMA_PATH
-    if path.is_file() and path.read_text(encoding='utf-8').strip() == '__LEGACY_V1_ALLOWED__':
-        path = SCHEMA_FALLBACK
     try:
         data = json.loads(path.read_text(encoding='utf-8'))
     except (OSError, UnicodeError, json.JSONDecodeError) as exc:
