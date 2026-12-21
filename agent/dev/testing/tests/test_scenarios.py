@@ -30,3 +30,43 @@ class ScenarioTests(unittest.TestCase):
                      "upgrade", "authoring", "install", "consumers", "validation", "publish"):
             legacy.difference_update(listing("--suite", role))
         self.assertFalse(legacy)
+
+    def test_strict_discovery_is_public_and_default_stays_tolerant(self):
+        from pathlib import Path
+        import subprocess
+        import sys
+        import tempfile
+        root = Path(__file__).resolve().parents[4]
+        import os
+        discovery = root / "agent/dev/testing/discovery.py"
+        run_sh = root / "agent/dev/testing/run.sh"
+        with tempfile.TemporaryDirectory() as tmp:
+            pkg = Path(tmp) / "agent/skills/odd/tests"
+            pkg.mkdir(parents=True)
+            (pkg.parent / "manifest.yaml").write_text("kind: skill\nname: odd\n")
+            (pkg / "odd.rb").write_text("exit")
+            plain = subprocess.run([sys.executable, "-B", str(discovery), tmp],
+                                   capture_output=True, text=True)
+            self.assertEqual(plain.returncode, 0, plain.stderr)
+            self.assertIn("warning", plain.stderr)
+            strict = subprocess.run([sys.executable, "-B", str(discovery), tmp, "--strict"],
+                                    capture_output=True, text=True)
+            self.assertNotEqual(strict.returncode, 0)
+            self.assertIn(str(pkg), strict.stderr)
+            result = subprocess.run([sys.executable, "-B", str(discovery), tmp,
+                                     "--strict", "--suite", "skill:odd:odd"],
+                                    capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn(str(pkg), result.stderr)
+            env = {**os.environ, "PYTHON": sys.executable, "TEST_PYTHON": sys.executable,
+                   "KNOWLEDGE_PYTHON": sys.executable, "BASH5": "/opt/homebrew/bin/bash"}
+            strict_run = subprocess.run([sys.executable, "-B", str(root / "agent/dev/testing/runner.py"),
+                                         "quick", "", "--strict", "--root", tmp, "--"],
+                                        capture_output=True, text=True, cwd=tmp, env=env)
+            self.assertNotEqual(strict_run.returncode, 0)
+            self.assertIn(str(pkg), strict_run.stderr)
+            plain_run = subprocess.run([sys.executable, "-B", str(root / "agent/dev/testing/runner.py"),
+                                        "quick", "", "--root", tmp, "--"],
+                                       capture_output=True, text=True, cwd=tmp, env=env)
+            self.assertEqual(plain_run.returncode, 0, plain_run.stderr)
+            self.assertIn("warning", plain_run.stderr)

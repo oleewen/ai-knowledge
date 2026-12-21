@@ -1,12 +1,12 @@
 """Plan repository checks and declared package suites exactly once."""
+import argparse
 import sys
 from pathlib import Path
 
 from discovery import discover
 
 
-def select(root, mode, names, repository):
-    packages = discover(root)
+def _select_packages(packages, mode, names, repository):
     reserved = set(repository) | {"integration", "evaluation-routing"}
     aliases = {}
     for key, suite in packages.items():
@@ -45,9 +45,17 @@ def select(root, mode, names, repository):
 
 
 if __name__ == "__main__":
-    root = Path(__file__).resolve().parents[3]
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("mode")
+    parser.add_argument("names")
+    parser.add_argument("--strict", action="store_true")
+    parser.add_argument("repository", nargs="*")
+    parser.add_argument("--root", type=Path)
+    args = parser.parse_args()
+    root = (args.root or Path(__file__).resolve().parents[3]).resolve()
     try:
-        for label, identity in select(root, sys.argv[1], sys.argv[2].split(), sys.argv[3:]):
+        packages = discover(root, args.strict)
+        for label, identity in _select_packages(packages, args.mode, args.names.split(), args.repository):
             print(label, identity)
     except ValueError as error:
         sys.exit(str(error))

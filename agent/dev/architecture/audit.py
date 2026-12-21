@@ -19,6 +19,8 @@ _REF = re.compile(
     r"(?<![A-Za-z0-9_./-])((?:modules|skills|dev|scripts)/(?:[A-Za-z0-9_+-]+(?:\.[A-Za-z0-9_+-]+)*)(?:/(?:[A-Za-z0-9_+-]+(?:\.[A-Za-z0-9_+-]+)*))*)"
 )
 _MAX_BYTES = 1_000_000
+_UNSUPPORTED = ("dynamic_paths", "dotted_imports", "outside_packages",
+                "nested_packages", "dependency_versions", "file_symlinks")
 
 
 @dataclass
@@ -33,6 +35,10 @@ class _Package:
     include: list[str]
     dev: list[str]
     derived: list[dict]
+
+
+def blind_spots():
+    return {"unsupported": list(_UNSUPPORTED), "skipped": {}}
 
 
 def audit_graph(root, *, extra_rules=(), skipped=None) -> list[dict]:
@@ -67,6 +73,9 @@ def _load_packages(root: Path, skipped) -> list[_Package]:
         return packages
     for manifest in sorted(root.rglob("manifest.yaml")):
         manifest_rel = manifest.relative_to(root).as_posix()
+        if manifest.is_symlink():
+            skipped[manifest_rel] = "file_symlink"
+            continue
         if not manifest.is_file():
             skipped[manifest_rel] = "invalid_or_unsupported_manifest"
             continue
@@ -118,11 +127,14 @@ def _references(root: Path, packages: list[_Package], skipped) -> list[tuple[str
     found: list[tuple[str, str, int]] = []
     for index, package in enumerate(packages):
         for path in package.directory.rglob("*"):
-            if not path.is_file() or path.name == "manifest.yaml":
-                continue
             if _inside_other_package(path, package.directory, directories):
                 continue
             relative = path.relative_to(root).as_posix()
+            if path.is_symlink():
+                skipped[relative] = "directory_symlink" if path.is_dir() else "file_symlink"
+                continue
+            if not path.is_file() or path.name == "manifest.yaml":
+                continue
             text = _read_text(path)
             if text is None:
                 skipped[relative] = "unreadable_non_utf8_or_over_1MB"

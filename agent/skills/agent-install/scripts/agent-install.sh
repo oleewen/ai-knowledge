@@ -323,6 +323,8 @@ agent_install_sync_included_tree() {
     while IFS= read -r rel; do
       [[ -n "$rel" ]] && includes+=("$rel")
     done < <("$python" -B - "$src/manifest.yaml" <<'PY'
+import os
+import subprocess
 import sys
 from pathlib import Path
 import yaml
@@ -1483,6 +1485,8 @@ agent_install_check_runtime() {
   for path in "${roots[@]}"; do
     [[ -d "$path/modules/core/foundation" || -d "$path/modules/knowledge" ]] || continue
     "$(agent_install_venv_python)" -B - "$path/modules" <<'PYTHON' || error "正式工具不完整，未激活: $path"
+import os
+import subprocess
 import sys
 from pathlib import Path
 import yaml
@@ -1495,8 +1499,9 @@ required = {
     "sdx/architecture": "labels",
     "platform/distribution/upgrade": "api upgrade_compat docs_upgrade package_switch upgrade_source",
 }
+modules_root = Path(sys.argv[1])
 for package, keys in required.items():
-    root = Path(sys.argv[1]) / package
+    root = modules_root / package
     manifest = root / "manifest.yaml"
     if not manifest.is_file():
         sys.exit(f"缺少必需清单: {manifest}")
@@ -1507,11 +1512,42 @@ for package, keys in required.items():
         resource = root / item
         if not resource.exists() or root.resolve() not in resource.resolve().parents:
             sys.exit(f"必需分发资源缺失或越界: {resource}")
+    checked = set()
     for key in keys.split():
         entry = root / exports.get(key, "")
         if (not entry.is_file() or root.resolve() not in entry.resolve().parents
                 or not any(root / item == entry or root / item in entry.parents for item in include)):
             sys.exit(f"缺少必需导出或未分发: {manifest} {key} -> {entry}")
+        checked.add(entry.resolve())
+    for item in include:
+        resource = root / item
+        if resource.is_file():
+            checked.add(resource.resolve())
+        elif resource.is_dir():
+            checked.update(path.resolve() for path in resource.rglob("*") if path.is_file())
+for manifest in sorted(modules_root.rglob("manifest.yaml")):
+    root = manifest.parent
+    try:
+        data = yaml.safe_load(manifest.read_text(encoding="utf-8")) or {}
+    except (OSError, UnicodeDecodeError, yaml.YAMLError) as exc:
+        sys.exit(f"正式清单解析失败: {manifest}: {exc}")
+    include = (data.get("distribution") or {}).get("include") or []
+    for item in include:
+        resource = root / item
+        if not resource.exists() or root.resolve() not in resource.resolve().parents:
+            sys.exit(f"必需分发资源缺失或越界: {resource}")
+        paths = [resource.resolve()] if resource.is_file() else [
+            path.resolve() for path in resource.rglob("*") if path.is_file()]
+        checked.update(paths)
+for path in sorted(checked):
+    try:
+        if path.suffix == ".py":
+            compile(path.read_bytes(), str(path), "exec")
+        elif path.suffix == ".sh" or path.read_bytes().startswith(b"#!/"):
+            subprocess.run([os.environ.get("BASH5") or "/bin/bash", "-n", str(path)],
+                           check=True, capture_output=True)
+    except (OSError, SyntaxError, UnicodeDecodeError, subprocess.CalledProcessError) as exc:
+        sys.exit(f"正式工具语法或资源检查失败: {path}: {exc}")
 PYTHON
   done
 }

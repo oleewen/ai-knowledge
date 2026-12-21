@@ -3,7 +3,7 @@ import argparse
 import json
 from pathlib import Path
 
-from audit import audit_graph
+from audit import audit_graph, blind_spots
 from rules import REPOSITORY_RULES
 
 
@@ -25,11 +25,11 @@ def main():
             and all(isinstance(value, str) for value in row.values()) for row in baseline
         ):
             parser.error("基线应为 findings 数组")
-    gaps = {
-        "unsupported": ["dynamic_paths", "dotted_imports", "outside_packages",
-                        "nested_packages", "dependency_versions", "directory_symlinks"],
-        "skipped": {},
-    }
+        unique = {(row["rule"], row["source"], row["target"]) for row in baseline}
+        if len(unique) != len(baseline):
+            parser.error("基线存在重复 findings")
+        baseline = [dict(zip(("rule", "source", "target"), key)) for key in sorted(unique)]
+    gaps = blind_spots()
     findings = audit_graph(args.root, extra_rules=REPOSITORY_RULES, skipped=gaps["skipped"])
     existing = [row for row in findings if row in baseline]
     new = [row for row in findings if row not in baseline]

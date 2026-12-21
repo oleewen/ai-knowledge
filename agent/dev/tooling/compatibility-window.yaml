@@ -1,0 +1,10 @@
+schema: 1
+status: pending_user_decision
+# 兼容入口截止版本、责任人、活跃消费者与调用日志核对结果尚待用户核定；
+# 不得据此删除转发入口或推断截止日期。
+cutover_version: null
+owner: null
+consumer_inventory: ../evidence/20/acceptance.json
+call_log_review: null
+decision: DEFER
+notes: 十个兼容入口均保留；2.0 评审为既有暂定目标，未核定截止版本。
