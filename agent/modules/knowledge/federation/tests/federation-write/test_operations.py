@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-TOOLS = Path(__file__).resolve().parents[3] / 'dev/tooling/tools'
+TOOLS = Path(__file__).resolve().parents[5] / 'dev/tooling/tools'
 sys.path.insert(0, str(TOOLS))
 
 

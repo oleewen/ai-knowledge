@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-AGENT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
+AGENT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../../../../../.." && pwd)"
 FOUNDATION_SCRIPTS="$AGENT_ROOT/modules/core/foundation/scripts"
 SCRIPTS_ROOT="$FOUNDATION_SCRIPTS"
 TEST_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/shared-config-reload.XXXXXX")"

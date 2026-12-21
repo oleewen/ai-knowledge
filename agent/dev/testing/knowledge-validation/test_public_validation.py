@@ -7,9 +7,10 @@ import sys
 
 from pathlib import Path
 
-from validation_fixture import BASH, CLI, ROOT, ValidationCase
+from validation_fixture import BASH, ROOT, ValidationCase
 
 AGENT = ROOT / 'agent'
+CLI = AGENT / "dev/tooling/tools/validate-knowledge.sh"
 INSTANCE = 'modules/knowledge/instance/cli/scripts'
 ONTOLOGY = 'modules/knowledge/ontology/cli/scripts'
 

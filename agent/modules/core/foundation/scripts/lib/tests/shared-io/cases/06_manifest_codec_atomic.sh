@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 编码、完整预检与单文件原子替换；所有写入仅临时夹具。
 set -euo pipefail
-AGENT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
+AGENT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../../../../../.." && pwd)"
 SCRIPTS_ROOT="$AGENT_ROOT/modules/core/foundation/scripts"
 source "$AGENT_ROOT/dev/testing/test-core.sh"
 source "$AGENT_ROOT/modules/core/foundation/scripts/docs-core.sh"
