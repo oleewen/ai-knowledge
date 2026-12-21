@@ -52,7 +52,7 @@ jobs:
           "$PYTHON" --version
           perl -v | head -2
           # LF：抽查关键脚本无 CR
-          if rg -l $'\r' agent/dev/testing/run.sh agent/dev/testing/suite-registry.sh agent/modules/core/foundation/scripts/lib/version.sh bootstrap.sh 2>/dev/null; then
+          if rg -l $'\r' agent/dev/testing/run.sh agent/dev/testing/repository/profiles.sh agent/modules/core/foundation/scripts/lib/version.sh bootstrap.sh 2>/dev/null; then
             echo "CRLF found in gated scripts" >&2
             exit 1
           fi
