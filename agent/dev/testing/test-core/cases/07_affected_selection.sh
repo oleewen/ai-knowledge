@@ -27,7 +27,12 @@ printf 'kind: module\nname: knowledge/authoring/production/build\ndependencies:\
 printf 'print(1)\n' >"$repo/agent/skills/kn-build/build.py"
 printf 'print(1)\n' >"$repo/agent/modules/knowledge/ontology/model/terms.py"
 mkdir -p "$repo/agent/dev/testing"
-cp "$AGENT_ROOT/dev/testing/suite-registry.sh" "$repo/agent/dev/testing/suite-registry.sh"
+for skill in kn-build kn-archive; do
+  tests="$repo/agent/skills/$skill/tests"
+  mkdir -p "$tests"
+  echo "suites: [{id: $skill, runner: bash, path: check.sh}]" >"$tests/suites.yaml"
+  echo true >"$tests/check.sh"
+done
 git -C "$repo" add .
 git -C "$repo" commit -qm 'seed'
 
