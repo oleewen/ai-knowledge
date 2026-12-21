@@ -1,35 +1,14 @@
-# skill-cutover · 技能入口切换迁移（默认停用）
+# 技能入口切换演练
 
-> **定位**：仓库级一次性迁移，把旧 26 个技能入口布局切到目标 34 个入口组合。
-> **边界**：默认停用，不在产品正常运行路径启用；仅在匿名夹具上演练，不触碰真实 `$HOME/.agents`。
+迁移维护者在[登记表](../registry.yaml)中保持 disabled。只演练匿名样本，从 26 个旧入口切到 34 个目标入口。每次命令新建临时目录，退出时清理。预览只读取构造好的样本。
 
-## 文件
-
-```text
-skill-cutover/
-├── README.md            # 本说明
-├── migrate.py           # 预览 / 执行 / 核验 / 恢复
-└── fixtures/
-    └── old-layout.json  # 26 旧名到 34 新名的匿名映射夹具
-```
-
-## 状态
-
-注册于 [registry.yaml](../registry.yaml)，`status: disabled`。
-
-## 使用
+在仓库根执行预览，核对 remove、retain、add 和 before。确认后将输出的 approval 值填入第二条命令。
 
 ```bash
-python3 agent/dev/migrations/skill-cutover/migrate.py preview  --root <匿名夹具根>
-python3 agent/dev/migrations/skill-cutover/migrate.py execute  --root <匿名夹具根> --approved <摘要>
-python3 agent/dev/migrations/skill-cutover/migrate.py verify   --root <匿名夹具根>
-python3 agent/dev/migrations/skill-cutover/migrate.py restore  --root <匿名夹具根> --backup <事务目录>
+python3 agent/dev/migrations/skill-cutover/migrate.py preview
+python3 agent/dev/migrations/skill-cutover/migrate.py rehearse --approved '<审批摘要>'
 ```
 
-- 预览零写入；执行前比对审批摘要（绑定写前快照），不匹配即拒绝。
-- 任一步失败整批回退到写前状态；`--checkpoint` 续跑完成后不重复写入。
-- 核验项：目标 34 入口齐全、18 个退役旧名不在运行目录与锁中、归属记录与目标一致、用户 `.docsconfig` 保留、发现入口锁摘要一致。
+旧命令允许指定外部根和事务路径，现已关闭。rehearse 一次完成执行、核验与恢复。保存标准输出的 JSON 可复核 preview、execute、verify 和 restore。核验通过且恢复摘要等于 preview.before 时退出 0，审批不符或演练失败时退出非零。
 
-## 验收
-
-专项回归见 `agent/dev/integration/test_migration_skill_cutover.py`（8 项）。运行证据见 `.sdd/feature-migrate-release/evidence/02/`。
+显式运行专项回归（包含故障注入和续跑）用 `python3 agent/dev/migrations/skill-cutover/rehearsal.py`。

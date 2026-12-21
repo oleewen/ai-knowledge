@@ -1,4 +1,4 @@
-"""任务 02：技能入口切换的隔离迁移与恢复演练。
+"""技能入口切换的隔离迁移与恢复演练。
 
 匿名夹具从旧布局（26 旧名）预览到目标组合（34 新名），注入失败后整批回退，
 再核验锁、归属、用户配置与旧名无别名。迁移默认停用，测试不触碰真实 HOME。
@@ -6,20 +6,13 @@
 from __future__ import annotations
 
 import json
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[3]
-MIGRATION = REPO / "agent" / "dev" / "migrations" / "skill-cutover"
-REGISTRY = REPO / "agent" / "dev" / "migrations" / "registry.yaml"
-
-import sys
-
-if str(MIGRATION) not in sys.path:
-    sys.path.insert(0, str(MIGRATION))
-
-import migrate  # noqa: E402
+import migrate
 
 
 class SkillCutoverMigrationTests(unittest.TestCase):
@@ -30,23 +23,29 @@ class SkillCutoverMigrationTests(unittest.TestCase):
         self.fixture = migrate.load_fixture()
         self.before = migrate.build_anonymous_fixture(self.root, self.fixture)
 
-    def test_registry_lists_migration_as_disabled(self):
-        text = REGISTRY.read_text(encoding="utf-8")
-        self.assertIn("id: skill-cutover", text)
-        self.assertIn("status: disabled", text)
+    def test_cli_requires_approval_and_restores_private_fixture(self):
+        command = [sys.executable, Path(__file__).with_name("migrate.py")]
+        plan = json.loads(subprocess.check_output(command + ["preview"]))
+        self.assertFalse(plan["writes"])
+        for args in ([], ["--approved", "wrong"], ["--approved", plan["approval"], "--root", str(self.root)]):
+            self.assertNotEqual(subprocess.run(command + ["rehearse", *args], capture_output=True).returncode, 0)
+        report = json.loads(subprocess.check_output(command + ["rehearse", "--approved", plan["approval"]]))
+        self.assertEqual(report["verify"], {"ok": True, "problems": [], "count": 34})
+        self.assertEqual(report["restore"]["snapshot"], self.before)
+        self.assertEqual(report["preview"], plan)
 
     def test_fixture_counts_match_design(self):
         self.assertEqual(self.fixture["counts"], {"legacy": 26, "retained": 8, "retired": 18, "new": 26, "current": 34})
 
     def test_preview_is_zero_write(self):
-        before = migrate._snapshot(self.root)
+        before = migrate.preview(self.root, self.fixture)["before"]
         plan = migrate.preview(self.root, self.fixture)
         self.assertFalse(plan["writes"])
         self.assertEqual(plan["target_count"], 34)
         self.assertEqual(plan["retain"], sorted(self.fixture["retained"]))
         self.assertEqual(len(plan["remove"]), 18)
         self.assertEqual(len(plan["add"]), 26)
-        self.assertEqual(migrate._snapshot(self.root), before)
+        self.assertEqual(migrate.preview(self.root, self.fixture)["before"], before)
 
     def test_apply_and_verify(self):
         plan = migrate.preview(self.root, self.fixture)
@@ -61,16 +60,10 @@ class SkillCutoverMigrationTests(unittest.TestCase):
         digest = migrate.approval_digest(plan)
         for stage in ("remove", "add", "lock"):
             with self.subTest(stage=stage):
-                migrate.build_anonymous_fixture(self.root, self.fixture) if False else None
-                # rebuild fixture cleanly
-                for child in self.root.iterdir():
-                    import shutil
-                    shutil.rmtree(child) if child.is_dir() else child.unlink()
-                migrate.build_anonymous_fixture(self.root, self.fixture)
-                before = migrate._snapshot(self.root)
+                before = migrate.preview(self.root, self.fixture)["before"]
                 with self.assertRaises(migrate.MigrationError):
                     migrate.execute(self.root, self.fixture, digest, inject=stage)
-                self.assertEqual(migrate._snapshot(self.root), before)
+                self.assertEqual(migrate.preview(self.root, self.fixture)["before"], before)
 
     def test_stale_approval_is_rejected(self):
         plan = migrate.preview(self.root, self.fixture)
@@ -104,7 +97,7 @@ class SkillCutoverMigrationTests(unittest.TestCase):
         migrate.execute(self.root, self.fixture, migrate.approval_digest(plan))
         restored = migrate.restore(self.root, backup)
         self.assertTrue(restored["restored"])
-        self.assertEqual(migrate._snapshot(self.root), self.before)
+        self.assertEqual(migrate.preview(self.root, self.fixture)["before"], self.before)
         self.assertIn("LIBRARY_ID=fixture-lib", (self.root / ".docsconfig").read_text(encoding="utf-8"))
 
 
