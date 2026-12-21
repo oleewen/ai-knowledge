@@ -15,14 +15,13 @@ def _discover_agent_root(start: Path | None = None) -> Path:
     cur = (start or Path(__file__)).resolve().parent
     markers = (
         "modules/knowledge/ontology/model/schemas/schema.json",
-        "dev/migrations/ontology-v1/fixtures/schema.json",
-        "modules/knowledge/federation/src/operations.py",
+        "modules/knowledge/federation/operations/__init__.py",
     )
     for path in (cur, *cur.parents):
         if any((path / marker).is_file() for marker in markers):
             return path
         if (path / "scripts").is_dir() and (
-            (path / "modules").is_dir() or (path / "dev").is_dir() or (path / "skills").is_dir()
+            (path / "modules").is_dir() or (path / "skills").is_dir()
         ):
             return path
     raise RuntimeError(f"cannot locate agent root from {cur}")
@@ -30,7 +29,6 @@ def _discover_agent_root(start: Path | None = None) -> Path:
 
 AGENT_ROOT = _discover_agent_root()
 SCHEMA_PATH = AGENT_ROOT / "modules/knowledge/ontology/model/schemas/schema.json"
-V1_SCHEMA_PATH = AGENT_ROOT / "dev/migrations/ontology-v1/fixtures/schema.json"
 V1_SCHEMA_SHA256 = "23292be01c41ca8d97aea8f5202b1ae5b312f2f204cb018b8fd40914d0c44268"
 _BSD_HIERARCHY_TO_KIND = None
 _LOAD_MODEL = None
@@ -42,11 +40,11 @@ def _digest(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def _select(v1: bool = False) -> None:
+def _select(historical: Path | None = None) -> None:
     global SCHEMA_PATH, EXPECTED_SCHEMA_SHA256, _CURRENT_SCHEMA_PATH, _CURRENT_EXPECTED_SHA256
     global _BSD_HIERARCHY_TO_KIND, _LOAD_MODEL
-    if v1:
-        path = V1_SCHEMA_PATH
+    if historical is not None:
+        path = historical
         expected = V1_SCHEMA_SHA256
         if not path.is_file():
             raise RuntimeError(f"v1 historical model missing: {path}")
@@ -107,14 +105,14 @@ def _schema() -> dict:
     return data
 
 
-def load_historical_v1() -> None:
+def load_historical_v1(path: Path) -> None:
     """Explicit historical route. Default callers never use this fallback."""
-    _select(v1=True)
+    _select(path)
 
 
 def use_current_model() -> None:
     """Switch back to the installed v2 source."""
-    _select(v1=False)
+    _select()
 
 
 def load_bsd_hierarchy_kinds() -> dict:

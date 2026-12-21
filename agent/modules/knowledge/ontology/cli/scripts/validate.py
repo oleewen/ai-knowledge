@@ -16,13 +16,12 @@ import json
 import sys
 from pathlib import Path
 
-_REPO_ROOT = (next((p for p in Path(__file__).resolve().parents if (p / 'agent' / 'modules').is_dir()), Path(__file__).resolve().parents[min(4, len(Path(__file__).resolve().parents)-1)]))
-_TOOLS_DIR = _REPO_ROOT / "agent/dev/tooling/tools"
-if str(_TOOLS_DIR) not in sys.path:
-    sys.path.insert(0, str(_TOOLS_DIR))
-
-REPO_ROOT = (next((p for p in Path(__file__).resolve().parents if (p / 'agent' / 'modules').is_dir()), Path(__file__).resolve().parents[min(4, len(Path(__file__).resolve().parents)-1)]))
-AGENT_ROOT = REPO_ROOT / "agent"
+AGENT_ROOT = Path(__file__).resolve().parents[5]
+sys.path.insert(0, str(AGENT_ROOT))
+REPO_ROOT = AGENT_ROOT.parent
+_INSTANCE = (AGENT_ROOT / "modules/knowledge/instance/cli/scripts/knowledge_validation/ontology_profile.py").parents[1]
+if str(_INSTANCE) not in sys.path:
+    sys.path.insert(0, str(_INSTANCE))
 SCHEMA_PATH = AGENT_ROOT / "modules/knowledge/ontology/model/schemas/schema.json"
 EXIT_USAGE = 3
 
@@ -108,7 +107,7 @@ def _layout_candidates(tail: Path) -> list[Path]:
     """
     here = Path(__file__).resolve()
     parents = here.parents
-    found: list[Path] = []
+    found: list[Path] = [AGENT_ROOT / "modules" / tail]
     if len(parents) > 3:
         found.append(parents[3] / "modules" / tail)
     if len(parents) > 4:
