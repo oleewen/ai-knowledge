@@ -1,10 +1,1 @@
-#!/usr/bin/env bash
-set -euo pipefail
-
-TEST_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-AGENT_ROOT="$(cd "$TEST_ROOT/../../.." && pwd)"
-SCRIPTS_ROOT="$AGENT_ROOT/modules/core/foundation/scripts"
-source "$TEST_ROOT/../test-core.sh"
-
-mapfile -t cases < <(test_collect_case_scripts "$TEST_ROOT/cases")
-test_run_case_suite '共享配置与备份' "${BASH}" "${cases[@]}"
+../../../modules/core/foundation/scripts/lib/tests/shared-config/run.sh

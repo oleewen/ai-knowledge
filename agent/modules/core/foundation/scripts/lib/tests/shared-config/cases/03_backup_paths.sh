@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-AGENT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
+AGENT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../../../../../.." && pwd)"
 SCRIPTS_ROOT="$AGENT_ROOT/modules/core/foundation/scripts"
 source "$AGENT_ROOT/modules/core/foundation/scripts/docs-core.sh"
 TEST_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/shared-config-paths.XXXXXX")"

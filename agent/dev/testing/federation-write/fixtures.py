@@ -9,7 +9,7 @@ import unittest
 HERE=Path(__file__).resolve()
 sys.path.insert(0,str(HERE.parents[1]/'knowledge-validation'))
 sys.path.insert(0,str(HERE.parents[3]/'dev/tooling/tools'))
-from test_validation import entity
+from validation_fixture import entity
 os.environ['KNOWLEDGE_VALIDATION_BASH']='/opt/homebrew/bin/bash'
 
 
