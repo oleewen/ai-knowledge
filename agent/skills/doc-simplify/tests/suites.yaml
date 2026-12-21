@@ -1,0 +1,5 @@
+suites:
+  - id: doc-simplify
+    runner: unittest
+    path: .
+    tags: [full]

@@ -1,0 +1,5 @@
+suites:
+  - id: sdx-decision-python
+    runner: unittest
+    path: .
+    tags: [explicit]

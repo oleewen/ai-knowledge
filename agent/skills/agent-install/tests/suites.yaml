@@ -1,0 +1,9 @@
+suites:
+  - id: agent-install
+    runner: cases
+    path: cases
+    tags: [quick]
+  - id: agent-install-python
+    runner: unittest
+    path: .
+    tags: [explicit]

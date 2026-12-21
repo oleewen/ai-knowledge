@@ -1,0 +1,9 @@
+suites:
+  - id: sdx-solution-validate
+    runner: bash
+    path: test_validate_solution.sh
+    tags: [full]
+  - id: sdx-solution-python
+    runner: unittest
+    path: .
+    tags: [explicit]

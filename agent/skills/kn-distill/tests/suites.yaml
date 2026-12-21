@@ -1,0 +1,5 @@
+suites:
+  - id: kn-distill
+    runner: unittest
+    path: .
+    tags: [full]

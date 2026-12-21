@@ -1,0 +1,5 @@
+suites:
+  - id: sdx-prd-validate
+    runner: unittest
+    path: .
+    tags: [full]
