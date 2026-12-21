@@ -101,7 +101,7 @@
 | --- | --- |
 | 知识构建 | [kn-build](agent/skills/kn-build/SKILL.md) · [kn-extract](agent/skills/kn-extract/SKILL.md) · [kn-distill](agent/skills/kn-distill/SKILL.md) · [kn-archive](agent/skills/kn-archive/SKILL.md) · [kn-tag](agent/skills/kn-tag/SKILL.md) |
 | 知识维护 | [doc-revise](agent/skills/doc-revise/SKILL.md) · [doc-merge](agent/skills/doc-merge/SKILL.md) · [doc-simplify](agent/skills/doc-simplify/SKILL.md) |
-| 索引与校验 | [kn-index](agent/skills/kn-index/SKILL.md) · [kn-ontology](agent/skills/kn-ontology/SKILL.md) · [统一知识校验](agent/dev/tooling/tools/validate-knowledge.sh) |
+| 索引与校验 | [kn-index](agent/skills/kn-index/SKILL.md) · [kn-ontology](agent/skills/kn-ontology/SKILL.md) · [统一知识校验](agent/modules/knowledge/instance/cli/scripts/validate-knowledge.sh) |
 | 安装与发布 | [agent-install](agent/skills/agent-install/SKILL.md) · [kb-install](agent/skills/kb-install/SKILL.md) · [kb-publish](agent/skills/kb-publish/SKILL.md) |
 | 联邦与升级 | [kb-link](agent/skills/kb-link/SKILL.md) · [kb-upgrade](agent/skills/kb-upgrade/SKILL.md) |
 | 需求交付 | [SDX 技能清单](agent/skills/README.md) |
@@ -125,8 +125,10 @@
 
 | 检查 | 入口 |
 | --- | --- |
+| 维护检查 | [命令与运行条件](agent/dev/tooling/README.md) · [严格导航](agent/dev/tooling/tools/validate-guide.sh) |
+| 独立架构审计 | [run.sh](agent/dev/architecture/run.sh) · [基线与退出码](agent/dev/architecture/README.md) |
 | 本地链接 | [validate-link-reachable.sh](agent/dev/tooling/tools/validate-link-reachable.sh) |
-| 统一知识校验 | [validate-knowledge.sh](agent/dev/tooling/tools/validate-knowledge.sh) |
+| 统一知识校验 | [validate-knowledge.sh](agent/modules/knowledge/instance/cli/scripts/validate-knowledge.sh) |
 | 知识索引与查询 | [kn-ontology](agent/skills/kn-ontology/SKILL.md) |
 | 测试聚合 | [dev/testing/run.sh](agent/dev/testing/run.sh) |
 | 索引锚点 | [scanning](agent/modules/knowledge/indexing/scanning/__init__.py) |

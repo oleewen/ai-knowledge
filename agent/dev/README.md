@@ -1,35 +1,16 @@
-# Dev 研发基础设施（目标态）
+# 仓库研发入口
 
-> **定位**：本仓研发设施，维护测试、评测、集成、迁移与工具五类目录；Development 维护可复用规范与模型，`dev/` 负责本仓执行。研发设施不进入正式运行包、不作为运行依赖。
-> **边界**：正式领域实现归还领域包（知识校验、联邦写入、实体转换等），`dev/` 不承载正式产品实现。
+从仓库根运行。正式功能使用领域包导出，研发设施不随包安装。
 
 ## 五类目录与执行矩阵
 
-| 目录 | 职责 | 独立入口 |
+| 能力 | 入口 | 用途 |
 | --- | --- | --- |
-| `testing/` | runner / registry / profiles / assertions / fixtures / environments / reporting / tests / run.sh；包声明测试入口、仓库注册组合与集成矩阵；Quick/Full/Release 分级、Affected 按变更与依赖图选择 | `agent/dev/testing/run.sh`、`static-check.sh`、`env.sh` |
-| `evaluation/` | discovery / runner / environments / evidence / grading / analysis / calibration / baselines / comparison / reporting / profiles / tests / run.sh；行为评测独立于 Skill 确定性回归 | `agent/dev/evaluation/run.sh` |
-| `integration/` | architecture / modules / skills / knowledge / sdx / validation / distribution / compatibility / platforms / scenarios / fixtures / matrix.py；覆盖源码树与隔离安装树、跨包组合与平台 | `python3 -m unittest discover -s agent/dev/integration` 或 testing runner |
-| `migrations/` | `registry.yaml` 登记计划中/可执行/已完成/历史归档/已停用；每项提供说明/预览/执行/核验/恢复/历史样本/专项回归；历史迁移默认停用 | 各迁移入口 + registry |
-| `tooling/` | architecture / manifests / references / inventory / generation / release / maintenance / tests；审计导入、声明、循环、边界、公开资源、职责与研发依赖，报告未覆盖范围 | `architecture.py` 等只读工具 |
-
-## 文件级目标目录树
-
-```text
-agent/dev/
-├── README.md            # 五类目录职责、研发入口与执行矩阵
-├── testing/             # 聚合器、注册表、环境选择、断言、夹具、报告、run.sh
-│   ├── run.sh           # 聚合入口（--quick/--full/--suite/--results-dir）
-│   ├── suite-registry.sh# 单注册表（短名|runner|模式）
-│   ├── env.sh           # 环境选择器（Bash5/Python3.10+）
-│   ├── static-check.sh  # 静态门禁（Bash/Python/YAML）
-│   ├── lib/             # 断言与 runner 库
-│   └── <suite>/         # 领域套件与 run.sh
-├── evaluation/          # 行为评测（discovery/runner/environments/evidence/grading/analysis/calibration/baselines/comparison/reporting/profiles/tests/scenarios）
-├── integration/         # 跨包/安装场景验证（architecture/modules/skills/knowledge/sdx/validation/distribution/compatibility/platforms/scenarios/fixtures/matrix.py）
-├── migrations/          # registry.yaml + 一次性迁移（默认停用；历史样本隔离）
-└── tooling/             # architecture/manifests/references/inventory/generation/release/maintenance/tests
-```
+| [测试](testing/README.md) | `bash agent/dev/testing/run.sh --quick` | 聚合确定性回归，跨包和隔离安装场景见[集成入口](testing/integration/run.sh) |
+| [评测](evaluation/README.md) | [run.sh](evaluation/run.sh) | 独立采集和评审行为证据 |
+| [架构](architecture/README.md) | `bash agent/dev/architecture/run.sh` | 只读检查依赖与公开边界 |
+| [迁移](migrations/README.md) | [登记表](migrations/registry.yaml) | 按项查阅预览、执行和恢复条件，登记不触发执行 |
+| [维护](tooling/README.md) | [严格导航](tooling/tools/validate-guide.sh) | 核对入口、链接与引用 |
 
 ## 执行规则与数据隔离
 
