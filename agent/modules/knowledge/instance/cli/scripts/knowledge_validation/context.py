@@ -13,15 +13,14 @@ import subprocess
 def _discover_agent_root(start: Path | None = None) -> Path:
     cur = (start or Path(__file__)).resolve().parent
     markers = (
-        "dev/migrations/ontology-v1/fixtures/schema.json",
         "modules/knowledge/ontology/model/schemas/schema.json",
-        "modules/knowledge/federation/src/operations.py",
+        "modules/knowledge/federation/operations/__init__.py",
     )
     for path in (cur, *cur.parents):
         if any((path / marker).is_file() for marker in markers):
             return path
         if (path / "scripts").is_dir() and (
-            (path / "modules").is_dir() or (path / "dev").is_dir() or (path / "skills").is_dir()
+            (path / "modules").is_dir() or (path / "skills").is_dir()
         ):
             return path
     raise RuntimeError(f"cannot locate agent root from {cur}")
@@ -146,15 +145,8 @@ class Snapshot:
 
 
 def rule_baseline(snapshot):
-    paths = [
-        AGENT / 'dev/migrations/ontology-v1/fixtures/schema.json',
-        AGENT / 'modules/knowledge/instance/contracts/okf.md',
-        AGENT / 'modules/platform/validation/contracts/quality.md',
-        AGENT / 'modules/knowledge/instance/contracts/profile.md',
-        AGENT / 'modules/knowledge/instance/contracts/identity.md',
-        AGENT / 'modules/knowledge/federation/contracts/federation.md',
-        AGENT / 'modules/knowledge/instance/contracts/storage.md',
-    ]
-    for path in paths:
-        snapshot.read(path)
-    return {**git_info(AGENT), 'profile': 'ai-knowledge/v2', 'files': {str(p.resolve()):snapshot.files[str(p.resolve())] for p in paths}}
+    schema = AGENT / 'modules/knowledge/ontology/model/schemas/schema.json'
+    snapshot.read(schema)
+    key = str(schema.resolve())
+    return {**git_info(AGENT), 'profile': 'ai-knowledge/v2',
+            'files': {key: snapshot.files[key]}}

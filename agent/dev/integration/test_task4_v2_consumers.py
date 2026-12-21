@@ -75,7 +75,7 @@ class Task4V2ConsumerTests(unittest.TestCase):
 
     def test_rules_identity_profile_engine_and_seed_use_v2_when_available(self):
         # rules loader currently has a historical v1 path; v2 mode must use installed model.
-        loader = self.store / "dev/tooling/tools/knowledge_validation/rules_loader.py"
+        loader = self.store / "modules/knowledge/instance/cli/scripts/knowledge_validation/rules_loader.py"
         module = load_module(loader, "task4_rules_installed")
         self.assertEqual(module.SCHEMA_PATH.resolve(), (self.store / "modules/knowledge/ontology/model/schemas/schema.json").resolve())
         self.assertEqual(module._schema()["version"], "2.0.0")
@@ -87,9 +87,9 @@ class Task4V2ConsumerTests(unittest.TestCase):
         package_parent = str(self.store / "dev/tooling/tools")
         import types
         pkg = types.ModuleType("task4_kv")
-        pkg.__path__ = [str(self.store / "dev/tooling/tools/knowledge_validation")]
+        pkg.__path__ = [str(self.store / "modules/knowledge/instance/cli/scripts/knowledge_validation")]
         sys.modules["task4_kv"] = pkg
-        profile_spec = importlib.util.spec_from_file_location("task4_kv.ontology_profile", self.store / "dev/tooling/tools/knowledge_validation/ontology_profile.py")
+        profile_spec = importlib.util.spec_from_file_location("task4_kv.ontology_profile", self.store / "modules/knowledge/instance/cli/scripts/knowledge_validation/ontology_profile.py")
         profile = importlib.util.module_from_spec(profile_spec)
         sys.modules["task4_kv.ontology_profile"] = profile
         profile_spec.loader.exec_module(profile)
@@ -110,8 +110,8 @@ class Task4V2ConsumerTests(unittest.TestCase):
         v2 = self.store / "modules/knowledge/ontology/model/schemas/schema.json"
         v2.unlink()
         for rel, module_name in [
-            ("dev/tooling/tools/knowledge_validation/rules_loader.py", "task4_rules_missing_v2"),
-            ("dev/tooling/tools/knowledge_validation/ontology_profile.py", "task4_profile_missing_v2"),
+            ("modules/knowledge/instance/cli/scripts/knowledge_validation/rules_loader.py", "task4_rules_missing_v2"),
+            ("modules/knowledge/instance/cli/scripts/knowledge_validation/ontology_profile.py", "task4_profile_missing_v2"),
             ("modules/knowledge/ontology/engine/cli/main.py", "task4_engine_missing_v2"),
         ]:
             with self.subTest(rel=rel):
@@ -121,9 +121,9 @@ class Task4V2ConsumerTests(unittest.TestCase):
                     else:
                         import types
                         pkg = types.ModuleType("task4_kv_missing")
-                        pkg.__path__ = [str(self.store / "dev/tooling/tools/knowledge_validation")]
+                        pkg.__path__ = [str(self.store / "modules/knowledge/instance/cli/scripts/knowledge_validation")]
                         sys.modules["task4_kv_missing"] = pkg
-                        spec = importlib.util.spec_from_file_location("task4_kv_missing.ontology_profile", self.store / "dev/tooling/tools/knowledge_validation/ontology_profile.py")
+                        spec = importlib.util.spec_from_file_location("task4_kv_missing.ontology_profile", self.store / "modules/knowledge/instance/cli/scripts/knowledge_validation/ontology_profile.py")
                         m = importlib.util.module_from_spec(spec); sys.modules["task4_kv_missing.ontology_profile"] = m; spec.loader.exec_module(m); m._schema()
 
     def test_install_plan_and_manifest_point_to_same_v2_model(self):
