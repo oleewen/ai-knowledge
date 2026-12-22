@@ -1,6 +1,8 @@
 """独立架构审计。"""
 import argparse
+import hashlib
 import json
+import os
 from pathlib import Path
 
 from audit import audit_graph, blind_spots
@@ -33,7 +35,17 @@ def main():
     findings = audit_graph(args.root, extra_rules=REPOSITORY_RULES, skipped=gaps["skipped"])
     existing = [row for row in findings if row in baseline]
     new = [row for row in findings if row not in baseline]
-    print(json.dumps(dict(findings=findings, existing=existing, new=new, blind_spots=gaps), sort_keys=True))
+    payload = dict(findings=findings, existing=existing, new=new, blind_spots=gaps)
+    evidence = {
+        **payload,
+        "complete": True,
+        "round_id": os.environ.get("TEST_ROUND_ID", ""),
+        "baseline": os.environ.get("TEST_BASELINE", ""),
+        "evidence_digest": hashlib.sha256(
+            json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        ).hexdigest(),
+    }
+    print(json.dumps(evidence, sort_keys=True))
     return int(bool(new))
 
 

@@ -1,4 +1,4 @@
-"""104 个发布单元清单。兼容库 `core/foundation/scripts/lib` 不计发布单元。"""
+"""103 个独立发布单元清单。兼容库 `core/foundation/scripts/lib` 不计发布单元。"""
 from __future__ import annotations
 
 from pathlib import Path
