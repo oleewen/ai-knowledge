@@ -372,6 +372,7 @@ main() {
     mkdir -p "$release"
     if [[ -n "$RESULTS_DIR" ]]; then
       "$PYTHON" -B "$ROOT/agent/dev/testing/repository/release.py" "$release" \
+        --round-id "${TEST_ROUND_ID:-}" --baseline "${TEST_BASELINE:-}" \
         --out "$RESULTS_DIR/release.json" || rc=1
       "$PYTHON" -B - "$RESULTS_DIR/report.json" "$RESULTS_DIR/release.json" <<'PY'
 import json
@@ -384,7 +385,8 @@ report["release_allowed"] = report["release"]["release_allowed"]
 path.write_text(json.dumps(report, ensure_ascii=False), encoding="utf-8")
 PY
     else
-      "$PYTHON" -B "$ROOT/agent/dev/testing/repository/release.py" "$release" || rc=1
+      "$PYTHON" -B "$ROOT/agent/dev/testing/repository/release.py" "$release" \
+        --round-id "${TEST_ROUND_ID:-}" --baseline "${TEST_BASELINE:-}" || rc=1
     fi
     (( rc == 0 )) || printf 'Full、架构或隔离安装检查未通过；发行不放行\n'
   fi

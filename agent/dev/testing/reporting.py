@@ -1,4 +1,7 @@
-"""Publish results alongside the legacy TSV."""
+'''Publish structured reports alongside the legacy TSV.'''
+from __future__ import annotations
+
+import hashlib
 import json
 import os
 import re
@@ -7,19 +10,21 @@ from pathlib import Path
 
 
 _CREDENTIAL = (r"authorization|bearer|set-cookie|[\w-]*(?:token|password|secret|api[_-]?key)")
-_ASSIGNMENT = r"""["']?(?:\s*[:=]\s*| +)"""
+_ASSIGNMENT = r'''["']?(?:\s*[:=]\s*| +)'''
 _AGGREGATE_TOTAL = re.compile(r"(?:总计: )(\d+)(?=, 通过:)")
 _UNITTEST_COUNT = re.compile(r"(?:Ran )(\d+)(?= tests?)")
 _OUTCOMES = ("PASS", "FAIL", "SKIP", "ERROR", "NOT_RUN")
 
 
 def outcome(text, code):
-    """从公开日志推断详细结果，不改变旧 status 的退出码语义。"""
-    if re.search(r"(?mi)^\[SKIP\]|\bSKIP\b|skipped", text):
+    """从明确日志标记推断结果；非零退出时 ERROR/FAIL 优先于 SKIP。"""
+    if code:
+        if re.search(r"(?mi)^(?:\[ERROR\]|ERROR\b)|\bexecutor failed\b|Traceback \(most recent call last\)", text):
+            return "ERROR"
+        return "FAIL"
+    if re.search(r"(?mi)^\[SKIP\]|^SKIP\b", text):
         return "SKIP"
-    if re.search(r"(?mi)^\[ERROR\]|\bERROR\b|executor failed|Traceback", text):
-        return "ERROR"
-    return "FAIL" if code else "PASS"
+    return "PASS"
 
 
 def failure_category(text, code):
@@ -41,50 +46,221 @@ def redact(text):
     return re.sub(r"(?im)\b(cookie|set-cookie)\s*:.*", r"\1: [REDACTED]", text)
 
 
-def publish(batch, work):
-    results = []
-    rows = {}
-    for line in (work / "status.tsv").read_text().splitlines():
-        label, code, log, start, end = line.split("\t")
-        rows[label] = int(code), Path(log), max(0, round((float(end) - float(start)) * 1000))
-    for line in sorted((work / "plan").read_text().splitlines()):
-        if not line:
+def _sha256(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def _evidence_digest(results: list[dict]) -> str:
+    payload = json.dumps(results, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return _sha256(payload.encode("utf-8"))
+
+
+def _parse_plan(path: Path, errors: list[str]) -> list[tuple[str, str]]:
+    rows: list[tuple[str, str]] = []
+    labels: set[str] = set()
+    identities: set[str] = set()
+    try:
+        raw_lines = path.read_text(encoding="utf-8").splitlines()
+    except OSError as error:
+        errors.append(f"无法读取 plan: {error}")
+        return rows
+    for line_no, raw in enumerate(raw_lines, 1):
+        if not raw.strip():
             continue
-        label, identity = line.split()
-        row = dict(identity=identity, status="NOT_RUN", duration_ms=0,
-                   diagnostics=["未执行"], artifacts=[],
-                   details={"label": label, "outcome": "NOT_RUN"})
+        fields = raw.split()
+        if len(fields) != 2:
+            errors.append(f"plan 第 {line_no} 行格式错误")
+            continue
+        label, identity = fields
+        if label in labels or identity in identities:
+            errors.append(f"plan 重复执行身份: {label} {identity}")
+            continue
+        labels.add(label)
+        identities.add(identity)
+        rows.append((label, identity))
+    if not rows:
+        errors.append("plan 为空")
+    return rows
+
+
+def _parse_status(path: Path, errors: list[str]) -> dict[str, tuple[int, Path, int]]:
+    rows: dict[str, tuple[int, Path, int]] = {}
+    try:
+        raw_lines = path.read_text(encoding="utf-8").splitlines()
+    except OSError as error:
+        errors.append(f"无法读取 status.tsv: {error}")
+        return rows
+    for line_no, raw in enumerate(raw_lines, 1):
+        if not raw.strip():
+            continue
+        fields = raw.split("\t")
+        if len(fields) != 5:
+            errors.append(f"status.tsv 第 {line_no} 行格式错误")
+            continue
+        label, code, log, start, end = fields
+        if label in rows:
+            errors.append(f"status.tsv 重复执行记录: {label}")
+            continue
+        try:
+            duration = max(0, round((float(end) - float(start)) * 1000))
+            rows[label] = int(code), Path(log), duration
+        except ValueError:
+            errors.append(f"status.tsv 第 {line_no} 行数值错误")
+    return rows
+
+
+def _row_status_errors(outcome_name: str, code: int | None, status: str, text: str = "") -> list[str]:
+    if outcome_name not in _OUTCOMES:
+        return [f"未知结果状态: {outcome_name}"]
+    if outcome_name == "NOT_RUN":
+        return [] if code is None else ["NOT_RUN 不应带退出码"]
+    if code is None:
+        return ["已执行记录缺少退出码"]
+    expected_legacy = "FAIL" if code else "PASS"
+    errors = []
+    if status != expected_legacy:
+        errors.append(f"status {status} 与退出码 {code} 矛盾")
+    if outcome_name in ("PASS", "SKIP") and code != 0:
+        errors.append(f"结论 {outcome_name} 与退出码 {code} 矛盾")
+    if outcome_name in ("FAIL", "ERROR") and code == 0:
+        errors.append(f"结论 {outcome_name} 与退出码 {code} 矛盾")
+    if code == 0 and re.search(r"(?mi)^(?:\[ERROR\]|ERROR\b)|\bexecutor failed\b|Traceback \(most recent call last\)", text):
+        errors.append("日志含 ERROR 但退出码为 0，结论矛盾")
+    return errors
+
+
+def publish(batch, work):
+    """发布报告；保留旧 status/TSV 语义，并增加逐行证据校验。"""
+    work = Path(work)
+    structural_errors: list[str] = []
+    planned = _parse_plan(work / "plan", structural_errors)
+    rows = _parse_status(work / "status.tsv", structural_errors)
+    planned_labels = {label for label, _identity in planned}
+    for label in sorted(set(rows) - planned_labels):
+        structural_errors.append(f"status.tsv 存在未计划记录: {label}")
+
+    results = []
+    row_errors: list[str] = []
+    for label, identity in planned:
+        row = dict(
+            identity=identity,
+            status="NOT_RUN",
+            duration_ms=0,
+            diagnostics=["未执行"],
+            artifacts=[],
+            execution={
+                "source": identity,
+                "label": label,
+                "identity": identity,
+                "status_table": "status.tsv",
+                "recorded": label in rows,
+                "exit_code": None,
+            },
+            evidence={"artifact": None, "sha256": None},
+            details={"label": label, "outcome": "NOT_RUN", "exit_code": None},
+            verification={"valid": False, "evidence_matches": False,
+                          "errors": ["没有与计划匹配的执行记录"]},
+        )
         results.append(row)
         if label not in rows:
+            row_errors.append(f"{label}: 没有与计划匹配的执行记录")
             continue
-        code, log, duration = rows[label]
-        text = redact(log.read_text(errors="replace"))
-        log.write_text(text)
-        if batch is None:
+        code, log_source, duration = rows[label]
+        try:
+            text = redact(log_source.read_text(encoding="utf-8", errors="replace"))
+        except OSError as error:
+            structural_errors.append(f"{label}: 无法读取证据日志: {error}")
+            row["verification"]["errors"] = [f"无法读取证据日志: {error}"]
+            row_errors.append(f"{label}: 无法读取证据日志")
             continue
-        artifact = f"suite.{len(results)}"
-        (batch / artifact).write_text(text)
-        with (batch / "results.tsv").open("a") as stream:
-            print(label, code, artifact, sep="\t", file=stream)
-        counts = _AGGREGATE_TOTAL.findall(text) or _UNITTEST_COUNT.findall(text)
+        log_source.write_text(text, encoding="utf-8")
         detail = outcome(text, code)
+        counts = _AGGREGATE_TOTAL.findall(text) or _UNITTEST_COUNT.findall(text)
+        legacy_status = "FAIL" if code else "PASS"
         diagnostics = [f"exit {code}"] if code else []
         if detail == "ERROR":
-            errors = re.findall(r"(?m)(?:\[ERROR\]|ERROR|executor failed|Traceback).*", text)
-            diagnostics.extend(errors[:3])
-        row.update(status="FAIL" if code else "PASS", duration_ms=duration,
-                   diagnostics=diagnostics, artifacts=[artifact])
-        row["details"].update(exit_code=code, cases=sum(map(int, counts)) if counts else None,
-                              outcome=detail, failure_category=failure_category(text, code))
+            diagnostics.extend(re.findall(
+                r"(?m)(?:\[ERROR\]|ERROR|executor failed|Traceback).*", text)[:3])
+        artifact = sha256 = None
+        evidence_matches = False
+        row_verification_errors = _row_status_errors(detail, code, legacy_status, text)
+        if batch is not None:
+            batch = Path(batch)
+            artifact = f"suite.{len(results)}"
+            artifact_path = batch / artifact
+            encoded = text.encode("utf-8")
+            artifact_path.write_bytes(encoded)
+            sha256 = _sha256(encoded)
+            evidence_matches = _sha256(artifact_path.read_bytes()) == sha256
+            if not evidence_matches:
+                row_verification_errors.append("证据写入后摘要不一致")
+            with (batch / "results.tsv").open("a", encoding="utf-8") as stream:
+                print(label, code, artifact, sep="\t", file=stream)
+        else:
+            row_verification_errors.append("未配置证据目录")
+        row.update(
+            status=legacy_status,
+            duration_ms=duration,
+            diagnostics=diagnostics,
+            artifacts=[artifact] if artifact else [],
+            execution={
+                "source": identity,
+                "label": label,
+                "identity": identity,
+                "status_table": "status.tsv",
+                "recorded": True,
+                "exit_code": code,
+                "log": str(log_source),
+            },
+            evidence={"artifact": artifact, "sha256": sha256},
+        )
+        row["details"].update(
+            exit_code=code,
+            cases=sum(map(int, counts)) if counts else None,
+            outcome=detail,
+            failure_category=failure_category(text, code),
+        )
+        valid = not row_verification_errors and evidence_matches
+        row["verification"] = {
+            "valid": valid,
+            "evidence_matches": evidence_matches,
+            "errors": row_verification_errors,
+        }
+        if not valid:
+            row_errors.extend(f"{label}: {item}" for item in row_verification_errors)
+
     if batch is None:
-        return
-    complete = all(row["status"] != "NOT_RUN" for row in results)
-    tmp = batch / ".report"
+        return not structural_errors
     counts = {key: sum(row["details"]["outcome"] == key for row in results) for key in _OUTCOMES}
-    tmp.write_text(json.dumps(dict(complete=complete, results=results, status_counts=counts),
-                              ensure_ascii=False))
-    tmp.replace(batch / "report.json")
+    executed = {row["execution"]["label"] for row in results
+                if row["execution"].get("recorded")}
+    complete = bool(planned) and not structural_errors and executed == planned_labels
+    evidence_valid = (bool(planned) and not structural_errors
+                      and all(row["verification"]["valid"] for row in results))
+    verification_errors = sorted(set(structural_errors + row_errors))
+    document = {
+        "complete": complete,
+        "results": results,
+        "status_counts": counts,
+        "evidence_valid": evidence_valid,
+        "evidence_digest": _evidence_digest(results),
+        "planned_identities": sorted(identity for _label, identity in planned),
+        "verification": {
+            "valid": evidence_valid,
+            "errors": verification_errors,
+        },
+    }
+    for key in ("round_id", "baseline"):
+        value = os.environ.get("TEST_" + key.upper())
+        if value:
+            document[key] = value
+    tmp = Path(batch) / ".report"
+    tmp.write_text(json.dumps(document, ensure_ascii=False), encoding="utf-8")
+    tmp.replace(Path(batch) / "report.json")
+    return not structural_errors
 
 
 if __name__ == "__main__":
-    publish(Path(sys.argv[1]) if sys.argv[1] else None, Path(sys.argv[2]))
+    batch = Path(sys.argv[1]) if sys.argv[1] else None
+    clean = publish(batch, Path(sys.argv[2]))
+    raise SystemExit(0 if clean else 1)

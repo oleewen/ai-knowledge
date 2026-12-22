@@ -1,11 +1,13 @@
-"""发行汇总：按既有公开入口汇总证据，不执行真实评测。"""
+"""发行汇总：按既有公开入口核验本轮有效证据，不执行真实评测。"""
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 
 REQUIRED_CHECKS = ("full", "architecture", "install")
+_OUTCOMES = frozenset({"PASS", "FAIL", "ERROR", "SKIP", "NOT_RUN"})
 
 
 def _report(path: Path):
@@ -16,17 +18,189 @@ def _report(path: Path):
     return data if isinstance(data, dict) else None
 
 
-def summarize(root: Path):
-    """读取 Full、架构门禁与隔离安装结果。"""
+def _sha256(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def _digest(value) -> str:
+    payload = json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return _sha256(payload.encode("utf-8"))
+
+
+def _expected_identities(report: dict) -> list[str] | None:
+    planned = report.get("planned_identities")
+    if not isinstance(planned, list) or not planned:
+        return None
+    if not all(isinstance(item, str) and item for item in planned):
+        return None
+    return planned
+
+
+def _row_is_valid(row: dict, folder: Path, round_id: str, baseline: str) -> tuple[bool, list[str]]:
+    errors: list[str] = []
+    if not isinstance(row, dict):
+        return False, ["结果项不是对象"]
+    identity = row.get("identity")
+    if not isinstance(identity, str) or not identity.strip():
+        errors.append("结果项缺少 identity")
+    status = row.get("status")
+    details = row.get("details")
+    if not isinstance(details, dict):
+        return False, errors + ["结果项缺少 details"]
+    outcome = details.get("outcome")
+    code = details.get("exit_code")
+    if status != "PASS":
+        errors.append(f"status 不是 PASS: {status!r}")
+    if outcome != "PASS":
+        errors.append(f"结论不是 PASS: {outcome!r}")
+    if code != 0:
+        errors.append(f"有效 PASS 的退出码必须为 0: {code!r}")
+    execution = row.get("execution")
+    if not isinstance(execution, dict):
+        errors.append("缺少 execution 来源")
+    else:
+        if execution.get("identity") != identity:
+            errors.append("execution 身份与结果不一致")
+        if execution.get("recorded") is not True:
+            errors.append("执行来源未标记已记录")
+        if execution.get("exit_code") != code:
+            errors.append("执行来源退出码与结果不一致")
+        if round_id and execution.get("round_id") not in (None, round_id):
+            errors.append("execution 轮次不一致")
+    evidence = row.get("evidence")
+    if not isinstance(evidence, dict):
+        errors.append("缺少 evidence 证据")
+    else:
+        artifact = evidence.get("artifact")
+        expected_hash = evidence.get("sha256")
+        if not isinstance(artifact, str) or not artifact or Path(artifact).name != artifact:
+            errors.append("缺少证据产物标识")
+        elif not isinstance(expected_hash, str) or len(expected_hash) != 64:
+            errors.append("缺少证据摘要")
+        else:
+            if row.get("artifacts") != [artifact]:
+                errors.append("artifacts 与 evidence 不一致")
+            path = folder / artifact
+            try:
+                data = path.read_bytes()
+            except OSError:
+                errors.append(f"证据产物不可读: {artifact}")
+            else:
+                if _sha256(data) != expected_hash:
+                    errors.append(f"证据摘要不一致: {artifact}")
+                text = data.decode("utf-8", errors="replace")
+                if not text or _sha256(text.encode("utf-8")) == "":
+                    errors.append("证据产物为空")
+    verification = row.get("verification")
+    if not isinstance(verification, dict):
+        errors.append("缺少行级证据校验")
+    else:
+        if verification.get("valid") is not True:
+            errors.append("行级证据校验未通过")
+        if verification.get("evidence_matches") is not True:
+            errors.append("行级证据摘要未验证")
+        if verification.get("errors"):
+            errors.append("行级证据校验包含错误")
+    if baseline and row.get("baseline") not in (None, baseline):
+        errors.append("结果基线不一致")
+    return not errors, errors
+
+
+def _validate_standard(report: dict | None, folder: Path, round_id: str, baseline: str) -> tuple[str, list[str]]:
+    if report is None:
+        return "NOT_RUN", ["报告缺失或不可解析"]
+    errors: list[str] = []
+    results = report.get("results")
+    if not isinstance(results, list) or not results:
+        return "NOT_RUN", ["结果为空"]
+    if report.get("complete") is not True:
+        errors.append("报告未标记完整")
+    if report.get("evidence_valid") is not True:
+        errors.append("报告整体证据校验未通过")
+    verification = report.get("verification")
+    if not isinstance(verification, dict) or verification.get("valid") is not True:
+        errors.append("报告缺少有效整体校验")
+    elif verification.get("errors"):
+        errors.append("报告携带校验错误")
+    if not isinstance(report.get("evidence_digest"), str) or report.get("evidence_digest") != _digest(results):
+        errors.append("报告证据摘要不一致")
+    if report.get("round_id") != round_id or not round_id:
+        errors.append("报告轮次不匹配或缺失")
+    if report.get("baseline") != baseline or not baseline:
+        errors.append("报告基线不匹配或缺失")
+    planned = _expected_identities(report)
+    observed = [row.get("identity") for row in results if isinstance(row, dict)]
+    if planned is None:
+        errors.append("缺少预期身份清单")
+    elif sorted(planned) != sorted(item for item in observed if isinstance(item, str)):
+        errors.append("预期身份与实际结果不一致")
+    if isinstance(report.get("status_counts"), dict):
+        counts = {key: 0 for key in sorted(_OUTCOMES)}
+        for row in results:
+            details = row.get("details") if isinstance(row, dict) else None
+            outcome_name = details.get("outcome") if isinstance(details, dict) else None
+            if outcome_name in counts:
+                counts[outcome_name] += 1
+        normalized = {key: report["status_counts"].get(key, 0) for key in sorted(_OUTCOMES)}
+        if normalized != counts:
+            errors.append("状态计数与结果不一致")
+    else:
+        errors.append("缺少状态计数")
+    seen: set[str] = set()
+    for row in results:
+        identity = row.get("identity") if isinstance(row, dict) else None
+        if isinstance(identity, str) and identity:
+            if identity in seen:
+                errors.append(f"重复结果身份: {identity}")
+            seen.add(identity)
+        valid, row_errors = _row_is_valid(row, folder, round_id, baseline)
+        if not valid:
+            errors.extend(row_errors)
+    if errors:
+        return "ERROR", errors
+    return "PASS", []
+
+
+def _validate_architecture(report: dict | None, folder: Path, round_id: str, baseline: str) -> tuple[str, list[str]]:
+    if report is None:
+        return "NOT_RUN", ["架构报告缺失或不可解析"]
+    if not {"findings", "existing", "new", "blind_spots"} <= set(report):
+        return "ERROR", ["架构报告字段不完整"]
+    findings, existing, new = (report.get("findings"), report.get("existing"), report.get("new"))
+    if not all(isinstance(value, list) for value in (findings, existing, new)):
+        return "ERROR", ["架构结果不是数组"]
+    blind_spots = report.get("blind_spots")
+    if (not isinstance(blind_spots, dict) or not isinstance(blind_spots.get("unsupported"), list)
+            or not isinstance(blind_spots.get("skipped"), dict)):
+        return "ERROR", ["架构盲区字段不完整"]
+    if report.get("complete") is not True:
+        return "ERROR", ["架构扫描未完成"]
+    if report.get("round_id") != round_id or not round_id:
+        return "ERROR", ["架构轮次不匹配或缺失"]
+    if report.get("baseline") != baseline or not baseline:
+        return "ERROR", ["架构基线不匹配或缺失"]
+    payload = {key: report.get(key) for key in ("findings", "existing", "new", "blind_spots")}
+    if report.get("evidence_digest") != _digest(payload):
+        return "ERROR", ["架构证据摘要不一致"]
+    if new:
+        return "FAIL", ["架构新增违规"]
+    if findings or existing:
+        return "FAIL", ["架构扫描尚有违规"]
+    return "PASS", []
+
+
+def summarize(root: Path, *, round_id: str = "", baseline: str = ""):
+    """读取 Full、架构门禁与隔离安装结果，只允许本轮有效 PASS 放行。"""
+    root = Path(root)
     checks = {}
     for name in REQUIRED_CHECKS:
-        report = _report(root / name / "report.json")
-        checks[name] = dict(
-            status="PASS" if report and report.get("complete")
-            and not any(row.get("status") == "FAIL" for row in report.get("results", []))
-            else "NOT_RUN",
-            evidence=f"{name}/report.json",
-        )
+        folder = root / name
+        report = _report(folder / "report.json")
+        validator = _validate_architecture if name == "architecture" else _validate_standard
+        status, errors = validator(report, folder, round_id, baseline)
+        checks[name] = dict(status=status, evidence=f"{name}/report.json")
+        if errors:
+            checks[name]["errors"] = errors
     allowed = all(checks[name]["status"] == "PASS" for name in REQUIRED_CHECKS)
     return dict(checks=checks, behavior_evidence="NOT_REQUIRED", release_allowed=allowed)
 
@@ -34,9 +208,11 @@ def summarize(root: Path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
+    parser.add_argument("--round-id", default="")
+    parser.add_argument("--baseline", default="")
     parser.add_argument("--out", type=Path)
     args = parser.parse_args()
-    result = summarize(args.root)
+    result = summarize(args.root, round_id=args.round_id, baseline=args.baseline)
     text = json.dumps(result, ensure_ascii=False, indent=2) + "\n"
     if args.out:
         args.out.write_text(text, encoding="utf-8")
