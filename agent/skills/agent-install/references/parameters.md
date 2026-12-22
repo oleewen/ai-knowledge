@@ -8,16 +8,18 @@
 | --- | --- |
 | `--meta PATH` | 含 `agent/` 的元库根。源码入口默认本仓；有 `--from` 时不自动绑本仓。安装副本在无 `--from` 时须显式指定 |
 | `--scope SCOPE` | `a` 全部（含 CLI）；`r` rules；`s` skills；`sh` scripts；`c`/`cli` 为 IDE 固定 venv CLI；`k`/`knowledge` 为 knowledge + references。默认 `a`。元库/`--from` 仅按所选分类校验 |
-| `--from PATH` | 追加或独立安装源（可重复）。可为元库根（含 `agent/`）、`agent/` 树、单分类目录、`cli/` 或单 CLI 包（`install.yaml`+`pyproject.toml`）、单技能根（含 `SKILL.md`）、或多技能父目录。按 `--scope` 安装 |
+| `--from PATH` | 追加或独立安装源（可重复，**只接受路径**）。可为元库根（含 `agent/`）、`agent/` 树、单分类目录、`cli/` 或单 CLI 包（`install.yaml`+`pyproject.toml`）、单技能根（含 `SKILL.md`）、或多技能父目录。按 `--scope` 安装 |
 | `--target PATH` | IDE 软链父目录，默认 `$HOME`；不改变实体树位置 |
 | `--agents LIST` | `cursor`、`codex`、`claude`、`trae`、`kiro`、`workbuddy`，逗号或空格分隔；`a`/`all` 单独表示全部。优先级：显式值、`AGENTS_OPT`、默认 `cursor,codex,claude` |
 | `--workspace PATH` | 写入 `$HOME/.agents/configs` 的工作区路径；省略时按下文推断 |
 | `--dry-run` | 只输出计划，不创建目录、配置、备份或链接；显式 `--packages` 时输出精确版本、来源、目标路径、清单摘要和运行制品摘要 |
-| `--packages LIST` | 包选择（逗号分隔）；缺根包或依赖清单、无解或冲突时在任何目标写入前失败 |
-| `--packages-file PATH` | 执行固定预览计划；再次核对清单与制品摘要，失配零写入 |
-| `--lock PATH` | 校验 `manifest.lock` 的精确版本、清单摘要和运行制品摘要；失配零写入 |
+| `--packages LIST` | 选择源（逗号分隔）；token 能解析为已有目录时按路径处理，否则按包名处理。一次调用只给一个 `--packages`，不能混用路径与包名。缺根包或依赖清单、无解或冲突时在任何目标写入前失败 |
+| `--packages-file PATH` | 执行固定预览计划（只收包名）；再次核对清单与制品摘要，失配零写入；计划里显式列出的 `agent-publish`/`kb-publish` 照常执行 |
+| `--lock PATH` | 校验 `manifest.lock` 的精确版本、清单摘要和运行制品摘要（只收包名）；失配零写入 |
 
 有值选项均支持 `--key=value`。空值、缺值、未知参数及无效枚举必须在写盘前报错。
+
+冻结入口：`AGENT_INSTALL_PACKAGES`、`--packages-file`、`--lock` 与 [install.py](../scripts/install.py) 的 `--packages` 继续只接受包名，收到路径 token 即零写入失败；固定计划是显式选择，计划里已列出的发布技能不被默认排除过滤。
 
 `--from` 可单独使用（不必 `--meta`）。`scope=s` 只要求源提供 skills；`scope=c` 要求 CLI 源；`scope=a` 要求源覆盖全部所选分类，且含 `docs-core.sh`。`--meta` 与 `--from` 可同时用：先装元库，再叠加 `--from`。
 
@@ -35,10 +37,20 @@
 - 排除各层 `README`、`README.md`、`readme.md`；唯一例外是直接位于 `references/` 下的 `README.md`，包含共享契约与技能内的参考索引。例外不穿透 `tests`、`evals` 等目录排除规则。
 - 排除研发资源与系统垃圾文件：`tests`、`evals`、`test-core.sh`、`grader.md`、`.DS_Store`，以及 `__pycache__`、`.pytest_cache`、`.hypothesis`、`*.pyc`、`*.pyo` 缓存。
 - 保留运行脚本、共享库、`agents/openai.yaml` 和技能执行所需的 `validate-*` 等产物校验脚本；不按名称中的 `test` 或 `validate` 泛删。
+- 默认不安装 `agent-publish` 与 `kb-publish`：`--scope=a`/`s`、整元库树、`agent/` 树、技能父目录来源都跳过它们，也不建立其 IDE 链接。规则由 `agent-install` 本地维护，不写进技能清单。
 
 同步目录内旧的排除项会清理；顶层清理同一安装源上次管理且本次已从源端删除的项，以及源端仍提供但按过滤规则排除的类别根项（如桶级 `README.md`）。安装源清单存放在 `$HOME/.agents/.agent-install/manifests`，不进入 IDE 链接。无清单记录的本地或第三方顶层项保留；同名项被多个安装源管理时，只要仍有任一源声明即保留。未选 scope 和 IDE 自有文件不受此规则清理。所选分类内保留的第三方资源也会建立 IDE 链接，但不因建立链接而清理其内容。预览报告过滤、清理和链接范围，不写盘。
 
 研发资源留在元库，相关维护说明中的测试、评测路径须在元库执行。
+
+### 显式安装发布技能
+
+只有显式选择才安装这两个发布技能，并解析其 manifest 完整依赖闭包（含 `platform/distribution/publishing` 及其运行依赖），同时建立精确锁、归属记录与 IDE 链接：
+
+- 包名：`--packages agent-publish`、`--packages kb-publish`，或逗号分隔的同类列表。
+- 单技能路径：`--packages /path/to/agent/skills/agent-publish`（`--from` 同样可用于路径）。
+
+父目录或整树中包含这两个技能**不构成**显式选择。显式 `--meta` 优先决定清单与依赖来源；直接给单技能路径且未传 `--meta` 时，从路径向上推断唯一包含所需依赖的元库根，找不到或有多个候选时在任何写入前失败。已有环境中旧版安装的发布技能、IDE 链接与归属记录在默认安装下保持原样，不会被隐式卸载。
 
 ## `--workspace` 推断
 
