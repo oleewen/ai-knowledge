@@ -4,14 +4,11 @@ REPOSITORY_QUICK=(bash-guard shared-runtime test-core forbidden-file-refs link-r
 run_suite() {
   local name="$1" runner
   if [[ "$name" == high-risk-acceptance ]]; then
-    (cd "$META_ROOT" && "${PYTHON:-python3}" -B "$META_ROOT/agent/dev/testing/high_risk_acceptance.py")
+    "$META_ROOT/agent/dev/testing/high-risk-acceptance/run.sh"
     return
   elif [[ "$name" == evaluation-routing ]]; then
-    (
-      cd "$META_ROOT/agent/dev/evaluation"
-      export PATH="$(dirname "$BASH5"):$PATH"
-      test_run_unittest_dir tests 'test_*.py' -v
-    )
+    "$META_ROOT/agent/dev/testing/evaluation-routing/run.sh"
+    return
     return
   elif [[ "$name" == */* ]]; then
     runner="$META_ROOT/$name"

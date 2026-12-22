@@ -56,7 +56,7 @@ class Task7AgentPublishTests(unittest.TestCase):
         text = (SKILL / "SKILL.md").read_text(encoding="utf-8")
         for marker in ("运行清单", "入口", "验收", "仅发布有变化的包", "Tag", "SHA-256", "releases/", "不将知识库发布", "第三方技能更新"):
             self.assertIn(marker, text)
-        for rel in ("references/workflow.md", "references/gates.md", "agents/openai.yaml", "agents/grader.md", "evals/evals.json"):
+        for rel in ("references/workflow.md", "references/gates.md", "agents/openai.yaml"):
             self.assertTrue((SKILL / rel).is_file(), rel)
 
     def test_release_plan_keeps_tag_artifact_format_and_only_changed_packages(self):

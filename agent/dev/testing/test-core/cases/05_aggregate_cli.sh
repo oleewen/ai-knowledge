@@ -16,6 +16,8 @@ cp "$META_SRC/agent/modules/core/foundation/scripts/lib/"*.sh "$fixture/agent/mo
 cp "$TESTING/"{test-core,env}.sh "$fixture/agent/dev/testing/"
 cp "$TESTING/lib/"{assertions,runner}.sh "$fixture/agent/dev/testing/lib/"
 cp -R "$TESTING/repository" "$fixture/agent/dev/testing/"
+cp "$TESTING/high_risk_acceptance.py" "$fixture/agent/dev/testing/high_risk_acceptance.py"
+cp -R "$META_SRC/agent/dev/evaluation" "$fixture/agent/dev/evaluation"
 cp "$TESTING/run.sh" "$fixture/agent/dev/testing/run.sh"
 cp "$TESTING/"{runner,discovery,reporting}.py "$fixture/agent/dev/testing/"
 [[ -f "$TESTING/affected.py" ]] && cp "$TESTING/affected.py" "$fixture/agent/dev/testing/affected.py"

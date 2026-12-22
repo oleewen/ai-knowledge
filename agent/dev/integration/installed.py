@@ -170,11 +170,6 @@ def _skill_problems(root: Path) -> list[str]:
             problems.append(f"技能入口不可达: {name}")
         elif not _inside(entry, root):
             problems.append(f"技能入口解析后不在安装根内: {name}")
-        grader = skill_dir / "agents" / "grader.md"
-        if not grader.is_file():
-            problems.append(f"评测工具未找到 grader: {name}")
-        elif not _inside(grader, root):
-            problems.append(f"评测工具未找到 grader: {name}")
         for path in _projected_skill_files(skill_dir):
             if path.name == "grader.md":
                 problems.append(f"运行安装纳入了 grader.md: {name}")

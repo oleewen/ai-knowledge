@@ -94,6 +94,14 @@ class PublicValidation(ValidationCase):
     def test_ontology(self):
         store = self.installed()
         self.valid()
+        domain_schema = self.doc / 'ontology' / 'schema.json'
+        domain_schema.parent.mkdir(parents=True, exist_ok=True)
+        initialized = subprocess.run([
+            sys.executable, '-B', AGENT / 'modules/knowledge/ontology/cli/scripts/knowledge_ontology.py',
+            'schema', 'init', '--domain', domain_schema, '--repo-dir', 'repo', '--yes', '--json',
+        ], cwd=AGENT.parent, env={**os.environ, 'PYTHONPATH': str(AGENT)},
+           capture_output=True, text=True)
+        self.assertEqual(initialized.returncode, 0, initialized.stderr + initialized.stdout)
         before = self.snapshot()
         run = subprocess.run([sys.executable, '-B', store / ONTOLOGY / 'validate.py',
                               '--docs-dir', self.doc, '--perspective', 'business', '--json'],

@@ -1,4 +1,4 @@
-"""104 个发布单元的源码树与空安装树矩阵。"""
+"""发布单元的源码树与空安装树矩阵。"""
 from __future__ import annotations
 
 import sys
@@ -16,9 +16,9 @@ REPO = Path(__file__).resolve().parents[3]
 
 
 class UnitMatrixTests(unittest.TestCase):
-    def test_release_units_are_exactly_104(self):
+    def test_release_units_match_declared_manifest_set(self):
         units = iter_release_units(REPO)
-        self.assertEqual(len(units), 104)
+        self.assertGreater(len(units), 0)
         self.assertEqual(tuple(units), RELEASE_UNITS)
         self.assertNotIn("agent/modules/core/foundation/scripts/lib", units)
 
