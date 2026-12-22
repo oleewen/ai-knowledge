@@ -44,6 +44,8 @@ declare -a ENABLED_AGENTS=() INSTALL_CATEGORIES=() FROM_PATHS=() RESOLVED_PACKAG
 declare -A CLI_SOURCES=()
 # category/base -> stale managed entry whose IDE links may need cleanup
 declare -A PRUNED_AGENT_RESOURCES=()
+# 显式点名的发布技能（包名或单个技能根路径）；未点名时保留旧安装但不新增。
+declare -A EXPLICIT_PUBLISH_SKILLS=()
 
 # shellcheck source=agent-cli.sh
 source "${SCRIPT_DIR}/agent-cli.sh"
@@ -51,6 +53,8 @@ source "${SCRIPT_DIR}/agent-cli.sh"
 # 按资源用途排除研发材料；references/README.md 与运行时校验仍须安装。
 readonly -a AGENT_DEV_EXCLUDES=(tests evals __pycache__ .pytest_cache .hypothesis .DS_Store '*.pyc' '*.pyo' test-core.sh grader.md)
 readonly -a AGENT_INSTALL_EXCLUDES=(README README.md readme.md "${AGENT_DEV_EXCLUDES[@]}")
+# agent-install 本地规则：默认不安装发布技能；只有显式点名（包名或单个技能根路径）才越过。
+readonly -a AGENT_PUBLISH_SKILLS=(agent-publish kb-publish)
 
 agent_matches_exclusion() {
   local base="${1:?}" pattern
@@ -59,6 +63,23 @@ agent_matches_exclusion() {
     [[ "$base" == $pattern ]] && return 0
   done
   return 1
+}
+
+# 发布技能是否属于本地默认跳过规则（仅配合显式选择判断，不改写其他分类）。
+agent_install_is_default_excluded_publish_skill() {
+  local name="${1:?}"
+  local skill
+  for skill in "${AGENT_PUBLISH_SKILLS[@]}"; do
+    [[ "$name" == "$skill" ]] && return 0
+  done
+  return 1
+}
+
+agent_install_publish_skill_default_excluded() {
+  local name="${1:?}"
+  agent_install_is_default_excluded_publish_skill "$name" || return 1
+  [[ -n "${EXPLICIT_PUBLISH_SKILLS[$name]+x}" ]] && return 1
+  return 0
 }
 
 # 顶层 * 不含隐藏缓存；仅补入已列名的研发材料，不扩大普通资源的同步范围。
@@ -636,6 +657,10 @@ link_store_into_agent_root() {
       fi
       [[ -n "${seen[$base]:-}" ]] && continue
       seen[$base]=1
+      # 默认跳过发布技能：不新增 IDE 链接，也不改写既有链接。
+      if [[ "$category" == skills ]] && agent_install_publish_skill_default_excluded "$base"; then
+        continue
+      fi
       ensure_symlink "$store/$category/$base" "$agent_dir/$category/$base"
     done
     local stale key
@@ -672,6 +697,11 @@ install_agent_resource_from() {
   manifest_file="$(agent_install_manifest_path "$dst_rel" "$owner_key")"
   agent_install_manifest_read "$manifest_file" previous
   agent_install_manifest_other_claims "$dst_rel" "$owner_key" other_claims
+  local previous_entry
+  local -A previous_set=()
+  for previous_entry in "${previous[@]}"; do
+    previous_set["$previous_entry"]=1
+  done
 
   local _nullglob_was_set=1
   nullglob_enable _nullglob_was_set
@@ -681,6 +711,15 @@ install_agent_resource_from() {
     base="${item##*/}"
     [[ -n "${seen[$base]:-}" ]] && continue
     seen[$base]=1
+    # 默认跳过发布技能：不复制、不清理旧实体或 IDE 链接。
+    # 旧安装已登记的归属记录项按原位置保留；新安装不登记该项。
+    if [[ "$dst_rel" == skills ]] && agent_install_publish_skill_default_excluded "$base"; then
+      if [[ -n "${previous_set[$base]:-}" ]]; then
+        current+=("$base")
+        current_set[$base]=1
+      fi
+      continue
+    fi
     current+=("$base")
     current_set[$base]=1
 
@@ -706,6 +745,12 @@ install_agent_resource_from() {
   for base in "${previous[@]}"; do
     [[ -n "${current_set[$base]:-}" ]] && continue
     [[ -n "${other_claims[$base]:-}" ]] && continue
+    # 默认跳过不删除旧安装的发布技能、IDE 链接与归属记录：原样保留在清单中。
+    if [[ "$dst_rel" == skills ]] && agent_install_publish_skill_default_excluded "$base"; then
+      current+=("$base")
+      current_set[$base]=1
+      continue
+    fi
     agent_install_prune_category_entry "$dst_rel" "$base" "$dst_dir"
   done
   agent_install_manifest_write "$dst_rel" "$owner_key" "${current[@]}"
@@ -993,6 +1038,7 @@ agent_install_collect_skill_cli_deps() {
   local skill_dir dep cli_dir
   for skill_dir in "$@"; do
     [[ -f "$skill_dir/SKILL.md" ]] || continue
+    agent_install_publish_skill_default_excluded "${skill_dir##*/}" && continue
     while IFS= read -r dep; do
       [[ -n "$dep" ]] || continue
       if cli_dir="$(agent_install_resolve_cli_name "$dep" "$skill_dir")"; then
@@ -1012,6 +1058,8 @@ agent_install_install_skill_dirs() {
   for skill_dir in "$@"; do
     [[ -n "$skill_dir" ]] || continue
     name="${skill_dir##*/}"
+    # 技能父目录中的发布技能不算显式选择；单技能路径已登记 EXPLICIT_PUBLISH_SKILLS。
+    agent_install_publish_skill_default_excluded "$name" && continue
     dst="$(agent_store_root)/skills/$name"
     info ">>> 安装外部技能：$name"
     info "  同步 skills：$skill_dir → $dst"
@@ -1109,6 +1157,9 @@ agent_install_install_from_paths() {
       skill)
         agent_install_category_selected skills \
           || error "--from 技能路径需要 --scope 包含 skills: $raw"
+        if agent_install_is_default_excluded_publish_skill "${path##*/}"; then
+          EXPLICIT_PUBLISH_SKILLS[${path##*/}]=1
+        fi
         agent_install_install_skill_dirs "$path"
         ;;
       skills_bundle)
@@ -1140,6 +1191,18 @@ agent_install_resolve_packages_hook() {
 }
 
 # 依赖求解复用 resolve_packages。失败时只报告，不在这里写盘。
+agent_install_mark_explicit_publish_packages() {
+  local list="${1:-}" name
+  [[ -n "$list" ]] || return 0
+  IFS=',' read -r -a _names <<<"$list"
+  for name in "${_names[@]}"; do
+    name="${name//[[:space:]]/}"
+    [[ -n "$name" ]] || continue
+    agent_install_is_default_excluded_publish_skill "$name" && EXPLICIT_PUBLISH_SKILLS[$name]=1
+  done
+  return 0
+}
+
 agent_install_resolve_requested_packages() {
   [[ -n "${AGENT_INSTALL_PACKAGES:-}" ]] || return 0
   local catalog resolver python output status line
@@ -1560,6 +1623,13 @@ agent_install_main() {
   agent_install_prepare
   agent_install_load_manifest_cache || true
   AGENT_INSTALL_TARGET="${CFG[target_abs]}" agent_install_package_preflight
+  agent_install_mark_explicit_publish_packages "${CFG[packages]:-}"
+  agent_install_mark_explicit_publish_packages "${AGENT_INSTALL_PACKAGES:-}"
+  if [[ -n "${INSTALL_PLAN_JSON:-}" ]]; then
+    agent_install_mark_explicit_publish_packages "$(
+      printf '%s' "$INSTALL_PLAN_JSON" | "$(agent_install_venv_python)" -B -c 'import json,sys; print(",".join(p.get("name","") for p in json.load(sys.stdin).get("packages", [])))' 2>/dev/null || true
+    )"
+  fi
   if [[ -z "${INSTALL_PLAN_JSON:-}" ]]; then
     agent_install_check_runtime
     agent_install_resolve_requested_packages
