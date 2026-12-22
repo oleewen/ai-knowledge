@@ -62,6 +62,11 @@ SKILLS = (
 )
 
 
+# Ticket 01：默认安装跳过发布技能，不再把它们当作默认可达入口。
+DEFAULT_EXCLUDED_SKILLS = {"agent-publish", "kb-publish"}
+DEFAULT_INSTALLED_SKILLS = tuple(name for name in SKILLS if name not in DEFAULT_EXCLUDED_SKILLS)
+
+
 def _bash5() -> str:
     return _shared_bash5()
 
@@ -134,7 +139,7 @@ class Cutover10Tests(unittest.TestCase):
         self.assertEqual(marker.read_bytes(), b"keep-me\n")
 
     def test_instance_install_omits_engine_and_keeps_skill_entries(self):
-        """只请求实例时安装树没有引擎，身份加载不导入引擎，26 个技能入口仍在安装根内。"""
+        """只请求实例时安装树没有引擎，身份加载不导入引擎，默认可安装技能仍在安装根内。"""
         source = self._source_with_instance_and_skills()
         problems = verify_install(source, ["knowledge/instance"])
         self.assertEqual(problems, [])
@@ -149,13 +154,18 @@ class Cutover10Tests(unittest.TestCase):
         self.assertTrue((store / "modules" / "knowledge" / "ontology" / "model" / "src" / "loader.py").is_file())
         self.assertFalse((store / "modules" / "knowledge" / "instance" / "engine-note.txt").exists())
         self._assert_identity_does_not_import_engine(store / "modules" / "knowledge" / "instance" / "src" / "identity.py")
-        for name in SKILLS:
+        for name in DEFAULT_INSTALLED_SKILLS:
             skill = store / "skills" / name / "SKILL.md"
             self.assertTrue(skill.is_file(), name)
             resolved = skill.resolve()
             self.assertTrue(str(resolved).startswith(str(store.resolve()) + os.sep), resolved)
             self.assertFalse((store / "skills" / name / "agents" / "grader.md").exists())
             self.assertFalse((source / "agent" / "skills" / name / "agents" / "grader.md").exists())
+        for name in DEFAULT_EXCLUDED_SKILLS:
+            self.assertFalse((store / "skills" / name).exists(), name)
+            self.assertFalse((store / "skills" / name).is_symlink(), name)
+            self.assertFalse((home / ".codex" / "skills" / name).exists(), name)
+            self.assertFalse((home / ".codex" / "skills" / name).is_symlink(), name)
         self.assertFalse((store / "skills" / "kn-agent" / "notes.txt").exists())
         self.assertTrue((store / "skills" / "agent-upgrade" / "notes.txt").is_file())
         self.assertFalse((source / "agent" / "skills" / "kn-agent" / "agents" / "grader.md").exists())
