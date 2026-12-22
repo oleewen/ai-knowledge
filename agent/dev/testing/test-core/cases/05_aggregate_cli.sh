@@ -49,12 +49,12 @@ def write_stub(path: Path, suite_name: str) -> None:
     )
     path.chmod(0o755)
 
-for name in "bash-guard shared-runtime test-core forbidden-file-refs link-reachable bootstrap".split():
+for name in "bash-guard shared-runtime test-core forbidden-file-refs link-reachable bootstrap evaluation-routing high-risk-acceptance".split():
     write_stub(fixture / "agent/dev/testing" / name / "run.sh", name)
 PY
 
 export SUITE_TRACE="$fixture/trace"
-expected_quick=$'bash-guard\nshared-runtime\ntest-core\nforbidden-file-refs\nlink-reachable\nbootstrap'
+expected_quick=$'bash-guard\nshared-runtime\ntest-core\nforbidden-file-refs\nlink-reachable\nbootstrap\nevaluation-routing\nhigh-risk-acceptance'
 expected_full="$expected_quick"
 "$BASH" "$aggregate" --help >"$fixture/help"
 [[ ! -e "$SUITE_TRACE" ]] || fail '帮助调用执行了套件'
