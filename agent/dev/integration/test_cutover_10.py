@@ -1,7 +1,8 @@
 """任务 10：技能与研发分发。
 
 安装校验是门禁。单独安装 knowledge/instance 不得带上图引擎。
-26 个技能入口留在安装根内。评测仍从技能源树读取 grader。缺依赖时不写文件。
+默认可安装的技能入口留在安装根内，默认排除 agent-publish/kb-publish。
+评测仍从技能源树读取 grader。缺依赖时不写文件。
 """
 from __future__ import annotations
 
@@ -139,7 +140,7 @@ class Cutover10Tests(unittest.TestCase):
         self.assertEqual(marker.read_bytes(), b"keep-me\n")
 
     def test_instance_install_omits_engine_and_keeps_skill_entries(self):
-        """只请求实例时安装树没有引擎，身份加载不导入引擎，默认可安装技能仍在安装根内。"""
+        """只请求实例时安装树没有引擎，身份加载不导入引擎，默认可安装技能仍在安装根内，发布技能默认排除。"""
         source = self._source_with_instance_and_skills()
         problems = verify_install(source, ["knowledge/instance"])
         self.assertEqual(problems, [])

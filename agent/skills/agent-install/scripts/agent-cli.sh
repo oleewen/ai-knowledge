@@ -19,11 +19,11 @@ agent_install_usage() {
   --scope SCOPE     a=全部 | r=rules | s=skills | sh=scripts
                     c|cli=IDE 固定 venv CLI | k|knowledge=knowledge+references
                     默认 a
-  --from PATH       追加/外部安装源（可重复）。可为：元库根（含 agent/）、
+  --from PATH       追加/外部安装源（可重复，只接受路径）。可为：元库根（含 agent/）、
                     agent/ 树、单分类目录、cli/ 或单 CLI 包（含 install.yaml）、
                     单技能根（含 SKILL.md）或多技能父目录。按 --scope 安装；
                     无 --meta 时可独立使用。装 skill 时若 SKILL.md 声明 cli:
-                    会同时安装依赖 CLI
+                    会同时安装依赖 CLI。包名请改用 --packages
   --target PATH     IDE 软链父目录；默认 $HOME
   --agents LIST     cursor、codex、claude、trae、kiro、workbuddy；逗号或空格分隔
                     a|all 表示全部，须单独使用；默认 cursor,codex,claude
@@ -31,11 +31,19 @@ agent_install_usage() {
                     省略时从 cwd 上溯 .docsconfig 的 AGENT_ROOT/AGENT_DIR
                     读取对应 configs/WORK_SPACE；无法推断则必须显式传入
                     推断值与既有全局值冲突时，仅预览；确认后显式传入所选值
-  --packages LIST   包选择（逗号分隔）；启用清单预检、精确版本与锁
-  --packages-file P 预览计划 JSON；执行时直接消费该计划并核对来源
-  --lock PATH       期望的 manifest.lock；失配时零目标写入
+  --packages LIST   选择源（逗号分隔，可同时是路径或包名）：能解析为已有目录的
+                    token 按路径处理，否则按包名处理；不能混用路径与包名，
+                    一次调用只能给一个 --packages。启用清单预检、精确版本与锁
+  --packages-file P 固定预览计划 JSON（只收包名）；执行时直接消费该计划并核对
+                    来源、版本和摘要。计划里显式列出的发布技能照常执行
+  --lock PATH       期望的 manifest.lock（只收包名）；失配时零目标写入
   --dry-run         只读预览（输出精确版本、来源、目标路径和制品摘要）
   -h, --help        显示帮助
+
+默认不安装 agent-publish 与 kb-publish（含 --scope=a/s、整树与技能父目录来源）；
+只有 --packages 点名这两个包名，或直接指向单个发布技能目录的路径才显式安装，
+并解析其完整依赖闭包。旧环境已装的发布技能、IDE 链接与归属记录保持不变。
+AGENT_INSTALL_PACKAGES 与 --packages-file/--lock 只接受包名，不接受路径。
 
 AGENTS_OPT 是省略 --agents 时的默认值。target 与 workspace 用途不同。
 工程 target 在显式提供 workspace 时不要求 .docsconfig。
@@ -105,6 +113,18 @@ agent_install_parse_args() {
   agent_install_collect_explicit_publish_paths
 }
 
+# 非 CLI 入口（--packages-file / --lock）冻结为包名语义：收到路径 token 时零写入失败。
+agent_install_frozen_packages_mode() {
+  [[ -n "${CFG[packages_file]:-}" || -n "${CFG[lock]:-}" ]]
+}
+
+agent_install_is_path_token() {
+  local token="$1"
+  [[ "$token" == /* || "$token" == "~"* || "$token" == ./* || "$token" == ../* ]] && return 0
+  [[ -d "$token" || -L "$token" ]] && return 0
+  return 1
+}
+
 agent_install_classify_package_tokens() {
   local raw="${CFG[packages]:-}" rest token resolved
   local path_seen=0 package_seen=0
@@ -136,6 +156,9 @@ agent_install_classify_package_tokens() {
     fi
   done
 
+  if (( path_seen == 1 )) && agent_install_frozen_packages_mode; then
+    error "--packages 在 --packages-file/--lock 模式只接受包名，不接受路径: $raw"
+  fi
   if (( path_seen == 1 && package_seen == 1 )); then
     error "--packages 不能混用路径和包名: $raw"
   fi

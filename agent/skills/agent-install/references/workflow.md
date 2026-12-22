@@ -4,7 +4,7 @@
 
 ## 主线
 
-1. **补参**：沿用用户已给参数；缺口按 parameters 补齐。用 Bash 5+。装元库分类时须 `--meta`；外部源用 `--from`（含 skill 的 `cli:` 依赖）。平台链接规则见 [平台适配](parameters.md#平台适配)。
+1. **补参**：沿用用户已给参数；缺口按 parameters 补齐。用 Bash 5+。装元库分类时须 `--meta`；路径源用 `--packages` 或 `--from`（只收路径），包名用 `--packages`；含 skill 的 `cli:` 依赖。默认不装 `agent-publish`/`kb-publish`，需要时显式点名（见[显式安装发布技能](parameters.md#显式安装发布技能)）。平台链接规则见 [平台适配](parameters.md#平台适配)。
 2. **预览**：带 `--dry-run` 跑安装器，按下方「预览摘要」核对。仅预览请求到此结束。
 3. **授权**：对照 [gates.md](gates.md) 核实实跑 `C` 覆盖同一计划；`WORK_SPACE` 推断冲突须用户选择后再显式传 `--workspace`。
 4. **实跑**：去掉 `--dry-run` 执行同一计划。失败即停，见 [失败边界](gates.md#失败边界)。
@@ -21,6 +21,18 @@ python3 -B agent/skills/agent-install/scripts/install.py preview \
   --source "$CATALOG" --store "$STORE" --packages a
 ```
 
+`install.py --packages`、`AGENT_INSTALL_PACKAGES`、`--packages-file` 与 `--lock` 只接受包名，不接受路径。默认安装跳过两个发布技能；显式安装示例：
+
+```bash
+bash agent/skills/agent-install/scripts/agent-install.sh \
+  --meta "$REPO" --scope=s --agents=codex --workspace "$HOME/workspaces" \
+  --packages agent-publish --dry-run
+
+bash agent/skills/agent-install/scripts/agent-install.sh \
+  --scope=s --agents=codex --workspace "$HOME/workspaces" \
+  --packages "$REPO/agent/skills/kb-publish" --dry-run
+```
+
 旧入口套件仍用 Bash 5+ 调用：
 
 ```bash
@@ -33,7 +45,7 @@ bash agent/skills/agent-install/scripts/agent-install.sh \
 
 | 项 | 应展示 |
 | --- | --- |
-| 来源与选择 | 元库绝对路径、scope、IDE 列表；显式 `--packages` 时逐包列出精确版本、来源、目标路径、清单摘要和运行制品摘要 |
+| 来源与选择 | 元库绝对路径、scope、IDE 列表；显式 `--packages` 时逐包列出精确版本、来源、目标路径、清单摘要和运行制品摘要；默认已跳过 `agent-publish`/`kb-publish`，显式点名时确认依赖闭包（含 `platform/distribution/publishing`）一并规划 |
 | 实体树 | `$HOME/.agents` 下选中资源、覆盖方式、同一源类别根陈旧项及[安装过滤](parameters.md#安装过滤)清理范围 |
 | 链接 | target 下各 IDE 目录及链接目标（含所选分类内已有第三方资源）；同名冲突备份计划 |
 | 工作区 | 最终 `WORK_SPACE`、显式或推断来源；冲突时列旧值/候选并待选择 |
@@ -50,6 +62,7 @@ dry-run 不改文件树；输出计划 ≠ 已安装。首次与更新都须说�
 实跑后检查：
 
 - 选中资源在实体树；IDE 链接指向对应实体（POSIX 符号链接 / Windows junction·硬链接）；未选 scope 不新增链接
+- 默认安装没有新增 `agent-publish`/`kb-publish` 实体、IDE 链接或锁条目；旧环境已装的这两个技能及其链接、归属记录保持原样；显式点名时技能、完整依赖闭包、精确锁、归属记录和 IDE 链接齐备
 - `configs` 的 `WORK_SPACE` 与计划一致；IDE 目录不链接 `configs`
 - 冲突项备份可找到；原工程 `.docsconfig` 不变（无则仍不创建）
 - 受管同步资源不含[安装过滤](parameters.md#安装过滤)条目；运行时校验脚本仍可用；第三方只链不改内容

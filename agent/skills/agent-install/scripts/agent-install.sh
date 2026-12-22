@@ -1228,6 +1228,30 @@ agent_install_mark_explicit_publish_packages() {
   return 0
 }
 
+# 环境变量入口冻结为包名集合：路径 token 在任何写入前失败。
+agent_install_validate_env_packages() {
+  [[ -n "${AGENT_INSTALL_PACKAGES:-}" ]] || return 0
+  local raw="${AGENT_INSTALL_PACKAGES}" token rest
+  local -a names=()
+  rest="$raw"
+  while [[ -n "$rest" ]]; do
+    if [[ "$rest" == *','* ]]; then
+      token="${rest%%,*}"
+      rest="${rest#*,}"
+    else
+      token="$rest"
+      rest=""
+    fi
+    token="${token#"${token%%[![:space:]]*}"}"
+    token="${token%"${token##*[![:space:]]}"}"
+    [[ -n "$token" ]] || error "AGENT_INSTALL_PACKAGES 不能包含空值"
+    agent_install_is_path_token "$token" \
+      && error "AGENT_INSTALL_PACKAGES 只接受包名（逗号分隔），不接受路径: $token"
+    names+=("$token")
+  done
+  return 0
+}
+
 agent_install_resolve_requested_packages() {
   [[ -n "${AGENT_INSTALL_PACKAGES:-}" ]] || return 0
   local catalog resolver python output status line
@@ -1754,6 +1778,7 @@ agent_install_main() {
   DRY_RUN="${CFG[dry_run]}"
   IO_DRY_RUN="${CFG[dry_run]}"
   agent_install_prepare
+  agent_install_validate_env_packages
   agent_install_resolve_explicit_publish_paths
   agent_install_load_manifest_cache || true
   AGENT_INSTALL_TARGET="${CFG[target_abs]}" agent_install_package_preflight
