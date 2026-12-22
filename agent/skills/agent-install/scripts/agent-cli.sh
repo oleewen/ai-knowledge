@@ -102,6 +102,7 @@ agent_install_parse_args() {
     fi
   done
   agent_install_classify_package_tokens
+  agent_install_collect_explicit_publish_paths
 }
 
 agent_install_classify_package_tokens() {

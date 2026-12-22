@@ -9,6 +9,9 @@ publish_skills=(agent-publish kb-publish)
 make_publish_fixture() {
   local meta="$1" skill
   make_meta_fixture "$meta"
+  # 显式发布技能路径需要完整依赖闭包；临时元库必须提供该闭包。
+  mkdir -p "$meta/agent/modules/platform"
+  cp -R "$ROOT_DIR/agent/modules/platform/distribution" "$meta/agent/modules/platform/"
   for skill in "${publish_skills[@]}"; do
     cp -R "$ROOT_DIR/agent/skills/$skill" "$meta/agent/skills/"
   done
