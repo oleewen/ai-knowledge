@@ -46,6 +46,8 @@ declare -A CLI_SOURCES=()
 declare -A PRUNED_AGENT_RESOURCES=()
 # 显式点名的发布技能（包名或单个技能根路径）；未点名时保留旧安装但不新增。
 declare -A EXPLICIT_PUBLISH_SKILLS=()
+# 直接给出的单个发布技能路径：路径 -> 名称；用于规划完整依赖闭包。
+declare -A EXPLICIT_PUBLISH_SKILL_PATHS=()
 
 # shellcheck source=agent-cli.sh
 source "${SCRIPT_DIR}/agent-cli.sh"
@@ -776,6 +778,29 @@ agent_install_is_cli_package_dir() {
 
 # 解析 --from：输出 kind 与绝对路径。
 # kind=meta|agent|category|cli|cli_bundle|skill|skills_bundle
+# 将直接给出的单个发布技能目录登记为显式路径；父目录与整树不会进入这里。
+# 目录名命中发布技能即视为显式，后续必须经清单规划，禁止回退到无依赖复制。
+agent_install_publish_skill_name_for_path() {
+  local path="$1" name
+  path="$(strip_trailing_slash "$(abs_path "$path")")"
+  name="${path##*/}"
+  agent_install_is_default_excluded_publish_skill "$name" || return 1
+  [[ -d "$path" ]] || return 1
+  printf '%s\n' "$name"
+}
+
+agent_install_collect_explicit_publish_paths() {
+  EXPLICIT_PUBLISH_SKILL_PATHS=()
+  local raw path name
+  for raw in "${FROM_PATHS[@]+"${FROM_PATHS[@]}"}"; do
+    path="$(strip_trailing_slash "$(abs_path "$raw")")"
+    [[ -d "$path" ]] || continue
+    name="$(agent_install_publish_skill_name_for_path "$path" 2>/dev/null || true)"
+    [[ -n "$name" ]] || continue
+    EXPLICIT_PUBLISH_SKILL_PATHS["$path"]="$name"
+  done
+}
+
 agent_install_classify_from() {
   local raw="$1"
   local path base child hits=0
@@ -1378,6 +1403,114 @@ agent_install_install() {
 }
 
 
+# 复用现有求解器检查候选目录能解析某发布技能的完整依赖闭包。
+agent_install_publish_meta_has_closure() {
+  local catalog="$1" skill_name="$2" python resolver
+  python="$(agent_install_venv_python)"
+  resolver="$(cd "${SCRIPT_DIR}/../../../modules/platform/distribution/src" && pwd)"
+  "$python" -B - "$catalog" "$resolver" "$skill_name" <<'PY_CODE' >/dev/null 2>&1
+import sys
+sys.path.insert(0, sys.argv[2])
+from packages import PackageResolveError, resolve_packages
+try:
+    resolve_packages([sys.argv[3]], sys.argv[1])
+except (PackageResolveError, ValueError, OSError):
+    raise SystemExit(1)
+PY_CODE
+}
+
+# 从单个发布技能路径向上找唯一可解析其依赖闭包的元库根。
+# 显式 --meta 优先；未给时无候选或多个候选均在写入前失败。
+agent_install_infer_publish_meta_root() {
+  local skill_path="$1" skill_name="$2" explicit="${CFG[repo_root]:-}"
+  local explicit_root explicit_catalog path catalog found=""
+  local seen_key
+
+  skill_path="$(strip_trailing_slash "$(abs_path "$skill_path")")"
+  if [[ -n "$explicit" ]]; then
+    explicit_root="$(strip_trailing_slash "$(abs_path "$explicit")")"
+    if [[ -d "$explicit_root/agent" ]]; then
+      explicit_catalog="$explicit_root/agent"
+    else
+      explicit_catalog="$explicit_root"
+    fi
+    [[ -f "$explicit_catalog/skills/$skill_name/manifest.yaml" ]] \
+      || error "显式 --meta 缺少发布技能清单: $skill_name ($explicit_root)"
+    agent_install_publish_meta_has_closure "$explicit_catalog" "$skill_name" \
+      || error "显式 --meta 的发布技能依赖未解决: $skill_name ($explicit_root)"
+    printf '%s\n' "$explicit_root"
+    return 0
+  fi
+
+  local -A seen=()
+  path="$skill_path"
+  while [[ "$path" != "/" && -n "$path" ]]; do
+    for catalog in "$path" "$path/agent"; do
+      [[ -f "$catalog/skills/$skill_name/manifest.yaml" ]] || continue
+      [[ "$(strip_trailing_slash "$(abs_path "$catalog/skills/$skill_name")")" == "$skill_path" ]] || continue
+      catalog="$(strip_trailing_slash "$(abs_path "$catalog")")"
+      seen_key="$catalog"
+      [[ -n "${seen[$seen_key]:-}" ]] && continue
+      seen["$seen_key"]=1
+      agent_install_publish_meta_has_closure "$catalog" "$skill_name" || continue
+      local inferred_root="$catalog"
+      [[ "${catalog##*/}" == agent ]] && inferred_root="$(dirname "$catalog")"
+      if [[ -n "$found" && "$found" != "$inferred_root" ]]; then
+        error "发布技能来源不唯一，拒绝写入: $skill_path"
+      fi
+      found="$inferred_root"
+    done
+    path="$(dirname "$path")"
+  done
+  [[ -n "$found" ]] || error "无法推断发布技能元库根（无候选或依赖不完整）: $skill_path"
+  printf '%s\n' "$found"
+}
+
+# 将显式单发布技能路径合并进一次包计划；保留其他非发布路径继续按原逻辑安装。
+agent_install_resolve_explicit_publish_paths() {
+  (( ${#EXPLICIT_PUBLISH_SKILL_PATHS[@]} > 0 )) || return 0
+  local raw path name meta chosen="" catalog chosen_catalog=""
+  local -a names=() remaining=()
+  local -A name_seen=()
+  for raw in "${FROM_PATHS[@]+"${FROM_PATHS[@]}"}"; do
+    path="$(strip_trailing_slash "$(abs_path "$raw")")"
+    name="${EXPLICIT_PUBLISH_SKILL_PATHS[$path]:-}"
+    if [[ -z "$name" ]]; then
+      remaining+=("$raw")
+      continue
+    fi
+    meta="$(agent_install_infer_publish_meta_root "$path" "$name")"
+    catalog="$meta"
+    [[ -d "$catalog/agent" ]] && catalog="$catalog/agent"
+    catalog="$(strip_trailing_slash "$(abs_path "$catalog")")"
+    if [[ -n "$chosen_catalog" && "$catalog" != "$chosen_catalog" ]]; then
+      error "多个发布技能来自不同元库，拒绝写入: $path"
+    fi
+    if [[ -z "$chosen" ]]; then
+      chosen="$meta"
+      chosen_catalog="$catalog"
+      CFG[repo_root]="$meta"
+    fi
+    if [[ -z "${name_seen[$name]:-}" ]]; then
+      name_seen["$name"]=1
+      names+=("$name")
+    fi
+  done
+  local joined="" name
+  for name in "${names[@]}"; do
+    [[ -n "$joined" ]] && joined+=","
+    joined+="$name"
+  done
+  if [[ -n "$joined" ]]; then
+    if [[ -n "${CFG[packages]:-}" ]]; then
+      CFG[packages]+=",$joined"
+    else
+      CFG[packages]="$joined"
+    fi
+  fi
+  FROM_PATHS=("${remaining[@]+"${remaining[@]}"}")
+}
+
 # 包清单预检：显式包选择必须能解析清单、依赖和版本区间。
 # 目录发现允许无清单的分组导航；只有被选中的根包或依赖缺清单才失败。
 agent_install_package_preflight() {
@@ -1621,6 +1754,7 @@ agent_install_main() {
   DRY_RUN="${CFG[dry_run]}"
   IO_DRY_RUN="${CFG[dry_run]}"
   agent_install_prepare
+  agent_install_resolve_explicit_publish_paths
   agent_install_load_manifest_cache || true
   AGENT_INSTALL_TARGET="${CFG[target_abs]}" agent_install_package_preflight
   agent_install_mark_explicit_publish_packages "${CFG[packages]:-}"
