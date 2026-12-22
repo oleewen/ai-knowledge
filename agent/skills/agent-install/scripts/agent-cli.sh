@@ -54,7 +54,7 @@ agent_install_require_value() {
 }
 
 agent_install_parse_args() {
-  local option key value
+  local option key value packages_seen=0
   FROM_PATHS=()
   while (( $# > 0 )); do
     option="${1%%=*}"
@@ -65,7 +65,13 @@ agent_install_parse_args() {
       --target) key=target_abs ;;
       --agents) key=agents_opt ;;
       --workspace) key=workspace ;;
-      --packages) key=packages ;;
+      --packages)
+        if (( packages_seen == 1 )); then
+          error "重复的 --packages 选项"
+        fi
+        packages_seen=1
+        key=packages
+        ;;
       --packages-file) key=packages_file ;;
       --lock) key=lock ;;
       --dry-run) [[ "$1" == --dry-run ]] || cli_unknown_arg "$1"; CFG[dry_run]=1; shift; continue ;;
@@ -95,6 +101,53 @@ agent_install_parse_args() {
       CFG[$key]="$value"
     fi
   done
+  agent_install_classify_package_tokens
+}
+
+agent_install_classify_package_tokens() {
+  local raw="${CFG[packages]:-}" rest token resolved
+  local path_seen=0 package_seen=0
+  local -a path_tokens=() package_tokens=()
+  [[ -n "$raw" ]] || return 0
+  [[ "$raw" != *',' ]] || error "--packages 不能包含空值"
+
+  # 逗号是同一 --packages 选项内的分隔符；逐项判型，空项不做静默跳过。
+  rest="$raw"
+  while [[ -n "$rest" ]]; do
+    if [[ "$rest" == *','* ]]; then
+      token="${rest%%,*}"
+      rest="${rest#*,}"
+    else
+      token="$rest"
+      rest=""
+    fi
+    token="${token#"${token%%[![:space:]]*}"}"
+    token="${token%"${token##*[![:space:]]}"}"
+    [[ -n "$token" ]] || error "--packages 不能包含空值"
+
+    resolved="$(strip_trailing_slash "$(abs_path "$token")")"
+    if [[ -d "$resolved" ]]; then
+      path_seen=1
+      path_tokens+=("$token")
+    else
+      package_seen=1
+      package_tokens+=("$token")
+    fi
+  done
+
+  if (( path_seen == 1 && package_seen == 1 )); then
+    error "--packages 不能混用路径和包名: $raw"
+  fi
+  if (( package_seen == 1 && ${#FROM_PATHS[@]} > 0 )); then
+    error "--packages 不能混用路径和包名: $raw"
+  fi
+  if (( path_seen == 1 )); then
+    FROM_PATHS+=("${path_tokens[@]}")
+    CFG[packages]=""
+  else
+    local IFS=','
+    CFG[packages]="${package_tokens[*]}"
+  fi
 }
 
 # 仅按 scope 展开开关与分类列表；目录存在性在 init / validate 阶段检查。
@@ -397,6 +450,11 @@ agent_install_normalize_target() {
 }
 
 agent_install_prepare() {
+  # 来源路径在 prepare 阶段一次校验；任何无效来源都必须早于目标目录创建失败。
+  local _from_path
+  for _from_path in "${FROM_PATHS[@]+"${FROM_PATHS[@]}"}"; do
+    agent_install_classify_from "$_from_path" >/dev/null
+  done
   # scope 先展开，再按所选分类校验 meta / --from。
   agent_install_select_resources
   agent_install_init_repo_root
