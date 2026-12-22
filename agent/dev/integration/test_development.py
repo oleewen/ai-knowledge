@@ -1,4 +1,4 @@
-"""用现有安装计划和公开运行资源验证 Development 四个独立包。"""
+"""用现有安装计划和公开运行资源验证 Development 三个独立包。"""
 from pathlib import Path
 import shutil
 import subprocess
@@ -15,7 +15,7 @@ from install_plan import build_install_plan
 from modules.core.development.packaging import closure, load
 from modules.core.development.modules import check_module
 
-PACKAGES = ("packaging", "modules", "skills", "evaluation")
+PACKAGES = ("packaging", "modules", "skills")
 
 
 class DevelopmentTests(unittest.TestCase):
@@ -57,8 +57,6 @@ api = importlib.import_module("modules.core.development." + name)
 assert Path(api.__file__).is_relative_to(Path.cwd())
 if name == "packaging":
     assert api.matches("2026.12.19.1", ">=2026.12.19.1")
-elif name == "evaluation":
-    assert api.evaluate("demo", "2026.12.19.1", [{"status": "NOT_RUN"}])["status"] == "not-run"
 else:
     check = api.check_module if name == "modules" else api.check_skill
     try:

@@ -14,14 +14,14 @@ agent/skills/<skill-name>/
 ├── SKILL.md                 # 必选：入口
 ├── agents/                  # 必选
 │   ├── openai.yaml          # 必选：平台元数据
-│   ├── grader.md            # 必选：评测判分 SSOT
+│   ├── grader.md            # 可选：历史开发辅助材料
 │   └── analyzer.md          # 可选：失败分析角色
 ├── references/              # 必选：渐进披露 SSOT
 │   ├── workflow.md          # 必选
 │   ├── gates.md             # 必选
 │   ├── gotchas.md           # 必选
 │   └── …                    # 可选：见下表白名单
-├── evals/                   # 必选：用例与评测元数据（禁止运行产物）
+├── evals/                   # 路由样本与待迁移历史用例（禁止运行产物）
 ├── scripts/                 # 可选：仅技能运行时辅助脚本
 ├── tests/                   # 可选：支撑 evals 的夹具/驱动/断言
 └── assets/                  # 可选：生成用模板与样例
@@ -38,9 +38,9 @@ agent/skills/<skill-name>/
 | `SKILL.md` | 是 | 触发、边界、最短路径指针 | 不复述 `workflow` 长步骤；不塞排障/判分 |
 | `agents/` | 是 | 平台元数据 + 评测角色提示 | 不放业务规格正文 |
 | `references/` | 是 | 技能内渐进披露 SSOT | 不放可执行脚本、不放评测用例 JSON |
-| `evals/` | 是 | 行为用例与评测输入元数据 | 禁止 `results*`、报告等运行产物 |
+| `evals/` | 路由样本必需 | 路由契约样本；旧行为用例迁移完成前保留 | 禁止 `results*`、报告等运行产物 |
 | `scripts/` | 否 | **运行时**被 workflow 调用的辅助脚本 | 不放仅评测用的 runner；共享库可放 `scripts/lib/` |
-| `tests/` | 否 | **支撑 evals**：夹具、驱动、为用例服务的断言 | 不与 evals 并列成第二套质量叙事 |
+| `tests/` | 否 | 确定性回归与高风险行为验收清单 | 人工验收不构成发行报告 |
 | `assets/` | 否 | 生成用模板 / 样例 | 模板 `*-template.md`；样例进 `assets/samples/` |
 
 ### 运行时与评测关系
@@ -59,7 +59,7 @@ agent/skills/<skill-name>/
 | 文件 | 必选 | 职责 |
 | --- | --- | --- |
 | `openai.yaml` | 是 | 平台/目录元数据 |
-| `grader.md` | 是 | **判分语义唯一 SSOT**（pass/fail/not-run、证据要求、结果 JSON 形） |
+| `grader.md` | 否 | 历史开发辅助说明；不参与运行或发行放行 |
 | `analyzer.md` | 否 | 评测失败归因；不改写 grader 判分表 |
 
 ---
@@ -81,7 +81,7 @@ agent/skills/<skill-name>/
 | `README.md` | 引用 ≥4 个文件时 | 索引：何时读哪个 | 无细则正文 |
 | `anti-patterns.md` | 稳定「误用选型/概念」≥3 条 | 误用 → 正确落点 | 不写症状表；不复述 gates 条文 |
 | `core-concepts.md` | 技能自有术语/对象模型 | 概念 SSOT | 不写步骤/闸门 |
-| `evaluation.md` | 评测跑法长于 grader 可承受 | **如何跑** evals、证据采集 | 不写逐条判分（→ `grader.md`） |
+| `tests/ACCEPTANCE.md` | 高风险 Skill 需要真实任务行为验收 | 可观察场景与预期结果 | 不作为自动发行报告 |
 | `parameters.md` | 参数表撑破 workflow | CLI/会话参数 SSOT | workflow 只留短表或链接 |
 | `*-spec.md` / `algorithm.md` 等 | 领域重规格 | 单一规格主题 | 一文件一主题；不塞流程 |
 | `quality-checklist.md` | 交付前需勾选壳 | 勾选项 + 外链至 gates/concepts/spec | 不复制长规则正文 |

@@ -17,7 +17,7 @@ def _report(path: Path):
 
 
 def summarize(root: Path):
-    """读取 Full、架构门禁、隔离安装与两份真实评测报告。"""
+    """读取 Full、架构门禁与隔离安装结果。"""
     checks = {}
     for name in REQUIRED_CHECKS:
         report = _report(root / name / "report.json")
@@ -27,15 +27,8 @@ def summarize(root: Path):
             else "NOT_RUN",
             evidence=f"{name}/report.json",
         )
-    evidence = []
-    for name in ("evaluation-release", "evaluation-scenarios-release"):
-        report = _report(root / name / "report.json")
-        evidence.append(dict(name=name, release_allowed=bool(report and report.get("release_allowed")),
-                             executor=(report or {}).get("executor")))
-    behavior = "PASS" if evidence and all(item["release_allowed"] for item in evidence) else "NOT_RUN"
-    allowed = behavior == "PASS" and all(checks[name]["status"] == "PASS" for name in REQUIRED_CHECKS)
-    return dict(checks=checks, behavior_evidence=behavior, evidence=evidence,
-                release_allowed=allowed)
+    allowed = all(checks[name]["status"] == "PASS" for name in REQUIRED_CHECKS)
+    return dict(checks=checks, behavior_evidence="NOT_REQUIRED", release_allowed=allowed)
 
 
 def main():

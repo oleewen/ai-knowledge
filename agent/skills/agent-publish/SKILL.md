@@ -23,7 +23,7 @@ description: >
 
 1. [workflow.md](references/workflow.md) — 运行清单、入口与验收约束
 2. [gates.md](references/gates.md) — 授权、组合验证和失败边界
-3. [evaluation.md](references/evaluation.md) — 脚本与行为回归跑法
+3. [testing](../../dev/testing/README.md) — 运行确定性回归与发行门禁
 4. [gotchas.md](references/gotchas.md) · [anti-patterns.md](references/anti-patterns.md)
 
 ## 最少输入 / 风险约束

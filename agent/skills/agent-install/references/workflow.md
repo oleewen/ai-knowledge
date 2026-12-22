@@ -57,4 +57,4 @@ dry-run 不改文件树；输出计划 ≠ 已安装。首次与更新都须说�
 
 ## 维护
 
-从元库根用 Bash 5+ 跑 `bash agent/dev/testing/run.sh --suite agent-install`；检查仓根 `bootstrap.sh` 调用兼容性。技能决策用同目录 `evals/evals.json`（见 [evaluation.md](evaluation.md)）。安装副本不含这些研发资源。
+从元库根用 Bash 5+ 跑 `bash agent/dev/testing/run.sh --suite agent-install`；检查仓根 `bootstrap.sh` 调用兼容性。技能决策用同目录 `evals/evals.json`（见 [../tests/ACCEPTANCE.md](../tests/ACCEPTANCE.md)）。安装副本不含这些研发资源。

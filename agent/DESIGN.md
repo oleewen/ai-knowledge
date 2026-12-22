@@ -49,7 +49,7 @@ flowchart TD
     subgraph CORE["modules/core 通用基础与协作（28 包）"]
         FOUND["Foundation 9"]
         ENG["Engineering 5"]
-        DEV["Development 4"]
+        DEV["Development 3（现行清单）"]
         COLLAB["Collaboration 9"]
         WRITE["Writing 1"]
     end
@@ -293,7 +293,7 @@ agent/                                      # Agent 协作资源根目录
 │   └── sdx-review/                          # [技能 34] sdx-review 意图、授权与薄编排
 └── dev/                                    # 仓库研发设施（不计发布单元）
     ├── testing/                            # 测试运行器、注册、断言、夹具与环境（目标/未落地）
-    ├── evaluation/                         # 行为评测、证据、判分、校准、基线（目标/未落地）
+    ├── evaluation/                         # 全量路由样本契约检查（已落地）
     ├── integration/                        # 跨包、交接、隔离安装与兼容验证（目标/未落地）
     ├── migrations/                         # 仓库级一次性迁移登记与历史样本（目标/未落地）
     └── tooling/                            # 架构、清单、引用、资源、发行审计（目标/未落地）
@@ -352,7 +352,6 @@ agent/modules/core/engineering/stacks/build-tools/maven
 agent/modules/core/development/packaging
 agent/modules/core/development/modules
 agent/modules/core/development/skills
-agent/modules/core/development/evaluation
 agent/modules/core/collaboration/interaction/questioning
 agent/modules/core/collaboration/interaction/clarification
 agent/modules/core/collaboration/interaction/grilling
@@ -435,7 +434,7 @@ agent/modules/platform/distribution/bootstrap
 | --- | --- | --- |
 | Foundation 9 | `common/runtime`（环境/进程）、`filesystem`（路径/文件/摘要/备份/原子替换/文件锁）、`logging`（日志/输出流）、`git`（仓库操作）、`markdown`（语法结构/有效正文/章节边界）；`agent/workspace`（工作区发现/上下文）、`config`（配置/公共结构校验）、`resources`（公开资源定位）、`cli`（命令契约/发现/路由/帮助/兼容） | 通用基础 `common` 可脱离 Agent 使用，内部仅 `git → runtime`；`workspace`、`config`、`resources` 均依赖 `filesystem`，`workspace` 另依赖 `config`；统一 CLI 按声明发现已安装命令并检查重名，不静态依赖全部提供方，领域保留专属命令、参数与退出码；通用基础不得反向依赖 Agent 基础；Foundation 不解析联邦清单，也不反向依赖 Federation；`filesystem` 为 Federation 提供文件摘要、备份、原子替换和本机锁，`markdown` 为 Indexing 提供正文区域与章节边界解析 |
 | Engineering 5 | `common` 维护通用工程原则、架构与 DDD/六边形、设计、编码、构建、测试与 Git 审批；`stacks/languages/java`、`frameworks/spring`、`middleware/dubbo`、`build-tools/maven` 分别维护技术栈规则、模板与检测 | `java`、`maven` 依赖 `common`；`spring`、`dubbo` 依赖 `java`；Dubbo 按需依赖 Spring；Maven 按需依赖 Java 或 Spring；直接使用 Common 时显式声明；技术版本与包版本分离；不设 Engineering 统一 CLI，校验由 `platform/validation` 调度 |
-| Development 4 | `packaging` 定义清单、身份、版本、运行/研发依赖、能力、导出与派生产物；`modules` 约束模块布局、边界、接口与脚手架；`skills` 约束 Skill 最小结构、布局、路由与编排；`evaluation` 独立定义行为评测模型、断言、证据、判分与校准 | `modules`、`skills` 依赖 `packaging`；`evaluation` 独立于 Skills；明确运行与研发依赖、必选与按能力启用；运行引用与研发引用分别核验依赖与可达性，说明链接只查可达性，示例路径显式标识；`packaging` 定义通用约束，类型专属规则就近维护，`dev/tooling` 执行源码审计并报告未覆盖项 |
+| Development 4 | `packaging` 定义清单、身份、版本、运行/研发依赖、能力、导出与派生产物；`modules` 约束模块布局、边界、接口与脚手架；`skills` 约束 Skill 最小结构、布局、路由与编排 | `modules`、`skills` 依赖 `packaging`；明确运行与研发依赖、必选与按能力启用；运行引用与研发引用分别核验依赖与可达性，说明链接只查可达性，示例路径显式标识；`packaging` 定义通用约束，类型专属规则就近维护，`dev/tooling` 执行源码审计并报告未覆盖项 |
 | Collaboration 9 | `questioning` 提供逐问与分轮批量策略；`clarification`（意图澄清）与 `grilling`（决策挑战与收敛）依赖 `questioning`；`authorization` 独立定义授权范围、复用、失效与撤回；`workflow/model` 定义状态、动作、转换、Profile 公共结构；`workflow/cycle` 依赖 `model`、`authorization`、`clarification`、`grilling`；`workflow/light-flow` 依赖 `model`、`authorization`；`session/todo` 管理开放待办生命周期；`session/artifacts` 管理会话材料隔离与校验 | 领域提供 Profile 和检查条件，Skill 绑定动作与风险；暂停/恢复归所属流程；纯协议模块无需 Foundation 运行时；`artifacts` 按需使用 `foundation/common/filesystem`；Collaboration 不解析知识交接字段，不替代 Handoff 的开放任务适配 |
 | Writing 1 | 单包维护文档 A/B/C 分类、受众、结构、语言、精简、一致性、入口文档体例、Profile 组合与质量校验；`formats/markdown` 复用 Foundation Markdown 解析 | 可配置项按默认、领域、Skill、本次要求逐层组合，无工程配置层；风格配置不得覆盖事实、强制结构与验收约束；语义审查与机器校验分开，推进与授权归 Collaboration；正式模板与分析规则归领域模块，不复制到 Skill |
 
@@ -491,7 +490,7 @@ agent/modules/platform/distribution/bootstrap
 | `kb-install`、`kb-upgrade`、`kb-reset`、`kb-publish` | `platform/distribution`（知识库初始化、升级、发布）及所选内容对应的领域模块 |
 | `sdx-domain-division`、`sdx-solution`、`sdx-analysis`、`sdx-feature`、`sdx-prd`、`sdx-architecture`、`sdx-function-spec`、`sdx-design`、`sdx-test`、`sdx-decision`、`sdx-review` | `modules/sdx/*` 对应阶段契约与 `platform/validation` 公开校验；Shared 提供身份/路径/追溯，Decision 按阶段查询有效结论 |
 
-每个可发布 Skill 必含 `SKILL.md` 与 `manifest.yaml`，声明直接依赖、必要能力与契约范围，并独立发版。`agents/` 只放平台适配；`references/` 按需提供 README、workflow、gates、parameters、quality-checklist、anti-patterns、gotchas，复杂交接另设 `handoff.md`；`assets/` 仅放交互示例与提示材料；`scripts/` 限参数转换、平台适配与薄编排；`tests/` 放确定性编排回归；`evals/` 放专属行为评测用例、判分、失败分析与校准。跨 Skill 仅按意图、上下文和交付物契约交接，共用流程引用 Collaboration，不复制领域实现。
+每个可发布 Skill 必含 `SKILL.md` 与 `manifest.yaml`，声明直接依赖、必要能力与契约范围，并独立发版。`agents/` 只放平台适配；`references/` 按需提供 README、workflow、gates、parameters、quality-checklist、anti-patterns、gotchas，复杂交接另设 `handoff.md`；`assets/` 仅放交互示例与提示材料；`scripts/` 限参数转换、平台适配与薄编排；`tests/` 放确定性编排回归；`evals/routing.json` 放确定性路由样本，`evals/evals.json` 中的历史模型评测用例暂留待迁移核对。跨 Skill 仅按意图、上下文和交付物契约交接，共用流程引用 Collaboration，不复制领域实现。
 
 ### 关键交接与恢复
 
@@ -535,7 +534,7 @@ agent/modules/platform/distribution/bootstrap
 | 验收面 | 通过条件 |
 | --- | --- |
 | 范围与结构 | 架构图位于逐项注释目录树之前；图例明确区分运行依赖、研发依赖、动态能力调用与交付物消费，并写明箭头方向；正文只写最终目标设计，不伪造已落地入口；未落地路径仅用文本说明 |
-| 数量可复算 | 逐组枚举得到 Core 28（Foundation 9 + Engineering 5 + Development 4 + Collaboration 9 + Writing 1）、Knowledge 23（Ontology 5 + Instance 4 + Federation 1 + Authoring 10 + Indexing 3）、SDX 10、Platform 9（Validation 3 + Distribution 6），技能 34（Agent 环境与发行 5 + 知识库管理 5 + 知识内容与导航 9 + 通用文档 4 + SDX 规约驱动交付 11），模块 70 + 技能 34 = 104；导航目录、`dev/`、发行组合和引导资源不计数 |
+| 数量可复算 | 逐组枚举得到 Core 28（目标态：Foundation 9 + Engineering 5 + Development 4 + Collaboration 9 + Writing 1；现行 Development 清单 3 包）、Knowledge 23（Ontology 5 + Instance 4 + Federation 1 + Authoring 10 + Indexing 3）、SDX 10、Platform 9（Validation 3 + Distribution 6），技能 34（Agent 环境与发行 5 + 知识库管理 5 + 知识内容与导航 9 + 通用文档 4 + SDX 规约驱动交付 11），模块 70 + 技能 34 = 104；导航目录、`dev/`、发行组合和引导资源不计数 |
 | 模块边界与依赖 | 所有包只消费公开契约与公开资源；实际调用声明直接依赖；模块不依赖 Skill；Skill 不跨包访问私有实现或复制领域实现；生产代码不依赖 `dev/`；运行依赖无环；仅研发依赖不进入正式运行闭包；静态声明、启用能力闭包及安装组合分别检查运行依赖环 |
 | 动态发现与独立安装 | CLI/校验入口通过公开注册协议发现已安装能力，缺少能力明确报告；消费标准交付物无需安装生成方，使用解析实现时仍声明依赖；可分别验证实例读写、图谱查询、单个 SDX 技能及组合安装，源码树和安装树均能定位公开资源 |
 | 模型与身份一致性 | 隔离安装中各运行消费者加载同一所选模型，核对加载路径、版本与摘要；覆盖治理、关系与身份加载、Profile、引擎及领域 Schema 初始化；扩展属性与关系随标准实体进入校验、构建、查询与溯源；身份消歧基于宿主链，不依赖路径 |
@@ -555,5 +554,5 @@ agent/modules/platform/distribution/bootstrap
 
 - 仅交付最终总体目标设计与文档走查证据；不迁移或改造源码、脚本、技能、测试与历史交付物。
 - 目标模块目录与包级/组级 README 已作为设计文档交付；运行实现、实际 `manifest.yaml`、锁、发行组合与运行时测试未迁移，留待后续源码实施。
-- 未生成清单、锁、发行组合、制品或 Tag；未验证实际隔离安装、升级、恢复与行为评测。
-- 运行依赖无环、静态声明/启用能力闭包/安装组合检查、行为评测门禁与多平台运行验证尚未执行，须在后续源码实施阶段验证；确定性测试与设计走查不能替代未执行的行为评测。
+- 未生成清单、锁、发行组合、制品或 Tag；未验证实际隔离安装、升级与恢复。
+- 运行依赖无环、静态声明/启用能力闭包/安装组合检查、多平台运行验证尚未执行，须在后续源码实施阶段验证。

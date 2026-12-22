@@ -16,6 +16,8 @@ cp "$META_SRC/agent/modules/core/foundation/scripts/lib/"*.sh "$fixture/agent/mo
 cp "$TESTING/"{test-core,env}.sh "$fixture/agent/dev/testing/"
 cp "$TESTING/lib/"{assertions,runner}.sh "$fixture/agent/dev/testing/lib/"
 cp -R "$TESTING/repository" "$fixture/agent/dev/testing/"
+cp "$TESTING/high_risk_acceptance.py" "$fixture/agent/dev/testing/high_risk_acceptance.py"
+cp -R "$META_SRC/agent/dev/evaluation" "$fixture/agent/dev/evaluation"
 cp "$TESTING/run.sh" "$fixture/agent/dev/testing/run.sh"
 cp "$TESTING/"{runner,discovery,reporting}.py "$fixture/agent/dev/testing/"
 [[ -f "$TESTING/affected.py" ]] && cp "$TESTING/affected.py" "$fixture/agent/dev/testing/affected.py"
@@ -49,12 +51,12 @@ def write_stub(path: Path, suite_name: str) -> None:
     )
     path.chmod(0o755)
 
-for name in "bash-guard shared-runtime test-core forbidden-file-refs link-reachable bootstrap".split():
+for name in "bash-guard shared-runtime test-core forbidden-file-refs link-reachable bootstrap evaluation-routing high-risk-acceptance".split():
     write_stub(fixture / "agent/dev/testing" / name / "run.sh", name)
 PY
 
 export SUITE_TRACE="$fixture/trace"
-expected_quick=$'bash-guard\nshared-runtime\ntest-core\nforbidden-file-refs\nlink-reachable\nbootstrap'
+expected_quick=$'bash-guard\nshared-runtime\ntest-core\nforbidden-file-refs\nlink-reachable\nbootstrap\nevaluation-routing\nhigh-risk-acceptance'
 expected_full="$expected_quick"
 "$BASH" "$aggregate" --help >"$fixture/help"
 [[ ! -e "$SUITE_TRACE" ]] || fail '帮助调用执行了套件'

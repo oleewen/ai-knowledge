@@ -155,13 +155,10 @@ class Cutover10Tests(unittest.TestCase):
             resolved = skill.resolve()
             self.assertTrue(str(resolved).startswith(str(store.resolve()) + os.sep), resolved)
             self.assertFalse((store / "skills" / name / "agents" / "grader.md").exists())
-            self.assertTrue((source / "agent" / "skills" / name / "agents" / "grader.md").is_file())
+            self.assertFalse((source / "agent" / "skills" / name / "agents" / "grader.md").exists())
         self.assertFalse((store / "skills" / "kn-agent" / "notes.txt").exists())
         self.assertTrue((store / "skills" / "agent-upgrade" / "notes.txt").is_file())
-        self.assertEqual(
-            (source / "agent" / "skills" / "kn-agent" / "agents" / "grader.md").read_text(encoding="utf-8"),
-            "grade kn-agent\n",
-        )
+        self.assertFalse((source / "agent" / "skills" / "kn-agent" / "agents" / "grader.md").exists())
 
     def test_engine_dependency_or_import_is_reported(self):
         """安装闭包带上引擎，或身份模块导入引擎时，问题列表要说明。"""
@@ -202,12 +199,11 @@ class Cutover10Tests(unittest.TestCase):
         problems = verify_install(source, ["knowledge/instance"])
         self.assertTrue(any("kn-tag" in item for item in problems))
 
-    def test_real_skill_graders_remain_in_source_tree(self):
-        """真实技能源树仍保留 agents/grader.md，评测工具按这个路径能找到。"""
+    def test_retired_skill_graders_are_absent_from_source_tree(self):
+        """模型评分角色已退役，不再留在真实技能源树。"""
         for name in SKILLS:
             grader = REPO / "agent" / "skills" / name / "agents" / "grader.md"
-            self.assertTrue(grader.is_file(), grader)
-            self.assertGreater(grader.stat().st_size, 0)
+            self.assertFalse(grader.exists(), grader)
 
     def test_include_drops_named_dev_files_and_removes_stale_grader(self):
         """include 点名 tests、evals 或 grader.md 时安装树仍没有这些字节，目标里的旧 grader 也会被删掉。"""
@@ -294,7 +290,6 @@ class Cutover10Tests(unittest.TestCase):
         for name in SKILLS:
             skill = source / "agent" / "skills" / name
             _write(skill / "SKILL.md", f"# {name}\n")
-            _write(skill / "agents" / "grader.md", f"grade {name}\n")
             _write(skill / "agents" / "openai.yaml", "name: demo\n")
             _write(skill / "scripts" / "run.sh", "#!/usr/bin/env bash\n")
             _write(skill / "references" / "note.md", "note\n")
