@@ -91,6 +91,38 @@ class AgentInstallPackageTests(unittest.TestCase):
             version = yaml.safe_load((store / "modules" / "a" / "manifest.yaml").read_text(encoding="utf-8"))["version"]
             self.assertEqual(version, "2026.12.19.1")
 
+    def test_python_api_packages_stays_names_only(self):
+        """install.py --packages keeps name semantics: path tokens fail before any store write."""
+        with tempfile.TemporaryDirectory(prefix="agent-install-api-") as tmp:
+            store = Path(tmp) / "store"
+            store.mkdir()
+            before = sorted(p.relative_to(store) for p in store.rglob("*"))
+            for token in (
+                str(AGENT / "skills" / "agent-publish"),
+                str(AGENT / "skills" / "kb-publish"),
+                "./agent/skills/agent-publish",
+            ):
+                for action in ("preview", "apply"):
+                    completed = subprocess.run(
+                        [sys.executable, "-B", str(SCRIPT), action, "--source", str(AGENT),
+                         "--store", str(store), "--packages", token],
+                        check=False, capture_output=True, text=True,
+                    )
+                    self.assertNotEqual(completed.returncode, 0, token + completed.stdout + completed.stderr)
+                    self.assertEqual(sorted(p.relative_to(store) for p in store.rglob("*")), before)
+            # Package names keep working and resolve the full publish closure.
+            preview = subprocess.run(
+                [sys.executable, "-B", str(SCRIPT), "preview", "--source", str(AGENT),
+                 "--store", str(store), "--packages", "agent-publish"],
+                check=False, capture_output=True, text=True,
+            )
+            self.assertEqual(preview.returncode, 0, preview.stderr)
+            payload = json.loads(preview.stdout)
+            names = [item["name"] for item in payload["packages"]]
+            self.assertIn("agent-publish", names)
+            self.assertIn("platform/distribution/publishing", names)
+            self.assertEqual(sorted(p.relative_to(store) for p in store.rglob("*")), before)
+
     def test_routing_samples(self):
         samples = json.loads((ROOT / "evals" / "routing.json").read_text(encoding="utf-8"))
         positives = [item for item in samples["samples"] if item["expect"] == "agent-install"]
