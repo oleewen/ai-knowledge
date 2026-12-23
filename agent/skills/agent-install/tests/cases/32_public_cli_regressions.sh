@@ -65,25 +65,6 @@ YAML
   done
 }
 
-snapshot_tree() {
-  local root="$1"
-  "$PY" -B - "$root" <<'PY'
-import hashlib, json, os, sys
-from pathlib import Path
-root = Path(sys.argv[1])
-out = {}
-if root.exists():
-    for path in sorted(root.rglob("*")):
-        rel = path.relative_to(root).as_posix()
-        if path.is_symlink():
-            out[rel] = ["link", os.readlink(path)]
-        elif path.is_file():
-            out[rel] = ["file", hashlib.sha256(path.read_bytes()).hexdigest()]
-        elif path.is_dir():
-            out[rel] = ["dir"]
-print(json.dumps(out, sort_keys=True))
-PY
-}
 
 expect_zero_write_failure() {
   local home="$1" label="$2"
@@ -155,6 +136,47 @@ for bad in ",," "agent-publish," "agent-publish,,kb-publish" "missing-token-xyz"
 done
 expect_zero_write_failure "$FIXTURE/empty-packages" "空 --packages" \
   --scope=s --meta "$META" --packages= --agents=codex
+
+# 3b) 只有真实发布技能根（SKILL.md + manifest.yaml）才算显式；空同名目录不得冒充。
+empty_publish="$FIXTURE/empty-publish/agent-publish"
+mkdir -p "$empty_publish"
+expect_zero_write_failure "$FIXTURE/empty-publish-home" "空同名发布目录" \
+  --scope=s --meta "$META" --packages "$empty_publish" --agents=codex
+assert_contains "无法识别" "$FIXTURE/out"
+
+# 仅含 SKILL.md 的同名目录也不是完整发布技能根，必须在写入前失败。
+partial_publish="$FIXTURE/partial-publish/agent-publish"
+mkdir -p "$partial_publish"
+printf '# incomplete\n' >"$partial_publish/SKILL.md"
+expect_zero_write_failure "$FIXTURE/partial-publish-home" "不完整发布技能根" \
+  --scope=s --meta "$META" --packages "$partial_publish" --agents=codex
+assert_contains "manifest" "$FIXTURE/out"
+
+# 3c) 同名目录只影响普通目录优先判定；显式发布路径仍要求真实技能根。
+# 同时确认普通与冻结入口在 cwd 有同名目录时，包名仍按包名解析。
+same_name_dir="$FIXTURE/not-a-publish/agent-publish"
+mkdir -p "$same_name_dir"
+home="$FIXTURE/not-publish-root"
+mkdir -p "$home"
+if run_agent_install "$home" --scope=s --meta "$META" \
+  --packages "$same_name_dir" --agents=codex >"$FIXTURE/out" 2>&1; then
+  fail "空同名目录作为显式发布路径应失败"
+fi
+assert_contains "无法识别" "$FIXTURE/out"
+
+# 坏清单不能作为可推断来源；若全局解析会失败，必须保持零写入。
+broken_meta="$FIXTURE/broken-unrelated"
+make_publish_meta "$broken_meta"
+mkdir -p "$broken_meta/agent/manual"
+printf 'not: [valid: yaml\n' >"$broken_meta/agent/manual/manifest.yaml"
+broken_skill="$broken_meta/agent/skills/agent-publish"
+home="$FIXTURE/broken-unrelated-home"
+mkdir -p "$home"
+before="$(snapshot_tree "$home")"
+if run_agent_install "$home" --scope=s --packages "$broken_skill" --agents=codex >"$FIXTURE/out" 2>&1; then
+  fail "坏清单场景不能成功安装"
+fi
+[[ "$(snapshot_tree "$home")" == "$before" ]] || fail "坏清单失败时发生写入"
 
 # 4) 显式包名与单技能路径都解析完整依赖闭包（含 platform/distribution/publishing）。
 for explicit in by-name by-path; do

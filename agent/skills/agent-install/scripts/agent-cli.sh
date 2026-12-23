@@ -109,6 +109,15 @@ agent_install_parse_args() {
       CFG[$key]="$value"
     fi
   done
+  if [[ -n "${CFG[packages_file]:-}" && -n "${CFG[packages]:-}" ]]; then
+    error "--packages-file 是固定计划，不能与 --packages 同时使用"
+  fi
+  if [[ -n "${CFG[packages_file]:-}" && -n "${CFG[lock]:-}" ]]; then
+    error "--packages-file 是固定计划，不能与 --lock 同时使用"
+  fi
+  if [[ -n "${CFG[packages_file]:-}" && ${#FROM_PATHS[@]} -gt 0 ]]; then
+    error "--packages-file 是固定计划，不能与 --from 同时使用"
+  fi
   agent_install_classify_package_tokens
   agent_install_collect_explicit_publish_paths
 }
@@ -118,10 +127,16 @@ agent_install_frozen_packages_mode() {
   [[ -n "${CFG[packages_file]:-}" || -n "${CFG[lock]:-}" ]]
 }
 
+# 包名语法（与 manifest identity 一致）：小写字母/数字/短横线分段，允许命名空间斜杠。
+# 路径 token 的判定只基于字面形式，绝不依赖当前工作目录或同名的既有目录。
+agent_install_is_package_name() {
+  local token="$1"
+  [[ "$token" =~ ^[a-z0-9]+(-[a-z0-9]+)*(/[a-z0-9]+(-[a-z0-9]+)*)*$ ]]
+}
+
 agent_install_is_path_token() {
   local token="$1"
-  [[ "$token" == /* || "$token" == "~"* || "$token" == ./* || "$token" == ../* ]] && return 0
-  [[ -d "$token" || -L "$token" ]] && return 0
+  [[ "$token" == /* || "$token" == "~"* || "$token" == ./* || "$token" == ../* || "$token" == *\\* ]] && return 0
   return 1
 }
 
@@ -146,6 +161,17 @@ agent_install_classify_package_tokens() {
     token="${token%"${token##*[![:space:]]}"}"
     [[ -n "$token" ]] || error "--packages 不能包含空值"
 
+    # 冻结入口只接受字面包名；路径语法始终按路径处理，同名目录不能改变冻结语义。
+    if agent_install_frozen_packages_mode; then
+      if agent_install_is_path_token "$token"; then
+        error "--packages 在 --packages-file/--lock 模式只接受包名，不接受路径: $raw"
+      fi
+      agent_install_is_package_name "$token" \
+        || error "--packages 在 --packages-file/--lock 模式只接受包名，不接受路径: $raw"
+      package_seen=1
+      package_tokens+=("$token")
+      continue
+    fi
     resolved="$(strip_trailing_slash "$(abs_path "$token")")"
     if [[ -d "$resolved" ]]; then
       path_seen=1
@@ -156,9 +182,6 @@ agent_install_classify_package_tokens() {
     fi
   done
 
-  if (( path_seen == 1 )) && agent_install_frozen_packages_mode; then
-    error "--packages 在 --packages-file/--lock 模式只接受包名，不接受路径: $raw"
-  fi
   if (( path_seen == 1 && package_seen == 1 )); then
     error "--packages 不能混用路径和包名: $raw"
   fi

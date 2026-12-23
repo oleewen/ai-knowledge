@@ -59,25 +59,6 @@ YAML
   done
 }
 
-snapshot_tree() {
-  local root="$1" py="${TEST_PYTHON:-python3}"
-  "$py" -B - "$root" <<'PY'
-import hashlib, json, os, sys
-from pathlib import Path
-root = Path(sys.argv[1])
-out = {}
-if root.exists():
-    for path in sorted(root.rglob("*")):
-        rel = path.relative_to(root).as_posix()
-        if path.is_symlink():
-            out[rel] = ["link", os.readlink(path)]
-        elif path.is_file():
-            out[rel] = ["file", hashlib.sha256(path.read_bytes()).hexdigest()]
-        elif path.is_dir():
-            out[rel] = ["dir"]
-print(json.dumps(out, sort_keys=True))
-PY
-}
 
 META="$FIXTURE/meta"
 make_publish_meta "$META"
