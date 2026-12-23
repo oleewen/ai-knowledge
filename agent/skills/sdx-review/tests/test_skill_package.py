@@ -46,10 +46,10 @@ class ReviewPackageTests(unittest.TestCase):
             }
             result = subprocess.run(
                 [sys.executable, "-B", str(SCRIPT), "review",
-                 "--handoff-target", "FEATURE",
+                 "--handoff-target", "SRS",
                  "--artifact", f"ANALYSIS={analysis}",
-                 "--artifact", f"FEATURE={root / 'FEATURE-CASE.md'}",
-                 "--required", "ANALYSIS,FEATURE"],
+                 "--artifact", f"SRS={root / 'SRS-CASE.md'}",
+                 "--required", "ANALYSIS,SRS"],
                 check=False, capture_output=True, text=True,
             )
             self.assertEqual(result.returncode, 0, result.stderr)
@@ -57,7 +57,7 @@ class ReviewPackageTests(unittest.TestCase):
             self.assertFalse(report["writes"])
             for key in ("scope", "conclusions", "evidence", "impact", "gaps", "suggestions"):
                 self.assertIn(key, report)
-            self.assertIn("FEATURE", report["gaps"])
+            self.assertIn("SRS", report["gaps"])
             self.assertIn("baseline", report.get("incomplete", []))
             self.assertIn("decisions", report.get("incomplete", []))
             after = {
@@ -68,7 +68,7 @@ class ReviewPackageTests(unittest.TestCase):
 
     def test_review_has_no_apply_action(self):
         result = subprocess.run(
-            [sys.executable, "-B", str(SCRIPT), "apply", "--handoff-target", "FEATURE"],
+            [sys.executable, "-B", str(SCRIPT), "apply", "--handoff-target", "SRS"],
             check=False, capture_output=True, text=True,
         )
         self.assertNotEqual(result.returncode, 0)
@@ -92,7 +92,7 @@ class ReviewPackageTests(unittest.TestCase):
             }
             incomplete = subprocess.run(
                 [sys.executable, "-B", str(SCRIPT), "review",
-                 "--handoff-target", "FEATURE",
+                 "--handoff-target", "SRS",
                  "--artifact", f"ANALYSIS={analysis}",
                  "--required", "ANALYSIS"],
                 check=False, capture_output=True, text=True,
@@ -105,7 +105,7 @@ class ReviewPackageTests(unittest.TestCase):
             analysis.write_bytes(b"# Analysis changed\n")
             drifted = subprocess.run(
                 [sys.executable, "-B", str(SCRIPT), "review",
-                 "--handoff-target", "FEATURE",
+                 "--handoff-target", "SRS",
                  "--artifact", f"ANALYSIS={analysis}",
                  "--required", "ANALYSIS",
                  "--baseline", str(baseline),
@@ -149,7 +149,7 @@ class ReviewPackageTests(unittest.TestCase):
             }
             result = subprocess.run(
                 [sys.executable, "-B", str(SCRIPT), "review",
-                 "--handoff-target", "FEATURE",
+                 "--handoff-target", "SRS",
                  "--artifact", f"ANALYSIS={analysis}",
                  "--required", "ANALYSIS",
                  "--baseline", str(baseline),

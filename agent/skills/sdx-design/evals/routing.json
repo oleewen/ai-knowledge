@@ -14,7 +14,7 @@
     },
     {
       "prompt": "风控已确定负责拦截，写清它向订单应用返回的拒绝原因、事件和重试承诺",
-      "expect": "sdx-function-spec"
+      "expect": "sdx-fsd"
     },
     {
       "kind": "nameless",

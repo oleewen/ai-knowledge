@@ -165,7 +165,7 @@ class TopologyApiTests(unittest.TestCase):
             (consumer / "docs").mkdir(parents=True)
             (provider / "docs" / "knowledge" / "application" / "SYS-A").mkdir(parents=True)
             (consumer / ".docsconfig").write_text(
-                f"AGENT_ROOT={base}\nAGENT_DIR=agents\nREPO_DIR=consumer\nDOC_DIR=docs\nKNOWLEDGE_TYPE=solution\n",
+                f"AGENT_ROOT={base}\nAGENT_DIR=agents\nREPO_DIR=consumer\nDOC_DIR=docs\nKNOWLEDGE_TYPE=business\n",
                 encoding="utf-8",
             )
             (provider / ".docsconfig").write_text(
@@ -185,8 +185,8 @@ class TopologyApiTests(unittest.TestCase):
                 "    target_layer: system\n    entity_ids: [SYS-A]\n",
                 encoding="utf-8",
             )
-            world = topology.World(consumer / "docs", "solution", snapshot=Snapshot())
-            self.assertEqual(world.layers.get((consumer / "docs").resolve()), "solution")
+            world = topology.World(consumer / "docs", "business", snapshot=Snapshot())
+            self.assertEqual(world.layers.get((consumer / "docs").resolve()), "business")
             self.assertTrue(any(c["root"] == str((provider / "docs").resolve()) for c in world.coverage))
             self.assertEqual(world.dependencies[((consumer / "docs").resolve(), "SYS-A")], (provider / "docs").resolve())
 
@@ -233,10 +233,10 @@ class PlansApiTests(unittest.TestCase):
             base = Path(tmp).resolve()
             (base / "agents").mkdir()
             (base / "agents" / "configs").write_text(f"WORK_SPACE={base}\n", encoding="utf-8")
-            consumer = self._repo(base, "consumer", "solution")
+            consumer = self._repo(base, "consumer", "business")
             provider = self._repo(base, "provider", "system")
             self._entity(provider, "SYS-A", "SYS", "application", "system")
-            self._entity(consumer, "PD-A", "PD", "product", "solution", "- implements_to: PL-A\n- uses_to: SYS-A")
+            self._entity(consumer, "PD-A", "PD", "product", "business", "- implements_to: PL-A\n- uses_to: SYS-A")
             plan = plans.dependency_plan(
                 consumer, provider, "https://github.com/test/provider.git",
                 ["SYS-A"], consumers=[consumer],
@@ -255,8 +255,8 @@ class PlansApiTests(unittest.TestCase):
             base = Path(tmp).resolve()
             (base / "agents").mkdir()
             (base / "agents" / "configs").write_text(f"WORK_SPACE={base}\n", encoding="utf-8")
-            consumer = self._repo(base, "consumer", "solution")
-            plan = plans.meta_plan(consumer, "https://github.com/test/meta.git", "${WORK_SPACE}/meta", "solution")
+            consumer = self._repo(base, "consumer", "business")
+            plan = plans.meta_plan(consumer, "https://github.com/test/meta.git", "${WORK_SPACE}/meta", "business")
             plan.execute()
             entries = plans.read(consumer / "knowledge-links.yaml")
             self.assertEqual(entries[0]["type"], "meta")
@@ -366,10 +366,10 @@ class MultiRepoAcceptanceTests(unittest.TestCase):
                 encoding="utf-8",
             )
 
-        consumer = repo("consumer", "solution")
+        consumer = repo("consumer", "business")
         provider = repo("provider", "system")
         entity(provider, "SYS-A", "SYS", "application", "system")
-        entity(consumer, "PD-A", "PD", "product", "solution",
+        entity(consumer, "PD-A", "PD", "product", "business",
                "- implements_to: PL-A\n- uses_to: SYS-A")
         return base, consumer, provider, plans, topology, Snapshot
 
@@ -386,7 +386,7 @@ class MultiRepoAcceptanceTests(unittest.TestCase):
         self.assertEqual(dep["entity_ids"], ["SYS-A"])
         # dependency is single-sided: provider has no reverse entry
         self.assertFalse((provider / "knowledge-links.yaml").exists())
-        world = topology.World(consumer, "solution", consumers=[consumer], snapshot=Snapshot())
+        world = topology.World(consumer, "business", consumers=[consumer], snapshot=Snapshot())
         cons = world.consumption()
         self.assertEqual(len(cons), 1)
         self.assertEqual(cons[0]["status"], "PASS")

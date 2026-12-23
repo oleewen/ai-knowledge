@@ -15,7 +15,7 @@ docsconfig_write() {
   # 兼容旧调用：第 5 位误传 knowledge_type、未传 agent_root
   if [[ -n "$agent_root_in" && -z "$knowledge_type_in" ]]; then
     case "$agent_root_in" in
-      application|system|solution|company|meta)
+      application|system|business|enterprise|meta)
         knowledge_type_in="$agent_root_in"
         agent_root_in=''
         ;;

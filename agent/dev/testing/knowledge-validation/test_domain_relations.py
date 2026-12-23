@@ -19,7 +19,7 @@ import sys
 class DomainRelationValidationTests(ValidationCase):
     def setUp(self):
         super().setUp()
-        self.config("company")
+        self.config("enterprise")
 
     def _domain_schema(self) -> dict:
         meta_path = ROOT / "agent/modules/knowledge/ontology/model/schemas/schema.json"

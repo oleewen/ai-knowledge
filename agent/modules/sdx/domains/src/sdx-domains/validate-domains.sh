@@ -51,8 +51,8 @@ unset _sdx_parent
 source "$(_sdx_lib "$_AGENT_HOME" "docsconfig.sh")"
 docsconfig_bootstrap_validate
 
-if [[ "${KNOWLEDGE_TYPE:-}" != "company" ]]; then
-  echo "[ERROR] /sdx-domains 仅允许 KNOWLEDGE_TYPE=company；当前=${KNOWLEDGE_TYPE:-unset}"
+if [[ "${KNOWLEDGE_TYPE:-}" != "enterprise" ]]; then
+  echo "[ERROR] /sdx-domains 仅允许 KNOWLEDGE_TYPE=enterprise；当前=${KNOWLEDGE_TYPE:-unset}"
   exit 1
 fi
 

@@ -98,6 +98,6 @@ Superpowers、OpenSpec、Spec Kit 和其他 SDD 技能共用工程根 `.sdd/feat
 | 类型 | 路径模式 | 职责 |
 | --- | --- | --- |
 | 会话规格、计划、证据 | 工程根 `.sdd/feature-<feature>/` | 本地协作材料，非正式 SSOT |
-| 功能规约 FUNCTION | `{DOC_DIR}/requirements/REQUIREMENT-{IDEA-ID}/MVP-{N}/specs/FUNCTION-*.md` | 正式功能规约；[应用侧只读消费](../../../../sdx/architecture/contracts/central-spec.md) |
+| 功能规约 FSD | `{DOC_DIR}/requirements/REQUIREMENT-{IDEA-ID}/MVP-{N}/fsds/FSD-*.md` | 正式功能规约；[应用侧只读消费](../../../../sdx/architecture/contracts/central-spec.md) |
 
-不得将普通 `specs/`、`plans/` 或 requirements 中的规约目录作为会话材料批量迁移；禁止引用 `ideas/**` 的既有约束继续适用。
+不得将普通 `fsds/`、`plans/` 或 requirements 中的规约目录作为会话材料批量迁移；禁止引用 `ideas/**` 的既有约束继续适用。

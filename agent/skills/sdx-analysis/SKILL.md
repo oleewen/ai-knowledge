@@ -3,7 +3,7 @@ name: sdx-analysis
 description: >
   确认问题、边界、影响、风险和可追溯里程碑，交付 ANALYSIS。
   触发：/sdx-analysis、需求分析、目标与里程碑。
-  分流：特性拆分 → sdx-feature；方案交付包 → sdx-solution。
+  分流：特性拆分 → sdx-srs；方案交付包 → sdx-solution。
   约束：参数向导；写前意图澄清；当前单元；烤干后 C/M/G/F（无 S）。
 ---
 
@@ -16,7 +16,7 @@ description: >
 | 负责 | 不负责 |
 | --- | --- |
 | 问题、边界、影响、风险和里程碑 | 不分配 FR 或 MVP |
-| 分析确认与交接就绪分开判断 | 扩写 FEATURE/PRD |
+| 分析确认与交接就绪分开判断 | 扩写 SRS/PRD |
 
 ## 最短路径
 

@@ -14,7 +14,7 @@ from hashlib import sha256
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
 
-STAGE_PREFIXES = ("SOLUTION", "ANALYSIS", "REQUIREMENT", "PRD", "ASD", "FUNCTION", "DSD", "TDD")
+STAGE_PREFIXES = ("SOLUTION", "ANALYSIS", "REQUIREMENT", "SRS", "PRD", "ASD", "FSD", "DSD", "TDS")
 APPROVAL_STATES = ("draft", "review", "approved", "superseded", "withdrawn")
 BASELINE_STATES = ("valid", "stale", "unverified")
 ID_FORMATS = {
@@ -28,7 +28,7 @@ ID_FORMATS = {
 }
 _GOAL = re.compile(r"G[1-9][0-9]*")
 _MILESTONE = re.compile(r"M[1-9][0-9]*(?:（[^（）(){}]+）|\([^（）(){}]+\))")
-_FUNCTION_NAME = re.compile(r"FUNCTION-(?P<idea>.+)-(?P<n>[0-9]+)-(?P<label>.+)\.md")
+_FSD_NAME = re.compile(r"FSD-(?P<idea>.+)-(?P<n>[0-9]+)-(?P<label>.+)\.md")
 
 
 class SharedContractError(ValueError):
@@ -78,18 +78,18 @@ def stage_identifier(prefix: str, idea_id: str) -> str:
     return f"{prefix}-{idea_id}"
 
 
-def parse_function_filename(name: str) -> dict[str, Any]:
-    """Parse ``FUNCTION-{IDEA-ID}-{N}-<归属标签>.md``.
+def parse_fsd_filename(name: str) -> dict[str, Any]:
+    """Parse ``FSD-{IDEA-ID}-{N}-<归属标签>.md``.
 
     The rightmost pure-digit segment is ``N``; everything before it is the
     IDEA-ID (may itself contain digits and hyphens).
     """
-    match = _FUNCTION_NAME.fullmatch(name)
+    match = _FSD_NAME.fullmatch(name)
     if not match:
-        raise SharedContractError(f"功能规约文件名非法: {name}")
+        raise SharedContractError(f"FSD 文件名非法或旧前缀已退役: {name}")
     n = match.group("n")
     if int(n) < 1:
-        raise SharedContractError(f"FUNCTION 序号 N 须为正整数: {name}")
+        raise SharedContractError(f"FSD 序号 N 须为正整数: {name}")
     parse_idea_id(match.group("idea"))
     return {
         "id": match.group("idea"),
@@ -100,7 +100,7 @@ def parse_function_filename(name: str) -> dict[str, Any]:
 
 
 def ownership_label(app: str, ms: str | None = None) -> str:
-    """Derive the FUNCTION ownership label from APP/MS entity slugs.
+    """Derive the FSD ownership label from APP/MS entity slugs.
 
     ``MS`` is omitted when it equals ``APP``; an ``MS`` that starts with
     ``APP`` keeps only its incremental suffix.
@@ -262,7 +262,7 @@ __all__ = [
     "baseline_after_change",
     "coverage_matrix",
     "ownership_label",
-    "parse_function_filename",
+    "parse_fsd_filename",
     "parse_idea_id",
     "reverse_impact",
     "review_delivery",

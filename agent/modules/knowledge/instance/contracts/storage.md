@@ -11,10 +11,10 @@
 
 | 层 | 人类入口 | 联邦槽位 |
 | --- | --- | --- |
-| 公司 | [README](../../../../../company/README.md) · [DESIGN](../../../../../company/DESIGN.md) | `company/solution-slots/solution-{NAME}/` |
-| 解决方案 | [README](../../../../../solution/README.md) · [DESIGN](../../../../../solution/DESIGN.md) | `solution/system-slots/system-{NAME}/` |
-| 系统 | [README](../../../../../system/README.md) · [DESIGN](../../../../../system/DESIGN.md) | `system/application-slots/application-{NAME}/` |
-| 应用 | [README](../../../../../application/README.md) · [DESIGN](../../../../../application/DESIGN.md) | 无 |
+| 企业 enterprise | [README](../../../../../enterprise/README.md) · [DESIGN](../../../../../enterprise/DESIGN.md) | `enterprise/business-slots/business-{NAME}/` |
+| 业务 business | [README](../../../../../business/README.md) · [DESIGN](../../../../../business/DESIGN.md) | `business/system-slots/system-{NAME}/` |
+| 系统 system | [README](../../../../../system/README.md) · [DESIGN](../../../../../system/DESIGN.md) | `system/application-slots/application-{NAME}/` |
+| 应用 application | [README](../../../../../application/README.md) · [DESIGN](../../../../../application/DESIGN.md) | 无 |
 
 层职责、对象首次定义与 parent 基数以[治理规则](../../ontology/model/contracts/governance.md#四层职责边界)为准；本表只定义文档根、槽位与物理落点。槽位不能成为业务 knowledge 的链接目标，见[引用规范](../../federation/contracts/federation.md)。
 
@@ -41,16 +41,24 @@
 
 | 层 / 视角 | 路径差额 |
 | --- | --- |
-| 公司 / 业务 | `business/BD/{BD-ID}/{BD-ID}.md`，BSD-L1 同域目录；`business/BL/{BL-ID}.md`；`business/{VC-ID}/`，CAP 可同 VC 目录或在 CAP/ 子目录 |
-| 公司 / 技术 | `technical/TPL/{TPL-ID}.md` |
-| 解决方案 / 业务 | BSD-L2：`business/BS/{L1宿主}/{ID}/{ID}.md`；BS：`business/BS/{ID}.md`。BSD-L2 新建时从已核实 L1 `parent` 取得显式宿主，不从子 ID 换后缀猜名。既有实体沿用核实后的实际目录链（含既有 `BSD-*-L1` 宿主目录名）；目录名不反推关系。缺宿主或显式宿主与既有落点冲突时停止生成并澄清 |
-| 解决方案 / 产品 | PL：`product/{PL-ID}/{PL-ID}.md`；PD：`product/{PL-ID}/{PD-ID}.md`；BP/BSP 保持 BP/ 类型桶 |
-| 解决方案 / 技术 | `technical/TS/{ID}.md` |
-| 系统 / 业务 | `business/BSD-{L2}/BSD-{L3}/BSD-{L3}.md`，其下 BC/AGG/AB；L2 仅宿主，不加 L1 段，不落 L2 实体；聚合使用普通 README/index |
-| 系统 / 产品 | 可留 `product/PD-{NAME}/` 宿主，其下 PM 目录承载 FT/FR/UC/BR |
-| 系统 / 应用 | `application/SYS-{NAME}/APP-{NAME}/MS-{NAME}/`；既有扁平 MS-*.md 仅在完整身份能唯一解析且路径不冲突时保留 |
-| 系统 / 数据 | `data/MDG-{NAME}/DS-{NAME}/`，承载 DS/ENT；MDG 为宿主 |
-| 应用 / 接口 | 新建采用 `application/{APP-ID}/{MS-ID}/{API-ID}/{API-ID}.md`，APP/MS 仅目录宿主。既有 `application/{MS-ID}/` 可在归属链核实且路径不冲突时保留，不自动改写 |
+| 企业 / 业务 | `business/{VC-ID}/{VC-ID}.md`；`business/BD/{BD-ID}/{BD-ID}.md`；BSD-L1：`business/BD/{BD-ID}/{BSD-L1-ID}.md`；`business/{BD或VC宿主}/{EC|BO}/{ID}.md` |
+| 企业 / 技术 | `technical/TPL/{TPL-ID}.md`；TC-L1：`technical/TC/{TC-L1-ID}.md` |
+| 业务 / 业务 | `business/BU/{BU-ID}/{BU-ID}.md`；BSD-L2：`business/{BSD-L1宿主}/{BSD-L2-ID}/{BSD-L2-ID}.md`；`business/{DC|BS|ROLE}/{ID}.md`；BO-L2：`business/BO/{BO-L2-ID}/{BO-L2-ID}.md` |
+| 业务 / 业务 | `business/BU/{BU-ID}.md`；`business/BU/{BP-ID}/{BP-ID}.md`；`business/{BSP-ID}/{BSP-ID}.md` |
+| 业务 / 产品 | `product/{BU-ID}/{PD-ID}/{PD-ID}.md` |
+| 业务 / 数据 | `data/MDG/{MDG-ID}.md` |
+| 业务 / 技术 | `technical/TS/{TS-ID}.md`；TC-L2：`technical/TC/{TC-L2-ID}.md` |
+| 系统 / 业务 | BC/AGG/AB 采用已核实宿主链：`business/{宿主…}/{BC|AGG|AB-ID}/{ID}.md`（宿主段数按类型登记） |
+| 系统 / 产品 | `product/{PD宿主}/{PM-ID}/{PM-ID}.md`；`product/{FT|FR|UC|BR}/{ID}.md` |
+| 系统 / 应用 | `application/{SYS-ID}/{SYS-ID}.md`；`application/SC/{SC-ID}/{SC-ID}.md`；`application/{SYS-ID}/{APP-ID}/{APP-ID}.md`；`application/{SYS-ID}/{APP-ID}/{MS-ID}/{MS-ID}.md` |
+| 系统 / 数据 | `data/{MDG宿主}/{DS-ID}/{DS-ID}.md`；`data/{MDG宿主}/{DS-ID}/{ENT-ID}.md` |
+| 系统 / 技术 | TC-L3：`technical/TC/{TC-L3-ID}.md` |
+| 应用 / 业务 | `application/{APP-ID}/{MS-ID}/{AC-ID}.md`（须有已核实 APP/MS 宿主链） |
+| 应用 / 接口 | `application/{APP-ID}/{MS-ID}/{API-ID}/{API-ID}.md`（须有已核实 APP/MS 宿主链） |
+| 应用 / 数据 | `data/{ENT-ID}/{TBL-ID}.md` |
+| 应用 / 技术 | `technical/{MW-ID}/{MW-ID}.md`；`technical/{MW-ID}/{CMP-ID}.md`；TC-L4：`technical/TC/{TC-L4-ID}.md` |
+
+BSD/BO/TC 是带 `levels` 的抽象类：首次定义层由 `hierarchy` 的具体层级（如 `TC-L4`）决定，不由目录名反推；BSD-L1 属企业层、BSD-L2 属业务层，BO 为 L1/L2，TC 为 L1–L4。
 
 未单列的实体遵通用落点及现有层模板；ID 字面规则见 [modules/knowledge/instance/contracts/identity.md](identity.md)。
 
@@ -60,7 +68,7 @@
 
 实体正文不写「来源身份」或 `## 依据与证据`（[ADR-001](okf.md#来源核对)）。来源位置与版本在 distill/archive 等过程材料核对，见 [modules/knowledge/instance/contracts/okf.md#来源核对](okf.md#来源核对)。业务 `knowledge/**` 内 Markdown 链仍须遵守 [引用规范](../../federation/contracts/federation.md)。联邦写入不另建操作日志，见 [联邦配置](../../federation/contracts/federation.md)。Profile 契约见 [Profile v2](profile.md)。
 
-元库按被处理层使用 `company|solution|system|application` 文档根，不把本仓 `.docsconfig` 的默认层当作所有对象的落点。TODO 仅记录开放动作，不能替代过程来源核对。
+元库按被处理层使用 `enterprise|business|system|application` 文档根，不把本仓 `.docsconfig` 的默认层当作所有对象的落点。TODO 仅记录开放动作，不能替代过程来源核对。
 
 ## overview
 
@@ -78,12 +86,12 @@
 
 | KNOWLEDGE_TYPE | 阶段目录 | 不建立 |
 | --- | --- | --- |
-| `company` | `domains/`、`adr/` | solutions / analysis / features / requirements |
-| `solution` | `solutions/`、`adr/` | analysis / features / requirements |
-| `system` / `application` | `analysis/`、`features/`、`requirements/REQUIREMENT-{IDEA-ID}/`、`adr/` | solutions |
+| `enterprise` | `domains/`、`adr/` | analysis / srs / requirements |
+| `business` | `solutions/`、`adr/` | analysis / srs / requirements |
+| `system` / `application` | `analysis/`、`srs/`、`requirements/REQUIREMENT-{IDEA-ID}/`、`adr/` | solutions |
 
-系统/应用由 `/sdx-analysis` 从原始输入写七章 ANALYSIS（不等 SOLUTION），`/sdx-feature` 写六章 FEATURE；PRD/ASD/TDD 落 requirements。DSD 只落应用库；系统 ASD 内列应用承接清单。样例为 `analysis/ANALYSIS-EXAMPLE.md`、`features/FEATURE-EXAMPLE.md`。IDEA-ID 见[命名规范](identity.md#2-idea-id)。
+系统/应用由 `/sdx-analysis` 从原始输入写七章 ANALYSIS（不等 SOLUTION），`/sdx-srs` 写 SRS、`/sdx-fsd` 写 FSD；PRD/ASD/TDS 落 requirements。DSD 只落应用库；系统 ASD 内列应用承接清单。样例为 `analysis/ANALYSIS-EXAMPLE.md`、`srs/SRS-EXAMPLE.md`。IDEA-ID 见[命名规范](identity.md#2-idea-id)。
 
-功能规约 `FUNCTION-*.md` 落在 `{DOC_DIR}/requirements/REQUIREMENT-{IDEA-ID}/MVP-{N}/specs/`；库根 `specs/` 不再是规约落点。
+功能规约 `FSD-*.md` 落在 `{DOC_DIR}/requirements/REQUIREMENT-{IDEA-ID}/MVP-{N}/fsds/`；库根 `specs/` 不再是规约落点。
 
-公司 domains 表达 BD/BSD-L1 如何支撑 VC，不放 SLN；解决方案 solutions 承载七章解决方案分析，含交付包切分、跨系统承接和方案级交付计划。系统联邦 ASD 概要与应用详设的分工见 [中央规约只读消费](../../../sdx/architecture/contracts/central-spec.md)。可选会话稿另遵 [modules/core/collaboration/contracts/documents/sdd-convention.md](../../../core/collaboration/contracts/documents/sdd-convention.md)。
+企业 domains 表达 BD/BSD-L1 如何支撑 VC；业务 solutions 承载七章解决方案分析，含交付包切分、跨系统承接和方案级交付计划。系统联邦 ASD 概要与应用详设的分工见 [中央规约只读消费](../../../sdx/architecture/contracts/central-spec.md)。可选会话稿另遵 [modules/core/collaboration/contracts/documents/sdd-convention.md](../../../core/collaboration/contracts/documents/sdd-convention.md)。

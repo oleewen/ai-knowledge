@@ -6,7 +6,7 @@
     },
     {
       "prompt": "风控已确定负责拦截，写清它向订单应用返回的拒绝原因、事件和重试承诺",
-      "expect": "sdx-function-spec"
+      "expect": "sdx-fsd"
     },
     {
       "prompt": "帮我写订单审核的功能规格",
@@ -25,7 +25,7 @@
     {
       "kind": "adjacent",
       "prompt": "补一份功能规约，先预览。",
-      "expect": "sdx-function-spec"
+      "expect": "sdx-fsd"
     },
     {
       "kind": "ambiguous",

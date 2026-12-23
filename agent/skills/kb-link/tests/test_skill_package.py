@@ -218,7 +218,7 @@ class KbLinkPackageTests(unittest.TestCase):
             (provider / "knowledge").mkdir(parents=True)
             (consumer_repo / ".docsconfig").write_text(
                 f"AGENT_ROOT={root}\nAGENT_DIR=agents\nREPO_DIR=consumer\nDOC_DIR=docs\n"
-                "KNOWLEDGE_TYPE=solution\n",
+                "KNOWLEDGE_TYPE=business\n",
                 encoding="utf-8",
             )
             (provider_repo / ".docsconfig").write_text(

@@ -18,7 +18,7 @@ tags: ["glossary", "terminology", "governance"]
 | 术语 | 英文 | 定义 |
 | --- | --- | --- |
 | 单一事实源 | SSOT (Single Source of Truth) | 每个知识实体只在一处定义，其他地方通过 ID 引用。 |
-| 联邦治理 | Federated Governance | 四层 parent（application→system→solution→company）；下级实现、上级索引与共性，蒸馏按层上收。 |
+| 联邦治理 | Federated Governance | 四层 parent（application→system→business→enterprise）；下级实现、上级索引与共性，蒸馏按层上收。 |
 | 共享系统消费 | Shared System Consumption | PD 声明使用 SYS，治理归属保持唯一；语义与反向派生见 [关系模型](relations.md#共享系统消费)。 |
 | 完整身份 | Qualified Identity | 区分局部 ID 与所属范围，按 [命名规范](../../../instance/contracts/identity.md#身份范围与限定引用) 解析；不是文件路径。 |
 | 限界上下文 | Bounded Context | DDD 中明确边界的业务上下文，拥有统一语言与领域模型。 |
@@ -39,39 +39,43 @@ tags: ["glossary", "terminology", "governance"]
 | --- | --- | --- | --- |
 | VC | `Value Chain` | business | 价值链 |
 | BD | `Business Domain` | business | 业务域 |
-| CAP | `Business Capability` | business | 业务能力 |
-| BL | `Business Line` | business | 业务线 |
-| BS | `Business Service` | business | 业务服务 |
-| PL | `Product Line` | product | 产品线 |
-| SLN | `Solution` | application | 解决方案 |
+| BSD | `Business Subdomain` | business | 业务子域（L1/L2） |
+| EC | `Enterprise Capability` | business | 企业能力 |
+| BO | `Business Object` | business | 业务对象（L1/L2） |
+| BU | `Business Unit` | business | 业务单元 |
+| DC | `Domain Capability` | business | 领域能力 |
+| BS | `Business Scenario` | business | 业务场景 |
+| BP | `Business Process` | business | 业务流程 |
+| BSP | `Business Subprogram` | business | 业务子流程 |
+| ROLE | `Role` | business | 角色 |
+| PD | `Product` | product | 产品 |
 | MDG | `Master Data Domain` | data | 主数据域 |
-| TPL | `Technical Platform` | technical | 技术平台能力 |
-| BSD | `Business Subdomain` | business | 业务子域 |
 | BC | `Bounded Context` | business | 限界上下文 |
 | AGG | `Aggregate` | business | 聚合根 |
-| AB | `Ability` | business | 领域能力 |
-| PD | `Product` | product | 产品服务 |
+| AB | `Aggregate Behavior` | business | 聚合行为 |
 | PM | `Product Module` | product | 产品模块 |
-| BP | `Business Process` | product | 业务流程 |
-| BSP | `Business Subprocess` | product | 业务子流程 |
-| FT | `Feature` | product | 功能点 |
+| FT | `Feature` | product | 功能特性 |
 | FR | `Functional Requirement` | product | 功能需求 |
 | UC | `Use Case` | product | 用例 |
 | BR | `Business Rule` | product | 业务规则 |
 | SYS | `System` | application | 系统 |
+| SC | `System Capability` | application | 系统能力 |
 | APP | `Application` | application | 应用 |
 | MS | `Microservice` | application | 微服务 |
 | DS | `Data Store` | data | 数据存储 |
 | ENT | `Entity` | data | 数据实体 |
-| TS | `Technical Service` | technical | 技术服务 |
-| API | `API Endpoint` | application | 接口端点 |
+| AC | `Application Capability` | application | 应用能力 |
+| API | `API Endpoint` | application | 接口入口 |
 | TBL | `Data Table` | data | 数据表 |
-| MW | `Middleware Binding` | technical | 中间件绑定 |
-| CMP | `Component` | technical | 关键组件 |
+| TC | `Technical Capability` | technical | 技术能力（L1–L4） |
+| TPL | `Technical Platform` | technical | 技术平台 |
+| TS | `Tech Stack` | technical | 技术栈 |
+| MW | `Middleware` | technical | 中间件绑定 |
+| CMP | `Component` | technical | 组件 |
 
-易混区分：`SYS` 又称应用服务；`APP` 按可部署启动单元识别，不能直接等同仓名；`MS` 是业务入口能力簇；`MW` 是实例级基础设施绑定；`MDG` 是逻辑模型与数据主权边界；`ENT` 表示实体/集合，`TBL` 表示物理表锚点。`AGG` 在本库登记为聚合根。`FUNCTION`（功能规约文档，非实体缩写）按 APP/MS 粒度落在需求包 `MVP-*/specs/`，与 `FEATURE`（功能特性文档）、`FT`（功能点实体）不同。
+易混区分：`SYS` 又称应用服务；`APP` 按可部署启动单元识别，不能直接等同仓名；`MS` 是业务入口能力簇；`MW` 是实例级基础设施绑定；`MDG` 是逻辑模型与数据主权边界；`ENT` 表示实体/集合，`TBL` 表示物理表锚点。`AGG` 在本库登记为聚合根。`FSD`（功能规格文档，非实体缩写）按 APP/MS 粒度落在需求包 `MVP-*/fsds/`，与 `SRS`（系统需求文档）、`FT`（功能特性实体）不同。
 
-`FUNCTION` 是功能规约的文档类型前缀（非实体缩写），与 `FEATURE`（功能特性文档）、`FT`（功能点实体）三者区分：`FUNCTION` 落在 `{DOC_DIR}/requirements/REQUIREMENT-{IDEA-ID}/MVP-{N}/specs/` 下、按 APP/MS 粒度，`FEATURE` 在 `{DOC_DIR}/features/` 下按 IDEA-ID 唯一。
+`FSD` 是功能规格的文档类型前缀（非实体缩写），与 `SRS`（系统需求文档）、`TDS`（测试设计文档）、`FT`（功能特性实体）区分：`FSD` 落在 `{DOC_DIR}/requirements/REQUIREMENT-{IDEA-ID}/MVP-{N}/fsds/` 下、按 APP/MS 粒度，`SRS` 按 IDEA-ID 唯一。
 
 ## 映射关系（常用）
 

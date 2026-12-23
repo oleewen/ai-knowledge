@@ -10,7 +10,7 @@ class CompletionUnlinkTests(EntrypointFixture, unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         pd = self.source / 'knowledge/product/PD-A.md'
         pd.parent.mkdir(parents=True)
-        pd.write_text(entity('PD-A', 'PD', 'product', 'solution', '- implements_to: PL-A', '- uses_to: SYS-A'))
+        pd.write_text(entity('PD-A', 'PD', 'product', 'business', '- implements_to: BU-A', '- uses_to: SYS-A'))
         before = (self.source / 'knowledge-links.yaml').read_bytes()
         r = self.run_link('--unlink', '--target', str(self.target.parent))
         self.assertNotEqual(r.returncode, 0)
@@ -20,7 +20,7 @@ class CompletionUnlinkTests(EntrypointFixture, unittest.TestCase):
     def test_reparent_requires_revised_plan_after_old_owner_cleanup(self):
         first = self.run_link('--link', '--target', str(self.target.parent))
         self.assertEqual(first.returncode, 0, first.stderr)
-        new = self.repo('new-parent', 'solution')
+        new = self.repo('new-parent', 'business')
         subprocess.run(['git', 'init', '-q', str(new.parent)], check=True)
         subprocess.run(['git', '-C', str(new.parent), 'remote', 'add', 'origin', 'https://github.com/test/new.git'], check=True)
 

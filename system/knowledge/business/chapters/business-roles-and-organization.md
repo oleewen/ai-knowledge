@@ -9,7 +9,7 @@ title: 组织角色
 
 本系统相关的业务角色。
 
-> **组织角色 SSOT**：公司干系人与组织架构见公司层 business · business-roles-and-organization；方案业务角色见解决方案层 business · business-roles-and-organization。本层只写本系统角色截取与差异。
+> **组织角色 SSOT**：企业干系人与组织架构见企业层 business · business-roles-and-organization；方案业务角色见业务层 business · business-roles-and-organization。本层只写本系统角色截取与差异。
 
 ## 业务角色
 

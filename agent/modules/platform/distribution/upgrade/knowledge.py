@@ -98,7 +98,7 @@ def _select_point(source: Path, version: str, commit: str) -> dict[str, str]:
 
 def _layer_name(config: Mapping[str, str]) -> str:
     layer = config.get("KNOWLEDGE_TYPE") or "application"
-    return "company" if layer == "meta" else layer
+    return "enterprise" if layer == "meta" else layer
 
 
 def _protected(relative: str) -> bool:

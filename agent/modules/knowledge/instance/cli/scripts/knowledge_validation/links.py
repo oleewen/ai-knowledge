@@ -159,8 +159,8 @@ def _read_knowledge_type(root: Path) -> str:
 
 _PARENT_LAYER = {
     "application": "system",
-    "system": "solution",
-    "solution": "company",
+    "system": "business",
+    "business": "enterprise",
 }
 
 
@@ -531,7 +531,7 @@ def validate_http_href(start_doc_root: Path, href: str) -> Optional[str]:
             return str(exc)
         if not chain:
             return f"跨层 HTTP 路径不足：{identity} 缺少父目录链"
-    elif need and parent.knowledge_type == "solution" and prefix == "BSD":
+    elif need and parent.knowledge_type == "business" and prefix == "BSD":
         parts = relative.split("/")
         if len(parts) != 5 or parts[:2] != ["knowledge", "business"] or parts[-2] != identity:
             return f"跨层 HTTP 路径不足：{identity} 需要 L1 宿主及实体目录"
@@ -544,7 +544,7 @@ def validate_http_href(start_doc_root: Path, href: str) -> Optional[str]:
             bundle=parent.knowledge_type,
         )
     except ValueError as exc:
-        if parent.knowledge_type == "solution" and prefix == "BSD":
+        if parent.knowledge_type == "business" and prefix == "BSD":
             return f"跨层 HTTP 路径无效：{exc}"
         expected = None
     if expected and relative != expected:

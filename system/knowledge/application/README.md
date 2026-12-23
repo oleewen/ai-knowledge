@@ -6,7 +6,7 @@ title: 应用架构
 
 [返回 · 系统知识库](../README.md)
 
-**本层 SSOT**：SYS→APP→MS（SYS.`implements_to`→解决方案 SLN）。下层不建实体文件。跨层回写不登记。企业标准只引用公司 application。方案 SSOT 只引用解决方案 application。字段 [application-meta.md](../../../agent/modules/knowledge/instance/contracts/perspective-meta.md#应用视角)。
+**本层 SSOT**：SYS→APP→MS（SYS.`implements_to`→业务 业务方案）。下层不建实体文件。跨层回写不登记。企业标准只引用企业 application。方案 SSOT 只引用业务 application。字段 [application-meta.md](../../../agent/modules/knowledge/instance/contracts/perspective-meta.md#应用视角)。
 
 目录与阅读顺序见本页。
 
@@ -17,7 +17,7 @@ title: 应用架构
 | 章节 | 文件 | 概述 |
 |------|------|------|
 | 系统概述 | [chapters/application-overview.md](chapters/application-overview.md) | 相对方案的使命、场景、范围、外部依赖差异。SYS 登记在系统范围 |
-| 应用架构 | [chapters/application-architecture.md](chapters/application-architecture.md) | 应用与微服务。上下文与分层见公司，职责边界、能力矩阵、演进见方案 |
+| 应用架构 | [chapters/application-architecture.md](chapters/application-architecture.md) | 应用与微服务。上下文与分层见企业，职责边界、能力矩阵、演进见方案 |
 | 领域模型 | [chapters/application-domain-model.md](chapters/application-domain-model.md) | APP/MS 如何使用已登记的 BC、AGG |
 | 服务设计 | [chapters/application-service-design.md](chapters/application-service-design.md) | 拆分、契约与 C4。MS 编号以应用架构为准 |
 | 集成架构 | [chapters/application-integration.md](chapters/application-integration.md) | 本系统外部对接 |

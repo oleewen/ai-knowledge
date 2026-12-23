@@ -44,7 +44,7 @@ def _derive_parent_from_actual(profile: OntologyProfile, layer: str, path) -> Op
     count = _required_parent_count(profile, layer)
     if not count:
         return None
-    if profile.hierarchy.startswith('BSD-L') and layer == 'company':
+    if profile.hierarchy.startswith('BSD-L') and layer == 'enterprise':
         if len(tail) < 3 or tail[0] != 'BD':
             raise ValueError('BSD-L1 路径缺少 BD 宿主上下文')
         return tail[1]

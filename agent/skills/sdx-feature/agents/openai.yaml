@@ -1,4 +1,0 @@
-interface:
-  display_name: "sdx-feature 特性规划"
-  short_description: "拆分 FR/BR/NFR 并唯一分配 MVP。"
-  default_prompt: "使用 $sdx-feature 拆分特性并规划 MVP。"

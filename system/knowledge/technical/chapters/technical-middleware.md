@@ -9,7 +9,7 @@ title: 中间件与基础组件
 
 本系统的中间件选型。
 
-> **中间件 SSOT**：MW/CMP 实体在应用层。TS 见解决方案层 technical · technical-overview。
+> **中间件 SSOT**：MW/CMP 实体在应用层。TS 见业务层 technical · technical-overview。
 
 ## 中间件选型
 

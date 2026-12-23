@@ -665,7 +665,7 @@ def _workspace_for(config: Any, repo: Path, doc_roots: Sequence[Any]) -> Path | 
     if Path(agent_dir).is_absolute() or ".." in Path(agent_dir).parts or agent_dir in {".", ""}:
         return None
     kind = values.get("KNOWLEDGE_TYPE", "")
-    if kind and kind not in {"application", "system", "solution", "company", "meta"}:
+    if kind and kind not in {"application", "system", "business", "enterprise", "meta"}:
         return None
     configs = Path(agent_root).expanduser() / agent_dir / "configs"
     try:
@@ -861,6 +861,32 @@ def _entity_metadata(
         _merge_source(bundle.source_map, triple, source)
 
 
+def _layer_for_path(path: Path, config: Any) -> str | None:
+    """Resolve the configured logical layer for one entity path."""
+    if not isinstance(config, Mapping):
+        return None
+    roots = list(config.get("doc_roots") or [])
+    if not roots and config.get("doc_root"):
+        roots = [config["doc_root"]]
+    repo = Path(config.get("repo_root", Path.cwd())).resolve()
+    resolved = Path(path).resolve()
+    for item in roots:
+        doc = Path(item)
+        if not doc.is_absolute():
+            doc = repo / doc
+        doc = doc.resolve()
+        if doc != resolved and doc not in resolved.parents:
+            continue
+        cfg = next((p / ".docsconfig" for p in (doc, *doc.parents) if (p / ".docsconfig").is_file()), None)
+        if cfg is not None:
+            kind = _parse_docsconfig(cfg).get("KNOWLEDGE_TYPE", "")
+            if kind in {"enterprise", "business", "system", "application"}:
+                return str(kind)
+        if doc.name in {"enterprise", "business", "system", "application"}:
+            return doc.name
+    return None
+
+
 def _build_asserted(bundle: GraphBundle, schema: Any, sections: Sequence[Section], config: Any) -> tuple[Any, dict[str, Any]]:
     rules_allowed, inverse, cross_back, cross_one = _relation_rules(schema)
     ranks = layer_ranks(schema)
@@ -959,6 +985,14 @@ def _build_asserted(bundle: GraphBundle, schema: Any, sections: Sequence[Section
                 values["type"] = domain_class.class_id
         except Exception as exc:
             messages.append((ValidationStatus.FAIL, f"markdown.profile: {path}: {exc}"))
+            continue
+        # A knowledge entity must be authored in the layer declared by its
+        # hierarchy; a profile claiming a different first-definition layer is
+        # rejected by the unified validator too (three-path consistency).
+        expected_layer = _layer_for_path(path, config)
+        if expected_layer and profile.layer_scope and profile.layer_scope != expected_layer:
+            messages.append((ValidationStatus.FAIL,
+                             f"markdown.profile: {path}: 实体首次定义层应为 {profile.layer_scope}，当前为 {expected_layer}"))
             continue
         if id in entities:
             messages.append((

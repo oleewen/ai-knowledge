@@ -6,7 +6,7 @@ usage() {
   cat <<'EOF'
 用法: bash docs-link.sh --link|--unlink|--check|--repair [--target <仓库根或已登记 remote URL>] [选项]
 
-在源 Git 根执行；允许 company→solution、solution→system、system→application。
+在源 Git 根执行；允许 enterprise→business、business→system、system→application。
   --check         只读检查；无 target 时逐项检查全部 child。
   --repair        修复一个已登记槽位；必须指定 target，不支持 --all。
   --dry-run       只预览；repair 预览不创建目录或软链。
@@ -172,10 +172,10 @@ baseline_args+=(--baseline "$SRC_ROOT/.docsconfig" "$(run_python -B "$FEDERATION
 srepo='' sdoc='' sdir='' sar='' skt='' sad=''
 docsconfig_abs_for_config "$SRC_ROOT/.docsconfig" srepo sdoc sdir sar skt sad || die '无法解析源 .docsconfig'
 case "$skt" in
-  company) target_kind=solution; src_child=solution; src_parent=none; tgt_child=sys; tgt_parent=company ;;
-  solution) target_kind=system; src_child=sys; src_parent=company; tgt_child=app; tgt_parent=solution ;;
-  system) target_kind=application; src_child=app; src_parent=solution; tgt_child=app; tgt_parent=sys ;;
-  *) die "源 KNOWLEDGE_TYPE=$skt 不支持建联（仅 company、solution、system）" ;;
+  enterprise) target_kind=business; src_child=business; src_parent=none; tgt_child=sys; tgt_parent=enterprise ;;
+  business) target_kind=system; src_child=sys; src_parent=enterprise; tgt_child=app; tgt_parent=business ;;
+  system) target_kind=application; src_child=app; src_parent=business; tgt_child=app; tgt_parent=sys ;;
+  *) die "源 KNOWLEDGE_TYPE=$skt 不支持建联（仅 enterprise、business、system）" ;;
 esac
 sdoc="$(doc_root_in_repo "$SRC_ROOT" "$sdoc")"
 LIST_FILE="$sdoc/knowledge-links.yaml"

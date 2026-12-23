@@ -1,7 +1,7 @@
 ---
 name: sdx-test
 description: >
-  基于 PRD 及可用的 ASD/FUNCTION/DSD 交付 TDD，列明覆盖层级与盲区。
+  基于 PRD 及可用的 ASD/FSD/DSD 交付 TDS，列明覆盖层级与盲区。
   触发：/sdx-test、测试设计、覆盖缺口。
   分流：详细设计 → sdx-design；执行测试 → 研发执行。
   约束：参数向导；写前意图澄清；当前单元；烤干后 C/M/G/F（无 S）。不执行测试。
@@ -15,7 +15,7 @@ description: >
 
 | 负责 | 不负责 |
 | --- | --- |
-| TDD 覆盖、用例与盲区 | 不执行测试 |
+| TDS 覆盖、用例与盲区 | 不执行测试 |
 | 缺详设时限定需求覆盖 | 授予发布许可 |
 
 ## 最短路径
@@ -30,7 +30,7 @@ description: >
 
 ## 产出
 
-`TDD-*.md`。脚本：`scripts/testing.py`。
+`TDS-*.md`。脚本：`scripts/testing.py`。
 
 ## 评测 / 脚本
 

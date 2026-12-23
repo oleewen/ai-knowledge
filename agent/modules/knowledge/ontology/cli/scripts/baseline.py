@@ -18,7 +18,7 @@ import yaml
 from ontology.status import EXIT_USAGE, ValidationStatus, exit_code
 
 REPO_ROOT = (next((p for p in Path(__file__).resolve().parents if (p / 'agent' / 'modules').is_dir()), Path(__file__).resolve().parents[min(4, len(Path(__file__).resolve().parents)-1)]))
-LAYERS = ("company", "solution", "system", "application")
+LAYERS = ("enterprise", "business", "system", "application")
 
 
 class _UsageArgumentParser(argparse.ArgumentParser):

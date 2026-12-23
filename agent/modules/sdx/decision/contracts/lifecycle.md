@@ -1,9 +1,9 @@
 # SDX ↔ ADR 协议
 
-> **定位**：`sdx-analysis` / `sdx-feature` 运行时如何落技术决策到 `{DOC_DIR}/adr/`。  
+> **定位**：`sdx-analysis` / `sdx-srs` 运行时如何落技术决策到 `{DOC_DIR}/adr/`。  
 > **产物规范**：命名、目录、章节、状态与 CONTEXT 列见 [modules/sdx/decision/contracts/adr.md](adr.md)；内容骨架见 [adr-template.md](adr.md#模板附录)。
 > **不负责**：业务/范围/优先级决策（仍用 ANALYSIS 或 SOLUTION §5.2 Qn）。
-> **技能挂接**：[sdx-analysis](../../../../skills/sdx-analysis/references/workflow.md) · [gates](../../../../skills/sdx-analysis/references/gates.md)；[sdx-feature](../../../../skills/sdx-feature/references/workflow.md) · [gates](../../../../skills/sdx-feature/references/gates.md)。
+> **技能挂接**：[sdx-analysis](../../../../skills/sdx-analysis/references/workflow.md) · [gates](../../../../skills/sdx-analysis/references/gates.md)；[sdx-srs](../../../../skills/sdx-srs/references/workflow.md) · [gates](../../../../skills/sdx-srs/references/gates.md)。
 
 **最后更新**: 2026-10-23
 
@@ -30,7 +30,7 @@
 | --- | --- |
 | `SOLUTION-*.md` | §5.2 问题决策表**之后**一行，链 `{DOC_DIR}/adr/CONTEXT.md` |
 | `ANALYSIS-*.md` | §5.2 问题决策表后链接 CONTEXT；§7.2 可汇总相关引用 |
-| `FEATURE-*.md` | §6.2 参考文档列入 CONTEXT / 相关 ADR |
+| `SRS-*.md` | §6.2 参考文档列入 CONTEXT / 相关 ADR |
 
 ---
 
@@ -61,4 +61,4 @@ PYTHONPATH="$SDX_AGENT_ROOT" python3 -m modules.sdx.decision \
 | 情况 | 做法 |
 | --- | --- |
 | 实现向、**不改**业务边界 / 集成边界 | 允许在本层新建 ADR + CONTEXT；按上表对应产物补链 |
-| 改变范围、系统边界、跨系统集成方式 | **禁止**仅在 FEATURE 落盘；硬停回 `/sdx-analysis`（改七章 ANALYSIS） |
+| 改变范围、系统边界、跨系统集成方式 | **禁止**仅在 SRS 落盘；硬停回 `/sdx-analysis`（改七章 ANALYSIS） |

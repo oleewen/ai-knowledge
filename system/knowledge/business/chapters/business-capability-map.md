@@ -9,11 +9,11 @@ title: 能力地图
 
 本系统的三级子域、限界上下文、聚合与领域能力。
 
-> **能力地图 SSOT**：公司级能力框架与成熟度见公司层 business · business-capability。
+> **能力地图 SSOT**：企业级能力框架与成熟度见企业层 business · business-capability。
 
 ## 三级子域
 
-写 BSD-L3 的编号、名称，各 `parent` 哪条解决方案 BSD-L2。
+写 BSD-L3 的编号、名称，各 `parent` 哪条业务 BSD-L2。
 
 ## 限界上下文
 

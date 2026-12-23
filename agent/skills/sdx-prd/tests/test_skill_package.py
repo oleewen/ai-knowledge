@@ -45,7 +45,7 @@ class PrdPackageTests(unittest.TestCase):
     def test_routing_samples(self):
         samples = json.loads((ROOT / "evals" / "routing.json").read_text(encoding="utf-8"))
         self.assertTrue(any(item["expect"] == "sdx-prd" for item in samples["samples"]))
-        self.assertTrue(any(item["expect"] == "sdx-feature" for item in samples["samples"]))
+        self.assertTrue(any(item["expect"] == "sdx-srs" for item in samples["samples"]))
 
 
 if __name__ == "__main__":

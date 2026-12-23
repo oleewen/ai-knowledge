@@ -15,7 +15,7 @@ from modules.knowledge.ontology.model import frontmatter as _fm
 IDENTITY_RE = re.compile(r"[A-Z][A-Z0-9]*(?:-[A-Za-z0-9_][A-Za-z0-9_-]*)(?:/[A-Z][A-Z0-9]*(?:-[A-Za-z0-9_][A-Za-z0-9_-]*))*")
 FIELDS = frozenset({"type", "repository", "path", "dir", "name", "label", "target_layer", "entity_ids"})
 TYPES = ("parent", "child", "meta", "dependency")
-LAYERS = ("company", "solution", "system", "application")
+LAYERS = ("enterprise", "business", "system", "application")
 LINKS_FILENAME = "knowledge-links.yaml"
 
 

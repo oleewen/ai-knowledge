@@ -30,7 +30,7 @@ for invalid in '' . /abs '~' '~/docs' a/../b a/./b a//b; do
 done
 docsconfig_validate_repo_dir 'project space'
 docsconfig_validate_doc_dir docs/nested
-for kind in application system solution company meta; do docsconfig_validate_knowledge_type "$kind"; done
+for kind in application system business enterprise meta; do docsconfig_validate_knowledge_type "$kind"; done
 if docsconfig_validate_knowledge_type unknown >/dev/null 2>&1; then exit 1; fi
 [[ "$(docsconfig_format_root_for_write "$HOME")" == '~' ]]
 [[ "$(docsconfig_format_root_for_write "$HOME/child")" == '~/child' ]]

@@ -15,8 +15,8 @@ if Path('/opt/homebrew/bin/bash').exists():
     BASH = '/opt/homebrew/bin/bash'
 
 
-def entity(eid='VC-A', hierarchy='VC', perspective='business', layer='company', relations='', cross=''):
-    types = {'VC': 'Value Chain', 'BD': 'Business Domain', 'CAP': 'Business Capability',
+def entity(eid='VC-A', hierarchy='VC', perspective='business', layer='enterprise', relations='', cross=''):
+    types = {'VC': 'Value Chain', 'BD': 'Business Domain', 'EC': 'Enterprise Capability', 'BU': 'Business Unit',
              'MS': 'Microservice', 'API': 'API Endpoint', 'APP': 'Application', 'SYS': 'System', 'TPL': 'Technical Platform', 'PD': 'Product', 'BSD': 'Business Subdomain',
              'DS': 'Data Store', 'ENT': 'Entity', 'TBL': 'Data Table'}
     return f'''---
@@ -78,7 +78,7 @@ class ValidationCase(unittest.TestCase):
         (self.base / 'agents/configs').write_text(f'WORK_SPACE={self.base}\n')
         self.config()
 
-    def config(self, layer='company'):
+    def config(self, layer='enterprise'):
         (self.repo / '.docsconfig').write_text(f'AGENT_ROOT={self.base}\nAGENT_DIR=agents\nREPO_DIR=repo\nDOC_DIR=custom/docs\nKNOWLEDGE_TYPE={layer}\n')
 
     def put(self, name, text):
@@ -106,14 +106,14 @@ class ValidationCase(unittest.TestCase):
         return self.put('knowledge/business/VC-A/VC-A.md', entity())
 
     def parent_fixture(self):
-        self.config('solution')
+        self.config('business')
         upstream=self.base/'upstream'
         upstream.mkdir()
-        (upstream/'.docsconfig').write_text(f'AGENT_ROOT={self.base}\nAGENT_DIR=agents\nREPO_DIR=upstream\nDOC_DIR=docs\nKNOWLEDGE_TYPE=company\n')
+        (upstream/'.docsconfig').write_text(f'AGENT_ROOT={self.base}\nAGENT_DIR=agents\nREPO_DIR=upstream\nDOC_DIR=docs\nKNOWLEDGE_TYPE=enterprise\n')
         (upstream/'docs').mkdir()
         self.put('knowledge-links.yaml','- type: parent\n  name: upstream\n  repository: https://github.com/test/upstream.git\n  path: ${WORK_SPACE}/upstream\n  dir: docs\n')
-        self.put('knowledge/technical/TS-A.md',"""---
-type: Technical Service
+        self.put('knowledge/technical/TS/TS-A.md',"""---
+type: Tech Stack
 title: Service
 description: Test
 tags: [technical, TS]
@@ -121,13 +121,12 @@ timestamp: "2026-11-07T00:00:00+08:00"
 id: TS-A
 perspective: technical
 hierarchy: TS
-layer_scope: solution
+layer_scope: business
 ---
 <!-- markdownlint-disable-next-line MD025 -->
 # Service
 ## 关系
-- implements_to: TPL-A
-- implemented_by: MW-A
+- maps_to: TPL-A
 ## 跨视角
 ## 详细说明
 Test

@@ -187,7 +187,7 @@ resolve_meta_tree() {
     fi
     detect_version_range "$doc_abs"
     git -C "$meta_path" archive "${VERSION_TO_SHA:-$META_REVISION}" | tar -x -C "$work"
-  elif [[ -d "$meta_path" && ( -d "$meta_path/application" || -d "$meta_path/system" || -d "$meta_path/solution" || -d "$meta_path/company" ) ]]; then
+  elif [[ -d "$meta_path" && ( -d "$meta_path/application" || -d "$meta_path/system" || -d "$meta_path/business" || -d "$meta_path/enterprise" ) ]]; then
     error "版本升级要求 Git 元库且 main 可解析: ${meta_path}"
   elif [[ -n "$meta_repo" ]]; then
     work="$(mktemp -d "${TMPDIR:-/tmp}/docs-upgrade-clone.XXXXXX")"

@@ -9,7 +9,7 @@ title: 度量标准
 
 本系统的北极星与核心指标。
 
-> **度量标准 SSOT**：公司度量框架、埋点、A/B 与行为分析见公司层 product · product-metrics；方案北极星与核心指标见解决方案层 product · product-metrics。本层只写本系统指标截取与口径。
+> **度量标准 SSOT**：企业度量框架、埋点、A/B 与行为分析见企业层 product · product-metrics；方案北极星与核心指标见业务层 product · product-metrics。本层只写本系统指标截取与口径。
 
 ## 北极星
 

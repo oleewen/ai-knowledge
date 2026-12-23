@@ -16,7 +16,7 @@
 | --- | --- |
 | SSOT | 实体按层首次定义，通过 **ID** 与规定链接引用 |
 | Skills 链 | `docs-*` 构建 × `sdx-*` 交付；产物上行归并 |
-| 联邦 | 公司 → 解决方案 → 系统 → 应用；link 建联与检查 / Git 更新 / distill 上行 |
+| 联邦 | 企业 → 业务 → 系统 → 应用；link 建联与检查 / Git 更新 / distill 上行 |
 | Agent 友好 | Rules + Skills；Markdown + YAML + Git |
 
 ### 为何需要
@@ -29,16 +29,16 @@ Agent = LLM + Harness。平台给模型与工具，**工程知识**须由团队�
 
 | 层级 | 目录 | 职责 |
 | --- | --- | --- |
-| **公司** | [company/](company/README.md) | 顶层架构（VC/BD/BL）；`solution-slots/solution-{NAME}/` |
-| **解决方案** | [solution/](solution/README.md) | 交付包 SLN；`system-slots/system-{NAME}/` |
+| **企业** | [enterprise/](enterprise/README.md) | 顶层架构（VC/BD/BL）；`business-slots/business-{NAME}/` |
+| **业务** | [business/](business/README.md) | 交付包 业务方案；`system-slots/system-{NAME}/` |
 | **系统** | [system/](system/README.md) | 五视角；`application-slots/application-{NAME}/` |
 | **应用** | [application/](application/README.md) | 实现细节与实体 SSOT |
 
 - **SSOT**：实体只在规定层首次定义；范围见 [INDEX-GUIDE.md §三](INDEX-GUIDE.md#三四层知识库)。
-- **联邦**：parent 仅 `application → system → solution → company`；每个下级最多一个直接父级。公司不直管系统。
-- **闭环**：knowledge ← 归档。阶段目录：公司 `domains/`；解决方案 `solutions/`；系统/应用 `analysis/` → `features/` → `requirements/`。
+- **联邦**：parent 仅 `application → system → business → enterprise`；每个下级最多一个直接父级。企业不直管系统。
+- **闭环**：knowledge ← 归档。阶段目录：企业 `domains/`；业务 `solutions/`；系统/应用 `analysis/` → `srs/` → `requirements/`。
 
-元模型入口：[company/DESIGN.md](company/DESIGN.md) · [solution/DESIGN.md](solution/DESIGN.md) · [system/DESIGN.md](system/DESIGN.md) · [application/DESIGN.md](application/DESIGN.md)；语义 SSOT：[modules/knowledge/ontology/model/contracts/governance.md](agent/modules/knowledge/ontology/model/contracts/governance.md)。
+元模型入口：[enterprise/DESIGN.md](enterprise/DESIGN.md) · [business/DESIGN.md](business/DESIGN.md) · [system/DESIGN.md](system/DESIGN.md) · [application/DESIGN.md](application/DESIGN.md)；语义 SSOT：[modules/knowledge/ontology/model/contracts/governance.md](agent/modules/knowledge/ontology/model/contracts/governance.md)。
 
 ---
 
@@ -61,8 +61,8 @@ Agent = LLM + Harness。平台给模型与工具，**工程知识**须由团队�
 
 按照决策作用域查阅以下目录。
 
-- `company/adr/`
-- `solution/adr/`
+- `enterprise/adr/`
+- `business/adr/`
 - `system/adr/`
 - `application/adr/`
 
@@ -83,7 +83,7 @@ Agent = LLM + Harness。平台给模型与工具，**工程知识**须由团队�
 
 ## 从零选型
 
-**口诀**：有应用仓 → bootstrap + build；有多应用 → 系统 link + Git 更新 + distill；有多系统 → 解决方案层再 hop；仅有非结构化文档 → extract → archive → build。
+**口诀**：有应用仓 → bootstrap + build；有多应用 → 系统 link + Git 更新 + distill；有多系统 → 业务层再 hop；仅有非结构化文档 → extract → archive → build。
 
 场景 A–D 逐步操作见 [quick-start.md](quick-start.md)。
 
@@ -133,13 +133,13 @@ curl -sL "https://raw.githubusercontent.com/oleewen/ai-knowledge/main/bootstrap.
 ├── README.md / AGENTS.md / INDEX-GUIDE.md / quick-start.md
 ├── TODO-LIST.md
 ├── bootstrap.sh          # agent-install → kb-install
-├── company/              # knowledge/、domains/、adr/、solution-slots/
-├── solution/             # knowledge/、solutions/、adr/、system-slots/
-├── system/               # knowledge/、analysis/、features/、requirements/、adr/、application-slots/
-├── application/          # knowledge/、analysis/、features/、requirements/、adr/
+├── enterprise/              # knowledge/、domains/、adr/、business-slots/
+├── business/             # knowledge/、solutions/、adr/、system-slots/
+├── system/               # knowledge/、analysis/、srs/、requirements/、adr/、application-slots/
+├── application/          # knowledge/、analysis/、srs/、requirements/、adr/
 ├── agent/                # modules/、skills/、dev/
 ├── .sdd/                 # 按功能组织的本地规格、计划、任务与执行证据
-└── .docsconfig           # 当前 DOC_DIR=company · KNOWLEDGE_TYPE=meta
+└── .docsconfig           # 当前 DOC_DIR=enterprise · KNOWLEDGE_TYPE=meta
 ```
 
 四层的 overview 均位于 `knowledge/overview/`。会话材料统一位于工程根 `.sdd/`，目录外不得引用其中具体文件；路径约定见 [SDD 会话约定](agent/modules/core/collaboration/contracts/documents/sdd-convention.md)。`.docsconfig` 已被 Git 跟踪；配置约定见 [INDEX-GUIDE.md §1.2](INDEX-GUIDE.md#12-元信息)。
@@ -150,18 +150,18 @@ curl -sL "https://raw.githubusercontent.com/oleewen/ai-knowledge/main/bootstrap.
 
 `kb-*` / `kn-*` / `doc-*` 维护知识库与文档，`sdx-*` 产出规约；知识索引与查询见 `/kn-ontology`。推进口径与禁止事项见 [AGENTS.md](AGENTS.md)；Skill 清单仅 [agent/skills/README.md](agent/skills/README.md)。场景分步 [quick-start.md](quick-start.md)。
 
-公司域图使用 `/sdx-domain-division`，解决方案分析使用 `/sdx-solution`；下图需求交付链面向系统/应用。DSD 属于应用详设；TDD 可面向系统或应用，缺少 DSD 时须确认仅设计 PRD 支持的业务行为用例。产物依赖见 [quick-start.md 场景 B](quick-start.md#场景-b新交付多应用-中央知识库)。
+企业域图使用 `/sdx-domain-division`，业务分析使用 `/sdx-solution`；下图需求交付链面向系统/应用。DSD 属于应用详设；TDS 可面向系统或应用，缺少 DSD 时须确认仅设计 PRD 支持的业务行为用例。产物依赖见 [quick-start.md 场景 B](quick-start.md#场景-b新交付多应用-中央知识库)。
 
 ```mermaid
 flowchart TD
     subgraph KB["知识库构建链 kn-*"]
         direction LR
-        KB_APP["application"] -. 只读引用 .-> KB_SYS["system"] -. 只读引用 .-> KB_SLN["solution"] -. 只读引用 .-> KB_CO["company"]
-        KB_APP -. distill .-> KB_SYS -. distill .-> KB_SLN -. distill .-> KB_CO
+        KB_APP["application"] -. 只读引用 .-> KB_SYS["system"] -. 只读引用 .-> KB_SLN["business"] -. 只读引用 .-> KB_CO["enterprise"]
+        KB_APP -. distill .-> KB_SYS -. distill .-> KB_业务方案 -. distill .-> KB_CO
     end
     subgraph RD["需求交付链 sdx-*"]
         direction LR
-        RD1["/sdx-analysis → /sdx-feature"] -->         RD2["/sdx-prd → /sdx-architecture → /sdx-function-spec"]
+        RD1["/sdx-analysis → /sdx-srs"] -->         RD2["/sdx-prd → /sdx-architecture → /sdx-fsd"]
         RD2 --> RD3["应用 /sdx-design"] --> RDT["系统 / 应用 /sdx-test"]
         RD2 --> RDT
     end
@@ -182,7 +182,7 @@ flowchart TD
 | 从零落地（场景 A–D） | [quick-start.md](quick-start.md) |
 | 知识地图 / 快速开始 | [INDEX-GUIDE.md](INDEX-GUIDE.md) · [quick-start.md](quick-start.md) |
 | Agent 契约与查阅顺序 | [AGENTS.md](AGENTS.md) |
-| 四层设计入口 | [company/DESIGN.md](company/DESIGN.md) · [solution/DESIGN.md](solution/DESIGN.md) · [system/DESIGN.md](system/DESIGN.md) · [application/DESIGN.md](application/DESIGN.md) |
+| 四层设计入口 | [enterprise/DESIGN.md](enterprise/DESIGN.md) · [business/DESIGN.md](business/DESIGN.md) · [system/DESIGN.md](system/DESIGN.md) · [application/DESIGN.md](application/DESIGN.md) |
 | 四层语义 SSOT | [modules/knowledge/ontology/model/contracts/governance.md](agent/modules/knowledge/ontology/model/contracts/governance.md) |
 | 初始化脚本 | [bootstrap.sh](bootstrap.sh)、[agent/skills/kb-install/SKILL.md](agent/skills/kb-install/SKILL.md)、[agent/skills/agent-install/SKILL.md](agent/skills/agent-install/SKILL.md) |
 | 共享推进契约 | [collaboration](agent/modules/core/collaboration/contracts/README.md) · [writing](agent/modules/core/writing/contracts/README.md) |
@@ -194,7 +194,7 @@ flowchart TD
 ## 参与贡献
 
 1. [INDEX-GUIDE.md](INDEX-GUIDE.md) — 路径地图  
-2. [application/DESIGN.md](application/DESIGN.md)（或 company/solution/system 同名）— 层设计入口  
+2. [application/DESIGN.md](application/DESIGN.md)（或 enterprise/business/system 同名）— 层设计入口  
 3. [modules/knowledge/ontology/model/contracts/governance.md](agent/modules/knowledge/ontology/model/contracts/governance.md) — 四层语义、首次定义与贡献门禁  
 4. [AGENTS.md](AGENTS.md) — 仓库级禁止项与查阅顺序  
 

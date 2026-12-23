@@ -46,8 +46,8 @@ class TestPackageTests(unittest.TestCase):
 
     def test_validate_does_not_write(self):
         with tempfile.TemporaryDirectory(prefix="sdx-test-") as tmp:
-            target = Path(tmp) / "TDD-CASE.md"
-            original = "# TDD\n"
+            target = Path(tmp) / "TDS-CASE.md"
+            original = "# TDS\n"
             target.write_text(original, encoding="utf-8")
             result = subprocess.run(
                 [sys.executable, "-B", str(SCRIPT), "validate", "--file", str(target)],

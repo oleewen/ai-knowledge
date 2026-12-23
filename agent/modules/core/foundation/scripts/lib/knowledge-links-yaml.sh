@@ -69,7 +69,7 @@ _knowledge_links_print_name_label() {
 }
 
 # 覆盖写出 knowledge-links.yaml（type: parent / child / meta）
-# child_kind: sys|app|solution；parent_kind: company|solution|sys|none（调用方层别，不写入键名）
+# child_kind: sys|app|business；parent_kind: enterprise|business|sys|none（调用方层别，不写入键名）
 # 每条都写 type。type:meta 只写 repository/path/dir（dir=目标 KNOWLEDGE_TYPE，无 name/label）。
 # parent/child 再写 name（必填）与 label（缺省等于 name）。dir 空则省略。
 # DRY=1 时只打印将写入条数，不落盘
@@ -80,8 +80,8 @@ knowledge_links_write_entries() (
   local -n _apps="${5:?}" _labels="${6:?}" _types="${7:?}"
   local child_kind="${8:?}" parent_kind="${9:?}"
   local d i n lab t array_name declaration temporary=''
-  case "$child_kind" in sys|app|solution) ;; *) error "非法 child_kind: $child_kind"; return 1 ;; esac
-  case "$parent_kind" in company|solution|sys|none) ;; *) error "非法 parent_kind: $parent_kind"; return 1 ;; esac
+  case "$child_kind" in sys|app|business) ;; *) error "非法 child_kind: $child_kind"; return 1 ;; esac
+  case "$parent_kind" in enterprise|business|sys|none) ;; *) error "非法 parent_kind: $parent_kind"; return 1 ;; esac
   knowledge_links_validate_file_target "$f" || return 1
   # 数组必须完整、稠密且对齐；空值的必填性在下方按 type 判断。
   for array_name in "$2" "$3" "$4" "$5" "$6" "$7"; do
@@ -94,7 +94,7 @@ knowledge_links_write_entries() (
     local -n _field="$array_name"
     [[ "${#_field[@]}" -eq "$n" ]] || { error "清单数组长度不一致: $array_name"; return 1; }
     for ((i = 0; i < n; i++)); do
-      [[ -v "_field[$i]" ]] || { error "清单数组下标不连续: $array_name"; return 1; }
+      [[ -n "${_field[$i]+x}" ]] || { error "清单数组下标不连续: $array_name"; return 1; }
       [[ ! "${_field[i]}" =~ [[:cntrl:]] ]] || { error "清单标量包含控制字符: $array_name [$i]"; return 1; }
     done
   done

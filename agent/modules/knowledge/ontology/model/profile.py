@@ -89,9 +89,11 @@ def _type_records() -> tuple[dict[str, str], dict[str, str], dict[str, str]]:
     hierarchy_to_layer = {}
     for item in _schema()['classes']['types']:
         perspective = item['perspective']
-        if item.get('abstract') and item['hierarchy'] == 'BSD':
-            for level in item.get('levels', []):
-                hierarchy = f"BSD-L{level['level']}"
+        if item.get('abstract') and item.get('levels'):
+            hierarchy_to_type[item['hierarchy']] = item['type']
+            hierarchy_to_perspective[item['hierarchy']] = perspective
+            for level in item['levels']:
+                hierarchy = f"{item['hierarchy']}-L{level['level']}"
                 hierarchy_to_type[hierarchy] = item['type']
                 hierarchy_to_perspective[hierarchy] = perspective
                 hierarchy_to_layer[hierarchy] = level['layer']

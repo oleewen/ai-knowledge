@@ -1,0 +1,5 @@
+suites:
+  - id: sdx-fsd
+    runner: unittest
+    path: .
+    tags: [full]

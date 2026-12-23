@@ -1,0 +1,12 @@
+{
+  "skill_name": "sdx-fsd",
+  "evals": [
+    {
+      "id": "sdx-fsd-trigger-001",
+      "category": "should-trigger",
+      "prompt": "风控已确定负责拦截，写清它向订单应用返回的拒绝原因、事件和重试承诺",
+      "expected_output": "按已分配应用独立编写 FSD。"
+    }
+  ],
+  "behavior": "NOT_RUN"
+}

@@ -14,12 +14,14 @@ from __future__ import annotations
 import re
 from typing import Any, Iterable, Mapping
 
-_BSD_LEVEL = re.compile(r"^BSD-L(\d+)$")
+_LEVEL_KIND = re.compile(r"^([A-Z][A-Z0-9]*)-L(\d+)$")
 
 
 def normalize_kind(value: Any) -> str:
-    """规范化层级或类型标识：`BSD-L3` → `BSD3`，其余去首尾空白后原样返回。"""
-    return _BSD_LEVEL.sub(r"BSD\1", str(value if value is not None else "").strip())
+    """规范化层级或类型标识：`BSD-L3` → `BSD3`、`TC-L4` → `TC4`，其余原样返回。"""
+    text = str(value if value is not None else "").strip()
+    match = _LEVEL_KIND.fullmatch(text)
+    return f"{match.group(1)}{match.group(2)}" if match else text
 
 
 def entity_kinds(*values: Any) -> tuple[str, ...]:

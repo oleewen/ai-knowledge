@@ -1,4 +1,4 @@
-"""Public Design APIs: DSD validation and read-only FUNCTION consumption."""
+"""Public Design APIs: DSD validation and read-only FSD consumption."""
 from __future__ import annotations
 
 import os
@@ -14,7 +14,7 @@ VALIDATOR = PACKAGE / "src" / "sdx-design" / "validate-dsd.sh"
 
 
 class DesignError(ValueError):
-    """DSD input or required FUNCTION consumption is invalid."""
+    """DSD input or required FSD consumption is invalid."""
 
 
 def _bash5() -> str:
@@ -56,8 +56,8 @@ def validate(path: Path, *, strict: bool = False) -> dict[str, Any]:
     }
 
 
-def consume_specs(dsd_path: Path, baseline_path: Path) -> dict[str, Any]:
-    """Formal detailed design consumes verified FUNCTION originals. Missing specs block."""
+def consume_fsds(dsd_path: Path, baseline_path: Path) -> dict[str, Any]:
+    """Formal detailed design consumes verified FSD originals. Missing FSDs block."""
     dsd_path = Path(dsd_path)
     before = dsd_path.read_bytes() if dsd_path.is_file() else None
     try:
@@ -69,4 +69,4 @@ def consume_specs(dsd_path: Path, baseline_path: Path) -> dict[str, Any]:
     return {"ok": True, "writes": False, "identity": dsd_path.stem}
 
 
-__all__ = ["DesignError", "consume_specs", "validate"]
+__all__ = ["DesignError", "consume_fsds", "validate"]

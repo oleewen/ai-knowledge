@@ -11,10 +11,10 @@ dependencies:
 exports:
   api: __init__.py
   validate_asd: src/sdx-architect/validate-asd.sh
-  validate_function: src/sdx-architect/validate-function.sh
+  validate_fsd: src/sdx-architect/validate-fsd.sh
   asd-stub-sections-federated: templates/asd-stub-sections-federated.md
   asd-template: templates/asd-template.md
-  function-template: templates/function-template.md
+  fsd-template: templates/fsd-template.md
   handoff: handoff.py
   labels: labels.py
   central_spec: contracts/central-spec.md

@@ -18,4 +18,4 @@ tags: [example]
 | 服务/子域 | 预计应用知识库 | DSD 占位（应用回填） |
 | --- | --- | --- |
 | {服务/子域} | {应用 ID / 已核实路径} | 待建：`DSD-{IDEA-ID}-{N}.md` |
-| 订单应用 | exampleapp / examplems | 功能规约：[specs/FUNCTION-EXAMPLE-1-exampleapp-examplems.md](specs/FUNCTION-EXAMPLE-1-exampleapp-examplems.md) |
+| 订单应用 | exampleapp / examplems | 功能规约：[fsds/FSD-EXAMPLE-1-exampleapp-examplems.md](fsds/FSD-EXAMPLE-1-exampleapp-examplems.md) |

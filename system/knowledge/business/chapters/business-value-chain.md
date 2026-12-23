@@ -9,8 +9,8 @@ title: 价值链
 
 本系统承载的价值环节。
 
-> **价值链 SSOT**：公司环节全景与竞争壁垒见公司层 business · business-value-chain；方案价值环节见解决方案层 business · business-value-chain。本层只写本系统落入的环节。
+> **价值链 SSOT**：企业环节全景与竞争壁垒见企业层 business · business-value-chain；方案价值环节见业务层 business · business-value-chain。本层只写本系统落入的环节。
 
 ## 价值环节
 
-写本系统覆盖哪些方案/公司价值环节，及与 BSD-L3 的承载关系。
+写本系统覆盖哪些方案/企业价值环节，及与 BSD-L3 的承载关系。

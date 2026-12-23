@@ -238,9 +238,9 @@ agent/                                      # Agent 协作资源根目录
 │   │   ├── analysis/                       # [包 55] 需求分析、目标、范围、里程碑
 │   │   ├── feature/                        # [包 56] 特性分解、FR 唯一分配、MVP 划分
 │   │   ├── prd/                            # [包 57] PRD、需求细节、验收条件、MVP 交接
-│   │   ├── architecture/                   # [包 58] ASD、FUNCTION 唯一提供方、中央规约生产
-│   │   ├── design/                         # [包 59] DSD、中央规约只读消费、多 FUNCTION 绑定
-│   │   ├── testing/                        # [包 60] TDD、策略、用例、追溯、覆盖盲区
+│   │   ├── architecture/                   # [包 58] ASD、FSD 唯一提供方、中央规约生产
+│   │   ├── design/                         # [包 59] DSD、中央规约只读消费、多 FSD 绑定
+│   │   ├── testing/                        # [包 60] TDS、策略、用例、追溯、覆盖盲区
 │   │   └── decision/                       # [包 61] ADR、决策状态、审批、替代、CONTEXT 台账
 │   └── platform/                           # 平台校验与分发（9 包；目标/未落地）
 │       ├── validation/                     # 校验导航目录（3 包；目标/未落地）
@@ -283,10 +283,10 @@ agent/                                      # Agent 协作资源根目录
 │   ├── sdx-domain-division/                 # [技能 24] sdx-domain-division 意图、授权与薄编排
 │   ├── sdx-solution/                        # [技能 25] sdx-solution 意图、授权与薄编排
 │   ├── sdx-analysis/                        # [技能 26] sdx-analysis 意图、授权与薄编排
-│   ├── sdx-feature/                         # [技能 27] sdx-feature 意图、授权与薄编排
+│   ├── sdx-srs/                         # [技能 27] sdx-srs 意图、授权与薄编排
 │   ├── sdx-prd/                             # [技能 28] sdx-prd 意图、授权与薄编排
 │   ├── sdx-architecture/                    # [技能 29] sdx-architecture 意图、授权与薄编排
-│   ├── sdx-function-spec/                   # [技能 30] sdx-function-spec 意图、授权与薄编排
+│   ├── sdx-fsd/                   # [技能 30] sdx-fsd 意图、授权与薄编排
 │   ├── sdx-design/                          # [技能 31] sdx-design 意图、授权与薄编排
 │   ├── sdx-test/                            # [技能 32] sdx-test 意图、授权与薄编排
 │   ├── sdx-decision/                        # [技能 33] sdx-decision 意图、授权与薄编排
@@ -414,7 +414,7 @@ agent/modules/platform/distribution/bootstrap
 | 知识库管理 | 5 | `kb-install`、`kb-upgrade`、`kb-reset`、`kb-publish`、`kb-link` |
 | 知识内容与导航 | 9 | `kn-agent`、`kn-index`、`kn-tag`、`kn-extract`、`kn-distill`、`kn-archive`、`kn-build`、`kn-ontology`、`kn-review` |
 | 通用文档 | 4 | `doc-merge`、`doc-revise`、`doc-simplify`、`doc-review` |
-| SDX 规约驱动交付 | 11 | `sdx-domain-division`、`sdx-solution`、`sdx-analysis`、`sdx-feature`、`sdx-prd`、`sdx-architecture`、`sdx-function-spec`、`sdx-design`、`sdx-test`、`sdx-decision`、`sdx-review` |
+| SDX 规约驱动交付 | 11 | `sdx-domain-division`、`sdx-solution`、`sdx-analysis`、`sdx-srs`、`sdx-prd`、`sdx-architecture`、`sdx-fsd`、`sdx-design`、`sdx-test`、`sdx-decision`、`sdx-review` |
 | **技能合计** | **34** |  |
 
 ### 不计数对象与复算口径
@@ -458,9 +458,9 @@ agent/modules/platform/distribution/bootstrap
 | `analysis` | 需求分析、问题、目标、场景、范围、里程碑 | 承接 Solution 方案与 Shared 身份；向 Feature 提供范围来源、候选功能与追溯依据 |
 | `feature` | 特性分解、FR、MVP 划分、延期/排除项与硬依赖 | 每个已承诺 FR 唯一分配到一个 MVP；说明规则、依赖、延期、排除与硬依赖；向 PRD 提供同一需求身份 |
 | `prd` | 所选 MVP 的 PRD、需求细节、用例、用户故事、验收条件 | 继承 FR、BR、NFR；分别向 Architecture、Design、Testing 提供 MVP 验收投影；未承诺项不得混入正式交付范围 |
-| `architecture` | ASD、FUNCTION 唯一提供方、参与者、消费者、外部契约、中央规约生产 | **每份正式 ASD 至少包含一份 FUNCTION，单服务同样适用**；FUNCTION 明确唯一提供方、参与者、消费者及外部契约；ASD 不能替代 FUNCTION；中央规约由本包定义并对外公开 |
-| `design` | 应用级 DSD、中央规约只读消费、实现细节、多 FUNCTION 绑定 | DSD 可绑定多份已核实 FUNCTION，逐份核验身份、归属与摘要；缺少 FUNCTION 时仅可分析，不能交付正式 DSD；不得改写中央规约 |
-| `testing` | TDD、测试策略、用例、数据、环境、追溯与覆盖盲区 | 区分设计覆盖率、执行率与通过率；缺失 DSD 时如实报告盲区；用例关联 PRD 验收条件并回溯 Architecture/Design；验证行为与追溯一致性 |
+| `architecture` | ASD、FSD 唯一提供方、参与者、消费者、外部契约、中央规约生产 | **每份正式 ASD 至少包含一份 FSD，单服务同样适用**；FSD 明确唯一提供方、参与者、消费者及外部契约；ASD 不能替代 FSD；中央规约由本包定义并对外公开 |
+| `design` | 应用级 DSD、中央规约只读消费、实现细节、多 FSD 绑定 | DSD 可绑定多份已核实 FSD，逐份核验身份、归属与摘要；缺少 FSD 时仅可分析，不能交付正式 DSD；不得改写中央规约 |
+| `testing` | TDS、测试策略、用例、数据、环境、追溯与覆盖盲区 | 区分设计覆盖率、执行率与通过率；缺失 DSD 时如实报告盲区；用例关联 PRD 验收条件并回溯 Architecture/Design；验证行为与追溯一致性 |
 | `decision` | ADR 正文权威、CONTEXT 派生分类/编号/要点/状态/范围/来源/替代关系/ADR 链接、决策审批与适用性查询 | ADR 正文为权威；显式预览差异与重建；重号、解析失败或扫描不全禁止覆盖；仅阻断依赖未决、冲突、失效、占位或无法核实的决策交接；替代关系不得成环；复用 Shared 分析影响并按需投影到 Ontology |
 
 ### Platform 9
@@ -488,7 +488,7 @@ agent/modules/platform/distribution/bootstrap
 | `agent-install`、`agent-upgrade`、`agent-repair`、`agent-remove`、`agent-publish` | `platform/distribution`：安装、升级、修复、卸载与组合发行分别编排 |
 | `agent-upgrade` 的第三方来源策略 | `platform/distribution/upgrade`：与第三方技能升级按来源分别计划与授权 |
 | `kb-install`、`kb-upgrade`、`kb-reset`、`kb-publish` | `platform/distribution`（知识库初始化、升级、发布）及所选内容对应的领域模块 |
-| `sdx-domain-division`、`sdx-solution`、`sdx-analysis`、`sdx-feature`、`sdx-prd`、`sdx-architecture`、`sdx-function-spec`、`sdx-design`、`sdx-test`、`sdx-decision`、`sdx-review` | `modules/sdx/*` 对应阶段契约与 `platform/validation` 公开校验；Shared 提供身份/路径/追溯，Decision 按阶段查询有效结论 |
+| `sdx-domain-division`、`sdx-solution`、`sdx-analysis`、`sdx-srs`、`sdx-prd`、`sdx-architecture`、`sdx-fsd`、`sdx-design`、`sdx-test`、`sdx-decision`、`sdx-review` | `modules/sdx/*` 对应阶段契约与 `platform/validation` 公开校验；Shared 提供身份/路径/追溯，Decision 按阶段查询有效结论 |
 
 每个可发布 Skill 必含 `SKILL.md` 与 `manifest.yaml`，声明直接依赖、必要能力与契约范围，并独立发版。`agents/` 只放平台适配；`references/` 按需提供 README、workflow、gates、parameters、quality-checklist、anti-patterns、gotchas，复杂交接另设 `handoff.md`；`assets/` 仅放交互示例与提示材料；`scripts/` 限参数转换、平台适配与薄编排；`tests/` 放确定性编排回归；`evals/routing.json` 放确定性路由样本，`evals/evals.json` 中的历史模型评测用例暂留待迁移核对。跨 Skill 仅按意图、上下文和交付物契约交接，共用流程引用 Collaboration，不复制领域实现。
 
@@ -499,7 +499,7 @@ agent/modules/platform/distribution/bootstrap
 - **归档与构建接续**：归档产物为章节；章节验收通过后结清对应 overview 要点。若之后实体构建失败，只重试构建，不重复写已验收章节；构建可读取明确选定的已归档章节；实体及受影响引用验收后关闭交接待办。
 - **联邦与链接**：`kb-link` 先读取实际身份与基线、生成预览和授权，再执行建联、换父、注销、消费登记、槽位修复与链接改写；跨库部分失败立即停止并保留恢复记录，接续前核对已写产物、保护后续编辑，允许显式回滚；校验器只读，不能反向调用写入。
 - **导航与区块**：`kn-index` 分开扫描范围、导航贡献与受管区块；只更新声明的受管区域，保护人工正文、代码示例与锚点；完整范围收尾复核后才推进扫描基线，局部成功不推进未完成范围；Build 单独更新实体区块不推进扫描基线。
-- **SDX 交付链**：Domains → Solution → Analysis → Feature → PRD → Architecture（ASD 必须含至少一份 FUNCTION）→ Design（可绑定多份 FUNCTION）与 Testing（TDD）；Decision 提供 ADR 权威与适用性查询，Shared 统一身份、路径与追溯。上游变更只重评受影响下游产物。
+- **SDX 交付链**：Domains → Solution → Analysis → Feature → PRD → Architecture（ASD 必须含至少一份 FSD）→ Design（可绑定多份 FSD）与 Testing（TDS）；Decision 提供 ADR 权威与适用性查询，Shared 统一身份、路径与追溯。上游变更只重评受影响下游产物。
 - **校验与发行**：Validation 发现并汇总领域检查器；Distribution 的 Resolution/Installation/Upgrade 复用公开计划与事务；Publishing 只发行有效变化包；Bootstrap 先完成 Agent 再初始化知识库。
 
 ## 版本、安装与发行
@@ -540,7 +540,7 @@ agent/modules/platform/distribution/bootstrap
 | 模型与身份一致性 | 隔离安装中各运行消费者加载同一所选模型，核对加载路径、版本与摘要；覆盖治理、关系与身份加载、Profile、引擎及领域 Schema 初始化；扩展属性与关系随标准实体进入校验、构建、查询与溯源；身份消歧基于宿主链，不依赖路径 |
 | 安装与发行 | 按锁复现已验证组合；失配在写入前失败；验证可捕获失败的整批恢复、备份人工恢复、选择性升级保留无关版本、卸载保留共享依赖、Bootstrap 知识库阶段失败后保留 Agent 并接续；第三方技能外部委托失败停写并保留现场 |
 | 知识交接与恢复 | 验证按章节独立归档与构建、事实冲突裁决、章节验收后仅重试实体构建、待同步字段读取、发布门禁、实体及受影响引用验收后关闭待办；局部导航更新不推进完整扫描基线，索引明确报告未覆盖范围 |
-| SDX 交付 | 覆盖候选领域到正式实体、一个方案多条需求链、FR 唯一 MVP、PRD 到 ASD/DSD/TDD 交接、单服务缺 FUNCTION 阻断、多份 FUNCTION 绑定、规约漂移、决策替代与下游重评 |
+| SDX 交付 | 覆盖候选领域到正式实体、一个方案多条需求链、FR 唯一 MVP、PRD 到 ASD/DSD/TDS 交接、单服务缺 FSD 阻断、多份 FSD 绑定、规约漂移、决策替代与下游重评 |
 | 校验与发布 | 统一校验退出码 `0` 通过、`1` 失败、`2` 未完成；失败与缺项并存返回 `1` 且报告保留两者；必需检查缺失不通过；影响结论的不可读依赖未完成；范围外缺口单列；`validate` 全程只读；`publishing` 仅发行变化包并固定提交与摘要 |
 | 内容与导航可达性 | 业务实体 ID、跨库引用、需求产物路径、受管导航区块、增量锚点与评测用例 ID 有效；全部正式文档链接与锚点可达；未落地目录与 README 不以可点击链接出现；`agent/modules/README.md` 由任务 03 落地后再补链接 |
 

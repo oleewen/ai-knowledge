@@ -40,12 +40,12 @@
 | `analysis` | 问题、目标、范围、里程碑 | 承接 Solution 方案与 Shared 身份；向 Feature 提供范围来源、候选功能与追溯依据 | `agent/modules/sdx/analysis/README.md` |
 | `feature` | 特性分解、FR、MVP | 每个已承诺 FR 唯一分配到一个 MVP；说明规则、依赖、延期、排除与硬依赖；向 PRD 提供同一需求身份 | `agent/modules/sdx/feature/README.md` |
 | `prd` | PRD、用例、用户故事、验收条件 | 继承 FR、BR、NFR；分别向 Architecture、Design、Testing 提供 MVP 验收投影；未承诺项不得混入正式交付范围 | `agent/modules/sdx/prd/README.md` |
-| `architecture` | ASD、FUNCTION、中央规约 | **每份正式 ASD 至少包含一份 FUNCTION，单服务同样适用**；FUNCTION 明确唯一提供方、参与者、消费者及外部契约；ASD 不能替代 FUNCTION；中央规约由本包定义并对外公开 | `agent/modules/sdx/architecture/README.md` |
-| `design` | DSD、多 FUNCTION 绑定 | 应用级 DSD、中央规约只读消费、实现细节；逐份核验 FUNCTION 身份、归属与摘要；缺少 FUNCTION 时仅可分析，不能交付正式 DSD；不得改写中央规约 | `agent/modules/sdx/design/README.md` |
-| `testing` | TDD、策略、用例与追溯 | 区分设计覆盖率、执行率与通过率；缺失 DSD 时如实报告盲区；用例关联 PRD 验收条件并回溯 Architecture/Design | `agent/modules/sdx/testing/README.md` |
+| `architecture` | ASD、FSD、中央规约 | **每份正式 ASD 至少包含一份 FSD，单服务同样适用**；FSD 明确唯一提供方、参与者、消费者及外部契约；ASD 不能替代 FSD；中央规约由本包定义并对外公开 | `agent/modules/sdx/architecture/README.md` |
+| `design` | DSD、多 FSD 绑定 | 应用级 DSD、中央规约只读消费、实现细节；逐份核验 FSD 身份、归属与摘要；缺少 FSD 时仅可分析，不能交付正式 DSD；不得改写中央规约 | `agent/modules/sdx/design/README.md` |
+| `testing` | TDS、策略、用例与追溯 | 区分设计覆盖率、执行率与通过率；缺失 DSD 时如实报告盲区；用例关联 PRD 验收条件并回溯 Architecture/Design | `agent/modules/sdx/testing/README.md` |
 | `decision` | ADR、审批、替代、CONTEXT 台账 | ADR 正文为权威；CONTEXT 派生分类/编号/要点/状态/范围/来源/替代关系并显式预览重建；重号、解析失败或扫描不全禁止覆盖；替代关系不得成环；复用 Shared 分析影响并按需投影到 Ontology | `agent/modules/sdx/decision/README.md` |
 
-- **SDX 交付链**：Domains → Solution → Analysis → Feature → PRD → Architecture（至少一份 FUNCTION）→ Design（可绑定多份 FUNCTION）与 Testing（TDD）；Decision 提供 ADR 权威与适用性查询，Shared 统一身份、路径与追溯；上游变更只重评受影响下游产物。
+- **SDX 交付链**：Domains → Solution → Analysis → Feature → PRD → Architecture（至少一份 FSD）→ Design（可绑定多份 FSD）与 Testing（TDS）；Decision 提供 ADR 权威与适用性查询，Shared 统一身份、路径与追溯；上游变更只重评受影响下游产物。
 
 ### Platform（9 包）
 

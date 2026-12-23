@@ -16,12 +16,12 @@ from modules.knowledge.authoring.production import distill as d  # noqa: E402
 class DistillApiTests(unittest.TestCase):
     def test_layer_edges_are_explicit(self):
         d.validate_edge("system", "application")
-        d.validate_edge("solution", "system")
-        d.validate_edge("company", "solution")
+        d.validate_edge("business", "system")
+        d.validate_edge("enterprise", "business")
         with self.assertRaises(d.DistillError):
             d.validate_edge("application", "system")
         with self.assertRaises(d.DistillError):
-            d.validate_edge("company", "system")
+            d.validate_edge("enterprise", "system")
 
     def test_full_comparison_only_replaces_attributed_scope(self):
         cands = [

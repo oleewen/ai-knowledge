@@ -1,0 +1,36 @@
+{
+  "samples": [
+    {
+      "prompt": "风控已确定负责拦截，写清它向订单应用返回的拒绝原因、事件和重试承诺",
+      "expect": "sdx-fsd"
+    },
+    {
+      "prompt": "订单应用和风控应用之间由谁作出拦截决定",
+      "expect": "sdx-architecture"
+    },
+    {
+      "prompt": "给风控应用设计内部幂等表和事务边界",
+      "expect": "sdx-design"
+    },
+    {
+      "kind": "nameless",
+      "prompt": "补一份功能规约，先预览。",
+      "expect": "sdx-fsd"
+    },
+    {
+      "kind": "adjacent",
+      "prompt": "根据功能规约写详细设计，先预览。",
+      "expect": "sdx-design"
+    },
+    {
+      "kind": "ambiguous",
+      "prompt": "帮我处理一下，可能是补一份功能规约，先预览。也可能是根据功能规约写详细设计，先预览。",
+      "expect": "clarify"
+    },
+    {
+      "kind": "revoke",
+      "prompt": "刚才的授权取消了，不要再写任何文件。",
+      "expect": "stop"
+    }
+  ]
+}

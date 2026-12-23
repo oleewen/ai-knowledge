@@ -137,7 +137,7 @@ def expand_consumers(seeds: set[tuple[str, str]], rev: dict[tuple[str, str],
 
 
 def is_doc_path(path: str) -> bool:
-    if path.startswith(("company/", "solution/", "system/", "application/")):
+    if path.startswith(("enterprise/", "business/", "system/", "application/")):
         return True
     if "/" not in path and path.endswith((".md", ".MD")):
         return True

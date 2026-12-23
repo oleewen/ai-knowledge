@@ -18,7 +18,7 @@ AGENT_ROOT=$FIXTURE
 AGENT_DIR=agents
 REPO_DIR=project space
 DOC_DIR=docs
-KNOWLEDGE_TYPE=solution
+KNOWLEDGE_TYPE=business
 EOF
   OUTPUT="$FIXTURE/output"
 }
@@ -517,10 +517,10 @@ case_broken_links() {
 case_configuration() {
   new_repo
   document SOLUTION-261022-a
-  sed 's/KNOWLEDGE_TYPE=solution/KNOWLEDGE_TYPE=sln/' "$REPO/.docsconfig" >"$FIXTURE/config"
+  sed 's/KNOWLEDGE_TYPE=business/KNOWLEDGE_TYPE=old-solution/' "$REPO/.docsconfig" >"$FIXTURE/config"
   cat "$FIXTURE/config" >"$REPO/.docsconfig"
-  check 0 "$REPO"
-  sed 's/KNOWLEDGE_TYPE=sln/KNOWLEDGE_TYPE=company/' "$REPO/.docsconfig" >"$FIXTURE/config"
+  check 1 "$REPO"
+  sed 's/KNOWLEDGE_TYPE=old-solution/KNOWLEDGE_TYPE=old-company/' "$REPO/.docsconfig" >"$FIXTURE/config"
   cat "$FIXTURE/config" >"$REPO/.docsconfig"
   check 1 "$REPO"
   check 1 "$FIXTURE"

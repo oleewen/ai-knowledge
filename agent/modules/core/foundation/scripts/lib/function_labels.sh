@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Dynamic FUNCTION ownership labels derived from registered APP/MS entities.
+# Dynamic FSD ownership labels derived from registered APP/MS entities.
 
 function_labels_tool() {
   local agent_home="${1:?agent home is required}"
@@ -11,7 +11,7 @@ function_labels_write() {
   local tool
   tool="$(function_labels_tool "$agent_home")"
   [[ -f "$tool" ]] || {
-    printf '[ERROR] 缺少 FUNCTION 标签派生工具: %s\n' "$tool" >&2
+    printf '[ERROR] 缺少 FSD 标签派生工具: %s\n' "$tool" >&2
     return 2
   }
   KNOWLEDGE_VALIDATION_BASH="${KNOWLEDGE_VALIDATION_BASH:-${BASH:-bash}}" \

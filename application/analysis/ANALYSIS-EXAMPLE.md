@@ -15,7 +15,7 @@ tags: [example]
 
 > **结论**：在本应用内先收敛「申诉提交通道 + 进度可见」，再扩审核协同。  
 > 读者：业务与产品。路径：`application/analysis/`。  
-> 下游：[../features/FEATURE-EXAMPLE.md](../features/FEATURE-EXAMPLE.md)
+> 下游：[../srs/SRS-EXAMPLE.md](../srs/SRS-EXAMPLE.md)
 
 ---
 
@@ -61,7 +61,7 @@ tags: [example]
 
 #### 范围外（Out of Scope）
 
-- 跨应用系统编排与统一视图（见 `system/analysis/`、`solution/solutions/`、`company/domains/`）
+- 跨应用系统编排与统一视图（见 `system/analysis/`、`business/solutions/`、`enterprise/domains/`）
 - 审核规则引擎大改（本轮只对齐展示与提交流程）
 
 #### 成功标准
@@ -167,7 +167,7 @@ tags: [example]
 ### 7.2 参考文档
 
 - `application/README.md`
-- `application/features/FEATURE-EXAMPLE.md`
+- `application/srs/SRS-EXAMPLE.md`
 
 ### 7.3 内部参考（仅供研发接力）
 

@@ -18,10 +18,10 @@ class FederationTests(unittest.TestCase):
         self.base=Path(self.temp.name).resolve()
         (self.base/'agents').mkdir()
         (self.base/'agents/configs').write_text(f'WORK_SPACE={self.base}\n')
-        self.solution=self.repo('consumer','solution')
+        self.solution=self.repo('consumer','business')
         self.system=self.repo('provider','system')
-        self.put(self.system,'SYS-A','SYS','application','system','- implements_to: SLN-A\n- implemented_by: APP-A')
-        self.put(self.solution,'PD-A','PD','product','solution','- implements_to: PL-A', '- uses_to: SYS-A')
+        self.put(self.system,'SYS-A','SYS','application','system','- implements_to: BU-A\n- implemented_by: APP-A')
+        self.put(self.solution,'PD-A','PD','product','business','- implements_to: BU-A', '- uses_to: SYS-A')
 
     def repo(self,name,layer):
         root=self.base/name; (root/'docs').mkdir(parents=True)
@@ -42,7 +42,7 @@ class FederationTests(unittest.TestCase):
         self.assertIsNotNone(importlib.util.find_spec('knowledge_validation.federation'),'federation reader missing')
         from knowledge_validation.federation import World
         from knowledge_validation.context import Snapshot
-        return World(root or self.solution, 'solution' if root is None else 'system', consumers, Snapshot())
+        return World(root or self.solution, 'business' if root is None else 'system', consumers, Snapshot())
 
     def test_dependency_and_single_sided_consumption(self):
         (self.solution/'knowledge-links.yaml').write_text('links:\n'+self.link('dependency','provider','system',['SYS-A']))
@@ -53,7 +53,7 @@ class FederationTests(unittest.TestCase):
         self.assertEqual(before,{str(p):p.read_bytes() for p in self.base.rglob('*') if p.is_file()})
 
     def test_child_recursion_and_revisit_do_not_duplicate_consumers(self):
-        company=self.repo('company','company')
+        company=self.repo('company','enterprise')
         (company/'knowledge-links.yaml').write_text('links:\n'+self.link('child','consumer'))
         (self.solution/'knowledge-links.yaml').write_text('links:\n'+self.link('parent','company')+self.link('child','provider'))
         world=self.world(self.system,[company,self.solution])
@@ -70,7 +70,7 @@ class FederationTests(unittest.TestCase):
         (self.solution/'knowledge-links.yaml').write_text('links:\n'+self.link('dependency','offline','system',['SYS-A']))
         world=self.world()
         self.assertEqual(world.consumption()[0]['status'],'UNVERIFIED')
-        (self.solution/'knowledge-links.yaml').write_text('links:\n'+self.link('dependency','provider','company',['SYS-A']))
+        (self.solution/'knowledge-links.yaml').write_text('links:\n'+self.link('dependency','provider','enterprise',['SYS-A']))
         self.assertTrue(any(i['status']=='FAIL' for i in self.world().issues))
 
     def test_dependency_parser_rejects_bad_lists_and_path_escape(self):
@@ -102,7 +102,7 @@ class FederationTests(unittest.TestCase):
         self.assertNotIn('MS-Q',index)
 
     def test_consumer_upgrade_does_not_reregister_dependency(self):
-        company=self.repo('company','company')
+        company=self.repo('company','enterprise')
         self.repo('other','system')
         (self.system/'knowledge-links.yaml').write_text('links:\n'+self.link('parent','consumer'))
         (company/'knowledge-links.yaml').write_text('links:\n'+self.link('child','consumer'))

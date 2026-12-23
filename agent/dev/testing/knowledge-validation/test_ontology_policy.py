@@ -21,7 +21,7 @@ timestamp: "{timestamp}"
 id: VC-A
 perspective: business
 hierarchy: VC
-layer_scope: company
+layer_scope: enterprise
 ---
 <!-- markdownlint-disable-next-line MD025 -->
 # Example
@@ -59,13 +59,13 @@ class TimestampPolicyTests(unittest.TestCase):
 
     def _structure(self, timestamp: str):
         with tempfile.TemporaryDirectory(prefix='kv-timestamp-') as tmp:
-            root = Path(tmp) / 'company'
+            root = Path(tmp) / 'enterprise'
             (root / 'knowledge/business').mkdir(parents=True)
             path = root / 'knowledge/business/VC-A.md'
             text = LEGACY.format(timestamp=timestamp)
             path.write_text(text, encoding='utf-8')
             report = core.Report()
-            record = core.structure(report, path, root, 'company', text)
+            record = core.structure(report, path, root, 'enterprise', text)
         return record, report
 
     def test_legacy_entity_with_z_timestamp_fails(self):

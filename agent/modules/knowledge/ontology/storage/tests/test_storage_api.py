@@ -40,7 +40,7 @@ class StorageApiTests(unittest.TestCase):
     def test_build_atomic_failure_keeps_old_db(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            doc = root / "company"
+            doc = root / "enterprise"
             (doc / "knowledge").mkdir(parents=True)
             (doc / "knowledge" / "a.md").write_text("# A\n\nbody\n", encoding="utf-8")
             config = {"repo_root": root, "doc_root": doc, "knowledge_root": doc / "knowledge"}

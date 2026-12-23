@@ -7,7 +7,7 @@ from validation_fixture import ValidationCase, entity
 
 class ValidationRelationTests(ValidationCase):
     def test_mdg_without_ds_is_valid(self):
-        self.config('solution')
+        self.config('business')
         self.put('knowledge/data/MDG-VAS.md', """---
 type: Master Data Domain
 title: VAS
@@ -17,7 +17,7 @@ timestamp: "2026-11-07T00:00:00+08:00"
 id: MDG-VAS
 perspective: data
 hierarchy: MDG
-layer_scope: solution
+layer_scope: business
 ---
 <!-- markdownlint-disable-next-line MD025 -->
 # VAS
@@ -29,15 +29,15 @@ Test.
         data = self.run_cli()
         self.assertFalse(any(x['rule'] == 'relations.required' and x['path'].endswith('MDG-VAS.md') for x in data['checks']))
 
-    def test_ds_requires_mdg_without_mdg_reverse(self):
-        # MDG 首次定义在 solution；系统库 DS 单侧 implements_to，不要求 MDG 回写。
+    def test_ds_implements_mdg_without_mdg_reverse(self):
+        # MDG 首次定义在 business；系统库 DS 单侧 implements_to，不要求 MDG 回写。
         self.config('system')
-        solution = self.base / 'solution'
-        solution.mkdir()
-        (solution / '.docsconfig').write_text(
-            f'AGENT_ROOT={self.base}\nAGENT_DIR=agents\nREPO_DIR=solution\nDOC_DIR=docs\nKNOWLEDGE_TYPE=solution\n')
-        (solution / 'docs/knowledge/data').mkdir(parents=True)
-        (solution / 'docs/knowledge/data/MDG-VAS.md').write_text("""---
+        business = self.base / 'business'
+        business.mkdir()
+        (business / '.docsconfig').write_text(
+            f'AGENT_ROOT={self.base}\nAGENT_DIR=agents\nREPO_DIR=business\nDOC_DIR=docs\nKNOWLEDGE_TYPE=business\n')
+        (business / 'docs/knowledge/data').mkdir(parents=True)
+        (business / 'docs/knowledge/data/MDG-VAS.md').write_text("""---
 type: Master Data Domain
 title: VAS
 description: Test MDG
@@ -46,7 +46,7 @@ timestamp: "2026-11-07T00:00:00+08:00"
 id: MDG-VAS
 perspective: data
 hierarchy: MDG
-layer_scope: solution
+layer_scope: business
 ---
 <!-- markdownlint-disable-next-line MD025 -->
 # VAS
@@ -57,10 +57,10 @@ Test.
 """)
         self.put('knowledge-links.yaml', 'links:\n'
                  '  - type: parent\n'
-                 '    repository: https://github.com/test/solution.git\n'
-                 '    path: ${WORK_SPACE}/solution\n'
+                 '    repository: https://github.com/test/business.git\n'
+                 '    path: ${WORK_SPACE}/business\n'
                  '    dir: docs\n'
-                 '    name: solution\n')
+                 '    name: business\n')
         self.put('knowledge/data/MDG-VAS/DS-VAS/DS-VAS.md', """---
 type: Data Store
 title: VAS DS
@@ -86,7 +86,8 @@ Test.
             x.get('status') == 'LAYER_CROSS' and '跨层单向关系' in x.get('evidence', '')
             and str(x.get('path') or x.get('object') or '').endswith('DS-VAS.md')
             for x in reverse), reverse or data)
-        self.assertTrue(any(x['rule'] == 'relations.required' and x['status'] == 'FAIL' and 'implemented_by' in x['evidence'] for x in data['checks']))
+        # 新契约禁止 MDG.implemented_by DS；缺反向边不再当成必选失败。
+        self.assertFalse(any(x['rule'] == 'relations.required' and x['status'] == 'FAIL' and 'implemented_by' in x['evidence'] for x in data['checks']))
 
     def _put_application_tree(self, ms_relations='- implements_to: APP-A'):
         self.put('knowledge/application/SYS-A/SYS-A.md', entity(
@@ -143,7 +144,7 @@ Test.
             and str(x.get('object', '')).endswith('ENT-A.md')
             for x in data['checks']), data)
 
-    def test_ds_missing_mdg_is_fail(self):
+    def test_ds_missing_mdg_is_not_a_required_failure(self):
         self.config('system')
         self.put('knowledge/data/MDG-VAS/DS-VAS/DS-VAS.md', """---
 type: Data Store
@@ -164,35 +165,35 @@ layer_scope: system
 Test.
 """)
         data = self.run_cli()
-        self.assertTrue(any(x['rule'] == 'relations.required' and x['status'] == 'FAIL' and 'implements_to' in x['evidence'] for x in data['checks']))
+        self.assertFalse(any(x['rule'] == 'relations.required' and x['status'] == 'FAIL' and 'implements_to' in x['evidence'] for x in data['checks']))
 
     def test_readable_external_missing_entity_is_fail(self):
         self.parent_fixture()
         data=self.run_cli()
-        self.assertTrue(any(x['rule']=='relations.target' and x['status']=='FAIL' and 'TPL-A' in x['evidence'] for x in data['checks']))
+        self.assertTrue(any((x['rule'] in ('relations.target','relations.allowed')) and x['status']=='FAIL' and 'TPL-A' in x['evidence'] for x in data['checks']), data)
 
     def test_cross_library_bsd_child_uses_federated_layer(self):
-        solution=self.base/'solution'
-        solution.mkdir()
-        (solution/'.docsconfig').write_text(
-            f'AGENT_ROOT={self.base}\nAGENT_DIR=agents\nREPO_DIR=solution\nDOC_DIR=docs\nKNOWLEDGE_TYPE=solution\n')
+        business=self.base/'business'
+        business.mkdir()
+        (business/'.docsconfig').write_text(
+            f'AGENT_ROOT={self.base}\nAGENT_DIR=agents\nREPO_DIR=business\nDOC_DIR=docs\nKNOWLEDGE_TYPE=business\n')
         self.put('knowledge-links.yaml', 'links:\n'
                  '  - type: child\n'
-                 '    repository: https://github.com/test/solution.git\n'
-                 '    path: ${WORK_SPACE}/solution\n'
+                 '    repository: https://github.com/test/business.git\n'
+                 '    path: ${WORK_SPACE}/business\n'
                  '    dir: docs\n'
-                 '    name: solution\n')
+                 '    name: business\n')
         self.put('knowledge/business/BD/BD-A/BD-A.md', entity(
             'BD-A', 'BD', relations='- children: [BSD-A]'))
         # 跨层回写禁则：即使联邦可读到下层 BSD2，公司层 BSD1 仍不得登记 children。
         self.put('knowledge/business/BD/BD-A/BSD-A.md', entity(
             'BSD-A', 'BSD', relations='- parent: BD-A\n- children: [BSD-B]').replace(
-                'layer_scope: company\n', 'layer_scope: company\nlevel: 1\n'))
-        target=solution/'docs/knowledge/business/BSD-A/BSD-B/BSD-B.md'
+                'layer_scope: enterprise\n', 'layer_scope: enterprise\nlevel: 1\n'))
+        target=business/'docs/knowledge/business/BSD-A/BSD-B/BSD-B.md'
         target.parent.mkdir(parents=True)
         target.write_text(entity(
-            'BSD-B', 'BSD', 'business', 'solution', relations='- parent: BSD-A').replace(
-                'layer_scope: solution\n', 'layer_scope: solution\nlevel: 2\n'))
+            'BSD-B', 'BSD', 'business', 'business', relations='- parent: BSD-A').replace(
+                'layer_scope: business\n', 'layer_scope: business\nlevel: 2\n'))
         data=self.run_cli()
         self.assertTrue(any(
             x['rule']=='relations.allowed' and x['status']=='FAIL'

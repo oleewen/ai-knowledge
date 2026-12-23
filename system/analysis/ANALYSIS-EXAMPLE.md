@@ -15,7 +15,7 @@ tags: [example]
 
 > **结论**：在本系统内对齐「跨应用状态口径 + 运营异常定位入口」，不扩到跨系统编排与统一视图。  
 > 读者：业务与产品。路径：`system/analysis/`。  
-> 下游：[../features/FEATURE-EXAMPLE.md](../features/FEATURE-EXAMPLE.md)
+> 下游：[../srs/SRS-EXAMPLE.md](../srs/SRS-EXAMPLE.md)
 
 ---
 
@@ -167,8 +167,8 @@ tags: [example]
 ### 7.2 参考文档
 
 - `system/README.md`
-- `system/features/FEATURE-EXAMPLE.md`
-- `company/domains/DOMAIN-EXAMPLE.md`（域对照）
+- `system/srs/SRS-EXAMPLE.md`
+- `enterprise/domains/DOMAIN-EXAMPLE.md`（域对照）
 
 ### 7.3 内部参考（仅供研发接力）
 

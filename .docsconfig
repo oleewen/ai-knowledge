@@ -1,5 +1,5 @@
 AGENT_ROOT=~
 AGENT_DIR=.agents
 REPO_DIR=ai-knowledge
-DOC_DIR=company
+DOC_DIR=enterprise
 KNOWLEDGE_TYPE=meta

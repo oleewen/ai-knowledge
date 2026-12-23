@@ -9,12 +9,12 @@ ROOT = Path(__file__).resolve().parents[4]
 ARCHITECTURE = ROOT / "agent/modules/core/engineering/contracts/architecture.md"
 ARCHITECTURE_BODY = ROOT / "agent/modules/core/engineering/contracts/architecture.md"
 PRINCIPLES = ROOT / "agent/modules/knowledge/ontology/model/contracts/principles.md"
-COMPANY_ARCHITECTURE = ROOT / "company/architecture-principles.md"
+COMPANY_ARCHITECTURE = ROOT / "enterprise/architecture-principles.md"
 MIGRATION_SCRIPT = ROOT / "agent/scripts/migrate_contract_docs.py"
-SCAN_ROOTS = ("agent", "company", "solution", "system", "application")
+SCAN_ROOTS = ("agent", "enterprise", "business", "system", "application")
 SCAN_SUFFIXES = {".md", ".py", ".sh", ".yaml", ".yml", ".json", ".cjs"}
 RETIRED_MARKERS = (
-    "company/architecture-principles.md",
+    "enterprise/architecture-principles.md",
     "id: architecture-principles",
     "migrate_contract_docs",
 )
@@ -53,7 +53,7 @@ class ContractPrinciplesTests(unittest.TestCase):
         )
 
     def test_navigation_and_known_semantic_links(self):
-        company_design = (ROOT / "company/DESIGN.md").read_text(encoding="utf-8")
+        company_design = (ROOT / "enterprise/DESIGN.md").read_text(encoding="utf-8")
         knowledge_readme = (ROOT / "agent/modules/knowledge/README.md").read_text(encoding="utf-8")
         simplify = (ROOT / "agent/modules/core/writing/contracts/simplify.md").read_text(encoding="utf-8")
 
@@ -64,7 +64,7 @@ class ContractPrinciplesTests(unittest.TestCase):
         self.assertIn("ontology/model/contracts/principles.md", knowledge_readme)
         self.assertIn("[doc-simplify/SKILL.md](../../../../skills/doc-simplify/SKILL.md)", simplify)
         self.assertIn("knowledge/ontology/model/contracts/principles.md", simplify)
-        self.assertNotIn("company/architecture-principles.md", simplify)
+        self.assertNotIn("enterprise/architecture-principles.md", simplify)
 
     def test_no_retired_path_residue_outside_this_test(self):
         self_path = Path(__file__).resolve()

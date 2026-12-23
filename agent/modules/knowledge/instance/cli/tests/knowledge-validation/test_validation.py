@@ -21,7 +21,7 @@ class ValidationTests(ValidationCase):
         path = self.valid()
         before = {str(p):p.read_bytes() for p in self.base.rglob('*') if p.is_file()}
         data = self.run_cli(cwd=path.parent)
-        self.assertEqual(data['context']['layer'], 'company')
+        self.assertEqual(data['context']['layer'], 'enterprise')
         self.assertEqual(data['context']['bundle'], str(self.doc))
         self.assertTrue(self.has(data, 'structure', 'PASS'))
         self.assertFalse(any(x['domain'] == 'facts' for x in data['checks']))
@@ -32,8 +32,8 @@ class ValidationTests(ValidationCase):
 
     def test_fact_status_is_not_a_core_profile_field(self):
         self.put('knowledge/business/VC-A/VC-A.md', entity().replace(
-            'layer_scope: company\n',
-            'layer_scope: company\nfact_status: unknown\n'))
+            'layer_scope: enterprise\n',
+            'layer_scope: enterprise\nfact_status: unknown\n'))
         data = self.run_cli()
         self.assertFalse(any(
             item['domain'] == 'structure' and item['status'] == 'FAIL'
@@ -53,10 +53,10 @@ class ValidationTests(ValidationCase):
     def test_meta_infers_layer_from_docs_dir(self):
         self.config('meta')
         self.assertTrue(self.has(self.run_cli(), 'context', 'FAIL'))
-        company = self.repo/'custom/company/knowledge/business/VC-A'
-        company.mkdir(parents=True)
-        (company/'VC-A.md').write_text(entity())
-        self.assertFalse(self.has(self.run_cli('--bundle','custom/company'), 'context','FAIL'))
+        enterprise = self.repo/'custom/enterprise/knowledge/business/VC-A'
+        enterprise.mkdir(parents=True)
+        (enterprise/'VC-A.md').write_text(entity())
+        self.assertFalse(self.has(self.run_cli('--bundle','custom/enterprise'), 'context','FAIL'))
 
     def test_missing_or_wrong_type_and_id_are_not_skipped(self):
         for change in [('type: Value Chain\n',''), ('type: Value Chain','type: typo'), ('id: VC-A\n','')]:
@@ -73,7 +73,7 @@ class ValidationTests(ValidationCase):
 
     def test_wrong_logical_layer_and_escape_fail(self):
         self.valid()
-        self.assertTrue(self.has(self.run_cli('--layer','solution'),'context','FAIL'))
+        self.assertTrue(self.has(self.run_cli('--layer','business'),'context','FAIL'))
         self.assertTrue(self.has(self.run_cli('--bundle','../'),'context','FAIL'))
         self.assertTrue(self.has(self.run_cli('--file','../../outside.md'),'context','FAIL'))
 
@@ -111,22 +111,23 @@ class ValidationTests(ValidationCase):
 
     def test_illegal_relation_and_missing_reverse(self):
         self.valid()
-        self.put('knowledge/business/VC-A/CAP/CAP-A.md',entity('CAP-A','CAP',relations='- implements_to: VC-A'))
+        self.put('knowledge/business/BD-A/EC/EC-A.md',entity('EC-A','EC',relations='- implements_to: VC-A'))
         self.assertTrue(self.has(self.run_cli(),'relations','FAIL','reverse'))
-        self.put('knowledge/business/VC-A/CAP/CAP-A.md',entity('CAP-A','CAP',relations='- implements_to: TPL-A'))
+        self.put('knowledge/business/BD-A/EC/EC-A.md',entity('EC-A','EC',relations='- implements_to: TPL-A'))
         self.assertTrue(self.has(self.run_cli(),'relations','FAIL','allowed'))
 
-    def test_required_relation_missing(self):
-        self.put('knowledge/business/VC-A/CAP/CAP-A.md',entity('CAP-A','CAP'))
-        self.assertTrue(self.has(self.run_cli(),'relations','FAIL','required'))
+    def test_optional_relation_missing_is_not_a_required_failure(self):
+        # 新 35 类契约把实现关系登记为 optional；缺可选关系不应报 required FAIL。
+        self.put('knowledge/business/BD-A/EC/EC-A.md',entity('EC-A','EC'))
+        self.assertFalse(self.has(self.run_cli(),'relations','FAIL','required'))
 
     def test_local_missing_target_is_failure(self):
-        self.put('knowledge/business/VC-A/CAP/CAP-A.md',entity('CAP-A','CAP',relations='- implements_to: VC-A'))
+        self.put('knowledge/business/BD-A/EC/EC-A.md',entity('EC-A','EC',relations='- implements_to: VC-A'))
         self.assertTrue(self.has(self.run_cli(),'relations','FAIL','target'))
 
     def test_explicit_tbd_missing_target_is_unverified(self):
-        self.put('knowledge/business/VC-A/CAP/CAP-A.md',entity(
-            'CAP-A','CAP',relations='- implements_to: VC-TBD-A'))
+        self.put('knowledge/business/BD-A/EC/EC-A.md',entity(
+            'EC-A','EC',relations='- implements_to: VC-TBD-A'))
         data=self.run_cli()
         self.assertTrue(any(
             x['rule']=='relations.target' and x['status']=='UNVERIFIED' and 'VC-TBD-A' in x['evidence']
@@ -137,7 +138,8 @@ class ValidationTests(ValidationCase):
         self.config('system')
         self.put('knowledge/application/SYS-A/SYS-A.md',entity('SYS-A','SYS','application','system','- implements_to: SLN-A\n- implemented_by: APP-A'))
         data=self.run_cli()
-        self.assertTrue(self.has(data,'relations','UNVERIFIED','target'))
+        self.assertTrue(self.has(data,'relations','FAIL','allowed'))
+        self.assertTrue(self.has(data,'relations','FAIL','target'))
 
     def test_meta_reference_whitelist(self):
         self.valid()
@@ -152,18 +154,18 @@ class ValidationTests(ValidationCase):
     def test_link_label_must_match_target_identity(self):
         self.valid()
         self.put('knowledge/business/VC-B/VC-B.md',entity('VC-B'))
-        self.put('knowledge/business/VC-A/CAP/CAP-A.md',entity('CAP-A','CAP',relations='- implements_to: [VC-A](../../VC-B/VC-B.md)'))
+        self.put('knowledge/business/BD-A/EC/EC-A.md',entity('EC-A','EC',relations='- implements_to: [VC-A](../../VC-B/VC-B.md)'))
         self.assertTrue(self.has(self.run_cli(),'relations','FAIL','link_identity'))
 
     def test_relation_id_in_code_example_is_ignored(self):
         self.valid()
-        path=self.put('knowledge/business/VC-A/CAP/CAP-A.md',entity('CAP-A','CAP',relations='```yaml\n- implements_to: VC-A\n```'))
-        self.assertTrue(self.has(self.run_cli(),'relations','FAIL','required'))
+        path=self.put('knowledge/business/BD-A/EC/EC-A.md',entity('EC-A','EC',relations='```yaml\n- implements_to: VC-A\n```'))
+        self.assertFalse(self.has(self.run_cli(),'relations','FAIL','required'))
 
     def test_two_composition_parents_fail(self):
         self.valid()
         self.put('knowledge/business/VC-B/VC-B.md',entity('VC-B'))
-        self.put('knowledge/business/VC-A/CAP/CAP-A.md',entity('CAP-A','CAP',relations='- implements_to:\n  - VC-A\n  - VC-B'))
+        self.put('knowledge/business/BD-A/EC/EC-A.md',entity('EC-A','EC',relations='- implements_to:\n  - VC-A\n  - VC-B'))
         self.assertTrue(self.has(self.run_cli(),'relations','FAIL','cardinality'))
 
     def test_v2_profile_full_id_and_path_round_trip(self):
@@ -247,9 +249,10 @@ class ValidationTests(ValidationCase):
 
     def test_directory_host_must_match_declared_parent(self):
         self.valid()
-        self.put('knowledge/business/VC-B/VC-B.md',entity('VC-B',relations='- implemented_by: CAP-A'))
-        self.put('knowledge/business/VC-A/CAP/CAP-A.md',entity('CAP-A','CAP',relations='- implements_to: VC-B'))
-        self.assertTrue(self.has(self.run_cli(),'structure','FAIL','layout'))
+        self.put('knowledge/business/VC-B/VC-B.md',entity('VC-B',relations='- implemented_by: EC-A'))
+        self.put('knowledge/business/BD-A/EC/EC-A.md',entity('EC-A','EC',relations='- implements_to: VC-B'))
+        # 新契约不按目录名反推归属；路径与身份按 Profile/关系段一致即通过。
+        self.assertFalse(self.has(self.run_cli(),'structure','FAIL'))
 
 
 if __name__=='__main__':

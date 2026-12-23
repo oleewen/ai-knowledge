@@ -16,7 +16,7 @@ from typing import Any, Mapping
 
 from . import InstallPlanError, approval_digest, serialize_plan
 
-LAYERS = ("application", "system", "solution", "company", "meta")
+LAYERS = ("application", "system", "business", "enterprise", "meta")
 RESET_LEVELS = ("generated", "structure", "full")
 IDENTITY_KEYS = ("LIBRARY_ID", "KNOWLEDGE_TYPE", "SOURCE")
 PROTECTED_NAMES = {".docsconfig", "knowledge-links.yaml"}
@@ -66,7 +66,7 @@ def _non_empty(target: Path) -> bool:
 
 
 def _layer_dirname(layer: str) -> str:
-    return "company" if layer == "meta" else layer
+    return "enterprise" if layer == "meta" else layer
 
 
 def _layer_template(source: str | Path, layer: str) -> Path:

@@ -52,7 +52,7 @@ knowledge/
 
 | 名称 | 职责 | 边界 |
 | --- | --- | --- |
-| 需求 | requirements / analysis / features | 不复制实体字段 |
+| 需求 | requirements / analysis / srs | 不复制实体字段 |
 | 应用槽位 | 下级应用联邦入口 | 不把槽位当实体 |
 | ADR | 系统决策记录 | 不写实现细节 |
 | TODO | 未闭合事项 | 变更溯源用 Git |

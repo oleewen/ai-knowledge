@@ -14,7 +14,7 @@ import subprocess
 from pathlib import Path
 
 _AGENT = Path(__file__).resolve().parents[1]
-LAYERS = frozenset({"application", "system", "solution", "company"})
+LAYERS = frozenset({"application", "system", "business", "enterprise"})
 
 
 def contained(path: Path, root: Path) -> bool:
@@ -119,7 +119,7 @@ def resolve(start, bundle=None, layer=None, snapshot=None) -> dict:
             raise ValueError("元库必须显式指定 --docs-dir")
         inferred = Path(bundle).name
         if inferred not in LAYERS:
-            raise ValueError("元库 docs-dir 末级目录必须是 application/system/solution/company")
+            raise ValueError("元库 docs-dir 末级目录必须是 application/system/business/enterprise")
         if layer and layer != inferred:
             raise ValueError("--layer 与 docs-dir 推断的逻辑层冲突")
         layer = inferred

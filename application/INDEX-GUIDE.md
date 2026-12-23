@@ -25,7 +25,7 @@ title: application INDEX-GUIDE
 | 首次定义 | API / TBL / MW / CMP |
 | 栈 | Markdown、YAML |
 | 范围 | 本指南只链接本层 `knowledge/**` |
-| 目录 | knowledge、analysis、features、requirements、adr、TODO |
+| 目录 | knowledge、analysis、srs、requirements、adr、TODO |
 
 ## 二、目录结构
 
@@ -34,7 +34,7 @@ title: application INDEX-GUIDE
 | 名称 | 职责 |
 | --- | --- |
 | 知识库 | 五视角实体与 overview 缓冲 |
-| 需求 | SDD 需求、分析与特性材料 |
+| 需求 | SDD 需求、分析与需求材料 |
 | ADR | 应用层决策与上下文 |
 | 设计入口 | 本层契约与阅读顺序 |
 | 待办 | 烤干未闭合事项 |
@@ -52,7 +52,7 @@ knowledge/
 
 | 名称 | 职责 | 边界 |
 | --- | --- | --- |
-| 需求 | requirements → analysis → features | 不复制实体字段 |
+| 需求 | requirements → analysis → srs | 不复制实体字段 |
 | ADR | 应用决策记录 | 不写实现细节 |
 | TODO | 未闭合事项 | 变更溯源用 Git |
 
@@ -112,7 +112,7 @@ knowledge/
 | --- | --- | --- |
 | 需求 | 应用需求与验收材料 | [未索引] 仅在阶段目录维护，本指南不转写 |
 | 分析 | 目标、范围、影响与风险 | [未索引] 仅在阶段目录维护 |
-| 特性 | 功能特性拆分 | [未索引] 仅在阶段目录维护 |
+| 需求 | 功能需求拆分 | [未索引] 仅在阶段目录维护 |
 
 ## 五、ADR
 

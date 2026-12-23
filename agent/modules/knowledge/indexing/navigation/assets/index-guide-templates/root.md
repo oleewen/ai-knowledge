@@ -14,7 +14,7 @@
 | --- | --- | --- |
 | 项目说明 | [README.md](README.md) · [quick-start.md](quick-start.md) | 安装、接入与场景 |
 | 协作契约 | [AGENTS.md](AGENTS.md) | 角色、读取顺序与写入边界 |
-| 四层知识库 | [company/INDEX-GUIDE.md](company/INDEX-GUIDE.md) · [solution/INDEX-GUIDE.md](solution/INDEX-GUIDE.md) · [system/INDEX-GUIDE.md](system/INDEX-GUIDE.md) · [application/INDEX-GUIDE.md](application/INDEX-GUIDE.md) | 各层目录地图 |
+| 四层知识库 | [enterprise/INDEX-GUIDE.md](enterprise/INDEX-GUIDE.md) · [business/INDEX-GUIDE.md](business/INDEX-GUIDE.md) · [system/INDEX-GUIDE.md](system/INDEX-GUIDE.md) · [application/INDEX-GUIDE.md](application/INDEX-GUIDE.md) | 各层目录地图 |
 | Agent 资源 | [agent/README.md](agent/README.md) · [Skill 清单](agent/skills/README.md) | 语义、协议、规则、技能与脚本 |
 | 安装编排 | [bootstrap.sh](bootstrap.sh) | Agent 与知识库安装入口 |
 | 未闭合事项 | [TODO-LIST.md](TODO-LIST.md) | 烤干待办 |
@@ -40,8 +40,8 @@
 ├── agent/
 ├── application/
 ├── system/
-├── solution/
-└── company/
+├── business/
+└── enterprise/
 ```
 
 | 顶层 | 职责 |
@@ -49,8 +49,8 @@
 | `agent/` | 知识语义、布局、协议、规则、技能、共享脚本与测试 |
 | `application/` | 应用层实现知识；API、TBL、MW、CMP |
 | `system/` | 系统层业务与产品知识；系统、应用、数据实体 |
-| `solution/` | 解决方案层产品与方案知识 |
-| `company/` | 公司层业务、领域架构与解决方案槽位 |
+| `business/` | 解决方案层产品与方案知识 |
+| `enterprise/` | 公司层业务、领域架构与解决方案槽位 |
 | 根文件 | 项目入口、协作契约、安装编排与待办 |
 
 ### 2.2 排除范围
@@ -61,8 +61,8 @@
 
 | 层 | 本层首次定义 | 指南 |
 | --- | --- | --- |
-| 公司 | VC、BD、BSD-L1、CAP、BL、TPL | [company](company/INDEX-GUIDE.md) |
-| 解决方案 | SLN、PL、PD、BP、BSP、BSD-L2、BS、MDG、TS | [solution](solution/INDEX-GUIDE.md) |
+| 公司 | VC、BD、BSD-L1、CAP、BL、TPL | [enterprise](enterprise/INDEX-GUIDE.md) |
+| 解决方案 | SLN、PL、PD、BP、BSP、BSD-L2、BS、MDG、TS | [business](business/INDEX-GUIDE.md) |
 | 系统 | SYS、BSD-L3、BC、AGG、AB、PM、FT、FR、UC、BR、APP、MS、DS、ENT | [system](system/INDEX-GUIDE.md) |
 | 应用 | API、TBL、MW、CMP | [application](application/INDEX-GUIDE.md) |
 

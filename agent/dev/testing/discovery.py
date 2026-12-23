@@ -103,6 +103,22 @@ def _python_env(root):
     return env
 
 
+def _bash5() -> str:
+    """Use the same Bash 5+ runner as the case-suite harness."""
+    for candidate in (os.environ.get("BASH5"), os.environ.get("TEST_BASH5"),
+                      "/opt/homebrew/bin/bash", "/usr/local/bin/bash", "bash"):
+        if not candidate:
+            continue
+        path = Path(candidate) if os.path.isabs(candidate) else Path(subprocess.run(
+            ["bash", "-c", f"command -v {candidate}"], capture_output=True, text=True).stdout.strip() or "")
+        if not path.is_file():
+            continue
+        probe = subprocess.run([str(path), "-c", "(( BASH_VERSINFO[0] >= 5 ))"], capture_output=True)
+        if probe.returncode == 0:
+            return str(path)
+    raise ValueError("需要 Bash 5+ 运行 cases 套件")
+
+
 def run_suite(suite, root):
     path = Path(suite["path"])
     if suite["runner"] == "pytest":
@@ -118,8 +134,14 @@ def run_suite(suite, root):
         scripts = sorted(path.glob("*.sh"))
         if not scripts:
             raise ValueError(f"{path}: 0 tests")
+        runner = _bash5()
+        env = _python_env(root)
+        env["BASH5"] = runner
+        env.setdefault("TEST_PYTHON", sys.executable)
+        env.setdefault("KNOWLEDGE_PYTHON", env["TEST_PYTHON"])
+        env.setdefault("PYTHON", env["TEST_PYTHON"])
         for script in scripts:
-            code = subprocess.call(["bash", script], cwd=root)
+            code = subprocess.call([runner, script], cwd=root, env=env)
             if code:
                 return code
         return 0

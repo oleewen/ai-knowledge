@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 NAME_RE = re.compile(r"^[a-z0-9][a-z0-9_.-]*$")
-LAYERS = ("company", "solution", "system", "application")
+LAYERS = ("enterprise", "business", "system", "application")
 
 
 class SlotError(ValueError):

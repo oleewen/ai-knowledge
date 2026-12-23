@@ -3,8 +3,8 @@ name: sdx-architecture
 description: >
   基于已确认 PRD 分配应用和服务职责，交付 ASD 视图、规约分配表和设计快照。
   触发：/sdx-architecture、ASD、应用分工与提供方。
-  分流：编写 FUNCTION → sdx-function-spec；详细设计 → sdx-design。
-  约束：参数向导；写前意图澄清；当前单元；烤干后 C/M/G/F（无 S）。正式 ASD 至少一份 FUNCTION。
+  分流：编写 FSD → sdx-fsd；详细设计 → sdx-design。
+  约束：参数向导；写前意图澄清；当前单元；烤干后 C/M/G/F（无 S）。正式 ASD 至少一份 FSD。
 ---
 
 # sdx-architecture
@@ -15,8 +15,8 @@ description: >
 
 | 负责 | 不负责 |
 | --- | --- |
-| 应用/服务主责、协作、提供方和消费方 | 编写 FUNCTION 正文（→ sdx-function-spec） |
-| 设计快照；正式交付核验至少一份 FUNCTION | 实现级 API/DDL（→ sdx-design） |
+| 应用/服务主责、协作、提供方和消费方 | 编写 FSD 正文（→ sdx-fsd） |
+| 设计快照；正式交付核验至少一份 FSD | 实现级 API/DDL（→ sdx-design） |
 
 ## 最短路径
 
@@ -26,7 +26,7 @@ description: >
 
 ## 最少输入 / 风险约束
 
-须有同链已确认 PRD。单服务正式交付同样至少一份 FUNCTION。
+须有同链已确认 PRD。单服务正式交付同样至少一份 FSD。
 
 ## 产出
 

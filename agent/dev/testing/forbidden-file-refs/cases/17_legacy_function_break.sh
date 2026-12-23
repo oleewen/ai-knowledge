@@ -5,10 +5,10 @@ set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/../test-lib.sh"
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../../.." && pwd)"
-TARGETS=(agent application system solution company)
+TARGETS=(agent application system business enterprise)
 WHITELIST=(
-  "agent/modules/sdx/architecture/src/sdx-architect/validate-function.sh"
-  "agent/modules/sdx/architecture/tests/test_validate_function.sh"
+  "agent/modules/sdx/architecture/src/sdx-architect/validate-fsd.sh"
+  "agent/modules/sdx/architecture/tests/test_validate_fsd.sh"
   "agent/modules/sdx/design/src/sdx-design/validate-dsd.sh"
   "agent/modules/sdx/design/tests/test_validate_dsd.sh"
   "agent/dev/testing/forbidden-file-refs/cases/17_legacy_function_break.sh"

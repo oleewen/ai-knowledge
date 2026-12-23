@@ -9,7 +9,7 @@ title: 数据存储方案
 
 本系统的存储类型与数据分片。
 
-> **数据存储 SSOT**：归档见公司层 data · data-overview。跨系统交接见解决方案层 data · data-overview。
+> **数据存储 SSOT**：归档见企业层 data · data-overview。跨系统交接见业务层 data · data-overview。
 
 ## 存储类型
 

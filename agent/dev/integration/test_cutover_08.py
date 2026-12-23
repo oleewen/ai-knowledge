@@ -21,7 +21,7 @@ STAGES = (
     "domains",
     "solution",
     "analysis",
-    "feature",
+    "srs",
     "prd",
     "architecture",
     "design",
@@ -32,7 +32,7 @@ IDENTITY = SDX / "shared" / "contracts" / "identity.md"
 CENTRAL = SDX / "architecture" / "contracts" / "central-spec.md"
 ADR = SDX / "decision" / "contracts" / "adr.md"
 LIFECYCLE = SDX / "decision" / "contracts" / "lifecycle.md"
-FUNCTION = SDX / "architecture" / "src" / "sdx-architect" / "validate-function.sh"
+FSD = SDX / "architecture" / "src" / "sdx-architect" / "validate-fsd.sh"
 NAMING = AGENT / "modules" / "knowledge" / "instance" / "contracts" / "identity.md"
 
 
@@ -45,7 +45,7 @@ created: "2026-10-22"
 updated: "2026-10-22"
 author: "产品"
 reviewers: []
-parent: "FEATURE-ORDER-01"
+parent: "SRS-ORDER-01"
 mvp_phase: "MVP-1"
 ---
 # 订单需求
@@ -132,8 +132,8 @@ Test.
     return app_body, ms_body
 
 
-def _function(idea: str, phase: str, label: str) -> str:
-    stem = f"FUNCTION-{idea}-{phase}-{label}"
+def _fsd(idea: str, phase: str, label: str) -> str:
+    stem = f"FSD-{idea}-{phase}-{label}"
     return f"""---
 id: "{stem}"
 title: "测试功能规约"
@@ -157,11 +157,11 @@ scope:
 
 class Cutover08Tests(unittest.TestCase):
     def test_stage_directories_are_siblings(self):
-        """十个阶段目录同级，analysis、feature、prd 不嵌进 solution。"""
+        """十个阶段目录同级，analysis、srs、prd 不嵌进 solution。"""
         self.assertTrue(SDX.is_dir(), f"缺少模块目录: {SDX}")
         children = sorted(path.name for path in SDX.iterdir() if path.is_dir())
         self.assertEqual(children, sorted(STAGES))
-        for nested in ("analysis", "feature", "prd"):
+        for nested in ("analysis", "srs", "prd"):
             self.assertFalse((SDX / "solution" / nested).exists())
 
     def test_identity_defines_idea_id_and_keeps_naming_entry(self):
@@ -177,11 +177,11 @@ class Cutover08Tests(unittest.TestCase):
         self.assertIn("最右纯数字段", naming)
 
     def test_architecture_contract_is_readable_without_design_skill(self):
-        """只打开 architecture 的 central-spec.md，仍能读到 FUNCTION 消费约束。"""
+        """只打开 architecture 的 central-spec.md，仍能读到 FSD 消费约束。"""
         self.assertTrue(CENTRAL.is_file(), f"缺少契约: {CENTRAL}")
         text = CENTRAL.read_text(encoding="utf-8")
-        self.assertIn("FUNCTION 功能规约", text)
-        self.assertIn("FUNCTION-*.md", text)
+        self.assertIn("FSD 功能规约", text)
+        self.assertIn("FSD-*.md", text)
         self.assertIn("确认内容基线", text)
         self.assertIn("SHA-256", text)
         self.assertIn("Git HTTP 文件链接", text)
@@ -201,32 +201,32 @@ class Cutover08Tests(unittest.TestCase):
         self.assertIn("## CONTEXT.md 台账", adr)
 
     def test_feature_and_prd_scripts_validate_without_modules(self):
-        """只复制技能脚本、没有 modules 时，feature 与 prd 仍给出校验结果。"""
+        """只复制技能脚本、没有 modules 时，srs 与 prd 仍给出校验结果。"""
         bash = bash5()
         feature_doc = (
-            SDX / "feature" / "tests" / "fixtures" / "FEATURE-261022-审批提效.md"
+            SDX / "srs" / "tests" / "fixtures" / "SRS-261022-审批提效.md"
         ).read_text(encoding="utf-8")
         with tempfile.TemporaryDirectory(prefix="cutover-08-nomodules-") as temporary:
             root = Path(temporary)
-            feature_scripts = root / "sdx-feature" / "scripts"
+            feature_scripts = root / "sdx-srs" / "scripts"
             prd_scripts = root / "sdx-prd" / "scripts"
             feature_scripts.mkdir(parents=True)
             prd_scripts.mkdir(parents=True)
             for name, source, dest in (
-                ("validate-feature.sh", SDX / "feature" / "src" / "sdx-feature", feature_scripts),
-                ("validate_feature.py", SDX / "feature" / "src" / "sdx-feature", feature_scripts),
+                ("validate-srs.sh", SDX / "srs" / "src" / "sdx-srs", feature_scripts),
+                ("validate_srs.py", SDX / "srs" / "src" / "sdx-srs", feature_scripts),
                 ("validate-prd.sh", SDX / "prd" / "src" / "sdx-prd", prd_scripts),
                 ("validate_prd.py", SDX / "prd" / "src" / "sdx-prd", prd_scripts),
             ):
                 shutil.copy(source / name, dest / name)
             self.assertFalse((root / "modules").exists())
             self.assertFalse(any(path.name == "modules" and path.is_dir() for path in root.rglob("*")))
-            feature_file = root / "FEATURE-261022-审批提效.md"
+            srs_file = root / "SRS-261022-审批提效.md"
             prd_file = root / "PRD-ORDER-01-1.md"
-            feature_file.write_text(feature_doc, encoding="utf-8", newline="\n")
+            srs_file.write_text(feature_doc, encoding="utf-8", newline="\n")
             prd_file.write_text(PRD_FIXTURE, encoding="utf-8", newline="\n")
-            feature = subprocess.run(
-                [bash, str(feature_scripts / "validate-feature.sh"), "--file", str(feature_file)],
+            srs = subprocess.run(
+                [bash, str(feature_scripts / "validate-srs.sh"), "--file", str(srs_file)],
                 check=False,
                 capture_output=True,
                 text=True,
@@ -237,18 +237,18 @@ class Cutover08Tests(unittest.TestCase):
                 capture_output=True,
                 text=True,
             )
-        feature_out = feature.stdout + feature.stderr
+        srs_out = srs.stdout + srs.stderr
         prd_out = prd.stdout + prd.stderr
-        self.assertNotIn("未找到模块实现", feature_out)
+        self.assertNotIn("未找到模块实现", srs_out)
         self.assertNotIn("未找到模块实现", prd_out)
-        self.assertEqual(feature.returncode, 0, feature_out)
-        self.assertIn("校验通过", feature_out)
+        self.assertEqual(srs.returncode, 0, srs_out)
+        self.assertIn("校验通过", srs_out)
         self.assertEqual(prd.returncode, 0, prd_out)
         self.assertIn("status=PASS", prd_out)
 
     def test_hyphenated_idea_and_dynamic_labels_keep_current_rules(self):
         """CASE-2 与 sample-service-sample-order 可解析，未登记 foo-bar 仍拒绝。"""
-        self.assertTrue(FUNCTION.is_file(), f"缺少模块校验器: {FUNCTION}")
+        self.assertTrue(FSD.is_file(), f"缺少模块校验器: {FSD}")
         bash = bash5()
         with tempfile.TemporaryDirectory(prefix="cutover-08-") as temporary:
             root = Path(temporary)
@@ -321,16 +321,16 @@ class Cutover08Tests(unittest.TestCase):
             / "requirements"
             / f"REQUIREMENT-{idea}"
             / f"MVP-{phase}"
-            / "specs"
-            / f"FUNCTION-{idea}-{phase}-{label}.md"
+            / "fsds"
+            / f"FSD-{idea}-{phase}-{label}.md"
         )
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(_function(idea, phase, label), encoding="utf-8", newline="\n")
+        path.write_text(_fsd(idea, phase, label), encoding="utf-8", newline="\n")
         return path
 
     def _run(self, bash: str, repo: Path, target: Path) -> tuple[int, str]:
         result = subprocess.run(
-            [bash, str(FUNCTION), "--file", str(target)],
+            [bash, str(FSD), "--file", str(target)],
             cwd=repo,
             check=False,
             capture_output=True,

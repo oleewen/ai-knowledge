@@ -1,7 +1,7 @@
 suites:
   - id: sdx-test-validate
     runner: bash
-    path: test_validate_tdd.sh
+    path: test_validate_tds.sh
     tags: [full]
   - id: sdx-testing-python
     runner: unittest

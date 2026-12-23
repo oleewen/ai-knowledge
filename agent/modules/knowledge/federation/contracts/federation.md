@@ -4,13 +4,13 @@
 
 ## 允许目标与形式
 
-层级从高到低：`company`、`solution`、`system`、`application`。跨层只许向上链接。跨层回写禁则见 [关系模型](../../ontology/model/contracts/relations.md#动词与双向要求)：上层不登记下层首次定义实体（关系段与正文均不点名），由下层单侧指向上层。
+层级从高到低：`enterprise`、`business`、`system`、`application`。跨层只许向上链接。跨层回写禁则见 [关系模型](../../ontology/model/contracts/relations.md#动词与双向要求)：上层不登记下层首次定义实体（关系段与正文均不点名），由下层单侧指向上层。
 
 | 目标 / 情况 | 允许形式 | 禁止 |
 | --- | --- | --- |
 | 同层 `knowledge/**` | bundle-relative 链接 | 链同层 knowledge 外的 ADR、阶段产物、层根 INDEX/index 等文档 |
 | 五视角 meta（合一） | Markdown 链解析到 `agent/modules/knowledge/instance/contracts/perspective-meta.md`，节锚点 `#业务视角` 等；元库从当前文件深度相对到根，安装后重写到 DOC_DIR 下 `.agents/modules/` | 其他 `agent/**`；非白名单目标手写爬层路径 |
-| 上层首次定义实体，已登记 `type: parent` | 按 [联邦配置契约](federation.md)生成首次定义层 SSOT 的 HTTP | 手写跨 DOC_DIR 相对路径、逻辑 `/company/knowledge/...` 前缀、与生成结果不同的 URL；不链中间层 |
+| 上层首次定义实体，已登记 `type: parent` | 按 [联邦配置契约](federation.md)生成首次定义层 SSOT 的 HTTP | 手写跨 DOC_DIR 相对路径、逻辑 `/enterprise/knowledge/...` 前缀、与生成结果不同的 URL；不链中间层 |
 | 无 `type: parent` 的上层实体 | 纯 ID | 跨层 HTTP 或文件路径 |
 | 更低层实体 | **不**在上层关系段/正文登记（回写类边禁止）；例外仅 `PD.uses_to`→SYS 纯 ID | Markdown 链、HTTP、联邦槽位路径、正文点名下层实体 ID；`children`/`implemented_by`/`mapped_by` 等回写 |
 | PD 消费跨方案 SYS | `uses_to` 写纯 SYS ID；目标 SSOT 由 [消费定位登记](federation.md) 解析 | 用 child 改变 SYS 归属；正文手写下层 HTTP；以消费登记代替业务关系；把 SYS 写入 `implemented_by`/`mapped_by` |
@@ -28,7 +28,7 @@
 
 ## 读取与写入分离
 
-技能可读取 solutions、阶段产物、联邦槽位等 knowledge 外源；写入 `knowledge/**` 的正文、链接、路径字面量及 frontmatter 外指须满足上表。读取外源不意味着可把源文档链接写入知识正文。`{DOC_DIR}/INDEX-GUIDE.md` 另受下一节约束。
+技能可读取 businesss、阶段产物、联邦槽位等 knowledge 外源；写入 `knowledge/**` 的正文、链接、路径字面量及 frontmatter 外指须满足上表。读取外源不意味着可把源文档链接写入知识正文。`{DOC_DIR}/INDEX-GUIDE.md` 另受下一节约束。
 
 ## 层根索引引用
 

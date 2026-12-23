@@ -26,7 +26,7 @@ def _discover_agent_root(start: Path | None = None) -> Path:
     raise RuntimeError(f"cannot locate agent root from {cur}")
 
 AGENT = _discover_agent_root()
-LAYERS = {'application', 'system', 'solution', 'company'}
+LAYERS = {'application', 'system', 'business', 'enterprise'}
 
 
 def contained(path, root):
@@ -83,7 +83,7 @@ printf '%s\\0' "$CONFIG_OWNER_ROOT" "$(docsconfig_doc_abs)" "$KNOWLEDGE_TYPE" "$
             raise ValueError('元库必须显式指定 --docs-dir')
         inferred = Path(bundle).name
         if inferred not in LAYERS:
-            raise ValueError('元库 docs-dir 末级目录必须是 application/system/solution/company')
+            raise ValueError('元库 docs-dir 末级目录必须是 application/system/business/enterprise')
         if layer and layer != inferred:
             raise ValueError('--layer 与 docs-dir 推断的逻辑层冲突')
         layer = inferred

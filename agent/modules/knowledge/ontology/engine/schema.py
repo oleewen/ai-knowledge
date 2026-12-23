@@ -621,12 +621,18 @@ def _validate_schema_common(
             _require(item["layer"] in layers, f"unknown layer: {item['layer']}")
         _require(item["hierarchy"] not in seen_hierarchies, f"duplicate hierarchy: {item['hierarchy']}")
         seen_hierarchies.add(item["hierarchy"])
-        if item["hierarchy"] == "BSD":
-            _require(item.get("abstract") is True, "BSD must be schema classification only")
-            _require([level.get("level") for level in item.get("levels", [])] == [1, 2, 3],
-                     "BSD must declare concrete levels 1, 2, 3")
-            _require(all(level.get("layer") in layers for level in item["levels"]),
-                     "BSD levels must have valid layers")
+        levels = item.get("levels")
+        if levels is not None:
+            _require(item.get("abstract") is True,
+                     f"{item['hierarchy']} with levels must be abstract")
+            _require(isinstance(levels, list) and bool(levels),
+                     f"{item['hierarchy']} levels must be a non-empty array")
+            declared = [level.get("level") for level in levels if isinstance(level, Mapping)]
+            _require(declared == list(range(1, len(levels) + 1)),
+                     f"{item['hierarchy']} levels must be consecutive starting at 1")
+            _require(all(isinstance(level.get("layer"), str) and level["layer"] in layers
+                         for level in levels),
+                     f"{item['hierarchy']} levels must have valid layers")
 
     validate_properties(schema["properties"])
 

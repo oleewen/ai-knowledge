@@ -1,4 +1,4 @@
-"""Public Testing APIs: TDD validation and declared coverage layers."""
+"""Public Testing APIs: TDS validation and declared coverage layers."""
 from __future__ import annotations
 
 import os
@@ -12,7 +12,7 @@ VALIDATOR = PACKAGE / "src" / "sdx-test" / "validate-test.sh"
 
 
 class TestingError(ValueError):
-    """TDD input is missing or unreadable."""
+    """TDS input is missing or unreadable."""
 
 
 def _bash5() -> str:
@@ -58,8 +58,9 @@ def coverage_scope(
     *,
     has_prd: bool,
     has_asd: bool = False,
-    has_function: bool = False,
+    has_fsd: bool = False,
     has_dsd: bool = False,
+    has_function: bool | None = None,
 ) -> dict[str, Any]:
     """Declare coverage layers from available inputs. Does not execute tests."""
     if not has_prd:
@@ -72,8 +73,8 @@ def coverage_scope(
         blind_spots.append("缺少详设，实现细节未验证")
     if has_asd:
         layers.append("architecture")
-    if has_function:
-        layers.append("function")
+    if has_fsd or has_function:
+        layers.append("fsd")
     if not has_dsd:
         layers = ["requirement"]
     return {

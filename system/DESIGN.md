@@ -24,10 +24,10 @@ version: 2026.12.10
 | 目录 | 职责 |
 | --- | --- |
 | `knowledge/` | SYS 与实现链 SSOT + 五视角；不建上层 reference 文件，引用遵[统一规则](../agent/modules/knowledge/federation/contracts/federation.md)，SYS 两条上游边保留纯 ID 特例；[`overview/`](knowledge/overview/NAME-overview.md) = 蒸馏缓冲区 |
-| `analysis/` → `features/` → `requirements/` | 系统 SDD；PRD/ASD/TDD ∈ `REQUIREMENT-{IDEA-ID}/`，ASD 列应用承接，DSD 正文归应用；见 [交付入口](requirements/README.md) |
+| `analysis/` → `srs/` → `requirements/` | 系统 SDD；PRD/ASD/TDS ∈ `REQUIREMENT-{IDEA-ID}/`，ASD 列应用承接，DSD 正文归应用；见 [交付入口](requirements/README.md) |
 | `adr/` | 系统层决策 + `CONTEXT.md` |
 | `application-slots/application-{NAME}/` | 应用镜像软链入口 |
-| `knowledge-links.yaml` | parent 一条，为解决方案；child 为应用；键均为 `name` / `label`，不写层前缀 |
+| `knowledge-links.yaml` | parent 一条，为业务；child 为应用；键均为 `name` / `label`，不写层前缀 |
 | `TODO-LIST.md` | 烤干未闭合代办（本目录 = `{DOC_DIR}`）；变更溯源用 git。元仓全书仍在仓根 |
 
 路径总则：[knowledge-layout § 四层文档根](../agent/modules/knowledge/instance/contracts/storage.md#四层文档根) · [§ 文件与目录落点](../agent/modules/knowledge/instance/contracts/storage.md#文件与目录落点) · [§ overview](../agent/modules/knowledge/instance/contracts/storage.md#overview) · [§ SDD 与 KNOWLEDGE_TYPE](../agent/modules/knowledge/instance/contracts/storage.md#sdd-与-knowledge_type)。
@@ -39,7 +39,7 @@ version: 2026.12.10
 1. **kb-link --check / --repair** → 校验/修复 `application-slots/application-{NAME}` 软链
 2. 校核 `knowledge/` 与治理约定  
 3. **本层接收**：在系统侧用 kn-distill 读取应用槽位，写系统 overview；再由系统侧 kn-archive 写本层章节并回写 overview
-4. **进一步上行**：由解决方案侧读取系统槽位，蒸馏到解决方案 overview，再在解决方案侧归档；不直蒸公司
+4. **进一步上行**：由业务侧读取系统槽位，蒸馏到业务 overview，再在业务侧归档；不直蒸企业
 5. 内容更新遵循各仓 Git 工作流；溯源 `git log` / `git diff`
 
 `DOC_DIR` 与知识层均取接收方，参数见 [kn-distill](../agent/skills/kn-distill/SKILL.md)；archive 消费同层 overview，不承担跨层搬运。

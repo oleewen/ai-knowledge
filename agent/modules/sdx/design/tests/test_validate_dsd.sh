@@ -130,7 +130,7 @@ else
   printf 'PASS: standard template headings must not warn\n'
 fi
 check 'relative file is resolved from caller cwd' 0 "$TEST_TMP/project/docs" '校验通过' --file requirements/DSD-TEST-1.md
-sed 's/^parent:.*/parent: "FUNCTION-TEST-1-appx"/' "$FIXTURE" > "$TEST_TMP/standalone dir/DSD-TEST-1.md"
+sed 's/^parent:.*/parent: "FSD-TEST-1-appx"/' "$FIXTURE" > "$TEST_TMP/standalone dir/DSD-TEST-1.md"
 check 'standalone file and spaces need no config' 0 "$TEST_TMP/standalone dir" '校验通过' --file DSD-TEST-1.md
 check 'absolute file and spaces' 0 "$TEST_TMP" '校验通过' --file "$TEST_TMP/standalone dir/DSD-TEST-1.md"
 printf 'DOC_DIR=invalid\n' > "$TEST_TMP/standalone dir/.docsconfig"
@@ -170,29 +170,29 @@ check 'frontmatter must start on first line' 1 "$TEST_TMP/project" 'frontmatter'
 sed '12d' "$FIXTURE" > "$DOCUMENT"
 check 'frontmatter must close' 1 "$TEST_TMP/project" 'frontmatter' --file "$DOCUMENT"
 
-# parent 必须是同链 FUNCTION 功能规约；PRD- 形态在断代后不再接受。
+# parent 必须是同链 FSD 功能规格；PRD- 形态在断代后不再接受。
 sed 's/^parent:.*/parent: "PRD-TEST-1"/' "$FIXTURE" > "$DOCUMENT"
 check 'PRD parent fails' 1 "$TEST_TMP/project" 'parent' --file "$DOCUMENT"
-sed 's/^parent:.*/parent: "FUNCTION-TEST-1-sample-quote"/' "$FIXTURE" > "$DOCUMENT"
+sed 's/^parent:.*/parent: "FSD-TEST-1-sample-quote"/' "$FIXTURE" > "$DOCUMENT"
 check 'registered hyphen parent passes' 0 "$TEST_TMP/project" '校验通过' --file "$DOCUMENT"
-sed 's/^parent:.*/parent: "FUNCTION-TEST-1-foo-bar"/' "$FIXTURE" > "$DOCUMENT"
+sed 's/^parent:.*/parent: "FSD-TEST-1-foo-bar"/' "$FIXTURE" > "$DOCUMENT"
 check 'unknown hyphen parent fails' 1 "$TEST_TMP/project" '归属标签' --file "$DOCUMENT"
-sed 's/^parent:.*/parent: "FUNCTION-TEST-1-sample-service-sample-order"/' "$FIXTURE" > "$DOCUMENT"
+sed 's/^parent:.*/parent: "FSD-TEST-1-sample-service-sample-order"/' "$FIXTURE" > "$DOCUMENT"
 check 'derived APP/MS parent passes' 0 "$TEST_TMP/project" '校验通过' --file "$DOCUMENT"
-sed 's/^parent:.*/parent: "FUNCTION-OTHER-1-sample-app-sample-ms"/' "$FIXTURE" > "$DOCUMENT"
-check 'wrong FUNCTION identity fails' 1 "$TEST_TMP/project" 'parent' --file "$DOCUMENT"
-sed 's/^parent:.*/parent: "FUNCTION-TEST-2-sample-app-sample-ms"/' "$FIXTURE" > "$DOCUMENT"
-check 'wrong FUNCTION phase fails' 1 "$TEST_TMP/project" 'parent' --file "$DOCUMENT"
-sed 's/^parent:.*/parent: "FUNCTION-TEST-1-App_X"/' "$FIXTURE" > "$DOCUMENT"
+sed 's/^parent:.*/parent: "FSD-OTHER-1-sample-app-sample-ms"/' "$FIXTURE" > "$DOCUMENT"
+check 'wrong FSD identity fails' 1 "$TEST_TMP/project" 'parent' --file "$DOCUMENT"
+sed 's/^parent:.*/parent: "FSD-TEST-2-sample-app-sample-ms"/' "$FIXTURE" > "$DOCUMENT"
+check 'wrong FSD phase fails' 1 "$TEST_TMP/project" 'parent' --file "$DOCUMENT"
+sed 's/^parent:.*/parent: "FSD-TEST-1-App_X"/' "$FIXTURE" > "$DOCUMENT"
 check 'uppercase and underscore slug is accepted' 0 "$TEST_TMP/project" '校验通过' --file "$DOCUMENT"
-sed 's/^parent:.*/parent: "FUNCTION-TEST-1-"/' "$FIXTURE" > "$DOCUMENT"
+sed 's/^parent:.*/parent: "FSD-TEST-1-"/' "$FIXTURE" > "$DOCUMENT"
 check 'empty ownership label fails' 1 "$TEST_TMP/project" '归属标签' --file "$DOCUMENT"
-sed 's|^parent:.*|parent: "../specs/FUNCTION-TEST-1-sample-app-sample-ms.md"|' "$FIXTURE" > "$DOCUMENT"
+sed 's|^parent:.*|parent: "../fsds/FSD-TEST-1-sample-app-sample-ms.md"|' "$FIXTURE" > "$DOCUMENT"
 check 'local reference path is accepted' 0 "$TEST_TMP/project" '校验通过' --file "$DOCUMENT"
 reset_document
 check 'source field is absent by default' 0 "$TEST_TMP/project" '校验通过' --file "$DOCUMENT"
 
-sed 's/^parent:.*/parent: "FUNCTION-TEST-1-sample-app-sample-ms"\narchitecture_ref: "ASD-TEST-1"/' "$FIXTURE" > "$DOCUMENT"
+sed 's/^parent:.*/parent: "FSD-TEST-1-sample-app-sample-ms"\narchitecture_ref: "ASD-TEST-1"/' "$FIXTURE" > "$DOCUMENT"
 check 'architecture_ref is rejected' 1 "$TEST_TMP/project" 'architecture_ref' --file "$DOCUMENT"
 
 # 真实标题可使用常见 Markdown 空白和闭合 #；伪标题必须失败。

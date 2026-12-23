@@ -69,7 +69,7 @@
 | 概况/启动/架构/导航 | README.md |
 | 速查/树/词典 | `{INDEX}` |
 | 系统知识库 | `{实测 system/README 等}` |
-| 公司知识库 / 企业架构 | `{实测 company/README、company/knowledge/README 等}` |
+| 企业知识库 / 企业架构 | `{实测 enterprise/README、enterprise/knowledge/README 等}` |
 | Agent 布局契约 | `{实测 Agent 布局契约路径}` |
 
 <!-- optional: 项目流程、规范表、Slash 技能表 -->
