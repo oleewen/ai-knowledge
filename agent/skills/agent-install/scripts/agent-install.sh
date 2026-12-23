@@ -48,6 +48,7 @@ declare -A PRUNED_AGENT_RESOURCES=()
 declare -A EXPLICIT_PUBLISH_SKILLS=()
 # 直接给出的单个发布技能路径：路径 -> 名称；用于规划完整依赖闭包。
 declare -A EXPLICIT_PUBLISH_SKILL_PATHS=()
+declare -A PUBLISH_META_CLOSURE_CACHE=()
 
 # shellcheck source=agent-cli.sh
 source "${SCRIPT_DIR}/agent-cli.sh"
@@ -660,7 +661,7 @@ link_store_into_agent_root() {
       [[ -n "${seen[$base]:-}" ]] && continue
       seen[$base]=1
       # 默认跳过发布技能：不新增 IDE 链接，也不改写既有链接。
-      if [[ "$category" == skills ]] && agent_install_publish_skill_default_excluded "$base"; then
+      if agent_install_publish_skill_default_excluded "$base"; then
         continue
       fi
       ensure_symlink "$store/$category/$base" "$agent_dir/$category/$base"
@@ -715,7 +716,7 @@ install_agent_resource_from() {
     seen[$base]=1
     # 默认跳过发布技能：不复制、不清理旧实体或 IDE 链接。
     # 旧安装已登记的归属记录项按原位置保留；新安装不登记该项。
-    if [[ "$dst_rel" == skills ]] && agent_install_publish_skill_default_excluded "$base"; then
+    if agent_install_publish_skill_default_excluded "$base"; then
       if [[ -n "${previous_set[$base]:-}" ]]; then
         current+=("$base")
         current_set[$base]=1
@@ -748,7 +749,7 @@ install_agent_resource_from() {
     [[ -n "${current_set[$base]:-}" ]] && continue
     [[ -n "${other_claims[$base]:-}" ]] && continue
     # 默认跳过不删除旧安装的发布技能、IDE 链接与归属记录：原样保留在清单中。
-    if [[ "$dst_rel" == skills ]] && agent_install_publish_skill_default_excluded "$base"; then
+    if agent_install_publish_skill_default_excluded "$base"; then
       current+=("$base")
       current_set[$base]=1
       continue
@@ -780,12 +781,19 @@ agent_install_is_cli_package_dir() {
 # kind=meta|agent|category|cli|cli_bundle|skill|skills_bundle
 # 将直接给出的单个发布技能目录登记为显式路径；父目录与整树不会进入这里。
 # 目录名命中发布技能即视为显式，后续必须经清单规划，禁止回退到无依赖复制。
+agent_install_is_publish_skill_root() {
+  local path="$1" name
+  path="$(strip_trailing_slash "$(abs_path "$path")")"
+  [[ -d "$path" && -f "$path/SKILL.md" && -f "$path/manifest.yaml" ]] || return 1
+  name="${path##*/}"
+  agent_install_is_default_excluded_publish_skill "$name"
+}
+
 agent_install_publish_skill_name_for_path() {
   local path="$1" name
   path="$(strip_trailing_slash "$(abs_path "$path")")"
   name="${path##*/}"
-  agent_install_is_default_excluded_publish_skill "$name" || return 1
-  [[ -d "$path" ]] || return 1
+  agent_install_is_publish_skill_root "$path" || return 1
   printf '%s\n' "$name"
 }
 
@@ -820,6 +828,9 @@ agent_install_classify_from() {
     return 0
   fi
   if [[ -f "$path/SKILL.md" ]]; then
+    if agent_install_is_default_excluded_publish_skill "$base"; then
+      [[ -f "$path/manifest.yaml" ]] || error "--from 发布技能根缺少 manifest.yaml: $raw"
+    fi
     printf '%s\t%s\n' skill "$path"
     return 0
   fi
@@ -1183,6 +1194,7 @@ agent_install_install_from_paths() {
         agent_install_category_selected skills \
           || error "--from 技能路径需要 --scope 包含 skills: $raw"
         if agent_install_is_default_excluded_publish_skill "${path##*/}"; then
+          [[ -f "$path/manifest.yaml" ]] || error "--from 发布技能根缺少 manifest.yaml: $raw"
           EXPLICIT_PUBLISH_SKILLS[${path##*/}]=1
         fi
         agent_install_install_skill_dirs "$path"
@@ -1232,7 +1244,7 @@ agent_install_mark_explicit_publish_packages() {
 agent_install_validate_env_packages() {
   [[ -n "${AGENT_INSTALL_PACKAGES:-}" ]] || return 0
   local raw="${AGENT_INSTALL_PACKAGES}" token rest
-  local -a names=()
+  [[ "$raw" != *',' ]] || error "AGENT_INSTALL_PACKAGES 不能包含空值"
   rest="$raw"
   while [[ -n "$rest" ]]; do
     if [[ "$rest" == *','* ]]; then
@@ -1245,9 +1257,8 @@ agent_install_validate_env_packages() {
     token="${token#"${token%%[![:space:]]*}"}"
     token="${token%"${token##*[![:space:]]}"}"
     [[ -n "$token" ]] || error "AGENT_INSTALL_PACKAGES 不能包含空值"
-    agent_install_is_path_token "$token" \
-      && error "AGENT_INSTALL_PACKAGES 只接受包名（逗号分隔），不接受路径: $token"
-    names+=("$token")
+    agent_install_is_package_name "$token" \
+      || error "AGENT_INSTALL_PACKAGES 只接受包名（逗号分隔），不接受路径: $token"
   done
   return 0
 }
@@ -1427,12 +1438,25 @@ agent_install_install() {
 }
 
 
-# 复用现有求解器检查候选目录能解析某发布技能的完整依赖闭包。
+# 复用现有求解器检查候选目录能解析发布技能的完整依赖闭包。
+# 多候选批量检查，避免每个候选目录都拉起一次 Python。
+agent_install_publish_closure_cache() {
+  local key="$1" value="$2"
+  PUBLISH_META_CLOSURE_CACHE["$key"]="$value"
+}
+
+
 agent_install_publish_meta_has_closure() {
-  local catalog="$1" skill_name="$2" python resolver
+  local catalog="$1" skill_name="${2:-}" python resolver key
+  [[ -n "$skill_name" ]] || return 1
+  key="$catalog	$skill_name"
+  if [[ -n "${PUBLISH_META_CLOSURE_CACHE[$key]+x}" ]]; then
+    [[ "${PUBLISH_META_CLOSURE_CACHE[$key]}" == 1 ]]
+    return
+  fi
   python="$(agent_install_venv_python)"
   resolver="$(cd "${SCRIPT_DIR}/../../../modules/platform/distribution/src" && pwd)"
-  "$python" -B - "$catalog" "$resolver" "$skill_name" <<'PY_CODE' >/dev/null 2>&1
+  if "$python" -B - "$catalog" "$resolver" "$skill_name" <<'PY_CODE' >/dev/null 2>&1
 import sys
 sys.path.insert(0, sys.argv[2])
 from packages import PackageResolveError, resolve_packages
@@ -1441,6 +1465,12 @@ try:
 except (PackageResolveError, ValueError, OSError):
     raise SystemExit(1)
 PY_CODE
+  then
+    agent_install_publish_closure_cache "$key" 1
+    return 0
+  fi
+  agent_install_publish_closure_cache "$key" 0
+  return 1
 }
 
 # 从单个发布技能路径向上找唯一可解析其依赖闭包的元库根。
@@ -1556,6 +1586,14 @@ names=[x.strip() for x in requested.split(',') if x.strip()]
 try:
     if plan_file:
         plan=json.loads(Path(plan_file).read_text(encoding='utf-8'))
+        requested_names = plan.get("requested")
+        if not isinstance(requested_names, list) or not requested_names:
+            raise InstallPlanError("安装计划缺少 requested 包名")
+        import re
+        name_ok = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*(/[a-z0-9]+(-[a-z0-9]+)*)*$")
+        for requested_name in requested_names:
+            if not isinstance(requested_name, str) or not name_ok.fullmatch(requested_name):
+                raise InstallPlanError(f"安装计划 requested 只接受包名，不接受路径: {requested_name}")
         validate_plan_source(plan, catalog)
     else:
         if not names:

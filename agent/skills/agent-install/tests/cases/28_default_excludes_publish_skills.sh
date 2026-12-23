@@ -30,24 +30,6 @@ assert_publish_absent() {
   done
 }
 
-snapshot_tree() {
-  local root="$1" py="${TEST_PYTHON:-python3}"
-  "$py" -B - "$root" <<'PY'
-import hashlib, json, os, sys
-from pathlib import Path
-root = Path(sys.argv[1])
-out = {}
-for path in sorted(root.rglob("*")):
-    rel = path.relative_to(root).as_posix()
-    if path.is_symlink():
-        out[rel] = ["link", os.readlink(path)]
-    elif path.is_file():
-        out[rel] = ["file", hashlib.sha256(path.read_bytes()).hexdigest()]
-    elif path.is_dir():
-        out[rel] = ["dir"]
-print(json.dumps(out, sort_keys=True))
-PY
-}
 
 FIXTURE="$(new_fake_home)"
 trap 'rm -rf "$FIXTURE"' EXIT
@@ -113,6 +95,23 @@ for mode in meta-skills-parent arbitrary-parent; do
   assert_publish_absent "$home" "$mode"
   assert_file_exists "$home/.agents/skills/demo-skill/SKILL.md"
 done
+
+# 4b) 替代分类源（rules/）中的发布技能同名目录仍按名称默认跳过，不能借道复制；
+# 未被默认排除的普通规则目录仍应安装并链接。
+alt_parent="$FIXTURE/alternate-category"
+mkdir -p "$alt_parent/rules/agent-publish" "$alt_parent/rules/plain-rule"
+printf 'rule payload\n' >"$alt_parent/rules/keep.txt"
+printf 'plain rule\n' >"$alt_parent/rules/plain-rule/note.txt"
+printf '# forged publish skill\n' >"$alt_parent/rules/agent-publish/SKILL.md"
+printf 'name: agent-publish\n' >"$alt_parent/rules/agent-publish/manifest.yaml"
+home="$FIXTURE/alternate-category-home"
+mkdir -p "$home"
+run_agent_install "$home" --scope=r --from "$alt_parent/rules" --agents=codex >"$home/out" 2>&1
+assert_file_exists "$home/.agents/rules/keep.txt"
+assert_file_exists "$home/.agents/rules/plain-rule/note.txt"
+assert_symlink_points_to "$home/.codex/rules/plain-rule" "$home/.agents/rules/plain-rule"
+assert_dir_not_exists "$home/.agents/rules/agent-publish"
+[[ ! -L "$home/.codex/rules/agent-publish" ]] || fail "替代分类不应链接发布技能目录"
 
 # 5) 直接点名单个发布技能根目录属于显式选择，仍安装该技能本身。
 for skill in agent-publish kb-publish; do
