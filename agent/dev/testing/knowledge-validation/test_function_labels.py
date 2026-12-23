@@ -1,4 +1,4 @@
-"""Dynamic FUNCTION ownership labels derived from registered APP/MS entities."""
+"""Dynamic FSD ownership labels derived from registered APP/MS entities."""
 from __future__ import annotations
 
 import os
@@ -112,11 +112,13 @@ class FunctionLabelsTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("冲突", result.stderr)
 
-    def test_missing_docsconfig_fails_closed(self):
+    def test_standalone_docs_root_derives_labels_without_docsconfig(self):
+        # 独立安装夹具可不写 .docsconfig，按已登记 APP/MS 实体派生标签。
+        self.put_app("APP-SAMPLE-APP", "MS-SAMPLE-MS")
         (self.repo / ".docsconfig").unlink()
         result = self.run_labels()
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("docsconfig", result.stderr.lower())
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("sample-app-sample-ms", result.stdout)
 
 
 if __name__ == "__main__":

@@ -51,7 +51,7 @@ knowledge/
 
 | 名称 | 职责 | 边界 |
 | --- | --- | --- |
-| 需求 | analysis → features → requirements | 不复制实体字段 |
+| 需求 | analysis → srs → requirements | 不复制实体字段 |
 | ADR | 应用决策记录 | 不写实现细节 |
 | TODO | 未闭合事项 | 变更溯源用 Git |
 

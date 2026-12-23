@@ -20,4 +20,4 @@ title: application-slots（应用联邦槽位根）
 - 维护：`kb-link --check` 检查全部 child；单槽位修复用 `--repair --target <已登记路径或URL>`，可先 `--dry-run`。
 - 内容更新：遵循应用仓普通 Git 工作流；缺仓先按已登记 `path` 准备本地仓。检查/修复不访问远端。
 
-上游：[solution/system-slots](../../solution/system-slots/README.md) · [company/solution-slots](../../company/solution-slots/README.md)。
+上游：[business/system-slots](../../business/system-slots/README.md) · [enterprise/business-slots](../../enterprise/business-slots/README.md)。

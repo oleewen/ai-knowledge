@@ -6,24 +6,24 @@
 
 ## 选型
 
-**口诀**（与 [README 从零选型](README.md#从零选型) 同口径）：有应用仓 → bootstrap + build；有多应用 → 系统 link + Git 更新 + distill；有多系统 → 解决方案层再 hop；仅有非结构化文档 → extract → archive → build。
+**口诀**（与 [README 从零选型](README.md#从零选型) 同口径）：有应用仓 → bootstrap + build；有多应用 → 系统 link + Git 更新 + distill；有多系统 → 业务层再 hop；仅有非结构化文档 → extract → archive → build。
 
 | 场景 | 适用 | 一句话 |
 | --- | --- | --- |
 | **A** | 单一应用，无联邦 | 应用仓 standalone，建 SSOT + 按需 SDD（含 `/sdx-analysis`） |
-| **B** | 新交付（多应用）+ 上层业务知识库 | 先解决方案/系统需求与概设，再应用库详设 |
+| **B** | 新交付（多应用）+ 上层业务知识库 | 先业务/系统需求与概设，再应用库详设 |
 | **C** | 在运多应用 + 上层业务知识库 | 先各应用 SSOT，再三跳 link/distill/archive |
 | **D** | 仅有 Wiki/协作文档等非结构化材料 | overview 缓冲区 → archive → build |
 
 脚本参数见 [agent/skills/kb-install/SKILL.md](agent/skills/kb-install/SKILL.md)；双轨自动化见 [bootstrap.sh](bootstrap.sh)。全新环境先安装 Agent 并配置 `WORK_SPACE`，再初始化知识库；已有 Agent 前置时可直接初始化。bootstrap 的 `--meta PATH` 可复用已有元库，未指定时将元库保留在 `WORK_SPACE/ai-knowledge`。
 
-产物分工：[kn-index](agent/skills/kn-index/SKILL.md) 按知识库类型维护目录驱动 `INDEX-GUIDE.md` 与文内增量锚点（模板见 [company INDEX 模板](agent/modules/knowledge/indexing/navigation/assets/index-guide-templates/company.md)）；[kn-build](agent/skills/kn-build/SKILL.md) 管本层首次定义实体、视角 README 与 `INDEX-GUIDE.md` 实体导航块；结构校验由统一知识校验与 `kn-ontology` 负责；不再生成目录入口专用产物或可视化产物。下文 `/docs` 为示例，实际路径以 `.docsconfig` 的 `DOC_DIR` 为准。
+产物分工：[kn-index](agent/skills/kn-index/SKILL.md) 按知识库类型维护目录驱动 `INDEX-GUIDE.md` 与文内增量锚点（模板见 [enterprise INDEX 模板](agent/modules/knowledge/indexing/navigation/assets/index-guide-templates/enterprise.md)）；[kn-build](agent/skills/kn-build/SKILL.md) 管本层首次定义实体、视角 README 与 `INDEX-GUIDE.md` 实体导航块；结构校验由统一知识校验与 `kn-ontology` 负责；不再生成目录入口专用产物或可视化产物。下文 `/docs` 为示例，实际路径以 `.docsconfig` 的 `DOC_DIR` 为准。
 
 ---
 
 ## 场景 A：独立应用系统
 
-**目标**：单一应用仓建 SSOT，无需系统/解决方案/公司联邦。
+**目标**：单一应用仓建 SSOT，无需系统/业务/企业联邦。
 
 ```mermaid
 flowchart LR
@@ -60,14 +60,14 @@ flowchart LR
 | 1 | 先满足 `/agent-install` 前置，再 `/kb-install`（层级 `application`） | 应用 `/docs` 骨架 + `.docsconfig` + Agent |
 | 2 | `/kn-index`（完成 spec 与 gate 确认）+ `/kn-agent` | `INDEX-GUIDE.md`、`README.md`、`AGENTS.md` |
 | 3 | `/kn-build` | 本层实体、视角 README、INDEX 实体导航 |
-| 4 | 需求交付按需：`/sdx-analysis` → `/sdx-feature` → `/sdx-prd` → `/sdx-architecture` → `/sdx-function-spec` → `/sdx-design` → `/sdx-test` | `ANALYSIS` / `FEATURE` / `PRD` / `ASD` / `FUNCTION` / `DSD` / `TDD` |
+| 4 | 需求交付按需：`/sdx-analysis` → `/sdx-srs` → `/sdx-prd` → `/sdx-architecture` → `/sdx-fsd` → `/sdx-design` → `/sdx-test` | `ANALYSIS` / `SRS` / `PRD` / `ASD` / `FSD` / `DSD` / `TDS` |
 | 5 | `git log` / `git diff` + 定期 `/kn-index` | 变更可追溯 |
 
 ---
 
 ## 场景 B：新交付（多应用）+ 中央知识库
 
-**目标**：公司 `domains/`、解决方案 `solutions/`、系统 `analysis/`→`features/`→`requirements/` 分层写；应用库承接详设。七章需求分析由 `/sdx-analysis` 写在系统/应用。
+**目标**：企业 `domains/`、业务 `solutions/`、系统 `analysis/`→`srs/`→`requirements/` 分层写；应用库承接详设。七章需求分析由 `/sdx-analysis` 写在系统/应用。
 
 ```mermaid
 flowchart LR
@@ -79,9 +79,9 @@ flowchart LR
         S2["/kn-index<br/>产出：INDEX-GUIDE.md"]
         S3["/kn-agent<br/>生成 AGENTS｜README"]
         S4["/kn-build<br/>产出：本层实体与视角导航"]
-        S5["解决方案：/sdx-solution"]
-        SC["公司：/sdx-domain-division"]
-        S6["系统：/sdx-analysis → /sdx-feature"]
+        S5["业务：/sdx-solution"]
+        SC["企业：/sdx-domain-division"]
+        S6["系统：/sdx-analysis → /sdx-srs"]
         S7["/sdx-prd<br/>产出：产品设计文档"]
         S8["/sdx-architecture<br/>产出：概要设计文档"]
         S9["git log / git diff<br/>变更溯源"]
@@ -120,19 +120,19 @@ flowchart LR
 
 | 步骤 | 动作 | 产出 |
 | --- | --- | --- |
-| 1 | 先满足 Agent 前置，再 `/kb-install` 按层 `company` / `solution` / `system` | `/docs` 骨架 + `.docsconfig` |
+| 1 | 先满足 Agent 前置，再 `/kb-install` 按层 `enterprise` / `business` / `system` | `/docs` 骨架 + `.docsconfig` |
 | 2 | `/kn-index` + `/kn-agent`，再 `/kn-build` | 本层索引地图、根入口、本层实体与视角导航 |
-| 3 | 公司：`/sdx-domain-division`。解决方案：`/sdx-solution`。系统/应用：`/sdx-analysis` → `/sdx-feature` → `/sdx-prd` → `/sdx-architecture` → `/sdx-function-spec` | `DOMAIN-*` / `SOLUTION` / `ANALYSIS` / `FEATURE` / `PRD` / `ASD` / `FUNCTION` |
+| 3 | 企业：`/sdx-domain-division`。业务：`/sdx-solution`。系统/应用：`/sdx-analysis` → `/sdx-srs` → `/sdx-prd` → `/sdx-architecture` → `/sdx-fsd` | `DOMAIN-*` / `SOLUTION` / `ANALYSIS` / `SRS` / `PRD` / `ASD` / `FSD` |
 
-系统分析可从原始需求开始，不以 SOLUTION 为前置。公司、解决方案、系统在各自知识库执行上述分支。
+系统分析可从原始需求开始，不以 SOLUTION 为前置。企业、业务、系统在各自知识库执行上述分支。
 
 ### 阶段二：应用库 — 引用概设、详设与开发
 
 | 步骤 | 动作 | 产出 |
 | --- | --- | --- |
 | 1 | 先满足 Agent 前置，再 `/kb-install` 安装应用库，随后 `/kb-link`（系统→应用） | 应用 `/docs` + `application-slots` |
-| 2 | `/kn-index` + `/kn-agent` 后，按 [只读消费契约](agent/modules/sdx/architecture/contracts/central-spec.md) 定位并确认中央 ASD/FUNCTION（功能规约落 `{DOC_DIR}/requirements/REQUIREMENT-{IDEA-ID}/MVP-{N}/specs/`） | HTTP 来源链接与确认内容基线 |
-| 3 | 规约详细设计链路：`/sdx-design` → `/sdx-test` | `DSD`、`TDD` |
+| 2 | `/kn-index` + `/kn-agent` 后，按 [只读消费契约](agent/modules/sdx/architecture/contracts/central-spec.md) 定位并确认中央 ASD/FSD（功能规约落 `{DOC_DIR}/requirements/REQUIREMENT-{IDEA-ID}/MVP-{N}/fsds/`） | HTTP 来源链接与确认内容基线 |
+| 3 | 规约详细设计链路：`/sdx-design` → `/sdx-test` | `DSD`、`TDS` |
 | 4 | 使用当前工程已安装并确认的实现工作流 | 代码实现 + 规格归档 |
 | 5 | `/kn-build`（按需） | 本层实体、视角 README、INDEX 实体导航 |
 
@@ -149,7 +149,7 @@ flowchart LR
 
 ## 场景 C：在运多应用 + 中央知识库
 
-**目标**：先各应用落地 SSOT，再按 `application → system → solution → company` 上行聚合，再接分层 SDD。
+**目标**：先各应用落地 SSOT，再按 `application → system → business → enterprise` 上行聚合，再接分层 SDD。
 
 ```mermaid
 flowchart LR
@@ -186,7 +186,7 @@ flowchart LR
         direction LR
         subgraph CEN_AGG["中央知识库构建"]
             direction LR
-            C0["bootstrap<br/>安装系统/解决方案/公司库"]
+            C0["bootstrap<br/>安装系统/业务/企业库"]
             C1["/kn-index<br/>产出：INDEX-GUIDE.md"]
             C2["/kn-agent<br/>生成 AGENTS｜README"]
             C3["/kb-link<br/>知识库建联"]
@@ -200,10 +200,10 @@ flowchart LR
         subgraph CEN_SDX["需求分析设计"]
             direction LR
             S0["按知识层选择交付流程"]
-            SC["公司：/sdx-domain-division"]
-            SS["解决方案：/sdx-solution"]
+            SC["企业：/sdx-domain-division"]
+            SS["业务：/sdx-solution"]
             SY["系统：analysis → feature → prd → architect"]
-            S1["系统 ASD/FUNCTION<br/>供应用只读引用"]
+            S1["系统 ASD/FSD<br/>供应用只读引用"]
 
             S0 --> SC
             S0 --> SS
@@ -246,25 +246,25 @@ flowchart LR
 
 | 步骤 | 动作 | 产出 |
 | --- | --- | --- |
-| 1 | 先满足 Agent 前置，再 `/kb-install` 层级 `system` / `solution` / `company` | 各层 `/docs` + `.docsconfig` |
+| 1 | 先满足 Agent 前置，再 `/kb-install` 层级 `system` / `business` / `enterprise` | 各层 `/docs` + `.docsconfig` |
 | 2 | `/kn-index` + `/kn-agent` | 各层索引入口 |
-| 3 | `/kb-link`：系统←应用、解决方案←系统、公司←解决方案 | `knowledge-links.yaml` + 对应槽位 |
+| 3 | `/kb-link`：系统←应用、业务←系统、企业←业务 | `knowledge-links.yaml` + 对应槽位 |
 | 4 | 各下级仓按普通 Git 工作流更新；`/kb-link --check`，异常槽位用 `--repair --target <已登记路径或URL>` | 本地内容已核实、槽位可达 |
-| 5 | 在系统、解决方案、公司目标仓逐跳 `/kn-distill`；按各仓实际 DOC_DIR、知识层与源名称执行，见 [工作流](agent/skills/kn-distill/references/workflow.md) | 各层 `{NAME}-overview.md` 第三列 |
+| 5 | 在系统、业务、企业目标仓逐跳 `/kn-distill`；按各仓实际 DOC_DIR、知识层与源名称执行，见 [工作流](agent/skills/kn-distill/references/workflow.md) | 各层 `{NAME}-overview.md` 第三列 |
 | 6 | `/kn-archive`（核实后） | 落入该层 `knowledge/` 视角章节 |
 
 ### 阶段三：分层需求分析、概要设计
 
 | 步骤 | 动作 | 产出 |
 | --- | --- | --- |
-| 1 | 解决方案 `/sdx-solution`；系统/应用 `/sdx-analysis` → `/sdx-feature` → `/sdx-prd` → `/sdx-architecture` → `/sdx-function-spec`；公司仅 `/sdx-domain-division` | `SOLUTION` / `ANALYSIS` / `FEATURE` / `PRD` / `ASD` / `FUNCTION` / `DOMAIN-*` |
+| 1 | 业务 `/sdx-solution`；系统/应用 `/sdx-analysis` → `/sdx-srs` → `/sdx-prd` → `/sdx-architecture` → `/sdx-fsd`；企业仅 `/sdx-domain-division` | `SOLUTION` / `ANALYSIS` / `SRS` / `PRD` / `ASD` / `FSD` / `DOMAIN-*` |
 
 ### 阶段四：应用库详设、开发与变更
 
 | 步骤 | 动作 | 产出 |
 | --- | --- | --- |
 | 1 | 按 [只读消费契约](agent/modules/sdx/architecture/contracts/central-spec.md) 确认各应用的中央规约来源 | HTTP 来源链接与确认内容基线 |
-| 2 | 规约详细设计链路：`/sdx-design` → `/sdx-test` | `DSD`、`TDD` |
+| 2 | 规约详细设计链路：`/sdx-design` → `/sdx-test` | `DSD`、`TDS` |
 | 3 | 使用当前工程已安装并确认的实现工作流 | 代码实现 + 规格归档 |
 | 4 | 各仓 Git 更新与溯源 + `/kb-link --check` + 三跳 `/kn-distill` | 联邦镜像与各层 overview 全量对齐 |
 | 5 | `/kn-index`（增量，完成 gate 确认） | 各库 `INDEX-GUIDE.md` 与文内增量锚点更新 |
@@ -326,7 +326,7 @@ flowchart LR
 | 步骤 | 动作 | 产出 |
 | --- | --- | --- |
 | 1 | 人工核实高优先级行（先术语与边界，再流程与接口） | 可归档条目 |
-| 2 | `/kn-archive` | 知识落入该层 `knowledge/{perspective}/chapters/`（应用 / 系统 / 解决方案 / 公司） |
+| 2 | `/kn-archive` | 知识落入该层 `knowledge/{perspective}/chapters/`（应用 / 系统 / 业务 / 企业） |
 | 3 | `/kn-build` | 本层实体、视角 README、INDEX 实体导航 |
 
 > **原则**：overview → archive → entity，勿一步硬造 YAML。约定见 [knowledge-governance](agent/modules/knowledge/ontology/model/contracts/governance.md)、[knowledge-layout](agent/modules/knowledge/instance/contracts/storage.md)。
@@ -337,7 +337,7 @@ flowchart LR
 | --- | --- | --- |
 | 1 | `git log` / `git diff` | 变更历史（仓内 commit） |
 | 2 | `/kn-index`（增量，完成 gate 确认） | `INDEX-GUIDE.md` 与文内增量锚点对齐 |
-| 3 | 按层交付：解决方案 `/sdx-solution`；系统/应用 `/sdx-analysis` → `/sdx-feature` → … → `/sdx-test`；公司 `/sdx-domain-division` | 对应阶段文档 |
+| 3 | 按层交付：业务 `/sdx-solution`；系统/应用 `/sdx-analysis` → `/sdx-srs` → … → `/sdx-test`；企业 `/sdx-domain-division` | 对应阶段文档 |
 
 ---
 

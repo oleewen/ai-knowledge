@@ -158,11 +158,11 @@ MUST：保持规则、目录元信息、链接编排或运维职责；不按实�
 
 模板结构遵本文；以下稳定入口只路由层职责，不另定义实体清单：
 
-### 10.1 company
+### 10.1 enterprise
 
 见[公司层](../../ontology/model/contracts/governance.md#公司层)。叙事与元数据须和实体概念分型。
 
-### 10.2 solution
+### 10.2 business
 
 见[解决方案层](../../ontology/model/contracts/governance.md#解决方案层)。
 

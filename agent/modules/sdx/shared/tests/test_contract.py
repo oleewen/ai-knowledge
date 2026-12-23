@@ -14,7 +14,7 @@ class SharedContractTest(unittest.TestCase):
     def test_identity_and_number(self):
         self.assertEqual(shared.parse_idea_id("241229-a"), ("241229", "a"))
         self.assertEqual(
-            shared.parse_function_filename("FUNCTION-241229-order-2-sync-3-app-api.md")["n"],
+            shared.parse_fsd_filename("FSD-241229-order-2-sync-3-app-api.md")["n"],
             3,
         )
         with self.assertRaises(shared.SharedContractError):

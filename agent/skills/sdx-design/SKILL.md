@@ -1,9 +1,9 @@
 ---
 name: sdx-design
 description: >
-  基于 PRD、架构基线和适用 FUNCTION 交付每应用每 MVP 一份 DSD。
+  基于 PRD、架构基线和适用 FSD 交付每应用每 MVP 一份 DSD。
   触发：/sdx-design、DSD、内部幂等表与事务边界。
-  分流：对外承诺 → sdx-function-spec；架构分配 → sdx-architecture。
+  分流：对外承诺 → sdx-fsd；架构分配 → sdx-architecture。
   约束：默认应用库；参数向导；写前意图澄清；当前单元；烤干后 C/M/G/F（无 S）。
 ---
 
@@ -26,7 +26,7 @@ description: >
 
 ## 最少输入 / 风险约束
 
-缺必要规约阻断正式详设。ASD 不能替代 FUNCTION。
+缺必要规约阻断正式详设。ASD 不能替代 FSD。
 
 ## 产出
 

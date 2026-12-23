@@ -49,11 +49,10 @@ SKILLS = (
     "sdx-decision",
     "sdx-design",
     "sdx-domain-division",
-    "sdx-feature",
-    "sdx-function-spec",
+    "sdx-srs",
+    "sdx-fsd",
     "sdx-prd",
     "sdx-review",
-    "sdx-solution",
     "sdx-test",
 )
 

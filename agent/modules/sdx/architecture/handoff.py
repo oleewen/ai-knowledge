@@ -40,6 +40,8 @@ def read_artifact(path: Path, kind: str) -> Artifact:
         fields, body = parse_frontmatter(content.decode("utf-8"))
     except (OSError, ValueError) as exc:
         raise ValueError(f"{path}: 无法读取 {kind} 来源: {exc}") from exc
+    if kind in {"FSD", "SRS", "TDS"} and path.name.startswith(("FUNCTION-", "FEATURE-", "TDD-")):
+        raise ValueError(f"{path}: 旧前缀已退役，不能作为 {kind} 来源")
     if (fields.get("id") != path.stem or not path.stem.startswith(f"{kind}-")
             or path.suffix != ".md"):
         raise ValueError(f"{path}: {kind} 身份应为 {path.stem}")
@@ -49,9 +51,9 @@ def read_artifact(path: Path, kind: str) -> Artifact:
 
 
 def allocation_digest(
-    asd: Artifact, *, require_functions: bool = False,
+    asd: Artifact, *, require_fsds: bool = False,
 ) -> tuple[str, frozenset[Path]]:
-    """Hash ASD allocations independently of their FUNCTION pointers and bytes."""
+    """Hash ASD allocations independently of their FSD pointers and bytes."""
     active = False
     table = False
     rows = []
@@ -89,16 +91,17 @@ def allocation_digest(
         rows.append((owner.strip("`"), description))
         link = re.fullmatch(r"\[[^\]]*\]\(([^)]+)\)", pointer)
         reference = Path(link[1] if link else pointer.strip("`"))
-        if not re.fullmatch(r"FUNCTION-[^/]+\.md", reference.name) or "{" in reference.name:
-            if require_functions:
-                raise ValueError(f"{asd.identity}: 分配 {owner} 缺少 FUNCTION")
+        if (reference.parent.name != "fsds"
+                or not re.fullmatch(r"FSD-[^/]+\.md", reference.name) or "{" in reference.name):
+            if require_fsds:
+                raise ValueError(f"{asd.identity}: 分配 {owner} 缺少 fsds/FSD 规约: FSD-{owner}")
             continue
         resolved = (asd.path.parent / reference).resolve()
         if resolved in names:
             raise ValueError(f"{asd.identity}: 重复分配 {reference}")
         names.add(resolved)
     if not rows:
-        raise ValueError(f"{asd.identity}: 缺少 ASD 分配及 FUNCTION，单服务同样需要规约")
+        raise ValueError(f"{asd.identity}: 缺少 ASD 分配及 fsds/FSD，单服务同样需要规约")
     encoded = json.dumps(sorted(rows), ensure_ascii=False, separators=(",", ":")).encode()
     return sha256(encoded).hexdigest(), frozenset(names)
 
@@ -108,8 +111,10 @@ def _verified(root: Path, entry: dict, kind: str) -> Artifact:
         isinstance(entry.get(key), str) and entry[key].strip()
         for key in ("id", "version", "sha256", "path")
     ):
-        raise ValueError(f"{kind} 基线须逐份提供 id、version、sha256 和 path")
-    artifact = read_artifact(root / entry["path"], kind)
+        raise ValueError(f"无法读取 {kind}：基线须逐份提供 id、version、sha256 和 path")
+    raw_path = Path(entry["path"])
+    resolved_path = raw_path if raw_path.is_absolute() else root / raw_path
+    artifact = read_artifact(resolved_path, kind)
     reference = ArtifactReference(entry["id"], entry["version"], entry["sha256"])
     reference.verify(identity=artifact.identity, version=artifact.version, content=artifact.content)
     if artifact.fields.get("status") != "approved":
@@ -141,49 +146,67 @@ def _require_parent(source: Artifact, expected: str) -> None:
         raise ValueError(f"{source.identity}: parent 应为 {expected}，实际 {parent!r}")
 
 
-def _design_functions(design: Artifact, phase: str, functions: dict[str, Artifact]) -> set[str]:
+def _require_phase_path(source: Artifact, phase: str) -> None:
+    for part in source.path.parent.parts:
+        if part.startswith("MVP-"):
+            expected = f"MVP-{phase}"
+            if part != expected:
+                raise ValueError(f"{source.identity}: 阶段号与目录不一致，应为 {expected}，实际 {part}")
+            return
+
+
+def _design_fsds(design: Artifact, phase: str, fsds: dict[str, Artifact]) -> set[str]:
     parent = design.fields.get("parent")
-    extra = design.fields.get("function_refs", [])
+    extra = design.fields.get("fsd_refs", [])
     if (design.identity != f"DSD-{phase}" or not isinstance(parent, str)
             or not isinstance(extra, list) or not all(isinstance(item, str) for item in extra)):
-        raise ValueError(f"{design.identity}: 须声明同链 FUNCTION 父规约及合法补充引用")
+        raise ValueError(f"{design.identity}: 须声明同链 FSD 父规约及合法补充引用")
     identities = {_reference_id(item) for item in [parent, *extra]}
-    if identities - functions.keys():
-        raise ValueError(f"{design.identity}: 未核验 FUNCTION: {sorted(identities - functions.keys())}")
+    if identities - fsds.keys():
+        raise ValueError(f"{design.identity}: 未核验 FSD: {sorted(identities - fsds.keys())}")
     return identities
 
 
 def verify_handoff(stage: str, target: Path, baseline_path: Path) -> list[str]:
-    """Validate explicit references and return DSD coverage gaps for TDD."""
+    """Validate explicit references and return DSD coverage gaps for TDS."""
     baseline = json.loads(baseline_path.read_text(encoding="utf-8"))
     if not isinstance(baseline, dict) or baseline.get("schema_version") != 1:
         raise ValueError("交接基线须为 schema_version: 1 的对象")
     root = baseline_path.resolve().parent
     target_doc = read_artifact(target, stage)
     asd = _verified(root, baseline.get("asd"), "ASD")
-    allocation, required = allocation_digest(asd, require_functions=True)
+    allocation, required = allocation_digest(asd, require_fsds=True)
     if allocation != baseline.get("allocation_sha256"):
         raise ValueError(f"{asd.identity}: ASD 分配摘要不一致")
-    functions = _verified_list(root, baseline.get("functions"), "FUNCTION")
-    available = {item.path for item in functions.values()}
-    if available != required:
-        raise ValueError(f"{asd.identity}: FUNCTION 分配不一致，缺少 {sorted(map(str, required - available))}，多出 {sorted(map(str, available - required))}")
+    if not isinstance(baseline.get("fsds"), list) or not baseline.get("fsds"):
+        missing = sorted(path.stem for path in required)
+        raise ValueError(f"{asd.identity}: 正式交接基线缺少 FSD 规约: {missing}")
+    fsds = _verified_list(root, baseline.get("fsds"), "FSD")
+    required_ids = {path.stem for path in required}
+    available_ids = set(fsds)
+    if available_ids != required_ids:
+        missing = sorted(required_ids - available_ids)
+        extra = sorted(available_ids - required_ids)
+        raise ValueError(f"{asd.identity}: 分配 FSD 不一致，缺少 {missing}，多出 {extra}")
     phase = asd.identity.removeprefix("ASD-")
+    phase_number = int(phase.rsplit("-", 1)[-1])
+    _require_phase_path(asd, str(phase_number))
     _require_parent(asd, f"PRD-{phase}")
-    for source in functions.values():
-        if not source.identity.startswith(f"FUNCTION-{phase}-"):
+    for source in fsds.values():
+        _require_phase_path(source, str(phase_number))
+        if not source.identity.startswith(f"FSD-{phase}-"):
             raise ValueError(f"{source.identity}: 规约不属于 {asd.identity}")
         _require_parent(source, asd.identity)
 
     if stage == "ASD" and target_doc != asd:
         raise ValueError(f"{target_doc.identity}: 待交接文件与 ASD 快照不一致")
-    if stage == "FUNCTION" and functions.get(target_doc.identity) != target_doc:
-        raise ValueError(f"{target_doc.identity}: 待交接文件与 FUNCTION 快照不一致")
+    if stage == "FSD" and fsds.get(target_doc.identity) != target_doc:
+        raise ValueError(f"{target_doc.identity}: 待交接文件与 FSD 快照不一致")
     if stage == "DSD":
-        _design_functions(target_doc, phase, functions)
-    if stage != "TDD":
+        _design_fsds(target_doc, phase, fsds)
+    if stage != "TDS":
         return []
-    if target_doc.identity != f"TDD-{phase}":
+    if target_doc.identity != f"TDS-{phase}":
         raise ValueError(f"{target_doc.identity}: 测试设计与 {asd.identity} 不同链")
     prd = _verified(root, baseline.get("prd"), "PRD")
     _require_parent(target_doc, f"PRD-{phase}")
@@ -192,13 +215,13 @@ def verify_handoff(stage: str, target: Path, baseline_path: Path) -> list[str]:
     designs = _verified_list(root, baseline.get("designs", []), "DSD")
     covered = set()
     for design in designs.values():
-        covered.update(_design_functions(design, phase, functions))
-    return sorted(functions.keys() - covered)
+        covered.update(_design_fsds(design, phase, fsds))
+    return sorted(fsds.keys() - covered)
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("stage", choices=("ASD", "FUNCTION", "DSD", "TDD"))
+    parser.add_argument("stage", choices=("ASD", "FSD", "DSD", "TDS"))
     parser.add_argument("--file", required=True, type=Path)
     parser.add_argument("--baseline", required=True, type=Path)
     args = parser.parse_args()
@@ -207,7 +230,7 @@ def main() -> int:
     except (OSError, ValueError) as exc:
         print(f"[ERROR] {exc}", file=sys.stderr)
         return 1
-    if args.stage == "TDD":
+    if args.stage == "TDS":
         print(json.dumps({"design_gaps": gaps, "execution": "not-run"}, ensure_ascii=False))
     else:
         print(f"[OK] {args.file.stem}: 交接基线核验通过")

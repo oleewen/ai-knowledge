@@ -203,7 +203,7 @@ def structure(report, path, root, layer, text, selected=True, domain_classes=Non
     return record
 
 
-PARENT = {'application':'system','system':'solution','solution':'company'}
+PARENT = {'application':'system','system':'business','business':'enterprise'}
 CHILD = {v:k for k,v in PARENT.items()}
 
 

@@ -24,7 +24,7 @@ class ManifestFixture:
         scripts.mkdir(parents=True)
         shutil.copy2(foundation / 'docs-core.sh', scripts / 'docs-core.sh')
         shutil.copytree(foundation / 'lib', scripts / 'lib')
-        self.source=self.repo('consumer','solution'); self.target=self.repo('provider','system')
+        self.source=self.repo('consumer','business'); self.target=self.repo('provider','system')
         self.put(self.target,'SYS-A'); self.put(self.target,'SYS-B')
 
     def module(self):
@@ -46,7 +46,7 @@ class ManifestFixture:
 
     def put(self,doc,eid):
         p=doc/f'knowledge/application/{eid}/{eid}.md'; p.parent.mkdir(parents=True)
-        p.write_text(entity(eid,'SYS','application','system','- implements_to: SLN-A'))
+        p.write_text(entity(eid,'SYS','application','system','- implements_to: BU-A'))
 
     def add(self,ids):
         return self.module().dependency_plan(self.source,self.target,'https://github.com/test/provider.git',ids)

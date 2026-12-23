@@ -49,8 +49,8 @@ AGENTS_OPT 是省略 --agents 时的默认值。target 与 workspace 用途不�
 工程 target 在显式提供 workspace 时不要求 .docsconfig。
 仅装外部技能（含其 cli: 依赖）：--scope=s --from /path/to/ops-diagnose --agents=cursor,codex
 仅装 CLI：--scope=c --from /path/to/agent/cli/ops-diagnose --agents=cursor,codex
-外部整树：--scope=a --from /path/to/company-or-meta --agents=cursor,codex
-元库 + 外部：--meta /path/to/ai-knowledge --scope=s --from /path/to/company/skills
+外部整树：--scope=a --from /path/to/enterprise-or-meta --agents=cursor,codex
+元库 + 外部：--meta /path/to/ai-knowledge --scope=s --from /path/to/enterprise/skills
 
 示例（仓库根执行）
   bash agent/skills/agent-install/scripts/agent-install.sh --scope=a --target "$HOME" --agents=codex --workspace ~/workspaces --dry-run

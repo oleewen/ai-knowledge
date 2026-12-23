@@ -8,14 +8,14 @@ mkdir -p "$meta/agent"
 cp -R "$ROOT_DIR"/agent/{modules,skills} "$meta/agent/"
 store="$home/.agents"
 install_runtime() {
-  HOME="$home" bash "$meta/agent/skills/agent-install/scripts/agent-install.sh" \
+  HOME="$home" "$BASH5" "$meta/agent/skills/agent-install/scripts/agent-install.sh" \
     --scope=sh --workspace "$home" --target "$home" --agents=codex "$@"
 }
 install_runtime --meta "$meta" >"$home/log"
 [[ -f "$store/modules/sdx/architecture/labels.py" ]] || fail "sh 缺少标签模块"
 [[ ! -e "$store/dev" && ! -e "$store/scripts/tools/validate-guide.sh" ]]
-bash -ec 'source "$1"' bash "$store/scripts/docs-core.sh"
-bash "$store/scripts/tools/validate-knowledge.sh" --help >/dev/null
+"$BASH5" -ec 'source "$1"' bash "$store/scripts/docs-core.sh"
+"$BASH5" "$store/scripts/tools/validate-knowledge.sh" --help >/dev/null
 mkdir -p "$meta/agent/dev/tooling/tools"
 echo poison >"$meta/agent/dev/tooling/tools/validate-guide.sh"
 install_runtime --from "$meta" >"$home/log"
@@ -44,7 +44,7 @@ if agent_tools_dir "$meta/agent" | grep -q '/dev/'; then fail "源码解析回�
 export HOME="$home" PYTHONPATH="" PYTHONDONTWRITEBYTECODE=1
 py="${TEST_PYTHON:-python3}"
 tools="$store/scripts/tools"
-for pair in consumer:solution provider:system valid:company; do
+for pair in consumer:business provider:system valid:enterprise; do
   name="${pair%:*}"
   repo="$home/$name"
   mkdir -p "$repo/docs"
@@ -68,19 +68,19 @@ put("valid/docs/knowledge/business/VC-A/VC-A.md", entity())
 put("provider/docs/knowledge-links.yaml", "links: []\n")
 put("consumer/docs/knowledge-links.yaml", "links: []\n")
 base = "provider/docs/knowledge/application/SYS-A/"
-put(base + "SYS-A.md", entity("SYS-A", "SYS", "application", "system", "- implements_to: SLN-A"))
+put(base + "SYS-A.md", entity("SYS-A", "SYS", "application", "system", "- implements_to: BU-A"))
 put(base + "APP-SHOP/APP-SHOP.md", v2_entity("APP-SHOP", "APP", "application", "system"))
 PY
 cd "$home/valid"
 for entry in "$meta/agent/modules/knowledge/instance/cli/scripts/validate-knowledge.sh" "$tools/validate-knowledge.sh"; do
   rc=0
-  bash "$entry" --json >"$home/report" || rc=$?
+  "$BASH5" "$entry" --json >"$home/report" || rc=$?
   [[ "$rc" == 2 ]]
   "$py" -c 'import json,sys; s=json.load(sys.stdin)["summary"]; assert s["FAIL"] == 0 and s["PASS"] > 0 and s["UNVERIFIED"] == 2' <"$home/report"
 done
 printf '%s\n' --- 'invalid: [' --- >docs/knowledge/business/VC-A/VC-A.md
 rc=0
-bash "$tools/validate-knowledge.sh" --json >"$home/report" || rc=$?
+"$BASH5" "$tools/validate-knowledge.sh" --json >"$home/report" || rc=$?
 [[ "$rc" == 1 ]]
 cd "$home/provider"
 [[ "$("$py" "$tools/function_labels.py" --docs-dir docs)" == shop ]] || fail "标签不匹配"
@@ -88,8 +88,8 @@ cd "$home/consumer"
 before="$(shasum docs/knowledge-links.yaml)"
 "$py" "$tools/federation-write.py" direct --dependency-add --target "$home/provider" --entity-id SYS-A --dry-run
 [[ "$(shasum docs/knowledge-links.yaml)" == "$before" ]]
-bash "$tools/federation-link/docs-link.sh" --link --target "$home/provider"
-bash "$tools/federation-link/docs-link.sh" --check
+"$BASH5" "$tools/federation-link/docs-link.sh" --link --target "$home/provider"
+"$BASH5" "$tools/federation-link/docs-link.sh" --check
 
 mkdir -p plan/files target
 for item in alpha beta; do
@@ -99,7 +99,7 @@ for item in alpha beta; do
 done
 echo old >target/manifest.lock
 echo new >plan/manifest.lock
-if DOCS_UPGRADE_INJECT=second-write bash -c 'source "$1"; apply_package_switch target plan' \
+if DOCS_UPGRADE_INJECT=second-write "$BASH5" -c 'source "$1"; apply_package_switch target plan' \
   bash "$store/modules/platform/distribution/upgrade/cli/lib/apply.sh" 2>error.log; then
   fail "第二次写入故障未阻断"
 fi

@@ -114,7 +114,7 @@ class SparqlOptionalAndUnionTests(unittest.TestCase):
 
 
 class SparqlMinusAndValuesTests(unittest.TestCase):
-    def test_minus_removes_shared_solutions(self):
+    def test_minus_removes_shared_businesss(self):
         parsed, result = run(
             "SELECT ?s WHERE { ?s <http://example.org/p> ?o . "
             "MINUS { ?s <http://example.org/r> ?x } }"

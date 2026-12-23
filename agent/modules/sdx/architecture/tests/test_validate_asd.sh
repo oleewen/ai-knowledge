@@ -69,7 +69,7 @@ mvp_phase: "MVP-1"
 ### 3.1 需求规约摘要
 | 应用 | 规约文件 | 规约描述 |
 | --- | --- | --- |
-| APP-CASE | ./specs/FUNCTION-CASE-1-sample-app-sample-ms.md | 账户能力 |
+| APP-CASE | ./fsds/FSD-CASE-1-sample-app-sample-ms.md | 账户能力 |
 EOF
 }
 
@@ -207,9 +207,9 @@ check '缩进代码两侧管道行不能拼成摘要表' 1 '规约摘要表缺�
 new_case system system
 write_valid
 check 'system 概要只要求原五小节' 0 '错误: 0  警告: 0' --strict --file "$CASE_REPO/docs/requirements/ASD-CASE-1.md"
-sed 's@./specs/FUNCTION-CASE-1-sample-app-sample-ms.md@后续补充@' "$CASE_REPO/docs/requirements/ASD-CASE-1.md" >"$CASE_REPO/docs/no-pointer.md"
+sed 's@./fsds/FSD-CASE-1-sample-app-sample-ms.md@后续补充@' "$CASE_REPO/docs/requirements/ASD-CASE-1.md" >"$CASE_REPO/docs/no-pointer.md"
 cp "$CASE_REPO/docs/no-pointer.md" "$CASE_REPO/docs/requirements/ASD-CASE-1.md"
-printf '\n<!-- FUNCTION-HIDDEN-1-sample-app-sample-ms.md -->\n' >>"$CASE_REPO/docs/requirements/ASD-CASE-1.md"
+printf '\n<!-- FSD-HIDDEN-1-sample-app-sample-ms.md -->\n' >>"$CASE_REPO/docs/requirements/ASD-CASE-1.md"
 check 'system 需要可见下游文件指针' 0 '未发现下游承接指针' --file "$CASE_REPO/docs/requirements/ASD-CASE-1.md"
 
 for kind in solution company; do

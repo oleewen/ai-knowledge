@@ -9,7 +9,7 @@ title: 高可用与容灾
 
 本系统的可用性与容灾。
 
-> **高可用与容灾 SSOT**：部署与流量标准见公司层 technical · technical-infrastructure。基础设施选用见解决方案层 technical · technical-infrastructure。
+> **高可用与容灾 SSOT**：部署与流量标准见企业层 technical · technical-infrastructure。基础设施选用见业务层 technical · technical-infrastructure。
 
 ## 高可用设计
 

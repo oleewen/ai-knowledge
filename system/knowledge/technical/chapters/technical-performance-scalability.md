@@ -9,7 +9,7 @@ title: 性能与扩展性
 
 本系统的性能目标、容量与扩展。
 
-> **性能与扩展 SSOT**：分片见系统 data · [数据存储](../../data/chapters/data-storage.md#数据分片)。基础设施选用见解决方案层 technical · technical-infrastructure。部署标准见公司层 technical · technical-infrastructure。
+> **性能与扩展 SSOT**：分片见系统 data · [数据存储](../../data/chapters/data-storage.md#数据分片)。基础设施选用见业务层 technical · technical-infrastructure。部署标准见企业层 technical · technical-infrastructure。
 
 ## 性能基线
 

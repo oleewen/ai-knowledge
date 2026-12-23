@@ -172,7 +172,7 @@ def identity(path, metadata, report):
         report.error("identity.filename", "文件名须为 PRD-{IDEA-ID}-{N}.md，N 为正整数")
         return
     idea, phase = match.groups()
-    expected = {"id": path.stem, "parent": f"FEATURE-{idea}", "mvp_phase": f"MVP-{phase}"}
+    expected = {"id": path.stem, "parent": f"SRS-{idea}", "mvp_phase": f"MVP-{phase}"}
     for field, value in expected.items():
         if field in metadata and metadata[field] != value:
             report.error("identity.mismatch", f"{field} 应为 {value}，实际 {metadata[field]!r}")

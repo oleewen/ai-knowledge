@@ -35,7 +35,7 @@ class EntrypointTests(EntrypointFixture, unittest.TestCase):
         self.assertEqual((self.source/'knowledge-links.yaml').read_bytes(),before)
 
     def test_local_meta_origin_survives_legacy_link(self):
-        self.module().meta_plan(self.source,str(self.base/'meta'),'${WORK_SPACE}/meta','solution').execute()
+        self.module().meta_plan(self.source,str(self.base/'meta'),'${WORK_SPACE}/meta','business').execute()
         result=self.run_link('--link','--target',str(self.target.parent))
         self.assertEqual(result.returncode,0,result.stderr)
         meta=next(e for e in self.module().read(self.source/'knowledge-links.yaml') if e['type']=='meta')

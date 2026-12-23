@@ -6,7 +6,7 @@ title: 业务架构
 
 [返回 · 系统知识库](../README.md)
 
-**本层 SSOT**：BSD-L3→BC→AGG→AB。BSD-L1、BSD-L2 不落文件。企业标准只引用公司 business。方案 SSOT 只引用解决方案 business。字段 [business-meta.md](../../../agent/modules/knowledge/instance/contracts/perspective-meta.md#业务视角)。
+**本层 SSOT**：BSD-L3→BC→AGG→AB。BSD-L1、BSD-L2 不落文件。企业标准只引用企业 business。方案 SSOT 只引用业务 business。字段 [business-meta.md](../../../agent/modules/knowledge/instance/contracts/perspective-meta.md#业务视角)。
 
 目录与阅读顺序见本页。
 
@@ -16,11 +16,11 @@ title: 业务架构
 
 | 章节 | 文件 | 概述 |
 |------|------|------|
-| 业务概述 | [chapters/business-overview.md](chapters/business-overview.md) | 本系统背景与目标、业务范围。公司/方案完整背景与二级子域只引用 |
-| 价值链 | [chapters/business-value-chain.md](chapters/business-value-chain.md) | 本系统价值环节。公司/方案环节全景只引用 |
-| 组织角色 | [chapters/business-roles-and-organization.md](chapters/business-roles-and-organization.md) | 本系统业务角色。公司组织与方案角色只引用 |
+| 业务概述 | [chapters/business-overview.md](chapters/business-overview.md) | 本系统背景与目标、业务范围。企业/方案完整背景与二级子域只引用 |
+| 价值链 | [chapters/business-value-chain.md](chapters/business-value-chain.md) | 本系统价值环节。企业/方案环节全景只引用 |
+| 组织角色 | [chapters/business-roles-and-organization.md](chapters/business-roles-and-organization.md) | 本系统业务角色。企业组织与方案角色只引用 |
 | 业务术语 | [chapters/business-glossary.md](chapters/business-glossary.md) | 概念模型、业务术语与术语映射 |
-| 能力地图 | [chapters/business-capability-map.md](chapters/business-capability-map.md) | 三级子域、限界上下文、聚合与领域能力。公司能力成熟度只引用 |
+| 能力地图 | [chapters/business-capability-map.md](chapters/business-capability-map.md) | 三级子域、限界上下文、聚合与领域能力。企业能力成熟度只引用 |
 | 业务流程 | [chapters/business-processes.md](chapters/business-processes.md) | 流程组、主链与分支流程 |
 | 规则策略 | [chapters/business-rules-and-policies.md](chapters/business-rules-and-policies.md) | 业务规则清单、合规与风控、策略与决策 |
 

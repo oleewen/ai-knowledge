@@ -52,7 +52,7 @@ class EngineApiTests(unittest.TestCase):
                     committed = generated / name
                     self.assertTrue(committed.is_file(), committed)
                     self.assertEqual(result.files[name].read_bytes(), committed.read_bytes())
-            self.assertEqual(result.source_hash, "a65cfec995e53c099a522aa868f402fe7ba890de9318e9eb85d44c6b72e05ff4")
+            self.assertEqual(result.source_hash, "23dbbe53d7c80dc1558bb02edc188c6272eb1b5558e0d1b5b2a6db089b8ff3c7")
 
     def test_derived_domain_range_rejects_unregistered_endpoint(self):
         """派生公理的 domain/range 端点必须登记在 classes.types。"""
@@ -89,7 +89,8 @@ class EngineApiTests(unittest.TestCase):
         derived = schema.derive_axioms(data)
         kinds = {item.kind for item in derived}
         self.assertEqual(kinds, {"inverseOf", "subClassOf"})
-        self.assertEqual(len(derived), 9)
+        self.assertEqual(len(derived), 14)
+        self.assertGreaterEqual(len(derived), 1)
         self.assertFalse(any("settle" in item.subject or "settle" in item.object for item in derived))
 
     def _domain_schema(self):
@@ -222,7 +223,7 @@ class EngineApiTests(unittest.TestCase):
                     encoding="utf-8",
                 )
 
-            write("CAP-A", "Business Capability", "CAP", "- implements_to: VC-A\n")
+            write("EC-A", "Enterprise Capability", "EC", "- implements_to: VC-A\n")
             write("VC-A", "Value Chain", "VC", vc_relations)
             config = {"repo_root": root, "doc_root": docs,
                       "knowledge_root": docs / "knowledge", "workspace": str(root)}
@@ -232,10 +233,10 @@ class EngineApiTests(unittest.TestCase):
         bundle = self._meta_graph_bundle("")
         messages = "\n".join(str(item) for item in bundle.report.messages)
         self.assertEqual(bundle.report.status, ValidationStatus.FAIL, messages)
-        self.assertIn("relations.reverse: 缺少 VC-A.implemented_by -> CAP-A", messages)
+        self.assertIn("relations.reverse: 缺少 VC-A.implemented_by -> EC-A", messages)
 
     def test_declared_reverse_edge_passes(self):
-        bundle = self._meta_graph_bundle("- implemented_by: CAP-A\n")
+        bundle = self._meta_graph_bundle("- implemented_by: EC-A\n")
         messages = "\n".join(str(item) for item in bundle.report.messages)
         self.assertEqual(bundle.report.status, ValidationStatus.PASS, messages)
 

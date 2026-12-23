@@ -116,13 +116,13 @@ def use_current_model() -> None:
 
 
 def load_bsd_hierarchy_kinds() -> dict:
+    out = {}
     for item in _schema()["classes"]["types"]:
-        if item.get("hierarchy") == "BSD":
-            return {
-                f"BSD-L{level['level']}": f"BSD{level['level']}"
-                for level in item.get("levels", [])
-            }
-    return {}
+        if item.get("levels"):
+            base = item["hierarchy"]
+            for level in item["levels"]:
+                out[f"{base}-L{level['level']}"] = f"{base}{level['level']}"
+    return out
 
 
 def normalize_kind(h: str) -> str:

@@ -20,7 +20,7 @@ created: "2026-10-22"
 updated: "2026-10-22"
 author: "产品"
 reviewers: []
-parent: "FEATURE-ORDER-01"
+parent: "SRS-ORDER-01"
 mvp_phase: "MVP-1"
 ---
 """
@@ -196,7 +196,7 @@ class ValidatorTests(unittest.TestCase):
 
     def test_bad_identity_parent_and_phase_are_errors(self):
         for old, new in [('id: "PRD-ORDER-01-1"', 'id: "PRD-WRONG-1"'),
-                         ('parent: "FEATURE-ORDER-01"', 'parent: "ANALYSIS-ORDER-01"'),
+                         ('parent: "SRS-ORDER-01"', 'parent: "ANALYSIS-ORDER-01"'),
                          ('mvp_phase: "MVP-1"', 'mvp_phase: "MVP-2"')]:
             with self.subTest(new=new):
                 self.assert_code(1, self.command("--file", self.document(FRONTMATTER.replace(old, new) + BODY)))
@@ -210,7 +210,7 @@ class ValidatorTests(unittest.TestCase):
                 path = self.document(metadata + BODY, name=f"PRD-{idea}-12.md",
                                      directory=self.docs / f"REQUIREMENT-{idea}" / "MVP-12")
                 self.assert_code(0, self.command("--file", path))
-                path.write_text((metadata + BODY).replace(f"FEATURE-{idea}", "FEATURE-WRONG"), encoding="utf-8")
+                path.write_text((metadata + BODY).replace(f"SRS-{idea}", "SRS-WRONG"), encoding="utf-8")
                 self.assert_code(1, self.command("--file", path))
 
     def test_phase_suffix_must_still_be_a_positive_integer(self):
@@ -218,7 +218,7 @@ class ValidatorTests(unittest.TestCase):
             with self.subTest(phase=phase):
                 name = f"PRD-261022-审批提效-{phase}"
                 metadata = FRONTMATTER.replace("PRD-ORDER-01-1", name)
-                metadata = metadata.replace("FEATURE-ORDER-01", "FEATURE-261022-审批提效")
+                metadata = metadata.replace("SRS-ORDER-01", "SRS-261022-审批提效")
                 metadata = metadata.replace("MVP-1", "MVP-" + phase)
                 self.assert_code(1, self.command("--file", self.document(metadata + BODY, name=name + ".md")))
 

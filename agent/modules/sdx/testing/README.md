@@ -1,6 +1,6 @@
 # testing · 测试设计与验收（目标态）
 
-> **定位**：每系统/应用每 MVP 一份 `TDD-*.md`，以 PRD 为父，按需消费 ASD/FUNCTION/DSD 与基线；缺详设时限需求覆盖并列出盲区。六章：概述、用例、数据、环境、就绪与覆盖、自动化、附录。编排 Skill：`sdx-test`。
+> **定位**：每系统/应用每 MVP 一份 `TDS-*.md`，以 PRD 为父，按需消费 ASD/FSD/DSD 与基线；缺详设时限需求覆盖并列出盲区。六章：概述、用例、数据、环境、就绪与覆盖、自动化、附录。编排 Skill：`sdx-test`。
 
 ## 文件级目标目录树
 
@@ -8,7 +8,7 @@
 agent/modules/sdx/testing/
 ├── README.md          # 边界、产出、目录树与验收
 ├── manifest.yaml      # 身份/版本/公开导出（目标态）
-├── inputs/            # PRD/DSD/ASD/FUNCTION/基线输入
+├── inputs/            # PRD/DSD/ASD/FSD/基线输入
 ├── strategy/          # 测试策略与风险
 ├── methods/           # 独立于层级/类型的方法（functional/interfaces/rules/exceptions/performance/security/consistency/compatibility）
 ├── cases/             # TC（含动作与断言）、model/functional/interfaces/rules/exceptions/performance/security/consistency/compatibility
@@ -18,7 +18,7 @@ agent/modules/sdx/testing/
 ├── coverage/          # 设计覆盖/执行率/通过率、分母、排除与盲区
 ├── readiness/         # 设计就绪/执行就绪/退出/发布审批独立判定
 ├── automation/        # 自动化与外部执行结果（passed/failed/blocked/not-run/skipped/error）
-├── artifacts/tdd/     # TDD 模板与校验（可拆 test-assets）
+├── artifacts/tds/     # TDS 模板与校验（可拆 test-assets）
 ├── traceability/      # TC → AC/NAC/FR/US
 ├── profiles/          # 系统/应用层 Profile
 └── tests/             # 六章、编号、AC/NAC 追溯、盲区/分母、就绪分离

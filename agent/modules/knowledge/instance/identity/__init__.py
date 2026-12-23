@@ -23,7 +23,7 @@ MODEL_PATH = (
 )
 _SEGMENT_RE = re.compile(r"^[A-Z][A-Z0-9]*-[A-Za-z0-9_][A-Za-z0-9_-]*$")
 _BSD_SUFFIX = {"-L1": "BSD1", "-L2": "BSD2", "-L3": "BSD3"}
-_BSD_LAYER = {"company": "BSD1", "solution": "BSD2", "system": "BSD3"}
+_BSD_LAYER = {"enterprise": "BSD1", "business": "BSD2", "system": "BSD3"}
 
 
 class IdentityError(ValueError):
@@ -121,12 +121,19 @@ def entity_iri(id: str, namespace: Any | None = None) -> str:
 
 def perspective_and_layer(hierarchy: str) -> tuple[str, str]:
     for item in _schema()["classes"]["types"]:
-        if item["hierarchy"] == hierarchy and not item.get("abstract"):
-            return item["perspective"], item["layer"]
-        if item["hierarchy"] == "BSD" and hierarchy.startswith("BSD-L"):
-            level = int(hierarchy.rsplit("L", 1)[1])
-            match = next(level_item for level_item in item["levels"] if level_item["level"] == level)
-            return item["perspective"], match["layer"]
+        if item["hierarchy"] == hierarchy:
+            if not item.get("abstract"):
+                return item["perspective"], item["layer"]
+            if item.get("levels"):
+                return item["perspective"], item["levels"][0]["layer"]
+        if item.get("abstract") and hierarchy.startswith(item["hierarchy"] + "-L"):
+            suffix = hierarchy.rsplit("L", 1)[1]
+            if suffix.isdigit():
+                level = int(suffix)
+                match = next((level_item for level_item in item.get("levels", [])
+                              if level_item["level"] == level), None)
+                if match is not None:
+                    return item["perspective"], match["layer"]
     raise ValueError(f"非法 hierarchy: {hierarchy}")
 
 

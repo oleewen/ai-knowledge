@@ -46,8 +46,8 @@ class InstalledRulesLoaderTests(unittest.TestCase):
             self.assertEqual(module.SCHEMA_PATH.resolve(), (agent / "modules/knowledge/ontology/model/schemas/schema.json").resolve())
             self.assertEqual(module._schema()["version"], "2.0.0")
             self.assertIn("parent", module.load_inverse())
-            self.assertEqual(module.normalize_kind("BSD-L3"), "BSD3")
-            self.assertEqual(module.load_scope_to_bsd_kind()["system"], "BSD3")
+            self.assertEqual(module.normalize_kind("BSD-L2"), "BSD2")
+            self.assertEqual(module.load_scope_to_bsd_kind()["business"], "BSD2")
 
 
 if __name__ == "__main__":

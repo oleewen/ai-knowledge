@@ -37,16 +37,16 @@ MS 必须且只能归属一个 APP，API 必须且只能归属一个 MS；APP �
 
 | 首次定义层 | 实体 |
 | --- | --- |
-| 公司 | VC、BD、CAP、BSD-L1、BL、TPL |
-| 解决方案 | SLN、PL、PD、BP、BSP、BSD-L2、BS、MDG、TS |
-| 系统 | SYS、BSD-L3、BC、AGG、AB、PM、FT、FR、UC、BR、APP、MS、DS、ENT |
-| 应用 | API、TBL、MW、CMP |
+| 企业 enterprise | VC、BD、BSD-L1、EC、BO-L1、TPL、TC-L1 |
+| 业务 business | BU、BSD-L2、DC、BS、BP、BSP、ROLE、PD、MDG、BO-L2、TC-L2、TS |
+| 系统 system | BC、AGG、AB、PM、FT、FR、UC、BR、SYS、SC、APP、MS、DS、ENT、TC-L3 |
+| 应用 application | AC、API、TBL、TC-L4、MW、CMP |
 
-### 公司层
+### 企业层
 
 以 VC、BD、CAP、BL、TPL 明确企业价值链、业务域、业务线与技术平台准入；域架构说明 BD/BSD-L1 如何支撑 VC。产品视角只放企业产品标准；应用与数据视角无首次定义实体。各层目录见 [知识布局](../../../instance/contracts/storage.md)。
 
-### 解决方案层
+### 业务层
 
 一条业务线对应一个 SLN。方案层明确业务架构、主流程、业务子域、产品架构、数据主权与技术选型，围绕交付包形成跨系统共性。SYS、PM、DS、BSD-L3 等下层实体由系统侧单侧指向上层；本层不回写，也不在正文点名这些下层 ID。PD 的 `uses_to` SYS 消费声明独立维护；具体见 [关系模型](relations.md#例外与禁止)。
 

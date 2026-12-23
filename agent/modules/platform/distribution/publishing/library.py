@@ -10,7 +10,7 @@ from typing import Any, Mapping
 
 from . import PublishingError, publish_point
 
-LAYERS = ("application", "system", "solution", "company")
+LAYERS = ("application", "system", "business", "enterprise")
 MARKER = re.compile(r"^docs-publish: version ([0-9]{4}\.[0-9]{2}\.[0-9]{2})$")
 VERSION = re.compile(r"^[0-9]{4}\.[0-9]{2}\.[0-9]{2}$")
 

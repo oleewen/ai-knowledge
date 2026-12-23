@@ -1,0 +1,15 @@
+---
+type: Documentation
+title: overview
+---
+# overview
+
+[返回 · 业务知识库](../README.md)
+
+业务层五视角 overview 缓冲。**是** `kn-distill`（系统槽位上行）目标。
+
+- 模板：[NAME-overview.md](NAME-overview.md) → 拷为 `{NAME}-overview.md`
+- 技能：`kn-distill` / `kn-extract` / `kn-archive` / `kn-tag`
+- 归档后落入各视角 `chapters/`
+
+导航：本页 · 上一层 [../README.md](../README.md) · knowledge-layout

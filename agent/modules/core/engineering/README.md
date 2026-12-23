@@ -24,7 +24,7 @@
 | 正式发布标题与发布标签 | Distribution 的 `publishing` | 不定义正式发行标记、标签格式或制品发布流程 |
 | 通用工程原则与规范 | Engineering 的 `common/contracts/` | 可脱离 Agent 安装独立使用；不复制知识领域 KP，也不承载 SDX 阶段产物 |
 | Agent 包开发规范 | Development 的 `packaging`、`modules`、`skills` | 不维护包清单、模块布局、Skill 布局或开发脚手架规范 |
-| SDX 阶段产物与追溯 | SDX 的 `shared` 及各阶段包 | 不在通用工程规范中维护需求、方案、ASD/DSD/TDD 或决策台账 |
+| SDX 阶段产物与追溯 | SDX 的 `shared` 及各阶段包 | 不在通用工程规范中维护需求、方案、ASD/DSD/TDS 或决策台账 |
 
 当前工作树中的 [CONVENTIONS.md](contracts/CONVENTIONS.md)、[architecture.md](contracts/architecture.md)、[java-guidelines.md](contracts/coding/java-guidelines.md)、[maven-guidelines.md](contracts/coding/maven-guidelines.md)、[project-structure.md](contracts/coding/project-structure.md)、[design-guidelines.md](contracts/design/design-guidelines.md)、[testing-guidelines.md](contracts/testing/testing-guidelines.md) 与 [git.md](contracts/git.md) 是现行落地规则，仅作为迁移前参照；目标态由本组 5 个包接管其职责，混合的跨域导航与索引归 Agent 和模块总入口维护。
 

@@ -11,4 +11,4 @@ title: ADR 正文目录（系统层）
 
 目录与阅读顺序见本页。
 
-应用层 ADR：[application/adr/README.md](../../application/adr/README.md) · 解决方案：[solution/adr/README.md](../../solution/adr/README.md) · 公司层：[company/adr/README.md](../../company/adr/README.md)
+应用层 ADR：[application/adr/README.md](../../application/adr/README.md) · 业务：[business/adr/README.md](../../business/adr/README.md) · 企业层：[enterprise/adr/README.md](../../enterprise/adr/README.md)

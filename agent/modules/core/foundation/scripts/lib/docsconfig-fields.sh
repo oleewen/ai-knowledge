@@ -26,13 +26,13 @@ docsconfig_normalize_root_value() {
 
 docsconfig_knowledge_type_is_valid() {
   local v="${1:-}"
-  [[ "$v" == 'application' || "$v" == 'system' || "$v" == 'solution' || "$v" == 'company' || "$v" == 'meta' ]]
+  [[ "$v" == 'application' || "$v" == 'system' || "$v" == 'business' || "$v" == 'enterprise' || "$v" == 'meta' ]]
 }
 
 docsconfig_validate_knowledge_type() {
   local v="${1:-}"
   docsconfig_knowledge_type_is_valid "$v" && return 0
-  printf '[docsconfig] 非法 KNOWLEDGE_TYPE: %s（允许: application system solution company meta）\n' "$v" >&2
+  printf '[docsconfig] 非法 KNOWLEDGE_TYPE: %s（允许: application system business enterprise meta）\n' "$v" >&2
   return 1
 }
 

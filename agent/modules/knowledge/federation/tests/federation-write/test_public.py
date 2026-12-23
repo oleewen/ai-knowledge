@@ -63,7 +63,7 @@ class PublicTools(EntrypointFixture, unittest.TestCase):
         baseline = self.invoke(write, "fingerprint", self.manifest)
         self.assertEqual(baseline.returncode, 0, baseline.stderr)
         args = ("meta-upsert", self.source, self.base / "meta", "${WORK_SPACE}/meta",
-                "solution", "--baseline", baseline.stdout)
+                "business", "--baseline", baseline.stdout)
         preview = self.invoke(write, *args, "--dry-run")
         self.assertEqual(preview.returncode, 0, preview.stderr)
         backup = self.base / "backup"

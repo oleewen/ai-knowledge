@@ -1,5 +1,0 @@
-suites:
-  - id: sdx-function-spec
-    runner: unittest
-    path: .
-    tags: [full]

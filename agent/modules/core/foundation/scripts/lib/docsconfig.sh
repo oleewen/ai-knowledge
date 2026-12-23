@@ -19,7 +19,7 @@ _LIB_DOCSCONFIG_LOADED=1
 
 DEFAULT_GIT_REPO_URL='https://github.com/oleewen/ai-knowledge.git'
 DEFAULT_GIT_REF='HEAD'
-SUPPORTED_KNOWLEDGE_TYPES=(application system solution company meta)
+SUPPORTED_KNOWLEDGE_TYPES=(application system business enterprise meta)
 
 _docsconfig_info() {
   if declare -F info >/dev/null 2>&1; then

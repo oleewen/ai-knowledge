@@ -1,4 +1,4 @@
-"""sdx-design package: consume specs independently and block missing FUNCTION."""
+"""sdx-design package: consume fsds independently and block missing FSD."""
 from __future__ import annotations
 
 from hashlib import sha256
@@ -26,11 +26,11 @@ class DesignPackageTests(unittest.TestCase):
 
     def test_script_is_thin_orchestration(self):
         text = SCRIPT.read_text(encoding="utf-8")
-        self.assertIn("consume_specs", text)
+        self.assertIn("consume_fsds", text)
         self.assertIn("validate", text)
         self.assertNotIn("validate-dsd.sh", text)
-        self.assertNotIn("def consume_specs", text)
-        self.assertNotIn("sdx-function-spec", text)
+        self.assertNotIn("def consume_fsds", text)
+        self.assertNotIn("sdx-fsd", text)
 
     def test_missing_function_blocks_formal_design(self):
         with tempfile.TemporaryDirectory(prefix="sdx-design-") as tmp:
@@ -41,11 +41,11 @@ class DesignPackageTests(unittest.TestCase):
                 "### 3.1 需求规约摘要\n"
                 "| 应用 | 规约文件 | 规约描述 |\n"
                 "| --- | --- | --- |\n"
-                "| APP-API | FUNCTION-CASE-1-api.md | 账户能力 |\n",
+                "| APP-API | FSD-CASE-1-api.md | 账户能力 |\n",
                 encoding="utf-8",
             )
             dsd = root / "DSD-CASE-1.md"
-            original = "---\nid: DSD-CASE-1\nparent: FUNCTION-CASE-1-api\nversion: 1.0.0\nstatus: draft\n---\n"
+            original = "---\nid: DSD-CASE-1\nparent: FSD-CASE-1-api\nversion: 1.0.0\nstatus: draft\n---\n"
             dsd.write_text(original, encoding="utf-8")
             sys.path.insert(0, str(AGENT))
             from modules.sdx.architecture.handoff import allocation_digest, read_artifact
@@ -68,7 +68,7 @@ class DesignPackageTests(unittest.TestCase):
                 check=False, capture_output=True, text=True,
             )
             self.assertNotEqual(blocked.returncode, 0)
-            self.assertIn("FUNCTION", blocked.stderr)
+            self.assertIn("FSD", blocked.stderr)
             self.assertEqual(dsd.read_text(encoding="utf-8"), original)
 
     def test_routing_samples(self):
@@ -76,7 +76,7 @@ class DesignPackageTests(unittest.TestCase):
         expects = {item["expect"] for item in samples["samples"]}
         self.assertIn("sdx-design", expects)
         self.assertIn("sdx-architecture", expects)
-        self.assertIn("sdx-function-spec", expects)
+        self.assertIn("sdx-fsd", expects)
 
 
 if __name__ == "__main__":

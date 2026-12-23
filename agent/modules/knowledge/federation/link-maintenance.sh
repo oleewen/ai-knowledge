@@ -55,7 +55,7 @@ maintenance_load() {
       dir) dirs[index]="$value" ;;
       name) names[index]="$value" ;;
       type) types[index]="$value" ;;
-      doc_dir|app_name|sys_name|company_name|solution_name|app_label|sys_label|company_label|solution_label)
+      doc_dir|app_name|sys_name|enterprise_name|business_name|app_label|sys_label|enterprise_label|business_label)
         errors[index]+="旧字段 ${key}；" ;;
     esac
   done < "$file"

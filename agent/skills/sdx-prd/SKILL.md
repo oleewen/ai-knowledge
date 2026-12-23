@@ -3,20 +3,20 @@ name: sdx-prd
 description: >
   只展开当前 MVP 的用户故事、业务流程、异常和验收，交付 PRD。
   触发：/sdx-prd、单期需求、用户故事与验收。
-  分流：特性分配 → sdx-feature；架构分配 → sdx-architecture。
+  分流：特性分配 → sdx-srs；架构分配 → sdx-architecture。
   约束：参数向导；写前意图澄清；当前单元；烤干后 C/M/G/F（无 S）。
 ---
 
 # sdx-prd
 
-把当前 MVP 的 FEATURE 范围展开为 PRD。
+把当前 MVP 的 SRS 范围展开为 PRD。
 
 ## 边界
 
 | 负责 | 不负责 |
 | --- | --- |
 | 当前 MVP 的故事、流程、异常和验收 | 不改变上游功能分配 |
-| 新增业务限制交回 Feature | 写 ASD/FUNCTION |
+| 新增业务限制交回 Feature | 写 ASD/FSD |
 
 ## 最短路径
 

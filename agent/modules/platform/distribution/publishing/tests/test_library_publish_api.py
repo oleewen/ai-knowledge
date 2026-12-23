@@ -13,7 +13,7 @@ if str(_AGENT) not in sys.path:
 
 from modules.platform.distribution import publishing as p  # noqa: E402
 
-LAYERS = ("application", "system", "solution", "company")
+LAYERS = ("application", "system", "business", "enterprise")
 
 
 def _git(repo: Path, *args: str) -> str:
@@ -67,7 +67,7 @@ class LibraryPublishApiTests(unittest.TestCase):
         _git(self.root, "add", ".")
         _git(self.root, "commit", "-qm", "docs-publish: version 2026.12.19")
         first = _git(self.root, "rev-parse", "HEAD")
-        (self.root / "company" / "NOTE.md").write_text("same day change\n", encoding="utf-8")
+        (self.root / "enterprise" / "NOTE.md").write_text("same day change\n", encoding="utf-8")
         _git(self.root, "add", ".")
         _git(self.root, "commit", "-qm", "docs-publish: version 2026.12.19")
         second = _git(self.root, "rev-parse", "HEAD")

@@ -3,9 +3,9 @@ suites:
     runner: bash
     path: test_validate_asd.sh
     tags: [full]
-  - id: sdx-function-spec-validate
+  - id: sdx-fsd-validate
     runner: bash
-    path: test_validate_function.sh
+    path: test_validate_fsd.sh
     tags: [full]
   - id: sdx-architecture-python
     runner: unittest

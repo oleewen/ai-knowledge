@@ -25,7 +25,7 @@ title: system INDEX-GUIDE
 | 首次定义 | SYS / BSD-L3 / BC / AGG / AB / PM / FT / FR / UC / BR / APP / MS / DS / ENT |
 | 栈 | Markdown、YAML |
 | 范围 | 本指南只链接本层 `knowledge/**` |
-| 目录 | knowledge、requirements、analysis、features、application-slots、adr、TODO |
+| 目录 | knowledge、requirements、analysis、srs、application-slots、adr、TODO |
 
 ## 二、目录结构
 
@@ -34,7 +34,7 @@ title: system INDEX-GUIDE
 | 名称 | 职责 |
 | --- | --- |
 | 知识库 | 五视角实体与 overview 缓冲 |
-| 需求 | SDD 需求、分析与特性材料 |
+| 需求 | SDD 需求、分析与需求材料 |
 | 应用槽位 | 下级应用联邦入口 |
 | ADR | 系统层决策与上下文 |
 | 设计入口 | 本层契约与阅读顺序 |
@@ -53,7 +53,7 @@ knowledge/
 
 | 名称 | 职责 | 边界 |
 | --- | --- | --- |
-| 需求 | requirements / analysis / features | 不复制实体字段 |
+| 需求 | requirements / analysis / srs | 不复制实体字段 |
 | 应用槽位 | 下级应用联邦入口 | 不把槽位当实体 |
 | ADR | 系统决策记录 | 不写实现细节 |
 | TODO | 未闭合事项 | 变更溯源用 Git |
@@ -126,7 +126,7 @@ knowledge/
 | --- | --- | --- |
 | 需求 | 系统需求与验收材料 | [未索引] 仅在阶段目录维护 |
 | 分析 | 目标、范围、影响与风险 | [未索引] 仅在阶段目录维护 |
-| 特性 | 功能特性拆分 | [未索引] 仅在阶段目录维护 |
+| 需求 | 功能需求拆分 | [未索引] 仅在阶段目录维护 |
 
 ## 五、应用槽位
 

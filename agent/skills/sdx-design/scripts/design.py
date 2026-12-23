@@ -29,7 +29,7 @@ def main(argv: list[str] | None = None) -> int:
         if not args.baseline:
             print("正式详设须提供规约基线", file=sys.stderr)
             return 1
-        result = design.consume_specs(args.file, args.baseline)
+        result = design.consume_fsds(args.file, args.baseline)
         print(json.dumps(result, ensure_ascii=False, sort_keys=True))
         return 0
     except Exception as exc:

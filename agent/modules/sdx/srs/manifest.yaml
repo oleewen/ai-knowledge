@@ -1,0 +1,14 @@
+schema_version: 1
+kind: module
+name: sdx/srs
+version: "2026.12.19.1"
+contract_version: "1.0"
+dependencies:
+  core/foundation/scripts/lib: ">=2026.12.19.1,<2027.01.01.1"
+exports:
+  api: __init__.py
+  validate: src/sdx-srs/validate-srs.sh
+  srs-template: templates/srs-template.md
+distribution:
+  include: [manifest.yaml, __init__.py, src/, templates/]
+  dev: [tests]

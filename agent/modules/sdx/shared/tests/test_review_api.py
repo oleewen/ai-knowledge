@@ -25,14 +25,14 @@ class ReviewApiTests(unittest.TestCase):
                 for path in root.rglob("*") if path.is_file()
             }
             report = review_delivery(
-                artifacts={"ANALYSIS": analysis, "FEATURE": root / "FEATURE-CASE.md"},
-                handoff_target="FEATURE",
-                required=["ANALYSIS", "FEATURE"],
+                artifacts={"ANALYSIS": analysis, "SRS": root / "SRS-CASE.md"},
+                handoff_target="SRS",
+                required=["ANALYSIS", "SRS"],
             )
             self.assertFalse(report["writes"])
             for key in ("scope", "conclusions", "evidence", "impact", "gaps", "suggestions"):
                 self.assertIn(key, report)
-            self.assertIn("FEATURE", report["gaps"])
+            self.assertIn("SRS", report["gaps"])
             after = {
                 path.relative_to(root).as_posix(): path.read_bytes()
                 for path in root.rglob("*") if path.is_file()
@@ -48,7 +48,7 @@ class ReviewApiTests(unittest.TestCase):
             analysis.write_bytes(original)
             missing = review_delivery(
                 artifacts={"ANALYSIS": analysis},
-                handoff_target="FEATURE",
+                handoff_target="SRS",
                 required=["ANALYSIS"],
             )
             self.assertFalse(missing["writes"])
@@ -57,7 +57,7 @@ class ReviewApiTests(unittest.TestCase):
             digest = sha256(original).hexdigest()
             matching = review_delivery(
                 artifacts={"ANALYSIS": analysis},
-                handoff_target="FEATURE",
+                handoff_target="SRS",
                 required=["ANALYSIS"],
                 baseline={"ANALYSIS": digest},
             )
@@ -66,7 +66,7 @@ class ReviewApiTests(unittest.TestCase):
             analysis.write_bytes(b"# Analysis changed\n")
             drifted = review_delivery(
                 artifacts={"ANALYSIS": analysis},
-                handoff_target="FEATURE",
+                handoff_target="SRS",
                 required=["ANALYSIS"],
                 baseline={"ANALYSIS": digest},
             )

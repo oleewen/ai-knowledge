@@ -9,7 +9,7 @@ title: 集成架构
 
 本系统的外部对接。
 
-> **集成架构 SSOT**：方案级外部依赖见解决方案层 application · application-overview。
+> **集成架构 SSOT**：方案级外部依赖见业务层 application · application-overview。
 
 ## 集成清单
 

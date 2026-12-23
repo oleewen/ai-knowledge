@@ -71,7 +71,7 @@ def _domain_document() -> dict:
 
 
 def _write_entity(docs: Path, entity_id: str, type_id: str, relations: str = "") -> None:
-    path = docs / "knowledge" / "business" / f"{entity_id}.md"
+    path = docs / "knowledge" / "business" / "VC" / entity_id / f"{entity_id}.md"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(
         "---\nontology:\n  version: 1\n"
@@ -95,7 +95,7 @@ def _workspace(tmp: str, bill_relations: str, settlement_relations: str, settlem
     (base / "agents").mkdir()
     (base / "agents" / "configs").write_text(f"WORK_SPACE={base}\n", encoding="utf-8")
     (base / "repo" / ".docsconfig").write_text(
-        f"AGENT_ROOT={base}\nAGENT_DIR=agents\nREPO_DIR=repo\nDOC_DIR=docs\nKNOWLEDGE_TYPE=company\n",
+        f"AGENT_ROOT={base}\nAGENT_DIR=agents\nREPO_DIR=repo\nDOC_DIR=docs\nKNOWLEDGE_TYPE=enterprise\n",
         encoding="utf-8")
     _write_entity(docs, "VC-CB", "ChargeBill", bill_relations)
     _write_entity(docs, "VC-ST", settlement_type, settlement_relations)
@@ -138,7 +138,7 @@ def _run_paths(docs: Path, bash5: str | None = None) -> dict[str, dict]:
     unified_code = (
         "import json, sys; sys.path.insert(0, %r);"
         "from knowledge_validation import core;"
-        "print(json.dumps(core.validate(%r, %r, 'company'), ensure_ascii=False))"
+        "print(json.dumps(core.validate(%r, %r, 'enterprise'), ensure_ascii=False))"
     ) % (str(TOOLS), str(docs), str(docs))
     unified = subprocess.run([sys.executable, "-B", "-c", unified_code],
                              capture_output=True, text=True, env=env)

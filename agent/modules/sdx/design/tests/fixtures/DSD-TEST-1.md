@@ -7,7 +7,7 @@ created: "2026-10-22"
 updated: "2026-10-22"
 author: "architect"
 reviewers: []
-parent: "FUNCTION-TEST-1-sample-app-sample-ms"
+parent: "FSD-TEST-1-sample-app-sample-ms"
 mvp_phase: "MVP-1"
 ---
 

@@ -72,8 +72,8 @@ source "$(_sdx_lib "$_AGENT_HOME" "bash.sh")"
 source "$(_sdx_lib "$_AGENT_HOME" "docsconfig.sh")"
 docsconfig_bootstrap_validate
 
-if [[ "${KNOWLEDGE_TYPE:-}" != "solution" && "${KNOWLEDGE_TYPE:-}" != "sln" ]]; then
-  echo "[ERROR] /sdx-solution 仅允许 KNOWLEDGE_TYPE=solution（别名 sln）；当前=${KNOWLEDGE_TYPE:-unset}"
+if [[ "${KNOWLEDGE_TYPE:-}" != "business" ]]; then
+  echo "[ERROR] /sdx-solution 仅允许 KNOWLEDGE_TYPE=business；当前=${KNOWLEDGE_TYPE:-unset}"
   exit 1
 fi
 

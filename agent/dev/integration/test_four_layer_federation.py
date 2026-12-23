@@ -1,0 +1,317 @@
+"""四层知识库公开验收：模型、样例、五视角与非法输入。"""
+from __future__ import annotations
+import hashlib, json, os, subprocess, sys, tempfile, unittest
+from pathlib import Path
+ROOT = Path(__file__).resolve().parents[3]
+AGENT = ROOT / "agent"
+SCHEMA = AGENT / "modules/knowledge/ontology/model/schemas/schema.json"
+UNIFIED_CLI = AGENT / "modules/knowledge/instance/cli/scripts/validate-knowledge.sh"
+ONTOLOGY_CLI = AGENT / "modules/knowledge/ontology/cli/scripts/validate.py"
+ENGINE_MODULE = "modules.knowledge.ontology.engine.cli.main"
+if str(AGENT) not in sys.path:
+    sys.path.insert(0, str(AGENT))
+from modules.knowledge.instance.document import markdown as document  # noqa: E402
+OLD_TYPES = {"CAP", "BL", "PL", "SLN"}
+EXPECTED_TYPES = {"VC","BD","BSD","EC","BO","BU","DC","BS","BP","BSP","ROLE","PD","MDG","BC","AGG","AB","PM","FT","FR","UC","BR","SYS","SC","APP","MS","DS","ENT","AC","API","TBL","TC","TPL","TS","MW","CMP"}
+LAYERS = ("enterprise", "business", "system", "application")
+PERSPECTIVES = {"business", "product", "application", "data", "technical"}
+SAMPLES = (
+ ("VC","VC-ORDER","business","enterprise",None),
+ ("BD","BD-ORDER","business","enterprise",None),
+ ("BSD","BSD-ORDER-L1","business","enterprise","BD-ORDER"),
+ ("EC","EC-SETTLE","business","enterprise","BD-ORDER"),
+ ("BO","BO-ORDER-L1","business","enterprise","BD-ORDER"),
+ ("TPL","TPL-K8S","technical","enterprise",None),
+ ("TC","TC-MQ-L1","technical","enterprise",None),
+ ("BU","BU-RETAIL","business","business",None),
+ ("BSD","BSD-ORDER-L2","business","business","BSD-ORDER-L1"),
+ ("DC","DC-ETA","business","business",None),
+ ("BS","BS-VIEW-ETA","business","business",None),
+ ("BP","BP-ORDER","business","business","BU-RETAIL"),
+ ("BSP","BSP-SHIP","business","business",None),
+ ("ROLE","ROLE-BUYER","business","business",None),
+ ("PD","PD-ORDER","product","business","BU-RETAIL"),
+ ("MDG","MDG-ORDER","data","business",None),
+ ("BO","BO-ORDER-L2","business","business",None),
+ ("TC","TC-MQ-L2","technical","business",None),
+ ("TS","TS-KAFKA","technical","business",None),
+ ("BC","BC-SHIPPING","business","system","BSD-ORDER-L1/BSD-ORDER-L2"),
+ ("AGG","AGG-PARCEL","business","system","BC-SHIPPING/AGG-PARCEL/AGG-PARCEL"),
+ ("AB","AB-SCHEDULE","business","system","BC-SHIPPING/AGG-PARCEL/AB-SCHEDULE/AB-SCHEDULE"),
+ ("PM","PM-ORDER","product","system","PD-ORDER"),
+ ("FT","FT-ETA","product","system",None),
+ ("FR","FR-ETA","product","system",None),
+ ("UC","UC-ETA","product","system",None),
+ ("BR","BR-NOTIFY","product","system",None),
+ ("SYS","SYS-FF","application","system",None),
+ ("SC","SC-ETA","application","system",None),
+ ("APP","APP-FF","application","system","SYS-FF"),
+ ("MS","APP-FF/MS-PARCEL","application","system","SYS-FF/APP-FF"),
+ ("DS","DS-ORDER","data","system","MDG-ORDER"),
+ ("ENT","ENT-PARCEL","data","system","MDG-ORDER/DS-ORDER"),
+ ("TC","TC-MQ-L3","technical","system",None),
+ ("AC","AC-ETA","application","application","APP-FF/MS-PARCEL"),
+ ("API","APP-FF/MS-PARCEL/API-ETA","application","application","APP-FF/MS-PARCEL"),
+ ("TBL","TBL-PARCEL","data","application","ENT-PARCEL"),
+ ("TC","TC-MQ-L4","technical","application",None),
+ ("MW","MW-KAFKA","technical","application",None),
+ ("CMP","CMP-CONSUMER","technical","application","MW-KAFKA"),
+)
+_ENTITY = """---
+ontology:
+  version: 1
+  id: "{eid}"
+  type: "{typ}"
+  title: "{eid}"
+  description: "已核实。"
+  tags: ["{pers}", "{base}"]
+  timestamp: "2026-12-10T00:00:00+08:00"
+  hierarchy: "{hier}"
+---
+<!-- markdownlint-disable-next-line MD025 -->
+# {eid}
+
+## 关系
+
+{rels}
+## 跨视角
+
+## 详细说明
+
+已核实正文。
+"""
+def _hierarchy(hier, eid):
+    if hier not in document.HIERARCHY_LEVELS: return hier
+    for level, layer in document.HIERARCHY_LEVELS[hier].items():
+        if eid.endswith(f"-L{level}"): return f"{hier}-L{level}"
+    return f"{hier}-L{min(document.HIERARCHY_LEVELS[hier])}"
+def _domain_schema():
+    raw = SCHEMA.read_bytes(); meta = json.loads(raw)
+    return {"version":"2.0.0","ontology_id":"ai-knowledge/domain/four-layer-fixture","namespace":"urn:ai-knowledge:domain:four-layer-fixture:","extends":{"id":meta["ontology_id"],"version":meta["version"],"sha256":hashlib.sha256(raw).hexdigest()},"classes":{},"properties":{"meta":{},"data":{},"relations":{}},"relations":{},"constraints":{},"cardinality":{},"profiles":{},"behaviors":{},"axioms":{},"build":{}}
+class FourLayerFixture:
+    def __init__(self, tmp, *, samples=SAMPLES, domain=True):
+        self.base = Path(tmp).resolve(); agent = self.base / "agent"; agent.mkdir(parents=True)
+        (agent/"configs").write_text(f"WORK_SPACE={self.base}\n", encoding="utf-8")
+        self.roots = {}; self.paths = {}
+        for layer in LAYERS:
+            root = self.base/layer; docs = root/"docs"; (docs/"knowledge").mkdir(parents=True)
+            (root/".docsconfig").write_text(f"AGENT_ROOT={self.base}\nAGENT_DIR=agent\nREPO_DIR={layer}\nDOC_DIR=docs\nKNOWLEDGE_TYPE={layer}\n", encoding="utf-8")
+            if domain:
+                (docs/"ontology").mkdir(); (docs/"ontology"/"schema.json").write_text(json.dumps(_domain_schema(), ensure_ascii=False), encoding="utf-8")
+            self.roots[layer] = root
+        self.place(samples)
+    def relpath(self, typ, eid, pers, layer, parent): return document.entity_relpath(pers,eid.rsplit("/",1)[-1],path_parent=parent,bundle=layer)
+    def place(self, samples, *, rels=None):
+        rels = dict(rels or {})
+        for typ,eid,pers,layer,parent in samples:
+            hier = _hierarchy(typ,eid); rel = self.relpath(typ,eid,pers,layer,parent)
+            path = self.roots[layer]/"docs"/rel; path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(_ENTITY.format(eid=eid, typ=document.hierarchy_to_type(hier), pers=pers, base=typ, hier=hier, rels=rels.get(eid,"")), encoding="utf-8")
+            self.paths[eid] = path
+        return self.paths
+    def run(self, cmd, *, cwd=None):
+        return subprocess.run(cmd, cwd=cwd or ROOT, capture_output=True, text=True, env={**os.environ,"PYTHONPATH":str(AGENT),"PYTHONDONTWRITEBYTECODE":"1"})
+    def three_paths(self, layer):
+        docs = self.roots[layer]/"docs"
+        return {"unified":self.run([_bash5(),str(UNIFIED_CLI),"--json","--repo",str(self.roots[layer])]),
+                "ontology":self.run([sys.executable,str(ONTOLOGY_CLI),"--json","--docs-dir",str(docs)]),
+                "engine":self.run([sys.executable,"-m",ENGINE_MODULE,"validate","--json","--docs-dir",str(docs)])}
+def _bash5():
+    for candidate in ("/opt/homebrew/bin/bash","/usr/local/bin/bash"):
+        if Path(candidate).is_file():
+            probe = subprocess.run([candidate,"-c","(( BASH_VERSINFO[0] >= 5 ))"],capture_output=True)
+            if probe.returncode == 0: return candidate
+    raise unittest.SkipTest("需要 Bash 5+")
+def _json(result):
+    try: return json.loads(result.stdout)
+    except json.JSONDecodeError as exc: raise AssertionError(f"路径未输出 JSON：rc={result.returncode} stderr={result.stderr[-400:]}") from exc
+def _relations(payload):
+    return [x for x in payload.get("checks",[]) if str(x.get("rule","")).startswith("relations.") and x.get("status")=="FAIL"]
+def _messages(payload):
+    return [str(x) for x in payload.get("messages",[]) if "不允许" in str(x) or "缺少" in str(x)]
+
+
+class FourLayerFederationModelTests(unittest.TestCase):
+    def test_schema_registers_only_the_35_new_entity_types(self):
+        schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
+        types = schema["classes"]["types"]
+        hierarchies = {item["hierarchy"] for item in types}
+        self.assertEqual(EXPECTED_TYPES, hierarchies)
+        self.assertFalse(OLD_TYPES & hierarchies)
+        self.assertEqual(35, len(hierarchies))
+        self.assertEqual({"enterprise", "business", "system", "application"},
+                         set(schema["classes"]["layers"]))
+        self.assertEqual(PERSPECTIVES, {item["perspective"] for item in types})
+
+
+class FourLayerFixtureTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(prefix="four-layer-")
+        self.addCleanup(self.temp.cleanup)
+        self.fixture = FourLayerFixture(self.temp.name)
+
+    def test_all_35_types_land_in_four_layers_and_five_perspectives(self):
+        by_type = {}
+        for typ, eid, pers, layer, parent in SAMPLES:
+            by_type.setdefault(typ, []).append((eid, pers, layer, parent))
+        self.assertEqual(EXPECTED_TYPES, set(by_type))
+        for typ, rows in by_type.items():
+            for eid, pers, layer, parent in rows:
+                with self.subTest(type=typ, entity=eid):
+                    rel = self.fixture.relpath(typ, eid, pers, layer, parent)
+                    self.assertTrue(rel.startswith(f"knowledge/{pers}/"), rel)
+                    path = self.fixture.paths[eid]
+                    self.assertTrue(path.is_file(), path)
+                    self.assertEqual(path.relative_to(self.fixture.roots[layer] / "docs").as_posix(), rel)
+        for layer in LAYERS:
+            docs = self.fixture.roots[layer] / "docs"
+            self.assertTrue(any((docs / "knowledge" / p).glob("*.md") for p in PERSPECTIVES))
+
+    def test_stable_ids_and_embedded_identifiers_are_readable(self):
+        for typ, eid, pers, layer, parent in SAMPLES:
+            with self.subTest(entity=eid):
+                text = self.fixture.paths[eid].read_text(encoding="utf-8")
+                self.assertIn(f'id: "{eid}"', text)
+                self.assertIn(f'  hierarchy: "{_hierarchy(typ, eid)}"', text)
+                self.assertEqual(self.fixture.paths[eid].stem, eid.rsplit("/", 1)[-1])
+        for path in self.fixture.roots["enterprise"].rglob("*.md"):
+            self.assertNotIn("CAP-", path.read_text(encoding="utf-8"))
+
+    def test_three_public_validators_accept_the_four_layer_samples(self):
+        for layer in LAYERS:
+            with self.subTest(layer=layer):
+                results = self.fixture.three_paths(layer)
+                for name, result in results.items():
+                    payload = _json(result)
+                    with self.subTest(path=name):
+                        self.assertFalse(_relations(payload), _relations(payload))
+                        self.assertNotIn("FAIL", payload.get("status", ""))
+                        if name == "unified":
+                            self.assertIn(payload["context"]["layer"], LAYERS)
+                            self.assertEqual(payload["context"]["layer"], layer)
+                        else:
+                            self.assertEqual(payload["status"], "PASS")
+
+
+
+class FourLayerConflictTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(prefix="four-layer-conflict-")
+        self.addCleanup(self.temp.cleanup)
+        self.fixture = FourLayerFixture(self.temp.name)
+
+    def _unified(self, layer):
+        result = self.fixture.run([_bash5(), str(UNIFIED_CLI), "--json", "--repo", str(self.fixture.roots[layer])])
+        return result, _json(result)
+
+    def test_duplicate_main_definition_is_reported(self):
+        path = self.fixture.paths["VC-ORDER"]
+        twin = path.with_name("VC-DUPLICATE.md")
+        twin.write_text(path.read_text(encoding="utf-8").replace("VC-ORDER", "VC-ORDER"), encoding="utf-8")
+        _result, payload = self._unified("enterprise")
+        self.assertTrue(any(x["status"] == "FAIL" and x["domain"] == "identity"
+                            for x in payload["checks"]), payload["checks"])
+
+    def test_bsp_cycle_is_reported(self):
+        cycle = (
+            ("BSP", "BSP-SHIP", "business", "business", None),
+            ("BSP", "BSP-SHIP-2", "business", "business", None),
+        )
+        self.fixture.place(cycle, rels={
+            "BSP-SHIP": "- parent: BSP-SHIP-2\n",
+            "BSP-SHIP-2": "- parent: BSP-SHIP\n",
+        })
+        _result, payload = self._unified("business")
+        self.assertTrue(any(x["status"] == "FAIL" and x["domain"] in ("relations", "identity")
+                            for x in payload["checks"]), payload["checks"])
+
+    def test_dangling_rule_reference_is_reported(self):
+        self.fixture.place([row for row in SAMPLES if row[1] == "BR-NOTIFY"],
+                           rels={"BR-NOTIFY": "- implements_to: BR-GONE\n"})
+        _result, payload = self._unified("system")
+        self.assertTrue(any(x["status"] == "FAIL" and x["domain"] == "relations"
+                            for x in payload["checks"]), payload["checks"])
+
+    def test_old_business_service_identifier_is_rejected(self):
+        path = self.fixture.paths["VC-ORDER"]
+        path.write_text(path.read_text(encoding="utf-8")
+                        .replace('  hierarchy: "VC"', '  hierarchy: "CAP"')
+                        .replace('  type: "Value Chain"', '  type: "Business Capability"'), encoding="utf-8")
+        result, payload = self._unified("enterprise")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertTrue(any(x["status"] == "FAIL" and x["domain"] == "structure"
+                            for x in payload["checks"]), payload["checks"])
+        for name in ("ontology", "engine"):
+            other, report = (lambda r: (r, _json(r)))(self.fixture.three_paths("enterprise")[name])
+            self.assertNotEqual(other.returncode, 0, name)
+            self.assertIn("FAIL", report["status"], name)
+
+
+class FourLayerAcceptanceA2Tests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(prefix="four-layer-a2-")
+        self.addCleanup(self.temp.cleanup)
+        self.fixture = FourLayerFixture(self.temp.name)
+
+    def _verdicts(self, layer):
+        results = self.fixture.three_paths(layer)
+        return results, {name: _json(result) for name, result in results.items()}
+
+    def test_schema_declares_allowed_many_to_many_and_distinct_ownership(self):
+        schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
+        allowed = set(schema["relations"]["allowed_edges"]["implements_to"])
+        # 多对多实现与单主归属分别登记，不统一限制单宿主。
+        self.assertIn("SC→DC", allowed)
+        self.assertIn("AC→SC", allowed)
+        self.assertIn("DC→SC", set(schema["relations"]["allowed_edges"]["uses_to"]))
+        one_to_one = {(x["source"], x["verb"], x["target"]) for x in schema["cardinality"]["one_to_one"]}
+        many_to_one = {(x["source"], x["verb"], x["target"]) for x in schema["cardinality"]["many_to_one"]}
+        self.assertIn(("AC", "implements_to", "SC"), one_to_one)
+        self.assertIn(("DC", "implements_to", "SC"), many_to_one)
+        self.assertIn(("SC", "implements_to", "DC"), many_to_one)
+        self.assertIn(("FT", "implements_to", "SC"), many_to_one)
+        forbidden = {(x["source"], x["verb"], x["target"]) for x in schema["relations"]["forbidden_edges"]}
+        self.assertIn(("MDG", "implemented_by", "DS"), forbidden)
+
+    def test_shared_br_and_display_ac_do_not_require_an_ab(self):
+        schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
+        fields = schema["profiles"]["entity"]["hierarchy_fields"]
+        self.assertEqual(fields["BR"]["required"], [])
+        self.assertIn("supports_to→AC", fields["AB"]["optional"])
+        # 展示类 AC 不要求 AB；行为型 AC 才由 AB 支撑。
+        self.assertNotIn("implemented_by→AB", fields["AC"]["optional"])
+        self.assertNotIn("implemented_by→AB", fields["AC"]["required"])
+        self.assertIn("supports_to→AC", fields["AB"]["optional"])
+        self.assertIn("BR→FR", schema["relations"]["allowed_edges"]["parent"])
+
+    def test_ac_multiple_primary_owners_and_api_multiple_ac_are_rejected(self):
+        schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
+        one_to_one = {(x["source"], x["verb"], x["target"]) for x in schema["cardinality"]["one_to_one"]}
+        self.assertIn(("AC", "implements_to", "SC"), one_to_one)
+        self.assertIn(("API", "implements_to", "AC"), one_to_one)
+        # 把 AC 指向两个主要 SC，统一校验的 cardinality 应当报告冲突。
+        self.fixture.place([row for row in SAMPLES if row[1] == "AC-ETA"],
+                           rels={"AC-ETA": "- implements_to: SC-ETA\n- implements_to: SC-EXTRA\n"})
+        _results, reports = self._verdicts("application")
+        bad = [x for x in reports["unified"]["checks"] if x["status"] == "FAIL"
+               and x["rule"] == "relations.cardinality"]
+        self.assertTrue(bad, reports["unified"]["checks"])
+
+    def test_behavior_ac_without_ab_and_cross_layer_tc_are_reported(self):
+        schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
+        self.assertIn("AB→AC", schema["relations"]["allowed_edges"]["supports_to"])
+        self.assertEqual({"enterprise", "business", "system", "application"},
+                         {x["layer"] for x in schema["classes"]["types"]
+                          if x["hierarchy"] == "TC" for x in x["levels"]})
+        # TC 在系统层首次定义 L3；把应用层 TC-L4 写成 L1 首次定义会与层级声明冲突。
+        path = self.fixture.paths["TC-MQ-L4"]
+        path.write_text(path.read_text(encoding="utf-8").replace('hierarchy: "TC-L4"', 'hierarchy: "TC-L1"'), encoding="utf-8")
+        results, reports = self._verdicts("application")
+        self.assertTrue(any(x["status"] == "FAIL" and x["domain"] == "structure"
+                            for x in reports["unified"]["checks"]), reports["unified"]["checks"])
+        for name in ("ontology", "engine"):
+            self.assertNotEqual(results[name].returncode, 0, name)
+
+
+if __name__ == "__main__":
+    unittest.main()

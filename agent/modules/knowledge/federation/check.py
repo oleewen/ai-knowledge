@@ -10,8 +10,8 @@ from modules.knowledge.federation.links import resolve_link_path
 
 
 CHILD_LAYER = {
-    "company": "solution",
-    "solution": "system",
+    "enterprise": "business",
+    "business": "system",
     "system": "application",
 }
 
@@ -23,7 +23,7 @@ def _layer(doc: Path) -> str:
             for line in config.read_text(encoding="utf-8").splitlines():
                 if line.startswith("KNOWLEDGE_TYPE="):
                     value = line.split("=", 1)[1].strip()
-                    return "company" if value == "meta" else value
+                    return "enterprise" if value == "meta" else value
     for name in CHILD_LAYER.values():
         if (doc / f"{name}-slots").exists():
             return {value: key for key, value in CHILD_LAYER.items()}[name]

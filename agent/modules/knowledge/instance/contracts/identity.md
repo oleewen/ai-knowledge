@@ -3,7 +3,7 @@
 > **定位**：知识实体 ID 的**字面语法**与 IDEA-ID 格式（必遵）。  
 > **不分管**：缩写/短义 → [modules/knowledge/ontology/model/contracts/glossary.md](../../ontology/model/contracts/glossary.md)；关系字段 → [modules/knowledge/ontology/model/contracts/relations.md](../../ontology/model/contracts/relations.md)；首次定义层 → [modules/knowledge/ontology/model/contracts/governance.md](../../ontology/model/contracts/governance.md)；引用边界 → [modules/knowledge/federation/contracts/federation.md](../../federation/contracts/federation.md)；目录树 / overview / 槽位 / 阶段路径 → [modules/knowledge/instance/contracts/storage.md](storage.md)；文件分型与 concept `type` → [modules/knowledge/instance/contracts/okf.md](okf.md)。
 
-**适用范围**：`application/`、`system/`、`solution/`、`company/` 及联邦槽位 `system/application-slots/application-{NAME}/`、`solution/system-slots/system-{NAME}/`、`company/solution-slots/solution-{NAME}/` 下的 `knowledge/` 实体。
+**适用范围**：`application/`、`system/`、`business/`、`enterprise/` 及联邦槽位 `system/application-slots/application-{NAME}/`、`business/system-slots/system-{NAME}/`、`enterprise/business-slots/business-{NAME}/` 下的 `knowledge/` 实体。
 
 ---
 
@@ -52,9 +52,9 @@
 
 需求链统一标识：格式 `*-{YYMMDD}-{主题slug}` 中的 `{YYMMDD}-{主题slug}` 段。
 
-各阶段类型前缀示例：`SOLUTION` / `ANALYSIS` / `REQUIREMENT`（目录）/ `PRD` / `ASD` / `FUNCTION` / `DSD` / `TDD` 等。阶段目录落点见 [modules/knowledge/instance/contracts/storage.md](storage.md)。
+各阶段类型前缀示例：`SOLUTION` / `ANALYSIS` / `REQUIREMENT`（目录）/ `SRS` / `PRD` / `ASD` / `FSD` / `DSD` / `TDS` 等。阶段目录落点见 [modules/knowledge/instance/contracts/storage.md](storage.md)。
 
-功能规约文件名 `FUNCTION-{IDEA-ID}-{N}-<归属标签>.md`，落点 `{DOC_DIR}/requirements/REQUIREMENT-{IDEA-ID}/MVP-{N}/specs/`；归属标签由 `{APP}` 与 `{MS}` 的 slug 组成，可含连字符，须在文档内标注来源实体 ID。反解以最右纯数字段 `N` 为锚：其前为 `IDEA-ID`（可含连字符与数字），其后按当前可读 APP/MS 实体动态派生标签解析；标签冲突、上下文缺失或来源未核实时停止；`MS` 与 `APP` 同名时省略 `{MS}`，`MS` 以 `APP` 为前缀时只写去掉该前缀的增量后缀。
+功能规约文件名 `FSD-{IDEA-ID}-{N}-<归属标签>.md`，落点 `{DOC_DIR}/requirements/REQUIREMENT-{IDEA-ID}/MVP-{N}/fsds/`；归属标签由 `{APP}` 与 `{MS}` 的 slug 组成，可含连字符，须在文档内标注来源实体 ID。反解以最右纯数字段 `N` 为锚：其前为 `IDEA-ID`（可含连字符与数字），其后按当前可读 APP/MS 实体动态派生标签解析；标签冲突、上下文缺失或来源未核实时停止；`MS` 与 `APP` 同名时省略 `{MS}`，`MS` 以 `APP` 为前缀时只写去掉该前缀的增量后缀。
 
 ---
 

@@ -14,11 +14,11 @@ knowledge（实体 SSOT；本层首次：API / TBL / MW / CMP）
     │ 上行：kb-link 挂载 → system 槽位 → kn-distill → system overview
     │       （distill 不写本库 overview）
     │
-analysis ──→ features ──→ requirements
-    └──────────────┴──────────────┴──→ 规约：{DOC_DIR}/requirements/REQUIREMENT-{IDEA-ID}/MVP-{N}/specs/
+analysis ──→ srs ──→ requirements
+    └──────────────┴──────────────┴──→ 规约：{DOC_DIR}/requirements/REQUIREMENT-{IDEA-ID}/MVP-{N}/fsds/
 ```
 
-**落地顺序**：补 knowledge ID → 写 analysis / features → 建 requirements（`IDEA-ID` 对齐）。
+**落地顺序**：补 knowledge ID → 写 analysis / srs → 建 requirements（`IDEA-ID` 对齐）。
 
 ## 阶段目录
 
@@ -26,6 +26,6 @@ analysis ──→ features ──→ requirements
 |------|------|----------|
 | 知识基线 | [knowledge](knowledge/README.md) | 五视角实体；治理 [agent/semantics](../agent/modules/knowledge/README.md) |
 | 分析 | [analysis](analysis/README.md) | `ANALYSIS-{IDEA-ID}.md` |
-| 特性 | [features](features/README.md) | `FEATURE-{IDEA-ID}.md` |
+| 需求 | [srs](srs/README.md) | `SRS-{IDEA-ID}.md` |
 | 交付 | [requirements](requirements/README.md) | `REQUIREMENT-{IDEA-ID}/MVP-*` |
 

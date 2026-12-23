@@ -11,7 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 AGENT = Path(__file__).resolve().parents[3]
 SCRIPT = ROOT / "scripts" / "publish.py"
-LAYERS = ("application", "system", "solution", "company")
+LAYERS = ("application", "system", "business", "enterprise")
 
 
 def _git(repo: Path, *args: str) -> str:
@@ -64,7 +64,7 @@ class KbPublishPackageTests(unittest.TestCase):
             first = _git(root, "rev-parse", "HEAD")
             self.assertEqual(_git(root, "log", "-1", "--format=%s"), "docs-publish: version 2026.12.19")
             self.assertEqual(_git(root, "status", "--porcelain"), "")
-            (root / "company" / "NOTE.md").write_text("again\n", encoding="utf-8")
+            (root / "enterprise" / "NOTE.md").write_text("again\n", encoding="utf-8")
             _git(root, "add", ".")
             _git(root, "commit", "-qm", "docs-publish: version 2026.12.19")
             listed = json.loads(subprocess.run(

@@ -24,13 +24,13 @@ checked_templates = 0
 template_outputs = {
     "modules/knowledge/indexing/navigation/assets/knowledge-index-template.md": [
         f"{layer}/INDEX-GUIDE.md"
-        for layer in ("application", "system", "solution", "company")
+        for layer in ("application", "system", "business", "enterprise")
     ],
     "modules/knowledge/indexing/navigation/assets/index-guide-templates/root.md": ["INDEX-GUIDE.md"],
     "modules/knowledge/indexing/navigation/assets/index-guide-templates/generic.md": ["INDEX-GUIDE.md"],
     **{
         f"modules/knowledge/indexing/navigation/assets/index-guide-templates/{layer}.md": [f"{layer}/INDEX-GUIDE.md"]
-        for layer in ("application", "system", "solution", "company")
+        for layer in ("application", "system", "business", "enterprise")
     },
 }
 
@@ -250,8 +250,8 @@ def report() -> int:
     return 1
 
 
-LAYERS = ("application", "system", "solution", "company")
-SLOTS = ("application-slots", "system-slots", "solution-slots")
+LAYERS = ("application", "system", "business", "enterprise")
+SLOTS = ("application-slots", "system-slots", "business-slots")
 LABEL = re.compile(r"(?<!\\)\[((?:\\.|[^\[\]\\]|\[[^\[\]]*\])*)\]")
 
 

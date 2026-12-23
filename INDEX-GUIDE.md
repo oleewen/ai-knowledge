@@ -16,8 +16,8 @@
 | --- | --- | --- |
 | 项目说明 | [README.md](README.md) · [quick-start.md](quick-start.md) | 四层知识库、安装与接入场景 |
 | 协作约定 | [AGENTS.md](AGENTS.md) | 角色、读取顺序与写入边界 |
-| 公司知识库 | [company/INDEX-GUIDE.md](company/INDEX-GUIDE.md) · [company/README.md](company/README.md) | 业务域、领域架构与解决方案槽位 |
-| 解决方案知识库 | [solution/INDEX-GUIDE.md](solution/INDEX-GUIDE.md) · [solution/README.md](solution/README.md) | 产品线与解决方案组合 |
+| 企业知识库 | [enterprise/INDEX-GUIDE.md](enterprise/INDEX-GUIDE.md) · [enterprise/README.md](enterprise/README.md) | 业务域、领域架构与业务槽位 |
+| 业务知识库 | [business/INDEX-GUIDE.md](business/INDEX-GUIDE.md) · [business/README.md](business/README.md) | 产品线与业务组合 |
 | 系统知识库 | [system/INDEX-GUIDE.md](system/INDEX-GUIDE.md) · [system/README.md](system/README.md) | 业务、产品、应用与数据知识 |
 | 应用知识库 | [application/INDEX-GUIDE.md](application/INDEX-GUIDE.md) · [application/README.md](application/README.md) | API、TBL、MW、CMP 与阶段材料 |
 | Agent 资源 | [agent/README.md](agent/README.md) · [Skill 清单](agent/skills/README.md) | 语义、布局、协议、规则、技能、脚本与规格 |
@@ -32,7 +32,7 @@
 | 项目 | `ai-knowledge`，四层知识库模板与 Agent 协作资源元库 |
 | 运行形态 | Markdown、YAML、Bash、Python；没有业务应用服务运行时 |
 | 主要依赖 | 共享脚本要求 Bash 5+；Git、Python 3 用于版本、索引与校验；路径改写需要 Perl |
-| 本机配置 | `.docsconfig`：`DOC_DIR=company`、`KNOWLEDGE_TYPE=meta`；根指南是显式根单元 |
+| 本机配置 | `.docsconfig`：`DOC_DIR=enterprise`、`KNOWLEDGE_TYPE=meta`；根指南是显式根单元 |
 | 当前内容性质 | 四层包含 `EXAMPLE` 实体与阶段模板；示例不代表真实业务部署 |
 | 本轮范围 | 仓库根；隐藏目录排除，隐藏配置文件 `.docsconfig` 保留 |
 | 完成基线 | 文内 `indexing_finished_ms` 锚点；只有正文与链接验证通过后才更新 |
@@ -50,8 +50,8 @@
 ├── agent/
 ├── application/
 ├── system/
-├── solution/
-└── company/
+├── business/
+└── enterprise/
 ```
 
 | 顶层 | 职责 |
@@ -59,8 +59,8 @@
 | `agent/` | AI 协作控制层：语义、布局、协议、规则、技能、共享脚本、Hooks 与设计规格 |
 | `application/` | 应用层实现知识；首次定义 API、TBL、MW、CMP；APP/MS 由系统层首次定义 |
 | `system/` | 系统层业务与产品知识；首次定义 SYS、APP、MS、BSD-L3、BC、AGG、AB、PM、FT、FR、UC、BR、DS、ENT |
-| `solution/` | 解决方案层产品与方案知识；首次定义 SLN、PL、PD、BP、BSP、BSD-L2、BS、MDG、TS |
-| `company/` | 公司层业务、领域架构与解决方案槽位；首次定义 VC、BD、BSD-L1、CAP、BL、TPL |
+| `business/` | 业务层产品与方案知识；首次定义 业务方案、PL、PD、BP、BSP、BSD-L2、BS、MDG、TS |
+| `enterprise/` | 企业层业务、领域架构与业务槽位；首次定义 VC、BD、BSD-L1、CAP、BL、TPL |
 | 根文件 | 项目入口、协作契约、安装编排、待办与配置 |
 
 ### 2.2 文档边界
@@ -75,8 +75,8 @@
 
 | 层 | 本层首次定义 | 指南 |
 | --- | --- | --- |
-| 公司 | VC、BD、BSD-L1、CAP、BL、TPL | [company/INDEX-GUIDE.md](company/INDEX-GUIDE.md) |
-| 解决方案 | SLN、PL、PD、BP、BSP、BSD-L2、BS、MDG、TS | [solution/INDEX-GUIDE.md](solution/INDEX-GUIDE.md) |
+| 企业 | VC、BD、BSD-L1、CAP、BL、TPL | [enterprise/INDEX-GUIDE.md](enterprise/INDEX-GUIDE.md) |
+| 业务 | 业务方案、PL、PD、BP、BSP、BSD-L2、BS、MDG、TS | [business/INDEX-GUIDE.md](business/INDEX-GUIDE.md) |
 | 系统 | SYS、BSD-L3、BC、AGG、AB、PM、FT、FR、UC、BR、APP、MS、DS、ENT | [system/INDEX-GUIDE.md](system/INDEX-GUIDE.md) |
 | 应用 | API、TBL、MW、CMP | [application/INDEX-GUIDE.md](application/INDEX-GUIDE.md) |
 
@@ -139,9 +139,9 @@
 
 ### 6.1 覆盖范围
 
-本轮 `full + depth=2` 选择仓库根单元。按索引脚本同一过滤规则辅助枚举，根仓候选 1,067 个；其中 `agent/` 868 个、`system/` 68 个、`company/` 45 个、`solution/` 44 个、`application/` 36 个、根文件 6 个。
+本轮 `full + depth=2` 选择仓库根单元。按索引脚本同一过滤规则辅助枚举，根仓候选 1,067 个；其中 `agent/` 868 个、`system/` 68 个、`enterprise/` 45 个、`business/` 44 个、`application/` 36 个、根文件 6 个。
 
-`scripts/indexing.sh` 依据 `.docsconfig` 只枚举 `DOC_DIR=company` 的 45 个候选，不能代表根仓覆盖。本指南只把已读取的目录职责、入口和实体层级写成导航事实；`depth=2` 不宣称逐文件精读，也不宣称 `depth=3` 覆盖。
+`scripts/indexing.sh` 依据 `.docsconfig` 只枚举 `DOC_DIR=enterprise` 的 45 个候选，不能代表根仓覆盖。本指南只把已读取的目录职责、入口和实体层级写成导航事实；`depth=2` 不宣称逐文件精读，也不宣称 `depth=3` 覆盖。
 
 ### 6.2 排除列表
 

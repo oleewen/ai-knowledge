@@ -35,7 +35,7 @@ class DomainsValidation(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory(prefix="sdx-domains-test-")
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name).resolve()
-        self.repo = self.root / "company repo"
+        self.repo = self.root / "enterprise repo"
         self.domains = self.repo / "docs" / "domains"
         self.domains.mkdir(parents=True)
         agents = self.root / "agent home" / ".agents"
@@ -44,7 +44,7 @@ class DomainsValidation(unittest.TestCase):
         self.config = self.repo / ".docsconfig"
         self.config.write_text(
             f"AGENT_ROOT={agents.parent}\nAGENT_DIR=.agents\n"
-            "REPO_DIR=company repo\nDOC_DIR=docs\nKNOWLEDGE_TYPE=company\n"
+            "REPO_DIR=enterprise repo\nDOC_DIR=docs\nKNOWLEDGE_TYPE=enterprise\n"
         )
         self.domain = self.domains / "DOMAIN-EXAMPLE.md"
         self.domain.write_text(
@@ -53,8 +53,8 @@ class DomainsValidation(unittest.TestCase):
         )
         self.map = self.domains / "DOMAIN-MAP.md"
         self.map.write_text(
-            "---\ntype: Domain Map\ntitle: 公司域架构总图\n---\n"
-            "# 公司域架构总图\n\n[分域](DOMAIN-EXAMPLE.md#范围)\n"
+            "---\ntype: Domain Map\ntitle: 企业域架构总图\n---\n"
+            "# 企业域架构总图\n\n[分域](DOMAIN-EXAMPLE.md#范围)\n"
         )
 
     def run_validator(self, *args, cwd=None, env=None):
@@ -278,8 +278,8 @@ class DomainsValidation(unittest.TestCase):
             out.write("\n[外部域](../DOMAIN-OUTSIDE.md)\n")
         self.assert_result(1, "--file", str(self.map))
 
-    def test_noncompany_configuration_is_rejected(self):
-        self.config.write_text(self.config.read_text().replace("=company\n", "=solution\n"))
+    def test_retired_layer_configuration_is_rejected(self):
+        self.config.write_text(self.config.read_text().replace("=enterprise\n", "=old-company\n"))
         self.assert_result(1)
 
     def test_missing_configuration_is_rejected(self):

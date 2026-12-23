@@ -139,7 +139,7 @@ fm_parent_value() {
 
 parent_label_from_value() {
   local value="$1" match=''
-  if [[ "$value" =~ FUNCTION-.+-[0-9]+-([A-Za-z0-9_-]+)(\.md)?$ ]]; then
+  if [[ "$value" =~ FSD-.+-[0-9]+-([A-Za-z0-9_-]+)(\.md)?$ ]]; then
     match="${BASH_REMATCH[1]}"
     printf '%s' "$match"
   fi
@@ -255,7 +255,7 @@ validate_file() {
         raw = substr(line, length(key) + 2)
         reviewer_block = 0
         if (key == "architecture_ref") {
-          fail("architecture_ref 已废弃：请删除该字段，改用 parent 指向 FUNCTION-{IDEA-ID}-{N}-{APP}-{MS}")
+          fail("architecture_ref 已废弃：请删除该字段，改用 parent 指向 FSD-{IDEA-ID}-{N}-{APP}-{MS}")
           return
         }
         if (!required[key]) return
@@ -382,8 +382,8 @@ validate_file() {
       sub(/^.*-/, "", phase)
       if (values["mvp_phase"] != "MVP-" phase) fail("mvp_phase 应为 MVP-" phase)
       parent = reference_id(values["parent"])
-      function_prefix = "FUNCTION-" suffix "-"
-      if (index(parent, function_prefix) != 1) fail("parent 应为 FUNCTION-" suffix "-{APP}-{MS}")
+      function_prefix = "FSD-" suffix "-"
+      if (index(parent, function_prefix) != 1) fail("parent 应为 FSD-" suffix "-{APP}-{MS}")
       rest = substr(parent, length(function_prefix) + 1)
       if (rest !~ /^[A-Za-z0-9_-]+$/) fail("parent 归属标签仅允许 [A-Za-z0-9_-]，按当前可读 APP/MS 实体动态派生")
       if (rest ~ /-/) {

@@ -9,7 +9,7 @@ title: 技术概述
 
 本系统的技术选用与例外。
 
-> **技术架构 SSOT**：方案 TS 与例外见解决方案层 technical · technical-overview；公司选型、DevOps、安全、开发环境见公司层对应章。中间件落地见 [中间件](technical-middleware.md)。
+> **技术架构 SSOT**：方案 TS 与例外见业务层 technical · technical-overview；企业选型、DevOps、安全、开发环境见企业层对应章。中间件落地见 [中间件](technical-middleware.md)。
 
 ## 技术选用
 
@@ -17,4 +17,4 @@ title: 技术概述
 
 ## 技术例外
 
-写相对方案/公司 DevOps、安全、开发环境标准的本系统偏离。
+写相对方案/企业 DevOps、安全、开发环境标准的本系统偏离。

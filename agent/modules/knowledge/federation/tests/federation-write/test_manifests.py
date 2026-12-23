@@ -4,7 +4,7 @@ import unittest
 class ManifestTests(ManifestFixture, unittest.TestCase):
     def test_incremental_ids_preserve_other_entries(self):
         m=self.module()
-        original={'type':'meta','repository':'https://github.com/test/meta.git','path':'${WORK_SPACE}/meta','dir':'solution'}
+        original={'type':'meta','repository':'https://github.com/test/meta.git','path':'${WORK_SPACE}/meta','dir':'business'}
         (self.source/'knowledge-links.yaml').write_text(m.render([original]))
         self.add(['SYS-A']).execute(); self.add(['SYS-B']).execute()
         entries=m.read(self.source/'knowledge-links.yaml')
@@ -23,7 +23,7 @@ class ManifestTests(ManifestFixture, unittest.TestCase):
     def test_used_id_blocks_removal(self):
         m=self.module(); self.add(['SYS-A']).execute()
         p=self.source/'knowledge/product/PD-A.md'; p.parent.mkdir(parents=True)
-        p.write_text(entity('PD-A','PD','product','solution','- implements_to: PL-A','- uses_to: SYS-A'))
+        p.write_text(entity('PD-A','PD','product','business','- implements_to: BU-A','- uses_to: SYS-A'))
         before=(self.source/'knowledge-links.yaml').read_bytes()
         with self.assertRaisesRegex(ValueError,'有效|引用'):
             m.dependency_plan(self.source,self.target,None,['SYS-A'],remove=True)
@@ -38,7 +38,7 @@ class ManifestTests(ManifestFixture, unittest.TestCase):
 
     def test_meta_upsert_preserves_dependency(self):
         m=self.module(); self.add(['SYS-A']).execute()
-        m.meta_plan(self.source,'https://github.com/test/meta.git','${WORK_SPACE}/meta','solution').execute()
+        m.meta_plan(self.source,'https://github.com/test/meta.git','${WORK_SPACE}/meta','business').execute()
         entries=m.read(self.source/'knowledge-links.yaml')
         self.assertEqual(entries[0]['entity_ids'],['SYS-A'])
         self.assertEqual(entries[1]['type'],'meta')

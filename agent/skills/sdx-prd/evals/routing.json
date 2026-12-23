@@ -6,7 +6,7 @@
     },
     {
       "prompt": "审核提效的里程碑已经确认，拆出可验收需求并决定哪些延期",
-      "expect": "sdx-feature"
+      "expect": "sdx-srs"
     },
     {
       "kind": "nameless",

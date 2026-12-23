@@ -31,7 +31,7 @@ class ModelApiTests(unittest.TestCase):
     def test_scan_and_frontmatter(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            doc = root / "company"
+            doc = root / "enterprise"
             path = doc / "knowledge" / "VC-A" / "VC-A.md"
             path.parent.mkdir(parents=True)
             path.write_text(

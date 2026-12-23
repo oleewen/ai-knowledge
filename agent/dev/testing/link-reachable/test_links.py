@@ -32,7 +32,7 @@ class LinkReachabilityTest(unittest.TestCase):
             f"AGENT_ROOT={config_home}\nAGENT_DIR=.agents\nREPO_DIR=sample\n"
             "DOC_DIR=application\nKNOWLEDGE_TYPE=meta\n"
         )
-        for layer in ("application", "system", "solution", "company"):
+        for layer in ("application", "system", "business", "enterprise"):
             self.write(f"{layer}/knowledge/README.md", "# 知识库\n")
 
     def write(self, relative, text):
@@ -151,11 +151,11 @@ class LinkReachabilityTest(unittest.TestCase):
         result = self.check()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.write("agent/modules/knowledge/indexing/navigation/assets/knowledge-index-template.md", "[知识库](knowledge/ONLY.md)\n")
-        for layer in ("application", "system", "solution"):
+        for layer in ("application", "system", "business"):
             self.write(f"{layer}/knowledge/ONLY.md", "# 已有\n")
         result = self.check()
         self.assertEqual(result.returncode, 1)
-        self.assertIn("company", result.stderr)
+        self.assertIn("enterprise", result.stderr)
         self.assertIn("ONLY.md", result.stderr)
 
     def test_knowledge_layer_templates_resolve_each_output_root(self):
@@ -167,7 +167,7 @@ class LinkReachabilityTest(unittest.TestCase):
         )
         self.write("README.md", "# 首页\n")
         self.write("AGENTS.md", "# 协作\n")
-        for layer in ("application", "system", "solution", "company"):
+        for layer in ("application", "system", "business", "enterprise"):
             self.write(
                 f"agent/modules/knowledge/indexing/navigation/assets/index-guide-templates/{layer}.md",
                 "[知识库](knowledge/README.md)\n",
@@ -178,7 +178,7 @@ class LinkReachabilityTest(unittest.TestCase):
             "agent/modules/knowledge/indexing/navigation/assets/index-guide-templates/system.md",
             "[知识库](knowledge/ONLY.md)\n",
         )
-        for layer in ("application", "solution", "company"):
+        for layer in ("application", "business", "enterprise"):
             self.write(f"{layer}/knowledge/ONLY.md", "# 已有\n")
         result = self.check()
         self.assertEqual(result.returncode, 1)
@@ -204,12 +204,12 @@ class LinkReachabilityTest(unittest.TestCase):
 
     def test_root_layers_checks_all_layers_and_todos(self):
         self.write("TODO-LIST.md", "[待办](root-missing.md)\n")
-        for layer in ("application", "system", "solution", "company"):
+        for layer in ("application", "system", "business", "enterprise"):
             self.write(f"{layer}/TODO-LIST.md", f"[待办]({layer}-missing.md)\n")
         self.assertEqual(self.check().returncode, 0)
         result = self.check("--scope", "root-layers")
         self.assertEqual(result.returncode, 1)
-        for name in ("root", "application", "system", "solution", "company"):
+        for name in ("root", "application", "system", "business", "enterprise"):
             self.assertIn(f"{name}-missing.md", result.stderr)
 
     def test_session_material_is_not_scanned_as_knowledge(self):

@@ -9,7 +9,7 @@ title: 业务概述
 
 本系统的背景、目标与纳入范围。
 
-> **业务概述 SSOT**：公司完整背景与商业模式见公司层 business · business-overview、business-model。方案背景与目标、方案范围与二级子域见解决方案层 business · business-overview、business-domain-division。不复述上级全文。
+> **业务概述 SSOT**：企业完整背景与商业模式见企业层 business · business-overview、business-model。方案背景与目标、方案范围与二级子域见业务层 business · business-overview、business-domain-division。不复述上级全文。
 
 ## 背景与目标
 
@@ -17,4 +17,4 @@ title: 业务概述
 
 ## 业务范围
 
-写本系统业务纳入与边界（含 BSD-L3 及各 `parent` 哪条解决方案 BSD-L2）；用业务语言表述做什么、不做什么与验收口径。
+写本系统业务纳入与边界（含 BSD-L3 及各 `parent` 哪条业务 BSD-L2）；用业务语言表述做什么、不做什么与验收口径。

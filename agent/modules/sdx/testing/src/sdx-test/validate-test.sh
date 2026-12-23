@@ -8,10 +8,10 @@ if [[ "${1:-}" == --handoff ]]; then
   fi
   agent_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../../.." && pwd)"
   "$BASH" "$0" --file "$4"
-  PYTHONPATH="$agent_root" exec python3 -B -m modules.sdx.architecture.handoff TDD --baseline "$2" --file "$4"
+  PYTHONPATH="$agent_root" exec python3 -B -m modules.sdx.architecture.handoff TDS --baseline "$2" --file "$4"
 fi
 
-# TDD 模板子集的静态结构检查；不解析完整 YAML/Markdown、不验证语义追溯或会话授权。
+# TDS 模板子集的静态结构检查；不解析完整 YAML/Markdown、不验证语义追溯或会话授权。
 # 必需元数据支持单行 plain/single/double-quoted scalar；reviewers 支持 []、单行列表或块列表。
 # 仅从文首 frontmatter 取元数据；仅从非代码块、非 HTML 注释的 ATX 标题取章节。
 
@@ -21,7 +21,7 @@ usage() {
   --handoff BASELINE.json --file PATH  核验结构与正式交接基线
 
   --file <path>  只校验该文件；相对调用目录解析，不读取 .docsconfig。
-  无参数         只读加载当前工程 .docsconfig，扫描 DOC_DIR 整棵树内的 TDD-*.md。
+  无参数         只读加载当前工程 .docsconfig，扫描 DOC_DIR 整棵树内的 TDS-*.md。
   -h, --help    显示帮助。
 
 退出码: 0=至少一个文件，且所有已校验文件结构通过；1=结构校验失败；
@@ -99,13 +99,13 @@ while ! _sdx_agent_home_has_docsconfig "$AGENT_HOME"; do
   # 先检查 find 返回码，再读 NUL 列表；避免进程替换吞掉扫描错误。
   SCAN_LIST="$(mktemp "${TMPDIR:-/tmp}/validate-test.XXXXXX")" || exit 2
   trap 'rm -f "$SCAN_LIST"' EXIT
-  if ! find "$SCAN_DIR" -type f -name 'TDD-*.md' -print0 > "$SCAN_LIST"; then
+  if ! find "$SCAN_DIR" -type f -name 'TDS-*.md' -print0 > "$SCAN_LIST"; then
     printf '[ERROR] 无法完整扫描: %s\n' "$SCAN_DIR" >&2
     exit 2
   fi
   while IFS= read -r -d '' file; do FILES+=("$file"); done < "$SCAN_LIST"
   if [[ ${#FILES[@]} -eq 0 ]]; then
-    printf '[SKIP] 未找到 TDD 文档，未校验任何文件: %s\n' "$SCAN_DIR"
+    printf '[SKIP] 未找到 TDS 文档，未校验任何文件: %s\n' "$SCAN_DIR"
     exit 3
   fi
 fi
@@ -113,7 +113,7 @@ fi
 validate_file() {
   local file="$1" basename="${1##*/}"
   # 受支持的模板格式由本检查器定义。字段是否真实、章节是否存在可静态校验；
-  # 内容完整性、引用文件可达性、每项 US/BR/API/DSD 追溯及定稿决定仍须人工审阅。
+  # 内容完整性、引用文件可达性、每项 US/BR/API/DSD/TDS 追溯及定稿决定仍须人工审阅。
   awk -v filename="$basename" '
     function fail(message) {
       printf "[ERROR] %s: %s\n", filename, message
@@ -357,7 +357,7 @@ validate_file() {
         if (!seen[key]) fail("缺少 frontmatter 字段: " key)
       }
       if (seen["reviewers"] && values["reviewers"] == "") fail("reviewers 缺少列表值（无评审人时用 []）")
-      if (expected_id !~ /^TDD-.+-[0-9]+$/ || filename !~ /\.md$/) fail("文件名应为 TDD-{IDEA-ID}-{N}.md")
+      if (expected_id !~ /^TDS-.+-[0-9]+$/ || filename !~ /\.md$/) fail("文件名应为 TDS-{IDEA-ID}-{N}.md")
       if (values["id"] != expected_id) fail("id 与文件名不一致，期望 " expected_id)
       suffix = substr(expected_id, 5)
       phase = expected_id
@@ -408,4 +408,4 @@ if [[ "$FAILED" -gt 0 ]]; then
   printf '结构校验失败；请修复以上错误，草稿缺口不能视为可定稿。\n'
   exit 1
 fi
-printf '结构校验通过；不代表用例执行或业务覆盖通过。US/BR/API/DSD 追溯、缺口与定稿须另行审阅。\n'
+printf '结构校验通过；不代表用例执行或业务覆盖通过。US/BR/API/DSD/TDS 追溯、缺口与定稿须另行审阅。\n'

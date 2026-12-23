@@ -1,4 +1,4 @@
-"""Layered distillation: app -> system -> solution -> company, offline.
+"""Layered distillation: application -> system -> business -> enterprise, offline.
 
 Reads Federation-declared attribution scope only; full comparison replaces
 only clearly attributed candidates in scope and preserves other sources.
@@ -11,8 +11,8 @@ import hashlib
 from dataclasses import dataclass, field
 from typing import Iterable, Mapping, Sequence
 
-LAYERS = ("application", "system", "solution", "company")
-EDGE = {"system": "application", "solution": "system", "company": "solution"}
+LAYERS = ("application", "system", "business", "enterprise")
+EDGE = {"system": "application", "business": "system", "enterprise": "business"}
 
 
 class DistillError(ValueError):
@@ -48,7 +48,7 @@ class DistillPlan:
 
 def validate_edge(target_layer: str, source_layer: str) -> None:
     if target_layer not in EDGE:
-        raise DistillError(f"仅支持 system/solution/company 蒸馏目标层: {target_layer!r}")
+        raise DistillError(f"仅支持 system/business/enterprise 蒸馏目标层: {target_layer!r}")
     if EDGE[target_layer] != source_layer:
         raise DistillError(f"层边只允许 {EDGE[target_layer]} -> {target_layer}")
 

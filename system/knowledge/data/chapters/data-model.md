@@ -9,7 +9,7 @@ title: 数据模型
 
 本系统的数据源与数据实体。
 
-> **数据模型 SSOT**：主数据逻辑模型与黄金记录见解决方案层 data · data-model。原则、全景、生命周期见公司层 data · data-overview。
+> **数据模型 SSOT**：主数据逻辑模型与黄金记录见业务层 data · data-model。原则、全景、生命周期见企业层 data · data-overview。
 
 ## 数据源
 

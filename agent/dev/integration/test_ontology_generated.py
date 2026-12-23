@@ -26,7 +26,7 @@ from modules.knowledge.ontology.engine import schema as engine_schema  # noqa: E
 SCHEMA = AGENT / "modules/knowledge/ontology/model/schemas/schema.json"
 GENERATED = AGENT / "modules/knowledge/ontology/model/generated"
 ARTIFACTS = ("vocabulary.ttl", "shapes.ttl", "profile.schema.json", "capabilities.json")
-EXPECTED_SOURCE_HASH = "a65cfec995e53c099a522aa868f402fe7ba890de9318e9eb85d44c6b72e05ff4"
+EXPECTED_SOURCE_HASH = "23dbbe53d7c80dc1558bb02edc188c6272eb1b5558e0d1b5b2a6db089b8ff3c7"
 
 
 def artifact_drift(installed: Path) -> list[str]:
@@ -120,7 +120,11 @@ class OntologyGeneratedArtifactsTests(unittest.TestCase):
         graph = Graph().parse(GENERATED / "vocabulary.ttl", format="turtle")
         ak = Namespace("https://ai-knowledge.local/ontology#")
         self.assertNotIn((ak.settles_to, RDF.type, RDF.Property), graph)
-        self.assertEqual(len(list(graph.subjects(RDF.type, ak.Axiom))), 9)
+        axioms = list(graph.subjects(RDF.type, ak.Axiom))
+        # 6 inverseOf + 抽象类 levels 派生的 subClassOf 公理（当前 BO/BSD 各 2、TC 4）
+        self.assertEqual(len(axioms), 6 + 8)
+        self.assertFalse(any(str(graph.value(item, ak.axiomId) or "").startswith("ax-meta-subclassof-fixed")
+                             for item in axioms))
 
     def test_manifest_derived_entries_match_current_schema_digest(self):
         """模型清单若声明 derived，fingerprint 必须与 schema 源字节一致。"""

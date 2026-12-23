@@ -8,8 +8,8 @@ dependencies:
   sdx/architecture: ">=2026.12.19.1,<2027.01.01.1"
 exports:
   api: __init__.py
-  validate_test: src/sdx-test/validate-test.sh
-  tdd-template: templates/tdd-template.md
+  validate_tds: src/sdx-test/validate-test.sh
+  tds-template: templates/tds-template.md
 distribution:
   include: [manifest.yaml, __init__.py, src/, templates/]
   dev: [tests]

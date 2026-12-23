@@ -1,4 +1,4 @@
-"""Public Architecture APIs: ASD/FUNCTION validation, design snapshot and delivery."""
+"""Public Architecture APIs: ASD/FSD validation, design snapshot and delivery."""
 from __future__ import annotations
 
 import os
@@ -12,11 +12,11 @@ from .labels import derive_labels
 
 PACKAGE = Path(__file__).resolve().parent
 ASD_VALIDATOR = PACKAGE / "src" / "sdx-architect" / "validate-asd.sh"
-FUNCTION_VALIDATOR = PACKAGE / "src" / "sdx-architect" / "validate-function.sh"
+FSD_VALIDATOR = PACKAGE / "src" / "sdx-architect" / "validate-fsd.sh"
 
 
 class ArchitectureError(ValueError):
-    """ASD allocation, FUNCTION coverage or validator input is invalid."""
+    """ASD allocation, FSD coverage or validator input is invalid."""
 
 
 def _bash5() -> str:
@@ -62,15 +62,24 @@ def validate_asd(path: Path, *, strict: bool = False) -> dict[str, Any]:
     return _run_validator(ASD_VALIDATOR, Path(path), strict=strict)
 
 
-def validate_function(path: Path, *, strict: bool = False) -> dict[str, Any]:
-    return _run_validator(FUNCTION_VALIDATOR, Path(path), strict=strict)
+def validate_fsd(path: Path, *, strict: bool = False, baseline_path: Path | None = None) -> dict[str, Any]:
+    """Validate FSD structure; with a baseline also reject source digest drift."""
+    result = _run_validator(FSD_VALIDATOR, Path(path), strict=strict)
+    if not result["ok"] or baseline_path is None:
+        return result
+    try:
+        verify_handoff("FSD", Path(path), Path(baseline_path))
+    except (OSError, ValueError) as exc:
+        result = dict(result)
+        result.update({"ok": False, "returncode": 1, "stderr": (result.get("stderr") or "") + str(exc) + "\n"})
+    return result
 
 
 def design_snapshot(asd_path: Path) -> dict[str, Any]:
-    """Allocation snapshot for FUNCTION writing. Downstream spec digests are excluded."""
+    """Allocation snapshot for FSD writing. Downstream spec digests are excluded."""
     try:
         artifact = read_artifact(Path(asd_path), "ASD")
-        digest, _pointers = allocation_digest(artifact, require_functions=False)
+        digest, _pointers = allocation_digest(artifact, require_fsds=False)
     except ValueError as exc:
         raise ArchitectureError(str(exc)) from exc
     return {
@@ -83,20 +92,20 @@ def design_snapshot(asd_path: Path) -> dict[str, Any]:
 
 
 def check_formal_delivery(asd_path: Path, baseline_path: Path) -> dict[str, Any]:
-    """Formal ASD delivery requires at least one FUNCTION covering every allocation."""
+    """Formal ASD delivery requires at least one FSD covering every allocation."""
     try:
         verify_handoff("ASD", Path(asd_path), Path(baseline_path))
         artifact = read_artifact(Path(asd_path), "ASD")
-        digest, functions = allocation_digest(artifact, require_functions=True)
-    except ValueError as exc:
+        digest, fsds = allocation_digest(artifact, require_fsds=True)
+    except (OSError, ValueError) as exc:
         raise ArchitectureError(str(exc)) from exc
-    if not functions:
-        raise ArchitectureError(f"{artifact.identity}: 缺少 FUNCTION，单服务同样需要规约")
+    if not fsds:
+        raise ArchitectureError(f"{artifact.identity}: 缺少 FSD，单服务同样需要 fsds 规约")
     return {
         "ready": True,
         "identity": artifact.identity,
         "allocation_sha256": digest,
-        "functions": sorted(path.stem for path in functions),
+        "fsds": sorted(path.stem for path in fsds),
         "writes": False,
     }
 
@@ -109,6 +118,6 @@ __all__ = [
     "design_snapshot",
     "read_artifact",
     "validate_asd",
-    "validate_function",
+    "validate_fsd",
     "verify_handoff",
 ]

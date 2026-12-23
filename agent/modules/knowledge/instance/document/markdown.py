@@ -38,7 +38,7 @@ REQUIRED_FRONTMATTER_FIELDS = (
     "layer_scope",
 )
 REQUIRED_SECTIONS = ("关系", "跨视角", "详细说明")
-VALID_LAYER_SCOPES = frozenset({"application", "system", "solution", "company"})
+VALID_LAYER_SCOPES = frozenset({"application", "system", "business", "enterprise"})
 ISO8601_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+08:00$")
 ISO8601_TZ_RE = re.compile(
     r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2})$"
@@ -65,25 +65,31 @@ def _type_maps() -> tuple[dict[str, str], dict[str, str], dict[str, str]]:
     hierarchy_to_layer: dict[str, str] = {}
     for item in _schema()["classes"]["types"]:
         hierarchy = str(item["hierarchy"])
-        if item.get("abstract") and hierarchy == "BSD":
+        perspective = str(item["perspective"])
+        if item.get("abstract") and item.get("levels"):
             hierarchy_to_type[hierarchy] = str(item["type"])
-            hierarchy_to_perspective[hierarchy] = str(item["perspective"])
-            for level in item.get("levels", []):
-                concrete = f"BSD-L{level['level']}"
+            hierarchy_to_perspective[hierarchy] = perspective
+            for level in item["levels"]:
+                concrete = f"{hierarchy}-L{level['level']}"
                 hierarchy_to_type[concrete] = str(item["type"])
-                hierarchy_to_perspective[concrete] = str(item["perspective"])
+                hierarchy_to_perspective[concrete] = perspective
                 hierarchy_to_layer[concrete] = str(level["layer"])
             continue
         if item.get("abstract"):
             continue
         hierarchy_to_type[hierarchy] = str(item["type"])
-        hierarchy_to_perspective[hierarchy] = str(item["perspective"])
+        hierarchy_to_perspective[hierarchy] = perspective
         if item.get("layer"):
             hierarchy_to_layer[hierarchy] = str(item["layer"])
     return hierarchy_to_type, hierarchy_to_perspective, hierarchy_to_layer
 
-
 HIERARCHY_TO_TYPE = _type_maps()[0]
+
+HIERARCHY_LEVELS = {
+    str(item["hierarchy"]): {int(level["level"]): str(level["layer"]) for level in item["levels"]}
+    for item in _schema()["classes"]["types"]
+    if item.get("abstract") and item.get("levels")
+}
 
 
 def parse_iso8601(value: str) -> datetime:
@@ -161,18 +167,16 @@ def hierarchy_first_layer(
     id: Optional[str] = None,
     layer_scope: Optional[str] = None,
 ) -> Optional[str]:
-    if hierarchy == "BSD":
-        if id and id.endswith("-L3"):
-            return "system"
-        if id and id.endswith("-L2"):
-            return "solution"
+    levels = HIERARCHY_LEVELS.get(hierarchy)
+    if levels is not None:
+        if id and re.search(r"-L(\d+)$", id):
+            level = int(re.search(r"-L(\d+)$", id).group(1))
+            if level in levels:
+                return levels[level]
         if layer_scope:
             return layer_scope
-        if id:
-            return "company"
-        return "system"
+        return levels[min(levels)]
     return _type_maps()[2].get(hierarchy)
-
 
 def _id_prefix(id: str) -> str:
     return id.rsplit("/", 1)[-1].split("-", 1)[0]
@@ -247,16 +251,27 @@ def system_nested_parent_count(prefix: str) -> Optional[int]:
 
 
 _SINGLE_PARENT_COUNT = {
-    ("company", "BSD"): 1,
-    ("company", "CAP"): 1,
+    ("enterprise", "BSD"): 1,
+    ("enterprise", "BO"): 1,
+    ("enterprise", "TC"): 0,
+    ("business", "BSD"): 1,
+    ("business", "BO"): 0,
+    ("business", "BP"): 1,
+    ("business", "TC"): 0,
     ("system", "PM"): 1,
     ("system", "ENT"): 2,
     ("system", "APP"): 1,
     ("system", "MS"): 2,
     ("system", "BSD"): 1,
     ("system", "DS"): 1,
-    ("solution", "BSD"): 1,
-    ("solution", "PD"): 1,
+    ("business", "PD"): 1,
+    ("business", "BS"): 1,
+    ("business", "ROLE"): 1,
+    ("business", "MDG"): 1,
+    ("business", "TS"): 1,
+    ("system", "TC"): 0,
+    ("application", "AC"): 2,
+    ("application", "TC"): 0,
     ("application", "API"): 2,
     ("application", "TBL"): 1,
     ("application", "CMP"): 1,
@@ -279,36 +294,74 @@ def entity_relpath(
 ) -> str:
     """Return the canonical bundle-relative path, never inventing host context."""
     prefix = _id_prefix(id)
-    layer = hierarchy_first_layer(prefix, id)
-    if prefix == "BSD" and layer == "company":
+    levels = HIERARCHY_LEVELS.get(prefix)
+    if levels is not None:
+        level = 1
+        match = re.search(r"-L(\d+)$", id)
+        if match and int(match.group(1)) in levels:
+            level = int(match.group(1))
+        layer = levels[level]
+    else:
+        layer = hierarchy_first_layer(prefix, id)
+    if prefix == "BSD" and layer == "enterprise":
         layer = bundle
     if layer != bundle:
         raise ValueError(f"entity_relpath: {bundle} does not land {prefix} files")
 
-    if bundle == "company":
+    if bundle == "enterprise":
         if perspective == "business" and prefix == "VC":
             return f"knowledge/business/{id}/{id}.md"
         if perspective == "business" and prefix == "BD":
             return f"knowledge/business/BD/{id}/{id}.md"
-        if perspective == "business" and prefix == "BL":
-            return f"knowledge/business/BL/{id}.md"
         if perspective == "business" and prefix == "BSD":
             bd = _require_single_parent(prefix, path_parent, "BD id")
             return f"knowledge/business/BD/{bd}/{id}.md"
-        if perspective == "business" and prefix == "CAP":
-            vc = _require_single_parent(prefix, path_parent, "VC id")
-            return f"knowledge/business/{vc}/CAP/{id}.md"
+        if perspective == "business" and prefix in ("EC", "BO"):
+            host = _require_single_parent(prefix, path_parent, "BD/VC id")
+            return f"knowledge/business/{host}/{prefix}/{id}.md"
         if perspective == "technical" and prefix == "TPL":
             return f"knowledge/technical/TPL/{id}.md"
-        raise ValueError(f"entity_relpath: company does not land {prefix} files")
+        if perspective == "technical" and prefix == "TC":
+            return f"knowledge/technical/TC/{id}.md"
+        raise ValueError(f"entity_relpath: enterprise does not land {prefix} files")
+
+    if bundle == "business":
+        if perspective == "business" and prefix == "BSD":
+            l1 = _require_single_parent(prefix, path_parent, "BSD-L1 host id")
+            if not re.fullmatch(r"BSD-[A-Za-z0-9_-]+", l1) or hierarchy_first_layer("BSD", l1) != "enterprise":
+                raise ValueError("entity_relpath: business BSD requires a BSD-L1 host id")
+            return f"knowledge/business/{l1}/{id}/{id}.md"
+        if perspective == "business" and prefix == "ROLE":
+            return f"knowledge/business/ROLE/{id}.md"
+        if perspective == "business" and prefix == "BU":
+            return f"knowledge/business/BU/{id}.md"
+        if perspective == "business" and prefix == "BP":
+            bu = _require_single_parent(prefix, path_parent, "BU id")
+            return f"knowledge/business/BU/{id}/{id}.md"
+        if perspective == "business" and prefix in ("DC", "BS", "BSP"):
+            return f"knowledge/business/{prefix}/{id}.md"
+        if perspective == "business" and prefix == "BO":
+            return f"knowledge/business/BO/{id}/{id}.md"
+        if perspective == "product" and prefix == "PD":
+            bu = _require_single_parent(prefix, path_parent, "BU id")
+            return f"knowledge/product/{bu}/{id}/{id}.md"
+        if perspective == "data" and prefix == "MDG":
+            return f"knowledge/data/MDG/{id}.md"
+        if perspective == "technical" and prefix in ("TS", "TC"):
+            return f"knowledge/technical/{prefix}/{id}.md"
+        raise ValueError(f"entity_relpath: business does not land {prefix} files")
 
     if bundle == "system":
         if perspective == "business" and prefix == "BSD":
             host = _require_single_parent(prefix, path_parent, "BSD-L2 host id")
             return f"knowledge/business/{host}/{id}/{id}.md"
+        if perspective == "business" and prefix in ("BC", "AGG", "AB"):
+            return _system_nested_relpath(perspective, id, prefix, path_parent)
         if perspective == "product" and prefix == "PM":
             pd = _require_single_parent(prefix, path_parent, "PD id")
             return f"knowledge/product/{pd}/{id}/{id}.md"
+        if perspective == "product" and prefix in ("FT", "FR", "UC", "BR"):
+            return f"knowledge/product/{prefix}/{id}.md"
         if perspective == "application" and prefix == "SYS":
             return f"knowledge/application/{id}/{id}.md"
         if perspective == "application" and prefix == "APP":
@@ -319,10 +372,8 @@ def entity_relpath(
             if len(parts) != 2:
                 raise ValueError("entity_relpath: system MS requires path_parent (SYS/APP)")
             return f"knowledge/application/{'/'.join(parts)}/{id}/{id}.md"
-        if perspective in {"business", "product"} and prefix in (
-            _SYSTEM_HOST_PARENT_PARTS.keys() | _SYSTEM_LEAF_PARENT_PARTS.keys()
-        ):
-            return _system_nested_relpath(perspective, id, prefix, path_parent)
+        if perspective == "application" and prefix == "SC":
+            return f"knowledge/application/{prefix}/{id}/{id}.md"
         if perspective == "data" and prefix == "DS":
             host = _require_single_parent(prefix, path_parent, "MDG host id")
             return f"knowledge/data/{host}/{id}/{id}.md"
@@ -331,31 +382,16 @@ def entity_relpath(
             if len(parts) != 2:
                 raise ValueError("entity_relpath: system ENT requires path_parent (MDG/DS)")
             return f"knowledge/data/{'/'.join(parts)}/{id}.md"
-        raise ValueError(f"entity_relpath: system does not land {prefix} files")
-
-    if bundle == "solution":
-        if perspective == "business" and prefix == "BSD":
-            l1 = _require_single_parent(prefix, path_parent, "BSD-L1 host id")
-            if not re.fullmatch(r"BSD-[A-Za-z0-9_-]+", l1) or hierarchy_first_layer("BSD", l1) != "company":
-                raise ValueError("entity_relpath: solution BSD requires a BSD-L1 host id")
-            return f"knowledge/business/{l1}/{id}/{id}.md"
-        if perspective == "product" and prefix == "PL":
-            return f"knowledge/product/{id}/{id}.md"
-        if perspective == "product" and prefix == "PD":
-            pl = _require_single_parent(prefix, path_parent, "PL id")
-            return f"knowledge/product/{pl}/{id}.md"
-        if perspective == "product" and prefix in ("BP", "BSP"):
-            return f"knowledge/product/BP/{id}.md"
-        if perspective == "business" and prefix == "BS":
-            return f"knowledge/business/BS/{id}.md"
-        if perspective == "application" and prefix == "SLN":
-            return f"knowledge/application/{id}.md"
-        if perspective == "data" and prefix == "MDG":
-            return f"knowledge/data/{id}.md"
         if perspective == "technical" and prefix == "TS":
             return f"knowledge/technical/TS/{id}.md"
-        raise ValueError(f"entity_relpath: solution does not land {prefix} files")
+        if perspective == "technical" and prefix == "TC":
+            return f"knowledge/technical/TC/{id}.md"
 
+    if perspective == "application" and prefix == "AC":
+        parts = [part for part in (path_parent or "").split("/") if part]
+        if len(parts) != 2 or not re.fullmatch(r"APP-[A-Za-z0-9_-]+", parts[0]) or not re.fullmatch(r"MS-[A-Za-z0-9_-]+", parts[1]):
+            raise ValueError("entity_relpath: application AC requires verified APP/MS path_parent")
+        return f"knowledge/application/{path_parent}/{id}.md"
     if perspective == "application" and prefix == "API":
         parts = (path_parent or "").split("/")
         if len(parts) != 2 or not re.fullmatch(r"APP-[A-Za-z0-9_-]+", parts[0]) or not re.fullmatch(r"MS-[A-Za-z0-9_-]+", parts[1]):
@@ -364,13 +400,14 @@ def entity_relpath(
     if perspective == "data" and prefix == "TBL":
         parent = _require_single_parent(prefix, path_parent, "ENT id")
         return f"knowledge/data/{parent}/{id}.md"
+    if perspective == "technical" and prefix == "TC":
+        return f"knowledge/technical/TC/{id}.md"
     if perspective == "technical" and prefix == "MW":
         return f"knowledge/technical/{id}/{id}.md"
     if perspective == "technical" and prefix == "CMP":
         parent = _require_single_parent(prefix, path_parent, "MW id")
         return f"knowledge/technical/{parent}/{id}.md"
     raise ValueError(f"entity_relpath: application does not land {prefix} files")
-
 
 def is_concept_file(path: Path) -> bool:
     return path.suffix == ".md" and path.name not in RESERVED_NAMES
