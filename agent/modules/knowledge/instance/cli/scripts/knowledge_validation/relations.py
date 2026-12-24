@@ -183,6 +183,10 @@ def check(report, entities, resolve_target, perspective, *, domain_classes=None,
             add(status, rule, evidence)
         for status, rule, evidence in _edge_rules().process_model_findings({**e, 'edges': edges}, _load_schema(), related):
             add(status, rule, evidence)
+        for status, rule, evidence in _edge_rules().product_coverage_findings({**e, 'edges': edges}, _load_schema(), related):
+            add(status, rule, evidence)
+        for status, rule, evidence in _edge_rules().data_lineage_findings({**e, 'edges': edges}, _load_schema(), related):
+            add(status, rule, evidence)
         for required in REQUIRED.get(src,[]):
             values = [t for v,t,s in edges if v==required]
             add('PASS' if values else 'FAIL','relations.required',f'{required}: {len(values)} 个目标')

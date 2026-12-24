@@ -1,6 +1,6 @@
-# source-hash: abf9f4f3d74c81374cd07c9f1b93d6e11fd6462539b0b2b0cdbe2f4004f18171
+# source-hash: 6e5d545cba073d68682ca208a1baa7f860a966fabd68367bc7cc98d1e776ecbe
 # generator-version: 1.0.0
-# build-id: build-773a16a1e92ea471
+# build-id: build-6711624f6b9ad211
 # perspective: all
 @prefix ak: <https://ai-knowledge.local/ontology#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
@@ -71,6 +71,7 @@ ak:BO-L1Shape a sh:NodeShape ;
     rdfs:label "BO-L1"@zh ;
     sh:not <https://ai-knowledge.local/ontology#BO-L1Shape#not_implemented_by> ;
     sh:property <https://ai-knowledge.local/ontology#BO-L1Shape#mapped_by>,
+        <https://ai-knowledge.local/ontology#BO-L1Shape#maps_to>,
         <https://ai-knowledge.local/ontology#BO-L1Shape#parent> ;
     sh:targetClass ak:BO-L1 ;
     ak:perspective ak:BusinessPerspective .
@@ -79,6 +80,7 @@ ak:BO-L2Shape a sh:NodeShape ;
     rdfs:label "BO-L2"@zh ;
     sh:not <https://ai-knowledge.local/ontology#BO-L2Shape#not_implemented_by> ;
     sh:property <https://ai-knowledge.local/ontology#BO-L2Shape#mapped_by>,
+        <https://ai-knowledge.local/ontology#BO-L2Shape#maps_to>,
         <https://ai-knowledge.local/ontology#BO-L2Shape#parent> ;
     sh:targetClass ak:BO-L2 ;
     ak:perspective ak:BusinessPerspective .
@@ -149,7 +151,8 @@ ak:DCShape a sh:NodeShape ;
 ak:DDShape a sh:NodeShape ;
     rdfs:label "DD"@zh ;
     sh:not <https://ai-knowledge.local/ontology#DDShape#not_implemented_by> ;
-    sh:property <https://ai-knowledge.local/ontology#DDShape#parent> ;
+    sh:property <https://ai-knowledge.local/ontology#DDShape#maps_to>,
+        <https://ai-knowledge.local/ontology#DDShape#parent> ;
     sh:targetClass ak:DD ;
     ak:perspective ak:DataPerspective .
 
@@ -233,9 +236,9 @@ ak:NoCrossLayerWritebackShape a sh:NodeShape ;
     sh:sparql <https://ai-knowledge.local/ontology#NoCrossLayerWritebackShape#constraint> ;
     sh:targetClass ak:Entity .
 
-ak:Ontology ak:buildId "build-773a16a1e92ea471" ;
+ak:Ontology ak:buildId "build-6711624f6b9ad211" ;
     ak:generatorVersion "1.0.0" ;
-    ak:sourceHash "abf9f4f3d74c81374cd07c9f1b93d6e11fd6462539b0b2b0cdbe2f4004f18171" .
+    ak:sourceHash "6e5d545cba073d68682ca208a1baa7f860a966fabd68367bc7cc98d1e776ecbe" .
 
 ak:PDSShape a sh:NodeShape ;
     rdfs:label "PDS"@zh ;
@@ -245,7 +248,11 @@ ak:PDSShape a sh:NodeShape ;
 
 ak:PDShape a sh:NodeShape ;
     rdfs:label "PD"@zh ;
-    sh:property <https://ai-knowledge.local/ontology#PDShape#parent>,
+    sh:property <https://ai-knowledge.local/ontology#PDShape#actual_products>,
+        <https://ai-knowledge.local/ontology#PDShape#candidate_pd>,
+        <https://ai-knowledge.local/ontology#PDShape#maps_to>,
+        <https://ai-knowledge.local/ontology#PDShape#parent>,
+        <https://ai-knowledge.local/ontology#PDShape#selected_pd>,
         <https://ai-knowledge.local/ontology#PDShape#uses_to> ;
     sh:targetClass ak:PD ;
     ak:perspective ak:ProductPerspective .
@@ -455,6 +462,10 @@ ak:VOShape a sh:NodeShape ;
     sh:class ak:ENT ;
     sh:path ak:mapped_by .
 
+<https://ai-knowledge.local/ontology#BO-L1Shape#maps_to> a sh:PropertyShape ;
+    sh:class ak:DD ;
+    sh:path ak:maps_to .
+
 <https://ai-knowledge.local/ontology#BO-L1Shape#not_implemented_by> a sh:NodeShape ;
     sh:property <https://ai-knowledge.local/ontology#BO-L1Shape#not_implemented_by#implemented_by> .
 
@@ -468,6 +479,10 @@ ak:VOShape a sh:NodeShape ;
 <https://ai-knowledge.local/ontology#BO-L2Shape#mapped_by> a sh:PropertyShape ;
     sh:class ak:ENT ;
     sh:path ak:mapped_by .
+
+<https://ai-knowledge.local/ontology#BO-L2Shape#maps_to> a sh:PropertyShape ;
+    sh:class ak:DD ;
+    sh:path ak:maps_to .
 
 <https://ai-knowledge.local/ontology#BO-L2Shape#not_implemented_by> a sh:NodeShape ;
     sh:property <https://ai-knowledge.local/ontology#BO-L2Shape#not_implemented_by#implemented_by> .
@@ -558,6 +573,10 @@ ak:VOShape a sh:NodeShape ;
     sh:class ak:EC ;
     sh:path ak:supports_to .
 
+<https://ai-knowledge.local/ontology#DDShape#maps_to> a sh:PropertyShape ;
+    sh:class ak:BO-L2 ;
+    sh:path ak:maps_to .
+
 <https://ai-knowledge.local/ontology#DDShape#not_implemented_by> a sh:NodeShape ;
     sh:property <https://ai-knowledge.local/ontology#DDShape#not_implemented_by#implemented_by> .
 
@@ -619,7 +638,9 @@ ak:VOShape a sh:NodeShape ;
 
 <https://ai-knowledge.local/ontology#ENTShape#maps_to> a sh:PropertyShape ;
     sh:class ak:AGG,
-        ak:BO-L1 ;
+        ak:BO-L1,
+        ak:BO-L2,
+        ak:DD ;
     sh:path ak:maps_to .
 
 <https://ai-knowledge.local/ontology#ENTShape#not_implemented_by> a sh:NodeShape ;
@@ -689,10 +710,23 @@ ak:VOShape a sh:NodeShape ;
     sh:class ak:ENT ;
     sh:path ak:implements_to .
 
+<https://ai-knowledge.local/ontology#PDShape#actual_products> a sh:PropertyShape ;
+    sh:path ak:actual_products .
+
+<https://ai-knowledge.local/ontology#PDShape#candidate_pd> a sh:PropertyShape ;
+    sh:path ak:candidate_pd .
+
+<https://ai-knowledge.local/ontology#PDShape#maps_to> a sh:PropertyShape ;
+    sh:class ak:DC ;
+    sh:path ak:maps_to .
+
 <https://ai-knowledge.local/ontology#PDShape#parent> a sh:PropertyShape ;
     sh:class ak:BU ;
     sh:maxCount 1 ;
     sh:path ak:parent .
+
+<https://ai-knowledge.local/ontology#PDShape#selected_pd> a sh:PropertyShape ;
+    sh:path ak:selected_pd .
 
 <https://ai-knowledge.local/ontology#PDShape#uses_to> a sh:PropertyShape ;
     sh:class ak:SYS ;

@@ -422,3 +422,167 @@ def domain_model_findings(entity: Mapping[str, Any], schema: Mapping[str, Any], 
             else:
                 findings.append(("PASS", "relations.domain", "EVT 来源为 DMS"))
     return findings
+
+
+
+
+def product_coverage_findings(entity: Mapping[str, Any], schema: Mapping[str, Any], related: Mapping[str, Mapping[str, Any]] | None = None) -> list[tuple[str, str, str]]:
+    """Ticket #05: PD ownership, PD/SYS correspondence, and step product coverage."""
+    constraints = schema.get("constraints") if isinstance(schema, Mapping) else None
+    constraints = constraints if isinstance(constraints, Mapping) else {}
+    cfg = constraints.get("product_coverage") if isinstance(constraints.get("product_coverage"), Mapping) else {}
+    meta = entity.get("meta") if isinstance(entity.get("meta"), Mapping) else entity
+    kinds = set(entity_kinds(meta.get("hierarchy"), meta.get("type"), str(entity.get("id") or "").rsplit("/", 1)[-1].split("-", 1)[0]))
+    related = related or {}
+    findings: list[tuple[str, str, str]] = []
+
+    def edges(row):
+        out = []
+        for item in (row.get("edges") or []) if isinstance(row, Mapping) else []:
+            if isinstance(item, (list, tuple)) and len(item) >= 2:
+                out.append((str(item[0]), str(item[1])))
+            elif isinstance(item, Mapping) and item.get("verb") and item.get("target"):
+                out.append((str(item["verb"]), str(item["target"])))
+        return out
+
+    def by_verb(row):
+        out = {}
+        for verb, target in edges(row):
+            out.setdefault(verb, []).append(target)
+        return out
+
+    def leaf(value):
+        return str(value).rsplit("/", 1)[-1]
+
+    def is_kind(value, prefix):
+        return leaf(value).startswith(prefix + "-")
+
+    relations = by_verb(entity)
+    if "BS" in kinds:
+        steps = meta.get("steps")
+        if isinstance(steps, str):
+            import json
+            try:
+                steps = json.loads(steps)
+            except json.JSONDecodeError:
+                steps = []
+        if not isinstance(steps, list):
+            steps = []
+        for index, step in enumerate(steps):
+            if not isinstance(step, Mapping):
+                continue
+            candidates = {str(x) for x in (step.get("candidate_pd") or [])}
+            selected = {str(x) for x in (step.get("selected_pd") or step.get("actual_products") or [])}
+            if cfg.get("step_product_subset") and selected and not selected <= candidates:
+                findings.append(("FAIL", "relations.product", f"步骤 {index} 实际产品超出候选集合"))
+            elif selected and candidates:
+                findings.append(("PASS", "relations.product", f"步骤 {index} 产品候选覆盖可核实"))
+            if not selected and str(step.get("mode") or "") not in ("manual", "external"):
+                findings.append(("UNVERIFIED", "relations.product", f"步骤 {index} 实际产品待核实"))
+    if "PD" in kinds:
+        owners = relations.get("parent", [])
+        if owners and (len(owners) != 1 or not is_kind(owners[0], "BU")):
+            findings.append(("FAIL", "relations.product", "PD 必须唯一归属 BU"))
+        elif owners:
+            findings.append(("PASS", "relations.product", "PD 唯一归属 BU"))
+        systems = relations.get("uses_to", [])
+        if cfg.get("pd_sys_one_to_one") and len(systems) > 1:
+            findings.append(("FAIL", "relations.product", "同一 PD 至多对应一个 SYS"))
+        elif systems and all(is_kind(x, "SYS") for x in systems):
+            findings.append(("PASS", "relations.product", "PD/SYS 消费关系可核实"))
+        if cfg.get("business_direct_sc") is False:
+            for target in relations.get("uses_to", []):
+                if is_kind(target, "SC"):
+                    findings.append(("FAIL", "relations.product", "业务层 PD 不得直接依赖 SC"))
+    if "SYS" in kinds:
+        mapped = relations.get("mapped_by", []) + relations.get("maps_to", [])
+        pd = [x for x in mapped if is_kind(x, "PD")]
+        if len(pd) > 1:
+            findings.append(("FAIL", "relations.product", "SYS 只能有一个主产品 PD"))
+        elif len(pd) == 1:
+            findings.append(("PASS", "relations.product", "SYS 唯一主产品可核实"))
+    return findings
+
+
+def data_lineage_findings(entity: Mapping[str, Any], schema: Mapping[str, Any], related: Mapping[str, Mapping[str, Any]] | None = None) -> list[tuple[str, str, str]]:
+    """Ticket #10: BO/DD/DS/ENT/aggregate and physical structure lineage."""
+    constraints = schema.get("constraints") if isinstance(schema, Mapping) else None
+    constraints = constraints if isinstance(constraints, Mapping) else {}
+    cfg = constraints.get("data_lineage") if isinstance(constraints.get("data_lineage"), Mapping) else {}
+    meta = entity.get("meta") if isinstance(entity.get("meta"), Mapping) else entity
+    kinds = set(entity_kinds(meta.get("hierarchy"), meta.get("type"), str(entity.get("id") or "").rsplit("/", 1)[-1].split("-", 1)[0]))
+    related = related or {}
+    findings: list[tuple[str, str, str]] = []
+
+    def edges(row):
+        out = []
+        for item in (row.get("edges") or []) if isinstance(row, Mapping) else []:
+            if isinstance(item, (list, tuple)) and len(item) >= 2:
+                out.append((str(item[0]), str(item[1])))
+            elif isinstance(item, Mapping) and item.get("verb") and item.get("target"):
+                out.append((str(item["verb"]), str(item["target"])))
+        return out
+
+    def by_verb(row):
+        out = {}
+        for verb, target in edges(row):
+            out.setdefault(verb, []).append(target)
+        return out
+
+    def leaf(value):
+        return str(value).rsplit("/", 1)[-1]
+
+    def is_kind(value, prefix):
+        return leaf(value).startswith(prefix + "-")
+
+    relations = by_verb(entity)
+    hierarchy = str(meta.get("hierarchy") or "")
+    if hierarchy in ("BO-L1", "BO-L2") or kinds & {"BO1", "BO2"}:
+        owners = relations.get("maps_to", [])
+        dd = [x for x in owners if is_kind(x, "DD")]
+        if cfg.get("bo_unique_dd") and (len(dd) > 1 or (owners and len(dd) != len(owners))):
+            findings.append(("FAIL", "relations.data", "BO 必须有唯一主数据域 DD"))
+        elif len(dd) == 1:
+            findings.append(("PASS", "relations.data", "BO 主数据域可核实"))
+        elif meta.get("data_owner"):
+            findings.append(("PASS", "relations.data", "BO 主数据域文本责任已登记"))
+    if "DD" in kinds:
+        ds_rows = []
+        for row in related.values():
+            if not isinstance(row, Mapping) or "DS" not in set(entity_kinds((row.get("meta") or row).get("hierarchy"), (row.get("meta") or row).get("type"), str(row.get("id") or "").rsplit("/", 1)[-1].split("-", 1)[0])):
+                continue
+            if any(leaf(x) == leaf(entity.get("id") or "") for v, x in edges(row) if v in ("implements_to", "maps_to", "parent")):
+                ds_rows.append(row)
+        if cfg.get("dd_ds_many_to_many") and ds_rows:
+            findings.append(("PASS", "relations.data", f"DD 与 DS 多对多已关联 {len(ds_rows)} 个 DS"))
+    if "DS" in kinds and cfg.get("shared_ds_no_ent_inference"):
+        ents = [r for r in related.values() if isinstance(r, Mapping) and any(is_kind(x, "ENT") and leaf(x) == leaf(entity.get("id") or "") for _, x in edges(r))]
+        if len(ents) != 0:
+            findings.append(("PASS", "relations.data", "共享 DS 按 ENT 单独映射，不推导 ENT 归属"))
+        else:
+            findings.append(("PASS", "relations.data", "共享 DS 无 ENT 时不推导归属"))
+    if "ENT" in kinds:
+        business = [x for x in relations.get("maps_to", []) + relations.get("parent", []) + relations.get("implements_to", []) if any(is_kind(x, p) for p in ("BO", "AGG", "DE", "VO"))]
+        if cfg.get("business_structure_requires_ent") and meta.get("exemption_reason") is None and not business:
+            findings.append(("UNVERIFIED", "relations.data", "业务结构缺少 ENT 映射"))
+        elif business and meta.get("exemption_reason") is None:
+            findings.append(("PASS", "relations.data", "ENT 可反查业务结构"))
+        physical = relations.get("implemented_by", [])
+        if any(is_kind(x, "TBL") for x in physical):
+            findings.append(("PASS", "relations.data", "物理表可由 ENT 反查"))
+        if meta.get("projection_kind") == "cache":
+            if meta.get("physical_structures") or meta.get("physical_tables"):
+                findings.append(("PASS", "relations.data", "缓存 PDS 已关联物理结构"))
+            elif cfg.get("cache_projection_pds"):
+                findings.append(("FAIL", "relations.data", "缓存投影缺少 PDS 物理结构"))
+        if meta.get("external_storage"):
+            methods = [x for x in relations.get("implements_to", []) + relations.get("uses_to", []) if is_kind(x, "MW")]
+            if methods:
+                findings.append(("PASS", "relations.data", "外部存储已关联 MW"))
+            elif cfg.get("external_storage_mw_required"):
+                findings.append(("UNVERIFIED", "relations.data", "外部存储缺少 MW 引用"))
+    if "TBL" in kinds and meta.get("exemption_reason"):
+        findings.append(("PASS", "relations.data", "技术临时结构已说明豁免"))
+    if "PDS" in kinds and meta.get("projection_kind") in ("cache", "projection"):
+        findings.append(("PASS", "relations.data", "PDS 缓存/投影可反查"))
+    return findings

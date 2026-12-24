@@ -560,6 +560,51 @@
       "conditions": {
         "type": "array",
         "required": false
+      },
+      "candidate_pd": {
+        "type": "array",
+        "items": "string",
+        "required": false
+      },
+      "selected_pd": {
+        "type": "array",
+        "items": "string",
+        "required": false
+      },
+      "data_owner": {
+        "type": "string",
+        "required": false
+      },
+      "physical_tables": {
+        "type": "array",
+        "items": "string",
+        "required": false
+      },
+      "physical_structures": {
+        "type": "array",
+        "items": "string",
+        "required": false
+      },
+      "external_storage": {
+        "type": "string",
+        "required": false
+      },
+      "exemption_reason": {
+        "type": "string",
+        "required": false
+      },
+      "projection_kind": {
+        "type": "string",
+        "required": false
+      },
+      "source_ref": {
+        "type": "string",
+        "required": false
+      },
+      "actual_products": {
+        "type": "array",
+        "items": "string",
+        "required": false
       }
     },
     "data": {
@@ -677,7 +722,12 @@
         "EVT→BC",
         "BS→BP",
         "DMS→AGG",
-        "EVT→DMS"
+        "EVT→DMS",
+        "DD→BU",
+        "ENT→DS",
+        "TBL→ENT",
+        "PDS→ENT",
+        "DS→DD"
       ],
       "children": [
         "同层 parent 对端"
@@ -727,7 +777,9 @@
         "TS→TPL",
         "BU→BD",
         "DC→BSD-L2",
-        "BC→BSD-L2"
+        "BC→BSD-L2",
+        "PD→DC",
+        "BO-L2→DD"
       ],
       "mapped_by": [
         "同层 maps_to 对端"
@@ -769,7 +821,10 @@
         "BS→DC",
         "BSP→DC",
         "BS→ROLE",
-        "BSP→ROLE"
+        "BSP→ROLE",
+        "MS→ENT",
+        "PD→BO-L2",
+        "BO-L2→DD"
       ],
       "used_by": [
         "同层 uses_to 对端"
@@ -1015,6 +1070,34 @@
       "de_parent_agg": true,
       "vo_parent_bc": true,
       "bc_bsd_many_to_many": true
+    },
+    "product_coverage": {
+      "pd_unique_bu": true,
+      "pd_sys_one_to_one": true,
+      "step_product_subset": true,
+      "step_products": [
+        "candidate_pd",
+        "selected_pd",
+        "actual_products"
+      ],
+      "manual_or_external_may_be_empty": true,
+      "business_direct_sc": false
+    },
+    "data_lineage": {
+      "bo_unique_dd": true,
+      "dd_ds_many_to_many": true,
+      "shared_ds_no_ent_inference": true,
+      "business_structure_requires_ent": true,
+      "technical_temporary_exemption": true,
+      "external_storage_mw_required": true,
+      "cache_projection_pds": true,
+      "aggregate_mapping_fields": [
+        "aggregate",
+        "de",
+        "vo",
+        "projection_kind",
+        "source_ref"
+      ]
     }
   },
   "cardinality": {
@@ -1164,7 +1247,17 @@
           "events",
           "triggers",
           "behaviors",
-          "conditions"
+          "conditions",
+          "candidate_pd",
+          "selected_pd",
+          "data_owner",
+          "physical_tables",
+          "physical_structures",
+          "external_storage",
+          "exemption_reason",
+          "projection_kind",
+          "source_ref",
+          "actual_products"
         ],
         "relations": [
           "parent",
@@ -1223,7 +1316,8 @@
           "required": [],
           "optional": [
             "parent",
-            "mapped_by→ENT"
+            "mapped_by→ENT",
+            "maps_to→DD"
           ],
           "forbidden": [
             "implemented_by"
@@ -1234,7 +1328,8 @@
           "optional": [
             "parent",
             "parent→BO-L1",
-            "mapped_by→ENT"
+            "mapped_by→ENT",
+            "maps_to→DD"
           ],
           "forbidden": [
             "implemented_by"
@@ -1320,7 +1415,11 @@
           "required": [],
           "optional": [
             "parent→BU",
-            "uses_to→SYS"
+            "uses_to→SYS",
+            "maps_to→DC",
+            "candidate_pd",
+            "selected_pd",
+            "actual_products"
           ],
           "forbidden": []
         },
@@ -1452,7 +1551,9 @@
             "implements_to→DS",
             "maps_to→BO-L1",
             "maps_to→AGG",
-            "implemented_by→TBL"
+            "implemented_by→TBL",
+            "maps_to→BO-L2",
+            "maps_to→DD"
           ],
           "forbidden": [
             "implemented_by→BO"
@@ -1519,7 +1620,8 @@
         "DD": {
           "required": [],
           "optional": [
-            "parent→BU"
+            "parent→BU",
+            "maps_to→BO-L2"
           ],
           "forbidden": [
             "implemented_by"

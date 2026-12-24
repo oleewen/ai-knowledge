@@ -118,6 +118,19 @@ def _profile_meta(profile, layer):
         'triggers': list(profile.triggers),
         'behaviors': list(profile.behaviors),
         'conditions': list(profile.conditions),
+        'candidate_pd': list(profile.candidate_pd),
+        'selected_pd': list(profile.selected_pd),
+        'actual_products': list(profile.actual_products),
+        'data_owner': profile.data_owner,
+        'physical_tables': list(profile.physical_tables),
+        'physical_structures': list(profile.physical_structures),
+        'external_storage': profile.external_storage,
+        'exemption_reason': profile.exemption_reason,
+        'projection_kind': profile.projection_kind,
+        'source_ref': profile.source_ref,
+        'aggregate': profile.aggregate,
+        'de': profile.de,
+        'vo': profile.vo,
     }
 
 
