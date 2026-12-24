@@ -79,10 +79,14 @@ if [[ -n "$TARGET_FILE" ]]; then
     DOC_ABS="$(cd "$(dirname "$_cfg_file")" && pwd)"
     # shellcheck source=../../../scripts/lib/docsconfig.sh
     source "$(_sdx_lib "$_AGENT_HOME" "docsconfig.sh")"
-    if docsconfig_bootstrap_validate >/dev/null 2>&1; then
-      DOC_ABS="$(docsconfig_doc_abs)"
+    _repo_abs=''
+    _doc_dir=''
+    _agent_root=''
+    _agent_dir=''
+    if docsconfig_abs_for_config "$_cfg_file" _repo_abs DOC_ABS _doc_dir _agent_root KNOWLEDGE_TYPE _agent_dir >/dev/null 2>&1; then
+      :
     fi
-    KNOWLEDGE_TYPE="$(grep '^KNOWLEDGE_TYPE=' "$_cfg_file" | head -1 | cut -d= -f2)"
+    KNOWLEDGE_TYPE="${KNOWLEDGE_TYPE:-$(grep '^KNOWLEDGE_TYPE=' "$_cfg_file" | head -1 | cut -d= -f2)}"
   else
     # Standalone fixture: infer docs root from a requirements/... path.
     _dir="$(dirname "$TARGET_FILE")"
