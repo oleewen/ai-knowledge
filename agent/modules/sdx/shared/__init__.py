@@ -269,3 +269,91 @@ __all__ = [
     "stage_identifier",
     "validate_approval_transition",
 ]
+
+
+COVERAGE_STATES = (
+    "已承接",
+    "部分承接",
+    "未承接",
+    "无需承接",
+    "待核实",
+)
+DERIVED_VIEWS = (
+    "EC→BU",
+    "DC→PD",
+    "步骤→系统",
+    "DC→SC",
+    "SC→AC",
+    "对象→存储",
+    "功能→入口",
+    "技术能力→实现",
+)
+
+
+def coverage_state(
+    *,
+    required: bool = True,
+    linked: bool = False,
+    partial: bool = False,
+    evidence: str | None = "verified",
+) -> str:
+    """Classify one view relation without treating missing evidence as a gap."""
+    evidence = (evidence or "unverified").lower()
+    if not required:
+        return "无需承接"
+    if evidence in {"unverified", "unknown", "missing"} or evidence == "":
+        return "待核实"
+    if linked and not partial:
+        return "已承接"
+    if partial or linked:
+        return "部分承接"
+    return "未承接"
+
+
+def derived_views(edges: Mapping[str, Iterable[str]] | Iterable[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    """Return the eight cross-layer views from the same federation edge sample.
+
+    Each item contains a stable view key, covered links and gaps.  The function
+    is intentionally read-only and keeps missing evidence separate from gaps.
+    """
+    by_verb: dict[str, set[str]] = {}
+    if isinstance(edges, Mapping):
+        for verb, values in edges.items():
+            by_verb[str(verb)] = {str(value) for value in values}
+    else:
+        for item in edges:
+            if not isinstance(item, Mapping):
+                continue
+            verb = str(item.get("verb") or item.get("relation") or "")
+            source = str(item.get("source") or "")
+            target = str(item.get("target") or "")
+            if verb and source and target:
+                by_verb.setdefault(verb, set()).add(f"{source}→{target}")
+    specs = (
+        ("EC→BU", ("maps_to", "implements_to"), "EC", "BU"),
+        ("DC→PD", ("maps_to", "uses_to"), "DC", "PD"),
+        ("步骤→系统", ("uses_to", "implements_to"), "BS", "SYS"),
+        ("DC→SC", ("implements_to", "uses_to"), "DC", "SC"),
+        ("SC→AC", ("implements_to", "supports_to"), "SC", "AC"),
+        ("对象→存储", ("maps_to", "implements_to", "uses_to"), "BO", ("DS", "ENT", "PDS")),
+        ("功能→入口", ("implements_to", "supports_to", "uses_to"), "FT", ("API", "AC")),
+        ("技术能力→实现", ("implements_to", "uses_to"), "TC", ("TS", "MW", "CMP")),
+    )
+    result: list[dict[str, Any]] = []
+    for key, verbs, source_prefix, target_prefixes in specs:
+        if isinstance(target_prefixes, str):
+            target_prefixes = (target_prefixes,)
+        links = sorted(edge for verb in verbs for edge in by_verb.get(verb, set())
+                       if edge.split("→", 1)[0].startswith(source_prefix + "-")
+                       and edge.split("→", 1)[-1].startswith(tuple(x + "-" for x in target_prefixes)))
+        result.append({"view": key, "links": links, "gaps": [] if links else [key],
+                       "state": coverage_state(required=True, linked=bool(links))})
+    return result
+
+
+def reverse_impact_graph(edges: Mapping[str, Iterable[str]]) -> dict[str, list[str]]:
+    """Deduplicated reverse lookup with cycle safety."""
+    return reverse_impact(edges)
+
+
+__all__.extend(["COVERAGE_STATES", "DERIVED_VIEWS", "coverage_state", "derived_views", "reverse_impact_graph"])
