@@ -80,6 +80,12 @@ class OntologyProfile:
     aggregate: Optional[str] = None
     de: Optional[str] = None
     vo: Optional[str] = None
+    permissions: list[Any] = field(default_factory=list)
+    authorization_scope: Optional[str] = None
+    entry_type: Optional[str] = None
+    side_effects: list[Any] = field(default_factory=list)
+    client_only: Optional[bool] = None
+    sc_ref: Optional[str] = None
 
     @property
     def local_id(self) -> str:
@@ -315,6 +321,12 @@ def _validate_v2(
         aggregate=metadata.get('aggregate'),
         de=metadata.get('de'),
         vo=metadata.get('vo'),
+        permissions=list(metadata.get('permissions') or []),
+        authorization_scope=metadata.get('authorization_scope'),
+        entry_type=metadata.get('entry_type'),
+        side_effects=list(metadata.get('side_effects') or []),
+        client_only=metadata.get('client_only'),
+        sc_ref=metadata.get('sc_ref'),
     )
 
 

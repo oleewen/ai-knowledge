@@ -605,6 +605,32 @@
         "type": "array",
         "items": "string",
         "required": false
+      },
+      "permissions": {
+        "type": "array",
+        "items": "string",
+        "required": false
+      },
+      "authorization_scope": {
+        "type": "string",
+        "required": false
+      },
+      "entry_type": {
+        "type": "string",
+        "required": false
+      },
+      "side_effects": {
+        "type": "array",
+        "items": "string",
+        "required": false
+      },
+      "client_only": {
+        "type": "boolean",
+        "required": false
+      },
+      "sc_ref": {
+        "type": "string",
+        "required": false
       }
     },
     "data": {
@@ -754,7 +780,8 @@
         "DC→EC",
         "AB→DMS",
         "DMS→AGG",
-        "VO→BC"
+        "VO→BC",
+        "BR→FR"
       ],
       "implemented_by": [
         "同层 implements_to 对端"
@@ -779,7 +806,8 @@
         "DC→BSD-L2",
         "BC→BSD-L2",
         "PD→DC",
-        "BO-L2→DD"
+        "BO-L2→DD",
+        "BR→FR"
       ],
       "mapped_by": [
         "同层 maps_to 对端"
@@ -824,7 +852,11 @@
         "BSP→ROLE",
         "MS→ENT",
         "PD→BO-L2",
-        "BO-L2→DD"
+        "BO-L2→DD",
+        "UC→SC",
+        "FR→SC",
+        "ROLE→AC",
+        "ROLE→API"
       ],
       "used_by": [
         "同层 uses_to 对端"
@@ -1098,6 +1130,30 @@
         "projection_kind",
         "source_ref"
       ]
+    },
+    "product_behavior": {
+      "uc_parent_fr": true,
+      "br_parent_fr": true,
+      "br_execution_location": true,
+      "permission_matrix_roles": [
+        "ROLE"
+      ],
+      "permission_matrix_actions": [
+        "operations",
+        "actions"
+      ],
+      "client_only_requires_uc": true,
+      "entry_types": [
+        "HTTP",
+        "RPC",
+        "EVENT",
+        "JOB"
+      ],
+      "forbid_entry_types": [
+        "PAGE"
+      ],
+      "service_ft_requires_sc": true,
+      "client_action_no_sc": true
     }
   },
   "cardinality": {
@@ -1257,7 +1313,13 @@
           "exemption_reason",
           "projection_kind",
           "source_ref",
-          "actual_products"
+          "actual_products",
+          "permissions",
+          "authorization_scope",
+          "entry_type",
+          "side_effects",
+          "client_only",
+          "sc_ref"
         ],
         "relations": [
           "parent",
@@ -1407,7 +1469,11 @@
         "ROLE": {
           "required": [],
           "optional": [
-            "parent→BU"
+            "parent→BU",
+            "uses_to→AC",
+            "uses_to→API",
+            "permissions",
+            "authorization_scope"
           ],
           "forbidden": []
         },
@@ -1468,7 +1534,9 @@
           "optional": [
             "parent→PM",
             "implements_to→SC",
-            "supported_by→API"
+            "supported_by→API",
+            "client_only",
+            "entry_type"
           ],
           "forbidden": []
         },
@@ -1476,7 +1544,10 @@
           "required": [],
           "optional": [
             "parent→FT",
-            "implements_to→SC"
+            "implements_to→SC",
+            "implemented_by→UC",
+            "implemented_by→BR",
+            "uses_to→SC"
           ],
           "forbidden": []
         },
@@ -1484,7 +1555,10 @@
           "required": [],
           "optional": [
             "parent→FR",
-            "maps_to→AB"
+            "maps_to→AB",
+            "client_only",
+            "entry_type",
+            "permissions"
           ],
           "forbidden": []
         },
@@ -1492,7 +1566,9 @@
           "required": [],
           "optional": [
             "parent→FR",
-            "implements_to→FR"
+            "implements_to→FR",
+            "authorization_scope",
+            "permissions"
           ],
           "forbidden": []
         },
@@ -1565,7 +1641,8 @@
             "implements_to→SC",
             "supports_to→SC",
             "implemented_by→API",
-            "used_by→AB"
+            "used_by→AB",
+            "used_by→ROLE"
           ],
           "forbidden": [
             "implemented_by→AC"
@@ -1577,7 +1654,9 @@
             "implements_to→AC",
             "implements_to→MS",
             "supports_to→FT",
-            "uses_to→ENT"
+            "uses_to→ENT",
+            "entry_type",
+            "used_by→ROLE"
           ],
           "forbidden": [
             "implemented_by"

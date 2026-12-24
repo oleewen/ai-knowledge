@@ -586,3 +586,68 @@ def data_lineage_findings(entity: Mapping[str, Any], schema: Mapping[str, Any], 
     if "PDS" in kinds and meta.get("projection_kind") in ("cache", "projection"):
         findings.append(("PASS", "relations.data", "PDS 缓存/投影可反查"))
     return findings
+
+
+def product_behavior_findings(entity: Mapping[str, Any], schema: Mapping[str, Any], related: Mapping[str, Mapping[str, Any]] | None = None) -> list[tuple[str, str, str]]:
+    """Ticket #07: product/UC/BR ownership, side interaction and authorization checks."""
+    constraints = schema.get("constraints") if isinstance(schema, Mapping) else None
+    constraints = constraints if isinstance(constraints, Mapping) else {}
+    cfg = constraints.get("product_behavior") if isinstance(constraints.get("product_behavior"), Mapping) else {}
+    meta = entity.get("meta") if isinstance(entity.get("meta"), Mapping) else entity
+    kinds = set(entity_kinds(meta.get("hierarchy"), meta.get("type"), str(entity.get("id") or "").rsplit("/", 1)[-1].split("-", 1)[0]))
+    related = related or {}
+    findings: list[tuple[str, str, str]] = []
+
+    def edges(row):
+        out = []
+        for item in (row.get("edges") or []) if isinstance(row, Mapping) else []:
+            if isinstance(item, (list, tuple)) and len(item) >= 2:
+                out.append((str(item[0]), str(item[1])))
+            elif isinstance(item, Mapping) and item.get("verb") and item.get("target"):
+                out.append((str(item["verb"]), str(item["target"])))
+        return out
+
+    def by_verb(row):
+        out = {}
+        for verb, target in edges(row):
+            out.setdefault(verb, []).append(target)
+        return out
+
+    def leaf(value):
+        return str(value).rsplit("/", 1)[-1]
+
+    relations = by_verb(entity)
+    entry = str(meta.get("entry_type") or "").upper()
+    if cfg.get("entry_types") and entry and entry not in set(cfg["entry_types"] + cfg.get("forbid_entry_types", [])):
+        findings.append(("FAIL", "relations.behavior", f"入口协议类型非法: {entry}"))
+    if entry in set(cfg.get("forbid_entry_types", [])):
+        findings.append(("FAIL", "relations.behavior", f"入口协议已退役: {entry}"))
+    if "UC" in kinds:
+        owners = relations.get("parent", [])
+        if owners and not all(leaf(x).startswith("FR-") for x in owners):
+            findings.append(("FAIL", "relations.behavior", "UC 只能归属 FR"))
+        elif owners:
+            findings.append(("PASS", "relations.behavior", "UC 归属 FR"))
+        if meta.get("client_only") and meta.get("sc_ref"):
+            findings.append(("FAIL", "relations.behavior", "纯端侧 UC 无需虚构服务能力"))
+        elif meta.get("client_only"):
+            findings.append(("PASS", "relations.behavior", "纯端侧 UC 无需 SC"))
+    if "BR" in kinds:
+        owners = relations.get("parent", []) + relations.get("implements_to", [])
+        if owners and not any(leaf(x).startswith("FR-") for x in owners):
+            findings.append(("FAIL", "relations.behavior", "BR 必须归属或实现 FR"))
+        elif owners:
+            findings.append(("PASS", "relations.behavior", "BR 执行位置 FR 可核实"))
+        missing_loc = [x for x in owners if leaf(x).startswith("AC-") or leaf(x).startswith("API-")]
+        if cfg.get("br_execution_location") and not owners:
+            findings.append(("UNVERIFIED", "relations.behavior", "BR 执行位置待核实"))
+    if "ROLE" in kinds:
+        permissions = meta.get("permissions") or []
+        if cfg.get("permission_matrix_roles") and permissions:
+            if any(not str(item).strip() for item in permissions):
+                findings.append(("FAIL", "relations.behavior", "权限矩阵缺少操作范围"))
+            else:
+                findings.append(("PASS", "relations.behavior", "ROLE 权限矩阵可核实"))
+    if "API" in kinds and entry in set(cfg.get("forbid_entry_types", [])):
+        findings.append(("FAIL", "relations.behavior", "API 禁止 PAGE 入口"))
+    return findings

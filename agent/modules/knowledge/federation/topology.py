@@ -131,6 +131,12 @@ def _profile_meta(profile, layer):
         'aggregate': profile.aggregate,
         'de': profile.de,
         'vo': profile.vo,
+        'permissions': list(profile.permissions),
+        'authorization_scope': profile.authorization_scope,
+        'entry_type': profile.entry_type,
+        'side_effects': list(profile.side_effects),
+        'client_only': profile.client_only,
+        'sc_ref': profile.sc_ref,
     }
 
 
