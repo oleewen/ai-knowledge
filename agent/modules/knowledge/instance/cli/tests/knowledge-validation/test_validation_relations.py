@@ -6,17 +6,17 @@ from validation_fixture import ValidationCase, entity
 
 
 class ValidationRelationTests(ValidationCase):
-    def test_mdg_without_ds_is_valid(self):
+    def test_dd_without_ds_is_valid(self):
         self.config('business')
-        self.put('knowledge/data/MDG-VAS.md', """---
-type: Master Data Domain
+        self.put('knowledge/data/DD-VAS.md', """---
+type: Data Domain
 title: VAS
-description: Test MDG
-tags: [data, MDG]
+description: Test DD
+tags: [data, DD]
 timestamp: "2026-11-07T00:00:00+08:00"
-id: MDG-VAS
+id: DD-VAS
 perspective: data
-hierarchy: MDG
+hierarchy: DD
 layer_scope: business
 ---
 <!-- markdownlint-disable-next-line MD025 -->
@@ -27,25 +27,25 @@ layer_scope: business
 Test.
 """)
         data = self.run_cli()
-        self.assertFalse(any(x['rule'] == 'relations.required' and x['path'].endswith('MDG-VAS.md') for x in data['checks']))
+        self.assertFalse(any(x['rule'] == 'relations.required' and x['path'].endswith('DD-VAS.md') for x in data['checks']))
 
-    def test_ds_implements_mdg_without_mdg_reverse(self):
-        # MDG 首次定义在 business；系统库 DS 单侧 implements_to，不要求 MDG 回写。
+    def test_ds_implements_dd_without_dd_reverse(self):
+        # DD 首次定义在 business；系统库 DS 单侧 implements_to，不要求 DD 回写。
         self.config('system')
         business = self.base / 'business'
         business.mkdir()
         (business / '.docsconfig').write_text(
             f'AGENT_ROOT={self.base}\nAGENT_DIR=agents\nREPO_DIR=business\nDOC_DIR=docs\nKNOWLEDGE_TYPE=business\n')
         (business / 'docs/knowledge/data').mkdir(parents=True)
-        (business / 'docs/knowledge/data/MDG-VAS.md').write_text("""---
-type: Master Data Domain
+        (business / 'docs/knowledge/data/DD-VAS.md').write_text("""---
+type: Data Domain
 title: VAS
-description: Test MDG
-tags: [data, MDG]
+description: Test DD
+tags: [data, DD]
 timestamp: "2026-11-07T00:00:00+08:00"
-id: MDG-VAS
+id: DD-VAS
 perspective: data
-hierarchy: MDG
+hierarchy: DD
 layer_scope: business
 ---
 <!-- markdownlint-disable-next-line MD025 -->
@@ -61,7 +61,7 @@ Test.
                  '    path: ${WORK_SPACE}/business\n'
                  '    dir: docs\n'
                  '    name: business\n')
-        self.put('knowledge/data/MDG-VAS/DS-VAS/DS-VAS.md', """---
+        self.put('knowledge/data/DD-VAS/DS-VAS/DS-VAS.md', """---
 type: Data Store
 title: VAS DS
 description: Test DS
@@ -75,7 +75,7 @@ layer_scope: system
 <!-- markdownlint-disable-next-line MD025 -->
 # VAS DS
 ## 关系
-- implements_to: MDG-VAS
+- implements_to: DD-VAS
 ## 跨视角
 ## 详细说明
 Test.
@@ -86,7 +86,7 @@ Test.
             x.get('status') == 'LAYER_CROSS' and '跨层单向关系' in x.get('evidence', '')
             and str(x.get('path') or x.get('object') or '').endswith('DS-VAS.md')
             for x in reverse), reverse or data)
-        # 新契约禁止 MDG.implemented_by DS；缺反向边不再当成必选失败。
+        # 新契约禁止 DD.implemented_by DS；缺反向边不再当成必选失败。
         self.assertFalse(any(x['rule'] == 'relations.required' and x['status'] == 'FAIL' and 'implemented_by' in x['evidence'] for x in data['checks']))
 
     def _put_application_tree(self, ms_relations='- implements_to: APP-A'):
@@ -100,10 +100,10 @@ Test.
             'MS-A', 'MS', 'application', 'system', relations=ms_relations))
 
     def _put_data_tree(self, ent_relations='- implements_to: DS-A'):
-        self.put('knowledge/data/MDG-A/DS-A/DS-A.md', entity(
+        self.put('knowledge/data/DD-A/DS-A/DS-A.md', entity(
             'DS-A', 'DS', 'data', 'system',
-            relations='- implements_to: MDG-A\n- implemented_by: ENT-A'))
-        self.put('knowledge/data/MDG-A/DS-A/ENT-A/ENT-A.md', entity(
+            relations='- implements_to: DD-A\n- implemented_by: ENT-A'))
+        self.put('knowledge/data/DD-A/DS-A/ENT-A/ENT-A.md', entity(
             'ENT-A', 'ENT', 'data', 'system', relations=ent_relations))
 
     def test_system_ms_without_implemented_by_is_not_required(self):
@@ -146,7 +146,7 @@ Test.
 
     def test_ds_missing_mdg_is_not_a_required_failure(self):
         self.config('system')
-        self.put('knowledge/data/MDG-VAS/DS-VAS/DS-VAS.md', """---
+        self.put('knowledge/data/DD-VAS/DS-VAS/DS-VAS.md', """---
 type: Data Store
 title: VAS DS
 description: Test DS

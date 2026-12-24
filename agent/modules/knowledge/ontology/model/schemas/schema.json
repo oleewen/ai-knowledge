@@ -135,10 +135,10 @@
         "layer": "business"
       },
       {
-        "hierarchy": "MDG",
-        "type": "Master Data Domain",
+        "hierarchy": "DD",
+        "type": "Data Domain",
         "perspective": "data",
-        "label": "主数据域",
+        "label": "数据域",
         "layer": "business"
       },
       {
@@ -146,6 +146,34 @@
         "type": "Bounded Context",
         "perspective": "business",
         "label": "限界上下文",
+        "layer": "system"
+      },
+      {
+        "hierarchy": "DE",
+        "type": "Domain Entity",
+        "perspective": "business",
+        "label": "领域实体",
+        "layer": "system"
+      },
+      {
+        "hierarchy": "VO",
+        "type": "Value Object",
+        "perspective": "business",
+        "label": "值对象",
+        "layer": "system"
+      },
+      {
+        "hierarchy": "DMS",
+        "type": "Domain Service",
+        "perspective": "business",
+        "label": "领域服务",
+        "layer": "system"
+      },
+      {
+        "hierarchy": "EVT",
+        "type": "Domain Event",
+        "perspective": "business",
+        "label": "领域事件",
         "layer": "system"
       },
       {
@@ -261,6 +289,13 @@
         "layer": "application"
       },
       {
+        "hierarchy": "PDS",
+        "type": "Physical Data Structure",
+        "perspective": "data",
+        "label": "物理数据结构",
+        "layer": "application"
+      },
+      {
         "hierarchy": "TC",
         "type": "Technical Capability",
         "perspective": "technical",
@@ -274,14 +309,6 @@
           {
             "level": 2,
             "layer": "business"
-          },
-          {
-            "level": 3,
-            "layer": "system"
-          },
-          {
-            "level": 4,
-            "layer": "application"
           }
         ]
       },
@@ -394,9 +421,7 @@
           "BO-L1",
           "BO-L2",
           "TC-L1",
-          "TC-L2",
-          "TC-L3",
-          "TC-L4"
+          "TC-L2"
         ]
       }
     },
@@ -493,8 +518,6 @@
         "BSD-L2→BSD-L1",
         "BO-L2→BO-L1",
         "TC-L2→TC-L1",
-        "TC-L3→TC-L2",
-        "TC-L4→TC-L3",
         "BU→BD",
         "BP→BU",
         "BS→BU",
@@ -513,7 +536,10 @@
         "FR→FT",
         "UC→FR",
         "BR→FR",
-        "UC→FR"
+        "UC→FR",
+        "DE→AGG",
+        "VO→BC",
+        "EVT→BC"
       ],
       "children": [
         "同层 parent 对端"
@@ -532,11 +558,12 @@
         "SYS→BU",
         "APP→SYS",
         "MS→APP",
-        "DS→MDG",
+        "DS→DD",
         "ENT→DS",
         "TBL→ENT",
         "MW→TS",
-        "CMP→MW"
+        "CMP→MW",
+        "PDS→ENT"
       ],
       "implemented_by": [
         "同层 implements_to 对端"
@@ -556,8 +583,6 @@
         "SC→DC",
         "SYS→PD",
         "TC-L2→TC-L1",
-        "TC-L3→TC-L2",
-        "TC-L4→TC-L3",
         "TS→TPL"
       ],
       "mapped_by": [
@@ -585,7 +610,8 @@
         "APP→MW",
         "APP→DS",
         "APP→TS",
-        "API→ENT"
+        "API→ENT",
+        "PD→SYS"
       ],
       "used_by": [
         "同层 uses_to 对端"
@@ -604,13 +630,13 @@
         "detail": "除明确的消费例外外，上层正文与回写关系段不点名下层首次定义实体"
       },
       {
-        "id": "mdg_single_side",
-        "detail": "DS implements_to MDG 单侧；MDG 不回写 implemented_by"
+        "id": "dd_single_side",
+        "detail": "DS implements_to DD 单侧；DD 不回写 implemented_by"
       }
     ],
     "forbidden_edges": [
       {
-        "source": "MDG",
+        "source": "DD",
         "verb": "implemented_by",
         "target": "DS"
       },
@@ -666,7 +692,7 @@
       {
         "source": "DS",
         "verb": "implements_to",
-        "target": "MDG"
+        "target": "DD"
       },
       {
         "source": "TS",
@@ -897,22 +923,6 @@
           ],
           "forbidden": []
         },
-        "TC-L3": {
-          "required": [],
-          "optional": [
-            "parent",
-            "parent→TC-L2"
-          ],
-          "forbidden": []
-        },
-        "TC-L4": {
-          "required": [],
-          "optional": [
-            "parent",
-            "parent→TC-L3"
-          ],
-          "forbidden": []
-        },
         "TPL": {
           "required": [],
           "optional": [
@@ -975,15 +985,6 @@
             "uses_to→SYS"
           ],
           "forbidden": []
-        },
-        "MDG": {
-          "required": [],
-          "optional": [
-            "parent→BU"
-          ],
-          "forbidden": [
-            "implemented_by"
-          ]
         },
         "BC": {
           "required": [],
@@ -1094,11 +1095,11 @@
         "DS": {
           "required": [],
           "optional": [
-            "implements_to→MDG",
+            "implements_to→DD",
             "implemented_by→ENT"
           ],
           "forbidden": [
-            "implemented_by→MDG"
+            "implemented_by→DD"
           ]
         },
         "ENT": {
@@ -1167,6 +1168,48 @@
             "implements_to→TPL",
             "uses_to→TC",
             "used_by→APP"
+          ],
+          "forbidden": []
+        },
+        "DD": {
+          "required": [],
+          "optional": [
+            "parent→BU"
+          ],
+          "forbidden": [
+            "implemented_by"
+          ]
+        },
+        "DE": {
+          "required": [],
+          "optional": [
+            "parent→AGG"
+          ],
+          "forbidden": []
+        },
+        "VO": {
+          "required": [],
+          "optional": [
+            "parent→BC"
+          ],
+          "forbidden": []
+        },
+        "DMS": {
+          "required": [],
+          "optional": [],
+          "forbidden": []
+        },
+        "EVT": {
+          "required": [],
+          "optional": [
+            "parent→BC"
+          ],
+          "forbidden": []
+        },
+        "PDS": {
+          "required": [],
+          "optional": [
+            "implements_to→ENT"
           ],
           "forbidden": []
         }

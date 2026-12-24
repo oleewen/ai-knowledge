@@ -215,7 +215,7 @@ def relation_path_parent(body: str, local_ids: Optional[set] = None) -> Optional
     return pick("parent") or pick("implements_to")
 
 
-_SYSTEM_HOST_PARENT_PARTS = {"BC": 2, "AGG": 3, "FT": 2, "FR": 3}
+_SYSTEM_HOST_PARENT_PARTS = {"BC": 2, "AGG": 3, "DE": 3, "VO": 1, "DMS": 3, "EVT": 1, "FT": 2, "FR": 3}
 _SYSTEM_LEAF_PARENT_PARTS = {"AB": 4, "UC": 4, "BR": 4}
 
 
@@ -267,7 +267,7 @@ _SINGLE_PARENT_COUNT = {
     ("business", "PD"): 1,
     ("business", "BS"): 1,
     ("business", "ROLE"): 1,
-    ("business", "MDG"): 1,
+    ("business", "DD"): 0,
     ("business", "TS"): 1,
     ("system", "TC"): 0,
     ("application", "AC"): 2,
@@ -345,8 +345,8 @@ def entity_relpath(
         if perspective == "product" and prefix == "PD":
             bu = _require_single_parent(prefix, path_parent, "BU id")
             return f"knowledge/product/{bu}/{id}/{id}.md"
-        if perspective == "data" and prefix == "MDG":
-            return f"knowledge/data/MDG/{id}.md"
+        if perspective == "data" and prefix == "DD":
+            return f"knowledge/data/DD/{id}.md"
         if perspective == "technical" and prefix in ("TS", "TC"):
             return f"knowledge/technical/{prefix}/{id}.md"
         raise ValueError(f"entity_relpath: business does not land {prefix} files")
@@ -355,7 +355,7 @@ def entity_relpath(
         if perspective == "business" and prefix == "BSD":
             host = _require_single_parent(prefix, path_parent, "BSD-L2 host id")
             return f"knowledge/business/{host}/{id}/{id}.md"
-        if perspective == "business" and prefix in ("BC", "AGG", "AB"):
+        if perspective == "business" and prefix in ("BC", "AGG", "AB", "DE", "DMS", "EVT", "VO"):
             return _system_nested_relpath(perspective, id, prefix, path_parent)
         if perspective == "product" and prefix == "PM":
             pd = _require_single_parent(prefix, path_parent, "PD id")
@@ -375,12 +375,12 @@ def entity_relpath(
         if perspective == "application" and prefix == "SC":
             return f"knowledge/application/{prefix}/{id}/{id}.md"
         if perspective == "data" and prefix == "DS":
-            host = _require_single_parent(prefix, path_parent, "MDG host id")
+            host = _require_single_parent(prefix, path_parent, "DD host id")
             return f"knowledge/data/{host}/{id}/{id}.md"
         if perspective == "data" and prefix == "ENT":
             parts = [part for part in (path_parent or "").split("/") if part]
             if len(parts) != 2:
-                raise ValueError("entity_relpath: system ENT requires path_parent (MDG/DS)")
+                raise ValueError("entity_relpath: system ENT requires path_parent (DD/DS)")
             return f"knowledge/data/{'/'.join(parts)}/{id}.md"
         if perspective == "technical" and prefix == "TS":
             return f"knowledge/technical/TS/{id}.md"
@@ -397,7 +397,7 @@ def entity_relpath(
         if len(parts) != 2 or not re.fullmatch(r"APP-[A-Za-z0-9_-]+", parts[0]) or not re.fullmatch(r"MS-[A-Za-z0-9_-]+", parts[1]):
             raise ValueError("entity_relpath: application API requires verified APP/MS path_parent")
         return f"knowledge/application/{path_parent}/{id}/{id}.md"
-    if perspective == "data" and prefix == "TBL":
+    if perspective == "data" and prefix in ("TBL", "PDS"):
         parent = _require_single_parent(prefix, path_parent, "ENT id")
         return f"knowledge/data/{parent}/{id}.md"
     if perspective == "technical" and prefix == "TC":
