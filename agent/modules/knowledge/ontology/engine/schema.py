@@ -398,6 +398,12 @@ def _validate_meta_properties(meta: Mapping[str, Any]) -> None:
                          f"properties.meta.{pid}.{key} must be a non-empty string")
         if "min_length" in spec:
             _require(isinstance(spec["min_length"], int), f"properties.meta.{pid}.min_length must be integer")
+        if "enum" in spec:
+            _require(isinstance(spec["enum"], list) and bool(spec["enum"]),
+                     f"properties.meta.{pid}.enum must be a non-empty array")
+        if "items" in spec:
+            _require(isinstance(spec["items"], str) and bool(spec["items"]),
+                     f"properties.meta.{pid}.items must be a non-empty string")
 
 
 def _validate_data_properties(data: Mapping[str, Any]) -> None:

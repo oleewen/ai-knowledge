@@ -4,9 +4,9 @@
   "title": "Ontology Profile v2",
   "description": "Generated from agent/modules/knowledge/ontology/model/schemas/schema.json; non-authoritative.",
   "metadata": {
-    "source_hash": "ba8567249867042a6c473cf6622be45f14b14ecc39d589c5d5f1bc5a018c4d09",
+    "source_hash": "c41d3e1f152b5846606afdf260869b08ca95b39770f30cf0109460fc9f538b91",
     "generator_version": "1.0.0",
-    "build_id": "build-ada6d0bd1da12094"
+    "build_id": "build-58022ef20e6c1248"
   },
   "type": "object",
   "additionalProperties": false,
@@ -148,6 +148,58 @@
             "TS",
             "MW",
             "CMP"
+          ]
+        },
+        "runtime_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "configuration_source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "deployment": {
+          "type": "string",
+          "minLength": 1
+        },
+        "quality_requirements": {
+          "type": "string",
+          "minLength": 1
+        },
+        "monitoring": {
+          "type": "string",
+          "minLength": 1
+        },
+        "alerting": {
+          "type": "string",
+          "minLength": 1
+        },
+        "diagnosis": {
+          "type": "string",
+          "minLength": 1
+        },
+        "rollback": {
+          "type": "string",
+          "minLength": 1
+        },
+        "recovery": {
+          "type": "string",
+          "minLength": 1
+        },
+        "migration": {
+          "type": "string",
+          "minLength": 1
+        },
+        "credential_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidence_status": {
+          "type": "string",
+          "enum": [
+            "VERIFIED",
+            "UNVERIFIED",
+            "PARTIAL"
           ]
         }
       }

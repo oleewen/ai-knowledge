@@ -21,6 +21,8 @@
 
 本表只定允许目标；是否必填由实体所属视角 meta 定义。反向边按上节生成，不维护第二份完整边表。跨层回写边不在上层宿主落盘，故不进入上层 `ALLOWED` 回写集合（见校验实现）。
 
+技术能力追迹补充：业务层 `TS` 可 `uses_to` `TC-L1` 或 `TC-L2`；系统/应用层的使用方也可直接引用 `TC-L1`/`TC-L2` 或在需要服务时引用 `TS`。`TS` 经 `implements_to` 指向 `TPL`，`MW` 经 `implements_to` 指向 `TS`，`CMP` 经 `implements_to` 指向 `MW`；`MW` 表示外部中间件绑定，`CMP` 表示内部组件，不互相替代。
+
 | 出边 | 宿主 → 目标 |
 | --- | --- |
 | `parent` | BSD-L1→BD；BSD-L2→BSD-L1；BSD-L3→BSD-L2；BSP→BP |

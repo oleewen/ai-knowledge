@@ -126,3 +126,52 @@ def apply_domain_relations(
             allowed.setdefault(reverse, set()).add((target_kind, source_kind))
             inverse.setdefault(verb, reverse)
             inverse.setdefault(reverse, verb)
+
+
+_RUNTIME_FIELDS = (
+    "runtime_version", "configuration_source", "deployment",
+    "quality_requirements", "monitoring", "alerting", "diagnosis",
+    "rollback", "recovery", "migration",
+)
+_SECRET_MARKERS = ("password=", "token=", "secret=")
+
+
+def technology_findings(meta: Mapping[str, Any], body: str, schema: Mapping[str, Any]) -> list[tuple[str, str, str]]:
+    """Return schema-driven technical runtime/credential findings."""
+    if str(meta.get("perspective") or "") != "technical":
+        return []
+    constraints = schema.get("constraints") if isinstance(schema, Mapping) else None
+    constraints = constraints if isinstance(constraints, Mapping) else {}
+    runtime = constraints.get("runtime_evidence") if isinstance(constraints.get("runtime_evidence"), Mapping) else {}
+    credential = constraints.get("credential_safety") if isinstance(constraints.get("credential_safety"), Mapping) else {}
+    kinds = set(entity_kinds(meta.get("hierarchy"), meta.get("type")))
+    findings: list[tuple[str, str, str]] = []
+    status = str(meta.get("evidence_status") or "").strip().upper()
+    required = [str(name) for name in runtime.get("required_for_verified", []) or []]
+    runtime_applies = bool(kinds & set(runtime.get("applies_to", []) or []))
+    adopted = bool(status) or any(str(meta.get(name) or "").strip() for name in (*_RUNTIME_FIELDS, "credential_ref"))
+    if runtime_applies and adopted:
+        missing = [name for name in required if not (isinstance(meta.get(name), str) and meta.get(name).strip())]
+        verified = runtime.get("verified_status") or "VERIFIED"
+        if missing:
+            findings.append(("UNVERIFIED", "technology.runtime_evidence", "缺少运行机制依据: " + ", ".join(missing)))
+        elif status != verified:
+            findings.append(("UNVERIFIED", "technology.runtime_evidence", f"证据状态为 {status or '未声明'}，不能判为 VERIFIED"))
+        else:
+            findings.append(("PASS", "technology.runtime_evidence", "版本、配置来源、部署位置、质量要求、监控、告警、诊断、回滚、恢复均已登记"))
+    credential_applies = bool(kinds & set(credential.get("applies_to", []) or []))
+    if credential_applies:
+        field = str(credential.get("field") or "credential_ref")
+        value = meta.get(field)
+        lowered = str(body or "").lower()
+        inline = any(marker in lowered for marker in _SECRET_MARKERS)
+        if isinstance(value, str) and value.strip():
+            prefix = str(credential.get("required_reference_prefix") or "ref:")
+            unsafe = (not value.startswith(prefix)) or "=" in value or " " in value
+            if unsafe or inline:
+                findings.append(("FAIL", "technology.credential_safety", "凭据仅允许安全引用，禁止内联秘密值"))
+            else:
+                findings.append(("PASS", "technology.credential_safety", "凭据使用安全引用"))
+        elif inline:
+            findings.append(("FAIL", "technology.credential_safety", "正文包含内联凭据值，凭据仅允许安全引用"))
+    return findings
