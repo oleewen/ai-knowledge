@@ -174,6 +174,11 @@ def check(report, entities, resolve_target, perspective, *, domain_classes=None,
         src = kind(e['id'], scope_by_id)
         edges = e['edges']
         _technology_runtime_check(report, e, edges)
+        from .rules_loader import _schema as _load_schema
+        related = {row.get('id'): row for row in entities if row.get('id')}
+        related.update({k.rsplit('/',1)[-1]: v for k,v in list(related.items())})
+        for status, rule, evidence in _edge_rules().business_capability_findings({**e, 'edges': edges}, _load_schema(), related):
+            add(status, rule, evidence)
         for required in REQUIRED.get(src,[]):
             values = [t for v,t,s in edges if v==required]
             add('PASS' if values else 'FAIL','relations.required',f'{required}: {len(values)} 个目标')

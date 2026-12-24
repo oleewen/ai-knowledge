@@ -175,3 +175,84 @@ def technology_findings(meta: Mapping[str, Any], body: str, schema: Mapping[str,
         elif inline:
             findings.append(("FAIL", "technology.credential_safety", "正文包含内联凭据值，凭据仅允许安全引用"))
     return findings
+
+
+def _relation_targets(meta: Mapping[str, Any]) -> dict[str, list[str]]:
+    """Return declared targets keyed by relation verb from an edge list or meta."""
+    out: dict[str, list[str]] = {}
+    for key in ("edges", "declared_edges", "relations"):
+        raw = meta.get(key)
+        if not isinstance(raw, (list, tuple)):
+            continue
+        for item in raw:
+            if isinstance(item, (list, tuple)) and len(item) >= 2:
+                out.setdefault(str(item[0]), []).append(str(item[1]))
+            elif isinstance(item, Mapping) and item.get("verb") and item.get("target"):
+                out.setdefault(str(item["verb"]), []).append(str(item["target"]))
+    return out
+
+
+def business_capability_findings(entity: Mapping[str, Any], schema: Mapping[str, Any], related: Mapping[str, Mapping[str, Any]] | None = None) -> list[tuple[str, str, str]]:
+    """Schema-driven BU/DC ownership and capability-chain checks for ticket #03."""
+    constraints = schema.get("constraints") if isinstance(schema, Mapping) else None
+    constraints = constraints if isinstance(constraints, Mapping) else {}
+    dc_owner = constraints.get("dc_owner") if isinstance(constraints.get("dc_owner"), Mapping) else {}
+    dc_decomp = constraints.get("dc_decomposition") if isinstance(constraints.get("dc_decomposition"), Mapping) else {}
+    dc_scope = constraints.get("dc_parent_scope") if isinstance(constraints.get("dc_parent_scope"), Mapping) else {}
+    dc_support = constraints.get("dc_support") if isinstance(constraints.get("dc_support"), Mapping) else {}
+    if "DC" not in entity_kinds(entity.get("hierarchy"), entity.get("type"), str(entity.get("id") or "").rsplit("/", 1)[-1].split("-", 1)[0]):
+        return []
+    targets_by_verb: dict[str, list[str]] = {}
+    for edge in entity.get("edges") or ():
+        if isinstance(edge, (list, tuple)) and len(edge) >= 2:
+            targets_by_verb.setdefault(str(edge[0]), []).append(str(edge[1]))
+        elif isinstance(edge, Mapping) and edge.get("verb") and edge.get("target"):
+            targets_by_verb.setdefault(str(edge["verb"]), []).append(str(edge["target"]))
+    related = related or {}
+    def lookup(target: str) -> Mapping[str, Any] | None:
+        row = related.get(target) or related.get(target.rsplit("/", 1)[-1])
+        return row if isinstance(row, Mapping) else None
+    def owner_domains(target: str) -> list[str]:
+        row = lookup(target)
+        if not isinstance(row, Mapping):
+            return []
+        out = []
+        for edge in row.get("edges") or ():
+            if isinstance(edge, (list, tuple)) and len(edge) >= 2 and str(edge[0]) == str(dc_owner.get("verb") or "maps_to"):
+                out.append(str(edge[1]))
+        return out
+    findings: list[tuple[str, str, str]] = []
+    owners = list(dict.fromkeys(targets_by_verb.get(str(dc_owner.get("verb") or "maps_to"), [])))
+    min_level = int(dc_owner.get("min_level") or 2)
+    invalid_owner = False
+    for target in owners:
+        row = lookup(target)
+        hierarchy = str(row.get("hierarchy") or "") if isinstance(row, Mapping) else ""
+        bad_level = hierarchy == "BSD-L1" or target.rsplit("/", 1)[-1].endswith("-L1")
+        if bad_level:
+            invalid_owner = True
+    if len(owners) != 1:
+        findings.append(("FAIL", "relations.dc_owner", "DC 必须有唯一 maps_to BSD 归属"))
+    elif invalid_owner:
+        findings.append(("FAIL", "relations.dc_owner", f"DC 不得归属一级 BSD: {owners[0]}"))
+    else:
+        findings.append(("PASS", "relations.dc_owner", f"DC 唯一归属业务层 BSD: {owners[0]}"))
+    parents = list(dict.fromkeys(targets_by_verb.get(str(dc_decomp.get("verb") or "parent"), [])))
+    if dc_decomp.get("required") and len(parents) != 1:
+        findings.append(("FAIL", "relations.dc_decomposition", "DC 必须有一条唯一分解链"))
+    elif len(parents) > 1:
+        findings.append(("FAIL", "relations.dc_decomposition", "DC 只能有一条父分解链"))
+    else:
+        findings.append(("PASS", "relations.dc_decomposition", f"DC 分解链: {parents[0] if parents else '未声明'}"))
+    # Child DC domain must belong to its parent DC's domain subtree (same or descendant).
+    if parents and parents[0].rsplit("/", 1)[-1].startswith("DC-") and owners:
+        parent_owners = owner_domains(parents[0])
+        if parent_owners:
+            child_owner = owners[0].rsplit("/", 1)[-1]
+            ok = any(child_owner == p.rsplit("/", 1)[-1] or child_owner.startswith(p.rsplit("/", 1)[-1] + "-") for p in parent_owners)
+            if not ok:
+                findings.append(("FAIL", "relations.dc_parent_scope", f"子 DC 域 {child_owner} 越出父域 {parent_owners[0].rsplit('/', 1)[-1]}"))
+    supports = list(dict.fromkeys(targets_by_verb.get(str(dc_support.get("verb") or "supports_to"), [])))
+    if dc_support.get("changes_decomposition") is False and supports:
+        findings.append(("PASS", "relations.dc_support", "额外支撑不替代分解链"))
+    return findings
