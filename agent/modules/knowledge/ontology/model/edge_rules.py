@@ -651,3 +651,133 @@ def product_behavior_findings(entity: Mapping[str, Any], schema: Mapping[str, An
     if "API" in kinds and entry in set(cfg.get("forbid_entry_types", [])):
         findings.append(("FAIL", "relations.behavior", "API 禁止 PAGE 入口"))
     return findings
+
+
+def service_capability_findings(entity: Mapping[str, Any], schema: Mapping[str, Any], related: Mapping[str, Mapping[str, Any]] | None = None) -> list[tuple[str, str, str]]:
+    """Ticket #08: APP/MS/BC, SC/AC/AB ownership and cross-context collaboration."""
+    constraints = schema.get("constraints") if isinstance(schema, Mapping) else None
+    constraints = constraints if isinstance(constraints, Mapping) else {}
+    cfg = constraints.get("service_capabilities") if isinstance(constraints.get("service_capabilities"), Mapping) else {}
+    meta = entity.get("meta") if isinstance(entity.get("meta"), Mapping) else entity
+    related = related or {}
+    kinds = set(entity_kinds(meta.get("hierarchy"), meta.get("type"), str(entity.get("id") or "").rsplit("/", 1)[-1].split("-", 1)[0]))
+    findings: list[tuple[str, str, str]] = []
+    def edges(row):
+        out=[]
+        for e in (row.get("edges") or []) if isinstance(row,Mapping) else []:
+            if isinstance(e,(list,tuple)) and len(e)>=2: out.append((str(e[0]),str(e[1])))
+            elif isinstance(e,Mapping) and e.get("verb") and e.get("target"): out.append((str(e["verb"]),str(e["target"])))
+        return out
+    def by_verb(row):
+        out={}
+        for v,t in edges(row): out.setdefault(v,[]).append(t)
+        return out
+    def leaf(x): return str(x).rsplit('/',1)[-1]
+    def is_kind(x,p): return leaf(x).startswith(p+'-')
+    relations=by_verb(entity)
+    if 'APP' in kinds:
+        ms=[x for v,x in edges(entity) if v in ('implemented_by','children') and is_kind(x,'MS')]
+        if ms:
+            findings.append(('PASS','relations.capability',f'APP 含 {len(ms)} 个 MS'))
+        elif meta.get('single_app') is False:
+            findings.append(('FAIL','relations.capability','APP 至少需要一个 MS'))
+    if 'MS' in kinds:
+        bcs=[x for x in relations.get('maps_to',[])+relations.get('implements_to',[]) if is_kind(x,'BC')]
+        if cfg.get('ms_unique_bc') and len(bcs)>1:
+            findings.append(('FAIL','relations.capability','MS 只能唯一对应一个 BC'))
+        elif bcs:
+            findings.append(('PASS','relations.capability','MS 唯一对应 BC'))
+    if 'SC' in kinds:
+        acs=[r for r in related.values() if isinstance(r,Mapping) and any(is_kind(x,'SC') and leaf(x)==leaf(entity.get('id') or '') for _,x in edges(r)) and any(v=='implements_to' for v,_ in edges(r))]
+        supporting=[r for r in related.values() if isinstance(r,Mapping) and any(is_kind(x,'SC') and leaf(x)==leaf(entity.get('id') or '') for _,x in edges(r)) and any(v=='supports_to' for v,_ in edges(r))]
+        if cfg.get('sc_requires_ac') and not (acs or supporting) and meta.get('primary_ac') is None:
+            if meta.get('technical_sc') or meta.get('sc_ref'):
+                findings.append(('FAIL','relations.capability','SC 至少需要一个 AC 支撑'))
+            else:
+                findings.append(('UNVERIFIED','relations.capability','SC 尚未登记 AC 支撑'))
+        elif acs or supporting or meta.get('primary_ac'):
+            findings.append(('PASS','relations.capability','SC 由 AC 支撑可核实'))
+        if leaf(entity.get('id') or '').startswith('TC') or meta.get('technical_sc'):
+            if any(is_kind(x,'TC') for x in relations.get('implements_to',[])) or meta.get('tc_ref'):
+                findings.append(('PASS','relations.capability','技术 SC 已关联 TC'))
+    if 'AC' in kinds:
+        mss=[x for x in relations.get('parent',[])+relations.get('implements_to',[]) if is_kind(x,'MS')]
+        if cfg.get('ac_unique_ms') and (len(mss)>1 or (meta.get('primary_ms') and mss and leaf(meta['primary_ms']) not in {leaf(x) for x in mss})):
+            findings.append(('FAIL','relations.capability','AC 必须唯一归属 MS'))
+        elif mss or meta.get('primary_ms'):
+            findings.append(('PASS','relations.capability','AC 归属 MS 可核实'))
+        scs=[x for x in relations.get('implements_to',[])+relations.get('supports_to',[]) if is_kind(x,'SC')]
+        if cfg.get('ac_unique_primary_sc') and len(scs)>1 and not meta.get('primary_sc'):
+            findings.append(('FAIL','relations.capability','AC 必须有唯一主要 SC'))
+        elif scs or meta.get('primary_sc'):
+            findings.append(('PASS','relations.capability','AC 主要 SC 可核实'))
+        if cfg.get('business_ac_requires_ab') and (relations.get('used_by') or meta.get('behavior_type')=='business'):
+            abs_=[x for x in relations.get('used_by',[]) if is_kind(x,'AB')]
+            if not abs_ and meta.get('behavior_type')!='query':
+                findings.append(('FAIL','relations.capability','业务型 AC 至少编排一个同 BC 的 AB'))
+            elif abs_:
+                findings.append(('PASS','relations.capability','业务型 AC 的 AB 编排可核实'))
+        for target in relations.get('supports_to',[]):
+            if is_kind(target,'AC') and leaf(target)!=leaf(entity.get('id') or ''):
+                findings.append(('PASS','relations.capability','AC 跨上下文协作通过能力层表达'))
+    return findings
+
+
+def entrypoint_findings(entity: Mapping[str, Any], schema: Mapping[str, Any], related: Mapping[str, Mapping[str, Any]] | None = None) -> list[tuple[str, str, str]]:
+    """Ticket #09: UC/AC/API entrypoints, protocols, events and external evidence."""
+    constraints = schema.get("constraints") if isinstance(schema, Mapping) else None
+    constraints = constraints if isinstance(constraints, Mapping) else {}
+    cfg = constraints.get("entrypoints") if isinstance(constraints.get("entrypoints"), Mapping) else {}
+    meta = entity.get("meta") if isinstance(entity.get("meta"), Mapping) else entity
+    related = related or {}
+    kinds = set(entity_kinds(meta.get("hierarchy"), meta.get("type"), str(entity.get("id") or "").rsplit("/", 1)[-1].split("-", 1)[0]))
+    findings: list[tuple[str, str, str]] = []
+    def edges(row):
+        out=[]
+        for e in (row.get("edges") or []) if isinstance(row,Mapping) else []:
+            if isinstance(e,(list,tuple)) and len(e)>=2: out.append((str(e[0]),str(e[1])))
+            elif isinstance(e,Mapping) and e.get("verb") and e.get("target"): out.append((str(e["verb"]),str(e["target"])))
+        return out
+    def by_verb(row):
+        out={}
+        for v,t in edges(row): out.setdefault(v,[]).append(t)
+        return out
+    def leaf(x): return str(x).rsplit('/',1)[-1]
+    def is_kind(x,p): return leaf(x).startswith(p+'-')
+    relations=by_verb(entity)
+    if 'FT' in kinds and cfg.get('ft_requires_local_sc'):
+        scs=[x for x in relations.get('implements_to',[])+relations.get('uses_to',[]) if is_kind(x,'SC')]
+        if not scs and meta.get('sc_ref') is None:
+            findings.append(('UNVERIFIED','relations.entrypoint','需服务的 FT 缺少本地 SC'))
+        elif scs or meta.get('sc_ref'):
+            findings.append(('PASS','relations.entrypoint','FT 的本地 SC 可核实'))
+    if 'UC' in kinds:
+        acs=[x for x in relations.get('maps_to',[])+relations.get('implements_to',[]) if is_kind(x,'AC')]
+        apis=[x for x in relations.get('uses_to',[])+relations.get('implements_to',[]) if is_kind(x,'API')]
+        if acs or apis or meta.get('ac_ref') or meta.get('api_ref'):
+            findings.append(('PASS','relations.entrypoint','UC 可追到 AC/API 入口'))
+        else:
+            findings.append(('UNVERIFIED','relations.entrypoint','UC 到 API 的执行入口待核实'))
+    if 'API' in kinds:
+        protocol=str(meta.get('protocol') or meta.get('entry_type') or '').upper()
+        if cfg.get('protocols') and protocol and protocol not in set(cfg['protocols']):
+            findings.append(('FAIL','relations.entrypoint',f'入口协议非法: {protocol}'))
+        elif protocol:
+            findings.append(('PASS','relations.entrypoint',f'入口协议 {protocol} 可核实'))
+        acs=[x for x in relations.get('implements_to',[]) if is_kind(x,'AC')]
+        if cfg.get('entry_unique_ac') and len(acs)>1:
+            findings.append(('FAIL','relations.entrypoint','入口只能挂一个 AC'))
+        elif acs:
+            findings.append(('PASS','relations.entrypoint','入口挂载 AC 可核实'))
+        mss=[x for x in relations.get('implements_to',[])+relations.get('parent',[]) if is_kind(x,'MS')]
+        if cfg.get('entry_unique_ms') and len(mss)>1:
+            findings.append(('FAIL','relations.entrypoint','入口不能跨 MS 错挂'))
+        elif mss:
+            findings.append(('PASS','relations.entrypoint','入口 MS 归属可核实'))
+        if relations.get('event_contract') or meta.get('event_contract'):
+            findings.append(('PASS','relations.entrypoint','事件契约与消费边界已登记'))
+        if meta.get('external_dependency') and not meta.get('evidence_scope'):
+            findings.append(('UNVERIFIED','relations.entrypoint','外部依赖缺少核实范围'))
+    if 'BR' in kinds and not (relations.get('implements_to') or meta.get('execution_location')):
+        findings.append(('UNVERIFIED','relations.entrypoint','BR 执行位置待核实'))
+    return findings

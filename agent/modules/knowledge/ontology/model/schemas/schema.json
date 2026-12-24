@@ -631,6 +631,72 @@
       "sc_ref": {
         "type": "string",
         "required": false
+      },
+      "primary_sc": {
+        "type": "string",
+        "required": false
+      },
+      "supporting_sc": {
+        "type": "array",
+        "items": "string",
+        "required": false
+      },
+      "primary_ms": {
+        "type": "string",
+        "required": false
+      },
+      "primary_ac": {
+        "type": "string",
+        "required": false
+      },
+      "orchestrated_ab": {
+        "type": "array",
+        "items": "string",
+        "required": false
+      },
+      "event_contract": {
+        "type": "array",
+        "items": "string",
+        "required": false
+      },
+      "consumers": {
+        "type": "array",
+        "items": "string",
+        "required": false
+      },
+      "external_dependency": {
+        "type": "array",
+        "items": "string",
+        "required": false
+      },
+      "evidence_scope": {
+        "type": "string",
+        "required": false
+      },
+      "protocol": {
+        "type": "string",
+        "required": false
+      },
+      "auth": {
+        "type": "string",
+        "required": false
+      },
+      "validation": {
+        "type": "string",
+        "required": false
+      },
+      "response": {
+        "type": "string",
+        "required": false
+      },
+      "compatibility": {
+        "type": "string",
+        "required": false
+      },
+      "data_evidence": {
+        "type": "array",
+        "items": "string",
+        "required": false
       }
     },
     "data": {
@@ -753,7 +819,10 @@
         "ENT→DS",
         "TBL→ENT",
         "PDS→ENT",
-        "DS→DD"
+        "DS→DD",
+        "MS→APP",
+        "AP→AC",
+        "AC→SC"
       ],
       "children": [
         "同层 parent 对端"
@@ -781,7 +850,9 @@
         "AB→DMS",
         "DMS→AGG",
         "VO→BC",
-        "BR→FR"
+        "BR→FR",
+        "AB→AC",
+        "API→MS"
       ],
       "implemented_by": [
         "同层 implements_to 对端"
@@ -820,7 +891,8 @@
         "AB→AC",
         "AB→SC",
         "EC→VC",
-        "DC→EC"
+        "DC→EC",
+        "AC→SC"
       ],
       "supported_by": [
         "同层 supports_to 对端"
@@ -856,7 +928,10 @@
         "UC→SC",
         "FR→SC",
         "ROLE→AC",
-        "ROLE→API"
+        "ROLE→API",
+        "UC→AC",
+        "API→AC",
+        "FT→SC"
       ],
       "used_by": [
         "同层 uses_to 对端"
@@ -1154,6 +1229,32 @@
       ],
       "service_ft_requires_sc": true,
       "client_action_no_sc": true
+    },
+    "service_capabilities": {
+      "app_requires_ms": true,
+      "ms_unique_bc": true,
+      "sc_requires_ac": true,
+      "ac_unique_ms": true,
+      "ac_unique_primary_sc": true,
+      "business_ac_requires_ab": true,
+      "cross_bc_collaboration": true,
+      "technical_sc_tc": true
+    },
+    "entrypoints": {
+      "ft_requires_local_sc": true,
+      "uc_to_api": true,
+      "entry_unique_ac": true,
+      "entry_unique_ms": true,
+      "entry_ms_same_app": true,
+      "event_contract_many_to_many": true,
+      "protocols": [
+        "HTTP",
+        "RPC",
+        "EVENT",
+        "JOB"
+      ],
+      "external_dependency_evidence": true,
+      "ordinary_outbound_no_duplicate_contract": true
     }
   },
   "cardinality": {
@@ -1319,7 +1420,22 @@
           "entry_type",
           "side_effects",
           "client_only",
-          "sc_ref"
+          "sc_ref",
+          "primary_sc",
+          "supporting_sc",
+          "primary_ms",
+          "primary_ac",
+          "orchestrated_ab",
+          "event_contract",
+          "consumers",
+          "external_dependency",
+          "evidence_scope",
+          "protocol",
+          "auth",
+          "validation",
+          "response",
+          "compatibility",
+          "data_evidence"
         ],
         "relations": [
           "parent",
@@ -1536,7 +1652,9 @@
             "implements_to→SC",
             "supported_by→API",
             "client_only",
-            "entry_type"
+            "entry_type",
+            "sc_ref",
+            "data_evidence"
           ],
           "forbidden": []
         },
@@ -1558,7 +1676,9 @@
             "maps_to→AB",
             "client_only",
             "entry_type",
-            "permissions"
+            "permissions",
+            "ac_ref",
+            "api_ref"
           ],
           "forbidden": []
         },
@@ -1587,7 +1707,10 @@
             "implements_to→DC",
             "implemented_by→FT",
             "implemented_by→AC",
-            "supported_by→FR"
+            "supported_by→FR",
+            "primary_ac",
+            "primary_sc",
+            "technical_sc_tc"
           ],
           "forbidden": []
         },
@@ -1598,7 +1721,10 @@
             "supports_to→BC",
             "uses_to→MW",
             "uses_to→TS",
-            "uses_to→DS"
+            "uses_to→DS",
+            "requires_ms",
+            "primary_ms",
+            "data_evidence"
           ],
           "forbidden": []
         },
@@ -1607,7 +1733,10 @@
           "optional": [
             "implements_to→APP",
             "implemented_by→AC",
-            "implemented_by→API"
+            "implemented_by→API",
+            "primary_ms",
+            "primary_bc",
+            "data_evidence"
           ],
           "forbidden": []
         },
@@ -1642,7 +1771,12 @@
             "supports_to→SC",
             "implemented_by→API",
             "used_by→AB",
-            "used_by→ROLE"
+            "used_by→ROLE",
+            "primary_ms",
+            "primary_sc",
+            "orchestrated_ab",
+            "behavior_type",
+            "data_evidence"
           ],
           "forbidden": [
             "implemented_by→AC"
@@ -1656,7 +1790,15 @@
             "supports_to→FT",
             "uses_to→ENT",
             "entry_type",
-            "used_by→ROLE"
+            "used_by→ROLE",
+            "protocol",
+            "auth",
+            "validation",
+            "response",
+            "compatibility",
+            "event_contract",
+            "consumers",
+            "external_dependency"
           ],
           "forbidden": [
             "implemented_by"

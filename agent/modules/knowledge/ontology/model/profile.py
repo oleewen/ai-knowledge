@@ -86,6 +86,21 @@ class OntologyProfile:
     side_effects: list[Any] = field(default_factory=list)
     client_only: Optional[bool] = None
     sc_ref: Optional[str] = None
+    primary_sc: Optional[str] = None
+    supporting_sc: list[Any] = field(default_factory=list)
+    primary_ms: Optional[str] = None
+    primary_ac: Optional[str] = None
+    orchestrated_ab: list[Any] = field(default_factory=list)
+    event_contract: list[Any] = field(default_factory=list)
+    consumers: list[Any] = field(default_factory=list)
+    external_dependency: list[Any] = field(default_factory=list)
+    evidence_scope: Optional[str] = None
+    protocol: Optional[str] = None
+    auth: Optional[str] = None
+    validation: Optional[str] = None
+    response: Optional[str] = None
+    compatibility: Optional[str] = None
+    data_evidence: list[Any] = field(default_factory=list)
 
     @property
     def local_id(self) -> str:
@@ -327,6 +342,21 @@ def _validate_v2(
         side_effects=list(metadata.get('side_effects') or []),
         client_only=metadata.get('client_only'),
         sc_ref=metadata.get('sc_ref'),
+        primary_sc=metadata.get('primary_sc'),
+        supporting_sc=list(metadata.get('supporting_sc') or []),
+        primary_ms=metadata.get('primary_ms'),
+        primary_ac=metadata.get('primary_ac'),
+        orchestrated_ab=list(metadata.get('orchestrated_ab') or []),
+        event_contract=list(metadata.get('event_contract') or []),
+        consumers=list(metadata.get('consumers') or []),
+        external_dependency=list(metadata.get('external_dependency') or []),
+        evidence_scope=metadata.get('evidence_scope'),
+        protocol=metadata.get('protocol'),
+        auth=metadata.get('auth'),
+        validation=metadata.get('validation'),
+        response=metadata.get('response'),
+        compatibility=metadata.get('compatibility'),
+        data_evidence=list(metadata.get('data_evidence') or []),
     )
 
 

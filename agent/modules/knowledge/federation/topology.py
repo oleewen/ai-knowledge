@@ -137,6 +137,21 @@ def _profile_meta(profile, layer):
         'side_effects': list(profile.side_effects),
         'client_only': profile.client_only,
         'sc_ref': profile.sc_ref,
+        'primary_sc': profile.primary_sc,
+        'supporting_sc': list(profile.supporting_sc),
+        'primary_ms': profile.primary_ms,
+        'primary_ac': profile.primary_ac,
+        'orchestrated_ab': list(profile.orchestrated_ab),
+        'event_contract': list(profile.event_contract),
+        'consumers': list(profile.consumers),
+        'external_dependency': list(profile.external_dependency),
+        'evidence_scope': profile.evidence_scope,
+        'protocol': profile.protocol,
+        'auth': profile.auth,
+        'validation': profile.validation,
+        'response': profile.response,
+        'compatibility': profile.compatibility,
+        'data_evidence': list(profile.data_evidence),
     }
 
 
