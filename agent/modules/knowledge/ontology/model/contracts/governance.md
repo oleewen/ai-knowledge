@@ -23,7 +23,7 @@
 
 治理归属与业务消费分开：PD 可消费其他解决方案治理的 SYS，唯一 parent 不变；消费声明由 PD 维护，SLN 汇总，反向消费视图派生。消费不赋予写权限，不复制 SYS，也不替代 SYS 原有对标关系。关系语义见 [实体关系模型](relations.md#共享系统消费)，定位见 [联邦配置](../../../federation/contracts/federation.md)。
 
-**基数**：一仓一 SLN；BL、PL、SLN 一一对应；BL→BSD-L1、BSD-L1→CAP、PD→BSD-L2、SYS→PD 均 1:1；一 SLN 一条 BP、多个 PD、多个 MDG、多个 TS。
+**基数**：一仓一 SLN；BL、PL、SLN 一一对应；BS→BD/BSD-L1、DC→BSD-L2、PD→BS、SYS→PD 均 1:1；BS 与 EC、BU 与 BD 多对多；一 BS 可尚无业务库且最多对应一个业务库。
 
 `1:1` 约束两端各至多一个，是否必须存在由五视角 meta 的必填规则决定；可选关系不因此变成必填。“多个”表示允许多条，不统一要求至少两个；最低数量仍按必填规则确定。初始化模板的占位不计为已核实业务实体。
 
@@ -37,22 +37,22 @@ MS 必须且只能归属一个 APP，API 必须且只能归属一个 MS；APP �
 
 | 首次定义层 | 实体 |
 | --- | --- |
-| 企业 enterprise | VC、BD、BSD-L1、EC、BO-L1、TPL、TC-L1 |
-| 业务 business | BU、BSD-L2、DC、BS、BP、BSP、ROLE、PD、MDG、BO-L2、TC-L2、TS |
-| 系统 system | BC、AGG、AB、PM、FT、FR、UC、BR、SYS、SC、APP、MS、DS、ENT、TC-L3 |
-| 应用 application | AC、API、TBL、TC-L4、MW、CMP |
+| 企业 enterprise | VC、BD、BSD-L1、EC、BU、BS、TC、TPL |
+| 业务 business | BSD-L2、DC、SCN、BP、BSP、ROLE、BO、PD、DD |
+| 系统 system | BC、AGG、AB、DE、VO、DMS、EVT、PM、FT、FR、UC、BR、SYS、SC、APP、MS、DS、ENT |
+| 应用 application | AC、API、TBL、PDS、MW、CMP |
 
 ### 企业层
 
-以 VC、BD、CAP、BL、TPL 明确企业价值链、业务域、业务线与技术平台准入；域架构说明 BD/BSD-L1 如何支撑 VC。产品视角只放企业产品标准；应用与数据视角无首次定义实体。各层目录见 [知识布局](../../../instance/contracts/storage.md)。
+以 VC、BD、BSD-L1、EC、BU、BS、TC、TPL 明确企业价值链、业务域、业务板块ivetech责任与技术平台准入；域架构说明 BD/BSD-L1 如何支撑 VC。产品视角只放企业产品标准；应用与数据视角无首次定义实体。各层目录见 [知识布局](../../../instance/contracts/storage.md)。
 
 ### 业务层
 
-一条业务线对应一个 SLN。方案层明确业务架构、主流程、业务子域、产品架构、数据主权与技术选型，围绕交付包形成跨系统共性。SYS、PM、DS、BSD-L3 等下层实体由系统侧单侧指向上层；本层不回写，也不在正文点名这些下层 ID。PD 的 `uses_to` SYS 消费声明独立维护；具体见 [关系模型](relations.md#例外与禁止)。
+一条业务线对应一个 SLN。方案层明确业务架构、主流程、业务子域、产品架构、数据主权与技术选型，围绕交付包形成跨系统共性。SYS、PM、DS、BO、DD、SCN 等下层实体由下层单侧指向上层；本层不回写，也不在正文点名这些下层 ID。PD 的 `uses_to` SYS 消费声明独立维护；具体见 [关系模型](relations.md#例外与禁止)。
 
 ### 系统层
 
-一个产品对应一个 SYS。系统层明确系统覆盖的 BSD-L3、产品模块、限界上下文、聚合根、领域能力、应用、微服务、功能特性、功能需求、用例、业务规则、数据源与数据实体。产品模块、限界上下文、聚合根、微服务按标准关系链导航，不复制直接归属。不复制上层实体；BSD-L2、MDG 仅作目录宿主。需求分析从原始输入开始，不要求先有 SOLUTION。
+一个产品对应一个 SYS。系统层明确系统覆盖的 BC、AGG、DE、VO、DMS、AB、EVT、PM、FT、FR、UC、BR、SYS、SC、APP、MS、DS、ENT。产品模块、限界上下文、聚合根、微服务按标准关系链导航，不复制直接归属。不复制上层实体；BSD-L2、DD 仅作目录宿主。需求分析从原始输入开始，不要求先有 SOLUTION。
 
 ### 应用层
 

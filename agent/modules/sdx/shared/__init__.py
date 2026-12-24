@@ -332,12 +332,12 @@ def derived_views(edges: Mapping[str, Iterable[str]] | Iterable[Mapping[str, Any
     specs = (
         ("EC→BU", ("maps_to", "implements_to"), "EC", "BU"),
         ("DC→PD", ("maps_to", "uses_to"), "DC", "PD"),
-        ("步骤→系统", ("uses_to", "implements_to"), "BS", "SYS"),
+        ("步骤→系统", ("uses_to", "implements_to"), "SCN", "SYS"),
         ("DC→SC", ("implements_to", "uses_to"), "DC", "SC"),
         ("SC→AC", ("implements_to", "supports_to"), "SC", "AC"),
         ("对象→存储", ("maps_to", "implements_to", "uses_to"), "BO", ("DS", "ENT", "PDS")),
         ("功能→入口", ("implements_to", "supports_to", "uses_to"), "FT", ("API", "AC")),
-        ("技术能力→实现", ("implements_to", "uses_to"), "TC", ("TS", "MW", "CMP")),
+        ("技术能力→实现", ("implements_to", "uses_to"), "TC", ("MW", "CMP")),
     )
     result: list[dict[str, Any]] = []
     for key, verbs, source_prefix, target_prefixes in specs:
@@ -356,4 +356,38 @@ def reverse_impact_graph(edges: Mapping[str, Iterable[str]]) -> dict[str, list[s
     return reverse_impact(edges)
 
 
-__all__.extend(["COVERAGE_STATES", "DERIVED_VIEWS", "coverage_state", "derived_views", "reverse_impact_graph"])
+__all__.extend(["COVERAGE_STATES", "DERIVED_VIEWS", "coverage_state", "derived_views", "reverse_impact_graph", "validate_delivery_constraints", "handoff_summary"])
+
+
+def validate_delivery_constraints(records: Sequence[Mapping[str, Any]]) -> list[str]:
+    """Ticket #13: two MVP delivery chains keep source, parent and digest boundaries.
+
+    Records use public IDs only (SRS/PRD/ASD/FSD/DSD/TDS). The function returns
+    explicit diagnostics and never rewrites central specifications.
+    """
+    errors: list[str] = []
+    by_id = {str(item.get("id")): item for item in records if isinstance(item, Mapping) and item.get("id")}
+    for item in records:
+        if not isinstance(item, Mapping): continue
+        identity = str(item.get("id") or "")
+        parent = str(item.get("parent") or "")
+        if parent and parent not in by_id:
+            errors.append(f"missing parent: {identity} -> {parent}")
+        if identity.startswith(("FEATURE-", "FUNCTION-", "TDD-", "PAGE-")):
+            errors.append(f"retired identity: {identity}")
+        if identity.startswith("FSD-") and "/fsds/" not in str(item.get("path") or ""):
+            errors.append(f"FSD must live under fsds: {identity}")
+        if item.get("central_spec_written"):
+            errors.append(f"central spec must stay read-only: {identity}")
+    return errors
+
+
+def handoff_summary(records: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    """Summarize a delivery chain by layer without mutating artifacts."""
+    counts: dict[str, int] = {}
+    for item in records:
+        if not isinstance(item, Mapping): continue
+        ident = str(item.get("id") or "")
+        prefix = ident.split("-", 1)[0]
+        counts[prefix] = counts.get(prefix, 0) + 1
+    return {"counts": counts, "read_only": True, "errors": validate_delivery_constraints(records)}

@@ -90,9 +90,9 @@ def extract_terms(text):
 # 实体前缀与 agent/modules/knowledge/ontology/model/contracts/glossary.md「实体缩写登记」hierarchy 列对齐；algorithm.md 只描述规则。
 GENERIC_PROPER_NOUNS = frozenset({
     # 知识实体 TYPE 前缀（glossary hierarchy）
-    'VC', 'BD', 'CAP', 'BL', 'BS', 'PL', 'SLN', 'MDG', 'TPL', 'BSD',
-    'BC', 'AGG', 'AB', 'PD', 'PM', 'BP', 'BSP', 'FT', 'FR', 'UC', 'BR',
-    'SYS', 'APP', 'MS', 'DS', 'ENT', 'TS', 'API', 'TBL', 'MW', 'CMP',
+    'VC', 'BD', 'BSD', 'EC', 'BO', 'BU', 'BS', 'TC', 'TPL',
+    'BC', 'AGG', 'AB', 'PD', 'PM', 'BP', 'BSP', 'ROLE', 'DD', 'DE', 'VO', 'DMS', 'EVT', 'AC',
+    'SYS', 'SC', 'APP', 'MS', 'DS', 'ENT', 'API', 'TBL', 'PDS', 'MW', 'CMP',
     # 消息 / 缓存 / 协调
     'Kafka', 'Redis', 'RabbitMQ', 'RocketMQ', 'Pulsar', 'ZooKeeper', 'Zookeeper',
     'Nacos', 'Consul', 'Etcd',

@@ -99,7 +99,7 @@ class BusinessFlowFixture:
         rows = rows or (
             ("business", "DC", "DC-ETA", "business", "business", None, "Domain Capability"),
             ("business", "BP", "BP-ORDER", "business", "business", "BU-RETAIL", "Business Process"),
-            ("business", "BS", "BS-VIEW-ETA", "business", "business", None, "Business Scenario"),
+            ("business", "SCN", "SCN-VIEW-ETA", "business", "business", None, "Business Scenario"),
             ("business", "BSP", "BSP-SHIP", "business", "business", None, "Business Subprogram"),
         )
         extras = dict(extras or {})
@@ -134,7 +134,7 @@ class BusinessFlowAcceptanceTests(unittest.TestCase):
     def test_04_schema_declares_process_model(self):
         schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
         cfg = schema["constraints"]["process_model"]
-        self.assertTrue(cfg["bs_main_bp_required"])
+        self.assertTrue(cfg["scn_main_bp_required"])
         self.assertEqual(cfg["bsp_kinds"], ["branch", "exception"])
         self.assertTrue(cfg["bsp_cycle_forbidden"])
         self.assertTrue(cfg["retry_allowed"])
@@ -146,13 +146,13 @@ class BusinessFlowAcceptanceTests(unittest.TestCase):
         from modules.knowledge.ontology.model import edge_rules
         schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
         step = '{"id": "S1", "name": "下单", "dc": "DC-ORDER", "actor": "买家", "mode": "auto"}'
-        bs = {"meta": {"hierarchy": "BS", "type": "Business Scenario", "id": "BS-A", "steps": f"[{step}]", "main_bp": "BP-ORDER"}}
-        self.assertFalse([x for x in edge_rules.process_model_findings(bs, schema) if x[0] == "FAIL"])
-        bad = {"meta": {"hierarchy": "BS", "type": "Business Scenario", "id": "BS-A", "steps": '[{"id": "S1", "name": "下单", "actor": "买家", "mode": "auto"}]', "main_bp": "BP-ORDER"}}
+        scn = {"meta": {"hierarchy": "SCN", "type": "Business Scenario", "id": "SCN-A", "steps": f"[{step}]", "main_bp": "BP-ORDER"}}
+        self.assertFalse([x for x in edge_rules.process_model_findings(scn, schema) if x[0] == "FAIL"])
+        bad = {"meta": {"hierarchy": "SCN", "type": "Business Scenario", "id": "SCN-A", "steps": '[{"id": "S1", "name": "下单", "actor": "买家", "mode": "auto"}]', "main_bp": "BP-ORDER"}}
         self.assertTrue(any(x[0] == "FAIL" and "dc" in x[2] for x in edge_rules.process_model_findings(bad, schema)))
         retry = {"meta": {"hierarchy": "BSP", "type": "Business Subprogram", "id": "BSP-R", "kind": "branch", "outcome": "retry"}}
         self.assertFalse([x for x in edge_rules.process_model_findings(retry, schema) if x[0] == "FAIL"])
-        manual = {"meta": {"hierarchy": "BS", "type": "Business Scenario", "id": "BS-M", "main_bp": "BP-M", "steps": '[{"id": "S1", "name": "接管", "dc": "DC-M", "actor": "人工", "mode": "manual"}]'}}
+        manual = {"meta": {"hierarchy": "SCN", "type": "Business Scenario", "id": "SCN-M", "main_bp": "BP-M", "steps": '[{"id": "S1", "name": "接管", "dc": "DC-M", "actor": "人工", "mode": "manual"}]'}}
         self.assertFalse([x for x in edge_rules.process_model_findings(manual, schema) if x[0] == "FAIL"])
 
     def test_public_unified_validator_rejects_bsp_cycle_and_missing_dc(self):
@@ -160,7 +160,7 @@ class BusinessFlowAcceptanceTests(unittest.TestCase):
             fixture = BusinessFlowFixture(tmp)
             step = json.dumps([{"id": "S1", "name": "查看", "dc": "DC-ETA", "actor": "buyer", "mode": "auto"}], ensure_ascii=False)
             fixture.place(extras={
-                "BS-VIEW-ETA": {"main_bp": "BP-ORDER", "steps": step},
+                "SCN-VIEW-ETA": {"main_bp": "BP-ORDER", "steps": step},
                 "BSP-SHIP": {"kind": "branch"},
             }, rels={"BSP-SHIP": "- parent: BSP-SHIP\n"})
             result = fixture.unified()

@@ -25,7 +25,7 @@ agent/modules/sdx/solution/
 
 - Solution 系列标识独立于 `SLN`；每版有独立 IDEA-ID 与完整正文；`parent` 仅指前版，单后继、无环、无断链，历史版本保持不变。
 - 区分最新草稿与生效版本；交付包可交给多个 Analysis，独立于 MVP 与需求链编号。
-- 七章内容固定；区分提议与已核实关系，复用 SYS，核对 `PL→BL→BSD-L1`、`BSD-L2→BSD-L1`、`TS→TPL`。
+- 七章内容固定；区分提议与已核实关系，复用 SYS，核对 `PL→BL→BSD-L1`、`BSD-L2→BSD-L1`、`TC→TPL`。
 - 模板、规范、字段与局部只读校验归本包；Skill 负责授权和编排。
 
 ## 依赖与独立升级验收

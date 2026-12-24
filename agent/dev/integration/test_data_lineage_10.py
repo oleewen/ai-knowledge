@@ -16,7 +16,7 @@ class DataLineage10Tests(unittest.TestCase):
         for key in ("bo_unique_dd","dd_ds_many_to_many","business_structure_requires_ent","technical_temporary_exemption","external_storage_mw_required","cache_projection_pds"):
             self.assertTrue(cfg[key], key)
     def test_bo_must_have_unique_dd_and_shared_ds_does_not_infer_ent(self):
-        bo=edge_rules.data_lineage_findings({"meta":{"hierarchy":"BO-L2","type":"Business Object","id":"BO-A"},"edges":[("maps_to","DD-A"),("maps_to","DD-B")]},self.schema)
+        bo=edge_rules.data_lineage_findings({"meta":{"hierarchy":"BO","type":"Business Object","id":"BO-A"},"edges":[("maps_to","DD-A"),("maps_to","DD-B")]},self.schema)
         self.assertTrue(any(x[0]=="FAIL" for x in bo))
         ds=edge_rules.data_lineage_findings({"meta":{"hierarchy":"DS","type":"Data Store","id":"DS-SHARED"},"edges":[]},self.schema)
         self.assertTrue(any(x[0]=="PASS" and "不推导" in x[2] for x in ds))

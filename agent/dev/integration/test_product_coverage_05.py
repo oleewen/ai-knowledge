@@ -14,21 +14,22 @@ def schema():
 def entity(eid,typ,hier,rels="",extra=""):
     return f"---\nontology:\n  version: 1\n  id: {eid}\n  type: {typ}\n  title: {eid}\n  description: 已核实。\n  tags: [product, {hier}]\n  timestamp: \"2026-12-10T00:00:00+08:00\"\n  hierarchy: {hier}\n{extra}---\n<!-- markdownlint-disable-next-line MD025 -->\n# {eid}\n\n## 关系\n\n{rels}\n## 跨视角\n\n## 详细说明\n\n已核实正文。\n"
 
-def fixture(tmp, *, bs_steps, pd_rels="- parent: BU-A\n", sys_rels="", extra=None):
+def fixture(tmp, *, bs_steps, pd_rels="- parent: BS-A\n", sys_rels="", extra=None):
     base=Path(tmp); agent=base/"agent"; agent.mkdir(parents=True); (agent/"configs").write_text(f"WORK_SPACE={base}\n")
     for layer in ("enterprise","business","system","application"):
         docs=base/layer/"docs"; (docs/"knowledge").mkdir(parents=True); (docs/"ontology").mkdir(); (docs/"ontology"/"schema.json").write_text(json.dumps(schema(),ensure_ascii=False)); (base/layer/".docsconfig").write_text(f"AGENT_ROOT={base}\nAGENT_DIR=agent\nREPO_DIR={layer}\nDOC_DIR=docs\nKNOWLEDGE_TYPE={layer}\n")
     docs=base/"business"/"docs"/"knowledge"/"business"
     files={
       "BU-A": ("Business Unit","BU",""),
-      "BS-A": ("Business Scenario","BS",""),
+      "BS-A": ("Business Segment","BS",""),
+      "SCN-A": ("Business Scenario","SCN",""),
       "PD-A": ("Product","PD",pd_rels),
-      "PD-B": ("Product","PD","- parent: BU-A\n"),
+      "PD-B": ("Product","PD","- parent: BS-A\n"),
     }
     for eid,(typ,hier,rels) in files.items():
         p=docs/hier/eid/(eid+".md"); p.parent.mkdir(parents=True,exist_ok=True); p.write_text(entity(eid,typ,hier,rels, (extra or {}).get(eid,"")))
-    # BS steps JSON is a v2 string to satisfy constrained frontmatter.
-    bs=docs/"BS"/"BS-A"/"BS-A.md"; bs.write_text(entity("BS-A","Business Scenario","BS", "", '  steps: '+json.dumps(json.dumps(bs_steps,ensure_ascii=False))+'\n  main_bp: BP-A\n'))
+    # SCN steps JSON is a v2 string to satisfy constrained frontmatter.
+    scn=docs/"SCN"/"SCN-A"/"SCN-A.md"; scn.write_text(entity("SCN-A","Business Scenario","SCN", "", '  steps: '+json.dumps(json.dumps(bs_steps,ensure_ascii=False))+'\n  main_bp: BP-A\n'))
     docs2=base/"system"/"docs"/"knowledge"/"application"/"system"
     docs2.mkdir(parents=True,exist_ok=True)
     for eid,typ,hier,rels in [("SYS-A","System","SYS",sys_rels),("SYS-B","System","SYS","")]:
@@ -56,12 +57,12 @@ class ProductCoverage05Tests(unittest.TestCase):
     def test_pd_without_system_is_allowed_and_two_systems_are_rejected(self):
         from modules.knowledge.ontology.model import edge_rules
         s=json.loads(SCHEMA.read_text())
-        ok=edge_rules.product_coverage_findings({"meta":{"hierarchy":"PD","type":"Product","id":"PD-A"},"edges":[("parent","BU-A")]},s)
+        ok=edge_rules.product_coverage_findings({"meta":{"hierarchy":"PD","type":"Product","id":"PD-A"},"edges":[("parent","BS-A")]},s)
         self.assertFalse([x for x in ok if x[0]=="FAIL"],ok)
-        bad=edge_rules.product_coverage_findings({"meta":{"hierarchy":"PD","type":"Product","id":"PD-A"},"edges":[("parent","BU-A"),("uses_to","SYS-A"),("uses_to","SYS-B")]},s)
+        bad=edge_rules.product_coverage_findings({"meta":{"hierarchy":"PD","type":"Product","id":"PD-A"},"edges":[("parent","BS-A"),("uses_to","SYS-A"),("uses_to","SYS-B")]},s)
         self.assertTrue(any(x[0]=="FAIL" and "SYS" in x[2] for x in bad))
     def test_manual_step_may_have_no_product(self):
         from modules.knowledge.ontology.model import edge_rules
         s=json.loads(SCHEMA.read_text())
-        out=edge_rules.product_coverage_findings({"meta":{"hierarchy":"BS","type":"Business Scenario","id":"BS-A","steps":json.dumps([{"id":"S1","name":"接管","dc":"DC-A","actor":"人工","mode":"manual"}])},"edges":[]},s)
+        out=edge_rules.product_coverage_findings({"meta":{"hierarchy":"SCN","type":"Business Scenario","id":"SCN-A","steps":json.dumps([{"id":"S1","name":"接管","dc":"DC-A","actor":"人工","mode":"manual"}])},"edges":[]},s)
         self.assertFalse([x for x in out if x[0]=="FAIL"],out)

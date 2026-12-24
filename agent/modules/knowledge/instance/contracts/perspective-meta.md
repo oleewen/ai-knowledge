@@ -88,7 +88,7 @@
 
 必填：`implements_to`、`maps_to`、`implemented_by`；`maps_to` 目标为 BSD-L2，`implemented_by` **仅同层 BSP**（不登记跨层 PM）。可选：`uses_to`。不写 `mapped_by` SYS。PM→PD 由系统侧单侧声明，见 [跨层回写禁则](../../ontology/model/contracts/relations.md#动词与双向要求)。
 
-`uses_to` 可声明消费 SYS，采用 [共享系统消费](../../ontology/model/contracts/relations.md#共享系统消费) 的单侧主定义及反向派生规则；使用 MDG/TS 仍按同层双边。SLN 汇总产品消费，不重复维护另一份声明。
+`uses_to` 可声明消费 SYS，采用 [共享系统消费](../../ontology/model/contracts/relations.md#共享系统消费) 的单侧主定义及反向派生规则；使用 DD/BO 仍按同层双边。SLN 汇总产品消费，不重复维护另一份声明。
 
 ### BP
 
@@ -147,7 +147,7 @@
 
 ### SYS
 
-必填：`implements_to`、`implemented_by`。可选：`maps_to`。两条上游边固定纯 ID，见 [关系例外](../../ontology/model/contracts/relations.md#例外与禁止)。不写 `uses_to` MDG/TS。
+必填：`implements_to`、`implemented_by`。可选：`maps_to`。两条上游边固定纯 ID，见 [关系例外](../../ontology/model/contracts/relations.md#例外与禁止)。不写 `uses_to` DD/TC。
 
 PD 消费本 SYS 的反向视图由 [消费声明](../../ontology/model/contracts/relations.md#共享系统消费) 汇总；不新增必填的人工 `used_by`，不把消费方写成 `maps_to`。
 
@@ -190,15 +190,15 @@ API 处理过程写入详细说明，不新增独立流程实体；应用层通�
 
 下列“可选”仍受 [反向同步规则](../../ontology/model/contracts/relations.md#动词与双向要求)约束：对端已声明关系时，反向字段必须填写。目标类型按关系模型；无值的可选属性不影响实体有效性。
 
-### MDG
+### DD
 
 必填：无。可选：`used_by`，目标为 PD。无 `parent`。
 
-MDG 定义阶段不要求已有 DS；可实现关系由系统层 DS 单侧声明，MDG 不回写 `implemented_by`。细则见 [关系模型 · MDG 实现边](../../ontology/model/contracts/relations.md#mdg-实现边)。
+DD 仅由业务层主定义，覆盖各类数据；可实现关系由系统层 DS 单侧声明，DD 不回写 `implemented_by`。细则见 [关系模型 · DD 实现边](../../ontology/model/contracts/relations.md#dd-实现边)。
 
 ### DS
 
-必填：`implements_to`、`implemented_by`。可选：`used_by`。`implements_to` 必须指向已登记 MDG。存储类型、配置键写详细说明，缺省不判失败。
+必填：`implements_to`、`implemented_by`。可选：`used_by`。`implements_to` 必须指向已登记 DD。存储类型、配置键写详细说明，缺省不判失败。
 
 ### ENT
 
@@ -231,11 +231,7 @@ MDG 定义阶段不要求已有 DS；可实现关系由系统层 DS 单侧声明
 
 ### TPL
 
-必填：无。可选：无跨层 `implemented_by`→TS（由 `TS.implements_to` 单侧）。无 `parent`。`domain` 能力域：云基础设施 / DevOps / 安全 / 开发环境 / 可观测 / 地图 / 人工智能。
-
-### TS
-
-必填：`implements_to`。可选：`used_by`（目标为 PD）。不写跨层 `implemented_by`→MW（由 `MW.implements_to` 单侧）。
+必填：无。可选：`implemented_by`→MW/CMP，`supported_by`→TC，多对多；无 `parent`。`domain` 能力域：云基础设施 / DevOps / 安全 / 开发环境 / 可观测 / 地图 / 人工智能。
 
 ### MW
 
@@ -247,7 +243,7 @@ MDG 定义阶段不要求已有 DS；可实现关系由系统层 DS 单侧声明
 
 ### 技术运行绑定的证据字段
 
-技术视角的 `TS`、`MW`、`CMP` 可在 `ontology` 元数据中声明 `evidence_status`（`VERIFIED` / `UNVERIFIED` / `PARTIAL`）。声明为 `VERIFIED` 时须同时具有版本、配置来源、部署位置、质量要求、监控、告警、诊断、回滚、恢复依据；缺失时按待核实处理，不把登记字段本身当成验收证据。`credential_ref` 只允许 `ref:` 开头的安全引用，正文和字段都不得保存内联凭据。外部中间件绑定使用 `MW`，内部组件使用 `CMP`；技术能力可直接选用 `TC-L1`/`TC-L2`，也可经 `TS` 选用并继续追到 `MW`、`CMP`。
+技术视角的 `MW`、`CMP` 可在 `ontology` 元数据中声明 `evidence_status`（`VERIFIED` / `UNVERIFIED` / `PARTIAL`）。声明为 `VERIFIED` 时须同时具有版本、配置来源、部署位置、质量要求、监控、告警、诊断、回滚、恢复依据；缺失时按待核实处理，不把登记字段本身当成验收证据。`credential_ref` 只允许 `ref:` 开头的安全引用，正文和字段都不得保存内联凭据。外部中间件绑定使用 `MW`，内部组件使用 `CMP`；技术能力 `TC` 只在企业层定义，可直接引用并可多级分解，平台由 `TPL` 登记。
 
 ## 3. 跨视角出边
 

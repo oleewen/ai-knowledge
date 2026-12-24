@@ -16,7 +16,7 @@
 | PD 消费跨方案 SYS | `uses_to` 写纯 SYS ID；目标 SSOT 由 [消费定位登记](federation.md) 解析 | 用 child 改变 SYS 归属；正文手写下层 HTTP；以消费登记代替业务关系；把 SYS 写入 `implemented_by`/`mapped_by` |
 | `resource` 等字段的库外资产名 | 外部 URI、表名、API 名、仓名（纯文本） | Markdown 链或路径字面量指向 `{DOC_DIR}/knowledge/` 外的文档文件；ADR 只摘录要点，无要点写尚无 |
 
-`SYS` 的两条上游边、`PM→PD`、`DS→MDG`、`MW→TS` 等跨层实现/对标边固定由下层纯 ID 指向上层，上层不回写，按 [关系例外](../../ontology/model/contracts/relations.md#例外与禁止)处理。
+`SYS` 的上游边、`PM→PD`、`DS→DD`、`MW→TC` 等跨层实现/对标边固定由下层纯 ID 指向上层，上层不回写，按 [关系例外](../../ontology/model/contracts/relations.md#例外与禁止)处理。
 
 表中纯 ID 均指 [命名规范](../../instance/contracts/identity.md#身份范围与限定引用) 定义的完整身份；限定符中的 `/` 不是本地文件路径。完整身份与实际文件链接必须一致，不能凭显示文字掩盖错链。既有裸 MS/API ID 的消歧和工具兼容按命名规范处理。
 

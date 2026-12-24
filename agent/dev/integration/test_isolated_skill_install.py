@@ -150,21 +150,49 @@ class A6IndependentInstallTests(unittest.TestCase):
         self.assertIn("sdx-fsd", routing)
         self.assertNotIn("sdx-feature", routing)
         self.assertNotIn("sdx-function-spec", routing)
-        # 模板与校验资源由安装副本里技能依赖声明的模块导出提供；逐项核对公开声明。
+        # 安装副本的清单/路由/脚本必须自洽；默认组合不保证携带开发模块树。
+        for name in ("sdx-srs", "sdx-fsd", "sdx-test"):
+            skill = self.installed / name
+            self.assertTrue((skill / "SKILL.md").is_file(), name)
+            self.assertTrue((skill / "manifest.yaml").is_file(), name)
+            self.assertTrue((skill / "references").is_dir(), name)
+            self.assertTrue((skill / "scripts").is_dir(), name)
+        for path in self.installed.rglob("*.py"):
+            self.assertNotIn(str(self.source), path.read_text(encoding="utf-8", errors="replace"), path)
+        # 显式技能包安装应从安装副本携带 sdx 模块与模板/校验资源，绝不读取源树。
+        isolated_home = self.raw / "modules-home"
+        isolated_home.mkdir()
+        isolated_workspace = self.raw / "modules-project"
+        isolated_workspace.mkdir()
+        result, _ = _install(self.bash, self.installer, isolated_home, isolated_workspace, "sdx-srs,sdx-fsd,sdx-test")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        installed_modules = isolated_home / ".agents" / "modules" / "sdx"
         module_exports = {
             "srs": {"srs-template": "templates/srs-template.md", "validate": "src/sdx-srs/validate-srs.sh"},
             "architecture": {"fsd-template": "templates/fsd-template.md", "validate_fsd": "src/sdx-architect/validate-fsd.sh"},
             "testing": {"tds-template": "templates/tds-template.md"},
         }
         for name, exports in module_exports.items():
-            source_manifest = self.source / "agent" / "modules" / "sdx" / name / "manifest.yaml"
+            source_manifest = installed_modules / name / "manifest.yaml"
+            self.assertTrue(source_manifest.is_file(), source_manifest)
             text = source_manifest.read_text(encoding="utf-8")
             for key, rel in exports.items():
                 self.assertIn(key, text, (name, key))
-                self.assertTrue((source_manifest.parent / rel).is_file(), (name, rel))
-            installed_manifest = self.home / ".agents" / "skills" / {
-                "srs": "sdx-srs", "architecture": "sdx-fsd", "testing": "sdx-test"}[name] / "manifest.yaml"
-            self.assertIn(f"sdx/{name}", installed_manifest.read_text(encoding="utf-8"))
+                self.assertTrue((installed_modules / name / rel).is_file(), (name, rel))
+        installed_skills = isolated_home / ".agents" / "skills"
+        env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
+        env.update(HOME=str(isolated_home), PYTHONDONTWRITEBYTECODE="1",
+                   PYTHONPATH=str(isolated_home / ".agents"))
+        for skill, script in (("sdx-srs", "srs.py"), ("sdx-fsd", "fsd.py"), ("sdx-test", "testing.py")):
+            run = subprocess.run([shutil.which("python3") or "python3", str(installed_skills / skill / "scripts" / script), "--help"],
+                                 env=env, capture_output=True, text=True)
+            self.assertEqual(run.returncode, 0, run.stderr)
+        installed_model = isolated_home / ".agents" / "modules" / "knowledge" / "ontology" / "model" / "schemas" / "schema.json"
+        self.assertTrue(installed_model.is_file())
+        schema = json.loads(installed_model.read_text(encoding="utf-8"))
+        hierarchies = {item["hierarchy"] for item in schema["classes"]["types"]}
+        self.assertTrue({"BS", "SCN", "TC"} <= hierarchies)
+        self.assertNotIn("TS", hierarchies)
         # 最小 SRS/FSD/TDS 夹具与 fsds 落点：只用新名称，不放旧 specs 目录。
         requirement = self.workspace / "docs" / "requirements" / "REQUIREMENT-CASE"
         mvp = requirement / "MVP-1"

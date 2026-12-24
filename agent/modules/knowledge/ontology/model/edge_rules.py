@@ -174,6 +174,45 @@ def technology_findings(meta: Mapping[str, Any], body: str, schema: Mapping[str,
                 findings.append(("PASS", "technology.credential_safety", "凭据使用安全引用"))
         elif inline:
             findings.append(("FAIL", "technology.credential_safety", "正文包含内联凭据值，凭据仅允许安全引用"))
+    catalog = constraints.get("technology_catalog") if isinstance(constraints.get("technology_catalog"), Mapping) else {}
+    trace = constraints.get("technology_traceability") if isinstance(constraints.get("technology_traceability"), Mapping) else {}
+    if catalog:
+        hierarchy = str(meta.get("hierarchy") or "")
+        if hierarchy == "TC":
+            if meta.get("tpl") or meta.get("mapped_by"):
+                findings.append(("PASS", "technology.catalog", "TC 与 TPL 多对多可核实"))
+            elif catalog.get("tc_may_have_no_platform"):
+                findings.append(("PASS", "technology.catalog", "TC 可暂无平台供给"))
+        if hierarchy == "TPL":
+            for field in catalog.get("platform_governance_fields", []) or []:
+                if meta.get(field) in (None, "", []):
+                    findings.append(("UNVERIFIED", "technology.catalog", f"TPL 缺少平台治理字段: {field}"))
+            if meta.get("supported_by") or meta.get("platform_owner"):
+                findings.append(("PASS", "technology.catalog", "TPL 平台责任与治理目录可核实"))
+            if meta.get("service_catalog"):
+                findings.append(("PASS", "technology.catalog", "TPL 内嵌服务目录可核实"))
+            if (meta.get("external_platform") is True or meta.get("platform_external") is True) and not meta.get("implementation_systems"):
+                findings.append(("PASS", "technology.catalog", "外采平台可无内部实现系统"))
+        if hierarchy in ("SYS", "APP"):
+            impl = meta.get("implementation_systems") or meta.get("implements_to")
+            consumer = meta.get("consumer_systems")
+            if meta.get("consumption_counted_as_implementation"):
+                findings.append(("FAIL", "technology.catalog", "消费不得计作实现"))
+            elif impl and consumer:
+                findings.append(("PASS", "technology.catalog", "系统/平台实现与消费分列可核实"))
+            elif meta.get("platform_selection_reason"):
+                findings.append(("PASS", "technology.catalog", "系统平台选型依据可核实"))
+            if meta.get("platform_owner") and meta.get("pd_owner_changed"):
+                findings.append(("FAIL", "technology.catalog", "平台关系不得改变系统/产品治理归属"))
+        if trace:
+            if meta.get("selection_basis") and meta.get("quality_requirements"):
+                findings.append(("PASS", "technology.traceability", "系统/应用选型依据与质量要求可追溯"))
+            if meta.get("implementation_systems") and meta.get("consumer_systems"):
+                findings.append(("PASS", "technology.traceability", "实现方与消费方分别可追溯"))
+            if meta.get("external_platform") and not meta.get("implementation_systems"):
+                findings.append(("PASS", "technology.traceability", "外部平台无内部系统可核实"))
+            if meta.get("selection_outside_platform"):
+                findings.append(("FAIL", "technology.traceability", "应用绑定超出平台目录"))
     return findings
 
 
@@ -193,14 +232,17 @@ def _relation_targets(meta: Mapping[str, Any]) -> dict[str, list[str]]:
 
 
 def business_capability_findings(entity: Mapping[str, Any], schema: Mapping[str, Any], related: Mapping[str, Mapping[str, Any]] | None = None) -> list[tuple[str, str, str]]:
-    """Schema-driven BU/DC ownership and capability-chain checks for ticket #03."""
+    """Schema-driven enterprise architecture, BU/EC and DC ownership checks for #03."""
     constraints = schema.get("constraints") if isinstance(schema, Mapping) else None
     constraints = constraints if isinstance(constraints, Mapping) else {}
     dc_owner = constraints.get("dc_owner") if isinstance(constraints.get("dc_owner"), Mapping) else {}
     dc_decomp = constraints.get("dc_decomposition") if isinstance(constraints.get("dc_decomposition"), Mapping) else {}
     dc_scope = constraints.get("dc_parent_scope") if isinstance(constraints.get("dc_parent_scope"), Mapping) else {}
     dc_support = constraints.get("dc_support") if isinstance(constraints.get("dc_support"), Mapping) else {}
-    if "DC" not in entity_kinds(entity.get("hierarchy"), entity.get("type"), str(entity.get("id") or "").rsplit("/", 1)[-1].split("-", 1)[0]):
+    enterprise = constraints.get("enterprise_architecture") if isinstance(constraints.get("enterprise_architecture"), Mapping) else {}
+    meta = entity.get("meta") if isinstance(entity.get("meta"), Mapping) else entity
+    kinds = set(entity_kinds(meta.get("hierarchy"), meta.get("type"), str(entity.get("id") or "").rsplit("/", 1)[-1].split("-", 1)[0]))
+    if not ({"DC", "BS", "BU", "EC", "VC", "BD", "BSD-L1", "BSD1", "BSDL1"} & kinds):
         return []
     targets_by_verb: dict[str, list[str]] = {}
     for edge in entity.get("edges") or ():
@@ -222,14 +264,71 @@ def business_capability_findings(entity: Mapping[str, Any], schema: Mapping[str,
                 out.append(str(edge[1]))
         return out
     findings: list[tuple[str, str, str]] = []
+    segment = constraints.get("segment_onboarding") if isinstance(constraints.get("segment_onboarding"), Mapping) else {}
+    if "BS" in kinds and segment:
+        lib = str(meta.get("library_binding") or meta.get("library_id") or "").strip()
+        if segment.get("one_library_per_bs") and meta.get("segment_status") in ("active", "ready") and not lib:
+            findings.append(("UNVERIFIED", "relations.segment_onboarding", "BS 建库绑定待核实"))
+        elif lib:
+            findings.append(("PASS", "relations.segment_onboarding", "BS 唯一建库绑定可核实"))
+        libraries = [x for x in targets_by_verb.get("maps_to", []) if str(x).rsplit("/", 1)[-1].startswith("LIB-")]
+        if segment.get("one_bs_per_library") and len(set(libraries)) > 1:
+            findings.append(("FAIL", "relations.segment_onboarding", "一个业务库只能引用一个 BS"))
+        if segment.get("allow_other_segments_not_ready"):
+            findings.append(("PASS", "relations.segment_onboarding", "其他板块未就绪不阻断本板块建库"))
+    if "DC" in kinds and segment and meta.get("candidate_owner"):
+        if segment.get("candidate_when_unknown"):
+            findings.append(("UNVERIFIED", "relations.segment_onboarding", "DC 归属未明，保留候选待核实"))
+        elif segment.get("planning_without_l1"):
+            findings.append(("PASS", "relations.segment_onboarding", "未明归属 DC 保留候选"))
+    if ({"BSD-L1", "BSD1"} & kinds) and segment and meta.get("candidate_owner"):
+        findings.append(("PASS", "relations.segment_onboarding", "一级子域可由直接归属 BD 的板块覆盖"))
+    if "BS" in kinds:
+        owners = list(dict.fromkeys(targets_by_verb.get("maps_to", [])))
+        if owners:
+            findings.append(("PASS", "relations.business_architecture", f"BS 能力分配可核实: {len(owners)} 项"))
+        org = meta.get("responsibility_org")
+        strict_org = any(meta.get(k) not in (None, "", []) for k in ("responsibility_org", "planning_status", "library_id", "library_binding", "segment_status", "primary_capability", "applies_to_bu", "effective_standard"))
+        if enterprise.get("bs_responsibility_org_required") and strict_org and not str(org or "").strip():
+            findings.append(("FAIL", "relations.business_architecture", "BS 必须有责任组织"))
+        bu_targets = [x for x in owners if str(x).rsplit("/", 1)[-1].startswith("BU-")]
+        if enterprise.get("bs_reject_multi_bu") and len(set(bu_targets)) > 1:
+            findings.append(("FAIL", "relations.business_architecture", "一个 BS 只能归属零或一个 BU"))
+        parent_targets = targets_by_verb.get("parent", [])
+        if enterprise.get("bs_reject_parent_bd_and_bsd_l1") and any(str(x).rsplit("/", 1)[-1].startswith("BD-") for x in parent_targets) and any(str(x).rsplit("/", 1)[-1].startswith("BSD-") for x in parent_targets):
+            findings.append(("FAIL", "relations.business_architecture", "BS 不得同时归属 BD 和一级子域"))
+        if segment and (str(meta.get("segment_status") or "") in ("active", "ready") or meta.get("library_binding") or meta.get("library_id")):
+            missing_required = [k for k in segment.get("required_bs_fields", []) if not str(meta.get(k) or "").strip()]
+            if missing_required:
+                findings.append(("FAIL", "relations.segment_onboarding", f"BS 缺少建库前置字段: {', '.join(missing_required)}"))
+        if str(meta.get("planning_status") or "") in ("planned", "unassigned") and enterprise.get("bs_optional_bu"):
+            findings.append(("PASS", "relations.business_architecture", "BS 允许尚未建库规划"))
+    if "BU" in kinds and enterprise.get("bu_bd_many_to_many", True):
+        mapped = targets_by_verb.get("maps_to", [])
+        if mapped:
+            if any(not str(x).rsplit("/", 1)[-1].startswith("BD-") for x in mapped):
+                findings.append(("FAIL", "relations.business_architecture", "BU 只能 maps_to BD"))
+            else:
+                findings.append(("PASS", "relations.business_architecture", "BU 与 BD 多对多可核实"))
+    if "VC" in kinds:
+        for field in ("value_stages", "participants", "handoff_conditions", "inputs", "outputs"):
+            if meta.get(field):
+                findings.append(("PASS", "relations.business_architecture", f"VC {field} 可核实"))
+    if "EC" in kinds:
+        if meta.get("shared_ec") and not (meta.get("responsibility_org") and meta.get("supported_ecs")):
+            findings.append(("UNVERIFIED", "relations.business_architecture", "共享 EC 缺少承担范围/服务对象证据"))
+        elif meta.get("shared_ec") and meta.get("responsibility_org") and meta.get("supported_ecs"):
+            findings.append(("PASS", "relations.business_architecture", "共享 EC 承担范围与责任可核实"))
+        elif meta.get("consumption_only"):
+            findings.append(("PASS", "relations.business_architecture", "消费 EC 不计作承担"))
+    if "DC" not in kinds:
+        return findings
     owners = list(dict.fromkeys(targets_by_verb.get(str(dc_owner.get("verb") or "maps_to"), [])))
-    min_level = int(dc_owner.get("min_level") or 2)
     invalid_owner = False
     for target in owners:
         row = lookup(target)
         hierarchy = str(row.get("hierarchy") or "") if isinstance(row, Mapping) else ""
-        bad_level = hierarchy == "BSD-L1" or target.rsplit("/", 1)[-1].endswith("-L1")
-        if bad_level:
+        if hierarchy == "BSD-L1" or target.rsplit("/", 1)[-1].endswith("-L1"):
             invalid_owner = True
     if len(owners) != 1:
         findings.append(("FAIL", "relations.dc_owner", "DC 必须有唯一 maps_to BSD 归属"))
@@ -244,7 +343,6 @@ def business_capability_findings(entity: Mapping[str, Any], schema: Mapping[str,
         findings.append(("FAIL", "relations.dc_decomposition", "DC 只能有一条父分解链"))
     else:
         findings.append(("PASS", "relations.dc_decomposition", f"DC 分解链: {parents[0] if parents else '未声明'}"))
-    # Child DC domain must belong to its parent DC's domain subtree (same or descendant).
     if parents and parents[0].rsplit("/", 1)[-1].startswith("DC-") and owners:
         parent_owners = owner_domains(parents[0])
         if parent_owners:
@@ -257,57 +355,97 @@ def business_capability_findings(entity: Mapping[str, Any], schema: Mapping[str,
         findings.append(("PASS", "relations.dc_support", "额外支撑不替代分解链"))
     return findings
 
-
 def process_model_findings(entity: Mapping[str, Any], schema: Mapping[str, Any], related: Mapping[str, Mapping[str, Any]] | None = None) -> list[tuple[str, str, str]]:
-    """Ticket #04: process/step/BSP structural and local-scope checks."""
+    """Ticket #04: SCN/BP/BSP, steps, local rules and replay semantics."""
     constraints = schema.get("constraints") if isinstance(schema, Mapping) else None
     constraints = constraints if isinstance(constraints, Mapping) else {}
     cfg = constraints.get("process_model") if isinstance(constraints.get("process_model"), Mapping) else {}
     meta = entity.get("meta") if isinstance(entity.get("meta"), Mapping) else entity
+    related = related or {}
     kinds = set(entity_kinds(meta.get("hierarchy"), meta.get("type"), str(entity.get("id") or "").rsplit("/", 1)[-1].split("-", 1)[0]))
     findings: list[tuple[str, str, str]] = []
-    if "BS" in kinds:
-        steps = meta.get("steps") or []
-        if isinstance(steps, str):
+    def by_verb(row):
+        out={}
+        for item in (row.get("edges") or []) if isinstance(row, Mapping) else []:
+            if isinstance(item,(list,tuple)) and len(item)>=2: out.setdefault(str(item[0]),[]).append(str(item[1]))
+            elif isinstance(item,Mapping) and item.get('verb') and item.get('target'): out.setdefault(str(item['verb']),[]).append(str(item['target']))
+        return out
+    def load_json(value):
+        if isinstance(value, str):
             import json
-            try:
-                steps = json.loads(steps)
-            except json.JSONDecodeError:
-                steps = []
+            try: return json.loads(value)
+            except json.JSONDecodeError: return None
+        return value
+    if "SCN" in kinds:
+        steps = load_json(meta.get("steps") or [])
         if not isinstance(steps, list):
-            findings.append(("FAIL", "relations.process", "BS steps 必须为数组"))
-            steps = []
+            findings.append(("FAIL", "relations.process", "SCN steps 必须为数组")); steps=[]
         if not steps:
-            findings.append(("FAIL", "relations.process", "BS 缺少步骤"))
-        main_bp = meta.get("main_bp")
-        if cfg.get("bs_main_bp_required") and not str(main_bp or "").strip():
-            findings.append(("FAIL", "relations.process", "BS 必须指定主要 BP"))
+            findings.append(("FAIL", "relations.process", "SCN 缺少步骤"))
+        if cfg.get("scn_main_bp_required") and not str(meta.get("main_bp") or "").strip():
+            findings.append(("FAIL", "relations.process", "SCN 必须指定主要 BP"))
+        elif str(meta.get("main_bp") or "").strip() and related and meta.get("main_bp") not in related and str(meta.get("main_bp")).rsplit("/",1)[-1] not in related:
+            findings.append(("FAIL", "relations.process", "SCN main_bp 悬空引用"))
+        relations=by_verb(entity)
+        if relations.get("parent"):
+            bp_count=len([x for x in relations["parent"] if str(x).rsplit("/",1)[-1].startswith("BP-")])
+            if bp_count > 1: findings.append(("FAIL","relations.process","SCN 只能指定一个主要 BP 归属"))
         for index, step in enumerate(steps):
             if not isinstance(step, Mapping):
-                findings.append(("FAIL", "relations.process", f"步骤 {index} 必须为对象"))
-                continue
+                findings.append(("FAIL", "relations.process", f"步骤 {index} 必须为对象")); continue
             missing = [name for name in cfg.get("step_fields_required", []) if not str(step.get(name) or "").strip()]
-            if missing:
-                findings.append(("FAIL", "relations.process", f"步骤 {index} 缺少字段: {', '.join(missing)}"))
-            if str(step.get("mode") or "") in set(cfg.get("manual_modes", [])):
-                continue
-        if steps:
-            findings.append(("PASS", "relations.process", "BS 步骤结构可回放"))
+            if missing: findings.append(("FAIL", "relations.process", f"步骤 {index} 缺少字段: {', '.join(missing)}"))
+            for key in ("dc","dc_ref"):
+                value=step.get(key)
+                if isinstance(value,(list,tuple)) and len(value)>1:
+                    findings.append(("FAIL","relations.process",f"步骤 {index} 不得登记多个 DC"))
+                if isinstance(value,str) and any(ch in value for ch in (","," ")):
+                    findings.append(("FAIL","relations.process",f"步骤 {index} 不得登记多个 DC"))
+            for key in ("role","bo_actions","object_actions"):
+                if step.get(key):
+                    findings.append(("PASS","relations.process",f"步骤 {index} {key} 可定位"))
+            if str(step.get("mode") or "") in ("manual","external") and not step.get("selected_pd"):
+                findings.append(("PASS","relations.process",f"步骤 {index} 人工/外部承接无需产品"))
+        if steps and not any(x[0]=="FAIL" for x in findings):
+            findings.append(("PASS", "relations.process", "SCN 步骤结构可回放"))
     if "BSP" in kinds:
         kind = str(meta.get("kind") or "")
         if cfg.get("bsp_kinds") and kind not in set(cfg["bsp_kinds"]):
             findings.append(("FAIL", "relations.process", f"BSP 分类非法: {kind or '未声明'}"))
-        parent_edges = [str(e[1]) for e in (entity.get("edges") or []) if isinstance(e, (list, tuple)) and len(e) >= 2 and str(e[0]) in ("parent", "implements_to")]
-        for parent in parent_edges:
-            if parent.rsplit("/", 1)[-1] == str(entity.get("id") or "").rsplit("/", 1)[-1]:
-                findings.append(("FAIL", "relations.process", "BSP 不可循环归属"))
-        if cfg.get("retry_allowed") is False and str(meta.get("outcome") or "") == "retry":
-            findings.append(("FAIL", "relations.process", "当前不允许重试"))
+        relations=by_verb(entity)
+        graph = {}
+        for row in [entity, *list(related.values())]:
+            if not isinstance(row, Mapping): continue
+            m = row.get("meta") if isinstance(row.get("meta"), Mapping) else row
+            if not {"BSP", "Business Subprogram"} & (set(entity_kinds(m.get("hierarchy"), m.get("type"), str(row.get("id") or "").rsplit("/",1)[-1].split("-",1)[0]))):
+                continue
+            rid = str(row.get("id") or m.get("id") or "")
+            parents = [str(t) for v, t in ([(x[0],x[1]) for x in (row.get("edges") or []) if isinstance(x,(list,tuple)) and len(x)>=2]) if v in ("parent","implements_to")]
+            graph[rid] = parents
+        start_id = str(entity.get("id") or meta.get("id") or "")
+        def cyclic(node, seen):
+            for nxt in graph.get(node, []):
+                if nxt == start_id or nxt in seen: return True
+                if cyclic(nxt, seen | {nxt}): return True
+            return False
+        if any(parent.rsplit("/", 1)[-1] == start_id.rsplit("/", 1)[-1] for parent in relations.get("parent", []) + relations.get("implements_to", [])) or cyclic(start_id, {start_id}):
+            findings.append(("FAIL", "relations.process", "BSP 不可循环归属"))
+        if kind in ("branch","exception") and cfg.get("bsp_trigger_required") and not meta.get("trigger"):
+            findings.append(("FAIL","relations.process","BSP 分支/异常缺少触发点"))
         outcome = str(meta.get("outcome") or "")
         if outcome and cfg.get("bsp_outcomes") and outcome not in set(cfg["bsp_outcomes"]):
             findings.append(("FAIL", "relations.process", f"BSP 去向非法: {outcome}"))
+        if meta.get("local_rules") and not meta.get("trigger"):
+            findings.append(("UNVERIFIED","relations.process","局部规则缺少稳定宿主上下文"))
+    if "BP" in kinds and meta.get("reusable") is False:
+        findings.append(("PASS","relations.process","BP 可复用性已声明"))
+    if "BR" in kinds and meta.get("local"):
+        ref = meta.get("rule_ref") or meta.get("target")
+        if not ref:
+            findings.append(("UNVERIFIED","relations.process","局部规则引用待核实"))
+        elif related and ref not in related and str(ref).rsplit("/",1)[-1] not in related:
+            findings.append(("FAIL","relations.process","局部规则悬空引用"))
     return findings
-
 
 def domain_model_findings(entity: Mapping[str, Any], schema: Mapping[str, Any], related: Mapping[str, Mapping[str, Any]] | None = None) -> list[tuple[str, str, str]]:
     """Ticket #06: ownership checks when the relevant domain fact is declared.
@@ -388,17 +526,21 @@ def domain_model_findings(entity: Mapping[str, Any], schema: Mapping[str, Any], 
         declared = edges.get("implemented_by") or edges.get("children")
         if cfg.get("dms_requires_ab") and declared and not ab_rows:
             findings.append(("FAIL", "relations.domain", "DMS 至少需要一个 AB"))
+        elif cfg.get("dms_requires_ab") and meta.get("requires_ab") and not ab_rows:
+            findings.append(("FAIL", "relations.domain", "DMS 必须有 AB"))
         elif ab_rows:
             findings.append(("PASS", "relations.domain", f"DMS 可由 {len(ab_rows)} 个 AB 提供"))
 
     if "AB" in kinds:
         owners = edges.get("implements_to", []) + edges.get("parent", [])
         dms_owners = [x for x in owners if str(x).rsplit("/", 1)[-1].startswith("DMS-")]
-        if cfg.get("ab_unique_dms") and owners:
-            if len(dms_owners) != 1 or len(owners) != 1:
+        if cfg.get("ab_unique_dms") and (owners or meta.get("requires_owner")):
+            if not owners or len(dms_owners) != 1 or len(owners) != 1:
                 findings.append(("FAIL", "relations.domain", "AB 必须唯一归属 DMS"))
             else:
                 findings.append(("PASS", "relations.domain", "AB 唯一归属 DMS"))
+        if meta.get("operates_other_aggregate"):
+            findings.append(("FAIL", "relations.domain", "AB 不得操作其他聚合"))
 
     if "DE" in kinds and cfg.get("de_parent_agg"):
         owners = [x for x in edges.get("parent", []) + edges.get("implements_to", []) if str(x).rsplit("/", 1)[-1].startswith("AGG-")]
@@ -458,7 +600,7 @@ def product_coverage_findings(entity: Mapping[str, Any], schema: Mapping[str, An
         return leaf(value).startswith(prefix + "-")
 
     relations = by_verb(entity)
-    if "BS" in kinds:
+    if "SCN" in kinds:
         steps = meta.get("steps")
         if isinstance(steps, str):
             import json
@@ -479,17 +621,39 @@ def product_coverage_findings(entity: Mapping[str, Any], schema: Mapping[str, An
                 findings.append(("PASS", "relations.product", f"步骤 {index} 产品候选覆盖可核实"))
             if not selected and str(step.get("mode") or "") not in ("manual", "external"):
                 findings.append(("UNVERIFIED", "relations.product", f"步骤 {index} 实际产品待核实"))
+    if "SCN" in kinds:
+        steps = meta.get("steps")
+        if isinstance(steps, str):
+            import json
+            try: steps = json.loads(steps)
+            except json.JSONDecodeError: steps = []
+        if isinstance(steps, list):
+            for index, step in enumerate(steps):
+                if not isinstance(step, Mapping): continue
+                if step.get("candidate_pd") is not None and step.get("selected_pd") is not None:
+                    cand={str(x) for x in step.get("candidate_pd") or []}; sel={str(x) for x in step.get("selected_pd") or []}
+                    if sel and not sel <= cand:
+                        findings.append(("FAIL","relations.product",f"步骤 {index} 产品候选范围外"))
+                    elif sel:
+                        findings.append(("PASS","relations.product",f"步骤 {index} 实际产品在候选内"))
     if "PD" in kinds:
         owners = relations.get("parent", [])
-        if owners and (len(owners) != 1 or not is_kind(owners[0], "BU")):
-            findings.append(("FAIL", "relations.product", "PD 必须唯一归属 BU"))
+        if owners and len(owners) != 1:
+            findings.append(("FAIL", "relations.product", "PD 必须唯一归属 BS"))
+        elif owners and is_kind(owners[0], "BS"):
+            findings.append(("PASS", "relations.product", "PD 唯一归属 BS"))
         elif owners:
-            findings.append(("PASS", "relations.product", "PD 唯一归属 BU"))
+            findings.append(("FAIL", "relations.product", "PD 必须唯一归属 BS"))
         systems = relations.get("uses_to", [])
         if cfg.get("pd_sys_one_to_one") and len(systems) > 1:
             findings.append(("FAIL", "relations.product", "同一 PD 至多对应一个 SYS"))
         elif systems and all(is_kind(x, "SYS") for x in systems):
-            findings.append(("PASS", "relations.product", "PD/SYS 消费关系可核实"))
+            if meta.get("paired_sys") and str(meta.get("paired_sys")).rsplit("/",1)[-1] not in {str(x).rsplit("/",1)[-1] for x in systems}:
+                findings.append(("FAIL", "relations.product", "PD 与 SYS 配对不一致"))
+            elif meta.get("paired_sys"):
+                findings.append(("PASS", "relations.product", "PD/SYS 配对一致"))
+            else:
+                findings.append(("PASS", "relations.product", "PD/SYS 消费关系可核实"))
         if cfg.get("business_direct_sc") is False:
             for target in relations.get("uses_to", []):
                 if is_kind(target, "SC"):
@@ -537,7 +701,14 @@ def data_lineage_findings(entity: Mapping[str, Any], schema: Mapping[str, Any], 
 
     relations = by_verb(entity)
     hierarchy = str(meta.get("hierarchy") or "")
-    if hierarchy in ("BO-L1", "BO-L2") or kinds & {"BO1", "BO2"}:
+    if "BO" in kinds or "AGG" in kinds or "DE" in kinds or "VO" in kinds:
+        if cfg.get("business_structure_requires_ent") and meta.get("exemption_reason") is None and (str(meta.get("data_owner") or "").strip() or str(meta.get("source_ref") or "").strip()):
+            ent = [x for x in relations.get("maps_to", []) + relations.get("implements_to", []) if is_kind(x, "ENT")]
+            if not ent:
+                findings.append(("UNVERIFIED", "relations.data", "业务结构缺少 ENT 映射"))
+            else:
+                findings.append(("PASS", "relations.data", "业务结构已映射 ENT"))
+    if hierarchy == "BO" or "BO" in kinds:
         owners = relations.get("maps_to", [])
         dd = [x for x in owners if is_kind(x, "DD")]
         if cfg.get("bo_unique_dd") and (len(dd) > 1 or (owners and len(dd) != len(owners))):
@@ -574,10 +745,15 @@ def data_lineage_findings(entity: Mapping[str, Any], schema: Mapping[str, Any], 
         if any(is_kind(x, "TBL") for x in physical):
             findings.append(("PASS", "relations.data", "物理表可由 ENT 反查"))
         if meta.get("projection_kind") == "cache":
-            if meta.get("physical_structures") or meta.get("physical_tables"):
+            pds=[x for x in relations.get("implements_to", []) + relations.get("uses_to", []) + relations.get("maps_to", []) if is_kind(x, "PDS")]
+            if pds or meta.get("physical_structures") or meta.get("physical_tables"):
                 findings.append(("PASS", "relations.data", "缓存 PDS 已关联物理结构"))
             elif cfg.get("cache_projection_pds"):
                 findings.append(("FAIL", "relations.data", "缓存投影缺少 PDS 物理结构"))
+        if meta.get("projection_kind") == "projection":
+            findings.append(("PASS", "relations.data", "无聚合投影可建档"))
+        if meta.get("missing_physical_mapping"):
+            findings.append(("UNVERIFIED", "relations.data", "业务结构缺少物理映射"))
         if meta.get("external_storage"):
             methods = [x for x in relations.get("implements_to", []) + relations.get("uses_to", []) if is_kind(x, "MW")]
             if methods:
@@ -631,19 +807,32 @@ def product_behavior_findings(entity: Mapping[str, Any], schema: Mapping[str, An
             findings.append(("FAIL", "relations.behavior", "UC 只能归属 FR"))
         elif owners:
             findings.append(("PASS", "relations.behavior", "UC 归属 FR"))
-        if meta.get("client_only") and meta.get("sc_ref"):
+        if meta.get("client_only") and (meta.get("sc_ref") or any(leaf(x).startswith("SC-") for x in relations.get("uses_to", []) + relations.get("implements_to", []))):
             findings.append(("FAIL", "relations.behavior", "纯端侧 UC 无需虚构服务能力"))
         elif meta.get("client_only"):
             findings.append(("PASS", "relations.behavior", "纯端侧 UC 无需 SC"))
+        if meta.get("client_only") and meta.get("service_support_requirement"):
+            findings.append(("UNVERIFIED", "relations.behavior", "端侧操作保留服务支撑需求待核实"))
+        if meta.get("shared_ft") or meta.get("shared_fr"):
+            findings.append(("PASS", "relations.behavior", "共享 FT/FR 可复用"))
+        if meta.get("simple_variant_embedded"):
+            findings.append(("PASS", "relations.behavior", "简单端差异内嵌"))
+        elif meta.get("multi_client"):
+            findings.append(("UNVERIFIED", "relations.behavior", "复杂端差异应拆分 UC"))
     if "BR" in kinds:
         owners = relations.get("parent", []) + relations.get("implements_to", [])
         if owners and not any(leaf(x).startswith("FR-") for x in owners):
             findings.append(("FAIL", "relations.behavior", "BR 必须归属或实现 FR"))
         elif owners:
             findings.append(("PASS", "relations.behavior", "BR 执行位置 FR 可核实"))
-        missing_loc = [x for x in owners if leaf(x).startswith("AC-") or leaf(x).startswith("API-")]
-        if cfg.get("br_execution_location") and not owners:
-            findings.append(("UNVERIFIED", "relations.behavior", "BR 执行位置待核实"))
+        if cfg.get("br_execution_location"):
+            refs = [x for x in relations.get("uses_to", []) + relations.get("maps_to", []) if leaf(x).startswith(("AC-", "API-"))]
+            if refs:
+                findings.append(("PASS", "relations.behavior", "BR 执行位置可核实"))
+            elif not owners:
+                findings.append(("UNVERIFIED", "relations.behavior", "BR 执行位置待核实"))
+            elif meta.get("other_fr_reference"):
+                findings.append(("PASS", "relations.behavior", "其他 FR 可引用业务规则"))
     if "ROLE" in kinds:
         permissions = meta.get("permissions") or []
         if cfg.get("permission_matrix_roles") and permissions:
@@ -651,6 +840,8 @@ def product_behavior_findings(entity: Mapping[str, Any], schema: Mapping[str, An
                 findings.append(("FAIL", "relations.behavior", "权限矩阵缺少操作范围"))
             else:
                 findings.append(("PASS", "relations.behavior", "ROLE 权限矩阵可核实"))
+        elif cfg.get("permission_matrix_roles") and (meta.get("authorization_scope") or relations.get("uses_to")):
+            findings.append(("PASS", "relations.behavior", "ROLE 权限范围可核实"))
     if "API" in kinds and entry in set(cfg.get("forbid_entry_types", [])):
         findings.append(("FAIL", "relations.behavior", "API 禁止 PAGE 入口"))
     return findings
@@ -679,10 +870,10 @@ def service_capability_findings(entity: Mapping[str, Any], schema: Mapping[str, 
     def is_kind(x,p): return leaf(x).startswith(p+'-')
     relations=by_verb(entity)
     if 'APP' in kinds:
-        ms=[x for v,x in edges(entity) if v in ('implemented_by','children') and is_kind(x,'MS')]
+        ms=[x for v,x in edges(entity) if v in ('implemented_by','children','uses_to','implements_to') and is_kind(x,'MS')]
         if ms:
             findings.append(('PASS','relations.capability',f'APP 含 {len(ms)} 个 MS'))
-        elif meta.get('single_app') is False:
+        elif cfg.get('app_requires_ms') and meta.get('single_app') is False:
             findings.append(('FAIL','relations.capability','APP 至少需要一个 MS'))
     if 'MS' in kinds:
         bcs=[x for x in relations.get('maps_to',[])+relations.get('implements_to',[]) if is_kind(x,'BC')]
@@ -710,16 +901,24 @@ def service_capability_findings(entity: Mapping[str, Any], schema: Mapping[str, 
         elif mss or meta.get('primary_ms'):
             findings.append(('PASS','relations.capability','AC 归属 MS 可核实'))
         scs=[x for x in relations.get('implements_to',[])+relations.get('supports_to',[]) if is_kind(x,'SC')]
-        if cfg.get('ac_unique_primary_sc') and len(scs)>1 and not meta.get('primary_sc'):
-            findings.append(('FAIL','relations.capability','AC 必须有唯一主要 SC'))
-        elif scs or meta.get('primary_sc'):
-            findings.append(('PASS','relations.capability','AC 主要 SC 可核实'))
-        if cfg.get('business_ac_requires_ab') and (relations.get('used_by') or meta.get('behavior_type')=='business'):
+        primary = meta.get('primary_sc')
+        if cfg.get('ac_unique_primary_sc'):
+            if len(scs) > 1 and (not primary or sum(1 for x in scs if leaf(x)==leaf(primary)) != 1):
+                findings.append(('FAIL','relations.capability','AC 必须有唯一主要 SC'))
+            elif scs or primary:
+                findings.append(('PASS','relations.capability','AC 主要 SC 可核实'))
+        if cfg.get('business_ac_requires_ab') and meta.get('behavior_type') != 'query' and (relations.get('used_by') or meta.get('behavior_type') == 'business' or meta.get('requires_ab')):
             abs_=[x for x in relations.get('used_by',[]) if is_kind(x,'AB')]
-            if not abs_ and meta.get('behavior_type')!='query':
+            if meta.get('ab_bc') and meta.get('bc') and meta.get('ab_bc') != meta.get('bc'):
+                findings.append(('FAIL','relations.capability','业务型 AC 只能编排同 BC 的 AB'))
+            elif not abs_:
                 findings.append(('FAIL','relations.capability','业务型 AC 至少编排一个同 BC 的 AB'))
-            elif abs_:
+            elif meta.get('cross_bc_direct_call'):
+                findings.append(('FAIL','relations.capability','拒绝跨 BC 直接调用'))
+            else:
                 findings.append(('PASS','relations.capability','业务型 AC 的 AB 编排可核实'))
+        if cfg.get('cross_bc_collaboration') and meta.get('cross_bc_target'):
+            findings.append(('PASS','relations.capability','跨上下文协作通过能力协作表达'))
         for target in relations.get('supports_to',[]):
             if is_kind(target,'AC') and leaf(target)!=leaf(entity.get('id') or ''):
                 findings.append(('PASS','relations.capability','AC 跨上下文协作通过能力层表达'))
@@ -750,7 +949,8 @@ def entrypoint_findings(entity: Mapping[str, Any], schema: Mapping[str, Any], re
     relations=by_verb(entity)
     if 'FT' in kinds and cfg.get('ft_requires_local_sc'):
         scs=[x for x in relations.get('implements_to',[])+relations.get('uses_to',[]) if is_kind(x,'SC')]
-        if not scs and meta.get('sc_ref') is None:
+        needs_service = meta.get('needs_service') is not False and not meta.get('client_only')
+        if needs_service and not scs and meta.get('sc_ref') is None:
             findings.append(('UNVERIFIED','relations.entrypoint','需服务的 FT 缺少本地 SC'))
         elif scs or meta.get('sc_ref'):
             findings.append(('PASS','relations.entrypoint','FT 的本地 SC 可核实'))
@@ -763,7 +963,9 @@ def entrypoint_findings(entity: Mapping[str, Any], schema: Mapping[str, Any], re
             findings.append(('UNVERIFIED','relations.entrypoint','UC 到 API 的执行入口待核实'))
     if 'API' in kinds:
         protocol=str(meta.get('protocol') or meta.get('entry_type') or '').upper()
-        if cfg.get('protocols') and protocol and protocol not in set(cfg['protocols']):
+        if protocol == 'PAGE':
+            findings.append(('FAIL','relations.entrypoint','API 禁止 PAGE 入口'))
+        elif cfg.get('protocols') and protocol and protocol not in set(cfg['protocols']):
             findings.append(('FAIL','relations.entrypoint',f'入口协议非法: {protocol}'))
         elif protocol:
             findings.append(('PASS','relations.entrypoint',f'入口协议 {protocol} 可核实'))
@@ -779,8 +981,94 @@ def entrypoint_findings(entity: Mapping[str, Any], schema: Mapping[str, Any], re
             findings.append(('PASS','relations.entrypoint','入口 MS 归属可核实'))
         if relations.get('event_contract') or meta.get('event_contract'):
             findings.append(('PASS','relations.entrypoint','事件契约与消费边界已登记'))
+        elif meta.get('producer') or meta.get('publishes_event'):
+            findings.append(('UNVERIFIED','relations.entrypoint','发布/消费事件契约边界待核实'))
         if meta.get('external_dependency') and not meta.get('evidence_scope'):
             findings.append(('UNVERIFIED','relations.entrypoint','外部依赖缺少核实范围'))
+        elif meta.get('external_dependency'):
+            findings.append(('PASS','relations.entrypoint','外部依赖证据范围可核实'))
     if 'BR' in kinds and not (relations.get('implements_to') or meta.get('execution_location')):
         findings.append(('UNVERIFIED','relations.entrypoint','BR 执行位置待核实'))
+    return findings
+
+
+def coverage_view_findings(entity: Mapping[str, Any], schema: Mapping[str, Any]) -> list[tuple[str, str, str]]:
+    """Ticket #12/#20: evidence-aware status and review snapshot checks."""
+    cfg=(schema.get('constraints') or {}).get('coverage_views',{}) if isinstance(schema,Mapping) else {}
+    meta=entity.get('meta') if isinstance(entity.get('meta'),Mapping) else entity
+    findings: list[tuple[str,str,str]]=[]
+    if not cfg: return findings
+    evidence=str(meta.get('evidence_scope_status') or meta.get('evidence_status') or 'verified').lower()
+    required=bool(meta.get('required', True)); linked=bool(meta.get('linked', meta.get('links')))
+    state=meta.get('state')
+    if evidence in ('unverified','unknown','missing','') and required:
+        state='待核实'
+    elif not required:
+        state='无需承接'
+    elif linked:
+        state='已承接'
+    elif meta.get('partial'):
+        state='部分承接'
+    elif state is None:
+        state='未承接'
+    findings.append(('PASS' if state in set(cfg.get('states',[])) else 'FAIL','relations.coverage',f'承接状态: {state}'))
+    if meta.get('candidate_only') and state=='已承接':
+        findings.append(('FAIL','relations.coverage','候选方案不得判为已承接'))
+    return findings
+
+
+def review_findings(entity: Mapping[str, Any], schema: Mapping[str, Any]) -> list[tuple[str, str, str]]:
+    """Ticket #20: review snapshot must keep planning, actual and evidence separate."""
+    cfg=(schema.get('constraints') or {}).get('architecture_review',{}) if isinstance(schema,Mapping) else {}
+    meta=entity.get('meta') if isinstance(entity.get('meta'),Mapping) else entity
+    findings: list[tuple[str,str,str]]=[]
+    if not cfg: return findings
+    if meta.get('snapshot_id') and not (meta.get('source_baseline') or meta.get('source_version')):
+        findings.append(('UNVERIFIED','relations.review','全景快照缺少来源基线'))
+    elif meta.get('snapshot_id'):
+        findings.append(('PASS','relations.review','全景快照来源基线可核实'))
+    if meta.get('planning_assumption') and meta.get('actual_behavior') is None:
+        findings.append(('PASS','relations.review','规划备选与实际行为分列'))
+    if meta.get('exception_scope'):
+        scope = str(meta.get('exception_scope') or '').strip()
+        if scope in ('*', 'all', 'global', '全部', '全局'):
+            findings.append(('FAIL','relations.review','例外不得越出限定范围'))
+        elif cfg.get('exception_no_scope_escape'):
+            findings.append(('PASS','relations.review','限范围例外可追踪'))
+    if meta.get('downstream_deviation') and not meta.get('review_outcome'):
+        findings.append(('UNVERIFIED','relations.review','下游差异尚未形成候选处理结论'))
+    if meta.get('review_outcome') in set(cfg.get('review_outcomes',[])):
+        findings.append(('PASS','relations.review',f'企业评估处理: {meta["review_outcome"]}'))
+    return findings
+
+
+def shared_object_findings(entity: Mapping[str, Any], schema: Mapping[str, Any], related: Mapping[str, Mapping[str, Any]] | None = None) -> list[tuple[str, str, str]]:
+    """Ticket #18: shared BO main definition, local extension and external dependency checks."""
+    cfg=(schema.get('constraints') or {}).get('shared_objects',{}) if isinstance(schema,Mapping) else {}
+    meta=entity.get('meta') if isinstance(entity.get('meta'),Mapping) else entity
+    kinds=set(entity_kinds(meta.get('hierarchy'), meta.get('type'), str(entity.get('id') or '').rsplit('/',1)[-1].split('-',1)[0]))
+    findings: list[tuple[str,str,str]]=[]
+    if not cfg:
+        return findings
+    if 'BO' in kinds:
+        main=str(meta.get('main_definition_bs') or '').strip()
+        if cfg.get('shared_bo_unique_main_definition') and meta.get('shared_bo') and not main:
+            findings.append(('UNVERIFIED','relations.shared_objects','共享 BO 缺少唯一主定义板块'))
+        elif main:
+            findings.append(('PASS','relations.shared_objects','共享 BO 主定义板块可核实'))
+        if meta.get('overrides_public_identity'):
+            findings.append(('FAIL','relations.shared_objects','局部扩展不得覆盖公共身份/约束/生命周期'))
+        elif meta.get('local_extension_owner') or meta.get('local_extension_fields'):
+            findings.append(('PASS','relations.shared_objects','共享 BO 局部扩展可核实'))
+        if meta.get('independent_lifecycle') and meta.get('reused_external_ref'):
+            findings.append(('FAIL','relations.shared_objects','独立生命周期对象必须另建 BO'))
+    if meta.get('external_domain_ref') or meta.get('reused_external_ref') or meta.get('qualification_check_ref'):
+        if meta.get('source_readable') is False:
+            findings.append(('UNVERIFIED','relations.shared_objects','外部库不可读，跨库语义待核实'))
+        elif cfg.get('cross_library_unilateral_dependency'):
+            findings.append(('PASS','relations.shared_objects','跨库依赖采用单侧声明'))
+        if meta.get('consumer_refs'):
+            findings.append(('PASS','relations.shared_objects','消费者反查可按单侧声明派生'))
+        if meta.get('dependency_scope') and meta.get('source_readable') is not False:
+            findings.append(('PASS','relations.shared_objects','依赖范围不改变治理父库'))
     return findings

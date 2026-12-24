@@ -20,6 +20,13 @@ class UnifiedCutover15Tests(unittest.TestCase):
             self.assertFalse((AGENT/"skills"/old).exists(),old)
         for current in ("sdx-srs","sdx-fsd","sdx-test"):
             self.assertTrue((AGENT/"skills"/current/"SKILL.md").is_file(),current)
+        stale = ("sdx-fsd-spec", "sdx-feature", "sdx-function-spec", "FEATURE 概览", "FEATURE §")
+        for root in (AGENT/"modules"/"sdx", AGENT/"skills"/"sdx-srs", AGENT/"skills"/"sdx-fsd", AGENT/"skills"/"sdx-test"):
+            for path in root.rglob("*"):
+                if not path.is_file() or path.suffix not in (".md", ".yaml", ".json", ".py"): continue
+                text = path.read_text(encoding="utf-8", errors="replace")
+                for token in stale:
+                    self.assertNotIn(token, text, (path, token))
     def test_formal_delivery_remains_read_only(self):
         root=AGENT/"modules/sdx/architecture/tests"
         with self.assertRaises((ArchitectureError,ValueError,OSError)):

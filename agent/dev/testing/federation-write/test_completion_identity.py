@@ -5,23 +5,23 @@ from federation_write.operations import Plan
 
 class CompletionIdentityTests(EntrypointFixture, unittest.TestCase):
     def test_unregister_http_needs_opt_in_and_verified_identity(self):
-        # Link business -> system, where SYS points upward to a business BU.
+        # Link business -> system, where SYS points upward to a business PD.
         from fixtures import entity
-        p = self.source / 'knowledge/business/BU/BU-A/BU-A.md'
+        p = self.source / 'knowledge/product/PD-A/PD-A.md'
         p.parent.mkdir(parents=True)
-        p.write_text(entity('BU-A', 'BU', 'business', 'business'))
+        p.write_text(entity('PD-A', 'PD', 'product', 'business'))
         r = self.run_link('--link', '--target', str(self.target.parent))
         self.assertEqual(r.returncode, 0, r.stderr)
         body = self.target / 'knowledge/application/SYS-A/SYS-A.md'
-        url = 'https://github.com/test/consumer/blob/main/docs/knowledge/business/BU/BU-A/BU-A.md'
-        body.write_text(body.read_text() + f'\n上游 [BU-A]({url})\n')
+        url = 'https://github.com/test/consumer/blob/main/docs/knowledge/product/PD-A/PD-A.md'
+        body.write_text(body.read_text() + f'\n上游 [PD-A]({url})\n')
         r = self.run_link('--unlink', '--target', str(self.target.parent))
         self.assertNotEqual(r.returncode, 0)
         self.assertIn('--downgrade-http', r.stderr)
         r = self.run_link('--unlink', '--target', str(self.target.parent), '--downgrade-http')
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertNotIn(url, body.read_text())
-        self.assertIn('上游 BU-A', body.read_text())
+        self.assertIn('上游 PD-A', body.read_text())
 
     def test_operation_check_rejected_without_journal(self):
         r = self.run_link('--link', '--target', str(self.target.parent))

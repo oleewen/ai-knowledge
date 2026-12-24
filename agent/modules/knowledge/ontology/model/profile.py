@@ -101,6 +101,79 @@ class OntologyProfile:
     response: Optional[str] = None
     compatibility: Optional[str] = None
     data_evidence: list[Any] = field(default_factory=list)
+    value_stages: list[Any] = field(default_factory=list)
+    participants: list[Any] = field(default_factory=list)
+    handoff_conditions: Optional[str] = None
+    inputs: list[Any] = field(default_factory=list)
+    outputs: list[Any] = field(default_factory=list)
+    responsibility_org: Optional[str] = None
+    planning_status: Optional[str] = None
+    library_id: Optional[str] = None
+    service_scope: Optional[str] = None
+    supported_ecs: list[Any] = field(default_factory=list)
+    shared_ec: list[Any] = field(default_factory=list)
+    platform_owner: Optional[str] = None
+    platform_scope: Optional[str] = None
+    platform_admission: Optional[str] = None
+    platform_recommendation: Optional[str] = None
+    platform_restrictions: Optional[str] = None
+    platform_retirement: Optional[str] = None
+    platform_exceptions: list[Any] = field(default_factory=list)
+    platform_lifecycle: Optional[str] = None
+    service_catalog: list[Any] = field(default_factory=list)
+    service_level: Optional[str] = None
+    service_constraints: Optional[str] = None
+    service_access: Optional[str] = None
+    implementation_systems: list[Any] = field(default_factory=list)
+    consumer_systems: list[Any] = field(default_factory=list)
+    library_binding: Optional[str] = None
+    segment_status: Optional[str] = None
+    readiness_evidence: list[Any] = field(default_factory=list)
+    primary_capability: Optional[str] = None
+    applies_to_bu: list[Any] = field(default_factory=list)
+    handoff_boundary: Optional[str] = None
+    effective_standard: Optional[str] = None
+    source_version: Optional[str] = None
+    source_baseline: Optional[str] = None
+    evidence_scope_status: Optional[str] = None
+    snapshot_id: Optional[str] = None
+    review_outcome: Optional[str] = None
+    exception_scope: Optional[str] = None
+    planning_assumption: Optional[str] = None
+    implementation_deviation: Optional[str] = None
+    actual_behavior: Optional[str] = None
+    main_definition_bs: Optional[str] = None
+    local_extension_owner: Optional[str] = None
+    overrides_public_identity: Optional[bool] = None
+    independent_lifecycle: Optional[bool] = None
+    external_domain_ref: Optional[str] = None
+    dependency_scope: Optional[str] = None
+    source_readable: Optional[bool] = None
+    qualification_check_ref: Optional[str] = None
+    consumer_refs: list[Any] = field(default_factory=list)
+    shared_bo: Optional[bool] = None
+    reused_external_ref: Optional[str] = None
+    selection_basis: Optional[str] = None
+    external_platform: Optional[bool] = None
+    selection_outside_platform: Optional[bool] = None
+    local_extension_fields: list[Any] = field(default_factory=list)
+    reused_external_ref: Optional[str] = None
+
+    usage_scope: Optional[str] = None
+    platform_selection_reason: Optional[str] = None
+    candidate_owner: Optional[str] = None
+    behavior_type: Optional[str] = None
+    ab_bc: Optional[str] = None
+    bc: Optional[str] = None
+    requires_ab: Optional[str] = None
+    cross_bc_target: Optional[str] = None
+    cross_bc_direct_call: Optional[str] = None
+    shared_ft: Optional[str] = None
+    shared_fr: Optional[str] = None
+    multi_client: Optional[str] = None
+    simple_variant_embedded: Optional[str] = None
+    service_support_requirement: Optional[str] = None
+    design_decision_ref: Optional[str] = None
 
     @property
     def local_id(self) -> str:
@@ -357,6 +430,77 @@ def _validate_v2(
         response=metadata.get('response'),
         compatibility=metadata.get('compatibility'),
         data_evidence=list(metadata.get('data_evidence') or []),
+        value_stages=list(metadata.get('value_stages') or []),
+        participants=list(metadata.get('participants') or []),
+        handoff_conditions=metadata.get('handoff_conditions'),
+        inputs=list(metadata.get('inputs') or []),
+        outputs=list(metadata.get('outputs') or []),
+        responsibility_org=metadata.get('responsibility_org'),
+        planning_status=metadata.get('planning_status'),
+        library_id=metadata.get('library_id'),
+        service_scope=metadata.get('service_scope'),
+        supported_ecs=list(metadata.get('supported_ecs') or []),
+        shared_ec=list(metadata.get('shared_ec') or []),
+        platform_owner=metadata.get('platform_owner'),
+        platform_scope=metadata.get('platform_scope'),
+        platform_admission=metadata.get('platform_admission'),
+        platform_recommendation=metadata.get('platform_recommendation'),
+        platform_restrictions=metadata.get('platform_restrictions'),
+        platform_retirement=metadata.get('platform_retirement'),
+        platform_exceptions=list(metadata.get('platform_exceptions') or []),
+        platform_lifecycle=metadata.get('platform_lifecycle'),
+        service_catalog=list(metadata.get('service_catalog') or []),
+        service_level=metadata.get('service_level'),
+        service_constraints=metadata.get('service_constraints'),
+        service_access=metadata.get('service_access'),
+        implementation_systems=list(metadata.get('implementation_systems') or []),
+        consumer_systems=list(metadata.get('consumer_systems') or []),
+        library_binding=metadata.get('library_binding'),
+        segment_status=metadata.get('segment_status'),
+        readiness_evidence=list(metadata.get('readiness_evidence') or []),
+        primary_capability=metadata.get('primary_capability'),
+        applies_to_bu=list(metadata.get('applies_to_bu') or []),
+        handoff_boundary=metadata.get('handoff_boundary'),
+        effective_standard=metadata.get('effective_standard'),
+        source_version=metadata.get('source_version'),
+        source_baseline=metadata.get('source_baseline'),
+        evidence_scope_status=metadata.get('evidence_scope_status'),
+        snapshot_id=metadata.get('snapshot_id'),
+        review_outcome=metadata.get('review_outcome'),
+        exception_scope=metadata.get('exception_scope'),
+        planning_assumption=metadata.get('planning_assumption'),
+        implementation_deviation=metadata.get('implementation_deviation'),
+        actual_behavior=metadata.get('actual_behavior'),
+        main_definition_bs=metadata.get('main_definition_bs'),
+        local_extension_owner=metadata.get('local_extension_owner'),
+        overrides_public_identity=metadata.get('overrides_public_identity'),
+        independent_lifecycle=metadata.get('independent_lifecycle'),
+        external_domain_ref=metadata.get('external_domain_ref'),
+        dependency_scope=metadata.get('dependency_scope'),
+        source_readable=metadata.get('source_readable'),
+        qualification_check_ref=metadata.get('qualification_check_ref'),
+        consumer_refs=list(metadata.get('consumer_refs') or []),
+        shared_bo=metadata.get('shared_bo'),
+        reused_external_ref=metadata.get('reused_external_ref'),
+        local_extension_fields=list(metadata.get('local_extension_fields') or []),
+        selection_basis=metadata.get('selection_basis'),
+        external_platform=metadata.get('external_platform'),
+        selection_outside_platform=metadata.get('selection_outside_platform'),
+        usage_scope=metadata.get('usage_scope'),
+        platform_selection_reason=metadata.get('platform_selection_reason'),
+        candidate_owner=metadata.get('candidate_owner'),
+        behavior_type=metadata.get('behavior_type'),
+        ab_bc=metadata.get('ab_bc'),
+        bc=metadata.get('bc'),
+        requires_ab=metadata.get('requires_ab'),
+        cross_bc_target=metadata.get('cross_bc_target'),
+        cross_bc_direct_call=metadata.get('cross_bc_direct_call'),
+        shared_ft=metadata.get('shared_ft'),
+        shared_fr=metadata.get('shared_fr'),
+        multi_client=metadata.get('multi_client'),
+        simple_variant_embedded=metadata.get('simple_variant_embedded'),
+        service_support_requirement=metadata.get('service_support_requirement'),
+        design_decision_ref=metadata.get('design_decision_ref'),
     )
 
 
@@ -371,9 +515,15 @@ def _validate_legacy(metadata: Mapping[str, Any]) -> OntologyProfile:
     hierarchy = _require_string(metadata, 'hierarchy')
     type_name = _require_string(metadata, 'type')
     hierarchy_to_type, hierarchy_to_perspective, _ = _type_records()
+    if hierarchy in {'BO-L1', 'BO-L2', 'TC-L1', 'TC-L2', 'TC-L3', 'TC-L4', 'TS', 'MDG', 'CAP', 'BL', 'PL', 'SLN'}:
+        raise ValueError(f'旧模型 hierarchy 不再允许: {hierarchy}')
     if hierarchy not in hierarchy_to_type and hierarchy != 'BSD':
         raise ValueError(f'非法 hierarchy: {hierarchy}')
-    expected_type = 'Business Subdomain' if hierarchy == 'BSD' else hierarchy_to_type[hierarchy]
+    expected_type = hierarchy_to_type[hierarchy]
+    if type_name == 'Business Scenario' and hierarchy == 'BS':
+        raise ValueError('旧身份 BS(Business Scenario) 已迁移为 SCN；BS 现为 Business Segment')
+    if type_name == 'Tech Stack' or hierarchy == 'TS':
+        raise ValueError('独立 TS 已取消；请迁入 TPL 服务目录')
     if type_name != expected_type:
         raise ValueError('type 与 hierarchy 不一致')
     legacy_id = _require_string(metadata, 'id')

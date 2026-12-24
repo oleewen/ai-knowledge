@@ -1,6 +1,6 @@
 # architecture · 架构设计与功能规约（目标态）
 
-> **定位**：`ASD-*.md` 三章（概述与 DD、视图与演进、分配与规约交接）与 `FSD-*.md` 六章（范围归属、业务语义、FR/US/NFR、UC/EX 协作、接口事件数据与重试契约、AC/NAC 验收交接）。**每份正式 ASD 至少包含一份 FSD，单服务同样适用。** 目标入口 `sdx-architecture` 负责 ASD 分配与设计快照，`sdx-fsd-spec` 依此编写 FSD。现行契约见 [contracts/central-spec.md](contracts/central-spec.md)。
+> **定位**：`ASD-*.md` 三章（概述与 DD、视图与演进、分配与规约交接）与 `FSD-*.md` 六章（范围归属、业务语义、FR/US/NFR、UC/EX 协作、接口事件数据与重试契约、AC/NAC 验收交接）。**每份正式 ASD 至少包含一份 FSD，单服务同样适用。** 目标入口 `sdx-architecture` 负责 ASD 分配与设计快照，`sdx-fsd` 依此编写 FSD。现行契约见 [contracts/central-spec.md](contracts/central-spec.md)。
 
 ## 文件级目标目录树
 

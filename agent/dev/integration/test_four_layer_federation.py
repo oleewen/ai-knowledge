@@ -12,7 +12,7 @@ if str(AGENT) not in sys.path:
     sys.path.insert(0, str(AGENT))
 from modules.knowledge.instance.document import markdown as document  # noqa: E402
 OLD_TYPES = {"CAP", "BL", "PL", "SLN"}
-EXPECTED_TYPES = {"VC","BD","BSD","EC","BO","BU","DC","BS","BP","BSP","ROLE","PD","DD","BC","AGG","DE","VO","DMS","AB","EVT","PM","FT","FR","UC","BR","SYS","SC","APP","MS","DS","ENT","AC","API","TBL","PDS","TC","TPL","TS","MW","CMP"}
+EXPECTED_TYPES = {"VC","BD","BSD","EC","BO","BU","DC","SCN","BS","BP","BSP","ROLE","PD","DD","BC","AGG","DE","VO","DMS","AB","EVT","PM","FT","FR","UC","BR","SYS","SC","APP","MS","DS","ENT","AC","API","TBL","PDS","TC","TPL","MW","CMP"}
 LAYERS = ("enterprise", "business", "system", "application")
 PERSPECTIVES = {"business", "product", "application", "data", "technical"}
 SAMPLES = (
@@ -20,21 +20,19 @@ SAMPLES = (
  ("BD","BD-ORDER","business","enterprise",None),
  ("BSD","BSD-ORDER-L1","business","enterprise","BD-ORDER"),
  ("EC","EC-SETTLE","business","enterprise","BD-ORDER"),
- ("BO","BO-ORDER-L1","business","enterprise","BD-ORDER"),
  ("TPL","TPL-K8S","technical","enterprise",None),
- ("TC","TC-MQ-L1","technical","enterprise",None),
- ("BU","BU-RETAIL","business","business",None),
+ ("BU","BU-RETAIL","business","enterprise",None),
  ("BSD","BSD-ORDER-L2","business","business","BSD-ORDER-L1"),
  ("DC","DC-ETA","business","business",None),
- ("BS","BS-VIEW-ETA","business","business",None),
+ ("BS","BS-LOGISTICS","business","enterprise",None),
+ ("SCN","SCN-VIEW-ETA","business","business",None),
  ("BP","BP-ORDER","business","business","BU-RETAIL"),
  ("BSP","BSP-SHIP","business","business",None),
  ("ROLE","ROLE-BUYER","business","business",None),
  ("PD","PD-ORDER","product","business","BU-RETAIL"),
  ("DD","DD-ORDER","data","business",None),
- ("BO","BO-ORDER-L2","business","business",None),
- ("TC","TC-MQ-L2","technical","business",None),
- ("TS","TS-KAFKA","technical","business",None),
+ ("BO","BO-ORDER","business","business",None),
+ ("TC","TC-MQ-L1","technical","enterprise",None),
  ("BC","BC-SHIPPING","business","system","BSD-ORDER-L1/BSD-ORDER-L2"),
  ("AGG","AGG-PARCEL","business","system","BC-SHIPPING/AGG-PARCEL/AGG-PARCEL"),
  ("DE","DE-PARCEL","business","system","BC-SHIPPING/AGG-PARCEL/AGG-PARCEL"),
@@ -107,7 +105,7 @@ class FourLayerFixture:
                 (docs/"ontology").mkdir(); (docs/"ontology"/"schema.json").write_text(json.dumps(_domain_schema(), ensure_ascii=False), encoding="utf-8")
             self.roots[layer] = root
         self.place(samples, extras={
-            "BS-VIEW-ETA": {"main_bp": "BP-ORDER", "steps": "[{\"id\": \"S1\", \"name\": \"查看时效\", \"dc\": \"DC-ETA\", \"actor\": \"buyer\", \"mode\": \"auto\"}]"},
+            "SCN-VIEW-ETA": {"main_bp": "BP-ORDER", "steps": "[{\"id\": \"S1\", \"name\": \"查看时效\", \"dc\": \"DC-ETA\", \"actor\": \"buyer\", \"mode\": \"auto\"}]"},
             "BSP-SHIP": {"kind": "branch"},
         })
     def relpath(self, typ, eid, pers, layer, parent): return document.entity_relpath(pers,eid.rsplit("/",1)[-1],path_parent=parent,bundle=layer)
@@ -176,9 +174,19 @@ class FourLayerFederationModelTests(unittest.TestCase):
             levels = item.get("levels") or ([{"layer": item["layer"]}] if item.get("layer") else [])
             for level in levels:
                 layer_counts[level["layer"]] += 1
-        self.assertEqual({"enterprise": 7, "business": 12, "system": 18, "application": 6}, layer_counts)
+        self.assertEqual({"enterprise": 8, "business": 9, "system": 18, "application": 6}, layer_counts)
         by_hierarchy = {item["hierarchy"]: item for item in types}
-        self.assertEqual([{"level": 1, "layer": "enterprise"}, {"level": 2, "layer": "business"}], by_hierarchy["TC"]["levels"])
+        self.assertEqual("Business Segment", by_hierarchy["BS"]["type"])
+        self.assertEqual("Business Scenario", by_hierarchy["SCN"]["type"])
+        self.assertEqual("Business Object", by_hierarchy["BO"]["type"])
+        self.assertNotIn("levels", by_hierarchy["BO"])
+        self.assertEqual("business", by_hierarchy["BO"]["layer"])
+        self.assertNotIn("levels", by_hierarchy["TC"])
+        self.assertEqual("enterprise", by_hierarchy["TC"]["layer"])
+        self.assertNotIn("TS", by_hierarchy)
+        self.assertEqual("enterprise", by_hierarchy["BS"]["layer"])
+        self.assertEqual("business", by_hierarchy["SCN"]["layer"])
+        self.assertEqual([{"level": 1, "layer": "enterprise"}, {"level": 2, "layer": "business"}], by_hierarchy["BSD"]["levels"])
         self.assertEqual("Data Domain", by_hierarchy["DD"]["type"])
         self.assertEqual("Domain Entity", by_hierarchy["DE"]["type"])
         self.assertEqual("Value Object", by_hierarchy["VO"]["type"])
@@ -192,6 +200,34 @@ class FourLayerFixtureTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory(prefix="four-layer-")
         self.addCleanup(self.temp.cleanup)
         self.fixture = FourLayerFixture(self.temp.name)
+
+    def test_rejects_retired_aliases_and_cross_layer_identity_shapes(self):
+        schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
+        by = {item["hierarchy"]: item for item in schema["classes"]["types"]}
+        for retired in ("CAP", "BL", "PL", "SLN", "MDG", "TS"):
+            self.assertNotIn(retired, by)
+        for retired in ("BO-L1", "BO-L2", "TC-L1", "TC-L2", "TC-L3", "TC-L4"):
+            self.assertNotIn(retired, schema["properties"]["meta"]["hierarchy"]["concrete_values_include"])
+        self.assertEqual("Business Segment", by["BS"]["type"])
+        self.assertEqual("Business Scenario", by["SCN"]["type"])
+        self.assertEqual("business", by["BO"]["layer"])
+        self.assertEqual("enterprise", by["TC"]["layer"])
+        self.assertNotIn("levels", by["BO"])
+        self.assertNotIn("levels", by["TC"])
+        # 旧 BS=Business Scenario 必须被统一校验以 structure FAIL 拒绝。
+        path = self.fixture.paths["VC-ORDER"]
+        old = (path.read_text(encoding="utf-8")
+               .replace('id: "VC-ORDER"', 'id: "BS-OLD-ORDER"')
+               .replace('hierarchy: "VC"', 'hierarchy: "BS"')
+               .replace('type: "Value Chain"', 'type: "Business Scenario"'))
+        old_path = path.parent / "BS-OLD-ORDER.md"
+        old_path.write_text(old, encoding="utf-8")
+        result = self.fixture.run(
+            [_bash5(), str(UNIFIED_CLI), "--json", "--repo", str(self.fixture.roots["enterprise"])])
+        payload = _json(result)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertTrue(any(x["status"] == "FAIL" and x["domain"] == "structure"
+                            for x in payload["checks"]), payload["checks"])
 
     def test_all_40_types_land_in_four_layers_and_five_perspectives(self):
         by_type = {}
@@ -343,15 +379,15 @@ class FourLayerAcceptanceA2Tests(unittest.TestCase):
                and x["rule"] == "relations.cardinality"]
         self.assertTrue(bad, reports["unified"]["checks"])
 
-    def test_behavior_ac_without_ab_and_tc_keeps_two_levels(self):
+    def test_behavior_ac_without_ab_and_tc_is_enterprise_single_layer(self):
         schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
         self.assertIn("AB→AC", schema["relations"]["allowed_edges"]["supports_to"])
-        self.assertEqual({"enterprise", "business"},
-                         {x["layer"] for x in schema["classes"]["types"]
-                          if x["hierarchy"] == "TC" for x in x["levels"]})
-        # TC 仅企业、业务两层；企业层写成 TC-L2 应被结构与图校验拒绝。
+        tc = next(x for x in schema["classes"]["types"] if x["hierarchy"] == "TC")
+        self.assertNotIn("levels", tc)
+        self.assertEqual("enterprise", tc["layer"])
+        # TC 仅企业层；写成旧的 TC-L2 必须被结构、本体与图校验拒绝。
         path = self.fixture.paths["TC-MQ-L1"]
-        path.write_text(path.read_text(encoding="utf-8").replace('hierarchy: "TC-L1"', 'hierarchy: "TC-L2"'), encoding="utf-8")
+        path.write_text(path.read_text(encoding="utf-8").replace('hierarchy: "TC"', 'hierarchy: "TC-L2"'), encoding="utf-8")
         results, reports = self._verdicts("enterprise")
         self.assertTrue(any(x["status"] == "FAIL" and x["domain"] == "structure"
                             for x in reports["unified"]["checks"]), reports["unified"]["checks"])
@@ -378,12 +414,12 @@ class FourLayerAcceptanceTechnologyTests(unittest.TestCase):
             self.assertIn(name, meta)
         allowed = schema["relations"]["allowed_edges"]
         edges = {edge for values in allowed.values() for edge in values if "→" in edge}
-        for edge in ("TS→TPL", "MW→TS", "CMP→MW", "APP→TS", "APP→MW",
-                     "TS→TC-L1", "TS→TC-L2", "SYS→TC-L1", "SYS→TC-L2",
-                     "APP→TC-L1", "APP→TC-L2"):
+        for edge in ("CMP→MW", "APP→MW", "SYS→TC", "APP→TC"):
             self.assertIn(edge, edges)
+        self.assertNotIn("TS→TPL", edges)
+        self.assertNotIn("MW→TS", edges)
         constraints = schema["constraints"]
-        self.assertEqual(["MW", "CMP", "TS"], constraints["runtime_evidence"]["applies_to"])
+        self.assertEqual(["MW", "CMP"], constraints["runtime_evidence"]["applies_to"])
         self.assertEqual("UNVERIFIED", constraints["runtime_evidence"]["missing_status"])
         self.assertTrue(constraints["credential_safety"]["forbid_inline_secret"])
         self.assertEqual("MW", constraints["technology_traceability"]["external_mw"][0])
@@ -392,7 +428,7 @@ class FourLayerAcceptanceTechnologyTests(unittest.TestCase):
     def test_complete_runtime_binding_and_safe_credential_reference_pass(self):
         complete = {
             "runtime_version": "1.2.3",
-            "configuration_source": "config/TS-KAFKA",
+            "configuration_source": "config/MW-KAFKA",
             "deployment": "APP-FF/MS-PARCEL",
             "quality_requirements": "NFR-AVAIL-99",
             "monitoring": "metric/kafka-lag",
@@ -404,13 +440,12 @@ class FourLayerAcceptanceTechnologyTests(unittest.TestCase):
             "evidence_status": "VERIFIED",
         }
         self.fixture.place(
-            [row for row in SAMPLES if row[1] in ("TS-KAFKA", "MW-KAFKA", "CMP-CONSUMER")],
+            [row for row in SAMPLES if row[1] in ("MW-KAFKA", "CMP-CONSUMER")],
             rels={
-                "TS-KAFKA": "- implements_to: TPL-K8S\n- uses_to: TC-MQ-L2\n",
-                "MW-KAFKA": "- implements_to: TS-KAFKA\n",
+                "MW-KAFKA": "- implements_to: TC-MQ-L1\n",
                 "CMP-CONSUMER": "- implements_to: MW-KAFKA\n",
             },
-            extras={"TS-KAFKA": complete, "MW-KAFKA": complete, "CMP-CONSUMER": complete},
+            extras={"MW-KAFKA": complete, "CMP-CONSUMER": complete},
         )
         results, reports = self._verdicts("application")
         self.assertTrue(any(x["rule"] == "technology.runtime_evidence" and x["status"] == "PASS"
@@ -420,13 +455,12 @@ class FourLayerAcceptanceTechnologyTests(unittest.TestCase):
 
     def test_missing_runtime_evidence_is_unverified_and_inline_secret_fails(self):
         self.fixture.place(
-            [row for row in SAMPLES if row[1] in ("TS-KAFKA", "MW-KAFKA", "CMP-CONSUMER")],
+            [row for row in SAMPLES if row[1] in ("MW-KAFKA", "CMP-CONSUMER")],
             rels={
-                "MW-KAFKA": "- implements_to: TS-KAFKA\n",
+                "MW-KAFKA": "- implements_to: TC-MQ-L1\n",
                 "CMP-CONSUMER": "- implements_to: MW-KAFKA\n",
             },
-            extras={"TS-KAFKA": {"evidence_status": "UNVERIFIED"},
-                    "MW-KAFKA": {"evidence_status": "UNVERIFIED", "credential_ref": "password=hunter2"},
+            extras={"MW-KAFKA": {"evidence_status": "UNVERIFIED", "credential_ref": "password=hunter2"},
                     "CMP-CONSUMER": {"evidence_status": "UNVERIFIED"}},
         )
         results, reports = self._verdicts("application")
@@ -438,28 +472,28 @@ class FourLayerAcceptanceTechnologyTests(unittest.TestCase):
         self.assertNotEqual(results["unified"].returncode, 0)
 
     def test_direct_tc_selection_is_accepted_and_traceable(self):
-        # Direct selection: an APP in system references a TC instance that is
-        # available in the same read scope. TC-L2 is a business-level instance.
+        # Direct selection: an APP in system references an enterprise TC instance
+        # available in the same read scope.
         samples = (
-            ("TC", "TC-MQ-L2", "technical", "business", None),
+            ("TC", "TC-MQ", "technical", "enterprise", None),
             ("SYS", "SYS-FF", "application", "system", None),
             ("APP", "APP-FF", "application", "system", "SYS-FF"),
         )
-        self.fixture.place(samples, rels={"APP-FF": "- implements_to: SYS-FF\n- uses_to: TC-MQ-L2\n"})
+        self.fixture.place(samples, rels={"APP-FF": "- implements_to: SYS-FF\n- uses_to: TC-MQ\n"})
         docs = self.fixture.roots["system"] / "docs"
-        tc = self.fixture.paths["TC-MQ-L2"]
-        target = docs / "knowledge/technical/TC/TC-MQ-L2.md"
+        tc = self.fixture.paths["TC-MQ"]
+        target = docs / "knowledge/technical/TC/TC-MQ.md"
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(tc.read_text(encoding="utf-8"), encoding="utf-8")
-        self.fixture.paths["TC-MQ-L2"] = target
+        self.fixture.paths["TC-MQ"] = target
         results, reports = self._verdicts("system")
         for name in ("unified", "ontology", "engine"):
             self.assertIn(name, results)
-        self.assertTrue(any("TC-MQ-L2" in str(x.get("evidence", "")) and x.get("status") == "PASS"
+        self.assertTrue(any("TC-MQ" in str(x.get("evidence", "")) and x.get("status") == "PASS"
                             for x in reports["unified"].get("checks", []) if x.get("rule") == "relations.allowed"),
                         reports["unified"].get("checks"))
         self.assertFalse(any(x.get("rule") == "relations.allowed" and x.get("status") == "FAIL"
-                             and "TC-MQ-L2" in str(x.get("evidence", ""))
+                             and "TC-MQ" in str(x.get("evidence", ""))
                              for x in reports["unified"].get("checks", [])))
 
     def test_credential_value_in_body_is_not_accepted_as_safe_reference(self):

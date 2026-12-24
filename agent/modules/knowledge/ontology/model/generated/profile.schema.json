@@ -4,9 +4,9 @@
   "title": "Ontology Profile v2",
   "description": "Generated from agent/modules/knowledge/ontology/model/schemas/schema.json; non-authoritative.",
   "metadata": {
-    "source_hash": "76dc0f6dfd9983d56c18425aa4856a31e88f32cdfc5c96db5b5cd21ded581201",
+    "source_hash": "eb07181771428984a26d818acdb6753a295ce8685ec53cece3abc98718e6d3ba",
     "generator_version": "1.0.0",
-    "build_id": "build-6ce3aea1e26762ae"
+    "build_id": "build-d4c929d5c062097a"
   },
   "type": "object",
   "additionalProperties": false,
@@ -44,13 +44,16 @@
             "Business Domain",
             "Business Subdomain",
             "Enterprise Capability",
-            "Business Object",
             "Business Unit",
+            "Business Segment",
+            "Technical Capability",
+            "Technical Platform",
             "Domain Capability",
             "Business Scenario",
             "Business Process",
             "Business Subprogram",
             "Role",
+            "Business Object",
             "Product",
             "Data Domain",
             "Bounded Context",
@@ -75,9 +78,6 @@
             "API Endpoint",
             "Data Table",
             "Physical Data Structure",
-            "Technical Capability",
-            "Technical Platform",
-            "Tech Stack",
             "Middleware",
             "Component"
           ]
@@ -110,14 +110,16 @@
             "BSD-L1",
             "BSD-L2",
             "EC",
-            "BO-L1",
-            "BO-L2",
             "BU",
-            "DC",
             "BS",
+            "TC",
+            "TPL",
+            "DC",
+            "SCN",
             "BP",
             "BSP",
             "ROLE",
+            "BO",
             "PD",
             "DD",
             "BC",
@@ -142,10 +144,6 @@
             "API",
             "TBL",
             "PDS",
-            "TC-L1",
-            "TC-L2",
-            "TPL",
-            "TS",
             "MW",
             "CMP"
           ]
@@ -348,6 +346,219 @@
         },
         "data_evidence": {
           "type": "array"
+        },
+        "value_stages": {
+          "type": "array"
+        },
+        "participants": {
+          "type": "array"
+        },
+        "handoff_conditions": {
+          "type": "string"
+        },
+        "inputs": {
+          "type": "array"
+        },
+        "outputs": {
+          "type": "array"
+        },
+        "responsibility_org": {
+          "type": "string"
+        },
+        "planning_status": {
+          "type": "string"
+        },
+        "library_id": {
+          "type": "string"
+        },
+        "service_scope": {
+          "type": "string"
+        },
+        "supported_ecs": {
+          "type": "array"
+        },
+        "shared_ec": {
+          "type": "array"
+        },
+        "usage_scope": {
+          "type": "string"
+        },
+        "platform_owner": {
+          "type": "string"
+        },
+        "platform_scope": {
+          "type": "string"
+        },
+        "platform_admission": {
+          "type": "string"
+        },
+        "platform_recommendation": {
+          "type": "string"
+        },
+        "platform_restrictions": {
+          "type": "string"
+        },
+        "platform_retirement": {
+          "type": "string"
+        },
+        "platform_exceptions": {
+          "type": "array"
+        },
+        "platform_lifecycle": {
+          "type": "string"
+        },
+        "service_catalog": {
+          "type": "array"
+        },
+        "service_level": {
+          "type": "string"
+        },
+        "service_constraints": {
+          "type": "string"
+        },
+        "service_access": {
+          "type": "string"
+        },
+        "implementation_systems": {
+          "type": "array"
+        },
+        "consumer_systems": {
+          "type": "array"
+        },
+        "platform_selection_reason": {
+          "type": "string"
+        },
+        "library_binding": {
+          "type": "string"
+        },
+        "segment_status": {
+          "type": "string"
+        },
+        "readiness_evidence": {
+          "type": "array"
+        },
+        "primary_capability": {
+          "type": "string"
+        },
+        "applies_to_bu": {
+          "type": "array"
+        },
+        "handoff_boundary": {
+          "type": "string"
+        },
+        "effective_standard": {
+          "type": "string"
+        },
+        "candidate_owner": {
+          "type": "string"
+        },
+        "behavior_type": {
+          "type": "string"
+        },
+        "ab_bc": {
+          "type": "string"
+        },
+        "bc": {
+          "type": "string"
+        },
+        "requires_ab": {
+          "type": "string"
+        },
+        "cross_bc_target": {
+          "type": "string"
+        },
+        "cross_bc_direct_call": {
+          "type": "string"
+        },
+        "shared_ft": {
+          "type": "string"
+        },
+        "shared_fr": {
+          "type": "string"
+        },
+        "multi_client": {
+          "type": "string"
+        },
+        "simple_variant_embedded": {
+          "type": "string"
+        },
+        "service_support_requirement": {
+          "type": "string"
+        },
+        "source_version": {
+          "type": "string"
+        },
+        "source_baseline": {
+          "type": "string"
+        },
+        "evidence_scope_status": {
+          "type": "string"
+        },
+        "snapshot_id": {
+          "type": "string"
+        },
+        "review_outcome": {
+          "type": "string"
+        },
+        "exception_scope": {
+          "type": "string"
+        },
+        "planning_assumption": {
+          "type": "string"
+        },
+        "implementation_deviation": {
+          "type": "string"
+        },
+        "actual_behavior": {
+          "type": "string"
+        },
+        "design_decision_ref": {
+          "type": "string"
+        },
+        "main_definition_bs": {
+          "type": "string"
+        },
+        "local_extension_owner": {
+          "type": "string"
+        },
+        "overrides_public_identity": {
+          "type": "boolean"
+        },
+        "independent_lifecycle": {
+          "type": "boolean"
+        },
+        "external_domain_ref": {
+          "type": "string"
+        },
+        "dependency_scope": {
+          "type": "string"
+        },
+        "source_readable": {
+          "type": "boolean"
+        },
+        "qualification_check_ref": {
+          "type": "string"
+        },
+        "consumer_refs": {
+          "type": "array"
+        },
+        "shared_bo": {
+          "type": "boolean"
+        },
+        "reused_external_ref": {
+          "type": "string"
+        },
+        "local_extension_fields": {
+          "type": "array"
+        },
+        "selection_basis": {
+          "type": "string"
+        },
+        "external_platform": {
+          "type": "string"
+        },
+        "selection_outside_platform": {
+          "type": "string"
         }
       }
     }

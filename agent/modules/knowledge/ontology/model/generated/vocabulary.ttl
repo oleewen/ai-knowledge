@@ -1,6 +1,6 @@
-# source-hash: 76dc0f6dfd9983d56c18425aa4856a31e88f32cdfc5c96db5b5cd21ded581201
+# source-hash: eb07181771428984a26d818acdb6753a295ce8685ec53cece3abc98718e6d3ba
 # generator-version: 1.0.0
-# build-id: build-6ce3aea1e26762ae
+# build-id: build-d4c929d5c062097a
 # perspective: all
 @prefix ak: <https://ai-knowledge.local/ontology#> .
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
@@ -68,18 +68,9 @@ ak:BD a rdfs:Class ;
 ak:BO a rdfs:Class ;
     rdfs:label "业务对象"@zh ;
     rdfs:subClassOf ak:Entity ;
+    ak:layer ak:BusinessLayer ;
     ak:perspective ak:BusinessPerspective ;
     ak:type "Business Object" .
-
-ak:BO-L1 a rdfs:Class ;
-    rdfs:subClassOf ak:BO ;
-    ak:layer ak:EnterpriseLayer ;
-    ak:level 1 .
-
-ak:BO-L2 a rdfs:Class ;
-    rdfs:subClassOf ak:BO ;
-    ak:layer ak:BusinessLayer ;
-    ak:level 2 .
 
 ak:BP a rdfs:Class ;
     rdfs:label "业务流程"@zh ;
@@ -96,11 +87,11 @@ ak:BR a rdfs:Class ;
     ak:type "Business Rule" .
 
 ak:BS a rdfs:Class ;
-    rdfs:label "业务场景"@zh ;
+    rdfs:label "业务板块"@zh ;
     rdfs:subClassOf ak:Entity ;
-    ak:layer ak:BusinessLayer ;
+    ak:layer ak:EnterpriseLayer ;
     ak:perspective ak:BusinessPerspective ;
-    ak:type "Business Scenario" .
+    ak:type "Business Segment" .
 
 ak:BSD a rdfs:Class ;
     rdfs:label "业务子域"@zh ;
@@ -128,7 +119,7 @@ ak:BSP a rdfs:Class ;
 ak:BU a rdfs:Class ;
     rdfs:label "业务单元"@zh ;
     rdfs:subClassOf ak:Entity ;
-    ak:layer ak:BusinessLayer ;
+    ak:layer ak:EnterpriseLayer ;
     ak:perspective ak:BusinessPerspective ;
     ak:type "Business Unit" .
 
@@ -276,6 +267,13 @@ ak:SC a rdfs:Class ;
     ak:perspective ak:ApplicationPerspective ;
     ak:type "System Capability" .
 
+ak:SCN a rdfs:Class ;
+    rdfs:label "业务场景"@zh ;
+    rdfs:subClassOf ak:Entity ;
+    ak:layer ak:BusinessLayer ;
+    ak:perspective ak:BusinessPerspective ;
+    ak:type "Business Scenario" .
+
 ak:SYS a rdfs:Class ;
     rdfs:label "系统"@zh ;
     rdfs:subClassOf ak:Entity ;
@@ -296,18 +294,9 @@ ak:TBL a rdfs:Class ;
 ak:TC a rdfs:Class ;
     rdfs:label "技术能力"@zh ;
     rdfs:subClassOf ak:Entity ;
+    ak:layer ak:EnterpriseLayer ;
     ak:perspective ak:TechnicalPerspective ;
     ak:type "Technical Capability" .
-
-ak:TC-L1 a rdfs:Class ;
-    rdfs:subClassOf ak:TC ;
-    ak:layer ak:EnterpriseLayer ;
-    ak:level 1 .
-
-ak:TC-L2 a rdfs:Class ;
-    rdfs:subClassOf ak:TC ;
-    ak:layer ak:BusinessLayer ;
-    ak:level 2 .
 
 ak:TPL a rdfs:Class ;
     rdfs:label "技术平台"@zh ;
@@ -315,13 +304,6 @@ ak:TPL a rdfs:Class ;
     ak:layer ak:EnterpriseLayer ;
     ak:perspective ak:TechnicalPerspective ;
     ak:type "Technical Platform" .
-
-ak:TS a rdfs:Class ;
-    rdfs:label "技术栈"@zh ;
-    rdfs:subClassOf ak:Entity ;
-    ak:layer ak:BusinessLayer ;
-    ak:perspective ak:TechnicalPerspective ;
-    ak:type "Tech Stack" .
 
 ak:TechnicalPerspective a rdfs:Class ;
     rdfs:label "技术视角"@zh .
@@ -347,9 +329,9 @@ ak:VO a rdfs:Class ;
     ak:perspective ak:BusinessPerspective ;
     ak:type "Value Object" .
 
-ak:Ontology ak:buildId "build-6ce3aea1e26762ae" ;
+ak:Ontology ak:buildId "build-d4c929d5c062097a" ;
     ak:generatorVersion "1.0.0" ;
-    ak:sourceHash "76dc0f6dfd9983d56c18425aa4856a31e88f32cdfc5c96db5b5cd21ded581201" .
+    ak:sourceHash "eb07181771428984a26d818acdb6753a295ce8685ec53cece3abc98718e6d3ba" .
 
 <https://ai-knowledge.local/ontology#axiom/ax-meta-inverseof-depends-to-depended-by-d2a7b2c8> a ak:Axiom ;
     ak:axiomId "ax-meta-inverseof-depends-to-depended-by-d2a7b2c8" ;
@@ -411,26 +393,6 @@ ak:Ontology ak:buildId "build-6ce3aea1e26762ae" ;
     ak:source "properties.relations" ;
     ak:subject ak:uses_to .
 
-<https://ai-knowledge.local/ontology#axiom/ax-meta-subclassof-bo-l1-bo-cdf5bd8a> a ak:Axiom ;
-    ak:axiomId "ax-meta-subclassof-bo-l1-bo-cdf5bd8a" ;
-    ak:derived true ;
-    ak:kind "subClassOf" ;
-    ak:object ak:BO ;
-    ak:ruleId "derive.classes.levels.subClassOf" ;
-    ak:scope "meta" ;
-    ak:source "classes.types" ;
-    ak:subject ak:BO-L1 .
-
-<https://ai-knowledge.local/ontology#axiom/ax-meta-subclassof-bo-l2-bo-6c6f5dea> a ak:Axiom ;
-    ak:axiomId "ax-meta-subclassof-bo-l2-bo-6c6f5dea" ;
-    ak:derived true ;
-    ak:kind "subClassOf" ;
-    ak:object ak:BO ;
-    ak:ruleId "derive.classes.levels.subClassOf" ;
-    ak:scope "meta" ;
-    ak:source "classes.types" ;
-    ak:subject ak:BO-L2 .
-
 <https://ai-knowledge.local/ontology#axiom/ax-meta-subclassof-bsd-l1-bsd-9783ff75> a ak:Axiom ;
     ak:axiomId "ax-meta-subclassof-bsd-l1-bsd-9783ff75" ;
     ak:derived true ;
@@ -450,26 +412,6 @@ ak:Ontology ak:buildId "build-6ce3aea1e26762ae" ;
     ak:scope "meta" ;
     ak:source "classes.types" ;
     ak:subject ak:BSD-L2 .
-
-<https://ai-knowledge.local/ontology#axiom/ax-meta-subclassof-tc-l1-tc-8318e0a6> a ak:Axiom ;
-    ak:axiomId "ax-meta-subclassof-tc-l1-tc-8318e0a6" ;
-    ak:derived true ;
-    ak:kind "subClassOf" ;
-    ak:object ak:TC ;
-    ak:ruleId "derive.classes.levels.subClassOf" ;
-    ak:scope "meta" ;
-    ak:source "classes.types" ;
-    ak:subject ak:TC-L1 .
-
-<https://ai-knowledge.local/ontology#axiom/ax-meta-subclassof-tc-l2-tc-154d9d11> a ak:Axiom ;
-    ak:axiomId "ax-meta-subclassof-tc-l2-tc-154d9d11" ;
-    ak:derived true ;
-    ak:kind "subClassOf" ;
-    ak:object ak:TC ;
-    ak:ruleId "derive.classes.levels.subClassOf" ;
-    ak:scope "meta" ;
-    ak:source "classes.types" ;
-    ak:subject ak:TC-L2 .
 
 ak:depends_to a rdf:Property ;
     rdfs:comment "PM↔PM 同层"@zh ;

@@ -252,7 +252,6 @@ def system_nested_parent_count(prefix: str) -> Optional[int]:
 
 _SINGLE_PARENT_COUNT = {
     ("enterprise", "BSD"): 1,
-    ("enterprise", "BO"): 1,
     ("enterprise", "TC"): 0,
     ("business", "BSD"): 1,
     ("business", "BO"): 0,
@@ -265,13 +264,11 @@ _SINGLE_PARENT_COUNT = {
     ("system", "BSD"): 1,
     ("system", "DS"): 1,
     ("business", "PD"): 1,
-    ("business", "BS"): 1,
+    ("business", "BS"): 0,
+    ("business", "SCN"): 0,
     ("business", "ROLE"): 1,
     ("business", "DD"): 0,
-    ("business", "TS"): 1,
-    ("system", "TC"): 0,
     ("application", "AC"): 2,
-    ("application", "TC"): 0,
     ("application", "API"): 2,
     ("application", "TBL"): 1,
     ("application", "CMP"): 1,
@@ -316,9 +313,13 @@ def entity_relpath(
         if perspective == "business" and prefix == "BSD":
             bd = _require_single_parent(prefix, path_parent, "BD id")
             return f"knowledge/business/BD/{bd}/{id}.md"
-        if perspective == "business" and prefix in ("EC", "BO"):
+        if perspective == "business" and prefix == "EC":
             host = _require_single_parent(prefix, path_parent, "BD/VC id")
             return f"knowledge/business/{host}/{prefix}/{id}.md"
+        if perspective == "business" and prefix == "BS":
+            return f"knowledge/business/BS/{id}.md"
+        if perspective == "business" and prefix == "BU":
+            return f"knowledge/business/BU/{id}.md"
         if perspective == "technical" and prefix == "TPL":
             return f"knowledge/technical/TPL/{id}.md"
         if perspective == "technical" and prefix == "TC":
@@ -333,22 +334,22 @@ def entity_relpath(
             return f"knowledge/business/{l1}/{id}/{id}.md"
         if perspective == "business" and prefix == "ROLE":
             return f"knowledge/business/ROLE/{id}.md"
-        if perspective == "business" and prefix == "BU":
-            return f"knowledge/business/BU/{id}.md"
         if perspective == "business" and prefix == "BP":
             bu = _require_single_parent(prefix, path_parent, "BU id")
-            return f"knowledge/business/BU/{id}/{id}.md"
-        if perspective == "business" and prefix in ("DC", "BS", "BSP"):
+            return f"knowledge/business/BU/{bu}/{id}/{id}.md"
+        if perspective == "business" and prefix in ("DC", "BSP"):
             return f"knowledge/business/{prefix}/{id}.md"
+        if perspective == "business" and prefix == "SCN":
+            return f"knowledge/business/SCN/{id}.md"
         if perspective == "business" and prefix == "BO":
             return f"knowledge/business/BO/{id}/{id}.md"
+        if perspective == "business" and prefix == "BU":
+            return f"knowledge/business/BU/{id}.md"
         if perspective == "product" and prefix == "PD":
             bu = _require_single_parent(prefix, path_parent, "BU id")
             return f"knowledge/product/{bu}/{id}/{id}.md"
         if perspective == "data" and prefix == "DD":
             return f"knowledge/data/DD/{id}.md"
-        if perspective == "technical" and prefix in ("TS", "TC"):
-            return f"knowledge/technical/{prefix}/{id}.md"
         raise ValueError(f"entity_relpath: business does not land {prefix} files")
 
     if bundle == "system":
@@ -382,8 +383,6 @@ def entity_relpath(
             if len(parts) != 2:
                 raise ValueError("entity_relpath: system ENT requires path_parent (DD/DS)")
             return f"knowledge/data/{'/'.join(parts)}/{id}.md"
-        if perspective == "technical" and prefix == "TS":
-            return f"knowledge/technical/TS/{id}.md"
         if perspective == "technical" and prefix == "TC":
             return f"knowledge/technical/TC/{id}.md"
 
@@ -400,8 +399,6 @@ def entity_relpath(
     if perspective == "data" and prefix in ("TBL", "PDS"):
         parent = _require_single_parent(prefix, path_parent, "ENT id")
         return f"knowledge/data/{parent}/{id}.md"
-    if perspective == "technical" and prefix == "TC":
-        return f"knowledge/technical/TC/{id}.md"
     if perspective == "technical" and prefix == "MW":
         return f"knowledge/technical/{id}/{id}.md"
     if perspective == "technical" and prefix == "CMP":

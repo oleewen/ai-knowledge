@@ -62,7 +62,7 @@
 | 层 | 本层首次定义 | 指南 |
 | --- | --- | --- |
 | 公司 | VC、BD、BSD-L1、CAP、BL、TPL | [enterprise](enterprise/INDEX-GUIDE.md) |
-| 解决方案 | SLN、PL、PD、BP、BSP、BSD-L2、BS、MDG、TS | [business](business/INDEX-GUIDE.md) |
+| 解决方案 | PL、PD、BP、BSP、BSD-L2、BS、DD | [business](business/INDEX-GUIDE.md) |
 | 系统 | SYS、BSD-L3、BC、AGG、AB、PM、FT、FR、UC、BR、APP、MS、DS、ENT | [system](system/INDEX-GUIDE.md) |
 | 应用 | API、TBL、MW、CMP | [application](application/INDEX-GUIDE.md) |
 

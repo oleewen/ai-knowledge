@@ -122,7 +122,7 @@ class EnterpriseCapabilitiesFixture:
                 ("enterprise", "EC", "EC-ORDER", "business", "BD-ORDER", "Enterprise Capability", "- implements_to: VC-ORDER\n- children: DC-ORDER"),
                 ("enterprise", "EC", "EC-FULFILL", "business", "BD-ORDER", "Enterprise Capability", "- implements_to: VC-ORDER\n- supported_by: DC-ORDER"),
                 ("enterprise", "BD", "BD-CUSTOMER", "business", None, "Business Domain", "- supports_to: VC-ORDER\n- mapped_by: BU-RETAIL"),
-                ("business", "BU", "BU-RETAIL", "business", None, "Business Unit", "- maps_to: BD-ORDER\n- maps_to: BD-CUSTOMER\n"),
+                ("enterprise", "BU", "BU-RETAIL", "business", None, "Business Unit", "- maps_to: BD-ORDER\n- maps_to: BD-CUSTOMER\n"),
                 ("business", "BSD", "BSD-ORDER-L2", "business", "BSD-ORDER-L1", "Business Subdomain", "- parent: BSD-ORDER-L1\n- mapped_by: DC-ORDER"),
                 ("business", "DC", "DC-ORDER", "business", None, "Domain Capability", "- parent: EC-ORDER\n- maps_to: BSD-ORDER-L2\n- supports_to: EC-FULFILL"),
             )
@@ -244,6 +244,25 @@ class EnterpriseCapabilitiesAcceptanceTests(unittest.TestCase):
             report = _json(fixture.three_paths("business")["unified"])
             dc_rows = [x for x in report.get("checks", []) if x.get("object", "").endswith("DC-EXTRA.md")]
             self.assertTrue(any(x.get("rule") == "relations.dc_support" and x.get("status") == "PASS" for x in dc_rows), dc_rows)
+
+    def test_enterprise_bs_and_shared_ec_contract(self):
+        schema = json.loads(SCHEMA.read_text(encoding='utf-8'))
+        self.assertTrue(schema["constraints"]["enterprise_architecture"]["bs_responsibility_org_required"])
+        self.assertTrue(schema["constraints"]["enterprise_architecture"]["bs_reject_multi_bu"])
+        self.assertTrue(schema["constraints"]["enterprise_architecture"]["bs_reject_parent_bd_and_bsd_l1"])
+        from modules.knowledge.ontology.model import edge_rules
+        bad = {"meta": {"hierarchy": "BS", "type": "Business Segment", "id": "BS-X", "planning_status": "planned"}, "edges": []}
+        findings = edge_rules.business_capability_findings(bad, schema)
+        self.assertTrue(any(x[0] == "FAIL" and "责任组织" in x[2] for x in findings), findings)
+        good = {"meta": {"hierarchy": "BS", "type": "Business Segment", "id": "BS-X", "responsibility_org": "ORG-A", "planning_status": "planned"}, "edges": []}
+        findings = edge_rules.business_capability_findings(good, schema)
+        self.assertTrue(any(x[0] == "PASS" and "尚未建库规划" in x[2] for x in findings), findings)
+        shared = {"meta": {"hierarchy": "EC", "type": "Enterprise Capability", "id": "EC-X", "shared_ec": ["BS-A", "BS-B"], "responsibility_org": "ORG-A", "supported_ecs": ["EC-X"]}, "edges": []}
+        findings = edge_rules.business_capability_findings(shared, schema)
+        self.assertTrue(any(x[0] == "PASS" and "共享 EC" in x[2] for x in findings), findings)
+        vc = {"meta": {"hierarchy": "VC", "type": "Value Chain", "id": "VC-X", "value_stages": ["收货", "派送"], "participants": ["加盟商"], "handoff_conditions": ["交接"], "inputs": ["快件"], "outputs": ["签收"]}, "edges": []}
+        findings = edge_rules.business_capability_findings(vc, schema)
+        self.assertTrue(any(x[0] == "PASS" and "value_stages" in x[2] for x in findings), findings)
 
     def test_gap_and_insufficient_evidence_are_distinct(self):
         schema = json.loads(SCHEMA.read_text(encoding="utf-8"))

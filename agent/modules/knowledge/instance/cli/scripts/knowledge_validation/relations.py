@@ -193,6 +193,8 @@ def check(report, entities, resolve_target, perspective, *, domain_classes=None,
             add(status, rule, evidence)
         for status, rule, evidence in _edge_rules().service_capability_findings({**e, 'edges': edges}, _load_schema(), related):
             add(status, rule, evidence)
+        for status, rule, evidence in _edge_rules().shared_object_findings({**e, 'edges': edges}, _load_schema(), related):
+            add(status, rule, evidence)
         for required in REQUIRED.get(src,[]):
             values = [t for v,t,s in edges if v==required]
             add('PASS' if values else 'FAIL','relations.required',f'{required}: {len(values)} 个目标')
@@ -247,6 +249,27 @@ def check(report, entities, resolve_target, perspective, *, domain_classes=None,
                 continue
             targets = set(t for v,t,s in edges if v==verb and kind(t, scope_by_id)==tk)
             add('FAIL' if len(targets)>1 else 'PASS','relations.cardinality',f'{verb} → {tk} 数量 {len(targets)}，上限 1')
+    # Ticket #17: a business library cannot bind multiple Business Segment entities.
+    try:
+        import json
+        from .context import AGENT
+        schema_doc = json.loads((AGENT / "modules/knowledge/ontology/model/schemas/schema.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        schema_doc = {}
+    segment_cfg = (schema_doc.get("constraints") or {}).get("segment_onboarding", {}) if isinstance(schema_doc, dict) else {}
+    if segment_cfg.get("one_bs_per_library"):
+        library_bindings = {}
+        for row in entities:
+            meta = row.get("meta") or {}
+            if kind(row.get("id", row.get("id", "")), scope_by_id) != "BS":
+                continue
+            library = str(meta.get("library_binding") or meta.get("library_id") or "").strip()
+            if library:
+                library_bindings.setdefault(library, []).append(row.get("id", row.get("id", "")))
+        for library, segments in library_bindings.items():
+            if len(segments) > 1:
+                report.add("relations", "FAIL", report.context["bundle"], "relations.segment_onboarding",
+                           f"业务库 {library} 被多个 BS 绑定: {sorted(segments)}")
     # Inspect all read entities for the reverse side of a 1:1 edge, even in a selected batch.
     for e in entities:
         if not e['valid']:

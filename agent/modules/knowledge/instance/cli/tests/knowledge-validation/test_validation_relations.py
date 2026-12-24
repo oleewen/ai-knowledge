@@ -170,7 +170,7 @@ Test.
     def test_readable_external_missing_entity_is_fail(self):
         self.parent_fixture()
         data=self.run_cli()
-        self.assertTrue(any((x['rule'] in ('relations.target','relations.allowed')) and x['status']=='FAIL' and 'TPL-A' in x['evidence'] for x in data['checks']), data)
+        self.assertTrue(any((x['rule'] in ('relations.target','relations.allowed')) and x['status']=='FAIL' and 'DC-MISSING' in x['evidence'] for x in data['checks']), data)
 
     def test_cross_library_bsd_child_uses_federated_layer(self):
         business=self.base/'business'

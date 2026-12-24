@@ -112,21 +112,21 @@ class ValidationCase(unittest.TestCase):
         (upstream/'.docsconfig').write_text(f'AGENT_ROOT={self.base}\nAGENT_DIR=agents\nREPO_DIR=upstream\nDOC_DIR=docs\nKNOWLEDGE_TYPE=enterprise\n')
         (upstream/'docs').mkdir()
         self.put('knowledge-links.yaml','- type: parent\n  name: upstream\n  repository: https://github.com/test/upstream.git\n  path: ${WORK_SPACE}/upstream\n  dir: docs\n')
-        self.put('knowledge/technical/TS/TS-A.md',"""---
-type: Tech Stack
-title: Service
+        self.put('knowledge/business/SCN/SCN-A.md',"""---
+type: Business Scenario
+title: Scenario
 description: Test
-tags: [technical, TS]
+tags: [business, SCN]
 timestamp: "2026-11-07T00:00:00+08:00"
-id: TS-A
-perspective: technical
-hierarchy: TS
+id: SCN-A
+perspective: business
+hierarchy: SCN
 layer_scope: business
 ---
 <!-- markdownlint-disable-next-line MD025 -->
-# Service
+# Scenario
 ## 关系
-- maps_to: TPL-A
+- uses_to: DC-MISSING
 ## 跨视角
 ## 详细说明
 Test

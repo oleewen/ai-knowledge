@@ -21,31 +21,31 @@
 
 本表只定允许目标；是否必填由实体所属视角 meta 定义。反向边按上节生成，不维护第二份完整边表。跨层回写边不在上层宿主落盘，故不进入上层 `ALLOWED` 回写集合（见校验实现）。
 
-技术能力追迹补充：业务层 `TS` 可 `uses_to` `TC-L1` 或 `TC-L2`；系统/应用层的使用方也可直接引用 `TC-L1`/`TC-L2` 或在需要服务时引用 `TS`。`TS` 经 `implements_to` 指向 `TPL`，`MW` 经 `implements_to` 指向 `TS`，`CMP` 经 `implements_to` 指向 `MW`；`MW` 表示外部中间件绑定，`CMP` 表示内部组件，不互相替代。
+技术能力追迹补充：业务层不再定义独立 TS；`TC` 仅在企业层定义，可多级分解但深度与库层无关，并可在企业层经 `implements_to` 关联 `TC`；企业登记 `TPL` 与 `TC` 多对多。系统/应用层的使用方也可直接引用 `TC` 或 `TPL`；`MW` 经 `implements_to` 指向 `TC`，`CMP` 经 `implements_to` 指向 `MW`；`MW` 表示外部中间件绑定，`CMP` 表示内部组件，不互相替代。
 
 | 出边 | 宿主 → 目标 |
 | --- | --- |
-| `parent` | BSD-L1→BD；BSD-L2→BSD-L1；BSD-L3→BSD-L2；BSP→BP |
+| `parent` | BSD-L1→BD；BSD-L2→BSD-L1；BO→BO；TC→TC；BSP→BP；BS→BD/BSD-L1；SCN→BP/BS |
 | `children` | `parent` 的对端（**仅同层**；跨层 L2↛L3、公司↛方案等不回写） |
-| `implements_to` | CAP→VC；BC→BSD-L3；AGG→BC；AB→AGG；PD→PL；PM→PD；FT→PM；FR→FT；UC/BR→FR；BP→SLN；BSP→PD；SYS→SLN；APP→SYS；MS→APP；API→MS；DS→MDG；ENT→DS；TBL→ENT；TS→TPL；MW→TS；CMP→MW |
+| `implements_to` | EC→VC；SC→DC；AC→SC；AB→AGG；AGG→BC；BC→BSD-L2；FT→SC；API→AC/SC/MS；SYS→BU；APP→SYS；MS→APP；DS→DD；ENT→DS；TBL→ENT；CMP→MW；PDS→ENT；DC→EC；AB→DMS；DMS→AGG；VO→BC；BR→FR；AB→AC；API→MS；SCN→DC；BO→AGG |
 | `implemented_by` | `implements_to` 的对端（**仅同层**；跨层由实现方单侧，上层不回写） |
-| `maps_to` | BL→BSD-L1；BSD-L1→CAP；PL→BL；SLN→PL；PD→BSD-L2；BS→BSD-L2；SYS→PD；PM→BC；API→UC；UC→AB；MS→AGG；ENT→AGG |
+| `maps_to` | PD→BU/BS/BO/DC；BS→EC；BU→BD；BO→BO/DD/AGG；DC/BC→BSD-L2；SCN→BO/BP；BO→DD；SYS→PD；PM→BC；API→UC；UC→AB；APP→BC；SC→DC；BR→FR；TC→TC |
 | `mapped_by` | `maps_to` 的对端（**仅同层**；`SYS→PD` 不回写 `PD.mapped_by`） |
-| `supports_to` | BD→VC；APP→BC；API→FT |
+| `supports_to` | BD→VC；EC→VC；DC→EC；AC→SC；SCN→DC；BS→EC；APP→BC；API→FT；AB→AC/SC；TC→TC |
 | `supported_by` | `supports_to` 的对端（跨层不回写） |
-| `uses_to` | PD→MDG/TS/SYS；APP→DS/MW；MS→ENT；MW→DS |
+| `uses_to` | DC→SC/SC；SC→SC；AC→SC/AC；SYS→TC；APP→TC/MW/DS；API→ENT/AC；PD→SYS；SCN→BP/DC/ROLE/BO；BSP→BP/BSP/DC/ROLE；MS→ENT；PD→BO；BO→DD；UC/FR→SC；ROLE→AC/API；UC→AC/SC；UA/API→AC；FT→SC；BS→ROLE/DC |
 | `used_by` | `uses_to` 的对端（同层双边；`PD→SYS` 见消费专节） |
 | `depends_to` / `depended_by` | PM↔PM |
 
-## MDG 实现边
+## DD 实现边
 
-`DS.implements_to MDG` 由系统层 DS 单侧声明；MDG 定义阶段只表达主数据域边界与产品消费关系，不要求已有 DS，也不回写 `implemented_by`。系统侧 DS 的 `implements_to` 必填且必须指向已登记 MDG；反向 `MDG.implemented_by` 视为派生视图，不人工维护。
+`DS.implements_to DD` 由系统层 DS 单侧声明；DD 定义阶段只表达主数据域边界与产品消费关系，不要求已有 DS，也不回写 `implemented_by`。系统侧 DS 的 `implements_to` 必填且必须指向已登记 DD；反向 `DD.implemented_by` 视为派生视图，不人工维护。
 
-该单侧例外归入跨层回写禁则；不改变 `PD.uses_to MDG`、ENT 归属和其他同层双边规则。
+该单侧例外归入跨层回写禁则；不改变 `PD.uses_to DD`、ENT 归属和其他同层双边规则。
 
 ## 共享系统消费
 
-`PD.uses_to SYS` 表示产品消费系统能力，可跨解决方案、多对多。该边由消费方 PD **单侧主定义**（跨层使用边，非实现回写）；SYS 的 `used_by` 消费视图由声明汇总，不作为人工回写的第二事实源；SLN 按其产品汇总。仅该消费边允许上层关系段出现下层 SYS 纯 ID。`PD→MDG/TS` 为同层，保持双边。
+`PD.uses_to SYS` 表示产品消费系统能力，可跨库、多对多。该边由消费方 PD **单侧主定义**（跨层使用边，非实现回写）；SYS 的 `used_by` 消费视图由声明汇总，不作为人工回写的第二事实源；SLN 按其产品汇总。仅该消费边允许上层关系段出现下层 SYS 纯 ID。`PD→BO/BS/DC` 为同层或业务规则关系，按允许边维护。
 
 消费不改变 SYS 的治理 parent、`implements_to SLN` 或 `maps_to PD`。原 SYS→PD 对标边仍按 [治理基数](governance.md#四层职责边界) 双方至多一个；消费边不计入该基数。声明消费不代表提供方承诺服务或授予访问权限。
 
@@ -53,9 +53,9 @@ PD 的 `uses_to` 写纯 SYS ID；跨库目标位置按 [联邦配置](../../../f
 
 ## 例外与禁止
 
-- 跨层回写禁则优先于一般双向要求；典型单侧：`PM→PD`、`SYS→SLN`、`SYS→PD`、`DS→MDG`、`MW→TS`、`BSD-L3→BSD-L2`（仅 `parent`）、`TS→TPL` 等。
+- 跨层回写禁则优先于一般双向要求；典型单侧：`PM→PD`、`SYS→BU`、`SYS→PD`、`DS→DD`、`MW→TC`、`BSD-L2→BSD-L1`（仅 `parent`）等。
 - 解决方案不回写 `SLN.implemented_by` SYS、`PD.mapped_by` SYS、`PD.implemented_by` PM。
-- SYS 不 `uses_to` MDG/TS，由 PD 声明使用；禁止 SYS 绕过 PD 对标 PL。
+- SYS 不 `uses_to` DD/TC，由 PD 声明使用；禁止 SYS 绕过 PD 对标 PL。
 - 禁止跨系统 PM→PD；`SYS.maps_to` PD 与该 `PD.maps_to` BSD-L2 成对填写。
 - 禁止 APP/SYS↔TPL、APP↔CMP、FT↔UC 直连；MW 不替代 MS/API。
 - 除 `PD.uses_to SYS` 外，上层正文与回写类关系段不得点名下层首次定义实体；其他引用形态见 [引用规范](../../../federation/contracts/federation.md)。

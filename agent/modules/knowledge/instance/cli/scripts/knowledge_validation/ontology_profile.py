@@ -258,9 +258,15 @@ def _validate_legacy(metadata: Mapping[str, Any]) -> OntologyProfile:
     hierarchy = _require_string(metadata, 'hierarchy')
     type_name = _require_string(metadata, 'type')
     hierarchy_to_type, hierarchy_to_perspective, _ = _type_records()
+    if hierarchy in {'BO-L1', 'BO-L2', 'TC-L1', 'TC-L2', 'TC-L3', 'TC-L4', 'TS', 'MDG', 'CAP', 'BL', 'PL', 'SLN'}:
+        raise ValueError(f'旧模型 hierarchy 不再允许: {hierarchy}')
     if hierarchy not in hierarchy_to_type and hierarchy != 'BSD':
         raise ValueError(f'非法 hierarchy: {hierarchy}')
-    expected_type = 'Business Subdomain' if hierarchy == 'BSD' else hierarchy_to_type[hierarchy]
+    expected_type = hierarchy_to_type[hierarchy]
+    if type_name == 'Business Scenario' and hierarchy == 'BS':
+        raise ValueError('旧身份 BS(Business Scenario) 已迁移为 SCN；BS 现为 Business Segment')
+    if type_name == 'Tech Stack' or hierarchy == 'TS':
+        raise ValueError('独立 TS 已取消；请迁入 TPL 服务目录')
     if type_name != expected_type:
         raise ValueError('type 与 hierarchy 不一致')
     legacy_id = _require_string(metadata, 'id')

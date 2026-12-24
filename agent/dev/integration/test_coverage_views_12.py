@@ -7,10 +7,10 @@ if str(AGENT) not in sys.path: sys.path.insert(0,str(AGENT))
 from modules.sdx.shared import COVERAGE_STATES, DERIVED_VIEWS, coverage_state, derived_views, reverse_impact
 
 EDGES={
- "maps_to":["EC-A→BU-A","DC-A→PD-A","BO-A→DS-A"],
- "implements_to":["DC-A→SC-A","SC-A→AC-A","FT-A→API-A"],
+ "maps_to":["EC-A→BU-A","DC-A→PD-A","BO-A→DD-A","BO-A→DS-A"],
+ "implements_to":["DC-A→SC-A","SC-A→AC-A","FT-A→API-A","TC-A→MW-A"],
  "supports_to":["SC-A→AC-A"],
- "uses_to":["BS-A→SYS-A","TC-A→TS-A"],
+ "uses_to":["SCN-A→SYS-A","TC-A→MW-A"],
 }
 
 class CoverageViews12Tests(unittest.TestCase):
