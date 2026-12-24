@@ -88,6 +88,18 @@ def _profile_meta(profile, layer):
         'perspective': profile.perspective,
         'layer_scope': layer,
         'level': profile.level,
+        'runtime_version': profile.runtime_version,
+        'configuration_source': profile.configuration_source,
+        'deployment': profile.deployment,
+        'quality_requirements': profile.quality_requirements,
+        'monitoring': profile.monitoring,
+        'alerting': profile.alerting,
+        'diagnosis': profile.diagnosis,
+        'rollback': profile.rollback,
+        'recovery': profile.recovery,
+        'migration': profile.migration,
+        'credential_ref': profile.credential_ref,
+        'evidence_status': profile.evidence_status,
     }
 
 

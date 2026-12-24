@@ -37,6 +37,18 @@ class OntologyProfile:
     perspective: Optional[str] = None
     layer_scope: Optional[str] = None
     level: Optional[int] = None
+    runtime_version: Optional[str] = None
+    configuration_source: Optional[str] = None
+    deployment: Optional[str] = None
+    quality_requirements: Optional[str] = None
+    monitoring: Optional[str] = None
+    alerting: Optional[str] = None
+    diagnosis: Optional[str] = None
+    rollback: Optional[str] = None
+    recovery: Optional[str] = None
+    migration: Optional[str] = None
+    credential_ref: Optional[str] = None
+    evidence_status: Optional[str] = None
 
     @property
     def local_id(self) -> str:
@@ -191,6 +203,14 @@ def _validate_v2(
     timestamp = _require_string(metadata, 'timestamp')
     _validate_timestamp(timestamp)
     tags = _validate_tags(metadata['tags']) if 'tags' in metadata else []
+    for key, spec in properties.items():
+        if key not in metadata or spec.get('required') is True:
+            continue
+        value = metadata[key]
+        if spec.get('type') == 'string' and (not isinstance(value, str) or not value.strip()):
+            raise ValueError(f'{key} 必须为非空字符串')
+        if 'enum' in spec and value not in spec['enum']:
+            raise ValueError(f'{key} 必须取值为 {spec["enum"]}')
     version = None
     if 'version' in metadata:
         version = metadata['version']
@@ -207,6 +227,18 @@ def _validate_v2(
         tags=tags,
         perspective=perspective,
         layer_scope=hierarchy_layer,
+        runtime_version=metadata.get('runtime_version'),
+        configuration_source=metadata.get('configuration_source'),
+        deployment=metadata.get('deployment'),
+        quality_requirements=metadata.get('quality_requirements'),
+        monitoring=metadata.get('monitoring'),
+        alerting=metadata.get('alerting'),
+        diagnosis=metadata.get('diagnosis'),
+        rollback=metadata.get('rollback'),
+        recovery=metadata.get('recovery'),
+        migration=metadata.get('migration'),
+        credential_ref=metadata.get('credential_ref'),
+        evidence_status=metadata.get('evidence_status'),
     )
 
 
@@ -312,6 +344,18 @@ def render_ontology_profile(profile: OntologyProfile) -> str:
         ('tags', profile.tags),
         ('timestamp', profile.timestamp),
         ('hierarchy', profile.hierarchy),
+        ('runtime_version', profile.runtime_version),
+        ('configuration_source', profile.configuration_source),
+        ('deployment', profile.deployment),
+        ('quality_requirements', profile.quality_requirements),
+        ('monitoring', profile.monitoring),
+        ('alerting', profile.alerting),
+        ('diagnosis', profile.diagnosis),
+        ('rollback', profile.rollback),
+        ('recovery', profile.recovery),
+        ('migration', profile.migration),
+        ('credential_ref', profile.credential_ref),
+        ('evidence_status', profile.evidence_status),
     )
     for key, value in values:
         if value is None or (key == 'tags' and value == []):

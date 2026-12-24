@@ -1,6 +1,6 @@
-# source-hash: ba8567249867042a6c473cf6622be45f14b14ecc39d589c5d5f1bc5a018c4d09
+# source-hash: c41d3e1f152b5846606afdf260869b08ca95b39770f30cf0109460fc9f538b91
 # generator-version: 1.0.0
-# build-id: build-ada6d0bd1da12094
+# build-id: build-58022ef20e6c1248
 # perspective: all
 @prefix ak: <https://ai-knowledge.local/ontology#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
@@ -127,7 +127,8 @@ ak:BUShape a sh:NodeShape ;
 
 ak:CMPShape a sh:NodeShape ;
     rdfs:label "CMP"@zh ;
-    sh:property <https://ai-knowledge.local/ontology#CMPShape#implements_to> ;
+    sh:property <https://ai-knowledge.local/ontology#CMPShape#implements_to>,
+        <https://ai-knowledge.local/ontology#CMPShape#maven_coordinates> ;
     sh:targetClass ak:CMP ;
     ak:perspective ak:TechnicalPerspective .
 
@@ -221,9 +222,9 @@ ak:NoCrossLayerWritebackShape a sh:NodeShape ;
     sh:sparql <https://ai-knowledge.local/ontology#NoCrossLayerWritebackShape#constraint> ;
     sh:targetClass ak:Entity .
 
-ak:Ontology ak:buildId "build-ada6d0bd1da12094" ;
+ak:Ontology ak:buildId "build-58022ef20e6c1248" ;
     ak:generatorVersion "1.0.0" ;
-    ak:sourceHash "ba8567249867042a6c473cf6622be45f14b14ecc39d589c5d5f1bc5a018c4d09" .
+    ak:sourceHash "c41d3e1f152b5846606afdf260869b08ca95b39770f30cf0109460fc9f538b91" .
 
 ak:PDSShape a sh:NodeShape ;
     rdfs:label "PDS"@zh ;
@@ -498,6 +499,9 @@ ak:VOShape a sh:NodeShape ;
 <https://ai-knowledge.local/ontology#CMPShape#implements_to> a sh:PropertyShape ;
     sh:class ak:MW ;
     sh:path ak:implements_to .
+
+<https://ai-knowledge.local/ontology#CMPShape#maven_coordinates> a sh:PropertyShape ;
+    sh:path ak:maven_coordinates .
 
 <https://ai-knowledge.local/ontology#DCShape#implements_to> a sh:PropertyShape ;
     sh:class ak:EC ;

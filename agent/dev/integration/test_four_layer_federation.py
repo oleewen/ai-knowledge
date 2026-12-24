@@ -70,7 +70,7 @@ ontology:
   tags: ["{pers}", "{base}"]
   timestamp: "2026-12-10T00:00:00+08:00"
   hierarchy: "{hier}"
----
+{extra}---
 <!-- markdownlint-disable-next-line MD025 -->
 # {eid}
 
@@ -88,6 +88,10 @@ def _hierarchy(hier, eid):
     for level, layer in document.HIERARCHY_LEVELS[hier].items():
         if eid.endswith(f"-L{level}"): return f"{hier}-L{level}"
     return f"{hier}-L{min(document.HIERARCHY_LEVELS[hier])}"
+def _technical(meta):
+    return "".join(f"  {key}: \"{value}\"\n" for key, value in meta.items())
+
+
 def _domain_schema():
     raw = SCHEMA.read_bytes(); meta = json.loads(raw)
     return {"version":"2.0.0","ontology_id":"ai-knowledge/domain/four-layer-fixture","namespace":"urn:ai-knowledge:domain:four-layer-fixture:","extends":{"id":meta["ontology_id"],"version":meta["version"],"sha256":hashlib.sha256(raw).hexdigest()},"classes":{},"properties":{"meta":{},"data":{},"relations":{}},"relations":{},"constraints":{},"cardinality":{},"profiles":{},"behaviors":{},"axioms":{},"build":{}}
@@ -104,12 +108,13 @@ class FourLayerFixture:
             self.roots[layer] = root
         self.place(samples)
     def relpath(self, typ, eid, pers, layer, parent): return document.entity_relpath(pers,eid.rsplit("/",1)[-1],path_parent=parent,bundle=layer)
-    def place(self, samples, *, rels=None):
+    def place(self, samples, *, rels=None, extras=None):
         rels = dict(rels or {})
+        extras = dict(extras or {})
         for typ,eid,pers,layer,parent in samples:
             hier = _hierarchy(typ,eid); rel = self.relpath(typ,eid,pers,layer,parent)
             path = self.roots[layer]/"docs"/rel; path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(_ENTITY.format(eid=eid, typ=document.hierarchy_to_type(hier), pers=pers, base=typ, hier=hier, rels=rels.get(eid,"")), encoding="utf-8")
+            path.write_text(_ENTITY.format(eid=eid, typ=document.hierarchy_to_type(hier), pers=pers, base=typ, hier=hier, rels=rels.get(eid,""), extra=_technical(extras.get(eid, {}))), encoding="utf-8")
             self.paths[eid] = path
         return self.paths
     def run(self, cmd, *, cwd=None):
@@ -329,6 +334,126 @@ class FourLayerAcceptanceA2Tests(unittest.TestCase):
                             for x in reports["unified"]["checks"]), reports["unified"]["checks"])
         for name in ("ontology", "engine"):
             self.assertNotEqual(results[name].returncode, 0, name)
+
+
+class FourLayerAcceptanceTechnologyTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(prefix="four-layer-technology-")
+        self.addCleanup(self.temp.cleanup)
+        self.fixture = FourLayerFixture(self.temp.name)
+
+    def _verdicts(self, layer):
+        results = self.fixture.three_paths(layer)
+        return results, {name: _json(result) for name, result in results.items()}
+
+    def test_schema_declares_technology_fields_and_both_tc_paths(self):
+        schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
+        meta = schema["properties"]["meta"]
+        for name in ("runtime_version", "configuration_source", "deployment",
+                     "quality_requirements", "monitoring", "alerting", "diagnosis",
+                     "rollback", "recovery", "credential_ref", "evidence_status"):
+            self.assertIn(name, meta)
+        allowed = schema["relations"]["allowed_edges"]
+        edges = {edge for values in allowed.values() for edge in values if "→" in edge}
+        for edge in ("TS→TPL", "MW→TS", "CMP→MW", "APP→TS", "APP→MW",
+                     "TS→TC-L1", "TS→TC-L2", "SYS→TC-L1", "SYS→TC-L2",
+                     "APP→TC-L1", "APP→TC-L2"):
+            self.assertIn(edge, edges)
+        constraints = schema["constraints"]
+        self.assertEqual(["MW", "CMP", "TS"], constraints["runtime_evidence"]["applies_to"])
+        self.assertEqual("UNVERIFIED", constraints["runtime_evidence"]["missing_status"])
+        self.assertTrue(constraints["credential_safety"]["forbid_inline_secret"])
+        self.assertEqual("MW", constraints["technology_traceability"]["external_mw"][0])
+        self.assertEqual("CMP", constraints["technology_traceability"]["internal_cmp"][0])
+
+    def test_complete_runtime_binding_and_safe_credential_reference_pass(self):
+        complete = {
+            "runtime_version": "1.2.3",
+            "configuration_source": "config/TS-KAFKA",
+            "deployment": "APP-FF/MS-PARCEL",
+            "quality_requirements": "NFR-AVAIL-99",
+            "monitoring": "metric/kafka-lag",
+            "alerting": "alert/kafka-lag",
+            "diagnosis": "runbook/kafka-lag",
+            "rollback": "release/previous",
+            "recovery": "backup/restore",
+            "credential_ref": "ref:secret/kafka-client",
+            "evidence_status": "VERIFIED",
+        }
+        self.fixture.place(
+            [row for row in SAMPLES if row[1] in ("TS-KAFKA", "MW-KAFKA", "CMP-CONSUMER")],
+            rels={
+                "TS-KAFKA": "- implements_to: TPL-K8S\n- uses_to: TC-MQ-L2\n",
+                "MW-KAFKA": "- implements_to: TS-KAFKA\n",
+                "CMP-CONSUMER": "- implements_to: MW-KAFKA\n",
+            },
+            extras={"TS-KAFKA": complete, "MW-KAFKA": complete, "CMP-CONSUMER": complete},
+        )
+        results, reports = self._verdicts("application")
+        self.assertTrue(any(x["rule"] == "technology.runtime_evidence" and x["status"] == "PASS"
+                            for x in reports["unified"]["checks"]), reports["unified"]["checks"])
+        self.assertTrue(any(x["rule"] == "technology.credential_safety" and x["status"] == "PASS"
+                            for x in reports["unified"]["checks"]), reports["unified"]["checks"])
+
+    def test_missing_runtime_evidence_is_unverified_and_inline_secret_fails(self):
+        self.fixture.place(
+            [row for row in SAMPLES if row[1] in ("TS-KAFKA", "MW-KAFKA", "CMP-CONSUMER")],
+            rels={
+                "MW-KAFKA": "- implements_to: TS-KAFKA\n",
+                "CMP-CONSUMER": "- implements_to: MW-KAFKA\n",
+            },
+            extras={"TS-KAFKA": {"evidence_status": "UNVERIFIED"},
+                    "MW-KAFKA": {"evidence_status": "UNVERIFIED", "credential_ref": "password=hunter2"},
+                    "CMP-CONSUMER": {"evidence_status": "UNVERIFIED"}},
+        )
+        results, reports = self._verdicts("application")
+        report = reports["unified"]
+        self.assertTrue(any(x["rule"] == "technology.runtime_evidence" and x["status"] == "UNVERIFIED"
+                            for x in report["checks"]), report["checks"])
+        self.assertTrue(any(x["rule"] == "technology.credential_safety" and x["status"] == "FAIL"
+                            and "凭据" in x["evidence"] for x in report["checks"]), report["checks"])
+        self.assertNotEqual(results["unified"].returncode, 0)
+
+    def test_direct_tc_selection_is_accepted_and_traceable(self):
+        # Direct selection: an APP in system references a TC instance that is
+        # available in the same read scope. TC-L2 is a business-level instance.
+        samples = (
+            ("TC", "TC-MQ-L2", "technical", "business", None),
+            ("SYS", "SYS-FF", "application", "system", None),
+            ("APP", "APP-FF", "application", "system", "SYS-FF"),
+        )
+        self.fixture.place(samples, rels={"APP-FF": "- implements_to: SYS-FF\n- uses_to: TC-MQ-L2\n"})
+        docs = self.fixture.roots["system"] / "docs"
+        tc = self.fixture.paths["TC-MQ-L2"]
+        target = docs / "knowledge/technical/TC/TC-MQ-L2.md"
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(tc.read_text(encoding="utf-8"), encoding="utf-8")
+        self.fixture.paths["TC-MQ-L2"] = target
+        results, reports = self._verdicts("system")
+        for name in ("unified", "ontology", "engine"):
+            self.assertIn(name, results)
+        self.assertTrue(any("TC-MQ-L2" in str(x.get("evidence", "")) and x.get("status") == "PASS"
+                            for x in reports["unified"].get("checks", []) if x.get("rule") == "relations.allowed"),
+                        reports["unified"].get("checks"))
+        self.assertFalse(any(x.get("rule") == "relations.allowed" and x.get("status") == "FAIL"
+                             and "TC-MQ-L2" in str(x.get("evidence", ""))
+                             for x in reports["unified"].get("checks", [])))
+
+    def test_credential_value_in_body_is_not_accepted_as_safe_reference(self):
+        self.fixture.place(
+            [row for row in SAMPLES if row[1] == "MW-KAFKA"],
+            extras={"MW-KAFKA": {}},
+        )
+        path = self.fixture.paths["MW-KAFKA"]
+        path.write_text(path.read_text(encoding="utf-8").replace(
+            "已核实正文。", "password=hunter2\n\n已核实正文。"
+        ), encoding="utf-8")
+        result, payload = self._verdicts("application")
+        self.assertEqual(result["unified"].returncode, 1)
+        self.assertTrue(any(x["rule"] == "technology.credential_safety" and x["status"] == "FAIL"
+                            for x in payload["unified"]["checks"]), payload["unified"]["checks"])
+
+
 
 
 if __name__ == "__main__":

@@ -120,6 +120,21 @@ def _allowed_edge(allowed, verb, src_kind, dst_kind, src_domain, dst_domain) -> 
     )
 
 
+
+
+def _technology_runtime_check(report, entity, edges):
+    """Report technical runtime evidence and credential safety at the public seam."""
+    meta = entity.get("meta") or {}
+    if str(meta.get("perspective") or "") != "technical":
+        return
+    from .context import AGENT
+    import json
+    schema = json.loads((AGENT / "modules/knowledge/ontology/model/schemas/schema.json").read_text(encoding="utf-8"))
+    rules = _edge_rules()
+    for status, rule, evidence in rules.technology_findings(meta, str(entity.get("body") or ""), schema):
+        report.add("relations", status, entity["path"], rule, evidence)
+
+
 def check(report, entities, resolve_target, perspective, *, domain_classes=None, domain_relations=None):
     _ensure_rules()
     domain_classes = dict(domain_classes or {})
@@ -158,6 +173,7 @@ def check(report, entities, resolve_target, perspective, *, domain_classes=None,
             continue
         src = kind(e['id'], scope_by_id)
         edges = e['edges']
+        _technology_runtime_check(report, e, edges)
         for required in REQUIRED.get(src,[]):
             values = [t for v,t,s in edges if v==required]
             add('PASS' if values else 'FAIL','relations.required',f'{required}: {len(values)} 个目标')

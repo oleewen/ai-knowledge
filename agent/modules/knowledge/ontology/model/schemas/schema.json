@@ -423,6 +423,70 @@
           "TC-L1",
           "TC-L2"
         ]
+      },
+      "runtime_version": {
+        "type": "string",
+        "required": false,
+        "min_length": 1
+      },
+      "configuration_source": {
+        "type": "string",
+        "required": false,
+        "min_length": 1
+      },
+      "deployment": {
+        "type": "string",
+        "required": false,
+        "min_length": 1
+      },
+      "quality_requirements": {
+        "type": "string",
+        "required": false,
+        "min_length": 1
+      },
+      "monitoring": {
+        "type": "string",
+        "required": false,
+        "min_length": 1
+      },
+      "alerting": {
+        "type": "string",
+        "required": false,
+        "min_length": 1
+      },
+      "diagnosis": {
+        "type": "string",
+        "required": false,
+        "min_length": 1
+      },
+      "rollback": {
+        "type": "string",
+        "required": false,
+        "min_length": 1
+      },
+      "recovery": {
+        "type": "string",
+        "required": false,
+        "min_length": 1
+      },
+      "migration": {
+        "type": "string",
+        "required": false,
+        "min_length": 1
+      },
+      "credential_ref": {
+        "type": "string",
+        "required": false,
+        "min_length": 1
+      },
+      "evidence_status": {
+        "type": "string",
+        "required": false,
+        "enum": [
+          "VERIFIED",
+          "UNVERIFIED",
+          "PARTIAL"
+        ]
       }
     },
     "data": {
@@ -611,7 +675,13 @@
         "APP→DS",
         "APP→TS",
         "API→ENT",
-        "PD→SYS"
+        "PD→SYS",
+        "TS→TC-L1",
+        "TS→TC-L2",
+        "SYS→TC-L1",
+        "SYS→TC-L2",
+        "APP→TC-L1",
+        "APP→TC-L2"
       ],
       "used_by": [
         "同层 uses_to 对端"
@@ -726,7 +796,62 @@
       }
     ]
   },
-  "constraints": {},
+  "constraints": {
+    "runtime_evidence": {
+      "applies_to": [
+        "MW",
+        "CMP",
+        "TS"
+      ],
+      "required_for_verified": [
+        "runtime_version",
+        "configuration_source",
+        "deployment",
+        "monitoring",
+        "alerting",
+        "diagnosis",
+        "rollback",
+        "recovery"
+      ],
+      "missing_status": "UNVERIFIED",
+      "evidence_status_values": [
+        "VERIFIED",
+        "UNVERIFIED",
+        "PARTIAL"
+      ],
+      "required_for_unverified": [],
+      "verified_status": "VERIFIED",
+      "unverified_statuses": [
+        "UNVERIFIED",
+        "PARTIAL"
+      ]
+    },
+    "credential_safety": {
+      "applies_to": [
+        "MW",
+        "CMP",
+        "TS"
+      ],
+      "field": "credential_ref",
+      "forbid_inline_secret": true,
+      "required_reference_prefix": "ref:"
+    },
+    "technology_traceability": {
+      "direct_tc": [
+        "TC-L1",
+        "TC-L2"
+      ],
+      "via_ts": [
+        "TS"
+      ],
+      "external_mw": [
+        "MW"
+      ],
+      "internal_cmp": [
+        "CMP"
+      ]
+    }
+  },
   "cardinality": {
     "one_repo_one": [],
     "one_to_one": [
@@ -834,7 +959,19 @@
           "description",
           "tags",
           "timestamp",
-          "hierarchy"
+          "hierarchy",
+          "runtime_version",
+          "configuration_source",
+          "deployment",
+          "quality_requirements",
+          "monitoring",
+          "alerting",
+          "diagnosis",
+          "rollback",
+          "recovery",
+          "migration",
+          "credential_ref",
+          "evidence_status"
         ],
         "relations": [
           "parent",
@@ -1158,7 +1295,8 @@
         "CMP": {
           "required": [],
           "optional": [
-            "implements_to→MW"
+            "implements_to→MW",
+            "maven_coordinates"
           ],
           "forbidden": []
         },

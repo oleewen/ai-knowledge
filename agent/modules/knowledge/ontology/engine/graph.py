@@ -898,6 +898,7 @@ def _build_asserted(bundle: GraphBundle, schema: Any, sections: Sequence[Section
     repo = Path((config or {}).get("repo_root", Path.cwd())).resolve()
     entities: dict[str, Mapping[str, Any]] = {}
     entity_paths: dict[str, Path] = {}
+    entity_bodies: dict[str, str] = {}
     relation_edges: list[tuple[str, str, str, Source]] = []
     messages: list[tuple[Any, str]] = []
     by_local: dict[str, list[str]] = defaultdict(list)
@@ -1003,6 +1004,7 @@ def _build_asserted(bundle: GraphBundle, schema: Any, sections: Sequence[Section
         source = path_sections[0].as_source() if path_sections else _source_from_file(path, repo)
         entities[id] = values
         entity_paths[id] = path
+        entity_bodies[id] = "\n".join(section.body for section in path_sections)
         by_local[id.rsplit("/", 1)[-1]].append(id)
         _entity_metadata(bundle, schema, id, values, source, domain_class)
         for section in path_sections:
@@ -1065,6 +1067,14 @@ def _build_asserted(bundle: GraphBundle, schema: Any, sections: Sequence[Section
                 messages.append((ValidationStatus.FAIL, f"relations.cross_layer_direction: 上层不得声明 {source_kind}.{verb} -> {target_kind}"))
             else:
                 messages.append((ValidationStatus.LAYER_CROSS, f"relations.reverse: 跨层单向关系 {verb} -> {resolved}"))
+
+    # Technology runtime evidence and credential safety use the shared schema-driven contract.
+    from modules.knowledge.ontology.model import edge_rules as shared_edge_rules
+    schema_data = _data(schema)
+    for entity_id, values in sorted(entities.items()):
+        body = entity_bodies.get(entity_id, "")
+        for status_name, rule, evidence in shared_edge_rules.technology_findings(values, body, schema_data):
+            messages.append((getattr(ValidationStatus, status_name), f"{rule}: {entity_id}: {evidence}"))
 
     # Same-layer bilateral contract, except the explicit cross-layer single-side set.
     for source_id, verb, target, _source in relation_edges:

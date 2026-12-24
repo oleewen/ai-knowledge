@@ -245,6 +245,10 @@ MDG 定义阶段不要求已有 DS；可实现关系由系统层 DS 单侧声明
 
 必填：`implements_to`。可选属性 `maven_coordinates` 为 `groupId:artifactId:version`，写详细说明。
 
+### 技术运行绑定的证据字段
+
+技术视角的 `TS`、`MW`、`CMP` 可在 `ontology` 元数据中声明 `evidence_status`（`VERIFIED` / `UNVERIFIED` / `PARTIAL`）。声明为 `VERIFIED` 时须同时具有版本、配置来源、部署位置、质量要求、监控、告警、诊断、回滚、恢复依据；缺失时按待核实处理，不把登记字段本身当成验收证据。`credential_ref` 只允许 `ref:` 开头的安全引用，正文和字段都不得保存内联凭据。外部中间件绑定使用 `MW`，内部组件使用 `CMP`；技术能力可直接选用 `TC-L1`/`TC-L2`，也可经 `TS` 选用并继续追到 `MW`、`CMP`。
+
 ## 3. 跨视角出边
 
 允许目标与反向关系见 [实体关系模型](../../ontology/model/contracts/relations.md#允许边)；关系所在正文段见 [OKF](okf.md)。字段是否必填以本文件 §2 为准。
