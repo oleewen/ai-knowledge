@@ -179,6 +179,8 @@ def check(report, entities, resolve_target, perspective, *, domain_classes=None,
         related.update({k.rsplit('/',1)[-1]: v for k,v in list(related.items())})
         for status, rule, evidence in _edge_rules().business_capability_findings({**e, 'edges': edges}, _load_schema(), related):
             add(status, rule, evidence)
+        for status, rule, evidence in _edge_rules().process_model_findings({**e, 'edges': edges}, _load_schema(), related):
+            add(status, rule, evidence)
         for required in REQUIRED.get(src,[]):
             values = [t for v,t,s in edges if v==required]
             add('PASS' if values else 'FAIL','relations.required',f'{required}: {len(values)} 个目标')

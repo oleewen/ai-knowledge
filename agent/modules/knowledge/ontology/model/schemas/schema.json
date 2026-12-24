@@ -487,6 +487,59 @@
           "UNVERIFIED",
           "PARTIAL"
         ]
+      },
+      "steps": {
+        "type": "string",
+        "required": false,
+        "format": "json"
+      },
+      "bsp_refs": {
+        "type": "array",
+        "required": false
+      },
+      "main_bp": {
+        "type": "string",
+        "required": false
+      },
+      "kind": {
+        "type": "string",
+        "required": false
+      },
+      "trigger": {
+        "type": "string",
+        "required": false
+      },
+      "condition": {
+        "type": "string",
+        "required": false
+      },
+      "outcome": {
+        "type": "string",
+        "required": false
+      },
+      "target": {
+        "type": "string",
+        "required": false
+      },
+      "dc": {
+        "type": "string",
+        "required": false
+      },
+      "actor": {
+        "type": "string",
+        "required": false
+      },
+      "mode": {
+        "type": "string",
+        "required": false
+      },
+      "role": {
+        "type": "string",
+        "required": false
+      },
+      "bo_actions": {
+        "type": "array",
+        "required": false
       }
     },
     "data": {
@@ -601,7 +654,8 @@
         "BR→FR",
         "DE→AGG",
         "VO→BC",
-        "EVT→BC"
+        "EVT→BC",
+        "BS→BP"
       ],
       "children": [
         "同层 parent 对端"
@@ -682,7 +736,14 @@
         "SYS→TC-L1",
         "SYS→TC-L2",
         "APP→TC-L1",
-        "APP→TC-L2"
+        "APP→TC-L2",
+        "BS→BP",
+        "BSP→BP",
+        "BSP→BSP",
+        "BS→DC",
+        "BSP→DC",
+        "BS→ROLE",
+        "BSP→ROLE"
       ],
       "used_by": [
         "同层 uses_to 对端"
@@ -886,6 +947,38 @@
       "source": "DC",
       "target": "EC",
       "changes_decomposition": false
+    },
+    "process_model": {
+      "bs_main_bp_required": true,
+      "bsp_kinds": [
+        "branch",
+        "exception"
+      ],
+      "bsp_cycle_forbidden": true,
+      "step_fields_required": [
+        "id",
+        "name",
+        "dc",
+        "actor",
+        "mode"
+      ],
+      "step_dc_unique": true,
+      "step_product_subset": true,
+      "manual_modes": [
+        "manual",
+        "external"
+      ],
+      "retry_allowed": true,
+      "bsp_outcomes": [
+        "continue",
+        "jump",
+        "retry",
+        "terminate"
+      ],
+      "process_fields": [
+        "steps",
+        "bsp_refs"
+      ]
     }
   },
   "cardinality": {
@@ -1017,7 +1110,20 @@
           "recovery",
           "migration",
           "credential_ref",
-          "evidence_status"
+          "evidence_status",
+          "steps",
+          "bsp_refs",
+          "main_bp",
+          "kind",
+          "trigger",
+          "condition",
+          "outcome",
+          "target",
+          "dc",
+          "actor",
+          "mode",
+          "role",
+          "bo_actions"
         ],
         "relations": [
           "parent",

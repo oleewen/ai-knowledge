@@ -100,6 +100,19 @@ def _profile_meta(profile, layer):
         'migration': profile.migration,
         'credential_ref': profile.credential_ref,
         'evidence_status': profile.evidence_status,
+        'steps': list(profile.steps),
+        'bsp_refs': list(profile.bsp_refs),
+        'main_bp': profile.main_bp,
+        'kind': profile.kind,
+        'trigger': profile.trigger,
+        'condition': profile.condition,
+        'outcome': profile.outcome,
+        'target': profile.target,
+        'dc': profile.dc,
+        'actor': profile.actor,
+        'mode': profile.mode,
+        'role': profile.role,
+        'bo_actions': list(profile.bo_actions),
     }
 
 

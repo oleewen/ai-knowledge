@@ -4,9 +4,9 @@
   "title": "Ontology Profile v2",
   "description": "Generated from agent/modules/knowledge/ontology/model/schemas/schema.json; non-authoritative.",
   "metadata": {
-    "source_hash": "355c538af9d2673616529538c792574e9644cd35fd3181d3ee6ab71e79f71a7b",
+    "source_hash": "ebdb684d60f61af4fdb84609e86b272e62d4e5a8c7df84c225906db1f34553ab",
     "generator_version": "1.0.0",
-    "build_id": "build-b45b9fc3ab3d9243"
+    "build_id": "build-8ceb9c02db2dbba3"
   },
   "type": "object",
   "additionalProperties": false,
@@ -201,6 +201,45 @@
             "UNVERIFIED",
             "PARTIAL"
           ]
+        },
+        "steps": {
+          "type": "string"
+        },
+        "bsp_refs": {
+          "type": "array"
+        },
+        "main_bp": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "trigger": {
+          "type": "string"
+        },
+        "condition": {
+          "type": "string"
+        },
+        "outcome": {
+          "type": "string"
+        },
+        "target": {
+          "type": "string"
+        },
+        "dc": {
+          "type": "string"
+        },
+        "actor": {
+          "type": "string"
+        },
+        "mode": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string"
+        },
+        "bo_actions": {
+          "type": "array"
         }
       }
     }

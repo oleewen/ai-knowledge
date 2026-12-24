@@ -89,7 +89,7 @@ def _hierarchy(hier, eid):
         if eid.endswith(f"-L{level}"): return f"{hier}-L{level}"
     return f"{hier}-L{min(document.HIERARCHY_LEVELS[hier])}"
 def _technical(meta):
-    return "".join(f"  {key}: \"{value}\"\n" for key, value in meta.items())
+    return "".join(f"  {key}: {json.dumps(value, ensure_ascii=False)}\n" for key, value in meta.items())
 
 
 def _domain_schema():
@@ -106,7 +106,10 @@ class FourLayerFixture:
             if domain:
                 (docs/"ontology").mkdir(); (docs/"ontology"/"schema.json").write_text(json.dumps(_domain_schema(), ensure_ascii=False), encoding="utf-8")
             self.roots[layer] = root
-        self.place(samples)
+        self.place(samples, extras={
+            "BS-VIEW-ETA": {"main_bp": "BP-ORDER", "steps": "[{\"id\": \"S1\", \"name\": \"查看时效\", \"dc\": \"DC-ETA\", \"actor\": \"buyer\", \"mode\": \"auto\"}]"},
+            "BSP-SHIP": {"kind": "branch"},
+        })
     def relpath(self, typ, eid, pers, layer, parent): return document.entity_relpath(pers,eid.rsplit("/",1)[-1],path_parent=parent,bundle=layer)
     def place(self, samples, *, rels=None, extras=None):
         rels = dict(rels or {})

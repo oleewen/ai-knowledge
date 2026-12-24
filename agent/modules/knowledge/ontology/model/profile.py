@@ -49,6 +49,19 @@ class OntologyProfile:
     migration: Optional[str] = None
     credential_ref: Optional[str] = None
     evidence_status: Optional[str] = None
+    steps: list[dict[str, Any]] = field(default_factory=list)
+    bsp_refs: list[str] = field(default_factory=list)
+    main_bp: Optional[str] = None
+    kind: Optional[str] = None
+    trigger: Optional[str] = None
+    condition: Optional[str] = None
+    outcome: Optional[str] = None
+    target: Optional[str] = None
+    dc: Optional[str] = None
+    actor: Optional[str] = None
+    mode: Optional[str] = None
+    role: Optional[str] = None
+    bo_actions: list[Any] = field(default_factory=list)
 
     @property
     def local_id(self) -> str:
@@ -203,6 +216,20 @@ def _validate_v2(
     timestamp = _require_string(metadata, 'timestamp')
     _validate_timestamp(timestamp)
     tags = _validate_tags(metadata['tags']) if 'tags' in metadata else []
+    raw_steps = metadata.get('steps')
+    if raw_steps is None:
+        steps: list[dict[str, Any]] = []
+    elif isinstance(raw_steps, str):
+        try:
+            steps = json.loads(raw_steps)
+        except json.JSONDecodeError as exc:
+            raise ValueError('steps 必须为 JSON 步骤数组') from exc
+        if not isinstance(steps, list) or any(not isinstance(item, Mapping) for item in steps):
+            raise ValueError('steps 必须为 JSON 步骤数组')
+    elif isinstance(raw_steps, list) and all(isinstance(item, Mapping) for item in raw_steps):
+        steps = [dict(item) for item in raw_steps]
+    else:
+        raise ValueError('steps 必须为 JSON 步骤数组')
     for key, spec in properties.items():
         if key not in metadata or spec.get('required') is True:
             continue
@@ -239,6 +266,19 @@ def _validate_v2(
         migration=metadata.get('migration'),
         credential_ref=metadata.get('credential_ref'),
         evidence_status=metadata.get('evidence_status'),
+        steps=steps,
+        bsp_refs=list(metadata.get('bsp_refs') or []),
+        main_bp=metadata.get('main_bp'),
+        kind=metadata.get('kind'),
+        trigger=metadata.get('trigger'),
+        condition=metadata.get('condition'),
+        outcome=metadata.get('outcome'),
+        target=metadata.get('target'),
+        dc=metadata.get('dc'),
+        actor=metadata.get('actor'),
+        mode=metadata.get('mode'),
+        role=metadata.get('role'),
+        bo_actions=list(metadata.get('bo_actions') or []),
     )
 
 

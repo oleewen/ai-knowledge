@@ -1,6 +1,6 @@
-# source-hash: 355c538af9d2673616529538c792574e9644cd35fd3181d3ee6ab71e79f71a7b
+# source-hash: ebdb684d60f61af4fdb84609e86b272e62d4e5a8c7df84c225906db1f34553ab
 # generator-version: 1.0.0
-# build-id: build-b45b9fc3ab3d9243
+# build-id: build-8ceb9c02db2dbba3
 # perspective: all
 @prefix ak: <https://ai-knowledge.local/ontology#> .
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
@@ -347,9 +347,9 @@ ak:VO a rdfs:Class ;
     ak:perspective ak:BusinessPerspective ;
     ak:type "Value Object" .
 
-ak:Ontology ak:buildId "build-b45b9fc3ab3d9243" ;
+ak:Ontology ak:buildId "build-8ceb9c02db2dbba3" ;
     ak:generatorVersion "1.0.0" ;
-    ak:sourceHash "355c538af9d2673616529538c792574e9644cd35fd3181d3ee6ab71e79f71a7b" .
+    ak:sourceHash "ebdb684d60f61af4fdb84609e86b272e62d4e5a8c7df84c225906db1f34553ab" .
 
 <https://ai-knowledge.local/ontology#axiom/ax-meta-inverseof-depends-to-depended-by-d2a7b2c8> a ak:Axiom ;
     ak:axiomId "ax-meta-inverseof-depends-to-depended-by-d2a7b2c8" ;

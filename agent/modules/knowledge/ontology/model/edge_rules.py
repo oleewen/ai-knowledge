@@ -256,3 +256,86 @@ def business_capability_findings(entity: Mapping[str, Any], schema: Mapping[str,
     if dc_support.get("changes_decomposition") is False and supports:
         findings.append(("PASS", "relations.dc_support", "额外支撑不替代分解链"))
     return findings
+
+
+def process_model_findings(entity: Mapping[str, Any], schema: Mapping[str, Any], related: Mapping[str, Mapping[str, Any]] | None = None) -> list[tuple[str, str, str]]:
+    """Ticket #04: process/step/BSP structural and local-scope checks."""
+    constraints = schema.get("constraints") if isinstance(schema, Mapping) else None
+    constraints = constraints if isinstance(constraints, Mapping) else {}
+    cfg = constraints.get("process_model") if isinstance(constraints.get("process_model"), Mapping) else {}
+    meta = entity.get("meta") if isinstance(entity.get("meta"), Mapping) else entity
+    kinds = set(entity_kinds(meta.get("hierarchy"), meta.get("type"), str(entity.get("id") or "").rsplit("/", 1)[-1].split("-", 1)[0]))
+    findings: list[tuple[str, str, str]] = []
+    if "BS" in kinds:
+        steps = meta.get("steps") or []
+        if isinstance(steps, str):
+            import json
+            try:
+                steps = json.loads(steps)
+            except json.JSONDecodeError:
+                steps = []
+        if not isinstance(steps, list):
+            findings.append(("FAIL", "relations.process", "BS steps 必须为数组"))
+            steps = []
+        if not steps:
+            findings.append(("FAIL", "relations.process", "BS 缺少步骤"))
+        main_bp = meta.get("main_bp")
+        if cfg.get("bs_main_bp_required") and not str(main_bp or "").strip():
+            findings.append(("FAIL", "relations.process", "BS 必须指定主要 BP"))
+        for index, step in enumerate(steps):
+            if not isinstance(step, Mapping):
+                findings.append(("FAIL", "relations.process", f"步骤 {index} 必须为对象"))
+                continue
+            missing = [name for name in cfg.get("step_fields_required", []) if not str(step.get(name) or "").strip()]
+            if missing:
+                findings.append(("FAIL", "relations.process", f"步骤 {index} 缺少字段: {', '.join(missing)}"))
+            if str(step.get("mode") or "") in set(cfg.get("manual_modes", [])):
+                continue
+        if steps:
+            findings.append(("PASS", "relations.process", "BS 步骤结构可回放"))
+    if "BSP" in kinds:
+        kind = str(meta.get("kind") or "")
+        if cfg.get("bsp_kinds") and kind not in set(cfg["bsp_kinds"]):
+            findings.append(("FAIL", "relations.process", f"BSP 分类非法: {kind or '未声明'}"))
+        parent_edges = [str(e[1]) for e in (entity.get("edges") or []) if isinstance(e, (list, tuple)) and len(e) >= 2 and str(e[0]) in ("parent", "implements_to")]
+        for parent in parent_edges:
+            if parent.rsplit("/", 1)[-1] == str(entity.get("id") or "").rsplit("/", 1)[-1]:
+                findings.append(("FAIL", "relations.process", "BSP 不可循环归属"))
+        if cfg.get("retry_allowed") is False and str(meta.get("outcome") or "") == "retry":
+            findings.append(("FAIL", "relations.process", "当前不允许重试"))
+        outcome = str(meta.get("outcome") or "")
+        if outcome and cfg.get("bsp_outcomes") and outcome not in set(cfg["bsp_outcomes"]):
+            findings.append(("FAIL", "relations.process", f"BSP 去向非法: {outcome}"))
+    return findings
+
+
+def domain_model_findings(entity: Mapping[str, Any], schema: Mapping[str, Any], related: Mapping[str, Mapping[str, Any]] | None = None) -> list[tuple[str, str, str]]:
+    """Ticket #06: domain ownership/AB/EVT constraints (shared for unified + graph)."""
+    constraints = schema.get("constraints") if isinstance(schema, Mapping) else None
+    constraints = constraints if isinstance(constraints, Mapping) else {}
+    cfg = constraints.get("domain_model") if isinstance(constraints.get("domain_model"), Mapping) else {}
+    meta = entity.get("meta") if isinstance(entity.get("meta"), Mapping) else entity
+    kinds = set(entity_kinds(meta.get("hierarchy"), meta.get("type"), str(entity.get("id") or "").rsplit("/", 1)[-1].split("-", 1)[0]))
+    related = related or {}
+    findings: list[tuple[str, str, str]] = []
+    edges = entity.get("edges") or []
+    targets_by_verb: dict[str, list[str]] = {}
+    for edge in edges:
+        if isinstance(edge, (list, tuple)) and len(edge) >= 2:
+            targets_by_verb.setdefault(str(edge[0]), []).append(str(edge[1]))
+    if "DMS" in kinds:
+        ab_rows = [row for row in related.values() if isinstance(row, Mapping) and "AB" in set(entity_kinds(row.get("hierarchy"), row.get("type"), str(row.get("id") or "").rsplit("/", 1)[-1].split("-", 1)[0]))]
+        linked = [row for row in ab_rows if any(str(e[0]) == "implements_to" and str(e[1]).rsplit("/", 1)[-1] == str(entity.get("id") or "").rsplit("/", 1)[-1] for e in (row.get("edges") or []) if isinstance(e, (list, tuple)) and len(e) >= 2)]
+        if cfg.get("dms_requires_ab") and not linked:
+            findings.append(("FAIL", "relations.domain", "DMS 至少需要一个 AB"))
+        else:
+            findings.append(("PASS", "relations.domain", "DMS/AB 关联可核实"))
+    if "AB" in kinds:
+        owners = list(dict.fromkeys(targets_by_verb.get("implements_to", []) + targets_by_verb.get("parent", [])))
+        if cfg.get("ab_unique_dms") and len(owners) != 1:
+            findings.append(("FAIL", "relations.domain", "AB 必须唯一归属 DMS"))
+    if "EVT" in kinds:
+        producers = targets_by_verb.get("produced_by", []) + targets_by_verb.get("parent", [])
+        if cfg.get("evt_only_dms") and not any(str(x).rsplit("/", 1)[-1].startswith("DMS-") for x in producers):
+            findings.append(("FAIL", "relations.domain", "EVT 仅可由 DMS 声明产生"))
+    return findings
