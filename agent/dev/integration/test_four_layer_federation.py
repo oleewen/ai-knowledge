@@ -12,7 +12,7 @@ if str(AGENT) not in sys.path:
     sys.path.insert(0, str(AGENT))
 from modules.knowledge.instance.document import markdown as document  # noqa: E402
 OLD_TYPES = {"CAP", "BL", "PL", "SLN"}
-EXPECTED_TYPES = {"VC","BD","BSD","EC","BO","BU","DC","BS","BP","BSP","ROLE","PD","MDG","BC","AGG","AB","PM","FT","FR","UC","BR","SYS","SC","APP","MS","DS","ENT","AC","API","TBL","TC","TPL","TS","MW","CMP"}
+EXPECTED_TYPES = {"VC","BD","BSD","EC","BO","BU","DC","BS","BP","BSP","ROLE","PD","DD","BC","AGG","DE","VO","DMS","AB","EVT","PM","FT","FR","UC","BR","SYS","SC","APP","MS","DS","ENT","AC","API","TBL","PDS","TC","TPL","TS","MW","CMP"}
 LAYERS = ("enterprise", "business", "system", "application")
 PERSPECTIVES = {"business", "product", "application", "data", "technical"}
 SAMPLES = (
@@ -31,13 +31,17 @@ SAMPLES = (
  ("BSP","BSP-SHIP","business","business",None),
  ("ROLE","ROLE-BUYER","business","business",None),
  ("PD","PD-ORDER","product","business","BU-RETAIL"),
- ("MDG","MDG-ORDER","data","business",None),
+ ("DD","DD-ORDER","data","business",None),
  ("BO","BO-ORDER-L2","business","business",None),
  ("TC","TC-MQ-L2","technical","business",None),
  ("TS","TS-KAFKA","technical","business",None),
  ("BC","BC-SHIPPING","business","system","BSD-ORDER-L1/BSD-ORDER-L2"),
  ("AGG","AGG-PARCEL","business","system","BC-SHIPPING/AGG-PARCEL/AGG-PARCEL"),
+ ("DE","DE-PARCEL","business","system","BC-SHIPPING/AGG-PARCEL/AGG-PARCEL"),
+ ("VO","VO-ETA","business","system","BC-SHIPPING"),
+ ("DMS","DMS-SCHEDULE","business","system","BC-SHIPPING/AGG-PARCEL/AGG-PARCEL"),
  ("AB","AB-SCHEDULE","business","system","BC-SHIPPING/AGG-PARCEL/AB-SCHEDULE/AB-SCHEDULE"),
+ ("EVT","EVT-SCHEDULED","business","system","BC-SHIPPING"),
  ("PM","PM-ORDER","product","system","PD-ORDER"),
  ("FT","FT-ETA","product","system",None),
  ("FR","FR-ETA","product","system",None),
@@ -47,13 +51,12 @@ SAMPLES = (
  ("SC","SC-ETA","application","system",None),
  ("APP","APP-FF","application","system","SYS-FF"),
  ("MS","APP-FF/MS-PARCEL","application","system","SYS-FF/APP-FF"),
- ("DS","DS-ORDER","data","system","MDG-ORDER"),
- ("ENT","ENT-PARCEL","data","system","MDG-ORDER/DS-ORDER"),
- ("TC","TC-MQ-L3","technical","system",None),
+ ("DS","DS-ORDER","data","system","DD-ORDER"),
+ ("ENT","ENT-PARCEL","data","system","DD-ORDER/DS-ORDER"),
  ("AC","AC-ETA","application","application","APP-FF/MS-PARCEL"),
  ("API","APP-FF/MS-PARCEL/API-ETA","application","application","APP-FF/MS-PARCEL"),
  ("TBL","TBL-PARCEL","data","application","ENT-PARCEL"),
- ("TC","TC-MQ-L4","technical","application",None),
+ ("PDS","PDS-PARCEL","data","application","ENT-PARCEL"),
  ("MW","MW-KAFKA","technical","application",None),
  ("CMP","CMP-CONSUMER","technical","application","MW-KAFKA"),
 )
@@ -132,16 +135,31 @@ def _messages(payload):
 
 
 class FourLayerFederationModelTests(unittest.TestCase):
-    def test_schema_registers_only_the_35_new_entity_types(self):
+    def test_schema_registers_the_40_entity_types(self):
         schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
         types = schema["classes"]["types"]
         hierarchies = {item["hierarchy"] for item in types}
         self.assertEqual(EXPECTED_TYPES, hierarchies)
         self.assertFalse(OLD_TYPES & hierarchies)
-        self.assertEqual(35, len(hierarchies))
+        self.assertEqual(40, len(hierarchies))
+        self.assertNotIn("MDG", hierarchies)
         self.assertEqual({"enterprise", "business", "system", "application"},
                          set(schema["classes"]["layers"]))
         self.assertEqual(PERSPECTIVES, {item["perspective"] for item in types})
+        layer_counts = {layer: 0 for layer in LAYERS}
+        for item in types:
+            levels = item.get("levels") or ([{"layer": item["layer"]}] if item.get("layer") else [])
+            for level in levels:
+                layer_counts[level["layer"]] += 1
+        self.assertEqual({"enterprise": 7, "business": 12, "system": 18, "application": 6}, layer_counts)
+        by_hierarchy = {item["hierarchy"]: item for item in types}
+        self.assertEqual([{"level": 1, "layer": "enterprise"}, {"level": 2, "layer": "business"}], by_hierarchy["TC"]["levels"])
+        self.assertEqual("Data Domain", by_hierarchy["DD"]["type"])
+        self.assertEqual("Domain Entity", by_hierarchy["DE"]["type"])
+        self.assertEqual("Value Object", by_hierarchy["VO"]["type"])
+        self.assertEqual("Domain Service", by_hierarchy["DMS"]["type"])
+        self.assertEqual("Domain Event", by_hierarchy["EVT"]["type"])
+        self.assertEqual("Physical Data Structure", by_hierarchy["PDS"]["type"])
 
 
 class FourLayerFixtureTests(unittest.TestCase):
@@ -150,7 +168,7 @@ class FourLayerFixtureTests(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.fixture = FourLayerFixture(self.temp.name)
 
-    def test_all_35_types_land_in_four_layers_and_five_perspectives(self):
+    def test_all_40_types_land_in_four_layers_and_five_perspectives(self):
         by_type = {}
         for typ, eid, pers, layer, parent in SAMPLES:
             by_type.setdefault(typ, []).append((eid, pers, layer, parent))
@@ -271,7 +289,7 @@ class FourLayerAcceptanceA2Tests(unittest.TestCase):
         self.assertIn(("SC", "implements_to", "DC"), many_to_one)
         self.assertIn(("FT", "implements_to", "SC"), many_to_one)
         forbidden = {(x["source"], x["verb"], x["target"]) for x in schema["relations"]["forbidden_edges"]}
-        self.assertIn(("MDG", "implemented_by", "DS"), forbidden)
+        self.assertIn(("DD", "implemented_by", "DS"), forbidden)
 
     def test_shared_br_and_display_ac_do_not_require_an_ab(self):
         schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
@@ -297,16 +315,16 @@ class FourLayerAcceptanceA2Tests(unittest.TestCase):
                and x["rule"] == "relations.cardinality"]
         self.assertTrue(bad, reports["unified"]["checks"])
 
-    def test_behavior_ac_without_ab_and_cross_layer_tc_are_reported(self):
+    def test_behavior_ac_without_ab_and_tc_keeps_two_levels(self):
         schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
         self.assertIn("AB→AC", schema["relations"]["allowed_edges"]["supports_to"])
-        self.assertEqual({"enterprise", "business", "system", "application"},
+        self.assertEqual({"enterprise", "business"},
                          {x["layer"] for x in schema["classes"]["types"]
                           if x["hierarchy"] == "TC" for x in x["levels"]})
-        # TC 在系统层首次定义 L3；把应用层 TC-L4 写成 L1 首次定义会与层级声明冲突。
-        path = self.fixture.paths["TC-MQ-L4"]
-        path.write_text(path.read_text(encoding="utf-8").replace('hierarchy: "TC-L4"', 'hierarchy: "TC-L1"'), encoding="utf-8")
-        results, reports = self._verdicts("application")
+        # TC 仅企业、业务两层；企业层写成 TC-L2 应被结构与图校验拒绝。
+        path = self.fixture.paths["TC-MQ-L1"]
+        path.write_text(path.read_text(encoding="utf-8").replace('hierarchy: "TC-L1"', 'hierarchy: "TC-L2"'), encoding="utf-8")
+        results, reports = self._verdicts("enterprise")
         self.assertTrue(any(x["status"] == "FAIL" and x["domain"] == "structure"
                             for x in reports["unified"]["checks"]), reports["unified"]["checks"])
         for name in ("ontology", "engine"):

@@ -157,7 +157,7 @@ class DomainEntityMetaRelationTests(ValidationCase):
 
         write("ENT-CB", "ChargeBill", "ENT", "- implements_to: DS-1\n")
         write("DS-1", "Data Store", "DS",
-              "- implements_to: MDG-1\n- implemented_by: ENT-CB\n")
+              "- implements_to: DD-1\n- implemented_by: ENT-CB\n")
         data = self.run_cli()
         messages = [f"{c['status']} {c['rule']}: {c['evidence']}" for c in data["checks"]]
         relation_fails = [m for m in messages if m.startswith("FAIL relations.")]
