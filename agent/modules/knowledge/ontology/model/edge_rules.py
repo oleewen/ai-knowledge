@@ -256,3 +256,121 @@ def business_capability_findings(entity: Mapping[str, Any], schema: Mapping[str,
     if dc_support.get("changes_decomposition") is False and supports:
         findings.append(("PASS", "relations.dc_support", "额外支撑不替代分解链"))
     return findings
+
+
+def domain_model_findings(entity: Mapping[str, Any], schema: Mapping[str, Any], related: Mapping[str, Mapping[str, Any]] | None = None) -> list[tuple[str, str, str]]:
+    """Ticket #06: domain ownership checks only when the relevant fact is declared.
+
+    Existing four-layer fixtures may omit domain edges (abbreviated samples).  A
+    missing optional fact is therefore not a FAIL; explicit invalid ownership,
+    empty DMS, multiple owners and non-DMS event producers are.
+    """
+    constraints = schema.get("constraints") if isinstance(schema, Mapping) else None
+    constraints = constraints if isinstance(constraints, Mapping) else {}
+    cfg = constraints.get("domain_model") if isinstance(constraints.get("domain_model"), Mapping) else {}
+    meta = entity.get("meta") if isinstance(entity.get("meta"), Mapping) else entity
+    related = related or {}
+    findings: list[tuple[str, str, str]] = []
+
+    def meta_of(row):
+        nested = row.get("meta") if isinstance(row, Mapping) else None
+        return nested if isinstance(nested, Mapping) else (row if isinstance(row, Mapping) else {})
+
+    def kinds_of(row):
+        m = meta_of(row)
+        return set(entity_kinds(m.get("hierarchy"), m.get("type"),
+                                str(row.get("id") if isinstance(row, Mapping) else "").rsplit("/", 1)[-1].split("-", 1)[0]))
+
+    def edges_of(row):
+        out = []
+        for edge in (row.get("edges") or []) if isinstance(row, Mapping) else []:
+            if isinstance(edge, (list, tuple)) and len(edge) >= 2:
+                out.append((str(edge[0]), str(edge[1])))
+            elif isinstance(edge, Mapping) and edge.get("verb") and edge.get("target"):
+                out.append((str(edge["verb"]), str(edge["target"])))
+        return out
+
+    def targets_by_verb(row):
+        out = {}
+        for verb, target in edges_of(row):
+            out.setdefault(verb, []).append(target)
+        return out
+
+    kinds = kinds_of(entity)
+    meta = meta_of(entity)
+    edges = targets_by_verb(entity)
+    own_id = str(entity.get("id") or meta.get("id") or "")
+    own_leaf = own_id.rsplit("/", 1)[-1]
+
+    def related_rows(*wanted):
+        return [row for row in related.values() if isinstance(row, Mapping) and kinds_of(row) & set(wanted)]
+
+    def same(a, b):
+        return str(a).rsplit("/", 1)[-1] == str(b).rsplit("/", 1)[-1]
+
+    def explicit(rows):
+        return [r for r in rows if edges_of(r) or meta_of(r).get("relations") or meta_of(r).get("events") or meta_of(r).get("conditions")]
+
+    if "BC" in kinds:
+        bsd = [x for x in (edges.get("maps_to", []) + edges.get("implements_to", [])) if str(x).rsplit("/", 1)[-1].startswith("BSD-")]
+        if cfg.get("bc_bsd_many_to_many") and bsd:
+            findings.append(("PASS", "relations.domain", "BC 与 BSD 多对多可核实"))
+        for row in explicit(related_rows("VO", "EVT")):
+            if any(same(x, own_id) for x in edges_of(row)):
+                pass
+    if "AGG" in kinds:
+        dms_rows = related_rows("DMS")
+        linked_dms = [r for r in dms_rows if any(same(x, own_id) for _, x in edges_of(r))]
+        declared = dms_rows or edges.get("implemented_by") or meta.get("relations")
+        # Only enforce AGG->DMS when the AGG explicitly declares a DMS link.
+        if cfg.get("agg_dms_one_to_one") and linked_dms:
+            if len(linked_dms) != 1:
+                findings.append(("FAIL", "relations.domain", "AGG 与 DMS 必须严格一对一"))
+            elif cfg.get("dms_requires_ab") and not any(
+                any(same(y, str(r.get("id") or meta_of(r).get("id") or "")) for _, y in edges_of(ab))
+                for r in linked_dms for ab in related_rows("AB")
+            ):
+                findings.append(("FAIL", "relations.domain", "DMS 至少需要一个 AB"))
+            else:
+                findings.append(("PASS", "relations.domain", "AGG/DMS/AB 一对一可核实"))
+        for row in related_rows("DE"):
+            owners = [x for _, x in edges_of(row) if str(x).rsplit("/", 1)[-1].startswith("AGG-")]
+            if cfg.get("de_parent_agg") and owners and len(owners) != 1:
+                findings.append(("FAIL", "relations.domain", f"DE {row.get('id')} 必须唯一归属 AGG"))
+    if "DMS" in kinds:
+        ab_rows = [r for r in related_rows("AB") if any(same(x, own_id) for _, x in edges_of(r))]
+        # Only a DMS that declares behavior/children/relations is checked for AB coverage;
+        # abbreviated fixtures may omit the domain behavior graph entirely.
+        declared_ab = edges.get("implemented_by") or edges.get("children") or meta.get("relations")
+        if cfg.get("dms_requires_ab") and declared_ab and len(ab_rows) == 0:
+            findings.append(("FAIL", "relations.domain", "DMS 至少需要一个 AB"))
+        elif ab_rows:
+            findings.append(("PASS", "relations.domain", f"DMS 可由 {len(ab_rows)} 个 AB 提供"))
+    if "AB" in kinds:
+        owners = edges.get("implements_to", []) + edges.get("parent", [])
+        dms_owners = [x for x in owners if str(x).rsplit("/", 1)[-1].startswith("DMS-")]
+        if cfg.get("ab_unique_dms") and (owners or meta.get("relations")):
+            if len(dms_owners) != 1 or len(owners) != 1:
+                findings.append(("FAIL", "relations.domain", "AB 必须唯一归属 DMS"))
+            else:
+                findings.append(("PASS", "relations.domain", "AB 唯一归属 DMS"))
+    if "DE" in kinds and cfg.get("de_parent_agg") and edges:
+        owners = [x for x in edges.get("parent", []) + edges.get("implements_to", []) if str(x).rsplit("/", 1)[-1].startswith("AGG-")]
+        if len(owners) != 1:
+            findings.append(("FAIL", "relations.domain", "DE 必须唯一归属 AGG"))
+        else:
+            findings.append(("PASS", "relations.domain", "DE 唯一归属 AGG"))
+    if "VO" in kinds and cfg.get("vo_parent_bc") and edges:
+        owners = edges.get("parent", []) + edges.get("implements_to", []) + edges.get("maps_to", [])
+        if len(owners) > 1 or (owners and not any(str(x).rsplit("/", 1)[-1].startswith("BC-") for x in owners)):
+            findings.append(("FAIL", "relations.domain", "VO 可在 BC 内复用且不得多主"))
+        elif owners:
+            findings.append(("PASS", "relations.domain", "VO 归属 BC"))
+    if "EVT" in kinds:
+        producers = edges.get("produced_by", []) + edges.get("parent", []) + edges.get("implements_to", [])
+        if cfg.get("evt_only_dms") and (producers or meta.get("relations")):
+            if not any(str(x).rsplit("/", 1)[-1].startswith("DMS-") for x in producers):
+                findings.append(("FAIL", "relations.domain", "EVT 仅可由 DMS 声明产生"))
+            else:
+                findings.append(("PASS", "relations.domain", "EVT 来源为 DMS"))
+    return findings

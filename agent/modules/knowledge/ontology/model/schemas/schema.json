@@ -487,6 +487,26 @@
           "UNVERIFIED",
           "PARTIAL"
         ]
+      },
+      "relations": {
+        "type": "array",
+        "required": false
+      },
+      "events": {
+        "type": "array",
+        "required": false
+      },
+      "triggers": {
+        "type": "array",
+        "required": false
+      },
+      "behaviors": {
+        "type": "array",
+        "required": false
+      },
+      "conditions": {
+        "type": "array",
+        "required": false
       }
     },
     "data": {
@@ -601,7 +621,11 @@
         "BR→FR",
         "DE→AGG",
         "VO→BC",
-        "EVT→BC"
+        "EVT→BC",
+        "DMS→AGG",
+        "AB→DMS",
+        "EVT→DMS",
+        "DMS→BC"
       ],
       "children": [
         "同层 parent 对端"
@@ -625,7 +649,11 @@
         "MW→TS",
         "CMP→MW",
         "PDS→ENT",
-        "DC→EC"
+        "DC→EC",
+        "AB→DMS",
+        "DMS→AGG",
+        "EVT→DMS",
+        "VO→BC"
       ],
       "implemented_by": [
         "同层 implements_to 对端"
@@ -647,7 +675,9 @@
         "TC-L2→TC-L1",
         "TS→TPL",
         "BU→BD",
-        "DC→BSD-L2"
+        "DC→BSD-L2",
+        "BC→BSD-L2",
+        "VO→BC"
       ],
       "mapped_by": [
         "同层 maps_to 对端"
@@ -886,6 +916,16 @@
       "source": "DC",
       "target": "EC",
       "changes_decomposition": false
+    },
+    "domain_model": {
+      "agg_dms_one_to_one": true,
+      "dms_requires_ab": true,
+      "ab_unique_dms": true,
+      "evt_only_dms": true,
+      "evt_parent_bc": true,
+      "de_parent_agg": true,
+      "vo_parent_bc": true,
+      "bc_bsd_many_to_many": true
     }
   },
   "cardinality": {
@@ -1017,7 +1057,12 @@
           "recovery",
           "migration",
           "credential_ref",
-          "evidence_status"
+          "evidence_status",
+          "relations",
+          "events",
+          "triggers",
+          "behaviors",
+          "conditions"
         ],
         "relations": [
           "parent",
@@ -1181,8 +1226,11 @@
           "required": [],
           "optional": [
             "implements_to→BSD-L2",
+            "maps_to→BSD-L2",
             "supported_by→APP",
-            "mapped_by→PM"
+            "mapped_by→PM",
+            "implemented_by→VO",
+            "implemented_by→AGG"
           ],
           "forbidden": []
         },
@@ -1190,7 +1238,9 @@
           "required": [],
           "optional": [
             "implements_to→BC",
-            "implemented_by→AB"
+            "implemented_by→AB",
+            "implemented_by→DMS",
+            "children→DE"
           ],
           "forbidden": []
         },
@@ -1198,6 +1248,7 @@
           "required": [],
           "optional": [
             "implements_to→AGG",
+            "implements_to→DMS",
             "supports_to→AC"
           ],
           "forbidden": []
@@ -1382,19 +1433,27 @@
         "VO": {
           "required": [],
           "optional": [
-            "parent→BC"
+            "parent→BC",
+            "implements_to→BC"
           ],
           "forbidden": []
         },
         "DMS": {
           "required": [],
-          "optional": [],
+          "optional": [
+            "parent→AGG",
+            "implements_to→AGG",
+            "implemented_by→AB",
+            "children→EVT"
+          ],
           "forbidden": []
         },
         "EVT": {
           "required": [],
           "optional": [
-            "parent→BC"
+            "parent→BC",
+            "parent→DMS",
+            "implements_to→DMS"
           ],
           "forbidden": []
         },

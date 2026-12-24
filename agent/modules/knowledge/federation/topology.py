@@ -100,6 +100,11 @@ def _profile_meta(profile, layer):
         'migration': profile.migration,
         'credential_ref': profile.credential_ref,
         'evidence_status': profile.evidence_status,
+        'relations': list(profile.relations),
+        'events': list(profile.events),
+        'triggers': list(profile.triggers),
+        'behaviors': list(profile.behaviors),
+        'conditions': list(profile.conditions),
     }
 
 

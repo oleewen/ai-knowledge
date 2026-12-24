@@ -1080,6 +1080,8 @@ def _build_asserted(bundle: GraphBundle, schema: Any, sections: Sequence[Section
         related.update({leaf: entities[ids[0]] for leaf, ids in by_local.items() if len(ids) == 1})
         for status_name, rule, evidence in shared_edge_rules.business_capability_findings({**values, "edges": entity_edges}, schema_data, related):
             messages.append((getattr(ValidationStatus, status_name), f"{rule}: {entity_id}: {evidence}"))
+        for status_name, rule, evidence in shared_edge_rules.domain_model_findings({**values, "edges": entity_edges}, schema_data, related):
+            messages.append((getattr(ValidationStatus, status_name), f"{rule}: {entity_id}: {evidence}"))
 
     # Same-layer bilateral contract, except the explicit cross-layer single-side set.
     for source_id, verb, target, _source in relation_edges:

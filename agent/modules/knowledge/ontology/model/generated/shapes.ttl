@@ -1,6 +1,6 @@
-# source-hash: 355c538af9d2673616529538c792574e9644cd35fd3181d3ee6ab71e79f71a7b
+# source-hash: e3d0cff35cdad9158292d1d1291959ce725175190f967e8227a94dcb903701a2
 # generator-version: 1.0.0
-# build-id: build-b45b9fc3ab3d9243
+# build-id: build-7df09ce133035c0b
 # perspective: all
 @prefix ak: <https://ai-knowledge.local/ontology#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
@@ -26,7 +26,8 @@ ak:ACShape a sh:NodeShape ;
 
 ak:AGGShape a sh:NodeShape ;
     rdfs:label "AGG"@zh ;
-    sh:property <https://ai-knowledge.local/ontology#AGGShape#implemented_by>,
+    sh:property <https://ai-knowledge.local/ontology#AGGShape#children>,
+        <https://ai-knowledge.local/ontology#AGGShape#implemented_by>,
         <https://ai-knowledge.local/ontology#AGGShape#implements_to> ;
     sh:targetClass ak:AGG ;
     ak:perspective ak:BusinessPerspective .
@@ -50,8 +51,10 @@ ak:APPShape a sh:NodeShape ;
 
 ak:BCShape a sh:NodeShape ;
     rdfs:label "BC"@zh ;
-    sh:property <https://ai-knowledge.local/ontology#BCShape#implements_to>,
+    sh:property <https://ai-knowledge.local/ontology#BCShape#implemented_by>,
+        <https://ai-knowledge.local/ontology#BCShape#implements_to>,
         <https://ai-knowledge.local/ontology#BCShape#mapped_by>,
+        <https://ai-knowledge.local/ontology#BCShape#maps_to>,
         <https://ai-knowledge.local/ontology#BCShape#supported_by> ;
     sh:targetClass ak:BC ;
     ak:perspective ak:BusinessPerspective .
@@ -158,6 +161,10 @@ ak:DEShape a sh:NodeShape ;
 
 ak:DMSShape a sh:NodeShape ;
     rdfs:label "DMS"@zh ;
+    sh:property <https://ai-knowledge.local/ontology#DMSShape#children>,
+        <https://ai-knowledge.local/ontology#DMSShape#implemented_by>,
+        <https://ai-knowledge.local/ontology#DMSShape#implements_to>,
+        <https://ai-knowledge.local/ontology#DMSShape#parent> ;
     sh:targetClass ak:DMS ;
     ak:perspective ak:BusinessPerspective .
 
@@ -188,7 +195,8 @@ ak:ENTShape a sh:NodeShape ;
 
 ak:EVTShape a sh:NodeShape ;
     rdfs:label "EVT"@zh ;
-    sh:property <https://ai-knowledge.local/ontology#EVTShape#parent> ;
+    sh:property <https://ai-knowledge.local/ontology#EVTShape#implements_to>,
+        <https://ai-knowledge.local/ontology#EVTShape#parent> ;
     sh:targetClass ak:EVT ;
     ak:perspective ak:BusinessPerspective .
 
@@ -227,9 +235,9 @@ ak:NoCrossLayerWritebackShape a sh:NodeShape ;
     sh:sparql <https://ai-knowledge.local/ontology#NoCrossLayerWritebackShape#constraint> ;
     sh:targetClass ak:Entity .
 
-ak:Ontology ak:buildId "build-b45b9fc3ab3d9243" ;
+ak:Ontology ak:buildId "build-7df09ce133035c0b" ;
     ak:generatorVersion "1.0.0" ;
-    ak:sourceHash "355c538af9d2673616529538c792574e9644cd35fd3181d3ee6ab71e79f71a7b" .
+    ak:sourceHash "e3d0cff35cdad9158292d1d1291959ce725175190f967e8227a94dcb903701a2" .
 
 ak:PDSShape a sh:NodeShape ;
     rdfs:label "PDS"@zh ;
@@ -322,12 +330,14 @@ ak:VCShape a sh:NodeShape ;
 
 ak:VOShape a sh:NodeShape ;
     rdfs:label "VO"@zh ;
-    sh:property <https://ai-knowledge.local/ontology#VOShape#parent> ;
+    sh:property <https://ai-knowledge.local/ontology#VOShape#implements_to>,
+        <https://ai-knowledge.local/ontology#VOShape#parent> ;
     sh:targetClass ak:VO ;
     ak:perspective ak:BusinessPerspective .
 
 <https://ai-knowledge.local/ontology#ABShape#implements_to> a sh:PropertyShape ;
-    sh:class ak:AGG ;
+    sh:class ak:AGG,
+        ak:DMS ;
     sh:path ak:implements_to .
 
 <https://ai-knowledge.local/ontology#ABShape#supports_to> a sh:PropertyShape ;
@@ -359,8 +369,13 @@ ak:VOShape a sh:NodeShape ;
     sh:class ak:AB ;
     sh:path ak:used_by .
 
+<https://ai-knowledge.local/ontology#AGGShape#children> a sh:PropertyShape ;
+    sh:class ak:DE ;
+    sh:path ak:children .
+
 <https://ai-knowledge.local/ontology#AGGShape#implemented_by> a sh:PropertyShape ;
-    sh:class ak:AB ;
+    sh:class ak:AB,
+        ak:DMS ;
     sh:path ak:implemented_by .
 
 <https://ai-knowledge.local/ontology#AGGShape#implements_to> a sh:PropertyShape ;
@@ -404,6 +419,11 @@ ak:VOShape a sh:NodeShape ;
         ak:TS ;
     sh:path ak:uses_to .
 
+<https://ai-knowledge.local/ontology#BCShape#implemented_by> a sh:PropertyShape ;
+    sh:class ak:AGG,
+        ak:VO ;
+    sh:path ak:implemented_by .
+
 <https://ai-knowledge.local/ontology#BCShape#implements_to> a sh:PropertyShape ;
     sh:class ak:BSD-L2 ;
     sh:maxCount 1 ;
@@ -412,6 +432,10 @@ ak:VOShape a sh:NodeShape ;
 <https://ai-knowledge.local/ontology#BCShape#mapped_by> a sh:PropertyShape ;
     sh:class ak:PM ;
     sh:path ak:mapped_by .
+
+<https://ai-knowledge.local/ontology#BCShape#maps_to> a sh:PropertyShape ;
+    sh:class ak:BSD-L2 ;
+    sh:path ak:maps_to .
 
 <https://ai-knowledge.local/ontology#BCShape#supported_by> a sh:PropertyShape ;
     sh:class ak:APP ;
@@ -551,6 +575,22 @@ ak:VOShape a sh:NodeShape ;
     sh:class ak:AGG ;
     sh:path ak:parent .
 
+<https://ai-knowledge.local/ontology#DMSShape#children> a sh:PropertyShape ;
+    sh:class ak:EVT ;
+    sh:path ak:children .
+
+<https://ai-knowledge.local/ontology#DMSShape#implemented_by> a sh:PropertyShape ;
+    sh:class ak:AB ;
+    sh:path ak:implemented_by .
+
+<https://ai-knowledge.local/ontology#DMSShape#implements_to> a sh:PropertyShape ;
+    sh:class ak:AGG ;
+    sh:path ak:implements_to .
+
+<https://ai-knowledge.local/ontology#DMSShape#parent> a sh:PropertyShape ;
+    sh:class ak:AGG ;
+    sh:path ak:parent .
+
 <https://ai-knowledge.local/ontology#DSShape#implemented_by> a sh:PropertyShape ;
     sh:class ak:ENT ;
     sh:path ak:implemented_by .
@@ -600,8 +640,13 @@ ak:VOShape a sh:NodeShape ;
     sh:minCount 1 ;
     sh:path ak:implemented_by .
 
+<https://ai-knowledge.local/ontology#EVTShape#implements_to> a sh:PropertyShape ;
+    sh:class ak:DMS ;
+    sh:path ak:implements_to .
+
 <https://ai-knowledge.local/ontology#EVTShape#parent> a sh:PropertyShape ;
-    sh:class ak:BC ;
+    sh:class ak:BC,
+        ak:DMS ;
     sh:path ak:parent .
 
 <https://ai-knowledge.local/ontology#FRShape#implements_to> a sh:PropertyShape ;
@@ -747,6 +792,10 @@ ak:VOShape a sh:NodeShape ;
 <https://ai-knowledge.local/ontology#VCShape#supported_by> a sh:PropertyShape ;
     sh:class ak:BD ;
     sh:path ak:supported_by .
+
+<https://ai-knowledge.local/ontology#VOShape#implements_to> a sh:PropertyShape ;
+    sh:class ak:BC ;
+    sh:path ak:implements_to .
 
 <https://ai-knowledge.local/ontology#VOShape#parent> a sh:PropertyShape ;
     sh:class ak:BC ;

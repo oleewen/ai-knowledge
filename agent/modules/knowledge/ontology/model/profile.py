@@ -49,6 +49,11 @@ class OntologyProfile:
     migration: Optional[str] = None
     credential_ref: Optional[str] = None
     evidence_status: Optional[str] = None
+    relations: list[Any] = field(default_factory=list)
+    events: list[Any] = field(default_factory=list)
+    triggers: list[Any] = field(default_factory=list)
+    behaviors: list[Any] = field(default_factory=list)
+    conditions: list[Any] = field(default_factory=list)
 
     @property
     def local_id(self) -> str:
@@ -239,6 +244,11 @@ def _validate_v2(
         migration=metadata.get('migration'),
         credential_ref=metadata.get('credential_ref'),
         evidence_status=metadata.get('evidence_status'),
+        relations=list(metadata.get('relations') or []),
+        events=list(metadata.get('events') or []),
+        triggers=list(metadata.get('triggers') or []),
+        behaviors=list(metadata.get('behaviors') or []),
+        conditions=list(metadata.get('conditions') or []),
     )
 
 

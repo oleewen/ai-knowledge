@@ -4,9 +4,9 @@
   "title": "Ontology Profile v2",
   "description": "Generated from agent/modules/knowledge/ontology/model/schemas/schema.json; non-authoritative.",
   "metadata": {
-    "source_hash": "355c538af9d2673616529538c792574e9644cd35fd3181d3ee6ab71e79f71a7b",
+    "source_hash": "e3d0cff35cdad9158292d1d1291959ce725175190f967e8227a94dcb903701a2",
     "generator_version": "1.0.0",
-    "build_id": "build-b45b9fc3ab3d9243"
+    "build_id": "build-7df09ce133035c0b"
   },
   "type": "object",
   "additionalProperties": false,
@@ -201,6 +201,21 @@
             "UNVERIFIED",
             "PARTIAL"
           ]
+        },
+        "relations": {
+          "type": "array"
+        },
+        "events": {
+          "type": "array"
+        },
+        "triggers": {
+          "type": "array"
+        },
+        "behaviors": {
+          "type": "array"
+        },
+        "conditions": {
+          "type": "array"
         }
       }
     }
