@@ -28,5 +28,5 @@ class DataLineage10Tests(unittest.TestCase):
         ext=edge_rules.data_lineage_findings({"meta":{"hierarchy":"ENT","type":"Entity","id":"ENT-E","external_storage":"S3"},"edges":[]},self.schema)
         self.assertTrue(any(x[0]=="UNVERIFIED" and "MW" in x[2] for x in ext))
     def test_business_structure_without_ent_is_unverified(self):
-        out=edge_rules.data_lineage_findings({"meta":{"hierarchy":"ENT","type":"Entity","id":"ENT-X"},"edges":[]},self.schema)
+        out=edge_rules.data_lineage_findings({"meta":{"hierarchy":"ENT","type":"Entity","id":"ENT-X","data_owner":"DD-X"},"edges":[]},self.schema)
         self.assertTrue(any(x[0]=="UNVERIFIED" and "ENT" in x[2] for x in out))

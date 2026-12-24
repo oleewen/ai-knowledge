@@ -563,7 +563,10 @@ def data_lineage_findings(entity: Mapping[str, Any], schema: Mapping[str, Any], 
             findings.append(("PASS", "relations.data", "共享 DS 无 ENT 时不推导归属"))
     if "ENT" in kinds:
         business = [x for x in relations.get("maps_to", []) + relations.get("parent", []) + relations.get("implements_to", []) if any(is_kind(x, p) for p in ("BO", "AGG", "DE", "VO"))]
-        if cfg.get("business_structure_requires_ent") and meta.get("exemption_reason") is None and not business:
+        declared_business = bool(meta.get("data_owner") or meta.get("source_ref") or meta.get("aggregate") or meta.get("de") or meta.get("vo") or relations)
+        explicit_business = any(meta.get(name) for name in ("data_owner", "source_ref", "aggregate", "de", "vo"))
+        business_edges = [x for v, x in [e for e in edges(entity)] if v in ("maps_to", "parent", "implements_to") and any(is_kind(x, p) for p in ("BO", "AGG", "DE", "VO"))]
+        if cfg.get("business_structure_requires_ent") and meta.get("exemption_reason") is None and (explicit_business or business_edges) and not business:
             findings.append(("UNVERIFIED", "relations.data", "业务结构缺少 ENT 映射"))
         elif business and meta.get("exemption_reason") is None:
             findings.append(("PASS", "relations.data", "ENT 可反查业务结构"))
