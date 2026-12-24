@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Derive FUNCTION ownership labels from registered APP/MS entities.
+"""Derive FSD ownership labels from registered APP/MS entities.
 
 The output is intentionally ephemeral. No static business slug list is
 maintained by the validators; labels are computed from the currently
@@ -149,7 +149,7 @@ def derive_labels(doc_root: Path) -> list[str]:
         rendered = ", ".join(
             f"{label}={sorted(owners)}" for label, owners in sorted(conflicts.items())
         )
-        raise ValueError(f"FUNCTION 归属标签存在冲突: {rendered}")
+        raise ValueError(f"FSD 归属标签存在冲突: {rendered}")
     if snapshot.changed():
         raise ValueError("派生标签时知识来源发生变化")
     return sorted(labels)
@@ -161,7 +161,7 @@ def _write_lines(values: Iterable[str]) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="从已登记 APP/MS 实体派生 FUNCTION 归属标签")
+    parser = argparse.ArgumentParser(description="从已登记 APP/MS 实体派生 FSD 归属标签")
     parser.add_argument("--docs-dir", required=True, help="目标文档根目录")
     args = parser.parse_args(argv)
     try:

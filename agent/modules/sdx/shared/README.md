@@ -24,7 +24,7 @@ agent/modules/sdx/shared/
 
 - 输入：阶段产物声明、直接引用、状态与审批记录、基线快照、交接目标。
 - 输出：规范化的产物身份/版本/摘要、追溯图与反向影响、交接就绪与缺口；不替阶段决定业务语义。
-- 规则：知识库 IDEA-ID 用 `{YYMMDD}-{slug}`；领域与 ADR 独立编号；Analysis 与 Feature 同链；PRD 起含 FUNCTION 显式 `mvp_phase: MVP-{N}`（N 正整数）。
+- 规则：知识库 IDEA-ID 用 `{YYMMDD}-{slug}`；领域与 ADR 独立编号；Analysis 与 Feature 同链；PRD 起含 FSD 显式 `mvp_phase: MVP-{N}`（N 正整数）。
 - 审批与基线分离：draft/review/approved/superseded/withdrawn；基线 valid/stale/unverified，变化时重审受影响范围、不自动改写状态；区分必需/条件/可选/等价输入。
 - 各产物只维护直接引用，按需派生追溯图、覆盖矩阵与反向影响。
 
