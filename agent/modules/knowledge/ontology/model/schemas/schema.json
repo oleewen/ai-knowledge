@@ -582,7 +582,6 @@
         "BSD-L2→BSD-L1",
         "BO-L2→BO-L1",
         "TC-L2→TC-L1",
-        "BU→BD",
         "BP→BU",
         "BS→BU",
         "PD→BU",
@@ -600,7 +599,6 @@
         "FR→FT",
         "UC→FR",
         "BR→FR",
-        "UC→FR",
         "DE→AGG",
         "VO→BC",
         "EVT→BC"
@@ -610,7 +608,6 @@
       ],
       "implements_to": [
         "EC→VC",
-        "DC→EC",
         "SC→DC",
         "AC→SC",
         "AB→AGG",
@@ -627,7 +624,8 @@
         "TBL→ENT",
         "MW→TS",
         "CMP→MW",
-        "PDS→ENT"
+        "PDS→ENT",
+        "DC→EC"
       ],
       "implemented_by": [
         "同层 implements_to 对端"
@@ -647,19 +645,22 @@
         "SC→DC",
         "SYS→PD",
         "TC-L2→TC-L1",
-        "TS→TPL"
+        "TS→TPL",
+        "BU→BD",
+        "DC→BSD-L2"
       ],
       "mapped_by": [
         "同层 maps_to 对端"
       ],
       "supports_to": [
         "BD→VC",
-        "EC→VC",
         "TC-L2→TC-L1",
         "APP→BC",
         "API→FT",
         "AB→AC",
-        "AB→SC"
+        "AB→SC",
+        "EC→VC",
+        "DC→EC"
       ],
       "supported_by": [
         "同层 supports_to 对端"
@@ -850,16 +851,46 @@
       "internal_cmp": [
         "CMP"
       ]
+    },
+    "bu_bd_many_to_many": {
+      "verb": "maps_to",
+      "left": "BU",
+      "right": "BD",
+      "reverse": "mapped_by"
+    },
+    "dc_owner": {
+      "verb": "maps_to",
+      "source": "DC",
+      "target": "BSD",
+      "min_level": 2,
+      "unique": true
+    },
+    "dc_decomposition": {
+      "verb": "parent",
+      "source": "DC",
+      "targets": [
+        "EC",
+        "DC"
+      ],
+      "unique": true,
+      "required": true
+    },
+    "dc_parent_scope": {
+      "verb": "parent",
+      "source": "DC",
+      "target": "DC",
+      "scope": "same_or_descendant_domain"
+    },
+    "dc_support": {
+      "verb": "supports_to",
+      "source": "DC",
+      "target": "EC",
+      "changes_decomposition": false
     }
   },
   "cardinality": {
     "one_repo_one": [],
     "one_to_one": [
-      {
-        "source": "BU",
-        "verb": "parent",
-        "target": "BD"
-      },
       {
         "source": "PD",
         "verb": "parent",
@@ -899,6 +930,21 @@
         "source": "TBL",
         "verb": "implements_to",
         "target": "ENT"
+      },
+      {
+        "source": "DC",
+        "verb": "parent",
+        "target": "EC"
+      },
+      {
+        "source": "DC",
+        "verb": "parent",
+        "target": "DC"
+      },
+      {
+        "source": "DC",
+        "verb": "maps_to",
+        "target": "BSD-L2"
       }
     ],
     "many_to_one": [
@@ -994,7 +1040,8 @@
           "required": [],
           "optional": [
             "children→BSD-L1",
-            "supports_to→VC"
+            "supports_to→VC",
+            "mapped_by→BU"
           ],
           "forbidden": []
         },
@@ -1020,7 +1067,8 @@
           "required": [],
           "optional": [
             "implements_to→VC",
-            "mapped_by→DC"
+            "mapped_by→DC",
+            "supported_by→DC"
           ],
           "forbidden": []
         },
@@ -1070,16 +1118,22 @@
         "BU": {
           "required": [],
           "optional": [
-            "parent→BD"
+            "maps_to→BD",
+            "mapped_by→BD"
           ],
           "forbidden": []
         },
         "DC": {
-          "required": [],
+          "required": [
+            "maps_to",
+            "parent"
+          ],
           "optional": [
-            "implements_to→EC",
+            "maps_to→BSD-L2",
             "parent→EC",
-            "parent→DC"
+            "parent→DC",
+            "supports_to→EC",
+            "implements_to→EC"
           ],
           "forbidden": []
         },
