@@ -26,7 +26,7 @@ from modules.knowledge.ontology.engine import schema as engine_schema  # noqa: E
 SCHEMA = AGENT / "modules/knowledge/ontology/model/schemas/schema.json"
 GENERATED = AGENT / "modules/knowledge/ontology/model/generated"
 ARTIFACTS = ("vocabulary.ttl", "shapes.ttl", "profile.schema.json", "capabilities.json")
-EXPECTED_SOURCE_HASH = "ebdb684d60f61af4fdb84609e86b272e62d4e5a8c7df84c225906db1f34553ab"
+EXPECTED_SOURCE_HASH = "abf9f4f3d74c81374cd07c9f1b93d6e11fd6462539b0b2b0cdbe2f4004f18171"
 
 
 def artifact_drift(installed: Path) -> list[str]:

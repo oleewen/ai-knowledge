@@ -113,6 +113,11 @@ def _profile_meta(profile, layer):
         'mode': profile.mode,
         'role': profile.role,
         'bo_actions': list(profile.bo_actions),
+        'relations': list(profile.relations),
+        'events': list(profile.events),
+        'triggers': list(profile.triggers),
+        'behaviors': list(profile.behaviors),
+        'conditions': list(profile.conditions),
     }
 
 
