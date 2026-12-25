@@ -96,10 +96,31 @@ def main():
     return run_suite(suites[matches[0]], root)
 
 
+# Git runtime variables injected by hooks/worktrees. Do not remove project-level
+# settings such as GIT_REPO_URL or GIT_REF.
+_GIT_RUNTIME_ENV = frozenset({
+    "GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR",
+    "GIT_CONFIG_PARAMETERS", "GIT_CONFIG_COUNT", "GIT_CONFIG",
+    "GIT_AUTHOR_NAME", "GIT_AUTHOR_EMAIL", "GIT_AUTHOR_DATE",
+    "GIT_COMMITTER_NAME", "GIT_COMMITTER_EMAIL", "GIT_COMMITTER_DATE",
+    "GIT_EDITOR", "GIT_SEQUENCE_EDITOR", "GIT_PREFIX", "GIT_PAGER",
+    "GIT_EXTERNAL_DIFF", "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+})
+
+
+def _strip_git_runtime_env(env):
+    for key in list(env):
+        if key in _GIT_RUNTIME_ENV or key.startswith(("GIT_CONFIG_KEY_", "GIT_CONFIG_VALUE_")):
+            env.pop(key, None)
+    return env
+
+
 def _python_env(root):
-    env = os.environ.copy()
+    env = _strip_git_runtime_env(os.environ.copy())
     source = str(Path(root) / "agent")
     env["PYTHONPATH"] = os.pathsep.join(filter(None, (source, env.get("PYTHONPATH"))))
+    env["GIT_CONFIG_GLOBAL"] = os.devnull
+    env["GIT_CONFIG_NOSYSTEM"] = "1"
     return env
 
 
