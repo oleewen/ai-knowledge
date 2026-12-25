@@ -1,6 +1,6 @@
-# source-hash: 27d359b820d3b587dad94bf60fd3c27c4ccb1e6e1cbff5eed20a4a9d05f2eb4c
+# source-hash: 2d2e79f9421ada20c792b5a896f45ef63130c0448d438e97fd04e58a81bbf2e6
 # generator-version: 1.0.0
-# build-id: build-7ade38ca8036ac63
+# build-id: build-7bae2d4634d9b798
 # perspective: all
 @prefix ak: <https://ai-knowledge.local/ontology#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
@@ -333,6 +333,7 @@ ak:BSShape a sh:NodeShape ;
         <https://ai-knowledge.local/ontology#BSShape#candidate_owner>,
         <https://ai-knowledge.local/ontology#BSShape#dependency_scope>,
         <https://ai-knowledge.local/ontology#BSShape#design_decision_ref>,
+        <https://ai-knowledge.local/ontology#BSShape#ec_assignments>,
         <https://ai-knowledge.local/ontology#BSShape#effective_standard>,
         <https://ai-knowledge.local/ontology#BSShape#evidence_scope_status>,
         <https://ai-knowledge.local/ontology#BSShape#exception_scope>,
@@ -548,9 +549,9 @@ ak:NoCrossLayerWritebackShape a sh:NodeShape ;
     sh:sparql <https://ai-knowledge.local/ontology#NoCrossLayerWritebackShape#constraint> ;
     sh:targetClass ak:Entity .
 
-ak:Ontology ak:buildId "build-7ade38ca8036ac63" ;
+ak:Ontology ak:buildId "build-7bae2d4634d9b798" ;
     ak:generatorVersion "1.0.0" ;
-    ak:sourceHash "27d359b820d3b587dad94bf60fd3c27c4ccb1e6e1cbff5eed20a4a9d05f2eb4c" .
+    ak:sourceHash "2d2e79f9421ada20c792b5a896f45ef63130c0448d438e97fd04e58a81bbf2e6" .
 
 ak:PDSShape a sh:NodeShape ;
     rdfs:label "PDS"@zh ;
@@ -1693,6 +1694,9 @@ ak:VSShape a sh:NodeShape ;
 
 <https://ai-knowledge.local/ontology#BSShape#design_decision_ref> a sh:PropertyShape ;
     sh:path ak:design_decision_ref .
+
+<https://ai-knowledge.local/ontology#BSShape#ec_assignments> a sh:PropertyShape ;
+    sh:path ak:ec_assignments .
 
 <https://ai-knowledge.local/ontology#BSShape#effective_standard> a sh:PropertyShape ;
     sh:path ak:effective_standard .

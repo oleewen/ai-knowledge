@@ -132,6 +132,7 @@ class OntologyProfile:
     library_binding: Optional[str] = None
     segment_status: Optional[str] = None
     readiness_evidence: list[Any] = field(default_factory=list)
+    ec_assignments: Optional[str] = None
     primary_capability: Optional[str] = None
     applies_to_bu: list[Any] = field(default_factory=list)
     handoff_boundary: Optional[str] = None
@@ -370,6 +371,9 @@ def _validate_v2(
     timestamp = _require_string(metadata, 'timestamp')
     _validate_timestamp(timestamp)
     tags = _validate_tags(metadata['tags']) if 'tags' in metadata else []
+    if hierarchy == 'BS' and model != 'v1' and 'responsibility_org' in metadata:
+        if not isinstance(metadata['responsibility_org'], str):
+            raise ValueError(f'{id} BS 主责组织必须唯一')
     if hierarchy == 'VS' and model != 'v1':
         owners = [metadata[key] for key in ('end_to_end_owner', 'responsibility_org', 'responsible_org')
                   if key in metadata]
@@ -525,6 +529,7 @@ def _validate_v2(
         library_binding=metadata.get('library_binding'),
         segment_status=metadata.get('segment_status'),
         readiness_evidence=list(metadata.get('readiness_evidence') or []),
+        ec_assignments=metadata.get('ec_assignments'),
         primary_capability=metadata.get('primary_capability'),
         applies_to_bu=list(metadata.get('applies_to_bu') or []),
         handoff_boundary=metadata.get('handoff_boundary'),
@@ -705,7 +710,12 @@ def render_ontology_profile(profile: OntologyProfile) -> str:
         ('credential_ref', profile.credential_ref),
         ('evidence_status', profile.evidence_status),
     )
-    if profile.hierarchy in ('VC', 'VS'):
+    if profile.hierarchy == 'BS':
+        values += tuple((key, getattr(profile, key)) for key in (
+            'service_scope', 'effective_standard', 'ec_assignments', 'library_binding',
+            'library_id', 'segment_status', 'planning_status', 'applies_to_bu',
+            'primary_capability', 'handoff_boundary', 'readiness_evidence'))
+    if profile.hierarchy in ('VC', 'VS', 'BS'):
         values += (('responsibility_org', profile.responsibility_org),
                    ('responsible_org', profile.responsible_org))
     if profile.hierarchy == 'VS':

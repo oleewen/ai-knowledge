@@ -818,6 +818,10 @@
         "required": false,
         "items": "string"
       },
+      "ec_assignments": {
+        "type": "string",
+        "required": false
+      },
       "primary_capability": {
         "type": "string",
         "required": false
@@ -2832,8 +2836,8 @@
       "allow_other_segments_not_ready": true,
       "required_bs_fields": [
         "responsibility_org",
-        "primary_capability",
-        "applies_to_bu",
+        "service_scope",
+        "ec_assignments",
         "effective_standard"
       ],
       "shared_l1_allowed": [
@@ -3556,6 +3560,7 @@
           "library_binding",
           "segment_status",
           "readiness_evidence",
+          "ec_assignments",
           "primary_capability",
           "applies_to_bu",
           "handoff_boundary",
@@ -4279,6 +4284,7 @@
             "library_binding",
             "segment_status",
             "readiness_evidence",
+            "ec_assignments",
             "primary_capability",
             "applies_to_bu",
             "handoff_boundary",

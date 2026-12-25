@@ -12,8 +12,9 @@ exports:
   api: api.py
   trust: trust.py
   formatting: formatting.py
+  solution_bootstrap: solution_bootstrap.py
   business_solution: business_solution.py
   value_responsibility: value_responsibility.py
 distribution:
-  include: [manifest.yaml, __init__.py, api.py, sparql.py, sparql_parse.py, trust.py, formatting.py, business_solution.py, value_responsibility.py]
+  include: [manifest.yaml, __init__.py, api.py, sparql.py, sparql_parse.py, trust.py, formatting.py, solution_bootstrap.py, business_solution.py, value_responsibility.py]
   dev: [tests]

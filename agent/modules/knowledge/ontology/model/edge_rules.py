@@ -275,12 +275,10 @@ def business_capability_findings(entity: Mapping[str, Any], schema: Mapping[str,
         return out
     findings: list[tuple[str, str, str]] = []
     segment = constraints.get("segment_onboarding") if isinstance(constraints.get("segment_onboarding"), Mapping) else {}
+    lib = str(meta.get("library_binding") or meta.get("library_id") or "").strip()
     if "BS" in kinds and segment:
-        lib = str(meta.get("library_binding") or meta.get("library_id") or "").strip()
         if segment.get("one_library_per_bs") and meta.get("segment_status") in ("active", "ready") and not lib:
             findings.append(("UNVERIFIED", "relations.segment_onboarding", "BS 建库绑定待核实"))
-        elif lib:
-            findings.append(("PASS", "relations.segment_onboarding", "BS 唯一建库绑定可核实"))
         libraries = [x for x in targets_by_verb.get("maps_to", []) if str(x).rsplit("/", 1)[-1].startswith("LIB-")]
         if segment.get("one_bs_per_library") and len(set(libraries)) > 1:
             findings.append(("FAIL", "relations.segment_onboarding", "一个业务库只能引用一个 BS"))
@@ -308,11 +306,21 @@ def business_capability_findings(entity: Mapping[str, Any], schema: Mapping[str,
         if enterprise.get("bs_reject_parent_bd_and_bsd_l1") and any(str(x).rsplit("/", 1)[-1].startswith("BD-") for x in parent_targets) and any(str(x).rsplit("/", 1)[-1].startswith("BSD-") for x in parent_targets):
             findings.append(("FAIL", "relations.business_architecture", "BS 不得同时归属 BD 和一级子域"))
         if segment and (str(meta.get("segment_status") or "") in ("active", "ready") or meta.get("library_binding") or meta.get("library_id")):
+            if related and meta.get("model_version") != "v1":
+                from modules.knowledge.ontology.model.solution import prerequisites
+                records = {eid: row.get("meta", row) for eid, row in related.items()}
+                try:
+                    problems = prerequisites(meta, records)
+                except ValueError as exc:
+                    problems = [str(exc)]
+                findings.extend(("FAIL", "relations.segment_onboarding", problem) for problem in problems)
             missing_required = [k for k in segment.get("required_bs_fields", []) if not str(meta.get(k) or "").strip()]
             if missing_required:
                 findings.append(("FAIL", "relations.segment_onboarding", f"BS 缺少建库前置字段: {', '.join(missing_required)}"))
         if str(meta.get("planning_status") or "") in ("planned", "unassigned") and enterprise.get("bs_optional_bu"):
             findings.append(("PASS", "relations.business_architecture", "BS 允许尚未建库规划"))
+        if segment and lib and not any(status == "FAIL" for status, _, _ in findings):
+            findings.append(("PASS", "relations.segment_onboarding", "BS 唯一建库绑定可核实"))
     if "BU" in kinds and enterprise.get("bu_bd_many_to_many", True):
         mapped = targets_by_verb.get("maps_to", [])
         if mapped:
