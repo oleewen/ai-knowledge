@@ -8,7 +8,8 @@ from datetime import date
 from pathlib import Path
 
 from modules.knowledge.federation.links import config_values
-from modules.knowledge.instance.document.markdown import entity_relpath, iter_bundle_markdown_files
+from modules.knowledge.instance.document.markdown import entity_relpath
+from modules.knowledge.federation._markdown import iter_v2_entities
 from modules.knowledge.ontology.model import frontmatter
 from modules.knowledge.ontology.model.profile import parse_ontology_profile, render_ontology_profile
 from modules.knowledge.ontology.query.business_solution import candidate_to_fact
@@ -19,13 +20,7 @@ def _hosts(docs):
     for layer, root in docs.items():
         if config_values(root.parent / ".docsconfig").get("KNOWLEDGE_TYPE") != layer:
             raise ValueError(f"库层级不符 {root}")
-        for path in iter_bundle_markdown_files(root / "knowledge"):
-            match = frontmatter.FRONTMATTER_RE.match(path.read_text(encoding="utf-8"))
-            if not match:
-                continue
-            meta = frontmatter.parse(match[1]).get("ontology")
-            if not isinstance(meta, dict) or meta.get("model_version") != "v2":
-                continue
+        for path, meta, _ in iter_v2_entities(root):
             key = parse_ontology_profile({"ontology": meta}).id
             if key in hosts:
                 raise ValueError(f"重复主定义 {key}")
@@ -33,8 +28,7 @@ def _hosts(docs):
     return hosts
 
 
-def _candidate(hosts, source):
-    raw = source.read_bytes()
+def _candidate(hosts, source, raw):
     item = json.loads(raw)
     bs, bp = item["bs"], item["process"]
     if bp in hosts:
@@ -71,7 +65,11 @@ def inspect_solution(docs, solution, sources):
     hosts = _hosts(docs)
     result = {}
     for source in sources:
-        item, row = _candidate(hosts, source)
+        try:
+            raw = source.read_bytes()
+        except FileNotFoundError:
+            continue
+        item, row = _candidate(hosts, source, raw)
         if item["solution"] != solution:
             continue
         group = result.setdefault(item["bs"], {})
@@ -105,7 +103,7 @@ def archive(docs, source, *, authorized, gate, revision):
     if authorized is not True or gate != "PASS":
         return "BLOCKED"
     hosts = _hosts(docs)
-    item, row = _candidate(hosts, source)
+    item, row = _candidate(hosts, source, source.read_bytes())
     if row["status"] != "confirmed":
         return "BLOCKED"
     if revision != row["revision"]:
@@ -149,7 +147,7 @@ def archive(docs, source, *, authorized, gate, revision):
     with tempfile.TemporaryDirectory(dir=path.parent) as stage:
         temp = Path(stage) / "draft"
         temp.write_bytes(updated.encode())
-        if _candidate(hosts, source)[1]["revision"] != revision:
+        if _candidate(hosts, source, source.read_bytes())[1]["revision"] != revision:
             return "RECHECK"
         if original is None:
             try:

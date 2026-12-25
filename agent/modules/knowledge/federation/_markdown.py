@@ -1,7 +1,17 @@
-"""Code-span stripping used by federation relation parsing."""
+"""联邦 Markdown 正式实体读取与正文解析。"""
 from __future__ import annotations
 
 import re
+
+from modules.knowledge.instance.document.markdown import iter_bundle_markdown_files, parse_frontmatter
+
+
+def iter_v2_entities(root):
+    for path in iter_bundle_markdown_files(root / "knowledge"):
+        metadata, body = parse_frontmatter(path.read_text(encoding="utf-8"))
+        meta = metadata.get("ontology")
+        if isinstance(meta, dict) and meta.get("model_version") == "v2":
+            yield path, meta, body
 
 
 def strip_code_spans(paragraph: str) -> str:

@@ -3,8 +3,7 @@ import json
 from pathlib import Path
 
 from modules.knowledge.federation.links import config_values, load_parent
-from modules.knowledge.instance.document.markdown import iter_bundle_markdown_files
-from modules.knowledge.ontology.model import frontmatter
+from modules.knowledge.federation._markdown import iter_v2_entities
 from modules.knowledge.ontology.model.profile import SCHEMA_PATH, parse_ontology_profile
 from modules.knowledge.ontology.query.business_solution import identity_inheritance, validate_identity_values
 
@@ -27,16 +26,8 @@ def _chain(root):
 
 
 def _declarations(root, contract):
-    for path in iter_bundle_markdown_files(root / "knowledge"):
-        match = frontmatter.FRONTMATTER_RE.match(path.read_text(encoding="utf-8"))
-        if not match:
-            continue
-        meta = frontmatter.parse(match[1]).get("ontology", {})
-        if not isinstance(meta, dict):
-            continue
+    for path, meta, _ in iter_v2_entities(root):
         if meta.get("id") != contract and meta.get("identity_contract") != contract:
-            continue
-        if meta.get("model_version") != "v2":
             continue
         parse_ontology_profile({"ontology": meta})
         if meta.get("id") == contract or "dimensions" in meta or "combination_constraints" in meta:

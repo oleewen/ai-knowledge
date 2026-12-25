@@ -3,8 +3,7 @@ from modules.knowledge.ontology.model.roles_rules import calendar_day, review_pe
 
 from modules.knowledge.ontology.query.business_solution import rule_applies
 from modules.knowledge.federation.links import config_values
-from modules.knowledge.instance.document.markdown import iter_bundle_markdown_files
-from modules.knowledge.ontology.model import frontmatter
+from modules.knowledge.federation._markdown import iter_v2_entities
 from modules.knowledge.ontology.model.profile import parse_ontology_profile
 
 
@@ -13,13 +12,7 @@ def _records(roots, types):
     for root in roots:
         if config_values(root.parent / ".docsconfig").get("KNOWLEDGE_TYPE") != "business":
             raise ValueError(f"需要业务库 {root}")
-        for path in iter_bundle_markdown_files(root / "knowledge"):
-            match = frontmatter.FRONTMATTER_RE.match(path.read_text(encoding="utf-8"))
-            if not match:
-                continue
-            meta = frontmatter.parse(match[1]).get("ontology")
-            if not isinstance(meta, dict) or meta.get("model_version") != "v2":
-                continue
+        for path, meta, _ in iter_v2_entities(root):
             if meta.get("hierarchy") not in types:
                 continue
             profile = parse_ontology_profile({"ontology": meta})

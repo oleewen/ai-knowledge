@@ -38,6 +38,35 @@ ontology:
         self.assertTrue(result.stdout, result.stderr)
         return json.loads(result.stdout)
 
+    def test_metadata_reference(self):
+        self.legacy("business", "ROLE-A", "Role")
+        path = self.legacy("business", "ACT-PRINT", "Activity")
+        path.write_text(path.read_text().replace('  version:', '  responsible_role: ROLE-A\n  version:'))
+        flow = self.legacy("business", "BP-DESK", "Business Process")
+        fields = """  role_refs: [ROLE-A]
+  steps: '[{"role":"ROLE-A"}]'
+"""
+        flow.write_text(flow.read_text().replace("  version:", fields + "  version:"))
+        note = self.legacy("business", "ACT-NOTE", "Activity")
+        note.write_text(note.read_text().replace("  version:", "  description: ROLE-A\n  version:"))
+        report = self.preview(0)
+        self.assertEqual(["ACT-PRINT", "BP-DESK"], report["mappings"][0]["references"])
+        refs = report["affected_references"][0]["references"]
+        self.assertEqual({"responsible_role", "steps", "role_refs"}, {r["relation"] for r in refs})
+        ref = next(r for r in refs if r["consumer"] == "ACT-PRINT")
+        self.assertEqual(("ACT-PRINT", str(path), "responsible_role"),
+                         (ref["consumer"], ref["path"], ref["relation"]))
+
+    def test_stage_conflict(self):
+        self.legacy("business", "BR-01", "Stage", "定义：业务政策")
+        self.legacy("business", "BR-02", "Step", "定义：系统规则")
+        self.legacy("business", "BS-03", "Task", "定义：业务场景")
+        report = self.preview()
+        conflicts = {"BR-01", "BR-02", "BS-03"}
+        self.assertEqual(conflicts, {row["id"] for row in report["blockers"]})
+        self.assertTrue(conflicts.isdisjoint(report["unchanged"]))
+        self.assertEqual([], report["mappings"])
+
     def test_meanings(self):
         self.legacy("business", "BS-SVC", "Business Service")
         self.legacy("business", "BS-RET", "Business Scenario")

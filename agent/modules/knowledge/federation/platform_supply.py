@@ -3,8 +3,7 @@ import json
 
 from modules.knowledge.ontology.query.business_solution import product_supply_view
 from modules.knowledge.federation.links import config_values
-from modules.knowledge.instance.document.markdown import iter_bundle_markdown_files
-from modules.knowledge.ontology.model import frontmatter
+from modules.knowledge.federation._markdown import iter_v2_entities
 from modules.knowledge.ontology.model.platform_supply import SERVICE_FIELDS
 from modules.knowledge.ontology.model.profile import parse_ontology_profile
 
@@ -13,13 +12,7 @@ def _records(roots):
     records = {}
     for root in roots:
         layer = config_values(root.parent / ".docsconfig").get("KNOWLEDGE_TYPE")
-        for path in iter_bundle_markdown_files(root / "knowledge"):
-            match = frontmatter.FRONTMATTER_RE.match(path.read_text(encoding="utf-8"))
-            if not match:
-                continue
-            row = frontmatter.parse(match[1]).get("ontology")
-            if not isinstance(row, dict) or row.get("model_version") != "v2":
-                continue
+        for path, row, _ in iter_v2_entities(root):
             if row.get("hierarchy") not in {"BS", "PD", "DC", "TC", "MW", "CMP"}:
                 continue
             profile = parse_ontology_profile({"ontology": row})

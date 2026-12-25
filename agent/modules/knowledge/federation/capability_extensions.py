@@ -3,10 +3,8 @@ import json
 from pathlib import Path
 
 from modules.knowledge.federation import links, relations
-from modules.knowledge.federation._markdown import prose_only
+from modules.knowledge.federation._markdown import iter_v2_entities, prose_only
 from modules.knowledge.federation.identity_contract import query_identity
-from modules.knowledge.instance.document.markdown import iter_bundle_markdown_files
-from modules.knowledge.ontology.model import frontmatter
 from modules.knowledge.ontology.model.profile import parse_ontology_profile
 from modules.knowledge.ontology.query.business_solution import extension_resolve
 
@@ -16,14 +14,7 @@ def _catalog(roots):
     for root in dict.fromkeys(roots):
         if not (root / "knowledge").is_dir():
             raise ValueError(f"来源库不可读 {root}")
-        for path in iter_bundle_markdown_files(root / "knowledge"):
-            text = path.read_text(encoding="utf-8")
-            match = frontmatter.FRONTMATTER_RE.match(text)
-            if not match:
-                continue
-            meta = frontmatter.parse(match[1]).get("ontology", {})
-            if not isinstance(meta, dict) or meta.get("model_version") != "v2":
-                continue
+        for path, meta, body in iter_v2_entities(root):
             if not _text(meta.get("id")):
                 raise ValueError(f"缺少实体身份 {path}")
             eid = meta["id"]
@@ -31,7 +22,7 @@ def _catalog(roots):
                 parse_ontology_profile({"ontology": meta})
             if eid in records:
                 raise ValueError(f"{eid} 重复主定义 {records[eid][0]} 和 {path}")
-            records[eid] = path, meta, text[match.end():]
+            records[eid] = path, meta, body
     return records
 
 

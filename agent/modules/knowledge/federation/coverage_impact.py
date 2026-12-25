@@ -27,23 +27,7 @@ def assess(root, scenario, mode, *, baseline, day, scope, consumers=()):
                   knowledge_completeness=view["knowledge"], responsibility_coverage=view["responsibility"],
                   digital_coverage=view["digital"], system=view["system"], conformity="待核实")
     topic = json.loads(_records([root], {"SCN"})[scenario].get("quality_requirements", "{}"))
-    summary = dict(accepted=[], gaps=[], unknown=[])
-    targets = {}
-    for key, row in topic.get("targets", {}).items():
-        proof = {k for k in ("fulfilled", "gap", "exempt")
-                 if isinstance(row.get(k), str) and row[k].strip()}
-        if proof == {"exempt"}:
-            targets[key] = "无需承接"
-        elif not proof or "exempt" in proof:
-            targets[key] = "待核实"
-            summary["unknown"].append(key)
-        else:
-            if "fulfilled" in proof:
-                summary["accepted"].append(key)
-            if "gap" in proof:
-                summary["gaps"].append(key)
-            targets[key] = "部分承接" if len(proof) == 2 else "已承接" if "fulfilled" in proof else "未承接"
-    result.update(targets=targets, summary=summary)
+    result.update(targets=view["targets"], summary=view["summary"])
     result.update(coverage)
     requirements, unknown = {}, result["unknown_boundaries"]
     for req in topic.get("nfr", []):

@@ -9,7 +9,7 @@ from ._context import resolve
 from ._markdown import prose_only
 from .relations import parse
 from modules.knowledge.instance.document import markdown
-from modules.knowledge.ontology.model.profile import parse_ontology_profile
+from modules.knowledge.ontology.model.profile import SCHEMA_PATH, parse_ontology_profile
 from modules.knowledge.ontology.query.business_solution import migration_preview
 
 
@@ -57,6 +57,13 @@ LEGACY_TYPES = {
 }
 
 
+POLICIES = {"业务政策", "政策", "Policy", "policy", "Policy Rule", "业务规则"}
+SYSTEM_RULES = {"系统规则", "System Rule"}
+ENTITY_DEFINITIONS = POLICIES | SYSTEM_RULES | set(BS_TYPES) | set(BS_TYPES.values()) | {
+    "Business Rule", "business rule", "独立流程", "局部控制"
+} | set().union(*LEGACY_TYPES.values())
+
+
 def propose(item, edges, known):
     key = item["id"]
     kind, _, suffix = key.partition("-")
@@ -73,17 +80,17 @@ def propose(item, edges, known):
         return None, [{"id": key, "reason": "来源模型版本缺失或未知"}]
     definitions = set(re.findall(r"^定义[：:] *(.+?) *$", prose_only(item["body"]), re.M))
     if item["meaning"] in {"Stage", "阶段编号", "Step", "Task"}:
+        if definitions & ENTITY_DEFINITIONS:
+            return None, [{"id": key, "reason": "阶段编号与正文实体定义冲突"}]
         return None, []
     if kind in LEGACY_TYPES and item["meaning"] not in LEGACY_TYPES[kind]:
         return None, [{"id": key, "reason": f"{kind} 旧类型语义待核实"}]
-    policy = kind == "BR" and bool((definitions | {item["meaning"]}) & {
-        "业务政策", "政策", "Policy", "policy", "Policy Rule", "业务规则"
-    })
+    policy = kind == "BR" and bool((definitions | {item["meaning"]}) & POLICIES)
     if kind == "BR" and not policy and item["meaning"] not in {
         "Business Rule", "System Rule", "系统规则", "business rule", "policy"
     }:
         return None, [{"id": key, "reason": "BR 缺少政策或系统规则依据"}]
-    if policy and ({"系统规则", "System Rule"} & (definitions | {item["meaning"]})):
+    if policy and (SYSTEM_RULES & (definitions | {item["meaning"]})):
         return None, [{"id": key, "reason": "系统规则和业务政策需拆分"}]
     if kind == "BS":
         meanings = {BS_TYPES.get(value, value) for value in definitions | {item["meaning"]}
@@ -125,6 +132,48 @@ def propose(item, edges, known):
     return row, blockers
 
 
+# 机器契约中除 *_ref(s) 外，直接持有身份或内嵌引用的字段。
+REFERENCE_FIELDS = set("""
+    responsible_role role owner_role process_role actor execution_actor main_bp main_definition_bs
+    steps step_definitions object_transition_refs composition stages value_stages relations dc bo_actions object_actions
+    events triggers behaviors transitions target candidate_pd selected_pd actual_products
+    physical_tables physical_structures primary_sc supporting_sc primary_ms primary_ac orchestrated_ab
+    consumers participants supported_ecs supporting_ecs shared_ec implementation_systems consumer_systems
+    ec_assignments primary_capability applies_to_bu ab_bc bc requires_ab cross_bc_target shared_ft shared_fr
+    shared_bo trigger_events business_domain parent_domain principal_dc independent_rule affected_objects
+    identity_contract dimension_mapping dimensions handoff_context extension_points extension_bindings extension_host default_behavior technical_capabilities
+    business_rule system_rule business_event message_entry authoritative_source projection_target db_system
+    candidate_of impact_target impact_consumers process_reference activity_id activity_rule event_consumers
+    event_producer business_rules objects supports_product provides_service quality_requirements solution_facts
+    consumer_refs_external table_refs_full service_catalog_entries permission_matrix entity_mapping system_mapping
+""".split())
+
+
+def _identities(value):
+    if isinstance(value, str):
+        if value.lstrip().startswith(("[", "{")):
+            try:
+                value = json.loads(value)
+            except ValueError:
+                return
+        else:
+            yield value.partition("#")[0]
+    if isinstance(value, list):
+        for child in value:
+            yield from _identities(child)
+    elif isinstance(value, dict):
+        for key, child in value.items():
+            yield key
+            yield from _identities(child)
+
+
+def _metadata_edges(metadata, fields, origins):
+    profile = metadata.get("ontology", metadata)
+    for field in sorted(fields.intersection(profile)):
+        for target in sorted(set(_identities(profile[field])).intersection(origins)):
+            yield field, target, "frontmatter"
+
+
 def preview(roots):
     report = migration_preview([])
     items = list(records(roots, report["blockers"]))
@@ -132,10 +181,15 @@ def preview(roots):
     for item in items:
         origins[item["id"]].append(item["path"])
     known = {key for key, paths in origins.items() if len(paths) == 1}
+    properties = json.loads(SCHEMA_PATH.read_text())["properties"]
+    fields = {name for name in properties["meta"]
+              if name.endswith(("_ref", "_refs")) or name in REFERENCE_FIELDS}
+    fields.update(properties["relations"])
     inbound = defaultdict(list)
     for item in items:
         item["edges"], _ = parse(item["body"], prose_only)
-        for verb, target, section in item["edges"]:
+        metadata_edges = _metadata_edges(item["metadata"], fields, origins)
+        for verb, target, section in (*item["edges"], *metadata_edges):
             inbound[target].append(dict(consumer=item["id"], path=item["path"],
                                         relation=verb, section=section))
     targets = defaultdict(list)
