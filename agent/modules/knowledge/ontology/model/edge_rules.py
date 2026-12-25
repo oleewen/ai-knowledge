@@ -685,6 +685,7 @@ def product_coverage_findings(entity: Mapping[str, Any], schema: Mapping[str, An
                         findings.append(("FAIL","relations.product",f"步骤 {index} 产品候选范围外"))
                     elif sel:
                         findings.append(("PASS","relations.product",f"步骤 {index} 实际产品在候选内"))
+    version = meta.get("model_version") or getattr(entity.get("profile"), "model_version", None)
     if "PD" in kinds:
         owners = relations.get("parent", [])
         if owners and len(owners) != 1:
@@ -694,7 +695,7 @@ def product_coverage_findings(entity: Mapping[str, Any], schema: Mapping[str, An
         elif owners:
             findings.append(("FAIL", "relations.product", "PD 必须唯一归属 BS"))
         systems = relations.get("uses_to", [])
-        if cfg.get("pd_sys_one_to_one") and len(systems) > 1:
+        if (version == "v1" or cfg.get("pd_sys_one_to_one")) and len(systems) > 1:
             findings.append(("FAIL", "relations.product", "同一 PD 至多对应一个 SYS"))
         elif systems and all(is_kind(x, "SYS") for x in systems):
             if meta.get("paired_sys") and str(meta.get("paired_sys")).rsplit("/",1)[-1] not in {str(x).rsplit("/",1)[-1] for x in systems}:
@@ -707,13 +708,21 @@ def product_coverage_findings(entity: Mapping[str, Any], schema: Mapping[str, An
             for target in relations.get("uses_to", []):
                 if is_kind(target, "SC"):
                     findings.append(("FAIL", "relations.product", "业务层 PD 不得直接依赖 SC"))
+    if "PM" in kinds and version == "v2":
+        parents = relations.get("parent", [])
+        if parents and (len(parents) != 1 or not is_kind(parents[0], "PD")):
+            findings.append(("FAIL", "relations.product", "PM 必须直接归属唯一 PD"))
+        elif not parents:
+            findings.append(("UNVERIFIED", "relations.product", "PM 缺少直接归属 PD"))
     if "SYS" in kinds:
         mapped = relations.get("mapped_by", []) + relations.get("maps_to", [])
-        pd = [x for x in mapped if is_kind(x, "PD")]
+        pd = {x for x in mapped + relations.get("implements_to", []) if is_kind(x, "PD")}
         if len(pd) > 1:
             findings.append(("FAIL", "relations.product", "SYS 只能有一个主产品 PD"))
         elif len(pd) == 1:
             findings.append(("PASS", "relations.product", "SYS 唯一主产品可核实"))
+        elif version == "v2":
+            findings.append(("UNVERIFIED", "relations.product", "SYS 缺少唯一主产品 PD"))
     return findings
 
 

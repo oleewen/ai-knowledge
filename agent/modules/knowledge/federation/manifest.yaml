@@ -20,6 +20,7 @@ exports:
   links: links.py
   context: _context.py
   business_objects: business_objects.py
+  system_delivery: system_delivery.py
   platform_supply: platform_supply.py
   data_ownership: data_ownership.py
   topology: topology.py
@@ -47,6 +48,8 @@ distribution:
     - links.py
     - _context.py
     - business_objects.py
+    - system_delivery.py
+    - contracts/system-delivery.md
     - platform_supply.py
     - contracts/platform-supply.md
     - data_ownership.py

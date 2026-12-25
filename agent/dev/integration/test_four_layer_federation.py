@@ -361,7 +361,9 @@ class FourLayerAcceptanceA2Tests(unittest.TestCase):
         many_to_one = {(x["source"], x["verb"], x["target"]) for x in schema["cardinality"]["many_to_one"]}
         self.assertIn(("AC", "implements_to", "SC"), one_to_one)
         self.assertIn(("DC", "implements_to", "SC"), many_to_one)
-        self.assertIn(("SC", "implements_to", "DC"), many_to_one)
+        for source, target in (("SC", "DC"), ("SC", "TC"), ("UC", "ACT")):
+            self.assertIn(f"{source}→{target}", allowed)
+            self.assertNotIn((source, "implements_to", target), many_to_one)
         self.assertIn(("FT", "implements_to", "SC"), many_to_one)
         forbidden = {(x["source"], x["verb"], x["target"]) for x in schema["relations"]["forbidden_edges"]}
         self.assertIn(("DD", "implemented_by", "DS"), forbidden)
