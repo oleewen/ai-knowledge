@@ -15,6 +15,7 @@ exports:
   operations: operations/__init__.py
   manifest: manifest/__init__.py
   capability_extensions: capability_extensions.py
+  business_events: business_events.py
   identity_handoff: identity_handoff.py
   identity_contract: identity_contract.py
   links: links.py
@@ -42,6 +43,8 @@ distribution:
     - capability_extensions.py
     - contracts/capability-extensions.md
     - contracts/process-activity.md
+    - business_events.py
+    - contracts/business-events.md
     - identity_handoff.py
     - identity_contract.py
     - links.py

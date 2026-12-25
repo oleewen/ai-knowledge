@@ -294,6 +294,18 @@ def _require_string(metadata: Mapping[str, Any], key: str) -> str:
     return value
 
 
+def _handoff_conditions(metadata):
+    def unique_fields(pairs):
+        fields = {}
+        for key, value in pairs:
+            if key in fields:
+                raise ValueError(f"交接契约重复字段 {key}")
+            fields[key] = value
+        return fields
+
+    return json.loads(_require_string(metadata, 'handoff_conditions'), object_pairs_hook=unique_fields)
+
+
 def _validate_attribute_groups(metadata):
     groups = json.loads(_require_string(metadata, 'attribute_group'))
     if not isinstance(groups, dict) or not groups:
@@ -440,6 +452,40 @@ def _validate_v2(
             ecs = stage.get('required_ec', [])
             if not isinstance(ecs, list) or not all(isinstance(ec, str) and ec.startswith('EC-') for ec in ecs):
                 raise ValueError(f'{id} {local} required_ec 必须为 EC 标识数组')
+    if model == 'v2' and hierarchy == 'BE' and 'handoff_conditions' in metadata:
+        fact = _handoff_conditions(metadata)
+        if not isinstance(fact, dict) or fact.get('aggregation') != 'all':
+            raise ValueError('handoff_conditions 需要 all 聚合')
+        for key in ('condition', 'producer', 'impact'):
+            _require_string(fact, key)
+        if 'credential' in fact and _require_string(fact, 'credential').startswith('EVT-'):
+            raise ValueError('系统事件需由 EVT 声明')
+        topics = fact.get('topics', {})
+        if not isinstance(topics, dict):
+            raise ValueError('topics 需要按局部标识登记')
+        for local, topic in topics.items():
+            if not local.strip() or not isinstance(topic, dict):
+                raise ValueError('交接主题需要标识和契约')
+            for key in ('owner', 'receiver', 'credential', 'entry', 'deadline',
+                        'acknowledgement', 'failure', 'transfer', 'completion'):
+                _require_string(topic, key)
+            mapping = topic.get('mapping')
+            if not isinstance(mapping, dict) or not mapping or not all(
+                    k.strip() and isinstance(v, str) and v.strip() for k, v in mapping.items()):
+                raise ValueError('mapping 需要来源到目标维度的显式映射')
+        objects = fact.get('objects')
+        if not isinstance(objects, list) or not objects or not all(
+                isinstance(ref, str) and ref.startswith('BO-') for ref in objects):
+            raise ValueError('objects 需要 BO 列表')
+    if model == 'v2' and hierarchy == 'SCN' and 'handoff_conditions' in metadata:
+        receipt = _handoff_conditions(metadata)
+        if not isinstance(receipt, dict):
+            raise ValueError('交接声明需要 JSON 对象')
+        if 'topic' in receipt:
+            _require_string(receipt, 'topic')
+            _require_string(receipt, 'confirmation')
+        for key in ('event', 'receiver'):
+            _require_string(receipt, key)
     if hierarchy == 'ENT' and model == 'v2' and 'attribute_group' in metadata:
         _validate_attribute_groups(metadata)
     if hierarchy == 'BO' and model == 'v2':
@@ -807,6 +853,10 @@ def render_ontology_profile(profile: OntologyProfile) -> str:
         ('credential_ref', profile.credential_ref),
         ('evidence_status', profile.evidence_status),
     )
+    if profile.hierarchy in ('BE', 'SCN'):
+        values += (('handoff_conditions', profile.handoff_conditions),)
+    if profile.hierarchy == 'EVT':
+        values += (('source_ref', profile.source_ref),)
     if profile.hierarchy in ('SCN', 'BP', 'ACT'):
         values += tuple(profile.process_fields.items())
         values += (('trigger', profile.trigger), ('target', profile.target),
