@@ -122,6 +122,8 @@ class FourLayerFixture:
         rels.setdefault("BSD-ORDER-L2", "- parent: BSD-ORDER-L1\n- mapped_by: DC-ETA\n")
         extras = dict(extras or {})
         for typ,eid,pers,layer,parent in samples:
+            if eid == "BO-ORDER" and eid not in extras:
+                extras[eid] = {"main_definition_bs": "BS-LOGISTICS"}
             hier = _hierarchy(typ,eid); rel = self.relpath(typ,eid,pers,layer,parent)
             path = self.roots[layer]/"docs"/rel; path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(_ENTITY.format(eid=eid, typ=document.hierarchy_to_type(hier), pers=pers, base=typ, hier=hier, rels=rels.get(eid,""), extra=_technical(extras.get(eid, {}))), encoding="utf-8")

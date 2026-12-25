@@ -27,6 +27,8 @@ class IdentityTests(unittest.TestCase):
     def declare(self, host, dimensions, constraints=()):
         fields = {"dimensions": json.dumps(dimensions),
                   "combination_constraints": json.dumps(constraints)}
+        if host == "BO-ORDER":
+            fields["main_definition_bs"] = "BS-LOGISTICS"
         if host != "BI-ORDER":
             fields["identity_contract"] = "BI-ORDER"
         self.fx.place([r for r in federation.SAMPLES if r[1] == host], extras={host: fields})

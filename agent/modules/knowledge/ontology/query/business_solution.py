@@ -491,7 +491,7 @@ def business_object_view(bo: Mapping[str, Any], local_extensions: Sequence[Mappi
         gaps.append("共享业务对象缺少唯一主定义 BS")
     states = bo.get("states") or bo.get("state_model") or []
     transitions = bo.get("transitions") or bo.get("state_transitions") or bo.get("allowed_transitions") or []
-    if not states:
+    if not states and (bo.get("independent_lifecycle") or transitions):
         gaps.append("业务对象缺少状态/生命周期")
     if states and not all(isinstance(s, Mapping) and s.get("id") for s in states) and not all(str(s) for s in states):
         gaps.append("业务对象状态缺少稳定局部标识")
@@ -504,6 +504,7 @@ def business_object_view(bo: Mapping[str, Any], local_extensions: Sequence[Mappi
     return {
         "id": str(bo.get("id") or ""),
         "main_definition_bs": _value(bo, "main_definition_bs", "owner", "business_owner"),
+        "dictionary": {item["id"]: item.get("meaning") for item in bo.get("attributes", [])},
         "states": states,
         "transitions": transitions,
         "completion_rules": bo.get("completion_rules") or bo.get("completion_conditions") or [],

@@ -152,6 +152,12 @@ class OntologyProfile:
     implementation_deviation: Optional[str] = None
     actual_behavior: Optional[str] = None
     main_definition_bs: Optional[str] = None
+    attributes: Optional[str] = None
+    identity_fields: Optional[str] = None
+    states: Optional[str] = None
+    transitions: Optional[str] = None
+    completion_rules: Optional[str] = None
+    local_extensions: Optional[str] = None
     local_extension_owner: Optional[str] = None
     overrides_public_identity: Optional[bool] = None
     independent_lifecycle: Optional[bool] = None
@@ -392,6 +398,9 @@ def _validate_v2(
             ecs = stage.get('required_ec', [])
             if not isinstance(ecs, list) or not all(isinstance(ec, str) and ec.startswith('EC-') for ec in ecs):
                 raise ValueError(f'{id} {local} required_ec 必须为 EC 标识数组')
+    if hierarchy == 'BO' and model == 'v2':
+        from modules.knowledge.ontology.model import business_objects
+        business_objects.validate(metadata)
     raw_steps = metadata.get('steps')
     if raw_steps is None:
         steps: list[dict[str, Any]] = []
@@ -546,6 +555,12 @@ def _validate_v2(
         implementation_deviation=metadata.get('implementation_deviation'),
         actual_behavior=metadata.get('actual_behavior'),
         main_definition_bs=metadata.get('main_definition_bs'),
+        attributes=metadata.get('attributes'),
+        identity_fields=metadata.get('identity_fields'),
+        states=metadata.get('states'),
+        transitions=metadata.get('transitions'),
+        completion_rules=metadata.get('completion_rules'),
+        local_extensions=metadata.get('local_extensions'),
         local_extension_owner=metadata.get('local_extension_owner'),
         overrides_public_identity=metadata.get('overrides_public_identity'),
         independent_lifecycle=metadata.get('independent_lifecycle'),
@@ -713,6 +728,14 @@ def render_ontology_profile(profile: OntologyProfile) -> str:
         ('credential_ref', profile.credential_ref),
         ('evidence_status', profile.evidence_status),
     )
+    if profile.hierarchy == 'BO':
+        values += tuple((key, getattr(profile, key)) for key in (
+            'main_definition_bs', 'shared_bo', 'identity_fields', 'attributes',
+            'states', 'transitions', 'completion_rules', 'independent_lifecycle',
+            'local_extensions', 'local_extension_owner', 'overrides_public_identity',
+            'reused_external_ref'))
+        if profile.local_extension_fields:
+            values += (('local_extension_fields', profile.local_extension_fields),)
     if profile.hierarchy == 'BS':
         values += tuple((key, getattr(profile, key)) for key in (
             'service_scope', 'effective_standard', 'ec_assignments', 'library_binding',
