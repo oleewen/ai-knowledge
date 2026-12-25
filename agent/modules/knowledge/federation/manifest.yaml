@@ -5,6 +5,7 @@ version: "2026.12.19.1"
 contract_version: "1.0"
 dependencies:
   knowledge/ontology/model: ">=2026.12.19.1,<2027.01.01.1"
+  knowledge/ontology/query: ">=2026.12.19.1,<2027.01.01.1"
   knowledge/instance/identity: ">=2026.12.19.1,<2027.01.01.1"
   knowledge/instance/document: ">=2026.12.19.1,<2027.01.01.1"
 exports:
@@ -16,6 +17,7 @@ exports:
   links: links.py
   context: _context.py
   topology: topology.py
+  identity_migration: identity_migration.py
   relations: relations.py
   plans: plans.py
   plan_legacy: plan_legacy.py
@@ -32,6 +34,7 @@ distribution:
     - links.py
     - _context.py
     - topology.py
+    - identity_migration.py
     - relations.py
     - plans.py
     - plan_legacy.py

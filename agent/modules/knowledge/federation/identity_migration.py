@@ -1,0 +1,177 @@
+"""按显式给出的逻辑库范围只读预览迁移。"""
+from collections import defaultdict
+import argparse
+import json
+import re
+from pathlib import Path
+
+from ._context import resolve
+from ._markdown import prose_only
+from .relations import parse
+from modules.knowledge.instance.document import markdown
+from modules.knowledge.ontology.model.profile import parse_ontology_profile
+from modules.knowledge.ontology.query.business_solution import migration_preview
+
+
+def records(roots, errors):
+    for root in sorted({path.resolve() for path in roots}):
+        config = resolve(root)
+        bundle = Path(config["bundle"]) / "knowledge"
+        if not bundle.is_dir() or not bundle.resolve().is_relative_to(root.resolve()):
+            raise ValueError(f"知识库不可读或越界 {bundle}")
+        for path in markdown.iter_bundle_markdown_files(bundle):
+            if path.is_symlink():
+                continue
+            try:
+                meta, body = markdown.parse_frontmatter(path.read_text())
+                profile = meta.get("ontology", meta)
+                if "ontology" not in meta and "id" not in meta:
+                    continue
+                if not isinstance(profile, dict) or not isinstance(profile.get("id"), str) or not profile["id"]:
+                    raise ValueError("实体身份缺失或非法")
+                if not isinstance(profile.get("type", ""), str):
+                    raise ValueError("实体类型非法")
+            except (OSError, ValueError) as exc:
+                errors.append(dict(id=path.stem, path=str(path), reason=str(exc)))
+                continue
+            yield dict(id=profile["id"], meaning=profile.get("type", ""),
+                       source_version=profile.get("model_version"), metadata=meta,
+                       layer=config["layer"], path=str(path), body=body)
+
+
+BS_TYPES = {
+    "业务服务": "Business Service", "业务场景": "Business Scenario",
+    "业务板块": "Business Segment", "板块": "Business Segment",
+}
+
+
+LEGACY_TYPES = {
+    "ROLE": {"Role", "Responsibility Role", "角色", "职责角色"},
+    "UR": {"User Role", "用户角色", "职责角色"},
+    "MDG": {"Master Data Group", "Master Data Governance", "Data Domain", "数据域"},
+    "DD": {"Data Domain", "数据域"},
+    "BSD": {"Business Subdomain", "业务子域"},
+    "TPL": {"Technical Platform", "Technology Platform", "技术平台"},
+    "TS": {"Technical Service", "Technology Service", "技术服务"},
+    "BSP": {"Business Subprogram", "Business Subprocess", "业务子流程"},
+}
+
+
+def propose(item, edges, known):
+    key = item["id"]
+    kind, _, suffix = key.partition("-")
+    version = item["source_version"]
+    if version == "v2":
+        try:
+            parse_ontology_profile(item["metadata"])
+        except ValueError as exc:
+            return None, [{"id": key, "reason": str(exc)}]
+        return None, []
+    if version != "v1" and (version or kind in {
+        "BS", "BR", "ROLE", "UR", "BSP", "TPL", "TS", "MDG", "BSD", "DD"
+    }):
+        return None, [{"id": key, "reason": "来源模型版本缺失或未知"}]
+    definitions = set(re.findall(r"^定义[：:] *(.+?) *$", prose_only(item["body"]), re.M))
+    if item["meaning"] in {"Stage", "阶段编号", "Step", "Task"}:
+        return None, []
+    if kind in LEGACY_TYPES and item["meaning"] not in LEGACY_TYPES[kind]:
+        return None, [{"id": key, "reason": f"{kind} 旧类型语义待核实"}]
+    policy = kind == "BR" and bool((definitions | {item["meaning"]}) & {
+        "业务政策", "政策", "Policy", "policy", "Policy Rule", "业务规则"
+    })
+    if kind == "BR" and not policy and item["meaning"] not in {
+        "Business Rule", "System Rule", "系统规则", "business rule", "policy"
+    }:
+        return None, [{"id": key, "reason": "BR 缺少政策或系统规则依据"}]
+    if policy and ({"系统规则", "System Rule"} & (definitions | {item["meaning"]})):
+        return None, [{"id": key, "reason": "系统规则和业务政策需拆分"}]
+    if kind == "BS":
+        meanings = {BS_TYPES.get(value, value) for value in definitions | {item["meaning"]}
+                    if value in BS_TYPES or value in BS_TYPES.values()}
+        if len(meanings) != 1:
+            return None, [{"id": key, "reason": "BS 定义缺失或冲突"}]
+        item = dict(item, meaning=meanings.pop())
+    if kind == "BSP" and not definitions & {"独立流程", "局部控制"}:
+        return None, [{"id": key, "reason": "需核实独立流程或局部控制"}]
+    if len(definitions & {"独立流程", "局部控制"}) > 1:
+        return None, [{"id": key, "reason": "流程定义冲突"}]
+    candidate = dict(item, layer="business", meaning="policy") if policy else item
+    result = migration_preview([candidate])
+    if not result["mappings"]:
+        return None, result["blockers"]
+    row = result["mappings"][0]
+    owner = {"BSD": "enterprise", "DD": "system", "MDG": "system",
+             "BS": "enterprise" if row["target"] == key else "business",
+             "BR": "system" if row["target"].startswith("SR-") else "business"}
+    row.update(layer=item["layer"], path=item["path"], meaning=item["meaning"],
+               target_layer=None if row["target"] == "未定" else owner.get(kind, "business"))
+    blockers = result["blockers"]
+    if policy and item["layer"] != "business":
+        blockers.append({"id": key, "reason": "业务政策需从系统拆出，确认业务主定义"})
+    if kind in {"MDG", "DD", "BSD"}:
+        blockers.append({"id": key, "reason": "需确认目标层唯一主定义库"})
+    if kind in {"TPL", "TS", "BSP"}:
+        host = "BP" if kind == "BSP" else "PD"
+        parents = {target for verb, target, _ in edges
+                   if verb == "parent" and target.startswith(host + "-")}
+        if kind == "BSP" and "独立流程" in definitions:
+            row.update(target="BP-" + suffix, reason="正文定义为独立流程")
+            blockers = []
+        elif len(parents) == 1 and parents <= known:
+            parent = next(iter(parents))
+            row.update(target=f"{parent}#{key}", reason=f"按 parent 归入 {parent} 内嵌结构")
+            if kind == "BSP" and "局部控制" in definitions:
+                blockers = []
+    return row, blockers
+
+
+def preview(roots):
+    report = migration_preview([])
+    items = list(records(roots, report["blockers"]))
+    origins = defaultdict(list)
+    for item in items:
+        origins[item["id"]].append(item["path"])
+    known = {key for key, paths in origins.items() if len(paths) == 1}
+    inbound = defaultdict(list)
+    for item in items:
+        item["edges"], _ = parse(item["body"], prose_only)
+        for verb, target, section in item["edges"]:
+            inbound[target].append(dict(consumer=item["id"], path=item["path"],
+                                        relation=verb, section=section))
+    targets = defaultdict(list)
+    for item in items:
+        key = item["id"]
+        row, blockers = propose(item, item["edges"], known)
+        if key not in known:
+            blockers.append({"id": key, "reason": "重复主定义", "paths": origins[key]})
+        report["blockers"].extend(dict(b, path=item["path"]) for b in blockers)
+        if not row and not blockers:
+            report["unchanged"].append(key)
+        if row:
+            row["references"] = sorted({ref["consumer"] for ref in inbound[key]})
+            report["mappings"].append(row)
+            if row["target"] != "未定":
+                targets[row["target"]].append(row)
+        if (row or blockers) and inbound[key]:
+            report["affected_references"].append(dict(source=key, references=inbound[key]))
+    for target, rows in targets.items():
+        for row in rows:
+            if len(rows) > 1 or (target != row["source"] and target in origins):
+                report["blockers"].append(dict(id=row["source"], path=row["path"],
+                                               reason=f"目标身份冲突 {target}"))
+    return report
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("roots", type=Path, nargs="+")
+    try:
+        report = preview(parser.parse_args().roots)
+    except (OSError, ValueError) as exc:
+        parser.error(str(exc))
+    print(json.dumps(report, ensure_ascii=False, sort_keys=True))
+    return int(bool(report["blockers"]))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
