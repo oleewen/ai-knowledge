@@ -14,6 +14,7 @@ exports:
   write: federation-write.py
   operations: operations/__init__.py
   manifest: manifest/__init__.py
+  identity_handoff: identity_handoff.py
   identity_contract: identity_contract.py
   links: links.py
   context: _context.py
@@ -32,6 +33,7 @@ distribution:
     - manifest.yaml
     - operations/
     - manifest/
+    - identity_handoff.py
     - identity_contract.py
     - links.py
     - _context.py

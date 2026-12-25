@@ -139,6 +139,7 @@ class OntologyProfile:
     identity_contract: Optional[str] = None
     dimensions: Optional[str] = None
     combination_constraints: Optional[str] = None
+    dimension_mapping: Optional[str] = None
     model_version: Optional[str] = None
     source_version: Optional[str] = None
     source_baseline: Optional[str] = None
@@ -425,6 +426,7 @@ def _validate_v2(
         identity_contract=metadata.get('identity_contract'),
         dimensions=metadata.get('dimensions'),
         combination_constraints=metadata.get('combination_constraints'),
+        dimension_mapping=metadata.get('dimension_mapping'),
         model_version=model,
         legacy=model == 'v1',
         tags=tags,
@@ -692,6 +694,7 @@ def render_ontology_profile(profile: OntologyProfile) -> str:
         ('identity_contract', profile.identity_contract),
         ('dimensions', profile.dimensions),
         ('combination_constraints', profile.combination_constraints),
+        ('dimension_mapping', profile.dimension_mapping),
         ('runtime_version', profile.runtime_version),
         ('configuration_source', profile.configuration_source),
         ('deployment', profile.deployment),
