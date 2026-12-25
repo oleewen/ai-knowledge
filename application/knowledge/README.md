@@ -10,9 +10,9 @@ title: 应用知识库
 |------|------|------|
 | [business/README.md](business/README.md) | 业务 | 无本层实体；引用上游定义 |
 | [product/README.md](product/README.md) | 产品 | 无本层实体；引用上游定义 |
-| [application/README.md](application/README.md) | 应用 | **API** 首次定义；SLN / SYS / APP / MS 引用上游 |
-| [data/README.md](data/README.md) | 数据 | **TBL** 首次定义；MDG / DS / ENT 引用上游 |
-| [technical/README.md](technical/README.md) | 技术 | **MW / CMP** 首次定义；TPL / TS 引用上游 |
+| [application/README.md](application/README.md) | 应用 | **AC / API** 首次定义；SYS / APP / MS 引用上游 |
+| [data/README.md](data/README.md) | 数据 | **TBL / PDS** 首次定义；DD / DS / ENT 引用上游 |
+| [technical/README.md](technical/README.md) | 技术 | **MW / CMP** 首次定义；TC / PD 引用上游 |
 
 ## 上游引用
 

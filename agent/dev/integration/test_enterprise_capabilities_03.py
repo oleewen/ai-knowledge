@@ -251,10 +251,10 @@ class EnterpriseCapabilitiesAcceptanceTests(unittest.TestCase):
         self.assertTrue(schema["constraints"]["enterprise_architecture"]["bs_reject_multi_bu"])
         self.assertTrue(schema["constraints"]["enterprise_architecture"]["bs_reject_parent_bd_and_bsd_l1"])
         from modules.knowledge.ontology.model import edge_rules
-        bad = {"meta": {"hierarchy": "BS", "type": "Business Segment", "id": "BS-X", "planning_status": "planned"}, "edges": []}
+        bad = {"meta": {"hierarchy": "BS", "type": "Business Solution", "id": "BS-X", "planning_status": "planned"}, "edges": []}
         findings = edge_rules.business_capability_findings(bad, schema)
         self.assertTrue(any(x[0] == "FAIL" and "责任组织" in x[2] for x in findings), findings)
-        good = {"meta": {"hierarchy": "BS", "type": "Business Segment", "id": "BS-X", "responsibility_org": "ORG-A", "planning_status": "planned"}, "edges": []}
+        good = {"meta": {"hierarchy": "BS", "type": "Business Solution", "id": "BS-X", "responsibility_org": "ORG-A", "planning_status": "planned"}, "edges": []}
         findings = edge_rules.business_capability_findings(good, schema)
         self.assertTrue(any(x[0] == "PASS" and "尚未建库规划" in x[2] for x in findings), findings)
         shared = {"meta": {"hierarchy": "EC", "type": "Enterprise Capability", "id": "EC-X", "shared_ec": ["BS-A", "BS-B"], "responsibility_org": "ORG-A", "supported_ecs": ["EC-X"]}, "edges": []}

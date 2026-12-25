@@ -22,7 +22,7 @@ title: enterprise INDEX-GUIDE
 | 项 | 内容 |
 | --- | --- |
 | 角色 | 企业知识库；企业架构与治理 |
-| 首次定义 | VC / BD / BSD-L1 / EC / BU / BS / TC / TPL |
+| 首次定义 | VC / VS / BD / BSD-L1 / EC / BU / BS / BI / TC |
 | 栈 | Markdown、YAML |
 | 范围 | 本指南只链接本层 `knowledge/**` |
 
@@ -67,7 +67,7 @@ knowledge/
 | 产品 | [product/README.md](knowledge/product/README.md) | 无实体 |
 | 应用 | [application/README.md](knowledge/application/README.md) | 上游引用 |
 | 数据 | [data/README.md](knowledge/data/README.md) | 上游引用 |
-| 技术 | [technical/README.md](knowledge/technical/README.md) | TPL |
+| 技术 | [technical/README.md](knowledge/technical/README.md) | TC |
 | overview | [overview/README.md](knowledge/overview/README.md) | extract / archive / tag |
 
 ### 3.2 实体导航
@@ -75,7 +75,7 @@ knowledge/
 <!-- docs-build:entity-index:begin -->
 > 本块由 `/kn-build` 写入；实体台账 ∈ 各视角 README；正文 ∈ per-entity `{ID}.md`；指南地图骨架 ∈ `/kn-index`。
 
-> 本层登记 **VC / BD / BSD-L1 / EC / BU / BS / TC / TPL**。
+> 本层登记 **VC / VS / BD / BSD-L1 / EC / BU / BS / BI / TC**。
 
 ### 视角入口
 

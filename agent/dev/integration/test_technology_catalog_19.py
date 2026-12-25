@@ -23,7 +23,7 @@ class TechnologyCatalog19Tests(unittest.TestCase):
         types = {item["hierarchy"]: item for item in self.schema["classes"]["types"]}
         self.assertEqual(types["TC"]["layer"], "enterprise")
         self.assertNotIn("levels", types["TC"])
-        self.assertEqual(types["TPL"]["layer"], "enterprise")
+        self.assertEqual(types["PD"]["layer"], "business")
         self.assertNotIn("TS", types)
         self.assertTrue(self.schema["constraints"]["technology_catalog"]["tc_may_have_no_platform"])
         findings = edge_rules.technology_findings(
@@ -35,8 +35,8 @@ class TechnologyCatalog19Tests(unittest.TestCase):
     def test_tc_tpl_many_to_many_and_system_platform_separation(self):
         relations = self.schema["relations"]["allowed_edges"]
         self.assertIn("TC→TC", relations["parent"])
-        self.assertIn("SYS→TPL", relations["uses_to"])
-        self.assertIn("SYS→TPL", relations["implements_to"])
+        self.assertIn("SYS→PD", relations["implements_to"])
+        self.assertIn("SYS→PD", relations["implements_to"])
         findings = edge_rules.technology_findings(
             {"hierarchy": "SYS", "type": "System", "perspective": "technical",
              "implementation_systems": ["SYS-A", "SYS-B"],
@@ -46,7 +46,7 @@ class TechnologyCatalog19Tests(unittest.TestCase):
         self.assertTrue(any(x[0] == "PASS" and "实现与消费分列" in x[2] for x in findings), findings)
 
     def test_platform_governance_and_embedded_service_catalog(self):
-        meta = {"hierarchy": "TPL", "type": "Technical Platform", "perspective": "technical",
+        meta = {"hierarchy": "PD", "type": "Product", "perspective": "technical",
                 "platform_owner": "platform-team", "platform_scope": "internal",
                 "platform_admission": "review", "platform_recommendation": "recommended",
                 "platform_restrictions": "no secrets", "platform_retirement": "planned",
@@ -55,7 +55,7 @@ class TechnologyCatalog19Tests(unittest.TestCase):
                 "service_constraints": "tenant isolated", "service_access": "ref:runbook"}
         findings = edge_rules.technology_findings(meta, "", self.schema)
         self.assertTrue(any(x[0] == "PASS" and "平台责任与治理目录" in x[2] for x in findings), findings)
-        tpl = self.schema["profiles"]["entity"]["hierarchy_fields"]["TPL"]
+        tpl = self.schema["profiles"]["entity"]["hierarchy_fields"]["PD"]
         for field in ("platform_owner", "platform_scope", "service_catalog", "service_access"):
             self.assertIn(field, tpl["optional"])
 

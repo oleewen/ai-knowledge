@@ -1,6 +1,6 @@
-# source-hash: eb07181771428984a26d818acdb6753a295ce8685ec53cece3abc98718e6d3ba
+# source-hash: 3b202d0cde347b19413cab156f159d4ca2cc2baa9ba1c224ec00b4555ba115e4
 # generator-version: 1.0.0
-# build-id: build-d4c929d5c062097a
+# build-id: build-7e8dae2f0cc2ab3a
 # perspective: all
 @prefix ak: <https://ai-knowledge.local/ontology#> .
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
@@ -21,6 +21,13 @@ ak:AC a rdfs:Class ;
     ak:layer ak:ApplicationLayer ;
     ak:perspective ak:ApplicationPerspective ;
     ak:type "Application Capability" .
+
+ak:ACT a rdfs:Class ;
+    rdfs:label "业务活动"@zh ;
+    rdfs:subClassOf ak:Entity ;
+    ak:layer ak:BusinessLayer ;
+    ak:perspective ak:BusinessPerspective ;
+    ak:type "Business Activity" .
 
 ak:AGG a rdfs:Class ;
     rdfs:label "聚合根"@zh ;
@@ -65,6 +72,20 @@ ak:BD a rdfs:Class ;
     ak:perspective ak:BusinessPerspective ;
     ak:type "Business Domain" .
 
+ak:BE a rdfs:Class ;
+    rdfs:label "业务事件"@zh ;
+    rdfs:subClassOf ak:Entity ;
+    ak:layer ak:BusinessLayer ;
+    ak:perspective ak:BusinessPerspective ;
+    ak:type "Business Event" .
+
+ak:BI a rdfs:Class ;
+    rdfs:label "业务身份契约"@zh ;
+    rdfs:subClassOf ak:Entity ;
+    ak:layer ak:EnterpriseLayer ;
+    ak:perspective ak:BusinessPerspective ;
+    ak:type "Business Identity" .
+
 ak:BO a rdfs:Class ;
     rdfs:label "业务对象"@zh ;
     rdfs:subClassOf ak:Entity ;
@@ -82,16 +103,16 @@ ak:BP a rdfs:Class ;
 ak:BR a rdfs:Class ;
     rdfs:label "业务规则"@zh ;
     rdfs:subClassOf ak:Entity ;
-    ak:layer ak:SystemLayer ;
-    ak:perspective ak:ProductPerspective ;
+    ak:layer ak:BusinessLayer ;
+    ak:perspective ak:BusinessPerspective ;
     ak:type "Business Rule" .
 
 ak:BS a rdfs:Class ;
-    rdfs:label "业务板块"@zh ;
+    rdfs:label "业务解决方案"@zh ;
     rdfs:subClassOf ak:Entity ;
     ak:layer ak:EnterpriseLayer ;
     ak:perspective ak:BusinessPerspective ;
-    ak:type "Business Segment" .
+    ak:type "Business Solution" .
 
 ak:BSD a rdfs:Class ;
     rdfs:label "业务子域"@zh ;
@@ -108,13 +129,6 @@ ak:BSD-L2 a rdfs:Class ;
     rdfs:subClassOf ak:BSD ;
     ak:layer ak:BusinessLayer ;
     ak:level 2 .
-
-ak:BSP a rdfs:Class ;
-    rdfs:label "业务子流程"@zh ;
-    rdfs:subClassOf ak:Entity ;
-    ak:layer ak:BusinessLayer ;
-    ak:perspective ak:BusinessPerspective ;
-    ak:type "Business Subprogram" .
 
 ak:BU a rdfs:Class ;
     rdfs:label "业务单元"@zh ;
@@ -146,7 +160,7 @@ ak:DC a rdfs:Class ;
 ak:DD a rdfs:Class ;
     rdfs:label "数据域"@zh ;
     rdfs:subClassOf ak:Entity ;
-    ak:layer ak:BusinessLayer ;
+    ak:layer ak:SystemLayer ;
     ak:perspective ak:DataPerspective ;
     ak:type "Data Domain" .
 
@@ -253,12 +267,12 @@ ak:PM a rdfs:Class ;
 ak:ProductPerspective a rdfs:Class ;
     rdfs:label "产品视角"@zh .
 
-ak:ROLE a rdfs:Class ;
-    rdfs:label "角色"@zh ;
+ak:RR a rdfs:Class ;
+    rdfs:label "职责角色"@zh ;
     rdfs:subClassOf ak:Entity ;
     ak:layer ak:BusinessLayer ;
     ak:perspective ak:BusinessPerspective ;
-    ak:type "Role" .
+    ak:type "Responsibility Role" .
 
 ak:SC a rdfs:Class ;
     rdfs:label "系统能力"@zh ;
@@ -273,6 +287,13 @@ ak:SCN a rdfs:Class ;
     ak:layer ak:BusinessLayer ;
     ak:perspective ak:BusinessPerspective ;
     ak:type "Business Scenario" .
+
+ak:SR a rdfs:Class ;
+    rdfs:label "系统规则"@zh ;
+    rdfs:subClassOf ak:Entity ;
+    ak:layer ak:SystemLayer ;
+    ak:perspective ak:ProductPerspective ;
+    ak:type "System Rule" .
 
 ak:SYS a rdfs:Class ;
     rdfs:label "系统"@zh ;
@@ -298,13 +319,6 @@ ak:TC a rdfs:Class ;
     ak:perspective ak:TechnicalPerspective ;
     ak:type "Technical Capability" .
 
-ak:TPL a rdfs:Class ;
-    rdfs:label "技术平台"@zh ;
-    rdfs:subClassOf ak:Entity ;
-    ak:layer ak:EnterpriseLayer ;
-    ak:perspective ak:TechnicalPerspective ;
-    ak:type "Technical Platform" .
-
 ak:TechnicalPerspective a rdfs:Class ;
     rdfs:label "技术视角"@zh .
 
@@ -329,9 +343,16 @@ ak:VO a rdfs:Class ;
     ak:perspective ak:BusinessPerspective ;
     ak:type "Value Object" .
 
-ak:Ontology ak:buildId "build-d4c929d5c062097a" ;
+ak:VS a rdfs:Class ;
+    rdfs:label "价值流"@zh ;
+    rdfs:subClassOf ak:Entity ;
+    ak:layer ak:EnterpriseLayer ;
+    ak:perspective ak:BusinessPerspective ;
+    ak:type "Value Stream" .
+
+ak:Ontology ak:buildId "build-7e8dae2f0cc2ab3a" ;
     ak:generatorVersion "1.0.0" ;
-    ak:sourceHash "eb07181771428984a26d818acdb6753a295ce8685ec53cece3abc98718e6d3ba" .
+    ak:sourceHash "3b202d0cde347b19413cab156f159d4ca2cc2baa9ba1c224ec00b4555ba115e4" .
 
 <https://ai-knowledge.local/ontology#axiom/ax-meta-inverseof-depends-to-depended-by-d2a7b2c8> a ak:Axiom ;
     ak:axiomId "ax-meta-inverseof-depends-to-depended-by-d2a7b2c8" ;

@@ -22,7 +22,7 @@ title: application INDEX-GUIDE
 | 项 | 内容 |
 | --- | --- |
 | 角色 | 应用知识库；实现级实体与应用 SDD |
-| 首次定义 | API / TBL / MW / CMP |
+| 首次定义 | AC / API / TBL / PDS / MW / CMP |
 | 栈 | Markdown、YAML |
 | 范围 | 本指南只链接本层 `knowledge/**` |
 | 目录 | knowledge、analysis、srs、requirements、adr、TODO |
@@ -74,7 +74,7 @@ knowledge/
 <!-- docs-build:entity-index:begin -->
 > 本块由 `/kn-build` 写入；实体台账 ∈ 各视角 README；正文 ∈ per-entity `{ID}.md`；指南地图骨架 ∈ `/kn-index`。
 
-> 本层仅登记 **API / TBL / MW / CMP**。
+> 本层仅登记 **AC / API / TBL / PDS / MW / CMP**。
 
 ### 视角入口
 

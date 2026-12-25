@@ -21,7 +21,7 @@ def fixture(tmp, *, bs_steps, pd_rels="- parent: BS-A\n", sys_rels="", extra=Non
     docs=base/"business"/"docs"/"knowledge"/"business"
     files={
       "BU-A": ("Business Unit","BU",""),
-      "BS-A": ("Business Segment","BS",""),
+      "BS-A": ("Business Solution","BS",""),
       "SCN-A": ("Business Scenario","SCN",""),
       "PD-A": ("Product","PD",pd_rels),
       "PD-B": ("Product","PD","- parent: BS-A\n"),

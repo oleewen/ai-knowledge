@@ -22,7 +22,7 @@ title: company INDEX-GUIDE
 | 项 | 内容 |
 | --- | --- |
 | 角色 | 企业知识库；企业架构与治理 |
-| 首次定义 | VC / BD / BSD-L1 / EC / TPL |
+| 首次定义 | VC / VS / BD / BSD-L1 / EC / BU / BS / BI / TC |
 | 栈 | Markdown、YAML |
 | 范围 | 本指南只链接本层 `knowledge/**` |
 | 目录 | knowledge、domains、business-slots、adr、TODO |
@@ -64,11 +64,11 @@ knowledge/
 
 | 视角 | 入口 | 本层实体 |
 | --- | --- | --- |
-| 业务 | [business/README.md](knowledge/business/README.md) | VC / BD / BSD-L1 / EC |
+| 业务 | [business/README.md](knowledge/business/README.md) | VC / VS / BD / BSD-L1 / EC / BU / BS / BI |
 | 产品 | [product/README.md](knowledge/product/README.md) | 无实体 |
 | 应用 | [application/README.md](knowledge/application/README.md) | 上游引用 |
 | 数据 | [data/README.md](knowledge/data/README.md) | 上游引用 |
-| 技术 | [technical/README.md](knowledge/technical/README.md) | TPL |
+| 技术 | [technical/README.md](knowledge/technical/README.md) | TC |
 | overview | [overview/README.md](knowledge/overview/README.md) | extract / archive / tag |
 
 ### 3.2 实体导航
@@ -76,7 +76,7 @@ knowledge/
 <!-- docs-build:entity-index:begin -->
 > 本块由 `/kn-build` 写入；实体台账 ∈ 各视角 README；正文 ∈ per-entity `{ID}.md`；指南地图骨架 ∈ `/kn-index`。
 
-> 本层登记 **VC / BD / BSD-L1 / EC / TPL**。
+> 本层登记 **VC / VS / BD / BSD-L1 / EC / BU / BS / BI / TC**。
 
 ### 视角入口
 
@@ -94,7 +94,7 @@ knowledge/
 | [BD-EXAMPLE](knowledge/business/BD/BD-EXAMPLE/BD-EXAMPLE.md) | 示例业务域 |
 | [BSD-EXAMPLE](knowledge/business/BD/BD-EXAMPLE/BSD-EXAMPLE.md) | 示例一级业务子域 |
 | [EC-EXAMPLE](knowledge/business/BD-EXAMPLE/EC/EC-EXAMPLE.md) | 示例业务能力 |
-| [TPL-EXAMPLE](knowledge/technical/TPL/TPL-EXAMPLE.md) | 示例技术平台能力 |
+| [TC-EXAMPLE](knowledge/technical/TC/TC-EXAMPLE.md) | 示例技术能力 |
 | [VC-EXAMPLE](knowledge/business/VC-EXAMPLE/VC-EXAMPLE.md) | 示例价值链 |
 <!-- docs-build:entity-index:end -->
 
@@ -107,7 +107,7 @@ knowledge/
 | 业务 | [VC-EXAMPLE.md](knowledge/business/VC-EXAMPLE/VC-EXAMPLE.md) · [BD-EXAMPLE.md](knowledge/business/BD/BD-EXAMPLE/BD-EXAMPLE.md) |
 | 业务 | [BSD-EXAMPLE.md](knowledge/business/BD/BD-EXAMPLE/BSD-EXAMPLE.md) |
 | 能力 | [EC-EXAMPLE.md](knowledge/business/BD-EXAMPLE/EC/EC-EXAMPLE.md) |
-| 技术 | [TPL-EXAMPLE.md](knowledge/technical/TPL/TPL-EXAMPLE.md) |
+| 技术 | [TC-EXAMPLE.md](knowledge/technical/TC/TC-EXAMPLE.md) |
 
 ## 四、领域架构
 

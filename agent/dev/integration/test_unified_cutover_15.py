@@ -10,7 +10,7 @@ from modules.sdx.shared import COVERAGE_STATES, DERIVED_VIEWS  # noqa: E402
 class UnifiedCutover15Tests(unittest.TestCase):
     def test_candidate_has_one_public_contract_surface(self):
         schema=json.loads((AGENT/"modules/knowledge/ontology/model/schemas/schema.json").read_text())
-        self.assertEqual(len(schema["classes"]["types"]),40)
+        self.assertEqual(len(schema["classes"]["types"]),43)
         self.assertEqual(len(DERIVED_VIEWS),8)
         self.assertEqual(len(COVERAGE_STATES),5)
         for old in ("CAP","MDG","SLN","BL","PL"):

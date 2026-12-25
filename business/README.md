@@ -5,7 +5,7 @@ title: "业务知识库（顶层 `business/`）"
 ---
 # 业务知识库（顶层 `business/`）
 
-业务层治理根：一条业务线对应一个 **SLN**（一仓一 SLN），明确业务架构、主流程、业务子域、产品架构（PL/PD）、数据主权与技术选型；不写系统、应用实现。契约见 [DESIGN.md](DESIGN.md)；语义见 [knowledge-governance](../agent/modules/knowledge/ontology/model/contracts/governance.md)。
+业务层治理根：一个业务解决方案 **BS** 最多对应一个逻辑业务库，明确业务架构、场景、流程、职责、对象、规则、事件、产品与数字化要求；不首次定义系统、应用实现。契约见 [DESIGN.md](DESIGN.md)；语义见 [knowledge-governance](../agent/modules/knowledge/ontology/model/contracts/governance.md)。
 
 | 读什么 | 文件 |
 |--------|------|

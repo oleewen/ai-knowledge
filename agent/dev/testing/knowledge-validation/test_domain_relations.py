@@ -156,6 +156,7 @@ class DomainEntityMetaRelationTests(ValidationCase):
             )
 
         write("ENT-CB", "ChargeBill", "ENT", "- implements_to: DS-1\n")
+        write("DD-1", "Data Domain", "DD", "")
         write("DS-1", "Data Store", "DS",
               "- implements_to: DD-1\n- implemented_by: ENT-CB\n")
         data = self.run_cli()

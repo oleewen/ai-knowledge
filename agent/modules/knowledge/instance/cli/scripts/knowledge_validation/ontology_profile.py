@@ -263,11 +263,14 @@ def _validate_legacy(metadata: Mapping[str, Any]) -> OntologyProfile:
     if hierarchy not in hierarchy_to_type and hierarchy != 'BSD':
         raise ValueError(f'非法 hierarchy: {hierarchy}')
     expected_type = hierarchy_to_type[hierarchy]
-    if type_name == 'Business Scenario' and hierarchy == 'BS':
-        raise ValueError('旧身份 BS(Business Scenario) 已迁移为 SCN；BS 现为 Business Segment')
-    if type_name == 'Tech Stack' or hierarchy == 'TS':
-        raise ValueError('独立 TS 已取消；请迁入 TPL 服务目录')
-    if type_name != expected_type:
+    legacy_bs_types = {'Business Segment', 'Business Service', 'Business Scenario'}
+    if hierarchy == 'BS' and type_name in legacy_bs_types:
+        # Old flat v1 input remains readable; it is never written as a target
+        # v2 identity (v2 rejects these names through expected_type).
+        pass
+    elif type_name == 'Tech Stack' or hierarchy == 'TS':
+        raise ValueError('独立 TS 已取消；请迁入技术服务型 PD 的内嵌服务目录')
+    elif type_name != expected_type:
         raise ValueError('type 与 hierarchy 不一致')
     legacy_id = _require_string(metadata, 'id')
     if not _SEGMENT_RE.fullmatch(legacy_id):

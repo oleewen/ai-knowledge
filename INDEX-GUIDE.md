@@ -58,9 +58,9 @@
 | --- | --- |
 | `agent/` | AI 协作控制层：语义、布局、协议、规则、技能、共享脚本、Hooks 与设计规格 |
 | `application/` | 应用层实现知识；首次定义 API、TBL、MW、CMP；APP/MS 由系统层首次定义 |
-| `system/` | 系统层业务与产品知识；首次定义 SYS、APP、MS、BSD-L3、BC、AGG、AB、PM、FT、FR、UC、BR、DS、ENT |
-| `business/` | 业务层产品与方案知识；首次定义 业务方案、PL、PD、BP、BSP、BSD-L2、BS、MDG、TS |
-| `enterprise/` | 企业层业务、领域架构与业务槽位；首次定义 VC、BD、BSD-L1、CAP、BL、TPL |
+| `system/` | 系统层业务与产品知识；首次定义 BC、AGG、DE、VO、DMS、AB、EVT、PM、FT、FR、UC、SR、SYS、SC、APP、MS、DD、DS、ENT |
+| `business/` | 业务层产品与方案知识；首次定义 BSD-L2、DC、SCN、BP、ACT、RR、BO、BR、BE、PD |
+| `enterprise/` | 企业层业务、领域架构与业务槽位；首次定义 VC、VS、BD、BSD-L1、EC、BU、BS、BI、TC |
 | 根文件 | 项目入口、协作契约、安装编排、待办与配置 |
 
 ### 2.2 文档边界
@@ -75,10 +75,10 @@
 
 | 层 | 本层首次定义 | 指南 |
 | --- | --- | --- |
-| 企业 | VC、BD、BSD-L1、CAP、BL、TPL | [enterprise/INDEX-GUIDE.md](enterprise/INDEX-GUIDE.md) |
-| 业务 | 业务方案、PL、PD、BP、BSP、BSD-L2、BS、MDG、TS | [business/INDEX-GUIDE.md](business/INDEX-GUIDE.md) |
-| 系统 | SYS、BSD-L3、BC、AGG、AB、PM、FT、FR、UC、BR、APP、MS、DS、ENT | [system/INDEX-GUIDE.md](system/INDEX-GUIDE.md) |
-| 应用 | API、TBL、MW、CMP | [application/INDEX-GUIDE.md](application/INDEX-GUIDE.md) |
+| 企业 | VC、VS、BD、BSD-L1、EC、BU、BS、BI、TC | [enterprise/INDEX-GUIDE.md](enterprise/INDEX-GUIDE.md) |
+| 业务 | BSD-L2、DC、SCN、BP、ACT、RR、BO、BR、BE、PD | [business/INDEX-GUIDE.md](business/INDEX-GUIDE.md) |
+| 系统 | BC、AGG、DE、VO、DMS、AB、EVT、PM、FT、FR、UC、SR、SYS、SC、APP、MS、DD、DS、ENT | [system/INDEX-GUIDE.md](system/INDEX-GUIDE.md) |
+| 应用 | AC、API、TBL、PDS、MW、CMP | [application/INDEX-GUIDE.md](application/INDEX-GUIDE.md) |
 
 实体 ID、字段与关系由各层 `knowledge/**` 维护；APP/MS 在系统层首次定义，应用层消费其身份。根指南只做跨层导航，不复制实体正文。
 

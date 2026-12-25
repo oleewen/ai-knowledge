@@ -2,7 +2,7 @@
 ontology:
   version: 1
   id: "MW-EXAMPLE"
-  type: "Middleware Binding"
+  type: "Middleware"
   title: "示例中间件绑定"
   description: "演示技术视角 MW 数据结构（示例）。"
   tags: ["technical", "MW"]
@@ -14,12 +14,12 @@ ontology:
 
 ## 关系
 
-- implements_to: TS-EXAMPLE
+- implements_to: TC-EXAMPLE
 - implemented_by: [CMP-EXAMPLE](CMP-EXAMPLE.md)
 
 ## 跨视角
 
-- used_by: APP-EXAMPLE
+- (none)
 
 ## 详细说明
 

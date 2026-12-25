@@ -215,7 +215,7 @@ def relation_path_parent(body: str, local_ids: Optional[set] = None) -> Optional
     return pick("parent") or pick("implements_to")
 
 
-_SYSTEM_HOST_PARENT_PARTS = {"BC": 2, "AGG": 3, "DE": 3, "VO": 1, "DMS": 3, "EVT": 1, "FT": 2, "FR": 3}
+_SYSTEM_HOST_PARENT_PARTS = {"BC": 2, "AGG": 3, "DE": 3, "VO": 1, "DMS": 3, "EVT": 1, "FT": 2, "FR": 3, "SR": 1}
 _SYSTEM_LEAF_PARENT_PARTS = {"AB": 4, "UC": 4, "BR": 4}
 
 
@@ -320,10 +320,15 @@ def entity_relpath(
             return f"knowledge/business/BS/{id}.md"
         if perspective == "business" and prefix == "BU":
             return f"knowledge/business/BU/{id}.md"
-        if perspective == "technical" and prefix == "TPL":
-            return f"knowledge/technical/TPL/{id}.md"
+        if perspective == "business" and prefix == "VS":
+            return f"knowledge/business/VS/{id}/{id}.md"
+        if perspective == "business" and prefix == "BI":
+            return f"knowledge/business/BI/{id}/{id}.md"
         if perspective == "technical" and prefix == "TC":
             return f"knowledge/technical/TC/{id}.md"
+        # TPL is a topic/view in the target v2 contract; legacy enterprise
+        # references may still be read directly, but no new TPL entity is
+        # authored in the enterprise layer.
         raise ValueError(f"entity_relpath: enterprise does not land {prefix} files")
 
     if bundle == "business":
@@ -332,24 +337,23 @@ def entity_relpath(
             if not re.fullmatch(r"BSD-[A-Za-z0-9_-]+", l1) or hierarchy_first_layer("BSD", l1) != "enterprise":
                 raise ValueError("entity_relpath: business BSD requires a BSD-L1 host id")
             return f"knowledge/business/{l1}/{id}/{id}.md"
-        if perspective == "business" and prefix == "ROLE":
-            return f"knowledge/business/ROLE/{id}.md"
-        if perspective == "business" and prefix == "BP":
-            bu = _require_single_parent(prefix, path_parent, "BU id")
-            return f"knowledge/business/BU/{bu}/{id}/{id}.md"
-        if perspective == "business" and prefix in ("DC", "BSP"):
+        if perspective == "business" and prefix in ("RR", "ROLE"):
             return f"knowledge/business/{prefix}/{id}.md"
-        if perspective == "business" and prefix == "SCN":
-            return f"knowledge/business/SCN/{id}.md"
+        if perspective == "business" and prefix == "BP":
+            # v2 BPs are solution-level reusable process definitions, not BU-owned.
+            return f"knowledge/business/BP/{id}/{id}.md"
+        if perspective == "business" and prefix in ("DC", "ACT", "SCN", "BE"):
+            return f"knowledge/business/{prefix}/{id}/{id}.md"
         if perspective == "business" and prefix == "BO":
             return f"knowledge/business/BO/{id}/{id}.md"
         if perspective == "business" and prefix == "BU":
             return f"knowledge/business/BU/{id}.md"
         if perspective == "product" and prefix == "PD":
-            bu = _require_single_parent(prefix, path_parent, "BU id")
-            return f"knowledge/product/{bu}/{id}/{id}.md"
+            return f"knowledge/product/PD/{id}/{id}.md"
         if perspective == "data" and prefix == "DD":
-            return f"knowledge/data/DD/{id}.md"
+            return f"knowledge/data/DD/{id}/{id}.md"
+        if perspective == "business" and prefix == "BR":
+            return f"knowledge/business/BR/{id}/{id}.md"
         raise ValueError(f"entity_relpath: business does not land {prefix} files")
 
     if bundle == "system":
@@ -361,8 +365,8 @@ def entity_relpath(
         if perspective == "product" and prefix == "PM":
             pd = _require_single_parent(prefix, path_parent, "PD id")
             return f"knowledge/product/{pd}/{id}/{id}.md"
-        if perspective == "product" and prefix in ("FT", "FR", "UC", "BR"):
-            return f"knowledge/product/{prefix}/{id}.md"
+        if perspective == "product" and prefix in ("FT", "FR", "UC", "BR", "SR"):
+            return f"knowledge/product/{prefix}/{id}/{id}.md"
         if perspective == "application" and prefix == "SYS":
             return f"knowledge/application/{id}/{id}.md"
         if perspective == "application" and prefix == "APP":
@@ -375,6 +379,8 @@ def entity_relpath(
             return f"knowledge/application/{'/'.join(parts)}/{id}/{id}.md"
         if perspective == "application" and prefix == "SC":
             return f"knowledge/application/{prefix}/{id}/{id}.md"
+        if perspective == "data" and prefix == "DD":
+            return f"knowledge/data/DD/{id}/{id}.md"
         if perspective == "data" and prefix == "DS":
             host = _require_single_parent(prefix, path_parent, "DD host id")
             return f"knowledge/data/{host}/{id}/{id}.md"

@@ -4,9 +4,9 @@
   "title": "Ontology Profile v2",
   "description": "Generated from agent/modules/knowledge/ontology/model/schemas/schema.json; non-authoritative.",
   "metadata": {
-    "source_hash": "eb07181771428984a26d818acdb6753a295ce8685ec53cece3abc98718e6d3ba",
+    "source_hash": "3b202d0cde347b19413cab156f159d4ca2cc2baa9ba1c224ec00b4555ba115e4",
     "generator_version": "1.0.0",
-    "build_id": "build-d4c929d5c062097a"
+    "build_id": "build-7e8dae2f0cc2ab3a"
   },
   "type": "object",
   "additionalProperties": false,
@@ -41,37 +41,40 @@
           "minLength": 1,
           "enum": [
             "Value Chain",
+            "Value Stream",
             "Business Domain",
             "Business Subdomain",
             "Enterprise Capability",
             "Business Unit",
-            "Business Segment",
+            "Business Solution",
+            "Business Identity",
             "Technical Capability",
-            "Technical Platform",
             "Domain Capability",
             "Business Scenario",
             "Business Process",
-            "Business Subprogram",
-            "Role",
+            "Business Activity",
+            "Responsibility Role",
             "Business Object",
+            "Business Rule",
+            "Business Event",
             "Product",
-            "Data Domain",
             "Bounded Context",
+            "Aggregate",
             "Domain Entity",
             "Value Object",
             "Domain Service",
-            "Domain Event",
-            "Aggregate",
             "Aggregate Behavior",
+            "Domain Event",
             "Product Module",
             "Feature",
             "Functional Requirement",
             "Use Case",
-            "Business Rule",
+            "System Rule",
             "System",
             "System Capability",
             "Application",
             "Microservice",
+            "Data Domain",
             "Data Store",
             "Entity",
             "Application Capability",
@@ -106,38 +109,41 @@
           "type": "string",
           "enum": [
             "VC",
+            "VS",
             "BD",
             "BSD-L1",
             "BSD-L2",
             "EC",
             "BU",
             "BS",
+            "BI",
             "TC",
-            "TPL",
             "DC",
             "SCN",
             "BP",
-            "BSP",
-            "ROLE",
+            "ACT",
+            "RR",
             "BO",
+            "BR",
+            "BE",
             "PD",
-            "DD",
             "BC",
+            "AGG",
             "DE",
             "VO",
             "DMS",
-            "EVT",
-            "AGG",
             "AB",
+            "EVT",
             "PM",
             "FT",
             "FR",
             "UC",
-            "BR",
+            "SR",
             "SYS",
             "SC",
             "APP",
             "MS",
+            "DD",
             "DS",
             "ENT",
             "AC",
@@ -559,6 +565,912 @@
         },
         "selection_outside_platform": {
           "type": "string"
+        },
+        "purpose": {
+          "type": "string"
+        },
+        "scope": {
+          "type": "string"
+        },
+        "non_scope": {
+          "type": "string"
+        },
+        "service_users": {
+          "type": "string"
+        },
+        "stakeholders": {
+          "type": "string"
+        },
+        "trigger_events": {
+          "type": "string"
+        },
+        "entry_conditions": {
+          "type": "string"
+        },
+        "exit_conditions": {
+          "type": "string"
+        },
+        "input_output": {
+          "type": "string"
+        },
+        "stages": {
+          "type": "string"
+        },
+        "incremental_value": {
+          "type": "string"
+        },
+        "handoff": {
+          "type": "string"
+        },
+        "responsible_org": {
+          "type": "string"
+        },
+        "end_to_end_owner": {
+          "type": "string"
+        },
+        "stage_owner": {
+          "type": "string"
+        },
+        "business_domain": {
+          "type": "string"
+        },
+        "parent_domain": {
+          "type": "string"
+        },
+        "capability_scope": {
+          "type": "string"
+        },
+        "service_scope_ref": {
+          "type": "string"
+        },
+        "supporting_ecs": {
+          "type": "string"
+        },
+        "consumption_only": {
+          "type": "string"
+        },
+        "operating_modes": {
+          "type": "string"
+        },
+        "context": {
+          "type": "string"
+        },
+        "success_criteria": {
+          "type": "string"
+        },
+        "expected_outcome": {
+          "type": "string"
+        },
+        "alternatives": {
+          "type": "string"
+        },
+        "composition": {
+          "type": "string"
+        },
+        "step_id": {
+          "type": "string"
+        },
+        "parent_step": {
+          "type": "string"
+        },
+        "execution_actor": {
+          "type": "string"
+        },
+        "execution_mode": {
+          "type": "string"
+        },
+        "control_type": {
+          "type": "string"
+        },
+        "completion_condition": {
+          "type": "string"
+        },
+        "next_step": {
+          "type": "string"
+        },
+        "route_condition": {
+          "type": "string"
+        },
+        "activity_ref": {
+          "type": "string"
+        },
+        "input": {
+          "type": "string"
+        },
+        "output": {
+          "type": "string"
+        },
+        "object_actions": {
+          "type": "string"
+        },
+        "responsible_role": {
+          "type": "string"
+        },
+        "digital_limit": {
+          "type": "string"
+        },
+        "principal_dc": {
+          "type": "string"
+        },
+        "authority": {
+          "type": "string"
+        },
+        "operation_scope": {
+          "type": "string"
+        },
+        "data_scope": {
+          "type": "string"
+        },
+        "restrictions": {
+          "type": "string"
+        },
+        "policy": {
+          "type": "string"
+        },
+        "applicable_scope": {
+          "type": "string"
+        },
+        "effective_from": {
+          "type": "string"
+        },
+        "effective_to": {
+          "type": "string"
+        },
+        "exceptions": {
+          "type": "string"
+        },
+        "rule_statements": {
+          "type": "string"
+        },
+        "independent_rule": {
+          "type": "string"
+        },
+        "encoded_rule_ref": {
+          "type": "string"
+        },
+        "occurrence_condition": {
+          "type": "string"
+        },
+        "affected_objects": {
+          "type": "string"
+        },
+        "business_event_ref": {
+          "type": "string"
+        },
+        "event_authority": {
+          "type": "string"
+        },
+        "evidence_refs": {
+          "type": "string"
+        },
+        "source_refs": {
+          "type": "string"
+        },
+        "provenance": {
+          "type": "string"
+        },
+        "review_status": {
+          "type": "string"
+        },
+        "approved_at": {
+          "type": "string"
+        },
+        "deployed_scope": {
+          "type": "string"
+        },
+        "runtime_evidence": {
+          "type": "string"
+        },
+        "identity_contract": {
+          "type": "string"
+        },
+        "dimensions": {
+          "type": "string"
+        },
+        "dimension_semantics": {
+          "type": "string"
+        },
+        "required_dimensions": {
+          "type": "string"
+        },
+        "optional_dimensions": {
+          "type": "string"
+        },
+        "value_sources": {
+          "type": "string"
+        },
+        "combination_constraints": {
+          "type": "string"
+        },
+        "equivalence_rule": {
+          "type": "string"
+        },
+        "inheritance_basis": {
+          "type": "string"
+        },
+        "local_changes": {
+          "type": "string"
+        },
+        "dimension_mapping": {
+          "type": "string"
+        },
+        "handoff_context": {
+          "type": "string"
+        },
+        "value_source_ref": {
+          "type": "string"
+        },
+        "value_resolution": {
+          "type": "string"
+        },
+        "can_derive": {
+          "type": "string"
+        },
+        "missing_policy": {
+          "type": "string"
+        },
+        "extension_point": {
+          "type": "string"
+        },
+        "extension_bindings": {
+          "type": "string"
+        },
+        "extension_host": {
+          "type": "string"
+        },
+        "extension_point_ref": {
+          "type": "string"
+        },
+        "extension_point_id": {
+          "type": "string"
+        },
+        "identity_condition": {
+          "type": "string"
+        },
+        "behavior_ref": {
+          "type": "string"
+        },
+        "standard_definition": {
+          "type": "string"
+        },
+        "immutable_constraints": {
+          "type": "string"
+        },
+        "variation_scope": {
+          "type": "string"
+        },
+        "default_behavior": {
+          "type": "string"
+        },
+        "required": {
+          "type": "string"
+        },
+        "selection_mode": {
+          "type": "string"
+        },
+        "selection_key": {
+          "type": "string"
+        },
+        "conflict_policy": {
+          "type": "string"
+        },
+        "order": {
+          "type": "string"
+        },
+        "business_object_ref": {
+          "type": "string"
+        },
+        "state_model": {
+          "type": "string"
+        },
+        "states": {
+          "type": "string"
+        },
+        "transitions": {
+          "type": "string"
+        },
+        "completion_rules": {
+          "type": "string"
+        },
+        "stable_local_id": {
+          "type": "string"
+        },
+        "shared_semantics": {
+          "type": "string"
+        },
+        "local_extensions": {
+          "type": "string"
+        },
+        "identity_fields": {
+          "type": "string"
+        },
+        "attributes": {
+          "type": "string"
+        },
+        "process_ref": {
+          "type": "string"
+        },
+        "realization_ref": {
+          "type": "string"
+        },
+        "entry_ref": {
+          "type": "string"
+        },
+        "exit_ref": {
+          "type": "string"
+        },
+        "authorization_ref": {
+          "type": "string"
+        },
+        "business_rule_ref": {
+          "type": "string"
+        },
+        "product_role": {
+          "type": "string"
+        },
+        "implementation_scope": {
+          "type": "string"
+        },
+        "provider": {
+          "type": "string"
+        },
+        "species": {
+          "type": "string"
+        },
+        "lifecycle_status": {
+          "type": "string"
+        },
+        "service_catalog_entries": {
+          "type": "string"
+        },
+        "technical_capabilities": {
+          "type": "string"
+        },
+        "supply_mode": {
+          "type": "string"
+        },
+        "commercial_relation": {
+          "type": "string"
+        },
+        "module_id": {
+          "type": "string"
+        },
+        "module_parent": {
+          "type": "string"
+        },
+        "feature_ref": {
+          "type": "string"
+        },
+        "requirement_ref": {
+          "type": "string"
+        },
+        "use_case_ref": {
+          "type": "string"
+        },
+        "maintenance_system_ref": {
+          "type": "string"
+        },
+        "use_case_refs": {
+          "type": "string"
+        },
+        "action_ref": {
+          "type": "string"
+        },
+        "execution_location": {
+          "type": "string"
+        },
+        "execution_ref": {
+          "type": "string"
+        },
+        "rule_clause": {
+          "type": "string"
+        },
+        "business_rule": {
+          "type": "string"
+        },
+        "system_rule": {
+          "type": "string"
+        },
+        "business_event": {
+          "type": "string"
+        },
+        "event_object_scope": {
+          "type": "string"
+        },
+        "aggregation_rule": {
+          "type": "string"
+        },
+        "condition_expression": {
+          "type": "string"
+        },
+        "message_entry": {
+          "type": "string"
+        },
+        "consumer_ref": {
+          "type": "string"
+        },
+        "data_domain_role": {
+          "type": "string"
+        },
+        "authoritative_source": {
+          "type": "string"
+        },
+        "business_owner": {
+          "type": "string"
+        },
+        "write_responsibility": {
+          "type": "string"
+        },
+        "consume_responsibility": {
+          "type": "string"
+        },
+        "attribute_group": {
+          "type": "string"
+        },
+        "entity_scope": {
+          "type": "string"
+        },
+        "store_ref": {
+          "type": "string"
+        },
+        "table_ref": {
+          "type": "string"
+        },
+        "persistence_ref": {
+          "type": "string"
+        },
+        "physical_structure_ref": {
+          "type": "string"
+        },
+        "query_projection": {
+          "type": "string"
+        },
+        "projection_target": {
+          "type": "string"
+        },
+        "db_system": {
+          "type": "string"
+        },
+        "data_domain_ref": {
+          "type": "string"
+        },
+        "store_refs": {
+          "type": "string"
+        },
+        "physical_refs": {
+          "type": "string"
+        },
+        "source_provenance": {
+          "type": "string"
+        },
+        "field_evidence": {
+          "type": "string"
+        },
+        "field_classification": {
+          "type": "string"
+        },
+        "non_functional_requirement": {
+          "type": "string"
+        },
+        "quality_statement": {
+          "type": "string"
+        },
+        "measurement": {
+          "type": "string"
+        },
+        "start_endpoint": {
+          "type": "string"
+        },
+        "end_endpoint": {
+          "type": "string"
+        },
+        "business_basis": {
+          "type": "string"
+        },
+        "evidence_status_v2": {
+          "type": "string"
+        },
+        "evidence_ref": {
+          "type": "string"
+        },
+        "exception_scopes": {
+          "type": "string"
+        },
+        "approval_scope": {
+          "type": "string"
+        },
+        "approved_exceptions": {
+          "type": "string"
+        },
+        "valid_until": {
+          "type": "string"
+        },
+        "reviewed_at": {
+          "type": "string"
+        },
+        "evaluation_time": {
+          "type": "string"
+        },
+        "baseline": {
+          "type": "string"
+        },
+        "source_library": {
+          "type": "string"
+        },
+        "model_version": {
+          "type": "string"
+        },
+        "migration_source": {
+          "type": "string"
+        },
+        "migration_status": {
+          "type": "string"
+        },
+        "solution_scope": {
+          "type": "string"
+        },
+        "solution_status": {
+          "type": "string"
+        },
+        "requirement": {
+          "type": "string"
+        },
+        "actual_deployment": {
+          "type": "string"
+        },
+        "operation_evidence": {
+          "type": "string"
+        },
+        "candidate": {
+          "type": "string"
+        },
+        "candidate_status": {
+          "type": "string"
+        },
+        "candidate_of": {
+          "type": "string"
+        },
+        "impact_baseline": {
+          "type": "string"
+        },
+        "search_scope": {
+          "type": "string"
+        },
+        "impact_status": {
+          "type": "string"
+        },
+        "impact_target": {
+          "type": "string"
+        },
+        "impact_consumers": {
+          "type": "string"
+        },
+        "impact_conclusion": {
+          "type": "string"
+        },
+        "impact_evidence": {
+          "type": "string"
+        },
+        "default_policy": {
+          "type": "string"
+        },
+        "allow_default": {
+          "type": "string"
+        },
+        "missing_policy_ref": {
+          "type": "string"
+        },
+        "effective_scope": {
+          "type": "string"
+        },
+        "actual_product_ref": {
+          "type": "string"
+        },
+        "configuration_source_ref": {
+          "type": "string"
+        },
+        "source_version_ref": {
+          "type": "string"
+        },
+        "document_version": {
+          "type": "string"
+        },
+        "lineage": {
+          "type": "string"
+        },
+        "requirement_origin": {
+          "type": "string"
+        },
+        "owner_role": {
+          "type": "string"
+        },
+        "process_owner": {
+          "type": "string"
+        },
+        "knowledge_status": {
+          "type": "string"
+        },
+        "coverage_state": {
+          "type": "string"
+        },
+        "completeness": {
+          "type": "string"
+        },
+        "responsibility_coverage": {
+          "type": "string"
+        },
+        "digital_coverage": {
+          "type": "string"
+        },
+        "conformity": {
+          "type": "string"
+        },
+        "conformance_status": {
+          "type": "string"
+        },
+        "required_extension": {
+          "type": "string"
+        },
+        "extension_evidence": {
+          "type": "string"
+        },
+        "rule_basis": {
+          "type": "string"
+        },
+        "event_evidence": {
+          "type": "string"
+        },
+        "stage_id": {
+          "type": "string"
+        },
+        "stage_name": {
+          "type": "string"
+        },
+        "stage_order": {
+          "type": "integer"
+        },
+        "stage_entered": {
+          "type": "string"
+        },
+        "stage_exited": {
+          "type": "string"
+        },
+        "process_mode": {
+          "type": "string"
+        },
+        "process_route": {
+          "type": "string"
+        },
+        "process_role": {
+          "type": "string"
+        },
+        "process_reference": {
+          "type": "string"
+        },
+        "activity_id": {
+          "type": "string"
+        },
+        "activity_goal": {
+          "type": "string"
+        },
+        "activity_rule": {
+          "type": "string"
+        },
+        "business_object_refs": {
+          "type": "array"
+        },
+        "role_refs": {
+          "type": "array"
+        },
+        "rule_scope": {
+          "type": "string"
+        },
+        "rule_effect": {
+          "type": "array"
+        },
+        "rule_authority": {
+          "type": "string"
+        },
+        "rule_condition": {
+          "type": "string"
+        },
+        "rule_outcome": {
+          "type": "array"
+        },
+        "event_object_refs": {
+          "type": "array"
+        },
+        "event_consumers": {
+          "type": "array"
+        },
+        "event_producer": {
+          "type": "string"
+        },
+        "event_timestamp": {
+          "type": "string"
+        },
+        "object_lifecycle": {
+          "type": "object"
+        },
+        "object_transition_refs": {
+          "type": "array"
+        },
+        "object_states": {
+          "type": "array"
+        },
+        "object_owner": {
+          "type": "string"
+        },
+        "identity_values": {
+          "type": "object"
+        },
+        "identity_minimum": {
+          "type": "array"
+        },
+        "identity_constraints": {
+          "type": "array"
+        },
+        "identity_scope": {
+          "type": "string"
+        },
+        "extension_points": {
+          "type": "array"
+        },
+        "extension_kind": {
+          "type": "string"
+        },
+        "capability_refs": {
+          "type": "array"
+        },
+        "product_refs": {
+          "type": "array"
+        },
+        "system_refs": {
+          "type": "array"
+        },
+        "process_refs": {
+          "type": "array"
+        },
+        "rule_refs": {
+          "type": "array"
+        },
+        "requirement_refs": {
+          "type": "array"
+        },
+        "service_refs": {
+          "type": "array"
+        },
+        "data_refs": {
+          "type": "array"
+        },
+        "object_refs": {
+          "type": "array"
+        },
+        "owner_org": {
+          "type": "string"
+        },
+        "responsibility_scope": {
+          "type": "string"
+        },
+        "strategy_mode": {
+          "type": "string"
+        },
+        "product_family": {
+          "type": "array"
+        },
+        "provider_refs": {
+          "type": "array"
+        },
+        "consumer_refs_external": {
+          "type": "array"
+        },
+        "service_catalog_refs": {
+          "type": "array"
+        },
+        "platform_service_refs": {
+          "type": "array"
+        },
+        "nfr_refs": {
+          "type": "array"
+        },
+        "quality_refs": {
+          "type": "array"
+        },
+        "metric_refs": {
+          "type": "array"
+        },
+        "aggregation_refs": {
+          "type": "array"
+        },
+        "data_flow_refs": {
+          "type": "array"
+        },
+        "model_refs": {
+          "type": "array"
+        },
+        "schema_refs": {
+          "type": "array"
+        },
+        "table_refs_full": {
+          "type": "array"
+        },
+        "api_refs": {
+          "type": "array"
+        },
+        "entry_refs": {
+          "type": "array"
+        },
+        "security_refs": {
+          "type": "array"
+        },
+        "compliance_refs": {
+          "type": "array"
+        },
+        "evidence_facts": {
+          "type": "array"
+        },
+        "conflict_refs": {
+          "type": "array"
+        },
+        "candidate_refs": {
+          "type": "array"
+        },
+        "extensions": {
+          "type": "object"
+        },
+        "step_definitions": {
+          "type": "string"
+        },
+        "business_rules": {
+          "type": "array"
+        },
+        "objects": {
+          "type": "array"
+        },
+        "na": {
+          "type": "string"
+        },
+        "permission_matrix": {
+          "type": "array"
+        },
+        "event_conditions": {
+          "type": "array"
+        },
+        "entity_mapping": {
+          "type": "array"
+        },
+        "system_mapping": {
+          "type": "array"
+        },
+        "supports_product": {
+          "type": "string"
+        },
+        "provides_service": {
+          "type": "string"
+        },
+        "objective_scope": {
+          "type": "string"
+        },
+        "target_state": {
+          "type": "object"
+        },
+        "approval_status": {
+          "type": "object"
+        },
+        "source_changed": {
+          "type": "string"
+        },
+        "exception_expiry": {
+          "type": "object"
+        },
+        "impact_conclusions": {
+          "type": "array"
+        },
+        "binding_ref": {
+          "type": "string"
+        },
+        "edge_evidence": {
+          "type": "array"
         }
       }
     }

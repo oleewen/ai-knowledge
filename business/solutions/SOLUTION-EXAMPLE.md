@@ -64,15 +64,15 @@ C1（待核实）：跨产品职责边界是否冲突，需结合真实场景核
 
 ### 4.2 流程协同与系统承接
 
-[BP-EXAMPLE](../knowledge/business/BU/BP-EXAMPLE/BP-EXAMPLE.md) 包含 [BSP-EXAMPLE](../knowledge/product/BP/BSP-EXAMPLE.md)，后者关联产品服务。系统承接者及输入输出待核实，不编造系统 ID。
+[BP-EXAMPLE](../knowledge/business/BU/BP-EXAMPLE/BP-EXAMPLE.md) 的 ST 步骤内嵌于流程定义；可作为人工或自动步骤执行。系统承接者及输入输出待核实，不编造系统 ID。
 
 ### 4.3 主数据主权
 
-产品服务已声明使用 [MDG-EXAMPLE](../knowledge/data/MDG-EXAMPLE.md)。该关系只证明样例中的使用关系；具体权威维护者及读写权限待确认，不能推断产品服务拥有主数据。
+产品服务已声明使用 [DD-EXAMPLE](../../system/knowledge/data/DD-EXAMPLE/DD-EXAMPLE.md)。该关系只证明样例中的使用关系；具体权威维护者及读写权限待确认，不能推断产品服务拥有主数据。
 
 ### 4.4 技术基准与例外
 
-产品服务使用 [TS-EXAMPLE](../knowledge/technical/TS/TS-EXAMPLE.md)，技术服务声明对标企业模板。尚未核对实际企业技术基准，例外状态待核实，不声明“无例外”。
+产品服务使用 [PD-PLATFORM-EXAMPLE](../knowledge/product/BU-EXAMPLE/PD-PLATFORM-EXAMPLE/PD-PLATFORM-EXAMPLE.md)，该技术服务型产品内嵌服务目录并对标企业 TC。尚未核对实际企业技术基准，例外状态待核实，不声明“无例外”。
 
 ## 5. 风险与待定
 
@@ -110,7 +110,7 @@ R1：承接系统与数据主权未明确，可能影响交付边界；可能性
 
 ### 7.1 术语与参考来源
 
-PL 为产品线，PD 为产品服务，BP/BSP 为流程/子流程，MDG 为主数据域，TS 为技术服务。来源为上文链接的知识样例。
+BS 为业务解决方案，PD 为产品服务，BP 内嵌 ST 流程步骤，DD 为数据域，TC 为企业技术能力。来源为上文链接的知识样例。
 
 ### 7.2 待研发确认线索
 

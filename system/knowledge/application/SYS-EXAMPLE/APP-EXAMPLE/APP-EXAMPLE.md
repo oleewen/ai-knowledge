@@ -21,7 +21,7 @@ ontology:
 ## 跨视角
 
 - uses_to:
-  - [DS-EXAMPLE](../../../data/MDG-EXAMPLE/DS-EXAMPLE/DS-EXAMPLE.md)
+  - [DS-EXAMPLE](../../../data/DD-EXAMPLE/DS-EXAMPLE/DS-EXAMPLE.md)
   - MW-EXAMPLE
 
 ## 详细说明

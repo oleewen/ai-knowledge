@@ -22,7 +22,7 @@ title: business INDEX-GUIDE
 | 项 | 内容 |
 | --- | --- |
 | 角色 | 业务知识库；产品线与方案组合 |
-| 首次定义 | BSD-L2 / DC / SCN / BP / BSP / ROLE / BO / PD / DD |
+| 首次定义 | BSD-L2 / DC / SCN / BP / ACT / RR / BO / BR / BE / PD |
 | 栈 | Markdown、YAML |
 | 范围 | 本指南只链接本层 `knowledge/**` |
 
@@ -63,11 +63,11 @@ knowledge/
 
 | 视角 | 入口 | 本层实体 |
 | --- | --- | --- |
-| 业务 | [business/README.md](knowledge/business/README.md) | BSD-L2 / DC / SCN / BP / BSP / ROLE / BO / PD / DD |
+| 业务 | [business/README.md](knowledge/business/README.md) | BSD-L2 / DC / SCN / BP / ACT / RR / BO / BR / BE / PD |
 | 产品 | [product/README.md](knowledge/product/README.md) | PD |
-| 业务 | [business/README.md](knowledge/business/README.md) | BU / BP / BSP / ROLE |
-| 应用 | [application/README.md](knowledge/application/README.md) | SLN |
-| 数据 | [data/README.md](knowledge/data/README.md) | DD |
+| 业务 | [business/README.md](knowledge/business/README.md) | BU / BP / ACT / RR |
+| 应用 | [application/README.md](knowledge/application/README.md) | 上游引用 |
+| 数据 | [data/README.md](knowledge/data/README.md) | 业务凭据与语义要求 |
 | 技术 | [technical/README.md](knowledge/technical/README.md) | TC 仅企业 |
 | overview | [overview/README.md](knowledge/overview/README.md) | extract / archive / tag |
 
@@ -76,7 +76,7 @@ knowledge/
 <!-- docs-build:entity-index:begin -->
 > 本块由 `/kn-build` 写入；实体台账 ∈ 各视角 README；正文 ∈ per-entity `{ID}.md`；指南地图骨架 ∈ `/kn-index`。
 
-> 本层登记 **BSD-L2 / DC / SCN / BP / BSP / ROLE / BO / PD / DD**。
+> 本层登记 **BSD-L2 / DC / SCN / BP / ACT / RR / BO / BR / BE / PD**。
 
 ### 视角入口
 

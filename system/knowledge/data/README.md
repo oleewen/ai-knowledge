@@ -6,7 +6,7 @@ title: 数据架构
 
 [返回 · 系统知识库](../README.md)
 
-**本层 SSOT**：DS/ENT。MDG 正文在业务；本层仅 **目录宿主** `MDG-EXAMPLE/`（不落 MDG 实体）。下层不建实体文件。跨层回写不登记。企业标准只引用企业 data。方案 SSOT 只引用业务 data。字段 [data-meta.md](../../../agent/modules/knowledge/instance/contracts/perspective-meta.md#数据视角)。
+**本层 SSOT**：DD / DS / ENT。数据域 DD 由系统层主定义，DS/ENT 在系统层首次定义。下层不建实体文件。跨层回写不登记。企业标准只引用企业 data。方案 SSOT 只引用业务 data。字段 [data-meta.md](../../../agent/modules/knowledge/instance/contracts/perspective-meta.md#数据视角)。
 
 目录与阅读顺序见本页。
 
@@ -24,5 +24,6 @@ title: 数据架构
 
 | 链序 | 层级 | ID | 名称 | 文件/目录 |
 |------|------|----|------|-----------|
-| L2 | DS | DS-EXAMPLE | 示例数据源 | [MDG-EXAMPLE/DS-EXAMPLE/DS-EXAMPLE.md](MDG-EXAMPLE/DS-EXAMPLE/DS-EXAMPLE.md) |
-| L3 | ENT | ENT-EXAMPLE | 示例实体 | [MDG-EXAMPLE/DS-EXAMPLE/ENT-EXAMPLE.md](MDG-EXAMPLE/DS-EXAMPLE/ENT-EXAMPLE.md) |
+| L1 | DD | DD-EXAMPLE | 示例数据域 | [DD-EXAMPLE/DD-EXAMPLE.md](DD-EXAMPLE/DD-EXAMPLE.md) |
+| L2 | DS | DS-EXAMPLE | 示例数据源 | [DD-EXAMPLE/DS-EXAMPLE/DS-EXAMPLE.md](DD-EXAMPLE/DS-EXAMPLE/DS-EXAMPLE.md) |
+| L3 | ENT | ENT-EXAMPLE | 示例实体 | [DD-EXAMPLE/DS-EXAMPLE/ENT-EXAMPLE.md](DD-EXAMPLE/DS-EXAMPLE/ENT-EXAMPLE.md) |

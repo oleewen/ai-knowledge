@@ -100,7 +100,7 @@ class BusinessFlowFixture:
             ("business", "DC", "DC-ETA", "business", "business", None, "Domain Capability"),
             ("business", "BP", "BP-ORDER", "business", "business", "BU-RETAIL", "Business Process"),
             ("business", "SCN", "SCN-VIEW-ETA", "business", "business", None, "Business Scenario"),
-            ("business", "BSP", "BSP-SHIP", "business", "business", None, "Business Subprogram"),
+            ("business", "ACT", "ACT-SHIP", "business", "business", None, "Business Activity"),
         )
         extras = dict(extras or {})
         rels = dict(rels or {})
@@ -150,23 +150,17 @@ class BusinessFlowAcceptanceTests(unittest.TestCase):
         self.assertFalse([x for x in edge_rules.process_model_findings(scn, schema) if x[0] == "FAIL"])
         bad = {"meta": {"hierarchy": "SCN", "type": "Business Scenario", "id": "SCN-A", "steps": '[{"id": "S1", "name": "下单", "actor": "买家", "mode": "auto"}]', "main_bp": "BP-ORDER"}}
         self.assertTrue(any(x[0] == "FAIL" and "dc" in x[2] for x in edge_rules.process_model_findings(bad, schema)))
-        retry = {"meta": {"hierarchy": "BSP", "type": "Business Subprogram", "id": "BSP-R", "kind": "branch", "outcome": "retry"}}
+        retry = {"meta": {"hierarchy": "ACT", "type": "Business Activity", "id": "ACT-R", "outcome": "retry"}}
         self.assertFalse([x for x in edge_rules.process_model_findings(retry, schema) if x[0] == "FAIL"])
         manual = {"meta": {"hierarchy": "SCN", "type": "Business Scenario", "id": "SCN-M", "main_bp": "BP-M", "steps": '[{"id": "S1", "name": "接管", "dc": "DC-M", "actor": "人工", "mode": "manual"}]'}}
         self.assertFalse([x for x in edge_rules.process_model_findings(manual, schema) if x[0] == "FAIL"])
 
-    def test_public_unified_validator_rejects_bsp_cycle_and_missing_dc(self):
-        with tempfile.TemporaryDirectory(prefix="t04-flow-") as tmp:
-            fixture = BusinessFlowFixture(tmp)
-            step = json.dumps([{"id": "S1", "name": "查看", "dc": "DC-ETA", "actor": "buyer", "mode": "auto"}], ensure_ascii=False)
-            fixture.place(extras={
-                "SCN-VIEW-ETA": {"main_bp": "BP-ORDER", "steps": step},
-                "BSP-SHIP": {"kind": "branch"},
-            }, rels={"BSP-SHIP": "- parent: BSP-SHIP\n"})
-            result = fixture.unified()
-            data = _json(result)
-            self.assertNotEqual(result.returncode, 0)
-            self.assertTrue(any(c["status"] == "FAIL" and c["rule"] in ("relations.process", "relations.allowed") for c in data["checks"]), data["checks"])
+    def test_v2_embedded_process_steps_replace_retired_bsp_entity(self):
+        schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
+        self.assertNotIn("BSP", {item["hierarchy"] for item in schema["classes"]["types"]})
+        self.assertIn("ACT", {item["hierarchy"] for item in schema["classes"]["types"]})
+        self.assertTrue(schema["constraints"]["business_process"]["bp_steps_embedded"])
+        self.assertTrue(schema["constraints"]["business_process"]["stable_step_identity"])
 
     def test_schema_and_generated_profile_expose_session_fields(self):
         generated = json.loads((AGENT / "modules/knowledge/ontology/model/generated/profile.schema.json").read_text(encoding="utf-8"))

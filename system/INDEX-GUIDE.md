@@ -22,7 +22,7 @@ title: system INDEX-GUIDE
 | 项 | 内容 |
 | --- | --- |
 | 角色 | 系统知识库；业务、产品、应用与数据知识 |
-| 首次定义 | SYS / BSD-L3 / BC / AGG / AB / PM / FT / FR / UC / BR / APP / MS / DS / ENT |
+| 首次定义 | BC / AGG / DE / VO / DMS / AB / EVT / PM / FT / FR / UC / SR / SYS / SC / APP / MS / DD / DS / ENT |
 | 栈 | Markdown、YAML |
 | 范围 | 本指南只链接本层 `knowledge/**` |
 | 目录 | knowledge、requirements、analysis、srs、application-slots、adr、TODO |
@@ -65,9 +65,9 @@ knowledge/
 | 视角 | 入口 | 本层实体 |
 | --- | --- | --- |
 | 业务 | [business/README.md](knowledge/business/README.md) | BSD-L3 / BC / AGG / AB |
-| 产品 | [product/README.md](knowledge/product/README.md) | PM / FT / FR / UC / BR |
+| 产品 | [product/README.md](knowledge/product/README.md) | PM / FT / FR / UC / SR |
 | 应用 | [application/README.md](knowledge/application/README.md) | SYS / APP / MS |
-| 数据 | [data/README.md](knowledge/data/README.md) | MDG / DS / ENT |
+| 数据 | [data/README.md](knowledge/data/README.md) | DD / DS / ENT |
 | 技术 | [technical/README.md](knowledge/technical/README.md) | 技术规范与章节 |
 | overview | [overview/README.md](knowledge/overview/README.md) | extract / archive / tag |
 
@@ -76,7 +76,7 @@ knowledge/
 <!-- docs-build:entity-index:begin -->
 > 本块由 `/kn-build` 写入；实体台账 ∈ 各视角 README；正文 ∈ per-entity `{ID}.md`；指南地图骨架 ∈ `/kn-index`。
 
-> 本层登记 **SYS / BSD-L3 / BC / AGG / AB / PM / FT / FR / UC / BR / APP / MS / DS / ENT**。
+> 本层登记 **BC / AGG / DE / VO / DMS / AB / EVT / PM / FT / FR / UC / SR / SYS / SC / APP / MS / DD / DS / ENT**。
 
 ### 视角入口
 
@@ -96,13 +96,13 @@ knowledge/
 | [APP-EXAMPLE](knowledge/application/SYS-EXAMPLE/APP-EXAMPLE/APP-EXAMPLE.md) | 示例应用 |
 | [APP-EXAMPLE/MS-EXAMPLE](knowledge/application/SYS-EXAMPLE/APP-EXAMPLE/MS-EXAMPLE/MS-EXAMPLE.md) | 示例微服务 |
 | [BC-EXAMPLE](knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BC-EXAMPLE/BC-EXAMPLE.md) | 示例限界上下文 |
-| [BR-EXAMPLE](knowledge/product/PD-EXAMPLE/PM-EXAMPLE/FT-EXAMPLE/FR-EXAMPLE/BR-EXAMPLE.md) | 示例规则 |
 | [BSD-EXAMPLE-L3](knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BSD-EXAMPLE-L3.md) | 示例三级业务子域 |
-| [DS-EXAMPLE](knowledge/data/MDG-EXAMPLE/DS-EXAMPLE/DS-EXAMPLE.md) | 示例数据源 |
-| [ENT-EXAMPLE](knowledge/data/MDG-EXAMPLE/DS-EXAMPLE/ENT-EXAMPLE.md) | 示例实体 |
+| [DS-EXAMPLE](knowledge/data/DD-EXAMPLE/DS-EXAMPLE/DS-EXAMPLE.md) | 示例数据源 |
+| [ENT-EXAMPLE](knowledge/data/DD-EXAMPLE/DS-EXAMPLE/ENT-EXAMPLE.md) | 示例实体 |
 | [FR-EXAMPLE](knowledge/product/PD-EXAMPLE/PM-EXAMPLE/FT-EXAMPLE/FR-EXAMPLE/FR-EXAMPLE.md) | 示例功能需求 |
 | [FT-EXAMPLE](knowledge/product/PD-EXAMPLE/PM-EXAMPLE/FT-EXAMPLE/FT-EXAMPLE.md) | 示例功能 |
 | [PM-EXAMPLE](knowledge/product/PD-EXAMPLE/PM-EXAMPLE/PM-EXAMPLE.md) | 示例产品模块 |
+| [SR-EXAMPLE](knowledge/product/SR/SR-EXAMPLE/SR-EXAMPLE.md) | 示例系统规则 |
 | [SYS-EXAMPLE](knowledge/application/SYS-EXAMPLE/SYS-EXAMPLE.md) | 示例系统 |
 | [UC-EXAMPLE](knowledge/product/PD-EXAMPLE/PM-EXAMPLE/FT-EXAMPLE/FR-EXAMPLE/UC-EXAMPLE.md) | 示例用例 |
 <!-- docs-build:entity-index:end -->
@@ -118,7 +118,7 @@ knowledge/
 | MS | [MS-EXAMPLE.md](knowledge/application/SYS-EXAMPLE/APP-EXAMPLE/MS-EXAMPLE/MS-EXAMPLE.md) |
 | 业务 | [BSD-EXAMPLE-L3.md](knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BSD-EXAMPLE-L3.md) · [AGG-EXAMPLE.md](knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BC-EXAMPLE/AGG-EXAMPLE/AGG-EXAMPLE.md) |
 | 产品 | [PM-EXAMPLE.md](knowledge/product/PD-EXAMPLE/PM-EXAMPLE/PM-EXAMPLE.md) · [FT-EXAMPLE.md](knowledge/product/PD-EXAMPLE/PM-EXAMPLE/FT-EXAMPLE/FT-EXAMPLE.md) |
-| 数据 | [DS-EXAMPLE.md](knowledge/data/MDG-EXAMPLE/DS-EXAMPLE/DS-EXAMPLE.md) · [ENT-EXAMPLE.md](knowledge/data/MDG-EXAMPLE/DS-EXAMPLE/ENT-EXAMPLE.md) |
+| 数据 | [DS-EXAMPLE.md](knowledge/data/DD-EXAMPLE/DS-EXAMPLE/DS-EXAMPLE.md) · [ENT-EXAMPLE.md](knowledge/data/DD-EXAMPLE/DS-EXAMPLE/ENT-EXAMPLE.md) |
 
 ## 四、需求与设计
 

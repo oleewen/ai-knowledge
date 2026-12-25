@@ -80,13 +80,13 @@
 
 下列“可选”仍受 [反向同步规则](../../ontology/model/contracts/relations.md#动词与双向要求)及其例外约束。目标类型按关系模型；无值的可选属性不影响实体有效性。
 
-### PL
+### BS
 
-必填：`maps_to`。可选：`implemented_by`、`mapped_by`。无 `parent`。
+目标为 Business Solution；记录主责组织、范围与边界、参与价值流和 EC 分配。旧 PL/SLN 只作迁移输入。
 
 ### PD
 
-必填：`implements_to`、`maps_to`、`implemented_by`；`maps_to` 目标为 BSD-L2，`implemented_by` **仅同层 BSP**（不登记跨层 PM）。可选：`uses_to`。不写 `mapped_by` SYS。PM→PD 由系统侧单侧声明，见 [跨层回写禁则](../../ontology/model/contracts/relations.md#动词与双向要求)。
+必填：`maps_to`、`implements_to`（按类型组合）；`maps_to` 目标为 BSD-L2，BSP 不再是目标实体内嵌在 BP 的控制结构（不登记跨层 PM）。可选：`uses_to`。不写 `mapped_by` SYS。PM→PD 由系统侧单侧声明，见 [跨层回写禁则](../../ontology/model/contracts/relations.md#动词与双向要求)。
 
 `uses_to` 可声明消费 SYS，采用 [共享系统消费](../../ontology/model/contracts/relations.md#共享系统消费) 的单侧主定义及反向派生规则；使用 DD/BO 仍按同层双边。SLN 汇总产品消费，不重复维护另一份声明。
 
@@ -94,9 +94,9 @@
 
 必填：`implements_to`。可选：`children`。不挂入产品组成链。
 
-### BSP
+### ST（流程步骤）
 
-必填：`parent`、`implements_to`。`kind` 值为 `core` / `branch` / `exception`。
+内嵌于 BP，保存稳定局部标识、执行主体和方式、关联 ACT/RR、控制条件及去向。控制节点无需虚构 ACT 或 DC。
 
 ### PM
 
@@ -118,7 +118,7 @@
 
 ### BR
 
-必填：`implements_to`。
+业务规则 BR 归属业务层，记录政策、适用范围、生效期和例外；系统规则 SR 记录可执行条件、结果和异常，与 BR 多对多。
 
 ## 3. 跨视角出边
 
@@ -229,9 +229,9 @@ DD 仅由业务层主定义，覆盖各类数据；可实现关系由系统层 D
 
 下列“可选”仍受 [反向同步规则](../../ontology/model/contracts/relations.md#动词与双向要求)约束：对端已声明关系时，反向字段必须填写。目标类型按关系模型；无值的可选属性不影响实体有效性。
 
-### TPL
+### PD（技术服务平台）
 
-必填：无。可选：`implemented_by`→MW/CMP，`supported_by`→TC，多对多；无 `parent`。`domain` 能力域：云基础设施 / DevOps / 安全 / 开发环境 / 可观测 / 地图 / 人工智能。
+技术服务型 PD 归属 BS，内嵌可引用的服务目录、服务等级、接入限制、兼容与退出要求；PD 与 TC 多对多，平台不改变治理父库。
 
 ### MW
 
@@ -243,7 +243,7 @@ DD 仅由业务层主定义，覆盖各类数据；可实现关系由系统层 D
 
 ### 技术运行绑定的证据字段
 
-技术视角的 `MW`、`CMP` 可在 `ontology` 元数据中声明 `evidence_status`（`VERIFIED` / `UNVERIFIED` / `PARTIAL`）。声明为 `VERIFIED` 时须同时具有版本、配置来源、部署位置、质量要求、监控、告警、诊断、回滚、恢复依据；缺失时按待核实处理，不把登记字段本身当成验收证据。`credential_ref` 只允许 `ref:` 开头的安全引用，正文和字段都不得保存内联凭据。外部中间件绑定使用 `MW`，内部组件使用 `CMP`；技术能力 `TC` 只在企业层定义，可直接引用并可多级分解，平台由 `TPL` 登记。
+技术视角的 `MW`、`CMP` 可在 `ontology` 元数据中声明 `evidence_status`（`VERIFIED` / `UNVERIFIED` / `PARTIAL`）。声明为 `VERIFIED` 时须同时具有版本、配置来源、部署位置、质量要求、监控、告警、诊断、回滚、恢复依据；缺失时按待核实处理，不把登记字段本身当成验收证据。`credential_ref` 只允许 `ref:` 开头的安全引用，正文和字段都不得保存内联凭据。外部中间件绑定使用 `MW`，内部组件使用 `CMP`；技术能力 `TC` 只在企业层定义，可直接引用并可多级分解；平台由技术服务型 PD 登记并内嵌服务目录。
 
 ## 3. 跨视角出边
 

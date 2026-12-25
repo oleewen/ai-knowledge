@@ -10,17 +10,17 @@ SCHEMA=AGENT/'modules/knowledge/ontology/model/schemas/schema.json'
 class SegmentOnboarding17Tests(unittest.TestCase):
     def setUp(self): self.schema=json.loads(SCHEMA.read_text(encoding='utf-8'))
     def test_bs_can_bind_one_library_and_other_segments_do_not_block(self):
-        meta={'hierarchy':'BS','type':'Business Segment','perspective':'business','id':'BS-LOG',
+        meta={'hierarchy':'BS','type':'Business Solution','perspective':'business','id':'BS-LOG',
               'responsibility_org':'ORG-A','planning_status':'planned','library_binding':'LIB-BS-LOG'}
         findings=edge_rules.business_capability_findings({'meta':meta,'edges':[]},self.schema)
         self.assertTrue(any(x[0]=='PASS' and '建库绑定' in x[2] for x in findings),findings)
         self.assertTrue(any(x[0]=='PASS' and '其他板块未就绪' in x[2] for x in findings),findings)
     def test_active_bs_without_library_is_unverified(self):
-        meta={'hierarchy':'BS','type':'Business Segment','perspective':'business','id':'BS-LOG','responsibility_org':'ORG-A','segment_status':'active'}
+        meta={'hierarchy':'BS','type':'Business Solution','perspective':'business','id':'BS-LOG','responsibility_org':'ORG-A','segment_status':'active'}
         findings=edge_rules.business_capability_findings({'meta':meta,'edges':[]},self.schema)
         self.assertTrue(any(x[0]=='UNVERIFIED' and '建库绑定' in x[2] for x in findings),findings)
     def test_one_library_cannot_reference_multiple_bs(self):
-        meta={'hierarchy':'BS','type':'Business Segment','perspective':'business','id':'BS-LOG','responsibility_org':'ORG-A','library_binding':'LIB-A'}
+        meta={'hierarchy':'BS','type':'Business Solution','perspective':'business','id':'BS-LOG','responsibility_org':'ORG-A','library_binding':'LIB-A'}
         findings=edge_rules.business_capability_findings({'meta':meta,'edges':[('maps_to','LIB-A'),('maps_to','LIB-B')]},self.schema)
         self.assertTrue(any(x[0]=='FAIL' and '一个业务库' in x[2] for x in findings),findings)
     def test_planning_without_l1_and_candidate_dc_and_l1_shared_domain(self):

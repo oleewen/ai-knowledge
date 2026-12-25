@@ -138,7 +138,7 @@ _SECRET_MARKERS = ("password=", "token=", "secret=")
 
 def technology_findings(meta: Mapping[str, Any], body: str, schema: Mapping[str, Any]) -> list[tuple[str, str, str]]:
     """Return schema-driven technical runtime/credential findings."""
-    if str(meta.get("perspective") or "") != "technical":
+    if str(meta.get("perspective") or "") not in ("technical", "product"):
         return []
     constraints = schema.get("constraints") if isinstance(schema, Mapping) else None
     constraints = constraints if isinstance(constraints, Mapping) else {}
@@ -192,6 +192,16 @@ def technology_findings(meta: Mapping[str, Any], body: str, schema: Mapping[str,
             if meta.get("service_catalog"):
                 findings.append(("PASS", "technology.catalog", "TPL 内嵌服务目录可核实"))
             if (meta.get("external_platform") is True or meta.get("platform_external") is True) and not meta.get("implementation_systems"):
+                findings.append(("PASS", "technology.catalog", "外采平台可无内部实现系统"))
+        if hierarchy == "PD" and (meta.get("platform_owner") or meta.get("service_catalog") or meta.get("platform_scope")):
+            for field in catalog.get("platform_governance_fields", []) or []:
+                if meta.get(field) in (None, "", []):
+                    findings.append(("UNVERIFIED", "technology.catalog", f"PD 平台产品缺少治理字段: {field}"))
+            if meta.get("platform_owner") and meta.get("platform_scope"):
+                findings.append(("PASS", "technology.catalog", "PD 平台责任与治理目录可核实"))
+            if meta.get("service_catalog"):
+                findings.append(("PASS", "technology.catalog", "PD 内嵌服务目录可核实"))
+            if meta.get("external_platform") and not meta.get("implementation_systems"):
                 findings.append(("PASS", "technology.catalog", "外采平台可无内部实现系统"))
         if hierarchy in ("SYS", "APP"):
             impl = meta.get("implementation_systems") or meta.get("implements_to")

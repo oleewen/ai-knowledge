@@ -61,10 +61,10 @@
 
 | 层 | 本层首次定义 | 指南 |
 | --- | --- | --- |
-| 公司 | VC、BD、BSD-L1、CAP、BL、TPL | [enterprise](enterprise/INDEX-GUIDE.md) |
-| 解决方案 | PL、PD、BP、BSP、BSD-L2、BS、DD | [business](business/INDEX-GUIDE.md) |
-| 系统 | SYS、BSD-L3、BC、AGG、AB、PM、FT、FR、UC、BR、APP、MS、DS、ENT | [system](system/INDEX-GUIDE.md) |
-| 应用 | API、TBL、MW、CMP | [application](application/INDEX-GUIDE.md) |
+| 公司 | VC、VS、BD、BSD-L1、EC、BU、BS、BI、TC | [enterprise](enterprise/INDEX-GUIDE.md) |
+| 业务解决方案 | DC、SCN、BP、ACT、RR、BO、BR、BE、PD、BSD-L2 | [business](business/INDEX-GUIDE.md) |
+| 系统 | BC、AGG、AB、DE、VO、DMS、EVT、PM、FT、FR、UC、SR、SYS、SC、APP、MS、DD、DS、ENT | [system](system/INDEX-GUIDE.md) |
+| 应用 | AC、API、TBL、PDS、MW、CMP | [application](application/INDEX-GUIDE.md) |
 
 ## 四、Agent 资源
 

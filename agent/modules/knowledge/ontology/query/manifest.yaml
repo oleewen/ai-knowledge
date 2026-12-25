@@ -12,6 +12,7 @@ exports:
   api: api.py
   trust: trust.py
   formatting: formatting.py
+  business_solution: business_solution.py
 distribution:
-  include: [manifest.yaml, __init__.py, api.py, sparql.py, sparql_parse.py, trust.py, formatting.py]
+  include: [manifest.yaml, __init__.py, api.py, sparql.py, sparql_parse.py, trust.py, formatting.py, business_solution.py]
   dev: [tests]

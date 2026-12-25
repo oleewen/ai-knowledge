@@ -6,7 +6,7 @@ title: 技术架构
 
 [返回 · 企业知识库](../README.md)
 
-**本层 SSOT**：TPL。台账 [实体](#实体)；字段 [technical-meta.md](../../../agent/modules/knowledge/instance/contracts/perspective-meta.md#技术视角)。
+**本层 SSOT**：TC；技术服务型 PD 在业务层首次定义。台账 [实体](#实体)；字段 [technical-meta.md](../../../agent/modules/knowledge/instance/contracts/perspective-meta.md#技术视角)。
 
 目录与阅读顺序见本页。
 
@@ -27,4 +27,4 @@ title: 技术架构
 
 | 链序 | 层级 | ID | 名称 | 文件/目录 |
 |------|------|----|------|-----------|
-| L1 | TPL | TPL-EXAMPLE | 示例技术平台能力 | [TPL/TPL-EXAMPLE.md](TPL/TPL-EXAMPLE.md) |
+| L1 | TC | TC-EXAMPLE | 示例技术能力 | [TC/TC-EXAMPLE.md](TC/TC-EXAMPLE.md) |

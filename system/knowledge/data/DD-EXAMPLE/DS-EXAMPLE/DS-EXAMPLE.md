@@ -14,7 +14,7 @@ ontology:
 
 ## 关系
 
-- implements_to: MDG-EXAMPLE
+- implements_to: DD-EXAMPLE
 - implemented_by: [ENT-EXAMPLE](ENT-EXAMPLE.md)
 
 ## 跨视角

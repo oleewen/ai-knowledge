@@ -9,7 +9,7 @@ version: 2026.12.10
 
 版本号表示四层知识库的统一内容发布版本，格式为 `yyyy.MM.dd`。版本由维护者人工发布；发布时，四层 `DESIGN.md` 的 `version` 必须同步为同一值。
 
-`business/`：一条业务线对应一个交付包（一仓一 SLN）的共性知识与解决方案架构（SA），明确业务架构、主流程、业务子域、产品架构（PL/PD）、数据主权与技术选型；不写系统、应用实现。本文件 = 层根契约短表 + 引用；语义 SSOT ∈ `agent/modules/knowledge/`。
+`business/`：一个业务解决方案 BS 最多对应一个逻辑业务库，明确业务架构、场景、流程、职责、对象、规则、事件、产品与数字化要求；不写系统、应用实现。本文件 = 层根契约短表 + 引用；语义 SSOT ∈ `agent/modules/knowledge/`。
 
 ## 阅读顺序
 
@@ -23,14 +23,14 @@ version: 2026.12.10
 
 | 目录 | 职责 |
 | --- | --- |
-| `knowledge/` | SLN/PL/PD/BP/BSP/BSD-L2/BS/MDG/TS 首次定义；五视角同构；`overview/{NAME}-overview.md` = 蒸馏缓冲区 |
+| `knowledge/` | BSD-L2 / DC / SCN / BP / ACT / RR / BO / BR / BE / PD 首次定义；五视角同构；`overview/{NAME}-overview.md` = 蒸馏缓冲区 |
 | `solutions/` | `/sdx-solution` 写 `SOLUTION-*.md`（七章解决方案分析），覆盖业务目标、产品服务边界、跨系统协作与方案级交付计划。保留 solutions/；无 analysis/features/requirements，系统需求与实现详设由下游承接 |
 | `adr/` | 业务层决策 + `CONTEXT.md` |
 | `system-slots/system-{NAME}/` | 系统联邦槽位（软链） |
 | `knowledge-links.yaml` | parent 一条，为企业；child 为系统；键均为 `name` / `label`，不写层前缀 |
 | `TODO-LIST.md` | 烤干未闭合代办（本目录 = `{DOC_DIR}`）；变更溯源用 git。元仓全书仍在仓根 |
 
-共享系统由 PD 声明消费、SLN 汇总，SYS 的唯一治理归属保持不变；见 [消费关系](../agent/modules/knowledge/ontology/model/contracts/relations.md#共享系统消费)。消费定位登记及旧工具兼容边界见 [联邦配置](../agent/modules/knowledge/federation/contracts/federation.md)。
+共享系统由 PD 声明消费、消费视图派生，SYS 的唯一治理归属保持不变；见 [消费关系](../agent/modules/knowledge/ontology/model/contracts/relations.md#共享系统消费)。消费定位登记及旧工具兼容边界见 [联邦配置](../agent/modules/knowledge/federation/contracts/federation.md)。
 
 路径总则：[knowledge-layout § 四层文档根](../agent/modules/knowledge/instance/contracts/storage.md#四层文档根) · [§ 文件与目录落点](../agent/modules/knowledge/instance/contracts/storage.md#文件与目录落点) · [§ SDD 与 KNOWLEDGE_TYPE](../agent/modules/knowledge/instance/contracts/storage.md#sdd-与-knowledge_type)。
 

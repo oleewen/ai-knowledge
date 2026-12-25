@@ -6,7 +6,7 @@ title: 应用架构
 
 [返回 · 业务知识库](../README.md)
 
-**本层 SSOT**：SLN（一仓一 SLN）。下层不建实体文件。跨层不回写 SYS（由 SYS 单侧指向上层）。企业标准只引用企业 application。章节文件位于 `chapters/`。字段 [application-meta.md](../../../agent/modules/knowledge/instance/contracts/perspective-meta.md#应用视角)。
+**本层 SSOT**：无独立实体。解决方案资产保留为阶段材料，应用层实体不在本层定义。跨层不回写 SYS（由 SYS 单侧指向上层）。企业标准只引用企业 application。章节文件位于 `chapters/`。字段 [application-meta.md](../../../agent/modules/knowledge/instance/contracts/perspective-meta.md#应用视角)。
 
 目录与阅读顺序见本页。
 

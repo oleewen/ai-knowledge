@@ -6,7 +6,7 @@ title: 产品架构
 
 [返回 · 系统知识库](../README.md)
 
-**本层 SSOT**：PM→FT→FR→UC/BR。PD、BP、PL、业务方案 不建本层文件，只写纯 ID。企业标准只引用企业 product。方案 SSOT 只引用业务 product。字段 [product-meta.md](../../../agent/modules/knowledge/instance/contracts/perspective-meta.md#产品视角)。
+**本层 SSOT**：PM→FT→FR→UC/SR。PD、BP、业务方案不建本层文件，只写纯 ID。企业标准只引用企业 product。方案 SSOT 只引用业务 product。字段 [product-meta.md](../../../agent/modules/knowledge/instance/contracts/perspective-meta.md#产品视角)。
 
 目录与阅读顺序见本页。
 
@@ -32,4 +32,4 @@ title: 产品架构
 | L4 | FT | FT-EXAMPLE | 示例功能 | [PD-EXAMPLE/PM-EXAMPLE/FT-EXAMPLE/FT-EXAMPLE.md](PD-EXAMPLE/PM-EXAMPLE/FT-EXAMPLE/FT-EXAMPLE.md) |
 | L5 | FR | FR-EXAMPLE | 示例功能需求 | [PD-EXAMPLE/PM-EXAMPLE/FT-EXAMPLE/FR-EXAMPLE/FR-EXAMPLE.md](PD-EXAMPLE/PM-EXAMPLE/FT-EXAMPLE/FR-EXAMPLE/FR-EXAMPLE.md) |
 | L6 | UC | UC-EXAMPLE | 示例用例 | [PD-EXAMPLE/PM-EXAMPLE/FT-EXAMPLE/FR-EXAMPLE/UC-EXAMPLE.md](PD-EXAMPLE/PM-EXAMPLE/FT-EXAMPLE/FR-EXAMPLE/UC-EXAMPLE.md) |
-| L7 | BR | BR-EXAMPLE | 示例规则 | [PD-EXAMPLE/PM-EXAMPLE/FT-EXAMPLE/FR-EXAMPLE/BR-EXAMPLE.md](PD-EXAMPLE/PM-EXAMPLE/FT-EXAMPLE/FR-EXAMPLE/BR-EXAMPLE.md) |
+| L7 | SR | SR-EXAMPLE | 示例系统规则 | [SR/SR-EXAMPLE/SR-EXAMPLE.md](SR/SR-EXAMPLE/SR-EXAMPLE.md) |

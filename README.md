@@ -29,7 +29,7 @@ Agent = LLM + Harness。平台给模型与工具，**工程知识**须由团队�
 
 | 层级 | 目录 | 职责 |
 | --- | --- | --- |
-| **企业** | [enterprise/](enterprise/README.md) | 顶层架构（VC/BD/BL）；`business-slots/business-{NAME}/` |
+| **企业** | [enterprise/](enterprise/README.md) | 顶层架构（VC/VS/BD/BSD/EC/BS/BI/TC）；`business-slots/business-{NAME}/` |
 | **业务** | [business/](business/README.md) | 交付包 业务方案；`system-slots/system-{NAME}/` |
 | **系统** | [system/](system/README.md) | 五视角；`application-slots/application-{NAME}/` |
 | **应用** | [application/](application/README.md) | 实现细节与实体 SSOT |

@@ -31,12 +31,12 @@ ENTITY_BEGIN_LEGACY = blocks.ENTITY_BEGIN_LEGACY
 ENTITY_END_LEGACY = blocks.ENTITY_END_LEGACY
 
 SCOPE_NOTE = {
-    "enterprise": "> 本层登记 **VC / BD / BSD-L1 / EC / BU / BS / TC / TPL**。",
+    "enterprise": "> 本层登记 **VC / VS / BD / BSD-L1 / EC / BU / BS / BI / TC**。",
     "business": (
-        "> 本层登记 **BSD-L2 / DC / SCN / BP / BSP / ROLE / BO / PD / DD**。"
+        "> 本层登记 **BSD-L2 / DC / SCN / BP / ACT / RR / BO / BR / BE / PD**。"
     ),
     "system": (
-        "> 本层登记 **BC / AGG / DE / VO / DMS / AB / EVT / PM / FT / FR / UC / BR / SYS / SC / APP / MS / DS / ENT**。"
+        "> 本层登记 **BC / AGG / DE / VO / DMS / AB / EVT / PM / FT / FR / UC / SR / SYS / SC / APP / MS / DD / DS / ENT**。"
     ),
     "application": "> 本层登记 **AC / API / TBL / PDS / MW / CMP**。",
 }

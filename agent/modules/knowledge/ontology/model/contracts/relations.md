@@ -21,11 +21,11 @@
 
 本表只定允许目标；是否必填由实体所属视角 meta 定义。反向边按上节生成，不维护第二份完整边表。跨层回写边不在上层宿主落盘，故不进入上层 `ALLOWED` 回写集合（见校验实现）。
 
-技术能力追迹补充：业务层不再定义独立 TS；`TC` 仅在企业层定义，可多级分解但深度与库层无关，并可在企业层经 `implements_to` 关联 `TC`；企业登记 `TPL` 与 `TC` 多对多。系统/应用层的使用方也可直接引用 `TC` 或 `TPL`；`MW` 经 `implements_to` 指向 `TC`，`CMP` 经 `implements_to` 指向 `MW`；`MW` 表示外部中间件绑定，`CMP` 表示内部组件，不互相替代。
+技术能力追迹补充：业务层不再定义独立 TS；`TC` 仅在企业层定义，可多级分解但深度与库层无关，并可经 `parent`/`implements_to` 关联 `TC`。技术平台纳入技术服务型 `PD`，其服务目录内嵌于 PD；系统/应用引用 `TC` 或技术服务型 `PD`。`MW` 经 `implements_to` 指向 `TC`，`CMP` 经 `implements_to` 指向 `MW`；MW 表示外部中间件绑定，CMP 表示内部组件。
 
 | 出边 | 宿主 → 目标 |
 | --- | --- |
-| `parent` | BSD-L1→BD；BSD-L2→BSD-L1；BO→BO；TC→TC；BSP→BP；BS→BD/BSD-L1；SCN→BP/BS |
+| `parent` | VS→VC；BSD-L1→BD；BSD-L2→BSD-L1；BO→BO；TC→TC；ACT→BP；BS→BD/BSD-L1；SCN→BP/BS；BI→BS；BP→BS |
 | `children` | `parent` 的对端（**仅同层**；跨层 L2↛L3、公司↛方案等不回写） |
 | `implements_to` | EC→VC；SC→DC；AC→SC；AB→AGG；AGG→BC；BC→BSD-L2；FT→SC；API→AC/SC/MS；SYS→BU；APP→SYS；MS→APP；DS→DD；ENT→DS；TBL→ENT；CMP→MW；PDS→ENT；DC→EC；AB→DMS；DMS→AGG；VO→BC；BR→FR；AB→AC；API→MS；SCN→DC；BO→AGG |
 | `implemented_by` | `implements_to` 的对端（**仅同层**；跨层由实现方单侧，上层不回写） |
@@ -33,7 +33,7 @@
 | `mapped_by` | `maps_to` 的对端（**仅同层**；`SYS→PD` 不回写 `PD.mapped_by`） |
 | `supports_to` | BD→VC；EC→VC；DC→EC；AC→SC；SCN→DC；BS→EC；APP→BC；API→FT；AB→AC/SC；TC→TC |
 | `supported_by` | `supports_to` 的对端（跨层不回写） |
-| `uses_to` | DC→SC/SC；SC→SC；AC→SC/AC；SYS→TC；APP→TC/MW/DS；API→ENT/AC；PD→SYS；SCN→BP/DC/ROLE/BO；BSP→BP/BSP/DC/ROLE；MS→ENT；PD→BO；BO→DD；UC/FR→SC；ROLE→AC/API；UC→AC/SC；UA/API→AC；FT→SC；BS→ROLE/DC |
+| `uses_to` | DC→SC/SC；SC→SC；AC→SC/AC；SYS→TC；APP→TC/MW/DS；API→ENT/AC；PD→SYS；SCN→BP/DC/RR/BO；BP→ACT/RR/DC/BO；MS→ENT；BO→DD；UC/FR→SC；RR→AC/API；UC→AC/SC；FT→SC；BS→EC/DC/RR；ACT→RR/DC/BO；SR→SC；BI→VS/BS |
 | `used_by` | `uses_to` 的对端（同层双边；`PD→SYS` 见消费专节） |
 | `depends_to` / `depended_by` | PM↔PM |
 
@@ -57,7 +57,7 @@ PD 的 `uses_to` 写纯 SYS ID；跨库目标位置按 [联邦配置](../../../f
 - 解决方案不回写 `SLN.implemented_by` SYS、`PD.mapped_by` SYS、`PD.implemented_by` PM。
 - SYS 不 `uses_to` DD/TC，由 PD 声明使用；禁止 SYS 绕过 PD 对标 PL。
 - 禁止跨系统 PM→PD；`SYS.maps_to` PD 与该 `PD.maps_to` BSD-L2 成对填写。
-- 禁止 APP/SYS↔TPL、APP↔CMP、FT↔UC 直连；MW 不替代 MS/API。
+- 实例使用方不直接写入下层主定义实体；禁止 FT↔UC 直连；MW 不替代 MS/API。旧 TPL、ROLE、BSP 关系只作迁移输入，不作为目标关系。
 - 除 `PD.uses_to SYS` 外，上层正文与回写类关系段不得点名下层首次定义实体；其他引用形态见 [引用规范](../../../federation/contracts/federation.md)。
 
 ## 领域扩展关系

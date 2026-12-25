@@ -13,9 +13,9 @@ class FinalAcceptance14To16Tests(unittest.TestCase):
         self.assertEqual(notify_once([('PKG-A',1,t0),('PKG-A',2,'2026-12-21T10:00:00+08:00')])['PKG-A']['notifications'],1)
         self.assertEqual(notify_once([('PKG-A',1,t0),('PKG-A',2,'2026-12-21T09:59:59+08:00')])['PKG-A']['notifications'],0)
         self.assertEqual(notify_once([('PKG-A',1,t0),('PKG-A',2,'2026-12-22T10:00:00+08:00')])['PKG-A']['notifications'],1)
-    def test_unified_cutover_has_one_40_entity_contract(self):
+    def test_unified_cutover_has_one_43_entity_contract(self):
         schema=json.loads((AGENT/'modules/knowledge/ontology/model/schemas/schema.json').read_text())
-        self.assertEqual(len(schema['classes']['types']),40)
+        self.assertEqual(len(schema['classes']['types']),43)
         self.assertEqual(len(DERIVED_VIEWS),8)
         self.assertEqual(len(COVERAGE_STATES),5)
         self.assertIn('delivery_handoff', schema['constraints'])

@@ -17,7 +17,6 @@ ontology:
 - implements_to: [FT-EXAMPLE](../FT-EXAMPLE.md)
 - implemented_by:
   - [UC-EXAMPLE](UC-EXAMPLE.md)
-  - [BR-EXAMPLE](BR-EXAMPLE.md)
 
 ## 跨视角
 

@@ -30,23 +30,20 @@ Test.
         self.assertFalse(any(x['rule'] == 'relations.required' and x['path'].endswith('DD-VAS.md') for x in data['checks']))
 
     def test_ds_implements_dd_without_dd_reverse(self):
-        # DD 首次定义在 business；系统库 DS 单侧 implements_to，不要求 DD 回写。
+        # Target v2: DD is a system-layer logical data boundary; DS does not
+        # need a reverse implemented_by edge (the reverse write is forbidden).
         self.config('system')
-        business = self.base / 'business'
-        business.mkdir()
-        (business / '.docsconfig').write_text(
-            f'AGENT_ROOT={self.base}\nAGENT_DIR=agents\nREPO_DIR=business\nDOC_DIR=docs\nKNOWLEDGE_TYPE=business\n')
-        (business / 'docs/knowledge/data').mkdir(parents=True)
-        (business / 'docs/knowledge/data/DD-VAS.md').write_text("""---
-type: Data Domain
-title: VAS
-description: Test DD
-tags: [data, DD]
-timestamp: "2026-11-07T00:00:00+08:00"
-id: DD-VAS
-perspective: data
-hierarchy: DD
-layer_scope: business
+        (self.doc / 'knowledge/data/DD-VAS').mkdir(parents=True)
+        (self.doc / 'knowledge/data/DD-VAS/DD-VAS.md').write_text("""---
+ontology:
+  version: 1
+  id: DD-VAS
+  type: Data Domain
+  title: VAS
+  description: Test DD
+  tags: [data, DD]
+  timestamp: "2026-11-07T00:00:00+08:00"
+  hierarchy: DD
 ---
 <!-- markdownlint-disable-next-line MD025 -->
 # VAS
@@ -55,22 +52,16 @@ layer_scope: business
 ## 详细说明
 Test.
 """)
-        self.put('knowledge-links.yaml', 'links:\n'
-                 '  - type: parent\n'
-                 '    repository: https://github.com/test/business.git\n'
-                 '    path: ${WORK_SPACE}/business\n'
-                 '    dir: docs\n'
-                 '    name: business\n')
         self.put('knowledge/data/DD-VAS/DS-VAS/DS-VAS.md', """---
-type: Data Store
-title: VAS DS
-description: Test DS
-tags: [data, DS]
-timestamp: "2026-11-07T00:00:00+08:00"
-id: DS-VAS
-perspective: data
-hierarchy: DS
-layer_scope: system
+ontology:
+  version: 1
+  id: DS-VAS
+  type: Data Store
+  title: VAS DS
+  description: Test DS
+  tags: [data, DS]
+  timestamp: "2026-11-07T00:00:00+08:00"
+  hierarchy: DS
 ---
 <!-- markdownlint-disable-next-line MD025 -->
 # VAS DS
@@ -81,13 +72,8 @@ layer_scope: system
 Test.
 """)
         data = self.run_cli()
-        reverse = [x for x in data['checks'] if x.get('rule') == 'relations.reverse']
-        self.assertTrue(any(
-            x.get('status') == 'LAYER_CROSS' and '跨层单向关系' in x.get('evidence', '')
-            and str(x.get('path') or x.get('object') or '').endswith('DS-VAS.md')
-            for x in reverse), reverse or data)
-        # 新契约禁止 DD.implemented_by DS；缺反向边不再当成必选失败。
-        self.assertFalse(any(x['rule'] == 'relations.required' and x['status'] == 'FAIL' and 'implemented_by' in x['evidence'] for x in data['checks']))
+        self.assertFalse(any(x['rule'] == 'relations.required' and x['status'] == 'FAIL' and 'implemented_by' in x.get('evidence', '') for x in data['checks']), data)
+        self.assertTrue(any(x.get('status') == 'PASS' and 'implements_to' in str(x.get('evidence', '')) for x in data['checks']), data)
 
     def _put_application_tree(self, ms_relations='- implements_to: APP-A'):
         self.put('knowledge/application/SYS-A/SYS-A.md', entity(

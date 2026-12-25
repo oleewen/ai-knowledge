@@ -12,18 +12,18 @@
 
 | 层级 | 治理对象 | 本层职责 | 不负责 |
 | --- | --- | --- | --- |
-| 公司 | 企业整体 | 明确完整价值链、业务能力、业务域、业务线、域架构、企业技术平台及准入标准 | 不写单系统、单应用实现；不直接管理 SYS |
-| 解决方案 | 一条业务线对应的交付方案 | 明确方案业务架构、主流程、业务子域、产品架构（含产品）、数据主权与技术选型 | 不首次定义 SYS；不写系统、应用实现 |
-| 系统 | 一个产品对应的系统 | 明确系统覆盖的三级业务子域、产品模块、限界上下文、聚合根、应用、微服务、功能特性、功能需求、用例、业务规则、数据源与数据实体 | 不重定义上游；不首次定义 API、TBL、MW、CMP |
+| 企业 | 企业整体 | 明确价值链 VS/阶段、业务域、能力、业务解决方案 BS、身份契约 BI、技术能力 TC 与准入标准 | 不写单系统、单应用实现；不直接管理 SYS |
+| 业务 | 一个业务解决方案 BS（最多一个逻辑库） | 明确场景、流程、活动、职责、对象、规则、事件、产品 PD 与数字化要求 | 不首次定义 SYS；不写系统、应用实现 |
+| 系统 | 一个主产品对应的系统 | 明确产品模块、限界上下文、聚合、领域模型、规则 SR、用例、系统能力、数据域 DD/存储/实体 | 不重定义上游；不首次定义 API、TBL、MW、CMP |
 | 应用 | 一个可部署启动的应用实现 | 承接 SDD 交付，维护该应用的微服务 API、API 处理过程、物理表；按需维护中间件绑定与组件 | 不首次定义 APP、MS；不写方案、系统、产品模块 |
 
 跨层不得重复定义字段语义。阶段目录、槽位与流水线见 [知识布局](../../../instance/contracts/storage.md)，不在本文维护第二套路径表。
 
-**联邦**：parent 仅允许 `application → system → solution → company`，向上 1:1；公司不直管系统。蒸馏按层上收，禁止默认跳层。
+**联邦**：parent 仅允许 `application → system → business → enterprise`，向上 1:1；企业不直管系统。蒸馏按层上收，禁止默认跳层。
 
 治理归属与业务消费分开：PD 可消费其他解决方案治理的 SYS，唯一 parent 不变；消费声明由 PD 维护，SLN 汇总，反向消费视图派生。消费不赋予写权限，不复制 SYS，也不替代 SYS 原有对标关系。关系语义见 [实体关系模型](relations.md#共享系统消费)，定位见 [联邦配置](../../../federation/contracts/federation.md)。
 
-**基数**：一仓一 SLN；BL、PL、SLN 一一对应；BS→BD/BSD-L1、DC→BSD-L2、PD→BS、SYS→PD 均 1:1；BS 与 EC、BU 与 BD 多对多；一 BS 可尚无业务库且最多对应一个业务库。
+**基数**：一个 BS 最多对应一个逻辑业务库，每个业务库唯一对应一个 BS；BS→BD/BSD-L1 为主归属规则，DC→BSD-L2、PD→BS、SYS→PD 均 1:1；BS 与 EC、BU 与 BD 多对多；企业组织调整不新建 BS。
 
 `1:1` 约束两端各至多一个，是否必须存在由五视角 meta 的必填规则决定；可选关系不因此变成必填。“多个”表示允许多条，不统一要求至少两个；最低数量仍按必填规则确定。初始化模板的占位不计为已核实业务实体。
 
@@ -37,22 +37,22 @@ MS 必须且只能归属一个 APP，API 必须且只能归属一个 MS；APP �
 
 | 首次定义层 | 实体 |
 | --- | --- |
-| 企业 enterprise | VC、BD、BSD-L1、EC、BU、BS、TC、TPL |
-| 业务 business | BSD-L2、DC、SCN、BP、BSP、ROLE、BO、PD、DD |
-| 系统 system | BC、AGG、AB、DE、VO、DMS、EVT、PM、FT、FR、UC、BR、SYS、SC、APP、MS、DS、ENT |
+| 企业 enterprise | VC、VS、BD、BSD-L1、EC、BU、BS、BI、TC |
+| 业务 business | BSD-L2、DC、SCN、BP、ACT、RR、BO、BR、BE、PD |
+| 系统 system | BC、AGG、AB、DE、VO、DMS、EVT、PM、FT、FR、UC、SR、SYS、SC、APP、MS、DD、DS、ENT |
 | 应用 application | AC、API、TBL、PDS、MW、CMP |
 
 ### 企业层
 
-以 VC、BD、BSD-L1、EC、BU、BS、TC、TPL 明确企业价值链、业务域、业务板块ivetech责任与技术平台准入；域架构说明 BD/BSD-L1 如何支撑 VC。产品视角只放企业产品标准；应用与数据视角无首次定义实体。各层目录见 [知识布局](../../../instance/contracts/storage.md)。
+以 VC、VS、BD、BSD-L1、EC、BU、BS、BI、TC 明确企业价值链/流、业务域、能力、业务解决方案、身份契约与技术能力；企业保留平台准入和例外决策权。产品视角只放企业产品标准；应用与数据视角无首次定义实体。各层目录见 [知识布局](../../../instance/contracts/storage.md)。
 
 ### 业务层
 
-一条业务线对应一个 SLN。方案层明确业务架构、主流程、业务子域、产品架构、数据主权与技术选型，围绕交付包形成跨系统共性。SYS、PM、DS、BO、DD、SCN 等下层实体由下层单侧指向上层；本层不回写，也不在正文点名这些下层 ID。PD 的 `uses_to` SYS 消费声明独立维护；具体见 [关系模型](relations.md#例外与禁止)。
+一个业务解决方案 BS 最多对应一个业务库。业务层明确 SCN、BP/ST、ACT、RR、BO、BR/BE、PD 与数字化要求；共享的九类业务实体由责任归属确定唯一主定义 BS，跨方案只引用或扩展局部语义。PD 的 `uses_to` SYS 消费声明独立维护；具体见 [关系模型](relations.md#例外与禁止)。
 
 ### 系统层
 
-一个产品对应一个 SYS。系统层明确系统覆盖的 BC、AGG、DE、VO、DMS、AB、EVT、PM、FT、FR、UC、BR、SYS、SC、APP、MS、DS、ENT。产品模块、限界上下文、聚合根、微服务按标准关系链导航，不复制直接归属。不复制上层实体；BSD-L2、DD 仅作目录宿主。需求分析从原始输入开始，不要求先有 SOLUTION。
+一个产品对应一个 SYS。系统层明确系统覆盖的 BC、AGG、DE、VO、DMS、AB、EVT、PM、FT、FR、UC、SR、SYS、SC、APP、MS、DS、ENT。产品模块、限界上下文、聚合根、微服务按标准关系链导航，不复制直接归属。不复制上层实体；BSD-L2、DD 仅作目录宿主。需求分析从原始输入开始，不要求先有 SOLUTION。
 
 ### 应用层
 

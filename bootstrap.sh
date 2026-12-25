@@ -584,7 +584,7 @@ bs_confirm_plan() {
     log "  ${step}. kb-install  --target ${BS_DOC_TARGET}"
   fi
   if [[ -n "$BS_META" ]]; then
-    log "  元库: $BS_META（复用）"
+    log "  元库: ${BS_META}（复用）"
   elif bs_want_docs; then
     log '  元库: 保留在 WORK_SPACE/ai-knowledge；已有目录不覆盖'
   fi
