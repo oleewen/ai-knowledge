@@ -39,8 +39,13 @@ if ! "$PYTHON" - "$ROOT" <<'PY'
 import pathlib, sys
 try:
     import yaml
-except ImportError:
-    raise SystemExit(0)
+except ImportError as exc:
+    print(
+        f"[FAIL] 缺少 Python 模块 yaml（{exc}）；"
+        "请运行 bash agent/dev/testing/bootstrap-env.sh 后重试。",
+        file=sys.stderr,
+    )
+    raise SystemExit(1)
 root = pathlib.Path(sys.argv[1])
 failed = []
 for path in sorted(list((root / ".github" / "workflows").glob("*.yml")) + list((root / "agent").rglob("*.yaml"))):
