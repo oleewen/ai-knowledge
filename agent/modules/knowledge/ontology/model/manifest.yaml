@@ -2,6 +2,7 @@ kind: module
 name: knowledge/ontology/model
 version: "2026.12.19.1"
 exports:
+  system_controls: system_controls.py
   roles_rules: roles_rules.py
   process_activity: process_activity.py
   terms: terms.py
@@ -20,6 +21,7 @@ exports:
   schema_template: templates/schema-template.json
 distribution:
   include:
+    - system_controls.py
     - roles_rules.py
     - process_activity.py
     - terms.py

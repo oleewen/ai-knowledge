@@ -452,6 +452,9 @@ def _validate_v2(
             ecs = stage.get('required_ec', [])
             if not isinstance(ecs, list) or not all(isinstance(ec, str) and ec.startswith('EC-') for ec in ecs):
                 raise ValueError(f'{id} {local} required_ec 必须为 EC 标识数组')
+    if model == 'v2':
+        from modules.knowledge.ontology.model.system_controls import validate_control
+        validate_control(hierarchy, metadata)
     if model == 'v2' and hierarchy == 'BE' and 'handoff_conditions' in metadata:
         fact = _handoff_conditions(metadata)
         if not isinstance(fact, dict) or fact.get('aggregation') != 'all':
@@ -855,6 +858,10 @@ def render_ontology_profile(profile: OntologyProfile) -> str:
     )
     if profile.hierarchy in ('BE', 'SCN'):
         values += (('handoff_conditions', profile.handoff_conditions),)
+    from modules.knowledge.ontology.model.system_controls import FIELDS
+    if profile.hierarchy in FIELDS:
+        name = FIELDS[profile.hierarchy]
+        values += ((name, getattr(profile, name)),)
     if profile.hierarchy == 'EVT':
         values += (('source_ref', profile.source_ref),)
     if profile.hierarchy in ('SCN', 'BP', 'ACT'):
