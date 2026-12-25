@@ -136,6 +136,9 @@ class OntologyProfile:
     applies_to_bu: list[Any] = field(default_factory=list)
     handoff_boundary: Optional[str] = None
     effective_standard: Optional[str] = None
+    identity_contract: Optional[str] = None
+    dimensions: Optional[str] = None
+    combination_constraints: Optional[str] = None
     model_version: Optional[str] = None
     source_version: Optional[str] = None
     source_baseline: Optional[str] = None
@@ -419,6 +422,9 @@ def _validate_v2(
         timestamp=timestamp,
         hierarchy=metadata['hierarchy'],
         version=version,
+        identity_contract=metadata.get('identity_contract'),
+        dimensions=metadata.get('dimensions'),
+        combination_constraints=metadata.get('combination_constraints'),
         model_version=model,
         legacy=model == 'v1',
         tags=tags,
@@ -683,6 +689,9 @@ def render_ontology_profile(profile: OntologyProfile) -> str:
         ('tags', profile.tags),
         ('timestamp', profile.timestamp),
         ('hierarchy', profile.hierarchy),
+        ('identity_contract', profile.identity_contract),
+        ('dimensions', profile.dimensions),
+        ('combination_constraints', profile.combination_constraints),
         ('runtime_version', profile.runtime_version),
         ('configuration_source', profile.configuration_source),
         ('deployment', profile.deployment),

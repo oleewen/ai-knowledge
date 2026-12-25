@@ -1,0 +1,132 @@
+"""Read effective BI contracts from the unique adjacent governance chain."""
+import json
+from pathlib import Path
+
+from modules.knowledge.federation.links import config_values, load_parent
+from modules.knowledge.instance.document.markdown import iter_bundle_markdown_files
+from modules.knowledge.ontology.model import frontmatter
+from modules.knowledge.ontology.model.profile import SCHEMA_PATH, parse_ontology_profile
+from modules.knowledge.ontology.query.business_solution import identity_inheritance, validate_identity_values
+
+LAYERS = ("enterprise", "business", "system", "application")
+
+
+def _chain(root):
+    owner = next((p for p in (root, *root.parents) if (p / ".docsconfig").is_file()), None)
+    if not owner:
+        raise ValueError(f"缺少治理配置 {root}")
+    layer = config_values(owner / ".docsconfig").get("KNOWLEDGE_TYPE")
+    if layer not in LAYERS:
+        raise ValueError(f"未知治理层 {root}")
+    if layer != "enterprise":
+        parent = load_parent(root)
+        if not parent or parent.knowledge_type != LAYERS[LAYERS.index(layer) - 1]:
+            raise ValueError(f"{layer} 缺少相邻治理父库")
+        yield from _chain(parent.local_doc_root())
+    yield layer, root
+
+
+def _declarations(root, contract):
+    for path in iter_bundle_markdown_files(root / "knowledge"):
+        match = frontmatter.FRONTMATTER_RE.match(path.read_text(encoding="utf-8"))
+        if not match:
+            continue
+        meta = frontmatter.parse(match[1]).get("ontology", {})
+        if not isinstance(meta, dict):
+            continue
+        if meta.get("id") != contract and meta.get("identity_contract") != contract:
+            continue
+        if meta.get("model_version") != "v2":
+            continue
+        parse_ontology_profile({"ontology": meta})
+        if meta.get("id") == contract or "dimensions" in meta or "combination_constraints" in meta:
+            yield path, meta
+
+
+def _delta(meta, layer, dims):
+    result = {}
+    for key in ("dimensions", "combination_constraints"):
+        raw = meta.get(key, "[]")
+        rows = json.loads(raw) if isinstance(raw, str) else None
+        if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
+            raise ValueError(f"{layer} {key} 应为 JSON 对象数组")
+        result[key] = rows
+    allowed = json.loads(SCHEMA_PATH.read_text())["constraints"]["business_identity"]["value_source_kinds"]
+    seen = set()
+    for row in result["dimensions"]:
+        name = row.get("id")
+        if not isinstance(name, str) or not name.strip() or name in seen:
+            raise ValueError(f"{layer} {name} 维度标识缺失或重复")
+        seen.add(name)
+        prior = dims.get(name, {})
+        if "semantics" in row and (not isinstance(row["semantics"], str) or not row["semantics"].strip()):
+            raise ValueError(f"{layer} {name} 禁止清空维度语义")
+        if "required" in row and not isinstance(row["required"], bool):
+            raise ValueError(f"{layer} {name} 必选标记无效")
+        if not prior and ("required" not in row or not row.get("semantics")):
+            raise ValueError(f"{layer} {name} 缺少语义或必选标记")
+        if not prior or "value_sources" in row or (row.get("required") and not prior.get("required")):
+            kinds = row.get("value_sources")
+            if not isinstance(kinds, list) or not kinds or any(k not in allowed for k in kinds):
+                raise ValueError(f"{layer} {name} 缺少或不支持的取值来源")
+            if prior and not set(kinds).issubset(prior["value_sources"]):
+                raise ValueError(f"{layer} {name} 禁止扩大取值来源")
+    return result
+
+
+def query_identity(docs_dir, contract, *, values=None, sources=None):
+    """Resolve one enterprise BI and its layer-local deltas without writing instances."""
+    dims, rules, paths = {}, [], []
+    for layer, root in _chain(Path(docs_dir).resolve()):
+        rows = list(_declarations(root, contract))
+        if not rows and layer != "enterprise":
+            continue
+        if len(rows) != 1:
+            raise ValueError(f"{layer} {contract} 需要唯一声明，找到 {len(rows)}")
+        path, meta = rows[0]
+        if (layer == "enterprise") != (meta["hierarchy"] == "BI" and meta["id"] == contract):
+            raise ValueError(f"{layer} {contract} 只能在企业首次定义")
+        delta = _delta(meta, layer, dims)
+        merged = identity_inheritance({"dimensions": list(dims.values()),
+                                       "combination_constraints": rules}, delta)
+        if merged["findings"]:
+            raise ValueError("; ".join(f"{layer} {f['dimension']} {f['reason']}"
+                                       for f in merged["findings"]))
+        dims, rules = merged["dimensions"], merged["combination_constraints"]
+        paths.append(str(path))
+        for rule in rules:
+            if set(rule) not in ({"if", "forbids"}, {"when", "requires"}) or not all(
+                isinstance(name, str) and name in dims for name in rule.values()
+            ):
+                raise ValueError(f"{layer} 组合约束无效 {rule}")
+    result = {"id": contract, "dimensions": dims, "combination_constraints": rules,
+              "sources": paths, "status": "PASS"}
+    if values is None:
+        return result
+    checked = validate_identity_values(result, values)
+    sources = sources or {}
+    missing_sources = sorted(values.keys() - sources.keys())
+    for name, value in values.items():
+        if name not in dims or not isinstance(value, str) or not value.strip():
+            checked["errors"].append(f"{name} 未声明维度或无效值")
+        elif name in sources and sources[name] not in dims[name]["value_sources"]:
+            checked["errors"].append(f"{name} 取值来源不符")
+    checked["missing_sources"] = missing_sources
+    if checked["errors"]:
+        checked["status"] = "FAIL"
+    elif checked["missing"] or missing_sources:
+        checked["status"] = "UNVERIFIED"
+    checked["value_key"] = (contract, checked["value_key"]) if checked["status"] == "PASS" else None
+    return {**result, **checked}
+
+
+def validate_declaration(path, meta):
+    """Run the same query for local BI definitions and explicit downstream deltas."""
+    if meta.get("model_version") != "v2" or not {"dimensions", "combination_constraints"} & meta.keys():
+        return
+    contract = meta["id"] if meta["hierarchy"] == "BI" else meta.get("identity_contract")
+    if contract:
+        root = next((p.parent for p in Path(path).parents if p.name == "knowledge"), None)
+        if root is None:
+            raise ValueError(f"{path} 缺少知识库根目录")
+        query_identity(root, contract)
