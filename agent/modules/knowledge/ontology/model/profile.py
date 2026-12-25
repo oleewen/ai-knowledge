@@ -133,6 +133,12 @@ class OntologyProfile:
     platform_retirement: Optional[str] = None
     platform_exceptions: list[Any] = field(default_factory=list)
     platform_lifecycle: Optional[str] = None
+    capability_refs: list[str] = field(default_factory=list)
+    product_refs: list[str] = field(default_factory=list)
+    supply_mode: Optional[str] = None
+    provider: Optional[str] = None
+    evidence_refs: Optional[str] = None
+    exit_conditions: Optional[str] = None
     service_catalog: list[Any] = field(default_factory=list)
     service_level: Optional[str] = None
     service_constraints: Optional[str] = None
@@ -393,6 +399,9 @@ def _validate_v2(
     if hierarchy == 'BS' and model != 'v1' and 'responsibility_org' in metadata:
         if not isinstance(metadata['responsibility_org'], str):
             raise ValueError(f'{id} BS 主责组织必须唯一')
+    if model == 'v2' and hierarchy in ('PD', 'MW', 'CMP'):
+        from modules.knowledge.ontology.model import platform_supply
+        platform_supply.validate(metadata, _schema()['constraints']['platform_supply'])
     if hierarchy == 'VS' and model != 'v1':
         owners = [metadata[key] for key in ('end_to_end_owner', 'responsibility_org', 'responsible_org')
                   if key in metadata]
@@ -561,6 +570,12 @@ def _validate_v2(
         platform_retirement=metadata.get('platform_retirement'),
         platform_exceptions=list(metadata.get('platform_exceptions') or []),
         platform_lifecycle=metadata.get('platform_lifecycle'),
+        capability_refs=metadata.get('capability_refs', []),
+        product_refs=metadata.get('product_refs', []),
+        supply_mode=metadata.get('supply_mode'),
+        provider=metadata.get('provider'),
+        evidence_refs=metadata.get('evidence_refs'),
+        exit_conditions=metadata.get('exit_conditions'),
         service_catalog=list(metadata.get('service_catalog') or []),
         service_level=metadata.get('service_level'),
         service_constraints=metadata.get('service_constraints'),
@@ -760,6 +775,15 @@ def render_ontology_profile(profile: OntologyProfile) -> str:
         ('credential_ref', profile.credential_ref),
         ('evidence_status', profile.evidence_status),
     )
+    if profile.hierarchy == 'PD':
+        from modules.knowledge.ontology.model.platform_supply import SERVICE_FIELDS
+        values += tuple((key, getattr(profile, key)) for key in (
+            'main_definition_bs', 'supply_mode', 'provider', 'evidence_refs', 'capability_refs',
+            'consumer_refs', *SERVICE_FIELDS)
+            if getattr(profile, key) != [])
+    if profile.hierarchy in ('MW', 'CMP'):
+        values += tuple((key, getattr(profile, key)) for key in ('product_refs', 'capability_refs')
+                        if getattr(profile, key))
     if profile.hierarchy == 'BO':
         values += tuple((key, getattr(profile, key)) for key in (
             'main_definition_bs', 'shared_bo', 'identity_fields', 'attributes',

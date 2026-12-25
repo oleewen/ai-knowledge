@@ -8,6 +8,7 @@ exports:
   errors: errors.py
   source: source.py
   frontmatter: frontmatter.py
+  platform_supply: platform_supply.py
   profile: profile.py
   business_objects: business_objects.py
   solution: solution.py
@@ -24,6 +25,7 @@ distribution:
     - errors.py
     - source.py
     - frontmatter.py
+    - platform_supply.py
     - profile.py
     - business_objects.py
     - solution.py
