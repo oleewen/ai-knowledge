@@ -6,7 +6,7 @@ from .federation import for_bundle
 
 def world_for_output(root, layer=None, consumers=()):
     world=for_bundle(root,layer,consumers)
-    unresolved=[r for r in world.records if r['valid'] and r['id'].split('-')[0] in ('MS','API') and r['identity_status']!='PASS']
+    unresolved=[r for r in world.records if r['valid'] and r['id'].rsplit('/',1)[-1].split('-')[0] in ('MS','AS','API') and r['identity_status']!='PASS']
     if unresolved:
         raise ValueError('归属身份未核实，停止受影响生成: '+'; '.join(str(r['path']) for r in unresolved))
     if world.catalog.duplicates():

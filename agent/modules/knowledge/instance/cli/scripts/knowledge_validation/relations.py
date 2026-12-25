@@ -208,7 +208,7 @@ def check(report, entities, resolve_target, perspective, *, domain_classes=None,
         for verb in e['declarations']:
             if verb not in allowed:
                 add('FAIL','relations.verb',f'未知或退役关系字段 {verb}')
-        if src in ('MS','API') and e.get('identity_status')!='PASS':
+        if src in ('MS','AS','API') and e.get('identity_status')!='PASS':
             add('UNVERIFIED','relations.scoped_identity','完整宿主身份未核实')
             continue
         for verb,target,section in edges:

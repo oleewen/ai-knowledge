@@ -148,7 +148,7 @@ def path_check(report,e,catalog=None):
         else:
             report.add('structure','PASS',e['path'],'structure.layout',identity.evidence)
         return
-    if hierarchy in ('MS','API') and e.get('identity_status')!='PASS':
+    if hierarchy in ('MS','AS','API') and e.get('identity_status')!='PASS':
         return
     if hierarchy=='MS':
         relative=e['path'].relative_to(e['root']).as_posix()

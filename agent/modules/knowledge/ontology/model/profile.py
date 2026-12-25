@@ -225,7 +225,7 @@ class OntologyProfile:
 
     @property
     def scoped(self) -> bool:
-        return self.hierarchy in ('MS', 'API')
+        return self.hierarchy in _schema()['identity']['scoped_hosts']
 
 
 @lru_cache(maxsize=1)
@@ -337,10 +337,12 @@ def _validate_tags(value: Any) -> list[str]:
     return list(value)
 
 
-def _validate_full_id(id: str, hierarchy: str) -> None:
+def validate_entity_id(id: str, hierarchy: str) -> None:
     parts = id.split('/')
     if not parts or any(not _SEGMENT_RE.fullmatch(part) for part in parts):
         raise ValueError('id 必须为以 / 分隔的合法实体身份')
+    if parts[-1].startswith('FR-'):
+        raise ValueError('FR 仅用于阶段材料，禁止作为长期实体身份')
     expected = _scoped_prefixes().get(hierarchy)
 
     if expected is None:
@@ -450,7 +452,7 @@ def _validate_v2(
     else:
         perspective, hierarchy_layer = _validate_profile_type(metadata, domain_classes)
     id = _require_string(metadata, 'id')
-    _validate_full_id(id, metadata['hierarchy'])
+    validate_entity_id(id, metadata['hierarchy'])
     title = _require_string(metadata, 'title')
     description = _require_string(metadata, 'description')
     timestamp = _require_string(metadata, 'timestamp')

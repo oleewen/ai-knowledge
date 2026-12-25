@@ -164,7 +164,7 @@
         "type": "Product",
         "perspective": "product",
         "label": "产品",
-        "layer": "business"
+        "layer": "system"
       },
       {
         "hierarchy": "BC",
@@ -185,21 +185,21 @@
         "type": "Domain Entity",
         "perspective": "business",
         "label": "领域实体",
-        "layer": "system"
+        "layer": "application"
       },
       {
         "hierarchy": "VO",
         "type": "Value Object",
         "perspective": "business",
         "label": "值对象",
-        "layer": "system"
+        "layer": "application"
       },
       {
         "hierarchy": "DMS",
         "type": "Domain Service",
         "perspective": "business",
         "label": "领域服务",
-        "layer": "system"
+        "layer": "application"
       },
       {
         "hierarchy": "AB",
@@ -227,13 +227,6 @@
         "type": "Feature",
         "perspective": "product",
         "label": "功能特性",
-        "layer": "system"
-      },
-      {
-        "hierarchy": "FR",
-        "type": "Functional Requirement",
-        "perspective": "product",
-        "label": "功能需求",
         "layer": "system"
       },
       {
@@ -304,7 +297,7 @@
         "type": "Application Capability",
         "perspective": "application",
         "label": "应用能力",
-        "layer": "application"
+        "layer": "system"
       },
       {
         "hierarchy": "API",
@@ -339,6 +332,20 @@
         "type": "Component",
         "perspective": "technical",
         "label": "组件",
+        "layer": "application"
+      },
+      {
+        "hierarchy": "PL",
+        "type": "Product Line",
+        "perspective": "product",
+        "label": "产品线",
+        "layer": "business"
+      },
+      {
+        "hierarchy": "AS",
+        "type": "Application Service",
+        "perspective": "application",
+        "label": "应用服务",
         "layer": "application"
       }
     ],
@@ -2309,6 +2316,7 @@
         "AGG→BC",
         "API→AC",
         "API→MS",
+        "AS→MS",
         "API→SC",
         "APP→DS",
         "APP→MW",
@@ -2317,7 +2325,6 @@
         "BC→BSD-L2",
         "BE→BO",
         "BO→AGG",
-        "SR→FR",
         "CMP→MW",
         "DC→EC",
         "DMS→AGG",
@@ -2353,7 +2360,6 @@
         "BO→BO",
         "BO→DD",
         "BP→BO",
-        "SR→FR",
         "BS→BD",
         "BS→BO",
         "BS→BSD-L1",
@@ -2385,7 +2391,6 @@
         "BO→BO",
         "BP→BS",
         "BP→BU",
-        "SR→FR",
         "BSD-L1→BD",
         "BSD-L2→BSD-L1",
         "BS→BD",
@@ -2400,7 +2405,6 @@
         "ENT→DS",
         "EVT→BC",
         "EVT→DMS",
-        "FR→FT",
         "FT→PM",
         "MS→APP",
         "PDS→ENT",
@@ -2409,7 +2413,6 @@
         "SCN→BP",
         "TBL→ENT",
         "TC→TC",
-        "UC→FR",
         "VO→BC",
         "VS→BS",
         "VS→VC"
@@ -2460,7 +2463,6 @@
         "BS→RR",
         "DC→SC",
         "EVT→BE",
-        "FR→SC",
         "FT→SC",
         "MS→ENT",
         "PD→DC",
@@ -3309,7 +3311,7 @@
       "forbidden_target_aliases": [
         "CAP",
         "BL",
-        "PL",
+        "FR",
         "SLN",
         "MDG",
         "TS",
@@ -4519,17 +4521,6 @@
           ],
           "forbidden": []
         },
-        "FR": {
-          "required": [],
-          "optional": [
-            "parent→FT",
-            "implements_to→SC",
-            "implemented_by→UC",
-            "implemented_by→SR",
-            "uses_to→SC"
-          ],
-          "forbidden": []
-        },
         "FT": {
           "required": [],
           "optional": [
@@ -4692,7 +4683,6 @@
             "implements_to→TC",
             "implemented_by→FT",
             "implemented_by→AC",
-            "supported_by→FR",
             "primary_ac",
             "primary_sc",
             "technical_sc_tc",
@@ -4739,9 +4729,6 @@
             "handoff_conditions",
             "implementation_deviation",
             "implements_to→BR",
-            "implements_to→FR",
-            "maps_to→FR",
-            "parent→FR",
             "library_binding",
             "library_id",
             "maps_to→BU",
@@ -4829,7 +4816,6 @@
         "UC": {
           "required": [],
           "optional": [
-            "parent→FR",
             "implements_to→ACT",
             "maps_to→AB",
             "client_only",
@@ -4908,6 +4894,18 @@
             "parent→VC"
           ],
           "forbidden": []
+        },
+        "PL": {
+          "required": [],
+          "optional": [],
+          "forbidden": []
+        },
+        "AS": {
+          "required": [],
+          "optional": [
+            "implements_to→MS"
+          ],
+          "forbidden": []
         }
       },
       "forbidden": [
@@ -4928,7 +4926,8 @@
     "node_key": "uuid5",
     "scoped_hosts": {
       "MS": "APP",
-      "API": "MS"
+      "API": "MS",
+      "AS": "MS"
     },
     "unresolved_host_status": "UNVERIFIED"
   },

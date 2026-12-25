@@ -308,7 +308,7 @@ def _index_concepts(doc_root: Path, *, unique_id: Optional[str] = None) -> Dict[
     for identity, rows in local.items():
         if len(rows) > 1 and identity == unique_id:
             raise ValueError(f"实体 {identity} 存在重复落点: {[str(row[0]) for row in rows]}")
-        if identity.split("-")[0] not in ("MS", "API") and len(rows) == 1:
+        if identity.split("-")[0] not in ("MS", "AS", "API") and len(rows) == 1:
             found[identity] = rows[0]
     for identity, rows in world.catalog.full.items():
         local_rows = [row for row in rows if row["root"] == Path(doc_root).resolve()]
@@ -395,7 +395,7 @@ def cross_layer_href(
     web_base = parent_web_base(parent)
     if not web_base:
         return None
-    if code in ("APP", "MS", "API"):
+    if code in ("APP", "MS", "AS", "API"):
         local = parent.local_doc_root()
         if not local.is_dir():
             return None
@@ -506,7 +506,7 @@ def validate_http_href(start_doc_root: Path, href: str) -> Optional[str]:
     if not perspective:
         return f"跨层 HTTP 无法识别实体 ID: {identity}"
     local_root = parent.local_doc_root()
-    if prefix in ("APP", "MS", "API"):
+    if prefix in ("APP", "MS", "AS", "API"):
         target = (local_root / unquote(relative)).resolve()
         if local_root.resolve() not in target.parents:
             return "跨层 HTTP 路径越界"

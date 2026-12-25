@@ -27,24 +27,27 @@
 
 ### 身份范围与限定引用
 
-`id` 和 `{ID}.md` 保留上表的局部字面格式；用于查重、目标解析和跨库引用的完整身份按下表确定。`/` 是限定身份分隔符，不代表文件路径，不写入局部 `id` 或文件名。
+Profile v2 的 `id` 写完整身份，文件名 `{ID}.md` 使用局部标识；用于查重、目标解析和跨库引用的完整身份按下表确定。`/` 是限定身份分隔符，不代表文件路径，不写入文件名。API 变更主要 AS 时保留原身份。
+
+治理侧按库、完整实体身份和可选局部标识定位条款。例如退款库的 `BR-refund` 内 `limit` 条款可由 GAP 引用。改标题或排序保留标识，改标识须迁移引用，旧标识退役且不得复用。同一宿主内标识冲突时拒绝更新。反查仅扫描可见治理记录，知识正文不复制台账。
 
 | 实体 | 唯一范围 | 完整身份 |
 | --- | --- | --- |
 | APP | 当前治理联邦内唯一 | `APP-ID` |
 | MS | 所属 APP 内唯一 | `APP-ID/MS-ID` |
+| AS | 所属 MS 内唯一 | `APP-ID/MS-ID/AS-ID` |
 | API | 所属 MS 内唯一 | `APP-ID/MS-ID/API-ID` |
 | 其他实体 | 保持全局唯一要求 | 原实体 ID |
 
-归属取已核实的 `MS.implements_to APP`、`API.implements_to MS`；每条归属恰好一个目标。TBL、MW、CMP 不采用 APP/MS 消歧，不把 `uses_to` 当所有权。APP 不等于仓名、槽位名或部署路径。
+归属取已核实的 `MS.implements_to APP`、`AS.implements_to MS`、`API.implements_to MS`；每条归属恰好一个目标。TBL、MW、CMP 不采用 APP/MS 消歧，不把 `uses_to` 当所有权。APP 不等于仓名、槽位名或部署路径。
 
-例：`APP-ORDER/MS-QUERY/API-001` 与 `APP-PAY/MS-QUERY/API-001` 是两个不同实体。跨文件引用 MS/API 使用完整身份；关系目标类型取最后一段，不能用首段 APP 判断目标类型。同层 Markdown 链仍须解析到实际文件，并核对完整身份；跨层受 [引用规范](../../federation/contracts/federation.md) 约束。
+例：`APP-ORDER/MS-QUERY/API-001` 与 `APP-PAY/MS-QUERY/API-001` 是两个不同实体。跨文件引用 MS/AS/API 使用完整身份；关系目标类型取最后一段，不能用首段 APP 判断目标类型。同层 Markdown 链仍须解析到实际文件，并核对完整身份；跨层受 [引用规范](../../federation/contracts/federation.md) 约束。
 
-既有裸 MS/API ID 只有在已声明的查找范围内唯一且归属链已核实时才能补全；匹配多个目标或归属不明即停止受影响写入，不按扫描顺序任选。完整身份只能消歧，SSOT 文件定位还须核实实体台账及联邦登记，不能凭身份猜文件路径。
+既有裸 MS/AS/API ID 只有在已声明的查找范围内唯一且归属链已核实时才能补全；匹配多个目标或归属不明即停止受影响写入，不按扫描顺序任选。完整身份只能消歧，SSOT 文件定位还须核实实体台账及联邦登记，不能凭身份猜文件路径。
 
 查重须报告实际覆盖的库与范围；未读取整个声明范围时不得宣称全局唯一。发现冲突先解决身份，不静默覆盖。归属前缀变化遵 [身份迁移与删除](../../ontology/model/contracts/governance.md#身份迁移与删除)。
 
-**工具接入边界**：统一校验、OKF 跨层定位、导航与可视化已共用完整身份目录；歧义候选不覆盖、不任选。API 新建须落在现行 APP/MS 路径；非现行落点仅可只读核验，不得当作新建模板。`--move-identity` / `--to-owner` 仅输出身份、路径、引用及 dependency 登记影响与阻塞，不执行改写；用法见[统一知识校验](../../../../dev/tooling/tools/validate-knowledge.sh)。底层校验实现不代表本契约全部覆盖。
+**工具接入边界**：统一校验、OKF 跨层定位、导航与可视化已共用完整身份目录；歧义候选不覆盖、不任选。AS 和 API 新建须落在现行 APP/MS 路径；非现行落点仅可只读核验，不得当作新建模板。`--move-identity` / `--to-owner` 仅输出身份、路径、引用及 dependency 登记影响与阻塞，不执行改写；用法见[统一知识校验](../../../../dev/tooling/tools/validate-knowledge.sh)。底层校验实现不代表本契约全部覆盖。
 
 ---
 

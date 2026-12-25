@@ -11,8 +11,8 @@ ENGINE_MODULE = "modules.knowledge.ontology.engine.cli.main"
 if str(AGENT) not in sys.path:
     sys.path.insert(0, str(AGENT))
 from modules.knowledge.instance.document import markdown as document  # noqa: E402
-OLD_TYPES = {"CAP", "BL", "PL", "SLN"}
-EXPECTED_TYPES = {"VC","VS","BD","BSD","EC","BU","BS","BI","TC","DC","SCN","BP","ACT","RR","BO","BR","BE","PD","BC","AGG","DE","VO","DMS","AB","EVT","PM","FT","FR","UC","SR","SYS","SC","APP","MS","DD","DS","ENT","AC","API","TBL","PDS","MW","CMP"}
+OLD_TYPES = {"CAP", "BL", "FR", "SLN"}
+EXPECTED_TYPES = {"VC","VS","BD","BSD","EC","BU","BS","BI","TC","DC","SCN","BP","ACT","RR","BO","BR","BE","PD","BC","AGG","DE","VO","DMS","AB","EVT","PM","FT","PL","AS","UC","SR","SYS","SC","APP","MS","DD","DS","ENT","AC","API","TBL","PDS","MW","CMP"}
 LAYERS = ("enterprise", "business", "system", "application")
 PERSPECTIVES = {"business", "product", "application", "data", "technical"}
 SAMPLES = (
@@ -33,17 +33,17 @@ SAMPLES = (
  ("BO","BO-ORDER","business","business",None),
  ("BR","BR-NOTIFY","business","business",None),
  ("BE","BE-ORDER-DONE","business","business",None),
- ("PD","PD-ORDER","product","business",None),
+ ("PL","PL-ORDER","product","business",None),
  ("BC","BC-SHIPPING","business","system","BSD-ORDER-L1/BSD-ORDER-L2"),
  ("AGG","AGG-PARCEL","business","system","BC-SHIPPING/AGG-PARCEL/AGG-PARCEL"),
- ("DE","DE-PARCEL","business","system","BC-SHIPPING/AGG-PARCEL/AGG-PARCEL"),
- ("VO","VO-ETA","business","system","BC-SHIPPING"),
- ("DMS","DMS-SCHEDULE","business","system","BC-SHIPPING/AGG-PARCEL/AGG-PARCEL"),
+ ("DE","DE-PARCEL","business","application",None),
+ ("VO","VO-ETA","business","application",None),
+ ("DMS","DMS-SCHEDULE","business","application",None),
  ("AB","AB-SCHEDULE","business","system","BC-SHIPPING/AGG-PARCEL/AB-SCHEDULE/AB-SCHEDULE"),
  ("EVT","EVT-SCHEDULED","business","system","BC-SHIPPING"),
  ("PM","PM-ORDER","product","system","PD-ORDER"),
  ("FT","FT-ETA","product","system",None),
- ("FR","FR-ETA","product","system",None),
+ ("PD","PD-ORDER","product","system",None),
  ("UC","UC-ETA","product","system",None),
  ("SR","SR-RULE","product","system",None),
  ("SYS","SYS-FF","application","system",None),
@@ -53,7 +53,8 @@ SAMPLES = (
  ("DD","DD-ORDER","data","system",None),
  ("DS","DS-ORDER","data","system","DD-ORDER"),
  ("ENT","ENT-PARCEL","data","system","DD-ORDER/DS-ORDER"),
- ("AC","AC-ETA","application","application","APP-FF/MS-PARCEL"),
+ ("AC","AC-ETA","application","system","APP-FF/MS-PARCEL"),
+ ("AS","APP-FF/MS-PARCEL/AS-ETA","application","application","APP-FF/MS-PARCEL"),
  ("API","APP-FF/MS-PARCEL/API-ETA","application","application","APP-FF/MS-PARCEL"),
  ("TBL","TBL-PARCEL","data","application","ENT-PARCEL"),
  ("PDS","PDS-PARCEL","data","application","ENT-PARCEL"),
@@ -166,13 +167,13 @@ def _messages(payload):
 
 
 class FourLayerFederationModelTests(unittest.TestCase):
-    def test_schema_registers_the_43_entity_types(self):
+    def test_schema_registers_the_44_entity_types(self):
         schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
         types = schema["classes"]["types"]
         hierarchies = {item["hierarchy"] for item in types}
         self.assertEqual(EXPECTED_TYPES, hierarchies)
         self.assertFalse(OLD_TYPES & hierarchies)
-        self.assertEqual(43, len(hierarchies))
+        self.assertEqual(44, len(hierarchies))
         self.assertNotIn("MDG", hierarchies)
         self.assertEqual({"enterprise", "business", "system", "application"},
                          set(schema["classes"]["layers"]))
@@ -185,7 +186,7 @@ class FourLayerFederationModelTests(unittest.TestCase):
                 layer_counts[item["layer"]] += 1
             else:
                 layer_counts[(item.get("levels") or [{"layer": item.get("layer")}])[0]["layer"]] += 1
-        self.assertEqual({"enterprise": 9, "business": 9, "system": 19, "application": 6}, layer_counts)
+        self.assertEqual({"enterprise": 9, "business": 9, "system": 17, "application": 9}, layer_counts)
         by_hierarchy = {item["hierarchy"]: item for item in types}
         self.assertEqual("Business Solution", by_hierarchy["BS"]["type"])
         self.assertEqual("Business Scenario", by_hierarchy["SCN"]["type"])
@@ -215,7 +216,7 @@ class FourLayerFixtureTests(unittest.TestCase):
     def test_rejects_retired_aliases_and_cross_layer_identity_shapes(self):
         schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
         by = {item["hierarchy"]: item for item in schema["classes"]["types"]}
-        for retired in ("CAP", "BL", "PL", "SLN", "MDG", "TS", "BSP", "ROLE", "TPL"):
+        for retired in ("CAP", "BL", "FR", "SLN", "MDG", "TS", "BSP", "ROLE", "TPL"):
             self.assertNotIn(retired, by)
         for retired in ("BO-L1", "BO-L2", "TC-L1", "TC-L2", "TC-L3", "TC-L4"):
             self.assertNotIn(retired, schema["properties"]["meta"]["hierarchy"]["concrete_values_include"])
@@ -240,7 +241,7 @@ class FourLayerFixtureTests(unittest.TestCase):
         self.assertTrue(any(x["status"] == "FAIL" and x["domain"] == "structure"
                             for x in payload["checks"]), payload["checks"])
 
-    def test_all_43_types_land_in_four_layers_and_five_perspectives(self):
+    def test_all_44_types_land_in_four_layers_and_five_perspectives(self):
         by_type = {}
         for typ, eid, pers, layer, parent in SAMPLES:
             by_type.setdefault(typ, []).append((eid, pers, layer, parent))
@@ -377,8 +378,9 @@ class FourLayerAcceptanceA2Tests(unittest.TestCase):
         self.assertNotIn("implemented_by→AB", fields["AC"]["optional"])
         self.assertNotIn("implemented_by→AB", fields["AC"]["required"])
         self.assertIn("supports_to→AC", fields["AB"]["optional"])
-        self.assertNotIn("BR→FR", schema["relations"]["allowed_edges"]["parent"])
-        self.assertIn("SR→FR", schema["relations"]["allowed_edges"]["parent"])
+        for edges in schema["relations"]["allowed_edges"].values():
+            for edge in edges:
+                self.assertNotIn("FR", edge.split("→"), edge)
 
     def test_ac_multiple_primary_owners_and_api_multiple_ac_are_rejected(self):
         schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
@@ -388,7 +390,7 @@ class FourLayerAcceptanceA2Tests(unittest.TestCase):
         # 把 AC 指向两个主要 SC，统一校验的 cardinality 应当报告冲突。
         self.fixture.place([row for row in SAMPLES if row[1] == "AC-ETA"],
                            rels={"AC-ETA": "- implements_to: SC-ETA\n- implements_to: SC-EXTRA\n"})
-        _results, reports = self._verdicts("application")
+        _results, reports = self._verdicts("system")
         bad = [x for x in reports["unified"]["checks"] if x["status"] == "FAIL"
                and x["rule"] == "relations.cardinality"]
         self.assertTrue(bad, reports["unified"]["checks"])

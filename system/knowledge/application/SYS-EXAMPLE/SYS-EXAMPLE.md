@@ -4,7 +4,7 @@ ontology:
   id: "SYS-EXAMPLE"
   type: "System"
   title: "示例系统"
-  description: "系统（别名应用服务）；implements_to 业务 业务方案；maps_to PD。"
+  description: "系统；implements_to 业务 业务方案；maps_to PD。"
   tags: ["application", "SYS"]
   timestamp: "2026-09-13T00:00:00+08:00"
   hierarchy: "SYS"
@@ -23,4 +23,4 @@ ontology:
 
 ## 详细说明
 
-- 系统（别名应用服务）；implements_to 业务 业务方案（纯 ID）；maps_to PD。业务层不回写这条边。
+- 系统；implements_to 业务 业务方案（纯 ID）；maps_to PD。业务层不回写这条边。

@@ -1,4 +1,4 @@
-"""Public acceptance coverage for the 43-type business solution knowledge contract.
+"""Public acceptance coverage for the 44-type business solution knowledge contract.
 
 Each test names the specification acceptance case (AC01–AC17) or a decision
 (D01–D12) and exercises the public read-only business-solution helpers.  The
@@ -22,18 +22,31 @@ from modules.knowledge.ontology.model import edge_rules  # noqa: E402
 
 
 class BusinessSolutionContractTests(unittest.TestCase):
-    def test_ac01_catalog_43_types_and_rejects_duplicate_wrong_layer_old_alias(self):
+    def test_ac01_catalog_44_types_and_rejects_duplicate_wrong_layer_old_alias(self):
         summary = bs.catalog_summary()
-        self.assertEqual(summary["total"], 43)
-        self.assertEqual(summary["counts"], {"enterprise": 9, "business": 9, "system": 19, "application": 6})
+        self.assertEqual(summary["total"], 44)
+        self.assertEqual(summary["counts"], {"enterprise": 9, "business": 9, "system": 17, "application": 9})
         self.assertEqual(len(summary["inline"]), 5)
+        self.assertEqual(summary["scoped_hosts"], {"MS": "APP", "AS": "MS", "API": "MS"})
+        rows = []
+        for layer, codes in summary["types"].items():
+            for code in codes:
+                host = {"MS": "APP-A/", "AS": "APP-A/MS-A/", "API": "APP-A/MS-A/"}
+                rows.append({"id": host.get(code, "") + code + "-A", "layer": layer})
+        self.assertEqual(bs.validate_solution_catalog(rows)["status"], "PASS")
+        for invalid in ("AS-A", "API-A", "MS-A/AS-A", "APP-A/API-A", "FR-A",
+                        "GAP-A", "ASSESSMENT-A", "ADR-A", "APP-A/AS-A/API-A"):
+            with self.subTest(invalid=invalid):
+                self.assertEqual(bs.validate_solution_catalog([{"id": invalid}])["status"], "FAIL")
         good = bs.validate_solution_catalog([
             {"id": "VC-A", "hierarchy": "VC", "layer": "enterprise"},
             {"id": "ACT-A", "hierarchy": "ACT", "layer": "business"},
             {"id": "SYS-A", "hierarchy": "SYS", "layer": "system"},
-            {"id": "API-A", "hierarchy": "API", "layer": "application"},
+            {"id": "APP-A/MS-A/API-A", "hierarchy": "API", "layer": "application"},
         ])
         self.assertEqual(good["status"], "PASS")
+        disguised = bs.validate_solution_catalog([{"id": "FR-A", "hierarchy": "FT"}])
+        self.assertEqual(disguised["status"], "FAIL")
         bad = bs.validate_solution_catalog([
             {"id": "VC-A", "hierarchy": "VC", "layer": "system"},
             {"id": "VC-A", "hierarchy": "VC", "layer": "enterprise"},
@@ -265,9 +278,9 @@ class BusinessSolutionContractTests(unittest.TestCase):
     def test_decision_d12_runtime_schema_has_no_old_alias_but_keeps_legacy_reader(self):
         schema = json.loads((AGENT / "modules/knowledge/ontology/model/schemas/schema.json").read_text(encoding="utf-8"))
         types = {item["hierarchy"] for item in schema["classes"]["types"]}
-        self.assertEqual(len(types), 43)
+        self.assertEqual(len(types), 44)
         self.assertTrue({"BS", "SCN", "RR", "ACT", "BE", "SR", "VS", "BI"} <= types)
-        self.assertTrue({"BSP", "ROLE", "TPL", "TS", "MDG", "CAP", "BL", "PL", "SLN"}.isdisjoint(types))
+        self.assertTrue({"BSP", "ROLE", "TPL", "TS", "MDG", "CAP", "BL", "FR", "SLN"}.isdisjoint(types))
 
 
 if __name__ == "__main__":

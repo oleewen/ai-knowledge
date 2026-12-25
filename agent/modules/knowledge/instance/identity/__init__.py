@@ -83,7 +83,7 @@ def host_chain(hierarchy: str, hosts: Mapping[str, str] | None = None) -> tuple[
 
 
 def identity(entity: str, host: str) -> str:
-    """Return the scoped identity. MS host is APP; API host chain is APP/MS."""
+    """Return the scoped identity. MS host is APP; AS/API host chain is APP/MS."""
     if not isinstance(entity, str) or "/" in entity or not _SEGMENT_RE.fullmatch(entity):
         raise IdentityError("entity 必须为局部身份")
     hierarchy = entity.split("-", 1)[0]
@@ -155,6 +155,57 @@ def local_id(full_id: str) -> str:
     return full_id.rsplit("/", 1)[-1]
 
 
+@dataclass(frozen=True)
+class ClauseRef:
+    """A governance-side reference within the caller's visible libraries."""
+
+    library: str
+    entity: str
+    local: str | None = None
+
+    @property
+    def host(self) -> ClauseRef:
+        return ClauseRef(self.library, self.entity)
+
+
+class ClauseIndex:
+    """Index successive complete host snapshots in memory, without writing back."""
+
+    def __init__(self):
+        self._current: dict[ClauseRef, dict[str, str]] = {}
+        self._retired: dict[ClauseRef, set[str]] = defaultdict(set)
+
+    def register(self, host: ClauseRef, entries: Iterable[tuple[str, str]]) -> None:
+        if not host.library.strip() or host.local is not None:
+            raise IdentityError("需要库与宿主完整身份")
+        prefix = local_id(host.entity).split("-", 1)[0]
+        if prefix in scoped_hosts():
+            owner, _, leaf = host.entity.rpartition("/")
+            identity(leaf, owner)
+        elif not _SEGMENT_RE.fullmatch(host.entity):
+            raise IdentityError("非法宿主身份")
+        perspective_and_layer(prefix)
+        current = {}
+        for key, title in entries:
+            if not key.strip() or key in current or key in self._retired[host]:
+                raise IdentityError(f"{host} 局部标识为空、重复或已退役: {key}")
+            current[key] = title
+        self._retired[host].update(self._current.get(host, {}).keys() - current.keys())
+        self._current[host] = current
+
+    def resolve(self, ref: ClauseRef) -> str:
+        try:
+            entries = self._current[ref.host]
+            return ref.entity if ref.local is None else entries[ref.local]
+        except KeyError as exc:
+            raise IdentityError(f"引用失效或不在可见范围: {ref}") from exc
+
+    def references(self, ref: ClauseRef, ledger: Mapping[str, Iterable[ClauseRef]]) -> set[str]:
+        self.resolve(ref)
+        return {record for record, targets in ledger.items()
+                if any(target == ref or target.host == ref for target in targets)}
+
+
 class Catalog:
     """Resolve public identities without collapsing same-named scoped entities."""
 
@@ -207,7 +258,7 @@ class Catalog:
             row["id"] = profile.id
             row["local_id"] = profile.local_id
         entity_kind = kind(profile.id if is_v2 else row["id"])
-        if entity_kind not in ("MS", "API"):
+        if entity_kind not in scoped_hosts():
             row.update(
                 id=profile.id if is_v2 else row["id"],
                 identity_status="PASS",
@@ -217,8 +268,9 @@ class Catalog:
                 ),
             )
             return
-        wanted = "APP" if entity_kind == "MS" else "MS"
-        owners = {target for verb, target, _ in row.get("edges", []) if verb == "implements_to"}
+        wanted = scoped_hosts()[entity_kind]
+        owners = {target for verb, target, _ in row.get("edges", []) if verb == "implements_to"
+                  and (wanted != "MS" or kind(target) == wanted)}
         if len(owners) != 1:
             if is_v2:
                 row["identity_evidence"] = f"{entity_kind} 完整身份的归属宿主未核实"
@@ -263,7 +315,7 @@ class Catalog:
         row = candidates[0]
         profile = row.get("profile")
         if ("/" not in identity_value and profile is not None and not profile.legacy
-                and kind(profile.hierarchy) in ("MS", "API")):
+                and profile.hierarchy in scoped_hosts()):
             return None, "UNVERIFIED", "Profile v2 限定身份只允许 id 查询，裸局部 ID 仅兼容旧格式"
         if row.get("identity_status") != "PASS":
             return None, row["identity_status"], row["identity_evidence"]
@@ -294,6 +346,8 @@ class Catalog:
 
 __all__ = [
     "Catalog",
+    "ClauseIndex",
+    "ClauseRef",
     "EntityIdentity",
     "IdentityError",
     "MODEL_PATH",

@@ -7,14 +7,26 @@ callers can distinguish a confirmed gap from an unknown boundary.
 """
 from __future__ import annotations
 
+import json
 from typing import Any, Iterable, Mapping, Sequence
 
-ENTITY_TYPES = {
-    "enterprise": ("VC", "VS", "BD", "BSD", "EC", "BU", "BS", "BI", "TC"),
-    "business": ("DC", "SCN", "BP", "ACT", "RR", "BO", "BR", "BE", "PD"),
-    "system": ("BC", "AGG", "DE", "VO", "DMS", "AB", "EVT", "PM", "FT", "FR", "UC", "SR", "SYS", "SC", "APP", "MS", "DD", "DS", "ENT"),
-    "application": ("AC", "API", "TBL", "PDS", "MW", "CMP"),
-}
+from modules.knowledge.ontology.model.profile import SCHEMA_PATH, validate_entity_id
+
+
+def _catalog():
+    schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
+    layers = {layer: [] for layer in schema["classes"]["layers"]}
+    for item in schema["classes"]["types"]:
+        layer = item.get("layer") or item["levels"][0]["layer"]
+        layers[layer].append(item["hierarchy"])
+    return (
+        {layer: tuple(codes) for layer, codes in layers.items()},
+        schema["identity"]["scoped_hosts"],
+        frozenset(schema["constraints"]["migration_contract"]["forbidden_target_aliases"]),
+    )
+
+
+ENTITY_TYPES, SCOPED_HOSTS, RETIRED_TYPES = _catalog()
 TYPE_COUNTS = {layer: len(types) for layer, types in ENTITY_TYPES.items()}
 TARGET_STATES = ("已承接", "部分承接", "未承接", "无需承接", "待核实")
 CONFORMITY_STATES = ("符合", "例外符合", "不符合", "待核实")
@@ -23,8 +35,6 @@ PERSPECTIVE_STATES = ("已覆盖", "部分覆盖", "待建设", "待核实", "�
 
 # These are inline structures or value concepts, not independent entity types.
 INLINE_IDENTIFIERS = ("VSS", "ST", "EP", "EXT", "BI_VALUE")
-SCOPED_HOSTS = {"MS": "APP", "API": "MS"}
-RETIRED_TYPES = frozenset({"BSP", "ROLE", "TPL", "TS", "MDG", "CAP", "BL", "PL", "SLN"})
 
 
 def catalog_summary() -> dict[str, Any]:
@@ -40,7 +50,7 @@ def catalog_summary() -> dict[str, Any]:
 
 
 def _kind(row: Mapping[str, Any]) -> str:
-    return str(row.get("hierarchy") or row.get("kind") or str(row.get("id", "")).split("-", 1)[0])
+    return str(row.get("hierarchy") or row.get("kind") or str(row.get("id", "")).rsplit("/", 1)[-1].split("-", 1)[0])
 
 
 def _value(row: Mapping[str, Any], *keys: str, default: Any = None) -> Any:
@@ -96,6 +106,11 @@ def validate_solution_catalog(records: Iterable[Mapping[str, Any]]) -> dict[str,
         if not owners:
             findings.append({"id": rid, "kind": kind, "status": "FAIL", "reason": "未知实体类型或退役别名"})
             continue
+        if not item.get("legacy"):
+            try:
+                validate_entity_id(rid, kind)
+            except ValueError as exc:
+                findings.append({"id": rid, "kind": kind, "status": "FAIL", "reason": str(exc)})
         layer = str(item.get("layer") or item.get("layer_scope") or "")
         if layer and layer not in owners:
             findings.append({"id": rid, "kind": kind, "status": "FAIL", "reason": f"首次定义层错误: {layer}，应为 {'/'.join(owners)}"})

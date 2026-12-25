@@ -42,6 +42,8 @@ tags: ["glossary", "terminology", "governance"]
 | BD | `Business Domain` | business | 业务域 |
 | BSD | `Business Subdomain` | business | 业务子域（L1/L2） |
 | EC | `Enterprise Capability` | business | 企业能力 |
+| BR | `Business Rule` | business | 业务规则 |
+| BE | `Business Event` | business | 业务事件 |
 | BO | `Business Object` | business | 业务对象（仅业务层） |
 | BU | `Business Unit` | business | 业务单元（企业组织与经营单元） |
 | DC | `Domain Capability` | business | 领域能力 |
@@ -51,7 +53,7 @@ tags: ["glossary", "terminology", "governance"]
 | ACT | `Business Activity` | business | 业务活动 |
 | RR | `Responsibility Role` | business | 职责角色（Responsibility Role） |
 | BI | `Business Identity` | business | 业务身份契约 |
-| PD | `Product` | product | 产品；技术服务平台亦为技术服务型 PD |
+| PD | `Product` | product | 系统层产品，与 SYS 一一对应 |
 | DD | `Data Domain` | data | 数据域（取代 MDG） |
 | BC | `Bounded Context` | business | 限界上下文 |
 | AGG | `Aggregate` | business | 聚合根 |
@@ -62,7 +64,7 @@ tags: ["glossary", "terminology", "governance"]
 | EVT | `Domain Event` | business | 领域事件 |
 | PM | `Product Module` | product | 产品模块；直接归属 PD |
 | FT | `Feature` | product | 功能特性 |
-| FR | `Functional Requirement` | product | 功能需求 |
+| PL | `Product Line` | product | 产品线，含技术服务型产品线 |
 | UC | `Use Case` | product | 用例；多对多承接 ACT |
 | SR | `System Rule` | product | 系统规则 |
 | SYS | `System` | application | 系统 |
@@ -72,6 +74,7 @@ tags: ["glossary", "terminology", "governance"]
 | DS | `Data Store` | data | 数据存储 |
 | ENT | `Entity` | data | 数据实体 |
 | AC | `Application Capability` | application | 应用能力 |
+| AS | `Application Service` | application | 应用服务，按操作记录执行 |
 | API | `API Endpoint` | application | 接口入口 |
 | TBL | `Data Table` | data | 数据表 |
 | PDS | `Physical Data Structure` | data | 物理数据结构 |
@@ -79,7 +82,7 @@ tags: ["glossary", "terminology", "governance"]
 | MW | `Middleware` | technical | 中间件绑定 |
 | CMP | `Component` | technical | 组件 |
 
-**目标模型共 43 类：** 企业 9、业务 9、系统 19、应用 6。VSS、ST、EP、EXT 和身份值对象是宿主内嵌或值概念，不是独立实体；BSP、ROLE、TPL、TS、MDG、CAP、BL、PL、SLN 只作只读迁移输入或历史说明，不是目标类型。
+**目标模型共 44 类**，企业 9、业务 9、系统 17、应用 9。阶段 FR 与治理记录 ASSESSMENT、GAP、ADR 不计入实体目录。VSS、ST、EP、EXT 和身份值对象是宿主内嵌或值概念，不是独立实体；BSP、ROLE、TPL、TS、MDG、CAP、BL、SLN 只作只读迁移输入或历史说明，不是目标类型。
 ## 映射关系（常用）
 
 动词、允许边、双向要求与废弃字段统一见 [实体关系模型](relations.md)；本节不重复。
@@ -89,7 +92,7 @@ tags: ["glossary", "terminology", "governance"]
 - `BS` 目标含义为 Business Solution；旧 `BS=Business Scenario` 的输入须按来源版本核实并映射为 `SCN`，不得双写或保留别名。
 - 业务场景统一使用 `SCN`（Business Scenario）；旧业务服务不得自动解释为 BS 或 SCN。旧 `BSP`、`ROLE`、`UR`、`TPL`、`TS`、`MDG` 只按迁移语义逐项核实。
 - `BO` 仅在业务层定义，无 L1/L2 跨层身份；`TC` 仅在企业层定义，可多级分解但深度与库层无关。
-- 独立 `TS` 与 `TPL` 已取消；`MDG` 由 `DD` 取代；旧 `BO-L*`、`TC-L*`、`TS`、`TPL`、`MDG`、`CAP`、`BL`、`PL`、`SLN`、`ROLE`、`UR`、`BSP` 均不作为目标实体登记。
+- 独立 `TS` 与 `TPL` 已取消；`MDG` 由 `DD` 取代；旧 `BO-L*`、`TC-L*`、`TS`、`TPL`、`MDG`、`CAP`、`BL`、`SLN`、`ROLE`、`UR`、`BSP` 均不作为目标实体登记。
 - 旧身份冲突、歧义前缀或无法核实的引用必须报告歧义并阻止切换，禁止按前缀批量替换；已核实迁移保留稳定映射与引用。
 
 ## 机器可读契约
