@@ -416,6 +416,15 @@ def process_model_findings(entity: Mapping[str, Any], schema: Mapping[str, Any],
             try: return json.loads(value)
             except json.JSONDecodeError: return None
         return value
+    if meta.get("model_version") == "v2" and (
+            ("SCN" in kinds and ("alternatives" in meta or "composition" in meta))
+            or ("BP" in kinds and meta.get("steps"))):
+        from modules.knowledge.ontology.model.process_activity import validate_process
+        try:
+            validate_process(meta, related, constraints["business_process"])
+        except ValueError as exc:
+            return [("FAIL", "relations.process", str(exc))]
+        return [("PASS", "relations.process", "业务流程路径")]
     if "SCN" in kinds:
         steps = load_json(meta.get("steps") or [])
         if not isinstance(steps, list):

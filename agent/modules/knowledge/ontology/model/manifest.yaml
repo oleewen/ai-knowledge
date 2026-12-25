@@ -3,6 +3,7 @@ name: knowledge/ontology/model
 version: "2026.12.19.1"
 exports:
   roles_rules: roles_rules.py
+  process_activity: process_activity.py
   terms: terms.py
   status: status.py
   errors: errors.py
@@ -19,6 +20,7 @@ exports:
 distribution:
   include:
     - roles_rules.py
+    - process_activity.py
     - terms.py
     - status.py
     - errors.py

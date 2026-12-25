@@ -30,6 +30,7 @@ exports:
   slots: slots.py
   check: check.py
   roles_rules: roles_rules.py
+  process_activity: process_activity.py
   recovery: recovery.py
 distribution:
   include:
@@ -38,6 +39,7 @@ distribution:
     - manifest/
     - capability_extensions.py
     - contracts/capability-extensions.md
+    - contracts/process-activity.md
     - identity_handoff.py
     - identity_contract.py
     - links.py
@@ -58,6 +60,7 @@ distribution:
     - slots.py
     - check.py
     - roles_rules.py
+    - process_activity.py
     - recovery.py
     - _markdown.py
     - src/operations.py
