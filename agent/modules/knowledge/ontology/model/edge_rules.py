@@ -344,16 +344,14 @@ def business_capability_findings(entity: Mapping[str, Any], schema: Mapping[str,
     owners = list(dict.fromkeys(targets_by_verb.get(str(dc_owner.get("verb") or "maps_to"), [])))
     invalid_owner = False
     for target in owners:
-        row = lookup(target)
-        hierarchy = str(row.get("hierarchy") or "") if isinstance(row, Mapping) else ""
-        if hierarchy == "BSD-L1" or target.rsplit("/", 1)[-1].endswith("-L1"):
+        if target.rsplit("/", 1)[-1].split("-")[0] not in dc_owner.get("targets", ["BD", "BSD"]):
             invalid_owner = True
     if len(owners) != 1:
-        findings.append(("FAIL", "relations.dc_owner", "DC 必须有唯一 maps_to BSD 归属"))
+        findings.append(("FAIL", "relations.dc_owner", "DC 必须有唯一 maps_to BD/BSD 归属"))
     elif invalid_owner:
-        findings.append(("FAIL", "relations.dc_owner", f"DC 不得归属一级 BSD: {owners[0]}"))
+        findings.append(("FAIL", "relations.dc_owner", f"DC 归属必须为 BD 或 BSD: {owners[0]}"))
     else:
-        findings.append(("PASS", "relations.dc_owner", f"DC 唯一归属业务层 BSD: {owners[0]}"))
+        findings.append(("PASS", "relations.dc_owner", f"DC 唯一归属领域: {owners[0]}"))
     parents = list(dict.fromkeys(targets_by_verb.get(str(dc_decomp.get("verb") or "parent"), [])))
     if dc_decomp.get("required") and len(parents) != 1:
         findings.append(("FAIL", "relations.dc_decomposition", "DC 必须有一条唯一分解链"))
@@ -362,10 +360,34 @@ def business_capability_findings(entity: Mapping[str, Any], schema: Mapping[str,
     else:
         findings.append(("PASS", "relations.dc_decomposition", f"DC 分解链: {parents[0] if parents else '未声明'}"))
     if parents and parents[0].rsplit("/", 1)[-1].startswith("DC-") and owners:
+        def parent_of(target):
+            row = lookup(target)
+            if not row:
+                return None
+            ancestors = [edge[1] for edge in row.get("edges", [])
+                         if isinstance(edge, (tuple, list)) and len(edge) >= 2 and edge[0] == "parent"]
+            return ancestors[0] if len(ancestors) == 1 else None
+
+        ancestor = parents[0]
+        chain = set()
+        while ancestor and ancestor.rsplit("/", 1)[-1].startswith("DC-"):
+            if ancestor in chain:
+                findings.append(("FAIL", "relations.dc_decomposition", f"DC 分解链循环: {ancestor}"))
+                break
+            chain.add(ancestor)
+            ancestor = parent_of(ancestor)
         parent_owners = owner_domains(parents[0])
         if parent_owners:
             child_owner = owners[0].rsplit("/", 1)[-1]
-            ok = any(child_owner == p.rsplit("/", 1)[-1] or child_owner.startswith(p.rsplit("/", 1)[-1] + "-") for p in parent_owners)
+            domain = child_owner
+            seen = set()
+            while domain not in seen and domain not in parent_owners:
+                seen.add(domain)
+                parent_domain = parent_of(domain)
+                if not parent_domain:
+                    break
+                domain = parent_domain
+            ok = domain in parent_owners or not lookup(domain)
             if not ok:
                 findings.append(("FAIL", "relations.dc_parent_scope", f"子 DC 域 {child_owner} 越出父域 {parent_owners[0].rsplit('/', 1)[-1]}"))
     supports = list(dict.fromkeys(targets_by_verb.get(str(dc_support.get("verb") or "supports_to"), [])))

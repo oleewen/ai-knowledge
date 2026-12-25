@@ -205,7 +205,7 @@ class EnterpriseCapabilitiesAcceptanceTests(unittest.TestCase):
                            if "dc_" in str(x) and ("FAIL" in str(x) or "越出" in str(x) or "一级" in str(x))]
                 self.assertEqual([], dc_fail, report.get("messages"))
 
-    def test_dc_at_bsd_l1_is_rejected_by_all_public_paths(self):
+    def test_dc_at_bsd_l1_is_accepted_by_all_public_paths(self):
         with tempfile.TemporaryDirectory(prefix="t03-l1-") as tmp:
             fixture = EnterpriseCapabilitiesFixture(tmp)
             fixture.place(((
@@ -214,8 +214,13 @@ class EnterpriseCapabilitiesAcceptanceTests(unittest.TestCase):
             ),))
             for name, result in fixture.three_paths("business").items():
                 with self.subTest(path=name):
-                    self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
-                    self.assertEqual(_json(result).get("status"), "FAIL")
+                    report = _json(result)
+                    if name == "unified":
+                        self.assertTrue(any(c["rule"] == "relations.dc_owner" and c["status"] == "PASS"
+                                            and "BSD-ORDER-L1" in c["evidence"] for c in report["checks"]))
+                    else:
+                        self.assertTrue(any("relations.dc_owner: DC-BAD" in msg and "唯一归属" in msg
+                                            for msg in report["messages"]))
 
     def test_child_dc_outside_parent_domain_subtree_is_rejected(self):
         with tempfile.TemporaryDirectory(prefix="t03-subtree-") as tmp:
@@ -268,7 +273,7 @@ class EnterpriseCapabilitiesAcceptanceTests(unittest.TestCase):
     def test_gap_and_insufficient_evidence_are_distinct(self):
         schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
         constraints = schema.get("constraints", {})
-        self.assertEqual(constraints.get("dc_owner", {}).get("min_level"), 2)
+        self.assertEqual(constraints.get("dc_owner", {}).get("min_level"), 1)
         self.assertIs(constraints.get("dc_decomposition", {}).get("unique"), True)
         self.assertIs(constraints.get("dc_support", {}).get("changes_decomposition"), False)
 

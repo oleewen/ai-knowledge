@@ -2353,6 +2353,8 @@
         "BS→DC",
         "BS→EC",
         "BU→BD",
+        "DC→BD",
+        "DC→BSD-L1",
         "DC→BSD-L2",
         "DD→BO",
         "ENT→BO",
@@ -2541,6 +2543,9 @@
     ],
     "cross_layer_oneside": [
       {"source": "DC", "verb": "parent", "target": "EC"},
+      {"source": "DC", "verb": "supports_to", "target": "EC"},
+      {"source": "DC", "verb": "maps_to", "target": "BD"},
+      {"source": "DC", "verb": "maps_to", "target": "BSD-L1"},
       {"source": "DC", "verb": "maps_to", "target": "BSD-L2"},
       {
         "source": "SYS",
@@ -2635,8 +2640,8 @@
     "dc_owner": {
       "verb": "maps_to",
       "source": "DC",
-      "target": "BSD",
-      "min_level": 2,
+      "targets": ["BD", "BSD"],
+      "min_level": 1,
       "unique": true
     },
     "dc_decomposition": {
@@ -4366,6 +4371,8 @@
             "implementation_deviation",
             "implements_to→EC",
             "maps_to",
+            "maps_to→BD",
+            "maps_to→BSD-L1",
             "maps_to→BSD-L2",
             "parent",
             "parent→DC",
