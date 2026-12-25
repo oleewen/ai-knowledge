@@ -55,7 +55,7 @@ class BusinessSolutionContractTests(unittest.TestCase):
             allocations=[{"bs": "BS-REFUND", "ec": "EC-REFUND", "role": "主责"}],
         )
         self.assertEqual(ready["status"], "PASS", ready)
-        self.assertIn("其他业务板块", ready["must_not_wait_for"])
+        self.assertIn("其他业务解决方案", ready["must_not_wait_for"])
 
     def test_ac03_value_stream_owners_and_stage_identity_survive_reorder(self):
         vc = {"id": "VC-ORDER", "responsibility_org": "ORG-ENTERPRISE"}

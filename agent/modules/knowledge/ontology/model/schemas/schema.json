@@ -2317,7 +2317,7 @@
         "BC→BSD-L2",
         "BE→BO",
         "BO→AGG",
-        "BR→FR",
+        "SR→FR",
         "CMP→MW",
         "DC→EC",
         "DMS→AGG",
@@ -2353,7 +2353,7 @@
         "BO→BO",
         "BO→DD",
         "BP→BO",
-        "BR→FR",
+        "SR→FR",
         "BS→BD",
         "BS→BO",
         "BS→BSD-L1",
@@ -2385,7 +2385,7 @@
         "BO→BO",
         "BP→BS",
         "BP→BU",
-        "BR→FR",
+        "SR→FR",
         "BSD-L1→BD",
         "BSD-L2→BSD-L1",
         "BS→BD",
@@ -2753,8 +2753,8 @@
     },
     "product_behavior": {
       "uc_parent_fr": true,
-      "br_parent_fr": true,
-      "br_execution_location": true,
+      "sr_parent_fr": true,
+      "sr_execution_location": true,
       "permission_matrix_roles": [
         "RR"
       ],
@@ -4279,9 +4279,6 @@
             "effective_from",
             "effective_to",
             "guideline",
-            "implements_to→FR",
-            "maps_to→FR",
-            "parent→FR",
             "permissions",
             "rule_statements"
           ],
@@ -4528,7 +4525,7 @@
             "parent→FT",
             "implements_to→SC",
             "implemented_by→UC",
-            "implemented_by→BR",
+            "implemented_by→SR",
             "uses_to→SC"
           ],
           "forbidden": []
@@ -4742,6 +4739,9 @@
             "handoff_conditions",
             "implementation_deviation",
             "implements_to→BR",
+            "implements_to→FR",
+            "maps_to→FR",
+            "parent→FR",
             "library_binding",
             "library_id",
             "maps_to→BU",

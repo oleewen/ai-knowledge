@@ -91,9 +91,9 @@ knowledge/
 
 | id | 名称 |
 | --- | --- |
-| [BP-EXAMPLE](knowledge/business/BU/BP-EXAMPLE/BP-EXAMPLE.md) | 示例业务流程（ST 内嵌） |
+| [BP-EXAMPLE](knowledge/business/BU/BP-EXAMPLE/BP-EXAMPLE.md) | 示例业务流程 |
+| [PD-EXAMPLE](knowledge/product/BU-EXAMPLE/PD-EXAMPLE/PD-EXAMPLE.md) | 示例产品 |
 | [PD-PLATFORM-EXAMPLE](knowledge/product/BU-EXAMPLE/PD-PLATFORM-EXAMPLE/PD-PLATFORM-EXAMPLE.md) | 示例技术服务型产品 |
-| [PD-EXAMPLE](knowledge/product/BU-EXAMPLE/PD-EXAMPLE/PD-EXAMPLE.md) | 示例产品服务 |
 <!-- docs-build:entity-index:end -->
 
 ### 3.3 维护边界

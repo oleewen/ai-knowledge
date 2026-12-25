@@ -92,9 +92,11 @@ knowledge/
 | id | 名称 |
 | --- | --- |
 | [BD-EXAMPLE](knowledge/business/BD/BD-EXAMPLE/BD-EXAMPLE.md) | 示例业务域 |
-| [BSD-EXAMPLE-L2](knowledge/business/BD/BD-EXAMPLE/BSD-EXAMPLE-L2.md) | 示例二级业务子域 |
+| [BS-EXAMPLE](knowledge/business/BS/BS-EXAMPLE.md) | 示例业务解决方案 |
 | [BSD-EXAMPLE](knowledge/business/BD/BD-EXAMPLE/BSD-EXAMPLE.md) | 示例一级业务子域 |
-| [EC-EXAMPLE](knowledge/business/BD-EXAMPLE/EC/EC-EXAMPLE.md) | 示例业务能力 |
+| [BSD-EXAMPLE-L2](knowledge/business/BD/BD-EXAMPLE/BSD-EXAMPLE-L2.md) | 示例二级业务子域 |
+| [BU-EXAMPLE](knowledge/business/BU/BU-EXAMPLE.md) | 示例业务单元 |
+| [EC-EXAMPLE](knowledge/business/BD-EXAMPLE/EC/EC-EXAMPLE.md) | 示例企业能力 |
 | [TC-EXAMPLE](knowledge/technical/TC/TC-EXAMPLE.md) | 示例技术能力 |
 | [VC-EXAMPLE](knowledge/business/VC-EXAMPLE/VC-EXAMPLE.md) | 示例价值链 |
 <!-- docs-build:entity-index:end -->

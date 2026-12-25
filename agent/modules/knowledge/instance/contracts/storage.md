@@ -41,21 +41,21 @@
 
 | 层 / 视角 | 路径差额 |
 | --- | --- |
-| 企业 / 业务 | `business/{VC-ID}/{VC-ID}.md`；`business/BD/{BD-ID}/{BD-ID}.md`；BSD 各级：`business/BD/{BD-ID}/{BSD-ID}.md`；`business/{BD或VC宿主}/EC/{id}.md`；`business/BS/{id}.md`；`business/BU/{id}.md` |
-| 企业 / 技术 | `technical/TC/{id}.md`；技术服务平台作为 PD，落在 `product/PD/{id}/{id}.md` |
-| 业务 / 业务 | `business/{DC|SCN|ACT|RR|BR|BE}/{id}/{id}.md`；`business/BO/{id}/{id}.md`；`business/BP/{id}/{id}.md` |
-| 业务 / 业务 | `business/BU/{id}.md`（可选组织归属）；BP 内嵌 ST 步骤，不生成 BSP 实体文件 |
-| 业务 / 产品 | `product/PD/{id}/{id}.md`；`TM`/PM 为 `product/PD/{PD-ID}/{PM-ID}/{PM-ID}.md` |
+| 企业 / 业务 | `business/{VC-ID}/{VC-ID}.md`；`business/BD/{BD-ID}/{BD-ID}.md`；BSD 各级：`business/BD/{BD-ID}/{BSD-ID}.md`；`business/{BD或VC宿主}/EC/{id}.md`；`business/BS/{id}.md`；`business/BU/{id}.md`；`business/VS/{id}/{id}.md`；`business/BI/{id}/{id}.md` |
+| 企业 / 技术 | `technical/TC/{id}.md` |
+| 业务 / 业务 | `business/{DC、SCN、ACT、BR、BE}/{id}/{id}.md`；`business/BO/{id}/{id}.md`；`business/BP/{id}/{id}.md` |
+| 业务 / 业务 | `business/RR/{id}.md`。BP 内嵌 ST 步骤，不生成 BSP 实体文件 |
+| 业务 / 产品 | `product/PD/{id}/{id}.md`（含技术服务型产品） |
 | 业务 / 数据 | 数据凭据/语义在 business 的视角主题；DD 下沉系统层 `data/DD/{id}/{id}.md` |
 | 业务 / 技术 | 不再有独立技术实体；`TC` 只在企业层定义，技术服务型 PD 归业务层 |
 | 系统 / 业务 | BC/AGG/AB 采用已核实宿主链：`business/{宿主…}/{BC|AGG|AB-ID}/{ID}.md`（宿主段数按类型登记） |
-| 系统 / 产品 | `product/PD/{PD宿主}/{PM-ID}/{PM-ID}.md`；`product/{FT|FR|UC|SR}/{ID}/{ID}.md` |
+| 系统 / 产品 | `product/{PD宿主}/{PM-ID}/{PM-ID}.md`；`product/{FT、FR、UC、SR}/{ID}/{ID}.md` |
 | 系统 / 应用 | `application/{SYS-ID}/{SYS-ID}.md`；`application/SC/{SC-ID}/{SC-ID}.md`；`application/{SYS-ID}/{APP-ID}/{APP-ID}.md`；`application/{SYS-ID}/{APP-ID}/{MS-ID}/{MS-ID}.md` |
 | 系统 / 数据 | `data/DD/{DD-ID}/{DD-ID}.md`；`data/{DD宿主}/{DS-ID}/{DS-ID}.md`；`data/{DD宿主}/{DS-ID}/{ENT-ID}.md` |
 | 系统 / 技术 | 无独立 TC/TPL 实体；系统引用企业层 TC 与技术服务型 PD |
 | 应用 / 业务 | `application/{APP-ID}/{MS-ID}/{AC-ID}.md`（须有已核实 APP/MS 宿主链） |
 | 应用 / 接口 | `application/{APP-ID}/{MS-ID}/{API-ID}/{API-ID}.md`（须有已核实 APP/MS 宿主链） |
-| 应用 / 数据 | `data/{ENT-ID}/{TBL-ID}.md` |
+| 应用 / 数据 | `data/{ENT-ID}/{TBL-ID}.md`；`data/{ENT-ID}/{PDS-ID}.md` |
 | 应用 / 技术 | `technical/{MW-ID}/{MW-ID}.md`；`technical/{MW-ID}/{CMP-ID}.md` |
 
 仅 BSD 是带 `levels` 的抽象类：BSD-L1 和 BSD-L2 均属企业层，层级由 `hierarchy` 标明。BO 仅在业务层定义，TC 仅在企业层定义；二者可在本层内多级分解，但不以跨库层 `levels` 表示。

@@ -22,7 +22,7 @@ title: system INDEX-GUIDE
 | 项 | 内容 |
 | --- | --- |
 | 角色 | 系统知识库；业务、产品、应用与数据知识 |
-| 首次定义 | SYS / BC / AGG / DE / VO / DMS / AB / EVT / PM / FT / FR / UC / SR / APP / MS / DD / DS / ENT |
+| 首次定义 | BC / AGG / DE / VO / DMS / AB / EVT / PM / FT / FR / UC / SR / SYS / SC / APP / MS / DD / DS / ENT |
 | 栈 | Markdown、YAML |
 | 范围 | 本指南只链接本层 `knowledge/**` |
 
@@ -63,9 +63,9 @@ knowledge/
 
 | 视角 | 入口 | 本层实体 |
 | --- | --- | --- |
-| 业务 | [business/README.md](knowledge/business/README.md) | BSD-L3 / BC / AGG / AB |
+| 业务 | [business/README.md](knowledge/business/README.md) | BC / AGG / DE / VO / DMS / AB / EVT |
 | 产品 | [product/README.md](knowledge/product/README.md) | PM / FT / FR / UC / SR |
-| 应用 | [application/README.md](knowledge/application/README.md) | SYS / APP / MS |
+| 应用 | [application/README.md](knowledge/application/README.md) | SYS / SC / APP / MS |
 | 数据 | [data/README.md](knowledge/data/README.md) | DD / DS / ENT |
 | 技术 | [technical/README.md](knowledge/technical/README.md) | 技术规范与章节 |
 | overview | [overview/README.md](knowledge/overview/README.md) | extract / archive / tag |
@@ -75,7 +75,7 @@ knowledge/
 <!-- docs-build:entity-index:begin -->
 > 本块由 `/kn-build` 写入；实体台账 ∈ 各视角 README；正文 ∈ per-entity `{ID}.md`；指南地图骨架 ∈ `/kn-index`。
 
-> 本层登记 **SYS / BC / AGG / DE / VO / DMS / AB / EVT / PM / FT / FR / UC / SR / APP / MS / DD / DS / ENT**。
+> 本层登记 **BC / AGG / DE / VO / DMS / AB / EVT / PM / FT / FR / UC / SR / SYS / SC / APP / MS / DD / DS / ENT**。
 
 ### 视角入口
 

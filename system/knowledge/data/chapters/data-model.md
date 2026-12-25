@@ -13,7 +13,7 @@ title: 数据模型
 
 ## 数据源
 
-写 DS 的编号、名称，各 `implements_to` 哪条 MDG，`used_by` 哪个 APP。存储类型不写在这里。
+写 DS 的编号、名称，经 ENT 对应哪些 DD，`used_by` 哪个 APP。存储类型不写在这里。
 
 ## 数据实体
 

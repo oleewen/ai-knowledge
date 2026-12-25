@@ -1,27 +1,3 @@
----
-ontology:
-  version: 1
-  id: "BSD-EXAMPLE-L3"
-  type: "Business Subdomain"
-  title: "示例三级业务子域"
-  description: "BSD-L3；parent→业务 BSD-L2。"
-  tags: ["business", "BSD-L3"]
-  timestamp: "2026-10-06T00:00:00+08:00"
-  hierarchy: "BSD-L3"
----
-<!-- markdownlint-disable-next-line MD025 -->
-# 示例三级业务子域
+# 历史子域示例的迁移边界
 
-## 关系
-
-- parent: BSD-EXAMPLE-L2
-- implemented_by: [BC-EXAMPLE](BC-EXAMPLE/BC-EXAMPLE.md)
-
-## 跨视角
-
-- (none)
-
-## 详细说明
-
-- level: 3
-- BSD-L3；parent→业务 BSD-L2。
+旧标识 `BSD-EXAMPLE-L3` 的父域是 `BSD-EXAMPLE-L2`。企业主定义及 BC 映射待核实，禁止将二者合并或把系统目录登记为子域。

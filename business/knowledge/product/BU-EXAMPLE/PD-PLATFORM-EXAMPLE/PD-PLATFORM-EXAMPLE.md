@@ -14,7 +14,7 @@ ontology:
 
 ## 关系
 
-- parent: [BU-EXAMPLE](../../../business/BU/BU-EXAMPLE.md)
+- maps_to: BS-EXAMPLE
 - implements_to: TC-EXAMPLE
 
 ## 跨视角

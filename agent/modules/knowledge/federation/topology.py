@@ -258,7 +258,7 @@ def load_domain_info(root):
     return classes, relations
 
 
-def structure(report, path, root, layer, text, selected=True, domain_classes=None):
+def structure(report, path, root, layer, text, selected=True, domain_classes=None, *, legacy_ids=None):
     parsed_meta, body = document.parse_frontmatter(text)
     if not entity_candidate(path,root,parsed_meta):
         return None
@@ -277,6 +277,8 @@ def structure(report, path, root, layer, text, selected=True, domain_classes=Non
         except (ValueError, RuntimeError) as exc:
             errors.append(f'frontmatter YAML: {exc}')
     if profile is not None and profile.model_version == 'v1':
+        if legacy_ids is not None:
+            legacy_ids.add((root, profile.id))
         if selected:
             report.add('structure', 'UNVERIFIED', path, 'structure.migration', profile.migration_notice)
         return None
@@ -359,7 +361,7 @@ PARENT = {'application':'system','system':'business','business':'enterprise'}
 CHILD = {v:k for k,v in PARENT.items()}
 
 
-def read_records(root, layer, snapshot, domain_classes=None):
+def read_records(root, layer, snapshot, domain_classes=None, *, legacy_ids=None):
     # Reuse structural classification, including invalid entities. Never infer ownership from folders.
     probe=Report(); probe.snapshot=snapshot
     rows=[]
@@ -369,7 +371,7 @@ def read_records(root, layer, snapshot, domain_classes=None):
         if path.is_symlink():
             raise ValueError(f'实体软链未核实: {path}')
         text=snapshot.read(path)
-        row=structure(probe,path,root,layer,text,False,domain_classes)
+        row=structure(probe,path,root,layer,text,False,domain_classes,legacy_ids=legacy_ids)
         if row:
             rows.append(row)
     return rows
@@ -379,6 +381,7 @@ class World:
     def __init__(self, root, layer, consumers=(), snapshot=None, *, allow_unconfigured=False):
         self.root=Path(root).resolve()
         self.snapshot=snapshot or Snapshot()
+        self.legacy_ids = set()
         self.records=[]; self.coverage=[]; self.issues=[]; self.entries={}; self.revisions={}
         self.consumer_roots=set(); self.bad_dependencies=set(); self.dependencies={}
         self.readable=set(); self.parents={}; self.layers={}; self.dependency_layers={}
@@ -412,7 +415,7 @@ class World:
                     entries=parse_entries(text) if text else []
                     self.entries[doc]=entries
                     _domain_classes, _domain_relations = load_domain_info(doc)
-                    self.records.extend(read_records(doc,actual,self.snapshot,_domain_classes))
+                    self.records.extend(read_records(doc,actual,self.snapshot,_domain_classes,legacy_ids=self.legacy_ids))
                     self.readable.add(doc)
                     self.coverage.append({'root':str(doc),'layer':actual,'status':'PASS'})
                 except (OSError,UnicodeError,ValueError,RuntimeError) as exc:
@@ -490,6 +493,8 @@ class World:
         root=source['root']; key=(root,identity)
         scope,error=self.scope(source,identity)
         if error: return None,'UNVERIFIED',error
+        if any((doc, identity) in self.legacy_ids for doc in scope):
+            return None, 'FAIL', 'v1 只读目标，迁移前禁止引用'
         candidates=[r for r in self.catalog.records if r['root'] in scope and
                     (r.get('id')==identity if '/' in identity else r['id']==identity)]
         if len(candidates)==1:

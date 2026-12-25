@@ -19,7 +19,7 @@ tags: [example]
 
 ### 1.1 背景与问题
 
-以 [BU-EXAMPLE](../knowledge/business/BU/BU-EXAMPLE.md) 与 [PD-EXAMPLE](../knowledge/product/BU-EXAMPLE/PD-EXAMPLE/PD-EXAMPLE.md) 的样例演示分析方法。实际业务现状、痛点与规模尚未提供。
+以 企业业务单元 `BU-EXAMPLE` 与 [PD-EXAMPLE](../knowledge/product/BU-EXAMPLE/PD-EXAMPLE/PD-EXAMPLE.md) 的样例演示分析方法。实际业务现状、痛点与规模尚未提供。
 
 ### 1.2 目标与成功度量
 

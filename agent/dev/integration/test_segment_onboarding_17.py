@@ -18,7 +18,7 @@ class SegmentOnboarding17Tests(unittest.TestCase):
                                                 requirement='当日到账')])}
         findings=edge_rules.business_capability_findings({'meta':meta,'edges':[]},self.schema)
         self.assertTrue(any(x[0]=='PASS' and '建库绑定' in x[2] for x in findings),findings)
-        self.assertTrue(any(x[0]=='PASS' and '其他板块未就绪' in x[2] for x in findings),findings)
+        self.assertTrue(any(x[0]=='PASS' and '其他方案未就绪' in x[2] for x in findings),findings)
     def test_active_bs_without_library_is_unverified(self):
         meta={'hierarchy':'BS','type':'Business Solution','perspective':'business','id':'BS-LOG','responsibility_org':'ORG-A','segment_status':'active'}
         findings=edge_rules.business_capability_findings({'meta':meta,'edges':[]},self.schema)

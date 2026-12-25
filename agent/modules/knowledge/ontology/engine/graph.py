@@ -885,6 +885,7 @@ def _build_asserted(bundle: GraphBundle, schema: Any, sections: Sequence[Section
     entity_bodies: dict[str, str] = {}
     relation_edges: list[tuple[str, str, str, Source]] = []
     messages: list[tuple[Any, str]] = []
+    legacy_ids: set[str] = set()
     by_local: dict[str, list[str]] = defaultdict(list)
 
     for relative, path_sections in sorted(by_path.items()):
@@ -948,6 +949,7 @@ def _build_asserted(bundle: GraphBundle, schema: Any, sections: Sequence[Section
             from modules.knowledge.ontology.model.profile import OntologyProfile, parse_ontology_profile
             profile = parse_ontology_profile(parse_metadata, allow_legacy=True)
             if profile.model_version == 'v1':
+                legacy_ids.update((profile.id, profile.id.rsplit('/', 1)[-1]))
                 messages.append((ValidationStatus.UNVERIFIED, f"markdown.migration: {path}: {profile.migration_notice}"))
                 continue
             from modules.knowledge.federation.identity_contract import validate_declaration
@@ -1002,6 +1004,8 @@ def _build_asserted(bundle: GraphBundle, schema: Any, sections: Sequence[Section
         messages.append((ValidationStatus.PASS, f"markdown.profile: {path}"))
 
     def resolve(target: str) -> tuple[Optional[str], Optional[str]]:
+        if target in legacy_ids:
+            return None, f"v1 只读目标，迁移前禁止引用: {target}"
         if "/" in target:
             if target in entities:
                 return target, None

@@ -19,7 +19,7 @@
 
 必填关系：无。可选：`supported_by`、`implemented_by`。
 
-### CAP
+### EC
 
 必填：`implements_to`。可选：`mapped_by`。
 
@@ -31,21 +31,17 @@
 
 必填：`parent`、`level: 1`。可选：`children`、`maps_to`、`mapped_by`；`children` 按对端 `parent` 同步。
 
-### BL
+### BU
 
-必填：`maps_to`、`mapped_by`。无 `parent`。
+企业登记组织和经营单元，参与方案不改变主责归属。
 
 ### BSD-L2
 
-必填：`parent`、`level: 2`。可选：`mapped_by`（目标为 PD）。不写跨层 `children`→BSD-L3（L3 仅以 `parent` 单侧指向上层）。`level` 字段是层级判定依据，ID 不强制带 `-L2` 后缀。关系字段写在关系段。
+由企业维护，按 `parent` 追溯上级子域，业务与系统层仅引用。
 
 ### BS
 
-必填：`maps_to`。可选：`mapped_by`。无 `parent`。
-
-### BSD-L3
-
-必填：`parent`、`level: 3`。可选：`implemented_by`。`level` 字段是层级判定依据，ID 不强制带 `-L3` 后缀。
+企业登记方案使命、主责组织、边界和能力分配。
 
 ### BC
 
@@ -86,9 +82,9 @@
 
 ### PD
 
-必填：`maps_to`、`implements_to`（按类型组合）；`maps_to` 目标为 BSD-L2，BSP 不再是目标实体内嵌在 BP 的控制结构（不登记跨层 PM）。可选：`uses_to`。不写 `mapped_by` SYS。PM→PD 由系统侧单侧声明，见 [跨层回写禁则](../../ontology/model/contracts/relations.md#动词与双向要求)。
+每个产品唯一归属一个 BS，可支撑多个 DC。技术服务型产品区分 TC 供给与消费。不写 `mapped_by` SYS。PM→PD 由系统侧单侧声明，见 [跨层回写禁则](../../ontology/model/contracts/relations.md#动词与双向要求)。
 
-`uses_to` 可声明消费 SYS，采用 [共享系统消费](../../ontology/model/contracts/relations.md#共享系统消费) 的单侧主定义及反向派生规则；使用 DD/BO 仍按同层双边。SLN 汇总产品消费，不重复维护另一份声明。
+`uses_to` 可声明消费 SYS，采用 [共享系统消费](../../ontology/model/contracts/relations.md#共享系统消费) 的单侧主定义及反向派生规则；BS 汇总产品消费，不重复维护另一份声明。
 
 ### BP
 
@@ -141,13 +137,9 @@
 
 下列“可选”仍受 [反向同步规则](../../ontology/model/contracts/relations.md#动词与双向要求)及其例外约束。目标类型按关系模型；无值的可选属性不影响实体有效性。
 
-### SLN
-
-必填：`maps_to`、`implemented_by`；后者为 BP，不登记 SYS。无 `parent`。
-
 ### SYS
 
-必填：`implements_to`、`implemented_by`。可选：`maps_to`。两条上游边固定纯 ID，见 [关系例外](../../ontology/model/contracts/relations.md#例外与禁止)。不写 `uses_to` DD/TC。
+主产品用 `maps_to` 指向唯一 PD，见 [关系例外](../../ontology/model/contracts/relations.md#例外与禁止)。不写 `uses_to` DD/TC。
 
 PD 消费本 SYS 的反向视图由 [消费声明](../../ontology/model/contracts/relations.md#共享系统消费) 汇总；不新增必填的人工 `used_by`，不把消费方写成 `maps_to`。
 
@@ -194,11 +186,11 @@ API 处理过程写入详细说明，不新增独立流程实体；应用层通�
 
 必填：无。可选：`used_by`，目标为 PD。无 `parent`。
 
-DD 仅由业务层主定义，覆盖各类数据；可实现关系由系统层 DS 单侧声明，DD 不回写 `implemented_by`。细则见 [关系模型 · DD 实现边](../../ontology/model/contracts/relations.md#dd-实现边)。
+DD 由唯一系统库主定义。通过 ENT 核实共享存储中的属性权威来源。细则见 [关系模型 · DD 实现边](../../ontology/model/contracts/relations.md#dd-实现边)。
 
 ### DS
 
-必填：`implements_to`、`implemented_by`。可选：`used_by`。`implements_to` 必须指向已登记 DD。存储类型、配置键写详细说明，缺省不判失败。
+必填：`implements_to`、`implemented_by`。可选：`used_by`。按 ENT 区分同一存储内的数据域。存储类型、配置键写详细说明，缺省不判失败。
 
 ### ENT
 
