@@ -76,6 +76,18 @@ jobs:
         if: success() || failure()
         run: bash agent/dev/testing/run.sh --suite integration --results-dir "$RUNNER_TEMP/agent-integration"
 
+      - name: Aggregate validation results
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          full_code="$(cat "$RUNNER_TEMP/agent-full/exit-code")"
+          integration_code="$(cat "$RUNNER_TEMP/agent-integration/exit-code")"
+          printf 'full=%s integration=%s\n' "$full_code" "$integration_code"
+          test "$full_code" = "0"
+          test "$integration_code" = "0"
+          printf '[OK] Full 与 Integration 全部通过\n'
+
       - name: Upload suite results
         if: always()
         uses: actions/upload-artifact@v4

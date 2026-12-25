@@ -212,3 +212,21 @@ assert_contains 'base/manifest.yaml' "$fixture/out"
 git -C "$fixture" restore agent/modules/base/manifest.yaml
 "$BASH" "$aggregate" --affected --jobs 1 --no-integration >"$fixture/restored"
 [[ "$(sort "$SUITE_TRACE")" == "$want" ]] || fail '恢复声明后未重建 Full'
+
+# integration 必须在独立 cwd 运行，避免仓库根的 .docsconfig 污染测试夹具。
+mkdir -p "$fixture/agent/dev/integration"
+printf 'invalid\n' >"$fixture/.docsconfig"
+cat >"$fixture/agent/dev/integration/test_cwd_isolation.py" <<PYEOF
+import unittest
+from pathlib import Path
+
+class CwdIsolationTests(unittest.TestCase):
+    def test_cwd_is_not_repo_root(self):
+        self.assertNotEqual(Path.cwd().resolve(), Path(r"${fixture}").resolve())
+        self.assertFalse((Path.cwd() / ".docsconfig").exists())
+
+if __name__ == "__main__":
+    unittest.main()
+PYEOF
+"$BASH" "$aggregate" --suite integration --results-dir "$fixture/integration-cwd" >"$fixture/integration-cwd.out" 2>&1
+assert_contains '"identity": "integration", "status": "PASS"' "$fixture/integration-cwd/report.json"

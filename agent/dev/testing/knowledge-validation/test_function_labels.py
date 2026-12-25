@@ -112,6 +112,15 @@ class FunctionLabelsTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("冲突", result.stderr)
 
+    def test_invalid_docsconfig_fails_closed(self):
+        self.put_app("APP-SAMPLE-APP", "MS-SAMPLE-MS")
+        self.config()
+        config = self.repo / ".docsconfig"
+        config.write_text(config.read_text(encoding="utf-8").replace("AGENT_DIR=agents", "AGENT_DIR=missing"), encoding="utf-8")
+        result = self.run_labels()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("未找到工作区文件", result.stderr)
+
     def test_standalone_docs_root_derives_labels_without_docsconfig(self):
         # 独立安装夹具可不写 .docsconfig，按已登记 APP/MS 实体派生标签。
         self.put_app("APP-SAMPLE-APP", "MS-SAMPLE-MS")

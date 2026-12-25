@@ -83,10 +83,10 @@ if [[ -n "$TARGET_FILE" ]]; then
     _doc_dir=''
     _agent_root=''
     _agent_dir=''
-    if docsconfig_abs_for_config "$_cfg_file" _repo_abs DOC_ABS _doc_dir _agent_root KNOWLEDGE_TYPE _agent_dir >/dev/null 2>&1; then
-      :
+    if ! docsconfig_abs_for_config "$_cfg_file" _repo_abs DOC_ABS _doc_dir _agent_root KNOWLEDGE_TYPE _agent_dir >/dev/null 2>&1; then
+      printf '[ERROR] 无效的 .docsconfig: %s\n' "$_cfg_file" >&2
+      exit 2
     fi
-    KNOWLEDGE_TYPE="${KNOWLEDGE_TYPE:-$(grep '^KNOWLEDGE_TYPE=' "$_cfg_file" | head -1 | cut -d= -f2)}"
   else
     # Standalone fixture: infer docs root from a requirements/... path.
     _dir="$(dirname "$TARGET_FILE")"

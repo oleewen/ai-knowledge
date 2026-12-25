@@ -290,6 +290,16 @@ new_case no_files
 check '空扫描默认不失败' 0 '未找到 FSD 文档'
 check '不存在的显式文件' 1 '指定文件不存在' --file missing.md
 
+new_case cross_cwd
+write_valid_function
+CASE_CWD="$TEST_ROOT"
+check '跨 cwd 使用目标工程配置' 0 '错误: 0' --file "$(valid_path)"
+
+new_case invalid_config
+write_valid_function
+sed 's/AGENT_DIR=agent/AGENT_DIR=missing/' "$CASE_REPO/.docsconfig" >"$CASE_REPO/.docsconfig.tmp" && mv "$CASE_REPO/.docsconfig.tmp" "$CASE_REPO/.docsconfig"
+check '无效配置必须阻断显式文件校验' 2 '无效的 .docsconfig' --file "$(valid_path)"
+
 new_case help
 check '帮助无需工程配置' 0 '--strict' --help
 check '缺失参数值' 2 '--file 需要非空文件路径' --file

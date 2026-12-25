@@ -109,7 +109,10 @@ run_pattern() {
   fi
   printf '\n########## suite: integration (%s) ##########\n' "$pattern"
   (
-    cd "$ROOT"
+    local cwd
+    cwd="$(mktemp -d "${TMPDIR:-/tmp}/integration-cwd.XXXXXX")"
+    trap 'rm -rf "$cwd"' EXIT
+    cd "$cwd"
     export PYTHONDONTWRITEBYTECODE=1
     export PYTHONPATH="$ROOT/agent:$ROOT/agent/dev/integration${PYTHONPATH:+:$PYTHONPATH}"
     test_run_unittest_dir "$ROOT/agent/dev/integration" "$pattern" -q

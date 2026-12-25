@@ -63,6 +63,7 @@ def _record_identity(row: dict) -> tuple[str, str] | None:
 def derive_labels(doc_root: Path) -> list[str]:
     doc_root = Path(doc_root).resolve()
     snapshot = Snapshot()
+    cfg = next((p / ".docsconfig" for p in (doc_root, *doc_root.parents) if (p / ".docsconfig").is_file()), None)
     try:
         context = resolve(doc_root, bundle=str(doc_root), snapshot=snapshot)
         root = Path(context["bundle"])
@@ -71,9 +72,11 @@ def derive_labels(doc_root: Path) -> list[str]:
             details = "; ".join(item["evidence"] for item in world.issues)
             raise ValueError(f"无法派生 FSD 归属标签: {details}")
     except ValueError:
-        # Direct isolated fixtures may not have a layer-named docs root or .docsconfig.
-        # Derive labels from the already-resolved APP/MS evidence without changing the
-        # production configuration contract.
+        # Only a truly standalone document tree may use the lightweight scan.
+        # A present but invalid .docsconfig is an operational error, not an
+        # invitation to silently emit an incomplete label set.
+        if cfg is not None:
+            raise
         layers = {"enterprise", "business", "system", "application"}
         context = {"bundle": str(doc_root), "layer": doc_root.name if doc_root.name in layers else "application"}
         root = doc_root if (doc_root / "knowledge").is_dir() else next(

@@ -4,7 +4,7 @@ import json, sys, unittest
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[3]; AGENT=ROOT/'agent'
 if str(AGENT) not in sys.path: sys.path.insert(0,str(AGENT))
-from agent.dev.integration.test_logistics_replay import notify_once
+from test_logistics_replay import notify_once
 from modules.sdx.shared import DERIVED_VIEWS, COVERAGE_STATES, handoff_summary
 
 class FinalAcceptance14To16Tests(unittest.TestCase):

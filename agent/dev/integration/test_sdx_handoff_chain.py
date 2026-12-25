@@ -133,15 +133,16 @@ class SdxHandoffChainTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory(prefix="sdx-handoff-chain-")
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
-        self.docs = self.root / "docs"
+        self.repo = self.root / "repo"
+        self.docs = self.repo / "docs"
         self.idea = "261223-handoff"
         self.requirement = self.docs / "requirements" / f"REQUIREMENT-{self.idea}"
         self.docs.mkdir(parents=True)
         agent_root = self.root / "agent-root"
-        (agent_root / "configs").mkdir(parents=True)
-        (agent_root / "configs" / "configs").write_text(f"WORK_SPACE={self.root}\n", encoding="utf-8")
-        (self.root / ".docsconfig").write_text(
-            "AGENT_ROOT=%s\nAGENT_DIR=agent-root\nREPO_DIR=.\nDOC_DIR=docs\nKNOWLEDGE_TYPE=application\n" % agent_root,
+        (agent_root / "agent-root").mkdir(parents=True)
+        (agent_root / "agent-root" / "configs").write_text(f"WORK_SPACE={self.root}\n", encoding="utf-8")
+        (self.repo / ".docsconfig").write_text(
+            "AGENT_ROOT=%s\nAGENT_DIR=agent-root\nREPO_DIR=repo\nDOC_DIR=docs\nKNOWLEDGE_TYPE=application\n" % agent_root,
             encoding="utf-8",
         )
         for app, ms in (("APP-SHOP", "MS-CART"), ("APP-ORDER", "MS-API")):
@@ -209,7 +210,7 @@ class SdxHandoffChainTests(unittest.TestCase):
         fsds[0].unlink()
         with self.assertRaises(ArchitectureError):
             validate_fsd(fsds[0])
-        baseline = self.root / "baseline.json"
+        baseline = self.repo / "baseline.json"
         baseline.write_text(json.dumps({"schema_version": 1}), encoding="utf-8")
         with self.assertRaises(ArchitectureError):
             check_formal_delivery(self.requirement / "MVP-1" / f"ASD-{self.idea}-1.md", baseline)
@@ -231,7 +232,7 @@ class SdxHandoffChainTests(unittest.TestCase):
                 "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
             }
 
-        baseline = self.root / "baseline.json"
+        baseline = self.repo / "baseline.json"
         baseline.write_text(json.dumps({
             "schema_version": 1,
             "allocation_sha256": allocation,
@@ -242,7 +243,7 @@ class SdxHandoffChainTests(unittest.TestCase):
         }), encoding="utf-8")
         self.assertTrue(validate_fsd(original, baseline_path=baseline)["ok"])
         with self.assertRaises(ArchitectureError):
-            check_formal_delivery(asd, self.root / "missing-baseline.json")
+            check_formal_delivery(asd, self.repo / "missing-baseline.json")
 
         original.write_text(original.read_text(encoding="utf-8") + "\nchanged\n", encoding="utf-8")
         self.assertFalse(validate_fsd(original, baseline_path=baseline)["ok"])
