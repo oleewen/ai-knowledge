@@ -950,6 +950,8 @@ def _build_asserted(bundle: GraphBundle, schema: Any, sections: Sequence[Section
             if profile.model_version == 'v1':
                 messages.append((ValidationStatus.UNVERIFIED, f"markdown.migration: {path}: {profile.migration_notice}"))
                 continue
+            from modules.knowledge.federation.identity_contract import validate_declaration
+            validate_declaration(path, fields)
             id = profile.id
             values = dict(fields)
             values.update({

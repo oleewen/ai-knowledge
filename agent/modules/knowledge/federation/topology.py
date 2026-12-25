@@ -267,6 +267,8 @@ def structure(report, path, root, layer, text, selected=True, domain_classes=Non
         try:
             strict_meta=frontmatter.parse(fm[1])
             profile=parse_ontology_profile(strict_meta, allow_legacy=True, domain_classes=domain_classes)
+            from modules.knowledge.federation.identity_contract import validate_declaration
+            validate_declaration(path, strict_meta.get('ontology', {}))
         except (ValueError, RuntimeError) as exc:
             errors.append(f'frontmatter YAML: {exc}')
     if profile is not None and profile.model_version == 'v1':

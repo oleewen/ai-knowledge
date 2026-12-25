@@ -151,3 +151,26 @@ kb-link 的 `--dependency-add/--dependency-remove` 按完整 ID 增量维护单�
 新身份、消费登记与治理元数据的采用须按 [Profile v2](../../instance/contracts/profile.md) 记录基线及兼容结果。HTTP 生成器按已核实完整身份定位已读的实际 SSOT 文件；身份歧义或归属未核实时不生成可能错指的 URL。
 
 `--unlink --downgrade-http` 在已授权计划中将核实到唯一 SSOT 的 HTTP 改为完整身份；身份未知、有效消费或证据依赖未解除时阻塞。`--rewrite-http` 仅适用于 link，保留前缀改写语义，写后仍须通过引用校验；不证明新目标真实存在。来源版本证据另按[证据规范](../../instance/contracts/okf.md#来源核对)保存，不以固定 `main` 链接冒充内容基线。
+
+## BI 逐层继承与查值
+
+调用 `modules.knowledge.federation.identity_contract.query_identity(docs_dir, "BI-ORDER")` 沿唯一相邻 parent 查企业主定义。返回按标识索引的维度和参与合并的文件路径。只读 v2。每个下层库可在一个已有宿主上为该 BI 声明增量，单独引用不改变继承。
+
+以下三组字段分别置于对应实体的 `ontology` 映射，数组编码为 JSON 字符串。
+
+```yaml
+# 企业 BI-ORDER
+dimensions: '[{"id":"region","semantics":"配送区域","required":true,"value_sources":["explicit"]},{"id":"customer","semantics":"客户类型","required":false,"value_sources":["handoff_context"]}]'
+---
+# 业务 BO-ORDER
+identity_contract: BI-ORDER
+dimensions: '[{"id":"customer","required":true,"value_sources":["handoff_context"]}]'
+---
+# 系统 SYS-FF
+identity_contract: BI-ORDER
+dimensions: '[{"id":"warehouse","semantics":"仓库类型","required":true,"value_sources":["business_object_lookup"]}]'
+```
+
+应用继承三个必选维度。新增或升级必选需声明[取值来源](../../ontology/model/schemas/schema.json)，不得删除、降级、换义或扩大来源。可用 `combination_constraints` 追加约束，`if/forbids` 表示两维互斥，`when/requires` 表示前者出现时后者必需。
+
+查询可传 `values={"region":"CN","customer":"B2B","warehouse":"bonded"}` 和 `sources={"region":"explicit","customer":"handoff_context","warehouse":"business_object_lookup"}`。缺必选值或来源返回 `UNVERIFIED`，非法来源或组合返回 `FAIL`。通过后用 `value_key` 比较同一 BI 下的字符串赋值，无需登记实例或枚举组合。

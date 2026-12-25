@@ -4,6 +4,7 @@ name: knowledge/ontology/engine
 version: "2026.12.19.1"
 contract_version: "1.0"
 dependencies:
+  knowledge/federation: ">=2026.12.19.1,<2027.01.01.1"
   knowledge/ontology/model: ">=2026.12.19.1,<2027.01.01.1"
 exports:
   validate: validation.py

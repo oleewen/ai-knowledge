@@ -4,6 +4,7 @@ name: knowledge/federation
 version: "2026.12.19.1"
 contract_version: "1.0"
 dependencies:
+  knowledge/ontology/query: ">=2026.12.19.1,<2027.01.01.1"
   knowledge/ontology/model: ">=2026.12.19.1,<2027.01.01.1"
   knowledge/instance/identity: ">=2026.12.19.1,<2027.01.01.1"
   knowledge/instance/document: ">=2026.12.19.1,<2027.01.01.1"
@@ -13,6 +14,7 @@ exports:
   write: federation-write.py
   operations: operations/__init__.py
   manifest: manifest/__init__.py
+  identity_contract: identity_contract.py
   links: links.py
   context: _context.py
   topology: topology.py
@@ -29,6 +31,7 @@ distribution:
     - manifest.yaml
     - operations/
     - manifest/
+    - identity_contract.py
     - links.py
     - _context.py
     - topology.py
