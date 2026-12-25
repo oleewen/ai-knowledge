@@ -61,3 +61,28 @@ VC 的 `responsibility_org` 表示整体结果责任。VS 的 `trigger`、`targe
 ```
 
 阶段可用 `stage_owner` 指定责任组织。未指定时查询返回空值。参与 BU、所需 EC 和流负责人均不决定阶段责任。反查结果只表示阶段依赖，不能据此判断 EC 分配主责。
+
+## 业务解决方案建库与能力反查
+
+[建库检查与反查](solution_bootstrap.py)只读企业库中明确标为 v2 的主定义。正式绑定前先检查当前 BS。其他方案可以暂未建库。联邦校验在绑定逻辑库或进入 ready、active 时核对前置条件。
+
+```python
+from modules.knowledge.ontology.query.solution_bootstrap import check, responsibility
+
+check(enterprise, "BS-LOGISTICS")  # 查看 status、missing、library 和参与方
+responsibility(enterprise, "EC-SETTLE", "VS-ORDER", "review")
+```
+
+在上例 VS 的 review 阶段增加 `"service_scope": "国内"`。阶段的 required_ec 和 handoff 分别说明所需能力与交接。以下为 BS 的 ontology 字段节选。
+
+```yaml
+  responsibility_org: "共享中心"
+  service_scope: "国内退款"
+  effective_standard: "退款规范"
+  ec_assignments: '[{"ec":"EC-SETTLE","domain":"BSD-ORDER-L2","role":"主责","organization":"清算组","scope":"国内","service_users":"买家","requirement":"当日到账","vss":"VS-ORDER#review"}]'
+  library_binding: "LIB-REFUND"
+```
+
+企业维护 BD 和各级 BSD。每条分配引用一个领域，方案可跨域。主责组织唯一，组织改组沿用 BS 和逻辑库标识。共享组织可省略 BU，多方参与可加 `applies_to_bu: ["BU-RETAIL", "BU-PAY"]`。逻辑库绑定可省略，已有 library_id 时不可再写 library_binding。
+
+ec_assignments 是 JSON 数组字符串。主责和协同计入承担，使用单列。服务范围按 scope 精确匹配，必要时用 vss 限定宿主与阶段。反查遇到多个主责时返回 UNVERIFIED 和候选，需核实范围。企业标准的有效性由责任方确认，工具检查登记情况。

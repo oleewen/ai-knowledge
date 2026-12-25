@@ -156,9 +156,11 @@ def resolve_ec_responsibilities(
             collaborators.append(item)
         else:
             unknown.append(item)
-    # Deduplicate by organization + role + scope while preserving deterministic order.
-    def key(item: Mapping[str, Any]) -> tuple[str, str, str]:
-        return (str(item.get("organization") or item.get("org") or item.get("responsibility_org") or ""), str(item.get("role") or ""), str(item.get("scope") or item.get("service_scope") or ""))
+    # Deduplicate by solution + organization + role + scope while preserving deterministic order.
+    def key(item: Mapping[str, Any]) -> tuple[str, str, str, str]:
+        return (str(item.get("bs") or ""),
+                str(item.get("organization") or item.get("org") or item.get("responsibility_org") or ""),
+                str(item.get("role") or ""), str(item.get("scope") or item.get("service_scope") or ""))
 
     primary = sorted({key(i): i for i in primary}.values(), key=key)
     collaborators = sorted({key(i): i for i in collaborators}.values(), key=key)

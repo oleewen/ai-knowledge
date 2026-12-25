@@ -11,7 +11,11 @@ class SegmentOnboarding17Tests(unittest.TestCase):
     def setUp(self): self.schema=json.loads(SCHEMA.read_text(encoding='utf-8'))
     def test_bs_can_bind_one_library_and_other_segments_do_not_block(self):
         meta={'hierarchy':'BS','type':'Business Solution','perspective':'business','id':'BS-LOG',
-              'responsibility_org':'ORG-A','planning_status':'planned','library_binding':'LIB-BS-LOG'}
+              'responsibility_org':'ORG-A','planning_status':'planned','library_binding':'LIB-BS-LOG',
+              'service_scope':'国内退款','effective_standard':'退款规范',
+              'ec_assignments':json.dumps([dict(ec='EC-SETTLE', domain='BD-ORDER', role='主责',
+                                                organization='ORG-A', scope='国内', service_users='买家',
+                                                requirement='当日到账')])}
         findings=edge_rules.business_capability_findings({'meta':meta,'edges':[]},self.schema)
         self.assertTrue(any(x[0]=='PASS' and '建库绑定' in x[2] for x in findings),findings)
         self.assertTrue(any(x[0]=='PASS' and '其他板块未就绪' in x[2] for x in findings),findings)

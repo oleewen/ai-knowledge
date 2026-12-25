@@ -8,6 +8,7 @@ exports:
   source: source.py
   frontmatter: frontmatter.py
   profile: profile.py
+  solution: solution.py
   edge_rules: edge_rules.py
   load_model: src/loader.py
   schema: schemas/schema.json
@@ -21,6 +22,7 @@ distribution:
     - source.py
     - frontmatter.py
     - profile.py
+    - solution.py
     - edge_rules.py
     - src/
     - schemas/
