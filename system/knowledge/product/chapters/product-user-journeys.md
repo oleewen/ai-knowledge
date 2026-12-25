@@ -27,4 +27,4 @@ title: 用户旅程与场景
 
 ## 业务规则清单
 
-写 BR 的编号、条件与结论。`implements_to` FR。
+写 SR 的编号、条件与结论，按适用条款引用业务 BR。`implements_to` FR。

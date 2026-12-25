@@ -6,7 +6,7 @@ title: 业务架构
 
 [返回 · 业务知识库](../README.md)
 
-**本层 SSOT**：BSD-L2（`parent`→企业 L1，`mapped_by`→PD）。下层不建实体文件。跨层不回写 L3（由 L3.`parent` 单侧）。企业标准只引用企业 business。台账本页；字段 [business-meta.md](../../../agent/modules/knowledge/instance/contracts/perspective-meta.md#业务视角)。章节文件位于 `chapters/`。
+**业务子域**由企业主定义，业务层只引用。企业标准只引用企业 business。台账本页；字段 [business-meta.md](../../../agent/modules/knowledge/instance/contracts/perspective-meta.md#业务视角)。章节文件位于 `chapters/`。
 
 目录与阅读顺序见本页。
 
@@ -25,4 +25,4 @@ title: 业务架构
 
 | 链序 | 层级 | ID | 名称 | 文件/目录 |
 |------|------|----|------|-----------|
-| L2 | BSD | BSD-EXAMPLE-L2 | 示例二级子域 | [BSD-EXAMPLE/BSD-EXAMPLE-L2/BSD-EXAMPLE-L2.md](BSD-EXAMPLE/BSD-EXAMPLE-L2/BSD-EXAMPLE-L2.md) |
+| L2 | BSD | BSD-EXAMPLE-L2 | 示例二级子域 | [企业主定义](../../../enterprise/knowledge/business/BD/BD-EXAMPLE/BSD-EXAMPLE-L2.md) |

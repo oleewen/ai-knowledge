@@ -64,9 +64,9 @@ knowledge/
 
 | 视角 | 入口 | 本层实体 |
 | --- | --- | --- |
-| 业务 | [business/README.md](knowledge/business/README.md) | BSD-L3 / BC / AGG / AB |
+| 业务 | [business/README.md](knowledge/business/README.md) | BC / AGG / DE / VO / DMS / AB / EVT |
 | 产品 | [product/README.md](knowledge/product/README.md) | PM / FT / FR / UC / SR |
-| 应用 | [application/README.md](knowledge/application/README.md) | SYS / APP / MS |
+| 应用 | [application/README.md](knowledge/application/README.md) | SYS / SC / APP / MS |
 | 数据 | [data/README.md](knowledge/data/README.md) | DD / DS / ENT |
 | 技术 | [technical/README.md](knowledge/technical/README.md) | 技术规范与章节 |
 | overview | [overview/README.md](knowledge/overview/README.md) | extract / archive / tag |
@@ -91,12 +91,12 @@ knowledge/
 
 | id | 名称 |
 | --- | --- |
-| [AB-EXAMPLE](knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BC-EXAMPLE/AGG-EXAMPLE/AB-EXAMPLE.md) | 示例能力 |
+| [AB-EXAMPLE](knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BC-EXAMPLE/AGG-EXAMPLE/AB-EXAMPLE.md) | 示例聚合行为 |
 | [AGG-EXAMPLE](knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BC-EXAMPLE/AGG-EXAMPLE/AGG-EXAMPLE.md) | 示例聚合 |
 | [APP-EXAMPLE](knowledge/application/SYS-EXAMPLE/APP-EXAMPLE/APP-EXAMPLE.md) | 示例应用 |
 | [APP-EXAMPLE/MS-EXAMPLE](knowledge/application/SYS-EXAMPLE/APP-EXAMPLE/MS-EXAMPLE/MS-EXAMPLE.md) | 示例微服务 |
 | [BC-EXAMPLE](knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BC-EXAMPLE/BC-EXAMPLE.md) | 示例限界上下文 |
-| [BSD-EXAMPLE-L3](knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BSD-EXAMPLE-L3.md) | 示例三级业务子域 |
+| [DD-EXAMPLE](knowledge/data/DD-EXAMPLE/DD-EXAMPLE.md) | 示例数据域 |
 | [DS-EXAMPLE](knowledge/data/DD-EXAMPLE/DS-EXAMPLE/DS-EXAMPLE.md) | 示例数据源 |
 | [ENT-EXAMPLE](knowledge/data/DD-EXAMPLE/DS-EXAMPLE/ENT-EXAMPLE.md) | 示例实体 |
 | [FR-EXAMPLE](knowledge/product/PD-EXAMPLE/PM-EXAMPLE/FT-EXAMPLE/FR-EXAMPLE/FR-EXAMPLE.md) | 示例功能需求 |
@@ -116,7 +116,7 @@ knowledge/
 | SYS | [SYS-EXAMPLE.md](knowledge/application/SYS-EXAMPLE/SYS-EXAMPLE.md) |
 | APP | [APP-EXAMPLE.md](knowledge/application/SYS-EXAMPLE/APP-EXAMPLE/APP-EXAMPLE.md) |
 | MS | [MS-EXAMPLE.md](knowledge/application/SYS-EXAMPLE/APP-EXAMPLE/MS-EXAMPLE/MS-EXAMPLE.md) |
-| 业务 | [BSD-EXAMPLE-L3.md](knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BSD-EXAMPLE-L3.md) · [AGG-EXAMPLE.md](knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BC-EXAMPLE/AGG-EXAMPLE/AGG-EXAMPLE.md) |
+| 业务 | [AGG-EXAMPLE.md](knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BC-EXAMPLE/AGG-EXAMPLE/AGG-EXAMPLE.md) |
 | 产品 | [PM-EXAMPLE.md](knowledge/product/PD-EXAMPLE/PM-EXAMPLE/PM-EXAMPLE.md) · [FT-EXAMPLE.md](knowledge/product/PD-EXAMPLE/PM-EXAMPLE/FT-EXAMPLE/FT-EXAMPLE.md) |
 | 数据 | [DS-EXAMPLE.md](knowledge/data/DD-EXAMPLE/DS-EXAMPLE/DS-EXAMPLE.md) · [ENT-EXAMPLE.md](knowledge/data/DD-EXAMPLE/DS-EXAMPLE/ENT-EXAMPLE.md) |
 

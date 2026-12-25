@@ -64,8 +64,8 @@ knowledge/
 | --- | --- | --- |
 | 业务 | [business/README.md](knowledge/business/README.md) | 无本层实体 |
 | 产品 | [product/README.md](knowledge/product/README.md) | 无本层实体 |
-| 应用 | [application/README.md](knowledge/application/README.md) | API |
-| 数据 | [data/README.md](knowledge/data/README.md) | TBL |
+| 应用 | [application/README.md](knowledge/application/README.md) | AC / API |
+| 数据 | [data/README.md](knowledge/data/README.md) | TBL / PDS |
 | 技术 | [technical/README.md](knowledge/technical/README.md) | MW / CMP |
 | overview | [overview/README.md](knowledge/overview/README.md) | extract / archive / tag |
 
@@ -74,7 +74,7 @@ knowledge/
 <!-- docs-build:entity-index:begin -->
 > 本块由 `/kn-build` 写入；实体台账 ∈ 各视角 README；正文 ∈ per-entity `{ID}.md`；指南地图骨架 ∈ `/kn-index`。
 
-> 本层仅登记 **AC / API / TBL / PDS / MW / CMP**。
+> 本层登记 **AC / API / TBL / PDS / MW / CMP**。
 
 ### 视角入口
 

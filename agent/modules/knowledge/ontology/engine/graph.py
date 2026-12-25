@@ -101,22 +101,6 @@ def _meta_type_for_hierarchy(schema: Any, hierarchy: str) -> str | None:
     return None
 
 
-def _meta_type_for_type(schema: Any, type_id: str) -> str | None:
-    data = _data(schema)
-    classes = data.get("classes") if isinstance(data, Mapping) else None
-    types = classes.get("types") if isinstance(classes, Mapping) else None
-    if not isinstance(types, list):
-        return None
-    for item in types:
-        if (
-            isinstance(item, Mapping)
-            and type_id in {item.get("type"), item.get("hierarchy")}
-        ):
-            value = item.get("type")
-            return value if isinstance(value, str) and value else None
-    return None
-
-
 def _domain_class_triples(schema: Any) -> list[tuple]:
     if not isinstance(schema, ComposedSchema):
         return []
@@ -901,6 +885,7 @@ def _build_asserted(bundle: GraphBundle, schema: Any, sections: Sequence[Section
     entity_bodies: dict[str, str] = {}
     relation_edges: list[tuple[str, str, str, Source]] = []
     messages: list[tuple[Any, str]] = []
+    legacy_ids: set[str] = set()
     by_local: dict[str, list[str]] = defaultdict(list)
 
     for relative, path_sections in sorted(by_path.items()):
@@ -960,15 +945,17 @@ def _build_asserted(bundle: GraphBundle, schema: Any, sections: Sequence[Section
                     parse_fields["type"] = meta_type
                 else:
                     parse_metadata["type"] = meta_type
-            elif _meta_type_for_type(schema, type_id) is None:
-                messages.append((
-                    ValidationStatus.FAIL,
-                    f"domain.type: {type_id} is not registered by the meta or domain schema",
-                ))
-                continue
         try:
             from modules.knowledge.ontology.model.profile import OntologyProfile, parse_ontology_profile
             profile = parse_ontology_profile(parse_metadata, allow_legacy=True)
+            if profile.model_version == 'v1':
+                legacy_ids.update((profile.id, profile.id.rsplit('/', 1)[-1]))
+                messages.append((ValidationStatus.UNVERIFIED, f"markdown.migration: {path}: {profile.migration_notice}"))
+                continue
+            from modules.knowledge.federation.identity_contract import validate_declaration
+            validate_declaration(path, fields)
+            from modules.knowledge.federation.capability_extensions import validate_extensions
+            validate_extensions(path, fields)
             id = profile.id
             values = dict(fields)
             values.update({
@@ -1017,6 +1004,8 @@ def _build_asserted(bundle: GraphBundle, schema: Any, sections: Sequence[Section
         messages.append((ValidationStatus.PASS, f"markdown.profile: {path}"))
 
     def resolve(target: str) -> tuple[Optional[str], Optional[str]]:
+        if target in legacy_ids:
+            return None, f"v1 只读目标，迁移前禁止引用: {target}"
         if "/" in target:
             if target in entities:
                 return target, None
@@ -1071,6 +1060,11 @@ def _build_asserted(bundle: GraphBundle, schema: Any, sections: Sequence[Section
     # Technology runtime evidence and credential safety use the shared schema-driven contract.
     from modules.knowledge.ontology.model import edge_rules as shared_edge_rules
     schema_data = _data(schema)
+    capability_context = {key: {**value, "edges": []} for key, value in entities.items()}
+    for source, verb, target, _ in relation_edges:
+        capability_context[source]["edges"].append((verb, target))
+    capability_context.update({leaf: capability_context[ids[0]]
+                               for leaf, ids in by_local.items() if len(ids) == 1})
     for entity_id, values in sorted(entities.items()):
         body = entity_bodies.get(entity_id, "")
         for status_name, rule, evidence in shared_edge_rules.technology_findings(values, body, schema_data):
@@ -1078,7 +1072,7 @@ def _build_asserted(bundle: GraphBundle, schema: Any, sections: Sequence[Section
         entity_edges = [(verb, target) for source, verb, target, _src in relation_edges if source == entity_id]
         related = dict(entities)
         related.update({leaf: entities[ids[0]] for leaf, ids in by_local.items() if len(ids) == 1})
-        for status_name, rule, evidence in shared_edge_rules.business_capability_findings({**values, "edges": entity_edges}, schema_data, related):
+        for status_name, rule, evidence in shared_edge_rules.business_capability_findings(capability_context[entity_id], schema_data, capability_context):
             messages.append((getattr(ValidationStatus, status_name), f"{rule}: {entity_id}: {evidence}"))
         for status_name, rule, evidence in shared_edge_rules.domain_model_findings({**values, "edges": entity_edges}, schema_data, related):
             messages.append((getattr(ValidationStatus, status_name), f"{rule}: {entity_id}: {evidence}"))
@@ -1103,6 +1097,9 @@ def _build_asserted(bundle: GraphBundle, schema: Any, sections: Sequence[Section
         source_kind = _normalize_kind(entities[source_id]["hierarchy"])
         target_kind = _normalize_kind(entities[resolved]["hierarchy"])
         if entities[source_id].get("layer_scope") != entities[resolved].get("layer_scope"):
+            continue
+        if (source_kind, verb, target_kind) == ("BO", "maps_to", "BO"):
+            messages.append((ValidationStatus.PASS, f"relations.reverse: 关联对象由消费方声明 {resolved}"))
             continue
         if (source_kind, verb, target_kind) in cross_one:
             messages.append((ValidationStatus.LAYER_CROSS, f"relations.reverse: 跨层单侧例外 {verb} -> {resolved}"))

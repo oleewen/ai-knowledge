@@ -22,7 +22,7 @@ title: solution INDEX-GUIDE
 | 项 | 内容 |
 | --- | --- |
 | 角色 | 业务知识库；产品线与方案组合 |
-| 首次定义 | BSD-L2 / DC / SCN / BP / ACT / RR / BO / BR / BE / PD |
+| 首次定义 | DC / SCN / BP / ACT / RR / BO / BR / BE / PD |
 | 栈 | Markdown、YAML |
 | 范围 | 本指南只链接本层 `knowledge/**` |
 | 目录 | knowledge、solutions、system-slots、adr、TODO |
@@ -64,7 +64,7 @@ knowledge/
 
 | 视角 | 入口 | 本层实体 |
 | --- | --- | --- |
-| 业务 | [business/README.md](knowledge/business/README.md) | BSD-L2 / DC / SCN / BP / ACT / RR / BO / BR / BE |
+| 业务 | [business/README.md](knowledge/business/README.md) | DC / SCN / BP / ACT / RR / BO / BR / BE |
 | 产品 | [product/README.md](knowledge/product/README.md) | PD |
 | 应用 | [application/README.md](knowledge/application/README.md) | 上游引用 |
 | 数据 | [data/README.md](knowledge/data/README.md) | 业务凭据与语义要求 |
@@ -76,7 +76,7 @@ knowledge/
 <!-- docs-build:entity-index:begin -->
 > 本块由 `/kn-build` 写入；实体台账 ∈ 各视角 README；正文 ∈ per-entity `{ID}.md`；指南地图骨架 ∈ `/kn-index`。
 
-> 本层登记 **BSD-L2 / DC / SCN / BP / ACT / RR / BO / BR / BE / PD**。
+> 本层登记 **DC / SCN / BP / ACT / RR / BO / BR / BE / PD**。
 
 ### 视角入口
 
@@ -91,10 +91,9 @@ knowledge/
 
 | id | 名称 |
 | --- | --- |
-| [BP-EXAMPLE](knowledge/business/BU/BP-EXAMPLE/BP-EXAMPLE.md) | 示例业务流程（ST 内嵌） |
-| [BSD-EXAMPLE-L2](knowledge/business/BSD-EXAMPLE/BSD-EXAMPLE-L2/BSD-EXAMPLE-L2.md) | 示例二级业务子域 |
+| [BP-EXAMPLE](knowledge/business/BU/BP-EXAMPLE/BP-EXAMPLE.md) | 示例业务流程 |
+| [PD-EXAMPLE](knowledge/product/BU-EXAMPLE/PD-EXAMPLE/PD-EXAMPLE.md) | 示例产品 |
 | [PD-PLATFORM-EXAMPLE](knowledge/product/BU-EXAMPLE/PD-PLATFORM-EXAMPLE/PD-PLATFORM-EXAMPLE.md) | 示例技术服务型产品 |
-| [PD-EXAMPLE](knowledge/product/BU-EXAMPLE/PD-EXAMPLE/PD-EXAMPLE.md) | 示例产品服务 |
 <!-- docs-build:entity-index:end -->
 
 ### 3.3 维护边界
@@ -103,7 +102,7 @@ knowledge/
 
 | 类型 | 样例 |
 | --- | --- |
-| 业务 | [BSD-EXAMPLE-L2.md](knowledge/business/BSD-EXAMPLE/BSD-EXAMPLE-L2/BSD-EXAMPLE-L2.md) |
+| 业务 | [BP-EXAMPLE.md](knowledge/business/BU/BP-EXAMPLE/BP-EXAMPLE.md) |
 | 产品 | [PD-EXAMPLE.md](knowledge/product/BU-EXAMPLE/PD-EXAMPLE/PD-EXAMPLE.md) |
 | 数据 | 业务凭据与语义要求（DD 在系统层） |
 | 技术 | [PD-PLATFORM-EXAMPLE.md](knowledge/product/BU-EXAMPLE/PD-PLATFORM-EXAMPLE/PD-PLATFORM-EXAMPLE.md) |

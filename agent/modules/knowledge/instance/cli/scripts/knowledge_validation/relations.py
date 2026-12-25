@@ -3,7 +3,7 @@ import re
 
 from .rules_loader import (
     load_inverse, load_allowed, load_required, load_one_to_one, load_cross_layer_backwrite,
-    load_cross_layer_oneside, load_scope_to_bsd_kind,
+    load_cross_layer_oneside, load_scope_to_bsd_kind, load_bsd_levels,
 )
 
 # 规则表惰性加载：bootstrap/federation-write 路径仅需 kind()，不应加载无关规则。
@@ -31,8 +31,8 @@ def _ensure_bsd_rules():
         raise RuntimeError('schema.json 未声明 BSD 层级映射')
     SCOPE_TO_BSD_KIND = dict(mapping)
     BSD_SUFFIX_TO_KIND = {
-        f'-L{kind_name.removeprefix("BSD")}': kind_name
-        for kind_name in set(mapping.values())
+        f"-L{item['level']}": f"BSD{item['level']}"
+        for item in load_bsd_levels()
     }
     BSD_DEFAULT_KIND = sorted(set(mapping.values()))[0]
 
@@ -50,7 +50,7 @@ def _ensure_rules():
 
 
 def kind(eid, scope_by_id=None):
-    """实体类型。BSD 层级按 ID 后缀 > layer_scope > schema 最低层级。
+    """实体类型。BSD 层级按 ID 后缀、显式层级、定义层和默认层级依次判定。
 
     领域类归属由 ``check()`` 内部的 domain_types 映射单独参与允许边匹配，
     本函数始终返回元层级，以免领域实体失去通用关系语义（如 ENT 的 implements_to）。
@@ -63,7 +63,8 @@ def kind(eid, scope_by_id=None):
             if value.endswith(suffix):
                 return kind_name
         if scope_by_id and value in scope_by_id:
-            return SCOPE_TO_BSD_KIND.get(scope_by_id[value], BSD_DEFAULT_KIND)
+            scope = scope_by_id[value]
+            return BSD_SUFFIX_TO_KIND.get(scope, SCOPE_TO_BSD_KIND.get(scope, BSD_DEFAULT_KIND))
         return BSD_DEFAULT_KIND
     return prefix
 
@@ -160,9 +161,15 @@ def check(report, entities, resolve_target, perspective, *, domain_classes=None,
     scope_by_id = {}
     for e in entities:
         index.setdefault(e.get('id',e['id']),[]).append(e)
-        _scope = (e.get('meta') or {}).get('layer_scope')
-        if _scope:
-            scope_by_id[e['id']] = _scope
+        meta = e.get('meta') or {}
+        scope = meta.get('layer_scope')
+        hierarchy = str(meta.get('hierarchy') or '')
+        if hierarchy.startswith('BSD-L'):
+            scope = hierarchy[3:]
+        elif hierarchy == 'BSD' and meta.get('level'):
+            scope = f"-L{meta['level']}"
+        if scope:
+            scope_by_id[e['id']] = scope
     incoming = {}
     for e in entities:
         if not e['selected']:
@@ -235,7 +242,11 @@ def check(report, entities, resolve_target, perspective, *, domain_classes=None,
             if status != 'PASS':
                 add('NOT_RUN' if status=='FAIL' else 'UNVERIFIED','relations.reverse',f'{target}: 依赖目标核验')
                 continue
-            if (src,verb,dst) in CROSS_LAYER_ONESIDE:
+            if (src, verb, dst) == ('BO', 'maps_to', 'BO'):
+                add('PASS', 'relations.reverse', '关联对象由消费方声明')
+            elif (src,verb,dst) in CROSS_LAYER_ONESIDE or (
+                    getattr(e.get('profile'), 'model_version', None) == 'v2'
+                    and (src, verb, dst) == ('SR', 'implements_to', 'BR')):
                 add(LAYER_CROSS,'relations.reverse','跨层单向关系；由下层单侧维护，上层不回写')
             else:
                 reverse = any(v==inverse.get(verb) and t==e.get('id',e['id']) for v,t,s in target_entity['edges'])

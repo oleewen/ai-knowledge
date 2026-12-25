@@ -2,12 +2,18 @@ kind: module
 name: knowledge/ontology/model
 version: "2026.12.19.1"
 exports:
+  system_controls: system_controls.py
+  roles_rules: roles_rules.py
+  process_activity: process_activity.py
   terms: terms.py
   status: status.py
   errors: errors.py
   source: source.py
   frontmatter: frontmatter.py
+  platform_supply: platform_supply.py
   profile: profile.py
+  business_objects: business_objects.py
+  solution: solution.py
   edge_rules: edge_rules.py
   load_model: src/loader.py
   schema: schemas/schema.json
@@ -15,12 +21,18 @@ exports:
   schema_template: templates/schema-template.json
 distribution:
   include:
+    - system_controls.py
+    - roles_rules.py
+    - process_activity.py
     - terms.py
     - status.py
     - errors.py
     - source.py
     - frontmatter.py
+    - platform_supply.py
     - profile.py
+    - business_objects.py
+    - solution.py
     - edge_rules.py
     - src/
     - schemas/

@@ -14,7 +14,6 @@ ontology:
 
 ## 关系
 
-- implements_to: [BSD-EXAMPLE-L3](../BSD-EXAMPLE-L3.md)
 - implemented_by: [AGG-EXAMPLE](AGG-EXAMPLE/AGG-EXAMPLE.md)
 - supported_by: [APP-EXAMPLE](../../../../application/SYS-EXAMPLE/APP-EXAMPLE/APP-EXAMPLE.md)
 
@@ -24,4 +23,4 @@ ontology:
 
 ## 详细说明
 
-- 限界上下文。
+- 限界上下文。原三级子域的企业映射待核实。

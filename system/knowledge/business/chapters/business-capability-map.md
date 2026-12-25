@@ -13,11 +13,11 @@ title: 能力地图
 
 ## 三级子域
 
-写 BSD-L3 的编号、名称，各 `parent` 哪条业务 BSD-L2。
+引用已核实的企业子域及其上级。未核实的历史编号单列。
 
 ## 限界上下文
 
-写 BC 的编号、名称，各 `implements_to` 本层 BSD-L3，`mapped_by` 哪个 PM。
+写 BC 的编号、名称，各自对应的企业子域，`mapped_by` 哪个 PM。
 
 ## 聚合
 

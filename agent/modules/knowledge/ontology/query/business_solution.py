@@ -156,9 +156,11 @@ def resolve_ec_responsibilities(
             collaborators.append(item)
         else:
             unknown.append(item)
-    # Deduplicate by organization + role + scope while preserving deterministic order.
-    def key(item: Mapping[str, Any]) -> tuple[str, str, str]:
-        return (str(item.get("organization") or item.get("org") or item.get("responsibility_org") or ""), str(item.get("role") or ""), str(item.get("scope") or item.get("service_scope") or ""))
+    # Deduplicate by solution + organization + role + scope while preserving deterministic order.
+    def key(item: Mapping[str, Any]) -> tuple[str, str, str, str]:
+        return (str(item.get("bs") or ""),
+                str(item.get("organization") or item.get("org") or item.get("responsibility_org") or ""),
+                str(item.get("role") or ""), str(item.get("scope") or item.get("service_scope") or ""))
 
     primary = sorted({key(i): i for i in primary}.values(), key=key)
     collaborators = sorted({key(i): i for i in collaborators}.values(), key=key)
@@ -213,6 +215,9 @@ def value_stream_view(
                 gaps.append("VSS 缺少稳定局部标识")
             selected_stages.append({
                 "id": str(stage.get("id") or stage.get("local_id") or ""),
+                "participants": stage.get("participants"),
+                "inputs": stage.get("inputs"),
+                "outputs": stage.get("outputs"),
                 "incremental_value": stage.get("incremental_value") or stage.get("value"),
                 "entry_condition": stage.get("entry_condition") or stage.get("entered"),
                 "exit_condition": stage.get("exit_condition") or stage.get("exited"),
@@ -288,7 +293,7 @@ def solution_bootstrap_checks(
         "status": "PASS" if not missing else "FAIL",
         "missing": missing,
         "gaps": gaps,
-        "must_not_wait_for": ["其他业务板块", "无关事业部"],
+        "must_not_wait_for": ["其他业务解决方案", "无关事业部"],
         "allocations": participating,
         "participating_bus": bus,
         "shared_without_bu_allowed": shared_without_bu,
@@ -486,7 +491,7 @@ def business_object_view(bo: Mapping[str, Any], local_extensions: Sequence[Mappi
         gaps.append("共享业务对象缺少唯一主定义 BS")
     states = bo.get("states") or bo.get("state_model") or []
     transitions = bo.get("transitions") or bo.get("state_transitions") or bo.get("allowed_transitions") or []
-    if not states:
+    if not states and (bo.get("independent_lifecycle") or transitions):
         gaps.append("业务对象缺少状态/生命周期")
     if states and not all(isinstance(s, Mapping) and s.get("id") for s in states) and not all(str(s) for s in states):
         gaps.append("业务对象状态缺少稳定局部标识")
@@ -499,6 +504,7 @@ def business_object_view(bo: Mapping[str, Any], local_extensions: Sequence[Mappi
     return {
         "id": str(bo.get("id") or ""),
         "main_definition_bs": _value(bo, "main_definition_bs", "owner", "business_owner"),
+        "dictionary": {item["id"]: item.get("meaning") for item in bo.get("attributes", [])},
         "states": states,
         "transitions": transitions,
         "completion_rules": bo.get("completion_rules") or bo.get("completion_conditions") or [],
@@ -738,25 +744,30 @@ def product_supply_view(
     ev = [dict(x) for x in evidence]
     kinds = {str(x.get("kind") or x.get("type") or "").lower() for x in ev}
     procurement_confirmed = bool(kinds & {"purchase_contract", "采购合同", "contract"})
-    usage_confirmed = bool(kinds & {"acceptance", "service_record", "接入验收", "实际服务凭证", "service_usage"})
+    accepted, served = set(), set()
+    for proof in ev:
+        kind = proof.get("kind")
+        scope = proof.get("scope")
+        if not scope or not proof.get("ref"):
+            continue
+        if kind in ("acceptance", "接入验收"):
+            accepted.add(scope)
+        if kind in ("service_record", "实际服务凭证", "service_usage"):
+            served.add(scope)
+    verified = accepted & served
+    usage_confirmed = bool(verified)
     delivered = [dict(x) for x in platforms if x.get("verified") or x.get("status") == "verified" or x.get("in_scope") or x.get("usage_confirmed")]
     gaps: list[str] = []
     supply_mode = str(product.get("supply_mode") or "")
     external = supply_mode in ("external", "purchased", "procured", "outsourced", "managed", "外采", "采购")
     if external and not procurement_confirmed:
         gaps.append("缺少采购合同证据")
-    if external and procurement_confirmed and not usage_confirmed:
-        # Procurement is confirmed, but actual service scope remains unknown.
-        pass
     if external and not product.get("provider"):
         gaps.append("外采产品缺少提供方")
-    if external and not usage_confirmed and not delivered:
-        usage_status = "UNVERIFIED"
-    elif external and usage_confirmed:
-        usage_status = "PASS"
-    else:
-        usage_status = "PASS" if delivered or not external else "UNVERIFIED"
-    status = "PASS" if (not external and not gaps) or (external and procurement_confirmed and not gaps) else "UNVERIFIED" if gaps else "UNVERIFIED"
+    usage_status = "PASS" if verified else "UNVERIFIED"
+    if external and not verified:
+        gaps.append("缺少同范围的接入验收与实际服务凭证")
+    status = "PASS" if not external or (procurement_confirmed and product.get("provider")) else "UNVERIFIED"
     return {
         "product": product.get("id"),
         "supply_mode": supply_mode,
@@ -768,6 +779,8 @@ def product_supply_view(
         "procurement_confirmed": procurement_confirmed,
         "usage_confirmed": usage_confirmed,
         "usage_status": usage_status,
+        "verified_scopes": sorted(verified),
+        "unverified_scopes": sorted(accepted ^ served),
         "gaps": gaps,
         "consumer_is_provider": False,
         "supplier_internal_structure_inferred": False,

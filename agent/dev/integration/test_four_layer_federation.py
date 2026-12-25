@@ -63,6 +63,7 @@ SAMPLES = (
 _ENTITY = """---
 ontology:
   version: 1
+  model_version: v2
   id: "{eid}"
   type: "{typ}"
   title: "{eid}"
@@ -107,7 +108,10 @@ class FourLayerFixture:
                 (docs/"ontology").mkdir(); (docs/"ontology"/"schema.json").write_text(json.dumps(_domain_schema(), ensure_ascii=False), encoding="utf-8")
             self.roots[layer] = root
         self.place(samples, extras={
+            "VC-ORDER": {"responsibility_org": "交易中心"},
+            "VS-ORDER": {"end_to_end_owner": "国内组"},
             "SCN-VIEW-ETA": {"main_bp": "BP-ORDER", "steps": "[{\"id\": \"S1\", \"name\": \"查看时效\", \"dc\": \"DC-ETA\", \"actor\": \"buyer\", \"mode\": \"auto\"}]"},
+            "RR-BUYER": {"authority": "查单", "operation_scope": "查看时效", "data_scope": "本人订单"},
             "ACT-STEP": {"responsible_role": "RR-BUYER", "principal_dc": "DC-ETA"},
         })
     def relpath(self, typ, eid, pers, layer, parent): return document.entity_relpath(pers,eid.rsplit("/",1)[-1],path_parent=parent,bundle=layer)
@@ -119,6 +123,8 @@ class FourLayerFixture:
         rels.setdefault("BSD-ORDER-L2", "- parent: BSD-ORDER-L1\n- mapped_by: DC-ETA\n")
         extras = dict(extras or {})
         for typ,eid,pers,layer,parent in samples:
+            if eid == "BO-ORDER" and eid not in extras:
+                extras[eid] = {"main_definition_bs": "BS-LOGISTICS"}
             hier = _hierarchy(typ,eid); rel = self.relpath(typ,eid,pers,layer,parent)
             path = self.roots[layer]/"docs"/rel; path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(_ENTITY.format(eid=eid, typ=document.hierarchy_to_type(hier), pers=pers, base=typ, hier=hier, rels=rels.get(eid,""), extra=_technical(extras.get(eid, {}))), encoding="utf-8")
@@ -174,7 +180,7 @@ class FourLayerFederationModelTests(unittest.TestCase):
         layer_counts = {layer: 0 for layer in LAYERS}
         for item in types:
             # Every hierarchy has one first-definition layer. BSD has two concrete
-            # instance levels, but it is still one of the nine business types.
+            # instance levels, but it is still one of the nine enterprise types.
             if item.get("layer"):
                 layer_counts[item["layer"]] += 1
             else:
@@ -191,7 +197,7 @@ class FourLayerFederationModelTests(unittest.TestCase):
         self.assertNotIn("TS", by_hierarchy)
         self.assertEqual("enterprise", by_hierarchy["BS"]["layer"])
         self.assertEqual("business", by_hierarchy["SCN"]["layer"])
-        self.assertEqual([{"level": 1, "layer": "enterprise"}, {"level": 2, "layer": "business"}], by_hierarchy["BSD"]["levels"])
+        self.assertEqual([{"level": 1, "layer": "enterprise"}, {"level": 2, "layer": "enterprise"}], by_hierarchy["BSD"]["levels"])
         self.assertEqual("Data Domain", by_hierarchy["DD"]["type"])
         self.assertEqual("Domain Entity", by_hierarchy["DE"]["type"])
         self.assertEqual("Value Object", by_hierarchy["VO"]["type"])
@@ -355,7 +361,9 @@ class FourLayerAcceptanceA2Tests(unittest.TestCase):
         many_to_one = {(x["source"], x["verb"], x["target"]) for x in schema["cardinality"]["many_to_one"]}
         self.assertIn(("AC", "implements_to", "SC"), one_to_one)
         self.assertIn(("DC", "implements_to", "SC"), many_to_one)
-        self.assertIn(("SC", "implements_to", "DC"), many_to_one)
+        for source, target in (("SC", "DC"), ("SC", "TC"), ("UC", "ACT")):
+            self.assertIn(f"{source}→{target}", allowed)
+            self.assertNotIn((source, "implements_to", target), many_to_one)
         self.assertIn(("FT", "implements_to", "SC"), many_to_one)
         forbidden = {(x["source"], x["verb"], x["target"]) for x in schema["relations"]["forbidden_edges"]}
         self.assertIn(("DD", "implemented_by", "DS"), forbidden)
@@ -369,7 +377,8 @@ class FourLayerAcceptanceA2Tests(unittest.TestCase):
         self.assertNotIn("implemented_by→AB", fields["AC"]["optional"])
         self.assertNotIn("implemented_by→AB", fields["AC"]["required"])
         self.assertIn("supports_to→AC", fields["AB"]["optional"])
-        self.assertIn("BR→FR", schema["relations"]["allowed_edges"]["parent"])
+        self.assertNotIn("BR→FR", schema["relations"]["allowed_edges"]["parent"])
+        self.assertIn("SR→FR", schema["relations"]["allowed_edges"]["parent"])
 
     def test_ac_multiple_primary_owners_and_api_multiple_ac_are_rejected(self):
         schema = json.loads(SCHEMA.read_text(encoding="utf-8"))

@@ -180,6 +180,9 @@ def _profile_meta(profile, layer):
         'library_binding': profile.library_binding,
         'segment_status': profile.segment_status,
         'readiness_evidence': list(profile.readiness_evidence),
+        'ec_assignments': profile.ec_assignments,
+        'stages': profile.stages,
+        'responsible_org': profile.responsible_org,
         'primary_capability': profile.primary_capability,
         'applies_to_bu': list(profile.applies_to_bu),
         'handoff_boundary': profile.handoff_boundary,
@@ -255,7 +258,7 @@ def load_domain_info(root):
     return classes, relations
 
 
-def structure(report, path, root, layer, text, selected=True, domain_classes=None):
+def structure(report, path, root, layer, text, selected=True, domain_classes=None, *, legacy_ids=None):
     parsed_meta, body = document.parse_frontmatter(text)
     if not entity_candidate(path,root,parsed_meta):
         return None
@@ -267,10 +270,26 @@ def structure(report, path, root, layer, text, selected=True, domain_classes=Non
         try:
             strict_meta=frontmatter.parse(fm[1])
             profile=parse_ontology_profile(strict_meta, allow_legacy=True, domain_classes=domain_classes)
+            from modules.knowledge.federation.identity_contract import validate_declaration
+            validate_declaration(path, strict_meta.get('ontology', {}))
+            from modules.knowledge.federation.capability_extensions import validate_extensions
+            validate_extensions(path, strict_meta.get('ontology', {}))
         except (ValueError, RuntimeError) as exc:
             errors.append(f'frontmatter YAML: {exc}')
+    if profile is not None and profile.model_version == 'v1':
+        if legacy_ids is not None:
+            legacy_ids.add((root, profile.id))
+        if selected:
+            report.add('structure', 'UNVERIFIED', path, 'structure.migration', profile.migration_notice)
+        return None
     profile_values = strict_meta.get('ontology') if isinstance(strict_meta.get('ontology'),dict) else strict_meta
     meta = _profile_meta(profile, layer) if profile is not None and not profile.legacy else strict_meta
+    if profile and profile.model_version == "v2" and profile.hierarchy in ("SCN", "BP", "ACT", "BO"):
+        meta.update(profile.process_fields)
+        meta["model_version"] = profile.model_version
+        for field in ("principal_dc", "responsible_role", "independent_rule", "transitions"):
+            if field in profile_values:
+                meta[field] = profile_values[field]
     def fail(msg):
         errors.append(msg)
     eid=(profile.local_id if profile is not None else profile_values.get('id') or profile_values.get('id') or path.stem)
@@ -342,7 +361,7 @@ PARENT = {'application':'system','system':'business','business':'enterprise'}
 CHILD = {v:k for k,v in PARENT.items()}
 
 
-def read_records(root, layer, snapshot, domain_classes=None):
+def read_records(root, layer, snapshot, domain_classes=None, *, legacy_ids=None):
     # Reuse structural classification, including invalid entities. Never infer ownership from folders.
     probe=Report(); probe.snapshot=snapshot
     rows=[]
@@ -352,7 +371,7 @@ def read_records(root, layer, snapshot, domain_classes=None):
         if path.is_symlink():
             raise ValueError(f'实体软链未核实: {path}')
         text=snapshot.read(path)
-        row=structure(probe,path,root,layer,text,False,domain_classes)
+        row=structure(probe,path,root,layer,text,False,domain_classes,legacy_ids=legacy_ids)
         if row:
             rows.append(row)
     return rows
@@ -362,6 +381,7 @@ class World:
     def __init__(self, root, layer, consumers=(), snapshot=None, *, allow_unconfigured=False):
         self.root=Path(root).resolve()
         self.snapshot=snapshot or Snapshot()
+        self.legacy_ids = set()
         self.records=[]; self.coverage=[]; self.issues=[]; self.entries={}; self.revisions={}
         self.consumer_roots=set(); self.bad_dependencies=set(); self.dependencies={}
         self.readable=set(); self.parents={}; self.layers={}; self.dependency_layers={}
@@ -395,7 +415,7 @@ class World:
                     entries=parse_entries(text) if text else []
                     self.entries[doc]=entries
                     _domain_classes, _domain_relations = load_domain_info(doc)
-                    self.records.extend(read_records(doc,actual,self.snapshot,_domain_classes))
+                    self.records.extend(read_records(doc,actual,self.snapshot,_domain_classes,legacy_ids=self.legacy_ids))
                     self.readable.add(doc)
                     self.coverage.append({'root':str(doc),'layer':actual,'status':'PASS'})
                 except (OSError,UnicodeError,ValueError,RuntimeError) as exc:
@@ -473,6 +493,8 @@ class World:
         root=source['root']; key=(root,identity)
         scope,error=self.scope(source,identity)
         if error: return None,'UNVERIFIED',error
+        if any((doc, identity) in self.legacy_ids for doc in scope):
+            return None, 'FAIL', 'v1 只读目标，迁移前禁止引用'
         candidates=[r for r in self.catalog.records if r['root'] in scope and
                     (r.get('id')==identity if '/' in identity else r['id']==identity)]
         if len(candidates)==1:

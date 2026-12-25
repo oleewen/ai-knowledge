@@ -1,6 +1,7 @@
 ---
 ontology:
   version: 1
+  model_version: v2
   id: "BSD-EXAMPLE-L2"
   type: "Business Subdomain"
   title: "示例二级业务子域"

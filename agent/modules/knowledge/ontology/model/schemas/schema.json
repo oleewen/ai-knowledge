@@ -64,7 +64,7 @@
           },
           {
             "level": 2,
-            "layer": "business"
+            "layer": "enterprise"
           }
         ]
       },
@@ -435,6 +435,11 @@
         "min_length": 1
       },
       "quality_requirements": {
+        "type": "string",
+        "required": false,
+        "min_length": 1
+      },
+      "solution_facts": {
         "type": "string",
         "required": false,
         "min_length": 1
@@ -817,6 +822,10 @@
         "type": "array",
         "required": false,
         "items": "string"
+      },
+      "ec_assignments": {
+        "type": "string",
+        "required": false
       },
       "primary_capability": {
         "type": "string",
@@ -2308,7 +2317,7 @@
         "BC→BSD-L2",
         "BE→BO",
         "BO→AGG",
-        "BR→FR",
+        "SR→FR",
         "CMP→MW",
         "DC→EC",
         "DMS→AGG",
@@ -2322,6 +2331,8 @@
         "PDS→ENT",
         "SCN→DC",
         "SC→DC",
+        "SC→TC",
+        "UC→ACT",
         "SR→BR",
         "SYS→BU",
         "SYS→PD",
@@ -2342,13 +2353,15 @@
         "BO→BO",
         "BO→DD",
         "BP→BO",
-        "BR→FR",
+        "SR→FR",
         "BS→BD",
         "BS→BO",
         "BS→BSD-L1",
         "BS→DC",
         "BS→EC",
         "BU→BD",
+        "DC→BD",
+        "DC→BSD-L1",
         "DC→BSD-L2",
         "DD→BO",
         "ENT→BO",
@@ -2372,7 +2385,7 @@
         "BO→BO",
         "BP→BS",
         "BP→BU",
-        "BR→FR",
+        "SR→FR",
         "BSD-L1→BD",
         "BSD-L2→BSD-L1",
         "BS→BD",
@@ -2536,6 +2549,19 @@
       }
     ],
     "cross_layer_oneside": [
+      {"source": "SYS", "verb": "implements_to", "target": "PD"},
+      {"source": "SYS", "verb": "maps_to", "target": "PD"},
+      {"source": "PM", "verb": "parent", "target": "PD"},
+      {"source": "UC", "verb": "implements_to", "target": "ACT"},
+      {"source": "SC", "verb": "implements_to", "target": "DC"},
+      {"source": "SC", "verb": "implements_to", "target": "TC"},
+      {"source": "AC", "verb": "implements_to", "target": "SC"},
+      {"source": "AC", "verb": "supports_to", "target": "SC"},
+      {"source": "DC", "verb": "parent", "target": "EC"},
+      {"source": "DC", "verb": "supports_to", "target": "EC"},
+      {"source": "DC", "verb": "maps_to", "target": "BD"},
+      {"source": "DC", "verb": "maps_to", "target": "BSD-L1"},
+      {"source": "DC", "verb": "maps_to", "target": "BSD-L2"},
       {
         "source": "SYS",
         "verb": "implements_to",
@@ -2629,8 +2655,8 @@
     "dc_owner": {
       "verb": "maps_to",
       "source": "DC",
-      "target": "BSD",
-      "min_level": 2,
+      "targets": ["BD", "BSD"],
+      "min_level": 1,
       "unique": true
     },
     "dc_decomposition": {
@@ -2699,7 +2725,7 @@
     },
     "product_coverage": {
       "pd_unique_bu": true,
-      "pd_sys_one_to_one": true,
+      "pd_sys_one_to_one": false,
       "step_product_subset": true,
       "step_products": [
         "candidate_pd",
@@ -2727,8 +2753,8 @@
     },
     "product_behavior": {
       "uc_parent_fr": true,
-      "br_parent_fr": true,
-      "br_execution_location": true,
+      "sr_parent_fr": true,
+      "sr_execution_location": true,
       "permission_matrix_roles": [
         "RR"
       ],
@@ -2830,8 +2856,8 @@
       "allow_other_segments_not_ready": true,
       "required_bs_fields": [
         "responsibility_org",
-        "primary_capability",
-        "applies_to_bu",
+        "service_scope",
+        "ec_assignments",
         "effective_standard"
       ],
       "shared_l1_allowed": [
@@ -3071,10 +3097,11 @@
       "sys_one_main_pd": true,
       "pm_direct_to_pd": true,
       "uc_many_to_many_act": true,
+      "sc_many_to_many_contributions": ["DC", "TC"],
       "technical_uc_optional": true,
       "client_uc_no_sc": true,
       "api_and_ac_trace_back_to_uc_and_act": true,
-      "pd_to_sys": "one_or_more",
+      "pd_to_sys": "zero_or_more",
       "sys_to_pd": "exactly_one",
       "pm_to_pd": "direct",
       "uc_to_act": "many_to_many",
@@ -3097,7 +3124,7 @@
       ],
       "provider_not_consumer": true,
       "external_evidence_levels": [
-        "procurement_contract",
+        "purchase_contract",
         "acceptance",
         "service_record"
       ],
@@ -3219,6 +3246,51 @@
       "impact": "identity_dedup_cycle_safe"
     },
     "migration_contract": {
+      "target_version": "v2",
+      "version_required": ["BS", "BR", "DD", "BSD-L2"],
+      "legacy_types": {
+        "VC": ["Value Chain", "business", "enterprise"],
+        "BD": ["Business Domain", "business", "enterprise"],
+        "BSD-L1": ["Business Subdomain", "business", "enterprise"],
+        "BSD-L2": ["Business Subdomain", "business", "business"],
+        "EC": ["Enterprise Capability", "business", "enterprise"],
+        "BU": ["Business Unit", "business", "enterprise"],
+        "BS": ["Business Segment", "business", "enterprise"],
+        "TC": ["Technical Capability", "technical", "enterprise"],
+        "TPL": ["Technical Platform", "technical", "enterprise"],
+        "DC": ["Domain Capability", "business", "business"],
+        "SCN": ["Business Scenario", "business", "business"],
+        "BP": ["Business Process", "business", "business"],
+        "BSP": ["Business Subprogram", "business", "business"],
+        "ROLE": ["Role", "business", "business"],
+        "BO": ["Business Object", "business", "business"],
+        "PD": ["Product", "product", "business"],
+        "DD": ["Data Domain", "data", "business"],
+        "BC": ["Bounded Context", "business", "system"],
+        "DE": ["Domain Entity", "business", "system"],
+        "VO": ["Value Object", "business", "system"],
+        "DMS": ["Domain Service", "business", "system"],
+        "EVT": ["Domain Event", "business", "system"],
+        "AGG": ["Aggregate", "business", "system"],
+        "AB": ["Aggregate Behavior", "business", "system"],
+        "PM": ["Product Module", "product", "system"],
+        "FT": ["Feature", "product", "system"],
+        "FR": ["Functional Requirement", "product", "system"],
+        "UC": ["Use Case", "product", "system"],
+        "BR": ["Business Rule", "product", "system"],
+        "SYS": ["System", "application", "system"],
+        "SC": ["System Capability", "application", "system"],
+        "APP": ["Application", "application", "system"],
+        "MS": ["Microservice", "application", "system"],
+        "DS": ["Data Store", "data", "system"],
+        "ENT": ["Entity", "data", "system"],
+        "AC": ["Application Capability", "application", "application"],
+        "API": ["API Endpoint", "application", "application"],
+        "TBL": ["Data Table", "data", "application"],
+        "PDS": ["Physical Data Structure", "data", "application"],
+        "MW": ["Middleware", "technical", "application"],
+        "CMP": ["Component", "technical", "application"]
+      },
       "source_versions": [
         "v1",
         "v2"
@@ -3242,6 +3314,7 @@
         "MDG",
         "TS",
         "ROLE",
+        "UR",
         "BSP",
         "TPL"
       ],
@@ -3256,11 +3329,6 @@
         "source": "PD",
         "verb": "parent",
         "target": "BS"
-      },
-      {
-        "source": "SYS",
-        "verb": "implements_to",
-        "target": "PD"
       },
       {
         "source": "MS",
@@ -3315,6 +3383,11 @@
     ],
     "many_to_one": [
       {
+        "source": "SYS",
+        "verb": "implements_to",
+        "target": "PD"
+      },
+      {
         "source": "DC",
         "verb": "implements_to",
         "target": "SC"
@@ -3323,11 +3396,6 @@
         "source": "FT",
         "verb": "implements_to",
         "target": "SC"
-      },
-      {
-        "source": "SC",
-        "verb": "implements_to",
-        "target": "DC"
       },
       {
         "source": "AC",
@@ -3421,6 +3489,7 @@
           "configuration_source",
           "deployment",
           "quality_requirements",
+          "solution_facts",
           "monitoring",
           "alerting",
           "diagnosis",
@@ -3508,6 +3577,7 @@
           "library_binding",
           "segment_status",
           "readiness_evidence",
+          "ec_assignments",
           "primary_capability",
           "applies_to_bu",
           "handoff_boundary",
@@ -3902,6 +3972,9 @@
         "ACT": {
           "required": [],
           "optional": [
+            "independent_rule",
+            "execution_actor",
+            "restrictions",
             "actual_behavior",
             "applies_to_bu",
             "candidate_owner",
@@ -4199,15 +4272,13 @@
         "BR": {
           "required": [],
           "optional": [
+            "policy",
             "applicable_scope",
             "authorization_scope",
             "conditions",
             "effective_from",
             "effective_to",
             "guideline",
-            "implements_to→FR",
-            "maps_to→FR",
-            "parent→FR",
             "permissions",
             "rule_statements"
           ],
@@ -4231,6 +4302,7 @@
             "library_binding",
             "segment_status",
             "readiness_evidence",
+            "ec_assignments",
             "primary_capability",
             "applies_to_bu",
             "handoff_boundary",
@@ -4290,6 +4362,8 @@
         "CMP": {
           "required": [],
           "optional": [
+            "product_refs",
+            "capability_refs",
             "implements_to→MW",
             "maven_coordinates"
           ],
@@ -4312,6 +4386,8 @@
             "implementation_deviation",
             "implements_to→EC",
             "maps_to",
+            "maps_to→BD",
+            "maps_to→BSD-L1",
             "maps_to→BSD-L2",
             "parent",
             "parent→DC",
@@ -4449,7 +4525,7 @@
             "parent→FT",
             "implements_to→SC",
             "implemented_by→UC",
-            "implemented_by→BR",
+            "implemented_by→SR",
             "uses_to→SC"
           ],
           "forbidden": []
@@ -4485,6 +4561,8 @@
         "MW": {
           "required": [],
           "optional": [
+            "product_refs",
+            "capability_refs",
             "implements_to→TC",
             "implemented_by→CMP",
             "used_by→APP"
@@ -4494,6 +4572,13 @@
         "PD": {
           "required": [],
           "optional": [
+            "main_definition_bs",
+            "capability_refs",
+            "consumer_refs",
+            "provider",
+            "evidence_refs",
+            "compatibility",
+            "exit_conditions",
             "actual_behavior",
             "actual_product",
             "actual_products",
@@ -4557,14 +4642,12 @@
           "forbidden": []
         },
         "RR": {
-          "required": [],
+          "required": ["authority", "operation_scope", "data_scope"],
           "optional": [
             "actual_behavior",
             "applies_to_bu",
-            "authority",
             "candidate_owner",
             "conditions",
-            "data_scope",
             "dependency_scope",
             "design_decision_ref",
             "effective_standard",
@@ -4578,7 +4661,6 @@
             "library_id",
             "maps_to→BU",
             "maps_to→EC",
-            "operation_scope",
             "parent→BD",
             "parent→BSD-L1",
             "parent→BU",
@@ -4607,6 +4689,7 @@
           "required": [],
           "optional": [
             "implements_to→DC",
+            "implements_to→TC",
             "implemented_by→FT",
             "implemented_by→AC",
             "supported_by→FR",
@@ -4656,6 +4739,9 @@
             "handoff_conditions",
             "implementation_deviation",
             "implements_to→BR",
+            "implements_to→FR",
+            "maps_to→FR",
+            "parent→FR",
             "library_binding",
             "library_id",
             "maps_to→BU",
@@ -4744,6 +4830,7 @@
           "required": [],
           "optional": [
             "parent→FR",
+            "implements_to→ACT",
             "maps_to→AB",
             "client_only",
             "entry_type",

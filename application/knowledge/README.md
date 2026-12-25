@@ -18,6 +18,6 @@ title: 应用知识库
 
 上游实体不建本层同 ID 文件，不重复字段语义；目录宿主可保留。已登记有效 `parent` 链、能定位首次定义层且统一工具可生成时，使用生成的 HTTP。无 `parent` 或工具无可用结果时保持纯 ID，不手写跨层路径或猜 URL；配置无效、目标层或实体不明时，先核实再写入。
 
-关系特例仍按既有契约处理：系统侧 `SYS.implements_to`→SLN、`SYS.maps_to`→PD 固定纯 ID，不能推广为应用引用 SYS 的限制；指向下层的关系保持纯 ID。
+关系特例仍按既有契约处理：系统侧 `SYS.maps_to`→PD 固定纯 ID，不能推广为应用引用 SYS 的限制；指向下层的关系保持纯 ID。
 
 链与字段见 [业务](../../agent/modules/knowledge/instance/contracts/perspective-meta.md#业务视角)、[产品](../../agent/modules/knowledge/instance/contracts/perspective-meta.md#产品视角)、[应用](../../agent/modules/knowledge/instance/contracts/perspective-meta.md#应用视角)、[数据](../../agent/modules/knowledge/instance/contracts/perspective-meta.md#数据视角)、[技术](../../agent/modules/knowledge/instance/contracts/perspective-meta.md#技术视角)。

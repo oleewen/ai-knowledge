@@ -41,6 +41,7 @@ class OntologyProfile:
     configuration_source: Optional[str] = None
     deployment: Optional[str] = None
     quality_requirements: Optional[str] = None
+    solution_facts: Optional[str] = None
     monitoring: Optional[str] = None
     alerting: Optional[str] = None
     diagnosis: Optional[str] = None
@@ -49,6 +50,7 @@ class OntologyProfile:
     migration: Optional[str] = None
     credential_ref: Optional[str] = None
     evidence_status: Optional[str] = None
+    process_fields: dict[str, Any] = field(default_factory=dict)
     steps: list[dict[str, Any]] = field(default_factory=list)
     bsp_refs: list[str] = field(default_factory=list)
     main_bp: Optional[str] = None
@@ -75,12 +77,27 @@ class OntologyProfile:
     physical_structures: list[Any] = field(default_factory=list)
     external_storage: Optional[str] = None
     exemption_reason: Optional[str] = None
+    business_object_ref: Optional[str] = None
+    data_domain_ref: Optional[str] = None
+    projection_target: Optional[str] = None
+    store_ref: Optional[str] = None
+    attribute_group: Optional[str] = None
     projection_kind: Optional[str] = None
     source_ref: Optional[str] = None
     aggregate: Optional[str] = None
     de: Optional[str] = None
     vo: Optional[str] = None
     permissions: list[Any] = field(default_factory=list)
+    authority: Optional[str] = None
+    operation_scope: Optional[str] = None
+    data_scope: Optional[str] = None
+    restrictions: Optional[str] = None
+    responsible_role: Optional[str] = None
+    execution_actor: Optional[str] = None
+    independent_rule: Optional[str] = None
+    principal_dc: Optional[str] = None
+    policy: Optional[str] = None
+    rule_statements: Optional[str] = None
     authorization_scope: Optional[str] = None
     entry_type: Optional[str] = None
     side_effects: list[Any] = field(default_factory=list)
@@ -101,6 +118,9 @@ class OntologyProfile:
     response: Optional[str] = None
     compatibility: Optional[str] = None
     data_evidence: list[Any] = field(default_factory=list)
+    stages: Optional[str] = None
+    responsible_org: Optional[str] = None
+    end_to_end_owner: Optional[str] = None
     value_stages: list[Any] = field(default_factory=list)
     participants: list[Any] = field(default_factory=list)
     handoff_conditions: Optional[str] = None
@@ -120,6 +140,12 @@ class OntologyProfile:
     platform_retirement: Optional[str] = None
     platform_exceptions: list[Any] = field(default_factory=list)
     platform_lifecycle: Optional[str] = None
+    capability_refs: list[str] = field(default_factory=list)
+    product_refs: list[str] = field(default_factory=list)
+    supply_mode: Optional[str] = None
+    provider: Optional[str] = None
+    evidence_refs: Optional[str] = None
+    exit_conditions: Optional[str] = None
     service_catalog: list[Any] = field(default_factory=list)
     service_level: Optional[str] = None
     service_constraints: Optional[str] = None
@@ -129,10 +155,18 @@ class OntologyProfile:
     library_binding: Optional[str] = None
     segment_status: Optional[str] = None
     readiness_evidence: list[Any] = field(default_factory=list)
+    ec_assignments: Optional[str] = None
     primary_capability: Optional[str] = None
     applies_to_bu: list[Any] = field(default_factory=list)
     handoff_boundary: Optional[str] = None
     effective_standard: Optional[str] = None
+    identity_contract: Optional[str] = None
+    dimensions: Optional[str] = None
+    combination_constraints: Optional[str] = None
+    dimension_mapping: Optional[str] = None
+    extension_points: Optional[list[str]] = None
+    extension_bindings: Optional[str] = None
+    model_version: Optional[str] = None
     source_version: Optional[str] = None
     source_baseline: Optional[str] = None
     evidence_scope_status: Optional[str] = None
@@ -143,6 +177,12 @@ class OntologyProfile:
     implementation_deviation: Optional[str] = None
     actual_behavior: Optional[str] = None
     main_definition_bs: Optional[str] = None
+    attributes: Optional[str] = None
+    identity_fields: Optional[str] = None
+    states: Optional[str] = None
+    transitions: Optional[str] = None
+    completion_rules: Optional[str] = None
+    local_extensions: Optional[str] = None
     local_extension_owner: Optional[str] = None
     overrides_public_identity: Optional[bool] = None
     independent_lifecycle: Optional[bool] = None
@@ -174,6 +214,10 @@ class OntologyProfile:
     simple_variant_embedded: Optional[str] = None
     service_support_requirement: Optional[str] = None
     design_decision_ref: Optional[str] = None
+
+    @property
+    def migration_notice(self) -> str:
+        return f'v1 只读 {self.id} {self.type} ({self.perspective}/{self.layer_scope})'
 
     @property
     def local_id(self) -> str:
@@ -251,6 +295,33 @@ def _require_string(metadata: Mapping[str, Any], key: str) -> str:
     return value
 
 
+def _handoff_conditions(metadata):
+    def unique_fields(pairs):
+        fields = {}
+        for key, value in pairs:
+            if key in fields:
+                raise ValueError(f"交接契约重复字段 {key}")
+            fields[key] = value
+        return fields
+
+    return json.loads(_require_string(metadata, 'handoff_conditions'), object_pairs_hook=unique_fields)
+
+
+def _validate_attribute_groups(metadata):
+    groups = json.loads(_require_string(metadata, 'attribute_group'))
+    if not isinstance(groups, dict) or not groups:
+        raise ValueError('attribute_group 必须是非空 JSON 对象')
+    for name, group in groups.items():
+        if not name.strip() or not isinstance(group, dict):
+            raise ValueError('属性组必须有名称和责任声明')
+        _require_string(group, 'authoritative_source')
+        for key in ('writers', 'consumers'):
+            values = group.get(key)
+            if not isinstance(values, list) or not values or not all(
+                    isinstance(item, str) and item.strip() for item in values):
+                raise ValueError(f"{metadata['id']} {name} 缺少 {key}")
+
+
 def _validate_timestamp(value: str) -> None:
     if not _TIMESTAMP_RE.fullmatch(value):
         raise ValueError('timestamp 必须为带显式时区的 ISO8601 字符串')
@@ -301,12 +372,57 @@ def _validate_profile_type(
     return hierarchy_to_perspective[hierarchy], hierarchy_to_layer[hierarchy]
 
 
+def _reject_aliases(hierarchy: str, identity: str) -> None:
+    retired = _schema()['constraints']['migration_contract']['forbidden_target_aliases']
+    for key in (hierarchy, *(part.split('-', 1)[0] for part in identity.split('/'))):
+        if key in retired:
+            raise ValueError(f'目标模型禁止旧别名 {key}')
+
+
+def _validate_solution_facts(metadata, model):
+    error = f"{metadata['id']} solution_facts 仅接受 v2 BP 已核实且无冲突的归档"
+    if model != 'v2' or metadata['hierarchy'] != 'BP' or not metadata.get('main_definition_bs'):
+        raise ValueError(error)
+    try:
+        facts = json.loads(metadata['solution_facts'])
+    except (TypeError, ValueError) as exc:
+        raise ValueError(error) from exc
+    if not isinstance(facts, dict) or not facts:
+        raise ValueError(error)
+    for solution, row in facts.items():
+        if (not solution.strip() or not isinstance(row, dict)
+                or row.get('id') != metadata['id'] or row.get('bs') != metadata['main_definition_bs']
+                or row.get('status') != 'confirmed' or row.get('approved') is not True
+                or row.get('conflicts') != [] or not isinstance(row.get('evidence'), list)
+                or not row['evidence'] or not all(isinstance(e, dict) and e.get('ref') and e.get('kind')
+                                                  for e in row['evidence'])
+                or not all(isinstance(row.get(k), str) and row[k].strip()
+                           for k in ('approved_by', 'requirement', 'effective', 'source', 'revision'))):
+            raise ValueError(error)
+        try:
+            datetime.strptime(row['effective'], '%Y-%m-%d')
+        except ValueError as exc:
+            raise ValueError(error) from exc
+
+
 def _validate_v2(
     metadata: Mapping[str, Any],
     allow_legacy: bool,
     domain_classes: Optional[Mapping[str, str]] = None,
 ) -> OntologyProfile:
-    del allow_legacy  # New nested Profile v2 never permits legacy-only fields.
+    contract = _schema()['constraints']['migration_contract']
+    if 'dual_write' in metadata and not contract['dual_write']:
+        raise ValueError('正式模型禁止双写')
+    model = metadata.get('model_version')
+    if model == 'v1' and not allow_legacy:
+        raise ValueError('v1 只允许迁移读取')
+    hierarchy = metadata.get('hierarchy')
+    if model not in contract['source_versions'] and (
+        'model_version' in metadata or hierarchy in contract['version_required']
+    ):
+        raise ValueError(f"模型版本歧义 {metadata.get('id')}，请明确 model_version")
+    if model != 'v1':
+        _reject_aliases(hierarchy, str(metadata.get('id', '')))
     forbidden = set(_schema()['profiles']['entity']['forbidden'])
     present_forbidden = sorted(forbidden & set(metadata))
     if present_forbidden:
@@ -320,7 +436,19 @@ def _validate_v2(
     unknown = sorted(set(metadata) - set(field_names))
     if unknown:
         raise ValueError(f"Profile v2 未知字段: {', '.join(unknown)}")
-    perspective, hierarchy_layer = _validate_profile_type(metadata, domain_classes)
+    if model == 'v1':
+        hierarchy = _require_string(metadata, 'hierarchy')
+        record = contract['legacy_types'].get(hierarchy)
+        if not record:
+            raise ValueError(f'v1 未登记 {hierarchy}')
+        expected, perspective, hierarchy_layer = record
+        allowed = {expected}
+        if hierarchy == 'BS':
+            allowed.update(('Business Scenario', 'Business Service'))
+        if _require_string(metadata, 'type') not in allowed:
+            raise ValueError(f'v1 {hierarchy} 与 type 不一致')
+    else:
+        perspective, hierarchy_layer = _validate_profile_type(metadata, domain_classes)
     id = _require_string(metadata, 'id')
     _validate_full_id(id, metadata['hierarchy'])
     title = _require_string(metadata, 'title')
@@ -328,6 +456,79 @@ def _validate_v2(
     timestamp = _require_string(metadata, 'timestamp')
     _validate_timestamp(timestamp)
     tags = _validate_tags(metadata['tags']) if 'tags' in metadata else []
+    if 'solution_facts' in metadata:
+        _validate_solution_facts(metadata, model)
+    if hierarchy == 'BS' and model != 'v1' and 'responsibility_org' in metadata:
+        if not isinstance(metadata['responsibility_org'], str):
+            raise ValueError(f'{id} BS 主责组织必须唯一')
+    if model == 'v2' and hierarchy in ('PD', 'MW', 'CMP'):
+        from modules.knowledge.ontology.model import platform_supply
+        platform_supply.validate(metadata, _schema()['constraints']['platform_supply'])
+    if hierarchy == 'VS' and model != 'v1':
+        owners = [metadata[key] for key in ('end_to_end_owner', 'responsibility_org', 'responsible_org')
+                  if key in metadata]
+        if len(owners) != 1 or not isinstance(owners[0], str) or not owners[0].strip():
+            raise ValueError(f'{id} 端到端责任组织必须唯一')
+        raw_stages = metadata.get('stages', '[]')
+        if not isinstance(raw_stages, str) or not isinstance(stages := json.loads(raw_stages), list):
+            raise ValueError(f'{id} stages 必须为 JSON 阶段数组')
+        local_ids = set()
+        for stage in stages:
+            local = stage.get('id') if isinstance(stage, dict) else None
+            if not isinstance(local, str) or not local.strip() or local in local_ids:
+                raise ValueError(f'{id} VSS 局部标识缺失或重复 {local}')
+            local_ids.add(local)
+            ecs = stage.get('required_ec', [])
+            if not isinstance(ecs, list) or not all(isinstance(ec, str) and ec.startswith('EC-') for ec in ecs):
+                raise ValueError(f'{id} {local} required_ec 必须为 EC 标识数组')
+    if model == 'v2':
+        from modules.knowledge.ontology.model.system_controls import validate_control
+        validate_control(hierarchy, metadata)
+    if model == 'v2' and hierarchy == 'BE' and 'handoff_conditions' in metadata:
+        fact = _handoff_conditions(metadata)
+        if not isinstance(fact, dict) or fact.get('aggregation') != 'all':
+            raise ValueError('handoff_conditions 需要 all 聚合')
+        for key in ('condition', 'producer', 'impact'):
+            _require_string(fact, key)
+        if 'credential' in fact and _require_string(fact, 'credential').startswith('EVT-'):
+            raise ValueError('系统事件需由 EVT 声明')
+        topics = fact.get('topics', {})
+        if not isinstance(topics, dict):
+            raise ValueError('topics 需要按局部标识登记')
+        for local, topic in topics.items():
+            if not local.strip() or not isinstance(topic, dict):
+                raise ValueError('交接主题需要标识和契约')
+            for key in ('owner', 'receiver', 'credential', 'entry', 'deadline',
+                        'acknowledgement', 'failure', 'transfer', 'completion'):
+                _require_string(topic, key)
+            mapping = topic.get('mapping')
+            if not isinstance(mapping, dict) or not mapping or not all(
+                    k.strip() and isinstance(v, str) and v.strip() for k, v in mapping.items()):
+                raise ValueError('mapping 需要来源到目标维度的显式映射')
+        objects = fact.get('objects')
+        if not isinstance(objects, list) or not objects or not all(
+                isinstance(ref, str) and ref.startswith('BO-') for ref in objects):
+            raise ValueError('objects 需要 BO 列表')
+    if model == 'v2' and hierarchy == 'SCN' and 'handoff_conditions' in metadata:
+        receipt = _handoff_conditions(metadata)
+        if not isinstance(receipt, dict):
+            raise ValueError('交接声明需要 JSON 对象')
+        if 'topic' in receipt:
+            _require_string(receipt, 'topic')
+            _require_string(receipt, 'confirmation')
+        for key in ('event', 'receiver'):
+            _require_string(receipt, key)
+    if hierarchy == 'ENT' and model == 'v2' and 'attribute_group' in metadata:
+        _validate_attribute_groups(metadata)
+    if hierarchy == 'BO' and model == 'v2':
+        from modules.knowledge.ontology.model import business_objects
+        business_objects.validate(metadata)
+    if hierarchy == 'RR' and model != 'v1':
+        for key in ('authority', 'operation_scope', 'data_scope'):
+            _require_string(metadata, key)
+    if hierarchy == 'BR' and model != 'v1' and metadata.get('policy') == 'amount_review':
+        from modules.knowledge.ontology.model.roles_rules import review_periods
+        review_periods(_require_string(metadata, 'rule_statements'))
     raw_steps = metadata.get('steps')
     if raw_steps is None:
         steps: list[dict[str, Any]] = []
@@ -363,6 +564,14 @@ def _validate_v2(
         timestamp=timestamp,
         hierarchy=metadata['hierarchy'],
         version=version,
+        identity_contract=metadata.get('identity_contract'),
+        dimensions=metadata.get('dimensions'),
+        combination_constraints=metadata.get('combination_constraints'),
+        dimension_mapping=metadata.get('dimension_mapping'),
+        extension_points=metadata.get('extension_points'),
+        extension_bindings=metadata.get('extension_bindings'),
+        model_version=model,
+        legacy=model == 'v1',
         tags=tags,
         perspective=perspective,
         layer_scope=hierarchy_layer,
@@ -370,6 +579,7 @@ def _validate_v2(
         configuration_source=metadata.get('configuration_source'),
         deployment=metadata.get('deployment'),
         quality_requirements=metadata.get('quality_requirements'),
+        solution_facts=metadata.get('solution_facts'),
         monitoring=metadata.get('monitoring'),
         alerting=metadata.get('alerting'),
         diagnosis=metadata.get('diagnosis'),
@@ -378,6 +588,10 @@ def _validate_v2(
         migration=metadata.get('migration'),
         credential_ref=metadata.get('credential_ref'),
         evidence_status=metadata.get('evidence_status'),
+        process_fields={key: metadata[key] for key in (
+            'alternatives', 'composition', 'context', 'expected_outcome', 'success_criteria',
+            'operating_modes', 'input', 'output', 'object_actions', 'digital_limit')
+            if key in metadata and hierarchy in ('SCN', 'BP', 'ACT')},
         steps=steps,
         bsp_refs=list(metadata.get('bsp_refs') or []),
         main_bp=metadata.get('main_bp'),
@@ -404,12 +618,27 @@ def _validate_v2(
         physical_structures=list(metadata.get('physical_structures') or []),
         external_storage=metadata.get('external_storage'),
         exemption_reason=metadata.get('exemption_reason'),
+        business_object_ref=metadata.get('business_object_ref'),
+        data_domain_ref=metadata.get('data_domain_ref'),
+        projection_target=metadata.get("projection_target"),
+        store_ref=metadata.get('store_ref'),
+        attribute_group=metadata.get('attribute_group'),
         projection_kind=metadata.get('projection_kind'),
         source_ref=metadata.get('source_ref'),
         aggregate=metadata.get('aggregate'),
         de=metadata.get('de'),
         vo=metadata.get('vo'),
         permissions=list(metadata.get('permissions') or []),
+        authority=metadata.get('authority'),
+        operation_scope=metadata.get('operation_scope'),
+        data_scope=metadata.get('data_scope'),
+        restrictions=metadata.get('restrictions'),
+        responsible_role=metadata.get('responsible_role'),
+        execution_actor=metadata.get('execution_actor'),
+        independent_rule=metadata.get('independent_rule'),
+        principal_dc=metadata.get('principal_dc'),
+        policy=metadata.get('policy'),
+        rule_statements=metadata.get('rule_statements'),
         authorization_scope=metadata.get('authorization_scope'),
         entry_type=metadata.get('entry_type'),
         side_effects=list(metadata.get('side_effects') or []),
@@ -430,6 +659,9 @@ def _validate_v2(
         response=metadata.get('response'),
         compatibility=metadata.get('compatibility'),
         data_evidence=list(metadata.get('data_evidence') or []),
+        stages=metadata.get('stages'),
+        responsible_org=metadata.get('responsible_org'),
+        end_to_end_owner=metadata.get('end_to_end_owner'),
         value_stages=list(metadata.get('value_stages') or []),
         participants=list(metadata.get('participants') or []),
         handoff_conditions=metadata.get('handoff_conditions'),
@@ -449,6 +681,12 @@ def _validate_v2(
         platform_retirement=metadata.get('platform_retirement'),
         platform_exceptions=list(metadata.get('platform_exceptions') or []),
         platform_lifecycle=metadata.get('platform_lifecycle'),
+        capability_refs=metadata.get('capability_refs', []),
+        product_refs=metadata.get('product_refs', []),
+        supply_mode=metadata.get('supply_mode'),
+        provider=metadata.get('provider'),
+        evidence_refs=metadata.get('evidence_refs'),
+        exit_conditions=metadata.get('exit_conditions'),
         service_catalog=list(metadata.get('service_catalog') or []),
         service_level=metadata.get('service_level'),
         service_constraints=metadata.get('service_constraints'),
@@ -458,6 +696,7 @@ def _validate_v2(
         library_binding=metadata.get('library_binding'),
         segment_status=metadata.get('segment_status'),
         readiness_evidence=list(metadata.get('readiness_evidence') or []),
+        ec_assignments=metadata.get('ec_assignments'),
         primary_capability=metadata.get('primary_capability'),
         applies_to_bu=list(metadata.get('applies_to_bu') or []),
         handoff_boundary=metadata.get('handoff_boundary'),
@@ -472,6 +711,12 @@ def _validate_v2(
         implementation_deviation=metadata.get('implementation_deviation'),
         actual_behavior=metadata.get('actual_behavior'),
         main_definition_bs=metadata.get('main_definition_bs'),
+        attributes=metadata.get('attributes'),
+        identity_fields=metadata.get('identity_fields'),
+        states=metadata.get('states'),
+        transitions=metadata.get('transitions'),
+        completion_rules=metadata.get('completion_rules'),
+        local_extensions=metadata.get('local_extensions'),
         local_extension_owner=metadata.get('local_extension_owner'),
         overrides_public_identity=metadata.get('overrides_public_identity'),
         independent_lifecycle=metadata.get('independent_lifecycle'),
@@ -605,9 +850,16 @@ def _yaml_scalar(value: Any) -> str:
 
 def render_ontology_profile(profile: OntologyProfile) -> str:
     """Render a complete nested Profile v2 frontmatter block."""
+    contract = _schema()['constraints']['migration_contract']
+    if profile.legacy or profile.model_version not in (None, contract['target_version']):
+        raise ValueError('旧模型只读，禁止写入目标模型')
+    _reject_aliases(profile.hierarchy, profile.id)
+    if profile.hierarchy in contract['version_required']:
+        _validate_profile_type(vars(profile))
     lines = ['---', 'ontology:']
     values = (
         ('version', profile.version),
+        ('model_version', contract['target_version']),
         ('id', profile.id),
         ('type', profile.type),
         ('title', profile.title),
@@ -615,6 +867,12 @@ def render_ontology_profile(profile: OntologyProfile) -> str:
         ('tags', profile.tags),
         ('timestamp', profile.timestamp),
         ('hierarchy', profile.hierarchy),
+        ('identity_contract', profile.identity_contract),
+        ('dimensions', profile.dimensions),
+        ('combination_constraints', profile.combination_constraints),
+        ('dimension_mapping', profile.dimension_mapping),
+        ('extension_points', profile.extension_points),
+        ('extension_bindings', profile.extension_bindings),
         ('runtime_version', profile.runtime_version),
         ('configuration_source', profile.configuration_source),
         ('deployment', profile.deployment),
@@ -628,6 +886,69 @@ def render_ontology_profile(profile: OntologyProfile) -> str:
         ('credential_ref', profile.credential_ref),
         ('evidence_status', profile.evidence_status),
     )
+    if profile.hierarchy in ('BE', 'SCN'):
+        values += (('handoff_conditions', profile.handoff_conditions),)
+    from modules.knowledge.ontology.model.system_controls import FIELDS
+    if profile.hierarchy in FIELDS:
+        name = FIELDS[profile.hierarchy]
+        values += ((name, getattr(profile, name)),)
+    if profile.hierarchy == 'EVT':
+        values += (('source_ref', profile.source_ref),)
+    if profile.hierarchy == 'BP':
+        values += (('main_definition_bs', profile.main_definition_bs),
+                   ('solution_facts', profile.solution_facts))
+    if profile.hierarchy in ('SCN', 'BP', 'ACT'):
+        values += tuple(profile.process_fields.items())
+        values += (('trigger', profile.trigger), ('target', profile.target),
+                   ('outcome', profile.outcome), ('main_bp', profile.main_bp))
+        if profile.steps:
+            values += (('steps', json.dumps(profile.steps, ensure_ascii=False)),)
+    if profile.hierarchy == 'UC':
+        values += tuple((key, getattr(profile, key)) for key in (
+            'trigger', 'role', 'usage_scope', 'condition', 'sc_ref', 'client_only'))
+    if profile.hierarchy == 'PD':
+        from modules.knowledge.ontology.model.platform_supply import SERVICE_FIELDS
+        values += tuple((key, getattr(profile, key)) for key in (
+            'main_definition_bs', 'supply_mode', 'provider', 'evidence_refs', 'capability_refs',
+            'consumer_refs', *SERVICE_FIELDS)
+            if getattr(profile, key) != [])
+    if profile.hierarchy in ('MW', 'CMP'):
+        values += tuple((key, getattr(profile, key)) for key in ('product_refs', 'capability_refs')
+                        if getattr(profile, key))
+    if profile.hierarchy in ('AGG', 'DE', 'VO', 'ENT'):
+        values += (('business_object_ref', profile.business_object_ref),)
+    if profile.hierarchy == 'ENT':
+        values += tuple((key, getattr(profile, key)) for key in (
+            'data_domain_ref', 'store_ref', 'attribute_group', 'projection_kind'))
+    if profile.hierarchy in ('TBL', 'PDS'):
+        values += (('projection_target', profile.projection_target),)
+    if profile.hierarchy in ('API', 'AC', 'MS') and profile.data_evidence:
+        values += (('data_evidence', profile.data_evidence),)
+    if profile.hierarchy == 'BO':
+        values += tuple((key, getattr(profile, key)) for key in (
+            'main_definition_bs', 'shared_bo', 'identity_fields', 'attributes',
+            'states', 'transitions', 'completion_rules', 'independent_lifecycle',
+            'local_extensions', 'local_extension_owner', 'overrides_public_identity',
+            'reused_external_ref'))
+        if profile.local_extension_fields:
+            values += (('local_extension_fields', profile.local_extension_fields),)
+    if profile.hierarchy in ('RR', 'BR', 'ACT'):
+        values += tuple((key, getattr(profile, key)) for key in (
+            'authority', 'operation_scope', 'data_scope', 'restrictions',
+            'responsible_role', 'execution_actor', 'independent_rule', 'principal_dc',
+            'policy', 'rule_statements'))
+    if profile.hierarchy == 'BS':
+        values += tuple((key, getattr(profile, key)) for key in (
+            'service_scope', 'effective_standard', 'ec_assignments', 'library_binding',
+            'library_id', 'segment_status', 'planning_status', 'applies_to_bu',
+            'primary_capability', 'handoff_boundary', 'readiness_evidence'))
+    if profile.hierarchy in ('VC', 'VS', 'BS'):
+        values += (('responsibility_org', profile.responsibility_org),
+                   ('responsible_org', profile.responsible_org))
+    if profile.hierarchy == 'VS':
+        values += (('end_to_end_owner', profile.end_to_end_owner),
+                   ('trigger', profile.trigger), ('target', profile.target),
+                   ('outcome', profile.outcome), ('stages', profile.stages))
     for key, value in values:
         if value is None or (key == 'tags' and value == []):
             continue

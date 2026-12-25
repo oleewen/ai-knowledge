@@ -5,6 +5,7 @@ version: "2026.12.19.1"
 contract_version: "1.0"
 dependencies:
   knowledge/ontology/model: ">=2026.12.19.1,<2027.01.01.1"
+  knowledge/ontology/query: ">=2026.12.19.1,<2027.01.01.1"
   knowledge/instance/identity: ">=2026.12.19.1,<2027.01.01.1"
   knowledge/instance/document: ">=2026.12.19.1,<2027.01.01.1"
 exports:
@@ -13,9 +14,21 @@ exports:
   write: federation-write.py
   operations: operations/__init__.py
   manifest: manifest/__init__.py
+  capability_extensions: capability_extensions.py
+  business_events: business_events.py
+  identity_handoff: identity_handoff.py
+  identity_contract: identity_contract.py
   links: links.py
   context: _context.py
+  business_objects: business_objects.py
+  system_controls: system_controls.py
+  system_delivery: system_delivery.py
+  platform_supply: platform_supply.py
+  data_ownership: data_ownership.py
   topology: topology.py
+  coverage_impact: coverage_impact.py
+  perspectives_quality: perspectives_quality.py
+  identity_migration: identity_migration.py
   relations: relations.py
   plans: plans.py
   plan_legacy: plan_legacy.py
@@ -23,15 +36,41 @@ exports:
   cli: cli.py
   slots: slots.py
   check: check.py
+  roles_rules: roles_rules.py
+  process_activity: process_activity.py
+  knowledge_lifecycle: knowledge_lifecycle.py
   recovery: recovery.py
 distribution:
   include:
     - manifest.yaml
+    - knowledge_lifecycle.py
+    - contracts/knowledge-lifecycle.md
     - operations/
     - manifest/
+    - capability_extensions.py
+    - contracts/capability-extensions.md
+    - contracts/process-activity.md
+    - business_events.py
+    - contracts/business-events.md
+    - identity_handoff.py
+    - identity_contract.py
     - links.py
     - _context.py
+    - business_objects.py
+    - system_controls.py
+    - contracts/system-controls.md
+    - system_delivery.py
+    - contracts/system-delivery.md
+    - platform_supply.py
+    - contracts/platform-supply.md
+    - data_ownership.py
+    - contracts/data-ownership.md
     - topology.py
+    - coverage_impact.py
+    - contracts/coverage-impact.md
+    - perspectives_quality.py
+    - contracts/perspectives-quality.md
+    - identity_migration.py
     - relations.py
     - plans.py
     - plan_legacy.py
@@ -44,6 +83,8 @@ distribution:
     - federation-write.py
     - slots.py
     - check.py
+    - roles_rules.py
+    - process_activity.py
     - recovery.py
     - _markdown.py
     - src/operations.py

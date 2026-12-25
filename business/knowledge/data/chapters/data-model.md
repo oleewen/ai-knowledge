@@ -13,7 +13,7 @@ title: 数据模型
 
 ## 主数据
 
-关系动词见 glossary 与 [data-meta](../../../../agent/modules/knowledge/instance/contracts/perspective-meta.md#数据视角)，SYS `uses_to` MDG，DS `implements_to` MDG。
+关系动词见 glossary 与 [data-meta](../../../../agent/modules/knowledge/instance/contracts/perspective-meta.md#数据视角)，业务层维护 BO 语义，系统层通过 ENT 核实 DD 与 DS 的关系。
 
 ### 逻辑模型
 

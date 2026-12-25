@@ -22,7 +22,7 @@ title: company INDEX-GUIDE
 | 项 | 内容 |
 | --- | --- |
 | 角色 | 企业知识库；企业架构与治理 |
-| 首次定义 | VC / VS / BD / BSD-L1 / EC / BU / BS / BI / TC |
+| 首次定义 | VC / VS / BD / BSD / EC / BU / BS / BI / TC |
 | 栈 | Markdown、YAML |
 | 范围 | 本指南只链接本层 `knowledge/**` |
 | 目录 | knowledge、domains、business-slots、adr、TODO |
@@ -64,7 +64,7 @@ knowledge/
 
 | 视角 | 入口 | 本层实体 |
 | --- | --- | --- |
-| 业务 | [business/README.md](knowledge/business/README.md) | VC / VS / BD / BSD-L1 / EC / BU / BS / BI |
+| 业务 | [business/README.md](knowledge/business/README.md) | VC / VS / BD / BSD / EC / BU / BS / BI |
 | 产品 | [product/README.md](knowledge/product/README.md) | 无实体 |
 | 应用 | [application/README.md](knowledge/application/README.md) | 上游引用 |
 | 数据 | [data/README.md](knowledge/data/README.md) | 上游引用 |
@@ -76,7 +76,7 @@ knowledge/
 <!-- docs-build:entity-index:begin -->
 > 本块由 `/kn-build` 写入；实体台账 ∈ 各视角 README；正文 ∈ per-entity `{ID}.md`；指南地图骨架 ∈ `/kn-index`。
 
-> 本层登记 **VC / VS / BD / BSD-L1 / EC / BU / BS / BI / TC**。
+> 本层登记 **VC / VS / BD / BSD / EC / BU / BS / BI / TC**。
 
 ### 视角入口
 
@@ -92,8 +92,11 @@ knowledge/
 | id | 名称 |
 | --- | --- |
 | [BD-EXAMPLE](knowledge/business/BD/BD-EXAMPLE/BD-EXAMPLE.md) | 示例业务域 |
+| [BS-EXAMPLE](knowledge/business/BS/BS-EXAMPLE.md) | 示例业务解决方案 |
 | [BSD-EXAMPLE](knowledge/business/BD/BD-EXAMPLE/BSD-EXAMPLE.md) | 示例一级业务子域 |
-| [EC-EXAMPLE](knowledge/business/BD-EXAMPLE/EC/EC-EXAMPLE.md) | 示例业务能力 |
+| [BSD-EXAMPLE-L2](knowledge/business/BD/BD-EXAMPLE/BSD-EXAMPLE-L2.md) | 示例二级业务子域 |
+| [BU-EXAMPLE](knowledge/business/BU/BU-EXAMPLE.md) | 示例业务单元 |
+| [EC-EXAMPLE](knowledge/business/BD-EXAMPLE/EC/EC-EXAMPLE.md) | 示例企业能力 |
 | [TC-EXAMPLE](knowledge/technical/TC/TC-EXAMPLE.md) | 示例技术能力 |
 | [VC-EXAMPLE](knowledge/business/VC-EXAMPLE/VC-EXAMPLE.md) | 示例价值链 |
 <!-- docs-build:entity-index:end -->

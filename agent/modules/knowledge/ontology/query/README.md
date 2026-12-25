@@ -30,3 +30,59 @@ agent/modules/knowledge/ontology/query/
 - 依赖 `knowledge/ontology/model` 与 `knowledge/ontology/storage` 的公开只读接口；不得依赖 Engine、CLI、Skill 或私有表。
 - 查询无需 Engine；Storage 的 FTS 负责匹配/评分，Query 负责过滤/排序。
 - 验收：只读查询、覆盖不足报告、存储/模型版本兼容、私有表依赖阻断；可点击链接只指向现存文件。
+
+## 企业价值交付责任
+
+[公开查询](value_responsibility.py)读取带 `.docsconfig` 的企业库。先用联邦校验确认主定义和双向关系。VC 用 `children` 列出 VS，每条 VS 用 `parent` 指回 VC。例如国内退款和跨境退款共享清算能力，分别由国内组和跨境组负责。
+
+```python
+from modules.knowledge.ontology.query.value_responsibility import query
+
+query(enterprise, "VC-ORDER")                # 整体责任和各条流
+query(enterprise, "VS-ORDER")                # 国内退款的端到端责任
+query(enterprise, "VS-ORDER", "review")      # 按宿主和局部标识查复核阶段
+query(enterprise, "EC-SETTLE")               # 反查依赖清算能力的阶段
+```
+
+VC 的 `responsibility_org` 表示整体结果责任。VS 的 `trigger`、`target`、`outcome` 分别记录触发者、接收者、最终价值。端到端责任用 `end_to_end_owner` 记录一个组织，已有 `responsibility_org` 或 `responsible_org` 时只能保留一项。VS 的 `stages` 为 JSON 数组字符串，以下是其中一个阶段。
+
+```json
+{
+  "id": "review",
+  "participants": ["BU-RETAIL"],
+  "inputs": ["退款申请"],
+  "outputs": ["退款指令"],
+  "incremental_value": "确认可退金额",
+  "entry_condition": "已受理",
+  "exit_condition": "复核通过",
+  "handoff": "转清算",
+  "required_ec": ["EC-SETTLE"]
+}
+```
+
+阶段可用 `stage_owner` 指定责任组织。未指定时查询返回空值。参与 BU、所需 EC 和流负责人均不决定阶段责任。反查结果只表示阶段依赖，不能据此判断 EC 分配主责。
+
+## 业务解决方案建库与能力反查
+
+[建库检查与反查](solution_bootstrap.py)只读企业库中明确标为 v2 的主定义。正式绑定前先检查当前 BS。其他方案可以暂未建库。联邦校验在绑定逻辑库或进入 ready、active 时核对前置条件。
+
+```python
+from modules.knowledge.ontology.query.solution_bootstrap import check, responsibility
+
+check(enterprise, "BS-LOGISTICS")  # 查看 status、missing、library 和参与方
+responsibility(enterprise, "EC-SETTLE", "VS-ORDER", "review")
+```
+
+在上例 VS 的 review 阶段增加 `"service_scope": "国内"`。阶段的 required_ec 和 handoff 分别说明所需能力与交接。以下为 BS 的 ontology 字段节选。
+
+```yaml
+  responsibility_org: "共享中心"
+  service_scope: "国内退款"
+  effective_standard: "退款规范"
+  ec_assignments: '[{"ec":"EC-SETTLE","domain":"BSD-ORDER-L2","role":"主责","organization":"清算组","scope":"国内","service_users":"买家","requirement":"当日到账","vss":"VS-ORDER#review"}]'
+  library_binding: "LIB-REFUND"
+```
+
+企业维护 BD 和各级 BSD。每条分配引用一个领域，方案可跨域。主责组织唯一，组织改组沿用 BS 和逻辑库标识。共享组织可省略 BU，多方参与可加 `applies_to_bu: ["BU-RETAIL", "BU-PAY"]`。逻辑库绑定可省略，已有 library_id 时不可再写 library_binding。
+
+ec_assignments 是 JSON 数组字符串。主责和协同计入承担，使用单列。服务范围按 scope 精确匹配，必要时用 vss 限定宿主与阶段。反查遇到多个主责时返回 UNVERIFIED 和候选，需核实范围。企业标准的有效性由责任方确认，工具检查登记情况。

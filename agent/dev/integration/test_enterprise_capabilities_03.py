@@ -25,6 +25,7 @@ from modules.knowledge.instance.document import markdown as document  # noqa: E4
 ENTITY = """---
 ontology:
   version: 1
+  model_version: v2
   id: "{eid}"
   type: "{type}"
   title: "{eid}"
@@ -123,7 +124,7 @@ class EnterpriseCapabilitiesFixture:
                 ("enterprise", "EC", "EC-FULFILL", "business", "BD-ORDER", "Enterprise Capability", "- implements_to: VC-ORDER\n- supported_by: DC-ORDER"),
                 ("enterprise", "BD", "BD-CUSTOMER", "business", None, "Business Domain", "- supports_to: VC-ORDER\n- mapped_by: BU-RETAIL"),
                 ("enterprise", "BU", "BU-RETAIL", "business", None, "Business Unit", "- maps_to: BD-ORDER\n- maps_to: BD-CUSTOMER\n"),
-                ("business", "BSD", "BSD-ORDER-L2", "business", "BSD-ORDER-L1", "Business Subdomain", "- parent: BSD-ORDER-L1\n- mapped_by: DC-ORDER"),
+                ("enterprise", "BSD", "BSD-ORDER-L2", "business", "BD-ORDER", "Business Subdomain", "- parent: BSD-ORDER-L1"),
                 ("business", "DC", "DC-ORDER", "business", None, "Domain Capability", "- parent: EC-ORDER\n- maps_to: BSD-ORDER-L2\n- supports_to: EC-FULFILL"),
             )
         rels = dict(rels or {})
@@ -204,7 +205,7 @@ class EnterpriseCapabilitiesAcceptanceTests(unittest.TestCase):
                            if "dc_" in str(x) and ("FAIL" in str(x) or "越出" in str(x) or "一级" in str(x))]
                 self.assertEqual([], dc_fail, report.get("messages"))
 
-    def test_dc_at_bsd_l1_is_rejected_by_all_public_paths(self):
+    def test_dc_at_bsd_l1_is_accepted_by_all_public_paths(self):
         with tempfile.TemporaryDirectory(prefix="t03-l1-") as tmp:
             fixture = EnterpriseCapabilitiesFixture(tmp)
             fixture.place(((
@@ -213,14 +214,19 @@ class EnterpriseCapabilitiesAcceptanceTests(unittest.TestCase):
             ),))
             for name, result in fixture.three_paths("business").items():
                 with self.subTest(path=name):
-                    self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
-                    self.assertEqual(_json(result).get("status"), "FAIL")
+                    report = _json(result)
+                    if name == "unified":
+                        self.assertTrue(any(c["rule"] == "relations.dc_owner" and c["status"] == "PASS"
+                                            and "BSD-ORDER-L1" in c["evidence"] for c in report["checks"]))
+                    else:
+                        self.assertTrue(any("relations.dc_owner: DC-BAD" in msg and "唯一归属" in msg
+                                            for msg in report["messages"]))
 
     def test_child_dc_outside_parent_domain_subtree_is_rejected(self):
         with tempfile.TemporaryDirectory(prefix="t03-subtree-") as tmp:
             fixture = EnterpriseCapabilitiesFixture(tmp)
             fixture.place((
-                ("business", "BSD", "BSD-OTHER-L2", "business", "BSD-ORDER-L1", "Business Subdomain", "- parent: BSD-ORDER-L1\n"),
+                ("enterprise", "BSD", "BSD-OTHER-L2", "business", "BD-ORDER", "Business Subdomain", "- parent: BSD-ORDER-L1\n"),
                 ("business", "DC", "DC-OUTSIDE", "business", None, "Domain Capability",
                  "- parent: DC-ORDER\n- maps_to: BSD-OTHER-L2\n- supports_to: EC-FULFILL\n"),
             ))
@@ -267,7 +273,7 @@ class EnterpriseCapabilitiesAcceptanceTests(unittest.TestCase):
     def test_gap_and_insufficient_evidence_are_distinct(self):
         schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
         constraints = schema.get("constraints", {})
-        self.assertEqual(constraints.get("dc_owner", {}).get("min_level"), 2)
+        self.assertEqual(constraints.get("dc_owner", {}).get("min_level"), 1)
         self.assertIs(constraints.get("dc_decomposition", {}).get("unique"), True)
         self.assertIs(constraints.get("dc_support", {}).get("changes_decomposition"), False)
 

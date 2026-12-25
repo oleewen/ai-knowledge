@@ -1,0 +1,167 @@
+"""AC02、AC03 在企业主定义上检查正式建库与阶段履责。"""
+import json
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import test_value_responsibility_03 as value  # noqa: E402
+
+
+class BootstrapTests(unittest.TestCase):
+    def setUp(self):
+        self.flow = value.ValueResponsibilityTests()
+        self.addCleanup(self.flow.doCleanups)
+        self.flow.setUp()
+        self.fx = self.flow.fx
+        self.root = self.fx.roots["enterprise"]
+        self.stage = dict(id="review", required_ec=["EC-SETTLE"], service_scope="国内", handoff="转清算")
+        self.flow.place("VS-ORDER", dict(self.flow.domestic, stages=json.dumps([self.stage])))
+        self.row = dict(ec="EC-SETTLE", domain="BSD-ORDER-L2", role="主责", organization="清算组",
+                        scope="国内", service_users="买家", requirement="当日到账")
+        self.bs = dict(responsibility_org="共享中心", service_scope="国内退款", effective_standard="退款规范",
+                       ec_assignments=json.dumps([self.row]))
+        self.put("BS-OTHER")
+
+    def put(self, eid, **fields):
+        self.fx.place([(eid.split("-")[0], eid, "business", "enterprise", None)], extras={eid: fields})
+
+    def check(self, **fields):
+        from modules.knowledge.ontology.query.solution_bootstrap import check
+        self.put("BS-LOGISTICS", **fields)
+        return check(self.root, "BS-LOGISTICS")
+
+    def test_minimal(self):
+        from modules.knowledge.ontology.query.solution_bootstrap import check
+        for root in (None, self.fx.roots["business"]):
+            self.assertIn("缺少企业库", check(root, "BS-LOGISTICS")["missing"])
+        for key, reason in (("responsibility_org", "缺少 BS 主责组织"), ("service_scope", "缺少目标范围"),
+                            ("effective_standard", "缺少有效企业标准"), ("ec_assignments", "缺少能力分配")):
+            result = self.check(**{k: v for k, v in self.bs.items() if k != key})
+            self.assertIn(reason, result["missing"])
+            self.assertEqual("FAIL", result["status"])
+        self.assertEqual("PASS", self.check(**self.bs)["status"])
+
+    def test_applicable_evidence(self):
+        for change, reason in (({"domain": "BSD-UNKNOWN-L2"}, "领域"), ({"ec": "EC-UNKNOWN"}, "能力分配"),
+                               ({"requirement": ""}, "能力分配"), ({"vss": "VS-ORDER#absent"}, "阶段")):
+            with self.subTest(change=change):
+                result = self.check(**dict(self.bs, ec_assignments=json.dumps([dict(self.row, **change)])))
+                self.assertIn(reason, str(result["missing"]))
+        self.flow.place("VS-ORDER", dict(self.flow.domestic, stages=json.dumps([dict(self.stage, handoff="")])))
+        self.assertIn("缺少交接", self.check(**self.bs)["missing"])
+
+    def test_binding(self):
+        bound = dict(self.bs, library_binding="LIB-REFUND")
+        for fields in (dict(bound, library_id="LIB-OTHER"), dict(bound, responsibility_org=["A", "B"])):
+            for cli, code, report in self.reports(fields):
+                with self.subTest(cli=cli):
+                    self.assertEqual(1, code)
+                    self.assertIn("必须唯一", str(report))
+        for cli, code, report in self.reports(bound):
+            with self.subTest(cli=cli):
+                self.assertIn(code, (0, 2), str(report)[-900:])
+        self.assertTrue(self.check(**bound)["shared_without_bu_allowed"])
+        self.put("BS-OTHER", **bound)
+        self.assertIn("LIB-REFUND", str(self.check(**bound)["missing"]))
+
+    def reports(self, fields):
+        self.put("BS-LOGISTICS", **fields)
+        return self.flow.case.reports("enterprise")
+
+    def test_reorganization(self):
+        from modules.knowledge.instance import document
+        from modules.knowledge.ontology.model.profile import parse_ontology_profile, render_ontology_profile
+        from modules.knowledge.ontology.query.solution_bootstrap import check
+
+        self.put("BD-PAY")
+        self.put("BU-PAY")
+        rows = [self.row, dict(self.row, domain="BD-PAY", role="协同", organization="BU-PAY")]
+        bound = dict(self.bs, library_binding="LIB-REFUND", applies_to_bu=["BU-RETAIL", "BU-PAY"],
+                     ec_assignments=json.dumps(rows))
+        before = self.check(**bound)
+        self.assertEqual("PASS", before["status"])
+        relative = str(self.fx.paths["BS-LOGISTICS"].relative_to(self.root))
+        baseline, raw = document.snapshot(self.root, relative)
+        profile = parse_ontology_profile(raw.decode().replace("共享中心", "新共享中心"))
+        body = raw.decode().split("---\n", 2)[2]
+        preview = document.preview_body(raw.decode(), 0, len(raw) - len(body.encode()),
+                                        render_ontology_profile(profile))
+        document.apply_preview(self.root, relative, preview, baseline)
+        after = check(self.root, "BS-LOGISTICS")
+        self.assertEqual(dict(before, responsibility_org="新共享中心"), after)
+        self.assertEqual("LIB-REFUND", after["library"])
+        self.assertEqual(rows, after["allocations"])
+        self.assertCountEqual(["BU-RETAIL", "BU-PAY"], after["participating_bus"])
+        for cli, code, report in self.flow.case.reports("enterprise"):
+            self.assertIn(code, (0, 2), cli + str(report)[-500:])
+
+    def test_stage_responsibility(self):
+        from modules.knowledge.ontology.query.solution_bootstrap import responsibility
+
+        def assign(bs, **change):
+            self.put(bs, **dict(self.bs, ec_assignments=json.dumps([dict(self.row, **change)])))
+
+        def holders(stream, stage="review"):
+            result = responsibility(self.root, "EC-SETTLE", stream, stage)
+            self.assertEqual("PASS", result["status"])
+            return {(row["bs"], row["organization"], row["role"])
+                    for group in ("primary", "collaborators") for row in result[group]}
+
+        self.flow.place("VS-CROSS", dict(end_to_end_owner="跨境组", stages=json.dumps([
+            dict(self.stage, service_scope="跨境"), dict(self.stage, id="retry", service_scope="跨境")])))
+        assign("BS-LOGISTICS")
+        assign("BS-CROSS", scope="跨境", organization="海外组", vss="VS-CROSS#review")
+        assign("BS-RETRY", scope="跨境", organization="重试组", vss="VS-CROSS#retry")
+        assign("BS-SUPPORT", role="协同", organization="BU-RETAIL")
+        assign("BS-USER", role="使用", organization="客服")
+        self.assertEqual({("BS-LOGISTICS", "清算组", "主责"), ("BS-SUPPORT", "BU-RETAIL", "协同")},
+                         holders("VS-ORDER"))
+        self.assertEqual({("BS-CROSS", "海外组", "主责")}, holders("VS-CROSS"))
+        self.assertEqual({("BS-RETRY", "重试组", "主责")}, holders("VS-CROSS", "retry"))
+
+    def test_ambiguous_scope(self):
+        from modules.knowledge.ontology.query.solution_bootstrap import responsibility
+        self.put("BS-LOGISTICS", **self.bs)
+        self.put("BS-OTHER", **self.bs)
+        result = responsibility(self.root, "EC-SETTLE", "VS-ORDER", "review")
+        self.assertEqual("UNVERIFIED", result["status"])
+        self.assertFalse(result["primary"])
+        self.assertCountEqual(["BS-LOGISTICS", "BS-OTHER"],
+                              [r["bs"] for r in result["unknown_scope_candidates"]])
+        self.assertIn("VSS", str(result["gaps"]))
+
+    def test_usage_and_invalid_evidence(self):
+        for row in (dict(self.row, role="使用"), dict(self.row, domain=[]), dict(self.row, bs="BS-OTHER")):
+            with self.subTest(row=row):
+                result = self.check(**dict(self.bs, ec_assignments=json.dumps([row])))
+                self.assertEqual("FAIL", result["status"])
+        self.assertEqual("FAIL", self.check(**dict(self.bs, ec_assignments="bad"))["status"])
+
+    def test_legacy_does_not_supply_assignments(self):
+        from modules.knowledge.ontology.query.solution_bootstrap import responsibility
+        self.put("BS-LOGISTICS", **self.bs)
+        path = self.fx.paths["BS-LOGISTICS"]
+        raw = path.read_text()
+        for version in ("  model_version: v1\n", ""):
+            path.write_text(raw.replace("  model_version: v2\n", version))
+            result = responsibility(self.root, "EC-SETTLE", "VS-ORDER", "review")
+            self.assertFalse(result["primary"])
+            self.assertEqual("UNVERIFIED", result["status"])
+
+    def test_formal_missing_evidence(self):
+        fields = dict(self.bs, library_binding="LIB-REFUND",
+                      ec_assignments=json.dumps([dict(self.row, domain="BD-UNKNOWN")]))
+        self.flow.place("VS-ORDER", dict(self.flow.domestic, stages=json.dumps([dict(self.stage, handoff="")])))
+        for cli, code, report in self.reports(fields):
+            with self.subTest(cli=cli):
+                self.assertEqual(1, code)
+                self.assertIn("缺少适用领域 BD-UNKNOWN", str(report))
+                self.assertIn("缺少交接", str(report))
+                self.assertNotIn("BS 唯一建库绑定可核实", str(report))
+
+    def test_duplicate_stage_cannot_prove_handoff(self):
+        self.flow.place("VS-ORDER", dict(self.flow.domestic, stages=json.dumps([self.stage, self.stage])))
+        result = self.check(**self.bs)
+        self.assertEqual("FAIL", result["status"])
+        self.assertIn("VS-ORDER#review", str(result["missing"]))

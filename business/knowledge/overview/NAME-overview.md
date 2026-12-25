@@ -33,7 +33,7 @@ title: "{域名称}架构概览（{slug}-overview）"
 | 主标题 | 副标题 | 归档业务知识 |
 | --- | --- | --- |
 | [产品概述](../product/chapters/product-overview.md) | [方案产品](../product/chapters/product-overview.md#方案产品) | — |
-| [产品线](../product/chapters/product-line.md) | [本方案产品线（PL）](../product/chapters/product-line.md#本方案产品线pl) | — |
+| [产品线](../product/chapters/product-line.md) | [本方案产品组合](../product/chapters/product-line.md#本方案产品组合) | — |
 | [产品线](../product/chapters/product-line.md) | [产品线职责与边界](../product/chapters/product-line.md#产品线职责与边界) | — |
 | [产品线](../product/chapters/product-line.md) | [产品线关系图](../product/chapters/product-line.md#产品线关系图) | — |
 | [产品架构](../product/chapters/product-architecture.md) | [产品服务](../product/chapters/product-architecture.md#产品服务) | — |
@@ -85,7 +85,7 @@ title: "{域名称}架构概览（{slug}-overview）"
 
 ```yaml
 keywords:
-- SLNNAME
+- BSNAME
 - 示例术语A
 - 示例术语B
 ```
