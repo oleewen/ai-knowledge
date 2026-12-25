@@ -23,7 +23,7 @@
 
 治理归属与业务消费分开：PD 可消费其他解决方案治理的 SYS，唯一 parent 不变；消费声明由 PD 维护，SLN 汇总，反向消费视图派生。消费不赋予写权限，不复制 SYS，也不替代 SYS 原有对标关系。关系语义见 [实体关系模型](relations.md#共享系统消费)，定位见 [联邦配置](../../../federation/contracts/federation.md)。
 
-**基数**：一个 BS 最多对应一个逻辑业务库，每个业务库唯一对应一个 BS；BS→BD/BSD-L1 为主归属规则，DC→BSD-L2、PD→BS、SYS→PD 均 1:1；BS 与 EC、BU 与 BD 多对多；企业组织调整不新建 BS。
+**基数**：一个 BS 最多对应一个逻辑业务库，每个业务库唯一对应一个 BS；BS→BD/BSD-L1 为主归属规则，每个 DC 唯一归属 BD 或 BSD，沿 parent 主链追到 EC，额外支撑不改变归属，见[能力扩展契约](../../../federation/contracts/capability-extensions.md)。PD→BS、SYS→PD 均 1:1；BS 与 EC、BU 与 BD 多对多；企业组织调整不新建 BS。
 
 `1:1` 约束两端各至多一个，是否必须存在由五视角 meta 的必填规则决定；可选关系不因此变成必填。“多个”表示允许多条，不统一要求至少两个；最低数量仍按必填规则确定。初始化模板的占位不计为已核实业务实体。
 

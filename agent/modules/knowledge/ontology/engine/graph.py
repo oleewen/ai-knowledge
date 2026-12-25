@@ -952,6 +952,8 @@ def _build_asserted(bundle: GraphBundle, schema: Any, sections: Sequence[Section
                 continue
             from modules.knowledge.federation.identity_contract import validate_declaration
             validate_declaration(path, fields)
+            from modules.knowledge.federation.capability_extensions import validate_extensions
+            validate_extensions(path, fields)
             id = profile.id
             values = dict(fields)
             values.update({
@@ -1054,6 +1056,11 @@ def _build_asserted(bundle: GraphBundle, schema: Any, sections: Sequence[Section
     # Technology runtime evidence and credential safety use the shared schema-driven contract.
     from modules.knowledge.ontology.model import edge_rules as shared_edge_rules
     schema_data = _data(schema)
+    capability_context = {key: {**value, "edges": []} for key, value in entities.items()}
+    for source, verb, target, _ in relation_edges:
+        capability_context[source]["edges"].append((verb, target))
+    capability_context.update({leaf: capability_context[ids[0]]
+                               for leaf, ids in by_local.items() if len(ids) == 1})
     for entity_id, values in sorted(entities.items()):
         body = entity_bodies.get(entity_id, "")
         for status_name, rule, evidence in shared_edge_rules.technology_findings(values, body, schema_data):
@@ -1061,7 +1068,7 @@ def _build_asserted(bundle: GraphBundle, schema: Any, sections: Sequence[Section
         entity_edges = [(verb, target) for source, verb, target, _src in relation_edges if source == entity_id]
         related = dict(entities)
         related.update({leaf: entities[ids[0]] for leaf, ids in by_local.items() if len(ids) == 1})
-        for status_name, rule, evidence in shared_edge_rules.business_capability_findings({**values, "edges": entity_edges}, schema_data, related):
+        for status_name, rule, evidence in shared_edge_rules.business_capability_findings(capability_context[entity_id], schema_data, capability_context):
             messages.append((getattr(ValidationStatus, status_name), f"{rule}: {entity_id}: {evidence}"))
         for status_name, rule, evidence in shared_edge_rules.domain_model_findings({**values, "edges": entity_edges}, schema_data, related):
             messages.append((getattr(ValidationStatus, status_name), f"{rule}: {entity_id}: {evidence}"))

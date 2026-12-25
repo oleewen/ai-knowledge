@@ -25,11 +25,11 @@
 
 | 出边 | 宿主 → 目标 |
 | --- | --- |
-| `parent` | VS→VC；BSD-L1→BD；BSD-L2→BSD-L1；BO→BO；TC→TC；ACT→BP；BS→BD/BSD-L1；SCN→BP/BS；BI→BS；BP→BS |
+| `parent` | DC→DC/EC；VS→VC；BSD-L1→BD；BSD-L2→BSD-L1；BO→BO；TC→TC；ACT→BP；BS→BD/BSD-L1；SCN→BP/BS；BI→BS；BP→BS |
 | `children` | `parent` 的对端（**仅同层**；跨层 L2↛L3、公司↛方案等不回写） |
 | `implements_to` | EC→VC；SC→DC；AC→SC；AB→AGG；AGG→BC；BC→BSD-L2；FT→SC；API→AC/SC/MS；SYS→BU；APP→SYS；MS→APP；DS→DD；ENT→DS；TBL→ENT；CMP→MW；PDS→ENT；DC→EC；AB→DMS；DMS→AGG；VO→BC；BR→FR；AB→AC；API→MS；SCN→DC；BO→AGG |
 | `implemented_by` | `implements_to` 的对端（**仅同层**；跨层由实现方单侧，上层不回写） |
-| `maps_to` | PD→BU/BS/BO/DC；BS→EC；BU→BD；BO→BO/DD/AGG；DC/BC→BSD-L2；SCN→BO/BP；BO→DD；SYS→PD；PM→BC；API→UC；UC→AB；APP→BC；SC→DC；BR→FR；TC→TC |
+| `maps_to` | PD→BU/BS/BO/DC；BS→EC；BU→BD；BO→BO/DD/AGG；DC→BD/BSD；BC→BSD-L2；SCN→BO/BP；BO→DD；SYS→PD；PM→BC；API→UC；UC→AB；APP→BC；SC→DC；BR→FR；TC→TC |
 | `mapped_by` | `maps_to` 的对端（**仅同层**；`SYS→PD` 不回写 `PD.mapped_by`） |
 | `supports_to` | BD→VC；EC→VC；DC→EC；AC→SC；SCN→DC；BS→EC；APP→BC；API→FT；AB→AC/SC；TC→TC |
 | `supported_by` | `supports_to` 的对端（跨层不回写） |
