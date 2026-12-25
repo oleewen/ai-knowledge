@@ -29,6 +29,7 @@ exports:
   cli: cli.py
   slots: slots.py
   check: check.py
+  roles_rules: roles_rules.py
   recovery: recovery.py
 distribution:
   include:
@@ -56,6 +57,7 @@ distribution:
     - federation-write.py
     - slots.py
     - check.py
+    - roles_rules.py
     - recovery.py
     - _markdown.py
     - src/operations.py

@@ -2,6 +2,7 @@ kind: module
 name: knowledge/ontology/model
 version: "2026.12.19.1"
 exports:
+  roles_rules: roles_rules.py
   terms: terms.py
   status: status.py
   errors: errors.py
@@ -17,6 +18,7 @@ exports:
   schema_template: templates/schema-template.json
 distribution:
   include:
+    - roles_rules.py
     - terms.py
     - status.py
     - errors.py

@@ -81,6 +81,16 @@ class OntologyProfile:
     de: Optional[str] = None
     vo: Optional[str] = None
     permissions: list[Any] = field(default_factory=list)
+    authority: Optional[str] = None
+    operation_scope: Optional[str] = None
+    data_scope: Optional[str] = None
+    restrictions: Optional[str] = None
+    responsible_role: Optional[str] = None
+    execution_actor: Optional[str] = None
+    independent_rule: Optional[str] = None
+    principal_dc: Optional[str] = None
+    policy: Optional[str] = None
+    rule_statements: Optional[str] = None
     authorization_scope: Optional[str] = None
     entry_type: Optional[str] = None
     side_effects: list[Any] = field(default_factory=list)
@@ -403,6 +413,12 @@ def _validate_v2(
     if hierarchy == 'BO' and model == 'v2':
         from modules.knowledge.ontology.model import business_objects
         business_objects.validate(metadata)
+    if hierarchy == 'RR' and model != 'v1':
+        for key in ('authority', 'operation_scope', 'data_scope'):
+            _require_string(metadata, key)
+    if hierarchy == 'BR' and model != 'v1' and metadata.get('policy') == 'amount_review':
+        from modules.knowledge.ontology.model.roles_rules import review_periods
+        review_periods(_require_string(metadata, 'rule_statements'))
     raw_steps = metadata.get('steps')
     if raw_steps is None:
         steps: list[dict[str, Any]] = []
@@ -493,6 +509,16 @@ def _validate_v2(
         de=metadata.get('de'),
         vo=metadata.get('vo'),
         permissions=list(metadata.get('permissions') or []),
+        authority=metadata.get('authority'),
+        operation_scope=metadata.get('operation_scope'),
+        data_scope=metadata.get('data_scope'),
+        restrictions=metadata.get('restrictions'),
+        responsible_role=metadata.get('responsible_role'),
+        execution_actor=metadata.get('execution_actor'),
+        independent_rule=metadata.get('independent_rule'),
+        principal_dc=metadata.get('principal_dc'),
+        policy=metadata.get('policy'),
+        rule_statements=metadata.get('rule_statements'),
         authorization_scope=metadata.get('authorization_scope'),
         entry_type=metadata.get('entry_type'),
         side_effects=list(metadata.get('side_effects') or []),
@@ -742,6 +768,11 @@ def render_ontology_profile(profile: OntologyProfile) -> str:
             'reused_external_ref'))
         if profile.local_extension_fields:
             values += (('local_extension_fields', profile.local_extension_fields),)
+    if profile.hierarchy in ('RR', 'BR', 'ACT'):
+        values += tuple((key, getattr(profile, key)) for key in (
+            'authority', 'operation_scope', 'data_scope', 'restrictions',
+            'responsible_role', 'execution_actor', 'independent_rule', 'principal_dc',
+            'policy', 'rule_statements'))
     if profile.hierarchy == 'BS':
         values += tuple((key, getattr(profile, key)) for key in (
             'service_scope', 'effective_standard', 'ec_assignments', 'library_binding',

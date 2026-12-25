@@ -111,6 +111,7 @@ class FourLayerFixture:
             "VC-ORDER": {"responsibility_org": "交易中心"},
             "VS-ORDER": {"end_to_end_owner": "国内组"},
             "SCN-VIEW-ETA": {"main_bp": "BP-ORDER", "steps": "[{\"id\": \"S1\", \"name\": \"查看时效\", \"dc\": \"DC-ETA\", \"actor\": \"buyer\", \"mode\": \"auto\"}]"},
+            "RR-BUYER": {"authority": "查单", "operation_scope": "查看时效", "data_scope": "本人订单"},
             "ACT-STEP": {"responsible_role": "RR-BUYER", "principal_dc": "DC-ETA"},
         })
     def relpath(self, typ, eid, pers, layer, parent): return document.entity_relpath(pers,eid.rsplit("/",1)[-1],path_parent=parent,bundle=layer)
