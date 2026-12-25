@@ -139,3 +139,10 @@ class Impact(unittest.TestCase):
         self.assertEqual("unverified", result["consumers"][controls.API]["status"])
         self.assertIn(controls.API, result["unknown_boundaries"])
         self.assertEqual(3000, result["policy"]["threshold"])
+        with self.subTest("规则影响"):
+            self.assertEqual("modify", result["consumers"]["SR-CHECK"]["status"])
+        with self.subTest("差异与治理责任"):
+            self.assertIn("SR-CHECK", result["differences"])
+            diff = result["differences"]["SR-CHECK"]
+            self.assertEqual((False, True, "风控组", "修订判断", "发布记录R1"),
+                             tuple(diff[k] for k in ("actual", "required", "owner", "decision", "evidence")))

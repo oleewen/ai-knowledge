@@ -49,8 +49,6 @@ def _trace_rules(business, rows, key, day, amount, scope, unknown=None):
             if unknown is None or spec["entry"] in rows:
                 raise ValueError(f"{identity} 执行位置未核实")
             unknown[spec["entry"]] = f"{identity} 执行位置未核实"
-            rules[identity] = spec
-            continue
         hit = rules[identity] = spec
         if policy and policy["review_required"] is not None and spec["condition"] == "amount >= threshold":
             hit["deviation"] = (amount >= spec["threshold"]) != policy["review_required"]
