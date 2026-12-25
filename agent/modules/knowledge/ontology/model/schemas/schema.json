@@ -3955,6 +3955,9 @@
         "ACT": {
           "required": [],
           "optional": [
+            "independent_rule",
+            "execution_actor",
+            "restrictions",
             "actual_behavior",
             "applies_to_bu",
             "candidate_owner",
@@ -4252,6 +4255,7 @@
         "BR": {
           "required": [],
           "optional": [
+            "policy",
             "applicable_scope",
             "authorization_scope",
             "conditions",
@@ -4611,14 +4615,12 @@
           "forbidden": []
         },
         "RR": {
-          "required": [],
+          "required": ["authority", "operation_scope", "data_scope"],
           "optional": [
             "actual_behavior",
             "applies_to_bu",
-            "authority",
             "candidate_owner",
             "conditions",
-            "data_scope",
             "dependency_scope",
             "design_decision_ref",
             "effective_standard",
@@ -4632,7 +4634,6 @@
             "library_id",
             "maps_to→BU",
             "maps_to→EC",
-            "operation_scope",
             "parent→BD",
             "parent→BSD-L1",
             "parent→BU",
