@@ -282,6 +282,12 @@ def structure(report, path, root, layer, text, selected=True, domain_classes=Non
         return None
     profile_values = strict_meta.get('ontology') if isinstance(strict_meta.get('ontology'),dict) else strict_meta
     meta = _profile_meta(profile, layer) if profile is not None and not profile.legacy else strict_meta
+    if profile and profile.model_version == "v2" and profile.hierarchy in ("SCN", "BP", "ACT", "BO"):
+        meta.update(profile.process_fields)
+        meta["model_version"] = profile.model_version
+        for field in ("principal_dc", "responsible_role", "independent_rule", "transitions"):
+            if field in profile_values:
+                meta[field] = profile_values[field]
     def fail(msg):
         errors.append(msg)
     eid=(profile.local_id if profile is not None else profile_values.get('id') or profile_values.get('id') or path.stem)

@@ -78,8 +78,8 @@ def _names(row, field):
 
 def _points(meta):
     raw = meta.get("extension_points", [])
-    if not isinstance(raw, list) or meta["hierarchy"] != "DC":
-        raise ValueError("EP extension_points 需要 DC 内嵌列表")
+    if not isinstance(raw, list) or meta["hierarchy"] not in ("DC", "BP", "ACT"):
+        raise ValueError("EP extension_points 需要 DC、BP 或 ACT 内嵌列表")
     points = {}
     for item in raw:
         point = json.loads(item) if isinstance(item, str) else None
@@ -127,6 +127,9 @@ def _bindings(meta, records):
             raise ValueError(f"EP changes 突破 {host}#{key} 不变约束")
         if point["selection_mode"] == "ordered" and type(row.get("order")) is not int:
             raise ValueError("EP order 必须为整数")
+        if records[host][1]["hierarchy"] in ("BP", "ACT"):
+            from modules.knowledge.ontology.model.process_activity import enforce_rules
+            enforce_rules(records, host, meta, point)
         yield row
 
 

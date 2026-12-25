@@ -49,6 +49,7 @@ class OntologyProfile:
     migration: Optional[str] = None
     credential_ref: Optional[str] = None
     evidence_status: Optional[str] = None
+    process_fields: dict[str, Any] = field(default_factory=dict)
     steps: list[dict[str, Any]] = field(default_factory=list)
     bsp_refs: list[str] = field(default_factory=list)
     main_bp: Optional[str] = None
@@ -477,6 +478,10 @@ def _validate_v2(
         migration=metadata.get('migration'),
         credential_ref=metadata.get('credential_ref'),
         evidence_status=metadata.get('evidence_status'),
+        process_fields={key: metadata[key] for key in (
+            'alternatives', 'composition', 'context', 'expected_outcome', 'success_criteria',
+            'operating_modes', 'input', 'output', 'object_actions', 'digital_limit')
+            if key in metadata and hierarchy in ('SCN', 'BP', 'ACT')},
         steps=steps,
         bsp_refs=list(metadata.get('bsp_refs') or []),
         main_bp=metadata.get('main_bp'),
@@ -760,6 +765,12 @@ def render_ontology_profile(profile: OntologyProfile) -> str:
         ('credential_ref', profile.credential_ref),
         ('evidence_status', profile.evidence_status),
     )
+    if profile.hierarchy in ('SCN', 'BP', 'ACT'):
+        values += tuple(profile.process_fields.items())
+        values += (('trigger', profile.trigger), ('target', profile.target),
+                   ('outcome', profile.outcome), ('main_bp', profile.main_bp))
+        if profile.steps:
+            values += (('steps', json.dumps(profile.steps, ensure_ascii=False)),)
     if profile.hierarchy == 'BO':
         values += tuple((key, getattr(profile, key)) for key in (
             'main_definition_bs', 'shared_bo', 'identity_fields', 'attributes',
