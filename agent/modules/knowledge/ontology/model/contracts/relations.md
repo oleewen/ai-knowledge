@@ -21,19 +21,19 @@
 
 本表只定允许目标；是否必填由实体所属视角 meta 定义。反向边按上节生成，不维护第二份完整边表。跨层回写边不在上层宿主落盘，故不进入上层 `ALLOWED` 回写集合（见校验实现）。
 
-技术能力追迹补充：业务层不再定义独立 TS；`TC` 仅在企业层定义，可多级分解但深度与库层无关，并可经 `parent`/`implements_to` 关联 `TC`。技术平台纳入技术服务型 `PD`，其服务目录内嵌于 PD；系统/应用引用 `TC` 或技术服务型 `PD`。`MW` 经 `implements_to` 指向 `TC`，`CMP` 经 `implements_to` 指向 `MW`；MW 表示外部中间件绑定，CMP 表示内部组件。
+技术能力追迹补充：业务层不再定义独立 TS；`TC` 仅在企业层定义，可多级分解但深度与库层无关，并可经 `parent`/`implements_to` 关联 `TC`。技术平台纳入技术服务型 `PL`，其服务目录内嵌于 PL；系统/应用引用 `TC` 或技术服务型 `PL`。`MW`、`CMP` 经 `implements_to` 单侧指向 `APP`，均可直接指向 `TC`，`CMP` 还可指向零到多个 `MW`；MW 表示外部中间件绑定，CMP 表示内部组件。
 
 | 出边 | 宿主 → 目标 |
 | --- | --- |
 | `parent` | DC→DC/EC；VS→VC；BSD-L1→BD；BSD-L2→BSD-L1；BO→BO；TC→TC；ACT→BP；BS→BD/BSD-L1；SCN→BP/BS；BI→BS；BP→BS；SR→FR |
 | `children` | `parent` 的对端（**仅同层**；跨层 L2↛L3、公司↛方案等不回写） |
-| `implements_to` | EC→VC；SC→DC；AC→SC；AB→AGG；AGG→BC；BC→BSD-L2；FT→SC；API→AC/SC/MS；SYS→BU；APP→SYS；MS→APP；DS→DD；ENT→DS；TBL→ENT；CMP→MW；PDS→ENT；DC→EC；AB→DMS；DMS→AGG；VO→BC；SR→FR/BR；AB→AC；API→MS；SCN→DC；BO→AGG |
+| `implements_to` | EC→VC；SC→DC；AC→SC；AB→AGG；AGG→BC；BC→BSD-L2；FT→SC；API→AC/SC/MS；SYS→BU；APP→SYS；MS→APP；DS→DD；ENT→DS；TBL→ENT；CMP→MW/APP/TC；MW→APP/TC；PDS→ENT；DC→EC；AB→DMS；DMS→AGG；VO→BC；SR→FR/BR；AB→AC；API→MS；SCN→DC；BO→AGG |
 | `implemented_by` | `implements_to` 的对端（**仅同层**；跨层由实现方单侧，上层不回写） |
 | `maps_to` | PD→BU/BS/BO/DC；BS→EC；BU→BD；BO→BO/AGG；DC→BD/BSD；BC→BSD-L2；SCN→BO/BP；DD→BO；ENT→BO；SYS→PD；PM→BC；API→UC；UC→AB；APP→BC；SC→DC；SR→FR；TC→TC |
 | `mapped_by` | `maps_to` 的对端（**仅同层**；`SYS→PD` 不回写 `PD.mapped_by`） |
 | `supports_to` | BD→VC；EC→VC；DC→EC；AC→SC；SCN→DC；BS→EC；APP→BC；API→FT；AB→AC/SC；TC→TC |
 | `supported_by` | `supports_to` 的对端（跨层不回写） |
-| `uses_to` | DC→SC/SC；SC→SC；AC→SC/AC；SYS→TC；APP→TC/MW/DS；API→ENT/AC；PD→SYS；SCN→BP/DC/RR/BO；BP→ACT/RR/DC/BO；MS→ENT；BO→DD；UC/FR→SC；RR→AC/API；UC→AC/SC；FT→SC；BS→EC/DC/RR；ACT→RR/DC/BO；SR→SC；BI→VS/BS |
+| `uses_to` | DC→SC/SC；SC→SC；AC→SC/AC；SYS→TC；APP→TC/DS；API→ENT/AC；PD→SYS；SCN→BP/DC/RR/BO；BP→ACT/RR/DC/BO；MS→ENT；BO→DD；UC/FR→SC；RR→AC/API；UC→AC/SC；FT→SC；BS→EC/DC/RR；ACT→RR/DC/BO；SR→SC；BI→VS/BS |
 | `used_by` | `uses_to` 的对端（同层双边；`PD→SYS` 见消费专节） |
 | `depends_to` / `depended_by` | PM↔PM |
 

@@ -454,9 +454,9 @@ class FourLayerAcceptanceA2Tests(unittest.TestCase):
 
 class FourLayerAcceptanceTechnologyTests(unittest.TestCase):
     def setUp(self):
-        self.temp = tempfile.TemporaryDirectory(prefix="four-layer-technology-")
-        self.addCleanup(self.temp.cleanup)
-        self.fixture = FourLayerFixture(self.temp.name)
+        from test_model_version_01 import ModelVersionTests
+        ModelVersionTests.setUp(self)
+        self.fixture = self.fx
 
     def _verdicts(self, layer):
         results = self.fixture.three_paths(layer)
@@ -471,7 +471,7 @@ class FourLayerAcceptanceTechnologyTests(unittest.TestCase):
             self.assertIn(name, meta)
         allowed = schema["relations"]["allowed_edges"]
         edges = {edge for values in allowed.values() for edge in values if "→" in edge}
-        for edge in ("CMP→MW", "APP→MW", "SYS→TC", "APP→TC"):
+        for edge in ("CMP→MW", "MW→APP", "CMP→APP", "SYS→TC", "APP→TC"):
             self.assertIn(edge, edges)
         self.assertNotIn("TS→TPL", edges)
         self.assertNotIn("MW→TS", edges)
@@ -499,12 +499,14 @@ class FourLayerAcceptanceTechnologyTests(unittest.TestCase):
         self.fixture.place(
             [row for row in SAMPLES if row[1] in ("MW-KAFKA", "CMP-CONSUMER")],
             rels={
-                "MW-KAFKA": "- implements_to: TC-MQ\n",
-                "CMP-CONSUMER": "- implements_to: MW-KAFKA\n",
+                "MW-KAFKA": "- implements_to: APP-FF\n- implements_to: TC-MQ\n- implemented_by: CMP-CONSUMER\n",
+                "CMP-CONSUMER": "- implements_to: APP-FF\n- implements_to: MW-KAFKA\n",
             },
             extras={"MW-KAFKA": complete, "CMP-CONSUMER": complete},
         )
         results, reports = self._verdicts("application")
+        for result in results.values():
+            self.assertIn(result.returncode, (0, 2), result.stdout[-800:])
         self.assertTrue(any(x["rule"] == "technology.runtime_evidence" and x["status"] == "PASS"
                             for x in reports["unified"]["checks"]), reports["unified"]["checks"])
         self.assertTrue(any(x["rule"] == "technology.credential_safety" and x["status"] == "PASS"
@@ -531,21 +533,11 @@ class FourLayerAcceptanceTechnologyTests(unittest.TestCase):
     def test_direct_tc_selection_is_accepted_and_traceable(self):
         # Direct selection: an APP in system references an enterprise TC instance
         # available in the same read scope.
-        samples = (
-            ("TC", "TC-MQ", "technical", "enterprise", None),
-            ("SYS", "SYS-FF", "application", "system", None),
-            ("APP", "APP-FF", "application", "system", "SYS-FF"),
-        )
-        self.fixture.place(samples, rels={"APP-FF": "- implements_to: SYS-FF\n- uses_to: TC-MQ\n"})
-        docs = self.fixture.roots["system"] / "docs"
-        tc = self.fixture.paths["TC-MQ"]
-        target = docs / "knowledge/technical/TC/TC-MQ.md"
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(tc.read_text(encoding="utf-8"), encoding="utf-8")
-        self.fixture.paths["TC-MQ"] = target
+        app = self.fixture.paths["APP-FF"]
+        app.write_text(app.read_text().replace("## 跨视角", "## 跨视角\n\n- uses_to: TC-MQ"))
         results, reports = self._verdicts("system")
         for name in ("unified", "ontology", "engine"):
-            self.assertIn(name, results)
+            self.assertIn(results[name].returncode, (0, 2), results[name].stdout[-800:])
         self.assertTrue(any("TC-MQ" in str(x.get("evidence", "")) and x.get("status") == "PASS"
                             for x in reports["unified"].get("checks", []) if x.get("rule") == "relations.allowed"),
                         reports["unified"].get("checks"))

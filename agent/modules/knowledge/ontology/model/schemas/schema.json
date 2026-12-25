@@ -2321,13 +2321,15 @@
         "AS→MS",
         "API→SC",
         "APP→DS",
-        "APP→MW",
         "APP→SYS",
         "APP→TC",
         "BC→BSD-L2",
         "BE→BO",
         "BO→AGG",
         "CMP→MW",
+        "CMP→APP",
+        "MW→APP",
+        "CMP→TC",
         "DC→EC",
         "DMS→AGG",
         "DS→DD",
@@ -2457,7 +2459,6 @@
         "API→AC",
         "API→ENT",
         "APP→DS",
-        "APP→MW",
         "APP→TC",
         "BI→BS",
         "BI→VS",
@@ -2559,6 +2560,9 @@
       }
     ],
     "cross_layer_oneside": [
+      {"source": "APP", "verb": "uses_to", "target": "TC"},
+      {"source": "SYS", "verb": "uses_to", "target": "TC"},
+      {"source": "MW", "verb": "implements_to", "target": "TC"},
       {"source": "TBL", "verb": "implements_to", "target": "ENT"},
       {"source": "PDS", "verb": "implements_to", "target": "ENT"},
       {"source": "DD", "verb": "maps_to", "target": "BO"},
@@ -2605,11 +2609,9 @@
         "verb": "supports_to",
         "target": "FT"
       },
-      {
-        "source": "APP",
-        "verb": "uses_to",
-        "target": "MW"
-      }
+      {"source": "MW", "verb": "implements_to", "target": "APP"},
+      {"source": "CMP", "verb": "implements_to", "target": "APP"},
+      {"source": "CMP", "verb": "implements_to", "target": "TC"}
     ]
   },
   "constraints": {
@@ -2622,6 +2624,7 @@
         "runtime_version",
         "configuration_source",
         "deployment",
+        "quality_requirements",
         "monitoring",
         "alerting",
         "diagnosis",
@@ -2655,7 +2658,7 @@
         "TC"
       ],
       "external_tpl": [
-        "PD"
+        "PL"
       ],
       "external_mw": [
         "MW"
@@ -2854,11 +2857,7 @@
       "platform_governance_fields": [
         "platform_owner",
         "platform_scope",
-        "platform_admission",
-        "platform_recommendation",
         "platform_restrictions",
-        "platform_retirement",
-        "platform_exceptions",
         "platform_lifecycle"
       ],
       "service_catalog_fields": [
@@ -3136,6 +3135,7 @@
       "consumer_not_provider": true,
       "supply_modes": [
         "self_built",
+        "mixed",
         "procured",
         "joint",
         "managed"
@@ -3147,7 +3147,7 @@
         "service_record"
       ],
       "pd_owned_by": "PL",
-      "platform_services_inline": "PD",
+      "platform_services_inline": "PL",
       "external_pl_no_internal_sys": true,
       "procurement_evidence": "purchase_contract",
       "usage_evidence": [
@@ -3414,16 +3414,8 @@
         "verb": "implements_to",
         "target": "BE"
       },
-      {
-        "source": "MW",
-        "verb": "implements_to",
-        "target": "TC"
-      },
-      {
-        "source": "CMP",
-        "verb": "implements_to",
-        "target": "MW"
-      },
+      {"source": "MW", "verb": "implements_to", "target": "APP"},
+      {"source": "CMP", "verb": "implements_to", "target": "APP"},
       {
         "source": "PM",
         "verb": "parent",
@@ -4047,7 +4039,6 @@
             "implemented_by→MS",
             "implements_to→SYS",
             "supports_to→BC",
-            "uses_to→MW",
             "uses_to→TC",
             "uses_to→DS",
             "requires_ms",
@@ -4334,9 +4325,12 @@
         "CMP": {
           "required": [],
           "optional": [
+            "implements_to→APP",
+            "platform_service_refs",
             "product_refs",
             "capability_refs",
             "implements_to→MW",
+            "implements_to→TC",
             "maven_coordinates"
           ],
           "forbidden": []
@@ -4524,24 +4518,18 @@
         "MW": {
           "required": [],
           "optional": [
+            "implements_to→APP",
+            "platform_service_refs",
             "product_refs",
             "capability_refs",
             "implements_to→TC",
-            "implemented_by→CMP",
-            "used_by→APP"
+            "implemented_by→CMP"
           ],
           "forbidden": []
         },
         "PD": {
           "required": [],
           "optional": [
-            "main_definition_bs",
-            "capability_refs",
-            "consumer_refs",
-            "provider",
-            "evidence_refs",
-            "compatibility",
-            "exit_conditions",
             "actual_behavior",
             "actual_product",
             "actual_products",
@@ -4559,25 +4547,12 @@
             "maps_to→DC",
             "mode_map",
             "parent→PL",
-            "platform_admission",
-            "platform_exceptions",
-            "platform_lifecycle",
-            "platform_owner",
-            "platform_recommendation",
-            "platform_restrictions",
-            "platform_retirement",
-            "platform_scope",
             "platform_selection_reason",
             "product_role",
             "selected_pl",
-            "service_access",
-            "service_catalog",
-            "service_constraints",
-            "service_level",
             "service_users",
             "source_baseline",
             "source_version",
-            "supply_mode",
             "supports_to→DC",
             "technical_capabilities",
             "uses_to→BO",
@@ -4772,10 +4747,10 @@
             "parent→TC",
             "implements_to→TC",
             "uses_to→TC",
-            "service_catalog",
-            "service_level",
-            "service_constraints",
-            "service_access",
+            "platform_admission",
+            "platform_recommendation",
+            "platform_retirement",
+            "platform_exceptions",
             "source_version",
             "source_baseline",
             "evidence_scope_status",
@@ -4871,7 +4846,25 @@
         },
         "PL": {
           "required": [],
-          "optional": ["parent→BS", "supports_to→DC"],
+          "optional": [
+            "parent→BS",
+            "supports_to→DC",
+            "capability_refs",
+            "compatibility",
+            "consumer_refs",
+            "evidence_refs",
+            "exit_conditions",
+            "platform_lifecycle",
+            "platform_owner",
+            "platform_restrictions",
+            "platform_scope",
+            "provider",
+            "service_access",
+            "service_catalog",
+            "service_constraints",
+            "service_level",
+            "supply_mode"
+          ],
           "forbidden": []
         },
         "AS": {

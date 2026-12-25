@@ -23,7 +23,7 @@ class TechnologyCatalog19Tests(unittest.TestCase):
         types = {item["hierarchy"]: item for item in self.schema["classes"]["types"]}
         self.assertEqual(types["TC"]["layer"], "enterprise")
         self.assertNotIn("levels", types["TC"])
-        self.assertEqual(types["PD"]["layer"], "business")
+        self.assertEqual(types["PL"]["layer"], "business")
         self.assertNotIn("TS", types)
         self.assertTrue(self.schema["constraints"]["technology_catalog"]["tc_may_have_no_platform"])
         findings = edge_rules.technology_findings(
@@ -46,16 +46,16 @@ class TechnologyCatalog19Tests(unittest.TestCase):
         self.assertTrue(any(x[0] == "PASS" and "实现与消费分列" in x[2] for x in findings), findings)
 
     def test_platform_governance_and_embedded_service_catalog(self):
-        meta = {"hierarchy": "PD", "type": "Product", "perspective": "technical",
+        meta = {"hierarchy": "PL", "type": "Product Line", "perspective": "technical",
                 "platform_owner": "platform-team", "platform_scope": "internal",
-                "platform_admission": "review", "platform_recommendation": "recommended",
-                "platform_restrictions": "no secrets", "platform_retirement": "planned",
-                "platform_exceptions": ["legacy"], "platform_lifecycle": "active",
+
+                "platform_restrictions": "no secrets",
+                "platform_lifecycle": "active",
                 "service_catalog": ["MQ"], "service_level": "gold",
                 "service_constraints": "tenant isolated", "service_access": "ref:runbook"}
         findings = edge_rules.technology_findings(meta, "", self.schema)
         self.assertTrue(any(x[0] == "PASS" and "平台责任与治理目录" in x[2] for x in findings), findings)
-        tpl = self.schema["profiles"]["entity"]["hierarchy_fields"]["PD"]
+        tpl = self.schema["profiles"]["entity"]["hierarchy_fields"]["PL"]
         for field in ("platform_owner", "platform_scope", "service_catalog", "service_access"):
             self.assertIn(field, tpl["optional"])
 

@@ -1077,8 +1077,7 @@ def _build_asserted(bundle: GraphBundle, schema: Any, sections: Sequence[Section
             source_rank = ranks.get(source_layer)
             target_rank = ranks.get(target_layer)
             # Cross-layer facts are authored at the lower endpoint.  PD.uses_to
-            # SYS is the consumption exception; APP.uses_to MW is the explicit
-            # lower-end target exception in the machine schema.
+            # SYS is a consumption exception in the machine schema.
             upper_exception = (source_kind, verb, target_kind) in cross_one
             if source_rank is not None and target_rank is not None and source_rank <= target_rank and not upper_exception:
                 messages.append((ValidationStatus.FAIL, f"relations.cross_layer_direction: 上层不得声明 {source_kind}.{verb} -> {target_kind}"))

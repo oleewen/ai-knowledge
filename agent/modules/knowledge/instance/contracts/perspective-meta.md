@@ -82,7 +82,7 @@
 
 ### PD
 
-每个产品唯一归属一个 BS，可支撑多个 DC。技术服务型产品区分 TC 供给与消费。不写 `mapped_by` SYS。PM→PD 由系统侧单侧声明，见 [跨层回写禁则](../../ontology/model/contracts/relations.md#动词与双向要求)。
+每个产品唯一归属一条 PL，与 SYS 一一对应。技术供给由 PL 维护，见 [跨层回写禁则](../../ontology/model/contracts/relations.md#动词与双向要求)。
 
 `uses_to` 可声明消费 SYS，采用 [共享系统消费](../../ontology/model/contracts/relations.md#共享系统消费) 的单侧主定义及反向派生规则；BS 汇总产品消费，不重复维护另一份声明。
 
@@ -221,21 +221,21 @@ DD 由唯一系统库主定义。通过 ENT 核实共享存储中的属性权威
 
 下列“可选”仍受 [反向同步规则](../../ontology/model/contracts/relations.md#动词与双向要求)约束：对端已声明关系时，反向字段必须填写。目标类型按关系模型；无值的可选属性不影响实体有效性。
 
-### PD（技术服务平台）
+### PL（技术服务平台）
 
-技术服务型 PD 归属 BS，内嵌可引用的服务目录、服务等级、接入限制、兼容与退出要求；PD 与 TC 多对多，平台不改变治理父库。
+技术服务型 PL 归属 BS，内嵌可引用的服务目录、服务等级、接入限制、兼容与退出要求；PL 与 TC 多对多，企业在 TC 维护准入、推荐、淘汰和例外。
 
 ### MW
 
-必填：`implements_to`。可选：`implemented_by`、`used_by`、`uses_to`。绑定类型、配置键写详细说明，缺省不判失败。
+用 `implements_to` 单侧指向所属 APP，可直接绑定 TC 或引用 PL 服务条目。
 
 ### CMP
 
-必填：`implements_to`。可选属性 `maven_coordinates` 为 `groupId:artifactId:version`，写详细说明。
+用 `implements_to` 单侧指向所属 APP，可绑定 TC 和零到多个 MW。普通依赖无需建档。可选属性 `maven_coordinates` 为 `groupId:artifactId:version`，写详细说明。
 
 ### 技术运行绑定的证据字段
 
-技术视角的 `MW`、`CMP` 可在 `ontology` 元数据中声明 `evidence_status`（`VERIFIED` / `UNVERIFIED` / `PARTIAL`）。声明为 `VERIFIED` 时须同时具有版本、配置来源、部署位置、质量要求、监控、告警、诊断、回滚、恢复依据；缺失时按待核实处理，不把登记字段本身当成验收证据。`credential_ref` 只允许 `ref:` 开头的安全引用，正文和字段都不得保存内联凭据。外部中间件绑定使用 `MW`，内部组件使用 `CMP`；技术能力 `TC` 只在企业层定义，可直接引用并可多级分解；平台由技术服务型 PD 登记并内嵌服务目录。
+技术视角的 `MW`、`CMP` 可在 `ontology` 元数据中声明 `evidence_status`（`VERIFIED` / `UNVERIFIED` / `PARTIAL`）。声明为 `VERIFIED` 时须同时具有版本、配置来源、部署位置、质量要求、监控、告警、诊断、回滚、恢复依据；缺失时按待核实处理，不把登记字段本身当成验收证据。`credential_ref` 只允许 `ref:` 开头的安全引用，正文和字段都不得保存内联凭据。外部中间件绑定使用 `MW`，内部组件使用 `CMP`；技术能力 `TC` 只在企业层定义，可直接引用并可多级分解；平台由技术服务型 PL 登记并内嵌服务目录。
 
 ## 3. 跨视角出边
 

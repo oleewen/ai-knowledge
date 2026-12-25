@@ -167,7 +167,8 @@ def technology_findings(meta: Mapping[str, Any], body: str, schema: Mapping[str,
         inline = any(marker in lowered for marker in _SECRET_MARKERS)
         if isinstance(value, str) and value.strip():
             prefix = str(credential.get("required_reference_prefix") or "ref:")
-            unsafe = (not value.startswith(prefix)) or "=" in value or " " in value
+            unsafe = (not value.startswith(prefix) or len(value) == len(prefix)
+                      or "=" in value or any(c.isspace() for c in value))
             if unsafe or inline:
                 findings.append(("FAIL", "technology.credential_safety", "凭据仅允许安全引用，禁止内联秘密值"))
             else:
@@ -180,7 +181,7 @@ def technology_findings(meta: Mapping[str, Any], body: str, schema: Mapping[str,
         hierarchy = str(meta.get("hierarchy") or "")
         if hierarchy == "TC":
             if meta.get("tpl") or meta.get("mapped_by"):
-                findings.append(("PASS", "technology.catalog", "TC 与 TPL 多对多可核实"))
+                findings.append(("PASS", "technology.catalog", "TC 与 PL 多对多可核实"))
             elif catalog.get("tc_may_have_no_platform"):
                 findings.append(("PASS", "technology.catalog", "TC 可暂无平台供给"))
         if hierarchy == "TPL":
@@ -193,14 +194,14 @@ def technology_findings(meta: Mapping[str, Any], body: str, schema: Mapping[str,
                 findings.append(("PASS", "technology.catalog", "TPL 内嵌服务目录可核实"))
             if (meta.get("external_platform") is True or meta.get("platform_external") is True) and not meta.get("implementation_systems"):
                 findings.append(("PASS", "technology.catalog", "外采平台可无内部实现系统"))
-        if hierarchy == "PD" and (meta.get("platform_owner") or meta.get("service_catalog") or meta.get("platform_scope")):
+        if hierarchy == "PL" and (meta.get("platform_owner") or meta.get("service_catalog") or meta.get("platform_scope")):
             for field in catalog.get("platform_governance_fields", []) or []:
                 if meta.get(field) in (None, "", []):
-                    findings.append(("UNVERIFIED", "technology.catalog", f"PD 平台产品缺少治理字段: {field}"))
+                    findings.append(("UNVERIFIED", "technology.catalog", f"PL 平台产品缺少治理字段: {field}"))
             if meta.get("platform_owner") and meta.get("platform_scope"):
-                findings.append(("PASS", "technology.catalog", "PD 平台责任与治理目录可核实"))
+                findings.append(("PASS", "technology.catalog", "PL 平台责任与治理目录可核实"))
             if meta.get("service_catalog"):
-                findings.append(("PASS", "technology.catalog", "PD 内嵌服务目录可核实"))
+                findings.append(("PASS", "technology.catalog", "PL 内嵌服务目录可核实"))
             if meta.get("external_platform") and not meta.get("implementation_systems"):
                 findings.append(("PASS", "technology.catalog", "外采平台可无内部实现系统"))
         if hierarchy in ("SYS", "APP"):

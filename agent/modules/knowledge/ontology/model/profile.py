@@ -142,6 +142,7 @@ class OntologyProfile:
     platform_exceptions: list[Any] = field(default_factory=list)
     platform_lifecycle: Optional[str] = None
     capability_refs: list[str] = field(default_factory=list)
+    platform_service_refs: list[str] = field(default_factory=list)
     product_refs: list[str] = field(default_factory=list)
     supply_mode: Optional[str] = None
     provider: Optional[str] = None
@@ -464,7 +465,7 @@ def _validate_v2(
     if hierarchy == 'BS' and model != 'v1' and 'responsibility_org' in metadata:
         if not isinstance(metadata['responsibility_org'], str):
             raise ValueError(f'{id} BS 主责组织必须唯一')
-    if model == 'v2' and hierarchy in ('PD', 'MW', 'CMP'):
+    if model == 'v2' and hierarchy in ('TC', 'PD', 'PL', 'MW', 'CMP'):
         from modules.knowledge.ontology.model import platform_supply
         platform_supply.validate(metadata, _schema()['constraints']['platform_supply'])
     if hierarchy == 'VS' and model != 'v1':
@@ -695,6 +696,7 @@ def _validate_v2(
         platform_exceptions=list(metadata.get('platform_exceptions') or []),
         platform_lifecycle=metadata.get('platform_lifecycle'),
         capability_refs=metadata.get('capability_refs', []),
+        platform_service_refs=metadata.get('platform_service_refs', []),
         product_refs=metadata.get('product_refs', []),
         supply_mode=metadata.get('supply_mode'),
         provider=metadata.get('provider'),
@@ -784,7 +786,7 @@ def _validate_legacy(metadata: Mapping[str, Any]) -> OntologyProfile:
         # v2 identity (v2 rejects these names through expected_type).
         pass
     elif type_name == 'Tech Stack' or hierarchy == 'TS':
-        raise ValueError('独立 TS 已取消；请迁入技术服务型 PD 的内嵌服务目录')
+        raise ValueError('独立 TS 已取消；请迁入技术服务型 PL 的内嵌服务目录')
     elif type_name != expected_type:
         raise ValueError('type 与 hierarchy 不一致')
     legacy_id = _require_string(metadata, 'id')
@@ -919,14 +921,18 @@ def render_ontology_profile(profile: OntologyProfile) -> str:
     if profile.hierarchy == 'UC':
         values += tuple((key, getattr(profile, key)) for key in (
             'trigger', 'role', 'usage_scope', 'condition', 'sc_ref', 'client_only'))
-    if profile.hierarchy == 'PD':
+    if profile.hierarchy == 'TC':
+        from modules.knowledge.ontology.model.platform_supply import POLICY_FIELDS
+        values += tuple((key, getattr(profile, key)) for key in POLICY_FIELDS if getattr(profile, key))
+    if profile.hierarchy == 'PL':
         from modules.knowledge.ontology.model.platform_supply import SERVICE_FIELDS
         values += tuple((key, getattr(profile, key)) for key in (
-            'main_definition_bs', 'supply_mode', 'provider', 'evidence_refs', 'capability_refs',
+            'supply_mode', 'provider', 'evidence_refs', 'capability_refs',
             'consumer_refs', *SERVICE_FIELDS)
             if getattr(profile, key) != [])
     if profile.hierarchy in ('MW', 'CMP'):
-        values += tuple((key, getattr(profile, key)) for key in ('product_refs', 'capability_refs')
+        values += tuple((key, getattr(profile, key)) for key in (
+            'platform_service_refs', 'product_refs', 'capability_refs')
                         if getattr(profile, key))
     if profile.hierarchy in ('AGG', 'DE', 'VO', 'ENT'):
         values += (('business_object_ref', profile.business_object_ref),)

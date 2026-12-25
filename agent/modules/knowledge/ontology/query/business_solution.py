@@ -767,7 +767,7 @@ def product_supply_view(
     delivered = [dict(x) for x in platforms if x.get("verified") or x.get("status") == "verified" or x.get("in_scope") or x.get("usage_confirmed")]
     gaps: list[str] = []
     supply_mode = str(product.get("supply_mode") or "")
-    external = supply_mode in ("external", "purchased", "procured", "outsourced", "managed", "外采", "采购")
+    external = supply_mode in ("external", "purchased", "procured", "mixed", "outsourced", "managed", "外采", "采购")
     if external and not procurement_confirmed:
         gaps.append("缺少采购合同证据")
     if external and not product.get("provider"):
