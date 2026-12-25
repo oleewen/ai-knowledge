@@ -61,3 +61,17 @@ agent/modules/knowledge/federation/
 联邦模块维护者负责 [write](federation-write.py)、[link](docs-link.sh) 与 [rewrite_http](rewrite_http.py)。按 [manifest](manifest.yaml) 物化，在源码与安装树分别用 Python 3、Bash 5 和 Python 3 调用。建联需要同树的 Foundation docs-core 和 lib。成功返回 0，失败返回非零。
 
 旧 federation-write.py 与 federation-link 目录继续为既有脚本和测试单向转发，暂留至 2.0 评审。回退时恢复同版本包和转发器。覆盖已有文件时，recovery.rollback 的 expected 须传入审批时的目标指纹，缺失或不符即拒绝。用 federation-write 和 kb-link 套件验证。
+
+## 切换前预览身份迁移
+
+在源码仓库根执行以下命令，将示例路径换成实际的四个独立仓库根，每个根通过自己的 `.docsconfig` 定位知识目录和层级。只查列出的库，未提供的库不在结论范围内。
+
+```bash
+PYTHONPATH=agent python3 -B -m modules.knowledge.federation.identity_migration /workspace/enterprise /workspace/business /workspace/system /workspace/application
+```
+
+[预览命令](identity_migration.py) 读取 Markdown 的 `ontology.model_version`、`id` 和 `type`。v2 按正式契约校验。旧身份用 v1，换义类型缺版本时阻塞。旧 BS 的 Business Scenario 建议迁入 SCN，Business Segment 保留 BS 并核实责任，Business Service 暂不指定目标。系统 BR 需核实执行条件，正文明确写有「定义：业务政策」时建议拆出业务 BR。阶段编号保持原样。
+
+例如旧 BSP-C 的正文写「定义：独立流程」时建议 BP-C。若写「定义：局部控制」，在「关系」下声明 `- parent: BP-ORDER` 且宿主唯一可查，则建议定位到 `BP-ORDER#BSP-C`。TPL、TS 同理引用 PD，仍需核实责任。ROLE、UR 按职责迁入 RR。MDG 建议迁入系统 DD，跨层 DD、BSD 保持身份并确认系统、企业各自的唯一主定义。
+
+JSON 的 `mappings` 给出来源路径、版本、原身份、建议目标、层级、依据和引用方。反查只统计「关系」「跨视角」下的实体关系声明，`affected_references` 提供引用文件与关系，`unchanged` 列出稳定身份。命令不写文件。退出码 1 表示 `blockers` 中有待核实项或冲突，相关建议不得切换。退出码 2 表示参数或库解析失败。退出码 0 只说明本次范围没有发现阻塞。
