@@ -863,6 +863,9 @@ def render_ontology_profile(profile: OntologyProfile) -> str:
                    ('outcome', profile.outcome), ('main_bp', profile.main_bp))
         if profile.steps:
             values += (('steps', json.dumps(profile.steps, ensure_ascii=False)),)
+    if profile.hierarchy == 'UC':
+        values += tuple((key, getattr(profile, key)) for key in (
+            'trigger', 'role', 'usage_scope', 'condition', 'sc_ref', 'client_only'))
     if profile.hierarchy == 'PD':
         from modules.knowledge.ontology.model.platform_supply import SERVICE_FIELDS
         values += tuple((key, getattr(profile, key)) for key in (

@@ -45,7 +45,7 @@ class ProductCoverage05Tests(unittest.TestCase):
     def test_schema_and_constraints_declare_product_coverage(self):
         s=json.loads(SCHEMA.read_text())
         self.assertTrue(s["constraints"]["product_coverage"]["step_product_subset"])
-        self.assertTrue(s["constraints"]["product_coverage"]["pd_sys_one_to_one"])
+        self.assertFalse(s["constraints"]["product_coverage"]["pd_sys_one_to_one"])
         for key in ("candidate_pd","selected_pd","actual_products"):
             self.assertIn(key,s["properties"]["meta"])
     def test_cross_bu_actual_product_must_stay_within_candidates(self):
@@ -54,13 +54,13 @@ class ProductCoverage05Tests(unittest.TestCase):
             r,data=run(base)
             self.assertNotEqual(r.returncode,0)
             self.assertTrue(any(c["status"]=="FAIL" and c["rule"]=="relations.product" for c in data["checks"]),data["checks"])
-    def test_pd_without_system_is_allowed_and_two_systems_are_rejected(self):
+    def test_pd_without_system_is_allowed_and_two_systems_are_allowed(self):
         from modules.knowledge.ontology.model import edge_rules
         s=json.loads(SCHEMA.read_text())
         ok=edge_rules.product_coverage_findings({"meta":{"hierarchy":"PD","type":"Product","id":"PD-A"},"edges":[("parent","BS-A")]},s)
         self.assertFalse([x for x in ok if x[0]=="FAIL"],ok)
-        bad=edge_rules.product_coverage_findings({"meta":{"hierarchy":"PD","type":"Product","id":"PD-A"},"edges":[("parent","BS-A"),("uses_to","SYS-A"),("uses_to","SYS-B")]},s)
-        self.assertTrue(any(x[0]=="FAIL" and "SYS" in x[2] for x in bad))
+        multiple=edge_rules.product_coverage_findings({"meta":{"hierarchy":"PD","type":"Product","id":"PD-A"},"edges":[("parent","BS-A"),("uses_to","SYS-A"),("uses_to","SYS-B")]},s)
+        self.assertFalse(any(x[0]=="FAIL" for x in multiple))
     def test_manual_step_may_have_no_product(self):
         from modules.knowledge.ontology.model import edge_rules
         s=json.loads(SCHEMA.read_text())

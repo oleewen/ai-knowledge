@@ -1,0 +1,173 @@
+"""按实际产品和逻辑库追溯 v2 系统承接。"""
+import json
+
+from modules.knowledge.federation.identity_contract import query_identity
+from modules.knowledge.federation.process_activity import replay
+from modules.knowledge.federation.topology import for_bundle
+
+
+def _catalog(business, roots):
+    world = for_bundle(business, consumers=roots)
+    if world.consumer_roots - world.readable:
+        raise ValueError("消费库不可读，无法核实承接")
+    rows = {}
+    for row in world.records:
+        profile = row["profile"]
+        if not profile or profile.model_version != "v2":
+            continue
+        if not row["valid"] or profile.id in rows:
+            raise ValueError(f"{profile.id} 无效或重复主定义 {row['path']}")
+        rows[profile.id] = dict(row, parent_root=world.parents.get(row["root"]))
+    return rows
+
+
+def _refs(row, verb, kind):
+    return {key for edge, key, _ in row["edges"]
+            if edge == verb and key.split("/")[-1].startswith(kind + "-")}
+
+
+def _systems(rows, product):
+    if rows[product]["profile"].hierarchy != "PD":
+        raise ValueError(product)
+    result, by_library = {}, {}
+    for key, row in rows.items():
+        if row["profile"].hierarchy != "SYS":
+            continue
+        owners = set().union(*(_refs(row, v, "PD") for v in ("maps_to", "mapped_by", "implements_to")))
+        if len(owners) != 1 or not owners <= rows.keys():
+            raise ValueError(f"{key} 需要唯一主产品 PD")
+        by_library.setdefault(row["root"], []).append(key)
+        if product in owners:
+            result[key] = []
+    for pm, module in rows.items():
+        if module["profile"].hierarchy != "PM":
+            continue
+        parents = _refs(module, "parent", "PD")
+        if len(parents) != 1 or not parents <= rows.keys():
+            raise ValueError(f"{pm} 必须直接归属唯一 PD")
+        if product in parents:
+            owners = by_library.get(module["root"], [])
+            if len(owners) != 1 or owners[0] not in result:
+                raise ValueError(f"{pm} 无法确定唯一维护 SYS")
+            result[owners[0]].append(pm)
+    return {key: sorted(modules) for key, modules in result.items()}
+
+
+def product_systems(business, roots, product):
+    return _systems(_catalog(business, roots), product)
+
+
+def trace_delivery(business, roots, product, scenario, mode, *, identity=None,
+                   values=None, step=None, role=None, sources=None):
+    """仅确认有直接活动依据、身份和实际步骤都匹配的用例。"""
+    rows = _catalog(business, roots)
+    systems = _systems(rows, product)
+    steps = replay(business, scenario, mode)["steps"]
+    candidates, matches, gaps = {}, {}, []
+    for key, row in rows.items():
+        uc = row["profile"]
+        if uc.hierarchy != "UC":
+            continue
+        owners = [s for s in systems if rows[s]["root"] == row["root"]]
+        if len(owners) != 1:
+            continue
+        position = uc.usage_scope
+        node = steps.get(position, {})
+        if (product not in node.get("selected_pd", []) or
+                node["act"] not in _refs(row, "implements_to", "ACT") or
+                uc.role != node["responsible_role"] or
+                (step and step != position) or (role and role != uc.role) or
+                (identity and identity != uc.identity_contract)):
+            continue
+        expected = json.loads(uc.condition or "{}")
+        if any(k in (values or {}) and values[k] != v for k, v in expected.items()):
+            continue
+        candidates[key] = dict(system=owners[0], step=position, act=node["act"],
+                               role=uc.role, dc=node["principal_dc"], trigger=uc.trigger)
+        if not identity or not step or not role:
+            gaps.append(f"{key} 需 BI、步骤和角色")
+            continue
+        supplied = values or {}
+        checked = query_identity(row["root"], identity, values=supplied,
+                                 sources=sources if sources is not None else
+                                 {k: "explicit" for k in supplied})
+        if checked["status"] != "PASS" or not expected.keys() <= supplied.keys():
+            gaps.append(f"{key} BI 取值待核实")
+            continue
+        if uc.client_only:
+            if uc.sc_ref:
+                gaps.append(f"{key} 纯端侧声明与 SC 冲突")
+            else:
+                matches[key] = dict(candidates[key], service=None, entries={})
+            continue
+        if uc.sc_ref not in rows:
+            gaps.append(f"{key} 缺少 SC 主定义")
+            continue
+        evidence = _service(rows, uc.sc_ref)
+        if evidence["system"] != owners[0] or node["principal_dc"] not in evidence["contributions"]:
+            gaps.append(f"{uc.sc_ref} 未核实本系统对 {node['principal_dc']} 的贡献")
+            continue
+        if not evidence["entries"]:
+            gaps.append(f"{uc.sc_ref} 缺少 AC")
+        matches[key] = dict(candidates[key], **evidence)
+    if len(matches) > 1:
+        matches.clear()
+        gaps.append("多个适用 UC，需补充区分条件")
+    if not candidates:
+        gaps.append("未找到直接承接实际步骤的 UC")
+    capabilities = {node["principal_dc"] for pos, node in steps.items()
+                    if product in node.get("selected_pd", []) and (not step or step == pos)
+                    and (not role or role == node["responsible_role"])}
+    libraries = {rows[s]["root"] for s in systems}
+    bound = {r["profile"].sc_ref for r in rows.values() if r["profile"].hierarchy == "UC"
+             and _refs(r, "implements_to", "ACT")}
+    indirect = sorted(k for k, r in rows.items() if r["profile"].hierarchy == "SC"
+                      and k not in bound and r["root"] in libraries and _refs(r, "implements_to", "DC") & capabilities)
+    return dict(matches=matches, candidates=candidates, gaps=gaps, service_candidates=indirect)
+
+
+def _service(rows, service):
+    sc = rows[service]
+    if sc["profile"].hierarchy != "SC":
+        raise ValueError(service)
+    owners = [k for k, r in rows.items() if r["root"] == sc["root"]
+              and r["profile"].hierarchy == "SYS"]
+    if len(owners) != 1:
+        raise ValueError(f"{service} 需唯一 SYS")
+    contributions = _refs(sc, "implements_to", "DC") | _refs(sc, "implements_to", "TC")
+    entries, uses = {}, []
+    for key, row in rows.items():
+        p = row["profile"]
+        if p.hierarchy == "UC" and p.sc_ref == service and row["root"] == sc["root"]:
+            uses.append(key)
+        if p.hierarchy != "AC" or row["parent_root"] != sc["root"]:
+            continue
+        if service in (_refs(row, "implements_to", "SC") | _refs(row, "supports_to", "SC")):
+            entries[key] = sorted(api for api, item in rows.items()
+                                  if item["profile"].hierarchy == "API"
+                                  and item["root"] == row["root"]
+                                  and key in _refs(item, "implements_to", "AC"))
+    return dict(service=service, system=owners[0], uses=sorted(uses), entries=entries,
+                contributions=sorted(contributions & rows.keys()))
+
+
+def service_impact(business, roots, service):
+    return _service(_catalog(business, roots), service)
+
+
+def execution_impact(business, roots, entry):
+    """从应用执行入口反查具备直接活动声明的业务用例。"""
+    rows = _catalog(business, roots)
+    if rows[entry]["profile"].hierarchy not in ("AC", "API"):
+        raise ValueError(entry)
+    result = set()
+    for key, row in rows.items():
+        if row["profile"].hierarchy != "SC":
+            continue
+        evidence = _service(rows, key)
+        if any(entry == ac or entry in apis for ac, apis in evidence["entries"].items()):
+            for uc in evidence["uses"]:
+                for act in _refs(rows[uc], "implements_to", "ACT") & rows.keys():
+                    if rows[act]["profile"].principal_dc in evidence["contributions"]:
+                        result.add((key, uc, act))
+    return sorted(result)

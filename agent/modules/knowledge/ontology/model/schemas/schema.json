@@ -2326,6 +2326,8 @@
         "PDS→ENT",
         "SCN→DC",
         "SC→DC",
+        "SC→TC",
+        "UC→ACT",
         "SR→BR",
         "SYS→BU",
         "SYS→PD",
@@ -2542,6 +2544,14 @@
       }
     ],
     "cross_layer_oneside": [
+      {"source": "SYS", "verb": "implements_to", "target": "PD"},
+      {"source": "SYS", "verb": "maps_to", "target": "PD"},
+      {"source": "PM", "verb": "parent", "target": "PD"},
+      {"source": "UC", "verb": "implements_to", "target": "ACT"},
+      {"source": "SC", "verb": "implements_to", "target": "DC"},
+      {"source": "SC", "verb": "implements_to", "target": "TC"},
+      {"source": "AC", "verb": "implements_to", "target": "SC"},
+      {"source": "AC", "verb": "supports_to", "target": "SC"},
       {"source": "DC", "verb": "parent", "target": "EC"},
       {"source": "DC", "verb": "supports_to", "target": "EC"},
       {"source": "DC", "verb": "maps_to", "target": "BD"},
@@ -2710,7 +2720,7 @@
     },
     "product_coverage": {
       "pd_unique_bu": true,
-      "pd_sys_one_to_one": true,
+      "pd_sys_one_to_one": false,
       "step_product_subset": true,
       "step_products": [
         "candidate_pd",
@@ -3082,10 +3092,11 @@
       "sys_one_main_pd": true,
       "pm_direct_to_pd": true,
       "uc_many_to_many_act": true,
+      "sc_many_to_many_contributions": ["DC", "TC"],
       "technical_uc_optional": true,
       "client_uc_no_sc": true,
       "api_and_ac_trace_back_to_uc_and_act": true,
-      "pd_to_sys": "one_or_more",
+      "pd_to_sys": "zero_or_more",
       "sys_to_pd": "exactly_one",
       "pm_to_pd": "direct",
       "uc_to_act": "many_to_many",
@@ -3315,11 +3326,6 @@
         "target": "BS"
       },
       {
-        "source": "SYS",
-        "verb": "implements_to",
-        "target": "PD"
-      },
-      {
         "source": "MS",
         "verb": "implements_to",
         "target": "APP"
@@ -3372,6 +3378,11 @@
     ],
     "many_to_one": [
       {
+        "source": "SYS",
+        "verb": "implements_to",
+        "target": "PD"
+      },
+      {
         "source": "DC",
         "verb": "implements_to",
         "target": "SC"
@@ -3380,11 +3391,6 @@
         "source": "FT",
         "verb": "implements_to",
         "target": "SC"
-      },
-      {
-        "source": "SC",
-        "verb": "implements_to",
-        "target": "DC"
       },
       {
         "source": "AC",
@@ -4680,6 +4686,7 @@
           "required": [],
           "optional": [
             "implements_to→DC",
+            "implements_to→TC",
             "implemented_by→FT",
             "implemented_by→AC",
             "supported_by→FR",
@@ -4817,6 +4824,7 @@
           "required": [],
           "optional": [
             "parent→FR",
+            "implements_to→ACT",
             "maps_to→AB",
             "client_only",
             "entry_type",
