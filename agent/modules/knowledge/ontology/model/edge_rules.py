@@ -283,14 +283,14 @@ def business_capability_findings(entity: Mapping[str, Any], schema: Mapping[str,
         if segment.get("one_bs_per_library") and len(set(libraries)) > 1:
             findings.append(("FAIL", "relations.segment_onboarding", "一个业务库只能引用一个 BS"))
         if segment.get("allow_other_segments_not_ready"):
-            findings.append(("PASS", "relations.segment_onboarding", "其他板块未就绪不阻断本板块建库"))
+            findings.append(("PASS", "relations.segment_onboarding", "其他方案未就绪不阻断当前业务解决方案建库"))
     if "DC" in kinds and segment and meta.get("candidate_owner"):
         if segment.get("candidate_when_unknown"):
             findings.append(("UNVERIFIED", "relations.segment_onboarding", "DC 归属未明，保留候选待核实"))
         elif segment.get("planning_without_l1"):
             findings.append(("PASS", "relations.segment_onboarding", "未明归属 DC 保留候选"))
     if ({"BSD-L1", "BSD1"} & kinds) and segment and meta.get("candidate_owner"):
-        findings.append(("PASS", "relations.segment_onboarding", "一级子域可由直接归属 BD 的板块覆盖"))
+        findings.append(("PASS", "relations.segment_onboarding", "一级子域可由直接归属 BD 的方案覆盖"))
     if "BS" in kinds:
         owners = list(dict.fromkeys(targets_by_verb.get("maps_to", [])))
         if owners:
@@ -1103,9 +1103,9 @@ def shared_object_findings(entity: Mapping[str, Any], schema: Mapping[str, Any],
     if 'BO' in kinds:
         main=str(meta.get('main_definition_bs') or '').strip()
         if cfg.get('shared_bo_unique_main_definition') and meta.get('shared_bo') and not main:
-            findings.append(('UNVERIFIED','relations.shared_objects','共享 BO 缺少唯一主定义板块'))
+            findings.append(('UNVERIFIED','relations.shared_objects','共享 BO 缺少唯一主定义方案'))
         elif main:
-            findings.append(('PASS','relations.shared_objects','共享 BO 主定义板块可核实'))
+            findings.append(('PASS','relations.shared_objects','共享 BO 主定义方案可核实'))
         if meta.get('overrides_public_identity'):
             findings.append(('FAIL','relations.shared_objects','局部扩展不得覆盖公共身份/约束/生命周期'))
         elif meta.get('local_extension_owner') or meta.get('local_extension_fields'):

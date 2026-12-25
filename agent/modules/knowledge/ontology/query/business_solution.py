@@ -293,7 +293,7 @@ def solution_bootstrap_checks(
         "status": "PASS" if not missing else "FAIL",
         "missing": missing,
         "gaps": gaps,
-        "must_not_wait_for": ["其他业务板块", "无关事业部"],
+        "must_not_wait_for": ["其他业务解决方案", "无关事业部"],
         "allocations": participating,
         "participating_bus": bus,
         "shared_without_bu_allowed": shared_without_bu,

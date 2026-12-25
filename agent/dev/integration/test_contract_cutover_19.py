@@ -103,3 +103,10 @@ class CutoverTests(unittest.TestCase):
             with self.subTest(cli=cli):
                 self.assertEqual(1, code)
                 self.assertIn("权限矩阵缺少操作范围", str(report))
+
+    def test_onboarding_reports_solution_scope(self):
+        for cli, code, report in model.ModelVersionTests.reports(self, "enterprise"):
+            with self.subTest(cli=cli):
+                self.assertIn(code, (0, 2))
+                self.assertNotIn("板块", str(report))
+                self.assertIn("其他方案未就绪", str(report))
