@@ -26,6 +26,7 @@ exports:
   platform_supply: platform_supply.py
   data_ownership: data_ownership.py
   topology: topology.py
+  coverage_impact: coverage_impact.py
   perspectives_quality: perspectives_quality.py
   identity_migration: identity_migration.py
   relations: relations.py
@@ -65,6 +66,8 @@ distribution:
     - data_ownership.py
     - contracts/data-ownership.md
     - topology.py
+    - coverage_impact.py
+    - contracts/coverage-impact.md
     - perspectives_quality.py
     - contracts/perspectives-quality.md
     - identity_migration.py

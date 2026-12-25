@@ -14,6 +14,10 @@ def _require(rows, key, kind, root=None):
 
 def trace_rules(business, roots, key, *, day=None, amount=None, scope=None):
     rows = _catalog(business, roots)
+    return _trace_rules(business, rows, key, day, amount, scope)
+
+
+def _trace_rules(business, rows, key, day, amount, scope, unknown=None):
     reverse = key.startswith("BR-")
     _require(rows, key, "BR" if reverse else "SR")
     policy = query_review([business], key, day, amount, scope) if day else None
@@ -42,7 +46,11 @@ def trace_rules(business, roots, key, *, day=None, amount=None, scope=None):
         _require(rows, service, "SC", row["root"])
         entries = _service(rows, service)["entries"]
         if not any(spec["entry"] in [ac, *apis] for ac, apis in entries.items()):
-            raise ValueError(f"{identity} 执行位置未核实")
+            if unknown is None or spec["entry"] in rows:
+                raise ValueError(f"{identity} 执行位置未核实")
+            unknown[spec["entry"]] = f"{identity} 执行位置未核实"
+            rules[identity] = spec
+            continue
         hit = rules[identity] = spec
         if policy and policy["review_required"] is not None and spec["condition"] == "amount >= threshold":
             hit["deviation"] = (amount >= spec["threshold"]) != policy["review_required"]
