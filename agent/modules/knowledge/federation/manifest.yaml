@@ -4,7 +4,6 @@ name: knowledge/federation
 version: "2026.12.19.1"
 contract_version: "1.0"
 dependencies:
-  knowledge/ontology/query: ">=2026.12.19.1,<2027.01.01.1"
   knowledge/ontology/model: ">=2026.12.19.1,<2027.01.01.1"
   knowledge/ontology/query: ">=2026.12.19.1,<2027.01.01.1"
   knowledge/instance/identity: ">=2026.12.19.1,<2027.01.01.1"
