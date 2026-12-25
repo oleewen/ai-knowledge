@@ -369,7 +369,7 @@ def validate(start, bundle=None, layer=None, files=(), scopes=(), consumers=(), 
         canonical=[]
         for verb,target,section in row['edges']:
             resolved,status,_=world.target(row,target)
-            canonical.append((verb,resolved.get('local_id') or resolved['id'] if status=='PASS' else target,section))
+            canonical.append((verb,resolved['id'] if status=='PASS' else target,section))
         row['edges']=canonical
     def resolve_target(eid,index,source):
         return world.target(source,eid)

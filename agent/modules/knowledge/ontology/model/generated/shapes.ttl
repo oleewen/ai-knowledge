@@ -1,6 +1,6 @@
-# source-hash: 33b2c6d64d0e42b308f88c124b9842a4f208591422a4df380db380fc32d9015a
+# source-hash: 121c2e7519330567338b50a7bf748f6d2df792961f94f227646b22b5ed7890a1
 # generator-version: 1.0.0
-# build-id: build-f9c68b6baf00f452
+# build-id: build-092491b614b72a0f
 # perspective: all
 @prefix ak: <https://ai-knowledge.local/ontology#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
@@ -23,7 +23,6 @@ ak:ACShape a sh:NodeShape ;
         <https://ai-knowledge.local/ontology#ACShape#data_evidence>,
         <https://ai-knowledge.local/ontology#ACShape#evidence_scope_status>,
         <https://ai-knowledge.local/ontology#ACShape#implementation_deviation>,
-        <https://ai-knowledge.local/ontology#ACShape#implemented_by>,
         <https://ai-knowledge.local/ontology#ACShape#implements_to>,
         <https://ai-knowledge.local/ontology#ACShape#orchestrated_ab>,
         <https://ai-knowledge.local/ontology#ACShape#parent>,
@@ -31,8 +30,8 @@ ak:ACShape a sh:NodeShape ;
         <https://ai-knowledge.local/ontology#ACShape#primary_sc>,
         <https://ai-knowledge.local/ontology#ACShape#source_baseline>,
         <https://ai-knowledge.local/ontology#ACShape#source_version>,
+        <https://ai-knowledge.local/ontology#ACShape#supported_by>,
         <https://ai-knowledge.local/ontology#ACShape#supports_to>,
-        <https://ai-knowledge.local/ontology#ACShape#used_by>,
         <https://ai-knowledge.local/ontology#ACShape#uses_to> ;
     sh:targetClass ak:AC ;
     ak:perspective ak:ApplicationPerspective .
@@ -130,6 +129,7 @@ ak:APPShape a sh:NodeShape ;
         <https://ai-knowledge.local/ontology#APPShape#data_evidence>,
         <https://ai-knowledge.local/ontology#APPShape#evidence_scope_status>,
         <https://ai-knowledge.local/ontology#APPShape#implementation_deviation>,
+        <https://ai-knowledge.local/ontology#APPShape#implemented_by>,
         <https://ai-knowledge.local/ontology#APPShape#implements_to>,
         <https://ai-knowledge.local/ontology#APPShape#maps_to>,
         <https://ai-knowledge.local/ontology#APPShape#platform_selection_reason>,
@@ -144,7 +144,10 @@ ak:APPShape a sh:NodeShape ;
 
 ak:ASShape a sh:NodeShape ;
     rdfs:label "AS"@zh ;
-    sh:property <https://ai-knowledge.local/ontology#ASShape#implements_to> ;
+    sh:property <https://ai-knowledge.local/ontology#ASShape#implemented_by>,
+        <https://ai-knowledge.local/ontology#ASShape#implements_to>,
+        <https://ai-knowledge.local/ontology#ASShape#used_by>,
+        <https://ai-knowledge.local/ontology#ASShape#uses_to> ;
     sh:targetClass ak:AS ;
     ak:perspective ak:ApplicationPerspective .
 
@@ -526,9 +529,11 @@ ak:FTShape a sh:NodeShape ;
 
 ak:MSShape a sh:NodeShape ;
     rdfs:label "MS"@zh ;
-    sh:property <https://ai-knowledge.local/ontology#MSShape#data_evidence>,
+    sh:property <https://ai-knowledge.local/ontology#MSShape#behavior_type>,
+        <https://ai-knowledge.local/ontology#MSShape#data_evidence>,
         <https://ai-knowledge.local/ontology#MSShape#implemented_by>,
         <https://ai-knowledge.local/ontology#MSShape#implements_to>,
+        <https://ai-knowledge.local/ontology#MSShape#maps_to>,
         <https://ai-knowledge.local/ontology#MSShape#parent>,
         <https://ai-knowledge.local/ontology#MSShape#primary_bc>,
         <https://ai-knowledge.local/ontology#MSShape#primary_ms>,
@@ -551,9 +556,9 @@ ak:NoCrossLayerWritebackShape a sh:NodeShape ;
     sh:sparql <https://ai-knowledge.local/ontology#NoCrossLayerWritebackShape#constraint> ;
     sh:targetClass ak:Entity .
 
-ak:Ontology ak:buildId "build-f9c68b6baf00f452" ;
+ak:Ontology ak:buildId "build-092491b614b72a0f" ;
     ak:generatorVersion "1.0.0" ;
-    ak:sourceHash "33b2c6d64d0e42b308f88c124b9842a4f208591422a4df380db380fc32d9015a" .
+    ak:sourceHash "121c2e7519330567338b50a7bf748f6d2df792961f94f227646b22b5ed7890a1" .
 
 ak:PDSShape a sh:NodeShape ;
     rdfs:label "PDS"@zh ;
@@ -888,13 +893,9 @@ ak:VSShape a sh:NodeShape ;
 <https://ai-knowledge.local/ontology#ACShape#implementation_deviation> a sh:PropertyShape ;
     sh:path ak:implementation_deviation .
 
-<https://ai-knowledge.local/ontology#ACShape#implemented_by> a sh:PropertyShape ;
-    sh:class ak:API ;
-    sh:path ak:implemented_by .
-
 <https://ai-knowledge.local/ontology#ACShape#implements_to> a sh:PropertyShape ;
-    sh:class ak:SC ;
-    sh:maxCount 1 ;
+    sh:class ak:MS,
+        ak:SC ;
     sh:path ak:implements_to .
 
 <https://ai-knowledge.local/ontology#ACShape#not_implemented_by> a sh:NodeShape ;
@@ -924,13 +925,13 @@ ak:VSShape a sh:NodeShape ;
 <https://ai-knowledge.local/ontology#ACShape#source_version> a sh:PropertyShape ;
     sh:path ak:source_version .
 
+<https://ai-knowledge.local/ontology#ACShape#supported_by> a sh:PropertyShape ;
+    sh:class ak:AB ;
+    sh:path ak:supported_by .
+
 <https://ai-knowledge.local/ontology#ACShape#supports_to> a sh:PropertyShape ;
     sh:class ak:SC ;
     sh:path ak:supports_to .
-
-<https://ai-knowledge.local/ontology#ACShape#used_by> a sh:PropertyShape ;
-    sh:class ak:AB ;
-    sh:path ak:used_by .
 
 <https://ai-knowledge.local/ontology#ACShape#uses_to> a sh:PropertyShape ;
     sh:class ak:AC,
@@ -1139,10 +1140,9 @@ ak:VSShape a sh:NodeShape ;
     sh:path ak:implementation_deviation .
 
 <https://ai-knowledge.local/ontology#APIShape#implements_to> a sh:PropertyShape ;
-    sh:class ak:AC,
+    sh:class ak:AS,
         ak:MS,
         ak:SC ;
-    sh:maxCount 1 ;
     sh:path ak:implements_to .
 
 <https://ai-knowledge.local/ontology#APIShape#maps_to> a sh:PropertyShape ;
@@ -1192,6 +1192,10 @@ ak:VSShape a sh:NodeShape ;
 <https://ai-knowledge.local/ontology#APPShape#implementation_deviation> a sh:PropertyShape ;
     sh:path ak:implementation_deviation .
 
+<https://ai-knowledge.local/ontology#APPShape#implemented_by> a sh:PropertyShape ;
+    sh:class ak:MS ;
+    sh:path ak:implemented_by .
+
 <https://ai-knowledge.local/ontology#APPShape#implements_to> a sh:PropertyShape ;
     sh:class ak:SYS,
         ak:TC ;
@@ -1227,9 +1231,23 @@ ak:VSShape a sh:NodeShape ;
         ak:TC ;
     sh:path ak:uses_to .
 
+<https://ai-knowledge.local/ontology#ASShape#implemented_by> a sh:PropertyShape ;
+    sh:class ak:API ;
+    sh:path ak:implemented_by .
+
 <https://ai-knowledge.local/ontology#ASShape#implements_to> a sh:PropertyShape ;
-    sh:class ak:MS ;
+    sh:class ak:AC,
+        ak:MS ;
     sh:path ak:implements_to .
+
+<https://ai-knowledge.local/ontology#ASShape#used_by> a sh:PropertyShape ;
+    sh:class ak:AS ;
+    sh:path ak:used_by .
+
+<https://ai-knowledge.local/ontology#ASShape#uses_to> a sh:PropertyShape ;
+    sh:class ak:AS,
+        ak:EVT ;
+    sh:path ak:uses_to .
 
 <https://ai-knowledge.local/ontology#BCShape#actual_behavior> a sh:PropertyShape ;
     sh:path ak:actual_behavior .
@@ -2167,18 +2185,23 @@ ak:VSShape a sh:NodeShape ;
     sh:class ak:SC ;
     sh:path ak:uses_to .
 
+<https://ai-knowledge.local/ontology#MSShape#behavior_type> a sh:PropertyShape ;
+    sh:path ak:behavior_type .
+
 <https://ai-knowledge.local/ontology#MSShape#data_evidence> a sh:PropertyShape ;
     sh:path ak:data_evidence .
 
 <https://ai-knowledge.local/ontology#MSShape#implemented_by> a sh:PropertyShape ;
-    sh:class ak:AC,
-        ak:API ;
+    sh:class ak:AC ;
     sh:path ak:implemented_by .
 
 <https://ai-knowledge.local/ontology#MSShape#implements_to> a sh:PropertyShape ;
     sh:class ak:APP ;
-    sh:maxCount 1 ;
     sh:path ak:implements_to .
+
+<https://ai-knowledge.local/ontology#MSShape#maps_to> a sh:PropertyShape ;
+    sh:class ak:BC ;
+    sh:path ak:maps_to .
 
 <https://ai-knowledge.local/ontology#MSShape#parent> a sh:PropertyShape ;
     sh:class ak:APP ;

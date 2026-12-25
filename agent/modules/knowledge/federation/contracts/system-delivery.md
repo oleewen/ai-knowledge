@@ -15,7 +15,7 @@ trigger: human
 sc_ref: SC-FF
 ```
 
-SC-FF 在同一系统库用 implements_to 声明对 DC-RETURN 的贡献，也可贡献 TC。系统库的 AC-ETA 用 implements_to 或 supports_to 指向 SC-FF。应用库的 API 单侧声明执行关系。仅有能力贡献时保留服务候选。定时库存释放用 trigger 的 time 值。纯技术缓存刷新可只声明 SC 对 TC 的贡献。纯端侧 UC 设 client_only 为 true，省略 sc_ref。
+SC-FF 在同一系统库用 implements_to 声明对 DC-RETURN 的贡献，也可贡献 TC。系统库的 AC-ETA 用 implements_to 或 supports_to 指向 SC-FF。应用库的 AS 用 implements_to 声明系统库的 AC 和 MS，API 用 implements_to 声明同一 MS 和唯一主要 AS。系统库不回写应用库。仅有能力贡献时保留服务候选。定时库存释放用 trigger 的 time 值。纯技术缓存刷新由本系统 AC 支撑 SC，SC 贡献 TC，可无业务 UC。纯端侧 UC 设 client_only 为 true，省略 sc_ref。
 
 ## 查询与反查
 

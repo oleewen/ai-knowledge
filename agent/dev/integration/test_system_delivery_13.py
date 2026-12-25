@@ -151,12 +151,13 @@ class DeliveryTests(unittest.TestCase):
             self.fx.roots["system"] = root
             sc = "SC-" + code
             self.fx.place([("SC", sc, "application", "system", None)],
-                          rels={sc: "- implements_to: " + target + "\n"})
+                          rels={sc: "- implements_to: " + target + "\n" + ("- implemented_by: AC-ETA\n" if code == "FF" else "")})
         self.fx.roots["system"] = self.home
         api = "APP-FF/MS-PARCEL/API-ETA"
-        self.fx.place([r for r in base.federation.SAMPLES if r[0] in ("AC", "API")],
-                      rels={"AC-ETA": "- implements_to: SC-FF\n",
-                            api: "- implements_to: AC-ETA\n"})
+        self.fx.place([r for r in base.federation.SAMPLES if r[0] in ("AC", "AS", "API")],
+                      rels={"AC-ETA": "- implements_to: SC-FF\n- implements_to: APP-FF/MS-PARCEL\n",
+                            "APP-FF/MS-PARCEL/AS-ETA": "- implements_to: APP-FF/MS-PARCEL\n- implements_to: AC-ETA\n- implemented_by: APP-FF/MS-PARCEL/API-ETA\n",
+                            api: "- implements_to: APP-FF/MS-PARCEL\n- implements_to: APP-FF/MS-PARCEL/AS-ETA\n"})
         self.systems.append(self.fx.roots["application"] / "docs")
 
     def test_execution(self):

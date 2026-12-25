@@ -175,10 +175,18 @@ def _service(rows, service):
         if p.hierarchy != "AC" or row["root"] != sc["root"]:
             continue
         if service in (_refs(row, "implements_to", "SC") | _refs(row, "supports_to", "SC")):
+            hosts = _refs(row, "implements_to", "MS")
+            services = {name for name, item in rows.items()
+                        if item["profile"].hierarchy == "AS"
+                        and item["parent_root"] == row["root"]
+                        and len(hosts) == 1 and _refs(item, "implements_to", "MS") == hosts
+                        and key in _refs(item, "implements_to", "AC")}
             entries[key] = sorted(api for api, item in rows.items()
                                   if item["profile"].hierarchy == "API"
                                   and item["parent_root"] == row["root"]
-                                  and key in _refs(item, "implements_to", "AC"))
+                                  and _refs(item, "implements_to", "MS") == hosts
+                                  and len(primary := _refs(item, "implements_to", "AS")) == 1
+                                  and primary <= services)
     return dict(service=service, system=owners[0], uses=sorted(uses), entries=entries,
                 contributions=sorted(contributions & rows.keys()))
 

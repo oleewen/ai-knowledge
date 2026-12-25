@@ -2314,7 +2314,9 @@
         "ACT→BP",
         "AC→SC",
         "AGG→BC",
-        "API→AC",
+        "AC→MS",
+        "API→AS",
+        "AS→AC",
         "API→MS",
         "AS→MS",
         "API→SC",
@@ -2352,6 +2354,7 @@
         "同层 maps_to 对端"
       ],
       "maps_to": [
+        "MS→BC",
         "API→UC",
         "APP→BC",
         "BC→BSD-L2",
@@ -2448,6 +2451,8 @@
         "ACT→BO",
         "ACT→DC",
         "ACT→RR",
+        "AS→AS",
+        "AS→EVT",
         "AC→AC",
         "AC→SC",
         "API→AC",
@@ -2563,8 +2568,10 @@
       {"source": "UC", "verb": "implements_to", "target": "ACT"},
       {"source": "SC", "verb": "implements_to", "target": "DC"},
       {"source": "SC", "verb": "implements_to", "target": "TC"},
-      {"source": "AC", "verb": "implements_to", "target": "SC"},
-      {"source": "AC", "verb": "supports_to", "target": "SC"},
+      {"source": "AS", "verb": "implements_to", "target": "MS"},
+      {"source": "AS", "verb": "implements_to", "target": "AC"},
+      {"source": "API", "verb": "implements_to", "target": "MS"},
+      {"source": "AS", "verb": "uses_to", "target": "EVT"},
       {"source": "DC", "verb": "parent", "target": "EC"},
       {"source": "DC", "verb": "supports_to", "target": "EC"},
       {"source": "DC", "verb": "maps_to", "target": "BD"},
@@ -2788,16 +2795,16 @@
       "ms_unique_bc": true,
       "sc_requires_ac": true,
       "ac_unique_ms": true,
-      "ac_unique_primary_sc": true,
+      "as_unique_ms": true,
       "business_ac_requires_ab": true,
       "cross_bc_collaboration": true,
       "technical_sc_tc": true,
-      "sc_unique_primary_ac": true
+      "same_ms_execution": true
     },
     "entrypoints": {
       "ft_requires_local_sc": true,
       "uc_to_api": true,
-      "entry_unique_ac": true,
+      "entry_unique_as": true,
       "entry_unique_ms": true,
       "entry_ms_same_app": true,
       "event_contract_many_to_many": true,
@@ -3335,21 +3342,6 @@
     "one_to_one": [
       {"source": "SYS", "verb": "implements_to", "target": "PD"},
       {
-        "source": "MS",
-        "verb": "implements_to",
-        "target": "APP"
-      },
-      {
-        "source": "AC",
-        "verb": "implements_to",
-        "target": "SC"
-      },
-      {
-        "source": "API",
-        "verb": "implements_to",
-        "target": "AC"
-      },
-      {
         "source": "TBL",
         "verb": "implements_to",
         "target": "ENT"
@@ -3386,6 +3378,15 @@
       }
     ],
     "many_to_one": [
+      {"source": "AS", "verb": "implements_to", "target": "MS"},
+      {"source": "API", "verb": "implements_to", "target": "MS"},
+      {"source": "API", "verb": "implements_to", "target": "AS"},
+      {"source": "AC", "verb": "implements_to", "target": "MS"},
+      {
+        "source": "MS",
+        "verb": "implements_to",
+        "target": "APP"
+      },
       {"source": "PL", "verb": "parent", "target": "BS"},
       {"source": "PD", "verb": "parent", "target": "PL"},
       {"source": "UC", "verb": "parent", "target": "FT"},
@@ -3399,16 +3400,6 @@
         "source": "FT",
         "verb": "implements_to",
         "target": "SC"
-      },
-      {
-        "source": "AC",
-        "verb": "supports_to",
-        "target": "SC"
-      },
-      {
-        "source": "AB",
-        "verb": "supports_to",
-        "target": "AC"
       },
       {
         "source": "VS",
@@ -3947,8 +3938,8 @@
           "optional": [
             "implements_to→SC",
             "supports_to→SC",
-            "implemented_by→API",
-            "used_by→AB",
+            "implements_to→MS",
+            "supported_by→AB",
             "primary_ms",
             "primary_sc",
             "orchestrated_ab",
@@ -4041,7 +4032,7 @@
         "API": {
           "required": [],
           "optional": [
-            "implements_to→AC",
+            "implements_to→AS",
             "implements_to→MS",
             "supports_to→FT",
             "uses_to→ENT",
@@ -4070,6 +4061,7 @@
         "APP": {
           "required": [],
           "optional": [
+            "implemented_by→MS",
             "implements_to→SYS",
             "supports_to→BC",
             "uses_to→MW",
@@ -4537,7 +4529,8 @@
           "optional": [
             "implements_to→APP",
             "implemented_by→AC",
-            "implemented_by→API",
+            "maps_to→BC",
+            "behavior_type",
             "primary_ms",
             "primary_bc",
             "data_evidence",
@@ -4902,7 +4895,8 @@
         "AS": {
           "required": [],
           "optional": [
-            "implements_to→MS"
+            "implements_to→MS", "implements_to→AC", "implemented_by→API",
+            "uses_to→AS", "used_by→AS", "uses_to→EVT"
           ],
           "forbidden": []
         }

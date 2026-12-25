@@ -16,6 +16,11 @@ class IdentityTests(unittest.TestCase):
         hosts = {"BI-ORDER", "BO-ORDER", "AC-ETA"}
         self.fx = federation.FourLayerFixture(
             tmp.name, samples=[r for r in federation.SAMPLES if r[1] in hosts])
+        self.fx.place([r for r in federation.SAMPLES if r[0] in ("APP", "MS", "AC", "BC")],
+                      rels={"APP-FF": "- implemented_by: APP-FF/MS-PARCEL\n",
+                            "APP-FF/MS-PARCEL": "- implements_to: APP-FF\n- implemented_by: AC-ETA\n- maps_to: BC-SHIPPING\n",
+                            "AC-ETA": "- implements_to: APP-FF/MS-PARCEL\n",
+                            "BC-SHIPPING": "- mapped_by: APP-FF/MS-PARCEL\n"})
         for parent, child in zip(federation.LAYERS, federation.LAYERS[1:]):
             (self.fx.roots[child] / "docs/knowledge-links.yaml").write_text(
                 f"links:\n  - type: parent\n    name: {parent}\n"

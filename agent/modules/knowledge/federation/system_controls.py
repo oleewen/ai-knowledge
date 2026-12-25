@@ -81,7 +81,17 @@ def event_targets(world, system_root, entry):
     if (not api or world.parents.get(api["root"]) != system_root
             or api["profile"].entry_type != "EVENT"):
         return []
-    targets = _refs(api, "implements_to", "AC")
-    if any((unique(key, "AC") or {}).get("root") != system_root for key in targets):
+    hosts = _refs(api, "implements_to", "MS")
+    primary = _refs(api, "implements_to", "AS")
+    if len(hosts) != 1 or len(primary) != 1:
         return []
+    service = unique(next(iter(primary)), "AS")
+    if not service or service["root"] != api["root"] or _refs(service, "implements_to", "MS") != hosts:
+        return []
+    targets = _refs(service, "implements_to", "AC")
+    for key in targets:
+        capability = unique(key, "AC")
+        if (not capability or capability["root"] != system_root
+                or _refs(capability, "implements_to", "MS") != hosts):
+            return []
     return sorted(targets)

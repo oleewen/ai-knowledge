@@ -99,7 +99,6 @@ class Controls(unittest.TestCase):
         self.assertFalse(allowed("FF", "审核", actor="乙"))
 
     def signal(self, **changes):
-        self.fx.place([r for r in delivery.base.federation.SAMPLES if r[1] == "BC-SHIPPING"])
         fact = dict(producer="BS-LOGISTICS", objects=["BO-ORDER"], condition="signed",
                     aggregation="all", impact="结算")
         link = dict(objects=["BO-ORDER"], condition="signed", aggregation="all", entry=API)
@@ -109,7 +108,7 @@ class Controls(unittest.TestCase):
                       extras={"BE-DONE": dict(handoff_conditions=json.dumps(fact)),
                               "EVT-SIGNED": dict(handoff_conditions=json.dumps({"BE-DONE": link}))})
         self.fx.place([r for r in delivery.base.federation.SAMPLES if r[0] == "API"],
-                      rels={API: "- implements_to: AC-ETA\n"}, extras={API: dict(entry_type="EVENT")})
+                      rels={API: "- implements_to: APP-FF/MS-PARCEL\n- implements_to: APP-FF/MS-PARCEL/AS-ETA\n"}, extras={API: dict(entry_type="EVENT")})
 
     def event(self, *packages):
         from modules.knowledge.federation.business_events import query_event

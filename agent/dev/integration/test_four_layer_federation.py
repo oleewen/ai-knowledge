@@ -109,6 +109,13 @@ class FourLayerFixture:
                 (docs/"ontology").mkdir(); (docs/"ontology"/"schema.json").write_text(json.dumps(_domain_schema(), ensure_ascii=False), encoding="utf-8")
             self.roots[layer] = root
         product_edges = {
+            "APP-FF": "- implemented_by: APP-FF/MS-PARCEL\n",
+            "APP-FF/MS-PARCEL": "- implements_to: APP-FF\n- maps_to: BC-SHIPPING\n- implemented_by: AC-ETA\n",
+            "BC-SHIPPING": "- mapped_by: APP-FF/MS-PARCEL\n",
+            "SC-ETA": "- implemented_by: AC-ETA\n- implements_to: DC-ETA\n",
+            "AC-ETA": "- implements_to: APP-FF/MS-PARCEL\n- implements_to: SC-ETA\n",
+            "APP-FF/MS-PARCEL/AS-ETA": "- implements_to: APP-FF/MS-PARCEL\n- implements_to: AC-ETA\n- implemented_by: APP-FF/MS-PARCEL/API-ETA\n",
+            "APP-FF/MS-PARCEL/API-ETA": "- implements_to: APP-FF/MS-PARCEL\n- implements_to: APP-FF/MS-PARCEL/AS-ETA\n",
             "PL-ORDER": "- parent: BS-LOGISTICS\n",
             "PD-ORDER": "- parent: PL-ORDER\n- children: SR-RULE\n",
             "SYS-FF": "- implements_to: PD-ORDER\n",
@@ -369,7 +376,7 @@ class FourLayerAcceptanceA2Tests(unittest.TestCase):
         self.assertIn("DC→SC", set(schema["relations"]["allowed_edges"]["uses_to"]))
         one_to_one = {(x["source"], x["verb"], x["target"]) for x in schema["cardinality"]["one_to_one"]}
         many_to_one = {(x["source"], x["verb"], x["target"]) for x in schema["cardinality"]["many_to_one"]}
-        self.assertIn(("AC", "implements_to", "SC"), one_to_one)
+        self.assertNotIn(("AC", "implements_to", "SC"), one_to_one)
         self.assertIn(("DC", "implements_to", "SC"), many_to_one)
         for source, target in (("SC", "DC"), ("SC", "TC"), ("UC", "ACT")):
             self.assertIn(f"{source}→{target}", allowed)
@@ -391,18 +398,43 @@ class FourLayerAcceptanceA2Tests(unittest.TestCase):
             for edge in edges:
                 self.assertNotIn("FR", edge.split("→"), edge)
 
-    def test_ac_multiple_primary_owners_and_api_multiple_ac_are_rejected(self):
+    def test_execution_boundary_three_paths(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            fx = FourLayerFixture(tmp, samples=[])
+            ms = "APP-FF/MS-PARCEL"
+            api, service = ms + "/API-ETA", ms + "/AS-ETA"
+            fx.place([r for r in SAMPLES if r[0] in {"APP", "MS", "AC", "AS", "API", "SC", "BC"}],
+                     rels={"APP-FF": f"- implemented_by: {ms}\n",
+                           ms: "- implements_to: APP-FF\n- maps_to: BC-SHIPPING\n- implemented_by: AC-ETA\n",
+                           "BC-SHIPPING": f"- mapped_by: {ms}\n",
+                           "SC-ETA": "- implemented_by: AC-ETA\n",
+                           "AC-ETA": f"- implements_to: {ms}\n- implements_to: SC-ETA\n",
+                           service: f"- implements_to: {ms}\n- implements_to: AC-ETA\n- implemented_by: {api}\n",
+                           api: f"- implements_to: {ms}\n- implements_to: {service}\n"})
+            for layer in ("system", "application"):
+                for name, run in fx.three_paths(layer).items():
+                    with self.subTest(layer=layer, entry=name):
+                        self.assertIn(run.returncode, (0, 2), run.stdout[-800:])
+                        self.assertIn("relations.capability", run.stdout)
+            fx.place([r for r in SAMPLES if r[0] == "API"],
+                     rels={api: f"- implements_to: {ms}\n"})
+            for name, run in fx.three_paths("application").items():
+                with self.subTest(entry=name):
+                    self.assertEqual(1, run.returncode)
+                    self.assertIn("唯一关联主要 AS", run.stdout)
+
+    def test_ac_reuse_and_unique_primary_service(self):
         schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
         one_to_one = {(x["source"], x["verb"], x["target"]) for x in schema["cardinality"]["one_to_one"]}
-        self.assertIn(("AC", "implements_to", "SC"), one_to_one)
-        self.assertIn(("API", "implements_to", "AC"), one_to_one)
-        # 把 AC 指向两个主要 SC，统一校验的 cardinality 应当报告冲突。
-        self.fixture.place([row for row in SAMPLES if row[1] == "AC-ETA"],
-                           rels={"AC-ETA": "- implements_to: SC-ETA\n- implements_to: SC-EXTRA\n"})
+        self.assertNotIn(("AC", "implements_to", "SC"), one_to_one)
+        self.assertIn({"source": "API", "verb": "implements_to", "target": "AS"}, schema["cardinality"]["many_to_one"])
+        # 同一个 AC 可支撑多个 SC。
+        self.fixture.place([next(row for row in SAMPLES if row[1] == "AC-ETA"),
+                            ("SC", "SC-EXTRA", "application", "system", None)],
+                           rels={"AC-ETA": "- implements_to: APP-FF/MS-PARCEL\n- implements_to: SC-ETA\n- implements_to: SC-EXTRA\n",
+                                 "SC-EXTRA": "- implemented_by: AC-ETA\n"})
         _results, reports = self._verdicts("system")
-        bad = [x for x in reports["unified"]["checks"] if x["status"] == "FAIL"
-               and x["rule"] == "relations.cardinality"]
-        self.assertTrue(bad, reports["unified"]["checks"])
+        self.assertFalse(_relations(reports["unified"]), _relations(reports["unified"]))
 
     def test_behavior_ac_without_ab_and_tc_is_enterprise_single_layer(self):
         schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
