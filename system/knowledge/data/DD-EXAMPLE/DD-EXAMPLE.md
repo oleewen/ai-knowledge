@@ -1,6 +1,7 @@
 ---
 ontology:
   version: 1
+  model_version: v2
   id: "DD-EXAMPLE"
   type: "Data Domain"
   title: "示例数据域"

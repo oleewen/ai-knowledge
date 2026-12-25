@@ -1,6 +1,6 @@
-# source-hash: 3b202d0cde347b19413cab156f159d4ca2cc2baa9ba1c224ec00b4555ba115e4
+# source-hash: 27d359b820d3b587dad94bf60fd3c27c4ccb1e6e1cbff5eed20a4a9d05f2eb4c
 # generator-version: 1.0.0
-# build-id: build-7e8dae2f0cc2ab3a
+# build-id: build-7ade38ca8036ac63
 # perspective: all
 @prefix ak: <https://ai-knowledge.local/ontology#> .
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
@@ -127,7 +127,7 @@ ak:BSD-L1 a rdfs:Class ;
 
 ak:BSD-L2 a rdfs:Class ;
     rdfs:subClassOf ak:BSD ;
-    ak:layer ak:BusinessLayer ;
+    ak:layer ak:EnterpriseLayer ;
     ak:level 2 .
 
 ak:BU a rdfs:Class ;
@@ -350,9 +350,9 @@ ak:VS a rdfs:Class ;
     ak:perspective ak:BusinessPerspective ;
     ak:type "Value Stream" .
 
-ak:Ontology ak:buildId "build-7e8dae2f0cc2ab3a" ;
+ak:Ontology ak:buildId "build-7ade38ca8036ac63" ;
     ak:generatorVersion "1.0.0" ;
-    ak:sourceHash "3b202d0cde347b19413cab156f159d4ca2cc2baa9ba1c224ec00b4555ba115e4" .
+    ak:sourceHash "27d359b820d3b587dad94bf60fd3c27c4ccb1e6e1cbff5eed20a4a9d05f2eb4c" .
 
 <https://ai-knowledge.local/ontology#axiom/ax-meta-inverseof-depends-to-depended-by-d2a7b2c8> a ak:Axiom ;
     ak:axiomId "ax-meta-inverseof-depends-to-depended-by-d2a7b2c8" ;

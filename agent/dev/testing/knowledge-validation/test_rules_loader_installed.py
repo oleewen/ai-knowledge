@@ -47,7 +47,11 @@ class InstalledRulesLoaderTests(unittest.TestCase):
             self.assertEqual(module._schema()["version"], "2.0.0")
             self.assertIn("parent", module.load_inverse())
             self.assertEqual(module.normalize_kind("BSD-L2"), "BSD2")
-            self.assertEqual(module.load_scope_to_bsd_kind()["business"], "BSD2")
+            self.assertEqual(module.load_scope_to_bsd_kind(), {"enterprise": "BSD1"})
+            self.assertEqual(module.load_bsd_levels(), [
+                {"level": 1, "layer": "enterprise"},
+                {"level": 2, "layer": "enterprise"},
+            ])
 
 
 if __name__ == "__main__":

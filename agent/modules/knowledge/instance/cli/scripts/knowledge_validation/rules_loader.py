@@ -257,8 +257,15 @@ def load_cross_layer_oneside() -> set:
     }
 
 
-def load_scope_to_bsd_kind() -> dict:
+def load_bsd_levels() -> list:
     for item in _schema()["classes"]["types"]:
         if item.get("hierarchy") == "BSD":
-            return {level["layer"]: f"BSD{level['level']}" for level in item.get("levels", [])}
-    return {}
+            return item.get("levels", [])
+    return []
+
+
+def load_scope_to_bsd_kind() -> dict:
+    mapping = {}
+    for level in load_bsd_levels():
+        mapping.setdefault(level["layer"], f"BSD{level['level']}")
+    return mapping

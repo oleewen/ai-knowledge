@@ -269,6 +269,10 @@ def structure(report, path, root, layer, text, selected=True, domain_classes=Non
             profile=parse_ontology_profile(strict_meta, allow_legacy=True, domain_classes=domain_classes)
         except (ValueError, RuntimeError) as exc:
             errors.append(f'frontmatter YAML: {exc}')
+    if profile is not None and profile.model_version == 'v1':
+        if selected:
+            report.add('structure', 'UNVERIFIED', path, 'structure.migration', profile.migration_notice)
+        return None
     profile_values = strict_meta.get('ontology') if isinstance(strict_meta.get('ontology'),dict) else strict_meta
     meta = _profile_meta(profile, layer) if profile is not None and not profile.legacy else strict_meta
     def fail(msg):

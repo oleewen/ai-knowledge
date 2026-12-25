@@ -133,6 +133,7 @@ class OntologyProfile:
     applies_to_bu: list[Any] = field(default_factory=list)
     handoff_boundary: Optional[str] = None
     effective_standard: Optional[str] = None
+    model_version: Optional[str] = None
     source_version: Optional[str] = None
     source_baseline: Optional[str] = None
     evidence_scope_status: Optional[str] = None
@@ -174,6 +175,10 @@ class OntologyProfile:
     simple_variant_embedded: Optional[str] = None
     service_support_requirement: Optional[str] = None
     design_decision_ref: Optional[str] = None
+
+    @property
+    def migration_notice(self) -> str:
+        return f'v1 只读 {self.id} {self.type} ({self.perspective}/{self.layer_scope})'
 
     @property
     def local_id(self) -> str:
@@ -301,12 +306,31 @@ def _validate_profile_type(
     return hierarchy_to_perspective[hierarchy], hierarchy_to_layer[hierarchy]
 
 
+def _reject_aliases(hierarchy: str, identity: str) -> None:
+    retired = _schema()['constraints']['migration_contract']['forbidden_target_aliases']
+    for key in (hierarchy, *(part.split('-', 1)[0] for part in identity.split('/'))):
+        if key in retired:
+            raise ValueError(f'目标模型禁止旧别名 {key}')
+
+
 def _validate_v2(
     metadata: Mapping[str, Any],
     allow_legacy: bool,
     domain_classes: Optional[Mapping[str, str]] = None,
 ) -> OntologyProfile:
-    del allow_legacy  # New nested Profile v2 never permits legacy-only fields.
+    contract = _schema()['constraints']['migration_contract']
+    if 'dual_write' in metadata and not contract['dual_write']:
+        raise ValueError('正式模型禁止双写')
+    model = metadata.get('model_version')
+    if model == 'v1' and not allow_legacy:
+        raise ValueError('v1 只允许迁移读取')
+    hierarchy = metadata.get('hierarchy')
+    if model not in contract['source_versions'] and (
+        'model_version' in metadata or hierarchy in contract['version_required']
+    ):
+        raise ValueError(f"模型版本歧义 {metadata.get('id')}，请明确 model_version")
+    if model != 'v1':
+        _reject_aliases(hierarchy, str(metadata.get('id', '')))
     forbidden = set(_schema()['profiles']['entity']['forbidden'])
     present_forbidden = sorted(forbidden & set(metadata))
     if present_forbidden:
@@ -320,7 +344,19 @@ def _validate_v2(
     unknown = sorted(set(metadata) - set(field_names))
     if unknown:
         raise ValueError(f"Profile v2 未知字段: {', '.join(unknown)}")
-    perspective, hierarchy_layer = _validate_profile_type(metadata, domain_classes)
+    if model == 'v1':
+        hierarchy = _require_string(metadata, 'hierarchy')
+        record = contract['legacy_types'].get(hierarchy)
+        if not record:
+            raise ValueError(f'v1 未登记 {hierarchy}')
+        expected, perspective, hierarchy_layer = record
+        allowed = {expected}
+        if hierarchy == 'BS':
+            allowed.update(('Business Scenario', 'Business Service'))
+        if _require_string(metadata, 'type') not in allowed:
+            raise ValueError(f'v1 {hierarchy} 与 type 不一致')
+    else:
+        perspective, hierarchy_layer = _validate_profile_type(metadata, domain_classes)
     id = _require_string(metadata, 'id')
     _validate_full_id(id, metadata['hierarchy'])
     title = _require_string(metadata, 'title')
@@ -363,6 +399,8 @@ def _validate_v2(
         timestamp=timestamp,
         hierarchy=metadata['hierarchy'],
         version=version,
+        model_version=model,
+        legacy=model == 'v1',
         tags=tags,
         perspective=perspective,
         layer_scope=hierarchy_layer,
@@ -605,9 +643,16 @@ def _yaml_scalar(value: Any) -> str:
 
 def render_ontology_profile(profile: OntologyProfile) -> str:
     """Render a complete nested Profile v2 frontmatter block."""
+    contract = _schema()['constraints']['migration_contract']
+    if profile.legacy or profile.model_version not in (None, contract['target_version']):
+        raise ValueError('旧模型只读，禁止写入目标模型')
+    _reject_aliases(profile.hierarchy, profile.id)
+    if profile.hierarchy in contract['version_required']:
+        _validate_profile_type(vars(profile))
     lines = ['---', 'ontology:']
     values = (
         ('version', profile.version),
+        ('model_version', contract['target_version']),
         ('id', profile.id),
         ('type', profile.type),
         ('title', profile.title),

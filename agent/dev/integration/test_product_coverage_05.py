@@ -12,7 +12,7 @@ def schema():
     return {"version":"2.0.0","ontology_id":"ai-knowledge/domain/product-coverage","namespace":"urn:ai-knowledge:domain:product-coverage:","extends":{"id":meta["ontology_id"],"version":meta["version"],"sha256":hashlib.sha256(raw).hexdigest()},"classes":{},"properties":{"meta":{},"data":{},"relations":{}},"relations":{},"constraints":{},"cardinality":{},"profiles":{},"behaviors":{},"axioms":{},"build":{}}
 
 def entity(eid,typ,hier,rels="",extra=""):
-    return f"---\nontology:\n  version: 1\n  id: {eid}\n  type: {typ}\n  title: {eid}\n  description: 已核实。\n  tags: [product, {hier}]\n  timestamp: \"2026-12-10T00:00:00+08:00\"\n  hierarchy: {hier}\n{extra}---\n<!-- markdownlint-disable-next-line MD025 -->\n# {eid}\n\n## 关系\n\n{rels}\n## 跨视角\n\n## 详细说明\n\n已核实正文。\n"
+    return f"---\nontology:\n  version: 1\n  model_version: v2\n  id: {eid}\n  type: {typ}\n  title: {eid}\n  description: 已核实。\n  tags: [product, {hier}]\n  timestamp: \"2026-12-10T00:00:00+08:00\"\n  hierarchy: {hier}\n{extra}---\n<!-- markdownlint-disable-next-line MD025 -->\n# {eid}\n\n## 关系\n\n{rels}\n## 跨视角\n\n## 详细说明\n\n已核实正文。\n"
 
 def fixture(tmp, *, bs_steps, pd_rels="- parent: BS-A\n", sys_rels="", extra=None):
     base=Path(tmp); agent=base/"agent"; agent.mkdir(parents=True); (agent/"configs").write_text(f"WORK_SPACE={base}\n")

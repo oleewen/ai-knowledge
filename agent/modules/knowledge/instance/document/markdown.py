@@ -253,7 +253,6 @@ def system_nested_parent_count(prefix: str) -> Optional[int]:
 _SINGLE_PARENT_COUNT = {
     ("enterprise", "BSD"): 1,
     ("enterprise", "TC"): 0,
-    ("business", "BSD"): 1,
     ("business", "BO"): 0,
     ("business", "BP"): 1,
     ("business", "TC"): 0,
@@ -261,7 +260,6 @@ _SINGLE_PARENT_COUNT = {
     ("system", "ENT"): 2,
     ("system", "APP"): 1,
     ("system", "MS"): 2,
-    ("system", "BSD"): 1,
     ("system", "DS"): 1,
     ("business", "PD"): 1,
     ("business", "BS"): 0,
@@ -300,8 +298,6 @@ def entity_relpath(
         layer = levels[level]
     else:
         layer = hierarchy_first_layer(prefix, id)
-    if prefix == "BSD" and layer == "enterprise":
-        layer = bundle
     if layer != bundle:
         raise ValueError(f"entity_relpath: {bundle} does not land {prefix} files")
 
@@ -332,12 +328,7 @@ def entity_relpath(
         raise ValueError(f"entity_relpath: enterprise does not land {prefix} files")
 
     if bundle == "business":
-        if perspective == "business" and prefix == "BSD":
-            l1 = _require_single_parent(prefix, path_parent, "BSD-L1 host id")
-            if not re.fullmatch(r"BSD-[A-Za-z0-9_-]+", l1) or hierarchy_first_layer("BSD", l1) != "enterprise":
-                raise ValueError("entity_relpath: business BSD requires a BSD-L1 host id")
-            return f"knowledge/business/{l1}/{id}/{id}.md"
-        if perspective == "business" and prefix in ("RR", "ROLE"):
+        if perspective == "business" and prefix == "RR":
             return f"knowledge/business/{prefix}/{id}.md"
         if perspective == "business" and prefix == "BP":
             # v2 BPs are solution-level reusable process definitions, not BU-owned.
@@ -357,9 +348,6 @@ def entity_relpath(
         raise ValueError(f"entity_relpath: business does not land {prefix} files")
 
     if bundle == "system":
-        if perspective == "business" and prefix == "BSD":
-            host = _require_single_parent(prefix, path_parent, "BSD-L2 host id")
-            return f"knowledge/business/{host}/{id}/{id}.md"
         if perspective == "business" and prefix in ("BC", "AGG", "AB", "DE", "DMS", "EVT", "VO"):
             return _system_nested_relpath(perspective, id, prefix, path_parent)
         if perspective == "product" and prefix == "PM":

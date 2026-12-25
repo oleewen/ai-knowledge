@@ -63,6 +63,7 @@ SAMPLES = (
 _ENTITY = """---
 ontology:
   version: 1
+  model_version: v2
   id: "{eid}"
   type: "{typ}"
   title: "{eid}"
@@ -174,7 +175,7 @@ class FourLayerFederationModelTests(unittest.TestCase):
         layer_counts = {layer: 0 for layer in LAYERS}
         for item in types:
             # Every hierarchy has one first-definition layer. BSD has two concrete
-            # instance levels, but it is still one of the nine business types.
+            # instance levels, but it is still one of the nine enterprise types.
             if item.get("layer"):
                 layer_counts[item["layer"]] += 1
             else:
@@ -191,7 +192,7 @@ class FourLayerFederationModelTests(unittest.TestCase):
         self.assertNotIn("TS", by_hierarchy)
         self.assertEqual("enterprise", by_hierarchy["BS"]["layer"])
         self.assertEqual("business", by_hierarchy["SCN"]["layer"])
-        self.assertEqual([{"level": 1, "layer": "enterprise"}, {"level": 2, "layer": "business"}], by_hierarchy["BSD"]["levels"])
+        self.assertEqual([{"level": 1, "layer": "enterprise"}, {"level": 2, "layer": "enterprise"}], by_hierarchy["BSD"]["levels"])
         self.assertEqual("Data Domain", by_hierarchy["DD"]["type"])
         self.assertEqual("Domain Entity", by_hierarchy["DE"]["type"])
         self.assertEqual("Value Object", by_hierarchy["VO"]["type"])

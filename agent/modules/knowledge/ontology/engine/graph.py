@@ -101,22 +101,6 @@ def _meta_type_for_hierarchy(schema: Any, hierarchy: str) -> str | None:
     return None
 
 
-def _meta_type_for_type(schema: Any, type_id: str) -> str | None:
-    data = _data(schema)
-    classes = data.get("classes") if isinstance(data, Mapping) else None
-    types = classes.get("types") if isinstance(classes, Mapping) else None
-    if not isinstance(types, list):
-        return None
-    for item in types:
-        if (
-            isinstance(item, Mapping)
-            and type_id in {item.get("type"), item.get("hierarchy")}
-        ):
-            value = item.get("type")
-            return value if isinstance(value, str) and value else None
-    return None
-
-
 def _domain_class_triples(schema: Any) -> list[tuple]:
     if not isinstance(schema, ComposedSchema):
         return []
@@ -960,15 +944,12 @@ def _build_asserted(bundle: GraphBundle, schema: Any, sections: Sequence[Section
                     parse_fields["type"] = meta_type
                 else:
                     parse_metadata["type"] = meta_type
-            elif _meta_type_for_type(schema, type_id) is None:
-                messages.append((
-                    ValidationStatus.FAIL,
-                    f"domain.type: {type_id} is not registered by the meta or domain schema",
-                ))
-                continue
         try:
             from modules.knowledge.ontology.model.profile import OntologyProfile, parse_ontology_profile
             profile = parse_ontology_profile(parse_metadata, allow_legacy=True)
+            if profile.model_version == 'v1':
+                messages.append((ValidationStatus.UNVERIFIED, f"markdown.migration: {path}: {profile.migration_notice}"))
+                continue
             id = profile.id
             values = dict(fields)
             values.update({

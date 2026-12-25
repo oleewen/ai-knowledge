@@ -25,6 +25,7 @@ from modules.knowledge.instance.document import markdown as document  # noqa: E4
 ENTITY = """---
 ontology:
   version: 1
+  model_version: v2
   id: "{eid}"
   type: "{type}"
   title: "{eid}"
@@ -123,7 +124,7 @@ class EnterpriseCapabilitiesFixture:
                 ("enterprise", "EC", "EC-FULFILL", "business", "BD-ORDER", "Enterprise Capability", "- implements_to: VC-ORDER\n- supported_by: DC-ORDER"),
                 ("enterprise", "BD", "BD-CUSTOMER", "business", None, "Business Domain", "- supports_to: VC-ORDER\n- mapped_by: BU-RETAIL"),
                 ("enterprise", "BU", "BU-RETAIL", "business", None, "Business Unit", "- maps_to: BD-ORDER\n- maps_to: BD-CUSTOMER\n"),
-                ("business", "BSD", "BSD-ORDER-L2", "business", "BSD-ORDER-L1", "Business Subdomain", "- parent: BSD-ORDER-L1\n- mapped_by: DC-ORDER"),
+                ("enterprise", "BSD", "BSD-ORDER-L2", "business", "BD-ORDER", "Business Subdomain", "- parent: BSD-ORDER-L1"),
                 ("business", "DC", "DC-ORDER", "business", None, "Domain Capability", "- parent: EC-ORDER\n- maps_to: BSD-ORDER-L2\n- supports_to: EC-FULFILL"),
             )
         rels = dict(rels or {})
@@ -220,7 +221,7 @@ class EnterpriseCapabilitiesAcceptanceTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="t03-subtree-") as tmp:
             fixture = EnterpriseCapabilitiesFixture(tmp)
             fixture.place((
-                ("business", "BSD", "BSD-OTHER-L2", "business", "BSD-ORDER-L1", "Business Subdomain", "- parent: BSD-ORDER-L1\n"),
+                ("enterprise", "BSD", "BSD-OTHER-L2", "business", "BD-ORDER", "Business Subdomain", "- parent: BSD-ORDER-L1\n"),
                 ("business", "DC", "DC-OUTSIDE", "business", None, "Domain Capability",
                  "- parent: DC-ORDER\n- maps_to: BSD-OTHER-L2\n- supports_to: EC-FULFILL\n"),
             ))

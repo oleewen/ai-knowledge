@@ -64,7 +64,7 @@
           },
           {
             "level": 2,
-            "layer": "business"
+            "layer": "enterprise"
           }
         ]
       },
@@ -2536,6 +2536,8 @@
       }
     ],
     "cross_layer_oneside": [
+      {"source": "DC", "verb": "parent", "target": "EC"},
+      {"source": "DC", "verb": "maps_to", "target": "BSD-L2"},
       {
         "source": "SYS",
         "verb": "implements_to",
@@ -3219,6 +3221,51 @@
       "impact": "identity_dedup_cycle_safe"
     },
     "migration_contract": {
+      "target_version": "v2",
+      "version_required": ["BS", "BR", "DD", "BSD-L2"],
+      "legacy_types": {
+        "VC": ["Value Chain", "business", "enterprise"],
+        "BD": ["Business Domain", "business", "enterprise"],
+        "BSD-L1": ["Business Subdomain", "business", "enterprise"],
+        "BSD-L2": ["Business Subdomain", "business", "business"],
+        "EC": ["Enterprise Capability", "business", "enterprise"],
+        "BU": ["Business Unit", "business", "enterprise"],
+        "BS": ["Business Segment", "business", "enterprise"],
+        "TC": ["Technical Capability", "technical", "enterprise"],
+        "TPL": ["Technical Platform", "technical", "enterprise"],
+        "DC": ["Domain Capability", "business", "business"],
+        "SCN": ["Business Scenario", "business", "business"],
+        "BP": ["Business Process", "business", "business"],
+        "BSP": ["Business Subprogram", "business", "business"],
+        "ROLE": ["Role", "business", "business"],
+        "BO": ["Business Object", "business", "business"],
+        "PD": ["Product", "product", "business"],
+        "DD": ["Data Domain", "data", "business"],
+        "BC": ["Bounded Context", "business", "system"],
+        "DE": ["Domain Entity", "business", "system"],
+        "VO": ["Value Object", "business", "system"],
+        "DMS": ["Domain Service", "business", "system"],
+        "EVT": ["Domain Event", "business", "system"],
+        "AGG": ["Aggregate", "business", "system"],
+        "AB": ["Aggregate Behavior", "business", "system"],
+        "PM": ["Product Module", "product", "system"],
+        "FT": ["Feature", "product", "system"],
+        "FR": ["Functional Requirement", "product", "system"],
+        "UC": ["Use Case", "product", "system"],
+        "BR": ["Business Rule", "product", "system"],
+        "SYS": ["System", "application", "system"],
+        "SC": ["System Capability", "application", "system"],
+        "APP": ["Application", "application", "system"],
+        "MS": ["Microservice", "application", "system"],
+        "DS": ["Data Store", "data", "system"],
+        "ENT": ["Entity", "data", "system"],
+        "AC": ["Application Capability", "application", "application"],
+        "API": ["API Endpoint", "application", "application"],
+        "TBL": ["Data Table", "data", "application"],
+        "PDS": ["Physical Data Structure", "data", "application"],
+        "MW": ["Middleware", "technical", "application"],
+        "CMP": ["Component", "technical", "application"]
+      },
       "source_versions": [
         "v1",
         "v2"
@@ -3242,6 +3289,7 @@
         "MDG",
         "TS",
         "ROLE",
+        "UR",
         "BSP",
         "TPL"
       ],
