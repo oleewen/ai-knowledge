@@ -3108,7 +3108,7 @@
       ],
       "provider_not_consumer": true,
       "external_evidence_levels": [
-        "procurement_contract",
+        "purchase_contract",
         "acceptance",
         "service_record"
       ],
@@ -4353,6 +4353,8 @@
         "CMP": {
           "required": [],
           "optional": [
+            "product_refs",
+            "capability_refs",
             "implements_to→MW",
             "maven_coordinates"
           ],
@@ -4550,6 +4552,8 @@
         "MW": {
           "required": [],
           "optional": [
+            "product_refs",
+            "capability_refs",
             "implements_to→TC",
             "implemented_by→CMP",
             "used_by→APP"
@@ -4559,6 +4563,13 @@
         "PD": {
           "required": [],
           "optional": [
+            "main_definition_bs",
+            "capability_refs",
+            "consumer_refs",
+            "provider",
+            "evidence_refs",
+            "compatibility",
+            "exit_conditions",
             "actual_behavior",
             "actual_product",
             "actual_products",

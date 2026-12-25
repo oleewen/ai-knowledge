@@ -744,25 +744,30 @@ def product_supply_view(
     ev = [dict(x) for x in evidence]
     kinds = {str(x.get("kind") or x.get("type") or "").lower() for x in ev}
     procurement_confirmed = bool(kinds & {"purchase_contract", "采购合同", "contract"})
-    usage_confirmed = bool(kinds & {"acceptance", "service_record", "接入验收", "实际服务凭证", "service_usage"})
+    accepted, served = set(), set()
+    for proof in ev:
+        kind = proof.get("kind")
+        scope = proof.get("scope")
+        if not scope or not proof.get("ref"):
+            continue
+        if kind in ("acceptance", "接入验收"):
+            accepted.add(scope)
+        if kind in ("service_record", "实际服务凭证", "service_usage"):
+            served.add(scope)
+    verified = accepted & served
+    usage_confirmed = bool(verified)
     delivered = [dict(x) for x in platforms if x.get("verified") or x.get("status") == "verified" or x.get("in_scope") or x.get("usage_confirmed")]
     gaps: list[str] = []
     supply_mode = str(product.get("supply_mode") or "")
     external = supply_mode in ("external", "purchased", "procured", "outsourced", "managed", "外采", "采购")
     if external and not procurement_confirmed:
         gaps.append("缺少采购合同证据")
-    if external and procurement_confirmed and not usage_confirmed:
-        # Procurement is confirmed, but actual service scope remains unknown.
-        pass
     if external and not product.get("provider"):
         gaps.append("外采产品缺少提供方")
-    if external and not usage_confirmed and not delivered:
-        usage_status = "UNVERIFIED"
-    elif external and usage_confirmed:
-        usage_status = "PASS"
-    else:
-        usage_status = "PASS" if delivered or not external else "UNVERIFIED"
-    status = "PASS" if (not external and not gaps) or (external and procurement_confirmed and not gaps) else "UNVERIFIED" if gaps else "UNVERIFIED"
+    usage_status = "PASS" if verified else "UNVERIFIED"
+    if external and not verified:
+        gaps.append("缺少同范围的接入验收与实际服务凭证")
+    status = "PASS" if not external or (procurement_confirmed and product.get("provider")) else "UNVERIFIED"
     return {
         "product": product.get("id"),
         "supply_mode": supply_mode,
@@ -774,6 +779,8 @@ def product_supply_view(
         "procurement_confirmed": procurement_confirmed,
         "usage_confirmed": usage_confirmed,
         "usage_status": usage_status,
+        "verified_scopes": sorted(verified),
+        "unverified_scopes": sorted(accepted ^ served),
         "gaps": gaps,
         "consumer_is_provider": False,
         "supplier_internal_structure_inferred": False,
