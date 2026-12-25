@@ -41,6 +41,7 @@ class OntologyProfile:
     configuration_source: Optional[str] = None
     deployment: Optional[str] = None
     quality_requirements: Optional[str] = None
+    solution_facts: Optional[str] = None
     monitoring: Optional[str] = None
     alerting: Optional[str] = None
     diagnosis: Optional[str] = None
@@ -378,6 +379,32 @@ def _reject_aliases(hierarchy: str, identity: str) -> None:
             raise ValueError(f'目标模型禁止旧别名 {key}')
 
 
+def _validate_solution_facts(metadata, model):
+    error = f"{metadata['id']} solution_facts 仅接受 v2 BP 已核实且无冲突的归档"
+    if model != 'v2' or metadata['hierarchy'] != 'BP' or not metadata.get('main_definition_bs'):
+        raise ValueError(error)
+    try:
+        facts = json.loads(metadata['solution_facts'])
+    except (TypeError, ValueError) as exc:
+        raise ValueError(error) from exc
+    if not isinstance(facts, dict) or not facts:
+        raise ValueError(error)
+    for solution, row in facts.items():
+        if (not solution.strip() or not isinstance(row, dict)
+                or row.get('id') != metadata['id'] or row.get('bs') != metadata['main_definition_bs']
+                or row.get('status') != 'confirmed' or row.get('approved') is not True
+                or row.get('conflicts') != [] or not isinstance(row.get('evidence'), list)
+                or not row['evidence'] or not all(isinstance(e, dict) and e.get('ref') and e.get('kind')
+                                                  for e in row['evidence'])
+                or not all(isinstance(row.get(k), str) and row[k].strip()
+                           for k in ('approved_by', 'requirement', 'effective', 'source', 'revision'))):
+            raise ValueError(error)
+        try:
+            datetime.strptime(row['effective'], '%Y-%m-%d')
+        except ValueError as exc:
+            raise ValueError(error) from exc
+
+
 def _validate_v2(
     metadata: Mapping[str, Any],
     allow_legacy: bool,
@@ -429,6 +456,8 @@ def _validate_v2(
     timestamp = _require_string(metadata, 'timestamp')
     _validate_timestamp(timestamp)
     tags = _validate_tags(metadata['tags']) if 'tags' in metadata else []
+    if 'solution_facts' in metadata:
+        _validate_solution_facts(metadata, model)
     if hierarchy == 'BS' and model != 'v1' and 'responsibility_org' in metadata:
         if not isinstance(metadata['responsibility_org'], str):
             raise ValueError(f'{id} BS 主责组织必须唯一')
@@ -547,6 +576,7 @@ def _validate_v2(
         configuration_source=metadata.get('configuration_source'),
         deployment=metadata.get('deployment'),
         quality_requirements=metadata.get('quality_requirements'),
+        solution_facts=metadata.get('solution_facts'),
         monitoring=metadata.get('monitoring'),
         alerting=metadata.get('alerting'),
         diagnosis=metadata.get('diagnosis'),
@@ -857,6 +887,9 @@ def render_ontology_profile(profile: OntologyProfile) -> str:
         values += (('handoff_conditions', profile.handoff_conditions),)
     if profile.hierarchy == 'EVT':
         values += (('source_ref', profile.source_ref),)
+    if profile.hierarchy == 'BP':
+        values += (('main_definition_bs', profile.main_definition_bs),
+                   ('solution_facts', profile.solution_facts))
     if profile.hierarchy in ('SCN', 'BP', 'ACT'):
         values += tuple(profile.process_fields.items())
         values += (('trigger', profile.trigger), ('target', profile.target),
