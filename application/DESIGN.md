@@ -9,7 +9,7 @@ version: 2026.12.10
 
 版本号表示四层知识库的统一内容发布版本，格式为 `yyyy.MM.dd`。版本由维护者人工发布；发布时，四层 `DESIGN.md` 的 `version` 必须同步为同一值。
 
-`application/`：承接一个可部署启动的 APP，维护 API、API 处理过程、物理表、中间件绑定与组件；实现级实体与应用 SDD。APP/MS 由系统层首次定义，本层不重复定义。本库 `{NAME}-overview.md` 供 extract / archive；上行 distill 的业务正文只写系统 overview，来源另存治理证据。本文件 = 层根人类入口（契约短表 + 引用）；语义 SSOT ∈ `agent/modules/knowledge/`。
+一个应用库围绕一个 APP 核实实现。沿用系统定义的 APP、MS 和 AC，不在本层改写上游要求。
 
 ## 阅读顺序
 
@@ -23,7 +23,7 @@ version: 2026.12.10
 
 | 目录 | 职责 |
 | --- | --- |
-| `knowledge/` | 五视角；本层首次实体 **API / TBL / MW / CMP**；`knowledge/overview/{NAME}-overview.md`；宿主目录可留，不建 reference 文件 |
+| `knowledge/` | 维护[五视角与证据](#五视角与证据)中的本层主定义，`overview/` 独立存放整理中的材料 |
 | `analysis/` → `srs/` → `requirements/` | 应用 SDD；交付 ∈ `REQUIREMENT-{IDEA-ID}/` |
 | `adr/` | 应用层 ADR + `CONTEXT.md` |
 | `TODO-LIST.md` | 烤干未闭合代办（本目录 = `{DOC_DIR}`）；变更溯源用 git。元仓全书仍在仓根 |
@@ -32,7 +32,23 @@ version: 2026.12.10
 
 路径总则：[knowledge-layout § 四层文档根](../agent/modules/knowledge/instance/contracts/storage.md#四层文档根) · [§ 文件与目录落点](../agent/modules/knowledge/instance/contracts/storage.md#文件与目录落点) · [§ SDD 与 KNOWLEDGE_TYPE](../agent/modules/knowledge/instance/contracts/storage.md#sdd-与-knowledge_type)。无联邦槽位（槽位在 system）。
 
+## 五视角与证据
+
+按[四层设计](../DESIGN.md#2-四层五视角与知识载体)划分责任。表中主题不增加实体类型。不适用须写明依据，证据不足标待核实。
+
+| 视角 | 主定义 | 引用 | 派生 | 不适用条件 |
+| --- | --- | --- | --- | --- |
+| 业务 | DE、VO、DMS | BC、AGG、AB | 从代码定位行为实现 | 无领域服务时免 DMS |
+| 产品 | 无独立类型，记录交互实现证据 | FT、UC、SR | 从入口反查受影响功能 | 纯技术处理可无业务 UC |
+| 应用 | AS、API | APP、MS、AC | 按调用记录还原入口与主 AS | 内部 AS 可无直接 API |
+| 数据 | TBL、PDS | ENT、AC 读写要求 | 由 AS 实际读写还原字段血缘 | 无持久化时免物理表 |
+| 技术 | MW、CMP | APP、TC、平台服务条目 | 由运行配置汇总依赖 | 无中间件时免 MW |
+
+按版本和环境核对代码、日志、表结构及配置。实测读写违反 AC 要求时，分别保留现状与要求，记录执行缺口。
+
 ## 同步与门禁
+
+正式建库前核实[企业核对项](../enterprise/DESIGN.md#同步与门禁)、系统父库与 APP 身份。缺任一前提仅留候选。下级库只认相邻层的唯一治理父库，跨库协作不改变归属或写权限。
 
 验收统一按 [知识校验](../agent/modules/platform/validation/contracts/quality.md) 区分本地、跨库与事实状态；来源关联按 [知识证据](../agent/modules/knowledge/instance/contracts/okf.md#来源核对) 保存。内容版本一致不代表真实实体已兼容，尚未接入的工具能力不得宣称已实现。
 
@@ -45,6 +61,8 @@ version: 2026.12.10
 全图：[knowledge-layout § 知识流水线](../agent/modules/knowledge/instance/contracts/storage.md#知识流水线)。改目录语义先改**本元库模板**再 upgrade。
 
 ## 治理引用
+
+以下为现有治理和工具入口。与目标分层有差异时按[概要设计](../DESIGN.md#2-四层五视角与知识载体)走查，工具兼容性另验。
 
 | 主题 | 链 |
 | --- | --- |
