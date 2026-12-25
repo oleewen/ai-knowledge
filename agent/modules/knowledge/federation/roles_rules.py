@@ -51,4 +51,10 @@ def query_review(roots, rule, day, amount, scope):
     if len(matches) > 1:
         raise ValueError(f"{rule} 生效政策冲突")
     row, = matches
+    for exception in row.get("exceptions", []):
+        if not exception["approved"] or not rule_applies(exception, at=day, scope=scope)["matches"]:
+            continue
+        if not exception["applicable_scope"].keys() <= scope.keys():
+            return dict(status="UNVERIFIED", review_required=None, consumers=consumers)
+        return dict(status="EXEMPT", exception=exception, review_required=False, consumers=consumers)
     return {**row, "consumers": consumers, "review_required": amount >= row["threshold"]}

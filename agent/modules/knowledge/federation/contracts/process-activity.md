@@ -31,10 +31,10 @@ independent_rule: BR-SEAL
 object_actions: '{"bo":"BO-SEAL","action":"盖章","transition":"stamp"}'
 ```
 
-步骤按 BP 和局部 id 定位，顺序由 next 指向。执行步骤可重复引用 ACT。人工不要求产品。允许自动签章时，可在执行步骤声明下列候选和模式限定。线上实际使用 PD-B，不能将 PD-A 计入实际使用。模式只可限定 actor、mode 和 selected_pd。BP 或 ACT 的[扩展声明](capability-extensions.md)也必须保留宿主强制 BR。
+步骤按 BP 和局部 id 定位，顺序由 next 指向。执行步骤可重复引用 ACT。步骤用 responsible_role 限定执行角色，省略时继承 ACT 的职责角色。人工不要求产品线。允许自动签章时，可在执行步骤声明下列候选和模式限定。线上实际使用 PL-B，不能将 PL-A 计入实际使用。模式只可限定 actor、mode 和 selected_pl。BP 或 ACT 的[扩展声明](capability-extensions.md)也必须保留宿主强制 BR。
 
 ```json
-{"candidate_pd":["PD-A","PD-B"],"mode_map":{"线上":{"actor":"签章服务","mode":"auto","selected_pd":["PD-B"]}}}
+{"candidate_pl":["PL-A","PL-B"],"mode_map":{"线上":{"actor":"签章服务","mode":"auto","selected_pl":["PL-B"]}}}
 ```
 
 ## 控制与重查

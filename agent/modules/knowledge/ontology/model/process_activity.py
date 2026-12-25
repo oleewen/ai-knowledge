@@ -92,6 +92,9 @@ def _execute(records, step, mode):
     for field, kind in (("principal_dc", "DC"), ("responsible_role", "RR"), ("independent_rule", "BR")):
         _reference(records, act.get(field), kind, field)
         result[field] = act[field]
+    if "responsible_role" in step:
+        _reference(records, step["responsible_role"], "RR", "responsible_role")
+        result["responsible_role"] = step["responsible_role"]
     action = _decode(act.get("object_actions"))
     if not isinstance(action, dict):
         raise ValueError("ACT 缺少 object_actions")
@@ -105,22 +108,22 @@ def _execute(records, step, mode):
         result["transition"] = transitions[key]
     result["object_actions"] = action
     options = step.get("mode_map", {})
-    candidates = step.get("candidate_pd", [])
+    candidates = step.get("candidate_pl", [])
     if not isinstance(options, dict) or not isinstance(candidates, list):
-        raise ValueError("mode_map 或 candidate_pd 无效")
+        raise ValueError("mode_map 或 candidate_pl 无效")
     for key in candidates:
-        _reference(records, key, "PD", "candidate_pd")
+        _reference(records, key, "PL", "candidate_pl")
     for override in [{}, *options.values()]:
-        if not isinstance(override, dict) or override.keys() - {"mode", "actor", "selected_pd"}:
-            raise ValueError("模式只允许限定执行方式、执行方和实际产品")
+        if not isinstance(override, dict) or override.keys() - {"mode", "actor", "selected_pl"}:
+            raise ValueError("模式只允许限定执行方式、执行方和实际产品线")
         assignment = {**step, **override}
         _require(assignment, ("actor", "mode"), step["id"])
         if assignment["mode"] not in ("manual", "auto", "external"):
             raise ValueError("未知执行方式")
-        selected = assignment.get("selected_pd", [])
+        selected = assignment.get("selected_pl", [])
         if not isinstance(selected, list) or any(key not in candidates for key in selected):
-            raise ValueError("selected_pd 超出候选范围")
-    result.setdefault("selected_pd", [])
+            raise ValueError("selected_pl 超出候选范围")
+    result.setdefault("selected_pl", [])
     result.update(options.get(mode, {}))
     return result
 

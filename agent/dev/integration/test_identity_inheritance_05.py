@@ -13,7 +13,7 @@ class IdentityTests(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        hosts = {"BI-ORDER", "BO-ORDER", "SYS-FF", "AC-ETA"}
+        hosts = {"BI-ORDER", "BO-ORDER", "AC-ETA"}
         self.fx = federation.FourLayerFixture(
             tmp.name, samples=[r for r in federation.SAMPLES if r[1] in hosts])
         for parent, child in zip(federation.LAYERS, federation.LAYERS[1:]):
@@ -31,7 +31,14 @@ class IdentityTests(unittest.TestCase):
             fields["main_definition_bs"] = "BS-LOGISTICS"
         if host != "BI-ORDER":
             fields["identity_contract"] = "BI-ORDER"
-        self.fx.place([r for r in federation.SAMPLES if r[1] == host], extras={host: fields})
+        relations = {}
+        if host == "SYS-FF":
+            self.fx.place([r for r in federation.SAMPLES if r[0] in ("BS", "PL", "PD")],
+                          rels={"PL-ORDER": "- parent: BS-LOGISTICS\n",
+                                "PD-ORDER": "- parent: PL-ORDER\n"})
+            relations[host] = "- implements_to: PD-ORDER\n"
+        self.fx.place([r for r in federation.SAMPLES if r[1] == host],
+                      rels=relations, extras={host: fields})
 
     def chain(self):
         self.declare("BI-ORDER", [
@@ -83,7 +90,7 @@ class IdentityTests(unittest.TestCase):
 
     def test_values(self):
         self.chain()
-        self.declare("AC-ETA", [
+        self.declare("APP-FF/MS-PARCEL/AS-ETA", [
             dict(id="address", semantics="地址", required=False, value_sources=["explicit"]),
             dict(id="pickup", semantics="自提点", required=False, value_sources=["explicit"]),
             dict(id="delivery", semantics="配送点", required=False, value_sources=["explicit"])],
@@ -126,6 +133,6 @@ class IdentityTests(unittest.TestCase):
     def test_invalid_delta(self):
         self.chain()
         for change in (dict(semantics=""), dict(value_sources=["explicit", "handoff_context"])):
-            self.declare("AC-ETA", [dict(id="region", **change)])
+            self.declare("APP-FF/MS-PARCEL/AS-ETA", [dict(id="region", **change)])
             with self.assertRaisesRegex(ValueError, "application region"):
                 self.query()

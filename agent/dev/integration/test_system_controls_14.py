@@ -25,16 +25,16 @@ class Controls(unittest.TestCase):
                    execution_actor="柜员")
         self.place("ACT-AUDIT", responsible_role="RR-AGENT", independent_rule="BR-REFUND",
                    restrictions="人工复核规程")
-        self.fx.place([("FR", "FR-ETA", "product", "system", None),
-                       ("UC", "UC-FF", "product", "system", None)],
-                      rels={"FR-ETA": "- children: UC-FF\n", "UC-FF": "- parent: FR-ETA\n- implements_to: ACT-RETURN\n"},
-                      extras={"UC-FF": dict(sc_ref="SC-FF", role="RR-AGENT")})
 
     def rule(self, key, clauses, **extra):
-        spec = dict(fr="FR-ETA", clauses=clauses, uc="UC-FF", entry=API, condition="amount >= threshold",
+        product = self.fx.paths["PD-FF"]
+        body = product.read_text()
+        if "- children: " + key not in body:
+            product.write_text(body.replace("## 跨视角", "- children: " + key + "\n\n## 跨视角"))
+        spec = dict(clauses=clauses, uc="UC-FF", entry=API, condition="amount >= threshold",
                     threshold=5000, result="复核", exception="转人工", **extra)
         self.fx.place([("SR", key, "product", "system", None)],
-                      rels={key: "".join(
+                      rels={key: "- parent: PD-FF\n" + "".join(
                           f"- implements_to: {br}\n" for br in clauses)},
                       extras={key: dict(rule_statements=json.dumps(spec))})
 
@@ -55,11 +55,28 @@ class Controls(unittest.TestCase):
             self.assertEqual({"SR-ALERT", "SR-CHECK"}, set(view["rules"]))
             hit = view["rules"]["SR-CHECK"]
             self.assertEqual({"BR-REFUND": "第1条", "BR-RETURN": "第2条"}, hit["clauses"])
-            self.assertEqual(("FR-ETA", "UC-FF", API), (hit["fr"], hit["uc"], hit["entry"]))
+            self.assertEqual(("PD-FF", "UC-FF", API), (hit["product"], hit["uc"], hit["entry"]))
             self.assertEqual(difference, hit["deviation"])
             self.assertEqual(difference, view["policy"]["review_required"])
             self.assertEqual({"role": "RR-AGENT", "actor": None, "restriction": "人工复核规程"},
                              view["procedures"]["ACT-AUDIT"])
+
+    def test_exception(self):
+        from modules.knowledge.federation.system_controls import trace_rules
+        self.rule("SR-CHECK", {"BR-REFUND": "第1条"})
+        exception = dict(effective_from="2026-07-01", effective_to="2026-07-31",
+                         applicable_scope={"channel": "store"}, approved=True, basis="门店豁免")
+        self.place("BR-REFUND", policy="amount_review", rule_statements=json.dumps([
+            dict(effective_from="2026-01-01", threshold=3000, approved=True,
+                 applicable_scope={"region": "CN"}, exceptions=[exception])]))
+        for day, channel, expected in [("2026-07-31", "store", False),
+                                       ("2026-08-01", "store", True),
+                                       ("2026-07-31", "web", True), ("2026-07-31", None, None)]:
+            scope = {"region": "CN"}
+            if channel:
+                scope["channel"] = channel
+            view = trace_rules(self.biz, self.systems, "BR-REFUND", day=day, amount=4000, scope=scope)
+            self.assertIs(expected, view["policy"]["review_required"])
 
     def test_permissions(self):
         for root, code, operation in [(self.home, "FF", "审核"), (self.away, "WORLD", "查看")]:
@@ -68,7 +85,7 @@ class Controls(unittest.TestCase):
             grant = dict(role="RR-AGENT", function="UC-" + code, operation=operation,
                          scope="华东", forbid_self=True)
             self.fx.place([("SYS", key, "application", "system", None)],
-                          rels={key: "- implements_to: PD-RETURN\n"},
+                          rels={key: "- implements_to: PD-"+code+"\n"},
                           extras={key: dict(authorization_scope=json.dumps([grant]))})
         self.archive("SYS-FF", self.home)
         from modules.knowledge.federation.system_controls import authorize

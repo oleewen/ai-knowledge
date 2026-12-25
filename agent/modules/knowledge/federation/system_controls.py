@@ -2,7 +2,7 @@
 import json
 
 from modules.knowledge.federation.roles_rules import query_review
-from modules.knowledge.federation.system_delivery import _catalog, _refs, _service
+from modules.knowledge.federation.system_delivery import _catalog, _parent, _refs, _service, _uc_product
 
 
 def _require(rows, key, kind, root=None):
@@ -20,7 +20,7 @@ def trace_rules(business, roots, key, *, day=None, amount=None, scope=None):
 def _trace_rules(business, rows, key, day, amount, scope, unknown=None):
     reverse = key.startswith("BR-")
     _require(rows, key, "BR" if reverse else "SR")
-    policy = query_review([business], key, day, amount, scope) if day else None
+    policy = query_review([business], key, day, amount, scope) if day and reverse else None
     rules, procedures = {}, {}
     for identity, row in rows.items():
         p = row["profile"]
@@ -38,10 +38,9 @@ def _trace_rules(business, rows, key, day, amount, scope, unknown=None):
         for br in refs:
             _require(rows, br, "BR")
         uc = _require(rows, spec["uc"], "UC", row["root"])
-        fr = spec["fr"]
-        if {fr} != _refs(uc, "parent", "FR"):
-            raise ValueError(f"{identity} 与 UC 需归属同一 FR")
-        _require(rows, fr, "FR", row["root"])
+        spec["product"] = _parent(rows, identity, "PD")
+        if _uc_product(rows, spec["uc"]) != spec["product"]:
+            raise ValueError(f"{identity} 与 UC 需归属同一 PD")
         service = uc["profile"].sc_ref
         _require(rows, service, "SC", row["root"])
         entries = _service(rows, service)["entries"]
@@ -83,6 +82,6 @@ def event_targets(world, system_root, entry):
             or api["profile"].entry_type != "EVENT"):
         return []
     targets = _refs(api, "implements_to", "AC")
-    if any((unique(key, "AC") or {}).get("root") != api["root"] for key in targets):
+    if any((unique(key, "AC") or {}).get("root") != system_root for key in targets):
         return []
     return sorted(targets)

@@ -26,30 +26,58 @@ def _refs(row, verb, kind):
             if edge == verb and key.split("/")[-1].startswith(kind + "-")}
 
 
+def _parent(rows, key, *kinds):
+    owners = {target for verb, target, _ in rows[key]["edges"] if verb == "parent"}
+    if len(owners) != 1:
+        raise ValueError(f"{key} 需唯一归属 {kinds}")
+    owner, = owners
+    if owner not in rows or rows[owner]["profile"].hierarchy not in kinds:
+        raise ValueError(f"{key} 缺少有效主归属 {owner}")
+    if kinds != ("PL",) and rows[key]["root"] != rows[owner]["root"]:
+        raise ValueError(f"{key} 跨系统归属 {owner}")
+    return owner
+
+
+def _uc_product(rows, key):
+    feature = _parent(rows, key, "FT")
+    owner = _parent(rows, feature, "PM", "PD")
+    return _parent(rows, owner, "PD") if owner.startswith("PM-") else owner
+
+
+def candidate_lines(business, roots, dc):
+    """DC 只给出候选，不据此判定某个步骤已数字化。"""
+    rows = _catalog(business, roots)
+    if rows[dc]["profile"].hierarchy != "DC":
+        raise ValueError(dc)
+    return sorted(key for key, row in rows.items() if row["profile"].hierarchy == "PL"
+                  and dc in _refs(row, "supports_to", "DC"))
+
+
 def _systems(rows, product):
-    if rows[product]["profile"].hierarchy != "PD":
+    products = {k for k, row in rows.items() if row["profile"].hierarchy == "PD"}
+    if product is not None and product not in products:
         raise ValueError(product)
-    result, by_library = {}, {}
+    pairs, libraries = {}, set()
     for key, row in rows.items():
         if row["profile"].hierarchy != "SYS":
             continue
         owners = set().union(*(_refs(row, v, "PD") for v in ("maps_to", "mapped_by", "implements_to")))
-        if len(owners) != 1 or not owners <= rows.keys():
+        if len(owners) != 1 or not owners <= products:
             raise ValueError(f"{key} 需要唯一主产品 PD")
-        by_library.setdefault(row["root"], []).append(key)
-        if product in owners:
-            result[key] = []
-    for pm, module in rows.items():
-        if module["profile"].hierarchy != "PM":
-            continue
-        parents = _refs(module, "parent", "PD")
-        if len(parents) != 1 or not parents <= rows.keys():
-            raise ValueError(f"{pm} 必须直接归属唯一 PD")
-        if product in parents:
-            owners = by_library.get(module["root"], [])
-            if len(owners) != 1 or owners[0] not in result:
-                raise ValueError(f"{pm} 无法确定唯一维护 SYS")
-            result[owners[0]].append(pm)
+        pd, = owners
+        if pd in pairs or row["root"] in libraries or rows[pd]["root"] != row["root"]:
+            raise ValueError(f"{pd} 无法确定唯一维护 SYS")
+        _parent(rows, pd, "PL")
+        pairs[pd] = key
+        libraries.add(row["root"])
+    if products != pairs.keys():
+        raise ValueError(f"{sorted(products - pairs.keys())} 缺少 SYS")
+    result = {sys: [] for pd, sys in pairs.items() if product is None or product == pd}
+    for key, row in rows.items():
+        if row["profile"].hierarchy == "PM":
+            sys = pairs[_parent(rows, key, "PD")]
+            if sys in result:
+                result[sys].append(key)
     return {key: sorted(modules) for key, modules in result.items()}
 
 
@@ -71,9 +99,11 @@ def trace_delivery(business, roots, product, scenario, mode, *, identity=None,
         owners = [s for s in systems if rows[s]["root"] == row["root"]]
         if len(owners) != 1:
             continue
+        pd = _uc_product(rows, key)
+        line = _parent(rows, pd, "PL")
         position = uc.usage_scope
         node = steps.get(position, {})
-        if (product not in node.get("selected_pd", []) or
+        if (line not in node.get("selected_pl", []) or
                 node["act"] not in _refs(row, "implements_to", "ACT") or
                 uc.role != node["responsible_role"] or
                 (step and step != position) or (role and role != uc.role) or
@@ -82,7 +112,7 @@ def trace_delivery(business, roots, product, scenario, mode, *, identity=None,
         expected = json.loads(uc.condition or "{}")
         if any(k in (values or {}) and values[k] != v for k, v in expected.items()):
             continue
-        candidates[key] = dict(system=owners[0], step=position, act=node["act"],
+        candidates[key] = dict(system=owners[0], product=pd, line=line, step=position, act=node["act"],
                                role=uc.role, dc=node["principal_dc"], trigger=uc.trigger)
         if not identity or not step or not role:
             gaps.append(f"{key} 需 BI、步骤和角色")
@@ -115,8 +145,10 @@ def trace_delivery(business, roots, product, scenario, mode, *, identity=None,
         gaps.append("多个适用 UC，需补充区分条件")
     if not candidates:
         gaps.append("未找到直接承接实际步骤的 UC")
+    lines = {_parent(rows, k, "PL") for k, r in rows.items()
+             if r["profile"].hierarchy == "PD" and product in (None, k)}
     capabilities = {node["principal_dc"] for pos, node in steps.items()
-                    if product in node.get("selected_pd", []) and (not step or step == pos)
+                    if lines.intersection(node.get("selected_pl", [])) and (not step or step == pos)
                     and (not role or role == node["responsible_role"])}
     libraries = {rows[s]["root"] for s in systems}
     bound = {r["profile"].sc_ref for r in rows.values() if r["profile"].hierarchy == "UC"
@@ -140,12 +172,12 @@ def _service(rows, service):
         p = row["profile"]
         if p.hierarchy == "UC" and p.sc_ref == service and row["root"] == sc["root"]:
             uses.append(key)
-        if p.hierarchy != "AC" or row["parent_root"] != sc["root"]:
+        if p.hierarchy != "AC" or row["root"] != sc["root"]:
             continue
         if service in (_refs(row, "implements_to", "SC") | _refs(row, "supports_to", "SC")):
             entries[key] = sorted(api for api, item in rows.items()
                                   if item["profile"].hierarchy == "API"
-                                  and item["root"] == row["root"]
+                                  and item["parent_root"] == row["root"]
                                   and key in _refs(item, "implements_to", "AC"))
     return dict(service=service, system=owners[0], uses=sorted(uses), entries=entries,
                 contributions=sorted(contributions & rows.keys()))

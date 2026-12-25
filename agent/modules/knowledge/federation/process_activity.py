@@ -4,7 +4,7 @@ from modules.knowledge.ontology.model.process_activity import routes, walk
 
 
 def _catalog(root):
-    return _records([root], {"SCN", "BP", "ACT", "RR", "BO", "DC", "BR", "PD"})
+    return _records([root], {"SCN", "BP", "ACT", "RR", "BO", "DC", "BR", "PL"})
 
 
 def impact(root, ref, mode):
@@ -20,7 +20,7 @@ def impact(root, ref, mode):
             if step["kind"] != "execute":
                 continue
             action = step["object_actions"]
-            refs = [step["act"], step["independent_rule"], action["bo"], *step["selected_pd"]]
+            refs = [step["act"], step["independent_rule"], action["bo"], *step["selected_pl"]]
             if "transition" in action:
                 refs.append(f"{action['bo']}#{action['transition']}")
             if ref in refs:

@@ -139,12 +139,16 @@ class BusinessSolutionContractTests(unittest.TestCase):
         self.assertEqual(violated["status"], "FAIL")
 
     def test_ac08_product_system_uc_traceability_and_candidates(self):
-        result = bs.system_traceability_view(product={"id": "PD-AFTERSALE"}, systems=[{"id": "SYS-DOM", "product": "PD-AFTERSALE", "discriminator": "domestic"}, {"id": "SYS-INTL", "product": "PD-AFTERSALE", "discriminator": "international"}], activities=[{"id": "ACT-REFUND"}], use_cases=[{"id": "UC-DOM", "activity": "ACT-REFUND", "discriminator": "domestic"}, {"id": "UC-INTL", "activity": "ACT-REFUND", "discriminator": "international"}])
-        self.assertEqual(result["status"], "PASS")
-        self.assertEqual(len(result["systems"]), 2)
-        self.assertEqual(len(result["use_cases"]), 2)
-        ambiguous = bs.system_traceability_view(product={"id": "PD-AFTERSALE"}, systems=[{"id": "SYS-DOM", "product": "PD-AFTERSALE"}, {"id": "SYS-INTL", "product": "PD-AFTERSALE"}], activities=[{"id": "ACT-REFUND"}], use_cases=[{"id": "UC-A", "activity": "ACT-REFUND"}])
-        self.assertTrue(ambiguous["ambiguous_candidates"])
+        args = dict(product={"id": "PD-AFTERSALE", "parent": "PL-RETURN"},
+                    systems=[{"id": "SYS-DOM", "product": "PD-AFTERSALE"}],
+                    activities=[{"id": "ACT-REFUND"}],
+                    use_cases=[dict(id="UC-DOM", activity="ACT-REFUND", step="BP-A#cn",
+                                    role="RR-AGENT", identity={"region": "cn"})])
+        self.assertEqual(bs.system_traceability_view(**args)["status"], "UNVERIFIED")
+        args.update(step="BP-A#cn", role="RR-AGENT", identity={"region": "cn"})
+        self.assertEqual(bs.system_traceability_view(**args)["status"], "PASS")
+        args["systems"].append(dict(id="SYS-INTL", product="PD-AFTERSALE", discriminator="international"))
+        self.assertEqual(bs.system_traceability_view(**args)["status"], "FAIL")
 
     def test_ac09_manual_digital_zero_and_time_triggered_vs_technical_refresh(self):
         self.assertTrue(bs.catalog_summary()["inline"])

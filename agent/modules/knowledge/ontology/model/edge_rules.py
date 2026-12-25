@@ -453,7 +453,7 @@ def process_model_findings(entity: Mapping[str, Any], schema: Mapping[str, Any],
             for key in ("role","bo_actions","object_actions"):
                 if step.get(key):
                     findings.append(("PASS","relations.process",f"步骤 {index} {key} 可定位"))
-            if str(step.get("mode") or "") in ("manual","external") and not step.get("selected_pd"):
+            if str(step.get("mode") or "") in ("manual","external") and not step.get("selected_pl"):
                 findings.append(("PASS","relations.process",f"步骤 {index} 人工/外部承接无需产品"))
         if steps and not any(x[0]=="FAIL" for x in findings):
             findings.append(("PASS", "relations.process", "SCN 步骤结构可回放"))
@@ -649,7 +649,7 @@ def product_coverage_findings(entity: Mapping[str, Any], schema: Mapping[str, An
         return leaf(value).startswith(prefix + "-")
 
     relations = by_verb(entity)
-    if "SCN" in kinds:
+    if kinds & {"SCN", "BP"}:
         steps = meta.get("steps")
         if isinstance(steps, str):
             import json
@@ -660,69 +660,38 @@ def product_coverage_findings(entity: Mapping[str, Any], schema: Mapping[str, An
         if not isinstance(steps, list):
             steps = []
         for index, step in enumerate(steps):
-            if not isinstance(step, Mapping):
+            if not isinstance(step, Mapping) or step.get("kind", "execute") != "execute":
                 continue
-            candidates = {str(x) for x in (step.get("candidate_pd") or [])}
-            selected = {str(x) for x in (step.get("selected_pd") or step.get("actual_products") or [])}
+            candidates = {str(x) for x in (step.get("candidate_pl") or [])}
+            selected = {str(x) for x in (step.get("selected_pl") or [])}
             if cfg.get("step_product_subset") and selected and not selected <= candidates:
                 findings.append(("FAIL", "relations.product", f"步骤 {index} 实际产品超出候选集合"))
             elif selected and candidates:
                 findings.append(("PASS", "relations.product", f"步骤 {index} 产品候选覆盖可核实"))
             if not selected and str(step.get("mode") or "") not in ("manual", "external"):
                 findings.append(("UNVERIFIED", "relations.product", f"步骤 {index} 实际产品待核实"))
-    if "SCN" in kinds:
-        steps = meta.get("steps")
-        if isinstance(steps, str):
-            import json
-            try: steps = json.loads(steps)
-            except json.JSONDecodeError: steps = []
-        if isinstance(steps, list):
-            for index, step in enumerate(steps):
-                if not isinstance(step, Mapping): continue
-                if step.get("candidate_pd") is not None and step.get("selected_pd") is not None:
-                    cand={str(x) for x in step.get("candidate_pd") or []}; sel={str(x) for x in step.get("selected_pd") or []}
-                    if sel and not sel <= cand:
-                        findings.append(("FAIL","relations.product",f"步骤 {index} 产品候选范围外"))
-                    elif sel:
-                        findings.append(("PASS","relations.product",f"步骤 {index} 实际产品在候选内"))
-    version = meta.get("model_version") or getattr(entity.get("profile"), "model_version", None)
-    if "PD" in kinds:
+    parents = {"PL": ("BS",), "PD": ("PL",), "PM": ("PD",),
+               "FT": ("PM", "PD"), "UC": ("FT",), "SR": ("PD",)}
+    for kind in kinds & parents.keys():
         owners = relations.get("parent", [])
-        if owners and len(owners) != 1:
-            findings.append(("FAIL", "relations.product", "PD 必须唯一归属 BS"))
-        elif owners and is_kind(owners[0], "BS"):
-            findings.append(("PASS", "relations.product", "PD 唯一归属 BS"))
-        elif owners:
-            findings.append(("FAIL", "relations.product", "PD 必须唯一归属 BS"))
-        systems = relations.get("uses_to", [])
-        if (version == "v1" or cfg.get("pd_sys_one_to_one")) and len(systems) > 1:
-            findings.append(("FAIL", "relations.product", "同一 PD 至多对应一个 SYS"))
-        elif systems and all(is_kind(x, "SYS") for x in systems):
-            if meta.get("paired_sys") and str(meta.get("paired_sys")).rsplit("/",1)[-1] not in {str(x).rsplit("/",1)[-1] for x in systems}:
-                findings.append(("FAIL", "relations.product", "PD 与 SYS 配对不一致"))
-            elif meta.get("paired_sys"):
-                findings.append(("PASS", "relations.product", "PD/SYS 配对一致"))
-            else:
-                findings.append(("PASS", "relations.product", "PD/SYS 消费关系可核实"))
-        if cfg.get("business_direct_sc") is False:
-            for target in relations.get("uses_to", []):
-                if is_kind(target, "SC"):
-                    findings.append(("FAIL", "relations.product", "业务层 PD 不得直接依赖 SC"))
-    if "PM" in kinds and version == "v2":
-        parents = relations.get("parent", [])
-        if parents and (len(parents) != 1 or not is_kind(parents[0], "PD")):
-            findings.append(("FAIL", "relations.product", "PM 必须直接归属唯一 PD"))
-        elif not parents:
-            findings.append(("UNVERIFIED", "relations.product", "PM 缺少直接归属 PD"))
-    if "SYS" in kinds:
-        mapped = relations.get("mapped_by", []) + relations.get("maps_to", [])
-        pd = {x for x in mapped + relations.get("implements_to", []) if is_kind(x, "PD")}
-        if len(pd) > 1:
-            findings.append(("FAIL", "relations.product", "SYS 只能有一个主产品 PD"))
-        elif len(pd) == 1:
-            findings.append(("PASS", "relations.product", "SYS 唯一主产品可核实"))
-        elif version == "v2":
-            findings.append(("UNVERIFIED", "relations.product", "SYS 缺少唯一主产品 PD"))
+        if len(owners) != 1 or not any(is_kind(owners[0], k) for k in parents[kind]):
+            findings.append(("FAIL", "relations.product", f"{kind} 必须唯一归属 {' 或 '.join(parents[kind])}"))
+
+    def products(row):
+        return {target for verb, target in edges(row)
+                if verb in ("maps_to", "implements_to", "mapped_by") and is_kind(target, "PD")}
+
+    if "SYS" in kinds and len(products(entity)) != 1:
+        findings.append(("FAIL", "relations.product", "SYS 必须唯一对应主产品 PD"))
+    if "PD" in kinds:
+        key = meta.get("id") or entity.get("id")
+        systems = {target for verb, target in edges(entity)
+                   if verb == "mapped_by" and is_kind(target, "SYS")}
+        systems.update(k for k, row in related.items() if is_kind(k, "SYS") and key in products(row))
+        if len(systems) != 1 or (meta.get("paired_sys") and meta["paired_sys"] not in systems):
+            findings.append(("FAIL", "relations.product", "PD 必须唯一对应 SYS"))
+        elif any(k in related and products(related[k]) != {key} for k in systems):
+            findings.append(("FAIL", "relations.product", "PD 与 SYS 配对不一致"))
     return findings
 
 
@@ -859,30 +828,24 @@ def product_behavior_findings(entity: Mapping[str, Any], schema: Mapping[str, An
         findings.append(("FAIL", "relations.behavior", f"入口协议类型非法: {entry}"))
     if entry in set(cfg.get("forbid_entry_types", [])):
         findings.append(("FAIL", "relations.behavior", f"入口协议已退役: {entry}"))
+    for kind, owner in (("UC", "FT"), ("SR", "PD")):
+        if kind in kinds:
+            owners = relations.get("parent", [])
+            if len(owners) != 1 or not leaf(owners[0]).startswith(owner + "-"):
+                findings.append(("FAIL", "relations.behavior", f"{kind} 必须唯一归属 {owner}"))
     if "UC" in kinds:
-        owners = relations.get("parent", [])
-        if owners and not all(leaf(x).startswith("FR-") for x in owners):
-            findings.append(("FAIL", "relations.behavior", "UC 只能归属 FR"))
-        elif owners:
-            findings.append(("PASS", "relations.behavior", "UC 归属 FR"))
         if meta.get("client_only") and (meta.get("sc_ref") or any(leaf(x).startswith("SC-") for x in relations.get("uses_to", []) + relations.get("implements_to", []))):
             findings.append(("FAIL", "relations.behavior", "纯端侧 UC 无需虚构服务能力"))
         elif meta.get("client_only"):
             findings.append(("PASS", "relations.behavior", "纯端侧 UC 无需 SC"))
         if meta.get("client_only") and meta.get("service_support_requirement"):
             findings.append(("UNVERIFIED", "relations.behavior", "端侧操作保留服务支撑需求待核实"))
-        if meta.get("shared_ft") or meta.get("shared_fr"):
-            findings.append(("PASS", "relations.behavior", "共享 FT/FR 可复用"))
+        if meta.get("shared_ft"):
+            findings.append(("PASS", "relations.behavior", "共享 FT 可复用"))
         if meta.get("simple_variant_embedded"):
             findings.append(("PASS", "relations.behavior", "简单端差异内嵌"))
         elif meta.get("multi_client"):
             findings.append(("UNVERIFIED", "relations.behavior", "复杂端差异应拆分 UC"))
-    if "SR" in kinds:
-        owners = relations.get("parent", [])
-        if owners and not all(leaf(x).startswith("FR-") for x in owners):
-            findings.append(("FAIL", "relations.behavior", "SR 只能归属 FR"))
-        elif owners:
-            findings.append(("PASS", "relations.behavior", "SR 归属 FR"))
     if "RR" in kinds:
         permissions = meta.get("permissions") or []
         if cfg.get("permission_matrix_roles") and permissions:

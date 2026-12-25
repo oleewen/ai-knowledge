@@ -568,12 +568,12 @@
         "type": "array",
         "required": false
       },
-      "candidate_pd": {
+      "candidate_pl": {
         "type": "array",
         "items": "string",
         "required": false
       },
-      "selected_pd": {
+      "selected_pl": {
         "type": "array",
         "items": "string",
         "required": false
@@ -2373,7 +2373,7 @@
         "ENT→BO",
         "PD→BS",
         "PD→BU",
-        "PD→DC",
+        "PL→DC",
         "SCN→BO",
         "SC→DC",
         "SYS→PD",
@@ -2406,9 +2406,13 @@
         "EVT→BC",
         "EVT→DMS",
         "FT→PM",
+        "FT→PD",
+        "UC→FT",
+        "SR→PD",
+        "PL→BS",
         "MS→APP",
         "PDS→ENT",
-        "PD→BU",
+        "PD→PL",
         "PM→PD",
         "SCN→BP",
         "TBL→ENT",
@@ -2433,7 +2437,7 @@
         "DC→EC",
         "DC→SC",
         "EC→VC",
-        "PD→DC",
+        "PL→DC",
         "SCN→DC",
         "TC→TC"
       ],
@@ -2465,7 +2469,7 @@
         "EVT→BE",
         "FT→SC",
         "MS→ENT",
-        "PD→DC",
+        "PL→DC",
         "PD→SYS",
         "RR→AC",
         "RR→API",
@@ -2551,6 +2555,8 @@
       }
     ],
     "cross_layer_oneside": [
+      {"source": "PL", "verb": "parent", "target": "BS"},
+      {"source": "PD", "verb": "parent", "target": "PL"},
       {"source": "SYS", "verb": "implements_to", "target": "PD"},
       {"source": "SYS", "verb": "maps_to", "target": "PD"},
       {"source": "PM", "verb": "parent", "target": "PD"},
@@ -2726,13 +2732,13 @@
       "bc_bsd_many_to_many": true
     },
     "product_coverage": {
-      "pd_unique_bu": true,
-      "pd_sys_one_to_one": false,
+      "pl_unique_bs": true,
+      "pd_unique_pl": true,
+      "pd_sys_one_to_one": true,
       "step_product_subset": true,
       "step_products": [
-        "candidate_pd",
-        "selected_pd",
-        "actual_products"
+        "candidate_pl",
+        "selected_pl"
       ],
       "manual_or_external_may_be_empty": true,
       "business_direct_sc": false
@@ -2754,8 +2760,8 @@
       ]
     },
     "product_behavior": {
-      "uc_parent_fr": true,
-      "sr_parent_fr": true,
+      "uc_parent_ft": true,
+      "sr_parent_pd": true,
       "sr_execution_location": true,
       "permission_matrix_roles": [
         "RR"
@@ -2876,7 +2882,7 @@
     "coverage_views": {
       "views": [
         "EC→BU",
-        "DC→PD",
+        "DC→PL",
         "步骤→系统",
         "DC→SC",
         "SC→AC",
@@ -3008,7 +3014,7 @@
       ],
       "relationships": [
         "BS→EC",
-        "BS→PD",
+        "BS→PL",
         "BS→SCN",
         "BS→BO",
         "BS→BR"
@@ -3086,8 +3092,8 @@
       "consumer_not_owner": true
     },
     "system_traceability": {
-      "sys_may_have_multiple_pd": true,
-      "sys_parent_pd": true,
+      "sys_may_have_multiple_pd": false,
+      "sys_parent_pd": false,
       "pm_parent_pd": true,
       "uc_directly_implements_act": true,
       "time_triggered_has_uc": true,
@@ -3095,7 +3101,7 @@
       "client_uc_may_omit_sc": true,
       "service_contribution_cross_checked": true,
       "ac_pi_implementation": true,
-      "pd_zero_to_many_sys": true,
+      "pd_zero_to_many_sys": false,
       "sys_one_main_pd": true,
       "pm_direct_to_pd": true,
       "uc_many_to_many_act": true,
@@ -3103,7 +3109,7 @@
       "technical_uc_optional": true,
       "client_uc_no_sc": true,
       "api_and_ac_trace_back_to_uc_and_act": true,
-      "pd_to_sys": "zero_or_more",
+      "pd_to_sys": "exactly_one",
       "sys_to_pd": "exactly_one",
       "pm_to_pd": "direct",
       "uc_to_act": "many_to_many",
@@ -3112,7 +3118,7 @@
       "ac_entry": true
     },
     "platform_supply": {
-      "pd_owned_by_bs": true,
+      "pl_owned_by_bs": true,
       "business_and_technical_attributes": true,
       "platform_catalog_embedded": true,
       "external_service_scope_by_evidence": true,
@@ -3130,9 +3136,9 @@
         "acceptance",
         "service_record"
       ],
-      "pd_owned_by": "BS",
+      "pd_owned_by": "PL",
       "platform_services_inline": "PD",
-      "external_pd_no_internal_sys": true,
+      "external_pl_no_internal_sys": true,
       "procurement_evidence": "purchase_contract",
       "usage_evidence": [
         "acceptance",
@@ -3327,11 +3333,7 @@
   "cardinality": {
     "one_repo_one": [],
     "one_to_one": [
-      {
-        "source": "PD",
-        "verb": "parent",
-        "target": "BS"
-      },
+      {"source": "SYS", "verb": "implements_to", "target": "PD"},
       {
         "source": "MS",
         "verb": "implements_to",
@@ -3384,11 +3386,10 @@
       }
     ],
     "many_to_one": [
-      {
-        "source": "SYS",
-        "verb": "implements_to",
-        "target": "PD"
-      },
+      {"source": "PL", "verb": "parent", "target": "BS"},
+      {"source": "PD", "verb": "parent", "target": "PL"},
+      {"source": "UC", "verb": "parent", "target": "FT"},
+      {"source": "SR", "verb": "parent", "target": "PD"},
       {
         "source": "DC",
         "verb": "implements_to",
@@ -3418,11 +3419,6 @@
         "source": "ACT",
         "verb": "parent",
         "target": "BP"
-      },
-      {
-        "source": "SR",
-        "verb": "implements_to",
-        "target": "BR"
       },
       {
         "source": "EVT",
@@ -3518,8 +3514,8 @@
           "triggers",
           "behaviors",
           "conditions",
-          "candidate_pd",
-          "selected_pd",
+          "candidate_pl",
+          "selected_pl",
           "data_owner",
           "physical_tables",
           "physical_structures",
@@ -4525,6 +4521,7 @@
           "required": [],
           "optional": [
             "parent→PM",
+            "parent→PD",
             "implements_to→SC",
             "supported_by→API",
             "client_only",
@@ -4573,7 +4570,7 @@
             "actual_behavior",
             "actual_product",
             "actual_products",
-            "candidate_pd",
+            "candidate_pl",
             "consumer_systems",
             "evidence_scope_status",
             "external_platform",
@@ -4586,7 +4583,7 @@
             "maps_to→BU",
             "maps_to→DC",
             "mode_map",
-            "parent→BU",
+            "parent→PL",
             "platform_admission",
             "platform_exceptions",
             "platform_lifecycle",
@@ -4597,7 +4594,7 @@
             "platform_scope",
             "platform_selection_reason",
             "product_role",
-            "selected_pd",
+            "selected_pl",
             "service_access",
             "service_catalog",
             "service_constraints",
@@ -4714,6 +4711,7 @@
         "SR": {
           "required": [],
           "optional": [
+            "parent→PD",
             "actual_behavior",
             "applies_to_bu",
             "candidate_owner",
@@ -4816,6 +4814,7 @@
         "UC": {
           "required": [],
           "optional": [
+            "parent→FT",
             "implements_to→ACT",
             "maps_to→AB",
             "client_only",
@@ -4897,7 +4896,7 @@
         },
         "PL": {
           "required": [],
-          "optional": [],
+          "optional": ["parent→BS", "supports_to→DC"],
           "forbidden": []
         },
         "AS": {

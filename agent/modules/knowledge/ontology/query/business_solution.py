@@ -687,21 +687,10 @@ def system_traceability_view(
 ) -> dict[str, Any]:
     """D06/D09: trace PD → SYS/PM/SC/UC/AC/API and preserve ambiguity."""
     product_id = str(product.get("id") or "")
-    candidates = []
-    for system in systems:
-        if str(system.get("product") or system.get("parent") or product_id) != product_id and system.get("product") is not None:
-            continue
-        if system.get("actual") is False or system.get("candidate") is True:
-            continue
-        item = dict(system)
-        if identity:
-            if any(str(item.get(k, "")) != str(identity.get(k, "")) for k in identity if k in item):
-                continue
-            if item.get("identity_conditions"):
-                continue
-        candidates.append(item)
-    # A condition that is insufficient to choose between multiple systems is a candidate list, not a guess.
-    ambiguous = len(candidates) > 1 and not any(s.get("discriminator") for s in candidates) and not identity
+    candidates = [dict(system) for system in systems
+                  if product_id and (system.get("product") or system.get("parent")) == product_id
+                  and system.get("actual") is not False and not system.get("candidate")]
+    ambiguous = len(candidates) > 1
     matched_uc = []
     for uc in use_cases:
         if uc.get("actual") is False or uc.get("candidate") is True:
@@ -728,6 +717,10 @@ def system_traceability_view(
         actual = product["mode_map"].get(mode)
     else:
         actual = product.get("actual_product")
+    confirmed = [uc for uc in matched_uc if step and role and identity
+                 and uc.get("step") == step and uc.get("role") == role
+                 and uc.get("identity") and uc["identity"].items() <= identity.items()
+                 and uc.get("activity") in {a.get("id") for a in activities}]
     return {
         "product": product_id,
         "systems": candidates,
@@ -739,7 +732,7 @@ def system_traceability_view(
         "service_contributions": contrib,
         "activity_links": [{"activity": uc.get("activity"), "use_case": uc.get("id"), "step": uc.get("step"), "role": uc.get("role")} for uc in matched_uc],
         "ambiguous_candidates": bool(ambiguous),
-        "status": "PASS" if candidates and matched_uc and not ambiguous else "UNVERIFIED" if candidates or matched_uc else "GAP",
+        "status": "FAIL" if ambiguous else "PASS" if candidates and len(confirmed) == 1 else "UNVERIFIED",
         "mode": mode,
         "actual_product": actual,
         "technical_refresh_has_no_business_uc": bool(technical_refresh and not matched_uc),

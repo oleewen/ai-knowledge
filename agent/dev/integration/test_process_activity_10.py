@@ -16,6 +16,13 @@ class ProcessTests(unittest.TestCase):
 
     def setUp(self):
         capabilities.CapabilityTests.setUp(self)
+        self.fx.place([("BS", "BS-LOGISTICS", "business", "enterprise", None),
+                       ("PL", "PL-BASE", "product", "business", None),
+                       ("PD", "PD-BASE", "product", "system", None),
+                       ("SYS", "SYS-FF", "application", "system", None)],
+                      rels={"PL-BASE": "- parent: BS-LOGISTICS\n",
+                            "PD-BASE": "- parent: PL-BASE\n",
+                            "SYS-FF": "- implements_to: PD-BASE\n"})
         self.put("BP-CHECK", steps=[dict(id="end", kind="terminate", outcome="完成")])
         self.put("BP-ORDER", steps=[
             dict(id="start", kind="parallel", next=["check", "pause"], join="merge"),
@@ -33,7 +40,7 @@ class ProcessTests(unittest.TestCase):
     def put(self, key, **fields):
         extra = {k: json.dumps(v, ensure_ascii=False) if isinstance(v, (dict, list)) else v
                  for k, v in fields.items()}
-        self.fx.place([(key.split("-")[0], key, "product" if key.startswith("PD-") else "business",
+        self.fx.place([(key.split("-")[0], key, "product" if key.startswith("PL-") else "business",
                         "business", None)], extras={key: extra})
 
     def verify(self, problem=None):
@@ -118,24 +125,25 @@ class ProcessTests(unittest.TestCase):
     def test_modes(self):
         import test_product_coverage_05 as product
         self.activity()
-        for key in ("PD-A", "PD-B"):
+        self.fx.place([("BS", "BS-LOGISTICS", "business", "enterprise", None)])
+        for key in ("PL-A", "PL-B"):
             self.put(key)
-            self.fx.paths[key].write_text(product.entity(key, "Product", "PD"))
-        auto = dict(actor="签章服务", mode="auto", selected_pd=["PD-B"])
-        self.flow(candidate_pd=["PD-A", "PD-B"], mode_map={"线上": auto})
+            self.fx.paths[key].write_text(product.entity(key, "Product Line", "PL", "- parent: BS-LOGISTICS\n"))
+        auto = dict(actor="签章服务", mode="auto", selected_pl=["PL-B"])
+        self.flow(candidate_pl=["PL-A", "PL-B"], mode_map={"线上": auto})
         for mode, actor, method, selected in (("本地", "张三", "manual", []),
-                                               ("线上", "签章服务", "auto", ["PD-B"])):
+                                               ("线上", "签章服务", "auto", ["PL-B"])):
             node = self.query("SCN-SEAL", mode)["steps"]["BP-SEAL#first"]
-            self.assertEqual((actor, method, selected), (node["actor"], node["mode"], node["selected_pd"]))
+            self.assertEqual((actor, method, selected), (node["actor"], node["mode"], node["selected_pl"]))
             self.assertEqual("BR-SEAL", node["independent_rule"])
         from modules.knowledge.federation.process_activity import impact
-        self.assertEqual([], impact(self.root, "PD-A", "线上"))
-        self.assertEqual([], impact(self.root, "PD-B", "本地"))
+        self.assertEqual([], impact(self.root, "PL-A", "线上"))
+        self.assertEqual([], impact(self.root, "PL-B", "本地"))
         self.assertEqual({"BP-SEAL#first", "BP-SEAL#again"},
-                         {row[1] for row in impact(self.root, "PD-B", "线上")})
+                         {row[1] for row in impact(self.root, "PL-B", "线上")})
         self.verify()
-        self.flow(candidate_pd=["PD-A"], mode_map={"线上": auto})
-        self.verify("selected_pd")
+        self.flow(candidate_pl=["PL-A"], mode_map={"线上": auto})
+        self.verify("selected_pl")
 
     def test_extensions(self):
         from modules.knowledge.federation.capability_extensions import declarations
@@ -177,7 +185,7 @@ class ProcessTests(unittest.TestCase):
         from modules.knowledge.federation.process_activity import impact
         self.seal()
         node = self.query("SCN-SEAL", "本地")["steps"]["BP-SEAL#stamp"]
-        self.assertEqual([], node["selected_pd"])
+        self.assertEqual([], node["selected_pl"])
         self.assertEqual("manual", node["mode"])
         self.assertEqual("sealed", node["transition"]["to"])
         for ref in ("BO-SEAL#stamp", "BR-SEAL", "ACT-SEAL"):

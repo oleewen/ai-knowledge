@@ -1,6 +1,6 @@
-# source-hash: 3524ac77f54469cb2cd02f8266ffd37a66cc871f65dd8aded9d7a4a9095506f1
+# source-hash: 33b2c6d64d0e42b308f88c124b9842a4f208591422a4df380db380fc32d9015a
 # generator-version: 1.0.0
-# build-id: build-0eb57f835ab0948a
+# build-id: build-f9c68b6baf00f452
 # perspective: all
 @prefix ak: <https://ai-knowledge.local/ontology#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
@@ -551,9 +551,9 @@ ak:NoCrossLayerWritebackShape a sh:NodeShape ;
     sh:sparql <https://ai-knowledge.local/ontology#NoCrossLayerWritebackShape#constraint> ;
     sh:targetClass ak:Entity .
 
-ak:Ontology ak:buildId "build-0eb57f835ab0948a" ;
+ak:Ontology ak:buildId "build-f9c68b6baf00f452" ;
     ak:generatorVersion "1.0.0" ;
-    ak:sourceHash "3524ac77f54469cb2cd02f8266ffd37a66cc871f65dd8aded9d7a4a9095506f1" .
+    ak:sourceHash "33b2c6d64d0e42b308f88c124b9842a4f208591422a4df380db380fc32d9015a" .
 
 ak:PDSShape a sh:NodeShape ;
     rdfs:label "PDS"@zh ;
@@ -569,7 +569,7 @@ ak:PDShape a sh:NodeShape ;
     sh:property <https://ai-knowledge.local/ontology#PDShape#actual_behavior>,
         <https://ai-knowledge.local/ontology#PDShape#actual_product>,
         <https://ai-knowledge.local/ontology#PDShape#actual_products>,
-        <https://ai-knowledge.local/ontology#PDShape#candidate_pd>,
+        <https://ai-knowledge.local/ontology#PDShape#candidate_pl>,
         <https://ai-knowledge.local/ontology#PDShape#capability_refs>,
         <https://ai-knowledge.local/ontology#PDShape#compatibility>,
         <https://ai-knowledge.local/ontology#PDShape#consumer_refs>,
@@ -597,7 +597,7 @@ ak:PDShape a sh:NodeShape ;
         <https://ai-knowledge.local/ontology#PDShape#platform_selection_reason>,
         <https://ai-knowledge.local/ontology#PDShape#product_role>,
         <https://ai-knowledge.local/ontology#PDShape#provider>,
-        <https://ai-knowledge.local/ontology#PDShape#selected_pd>,
+        <https://ai-knowledge.local/ontology#PDShape#selected_pl>,
         <https://ai-knowledge.local/ontology#PDShape#service_access>,
         <https://ai-knowledge.local/ontology#PDShape#service_catalog>,
         <https://ai-knowledge.local/ontology#PDShape#service_constraints>,
@@ -614,6 +614,8 @@ ak:PDShape a sh:NodeShape ;
 
 ak:PLShape a sh:NodeShape ;
     rdfs:label "PL"@zh ;
+    sh:property <https://ai-knowledge.local/ontology#PLShape#parent>,
+        <https://ai-knowledge.local/ontology#PLShape#supports_to> ;
     sh:targetClass ak:PL ;
     ak:perspective ak:ProductPerspective .
 
@@ -792,6 +794,7 @@ ak:UCShape a sh:NodeShape ;
         <https://ai-knowledge.local/ontology#UCShape#implements_to>,
         <https://ai-knowledge.local/ontology#UCShape#maps_to>,
         <https://ai-knowledge.local/ontology#UCShape#multi_client>,
+        <https://ai-knowledge.local/ontology#UCShape#parent>,
         <https://ai-knowledge.local/ontology#UCShape#permissions>,
         <https://ai-knowledge.local/ontology#UCShape#service_support_requirement>,
         <https://ai-knowledge.local/ontology#UCShape#shared_fr>,
@@ -2149,7 +2152,8 @@ ak:VSShape a sh:NodeShape ;
     sh:path ak:implements_to .
 
 <https://ai-knowledge.local/ontology#FTShape#parent> a sh:PropertyShape ;
-    sh:class ak:PM ;
+    sh:class ak:PD,
+        ak:PM ;
     sh:path ak:parent .
 
 <https://ai-knowledge.local/ontology#FTShape#sc_ref> a sh:PropertyShape ;
@@ -2235,8 +2239,8 @@ ak:VSShape a sh:NodeShape ;
 <https://ai-knowledge.local/ontology#PDShape#actual_products> a sh:PropertyShape ;
     sh:path ak:actual_products .
 
-<https://ai-knowledge.local/ontology#PDShape#candidate_pd> a sh:PropertyShape ;
-    sh:path ak:candidate_pd .
+<https://ai-knowledge.local/ontology#PDShape#candidate_pl> a sh:PropertyShape ;
+    sh:path ak:candidate_pl .
 
 <https://ai-knowledge.local/ontology#PDShape#capability_refs> a sh:PropertyShape ;
     sh:path ak:capability_refs .
@@ -2288,8 +2292,7 @@ ak:VSShape a sh:NodeShape ;
     sh:path ak:mode_map .
 
 <https://ai-knowledge.local/ontology#PDShape#parent> a sh:PropertyShape ;
-    sh:class ak:BU ;
-    sh:maxCount 1 ;
+    sh:class ak:PL ;
     sh:path ak:parent .
 
 <https://ai-knowledge.local/ontology#PDShape#platform_admission> a sh:PropertyShape ;
@@ -2325,8 +2328,8 @@ ak:VSShape a sh:NodeShape ;
 <https://ai-knowledge.local/ontology#PDShape#provider> a sh:PropertyShape ;
     sh:path ak:provider .
 
-<https://ai-knowledge.local/ontology#PDShape#selected_pd> a sh:PropertyShape ;
-    sh:path ak:selected_pd .
+<https://ai-knowledge.local/ontology#PDShape#selected_pl> a sh:PropertyShape ;
+    sh:path ak:selected_pl .
 
 <https://ai-knowledge.local/ontology#PDShape#service_access> a sh:PropertyShape ;
     sh:path ak:service_access .
@@ -2363,6 +2366,14 @@ ak:VSShape a sh:NodeShape ;
     sh:class ak:BO,
         ak:SYS ;
     sh:path ak:uses_to .
+
+<https://ai-knowledge.local/ontology#PLShape#parent> a sh:PropertyShape ;
+    sh:class ak:BS ;
+    sh:path ak:parent .
+
+<https://ai-knowledge.local/ontology#PLShape#supports_to> a sh:PropertyShape ;
+    sh:class ak:DC ;
+    sh:path ak:supports_to .
 
 <https://ai-knowledge.local/ontology#PMShape#depends_to> a sh:PropertyShape ;
     sh:class ak:PM ;
@@ -2621,7 +2632,8 @@ ak:VSShape a sh:NodeShape ;
 <https://ai-knowledge.local/ontology#SRShape#parent> a sh:PropertyShape ;
     sh:class ak:BD,
         ak:BSD-L1,
-        ak:BU ;
+        ak:BU,
+        ak:PD ;
     sh:path ak:parent .
 
 <https://ai-knowledge.local/ontology#SRShape#planning_assumption> a sh:PropertyShape ;
@@ -2697,6 +2709,7 @@ ak:VSShape a sh:NodeShape ;
     sh:class ak:BU,
         ak:PD,
         ak:TC ;
+    sh:maxCount 1 ;
     sh:path ak:implements_to .
 
 <https://ai-knowledge.local/ontology#SYSShape#mapped_by> a sh:PropertyShape ;
@@ -2817,6 +2830,10 @@ ak:VSShape a sh:NodeShape ;
 
 <https://ai-knowledge.local/ontology#UCShape#multi_client> a sh:PropertyShape ;
     sh:path ak:multi_client .
+
+<https://ai-knowledge.local/ontology#UCShape#parent> a sh:PropertyShape ;
+    sh:class ak:FT ;
+    sh:path ak:parent .
 
 <https://ai-knowledge.local/ontology#UCShape#permissions> a sh:PropertyShape ;
     sh:path ak:permissions .

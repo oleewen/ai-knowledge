@@ -69,8 +69,8 @@ class OntologyProfile:
     triggers: list[Any] = field(default_factory=list)
     behaviors: list[Any] = field(default_factory=list)
     conditions: list[Any] = field(default_factory=list)
-    candidate_pd: list[Any] = field(default_factory=list)
-    selected_pd: list[Any] = field(default_factory=list)
+    candidate_pl: list[Any] = field(default_factory=list)
+    selected_pl: list[Any] = field(default_factory=list)
     actual_products: list[Any] = field(default_factory=list)
     data_owner: Optional[str] = None
     physical_tables: list[Any] = field(default_factory=list)
@@ -612,8 +612,8 @@ def _validate_v2(
         triggers=list(metadata.get('triggers') or []),
         behaviors=list(metadata.get('behaviors') or []),
         conditions=list(metadata.get('conditions') or []),
-        candidate_pd=list(metadata.get('candidate_pd') or []),
-        selected_pd=list(metadata.get('selected_pd') or []),
+        candidate_pl=list(metadata.get('candidate_pl') or []),
+        selected_pl=list(metadata.get('selected_pl') or []),
         actual_products=list(metadata.get('actual_products') or []),
         data_owner=metadata.get('data_owner'),
         physical_tables=list(metadata.get('physical_tables') or []),
