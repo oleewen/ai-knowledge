@@ -58,6 +58,19 @@ def _delta(meta, layer, dims):
         if not isinstance(name, str) or not name.strip() or name in seen:
             raise ValueError(f"{layer} {name} 维度标识缺失或重复")
         seen.add(name)
+        if "lookup" in row:
+            lookup = row["lookup"]
+            if not isinstance(lookup, list) or len(lookup) != 2 or not all(
+                isinstance(item, str) and item.strip() for item in lookup
+            ):
+                raise ValueError(f"{layer} {name} lookup 需要对象和属性")
+        if "derive" in row:
+            rule = row["derive"]
+            if (not isinstance(rule, dict) or not isinstance(rule.get("field"), str)
+                    or not rule["field"].strip() or not isinstance(rule.get("cases"), dict)
+                    or not rule["cases"] or not all(isinstance(v, str) and v.strip()
+                                                    for v in rule["cases"].values())):
+                raise ValueError(f"{layer} {name} derive 需要字段与确定性取值表")
         prior = dims.get(name, {})
         if "semantics" in row and (not isinstance(row["semantics"], str) or not row["semantics"].strip()):
             raise ValueError(f"{layer} {name} 禁止清空维度语义")
@@ -86,6 +99,13 @@ def query_identity(docs_dir, contract, *, values=None, sources=None):
         path, meta = rows[0]
         if (layer == "enterprise") != (meta["hierarchy"] == "BI" and meta["id"] == contract):
             raise ValueError(f"{layer} {contract} 只能在企业首次定义")
+        if layer == "enterprise":
+            raw = meta.get("dimension_mapping", "{}")
+            mappings = json.loads(raw) if isinstance(raw, str) else None
+            if not isinstance(mappings, dict):
+                raise ValueError(f"{contract} dimension_mapping 应为 JSON 对象")
+        elif "dimension_mapping" in meta:
+            raise ValueError("dimension_mapping 仅由企业 BI 声明")
         delta = _delta(meta, layer, dims)
         merged = identity_inheritance({"dimensions": list(dims.values()),
                                        "combination_constraints": rules}, delta)
@@ -101,6 +121,8 @@ def query_identity(docs_dir, contract, *, values=None, sources=None):
                 raise ValueError(f"{layer} 组合约束无效 {rule}")
     result = {"id": contract, "dimensions": dims, "combination_constraints": rules,
               "sources": paths, "status": "PASS"}
+    if mappings:
+        result["dimension_mapping"] = mappings
     if values is None:
         return result
     checked = validate_identity_values(result, values)
@@ -120,13 +142,32 @@ def query_identity(docs_dir, contract, *, values=None, sources=None):
     return {**result, **checked}
 
 
+def validate_mapping(source, target, mapping):
+    if not isinstance(mapping, dict):
+        raise ValueError("维度映射应为 JSON 对象")
+    seen = set()
+    for src, dst in mapping.items():
+        if src not in source["dimensions"] or not isinstance(dst, str) or dst not in target["dimensions"]:
+            raise ValueError(f"未知映射维度 {src} → {dst}")
+        if dst in seen:
+            raise ValueError(f"{dst} 映射来源不唯一")
+        seen.add(dst)
+        if source["dimensions"][src]["semantics"] != target["dimensions"][dst]["semantics"]:
+            raise ValueError(f"{src} → {dst} 语义不一致")
+
+
 def validate_declaration(path, meta):
     """Run the same query for local BI definitions and explicit downstream deltas."""
-    if meta.get("model_version") != "v2" or not {"dimensions", "combination_constraints"} & meta.keys():
+    if meta.get("model_version") != "v2" or not {"dimensions", "combination_constraints", "dimension_mapping"} & meta.keys():
         return
     contract = meta["id"] if meta["hierarchy"] == "BI" else meta.get("identity_contract")
+    if "dimension_mapping" in meta and meta["hierarchy"] != "BI":
+        raise ValueError("dimension_mapping 仅由企业 BI 声明")
     if contract:
         root = next((p.parent for p in Path(path).parents if p.name == "knowledge"), None)
         if root is None:
             raise ValueError(f"{path} 缺少知识库根目录")
-        query_identity(root, contract)
+        target = query_identity(root, contract)
+        if "dimension_mapping" in meta:
+            for source_id, mapping in target.get("dimension_mapping", {}).items():
+                validate_mapping(query_identity(root, source_id), target, mapping)
