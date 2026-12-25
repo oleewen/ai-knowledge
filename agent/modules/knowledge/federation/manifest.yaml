@@ -37,10 +37,13 @@ exports:
   check: check.py
   roles_rules: roles_rules.py
   process_activity: process_activity.py
+  knowledge_lifecycle: knowledge_lifecycle.py
   recovery: recovery.py
 distribution:
   include:
     - manifest.yaml
+    - knowledge_lifecycle.py
+    - contracts/knowledge-lifecycle.md
     - operations/
     - manifest/
     - capability_extensions.py

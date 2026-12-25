@@ -439,6 +439,11 @@
         "required": false,
         "min_length": 1
       },
+      "solution_facts": {
+        "type": "string",
+        "required": false,
+        "min_length": 1
+      },
       "monitoring": {
         "type": "string",
         "required": false,
@@ -3484,6 +3489,7 @@
           "configuration_source",
           "deployment",
           "quality_requirements",
+          "solution_facts",
           "monitoring",
           "alerting",
           "diagnosis",
