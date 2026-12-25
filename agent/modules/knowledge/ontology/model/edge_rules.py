@@ -749,7 +749,7 @@ def data_lineage_findings(entity: Mapping[str, Any], schema: Mapping[str, Any], 
             else:
                 findings.append(("PASS", "relations.data", "业务结构已映射 ENT"))
     if hierarchy == "BO" or "BO" in kinds:
-        owners = relations.get("maps_to", [])
+        owners = [x for x in relations.get("maps_to", []) if not is_kind(x, "BO")]
         dd = [x for x in owners if is_kind(x, "DD")]
         if cfg.get("bo_unique_dd") and (len(dd) > 1 or (owners and len(dd) != len(owners))):
             findings.append(("FAIL", "relations.data", "BO 必须有唯一主数据域 DD"))

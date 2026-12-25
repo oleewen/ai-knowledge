@@ -19,6 +19,7 @@ exports:
   identity_contract: identity_contract.py
   links: links.py
   context: _context.py
+  business_objects: business_objects.py
   topology: topology.py
   identity_migration: identity_migration.py
   relations: relations.py
@@ -40,6 +41,7 @@ distribution:
     - identity_contract.py
     - links.py
     - _context.py
+    - business_objects.py
     - topology.py
     - identity_migration.py
     - relations.py

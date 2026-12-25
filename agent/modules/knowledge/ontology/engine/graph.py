@@ -1094,6 +1094,9 @@ def _build_asserted(bundle: GraphBundle, schema: Any, sections: Sequence[Section
         target_kind = _normalize_kind(entities[resolved]["hierarchy"])
         if entities[source_id].get("layer_scope") != entities[resolved].get("layer_scope"):
             continue
+        if (source_kind, verb, target_kind) == ("BO", "maps_to", "BO"):
+            messages.append((ValidationStatus.PASS, f"relations.reverse: 关联对象由消费方声明 {resolved}"))
+            continue
         if (source_kind, verb, target_kind) in cross_one:
             messages.append((ValidationStatus.LAYER_CROSS, f"relations.reverse: 跨层单侧例外 {verb} -> {resolved}"))
             continue

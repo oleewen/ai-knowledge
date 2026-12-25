@@ -242,7 +242,9 @@ def check(report, entities, resolve_target, perspective, *, domain_classes=None,
             if status != 'PASS':
                 add('NOT_RUN' if status=='FAIL' else 'UNVERIFIED','relations.reverse',f'{target}: 依赖目标核验')
                 continue
-            if (src,verb,dst) in CROSS_LAYER_ONESIDE:
+            if (src, verb, dst) == ('BO', 'maps_to', 'BO'):
+                add('PASS', 'relations.reverse', '关联对象由消费方声明')
+            elif (src,verb,dst) in CROSS_LAYER_ONESIDE:
                 add(LAYER_CROSS,'relations.reverse','跨层单向关系；由下层单侧维护，上层不回写')
             else:
                 reverse = any(v==inverse.get(verb) and t==e.get('id',e['id']) for v,t,s in target_entity['edges'])
