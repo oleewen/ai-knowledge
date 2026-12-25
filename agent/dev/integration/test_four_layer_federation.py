@@ -108,6 +108,8 @@ class FourLayerFixture:
                 (docs/"ontology").mkdir(); (docs/"ontology"/"schema.json").write_text(json.dumps(_domain_schema(), ensure_ascii=False), encoding="utf-8")
             self.roots[layer] = root
         self.place(samples, extras={
+            "VC-ORDER": {"responsibility_org": "交易中心"},
+            "VS-ORDER": {"end_to_end_owner": "国内组"},
             "SCN-VIEW-ETA": {"main_bp": "BP-ORDER", "steps": "[{\"id\": \"S1\", \"name\": \"查看时效\", \"dc\": \"DC-ETA\", \"actor\": \"buyer\", \"mode\": \"auto\"}]"},
             "ACT-STEP": {"responsible_role": "RR-BUYER", "principal_dc": "DC-ETA"},
         })

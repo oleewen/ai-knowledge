@@ -213,6 +213,9 @@ def value_stream_view(
                 gaps.append("VSS 缺少稳定局部标识")
             selected_stages.append({
                 "id": str(stage.get("id") or stage.get("local_id") or ""),
+                "participants": stage.get("participants"),
+                "inputs": stage.get("inputs"),
+                "outputs": stage.get("outputs"),
                 "incremental_value": stage.get("incremental_value") or stage.get("value"),
                 "entry_condition": stage.get("entry_condition") or stage.get("entered"),
                 "exit_condition": stage.get("exit_condition") or stage.get("exited"),
