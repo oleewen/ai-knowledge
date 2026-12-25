@@ -21,6 +21,7 @@ exports:
   links: links.py
   context: _context.py
   business_objects: business_objects.py
+  system_controls: system_controls.py
   system_delivery: system_delivery.py
   platform_supply: platform_supply.py
   data_ownership: data_ownership.py
@@ -52,6 +53,8 @@ distribution:
     - links.py
     - _context.py
     - business_objects.py
+    - system_controls.py
+    - contracts/system-controls.md
     - system_delivery.py
     - contracts/system-delivery.md
     - platform_supply.py
