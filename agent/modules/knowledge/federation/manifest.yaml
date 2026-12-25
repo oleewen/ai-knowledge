@@ -20,6 +20,7 @@ exports:
   links: links.py
   context: _context.py
   business_objects: business_objects.py
+  data_ownership: data_ownership.py
   topology: topology.py
   identity_migration: identity_migration.py
   relations: relations.py
@@ -43,6 +44,8 @@ distribution:
     - links.py
     - _context.py
     - business_objects.py
+    - data_ownership.py
+    - contracts/data-ownership.md
     - topology.py
     - identity_migration.py
     - relations.py
