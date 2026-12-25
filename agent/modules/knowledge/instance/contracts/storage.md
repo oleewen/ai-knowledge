@@ -51,7 +51,7 @@
 | 系统 / 业务 | BC/AGG/AB 采用已核实宿主链：`business/{宿主…}/{BC|AGG|AB-ID}/{ID}.md`（宿主段数按类型登记） |
 | 系统 / 产品 | `product/{PD宿主}/{PM-ID}/{PM-ID}.md`；`product/{PD、FT、UC、SR}/{ID}/{ID}.md` |
 | 系统 / 应用 | `application/{SYS-ID}/{SYS-ID}.md`；`application/SC/{SC-ID}/{SC-ID}.md`；`application/{SYS-ID}/{APP-ID}/{APP-ID}.md`；`application/{SYS-ID}/{APP-ID}/{MS-ID}/{MS-ID}.md` |
-| 系统 / 数据 | `data/DD/{DD-ID}/{DD-ID}.md`；`data/{DD宿主}/{DS-ID}/{DS-ID}.md`；`data/{DD宿主}/{DS-ID}/{ENT-ID}.md` |
+| 系统 / 数据 | `data/DD/{DD-ID}/{DD-ID}.md`；`data/{DD宿主}/{DS-ID}/{DS-ID}.md`；`data/{DD宿主}/[DS-ID/]{ENT-ID}.md` |
 | 系统 / 技术 | 无独立 TC/TPL 实体；系统引用企业层 TC 与技术服务型 PL |
 | 应用 / 业务 | `business/{DE\|VO\|DMS}/{id}/{id}.md` |
 | 系统 / 应用能力 | `application/{APP-ID}/{MS-ID}/{AC-ID}.md` |

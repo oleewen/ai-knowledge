@@ -251,8 +251,8 @@ def check(report, entities, resolve_target, perspective, *, domain_classes=None,
             else:
                 reverse = any(v==inverse.get(verb) and t==e.get('id',e['id']) for v,t,s in target_entity['edges'])
                 add('PASS' if reverse else 'FAIL','relations.reverse',f'{target}.{inverse.get(verb)} → {e["id"]}')
-        # Execution edges mix hosts and contributions. Check hosts by target kind.
-        scalar = ("parent",) if src in {"AC", "AS", "API", "SC"} else ("parent", "implements_to")
+        # Execution and storage mappings can have multiple targets.
+        scalar = ("parent",) if src in {"AC", "AS", "API", "SC", "ENT", "TBL", "PDS"} else ("parent", "implements_to")
         for verb in scalar:
             targets = set(t for v,t,s in edges if v==verb)
             add('FAIL' if len(targets)>1 else 'PASS','relations.cardinality',f'{verb} 宿主数量 {len(targets)}，上限 1')

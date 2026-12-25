@@ -29,7 +29,7 @@
 | `children` | `parent` 的对端（**仅同层**；跨层 L2↛L3、公司↛方案等不回写） |
 | `implements_to` | EC→VC；SC→DC；AC→SC；AB→AGG；AGG→BC；BC→BSD-L2；FT→SC；API→AC/SC/MS；SYS→BU；APP→SYS；MS→APP；DS→DD；ENT→DS；TBL→ENT；CMP→MW；PDS→ENT；DC→EC；AB→DMS；DMS→AGG；VO→BC；SR→FR/BR；AB→AC；API→MS；SCN→DC；BO→AGG |
 | `implemented_by` | `implements_to` 的对端（**仅同层**；跨层由实现方单侧，上层不回写） |
-| `maps_to` | PD→BU/BS/BO/DC；BS→EC；BU→BD；BO→BO/DD/AGG；DC→BD/BSD；BC→BSD-L2；SCN→BO/BP；BO→DD；SYS→PD；PM→BC；API→UC；UC→AB；APP→BC；SC→DC；SR→FR；TC→TC |
+| `maps_to` | PD→BU/BS/BO/DC；BS→EC；BU→BD；BO→BO/AGG；DC→BD/BSD；BC→BSD-L2；SCN→BO/BP；DD→BO；ENT→BO；SYS→PD；PM→BC；API→UC；UC→AB；APP→BC；SC→DC；SR→FR；TC→TC |
 | `mapped_by` | `maps_to` 的对端（**仅同层**；`SYS→PD` 不回写 `PD.mapped_by`） |
 | `supports_to` | BD→VC；EC→VC；DC→EC；AC→SC；SCN→DC；BS→EC；APP→BC；API→FT；AB→AC/SC；TC→TC |
 | `supported_by` | `supports_to` 的对端（跨层不回写） |
@@ -39,7 +39,7 @@
 
 ## DD 实现边
 
-系统库唯一维护 DD。按 ENT 的 `data_domain_ref` 和 `store_ref` 核实数据域与逻辑存储的多对多关系。仅凭 DS 或目录位置不能认定数据主权。见[数据域与属性组追溯](../../../federation/contracts/data-ownership.md)。
+系统库唯一维护 DD，由 DD 向上声明 BO 管理责任。按 ENT 的 `data_domain_ref`、可选 `store_ref` 和指向 DS 的 `implements_to` 核实数据域与逻辑存储的多对多关系。仅凭 DS 或目录位置不能认定数据主权。见[数据域与属性组追溯](../../../federation/contracts/data-ownership.md)。
 
 ## 共享系统消费
 

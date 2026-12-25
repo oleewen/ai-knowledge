@@ -1017,11 +1017,12 @@ def _build_asserted(bundle: GraphBundle, schema: Any, sections: Sequence[Section
             return None, f"目标不唯一: {target} ({', '.join(sorted(candidates))})"
         return None, f"目标不存在: {target}"
 
-    def outside_product_scope(source_id, verb, target):
-        # Standalone validation cannot prove an upstream product owner is absent.
+    def outside_parent_scope(source_id, verb, target):
+        # Standalone validation cannot prove an upstream owner is absent.
         kind = entities[source_id]["hierarchy"]
-        upstream = {"PL": "BS", "PD": "PL"}.get(kind)
-        if verb != "parent" or not upstream or not target.startswith(upstream + "-"):
+        upstream = {("PL", "parent"): "BS", ("PD", "parent"): "PL",
+                    ("DD", "maps_to"): "BO"}.get((kind, verb))
+        if not upstream or not target.startswith(upstream + "-"):
             return False
         if any(row["hierarchy"] == upstream for row in entities.values()):
             return False
@@ -1044,7 +1045,7 @@ def _build_asserted(bundle: GraphBundle, schema: Any, sections: Sequence[Section
     for source_id, verb, target, _source in relation_edges:
         resolved, error = resolve(target)
         if resolved is None:
-            if outside_product_scope(source_id, verb, target):
+            if outside_parent_scope(source_id, verb, target):
                 messages.append((ValidationStatus.UNVERIFIED,
                                  f"relations.target: {source_id}.{verb} -> {target}: 上游主定义未纳入校验范围"))
             else:
@@ -1107,7 +1108,7 @@ def _build_asserted(bundle: GraphBundle, schema: Any, sections: Sequence[Section
             messages.append((getattr(ValidationStatus, status_name), f"{rule}: {entity_id}: {evidence}"))
         for status_name, rule, evidence in shared_edge_rules.product_coverage_findings(capability_context[entity_id], schema_data, capability_context):
             messages.append((getattr(ValidationStatus, status_name), f"{rule}: {entity_id}: {evidence}"))
-        for status_name, rule, evidence in shared_edge_rules.data_lineage_findings({**values, "edges": entity_edges}, schema_data, related):
+        for status_name, rule, evidence in shared_edge_rules.data_lineage_findings(capability_context[entity_id], schema_data, capability_context):
             messages.append((getattr(ValidationStatus, status_name), f"{rule}: {entity_id}: {evidence}"))
         for status_name, rule, evidence in shared_edge_rules.product_behavior_findings({**values, "edges": entity_edges}, schema_data, related):
             messages.append((getattr(ValidationStatus, status_name), f"{rule}: {entity_id}: {evidence}"))

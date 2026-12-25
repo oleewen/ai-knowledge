@@ -80,6 +80,7 @@ class OntologyProfile:
     business_object_ref: Optional[str] = None
     data_domain_ref: Optional[str] = None
     projection_target: Optional[str] = None
+    field_evidence: Optional[str] = None
     store_ref: Optional[str] = None
     attribute_group: Optional[str] = None
     projection_kind: Optional[str] = None
@@ -520,6 +521,15 @@ def _validate_v2(
             _require_string(receipt, 'confirmation')
         for key in ('event', 'receiver'):
             _require_string(receipt, key)
+    if hierarchy in ('TBL', 'PDS') and 'field_evidence' in metadata:
+        fields = json.loads(_require_string(metadata, 'field_evidence'))
+        if not isinstance(fields, dict) or not fields or not all(
+                name.strip() and isinstance(ref, str) and re.fullmatch(r'ENT-[\w-]+\.[^.]+', ref)
+                for name, ref in fields.items()):
+            raise ValueError('field_evidence 需要物理字段到 ENT-标识.属性组 的映射')
+    if hierarchy == 'ENT' and model == 'v2' and metadata.get('business_object_ref'):
+        if not _require_string(metadata, 'data_domain_ref').startswith('DD-'):
+            raise ValueError('业务 ENT 的 data_domain_ref 需要唯一主要 DD')
     if hierarchy == 'ENT' and model == 'v2' and 'attribute_group' in metadata:
         _validate_attribute_groups(metadata)
     if hierarchy == 'BO' and model == 'v2':
@@ -623,6 +633,7 @@ def _validate_v2(
         business_object_ref=metadata.get('business_object_ref'),
         data_domain_ref=metadata.get('data_domain_ref'),
         projection_target=metadata.get("projection_target"),
+        field_evidence=metadata.get('field_evidence'),
         store_ref=metadata.get('store_ref'),
         attribute_group=metadata.get('attribute_group'),
         projection_kind=metadata.get('projection_kind'),
@@ -923,8 +934,9 @@ def render_ontology_profile(profile: OntologyProfile) -> str:
         values += tuple((key, getattr(profile, key)) for key in (
             'data_domain_ref', 'store_ref', 'attribute_group', 'projection_kind'))
     if profile.hierarchy in ('TBL', 'PDS'):
-        values += (('projection_target', profile.projection_target),)
-    if profile.hierarchy in ('API', 'AC', 'MS') and profile.data_evidence:
+        values += tuple((key, getattr(profile, key)) for key in (
+            'projection_target', 'projection_kind', 'field_evidence', 'exemption_reason'))
+    if profile.hierarchy in ('API', 'AC', 'MS', 'AS') and profile.data_evidence:
         values += (('data_evidence', profile.data_evidence),)
     if profile.hierarchy == 'BO':
         values += tuple((key, getattr(profile, key)) for key in (

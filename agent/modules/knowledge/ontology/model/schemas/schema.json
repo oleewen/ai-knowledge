@@ -2361,7 +2361,6 @@
         "BI→BS",
         "BO→AGG",
         "BO→BO",
-        "BO→DD",
         "BP→BO",
         "BS→BD",
         "BS→BO",
@@ -2560,6 +2559,10 @@
       }
     ],
     "cross_layer_oneside": [
+      {"source": "TBL", "verb": "implements_to", "target": "ENT"},
+      {"source": "PDS", "verb": "implements_to", "target": "ENT"},
+      {"source": "DD", "verb": "maps_to", "target": "BO"},
+      {"source": "ENT", "verb": "maps_to", "target": "BO"},
       {"source": "PL", "verb": "parent", "target": "BS"},
       {"source": "PD", "verb": "parent", "target": "PL"},
       {"source": "SYS", "verb": "implements_to", "target": "PD"},
@@ -3342,11 +3345,6 @@
     "one_to_one": [
       {"source": "SYS", "verb": "implements_to", "target": "PD"},
       {
-        "source": "TBL",
-        "verb": "implements_to",
-        "target": "ENT"
-      },
-      {
         "source": "DC",
         "verb": "parent",
         "target": "EC"
@@ -3430,16 +3428,6 @@
         "source": "PM",
         "verb": "parent",
         "target": "PD"
-      },
-      {
-        "source": "DS",
-        "verb": "maps_to",
-        "target": "DD"
-      },
-      {
-        "source": "DS",
-        "verb": "implements_to",
-        "target": "DD"
       }
     ],
     "one_to_many": [
@@ -3452,11 +3440,6 @@
         "source": "MS",
         "verb": "implemented_by",
         "target": "API"
-      },
-      {
-        "source": "ENT",
-        "verb": "implemented_by",
-        "target": "TBL"
       }
     ],
     "exactly_one": []
@@ -4222,7 +4205,6 @@
             "mapped_by→ENT",
             "maps_to→AGG",
             "maps_to→BO",
-            "maps_to→DD",
             "overrides_public_identity",
             "parent→BO",
             "qualification_check_ref",

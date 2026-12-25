@@ -372,8 +372,8 @@ def entity_relpath(
             return f"knowledge/data/{host}/{id}/{id}.md"
         if perspective == "data" and prefix == "ENT":
             parts = [part for part in (path_parent or "").split("/") if part]
-            if len(parts) != 2:
-                raise ValueError("entity_relpath: system ENT requires path_parent (DD/DS)")
+            if len(parts) not in (1, 2) or not parts[0].startswith("DD-"):
+                raise ValueError("entity_relpath: system ENT requires DD or DD/DS")
             return f"knowledge/data/{'/'.join(parts)}/{id}.md"
         if perspective == "technical" and prefix == "TC":
             return f"knowledge/technical/TC/{id}.md"

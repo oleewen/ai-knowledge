@@ -735,26 +735,19 @@ def data_lineage_findings(entity: Mapping[str, Any], schema: Mapping[str, Any], 
                 findings.append(("UNVERIFIED", "relations.data", "业务结构缺少 ENT 映射"))
             else:
                 findings.append(("PASS", "relations.data", "业务结构已映射 ENT"))
-    if hierarchy == "BO" or "BO" in kinds:
-        owners = [x for x in relations.get("maps_to", []) if not is_kind(x, "BO")]
-        dd = [x for x in owners if is_kind(x, "DD")]
-        if cfg.get("bo_unique_dd") and (len(dd) > 1 or (owners and len(dd) != len(owners))):
-            findings.append(("FAIL", "relations.data", "BO 必须有唯一主数据域 DD"))
-        elif len(dd) == 1:
-            findings.append(("PASS", "relations.data", "BO 主数据域可核实"))
-        elif meta.get("data_owner"):
-            findings.append(("PASS", "relations.data", "BO 主数据域文本责任已登记"))
-    if "DD" in kinds:
-        ds_rows = []
-        for row in related.values():
-            if not isinstance(row, Mapping) or "DS" not in set(entity_kinds((row.get("meta") or row).get("hierarchy"), (row.get("meta") or row).get("type"), str(row.get("id") or "").rsplit("/", 1)[-1].split("-", 1)[0])):
+    if "BO" in kinds and any(is_kind(x, "DD") for x in relations.get("maps_to", [])):
+        findings.append(("FAIL", "relations.data", "由 DD 向上声明 BO 管理责任"))
+    if "DD" in kinds and cfg.get("bo_unique_dd"):
+        for bo in set(relations.get("maps_to", [])):
+            if not is_kind(bo, "BO"):
                 continue
-            if any(leaf(x) == leaf(entity.get("id") or "") for v, x in edges(row) if v in ("implements_to", "maps_to", "parent")):
-                ds_rows.append(row)
-        if cfg.get("dd_ds_many_to_many") and ds_rows:
-            findings.append(("PASS", "relations.data", f"DD 与 DS 多对多已关联 {len(ds_rows)} 个 DS"))
+            owners = {key for key, row in related.items() if is_kind(key, "DD")
+                      and ("maps_to", bo) in edges(row)}
+            if len(owners) > 1:
+                findings.append(("FAIL", "relations.data", f"{bo} 必须有唯一主要 DD: {sorted(owners)}"))
     if "DS" in kinds and cfg.get("shared_ds_no_ent_inference"):
-        ents = [r for r in related.values() if isinstance(r, Mapping) and any(is_kind(x, "ENT") and leaf(x) == leaf(entity.get("id") or "") for _, x in edges(r))]
+        ents = [key for key, row in related.items() if is_kind(key, "ENT")
+                and any(x == entity.get("id") for _, x in edges(row))]
         if len(ents) != 0:
             findings.append(("PASS", "relations.data", "共享 DS 按 ENT 单独映射，不推导 ENT 归属"))
         else:
