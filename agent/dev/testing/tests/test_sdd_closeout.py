@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[4]
 TOOL = ROOT / "agent/dev/tooling/sdd-closeout.py"
 
 
-def issue(status: str, *checks: tuple[str, str]) -> str:
+def issue(status: str, *checks: tuple[str, str], comments: tuple[str, ...] = ()) -> str:
     lines = [
         "# 01: 示例任务",
         "",
@@ -23,6 +23,7 @@ def issue(status: str, *checks: tuple[str, str]) -> str:
     ]
     lines.extend(f"- [{mark}] {text}" for mark, text in checks)
     lines.extend(["", "## Comments", ""])
+    lines.extend(comments)
     return "\n".join(lines)
 
 
@@ -42,11 +43,17 @@ class SddCloseoutTests(unittest.TestCase):
             env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"},
         )
 
-    def make_feature(self, *, status: str = "ready-for-agent", checks=((" ", "验收一"),)) -> Path:
+    def make_feature(
+        self,
+        *,
+        status: str = "ready-for-agent",
+        checks=((" ", "验收一"),),
+        comments: tuple[str, ...] = (),
+    ) -> Path:
         (self.feature / "issues").mkdir(parents=True, exist_ok=True)
         (self.feature / "spec.md").write_text("# 示例功能\n\nStatus: ready-for-agent\n", encoding="utf-8")
         path = self.feature / "issues/01-demo.md"
-        path.write_text(issue(status, *checks), encoding="utf-8")
+        path.write_text(issue(status, *checks, comments=comments), encoding="utf-8")
         self.sdd.joinpath("README.md").write_text(
             "# SDD 功能索引\n\n## 待实施\n\n"
             "- [示例功能](feature-demo/spec.md) · ready-for-agent · 示例。\n\n"
@@ -60,6 +67,55 @@ class SddCloseoutTests(unittest.TestCase):
         result = self.run_tool("check")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("feature-demo", result.stdout)
+
+    def test_check_summary_reports_execution_progress(self):
+        self.make_feature(status="claimed", checks=((" ", "验收一"),), comments=("实现：待补齐",))
+        result = self.run_tool("check", "--summary")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("进度", result.stdout)
+        self.assertIn("claimed=1", result.stdout)
+        self.assertIn("ready-for-agent=0", result.stdout)
+        self.assertIn("resolved=0", result.stdout)
+
+    def test_require_complete_fails_with_pending_issue_and_frontier(self):
+        self.make_feature(status="claimed", checks=((" ", "验收一"),))
+        result = self.run_tool("check", "--require-complete")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("未完成", result.stderr)
+        self.assertIn("feature-demo", result.stderr)
+        self.assertIn("01-demo", result.stderr)
+
+    def test_require_complete_passes_after_archive(self):
+        self.make_feature(status="resolved", checks=(("x", "已完成"),))
+        self.assertEqual(self.run_tool("archive", "demo").returncode, 0)
+        result = self.run_tool("check", "--require-complete", "--feature", "demo")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_require_evidence_fails_for_claimed_without_implementation_and_verification(self):
+        self.make_feature(
+            status="claimed",
+            checks=((" ", "验收一"),),
+            comments=("2026-12-25 认领 01。下一步补 AC01 失败用例。",),
+        )
+        result = self.run_tool("check", "--require-evidence")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("claimed", result.stderr)
+        self.assertIn("实现", result.stderr)
+        self.assertIn("验证", result.stderr)
+
+    def test_require_evidence_passes_for_claimed_with_structured_evidence(self):
+        self.make_feature(
+            status="claimed",
+            checks=((" ", "验收一"),),
+            comments=("实现：agent/modules/demo.py", "验证：unittest 通过，退出码 0"),
+        )
+        result = self.run_tool("check", "--require-evidence")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_require_evidence_allows_unclaimed_issue_without_comments(self):
+        self.make_feature(status="ready-for-agent", checks=((" ", "验收一"),))
+        result = self.run_tool("check", "--require-evidence")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_resolved_with_unchecked_acceptance_fails_check(self):
         self.make_feature(status="resolved", checks=(("x", "已完成"), (" ", "未完成")))
@@ -75,6 +131,26 @@ class SddCloseoutTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("拒绝将", result.stderr)
         self.assertEqual(issue_path.read_bytes(), before)
+
+    def test_resolve_refuses_claimed_without_evidence(self):
+        issue_path = self.make_feature(
+            status="claimed", checks=(("x", "已完成"),), comments=("2026-12-25 认领 01。",)
+        )
+        before = issue_path.read_bytes()
+        result = self.run_tool("resolve", "demo", "01")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("claimed", result.stderr)
+        self.assertIn("证据", result.stderr)
+        self.assertEqual(issue_path.read_bytes(), before)
+
+    def test_resolve_accepts_claimed_with_implementation_and_verification_evidence(self):
+        issue_path = self.make_feature(
+            checks=(("x", "已完成"),),
+            comments=("实现：agent/modules/demo.py", "验证：unittest 通过，退出码 0"),
+        )
+        result = self.run_tool("resolve", "demo", "01")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("**Status:** resolved", issue_path.read_text(encoding="utf-8"))
 
     def test_resolve_marks_done_only_after_all_checked(self):
         issue_path = self.make_feature(checks=(("x", "已完成"), ("x", "也完成")))

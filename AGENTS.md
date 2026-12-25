@@ -28,7 +28,7 @@
 
 - **导航**。改动前查找受影响的引用，改动后验证目标文件和锚点。根入口变更在仓库根运行 `bash agent/dev/tooling/tools/validate-guide.sh --root . --output both --strict`。
 - **知识与索引**。确认跨视角引用仍能解析。索引增量锚点保留在各自的 `INDEX-GUIDE.md` 中，格式为 `<!-- sdx-indexing:indexing_finished_ms=... -->`。
-- **收尾**。烤干后仍未闭合的事项记入 [TODO-LIST.md](TODO-LIST.md)，变更历史由 Git 追溯。每个 task 标记 resolved 前，必须将其验收条件逐项核实并全部勾销为 `- [x]`；feature 完成或被取代时，在删除 worktree/分支前用 `python3 agent/dev/tooling/sdd-closeout.py archive <feature>` 将 `.sdd/feature-<feature>/` 整目录归档并更新会话功能索引。`check` 失败不得跳过，详见 [SDD 会话约定](agent/modules/core/collaboration/contracts/documents/sdd-convention.md#归档)。
+- **收尾**。烤干后仍未闭合的事项记入 [TODO-LIST.md](TODO-LIST.md)，变更历史由 Git 追溯。每个 task 标记 resolved 前，必须将其验收条件逐项核实并全部勾销为 `- [x]`；`claimed` 任务的 Comments 必须记录实现位置与验证结果。feature 完成或被取代时，在删除 worktree/分支前用 `python3 agent/dev/tooling/sdd-closeout.py check --require-complete --require-evidence` 确认全部闭环，再用 `archive <feature>` 将 `.sdd/feature-<feature>/` 整目录归档并更新会话功能索引。`check` 失败或有未完成 issue 时不得宣称完成或清理，须按未完成交接列出 frontier 与续跑命令；详见 [SDD 会话约定](agent/modules/core/collaboration/contracts/documents/sdd-convention.md#归档)。
 
 ## Agent skills
 

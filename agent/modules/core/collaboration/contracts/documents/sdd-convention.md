@@ -29,7 +29,7 @@
 - 使用 `Status:` 记录任务状态，允许 `ready-for-agent`、`claimed`、`resolved`。
 - 使用 `Blocked by:` 声明前置任务。
 - 每个任务以 `- [ ]` / `- [x]` 列出验收条件；标记 `resolved` 前必须逐项核实并全部改为 `- [x]`，不得留空、伪造或只写结论不勾销。
-- 讨论及处理记录追加至 `## Comments`。
+- 讨论及处理记录追加至 `## Comments`。任务处于 `claimed` 时，Comments 必须包含实际实现位置/改动（文件名、路径或 diff）与验证结果（命令、测试结果或退出码）；仅写“已认领/下一步测试”不算完成证据。
 
 ## 发布与读取
 
@@ -75,12 +75,12 @@ Superpowers、OpenSpec、Spec Kit 和其他 SDD 技能共用工程根 `.sdd/feat
 功能收尾使用可执行工具，不靠口头检查：
 
 ```bash
-python3 agent/dev/tooling/sdd-closeout.py check [--feature NAME]
+python3 agent/dev/tooling/sdd-closeout.py check [--feature NAME] [--summary] [--require-complete] [--require-evidence]
 python3 agent/dev/tooling/sdd-closeout.py resolve FEATURE ISSUE
 python3 agent/dev/tooling/sdd-closeout.py archive FEATURE [--summary TEXT]
 ```
 
-`resolve` 只负责在验收条件已全部勾销后把 `Status` 改为 `resolved`；`archive` 在仍有未解决任务时非零退出且保持目录不动。移除 worktree 或分支前必须执行 `archive`（已归档时幂等通过），并在 `finishing-a-development-branch` 的 Step 6 之前停下修复，不得跳过。`static-check.sh` 对现有 `.sdd` 运行 `check`，已 `resolved` 但仍有 `- [ ]` 的任务会阻断提交。
+`check --summary` 输出每个 feature 的 issue 状态分布与验收进度；普通 `check` 校验状态与归档不变量，`check --require-complete` 在仍有 `ready-for-agent`/`claimed` issue 时失败，收尾和交付报告必须使用该模式（或明确标注“未完成交接”，不得宣称完成）。`check --require-evidence` 要求所有 `claimed` 任务的 `## Comments` 有实际实现位置/改动和验证结果；只有认领说明或下一步计划时失败。`resolve` 只负责在验收条件已全部勾销后把 `Status` 改为 `resolved`；`archive` 在仍有未解决任务时非零退出且保持目录不动。移除 worktree 或分支前必须执行 `archive`（已归档时幂等通过），并在 `finishing-a-development-branch` 的 Step 6 之前停下修复，不得跳过。`static-check.sh` 对现有 `.sdd` 运行 `check`，已 `resolved` 但仍有 `- [ ]` 的任务会阻断提交。
 
 ## 引用隔离
 

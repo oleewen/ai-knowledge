@@ -37,14 +37,36 @@ class Issue:
     status_line: int
     status_prefix: str
     checks: tuple[Acceptance, ...]
+    comments: str = ""
 
     @property
     def unchecked(self) -> tuple[Acceptance, ...]:
         return tuple(item for item in self.checks if not item.checked)
 
+    @property
+    def has_implementation_evidence(self) -> bool:
+        return re.search(r"(实现：|实现:|implemented|patch|diff|源文件|代码路径)", self.comments, re.I) is not None
+
+    @property
+    def has_verification_evidence(self) -> bool:
+        return re.search(r"(验证：|验证:|unittest|pytest|exit-code|退出码|测试结果|测试通过|验证通过)", self.comments, re.I) is not None
+
 
 def _sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
+
+
+def _comments_text(lines: list[tuple[int, str]]) -> str:
+    """Return the text after the Comments heading, excluding fenced code."""
+    out: list[str] = []
+    in_comments = False
+    for _, line in lines:
+        if line.startswith("## "):
+            in_comments = line.strip() == "## Comments"
+            continue
+        if in_comments:
+            out.append(line)
+    return "\n".join(out).strip()
 
 
 def _unfenced_lines(text: str) -> list[tuple[int, str]]:
@@ -70,6 +92,7 @@ def _read_issue(path: Path) -> Issue:
     status_matches: list[tuple[int, str, str]] = []
     checks: list[Acceptance] = []
     lines = _unfenced_lines(text)
+    comments = _comments_text(lines)
     has_acceptance_heading = any(line.strip() == "## 验收条件" for _, line in lines)
     in_acceptance = not has_acceptance_heading
     for number, line in lines:
@@ -95,7 +118,7 @@ def _read_issue(path: Path) -> Issue:
         raise CloseoutError(f"{path}:{line_number}: 非法 Status {status!r}，允许 {sorted(VALID_STATUSES)}")
     if not checks:
         raise CloseoutError(f"{path}: 缺少验收条件复选框（- [ ] 或 - [x]）")
-    return Issue(path=path, status=status, status_line=line_number, status_prefix=prefix, checks=tuple(checks))
+    return Issue(path=path, status=status, status_line=line_number, status_prefix=prefix, checks=tuple(checks), comments=comments)
 
 
 def _validate_tree(feature_dir: Path, sdd_root: Path) -> None:
@@ -166,21 +189,62 @@ def _format_issue_failures(issue: Issue) -> list[str]:
     return errors
 
 
+def _issue_progress(issue: Issue) -> tuple[int, int]:
+    return sum(1 for item in issue.checks if item.checked), len(issue.checks)
+
+
+def _progress_line(name: str, issues: list[Issue]) -> str:
+    statuses = {status: sum(1 for issue in issues if issue.status == status) for status in sorted(VALID_STATUSES)}
+    checked = sum(_issue_progress(issue)[0] for issue in issues)
+    total = sum(_issue_progress(issue)[1] for issue in issues)
+    pending = [issue.path.stem for issue in issues if issue.status != "resolved"]
+    return (
+        f"进度：feature-{name}: {len(issues)} 个 issue，{checked}/{total} 条验收条件已勾销；"
+        f"ready-for-agent={statuses.get('ready-for-agent', 0)}, claimed={statuses.get('claimed', 0)}, "
+        f"resolved={statuses.get('resolved', 0)}；未完成={len(pending)}"
+    )
+
+
+def _format_evidence_failures(issue: Issue) -> list[str]:
+    errors: list[str] = []
+    if issue.status == "claimed" and not issue.has_implementation_evidence:
+        errors.append(f"{issue.path}: claimed 但 Comments 缺少实现证据（路径/代码/diff）")
+    if issue.status == "claimed" and not issue.has_verification_evidence:
+        errors.append(f"{issue.path}: claimed 但 Comments 缺少验证证据（测试/命令/退出码/通过失败）")
+    return errors
+
+
 def _tool_version() -> str:
     """A small identity for the installed skill copy; source changes invalidate it."""
     return _sha256(Path(__file__).read_bytes())[:12]
 
 
-def _check_feature(root: Path, feature: str, *, archived: bool, issues: list[Issue]) -> list[str]:
+def _check_feature(
+    root: Path,
+    feature: str,
+    *,
+    archived: bool,
+    issues: list[Issue],
+    require_complete: bool = False,
+    require_evidence: bool = False,
+) -> list[str]:
     errors: list[str] = []
     for issue in issues:
         errors.extend(_format_issue_failures(issue))
+        if require_evidence:
+            errors.extend(_format_evidence_failures(issue))
     if archived:
         for issue in issues:
             if issue.status != "resolved":
                 errors.append(f"{issue.path}: 已归档 issue 状态必须为 resolved，实际 {issue.status}")
             if issue.unchecked:
                 errors.append(f"{issue.path}: 已归档 issue 仍有未勾销验收条件")
+    if require_complete and any(issue.status != "resolved" for issue in issues):
+        unresolved = [issue.path.stem for issue in issues if issue.status != "resolved"]
+        errors.append(
+            f"{feature}: 未完成 issue {', '.join(unresolved)}；"
+            "全部验收条件核实并 resolve 后才能宣称完成"
+        )
     qualified = ("archive/feature-" if archived else "feature-") + feature
     for error in errors:
         print(f"[FAIL] {qualified}: {error}", file=sys.stderr)
@@ -190,7 +254,14 @@ def _check_feature(root: Path, feature: str, *, archived: bool, issues: list[Iss
     return errors
 
 
-def check_all(root: Path, feature: str | None = None) -> int:
+def check_all(
+    root: Path,
+    feature: str | None = None,
+    *,
+    show_summary: bool = False,
+    require_complete: bool = False,
+    require_evidence: bool = False,
+) -> int:
     if feature is not None:
         feature = _normalize_feature(feature)
     sdd_root = root / ".sdd"
@@ -238,7 +309,16 @@ def check_all(root: Path, feature: str | None = None) -> int:
             print(f"[FAIL] {message}", file=sys.stderr)
             errors.append(message)
             continue
-        feature_errors = _check_feature(root, name, archived=archived, issues=issues)
+        if show_summary:
+            print(_progress_line(name, issues))
+        feature_errors = _check_feature(
+            root,
+            name,
+            archived=archived,
+            issues=issues,
+            require_complete=require_complete,
+            require_evidence=require_evidence,
+        )
         errors.extend(feature_errors)
         # A completed or superseded feature must be moved out of the active
         # area. This is a hard invariant for explicit and bulk checks alike.
@@ -250,7 +330,6 @@ def check_all(root: Path, feature: str | None = None) -> int:
         return 1
     print(f"[OK] SDD 收尾不变量检查通过（{len(candidates)} 个 feature；tool {_tool_version()}）")
     return 0
-
 
 def _atomic_write(path: Path, data: bytes, mode: int) -> None:
     fd, temporary = tempfile.mkstemp(prefix=f".{path.name}.", dir=str(path.parent))
@@ -285,6 +364,8 @@ def resolve_issue(root: Path, feature: str, selector: str) -> int:
             f"  - 第 {item.line_number} 行: {item.text}" for item in issue.unchecked
         )
     ] if issue.unchecked else []
+    if issue.status == "claimed":
+        mismatches.extend(_format_evidence_failures(issue))
     if mismatches:
         print(f"[FAIL] 拒绝将 {issue.path} 标记为 resolved", file=sys.stderr)
         for message in mismatches:
@@ -500,6 +581,9 @@ def _parser() -> argparse.ArgumentParser:
     check = commands.add_parser("check", help="只读校验 SDD 状态与验收条件")
     check.add_argument("--root", type=Path, default=None)
     check.add_argument("--feature", default=None)
+    check.add_argument("--summary", action="store_true", help="输出每个 feature 的 issue 与验收进度")
+    check.add_argument("--require-complete", action="store_true", help="要求所有 issue 已 resolved")
+    check.add_argument("--require-evidence", action="store_true", help="要求 claimed issue 有实现与验证证据")
     resolve = commands.add_parser("resolve", help="验收条件全部勾销后标记 issue 为 resolved")
     resolve.add_argument("--root", type=Path, default=None)
     resolve.add_argument("feature")
@@ -516,7 +600,13 @@ def main(argv: list[str] | None = None) -> int:
     root = (args.root or Path.cwd()).resolve()
     try:
         if args.command == "check":
-            return check_all(root, args.feature)
+            return check_all(
+                root,
+                args.feature,
+                show_summary=args.summary,
+                require_complete=args.require_complete,
+                require_evidence=args.require_evidence,
+            )
         if args.command == "resolve":
             return resolve_issue(root, args.feature, args.issue)
         return archive_feature(root, args.feature, args.summary)
