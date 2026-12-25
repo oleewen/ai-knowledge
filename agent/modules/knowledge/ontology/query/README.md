@@ -30,3 +30,34 @@ agent/modules/knowledge/ontology/query/
 - 依赖 `knowledge/ontology/model` 与 `knowledge/ontology/storage` 的公开只读接口；不得依赖 Engine、CLI、Skill 或私有表。
 - 查询无需 Engine；Storage 的 FTS 负责匹配/评分，Query 负责过滤/排序。
 - 验收：只读查询、覆盖不足报告、存储/模型版本兼容、私有表依赖阻断；可点击链接只指向现存文件。
+
+## 企业价值交付责任
+
+[公开查询](value_responsibility.py)读取带 `.docsconfig` 的企业库。先用联邦校验确认主定义和双向关系。VC 用 `children` 列出 VS，每条 VS 用 `parent` 指回 VC。例如国内退款和跨境退款共享清算能力，分别由国内组和跨境组负责。
+
+```python
+from modules.knowledge.ontology.query.value_responsibility import query
+
+query(enterprise, "VC-ORDER")                # 整体责任和各条流
+query(enterprise, "VS-ORDER")                # 国内退款的端到端责任
+query(enterprise, "VS-ORDER", "review")      # 按宿主和局部标识查复核阶段
+query(enterprise, "EC-SETTLE")               # 反查依赖清算能力的阶段
+```
+
+VC 的 `responsibility_org` 表示整体结果责任。VS 的 `trigger`、`target`、`outcome` 分别记录触发者、接收者、最终价值。端到端责任用 `end_to_end_owner` 记录一个组织，已有 `responsibility_org` 或 `responsible_org` 时只能保留一项。VS 的 `stages` 为 JSON 数组字符串，以下是其中一个阶段。
+
+```json
+{
+  "id": "review",
+  "participants": ["BU-RETAIL"],
+  "inputs": ["退款申请"],
+  "outputs": ["退款指令"],
+  "incremental_value": "确认可退金额",
+  "entry_condition": "已受理",
+  "exit_condition": "复核通过",
+  "handoff": "转清算",
+  "required_ec": ["EC-SETTLE"]
+}
+```
+
+阶段可用 `stage_owner` 指定责任组织。未指定时查询返回空值。参与 BU、所需 EC 和流负责人均不决定阶段责任。反查结果只表示阶段依赖，不能据此判断 EC 分配主责。

@@ -101,6 +101,9 @@ class OntologyProfile:
     response: Optional[str] = None
     compatibility: Optional[str] = None
     data_evidence: list[Any] = field(default_factory=list)
+    stages: Optional[str] = None
+    responsible_org: Optional[str] = None
+    end_to_end_owner: Optional[str] = None
     value_stages: list[Any] = field(default_factory=list)
     participants: list[Any] = field(default_factory=list)
     handoff_conditions: Optional[str] = None
@@ -364,6 +367,23 @@ def _validate_v2(
     timestamp = _require_string(metadata, 'timestamp')
     _validate_timestamp(timestamp)
     tags = _validate_tags(metadata['tags']) if 'tags' in metadata else []
+    if hierarchy == 'VS' and model != 'v1':
+        owners = [metadata[key] for key in ('end_to_end_owner', 'responsibility_org', 'responsible_org')
+                  if key in metadata]
+        if len(owners) != 1 or not isinstance(owners[0], str) or not owners[0].strip():
+            raise ValueError(f'{id} 端到端责任组织必须唯一')
+        raw_stages = metadata.get('stages', '[]')
+        if not isinstance(raw_stages, str) or not isinstance(stages := json.loads(raw_stages), list):
+            raise ValueError(f'{id} stages 必须为 JSON 阶段数组')
+        local_ids = set()
+        for stage in stages:
+            local = stage.get('id') if isinstance(stage, dict) else None
+            if not isinstance(local, str) or not local.strip() or local in local_ids:
+                raise ValueError(f'{id} VSS 局部标识缺失或重复 {local}')
+            local_ids.add(local)
+            ecs = stage.get('required_ec', [])
+            if not isinstance(ecs, list) or not all(isinstance(ec, str) and ec.startswith('EC-') for ec in ecs):
+                raise ValueError(f'{id} {local} required_ec 必须为 EC 标识数组')
     raw_steps = metadata.get('steps')
     if raw_steps is None:
         steps: list[dict[str, Any]] = []
@@ -468,6 +488,9 @@ def _validate_v2(
         response=metadata.get('response'),
         compatibility=metadata.get('compatibility'),
         data_evidence=list(metadata.get('data_evidence') or []),
+        stages=metadata.get('stages'),
+        responsible_org=metadata.get('responsible_org'),
+        end_to_end_owner=metadata.get('end_to_end_owner'),
         value_stages=list(metadata.get('value_stages') or []),
         participants=list(metadata.get('participants') or []),
         handoff_conditions=metadata.get('handoff_conditions'),
@@ -673,6 +696,13 @@ def render_ontology_profile(profile: OntologyProfile) -> str:
         ('credential_ref', profile.credential_ref),
         ('evidence_status', profile.evidence_status),
     )
+    if profile.hierarchy in ('VC', 'VS'):
+        values += (('responsibility_org', profile.responsibility_org),
+                   ('responsible_org', profile.responsible_org))
+    if profile.hierarchy == 'VS':
+        values += (('end_to_end_owner', profile.end_to_end_owner),
+                   ('trigger', profile.trigger), ('target', profile.target),
+                   ('outcome', profile.outcome), ('stages', profile.stages))
     for key, value in values:
         if value is None or (key == 'tags' and value == []):
             continue
