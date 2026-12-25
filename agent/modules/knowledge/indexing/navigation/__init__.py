@@ -31,9 +31,9 @@ ENTITY_BEGIN_LEGACY = blocks.ENTITY_BEGIN_LEGACY
 ENTITY_END_LEGACY = blocks.ENTITY_END_LEGACY
 
 SCOPE_NOTE = {
-    "enterprise": "> 本层登记 **VC / VS / BD / BSD-L1 / EC / BU / BS / BI / TC**。",
+    "enterprise": "> 本层登记 **VC / VS / BD / BSD / EC / BU / BS / BI / TC**。",
     "business": (
-        "> 本层登记 **BSD-L2 / DC / SCN / BP / ACT / RR / BO / BR / BE / PD**。"
+        "> 本层登记 **DC / SCN / BP / ACT / RR / BO / BR / BE / PD**。"
     ),
     "system": (
         "> 本层登记 **BC / AGG / DE / VO / DMS / AB / EVT / PM / FT / FR / UC / SR / SYS / SC / APP / MS / DD / DS / ENT**。"
@@ -103,6 +103,8 @@ def load_entity_navigation_rows(bundle_root: Path) -> list[dict[str, str]]:
         ontology = meta.get("ontology")
         profile_input = {"ontology": ontology} if isinstance(ontology, Mapping) else meta
         profile = parse_ontology_profile(profile_input, allow_legacy=True)
+        if profile.model_version == "v1":
+            raise ValueError(f"{path}: {profile.migration_notice}，迁移前禁止发布索引")
         rows.append({
             "id": profile.id,
             "title": profile.title,

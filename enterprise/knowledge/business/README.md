@@ -6,7 +6,7 @@ title: 业务架构
 
 [返回 · 企业知识库](../README.md)
 
-**本层 SSOT**：VC / BD / BSD / EC。台账 [实体](#实体)；字段 [business-meta.md](../../../agent/modules/knowledge/instance/contracts/perspective-meta.md#业务视角)。
+**本层 SSOT**：VC / VS / BD / BSD / EC / BU / BS / BI。台账 [实体](#实体)；字段 [business-meta.md](../../../agent/modules/knowledge/instance/contracts/perspective-meta.md#业务视角)。
 
 目录与阅读顺序见本页。
 
@@ -30,3 +30,5 @@ title: 业务架构
 | L1 | BD | BD-EXAMPLE | 示例业务域 | [BD-EXAMPLE/BD-EXAMPLE.md](BD/BD-EXAMPLE/BD-EXAMPLE.md) |
 | L2 | BSD-L2 | BSD-EXAMPLE-L2 | 示例二级业务子域 | [BSD-EXAMPLE-L2.md](BD/BD-EXAMPLE/BSD-EXAMPLE-L2.md) |
 | L2 | BSD-L1 | BSD-EXAMPLE | 示例一级业务子域 | [BD-EXAMPLE/BSD-EXAMPLE.md](BD/BD-EXAMPLE/BSD-EXAMPLE.md) |
+| L2 | BU | BU-EXAMPLE | 示例业务单元 | [BU-EXAMPLE.md](BU/BU-EXAMPLE.md) |
+| L2 | BS | BS-EXAMPLE | 示例业务解决方案 | [BS-EXAMPLE.md](BS/BS-EXAMPLE.md) |

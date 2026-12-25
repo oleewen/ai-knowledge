@@ -9,7 +9,7 @@
 | 变更面 | v2 契约与真源 |
 | --- | --- |
 | 身份 | MS/API 从裸 ID 全局查重改为按 APP/MS 限定范围；完整身份、旧引用消歧见 [命名规范](identity.md#身份范围与限定引用) |
-| 关系 | BS/BSP/ROLE/TPL、TC/DD/BR/SR 与 PD 消费 SYS 采用 43 类目标契约；旧版只读并需按来源版本迁移，见 [关系模型](../../ontology/model/contracts/relations.md) |
+| 关系 | BS/BP/RR/PD、TC/DD/BR/SR 与 PD 消费 SYS 采用 43 类目标契约；旧版只读并需按来源版本迁移，见 [关系模型](../../ontology/model/contracts/relations.md) |
 | 布局与定位 | API 新布局区分 APP/MS；既有无冲突路径可保留，见 [布局契约](storage.md)。消费定位格式见 [联邦配置](../../federation/contracts/federation.md) |
 | 来源核对 | 正文无证据段；过程核对见 [来源核对](okf.md#来源核对) 与 [来源核对](okf.md#来源核对) |
 | 验收 | 结构、关系、引用分报；事实由[写前冲突门禁](../../authoring/contracts/write-as-fact.md)负责，迁移、注销及升级完成边界见 [统一校验](../../../platform/validation/contracts/quality.md) |

@@ -25,11 +25,11 @@
 
 | 出边 | 宿主 → 目标 |
 | --- | --- |
-| `parent` | DC→DC/EC；VS→VC；BSD-L1→BD；BSD-L2→BSD-L1；BO→BO；TC→TC；ACT→BP；BS→BD/BSD-L1；SCN→BP/BS；BI→BS；BP→BS |
+| `parent` | DC→DC/EC；VS→VC；BSD-L1→BD；BSD-L2→BSD-L1；BO→BO；TC→TC；ACT→BP；BS→BD/BSD-L1；SCN→BP/BS；BI→BS；BP→BS；SR→FR |
 | `children` | `parent` 的对端（**仅同层**；跨层 L2↛L3、公司↛方案等不回写） |
-| `implements_to` | EC→VC；SC→DC；AC→SC；AB→AGG；AGG→BC；BC→BSD-L2；FT→SC；API→AC/SC/MS；SYS→BU；APP→SYS；MS→APP；DS→DD；ENT→DS；TBL→ENT；CMP→MW；PDS→ENT；DC→EC；AB→DMS；DMS→AGG；VO→BC；BR→FR；AB→AC；API→MS；SCN→DC；BO→AGG |
+| `implements_to` | EC→VC；SC→DC；AC→SC；AB→AGG；AGG→BC；BC→BSD-L2；FT→SC；API→AC/SC/MS；SYS→BU；APP→SYS；MS→APP；DS→DD；ENT→DS；TBL→ENT；CMP→MW；PDS→ENT；DC→EC；AB→DMS；DMS→AGG；VO→BC；SR→FR/BR；AB→AC；API→MS；SCN→DC；BO→AGG |
 | `implemented_by` | `implements_to` 的对端（**仅同层**；跨层由实现方单侧，上层不回写） |
-| `maps_to` | PD→BU/BS/BO/DC；BS→EC；BU→BD；BO→BO/DD/AGG；DC→BD/BSD；BC→BSD-L2；SCN→BO/BP；BO→DD；SYS→PD；PM→BC；API→UC；UC→AB；APP→BC；SC→DC；BR→FR；TC→TC |
+| `maps_to` | PD→BU/BS/BO/DC；BS→EC；BU→BD；BO→BO/DD/AGG；DC→BD/BSD；BC→BSD-L2；SCN→BO/BP；BO→DD；SYS→PD；PM→BC；API→UC；UC→AB；APP→BC；SC→DC；SR→FR；TC→TC |
 | `mapped_by` | `maps_to` 的对端（**仅同层**；`SYS→PD` 不回写 `PD.mapped_by`） |
 | `supports_to` | BD→VC；EC→VC；DC→EC；AC→SC；SCN→DC；BS→EC；APP→BC；API→FT；AB→AC/SC；TC→TC |
 | `supported_by` | `supports_to` 的对端（跨层不回写） |
@@ -39,24 +39,22 @@
 
 ## DD 实现边
 
-`DS.implements_to DD` 由系统层 DS 单侧声明；DD 定义阶段只表达主数据域边界与产品消费关系，不要求已有 DS，也不回写 `implemented_by`。系统侧 DS 的 `implements_to` 必填且必须指向已登记 DD；反向 `DD.implemented_by` 视为派生视图，不人工维护。
-
-该单侧例外归入跨层回写禁则；不改变 `PD.uses_to DD`、ENT 归属和其他同层双边规则。
+系统库唯一维护 DD。按 ENT 的 `data_domain_ref` 和 `store_ref` 核实数据域与逻辑存储的多对多关系。仅凭 DS 或目录位置不能认定数据主权。见[数据域与属性组追溯](../../../federation/contracts/data-ownership.md)。
 
 ## 共享系统消费
 
-`PD.uses_to SYS` 表示产品消费系统能力，可跨库、多对多。该边由消费方 PD **单侧主定义**（跨层使用边，非实现回写）；SYS 的 `used_by` 消费视图由声明汇总，不作为人工回写的第二事实源；SLN 按其产品汇总。仅该消费边允许上层关系段出现下层 SYS 纯 ID。`PD→BO/BS/DC` 为同层或业务规则关系，按允许边维护。
+`PD.uses_to SYS` 表示产品消费系统能力，可跨库、多对多。该边由消费方 PD **单侧主定义**（跨层使用边，非实现回写）；SYS 的 `used_by` 消费视图由声明汇总，不作为人工回写的第二事实源；BS 按其产品汇总。仅该消费边允许上层关系段出现下层 SYS 纯 ID。`PD→BO/BS/DC` 为同层或业务规则关系，按允许边维护。
 
-消费不改变 SYS 的治理 parent、`implements_to SLN` 或 `maps_to PD`。原 SYS→PD 对标边仍按 [治理基数](governance.md#四层职责边界) 双方至多一个；消费边不计入该基数。声明消费不代表提供方承诺服务或授予访问权限。
+消费不改变 SYS 的治理 parent 或 `maps_to PD`。原 SYS→PD 对标边仍按 [治理基数](governance.md#四层职责边界)，每个 SYS 仅有一个主产品，一个 PD 可由多个 SYS 实现；消费边不计入该基数。声明消费不代表提供方承诺服务或授予访问权限。
 
 PD 的 `uses_to` 写纯 SYS ID；跨库目标位置按 [联邦配置](../../../federation/contracts/federation.md) 登记，不手写下层 HTTP、不新增 child 槽位。反向视图必须标明覆盖范围，外库不可读时标待核实，不能将局部汇总当全量消费关系；校验见 [统一校验](../../../../platform/validation/contracts/quality.md)。
 
 ## 例外与禁止
 
 - 跨层回写禁则优先于一般双向要求；典型单侧：`PM→PD`、`SYS→BU`、`SYS→PD`、`DS→DD`、`MW→TC`、`BSD-L2→BSD-L1`（仅 `parent`）等。
-- 解决方案不回写 `SLN.implemented_by` SYS、`PD.mapped_by` SYS、`PD.implemented_by` PM。
-- SYS 不 `uses_to` DD/TC，由 PD 声明使用；禁止 SYS 绕过 PD 对标 PL。
-- 禁止跨系统 PM→PD；`SYS.maps_to` PD 与该 `PD.maps_to` BSD-L2 成对填写。
+- 解决方案不回写 `PD.mapped_by` SYS、`PD.implemented_by` PM。
+- 系统按主产品确定治理归属，另行声明实际依赖。
+- PM 直接归属 PD，由所在逻辑系统库确定维护系统。
 - 实例使用方不直接写入下层主定义实体；禁止 FT↔UC 直连；MW 不替代 MS/API。旧 TPL、ROLE、BSP 关系只作迁移输入，不作为目标关系。
 - 除 `PD.uses_to SYS` 外，上层正文与回写类关系段不得点名下层首次定义实体；其他引用形态见 [引用规范](../../../federation/contracts/federation.md)。
 

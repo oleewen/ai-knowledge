@@ -10,9 +10,9 @@
 ## 1. 实体 ID 格式
 
 - **通用格式**：`{TYPE}-{NAME}`
-  - `TYPE`：实体缩写，登记见 [modules/knowledge/ontology/model/contracts/glossary.md § 实体缩写登记](../../ontology/model/contracts/glossary.md#实体缩写登记)（如 `BD`、`CAP`、`API`）
+  - `TYPE`：实体缩写，登记见 [modules/knowledge/ontology/model/contracts/glossary.md § 实体缩写登记](../../ontology/model/contracts/glossary.md#实体缩写登记)（如 `BD`、`DC`、`API`）
   - `NAME`：英文短名，建议大写 + 连字符
-- **示例**：`BD-CHARGING-APPEAL`、`CAP-ORDER-FULFILL`、`BC-BILLING-APPEAL-CORE`、`FT-BILLING-APPEAL-LIFECYCLE`、`APP-BILLING-APPEAL-SERVICE`、`ENT-T_BILLING_APPEAL`、`TPL-K8S-PLATFORM`、`MW-KAFKA-ORDER-EVENTS`、`CMP-DUBBO-CLIENT`
+- **示例**：`BD-CHARGING-APPEAL`、`DC-ORDER-FULFILL`、`BC-BILLING-APPEAL-CORE`、`FT-BILLING-APPEAL-LIFECYCLE`、`APP-BILLING-APPEAL-SERVICE`、`ENT-T_BILLING_APPEAL`、`PD-K8S-PLATFORM`、`MW-KAFKA-ORDER-EVENTS`、`CMP-DUBBO-CLIENT`
 
 特殊字面格式：
 

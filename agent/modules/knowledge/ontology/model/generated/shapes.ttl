@@ -1,6 +1,6 @@
-# source-hash: 7c265a4ade6345208b7d45662c13a704a2aec80c2f3c5768b997764b6d5ffdcc
+# source-hash: 01deff0b3c25cefe8000f975762efc800b91498edbd0186b9d6cc2096e1db958
 # generator-version: 1.0.0
-# build-id: build-9aac43270bf38b1e
+# build-id: build-6b57f02cabd50a6c
 # perspective: all
 @prefix ak: <https://ai-knowledge.local/ontology#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
@@ -306,9 +306,6 @@ ak:BRShape a sh:NodeShape ;
         <https://ai-knowledge.local/ontology#BRShape#effective_from>,
         <https://ai-knowledge.local/ontology#BRShape#effective_to>,
         <https://ai-knowledge.local/ontology#BRShape#guideline>,
-        <https://ai-knowledge.local/ontology#BRShape#implements_to>,
-        <https://ai-knowledge.local/ontology#BRShape#maps_to>,
-        <https://ai-knowledge.local/ontology#BRShape#parent>,
         <https://ai-knowledge.local/ontology#BRShape#permissions>,
         <https://ai-knowledge.local/ontology#BRShape#policy>,
         <https://ai-knowledge.local/ontology#BRShape#rule_statements> ;
@@ -557,9 +554,9 @@ ak:NoCrossLayerWritebackShape a sh:NodeShape ;
     sh:sparql <https://ai-knowledge.local/ontology#NoCrossLayerWritebackShape#constraint> ;
     sh:targetClass ak:Entity .
 
-ak:Ontology ak:buildId "build-9aac43270bf38b1e" ;
+ak:Ontology ak:buildId "build-6b57f02cabd50a6c" ;
     ak:generatorVersion "1.0.0" ;
-    ak:sourceHash "7c265a4ade6345208b7d45662c13a704a2aec80c2f3c5768b997764b6d5ffdcc" .
+    ak:sourceHash "01deff0b3c25cefe8000f975762efc800b91498edbd0186b9d6cc2096e1db958" .
 
 ak:PDSShape a sh:NodeShape ;
     rdfs:label "PDS"@zh ;
@@ -791,6 +788,7 @@ ak:UCShape a sh:NodeShape ;
         <https://ai-knowledge.local/ontology#UCShape#api_ref>,
         <https://ai-knowledge.local/ontology#UCShape#client_only>,
         <https://ai-knowledge.local/ontology#UCShape#entry_type>,
+        <https://ai-knowledge.local/ontology#UCShape#implements_to>,
         <https://ai-knowledge.local/ontology#UCShape#maps_to>,
         <https://ai-knowledge.local/ontology#UCShape#multi_client>,
         <https://ai-knowledge.local/ontology#UCShape#parent>,
@@ -1667,18 +1665,6 @@ ak:VSShape a sh:NodeShape ;
 <https://ai-knowledge.local/ontology#BRShape#guideline> a sh:PropertyShape ;
     sh:path ak:guideline .
 
-<https://ai-knowledge.local/ontology#BRShape#implements_to> a sh:PropertyShape ;
-    sh:class ak:FR ;
-    sh:path ak:implements_to .
-
-<https://ai-knowledge.local/ontology#BRShape#maps_to> a sh:PropertyShape ;
-    sh:class ak:FR ;
-    sh:path ak:maps_to .
-
-<https://ai-knowledge.local/ontology#BRShape#parent> a sh:PropertyShape ;
-    sh:class ak:FR ;
-    sh:path ak:parent .
-
 <https://ai-knowledge.local/ontology#BRShape#permissions> a sh:PropertyShape ;
     sh:path ak:permissions .
 
@@ -2146,7 +2132,7 @@ ak:VSShape a sh:NodeShape ;
     sh:path ak:uses_to .
 
 <https://ai-knowledge.local/ontology#FRShape#implemented_by> a sh:PropertyShape ;
-    sh:class ak:BR,
+    sh:class ak:SR,
         ak:UC ;
     sh:path ak:implemented_by .
 
@@ -2567,7 +2553,8 @@ ak:VSShape a sh:NodeShape ;
     sh:path ak:implemented_by .
 
 <https://ai-knowledge.local/ontology#SCShape#implements_to> a sh:PropertyShape ;
-    sh:class ak:DC ;
+    sh:class ak:DC,
+        ak:TC ;
     sh:path ak:implements_to .
 
 <https://ai-knowledge.local/ontology#SCShape#maps_to> a sh:PropertyShape ;
@@ -2634,7 +2621,8 @@ ak:VSShape a sh:NodeShape ;
     sh:path ak:implementation_deviation .
 
 <https://ai-knowledge.local/ontology#SRShape#implements_to> a sh:PropertyShape ;
-    sh:class ak:BR ;
+    sh:class ak:BR,
+        ak:FR ;
     sh:path ak:implements_to .
 
 <https://ai-knowledge.local/ontology#SRShape#library_binding> a sh:PropertyShape ;
@@ -2645,13 +2633,15 @@ ak:VSShape a sh:NodeShape ;
 
 <https://ai-knowledge.local/ontology#SRShape#maps_to> a sh:PropertyShape ;
     sh:class ak:BU,
-        ak:EC ;
+        ak:EC,
+        ak:FR ;
     sh:path ak:maps_to .
 
 <https://ai-knowledge.local/ontology#SRShape#parent> a sh:PropertyShape ;
     sh:class ak:BD,
         ak:BSD-L1,
-        ak:BU ;
+        ak:BU,
+        ak:FR ;
     sh:path ak:parent .
 
 <https://ai-knowledge.local/ontology#SRShape#planning_assumption> a sh:PropertyShape ;
@@ -2727,7 +2717,6 @@ ak:VSShape a sh:NodeShape ;
     sh:class ak:BU,
         ak:PD,
         ak:TC ;
-    sh:maxCount 1 ;
     sh:path ak:implements_to .
 
 <https://ai-knowledge.local/ontology#SYSShape#mapped_by> a sh:PropertyShape ;
@@ -2837,6 +2826,10 @@ ak:VSShape a sh:NodeShape ;
 
 <https://ai-knowledge.local/ontology#UCShape#entry_type> a sh:PropertyShape ;
     sh:path ak:entry_type .
+
+<https://ai-knowledge.local/ontology#UCShape#implements_to> a sh:PropertyShape ;
+    sh:class ak:ACT ;
+    sh:path ak:implements_to .
 
 <https://ai-knowledge.local/ontology#UCShape#maps_to> a sh:PropertyShape ;
     sh:class ak:AB ;

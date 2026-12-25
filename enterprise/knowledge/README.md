@@ -15,6 +15,6 @@ title: 企业知识库
 | 技术 | [technical/](technical/README.md) |
 | overview 缓冲 | [overview/](overview/README.md) |
 
-本层 ID：VC-* / VS-* / BD-* / BSD-*（`level: 1`）/ EC-* / BU-* / BS-* / BI-* / TC-*。产品视角无实体。
+本层 ID：VC-* / VS-* / BD-* / BSD-*（各级）/ EC-* / BU-* / BS-* / BI-* / TC-*。产品视角无实体。
 
 导航：[README.md](README.md) · 库根 INDEX-GUIDE 第四章。

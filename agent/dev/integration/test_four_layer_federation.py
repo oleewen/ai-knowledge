@@ -377,7 +377,8 @@ class FourLayerAcceptanceA2Tests(unittest.TestCase):
         self.assertNotIn("implemented_by→AB", fields["AC"]["optional"])
         self.assertNotIn("implemented_by→AB", fields["AC"]["required"])
         self.assertIn("supports_to→AC", fields["AB"]["optional"])
-        self.assertIn("BR→FR", schema["relations"]["allowed_edges"]["parent"])
+        self.assertNotIn("BR→FR", schema["relations"]["allowed_edges"]["parent"])
+        self.assertIn("SR→FR", schema["relations"]["allowed_edges"]["parent"])
 
     def test_ac_multiple_primary_owners_and_api_multiple_ac_are_rejected(self):
         schema = json.loads(SCHEMA.read_text(encoding="utf-8"))

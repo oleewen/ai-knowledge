@@ -826,7 +826,7 @@ def data_lineage_findings(entity: Mapping[str, Any], schema: Mapping[str, Any], 
 
 
 def product_behavior_findings(entity: Mapping[str, Any], schema: Mapping[str, Any], related: Mapping[str, Mapping[str, Any]] | None = None) -> list[tuple[str, str, str]]:
-    """Ticket #07: product/UC/BR ownership, side interaction and authorization checks."""
+    """Ticket #07: product/UC/SR ownership, side interaction and authorization checks."""
     constraints = schema.get("constraints") if isinstance(schema, Mapping) else None
     constraints = constraints if isinstance(constraints, Mapping) else {}
     cfg = constraints.get("product_behavior") if isinstance(constraints.get("product_behavior"), Mapping) else {}
@@ -877,29 +877,21 @@ def product_behavior_findings(entity: Mapping[str, Any], schema: Mapping[str, An
             findings.append(("PASS", "relations.behavior", "简单端差异内嵌"))
         elif meta.get("multi_client"):
             findings.append(("UNVERIFIED", "relations.behavior", "复杂端差异应拆分 UC"))
-    if "BR" in kinds:
-        owners = relations.get("parent", []) + relations.get("implements_to", [])
-        if owners and not any(leaf(x).startswith("FR-") for x in owners):
-            findings.append(("FAIL", "relations.behavior", "BR 必须归属或实现 FR"))
+    if "SR" in kinds:
+        owners = relations.get("parent", [])
+        if owners and not all(leaf(x).startswith("FR-") for x in owners):
+            findings.append(("FAIL", "relations.behavior", "SR 只能归属 FR"))
         elif owners:
-            findings.append(("PASS", "relations.behavior", "BR 执行位置 FR 可核实"))
-        if cfg.get("br_execution_location"):
-            refs = [x for x in relations.get("uses_to", []) + relations.get("maps_to", []) if leaf(x).startswith(("AC-", "API-"))]
-            if refs:
-                findings.append(("PASS", "relations.behavior", "BR 执行位置可核实"))
-            elif not owners:
-                findings.append(("UNVERIFIED", "relations.behavior", "BR 执行位置待核实"))
-            elif meta.get("other_fr_reference"):
-                findings.append(("PASS", "relations.behavior", "其他 FR 可引用业务规则"))
-    if "ROLE" in kinds:
+            findings.append(("PASS", "relations.behavior", "SR 归属 FR"))
+    if "RR" in kinds:
         permissions = meta.get("permissions") or []
         if cfg.get("permission_matrix_roles") and permissions:
             if any(not str(item).strip() for item in permissions):
                 findings.append(("FAIL", "relations.behavior", "权限矩阵缺少操作范围"))
             else:
-                findings.append(("PASS", "relations.behavior", "ROLE 权限矩阵可核实"))
+                findings.append(("PASS", "relations.behavior", "RR 权限矩阵可核实"))
         elif cfg.get("permission_matrix_roles") and (meta.get("authorization_scope") or relations.get("uses_to")):
-            findings.append(("PASS", "relations.behavior", "ROLE 权限范围可核实"))
+            findings.append(("PASS", "relations.behavior", "RR 权限范围可核实"))
     if "API" in kinds and entry in set(cfg.get("forbid_entry_types", [])):
         findings.append(("FAIL", "relations.behavior", "API 禁止 PAGE 入口"))
     return findings
@@ -1045,8 +1037,8 @@ def entrypoint_findings(entity: Mapping[str, Any], schema: Mapping[str, Any], re
             findings.append(('UNVERIFIED','relations.entrypoint','外部依赖缺少核实范围'))
         elif meta.get('external_dependency'):
             findings.append(('PASS','relations.entrypoint','外部依赖证据范围可核实'))
-    if 'BR' in kinds and not (relations.get('implements_to') or meta.get('execution_location')):
-        findings.append(('UNVERIFIED','relations.entrypoint','BR 执行位置待核实'))
+    if 'SR' in kinds and not (meta.get('execution_location') or meta.get('rule_statements')):
+        findings.append(('UNVERIFIED','relations.entrypoint','SR 执行位置待核实'))
     return findings
 
 

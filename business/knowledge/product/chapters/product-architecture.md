@@ -9,16 +9,16 @@ title: 产品架构
 
 本方案的产品服务、业务流程与业务子流程。
 
-PM、FT、UC、BR 不在本层。本层不出现 SYS。
+PM、FT、UC、SR 不在本层。本层不出现 SYS。
 
 ## 产品服务
 
-写 PD 的 ID、`implements_to`（PL）、`maps_to`（BS）。
+写 PD 的 ID、唯一所属 BS 和所支撑的 DC。
 
 ## 业务流程
 
-写本方案的 BP。一个 SLN 一条，`implements_to` SLN。
+按场景引用适用的 BP，标明替代路径和组合条件。
 
 ## 业务子流程
 
-写 BSP 的 `parent`（BP）、`implements_to`（PD）、kind（核心 / 分支 / 异常）。
+引用复用的 BP，说明调用步骤、返回条件和异常去向。局部控制逻辑内嵌于 ST。

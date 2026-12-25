@@ -215,8 +215,8 @@ def relation_path_parent(body: str, local_ids: Optional[set] = None) -> Optional
     return pick("parent") or pick("implements_to")
 
 
-_SYSTEM_HOST_PARENT_PARTS = {"BC": 2, "AGG": 3, "DE": 3, "VO": 1, "DMS": 3, "EVT": 1, "FT": 2, "FR": 3, "SR": 1}
-_SYSTEM_LEAF_PARENT_PARTS = {"AB": 4, "UC": 4, "BR": 4}
+_SYSTEM_HOST_PARENT_PARTS = {"BC": 2, "AGG": 3, "DE": 3, "VO": 1, "DMS": 3, "EVT": 1}
+_SYSTEM_LEAF_PARENT_PARTS = {"AB": 4}
 
 
 def _system_nested_relpath(
@@ -254,21 +254,22 @@ _SINGLE_PARENT_COUNT = {
     ("enterprise", "BSD"): 1,
     ("enterprise", "TC"): 0,
     ("business", "BO"): 0,
-    ("business", "BP"): 1,
-    ("business", "TC"): 0,
+    ("business", "BP"): 0,
+    ("enterprise", "EC"): 1,
     ("system", "PM"): 1,
     ("system", "ENT"): 2,
     ("system", "APP"): 1,
     ("system", "MS"): 2,
     ("system", "DS"): 1,
-    ("business", "PD"): 1,
-    ("business", "BS"): 0,
+    ("business", "PD"): 0,
+    ("enterprise", "BS"): 0,
     ("business", "SCN"): 0,
-    ("business", "ROLE"): 1,
-    ("business", "DD"): 0,
+    ("business", "RR"): 0,
+    ("system", "DD"): 0,
     ("application", "AC"): 2,
     ("application", "API"): 2,
     ("application", "TBL"): 1,
+    ("application", "PDS"): 1,
     ("application", "CMP"): 1,
 }
 
@@ -337,12 +338,8 @@ def entity_relpath(
             return f"knowledge/business/{prefix}/{id}/{id}.md"
         if perspective == "business" and prefix == "BO":
             return f"knowledge/business/BO/{id}/{id}.md"
-        if perspective == "business" and prefix == "BU":
-            return f"knowledge/business/BU/{id}.md"
         if perspective == "product" and prefix == "PD":
             return f"knowledge/product/PD/{id}/{id}.md"
-        if perspective == "data" and prefix == "DD":
-            return f"knowledge/data/DD/{id}/{id}.md"
         if perspective == "business" and prefix == "BR":
             return f"knowledge/business/BR/{id}/{id}.md"
         raise ValueError(f"entity_relpath: business does not land {prefix} files")
@@ -353,7 +350,7 @@ def entity_relpath(
         if perspective == "product" and prefix == "PM":
             pd = _require_single_parent(prefix, path_parent, "PD id")
             return f"knowledge/product/{pd}/{id}/{id}.md"
-        if perspective == "product" and prefix in ("FT", "FR", "UC", "BR", "SR"):
+        if perspective == "product" and prefix in ("FT", "FR", "UC", "SR"):
             return f"knowledge/product/{prefix}/{id}/{id}.md"
         if perspective == "application" and prefix == "SYS":
             return f"knowledge/application/{id}/{id}.md"

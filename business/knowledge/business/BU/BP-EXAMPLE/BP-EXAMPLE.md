@@ -14,7 +14,7 @@ ontology:
 
 ## 关系
 
-- parent: [BU-EXAMPLE](../BU-EXAMPLE.md)
+- parent: BS-EXAMPLE
 
 ## 跨视角
 
