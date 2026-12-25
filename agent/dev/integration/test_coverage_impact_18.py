@@ -37,6 +37,9 @@ class Coverage(unittest.TestCase):
         rows = dict(sign=dict(fulfilled="签收单"), audit=dict(gap="检查确认未审计"), file={})
         result = self.report(targets=rows)
         self.assertEqual(dict(accepted=["sign"], gaps=["audit"], unknown=["file"]), result["summary"])
+        self.assertEqual("部分承接", result["responsibility_coverage"])
+        for key, expected in (("audit", "未承接"), ("file", "待核实"), ("sign", "已承接")):
+            self.assertEqual(expected, self.report(targets={key: rows[key]})["responsibility_coverage"])
         rows.update(paper=dict(exempt="制度豁免"), mixed=dict(fulfilled="已盖章", gap="未签收"),
                     empty=dict(exempt=""))
         self.assertEqual(dict(sign="已承接", audit="未承接", file="待核实", paper="无需承接",

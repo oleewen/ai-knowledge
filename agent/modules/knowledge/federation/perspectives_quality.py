@@ -16,6 +16,34 @@ def _state(name, fact):
     return perspective_coverage(evidence={name: evidence})["states"][name]["state"]
 
 
+def _responsibility(topic, steps):
+    summary = dict(accepted=[], gaps=[], unknown=[])
+    targets = {}
+    for key, row in topic.get("targets", {}).items():
+        proof = {k for k in ("fulfilled", "gap", "exempt")
+                 if isinstance(row.get(k), str) and row[k].strip()}
+        if proof == {"exempt"}:
+            targets[key] = "无需承接"
+        elif not proof or "exempt" in proof:
+            targets[key] = "待核实"
+            summary["unknown"].append(key)
+        else:
+            if "fulfilled" in proof:
+                summary["accepted"].append(key)
+            if "gap" in proof:
+                summary["gaps"].append(key)
+            targets[key] = "部分承接" if len(proof) == 2 else "已承接" if "fulfilled" in proof else "未承接"
+    if not targets:
+        state = "已承接" if steps else "待核实"
+    elif summary["gaps"]:
+        state = "部分承接" if summary["accepted"] else "未承接"
+    elif summary["unknown"]:
+        state = "待核实"
+    else:
+        state = "已承接" if summary["accepted"] else "无需承接"
+    return state, targets, summary
+
+
 def perspectives(root, scenario, mode):
     flow = replay(root, scenario, mode)
     topic = json.loads(flow["scenario"].get("quality_requirements", "{}"))
@@ -34,6 +62,7 @@ def perspectives(root, scenario, mode):
         knowledge = "部分覆盖"
     manual = steps and all(row["mode"] == "manual" and not row["selected_pd"]
                            and row["digital_limit"] == "仅人工" for row in steps.values())
+    responsibility, targets, summary = _responsibility(topic, steps)
     return {
         "states": states, "basis": facts, "knowledge": knowledge,
         "products": _records([root], {"PD"}), "execution": steps,
@@ -41,7 +70,7 @@ def perspectives(root, scenario, mode):
         "owners": {key: objects[key].get("owner_org") for key in used},
         "digital": sum(bool(row["selected_pd"]) for row in steps.values()),
         "system": "无需承接" if manual else "待核实",
-        "responsibility": "已承接" if steps else "待核实",
+        "responsibility": responsibility, "targets": targets, "summary": summary,
     }
 
 

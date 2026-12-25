@@ -97,6 +97,19 @@ class LifecycleTests(unittest.TestCase):
         self.assertEqual("自动复核", saved["requirement"])
         self.assertEqual("RECHECK", saved["status"])
 
+    def test_missing_source_in_batch(self):
+        from modules.knowledge.federation.knowledge_lifecycle import archive, inspect_solution
+        sources = self.pair()
+        revision = inspect_solution(self.docs, "SOLUTION-7", sources)["BS-SALE"]["BP-SALE"]["revision"]
+        self.assertEqual("ARCHIVED", archive(self.docs, self.source, authorized=True,
+                                             gate="PASS", revision=revision))
+        self.source.unlink()
+        facts = inspect_solution(self.docs, "SOLUTION-7", sources)
+        sale = facts["BS-SALE"]["BP-SALE"]
+        self.assertEqual(("RECHECK", "人工复核", revision),
+                         (sale["status"], sale["requirement"], sale["revision"]))
+        self.assertEqual("confirmed", facts["BS-LOGISTICS"]["BP-LOGISTICS"]["status"])
+
     def test_closed_gate(self):
         from modules.knowledge.federation.knowledge_lifecycle import archive, inspect_solution
         for gate, changes in [("FAIL", {}), ("PASS", {"conflicts": [{"status": "OPEN"}]}),

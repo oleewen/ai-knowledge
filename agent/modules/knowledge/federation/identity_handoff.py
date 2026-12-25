@@ -2,19 +2,14 @@
 from pathlib import Path
 
 from modules.knowledge.federation.identity_contract import query_identity, validate_mapping
-from modules.knowledge.instance.document.markdown import iter_bundle_markdown_files
-from modules.knowledge.ontology.model import frontmatter
+from modules.knowledge.federation._markdown import iter_v2_entities
 
 
 def handoff_consumers(enterprise_root, source_id, dimension):
     """Find affected target contracts within the specified enterprise library."""
     source = query_identity(enterprise_root, source_id)
     consumers = {}
-    for path in iter_bundle_markdown_files(Path(enterprise_root) / "knowledge"):
-        match = frontmatter.FRONTMATTER_RE.match(path.read_text(encoding="utf-8"))
-        meta = frontmatter.parse(match[1]).get("ontology") if match else None
-        if not isinstance(meta, dict) or meta.get("model_version") != "v2":
-            continue
+    for path, meta, _ in iter_v2_entities(Path(enterprise_root)):
         if meta.get("hierarchy") != "BI" or "dimension_mapping" not in meta:
             continue
         target = query_identity(enterprise_root, meta["id"])
