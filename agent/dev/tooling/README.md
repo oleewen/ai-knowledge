@@ -5,7 +5,10 @@
 ```bash
 bash agent/dev/tooling/tools/validate-guide.sh --root . --output both --strict
 bash agent/dev/architecture/run.sh
+python3 agent/dev/tooling/sdd-closeout.py check
 ```
+
+`.sdd` 功能收尾先跑 `sdd-closeout.py check --feature NAME`，确认验收条件已全部勾销后用 `resolve FEATURE ISSUE` 标记 `resolved`；全部任务解决后执行 `archive FEATURE`，按整目录移入 `.sdd/archive/feature-NAME/` 并更新会话功能索引。仍存在未勾销验收项或未解决任务时，工具拒绝写入/归档并返回非零；归档门禁用 `static-check.sh` 与 `finishing-a-development-branch` 共同执行。
 
 [导航检查](tools/validate-guide.sh)将警告也视为失败。[独立架构审计](../architecture/run.sh)默认报告全部违规，按[基线说明](../architecture/README.md)区分存量与新增。无新增返回 0，新增返回 1，参数或基线错误返回 2。
 

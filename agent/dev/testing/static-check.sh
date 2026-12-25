@@ -62,6 +62,37 @@ then
   status=1
 fi
 
+if ! "$PYTHON" -B - "$ROOT" <<'PY'
+import os, pathlib, subprocess, sys
+root = pathlib.Path(sys.argv[1])
+tool = root / "agent/dev/tooling/sdd-closeout.py"
+if not tool.is_file():
+    raise SystemExit(0)
+env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+try:
+    common = subprocess.run(
+        ["git", "-C", str(root), "rev-parse", "--path-format=absolute", "--git-common-dir"],
+        capture_output=True, text=True, check=True, env=env,
+    ).stdout.strip()
+    main_root = pathlib.Path(common).parent
+    if (main_root / ".sdd").is_dir() and main_root.resolve() != root.resolve():
+        print(f"[INFO] 链接工作树暂无 .sdd，使用主检出根检查: {main_root}")
+        root = main_root
+    elif not (root / ".sdd").exists():
+        print("[INFO] 当前检出与服务端无 .sdd，跳过 SDD 收尾检查")
+        raise SystemExit(0)
+except (OSError, subprocess.CalledProcessError):
+    pass
+if not (root / ".sdd").exists():
+    raise SystemExit(0)
+result = subprocess.run([sys.executable, "-B", str(tool), "check", "--root", str(root)])
+raise SystemExit(result.returncode)
+PY
+then
+  printf '[FAIL] SDD closeout invariants\n' >&2
+  status=1
+fi
+
 if ((status != 0)); then
   exit 1
 fi

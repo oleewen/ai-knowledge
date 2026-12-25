@@ -26,8 +26,9 @@
 - 功能规格使用 `spec.md`。
 - 实施任务使用 `issues/NN-<slug>.md`，从 01 开始编号。
 - 每个任务独立成文。
-- 使用 `Status:` 记录任务状态。
+- 使用 `Status:` 记录任务状态，允许 `ready-for-agent`、`claimed`、`resolved`。
 - 使用 `Blocked by:` 声明前置任务。
+- 每个任务以 `- [ ]` / `- [x]` 列出验收条件；标记 `resolved` 前必须逐项核实并全部改为 `- [x]`，不得留空、伪造或只写结论不勾销。
 - 讨论及处理记录追加至 `## Comments`。
 
 ## 发布与读取
@@ -69,7 +70,17 @@ Superpowers、OpenSpec、Spec Kit 和其他 SDD 技能共用工程根 `.sdd/feat
 
 ## 归档
 
-被取代或完成的功能整目录移入 `.sdd/archive/feature-<feature>/`，目录结构与活跃 feature 保持一致。归档前后核对数量与摘要，重名不同内容时停止覆盖。历史追溯交给 Git，不在 `.sdd/` 内另建 sha256 校验清单。原始补丁、测试结论和时间戳不随工作副本更新。
+被取代或完成的功能整目录移入 `.sdd/archive/feature-<feature>/`，目录结构与活跃 feature 保持一致；归档前所有 task 必须为 `resolved` 且全部验收条件已勾为 `- [x]`。归档前后核对数量与摘要，重名不同内容时停止覆盖，重复执行同内容归档必须幂等。历史追溯交给 Git，不在 `.sdd/` 内另建 sha256 校验清单。原始补丁、测试结论和时间戳不随工作副本更新。
+
+功能收尾使用可执行工具，不靠口头检查：
+
+```bash
+python3 agent/dev/tooling/sdd-closeout.py check [--feature NAME]
+python3 agent/dev/tooling/sdd-closeout.py resolve FEATURE ISSUE
+python3 agent/dev/tooling/sdd-closeout.py archive FEATURE [--summary TEXT]
+```
+
+`resolve` 只负责在验收条件已全部勾销后把 `Status` 改为 `resolved`；`archive` 在仍有未解决任务时非零退出且保持目录不动。移除 worktree 或分支前必须执行 `archive`（已归档时幂等通过），并在 `finishing-a-development-branch` 的 Step 6 之前停下修复，不得跳过。`static-check.sh` 对现有 `.sdd` 运行 `check`，已 `resolved` 但仍有 `- [ ]` 的任务会阻断提交。
 
 ## 引用隔离
 
