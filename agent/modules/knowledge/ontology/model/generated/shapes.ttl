@@ -1,6 +1,6 @@
-# source-hash: 247c80c4874019bc9aecf37130c0b77ad1e21a6c9843de02673a6d10a076785e
+# source-hash: e0209303f6e4e4e514057db96fe9b2da3cc626e1d5908625e7ba7718aada4ad2
 # generator-version: 1.0.0
-# build-id: build-fae195734c1235dd
+# build-id: build-67670f43f044dbc3
 # perspective: all
 @prefix ak: <https://ai-knowledge.local/ontology#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
@@ -553,9 +553,9 @@ ak:NoCrossLayerWritebackShape a sh:NodeShape ;
     sh:sparql <https://ai-knowledge.local/ontology#NoCrossLayerWritebackShape#constraint> ;
     sh:targetClass ak:Entity .
 
-ak:Ontology ak:buildId "build-fae195734c1235dd" ;
+ak:Ontology ak:buildId "build-67670f43f044dbc3" ;
     ak:generatorVersion "1.0.0" ;
-    ak:sourceHash "247c80c4874019bc9aecf37130c0b77ad1e21a6c9843de02673a6d10a076785e" .
+    ak:sourceHash "e0209303f6e4e4e514057db96fe9b2da3cc626e1d5908625e7ba7718aada4ad2" .
 
 ak:PDSShape a sh:NodeShape ;
     rdfs:label "PDS"@zh ;
@@ -1855,7 +1855,9 @@ ak:VSShape a sh:NodeShape ;
     sh:path ak:implements_to .
 
 <https://ai-knowledge.local/ontology#DCShape#maps_to> a sh:PropertyShape ;
-    sh:class ak:BSD-L2 ;
+    sh:class ak:BD,
+        ak:BSD-L1,
+        ak:BSD-L2 ;
     sh:maxCount 1 ;
     sh:minCount 1 ;
     sh:path ak:maps_to .
