@@ -21,6 +21,7 @@ exports:
   context: _context.py
   business_objects: business_objects.py
   platform_supply: platform_supply.py
+  data_ownership: data_ownership.py
   topology: topology.py
   identity_migration: identity_migration.py
   relations: relations.py
@@ -48,6 +49,8 @@ distribution:
     - business_objects.py
     - platform_supply.py
     - contracts/platform-supply.md
+    - data_ownership.py
+    - contracts/data-ownership.md
     - topology.py
     - identity_migration.py
     - relations.py

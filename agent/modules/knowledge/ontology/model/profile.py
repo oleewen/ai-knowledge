@@ -76,6 +76,11 @@ class OntologyProfile:
     physical_structures: list[Any] = field(default_factory=list)
     external_storage: Optional[str] = None
     exemption_reason: Optional[str] = None
+    business_object_ref: Optional[str] = None
+    data_domain_ref: Optional[str] = None
+    projection_target: Optional[str] = None
+    store_ref: Optional[str] = None
+    attribute_group: Optional[str] = None
     projection_kind: Optional[str] = None
     source_ref: Optional[str] = None
     aggregate: Optional[str] = None
@@ -289,6 +294,21 @@ def _require_string(metadata: Mapping[str, Any], key: str) -> str:
     return value
 
 
+def _validate_attribute_groups(metadata):
+    groups = json.loads(_require_string(metadata, 'attribute_group'))
+    if not isinstance(groups, dict) or not groups:
+        raise ValueError('attribute_group 必须是非空 JSON 对象')
+    for name, group in groups.items():
+        if not name.strip() or not isinstance(group, dict):
+            raise ValueError('属性组必须有名称和责任声明')
+        _require_string(group, 'authoritative_source')
+        for key in ('writers', 'consumers'):
+            values = group.get(key)
+            if not isinstance(values, list) or not values or not all(
+                    isinstance(item, str) and item.strip() for item in values):
+                raise ValueError(f"{metadata['id']} {name} 缺少 {key}")
+
+
 def _validate_timestamp(value: str) -> None:
     if not _TIMESTAMP_RE.fullmatch(value):
         raise ValueError('timestamp 必须为带显式时区的 ISO8601 字符串')
@@ -420,6 +440,8 @@ def _validate_v2(
             ecs = stage.get('required_ec', [])
             if not isinstance(ecs, list) or not all(isinstance(ec, str) and ec.startswith('EC-') for ec in ecs):
                 raise ValueError(f'{id} {local} required_ec 必须为 EC 标识数组')
+    if hierarchy == 'ENT' and model == 'v2' and 'attribute_group' in metadata:
+        _validate_attribute_groups(metadata)
     if hierarchy == 'BO' and model == 'v2':
         from modules.knowledge.ontology.model import business_objects
         business_objects.validate(metadata)
@@ -517,6 +539,11 @@ def _validate_v2(
         physical_structures=list(metadata.get('physical_structures') or []),
         external_storage=metadata.get('external_storage'),
         exemption_reason=metadata.get('exemption_reason'),
+        business_object_ref=metadata.get('business_object_ref'),
+        data_domain_ref=metadata.get('data_domain_ref'),
+        projection_target=metadata.get("projection_target"),
+        store_ref=metadata.get('store_ref'),
+        attribute_group=metadata.get('attribute_group'),
         projection_kind=metadata.get('projection_kind'),
         source_ref=metadata.get('source_ref'),
         aggregate=metadata.get('aggregate'),
@@ -795,6 +822,15 @@ def render_ontology_profile(profile: OntologyProfile) -> str:
     if profile.hierarchy in ('MW', 'CMP'):
         values += tuple((key, getattr(profile, key)) for key in ('product_refs', 'capability_refs')
                         if getattr(profile, key))
+    if profile.hierarchy in ('AGG', 'DE', 'VO', 'ENT'):
+        values += (('business_object_ref', profile.business_object_ref),)
+    if profile.hierarchy == 'ENT':
+        values += tuple((key, getattr(profile, key)) for key in (
+            'data_domain_ref', 'store_ref', 'attribute_group', 'projection_kind'))
+    if profile.hierarchy in ('TBL', 'PDS'):
+        values += (('projection_target', profile.projection_target),)
+    if profile.hierarchy in ('API', 'AC', 'MS') and profile.data_evidence:
+        values += (('data_evidence', profile.data_evidence),)
     if profile.hierarchy == 'BO':
         values += tuple((key, getattr(profile, key)) for key in (
             'main_definition_bs', 'shared_bo', 'identity_fields', 'attributes',
