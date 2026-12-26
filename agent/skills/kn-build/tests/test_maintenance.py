@@ -279,3 +279,118 @@ class Maintenance(unittest.TestCase):
         report = self.cli(*self.freshness())
         self.assertEqual(report["checks"][0]["affected"], ["src/order.py"])
         self.cli("inspect", "--app", "APP-ORDER", code=2)
+
+    def test_impact_split_preserves_operation_and_preview(self):
+        self.initialize()
+        self.commit("src/order.py", "def cancel(): return refund()")
+        self.commit("src/refund.py", "def refund(): pass")
+        _, *args = self.freshness()
+        review = json.loads(args[-1].read_text())
+        review["records"][0]["locations"] = ["src/order.py", "src/refund.py"]
+        args[-1].write_text(json.dumps(review))
+        before = self.files_snapshot()
+        result = self.cli("impact", *args)
+        self.assertEqual(result, self.cli("impact", *args))
+        self.cli("impact", *args, "--apply", result["token"], code=2)
+        self.assertEqual(before, self.files_snapshot())
+        item, = result["objects"]
+        self.assertEqual(item["entity"], "APP-ORDER/MS-ORDER/AS-CANCEL")
+        self.assertEqual(item["action"], "定位调整")
+        self.assertEqual(item["impact"], "修改")
+        self.assertEqual(item["locations"], ["src/order.py", "src/refund.py"])
+
+    def files_snapshot(self):
+        return {p: (p.stat().st_mtime_ns, p.read_bytes()) for p in self.root.rglob("*")
+                if p.is_file() and ".git" not in p.parts}
+
+    def test_impact_deletion_only_proposes_retirement(self):
+        self.initialize()
+        _, *args = self.freshness()
+        subprocess.run(["git", "rm", "-q", "src/order.py"], cwd=self.root, check=True)
+        self.commit("README.md", "removed")
+        before = self.files_snapshot()
+        item, = self.cli("impact", *args)["objects"]
+        self.assertEqual(item["action"], "退役候选")
+        self.assertEqual(before, self.files_snapshot())
+
+    def test_impact_across_views(self):
+        self.initialize()
+        _, *args = self.freshness()
+        self.commit("src/order.py", "limit = 3000")
+        self.commit("src/other.py", "other")
+        data = json.loads(args[-1].read_text())
+        row, = data["records"]
+        prefix = "APP-ORDER/"
+        def related(name, **fields):
+            data["records"].append(dict(row, entity=prefix + name, symbol=name,
+                                        invalidation_scope=["src/other.py"],
+                                        commit=self.git_tip(), **fields))
+
+        related("DE-ORDER", dependencies=["order.cancel"])
+        related("UC-CANCEL", relations=[prefix + "DE-ORDER"])
+        related("TBL-ORDER")
+        related("CMP-PAY", dependencies=["unknown"])
+        related("MW-DB", conflict="配置与审批不一致")
+        related("VO-REASON", new=True)
+        args[-1].write_text(json.dumps(data))
+        result = self.cli("impact", *args, code=1)
+        items = {o["entity"].split("/")[-1]: o for o in result["objects"]}
+        self.assertEqual({o["view"] for o in items.values()},
+                         {"业务", "产品", "应用", "数据", "技术"})
+        self.assertEqual(items["AS-CANCEL"]["action"], "修改")
+        self.assertEqual(items["DE-ORDER"]["impact"], "仅验证")
+        self.assertEqual(items["UC-CANCEL"]["impact"], "仅验证")
+        self.assertEqual(items["TBL-ORDER"]["impact"], "无影响")
+        self.assertEqual(items["CMP-PAY"]["action"], "缺证")
+        self.assertEqual(items["MW-DB"]["action"], "冲突")
+        self.assertEqual(items["VO-REASON"]["action"], "新增")
+
+    def git_tip(self):
+        return subprocess.check_output(["git", "rev-parse", "HEAD"],
+                                       cwd=self.root, text=True).strip()
+
+    def test_impact_modes_and_external_review_without_diff(self):
+        self.initialize()
+        entity = "APP-ORDER/MS-ORDER/AS-CANCEL"
+        _, *args = self.freshness(external=[dict(kind="config", version="2", environment="gray",
+                                                 scope=entity, evidence="config.yml")])
+        data = json.loads(args[-1].read_text())
+        data["records"].append(dict(data["records"][0], entity="APP-ORDER/TBL-ORDER",
+                                    symbol="table"))
+        args[-1].write_text(json.dumps(data))
+        result = self.cli("impact", *args, "--mode", "targeted", "--target", entity)
+        item, = result["objects"]
+        self.assertEqual((item["entity"], item["impact"]), (entity, "仅验证"))
+        full = self.cli("impact", *args, "--mode", "full")
+        self.assertEqual([o["impact"] for o in full["objects"]], ["仅验证", "仅验证"])
+        self.assertNotEqual(full["token"], result["token"])
+        for mode in ("incremental", "readonly"):
+            report = self.cli("impact", *args, "--mode", mode)
+            self.assertEqual(report["objects"][1]["impact"], "无影响")
+        self.cli("impact", *args, "--mode", "targeted", code=2)
+
+    def test_impact_git_rename_and_unmapped_addition(self):
+        self.initialize()
+        _, *args = self.freshness()
+        subprocess.run(["git", "mv", "src/order.py", "src/moved.py"], cwd=self.root, check=True)
+        self.commit("src/new.py", "new feature")
+        result = self.cli("impact", *args)
+        item, = result["objects"]
+        self.assertEqual(item["action"], "定位调整")
+        self.assertEqual(item["locations"], ["src/moved.py"])
+        candidate, = result["unmapped"]
+        self.assertEqual((candidate["path"], candidate["action"]), ("src/new.py", "新增候选"))
+
+    def test_impact_conflicting_locations_and_missing_base(self):
+        self.initialize()
+        self.commit("src/second.py", "other")
+        _, *args = self.freshness()
+        data = json.loads(args[-1].read_text())
+        row, = data["records"]
+        row["locations"] = ["src/order.py"]
+        data["records"].extend([dict(row, locations=["src/second.py"]),
+                                dict(row, entity="APP-ORDER/VO-ID", symbol="id", commit=None)])
+        args[-1].write_text(json.dumps(data))
+        report = self.cli("impact", *args, code=1)
+        self.assertEqual([o["action"] for o in report["objects"]], ["冲突", "缺证"])
+        self.assertEqual(report["objects"][1]["impact"], "待核实")

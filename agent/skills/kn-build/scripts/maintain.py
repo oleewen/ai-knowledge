@@ -12,25 +12,33 @@ from modules.knowledge.authoring.production import build
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["init", "inspect", "federate", "freshness"])
+    parser.add_argument("action", choices=["init", "inspect", "federate", "freshness", "impact"])
     parser.add_argument("--root", type=Path, required=True)
     parser.add_argument("--plan", type=Path)
     parser.add_argument("--apply", metavar="PREVIEW_SHA256")
     parser.add_argument("--app")
     parser.add_argument("--docs", type=Path, default=Path("."))
     parser.add_argument("--review", type=Path)
+    parser.add_argument("--mode", choices=["incremental", "targeted", "full", "readonly"])
+    parser.add_argument("--target", action="append", help="定向复核的实体完整 ID，可重复")
     args = parser.parse_args()
+    if args.action != "impact" and (args.mode or args.target):
+        parser.error("--mode 和 --target 仅用于 impact")
     try:
         root = args.root.resolve()
-        if args.action == "freshness" and args.apply is not None:
-            raise ValueError("时效查询只读")
+        if args.action in ("freshness", "impact") and args.apply is not None:
+            raise ValueError("时效查询和影响分析只读")
         if args.action == "federate" and args.app and args.review and not args.plan and args.apply is None:
             report = build.application.federate(root, args.app, args.docs, args.review)
         elif args.action == "freshness" and args.app and args.review and not args.plan and args.apply is None:
             from modules.knowledge.authoring.production.build import freshness
             report = freshness.compare(root, args.app, args.review)
+        elif args.action == "impact" and args.app and args.review and not args.plan and args.apply is None:
+            from modules.knowledge.authoring.production.build import impact
+            report = impact.preview(root, args.app, args.review,
+                                    mode=args.mode or "incremental", targets=args.target or ())
         elif args.review:
-            parser.error("--review 仅用于 federate 或 freshness")
+            parser.error("--review 仅用于 federate、freshness 或 impact")
         elif args.action == "init" and args.plan and not args.app:
             report = build.application.initialize(root, args.plan, args.apply)
         elif args.action == "inspect" and args.app and not args.plan and args.apply is None:
