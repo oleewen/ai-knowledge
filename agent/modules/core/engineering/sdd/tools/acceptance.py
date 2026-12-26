@@ -31,22 +31,41 @@ def _criteria_parts(body):
 
 
 def requirements_digest(feature, issue=None):
+    return _requirements(feature, issue)[0]
+
+
+def _requirements(feature, issue):
     paths = ([resolve_issue(feature, issue)] if issue is not None
              else sorted((feature / "issues").glob("*.md")))
     data = {}
     for name in ("spec.md", "plan.md"):
         if (feature / name).exists():
             data[name] = export_materials(feature, [name])[name].decode()
-    for path in paths:
+    root = paths[0] if issue is not None else None
+    reopened = set()
+    seen = set()
+    while paths:
+        path = paths.pop()
+        if path in seen:
+            continue
+        seen.add(path)
         ticket = load_ticket(feature, path)
         body, evidence = _parts(path)
         before, criteria, after = _criteria_parts(body)
         criteria = re.sub(r"(?m)^- \[[ xX]\](?= +\S)", "- []", criteria)
         data[path.name] = [ticket["type"], ticket["blocked_by"],
                            (before + criteria + after).strip()]
+        if "reopen_id" in ticket:
+            data[path.name].append(ticket["reopen_id"])
+            if path != root:
+                reopened.add(ticket["id"])
         if issue is None:
             data[path.name].append(evidence)
-    return hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()
+            if "impact" in ticket:
+                data[path.name].append(ticket["impact"])
+        else:
+            paths.extend(resolve_issue(feature, dep) for dep in ticket["blocked_by"])
+    return hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest(), reopened
 
 
 def _text(value):
@@ -116,7 +135,18 @@ def _ticket(feature, issue, context, final):
     if not lines or any(not re.fullmatch(r"- \[[xX]\] +\S.*", line)
                         for line in lines if line.strip()):
         raise ValueError("验收条件未逐项勾选")
-    _validate(feature, evidence, requirements_digest(feature, issue),
+    digest, reopened = _requirements(feature, issue)
+    if reopened:
+        ticket = load_ticket(feature, issue)
+        claim = ticket.get("claim") or {}
+        impact = ticket.get("impact") or {}
+        fresh = isinstance(claim, dict) and claim.get("requirements_digest") == digest
+        if not fresh and not (
+                isinstance(impact, dict) and impact.get("requirements") == digest
+                and impact.get("action") in ("reverify", "unaffected")
+                and _text(impact.get("reason"))):
+            raise ValueError(f"须评估上游重开影响 {sorted(reopened)}")
+    _validate(feature, evidence, digest,
               sum(bool(line.strip()) for line in lines), context, final)
 
 
