@@ -2,7 +2,6 @@
 from contextlib import contextmanager, nullcontext
 from datetime import datetime, timezone
 import ctypes
-import fcntl
 import hashlib
 import hmac
 import json
@@ -21,6 +20,11 @@ from .workspace import resolve_feature, resolve_issue
 
 @contextmanager
 def locked(directory):
+    try:
+        import fcntl
+    except ImportError:
+        raise ValueError("当前环境缺少 fcntl，无法安全加锁，已拒绝写入") from None
+
     fd = os.open(directory, os.O_RDONLY | os.O_DIRECTORY)
     try:
         try:
