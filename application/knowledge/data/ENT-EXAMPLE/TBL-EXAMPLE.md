@@ -4,10 +4,11 @@ ontology:
   id: "TBL-EXAMPLE"
   type: "Data Table"
   title: "示例数据表"
-  description: "数据表，物理锚点。创建操作 APP-EXAMPLE/MS-EXAMPLE/AS-EXAMPLE 写入本表，管理责任由上游 DD 核实。"
+  description: "创建操作写入业务标识，管理责任由上游 DD 核实。"
   tags: ["data", "TBL"]
-  timestamp: "2026-06-24T08:00:00+08:00"
+  timestamp: "2026-12-26T12:21:04Z"
   hierarchy: "TBL"
+  projection_target: ENT-EXAMPLE
 ---
 <!-- markdownlint-disable-next-line MD025 -->
 # 示例数据表
@@ -22,4 +23,6 @@ ontology:
 
 ## 详细说明
 
-- 数据表，物理锚点。创建操作 APP-EXAMPLE/MS-EXAMPLE/AS-EXAMPLE 写入本表，管理责任由上游 DD 核实。
+样例 DDL V1 为 `CREATE TABLE item (id BIGINT PRIMARY KEY, biz_id VARCHAR(64) NOT NULL UNIQUE)`。
+
+[APP-EXAMPLE/MS-EXAMPLE/AS-EXAMPLE](../../application/MS-EXAMPLE/AS-EXAMPLE.md) 写入，投影任务按 id 读取。唯一键阻止重复写入，非空约束不能拒绝空字符串。入口校验需另查源码。
