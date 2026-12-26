@@ -1,70 +1,102 @@
-"""Ticket #06 acceptance: BC/AGG/DE/VO/DMS/AB/EVT model."""
-from __future__ import annotations
-import hashlib, json, os, subprocess, tempfile, unittest
+"""公开领域校验和产品反查。"""
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
 from pathlib import Path
-ROOT = Path(__file__).resolve().parents[3]
-AGENT = ROOT / "agent"
-SCHEMA = AGENT / "modules/knowledge/ontology/model/schemas/schema.json"
-UNIFIED_CLI = AGENT / "modules/knowledge/instance/cli/scripts/validate-knowledge.sh"
 
-def _schema():
-    raw = SCHEMA.read_bytes(); meta = json.loads(raw)
-    return {"version":"2.0.0","ontology_id":"ai-knowledge/domain/domain-model","namespace":"urn:ai-knowledge:domain:domain-model:",
-            "extends":{"id":meta["ontology_id"],"version":meta["version"],"sha256":hashlib.sha256(raw).hexdigest()},
-            "classes":{},"properties":{"meta":{},"data":{},"relations":{}},"relations":{},"constraints":{},"cardinality":{},"profiles":{},"behaviors":{},"axioms":{},"build":{}}
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from test_four_layer_federation import FourLayerFixture, SAMPLES, UNIFIED_CLI, _bash5
 
-def _entity(eid, typ, hier, rels=""):
-    return (f"---\nontology:\n  version: 1\n  id: {eid}\n  type: {typ}\n  title: {eid}\n  description: 已核实。\n"
-            f"  tags: [business, {hier}]\n  timestamp: \"2026-12-10T00:00:00+08:00\"\n  hierarchy: {hier}\n---\n"
-            f"<!-- markdownlint-disable-next-line MD025 -->\n# {eid}\n\n## 关系\n\n{rels}\n## 跨视角\n\n## 详细说明\n\n已核实正文。\n")
 
-def _fixture(tmp):
-    base=Path(tmp); agent=base/"agent"; agent.mkdir(parents=True); (agent/"configs").write_text(f"WORK_SPACE={base}\n")
-    for layer in ("enterprise","business","system","application"):
-        docs=base/layer/"docs"; (docs/"knowledge").mkdir(parents=True); (docs/"ontology").mkdir()
-        (docs/"ontology"/"schema.json").write_text(json.dumps(_schema(),ensure_ascii=False))
-        (base/layer/".docsconfig").write_text(f"AGENT_ROOT={base}\nAGENT_DIR=agent\nREPO_DIR={layer}\nDOC_DIR=docs\nKNOWLEDGE_TYPE={layer}\n")
-    docs=base/"system"/"docs"/"knowledge"/"business"/"system"
-    docs.mkdir(parents=True,exist_ok=True)
-    files={
-      "BC-SHIPPING": _entity("BC-SHIPPING","Bounded Context","BC","- maps_to: BSD-ORDER-L2\n- implemented_by: AGG-PARCEL\n- implemented_by: VO-ETA"),
-      "AGG-PARCEL": _entity("AGG-PARCEL","Aggregate","AGG","- implements_to: BC-SHIPPING\n- implemented_by: AB-SHIPPING\n- children: DE-PARCEL\n- children: DMS-SHIPPING"),
-      "DE-PARCEL": _entity("DE-PARCEL","Domain Entity","DE","- parent: AGG-PARCEL"),
-      "VO-ETA": _entity("VO-ETA","Value Object","VO","- implements_to: BC-SHIPPING"),
-      "DMS-SHIPPING": _entity("DMS-SHIPPING","Domain Service","DMS","- parent: AGG-PARCEL\n- implemented_by: AB-SHIPPING\n- children: EVT-SHIPPED"),
-      "AB-SHIPPING": _entity("AB-SHIPPING","Aggregate Behavior","AB","- implements_to: DMS-SHIPPING"),
-      "EVT-SHIPPED": _entity("EVT-SHIPPED","Domain Event","EVT","- parent: DMS-SHIPPING"),
-    }
-    for name,text in files.items():
-        path=docs/name/(name+".md"); path.parent.mkdir(parents=True,exist_ok=True); path.write_text(text)
-    return base
+class DomainModelTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        subprocess.run(["git", "init", "-q", tmp.name], check=True)
+        self.fixture = FourLayerFixture(tmp.name, samples=())
 
-def _run(fixture):
-    env={**os.environ,"PYTHONPATH":str(AGENT),"PYTHONDONTWRITEBYTECODE":"1"}
-    return subprocess.run(["/opt/homebrew/bin/bash",str(UNIFIED_CLI),"--json","--repo",str(fixture/"system")],cwd=ROOT,capture_output=True,text=True,env=env)
+    def validate(self, layer, failure=None):
+        root = self.fixture.roots[layer]
+        before = {p: p.read_bytes() for p in root.rglob("*") if p.is_file()}
+        run = self.fixture.run([_bash5(), str(UNIFIED_CLI), "--json", "--repo", str(root)])
+        self.assertEqual(before, {p: p.read_bytes() for p in root.rglob("*") if p.is_file()})
+        errors = [c for c in json.loads(run.stdout)["checks"] if c["status"] == "FAIL"]
+        self.assertEqual(run.returncode, 1 if failure else 2, errors or run.stderr)
+        if failure:
+            self.assertIn(failure, {c["rule"] for c in errors}, errors)
+        else:
+            self.assertFalse(errors)
 
-def _json(r):
-    return json.loads(r.stdout)
+    def system(self, owner):
+        self.fixture.place([(*s[:4], "BSD-ORDER-L1/BSD-ORDER-L2/BC-SHIPPING/AGG-PARCEL")
+                            if s[0] == "AB" else s for s in SAMPLES
+                            if s[0] in {"BC", "AGG", "AB", "EVT"}], rels={
+            "BC-SHIPPING": "- implemented_by: AGG-PARCEL\n- children: EVT-SCHEDULED\n",
+            "AB-SCHEDULE": owner,
+            "AGG-PARCEL": "- implements_to: BC-SHIPPING\n- implemented_by: AB-SCHEDULE\n",
+            "EVT-SCHEDULED": "- parent: BC-SHIPPING\n",
+        })
 
-class DomainModel06Tests(unittest.TestCase):
-    def test_06_schema_declares_domain_constraints(self):
-        cfg=json.loads(SCHEMA.read_text())["constraints"]["domain_model"]
-        for key in ("agg_dms_one_to_one","dms_requires_ab","ab_unique_dms","evt_only_dms","de_parent_agg","vo_parent_bc","bc_bsd_many_to_many"):
-            self.assertTrue(cfg[key], key)
-    def test_06_valid_domain_model_passes_public_validator(self):
-        with tempfile.TemporaryDirectory(prefix="t06-valid-") as tmp:
-            data=_json(_run(_fixture(tmp)))
-            self.assertFalse([c for c in data["checks"] if c["status"]=="FAIL" and c["rule"]=="relations.domain"], data["checks"])
-    def test_06_ab_without_dms_and_evt_without_dms_are_rejected(self):
-        with tempfile.TemporaryDirectory(prefix="t06-invalid-") as tmp:
-            base=_fixture(tmp); docs=base/"system"/"docs"/"knowledge"/"business"/"system"
-            (docs/"AB-SHIPPING"/"AB-SHIPPING.md").write_text(_entity("AB-SHIPPING","Aggregate Behavior","AB"))
-            (docs/"EVT-SHIPPED"/"EVT-SHIPPED.md").write_text(_entity("EVT-SHIPPED","Domain Event","EVT"))
-            data=_json(_run(base))
-            self.assertTrue(any(c["status"]=="FAIL" and c["rule"]=="relations.domain" for c in data["checks"]),data["checks"])
-    def test_06_dms_without_ab_and_cross_aggregate_ab_are_rejected(self):
-        with tempfile.TemporaryDirectory(prefix="t06-empty-") as tmp:
-            base=_fixture(tmp); docs=base/"system"/"docs"/"knowledge"/"business"/"system"
-            (docs/"AB-SHIPPING"/"AB-SHIPPING.md").write_text(_entity("AB-SHIPPING","Aggregate Behavior","AB"))
-            data=_json(_run(base))
-            self.assertTrue(any(c["status"]=="FAIL" and c["rule"]=="relations.domain" for c in data["checks"]),data["checks"])
+    def test_aggregate_behavior_and_event_without_service(self):
+        self.system("- implements_to: AGG-PARCEL\n")
+        self.validate("system")
+
+    def test_two_services_and_shared_value_across_aggregates(self):
+        rows = [s for s in SAMPLES if s[0] in {"DE", "DMS", "VO"}]
+        rows.extend([("DMS", "DMS-CHECK", "business", "application", None),
+                     ("DE", "DE-ORDER", "business", "application", None)])
+        self.fixture.place(rows, rels={
+            "DMS-SCHEDULE": "- parent: AGG-PARCEL\n",
+            "DMS-CHECK": "- parent: AGG-PARCEL\n",
+            "DE-PARCEL": "- parent: AGG-PARCEL\n",
+            "DE-ORDER": "- parent: AGG-ORDER\n",
+        })
+        for key, links in {
+            "DE-PARCEL": "- uses_to: VO-ETA",
+            "DE-ORDER": "- uses_to: VO-ETA",
+            "DMS-CHECK": "- uses_to: VO-ETA",
+            "VO-ETA": "- used_by: DE-PARCEL\n- used_by: DE-ORDER\n- used_by: DMS-CHECK",
+        }.items():
+            path = self.fixture.paths[key]
+            path.write_text(path.read_text().replace("## 跨视角", f"## 跨视角\n\n{links}"))
+        self.validate("application")
+
+    def test_role_trace_does_not_inherit_permissions_from_shared_operation(self):
+        from modules.knowledge.ontology.query.business_solution import system_traceability_view
+
+        host = "APP-ORDER/MS-ORDER/"
+        shared = dict(use_case="UC-CANCEL", operation=host + "AS-CANCEL")
+        buyer = dict(shared, role="RR-BUYER", entry=host + "API-CANCEL",
+                     channel="client", permission="own", check_location="cancel.verifyOwner")
+        support = dict(shared, role="RR-SUPPORT", entry=host + "API-FORCE",
+                       channel="console", permission="force", check_location="force.verifyAgent")
+        batch = dict(shared, role="RR-BUYER", entry=host + "API-IMPORT", channel="client")
+        view = system_traceability_view(
+            product={"id": "PD-ORDER"}, systems=[{"product": "PD-ORDER"}],
+            activities=[{"id": "ACT-CANCEL"}], step="S1", role="RR-BUYER",
+            identity={"region": "cn"}, channel="client",
+            use_cases=[dict(id="UC-CANCEL", activity="ACT-CANCEL", step="S1",
+                            role="RR-BUYER", identity={"region": "cn"})],
+            entry_paths=[buyer, support, batch, dict(buyer, channel="console"),
+                         dict(buyer, use_case="UC-OTHER"), dict(buyer, role=None),
+                         dict(buyer, identity={"region": "us"}), dict(buyer, step="S2"),
+                         dict(support, channel="client")])
+        self.assertEqual([buyer], view["checked_paths"])
+        self.assertEqual([batch], view["possible_bypasses"])
+        self.assertEqual("UNVERIFIED", view["status"])
+
+    def test_missing_or_multiple_aggregate_owners_fail(self):
+        for links in ("", "- implements_to: AGG-PARCEL\n- parent: AGG-ORDER\n"):
+            with self.subTest(links=links):
+                self.fixture.place([s for s in SAMPLES if s[0] == "AB"],
+                                   rels={"AB-SCHEDULE": links})
+                self.validate("system", "relations.domain")
+
+    def test_legacy_system_service_still_fails_profile(self):
+        self.fixture.place([s for s in SAMPLES if s[0] == "DMS"])
+        old = self.fixture.roots["system"] / "docs/knowledge/business/DMS-SCHEDULE.md"
+        old.parent.mkdir(parents=True)
+        old.write_bytes(self.fixture.paths["DMS-SCHEDULE"].read_bytes())
+        self.validate("system", "structure.profile")

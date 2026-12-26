@@ -697,8 +697,15 @@ def system_traceability_view(
     role: str | None = None,
     mode: str | None = None,
     technical_refresh: bool = False,
+    channel: str | None = None,
+    entry_paths: Sequence[Mapping[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """D06/D09: trace PD → SYS/PM/SC/UC/AC/API and preserve ambiguity."""
+    """Trace PD → SYS/PM/SC/UC/AC/API without inferring access from a shared AS.
+
+    Each entry path declares its use_case, role, channel, entry, operation,
+    permission and check_location. Missing checks identify possible bypasses,
+    not proof that the caller can execute the operation.
+    """
     product_id = str(product.get("id") or "")
     candidates = [dict(system) for system in systems
                   if product_id and (system.get("product") or system.get("parent")) == product_id
@@ -734,18 +741,40 @@ def system_traceability_view(
                  and uc.get("step") == step and uc.get("role") == role
                  and uc.get("identity") and uc["identity"].items() <= identity.items()
                  and uc.get("activity") in {a.get("id") for a in activities}]
+    checked_paths = []
+    possible_bypasses = []
+    scoped_ids = {uc["id"] for uc in matched_uc if role and uc.get("role") == role and uc.get("id")}
+    required = ("channel", "entry", "operation", "permission", "check_location")
+    for path in entry_paths or ():
+        if path.get("use_case") not in scoped_ids or path.get("role") != role:
+            continue
+        if channel and path.get("channel") != channel:
+            continue
+        if path.get("candidate") or path.get("actual") is False:
+            continue
+        if path.get("step") and path["step"] != step:
+            continue
+        if path.get("identity") and not path["identity"].items() <= (identity or {}).items():
+            continue
+        if all(path.get(field) for field in required) and not path.get("bypass"):
+            checked_paths.append(dict(path))
+        else:
+            possible_bypasses.append(dict(path))
+    complete = entry_paths is None or (bool(checked_paths) and not possible_bypasses)
     return {
         "product": product_id,
         "systems": candidates,
         "product_modules": [dict(x) for x in _items(product.get("modules"))],
         "use_cases": matched_uc,
+        "checked_paths": checked_paths,
+        "possible_bypasses": possible_bypasses,
         "capabilities": [dict(x) for x in capabilities],
         "apps": [dict(x) for x in apps],
         "activity_refs": [a.get("id") for a in activities],
         "service_contributions": contrib,
         "activity_links": [{"activity": uc.get("activity"), "use_case": uc.get("id"), "step": uc.get("step"), "role": uc.get("role")} for uc in matched_uc],
         "ambiguous_candidates": bool(ambiguous),
-        "status": "FAIL" if ambiguous else "PASS" if candidates and len(confirmed) == 1 else "UNVERIFIED",
+        "status": "FAIL" if ambiguous else "PASS" if candidates and len(confirmed) == 1 and complete else "UNVERIFIED",
         "mode": mode,
         "actual_product": actual,
         "technical_refresh_has_no_business_uc": bool(technical_refresh and not matched_uc),

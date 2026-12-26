@@ -53,7 +53,19 @@
 
 ### AB
 
-必填：`implements_to`。可选：`mapped_by`。能力概述写入详细说明，缺省不判失败。
+必填：`implements_to`。可选：`mapped_by`。唯一归属 AGG，说明行为和事件成立条件。实现可落在事务脚本、对象或服务中。
+
+### DE
+
+说明身份、状态与生命周期、行为、不变量、校验和实现位置。按实际关联 AGG、映射 ENT，内存对象可无持久化。
+
+### VO
+
+说明值组成、等值与校验规则、计算、复用范围及实现位置。可跨聚合复用，按需注明属性映射。
+
+### DMS
+
+按跨对象判断或运算独立建档，说明职责、输入输出和实现位置。按需关联领域职责，不独占行为或事件。
 
 ## 3. 跨视角出边
 
@@ -147,19 +159,27 @@ PD 消费本 SYS 的反向视图由 [消费声明](../../ontology/model/contract
 
 ### MS
 
-必填：`implements_to`。可选：`maps_to`、`uses_to`。系统层不写 `implemented_by`；API 由应用层单侧 `implements_to` 回指本 MS。
+必填：`implements_to`。可选：`maps_to`、`uses_to`。同层 AC 反向登记在 `implemented_by`，AS、API 由应用层单侧 `implements_to` 回指本 MS。
 
 `implements_to` 恰好一个 APP；`id` 在该 APP 内唯一，跨文件完整身份按 [命名规范](identity.md#身份范围与限定引用) 表达。
 
+### SC
+
+唯一归属 SYS，按承担范围核对多个 AC 的贡献。同一 AC 可贡献给多个 SC。
+
 ### AC 与 AS
 
-系统 AC 声明逻辑约束，应用 AS 按操作记录执行。两者各归属一个 MS，在同一 MS 内多对多。API 通过 implements_to 引用同 MS 的唯一主要 AS，保留 MS 宿主。
+系统 AC 与应用 AS 各归属一个 MS，同 MS 内多对多。AC 用稳定局部标识区分可独立验收的责任条款。AS 用 `implements_to` 指向宿主及所承担的 AC，详细说明逐条注明适用条件、分担范围与缺口。部分贡献不能推定全覆盖。缺上层定义时记录本地用途，承接待核实。
+
+AS 按独立操作建档，说明触发方、实现定位、编排、事务、实际读写、副作用、异常、重试和补偿。内部 AS 可以没有直接入口，记录调用来源。模块专题按稳定局部标识记录分层、职责、允许依赖、禁止路径及扩展点，外部依赖引用实际对象。
 
 ### API
 
-必填：`implements_to`。可选：`supports_to`、`maps_to`。API 为叶子；别名、方法签名、入口类型写详细说明，缺省不判失败。
+AS、API 完整身份均含 APP 和 MS。API 必须以 `implements_to` 指向唯一宿主 MS，默认同时指向同 MS 的唯一主要 AS。条件分发可指向同 MS 多个 AS，须逐项给出条件、目标、路由依据与未匹配处理。无据多目标或跨宿主目标不通过。更换主要 AS 保留 API 身份，复核双向引用与消费者兼容性。
 
-API 处理过程写入详细说明，不新增独立流程实体；应用层通过 `implements_to` 回指所属 MS。
+简单入口允许无 AS，须保留 MS 宿主并给出实现定位、直接响应依据及无独立操作的理由。缺证列为待核实，不虚构操作。
+
+可选 `supports_to`、`maps_to`。详细说明按入口类型记录交互、认证授权、失败、兼容、实现定位和操作映射。别名和方法签名按需保留，执行过程见 AS。
 
 `implements_to` 恰好一个已核实 MS，并能确定其 APP；缺任一归属不落正式实体。局部 `id` 在该 MS 内唯一，文件名保持局部 ID；迁移归属按 [身份迁移](../../ontology/model/contracts/governance.md#身份迁移与删除) 处理。
 
@@ -200,7 +220,11 @@ DD 由唯一系统库主定义。通过 ENT 核实共享存储中的属性权威
 
 ### TBL
 
-必填：`implements_to`。物理表名写详细说明，缺省不判失败。
+记录物理表用途、关键约束、实际读写及 DDL 依据。按实际映射用 `implements_to` 指向相关 ENT。纯技术表注明用途，可无 ENT。
+
+### PDS
+
+记录非表结构的组织方式、访问路径、读写方、生命周期和清理策略。按实际映射关联 ENT。快照按载体选 TBL 或 PDS。
 
 ## 3. 跨视角出边
 
@@ -229,11 +253,11 @@ DD 由唯一系统库主定义。通过 ENT 核实共享存储中的属性权威
 
 ### MW
 
-用 `implements_to` 单侧指向所属 APP，可直接绑定 TC 或引用 PL 服务条目。
+用 `implements_to` 单侧指向所属 APP，可直接绑定 TC 或引用 PL 服务条目。说明用途、配置来源和失效影响。
 
 ### CMP
 
-用 `implements_to` 单侧指向所属 APP，可绑定 TC 和零到多个 MW。普通依赖无需建档。可选属性 `maven_coordinates` 为 `groupId:artifactId:version`，写详细说明。
+用 `implements_to` 单侧指向所属 APP，可绑定 TC 和零到多个 MW。说明内部职责、复用范围、依赖和实现位置。普通依赖无需建档。可选属性 `maven_coordinates` 为 `groupId:artifactId:version`，写详细说明。
 
 ### 技术运行绑定的证据字段
 

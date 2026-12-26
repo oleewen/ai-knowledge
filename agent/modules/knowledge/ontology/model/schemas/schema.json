@@ -2310,7 +2310,6 @@
       "implements_to": [
         "AB→AC",
         "AB→AGG",
-        "AB→DMS",
         "ACT→BP",
         "AC→SC",
         "AGG→BC",
@@ -2408,7 +2407,6 @@
         "EC→EC",
         "ENT→DS",
         "EVT→BC",
-        "EVT→DMS",
         "FT→PM",
         "FT→PD",
         "UC→FT",
@@ -2471,6 +2469,8 @@
         "BS→EC",
         "BS→RR",
         "DC→SC",
+        "DE→VO",
+        "DMS→VO",
         "EVT→BE",
         "FT→SC",
         "MS→ENT",
@@ -2736,12 +2736,9 @@
       "scn_main_bp_required": true
     },
     "domain_model": {
-      "agg_dms_one_to_one": true,
-      "dms_requires_ab": true,
-      "ab_unique_dms": true,
-      "evt_only_dms": true,
+      "ab_unique_agg": true,
       "evt_parent_bc": true,
-      "de_parent_agg": true,
+      "de_optional_agg": true,
       "vo_parent_bc": true,
       "bc_bsd_many_to_many": true
     },
@@ -2811,7 +2808,9 @@
     "entrypoints": {
       "ft_requires_local_sc": true,
       "uc_to_api": true,
-      "entry_unique_as": true,
+      "default_unique_as": true,
+      "simple_entry_evidence": ["实现定位", "直接响应依据", "无独立操作的理由"],
+      "conditional_dispatch": ["路由依据", "目标与结果", "未匹配处理"],
       "entry_unique_ms": true,
       "entry_ms_same_app": true,
       "event_contract_many_to_many": true,
@@ -3379,7 +3378,6 @@
     "many_to_one": [
       {"source": "AS", "verb": "implements_to", "target": "MS"},
       {"source": "API", "verb": "implements_to", "target": "MS"},
-      {"source": "API", "verb": "implements_to", "target": "AS"},
       {"source": "AC", "verb": "implements_to", "target": "MS"},
       {
         "source": "MS",
@@ -3902,7 +3900,6 @@
           "optional": [
             "implements_to→AGG",
             "supports_to→AC",
-            "implements_to→DMS",
             "implements_to→AC",
             "parent→AGG",
             "supports_to→SC"
@@ -4387,7 +4384,8 @@
         "DE": {
           "required": [],
           "optional": [
-            "parent→AGG"
+            "parent→AGG",
+            "uses_to→VO"
           ],
           "forbidden": []
         },
@@ -4395,13 +4393,13 @@
           "required": [],
           "optional": [
             "parent→AGG",
-            "implemented_by→AB",
             "source_version",
             "source_baseline",
             "evidence_scope_status",
             "actual_behavior",
             "implementation_deviation",
-            "implements_to→AGG"
+            "implements_to→AGG",
+            "uses_to→VO"
           ],
           "forbidden": []
         },
@@ -4474,8 +4472,6 @@
           "required": [],
           "optional": [
             "parent→BC",
-            "parent→DMS",
-            "implements_to→DMS",
             "source_version",
             "source_baseline",
             "evidence_scope_status",
@@ -4798,7 +4794,9 @@
           "required": [],
           "optional": [
             "parent→BC",
-            "implements_to→BC"
+            "implements_to→BC",
+            "used_by→DE",
+            "used_by→DMS"
           ],
           "forbidden": []
         },

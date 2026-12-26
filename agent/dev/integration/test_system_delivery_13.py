@@ -321,3 +321,41 @@ class DeliveryTests(unittest.TestCase):
                       rels={"SYS-SECOND": "- implements_to: PD-FF\n"})
         with self.assertRaisesRegex(ValueError, "维护 SYS"):
             product_systems(self.biz, self.systems, "PD-FF")
+
+    def test_clause_entry_routes(self):
+        from modules.knowledge.federation import system_delivery
+        self.scenario()
+        self.services()
+        self.fx.run(["git", "init", "-q", str(self.fx.roots["application"])]).check_returncode()
+        ms = "APP-FF/MS-PARCEL"
+        api, old, new = [ms + "/" + name for name in ("API-ETA", "AS-ETA", "AS-ALT")]
+        self.fx.place([("AS", new, "application", "application", ms)],
+                      rels={new: f"- implements_to: {ms}\n- implements_to: AC-ETA\n"})
+        paths = self.fx.paths
+        with paths["AC-ETA"].open("a") as doc:
+            doc.write("\n| 条款 | 条件 | 可观察结果 |\n| --- | --- | --- |\n| C1 | A | 拒绝 |\n| C2 | B | 接受 |\n")
+        for key, clause in [(old, "C1"), (new, "C2")]:
+            with paths[key].open("a") as doc:
+                doc.write(f"\n| 承担范围 | 执行与保障 |\n| --- | --- |\n| AC-ETA {clause} | 检查身份 |\n")
+
+        def trace(clause):
+            before = {p: p.read_bytes() for p in paths.values()}
+            result = system_delivery.clause_impact(self.biz, self.systems, "AC-ETA", clause)
+            self.assertEqual(before, {p: p.read_bytes() for p in paths.values()})
+            return result
+
+        original = paths[api].read_text()
+        self.assertEqual([api], [r["api"] for r in trace("C1")["entries"]])
+        paths[api].write_text(original.replace(old, new))
+        self.assertEqual([], trace("C1")["entries"])
+        self.assertEqual([api], [r["api"] for r in trace("C2")["entries"]])
+        routes = original.replace("## 关系", f"## 关系\n\n- implements_to: {new}")
+        routes += "\n| 路由依据 | 目标与结果 |\n| --- | --- |\n| case A | AS-ETA |\n| case B | AS-ALT |\n"
+        paths[api].write_text(routes)
+        self.assertEqual("UNVERIFIED", trace("C1")["status"])
+        paths[api].write_text(routes + "| default | 隔离 |\n")
+        self.assertEqual(["case B"], trace("C2")["entries"][0]["conditions"])
+        self.assertEqual("隔离", trace("C1")["entries"][0]["unmatched"])
+        self.assertEqual("UNVERIFIED", trace("C3")["status"])
+        impact = system_delivery.service_impact(self.biz, self.systems, "SC-FF")
+        self.assertEqual([api], impact["entries"]["AC-ETA"])

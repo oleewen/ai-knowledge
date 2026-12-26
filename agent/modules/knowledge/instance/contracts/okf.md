@@ -91,6 +91,12 @@ BSD 还须结合 layer_scope 与正文 level 或 ID 的 `-L2` / `-L3` 后缀区�
 
 文件必须位于所属知识树，且九字段与路径层级一致。同层引用使用可解析链接，同一文件保持链接风格一致；跨层形态与可引目标完全遵 [modules/knowledge/federation/contracts/federation.md](../../federation/contracts/federation.md)。
 
+### 应用维护记录
+
+每个仓库和核实范围分别关联主干、已核实 Git 提交、实体完整身份、稳定代码符号、核实时间、证据位置、局部进度与失效范围。索引时间和文档版本不能代替源码提交。只推进已核实范围，外部环境、部署与测试结论分别限定版本。查询只读。
+
+维护记录的物理载体、同次提交如何记录基线、条件分发的字段名与内部现状分类均待确认。不能作为必填键、固定目录或第四段正文。分发语义可在详细说明中逐项列出。
+
 ### 4.1 关系段
 
 动词与合法边见 [modules/knowledge/ontology/model/contracts/relations.md](../../ontology/model/contracts/relations.md)。逐实体必含/选含字段只维护于五视角 meta 的 §2：

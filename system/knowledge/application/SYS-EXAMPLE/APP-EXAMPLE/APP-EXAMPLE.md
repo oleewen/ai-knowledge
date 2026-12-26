@@ -22,7 +22,6 @@ ontology:
 
 - uses_to:
   - [DS-EXAMPLE](../../../data/DD-EXAMPLE/DS-EXAMPLE/DS-EXAMPLE.md)
-  - MW-EXAMPLE
 
 ## 详细说明
 

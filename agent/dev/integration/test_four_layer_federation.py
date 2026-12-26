@@ -109,6 +109,8 @@ class FourLayerFixture:
                 (docs/"ontology").mkdir(); (docs/"ontology"/"schema.json").write_text(json.dumps(_domain_schema(), ensure_ascii=False), encoding="utf-8")
             self.roots[layer] = root
         product_edges = {
+            "AGG-PARCEL": "- implemented_by: AB-SCHEDULE\n",
+            "AB-SCHEDULE": "- implements_to: AGG-PARCEL\n",
             "APP-FF": "- implemented_by: APP-FF/MS-PARCEL\n",
             "APP-FF/MS-PARCEL": "- implements_to: APP-FF\n- maps_to: BC-SHIPPING\n- implemented_by: AC-ETA\n",
             "BC-SHIPPING": "- mapped_by: APP-FF/MS-PARCEL\n",
@@ -427,7 +429,7 @@ class FourLayerAcceptanceA2Tests(unittest.TestCase):
         schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
         one_to_one = {(x["source"], x["verb"], x["target"]) for x in schema["cardinality"]["one_to_one"]}
         self.assertNotIn(("AC", "implements_to", "SC"), one_to_one)
-        self.assertIn({"source": "API", "verb": "implements_to", "target": "AS"}, schema["cardinality"]["many_to_one"])
+        self.assertNotIn({"source": "API", "verb": "implements_to", "target": "AS"}, schema["cardinality"]["many_to_one"])
         # 同一个 AC 可支撑多个 SC。
         self.fixture.place([next(row for row in SAMPLES if row[1] == "AC-ETA"),
                             ("SC", "SC-EXTRA", "application", "system", None)],

@@ -2,6 +2,7 @@
 type: Documentation
 title: 技术架构
 ---
+<!-- markdownlint-disable-next-line MD025 -->
 # 技术架构
 
 [返回 · 应用知识库](../README.md)
@@ -25,3 +26,4 @@ title: 技术架构
 |------|------|----|------|-----------|
 | L3 | MW | MW-EXAMPLE | 示例中间件绑定 | [MW-EXAMPLE/MW-EXAMPLE.md](MW-EXAMPLE/MW-EXAMPLE.md) |
 | L4 | CMP | CMP-EXAMPLE | 示例组件 | [MW-EXAMPLE/CMP-EXAMPLE.md](MW-EXAMPLE/CMP-EXAMPLE.md) |
+| L3 | MW | MW-CACHE | 示例缓存绑定 | [MW-CACHE/MW-CACHE.md](MW-CACHE/MW-CACHE.md) |
