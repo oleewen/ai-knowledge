@@ -2808,7 +2808,6 @@
     "entrypoints": {
       "ft_requires_local_sc": true,
       "uc_to_api": true,
-      "entry_unique_as": false,
       "default_unique_as": true,
       "simple_entry_evidence": ["实现定位", "直接响应依据", "无独立操作的理由"],
       "conditional_dispatch": ["路由依据", "目标与结果", "未匹配处理"],
