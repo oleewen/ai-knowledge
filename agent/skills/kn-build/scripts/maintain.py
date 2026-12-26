@@ -5,13 +5,14 @@ import json
 from pathlib import Path
 import sys
 
+sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 from modules.knowledge.authoring.production import build
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["init", "inspect", "federate"])
+    parser.add_argument("action", choices=["init", "inspect", "federate", "freshness"])
     parser.add_argument("--root", type=Path, required=True)
     parser.add_argument("--plan", type=Path)
     parser.add_argument("--apply", metavar="PREVIEW_SHA256")
@@ -21,10 +22,15 @@ def main():
     args = parser.parse_args()
     try:
         root = args.root.resolve()
+        if args.action == "freshness" and args.apply is not None:
+            raise ValueError("时效查询只读")
         if args.action == "federate" and args.app and args.review and not args.plan and args.apply is None:
             report = build.application.federate(root, args.app, args.docs, args.review)
+        elif args.action == "freshness" and args.app and args.review and not args.plan and args.apply is None:
+            from modules.knowledge.authoring.production.build import freshness
+            report = freshness.compare(root, args.app, args.review)
         elif args.review:
-            parser.error("--review 仅用于 federate")
+            parser.error("--review 仅用于 federate 或 freshness")
         elif args.action == "init" and args.plan and not args.app:
             report = build.application.initialize(root, args.plan, args.apply)
         elif args.action == "inspect" and args.app and not args.plan and args.apply is None:

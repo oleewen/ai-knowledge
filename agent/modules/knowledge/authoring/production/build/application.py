@@ -49,7 +49,7 @@ def validate_identity(plan):
         ids.add(identity)
 
 
-def observe(root, plan):
+def observe(root, plan, *, require_scope=True):
     validate_identity(plan)
     sources = []
     for source in plan["sources"]:
@@ -63,7 +63,8 @@ def observe(root, plan):
         scope = Path(source["scope"])
         if scope.is_absolute() or ".." in scope.parts or (repo / scope).resolve() != repo / scope:
             raise ValueError("范围越界")
-        git(repo, "cat-file", "-e", tip + ":" + ("" if scope == Path(".") else str(scope)))
+        if require_scope:
+            git(repo, "cat-file", "-e", tip + ":" + ("" if scope == Path(".") else str(scope)))
         sources.append(dict(source, root=str(repo), commit=tip))
     if not sources or sources[0]["root"] != str(root):
         raise ValueError("第一项必须定位主仓")
@@ -89,11 +90,11 @@ def registration(root, app):
     return target
 
 
-def inspect(root, app):
+def inspect(root, app, *, require_scope=True):
     plan = json.loads(registration(root, app).read_bytes())
     if plan["app"] != app:
         raise ValueError("登记与 APP 不符")
-    return observe(root, plan)
+    return observe(root, plan, require_scope=require_scope)
 
 
 def initialize(root, path, apply=None):
