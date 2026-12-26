@@ -14,6 +14,7 @@ if str(AGENT_ROOT) not in sys.path:
 
 from modules.knowledge.authoring.authoring import overview  # noqa: E402
 from modules.knowledge.authoring.production import distill  # noqa: E402
+from modules.knowledge.instance import document  # noqa: E402
 
 
 def _digest(payload: dict) -> str:
@@ -33,17 +34,47 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--target-layer", required=True)
     parser.add_argument("--source-layer", required=True)
     parser.add_argument("--candidate", action="append", default=[])
+    parser.add_argument("--receipt", type=Path, help="应用回执 JSON 数组，由系统库核对")
+    parser.add_argument("--rule", type=Path, help="系统门槛规则 JSON，按身份、入口和生效时间核对")
     parser.add_argument("--overview")
     parser.add_argument("--approve")
     args = parser.parse_args(argv)
     try:
-        scope = distill.attribution_scope(args.doc)
+        scope = distill.attribution_scope(args.doc, receipt=args.receipt)
         candidates = [_candidate(item) for item in args.candidate]
+        if args.receipt:
+            root = Path(args.doc).resolve()
+            if candidates or (args.source_layer, args.target_layer) != ("application", "system"):
+                raise ValueError("回执仅允许应用到系统，不能混用普通候选")
+            if args.action == "apply" and Path.cwd() != root:
+                raise ValueError("请在系统文档根目录确认回执")
+            source = args.receipt.resolve()
+            receipt_state, receipt_bytes = document.snapshot(source.parent, source.name)
+            rows = json.loads(receipt_bytes)
+            inputs = {str(source): receipt_state}
+            rule = None
+            if args.rule:
+                rule_path = str(args.rule.resolve().relative_to(root))
+                inputs[rule_path], rule_bytes = document.snapshot(root, rule_path)
+                rule = json.loads(rule_bytes)
+                if not isinstance(rule, dict):
+                    raise ValueError("规则须为 JSON 对象")
+            candidates, reports, gaps = distill.review_receipts(rows, scope, rule)
+        elif args.rule:
+            raise ValueError("规则须配合应用回执")
+        state = None
         existing = {}
         table = None
         overview_text = ""
         if args.overview:
-            overview_text = Path(args.overview).read_text(encoding="utf-8")
+            if args.receipt:
+                relative = str(Path(args.overview).resolve().relative_to(root))
+                if Path(relative).name != "overview.md":
+                    raise ValueError("回执只能写入系统 overview.md")
+                state, raw = document.snapshot(root, relative)
+                overview_text = raw.decode("utf-8")
+            else:
+                overview_text = Path(args.overview).read_text(encoding="utf-8")
             table = overview.parse_table(overview_text)
             existing = {
                 item.key: distill.DistillCandidate(item.key, item.text, args.source_layer)
@@ -62,11 +93,20 @@ def main(argv: list[str] | None = None) -> int:
             "writable": plan.writable,
             "owners": scope["owners"],
         }
-        payload["approval"] = _digest({k: payload[k] for k in ("scope", "replace_keys", "preserved_keys")})
+        if args.receipt:
+            payload["receipts"] = reports
+            payload["gaps"].extend(gaps)
+            payload["writable"] = plan.writable and bool(candidates)
+            payload["approval"] = _digest(dict(
+                plan=payload, root=str(root), inputs=inputs,
+                target=relative if args.overview else None, baseline=state,
+            ))
+        else:
+            payload["approval"] = _digest({k: payload[k] for k in ("scope", "replace_keys", "preserved_keys")})
         if args.action == "preview":
             print(json.dumps(payload, ensure_ascii=False, sort_keys=True))
             return 0
-        if not plan.writable:
+        if not payload["writable"]:
             print("覆盖不完整，拒绝写入", file=sys.stderr)
             return 1
         if not args.approve or args.approve != payload["approval"]:
@@ -79,11 +119,20 @@ def main(argv: list[str] | None = None) -> int:
         incoming = []
         for key in plan.replace_keys:
             candidate = by_key[key]
+            if args.receipt and key in existing and candidate.text == existing[key].text:
+                continue
             incoming.append(overview.OverviewItem(key, candidate.text, ("U",) if key in existing else ("A",)))
         merged = overview.merge_delta(table.items, incoming) if incoming else table
-        updated = overview.replace_table(overview_text, merged)
-        Path(args.overview).write_text(updated, encoding="utf-8")
-        print(json.dumps({**payload, "writes": True}, ensure_ascii=False, sort_keys=True))
+        updated = overview.replace_table(overview_text, merged) if incoming else overview_text
+        if args.receipt:
+            change = document.preview_body(overview_text, 0, len(raw), updated)
+            if change.changed:
+                document.apply_preview(root, relative, change, state)
+            payload["writes"] = change.changed
+        else:
+            Path(args.overview).write_text(updated, encoding="utf-8")
+            payload["writes"] = True
+        print(json.dumps(payload, ensure_ascii=False, sort_keys=True))
         return 0
     except Exception as exc:
         print(str(exc), file=sys.stderr)
