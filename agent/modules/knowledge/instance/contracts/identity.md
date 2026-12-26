@@ -47,6 +47,12 @@ Profile v2 的 `id` 写完整身份，文件名 `{ID}.md` 使用局部标识；�
 
 查重须报告实际覆盖的库与范围；未读取整个声明范围时不得宣称全局唯一。发现冲突先解决身份，不静默覆盖。归属前缀变化遵 [身份迁移与删除](../../ontology/model/contracts/governance.md#身份迁移与删除)。
 
+### 本地预登记
+
+无系统父库时，在本地应用上下文记录稳定的 APP ID、工程边界、各 MS 完整身份、职责及归属依据。先在本库查重，再用这些身份限定 AS 和 API。仓库重命名、拆类或新增部署实例不改身份。无 parent 的跨层引用只写完整 ID，不生成 HTTP 链接。
+
+预登记不创建系统层 APP/MS 实体，也不证明联邦唯一。接入时按[独立建设与联邦接入](../../ontology/model/contracts/governance.md#独立建设与联邦接入)核对身份。
+
 **工具接入边界**：统一校验、OKF 跨层定位、导航与可视化已共用完整身份目录；歧义候选不覆盖、不任选。AS 和 API 新建须落在现行 APP/MS 路径；非现行落点仅可只读核验，不得当作新建模板。`--move-identity` / `--to-owner` 仅输出身份、路径、引用及 dependency 登记影响与阻塞，不执行改写；用法见[统一知识校验](../../../../dev/tooling/tools/validate-knowledge.sh)。底层校验实现不代表本契约全部覆盖。
 
 ---
@@ -63,6 +69,6 @@ Profile v2 的 `id` 写完整身份，文件名 `{ID}.md` 使用局部标识；�
 
 ## 3. 引用字面量
 
-跨文件、跨视角在映射字段中使用上述完整身份及 [实体关系模型](../../ontology/model/contracts/relations.md) 所列字段，不写显示名替代身份；实体 frontmatter 的 `id` 仍为局部 ID。
+跨文件、跨视角在映射字段中使用上述完整身份及 [实体关系模型](../../ontology/model/contracts/relations.md) 所列字段，不写显示名替代身份。Profile v2 的 `ontology.id` 写完整身份，文件名保留局部 ID。
 
 业务 `*/knowledge/**` 跨层链形态（有 parent → HTTP / 无 parent → 纯 ID）见 [业务 knowledge 引用规范](../../federation/contracts/federation.md)，本文件不另定规则。
