@@ -40,13 +40,30 @@ def materials(feature):
     return entries
 
 
+def markdown_prose(text):
+    fence = None
+    for line in text.splitlines(keepends=True):
+        if fence:
+            if re.fullmatch(r" {0,3}" + fence + r"+\s*", line):
+                fence = None
+        elif opening := re.match(r" {0,3}(`{3,}|~{3,})", line):
+            fence = opening[1]
+        else:
+            yield line
+
+
 def check_links(feature, target, entries):
     for relative in entries:
         if relative.suffix != ".md":
             continue
         path = feature / relative
-        text = path.read_text(encoding="utf-8")
-        for link in re.findall(r"\]\(<?([^\s)>]+)>?(?:\s+[^)]*)?\)", text):
+        text = "".join(markdown_prose(path.read_text(encoding="utf-8")))
+        links = re.findall(r"\]\(<?([^\s)>]+)>?(?:\s+[^)]*)?\)", text)
+        for angle, bare in re.findall(
+            r"(?m)^ {0,3}\[(?!\^)[^\[\]\n]+\]:[ \t]*(?:\n[ \t]*)?(?:<([^>\n]+)>|(\S+))", text
+        ):
+            links.append(angle or bare)
+        for link in links:
             ref = urlsplit(link)
             if ref.scheme or ref.netloc or not ref.path:
                 continue
