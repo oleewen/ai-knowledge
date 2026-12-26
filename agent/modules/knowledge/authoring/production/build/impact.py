@@ -36,11 +36,16 @@ def changes(source, base):
     return moved, added
 
 
+def resolve_locations(row, moved):
+    if "locations" in row:
+        return set(strings(row, "locations"))
+    return {moved.get(path, path) for path in row["invalidation_scope"]}
+
+
 def classify(check, files, moved):
     row = check["record"]
     old = set(row["invalidation_scope"])
-    locations = set(strings(row, "locations")) if "locations" in row else {
-        moved.get(path, path) for path in old}
+    locations = resolve_locations(row, moved)
     for path in locations:
         if ".." in Path(path).parts or not Path(path).is_relative_to(row["scope"]):
             raise ValueError("定位越界")
@@ -117,8 +122,7 @@ def analyze(report):
         if gaps:
             actions.add("缺证")
         if "退役候选" in actions and len(actions) > 1:
-            actions.remove("退役候选")
-            actions.add("定位调整")
+            actions.add("缺证")
         action = next(a for a in ("冲突", "缺证", "新增", "定位调整", "修改", "退役候选", "无影响")
                       if a in actions)
         impact = {"冲突": "待核实", "缺证": "待核实", "无影响": "无影响"}.get(action, "修改")
@@ -132,6 +136,16 @@ def analyze(report):
                                                base=base, target=sources[key]["commit"],
                                                path=path, action="新增候选", impact="待核实"))
     return objects, consumers
+
+
+def downstream(seeds, consumers):
+    seen = set(seeds)
+    pending = deque(sorted(seen))
+    while pending:
+        provider = pending.popleft()
+        yield provider
+        pending.extend(sorted(consumers[provider] - seen))
+        seen.update(consumers[provider])
 
 
 def preview(root, app, review_path, *, mode="incremental", targets=()):
@@ -151,19 +165,15 @@ def preview(root, app, review_path, *, mode="incremental", targets=()):
         if mode == "full" or key in selected or key in manual:
             if item["impact"] == "无影响":
                 item.update(action="仅验证", impact="仅验证")
-    if not selected:
-        selected = {key for key, item in objects.items() if item["impact"] != "无影响"}
-    pending = deque(sorted(selected))
-    while pending:
-        provider = pending.popleft()
+    # Compute causes across the graph, then limit output to targets and consumers.
+    active = {key for key, item in objects.items() if item["impact"] != "无影响"}
+    for provider in downstream(active, consumers):
         for key in sorted(consumers[provider]):
             item = objects[key]
             if item["impact"] == "无影响":
                 item.update(action="仅验证", impact="仅验证")
-            if key not in selected:
-                selected.add(key)
-                pending.append(key)
             item["via"].append(provider)
+    selected = set(downstream(selected, consumers))
     report["objects"] = [item for key, item in objects.items()
                          if mode != "targeted" or key in selected]
     report["blocked"] = any(o["action"] == "冲突" for o in report["objects"])

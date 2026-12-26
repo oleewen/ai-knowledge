@@ -320,14 +320,13 @@ class Maintenance(unittest.TestCase):
         self.commit("src/other.py", "other")
         data = json.loads(args[-1].read_text())
         row, = data["records"]
-        prefix = "APP-ORDER/"
         def related(name, **fields):
-            data["records"].append(dict(row, entity=prefix + name, symbol=name,
+            data["records"].append(dict(row, entity=name, symbol=name,
                                         invalidation_scope=["src/other.py"],
                                         commit=self.git_tip(), **fields))
 
         related("DE-ORDER", dependencies=["order.cancel"])
-        related("UC-CANCEL", relations=[prefix + "DE-ORDER"])
+        related("UC-CANCEL", relations=["DE-ORDER"])
         related("TBL-ORDER")
         related("CMP-PAY", dependencies=["unknown"])
         related("MW-DB", conflict="配置与审批不一致")
@@ -355,7 +354,7 @@ class Maintenance(unittest.TestCase):
         _, *args = self.freshness(external=[dict(kind="config", version="2", environment="gray",
                                                  scope=entity, evidence="config.yml")])
         data = json.loads(args[-1].read_text())
-        data["records"].append(dict(data["records"][0], entity="APP-ORDER/TBL-ORDER",
+        data["records"].append(dict(data["records"][0], entity="TBL-ORDER",
                                     symbol="table"))
         args[-1].write_text(json.dumps(data))
         result = self.cli("impact", *args, "--mode", "targeted", "--target", entity)
@@ -389,7 +388,7 @@ class Maintenance(unittest.TestCase):
         row, = data["records"]
         row["locations"] = ["src/order.py"]
         data["records"].extend([dict(row, locations=["src/second.py"]),
-                                dict(row, entity="APP-ORDER/VO-ID", symbol="id", commit=None)])
+                                dict(row, entity="VO-ID", symbol="id", commit=None)])
         args[-1].write_text(json.dumps(data))
         report = self.cli("impact", *args, code=1)
         self.assertEqual([o["action"] for o in report["objects"]], ["冲突", "缺证"])
@@ -410,6 +409,85 @@ class Maintenance(unittest.TestCase):
                                          evidence="src/order.py#cancel",
                                          verified_at="2026-12-26T10:00:00Z")]))
         return ("archive", *args, "--plan", plan)
+
+    def test_unchanged_content(self):
+        args = self.batch()
+        self.cli(*args, "--apply", self.cli(*args)["token"])
+        plan = args[-1]
+        entries = json.loads(plan.read_bytes())
+        entries[0]["content"] = "# 未授权范围"
+        plan.write_text(json.dumps(entries))
+        before = self.files_snapshot()
+        self.cli(*args, "--apply", self.cli(*args)["token"], code=2)
+        self.assertEqual(before, self.files_snapshot())
+
+    def test_targeted_provider(self):
+        args = self.batch()
+        data = json.loads(args[4].read_bytes())
+        consumer, provider = data["records"]
+        self.commit("src/cancel.py", "cancel")
+        consumer.update(commit=self.git_tip(), invalidation_scope=["src/cancel.py"],
+                        dependencies=["pay"])
+        args[4].write_text(json.dumps(data))
+        impact = ("impact", *args[1:5])
+        for flags in [(), ("--mode", "targeted", "--target", consumer["entity"])]:
+            items = self.cli(*impact, *flags)["objects"]
+            item = next(o for o in items if o["entity"] == consumer["entity"])
+            self.assertEqual(item["via"], [provider["entity"]])
+
+    def test_partial_deletion(self):
+        args = self.batch()
+        data = json.loads(args[4].read_bytes())
+        row, other = data["records"]
+        self.commit("src/remaining.py", "remaining")
+        other.update(entity=row["entity"], commit=self.git_tip(),
+                     invalidation_scope=["src/remaining.py"])
+        args[4].write_text(json.dumps(data))
+        subprocess.run(["git", "rm", "-q", "src/order.py"], cwd=self.root, check=True)
+        self.commit("README.md", "removed")
+        item, = self.cli("impact", *args[1:5])["objects"]
+        self.assertEqual(item["action"], "缺证")
+        self.cli(*args, code=2)
+
+    def test_global_identity(self):
+        args = self.batch()
+        inputs = {p: p.read_text() for p in (args[4], args[-1])}
+        for entity in ("TBL-ORDER", "MW-CACHE"):
+            self.set_entity(inputs, entity)
+            self.cli("freshness", *args[1:5])
+            self.cli(*args, "--apply", self.cli(*args)["token"])
+            guide, = self.root.rglob("INDEX-GUIDE.md")
+            self.assertIn(entity, guide.read_text())
+
+    def set_entity(self, inputs, entity):
+        for path, original in inputs.items():
+            path.write_text(original.replace("APP-ORDER/MS-ORDER/AS-CANCEL", entity))
+
+    def test_invalid_identity(self):
+        args = self.batch()
+        inputs = {p: p.read_text() for p in (args[4], args[-1])}
+        for entity in ("APP-ORDER/TBL-ORDER", "APP-ORDER/MS-ORDER/MW-CACHE",
+                       "APP-ORDER/MS-UNKNOWN/AS-CANCEL", "APP-ORDER/MS-UNKNOWN/API-CANCEL",
+                       "AS-CANCEL", "APP-OTHER/MS-ORDER/API-CANCEL"):
+            self.set_entity(inputs, entity)
+            before = self.files_snapshot()
+            for command in [("freshness", *args[1:5]), args]:
+                with self.subTest(entity=entity, command=command[0]):
+                    self.cli(*command, code=2)
+                    self.assertEqual(before, self.files_snapshot())
+
+    def test_explicit_locations(self):
+        args = self.batch()
+        self.commit("src/refund.py", "refund")
+        data = json.loads(args[4].read_bytes())
+        data["records"][0]["locations"] = ["src/refund.py", "src/order.py"]
+        args[4].write_text(json.dumps(data))
+        preview = self.cli(*args)
+        expected = ["src/order.py", "src/refund.py"]
+        self.assertEqual(preview["objects"][0]["locations"], expected)
+        self.cli(*args, "--apply", preview["token"])
+        first = self.cli("freshness", *args[1:5])["checks"][0]
+        self.assertEqual(first["record"]["invalidation_scope"], expected)
 
     def test_batch_archive(self):
         args = self.batch()
@@ -474,7 +552,9 @@ class Maintenance(unittest.TestCase):
         args = self.batch()
         subprocess.run(["git", "mv", "src/order.py", "src/new.py"], cwd=self.root, check=True)
         self.commit("src/new.py", self.root.name)
-        self.cli(*args, "--apply", self.cli(*args)["token"])
+        preview = self.cli(*args)
+        self.assertEqual(preview["objects"][0]["locations"], ["src/new.py"])
+        self.cli(*args, "--apply", preview["token"])
         first, second = self.cli("freshness", *args[1:5])["checks"]
         self.assertEqual(first["record"]["invalidation_scope"], ["src/new.py"])
         self.assertEqual(first["record"]["history"][0]["commit"], self.head)
