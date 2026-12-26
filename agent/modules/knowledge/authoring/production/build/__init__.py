@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
+from . import application
 from modules.knowledge.authoring.authoring import handoff as _handoff
 from modules.knowledge.authoring.authoring.handoff import ProductionError
 
@@ -279,6 +280,7 @@ def apply_entity_write(root, plan: Mapping[str, Any], *, approve: str) -> dict[s
 
 
 __all__ = [
+    "application",
     "BuildError",
     "BuildState",
     "ProductionError",
