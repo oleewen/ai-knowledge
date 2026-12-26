@@ -492,3 +492,60 @@ class Maintenance(unittest.TestCase):
         guide, = self.root.rglob("INDEX-GUIDE.md")
         self.assertIn("AS-CANCEL", guide.read_text())
         self.assertIn("AS-PAY", guide.read_text())
+
+    def test_coverage_questions_follow_main_evidence(self):
+        self.initialize()
+        answer = dict(entity="APP-ORDER/MS-ORDER/AS-CANCEL", evidence="src/order.py",
+                      scope="取消", version=self.head, status="已覆盖")
+        _, *args = self.freshness(questions={
+            "B01": answer, "A03": dict(answer, status="部分覆盖", gap="缺重试路径"),
+            "P01": dict(answer, status="有据不适用", reason="内部清理"),
+            "D01": dict(answer, status="待建设", gap="缺清单")})
+        before = self.files_snapshot()
+        questions = self.cli("coverage", *args)["questions"]
+        self.assertEqual(before, self.files_snapshot())
+        self.assertEqual(set(questions), set(
+            "B01 B02 B03 B04 B05 P01 P02 P03 P04 P05 A01 A02 A03 A04 A05 A06 A07 "
+            "D01 D02 D03 D04 D05 T01 T02 T03 T04 T05 T06".split()))
+        self.assertEqual([questions[k]["status"] for k in ("B01", "A03", "P01", "D01", "T06")],
+                         ["已覆盖", "部分覆盖", "有据不适用", "待建设", "待核实"])
+        self.assertEqual(questions["B01"]["locations"], ["src/order.py"])
+        self.commit("src/order.py", "changed")
+        self.assertEqual(self.cli("coverage", *args)["questions"]["B01"]["status"], "待核实")
+
+    def test_coverage_discloses_inventory_and_limits(self):
+        self.initialize()
+        entity = "APP-ORDER/MS-ORDER/AS-CANCEL"
+        _, *args = self.freshness(dimensions={
+            "核心操作": dict(source="目录#订单", total=2, blind=["退款"],
+                         verified=[dict(id="取消", entity=entity, version=self.head)])},
+            questions={"P02": dict(entity=entity, scope="订单", version=self.head,
+                                   status="有据不适用", evidence="src/order.py")})
+        report = self.cli("coverage", *args)
+        dims = report["dimensions"]
+        self.assertEqual(set(dims), set("入口 核心操作 条款 读写 技术依赖 源码 上层映射 时效".split()))
+        self.assertEqual(dims["核心操作"], dict(source="目录#订单", total=2, blind=["退款"],
+                                               verified=1, percent=50))
+        for key in set(dims) - {"核心操作"}:
+            self.assertIsNone(dims[key]["total"])
+            self.assertTrue(dims[key]["source"] and dims[key]["blind"])
+            self.assertNotIn("percent", dims[key])
+        self.assertEqual(report["questions"]["P02"]["status"], "待核实")
+        self.assertEqual(report["results"], {"本地结构": "通过", "跨库关系": "待核实",
+                                             "语义完整性": "待核实", "事实核实": "已核实"})
+        self.cli("coverage", *args, "--apply", "x", code=2)
+        self.commit("src/order.py", "changed")
+        changed = self.cli("coverage", *args)
+        self.assertEqual(changed["dimensions"]["核心操作"]["verified"], 0)
+        self.assertEqual(changed["results"]["事实核实"], "待核实")
+
+    def test_coverage_rejects_invalid_inventories_and_questions(self):
+        self.initialize()
+        for row in (dict(total=1), dict(total=-1, source="目录"), dict(total=True, source="目录")):
+            _, *args = self.freshness(dimensions={"入口": row})
+            self.cli("coverage", *args, code=2)
+        _, *args = self.freshness(questions={"B01": dict(status="已覆盖", gap="缺退款路径",
+                                                       entity="APP-ORDER/MS-ORDER/AS-CANCEL",
+                                                       version=self.head, scope="订单",
+                                                       evidence="src/order.py")})
+        self.assertEqual(self.cli("coverage", *args)["questions"]["B01"]["status"], "部分覆盖")
