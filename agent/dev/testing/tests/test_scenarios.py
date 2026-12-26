@@ -16,6 +16,9 @@ class ScenarioTests(unittest.TestCase):
         self.assertIn("test_ontology_generated", selected)
         self.assertEqual(selected, listing(standalone=True))
 
+    def test_release_includes_sdd_combinations(self):
+        self.assertIn("test_release_sdd", listing("--suite", "release"))
+
     def test_repository_constraints_remain_selectable(self):
         self.assertIn("test_collaboration_contracts", listing("--suite", "repository"))
         self.assertIn("test_task2_install_plan", listing("--suite", "install"))

@@ -46,8 +46,16 @@ class EngineeringTests(unittest.TestCase):
                     self.assertLess(combined.index(SPRING), combined.index(MAVEN))
 
     def test_package_cases(self):
-        self.assertEqual(len(self.paths), 5)
+        policies = {COMMON, JAVA, DUBBO, MAVEN, SPRING}
+        self.assertCountEqual([m["name"] for m in self.manifests], policies | {PREFIX + "sdd"})
         for path, manifest in zip(self.paths, self.manifests):
+            if manifest["name"] == PREFIX + "sdd":
+                self.assertEqual(manifest["dependencies"], {})
+                self.assertIn("cli", manifest["exports"])
+                for export in manifest["exports"].values():
+                    self.assertIn(export, manifest["distribution"]["include"])
+                    self.assertTrue((path.parent / export).is_file(), export)
+                continue
             package = path.parent
             with self.subTest(package=manifest["name"]):
                 checks = yaml.safe_load((package / "tests/cases.yaml").read_text())

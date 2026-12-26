@@ -1,4 +1,4 @@
-"""34 个技能入口必须声明四类路由行为样本。"""
+"""41 个技能入口必须声明四类路由行为样本。"""
 from __future__ import annotations
 
 import sys
@@ -37,9 +37,9 @@ class RoutingCoverageTests(unittest.TestCase):
             self.assertIn("duplicate", joined)
             self.assertIn("invalid expect target", joined)
 
-    def test_discovers_exactly_34_skills(self):
+    def test_discovers_exactly_41_skills(self):
         skills = discover_skills(REPO)
-        self.assertEqual(len(skills), 34)
+        self.assertEqual(len(skills), 41)
 
     def test_each_skill_declares_required_routing_kinds(self):
         missing = {}
