@@ -9,6 +9,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import test_identity_inheritance_05 as base
 
 
+def cross(fx, key, edge):
+    path = fx.paths[key]
+    path.write_text(path.read_text().replace("## 跨视角", "## 跨视角\n\n- " + edge))
+
+
 class DeliveryTests(unittest.TestCase):
     reports = base.IdentityTests.reports
     declare = base.IdentityTests.declare
@@ -157,8 +162,64 @@ class DeliveryTests(unittest.TestCase):
         self.fx.place([r for r in base.federation.SAMPLES if r[0] in ("AC", "AS", "API")],
                       rels={"AC-ETA": "- implements_to: SC-FF\n- implements_to: APP-FF/MS-PARCEL\n",
                             "APP-FF/MS-PARCEL/AS-ETA": "- implements_to: APP-FF/MS-PARCEL\n- implements_to: AC-ETA\n- implemented_by: APP-FF/MS-PARCEL/API-ETA\n",
-                            api: "- implements_to: APP-FF/MS-PARCEL\n- implements_to: APP-FF/MS-PARCEL/AS-ETA\n"})
+                            api: "- maps_to: UC-FF\n- implements_to: APP-FF/MS-PARCEL\n- implements_to: APP-FF/MS-PARCEL/AS-ETA\n"})
+        for name, edge in [("UC-FF", "uses_to: AC-ETA"), ("AC-ETA", "used_by: UC-FF")]:
+            cross(self.fx, name, edge)
         self.systems.append(self.fx.roots["application"] / "docs")
+
+    def test_contributions_and_shared_capability(self):
+        from modules.knowledge.federation.system_delivery import contributions, service_impact
+        self.scenario()
+        self.services()
+        self.fx.place([("SC", "SC-SECOND", "application", "system", None),
+                       ("AC", "AC-SECOND", "application", "system", "APP-FF/MS-PARCEL")],
+                      rels={"SC-SECOND": "- implements_to: DC-RETURN\n",
+                            "AC-SECOND": "- implements_to: APP-FF/MS-PARCEL\n- supports_to: SC-SECOND\n- supports_to: SC-FF\n"})
+        cross(self.fx, "SC-SECOND", "uses_to: SC-WORLD")
+        result = contributions(self.biz, self.systems, "DC-RETURN", "SYS-FF")
+        self.assertEqual(["SC-FF", "SC-SECOND"], result["local"])
+        self.assertEqual({"SYS-WORLD": ["SC-WORLD"]}, result["partners"])
+        self.assertEqual({"AC-ETA", "AC-SECOND"},
+                         set(service_impact(self.biz, self.systems, "SC-FF")["entries"]))
+        self.assertEqual({"AC-SECOND": []},
+                         service_impact(self.biz, self.systems, "SC-SECOND")["entries"])
+
+    def test_shared_service_routes(self):
+        from modules.knowledge.federation.system_delivery import execution_impact
+        self.fx.place([("RR", "RR-FOREIGN", "business", "business", None)],
+                      extras={"RR-FOREIGN": dict(authority="受理", operation_scope="退货", data_scope="海外")})
+        self.scenario(international_role="RR-FOREIGN")
+        self.services()
+        self.systems.remove(self.away / "docs")
+        ms = "APP-FF/MS-PARCEL"
+        other = ms + "/API-GLOBAL"
+        self.fx.place([("UC", "UC-GLOBAL", "product", "system", None),
+                       ("API", other, "application", "application", ms)],
+                      rels={"UC-GLOBAL": "- parent: FT-FF\n- implements_to: ACT-RETURN\n",
+                            other: f"- implements_to: {ms}\n- implements_to: {ms}/AS-ETA\n- maps_to: UC-GLOBAL\n"},
+                      extras={"UC-GLOBAL": dict(identity_contract="BI-ORDER", role="RR-FOREIGN",
+                                               usage_scope="BP-RETURN#global", sc_ref="SC-FF",
+                                               condition='{"region":"global"}')})
+        cross(self.fx, "UC-GLOBAL", "uses_to: AC-ETA")
+        cross(self.fx, "AC-ETA", "used_by: UC-GLOBAL")
+        self.assertEqual({"UC-FF", "UC-GLOBAL"}, set(self.trace()["candidates"]))
+        self.assertFalse(self.trace()["matches"])
+        for region, role, uc, api in [("cn", "RR-AGENT", "UC-FF", ms + "/API-ETA"),
+                                      ("global", "RR-FOREIGN", "UC-GLOBAL", other)]:
+            result = self.trace(identity="BI-ORDER", values=dict(region=region),
+                                role=role, step="BP-RETURN#" + region)
+            self.assertEqual({"AC-ETA": [api]}, result["matches"][uc]["entries"])
+            self.assertEqual([("SC-FF", uc, "ACT-RETURN")],
+                             execution_impact(self.biz, self.systems, api))
+        path = self.fx.paths["UC-FF"]
+        path.write_text(path.read_text().replace("- uses_to: AC-ETA", ""))
+        self.assertFalse(execution_impact(self.biz, self.systems, ms + "/API-ETA"))
+        path = self.fx.paths[other]
+        path.write_text(path.read_text().replace("- maps_to: UC-GLOBAL", ""))
+        self.assertFalse(execution_impact(self.biz, self.systems, other))
+        result = self.trace(identity="BI-ORDER", values=dict(region="global"),
+                            role="RR-FOREIGN", step="BP-RETURN#global")
+        self.assertEqual([], result["matches"]["UC-GLOBAL"]["entries"]["AC-ETA"])
 
     def test_execution(self):
         self.scenario()
@@ -201,6 +262,8 @@ class DeliveryTests(unittest.TestCase):
                           rels={"UC-RELEASE": "- parent: FT-FF\n- implements_to: ACT-RELEASE\n"},
                           extras={"UC-RELEASE": dict(identity_contract="BI-ORDER", trigger=trigger,
                                   role="RR-AGENT", usage_scope="BP-RETURN#cn", **extra)})
+            if trigger == "time":
+                cross(self.fx, "UC-RELEASE", "uses_to: AC-ETA")
             view = self.trace(identity="BI-ORDER", values={"region": "cn"},
                               step="BP-RETURN#cn", role="RR-AGENT")
             self.assertFalse(view["gaps"])

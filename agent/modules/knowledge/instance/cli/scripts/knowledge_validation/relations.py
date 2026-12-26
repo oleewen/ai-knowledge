@@ -242,7 +242,10 @@ def check(report, entities, resolve_target, perspective, *, domain_classes=None,
             if status != 'PASS':
                 add('NOT_RUN' if status=='FAIL' else 'UNVERIFIED','relations.reverse',f'{target}: 依赖目标核验')
                 continue
-            if (src, verb, dst) == ('BO', 'maps_to', 'BO'):
+            if ((src, verb, dst) == ('SC', 'uses_to', 'SC')
+                    and e.get('root') != target_entity.get('root')):
+                add('PASS','relations.reverse','跨库 SC 由消费方声明，反向派生')
+            elif (src, verb, dst) == ('BO', 'maps_to', 'BO'):
                 add('PASS', 'relations.reverse', '关联对象由消费方声明')
             elif (src,verb,dst) in CROSS_LAYER_ONESIDE or (
                     getattr(e.get('profile'), 'model_version', None) == 'v2'

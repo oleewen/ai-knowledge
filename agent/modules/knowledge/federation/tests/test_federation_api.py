@@ -357,7 +357,7 @@ class MultiRepoAcceptanceTests(unittest.TestCase):
             path = docs / "knowledge" / perspective / eid / f"{eid}.md"
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(
-                f"---\ntype: { {'SYS': 'System', 'PD': 'Product', 'APP': 'Application'}.get(hierarchy, hierarchy) }\n"
+                f"---\ntype: { {'SC': 'System Capability', 'SYS': 'System', 'PD': 'Product', 'APP': 'Application'}.get(hierarchy, hierarchy) }\n"
                 f"title: T\ndescription: d\ntags: [{perspective}, {hierarchy}]\n"
                 f"timestamp: '2026-11-07T00:00:00+08:00'\nid: {eid}\nperspective: {perspective}\n"
                 f"hierarchy: {hierarchy}\nlayer_scope: {layer}\n---\n"
@@ -366,27 +366,27 @@ class MultiRepoAcceptanceTests(unittest.TestCase):
                 encoding="utf-8",
             )
 
-        consumer = repo("consumer", "business")
+        consumer = repo("consumer", "system")
         provider = repo("provider", "system")
-        entity(provider, "SYS-A", "SYS", "application", "system")
-        entity(consumer, "PD-A", "PD", "product", "business",
-               "- implements_to: PL-A\n- uses_to: SYS-A")
+        entity(provider, "SC-A", "SC", "application", "system")
+        entity(consumer, "SC-B", "SC", "application", "system",
+               "- uses_to: SC-A")
         return base, consumer, provider, plans, topology, Snapshot
 
     def test_bilateral_ownership_and_single_sided_consumption(self):
         base, consumer, provider, plans, topology, Snapshot = self._setup()
         plan = plans.dependency_plan(
             consumer, provider, "https://github.com/test/provider.git",
-            ["SYS-A"], consumers=[consumer],
+            ["SC-A"], consumers=[consumer],
         )
         plan.execute()
         entries = plans.read(consumer / "knowledge-links.yaml")
         dep = entries[0]
         self.assertEqual(dep["type"], "dependency")
-        self.assertEqual(dep["entity_ids"], ["SYS-A"])
+        self.assertEqual(dep["entity_ids"], ["SC-A"])
         # dependency is single-sided: provider has no reverse entry
         self.assertFalse((provider / "knowledge-links.yaml").exists())
-        world = topology.World(consumer, "business", consumers=[consumer], snapshot=Snapshot())
+        world = topology.World(consumer, "system", consumers=[consumer], snapshot=Snapshot())
         cons = world.consumption()
         self.assertEqual(len(cons), 1)
         self.assertEqual(cons[0]["status"], "PASS")

@@ -68,6 +68,18 @@ class DataOwnershipTests(unittest.TestCase):
         self.assertEqual("UNVERIFIED", result["status"])
         self.assertIn("ENT-CUSTOMER", str(result["gaps"]))
 
+    def test_domain_and_physical_evidence(self):
+        self.fx.place([("DE", "DE-ORDER", "business", "application", None),
+                       ("TBL", "TBL-ORDER", "data", "application", "ENT-ORDER")],
+                      extras={"DE-ORDER": dict(business_object_ref="BO-ORDER"),
+                              "TBL-ORDER": dict(projection_target="ENT-ORDER")})
+        result = self.query(self.docs, self.fx.roots["application"] / "docs")
+        self.assertEqual("PASS", result["status"], result)
+        self.assertEqual(["DE-ORDER"], result["models"])
+        self.assertEqual("DD-ORDER", result["entities"]["ENT-ORDER"]["domain"])
+        self.assertEqual(["TBL-ORDER"], list(result["entities"]["ENT-ORDER"]["physical"]))
+        self.assertFalse(result["entities"]["ENT-CUSTOMER"]["physical"])
+
     def test_projection(self):
         ms = "APP-FF/MS-PARCEL"
         service = ms + "/AS-ETA"

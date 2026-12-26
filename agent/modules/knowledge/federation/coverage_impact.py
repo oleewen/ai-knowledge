@@ -6,22 +6,23 @@ from modules.knowledge.federation.roles_rules import _records, calendar_day
 from modules.knowledge.ontology.query.business_solution import conformity_assess
 
 
-def _scope(root, consumers, baseline):
+def _scope(root, consumers, baseline, visible_roots=None):
     from modules.knowledge.federation.topology import for_bundle
 
     if not baseline.strip():
         raise ValueError("缺少基线")
-    world = for_bundle(root, consumers=consumers)
+    world = for_bundle(root, consumers=consumers, visible_roots=visible_roots)
     missing = world.consumer_roots - world.readable
     sources = world.consumer_roots | world.readable
-    return (sorted(world.consumer_roots - missing - {world.root}),
+    return (world,
             dict(source_libraries=sorted(map(str, sources)), read_coverage=sorted(map(str, world.readable)),
                  unknown_boundaries={str(path): "联邦库不可读" for path in missing}))
 
 
 def assess(root, scenario, mode, *, baseline, day, scope, consumers=()):
     calendar_day(day, "day")
-    consumers, coverage = _scope(root, consumers, baseline)
+    world, coverage = _scope(root, consumers, baseline)
+    consumers = sorted((world.consumer_roots & world.readable) - {world.root})
     view = perspectives(root, scenario, mode)
     result = dict(baseline=baseline, day=day, scope=scope, scenario=scenario, mode=mode,
                   knowledge_completeness=view["knowledge"], responsibility_coverage=view["responsibility"],
@@ -54,14 +55,16 @@ def assess(root, scenario, mode, *, baseline, day, scope, consumers=()):
     return result
 
 
-def impact(root, consumers, rule, *, baseline, day, amount, scope):
+def impact(root, consumers, rule, *, baseline, day, amount, scope, visible_roots=None):
     """在一个检索基线内，按稳定身份合并规则、授权和消费者证据。"""
     from collections import defaultdict
     from modules.knowledge.federation.system_controls import _trace_rules
-    from modules.knowledge.federation.system_delivery import _catalog
+    from modules.knowledge.federation.system_delivery import _catalog_rows
 
-    consumers, coverage = _scope(root, consumers, baseline)
-    rows = _catalog(root, consumers)
+    world, coverage = _scope(root, consumers, baseline, visible_roots)
+    if world.restricted:
+        coverage["unknown_boundaries"]["restricted"] = "仅覆盖可见库，受限范围的影响待核实"
+    rows = _catalog_rows(world)
     trace = _trace_rules(root, rows, rule, day, amount, scope, coverage["unknown_boundaries"])
     hits = {}
 
@@ -75,12 +78,17 @@ def impact(root, consumers, rule, *, baseline, day, amount, scope):
     functions = set()
     for key, spec in trace["rules"].items():
         hit = include(key)
-        hit.update(rule=spec)
+        hidden_entry = world.restricted and spec["entry"] not in rows
+        if hidden_entry:
+            coverage["unknown_boundaries"].pop(spec["entry"], None)
+            hit.update(rule={k: v for k, v in spec.items() if k != "entry"})
+        else:
+            hit.update(rule=spec)
+            include(spec["entry"])
         if spec.get("deviation"):
             hit.update(status="modify", basis="生效政策与系统复核判断不同")
         functions.add(spec["uc"])
-        for target in ("fr", "uc", "entry"):
-            include(spec[target])
+        include(spec["uc"])
 
     edges = defaultdict(list)
     for key, row in rows.items():
@@ -110,7 +118,7 @@ def impact(root, consumers, rule, *, baseline, day, amount, scope):
         seen.add(source)
         for system, review in edges[source]:
             key = review["consumer"]
-            if key == rule:
+            if key == rule or (world.restricted and key not in rows):
                 continue
             hit = include(key)
             hit.setdefault("reviews", []).append(dict(review, system=system))

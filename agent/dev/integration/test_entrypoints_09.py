@@ -16,8 +16,9 @@ class Entrypoints09Tests(unittest.TestCase):
     def test_ft_local_sc_and_uc_entry_trace(self):
         ft=edge_rules.entrypoint_findings({"meta":{"hierarchy":"FT","type":"Feature","id":"FT-A"},"edges":[]},self.s)
         self.assertTrue(any(x[0]=="UNVERIFIED" and "SC" in x[2] for x in ft))
-        uc=edge_rules.entrypoint_findings({"meta":{"hierarchy":"UC","type":"Use Case","id":"UC-A"},"edges":[("maps_to","AC-A")]},self.s)
+        uc=edge_rules.entrypoint_findings({"meta":{"hierarchy":"UC","type":"Use Case","id":"UC-A"},"edges":[("uses_to","AC-A")]},self.s)
         self.assertTrue(any(x[0]=="PASS" and "AC" in x[2] for x in uc))
+        self.assertFalse(any(x[0]=="PASS" and "API" in x[2] for x in uc))
     def test_protocols_and_cross_ms_page_rejection(self):
         bad=edge_rules.entrypoint_findings({"meta":{"hierarchy":"API","type":"API Endpoint","id":"API-A","protocol":"PAGE"},"edges":[]},self.s)
         self.assertTrue(any(x[0]=="FAIL" for x in bad))

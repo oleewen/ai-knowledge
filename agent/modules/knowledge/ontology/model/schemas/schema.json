@@ -2560,6 +2560,7 @@
       }
     ],
     "cross_layer_oneside": [
+      {"source": "API", "verb": "maps_to", "target": "UC"},
       {"source": "APP", "verb": "uses_to", "target": "TC"},
       {"source": "SYS", "verb": "uses_to", "target": "TC"},
       {"source": "MW", "verb": "implements_to", "target": "TC"},

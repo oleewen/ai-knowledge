@@ -135,12 +135,33 @@ class Impact(unittest.TestCase):
         self.assertIn(str(self.biz.resolve()), partial["read_coverage"])
         self.assertIn(str(missing.resolve()), partial["source_libraries"])
 
+    def test_visible_differences_are_read_only(self):
+        from modules.knowledge.federation.coverage_impact import impact
+
+        def snapshot():
+            return {p: p.read_bytes() for root in self.fx.roots.values()
+                    for p in root.rglob("*") if p.is_file()}
+
+        before = snapshot()
+        for visible, expected in [([self.biz], set()), ([self.biz, self.home / "docs"], {"SR-CHECK"})]:
+            result = impact(self.biz, self.systems, "BR-REFUND", baseline="R1", day="2026-07-01",
+                            amount=4000, scope=dict(region="CN"), visible_roots=visible)
+            self.assertEqual(expected, set(result["differences"]))
+            self.assertIn("restricted", result["unknown_boundaries"])
+            self.assertNotIn(str(self.systems[-1]), str(result))
+            self.assertNotIn(controls.API, str(result))
+            if not expected:
+                for private in ("SR-CHECK", "风控组", "发布记录R1", str(self.home)):
+                    self.assertNotIn(private, str(result))
+        self.assertEqual(before, snapshot())
+
     def test_missing_entry_library(self):
         application = self.systems[-1]
         self.systems[-1] = application.with_name("unavailable")
         result = self.query()
         self.assertEqual("unverified", result["consumers"][controls.API]["status"])
         self.assertIn(controls.API, result["unknown_boundaries"])
+        self.assertNotIn(str(application.resolve()), result["read_coverage"])
         self.assertEqual(3000, result["policy"]["threshold"])
         with self.subTest("规则影响"):
             self.assertEqual("modify", result["consumers"]["SR-CHECK"]["status"])

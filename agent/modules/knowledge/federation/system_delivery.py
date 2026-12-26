@@ -10,6 +10,10 @@ def _catalog(business, roots):
     world = for_bundle(business, consumers=roots)
     if world.consumer_roots - world.readable:
         raise ValueError("消费库不可读，无法核实承接")
+    return _catalog_rows(world)
+
+
+def _catalog_rows(world):
     rows = {}
     for row in world.records:
         profile = row["profile"]
@@ -133,7 +137,7 @@ def trace_delivery(business, roots, product, scenario, mode, *, identity=None,
         if uc.sc_ref not in rows:
             gaps.append(f"{key} 缺少 SC 主定义")
             continue
-        evidence = _service(rows, uc.sc_ref)
+        evidence = _service(rows, uc.sc_ref, key)
         if evidence["system"] != owners[0] or node["principal_dc"] not in evidence["contributions"]:
             gaps.append(f"{uc.sc_ref} 未核实本系统对 {node['principal_dc']} 的贡献")
             continue
@@ -158,7 +162,7 @@ def trace_delivery(business, roots, product, scenario, mode, *, identity=None,
     return dict(matches=matches, candidates=candidates, gaps=gaps, service_candidates=indirect)
 
 
-def _service(rows, service):
+def _service(rows, service, use_case=None):
     sc = rows[service]
     if sc["profile"].hierarchy != "SC":
         raise ValueError(service)
@@ -174,6 +178,8 @@ def _service(rows, service):
             uses.append(key)
         if p.hierarchy != "AC" or row["root"] != sc["root"]:
             continue
+        if use_case and key not in _refs(rows[use_case], "uses_to", "AC"):
+            continue
         if service in (_refs(row, "implements_to", "SC") | _refs(row, "supports_to", "SC")):
             hosts = _refs(row, "implements_to", "MS")
             services = {name for name, item in rows.items()
@@ -186,9 +192,26 @@ def _service(rows, service):
                                   and item["parent_root"] == row["root"]
                                   and _refs(item, "implements_to", "MS") == hosts
                                   and len(primary := _refs(item, "implements_to", "AS")) == 1
-                                  and primary <= services)
+                                  and primary <= services
+                                  and (use_case is None or use_case in _refs(item, "maps_to", "UC")))
     return dict(service=service, system=owners[0], uses=sorted(uses), entries=entries,
                 contributions=sorted(contributions & rows.keys()))
+
+
+def contributions(business, roots, dc, system):
+    """从 DC 反查本系统 SC，仅按显式 uses_to 认定直接协作。"""
+    rows = _catalog(business, roots)
+    if rows[dc]["profile"].hierarchy != "DC" or rows[system]["profile"].hierarchy != "SYS":
+        raise ValueError((dc, system))
+    providers = {key for key, row in rows.items() if row["profile"].hierarchy == "SC"
+                 and dc in _refs(row, "implements_to", "DC")}
+    local = sorted(key for key in providers if rows[key]["root"] == rows[system]["root"])
+    used = {target for key in local for target in _refs(rows[key], "uses_to", "SC")}
+    partners = {}
+    for key in sorted((used & providers) - set(local)):
+        owner = _service(rows, key)["system"]
+        partners.setdefault(owner, []).append(key)
+    return dict(local=local, partners=partners)
 
 
 def service_impact(business, roots, service):
@@ -205,9 +228,11 @@ def execution_impact(business, roots, entry):
         if row["profile"].hierarchy != "SC":
             continue
         evidence = _service(rows, key)
-        if any(entry == ac or entry in apis for ac, apis in evidence["entries"].items()):
-            for uc in evidence["uses"]:
-                for act in _refs(rows[uc], "implements_to", "ACT") & rows.keys():
-                    if rows[act]["profile"].principal_dc in evidence["contributions"]:
-                        result.add((key, uc, act))
+        for uc in evidence["uses"]:
+            routes = _service(rows, key, uc)["entries"]
+            if not any(entry == ac or entry in apis for ac, apis in routes.items()):
+                continue
+            for act in _refs(rows[uc], "implements_to", "ACT") & rows.keys():
+                if rows[act]["profile"].principal_dc in evidence["contributions"]:
+                    result.add((key, uc, act))
     return sorted(result)

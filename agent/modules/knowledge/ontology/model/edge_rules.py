@@ -1011,12 +1011,10 @@ def entrypoint_findings(entity: Mapping[str, Any], schema: Mapping[str, Any], re
         elif scs or meta.get('sc_ref'):
             findings.append(('PASS','relations.entrypoint','FT 的本地 SC 可核实'))
     if 'UC' in kinds:
-        acs=[x for x in relations.get('maps_to',[])+relations.get('implements_to',[]) if is_kind(x,'AC')]
-        apis=[x for x in relations.get('uses_to',[])+relations.get('implements_to',[]) if is_kind(x,'API')]
-        if acs or apis or meta.get('ac_ref') or meta.get('api_ref'):
-            findings.append(('PASS','relations.entrypoint','UC 可追到 AC/API 入口'))
-        else:
-            findings.append(('UNVERIFIED','relations.entrypoint','UC 到 API 的执行入口待核实'))
+        if any(is_kind(x, "AC") for x in relations.get("uses_to", [])):
+            findings.append(('PASS','relations.entrypoint','UC 已声明使用 AC'))
+        elif not meta.get("client_only"):
+            findings.append(('UNVERIFIED','relations.entrypoint','UC 到 AC 的使用关系待核实'))
     if 'API' in kinds:
         protocol=str(meta.get('protocol') or meta.get('entry_type') or '').upper()
         if protocol == 'PAGE':

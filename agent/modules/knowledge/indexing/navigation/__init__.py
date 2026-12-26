@@ -13,7 +13,9 @@ import sys
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Optional
+from urllib.parse import unquote, urlsplit
 
+from modules.core.foundation.common.markdown import body_regions
 from modules.knowledge.indexing import blocks
 from modules.knowledge.instance.document import markdown
 from modules.knowledge.ontology.model.profile import parse_ontology_profile
@@ -91,7 +93,6 @@ def load_entity_navigation_rows(bundle_root: Path) -> list[dict[str, str]]:
     bundle_root = Path(bundle_root).resolve()
     rows: list[dict[str, str]] = []
     for path in markdown.iter_bundle_markdown_files(bundle_root / "knowledge"):
-        path = path.resolve()
         if path.is_symlink():
             continue
         meta, _body = markdown.parse_frontmatter(path.read_text(encoding="utf-8"))
@@ -100,6 +101,13 @@ def load_entity_navigation_rows(bundle_root: Path) -> list[dict[str, str]]:
             continue
         if not _is_entity(path, bundle_root, meta):
             continue
+        raw = _body.encode()
+        regions, _ = body_regions(raw)
+        prose = "\n".join(raw[start:end].decode() for start, end in regions)
+        for target in re.findall(r"(?:\]\(|^\s*\[[^\]]+\]:)\s*<?([^\s)>]+)", prose, re.M):
+            ref = unquote(urlsplit(target).path)
+            if ref and markdown.is_session_excluded(path.parent / ref):
+                raise ValueError(f"{path}: 正式知识不能引用会话文件")
         ontology = meta.get("ontology")
         profile_input = {"ontology": ontology} if isinstance(ontology, Mapping) else meta
         profile = parse_ontology_profile(profile_input, allow_legacy=True)

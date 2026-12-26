@@ -21,7 +21,9 @@ class FederationTests(unittest.TestCase):
         self.solution=self.repo('consumer','business')
         self.system=self.repo('provider','system')
         self.put(self.system,'SYS-A','SYS','application','system','- implements_to: BU-A\n- implemented_by: APP-A')
-        self.put(self.solution,'PD-A','PD','product','business','- implements_to: BU-A', '- uses_to: SYS-A')
+        self.client=self.repo('client','system')
+        self.put(self.system,'SC-A','SC','application','system')
+        self.put(self.client,'SC-B','SC','application','system','','- uses_to: SC-A')
 
     def repo(self,name,layer):
         root=self.base/name; (root/'docs').mkdir(parents=True)
@@ -42,50 +44,56 @@ class FederationTests(unittest.TestCase):
         self.assertIsNotNone(importlib.util.find_spec('knowledge_validation.federation'),'federation reader missing')
         from knowledge_validation.federation import World
         from knowledge_validation.context import Snapshot
-        return World(root or self.solution, 'business' if root is None else 'system', consumers, Snapshot())
+        return World(root or self.client, 'system', consumers, Snapshot())
 
     def test_dependency_and_single_sided_consumption(self):
-        (self.solution/'knowledge-links.yaml').write_text('links:\n'+self.link('dependency','provider','system',['SYS-A']))
+        (self.client/'knowledge-links.yaml').write_text('links:\n'+self.link('dependency','provider','system',['SC-A']))
         before={str(p):p.read_bytes() for p in self.base.rglob('*') if p.is_file()}
         world=self.world()
+        from knowledge_validation.view import enrich_graph
+        graph=enrich_graph(dict(concepts={}, edges=[]), self.client, world)
+        self.assertEqual(1, len([e for e in graph["edges"] if e["relation"]=="uses_to"]))
+        from knowledge_validation.core import validate
+        checks=validate(self.client)["checks"]
+        self.assertFalse([c for c in checks if c["rule"]=="relations.reverse" and c["status"]=="FAIL"])
         edges=world.consumption()
-        self.assertEqual([(e['source'],e['target'],e['status']) for e in edges],[('PD-A','SYS-A','PASS')])
+        self.assertEqual([(e['source'],e['target'],e['status']) for e in edges],[('SC-B','SC-A','PASS')])
         self.assertEqual(before,{str(p):p.read_bytes() for p in self.base.rglob('*') if p.is_file()})
 
     def test_child_recursion_and_revisit_do_not_duplicate_consumers(self):
         company=self.repo('company','enterprise')
         (company/'knowledge-links.yaml').write_text('links:\n'+self.link('child','consumer'))
-        (self.solution/'knowledge-links.yaml').write_text('links:\n'+self.link('parent','company')+self.link('child','provider'))
+        (self.solution/'knowledge-links.yaml').write_text('links:\n'+self.link('parent','company')+self.link('child','provider')+self.link('child','client'))
         world=self.world(self.system,[company,self.solution])
         self.assertEqual(len(world.consumption()),1)
         self.assertEqual(len([c for c in world.coverage if c['root']==str(self.solution) and c['status']=='PASS']),1)
 
     def test_duplicate_dependency_mapping_blocks_even_when_one_offline(self):
-        (self.solution/'knowledge-links.yaml').write_text('links:\n'+self.link('dependency','provider','system',['SYS-A'])+self.link('dependency','offline','system',['SYS-A']))
+        (self.client/'knowledge-links.yaml').write_text('links:\n'+self.link('dependency','provider','system',['SC-A'])+self.link('dependency','offline','system',['SC-A']))
         world=self.world()
         self.assertTrue(any(i['status']=='FAIL' and '重复' in i['evidence'] for i in world.issues))
         self.assertNotEqual(world.consumption()[0]['status'],'PASS')
 
     def test_offline_and_wrong_layer_are_explicit(self):
-        (self.solution/'knowledge-links.yaml').write_text('links:\n'+self.link('dependency','offline','system',['SYS-A']))
+        (self.client/'knowledge-links.yaml').write_text('links:\n'+self.link('dependency','offline','system',['SC-A']))
         world=self.world()
         self.assertEqual(world.consumption()[0]['status'],'UNVERIFIED')
-        (self.solution/'knowledge-links.yaml').write_text('links:\n'+self.link('dependency','provider','enterprise',['SYS-A']))
+        (self.client/'knowledge-links.yaml').write_text('links:\n'+self.link('dependency','provider','enterprise',['SC-A']))
         self.assertTrue(any(i['status']=='FAIL' for i in self.world().issues))
 
     def test_dependency_parser_rejects_bad_lists_and_path_escape(self):
         for ids in ('[]','[SYS-A, SYS-A]','SYS-A','[42]'):
-            (self.solution/'knowledge-links.yaml').write_text('links:\n'+self.link('dependency','provider','system')+f'    entity_ids: {ids}\n')
+            (self.client/'knowledge-links.yaml').write_text('links:\n'+self.link('dependency','provider','system')+f'    entity_ids: {ids}\n')
             self.assertTrue(any(i['status']=='FAIL' for i in self.world().issues),ids)
-        (self.solution/'knowledge-links.yaml').write_text('links:\n'+self.link('dependency','../escape','system',['SYS-A']))
+        (self.client/'knowledge-links.yaml').write_text('links:\n'+self.link('dependency','../escape','system',['SC-A']))
         self.assertTrue(any(i['status']=='FAIL' for i in self.world().issues))
 
     def test_each_registration_layer_checked_before_dedup(self):
-        (self.solution/'knowledge-links.yaml').write_text('links:\n'+self.link('dependency','provider','system',['SYS-A'])+self.link('dependency','provider','application',['API-001']))
+        (self.client/'knowledge-links.yaml').write_text('links:\n'+self.link('dependency','provider','system',['SC-A'])+self.link('dependency','provider','application',['API-001']))
         self.assertTrue(any(i['status']=='FAIL' for i in self.world().issues))
 
     def test_explicit_offline_dependency_never_falls_back_to_consumer_roots(self):
-        (self.solution/'knowledge-links.yaml').write_text('links:\n'+self.link('dependency','offline','system',['SYS-A']))
+        (self.client/'knowledge-links.yaml').write_text('links:\n'+self.link('dependency','offline','system',['SC-A']))
         self.assertEqual(self.world(consumers=[self.system]).consumption()[0]['status'],'UNVERIFIED')
 
     def test_cross_layer_index_keeps_homonyms_and_full_identity(self):
@@ -115,10 +123,10 @@ class FederationTests(unittest.TestCase):
         self.put(self.system,'APP-A','APP','application','system','- implements_to: SYS-A')
         self.put(self.system,'APP-B','APP','application','system','- implements_to: SYS-A')
         self.put(self.system,'MS-Q','MS','application','system','- implements_to: APP-A')
-        (self.solution/'knowledge-links.yaml').write_text('links:\n'+self.link('dependency','provider','system',['SYS-A']))
+        (self.client/'knowledge-links.yaml').write_text('links:\n'+self.link('dependency','provider','system',['SC-A']))
         before={str(p):p.read_bytes() for p in self.base.rglob('*') if p.is_file()}
         proc=subprocess.run(['/opt/homebrew/bin/bash',str(ROOT/'agent/dev/tooling/tools/validate-knowledge.sh'),
-                             '--json','--consumer-root',str(self.solution),
+                             '--json','--consumer-root',str(self.client),
                              '--move-identity','APP-A/MS-Q','--to-owner','APP-B'],cwd=self.system,text=True,capture_output=True)
         data=json.loads(proc.stdout)
         self.assertEqual(data['context']['consumption'][0]['status'],'PASS')
@@ -175,7 +183,7 @@ class FederationTests(unittest.TestCase):
         for name in ('APP-A','APP-B'):
             self.put(self.system,name,'APP','application','system','- implements_to: SYS-A')
         self.put(self.system,'MS-Q','MS','application','system','- implements_to: APP-A')
-        (self.solution/'knowledge-links.yaml').write_text('links:\n'+self.link('dependency','provider','system',['APP-A/MS-Q']))
+        (self.client/'knowledge-links.yaml').write_text('links:\n'+self.link('dependency','provider','system',['APP-A/MS-Q']))
         result=preview(self.world(),'APP-A/MS-Q','APP-B')
         self.assertTrue(any(x['path'].endswith('knowledge-links.yaml') and x['identity']=='APP-A/MS-Q' for x in result['references']))
 

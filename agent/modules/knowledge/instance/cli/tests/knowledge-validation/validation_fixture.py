@@ -16,7 +16,7 @@ if Path('/opt/homebrew/bin/bash').exists():
 
 
 def entity(eid='VC-A', hierarchy='VC', perspective='business', layer='enterprise', relations='', cross=''):
-    types = {'VC': 'Value Chain', 'BD': 'Business Domain', 'EC': 'Enterprise Capability', 'BU': 'Business Unit',
+    types = {'SC': 'System Capability', 'VC': 'Value Chain', 'BD': 'Business Domain', 'EC': 'Enterprise Capability', 'BU': 'Business Unit',
              'MS': 'Microservice', 'API': 'API Endpoint', 'APP': 'Application', 'SYS': 'System', 'TPL': 'Technical Platform', 'PD': 'Product', 'BSD': 'Business Subdomain',
              'DS': 'Data Store', 'ENT': 'Entity', 'TBL': 'Data Table'}
     return f'''---
