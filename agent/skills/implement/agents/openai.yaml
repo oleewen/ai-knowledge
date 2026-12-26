@@ -1,5 +1,5 @@
 interface:
   display_name: "Implement"
-  short_description: "Build work from a spec or tickets"
+  short_description: "实施明确修复或单张工单，验证结果并交接证据"
 policy:
   allow_implicit_invocation: false
