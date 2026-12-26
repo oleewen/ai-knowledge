@@ -8,9 +8,9 @@
 
 | 变更面 | v2 契约与真源 |
 | --- | --- |
-| 身份 | MS/API 从裸 ID 全局查重改为按 APP/MS 限定范围；完整身份、旧引用消歧见 [命名规范](identity.md#身份范围与限定引用) |
-| 关系 | BS/BP/RR/PD、TC/DD/BR/SR 与 PD 消费 SYS 采用 43 类目标契约；旧版只读并需按来源版本迁移，见 [关系模型](../../ontology/model/contracts/relations.md) |
-| 布局与定位 | API 新布局区分 APP/MS；既有无冲突路径可保留，见 [布局契约](storage.md)。消费定位格式见 [联邦配置](../../federation/contracts/federation.md) |
+| 身份 | MS 在 APP 内唯一，AS 和 API 各自在 MS 内唯一，完整身份分别为 `APP-ID/MS-ID/AS-ID` 和 `APP-ID/MS-ID/API-ID`。API 更换主要 AS 时身份不变。完整身份、旧引用消歧见 [命名规范](identity.md#身份范围与限定引用) |
+| 关系 | 四层共 44 类（企业 9、业务 9、系统 17、应用 9）。PD 唯一归属 PL，与 SYS 一一对应。API 唯一关联同 MS 的主要 AS，AS 与同 MS 的 AC 多对多。旧版只读并需按来源版本迁移，见 [关系模型](../../ontology/model/contracts/relations.md) |
+| 布局与定位 | AS 和 API 新建时按 APP/MS 落位，旧路径仅供只读核验，见 [布局契约](storage.md)。消费定位格式见 [联邦配置](../../federation/contracts/federation.md) |
 | 来源核对 | 正文无证据段；过程核对见 [来源核对](okf.md#来源核对) 与 [来源核对](okf.md#来源核对) |
 | 验收 | 结构、关系、引用分报；事实由[写前冲突门禁](../../authoring/contracts/write-as-fact.md)负责，迁移、注销及升级完成边界见 [统一校验](../../../platform/validation/contracts/quality.md) |
 
@@ -34,6 +34,6 @@
 ## 兼容与完成
 
 1. 盘点本库旧格式与实际数据，核实 APP/MS 归属，列出局部重名、裸引用歧义、导航和消费登记影响。原始数据不自动改名、删除或重排。
-2. 按已确认范围迁移。旧裸 MS/API 引用只有唯一可解析时才能补全；身份前缀变化按 [身份迁移与删除](../../ontology/model/contracts/governance.md#身份迁移与删除) 处理。
+2. 按已确认范围迁移。旧裸 MS/AS/API 引用只有唯一可解析且归属链已核实时才能补全；身份前缀变化按 [身份迁移与删除](../../ontology/model/contracts/governance.md#身份迁移与删除) 处理。
 3. 分别验证模板对齐、真实实体兼容和适用跨库约束，完成工具覆盖与人工补核。外库不可读或检查未执行时保留未闭环，不写“已验证采用”。
 4. 采用记录与当前实际文件、规则基线一致后，才结束 Profile 迁移。`DESIGN.version` 仍由原发布/升级流程维护；采用 Profile 不触发 commit、push 或版本发布。

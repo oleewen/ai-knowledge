@@ -18,6 +18,11 @@ class LifecycleTests(unittest.TestCase):
                        for key in ("SALE", "LOGISTICS")],
                       extras={"BP-" + key: {"main_definition_bs": "BS-" + key}
                               for key in ("SALE", "LOGISTICS")})
+        # The system evidence must resolve before a candidate can be archived.
+        self.fx.place([r for r in inheritance.federation.SAMPLES if r[0] in ("PL", "PD", "SYS")],
+                      rels={"PL-ORDER": "- parent: BS-LOGISTICS\n",
+                            "PD-ORDER": "- parent: PL-ORDER\n",
+                            "SYS-FF": "- implements_to: PD-ORDER\n"})
         self.source = self.fx.base / "sale.json"
         self.data = dict(solution="SOLUTION-7", bs="BS-SALE", process="BP-SALE",
                          requirement="人工复核", effective="2027-01-01", approved_by="业务主管",

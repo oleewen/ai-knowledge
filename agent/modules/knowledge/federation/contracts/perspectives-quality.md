@@ -8,7 +8,7 @@ quality_requirements: '{"perspectives":{"business":{"covered":"用印规程"},"p
 
 每个视角以非空文字引用已核实材料。covered 表示已覆盖，gap 表示待建设，两者并存表示部分覆盖，单独给出 exempt 依据才算有据不适用。缺失、冲突或空依据为待核实。knowledge 汇总适用视角，存在未知时保留未知。
 
-products 按本库 PD 主定义列清单。execution 按 BP#步骤返回模式实际执行方、selected_pd 和步骤内的 takeover（人工接管安排）。digital 计实际选用产品的执行步骤数。仅人工且无选用产品可无需系统。dictionary 与 owners 按步骤涉及的 BO 返回 attributes 与信息治理责任。修改主定义后重新查询即可。
+products 按本库 PL 主定义列清单。execution 按 BP#步骤返回模式实际执行方、selected_pl 和步骤内的 takeover（人工接管安排）。digital 计实际选用产品线的执行步骤数，候选不计入，运行证据另查。仅人工且无选用产品可无需系统。dictionary 与 owners 按步骤涉及的 BO 返回 attributes 与信息治理责任。修改主定义后重新查询即可。
 
 ## 从业务目标反查系统分担
 

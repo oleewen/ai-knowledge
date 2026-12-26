@@ -74,4 +74,17 @@ PYTHONPATH=agent python3 -B -m modules.knowledge.federation.identity_migration /
 
 例如旧 BSP-C 的正文写「定义：独立流程」时建议 BP-C。若写「定义：局部控制」，在「关系」下声明 `- parent: BP-ORDER` 且宿主唯一可查，则建议定位到 `BP-ORDER#BSP-C`。TPL、TS 同理引用 PD，仍需核实责任。ROLE、UR 按职责迁入 RR。MDG 建议迁入系统 DD，跨层 DD、BSD 保持身份并确认系统、企业各自的唯一主定义。
 
-JSON 的 `mappings` 给出来源路径、版本、原身份、建议目标、层级、依据和引用方。反查只统计「关系」「跨视角」下的实体关系声明，`affected_references` 提供引用文件与关系，`unchanged` 列出稳定身份。命令不写文件。退出码 1 表示 `blockers` 中有待核实项或冲突，相关建议不得切换。退出码 2 表示参数或库解析失败。退出码 0 只说明本次范围没有发现阻塞。
+JSON 的 `mappings` 给出来源路径、版本、原身份、建议目标、层级、依据和引用方。反查统计「关系」「跨视角」下的实体关系声明和结构化引用字段，`affected_references` 提供引用文件与关系，`unchanged` 列出稳定身份。命令不写文件。退出码 1 表示 `blockers` 中有待核实项或冲突，相关建议不得切换。退出码 2 表示参数或库解析失败。退出码 0 只说明本次范围没有发现阻塞。
+
+预览 43 类旧库时，只传授权可读根目录。用可重复的 `--uncovered west` 标出未覆盖库，缺层也列入 `uncovered`。首次运行从 `rollback` 获取原文件路径和 SHA-256，与原版本归档核对。复跑加 `--review review.json`，文件以原身份为键，每项提供 `sha256`、核实依据 `evidence` 及下表字段。旧样本缺模型版本时另给 `source_version`（来源提交的 8 至 40 位小写十六进制标识）。
+
+| 来源 | 逐项核实字段 |
+| --- | --- |
+| 业务 PD | `line` 为 PL 身份，`products` 如 `{"SYS-WEB":"PD-SHOP"}`。无对应系统时保留阻塞 |
+| 技术服务型 PD | `line` 和原供给目录。显式 Technical Service 可用 `services` 列出局部服务名 |
+| 长期 FR | `requirement` 如 `FT-CANCEL#refund` |
+| 应用 AC | `host` 如 `APP-ORDER/MS-SALE`，`capability` 为 AC，`operation` 为 AS 局部身份 |
+| 旧 SYS 服务别名、API | 同一格式的 `host`，服务填 `operation`，入口填 `primary` 如 `AS-CANCEL` |
+| 系统 DE、VO、DMS | `aggregate` 为 AGG 身份 |
+
+`target_path` 相对目标库文档根，内嵌项落在宿主文件。`impact` 按可见入边递归列出受影响身份。`history` 保留评估快照和原文件摘要，不参与映射。清单只供预览，不注册别名或写入正式库。

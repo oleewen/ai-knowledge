@@ -16,6 +16,10 @@ from modules.knowledge.instance.identity import (
 from modules.knowledge.ontology.model.profile import OntologyProfile
 
 
+class _IdentityConflict(ValueError):
+    """Known layer or host contradicts the profile."""
+
+
 def _relative_parts(path) -> tuple[str, ...]:
     parts = Path(path).parts
     if 'knowledge' in parts:
@@ -60,10 +64,10 @@ def expected_relpath(profile: OntologyProfile, layer: str, path_parent: Optional
     """Return a canonical path only when every required host segment is explicit."""
     perspective, first_layer = _perspective_and_layer(profile.hierarchy)
     if layer != first_layer:
-        raise ValueError(f'{profile.hierarchy} 首次定义层应为 {first_layer}，不能落到 {layer}')
+        raise _IdentityConflict(f'{profile.hierarchy} 首次定义层应为 {first_layer}，不能落到 {layer}')
     count = _required_parent_count(profile, layer)
     if count:
-        if path_parent is None and profile.hierarchy == 'API':
+        if path_parent is None and profile.hierarchy in ('AS', 'API'):
             path_parent = '/'.join(profile.id.split('/')[:2])
         if path_parent is None:
             raise ValueError(f'{profile.hierarchy} 需要已核实宿主上下文，不能构造规范路径')
@@ -71,6 +75,9 @@ def expected_relpath(profile: OntologyProfile, layer: str, path_parent: Optional
             raise ValueError(f'{profile.hierarchy} 需要 {count} 段宿主上下文')
     elif path_parent is not None:
         raise ValueError(f'{profile.hierarchy} 不接受路径宿主上下文')
+    conflict = _host_conflict(profile, path_parent)
+    if conflict:
+        raise _IdentityConflict(conflict)
     return Path(document.entity_relpath(
         perspective,
         profile.local_id,
@@ -80,10 +87,10 @@ def expected_relpath(profile: OntologyProfile, layer: str, path_parent: Optional
 
 
 def _host_conflict(profile: OntologyProfile, path_parent: Optional[str]) -> Optional[str]:
-    if profile.hierarchy == 'API' and path_parent is not None:
+    if profile.hierarchy in ('AS', 'API') and path_parent is not None:
         expected = '/'.join(profile.id.split('/')[:2])
         if path_parent != expected:
-            return f'API 路径宿主 {path_parent} 与 id 宿主 {expected} 不一致'
+            return f'{profile.hierarchy} 路径宿主 {path_parent} 与 id 宿主 {expected} 不一致'
     if profile.hierarchy == 'MS' and path_parent is not None:
         expected_app = profile.id.split('/')[0]
         actual_app = path_parent.rsplit('/', 1)[-1]
@@ -104,16 +111,15 @@ def resolve_entity_identity(profile: OntologyProfile, layer: str, path) -> Entit
     try:
         path_parent = _derive_parent_from_actual(profile, layer, relative)
         canonical = expected_relpath(profile, layer, path_parent=path_parent)
-        conflict = _host_conflict(profile, path_parent)
-        if conflict:
-            status = 'FAIL'
-            evidence = conflict
-        elif relative == canonical:
+        if relative == canonical:
             status = 'PASS'
             evidence = 'id 与规范路径一致'
         else:
             status = 'UNVERIFIED'
             evidence = f'完整身份宿主未核实或路径不一致；规范路径为 {canonical.as_posix()}'
+    except _IdentityConflict as exc:
+        status = 'FAIL'
+        evidence = str(exc)
     except (ValueError, RuntimeError) as exc:
         status = 'UNVERIFIED'
         evidence = str(exc)

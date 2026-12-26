@@ -10,14 +10,15 @@ class Entrypoints09Tests(unittest.TestCase):
     def setUp(self): self.s=json.loads(SCHEMA.read_text())
     def test_schema_declares_entrypoint_contract(self):
         cfg=self.s["constraints"]["entrypoints"]
-        for k in ("ft_requires_local_sc","uc_to_api","entry_unique_ac","entry_unique_ms","event_contract_many_to_many","external_dependency_evidence"):
+        for k in ("ft_requires_local_sc","uc_to_api","entry_unique_as","entry_unique_ms","event_contract_many_to_many","external_dependency_evidence"):
             self.assertTrue(cfg[k],k)
         self.assertEqual(cfg["protocols"],["HTTP","RPC","EVENT","JOB"])
     def test_ft_local_sc_and_uc_entry_trace(self):
         ft=edge_rules.entrypoint_findings({"meta":{"hierarchy":"FT","type":"Feature","id":"FT-A"},"edges":[]},self.s)
         self.assertTrue(any(x[0]=="UNVERIFIED" and "SC" in x[2] for x in ft))
-        uc=edge_rules.entrypoint_findings({"meta":{"hierarchy":"UC","type":"Use Case","id":"UC-A"},"edges":[("maps_to","AC-A")]},self.s)
+        uc=edge_rules.entrypoint_findings({"meta":{"hierarchy":"UC","type":"Use Case","id":"UC-A"},"edges":[("uses_to","AC-A")]},self.s)
         self.assertTrue(any(x[0]=="PASS" and "AC" in x[2] for x in uc))
+        self.assertFalse(any(x[0]=="PASS" and "API" in x[2] for x in uc))
     def test_protocols_and_cross_ms_page_rejection(self):
         bad=edge_rules.entrypoint_findings({"meta":{"hierarchy":"API","type":"API Endpoint","id":"API-A","protocol":"PAGE"},"edges":[]},self.s)
         self.assertTrue(any(x[0]=="FAIL" for x in bad))

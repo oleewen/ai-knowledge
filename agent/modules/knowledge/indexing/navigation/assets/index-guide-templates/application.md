@@ -22,7 +22,7 @@ title: application INDEX-GUIDE
 | 项 | 内容 |
 | --- | --- |
 | 角色 | 应用知识库；实现级实体与应用 SDX |
-| 首次定义 | AC / API / TBL / PDS / MW / CMP |
+| 首次定义 | DE / VO / DMS / AS / API / TBL / PDS / MW / CMP |
 | 栈 | Markdown、YAML |
 | 范围 | 本指南只链接本层 `knowledge/**` |
 
@@ -61,9 +61,9 @@ knowledge/
 
 | 视角 | 入口 | 本层实体 |
 | --- | --- | --- |
-| 业务 | [business/README.md](knowledge/business/README.md) | 无本层实体 |
+| 业务 | [business/README.md](knowledge/business/README.md) | DE / VO / DMS |
 | 产品 | [product/README.md](knowledge/product/README.md) | 无本层实体 |
-| 应用 | [application/README.md](knowledge/application/README.md) | AC / API |
+| 应用 | [application/README.md](knowledge/application/README.md) | AS / API |
 | 数据 | [data/README.md](knowledge/data/README.md) | TBL / PDS |
 | 技术 | [technical/README.md](knowledge/technical/README.md) | MW / CMP |
 | overview | [overview/README.md](knowledge/overview/README.md) | extract / archive / tag |
@@ -73,7 +73,7 @@ knowledge/
 <!-- docs-build:entity-index:begin -->
 > 本块由 `/kn-build` 写入；实体台账 ∈ 各视角 README；正文 ∈ per-entity `{ID}.md`；指南地图骨架 ∈ `/kn-index`。
 
-> 本层仅登记 **AC / API / TBL / PDS / MW / CMP**。
+> 本层仅登记 **DE / VO / DMS / AS / API / TBL / PDS / MW / CMP**。
 
 ### 视角入口
 

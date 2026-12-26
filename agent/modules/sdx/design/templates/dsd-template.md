@@ -27,6 +27,8 @@ tags: ["DSD"]
 
 ## 1. 设计概述
 
+> DSD 按操作落实 APP/MS/AS，核对同 MS 的 AC 与 API 的唯一主要 AS。按 AGG 引用组织 DE、VO 和按需建立的 DMS。
+
 ### 1.1 设计目标
 
 - 关联需求分析：{ANALYSIS 的真实路径；缺失则说明影响}

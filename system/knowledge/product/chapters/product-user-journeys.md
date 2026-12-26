@@ -19,7 +19,7 @@ title: 用户旅程与场景
 
 ## 场景用例
 
-写参与者、主路径与扩展路径。UC `implements_to` FR，`maps_to` AB。
+写参与者、主路径与扩展路径。UC 的 parent 指向 FT，`maps_to` AB。
 
 ## 用户故事清单
 
@@ -27,4 +27,4 @@ title: 用户旅程与场景
 
 ## 业务规则清单
 
-写 SR 的编号、条件与结论，按适用条款引用业务 BR。`implements_to` FR。
+写 SR 的编号、条件与结论，按适用条款引用业务 BR。parent 指向 PD。

@@ -47,17 +47,17 @@ class QualityTests(unittest.TestCase):
     def test_sources(self):
         self.activity()
         self.put("BO-ORDER", main_definition_bs="BS-LOGISTICS", attributes=[dict(id="amount", meaning="金额")])
-        for key in ("PD-A", "PD-B"):
+        for key in ("PL-A", "PL-B"):
             self.put(key, main_definition_bs="BS-LOGISTICS", supply_mode="self_built")
         self.put("BP-SEAL", steps=[
             dict(id="sign", kind="execute", actor="签章服务", act="ACT-SEAL", mode="auto",
-                 candidate_pd=["PD-A", "PD-B"], selected_pd=["PD-B"], takeover="张三",
+                 candidate_pl=["PL-A", "PL-B"], selected_pl=["PL-B"], takeover="张三",
                  condition="已授权", completion="已盖章", next=["end"]),
             dict(id="end", kind="terminate", outcome="完成")])
         result = self.view()
-        self.assertEqual({"PD-A", "PD-B"}, set(result["products"]))
+        self.assertEqual({"PL-A", "PL-B", "PL-BASE"}, set(result["products"]))
         step = result["execution"]["BP-SEAL#sign"]
-        self.assertEqual(("签章服务", ["PD-B"], "张三"), (step["actor"], step["selected_pd"], step["takeover"]))
+        self.assertEqual(("签章服务", ["PL-B"], "张三"), (step["actor"], step["selected_pl"], step["takeover"]))
         self.assertEqual("金额", result["dictionary"]["BO-ORDER"][0]["meaning"])
         self.put("BO-ORDER", main_definition_bs="BS-LOGISTICS", attributes=[dict(id="amount", meaning="含税金额")])
         self.assertEqual("含税金额", self.view()["dictionary"]["BO-ORDER"][0]["meaning"])
@@ -69,7 +69,11 @@ class QualityTests(unittest.TestCase):
                            target=60, measure="秒", basis="履约承诺", parts=["通知", "调度"])
         for key, part in (("SYS-PAY", "通知"), ("SYS-FF", "调度")):
             share = dict(ref=ref, part=part, claim="达标", dependency="支付回执")
-            self.fx.place([("SYS", key, "application", "system", None)],
+            product = "PD-PAY" if key == "SYS-PAY" else "PD-BASE"
+            self.fx.place([("SYS", key, "application", "system", None),
+                           ("PD", product, "product", "system", None)],
+                          rels={key: "- implements_to: " + product + "\n",
+                                product: "- parent: PL-BASE\n"},
                           extras={key: dict(quality_requirements=json.dumps(dict(shares=[share])))})
 
         def assess(**extra):

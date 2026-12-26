@@ -164,7 +164,7 @@
         "type": "Product",
         "perspective": "product",
         "label": "产品",
-        "layer": "business"
+        "layer": "system"
       },
       {
         "hierarchy": "BC",
@@ -185,21 +185,21 @@
         "type": "Domain Entity",
         "perspective": "business",
         "label": "领域实体",
-        "layer": "system"
+        "layer": "application"
       },
       {
         "hierarchy": "VO",
         "type": "Value Object",
         "perspective": "business",
         "label": "值对象",
-        "layer": "system"
+        "layer": "application"
       },
       {
         "hierarchy": "DMS",
         "type": "Domain Service",
         "perspective": "business",
         "label": "领域服务",
-        "layer": "system"
+        "layer": "application"
       },
       {
         "hierarchy": "AB",
@@ -227,13 +227,6 @@
         "type": "Feature",
         "perspective": "product",
         "label": "功能特性",
-        "layer": "system"
-      },
-      {
-        "hierarchy": "FR",
-        "type": "Functional Requirement",
-        "perspective": "product",
-        "label": "功能需求",
         "layer": "system"
       },
       {
@@ -304,7 +297,7 @@
         "type": "Application Capability",
         "perspective": "application",
         "label": "应用能力",
-        "layer": "application"
+        "layer": "system"
       },
       {
         "hierarchy": "API",
@@ -339,6 +332,20 @@
         "type": "Component",
         "perspective": "technical",
         "label": "组件",
+        "layer": "application"
+      },
+      {
+        "hierarchy": "PL",
+        "type": "Product Line",
+        "perspective": "product",
+        "label": "产品线",
+        "layer": "business"
+      },
+      {
+        "hierarchy": "AS",
+        "type": "Application Service",
+        "perspective": "application",
+        "label": "应用服务",
         "layer": "application"
       }
     ],
@@ -561,12 +568,12 @@
         "type": "array",
         "required": false
       },
-      "candidate_pd": {
+      "candidate_pl": {
         "type": "array",
         "items": "string",
         "required": false
       },
-      "selected_pd": {
+      "selected_pl": {
         "type": "array",
         "items": "string",
         "required": false
@@ -2307,18 +2314,22 @@
         "ACT→BP",
         "AC→SC",
         "AGG→BC",
-        "API→AC",
+        "AC→MS",
+        "API→AS",
+        "AS→AC",
         "API→MS",
+        "AS→MS",
         "API→SC",
         "APP→DS",
-        "APP→MW",
         "APP→SYS",
         "APP→TC",
         "BC→BSD-L2",
         "BE→BO",
         "BO→AGG",
-        "SR→FR",
         "CMP→MW",
+        "CMP→APP",
+        "MW→APP",
+        "CMP→TC",
         "DC→EC",
         "DMS→AGG",
         "DS→DD",
@@ -2345,15 +2356,14 @@
         "同层 maps_to 对端"
       ],
       "maps_to": [
+        "MS→BC",
         "API→UC",
         "APP→BC",
         "BC→BSD-L2",
         "BI→BS",
         "BO→AGG",
         "BO→BO",
-        "BO→DD",
         "BP→BO",
-        "SR→FR",
         "BS→BD",
         "BS→BO",
         "BS→BSD-L1",
@@ -2367,7 +2377,7 @@
         "ENT→BO",
         "PD→BS",
         "PD→BU",
-        "PD→DC",
+        "PL→DC",
         "SCN→BO",
         "SC→DC",
         "SYS→PD",
@@ -2385,7 +2395,6 @@
         "BO→BO",
         "BP→BS",
         "BP→BU",
-        "SR→FR",
         "BSD-L1→BD",
         "BSD-L2→BSD-L1",
         "BS→BD",
@@ -2400,16 +2409,18 @@
         "ENT→DS",
         "EVT→BC",
         "EVT→DMS",
-        "FR→FT",
         "FT→PM",
+        "FT→PD",
+        "UC→FT",
+        "SR→PD",
+        "PL→BS",
         "MS→APP",
         "PDS→ENT",
-        "PD→BU",
+        "PD→PL",
         "PM→PD",
         "SCN→BP",
         "TBL→ENT",
         "TC→TC",
-        "UC→FR",
         "VO→BC",
         "VS→BS",
         "VS→VC"
@@ -2430,7 +2441,7 @@
         "DC→EC",
         "DC→SC",
         "EC→VC",
-        "PD→DC",
+        "PL→DC",
         "SCN→DC",
         "TC→TC"
       ],
@@ -2441,12 +2452,13 @@
         "ACT→BO",
         "ACT→DC",
         "ACT→RR",
+        "AS→AS",
+        "AS→EVT",
         "AC→AC",
         "AC→SC",
         "API→AC",
         "API→ENT",
         "APP→DS",
-        "APP→MW",
         "APP→TC",
         "BI→BS",
         "BI→VS",
@@ -2460,10 +2472,9 @@
         "BS→RR",
         "DC→SC",
         "EVT→BE",
-        "FR→SC",
         "FT→SC",
         "MS→ENT",
-        "PD→DC",
+        "PL→DC",
         "PD→SYS",
         "RR→AC",
         "RR→API",
@@ -2549,14 +2560,26 @@
       }
     ],
     "cross_layer_oneside": [
+      {"source": "API", "verb": "maps_to", "target": "UC"},
+      {"source": "APP", "verb": "uses_to", "target": "TC"},
+      {"source": "SYS", "verb": "uses_to", "target": "TC"},
+      {"source": "MW", "verb": "implements_to", "target": "TC"},
+      {"source": "TBL", "verb": "implements_to", "target": "ENT"},
+      {"source": "PDS", "verb": "implements_to", "target": "ENT"},
+      {"source": "DD", "verb": "maps_to", "target": "BO"},
+      {"source": "ENT", "verb": "maps_to", "target": "BO"},
+      {"source": "PL", "verb": "parent", "target": "BS"},
+      {"source": "PD", "verb": "parent", "target": "PL"},
       {"source": "SYS", "verb": "implements_to", "target": "PD"},
       {"source": "SYS", "verb": "maps_to", "target": "PD"},
       {"source": "PM", "verb": "parent", "target": "PD"},
       {"source": "UC", "verb": "implements_to", "target": "ACT"},
       {"source": "SC", "verb": "implements_to", "target": "DC"},
       {"source": "SC", "verb": "implements_to", "target": "TC"},
-      {"source": "AC", "verb": "implements_to", "target": "SC"},
-      {"source": "AC", "verb": "supports_to", "target": "SC"},
+      {"source": "AS", "verb": "implements_to", "target": "MS"},
+      {"source": "AS", "verb": "implements_to", "target": "AC"},
+      {"source": "API", "verb": "implements_to", "target": "MS"},
+      {"source": "AS", "verb": "uses_to", "target": "EVT"},
       {"source": "DC", "verb": "parent", "target": "EC"},
       {"source": "DC", "verb": "supports_to", "target": "EC"},
       {"source": "DC", "verb": "maps_to", "target": "BD"},
@@ -2587,11 +2610,9 @@
         "verb": "supports_to",
         "target": "FT"
       },
-      {
-        "source": "APP",
-        "verb": "uses_to",
-        "target": "MW"
-      }
+      {"source": "MW", "verb": "implements_to", "target": "APP"},
+      {"source": "CMP", "verb": "implements_to", "target": "APP"},
+      {"source": "CMP", "verb": "implements_to", "target": "TC"}
     ]
   },
   "constraints": {
@@ -2604,6 +2625,7 @@
         "runtime_version",
         "configuration_source",
         "deployment",
+        "quality_requirements",
         "monitoring",
         "alerting",
         "diagnosis",
@@ -2637,7 +2659,7 @@
         "TC"
       ],
       "external_tpl": [
-        "PD"
+        "PL"
       ],
       "external_mw": [
         "MW"
@@ -2724,13 +2746,13 @@
       "bc_bsd_many_to_many": true
     },
     "product_coverage": {
-      "pd_unique_bu": true,
-      "pd_sys_one_to_one": false,
+      "pl_unique_bs": true,
+      "pd_unique_pl": true,
+      "pd_sys_one_to_one": true,
       "step_product_subset": true,
       "step_products": [
-        "candidate_pd",
-        "selected_pd",
-        "actual_products"
+        "candidate_pl",
+        "selected_pl"
       ],
       "manual_or_external_may_be_empty": true,
       "business_direct_sc": false
@@ -2752,8 +2774,8 @@
       ]
     },
     "product_behavior": {
-      "uc_parent_fr": true,
-      "sr_parent_fr": true,
+      "uc_parent_ft": true,
+      "sr_parent_pd": true,
       "sr_execution_location": true,
       "permission_matrix_roles": [
         "RR"
@@ -2780,16 +2802,16 @@
       "ms_unique_bc": true,
       "sc_requires_ac": true,
       "ac_unique_ms": true,
-      "ac_unique_primary_sc": true,
+      "as_unique_ms": true,
       "business_ac_requires_ab": true,
       "cross_bc_collaboration": true,
       "technical_sc_tc": true,
-      "sc_unique_primary_ac": true
+      "same_ms_execution": true
     },
     "entrypoints": {
       "ft_requires_local_sc": true,
       "uc_to_api": true,
-      "entry_unique_ac": true,
+      "entry_unique_as": true,
       "entry_unique_ms": true,
       "entry_ms_same_app": true,
       "event_contract_many_to_many": true,
@@ -2836,11 +2858,7 @@
       "platform_governance_fields": [
         "platform_owner",
         "platform_scope",
-        "platform_admission",
-        "platform_recommendation",
         "platform_restrictions",
-        "platform_retirement",
-        "platform_exceptions",
         "platform_lifecycle"
       ],
       "service_catalog_fields": [
@@ -2874,7 +2892,7 @@
     "coverage_views": {
       "views": [
         "EC→BU",
-        "DC→PD",
+        "DC→PL",
         "步骤→系统",
         "DC→SC",
         "SC→AC",
@@ -3006,7 +3024,7 @@
       ],
       "relationships": [
         "BS→EC",
-        "BS→PD",
+        "BS→PL",
         "BS→SCN",
         "BS→BO",
         "BS→BR"
@@ -3084,8 +3102,8 @@
       "consumer_not_owner": true
     },
     "system_traceability": {
-      "sys_may_have_multiple_pd": true,
-      "sys_parent_pd": true,
+      "sys_may_have_multiple_pd": false,
+      "sys_parent_pd": false,
       "pm_parent_pd": true,
       "uc_directly_implements_act": true,
       "time_triggered_has_uc": true,
@@ -3093,7 +3111,7 @@
       "client_uc_may_omit_sc": true,
       "service_contribution_cross_checked": true,
       "ac_pi_implementation": true,
-      "pd_zero_to_many_sys": true,
+      "pd_zero_to_many_sys": false,
       "sys_one_main_pd": true,
       "pm_direct_to_pd": true,
       "uc_many_to_many_act": true,
@@ -3101,7 +3119,7 @@
       "technical_uc_optional": true,
       "client_uc_no_sc": true,
       "api_and_ac_trace_back_to_uc_and_act": true,
-      "pd_to_sys": "zero_or_more",
+      "pd_to_sys": "exactly_one",
       "sys_to_pd": "exactly_one",
       "pm_to_pd": "direct",
       "uc_to_act": "many_to_many",
@@ -3110,7 +3128,7 @@
       "ac_entry": true
     },
     "platform_supply": {
-      "pd_owned_by_bs": true,
+      "pl_owned_by_bs": true,
       "business_and_technical_attributes": true,
       "platform_catalog_embedded": true,
       "external_service_scope_by_evidence": true,
@@ -3118,6 +3136,7 @@
       "consumer_not_provider": true,
       "supply_modes": [
         "self_built",
+        "mixed",
         "procured",
         "joint",
         "managed"
@@ -3128,9 +3147,9 @@
         "acceptance",
         "service_record"
       ],
-      "pd_owned_by": "BS",
-      "platform_services_inline": "PD",
-      "external_pd_no_internal_sys": true,
+      "pd_owned_by": "PL",
+      "platform_services_inline": "PL",
+      "external_pl_no_internal_sys": true,
       "procurement_evidence": "purchase_contract",
       "usage_evidence": [
         "acceptance",
@@ -3309,7 +3328,7 @@
       "forbidden_target_aliases": [
         "CAP",
         "BL",
-        "PL",
+        "FR",
         "SLN",
         "MDG",
         "TS",
@@ -3325,31 +3344,7 @@
   "cardinality": {
     "one_repo_one": [],
     "one_to_one": [
-      {
-        "source": "PD",
-        "verb": "parent",
-        "target": "BS"
-      },
-      {
-        "source": "MS",
-        "verb": "implements_to",
-        "target": "APP"
-      },
-      {
-        "source": "AC",
-        "verb": "implements_to",
-        "target": "SC"
-      },
-      {
-        "source": "API",
-        "verb": "implements_to",
-        "target": "AC"
-      },
-      {
-        "source": "TBL",
-        "verb": "implements_to",
-        "target": "ENT"
-      },
+      {"source": "SYS", "verb": "implements_to", "target": "PD"},
       {
         "source": "DC",
         "verb": "parent",
@@ -3382,11 +3377,19 @@
       }
     ],
     "many_to_one": [
+      {"source": "AS", "verb": "implements_to", "target": "MS"},
+      {"source": "API", "verb": "implements_to", "target": "MS"},
+      {"source": "API", "verb": "implements_to", "target": "AS"},
+      {"source": "AC", "verb": "implements_to", "target": "MS"},
       {
-        "source": "SYS",
+        "source": "MS",
         "verb": "implements_to",
-        "target": "PD"
+        "target": "APP"
       },
+      {"source": "PL", "verb": "parent", "target": "BS"},
+      {"source": "PD", "verb": "parent", "target": "PL"},
+      {"source": "UC", "verb": "parent", "target": "FT"},
+      {"source": "SR", "verb": "parent", "target": "PD"},
       {
         "source": "DC",
         "verb": "implements_to",
@@ -3396,16 +3399,6 @@
         "source": "FT",
         "verb": "implements_to",
         "target": "SC"
-      },
-      {
-        "source": "AC",
-        "verb": "supports_to",
-        "target": "SC"
-      },
-      {
-        "source": "AB",
-        "verb": "supports_to",
-        "target": "AC"
       },
       {
         "source": "VS",
@@ -3418,39 +3411,16 @@
         "target": "BP"
       },
       {
-        "source": "SR",
-        "verb": "implements_to",
-        "target": "BR"
-      },
-      {
         "source": "EVT",
         "verb": "implements_to",
         "target": "BE"
       },
-      {
-        "source": "MW",
-        "verb": "implements_to",
-        "target": "TC"
-      },
-      {
-        "source": "CMP",
-        "verb": "implements_to",
-        "target": "MW"
-      },
+      {"source": "MW", "verb": "implements_to", "target": "APP"},
+      {"source": "CMP", "verb": "implements_to", "target": "APP"},
       {
         "source": "PM",
         "verb": "parent",
         "target": "PD"
-      },
-      {
-        "source": "DS",
-        "verb": "maps_to",
-        "target": "DD"
-      },
-      {
-        "source": "DS",
-        "verb": "implements_to",
-        "target": "DD"
       }
     ],
     "one_to_many": [
@@ -3463,11 +3433,6 @@
         "source": "MS",
         "verb": "implemented_by",
         "target": "API"
-      },
-      {
-        "source": "ENT",
-        "verb": "implemented_by",
-        "target": "TBL"
       }
     ],
     "exactly_one": []
@@ -3516,8 +3481,8 @@
           "triggers",
           "behaviors",
           "conditions",
-          "candidate_pd",
-          "selected_pd",
+          "candidate_pl",
+          "selected_pl",
           "data_owner",
           "physical_tables",
           "physical_structures",
@@ -3949,8 +3914,8 @@
           "optional": [
             "implements_to→SC",
             "supports_to→SC",
-            "implemented_by→API",
-            "used_by→AB",
+            "implements_to→MS",
+            "supported_by→AB",
             "primary_ms",
             "primary_sc",
             "orchestrated_ab",
@@ -4043,7 +4008,7 @@
         "API": {
           "required": [],
           "optional": [
-            "implements_to→AC",
+            "implements_to→AS",
             "implements_to→MS",
             "supports_to→FT",
             "uses_to→ENT",
@@ -4072,9 +4037,9 @@
         "APP": {
           "required": [],
           "optional": [
+            "implemented_by→MS",
             "implements_to→SYS",
             "supports_to→BC",
-            "uses_to→MW",
             "uses_to→TC",
             "uses_to→DS",
             "requires_ms",
@@ -4232,7 +4197,6 @@
             "mapped_by→ENT",
             "maps_to→AGG",
             "maps_to→BO",
-            "maps_to→DD",
             "overrides_public_identity",
             "parent→BO",
             "qualification_check_ref",
@@ -4362,9 +4326,12 @@
         "CMP": {
           "required": [],
           "optional": [
+            "implements_to→APP",
+            "platform_service_refs",
             "product_refs",
             "capability_refs",
             "implements_to→MW",
+            "implements_to→TC",
             "maven_coordinates"
           ],
           "forbidden": []
@@ -4519,21 +4486,11 @@
           ],
           "forbidden": []
         },
-        "FR": {
-          "required": [],
-          "optional": [
-            "parent→FT",
-            "implements_to→SC",
-            "implemented_by→UC",
-            "implemented_by→SR",
-            "uses_to→SC"
-          ],
-          "forbidden": []
-        },
         "FT": {
           "required": [],
           "optional": [
             "parent→PM",
+            "parent→PD",
             "implements_to→SC",
             "supported_by→API",
             "client_only",
@@ -4549,7 +4506,8 @@
           "optional": [
             "implements_to→APP",
             "implemented_by→AC",
-            "implemented_by→API",
+            "maps_to→BC",
+            "behavior_type",
             "primary_ms",
             "primary_bc",
             "data_evidence",
@@ -4561,28 +4519,22 @@
         "MW": {
           "required": [],
           "optional": [
+            "implements_to→APP",
+            "platform_service_refs",
             "product_refs",
             "capability_refs",
             "implements_to→TC",
-            "implemented_by→CMP",
-            "used_by→APP"
+            "implemented_by→CMP"
           ],
           "forbidden": []
         },
         "PD": {
           "required": [],
           "optional": [
-            "main_definition_bs",
-            "capability_refs",
-            "consumer_refs",
-            "provider",
-            "evidence_refs",
-            "compatibility",
-            "exit_conditions",
             "actual_behavior",
             "actual_product",
             "actual_products",
-            "candidate_pd",
+            "candidate_pl",
             "consumer_systems",
             "evidence_scope_status",
             "external_platform",
@@ -4595,26 +4547,13 @@
             "maps_to→BU",
             "maps_to→DC",
             "mode_map",
-            "parent→BU",
-            "platform_admission",
-            "platform_exceptions",
-            "platform_lifecycle",
-            "platform_owner",
-            "platform_recommendation",
-            "platform_restrictions",
-            "platform_retirement",
-            "platform_scope",
+            "parent→PL",
             "platform_selection_reason",
             "product_role",
-            "selected_pd",
-            "service_access",
-            "service_catalog",
-            "service_constraints",
-            "service_level",
+            "selected_pl",
             "service_users",
             "source_baseline",
             "source_version",
-            "supply_mode",
             "supports_to→DC",
             "technical_capabilities",
             "uses_to→BO",
@@ -4692,7 +4631,6 @@
             "implements_to→TC",
             "implemented_by→FT",
             "implemented_by→AC",
-            "supported_by→FR",
             "primary_ac",
             "primary_sc",
             "technical_sc_tc",
@@ -4724,6 +4662,7 @@
         "SR": {
           "required": [],
           "optional": [
+            "parent→PD",
             "actual_behavior",
             "applies_to_bu",
             "candidate_owner",
@@ -4739,9 +4678,6 @@
             "handoff_conditions",
             "implementation_deviation",
             "implements_to→BR",
-            "implements_to→FR",
-            "maps_to→FR",
-            "parent→FR",
             "library_binding",
             "library_id",
             "maps_to→BU",
@@ -4812,10 +4748,10 @@
             "parent→TC",
             "implements_to→TC",
             "uses_to→TC",
-            "service_catalog",
-            "service_level",
-            "service_constraints",
-            "service_access",
+            "platform_admission",
+            "platform_recommendation",
+            "platform_retirement",
+            "platform_exceptions",
             "source_version",
             "source_baseline",
             "evidence_scope_status",
@@ -4829,7 +4765,7 @@
         "UC": {
           "required": [],
           "optional": [
-            "parent→FR",
+            "parent→FT",
             "implements_to→ACT",
             "maps_to→AB",
             "client_only",
@@ -4908,6 +4844,37 @@
             "parent→VC"
           ],
           "forbidden": []
+        },
+        "PL": {
+          "required": [],
+          "optional": [
+            "parent→BS",
+            "supports_to→DC",
+            "capability_refs",
+            "compatibility",
+            "consumer_refs",
+            "evidence_refs",
+            "exit_conditions",
+            "platform_lifecycle",
+            "platform_owner",
+            "platform_restrictions",
+            "platform_scope",
+            "provider",
+            "service_access",
+            "service_catalog",
+            "service_constraints",
+            "service_level",
+            "supply_mode"
+          ],
+          "forbidden": []
+        },
+        "AS": {
+          "required": [],
+          "optional": [
+            "implements_to→MS", "implements_to→AC", "implemented_by→API",
+            "uses_to→AS", "used_by→AS", "uses_to→EVT"
+          ],
+          "forbidden": []
         }
       },
       "forbidden": [
@@ -4928,7 +4895,8 @@
     "node_key": "uuid5",
     "scoped_hosts": {
       "MS": "APP",
-      "API": "MS"
+      "API": "MS",
+      "AS": "MS"
     },
     "unresolved_host_status": "UNVERIFIED"
   },

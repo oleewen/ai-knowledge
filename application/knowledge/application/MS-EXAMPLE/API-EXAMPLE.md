@@ -15,7 +15,7 @@ ontology:
 ## 关系
 
 - implements_to: APP-EXAMPLE/MS-EXAMPLE
-- supports_to: FT-EXAMPLE
+- implements_to: [APP-EXAMPLE/MS-EXAMPLE/AS-EXAMPLE](AS-EXAMPLE.md)
 
 ## 跨视角
 

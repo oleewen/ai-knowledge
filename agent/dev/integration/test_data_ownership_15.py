@@ -17,7 +17,8 @@ class DataOwnershipTests(unittest.TestCase):
         self.fx.place([("BS", "BS-LOGISTICS", "business", "enterprise", None),
                        ("DD", "DD-CUSTOMER", "data", "system", None),
                        ("DD", "DD-ORDER", "data", "system", None),
-                       ("DS", "DS-SHARED", "data", "system", "DD-ORDER")])
+                       ("DS", "DS-REPLICA", "data", "system", "DD-ORDER"),
+                       ("DS", "DS-SHARED", "data", "system", "DD-ORDER")], rels={"DS-REPLICA": "- implemented_by: ENT-CUSTOMER\n", "DD-ORDER": "- maps_to: BO-ORDER\n"})
         self.groups = {"phone": dict(authoritative_source="CRM", writers=["客服"], consumers=["配送"]),
                        "level": dict(authoritative_source="会员中心", writers=["运营"], consumers=["营销"])}
         self.entity("ENT-CUSTOMER", "DD-CUSTOMER", self.groups)
@@ -26,6 +27,7 @@ class DataOwnershipTests(unittest.TestCase):
 
     def entity(self, eid, dd, groups):
         self.fx.place([("ENT", eid, "data", "system", "DD-ORDER/DS-SHARED")],
+                      rels={eid: "- implements_to: DS-REPLICA\n" if eid == "ENT-CUSTOMER" else ""},
                       extras={eid: dict(business_object_ref="BO-ORDER", data_domain_ref=dd,
                                         store_ref="DS-SHARED", attribute_group=json.dumps(groups),
                                         projection_kind="query")})
@@ -51,8 +53,11 @@ class DataOwnershipTests(unittest.TestCase):
         rows = result["entities"]
         for eid, dd in (("ENT-CUSTOMER", "DD-CUSTOMER"), ("ENT-ORDER", "DD-ORDER")):
             self.assertEqual(dd, rows[eid]["domain"])
-            self.assertEqual(["DS-SHARED"], rows[eid]["stores"])
+            self.assertIn("DS-SHARED", rows[eid]["stores"])
             self.assertEqual(str(self.docs), rows[eid]["main_library"])
+        self.assertEqual("DD-ORDER", result["primary_domain"])
+        self.assertEqual(["DS-REPLICA", "DS-SHARED"], result["domain_stores"]["DD-CUSTOMER"])
+        self.assertEqual(["DS-SHARED"], result["domain_stores"]["DD-ORDER"])
         self.assertEqual(self.groups, rows["ENT-CUSTOMER"]["groups"])
 
     def test_incomplete_group(self):
@@ -63,26 +68,55 @@ class DataOwnershipTests(unittest.TestCase):
         self.assertEqual("UNVERIFIED", result["status"])
         self.assertIn("ENT-CUSTOMER", str(result["gaps"]))
 
+    def test_domain_and_physical_evidence(self):
+        self.fx.place([("DE", "DE-ORDER", "business", "application", None),
+                       ("TBL", "TBL-ORDER", "data", "application", "ENT-ORDER")],
+                      extras={"DE-ORDER": dict(business_object_ref="BO-ORDER"),
+                              "TBL-ORDER": dict(projection_target="ENT-ORDER")})
+        result = self.query(self.docs, self.fx.roots["application"] / "docs")
+        self.assertEqual("PASS", result["status"], result)
+        self.assertEqual(["DE-ORDER"], result["models"])
+        self.assertEqual("DD-ORDER", result["entities"]["ENT-ORDER"]["domain"])
+        self.assertEqual(["TBL-ORDER"], list(result["entities"]["ENT-ORDER"]["physical"]))
+        self.assertFalse(result["entities"]["ENT-CUSTOMER"]["physical"])
+
     def test_projection(self):
-        api = "APP-FF/MS-PARCEL/API-ETA"
-        self.fx.place([r for r in inheritance.federation.SAMPLES if r[1] == api] + [
-            ("VO", "VO-CONTACT", "business", "system", "BC-SHIPPING"),
+        ms = "APP-FF/MS-PARCEL"
+        service = ms + "/AS-ETA"
+        api = ms + "/API-ETA"
+        fields = {"mobile": "ENT-CUSTOMER.phone", "amount": "ENT-ORDER.total"}
+        self.fx.place([r for r in inheritance.federation.SAMPLES if r[0] in ("AC", "AS", "API")] + [
+            ("VO", "VO-CONTACT", "business", "application", None),
             ("TBL", "TBL-PHONE", "data", "application", "ENT-CUSTOMER"),
-            ("PDS", "PDS-LEVEL", "data", "application", "ENT-CUSTOMER")],
+            ("TBL", "TBL-WIDE", "data", "application", "ENT-CUSTOMER"),
+            ("PDS", "PDS-SNAPSHOT", "data", "application", "ENT-CUSTOMER"),
+            ("TBL", "TBL-TMP", "data", "application", "ENT-ORDER")],
+            rels={"AC-ETA": f"- implements_to: {ms}\n",
+                  service: f"- implements_to: {ms}\n- implements_to: AC-ETA\n- implemented_by: {api}\n",
+                  api: f"- implements_to: {ms}\n- implements_to: {service}\n",
+                  "TBL-WIDE": "- implements_to: ENT-ORDER\n- implements_to: ENT-CUSTOMER\n",
+                  "PDS-SNAPSHOT": "- implements_to: ENT-ORDER\n- implements_to: ENT-CUSTOMER\n"},
             extras={"VO-CONTACT": dict(business_object_ref="BO-ORDER"),
-                    api: dict(data_evidence=["read:TBL-PHONE", "write:PDS-LEVEL"]),
+                    "AC-ETA": dict(data_evidence=["read:ENT-CUSTOMER", "read:ENT-ORDER", "write:ENT-ORDER"]),
+                    service: dict(data_evidence=["read:TBL-PHONE", "write:PDS-SNAPSHOT"]),
                     "TBL-PHONE": dict(projection_target="ENT-CUSTOMER"),
-                    "PDS-LEVEL": dict(projection_target="ENT-CUSTOMER")})
-        self.verify("system")
-        self.verify("application")
+                    "TBL-TMP": dict(exemption_reason="技术临时迁移表"),
+                    "TBL-WIDE": dict(field_evidence=json.dumps(fields)),
+                    "PDS-SNAPSHOT": dict(projection_kind="snapshot")})
         result = self.query(self.docs, self.fx.roots["application"] / "docs")
         self.assertEqual("PASS", result["status"], result)
         self.assertEqual(["VO-CONTACT"], result["models"])
-        projection = result["entities"]["ENT-CUSTOMER"]
-        self.assertEqual("query", projection["projection"])
-        self.assertEqual({"TBL-PHONE": {"read": [api], "write": []},
-                          "PDS-LEVEL": {"read": [], "write": [api]}}, projection["physical"])
-        self.assertFalse(result["entities"]["ENT-ORDER"]["physical"])
+        rows = result["entities"]
+        self.assertEqual("query", rows["ENT-CUSTOMER"]["projection"])
+        self.assertCountEqual(["TBL-WIDE", "PDS-SNAPSHOT", "TBL-PHONE"], rows["ENT-CUSTOMER"]["physical"])
+        self.assertCountEqual(["TBL-WIDE", "PDS-SNAPSHOT"], rows["ENT-ORDER"]["physical"])
+        self.assertEqual(fields, result["fields"]["TBL-WIDE"])
+        self.assertEqual([service], rows["ENT-CUSTOMER"]["physical"]["TBL-PHONE"]["read"])
+        self.assertEqual(["write:ENT-CUSTOMER"], result["access"][service]["AC-ETA"]["unexpected"])
+        self.assertEqual(["read:ENT-ORDER"], result["access"][service]["AC-ETA"]["missing"])
+        self.assertIn("TBL-TMP", result["exemptions"])
+        for cli, run in self.fx.three_paths("application").items():
+            self.assertIn(run.returncode, (0, 2), (cli, run.stdout[-1200:]))
 
     def split(self):
         other = self.fx.base / "delivery"
@@ -95,7 +129,7 @@ class DataOwnershipTests(unittest.TestCase):
             links + "  - type: dependency\n    name: customer\n"
             "    repository: https://github.com/test/system.git\n"
             "    path: ${WORK_SPACE}/system\n    dir: docs\n"
-            "    target_layer: system\n    entity_ids: [DD-CUSTOMER, DS-SHARED]\n")
+            "    target_layer: system\n    entity_ids: [DD-CUSTOMER, DS-SHARED, DS-REPLICA]\n")
         self.fx.place([("SYS", "SYS-DELIVERY", "application", "system", None)])
         self.entity("ENT-DELIVERY", "DD-CUSTOMER", self.groups)
         for eid in ("SYS-DELIVERY", "ENT-DELIVERY"):
@@ -168,3 +202,22 @@ class DataOwnershipTests(unittest.TestCase):
     def test_ambiguous_reference(self):
         self.entity("ENT-CUSTOMER", ["DD-ORDER", "DD-CUSTOMER"], self.groups)
         self.verify("system", "data_domain_ref 必须")
+
+    def test_primary_domains(self):
+        customer = ("DD", "DD-CUSTOMER", "data", "system", None)
+        self.fx.place([customer], rels={"DD-CUSTOMER": "- maps_to: BO-ORDER\n"})
+        result = self.query()
+        self.assertIsNone(result["primary_domain"])
+        self.assertEqual("UNVERIFIED", result["status"])
+        self.verify("system", "唯一主要 DD")
+        self.fx.place([customer, ("DD", "DD-ORDER", "data", "system", None)])
+        self.assertEqual("UNVERIFIED", self.query()["status"])
+        self.entity("ENT-ORDER", "", self.groups)
+        self.verify("system", "data_domain_ref")
+
+    def test_optional_store(self):
+        self.fx.place([("ENT", "ENT-VIEW", "data", "system", "DD-ORDER")],
+                      extras={"ENT-VIEW": dict(business_object_ref="BO-ORDER",
+                                               data_domain_ref="DD-ORDER", projection_kind="query")})
+        self.assertEqual([], self.query()["entities"]["ENT-VIEW"]["stores"])
+        self.verify("system")

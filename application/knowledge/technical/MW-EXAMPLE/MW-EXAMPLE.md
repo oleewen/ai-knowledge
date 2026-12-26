@@ -14,6 +14,7 @@ ontology:
 
 ## 关系
 
+- implements_to: APP-EXAMPLE
 - implements_to: TC-EXAMPLE
 - implemented_by: [CMP-EXAMPLE](CMP-EXAMPLE.md)
 

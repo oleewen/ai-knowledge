@@ -28,4 +28,15 @@ def review_periods(raw):
             raise ValueError("approved 必须为布尔值")
         if not isinstance(row.get("applicable_scope"), dict):
             raise ValueError("applicable_scope 必须为对象")
+        exceptions = row.get("exceptions", [])
+        if not isinstance(exceptions, list):
+            raise ValueError("exceptions 必须为数组")
+        for item in exceptions:
+            if (not isinstance(item, dict) or type(item.get("approved")) is not bool
+                    or not isinstance(item.get("applicable_scope"), dict)
+                    or not isinstance(item.get("basis"), str) or not item["basis"].strip()):
+                raise ValueError("例外需要批准状态、范围和依据")
+            if calendar_day(item.get("effective_to"), "effective_to") < calendar_day(
+                    item.get("effective_from"), "effective_from"):
+                raise ValueError("例外失效日早于生效日")
     return rows

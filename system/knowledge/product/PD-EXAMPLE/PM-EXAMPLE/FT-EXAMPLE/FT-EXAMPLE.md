@@ -14,8 +14,8 @@ ontology:
 
 ## 关系
 
-- implements_to: [PM-EXAMPLE](../PM-EXAMPLE.md)
-- implemented_by: [FR-EXAMPLE](FR-EXAMPLE/FR-EXAMPLE.md)
+- parent: [PM-EXAMPLE](../PM-EXAMPLE.md)
+- children: [UC-EXAMPLE](UC-EXAMPLE.md)
 
 ## 跨视角
 
@@ -23,4 +23,4 @@ ontology:
 
 ## 详细说明
 
-- 功能点。
+- R1 · 创建请求须提供业务标识。

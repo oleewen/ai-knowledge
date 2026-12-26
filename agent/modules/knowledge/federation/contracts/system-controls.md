@@ -4,13 +4,15 @@
 
 ## 退款复核
 
-SR-CHECK 在关系区写 `- implements_to: BR-REFUND`。每条 BR 边在 clauses 中对应承担条款。其他 SR 可承担同一 BR 的不同条款。纯系统判断用空 clauses 和非空 basis 说明依据。
+SR-CHECK 用 parent 归属 PD-FF，在关系区写 `- implements_to: BR-REFUND`。每条 BR 边在 clauses 中对应承担条款。其他 SR 可承担同一 BR 的不同条款。纯系统判断用空 clauses 和非空 basis 说明依据。
 
 ```yaml
-rule_statements: '{"fr":"FR-ETA","uc":"UC-FF","entry":"APP-FF/MS-PARCEL/API-ETA","clauses":{"BR-REFUND":"第1条"},"condition":"amount >= threshold","threshold":5000,"result":"复核","exception":"转人工"}'
+rule_statements: '{"uc":"UC-FF","entry":"APP-FF/MS-PARCEL/API-ETA","clauses":{"BR-REFUND":"第1条"},"condition":"amount >= threshold","threshold":5000,"result":"复核","exception":"转人工"}'
 ```
 
-用 `system_controls.trace_rules(business, roots, "BR-REFUND", day="2026-07-01", amount=4000, scope={"region":"CN"})` 查询人工活动、职责和系统判断。政策门槛降到 3000 元时，仍按 5000 元判断会返回 deviation 为真。仅对示例的金额条件计算偏差。传 SR 标识可正查条款。执行位置须沿[用例和服务](system-delivery.md)核对同一 FR、SC 和应用入口。只有人工活动时保留规程，未发现系统承接不能证明其他库也没有承接。
+用 `system_controls.trace_rules(business, roots, "BR-REFUND", day="2026-07-01", amount=4000, scope={"region":"CN"})` 查询人工活动、职责和系统判断。政策门槛降到 3000 元时，仍按 5000 元判断会返回 deviation 为真。仅对示例的金额条件计算偏差。传 SR 标识可正查条款。执行位置须沿[用例和服务](system-delivery.md)核对同一 PD、SC 和应用入口。只有人工活动时保留规程，未发现系统承接不能证明其他库也没有承接。
+
+BR 的复核条款可用 exceptions 列出豁免。每项须有 approved、basis、applicable_scope、effective_from 和 effective_to。仅在已批准、范围匹配且日期在闭区间内时免复核。缺少判断范围所需的字段时返回 UNVERIFIED。
 
 ## 操作授权
 

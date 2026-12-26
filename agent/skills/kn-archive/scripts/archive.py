@@ -15,6 +15,7 @@ if str(AGENT_ROOT) not in sys.path:
 from modules.knowledge.authoring.authoring import handoff  # noqa: E402
 from modules.knowledge.authoring.authoring import overview  # noqa: E402
 from modules.knowledge.authoring.production import archive  # noqa: E402
+from modules.knowledge.authoring.production.archive import stage  # noqa: E402
 from modules.knowledge.instance import document  # noqa: E402
 
 
@@ -45,7 +46,7 @@ def _change_plan(root: Path, chapter: str, content: str, baseline: str) -> hando
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="kn-archive")
-    parser.add_argument("action", choices=("preview", "apply", "retry-settle"))
+    parser.add_argument("action", choices=("stage-preview", "preview", "apply", "retry-settle"))
     parser.add_argument("--root")
     parser.add_argument("--chapter")
     parser.add_argument("--anchor")
@@ -62,6 +63,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--approve")
     args = parser.parse_args(argv)
     try:
+        if args.action == "stage-preview":
+            data = json.load(sys.stdin)
+            plan = stage.preview(data.get("links", {}), data.get("references", []),
+                                 verified=data.get("verified", []))
+            facts = stage.reconcile(data.get("existing", []), data.get("incoming", []))
+            plan["candidates"].extend(facts.pop("candidates"))
+            plan.update(facts, writes=False)
+            print(json.dumps(plan, ensure_ascii=False))
+            return int(bool(plan["conflicts"]))
         if args.action == "retry-settle":
             path = Path(args.overview)
             table = overview.parse_table(path.read_text(encoding="utf-8"))

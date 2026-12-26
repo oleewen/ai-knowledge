@@ -38,7 +38,7 @@ def validate_control(kind, metadata):
     if not isinstance(data, dict) or not data:
         raise ValueError(f"{field} 需要非空对象")
     if kind == "SR":
-        _strings(data, "fr", "uc", "entry", "condition", "result", "exception")
+        _strings(data, "uc", "entry", "condition", "result", "exception")
         clauses = data.get("clauses")
         if not isinstance(clauses, dict) or any(not k.startswith("BR-") for k in clauses):
             raise ValueError("clauses 需要按 BR 列明条款")

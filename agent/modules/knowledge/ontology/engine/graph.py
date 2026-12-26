@@ -1017,11 +1017,39 @@ def _build_asserted(bundle: GraphBundle, schema: Any, sections: Sequence[Section
             return None, f"目标不唯一: {target} ({', '.join(sorted(candidates))})"
         return None, f"目标不存在: {target}"
 
+    def outside_parent_scope(source_id, verb, target):
+        # Standalone validation cannot prove an upstream owner is absent.
+        kind = entities[source_id]["hierarchy"]
+        upstream = {("PL", "parent"): "BS", ("PD", "parent"): "PL",
+                    ("DD", "maps_to"): "BO"}.get((kind, verb))
+        if not upstream or not target.startswith(upstream + "-"):
+            return False
+        if any(row["hierarchy"] == upstream for row in entities.values()):
+            return False
+        for parent in entity_paths[source_id].parents:
+            if parent.name != "knowledge":
+                continue
+            links = parent.parent / "knowledge-links.yaml"
+            if not links.is_file():
+                return False
+            try:
+                data = yaml.safe_load(links.read_text(encoding="utf-8"))
+            except (OSError, yaml.YAMLError):
+                return False
+            entries = data.get("links") if isinstance(data, Mapping) else None
+            return isinstance(entries, list) and any(
+                isinstance(entry, Mapping) and entry.get("type") == "parent" for entry in entries)
+        return False
+
     reverse_pairs: set[tuple[str, str, str]] = set()
     for source_id, verb, target, _source in relation_edges:
         resolved, error = resolve(target)
         if resolved is None:
-            messages.append((ValidationStatus.FAIL, f"relations.target: {source_id}.{verb} -> {target}: {error}"))
+            if outside_parent_scope(source_id, verb, target):
+                messages.append((ValidationStatus.UNVERIFIED,
+                                 f"relations.target: {source_id}.{verb} -> {target}: 上游主定义未纳入校验范围"))
+            else:
+                messages.append((ValidationStatus.FAIL, f"relations.target: {source_id}.{verb} -> {target}: {error}"))
             continue
         source_kind = _normalize_kind(entities[source_id]["hierarchy"])
         target_kind = _normalize_kind(entities[resolved]["hierarchy"])
@@ -1049,8 +1077,7 @@ def _build_asserted(bundle: GraphBundle, schema: Any, sections: Sequence[Section
             source_rank = ranks.get(source_layer)
             target_rank = ranks.get(target_layer)
             # Cross-layer facts are authored at the lower endpoint.  PD.uses_to
-            # SYS is the consumption exception; APP.uses_to MW is the explicit
-            # lower-end target exception in the machine schema.
+            # SYS is a consumption exception in the machine schema.
             upper_exception = (source_kind, verb, target_kind) in cross_one
             if source_rank is not None and target_rank is not None and source_rank <= target_rank and not upper_exception:
                 messages.append((ValidationStatus.FAIL, f"relations.cross_layer_direction: 上层不得声明 {source_kind}.{verb} -> {target_kind}"))
@@ -1078,15 +1105,15 @@ def _build_asserted(bundle: GraphBundle, schema: Any, sections: Sequence[Section
             messages.append((getattr(ValidationStatus, status_name), f"{rule}: {entity_id}: {evidence}"))
         for status_name, rule, evidence in shared_edge_rules.process_model_findings({**values, "edges": entity_edges}, schema_data, related):
             messages.append((getattr(ValidationStatus, status_name), f"{rule}: {entity_id}: {evidence}"))
-        for status_name, rule, evidence in shared_edge_rules.product_coverage_findings({**values, "edges": entity_edges}, schema_data, related):
+        for status_name, rule, evidence in shared_edge_rules.product_coverage_findings(capability_context[entity_id], schema_data, capability_context):
             messages.append((getattr(ValidationStatus, status_name), f"{rule}: {entity_id}: {evidence}"))
-        for status_name, rule, evidence in shared_edge_rules.data_lineage_findings({**values, "edges": entity_edges}, schema_data, related):
+        for status_name, rule, evidence in shared_edge_rules.data_lineage_findings(capability_context[entity_id], schema_data, capability_context):
             messages.append((getattr(ValidationStatus, status_name), f"{rule}: {entity_id}: {evidence}"))
         for status_name, rule, evidence in shared_edge_rules.product_behavior_findings({**values, "edges": entity_edges}, schema_data, related):
             messages.append((getattr(ValidationStatus, status_name), f"{rule}: {entity_id}: {evidence}"))
-        for status_name, rule, evidence in shared_edge_rules.entrypoint_findings({**values, "edges": entity_edges}, schema_data, related):
+        for status_name, rule, evidence in shared_edge_rules.entrypoint_findings(capability_context[entity_id], schema_data, capability_context):
             messages.append((getattr(ValidationStatus, status_name), f"{rule}: {entity_id}: {evidence}"))
-        for status_name, rule, evidence in shared_edge_rules.service_capability_findings({**values, "edges": entity_edges}, schema_data, related):
+        for status_name, rule, evidence in shared_edge_rules.service_capability_findings(capability_context[entity_id], schema_data, capability_context):
             messages.append((getattr(ValidationStatus, status_name), f"{rule}: {entity_id}: {evidence}"))
 
     # Same-layer bilateral contract, except the explicit cross-layer single-side set.

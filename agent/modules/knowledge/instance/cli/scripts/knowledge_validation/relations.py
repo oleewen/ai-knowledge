@@ -208,7 +208,7 @@ def check(report, entities, resolve_target, perspective, *, domain_classes=None,
         for verb in e['declarations']:
             if verb not in allowed:
                 add('FAIL','relations.verb',f'未知或退役关系字段 {verb}')
-        if src in ('MS','API') and e.get('identity_status')!='PASS':
+        if src in ('MS','AS','API') and e.get('identity_status')!='PASS':
             add('UNVERIFIED','relations.scoped_identity','完整宿主身份未核实')
             continue
         for verb,target,section in edges:
@@ -242,7 +242,10 @@ def check(report, entities, resolve_target, perspective, *, domain_classes=None,
             if status != 'PASS':
                 add('NOT_RUN' if status=='FAIL' else 'UNVERIFIED','relations.reverse',f'{target}: 依赖目标核验')
                 continue
-            if (src, verb, dst) == ('BO', 'maps_to', 'BO'):
+            if ((src, verb, dst) == ('SC', 'uses_to', 'SC')
+                    and e.get('root') != target_entity.get('root')):
+                add('PASS','relations.reverse','跨库 SC 由消费方声明，反向派生')
+            elif (src, verb, dst) == ('BO', 'maps_to', 'BO'):
                 add('PASS', 'relations.reverse', '关联对象由消费方声明')
             elif (src,verb,dst) in CROSS_LAYER_ONESIDE or (
                     getattr(e.get('profile'), 'model_version', None) == 'v2'
@@ -251,8 +254,13 @@ def check(report, entities, resolve_target, perspective, *, domain_classes=None,
             else:
                 reverse = any(v==inverse.get(verb) and t==e.get('id',e['id']) for v,t,s in target_entity['edges'])
                 add('PASS' if reverse else 'FAIL','relations.reverse',f'{target}.{inverse.get(verb)} → {e["id"]}')
-        # A scalar parent and composition target have at most one host.
-        for verb in ('parent','implements_to'):
+        # Execution and storage mappings can have multiple targets.
+        scalar = ("parent",) if src in {"AC", "AS", "API", "SC", "ENT", "TBL", "PDS", "MW", "CMP"} else ("parent", "implements_to")
+        if src in {"MW", "CMP"}:
+            apps = {t for v, t, _ in edges if v == "implements_to" and t.startswith("APP-")}
+            if len(apps) > 1:
+                add("FAIL", "relations.cardinality", "运行绑定只能归属一个 APP")
+        for verb in scalar:
             targets = set(t for v,t,s in edges if v==verb)
             add('FAIL' if len(targets)>1 else 'PASS','relations.cardinality',f'{verb} 宿主数量 {len(targets)}，上限 1')
         for sk,verb,tk in ONE_TO_ONE:

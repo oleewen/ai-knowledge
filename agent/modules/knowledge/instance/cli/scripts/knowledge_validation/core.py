@@ -148,7 +148,7 @@ def path_check(report,e,catalog=None):
         else:
             report.add('structure','PASS',e['path'],'structure.layout',identity.evidence)
         return
-    if hierarchy in ('MS','API') and e.get('identity_status')!='PASS':
+    if hierarchy in ('MS','AS','API') and e.get('identity_status')!='PASS':
         return
     if hierarchy=='MS':
         relative=e['path'].relative_to(e['root']).as_posix()
@@ -367,7 +367,7 @@ def validate(start, bundle=None, layer=None, files=(), scopes=(), consumers=(), 
         canonical=[]
         for verb,target,section in row['edges']:
             resolved,status,_=world.target(row,target)
-            canonical.append((verb,resolved.get('local_id') or resolved['id'] if status=='PASS' else target,section))
+            canonical.append((verb,resolved['id'] if status=='PASS' else target,section))
         row['edges']=canonical
     def resolve_target(eid,index,source):
         return world.target(source,eid)

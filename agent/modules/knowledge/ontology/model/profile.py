@@ -69,8 +69,8 @@ class OntologyProfile:
     triggers: list[Any] = field(default_factory=list)
     behaviors: list[Any] = field(default_factory=list)
     conditions: list[Any] = field(default_factory=list)
-    candidate_pd: list[Any] = field(default_factory=list)
-    selected_pd: list[Any] = field(default_factory=list)
+    candidate_pl: list[Any] = field(default_factory=list)
+    selected_pl: list[Any] = field(default_factory=list)
     actual_products: list[Any] = field(default_factory=list)
     data_owner: Optional[str] = None
     physical_tables: list[Any] = field(default_factory=list)
@@ -80,6 +80,7 @@ class OntologyProfile:
     business_object_ref: Optional[str] = None
     data_domain_ref: Optional[str] = None
     projection_target: Optional[str] = None
+    field_evidence: Optional[str] = None
     store_ref: Optional[str] = None
     attribute_group: Optional[str] = None
     projection_kind: Optional[str] = None
@@ -141,6 +142,7 @@ class OntologyProfile:
     platform_exceptions: list[Any] = field(default_factory=list)
     platform_lifecycle: Optional[str] = None
     capability_refs: list[str] = field(default_factory=list)
+    platform_service_refs: list[str] = field(default_factory=list)
     product_refs: list[str] = field(default_factory=list)
     supply_mode: Optional[str] = None
     provider: Optional[str] = None
@@ -225,7 +227,7 @@ class OntologyProfile:
 
     @property
     def scoped(self) -> bool:
-        return self.hierarchy in ('MS', 'API')
+        return self.hierarchy in _schema()['identity']['scoped_hosts']
 
 
 @lru_cache(maxsize=1)
@@ -337,10 +339,12 @@ def _validate_tags(value: Any) -> list[str]:
     return list(value)
 
 
-def _validate_full_id(id: str, hierarchy: str) -> None:
+def validate_entity_id(id: str, hierarchy: str, *, legacy: bool = False) -> None:
     parts = id.split('/')
     if not parts or any(not _SEGMENT_RE.fullmatch(part) for part in parts):
         raise ValueError('id 必须为以 / 分隔的合法实体身份')
+    if parts[-1].startswith('FR-') and not (legacy and hierarchy == 'FR'):
+        raise ValueError('FR 仅用于阶段材料，禁止作为长期实体身份')
     expected = _scoped_prefixes().get(hierarchy)
 
     if expected is None:
@@ -450,7 +454,7 @@ def _validate_v2(
     else:
         perspective, hierarchy_layer = _validate_profile_type(metadata, domain_classes)
     id = _require_string(metadata, 'id')
-    _validate_full_id(id, metadata['hierarchy'])
+    validate_entity_id(id, metadata['hierarchy'], legacy=model == 'v1')
     title = _require_string(metadata, 'title')
     description = _require_string(metadata, 'description')
     timestamp = _require_string(metadata, 'timestamp')
@@ -461,7 +465,7 @@ def _validate_v2(
     if hierarchy == 'BS' and model != 'v1' and 'responsibility_org' in metadata:
         if not isinstance(metadata['responsibility_org'], str):
             raise ValueError(f'{id} BS 主责组织必须唯一')
-    if model == 'v2' and hierarchy in ('PD', 'MW', 'CMP'):
+    if model == 'v2' and hierarchy in ('TC', 'PD', 'PL', 'MW', 'CMP'):
         from modules.knowledge.ontology.model import platform_supply
         platform_supply.validate(metadata, _schema()['constraints']['platform_supply'])
     if hierarchy == 'VS' and model != 'v1':
@@ -518,6 +522,15 @@ def _validate_v2(
             _require_string(receipt, 'confirmation')
         for key in ('event', 'receiver'):
             _require_string(receipt, key)
+    if hierarchy in ('TBL', 'PDS') and 'field_evidence' in metadata:
+        fields = json.loads(_require_string(metadata, 'field_evidence'))
+        if not isinstance(fields, dict) or not fields or not all(
+                name.strip() and isinstance(ref, str) and re.fullmatch(r'ENT-[\w-]+\.[^.]+', ref)
+                for name, ref in fields.items()):
+            raise ValueError('field_evidence 需要物理字段到 ENT-标识.属性组 的映射')
+    if hierarchy == 'ENT' and model == 'v2' and metadata.get('business_object_ref'):
+        if not _require_string(metadata, 'data_domain_ref').startswith('DD-'):
+            raise ValueError('业务 ENT 的 data_domain_ref 需要唯一主要 DD')
     if hierarchy == 'ENT' and model == 'v2' and 'attribute_group' in metadata:
         _validate_attribute_groups(metadata)
     if hierarchy == 'BO' and model == 'v2':
@@ -610,8 +623,8 @@ def _validate_v2(
         triggers=list(metadata.get('triggers') or []),
         behaviors=list(metadata.get('behaviors') or []),
         conditions=list(metadata.get('conditions') or []),
-        candidate_pd=list(metadata.get('candidate_pd') or []),
-        selected_pd=list(metadata.get('selected_pd') or []),
+        candidate_pl=list(metadata.get('candidate_pl') or []),
+        selected_pl=list(metadata.get('selected_pl') or []),
         actual_products=list(metadata.get('actual_products') or []),
         data_owner=metadata.get('data_owner'),
         physical_tables=list(metadata.get('physical_tables') or []),
@@ -621,6 +634,7 @@ def _validate_v2(
         business_object_ref=metadata.get('business_object_ref'),
         data_domain_ref=metadata.get('data_domain_ref'),
         projection_target=metadata.get("projection_target"),
+        field_evidence=metadata.get('field_evidence'),
         store_ref=metadata.get('store_ref'),
         attribute_group=metadata.get('attribute_group'),
         projection_kind=metadata.get('projection_kind'),
@@ -682,6 +696,7 @@ def _validate_v2(
         platform_exceptions=list(metadata.get('platform_exceptions') or []),
         platform_lifecycle=metadata.get('platform_lifecycle'),
         capability_refs=metadata.get('capability_refs', []),
+        platform_service_refs=metadata.get('platform_service_refs', []),
         product_refs=metadata.get('product_refs', []),
         supply_mode=metadata.get('supply_mode'),
         provider=metadata.get('provider'),
@@ -771,7 +786,7 @@ def _validate_legacy(metadata: Mapping[str, Any]) -> OntologyProfile:
         # v2 identity (v2 rejects these names through expected_type).
         pass
     elif type_name == 'Tech Stack' or hierarchy == 'TS':
-        raise ValueError('独立 TS 已取消；请迁入技术服务型 PD 的内嵌服务目录')
+        raise ValueError('独立 TS 已取消；请迁入技术服务型 PL 的内嵌服务目录')
     elif type_name != expected_type:
         raise ValueError('type 与 hierarchy 不一致')
     legacy_id = _require_string(metadata, 'id')
@@ -906,14 +921,18 @@ def render_ontology_profile(profile: OntologyProfile) -> str:
     if profile.hierarchy == 'UC':
         values += tuple((key, getattr(profile, key)) for key in (
             'trigger', 'role', 'usage_scope', 'condition', 'sc_ref', 'client_only'))
-    if profile.hierarchy == 'PD':
+    if profile.hierarchy == 'TC':
+        from modules.knowledge.ontology.model.platform_supply import POLICY_FIELDS
+        values += tuple((key, getattr(profile, key)) for key in POLICY_FIELDS if getattr(profile, key))
+    if profile.hierarchy == 'PL':
         from modules.knowledge.ontology.model.platform_supply import SERVICE_FIELDS
         values += tuple((key, getattr(profile, key)) for key in (
-            'main_definition_bs', 'supply_mode', 'provider', 'evidence_refs', 'capability_refs',
+            'supply_mode', 'provider', 'evidence_refs', 'capability_refs',
             'consumer_refs', *SERVICE_FIELDS)
             if getattr(profile, key) != [])
     if profile.hierarchy in ('MW', 'CMP'):
-        values += tuple((key, getattr(profile, key)) for key in ('product_refs', 'capability_refs')
+        values += tuple((key, getattr(profile, key)) for key in (
+            'platform_service_refs', 'product_refs', 'capability_refs')
                         if getattr(profile, key))
     if profile.hierarchy in ('AGG', 'DE', 'VO', 'ENT'):
         values += (('business_object_ref', profile.business_object_ref),)
@@ -921,8 +940,9 @@ def render_ontology_profile(profile: OntologyProfile) -> str:
         values += tuple((key, getattr(profile, key)) for key in (
             'data_domain_ref', 'store_ref', 'attribute_group', 'projection_kind'))
     if profile.hierarchy in ('TBL', 'PDS'):
-        values += (('projection_target', profile.projection_target),)
-    if profile.hierarchy in ('API', 'AC', 'MS') and profile.data_evidence:
+        values += tuple((key, getattr(profile, key)) for key in (
+            'projection_target', 'projection_kind', 'field_evidence', 'exemption_reason'))
+    if profile.hierarchy in ('API', 'AC', 'MS', 'AS') and profile.data_evidence:
         values += (('data_evidence', profile.data_evidence),)
     if profile.hierarchy == 'BO':
         values += tuple((key, getattr(profile, key)) for key in (

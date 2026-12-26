@@ -31,3 +31,7 @@ description: >
 ## 评测 / 脚本
 
 包内测试 `tests/test_skill_package.py`。路由样本 [routing.json](evals/routing.json)。
+
+## 阶段知识交接
+
+把运行现状、现行要求与获批目标分开蒸馏。逐条保留版本、范围、生效时间、核实时间、记录时间与证据。目标获批不能证明已上线。违规现状引用有效要求，同一事实冲突留待核实。

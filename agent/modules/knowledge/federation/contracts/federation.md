@@ -12,8 +12,8 @@
 | 五视角 meta（合一） | Markdown 链解析到 `agent/modules/knowledge/instance/contracts/perspective-meta.md`，节锚点 `#业务视角` 等；元库从当前文件深度相对到根，安装后重写到 DOC_DIR 下 `.agents/modules/` | 其他 `agent/**`；非白名单目标手写爬层路径 |
 | 上层首次定义实体，已登记 `type: parent` | 按 [联邦配置契约](federation.md)生成首次定义层 SSOT 的 HTTP | 手写跨 DOC_DIR 相对路径、逻辑 `/enterprise/knowledge/...` 前缀、与生成结果不同的 URL；不链中间层 |
 | 无 `type: parent` 的上层实体 | 纯 ID | 跨层 HTTP 或文件路径 |
-| 更低层实体 | **不**在上层关系段/正文登记（回写类边禁止）；例外仅 `PD.uses_to`→SYS 纯 ID | Markdown 链、HTTP、联邦槽位路径、正文点名下层实体 ID；`children`/`implemented_by`/`mapped_by` 等回写 |
-| PD 消费跨方案 SYS | `uses_to` 写纯 SYS ID；目标 SSOT 由 [消费定位登记](federation.md) 解析 | 用 child 改变 SYS 归属；正文手写下层 HTTP；以消费登记代替业务关系；把 SYS 写入 `implemented_by`/`mapped_by` |
+| 更低层实体 | **不**在上层关系段/正文登记（回写类边禁止） | Markdown 链、HTTP、联邦槽位路径、正文点名下层实体 ID；`children`/`implemented_by`/`mapped_by` 等回写 |
+| SC 使用其他系统的 SC | `uses_to` 写纯 SC ID；目标 SSOT 由 [消费定位登记](federation.md) 解析 | 用 child 改变 SC 归属；正文手写下层 HTTP；以消费登记代替业务关系；把消费方写入 `implemented_by`/`mapped_by` |
 | `resource` 等字段的库外资产名 | 外部 URI、表名、API 名、仓名（纯文本） | Markdown 链或路径字面量指向 `{DOC_DIR}/knowledge/` 外的文档文件；ADR 只摘录要点，无要点写尚无 |
 
 `SYS` 的上游边、`PM→PD`、`DS→DD`、`MW→TC` 等跨层实现/对标边固定由下层纯 ID 指向上层，上层不回写，按 [关系例外](../../ontology/model/contracts/relations.md#例外与禁止)处理。
@@ -73,7 +73,7 @@
 
 ### 消费定位
 
-`dependency` 只解决纯 ID 定位，不重复业务关系。PD 维护共享 SYS 的消费关系；SYS 的消费方汇总由 PD 派生，规则见[治理](../../ontology/model/contracts/governance.md)及[关系模型](../../ontology/model/contracts/relations.md)。不得用 child 登记消费方，或为了消费 SYS 而换其 parent。
+`dependency` 只解决纯 ID 定位，不重复业务关系。消费方 SC 单侧声明 uses_to，提供方 SC 的消费清单从可见声明派生，规则见[治理](../../ontology/model/contracts/governance.md)及[关系模型](../../ontology/model/contracts/relations.md)。不得用 child 登记消费方，或为了消费 SC 而换其 parent。
 
 - `target_layer` 必须是四层之一，并与目标库配置、目标实体首次定义层相符；`dir` 是目标库实际 DOC_DIR。
 - `entity_ids` 是非空、无重复的 YAML 单行字符串列表，保存目标的规范身份；APP/MS/API 使用[命名规范](../../instance/contracts/identity.md)的限定身份。其余字段仍为单行字符串。

@@ -35,7 +35,9 @@ def notify_once(events):
     """
     by_parcel = {}
     for parcel, version, value in events:
-        by_parcel.setdefault(str(parcel), []).append((int(version), parse(value)))
+        versions = by_parcel.setdefault(str(parcel), [])
+        if value:
+            versions.append((int(version), parse(value)))
     result = {}
     for parcel, versions in by_parcel.items():
         versions.sort(key=lambda item: item[0])
@@ -53,6 +55,34 @@ def notify_once(events):
 
 
 class LogisticsEtaTests(unittest.TestCase):
+    def test_notification_observations_do_not_extend_beyond_rollout(self):
+        from modules.knowledge.ontology.query.business_solution import conformity_assess
+
+        observed = {("东", "v2", "灰度"): 1, ("西", "v1", "旧配置"): 2}
+        for region, version, cohort, expected in [
+            ("东", "v2", "灰度", "符合"), ("西", "v1", "旧配置", "不符合"),
+            ("东", "v2", "非灰度", "待核实"),
+        ]:
+            count = observed.get((region, version, cohort))
+            result = conformity_assess(
+                {"id": "BR-NOTIFY"}, {"known": count is not None, "satisfied": count == 1}, at="2026-12-11",
+                scope=dict(region=region, version=version, cohort=cohort))
+            self.assertEqual(expected, result["status"], cohort)
+
+    def test_two_parcels_reordered_and_redelivered(self):
+        start = "2026-12-10T08:00:00+08:00"
+        due = "2026-12-11T08:00:00+08:00"
+        first = [dict(id="A", eta=start), dict(id="B", eta=None)]
+        second = [dict(id="B", eta=start), dict(id="A", eta=due)]
+        self.assertEqual({"A": start}, eta_display(first))
+        self.assertEqual({"A": due, "B": start}, eta_display(second))
+        events = [(p["id"], version, p["eta"])
+                  for version, batch in [(1, first), (2, second), (2, second)]
+                  for p in batch]
+        counts = notify_once(events)
+        self.assertEqual({"A": 1, "B": 0}, {k: v["notifications"] for k, v in counts.items()})
+
+
     def test_eta_is_hidden_when_missing_and_matched_by_parcel_id(self):
         parcels = [
             {"id": "PKG-1", "eta": "2026-12-24T10:00:00+08:00"},
@@ -92,7 +122,8 @@ class LogisticsImpactTests(unittest.TestCase):
 
     CONSUMERS = {
         "AC-ORDER-QUERY": ["SC-ETA"],
-        "API-ORDER-ETA": ["AC-ETA"],
+        "API-ORDER-ETA": ["AS-ETA"],
+        "AS-ETA": ["AC-ETA"],
         "PAGE-BUYER": ["AC-ETA"],
         "AC-INBOX": ["SC-NOTIFY"],
         "AC-SUPPORT": ["SC-ETA"],
@@ -118,8 +149,10 @@ class LogisticsImpactTests(unittest.TestCase):
     def test_response_unchanged_behavior_change_and_reuse_are_separate(self):
         schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
         allowed = schema["relations"]["allowed_edges"]
-        # 响应不变的行为变化落在 AC/API 契约内，旧写入逻辑复用由 AB→AC 支撑表达。
-        self.assertIn("API→AC", set(allowed["implements_to"]))
+        # 响应不变的行为变化落在 AC/AS/API 契约内，旧写入逻辑复用由 AB→AC 支撑表达。
+        self.assertNotIn("API→AC", allowed["implements_to"])
+        self.assertIn("API→AS", allowed["implements_to"])
+        self.assertIn("AS→AC", allowed["implements_to"])
         self.assertIn("AB→AC", set(allowed["supports_to"]))
         self.assertIn("AC→SC", set(allowed["implements_to"]))
         # API→ENT 供入口追到数据实体；ENT 与 TBL 用 implements_to 反查物理表。

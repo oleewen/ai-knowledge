@@ -79,6 +79,38 @@ class NavigationApiTests(unittest.TestCase):
         (doc / "knowledge" / "application" / "README.md").write_text("# nav\n", encoding="utf-8")
         return doc
 
+    def test_formal_navigation_rejects_hidden_draft_links(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            doc = self._doc(Path(tmp))
+            page = doc / "knowledge" / "application" / "API-DEMO.md"
+            page.write_text(ENTITY + "[草稿](../../.drafts/feature-x/spec.md)")
+            with self.assertRaisesRegex(ValueError, "隐藏目录"):
+                navigation.load_entity_navigation_rows(doc)
+
+    def test_public_links_in_hidden_worktree_are_valid(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            doc = self._doc(Path(tmp) / ".worktrees")
+            page = doc / "knowledge" / "application" / "API-DEMO.md"
+            page.write_text(ENTITY + "[说明](../README.md) [外链](https://example.org/.docs/x)")
+            self.assertEqual(1, len(navigation.load_entity_navigation_rows(doc)))
+
+    def test_fenced_draft_example_is_not_a_reference(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            doc = self._doc(Path(tmp))
+            page = doc / "knowledge" / "application" / "API-DEMO.md"
+            page.write_text(ENTITY + "\n~~~md\n[草稿](../../.drafts/example.md)\n~~~\n")
+            self.assertEqual(1, len(navigation.load_entity_navigation_rows(doc)))
+
+    def test_stage_symlink_is_not_formal_knowledge(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            doc = self._doc(Path(tmp))
+            stage = doc / ".drafts" / "draft.md"
+            stage.parent.mkdir()
+            stage.write_text(ENTITY.replace("API-DEMO", "API-DRAFT"))
+            (doc / "knowledge" / "application" / "draft.md").symlink_to(stage)
+            rows = navigation.load_entity_navigation_rows(doc)
+            self.assertEqual(["API-DEMO"], [r["id"] for r in rows])
+
     def test_render_reads_archived_entities_sorted(self):
         with tempfile.TemporaryDirectory() as tmp:
             doc = self._doc(Path(tmp))

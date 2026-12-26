@@ -5,7 +5,7 @@ import json
 import re
 from pathlib import Path
 
-from ._context import resolve
+from ._context import LAYERS, digest, resolve
 from ._markdown import prose_only
 from .relations import parse
 from modules.knowledge.instance.document import markdown
@@ -13,17 +13,19 @@ from modules.knowledge.ontology.model.profile import SCHEMA_PATH, parse_ontology
 from modules.knowledge.ontology.query.business_solution import migration_preview
 
 
-def records(roots, errors):
+def records(roots, errors, covered):
     for root in sorted({path.resolve() for path in roots}):
         config = resolve(root)
         bundle = Path(config["bundle"]) / "knowledge"
         if not bundle.is_dir() or not bundle.resolve().is_relative_to(root.resolve()):
             raise ValueError(f"知识库不可读或越界 {bundle}")
+        covered.add(config["layer"])
         for path in markdown.iter_bundle_markdown_files(bundle):
-            if path.is_symlink():
+            if path.is_symlink() or not path.resolve().is_relative_to(bundle.resolve()):
                 continue
             try:
-                meta, body = markdown.parse_frontmatter(path.read_text())
+                raw = path.read_bytes()
+                meta, body = markdown.parse_frontmatter(raw.decode())
                 profile = meta.get("ontology", meta)
                 if "ontology" not in meta and "id" not in meta:
                     continue
@@ -34,7 +36,7 @@ def records(roots, errors):
             except (OSError, ValueError) as exc:
                 errors.append(dict(id=path.stem, path=str(path), reason=str(exc)))
                 continue
-            yield dict(id=profile["id"], meaning=profile.get("type", ""),
+            yield dict(sha256=digest(raw), id=profile["id"], meaning=profile.get("type", ""),
                        source_version=profile.get("model_version"), metadata=meta,
                        layer=config["layer"], path=str(path), body=body)
 
@@ -174,9 +176,112 @@ def _metadata_edges(metadata, fields, origins):
             yield field, target, "frontmatter"
 
 
-def preview(roots):
+# 43 类来源层和语义都必须匹配。阶段编号不参与切换。
+LEGACY_43 = {
+    "PD": ("business", {"Product", "产品", "Technical Service", "技术服务型产品"}),
+    "FR": ("system", {"Functional Requirement", "功能需求", "功能要求"}),
+    "AC": ("application", {"Application Capability", "应用能力"}),
+    "API": ("application", {"API", "API Endpoint", "Application Programming Interface", "应用接口"}),
+    "SYS": ("application", {"Application Service", "应用服务"}),
+    "DE": ("system", {"Domain Entity", "领域实体"}),
+    "VO": ("system", {"Value Object", "值对象"}),
+    "DMS": ("system", {"Domain Service", "领域服务"}),
+}
+
+
+def checked(value, pattern):
+    if not isinstance(value, str) or not re.fullmatch(pattern, value):
+        raise ValueError(f"缺失或非法的核实项 {pattern}")
+    return value
+
+
+def reviewed_targets(item, kind, review):
+    """One digest-bound decision per old definition, never an alias table."""
+    key = item["id"]
+    version = item["source_version"]
+    if version is None and isinstance(review, dict):
+        version = checked(review.get("source_version"), r"[0-9a-f]{8,40}")
+    elif version != "v1":
+        raise ValueError("来源模型版本待核实")
+    if item["meaning"] not in LEGACY_43[kind][1] | {kind}:
+        raise ValueError("来源版本或实体语义待核实")
+    if not isinstance(review, dict) or review.get("sha256") != item["sha256"]:
+        raise ValueError("缺少本版本逐项核实依据或摘要不符")
+    evidence = checked(review.get("evidence"), r".*\S.*")
+    token = r"[A-Za-z0-9_-]+"
+
+    def target(identity, layer, view, reason, **context):
+        host, _, local = identity.partition("#")[0].rpartition("/")
+        path = markdown.entity_relpath(view, local, path_parent=host or context.get("host"), bundle=layer)
+        return dict(source=key, layer=item["layer"], path=item["path"], meaning=item["meaning"],
+                    source_version=version, sha256=item["sha256"],
+                    relations=item["edges"], target=identity, target_layer=layer,
+                    target_path=path, reason=reason, evidence=evidence, **context)
+
+    if kind == "PD":
+        line = checked(review.get("line"), "PL-"+token)
+        rows = [target(line, "business", "product", "产品线职责")]
+        profile = item["metadata"].get("ontology", item["metadata"])
+        if "service_catalog" in profile or "supply_mode" in profile:
+            from .platform_supply import migrate_platform
+            platform = migrate_platform(profile, line)
+            rows[0]["parent"] = platform["parent"]
+            return rows + [target(service, "business", "product", "服务条目")
+                           for service in platform["services"]]
+        if item["meaning"] in {"Technical Service", "技术服务型产品"}:
+            services = review.get("services")
+            if not isinstance(services, list) or not services or review.get("products"):
+                raise ValueError("技术供给目录待核实")
+            return rows + [target(line+"#"+checked(s, token), "business", "product", "服务条目")
+                           for s in services]
+        products = review.get("products")
+        if not isinstance(products, dict) or not products:
+            raise ValueError("需逐项核实 SYS 与产品")
+        systems = {ref for _, ref, _ in item["edges"] if ref.startswith("SYS-")}
+        if systems and systems != set(products):
+            raise ValueError("核实清单与原 SYS 关系不一致")
+        for system, product in sorted(products.items()):
+            rows.append(target(checked(product, "PD-"+token), "system", "product", "按系统拆分产品",
+                               system=checked(system, "SYS-"+token), line=line))
+        return rows
+    if kind == "FR":
+        requirement = checked(review.get("requirement"), "FT-"+token+"#"+token)
+        return [target(requirement, "system", "product", "要求内嵌")]
+    if kind in {"DE", "VO", "DMS"}:
+        return [target(checked(key, kind+"-"+token), "application", "business", "领域实现迁层",
+                       aggregate=checked(review.get("aggregate"), "AGG-"+token))]
+    host = checked(review.get("host"), "APP-"+token+"/MS-"+token)
+    if kind == "API":
+        primary = checked(review.get("primary"), "AS-"+token)
+        parent, _, local = key.rpartition("/")
+        if parent and parent != host:
+            raise ValueError("原入口宿主与核实清单冲突")
+        return [target(host+"/"+checked(local, "API-"+token), "application", "application",
+                       "入口保留 MS 宿主", primary=host+"/"+primary)]
+    operation = checked(review.get("operation"), "AS-"+token)
+    rows = [target(host+"/"+operation, "application", "application", "操作执行")]
+    if kind == "AC":
+        capability = checked(review.get("capability"), "AC-"+token)
+        rows.append(target(capability, "system", "application", "逻辑约束", host=host))
+    return rows
+
+
+def preview(roots, review=None, uncovered=()):
     report = migration_preview([])
-    items = list(records(roots, report["blockers"]))
+    report.update(history=[], impact={}, rollback={})
+    covered = set()
+    items = []
+    for item in records(roots, report["blockers"], covered):
+        report["rollback"][item["path"]] = item["sha256"]
+        if item["id"].startswith("ASSESSMENT-"):
+            profile = item["metadata"].get("ontology", item["metadata"])
+            report["history"].append(dict(locator=profile.get("locator"),
+                                          evidence_digest=profile.get("evidence_digest"),
+                                          id=item["id"], path=item["path"], sha256=item["sha256"],
+                                          source_version=item["source_version"], snapshot=item["body"]))
+        else:
+            items.append(item)
+    report["uncovered"] = sorted(set(uncovered) | (LAYERS - covered))
     origins = defaultdict(list)
     for item in items:
         origins[item["id"]].append(item["path"])
@@ -193,34 +298,85 @@ def preview(roots):
             inbound[target].append(dict(consumer=item["id"], path=item["path"],
                                         relation=verb, section=section))
     targets = defaultdict(list)
+    products = defaultdict(list)
+    pending_reviews = dict(review or {})
     for item in items:
         key = item["id"]
-        row, blockers = propose(item, item["edges"], known)
+        kind = key.rsplit("/", 1)[-1].partition("-")[0]
+        if (kind in LEGACY_43 and item["source_version"] != "v2" and item["layer"] == LEGACY_43[kind][0]
+                and item["meaning"] not in {"Stage", "阶段编号", "Step", "Task"}):
+            try:
+                rows = reviewed_targets(item, kind, pending_reviews.pop(key, None))
+                blockers = []
+            except ValueError as exc:
+                rows, blockers = [], [dict(id=key, reason=str(exc))]
+        else:
+            row, blockers = propose(item, item["edges"], known)
+            rows = [row] if row else []
         if key not in known:
             blockers.append({"id": key, "reason": "重复主定义", "paths": origins[key]})
         report["blockers"].extend(dict(b, path=item["path"]) for b in blockers)
-        if not row and not blockers:
+        if not rows and not blockers:
             report["unchanged"].append(key)
-        if row:
+        for row in rows:
             row["references"] = sorted({ref["consumer"] for ref in inbound[key]})
             report["mappings"].append(row)
             if row["target"] != "未定":
                 targets[row["target"]].append(row)
-        if (row or blockers) and inbound[key]:
+            if "system" in row:
+                products[row["system"]].append(row)
+        if rows or blockers:
+            seen = {key}
+            pending = [key]
+            while pending:
+                for edge in inbound[pending.pop()]:
+                    consumer = edge["consumer"]
+                    if consumer not in seen:
+                        seen.add(consumer)
+                        pending.append(consumer)
+            report["impact"][key] = sorted(seen - {key})
+        if (rows or blockers) and inbound[key]:
             report["affected_references"].append(dict(source=key, references=inbound[key]))
+    for key in sorted(pending_reviews):
+        report["blockers"].append(dict(id=key, paths=origins.get(key, []),
+                                       reason="核实清单未消费，原身份或来源范围待核实"))
+    for system, definitions in products.items():
+        if len(definitions) > 1:
+            for row in definitions:
+                report["blockers"].append(dict(id=row["source"], path=row["path"],
+                                               reason=f"{system} 对应多个产品"))
     for target, rows in targets.items():
         for row in rows:
+            primary = row.get("primary")
+            if primary and len(origins.get(primary, [])) + len(targets.get(primary, [])) != 1:
+                report["blockers"].append(dict(id=row["source"], path=row["path"],
+                                               reason=f"主要服务无法唯一定位 {primary}"))
             if len(rows) > 1 or (target != row["source"] and target in origins):
                 report["blockers"].append(dict(id=row["source"], path=row["path"],
                                                reason=f"目标身份冲突 {target}"))
     return report
 
 
+def unique_fields(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"核实清单重复键 {key}")
+        result[key] = value
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("roots", type=Path, nargs="+")
+    parser.add_argument("--review", type=Path, help="按原身份索引的核实清单 JSON")
+    parser.add_argument("--uncovered", action="append", default=[], help="未授权或未覆盖逻辑库名，可重复")
+    args = parser.parse_args()
     try:
-        report = preview(parser.parse_args().roots)
+        review = json.loads(args.review.read_text(), object_pairs_hook=unique_fields) if args.review else {}
+        if not isinstance(review, dict):
+            raise ValueError("核实清单必须是对象")
+        report = preview(args.roots, review, args.uncovered)
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
     print(json.dumps(report, ensure_ascii=False, sort_keys=True))

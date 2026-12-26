@@ -6,7 +6,7 @@ from .federation import for_bundle
 
 def world_for_output(root, layer=None, consumers=()):
     world=for_bundle(root,layer,consumers)
-    unresolved=[r for r in world.records if r['valid'] and r['id'].split('-')[0] in ('MS','API') and r['identity_status']!='PASS']
+    unresolved=[r for r in world.records if r['valid'] and r['id'].rsplit('/',1)[-1].split('-')[0] in ('MS','AS','API') and r['identity_status']!='PASS']
     if unresolved:
         raise ValueError('归属身份未核实，停止受影响生成: '+'; '.join(str(r['path']) for r in unresolved))
     if world.catalog.duplicates():
@@ -40,7 +40,7 @@ def enrich_graph(data, root, world):
     for row in world.records:
         if row['root']!=root or not row['valid'] or row['identity_status']!='PASS': continue
         for verb,target,_ in row['edges']:
-            if verb=='uses_to' and row['id'].startswith('PD-') and target.startswith('SYS-'): continue
+            if verb=='uses_to' and row['id'].startswith('SC-') and target.startswith('SC-'): continue
             dest,status,_=world.target(row,target)
             if status!='PASS': continue
             source_id,target_id=node(row),node(dest)
@@ -58,7 +58,7 @@ def enrich_graph(data, root, world):
             target_id=node(dest)
         else:
             target_id='unverified:'+edge['target']+':'+hashlib.sha256(str(source['root']).encode()).hexdigest()[:16]
-            concepts[target_id]={'id':target_id,'title':edge['target']+'（待核实）','type':'System',
+            concepts[target_id]={'id':target_id,'title':edge['target']+'（待核实）','type':'System Capability',
                                  'description':edge['evidence'],'tags':[],'body':'','backlinks':[],
                                  'fullIdentity':edge['target'],'identityStatus':'UNVERIFIED'}
         edges.append({'source':source_id,'target':target_id,'relation':'uses_to','derived':True,'status':edge['status']})

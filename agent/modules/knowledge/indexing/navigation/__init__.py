@@ -8,12 +8,15 @@ bytes outside the declared block.
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import sys
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Optional
+from urllib.parse import unquote, urlsplit
 
+from modules.core.foundation.common.markdown import body_regions
 from modules.knowledge.indexing import blocks
 from modules.knowledge.instance.document import markdown
 from modules.knowledge.ontology.model.profile import parse_ontology_profile
@@ -33,12 +36,12 @@ ENTITY_END_LEGACY = blocks.ENTITY_END_LEGACY
 SCOPE_NOTE = {
     "enterprise": "> 本层登记 **VC / VS / BD / BSD / EC / BU / BS / BI / TC**。",
     "business": (
-        "> 本层登记 **DC / SCN / BP / ACT / RR / BO / BR / BE / PD**。"
+        "> 本层登记 **DC / SCN / BP / ACT / RR / BO / BR / BE / PL**。"
     ),
     "system": (
-        "> 本层登记 **BC / AGG / DE / VO / DMS / AB / EVT / PM / FT / FR / UC / SR / SYS / SC / APP / MS / DD / DS / ENT**。"
+        "> 本层登记 **BC / AGG / AB / EVT / PD / PM / FT / UC / SR / SYS / SC / APP / MS / AC / DD / DS / ENT**。"
     ),
-    "application": "> 本层登记 **AC / API / TBL / PDS / MW / CMP**。",
+    "application": "> 本层登记 **DE / VO / DMS / AS / API / TBL / PDS / MW / CMP**。",
 }
 
 
@@ -91,7 +94,6 @@ def load_entity_navigation_rows(bundle_root: Path) -> list[dict[str, str]]:
     bundle_root = Path(bundle_root).resolve()
     rows: list[dict[str, str]] = []
     for path in markdown.iter_bundle_markdown_files(bundle_root / "knowledge"):
-        path = path.resolve()
         if path.is_symlink():
             continue
         meta, _body = markdown.parse_frontmatter(path.read_text(encoding="utf-8"))
@@ -100,6 +102,20 @@ def load_entity_navigation_rows(bundle_root: Path) -> list[dict[str, str]]:
             continue
         if not _is_entity(path, bundle_root, meta):
             continue
+        raw = _body.encode()
+        regions, _ = body_regions(raw)
+        prose = "\n".join(raw[start:end].decode() for start, end in regions)
+        for target in re.findall(r"(?:\]\(|^\s*\[[^\]]+\]:)\s*<?([^\s)>]+)", prose, re.M):
+            link = urlsplit(target)
+            if link.scheme or link.netloc or not link.path:
+                continue
+            local = path.parent / unquote(link.path)
+            # Match the Markdown walk's hidden-directory boundary within this bundle.
+            for candidate in (Path(os.path.abspath(local)), local.resolve()):
+                if candidate.is_relative_to(bundle_root):
+                    parts = candidate.relative_to(bundle_root).parts
+                    if any(part.startswith(".") for part in parts[:-1]):
+                        raise ValueError(f"{path}: 正式知识不能引用隐藏目录中的草稿")
         ontology = meta.get("ontology")
         profile_input = {"ontology": ontology} if isinstance(ontology, Mapping) else meta
         profile = parse_ontology_profile(profile_input, allow_legacy=True)

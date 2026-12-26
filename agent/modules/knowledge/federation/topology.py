@@ -118,8 +118,8 @@ def _profile_meta(profile, layer):
         'triggers': list(profile.triggers),
         'behaviors': list(profile.behaviors),
         'conditions': list(profile.conditions),
-        'candidate_pd': list(profile.candidate_pd),
-        'selected_pd': list(profile.selected_pd),
+        'candidate_pl': list(profile.candidate_pl),
+        'selected_pl': list(profile.selected_pl),
         'actual_products': list(profile.actual_products),
         'data_owner': profile.data_owner,
         'physical_tables': list(profile.physical_tables),
@@ -378,8 +378,12 @@ def read_records(root, layer, snapshot, domain_classes=None, *, legacy_ids=None)
 
 
 class World:
-    def __init__(self, root, layer, consumers=(), snapshot=None, *, allow_unconfigured=False):
+    def __init__(self, root, layer, consumers=(), snapshot=None, *, allow_unconfigured=False, visible_roots=None):
         self.root=Path(root).resolve()
+        self.restricted = False
+        allowed = None if visible_roots is None else {Path(p).resolve() for p in visible_roots}
+        if allowed is not None and self.root not in allowed:
+            raise PermissionError("查询起点不可见")
         self.snapshot=snapshot or Snapshot()
         self.legacy_ids = set()
         self.records=[]; self.coverage=[]; self.issues=[]; self.entries={}; self.revisions={}
@@ -389,6 +393,9 @@ class World:
         scanned=set(); expanded=set(); processed_entries=set()
         while pending:
             doc,expected,consumer=pending.pop(0)
+            if allowed is not None and doc not in allowed:
+                self.restricted = True
+                continue
             if expected and doc in self.layers and self.layers[doc]!=expected:
                 self.issue(doc,'FAIL',f'登记层 {expected} 与目标配置层 {self.layers[doc]} 不一致')
                 continue
@@ -437,6 +444,9 @@ class World:
                     target=(base/entry.get('dir','')).resolve()
                     if not contained(target,base) or Path(entry.get('dir','')).is_absolute():
                         raise ValueError('登记 dir 越出仓库')
+                    if allowed is not None and target not in allowed:
+                        self.restricted = True
+                        continue
                     self.snapshot.observe_optional(base/'.docsconfig')
                     expected_layer=entry.get('target_layer') if typ=='dependency' else (PARENT if typ=='parent' else CHILD).get(self.layers[doc])
                     if not expected_layer:
@@ -517,9 +527,9 @@ class World:
     def consumption(self):
         result=[]; seen=set()
         for row in self.records:
-            if row['root'] not in self.consumer_roots or kind(row['id'])!='PD': continue
+            if row['root'] not in self.consumer_roots or kind(row['id'])!='SC': continue
             for verb,target,_ in row['edges']:
-                if verb!='uses_to' or kind(target)!='SYS': continue
+                if verb!='uses_to' or kind(target)!='SC': continue
                 key=(str(row['path']),target)
                 if key in seen: continue
                 seen.add(key)
@@ -532,7 +542,7 @@ class World:
         return result
 
 
-def for_bundle(root, layer=None, consumers=()):
+def for_bundle(root, layer=None, consumers=(), *, visible_roots=None):
     """Adapter for existing generators; use configuration or declared entity metadata, never folder names."""
     root=Path(root).resolve()
     if layer is None:
@@ -547,4 +557,4 @@ def for_bundle(root, layer=None, consumers=()):
                 meta,_=document.parse_frontmatter(path.read_text(encoding='utf-8'))
                 if meta.get('id') and meta.get('layer_scope'): layers.add(meta['layer_scope'])
             if len(layers)==1: layer=next(iter(layers))
-    return World(root,layer,consumers,allow_unconfigured=True)
+    return World(root,layer,consumers,allow_unconfigured=True,visible_roots=visible_roots)

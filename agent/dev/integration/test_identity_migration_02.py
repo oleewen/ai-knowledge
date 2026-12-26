@@ -1,4 +1,5 @@
 """AC17 只通过联邦命令读取四层 Markdown。"""
+import hashlib
 import json
 import sys
 import tempfile
@@ -174,3 +175,165 @@ ontology:
         self.assertTrue({"BR-UNKNOWN", "BSP-NOHOST"} <= {b["id"] for b in report["blockers"]})
         self.assertNotIn("SR-UNKNOWN", str(report["mappings"]))
         self.assertIn("SCN-KNOWN", str(report["mappings"]))
+
+    def test_product_requires_evidence(self):
+        self.legacy("business", "PD-OLD", "Product")
+        self.legacy("business", "PD-MANY", "Product",
+                    "## 关系\n- implemented_by: SYS-A\n- implemented_by: SYS-B")
+        report = self.preview()
+        self.assertEqual({"PD-OLD", "PD-MANY"}, {b["id"] for b in report["blockers"]})
+        self.assertFalse(report["mappings"])
+
+    def test_renamed_source_blocks_until_rollback(self):
+        path = self.legacy("business", "PD-SALE", "Product")
+        original = path.read_bytes()
+        review = self.fx.base / "review.json"
+        review.write_text(json.dumps({"PD-SALE": dict(
+            sha256=hashlib.sha256(original).hexdigest(), evidence="review-43",
+            line="PL-SALE", products={"SYS-A": "PD-WEB"})}))
+        command = [sys.executable, "-m", "modules.knowledge.federation.identity_migration",
+                   "--review", str(review), *map(str, self.fx.roots.values())]
+        before = self.fx.run(command)
+        self.assertEqual(0, before.returncode, before.stderr)
+        renamed = original.replace(b"PD-SALE", b"PL-SALE")
+        path.write_bytes(renamed)
+        modified = path.stat().st_mtime_ns
+        result = self.fx.run(command)
+        self.assertEqual(1, result.returncode, result.stderr)
+        blockers = json.loads(result.stdout)["blockers"]
+        self.assertTrue(any(b["id"] == "PD-SALE" and "未消费" in b["reason"] for b in blockers))
+        self.assertEqual(modified, path.stat().st_mtime_ns)
+        self.assertEqual(renamed, path.read_bytes())
+        path.write_bytes(original)
+        restored = self.fx.run(command)
+        self.assertEqual(0, restored.returncode, restored.stderr)
+        self.assertEqual(before.stdout, restored.stdout)
+        self.assertEqual(original, path.read_bytes())
+
+    def test_reviewed_inventory(self):
+        decisions = {}
+
+        def add(layer, key, meaning, **fields):
+            path = self.legacy(layer, key, meaning)
+            decisions[key] = dict(sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
+                                  evidence="review-43", **fields)
+
+        add("business", "PD-SALE", "Product", line="PL-SALE",
+            products={"SYS-A": "PD-WEB", "SYS-B": "PD-POS"})
+        add("business", "PD-MQ", "Technical Service", line="PL-MQ", services=["publish"])
+        add("system", "FR-CANCEL", "Functional Requirement", requirement="FT-ETA#cancel")
+        host = "APP-FF/MS-PARCEL"
+        add("application", "AC-OLD", "Application Capability", host=host,
+            capability="AC-CANCEL", operation="AS-STOP")
+        add("application", "API-OLD", "API", host=host, primary="AS-STOP")
+        add("application", "SYS-OLD", "Application Service", host=host, operation="AS-READ")
+        for kind in ("DE", "VO", "DMS"):
+            add("system", kind+"-OLD", kind, aggregate="AGG-PARCEL")
+        self.legacy("enterprise", "EC-OLD", "Enterprise Capability",
+                    "## 关系\n- maps_to: PD-SALE")
+        history_path = self.legacy("system", "ASSESSMENT-1", "Assessment",
+                    "version43: PD-SALE@abc evidence: sha256:123")
+        history_path.write_text(history_path.read_text().replace(
+            "  version:", "  locator: PD-SALE@abc\n  evidence_digest: sha256:123\n  version:"))
+        self.legacy("system", "FR-01", "Stage")
+        review = self.fx.base / "review.json"
+        review.write_text(json.dumps(decisions))
+        command = [sys.executable, "-m", "modules.knowledge.federation.identity_migration",
+                   "--review", str(review), "--uncovered", "west", *map(str, self.fx.roots.values())]
+
+        def snapshot():
+            return {str(p): hashlib.sha256(p.read_bytes()).hexdigest()
+                    for p in self.fx.base.rglob("*") if p.is_file()}
+
+        before = snapshot()
+        first = self.fx.run(command)
+        self.assertEqual(0, first.returncode, first.stderr or first.stdout[:500])
+        self.assertEqual(first.stdout, self.fx.run(command).stdout)
+        self.assertEqual(before, snapshot())
+        report = json.loads(first.stdout)
+        rows = {r["target"]: r for r in report["mappings"]}
+        self.assertEqual({"PL-SALE", "PD-WEB", "PD-POS", "PL-MQ", "PL-MQ#publish",
+                          "FT-ETA#cancel", "AC-CANCEL", host+"/AS-STOP", host+"/AS-READ",
+                          host+"/API-OLD", "DE-OLD", "VO-OLD", "DMS-OLD"}, set(rows))
+        self.assertEqual("SYS-B", rows["PD-POS"]["system"])
+        self.assertEqual(["EC-OLD"], rows["PD-WEB"]["references"])
+        self.assertEqual(host+"/AS-STOP", rows[host+"/API-OLD"]["primary"])
+        self.assertEqual("knowledge/application/"+host+"/AS-STOP.md", rows[host+"/AS-STOP"]["target_path"])
+        for key in ("DE-OLD", "VO-OLD", "DMS-OLD"):
+            self.assertEqual("application", rows[key]["target_layer"])
+            self.assertEqual("AGG-PARCEL", rows[key]["aggregate"])
+        self.assertEqual(["west"], report["uncovered"])
+        self.assertTrue({"FR-01", "EC-OLD", "RR-BUYER"} <= set(report["unchanged"]))
+        history = report["history"][0]
+        self.assertIn("PD-SALE@abc evidence: sha256:123", history["snapshot"])
+        self.assertEqual("PD-SALE@abc", history["locator"])
+        self.assertEqual("sha256:123", history["evidence_digest"])
+        self.assertEqual(before[history["path"]], history["sha256"])
+        for row in rows.values():
+            self.assertEqual(before[row["path"]], row["sha256"])
+
+    def test_old_qualified_entry_and_platform(self):
+        host = "APP-FF/MS-PARCEL"
+        key = host+"/API-LEGACY"
+        api = self.legacy("application", "API-LEGACY", "API Endpoint")
+        api.write_text(api.read_text().replace("  model_version: v1\n", "").replace(
+            'id: "API-LEGACY"', f'id: "{key}"'))
+        platform = self.legacy("business", "PD-BUS", "Product")
+        platform.write_text(platform.read_text().replace("  version:", """  main_definition_bs: BS-LOGISTICS
+  supply_mode: mixed
+  service_catalog: [publish]
+  version:"""))
+        review = self.fx.base / "review.json"
+        decisions = {
+            key: dict(source_version="0331b35a", host=host, primary="AS-ETA", evidence="entry",
+                      sha256=hashlib.sha256(api.read_bytes()).hexdigest()),
+            "PD-BUS": dict(line="PL-BUS", evidence="catalog",
+                           sha256=hashlib.sha256(platform.read_bytes()).hexdigest())}
+        cmd = [sys.executable, "-m", "modules.knowledge.federation.identity_migration",
+               "--review", str(review), *map(str, self.fx.roots.values())]
+        review.write_text(json.dumps(decisions))
+        result = self.fx.run(cmd)
+        report = json.loads(result.stdout)
+        self.assertEqual(0, result.returncode, report["blockers"])
+        rows = {r["target"]: r for r in report["mappings"]}
+        self.assertEqual("0331b35a", rows[key]["source_version"])
+        self.assertEqual(host+"/AS-ETA", rows[key]["primary"])
+        self.assertEqual("BS-LOGISTICS", rows["PL-BUS"]["parent"])
+        self.assertIn("PL-BUS#publish", rows)
+        decisions[key]["host"] = "APP-OTHER/MS-PARCEL"
+        review.write_text(json.dumps(decisions))
+        blocked = self.fx.run(cmd)
+        self.assertEqual(1, blocked.returncode)
+        self.assertEqual([key], [r["id"] for r in json.loads(blocked.stdout)["blockers"]])
+
+    def test_partial_scope_and_unresolved_hosts(self):
+        review = self.fx.base / "review.json"
+        decisions = {}
+        for key in ("PD-A", "PD-B"):
+            path = self.legacy("business", key, "Product")
+            decisions[key] = dict(line="PL-"+key, products={"SYS-X": key},
+                                  sha256=hashlib.sha256(path.read_bytes()).hexdigest(), evidence="split")
+        api = self.legacy("application", "API-X", "API Endpoint")
+        decisions["API-X"] = dict(host="APP-FF/MS-PARCEL", primary="AS-MISSING",
+                                  sha256=hashlib.sha256(api.read_bytes()).hexdigest(), evidence="entry")
+        self.legacy("business", "ACT-OLD", "Activity", "## 关系\n- maps_to: PD-A")
+        self.legacy("business", "BP-OLD", "Business Process", "## 关系\n- maps_to: ACT-OLD")
+        review.write_text(json.dumps(decisions))
+        result = self.fx.run([sys.executable, "-m", "modules.knowledge.federation.identity_migration",
+                              "--review", str(review), str(self.fx.roots["business"]),
+                              str(self.fx.roots["application"])])
+        self.assertEqual(1, result.returncode, result.stderr)
+        report = json.loads(result.stdout)
+        self.assertEqual(set(decisions), {r["id"] for r in report["blockers"]})
+        self.assertEqual(["enterprise", "system"], report["uncovered"])
+        self.assertEqual(["ACT-OLD", "BP-OLD"], report["impact"]["PD-A"])
+        self.assertEqual(decisions["PD-A"]["sha256"], report["rollback"][str(
+            self.fx.roots["business"] / "docs/knowledge/PD-A.md")])
+
+    def test_duplicate_reviews_are_not_last_writer_wins(self):
+        review = self.fx.base / "review.json"
+        review.write_text('{"PD-A":{"products":{"SYS-X":"PD-A","SYS-X":"PD-B"}}}')
+        result = self.fx.run([sys.executable, "-m", "modules.knowledge.federation.identity_migration",
+                              "--review", str(review), str(self.fx.roots["business"])])
+        self.assertEqual(2, result.returncode)
+        self.assertIn("SYS-X", result.stderr)

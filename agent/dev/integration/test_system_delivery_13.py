@@ -9,6 +9,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import test_identity_inheritance_05 as base
 
 
+def cross(fx, key, edge):
+    path = fx.paths[key]
+    path.write_text(path.read_text().replace("## 跨视角", "## 跨视角\n\n- " + edge))
+
+
 class DeliveryTests(unittest.TestCase):
     reports = base.IdentityTests.reports
     declare = base.IdentityTests.declare
@@ -22,47 +27,55 @@ class DeliveryTests(unittest.TestCase):
         config = self.away / ".docsconfig"
         config.write_text(config.read_text().replace("REPO_DIR=system", "REPO_DIR=international"))
         self.systems = [self.home / "docs", self.away / "docs"]
-        self.fx.place([("PD", "PD-RETURN", "product", "business", None)],
-                      rels={"PD-RETURN": "- uses_to: SYS-FF\n- uses_to: SYS-WORLD\n"})
-        pd = self.fx.paths["PD-RETURN"]
-        pd.write_text(pd.read_text().replace("## 跨视角", "").replace(
-            "- uses_to: SYS-FF", "## 跨视角\n\n- uses_to: SYS-FF"))
-        for root, code in zip([self.home, self.away], ["FF", "WORLD"]):
+        self.fx.place([("PL", "PL-"+line, "product", "business", None)
+                       for line in ("RETURN", "PLAN")],
+                      rels={"PL-"+line: "- parent: BS-LOGISTICS\n- supports_to: DC-RETURN\n"
+                            for line in ("RETURN", "PLAN")})
+        for root, code in [(self.home, "FF"), (self.away, "WORLD")]:
             self.fx.roots["system"] = root
+            pd = "PD-" + code
             self.fx.place([("SYS", "SYS-"+code, "application", "system", None),
-                           ("PM", "PM-"+code, "product", "system", "PD-RETURN")],
-                          rels={"SYS-"+code: "- implements_to: PD-RETURN\n",
-                                "PM-"+code: "- parent: PD-RETURN\n"})
+                           ("PD", pd, "product", "system", None),
+                           ("FT", "FT-"+code, "product", "system", None)],
+                          rels={"SYS-"+code: "- implements_to: "+pd+"\n",
+                                pd: "- parent: PL-RETURN\n",
+                                "FT-"+code: "- parent: "+("PM-FF" if code == "FF" else pd)+"\n"})
         self.fx.roots["system"] = self.home
+        self.fx.place([("PM", "PM-FF", "product", "system", "PD-FF")],
+                      rels={"PM-FF": "- parent: PD-FF\n- children: FT-FF\n"})
 
     def test_product(self):
-        for cli, code, report in self.reports("business"):
-            self.assertNotIn("同一 PD 至多", str(report), cli)
         from modules.knowledge.federation.system_delivery import product_systems
-        self.assertEqual({"SYS-FF": ["PM-FF"], "SYS-WORLD": ["PM-WORLD"]},
-                         product_systems(self.biz, self.systems, "PD-RETURN"))
-        for rel in ("", "- implements_to: PD-RETURN\n- implements_to: PD-OTHER\n"):
+        self.assertEqual({"SYS-FF": ["PM-FF"]}, product_systems(self.biz, self.systems, "PD-FF"))
+        self.assertEqual({"SYS-WORLD": []}, product_systems(self.biz, self.systems, "PD-WORLD"))
+        for rel in ("", "- implements_to: PD-FF\n- implements_to: PD-OTHER\n"):
             self.fx.place([("SYS", "SYS-FF", "application", "system", None)],
                           rels={"SYS-FF": rel})
             with self.assertRaisesRegex(ValueError, "主产品"):
-                product_systems(self.biz, self.systems, "PD-RETURN")
+                product_systems(self.biz, self.systems, "PD-FF")
 
-    def scenario(self):
-        self.fx.place([("PD", "PD-RETURN", "product", "business", None)])
+    def test_missing_system(self):
+        from modules.knowledge.federation.system_delivery import product_systems
+        self.fx.place([("PD", "PD-OTHER", "product", "system", None)],
+                      rels={"PD-OTHER": "- parent: PL-RETURN\n"})
+        with self.assertRaisesRegex(ValueError, "缺少 SYS"):
+            product_systems(self.biz, self.systems, "PD-OTHER")
+
+    def scenario(self, selected=True, international_role="RR-AGENT"):
         self.declare("BI-ORDER", [dict(id="region", semantics="售后区域", required=True,
                                        value_sources=["explicit"])])
         self.fx.place([("BD", "BD-ORDER", "business", "enterprise", None),
                        ("EC", "EC-RETURN", "business", "enterprise", "BD-ORDER"),
                        ("BS", "BS-LOGISTICS", "business", "enterprise", None)])
         node = dict(kind="execute", act="ACT-RETURN", actor="客服", mode="auto",
-                    condition="已授权", completion="受理", candidate_pd=["PD-RETURN"],
-                    selected_pd=["PD-RETURN"])
-        steps = [dict(node, id="cn", next=["global"]), dict(node, id="global", next=["end"]),
+                    condition="已授权", completion="受理", candidate_pl=["PL-RETURN", "PL-PLAN"],
+                    selected_pl=["PL-RETURN"] if selected else [])
+        steps = [dict(node, id="cn", next=["global"]), dict(node, id="global", responsible_role=international_role, next=["end"]),
                  dict(kind="terminate", id="end", outcome="结束")]
         self.fx.place([(key.split("-")[0], key, "business", "business", None)
                        for key in ("SCN-RETURN", "BP-RETURN", "ACT-RETURN", "RR-AGENT",
                                    "DC-RETURN", "BR-RETURN")],
-                      rels={"DC-RETURN": "- maps_to: BD-ORDER\n- parent: EC-RETURN\n"}, extras={
+                      rels={"DC-RETURN": "- maps_to: BD-ORDER\n- parent: EC-RETURN\n- supported_by: PL-PLAN\n- supported_by: PL-RETURN\n"}, extras={
             "RR-AGENT": dict(authority="受理", operation_scope="退货", data_scope="本区域"),
             "SCN-RETURN": dict(composition='["BP-RETURN"]'),
             "BP-RETURN": dict(steps=json.dumps(steps)),
@@ -74,16 +87,18 @@ class DeliveryTests(unittest.TestCase):
             self.fx.roots["system"] = root
             uc = "UC-" + code
             self.fx.place([("UC", uc, "product", "system", None)],
-                          rels={uc: "- implements_to: ACT-RETURN\n"},
-                          extras={uc: dict(identity_contract="BI-ORDER", role="RR-AGENT",
+                          rels={uc: "- parent: FT-"+code+"\n- implements_to: ACT-RETURN\n"},
+                          extras={uc: dict(identity_contract="BI-ORDER", role=international_role if region == "global" else "RR-AGENT",
                                            usage_scope="BP-RETURN#" + region,
                                            condition=json.dumps(dict(region=region)),
                                            sc_ref="SC-" + code)})
+            ft = self.fx.paths["FT-"+code]
+            ft.write_text(ft.read_text().replace("## 跨视角", "- children: "+uc+"\n\n## 跨视角"))
         self.fx.roots["system"] = self.home
 
     def trace(self, **criteria):
         from modules.knowledge.federation.system_delivery import trace_delivery
-        return trace_delivery(self.biz, self.systems, "PD-RETURN", "SCN-RETURN", "线上",
+        return trace_delivery(self.biz, self.systems, None, "SCN-RETURN", "线上",
                               **criteria)
 
     def test_validation(self):
@@ -101,6 +116,8 @@ class DeliveryTests(unittest.TestCase):
     def test_selection(self):
         self.scenario()
         self.services()
+        from modules.knowledge.federation.system_delivery import candidate_lines
+        self.assertEqual(["PL-PLAN", "PL-RETURN"], candidate_lines(self.biz, self.systems, "DC-RETURN"))
         view = self.trace()
         self.assertEqual({"UC-FF", "UC-WORLD"}, set(view["candidates"]))
         self.assertTrue(view["gaps"])
@@ -109,6 +126,8 @@ class DeliveryTests(unittest.TestCase):
             args = dict(identity="BI-ORDER", values=dict(region=region),
                         step="BP-RETURN#" + region, role="RR-AGENT")
             hit = self.trace(**args)["matches"]
+            self.assertEqual(("PL-RETURN", "PD-"+code),
+                             (hit["UC-"+code]["line"], hit["UC-"+code]["product"]))
             self.assertEqual(["UC-" + code], list(hit))
             self.assertEqual((args["step"], "SYS-" + code),
                              (hit["UC-" + code]["step"], hit["UC-" + code]["system"]))
@@ -116,19 +135,91 @@ class DeliveryTests(unittest.TestCase):
                                  ("values", dict(region="other"))]:
                 self.assertFalse(self.trace(**{**args, field: value})["matches"])
 
+    def test_candidate_only(self):
+        self.scenario(selected=False)
+        view = self.trace()
+        self.assertFalse(view["matches"])
+        self.assertFalse(view["candidates"])
+
+    def test_step_role(self):
+        self.fx.place([("RR", "RR-FOREIGN", "business", "business", None)],
+                      extras={"RR-FOREIGN": dict(authority="受理", operation_scope="退货", data_scope="海外")})
+        self.scenario(international_role="RR-FOREIGN")
+        self.services()
+        args = dict(identity="BI-ORDER", values={"region": "global"}, step="BP-RETURN#global")
+        self.assertEqual(["UC-WORLD"], list(self.trace(role="RR-FOREIGN", **args)["matches"]))
+        self.assertFalse(self.trace(role="RR-AGENT", **args)["matches"])
+
     def services(self, target="DC-RETURN"):
         self.fx.place([("TC", "TC-CACHE", "technical", "enterprise", None)])
         for root, code in [(self.home, "FF"), (self.away, "WORLD")]:
             self.fx.roots["system"] = root
             sc = "SC-" + code
             self.fx.place([("SC", sc, "application", "system", None)],
-                          rels={sc: "- implements_to: " + target + "\n"})
+                          rels={sc: "- implements_to: " + target + "\n" + ("- implemented_by: AC-ETA\n" if code == "FF" else "")})
         self.fx.roots["system"] = self.home
         api = "APP-FF/MS-PARCEL/API-ETA"
-        self.fx.place([r for r in base.federation.SAMPLES if r[0] in ("AC", "API")],
-                      rels={"AC-ETA": "- implements_to: SC-FF\n- implemented_by: " + api + "\n",
-                            api: "- implements_to: AC-ETA\n"})
+        self.fx.place([r for r in base.federation.SAMPLES if r[0] in ("AC", "AS", "API")],
+                      rels={"AC-ETA": "- implements_to: SC-FF\n- implements_to: APP-FF/MS-PARCEL\n",
+                            "APP-FF/MS-PARCEL/AS-ETA": "- implements_to: APP-FF/MS-PARCEL\n- implements_to: AC-ETA\n- implemented_by: APP-FF/MS-PARCEL/API-ETA\n",
+                            api: "- maps_to: UC-FF\n- implements_to: APP-FF/MS-PARCEL\n- implements_to: APP-FF/MS-PARCEL/AS-ETA\n"})
+        for name, edge in [("UC-FF", "uses_to: AC-ETA"), ("AC-ETA", "used_by: UC-FF")]:
+            cross(self.fx, name, edge)
         self.systems.append(self.fx.roots["application"] / "docs")
+
+    def test_contributions_and_shared_capability(self):
+        from modules.knowledge.federation.system_delivery import contributions, service_impact
+        self.scenario()
+        self.services()
+        self.fx.place([("SC", "SC-SECOND", "application", "system", None),
+                       ("AC", "AC-SECOND", "application", "system", "APP-FF/MS-PARCEL")],
+                      rels={"SC-SECOND": "- implements_to: DC-RETURN\n",
+                            "AC-SECOND": "- implements_to: APP-FF/MS-PARCEL\n- supports_to: SC-SECOND\n- supports_to: SC-FF\n"})
+        cross(self.fx, "SC-SECOND", "uses_to: SC-WORLD")
+        result = contributions(self.biz, self.systems, "DC-RETURN", "SYS-FF")
+        self.assertEqual(["SC-FF", "SC-SECOND"], result["local"])
+        self.assertEqual({"SYS-WORLD": ["SC-WORLD"]}, result["partners"])
+        self.assertEqual({"AC-ETA", "AC-SECOND"},
+                         set(service_impact(self.biz, self.systems, "SC-FF")["entries"]))
+        self.assertEqual({"AC-SECOND": []},
+                         service_impact(self.biz, self.systems, "SC-SECOND")["entries"])
+
+    def test_shared_service_routes(self):
+        from modules.knowledge.federation.system_delivery import execution_impact
+        self.fx.place([("RR", "RR-FOREIGN", "business", "business", None)],
+                      extras={"RR-FOREIGN": dict(authority="受理", operation_scope="退货", data_scope="海外")})
+        self.scenario(international_role="RR-FOREIGN")
+        self.services()
+        self.systems.remove(self.away / "docs")
+        ms = "APP-FF/MS-PARCEL"
+        other = ms + "/API-GLOBAL"
+        self.fx.place([("UC", "UC-GLOBAL", "product", "system", None),
+                       ("API", other, "application", "application", ms)],
+                      rels={"UC-GLOBAL": "- parent: FT-FF\n- implements_to: ACT-RETURN\n",
+                            other: f"- implements_to: {ms}\n- implements_to: {ms}/AS-ETA\n- maps_to: UC-GLOBAL\n"},
+                      extras={"UC-GLOBAL": dict(identity_contract="BI-ORDER", role="RR-FOREIGN",
+                                               usage_scope="BP-RETURN#global", sc_ref="SC-FF",
+                                               condition='{"region":"global"}')})
+        cross(self.fx, "UC-GLOBAL", "uses_to: AC-ETA")
+        cross(self.fx, "AC-ETA", "used_by: UC-GLOBAL")
+        self.assertEqual({"UC-FF", "UC-GLOBAL"}, set(self.trace()["candidates"]))
+        self.assertFalse(self.trace()["matches"])
+        for region, role, uc, api in [("cn", "RR-AGENT", "UC-FF", ms + "/API-ETA"),
+                                      ("global", "RR-FOREIGN", "UC-GLOBAL", other)]:
+            result = self.trace(identity="BI-ORDER", values=dict(region=region),
+                                role=role, step="BP-RETURN#" + region)
+            self.assertEqual({"AC-ETA": [api]}, result["matches"][uc]["entries"])
+            self.assertEqual([("SC-FF", uc, "ACT-RETURN")],
+                             execution_impact(self.biz, self.systems, api))
+        path = self.fx.paths["UC-FF"]
+        path.write_text(path.read_text().replace("- uses_to: AC-ETA", ""))
+        self.assertFalse(execution_impact(self.biz, self.systems, ms + "/API-ETA"))
+        path = self.fx.paths[other]
+        path.write_text(path.read_text().replace("- maps_to: UC-GLOBAL", ""))
+        self.assertFalse(execution_impact(self.biz, self.systems, other))
+        result = self.trace(identity="BI-ORDER", values=dict(region="global"),
+                            role="RR-FOREIGN", step="BP-RETURN#global")
+        self.assertEqual([], result["matches"]["UC-GLOBAL"]["entries"]["AC-ETA"])
 
     def test_execution(self):
         self.scenario()
@@ -168,9 +259,11 @@ class DeliveryTests(unittest.TestCase):
         bp.write_text(bp.read_text().replace("ACT-RETURN", "ACT-RELEASE"))
         for trigger, extra in [("time", {"sc_ref": "SC-FF"}), ("human", {"client_only": True})]:
             self.fx.place([("UC", "UC-RELEASE", "product", "system", None)],
-                          rels={"UC-RELEASE": "- implements_to: ACT-RELEASE\n"},
+                          rels={"UC-RELEASE": "- parent: FT-FF\n- implements_to: ACT-RELEASE\n"},
                           extras={"UC-RELEASE": dict(identity_contract="BI-ORDER", trigger=trigger,
                                   role="RR-AGENT", usage_scope="BP-RETURN#cn", **extra)})
+            if trigger == "time":
+                cross(self.fx, "UC-RELEASE", "uses_to: AC-ETA")
             view = self.trace(identity="BI-ORDER", values={"region": "cn"},
                               step="BP-RETURN#cn", role="RR-AGENT")
             self.assertFalse(view["gaps"])
@@ -209,22 +302,22 @@ class DeliveryTests(unittest.TestCase):
         self.assertTrue(view["gaps"])
 
     def test_ownership_errors(self):
-        self.fx.place([("PD", "PD-RETURN", "product", "business", None),
-                       ("PD", "PD-OTHER", "product", "business", None),
+        self.fx.place([("PD", "PD-FF", "product", "system", None),
+                       ("PD", "PD-OTHER", "product", "system", None),
                        ("BS", "BS-LOGISTICS", "business", "enterprise", None),
                        ("SYS", "SYS-FF", "application", "system", None),
-                       ("PM", "PM-FF", "product", "system", "PD-RETURN")],
-                      rels={"SYS-FF": "- implements_to: PD-RETURN\n- implements_to: PD-OTHER\n",
+                       ("PM", "PM-FF", "product", "system", "PD-FF")],
+                      rels={"SYS-FF": "- implements_to: PD-FF\n- implements_to: PD-OTHER\n",
                             "PM-FF": "- parent: SYS-FF\n"})
         for cli, run in self.fx.three_paths("system").items():
             with self.subTest(cli=cli):
                 self.assertEqual(1, run.returncode)
                 self.assertIn("主产品", run.stdout)
-                self.assertIn("PM 必须直接归属", run.stdout)
+                self.assertIn("PM 必须唯一归属", run.stdout)
 
     def test_library_ambiguity(self):
         from modules.knowledge.federation.system_delivery import product_systems
         self.fx.place([("SYS", "SYS-SECOND", "application", "system", None)],
-                      rels={"SYS-SECOND": "- implements_to: PD-RETURN\n"})
+                      rels={"SYS-SECOND": "- implements_to: PD-FF\n"})
         with self.assertRaisesRegex(ValueError, "维护 SYS"):
-            product_systems(self.biz, self.systems, "PD-RETURN")
+            product_systems(self.biz, self.systems, "PD-FF")

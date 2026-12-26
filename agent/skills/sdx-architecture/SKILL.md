@@ -35,3 +35,7 @@ description: >
 ## 评测 / 脚本
 
 包内测试 `tests/test_skill_package.py`。路由样本 [routing.json](evals/routing.json)。
+
+## 阶段交接
+
+FSD 按 APP/MS 分配，列出完整宿主身份和阶段 FR。缺少 AC 时只留候选，不从验收编号推断能力。

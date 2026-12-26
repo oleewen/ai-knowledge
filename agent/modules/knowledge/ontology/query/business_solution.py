@@ -7,14 +7,26 @@ callers can distinguish a confirmed gap from an unknown boundary.
 """
 from __future__ import annotations
 
+import json
 from typing import Any, Iterable, Mapping, Sequence
 
-ENTITY_TYPES = {
-    "enterprise": ("VC", "VS", "BD", "BSD", "EC", "BU", "BS", "BI", "TC"),
-    "business": ("DC", "SCN", "BP", "ACT", "RR", "BO", "BR", "BE", "PD"),
-    "system": ("BC", "AGG", "DE", "VO", "DMS", "AB", "EVT", "PM", "FT", "FR", "UC", "SR", "SYS", "SC", "APP", "MS", "DD", "DS", "ENT"),
-    "application": ("AC", "API", "TBL", "PDS", "MW", "CMP"),
-}
+from modules.knowledge.ontology.model.profile import SCHEMA_PATH, validate_entity_id
+
+
+def _catalog():
+    schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
+    layers = {layer: [] for layer in schema["classes"]["layers"]}
+    for item in schema["classes"]["types"]:
+        layer = item.get("layer") or item["levels"][0]["layer"]
+        layers[layer].append(item["hierarchy"])
+    return (
+        {layer: tuple(codes) for layer, codes in layers.items()},
+        schema["identity"]["scoped_hosts"],
+        frozenset(schema["constraints"]["migration_contract"]["forbidden_target_aliases"]),
+    )
+
+
+ENTITY_TYPES, SCOPED_HOSTS, RETIRED_TYPES = _catalog()
 TYPE_COUNTS = {layer: len(types) for layer, types in ENTITY_TYPES.items()}
 TARGET_STATES = ("已承接", "部分承接", "未承接", "无需承接", "待核实")
 CONFORMITY_STATES = ("符合", "例外符合", "不符合", "待核实")
@@ -23,8 +35,6 @@ PERSPECTIVE_STATES = ("已覆盖", "部分覆盖", "待建设", "待核实", "�
 
 # These are inline structures or value concepts, not independent entity types.
 INLINE_IDENTIFIERS = ("VSS", "ST", "EP", "EXT", "BI_VALUE")
-SCOPED_HOSTS = {"MS": "APP", "API": "MS"}
-RETIRED_TYPES = frozenset({"BSP", "ROLE", "TPL", "TS", "MDG", "CAP", "BL", "PL", "SLN"})
 
 
 def catalog_summary() -> dict[str, Any]:
@@ -40,7 +50,7 @@ def catalog_summary() -> dict[str, Any]:
 
 
 def _kind(row: Mapping[str, Any]) -> str:
-    return str(row.get("hierarchy") or row.get("kind") or str(row.get("id", "")).split("-", 1)[0])
+    return str(row.get("hierarchy") or row.get("kind") or str(row.get("id", "")).rsplit("/", 1)[-1].split("-", 1)[0])
 
 
 def _value(row: Mapping[str, Any], *keys: str, default: Any = None) -> Any:
@@ -96,6 +106,11 @@ def validate_solution_catalog(records: Iterable[Mapping[str, Any]]) -> dict[str,
         if not owners:
             findings.append({"id": rid, "kind": kind, "status": "FAIL", "reason": "未知实体类型或退役别名"})
             continue
+        if not item.get("legacy"):
+            try:
+                validate_entity_id(rid, kind)
+            except ValueError as exc:
+                findings.append({"id": rid, "kind": kind, "status": "FAIL", "reason": str(exc)})
         layer = str(item.get("layer") or item.get("layer_scope") or "")
         if layer and layer not in owners:
             findings.append({"id": rid, "kind": kind, "status": "FAIL", "reason": f"首次定义层错误: {layer}，应为 {'/'.join(owners)}"})
@@ -553,11 +568,24 @@ def evaluate_rules(rules: Sequence[Mapping[str, Any]], *, at: str, scope: Mappin
 
 def business_event_status(event: Mapping[str, Any], facts: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     """D07: BE aggregation succeeds only with all required distinct arrivals."""
-    required = int(event.get("required_count") or 1)
+    order = event.get("order") or event.get("order_id")
+    expected = set(event.get("expected") or ())
+    required = int(event.get("required_count") or len(expected) or 1)
     rule = str(event.get("aggregation_rule") or event.get("aggregation") or "all")
-    keys = {str(item.get("key") or item.get("object") or item.get("id")) for item in facts if isinstance(item, Mapping) and str(item.get("key") or item.get("object") or item.get("id")) not in ("None", "")}
+    keys = set()
+    for item in facts:
+        if not isinstance(item, Mapping):
+            continue
+        source = item.get("order") or item.get("order_id")
+        if source != order:
+            continue
+        identity = item.get("parcel_id") or item.get("object")
+        if not order and not expected:
+            identity = identity or item.get("key") or item.get("id")
+        if identity and (not expected or identity in expected):
+            keys.add(str(identity))
     if rule in ("all", "all_of", "all-required"):
-        confirmed = len(keys) >= required
+        confirmed = 0 < required <= len(keys) and (not expected or len(keys) == len(expected))
         status = "CONFIRMED" if confirmed else "NOT_CONFIRMED"
     elif rule in ("any", "any_of"):
         confirmed = bool(keys)
@@ -672,21 +700,10 @@ def system_traceability_view(
 ) -> dict[str, Any]:
     """D06/D09: trace PD → SYS/PM/SC/UC/AC/API and preserve ambiguity."""
     product_id = str(product.get("id") or "")
-    candidates = []
-    for system in systems:
-        if str(system.get("product") or system.get("parent") or product_id) != product_id and system.get("product") is not None:
-            continue
-        if system.get("actual") is False or system.get("candidate") is True:
-            continue
-        item = dict(system)
-        if identity:
-            if any(str(item.get(k, "")) != str(identity.get(k, "")) for k in identity if k in item):
-                continue
-            if item.get("identity_conditions"):
-                continue
-        candidates.append(item)
-    # A condition that is insufficient to choose between multiple systems is a candidate list, not a guess.
-    ambiguous = len(candidates) > 1 and not any(s.get("discriminator") for s in candidates) and not identity
+    candidates = [dict(system) for system in systems
+                  if product_id and (system.get("product") or system.get("parent")) == product_id
+                  and system.get("actual") is not False and not system.get("candidate")]
+    ambiguous = len(candidates) > 1
     matched_uc = []
     for uc in use_cases:
         if uc.get("actual") is False or uc.get("candidate") is True:
@@ -713,6 +730,10 @@ def system_traceability_view(
         actual = product["mode_map"].get(mode)
     else:
         actual = product.get("actual_product")
+    confirmed = [uc for uc in matched_uc if step and role and identity
+                 and uc.get("step") == step and uc.get("role") == role
+                 and uc.get("identity") and uc["identity"].items() <= identity.items()
+                 and uc.get("activity") in {a.get("id") for a in activities}]
     return {
         "product": product_id,
         "systems": candidates,
@@ -724,7 +745,7 @@ def system_traceability_view(
         "service_contributions": contrib,
         "activity_links": [{"activity": uc.get("activity"), "use_case": uc.get("id"), "step": uc.get("step"), "role": uc.get("role")} for uc in matched_uc],
         "ambiguous_candidates": bool(ambiguous),
-        "status": "PASS" if candidates and matched_uc and not ambiguous else "UNVERIFIED" if candidates or matched_uc else "GAP",
+        "status": "FAIL" if ambiguous else "PASS" if candidates and len(confirmed) == 1 else "UNVERIFIED",
         "mode": mode,
         "actual_product": actual,
         "technical_refresh_has_no_business_uc": bool(technical_refresh and not matched_uc),
@@ -759,7 +780,7 @@ def product_supply_view(
     delivered = [dict(x) for x in platforms if x.get("verified") or x.get("status") == "verified" or x.get("in_scope") or x.get("usage_confirmed")]
     gaps: list[str] = []
     supply_mode = str(product.get("supply_mode") or "")
-    external = supply_mode in ("external", "purchased", "procured", "outsourced", "managed", "外采", "采购")
+    external = supply_mode in ("external", "purchased", "procured", "mixed", "outsourced", "managed", "外采", "采购")
     if external and not procurement_confirmed:
         gaps.append("缺少采购合同证据")
     if external and not product.get("provider"):
@@ -824,11 +845,11 @@ def nfr_assess(
 ) -> dict[str, Any]:
     """D08/D11: NFR is assessed end to end, not by local vendor claims."""
     target = float(requirement.get("target") if target is None else target) if requirement.get("target") is not None else target
-    end_to_end = bool(requirement.get("scope_complete") or requirement.get("end_to_end_evidence"))
-    # A caller-supplied end-to-end measurement is itself the aggregate evidence;
-    # vendor-local claims alone (measured=None) remain unverified.
-    if measured is not None:
-        end_to_end = True
+    proof = requirement.get("end_to_end_evidence")
+    end_to_end = proof is True or (isinstance(proof, str) and proof.strip())
+    operator = requirement.get("operator", "<=")
+    if operator not in ("<=", ">="):
+        raise ValueError("operator 必须为 <= 或 >=")
     if not end_to_end:
         coverage = "待核实"
         conformity = "待核实"
@@ -839,12 +860,12 @@ def nfr_assess(
         basis = "缺少实测值"
     else:
         coverage = "已覆盖"
-        if target is not None and measured <= target:
+        if target is not None and (measured <= target if operator == "<=" else measured >= target):
             conformity, basis = "符合", "实测满足目标"
         elif exception and _exception_active(exception, at=at) and _exception_scope_matches(exception, requirement):
             conformity, basis = "例外符合", "在批准范围与有效期内"
         else:
-            conformity, basis = "不符合", "实测超出目标且无有效例外"
+            conformity, basis = "不符合", "实测未达到目标且无有效例外"
     return {
         "requirement": requirement.get("id"),
         "coverage": coverage,
@@ -902,9 +923,30 @@ def candidate_to_fact(candidate: Mapping[str, Any], *, approved: bool = False, e
     }
 
 
-def coverage_assessment(*, knowledge: str = "待核实", responsibility: str = "待核实", digital: str = "待核实", conformity: str = "待核实") -> dict[str, Any]:
-    """D11: four dimensions are independent, never collapsed into one score."""
-    return {"knowledge_completeness": knowledge, "responsibility_coverage": responsibility, "digital_coverage": digital, "conformity": conformity}
+def coverage_assessment(*, knowledge="待核实", responsibility="待核实", digital="待核实",
+                        conformity="待核实", target_attainment="待核实", governance_progress="待核实"):
+    """Six independent dimensions. Governance progress does not imply compliance."""
+    return dict(knowledge_completeness=knowledge, responsibility_coverage=responsibility,
+                digital_coverage=digital, conformity=conformity, target_attainment=target_attainment,
+                governance_progress=governance_progress)
+
+
+def conformity_summary(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    """有效例外计入已核实，单列，不计入符合。分母为空时比率未知。"""
+    from collections import Counter
+
+    counts = Counter(row["conformity"] for row in rows)
+    if counts.keys() - {"符合", "不符合", "例外符合", "待核实", "不适用", "适用性未知"}:
+        raise ValueError("未知符合性状态")
+    exceptions = [dict(requirement=row.get("requirement"), **row["exception"])
+                  for row in rows if row["conformity"] == "例外符合"]
+    verified = counts["符合"] + counts["不符合"] + len(exceptions)
+    applicable = verified + counts["待核实"]
+    return dict(total=len(rows), applicable=applicable, verified=verified,
+                compliant=counts["符合"], deviations=counts["不符合"], pending=counts["待核实"],
+                excluded=counts["不适用"], unknown_applicability=counts["适用性未知"],
+                exceptions=exceptions, verification_rate=verified / applicable if applicable else None,
+                verified_conformity_rate=counts["符合"] / verified if verified else None)
 
 
 def conformity_assess(rule: Mapping[str, Any], deviation: Mapping[str, Any], *, at: str, scope: Mapping[str, Any] | None = None, exception: Mapping[str, Any] | None = None) -> dict[str, Any]:
@@ -943,7 +985,7 @@ def assess_scope(
     conformity: str = "待核实",
     evidence_scope: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """D11: report four dimensions and per-target accepted/gap/unknown statuses."""
+    """D11: report six dimensions and per-target accepted/gap/unknown statuses."""
     rows = []
     for raw in targets:
         item = dict(raw)

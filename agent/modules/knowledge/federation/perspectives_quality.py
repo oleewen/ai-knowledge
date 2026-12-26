@@ -60,15 +60,15 @@ def perspectives(root, scenario, mode):
         knowledge = "待建设"
     elif "待核实" not in applicable and applicable:
         knowledge = "部分覆盖"
-    manual = steps and all(row["mode"] == "manual" and not row["selected_pd"]
+    manual = steps and all(row["mode"] == "manual" and not row["selected_pl"]
                            and row["digital_limit"] == "仅人工" for row in steps.values())
     responsibility, targets, summary = _responsibility(topic, steps)
     return {
         "states": states, "basis": facts, "knowledge": knowledge,
-        "products": _records([root], {"PD"}), "execution": steps,
+        "products": _records([root], {"PL"}), "execution": steps,
         "dictionary": {key: json.loads(objects[key].get("attributes", "[]")) for key in used},
         "owners": {key: objects[key].get("owner_org") for key in used},
-        "digital": sum(bool(row["selected_pd"]) for row in steps.values()),
+        "digital": sum(bool(row["selected_pl"]) for row in steps.values()),
         "system": "无需承接" if manual else "待核实",
         "responsibility": responsibility, "targets": targets, "summary": summary,
     }
