@@ -1,6 +1,8 @@
 """Read-only stage handoff. Outputs are proposals for the normal archive gates."""
 import re
 
+from modules.knowledge.instance import identity
+
 
 def preview(links, references, *, verified=()):
     """Resolve stage FRs to features or hosted clauses. AC here means acceptance."""
@@ -8,8 +10,20 @@ def preview(links, references, *, verified=()):
         if not re.fullmatch(r"FR-[\w.-]+", source) or not targets or isinstance(targets, str):
             raise ValueError("expected FR with at least one target")
         for target in targets:
-            if not re.fullmatch(r"(FT-[\w.-]+|(?:[\w.-]+/)*(?!AC-|FR-)[A-Z]+-[\w.-]+#[\w.-]+)", target):
+            if re.fullmatch(r"FT-[\w.-]+", target):
+                continue
+            host, _, clause = target.partition("#")
+            parents, _, entity = host.rpartition("/")
+            if not re.fullmatch(r"[\w.-]+", clause) or not re.fullmatch(r"[A-Z]+-[\w.-]+", entity):
                 raise ValueError("expected FT or hosted clause")
+            hierarchy = entity.split("-", 1)[0]
+            if hierarchy in ("AC", "FR"):
+                raise ValueError("stage identifiers cannot host clauses")
+            identity.perspective_and_layer(hierarchy)
+            if hierarchy in identity.scoped_hosts():
+                identity.identity(entity, parents)
+            elif "/" in host:
+                raise ValueError(f"{hierarchy} does not accept a host chain")
     result = {"links": links, "reuse": [], "candidates": []}
     for ref in dict.fromkeys(references):
         if ref.startswith(("UC-", "BR-")):

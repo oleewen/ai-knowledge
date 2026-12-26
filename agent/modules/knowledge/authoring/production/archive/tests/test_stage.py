@@ -42,6 +42,25 @@ class StageTests(unittest.TestCase):
             del partial[key]
             self.assertEqual(stage.reconcile([], [partial])["candidates"], [partial])
 
+    def test_stage_preview_rejects_invalid_clause_hosts(self):
+        import json
+        import subprocess
+        cli = Path(__file__).resolve().parents[6] / "skills/kn-archive/scripts/archive.py"
+        for target in ("UNKNOWN-A#R1", "AC-001#1", "AS-C#R1", "MS-B#R1",
+                       "MS-B/API-C#R1", "MS-B/APP-A/AS-C#R1", "APP-A/FT-A#R1"):
+            with self.subTest(target=target):
+                data = {"links": {"FR-1": [target]}}
+                result = subprocess.run([sys.executable, cli, "stage-preview"],
+                                        input=json.dumps(data), text=True, capture_output=True)
+                self.assertEqual(result.returncode, 1, result.stdout)
+                self.assertEqual(result.stdout, "")
+                self.assertTrue(result.stderr.strip())
+
+    def test_complete_clause_hosts_preserve_links(self):
+        links = {"FR-1": ["FT-A#R1", "SR-A#limit", "APP-A/MS-B#R1",
+                          "APP-A/MS-B/AS-C#R1", "APP-A/MS-B/API-C#R1"]}
+        self.assertEqual(stage.preview(links, [])["links"], links)
+
     def test_archive_cli_blocks_conflicts(self):
         import json
         import subprocess
