@@ -1,9 +1,9 @@
 # Agent Skills 命令清单（目标态）
 
 > **定位**：本页是完整命令清单与 Skill 扁平目录树的唯一维护入口；技能路由（技能族、意图分流、协作协议）由 [routing.md](routing.md) 维护。目录保持扁平 `agent/skills/<skill-name>/`，平台发现依赖命令名。
-> **边界**：Skill 只负责参数、交互、授权与薄编排；正式模板与领域规则归 `agent/modules/` 各领域包；脚本不做领域实现副本。本页是现行 34 个可发布技能清单。
+> **边界**：Skill 只负责参数、交互、授权与薄编排；正式模板与领域规则归 `agent/modules/` 各领域包；脚本不做领域实现副本。本页是现行 41 个可发布技能清单。
 
-## 34 个可发布技能（五族）
+## 41 个可发布技能（六族）
 
 | 命令族 | 数量 | 技能 |
 | --- | ---: | --- |
@@ -12,17 +12,19 @@
 | 知识内容与导航 | 9 | `kn-agent`、`kn-index`、`kn-tag`、`kn-extract`、`kn-distill`、`kn-archive`、`kn-build`、`kn-ontology`、`kn-review` |
 | 通用文档 | 4 | `doc-merge`、`doc-revise`、`doc-simplify`、`doc-review` |
 | SDX 规约驱动交付 | 11 | `sdx-domain-division`、`sdx-solution`、`sdx-analysis`、`sdx-srs`、`sdx-prd`、`sdx-architecture`、`sdx-fsd`、`sdx-design`、`sdx-test`、`sdx-decision`、`sdx-review` |
-| **合计** | **34** |  |
+| SDD 规格驱动实施 | 7 | `grilling`、`to-spec`、`to-tickets`、`implement`、`implement-spec`、`tdd`、`code-review` |
+| **合计** | **41** |  |
 
-> 本页为 34 个现行技能包清单。切换后不保留别名或兼容技能。`agent-upgrade` 合并本仓与第三方技能升级，`kb-link` 统一联邦关系，`sdx-decision` 与 `sdx-review` 分别承担决策管理与跨阶段只读审查；Validation 与 Bootstrap 通过公开能力复用，不另设独立技能。
+> 本页为 41 个现行技能包清单。切换后不保留别名或兼容技能。`agent-upgrade` 合并本仓与第三方技能升级，`kb-link` 统一联邦关系，`sdx-decision` 与 `sdx-review` 分别承担决策管理与跨阶段只读审查；Validation 与 Bootstrap 通过公开能力复用，不另设独立技能。
 
-## 五族职责概述
+## 六族职责概述
 
 - **Agent 环境与发行**：安装、升级、修复、卸载与组合发行分别编排；`agent-upgrade` 按本仓与第三方来源分别计划、授权与恢复。
 - **知识库管理**：初始化、对齐发布点、分级重置、四层发布与联邦关系管理各自独立；完整重置须保护库身份与联邦关系并取得专项授权。
 - **知识内容与导航**：入口、索引、词表、提取、蒸馏、归档、构建、本体操作与只读事实审查按对象分工；文档地图与实体导航交替更新时互不覆盖。
 - **通用文档**：合入、修订、精简与只读表达审查分开；涉及业务事实、受管结构或专有契约时交所属领域。
 - **SDX 规约驱动交付**：领域划分、方案、分析、特性、PRD、架构、FSD、详设、测试设计、决策管理与跨阶段审查各自独立；正式 ASD 必含至少一份 FSD。
+- **SDD 规格驱动实施**：从需求澄清、规格和拆票到单票实施、编排与审查，按[安装组合](../README.md#sdd-安装组合)选择入口。
 
 ## 技能包最小结构与职责
 

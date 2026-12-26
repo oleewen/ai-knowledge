@@ -1,7 +1,7 @@
 # 共享工作流路由（Agent SSOT）
 
 > **定位**：技能族名单、意图分流与协作协议的唯一维护点；本地 workflow / gates 只补技能差额。完整命令清单见 [README.md](README.md)；总体设计见 [DESIGN.md](../DESIGN.md)。
-> **边界**：路由只维护技能族与意图分流，不复制完整命令表、领域规则或协作协议全文。下表使用 34 个目标技能名，可点击入口仅指向现存目标包。
+> **边界**：路由只维护技能族与意图分流，不复制完整命令表、领域规则或协作协议全文。下表使用 41 个目标技能名，可点击入口仅指向现存目标包。
 
 ## 技能族
 
@@ -9,15 +9,23 @@
 | --- | --- | --- |
 | 语义族 | 全部 `sdx-*`；`kn-agent`、`kn-index`、`kn-tag`、`kn-extract`、`kn-distill`、`kn-archive`、`kn-build`、`kn-ontology`、`doc-merge`、`doc-revise`、`doc-simplify` | [写前澄清](../modules/core/collaboration/contracts/clarify.md) + [单元推进](../modules/core/collaboration/contracts/unit-cycle.md) + [决策收敛](../modules/core/collaboration/contracts/grilling.md) |
 | 轻流程 | `agent-install`、`agent-upgrade`、`agent-repair`、`agent-remove`、`agent-publish`、`kb-install`、`kb-upgrade`、`kb-reset`、`kb-publish`、`kb-link`、`kn-review`、`doc-review`、`sdx-decision`、`sdx-review` | [轻流程动作](../modules/core/collaboration/contracts/light-flow.md) |
+| SDD | 规格驱动实施七技能 | [工程契约](../modules/core/engineering/sdd/README.md)与[安装组合](../README.md#sdd-安装组合) |
 
-未绑定语义族协议的技能维持轻流程；同类参数确认型技能可按轻流程动作执行。只读审查入口不进入写入流程；Validation 与 Bootstrap 通过公开能力复用，不新增技能入口。
+其余未绑定语义族协议的技能维持轻流程；同类参数确认型技能可按轻流程动作执行。只读审查入口不进入写入流程；Validation 与 Bootstrap 通过公开能力复用，不新增技能入口。
 
 ## 能力路由（意图 → 技能）
 
-现行发现清单为 34 个目标技能。切换后不保留别名、兼容技能或转调入口。
+现行发现清单为 41 个目标技能。切换后不保留别名、兼容技能或转调入口。
 
 | 任务 | 路由（目标技能名） |
 | --- | --- |
+| 追问需求与澄清分歧 | [grilling](grilling/SKILL.md) |
+| 将已确认需求整理为 Feature 规格 | [to-spec](to-spec/SKILL.md) |
+| 从规格拆出有依赖关系的工单 | [to-tickets](to-tickets/SKILL.md) |
+| 实施单张已批准工单 | [implement](implement/SKILL.md) |
+| 按依赖编排 Feature 工单与恢复执行 | [implement-spec](implement-spec/SKILL.md) |
+| 用红绿循环验证行为 | [tdd](tdd/SKILL.md) |
+| 审查变更与验收证据 | [code-review](code-review/SKILL.md) |
 | ontology schema、严格 SQLite/FTS、实体图、路径或 trust | [kn-ontology](kn-ontology/SKILL.md) |
 | Agent 包组合发布、精确锁与制品摘要 | [agent-publish](agent-publish/SKILL.md) |
 | Agent 安装、升级、修复、卸载（包选择/预览/归属核对） | [agent-install](agent-install/SKILL.md)、[agent-upgrade](agent-upgrade/SKILL.md)、[agent-repair](agent-repair/SKILL.md)、[agent-remove](agent-remove/SKILL.md) |

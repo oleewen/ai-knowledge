@@ -43,4 +43,23 @@ bash agent/dev/architecture/run.sh
 
 ## 安装约定
 
+### SDD 安装组合
+
+按[任务路由](skills/routing.md)选择入口。仅使用 SDX 或 Knowledge 时无需选择 SDD。下表列出显式选择的技能，安装器按清单补齐模块。技能间调用不会自动安装配套命令，模块依赖字段只填直接使用的模块。
+
+| 用途 | `--packages` 参数 | 预期运行包 |
+| --- | --- | --- |
+| 单技能示例 | `tdd` | 仅 tdd |
+| 直接实施一张工单 | `implement,tdd,code-review` | 3 个技能及共享模块 |
+| 编排多张工单 | `implement-spec,implement,tdd,code-review` | 4 个技能及共享模块 |
+| 完整组合 | `grilling,to-spec,to-tickets,implement,implement-spec,tdd,code-review` | 7 个技能及共享模块 |
+
+在仓库根用 Bash 5+ 预览，按表替换包名列表。可单独选择 [共享模块](modules/core/engineering/sdd/README.md) `core/engineering/sdd`，它没有用户命令。
+
+```bash
+bash agent/skills/agent-install/scripts/agent-install.sh --workspace "$HOME/workspaces" --agents codex --packages implement,tdd,code-review --dry-run
+```
+
+启动前核对所需技能与模块。缺项时先停止项目写入，列出缺项并给出对应组合的预览命令。切换前确认同名技能只有一个管理方，先在隔离目标验证复制安装，核对安装清单、精确锁与制品摘要。发现漂移时保留现场，按 `agent-repair` 核验恢复。用 `agent-upgrade` 预览升级，分别核对包版本、工作空间格式和上游提交，保留活动及归档 Feature 原文。
+
 同步安装树 `scripts/` 时排除研发材料（`tests`、`test-core.sh`、评测与缓存等），规则见 [agent-install](skills/agent-install/scripts/agent-install.sh)。安装器从正式包生成共享脚本与兼容命令，无需复制 `dev/`。

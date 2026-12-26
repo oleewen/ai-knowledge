@@ -1,14 +1,15 @@
 # Engineering 工程约束导航
 
-> **定位**：本页是 Core / Engineering（5 个独立发布包）的目标态入口，面向工程负责人、规范作者与规则校验维护者。当前工作树尚未按本页拆包；本文说明最终目标职责、边界、依赖与交付条件，不代表源码或目录已迁移。
+> **定位**：本页是 Core / Engineering（6 个独立发布包）的目标态入口，面向工程负责人、规范作者与规则校验维护者。
 
-本组共 **5 个独立发布单元**：`common`、`stacks/languages/java`、`stacks/frameworks/spring`、`stacks/middleware/dubbo`、`stacks/build-tools/maven`。`engineering/`、`stacks/` 及 `languages/`、`frameworks/`、`middleware/`、`build-tools/` 仅作导航目录，不计数、不独立发布。总体架构与 70 包计数见[Agent 模块化架构设计](../../../DESIGN.md)，入口写作体例见 [Markdown 文档规范](../writing/contracts/documents/markdown.md) 与 [协作门禁](../collaboration/contracts/gates.md)。
+本组共 **6 个独立发布单元**：`common`、`sdd`、`stacks/languages/java`、`stacks/frameworks/spring`、`stacks/middleware/dubbo`、`stacks/build-tools/maven`。`engineering/`、`stacks/` 及 `languages/`、`frameworks/`、`middleware/`、`build-tools/` 仅作导航目录，不计数、不独立发布。总体架构与 110 个发布单元计数见[Agent 模块化架构设计](../../../DESIGN.md)，入口写作体例见 [Markdown 文档规范](../writing/contracts/documents/markdown.md) 与 [协作门禁](../collaboration/contracts/gates.md)。
 
 ## 叶子包导航
 
 | 包 | 职责边界 | 目标 README |
 | --- | --- | --- |
 | Common（`common/`） | 通用架构、DDD 建模、分层与六边形架构；组件/接口/数据设计；编码、构建、测试与 Git 审批规则；Profile 规则、阈值与冲突处理；不维护技术栈模板 | [Common 包](common/README.md) |
+| SDD（`sdd/`） | 可选模块，公开工作空间、工单、执行和验收契约，提供规格、工单、验收模板和工具。无用户命令，见[安装组合](../../../README.md#sdd-安装组合) | [SDD 包](sdd/README.md) |
 | Java（`stacks/languages/java/`） | Java 语言与版本规则、架构到包结构的映射、Java 模板与只读检查；不代替 Spring、Dubbo 或 Maven 规则 | [Java 包](stacks/languages/java/README.md) |
 | Spring（`stacks/frameworks/spring/`） | Spring 框架用法、版本差异、模板与只读检查；不定义 Dubbo 集成或 Maven 构建插件 | [Spring 包](stacks/frameworks/spring/README.md) |
 | Dubbo（`stacks/middleware/dubbo/`） | Dubbo RPC 与 Spring 集成规则、版本差异、模板与只读检查；按需启用 Spring 集成 | [Dubbo 包](stacks/middleware/dubbo/README.md) |
@@ -26,7 +27,7 @@
 | Agent 包开发规范 | Development 的 `packaging`、`modules`、`skills` | 不维护包清单、模块布局、Skill 布局或开发脚手架规范 |
 | SDX 阶段产物与追溯 | SDX 的 `shared` 及各阶段包 | 不在通用工程规范中维护需求、方案、ASD/DSD/TDS 或决策台账 |
 
-当前工作树中的 [CONVENTIONS.md](contracts/CONVENTIONS.md)、[architecture.md](contracts/architecture.md)、[java-guidelines.md](contracts/coding/java-guidelines.md)、[maven-guidelines.md](contracts/coding/maven-guidelines.md)、[project-structure.md](contracts/coding/project-structure.md)、[design-guidelines.md](contracts/design/design-guidelines.md)、[testing-guidelines.md](contracts/testing/testing-guidelines.md) 与 [git.md](contracts/git.md) 是现行落地规则，仅作为迁移前参照；目标态由本组 5 个包接管其职责，混合的跨域导航与索引归 Agent 和模块总入口维护。
+当前工作树中的 [CONVENTIONS.md](contracts/CONVENTIONS.md)、[architecture.md](contracts/architecture.md)、[java-guidelines.md](contracts/coding/java-guidelines.md)、[maven-guidelines.md](contracts/coding/maven-guidelines.md)、[project-structure.md](contracts/coding/project-structure.md)、[design-guidelines.md](contracts/design/design-guidelines.md)、[testing-guidelines.md](contracts/testing/testing-guidelines.md) 与 [git.md](contracts/git.md) 是现行落地规则，仅作为迁移前参照；目标态由本组 6 个包接管其职责，混合的跨域导航与索引归 Agent 和模块总入口维护。
 
 ## 依赖矩阵
 
@@ -65,10 +66,10 @@
 
 | 验收面 | 通过条件 |
 | --- | --- |
-| 独立发布包 | 5 个叶子包各自存在 README、清单、版本、公开契约和包内回归；导航目录不计数。 |
+| 独立发布包 | 6 个叶子包各自存在 README、清单、版本、公开契约和包内回归；导航目录不计数。 |
 | 依赖闭包 | 分别验证仅 Common、Common+Java、Common+Java+Spring、Common+Java+Dubbo、Common+Java+Spring+Dubbo、Common+Maven、Common+Java+Maven、Common+Java+Spring+Maven 组合；直接依赖与启用能力闭包均无环。 |
 | Profile 与审批 | Java + Spring 示例可复算默认→技术栈→工程合并；审批不能被任何配置覆盖；冲突带来源阻断。 |
 | 原则归属 | MP/AP、DDD、分层与六边形归 `common/contracts/architecture`；KP 归知识领域；SDX 阶段产物与追溯归 SDX；通用工程规范可脱离 Agent 使用；Agent 包开发规范归 Development。 |
 | 模板与校验一致 | 每个技术包的模板、检测规则和清单声明来自同一版本化规则，`platform/validation` 只调度公开只读校验器。 |
-| 引用可达 | 迁移时逐项核实现有 `contracts/` 链接与锚点，跨域导航与索引归 Agent 和模块总入口；现行文档链接与锚点可达，未落地的包目录、清单与内部文件只以代码字体或文本呈现；目标入口从本页到 5 个包 README 可达。 |
+| 引用可达 | 迁移时逐项核实现有 `contracts/` 链接与锚点，跨域导航与索引归 Agent 和模块总入口；现行文档链接与锚点可达，未落地的包目录、清单与内部文件只以代码字体或文本呈现；目标入口从本页到 6 个包 README 可达。 |
 | 失败恢复 | 隔离安装或升级中发生版本、契约、审批或校验失败时，在写入前阻断或留下可核对恢复记录，保留旧版本和未受管资源。 |
