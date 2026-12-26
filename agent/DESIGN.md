@@ -24,7 +24,7 @@
 - **公开契约边界**：所有包只消费公开契约及公开资源；实际调用必须声明直接依赖。模块不得反向依赖 Skill；正式运行不得依赖 `dev/`；Skill 不得跨包访问私有实现或内嵌领域实现副本。
 - **版本分层**：包版本、清单格式、公开契约、模型、Profile、文档布局、存储格式与知识库发布点分别管理版本和兼容性，不能以日期相近代替兼容判断。
 - **稳定领域语义**：四层知识库的实体 ID、跨库引用、`requirements/REQUIREMENT-{IDEA-ID}/` 路径和业务产物语义保持稳定。
-- **目标数量口径**：统一目标为 **103 个独立发布单元 = 69 个模块包 + 34 个技能包**；导航目录、`agent/dev/`、发行组合和引导资源集合不另计。103 是最终目标发布单元数量，不代表当前源码已经完成拆包。
+- **目标数量口径**：统一目标为 **110 个独立发布单元 = 69 个模块包 + 41 个技能包**；导航目录、`agent/dev/`、发行组合和引导资源集合不另计。
 
 ## 整体架构与四类关系图例
 
@@ -39,16 +39,17 @@
 
 ```mermaid
 flowchart TD
-    subgraph SKILLS["skills/ 用户命令与工作流（34 个技能包）"]
+    subgraph SKILLS["skills/ 用户命令与工作流（41 个技能包）"]
         SK_DIST["Agent 环境与发行 5"]
         SK_KB["知识库管理 5"]
         SK_KNOW["知识内容与导航 9"]
         SK_WRITE["通用文档 4"]
         SK_SDX["SDX 规约驱动交付 11"]
+        SK_SDD["SDD 规格驱动实施 7"]
     end
     subgraph CORE["modules/core 通用基础与协作（27 包）"]
         FOUND["Foundation 9"]
-        ENG["Engineering 5"]
+        ENG["Engineering 6"]
         DEV["Development 3（现行清单）"]
         COLLAB["Collaboration 8"]
         WRITE["Writing 1"]
@@ -87,6 +88,7 @@ flowchart TD
     SK_KNOW --> AUTH
     SK_KNOW --> WRITE
     SK_KNOW --> FOUND
+    SK_SDD --> ENG
     SK_SDX --> SDX_G
     SK_SDX --> INST
     SK_SDX --> COLLAB
@@ -170,18 +172,18 @@ agent/                                      # Agent 协作资源根目录
 │   │   │       ├── config/                 # [包 7] 配置读写与公共结构校验；依赖 filesystem
 │   │   │       ├── resources/              # [包 8] 公开资源定位；依赖 filesystem
 │   │   │       └── cli/                    # [包 9] 统一命令契约、发现、参数路由、帮助、兼容
-│   │   ├── engineering/                    # 工程规范导航目录（5 包；目标/未落地）
+│   │   ├── engineering/                    # 工程规范导航目录（6 包）
 │   │   │   ├── common/                     # [包 10] 通用架构、DDD/六边形、设计、编码、构建、测试、Git 审批
+│   │   │   ├── sdd/                        # [包 11] 可选规格驱动实施契约与工具
 │   │   │   └── stacks/                     # 技术栈导航目录（不计数；目标/未落地）
-│   │   │       ├── languages/java/         # [包 11] Java 架构到包结构、版本与检测规则
-│   │   │       ├── frameworks/spring/      # [包 12] Spring 框架用法、版本与检测规则
-│   │   │       ├── middleware/dubbo/       # [包 13] Dubbo Spring 集成与检测规则
-│   │   │       └── build-tools/maven/      # [包 14] Maven 编译、打包、依赖与检测规则
-│   │   ├── development/                    # 开发规范导航目录（4 包；目标/未落地）
-│   │   │   ├── packaging/                  # [包 15] 清单、身份、版本、依赖、能力、导出、派生产物契约
-│   │   │   ├── modules/                    # [包 16] 模块布局、边界、接口与脚手架规范
-│   │   │   ├── skills/                     # [包 17] Skill 最小结构、布局、路由与编排规范
-│   │   │   └── evaluation/                 # [包 18] 行为评测模型、断言、证据、判分、校准
+│   │   │       ├── languages/java/         # [包 12] Java 架构到包结构、版本与检测规则
+│   │   │       ├── frameworks/spring/      # [包 13] Spring 框架用法、版本与检测规则
+│   │   │       ├── middleware/dubbo/       # [包 14] Dubbo Spring 集成与检测规则
+│   │   │       └── build-tools/maven/      # [包 15] Maven 编译、打包、依赖与检测规则
+│   │   ├── development/                    # 开发规范导航目录（3 包）
+│   │   │   ├── packaging/                  # [包 16] 清单、身份、版本、依赖、能力、导出、派生产物契约
+│   │   │   ├── modules/                    # [包 17] 模块布局、边界、接口与脚手架规范
+│   │   │   └── skills/                     # [包 18] Skill 最小结构、布局、路由与编排规范
 │   │   ├── collaboration/                  # 协作协议导航目录（8 包；目标/未落地）
 │   │   │   ├── interaction/                # 交互协议导航目录（不计数；目标/未落地）
 │   │   │   │   ├── questioning/            # [包 19] 逐问与分轮批量提问策略
@@ -235,7 +237,7 @@ agent/                                      # Agent 协作资源根目录
 │   │   ├── domains/                        # [包 52] 候选领域、正式业务实体总图与分域关系
 │   │   ├── solution/                       # [包 53] 解决方案、版本链、跨系统承接
 │   │   ├── analysis/                       # [包 54] 需求分析、目标、范围、里程碑
-│   │   ├── feature/                        # [包 55] 特性分解、FR 唯一分配、MVP 划分
+│   │   ├── srs/                        # [包 55] 特性分解、FR 唯一分配、MVP 划分
 │   │   ├── prd/                            # [包 56] PRD、需求细节、验收条件、MVP 交接
 │   │   ├── architecture/                   # [包 57] ASD、FSD 唯一提供方、中央规约生产
 │   │   ├── design/                         # [包 58] DSD、中央规约只读消费、多 FSD 绑定
@@ -253,7 +255,7 @@ agent/                                      # Agent 协作资源根目录
 │           ├── upgrade/                    # [包 67] 兼容影响、迁移路径、检查点、升级、回滚
 │           ├── publishing/                 # [包 68] 变化发现、版本、可复现构建、制品、组合、Tag
 │           └── bootstrap/                  # [包 69] 最小启动资源、获取、Agent/知识库分阶段引导
-├── skills/                                 # 34 个扁平技能包，独立发布与安装
+├── skills/                                 # 41 个扁平技能包，独立发布与安装
 │   ├── README.md                           # 现行技能清单与命令导航
 │   ├── routing.md                          # 现行技能族、意图路由、协作协议分工
 │   ├── agent-install/                       # [技能 1] agent-install 意图、授权与薄编排
@@ -289,7 +291,14 @@ agent/                                      # Agent 协作资源根目录
 │   ├── sdx-design/                          # [技能 31] sdx-design 意图、授权与薄编排
 │   ├── sdx-test/                            # [技能 32] sdx-test 意图、授权与薄编排
 │   ├── sdx-decision/                        # [技能 33] sdx-decision 意图、授权与薄编排
-│   └── sdx-review/                          # [技能 34] sdx-review 意图、授权与薄编排
+│   ├── sdx-review/                          # [技能 34] sdx-review 意图、授权与薄编排
+│   ├── grilling/                           # [技能 35] grilling
+│   ├── to-spec/                            # [技能 36] to-spec
+│   ├── to-tickets/                         # [技能 37] to-tickets
+│   ├── implement/                          # [技能 38] implement
+│   ├── implement-spec/                     # [技能 39] implement-spec
+│   ├── tdd/                                # [技能 40] tdd
+│   └── code-review/                        # [技能 41] code-review
 └── dev/                                    # 仓库研发设施（不计发布单元）
     ├── testing/                            # 测试运行器、注册、断言、夹具与环境（目标/未落地）
     ├── evaluation/                         # 全量路由样本契约检查（已落地）
@@ -306,15 +315,15 @@ agent/                                      # Agent 协作资源根目录
 
 ## 发布单元计数
 
-目标总计 **103 个独立发布单元 = 69 个模块包 + 34 个技能包**。
+目标总计 **110 个独立发布单元 = 69 个模块包 + 41 个技能包**。
 
 ### 模块包 69
 
 | 领域 | 分组 | 数量 | 叶子包路径 |
 | --- | --- | ---: | --- |
 | Core | Foundation | 9 | `common/runtime`、`common/filesystem`、`common/logging`、`common/git`、`common/markdown`、`agent/workspace`、`agent/config`、`agent/resources`、`agent/cli` |
-| Core | Engineering | 5 | `common`、`stacks/languages/java`、`stacks/frameworks/spring`、`stacks/middleware/dubbo`、`stacks/build-tools/maven` |
-| Core | Development | 4 | `packaging`、`modules`、`skills`、`evaluation` |
+| Core | Engineering | 6 | `common`、`sdd`、`stacks/languages/java`、`stacks/frameworks/spring`、`stacks/middleware/dubbo`、`stacks/build-tools/maven` |
+| Core | Development | 3 | `packaging`、`modules`、`skills` |
 | Core | Collaboration | 8 | `interaction/questioning`、`interaction/clarification`、`interaction/grilling`、`interaction/authorization`、`workflow/model`、`workflow/cycle`、`workflow/light-flow`、`session/todo` |
 | Core | Writing | 1 | `writing` |
 | **Core 小计** |  | **27** |  |
@@ -324,14 +333,14 @@ agent/                                      # Agent 协作资源根目录
 | Knowledge | Authoring | 10 | `authoring/governance`、`authoring/overview`、`authoring/handoff`、`production/extract`、`production/distill`、`production/archive`、`production/build`、`maintenance/merge`、`maintenance/revise`、`maintenance/tag` |
 | Knowledge | Indexing | 3 | `indexing/scanning`、`indexing/navigation`、`indexing/blocks` |
 | **Knowledge 小计** |  | **23** |  |
-| SDX | 十个同级包 | 10 | `shared`、`domains`、`solution`、`analysis`、`feature`、`prd`、`architecture`、`design`、`testing`、`decision` |
+| SDX | 十个同级包 | 10 | `shared`、`domains`、`solution`、`analysis`、`srs`、`prd`、`architecture`、`design`、`testing`、`decision` |
 | **SDX 小计** |  | **10** |  |
 | Platform | Validation | 3 | `validation/contracts`、`validation/engine`、`validation/reporting` |
 | Platform | Distribution | 6 | `distribution/catalog`、`distribution/resolution`、`distribution/installation`、`distribution/upgrade`、`distribution/publishing`、`distribution/bootstrap` |
 | **Platform 小计** |  | **9** |  |
 | **模块包合计** |  | **69** | Core 27 + Knowledge 23 + SDX 10 + Platform 9 |
 
-目标态包含尚未独立发布的 `core/development/evaluation`，SDX 的目标路径 `feature` 在当前清单中为 `srs`。69 个目标模块包的规范相对仓库根路径如下（可逐行复算）：
+原 69 份模块清单扣除兼容清单 `core/foundation/scripts/lib/manifest.yaml`，对应 68 个集成条目。新增 `core/engineering/sdd` 后，70 份清单对应 69 个发行模块。研发评测不独立发行。以下逐项列出发行路径。
 
 ```text
 agent/modules/core/foundation/common/runtime
@@ -344,6 +353,7 @@ agent/modules/core/foundation/agent/config
 agent/modules/core/foundation/agent/resources
 agent/modules/core/foundation/agent/cli
 agent/modules/core/engineering/common
+agent/modules/core/engineering/sdd
 agent/modules/core/engineering/stacks/languages/java
 agent/modules/core/engineering/stacks/frameworks/spring
 agent/modules/core/engineering/stacks/middleware/dubbo
@@ -351,7 +361,6 @@ agent/modules/core/engineering/stacks/build-tools/maven
 agent/modules/core/development/packaging
 agent/modules/core/development/modules
 agent/modules/core/development/skills
-agent/modules/core/development/evaluation
 agent/modules/core/collaboration/interaction/questioning
 agent/modules/core/collaboration/interaction/clarification
 agent/modules/core/collaboration/interaction/grilling
@@ -388,7 +397,7 @@ agent/modules/sdx/shared
 agent/modules/sdx/domains
 agent/modules/sdx/solution
 agent/modules/sdx/analysis
-agent/modules/sdx/feature
+agent/modules/sdx/srs
 agent/modules/sdx/prd
 agent/modules/sdx/architecture
 agent/modules/sdx/design
@@ -405,7 +414,7 @@ agent/modules/platform/distribution/publishing
 agent/modules/platform/distribution/bootstrap
 ```
 
-### 技能包 34
+### 技能包 41
 
 | 命令族 | 数量 | 技能目录 |
 | --- | ---: | --- |
@@ -414,7 +423,8 @@ agent/modules/platform/distribution/bootstrap
 | 知识内容与导航 | 9 | `kn-agent`、`kn-index`、`kn-tag`、`kn-extract`、`kn-distill`、`kn-archive`、`kn-build`、`kn-ontology`、`kn-review` |
 | 通用文档 | 4 | `doc-merge`、`doc-revise`、`doc-simplify`、`doc-review` |
 | SDX 规约驱动交付 | 11 | `sdx-domain-division`、`sdx-solution`、`sdx-analysis`、`sdx-srs`、`sdx-prd`、`sdx-architecture`、`sdx-fsd`、`sdx-design`、`sdx-test`、`sdx-decision`、`sdx-review` |
-| **技能合计** | **34** |  |
+| SDD 规格驱动实施 | 7 | `grilling`、`to-spec`、`to-tickets`、`implement`、`implement-spec`、`tdd`、`code-review` |
+| **技能合计** | **41** |  |
 
 ### 不计数对象与复算口径
 
@@ -423,7 +433,7 @@ agent/modules/platform/distribution/bootstrap
 - **发行组合**：Profile、`releases/` 记录、组合级锁与验收记录是发行编排结果，不另计包。
 - **引导资源集合**：根 `bootstrap.sh`、预锁定最小运行资源与引导清单是交付/启动资源，不另计包。
 - **缓存与临时产物**：缓存、运行数据、日志和可重建临时结果不发布，不形成发布单元。
-- **复算**：Core 27（9+5+4+8+1）+ Knowledge 23（5+4+1+10+3）+ SDX 10 + Platform 9（3+6）= 69；技能 5+5+9+4+11 = 34；69 + 34 = **103**。
+- **复算**：Core 27（9+6+3+8+1）+ Knowledge 23（5+4+1+10+3）+ SDX 10 + Platform 9（3+6）= 69；技能 5+5+9+4+11+7 = 41；69 + 41 = **110**。
 
 ## 领域职责与依赖矩阵
 
@@ -432,8 +442,8 @@ agent/modules/platform/distribution/bootstrap
 | 分组 | 包级职责 | 依赖与边界 |
 | --- | --- | --- |
 | Foundation 9 | `common/runtime`（环境/进程）、`filesystem`（路径/文件/摘要/备份/原子替换/文件锁）、`logging`（日志/输出流）、`git`（仓库操作）、`markdown`（语法结构/有效正文/章节边界）；`agent/workspace`（工作区发现/上下文）、`config`（配置/公共结构校验）、`resources`（公开资源定位）、`cli`（命令契约/发现/路由/帮助/兼容） | 通用基础 `common` 可脱离 Agent 使用，内部仅 `git → runtime`；`workspace`、`config`、`resources` 均依赖 `filesystem`，`workspace` 另依赖 `config`；统一 CLI 按声明发现已安装命令并检查重名，不静态依赖全部提供方，领域保留专属命令、参数与退出码；通用基础不得反向依赖 Agent 基础；Foundation 不解析联邦清单，也不反向依赖 Federation；`filesystem` 为 Federation 提供文件摘要、备份、原子替换和本机锁，`markdown` 为 Indexing 提供正文区域与章节边界解析 |
-| Engineering 5 | `common` 维护通用工程原则、架构与 DDD/六边形、设计、编码、构建、测试与 Git 审批；`stacks/languages/java`、`frameworks/spring`、`middleware/dubbo`、`build-tools/maven` 分别维护技术栈规则、模板与检测 | `java`、`maven` 依赖 `common`；`spring`、`dubbo` 依赖 `java`；Dubbo 按需依赖 Spring；Maven 按需依赖 Java 或 Spring；直接使用 Common 时显式声明；技术版本与包版本分离；不设 Engineering 统一 CLI，校验由 `platform/validation` 调度 |
-| Development 4 | `packaging` 定义清单、身份、版本、运行/研发依赖、能力、导出与派生产物；`modules` 约束模块布局、边界、接口与脚手架；`skills` 约束 Skill 最小结构、布局、路由与编排 | `modules`、`skills` 依赖 `packaging`；明确运行与研发依赖、必选与按能力启用；运行引用与研发引用分别核验依赖与可达性，说明链接只查可达性，示例路径显式标识；`packaging` 定义通用约束，类型专属规则就近维护，`dev/tooling` 执行源码审计并报告未覆盖项 |
+| Engineering 6 | 可选 [SDD](modules/core/engineering/sdd/README.md) 管理工作空间、工单、执行与验收契约。`common` 维护通用工程原则、架构与 DDD/六边形、设计、编码、构建、测试与 Git 审批；`stacks/languages/java`、`frameworks/spring`、`middleware/dubbo`、`build-tools/maven` 分别维护技术栈规则、模板与检测 | `java`、`maven` 依赖 `common`；`spring`、`dubbo` 依赖 `java`；Dubbo 按需依赖 Spring；Maven 按需依赖 Java 或 Spring；直接使用 Common 时显式声明；技术版本与包版本分离；不设 Engineering 统一 CLI，校验由 `platform/validation` 调度 |
+| Development 3 | `packaging` 定义清单、身份、版本、运行/研发依赖、能力、导出与派生产物；`modules` 约束模块布局、边界、接口与脚手架；`skills` 约束 Skill 最小结构、布局、路由与编排 | `modules`、`skills` 依赖 `packaging`；明确运行与研发依赖、必选与按能力启用；运行引用与研发引用分别核验依赖与可达性，说明链接只查可达性，示例路径显式标识；`packaging` 定义通用约束，类型专属规则就近维护，`dev/tooling` 执行源码审计并报告未覆盖项 |
 | Collaboration 8 | `questioning` 提供逐问与分轮批量策略；`clarification`（意图澄清）与 `grilling`（决策挑战与收敛）依赖 `questioning`；`authorization` 独立定义授权范围、复用、失效与撤回；`workflow/model` 定义状态、动作、转换、Profile 公共结构；`workflow/cycle` 依赖 `model`、`authorization`、`clarification`、`grilling`；`workflow/light-flow` 依赖 `model`、`authorization`；`session/todo` 管理开放待办生命周期 | 领域提供 Profile 和检查条件，Skill 绑定动作与风险；暂停/恢复归所属流程；纯协议模块无需 Foundation 运行时；Collaboration 不解析知识交接字段，不替代 Handoff 的开放任务适配 |
 | Writing 1 | 单包维护文档 A/B/C 分类、受众、结构、语言、精简、一致性、入口文档体例、Profile 组合与质量校验；`formats/markdown` 复用 Foundation Markdown 解析 | 可配置项按默认、领域、Skill、本次要求逐层组合，无工程配置层；风格配置不得覆盖事实、强制结构与验收约束；语义审查与机器校验分开，推进与授权归 Collaboration；正式模板与分析规则归领域模块，不复制到 Skill |
 
@@ -455,7 +465,7 @@ agent/modules/platform/distribution/bootstrap
 | `domains` | 候选领域划分、正式业务实体总图与分域关系 | 证据充分后才绑定正式业务实体；候选领域与正式实体分开管理，缺口单列 |
 | `solution` | 独立系列、完整方案版本、前版保留、跨系统承接 | 区分草稿与生效版本；一个方案可承接多条 Analysis 需求链 |
 | `analysis` | 需求分析、问题、目标、场景、范围、里程碑 | 承接 Solution 方案与 Shared 身份；向 Feature 提供范围来源、候选功能与追溯依据 |
-| `feature` | 特性分解、FR、MVP 划分、延期/排除项与硬依赖 | 每个已承诺 FR 唯一分配到一个 MVP；说明规则、依赖、延期、排除与硬依赖；向 PRD 提供同一需求身份 |
+| `srs` | 特性分解、FR、MVP 划分、延期/排除项与硬依赖 | 每个已承诺 FR 唯一分配到一个 MVP；说明规则、依赖、延期、排除与硬依赖；向 PRD 提供同一需求身份 |
 | `prd` | 所选 MVP 的 PRD、需求细节、用例、用户故事、验收条件 | 继承 FR、BR、NFR；分别向 Architecture、Design、Testing 提供 MVP 验收投影；未承诺项不得混入正式交付范围 |
 | `architecture` | ASD、FSD 唯一提供方、参与者、消费者、外部契约、中央规约生产 | **每份正式 ASD 至少包含一份 FSD，单服务同样适用**；FSD 明确唯一提供方、参与者、消费者及外部契约；ASD 不能替代 FSD；中央规约由本包定义并对外公开 |
 | `design` | 应用级 DSD、中央规约只读消费、实现细节、多 FSD 绑定 | DSD 可绑定多份已核实 FSD，逐份核验身份、归属与摘要；缺少 FSD 时仅可分析，不能交付正式 DSD；不得改写中央规约 |
@@ -471,12 +481,13 @@ agent/modules/platform/distribution/bootstrap
 
 ## 技能编排与跨模块交接
 
-技能目录保持扁平：完整命令清单唯一维护在 [技能清单](skills/README.md)，技能族、意图路由与协作协议唯一维护在 [共享工作流路由](skills/routing.md)。下表使用 34 个现行技能名。Skill 只负责参数、交互、授权与薄编排；正式模板、分析方法与业务规则归领域模块，不复制到 Skill。
+技能目录保持扁平：完整命令清单唯一维护在 [技能清单](skills/README.md)，技能族、意图路由与协作协议唯一维护在 [共享工作流路由](skills/routing.md)。下表使用 41 个现行技能名。Skill 只负责参数、交互、授权与薄编排；正式模板、分析方法与业务规则归领域模块，不复制到 Skill。
 
 ### 技能与主要消费模块
 
 | 技能 | 主要消费模块 / 公开能力 |
 | --- | --- |
+| SDD 规格驱动实施 | 按需消费 `core/engineering/sdd` 公开导出，配套技能见[安装组合](README.md#sdd-安装组合) |
 | `kn-agent`、`doc-simplify` | `core/writing`、`core/foundation` 的公开入口 |
 | `kn-extract`、`kn-archive`、`doc-merge`、`doc-revise`、`kn-tag` | `knowledge/authoring` 对应生产/维护包 |
 | `kn-distill` | `knowledge/authoring/production/distill`、`knowledge/federation` |
@@ -533,7 +544,7 @@ agent/modules/platform/distribution/bootstrap
 | 验收面 | 通过条件 |
 | --- | --- |
 | 范围与结构 | 架构图位于逐项注释目录树之前；图例明确区分运行依赖、研发依赖、动态能力调用与交付物消费，并写明箭头方向；正文只写最终目标设计，不伪造已落地入口；未落地路径仅用文本说明 |
-| 数量可复算 | 逐组枚举得到 Core 27（目标态：Foundation 9 + Engineering 5 + Development 4 + Collaboration 8 + Writing 1；现行 Development 清单 3 包）、Knowledge 23（Ontology 5 + Instance 4 + Federation 1 + Authoring 10 + Indexing 3）、SDX 10、Platform 9（Validation 3 + Distribution 6），技能 34（Agent 环境与发行 5 + 知识库管理 5 + 知识内容与导航 9 + 通用文档 4 + SDX 规约驱动交付 11），模块 69 + 技能 34 = 103；导航目录、`dev/`、发行组合和引导资源不计数 |
+| 数量可复算 | 逐组枚举得到 Core 27（目标态：Foundation 9 + Engineering 6 + Development 3 + Collaboration 8 + Writing 1；现行 Development 清单 3 包）、Knowledge 23（Ontology 5 + Instance 4 + Federation 1 + Authoring 10 + Indexing 3）、SDX 10、Platform 9（Validation 3 + Distribution 6），技能 41（Agent 环境与发行 5 + 知识库管理 5 + 知识内容与导航 9 + 通用文档 4 + SDX 规约驱动交付 11 + SDD 7），模块 69 + 技能 41 = 110；导航目录、`dev/`、发行组合和引导资源不计数 |
 | 模块边界与依赖 | 所有包只消费公开契约与公开资源；实际调用声明直接依赖；模块不依赖 Skill；Skill 不跨包访问私有实现或复制领域实现；生产代码不依赖 `dev/`；运行依赖无环；仅研发依赖不进入正式运行闭包；静态声明、启用能力闭包及安装组合分别检查运行依赖环 |
 | 动态发现与独立安装 | CLI/校验入口通过公开注册协议发现已安装能力，缺少能力明确报告；消费标准交付物无需安装生成方，使用解析实现时仍声明依赖；可分别验证实例读写、图谱查询、单个 SDX 技能及组合安装，源码树和安装树均能定位公开资源 |
 | 模型与身份一致性 | 隔离安装中各运行消费者加载同一所选模型，核对加载路径、版本与摘要；覆盖治理、关系与身份加载、Profile、引擎及领域 Schema 初始化；扩展属性与关系随标准实体进入校验、构建、查询与溯源；身份消歧基于宿主链，不依赖路径 |
@@ -545,7 +556,7 @@ agent/modules/platform/distribution/bootstrap
 
 ### 文档走查结论（2026-12-18）
 
-- 本文件已统一目标口径为 **103 = 69 个模块包 + 34 个技能包**：Core 27（9+5+4+8+1）、Knowledge 23（5+4+1+10+3）、SDX 10、Platform 9（3+6）、Skills 34（5+5+9+4+11）；69 个模块包路径在计数节逐条列出，可逐行复算。
+- 发行数量按模块路径和技能清单复算。
 - 架构图位于目录树之前，图例明确四种关系及箭头方向；目录树逐项注释职责；可点击链接仅指向当前存在的文件。
 - `agent/modules/README.md` 与各目标包 README 已作为设计文档落盘；未迁移/新建模块运行实现、清单、锁、Tag 或制品。
 

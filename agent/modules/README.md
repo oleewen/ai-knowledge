@@ -4,7 +4,7 @@
 
 ## 能力导航
 
-目标共 **69 个模块包**：**Core 27**（Foundation 9、Engineering 5、Development 4、Collaboration 8、Writing 1）、**Knowledge 23**（Ontology 5、Instance 4、Federation 1、Authoring 10、Indexing 3）、**SDX 10**、**Platform 9**（Validation 3、Distribution 6）。导航目录、`agent/dev/`、发行组合和引导资源集合不另计发布单元。
+目标共 **69 个模块包**：**Core 27**（Foundation 9、Engineering 6、Development 3、Collaboration 8、Writing 1）、**Knowledge 23**（Ontology 5、Instance 4、Federation 1、Authoring 10、Indexing 3）、**SDX 10**、**Platform 9**（Validation 3、Distribution 6）。导航目录、`agent/dev/`、发行组合和引导资源集合不另计发布单元。
 
 > **阅读约定**：模块组 README 维护子包边界、依赖矩阵与协作关系；独立包 README 维护文件级结构、公开契约、使用方式与独立升级验收。目标包设计 README 已随本规格落盘；运行实现/清单/锁尚未落地，未落地路径只用代码字体/文本标注。现行可点击入口为 [Agent 资源入口](../README.md)、[Agent 模块化架构设计](../DESIGN.md)与[知识模块入口](knowledge/README.md)。
 
@@ -13,7 +13,7 @@
 | 模块组 | 能力入口 | 职责范围 | 目标 README（设计已落盘，运行实现未迁移） |
 | --- | --- | --- | --- |
 | Foundation（9） | 环境/进程；路径、文件摘要、备份、原子替换、文件锁；日志与输出流；Git 仓库操作；Markdown 语法/有效正文/章节边界；工作区发现与上下文；配置读写；公开资源定位；统一 CLI | 9 个叶子独立发布。`common/` 可脱离 Agent 使用，内部仅 `git → runtime`；`workspace`、`config`、`resources` 依赖 `filesystem`，`workspace` 另依赖 `config`；`cli` 按声明发现已安装命令并检查重名，不静态依赖全部提供方；通用基础不得反向依赖 Agent 基础，Foundation 不解析联邦清单或反向依赖 Federation | `agent/modules/core/foundation/README.md`；`common/{runtime,filesystem,logging,git,markdown}` 与 `agent/{workspace,config,resources,cli}` 各自独立包 README（设计已落盘，运行实现未迁移） |
-| Engineering（5） | 通用架构、DDD/六边形、设计、编码、构建、测试与 Git 审批；Java 架构到包结构；Spring 框架用法；Dubbo Spring 集成；Maven 编译、打包、依赖规则 | `engineering/`、`stacks/` 只作导航，5 个叶子独立发布。`java`、`maven` 依赖 `common`；`spring`、`dubbo` 依赖 `java`；Dubbo 按需依赖 Spring；Maven 按需依赖 Java 或 Spring；直接使用 Common 时显式声明；不设 Engineering 统一 CLI，校验由 `platform/validation` 调度 | `agent/modules/core/engineering/README.md`；`common`、`stacks/languages/java`、`stacks/frameworks/spring`、`stacks/middleware/dubbo`、`stacks/build-tools/maven` 各自独立包 README（设计已落盘，运行实现未迁移） |
+| Engineering（6） | [SDD](core/engineering/sdd/README.md) 可选安装。通用架构、DDD/六边形、设计、编码、构建、测试与 Git 审批；Java 架构到包结构；Spring 框架用法；Dubbo Spring 集成；Maven 编译、打包、依赖规则 | `engineering/`、`stacks/` 只作导航，6 个叶子独立发布。`java`、`maven` 依赖 `common`；`spring`、`dubbo` 依赖 `java`；Dubbo 按需依赖 Spring；Maven 按需依赖 Java 或 Spring；直接使用 Common 时显式声明；不设 Engineering 统一 CLI，校验由 `platform/validation` 调度 | `agent/modules/core/engineering/README.md`；`common`、`sdd`、`stacks/languages/java`、`stacks/frameworks/spring`、`stacks/middleware/dubbo`、`stacks/build-tools/maven` 各自独立包 README |
 | Development（3） | 清单、身份、版本、运行/研发依赖、能力、导出与派生产物契约；模块布局与边界；Skill 最小结构、布局、路由与编排 | `packaging` 定义通用契约，类型专属规则就近维护；`modules`、`skills` 依赖 `packaging`；运行与研发依赖分别核验；`dev/tooling` 执行源码审计并报告未覆盖项 | `agent/modules/core/development/README.md`；`packaging`、`modules`、`skills` 各自独立包 README（未落地；Packaging 目标态说明见 `agent/modules/core/development/packaging/README.md`） |
 | Collaboration（8） | 逐问/分轮批量提问；意图澄清；决策挑战与收敛；授权范围/复用/失效/撤回；流程状态/动作/Profile；完整单元推进；轻流程；待办生命周期 | `clarification`、`grilling` 依赖 `questioning`；`workflow/cycle` 依赖 `model`、`authorization`、`clarification`、`grilling`；`workflow/light-flow` 依赖 `model`、`authorization`；纯协议模块无需 Foundation 运行时；不解析知识交接字段，不替代 Handoff 的开放任务适配 | `agent/modules/core/collaboration/README.md`；`interaction/{questioning,clarification,grilling,authorization}`、`workflow/{model,cycle,light-flow}`、`session/todo` 各自独立包 README（设计已落盘，运行实现未迁移） |
 | Writing（1） | 文档 A/B/C 分类、受众、结构、语言、精简、一致性、入口文档体例、Profile 组合与质量校验 | 单包独立发布；`formats/markdown` 复用 Foundation Markdown 解析；按默认、领域、Skill、本次要求逐层组合，无工程配置层；风格配置不得覆盖事实、强制结构与验收约束；语义审查与机器校验分开；正式模板与分析规则归领域模块，不复制到 Skill | `agent/modules/core/writing/README.md`（未落地） |
@@ -38,7 +38,7 @@
 | `domains` | 候选领域、正式业务实体与分域关系 | 证据充分后才绑定正式业务实体；候选领域与正式实体分开管理，缺口单列 | `agent/modules/sdx/domains/README.md` |
 | `solution` | 方案版本、跨系统承接 | 独立系列、完整方案版本、前版保留；区分草稿与生效版本；一个方案可承接多条 Analysis 需求链 | `agent/modules/sdx/solution/README.md` |
 | `analysis` | 问题、目标、范围、里程碑 | 承接 Solution 方案与 Shared 身份；向 Feature 提供范围来源、候选功能与追溯依据 | `agent/modules/sdx/analysis/README.md` |
-| `feature` | 特性分解、FR、MVP | 每个已承诺 FR 唯一分配到一个 MVP；说明规则、依赖、延期、排除与硬依赖；向 PRD 提供同一需求身份 | `agent/modules/sdx/feature/README.md` |
+| `srs` | 特性分解、FR、MVP | 每个已承诺 FR 唯一分配到一个 MVP；说明规则、依赖、延期、排除与硬依赖；向 PRD 提供同一需求身份 | `agent/modules/sdx/srs/README.md` |
 | `prd` | PRD、用例、用户故事、验收条件 | 继承 FR、BR、NFR；分别向 Architecture、Design、Testing 提供 MVP 验收投影；未承诺项不得混入正式交付范围 | `agent/modules/sdx/prd/README.md` |
 | `architecture` | ASD、FSD、中央规约 | **每份正式 ASD 至少包含一份 FSD，单服务同样适用**；FSD 明确唯一提供方、参与者、消费者及外部契约；ASD 不能替代 FSD；中央规约由本包定义并对外公开 | `agent/modules/sdx/architecture/README.md` |
 | `design` | DSD、多 FSD 绑定 | 应用级 DSD、中央规约只读消费、实现细节；逐份核验 FSD 身份、归属与摘要；缺少 FSD 时仅可分析，不能交付正式 DSD；不得改写中央规约 | `agent/modules/sdx/design/README.md` |
@@ -116,18 +116,18 @@ agent/modules/core/foundation/agent/config
 agent/modules/core/foundation/agent/resources
 agent/modules/core/foundation/agent/cli
 
-Core / Engineering (5)
+Core / Engineering (6)
 agent/modules/core/engineering/common
+agent/modules/core/engineering/sdd
 agent/modules/core/engineering/stacks/languages/java
 agent/modules/core/engineering/stacks/frameworks/spring
 agent/modules/core/engineering/stacks/middleware/dubbo
 agent/modules/core/engineering/stacks/build-tools/maven
 
-Core / Development (4，目标态)
+Core / Development (3)
 agent/modules/core/development/packaging
 agent/modules/core/development/modules
 agent/modules/core/development/skills
-agent/modules/core/development/evaluation
 
 Core / Collaboration (8)
 agent/modules/core/collaboration/interaction/questioning
@@ -180,7 +180,7 @@ agent/modules/sdx/shared
 agent/modules/sdx/domains
 agent/modules/sdx/solution
 agent/modules/sdx/analysis
-agent/modules/sdx/feature
+agent/modules/sdx/srs
 agent/modules/sdx/prd
 agent/modules/sdx/architecture
 agent/modules/sdx/design
