@@ -34,6 +34,15 @@ def load_ticket(feature, path):
         for field in ("reason", "unblock_when"):
             if not isinstance(ticket.get(field), str) or not ticket[field].strip():
                 raise ValueError(f"blocked 缺少 {field}")
+    if "reopen_id" in ticket and not re.fullmatch("[a-f0-9]{32}", str(ticket["reopen_id"])):
+        raise ValueError("无效重开标识")
+    if "impact" in ticket:
+        impact = ticket["impact"]
+        if (not isinstance(impact, dict) or set(impact) != {"action", "reason", "requirements"}
+                or not all(isinstance(value, str) for value in impact.values())
+                or impact["action"] not in ("rework", "reverify", "unaffected")
+                or not re.fullmatch("[a-f0-9]{64}", impact["requirements"])):
+            raise ValueError("无效 impact，须记录处理方式、理由和需求摘要")
     deps = ticket.get("blocked_by")
     if not isinstance(deps, list) or not all(isinstance(d, str) and d.strip() for d in deps):
         raise ValueError("blocked_by 须为字符串列表")
@@ -82,7 +91,7 @@ def inspect_feature(feature):
     statuses = {key: item["status"] for key, item in tickets.items()}
     blocked = {key: {"reason": item["reason"], "unblock_when": item["unblock_when"]}
                for key, item in tickets.items() if statuses[key] == "blocked"}
-    ready, waiting = [], {}
+    ready, waiting, unmet_by_issue = [], {}, {}
     if not errors:
         from .acceptance import prerequisite_accepted
 
@@ -93,12 +102,14 @@ def inspect_feature(feature):
                     and accepted.issuperset(graph[key]) and prerequisite_accepted(feature, key)):
                 accepted.add(key)
         for key, deps in graph.items():
+            unmet = [ref for ref in deps if ref not in accepted]
+            if unmet:
+                unmet_by_issue[key] = unmet
             if statuses[key] != "pending":
                 continue
-            unmet = [ref for ref in deps if ref not in accepted]
             if unmet:
                 waiting[key] = unmet
             else:
                 ready.append(key)
     return {"ok": not errors, "errors": errors, "ready": ready, "waiting": waiting,
-            "blocked": blocked, "statuses": statuses, "dependencies": graph}
+            "unmet_dependencies": unmet_by_issue, "blocked": blocked, "statuses": statuses, "dependencies": graph}

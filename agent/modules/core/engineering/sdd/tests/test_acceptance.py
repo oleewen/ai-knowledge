@@ -19,6 +19,106 @@ class Acceptance(unittest.TestCase):
     snapshot = test_tickets.Tickets.snapshot
     command = test_tickets.Tickets.command
 
+    def acquire(self):
+        self.token = ""
+        self.token = self.call("acquire", self.feature, "--workspace", self.root, "--run", "r")["token"]
+
+    def move(self, path, previous, target, fail=False):
+        import hashlib
+        return self.call("update", self.feature, path.stem.split("-")[0], "--worker", "w",
+                         "--from", previous, "--to", target, "--reason", "边界调整",
+                         "--mtime-ns", str(path.stat().st_mtime_ns),
+                         "--sha256", hashlib.sha256(path.read_bytes()).hexdigest(), fail=fail)
+
+    def test_change_during_claim(self):
+        path = self.ticket("01")
+        path.write_text(path.read_text().replace("Works", "超过 24 小时通知一次"))
+        self.acquire()
+        self.call("claim", self.feature, "01", "--worker", "w", "--base", "abc")
+        original = path.read_text()
+        path.write_text(original.replace("超过", "达到"))
+        before = self.snapshot()
+        self.move(path, "claimed", "implemented", fail=True)
+        self.assertEqual(before, self.snapshot())
+        path.write_text(original.replace("[ ]", "[x]") + "\n## Evidence\n实测记录\n")
+        self.move(path, "claimed", "implemented")
+
+    def test_dependency_change_after_claim(self):
+        from tools.acceptance import requirements_digest
+        upstream, record = self.record("01")
+        self.record("02", ["01"])
+        path = self.ticket("03", ["02"])
+        self.acquire()
+        self.call("claim", self.feature, "03", "--worker", "w", "--base", "abc")
+        original = requirements_digest(self.feature, "03")
+        self.ticket("04")
+        self.write(upstream, dict(record, inputs="new sample"))
+        self.assertEqual(original, requirements_digest(self.feature, "03"))
+        upstream.write_text(upstream.read_text() + "## Decisions\n达到 24 小时\n")
+        self.assertNotEqual(original, requirements_digest(self.feature, "03"))
+        self.move(path, "claimed", "implemented", fail=True)
+
+    def test_change_reopen_requires_scoped_review(self):
+        from tools.acceptance import requirements_digest
+        upstream, first = self.record("01")
+        downstream, second = self.record("02", ["01"])
+        self.ticket("03", ["02"])
+        self.record("04")
+        self.ticket("05", ["04"])
+        self.acquire()
+        self.move(upstream, "resolved", "pending")
+        self.call("claim", self.feature, "01", "--worker", "w", "--base", "abc")
+        current = requirements_digest(self.feature, "01")
+        self.assertNotEqual(first["requirements"], current)
+        self.write(upstream, dict(first, requirements=current))
+        with patch.dict(os.environ, SDD_ACCEPTANCE_CONTEXT=json.dumps(self.context)):
+            self.move(upstream, "claimed", "resolved")
+        self.assertEqual(self.command()["ready"], ["05"])
+        digest = requirements_digest(self.feature, "02")
+        original = downstream.read_text()
+        notified = set()
+        counts = []
+        for seconds in (86399, 86400, 86400):
+            if seconds >= 86400:
+                notified.add("订单 1")
+            counts.append(len(notified))
+        self.assertEqual(counts, [0, 1, 1])
+        for action, reason, expected in [
+                ("unaffected", "", ["05"]), ("rework", "接口变化", ["05"]),
+                ("reverify", "边界失效", ["03", "05"]), ("unaffected", "无时间依赖", ["03", "05"])]:
+            with self.subTest(action=action, reason=reason):
+                review = dict(action=action, reason=reason, requirements=digest)
+                downstream.write_text(original.replace("type: task", "type: task\nimpact: " + json.dumps(review)))
+                self.assertEqual(self.command()["ready"], ["05"])
+                self.write(downstream, dict(second, requirements=digest,
+                                            results=[f"86399, 86400, 86400 秒累计通知 {counts}"]
+                                            if action == "reverify" else second["results"]))
+                self.assertEqual(self.command()["ready"], expected)
+
+    def test_change_invalid_ancestor_evidence_blocks_return(self):
+        upstream, first = self.record("01")
+        self.record("02", ["01"])
+        path = self.ticket("03", ["02"])
+        self.acquire()
+        self.call("claim", self.feature, "03", "--worker", "w", "--base", "abc")
+        self.write(upstream, dict(first, verdict="fail"))
+        self.move(path, "claimed", "implemented", fail=True)
+        self.write(upstream, first)
+        self.move(path, "claimed", "implemented")
+
+    def test_change_preserves_existing_final_digest_without_impact(self):
+        from tools.acceptance import requirements_digest
+        import hashlib
+        self.ticket("01")
+        material = {"spec.md": "# Parent", "01-demo.md": [
+            "task", [], "# Example\n\n## Outcome\nShip\n\n## Acceptance Criteria\n- [] Works", ""]}
+        expected = hashlib.sha256(json.dumps(material, sort_keys=True).encode()).hexdigest()
+        self.assertEqual(requirements_digest(self.feature), expected)
+
+    def test_change_invalid_impact_is_reported(self):
+        self.ticket("01", extra="impact: {action: reverify, reason: 2026-12-26}")
+        self.assertIn("impact", self.command(code=1)["errors"][0]["message"])
+
     def test_progress(self):
         self.assertEqual(self.command()["state"], "draft")
         self.ticket("01")

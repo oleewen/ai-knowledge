@@ -14,7 +14,7 @@ import tempfile
 
 import yaml
 
-from .acceptance import acceptance_errors
+from .acceptance import acceptance_errors, requirements_digest
 from .tickets import inspect_feature, TicketLoader
 from .workspace import resolve_feature, resolve_issue
 
@@ -192,7 +192,8 @@ def dispatch(args):
 
 
 def graph_snapshot(feature):
-    return {p: snapshot(p) for p in (feature / "issues").glob("*.md")}
+    paths = [feature / "spec.md", feature / "plan.md", *(feature / "issues").glob("*.md")]
+    return {p: snapshot(p) for p in paths}
 
 
 def signature(token, key, claim):
@@ -234,6 +235,7 @@ def start_claim(args, owner, token, ticket, graph):
                  workspace=owner["workspace"], started_at=datetime.now(timezone.utc).isoformat())
     if args.branch:
         claim["branch"] = args.branch
+    claim["requirements_digest"] = requirements_digest(Path(owner["feature"]), key)
     claim["signature"] = signature(token, key, claim)
     ticket.update(status="claimed", claim=claim)
 
@@ -265,13 +267,17 @@ def transition(args, owner, token, ticket, graph, path):
                 or proof != signature(token, key, fields)):
             raise ValueError("认领归属不符")
     if args.to in ("implemented", "resolved"):
-        if any(graph["statuses"][dep] != "resolved" for dep in graph["dependencies"][key]):
+        if fields.get("requirements_digest") != requirements_digest(path.parent.parent, key):
+            raise ValueError("认领后需求变化，须评估影响并重新认领")
+        if key in graph["unmet_dependencies"]:
             raise ValueError("前置未满足")
         if args.to == "resolved":
             require_acceptance(path, ticket)
     else:
         if not (args.reason or "").strip():
             raise ValueError("需要原因")
+        if previous == "resolved":
+            ticket["reopen_id"] = secrets.token_hex(16)
         ticket["reason"] = args.reason
         if args.to == "blocked":
             if not (args.unblock_when or "").strip():
