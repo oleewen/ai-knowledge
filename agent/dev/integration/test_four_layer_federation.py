@@ -109,6 +109,8 @@ class FourLayerFixture:
                 (docs/"ontology").mkdir(); (docs/"ontology"/"schema.json").write_text(json.dumps(_domain_schema(), ensure_ascii=False), encoding="utf-8")
             self.roots[layer] = root
         product_edges = {
+            "AGG-PARCEL": "- implemented_by: AB-SCHEDULE\n",
+            "AB-SCHEDULE": "- implements_to: AGG-PARCEL\n",
             "APP-FF": "- implemented_by: APP-FF/MS-PARCEL\n",
             "APP-FF/MS-PARCEL": "- implements_to: APP-FF\n- maps_to: BC-SHIPPING\n- implemented_by: AC-ETA\n",
             "BC-SHIPPING": "- mapped_by: APP-FF/MS-PARCEL\n",
