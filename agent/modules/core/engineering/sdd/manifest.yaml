@@ -1,0 +1,7 @@
+name: core/engineering/sdd
+version: 0.1.0
+description: SDD 工作空间契约与只读定位工具
+dependencies: []
+exports:
+  - contracts/workspace.md
+  - tools/workspace.py
