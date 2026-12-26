@@ -13,6 +13,9 @@ exports:
   tickets: tools/tickets.py
   cli: tools/cli.py
   sdd: scripts/sdd.py
+  acceptance: contracts/acceptance.md
+  acceptance_template: templates/acceptance.md
+  acceptance_api: tools/acceptance.py
 distribution:
   include:
   - manifest.yaml
@@ -24,6 +27,9 @@ distribution:
   - tools/cli.py
   - scripts/sdd.py
   - templates/spec.md
+  - tools/acceptance.py
+  - contracts/acceptance.md
+  - templates/acceptance.md
   dev:
   - tests
   - README.md
