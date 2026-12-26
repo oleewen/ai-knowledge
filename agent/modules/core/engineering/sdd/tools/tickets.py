@@ -75,7 +75,7 @@ def inspect_feature(feature):
             if ref not in tickets:
                 errors.append({"code": "missing", "path": paths[key], "ref": ref})
     try:
-        TopologicalSorter(graph).prepare()
+        order = list(TopologicalSorter(graph).static_order())
     except CycleError as exc:
         errors.append({"code": "cycle", "cycle": exc.args[1]})
 
@@ -84,10 +84,18 @@ def inspect_feature(feature):
                for key, item in tickets.items() if statuses[key] == "blocked"}
     ready, waiting = [], {}
     if not errors:
+        from .acceptance import prerequisite_accepted
+
+        prerequisites = {ref for deps in graph.values() for ref in deps}
+        accepted = set()
+        for key in order:
+            if (key in prerequisites and statuses[key] == "resolved"
+                    and accepted.issuperset(graph[key]) and prerequisite_accepted(feature, key)):
+                accepted.add(key)
         for key, deps in graph.items():
             if statuses[key] != "pending":
                 continue
-            unmet = [ref for ref in deps if statuses[ref] != "resolved"]
+            unmet = [ref for ref in deps if ref not in accepted]
             if unmet:
                 waiting[key] = unmet
             else:

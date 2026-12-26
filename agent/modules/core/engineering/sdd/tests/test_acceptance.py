@@ -37,21 +37,8 @@ class Acceptance(unittest.TestCase):
         self.feature = self.feature.rename(archive / self.feature.name)
         self.assertEqual(self.command()["state"], "archived")
 
-    def record(self, number):
-        from tools.acceptance import requirements_digest
-        path = self.ticket(number, status="resolved")
-        self.context = dict(version="abc", dirty="clean", environment="mac", commands="pytest")
-        record = dict(**self.context, requirements=requirements_digest(self.feature, number),
-                      inputs="PD-SALE", results=["rename rejected"], limitations="none",
-                      verdict="pass", scope="migration", standards="pass", behavior="pass",
-                      baseline={}, failures={}, exceptions={}, references={})
-        self.write(path, record)
-        return path, record
-
-    def write(self, path, record):
-        body = path.read_text().split("## Evidence")[0] if path.exists() else ""
-        path.write_text(body.replace("[ ]", "[x]") + "## Evidence\n```yaml\n"
-                        + json.dumps(record) + "\n```\n")
+    record = test_tickets.Tickets.record
+    write = test_tickets.Tickets.write
 
     invoke = test_ownership.Ownership.invoke
     call = test_ownership.Ownership.call
@@ -84,6 +71,34 @@ class Acceptance(unittest.TestCase):
             self.assertEqual(update("resolved")["status"], "resolved")
             self.assertEqual(self.command()["state"], "completed")
             self.call("release", self.feature)
+
+    def test_changed_predecessor_blocks_claim(self):
+        path, _ = self.record("01")
+        self.ticket("02", ["01"])
+        self.token = ""
+        self.token = self.call("acquire", self.feature, "--workspace", self.root, "--run", "r")["token"]
+        claim = ("claim", self.feature, "02", "--worker", "w", "--base", "abc")
+        with patch.dict(os.environ, SDD_ACCEPTANCE_CONTEXT=json.dumps(self.context)):
+            original = path.read_text()
+            self.assertEqual(self.command()["ready"], ["02"])
+            path.write_text(original.replace("Works", "Changed"))
+            status = self.command()
+            with self.subTest("status"):
+                self.assertEqual(status["ready"], [])
+                self.assertEqual(status["waiting"], {"02": ["01"]})
+            self.call(*claim, fail=True)
+            path.write_text(original)
+            self.assertEqual(self.call(*claim)["status"], "claimed")
+
+    def test_fenced_output_is_part_of_requirements(self):
+        from tools.acceptance import requirements_digest
+        path, record = self.record("01")
+        path.write_text(path.read_text().replace("Ship", "Ship\n```text\n- [ ] item\n```"))
+        self.write(path, dict(record, requirements=requirements_digest(self.feature, "01")))
+        with patch.dict(os.environ, SDD_ACCEPTANCE_CONTEXT=json.dumps(self.context)):
+            self.assertEqual(self.command()["state"], "completed")
+            path.write_text(path.read_text().replace("[ ] item", "[x] item"))
+            self.assertEqual(self.command()["state"], "verifying")
 
     def test_inline(self):
         path, record = self.record("01")
