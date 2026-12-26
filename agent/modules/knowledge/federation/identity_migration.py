@@ -299,13 +299,14 @@ def preview(roots, review=None, uncovered=()):
                                         relation=verb, section=section))
     targets = defaultdict(list)
     products = defaultdict(list)
+    pending_reviews = dict(review or {})
     for item in items:
         key = item["id"]
         kind = key.rsplit("/", 1)[-1].partition("-")[0]
         if (kind in LEGACY_43 and item["source_version"] != "v2" and item["layer"] == LEGACY_43[kind][0]
                 and item["meaning"] not in {"Stage", "阶段编号", "Step", "Task"}):
             try:
-                rows = reviewed_targets(item, kind, (review or {}).get(key))
+                rows = reviewed_targets(item, kind, pending_reviews.pop(key, None))
                 blockers = []
             except ValueError as exc:
                 rows, blockers = [], [dict(id=key, reason=str(exc))]
@@ -336,6 +337,9 @@ def preview(roots, review=None, uncovered=()):
             report["impact"][key] = sorted(seen - {key})
         if (rows or blockers) and inbound[key]:
             report["affected_references"].append(dict(source=key, references=inbound[key]))
+    for key in sorted(pending_reviews):
+        report["blockers"].append(dict(id=key, paths=origins.get(key, []),
+                                       reason="核实清单未消费，原身份或来源范围待核实"))
     for system, definitions in products.items():
         if len(definitions) > 1:
             for row in definitions:

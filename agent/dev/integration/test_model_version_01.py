@@ -4,6 +4,7 @@ import sys
 import tempfile
 import unittest
 
+from dataclasses import replace
 from pathlib import Path
 
 HERE = str(Path(__file__).resolve().parent)
@@ -42,7 +43,7 @@ class ModelVersionTests(unittest.TestCase):
             yield name, result.returncode, json.loads(result.stdout)
 
     def test_catalog(self):
-        for layer, count in zip(LAYERS, (9, 9, 19, 6)):
+        for layer, count in zip(LAYERS, (9, 9, 17, 9)):
             paths = {str(self.fx.paths[e]) for _, e, _, owner, _ in SAMPLES if owner == layer}
             self.assertEqual(count, len(paths))
             for name, result in self.fx.three_paths(layer).items():
@@ -129,6 +130,28 @@ class ModelVersionTests(unittest.TestCase):
     def test_bsd_write_path(self):
         with self.assertRaises(ValueError):
             self.fx.relpath("BSD", "BSD-ORDER-L2", "business", "business", "BSD-ORDER-L1")
+
+    def test_fr_is_read_only_in_v1_only(self):
+        from modules.knowledge.ontology.model.profile import (
+            parse_ontology_profile, render_ontology_profile,
+        )
+        from test_four_layer_federation import _ENTITY
+        current = _ENTITY.format(eid="FR-OLD", typ="Functional Requirement", pers="product",
+                                 base="FR", hier="FR", extra="", rels="")
+        old = current.replace("model_version: v2", "model_version: v1")
+        with self.assertRaisesRegex(ValueError, "迁移读取"):
+            parse_ontology_profile(old)
+        profile = parse_ontology_profile(old, allow_legacy=True)
+        with self.assertRaisesRegex(ValueError, "只读"):
+            render_ontology_profile(profile)
+        with self.assertRaisesRegex(ValueError, "FR"):
+            parse_ontology_profile(current, allow_legacy=True)
+        feature = self.fx.paths["FT-ETA"].read_text()
+        with self.assertRaisesRegex(ValueError, "FR"):
+            render_ontology_profile(replace(parse_ontology_profile(feature), id="FR-OLD"))
+        disguised = feature.replace("FT-ETA", "FR-OLD")
+        with self.assertRaisesRegex(ValueError, "FR"):
+            parse_ontology_profile(disguised, allow_legacy=True)
 
     def test_v1_inventory(self):
         # 9287f7e1 的历史清单，独立于运行时 schema。

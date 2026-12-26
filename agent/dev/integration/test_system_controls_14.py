@@ -130,6 +130,14 @@ class Controls(unittest.TestCase):
             self.assertFalse(result["established"])
             self.assertEqual("UNVERIFIED", result["status"])
 
+    def test_event_requires_all_targets_but_service_checks_its_own(self):
+        from modules.knowledge.federation.system_delivery import service_impact
+        self.signal()
+        delivery.cross(self.fx, "APP-FF/MS-PARCEL/AS-ETA", "implements_to: AC-UNKNOWN")
+        self.assertFalse(self.event("A", "B")["established"])
+        entries = service_impact(self.biz, self.systems, "SC-FF")["entries"]
+        self.assertEqual({"AC-ETA": [API]}, entries)
+
     def test_validation(self):
         # 与票 13 相同，汇总目录没有 BI 治理父链。
         self.fx.place([r for r in delivery.base.federation.SAMPLES if r[1] == "BI-ORDER"])

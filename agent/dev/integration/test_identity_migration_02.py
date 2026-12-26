@@ -184,6 +184,32 @@ ontology:
         self.assertEqual({"PD-OLD", "PD-MANY"}, {b["id"] for b in report["blockers"]})
         self.assertFalse(report["mappings"])
 
+    def test_renamed_source_blocks_until_rollback(self):
+        path = self.legacy("business", "PD-SALE", "Product")
+        original = path.read_bytes()
+        review = self.fx.base / "review.json"
+        review.write_text(json.dumps({"PD-SALE": dict(
+            sha256=hashlib.sha256(original).hexdigest(), evidence="review-43",
+            line="PL-SALE", products={"SYS-A": "PD-WEB"})}))
+        command = [sys.executable, "-m", "modules.knowledge.federation.identity_migration",
+                   "--review", str(review), *map(str, self.fx.roots.values())]
+        before = self.fx.run(command)
+        self.assertEqual(0, before.returncode, before.stderr)
+        renamed = original.replace(b"PD-SALE", b"PL-SALE")
+        path.write_bytes(renamed)
+        modified = path.stat().st_mtime_ns
+        result = self.fx.run(command)
+        self.assertEqual(1, result.returncode, result.stderr)
+        blockers = json.loads(result.stdout)["blockers"]
+        self.assertTrue(any(b["id"] == "PD-SALE" and "未消费" in b["reason"] for b in blockers))
+        self.assertEqual(modified, path.stat().st_mtime_ns)
+        self.assertEqual(renamed, path.read_bytes())
+        path.write_bytes(original)
+        restored = self.fx.run(command)
+        self.assertEqual(0, restored.returncode, restored.stderr)
+        self.assertEqual(before.stdout, restored.stdout)
+        self.assertEqual(original, path.read_bytes())
+
     def test_reviewed_inventory(self):
         decisions = {}
 

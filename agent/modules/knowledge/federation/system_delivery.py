@@ -162,6 +162,30 @@ def trace_delivery(business, roots, product, scenario, mode, *, identity=None,
     return dict(matches=matches, candidates=candidates, gaps=gaps, service_candidates=indirect)
 
 
+def _entry_targets(api, system_root, lookup, *, require_all):
+    """核实 API 的同库主要 AS 和同 MS 的系统 AC，事件传播须核实全部目标，服务查询按路径核实。"""
+    hosts = _refs(api, "implements_to", "MS")
+    primary = _refs(api, "implements_to", "AS")
+    if len(hosts) != 1 or len(primary) != 1:
+        return []
+    service = lookup(next(iter(primary)))
+    if (not service or service["profile"].hierarchy != "AS" or service["root"] != api["root"]
+            or _refs(service, "implements_to", "MS") != hosts):
+        return []
+    targets = _refs(service, "implements_to", "AC")
+    verified = []
+    for key in targets:
+        capability = lookup(key)
+        if (not capability or capability["profile"].hierarchy != "AC"
+                or capability["root"] != system_root
+                or _refs(capability, "implements_to", "MS") != hosts):
+            if require_all:
+                return []
+            continue
+        verified.append(key)
+    return sorted(verified)
+
+
 def _service(rows, service, use_case=None):
     sc = rows[service]
     if sc["profile"].hierarchy != "SC":
@@ -181,19 +205,17 @@ def _service(rows, service, use_case=None):
         if use_case and key not in _refs(rows[use_case], "uses_to", "AC"):
             continue
         if service in (_refs(row, "implements_to", "SC") | _refs(row, "supports_to", "SC")):
-            hosts = _refs(row, "implements_to", "MS")
-            services = {name for name, item in rows.items()
-                        if item["profile"].hierarchy == "AS"
-                        and item["parent_root"] == row["root"]
-                        and len(hosts) == 1 and _refs(item, "implements_to", "MS") == hosts
-                        and key in _refs(item, "implements_to", "AC")}
-            entries[key] = sorted(api for api, item in rows.items()
-                                  if item["profile"].hierarchy == "API"
-                                  and item["parent_root"] == row["root"]
-                                  and _refs(item, "implements_to", "MS") == hosts
-                                  and len(primary := _refs(item, "implements_to", "AS")) == 1
-                                  and primary <= services
-                                  and (use_case is None or use_case in _refs(item, "maps_to", "UC")))
+            entries[key] = []
+    for api, item in rows.items():
+        if item["profile"].hierarchy != "API" or item["parent_root"] != sc["root"]:
+            continue
+        if use_case is not None and use_case not in _refs(item, "maps_to", "UC"):
+            continue
+        for key in _entry_targets(item, sc["root"], rows.get, require_all=False):
+            if key in entries:
+                entries[key].append(api)
+    for apis in entries.values():
+        apis.sort()
     return dict(service=service, system=owners[0], uses=sorted(uses), entries=entries,
                 contributions=sorted(contributions & rows.keys()))
 

@@ -339,11 +339,11 @@ def _validate_tags(value: Any) -> list[str]:
     return list(value)
 
 
-def validate_entity_id(id: str, hierarchy: str) -> None:
+def validate_entity_id(id: str, hierarchy: str, *, legacy: bool = False) -> None:
     parts = id.split('/')
     if not parts or any(not _SEGMENT_RE.fullmatch(part) for part in parts):
         raise ValueError('id 必须为以 / 分隔的合法实体身份')
-    if parts[-1].startswith('FR-'):
+    if parts[-1].startswith('FR-') and not (legacy and hierarchy == 'FR'):
         raise ValueError('FR 仅用于阶段材料，禁止作为长期实体身份')
     expected = _scoped_prefixes().get(hierarchy)
 
@@ -454,7 +454,7 @@ def _validate_v2(
     else:
         perspective, hierarchy_layer = _validate_profile_type(metadata, domain_classes)
     id = _require_string(metadata, 'id')
-    validate_entity_id(id, metadata['hierarchy'])
+    validate_entity_id(id, metadata['hierarchy'], legacy=model == 'v1')
     title = _require_string(metadata, 'title')
     description = _require_string(metadata, 'description')
     timestamp = _require_string(metadata, 'timestamp')

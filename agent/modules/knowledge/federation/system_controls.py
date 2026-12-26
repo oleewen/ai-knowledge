@@ -2,7 +2,9 @@
 import json
 
 from modules.knowledge.federation.roles_rules import query_review
-from modules.knowledge.federation.system_delivery import _catalog, _parent, _refs, _service, _uc_product
+from modules.knowledge.federation.system_delivery import (
+    _catalog, _entry_targets, _parent, _refs, _service, _uc_product,
+)
 
 
 def _require(rows, key, kind, root=None):
@@ -69,29 +71,17 @@ def authorize(business, roots, system, role, function, operation, scope, actor, 
 
 def event_targets(world, system_root, entry):
     """从同一联邦快照核对应用归属，拒绝重复或无效入口。"""
-    def unique(key, kind):
+    def unique(key):
         matches = [r for r in world.records if r["id"] == key]
         if len(matches) == 1:
             row = matches[0]
             p = row["profile"]
-            if row["valid"] and p and p.model_version == "v2" and p.hierarchy == kind:
+            if row["valid"] and p and p.model_version == "v2":
                 return row
 
-    api = unique(entry, "API")
-    if (not api or world.parents.get(api["root"]) != system_root
+    api = unique(entry)
+    if (not api or api["profile"].hierarchy != "API"
+            or world.parents.get(api["root"]) != system_root
             or api["profile"].entry_type != "EVENT"):
         return []
-    hosts = _refs(api, "implements_to", "MS")
-    primary = _refs(api, "implements_to", "AS")
-    if len(hosts) != 1 or len(primary) != 1:
-        return []
-    service = unique(next(iter(primary)), "AS")
-    if not service or service["root"] != api["root"] or _refs(service, "implements_to", "MS") != hosts:
-        return []
-    targets = _refs(service, "implements_to", "AC")
-    for key in targets:
-        capability = unique(key, "AC")
-        if (not capability or capability["root"] != system_root
-                or _refs(capability, "implements_to", "MS") != hosts):
-            return []
-    return sorted(targets)
+    return _entry_targets(api, system_root, unique, require_all=True)
