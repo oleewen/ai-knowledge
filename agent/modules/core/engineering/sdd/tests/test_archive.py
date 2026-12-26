@@ -90,11 +90,32 @@ class Archive(unittest.TestCase):
             with self.subTest(flags=flags):
                 self.archive(*flags, fail=True)
 
+    def test_code_examples_survive_archive(self):
+        (self.root / "ref.md").write_text("# Notes")
+        examples = (
+            "    [r]: ../ref.md\n",
+            "> ```md\n> [r]: ../ref.md\n> ```\n",
+            "> ```[demo](../ref.md)```\n",
+            "Text `[demo](../ref.md)`\n",
+        )
+        decision = self.feature / "decision.md"
+        for example in examples:
+            with self.subTest(example=example):
+                decision.write_text(example)
+                self.archive()
+        decision.write_text("\n".join(examples))
+        self.archive("--apply")
+        self.assertEqual((self.target / decision.name).read_text(), "\n".join(examples))
+
     def test_container_definitions_cannot_bypass_archive_checks(self):
         (self.root / "ref.md").write_text("# Notes")
         for flags in ((), ("--apply",)):
             for definition in (
                 "> [r]: ../ref.md",
+                "> - ```md\n>   example\n> [r]: ../ref.md",
+                "> ```md\n> example\n[r]: ../ref.md",
+                "```example```\n\n[r]: ../ref.md",
+                "> `example` [real](../ref.md)",
                 "- [r]: ../ref.md",
                 "1) > - [r]:\n   >   <../ref.md>",
                 "- item\n\n      [r]: ../ref.md",

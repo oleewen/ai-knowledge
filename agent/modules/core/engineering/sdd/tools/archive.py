@@ -42,14 +42,40 @@ def materials(feature):
 
 def markdown_prose(text):
     fence = None
+    list_indent = None
     for line in text.splitlines(keepends=True):
         if fence:
-            if re.fullmatch(r" {0,3}" + fence + r"+\s*", line):
-                fence = None
-        elif opening := re.match(r" {0,3}(`{3,}|~{3,})", line):
-            fence = opening[1]
-        else:
-            yield line
+            prefix, closing = fence
+            if match := prefix.match(line):
+                if closing.fullmatch(line, match.end()):
+                    fence = None
+                continue
+            # Leaving a quote ends even an unclosed fence.
+            fence = None
+
+        quote = re.match(r"(?: {0,3}>[ \t]?)*", line)[0]
+        body = line[len(quote):]
+        indent = len(body) - len(body.lstrip(" \t"))
+        depth = quote.count(">")
+        if list_indent and (depth != list_indent[0] or body.strip() and indent < list_indent[1]):
+            list_indent = None
+        # Keep possible list continuations for conservative reference checks.
+        if not list_indent and (indent >= 4 or "\t" in body[:indent]):
+            continue
+        if marker := re.match(r" *(?:[-+*]|[0-9]{1,9}[.)])[ \t]+", body):
+            list_indent = depth, marker.end()
+            body = body[marker.end():]
+        elif list_indent:
+            body = body[list_indent[1]:]
+
+        opening = re.match(r" {0,3}(`{3,}(?!`)|~{3,})", body)
+        if opening and (opening[1][0] == "~" or "`" not in body[opening.end():]):
+            padding = " " * list_indent[1] if list_indent else ""
+            prefix = re.compile(r" {0,3}>[ \t]?" * depth + padding)
+            closing = re.compile(r" {0,3}" + opening[1] + r"+\s*")
+            fence = prefix, closing
+            continue
+        yield re.sub(r"(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)", "CODE", line)
 
 
 def reference_destinations(text):
