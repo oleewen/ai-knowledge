@@ -40,10 +40,21 @@ class Recovery(unittest.TestCase):
         self.report = self.feature / "evidence/base.txt"
         self.report.parent.mkdir()
         self.report.write_text("tests passed")
-        self.call("baseline", self.feature, "01", "--workspace", self.work,
-                  "--evidence", "evidence/base.txt")
+        self.baseline = ["baseline", self.feature, "01", "--workspace", self.work,
+                         "--evidence", "evidence/base.txt"]
+        self.call(*self.baseline)
         self.resume = ["recover", self.feature, "01"]
         self.exited = ["--exited-worker", "w"]
+
+    def test_changed_requirements_cannot_reuse_claim(self):
+        baseline = self.feature / "execution.yaml"
+        saved = baseline.read_bytes()
+        baseline.write_text("{}")
+        (self.feature / "spec.md").write_text("# Changed")
+        self.call(*self.baseline, fail=True)
+        self.assertEqual(baseline.read_text(), "{}")
+        baseline.write_bytes(saved)
+        self.call(*self.resume, *self.exited, fail=True)
 
     def test_uncommitted(self):
         self.assertEqual(self.call(*self.resume)["action"], "hold")

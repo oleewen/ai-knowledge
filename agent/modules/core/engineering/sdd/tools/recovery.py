@@ -72,6 +72,8 @@ def execution(args):
                     or claim["workspace"] != str(main)):
                 raise ValueError("认领归属不符")
             requirements = requirements_digest(feature, key)
+            if claim.get("requirements_digest") != requirements:
+                raise ValueError("认领后需求变化，须评估影响并重新认领")
 
             def guard():
                 verify(lease, old)
