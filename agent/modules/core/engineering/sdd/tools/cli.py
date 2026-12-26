@@ -8,8 +8,16 @@ from .workspace import resolve_feature
 
 
 def read(args):
+    from .acceptance import feature_status
+
+    path = Path(args.feature)
+    root = Path(args.root or ".sdd").resolve()
+    if (path.parent.name == "archive" and path.name.startswith("feature-")
+            and path.name != "feature-" and path.is_dir() and not path.is_symlink()
+            and path.resolve().parent == root / "archive"):
+        return {"ok": True, "state": "archived", "ready": [], "errors": []}
     feature = resolve_feature(Path.cwd(), explicit=args.feature, root=args.root)
-    return inspect_feature(feature)
+    return feature_status(feature, inspect_feature(feature))
 
 
 def main(argv=None):
