@@ -1,0 +1,125 @@
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+CLI = Path(__file__).resolve().parents[1] / "scripts/sdd.py"
+
+
+class Tickets(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.feature = self.root / "feature-demo"
+        self.issues = self.feature / "issues"
+        self.issues.mkdir(parents=True)
+        (self.feature / "spec.md").write_text("# Parent")
+
+    def ticket(self, number, deps=(), status="pending", kind="task", extra="", slug="demo"):
+        path = self.issues / f"{number}-{slug}.md"
+        path.write_text(f"""---
+id: "{number}"
+type: {kind}
+status: {status}
+blocked_by: {json.dumps(deps)}
+labels: [resolved]
+{extra}
+---
+# Example
+
+## Outcome
+Ship
+
+## Acceptance Criteria
+- [ ] Works
+""")
+        return path
+
+    def snapshot(self):
+        return {p: (p.stat().st_mtime_ns, hashlib.sha256(p.read_bytes()).digest())
+                for p in self.root.rglob("*") if p.is_file()}
+
+    def command(self, name="status", code=0):
+        before = self.snapshot()
+        ref = self.feature if name == "status" else self.feature.name
+        result = subprocess.run([sys.executable, "-B", CLI, name, ref, "--root", self.root],
+                                capture_output=True, text=True)
+        self.assertEqual(before, self.snapshot())
+        self.assertEqual(result.returncode, code, result.stderr + result.stdout)
+        data = json.loads(result.stdout)
+        self.assertEqual(data["ok"], code == 0)
+        return data
+
+    def test_insert_predecessor(self):
+        self.ticket("02", ["feature-demo#05"])
+        self.ticket("03", ["02"])
+        self.ticket("05")
+        self.command("check")
+        self.assertEqual(self.command()["ready"], ["05"])
+        self.ticket("05", status="implemented")
+        self.assertEqual(self.command()["ready"], [])
+        self.ticket("05", status="resolved")
+        self.assertEqual(self.command()["ready"], ["02"])
+
+    def test_graph_errors(self):
+        self.ticket("01", ["02"])
+        self.ticket("02", ["01"])
+        self.ticket("03", ["99"])
+        self.ticket("04")
+        self.ticket("04", slug="other")
+        for name in ("check", "status"):
+            result = self.command(name, 1)
+            self.assertEqual(result["ready"], [])
+            errors = {e["code"]: e for e in result["errors"]}
+            self.assertEqual(errors["duplicate"]["paths"], ["04-demo.md", "04-other.md"])
+            self.assertEqual(errors["missing"]["ref"], "99")
+            self.assertEqual(errors["cycle"]["cycle"], ["01", "02", "01"])
+
+    def test_invalid_ticket(self):
+        path = self.ticket("01")
+        source = path.read_text()
+        for old, new in [('id: "01"', 'id: 01'), ('"01"', '"02"'), ("task", "spec"),
+                         ("pending", "ready"), ("[]", "[1]"), ("[]", "null"),
+                         ("# Example", ""), ("Ship", ""), ("## Acceptance Criteria", ""),
+                         ("---", "***"), ("task", "[")]:
+            with self.subTest(old=old, new=new):
+                path.write_text(source.replace(old, new))
+                self.assertEqual(self.command("check", 1)["errors"][0]["path"], path.name)
+
+    def test_fork_join_and_blockers(self):
+        self.ticket("01", status="resolved")
+        self.ticket("02", ["01"])
+        self.ticket("03", ["01"], "claimed")
+        self.ticket("04", ["02", "03"], kind="verification")
+        self.ticket("05", status="blocked")
+        self.command("check", 1)
+        self.ticket("05", status="blocked", extra="reason: offline\nunblock_when: online")
+        data = self.command()
+        self.assertEqual(data["ready"], ["02"])
+        self.assertEqual(data["blocked"]["05"]["reason"], "offline")
+        self.assertEqual(data["waiting"], {"04": ["02", "03"]})
+        for key in ("02", "03"):
+            self.ticket(key, ["01"], "resolved")
+        self.assertEqual(self.command()["ready"], ["04"])
+
+    def test_ambiguous_status(self):
+        self.ticket("01", status="resolved", extra="status: pending")
+        self.command("check", 1)
+
+    def test_individual_graph_errors(self):
+        self.ticket("01", ["02"])
+        self.assertEqual(self.command("check", 1)["errors"][0]["code"], "missing")
+        self.ticket("02", ["01"])
+        self.assertEqual(self.command("check", 1)["errors"][0]["code"], "cycle")
+        self.ticket("02")
+        self.ticket("02", slug="another")
+        self.assertEqual(self.command("check", 1)["errors"][0]["code"], "duplicate")
+
+    def test_template(self):
+        template = CLI.parents[1] / "templates/issue.md"
+        (self.issues / "01-example.md").write_bytes(template.read_bytes())
+        self.assertEqual(self.command()["ready"], ["01"])

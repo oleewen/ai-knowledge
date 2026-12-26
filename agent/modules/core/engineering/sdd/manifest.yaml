@@ -7,11 +7,21 @@ dependencies: {}
 exports:
   workspace: contracts/workspace.md
   api: tools/workspace.py
+  issue: contracts/issue.md
+  issue_template: templates/issue.md
+  tickets: tools/tickets.py
+  cli: tools/cli.py
+  sdd: scripts/sdd.py
 distribution:
   include:
   - manifest.yaml
   - contracts/workspace.md
   - tools/workspace.py
+  - contracts/issue.md
+  - templates/issue.md
+  - tools/tickets.py
+  - tools/cli.py
+  - scripts/sdd.py
   dev:
   - tests
   - README.md
