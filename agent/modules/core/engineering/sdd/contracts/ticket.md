@@ -4,6 +4,12 @@
 
 YAML 头以独占行的 `---` 开闭，字段不得重复。必填 id、type、status 和字符串列表 blocked_by。type 只允许 task 或 verification。引用可用本地编号或同一 Feature 的 `feature-demo#02`。父规格和外部议题只作关联，放在工单目录外。正文保留一级标题和非空二级章节 Outcome、Acceptance Criteria。约束、协调、验证、决定与执行记录按需补充。
 
+## 实施依据
+
+保留 `spec.md`、`plan.md` 用于规划。进入实施后两者只作背景，变化不参与认领、工单图写入快照、恢复或验收。以当前工单、相关前置、有效决定和正式约束为准。批准的变化先落实到受影响工单。
+
+旧版包含规划文件的摘要不能自动迁移。已有旧认领须暂停交接，核实原持有人、执行标识、工作区、基线和在途改动，保全成果。确认无并发写入后，由原持有人按执行契约注明原因退回 pending，重新确认工单、依赖和正式约束后再认领。归属或凭据无法核实时停止并报告，不抢占、不手改签名。
+
 ## 状态与就绪
 
 唯一生命周期字段 status 按 pending → claimed → implemented → resolved 推进。claimed 或 implemented 遇实际障碍可转 blocked，头部必须写非空字符串 reason 和 unblock_when。障碍解除、安全释放或有理由重开已验收票后回 pending。重开须记录原因。写入方应拒绝非法迁移并保留原件。
@@ -14,7 +20,7 @@ YAML 头以独占行的 `---` 开闭，字段不得重复。必填 id、type、s
 
 保留初始 Spec。在当前票正文 Decisions 记录决定来源、影响范围和新要求，同步更新 Outcome、Acceptance Criteria 和约束。已有决定的遗漏直接补票。新增业务取舍只暂停受影响工作，写明待用户裁定的问题和解除条件。独立能力另开票，缺陷重开责任票或关联修复票。
 
-认领时把[单票需求摘要](acceptance.md)写入签名保护的 claim.requirements_digest。摘要包含规格、计划、本票和全部直接与间接前置的类型、依赖、重开标识及 Evidence 外正文，忽略验收勾选、状态、认领和证据。进入 implemented 或 resolved 前重新计算并检查前置验收。旧认领缺摘要或不匹配时，保留现场，评估后安全释放并重新认领。文件版本检查仍须通过。旧版有依赖的票须核对新摘要后再使用证据。
+认领时把[单票需求摘要](acceptance.md)写入签名保护的 claim.requirements_digest。摘要包含本票和全部直接与间接前置的类型、依赖、重开标识及 Evidence 外正文，忽略验收勾选、状态、认领和证据。进入 implemented 或 resolved 前重新计算并检查前置验收。旧认领缺摘要或不匹配时，保留现场，评估后安全释放并重新认领。文件版本检查仍须通过。旧版有依赖的票须核对新摘要后再使用证据。
 
 通过 update 把 resolved 退回 pending 时写明原因，工具生成新的 reopen_id。按依赖顺序核实所有下游，未确定前保留历史状态但禁止采用旧结论。unmet_dependencies 列出各票未通过的直接前置。对已有结果，在下游 YAML 头写 impact，包含 action、非空字符串 reason 和 requirements（当前单票摘要）。理由列出相关上游编号、变化与判断依据。
 

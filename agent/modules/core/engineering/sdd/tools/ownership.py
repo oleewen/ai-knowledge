@@ -197,8 +197,7 @@ def dispatch(args):
 
 
 def graph_snapshot(feature):
-    paths = [feature / "spec.md", feature / "plan.md", *(feature / "issues").glob("*.md")]
-    return {p: snapshot(p) for p in paths}
+    return {p: snapshot(p) for p in (feature / "issues").glob("*.md")}
 
 
 def signature(token, key, claim):

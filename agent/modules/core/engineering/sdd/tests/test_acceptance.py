@@ -106,11 +106,11 @@ class Acceptance(unittest.TestCase):
         self.write(upstream, first)
         self.move(path, "claimed", "implemented")
 
-    def test_change_preserves_existing_final_digest_without_impact(self):
+    def test_final_digest_uses_only_tickets(self):
         from tools.acceptance import requirements_digest
         import hashlib
         self.ticket("01")
-        material = {"spec.md": "# Parent", "01-demo.md": [
+        material = {"01-demo.md": [
             "task", [], "# Example\n\n## Outcome\nShip\n\n## Acceptance Criteria\n- [] Works", ""]}
         expected = hashlib.sha256(json.dumps(material, sort_keys=True).encode()).hexdigest()
         self.assertEqual(requirements_digest(self.feature), expected)
@@ -226,6 +226,9 @@ class Acceptance(unittest.TestCase):
                          results=["01 integrated", "02 integrated"])
             self.write(report, final)
             self.assertEqual(self.command()["state"], "completed")
+            for name in ("spec.md", "plan.md"):
+                (self.feature / name).write_text("# Revised background")
+                self.assertEqual(self.command()["state"], "completed")
             self.write(path, dict(first, results=[]))
             self.assertTrue(acceptance_errors(self.feature, "01"))
             self.assertEqual(self.command()["state"], "verifying")

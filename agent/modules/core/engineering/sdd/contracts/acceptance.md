@@ -12,11 +12,17 @@
 - baseline 和 failures 分别记录基线和当前所有失败。键为稳定用例名，值为 inside、outside 或 unknown。仅基线同名且两次均为 outside 的历史问题可按项目门禁保留，原因未知不得宣称无回归。其他失败阻断。用户明确接受时按用例写 `exceptions: {rename: {scope: "仅预览", authorization: "用户决定 4"}}`，负责人核实适用范围与授权原文。
 - 例子中沿用 PD-SALE 旧清单，依次预览原件、改为 PL-SALE、恢复原件，期望退出码 0、1、0，逐次核对源文件内容与修改时间。改名仍成功须写 `failures: {rename: inside}`，保留输入并交责任票修复。
 
+## 实施边界与旧记录
+
+进入实施后，`spec.md`、`plan.md` 只作规划背景。两者变化不影响单票或统一验收，也不改变已完成状态。仍须独立核实正式约束。
+
+旧版包含规划文件的摘要不能自动迁移。已有旧认领须按[工单契约](ticket.md)安全重新确认。旧证据和统一报告须对照当前工单、依赖、正式约束与候选版本重新核实，复验受影响项后据实重记，禁止只替换摘要。
+
 ## 只读接口
 
 从模块根导入 [tools.acceptance](../tools/acceptance.py)。feature 为活动目录绝对 Path。当前验证者从实际候选版本独立取得 version、dirty、environment、commands 四个字符串，作为 context 字典传入，命令行用环境变量 SDD_ACCEPTANCE_CONTEXT 传同字段 JSON 对象。不得从旧报告反填。工具不自行探测 Git 或运行验证命令。缺失或不一致时重新评估影响，复验受影响部分和最终必要检查。
 
-1. 每票 requirements 填 `requirements_digest(feature, issue)`，issue 为编号。摘要覆盖规格、计划、类型、依赖和除 Evidence 外的正文，忽略勾选。有效决定写入这些材料。更新前用 `acceptance_errors(feature, issue, context=context)` 检查拟完成票的落盘证据，空列表才通过，生命周期和归属另查。
+1. 每票 requirements 填 `requirements_digest(feature, issue)`，issue 为编号。摘要覆盖本票及递归前置票的类型、依赖、重开标识和除 Evidence 外的正文，忽略验收勾选。有效决定和正式约束写入受影响工单。更新前用 `acceptance_errors(feature, issue, context=context)` 检查拟完成票的落盘证据，空列表才通过，生命周期和归属另查。
 2. 统一报告 requirements 填 `requirements_digest(feature)`，同时绑定所有票的证据。各票可在不同版本验证，负责人须核实与最终版本的等效性并在统一报告逐票说明。归档前用 `acceptance_errors(feature, context=context)` 检查全图、每票和最终记录，另查认领、冲突和引用。
 3. check 和 status 的 ok 表示读取与图检查结果。state 从空集 draft、全待办 ready、可推进 implementing、无法推进或图错误 blocked 推导，blocked 字段单列障碍。全 resolved 时按 acceptance_errors 区分 verifying 与 completed。显式读取根下 archive 中的 Feature 得到 archived，仅说明位置。完成后保留活动目录，合入、发布和归档均需另行授权。
 

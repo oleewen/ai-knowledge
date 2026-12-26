@@ -137,15 +137,27 @@ class Ownership(unittest.TestCase):
         self.assertNotIn("claim:", path.read_text())
         self.call("release", self.feature)
 
-    def fault(self, args, injection):
+    def fault(self, args, injection, *, fail=True):
         code = ("import os,sys,runpy,pathlib\nsys.path.insert(0,str(pathlib.Path(sys.argv[1]).parents[1]))\n"
                 "from tools import ownership\nmove=ownership.atomic_move\n"
                 "def inject(src,dst,exchange):\n" + injection +
                 "\nownership.atomic_move=inject\nsys.argv.pop(0)\nrunpy.run_path(sys.argv[0],run_name='__main__')")
         result = subprocess.run([sys.executable, "-B", "-c", code, CLI, *args],
                                 env=dict(os.environ, SDD_TOKEN=self.token), capture_output=True)
-        self.assertEqual(result.returncode, 1)
-        self.assertTrue(json.loads(result.stdout)["errors"])
+        self.assertEqual(result.returncode, int(fail), result.stdout)
+        if fail:
+            self.assertTrue(json.loads(result.stdout)["errors"])
+
+    def test_planning_edits_during_claim(self):
+        path = self.ticket()
+        self.token = self.call(*self.acquire)["token"]
+        claim = ["claim", self.feature, "01", "--worker", "w", "--base", "abc"]
+        self.fault(claim, """
+    move(src,dst,exchange)
+    for name in ('spec.md', 'plan.md'):
+        (dst.parent.parent / name).write_text('# Changed')
+""", fail=False)
+        self.assertEqual(next(yaml.safe_load_all(path.read_text()))["status"], "claimed")
 
     def test_failed_second_write_can_retry(self):
         self.fault(self.acquire, """

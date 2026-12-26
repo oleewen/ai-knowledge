@@ -50,7 +50,7 @@ class Recovery(unittest.TestCase):
         baseline = self.feature / "execution.yaml"
         saved = baseline.read_bytes()
         baseline.write_text("{}")
-        (self.feature / "spec.md").write_text("# Changed")
+        self.ticket.write_text(self.ticket.read_text().replace("Ship", "Changed"))
         self.call(*self.baseline, fail=True)
         self.assertEqual(baseline.read_text(), "{}")
         baseline.write_bytes(saved)
@@ -90,11 +90,9 @@ class Recovery(unittest.TestCase):
         self.git(self.work, "switch", "-qc", "unknown")
         self.call(*self.resume, *self.exited, fail=True)
         self.git(self.work, "switch", "-q", "task")
-        spec = self.feature / "spec.md"
-        original = spec.read_bytes()
-        spec.write_text("# Changed")
-        self.call(*self.resume, *self.exited, fail=True)
-        spec.write_bytes(original)
+        for name in ("spec.md", "plan.md"):
+            (self.feature / name).write_text("# Changed")
+            self.assertEqual(self.call(*self.resume, *self.exited)["action"], "preserve")
         self.report.write_text("changed")
         self.call(*self.resume, *self.exited, fail=True)
 

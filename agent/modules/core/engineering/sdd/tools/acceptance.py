@@ -38,9 +38,6 @@ def _requirements(feature, issue):
     paths = ([resolve_issue(feature, issue)] if issue is not None
              else sorted((feature / "issues").glob("*.md")))
     data = {}
-    for name in ("spec.md", "plan.md"):
-        if (feature / name).exists():
-            data[name] = export_materials(feature, [name])[name].decode()
     root = paths[0] if issue is not None else None
     reopened = set()
     seen = set()
