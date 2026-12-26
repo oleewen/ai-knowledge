@@ -189,6 +189,14 @@ class BusinessSolutionContractTests(unittest.TestCase):
         self.assertEqual(duplicate["status"], "NOT_CONFIRMED")
         self.assertEqual(complete["status"], "CONFIRMED")
 
+    def test_order_requires_distinct_expected_parcels(self):
+        event = dict(order="O1", expected=["A", "B"], required_count=2)
+        a = dict(order="O1", object="A", key="1")
+        b = dict(order="O1", object="B", key="2")
+        for other in (dict(a, key="3"), dict(b, order="O2"), dict(b, object="C")):
+            self.assertFalse(bs.business_event_status(event, [a, other])["confirmed"])
+        self.assertTrue(bs.business_event_status(event, [a, b])["confirmed"])
+
     def test_ac13_rule_effective_date_and_reverse_impact_consumers(self):
         self.assertEqual(bs.rule_applies({"effective_from": "2026-01-01"}, effective_at="2025-12-31", scope={})["status"], "NOT_EFFECTIVE")
         self.assertEqual(bs.rule_applies({"effective_from": "2026-01-01", "applicable_scope": {"region": "CN"}}, effective_at="2026-02-01", scope={"region": "CN"})["status"], "APPLICABLE")
@@ -196,9 +204,21 @@ class BusinessSolutionContractTests(unittest.TestCase):
         self.assertEqual([row["status"] for row in impact["consumers"]], ["修改", "仅验证"])
         self.assertEqual(impact["unknowns"], [])
 
-    def test_ac14_four_dimensions_and_exception_scope_expiry(self):
+    def test_verified_denominators(self):
+        rows = [dict(conformity=state) for state, count in
+                [("符合", 60), ("不符合", 10), ("待核实", 20), ("不适用", 10)] for _ in range(count)]
+        for total in (100, 101):
+            report = bs.conformity_summary(rows)
+            self.assertEqual(total, report["total"])
+            self.assertEqual(70 / 90, report["verification_rate"])
+            self.assertEqual(60 / 70, report["verified_conformity_rate"])
+            rows.append(dict(conformity="适用性未知"))
+
+    def test_ac14_six_dimensions_and_exception_scope_expiry(self):
         result = bs.coverage_assessment(knowledge="已覆盖", responsibility="已承接", digital="部分覆盖", conformity="不符合")
-        self.assertEqual(len(result), 4)
+        self.assertEqual(len(result), 6)
+        self.assertEqual("待核实", result["target_attainment"])
+        self.assertEqual("待核实", result["governance_progress"])
         self.assertEqual(result["digital_coverage"], "部分覆盖")
         valid = bs.conformity_assess({}, {"satisfied": False}, at="2026-05-01", scope={"region": "CN"}, exception={"scope": {"region": "CN"}, "valid_until": "2026-12-31"})
         outside = bs.conformity_assess({}, {"satisfied": False}, at="2026-05-01", scope={"region": "US"}, exception={"scope": {"region": "CN"}, "valid_until": "2026-12-31"})
@@ -231,6 +251,15 @@ class BusinessSolutionContractTests(unittest.TestCase):
         self.assertEqual(duplicate["status"], "DUPLICATE")
         self.assertEqual(changed["status"], "RECHECK")
         self.assertEqual(blocked["status"], "BLOCKED")
+
+    def test_metric_direction_and_evidence(self):
+        for direction, target, value, expected in [
+            ("<=", 300, 315, "不符合"), (">=", 99.9, 99, "不符合"), (">=", 99.9, 99.99, "符合")
+        ]:
+            req = dict(target=target, operator=direction, end_to_end_evidence="全链路")
+            self.assertEqual(expected, bs.nfr_assess(req, [], measured=value)["conformity"])
+            req.pop("end_to_end_evidence")
+            self.assertEqual("待核实", bs.nfr_assess(req, [], measured=value)["conformity"])
 
     def test_ac16_nfr_local_claims_not_end_to_end(self):
         partial = bs.nfr_assess({"id": "NFR-START", "target": 60}, [{"system": "SYS-A", "claim": "60s"}, {"system": "SYS-B", "claim": "60s"}], measured=None)

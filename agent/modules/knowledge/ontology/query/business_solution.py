@@ -568,11 +568,24 @@ def evaluate_rules(rules: Sequence[Mapping[str, Any]], *, at: str, scope: Mappin
 
 def business_event_status(event: Mapping[str, Any], facts: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     """D07: BE aggregation succeeds only with all required distinct arrivals."""
-    required = int(event.get("required_count") or 1)
+    order = event.get("order") or event.get("order_id")
+    expected = set(event.get("expected") or ())
+    required = int(event.get("required_count") or len(expected) or 1)
     rule = str(event.get("aggregation_rule") or event.get("aggregation") or "all")
-    keys = {str(item.get("key") or item.get("object") or item.get("id")) for item in facts if isinstance(item, Mapping) and str(item.get("key") or item.get("object") or item.get("id")) not in ("None", "")}
+    keys = set()
+    for item in facts:
+        if not isinstance(item, Mapping):
+            continue
+        source = item.get("order") or item.get("order_id")
+        if source != order:
+            continue
+        identity = item.get("parcel_id") or item.get("object")
+        if not order and not expected:
+            identity = identity or item.get("key") or item.get("id")
+        if identity and (not expected or identity in expected):
+            keys.add(str(identity))
     if rule in ("all", "all_of", "all-required"):
-        confirmed = len(keys) >= required
+        confirmed = 0 < required <= len(keys) and (not expected or len(keys) == len(expected))
         status = "CONFIRMED" if confirmed else "NOT_CONFIRMED"
     elif rule in ("any", "any_of"):
         confirmed = bool(keys)
@@ -832,11 +845,11 @@ def nfr_assess(
 ) -> dict[str, Any]:
     """D08/D11: NFR is assessed end to end, not by local vendor claims."""
     target = float(requirement.get("target") if target is None else target) if requirement.get("target") is not None else target
-    end_to_end = bool(requirement.get("scope_complete") or requirement.get("end_to_end_evidence"))
-    # A caller-supplied end-to-end measurement is itself the aggregate evidence;
-    # vendor-local claims alone (measured=None) remain unverified.
-    if measured is not None:
-        end_to_end = True
+    proof = requirement.get("end_to_end_evidence")
+    end_to_end = proof is True or (isinstance(proof, str) and proof.strip())
+    operator = requirement.get("operator", "<=")
+    if operator not in ("<=", ">="):
+        raise ValueError("operator 必须为 <= 或 >=")
     if not end_to_end:
         coverage = "待核实"
         conformity = "待核实"
@@ -847,12 +860,12 @@ def nfr_assess(
         basis = "缺少实测值"
     else:
         coverage = "已覆盖"
-        if target is not None and measured <= target:
+        if target is not None and (measured <= target if operator == "<=" else measured >= target):
             conformity, basis = "符合", "实测满足目标"
         elif exception and _exception_active(exception, at=at) and _exception_scope_matches(exception, requirement):
             conformity, basis = "例外符合", "在批准范围与有效期内"
         else:
-            conformity, basis = "不符合", "实测超出目标且无有效例外"
+            conformity, basis = "不符合", "实测未达到目标且无有效例外"
     return {
         "requirement": requirement.get("id"),
         "coverage": coverage,
@@ -910,9 +923,30 @@ def candidate_to_fact(candidate: Mapping[str, Any], *, approved: bool = False, e
     }
 
 
-def coverage_assessment(*, knowledge: str = "待核实", responsibility: str = "待核实", digital: str = "待核实", conformity: str = "待核实") -> dict[str, Any]:
-    """D11: four dimensions are independent, never collapsed into one score."""
-    return {"knowledge_completeness": knowledge, "responsibility_coverage": responsibility, "digital_coverage": digital, "conformity": conformity}
+def coverage_assessment(*, knowledge="待核实", responsibility="待核实", digital="待核实",
+                        conformity="待核实", target_attainment="待核实", governance_progress="待核实"):
+    """Six independent dimensions. Governance progress does not imply compliance."""
+    return dict(knowledge_completeness=knowledge, responsibility_coverage=responsibility,
+                digital_coverage=digital, conformity=conformity, target_attainment=target_attainment,
+                governance_progress=governance_progress)
+
+
+def conformity_summary(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    """有效例外计入已核实，单列，不计入符合。分母为空时比率未知。"""
+    from collections import Counter
+
+    counts = Counter(row["conformity"] for row in rows)
+    if counts.keys() - {"符合", "不符合", "例外符合", "待核实", "不适用", "适用性未知"}:
+        raise ValueError("未知符合性状态")
+    exceptions = [dict(requirement=row.get("requirement"), **row["exception"])
+                  for row in rows if row["conformity"] == "例外符合"]
+    verified = counts["符合"] + counts["不符合"] + len(exceptions)
+    applicable = verified + counts["待核实"]
+    return dict(total=len(rows), applicable=applicable, verified=verified,
+                compliant=counts["符合"], deviations=counts["不符合"], pending=counts["待核实"],
+                excluded=counts["不适用"], unknown_applicability=counts["适用性未知"],
+                exceptions=exceptions, verification_rate=verified / applicable if applicable else None,
+                verified_conformity_rate=counts["符合"] / verified if verified else None)
 
 
 def conformity_assess(rule: Mapping[str, Any], deviation: Mapping[str, Any], *, at: str, scope: Mapping[str, Any] | None = None, exception: Mapping[str, Any] | None = None) -> dict[str, Any]:
@@ -951,7 +985,7 @@ def assess_scope(
     conformity: str = "待核实",
     evidence_scope: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """D11: report four dimensions and per-target accepted/gap/unknown statuses."""
+    """D11: report six dimensions and per-target accepted/gap/unknown statuses."""
     rows = []
     for raw in targets:
         item = dict(raw)

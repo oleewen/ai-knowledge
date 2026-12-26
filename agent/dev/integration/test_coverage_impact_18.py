@@ -33,6 +33,21 @@ class Coverage(unittest.TestCase):
                          tuple(report[k] for k in ("knowledge_completeness", "responsibility_coverage",
                                                    "digital_coverage", "system", "conformity")))
 
+    def test_unpaid_manual_step(self):
+        from modules.knowledge.ontology.query.business_solution import rule_applies
+
+        rule = dict(id="BR-REFUND", applicable_scope=dict(paid=True))
+        self.assertTrue(rule_applies(rule, scope=dict(paid=True))["matches"])
+        unpaid = rule_applies(rule, scope=dict(paid=False))
+        self.assertEqual("OUT_OF_SCOPE", unpaid["status"])
+        report = self.report(targets=dict(cancel=dict(fulfilled="取消记录"),
+                                          refund=dict(exempt=unpaid["reason"])),
+                             target_attainment="未达成", governance_progress="整改中")
+        self.assertEqual("无需承接", report["targets"]["refund"])
+        self.assertEqual(("已承接", 0, "未达成", "整改中", "待核实"),
+                         tuple(report[k] for k in ("responsibility_coverage", "digital_coverage",
+                                                   "target_attainment", "governance_progress", "conformity")))
+
     def test_targets(self):
         rows = dict(sign=dict(fulfilled="签收单"), audit=dict(gap="检查确认未审计"), file={})
         result = self.report(targets=rows)
@@ -59,6 +74,9 @@ class Coverage(unittest.TestCase):
                                       ("2026-08-01", "CN", "不符合")]:
             result = self.report(day, region, nfr=[req])
             self.assertEqual(expected, result["conformity"])
+            exceptions = result["conformity_summary"]["exceptions"]
+            self.assertEqual([dict(exception, requirement="SCN-SEAL#dispatch")]
+                             if expected == "例外符合" else [], exceptions)
         self.assertTrue(result["requirements"]["SCN-SEAL#dispatch"]["expired"])
         self.assertEqual("不符合", self.report(region=None, nfr=[dict(req, exception=dict(
             exception, scope={"region": None}))])["conformity"])

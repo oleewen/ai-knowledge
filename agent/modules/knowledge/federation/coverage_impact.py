@@ -3,7 +3,7 @@ import json
 
 from modules.knowledge.federation.perspectives_quality import perspectives, quality
 from modules.knowledge.federation.roles_rules import _records, calendar_day
-from modules.knowledge.ontology.query.business_solution import conformity_assess
+from modules.knowledge.ontology.query.business_solution import conformity_assess, conformity_summary, coverage_assessment
 
 
 def _scope(root, consumers, baseline, visible_roots=None):
@@ -25,9 +25,12 @@ def assess(root, scenario, mode, *, baseline, day, scope, consumers=()):
     consumers = sorted((world.consumer_roots & world.readable) - {world.root})
     view = perspectives(root, scenario, mode)
     result = dict(baseline=baseline, day=day, scope=scope, scenario=scenario, mode=mode,
-                  knowledge_completeness=view["knowledge"], responsibility_coverage=view["responsibility"],
-                  digital_coverage=view["digital"], system=view["system"], conformity="待核实")
+                  system=view["system"])
     topic = json.loads(_records([root], {"SCN"})[scenario].get("quality_requirements", "{}"))
+    result.update(coverage_assessment(
+        knowledge=view["knowledge"], responsibility=view["responsibility"], digital=view["digital"],
+        target_attainment=topic.get("target_attainment", "待核实"),
+        governance_progress=topic.get("governance_progress", "待核实")))
     result.update(targets=view["targets"], summary=view["summary"])
     result.update(coverage)
     requirements, unknown = {}, result["unknown_boundaries"]
@@ -51,6 +54,7 @@ def assess(root, scenario, mode, *, baseline, day, scope, consumers=()):
     states = {row["conformity"] for row in requirements.values()}
     if states:
         result["conformity"] = next(s for s in ("不符合", "待核实", "例外符合", "符合") if s in states)
+    result["conformity_summary"] = conformity_summary(list(requirements.values()))
     result.update(requirements=requirements, unknown_boundaries=unknown)
     return result
 
