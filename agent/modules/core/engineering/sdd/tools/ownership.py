@@ -169,10 +169,7 @@ def dispatch(args):
             if args.action == "acquire":
                 if record:
                     raise ValueError("工作区已有写入者")
-                data = json.dumps(owner).encode()
-                publish_pair(lease, old, writer, current, data, lambda: verify(lease, old))
-                return dict(ok=True, token=token)
-            if record != owner or owner["feature"] != str(feature):
+            elif record != owner or owner["feature"] != str(feature):
                 raise ValueError("工作区归属冲突")
             versions = graph_snapshot(feature)
             graph = inspect_feature(feature)
@@ -186,6 +183,10 @@ def dispatch(args):
                     raise ValueError("工单图有外部修改")
 
             guard()
+            if args.action == "acquire":
+                data = json.dumps(owner).encode()
+                publish_pair(lease, old, writer, current, data, guard)
+                return dict(ok=True, token=token)
             if args.action in ("claim", "update"):
                 path = resolve_issue(feature, args.issue)
                 return change(args, owner, token, graph, path, versions, guard)

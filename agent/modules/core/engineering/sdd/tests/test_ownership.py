@@ -65,6 +65,18 @@ class Ownership(unittest.TestCase):
                           ).replace("\n", "\r\n").encode())
         return path
 
+    def test_invalid_graph_leaves_feature_and_workspace_free(self):
+        self.ticket("01", ["02"])
+        for error in ("missing", "cycle"):
+            with self.subTest(error=error):
+                if error == "cycle":
+                    self.ticket("02", ["01"])
+                result = self.call(*self.acquire, fail=True)
+                self.assertEqual(result["errors"][0]["code"], error)
+                self.assertFalse((self.feature / ".sdd-owner").exists())
+                self.assertFalse((self.root / ".sdd-writer").exists())
+        self.call("acquire", self.other, *self.acquire[2:])
+
     def test_claim_once_when_ready(self):
         path = self.ticket()
         before = path.read_bytes()
