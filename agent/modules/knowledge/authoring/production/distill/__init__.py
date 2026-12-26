@@ -8,6 +8,8 @@ may be written.
 from __future__ import annotations
 
 import hashlib
+import json
+from datetime import datetime
 from dataclasses import dataclass, field
 from typing import Iterable, Mapping, Sequence
 
@@ -93,7 +95,7 @@ def distill_gaps(plan: DistillPlan) -> tuple[str, ...]:
     return plan.gaps
 
 
-def attribution_scope(doc) -> dict:
+def attribution_scope(doc, *, receipt=None) -> dict:
     """Read Federation ownership. Consumption registrations do not participate."""
     from pathlib import Path
 
@@ -106,10 +108,108 @@ def attribution_scope(doc) -> dict:
     except (OSError, ValueError) as exc:
         return {"owners": [], "readable": False, "gaps": [str(exc)]}
     owners = [str(item.get("name")) for item in entries if item.get("type") == "child" and item.get("name")]
-    return {"owners": owners, "readable": True, "gaps": []}
+    scope = {"owners": owners, "readable": True, "gaps": []}
+    if receipt is not None:
+        from modules.knowledge.federation.links import resolve_link_path
+
+        if [e.get("dir") for e in entries if e["type"] == "meta"] != ["system"]:
+            raise DistillError("回执接收方须为系统库")
+        matches = []
+        for entry in entries:
+            if entry["type"] != "child":
+                continue
+            base = resolve_link_path(root, entry["path"])
+            child = (base / entry.get("dir", "")).resolve()
+            child.relative_to(base)
+            if receipt.resolve().is_relative_to(child):
+                matches.append(entry["name"])
+        if len(matches) != 1 or owners.count(matches[0]) != 1:
+            raise DistillError("回执须唯一归属已登记应用")
+        scope["receipt_owner"] = matches[0]
+    return scope
+
+
+def _instant(value):
+    stamp = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    if stamp.tzinfo is None:
+        raise DistillError("规则与申请时间须含时区")
+    return stamp
+
+
+def _review_threshold(row, rule):
+    if row["clause"] != rule["clause"] or not rule["source"]:
+        raise DistillError("规则依据与回执条款不匹配")
+    row["rule"] = rule
+    if row["identity"] not in rule["identities"] or row["entry"] not in rule["entries"]:
+        return "不适用"
+    if row.get("matched", True) is not True:
+        row["gaps"].append("未匹配分发条件")
+        return "待核实"
+    threshold = rule["new" if _instant(row["at"]) >= _instant(rule["effective"]) else "old"]
+    if type(row.get("amount")) is not int or row["amount"] < 0:
+        raise DistillError("金额与门槛须为非负整数元")
+    row["threshold"] = threshold
+    if type(row.get("reviewed")) is not bool:
+        row["gaps"].append("缺复核行为")
+        return "待核实"
+    return "符合" if row["reviewed"] == (row["amount"] >= threshold) else "偏差"
+
+
+def review_receipts(rows, scope, rule=None):
+    """Keep each contribution tied to its owner, clause and observed scope."""
+    if not scope.get("receipt_owner") or not isinstance(rows, list) or not rows:
+        raise DistillError("须由系统库接收非空应用回执列表")
+    if rule is not None:
+        for field in ("identities", "entries"):
+            values = rule.get(field)
+            if not isinstance(values, list) or not values or not all(isinstance(v, str) and v.strip() for v in values):
+                raise DistillError(f"缺少规则范围 {field}")
+        if any(type(rule.get(k)) is not int or rule[k] < 0 for k in ("old", "new")):
+            raise DistillError("门槛须为非负整数元")
+        _instant(rule["effective"])
+    candidates = {}
+    reports, gaps = [], []
+    fields = ("owner", "kind", "operation", "clause", "identity", "entry", "environment", "version")
+    for row in rows:
+        if row["owner"] != scope["receipt_owner"] or row["kind"] not in {"能力", "条款", "协作", "数据", "偏差"}:
+            raise DistillError("回执归属或类别无效")
+        for field in (*fields, "behavior", "impact"):
+            if not isinstance(row.get(field), str) or not row[field].strip():
+                raise DistillError(f"缺少回执字段 {field}")
+        if not isinstance(row.get("gaps"), list):
+            raise DistillError("须列出缺口")
+        if {"threshold", "result", "rule"}.intersection(row):
+            raise DistillError("核对结论由系统生成")
+        row = dict(row, gaps=list(row["gaps"]))
+        row["result"] = _review_threshold(row, rule) if rule else "候选"
+        evidence = row.get("evidence")
+        if not isinstance(evidence, str) or not evidence.strip():
+            row["gaps"].append("缺应用证据")
+        if row["kind"] == "协作":
+            consumer = row.get("consumer_evidence")
+            if not isinstance(consumer, str) or not consumer.strip() or consumer.strip() == str(evidence).strip():
+                row["gaps"].append("缺独立消费者证据")
+        reports.append(row)
+        if row["gaps"]:
+            row["result"] = "待核实"
+            gaps.append({"entry": row["entry"], "reasons": row["gaps"]})
+        if row["result"] in ("不适用", "待核实"):
+            continue
+        identity = [row[f] for f in fields] + [row.get("at"), row.get("amount")]
+        key = "receipt:" + hashlib.sha256(json.dumps(identity).encode()).hexdigest()
+        text = json.dumps(row, ensure_ascii=False, sort_keys=True)
+        if "|" in text or key in candidates:
+            raise DistillError("回执含表格分隔符或范围冲突")
+        candidates[key] = DistillCandidate(key, text, "application", owner=row["owner"])
+    if rule:
+        covered = {r["entry"] for r in reports if r["result"] in ("符合", "偏差")}
+        for entry in sorted(set(rule["entries"]) - covered):
+            gaps.append({"entry": entry, "reasons": ["缺适用入口证据"]})
+    return list(candidates.values()), reports, gaps
 
 
 __all__ = [
+    "review_receipts",
     "DistillCandidate",
     "DistillError",
     "DistillPlan",
