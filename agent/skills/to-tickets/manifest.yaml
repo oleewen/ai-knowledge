@@ -9,5 +9,5 @@ exports:
   entry: SKILL.md
   cli: scripts/publish.py
 distribution:
-  include: [manifest.yaml, SKILL.md, agents/openai.yaml, references, scripts/publish.py]
+  include: [manifest.yaml, LICENSE, SKILL.md, agents/openai.yaml, references, scripts/publish.py]
   dev: [tests, evals]

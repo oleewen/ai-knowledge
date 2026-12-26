@@ -9,5 +9,5 @@ exports:
   entry: SKILL.md
   cli: scripts/dispatch.py
 distribution:
-  include: [manifest.yaml, SKILL.md, agents/openai.yaml, references, scripts/dispatch.py]
+  include: [manifest.yaml, LICENSE, SKILL.md, agents/openai.yaml, references, scripts/dispatch.py]
   dev: [tests, evals]
