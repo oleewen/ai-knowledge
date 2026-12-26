@@ -104,8 +104,18 @@ class ModuleTests(unittest.TestCase):
         module = Path(__file__).resolve().parents[1]
         manifest = yaml.safe_load((module / "manifest.yaml").read_text())
         self.assertEqual(manifest["name"], "core/engineering/sdd")
-        self.assertEqual(set(manifest["exports"]), {
-            "contracts/workspace.md", "tools/workspace.py",
-        })
-        for resource in manifest["exports"]:
+        self.assertEqual(manifest["schema_version"], 1)
+        self.assertEqual(manifest["kind"], "module")
+        self.assertEqual(manifest["version"], "2026.12.19.1")
+        self.assertEqual(manifest["contract_version"], "1.0")
+        self.assertEqual(manifest["dependencies"], {})
+        exports = manifest["exports"]
+        self.assertEqual(exports["workspace"], "contracts/workspace.md")
+        self.assertEqual(exports["api"], "tools/workspace.py")
+        distribution = manifest["distribution"]
+        included = set(distribution["include"])
+        self.assertTrue({"manifest.yaml", *exports.values()} <= included)
+        self.assertIn("tests", distribution["dev"])
+        for resource in included:
+            self.assertNotIn(Path(resource).parts[0], distribution["dev"])
             self.assertTrue((module / resource).is_file())

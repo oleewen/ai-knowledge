@@ -1,7 +1,17 @@
+schema_version: 1
+kind: module
 name: core/engineering/sdd
-version: 0.1.0
-description: SDD 工作空间契约与只读定位工具
-dependencies: []
+version: "2026.12.19.1"
+contract_version: '1.0'
+dependencies: {}
 exports:
+  workspace: contracts/workspace.md
+  api: tools/workspace.py
+distribution:
+  include:
+  - manifest.yaml
   - contracts/workspace.md
   - tools/workspace.py
+  dev:
+  - tests
+  - README.md
