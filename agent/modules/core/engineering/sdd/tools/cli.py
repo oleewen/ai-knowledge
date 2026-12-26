@@ -71,6 +71,9 @@ def main(argv=None):
     sub.set_defaults(handler=archive)
     args = parser.parse_args(argv)
     try:
+        if hasattr(args, "issue") and Path(args.feature).parent.name == "issues":
+            args.feature = resolve_feature(Path.cwd(), root=args.root,
+                                           explicit=args.feature, issue=args.issue)
         result = args.handler(args)
     except (OSError, ValueError) as exc:
         result = {"ok": False, "errors": [{"code": "input", "message": str(exc)}], "ready": []}

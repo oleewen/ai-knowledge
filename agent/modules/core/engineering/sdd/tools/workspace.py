@@ -13,16 +13,20 @@ def _active(path):
             and not path.is_symlink() and path.is_dir())
 
 
-def resolve_feature(workspace, *, root=None, explicit=None, context=None, associated=None):
+def resolve_feature(workspace, *, root=None, explicit=None, context=None, associated=None, issue=None):
     base = (Path(workspace) / (root if root is not None else ".sdd")).resolve()
     selected = None
+    ticket = None
     for ref in (explicit, context, associated):
         if ref is None:
             continue
         path = Path(ref)
         candidate = base / path if path.parent == Path(".") else Path(workspace) / path
         if candidate.parent.name == "issues":
-            resolve_issue(candidate.parent.parent, candidate.absolute())
+            current = resolve_issue(candidate.parent.parent, candidate.absolute())
+            if ticket is not None and ticket != current:
+                raise WorkspaceError(f"工单引用冲突 {ticket} 与 {current}")
+            ticket = current
             candidate = candidate.parent.parent
         if not _active(candidate):
             raise WorkspaceError(f"无效 Feature 引用 {ref}")
@@ -32,7 +36,10 @@ def resolve_feature(workspace, *, root=None, explicit=None, context=None, associ
         if selected is not None and selected != candidate:
             raise WorkspaceError(f"Feature 引用冲突 {selected} 与 {candidate}")
         selected = candidate
-    return selected or _unique(base)
+    feature = selected or _unique(base)
+    if ticket is not None and issue is not None and resolve_issue(feature, issue) != ticket:
+        raise WorkspaceError(f"工单引用冲突 {ticket} 与 {issue}")
+    return feature
 
 
 def _unique(base):
