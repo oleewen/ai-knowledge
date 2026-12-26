@@ -12,5 +12,5 @@ dependencies:
 exports:
   api: __init__.py
 distribution:
-  include: [manifest.yaml, __init__.py, application.py, freshness.py]
+  include: [manifest.yaml, __init__.py, application.py, freshness.py, impact.py, batch.py, coverage.py]
   dev: [tests]

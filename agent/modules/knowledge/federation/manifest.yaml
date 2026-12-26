@@ -22,6 +22,7 @@ exports:
   context: _context.py
   business_objects: business_objects.py
   system_controls: system_controls.py
+  application_impact: application_impact.py
   system_delivery: system_delivery.py
   platform_supply: platform_supply.py
   data_ownership: data_ownership.py
@@ -59,6 +60,7 @@ distribution:
     - business_objects.py
     - system_controls.py
     - contracts/system-controls.md
+    - application_impact.py
     - system_delivery.py
     - contracts/system-delivery.md
     - platform_supply.py
