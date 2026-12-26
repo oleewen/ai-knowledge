@@ -1,6 +1,8 @@
 """按实际产品和逻辑库追溯 v2 系统承接。"""
 import json
 
+from modules.knowledge.ontology.model.edge_rules import detail_pairs, entry_routes
+
 from modules.knowledge.federation.identity_contract import query_identity
 from modules.knowledge.federation.process_activity import replay
 from modules.knowledge.federation.topology import for_bundle
@@ -163,27 +165,72 @@ def trace_delivery(business, roots, product, scenario, mode, *, identity=None,
 
 
 def _entry_targets(api, system_root, lookup, *, require_all):
-    """核实 API 的同库主要 AS 和同 MS 的系统 AC，事件传播须核实全部目标，服务查询按路径核实。"""
+    """事件传播要求全部路径可核实，服务查询按路径去重。"""
+    status, routes, _ = entry_routes(api)
+    if status != "PASS":
+        return []
     hosts = _refs(api, "implements_to", "MS")
-    primary = _refs(api, "implements_to", "AS")
-    if len(hosts) != 1 or len(primary) != 1:
-        return []
-    service = lookup(next(iter(primary)))
-    if (not service or service["profile"].hierarchy != "AS" or service["root"] != api["root"]
-            or _refs(service, "implements_to", "MS") != hosts):
-        return []
-    targets = _refs(service, "implements_to", "AC")
-    verified = []
-    for key in targets:
-        capability = lookup(key)
-        if (not capability or capability["profile"].hierarchy != "AC"
-                or capability["root"] != system_root
-                or _refs(capability, "implements_to", "MS") != hosts):
-            if require_all:
-                return []
-            continue
-        verified.append(key)
+    verified = set()
+    for operation in routes:
+        service = lookup(operation)
+        if (not service or service["profile"].hierarchy != "AS" or service["root"] != api["root"]
+                or _refs(service, "implements_to", "MS") != hosts):
+            return []
+        targets = _refs(service, "implements_to", "AC")
+        if require_all and not targets:
+            return []
+        for key in targets:
+            capability = lookup(key)
+            if (not capability or capability["profile"].hierarchy != "AC"
+                    or capability["root"] != system_root
+                    or _refs(capability, "implements_to", "MS") != hosts):
+                if require_all:
+                    return []
+                continue
+            verified.add(key)
     return sorted(verified)
+
+
+def clause_impact(business, roots, capability, clause):
+    """按系统条款和操作承担范围反查声明的入口，不推断实际执行。"""
+    rows = _catalog(business, roots)
+    ac = rows.get(capability)
+    entries, gaps = [], []
+    result = dict(capability=capability, clause=clause, entries=entries, gaps=gaps, status="UNVERIFIED")
+    if (not ac or ac["profile"].hierarchy != "AC"
+            or sum(key == clause for key, _ in detail_pairs(ac, "条款")) != 1):
+        gaps.append(f"{capability} {clause} 条款缺失或不唯一")
+        return result
+    hosts = _refs(ac, "implements_to", "MS")
+    for operation, service in sorted(rows.items()):
+        if service["profile"].hierarchy != "AS" or capability not in _refs(service, "implements_to", "AC"):
+            continue
+        if (service["parent_root"] != ac["root"] or len(hosts) != 1
+                or _refs(service, "implements_to", "MS") != hosts):
+            gaps.append(f"{operation} 宿主不符")
+            continue
+        scopes = {key: value for key, value in detail_pairs(service, "承担范围")
+                  if key.startswith(capability + " ") and value}
+        if not scopes:
+            gaps.append(f"{operation} 承担范围待核实")
+        scope = scopes.get(f"{capability} {clause}")
+        if not scope:
+            continue
+        for key, api in sorted(rows.items()):
+            if api["profile"].hierarchy != "API" or operation not in _refs(api, "implements_to", "AS"):
+                continue
+            if api["root"] != service["root"] or capability not in _entry_targets(
+                    api, ac["root"], rows.get, require_all=False):
+                gaps.append(f"{key} 宿主、分发条件或未匹配处理待核实")
+                continue
+            _, routes, fallback = entry_routes(api)
+            entries.append(dict(api=key, operation=operation, scope=scope,
+                                conditions=routes[operation], unmatched=fallback))
+    if entries and not gaps:
+        result["status"] = "PASS"
+    elif not entries:
+        gaps.append("未查到直接入口")
+    return result
 
 
 def _service(rows, service, use_case=None):

@@ -1111,7 +1111,7 @@ def _build_asserted(bundle: GraphBundle, schema: Any, sections: Sequence[Section
             messages.append((getattr(ValidationStatus, status_name), f"{rule}: {entity_id}: {evidence}"))
         for status_name, rule, evidence in shared_edge_rules.product_behavior_findings({**values, "edges": entity_edges}, schema_data, related):
             messages.append((getattr(ValidationStatus, status_name), f"{rule}: {entity_id}: {evidence}"))
-        for status_name, rule, evidence in shared_edge_rules.entrypoint_findings(capability_context[entity_id], schema_data, capability_context):
+        for status_name, rule, evidence in shared_edge_rules.entrypoint_findings({**capability_context[entity_id], "body": body}, schema_data, capability_context):
             messages.append((getattr(ValidationStatus, status_name), f"{rule}: {entity_id}: {evidence}"))
         for status_name, rule, evidence in shared_edge_rules.service_capability_findings(capability_context[entity_id], schema_data, capability_context):
             messages.append((getattr(ValidationStatus, status_name), f"{rule}: {entity_id}: {evidence}"))
