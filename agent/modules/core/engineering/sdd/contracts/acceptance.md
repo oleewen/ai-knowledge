@@ -19,3 +19,9 @@
 1. 每票 requirements 填 `requirements_digest(feature, issue)`，issue 为编号。摘要覆盖规格、计划、类型、依赖和除 Evidence 外的正文，忽略勾选。有效决定写入这些材料。更新前用 `acceptance_errors(feature, issue, context=context)` 检查拟完成票的落盘证据，空列表才通过，生命周期和归属另查。
 2. 统一报告 requirements 填 `requirements_digest(feature)`，同时绑定所有票的证据。各票可在不同版本验证，负责人须核实与最终版本的等效性并在统一报告逐票说明。归档前用 `acceptance_errors(feature, context=context)` 检查全图、每票和最终记录，另查认领、冲突和引用。
 3. check 和 status 的 ok 表示读取与图检查结果。state 从空集 draft、全待办 ready、可推进 implementing、无法推进或图错误 blocked 推导，blocked 字段单列障碍。全 resolved 时按 acceptance_errors 区分 verifying 与 completed。显式读取根下 archive 中的 Feature 得到 archived，仅说明位置。完成后保留活动目录，合入、发布和归档均需另行授权。
+
+## 归档
+
+运行 `python -B scripts/sdd.py archive <Feature路径> [--root <工作区根>] [--dry-run | --apply]`。脚本路径相对模块目录，默认工作区根为当前目录下的 `.sdd/`。
+
+默认或指定 `--dry-run` 时只预检，成功返回 `state=completed` 和目标路径 `target`。获得归档授权后使用 `--apply`，重新检查验收记录、活跃调度者、目标冲突和引用。通过后将整个目录移至工作区根下的 `archive/<原目录名>`，复核材料和引用，成功返回 `state=archived`。
