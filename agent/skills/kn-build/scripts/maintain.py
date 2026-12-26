@@ -1,0 +1,42 @@
+#!/usr/bin/env python3
+"""Explicit application maintenance. JSON on stdout."""
+import argparse
+import json
+from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+from modules.knowledge.authoring.production import build
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("action", choices=["init", "inspect", "federate"])
+    parser.add_argument("--root", type=Path, required=True)
+    parser.add_argument("--plan", type=Path)
+    parser.add_argument("--apply", metavar="PREVIEW_SHA256")
+    parser.add_argument("--app")
+    parser.add_argument("--docs", type=Path, default=Path("."))
+    parser.add_argument("--review", type=Path)
+    args = parser.parse_args()
+    try:
+        root = args.root.resolve()
+        if args.action == "federate" and args.app and args.review and not args.plan and args.apply is None:
+            report = build.application.federate(root, args.app, args.docs, args.review)
+        elif args.review:
+            parser.error("--review 仅用于 federate")
+        elif args.action == "init" and args.plan and not args.app:
+            report = build.application.initialize(root, args.plan, args.apply)
+        elif args.action == "inspect" and args.app and not args.plan and args.apply is None:
+            report = build.application.inspect(root, args.app)
+        else:
+            parser.error("init --plan FILE [--apply TOKEN] | inspect --app ID | federate --app ID --review FILE [--docs DIR]")
+    except (ValueError, OSError, KeyError, TypeError) as error:
+        print(json.dumps({"error": str(error)}, ensure_ascii=False))
+        return 2
+    print(json.dumps(report, ensure_ascii=False))
+    return int(report.get("blocked", False))
+
+
+if __name__ == "__main__":
+    sys.exit(main())
