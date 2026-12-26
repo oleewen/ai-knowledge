@@ -2,6 +2,7 @@ import argparse
 import json
 from pathlib import Path
 
+from .archive import archive
 from .ownership import dispatch
 from .tickets import inspect_feature
 from .workspace import resolve_feature
@@ -49,6 +50,13 @@ def main(argv=None):
             sub.add_argument("--base", required=True)
             sub.add_argument("--branch")
         sub.set_defaults(handler=dispatch, action=name)
+    sub = commands.add_parser("archive")
+    sub.add_argument("feature")
+    sub.add_argument("--root")
+    mode = sub.add_mutually_exclusive_group()
+    mode.add_argument("--dry-run", action="store_true", help="只读预检（默认）")
+    mode.add_argument("--apply", action="store_true", help="重新预检后移动")
+    sub.set_defaults(handler=archive)
     args = parser.parse_args(argv)
     try:
         result = args.handler(args)
