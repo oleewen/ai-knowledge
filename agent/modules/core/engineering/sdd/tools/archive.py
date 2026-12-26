@@ -64,7 +64,7 @@ def mask_inline_code(line):
 
 
 def markdown_prose(text):
-    paragraph = False
+    paragraph_depth = None
     fence = None
     list_indent = None
     for line in text.splitlines(keepends=True):
@@ -81,10 +81,12 @@ def markdown_prose(text):
         body = line[len(quote):]
         indent = len(body) - len(body.lstrip(" \t"))
         depth = quote.count(">")
+        if depth != paragraph_depth:
+            paragraph_depth = None
         if list_indent and (depth != list_indent[0] or body.strip() and indent < list_indent[1]):
             list_indent = None
         # Keep possible list continuations for conservative reference checks.
-        if not paragraph and not list_indent and (indent >= 4 or "\t" in body[:indent]):
+        if paragraph_depth is None and not list_indent and (indent >= 4 or "\t" in body[:indent]):
             continue
         if marker := re.match(r" {0,3}(?:[-+*]|[0-9]{1,9}[.)])[ \t]+", body):
             list_indent = depth, marker.end()
@@ -97,11 +99,13 @@ def markdown_prose(text):
             padding = " " * list_indent[1] if list_indent else ""
             prefix = re.compile(r" {0,3}>[ \t]?" * depth + padding)
             closing = re.compile(r" {0,3}" + opening[1] + r"+\s*")
-            paragraph = False
+            paragraph_depth = None
             fence = prefix, closing
             continue
-        # Indented code cannot interrupt a paragraph, including lazy continuations.
-        paragraph = bool(body.strip()) and not re.match(r" {0,3}#{1,6}(?:\s|$)", body)
+        # Indented code cannot interrupt a paragraph, at the same quote depth.
+        paragraph_depth = None
+        if body.strip() and not re.match(r" {0,3}#{1,6}(?:\s|$)", body):
+            paragraph_depth = depth
         yield mask_inline_code(line)
 
 

@@ -97,6 +97,15 @@ class Archive(unittest.TestCase):
             with self.subTest(flags=flags):
                 self.archive(*flags, fail=True)
 
+    def test_continuous_paragraph_links_at_same_quote_depth_block_archive(self):
+        (self.root / "ref.md").write_text("# Notes")
+        for prefix in ("", "> ", "> > "):
+            text = f"{prefix}正文\n{prefix}续行\n{prefix}    [real](../ref.md)"
+            (self.feature / "decision.md").write_text(text)
+            for flags in ((), ("--apply",)):
+                with self.subTest(prefix=prefix, flags=flags):
+                    self.archive(*flags, fail=True)
+
     def test_literal_backticks_leave_links_visible(self):
         (self.root / "ref.md").write_text("# Notes")
         for text in (
@@ -113,6 +122,11 @@ class Archive(unittest.TestCase):
     def test_code_examples_survive_archive(self):
         (self.root / "ref.md").write_text("# Notes")
         examples = (
+            "正文\n>     [demo](../ref.md)\n",
+            "> 正文\n    [demo](../ref.md)\n",
+            "> 正文\n> >     [demo](../ref.md)\n",
+            "> > 正文\n>     [demo](../ref.md)\n",
+            "正文\n>     示例\n    [demo](../ref.md)\n",
             r"\\`[demo](../ref.md)`" + "\n",
             r"\``[demo](../ref.md)\`" + "\n",
             "``a ` [demo](../ref.md) ` b``\n",
