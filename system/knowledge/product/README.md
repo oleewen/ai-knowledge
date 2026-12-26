@@ -6,7 +6,7 @@ title: 产品架构
 
 [返回 · 系统知识库](../README.md)
 
-**本层 SSOT**：PD→可选 PM→FT→UC，SR 属于 PD。PL、BP、业务方案不建本层文件，只写纯 ID。企业标准只引用企业 product。方案 SSOT 只引用业务 product。字段 [product-meta.md](../../../agent/modules/knowledge/instance/contracts/perspective-meta.md#产品视角)。
+**本层 SSOT**：PD→可选 PM→FT→UC，SR 属于 PD。PL、BP、业务方案不建本层文件，只写纯 ID。企业标准只引用企业 product。方案 SSOT 只引用业务 product。
 
 目录与阅读顺序见本页。
 

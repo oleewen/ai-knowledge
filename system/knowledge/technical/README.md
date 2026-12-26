@@ -6,7 +6,7 @@ title: 技术架构
 
 [返回 · 系统知识库](../README.md)
 
-**本层 SSOT**：无独立技术服务或技术平台实体；系统引用企业层 TC 与技术服务型 PL。企业标准只引用企业 technical。方案 SSOT 只引用业务 technical。字段 [technical-meta.md](../../../agent/modules/knowledge/instance/contracts/perspective-meta.md#技术视角)。
+**本层 SSOT**：无独立技术服务或技术平台实体；系统引用企业层 TC 与技术服务型 PL。企业标准只引用企业 technical。方案 SSOT 只引用业务 technical。
 
 目录与阅读顺序见本页。
 

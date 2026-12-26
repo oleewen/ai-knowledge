@@ -19,7 +19,7 @@
 | 企业知识库 | [enterprise/INDEX-GUIDE.md](enterprise/INDEX-GUIDE.md) · [enterprise/README.md](enterprise/README.md) | 业务域、领域架构与业务槽位 |
 | 业务知识库 | [business/INDEX-GUIDE.md](business/INDEX-GUIDE.md) · [business/README.md](business/README.md) | 产品线与业务组合 |
 | 系统知识库 | [system/INDEX-GUIDE.md](system/INDEX-GUIDE.md) · [system/README.md](system/README.md) | 业务、产品、应用与数据知识 |
-| 应用知识库 | [application/INDEX-GUIDE.md](application/INDEX-GUIDE.md) · [application/README.md](application/README.md) | API、TBL、MW、CMP 与阶段材料 |
+| 应用知识库 | [application/INDEX-GUIDE.md](application/INDEX-GUIDE.md) · [application/README.md](application/README.md) | DE、VO、DMS、AS、API、TBL、PDS、MW、CMP 与阶段材料 |
 | Agent 资源 | [agent/README.md](agent/README.md) · [Skill 清单](agent/skills/README.md) | 语义、布局、协议、规则、技能、脚本与规格 |
 | 安装编排 | [bootstrap.sh](bootstrap.sh) | 先安装 Agent，再初始化知识库 |
 | 共享脚本与回归 | [agent/README.md](agent/README.md#运行入口) | foundation / tooling / 测试入口 |
@@ -57,10 +57,10 @@
 | 顶层 | 职责 |
 | --- | --- |
 | `agent/` | AI 协作控制层：语义、布局、协议、规则、技能、共享脚本、Hooks 与设计规格 |
-| `application/` | 应用层实现知识；首次定义 API、TBL、MW、CMP；APP/MS 由系统层首次定义 |
-| `system/` | 系统层业务与产品知识；首次定义 BC、AGG、DE、VO、DMS、AB、EVT、PM、FT、FR、UC、SR、SYS、SC、APP、MS、DD、DS、ENT |
-| `business/` | 业务层产品与方案知识；首次定义 BSD-L2、DC、SCN、BP、ACT、RR、BO、BR、BE、PD |
-| `enterprise/` | 企业层业务、领域架构与业务槽位；首次定义 VC、VS、BD、BSD-L1、EC、BU、BS、BI、TC |
+| `application/` | 应用层实现知识；首次定义 DE、VO、DMS、AS、API、TBL、PDS、MW、CMP；APP/MS 由系统层首次定义 |
+| `system/` | 系统层业务与产品知识；首次定义 BC、AGG、AB、EVT、PD、PM、FT、UC、SR、SYS、SC、APP、MS、AC、DD、DS、ENT |
+| `business/` | 业务层产品与方案知识；首次定义 DC、SCN、BP、ACT、RR、BO、BR、BE、PL |
+| `enterprise/` | 企业层业务、领域架构与业务槽位；首次定义 VC、VS、BD、BSD、EC、BU、BS、BI、TC |
 | 根文件 | 项目入口、协作契约、安装编排、待办与配置 |
 
 ### 2.2 文档边界
@@ -75,10 +75,10 @@
 
 | 层 | 本层首次定义 | 指南 |
 | --- | --- | --- |
-| 企业 | VC、VS、BD、BSD-L1、EC、BU、BS、BI、TC | [enterprise/INDEX-GUIDE.md](enterprise/INDEX-GUIDE.md) |
-| 业务 | BSD-L2、DC、SCN、BP、ACT、RR、BO、BR、BE、PD | [business/INDEX-GUIDE.md](business/INDEX-GUIDE.md) |
-| 系统 | BC、AGG、DE、VO、DMS、AB、EVT、PM、FT、FR、UC、SR、SYS、SC、APP、MS、DD、DS、ENT | [system/INDEX-GUIDE.md](system/INDEX-GUIDE.md) |
-| 应用 | AC、API、TBL、PDS、MW、CMP | [application/INDEX-GUIDE.md](application/INDEX-GUIDE.md) |
+| 企业 | VC、VS、BD、BSD、EC、BU、BS、BI、TC | [enterprise/INDEX-GUIDE.md](enterprise/INDEX-GUIDE.md) |
+| 业务 | DC、SCN、BP、ACT、RR、BO、BR、BE、PL | [business/INDEX-GUIDE.md](business/INDEX-GUIDE.md) |
+| 系统 | BC、AGG、AB、EVT、PD、PM、FT、UC、SR、SYS、SC、APP、MS、AC、DD、DS、ENT | [system/INDEX-GUIDE.md](system/INDEX-GUIDE.md) |
+| 应用 | DE、VO、DMS、AS、API、TBL、PDS、MW、CMP | [application/INDEX-GUIDE.md](application/INDEX-GUIDE.md) |
 
 实体 ID、字段与关系由各层 `knowledge/**` 维护；APP/MS 在系统层首次定义，应用层消费其身份。根指南只做跨层导航，不复制实体正文。
 

@@ -9,9 +9,9 @@
 | 变更面 | v2 契约与真源 |
 | --- | --- |
 | 身份 | MS 在 APP 内唯一，AS 和 API 各自在 MS 内唯一，完整身份分别为 `APP-ID/MS-ID/AS-ID` 和 `APP-ID/MS-ID/API-ID`。API 更换主要 AS 时身份不变。完整身份、旧引用消歧见 [命名规范](identity.md#身份范围与限定引用) |
-| 关系 | 四层共 44 类（企业 9、业务 9、系统 17、应用 9）。PD 唯一归属 PL，与 SYS 一一对应。API 唯一关联同 MS 的主要 AS，AS 与同 MS 的 AC 多对多。旧版只读并需按来源版本迁移，见 [关系模型](../../ontology/model/contracts/relations.md) |
+| 关系 | 四层共 44 类（企业 9、业务 9、系统 17、应用 9）。PD 唯一归属 PL，与 SYS 一一对应。API 默认关联同 MS 的唯一主要 AS，条件分发列出条件、目标和未匹配处理，简单入口凭实现依据豁免。AS 与同 MS 的 AC 多对多。旧版只读并需按来源版本迁移，见 [关系模型](../../ontology/model/contracts/relations.md) |
 | 布局与定位 | AS 和 API 新建时按 APP/MS 落位，旧路径仅供只读核验，见 [布局契约](storage.md)。消费定位格式见 [联邦配置](../../federation/contracts/federation.md) |
-| 来源核对 | 正文无证据段；过程核对见 [来源核对](okf.md#来源核对) 与 [来源核对](okf.md#来源核对) |
+| 来源核对 | 正文仅含关系、跨视角和详细说明。见[应用维护记录](okf.md#应用维护记录)与[来源核对](okf.md#来源核对) |
 | 验收 | 结构、关系、引用分报；事实由[写前冲突门禁](../../authoring/contracts/write-as-fact.md)负责，迁移、注销及升级完成边界见 [统一校验](../../../platform/validation/contracts/quality.md) |
 
 九个必填 frontmatter 字段的存储类型未变，但身份唯一域、关系目标和消费登记的语义已变化；不能因此宣称与所有旧工具兼容。未采用 v2 的库沿用其已确认的旧规则基线；无法确定旧基线时先核实，不猜测版本或执行迁移。

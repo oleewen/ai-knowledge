@@ -13,7 +13,7 @@ title: application（mode=s · standalone）
 ## SDX 文档流
 
 ```text
-knowledge（实体 SSOT；本层首次：API / TBL / MW / CMP）
+knowledge（实体 SSOT；本层首次：DE / VO / DMS / AS / API / TBL / PDS / MW / CMP）
     │ 本库：kn-extract / kn-archive → knowledge/overview/{NAME}-overview.md
     │ 上行：kb-link 挂载 → system 槽位 → kn-distill → system overview
     │       （distill 不写本库 overview）

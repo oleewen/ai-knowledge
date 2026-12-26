@@ -23,9 +23,9 @@ title: 产品架构
 
 ## 角色与入口
 
-[FT-EXAMPLE](../../../system/knowledge/product/PD-EXAMPLE/PM-EXAMPLE/FT-EXAMPLE/FT-EXAMPLE.md) 的 R1 经 [UC-EXAMPLE](../../../system/knowledge/product/PD-EXAMPLE/PM-EXAMPLE/FT-EXAMPLE/UC-EXAMPLE.md) 追到 [APP-EXAMPLE/MS-EXAMPLE/API-EXAMPLE](../application/MS-EXAMPLE/API-EXAMPLE.md) 和 [APP-EXAMPLE/MS-EXAMPLE/AS-EXAMPLE](../application/MS-EXAMPLE/AS-EXAMPLE.md)。[SR-EXAMPLE](../../../system/knowledge/product/SR/SR-EXAMPLE/SR-EXAMPLE.md) 仅有规则说明，尚未核实与 R1 或退款门槛的对应关系。
+FT-EXAMPLE 的 R1 经 UC-EXAMPLE 追到 [APP-EXAMPLE/MS-EXAMPLE/API-EXAMPLE](../application/MS-EXAMPLE/API-EXAMPLE.md) 和 [APP-EXAMPLE/MS-EXAMPLE/AS-EXAMPLE](../application/MS-EXAMPLE/AS-EXAMPLE.md)。SR-EXAMPLE 仅有规则说明，尚未核实与 R1 或退款门槛的对应关系。
 
-下表为设计走查。取消路径依据[系统取消条款](../../../system/DESIGN.md#取消订单条款)，客服路径为候选，真实权限配置、取消入口 ID 和运行结果待核实。
+下表为设计走查。取消路径依据系统取消条款，客服路径为候选，真实权限配置、取消入口 ID 和运行结果待核实。
 
 | 角色与渠道 | 场景与入口 | 条件与可观察结果 |
 | --- | --- | --- |
@@ -34,4 +34,4 @@ title: 产品架构
 | 客服工作台 | 强制取消入口 → 共用取消 AS | 单验强制取消权限，无权拒绝。买家入口不因此开放代办 |
 | 支付消息调用方 | 退款消息入口 → 退款申请 AS | 验证来源和分发条件，未匹配单列缺口，不推定执行 |
 
-按[应用设计](../../DESIGN.md)复查已支付订单取消引发的 4000 元退款。假定额度充足且身份适用，生效前门槛 5000 元可免复核，生效后 3000 元须[复核](../business/AGG-REFUND/DMS-REVIEW.md)。逐一追买家、客服与消息路径是否执行同一判断，分别核对主干、生产版本与灰度样本。纯技术操作可凭调用方和用途说明无业务 UC。
+按应用设计复查已支付订单取消引发的 4000 元退款。假定额度充足且身份适用，生效前门槛 5000 元可免复核，生效后 3000 元须[复核](../business/AGG-REFUND/DMS-REVIEW.md)。逐一追买家、客服与消息路径是否执行同一判断，分别核对主干、生产版本与灰度样本。纯技术操作可凭调用方和用途说明无业务 UC。

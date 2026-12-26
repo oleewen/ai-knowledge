@@ -38,4 +38,4 @@ description: >
 
 ## 阶段交接
 
-DSD 按操作落实 APP/MS/AS，核对同 MS 的 AC 与 API 的唯一主要 AS。按 AGG 引用组织 DE、VO 和按需建立的 DMS。
+DSD 按操作落实 APP/MS/AS，逐条核对同 MS 的 AC。API 默认关联同 MS 的唯一主要 AS，条件分发列出条件、目标和未匹配处理，简单入口凭实现依据豁免。内部 AS 可无直接入口。DE 按实关联 AGG，VO 可跨聚合复用，DMS 按需建立。

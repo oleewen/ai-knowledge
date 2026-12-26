@@ -59,7 +59,7 @@ tags: ["glossary", "terminology", "governance"]
 | AGG | `Aggregate` | business | 聚合根 |
 | DE | `Domain Entity` | business | 领域实体 |
 | VO | `Value Object` | business | 值对象 |
-| DMS | `Domain Service` | business | 领域服务 |
+| DMS | `Domain Service` | business | 按需建档的跨对象判断或运算 |
 | AB | `Aggregate Behavior` | business | 聚合行为 |
 | EVT | `Domain Event` | business | 领域事件 |
 | PM | `Product Module` | product | 产品模块；直接归属 PD |
@@ -75,9 +75,9 @@ tags: ["glossary", "terminology", "governance"]
 | ENT | `Entity` | data | 数据实体 |
 | AC | `Application Capability` | application | 应用能力 |
 | AS | `Application Service` | application | 应用服务，按操作记录执行 |
-| API | `API Endpoint` | application | 接口入口 |
-| TBL | `Data Table` | data | 数据表 |
-| PDS | `Physical Data Structure` | data | 物理数据结构 |
+| API | `API Endpoint` | application | HTTP、RPC、消息或任务等交互入口 |
+| TBL | `Data Table` | data | 物理表 |
+| PDS | `Physical Data Structure` | data | 非表物理数据结构 |
 | TC | `Technical Capability` | technical | 技术能力（仅企业定义，可多级分解） |
 | MW | `Middleware` | technical | 中间件绑定 |
 | CMP | `Component` | technical | 组件 |

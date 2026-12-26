@@ -47,7 +47,7 @@
 | 顶层 | 职责 |
 | --- | --- |
 | `agent/` | 知识语义、布局、协议、规则、技能、共享脚本与测试 |
-| `application/` | 应用层实现知识；API、TBL、MW、CMP |
+| `application/` | 应用层实现知识；DE、VO、DMS、AS、API、TBL、PDS、MW、CMP |
 | `system/` | 系统层业务与产品知识；系统、应用、数据实体 |
 | `business/` | 解决方案层产品与方案知识 |
 | `enterprise/` | 公司层业务、领域架构与解决方案槽位 |

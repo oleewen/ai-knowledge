@@ -106,6 +106,8 @@ knowledge/
 | [SR-EXAMPLE](knowledge/product/SR/SR-EXAMPLE/SR-EXAMPLE.md) | 示例系统规则 |
 | [SYS-EXAMPLE](knowledge/application/SYS-EXAMPLE/SYS-EXAMPLE.md) | 示例系统 |
 | [UC-EXAMPLE](knowledge/product/PD-EXAMPLE/PM-EXAMPLE/FT-EXAMPLE/UC-EXAMPLE.md) | 示例用例 |
+| [AB-REFUND](knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BC-EXAMPLE/AGG-REFUND/AB-REFUND.md) | 示例退款受理 |
+| [AGG-REFUND](knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BC-EXAMPLE/AGG-REFUND/AGG-REFUND.md) | 示例退款申请 |
 <!-- docs-build:entity-index:end -->
 
 ### 3.3 维护边界
