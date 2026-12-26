@@ -69,9 +69,12 @@ def dirty(root, main, feature, evidence, records, token):
                   "--ignore-submodules=none").split("\0")
     allowed = {main / ".sdd-writer"}
     if feature.parent == root / ".sdd":
-        allowed.update(feature / name for name in
-                       (".sdd-owner", "spec.md", "plan.md", evidence)
-                       if (feature / name).is_file())
+        for name in (".sdd-owner", "spec.md", "plan.md", evidence):
+            path = feature / name
+            if path.is_symlink():
+                return True
+            if path.is_file():
+                allowed.add(path)
         allowed.update(verified_history(feature, records, token))
         graph = inspect_feature(feature)
         if graph["ok"]:

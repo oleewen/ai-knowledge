@@ -13,7 +13,8 @@ import test_tickets
 sys.path.insert(0, str(test_ownership.CLI.parents[1]))
 
 
-class Recovery(unittest.TestCase):
+class RecoveryFixture(unittest.TestCase):
+    default_root = False
     invoke = test_ownership.Ownership.invoke
     call = test_ownership.Ownership.call
     write = test_tickets.Tickets.write
@@ -32,6 +33,13 @@ class Recovery(unittest.TestCase):
         self.git(self.main, "commit", "--allow-empty", "-qm", "base")
         self.base = self.git(self.main, "rev-parse", "HEAD")
         self.git(self.main, "worktree", "add", "-qb", "task", self.work)
+        if self.default_root:
+            original = self.feature
+            self.feature = self.main / ".sdd" / original.name
+            self.feature.parent.mkdir()
+            original.rename(self.feature)
+            self.issues = self.feature / "issues"
+            self.acquire = [self.feature if arg == original else arg for arg in self.acquire]
         test_ownership.Ownership.ticket(self)
         self.ticket = self.feature / "issues/01-example.md"
         self.token = self.call(*self.acquire[:-1], self.main)["token"]
@@ -46,6 +54,22 @@ class Recovery(unittest.TestCase):
         self.resume = ["recover", self.feature, "01"]
         self.exited = ["--exited-worker", "w"]
 
+
+class DefaultRootRecovery(RecoveryFixture):
+    default_root = True
+
+    def test_plan_symlink_preserves_external_material(self):
+        self.assertEqual(self.call(*self.resume, *self.exited)["action"], "reassign")
+        material = self.root / "private.md"
+        material.write_text("user notes")
+        plan = self.feature / "plan.md"
+        plan.symlink_to(material)
+        self.assertEqual(self.call(*self.resume, *self.exited)["action"], "preserve")
+        self.assertEqual(plan.readlink(), material)
+        self.assertEqual(material.read_text(), "user notes")
+
+
+class Recovery(RecoveryFixture):
     def test_changed_requirements_cannot_reuse_claim(self):
         baseline = self.feature / "execution.yaml"
         saved = baseline.read_bytes()

@@ -110,6 +110,20 @@ Ship
         path.write_text(source + "\n \t\n- [x] Done\n- [X] Verified\n")
         self.command("check")
 
+    def test_check_requires_standard_line_breaks_between_checkboxes(self):
+        path = self.ticket("01")
+        source = path.read_text().rstrip()
+        for separator in "\u2028\u2029\x85\v\f\x1c\x1d\x1e\r":
+            with self.subTest(separator=separator):
+                path.write_text(source + separator + "- [ ] Second\n")
+                self.assertIn("单行复选框", self.command("check", 1)["errors"][0]["message"])
+        source = source.replace("Ship", "Ship\u2028example")
+        source += "\n- [x] Second\n\n## Evidence\nNotes\u2028example"
+        path.write_bytes(source.replace("\n", "\r\n").encode())
+        self.command("check")
+        path.write_text(source.replace("\n## Outcome", "\r## Outcome"))
+        self.command("check")
+
     def test_invalid_ticket(self):
         path = self.ticket("01")
         source = path.read_text()

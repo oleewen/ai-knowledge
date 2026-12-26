@@ -16,7 +16,8 @@ class TicketLoader(yaml.SafeLoader):
 
 
 def load_ticket(feature, path):
-    text = resolve_issue(feature, path).read_text(encoding="utf-8")
+    raw = resolve_issue(feature, path).read_bytes().decode("utf-8").replace("\r\n", "\n")
+    text = raw.replace("\r", "\n")
     header, end, body = text[4:].partition("\n---\n")
     if not text.startswith("---\n") or not end:
         raise ValueError("缺少 YAML 前置区")
@@ -48,14 +49,22 @@ def load_ticket(feature, path):
         raise ValueError("blocked_by 须为字符串列表")
     if not re.search(r"^#[ \t]+\S", body, re.M):
         raise ValueError("缺少标题")
-    parts = re.split(r"^##[ \t]+(.+?)\s*$", body, flags=re.M)
-    sections = dict(zip(parts[1::2], parts[2::2]))
+    # 按通用换行定位章节，保留原文中的孤立 CR 供验收条件校验。
+    raw_body = raw[len(text) - len(body):]
+    headings = list(re.finditer(r"^##[ \t]+(.+?)\s*$", body, re.M))
+    sections = {}
+    for index, heading in enumerate(headings):
+        stop = headings[index + 1].start() if index + 1 < len(headings) else len(body)
+        sections[heading[1]] = raw_body[heading.end():stop]
     for name in ("Outcome", "Acceptance Criteria"):
         if not sections.get(name, "").strip():
             raise ValueError(f"缺少 {name}")
-    if parts[1::2].count("Acceptance Criteria") != 1:
+    if sum(h[1] == "Acceptance Criteria" for h in headings) != 1:
         raise ValueError("验收条件章节不唯一")
-    for line in sections["Acceptance Criteria"].splitlines():
+    criteria = sections["Acceptance Criteria"]
+    if re.search(r"[\r\v\f\x1c-\x1e\x85\u2028\u2029]", criteria):
+        raise ValueError("验收条件须为单行复选框，仅支持 LF 或 CRLF 换行")
+    for line in criteria.split("\n"):
         if line.strip() and not re.fullmatch(r"- \[[ xX]\] +\S.*", line):
             raise ValueError("验收条件每个非空行须为单行复选框，请按「- [ ] 条件」逐项填写")
     ticket["blocked_by"] = [ref.removeprefix(feature.name + "#") for ref in ticket["blocked_by"]]
