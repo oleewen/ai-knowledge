@@ -1,6 +1,7 @@
 """Local POSIX dispatch and ticket ownership."""
 from contextlib import contextmanager, nullcontext
 from datetime import datetime, timezone
+import ctypes
 import fcntl
 import hashlib
 import hmac
@@ -8,6 +9,7 @@ import json
 import os
 from pathlib import Path
 import secrets
+import sys
 import tempfile
 
 import yaml
@@ -49,9 +51,42 @@ def verify(path, expected):
         raise ValueError(f"外部修改 {path}，停止写入并核查现场")
 
 
+def atomic_move(src, dst, exchange):
+    """Exchange existing entries or publish exclusively. Never fall back to replace."""
+    libc = ctypes.CDLL(None, use_errno=True)
+    source, target = os.fsencode(src), os.fsencode(dst)
+    if sys.platform == "darwin" and hasattr(libc, "renamex_np"):
+        flags = 2 if exchange else 4  # RENAME_SWAP / RENAME_EXCL
+        result = libc.renamex_np(source, target, flags)
+    elif sys.platform == "linux" and hasattr(libc, "renameat2"):
+        flags = 2 if exchange else 1  # RENAME_EXCHANGE / RENAME_NOREPLACE
+        at_fdcwd = -100
+        result = libc.renameat2(at_fdcwd, source, at_fdcwd, target, flags)
+    else:
+        raise OSError("系统不支持原子交换和排他创建")
+    if result:
+        error = ctypes.get_errno()
+        raise OSError(error, os.strerror(error), str(dst))
+
+
+def check_exchange(temp, path, old, new):
+    try:
+        verify(temp, old)
+    except (ValueError, OSError) as conflict:
+        try:
+            verify(path, new)
+            atomic_move(temp, path, True)
+            verify(temp, new)
+        except (ValueError, OSError) as recovery:
+            raise ValueError(f"外部修改，恢复未确认，请核查 {path} 和 {temp}：{recovery}") from conflict
+        raise ValueError(f"外部修改，已换回原件 {path}，候选文件保留在 {temp}") from conflict
+    verify(path, new)
+
+
 def publish(path, old, data, guard):
     with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as out:
         temp = Path(out.name)
+        cleanup = True
         try:
             out.write(data)
             out.flush()
@@ -61,10 +96,16 @@ def publish(path, old, data, guard):
             new = snapshot(temp)
             guard()
             verify(path, old)
-            os.replace(temp, path)
+            atomic_move(temp, path, old is not None)
+            cleanup = False
+            if old is None:
+                verify(path, new)
+            else:
+                check_exchange(temp, path, old, new)
+                cleanup = True
         finally:
-            temp.unlink(missing_ok=True)
-    verify(path, new)
+            if cleanup:
+                temp.unlink(missing_ok=True)
     return new
 
 
