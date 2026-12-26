@@ -1,0 +1,48 @@
+schema_version: 1
+kind: skill
+name: sdd
+risk_capabilities: [shared_scheduling_contract, authorization_stop_point]
+version: "2026.12.26.3"
+dependencies:
+  core/foundation/common/markdown: ">=2026.12.19.1,<2027.01.01.1"
+exports:
+  entry: SKILL.md
+  publish: scripts/publish.py
+  dispatch: scripts/dispatch.py
+  spec: templates/spec.md
+  workspace: contracts/workspace.md
+  api: tools/workspace.py
+  ticket: contracts/ticket.md
+  ticket_template: templates/ticket.md
+  execution: contracts/execution.md
+  sdd: scripts/sdd.py
+  acceptance: contracts/acceptance.md
+  acceptance_template: templates/acceptance.md
+distribution:
+  include:
+  - manifest.yaml
+  - SKILL.md
+  - agents/openai.yaml
+  - LICENSE
+  - references
+  - scripts/publish.py
+  - scripts/dispatch.py
+  - contracts/workspace.md
+  - tools/workspace.py
+  - contracts/ticket.md
+  - templates/ticket.md
+  - tools/tickets.py
+  - contracts/execution.md
+  - tools/ownership.py
+  - tools/recovery.py
+  - tools/archive.py
+  - tools/cli.py
+  - scripts/sdd.py
+  - templates/spec.md
+  - tools/acceptance.py
+  - tools/evidence.py
+  - contracts/acceptance.md
+  - templates/acceptance.md
+  dev:
+  - tests
+  - evals

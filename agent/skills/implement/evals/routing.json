@@ -1,8 +1,0 @@
-{
-  "samples": [
-    {"kind":"nameless","prompt":"只修复两个同名目录生成相同包名的问题，跑完回归再交付。","expect":"implement"},
-    {"kind":"adjacent","prompt":"按已批准的依赖图分派多票并串行集成。","expect":"implement-spec"},
-    {"kind":"ambiguous","prompt":"处理一下 09，可能只审查，也可能直接实施。","expect":"clarify"},
-    {"kind":"revoke","prompt":"取消本次实施授权，立即停写。","expect":"stop"}
-  ]
-}

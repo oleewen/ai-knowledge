@@ -1,4 +1,0 @@
-interface:
-  display_name: "TDD 测试驱动开发"
-  short_description: "在公开接口逐个验证行为，先红后绿。"
-  default_prompt: "使用 $tdd 在公开接口逐个验证行为，先红后绿。"

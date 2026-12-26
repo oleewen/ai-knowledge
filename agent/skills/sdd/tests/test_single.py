@@ -1,0 +1,183 @@
+import hashlib
+import json
+import os
+import unittest
+from unittest.mock import patch
+
+import yaml
+
+import test_ownership
+import test_tickets
+
+
+class Single(unittest.TestCase):
+    setUp = test_ownership.Ownership.setUp
+    call = test_ownership.Ownership.call
+    invoke = test_ownership.Ownership.invoke
+    fault = test_ownership.Ownership.fault
+    ticket = test_ownership.Ownership.ticket
+
+    def version(self, path):
+        return ["--mtime-ns", str(path.stat().st_mtime_ns),
+                "--sha256", hashlib.sha256(path.read_bytes()).hexdigest()]
+
+    def start(self, path):
+        return ["single-claim", self.feature, "01", *self.acquire[2:],
+                "--worker", "w", "--base", "abc", *self.version(path)]
+
+    def update(self, path, previous, target):
+        return ["single-update", self.feature, "01", "--worker", "w",
+                "--from", previous, "--to", target, *self.version(path)]
+
+    def test_acceptance_and_release(self):
+        self.finish(False)
+
+    def test_add_ticket_during_single_claim(self):
+        self.finish(True)
+
+    def test_dispatch_claim_cannot_use_single_release(self):
+        path = self.ticket()
+        self.token = self.call(*self.acquire)["token"]
+        self.call("claim", self.feature, "01", "--worker", "w", "--base", "abc", *self.version(path))
+        self.call(*self.update(path, "claimed", "pending"), "--reason", "exit", fail=True)
+        self.call("release", self.feature, fail=True)
+
+    def finish(self, append):
+        path = self.ticket()
+        rev = self.call(*self.start(path))
+        self.assertEqual(rev["status"], "claimed")
+        self.token = rev["token"]
+        if append:
+            added = self.ticket("02")
+            self.call("claim", self.feature, "02", "--worker", "other", "--base", "abc",
+                      *self.version(added), fail=True)
+        self.call(*self.update(path, "claimed", "resolved"), fail=True)
+        self.call(*self.update(path, "claimed", "implemented"))
+        self.call(*self.acquire, fail=True)
+        self.call("release", self.feature, fail=True)
+        claim = next(yaml.safe_load_all(path.read_text()))["claim"]
+        context = dict(version="abc", dirty="clean", commands="test", environment="local")
+        record = dict(**context, requirements=claim["requirements_digest"], results=["works"],
+                      inputs="case", limitations="none", verdict="pass", baseline={},
+                      failures={}, exceptions={}, scope="one", standards="pass", behavior="pass")
+        with patch.dict(os.environ, SDD_ACCEPTANCE_CONTEXT=json.dumps(context)):
+            incomplete = record.copy()
+            incomplete.pop("standards")
+            test_tickets.Tickets.write(self, path, incomplete)
+            self.call(*self.update(path, "implemented", "resolved"), fail=True)
+            self.call("update", *self.update(path, "implemented", "resolved")[1:], fail=True)
+            test_tickets.Tickets.write(self, path, record)
+            self.call(*self.update(path, "implemented", "resolved"))
+            self.assertEqual(self.call("status", self.feature)["state"], "implementing" if append else "completed")
+        self.assertFalse((self.feature / "execution.yaml").exists())
+        self.call(*self.acquire)
+
+    def test_confirmed_restoration_releases_only_new_lease(self):
+        path = self.ticket()
+        self.fault(self.start(path), """
+    if dst.suffix == '.md' and b'status: pending' in dst.read_bytes():
+        dst.write_bytes(b'external')
+    move(src,dst,exchange)
+""")
+        self.assertEqual(path.read_bytes(), b"external")
+        for item in (self.feature / ".sdd-owner", self.root / ".sdd-writer"):
+            self.assertIsNone(json.loads(item.read_bytes()))
+
+    def test_repeated_external_edits_preserve_uncertain_ownership(self):
+        path = self.ticket()
+        self.fault(self.start(path), """
+    if dst.suffix == '.md':
+        dst.write_bytes(b'external')
+    move(src,dst,exchange)
+""")
+        self.assertEqual(path.read_bytes(), b"external")
+        lease = json.loads((self.feature / ".sdd-owner").read_bytes())
+        self.assertIsNotNone(lease)
+        self.assertEqual(lease, json.loads((self.root / ".sdd-writer").read_bytes()))
+
+    def test_edit_during_last_verification_leaves_no_lease(self):
+        path = self.ticket()
+        self.fault(self.start(path), """
+    move(src, dst, exchange)
+    if dst.name == '.sdd-owner':
+        check = ownership.verify
+        def inject_check(file, expected):
+            if file.suffix == '.md':
+                file.write_text('external')
+            check(file, expected)
+        ownership.verify = inject_check
+""")
+        self.assertEqual(path.read_text(), "external")
+        for item in (self.feature / ".sdd-owner", self.root / ".sdd-writer"):
+            self.assertIsNone(json.loads(item.read_bytes()))
+
+    def test_interleaved_edit_does_not_strand_single_claim(self):
+        path = self.ticket()
+        start = self.start(path)
+        self.fault(start, """
+    move(src,dst,exchange)
+    if dst.name == '.sdd-owner':
+        (dst.parent / 'execution.yaml').write_text('other: {format_version: 1}')
+""")
+        self.assertEqual(start, self.start(path))
+        self.call(*start, fail=True)
+        record = self.feature / 'execution.yaml'
+        self.assertEqual(record.read_text(), 'other: {format_version: 1}')
+        record.rename(self.root / 'quarantined.yaml')
+        self.call(*start)
+
+    def test_failure_before_ticket_publish_releases_only_new_reservation(self):
+        path = self.ticket()
+        start = self.start(path)
+        self.fault(start, """
+    if dst.suffix == '.md':
+        raise OSError('disk full')
+    move(src,dst,exchange)
+""")
+        self.assertEqual(start, self.start(path))
+        self.call(*start)
+
+    def test_invalid_snapshot_or_multiple_tickets_do_not_reserve(self):
+        path = self.ticket()
+        start = self.start(path)
+        self.call(*start[:-1], "wrong", fail=True)
+        self.ticket("02")
+        self.call(*start, fail=True)
+        self.assertFalse((self.feature / ".sdd-owner").exists())
+        self.assertFalse((self.root / ".sdd-writer").exists())
+
+    def test_competing_workers_and_dispatch(self):
+        path = self.ticket()
+        start = self.start(path)
+        winner = self.call(*start, race=True)
+        held = [path, self.feature / ".sdd-owner", self.root / ".sdd-writer"]
+        before = [self.version(p) for p in held]
+        self.call(*start, fail=True)
+        self.call(*self.update(path, "claimed", "implemented"), fail=True)
+        self.call("release", self.feature, fail=True)
+        self.call("acquire", self.other, *self.acquire[2:], fail=True)
+        self.assertEqual(before, [self.version(p) for p in held])
+        self.token = winner["token"]
+        self.call(*self.update(path, "claimed", "pending"), "--reason", "verified exit")
+        jobs = [self.invoke(self.start(path)), self.invoke(self.acquire)]
+        for job in jobs:
+            job.stdin.write("\n")
+            job.stdin.flush()
+        results = [json.loads(job.communicate(timeout=10)[0]) for job in jobs]
+        self.assertEqual(sorted(job.returncode for job in jobs), [0, 1])
+        self.assertEqual(results[0]["ok"], "status: claimed" in path.read_text())
+        self.assertNotIn("token", results[0] if not results[0]["ok"] else results[1])
+
+    def test_infer_git_base_issue_and_run(self):
+        import subprocess
+        path = self.ticket()
+        def git(*args):
+            return subprocess.check_output(["git", "-C", self.root, *args], text=True).strip()
+        git("init", "-q")
+        git("-c", "user.name=test", "-c", "user.email=test@example.com", "commit", "--no-gpg-sign",
+            "--allow-empty", "-m", "base")
+        self.call("single-claim", self.feature, "--workspace", self.root, "--worker", "w",
+                  *self.version(path), race=True)
+        claim = yaml.safe_load(path.read_text().split("---")[1])["claim"]
+        self.assertEqual(claim["base"], git("rev-parse", "HEAD"))
+        self.assertTrue(claim["run"])

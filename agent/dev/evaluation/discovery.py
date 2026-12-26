@@ -1,4 +1,4 @@
-"""发现 41 个技能及其路由样本。"""
+"""发现 35 个技能及其路由样本。"""
 from __future__ import annotations
 
 import json

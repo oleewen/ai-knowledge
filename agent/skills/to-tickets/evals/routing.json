@@ -1,8 +1,0 @@
-{
-  "samples": [
-    {"kind":"nameless","prompt":"将已确认的取消订单需求拆成工单。","expect":"to-tickets"},
-    {"kind":"adjacent","prompt":"仅整理规格，暂不拆票。","expect":"to-spec"},
-    {"kind":"ambiguous","prompt":"整理这份 FSD，写规格还是拆票？","expect":"clarify"},
-    {"kind":"revoke","prompt":"撤回拆票批准，停止发布。","expect":"stop"}
-  ]
-}

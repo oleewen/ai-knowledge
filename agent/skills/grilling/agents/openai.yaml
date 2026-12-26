@@ -1,6 +1,0 @@
-interface:
-  display_name: "Grilling"
-  short_description: "按决策依赖追问，用反例核对假设。"
-  default_prompt: "使用 $grilling 分轮挑战需求。"
-policy:
-  allow_implicit_invocation: true

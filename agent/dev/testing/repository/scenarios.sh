@@ -14,7 +14,7 @@ scenario_patterns() {
     distribution) echo 'test_cutover_10.py' ;;
     upgrade) echo 'test_cutover_11.py' ;;
     cutover) echo 'test_cutover_*.py' ;;
-    release) echo 'test_release.py test_release_sdd.py' ;;
+    release) echo 'test_release.py test_release_skills.py' ;;
     architecture|compatibility) echo "test_$1.py" ;;
     repository) echo 'test_collaboration_contracts.py test_development.py test_engineering_packages.py test_ontology_module_boundaries.py' ;;
     install) echo 'test_task[23]_*.py test_task6_*.py test_ontology_generated.py' ;;

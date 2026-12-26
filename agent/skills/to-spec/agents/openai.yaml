@@ -1,6 +1,0 @@
-interface:
-  display_name: "To Spec"
-  short_description: "将已确认的对话或正式材料整理成可拆票的规格。"
-  default_prompt: "使用 $to-spec 生成本地功能规格。"
-policy:
-  allow_implicit_invocation: false

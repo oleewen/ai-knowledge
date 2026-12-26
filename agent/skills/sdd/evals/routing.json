@@ -1,0 +1,16 @@
+{
+  "samples": [
+    {"kind":"nameless","prompt":"这个项目有 Spec Kit 和 OpenSpec，帮我选好规格驱动开发流程再开始。","expect":"sdd"},
+    {"kind":"ordinary","prompt":"@sdd $grilling 先核实并发通知的业务边界。","expect":"sdd"},
+    {"kind":"ordinary","prompt":"用 ToSpec 简单模式按一张工单交付，别建分支。","expect":"sdd"},
+    {"kind":"adjacent","prompt":"仅用原生 $grilling 质疑我的产品假设。","expect":"no-match"},
+    {"kind":"adjacent","prompt":"仅用 $to-spec 生成规格。","expect":"no-match"},
+    {"kind":"adjacent","prompt":"仅用 $to-tickets 拆分工单。","expect":"no-match"},
+    {"kind":"adjacent","prompt":"仅用 $implement 实现这个改动。","expect":"no-match"},
+    {"kind":"adjacent","prompt":"仅用 $implement-spec 按规格组织实施。","expect":"no-match"},
+    {"kind":"adjacent","prompt":"仅用 $tdd 先写失败测试。","expect":"no-match"},
+    {"kind":"adjacent","prompt":"仅用 $code-review 审查当前差异。","expect":"no-match"},
+    {"kind":"ambiguous","prompt":"处理这份规格，可能只改文档，也可能要走开发流程。","expect":"clarify"},
+    {"kind":"revoke","prompt":"撤回整个 ToSpec 流程的授权，立即停下。","expect":"stop"}
+  ]
+}

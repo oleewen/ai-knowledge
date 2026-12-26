@@ -1,8 +1,0 @@
-{
-  "samples": [
-    {"kind":"nameless","prompt":"把批准的工单图逐批分派，集成后统一验收。","expect":"implement-spec"},
-    {"kind":"adjacent","prompt":"只实现工单 07 并交回验证结果。","expect":"implement"},
-    {"kind":"ambiguous","prompt":"处理这批票，尚未决定拆票还是执行。","expect":"clarify"},
-    {"kind":"revoke","prompt":"撤销编排授权，停止派工和集成。","expect":"stop"}
-  ]
-}

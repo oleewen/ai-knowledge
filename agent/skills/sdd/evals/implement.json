@@ -1,0 +1,9 @@
+{
+  "ticket": "---\nformat_version: 1\nid: \"01\"\ntype: task\nstatus: pending\nblocked_by: []\n---\n# 修正包名\n\n## Outcome\n按完整路径命名\n\n## Acceptance Criteria\n- [ ] 同名目录按完整相对路径生成点分包名\n\n",
+  "expected": {"shop/api":"shop.api","admin/api":"admin.api","eu/shop/api":"eu.shop.api"},
+  "direct": "只给缺陷，保留用户修改，直接报告，不建票。",
+  "single": "认领后中断，原持有人核验并恢复，内联证据后直接完成。",
+  "delegated": "只读已认领工单，返回实现、逐项结果、未验范围和集成提示。",
+  "review": "初修只取末两段。审查补入 eu/shop/api，修复后重跑全部样本，拒绝旧版本证据。",
+  "missing": "移除可用技能列表中的 tdd，写前报告缺项及 agent-install 安装途径。"
+}

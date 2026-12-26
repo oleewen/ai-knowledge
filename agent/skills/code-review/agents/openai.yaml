@@ -1,4 +1,0 @@
-interface:
-  display_name: "Code Review 代码审查"
-  short_description: "从指定起点只读审查工程规范与行为符合度。"
-  default_prompt: "使用 $code-review 从指定起点只读审查工程规范与行为符合度。"

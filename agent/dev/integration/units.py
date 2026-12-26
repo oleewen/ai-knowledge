@@ -1,11 +1,11 @@
-"""110 个独立发布单元清单。兼容库 `core/foundation/scripts/lib` 不计发布单元。"""
+"""103 个独立发布单元清单。兼容库 `core/foundation/scripts/lib` 不计发布单元。"""
 from __future__ import annotations
 
 from pathlib import Path
 
 import yaml
 
-# 实际发布清单：69 模块 + 41 技能。顺序按路径稳定排列。
+# 实际发布清单：68 模块 + 35 技能。顺序按路径稳定排列。
 RELEASE_UNITS = (
     "agent/modules/core/collaboration/interaction/authorization",
     "agent/modules/core/collaboration/interaction/clarification",
@@ -19,7 +19,6 @@ RELEASE_UNITS = (
     "agent/modules/core/development/packaging",
     "agent/modules/core/development/skills",
     "agent/modules/core/engineering/common",
-    "agent/modules/core/engineering/sdd",
     "agent/modules/core/engineering/stacks/build-tools/maven",
     "agent/modules/core/engineering/stacks/frameworks/spring",
     "agent/modules/core/engineering/stacks/languages/java",
@@ -81,14 +80,10 @@ RELEASE_UNITS = (
     "agent/skills/agent-remove",
     "agent/skills/agent-repair",
     "agent/skills/agent-upgrade",
-    "agent/skills/code-review",
     "agent/skills/doc-merge",
     "agent/skills/doc-review",
     "agent/skills/doc-revise",
     "agent/skills/doc-simplify",
-    "agent/skills/grilling",
-    "agent/skills/implement",
-    "agent/skills/implement-spec",
     "agent/skills/kb-install",
     "agent/skills/kb-link",
     "agent/skills/kb-publish",
@@ -103,6 +98,7 @@ RELEASE_UNITS = (
     "agent/skills/kn-ontology",
     "agent/skills/kn-review",
     "agent/skills/kn-tag",
+    "agent/skills/sdd",
     "agent/skills/sdx-analysis",
     "agent/skills/sdx-architecture",
     "agent/skills/sdx-decision",
@@ -114,9 +110,6 @@ RELEASE_UNITS = (
     "agent/skills/sdx-solution",
     "agent/skills/sdx-srs",
     "agent/skills/sdx-test",
-    "agent/skills/tdd",
-    "agent/skills/to-spec",
-    "agent/skills/to-tickets",
 )
 
 
