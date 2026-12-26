@@ -2,6 +2,7 @@
 type: Documentation
 title: 数据架构
 ---
+<!-- markdownlint-disable-next-line MD025 -->
 # 数据架构
 
 [返回 · 应用知识库](../README.md)
@@ -23,3 +24,6 @@ title: 数据架构
 | 链序 | 层级 | ID | 名称 | 文件/目录 |
 |------|------|----|------|-----------|
 | L4 | TBL | TBL-EXAMPLE | 示例数据表 | [ENT-EXAMPLE/TBL-EXAMPLE.md](ENT-EXAMPLE/TBL-EXAMPLE.md) |
+| L4 | TBL | TBL-DETAIL | 示例扩展表 | [ENT-EXAMPLE/TBL-DETAIL.md](ENT-EXAMPLE/TBL-DETAIL.md) |
+| L4 | TBL | TBL-REPLAY | 示例重放进度表 | [ENT-EXAMPLE/TBL-REPLAY.md](ENT-EXAMPLE/TBL-REPLAY.md) |
+| L4 | PDS | PDS-SNAPSHOT | 示例查询快照 | [ENT-EXAMPLE/PDS-SNAPSHOT.md](ENT-EXAMPLE/PDS-SNAPSHOT.md) |
