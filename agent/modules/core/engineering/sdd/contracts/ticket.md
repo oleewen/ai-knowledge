@@ -1,6 +1,6 @@
 # SDD 工单与依赖
 
-每票保存为活动 Feature 下的 `issues/<id>-<slug>.md`。从[模板](../templates/issue.md)复制后替换示例内容。编号是文件名第一段的非空字符串，保留前导零，Feature 内唯一。新增前置票分配新号，只调整依赖方的引用。例如给 02 添加 05 时写 `blocked_by: ["05"]`，原有下游仍引用 02。
+每票保存为活动 Feature 下的 `issues/<id>-<slug>.md`。从[模板](../templates/ticket.md)复制后替换示例内容。编号是文件名第一段的非空字符串，保留前导零，Feature 内唯一。新增前置票分配新号，只调整依赖方的引用。例如给 02 添加 05 时写 `blocked_by: ["05"]`，原有下游仍引用 02。
 
 YAML 头以独占行的 `---` 开闭，字段不得重复。必填 id、type、status 和字符串列表 blocked_by。type 只允许 task 或 verification。引用可用本地编号或同一 Feature 的 `feature-demo#02`。父规格和外部议题只作关联，放在工单目录外。正文保留一级标题和非空二级章节 Outcome、Acceptance Criteria。约束、协调、验证、决定与执行记录按需补充。
 

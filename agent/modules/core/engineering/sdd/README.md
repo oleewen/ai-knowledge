@@ -5,11 +5,11 @@
 | 按需读取的资源 | 入口或交付工单 |
 | --- | --- |
 | 工作空间契约 | [定位、委派与导出](contracts/workspace.md) |
-| 工单契约 | [格式与就绪](contracts/issue.md) |
+| 工单契约 | [格式与就绪](contracts/ticket.md) |
 | 执行契约 | 10 汇总 |
 | 验收契约 | 08 补齐 |
 | 规格模板 | 规格生成时读取，待交付 |
-| 工单模板 | [拆票时读取](templates/issue.md) |
+| 工单模板 | [拆票时读取](templates/ticket.md) |
 | 验收模板 | 记录验收时读取，待交付 |
 | 运行工具 | [工作空间 Python API](tools/workspace.py) |
 

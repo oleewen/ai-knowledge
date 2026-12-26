@@ -120,6 +120,6 @@ Ship
         self.assertEqual(self.command("check", 1)["errors"][0]["code"], "duplicate")
 
     def test_template(self):
-        template = CLI.parents[1] / "templates/issue.md"
+        template = CLI.parents[1] / "templates/ticket.md"
         (self.issues / "01-example.md").write_bytes(template.read_bytes())
         self.assertEqual(self.command()["ready"], ["01"])
