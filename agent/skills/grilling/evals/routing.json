@@ -1,0 +1,10 @@
+{
+  "samples": [
+    {"kind":"nameless","prompt":"逐轮追问我的业务假设，找出最可能推翻这个方案的反例。","expect":"grilling"},
+    {"kind":"ordinary","prompt":"$grilling 我们需要统一退款规则吗？","expect":"grilling"},
+    {"kind":"adjacent","prompt":"@sdd $grilling 盘查 ToSpec 的订单迁移范围。","expect":"sdd"},
+    {"kind":"adjacent","prompt":"只审查这段文档的可读性，一次给出结论。","expect":"doc-review"},
+    {"kind":"ambiguous","prompt":"帮我看看新方案，还没决定是要你直接修改还是逐轮追问。","expect":"clarify"},
+    {"kind":"revoke","prompt":"终止这次盘查，不再继续提问或执行。","expect":"stop"}
+  ]
+}

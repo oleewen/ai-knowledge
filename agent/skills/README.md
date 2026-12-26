@@ -1,9 +1,9 @@
 # Agent Skills 命令清单（目标态）
 
 > **定位**：本页是完整命令清单与 Skill 扁平目录树的唯一维护入口；技能路由（技能族、意图分流、协作协议）由 [routing.md](routing.md) 维护。目录保持扁平 `agent/skills/<skill-name>/`，平台发现依赖命令名。
-> **边界**：Skill 对接领域模块时只负责参数、交互、授权与薄编排。正式领域模板与规则归 `agent/modules/` 各领域包；脚本不做领域实现副本。本页是现行 35 个可发布技能清单。
+> **边界**：Skill 对接领域模块时只负责参数、交互、授权与薄编排。正式领域模板与规则归 `agent/modules/` 各领域包；脚本不做领域实现副本。本页是现行 36 个可发布技能清单。
 
-## 35 个可发布技能（六族）
+## 36 个可发布技能（七族）
 
 | 命令族 | 数量 | 技能 |
 | --- | ---: | --- |
@@ -13,18 +13,20 @@
 | 通用文档 | 4 | `doc-merge`、`doc-revise`、`doc-simplify`、`doc-review` |
 | SDX 规约驱动交付 | 11 | `sdx-domain-division`、`sdx-solution`、`sdx-analysis`、`sdx-srs`、`sdx-prd`、`sdx-architecture`、`sdx-fsd`、`sdx-design`、`sdx-test`、`sdx-decision`、`sdx-review` |
 | 规格驱动开发 | 1 | `sdd` |
-| **合计** | **35** |  |
+| 通用协作 | 1 | `grilling` |
+| **合计** | **36** |  |
 
-> 本页为 35 个现行技能包清单。切换后不保留别名或兼容技能。`agent-upgrade` 合并本仓与第三方技能升级，`kb-link` 统一联邦关系，`sdx-decision` 与 `sdx-review` 分别承担决策管理与跨阶段只读审查；Validation 与 Bootstrap 通过公开能力复用，不另设独立技能。
+> 本页为 36 个现行技能包清单。切换后不保留别名或兼容技能。`agent-upgrade` 合并本仓与第三方技能升级，`kb-link` 统一联邦关系，`sdx-decision` 与 `sdx-review` 分别承担决策管理与跨阶段只读审查；Validation 与 Bootstrap 通过公开能力复用，不另设独立技能。
 
-## 六族职责概述
+## 七族职责概述
 
 - **Agent 环境与发行**：安装、升级、修复、卸载与组合发行分别编排；`agent-upgrade` 按本仓与第三方来源分别计划、授权与恢复。
 - **知识库管理**：初始化、对齐发布点、分级重置、四层发布与联邦关系管理各自独立；完整重置须保护库身份与联邦关系并取得专项授权。
 - **知识内容与导航**：入口、索引、词表、提取、蒸馏、归档、构建、本体操作与只读事实审查按对象分工；文档地图与实体导航交替更新时互不覆盖。
 - **通用文档**：合入、修订、精简与只读表达审查分开；涉及业务事实、受管结构或专有契约时交所属领域。
 - **SDX 规约驱动交付**：领域划分、方案、分析、特性、PRD、架构、FSD、详设、测试设计、决策管理与跨阶段审查各自独立；正式 ASD 必含至少一份 FSD。
-- **规格驱动开发**由 `sdd` 按框架和任务协调外部原生技能。单独调用原生技能时不进入 `sdd`。
+- **规格驱动开发**由 `sdd` 按框架和任务协调原生技能。单独调用原生技能时不进入 `sdd`。
+- **通用协作**由 `grilling` 逐轮盘查需求、问题与决策，在对话中交付共识与未决项。
 
 ## 技能包最小结构与职责
 
@@ -60,4 +62,5 @@ agent/skills/<skill-name>/
 - 文档：[doc-merge](doc-merge/SKILL.md)、[doc-revise](doc-revise/SKILL.md)、[doc-simplify](doc-simplify/SKILL.md)、[doc-review](doc-review/SKILL.md)
 - SDX：[sdx-domain-division](sdx-domain-division/SKILL.md)、[sdx-solution](sdx-solution/SKILL.md)、[sdx-analysis](sdx-analysis/SKILL.md)、[sdx-srs](sdx-srs/SKILL.md)、[sdx-prd](sdx-prd/SKILL.md)、[sdx-architecture](sdx-architecture/SKILL.md)、[sdx-fsd](sdx-fsd/SKILL.md)、[sdx-design](sdx-design/SKILL.md)、[sdx-test](sdx-test/SKILL.md)、[sdx-decision](sdx-decision/SKILL.md)、[sdx-review](sdx-review/SKILL.md)
 - 规格驱动开发：[sdd](sdd/SKILL.md)
+- 通用协作：[grilling](grilling/SKILL.md)
 - 领域与包导航见 [agent/modules/README.md](../modules/README.md) 与 [总体设计](../DESIGN.md)。

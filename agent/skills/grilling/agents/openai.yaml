@@ -1,0 +1,4 @@
+interface:
+  display_name: "Grilling 追问盘查"
+  short_description: "逐轮盘查需求、问题与决策，检验关键假设和反例，收敛到可验证的共识"
+  default_prompt: "用 $grilling 盘查我的方案，先问最可能改变结论的一个问题。"

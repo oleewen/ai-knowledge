@@ -2,7 +2,7 @@
 
 > **定位**：本页是 Core / Engineering（5 个独立发布包）的目标态入口，面向工程负责人、规范作者与规则校验维护者。
 
-本组共 **5 个独立发布单元**：`common`、`stacks/languages/java`、`stacks/frameworks/spring`、`stacks/middleware/dubbo`、`stacks/build-tools/maven`。`engineering/`、`stacks/` 及 `languages/`、`frameworks/`、`middleware/`、`build-tools/` 仅作导航目录，不计数、不独立发布。总体架构与 103 个发布单元计数见[Agent 模块化架构设计](../../../DESIGN.md)，入口写作体例见 [Markdown 文档规范](../writing/contracts/documents/markdown.md) 与 [协作门禁](../collaboration/contracts/gates.md)。
+本组共 **5 个独立发布单元**：`common`、`stacks/languages/java`、`stacks/frameworks/spring`、`stacks/middleware/dubbo`、`stacks/build-tools/maven`。`engineering/`、`stacks/` 及 `languages/`、`frameworks/`、`middleware/`、`build-tools/` 仅作导航目录，不计数、不独立发布。总体架构与发布单元计数见[Agent 模块化架构设计](../../../DESIGN.md)，入口写作体例见 [Markdown 文档规范](../writing/contracts/documents/markdown.md) 与 [协作门禁](../collaboration/contracts/gates.md)。
 
 ## 叶子包导航
 

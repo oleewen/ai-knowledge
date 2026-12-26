@@ -1,11 +1,11 @@
-"""103 个独立发布单元清单。兼容库 `core/foundation/scripts/lib` 不计发布单元。"""
+"""104 个独立发布单元清单。兼容库 `core/foundation/scripts/lib` 不计发布单元。"""
 from __future__ import annotations
 
 from pathlib import Path
 
 import yaml
 
-# 实际发布清单：68 模块 + 35 技能。顺序按路径稳定排列。
+# 实际发布清单：68 模块 + 36 技能。顺序按路径稳定排列。
 RELEASE_UNITS = (
     "agent/modules/core/collaboration/interaction/authorization",
     "agent/modules/core/collaboration/interaction/clarification",
@@ -84,6 +84,7 @@ RELEASE_UNITS = (
     "agent/skills/doc-review",
     "agent/skills/doc-revise",
     "agent/skills/doc-simplify",
+    "agent/skills/grilling",
     "agent/skills/kb-install",
     "agent/skills/kb-link",
     "agent/skills/kb-publish",

@@ -24,7 +24,7 @@
 - **公开契约边界**：所有包只消费公开契约及公开资源；实际调用必须声明直接依赖。模块不得反向依赖 Skill；正式运行不得依赖 `dev/`；Skill 不得跨包访问私有实现或内嵌领域实现副本。
 - **版本分层**：包版本、清单格式、公开契约、模型、Profile、文档布局、存储格式与知识库发布点分别管理版本和兼容性，不能以日期相近代替兼容判断。
 - **稳定领域语义**：四层知识库的实体 ID、跨库引用、`requirements/REQUIREMENT-{IDEA-ID}/` 路径和业务产物语义保持稳定。
-- **目标数量口径**：统一目标为 **103 个独立发布单元 = 68 个模块包 + 35 个技能包**；导航目录、`agent/dev/`、发行组合和引导资源集合不另计。
+- **目标数量口径**：统一目标为 **104 个独立发布单元 = 68 个模块包 + 36 个技能包**；导航目录、`agent/dev/`、发行组合和引导资源集合不另计。
 
 ## 整体架构与四类关系图例
 
@@ -39,13 +39,14 @@
 
 ```mermaid
 flowchart TD
-    subgraph SKILLS["skills/ 用户命令与工作流（35 个技能包）"]
+    subgraph SKILLS["skills/ 用户命令与工作流（36 个技能包）"]
         SK_DIST["Agent 环境与发行 5"]
         SK_KB["知识库管理 5"]
         SK_KNOW["知识内容与导航 9"]
         SK_WRITE["通用文档 4"]
         SK_SDX["SDX 规约驱动交付 11"]
         SK_SPEC["规格驱动开发 1"]
+        SK_GRILL["通用协作 1"]
     end
     subgraph CORE["modules/core 通用基础与协作（26 包）"]
         FOUND["Foundation 9"]
@@ -89,6 +90,7 @@ flowchart TD
     SK_KNOW --> WRITE
     SK_KNOW --> FOUND
     SK_SPEC --> FOUND
+    SK_GRILL --> COLLAB
     SK_SDX --> SDX_G
     SK_SDX --> INST
     SK_SDX --> COLLAB
@@ -254,7 +256,7 @@ agent/                                      # Agent 协作资源根目录
 │           ├── upgrade/                    # [包 66] 兼容影响、迁移路径、检查点、升级、回滚
 │           ├── publishing/                 # [包 67] 变化发现、版本、可复现构建、制品、组合、Tag
 │           └── bootstrap/                  # [包 68] 最小启动资源、获取、Agent/知识库分阶段引导
-├── skills/                                 # 35 个扁平技能包，独立发布与安装
+├── skills/                                 # 36 个扁平技能包，独立发布与安装
 │   ├── README.md                           # 现行技能清单与命令导航
 │   ├── routing.md                          # 现行技能族、意图路由、协作协议分工
 │   ├── agent-install/                       # [技能 1] agent-install 意图、授权与薄编排
@@ -291,7 +293,8 @@ agent/                                      # Agent 协作资源根目录
 │   ├── sdx-test/                            # [技能 32] sdx-test 意图、授权与薄编排
 │   ├── sdx-decision/                        # [技能 33] sdx-decision 意图、授权与薄编排
 │   ├── sdx-review/                          # [技能 34] sdx-review 意图、授权与薄编排
-│   └── sdd/                                 # [技能 35] 规格驱动开发，协调外部原生技能
+│   ├── sdd/                                 # [技能 35] 规格驱动开发，协调原生技能
+│   └── grilling/                            # [技能 36] 逐轮盘查需求、问题与决策
 └── dev/                                    # 仓库研发设施（不计发布单元）
     ├── testing/                            # 测试运行器、注册、断言、夹具与环境（目标/未落地）
     ├── evaluation/                         # 全量路由样本契约检查（已落地）
@@ -308,7 +311,7 @@ agent/                                      # Agent 协作资源根目录
 
 ## 发布单元计数
 
-目标总计 **103 个独立发布单元 = 68 个模块包 + 35 个技能包**。
+目标总计 **104 个独立发布单元 = 68 个模块包 + 36 个技能包**。
 
 ### 模块包 68
 
@@ -406,7 +409,7 @@ agent/modules/platform/distribution/publishing
 agent/modules/platform/distribution/bootstrap
 ```
 
-### 技能包 35
+### 技能包 36
 
 | 命令族 | 数量 | 技能目录 |
 | --- | ---: | --- |
@@ -416,7 +419,8 @@ agent/modules/platform/distribution/bootstrap
 | 通用文档 | 4 | `doc-merge`、`doc-revise`、`doc-simplify`、`doc-review` |
 | SDX 规约驱动交付 | 11 | `sdx-domain-division`、`sdx-solution`、`sdx-analysis`、`sdx-srs`、`sdx-prd`、`sdx-architecture`、`sdx-fsd`、`sdx-design`、`sdx-test`、`sdx-decision`、`sdx-review` |
 | 规格驱动开发 | 1 | `sdd` |
-| **技能合计** | **35** |  |
+| 通用协作 | 1 | `grilling` |
+| **技能合计** | **36** |  |
 
 ### 不计数对象与复算口径
 
@@ -425,7 +429,7 @@ agent/modules/platform/distribution/bootstrap
 - **发行组合**：Profile、`releases/` 记录、组合级锁与验收记录是发行编排结果，不另计包。
 - **引导资源集合**：根 `bootstrap.sh`、预锁定最小运行资源与引导清单是交付/启动资源，不另计包。
 - **缓存与临时产物**：缓存、运行数据、日志和可重建临时结果不发布，不形成发布单元。
-- **复算**：Core 26（9+5+3+8+1）+ Knowledge 23（5+4+1+10+3）+ SDX 10 + Platform 9（3+6）= 68；技能 5+5+9+4+11+1 = 35；68 + 35 = **103**。
+- **复算**：Core 26（9+5+3+8+1）+ Knowledge 23（5+4+1+10+3）+ SDX 10 + Platform 9（3+6）= 68；技能 5+5+9+4+11+1+1 = 36；68 + 36 = **104**。
 
 ## 领域职责与依赖矩阵
 
@@ -473,7 +477,7 @@ agent/modules/platform/distribution/bootstrap
 
 ## 技能编排与跨模块交接
 
-技能目录保持扁平：完整命令清单唯一维护在 [技能清单](skills/README.md)，技能族、意图路由与协作协议唯一维护在 [共享工作流路由](skills/routing.md)。35 个技能各有独立入口。对接领域模块时，Skill 只负责参数、交互、授权与薄编排。正式领域模板、分析方法与业务规则归领域模块，不复制到 Skill。
+技能目录保持扁平：完整命令清单唯一维护在 [技能清单](skills/README.md)，技能族、意图路由与协作协议唯一维护在 [共享工作流路由](skills/routing.md)。36 个技能各有独立入口。对接领域模块时，Skill 只负责参数、交互、授权与薄编排。正式领域模板、分析方法与业务规则归领域模块，不复制到 Skill。
 
 ### 技能与主要消费模块
 
@@ -536,7 +540,7 @@ agent/modules/platform/distribution/bootstrap
 | 验收面 | 通过条件 |
 | --- | --- |
 | 范围与结构 | 架构图位于逐项注释目录树之前；图例明确区分运行依赖、研发依赖、动态能力调用与交付物消费，并写明箭头方向；正文只写最终目标设计，不伪造已落地入口；未落地路径仅用文本说明 |
-| 数量可复算 | 逐组枚举得到 Core 26（目标态：Foundation 9 + Engineering 5 + Development 3 + Collaboration 8 + Writing 1；现行 Development 清单 3 包）、Knowledge 23（Ontology 5 + Instance 4 + Federation 1 + Authoring 10 + Indexing 3）、SDX 10、Platform 9（Validation 3 + Distribution 6），技能 35（Agent 环境与发行 5 + 知识库管理 5 + 知识内容与导航 9 + 通用文档 4 + SDX 规约驱动交付 11 + 规格驱动开发 1），模块 68 + 技能 35 = 103；导航目录、`dev/`、发行组合和引导资源不计数 |
+| 数量可复算 | 逐组枚举得到 Core 26（目标态：Foundation 9 + Engineering 5 + Development 3 + Collaboration 8 + Writing 1；现行 Development 清单 3 包）、Knowledge 23（Ontology 5 + Instance 4 + Federation 1 + Authoring 10 + Indexing 3）、SDX 10、Platform 9（Validation 3 + Distribution 6），技能 36（Agent 环境与发行 5 + 知识库管理 5 + 知识内容与导航 9 + 通用文档 4 + SDX 规约驱动交付 11 + 规格驱动开发 1 + 通用协作 1），模块 68 + 技能 36 = 104；导航目录、`dev/`、发行组合和引导资源不计数 |
 | 模块边界与依赖 | 所有包只消费公开契约与公开资源；实际调用声明直接依赖；模块不依赖 Skill；Skill 不跨包访问私有实现或复制领域实现；生产代码不依赖 `dev/`；运行依赖无环；仅研发依赖不进入正式运行闭包；静态声明、启用能力闭包及安装组合分别检查运行依赖环 |
 | 动态发现与独立安装 | CLI/校验入口通过公开注册协议发现已安装能力，缺少能力明确报告；消费标准交付物无需安装生成方，使用解析实现时仍声明依赖；可分别验证实例读写、图谱查询、单个 SDX 技能及组合安装，源码树和安装树均能定位公开资源 |
 | 模型与身份一致性 | 隔离安装中各运行消费者加载同一所选模型，核对加载路径、版本与摘要；覆盖治理、关系与身份加载、Profile、引擎及领域 Schema 初始化；扩展属性与关系随标准实体进入校验、构建、查询与溯源；身份消歧基于宿主链，不依赖路径 |
