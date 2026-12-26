@@ -18,7 +18,7 @@ ontology:
 
 ## 跨视角
 
-- (none)
+- mapped_by: [UC-EXAMPLE](../../../../../product/PD-EXAMPLE/PM-EXAMPLE/FT-EXAMPLE/UC-EXAMPLE.md)
 
 ## 详细说明
 

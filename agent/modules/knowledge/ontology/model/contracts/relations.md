@@ -10,7 +10,7 @@
 
 | 动词对 | 含义与方向 |
 | --- | --- |
-| `parent` / `children` | 同类树：子指父、父列子（跨层时仅子→父，父不列子） |
+| `parent` / `children` | 层级归属：子指父、父列子（跨层时仅子→父，父不列子） |
 | `implements_to` / `implemented_by` | 异类组成：实现者指向被实现对象；跨层时仅下层→上层 |
 | `maps_to` / `mapped_by` | 对标：映射方指目标；跨层时仅映射方→目标侧按层规则 |
 | `supports_to` / `supported_by` | 支撑方指被支撑对象；跨层时仅支撑方→被支撑 |
@@ -25,17 +25,25 @@
 
 | 出边 | 宿主 → 目标 |
 | --- | --- |
-| `parent` | DC→DC/EC；VS→VC；BSD-L1→BD；BSD-L2→BSD-L1；BO→BO；TC→TC；ACT→BP；BS→BD/BSD-L1；SCN→BP/BS；BI→BS；BP→BS；PL→BS；PD→PL；PM→PD；FT→PM/PD；UC→FT；SR→PD |
+| `parent` | DE/DMS→AGG；DC→DC/EC；VS→VC；BSD-L1→BD；BSD-L2→BSD-L1；BO→BO；TC→TC；ACT→BP；BS→BD/BSD-L1；SCN→BP/BS；BI→BS；BP→BS；PL→BS；PD→PL；PM→PD；FT→PM/PD；UC→FT；SR→PD |
 | `children` | `parent` 的对端（**仅同层**；跨层 L2↛L3、公司↛方案等不回写） |
-| `implements_to` | EC→VC；SC→DC；AC→SC；AB→AGG；AGG→BC；BC→BSD-L2；FT→SC；API→AS/MS；SYS→PD；APP→SYS；MS→APP；DS→DD；ENT→DS；TBL→ENT；CMP→MW/APP/TC；MW→APP/TC；PDS→ENT；DC→EC；AB→DMS；DMS→AGG；VO→BC；SR→BR；AB→AC；AS→MS/AC；AC→MS；SCN→DC；BO→AGG |
+| `implements_to` | EC→VC；SC→SYS/DC；AC→SC；AB→AGG；AGG→BC；BC→BSD-L2；FT→SC；API→AS/MS；SYS→PD；APP→SYS；MS→APP；DS→DD；ENT→DS；TBL→ENT；CMP→MW/APP/TC；MW→APP/TC；PDS→ENT；DC→EC；VO→BC；SR→BR；AB→AC；AS→MS/AC；AC→MS；SCN→DC；BO→AGG |
 | `implemented_by` | `implements_to` 的对端（**仅同层**；跨层由实现方单侧，上层不回写） |
-| `maps_to` | PD→BU/BS/BO/DC；BS→EC；BU→BD；BO→BO/AGG；DC→BD/BSD；BC→BSD-L2；SCN→BO/BP；DD→BO；ENT→BO；SYS→PD；PM→BC；API→UC；UC→AB；APP→BC；SC→DC；TC→TC |
+| `maps_to` | PD→BU/BS/BO/DC；BS→EC；BU→BD；BO→BO/AGG；DC→BD/BSD；BC→BSD-L2；SCN→BO/BP；DD→BO；ENT→BO；SYS→PD；MS→BC；DE→ENT；PM→BC；API→UC；UC→AB；APP→BC；SC→DC；TC→TC |
 | `mapped_by` | `maps_to` 的对端（**仅同层**；`SYS→PD` 不回写 `PD.mapped_by`） |
 | `supports_to` | BD→VC；EC→VC；DC→EC；AC→SC；SCN→DC；BS→EC；APP→BC；API→FT；AB→AC/SC；TC→TC |
 | `supported_by` | `supports_to` 的对端（跨层不回写） |
-| `uses_to` | DC→SC/SC；SC→SC；AC→SC/AC；SYS→TC；APP→TC/DS；API→ENT/AC；PD→SYS；SCN→BP/DC/RR/BO；BP→ACT/RR/DC/BO；MS→ENT；BO→DD；UC→SC；RR→AC/API；UC→AC/SC；FT→SC；BS→EC/DC/RR；ACT→RR/DC/BO；SR→SC；BI→VS/BS |
+| `uses_to` | DC→SC/SC；SC→SC；AC→SC/AC；SYS→TC；APP→TC/DS；AS→TBL/PDS/CMP/MW；API→ENT/AC/CMP/MW；PD→SYS；SCN→BP/DC/RR/BO；BP→ACT/RR/DC/BO；MS→ENT；BO→DD；UC→SC；RR→AC/API；UC→AC/SC；FT→SC；BS→EC/DC/RR；ACT→RR/DC/BO；SR→SC；BI→VS/BS |
 | `used_by` | `uses_to` 的对端（同层双边；`PD→SYS` 见消费专节） |
 | `depends_to` / `depended_by` | PM↔PM |
+
+### 应用承接与反查
+
+以下是目标语义，现有校验器的支持范围须另验。系统 BC 可含多个 AGG，AB 只归一个 AGG，事件成立条件由系统定义。应用 DE、DMS 按实际职责关联 AGG，允许零个或多个 DMS。VO 可以跨聚合复用。事务脚本直接定位判断，不为通过校验虚构服务。
+
+SC 只归一个 SYS，AC 只归一个 MS。SC 与 AC、同 MS 的 AC 与 AS 均可多对多。按条款和条件核实贡献。API 到 AS 的默认、分发及豁免条件见[入口契约](../../../instance/contracts/perspective-meta.md#api)。
+
+DE 与 ENT、ENT 与 TBL/PDS 均可多对多。VO 按实际映射说明属性。AS 分列实际读写和 AC 权限，不能从映射推断写权。AS 或 API 可直接使用 MW，也可经 CMP 间接使用。反查按绑定、组件、操作或入口追到场景，列明可见范围与缺证。
 
 ## DD 实现边
 

@@ -20,7 +20,6 @@ ontology:
 ## 跨视角
 
 - mapped_by:
-  - [APP-EXAMPLE/MS-EXAMPLE](../../../../../application/SYS-EXAMPLE/APP-EXAMPLE/MS-EXAMPLE/MS-EXAMPLE.md)
   - [ENT-EXAMPLE](../../../../../data/DD-EXAMPLE/DS-EXAMPLE/ENT-EXAMPLE.md)
 
 ## 详细说明

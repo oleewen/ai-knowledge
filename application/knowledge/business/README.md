@@ -27,5 +27,5 @@ title: 业务架构
 
 代码符号均为设计示例，真实源码、部署与消息送达未核实。系统定义行为与事件条件，应用记录判断落点。
 
-- [创建入口](../application/MS-EXAMPLE/API-EXAMPLE.md) → [创建操作](../application/MS-EXAMPLE/AS-EXAMPLE.md) → 事务脚本 `createOrder` → [AB-EXAMPLE](../../../system/knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BC-EXAMPLE/AGG-EXAMPLE/AB-EXAMPLE.md)。DE 描述脚本操作的订单记录，无需领域类或 DMS。若导入任务直接写表，可能绕过业务标识检查，须另查调用点和拒绝用例。
-- [AB-REFUND](../../../system/knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BC-EXAMPLE/AGG-REFUND/AB-REFUND.md) 先判额度，再判复核。两个 DMS 均不拥有 AB，任何单项判断通过都不能证明受理事件成立。角色差异见[产品场景](../product/README.md)。
+- [创建入口](../application/MS-EXAMPLE/API-EXAMPLE.md) → [创建操作](../application/MS-EXAMPLE/AS-EXAMPLE.md) → 事务脚本 `createOrder` → AB-EXAMPLE。DE 描述脚本操作的订单记录，无需领域类或 DMS。若导入任务直接写表，可能绕过业务标识检查，须另查调用点和拒绝用例。
+- AB-REFUND 先判额度，再判复核。两个 DMS 均不拥有 AB，任何单项判断通过都不能证明受理事件成立。角色差异见[产品场景](../product/README.md)。
