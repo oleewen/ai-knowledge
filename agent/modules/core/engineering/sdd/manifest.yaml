@@ -11,6 +11,8 @@ exports:
   ticket: contracts/ticket.md
   ticket_template: templates/ticket.md
   tickets: tools/tickets.py
+  execution: contracts/execution.md
+  ownership: tools/ownership.py
   cli: tools/cli.py
   sdd: scripts/sdd.py
 distribution:
@@ -21,6 +23,8 @@ distribution:
   - contracts/ticket.md
   - templates/ticket.md
   - tools/tickets.py
+  - contracts/execution.md
+  - tools/ownership.py
   - tools/cli.py
   - scripts/sdd.py
   - templates/spec.md

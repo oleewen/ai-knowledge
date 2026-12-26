@@ -1,0 +1,187 @@
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+import yaml
+
+CLI = Path(__file__).resolve().parents[1] / "scripts/sdd.py"
+
+
+class Ownership(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name).resolve()
+        self.feature = self.root / "feature-one"
+        self.other = self.root / "feature-two"
+        for folder in (self.feature, self.other):
+            (folder / "issues").mkdir(parents=True)
+            (folder / "spec.md").write_text("# Spec")
+        self.acquire = ["acquire", self.feature, "--run", "r", "--workspace", self.root]
+        self.token = ""
+
+    def invoke(self, args):
+        code = ("import sys,runpy; print('ready',flush=True); sys.stdin.readline(); "
+                "sys.argv.pop(0); runpy.run_path(sys.argv[0],run_name='__main__')")
+        p = subprocess.Popen([sys.executable, "-B", "-c", code, CLI, *args],
+                             stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True,
+                             env=dict(os.environ, SDD_TOKEN=self.token))
+        self.assertEqual(p.stdout.readline(), "ready\n")
+        return p
+
+    def call(self, *args, fail=False, race=False):
+        jobs = [self.invoke(args) for _ in range(2 if race else 1)]
+        for p in jobs:
+            p.stdin.write("\n")
+            p.stdin.flush()
+        outputs = [p.communicate(timeout=10)[0] for p in jobs]
+        self.assertEqual(sorted(p.returncode for p in jobs), [0, 1] if race else [int(fail)], outputs)
+        results = {p.returncode: json.loads(out) for p, out in zip(jobs, outputs)}
+        if 1 in results:
+            self.assertTrue(results[1]["errors"])
+        return results[int(fail)]
+
+    def test_exclusive_dispatch_and_rotation(self):
+        old = self.call(*self.acquire, race=True)["token"]
+        self.call("acquire", self.other, *self.acquire[2:], fail=True)
+        self.call("release", self.feature, fail=True)
+        self.token = old
+        self.call("release", self.feature)
+        new = self.call(*self.acquire)["token"]
+        self.call("release", self.feature, fail=True)
+        self.token = new
+        self.call("release", self.feature)
+        self.call("acquire", self.other, *self.acquire[2:])
+
+    def ticket(self, key="01", deps=()):
+        path = self.feature / "issues" / f"{key}-example.md"
+        path.write_bytes((f'---\nid: "{key}"\ntype: task\nstatus: pending\n'
+                          f'blocked_by: {json.dumps(deps)}\nextra: [keep]\n---\n'
+                          '# Test\n## Outcome\nShip\n## Acceptance Criteria\n- [ ] Works\n'
+                          ).replace("\n", "\r\n").encode())
+        return path
+
+    def test_claim_once_when_ready(self):
+        path = self.ticket()
+        before = path.read_bytes()
+        waiting = self.ticket("02", ["01"])
+        args = ["--worker", "w", "--base", "abc"]
+        token = self.call(*self.acquire)["token"]
+        self.token = "r"
+        self.call("claim", self.feature, "01", *args, fail=True)
+        self.token = token
+        self.call("claim", self.feature, "02", *args, fail=True)
+        self.assertEqual(path.read_bytes(), before)
+        self.call("claim", self.feature, "01", *args, race=True)
+        header = next(yaml.safe_load_all(path.read_text()))
+        self.assertEqual(header["status"], "claimed")
+        self.assertEqual(header["extra"], ["keep"])
+        self.assertEqual(header["claim"]["worker"], "w")
+        self.assertEqual(header["claim"]["run"], "r")
+        self.assertEqual(header["claim"]["base"], "abc")
+        self.assertTrue(header["claim"]["started_at"])
+        self.assertEqual(before.split(b"---\r\n")[-1], path.read_bytes().split(b"---\r\n")[-1])
+        self.assertIn(b"status: pending", waiting.read_bytes())
+        self.call("release", self.feature, fail=True)
+
+    def test_update_checks_owner_version_and_transition(self):
+        path = self.ticket()
+        token = self.call(*self.acquire)["token"]
+        self.token = token
+        rev = self.call("claim", self.feature, "01", "--worker", "w", "--base", "abc")
+        original = path.read_bytes()
+
+        def update(target, worker="w", fail=True, extra=()):
+            return self.call("update", self.feature, "01", "--worker", worker,
+                             "--from", rev["status"], "--to", target, "--mtime-ns",
+                             rev["mtime_ns"], "--sha256", rev["sha256"], *extra, fail=fail)
+
+        self.token = "fake"
+        update("implemented")
+        self.token = token
+        update("implemented", "other")
+        update("claimed")
+        update("resolved")
+        update("blocked")
+        self.assertEqual(path.read_bytes(), original)
+        old_time = int(rev["mtime_ns"])
+        os.utime(path, ns=(old_time, old_time - 1000000))
+        update("implemented")
+        edited = original.replace(b"Ship", b"Stop")
+        path.write_bytes(edited)
+        os.utime(path, ns=(old_time, old_time))
+        update("implemented")
+        self.assertEqual(path.read_bytes(), edited)
+        path.write_bytes(original)
+        os.utime(path, ns=(old_time, old_time))
+        rev = update("implemented", fail=False)
+        rev = update("blocked", fail=False, extra=("--reason", "broken", "--unblock-when", "fixed"))
+        self.assertEqual(next(yaml.safe_load_all(path.read_text()))["reason"], "broken")
+        rev = update("pending", fail=False, extra=("--reason", "fixed"))
+        self.assertNotIn("claim:", path.read_text())
+        self.call("release", self.feature)
+
+    def fault(self, args, injection):
+        code = ("import os,sys,runpy,pathlib\nreplace=os.replace\n"
+                "def inject(src,dst):\n" + injection +
+                "\nos.replace=inject\nsys.argv.pop(0)\nrunpy.run_path(sys.argv[0],run_name='__main__')")
+        result = subprocess.run([sys.executable, "-B", "-c", code, CLI, *args],
+                                env=dict(os.environ, SDD_TOKEN=self.token), capture_output=True)
+        self.assertEqual(result.returncode, 1)
+        self.assertTrue(json.loads(result.stdout)["errors"])
+
+    def test_failed_second_write_can_retry(self):
+        self.fault(self.acquire, """
+    if dst.name == '.sdd-owner':
+        raise OSError('interrupted')
+    replace(src,dst)
+""")
+        self.token = self.call(*self.acquire)["token"]
+        self.fault(["release", self.feature], """
+    if dst.name == '.sdd-owner':
+        raise OSError('interrupted')
+    replace(src,dst)
+""")
+        self.call("release", self.feature)
+
+    def test_write_failure_and_external_edits(self):
+        path = self.ticket()
+        original = path.read_bytes()
+        self.token = self.call(*self.acquire)["token"]
+        claim = ["claim", self.feature, "01", "--worker", "w", "--base", "abc"]
+        self.fault(claim, "    raise OSError('disk full')")
+        self.assertEqual(path.read_bytes(), original)
+        self.fault(claim, """
+    replace(src,dst)
+    dst.write_bytes(b'external')
+""")
+        self.assertEqual(path.read_bytes(), b"external")
+        path.write_bytes(original)
+        self.fault(claim, """
+    replace(src,dst)
+    (dst.parent.parent / '.sdd-owner').write_bytes(b'external')
+""")
+        self.assertEqual((self.feature / ".sdd-owner").read_bytes(), b"external")
+
+    def test_corrupt_record_does_not_grant_ownership(self):
+        self.token = self.call(*self.acquire)["token"]
+        marker = self.feature / ".sdd-owner"
+        marker.write_bytes(b"{}")
+        self.call(*self.acquire[:-1], self.other, fail=True)
+        self.assertEqual(marker.read_bytes(), b"{}")
+
+    def test_forged_claim_with_fresh_revision(self):
+        import hashlib
+        path = self.ticket()
+        self.token = self.call(*self.acquire)["token"]
+        self.call("claim", self.feature, "01", "--worker", "w", "--base", "abc")
+        forged = path.read_bytes().replace(b"worker: w", b"worker: fake")
+        path.write_bytes(forged)
+        self.call("update", self.feature, "01", "--worker", "fake", "--from", "claimed",
+                  "--to", "implemented", "--mtime-ns", str(path.stat().st_mtime_ns),
+                  "--sha256", hashlib.sha256(forged).hexdigest(), fail=True)
+        self.assertEqual(path.read_bytes(), forged)
