@@ -42,6 +42,32 @@ class Single(unittest.TestCase):
         self.call(*self.update(path, "claimed", "pending"), "--reason", "exit", fail=True)
         self.call("release", self.feature, fail=True)
 
+    def test_single_lease_survives_plain_update_to_pending(self):
+        path = self.ticket()
+        self.token = self.call(*self.start(path))["token"]
+        added = self.ticket("02")
+        self.call("update", *self.update(path, "claimed", "pending")[1:], "--reason", "exit")
+        claim = ["claim", self.feature, "02", "--worker", "w", "--base", "abc",
+                 *self.version(added)]
+        files = (path, added, self.feature / ".sdd-owner", self.root / ".sdd-writer")
+        before = list(map(self.version, files))
+        self.assertIn("单票", str(self.call(*claim, fail=True)["errors"]))
+        self.assertEqual(list(map(self.version, files)), before)
+        self.call("release", self.feature)
+        self.token = self.call(*self.acquire)["token"]
+        self.assertEqual(self.call(*claim)["status"], "claimed")
+
+    def test_single_cannot_reopen_or_unblock_other_ticket(self):
+        self.token = self.call(*self.start(self.ticket()))["token"]
+        other = self.ticket("02")
+        body = other.read_text()
+        for old in ("resolved", "blocked"):
+            other.write_text(body.replace("status: pending", f"status: {old}\nreason: hold\nunblock_when: ok"))
+            before = self.version(other)
+            self.call("update", self.feature, "02", "--worker", "w", "--from", old,
+                      "--to", "pending", "--reason", "restart", *before, fail=True)
+            self.assertEqual(before, self.version(other))
+
     def finish(self, append):
         path = self.ticket()
         rev = self.call(*self.start(path))

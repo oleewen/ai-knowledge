@@ -22,6 +22,29 @@ class SddReleaseTests(unittest.TestCase):
     def test_full_release_matches_installed_copy(self):
         self.check_install([COORDINATOR], ["core/foundation/common/markdown"])
 
+    def test_upgrade_coordinator_without_installing_stages(self):
+        from shutil import copytree, ignore_patterns
+        from datetime import datetime, timedelta
+        import yaml
+
+        with TemporaryDirectory() as tmp:
+            store = Path(tmp) / "store"
+            source = Path(tmp) / "source"
+            for unit in ("skills/sdd", "modules/core/foundation/common/markdown"):
+                copytree(SOURCE / unit, source / unit, ignore=ignore_patterns("__pycache__"))
+            manifest = source / "skills/sdd/manifest.yaml"
+            current = yaml.safe_load(manifest.read_text())
+            previous = (datetime.strptime(current["version"].rsplit(".", 1)[0], "%Y.%m.%d")
+                        - timedelta(days=1)).strftime("%Y.%m.%d.1")
+            manifest.write_text(yaml.safe_dump(dict(current, version=previous)))
+            for operation, root in (("install", source), ("upgrade", SOURCE)):
+                plan = preview(operation, root, store, [COORDINATOR])
+                apply(operation, root, store, [COORDINATOR], approval_digest(plan))
+                validate_lock(plan, load_lock(store / "manifest.lock"))
+                self.assertEqual([p.name for p in (store / "skills").iterdir()], [COORDINATOR])
+            self.assertEqual((store / "skills/sdd/manifest.yaml").read_bytes(),
+                             (SOURCE / "skills/sdd/manifest.yaml").read_bytes())
+
     def test_existing_skills_without_sdd(self):
         self.check_install(["sdx-srs", "kn-tag"], [
             "sdx/shared", "core/foundation/scripts/lib", "sdx/srs",

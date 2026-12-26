@@ -107,6 +107,35 @@ class Ownership(unittest.TestCase):
                 self.assertFalse((self.root / ".sdd-writer").exists())
         self.call("acquire", self.other, *self.acquire[2:])
 
+    def test_claim_requires_snapshot(self):
+        path = self.ticket()
+        self.token = self.call(*self.acquire)["token"]
+        claim = ["claim", self.feature, "01", "--worker", "w", "--base", "abc"]
+        flags = version(path)
+        for missing, supplied in (("--mtime-ns", flags[2:]), ("--sha256", flags[:2])):
+            result = subprocess.run([sys.executable, "-B", CLI, *claim, *supplied],
+                                    env=dict(os.environ, SDD_TOKEN=self.token),
+                                    capture_output=True, text=True)
+            self.assertEqual(result.returncode, 2)
+            self.assertIn(missing, result.stderr)
+            self.assertEqual(version(path), flags)
+
+    def test_claim_rejects_valid_edit_and_timestamp_only_change(self):
+        path = self.ticket()
+        self.token = self.call(*self.acquire)["token"]
+        for edit in (True, False):
+            flags = version(path)
+            if edit:
+                path.write_bytes(path.read_bytes().replace(b"Ship", b"Deliver"))
+            stamp = int(flags[1]) + (0 if edit else 1000000000)
+            os.utime(path, ns=(stamp, stamp))
+            files = (path, self.feature / ".sdd-owner", self.root / ".sdd-writer")
+            before = list(map(version, files))
+            result = self.call("claim", self.feature, "01", "--worker", "w", "--base", "abc",
+                               *flags, fail=True)
+            self.assertIn("工单版本已变化", str(result["errors"]))
+            self.assertEqual(list(map(version, files)), before)
+
     def test_claim_once_when_ready(self):
         path = self.ticket()
         before = path.read_bytes()

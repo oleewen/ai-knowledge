@@ -159,6 +159,34 @@ class RecoveryMaterials(unittest.TestCase):
                   rev["sha256"], "--reason", "worker exited")
         return self.feature / "execution.yaml"
 
+    def test_interrupted_after_publish_only_original_holder_can_finish(self):
+        from argparse import Namespace
+        from tools import ownership
+        path = self.finish()
+        args = Namespace(action="release", feature=self.feature, root=None)
+        with patch.dict(os.environ, SDD_TOKEN=self.token), patch.object(
+                ownership, "publish_pair", side_effect=InterruptedError):
+            with self.assertRaises(InterruptedError):
+                ownership.dispatch(args)
+        before = path.stat().st_mtime_ns, path.read_bytes()
+        self.assertNotIn(self.token.encode(), before[1])
+        self.assertIn(b"sealed-", before[1])
+        self.call("claim", self.feature, "01", "--worker", "w", "--base", "v",
+                  *test_ownership.version(self.feature / "issues/01-example.md"), fail=True)
+        self.call("acquire", self.feature, "--run", "r", "--workspace", self.main, fail=True)
+        self.call("release", self.feature)
+        self.assertEqual(before, (path.stat().st_mtime_ns, path.read_bytes()))
+
+    def test_truncated_live_record_prevents_release(self):
+        path = self.finish()
+        import yaml
+        proof = next(iter(yaml.safe_load(path.read_bytes())))
+        path.write_text(yaml.safe_dump({proof: {"format_version": 1}}))
+        before = path.read_bytes()
+        self.call("release", self.feature, fail=True)
+        self.assertEqual(before, path.read_bytes())
+        self.call("acquire", self.feature, "--run", "other", "--workspace", self.main, fail=True)
+
     def test_legacy_unsealed_and_drifted_history_block_acquire(self):
         path = self.finish()
         original = path.read_bytes()

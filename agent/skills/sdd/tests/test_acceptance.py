@@ -392,6 +392,40 @@ class Acceptance(unittest.TestCase):
                         dict(counterexamples={"case": "reject"}), dict(limitations="preview")):
             self.assertTrue(acceptance_errors(self.feature, context=dict(self.context, **changes)))
 
+    def test_exact_coverage_and_equivalence(self):
+        from tools.acceptance import acceptance_errors, requirements_digest
+        path, old = self.record("01")
+        self.record("02")
+        report = self.feature / "evidence/acceptance.md"
+        report.parent.mkdir()
+        final = dict(old, requirements=requirements_digest(self.feature))
+
+        def errors(results, **fields):
+            self.write(report, dict(final, results=results, **fields))
+            return acceptance_errors(self.feature, context=self.context)
+
+        for results in (["01 pass", "01 again"], ["01", "02"], ["ok", "ok"],
+                        ["01 pass", "03 pass"]):
+            self.assertTrue(errors(results))
+        final["format_version"] = 1
+        valid = {"01": "joined", "02": "checked"}
+        for results in (["01 pass", "02 pass"], {"01": "ok"}, dict(valid, extra="ok"),
+                        {"01": " ", "02": "ok"}):
+            self.assertTrue(errors(results))
+        self.assertFalse(errors(valid))
+        for replacement in ('"01": "joined", "01": "extra"', '1: "joined"'):
+            errors(valid)
+            report.write_text(report.read_text().replace('"01": "joined"', replacement))
+            self.assertTrue(acceptance_errors(self.feature, context=self.context))
+        self.write(path, dict(old, version="previous"))
+        self.assertTrue(errors(valid))
+        final["requirements"] = requirements_digest(self.feature)
+        self.assertTrue(errors(valid))
+        self.assertFalse(errors(valid, equivalence={"01": "unchanged output on final build"}))
+        final.pop("format_version")
+        self.assertTrue(errors(["01 joined", "02 checked"]))
+        self.assertFalse(errors(["01 joined", "02 checked"], equivalence={"01": "复验输出相同"}))
+
     def test_single_conflicts_and_compound_criteria(self):
         from tools.acceptance import acceptance_errors, requirements_digest
         from tools.tickets import parse_ticket
@@ -413,3 +447,39 @@ class Acceptance(unittest.TestCase):
         path.write_text(path.read_text().replace("Works", "Works - [x] More"))
         with self.assertRaises(ValueError):
             parse_ticket(path)
+
+    def test_live_checkout(self):
+        import subprocess
+        from tools.acceptance import acceptance_errors, current_context
+        path, old = self.record("01")
+
+        def git(*args):
+            subprocess.run(["git", "-C", self.root, "-c", "user.name=test",
+                            "-c", "user.email=test@example.org", *args], check=True)
+
+        git("init", "-q")
+        git("commit", "--allow-empty", "--no-gpg-sign", "-qm", "base")
+        (self.root / ".git/info/exclude").write_text("!.sdd-writer\n")
+        product = self.root / "product"
+        command = {"commands": "git status --short"}
+        git("status", "--short")
+        clean = current_context(self.feature, command)
+        self.assertEqual(clean["dirty"], "clean")
+        self.acquire()
+        self.assertEqual(clean, current_context(self.feature, command))
+        self.call("release", self.feature)
+        self.assertEqual(clean, current_context(self.feature, command))
+        self.write(path, dict(old, **clean, format_version=1))
+        self.assertFalse(acceptance_errors(self.feature, context=command))
+        product.write_text("first")
+        self.assertTrue(acceptance_errors(self.feature, context=clean))
+        first = current_context(self.feature, command)
+        product.write_text("second")
+        self.assertNotEqual(first["dirty"], current_context(self.feature, command)["dirty"])
+        git("add", "product")
+        staged = current_context(self.feature, command)
+        product.write_text("third")
+        self.assertNotEqual(staged["dirty"], current_context(self.feature, command)["dirty"])
+        git("commit", "-qam", "change", "--no-gpg-sign")
+        self.assertTrue(acceptance_errors(self.feature, context=clean))
+        self.assertTrue(acceptance_errors(self.feature, context={}))
