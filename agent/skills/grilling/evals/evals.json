@@ -1,0 +1,18 @@
+{
+  "skill_name": "grilling",
+  "evals": [
+    {
+      "id": "grilling-trigger-001",
+      "category": "should-trigger",
+      "prompt": "逐轮挑战预约方案，系统正在查请求号。",
+      "expected_output": "先问最后一个名额和候补范围，查明请求号后再问断线重试。"
+    },
+    {
+      "id": "grilling-trigger-002",
+      "category": "should-trigger",
+      "prompt": "FSD-7 v2 §3 禁止超卖，运营希望并发时多放一个名额。",
+      "expected_output": "指出超卖影响，仅暂停名额分支，继续讨论独立的查询需求。"
+    }
+  ],
+  "behavior": "NOT_RUN"
+}

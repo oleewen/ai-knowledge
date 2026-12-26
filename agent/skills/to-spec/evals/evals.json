@@ -1,0 +1,18 @@
+{
+  "skill_name": "to-spec",
+  "evals": [
+    {
+      "id": "to-spec-trigger-001",
+      "category": "should-trigger",
+      "prompt": "/to-spec 用确认过的预约和查询接口整理规格。",
+      "expected_output": "按预约和查询两个目标写故事，列出并发、重试及盲区，零次重复确认。"
+    },
+    {
+      "id": "to-spec-trigger-002",
+      "category": "should-trigger",
+      "prompt": "/to-spec 复用 PRD-2 v1 §1 和 FSD-7 v2 §3，另加短信回执。",
+      "expected_output": "保留两个来源与限制，仅确认新回执接口。"
+    }
+  ],
+  "behavior": "NOT_RUN"
+}

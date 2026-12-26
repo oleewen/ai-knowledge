@@ -5,6 +5,7 @@ version: "2026.12.19.1"
 contract_version: '1.0'
 dependencies: {}
 exports:
+  spec: templates/spec.md
   workspace: contracts/workspace.md
   api: tools/workspace.py
   ticket: contracts/ticket.md
@@ -22,6 +23,7 @@ distribution:
   - tools/tickets.py
   - tools/cli.py
   - scripts/sdd.py
+  - templates/spec.md
   dev:
   - tests
   - README.md
