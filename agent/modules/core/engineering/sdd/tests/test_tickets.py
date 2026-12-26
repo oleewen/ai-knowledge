@@ -98,6 +98,18 @@ Ship
             self.assertEqual(errors["missing"]["ref"], "99")
             self.assertEqual(errors["cycle"]["cycle"], ["01", "02", "01"])
 
+    def test_each_nonblank_criterion_requires_its_own_checkbox(self):
+        path = self.ticket("01")
+        source = path.read_text()
+        for suffix in ["\n  continuation", "\r续行", "\u2028续行", "\n- [ ]   ",
+                       "\n- [x]missing space", "\n- [X] \t", "\n  - [ ] nested"]:
+            with self.subTest(suffix=suffix):
+                path.write_text(source.rstrip() + suffix)
+                error = self.command("check", 1)["errors"][0]
+                self.assertIn("单行复选框", error["message"])
+        path.write_text(source + "\n \t\n- [x] Done\n- [X] Verified\n")
+        self.command("check")
+
     def test_invalid_ticket(self):
         path = self.ticket("01")
         source = path.read_text()

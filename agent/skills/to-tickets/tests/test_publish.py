@@ -21,6 +21,21 @@ class Replay(unittest.TestCase):
              str(self.feature), *args],
             input=json.dumps(tickets), text=True, capture_output=True)
 
+    def test_reject_invalid_criterion_before_publication(self):
+        ticket = dict(id="01", slug="cancel", title="取消", type="task",
+                      blocked_by=[], outcome="订单取消", verification="查询状态",
+                      criteria=["状态已更新"])
+        for value in [" \t　", None, "a\nb", "a\rb", "a\r\nb", "\na", "a\n",
+                      "a\u0085b", "a\u2028b", "a\u2029b", "a\n- [ ] b"]:
+            for args in [(), ("--approved",)]:
+                with self.subTest(value=value, args=args):
+                    bad = dict(ticket, id="02", slug="audit", criteria=["记录原因", value])
+                    result = self.run_plan([ticket, bad], *args)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertRegex(result.stderr, "02.*第 2 项.*非空单行")
+                    self.assertEqual(result.stdout, "")
+                    self.assertEqual(list(self.feature.iterdir()), [])
+
     def test_plain(self):
         ticket = dict(id="01", slug="cancel", title="取消订单", type="task",
                       blocked_by=[], outcome="客户能取消待付款订单",
@@ -38,6 +53,27 @@ class Replay(unittest.TestCase):
         path = self.feature / "issues/01-cancel.md"
         self.assertIn("DELETE /orders/7", path.read_text())
         self.assertFalse((self.feature / "plan.md").exists())
+
+    def test_published_criteria_reach_acceptance(self):
+        sys.path.insert(0, str(SKILL.parents[1] / "modules/core/engineering/sdd"))
+        self.addCleanup(sys.path.pop, 0)
+        from tools.acceptance import acceptance_errors, requirements_digest
+
+        ticket = dict(id="01", slug="cancel", title="取消", type="task",
+                      blocked_by=[], outcome="订单取消", verification="查询状态",
+                      criteria=["返回 204", "\t状态已取消"])
+        result = self.run_plan([ticket], "--approved")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        path = self.feature / "issues/01-cancel.md"
+        body = path.read_text().split("## Evidence")[0]
+        self.assertIn("- [ ] 返回 204\n- [ ] 状态已取消", body)
+        context = dict(version="abc", dirty="clean", environment="local", commands="test")
+        record = dict(**context, requirements=requirements_digest(self.feature, "01"),
+                      inputs="订单 7", results=["204", "已取消"], limitations="无",
+                      verdict="pass", baseline={}, failures={}, exceptions={})
+        path.write_text(body.replace("[ ]", "[x]") + "## Evidence\n```yaml\n"
+                        + json.dumps(record) + "\n```\n")
+        self.assertEqual(acceptance_errors(self.feature, "01", context=context), [])
 
     def test_sdx_increment(self):
         source = "FSD-7 v2 §3 禁止已发货取消"
