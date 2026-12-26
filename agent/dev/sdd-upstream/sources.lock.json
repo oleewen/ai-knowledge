@@ -1,0 +1,131 @@
+{
+  "repository": "https://github.com/mattpocock/skills",
+  "accepted_commit": "0cf239c83ccd814b53e8d526dd7bef0e9a49aca3",
+  "license": "MIT",
+  "license_path": "LICENSE",
+  "license_sha256": "0e7ac423bf2c6e223b7c5b156f8cf72da49d748e56a1641402c31f22ad07dbb5",
+  "skills": {
+    "grilling": {
+      "path": "skills/productivity/grilling",
+      "installation": "unverified",
+      "sha256": {
+        "SKILL.md": {
+          "upstream": "f0596f6b01bf15857a2f237f1243cb70e38663d6bf44f13955c83fb0263ca5bb",
+          "installed": "10ff989e7498b23b5acb49d5048f11dcd906757d2f79c5cdf8a00001381296f2",
+          "imported": "10ff989e7498b23b5acb49d5048f11dcd906757d2f79c5cdf8a00001381296f2"
+        },
+        "agents/openai.yaml": {
+          "upstream": "1411d7df7d99b7e621a1ff8283c8133cc2464be63d064e52d8ce169c6800ee9b",
+          "installed": "1411d7df7d99b7e621a1ff8283c8133cc2464be63d064e52d8ce169c6800ee9b",
+          "imported": "1411d7df7d99b7e621a1ff8283c8133cc2464be63d064e52d8ce169c6800ee9b"
+        }
+      }
+    },
+    "to-spec": {
+      "path": "skills/engineering/to-spec",
+      "installation": "locked",
+      "sha256": {
+        "SKILL.md": {
+          "upstream": "43ad9cf318e5e7d3d1fa360253a37021796dc87a0c2e595ad262661a10f85088",
+          "installed": "43ad9cf318e5e7d3d1fa360253a37021796dc87a0c2e595ad262661a10f85088",
+          "imported": "43ad9cf318e5e7d3d1fa360253a37021796dc87a0c2e595ad262661a10f85088"
+        },
+        "agents/openai.yaml": {
+          "upstream": "1c5b4d1e3d8e52287ef19cc2742fdbbfae1914ac75d33af3e4c8174f08cc55bb",
+          "installed": "1c5b4d1e3d8e52287ef19cc2742fdbbfae1914ac75d33af3e4c8174f08cc55bb",
+          "imported": "1c5b4d1e3d8e52287ef19cc2742fdbbfae1914ac75d33af3e4c8174f08cc55bb"
+        }
+      }
+    },
+    "to-tickets": {
+      "path": "skills/engineering/to-tickets",
+      "installation": "locked",
+      "sha256": {
+        "SKILL.md": {
+          "upstream": "d952e2e773ace0bf72e06356d37e375f06e7e89c6071668699b3f6dffb3543c1",
+          "installed": "d952e2e773ace0bf72e06356d37e375f06e7e89c6071668699b3f6dffb3543c1",
+          "imported": "d952e2e773ace0bf72e06356d37e375f06e7e89c6071668699b3f6dffb3543c1"
+        },
+        "agents/openai.yaml": {
+          "upstream": "21bc6215fffcd7614e9f772bb1760e87cc5fc7dcc707e7d282bc9414267a6090",
+          "installed": "21bc6215fffcd7614e9f772bb1760e87cc5fc7dcc707e7d282bc9414267a6090",
+          "imported": "21bc6215fffcd7614e9f772bb1760e87cc5fc7dcc707e7d282bc9414267a6090"
+        }
+      }
+    },
+    "implement": {
+      "path": "skills/engineering/implement",
+      "installation": "unverified",
+      "sha256": {
+        "SKILL.md": {
+          "upstream": "8985000d99a4634448f5c82000ef67e65aee9502355a9b90d0b4bc45207b3edb",
+          "installed": "44f991b702f6d9f8f386f690a590a71a28127fcb74562ac17afe26d3925eede2",
+          "imported": "44f991b702f6d9f8f386f690a590a71a28127fcb74562ac17afe26d3925eede2"
+        },
+        "agents/openai.yaml": {
+          "upstream": "8970a8596ade0c28ab427f41a4ea242d6bdf6186c59ebf55e1238dbecaab79dc",
+          "installed": null,
+          "imported": "8970a8596ade0c28ab427f41a4ea242d6bdf6186c59ebf55e1238dbecaab79dc"
+        }
+      }
+    },
+    "implement-spec": {
+      "path": "skills/engineering/implement-spec",
+      "installation": "locked",
+      "sha256": {
+        "SKILL.md": {
+          "upstream": "345e208863ad4a5404e0a323b2db3b1d974993e1e9f1c49b3044e835a75d3db0",
+          "installed": "fe265545d942e089c39d87a4a9498f6d09784d7bfaaf05657c02b6a18348d428",
+          "imported": "fe265545d942e089c39d87a4a9498f6d09784d7bfaaf05657c02b6a18348d428"
+        },
+        "agents/openai.yaml": {
+          "upstream": "fd41efb42c60c96320d6531be7e4bf15cbf5518cd652d57dff27ccffa46988e9",
+          "installed": "fd41efb42c60c96320d6531be7e4bf15cbf5518cd652d57dff27ccffa46988e9",
+          "imported": "fd41efb42c60c96320d6531be7e4bf15cbf5518cd652d57dff27ccffa46988e9"
+        }
+      }
+    },
+    "tdd": {
+      "path": "skills/engineering/tdd",
+      "installation": "locked",
+      "sha256": {
+        "SKILL.md": {
+          "upstream": "b180fc844c93498d5b159496f6b6a8c70c91fcf758119b3a1d3137d67c3c55de",
+          "installed": "b180fc844c93498d5b159496f6b6a8c70c91fcf758119b3a1d3137d67c3c55de",
+          "imported": "b180fc844c93498d5b159496f6b6a8c70c91fcf758119b3a1d3137d67c3c55de"
+        },
+        "agents/openai.yaml": {
+          "upstream": "ea6f01cf1b8c06a4b0f5b649d74b1b8ce8685e72af1b38d70d877693e092af0b",
+          "installed": "ea6f01cf1b8c06a4b0f5b649d74b1b8ce8685e72af1b38d70d877693e092af0b",
+          "imported": "ea6f01cf1b8c06a4b0f5b649d74b1b8ce8685e72af1b38d70d877693e092af0b"
+        },
+        "mocking.md": {
+          "upstream": "3ceb807fdf4a47d6a93d4d9a891e5ba6d362a6247bd08adc451feebfc17361ef",
+          "installed": "3ceb807fdf4a47d6a93d4d9a891e5ba6d362a6247bd08adc451feebfc17361ef",
+          "imported": "3ceb807fdf4a47d6a93d4d9a891e5ba6d362a6247bd08adc451feebfc17361ef"
+        },
+        "tests.md": {
+          "upstream": "859f9e592c188fda4fc7277dd180e4ce9c7a2e13f6efe1f6f29eccc9d28c106a",
+          "installed": "859f9e592c188fda4fc7277dd180e4ce9c7a2e13f6efe1f6f29eccc9d28c106a",
+          "imported": "859f9e592c188fda4fc7277dd180e4ce9c7a2e13f6efe1f6f29eccc9d28c106a"
+        }
+      }
+    },
+    "code-review": {
+      "path": "skills/engineering/code-review",
+      "installation": "locked",
+      "sha256": {
+        "SKILL.md": {
+          "upstream": "a3f74e069e9f8fc81fd11471dd16f4002f81bd7abb84c4879a4461b5f17bba81",
+          "installed": "a3f74e069e9f8fc81fd11471dd16f4002f81bd7abb84c4879a4461b5f17bba81",
+          "imported": "a3f74e069e9f8fc81fd11471dd16f4002f81bd7abb84c4879a4461b5f17bba81"
+        },
+        "agents/openai.yaml": {
+          "upstream": "8229ca854e11dc8e6aef2131ee03f31fb1561cf905fab9ccc325180cf3331352",
+          "installed": "8229ca854e11dc8e6aef2131ee03f31fb1561cf905fab9ccc325180cf3331352",
+          "imported": "8229ca854e11dc8e6aef2131ee03f31fb1561cf905fab9ccc325180cf3331352"
+        }
+      }
+    }
+  }
+}
