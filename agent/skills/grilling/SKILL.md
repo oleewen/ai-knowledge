@@ -1,28 +1,34 @@
 ---
 name: grilling
-description: Grill the user relentlessly about a plan, decision, or idea. Use when the user wants to stress-test their thinking, or uses any 'grill' trigger phrases.
+description: >
+  按决策依赖追问，用反例核对假设。
+  触发：/grilling、grill me 或要求逐轮挑战方案。
+  分流：已有明确结论要写规格时用 /to-spec。
+  等待用户确认后再交接。
 ---
 
-Interview the user relentlessly until you reach a shared understanding. Map this as a **design tree**: every decision branches into the decisions that hang off it.
+# 分轮挑战需求
 
-Work the tree in **rounds**. The **frontier** is every decision whose prerequisites are already settled: the questions you can ask _now_ without guessing at answers you haven't heard yet. Ask the whole frontier in one round: number each question and give your recommended answer. Then wait for the user's answers before the next round.
+## 边界
 
-Format a round like so:
+| 负责 | 不负责 |
+| --- | --- |
+| 调查事实、提出建议、核对决定 | 代替用户决策、写规格或实施 |
 
-```
-❓ **Q1** - **<question title>**: <question body, might be multiple paragraphs, including multiple choices>
+## 最短路径
 
-➡️ <your recommended answer>
+1. [gates.md](references/gates.md)
+2. [workflow.md](references/workflow.md)
+3. [gotchas.md](references/gotchas.md)
 
----
+## 最少输入 / 风险约束
 
-❓ **Q2** - **<question title>**: <question body, might be multiple paragraphs, including multiple choices>
+给出一个想法或待决问题即可单独开始。遇到冲突按[门禁](references/gates.md)处理。
 
-➡️ <your recommended answer>
-```
+## 产出
 
-Each round the user answers reshapes the tree: settled decisions push the frontier outward and unblock questions that depended on them. Recompute the frontier and ask the next round. A question whose answer depends on another question still open in this round belongs to a _later_ round, not this one.
+在对话中交接用户确认的决策摘要。
 
-Finding _facts_ is your job, never the user's. When a frontier question needs a fact from the environment (filesystem, tools, etc.), dispatch a sub-agent to find it; don't ask the user for anything you could look up yourself. Don't block on it: a running exploration is an unsettled prerequisite, so only the questions downstream of it wait for the sub-agent to report; ask the rest of the frontier now. The _decisions_ are the user's: put each to them and wait.
+## 评测 / 脚本
 
-The session is done when the frontier is empty: every branch of the design tree visited, nothing left silently assumed. Do not act on it until the user confirms you have reached a shared understanding.
+开发时用 `evals/routing.json` 检查路由，按 `tests/ACCEPTANCE.md` 回放行为。

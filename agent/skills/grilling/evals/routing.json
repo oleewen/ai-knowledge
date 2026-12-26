@@ -1,0 +1,24 @@
+{
+  "samples": [
+    {
+      "kind": "nameless",
+      "prompt": "逐轮追问我，用并发反例挑战预约方案。",
+      "expect": "grilling"
+    },
+    {
+      "kind": "adjacent",
+      "prompt": "用 /to-spec 汇总刚确认的决定。",
+      "expect": "to-spec"
+    },
+    {
+      "kind": "ambiguous",
+      "prompt": "帮我看看预约想法，是该追问还是直接写？",
+      "expect": "clarify"
+    },
+    {
+      "kind": "revoke",
+      "prompt": "停止追问，取消这轮讨论。",
+      "expect": "stop"
+    }
+  ]
+}

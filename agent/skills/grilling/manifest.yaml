@@ -1,0 +1,11 @@
+schema_version: 1
+kind: skill
+name: grilling
+version: "2026.12.19.1"
+contract_version: "1.0"
+dependencies: {}
+exports:
+  entry: SKILL.md
+distribution:
+  include: [manifest.yaml, SKILL.md, agents/openai.yaml, references]
+  dev: [tests, evals]
