@@ -5,7 +5,6 @@ Supply outstanding conflicts as level/reason pairs and unreadable_scope as paths
 from datetime import datetime
 import json
 from pathlib import Path
-import re
 
 from modules.knowledge.indexing import navigation
 from modules.knowledge.instance import document
@@ -37,14 +36,15 @@ def write(root, path, before, content):
     return True
 
 
-def chapter_index(bundle, app, selected, original):
+def chapter_index(bundle, context, selected, original):
+    app = context["app"]
     # A later batch may use a separate review file. Inventory the archive itself.
     directory = bundle / "chapters"
     ids = set(selected)
     for path in directory.rglob("*.md"):
         entity = path.relative_to(directory).with_suffix("").as_posix()
-        if (path.resolve() != path or not path.is_file() or
-                not re.fullmatch(re.escape(app) + r"(?:/[A-Z]+-[\w.-]+)+", entity)):
+        freshness.validate_entity(entity, context)
+        if path.resolve() != path or not path.is_file():
             raise ValueError(f"非法归档路径 {path}")
         ids.add(entity)
     rows = [dict(id=e, title=e.split("/")[-1], path=f"chapters/{e}.md") for e in sorted(ids)]
@@ -78,7 +78,7 @@ def archive_batch(root, app, review, plan, apply=None):
     for entry in entries:
         require_text(entry, "entity", "verified_at", "evidence", "content")
         entity = entry["entity"]
-        if entity in selected or not re.fullmatch(r"APP-[\w.-]+(?:/[A-Z]+-[\w.-]+)+", entity):
+        if entity in selected:
             raise ValueError("重复或非法实体")
         if not datetime.fromisoformat(entry["verified_at"].replace("Z", "+00:00")).tzinfo:
             raise ValueError("核实时间需带时区")
@@ -117,10 +117,10 @@ def archive_batch(root, app, review, plan, apply=None):
         if entity not in selected:
             continue
         entry = selected[entity]
-        locations = row.get("locations")
-        if not locations:
+        moved = {}
+        if check["changed"] and "locations" not in row:
             moved, _ = impact.changes(sources[freshness.key(row)], row["commit"])
-            locations = [moved.get(path, path) for path in row["invalidation_scope"]]
+        locations = sorted(impact.resolve_locations(row, moved))
         update = dict(commit=check["target"], verified_at=entry["verified_at"],
                       evidence=entry["evidence"], invalidation_scope=locations)
         if any(row[k] != value for k, value in update.items()):
@@ -130,7 +130,7 @@ def archive_batch(root, app, review, plan, apply=None):
         row.pop("locations", None)
 
     original = targets[guide][1].decode()
-    index = chapter_index(root / bundle, app, selected, original)
+    index = chapter_index(root / bundle, report["context"], selected, original)
     result = dict(registration=context, index_digest=digest(index.encode()), plan_path=str(plan.absolute()),
                   impact=report["token"], plan=source, review=str(review),
                   snapshots={str(p): v[0] for p, v in targets.items()}, entities=list(selected))
@@ -147,6 +147,10 @@ def archive_batch(root, app, review, plan, apply=None):
         return dict(result, writes=False, objects=report["objects"])
     if apply != result["token"]:
         raise ValueError("授权摘要失配")
+    for entity, path in chapters.items():
+        if (objects[entity]["impact"] == "仅验证"
+                and targets[path][1] != selected[entity]["content"].encode()):
+            raise ValueError(f"仅验证不可改写正文 {entity}")
     governance.require_write(gate)
     result["conflict_check"] = gate.to_dict()
     updated = json.dumps(data, ensure_ascii=False, indent=2) + "\n"

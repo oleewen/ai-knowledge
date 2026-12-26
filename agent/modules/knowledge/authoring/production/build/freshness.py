@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import re
 
+from modules.knowledge.instance.identity import identity, scoped_hosts
 from .application import git, inspect, require_text, snapshot
 
 
@@ -48,6 +49,19 @@ def check(source, row, target):
                 status="有变更待核对" if affected else status)
 
 
+def validate_entity(entity, context):
+    host, separator, local = entity.rpartition("/")
+    kind = local.split("-", 1)[0]
+    if kind in scoped_hosts():
+        identity(local, host)
+        service = entity if kind == "MS" else host
+        if service not in {s["id"] for s in context["services"]}:
+            raise ValueError("实体归属不符")
+    elif (separator or not re.fullmatch(r"[A-Z][A-Z0-9]*-[A-Za-z0-9_][A-Za-z0-9_-]*", local)
+          or (kind == "APP" and entity != context["app"])):
+        raise ValueError("非法全局身份")
+
+
 def compare(root, app, review_path):
     report = inspect(root, app, require_scope=False)
     raw, report["review_snapshot"] = snapshot(review_path)
@@ -64,8 +78,7 @@ def compare(root, app, review_path):
         report["external_reviews"].append(dict(item, status="待人工核对"))
     for row in review["records"]:
         source = sources[key(row)]
-        if not row["entity"].startswith(app + "/"):
-            raise ValueError("实体归属不符")
+        validate_entity(row["entity"], report["context"])
         checks.append(check(source, row, source["commit"]))
     reviewed = {key(row) for row in review["records"]}
     report["unreviewed"] = []
