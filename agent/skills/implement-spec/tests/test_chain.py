@@ -1,0 +1,92 @@
+"""Fresh CLI processes share one temporary authoritative Feature."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+MODULE = ROOT.parents[1] / "modules/core/engineering/sdd"
+
+
+class Chain(unittest.TestCase):
+    def test_chain(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.replay(Path(tmp).resolve())
+
+    def replay(self, root):
+        feature = root / "feature-chain"
+        issues = feature / "issues"
+        issues.mkdir(parents=True)
+        env = dict(os.environ, SDD_TOKEN="", SDD_ACCEPTANCE_CONTEXT="{}")
+
+        def cli(action, *args, code=0):
+            result = subprocess.run(
+                [sys.executable, "-B", MODULE / "scripts/sdd.py", action, feature, *args],
+                env=env, text=True, capture_output=True)
+            self.assertEqual(result.returncode, code, result.stdout + result.stderr)
+            return json.loads(result.stdout)
+
+        ids = [f"{i:02}" for i in range(1, 13)]
+        for i, key in enumerate(ids):
+            (issues / f"{key}-step.md").write_text(
+                f'---\nid: "{key}"\ntype: task\nstatus: pending\n'
+                f'blocked_by: {json.dumps(ids[max(0, i-1):i])}\n---\n'
+                f'# 追加 {key}\n\n## Outcome\n保持顺序\n\n'
+                f'## Acceptance Criteria\n- [ ] 顺序追加 {key} 一次\n\n')
+        env["SDD_TOKEN"] = cli("acquire", "--workspace", root, "--run", "chain")["token"]
+        cli("acquire", "--workspace", root, "--run", "rival", code=1)
+        integrated = root / "sequence"
+        integrated.write_text("")
+        for i in range(12):
+            ready = cli("status")["ready"]
+            self.assertEqual(ready, [ids[i]])
+            request = dict(available=["implement-spec", "implement", "tdd", "code-review"],
+                           ready=ready, active=[], candidates={k: [str(root / k)] for k in ready})
+            proposal = subprocess.check_output(
+                [sys.executable, "-B", ROOT / "scripts/dispatch.py"],
+                input=json.dumps(request), text=True)
+            key, = json.loads(proposal)["batch"]
+            ticket = issues / f"{key}-step.md"
+            worker = root / key
+            worker.mkdir()
+            base = hashlib.sha256(integrated.read_bytes()).hexdigest()
+            cli("claim", key, "--base", base, "--worker", key)
+            subprocess.run([sys.executable, "-B", "-c",
+                            "from pathlib import Path; import sys; "
+                            "Path('delta').write_text(Path(sys.argv[1]).read_text().split('# 追加 ')[1][:2])",
+                            ticket], cwd=worker, check=True)
+            self.assertFalse((worker / ".sdd").exists())
+
+            def advance(old, new):
+                cli("update", key, "--worker", key, "--from", old, "--to", new,
+                    "--mtime-ns", str(ticket.stat().st_mtime_ns), "--sha256",
+                    hashlib.sha256(ticket.read_bytes()).hexdigest())
+
+            advance("claimed", "implemented")
+            self.assertEqual(cli("status")["ready"], [])
+            with integrated.open("a") as stream:
+                print((worker / "delta").read_text(), file=stream)
+            self.assertEqual(integrated.read_text().splitlines(), ids[:i+1])
+            digest = subprocess.check_output([
+                sys.executable, "-B", "-c",
+                "from tools.acceptance import requirements_digest; from pathlib import Path; "
+                "print(requirements_digest(Path.cwd(), '" + key + "'))"],
+                cwd=feature, env=dict(env, PYTHONPATH=str(MODULE)), text=True).strip()
+            context = dict(version=hashlib.sha256(integrated.read_bytes()).hexdigest(),
+                           dirty="clean", environment=sys.version, commands="Chain.test_chain")
+            env["SDD_ACCEPTANCE_CONTEXT"] = json.dumps(context)
+            record = dict(**context, requirements=digest, inputs=str(worker),
+                          results=[f"{key} from {base} verified in order"], limitations="fixture",
+                          verdict="pass", baseline={}, failures={}, exceptions={}, references={})
+            ticket.write_text(ticket.read_text().replace("[ ]", "[x]") +
+                              "## Evidence\n```yaml\n" + json.dumps(record) + "\n```\n")
+            advance("implemented", "resolved")
+            if key == "06":
+                cli("release")
+                env["SDD_TOKEN"] = cli("acquire", "--workspace", root, "--run", "resume")["token"]
+        self.assertEqual(cli("status")["state"], "verifying")
+        cli("release")

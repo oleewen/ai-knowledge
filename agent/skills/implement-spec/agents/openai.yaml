@@ -1,5 +1,5 @@
 interface:
   display_name: "Implement Spec"
-  short_description: "Implement the result of /to-spec and /to-tickets in code."
+  short_description: "按依赖委派已批准工单，串行集成并统一验收。"
 policy:
   allow_implicit_invocation: false
