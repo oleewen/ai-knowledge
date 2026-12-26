@@ -13,6 +13,7 @@ exports:
   tickets: tools/tickets.py
   execution: contracts/execution.md
   ownership: tools/ownership.py
+  recovery: tools/recovery.py
   archive: tools/archive.py
   cli: tools/cli.py
   sdd: scripts/sdd.py
@@ -29,6 +30,7 @@ distribution:
   - tools/tickets.py
   - contracts/execution.md
   - tools/ownership.py
+  - tools/recovery.py
   - tools/archive.py
   - tools/cli.py
   - scripts/sdd.py

@@ -4,6 +4,7 @@ from pathlib import Path
 
 from .archive import archive
 from .ownership import dispatch
+from .recovery import execution
 from .tickets import inspect_feature
 from .workspace import resolve_feature
 
@@ -50,6 +51,17 @@ def main(argv=None):
             sub.add_argument("--base", required=True)
             sub.add_argument("--branch")
         sub.set_defaults(handler=dispatch, action=name)
+    for name in ("baseline", "recover"):
+        sub = commands.add_parser(name)
+        sub.add_argument("feature")
+        sub.add_argument("issue")
+        sub.add_argument("--root")
+        if name == "baseline":
+            sub.add_argument("--workspace", required=True)
+            sub.add_argument("--evidence", required=True)
+        else:
+            sub.add_argument("--exited-worker")
+        sub.set_defaults(handler=execution, action=name)
     sub = commands.add_parser("archive")
     sub.add_argument("feature")
     sub.add_argument("--root")
