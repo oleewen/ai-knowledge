@@ -126,9 +126,10 @@ class Ownership(unittest.TestCase):
         self.call("release", self.feature)
 
     def fault(self, args, injection):
-        code = ("import os,sys,runpy,pathlib\nreplace=os.replace\n"
-                "def inject(src,dst):\n" + injection +
-                "\nos.replace=inject\nsys.argv.pop(0)\nrunpy.run_path(sys.argv[0],run_name='__main__')")
+        code = ("import os,sys,runpy,pathlib\nsys.path.insert(0,str(pathlib.Path(sys.argv[1]).parents[1]))\n"
+                "from tools import ownership\nmove=ownership.atomic_move\n"
+                "def inject(src,dst,exchange):\n" + injection +
+                "\nownership.atomic_move=inject\nsys.argv.pop(0)\nrunpy.run_path(sys.argv[0],run_name='__main__')")
         result = subprocess.run([sys.executable, "-B", "-c", code, CLI, *args],
                                 env=dict(os.environ, SDD_TOKEN=self.token), capture_output=True)
         self.assertEqual(result.returncode, 1)
@@ -138,13 +139,13 @@ class Ownership(unittest.TestCase):
         self.fault(self.acquire, """
     if dst.name == '.sdd-owner':
         raise OSError('interrupted')
-    replace(src,dst)
+    move(src,dst,exchange)
 """)
         self.token = self.call(*self.acquire)["token"]
         self.fault(["release", self.feature], """
     if dst.name == '.sdd-owner':
         raise OSError('interrupted')
-    replace(src,dst)
+    move(src,dst,exchange)
 """)
         self.call("release", self.feature)
 
@@ -156,13 +157,13 @@ class Ownership(unittest.TestCase):
         self.fault(claim, "    raise OSError('disk full')")
         self.assertEqual(path.read_bytes(), original)
         self.fault(claim, """
-    replace(src,dst)
+    move(src,dst,exchange)
     dst.write_bytes(b'external')
 """)
         self.assertEqual(path.read_bytes(), b"external")
         path.write_bytes(original)
         self.fault(claim, """
-    replace(src,dst)
+    move(src,dst,exchange)
     (dst.parent.parent / '.sdd-owner').write_bytes(b'external')
 """)
         self.assertEqual((self.feature / ".sdd-owner").read_bytes(), b"external")
@@ -185,3 +186,38 @@ class Ownership(unittest.TestCase):
                   "--to", "implemented", "--mtime-ns", str(path.stat().st_mtime_ns),
                   "--sha256", hashlib.sha256(forged).hexdigest(), fail=True)
         self.assertEqual(path.read_bytes(), forged)
+
+    def test_replacement_after_final_check_restores_external_inode(self):
+        path = self.ticket()
+        self.token = self.call(*self.acquire)["token"]
+        external = self.root / "external"
+        external.write_bytes(b"external")
+        inode = external.stat().st_ino
+        self.fault(["claim", self.feature, "01", "--worker", "w", "--base", "abc"], """
+    incoming = dst.parents[2] / 'external'
+    if incoming.exists():
+        os.rename(incoming, dst)
+    move(src,dst,exchange)
+""")
+        self.assertEqual(path.stat().st_ino, inode)
+        self.assertEqual(path.read_bytes(), b"external")
+
+    def test_first_publication_never_replaces_concurrent_creator(self):
+        self.fault(self.acquire, """
+    if dst.name == '.sdd-writer':
+        dst.write_bytes(b'external')
+    move(src,dst,exchange)
+""")
+        self.assertEqual((self.root / ".sdd-writer").read_bytes(), b"external")
+        self.assertFalse((self.feature / ".sdd-owner").exists())
+
+    def test_second_edit_preserves_both_external_versions(self):
+        path = self.ticket()
+        self.token = self.call(*self.acquire)["token"]
+        self.fault(["claim", self.feature, "01", "--worker", "w", "--base", "abc"], """
+    dst.write_bytes(b'first edit')
+    move(src,dst,exchange)
+    dst.write_bytes(b'second edit')
+""")
+        self.assertEqual(path.read_bytes(), b"second edit")
+        self.assertIn(b"first edit", [p.read_bytes() for p in path.parent.iterdir()])
