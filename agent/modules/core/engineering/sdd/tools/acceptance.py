@@ -21,6 +21,15 @@ def _parts(path):
     return parts[0] + "".join(rest), evidence
 
 
+def _criteria_parts(body):
+    parts = re.split(r"(^##[ \t]+Acceptance Criteria[ \t]*$)", body, flags=re.M)
+    if len(parts) != 3:
+        raise ValueError("验收条件章节不唯一")
+    before, heading, tail = parts
+    criteria, *rest = re.split(r"(?=^##[ \t])", tail, maxsplit=1, flags=re.M)
+    return before + heading, criteria, "".join(rest)
+
+
 def requirements_digest(feature, issue=None):
     paths = ([resolve_issue(feature, issue)] if issue is not None
              else sorted((feature / "issues").glob("*.md")))
@@ -31,8 +40,10 @@ def requirements_digest(feature, issue=None):
     for path in paths:
         ticket = load_ticket(feature, path)
         body, evidence = _parts(path)
+        before, criteria, after = _criteria_parts(body)
+        criteria = re.sub(r"(?m)^- \[[ xX]\](?= +\S)", "- []", criteria)
         data[path.name] = [ticket["type"], ticket["blocked_by"],
-                           re.sub(r"(?m)^- \[[ xX]\]", "- []", body).strip()]
+                           (before + criteria + after).strip()]
         if issue is None:
             data[path.name].append(evidence)
     return hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()
@@ -100,15 +111,22 @@ def _validate(feature, body, digest, count, context, final):
 
 def _ticket(feature, issue, context, final):
     body, evidence = _parts(resolve_issue(feature, issue))
-    criteria = re.split(r"^##[ \t]+Acceptance Criteria[ \t]*$", body, flags=re.M)
-    if len(criteria) != 2:
-        raise ValueError("验收条件章节不唯一")
-    lines = re.split(r"^## ", criteria[1], flags=re.M)[0].strip().splitlines()
+    _, criteria, _ = _criteria_parts(body)
+    lines = criteria.strip().splitlines()
     if not lines or any(not re.fullmatch(r"- \[[xX]\] +\S.*", line)
                         for line in lines if line.strip()):
         raise ValueError("验收条件未逐项勾选")
     _validate(feature, evidence, requirements_digest(feature, issue),
               sum(bool(line.strip()) for line in lines), context, final)
+
+
+def prerequisite_accepted(feature, issue):
+    """Check historical evidence independently of the current worker's context."""
+    try:
+        _ticket(feature, issue, None, False)
+    except (ValueError, OSError, RuntimeError, yaml.YAMLError):
+        return False
+    return True
 
 
 def acceptance_errors(feature, issue=None, *, context=None):

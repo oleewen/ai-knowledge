@@ -9,6 +9,9 @@ import unittest
 CLI = Path(__file__).resolve().parents[1] / "scripts/sdd.py"
 
 
+sys.path.insert(0, str(CLI.parents[1]))
+
+
 class Tickets(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -39,6 +42,22 @@ Ship
 """)
         return path
 
+    def record(self, number, deps=()):
+        from tools.acceptance import requirements_digest
+        path = self.ticket(number, deps, status="resolved")
+        self.context = dict(version="abc", dirty="clean", environment="mac", commands="pytest")
+        record = dict(**self.context, requirements=requirements_digest(self.feature, number),
+                      inputs="PD-SALE", results=["rename rejected"], limitations="none",
+                      verdict="pass", scope="migration", standards="pass", behavior="pass",
+                      baseline={}, failures={}, exceptions={}, references={})
+        self.write(path, record)
+        return path, record
+
+    def write(self, path, record):
+        body = path.read_text().split("## Evidence")[0] if path.exists() else ""
+        path.write_text(body.replace("[ ] Works", "[x] Works") + "## Evidence\n```yaml\n"
+                        + json.dumps(record) + "\n```\n")
+
     def snapshot(self):
         return {p: (p.stat().st_mtime_ns, hashlib.sha256(p.read_bytes()).digest())
                 for p in self.root.rglob("*") if p.is_file()}
@@ -62,7 +81,7 @@ Ship
         self.assertEqual(self.command()["ready"], ["05"])
         self.ticket("05", status="implemented")
         self.assertEqual(self.command()["ready"], [])
-        self.ticket("05", status="resolved")
+        self.record("05")
         self.assertEqual(self.command()["ready"], ["02"])
 
     def test_graph_errors(self):
@@ -91,7 +110,7 @@ Ship
                 self.assertEqual(self.command("check", 1)["errors"][0]["path"], path.name)
 
     def test_fork_join_and_blockers(self):
-        self.ticket("01", status="resolved")
+        self.record("01")
         self.ticket("02", ["01"])
         self.ticket("03", ["01"], "claimed")
         self.ticket("04", ["02", "03"], kind="verification")
@@ -103,7 +122,7 @@ Ship
         self.assertEqual(data["blocked"]["05"]["reason"], "offline")
         self.assertEqual(data["waiting"], {"04": ["02", "03"]})
         for key in ("02", "03"):
-            self.ticket(key, ["01"], "resolved")
+            self.record(key, ["01"])
         self.assertEqual(self.command()["ready"], ["04"])
 
     def test_ambiguous_status(self):
