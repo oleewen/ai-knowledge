@@ -24,12 +24,15 @@ def render(ticket):
     criteria = ticket["criteria"]
     if not isinstance(criteria, list) or not criteria:
         raise ValueError("缺少验收条件")
-    values = [ticket["title"], ticket["outcome"], ticket["verification"], *criteria]
+    for index, value in enumerate(criteria, 1):
+        if not isinstance(value, str) or not value.strip() or value.splitlines() != [value]:
+            raise ValueError(f"工单 {key} 验收条件第 {index} 项须为非空单行文本，请将多项分别填入 criteria 数组")
+    values = [ticket["title"], ticket["outcome"], ticket["verification"]]
     if any(not isinstance(v, str) or not v.strip() for v in values):
         raise ValueError("交付内容不能为空")
     _, outcome, acceptance, verification, evidence = body.split("\n## ")
     sections = [(outcome, ticket["outcome"]),
-                (acceptance, "\n".join("- [ ] " + c for c in criteria)),
+                (acceptance, "\n".join("- [ ] " + c.strip() for c in criteria)),
                 (verification, ticket["verification"])]
     content = "---\n" + yaml.safe_dump(meta, sort_keys=False) + "---\n\n"
     content += f"# {key} {ticket['title']}\n"

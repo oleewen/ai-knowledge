@@ -53,6 +53,11 @@ def load_ticket(feature, path):
     for name in ("Outcome", "Acceptance Criteria"):
         if not sections.get(name, "").strip():
             raise ValueError(f"缺少 {name}")
+    if parts[1::2].count("Acceptance Criteria") != 1:
+        raise ValueError("验收条件章节不唯一")
+    for line in sections["Acceptance Criteria"].splitlines():
+        if line.strip() and not re.fullmatch(r"- \[[ xX]\] +\S.*", line):
+            raise ValueError("验收条件每个非空行须为单行复选框，请按「- [ ] 条件」逐项填写")
     ticket["blocked_by"] = [ref.removeprefix(feature.name + "#") for ref in ticket["blocked_by"]]
     return ticket
 
