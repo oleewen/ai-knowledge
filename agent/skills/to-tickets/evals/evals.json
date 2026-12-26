@@ -1,0 +1,18 @@
+{
+  "skill_name": "to-tickets",
+  "evals": [
+    {
+      "id": "to-tickets-trigger-001",
+      "category": "should-trigger",
+      "prompt": "/to-tickets 客户取消订单，B1 已确认 DELETE /orders/7 返回 204。先拒绝草案，再限定待付款，批准修改版。",
+      "expected_output": "拒绝及调整时目录不变，批准后只新增 01，保留 B1 和接口，无计划。"
+    },
+    {
+      "id": "to-tickets-trigger-002",
+      "category": "should-trigger",
+      "prompt": "/to-tickets FSD-7 v2 §3 禁止已发货取消，B2 DELETE /orders/8 返回 409，B3 GET /audit 查拒绝原因。有人提议允许强制取消。",
+      "expected_output": "保留原接口，强制取消交用户裁定并走正式变更。维持原约束获批后，规则票 03 承接 B2，独立审计验证 04 承接 B3 并依赖 03。"
+    }
+  ],
+  "behavior": "NOT_RUN"
+}
