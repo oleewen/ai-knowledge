@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[2] / "modules/core/collaboration"
 class CollaborationContracts(unittest.TestCase):
     def test_published_contracts(self):
         manifests = sorted(ROOT.glob("*/*/manifest.yaml"))
-        self.assertEqual(len(manifests), 9)
+        self.assertEqual(len(manifests), 8)
         for path in manifests:
             with self.subTest(package=path.parent.relative_to(ROOT)):
                 manifest = yaml.safe_load(path.read_text())

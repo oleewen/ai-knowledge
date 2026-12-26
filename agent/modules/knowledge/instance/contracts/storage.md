@@ -82,7 +82,7 @@
 2. [kn-distill](../../../../skills/kn-distill/SKILL.md)：从槽位上行提炼到目标层 overview，不写 DISTILL-LOG；来源核对见 [知识证据](okf.md#来源核对)。非槽位源走 [kn-extract](../../../../skills/kn-extract/SKILL.md)，消费登记不自动加入槽位蒸馏。适用层见 [modules/knowledge/instance/contracts/overview.md](overview.md#写入能力)。
 3. [kn-tag](../../../../skills/kn-tag/SKILL.md) 标记关键词、摘录架构；[kn-archive](../../../../skills/kn-archive/SKILL.md) 归档到本层五视角。
 
-## SDD 与 KNOWLEDGE_TYPE
+## SDX 与 KNOWLEDGE_TYPE
 
 | KNOWLEDGE_TYPE | 阶段目录 | 不建立 |
 | --- | --- | --- |
@@ -94,4 +94,4 @@
 
 功能规约 `FSD-*.md` 落在 `{DOC_DIR}/requirements/REQUIREMENT-{IDEA-ID}/MVP-{N}/fsds/`；库根 `specs/` 不再是规约落点。
 
-企业 domains 表达 BD/BSD-L1 如何支撑 VC；业务 solutions 承载七章解决方案分析，含交付包切分、跨系统承接和方案级交付计划。系统联邦 ASD 概要与应用详设的分工见 [中央规约只读消费](../../../sdx/architecture/contracts/central-spec.md)。可选会话稿另遵 [modules/core/collaboration/contracts/documents/sdd-convention.md](../../../core/collaboration/contracts/documents/sdd-convention.md)。
+企业 domains 表达 BD/BSD-L1 如何支撑 VC；业务 solutions 承载七章解决方案分析，含交付包切分、跨系统承接和方案级交付计划。系统联邦 ASD 概要与应用详设的分工见 [中央规约只读消费](../../../sdx/architecture/contracts/central-spec.md)。

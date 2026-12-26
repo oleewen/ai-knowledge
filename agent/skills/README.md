@@ -51,7 +51,6 @@ agent/skills/<skill-name>/
 
 ## 现行入口（当前仓库可点击）
 
-- 需求与问题跟踪：使用工程根 `.sdd/feature-<feature>/`（会话目录外只写路径模式，不引用具体文件）。
 - [技能路由](routing.md)
 - Agent：[agent-install](agent-install/SKILL.md)、[agent-upgrade](agent-upgrade/SKILL.md)、[agent-repair](agent-repair/SKILL.md)、[agent-remove](agent-remove/SKILL.md)、[agent-publish](agent-publish/SKILL.md)
 - 知识库：[kb-install](kb-install/SKILL.md)、[kb-upgrade](kb-upgrade/SKILL.md)、[kb-reset](kb-reset/SKILL.md)、[kb-publish](kb-publish/SKILL.md)、[kb-link](kb-link/SKILL.md)

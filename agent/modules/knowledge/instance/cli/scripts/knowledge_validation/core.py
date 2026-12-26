@@ -294,21 +294,19 @@ def validate(start, bundle=None, layer=None, files=(), scopes=(), consumers=(), 
         report.context['rules']=rule_baseline(report.snapshot)
         report.snapshot.read(report.context['config'])
         root=Path(report.context['bundle'])
-        if document.is_session_excluded(root):
-            raise ValueError('会话工作稿不得作为校验范围')
         report.context['selection']={'files':list(map(str,files)),'scopes':list(map(str,scopes)),
-                                     'partial':bool(files or scopes),'excluded':['隐藏目录','目录软链','会话工作稿']}
+                                     'partial':bool(files or scopes),'excluded':['隐藏目录','目录软链']}
         selected_paths=[]
         for value in files:
             p=Path(value)
             p=(Path.cwd()/p if not p.is_absolute() else p).resolve()
-            if not contained(p,root) or not p.is_file() or p.suffix!='.md' or document.is_session_excluded(p):
+            if not contained(p,root) or not p.is_file() or p.suffix!='.md' or any(part.startswith(".") for part in p.relative_to(root).parts):
                 raise ValueError(f'--file 不存在、越界或不是允许的 Markdown: {value}')
             selected_paths.append(p)
         scoped=[]
         for value in scopes:
             p=(root/value).resolve()
-            if not contained(p,root) or not p.is_dir() or document.is_session_excluded(p):
+            if not contained(p,root) or not p.is_dir() or any(part.startswith(".") for part in p.relative_to(root).parts):
                 raise ValueError(f'--scope 不存在或越界: {value}')
             scoped.append(p)
     except (OSError,UnicodeError,ValueError,RuntimeError) as exc:

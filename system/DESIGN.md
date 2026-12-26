@@ -24,13 +24,13 @@ version: 2026.12.10
 | 目录 | 职责 |
 | --- | --- |
 | `knowledge/` | SYS 与实现链 SSOT + 五视角；不建上层 reference 文件，引用遵[统一规则](../agent/modules/knowledge/federation/contracts/federation.md)，SYS 两条上游边保留纯 ID 特例；[`overview/`](knowledge/overview/NAME-overview.md) = 蒸馏缓冲区 |
-| `analysis/` → `srs/` → `requirements/` | 系统 SDD；PRD/ASD/TDS ∈ `REQUIREMENT-{IDEA-ID}/`，ASD 列应用承接，DSD 正文归应用；见 [交付入口](requirements/README.md) |
+| `analysis/` → `srs/` → `requirements/` | 系统 SDX；PRD/ASD/TDS ∈ `REQUIREMENT-{IDEA-ID}/`，ASD 列应用承接，DSD 正文归应用；见 [交付入口](requirements/README.md) |
 | `adr/` | 系统层决策 + `CONTEXT.md` |
 | `application-slots/application-{NAME}/` | 应用镜像软链入口 |
 | `knowledge-links.yaml` | parent 一条，为业务；child 为应用；键均为 `name` / `label`，不写层前缀 |
 | `TODO-LIST.md` | 烤干未闭合代办（本目录 = `{DOC_DIR}`）；变更溯源用 git。元仓全书仍在仓根 |
 
-路径总则：[knowledge-layout § 四层文档根](../agent/modules/knowledge/instance/contracts/storage.md#四层文档根) · [§ 文件与目录落点](../agent/modules/knowledge/instance/contracts/storage.md#文件与目录落点) · [§ overview](../agent/modules/knowledge/instance/contracts/storage.md#overview) · [§ SDD 与 KNOWLEDGE_TYPE](../agent/modules/knowledge/instance/contracts/storage.md#sdd-与-knowledge_type)。
+路径总则：[knowledge-layout § 四层文档根](../agent/modules/knowledge/instance/contracts/storage.md#四层文档根) · [§ 文件与目录落点](../agent/modules/knowledge/instance/contracts/storage.md#文件与目录落点) · [§ overview](../agent/modules/knowledge/instance/contracts/storage.md#overview) · [§ SDX 与 KNOWLEDGE_TYPE](../agent/modules/knowledge/instance/contracts/storage.md#sdx-与-knowledge_type)。
 
 ## 同步与门禁
 

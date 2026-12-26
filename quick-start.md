@@ -10,7 +10,7 @@
 
 | 场景 | 适用 | 一句话 |
 | --- | --- | --- |
-| **A** | 单一应用，无联邦 | 应用仓 standalone，建 SSOT + 按需 SDD（含 `/sdx-analysis`） |
+| **A** | 单一应用，无联邦 | 应用仓 standalone，建 SSOT + 按需 SDX（含 `/sdx-analysis`） |
 | **B** | 新交付（多应用）+ 上层业务知识库 | 先业务/系统需求与概设，再应用库详设 |
 | **C** | 在运多应用 + 上层业务知识库 | 先各应用 SSOT，再三跳 link/distill/archive |
 | **D** | 仅有 Wiki/协作文档等非结构化材料 | overview 缓冲区 → archive → build |
@@ -149,7 +149,7 @@ flowchart LR
 
 ## 场景 C：在运多应用 + 中央知识库
 
-**目标**：先各应用落地 SSOT，再按 `application → system → business → enterprise` 上行聚合，再接分层 SDD。
+**目标**：先各应用落地 SSOT，再按 `application → system → business → enterprise` 上行聚合，再接分层 SDX。
 
 ```mermaid
 flowchart LR

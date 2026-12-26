@@ -4,7 +4,7 @@ title: solutions（解决方案）文档
 ---
 # solutions（解决方案）
 
-本层唯一 SDD 方案目录：平铺 `SOLUTION-{IDEA-ID}.md`。**仅** `/sdx-solution`（`KNOWLEDGE_TYPE=business`）。每版是完整的七章解决方案分析，§1.3 说明相对前驱的变化。`parent` 保持线性链；无后继者为现行候选，有多个候选时由用户选择。
+本层唯一 SDX 方案目录：平铺 `SOLUTION-{IDEA-ID}.md`。**仅** `/sdx-solution`（`KNOWLEDGE_TYPE=business`）。每版是完整的七章解决方案分析，§1.3 说明相对前驱的变化。`parent` 保持线性链；无后继者为现行候选，有多个候选时由用户选择。
 
 无 `analysis/` / `features/` / `requirements/`。
 

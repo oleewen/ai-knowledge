@@ -6,7 +6,7 @@
 [![Maintenance](https://img.shields.io/badge/Maintained%3F-yes-green.svg)](https://github.com/oleewen/ai-knowledge/graphs/commit-activity)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](agent/modules/knowledge/ontology/model/contracts/governance.md)
 
-本仓提供四层知识库模板、Agent 协作资源及 Bash/Python 工具，用于在目标工程建立 SDD 协作环境。Agent 契约见 [AGENTS.md](AGENTS.md)；知识地图 [INDEX-GUIDE.md](INDEX-GUIDE.md)；快速开始见 [quick-start.md](quick-start.md)。
+本仓提供四层知识库模板、Agent 协作资源及 Bash/Python 工具，用于在目标工程建立知识库与协作环境。Agent 契约见 [AGENTS.md](AGENTS.md)；知识地图 [INDEX-GUIDE.md](INDEX-GUIDE.md)；快速开始见 [quick-start.md](quick-start.md)。
 
 ---
 
@@ -138,11 +138,10 @@ curl -sL "https://raw.githubusercontent.com/oleewen/ai-knowledge/main/bootstrap.
 ├── system/               # knowledge/、analysis/、srs/、requirements/、adr/、application-slots/
 ├── application/          # knowledge/、analysis/、srs/、requirements/、adr/
 ├── agent/                # modules/、skills/、dev/
-├── .sdd/                 # 按功能组织的本地规格、计划、任务与执行证据
 └── .docsconfig           # 当前 DOC_DIR=enterprise · KNOWLEDGE_TYPE=meta
 ```
 
-四层的 overview 均位于 `knowledge/overview/`。会话材料统一位于工程根 `.sdd/`，目录外不得引用其中具体文件；路径约定见 [SDD 会话约定](agent/modules/core/collaboration/contracts/documents/sdd-convention.md)。`.docsconfig` 已被 Git 跟踪；配置约定见 [INDEX-GUIDE.md §1.2](INDEX-GUIDE.md#12-元信息)。
+四层的 overview 均位于 `knowledge/overview/`。`.docsconfig` 已被 Git 跟踪；配置约定见 [INDEX-GUIDE.md §1.2](INDEX-GUIDE.md#12-元信息)。
 
 ---
 
@@ -165,12 +164,8 @@ flowchart TD
         RD2 --> RD3["应用 /sdx-design"] --> RDT["系统 / 应用 /sdx-test"]
         RD2 --> RDT
     end
-    subgraph SDD["SDD 实现链"]
-        direction LR
-        SDD1["脑暴"] --> SDD2["探索"] --> SDD3["实现"] --> SDD4["归档"]
-    end
     RD -. 知识提纯 .-> KB
-    KB --> RD --> SDD
+    KB --> RD
 ```
 
 ---

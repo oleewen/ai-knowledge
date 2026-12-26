@@ -8,7 +8,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-DOC_GATES = ("forbidden-file-refs", "link-reachable", "knowledge-validation")
+DOC_GATES = ("link-reachable", "knowledge-validation")
 CROSS_CUTTING_PREFIXES = (
     "bootstrap.sh",
     "agent/dev/testing/run.sh",

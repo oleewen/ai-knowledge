@@ -1351,7 +1351,6 @@ commands = {
     "federation-link/docs-link.sh": "knowledge/federation/docs-link.sh",
     "federation-write.py": "knowledge/federation/federation-write.py",
     "function_labels.py": "sdx/architecture/labels.py",
-    "forbidden_file_refs.py": "core/foundation/scripts/lib/forbidden_file_refs.py",
     "upgrade-compat.py": "platform/distribution/upgrade/upgrade-compat.py",
 }
 for name, target in commands.items():
@@ -1750,7 +1749,7 @@ from pathlib import Path
 import yaml
 
 required = {
-    "core/foundation/scripts/lib": "forbidden_file_refs bash docsconfig",
+    "core/foundation/scripts/lib": "bash docsconfig",
     "knowledge/federation": "link rewrite_http write operations manifest links context topology relations plans plan_legacy plan_validation cli slots check recovery",
     "knowledge/instance/cli": "validate validate_python evidence evidence_reader upgrade ontology_profile command",
     "knowledge/ontology/cli": "validate scripts command",

@@ -6,6 +6,8 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+
+from support import copy_meta_tree
 import json
 from pathlib import Path
 
@@ -33,9 +35,7 @@ class IsolatedSkillInstallTests(unittest.TestCase):
             home.mkdir()
             workspace.mkdir()
             source = Path(raw) / "source"
-            shutil.copytree(REPO, source, symlinks=True, ignore=shutil.ignore_patterns(
-                ".git", ".worktrees", ".sdd", ".superpowers", "__pycache__", "*.pyc"
-            ))
+            copy_meta_tree(REPO, source)
             installer = source / "agent/skills/agent-install/scripts/agent-install.sh"
             env = dict(os.environ, HOME=str(home), PYTHONDONTWRITEBYTECODE="1")
             command = [
@@ -91,8 +91,7 @@ class A6IndependentInstallTests(unittest.TestCase):
         self.workspace = self.raw / "project"
         self.home.mkdir(); self.workspace.mkdir()
         self.source = self.raw / "source"
-        shutil.copytree(REPO, self.source, symlinks=True, ignore=shutil.ignore_patterns(
-            ".git", ".worktrees", ".sdd", ".superpowers", "__pycache__", "*.pyc"))
+        copy_meta_tree(REPO, self.source)
         self.installer = self.source / "agent/skills/agent-install/scripts/agent-install.sh"
         self.bash = bash5()
         self.installed = self.home / ".agents" / "skills"

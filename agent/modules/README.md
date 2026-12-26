@@ -1,21 +1,21 @@
 # Agent 模块导航
 
-> **定位**：按能力定位模块组、公开入口、职责范围与目标 README，并从本页进入总体设计、Packaging 目标态契约与依赖审计契约。本页是 A 类人类入口，保留唯一 `# H1`；内容描述最终目标架构；70 个目标包的 README 已作为设计文档落盘，运行实现/清单/锁/制品尚未迁移。
+> **定位**：按能力定位模块组、公开入口、职责范围与目标 README，并从本页进入总体设计、Packaging 目标态契约与依赖审计契约。本页是 A 类人类入口，保留唯一 `# H1`；内容描述最终目标架构；目标路径与当前发布清单分别维护。
 
 ## 能力导航
 
-目标共 **70 个模块包**：**Core 28**（Foundation 9、Engineering 5、Development 4、Collaboration 9、Writing 1）、**Knowledge 23**（Ontology 5、Instance 4、Federation 1、Authoring 10、Indexing 3）、**SDX 10**、**Platform 9**（Validation 3、Distribution 6）。导航目录、`agent/dev/`、发行组合和引导资源集合不另计发布单元。
+目标共 **69 个模块包**：**Core 27**（Foundation 9、Engineering 5、Development 4、Collaboration 8、Writing 1）、**Knowledge 23**（Ontology 5、Instance 4、Federation 1、Authoring 10、Indexing 3）、**SDX 10**、**Platform 9**（Validation 3、Distribution 6）。导航目录、`agent/dev/`、发行组合和引导资源集合不另计发布单元。
 
 > **阅读约定**：模块组 README 维护子包边界、依赖矩阵与协作关系；独立包 README 维护文件级结构、公开契约、使用方式与独立升级验收。目标包设计 README 已随本规格落盘；运行实现/清单/锁尚未落地，未落地路径只用代码字体/文本标注。现行可点击入口为 [Agent 资源入口](../README.md)、[Agent 模块化架构设计](../DESIGN.md)与[知识模块入口](knowledge/README.md)。
 
-### Core（28 包）
+### Core（27 包）
 
 | 模块组 | 能力入口 | 职责范围 | 目标 README（设计已落盘，运行实现未迁移） |
 | --- | --- | --- | --- |
 | Foundation（9） | 环境/进程；路径、文件摘要、备份、原子替换、文件锁；日志与输出流；Git 仓库操作；Markdown 语法/有效正文/章节边界；工作区发现与上下文；配置读写；公开资源定位；统一 CLI | 9 个叶子独立发布。`common/` 可脱离 Agent 使用，内部仅 `git → runtime`；`workspace`、`config`、`resources` 依赖 `filesystem`，`workspace` 另依赖 `config`；`cli` 按声明发现已安装命令并检查重名，不静态依赖全部提供方；通用基础不得反向依赖 Agent 基础，Foundation 不解析联邦清单或反向依赖 Federation | `agent/modules/core/foundation/README.md`；`common/{runtime,filesystem,logging,git,markdown}` 与 `agent/{workspace,config,resources,cli}` 各自独立包 README（设计已落盘，运行实现未迁移） |
 | Engineering（5） | 通用架构、DDD/六边形、设计、编码、构建、测试与 Git 审批；Java 架构到包结构；Spring 框架用法；Dubbo Spring 集成；Maven 编译、打包、依赖规则 | `engineering/`、`stacks/` 只作导航，5 个叶子独立发布。`java`、`maven` 依赖 `common`；`spring`、`dubbo` 依赖 `java`；Dubbo 按需依赖 Spring；Maven 按需依赖 Java 或 Spring；直接使用 Common 时显式声明；不设 Engineering 统一 CLI，校验由 `platform/validation` 调度 | `agent/modules/core/engineering/README.md`；`common`、`stacks/languages/java`、`stacks/frameworks/spring`、`stacks/middleware/dubbo`、`stacks/build-tools/maven` 各自独立包 README（设计已落盘，运行实现未迁移） |
 | Development（3） | 清单、身份、版本、运行/研发依赖、能力、导出与派生产物契约；模块布局与边界；Skill 最小结构、布局、路由与编排 | `packaging` 定义通用契约，类型专属规则就近维护；`modules`、`skills` 依赖 `packaging`；运行与研发依赖分别核验；`dev/tooling` 执行源码审计并报告未覆盖项 | `agent/modules/core/development/README.md`；`packaging`、`modules`、`skills` 各自独立包 README（未落地；Packaging 目标态说明见 `agent/modules/core/development/packaging/README.md`） |
-| Collaboration（9） | 逐问/分轮批量提问；意图澄清；决策挑战与收敛；授权范围/复用/失效/撤回；流程状态/动作/Profile；完整单元推进；轻流程；待办生命周期；会话材料隔离与校验 | `clarification`、`grilling` 依赖 `questioning`；`workflow/cycle` 依赖 `model`、`authorization`、`clarification`、`grilling`；`workflow/light-flow` 依赖 `model`、`authorization`；纯协议模块无需 Foundation 运行时；`session/artifacts` 按需使用 `foundation/common/filesystem`；不解析知识交接字段，不替代 Handoff 的开放任务适配 | `agent/modules/core/collaboration/README.md`；`interaction/{questioning,clarification,grilling,authorization}`、`workflow/{model,cycle,light-flow}`、`session/{todo,artifacts}` 各自独立包 README（设计已落盘，运行实现未迁移） |
+| Collaboration（8） | 逐问/分轮批量提问；意图澄清；决策挑战与收敛；授权范围/复用/失效/撤回；流程状态/动作/Profile；完整单元推进；轻流程；待办生命周期 | `clarification`、`grilling` 依赖 `questioning`；`workflow/cycle` 依赖 `model`、`authorization`、`clarification`、`grilling`；`workflow/light-flow` 依赖 `model`、`authorization`；纯协议模块无需 Foundation 运行时；不解析知识交接字段，不替代 Handoff 的开放任务适配 | `agent/modules/core/collaboration/README.md`；`interaction/{questioning,clarification,grilling,authorization}`、`workflow/{model,cycle,light-flow}`、`session/todo` 各自独立包 README（设计已落盘，运行实现未迁移） |
 | Writing（1） | 文档 A/B/C 分类、受众、结构、语言、精简、一致性、入口文档体例、Profile 组合与质量校验 | 单包独立发布；`formats/markdown` 复用 Foundation Markdown 解析；按默认、领域、Skill、本次要求逐层组合，无工程配置层；风格配置不得覆盖事实、强制结构与验收约束；语义审查与机器校验分开；正式模板与分析规则归领域模块，不复制到 Skill | `agent/modules/core/writing/README.md`（未落地） |
 
 ### Knowledge（23 包）
@@ -95,12 +95,12 @@
 - **Foundation**：`git --> runtime`；`workspace --> filesystem, config`；`config --> filesystem`；`resources --> filesystem`；`cli` 动态发现已安装命令，不静态依赖全部提供方。
 - **Engineering**：`java --> common`；`maven --> common`；`spring --> java`；`dubbo --> java`，Dubbo 按需使用 Spring，Maven 按需使用 Java 或 Spring。
 - **Development**：`modules --> packaging`；`skills --> packaging`，不把评测框架变成 Skill 依赖。
-- **Collaboration**：`clarification --> questioning`；`grilling --> questioning`；`workflow/cycle --> workflow/model, authorization, clarification, grilling`；`workflow/light-flow --> workflow/model, authorization`；`session/artifacts` 按需使用 `foundation/common/filesystem`。
+- **Collaboration**：`clarification --> questioning`；`grilling --> questioning`；`workflow/cycle --> workflow/model, authorization, clarification, grilling`；`workflow/light-flow --> workflow/model, authorization`。
 - **Ontology / Instance / Federation / Indexing**：`engine --> model`；`storage --> model`；`query --> model, storage`（不依赖 Engine，校验无需 Storage）；`identity`、`document --> model`；`exchange --> document`；`cli --> identity, document, exchange`；`federation --> instance, ontology`；`indexing/blocks --> foundation/common/markdown, foundation/common/filesystem`；Instance 不反向依赖 Federation，Federation 消费 Instance 公开契约。
 - **Validation / Distribution**：Validation 动态发现 Ontology、Instance、SDX 的公开检查器，不静态依赖全部提供方；Distribution 组内同时存在固定基础依赖与动态发现（`DIST ==> FOUND`），精确包级归属以 Distribution 各包 README 与清单为准；Packaging 只定义清单/身份/版本/能力/导出契约，求解、安装、升级分别归 Distribution 的对应包，遵循规范不等于运行依赖。
 - **Packaging 示例（目标态）**：`kn-ontology` 实际调用 `knowledge/ontology/model` 公开加载契约和 `knowledge/ontology/engine` 公开构建/校验入口属于运行依赖，必须声明并安装提供方；启用联邦输入或图谱查询能力时，`knowledge/federation` 或相应 Ontology 能力包按启用与否进入能力闭包；读取已交付标准实体批次、`models.json` 及来源/覆盖清单属于仅消费交付物，不要求安装生成方；若实际调用解析实现，则自动转为运行依赖。
 
-## 70 个目标模块包路径索引
+## 69 个目标模块包路径索引
 
 以下路径均相对仓库根，是目标态定位索引，不代表目录或 README 已落地；导航目录、`dev/`、发行组合和引导资源不计入。
 
@@ -123,12 +123,13 @@ agent/modules/core/engineering/stacks/frameworks/spring
 agent/modules/core/engineering/stacks/middleware/dubbo
 agent/modules/core/engineering/stacks/build-tools/maven
 
-Core / Development (3)
+Core / Development (4，目标态)
 agent/modules/core/development/packaging
 agent/modules/core/development/modules
 agent/modules/core/development/skills
+agent/modules/core/development/evaluation
 
-Core / Collaboration (9)
+Core / Collaboration (8)
 agent/modules/core/collaboration/interaction/questioning
 agent/modules/core/collaboration/interaction/clarification
 agent/modules/core/collaboration/interaction/grilling
@@ -137,7 +138,6 @@ agent/modules/core/collaboration/workflow/model
 agent/modules/core/collaboration/workflow/cycle
 agent/modules/core/collaboration/workflow/light-flow
 agent/modules/core/collaboration/session/todo
-agent/modules/core/collaboration/session/artifacts
 
 Core / Writing (1)
 agent/modules/core/writing
@@ -233,7 +233,7 @@ agent/modules/platform/distribution/bootstrap
 
 ## 参考入口
 
-- 总体架构、四类关系图例、70 包逐项树与发布单元计数：[Agent 模块化架构设计](../DESIGN.md)
+- 总体架构、四类关系图例、69 包逐项树与发布单元计数：[Agent 模块化架构设计](../DESIGN.md)
 - Packaging 目标态包契约：`agent/modules/core/development/packaging/README.md`（设计文档已落盘，运行实现未迁移）
 - 现行静态依赖与引用审计规则： [依赖与架构图规则](core/development/contracts/dependencies.md)
 - 现行知识模块公开契约入口：[知识模块](knowledge/README.md)

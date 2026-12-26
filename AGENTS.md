@@ -19,8 +19,7 @@
 - 写知识正文须遵守[事实与冲突门禁](agent/modules/knowledge/authoring/contracts/write-as-fact.md)。新增知识实体或 ADR 前先读[治理规范](agent/modules/knowledge/ontology/model/contracts/governance.md)。
 - 保持 `knowledge` 实体 ID 稳定。确需变更 ID 时，同步更新所有视角的引用。
 - 未变更相关约定，不得删改 `agent/modules/` 或 `agent/skills/` 的核心结构。不得引用不存在的 hook 或 `gate_common` 路径。
-- 会话目录外不得引用 `.sdd/` 下的具体文件，详见[引用隔离规则](agent/modules/core/engineering/contracts/CONVENTIONS.md#superpowers-ref-isolation)。
-- 新规则经确认后写入对应规范或本文件。未经用户明确确认不得 commit，技能中的提交步骤也适用。
+- 新规则经确认后写入对应规范或本文件。
 
 ## 完成标准
 
@@ -28,13 +27,9 @@
 
 - **导航**。改动前查找受影响的引用，改动后验证目标文件和锚点。根入口变更在仓库根运行 `bash agent/dev/tooling/tools/validate-guide.sh --root . --output both --strict`。
 - **知识与索引**。确认跨视角引用仍能解析。索引增量锚点保留在各自的 `INDEX-GUIDE.md` 中，格式为 `<!-- sdx-indexing:indexing_finished_ms=... -->`。
-- **收尾**。烤干后仍未闭合的事项记入 [TODO-LIST.md](TODO-LIST.md)，变更历史由 Git 追溯。每个 task 标记 resolved 前，必须将其验收条件逐项核实并全部勾销为 `- [x]`；`claimed` 任务的 Comments 必须记录实现位置与验证结果。feature 完成或被取代时，在删除 worktree/分支前用 `python3 agent/dev/tooling/sdd-closeout.py check --require-complete --require-evidence` 确认全部闭环，再用 `archive <feature>` 将 `.sdd/feature-<feature>/` 整目录归档并更新会话功能索引。`check` 失败或有未完成 issue 时不得宣称完成或清理，须按未完成交接列出 frontier 与续跑命令；详见 [SDD 会话约定](agent/modules/core/collaboration/contracts/documents/sdd-convention.md#归档)。
+- **收尾**。烤干后仍未闭合的事项记入 [TODO-LIST.md](TODO-LIST.md)，变更历史由 Git 追溯。
 
 ## Agent skills
-
-### Issue tracker
-
-Superpowers、OpenSpec、Spec Kit 及其他 SDD 框架统一按功能使用 `.sdd/feature-<feature>/`，读写前先查 [SDD 会话约定](agent/modules/core/collaboration/contracts/documents/sdd-convention.md)。
 
 ### Domain docs
 

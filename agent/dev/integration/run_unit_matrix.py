@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""对 104 个发布单元执行源码树与空安装树矩阵。"""
+"""对清单中的发布单元执行源码树与空安装树矩阵。"""
 from __future__ import annotations
 
 import argparse
@@ -18,6 +18,7 @@ sys.path.insert(0, str(HERE))
 
 from units import (  # noqa: E402
     COMPAT_LIB,
+    RELEASE_UNITS,
     iter_release_units,
     load_manifest,
     package_name,
@@ -154,7 +155,7 @@ def main() -> int:
     }
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    return 1 if failed or len(rows) != (args.limit or 104) else 0
+    return 1 if failed or tuple(units) != RELEASE_UNITS[:args.limit] else 0
 
 
 if __name__ == "__main__":

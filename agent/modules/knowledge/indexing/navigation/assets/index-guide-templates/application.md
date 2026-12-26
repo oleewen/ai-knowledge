@@ -21,7 +21,7 @@ title: application INDEX-GUIDE
 
 | 项 | 内容 |
 | --- | --- |
-| 角色 | 应用知识库；实现级实体与应用 SDD |
+| 角色 | 应用知识库；实现级实体与应用 SDX |
 | 首次定义 | AC / API / TBL / PDS / MW / CMP |
 | 栈 | Markdown、YAML |
 | 范围 | 本指南只链接本层 `knowledge/**` |
@@ -33,7 +33,7 @@ title: application INDEX-GUIDE
 | 目录/入口 | 职责 |
 | --- | --- |
 | 知识库 | 五视角实体与 overview 缓冲 |
-| 需求 | SDD 需求、分析与特性材料 |
+| 需求 | SDX 需求、分析与特性材料 |
 | ADR | 应用层决策与上下文 |
 | 设计入口 | 本层契约与阅读顺序 |
 | 待办 | 烤干未闭合事项 |

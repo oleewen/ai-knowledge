@@ -1,17 +1,16 @@
-"""103 个独立发布单元清单。兼容库 `core/foundation/scripts/lib` 不计发布单元。"""
+"""102 个独立发布单元清单。兼容库 `core/foundation/scripts/lib` 不计发布单元。"""
 from __future__ import annotations
 
 from pathlib import Path
 
 import yaml
 
-# 与 DESIGN / 迁移盘点一致：70 模块 + 34 技能。顺序按路径稳定排列。
+# 实际发布清单：68 模块 + 34 技能。顺序按路径稳定排列。
 RELEASE_UNITS = (
     "agent/modules/core/collaboration/interaction/authorization",
     "agent/modules/core/collaboration/interaction/clarification",
     "agent/modules/core/collaboration/interaction/grilling",
     "agent/modules/core/collaboration/interaction/questioning",
-    "agent/modules/core/collaboration/session/artifacts",
     "agent/modules/core/collaboration/session/todo",
     "agent/modules/core/collaboration/workflow/cycle",
     "agent/modules/core/collaboration/workflow/light-flow",

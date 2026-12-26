@@ -72,7 +72,6 @@ git -C "$repo" checkout -q -- agent/modules/knowledge/ontology/model/terms.py
 printf 'doc\n' >"$repo/INDEX-GUIDE.md"
 run_affected
 assert_contains 'link-reachable' "$fixture/out"
-assert_contains 'forbidden-file-refs' "$fixture/out"
 assert_contains 'knowledge-validation' "$fixture/out"
 assert_not_contains 'kn-build' "$fixture/out"
 assert_contains 'integration=0' "$fixture/out"

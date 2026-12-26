@@ -41,16 +41,6 @@
 - **禁止**未获用户明确同意即 `git commit` / `git push`。细则 [modules/core/engineering/contracts/git.md](git.md)。
 - 远程默认 SSH；`origin` 为 HTTPS 时 Agent 静默修正。
 
-### 4) SDD 会话材料引用隔离
-
-#### superpowers-ref-isolation
-
-工程根 `.sdd/` 为各框架共用的会话材料区，不作为正式 SSOT。
-
-- **禁止**：会话目录外不得引用 `.sdd/`、`.superpowers/` 或历史 `superpowers/` 下的任何具体文件。
-- **验收**：`bash agent/dev/tooling/tools/forbidden-ref-outer.sh`。
-- **细则**：[modules/core/collaboration/contracts/documents/sdd-convention.md](../../collaboration/contracts/documents/sdd-convention.md)。
-
 ### 5) 文档分类矩阵（`title` / `H1` / `MD025`）
 
 新增或改造 Markdown 前**先判类**。细则 [modules/core/writing/contracts/documents/markdown.md](../../writing/contracts/documents/markdown.md)。

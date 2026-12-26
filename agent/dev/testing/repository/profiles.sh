@@ -1,5 +1,5 @@
 # 仓库自身的快速检查。包测试由 runner.py 读取包声明。
-REPOSITORY_QUICK=(bash-guard shared-runtime test-core testing-tests forbidden-file-refs link-reachable bootstrap evaluation-routing high-risk-acceptance)
+REPOSITORY_QUICK=(bash-guard shared-runtime test-core testing-tests link-reachable bootstrap evaluation-routing high-risk-acceptance)
 
 run_suite() {
   local name="$1" runner

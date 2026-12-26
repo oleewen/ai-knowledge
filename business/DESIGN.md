@@ -32,7 +32,7 @@ version: 2026.12.10
 
 共享系统由 PD 声明消费、消费视图派生，SYS 的唯一治理归属保持不变；见 [消费关系](../agent/modules/knowledge/ontology/model/contracts/relations.md#共享系统消费)。消费定位登记及旧工具兼容边界见 [联邦配置](../agent/modules/knowledge/federation/contracts/federation.md)。
 
-路径总则：[knowledge-layout § 四层文档根](../agent/modules/knowledge/instance/contracts/storage.md#四层文档根) · [§ 文件与目录落点](../agent/modules/knowledge/instance/contracts/storage.md#文件与目录落点) · [§ SDD 与 KNOWLEDGE_TYPE](../agent/modules/knowledge/instance/contracts/storage.md#sdd-与-knowledge_type)。
+路径总则：[knowledge-layout § 四层文档根](../agent/modules/knowledge/instance/contracts/storage.md#四层文档根) · [§ 文件与目录落点](../agent/modules/knowledge/instance/contracts/storage.md#文件与目录落点) · [§ SDX 与 KNOWLEDGE_TYPE](../agent/modules/knowledge/instance/contracts/storage.md#sdx-与-knowledge_type)。
 
 ## 同步与门禁
 

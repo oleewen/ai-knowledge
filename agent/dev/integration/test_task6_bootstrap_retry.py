@@ -4,6 +4,8 @@ from __future__ import annotations
 import subprocess
 import unittest
 
+from support import copy_meta_tree
+
 from task6_support import ROOT, Task6BootstrapCase
 
 
@@ -46,8 +48,7 @@ class Task6BootstrapRetryTests(Task6BootstrapCase):
         meta_copy = self.root / "meta"
         import shutil as _sh
         # 工作树的 .git 是指向原仓的文件，夹具只复制源码并独立初始化。
-        _sh.copytree(ROOT, meta_copy, symlinks=True,
-                     ignore=_sh.ignore_patterns(".git", ".superpowers", "__pycache__", "*.pyc"))
+        copy_meta_tree(ROOT, meta_copy)
         if (meta_copy / "application/.agents").exists() or (meta_copy / "application/.agents").is_symlink():
             try:
                 (meta_copy / "application/.agents").unlink()

@@ -43,7 +43,6 @@ ISO8601_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+08:00$")
 ISO8601_TZ_RE = re.compile(
     r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2})$"
 )
-SESSION_DRAFT_DIRS = frozenset({"specs", "plans"})
 
 
 @lru_cache(maxsize=1)
@@ -106,39 +105,10 @@ def parse_frontmatter(text: str) -> tuple[dict[str, Any], str]:
     return metadata, text[match.end():]
 
 
-def has_session_drafts(directory: Path) -> bool:
-    return directory.name == "superpowers" and any(
-        (directory / name).is_dir() and not (directory / name).is_symlink()
-        for name in SESSION_DRAFT_DIRS
-    )
-
-
-def is_session_excluded(path: Path) -> bool:
-    """Exclude fixed session draft trees in lexical and resolved forms."""
-    for candidate in (Path(os.path.abspath(path)), path.resolve()):
-        parts = candidate.parts
-        if ".sdd" in parts or ".superpowers" in parts:
-            return True
-        if any(
-            parent == "superpowers" and child in SESSION_DRAFT_DIRS
-            for parent, child in zip(parts, parts[1:])
-        ):
-            return True
-        if candidate.name != "superpowers" or not candidate.is_dir() or candidate.is_symlink():
-            continue
-        children = list(candidate.iterdir())
-        if children and all(
-            child.name in SESSION_DRAFT_DIRS and child.is_dir() and not child.is_symlink()
-            for child in children
-        ):
-            return True
-    return False
-
-
 def iter_bundle_markdown_files(bundle_root: Path) -> Iterator[Path]:
-    """Yield Markdown files while skipping sessions, hidden directories, and directory links."""
+    """Yield Markdown files while skipping hidden directories, and directory links."""
     root = Path(bundle_root).resolve()
-    if not root.is_dir() or is_session_excluded(bundle_root):
+    if not root.is_dir():
         return
     for current, dirnames, filenames in os.walk(root, followlinks=False):
         dirnames[:] = sorted(
@@ -146,11 +116,10 @@ def iter_bundle_markdown_files(bundle_root: Path) -> Iterator[Path]:
             for name in dirnames
             if not name.startswith(".")
             and not (Path(current) / name).is_symlink()
-            and not is_session_excluded(Path(current) / name)
         )
         for filename in sorted(filenames):
             path = Path(current) / filename
-            if filename.endswith(".md") and not is_session_excluded(path):
+            if filename.endswith(".md") and not path.is_symlink():
                 yield path
 
 

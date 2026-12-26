@@ -134,7 +134,7 @@ def secure_file(repo, locator):
     path=repo/relative(locator)
     if not contained(path.resolve(),repo.resolve()) or any(p.is_symlink() for p in (path,*path.parents) if p!=repo and contained(p,repo)):
         raise ValueError('证据路径越界或包含软链')
-    if any(p in ('.sdd','.superpowers','superpowers') for p in path.relative_to(repo).parts): raise ValueError('不能引用会话文件')
+    if any(p.startswith(".") for p in path.relative_to(repo).parts): raise ValueError('不能引用隐藏路径')
     return path
 
 

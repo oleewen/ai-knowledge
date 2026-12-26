@@ -1,7 +1,7 @@
 """任务 1：迁移矩阵基线与覆盖。夹具断言摘要失配、重复来源和缺失目标。
 
 P10 已删除仓内 MIGRATION* 清单；本文件只保留 audit/load_rows 的夹具行为，
-以及 DESIGN.md 摘要针（与 0c96e64f 验收的 104 单元设计一致）。
+以及 DESIGN.md 摘要针（103 个目标发布单元）。
 """
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from pathlib import Path
 from matrix import audit
 
 REPO = Path(__file__).resolve().parents[3]
-DESIGN_SHA256 = "896ed4125ef547cb9fe0b6fe8a9140caaccb2fd392fe240fe2b491e6bf408418"
+DESIGN_SHA256 = "ba20386ce9fed31df676eecacccdd4d9a3c2f4a4a4c5fe306d760da1c6f5c03b"
 
 
 def _row(source: str, digest: str, targets: str, operation: str = "改写") -> dict[str, str]:

@@ -5,13 +5,11 @@ version: "2026.12.19.1"
 contract_version: "1.0"
 dependencies: {}
 exports:
-  forbidden_file_refs: forbidden_file_refs.py
   bash: bash.sh
   docsconfig: docsconfig.sh
 distribution:
   include:
     - manifest.yaml
-    - forbidden_file_refs.py
     - agent-layout.sh
     - agents.sh
     - backup.sh

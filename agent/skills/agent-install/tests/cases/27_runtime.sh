@@ -26,12 +26,12 @@ grep -q labels "$home/log"
 cmp "$home/labels" "$store/modules/sdx/architecture/labels.py"
 mv "$home/labels" "$meta/agent/modules/sdx/architecture/labels.py"
 # 导出文件存在但语法/导入失败时，不得继续激活安装树。
-broken="$meta/agent/modules/core/foundation/scripts/lib/forbidden_file_refs.py"
-cp "$broken" "$home/forbidden_file_refs.py"
+broken="$meta/agent/modules/sdx/architecture/labels.py"
+cp "$broken" "$home/labels.py"
 printf 'def broken(:\n' >"$broken"
 if install_runtime --meta "$meta" >"$home/log" 2>&1; then fail "损坏的 Python 导出仍激活"; fi
 grep -qE '正式工具不完整|语法|导入' "$home/log"
-cp "$home/forbidden_file_refs.py" "$broken"
+cp "$home/labels.py" "$broken"
 printf '#!/usr/bin/env bash\nif [[ ; then\n' >"$meta/agent/modules/core/foundation/scripts/lib/version.sh"
 if install_runtime --meta "$meta" >"$home/log" 2>&1; then fail "损坏的 shell 资源仍激活"; fi
 grep -qE '正式工具不完整|语法|shell' "$home/log"

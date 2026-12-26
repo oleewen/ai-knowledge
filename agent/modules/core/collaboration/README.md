@@ -1,7 +1,7 @@
-# Collaboration 协作模块（9 包，目标态）
+# Collaboration 协作模块（8 包，目标态）
 
-> **定位**：维护通用协作流程协议：提问、澄清、决策收敛、授权、流程模型、单元推进、轻流程、待办与会话材料隔离。领域提供 Profile 与检查条件，Skill 绑定具体动作与风险。
-> **边界**：根目录与 `interaction/`、`workflow/`、`session/` 仅作导航，不单独计数；9 个叶子模块独立发布。现行协议文档位于 [contracts/](contracts/README.md)。
+> **定位**：维护通用协作流程协议：提问、澄清、决策收敛、授权、流程模型、单元推进、轻流程、待办管理。领域提供 Profile 与检查条件，Skill 绑定具体动作与风险。
+> **边界**：根目录与 `interaction/`、`workflow/`、`session/` 仅作导航，不单独计数；8 个叶子模块独立发布。现行协议文档位于 [contracts/](contracts/README.md)。
 
 ## 独立发布包与依赖矩阵
 
@@ -15,9 +15,8 @@
 | `workflow/cycle` | 单元推进环：澄清→生成→烤干，动作语义、状态转换、暂停/恢复 | `workflow/model`、`interaction/authorization`、`interaction/clarification`、`interaction/grilling` |
 | `workflow/light-flow` | 轻流程：参数确认、最短动作序列、失败停点 | `workflow/model`、`interaction/authorization` |
 | `session/todo` | 待办生命周期：登记、更新、勾销；Skill 将未闭合事项交给待办 | 无运行依赖（纯协议） |
-| `session/artifacts` | 会话材料存放、引用隔离、公开校验器；按需使用 Foundation `common/filesystem` | 可选 `foundation/common/filesystem` |
 
-> 规则方向：`clarification`/`grilling → questioning`；`cycle → model/authorization/clarification/grilling`；`light-flow → model/authorization`。纯协议模块无需 Foundation 运行时；`session/artifacts` 按需依赖 `foundation/common/filesystem`。Handoff 适配开放任务，Collaboration 不解析知识交接字段。
+> 规则方向：`clarification`/`grilling → questioning`；`cycle → model/authorization/clarification/grilling`；`light-flow → model/authorization`。纯协议模块无需 Foundation 运行时。Handoff 适配开放任务，Collaboration 不解析知识交接字段。
 
 ## 文件级目标目录树
 
@@ -30,20 +29,18 @@ agent/modules/core/collaboration/
 │   ├── gates.md                  # 文档产出闸门
 │   ├── light-flow.md             # 轻流程动作
 │   ├── todo.md                   # TODO-LIST 协议
-│   ├── unit-cycle.md             # 单元推进环
-│   └── documents/                # 文档类会话路径约定
+│   └── unit-cycle.md             # 单元推进环
 ├── interaction/                  # 分组导航（不计数）
-│   ├── questioning/              # [1/9] 逐问与分轮批量策略
-│   ├── clarification/            # [2/9] 意图澄清
-│   ├── grilling/                 # [3/9] 决策挑战与收敛
-│   └── authorization/            # [4/9] 授权范围/复用/失效/撤回
+│   ├── questioning/              # [1/8] 逐问与分轮批量策略
+│   ├── clarification/            # [2/8] 意图澄清
+│   ├── grilling/                 # [3/8] 决策挑战与收敛
+│   └── authorization/            # [4/8] 授权范围/复用/失效/撤回
 ├── workflow/                     # 分组导航（不计数）
-│   ├── model/                    # [5/9] 状态/动作/转换/Profile 公共结构
-│   ├── cycle/                    # [6/9] 单元推进
-│   └── light-flow/               # [7/9] 轻流程
+│   ├── model/                    # [5/8] 状态/动作/转换/Profile 公共结构
+│   ├── cycle/                    # [6/8] 单元推进
+│   └── light-flow/               # [7/8] 轻流程
 └── session/                      # 分组导航（不计数）
-    ├── todo/                     # [8/9] 待办生命周期
-    └── artifacts/                # [9/9] 会话材料存放与隔离
+    └── todo/                     # [8/8] 待办生命周期
 ```
 
 ## 语义流程与轻流程走查（同一任务示例）
@@ -57,11 +54,10 @@ agent/modules/core/collaboration/
 
 - 授权记录范围、基线、有效期/复用条件和撤回；范围或基线变化时失效旧授权，后续由 `authorization` 重新判定或安全接续。
 - `session/todo` 只管理开放待办生命周期；Process 输出的未闭合事项交给 `todo`，不记录决策日志或运行史。
-- `session/artifacts` 维护会话材料路径、引用隔离与公开校验器；可点击链接只指向已存在文件，未落地目录用文本说明。
 
 ## 验收条件
 
-- 9 个叶子包可分别独立发布与安装；根目录/分组目录不计数；`questioning`、`authorization`、`model`、`todo` 等纯协议模块不依赖 Foundation 运行时。
+- 8 个叶子包可分别独立发布与安装；根目录/分组目录不计数；`questioning`、`authorization`、`model`、`todo` 等纯协议模块不依赖 Foundation 运行时。
 - 状态/动作/转换引用完整，Profile 兼容可判定；规则以 Markdown（行为语义）、YAML（可枚举规则）、JSON Schema（结构）分层维护。
-- 相同任务走查语义流程与轻流程，授权复用/失效/撤回、待办结清与会话隔离均有可核对证据。
+- 相同任务走查语义流程与轻流程，授权复用/失效/撤回、待办结清均有可核对证据。
 - 运行依赖无环；跨模块引用只使用公开契约；`contracts/` 既有文档可升级为包内公开契约但不得复制成运行实现副本。

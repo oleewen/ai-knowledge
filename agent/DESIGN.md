@@ -24,7 +24,7 @@
 - **公开契约边界**：所有包只消费公开契约及公开资源；实际调用必须声明直接依赖。模块不得反向依赖 Skill；正式运行不得依赖 `dev/`；Skill 不得跨包访问私有实现或内嵌领域实现副本。
 - **版本分层**：包版本、清单格式、公开契约、模型、Profile、文档布局、存储格式与知识库发布点分别管理版本和兼容性，不能以日期相近代替兼容判断。
 - **稳定领域语义**：四层知识库的实体 ID、跨库引用、`requirements/REQUIREMENT-{IDEA-ID}/` 路径和业务产物语义保持稳定。
-- **目标数量口径**：统一目标为 **104 个独立发布单元 = 70 个模块包 + 34 个技能包**；导航目录、`agent/dev/`、发行组合和引导资源集合不另计。104 是最终目标发布单元数量，不代表当前源码已经完成拆包。
+- **目标数量口径**：统一目标为 **103 个独立发布单元 = 69 个模块包 + 34 个技能包**；导航目录、`agent/dev/`、发行组合和引导资源集合不另计。103 是最终目标发布单元数量，不代表当前源码已经完成拆包。
 
 ## 整体架构与四类关系图例
 
@@ -46,11 +46,11 @@ flowchart TD
         SK_WRITE["通用文档 4"]
         SK_SDX["SDX 规约驱动交付 11"]
     end
-    subgraph CORE["modules/core 通用基础与协作（28 包）"]
+    subgraph CORE["modules/core 通用基础与协作（27 包）"]
         FOUND["Foundation 9"]
         ENG["Engineering 5"]
         DEV["Development 3（现行清单）"]
-        COLLAB["Collaboration 9"]
+        COLLAB["Collaboration 8"]
         WRITE["Writing 1"]
     end
     subgraph KNOWLEDGE["modules/knowledge 知识模型与维护（23 包）"]
@@ -157,7 +157,7 @@ agent/                                      # Agent 协作资源根目录
 ├── DESIGN.md                               # 本文件：最终目标架构与验收契约
 ├── modules/                                # 独立模块包总目录（目标态）
 │   ├── README.md                           # [目标/未落地；任务 03] 能力导航与模块分组入口
-│   ├── core/                               # 通用基础、工程、开发、协作与写作（28 包）
+│   ├── core/                               # 通用基础、工程、开发、协作与写作（27 包）
 │   │   ├── foundation/                     # Foundation 导航目录（不计数；目标/未落地）
 │   │   │   ├── common/                     # 通用基础导航目录（不计数；目标/未落地）
 │   │   │   │   ├── runtime/                # [包 1] 环境与进程基础，可脱离 Agent 使用
@@ -182,7 +182,7 @@ agent/                                      # Agent 协作资源根目录
 │   │   │   ├── modules/                    # [包 16] 模块布局、边界、接口与脚手架规范
 │   │   │   ├── skills/                     # [包 17] Skill 最小结构、布局、路由与编排规范
 │   │   │   └── evaluation/                 # [包 18] 行为评测模型、断言、证据、判分、校准
-│   │   ├── collaboration/                  # 协作协议导航目录（9 包；目标/未落地）
+│   │   ├── collaboration/                  # 协作协议导航目录（8 包；目标/未落地）
 │   │   │   ├── interaction/                # 交互协议导航目录（不计数；目标/未落地）
 │   │   │   │   ├── questioning/            # [包 19] 逐问与分轮批量提问策略
 │   │   │   │   ├── clarification/          # [包 20] 意图澄清；依赖 questioning
@@ -192,68 +192,67 @@ agent/                                      # Agent 协作资源根目录
 │   │   │   │   ├── model/                  # [包 23] 流程状态、动作、转换、Profile 公共结构
 │   │   │   │   ├── cycle/                  # [包 24] 完整单元推进；依赖 model/auth/clarification/grilling
 │   │   │   │   └── light-flow/             # [包 25] 轻流程动作；依赖 model、authorization
-│   │   │   └── session/                    # 会话材料导航目录（不计数；目标/未落地）
-│   │   │       ├── todo/                   # [包 26] 待办生命周期与未闭合事项
-│   │   │       └── artifacts/              # [包 27] 会话材料存放、引用隔离与公开校验
-│   │   └── writing/                        # [包 28] 文档分类、Markdown 体例、精简与一致性
+│   │   │   └── session/                    # 待办导航目录（不计数；目标/未落地）
+│   │   │       └── todo/                   # [包 26] 待办生命周期与未闭合事项
+│   │   └── writing/                        # [包 27] 文档分类、Markdown 体例、精简与一致性
 │   │       ├── common/                     # [目标/未落地] 受众、结构、语言、精简、一致性规则
 │   │       ├── formats/                    # [目标/未落地] A/B/C 分类、Markdown 与入口文档体例
 │   │       ├── profiles/                   # [目标/未落地] 默认/领域/Skill/本次要求逐层配置
 │   │       └── quality/                    # [目标/未落地] 机器校验与语义审查契约
 │   ├── knowledge/                          # 知识模型、实例、联邦与维护（23 包）
 │   │   ├── ontology/                       # 本体导航目录（5 包；目标/未落地）
-│   │   │   ├── model/                      # [包 29] 元本体、知识库元模型、领域扩展、标准实体契约
-│   │   │   ├── engine/                     # [包 30] 模型组合、图构建、校验、推理、溯源、流水线
-│   │   │   ├── storage/                    # [包 31] 读写接口、SQLite 图/全文存储与完整性检查
-│   │   │   ├── query/                      # [包 32] 实体、遍历、检索、统计、溯源、只读查询
-│   │   │   └── cli/                        # [包 33] 本体标准批次命令、输出协议、可选依赖检查
+│   │   │   ├── model/                      # [包 28] 元本体、知识库元模型、领域扩展、标准实体契约
+│   │   │   ├── engine/                     # [包 29] 模型组合、图构建、校验、推理、溯源、流水线
+│   │   │   ├── storage/                    # [包 30] 读写接口、SQLite 图/全文存储与完整性检查
+│   │   │   ├── query/                      # [包 31] 实体、遍历、检索、统计、溯源、只读查询
+│   │   │   └── cli/                        # [包 32] 本体标准批次命令、输出协议、可选依赖检查
 │   │   ├── instance/                       # 实例导航目录（4 包；目标/未落地）
-│   │   │   ├── identity/                   # [包 34] 限定身份构造、解析、宿主链消歧、核验
-│   │   │   ├── document/                   # [包 35] 逻辑实体、OKF/Markdown、Profile、局部无损读写
-│   │   │   ├── exchange/                   # [包 36] 标准实体批次导出、交换契约、覆盖范围
-│   │   │   └── cli/                        # [包 37] 身份、文档、批次命令与公开接口编排
-│   │   ├── federation/                     # [包 38] 联邦拓扑、清单、跨库引用、槽位、恢复、CLI
+│   │   │   ├── identity/                   # [包 33] 限定身份构造、解析、宿主链消歧、核验
+│   │   │   ├── document/                   # [包 34] 逻辑实体、OKF/Markdown、Profile、局部无损读写
+│   │   │   ├── exchange/                   # [包 35] 标准实体批次导出、交换契约、覆盖范围
+│   │   │   └── cli/                        # [包 36] 身份、文档、批次命令与公开接口编排
+│   │   ├── federation/                     # [包 37] 联邦拓扑、清单、跨库引用、槽位、恢复、CLI
 │   │   ├── authoring/                      # 知识维护导航目录（10 包；目标/未落地）
 │   │   │   ├── authoring/                  # 公共维护能力导航目录（不计数；目标/未落地）
-│   │   │   │   ├── governance/             # [包 39] 来源、候选事实、冲突检测、核验裁决
-│   │   │   │   ├── overview/               # [包 40] 三列 overview、增量、生命周期、模板
-│   │   │   │   └── handoff/                # [包 41] 最小变更计划、检查点、快照、恢复适配
+│   │   │   │   ├── governance/             # [包 38] 来源、候选事实、冲突检测、核验裁决
+│   │   │   │   ├── overview/               # [包 39] 三列 overview、增量、生命周期、模板
+│   │   │   │   └── handoff/                # [包 40] 最小变更计划、检查点、快照、恢复适配
 │   │   │   ├── production/                 # 知识生产导航目录（不计数；目标/未落地）
-│   │   │   │   ├── extract/                # [包 42] 来源接入、分段、筛选、提取、候选映射
-│   │   │   │   ├── distill/                # [包 43] 逐级蒸馏、采集、抽象、聚合、分层 Profile
-│   │   │   │   ├── archive/                # [包 44] 章节归档、局部写入、结清、交接
-│   │   │   │   └── build/                  # [包 45] 已归档章节构建、导航贡献、验收、重建
+│   │   │   │   ├── extract/                # [包 41] 来源接入、分段、筛选、提取、候选映射
+│   │   │   │   ├── distill/                # [包 42] 逐级蒸馏、采集、抽象、聚合、分层 Profile
+│   │   │   │   ├── archive/                # [包 43] 章节归档、局部写入、结清、交接
+│   │   │   │   └── build/                  # [包 44] 已归档章节构建、导航贡献、验收、重建
 │   │   │   └── maintenance/                # 知识维护导航目录（不计数；目标/未落地）
-│   │   │       ├── merge/                  # [包 46] 合并、结构/语义比较、决议、受保护执行
-│   │   │       ├── revise/                 # [包 47] 修订、链式同步、事实与结构修订
-│   │   │       └── tag/                    # [包 48] 关键词检索标记、候选附录、摘要维护
+│   │   │       ├── merge/                  # [包 45] 合并、结构/语义比较、决议、受保护执行
+│   │   │       ├── revise/                 # [包 46] 修订、链式同步、事实与结构修订
+│   │   │       └── tag/                    # [包 47] 关键词检索标记、候选附录、摘要维护
 │   │   └── indexing/                       # 索引导航目录（3 包；目标/未落地）
-│   │       ├── scanning/                   # [包 49] 扫描范围、覆盖缺口、增量基线
-│   │       ├── navigation/                 # [包 50] 导航贡献、模板渲染、受管导航、完整验收
-│   │       └── blocks/                     # [包 51] 受管区块、标记、归属、局部更新、原子替换
+│   │       ├── scanning/                   # [包 48] 扫描范围、覆盖缺口、增量基线
+│   │       ├── navigation/                 # [包 49] 导航贡献、模板渲染、受管导航、完整验收
+│   │       └── blocks/                     # [包 50] 受管区块、标记、归属、局部更新、原子替换
 │   ├── sdx/                                # 需求交付契约（10 包；目标/未落地）
-│   │   ├── shared/                         # [包 52] IDEA-ID、路径、身份、生命周期、追溯、交接
-│   │   ├── domains/                        # [包 53] 候选领域、正式业务实体总图与分域关系
-│   │   ├── solution/                       # [包 54] 解决方案、版本链、跨系统承接
-│   │   ├── analysis/                       # [包 55] 需求分析、目标、范围、里程碑
-│   │   ├── feature/                        # [包 56] 特性分解、FR 唯一分配、MVP 划分
-│   │   ├── prd/                            # [包 57] PRD、需求细节、验收条件、MVP 交接
-│   │   ├── architecture/                   # [包 58] ASD、FSD 唯一提供方、中央规约生产
-│   │   ├── design/                         # [包 59] DSD、中央规约只读消费、多 FSD 绑定
-│   │   ├── testing/                        # [包 60] TDS、策略、用例、追溯、覆盖盲区
-│   │   └── decision/                       # [包 61] ADR、决策状态、审批、替代、CONTEXT 台账
+│   │   ├── shared/                         # [包 51] IDEA-ID、路径、身份、生命周期、追溯、交接
+│   │   ├── domains/                        # [包 52] 候选领域、正式业务实体总图与分域关系
+│   │   ├── solution/                       # [包 53] 解决方案、版本链、跨系统承接
+│   │   ├── analysis/                       # [包 54] 需求分析、目标、范围、里程碑
+│   │   ├── feature/                        # [包 55] 特性分解、FR 唯一分配、MVP 划分
+│   │   ├── prd/                            # [包 56] PRD、需求细节、验收条件、MVP 交接
+│   │   ├── architecture/                   # [包 57] ASD、FSD 唯一提供方、中央规约生产
+│   │   ├── design/                         # [包 58] DSD、中央规约只读消费、多 FSD 绑定
+│   │   ├── testing/                        # [包 59] TDS、策略、用例、追溯、覆盖盲区
+│   │   └── decision/                       # [包 60] ADR、决策状态、审批、替代、CONTEXT 台账
 │   └── platform/                           # 平台校验与分发（9 包；目标/未落地）
 │       ├── validation/                     # 校验导航目录（3 包；目标/未落地）
-│       │   ├── contracts/                  # [包 62] 检查器注册、场景、范围、退出码、报告契约
-│       │   ├── engine/                     # [包 63] 检查器发现、调度、缺失/未完成语义
-│       │   └── reporting/                  # [包 64] 报告汇总、失败优先、覆盖范围、离线比较
+│       │   ├── contracts/                  # [包 61] 检查器注册、场景、范围、退出码、报告契约
+│       │   ├── engine/                     # [包 62] 检查器发现、调度、缺失/未完成语义
+│       │   └── reporting/                  # [包 63] 报告汇总、失败优先、覆盖范围、离线比较
 │       └── distribution/                   # 分发导航目录（6 包；目标/未落地）
-│           ├── catalog/                    # [包 65] 可信来源、候选快照、精确制品、缓存、访问
-│           ├── resolution/                 # [包 66] 根需求求解、约束图、精确锁、策略、差异解释
-│           ├── installation/               # [包 67] 环境布局、文件归属、预览、事务、恢复、卸载
-│           ├── upgrade/                    # [包 68] 兼容影响、迁移路径、检查点、升级、回滚
-│           ├── publishing/                 # [包 69] 变化发现、版本、可复现构建、制品、组合、Tag
-│           └── bootstrap/                  # [包 70] 最小启动资源、获取、Agent/知识库分阶段引导
+│           ├── catalog/                    # [包 64] 可信来源、候选快照、精确制品、缓存、访问
+│           ├── resolution/                 # [包 65] 根需求求解、约束图、精确锁、策略、差异解释
+│           ├── installation/               # [包 66] 环境布局、文件归属、预览、事务、恢复、卸载
+│           ├── upgrade/                    # [包 67] 兼容影响、迁移路径、检查点、升级、回滚
+│           ├── publishing/                 # [包 68] 变化发现、版本、可复现构建、制品、组合、Tag
+│           └── bootstrap/                  # [包 69] 最小启动资源、获取、Agent/知识库分阶段引导
 ├── skills/                                 # 34 个扁平技能包，独立发布与安装
 │   ├── README.md                           # 现行技能清单与命令导航
 │   ├── routing.md                          # 现行技能族、意图路由、协作协议分工
@@ -307,18 +306,18 @@ agent/                                      # Agent 协作资源根目录
 
 ## 发布单元计数
 
-目标总计 **104 个独立发布单元 = 70 个模块包 + 34 个技能包**。
+目标总计 **103 个独立发布单元 = 69 个模块包 + 34 个技能包**。
 
-### 模块包 70
+### 模块包 69
 
 | 领域 | 分组 | 数量 | 叶子包路径 |
 | --- | --- | ---: | --- |
 | Core | Foundation | 9 | `common/runtime`、`common/filesystem`、`common/logging`、`common/git`、`common/markdown`、`agent/workspace`、`agent/config`、`agent/resources`、`agent/cli` |
 | Core | Engineering | 5 | `common`、`stacks/languages/java`、`stacks/frameworks/spring`、`stacks/middleware/dubbo`、`stacks/build-tools/maven` |
 | Core | Development | 4 | `packaging`、`modules`、`skills`、`evaluation` |
-| Core | Collaboration | 9 | `interaction/questioning`、`interaction/clarification`、`interaction/grilling`、`interaction/authorization`、`workflow/model`、`workflow/cycle`、`workflow/light-flow`、`session/todo`、`session/artifacts` |
+| Core | Collaboration | 8 | `interaction/questioning`、`interaction/clarification`、`interaction/grilling`、`interaction/authorization`、`workflow/model`、`workflow/cycle`、`workflow/light-flow`、`session/todo` |
 | Core | Writing | 1 | `writing` |
-| **Core 小计** |  | **28** |  |
+| **Core 小计** |  | **27** |  |
 | Knowledge | Ontology | 5 | `ontology/model`、`ontology/engine`、`ontology/storage`、`ontology/query`、`ontology/cli` |
 | Knowledge | Instance | 4 | `instance/identity`、`instance/document`、`instance/exchange`、`instance/cli` |
 | Knowledge | Federation | 1 | `federation` |
@@ -330,9 +329,9 @@ agent/                                      # Agent 协作资源根目录
 | Platform | Validation | 3 | `validation/contracts`、`validation/engine`、`validation/reporting` |
 | Platform | Distribution | 6 | `distribution/catalog`、`distribution/resolution`、`distribution/installation`、`distribution/upgrade`、`distribution/publishing`、`distribution/bootstrap` |
 | **Platform 小计** |  | **9** |  |
-| **模块包合计** |  | **70** | Core 28 + Knowledge 23 + SDX 10 + Platform 9 |
+| **模块包合计** |  | **69** | Core 27 + Knowledge 23 + SDX 10 + Platform 9 |
 
-70 个目标模块包的规范相对仓库根路径如下（可逐行复算）：
+目标态包含尚未独立发布的 `core/development/evaluation`，SDX 的目标路径 `feature` 在当前清单中为 `srs`。69 个目标模块包的规范相对仓库根路径如下（可逐行复算）：
 
 ```text
 agent/modules/core/foundation/common/runtime
@@ -352,6 +351,7 @@ agent/modules/core/engineering/stacks/build-tools/maven
 agent/modules/core/development/packaging
 agent/modules/core/development/modules
 agent/modules/core/development/skills
+agent/modules/core/development/evaluation
 agent/modules/core/collaboration/interaction/questioning
 agent/modules/core/collaboration/interaction/clarification
 agent/modules/core/collaboration/interaction/grilling
@@ -360,7 +360,6 @@ agent/modules/core/collaboration/workflow/model
 agent/modules/core/collaboration/workflow/cycle
 agent/modules/core/collaboration/workflow/light-flow
 agent/modules/core/collaboration/session/todo
-agent/modules/core/collaboration/session/artifacts
 agent/modules/core/writing
 agent/modules/knowledge/ontology/model
 agent/modules/knowledge/ontology/engine
@@ -424,18 +423,18 @@ agent/modules/platform/distribution/bootstrap
 - **发行组合**：Profile、`releases/` 记录、组合级锁与验收记录是发行编排结果，不另计包。
 - **引导资源集合**：根 `bootstrap.sh`、预锁定最小运行资源与引导清单是交付/启动资源，不另计包。
 - **缓存与临时产物**：缓存、运行数据、日志和可重建临时结果不发布，不形成发布单元。
-- **复算**：Core 28（9+5+4+9+1）+ Knowledge 23（5+4+1+10+3）+ SDX 10 + Platform 9（3+6）= 70；技能 5+5+9+4+11 = 34；70 + 34 = **104**。
+- **复算**：Core 27（9+5+4+8+1）+ Knowledge 23（5+4+1+10+3）+ SDX 10 + Platform 9（3+6）= 69；技能 5+5+9+4+11 = 34；69 + 34 = **103**。
 
 ## 领域职责与依赖矩阵
 
-### Core 28
+### Core 27
 
 | 分组 | 包级职责 | 依赖与边界 |
 | --- | --- | --- |
 | Foundation 9 | `common/runtime`（环境/进程）、`filesystem`（路径/文件/摘要/备份/原子替换/文件锁）、`logging`（日志/输出流）、`git`（仓库操作）、`markdown`（语法结构/有效正文/章节边界）；`agent/workspace`（工作区发现/上下文）、`config`（配置/公共结构校验）、`resources`（公开资源定位）、`cli`（命令契约/发现/路由/帮助/兼容） | 通用基础 `common` 可脱离 Agent 使用，内部仅 `git → runtime`；`workspace`、`config`、`resources` 均依赖 `filesystem`，`workspace` 另依赖 `config`；统一 CLI 按声明发现已安装命令并检查重名，不静态依赖全部提供方，领域保留专属命令、参数与退出码；通用基础不得反向依赖 Agent 基础；Foundation 不解析联邦清单，也不反向依赖 Federation；`filesystem` 为 Federation 提供文件摘要、备份、原子替换和本机锁，`markdown` 为 Indexing 提供正文区域与章节边界解析 |
 | Engineering 5 | `common` 维护通用工程原则、架构与 DDD/六边形、设计、编码、构建、测试与 Git 审批；`stacks/languages/java`、`frameworks/spring`、`middleware/dubbo`、`build-tools/maven` 分别维护技术栈规则、模板与检测 | `java`、`maven` 依赖 `common`；`spring`、`dubbo` 依赖 `java`；Dubbo 按需依赖 Spring；Maven 按需依赖 Java 或 Spring；直接使用 Common 时显式声明；技术版本与包版本分离；不设 Engineering 统一 CLI，校验由 `platform/validation` 调度 |
 | Development 4 | `packaging` 定义清单、身份、版本、运行/研发依赖、能力、导出与派生产物；`modules` 约束模块布局、边界、接口与脚手架；`skills` 约束 Skill 最小结构、布局、路由与编排 | `modules`、`skills` 依赖 `packaging`；明确运行与研发依赖、必选与按能力启用；运行引用与研发引用分别核验依赖与可达性，说明链接只查可达性，示例路径显式标识；`packaging` 定义通用约束，类型专属规则就近维护，`dev/tooling` 执行源码审计并报告未覆盖项 |
-| Collaboration 9 | `questioning` 提供逐问与分轮批量策略；`clarification`（意图澄清）与 `grilling`（决策挑战与收敛）依赖 `questioning`；`authorization` 独立定义授权范围、复用、失效与撤回；`workflow/model` 定义状态、动作、转换、Profile 公共结构；`workflow/cycle` 依赖 `model`、`authorization`、`clarification`、`grilling`；`workflow/light-flow` 依赖 `model`、`authorization`；`session/todo` 管理开放待办生命周期；`session/artifacts` 管理会话材料隔离与校验 | 领域提供 Profile 和检查条件，Skill 绑定动作与风险；暂停/恢复归所属流程；纯协议模块无需 Foundation 运行时；`artifacts` 按需使用 `foundation/common/filesystem`；Collaboration 不解析知识交接字段，不替代 Handoff 的开放任务适配 |
+| Collaboration 8 | `questioning` 提供逐问与分轮批量策略；`clarification`（意图澄清）与 `grilling`（决策挑战与收敛）依赖 `questioning`；`authorization` 独立定义授权范围、复用、失效与撤回；`workflow/model` 定义状态、动作、转换、Profile 公共结构；`workflow/cycle` 依赖 `model`、`authorization`、`clarification`、`grilling`；`workflow/light-flow` 依赖 `model`、`authorization`；`session/todo` 管理开放待办生命周期 | 领域提供 Profile 和检查条件，Skill 绑定动作与风险；暂停/恢复归所属流程；纯协议模块无需 Foundation 运行时；Collaboration 不解析知识交接字段，不替代 Handoff 的开放任务适配 |
 | Writing 1 | 单包维护文档 A/B/C 分类、受众、结构、语言、精简、一致性、入口文档体例、Profile 组合与质量校验；`formats/markdown` 复用 Foundation Markdown 解析 | 可配置项按默认、领域、Skill、本次要求逐层组合，无工程配置层；风格配置不得覆盖事实、强制结构与验收约束；语义审查与机器校验分开，推进与授权归 Collaboration；正式模板与分析规则归领域模块，不复制到 Skill |
 
 ### Knowledge 23
@@ -534,7 +533,7 @@ agent/modules/platform/distribution/bootstrap
 | 验收面 | 通过条件 |
 | --- | --- |
 | 范围与结构 | 架构图位于逐项注释目录树之前；图例明确区分运行依赖、研发依赖、动态能力调用与交付物消费，并写明箭头方向；正文只写最终目标设计，不伪造已落地入口；未落地路径仅用文本说明 |
-| 数量可复算 | 逐组枚举得到 Core 28（目标态：Foundation 9 + Engineering 5 + Development 4 + Collaboration 9 + Writing 1；现行 Development 清单 3 包）、Knowledge 23（Ontology 5 + Instance 4 + Federation 1 + Authoring 10 + Indexing 3）、SDX 10、Platform 9（Validation 3 + Distribution 6），技能 34（Agent 环境与发行 5 + 知识库管理 5 + 知识内容与导航 9 + 通用文档 4 + SDX 规约驱动交付 11），模块 70 + 技能 34 = 104；导航目录、`dev/`、发行组合和引导资源不计数 |
+| 数量可复算 | 逐组枚举得到 Core 27（目标态：Foundation 9 + Engineering 5 + Development 4 + Collaboration 8 + Writing 1；现行 Development 清单 3 包）、Knowledge 23（Ontology 5 + Instance 4 + Federation 1 + Authoring 10 + Indexing 3）、SDX 10、Platform 9（Validation 3 + Distribution 6），技能 34（Agent 环境与发行 5 + 知识库管理 5 + 知识内容与导航 9 + 通用文档 4 + SDX 规约驱动交付 11），模块 69 + 技能 34 = 103；导航目录、`dev/`、发行组合和引导资源不计数 |
 | 模块边界与依赖 | 所有包只消费公开契约与公开资源；实际调用声明直接依赖；模块不依赖 Skill；Skill 不跨包访问私有实现或复制领域实现；生产代码不依赖 `dev/`；运行依赖无环；仅研发依赖不进入正式运行闭包；静态声明、启用能力闭包及安装组合分别检查运行依赖环 |
 | 动态发现与独立安装 | CLI/校验入口通过公开注册协议发现已安装能力，缺少能力明确报告；消费标准交付物无需安装生成方，使用解析实现时仍声明依赖；可分别验证实例读写、图谱查询、单个 SDX 技能及组合安装，源码树和安装树均能定位公开资源 |
 | 模型与身份一致性 | 隔离安装中各运行消费者加载同一所选模型，核对加载路径、版本与摘要；覆盖治理、关系与身份加载、Profile、引擎及领域 Schema 初始化；扩展属性与关系随标准实体进入校验、构建、查询与溯源；身份消歧基于宿主链，不依赖路径 |
@@ -546,7 +545,7 @@ agent/modules/platform/distribution/bootstrap
 
 ### 文档走查结论（2026-12-18）
 
-- 本文件已统一目标口径为 **104 = 70 个模块包 + 34 个技能包**：Core 28（9+5+4+9+1）、Knowledge 23（5+4+1+10+3）、SDX 10、Platform 9（3+6）、Skills 34（5+5+9+4+11）；70 个模块包路径在计数节逐条列出，可逐行复算。
+- 本文件已统一目标口径为 **103 = 69 个模块包 + 34 个技能包**：Core 27（9+5+4+8+1）、Knowledge 23（5+4+1+10+3）、SDX 10、Platform 9（3+6）、Skills 34（5+5+9+4+11）；69 个模块包路径在计数节逐条列出，可逐行复算。
 - 架构图位于目录树之前，图例明确四种关系及箭头方向；目录树逐项注释职责；可点击链接仅指向当前存在的文件。
 - `agent/modules/README.md` 与各目标包 README 已作为设计文档落盘；未迁移/新建模块运行实现、清单、锁、Tag 或制品。
 

@@ -38,4 +38,9 @@ def python() -> str:
 
 def copy_meta_tree(source: str | Path, destination: str | Path) -> None:
     """复制元库时保留相对软链，避免把应用/.agents 物化成真实目录。"""
-    shutil.copytree(source, destination, symlinks=True, ignore=shutil.ignore_patterns("__pycache__", "*.pyc", ".pytest_cache", ".hypothesis", ".sdd", ".superpowers"))
+    def ignore(directory, names):
+        return {name for name in names
+                if name == "__pycache__" or name.endswith(".pyc")
+                or (name.startswith(".") and name not in {".docsconfig", ".gitignore", ".gitattributes", ".github"})}
+
+    shutil.copytree(source, destination, symlinks=True, ignore=ignore)

@@ -12,8 +12,5 @@
 .idea/*
 **/__pycache__/
 
-.superpowers/
-superpowers/
-
 node_modules/
 *.egg-info/

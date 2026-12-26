@@ -4,9 +4,9 @@ title: application（mode=s · standalone）
 ---
 # application（mode=s · standalone）
 
-独立安装：本树同时承载 **knowledge SSOT** 与完整 **SDD**。共享入口 [README.md](README.md)；安装差异 [INDEX-GUIDE.md](../INDEX-GUIDE.md) §7.2。
+独立安装：本树同时承载 **knowledge SSOT** 与完整 **SDX**。共享入口 [README.md](README.md)；安装差异 [INDEX-GUIDE.md](../INDEX-GUIDE.md) §7.2。
 
-## SDD 文档流
+## SDX 文档流
 
 ```text
 knowledge（实体 SSOT；本层首次：API / TBL / MW / CMP）
