@@ -19,7 +19,7 @@ tags: [example]
 
 ### 1.1 背景与问题
 
-以 企业业务单元 `BU-EXAMPLE` 与 [PD-EXAMPLE](../knowledge/product/BU-EXAMPLE/PD-EXAMPLE/PD-EXAMPLE.md) 的样例演示分析方法。实际业务现状、痛点与规模尚未提供。
+以 企业业务单元 `BU-EXAMPLE` 与 [PL-EXAMPLE](../knowledge/product/BU-EXAMPLE/PL-EXAMPLE/PL-EXAMPLE.md) 的样例演示分析方法。实际业务现状、痛点与规模尚未提供。
 
 ### 1.2 目标与成功度量
 
@@ -39,7 +39,7 @@ tags: [example]
 
 ### 2.2 产品服务与交付包边界
 
-- 分析范围：[PD-EXAMPLE](../knowledge/product/BU-EXAMPLE/PD-EXAMPLE/PD-EXAMPLE.md) 样例。
+- 分析范围：[PL-EXAMPLE](../knowledge/product/BU-EXAMPLE/PL-EXAMPLE/PL-EXAMPLE.md) 样例。
 - 范围外：其它产品服务的实现设计；是否影响其它服务需业务材料支持，不能因未登记就推断无影响。
 
 ### 2.3 约束与成功标准
@@ -72,7 +72,7 @@ C1（待核实）：跨产品职责边界是否冲突，需结合真实场景核
 
 ### 4.4 技术基准与例外
 
-产品服务使用 [PD-PLATFORM-EXAMPLE](../knowledge/product/BU-EXAMPLE/PD-PLATFORM-EXAMPLE/PD-PLATFORM-EXAMPLE.md)，该技术服务型产品内嵌服务目录并对标企业 TC。尚未核对实际企业技术基准，例外状态待核实，不声明“无例外”。
+产品服务使用 [PL-PLATFORM-EXAMPLE](../knowledge/product/BU-EXAMPLE/PL-PLATFORM-EXAMPLE/PL-PLATFORM-EXAMPLE.md)，该技术服务型产品线内嵌服务目录并对标企业 TC。尚未核对实际企业技术基准，例外状态待核实，不声明“无例外”。
 
 ## 5. 风险与待定
 
@@ -110,7 +110,7 @@ R1：承接系统与数据主权未明确，可能影响交付边界；可能性
 
 ### 7.1 术语与参考来源
 
-BS 为业务解决方案，PD 为产品服务，BP 内嵌 ST 流程步骤，DD 为数据域，TC 为企业技术能力。来源为上文链接的知识样例。
+BS 为业务解决方案，PL 为产品线，BP 内嵌 ST 流程步骤，DD 为数据域，TC 为企业技术能力。来源为上文链接的知识样例。
 
 ### 7.2 待研发确认线索
 

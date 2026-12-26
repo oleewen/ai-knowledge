@@ -11,8 +11,8 @@ title: 产品功能
 
 ## 功能点
 
-写 FT 的编号、名称，各 `implements_to` 哪个 PM。
+写 FT 的编号、名称，各归属哪个 PM 或 PD。
 
 ## 功能需求
 
-写 FR 的编号、名称，各 `implements_to` 哪个 FT。
+在 FT 内保留要求条目的稳定标识。阶段 FR 可多对多指向 FT 或其要求条目。

@@ -21,7 +21,7 @@ title: 系统概述
 
 ## 系统范围
 
-用系统/架构语言只写 In-scope 能力边界与差异，并写 SYS，`implements_to` 哪条 业务方案，`maps_to` 哪条 PD。Out-of-scope 写入「外部依赖」。无差异写「无」。
+用系统/架构语言只写 In-scope 能力边界与差异，并写 SYS，`implements_to` 哪条 PD。Out-of-scope 写入「外部依赖」。无差异写「无」。
 
 ## 外部依赖
 

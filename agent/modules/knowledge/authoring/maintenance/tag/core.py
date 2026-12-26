@@ -91,9 +91,9 @@ def extract_terms(text):
 GENERIC_PROPER_NOUNS = frozenset({
     # 知识实体 TYPE 前缀（glossary hierarchy）
     'VC', 'VS', 'BD', 'BSD', 'EC', 'BU', 'BS', 'BI', 'TC',
-    'BC', 'AGG', 'DE', 'VO', 'DMS', 'AB', 'EVT', 'PM', 'FT', 'FR', 'UC', 'SR',
+    'BC', 'AGG', 'DE', 'VO', 'DMS', 'AB', 'EVT', 'PM', 'FT', 'PL', 'UC', 'SR',
     'DC', 'SCN', 'BP', 'ACT', 'RR', 'BO', 'BR', 'BE', 'PD',
-    'SYS', 'SC', 'APP', 'MS', 'DD', 'DS', 'ENT', 'AC', 'API', 'TBL', 'PDS', 'MW', 'CMP',
+    'SYS', 'SC', 'APP', 'MS', 'DD', 'DS', 'ENT', 'AC', 'AS', 'API', 'TBL', 'PDS', 'MW', 'CMP',
     # 消息 / 缓存 / 协调
     'Kafka', 'Redis', 'RabbitMQ', 'RocketMQ', 'Pulsar', 'ZooKeeper', 'Zookeeper',
     'Nacos', 'Consul', 'Etcd',

@@ -9,8 +9,8 @@ title: 产品架构
 
 本系统的产品模块。
 
-> **SSOT**：PD 首次在业务。本层不建 PD 文件，只写纯 ID。
+> **SSOT**：PD 在本系统定义，以 parent 引用业务 PL。
 
 ## 产品模块
 
-写 PM 的编号、名称，各 `implements_to` 哪条业务 PD，`maps_to` 哪个 BC。
+写 PM 的编号、名称，各 归属哪条系统 PD，`maps_to` 哪个 BC。

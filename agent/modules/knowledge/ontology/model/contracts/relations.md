@@ -25,15 +25,15 @@
 
 | 出边 | 宿主 → 目标 |
 | --- | --- |
-| `parent` | DC→DC/EC；VS→VC；BSD-L1→BD；BSD-L2→BSD-L1；BO→BO；TC→TC；ACT→BP；BS→BD/BSD-L1；SCN→BP/BS；BI→BS；BP→BS；SR→FR |
+| `parent` | DC→DC/EC；VS→VC；BSD-L1→BD；BSD-L2→BSD-L1；BO→BO；TC→TC；ACT→BP；BS→BD/BSD-L1；SCN→BP/BS；BI→BS；BP→BS；PL→BS；PD→PL；PM→PD；FT→PM/PD；UC→FT；SR→PD |
 | `children` | `parent` 的对端（**仅同层**；跨层 L2↛L3、公司↛方案等不回写） |
-| `implements_to` | EC→VC；SC→DC；AC→SC；AB→AGG；AGG→BC；BC→BSD-L2；FT→SC；API→AC/SC/MS；SYS→BU；APP→SYS；MS→APP；DS→DD；ENT→DS；TBL→ENT；CMP→MW/APP/TC；MW→APP/TC；PDS→ENT；DC→EC；AB→DMS；DMS→AGG；VO→BC；SR→FR/BR；AB→AC；API→MS；SCN→DC；BO→AGG |
+| `implements_to` | EC→VC；SC→DC；AC→SC；AB→AGG；AGG→BC；BC→BSD-L2；FT→SC；API→AS/MS；SYS→PD；APP→SYS；MS→APP；DS→DD；ENT→DS；TBL→ENT；CMP→MW/APP/TC；MW→APP/TC；PDS→ENT；DC→EC；AB→DMS；DMS→AGG；VO→BC；SR→BR；AB→AC；AS→MS/AC；AC→MS；SCN→DC；BO→AGG |
 | `implemented_by` | `implements_to` 的对端（**仅同层**；跨层由实现方单侧，上层不回写） |
-| `maps_to` | PD→BU/BS/BO/DC；BS→EC；BU→BD；BO→BO/AGG；DC→BD/BSD；BC→BSD-L2；SCN→BO/BP；DD→BO；ENT→BO；SYS→PD；PM→BC；API→UC；UC→AB；APP→BC；SC→DC；SR→FR；TC→TC |
+| `maps_to` | PD→BU/BS/BO/DC；BS→EC；BU→BD；BO→BO/AGG；DC→BD/BSD；BC→BSD-L2；SCN→BO/BP；DD→BO；ENT→BO；SYS→PD；PM→BC；API→UC；UC→AB；APP→BC；SC→DC；TC→TC |
 | `mapped_by` | `maps_to` 的对端（**仅同层**；`SYS→PD` 不回写 `PD.mapped_by`） |
 | `supports_to` | BD→VC；EC→VC；DC→EC；AC→SC；SCN→DC；BS→EC；APP→BC；API→FT；AB→AC/SC；TC→TC |
 | `supported_by` | `supports_to` 的对端（跨层不回写） |
-| `uses_to` | DC→SC/SC；SC→SC；AC→SC/AC；SYS→TC；APP→TC/DS；API→ENT/AC；PD→SYS；SCN→BP/DC/RR/BO；BP→ACT/RR/DC/BO；MS→ENT；BO→DD；UC/FR→SC；RR→AC/API；UC→AC/SC；FT→SC；BS→EC/DC/RR；ACT→RR/DC/BO；SR→SC；BI→VS/BS |
+| `uses_to` | DC→SC/SC；SC→SC；AC→SC/AC；SYS→TC；APP→TC/DS；API→ENT/AC；PD→SYS；SCN→BP/DC/RR/BO；BP→ACT/RR/DC/BO；MS→ENT；BO→DD；UC→SC；RR→AC/API；UC→AC/SC；FT→SC；BS→EC/DC/RR；ACT→RR/DC/BO；SR→SC；BI→VS/BS |
 | `used_by` | `uses_to` 的对端（同层双边；`PD→SYS` 见消费专节） |
 | `depends_to` / `depended_by` | PM↔PM |
 
@@ -45,7 +45,7 @@
 
 `PD.uses_to SYS` 表示产品消费系统能力，可跨库、多对多。该边由消费方 PD **单侧主定义**（跨层使用边，非实现回写）；SYS 的 `used_by` 消费视图由声明汇总，不作为人工回写的第二事实源；BS 按其产品汇总。仅该消费边允许上层关系段出现下层 SYS 纯 ID。`PD→BO/BS/DC` 为同层或业务规则关系，按允许边维护。
 
-消费不改变 SYS 的治理 parent 或 `maps_to PD`。原 SYS→PD 对标边仍按 [治理基数](governance.md#四层职责边界)，每个 SYS 仅有一个主产品，一个 PD 可由多个 SYS 实现；消费边不计入该基数。声明消费不代表提供方承诺服务或授予访问权限。
+消费不改变治理归属。按[治理基数](governance.md#四层职责边界)，SYS 通过 `implements_to` 与 PD 一一对应；消费边不计入该基数。声明消费不代表提供方承诺服务或授予访问权限。
 
 PD 的 `uses_to` 写纯 SYS ID；跨库目标位置按 [联邦配置](../../../federation/contracts/federation.md) 登记，不手写下层 HTTP、不新增 child 槽位。反向视图必须标明覆盖范围，外库不可读时标待核实，不能将局部汇总当全量消费关系；校验见 [统一校验](../../../../platform/validation/contracts/quality.md)。
 
@@ -55,7 +55,7 @@ PD 的 `uses_to` 写纯 SYS ID；跨库目标位置按 [联邦配置](../../../f
 - 解决方案不回写 `PD.mapped_by` SYS、`PD.implemented_by` PM。
 - 系统按主产品确定治理归属，另行声明实际依赖。
 - PM 直接归属 PD，由所在逻辑系统库确定维护系统。
-- 实例使用方不直接写入下层主定义实体；禁止 FT↔UC 直连；MW 不替代 MS/API。旧 TPL、ROLE、BSP 关系只作迁移输入，不作为目标关系。
+- 实例使用方不直接写入下层主定义实体；UC 直接归属 FT；MW 不替代 MS/API。旧 TPL、ROLE、BSP 关系只作迁移输入，不作为目标关系。
 - 除 `PD.uses_to SYS` 外，上层正文与回写类关系段不得点名下层首次定义实体；其他引用形态见 [引用规范](../../../federation/contracts/federation.md)。
 
 ## 领域扩展关系

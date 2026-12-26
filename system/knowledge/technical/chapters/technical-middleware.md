@@ -9,8 +9,8 @@ title: 中间件与基础组件
 
 本系统的中间件选型。
 
-> **中间件 SSOT**：MW/CMP 实体在应用层。技术服务型 PD 见业务层 technical · technical-overview。
+> **中间件 SSOT**：MW/CMP 实体在应用层。技术服务型 PL 见业务层 technical · technical-overview。
 
 ## 中间件选型
 
-写本系统选用哪些中间件，分别采用哪项 PD 或 TC。不写集群、TTL、索引、配置。
+写本系统选用哪些中间件，分别采用哪项 PL 或 TC。不写集群、TTL、索引、配置。

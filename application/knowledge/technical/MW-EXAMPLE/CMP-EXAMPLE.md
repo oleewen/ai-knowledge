@@ -14,6 +14,7 @@ ontology:
 
 ## 关系
 
+- implements_to: APP-EXAMPLE
 - implements_to: [MW-EXAMPLE](MW-EXAMPLE.md)
 
 ## 跨视角

@@ -102,15 +102,13 @@
 
 ### FT
 
-必填：`implements_to`、`implemented_by`。可选：`supported_by`。
+以 parent 唯一指向 PM 或 PD，要求条目保留稳定局部标识。
 
-### FR
-
-必填：`implements_to`、`implemented_by`。
+阶段 FR 仅映射 FT 或要求条目，UC 直接归属 FT。
 
 ### UC
 
-必填：`implements_to`。可选：`maps_to`、`mapped_by`。
+以 parent 唯一指向 FT。可选：`maps_to`、`mapped_by`。
 
 ### BR
 
@@ -152,6 +150,10 @@ PD 消费本 SYS 的反向视图由 [消费声明](../../ontology/model/contract
 必填：`implements_to`。可选：`maps_to`、`uses_to`。系统层不写 `implemented_by`；API 由应用层单侧 `implements_to` 回指本 MS。
 
 `implements_to` 恰好一个 APP；`id` 在该 APP 内唯一，跨文件完整身份按 [命名规范](identity.md#身份范围与限定引用) 表达。
+
+### AC 与 AS
+
+系统 AC 声明逻辑约束，应用 AS 按操作记录执行。两者各归属一个 MS，在同一 MS 内多对多。API 通过 implements_to 引用同 MS 的唯一主要 AS，保留 MS 宿主。
 
 ### API
 
@@ -221,7 +223,7 @@ DD 由唯一系统库主定义。通过 ENT 核实共享存储中的属性权威
 
 下列“可选”仍受 [反向同步规则](../../ontology/model/contracts/relations.md#动词与双向要求)约束：对端已声明关系时，反向字段必须填写。目标类型按关系模型；无值的可选属性不影响实体有效性。
 
-### PL（技术服务平台）
+### PL（技术服务型产品线）
 
 技术服务型 PL 归属 BS，内嵌可引用的服务目录、服务等级、接入限制、兼容与退出要求；PL 与 TC 多对多，企业在 TC 维护准入、推荐、淘汰和例外。
 

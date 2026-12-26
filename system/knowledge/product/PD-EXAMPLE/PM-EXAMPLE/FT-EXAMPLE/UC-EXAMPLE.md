@@ -14,11 +14,11 @@ ontology:
 
 ## 关系
 
-- implements_to: [FR-EXAMPLE](FR-EXAMPLE.md)
+- parent: [FT-EXAMPLE](FT-EXAMPLE.md)
 
 ## 跨视角
 
-- maps_to: [AB-EXAMPLE](../../../../../business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BC-EXAMPLE/AGG-EXAMPLE/AB-EXAMPLE.md)
+- maps_to: [AB-EXAMPLE](../../../../business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BC-EXAMPLE/AGG-EXAMPLE/AB-EXAMPLE.md)
 
 ## 详细说明
 

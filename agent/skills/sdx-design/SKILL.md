@@ -35,3 +35,7 @@ description: >
 ## 评测 / 脚本
 
 包内测试 `tests/test_skill_package.py`。路由样本 [routing.json](evals/routing.json)。
+
+## 阶段交接
+
+DSD 按操作落实 APP/MS/AS，核对同 MS 的 AC 与 API 的唯一主要 AS。按 AGG 引用组织 DE、VO 和按需建立的 DMS。

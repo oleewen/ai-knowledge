@@ -15,4 +15,4 @@ title: 系统知识库
 | 技术 | [technical/](technical/README.md) |
 | overview 缓冲 | [overview/](overview/README.md) |
 
-导航：本页 · INDEX-GUIDE 第四章。上层只写纯 ID：企业 VC/VS/BD/BSD/EC/BU/BS/BI/TC + 业务 DC/SCN/BP/ACT/RR/BO/BR/BE/PD。本层 SSOT：BC / AGG / DE / VO / DMS / AB / EVT / PM / FT / FR / UC / SR / SYS / SC / APP / MS / DD / DS / ENT。
+导航：本页 · INDEX-GUIDE 第四章。上层只写纯 ID：企业 VC/VS/BD/BSD/EC/BU/BS/BI/TC + 业务 DC/SCN/BP/ACT/RR/BO/BR/BE/PL。本层 SSOT：BC / AGG / AB / EVT / PD / PM / FT / UC / SR / SYS / SC / APP / MS / AC / DD / DS / ENT。

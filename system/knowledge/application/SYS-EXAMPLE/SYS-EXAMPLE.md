@@ -4,7 +4,7 @@ ontology:
   id: "SYS-EXAMPLE"
   type: "System"
   title: "示例系统"
-  description: "系统；implements_to 业务 业务方案；maps_to PD。"
+  description: "系统唯一承接示例产品。"
   tags: ["application", "SYS"]
   timestamp: "2026-09-13T00:00:00+08:00"
   hierarchy: "SYS"
@@ -14,13 +14,13 @@ ontology:
 
 ## 关系
 
-- implements_to: 业务方案-EXAMPLE
+- implements_to: [PD-EXAMPLE](../../product/PD-EXAMPLE/PD-EXAMPLE.md)
 - implemented_by: [APP-EXAMPLE](APP-EXAMPLE/APP-EXAMPLE.md)
 
 ## 跨视角
 
-- maps_to: PD-EXAMPLE
+- (none)
 
 ## 详细说明
 
-- 系统；implements_to 业务 业务方案（纯 ID）；maps_to PD。业务层不回写这条边。
+- 系统唯一承接示例产品。

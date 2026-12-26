@@ -14,8 +14,8 @@ ontology:
 
 ## 关系
 
-- implements_to: PD-EXAMPLE
-- implemented_by: [FT-EXAMPLE](FT-EXAMPLE/FT-EXAMPLE.md)
+- parent: [PD-EXAMPLE](../PD-EXAMPLE.md)
+- children: [FT-EXAMPLE](FT-EXAMPLE/FT-EXAMPLE.md)
 
 ## 跨视角
 

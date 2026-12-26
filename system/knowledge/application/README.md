@@ -6,7 +6,7 @@ title: 应用架构
 
 [返回 · 系统知识库](../README.md)
 
-**本层 SSOT**：SYS→APP→MS（SYS.`implements_to`→业务 业务方案）。下层不建实体文件。跨层回写不登记。企业标准只引用企业 application。方案 SSOT 只引用业务 application。字段 [application-meta.md](../../../agent/modules/knowledge/instance/contracts/perspective-meta.md#应用视角)。
+**本层 SSOT**：SYS→APP→MS→AC（SYS 唯一承接 PD）。下层不建实体文件。跨层回写不登记。企业标准只引用企业 application。方案 SSOT 只引用业务 application。字段 [application-meta.md](../../../agent/modules/knowledge/instance/contracts/perspective-meta.md#应用视角)。
 
 目录与阅读顺序见本页。
 
@@ -31,3 +31,4 @@ title: 应用架构
 | L2 | SYS | SYS-EXAMPLE | 示例系统 | [SYS-EXAMPLE/SYS-EXAMPLE.md](SYS-EXAMPLE/SYS-EXAMPLE.md) |
 | L3 | APP | APP-EXAMPLE | 示例应用 | [SYS-EXAMPLE/APP-EXAMPLE/APP-EXAMPLE.md](SYS-EXAMPLE/APP-EXAMPLE/APP-EXAMPLE.md) |
 | L4 | MS | MS-EXAMPLE | 示例微服务 | [SYS-EXAMPLE/APP-EXAMPLE/MS-EXAMPLE/MS-EXAMPLE.md](SYS-EXAMPLE/APP-EXAMPLE/MS-EXAMPLE/MS-EXAMPLE.md) |
+| L5 | AC | AC-EXAMPLE | 示例创建能力 | [SYS-EXAMPLE/APP-EXAMPLE/MS-EXAMPLE/AC-EXAMPLE.md](SYS-EXAMPLE/APP-EXAMPLE/MS-EXAMPLE/AC-EXAMPLE.md) |

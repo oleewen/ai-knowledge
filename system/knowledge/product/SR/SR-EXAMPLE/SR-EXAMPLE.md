@@ -14,7 +14,7 @@ ontology:
 
 ## 关系
 
-- (none)
+- parent: [PD-EXAMPLE](../../PD-EXAMPLE/PD-EXAMPLE.md)
 
 ## 跨视角
 

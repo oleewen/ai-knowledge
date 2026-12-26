@@ -6,7 +6,7 @@ title: 产品架构
 
 [返回 · 应用知识库](../README.md)
 
-应用侧产品入口：无本层章，无本层实体。PD / BP / BR 业务层首次定义（本层不落）。PM→FT→FR→UC/SR 系统首次定义。API 写 `supports_to`，FT 写 `supported_by`；应用层只写 API 侧。引用形式见[上游引用说明](../README.md#上游引用)。
+应用侧产品入口：无本层章，无本层实体。PL / BP / BR 业务层首次定义（本层不落）。系统定义 PD→可选 PM→FT→UC，SR 属于 PD。通过 AS 核对 API 入口。引用形式见[上游引用说明](../README.md#上游引用)。
 
 目录与阅读顺序见本页。
 

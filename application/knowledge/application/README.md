@@ -6,7 +6,7 @@ title: 应用架构
 
 [返回 · 应用知识库](../README.md)
 
-应用侧应用入口：AC / API SSOT；SYS/APP/MS 系统首次定义。业务解决方案 BS 由企业首次定义。实体台账见下方「实体」表。上游实体引用遵循[上游引用说明](../README.md#上游引用)。归档目标章 ∈ `chapters/`。
+应用侧应用入口：AS / API SSOT；SYS/APP/MS 系统首次定义。业务解决方案 BS 由企业首次定义。实体台账见下方「实体」表。上游实体引用遵循[上游引用说明](../README.md#上游引用)。归档目标章 ∈ `chapters/`。
 
 目录与阅读顺序见本页。
 
@@ -24,4 +24,5 @@ title: 应用架构
 
 | 链序 | 层级 | ID | 名称 | 文件/目录 |
 |------|------|----|------|-----------|
+| L5 | AS | AS-EXAMPLE | 示例创建操作 | [MS-EXAMPLE/AS-EXAMPLE.md](MS-EXAMPLE/AS-EXAMPLE.md) |
 | L5 | API | API-EXAMPLE | 示例 API：创建 | [MS-EXAMPLE/API-EXAMPLE.md](MS-EXAMPLE/API-EXAMPLE.md) |
