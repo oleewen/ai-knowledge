@@ -12,7 +12,7 @@ from modules.knowledge.authoring.production import build
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["init", "inspect", "federate", "freshness", "impact"])
+    parser.add_argument("action", choices=["init", "inspect", "federate", "freshness", "impact", "archive"])
     parser.add_argument("--root", type=Path, required=True)
     parser.add_argument("--plan", type=Path)
     parser.add_argument("--apply", metavar="PREVIEW_SHA256")
@@ -37,15 +37,18 @@ def main():
             from modules.knowledge.authoring.production.build import impact
             report = impact.preview(root, args.app, args.review,
                                     mode=args.mode or "incremental", targets=args.target or ())
+        elif args.action == "archive" and args.app and args.review and args.plan:
+            from modules.knowledge.authoring.production.build import batch
+            report = batch.archive_batch(root, args.app, args.review, args.plan, args.apply)
         elif args.review:
-            parser.error("--review 仅用于 federate、freshness 或 impact")
+            parser.error("--review 仅用于 federate、freshness、impact 或 archive --plan FILE")
         elif args.action == "init" and args.plan and not args.app:
             report = build.application.initialize(root, args.plan, args.apply)
         elif args.action == "inspect" and args.app and not args.plan and args.apply is None:
             report = build.application.inspect(root, args.app)
         else:
             parser.error("init --plan FILE [--apply TOKEN] | inspect --app ID | federate --app ID --review FILE [--docs DIR]")
-    except (ValueError, OSError, KeyError, TypeError) as error:
+    except (ValueError, OSError, KeyError, TypeError, RuntimeError) as error:
         print(json.dumps({"error": str(error)}, ensure_ascii=False))
         return 2
     print(json.dumps(report, ensure_ascii=False))
