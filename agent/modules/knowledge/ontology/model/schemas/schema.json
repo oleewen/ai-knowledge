@@ -2811,7 +2811,10 @@
     "entrypoints": {
       "ft_requires_local_sc": true,
       "uc_to_api": true,
-      "entry_unique_as": true,
+      "entry_unique_as": false,
+      "default_unique_as": true,
+      "simple_entry_evidence": ["实现定位", "直接响应依据", "无独立操作的理由"],
+      "conditional_dispatch": ["路由依据", "目标与结果", "未匹配处理"],
       "entry_unique_ms": true,
       "entry_ms_same_app": true,
       "event_contract_many_to_many": true,
@@ -3379,7 +3382,6 @@
     "many_to_one": [
       {"source": "AS", "verb": "implements_to", "target": "MS"},
       {"source": "API", "verb": "implements_to", "target": "MS"},
-      {"source": "API", "verb": "implements_to", "target": "AS"},
       {"source": "AC", "verb": "implements_to", "target": "MS"},
       {
         "source": "MS",

@@ -872,6 +872,65 @@ def _execution_sources(related, target, kind, verbs=("implements_to",)):
             and target in _execution_refs(row, target.rsplit("/", 1)[-1].split("-")[0], verbs)}
 
 
+def detail_pairs(row, heading):
+    """读取详细说明中的表格，忽略示例代码与注释。"""
+    body = re.sub(r"<!--.*?-->|`{3}.*?`{3}|~~~.*?~~~", "", row.get("body", ""), flags=re.S)
+    active = False
+    detail = False
+    for line in body.splitlines():
+        if line.startswith("## "):
+            detail = line.strip() == "## 详细说明"
+        cells = [cell.strip() for cell in line.strip().split("|")]
+        if not detail or len(cells) < 4 or cells[0] or cells[-1]:
+            active = False
+        elif cells[1] == heading:
+            active = True
+        elif active and not re.fullmatch(r":?-+:?", cells[1]):
+            yield cells[1], " | ".join(cells[2:-1])
+
+
+def entry_routes(row):
+    """返回入口结构结论、按完整操作身份归组的条件和未匹配处理。"""
+    targets = _execution_refs(row, "AS")
+    hosts = _execution_refs(row, "MS")
+    if len(hosts) != 1:
+        return "FAIL", {}, ""
+    host, = hosts
+    if any(target.rpartition("/")[0] != host for target in targets):
+        return "FAIL", {}, ""
+    pairs = list(detail_pairs(row, "路由依据"))
+    if not targets and not pairs:
+        detail = row.get("body", "").partition("## 详细说明")[2]
+        if re.search(r"^简单入口$", detail, re.M):
+            required = ("实现定位", "直接响应依据", "无独立操作的理由")
+            complete = all(re.search(rf"^{label}[：:][ \t]*\S", detail, re.M) for label in required)
+            return "PASS" if complete else "UNVERIFIED", {}, ""
+    if not pairs and len(targets) == 1:
+        return "PASS", {next(iter(targets)): []}, ""
+    routes, seen, fallback = {}, set(), ""
+    for condition, result in pairs:
+        if not condition or not result:
+            continue
+        if condition in seen:
+            return "FAIL", {}, ""
+        seen.add(condition)
+        if condition.startswith(("default", "未匹配")):
+            if fallback:
+                return "FAIL", {}, ""
+            fallback = result
+            continue
+        target = re.split(r"[，,\s]", result)[0]
+        if "/" not in target:
+            target = host + "/" + target
+        if target not in targets:
+            return "FAIL", {}, ""
+        routes.setdefault(target, []).append(condition)
+    if not routes:
+        return "FAIL", {}, ""
+    complete = routes.keys() == targets and fallback
+    return "PASS" if complete else "UNVERIFIED", routes, fallback
+
+
 def _execution_host(row, related, kind, rule):
     hosts = _execution_refs(row, "MS")
     name = row.get("id", "")
@@ -880,8 +939,16 @@ def _execution_host(row, related, kind, rule):
     findings = [("PASS", rule, f"{kind} 宿主 {next(iter(hosts))}")]
     target_kind = "AS" if kind == "API" else "AC"
     targets = _execution_refs(row, target_kind)
-    if kind == "API" and len(targets) != 1:
-        findings.append(("FAIL", rule, "API 必须唯一关联主要 AS"))
+    if kind == "API":
+        status, routes, fallback = entry_routes(row)
+        if status == "FAIL":
+            findings.append((status, rule, "API 默认唯一关联主要 AS，分发须逐项提供同宿主目标和依据"))
+        elif status == "UNVERIFIED":
+            missing = sorted(targets - routes.keys())
+            reason = f"缺少分发条件 {missing}" if missing else "缺少未匹配处理"
+            findings.append((status, rule, reason if targets else "简单入口豁免缺证"))
+        else:
+            findings.append((status, rule, f"入口操作 {routes} 未匹配处理 {fallback}"))
     if kind != "AC":
         for target in sorted(targets):
             if target not in related:

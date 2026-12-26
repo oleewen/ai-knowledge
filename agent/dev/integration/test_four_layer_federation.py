@@ -427,7 +427,7 @@ class FourLayerAcceptanceA2Tests(unittest.TestCase):
         schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
         one_to_one = {(x["source"], x["verb"], x["target"]) for x in schema["cardinality"]["one_to_one"]}
         self.assertNotIn(("AC", "implements_to", "SC"), one_to_one)
-        self.assertIn({"source": "API", "verb": "implements_to", "target": "AS"}, schema["cardinality"]["many_to_one"])
+        self.assertNotIn({"source": "API", "verb": "implements_to", "target": "AS"}, schema["cardinality"]["many_to_one"])
         # 同一个 AC 可支撑多个 SC。
         self.fixture.place([next(row for row in SAMPLES if row[1] == "AC-ETA"),
                             ("SC", "SC-EXTRA", "application", "system", None)],
