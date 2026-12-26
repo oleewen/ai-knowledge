@@ -40,7 +40,31 @@ def materials(feature):
     return entries
 
 
+def mask_inline_code(line):
+    # Outside code an odd backslash escapes only the first tick. Inside
+    # code backslashes are literal, so index closers by their full length.
+    runs = list(re.finditer(r"(?<!\\)(\\*)(`+)", line))
+    nearest = {}
+    spans = []
+    for run in reversed(runs):
+        width = len(run[2])
+        escaped = len(run[1]) % 2
+        end = nearest.get(width - escaped)
+        if end is not None:
+            spans.append((run.start(2) + escaped, end))
+        nearest[width] = run.end()
+
+    parts = []
+    cursor = 0
+    for start, end in reversed(spans):
+        if start >= cursor:
+            parts.extend((line[cursor:start], "CODE"))
+            cursor = end
+    return "".join(parts) + line[cursor:]
+
+
 def markdown_prose(text):
+    paragraph = False
     fence = None
     list_indent = None
     for line in text.splitlines(keepends=True):
@@ -60,9 +84,9 @@ def markdown_prose(text):
         if list_indent and (depth != list_indent[0] or body.strip() and indent < list_indent[1]):
             list_indent = None
         # Keep possible list continuations for conservative reference checks.
-        if not list_indent and (indent >= 4 or "\t" in body[:indent]):
+        if not paragraph and not list_indent and (indent >= 4 or "\t" in body[:indent]):
             continue
-        if marker := re.match(r" *(?:[-+*]|[0-9]{1,9}[.)])[ \t]+", body):
+        if marker := re.match(r" {0,3}(?:[-+*]|[0-9]{1,9}[.)])[ \t]+", body):
             list_indent = depth, marker.end()
             body = body[marker.end():]
         elif list_indent:
@@ -73,9 +97,12 @@ def markdown_prose(text):
             padding = " " * list_indent[1] if list_indent else ""
             prefix = re.compile(r" {0,3}>[ \t]?" * depth + padding)
             closing = re.compile(r" {0,3}" + opening[1] + r"+\s*")
+            paragraph = False
             fence = prefix, closing
             continue
-        yield re.sub(r"(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)", "CODE", line)
+        # Indented code cannot interrupt a paragraph, including lazy continuations.
+        paragraph = bool(body.strip()) and not re.match(r" {0,3}#{1,6}(?:\s|$)", body)
+        yield mask_inline_code(line)
 
 
 def reference_destinations(text):

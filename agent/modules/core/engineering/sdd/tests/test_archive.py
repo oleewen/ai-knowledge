@@ -90,9 +90,32 @@ class Archive(unittest.TestCase):
             with self.subTest(flags=flags):
                 self.archive(*flags, fail=True)
 
+    def test_indented_paragraph_link_blocks_archive(self):
+        (self.root / "ref.md").write_text("# Notes")
+        (self.feature / "decision.md").write_text("正文\n    [real](../ref.md)")
+        for flags in ((), ("--apply",)):
+            with self.subTest(flags=flags):
+                self.archive(*flags, fail=True)
+
+    def test_literal_backticks_leave_links_visible(self):
+        (self.root / "ref.md").write_text("# Notes")
+        for text in (
+            r"\`[real](../ref.md)\`",
+            r"\\\`[real](../ref.md)\`",
+            r"\``[real](../ref.md)``",
+            "``[real](../ref.md)`",
+        ):
+            (self.feature / "decision.md").write_text(text)
+            for flags in ((), ("--apply",)):
+                with self.subTest(text=text, flags=flags):
+                    self.archive(*flags, fail=True)
+
     def test_code_examples_survive_archive(self):
         (self.root / "ref.md").write_text("# Notes")
         examples = (
+            r"\\`[demo](../ref.md)`" + "\n",
+            r"\``[demo](../ref.md)\`" + "\n",
+            "``a ` [demo](../ref.md) ` b``\n",
             "    [r]: ../ref.md\n",
             "> ```md\n> [r]: ../ref.md\n> ```\n",
             "> ```[demo](../ref.md)```\n",
