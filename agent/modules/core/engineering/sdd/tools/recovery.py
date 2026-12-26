@@ -9,17 +9,17 @@ import yaml
 
 from .acceptance import acceptance_errors, requirements_digest
 from .ownership import digest, locked, publish, read_record, signature, snapshot, verify
-from .tickets import TicketLoader, load_ticket
+from .tickets import TicketLoader, inspect_feature, load_ticket
 from .workspace import export_materials, resolve_feature, resolve_issue
 
 
 def git(root, *args):
     env = {k: v for k, v in os.environ.items() if not k.startswith(("SDD_", "GIT_"))}
     result = subprocess.run(["git", "--no-optional-locks", "-c", "core.fsmonitor=false",
-                             "-C", root, *args], env=env, capture_output=True, text=True)
+                             "-C", root, *args], env=env, capture_output=True)
     if result.returncode:
-        raise ValueError(result.stderr or f"无法核实 Git {args}")
-    return result.stdout.rstrip("\n")
+        raise ValueError(os.fsdecode(result.stderr) or f"无法核实 Git {args}")
+    return os.fsdecode(result.stdout).rstrip("\n")
 
 
 def checkout(root):
@@ -30,7 +30,34 @@ def checkout(root):
                 common=git(root, "rev-parse", "--path-format=absolute", "--git-common-dir"))
 
 
-def dirty(root, main):
+def signed_record(token, proof, record):
+    if not isinstance(proof, str) or not isinstance(record, dict):
+        return False
+    fields = record.copy()
+    return fields.pop("signature", None) == signature(token, proof, fields)
+
+
+def verified_history(feature, records, token):
+    if not records:
+        return set()
+    paths = {feature / "execution.yaml"}
+    for proof, record in records.items():
+        if not signed_record(token, proof, record):
+            return set()
+        name = record.get("evidence")
+        if not isinstance(name, str) or not name.startswith("evidence/"):
+            return set()
+        try:
+            content, = export_materials(feature, [name]).values()
+        except (ValueError, OSError):
+            return set()
+        if digest(content) != record.get("sha256"):
+            return set()
+        paths.add(feature / name)
+    return paths
+
+
+def dirty(root, main, feature, evidence, records, token):
     if root != main and snapshot(root / ".sdd-writer") is not None:
         return True
     metadata = Path(git(root, "rev-parse", "--absolute-git-dir"))
@@ -38,9 +65,19 @@ def dirty(root, main):
            ("MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "rebase-merge",
             "rebase-apply", "sequencer", "BISECT_START", "index.lock")):
         return True
-    lines = git(root, "status", "--porcelain", "--untracked-files=all",
-                "--ignore-submodules=none").splitlines()
-    return any(line != "?? .sdd-writer" for line in lines)
+    entries = git(root, "status", "--porcelain", "-z", "--untracked-files=all",
+                  "--ignore-submodules=none").split("\0")
+    allowed = {main / ".sdd-writer"}
+    if feature.parent == root / ".sdd":
+        allowed.update(feature / name for name in
+                       (".sdd-owner", "spec.md", "plan.md", evidence)
+                       if (feature / name).is_file())
+        allowed.update(verified_history(feature, records, token))
+        graph = inspect_feature(feature)
+        if graph["ok"]:
+            allowed.update(resolve_issue(feature, key) for key in graph["statuses"])
+    return any(entry and (not entry.startswith("?? ") or root / entry[3:] not in allowed)
+               for entry in entries)
 
 
 def execution(args):
@@ -105,7 +142,7 @@ def decide(args, feature, main, token, ticket, requirements, guard):
         evidence = args.evidence
     else:
         saved = records.get(proof)
-        if not isinstance(saved, dict) or saved.pop("signature", None) != signature(token, proof, saved):
+        if not signed_record(token, proof, saved):
             raise ValueError("执行基线缺失或签名不符")
         work = Path(saved["workspace"])
         evidence = saved["evidence"]
@@ -130,17 +167,21 @@ def decide(args, feature, main, token, ticket, requirements, guard):
                 or export_materials(feature, [evidence])[evidence] != content):
             raise ValueError("工作区或证据已变化")
 
+    def has_changes():
+        return any(dirty(root, main, feature, evidence, records, token)
+                   for root in {work, main})
+
     if creating:
-        if head != base or integrated != base or any(dirty(root, main) for root in {work, main}):
+        if head != base or integrated != base or has_changes():
             raise ValueError("起点不符或存在原有修改")
         records[proof] = dict(anchor, signature=signature(token, proof, anchor))
         publish(path, old, yaml.safe_dump(records).encode(), recheck)
         return dict(ok=True, base=base)
-    if saved != anchor:
+    if saved != dict(anchor, signature=signature(token, proof, anchor)):
         raise ValueError("资源、要求或证据已变化")
     action = "hold"
     if args.exited_worker == claim["worker"]:
-        if any(dirty(root, main) for root in {work, main}):
+        if has_changes():
             action = "preserve"
         elif git(main, "merge-base", base, head) != base or git(
                 main, "merge-base", base, integrated) != base:
