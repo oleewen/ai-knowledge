@@ -52,6 +52,16 @@ def markdown_prose(text):
             yield line
 
 
+def reference_destinations(text):
+    # Container markers can recur on each line of a label or destination.
+    prose = re.sub(r"(?m)^[ \t]*(?:(?:>|(?:[-+*]|[0-9]{1,9}[.)])[ \t])[ \t]*)*", "", text)
+    for definition in re.finditer(r"(?m)^\[(?!\^)(?:\\[^\n]|[^\\\[\]])+\]:[ \t]*\n?", prose):
+        destination = re.compile(r"<([^<>\n]*)>|([^\s<>]+)").match(prose, definition.end())
+        if not destination:
+            raise ValueError("无法判明归档引用目标")
+        yield destination[1] if destination[1] is not None else destination[2]
+
+
 def check_links(feature, target, entries):
     for relative in entries:
         if relative.suffix != ".md":
@@ -59,10 +69,7 @@ def check_links(feature, target, entries):
         path = feature / relative
         text = "".join(markdown_prose(path.read_text(encoding="utf-8")))
         links = re.findall(r"\]\(<?([^\s)>]+)>?(?:\s+[^)]*)?\)", text)
-        for angle, bare in re.findall(
-            r"(?m)^ {0,3}\[(?!\^)[^\[\]\n]+\]:[ \t]*(?:\n[ \t]*)?(?:<([^>\n]+)>|(\S+))", text
-        ):
-            links.append(angle or bare)
+        links.extend(reference_destinations(text))
         for link in links:
             ref = urlsplit(link)
             if ref.scheme or ref.netloc or not ref.path:

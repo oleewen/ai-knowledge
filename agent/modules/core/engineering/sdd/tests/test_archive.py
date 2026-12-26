@@ -90,6 +90,22 @@ class Archive(unittest.TestCase):
             with self.subTest(flags=flags):
                 self.archive(*flags, fail=True)
 
+    def test_container_definitions_cannot_bypass_archive_checks(self):
+        (self.root / "ref.md").write_text("# Notes")
+        for flags in ((), ("--apply",)):
+            for definition in (
+                "> [r]: ../ref.md",
+                "- [r]: ../ref.md",
+                "1) > - [r]:\n   >   <../ref.md>",
+                "- item\n\n      [r]: ../ref.md",
+                "> [long\n> label]:\n> ../ref.md",
+                "> [r]:\n> <unterminated",
+            ):
+                with self.subTest(flags=flags, definition=definition):
+                    label = "long label" if "long" in definition else "r"
+                    (self.feature / "decision.md").write_text(f"[link][{label}]\n\n{definition}\n")
+                    self.archive(*flags, fail=True)
+
     def test_reference_anchors_survive_move_and_examples_are_ignored(self):
         (self.feature / "ref.md").write_text("# Notes")
         docs = self.feature / "docs"
