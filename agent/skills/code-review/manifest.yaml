@@ -7,5 +7,5 @@ dependencies: {}
 exports:
   entry: SKILL.md
 distribution:
-  include: [manifest.yaml, SKILL.md, agents/openai.yaml, references]
+  include: [manifest.yaml, LICENSE, SKILL.md, agents/openai.yaml, references]
   dev: [tests, evals]
