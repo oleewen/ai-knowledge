@@ -394,3 +394,101 @@ class Maintenance(unittest.TestCase):
         report = self.cli("impact", *args, code=1)
         self.assertEqual([o["action"] for o in report["objects"]], ["冲突", "缺证"])
         self.assertEqual(report["objects"][1]["impact"], "待核实")
+
+    def batch(self):
+        self.initialize()
+        self.commit("src/order.py", "changed")
+        _, *args = self.freshness()
+        data = json.loads(args[-1].read_bytes())
+        row = data["records"][0]
+        data["records"].append(dict(row, entity="APP-ORDER/MS-ORDER/AS-PAY", symbol="pay"))
+        args[-1].write_text(json.dumps(data))
+        plan = self.root / "batch.json"
+        plan.write_text(json.dumps([dict(entity=row["entity"], content="# 取消订单",
+                                         scan_scope=dict(HARD=["APP-ORDER"], SEMANTIC=["订单"],
+                                                         POSSIBLE=["订单"]),
+                                         evidence="src/order.py#cancel",
+                                         verified_at="2026-12-26T10:00:00Z")]))
+        return ("archive", *args, "--plan", plan)
+
+    def test_batch_archive(self):
+        args = self.batch()
+        before = self.files_snapshot()
+        token = self.cli(*args)["token"]
+        self.assertEqual(before, self.files_snapshot())
+        self.cli(*args, "--apply", token)
+        checks = self.cli("freshness", *args[1:5])["checks"]
+        self.assertEqual([c["record"]["commit"] for c in checks], [self.git_tip(), self.head])
+        chapter, = self.root.rglob("AS-CANCEL.md")
+        self.assertEqual(chapter.read_text(), "# 取消订单")
+        guide, = self.root.rglob("INDEX-GUIDE.md")
+        self.assertIn("APP-ORDER/MS-ORDER/AS-CANCEL", guide.read_text())
+
+    def test_batch_repeat_and_resume(self):
+        args = self.batch()
+
+        def apply():
+            return self.cli(*args, "--apply", self.cli(*args)["token"])
+
+        apply()
+        before = self.files_snapshot()
+        self.assertFalse(apply()["writes"])
+        self.assertEqual(before, self.files_snapshot())
+        args[-1].write_text(args[-1].read_text().replace("AS-CANCEL", "AS-PAY"))
+        apply()
+        guide, = self.root.rglob("INDEX-GUIDE.md")
+        for name in ("AS-PAY", "AS-CANCEL"):
+            self.assertEqual(guide.read_text().count(f"[APP-ORDER/MS-ORDER/{name}]"), 1)
+        checks = self.cli("freshness", *args[1:5])["checks"]
+        self.assertEqual([c["status"] for c in checks], ["已核实"] * 2)
+
+    def test_batch_conflict_and_stale_snapshots(self):
+        args = self.batch()
+        plan = args[-1]
+        entries = json.loads(plan.read_bytes())
+        token = self.cli(*args)["token"]
+        for path in (plan, args[4], self.root / ".application-knowledge/APP-ORDER.json"):
+            path.touch()
+            before = self.files_snapshot()
+            self.cli(*args, "--apply", token, code=2)
+            self.assertEqual(before, self.files_snapshot())
+            token = self.cli(*args)["token"]
+        self.commit("src/order.py", "concurrent")
+        before = self.files_snapshot()
+        self.cli(*args, "--apply", token, code=2)
+        self.assertEqual(before, self.files_snapshot())
+        self.cli(*args, "--apply", self.cli(*args)["token"])
+        token = self.cli(*args)["token"]
+        chapter, = self.root.rglob("AS-CANCEL.md")
+        chapter.write_text("人工修改")
+        before = self.files_snapshot()
+        self.cli(*args, "--apply", token, code=2)
+        self.assertEqual(before, self.files_snapshot())
+        entries[0]["conflicts"] = [dict(level="SEMANTIC", reason="金额冲突")]
+        plan.write_text(json.dumps(entries))
+        before = self.files_snapshot()
+        self.cli(*args, code=1)
+        self.assertEqual(before, self.files_snapshot())
+
+    def test_batch_rename_preserves_history(self):
+        args = self.batch()
+        subprocess.run(["git", "mv", "src/order.py", "src/new.py"], cwd=self.root, check=True)
+        self.commit("src/new.py", self.root.name)
+        self.cli(*args, "--apply", self.cli(*args)["token"])
+        first, second = self.cli("freshness", *args[1:5])["checks"]
+        self.assertEqual(first["record"]["invalidation_scope"], ["src/new.py"])
+        self.assertEqual(first["record"]["history"][0]["commit"], self.head)
+        self.assertEqual(second["record"]["invalidation_scope"], ["src/order.py"])
+
+    def test_batch_separate_review_preserves_index(self):
+        args = self.batch()
+        self.cli(*args, "--apply", self.cli(*args)["token"])
+        data = json.loads(args[4].read_bytes())
+        other = self.root / "other.json"
+        other.write_text(json.dumps(dict(app=data["app"], records=data["records"][1:])))
+        args[-1].write_text(args[-1].read_text().replace("AS-CANCEL", "AS-PAY"))
+        args = (*args[:4], other, *args[5:])
+        self.cli(*args, "--apply", self.cli(*args)["token"])
+        guide, = self.root.rglob("INDEX-GUIDE.md")
+        self.assertIn("AS-CANCEL", guide.read_text())
+        self.assertIn("AS-PAY", guide.read_text())
