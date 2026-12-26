@@ -1,0 +1,114 @@
+import json
+import os
+import subprocess
+import sys
+import unittest
+from unittest.mock import patch
+
+import test_acceptance
+from test_tickets import CLI
+
+
+class Archive(unittest.TestCase):
+    ticket = test_acceptance.Acceptance.ticket
+    record = test_acceptance.Acceptance.record
+    write = test_acceptance.Acceptance.write
+    snapshot = test_acceptance.Acceptance.snapshot
+
+    def setUp(self):
+        test_acceptance.Acceptance.setUp(self)
+        self.path, self.evidence = self.record("01")
+        self.target = self.root / "archive" / self.feature.name
+        env = patch.dict(os.environ, SDD_ACCEPTANCE_CONTEXT=json.dumps(self.context))
+        env.start()
+        self.addCleanup(env.stop)
+
+    def archive(self, *flags, fail=False):
+        before = self.snapshot()
+        result = subprocess.run([sys.executable, "-B", CLI, "archive", self.feature,
+                                 "--root", self.root, *flags], capture_output=True, text=True)
+        self.assertEqual(result.returncode, int(fail), result.stderr + result.stdout)
+        data = json.loads(result.stdout)
+        self.assertEqual(data["ok"], not fail)
+        if fail or "--apply" not in flags:
+            self.assertEqual(before, self.snapshot())
+        return data
+
+    def test_preflight_requires_current_acceptance_and_is_read_only(self):
+        self.assertEqual(self.archive()["state"], "completed")
+        self.assertFalse(self.target.parent.exists())
+        with patch.dict(os.environ, SDD_ACCEPTANCE_CONTEXT="{}"):
+            self.archive("--apply", fail=True)
+        self.ticket("01", status="claimed")
+        self.archive(fail=True)
+
+    invoke = test_acceptance.Acceptance.invoke
+    call = test_acceptance.Acceptance.call
+
+    def test_dispatch_and_concurrent_writer_block_archive(self):
+        from tools.ownership import locked
+        self.token = ""
+        self.token = self.call("acquire", self.feature, "--workspace", self.root, "--run", "r")["token"]
+        self.archive(fail=True)
+        self.archive("--apply", fail=True)
+        self.call("release", self.feature)
+        with locked(self.feature):
+            self.archive("--apply", fail=True)
+        self.archive("--dry-run")
+
+    def test_archive_preserves_materials_and_linked_followup(self):
+        (self.feature / "execution.yaml").write_text("base: abc")
+        (self.feature / "scratch").write_text("temporary")
+        (self.feature / "decision.md").write_text("[spec](spec.md)")
+        before = {self.target / p.relative_to(self.feature): v for p, v in self.snapshot().items()}
+        self.archive()
+        self.assertEqual(self.archive("--apply")["state"], "archived")
+        self.assertFalse(self.feature.exists())
+        self.assertEqual(before, self.snapshot())
+        followup = self.root / "feature-fix"
+        followup.mkdir()
+        (followup / "spec.md").write_text(f"[history]({self.target}/spec.md)")
+        self.feature = followup
+        self.issues = followup / "issues"
+        self.issues.mkdir()
+        self.record("01")
+        self.archive("--apply")
+        self.assertTrue(before.items() <= self.snapshot().items())
+
+    def test_existing_empty_target_is_never_replaced(self):
+        self.archive()
+        self.target.mkdir(parents=True)
+        original = self.target.stat().st_ino
+        self.archive("--apply", fail=True)
+        self.archive(fail=True)
+        self.assertEqual(original, self.target.stat().st_ino)
+
+    def test_missing_and_relocated_references_block_move(self):
+        decision = self.feature / "decision.md"
+        decision.write_text("[log](evidence/missing.txt)")
+        self.archive(fail=True)
+        (self.root / "log").write_text("baseline")
+        decision.write_text("[log](../log)")
+        self.archive("--apply", fail=True)
+        decision.write_text("[log](spec.md)")
+        self.archive("--apply")
+
+    def test_concurrent_archive_rechecks_final_evidence(self):
+        from tools.acceptance import requirements_digest
+        self.record("02")
+        self.archive("--apply", fail=True)
+        proof = self.feature / "evidence/log"
+        proof.parent.mkdir()
+        digest = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        self.write(proof.parent / "acceptance.md", dict(
+            self.evidence, requirements=requirements_digest(self.feature),
+            results=["01", "02"], references={"evidence/log": digest}))
+        proof.write_text("abc")
+        self.archive()
+        proof.write_text("changed")
+        self.archive("--apply", fail=True)
+        proof.write_text("abc")
+        self.token = ""
+        self.call("archive", self.feature, "--root", self.root, "--apply", race=True)
+        self.assertEqual((self.target / "evidence/log").read_text(), "abc")
+        self.call("acquire", self.target, "--workspace", self.root, "--run", "r", fail=True)

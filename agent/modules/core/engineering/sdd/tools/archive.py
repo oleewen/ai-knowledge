@@ -1,0 +1,90 @@
+import ctypes
+import os
+import re
+import sys
+from contextlib import ExitStack
+from pathlib import Path
+from urllib.parse import unquote, urlsplit
+
+from .acceptance import acceptance_errors
+from .ownership import locked, read_record, snapshot
+from .workspace import resolve_feature
+
+
+def move_exclusive(source, target):
+    # POSIX rename alone can replace an empty directory created after preflight.
+    libc = ctypes.CDLL(None, use_errno=True)
+    name, flag = ("renameatx_np", 4) if sys.platform == "darwin" else ("renameat2", 1)
+    rename = getattr(libc, name, None)
+    if rename is None:
+        raise ValueError("系统不支持排他归档")
+    with ExitStack() as stack:
+        args = []
+        for path in (source, target):
+            fd = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+            stack.callback(os.close, fd)
+            args.extend((fd, os.fsencode(path.name)))
+        if rename(*args, flag):
+            error = ctypes.get_errno()
+            raise OSError(error, os.strerror(error), str(target))
+
+
+def materials(feature):
+    if feature.is_symlink() or not feature.is_dir():
+        raise ValueError(f"无效归档目录 {feature}")
+    entries = {Path("."): feature.stat().st_ino}
+    for path in feature.rglob("*"):
+        if path.is_symlink() or not (path.is_file() or path.is_dir()):
+            raise ValueError(f"无法安全归档 {path}")
+        entries[path.relative_to(feature)] = path.stat().st_ino if path.is_dir() else snapshot(path)
+    return entries
+
+
+def check_links(feature, target, entries):
+    for relative in entries:
+        if relative.suffix != ".md":
+            continue
+        path = feature / relative
+        text = path.read_text(encoding="utf-8")
+        for link in re.findall(r"\]\(<?([^\s)>]+)>?(?:\s+[^)]*)?\)", text):
+            ref = urlsplit(link)
+            if ref.scheme or ref.netloc or not ref.path:
+                continue
+            name = unquote(ref.path)
+            current = (path.parent / name).resolve(strict=True)
+            expected = target / current.relative_to(feature) if current.is_relative_to(feature) else current
+            if (target / relative.parent / name).resolve() != expected:
+                raise ValueError(f"归档将改变引用 {relative} → {link}")
+
+
+def archive(args):
+    feature = resolve_feature(Path.cwd(), explicit=args.feature, root=args.root or ".sdd")
+    target = feature.parent / "archive" / feature.name
+    with locked(feature):
+        parent = target.parent
+        if (parent.is_symlink() or (parent.exists() and not parent.is_dir())
+                or os.path.lexists(target)):
+            raise ValueError(f"归档目标冲突 {target}")
+        entries = materials(feature)
+        for name in (".sdd-owner", ".sdd-writer"):
+            path = feature / name
+            if read_record(path, snapshot(path)):
+                raise ValueError("仍有活跃调度者")
+        errors = acceptance_errors(feature)
+        if errors:
+            raise ValueError("；".join(errors))
+        check_links(feature, target, entries)
+        if materials(feature) != entries:
+            raise ValueError("预检期间 Feature 已改变")
+        if args.apply:
+            target.parent.mkdir(exist_ok=True)
+            move_exclusive(feature, target)
+            try:
+                if materials(target) != entries:
+                    raise ValueError("归档材料已改变")
+                check_links(target, target, entries)
+            except (OSError, ValueError, RuntimeError):
+                if target.is_dir() and not target.is_symlink() and target.stat().st_ino == entries[Path(".")]:
+                    move_exclusive(target, feature)
+                raise
+        return dict(ok=True, state="archived" if args.apply else "completed", target=str(target))
