@@ -12,6 +12,7 @@ import tempfile
 
 import yaml
 
+from .acceptance import acceptance_errors
 from .tickets import inspect_feature, TicketLoader
 from .workspace import resolve_feature, resolve_issue
 
@@ -197,8 +198,9 @@ def start_claim(args, owner, token, ticket, graph):
 
 
 def require_acceptance(path, ticket):
-    # 08 supplies the evidence check for both completion paths.
-    raise ValueError("验收检查尚未接入，拒绝 resolved")
+    errors = acceptance_errors(path.parent.parent, ticket["id"])
+    if errors:
+        raise ValueError("；".join(errors))
 
 
 def transition(args, owner, token, ticket, graph, path):

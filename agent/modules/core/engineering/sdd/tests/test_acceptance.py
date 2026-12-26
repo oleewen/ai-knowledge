@@ -4,7 +4,11 @@ import sys
 import unittest
 from unittest.mock import patch
 
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import test_tickets
+import test_ownership
 
 sys.path.insert(0, str(test_tickets.CLI.parents[1]))
 
@@ -48,6 +52,38 @@ class Acceptance(unittest.TestCase):
         body = path.read_text().split("## Evidence")[0] if path.exists() else ""
         path.write_text(body.replace("[ ]", "[x]") + "## Evidence\n```yaml\n"
                         + json.dumps(record) + "\n```\n")
+
+    invoke = test_ownership.Ownership.invoke
+    call = test_ownership.Ownership.call
+
+    def test_resolve_claimed(self):
+        self.resolve_with_evidence(False)
+
+    def test_resolve_implemented(self):
+        self.resolve_with_evidence(True)
+
+    def resolve_with_evidence(self, implemented):
+        path, _ = self.record("01")
+        path.write_text(path.read_text().replace("status: resolved", "status: pending"))
+        self.token = ""
+        self.token = self.call("acquire", self.feature, "--workspace", self.root, "--run", "r")["token"]
+        rev = self.call("claim", self.feature, "01", "--worker", "w", "--base", "abc")
+
+        def update(target, fail=False):
+            return self.call("update", self.feature, "01", "--worker", "w",
+                             "--from", rev["status"], "--to", target,
+                             "--mtime-ns", rev["mtime_ns"], "--sha256", rev["sha256"], fail=fail)
+
+        if implemented:
+            rev = update("implemented")
+        before = self.snapshot()
+        with patch.dict(os.environ, SDD_ACCEPTANCE_CONTEXT="{}"):
+            update("resolved", fail=True)
+        self.assertEqual(self.snapshot(), before)
+        with patch.dict(os.environ, SDD_ACCEPTANCE_CONTEXT=json.dumps(self.context)):
+            self.assertEqual(update("resolved")["status"], "resolved")
+            self.assertEqual(self.command()["state"], "completed")
+            self.call("release", self.feature)
 
     def test_inline(self):
         path, record = self.record("01")
