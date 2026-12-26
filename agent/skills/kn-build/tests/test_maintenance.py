@@ -178,3 +178,104 @@ class Maintenance(unittest.TestCase):
         self.plan["sources"][0]["scope"] = "src"
         self.root = other
         self.cli("init", "--plan", self.file, code=2)
+
+    def commit(self, path, content):
+        (self.root / path).write_text(content)
+        subprocess.run(["git", "add", "-f", path], cwd=self.root, check=True)
+        subprocess.run(["git", "-c", "user.name=T", "-c", "user.email=t@example.org",
+                        "commit", "-qm", path], cwd=self.root, check=True)
+
+    def freshness(self, **changes):
+        row = dict(self.plan["sources"][0], commit=self.head,
+                   entity="APP-ORDER/MS-ORDER/AS-CANCEL", symbol="order.cancel",
+                   verified_at="2026-12-01T00:00:00Z", evidence="src/order.py",
+                   progress="complete", invalidation_scope=["src/order.py"])
+        review = self.root / "review.json"
+        review.write_text(json.dumps(dict(app="APP-ORDER", records=[row], **changes)))
+        return ("freshness", "--app", "APP-ORDER", "--review", review)
+
+    def test_freshness_docs_then_source(self):
+        self.initialize()
+        args = self.freshness()
+        self.commit("src/README.md", "说明")
+        report = self.cli(*args)
+        self.assertEqual(report["checks"][0]["status"], "已核实")
+        self.assertEqual(report["checks"][0]["changed"], [])
+        self.commit("src/order.py", "cancel")
+        check = self.cli(*args)["checks"][0]
+        self.assertEqual(check["changed"], ["src/order.py"])
+        self.assertEqual(check["status"], "有变更待核对")
+        self.assertEqual(check["record"]["commit"], self.head)
+
+    def test_freshness_branch_is_separate_and_read_only(self):
+        self.initialize()
+        subprocess.run(["git", "checkout", "-qb", "dev"], cwd=self.root, check=True)
+        self.commit("src/order.py", "candidate")
+        args = self.freshness(candidate="dev")
+
+        def files():
+            return {p: (p.stat().st_mtime_ns, p.read_bytes())
+                    for p in self.root.rglob("*") if p.is_file()}
+
+        before = files()
+        report = self.cli(*args)
+        self.assertEqual(report["checks"][0]["status"], "已核实")
+        self.assertEqual(report["candidate"]["checks"][0]["affected"], ["src/order.py"])
+        self.assertEqual(report["sources"][0]["commit"], self.head)
+        self.assertEqual(self.cli(*args), report)
+        self.cli(*args, "--apply", "token", code=2)
+        self.assertEqual(before, files())
+
+    def test_freshness_missing_and_unreachable_baselines_rebuild_only_scope(self):
+        self.initialize()
+        self.commit("src/unrelated.py", "other")
+        args = self.freshness()
+        review = json.loads(args[-1].read_text())
+        row = review["records"][0]
+        review["records"].extend([dict(row, commit="a" * 40), dict(row, commit=None)])
+        args[-1].write_text(json.dumps(review))
+        valid, lost, missing = self.cli(*args)["checks"]
+        self.assertEqual(valid["status"], "已核实")
+        for check in (lost, missing):
+            self.assertEqual(check["status"], "无法核实")
+            self.assertEqual(check["rebuild"], ["src/order.py"])
+            self.assertIsNone(check["changed"])
+
+    def test_freshness_gray_and_external_reviews_are_independent(self):
+        self.initialize()
+        evidence = [dict(kind=k, version=v, environment=e, scope=s, evidence="log#1")
+                    for k, v, e, s in [
+                        ("runtime", "v2", "prod", "gray-1%"),
+                        ("deployment", "v1", "prod", "stable"),
+                        ("test", "v2", "qa", "buyer"),
+                        ("config", "v3", "prod", "limit"),
+                        ("upstream", "v4", "system", "AC-1")]]
+        report = self.cli(*self.freshness(external=evidence))
+        self.assertEqual(report["checks"][0]["changed"], [])
+        self.assertEqual(report["external_reviews"],
+                         [dict(item, status="待人工核对") for item in evidence])
+        evidence[0]["scope"] = ""
+        self.cli(*self.freshness(external=evidence), code=2)
+
+    def test_freshness_unreviewed_source_has_no_implied_baseline(self):
+        peer = self.root.parent / "pay"
+        repository(peer)
+        self.plan["sources"].append(dict(repo="../pay", scope="src", branch="main"))
+        self.initialize()
+        args = self.freshness()
+        report = self.cli(*args)
+        self.assertEqual(report["unreviewed"][0]["repo"], "../pay")
+        self.assertEqual(report["unreviewed"][0]["rebuild"], ["src/order.py"])
+        self.assertEqual(report["unreviewed"][0]["status"], "无法核实")
+        review = json.loads(args[-1].read_text())
+        review["records"][0]["progress"] = "partial"
+        args[-1].write_text(json.dumps(review))
+        self.assertEqual(self.cli(*args)["checks"][0]["status"], "部分核实")
+
+    def test_freshness_removed_scope_still_reports_deletion(self):
+        self.initialize()
+        subprocess.run(["git", "mv", "src", "renamed"], cwd=self.root, check=True)
+        self.commit("README.md", "moved")
+        report = self.cli(*self.freshness())
+        self.assertEqual(report["checks"][0]["affected"], ["src/order.py"])
+        self.cli("inspect", "--app", "APP-ORDER", code=2)
