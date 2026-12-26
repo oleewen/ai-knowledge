@@ -83,6 +83,25 @@ class Archive(unittest.TestCase):
         self.archive(fail=True)
         self.assertEqual(original, self.target.stat().st_ino)
 
+    def test_relocated_reference_definition_blocks_preflight_and_apply(self):
+        (self.root / "ref.md").write_text("# Notes")
+        (self.feature / "decision.md").write_text("[link][r]\n\n[r]: ../ref.md\n")
+        for flags in ((), ("--apply",)):
+            with self.subTest(flags=flags):
+                self.archive(*flags, fail=True)
+
+    def test_reference_anchors_survive_move_and_examples_are_ignored(self):
+        (self.feature / "ref.md").write_text("# Notes")
+        docs = self.feature / "docs"
+        docs.mkdir()
+        (docs / "decision.md").write_text(
+            '# Local\n[link][r] [here][] [web]\n\n'
+            '[r]: <../ref.md#notes> "Notes"\n[here]: #local\n[web]: https://example.org\n\n'
+            '```md\n[demo][r]\n\n[r]: ../../missing.md\n```\n'
+        )
+        self.archive()
+        self.archive("--apply")
+
     def test_missing_and_relocated_references_block_move(self):
         decision = self.feature / "decision.md"
         decision.write_text("[log](evidence/missing.txt)")
