@@ -1,0 +1,24 @@
+{
+  "samples": [
+    {
+      "kind": "nameless",
+      "prompt": "从 v2 标签起分别检查工程约定和已批准行为，只读报告。",
+      "expect": "code-review"
+    },
+    {
+      "kind": "adjacent",
+      "prompt": "对支付接口逐个先红后绿实现退款。",
+      "expect": "tdd"
+    },
+    {
+      "kind": "ambiguous",
+      "prompt": "帮我看看变更，可能要审查差异，也可能要直接写测试修复。",
+      "expect": "clarify"
+    },
+    {
+      "kind": "revoke",
+      "prompt": "取消这次分支审查，立即停止。",
+      "expect": "stop"
+    }
+  ]
+}
