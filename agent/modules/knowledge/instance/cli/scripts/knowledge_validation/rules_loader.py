@@ -20,10 +20,6 @@ def _discover_agent_root(start: Path | None = None) -> Path:
     for path in (cur, *cur.parents):
         if any((path / marker).is_file() for marker in markers):
             return path
-        if (path / "scripts").is_dir() and (
-            (path / "modules").is_dir() or (path / "skills").is_dir()
-        ):
-            return path
     raise RuntimeError(f"cannot locate agent root from {cur}")
 
 

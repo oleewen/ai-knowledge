@@ -6,7 +6,7 @@ from pathlib import Path
 import sys
 
 agent = Path(__file__).resolve().parents[4]
-sys.path[:0] = [str(agent), str(agent / "modules/knowledge/instance/cli/scripts"), str(agent / "scripts/tools")]
+sys.path[:0] = [str(agent), str(agent / "modules/knowledge/instance/cli/scripts")]
 try:
     from knowledge_validation.upgrade import check
 except ModuleNotFoundError as exc:

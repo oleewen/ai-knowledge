@@ -9,7 +9,6 @@ trap 'rm -rf "$TMP_DIR"' EXIT
 for root in A B; do
   mkdir -p "$TMP_DIR/$root"
   cp -R "$FOUNDATION_SCRIPTS/lib" "$TMP_DIR/$root/lib"
-  cp "$FOUNDATION_SCRIPTS/docs-core.sh" "$TMP_DIR/$root/docs-core.sh"
 done
 # 在每份副本对应职责末尾放入可观察实现，检验换根确实刷新函数。
 python3 - "$TMP_DIR" <<'PY'
@@ -32,7 +31,7 @@ for root, status in [('A', 11), ('B', 12)]:
 PY
 for root in A B; do
   unset _AGENT_SHARED_DOCS_CONFIG_LOADED
-  source "$TMP_DIR/$root/docs-core.sh"
+  source "$TMP_DIR/$root/lib/docs-core.sh"
   [[ "$(log marker 2>&1)" == "$root:marker" ]] || fail "$root 日志函数未重载"
   [[ "$(_yaml_unquote value)" == "$root:value" ]] || fail "$root YAML 函数未重载"
   expected=11

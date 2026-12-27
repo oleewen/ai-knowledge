@@ -5,6 +5,7 @@ version: "2026.12.19.1"
 contract_version: "1.0"
 dependencies: {}
 exports:
+  docs_core: docs-core.sh
   bash: bash.sh
   docsconfig: docsconfig.sh
 distribution:
@@ -14,6 +15,7 @@ distribution:
     - agents.sh
     - backup.sh
     - bash.sh
+    - docs-core.sh
     - docsconfig-fields.sh
     - docsconfig-store.sh
     - docsconfig-workspace.sh

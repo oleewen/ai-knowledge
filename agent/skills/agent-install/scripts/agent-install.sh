@@ -882,7 +882,7 @@ agent_install_install_agent_tree() {
   done
   if agent_install_category_selected scripts; then
     local foundation="$agent_root/modules/core/foundation/scripts"
-    if [[ -d "$foundation/lib" && -f "$foundation/docs-core.sh" ]]; then
+    if [[ -d "$foundation/lib" && -f "$foundation/lib/docs-core.sh" ]]; then
       agent_install_materialize_foundation_scripts "$foundation"
     elif [[ -n "${CFG[repo_root]:-}" && -d "${CFG[repo_root]}/agent/modules/core/foundation/scripts/lib" ]]; then
       agent_install_materialize_foundation_scripts
@@ -1390,13 +1390,13 @@ agent_install_materialize_foundation_scripts() {
   local repo="${CFG[repo_root]:-}"
   local foundation scripts_dest
   foundation="${1:-$repo/agent/modules/core/foundation/scripts}"
-  [[ -d "$foundation/lib" && -f "$foundation/docs-core.sh" ]] || return 0
+  [[ -d "$foundation/lib" && -f "$foundation/lib/docs-core.sh" ]] || return 0
   scripts_dest="$(agent_store_root)/scripts"
   [[ -d "$scripts_dest" || -L "$scripts_dest" ]] || ensure_dir "$scripts_dest"
   sync_runtime_tree "$foundation/lib" "$scripts_dest/lib"
   agent_install_runtime_commands "$scripts_dest"
-  if ! cmp -s "$foundation/docs-core.sh" "$scripts_dest/docs-core.sh"; then
-    io_copy_file "$foundation/docs-core.sh" "$scripts_dest/docs-core.sh"
+  if ! cmp -s "$foundation/lib/docs-core.sh" "$scripts_dest/docs-core.sh"; then
+    io_copy_file "$foundation/lib/docs-core.sh" "$scripts_dest/docs-core.sh"
   fi
 }
 
@@ -1760,7 +1760,7 @@ from pathlib import Path
 import yaml
 
 required = {
-    "core/foundation/scripts/lib": "bash docsconfig",
+    "core/foundation/scripts/lib": "bash docsconfig docs_core",
     "knowledge/federation": "link rewrite_http write operations manifest links context topology relations plans plan_legacy plan_validation cli slots check recovery",
     "knowledge/instance/cli": "validate validate_python evidence evidence_reader upgrade ontology_profile command",
     "knowledge/ontology/cli": "validate scripts command",

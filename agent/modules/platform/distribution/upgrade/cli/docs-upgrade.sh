@@ -8,12 +8,9 @@ while [[ "$_AGENT_HOME" != "/" && ! -d "$_AGENT_HOME/modules" ]]; do
   _AGENT_HOME="$(dirname "$_AGENT_HOME")"
 done
 readonly _AGENT_HOME
-if [[ -f "$_AGENT_HOME/modules/core/foundation/scripts/docs-core.sh" ]]; then
+if [[ -f "$_AGENT_HOME/modules/core/foundation/scripts/lib/docs-core.sh" ]]; then
   # shellcheck disable=SC1090
-  source "$_AGENT_HOME/modules/core/foundation/scripts/docs-core.sh"
-elif [[ -f "$_AGENT_HOME/scripts/docs-core.sh" ]]; then
-  # shellcheck disable=SC1090
-  source "$_AGENT_HOME/scripts/docs-core.sh"
+  source "$_AGENT_HOME/modules/core/foundation/scripts/lib/docs-core.sh"
 else
   echo "[ERROR] missing docs-core.sh under $_AGENT_HOME" >&2
   exit 1
@@ -21,9 +18,6 @@ fi
 if [[ -f "$_AGENT_HOME/modules/core/foundation/scripts/lib/version.sh" ]]; then
   # shellcheck disable=SC1090
   source "$_AGENT_HOME/modules/core/foundation/scripts/lib/version.sh"
-elif [[ -f "$_AGENT_HOME/scripts/lib/version.sh" ]]; then
-  # shellcheck disable=SC1090
-  source "$_AGENT_HOME/scripts/lib/version.sh"
 else
   echo "[ERROR] missing version.sh under $_AGENT_HOME" >&2
   exit 1

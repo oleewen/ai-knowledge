@@ -121,7 +121,7 @@ def _reason(plan, store, agent, old, info, claims):
     dest = _inspect(plan, store, target)
     if target in plan["planned"]:
         dest = plan["snapshots"][plan["planned"][target]]
-    if src["kind"] != "file" or dest.get("sha256") != src["sha256"]:
+    if src["kind"] != "file" or dest["kind"] != "file" or dest["sha256"] != src["sha256"]:
         return "unreachable-target"
     return None
 

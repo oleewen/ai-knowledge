@@ -6,7 +6,7 @@ META_ROOT="$(cd "$TEST_ROOT/../../../.." && pwd)"
 source "$META_ROOT/agent/dev/testing/test-core.sh"
 
 LIB_SSOT="$META_ROOT/agent/modules/core/foundation/scripts/lib"
-DOCS_CORE_SSOT="$META_ROOT/agent/modules/core/foundation/scripts/docs-core.sh"
+DOCS_CORE_SSOT="$META_ROOT/agent/modules/core/foundation/scripts/lib/docs-core.sh"
 
 printf '== Bash 5+ 守卫 ==\n'
 

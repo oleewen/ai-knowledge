@@ -27,8 +27,12 @@ class Tests(unittest.TestCase):
     def test_install_layout(self):
         with self.assertRaisesRegex(ValueError, "RUNTIME_NOT_FOUND"):
             api.runtime_scripts(self.root)
-        for name in ("scripts", "modules/core/foundation/scripts"):
-            path = self.root / name
-            path.mkdir(parents=True)
-            (path / "docs-core.sh").touch()
-            self.assertEqual(api.runtime_scripts(self.root), path)
+        legacy = self.root / "scripts"
+        legacy.mkdir()
+        (legacy / "docs-core.sh").touch()
+        with self.assertRaisesRegex(ValueError, "RUNTIME_NOT_FOUND"):
+            api.runtime_scripts(self.root)
+        path = self.root / "modules/core/foundation/scripts/lib"
+        path.mkdir(parents=True)
+        (path / "docs-core.sh").touch()
+        self.assertEqual(api.runtime_scripts(self.root), path)

@@ -1,10 +1,4 @@
-"""Locate the agent root (repo ``agent/`` or installed store) for compat shims.
-
-The old shims assumed ``parents[4]``. That holds in the source tree
-(``<repo>/agent/dev/tooling/tools/knowledge_validation``) but not in the
-installed layout (``<store>/scripts/tools/knowledge_validation``). Walk up to
-the nearest directory that actually contains ``modules/``.
-"""
+"""Locate the agent root containing modules in source and installed trees."""
 from __future__ import annotations
 
 from pathlib import Path

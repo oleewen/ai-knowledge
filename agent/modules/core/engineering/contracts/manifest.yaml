@@ -1,0 +1,12 @@
+schema_version: 1
+kind: module
+name: core/engineering/contracts
+version: "2026.12.27.1"
+contract_version: "1.0"
+dependencies:
+  core/writing: ">=2026.12.19.1,<2027.01.01.1"
+exports:
+  conventions: CONVENTIONS.md
+  git: git.md
+distribution:
+  include: [manifest.yaml, CONVENTIONS.md, git.md, coding/, design/, testing/, architecture.md]

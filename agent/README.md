@@ -13,7 +13,7 @@
 | [modules/knowledge/README.md](modules/knowledge/README.md) | 知识语义 SSOT：层职责、关系、引用、联邦配置、overview 与 OKF |
 | [modules/core/collaboration/contracts/README.md](modules/core/collaboration/contracts/README.md) | 协作执行 SSOT：流程路由、澄清、推进、烤干、待办与路径 |
 | [skills/README.md](skills/README.md) · [任务路由](skills/routing.md) | Slash 命令清单与意图分流 |
-| [modules/core/foundation/scripts/](modules/core/foundation/scripts/) | docs-core / lib 真源 |
+| [docs-core.sh](modules/core/foundation/scripts/lib/docs-core.sh) | docs-core / lib 真源 |
 | [dev/](dev/README.md) | 仓库研发与维护 |
 | [dev/testing/](dev/testing/) | 测试聚合、环境选择与断言 |
 
@@ -23,7 +23,7 @@
 
 | 需求 | 去读 / 执行 |
 | --- | --- |
-| docs-core / lib | [modules/core/foundation/scripts/](modules/core/foundation/scripts/) |
+| docs-core / lib | [docs-core.sh](modules/core/foundation/scripts/lib/docs-core.sh) |
 | 知识校验与联邦写入 | [校验](modules/knowledge/instance/cli/scripts/validate-knowledge.sh) · [写入](modules/knowledge/federation/federation-write.py) |
 | 仓库维护 | [检查说明](dev/tooling/README.md) · [独立架构审计](dev/architecture/run.sh) |
 | 测试环境 | [dev/testing/README.md](dev/testing/README.md) · [env.sh](dev/testing/env.sh) |
@@ -45,4 +45,20 @@ bash agent/dev/architecture/run.sh
 
 切换前确认同名技能只有一个管理方，先在隔离目标验证复制安装，核对安装清单、精确锁与制品摘要。发现漂移时保留现场，按 `agent-repair` 核验恢复。用 `agent-upgrade` 预览升级。
 
-同步安装树 `scripts/` 时排除研发材料（`tests`、`test-core.sh`、评测与缓存等），规则见 [agent-install](skills/agent-install/scripts/agent-install.sh)。安装器从正式包生成共享脚本与兼容命令，无需复制 `dev/`。
+安装树以 `$HOME/.agents` 为根。工程目标只改变 IDE 链接位置。技能私有脚本留在技能内，共享命令直接使用下表的模块入口。工程总规范和 [Git 规范](modules/core/engineering/contracts/git.md) 由 `core/engineering/contracts` 发布，依赖 [Markdown 规范](modules/core/writing/contracts/documents/markdown.md) 所在的 `core/writing`。
+
+| 原命令 | 公开入口 |
+| --- | --- |
+| validate-knowledge.sh | [知识校验](modules/knowledge/instance/cli/scripts/validate-knowledge.sh) |
+| validate_knowledge.py | [Python 校验](modules/knowledge/instance/cli/scripts/validate_knowledge.py) |
+| knowledge-evidence.py | [证据检查](modules/knowledge/instance/cli/scripts/knowledge-evidence.py) |
+| validate-ontology.sh | [本体校验](modules/knowledge/ontology/cli/scripts/validate-ontology.sh)，生成另选 `knowledge/ontology/engine` |
+| federation-link/docs-link.sh | [联邦建联](modules/knowledge/federation/docs-link.sh) |
+| federation-write.py | [联邦写入](modules/knowledge/federation/federation-write.py) |
+| function_labels.py | [归属标签](modules/sdx/architecture/labels.py) |
+| upgrade-compat.py | [升级检查](modules/platform/distribution/upgrade/upgrade-compat.py) |
+
+```bash
+bash "$HOME/.agents/modules/knowledge/instance/cli/scripts/validate-knowledge.sh" --json
+python3 -B "$HOME/.agents/modules/sdx/architecture/labels.py" --docs-dir docs
+```
