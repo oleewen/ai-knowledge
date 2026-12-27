@@ -1016,12 +1016,7 @@ agent_install_one_cli() {
       info "  [dry-run] $venv_py -m pip install ${pkgs[*]}"
       continue
     fi
-    if [[ ! -x "$venv_py" ]]; then
-      ensure_dir "$(dirname "$venv_dir")"
-      "$py" -m venv "$venv_dir"
-    fi
-    "$venv_py" -m pip install --upgrade pip >/dev/null
-    "$venv_py" -m pip install "${pkgs[@]}"
+    "$py" -B "$SCRIPT_DIR/cli_transaction.py" --install "$venv_dir" "$py_rel" "$py" "${pkgs[@]}"
   done
 }
 
@@ -1621,7 +1616,7 @@ PYTHON
 
 # 父进程 exec 后 PID 不变。只接受该迁移脚本直接回调，环境标记本身不授权。
 agent_install_cutover() {
-  local helper="$SCRIPT_DIR/migration_cutover.py" root="${CFG[repo_root]:-$_AGENT_HOME}"
+  local helper="$SCRIPT_DIR/cli_transaction.py" root="${CFG[repo_root]:-$_AGENT_HOME}"
   local python agents parent
   [[ ! -d "$root/agent" ]] || root="$root/agent"
   printf -v agents '%s,' "${ENABLED_AGENTS[@]}"
