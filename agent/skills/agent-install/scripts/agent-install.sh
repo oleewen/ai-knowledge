@@ -1590,6 +1590,7 @@ import json, os, sys
 from pathlib import Path
 catalog, resolver, requested, plan_file, lock_file = sys.argv[1:6]
 sys.path.insert(0, resolver)
+from install_plan import validate_retained_packages
 from install_plan import InstallPlanError, build_install_plan, validate_lock, validate_plan_source, load_lock, serialize_plan
 names=[x.strip() for x in requested.split(',') if x.strip()]
 try:
@@ -1614,6 +1615,7 @@ try:
         plan = build_install_plan(catalog, names, target=target)
         if any(p["name"] in pins and pins[p["name"]] != p["version"] for p in plan["packages"]):
             plan = build_install_plan(catalog, names, target=target, pins=pins)
+    validate_retained_packages(active_lock.parent, active, plan)
     roots = set(plan["requested"])
     shared = [p for p in active if p["name"] in plan["order"] and p["name"] not in roots]
     if shared:

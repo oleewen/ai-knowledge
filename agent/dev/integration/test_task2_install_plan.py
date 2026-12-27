@@ -166,6 +166,35 @@ class Task2InstallPlanTests(unittest.TestCase):
         plan = self.install("m", meta=self.catalog, env_packages="a")
         self.assertEqual(plan["order"], ["b", "a"])
 
+    def assert_module_rejected(self, name):
+        fixed = self.root / "fixed.json"
+        write(fixed, serialize_plan(build_install_plan(self.catalog, [name])))
+        for flags in (("--dry-run",), ()):
+            for selection in (("--packages", name), ("--packages-file", fixed)):
+                with self.subTest(selection=selection, flags=flags):
+                    self.install("m", *selection, *flags, meta=self.catalog, success=False)
+
+    def test_scoped_upgrade_respects_installed_dependent(self):
+        path = self.catalog / "modules/a/manifest.yaml"
+        write(path, manifest("a", deps={"b": ">=2026.12.16.1,<2026.12.17.1"}))
+        self.install("m", "--packages", "a", meta=self.catalog)
+        write(path, manifest("a", deps={"b": "*"}))
+        write(self.catalog / "modules/b/manifest.yaml", manifest("b", "2026.12.20.1"))
+        self.assert_module_rejected("b")
+
+    def test_scoped_parent_cannot_replace_installed_child(self):
+        write(self.catalog / "modules/a/manifest.yaml", manifest("a"))
+        write(self.catalog / "modules/a/b/manifest.yaml", manifest("a/b"))
+        write(self.catalog / "modules/a/b/src/child.txt", "child\n")
+        self.install("m", "--packages", "a/b", meta=self.catalog)
+        self.assert_module_rejected("a")
+
+    def test_scoped_child_cannot_modify_installed_parent(self):
+        write(self.catalog / "modules/a/manifest.yaml", manifest("a"))
+        self.install("m", "--packages", "a", meta=self.catalog)
+        write(self.catalog / "modules/a/b/manifest.yaml", manifest("a/b"))
+        self.assert_module_rejected("a/b")
+
     def test_scoped_shared_dependency_cannot_silently_upgrade(self):
         self.install("m", "--packages", "b", meta=self.catalog)
         write(self.catalog / "modules/b/manifest.yaml", manifest("b", "2026.12.20.1"))

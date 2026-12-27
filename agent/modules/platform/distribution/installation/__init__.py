@@ -241,6 +241,35 @@ def load_lock(path: str | Path) -> list[dict[str, Any]]:
     return packages
 
 
+def validate_retained_packages(store: Path, active: list[dict], plan: Mapping[str, Any]) -> None:
+    """按锁中摘要定位未选包的实际清单，避免使用已变化的源码或 IDE 目标路径。"""
+    versions = {p["name"]: p["version"] for p in plan["packages"]}
+    retained = {p["manifest_digest"]: p["name"] for p in active if p["name"] not in versions}
+    if not retained:
+        return
+    found = set()
+    for path in store.rglob("manifest.yaml"):
+        if not path.is_file():
+            continue
+        raw = path.read_bytes()
+        name = retained.get(hashlib.sha256(raw).hexdigest())
+        if name is None:
+            continue
+        found.add(name)
+        installed = path.parent.relative_to(store)
+        for item in plan["packages"]:
+            selected = Path(item["store_path"])
+            if installed.is_relative_to(selected) or selected.is_relative_to(installed):
+                raise InstallPlanError(f"安装目录重叠: {item['name']} ({selected}) 与已安装包 {name} ({installed})")
+        dependencies = yaml.safe_load(raw).get("dependencies") or {}
+        for dep, constraint in dependencies.items():
+            if dep in versions and not _resolution.matches(_resolution.parse_version(versions[dep]), constraint):
+                raise InstallPlanError(f"已安装包 {name} 依赖 {dep} {constraint}，不能安装 {versions[dep]}")
+    missing = set(retained.values()) - found
+    if missing:
+        raise InstallPlanError(f"未选包清单缺失或与锁不符: {sorted(missing)}")
+
+
 def validate_lock(plan: Mapping[str, Any], lock_packages: list[dict[str, Any]]) -> None:
     """锁必须精确匹配预览计划的版本、清单摘要和制品摘要。"""
     by_name = {str(item["name"]): item for item in plan.get("packages") or []}
