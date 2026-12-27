@@ -1,0 +1,180 @@
+"""Public migration preview contracts, isolated from the user's installation."""
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
+sys.path.insert(0, str(SCRIPTS))
+import migration_plan as migration
+
+
+class MigrationTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.home = Path(temp.name)
+        self.store = self.home / ".agents"
+        self.agent = self.home / "repo/agent"
+
+    def put(self, path, data):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+        return path
+
+    def plan(self, **kwargs):
+        return migration.build_plan(self.store, self.agent, home=self.home, **kwargs)
+
+    def test_unknown_and_escaping_link_are_preserved_without_following(self):
+        old = self.put(self.store / "rules/private", b"abc")
+        link = old.with_name("outside")
+        link.symlink_to(self.home)
+        plan = self.plan()
+        self.assertEqual([], plan["delete"])
+        self.assertEqual({"rules/private", "rules/outside"}, set(plan["keep"]))
+        self.assertEqual(str(self.home), plan["snapshots"][str(link)]["link_target"])
+        snap = plan["snapshots"][str(old)]
+        self.assertEqual(old.stat().st_mtime_ns, snap["mtime_ns"])
+        self.assertEqual("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+                         snap["sha256"])
+
+    def claim(self, category, entry, owner=None):
+        if owner is None:
+            key = 2166136261
+            for byte in os.fsencode(self.agent / category):
+                key = ((key ^ byte) * 16777619) & 0xffffffff
+            owner = f"{key:08x}"
+        return self.put(self.store / ".agent-install/manifests" / category / (owner + ".manifest"),
+                        f"# agent-install manifest v1\n{entry}\n".encode())
+
+    def managed(self):
+        old = "rules/coding/java-guidelines.md"
+        new = "modules/core/engineering/contracts/coding/java-guidelines.md"
+        data = (SCRIPTS.parents[2] / new).read_bytes()
+        self.put(self.store / old, data)
+        self.put(self.agent / new, data)
+        self.put(self.store / new, data)
+        return old, new
+
+    def test_require_unique_source_exact_history_and_reachable_replacement(self):
+        old, new = self.managed()
+        self.assertIn(old, self.plan()["keep"])
+        self.claim("rules", "coding")
+        private = "rules/coding/private.md"
+        self.put(self.store / private, (self.store / old).read_bytes())
+        plan = self.plan()
+        self.assertEqual([old], plan["delete"])
+        self.assertEqual(new, plan["migrate"][old])
+        self.assertIn(private, plan["keep"])
+        self.put(self.store / new, b"other")
+        self.assertIn(old, self.plan()["keep"])
+        self.put(self.store / new, (self.agent / new).read_bytes())
+        self.claim("rules", "coding", "other")
+        self.assertEqual("ownership-conflict", self.plan()["keep"][old])
+
+    def test_all_link_and_instruction_consumers_must_switch_first(self):
+        old, new = self.managed()
+        self.claim("rules", "coding")
+        links = []
+        for ide in ("codex", "claude", "cursor", "trae", "workbuddy", "kiro"):
+            link = self.home / ("." + ide) / "rules/coding"
+            link.parent.mkdir(parents=True)
+            link.symlink_to("../../.agents/rules/coding")
+            links.append(link)
+        config = self.put(self.home / ".codex/AGENTS.md",
+                          f"~/.agents/{old} ~/.agents/scripts/unknown.sh".encode())
+        plan = self.plan()
+        self.assertEqual(6, len(plan["ides"]))
+        self.assertEqual(7, len(plan["consumers"][old]))
+        self.assertIn("scripts/unknown.sh", plan["consumers"])
+        self.assertEqual("pending-consumer", self.plan(migrated=links)["keep"][old])
+        self.assertEqual([old], self.plan(migrated=links + [config])["delete"])
+        self.put(self.store / old, b"custom")
+        self.assertEqual("modified", self.plan(migrated=links + [config])["keep"][old])
+
+    def test_cli_previews_only_explicit_changes_and_writes_nothing(self):
+        old, new = self.managed()
+        self.claim("rules", "coding")
+        self.put(self.store / new, b"prior")
+        extra = "modules/core/example"
+        source = self.put(self.agent / extra, b"extra")
+        config = self.put(self.home / ".claude/CLAUDE.md", b"custom\r\n")
+        link = config.with_name("layouts")
+        link.symlink_to(self.store / "layouts")
+
+        def inventory():
+            return {p: (p.lstat().st_mtime_ns, os.readlink(p) if p.is_symlink()
+                        else p.read_bytes() if p.is_file() else None)
+                    for p in self.home.rglob("*")}
+
+        before = inventory()
+        command = [sys.executable, "-B", str(SCRIPTS / "migration_plan.py"), "--dry-run",
+                   "--home", str(self.home), "--store", str(self.store),
+                   "--agent-root", str(self.agent), "--planned",
+                   json.dumps({new: str(self.agent / new), extra: str(source)})]
+        plan = json.loads(subprocess.check_output(command, env=dict(os.environ, HOME=str(self.home))))
+        self.assertEqual([extra], plan["add"])
+        self.assertEqual([new], plan["overwrite"])
+        self.assertEqual([old], plan["delete"])
+        self.assertEqual({old, new}, set(plan["backup"]))
+        self.assertEqual(before, inventory())
+        with self.assertRaises(ValueError):
+            self.plan(planned={"../escape": source})
+
+    def test_materialized_scripts_require_install_evidence_beyond_same_hash(self):
+        old = "scripts/tools/validate-knowledge.sh"
+        target = "modules/knowledge/instance/cli/scripts/validate-knowledge.sh"
+        wrapper = b"""#!/usr/bin/env bash
+set -eu
+home="$(cd "$(dirname "$0")/../../" && pwd)"
+exec "$BASH" "$home/modules/knowledge/instance/cli/scripts/validate-knowledge.sh" "$@"
+"""
+        self.put(self.store / old, wrapper)
+        self.put(self.agent / target, b"module")
+        self.put(self.store / target, b"module")
+        self.assertIn(old, self.plan()["keep"])
+        self.claim("modules", "knowledge")
+        self.assertIn(old, self.plan()["keep"])
+        anchor = "scripts/docs-core.sh"
+        source = "modules/core/foundation/" + anchor
+        data = (SCRIPTS.parents[2] / source).read_bytes()
+        self.put(self.store / anchor, data)
+        self.put(self.agent / source, data)
+        self.put(self.store / source, data)
+        self.claim("modules", "core\nknowledge")
+        self.assertEqual({old, anchor}, set(self.plan()["delete"]))
+        self.claim("scripts", "tools", "foreign")
+        self.assertIn(old, self.plan()["keep"])
+
+    def test_third_party_skill_and_legacy_alias_block_cleanup(self):
+        old, new = self.managed()
+        self.claim("rules", "coding")
+        skill = self.put(self.store / "skills/custom/SKILL.md", f"~/.agents/{old}".encode())
+        alias = self.store / "rules/alias"
+        alias.symlink_to("coding/java-guidelines.md")
+        plan = self.plan()
+        self.assertEqual("pending-consumer", plan["keep"][old])
+        self.assertEqual({str(skill), str(alias)}, set(plan["consumers"][old]))
+        self.assertEqual(new, plan["replacements"][old])
+
+    def test_renamed_python_entry_and_foundation_copy(self):
+        self.claim("scripts", "lib\ntools")
+        old = "scripts/tools/function_labels.py"
+        new = "modules/sdx/architecture/labels.py"
+        self.put(self.store / old, b"""#!/usr/bin/env python3
+import os, sys
+from pathlib import Path
+home = Path(__file__).resolve().parents[2]
+os.environ["PYTHONPATH"] = str(home)
+os.execv(sys.executable, [sys.executable, "-B", str(home / "modules/sdx/architecture/labels.py"), *sys.argv[1:]])
+""")
+        other = "scripts/lib/path.sh"
+        dest = "modules/core/foundation/" + other
+        self.put(self.store / other, (SCRIPTS.parents[2] / dest).read_bytes())
+        for target in (new, dest):
+            self.put(self.agent / target, b"runtime")
+            self.put(self.store / target, b"runtime")
+        self.assertEqual({old: new, other: dest}, self.plan()["migrate"])
