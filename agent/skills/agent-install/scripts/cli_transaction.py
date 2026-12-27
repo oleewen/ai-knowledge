@@ -31,7 +31,7 @@ def guard(root):
         raise ValueError(f"unsafe CLI path: {root}")
 
 
-def restore(root, backup):
+def restore(root, backup, *, preserve_failed=False):
     guard(root)
     if not backup.is_dir() or backup.is_symlink():
         raise RuntimeError(f"missing CLI backup: {backup}")
@@ -39,6 +39,17 @@ def restore(root, backup):
         root.rename(backup / "failed")
     if (backup / "original").exists():
         (backup / "original").rename(root)
+    failed = backup / "failed"
+    if preserve_failed and failed.exists():
+        # No trusted post-pip fingerprint exists. Keep all unclassified writes.
+        try:
+            outside = Path(tempfile.mkdtemp(prefix=".cli-failed-", dir=Path.home()))
+            failed = failed.rename(outside / root.name)
+        except OSError as error:
+            print(f"CLI rollback conflict: {error}", file=sys.stderr)
+        print(f"CLI rollback preserved: {failed}", file=sys.stderr)
+        if failed.parent == backup:
+            return
     shutil.rmtree(backup)
 
 
@@ -54,27 +65,30 @@ def install(root, relative, python, *packages):
     guard(root)
     created = [str(p) for p in (root.parent, root.parent.parent) if not p.exists()]
     root.parent.mkdir(parents=True, exist_ok=True)
+    before = fingerprint(root) if root.exists() else None
     # Keep the backup on the same filesystem for rename-based restoration.
     backup = Path(tempfile.mkdtemp(prefix=".cli-backup-", dir=root.parent))
+    original = backup / "original"
+    if before is not None:
+        try:
+            root.rename(original)
+        except OSError:
+            backup.rmdir()
+            raise
     try:
-        if root.exists():
-            before = fingerprint(root)
-            shutil.copytree(root, backup / "original", symlinks=True)
-            if fingerprint(root) != before:
+        if before is not None:
+            shutil.copytree(original, root, symlinks=True)
+            if fingerprint(original) != before:
                 raise RuntimeError(f"CLI changed during backup: {root}")
-    except BaseException:
-        shutil.rmtree(backup)
-        raise
-    try:
         if not os.access(interpreter, os.X_OK):
             subprocess.run([python, "-m", "venv", root], check=True)
         pip = [interpreter, "-m", "pip", "install"]
         subprocess.run([*pip, "--upgrade", "pip"], check=True, stdout=subprocess.DEVNULL)
         subprocess.run([*pip, *packages], check=True)
         # Only successful installs need to survive until the outer transaction ends.
-        (directory / backup.name).write_text(json.dumps([str(root), created, fingerprint(root)]))
+        (directory / backup.name).write_text(json.dumps([str(root), created, fingerprint(root), before]))
     except BaseException:
-        restore(root, backup)
+        restore(root, backup, preserve_failed=True)
         remove_empty_parents(map(Path, created))
         raise
 
@@ -83,11 +97,17 @@ def finish(directory, success):
     parents = set()
     for entry in directory.iterdir():
         try:
-            name, created, expected = json.loads(entry.read_text())
+            name, created, expected, before = json.loads(entry.read_text())
             root = Path(name)
             guard(root)
             backup = root.parent / entry.name
             if success:
+                # Open descriptors still refer to the renamed original.
+                original = backup / "original"
+                current = fingerprint(original) if original.exists() else None
+                if original.is_symlink() or current != before:
+                    print(f"CLI backup conflict: {original}", file=sys.stderr)
+                    continue
                 shutil.rmtree(backup)
             elif fingerprint(root) == expected:
                 restore(root, backup)
