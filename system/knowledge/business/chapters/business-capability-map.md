@@ -9,7 +9,7 @@ title: 能力地图
 
 本系统的三级子域、限界上下文、聚合与领域能力。
 
-> **能力地图 SSOT**：企业级能力框架与成熟度见企业层 business · business-capability。
+> **能力地图 SSOT**：企业级能力框架与成熟度见企业层 business · enterprise-capability。方案分配见企业层 business · business-solution。
 
 ## 三级子域
 

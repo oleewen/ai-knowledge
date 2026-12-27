@@ -17,21 +17,24 @@ title: "{域名称}架构概览（{slug}-overview）"
 
 | 主标题 | 副标题 | 归档业务知识 |
 | --- | --- | --- |
-| [业务概述](../business/chapters/business-overview.md) | [背景与愿景](../business/chapters/business-overview.md#背景与愿景) | — |
-| [业务概述](../business/chapters/business-overview.md) | [业务目标](../business/chapters/business-overview.md#业务目标) | — |
-| [业务概述](../business/chapters/business-overview.md) | [业务范围](../business/chapters/business-overview.md#业务范围) | — |
+| [使命愿景](../business/chapters/mission-and-vision.md) | [背景与愿景](../business/chapters/mission-and-vision.md#背景与愿景) | — |
+| [企业战略](../business/chapters/enterprise-strategy.md) | [业务目标](../business/chapters/enterprise-strategy.md#业务目标) | — |
+| [企业战略](../business/chapters/enterprise-strategy.md) | [业务范围](../business/chapters/enterprise-strategy.md#业务范围) | — |
+| [企业战略](../business/chapters/enterprise-strategy.md) | [现行要求与运行证据](../business/chapters/enterprise-strategy.md#现行要求与运行证据) | — |
+| [商业模式](../business/chapters/business-model.md) | [商业画布](../business/chapters/business-model.md#商业画布) | — |
+| [商业模式](../business/chapters/business-model.md) | [收支模型](../business/chapters/business-model.md#收支模型) | — |
+| [价值链与价值流](../business/chapters/value-chain-and-stream.md) | [价值环节](../business/chapters/value-chain-and-stream.md#价值环节) | — |
+| [价值链与价值流](../business/chapters/value-chain-and-stream.md) | [竞争壁垒](../business/chapters/value-chain-and-stream.md#竞争壁垒) | — |
 | [业务域划分](../business/chapters/business-domain-division.md) | [域分类与入口](../business/chapters/business-domain-division.md#域分类与入口) | — |
 | [业务域划分](../business/chapters/business-domain-division.md) | [业务子域](../business/chapters/business-domain-division.md#业务子域) | — |
 | [业务域划分](../business/chapters/business-domain-division.md) | [业务域关系图](../business/chapters/business-domain-division.md#业务域关系图) | — |
-| [商业模式](../business/chapters/business-model.md) | [商业画布](../business/chapters/business-model.md#商业画布) | — |
-| [商业模式](../business/chapters/business-model.md) | [收支模型](../business/chapters/business-model.md#收支模型) | — |
-| [价值链](../business/chapters/business-value-chain.md) | [价值环节](../business/chapters/business-value-chain.md#价值环节) | — |
-| [价值链](../business/chapters/business-value-chain.md) | [竞争壁垒](../business/chapters/business-value-chain.md#竞争壁垒) | — |
-| [组织角色](../business/chapters/business-roles-and-organization.md) | [干系人地图](../business/chapters/business-roles-and-organization.md#干系人地图) | — |
-| [组织角色](../business/chapters/business-roles-and-organization.md) | [业务角色](../business/chapters/business-roles-and-organization.md#业务角色) | — |
-| [组织角色](../business/chapters/business-roles-and-organization.md) | [组织架构](../business/chapters/business-roles-and-organization.md#组织架构) | — |
-| [业务能力](../business/chapters/business-capability.md) | [能力清单](../business/chapters/business-capability.md#能力清单) | — |
-| [业务能力](../business/chapters/business-capability.md) | [成熟度评估](../business/chapters/business-capability.md#成熟度评估) | — |
+| [企业能力](../business/chapters/enterprise-capability.md) | [能力清单](../business/chapters/enterprise-capability.md#能力清单) | — |
+| [企业能力](../business/chapters/enterprise-capability.md) | [成熟度评估](../business/chapters/enterprise-capability.md#成熟度评估) | — |
+| [组织与职责](../business/chapters/organization-and-responsibility.md) | [干系人地图](../business/chapters/organization-and-responsibility.md#干系人地图) | — |
+| [组织与职责](../business/chapters/organization-and-responsibility.md) | [业务角色](../business/chapters/organization-and-responsibility.md#业务角色) | — |
+| [组织与职责](../business/chapters/organization-and-responsibility.md) | [组织架构](../business/chapters/organization-and-responsibility.md#组织架构) | — |
+| [业务解决方案与能力分配](../business/chapters/business-solution.md) | [订单服务分配](../business/chapters/business-solution.md#订单服务分配) | — |
+| [业务解决方案与能力分配](../business/chapters/business-solution.md) | [手工与数字化边界](../business/chapters/business-solution.md#手工与数字化边界) | — |
 | [业务身份契约](../business/chapters/business-identity.md) | [交易向履约交接](../business/chapters/business-identity.md#交易向履约交接) | — |
 
 ## [产品架构](../product/README.md)

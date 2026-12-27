@@ -64,7 +64,7 @@ knowledge/
 
 | 视角 | 入口 | 本层实体 |
 | --- | --- | --- |
-| 业务 | [business/README.md](knowledge/business/README.md) | VC / VS / BD / BSD / EC / BU / BS / BI |
+| 业务 | [business/README.md](knowledge/business/README.md) | VC / VS / BD / BSD / EC / BU / BS / BI。由[企业战略](knowledge/business/chapters/enterprise-strategy.md)查[能力分配](knowledge/business/chapters/business-solution.md) |
 | 产品 | [product/README.md](knowledge/product/README.md) | 战略、[分类](knowledge/product/chapters/product-classification.md)、[全景](knowledge/product/chapters/product-landscape.md)、度量与体验标准。仅引用业务 PL |
 | 应用 | [application/README.md](knowledge/application/README.md) | [应用架构原则](knowledge/application/chapters/architecture-principles.md)、[适用范围](knowledge/application/chapters/application-landscape.md#原则适用范围)、参考架构、集成架构与架构治理，无本层实体 |
 | 数据 | [data/README.md](knowledge/data/README.md) | 企业架构标准，无本层实体 |
@@ -93,12 +93,18 @@ knowledge/
 | --- | --- |
 | [BD-EXAMPLE](knowledge/business/BD/BD-EXAMPLE/BD-EXAMPLE.md) | 示例业务域 |
 | [BI-ORDER](knowledge/business/BI/BI-ORDER.md) | 交易与履约共享的订单业务身份 |
-| [BS-EXAMPLE](knowledge/business/BS/BS-EXAMPLE.md) | 示例业务解决方案 |
+| [BS-EXAMPLE](knowledge/business/BS/BS-EXAMPLE.md) | 交易 |
+| [BS-FULFILLMENT](knowledge/business/BS/BS-FULFILLMENT.md) | 履约 |
+| [BS-LOGISTICS](knowledge/business/BS/BS-LOGISTICS.md) | 物流 |
+| [BS-TECH](knowledge/business/BS/BS-TECH.md) | 技术服务 |
 | [BSD-EXAMPLE](knowledge/business/BD/BD-EXAMPLE/BSD-EXAMPLE.md) | 示例一级业务子域 |
 | [BSD-EXAMPLE-L2](knowledge/business/BD/BD-EXAMPLE/BSD-EXAMPLE-L2.md) | 示例二级业务子域 |
 | [BSD-EXAMPLE-L3](knowledge/business/BD/BD-EXAMPLE/BSD-EXAMPLE-L3.md) | 示例三级业务子域 |
 | [BU-EXAMPLE](knowledge/business/BU/BU-EXAMPLE.md) | 示例业务单元 |
+| [EC-DELIVERY](knowledge/business/EC/EC-DELIVERY.md) | 组织订单交付 |
 | [EC-EXAMPLE](knowledge/business/EC/EC-EXAMPLE.md) | 示例企业能力 |
+| [EC-PLATFORM](knowledge/business/EC/EC-PLATFORM.md) | 传递交付通知 |
+| [EC-SIGN](knowledge/business/EC/EC-SIGN.md) | 回传包裹签收 |
 | [TC-EXAMPLE](knowledge/technical/TC/TC-EXAMPLE.md) | 示例技术能力 |
 | [VC-EXAMPLE](knowledge/business/VC/VC-EXAMPLE.md) | 示例价值链 |
 | [VS-CANCEL](knowledge/business/VS/VS-CANCEL.md) | 取消到退款 |
