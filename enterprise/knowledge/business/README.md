@@ -20,6 +20,7 @@ title: 业务架构
 | 价值链 | [chapters/business-value-chain.md](chapters/business-value-chain.md) | 价值创造与壁垒 |
 | 组织角色 | [chapters/business-roles-and-organization.md](chapters/business-roles-and-organization.md) | 干系人与协作 |
 | 业务能力 | [chapters/business-capability.md](chapters/business-capability.md) | 能力框架与成熟度 |
+| 业务身份契约 | [chapters/business-identity.md](chapters/business-identity.md) | 订单交接、补齐与判等 |
 
 ## 实体
 
@@ -32,3 +33,4 @@ title: 业务架构
 | L2 | BSD-L1 | BSD-EXAMPLE | 示例一级业务子域 | [BD-EXAMPLE/BSD-EXAMPLE.md](BD/BD-EXAMPLE/BSD-EXAMPLE.md) |
 | L2 | BU | BU-EXAMPLE | 示例业务单元 | [BU-EXAMPLE.md](BU/BU-EXAMPLE.md) |
 | L2 | BS | BS-EXAMPLE | 示例业务解决方案 | [BS-EXAMPLE.md](BS/BS-EXAMPLE.md) |
+| L2 | BI | BI-ORDER | 交易与履约共享的订单业务身份 | [BI-ORDER.md](BI/BI-ORDER.md) |
