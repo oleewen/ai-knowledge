@@ -2,12 +2,12 @@
 
 guard = NativeGuard(Path.home() / ".agents/skills", Path("agent/skills/grilling"))
 before = guard.snapshot()
-guard.execute(before, writes=[(output, b"data")], installs=[(source, destination)])
+guard.execute(before, sources=[input_file], writes=[(output, b"data")], installs=[(source, destination)])
 
 仅复制普通文件内容。整批预检后依次写入，中途失败保留现场，不自动回滚。
-整批写前比对完整文件 SHA-256，不能判断片段或任意改写的来源。
-空文件和常见许可证文件名（LICENSE、LICENCE、COPYING 及常用扩展名）不参与内容拦截。
-许可证按原生文件名识别，改名输出仍受检查。路径保护始终生效。
+整批写前检查输出是否含非空原生文件的完整字节，含许可证和前后包裹的原文。
+生成或改写时须用 sources 逐文件声明输入，原生来源禁止派生。未声明来源的片段或
+任意改写无法可靠识别，须独立复审来源与变更。短原文也可能匹配无关输出。
 调用方须持续持有写锁，禁止并发换链。该工具不提供系统级写入隔离。
 """
 
@@ -31,11 +31,6 @@ class Entry(NamedTuple):
     mtime_ns: int
     target: str
     sha256: str
-
-
-def _license_file(path: Path) -> bool:
-    name, _, extension = path.name.casefold().partition(".")
-    return name in {"license", "licence", "copying"} and extension in {"", "md", "txt", "rst"}
 
 
 class NativeGuard:
@@ -104,7 +99,7 @@ class NativeGuard:
         if changed:
             raise GuardError(f"Native skill drift: {changed}")
 
-    def preflight(self, before, *, writes=(), installs=()) -> None:
+    def preflight(self, before, *, sources=(), writes=(), installs=()) -> None:
         """每次写前核对基线。安装项为 (源, 目标)，拒绝派生及新原生入口。"""
         self.verify(before)
         identities = {(e.device, e.inode) for e in before.values()}
@@ -126,29 +121,42 @@ class NativeGuard:
                 if (info.st_dev, info.st_ino) in identities:
                     raise GuardError(f"Protected target: {path}")
 
+        for source in sources:
+            check(source)
+            if not Path(source).is_file():
+                raise GuardError(f"Expected regular input: {source}")
         for path in writes:
             check(path)
         for source, destination in installs:
             check(source)
             check(destination, install=True)
 
-    def execute(self, before, *, writes=(), installs=()) -> None:
+    def execute(self, before, *, sources=(), writes=(), installs=()) -> None:
         """锁内执行整批 (目标, bytes) 和 (源文件, 目标)。父目录须已存在。"""
         files = [(Path(dst).absolute(), data) for dst, data in writes]
         copies = [(Path(src).absolute(), Path(dst).absolute()) for src, dst in installs]
-        self.preflight(before, writes=[dst for dst, _ in files], installs=copies)
+        inputs = [Path(src).absolute() for src in sources]
+        self.preflight(before, sources=inputs, writes=[dst for dst, _ in files], installs=copies)
         for src, dst in copies:
             if not src.is_file():
                 raise GuardError(f"Expected regular source: {src}")
             files.append((dst, src.read_bytes()))
-        native_digests = {
-            entry.sha256 for path, entry in before.items()
-            if entry.sha256 and not _license_file(Path(path))
-        }
+        originals = set()
+        for path, entry in before.items():
+            if entry.sha256:
+                content = Path(path).read_bytes()
+                if hashlib.sha256(content).hexdigest() != entry.sha256:
+                    raise GuardError(f"Native skill drift: {path}")
+                if content:
+                    originals.add(content)
+        for source in inputs:
+            payload = source.read_bytes()
+            if any(original in payload for original in originals):
+                raise GuardError(f"Native input copy: {source}")
         for dst, data in files:
             if type(data) is not bytes or not dst.parent.is_dir():
                 raise GuardError(f"Invalid file write: {dst}")
-            if data and hashlib.sha256(data).hexdigest() in native_digests:
+            if any(original in data for original in originals):
                 raise GuardError(f"Native content copy: {dst}")
             if dst.is_symlink() or (dst.exists() and not dst.is_file()):
                 raise GuardError(f"Expected regular destination: {dst}")

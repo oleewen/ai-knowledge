@@ -146,12 +146,42 @@ class NativeGuardTests(unittest.TestCase):
                 self.assertFalse(first.exists())
                 self.assertFalse(renamed.exists())
 
-    def test_empty_files_and_common_license_text_are_allowed(self):
+    def test_wrapped_originals_and_licenses_block_whole_batch_but_empty_is_allowed(self):
         (self.entry.parent / "empty").write_bytes(b"")
         (self.entry.parent / "LICENSE.md").write_bytes(b"shared license")
         guard = NativeGuard(self.skills)
-        empty = self.root / "empty"
-        license_file = self.root / "LICENSE"
-        guard.execute(guard.snapshot(), writes=[(empty, b""), (license_file, b"shared license")])
-        self.assertEqual(empty.read_bytes(), b"")
-        self.assertEqual(license_file.read_bytes(), b"shared license")
+        before = guard.snapshot()
+        original = self.entry.read_bytes()
+        package = self.root / "package"
+        package.write_bytes(b"prefix" + original + b"suffix")
+        first = self.root / "first"
+        dst = self.root / "renamed"
+        for plan in (
+            dict(writes=[(first, b"safe"), (dst, original + b"\n")]),
+            dict(writes=[(first, b"safe"), (dst, b"shared license")]),
+            dict(writes=[(first, b"safe")], installs=[(package, dst)]),
+        ):
+            with self.subTest(plan=plan):
+                with self.assertRaises(GuardError):
+                    guard.execute(before, **plan)
+                self.assertFalse(first.exists())
+                self.assertFalse(dst.exists())
+        guard.execute(before, writes=[(dst, b"")])
+        self.assertEqual(dst.read_bytes(), b"")
+
+    def test_declared_native_source_blocks_rewritten_output_even_via_alias(self):
+        alias = self.root / "alias"
+        os.link(self.entry, alias)
+        guard = NativeGuard(self.skills)
+        before = guard.snapshot()
+        dst = self.root / "derived"
+        renamed = self.root / "renamed"
+        renamed.write_bytes(self.entry.read_bytes())
+        for source in (self.entry, alias, renamed):
+            with self.subTest(source=source), self.assertRaises(GuardError):
+                guard.execute(before, sources=[source], writes=[(dst, b"rewritten")])
+            self.assertFalse(dst.exists())
+        safe = self.root / "independent"
+        safe.write_bytes(b"input")
+        guard.execute(before, sources=[safe], writes=[(dst, b"result")])
+        self.assertEqual(dst.read_bytes(), b"result")
