@@ -152,6 +152,15 @@ def _consumers(plan, home, store):
     def references(path, ide=None, explicit=False):
         content = path.read_text(errors="replace")
         prefixes = (str(store) + "/", ".agents/", "$AGENT_HOME/", "${AGENT_HOME}/")
+        if explicit:
+            # Resolve from the referring file without following installation links.
+            for match in re.finditer(r"(?<![\w./-])\.{1,2}/[\w./-]+", content):
+                target = Path(os.path.normpath(path.parent / match.group().rstrip(".")))
+                if target.is_relative_to(store):
+                    ref = target.relative_to(store)
+                    if ref.parts and ref.parts[0] in CATEGORIES:
+                        record(str(ref), path, ide)
+                        plan["snapshots"][str(path)] = snapshot(path)
         for match in _REFERENCE.finditer(content):
             ref = match.group().rstrip("./")
             if explicit and not content.endswith(prefixes, 0, match.start()):
