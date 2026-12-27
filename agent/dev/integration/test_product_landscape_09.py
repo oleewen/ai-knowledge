@@ -33,10 +33,14 @@ product_dimensions:
 ---
 # 产品分类
 """)
-        self.fx.place([r for r in SAMPLES if r[0] in ("BS", "BD")] +
+        allocation = dict(ec="EC-SETTLE", role="协同", organization="清算组", scope="国内",
+                          service_users="买家", requirement="当日到账")
+        self.fx.place([r for r in SAMPLES if r[0] in ("BS", "BD", "EC")] +
                       [("BS", "BS-OTHER", "business", "enterprise", None)],
-                      rels={"BS-LOGISTICS": "- parent: BD-ORDER\n",
-                            "BD-ORDER": "- children: BS-LOGISTICS\n"})
+                      extras={"BS-LOGISTICS": dict(responsibility_org="物流中心",
+                                                   ec_assignments=json.dumps([allocation]))},
+                      rels={"EC-SETTLE": "- maps_to: BD-ORDER\n",
+                            "BD-ORDER": "- mapped_by: EC-SETTLE\n"})
 
     def line(self, refs, parent="BS-LOGISTICS", **extra):
         self.fx.place([r for r in SAMPLES if r[0] == "PL"],
@@ -181,8 +185,8 @@ product_dimensions:
         self.line(["market=retail", "channel=web"], capability_refs=["DC-ETA"])
         self.fx.place([r for r in SAMPLES if r[0] in ("DC", "BSD", "BD")],
                       rels={"DC-ETA": "- maps_to: BSD-ORDER-L1\n",
-                            "BD-ORDER": "- children: BS-LOGISTICS, BSD-ORDER-L1\n",
-                            "BSD-ORDER-L1": "- parent: BD-ORDER\n- mapped_by: DC-ETA\n"})
+                            "BD-ORDER": "- children: BSD-ORDER-L1\n- mapped_by: EC-SETTLE\n",
+                            "BSD-ORDER-L1": "- parent: BD-ORDER\n"})
         data = self.report()
         groups = data["context"]["product_landscape"]["by_dimension"]
         self.assertEqual(groups["dc_domain"], {"BSD-ORDER-L1": ["PL-ORDER"]})

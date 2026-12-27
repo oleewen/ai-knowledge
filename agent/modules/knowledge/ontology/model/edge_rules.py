@@ -281,6 +281,21 @@ def _domain_chain(domain, related):
     return []
 
 
+def solution_record(row):
+    return dict(row.get("meta", row), edges=row.get("edges", []), valid=row.get("valid", True))
+
+
+def ec_domain(ec, records):
+    """Resolve the sole EC owner through a complete BD/BSD chain."""
+    entity = records.get(ec, {})
+    if entity.get("hierarchy") != "EC" or entity.get("valid") is False:
+        return None
+    owners = _relation_targets(entity).get("maps_to", [])
+    if len(owners) == 1 and _domain_chain(owners[0], records):
+        return owners[0]
+    return None
+
+
 def business_capability_findings(entity: Mapping[str, Any], schema: Mapping[str, Any], related: Mapping[str, Mapping[str, Any]] | None = None) -> list[tuple[str, str, str]]:
     """Schema-driven enterprise architecture, BU/EC and DC ownership checks for #03."""
     constraints = schema.get("constraints") if isinstance(schema, Mapping) else None
@@ -346,9 +361,10 @@ def business_capability_findings(entity: Mapping[str, Any], schema: Mapping[str,
         if owners:
             findings.append(("PASS", "relations.business_architecture", f"BS 能力分配可核实: {len(owners)} 项"))
         org = meta.get("responsibility_org")
-        strict_org = any(meta.get(k) not in (None, "", []) for k in ("responsibility_org", "planning_status", "library_id", "library_binding", "segment_status", "primary_capability", "applies_to_bu", "effective_standard"))
-        if enterprise.get("bs_responsibility_org_required") and strict_org and not str(org or "").strip():
-            findings.append(("FAIL", "relations.business_architecture", "BS 必须有责任组织"))
+        strict_org = any(meta.get(k) not in (None, "", []) for k in ("responsibility_org", "planning_status", "library_id", "library_binding", "segment_status", "primary_capability", "applies_to_bu", "effective_standard", "ec_assignments"))
+        if enterprise.get("bs_responsibility_org_required") and strict_org and (
+                not isinstance(org, str) or not org.strip() or meta.get("responsible_org") is not None):
+            findings.append(("FAIL", "relations.business_architecture", "BS 必须有责任组织且必须唯一"))
         bu_targets = [x for x in owners if str(x).rsplit("/", 1)[-1].startswith("BU-")]
         if enterprise.get("bs_reject_multi_bu") and len(set(bu_targets)) > 1:
             findings.append(("FAIL", "relations.business_architecture", "一个 BS 只能归属零或一个 BU"))
@@ -358,7 +374,7 @@ def business_capability_findings(entity: Mapping[str, Any], schema: Mapping[str,
         if segment and (str(meta.get("segment_status") or "") in ("active", "ready") or meta.get("library_binding") or meta.get("library_id")):
             if related and meta.get("model_version") != "v1":
                 from modules.knowledge.ontology.model.solution import prerequisites
-                records = {eid: row.get("meta", row) for eid, row in related.items()}
+                records = {eid: solution_record(row) for eid, row in related.items()}
                 try:
                     problems = prerequisites(meta, records)
                 except ValueError as exc:
@@ -367,6 +383,14 @@ def business_capability_findings(entity: Mapping[str, Any], schema: Mapping[str,
             missing_required = [k for k in segment.get("required_bs_fields", []) if not str(meta.get(k) or "").strip()]
             if missing_required:
                 findings.append(("FAIL", "relations.segment_onboarding", f"BS 缺少建库前置字段: {', '.join(missing_required)}"))
+        elif meta.get("ec_assignments") and meta.get("model_version") != "v1":
+            from modules.knowledge.ontology.model.solution import assignment_problems, assignments
+            records = {eid: solution_record(row) for eid, row in related.items()} if related else None
+            try:
+                problems = list(assignment_problems(assignments(meta), records))
+            except ValueError as exc:
+                problems = [str(exc)]
+            findings.extend(("FAIL", "relations.business_architecture", problem) for problem in problems)
         if str(meta.get("planning_status") or "") in ("planned", "unassigned") and enterprise.get("bs_optional_bu"):
             findings.append(("PASS", "relations.business_architecture", "BS 允许尚未建库规划"))
         if segment and lib and not any(status == "FAIL" for status, _, _ in findings):

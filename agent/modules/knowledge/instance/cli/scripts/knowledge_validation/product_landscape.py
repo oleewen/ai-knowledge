@@ -2,6 +2,8 @@
 from pathlib import Path
 
 from modules.knowledge.ontology.model import frontmatter
+from modules.knowledge.ontology.model.edge_rules import solution_record
+from modules.knowledge.ontology.model.solution import assignments, domain_summary
 
 from .markdown_text import markdown_anchors
 
@@ -51,10 +53,8 @@ def _targets(row, verb, prefixes):
             if edge == verb and target.startswith(prefixes)}
 
 
-def _domains(world, row, bs):
+def _domains(world, row, owner_domains):
     prefixes = ("BD-", "BSD-")
-    owner_domains = {d for d in _targets(bs, "parent", prefixes)
-                     if world.target(bs, d)[1] == "PASS"}
     capabilities = _targets(row, "supports_to", "DC-")
     capabilities.update(ref for ref in row["profile"].capability_refs if ref.startswith("DC-"))
     dc_domains = set()
@@ -113,6 +113,9 @@ def check(report, world, selected_paths):
         "uncovered": [c["root"] for c in world.coverage
                       if c["layer"] == "business" and c["status"] != "PASS"],
     }
+    records = {item["id"]: solution_record(item) for item in world.records
+               if item["root"] == enterprise and item["id"].startswith(("EC-", "BD-", "BSD-"))
+               and world.target(item, item["id"])[1] == "PASS"}
     for row in world.records:
         if row["layer"] != "business" or not row["id"].startswith("PL-"):
             continue
@@ -138,6 +141,7 @@ def check(report, world, selected_paths):
             # 统一身份校验已报告重复主定义，不能从中任选一个。
             continue
         try:
+            owner_domains = domain_summary(assignments(bs["meta"]), records)["assumed"]
             selected = _selections(row["profile"].product_classes, rules, owner)
         except ValueError as error:
             report.add("relations", "FAIL", row["path"], "product.classification", str(error))
@@ -150,7 +154,7 @@ def check(report, world, selected_paths):
             view["planned"][line] = row["profile"].plan_ref
         view["by_bs"].setdefault(owner, []).append(line)
         groups = view["by_dimension"]
-        selected.update(_domains(world, row, bs))
+        selected.update(_domains(world, row, owner_domains))
         for key, values in selected.items():
             for value in values:
                 groups.setdefault(key, {}).setdefault(value, []).append(line)

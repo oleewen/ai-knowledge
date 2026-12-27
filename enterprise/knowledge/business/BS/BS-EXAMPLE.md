@@ -4,14 +4,19 @@ ontology:
   model_version: v2
   id: "BS-EXAMPLE"
   type: "Business Solution"
-  title: "示例业务解决方案"
-  description: "演示同一方案维护业务产品和技术服务型产品。"
+  title: "交易"
+  description: "确认购买和取消时核实订单状态，向买家展示交付进度。"
   tags: ["business", "BS"]
-  timestamp: "2026-12-25T00:00:00+08:00"
+  timestamp: "2026-12-27T14:08:00+08:00"
   hierarchy: "BS"
+  responsibility_org: "交易中心"
+  service_scope: "确认购买和取消时核实订单状态，向买家展示交付进度。"
+  effective_standard: "示例订单交接标准（按订单号核对交接结果）"
+  ec_assignments: '[{"ec":"EC-EXAMPLE","role":"主责","organization":"订单组","scope":"订单服务","service_users":"买家","requirement":"确认订单状态后再交接"},{"ec":"EC-DELIVERY","role":"使用","organization":"订单组","scope":"订单服务","service_users":"买家","requirement":"展示交付进度"}]'
+  applies_to_bu: ["BU-EXAMPLE"]
 ---
 <!-- markdownlint-disable-next-line MD025 -->
-# 示例业务解决方案
+# 交易
 
 ## 关系
 
@@ -23,4 +28,4 @@ ontology:
 
 ## 详细说明
 
-演示同一方案维护业务产品和技术服务型产品。
+确认购买和取消时核实订单状态，向买家展示交付进度。交易方案同时维护业务产品和技术服务型产品。

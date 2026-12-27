@@ -16,6 +16,7 @@ ontology:
 ## 关系
 
 - parent: [BSD-EXAMPLE-L2](BSD-EXAMPLE-L2.md)
+- mapped_by: [EC-SIGN](../../EC/EC-SIGN.md)
 
 ## 跨视角
 

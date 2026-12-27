@@ -1,6 +1,8 @@
 """企业业务解决方案的建库与阶段分配契约。"""
 import json
 
+from .edge_rules import ec_domain
+
 
 def assignments(bs):
     raw = bs.get("ec_assignments") or "[]"
@@ -39,14 +41,11 @@ def prerequisites(bs, records):
     rows = assignments(bs)
     if not any(row.get("role") in ("主责", "协同") for row in rows):
         missing.append("缺少能力分配")
+    missing.extend(assignment_problems(rows, records))
     stages = stages_by_id(records)
     handoff = True
     for row in rows:
-        ec, domain = row.get("ec"), row.get("domain")
-        if not valid_assignment(row, records):
-            missing.append(f"能力分配不完整 {ec}")
-        if not valid_domain(domain, records):
-            missing.append(f"缺少适用领域 {domain}")
+        ec = row.get("ec")
         applicable = [stage for key, stage in stages.items() if _matches(key, stage, row)]
         if not applicable:
             missing.append(f"缺少适用阶段 {ec}")
@@ -61,13 +60,32 @@ def _text(value):
     return isinstance(value, str) and bool(value.strip())
 
 
-def valid_domain(domain, records):
-    return _text(domain) and records.get(domain, {}).get("hierarchy", "").split("-")[0] in ("BD", "BSD")
+def assignment_problems(rows, records):
+    for row in rows:
+        ec = row.get("ec")
+        if "domain" in row:
+            yield f"分配不得重复登记责任领域 {row['domain']}"
+        elif not valid_assignment(row):
+            yield f"能力分配不完整 {ec}"
+        elif records is not None and not ec_domain(ec, records):
+            yield f"能力分配缺少适用领域 {ec}"
 
 
-def valid_assignment(row, records):
-    return (all(_text(row.get(k)) for k in ("ec", "scope", "organization", "service_users", "requirement"))
-            and records.get(row["ec"], {}).get("hierarchy") == "EC"
+def domain_summary(rows, records):
+    roles = {"主责": set(), "协同": set(), "使用": set()}
+    for row in rows:
+        if valid_assignment(row):
+            domain = ec_domain(row["ec"], records)
+            if domain:
+                roles[row["role"]].add(domain)
+    return {"primary": sorted(roles["主责"]), "collaborators": sorted(roles["协同"]),
+            "usage": sorted(roles["使用"]), "assumed": sorted(roles["主责"] | roles["协同"])}
+
+
+def valid_assignment(row):
+    return ("domain" not in row
+            and all(_text(row.get(k)) for k in ("ec", "scope", "organization", "service_users", "requirement"))
+            and ("vss" not in row or _text(row["vss"]))
             and row.get("role") in ("主责", "协同", "使用"))
 
 

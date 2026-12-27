@@ -5,7 +5,7 @@ ontology:
   id: "BU-EXAMPLE"
   type: "Business Unit"
   title: "示例业务单元"
-  description: "企业登记的组织单元，可参与多个方案。"
+  description: "零售业务单元参与交易和履约，两个方案分别登记主责组织。"
   tags: ["business", "BU"]
   timestamp: "2026-12-25T00:00:00+08:00"
   hierarchy: "BU"
@@ -23,4 +23,4 @@ ontology:
 
 ## 详细说明
 
-企业登记的组织单元，可参与多个方案。
+零售业务单元参与交易和履约，两个方案分别登记主责组织。

@@ -27,7 +27,7 @@ from modules.knowledge.ontology.engine import schema as engine_schema  # noqa: E
 SCHEMA = AGENT / "modules/knowledge/ontology/model/schemas/schema.json"
 GENERATED = AGENT / "modules/knowledge/ontology/model/generated"
 ARTIFACTS = ("vocabulary.ttl", "shapes.ttl", "profile.schema.json", "capabilities.json")
-EXPECTED_SOURCE_HASH = "ff44dfaaffca818c3187346e091406c6fae6bc3b0ec0ad12fb9756c5b69406c8"
+EXPECTED_SOURCE_HASH = "f3ee61d9781c60f49954ce9222b7e85e4f6dcdb007a81b11dafa5a55dacf9180"
 
 
 def artifact_drift(installed: Path) -> list[str]:
@@ -75,6 +75,12 @@ class OntologyGeneratedArtifactsTests(unittest.TestCase):
                 self.assertFalse(conforms, report)
                 self.assertTrue(any(results.value(result, SH.resultPath) == ak.maps_to
                                     for result in results.subjects(SH.focusNode, ak.capability)), report)
+
+    def test_solution_assignment_fields(self):
+        contract = json.loads(SCHEMA.read_text())["constraints"]["enterprise_architecture"]
+        self.assertEqual(["ec", "role", "organization", "scope", "service_users", "requirement"],
+                         contract["ec_assignment_fields"])
+        self.assertEqual(["vss"], contract["ec_assignment_optional_fields"])
 
     def test_context_relations(self):
         model = json.loads(SCHEMA.read_text())

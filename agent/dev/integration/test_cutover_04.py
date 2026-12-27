@@ -16,7 +16,7 @@ RULES_LOADER = AGENT / "modules/knowledge/instance/cli/scripts/knowledge_validat
 V1_SCHEMA = AGENT / "dev" / "migrations" / "ontology-v1" / "fixtures" / "schema.json"
 V2_SCHEMA = AGENT / "modules" / "knowledge" / "ontology" / "model" / "schemas" / "schema.json"
 V1_SHA256 = "23292be01c41ca8d97aea8f5202b1ae5b312f2f204cb018b8fd40914d0c44268"
-V2_SHA256 = "ff44dfaaffca818c3187346e091406c6fae6bc3b0ec0ad12fb9756c5b69406c8"
+V2_SHA256 = "f3ee61d9781c60f49954ce9222b7e85e4f6dcdb007a81b11dafa5a55dacf9180"
 V1_RULES_SHA256 = "321e7d3fc1a576304c498b3f6f4c3931dca09e18eb7cf53cf86681b0f5995499"
 
 sys.path.insert(0, str(MODEL_SRC))

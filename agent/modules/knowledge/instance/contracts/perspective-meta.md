@@ -47,7 +47,9 @@
 
 ### BS
 
-企业登记方案使命、主责组织、边界和能力分配。
+企业登记方案使命、边界和唯一主责组织 `responsibility_org`。即使不建模 BU，也须单独核实主责组织。`applies_to_bu` 可列多个参与单元。
+
+`ec_assignments` 用 JSON 数组字符串逐项登记能力 `ec`、角色 `role`（主责、协同或使用）、承接组织 `organization`、服务范围 `scope`、服务对象 `service_users` 和承接要求 `requirement`。必要时用 `vss` 限定价值流和阶段。按 EC 唯一责任域分别汇总三个角色，分配中不再写 `domain`。主责域与协同域的并集为承担域。
 
 ### BC
 
@@ -100,7 +102,7 @@
 
 ### PL
 
-业务库 PL 用唯一 `parent` 指向 BS。企业产品分类章的 `product_dimensions` 逐维定义单选或多选、适用 BS 或全部、允许值。PL 按适用范围用 `product_classes` 字符串数组引用 `维度=值`，无要求可省略。方案领域由所属 BS 的父关系派生，能力领域按支撑的 DC 单独派生。规划 PL 使用 `planning_status: planned` 和业务库文档根相对的 `plan_ref`（Markdown 文件，可含锚点）。跨方案使用不变更归属，企业汇总止于 PL。
+业务库 PL 用唯一 `parent` 指向 BS。企业产品分类章的 `product_dimensions` 逐维定义单选或多选、适用 BS 或全部、允许值。PL 按适用范围用 `product_classes` 字符串数组引用 `维度=值`，无要求可省略。方案领域取所属 BS 的承担域，能力领域按支撑的 DC 单独派生。规划 PL 使用 `planning_status: planned` 和业务库文档根相对的 `plan_ref`（Markdown 文件，可含锚点）。跨方案使用不变更归属，企业汇总止于 PL。
 
 ### PD
 

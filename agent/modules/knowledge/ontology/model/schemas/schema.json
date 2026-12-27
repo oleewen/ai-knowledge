@@ -2874,11 +2874,9 @@
       ],
       "ec_shared_allowed": true,
       "ec_assignment_fields": [
-        "responsibility_org",
-        "service_scope",
-        "supported_ecs",
-        "shared_ec"
-      ]
+        "ec", "role", "organization", "scope", "service_users", "requirement"
+      ],
+      "ec_assignment_optional_fields": ["vss"]
     },
     "technology_catalog": {
       "tc_enterprise_only": true,

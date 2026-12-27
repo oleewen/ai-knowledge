@@ -17,7 +17,7 @@ class BootstrapTests(unittest.TestCase):
         self.root = self.fx.roots["enterprise"]
         self.stage = dict(id="review", required_ec=["EC-SETTLE"], service_scope="国内", handoff="转清算")
         self.flow.place("VS-ORDER", dict(self.flow.domestic, stages=json.dumps([self.stage])))
-        self.row = dict(ec="EC-SETTLE", domain="BSD-ORDER-L2", role="主责", organization="清算组",
+        self.row = dict(ec="EC-SETTLE", role="主责", organization="清算组",
                         scope="国内", service_users="买家", requirement="当日到账")
         self.bs = dict(responsibility_org="共享中心", service_scope="国内退款", effective_standard="退款规范",
                        ec_assignments=json.dumps([self.row]))
@@ -30,6 +30,41 @@ class BootstrapTests(unittest.TestCase):
         from modules.knowledge.ontology.query.solution_bootstrap import check
         self.put("BS-LOGISTICS", **fields)
         return check(self.root, "BS-LOGISTICS")
+
+    def test_domains_from_capabilities(self):
+        for ec, domain in (("EC-A", "BD-ORDER"), ("EC-B", "BSD-ORDER-L1"), ("EC-C", "BSD-ORDER-L2")):
+            self.fx.place([("EC", ec, "business", "enterprise", None)],
+                          rels={ec: f"- maps_to: {domain}\n"})
+        rows = [self.row, dict(self.row, ec="EC-A", role="协同"),
+                dict(self.row, ec="EC-B", role="协同"), dict(self.row, ec="EC-C", role="使用")]
+        stage = dict(self.stage, required_ec=["EC-SETTLE", "EC-A", "EC-B", "EC-C"])
+        self.flow.place("VS-ORDER", dict(self.flow.domestic, stages=json.dumps([stage])))
+        result = self.check(**dict(self.bs, ec_assignments=json.dumps(rows)))
+        self.assertEqual("PASS", result["status"], result)
+        self.assertEqual({"primary": ["BSD-ORDER-L1"], "collaborators": ["BD-ORDER", "BSD-ORDER-L1"],
+                          "usage": ["BSD-ORDER-L2"], "assumed": ["BD-ORDER", "BSD-ORDER-L1"]},
+                         result["domains"])
+
+    def test_enterprise_solution_examples(self):
+        from modules.knowledge.ontology.query.solution_bootstrap import check, responsibility
+        from tempfile import TemporaryDirectory
+        from shutil import copytree
+
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / ".docsconfig").write_text("KNOWLEDGE_TYPE=enterprise\nDOC_DIR=docs\n")
+            copytree(Path(__file__).resolve().parents[3] / "enterprise/knowledge/business",
+                     root / "docs/knowledge/business")
+            for bs, owner in (("BS-EXAMPLE", "交易中心"), ("BS-FULFILLMENT", "履约中心"),
+                              ("BS-LOGISTICS", "物流中心"), ("BS-TECH", "平台中心")):
+                result = check(root, bs)
+                self.assertEqual("PASS", result["status"], result)
+                self.assertEqual(owner, result["responsibility_org"])
+            result = responsibility(root, "EC-DELIVERY", "VS-PURCHASE", "deliver")
+            self.assertEqual("PASS", result["status"])
+            self.assertEqual(["BS-FULFILLMENT"], [r["bs"] for r in result["primary"]])
+            self.assertCountEqual(["BS-LOGISTICS", "BS-TECH"], [r["bs"] for r in result["collaborators"]])
+            self.assertEqual(["BS-EXAMPLE"], [r["bs"] for r in result["excluded_users"]])
 
     def test_minimal(self):
         from modules.knowledge.ontology.query.solution_bootstrap import check
@@ -50,6 +85,13 @@ class BootstrapTests(unittest.TestCase):
                 self.assertIn(reason, str(result["missing"]))
         self.flow.place("VS-ORDER", dict(self.flow.domestic, stages=json.dumps([dict(self.stage, handoff="")])))
         self.assertIn("缺少交接", self.check(**self.bs)["missing"])
+
+    def test_assignment_needs_separate_owner_before_binding(self):
+        fields = {"ec_assignments": self.bs["ec_assignments"]}
+        for cli, code, report in self.reports(fields):
+            with self.subTest(cli=cli):
+                self.assertEqual(1, code)
+                self.assertIn("责任组织", str(report))
 
     def test_binding(self):
         bound = dict(self.bs, library_binding="LIB-REFUND")
@@ -76,7 +118,7 @@ class BootstrapTests(unittest.TestCase):
 
         self.put("BD-PAY")
         self.put("BU-PAY")
-        rows = [self.row, dict(self.row, domain="BD-PAY", role="协同", organization="BU-PAY")]
+        rows = [self.row, dict(self.row, role="协同", organization="BU-PAY")]
         bound = dict(self.bs, library_binding="LIB-REFUND", applies_to_bu=["BU-RETAIL", "BU-PAY"],
                      ec_assignments=json.dumps(rows))
         before = self.check(**bound)
@@ -156,7 +198,7 @@ class BootstrapTests(unittest.TestCase):
         for cli, code, report in self.reports(fields):
             with self.subTest(cli=cli):
                 self.assertEqual(1, code)
-                self.assertIn("缺少适用领域 BD-UNKNOWN", str(report))
+                self.assertIn("分配不得重复登记责任领域 BD-UNKNOWN", str(report))
                 self.assertIn("缺少交接", str(report))
                 self.assertNotIn("BS 唯一建库绑定可核实", str(report))
 

@@ -13,7 +13,7 @@ ontology:
   target: "买家"
   outcome: "买家签收"
   end_to_end_owner: "履约组"
-  stages: '[{"id":"confirm","participants":["买家","订单专员"],"stage_owner":"订单组","inputs":["购买请求"],"outputs":["已确认订单"],"incremental_value":"锁定可交付商品","entry_condition":"买家提交订单","exit_condition":"库存已锁定","handoff":"仓配组接收已确认订单","required_ec":["EC-EXAMPLE"]},{"id":"deliver","participants":["仓库专员","配送员","买家"],"stage_owner":"仓配组","inputs":["已确认订单"],"outputs":["签收记录"],"incremental_value":"买家取得商品","entry_condition":"仓库接单","exit_condition":"买家签收","handoff":"买家取得签收凭证","required_ec":[]}]'
+  stages: '[{"id":"confirm","participants":["买家","订单专员"],"stage_owner":"订单组","inputs":["购买请求"],"outputs":["已确认订单"],"incremental_value":"锁定可交付商品","entry_condition":"买家提交订单","exit_condition":"库存已锁定","handoff":"仓配组接收已确认订单","service_scope":"订单服务","required_ec":["EC-EXAMPLE"]},{"id":"deliver","participants":["仓库专员","配送员","买家"],"stage_owner":"仓配组","inputs":["已确认订单"],"outputs":["签收记录"],"incremental_value":"买家取得商品","entry_condition":"仓库接单","exit_condition":"买家签收","handoff":"买家取得签收凭证","service_scope":"订单服务","required_ec":["EC-DELIVERY","EC-SIGN","EC-PLATFORM"]}]'
 ---
 <!-- markdownlint-disable-next-line MD025 -->
 # 购买到收货

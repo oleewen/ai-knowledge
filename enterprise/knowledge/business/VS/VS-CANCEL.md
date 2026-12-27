@@ -13,7 +13,7 @@ ontology:
   target: "买家"
   outcome: "退款到账"
   end_to_end_owner: "售后组"
-  stages: '[{"id":"cancel","participants":["买家","客服专员"],"stage_owner":"订单组","inputs":["取消申请"],"outputs":["退款指令"],"incremental_value":"确认退款资格","entry_condition":"买家申请取消","exit_condition":"订单已取消","handoff":"结算组接收退款指令","required_ec":["EC-EXAMPLE"]},{"id":"refund","participants":["结算专员","买家"],"stage_owner":"结算组","inputs":["退款指令"],"outputs":["到账回执"],"incremental_value":"买家收回款项","entry_condition":"退款指令已核准","exit_condition":"退款到账","handoff":"买家收到到账通知","required_ec":[]}]'
+  stages: '[{"id":"cancel","participants":["买家","客服专员"],"stage_owner":"订单组","inputs":["取消申请"],"outputs":["退款指令"],"incremental_value":"确认退款资格","entry_condition":"买家申请取消","exit_condition":"订单已取消","handoff":"结算组接收退款指令","service_scope":"订单服务","required_ec":["EC-EXAMPLE"]},{"id":"refund","participants":["结算专员","买家"],"stage_owner":"结算组","inputs":["退款指令"],"outputs":["到账回执"],"incremental_value":"买家收回款项","entry_condition":"退款指令已核准","exit_condition":"退款到账","handoff":"买家收到到账通知","required_ec":[]}]'
 ---
 <!-- markdownlint-disable-next-line MD025 -->
 # 取消到退款

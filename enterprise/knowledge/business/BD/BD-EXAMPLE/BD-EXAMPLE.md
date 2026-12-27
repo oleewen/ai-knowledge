@@ -16,6 +16,7 @@ ontology:
 
 - children: [BSD-EXAMPLE](BSD-EXAMPLE.md)
 - supports_to: [VC-EXAMPLE](../../VC/VC-EXAMPLE.md)
+- mapped_by: [EC-PLATFORM](../../EC/EC-PLATFORM.md)
 
 ## 跨视角
 
