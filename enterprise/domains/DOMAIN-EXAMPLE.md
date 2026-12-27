@@ -9,17 +9,17 @@ title: 示例业务域架构
 
 ## 1. 支撑的价值链
 
-- [VC-EXAMPLE](../knowledge/business/VC-EXAMPLE/VC-EXAMPLE.md)
+- [VC-EXAMPLE](../knowledge/business/VC/VC-EXAMPLE.md)
 
 ## 2. BSD-L1 如何支撑
 
-示例链，不新造 ID。BD-EXAMPLE 支撑 VC-EXAMPLE；其下 BSD-EXAMPLE 对标 EC-EXAMPLE，EC-EXAMPLE 实现该 VC。
+示例链，不新造 ID。BD-EXAMPLE 支撑 VC-EXAMPLE；其下 BSD-EXAMPLE 对标 EC-EXAMPLE，购买确认与取消受理阶段共用 EC-EXAMPLE。
 
 | 角色 | ID | 关系 |
 | --- | --- | --- |
 | 业务域 | [BD-EXAMPLE](../knowledge/business/BD/BD-EXAMPLE/BD-EXAMPLE.md) | `supports_to` VC-EXAMPLE；`children` BSD-EXAMPLE |
 | 一级子域 | [BSD-EXAMPLE](../knowledge/business/BD/BD-EXAMPLE/BSD-EXAMPLE.md) | `parent` BD-EXAMPLE；`maps_to` EC-EXAMPLE |
-| 能力 | [EC-EXAMPLE](../knowledge/business/BD-EXAMPLE/EC/EC-EXAMPLE.md) | `implements_to` VC-EXAMPLE |
+| 能力 | [EC-EXAMPLE](../knowledge/business/BD-EXAMPLE/EC/EC-EXAMPLE.md) | 由 VS-PURCHASE 的 confirm 和 VS-CANCEL 的 cancel 阶段引用 |
 
 ## 3. 范围 / 非范围
 

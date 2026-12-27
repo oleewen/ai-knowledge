@@ -17,11 +17,17 @@
 
 ### VC
 
-必填关系：无。可选：`supported_by`、`implemented_by`。
+用 `responsibility_org` 记录整体结果责任组织，`children` 回指各 VS。可选 `supported_by` 指向 BD。
+
+### VS
+
+用唯一 `parent` 指向 VC，记录需求触发 `trigger`、接收者 `target`、结果 `outcome` 和唯一端到端责任组织 `end_to_end_owner`。历史责任字段 `responsibility_org` 或 `responsible_org` 只能择一替代。
+
+`stages` 为 JSON 数组字符串。每个 VSS 用宿主 VS 和稳定局部 `id` 定位，重排保留标识。记录参与者 `participants`、增量价值 `incremental_value`、进入与退出条件 `entry_condition`、`exit_condition`、输入输出 `inputs`、`outputs`、交接 `handoff` 和所需能力标识数组 `required_ec`。空数组表示已核实无依赖，未读阶段或缺字段时依赖待核实。可另用 `stage_owner` 指定阶段结果责任，不由参与者推定。
 
 ### EC
 
-必填：`implements_to`。可选：`mapped_by`。
+从 VSS 的 `required_ec` 反查价值流和价值链，旧 VC 直连仅供历史核对。可选 `mapped_by`。
 
 ### BD
 

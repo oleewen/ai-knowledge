@@ -99,7 +99,9 @@ knowledge/
 | [BU-EXAMPLE](knowledge/business/BU/BU-EXAMPLE.md) | 示例业务单元 |
 | [EC-EXAMPLE](knowledge/business/BD-EXAMPLE/EC/EC-EXAMPLE.md) | 示例企业能力 |
 | [TC-EXAMPLE](knowledge/technical/TC/TC-EXAMPLE.md) | 示例技术能力 |
-| [VC-EXAMPLE](knowledge/business/VC-EXAMPLE/VC-EXAMPLE.md) | 示例价值链 |
+| [VC-EXAMPLE](knowledge/business/VC/VC-EXAMPLE.md) | 示例价值链 |
+| [VS-CANCEL](knowledge/business/VS/VS-CANCEL.md) | 取消到退款 |
+| [VS-PURCHASE](knowledge/business/VS/VS-PURCHASE.md) | 购买到收货 |
 <!-- docs-build:entity-index:end -->
 
 ### 3.3 维护边界
@@ -108,7 +110,7 @@ knowledge/
 
 | 类型 | 样例 |
 | --- | --- |
-| 业务 | [VC-EXAMPLE.md](knowledge/business/VC-EXAMPLE/VC-EXAMPLE.md) · [BD-EXAMPLE.md](knowledge/business/BD/BD-EXAMPLE/BD-EXAMPLE.md) |
+| 业务 | [VC-EXAMPLE.md](knowledge/business/VC/VC-EXAMPLE.md) · [BD-EXAMPLE.md](knowledge/business/BD/BD-EXAMPLE/BD-EXAMPLE.md) |
 | 业务 | [BSD-EXAMPLE.md](knowledge/business/BD/BD-EXAMPLE/BSD-EXAMPLE.md) |
 | 能力 | [EC-EXAMPLE.md](knowledge/business/BD-EXAMPLE/EC/EC-EXAMPLE.md) |
 | 技术 | [TC-EXAMPLE.md](knowledge/technical/TC/TC-EXAMPLE.md) |

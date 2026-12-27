@@ -26,7 +26,9 @@ title: 业务架构
 
 | 链序 | 层级 | ID | 名称 | 文件/目录 |
 |------|------|----|------|-----------|
-| L1 | VC | VC-EXAMPLE | 示例价值链 | [VC-EXAMPLE/VC-EXAMPLE.md](VC-EXAMPLE/VC-EXAMPLE.md) |
+| L1 | VC | VC-EXAMPLE | 示例价值链 | [VC/VC-EXAMPLE.md](VC/VC-EXAMPLE.md) |
+| L2 | VS | VS-PURCHASE | 购买到收货 | [VS/VS-PURCHASE.md](VS/VS-PURCHASE.md) |
+| L2 | VS | VS-CANCEL | 取消到退款 | [VS/VS-CANCEL.md](VS/VS-CANCEL.md) |
 | L2 | EC | EC-EXAMPLE | 示例业务能力 | [BD-EXAMPLE/EC/EC-EXAMPLE.md](BD-EXAMPLE/EC/EC-EXAMPLE.md) |
 | L1 | BD | BD-EXAMPLE | 示例业务域 | [BD-EXAMPLE/BD-EXAMPLE.md](BD/BD-EXAMPLE/BD-EXAMPLE.md) |
 | L2 | BSD-L2 | BSD-EXAMPLE-L2 | 示例二级业务子域 | [BSD-EXAMPLE-L2.md](BD/BD-EXAMPLE/BSD-EXAMPLE-L2.md) |
