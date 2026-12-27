@@ -46,6 +46,63 @@ version: 2026.12.10
 
 用授权书、分配表和生效标准核实责任。已确认无人负责时列为分配缺口。
 
+## 企业建库目标
+
+以下为[正式契约变更对照](../DESIGN.md#正式契约变更对照)中的目标，切换前仍按现行契约核验。
+
+**D01、D02 目录与身份。** 企业模板为全部九类各提供正文，生产库按适用性建设。业务视角按 VC、VS、BD、EC、BU、BS、BI 分目录。每个 BD 实例聚合自身及各级 BSD，所有 BSD 合计一类。EC 路径独立于 BD 和 VC。VSS 内嵌于 VS，以 VS 身份和稳定局部标识定位。技术视角单列 TC。
+
+**D04、D05 责任域。** 每项 EC 唯一归属一个 BD 或任意层级 BSD。缺失、多重或无法解析的归属均不能通过。子 EC 仅在父能力责任域或其后代域分解。兄弟域通过使用或支撑协作。
+
+**D06、D07 反查。** 从 VC 查 VS 和内嵌 VSS 的所需 EC，反向按实际依赖阶段追到 VS、VC，无需手填 EC 直连 VC。分配保留角色、服务范围、服务对象、组织和承接要求，取消重复的 `domain`。按 EC 责任域分别汇总 BS 的主责、协同和使用域，承担域为主责与协同的去重并集。未读阶段标待核实。
+
+**D08、D09 正式建库。** EC 可先登记。按[同步与门禁](#同步与门禁)核实核心能力适用范围内的阶段和交接。不适用须有依据，留空待核实。相同 EC、相同服务范围且适用阶段相同时只能有一个主责，可有多个协同和使用方。仅在范围不足以区分时限定 VSS。单独核验 BS 唯一主责组织和每项分配。主责重叠报冲突，明确无人负责报缺口，证据不足待核实。三者均保留候选，不能把使用方提升为主责。
+
+**D11、D12 产品全景。** 企业逐维定义分类、单选或多选约束和适用条件，业务库 PL 引用分类。能从现有关系推导的维度直接引用关系。按唯一所属 BS 汇总至 PL，跨方案复用不重复计数。有据的规划 PL 可列入，注明未覆盖库，不推造 PD。
+
+**D13、D14、D15、D19 电商边界。** 按[电商四层验收样例](../DESIGN.md#电商四层验收样例)登记交易、履约、物流、技术服务四个平级 BS。公共平台由技术服务 BS 供给，交易仅引用。只展开交易方案、订单系统和订单应用。
+
+### 章节清单
+
+D03 业务 9 章、D10 产品 5 章、D16 应用 5 章、D17 数据 7 章、D18 技术 8 章，共 34 章。各视角 README 按下表确定阅读顺序。`chapters/` 内使用无数字序号的概念名和 Markdown 文件。章节解释并引用实体，`overview/` 保留待归档增量，按二级标题核对归档行与回链。战略、分类和治理记录不增加实体类型。
+
+| 视角 | 标题 | 文件名 |
+| --- | --- | --- |
+| 业务 | 使命愿景 | `mission-and-vision.md` |
+| 业务 | 企业战略 | `enterprise-strategy.md` |
+| 业务 | 商业模式 | `business-model.md` |
+| 业务 | 价值链与价值流 | `value-chain-and-stream.md` |
+| 业务 | 业务域划分 | `business-domain-division.md` |
+| 业务 | 企业能力 | `enterprise-capability.md` |
+| 业务 | 组织与职责 | `organization-and-responsibility.md` |
+| 业务 | 业务解决方案与能力分配 | `business-solution.md` |
+| 业务 | 业务身份契约 | `business-identity.md` |
+| 产品 | 产品战略 | `product-strategy.md` |
+| 产品 | 产品分类 | `product-classification.md` |
+| 产品 | 产品全景 | `product-landscape.md` |
+| 产品 | 产品度量标准 | `product-metrics.md` |
+| 产品 | 产品体验标准 | `product-experience.md` |
+| 应用 | 应用架构原则 | `architecture-principles.md` |
+| 应用 | 应用全景 | `application-landscape.md` |
+| 应用 | 参考架构 | `reference-architecture.md` |
+| 应用 | 集成架构 | `integration-architecture.md` |
+| 应用 | 架构治理 | `architecture-governance.md` |
+| 数据 | 数据架构原则 | `data-principles.md` |
+| 数据 | 数据全景 | `data-landscape.md` |
+| 数据 | 数据标准 | `data-standards.md` |
+| 数据 | 数据治理 | `data-governance.md` |
+| 数据 | 数据共享与交换 | `data-sharing.md` |
+| 数据 | 数据安全与隐私 | `data-security-privacy.md` |
+| 数据 | 数据仓库与数据湖 | `data-warehouse-lake.md` |
+| 技术 | 技术架构原则 | `technology-principles.md` |
+| 技术 | 技术能力全景 | `technology-capability.md` |
+| 技术 | 技术治理 | `technology-governance.md` |
+| 技术 | 基础设施 | `infrastructure.md` |
+| 技术 | 研发工程 | `engineering-and-devops.md` |
+| 技术 | 技术安全 | `security.md` |
+| 技术 | 可观测性 | `observability.md` |
+| 技术 | 高可用与容灾 | `availability-and-disaster-recovery.md` |
+
 ## 同步与门禁
 
 正式建库前先确认企业库可用，逐项核实 BS、唯一主责组织、目标与边界、必要领域、核心 EC 分配、适用价值阶段与交接及有效企业标准。缺任一前提仅留候选。下级库只认相邻层的唯一治理父库，跨库协作不改变归属或写权限。
