@@ -160,6 +160,26 @@ exec "$BASH" "$home/modules/knowledge/instance/cli/scripts/validate-knowledge.sh
         self.assertEqual({str(skill), str(alias)}, set(plan["consumers"][old]))
         self.assertEqual(new, plan["replacements"][old])
 
+    def test_relative_skill_links_protect_only_store_resources(self):
+        old, _ = self.managed()
+        self.claim("rules", "coding")
+        skill = self.put(self.store / "skills/local/SKILL.md",
+                         b"[rules](../../rules/CONVENTIONS.md) "
+                         b"[java](../../rules/coding/java-guidelines.md#style) "
+                         b"[private](scripts/lib/path.sh)")
+        private = self.put(self.store / "skills/local/references/usage.md",
+                           b"[helper](../scripts/lib/path.sh)")
+        self.put(self.store / "skills/local/scripts/lib/path.sh", b"local")
+        plan = self.plan()
+        self.assertNotIn(old, plan["delete"])
+        self.assertEqual("pending-consumer", plan["keep"][old])
+        self.assertEqual([str(skill)], plan["consumers"]["rules/CONVENTIONS.md"])
+        self.assertEqual([str(skill)], plan["consumers"][old])
+        self.assertNotIn("scripts/lib/path.sh", plan["consumers"])
+        self.assertIn(str(skill), plan["snapshots"])
+        self.assertNotIn(str(private), plan["snapshots"])
+        self.assertEqual([old], self.plan(migrated=[skill])["delete"])
+
     def test_renamed_python_entry_and_foundation_copy(self):
         self.claim("scripts", "lib\ntools")
         old = "scripts/tools/function_labels.py"
