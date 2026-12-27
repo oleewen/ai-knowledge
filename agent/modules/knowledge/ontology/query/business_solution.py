@@ -226,10 +226,13 @@ def value_stream_view(
         for stage in stages or []:
             if str(stage.get("value_stream") or stage.get("parent") or "") not in (sid, "", "None"):
                 continue
-            if not str(stage.get("id") or stage.get("local_id") or ""):
+            stage_id = str(stage.get("id") or stage.get("local_id") or "")
+            if not stage_id:
                 gaps.append("VSS 缺少稳定局部标识")
+            if "required_ec" not in stage:
+                gaps.append(f"{sid}/{stage_id} 所需能力待核实")
             selected_stages.append({
-                "id": str(stage.get("id") or stage.get("local_id") or ""),
+                "id": stage_id,
                 "participants": stage.get("participants"),
                 "inputs": stage.get("inputs"),
                 "outputs": stage.get("outputs"),
@@ -237,7 +240,7 @@ def value_stream_view(
                 "entry_condition": stage.get("entry_condition") or stage.get("entered"),
                 "exit_condition": stage.get("exit_condition") or stage.get("exited"),
                 "handoff": stage.get("handoff") or stage.get("handoff_conditions"),
-                "required_ec": stage.get("required_ec", stage.get("ec") or stage.get("required_ec_ids")),
+                "required_ec": stage.get("required_ec"),
                 # No fallback to participating BU: absent stays absent.
                 "responsibility_org": stage.get("responsibility_org") or stage.get("stage_owner"),
             })

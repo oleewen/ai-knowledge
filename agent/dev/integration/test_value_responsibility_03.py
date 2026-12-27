@@ -155,3 +155,18 @@ class ValueResponsibilityTests(unittest.TestCase):
                 impact = self.query("EC-SETTLE")
                 self.assertEqual("INCOMPLETE", impact["status"])
                 self.assertIn("VS-MISSING", str(impact["gaps"]))
+
+    def test_only_required_ec_establishes_stage_dependencies(self):
+        self.place("VS-CROSS", dict(self.domestic, stages='[{"id":"notify","required_ec":[]}]'))
+        for legacy in ("ec", "required_ec_ids"):
+            stage = {"id": "review", legacy: ["EC-OLD"]}
+            for fields, status in (({}, "INCOMPLETE"), ({"required_ec": []}, "PASS")):
+                with self.subTest(legacy=legacy, fields=fields):
+                    self.place("VS-ORDER", dict(self.domestic, stages=json.dumps([stage | fields])))
+                    chain = self.query("VC-ORDER")
+                    impact = self.query("EC-OLD")
+                    self.assertEqual(fields.get("required_ec"), self.query("VS-ORDER", "review")["required_ec"])
+                    self.assertEqual(status, chain["status"])
+                    self.assertEqual(status, impact["status"])
+                    self.assertEqual(chain["gaps"], impact["gaps"])
+                    self.assertEqual([], impact["affected_stages"])
