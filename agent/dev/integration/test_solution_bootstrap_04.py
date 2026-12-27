@@ -320,3 +320,31 @@ class BootstrapTests(unittest.TestCase):
         row["role"] = "主责"
         self.flow.place("VS-ORDER", dict(self.flow.domestic, stages=json.dumps([self.stage])))
         self.assertIn("缺少适用阶段 EC-B，待核实", check_rows()["missing"])
+
+    def test_second_stage_scope_cannot_hide_missing_handoff(self):
+        from modules.knowledge.ontology.query.solution_bootstrap import responsibility
+
+        extra = dict(self.stage, id="retry", handoff="")
+        bound = dict(self.bs, library_binding="LIB-REFUND")
+
+        def place_stages():
+            self.flow.place("VS-ORDER", dict(self.flow.domestic, stages=json.dumps([self.stage, extra])))
+
+        place_stages()
+        self.assertIn("缺少交接", self.check(**bound)["missing"])
+        del extra["service_scope"]
+        place_stages()
+        with self.assertRaisesRegex(ValueError, "VS-ORDER#retry 缺少服务范围"):
+            responsibility(self.root, "EC-SETTLE", "VS-ORDER", "retry")
+        result = self.check(**bound)
+        self.assertEqual("FAIL", result["status"])
+        self.assertIn("VS-ORDER#retry 缺少服务范围", str(result["missing"]))
+        self.assertIn("待核实", str(result["missing"]))
+        for cli, code, report in self.reports(bound):
+            self.assertEqual(1, code, cli)
+            self.assertIn("VS-ORDER#retry 缺少服务范围", str(report))
+        pinned = dict(bound, ec_assignments=json.dumps([dict(self.row, vss="VS-ORDER#review")]))
+        self.assertEqual("PASS", self.check(**pinned)["status"])
+        extra["service_scope"] = "跨境"
+        place_stages()
+        self.assertEqual("PASS", self.check(**bound)["status"])
