@@ -79,7 +79,7 @@ def _write_entity(docs: Path, entity_id: str, type_id: str, relations: str = "")
         '  description: "已核实。"\n'
         '  tags: ["data", "VC"]\n'
         '  timestamp: "2026-12-10T00:00:00+08:00"\n'
-        "  hierarchy: VC\n"
+        "  hierarchy: VC\n  responsibility_org: 结算中心\n"
         "---\n<!-- markdownlint-disable-next-line MD025 -->\n"
         f"# {entity_id}\n\n## 关系\n\n{relations}\n## 跨视角\n\n## 详细说明\n\n内容\n",
         encoding="utf-8",

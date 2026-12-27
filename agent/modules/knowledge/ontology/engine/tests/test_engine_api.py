@@ -52,7 +52,7 @@ class EngineApiTests(unittest.TestCase):
                     committed = generated / name
                     self.assertTrue(committed.is_file(), committed)
                     self.assertEqual(result.files[name].read_bytes(), committed.read_bytes())
-            self.assertEqual(result.source_hash, "f3ee61d9781c60f49954ce9222b7e85e4f6dcdb007a81b11dafa5a55dacf9180")
+            self.assertEqual(result.source_hash, "294e38ec69c82c07a23d369bdcd3d6d851db8b86ae154ed747dd5a9ccd4217eb")
 
     def test_derived_domain_range_rejects_unregistered_endpoint(self):
         """派生公理的 domain/range 端点必须登记在 classes.types。"""

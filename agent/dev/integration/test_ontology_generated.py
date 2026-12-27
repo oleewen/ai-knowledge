@@ -27,7 +27,7 @@ from modules.knowledge.ontology.engine import schema as engine_schema  # noqa: E
 SCHEMA = AGENT / "modules/knowledge/ontology/model/schemas/schema.json"
 GENERATED = AGENT / "modules/knowledge/ontology/model/generated"
 ARTIFACTS = ("vocabulary.ttl", "shapes.ttl", "profile.schema.json", "capabilities.json")
-EXPECTED_SOURCE_HASH = "f3ee61d9781c60f49954ce9222b7e85e4f6dcdb007a81b11dafa5a55dacf9180"
+EXPECTED_SOURCE_HASH = "294e38ec69c82c07a23d369bdcd3d6d851db8b86ae154ed747dd5a9ccd4217eb"
 
 
 def artifact_drift(installed: Path) -> list[str]:
@@ -37,6 +37,29 @@ def artifact_drift(installed: Path) -> list[str]:
 
 
 class OntologyGeneratedArtifactsTests(unittest.TestCase):
+    def test_stream_parent_shacl(self):
+        from pyshacl import validate
+        from rdflib import Graph, Literal, Namespace
+        from rdflib.namespace import RDF
+
+        ak = Namespace("https://ai-knowledge.local/ontology#")
+        shapes = Graph().parse(GENERATED / "shapes.ttl", format="turtle")
+        data = Graph()
+        data.add((ak.stream, RDF.type, ak.VS))
+        data.add((ak.stream, ak.end_to_end_owner, Literal("履约组")))
+        for chain in (ak.first, ak.second):
+            data.add((chain, RDF.type, ak.VC))
+            data.add((chain, ak.responsibility_org, Literal("交易中心")))
+        data.add((ak.domain, RDF.type, ak.BD))
+        for parents, expected in [([ak.first], True), ([], False), ([ak.first, ak.second], False),
+                                  ([ak.domain], False)]:
+            with self.subTest(parents=parents):
+                data.remove((ak.stream, ak.parent, None))
+                for parent in parents:
+                    data.add((ak.stream, ak.parent, parent))
+                conforms, _, report = validate(data, shacl_graph=shapes, inference="none")
+                self.assertEqual(expected, conforms, report)
+
     def test_ec_owner_shacl(self):
         from pyshacl import validate
         from rdflib import Graph, Namespace, URIRef

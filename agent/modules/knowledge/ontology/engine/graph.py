@@ -798,6 +798,14 @@ def _entity_metadata(
         triples.append((node, AK.layerRank, Literal(ranks[layer], datatype=XSD.integer)))
     if hierarchy.startswith("BSD-L"):
         triples.append((node, AK.level, Literal(int(hierarchy.rsplit("L", 1)[-1]), datatype=XSD.integer)))
+    if hierarchy == "VC":
+        owner = fields.get("responsibility_org")
+        if isinstance(owner, str) and owner.strip():
+            triples.append((node, AK.responsibility_org, Literal(owner)))
+    elif hierarchy == "VS":
+        # Profile validation guarantees exactly one of the three names.
+        owner = fields.get("end_to_end_owner") or fields.get("responsibility_org") or fields["responsible_org"]
+        triples.append((node, AK.end_to_end_owner, Literal(owner)))
     for tag in fields.get("tags", []) or []:
         triples.append((node, AK.tags, Literal(str(tag))))
     for triple in triples:

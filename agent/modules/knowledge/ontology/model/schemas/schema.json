@@ -3466,7 +3466,9 @@
         "target": "API"
       }
     ],
-    "exactly_one": []
+    "exactly_one": [
+      {"source": "VS", "verb": "parent", "target": "VC"}
+    ]
   },
   "profiles": {
     "entity": {
@@ -4847,12 +4849,9 @@
         "VS": {
           "required": ["parent→VC"],
           "optional": [
-            "parent→BD",
-            "parent→BSD-L1",
             "maps_to→BU",
             "maps_to→EC",
             "uses_to→DC",
-            "parent→BU",
             "responsibility_org",
             "planning_status",
             "library_id",

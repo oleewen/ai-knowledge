@@ -42,6 +42,23 @@ class ValueResponsibilityTests(unittest.TestCase):
             ("VS-CROSS", "海外买家", "持卡人", "外币到账", "跨境组"),
         ])
 
+    def test_rdf_distinguishes_chain_and_stream_owners(self):
+        from rdflib import Literal
+        from modules.knowledge.ontology.engine import graph, schema
+
+        root = self.fx.roots["enterprise"]
+        meta = schema.load_schema(schema.DEFAULT_SCHEMA_PATH)
+        chain = graph.entity_iri(meta, "VC-ORDER")
+        stream = graph.entity_iri(meta, "VS-ORDER")
+        for field in ("end_to_end_owner", "responsibility_org", "responsible_org"):
+            with self.subTest(field=field):
+                self.place("VS-ORDER", {field: "国内组"})
+                bundle = graph.build_graph_bundle({"repo_root": root, "doc_root": root / "docs"}, meta)
+                data = bundle.asserted
+                self.assertEqual([Literal("交易中心")], list(data.objects(chain, graph.AK.responsibility_org)))
+                self.assertEqual([Literal("国内组")], list(data.objects(stream, graph.AK.end_to_end_owner)))
+                self.assertFalse(list(data.objects(chain, graph.AK.end_to_end_owner)))
+
     def test_unique_stream_owner(self):
         for fields in ({}, {"end_to_end_owner": ["国内组", "跨境组"]},
                        {"end_to_end_owner": "国内组", "responsibility_org": "国内组"}):
