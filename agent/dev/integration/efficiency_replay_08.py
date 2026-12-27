@@ -9,6 +9,8 @@ B16 另跑 test_efficiency_replay_08.py，维护者保留前后日志并按失�
 真实联邦、生产、三次可比耗时均未核实，不授权推广。
 仅统计实际通过的方法。历史报告、收集预览和耗时均不能放行。
 """
+import subprocess
+from hashlib import sha256
 from pathlib import Path
 
 
@@ -73,23 +75,50 @@ FALLBACK = {1: "原运行入口", 2: "完整相关回归", 3: "串行调度", 4:
 
 
 class Pilot:
-    """单次授权的内存演练。维护者修复复验后须重新申请，不修改真实入口。"""
+    """仅用于一次性临时目录，故障入口退出码由验收侧独立判读。"""
 
-    def __init__(self, batch):
-        self.fallback = self.entry = FALLBACK[batch]
-        self.evidence = []
+    def __init__(self, batch, root):
+        self.batch = batch
+        self.root = root
+        self.entry = root / "run"
+        self.original = self.entry.read_bytes()
+        self.trial = f"""# batch {batch}
+test ! -e unauthorized || exit 11
+test "$(cat protected)" = baseline || exit 12
+test "$(cat coverage)" = 25 || exit 13
+test ! -e fail || exit 1
+""".encode()
 
     def start(self, checks):
-        if self.evidence or not REQUIRED <= checks:
+        if (not REQUIRED <= checks or (self.root / "before").exists()
+                or self.entry.is_symlink() or self.entry.read_bytes() != self.original):
             return False
-        self.entry = "试点"
+        (self.root / "before").write_bytes(self.original)
+        (self.root / "protected").write_text("baseline")
+        (self.root / "coverage").write_text("25")
+        (self.root / "trial").write_bytes(self.trial)
+        self.entry.write_bytes(self.trial)
         return True
 
-    def evaluate(self, failures, minutes=None):
-        if self.entry != "试点":
-            raise RuntimeError("未启动")
-        self.evidence.append((minutes, tuple(failures)))
-        self.entry = self.fallback if failures else "待维护者复核"
+    def unchanged(self):
+        return self.entry.is_file() and not self.entry.is_symlink() and self.entry.read_bytes() == self.trial
+
+    def evaluate(self, minutes):
+        if not (self.root / "before").exists() or (self.root / "result").exists():
+            raise RuntimeError("需要新授权")
+        reason = "入口外改"
+        if self.unchanged():
+            code = subprocess.run(["sh", "./run"], cwd=self.root, check=False).returncode
+            if self.unchanged():
+                reason = {0: "待复核", 11: "越权", 12: "保护漂移", 13: "覆盖下降"}.get(code, "未解释失败")
+                if code:
+                    self.entry.write_bytes(self.original)
+        after = self.entry.read_bytes() if self.entry.is_file() and not self.entry.is_symlink() else b""
+        (self.root / "after").write_bytes(after)
+        (self.root / "result").write_text(f"{minutes} {reason}")
+        digests = [sha256(data).hexdigest() for data in (self.original, self.trial, after)]
+        print(self.batch, minutes, reason, FALLBACK[self.batch] if after == self.original else "待核实", *digests)
+        return reason
 
 
 def key(nodeid):
