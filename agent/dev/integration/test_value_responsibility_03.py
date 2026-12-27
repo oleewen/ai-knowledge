@@ -144,9 +144,14 @@ class ValueResponsibilityTests(unittest.TestCase):
     def test_unread_stream_cannot_establish_complete_coverage(self):
         self.place("VS-ORDER", dict(self.domestic, stages='[{"id":"review","required_ec":[]}]'))
         self.place("VS-CROSS", dict(self.domestic, stages='[{"id":"review","required_ec":[]}]'))
-        self.fx.place([("VC", "VC-ORDER", "business", "enterprise", None)],
-                      extras={"VC-ORDER": {"responsibility_org": "交易中心"}},
-                      rels={"VC-ORDER": "- children: VS-ORDER\n- children: VS-CROSS\n- children: VS-MISSING\n"})
-        impact = self.query("EC-SETTLE")
-        self.assertEqual("INCOMPLETE", impact["status"])
-        self.assertIn("VS-MISSING", str(impact["gaps"]))
+        for children in (
+            "- children: VS-ORDER\n- children: VS-CROSS\n- children: VS-MISSING\n",
+            "- children:\n  - VS-ORDER\n  - VS-CROSS\n  - [VS-MISSING](VS-MISSING.md)\n",
+        ):
+            with self.subTest(children=children):
+                self.fx.place([("VC", "VC-ORDER", "business", "enterprise", None)],
+                              extras={"VC-ORDER": {"responsibility_org": "交易中心"}},
+                              rels={"VC-ORDER": children})
+                impact = self.query("EC-SETTLE")
+                self.assertEqual("INCOMPLETE", impact["status"])
+                self.assertIn("VS-MISSING", str(impact["gaps"]))

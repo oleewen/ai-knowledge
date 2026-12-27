@@ -1,10 +1,9 @@
 """从企业库的正式 Markdown 主定义查询价值交付责任。"""
 import json
-import re
 
 from modules.knowledge.ontology.model import frontmatter
 from modules.knowledge.ontology.model.profile import parse_ontology_profile
-from modules.knowledge.ontology.model.source import whitelisted_files
+from modules.knowledge.ontology.model.source import relation_records, whitelisted_files
 from .business_solution import value_stream_view
 
 
@@ -22,13 +21,14 @@ def query(enterprise, identity, stage_id=None):
         profile = parse_ontology_profile({"ontology": meta})
         if profile.id in chains or profile.id in streams:
             raise ValueError(f"{profile.id} 多个主定义")
-        section = re.search(r"^## 关系[ \t]*\n(.*?)(?=^## |\Z)", text, re.M | re.S)
-        relations = section[1] if section else ""
+        relations = relation_records(text[match.end():])
         if profile.hierarchy == "VC":
-            children = re.findall(r"^-\s*children:\s*\[?(VS-[\w-]+)", relations, re.M)
+            children = [target for verb, target, _ in relations
+                        if verb == "children" and target.startswith("VS-")]
             chains[profile.id] = dict(meta, children=children)
             continue
-        parents = re.findall(r"^-\s*parent:\s*\[?(VC-[\w-]+)", relations, re.M)
+        parents = [target for verb, target, _ in relations
+                   if verb == "parent" and target.startswith("VC-")]
         if len(parents) != 1:
             raise ValueError(f"{profile.id} 需要唯一 VC")
         streams[profile.id] = dict(meta, value_chain=parents[0], receiver=profile.target)
