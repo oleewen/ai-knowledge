@@ -30,7 +30,7 @@ class AffectedConsumers(unittest.TestCase):
         self.model = modules / "knowledge/ontology/model"
         self.model.mkdir(parents=True)
         (self.model / "manifest.yaml").write_text("kind: module\nname: knowledge/ontology/model\n")
-        for package in ("federation", "instance/document", "instance/cli", "ontology/query"):
+        for package in ("ontology/cli", "federation", "instance/document", "instance/cli", "ontology/query"):
             directory = modules / "knowledge" / package
             directory.mkdir(parents=True)
             (directory / "manifest.yaml").write_text(f"kind: module\nname: knowledge/{package}\n")
@@ -42,6 +42,25 @@ class AffectedConsumers(unittest.TestCase):
         return subprocess.run(["bash", "agent/dev/testing/run.sh", "--affected", *args],
                               cwd=self.root, capture_output=True, text=True,
                               env={**os.environ, "TEST_PYTHON": sys.executable})
+
+    def test_installed_commands_select_module_runtime(self):
+        for relative, expected in (
+            ("ontology/cli/scripts/generate.py", 1),
+            ("federation/docs-link.sh", 1),
+            ("instance/cli/scripts/validate-knowledge.sh", 1),
+            ("federation/docs-link.sh.bak", 0),
+            ("ontology/query/query.py", 0),
+        ):
+            with self.subTest(relative=relative):
+                path = self.root / "agent/modules/knowledge" / relative
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.touch()
+                run = self.affected("--list")
+                path.unlink()
+                self.assertEqual(run.returncode, 0, run.stderr)
+                self.assertEqual(run.stdout.splitlines().count("test_module_runtime"),
+                                 expected, run.stdout)
+                self.assertNotIn("integration", run.stdout.splitlines())
 
     def test_model_lists_real_consumers(self):
         (self.model / "edge_rules.py").touch()

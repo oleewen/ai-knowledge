@@ -34,6 +34,21 @@ CHAPTERS = {
 }
 
 
+# Public module commands exercised from the installed tree by test_module_runtime.
+RUNTIME_COMMANDS = {
+    "agent/modules/knowledge/ontology/cli/scripts/validate-ontology.sh",
+    "agent/modules/knowledge/ontology/cli/scripts/generate.py",
+    "agent/modules/knowledge/instance/cli/scripts/validate-knowledge.sh",
+    "agent/modules/knowledge/instance/cli/scripts/validate_knowledge.py",
+    "agent/modules/knowledge/instance/cli/scripts/knowledge-evidence.py",
+    "agent/modules/knowledge/federation/docs-link.sh",
+    "agent/modules/knowledge/federation/federation-write.py",
+    "agent/modules/sdx/architecture/labels.py",
+    "agent/modules/sdx/prd/src/sdx-prd/validate-prd.sh",
+    "agent/modules/platform/distribution/upgrade/upgrade-compat.py",
+}
+
+
 def consumers(path: str) -> set[str]:
     if path.startswith(("enterprise/", "business/", "application/", "system/")):
         return CHAPTERS | ASSIGNMENT | IDENTITY
@@ -221,6 +236,8 @@ def select(root: Path, base: str, repository: list[str]) -> dict[str, str]:
 
     for path in files:
         cases.update(consumers(path))
+        if path in RUNTIME_COMMANDS:
+            cases.add("module_runtime")
         if needs_integration(path):
             integration = True
         if is_doc_path(path):
