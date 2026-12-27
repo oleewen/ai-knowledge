@@ -160,6 +160,7 @@ def _consumers(plan, home, store, target):
     """Inventory known IDE category links and instructions, including broken refs."""
     blocked = set()
     prefixes = (str(store), ".agents", "$AGENT_HOME", "${AGENT_HOME}")
+    prefixes += tuple(f"{root}/.{ide}" for root, ide in product((home, "~"), IDES))
     rooted = re.compile(r"(?:" + "|".join(map(re.escape, prefixes)) + r")/([\w./-]+)")
 
     def record(ref, path, ide):

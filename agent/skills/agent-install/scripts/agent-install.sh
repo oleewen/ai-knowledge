@@ -385,6 +385,7 @@ agent_install_update_package() {
   "$python" -B - "$SCRIPT_DIR" "$1" "$2" "${CFG[dry_run]}" <<'PY'
 import shutil
 import sys
+import tempfile
 from pathlib import Path
 
 sys.path.insert(0, sys.argv[1])
@@ -394,7 +395,18 @@ from migration_plan import _leaves
 src, dst = map(Path, sys.argv[2:4])
 preview = sys.argv[4] == "1"
 selected = {p.relative_to(src) for p in distributed(src) if not p.is_symlink()}
-for path in _leaves(dst):
+# 先收集包内保留软链的目标，避免清理顺序导致新断链。
+leaves = list(_leaves(dst))
+protected = set()
+for link in leaves:
+    if link.is_symlink():
+        try:
+            target = link.stat()
+        except OSError:
+            continue  # 原有断链或不可访问的目标
+        protected.add((target.st_dev, target.st_ino))
+
+for path in leaves:
     rel = path.relative_to(dst)
     if not path.is_symlink() and rel in selected:
         continue
@@ -405,6 +417,10 @@ for path in _leaves(dst):
             and not any((src / part).is_symlink() for part in reversed(original.parents))
             and not source.is_symlink() and source.is_file()
             and source.read_bytes() == path.read_bytes()):
+        info = path.stat()
+        if (info.st_dev, info.st_ino) in protected:
+            print(f"保留：{path}")
+            continue
         print(f"移除旧研发资源：{path}")
         if not preview:
             path.unlink()
@@ -419,7 +435,14 @@ if not preview:
         if path.is_symlink() or (path.exists() and not path.is_file()):
             continue
         path.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(src / rel, path)
+        # 原地写入会同时改动与受管文件共享 inode 的私有文件。
+        with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as tmp:
+            staged = Path(tmp.name)
+        try:
+            shutil.copy2(src / rel, staged)
+            staged.replace(path)
+        finally:
+            staged.unlink(missing_ok=True)
 PY
 }
 

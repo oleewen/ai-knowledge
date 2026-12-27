@@ -32,6 +32,20 @@ class ConsumerPaths(unittest.TestCase):
         self.assertEqual([str(skill)], plan["consumers"][self.old])
         self.assertNotIn(self.old, plan["delete"])
 
+    def test_skill_ide_aliases_protect_only_referenced_legacy_paths(self):
+        skill = self.tree.store / "skills/demo/SKILL.md"
+        for ide in ("codex", "claude", "cursor", "trae", "workbuddy", "kiro"):
+            for root in ("~", self.tree.home):
+                with self.subTest(ide=ide, root=root):
+                    ref = f"{root}/.{ide}/rules/./coding/java-guidelines.md"
+                    self.tree.put(skill, ref.encode())
+                    plan = self.tree.plan()
+                    self.assertNotIn(self.old, plan["delete"])
+                    self.assertEqual("pending-consumer", plan["keep"][self.old])
+                    self.assertEqual([str(skill)], plan["consumers"][self.old])
+        self.tree.put(skill, b"~/.codex/modules/core/engineering/contracts/coding/java-guidelines.md")
+        self.assertEqual([self.old], self.tree.plan()["delete"])
+
     def test_parent_directory_and_escape_cannot_authorize_cleanup(self):
         for ref in ("rules/coding/..", "rules/../../unknown", "rules//coding/./..//coding"):
             with self.subTest(ref=ref):
