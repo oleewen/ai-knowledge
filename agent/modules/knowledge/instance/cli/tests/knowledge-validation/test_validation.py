@@ -111,7 +111,7 @@ class ValidationTests(ValidationCase):
 
     def test_illegal_relation_and_missing_reverse(self):
         self.valid()
-        self.put('knowledge/business/BD-A/EC/EC-A.md',entity('EC-A','EC',relations='- implements_to: VC-A'))
+        self.put('knowledge/business/VS/VS-A.md',entity('VS-A','VS',relations='- parent: VC-A'))
         self.assertTrue(self.has(self.run_cli(),'relations','FAIL','reverse'))
         self.put('knowledge/business/BD-A/EC/EC-A.md',entity('EC-A','EC',relations='- implements_to: TPL-A'))
         self.assertTrue(self.has(self.run_cli(),'relations','FAIL','allowed'))
@@ -122,12 +122,12 @@ class ValidationTests(ValidationCase):
         self.assertFalse(self.has(self.run_cli(),'relations','FAIL','required'))
 
     def test_local_missing_target_is_failure(self):
-        self.put('knowledge/business/BD-A/EC/EC-A.md',entity('EC-A','EC',relations='- implements_to: VC-A'))
+        self.put('knowledge/business/VS/VS-A.md',entity('VS-A','VS',relations='- parent: VC-A'))
         self.assertTrue(self.has(self.run_cli(),'relations','FAIL','target'))
 
     def test_explicit_tbd_missing_target_is_unverified(self):
-        self.put('knowledge/business/BD-A/EC/EC-A.md',entity(
-            'EC-A','EC',relations='- implements_to: VC-TBD-A'))
+        self.put('knowledge/business/VS/VS-A.md',entity(
+            'VS-A','VS',relations='- parent: VC-TBD-A'))
         data=self.run_cli()
         self.assertTrue(any(
             x['rule']=='relations.target' and x['status']=='UNVERIFIED' and 'VC-TBD-A' in x['evidence']
@@ -154,7 +154,7 @@ class ValidationTests(ValidationCase):
     def test_link_label_must_match_target_identity(self):
         self.valid()
         self.put('knowledge/business/VC-B/VC-B.md',entity('VC-B'))
-        self.put('knowledge/business/BD-A/EC/EC-A.md',entity('EC-A','EC',relations='- implements_to: [VC-A](../../VC-B/VC-B.md)'))
+        self.put('knowledge/business/VS/VS-A.md',entity('VS-A','VS',relations='- parent: [VC-A](../VC-B/VC-B.md)'))
         self.assertTrue(self.has(self.run_cli(),'relations','FAIL','link_identity'))
 
     def test_relation_id_in_code_example_is_ignored(self):
@@ -166,7 +166,7 @@ class ValidationTests(ValidationCase):
     def test_two_composition_parents_fail(self):
         self.valid()
         self.put('knowledge/business/VC-B/VC-B.md',entity('VC-B'))
-        self.put('knowledge/business/BD-A/EC/EC-A.md',entity('EC-A','EC',relations='- implements_to:\n  - VC-A\n  - VC-B'))
+        self.put('knowledge/business/VS/VS-A.md',entity('VS-A','VS',relations='- parent:\n  - VC-A\n  - VC-B'))
         self.assertTrue(self.has(self.run_cli(),'relations','FAIL','cardinality'))
 
     def test_v2_profile_full_id_and_path_round_trip(self):

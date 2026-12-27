@@ -976,6 +976,15 @@
         "type": "string",
         "required": false
       },
+      "plan_ref": {
+        "type": "string",
+        "required": false
+      },
+      "product_classes": {
+        "type": "array",
+        "required": false,
+        "items": "string"
+      },
       "consumer_refs": {
         "type": "array",
         "required": false,
@@ -2337,7 +2346,6 @@
         "DC→EC",
         "DMS→AGG",
         "DS→DD",
-        "EC→VC",
         "ENT→DS",
         "EVT→BE",
         "FT→SC",
@@ -2450,7 +2458,6 @@
         "DC→EC",
         "DC→SC",
         "EC→EC",
-        "EC→VC",
         "PL→DC",
         "SCN→DC",
         "TC→TC"
@@ -2862,11 +2869,8 @@
       "bs_one_library": true,
       "bs_responsibility_scope": "enterprise",
       "value_stage_fields": [
-        "value_stages",
-        "participants",
-        "handoff_conditions",
-        "inputs",
-        "outputs"
+        "id", "participants", "incremental_value", "entry_condition", "exit_condition",
+        "inputs", "outputs", "handoff", "required_ec", "stage_owner"
       ],
       "ec_shared_allowed": true,
       "ec_assignment_fields": [
@@ -3606,6 +3610,8 @@
           "dependency_scope",
           "source_readable",
           "qualification_check_ref",
+          "plan_ref",
+          "product_classes",
           "consumer_refs",
           "shared_bo",
           "reused_external_ref",
@@ -4466,7 +4472,6 @@
             "maps_to→BSD-L1",
             "maps_to→BSD-L2",
             "maps_to→BSD-L3",
-            "implements_to→VC",
             "mapped_by→DC",
             "supported_by→DC",
             "supported_ecs",
@@ -4482,8 +4487,7 @@
             "exception_scope",
             "parent→EC",
             "uses_to→EC",
-            "supports_to→EC",
-            "supports_to→VC"
+            "supports_to→EC"
           ],
           "forbidden": []
         },
@@ -4825,14 +4829,10 @@
           "forbidden": []
         },
         "VC": {
-          "required": [],
+          "required": ["responsibility_org"],
           "optional": [
             "supported_by→BD",
-            "value_stages",
-            "participants",
-            "handoff_conditions",
-            "inputs",
-            "outputs"
+            "children→VS"
           ],
           "forbidden": []
         },
@@ -4847,7 +4847,7 @@
           "forbidden": []
         },
         "VS": {
-          "required": [],
+          "required": ["parent→VC"],
           "optional": [
             "parent→BD",
             "parent→BSD-L1",
@@ -4885,7 +4885,8 @@
             "source_readable",
             "implements_to→VC",
             "maps_to→VC",
-            "parent→VC"
+            "end_to_end_owner",
+            "stages"
           ],
           "forbidden": []
         },
@@ -4893,6 +4894,9 @@
           "required": [],
           "optional": [
             "parent→BS",
+            "product_classes",
+            "planning_status",
+            "plan_ref",
             "supports_to→DC",
             "capability_refs",
             "compatibility",

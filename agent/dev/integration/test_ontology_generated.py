@@ -27,7 +27,7 @@ from modules.knowledge.ontology.engine import schema as engine_schema  # noqa: E
 SCHEMA = AGENT / "modules/knowledge/ontology/model/schemas/schema.json"
 GENERATED = AGENT / "modules/knowledge/ontology/model/generated"
 ARTIFACTS = ("vocabulary.ttl", "shapes.ttl", "profile.schema.json", "capabilities.json")
-EXPECTED_SOURCE_HASH = "0a60e794b499df2376dfd8e81209893032bdf5902f16ddb5463006c94288db47"
+EXPECTED_SOURCE_HASH = "ff44dfaaffca818c3187346e091406c6fae6bc3b0ec0ad12fb9756c5b69406c8"
 
 
 def artifact_drift(installed: Path) -> list[str]:
@@ -37,6 +37,45 @@ def artifact_drift(installed: Path) -> list[str]:
 
 
 class OntologyGeneratedArtifactsTests(unittest.TestCase):
+    def test_ec_owner_shacl(self):
+        from pyshacl import validate
+        from rdflib import Graph, Namespace, URIRef
+        from rdflib.namespace import RDF, SH
+
+        ak = Namespace("https://ai-knowledge.local/ontology#")
+        shapes = Graph().parse(GENERATED / "shapes.ttl", format="turtle")
+        domains = [ak.root] + [ak[f"sub{level}"] for level in range(1, 13)]
+        data = Graph()
+        data.add((ak.capability, RDF.type, ak.EC))
+        data.add((ak.root, RDF.type, ak.BD))
+        for level, node in enumerate(domains[1:], 1):
+            data.add((node, RDF.type, ak[f"BSD-L{level}"]))
+            data.add((node, ak.parent, domains[level - 1]))
+
+        for level in (0, 1, 2, 3, 4, 12):
+            with self.subTest(owner="BD" if not level else f"BSD-L{level}"):
+                graph = data + Graph()
+                graph.add((ak.capability, ak.maps_to, domains[level]))
+                graph.add((domains[level], ak.mapped_by, ak.capability))
+                conforms, _, report = validate(graph, shacl_graph=shapes, inference="none")
+                self.assertTrue(conforms, report)
+
+        for kind in ("missing", "multiple", "untyped", "BU", "BSD", "BSD-L0", "BSD-L01",
+                     "BSD-L4x", "https://foreign.example/#BSD-L4"):
+            with self.subTest(invalid=kind):
+                graph = data + Graph()
+                if kind == "multiple":
+                    for domain in domains[:2]:
+                        graph.add((ak.capability, ak.maps_to, domain))
+                elif kind != "missing":
+                    graph.add((ak.capability, ak.maps_to, ak.other))
+                    if kind != "untyped":
+                        graph.add((ak.other, RDF.type, URIRef(kind) if "://" in kind else ak[kind]))
+                conforms, results, report = validate(graph, shacl_graph=shapes, inference="none")
+                self.assertFalse(conforms, report)
+                self.assertTrue(any(results.value(result, SH.resultPath) == ak.maps_to
+                                    for result in results.subjects(SH.focusNode, ak.capability)), report)
+
     def test_context_relations(self):
         model = json.loads(SCHEMA.read_text())
         edges = model["relations"]["allowed_edges"]

@@ -25,3 +25,4 @@ ontology:
 ## 详细说明
 
 - 系统唯一承接示例产品。
+- 订单创建样例引用企业应用架构原则（architecture-principles）`AA-01`，适用应用与例外依据见[订单创建的适用范围](../chapters/application-architecture.md#订单创建的适用范围)。

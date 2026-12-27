@@ -9,7 +9,7 @@ title: 数据概述
 
 本方案的数据主权与跨产品服务交接。
 
-> **数据架构 SSOT**：企业原则、全景与生命周期见企业层 data · data-overview；仓湖见 data-warehouse-lake；治理见 data-governance；安全见 data-security-privacy。
+> **数据架构 SSOT**：企业原则与生命周期见企业层 data · data-principles，全景见 data-landscape，标准与共享见 data-standards、data-sharing；仓湖见 data-warehouse-lake；治理见 data-governance；安全见 data-security-privacy。
 
 ## 数据主权
 

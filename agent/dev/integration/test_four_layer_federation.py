@@ -139,9 +139,10 @@ class FourLayerFixture:
         rels.setdefault("DC-ETA", "- parent: EC-SETTLE\n- maps_to: BSD-ORDER-L2\n")
         rels.setdefault("BD-ORDER", "- children: BSD-ORDER-L1\n")
         rels.setdefault("BSD-ORDER-L1", "- parent: BD-ORDER\n- mapped_by: EC-SETTLE\n")
-        rels.setdefault("EC-SETTLE", "- maps_to: BSD-ORDER-L1\n- implements_to: VC-ORDER\n- children: DC-ETA\n")
-        rels.setdefault("VC-ORDER", "- implemented_by: EC-SETTLE\n")
+        rels.setdefault("EC-SETTLE", "- maps_to: BSD-ORDER-L1\n- children: DC-ETA\n")
         rels.setdefault("BSD-ORDER-L2", "- parent: BSD-ORDER-L1\n- mapped_by: DC-ETA\n")
+        rels.setdefault("VC-ORDER", "- children: VS-ORDER\n")
+        rels.setdefault("VS-ORDER", "- parent: VC-ORDER\n")
         extras = dict(extras or {})
         for typ,eid,pers,layer,parent in samples:
             if eid == "BO-ORDER" and eid not in extras:

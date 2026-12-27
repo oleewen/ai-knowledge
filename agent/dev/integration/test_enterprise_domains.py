@@ -95,9 +95,8 @@ class EnterpriseDomains(ValidationCase):
     def test_enterprise_domain_examples(self):
         root = Path(__file__).resolve().parents[3] / "enterprise"
         base = "knowledge/business"
-        vc = next((root / base).rglob("VC-EXAMPLE.md")).relative_to(root)
-        self.put(vc, (root / vc).read_text())
-        for relative in ("BD/BD-EXAMPLE/BD-EXAMPLE", "BD/BD-EXAMPLE/BSD-EXAMPLE",
+        for relative in ("VC/VC-EXAMPLE", "VS/VS-PURCHASE", "VS/VS-CANCEL",
+                         "BD/BD-EXAMPLE/BD-EXAMPLE", "BD/BD-EXAMPLE/BSD-EXAMPLE",
                          "BD/BD-EXAMPLE/BSD-EXAMPLE-L2", "BD/BD-EXAMPLE/BSD-EXAMPLE-L3",
                          "EC/EC-EXAMPLE"):
             name = f"{base}/{relative}.md"

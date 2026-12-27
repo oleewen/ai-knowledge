@@ -52,7 +52,7 @@ class EngineApiTests(unittest.TestCase):
                     committed = generated / name
                     self.assertTrue(committed.is_file(), committed)
                     self.assertEqual(result.files[name].read_bytes(), committed.read_bytes())
-            self.assertEqual(result.source_hash, "0a60e794b499df2376dfd8e81209893032bdf5902f16ddb5463006c94288db47")
+            self.assertEqual(result.source_hash, "ff44dfaaffca818c3187346e091406c6fae6bc3b0ec0ad12fb9756c5b69406c8")
 
     def test_derived_domain_range_rejects_unregistered_endpoint(self):
         """派生公理的 domain/range 端点必须登记在 classes.types。"""
@@ -198,7 +198,7 @@ class EngineApiTests(unittest.TestCase):
             self.assertEqual(bundle.report.status, ValidationStatus.FAIL, messages)
             self.assertIn("relations.allowed: 不允许", messages)
 
-    def _meta_graph_bundle(self, vc_relations):
+    def _meta_graph_bundle(self, vc_relations, *, legacy=False):
         import yaml
 
         from modules.knowledge.ontology.engine import graph
@@ -223,20 +223,28 @@ class EngineApiTests(unittest.TestCase):
                     encoding="utf-8",
                 )
 
-            write("EC-A", "Enterprise Capability", "EC", "- implements_to: VC-A\n")
+            if legacy:
+                write("EC-A", "Enterprise Capability", "EC", "- implements_to: VC-A\n")
+            else:
+                write("BD-A", "Business Domain", "BD", "- supports_to: VC-A\n")
             write("VC-A", "Value Chain", "VC", vc_relations)
             config = {"repo_root": root, "doc_root": docs,
                       "knowledge_root": docs / "knowledge", "workspace": str(root)}
             return graph.build_graph_bundle(config, meta, None)
 
+    def test_direct_ec_to_vc_is_not_a_current_relation(self):
+        bundle = self._meta_graph_bundle("- implemented_by: EC-A\n", legacy=True)
+        self.assertEqual(bundle.report.status, ValidationStatus.FAIL)
+        self.assertIn("relations.allowed", str(bundle.report.messages))
+
     def test_missing_reverse_edge_fails(self):
         bundle = self._meta_graph_bundle("")
         messages = "\n".join(str(item) for item in bundle.report.messages)
         self.assertEqual(bundle.report.status, ValidationStatus.FAIL, messages)
-        self.assertIn("relations.reverse: 缺少 VC-A.implemented_by -> EC-A", messages)
+        self.assertIn("relations.reverse: 缺少 VC-A.supported_by -> BD-A", messages)
 
     def test_declared_reverse_edge_passes(self):
-        bundle = self._meta_graph_bundle("- implemented_by: EC-A\n")
+        bundle = self._meta_graph_bundle("- supported_by: BD-A\n")
         messages = "\n".join(str(item) for item in bundle.report.messages)
         self.assertEqual(bundle.report.status, ValidationStatus.PASS, messages)
 

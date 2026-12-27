@@ -12,6 +12,8 @@ import yaml
 
 from modules.knowledge.ontology.model.terms import Section
 
+_REL_LINE = re.compile(r"^\s*-\s*([a-z_]+)\s*:\s*(.*)$")
+_LINK = re.compile(r"\[([^\]]+)\]\([^)]*\)")
 _EXCLUDED_NAMES = {"README.md", "AGENTS.md", "TODO-LIST.md"}
 _DOC_FILES = ("DESIGN.md", "INDEX-GUIDE.md")
 _HEADING_RE = re.compile(r"^(#{1,6})\s+(.+?)\s*#*\s*$")
@@ -82,6 +84,45 @@ def resolve_source_config(config: Any) -> ResolvedSourceConfig:
     if not (doc_root == knowledge_root or doc_root in knowledge_root.parents):
         raise ValueError("knowledge_root 必须位于 doc_root 内")
     return ResolvedSourceConfig(repo_root, doc_root, knowledge_root, doc_dir)
+
+
+def _extract_targets(value: str) -> list[str]:
+    targets: list[str] = []
+    for token in re.split(r"[,\s]+", value.strip()):
+        token = token.strip()
+        if not token:
+            continue
+        match = _LINK.search(token)
+        target = match.group(1) if match else token
+        targets.append(target)
+    return targets
+
+
+def relation_records(body: str, line_start: int = 1) -> list[tuple[str, str, int]]:
+    """Read (verb, target, line) from inline and nested Markdown relation lists."""
+    records: list[tuple[str, str, int]] = []
+    in_body = False
+    current_verb: Optional[str] = None
+    for offset, raw in enumerate(body.splitlines()):
+        stripped = raw.strip()
+        if raw.startswith("## "):
+            in_body = stripped in ("## 关系", "## 跨视角")
+            current_verb = None
+            continue
+        if not in_body:
+            continue
+        match = _REL_LINE.match(raw)
+        if match:
+            current_verb = match.group(1)
+            rest = match.group(2).strip()
+            if rest:
+                for target in _extract_targets(rest):
+                    records.append((current_verb, target, line_start + offset))
+            continue
+        if current_verb and stripped.startswith("- "):
+            for target in _extract_targets(stripped[2:]):
+                records.append((current_verb, target, line_start + offset))
+    return records
 
 
 def _split_frontmatter(raw: str) -> Tuple[dict, str, int]:

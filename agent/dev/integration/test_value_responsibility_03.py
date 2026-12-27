@@ -16,7 +16,7 @@ class ValueResponsibilityTests(unittest.TestCase):
         self.fx = self.case.fx
         self.fx.place([("VC", "VC-ORDER", "business", "enterprise", None)],
                       extras={"VC-ORDER": {"responsibility_org": "交易中心"}},
-                      rels={"VC-ORDER": "- implemented_by: EC-SETTLE\n- children: VS-ORDER\n- children: VS-CROSS\n"})
+                      rels={"VC-ORDER": "- children: VS-ORDER\n- children: VS-CROSS\n"})
         self.domestic = dict(trigger="买家", target="付款人", outcome="原路退款",
                              end_to_end_owner="国内组")
         self.place("VS-ORDER", self.domestic)
@@ -99,6 +99,74 @@ class ValueResponsibilityTests(unittest.TestCase):
                 {"id": "notify", "required_ec": []},
             ])))
         self.assertCountEqual(self.query("EC-SETTLE")["affected_stages"], [
-            {"stream": "VS-ORDER", "stage": "review", "stream_owner": "国内组"},
-            {"stream": "VS-CROSS", "stage": "review", "stream_owner": "跨境组"},
+            {"value_chain": "VC-ORDER", "stream": "VS-ORDER", "stage": "review", "stream_owner": "国内组"},
+            {"value_chain": "VC-ORDER", "stream": "VS-CROSS", "stage": "review", "stream_owner": "跨境组"},
         ])
+
+        self.place("VS-ORDER", dict(self.domestic, stages=json.dumps([
+            {"id": "review", "required_ec": []},
+        ])))
+        self.assertEqual(self.query("EC-SETTLE")["affected_stages"], [
+            {"value_chain": "VC-ORDER", "stream": "VS-CROSS", "stage": "review", "stream_owner": "跨境组"},
+        ])
+
+    def test_incomplete_coverage_is_not_a_negative_answer(self):
+        self.place("VS-ORDER", dict(self.domestic, stages=json.dumps([
+            {"id": "review"}, {"id": "notify", "required_ec": [], "ec": ["EC-SETTLE"]},
+        ])))
+        impact = self.query("EC-SETTLE")
+        self.assertEqual([], impact["affected_stages"])
+        self.assertEqual("INCOMPLETE", impact["status"])
+        self.assertIn("VS-ORDER/review", str(impact["gaps"]))
+        self.assertIn("VS-CROSS", str(impact["gaps"]))
+
+    def test_enterprise_value_examples(self):
+        from modules.knowledge.ontology.query.value_responsibility import query
+
+        root = Path(__file__).resolve().parents[3]
+        source = {"repo_root": root, "doc_root": root / "enterprise"}
+        chain = query(source, "VC-EXAMPLE")
+        self.assertEqual("交易中心", chain["responsibility_org"])
+        self.assertCountEqual([s["id"] for s in chain["streams"]], ["VS-PURCHASE", "VS-CANCEL"])
+        self.assertEqual("履约组", query(source, "VS-PURCHASE")["responsibility_org"])
+        self.assertEqual("售后组", query(source, "VS-CANCEL")["responsibility_org"])
+        self.assertEqual(query(source, "VS-PURCHASE", "confirm"), {
+            "id": "confirm", "participants": ["买家", "订单专员"], "responsibility_org": "订单组",
+            "inputs": ["购买请求"], "outputs": ["已确认订单"], "incremental_value": "锁定可交付商品",
+            "entry_condition": "买家提交订单", "exit_condition": "库存已锁定",
+            "handoff": "仓配组接收已确认订单", "required_ec": ["EC-EXAMPLE"],
+        })
+        impact = query(source, "EC-EXAMPLE")
+        self.assertEqual("PASS", impact["status"], impact)
+        self.assertCountEqual([(s["stream"], s["stage"]) for s in impact["affected_stages"]],
+                              [("VS-PURCHASE", "confirm"), ("VS-CANCEL", "cancel")])
+
+    def test_unread_stream_cannot_establish_complete_coverage(self):
+        self.place("VS-ORDER", dict(self.domestic, stages='[{"id":"review","required_ec":[]}]'))
+        self.place("VS-CROSS", dict(self.domestic, stages='[{"id":"review","required_ec":[]}]'))
+        for children in (
+            "- children: VS-ORDER\n- children: VS-CROSS\n- children: VS-MISSING\n",
+            "- children:\n  - VS-ORDER\n  - VS-CROSS\n  - [VS-MISSING](VS-MISSING.md)\n",
+        ):
+            with self.subTest(children=children):
+                self.fx.place([("VC", "VC-ORDER", "business", "enterprise", None)],
+                              extras={"VC-ORDER": {"responsibility_org": "交易中心"}},
+                              rels={"VC-ORDER": children})
+                impact = self.query("EC-SETTLE")
+                self.assertEqual("INCOMPLETE", impact["status"])
+                self.assertIn("VS-MISSING", str(impact["gaps"]))
+
+    def test_only_required_ec_establishes_stage_dependencies(self):
+        self.place("VS-CROSS", dict(self.domestic, stages='[{"id":"notify","required_ec":[]}]'))
+        for legacy in ("ec", "required_ec_ids"):
+            stage = {"id": "review", legacy: ["EC-OLD"]}
+            for fields, status in (({}, "INCOMPLETE"), ({"required_ec": []}, "PASS")):
+                with self.subTest(legacy=legacy, fields=fields):
+                    self.place("VS-ORDER", dict(self.domestic, stages=json.dumps([stage | fields])))
+                    chain = self.query("VC-ORDER")
+                    impact = self.query("EC-OLD")
+                    self.assertEqual(fields.get("required_ec"), self.query("VS-ORDER", "review")["required_ec"])
+                    self.assertEqual(status, chain["status"])
+                    self.assertEqual(status, impact["status"])
+                    self.assertEqual(chain["gaps"], impact["gaps"])
+                    self.assertEqual([], impact["affected_stages"])

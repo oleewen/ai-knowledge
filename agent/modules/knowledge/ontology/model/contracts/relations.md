@@ -27,11 +27,11 @@
 | --- | --- |
 | `parent` | DE/DMS→AGG；DC→DC/EC；VS→VC；BSD-L1→BD；BSD-Ln→BSD-L(n−1)（n ≥ 2）；EC→EC；BO→BO；TC→TC；ACT→BP；BS→BD/BSD-L1；SCN→BP/BS；BI→BS；BP→BS；PL→BS；PD→PL；PM→PD；FT→PM/PD；UC→FT；SR→PD |
 | `children` | `parent` 的对端（**仅同层**；跨层 L2↛L3、公司↛方案等不回写） |
-| `implements_to` | EC→VC；SC→SYS/DC；AC→SC；AB→AGG；AGG→BC；BC→BSD-L2；FT→SC；API→AS/MS；SYS→PD；APP→SYS；MS→APP；DS→DD；ENT→DS；TBL→ENT；CMP→MW/APP/TC；MW→APP/TC；PDS→ENT；DC→EC；VO→BC；SR→BR；AB→AC；AS→MS/AC；AC→MS；SCN→DC；BO→AGG |
+| `implements_to` | SC→SYS/DC；AC→SC；AB→AGG；AGG→BC；BC→BSD-L2；FT→SC；API→AS/MS；SYS→PD；APP→SYS；MS→APP；DS→DD；ENT→DS；TBL→ENT；CMP→MW/APP/TC；MW→APP/TC；PDS→ENT；DC→EC；VO→BC；SR→BR；AB→AC；AS→MS/AC；AC→MS；SCN→DC；BO→AGG |
 | `implemented_by` | `implements_to` 的对端（**仅同层**；跨层由实现方单侧，上层不回写） |
 | `maps_to` | PD→BU/BS/BO/DC；BS→EC；BU→BD；BO→BO/AGG；EC→BD/BSD；DC→BD/BSD；BC→BSD-L2；SCN→BO/BP；DD→BO；ENT→BO；SYS→PD；MS→BC；DE→ENT；PM→BC；API→UC；UC→AB；APP→BC；SC→DC；TC→TC |
 | `mapped_by` | `maps_to` 的对端（**仅同层**；`SYS→PD` 不回写 `PD.mapped_by`） |
-| `supports_to` | BD→VC；EC→VC/EC；DC→EC；AC→SC；SCN→DC；BS→EC；APP→BC；API→FT；AB→AC/SC；TC→TC |
+| `supports_to` | BD→VC；EC→EC；DC→EC；AC→SC；SCN→DC；BS→EC；APP→BC；API→FT；AB→AC/SC；TC→TC |
 | `supported_by` | `supports_to` 的对端（跨层不回写） |
 | `uses_to` | BD/BSD/EC→EC；DC→SC/SC；SC→SC；AC→SC/AC；SYS→TC；APP→TC/DS；AS→TBL/PDS/CMP/MW；API→ENT/AC/CMP/MW；PD→SYS；SCN→BP/DC/RR/BO；BP→ACT/RR/DC/BO；MS→ENT；BO→DD；UC→SC；RR→AC/API；UC→AC/SC；FT→SC；BS→EC/DC/RR；ACT→RR/DC/BO；SR→SC；BI→VS/BS |
 | `used_by` | `uses_to` 的对端（同层双边；`PD→SYS` 见消费专节） |
@@ -58,6 +58,8 @@ DE 与 ENT、ENT 与 TBL/PDS 均可多对多。VO 按实际映射说明属性。
 PD 的 `uses_to` 写纯 SYS ID；跨库目标位置按 [联邦配置](../../../federation/contracts/federation.md) 登记，不手写下层 HTTP、不新增 child 槽位。反向视图必须标明覆盖范围，外库不可读时标待核实，不能将局部汇总当全量消费关系；校验见 [统一校验](../../../../platform/validation/contracts/quality.md)。
 
 ## 例外与禁止
+
+VS 用唯一 `parent` 指向 VC，VC 用 `children` 回指。按 VS 内嵌阶段的 `required_ec` 反查所属 VS、VC。旧 EC 与 VC 的实现或支撑直连及反向记录仅供历史核对，不参与当前依赖计算。
 
 - 跨层回写禁则优先于一般双向要求；典型单侧：`PM→PD`、`SYS→BU`、`SYS→PD`、`DS→DD`、`MW→TC`等。
 - 从二级子域起，仅由子域登记唯一 `parent`，逐级追到所属 BD。EC 以唯一 `maps_to` 声明责任域，域侧用 `mapped_by` 反查。子 EC 用 `parent` 分解，限同域或后代域。跨域使用登记 `uses_to`，支撑登记 `supports_to`，均不改变责任域。

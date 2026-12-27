@@ -16,9 +16,10 @@ if Path('/opt/homebrew/bin/bash').exists():
 
 
 def entity(eid='VC-A', hierarchy='VC', perspective='business', layer='enterprise', relations='', cross=''):
-    types = {'SC': 'System Capability', 'VC': 'Value Chain', 'BD': 'Business Domain', 'EC': 'Enterprise Capability', 'BU': 'Business Unit',
+    types = {'SC': 'System Capability', 'VC': 'Value Chain', 'VS': 'Value Stream', 'BD': 'Business Domain', 'EC': 'Enterprise Capability', 'BU': 'Business Unit',
              'MS': 'Microservice', 'API': 'API Endpoint', 'APP': 'Application', 'SYS': 'System', 'TPL': 'Technical Platform', 'PD': 'Product', 'BSD': 'Business Subdomain',
              'DS': 'Data Store', 'ENT': 'Entity', 'TBL': 'Data Table'}
+    owner = '\nend_to_end_owner: 订单组' if hierarchy == 'VS' else ''
     return f'''---
 type: {types[hierarchy]}
 title: Example
@@ -28,7 +29,7 @@ timestamp: "2026-11-07T00:00:00+08:00"
 id: {eid}
 perspective: {perspective}
 hierarchy: {hierarchy}
-layer_scope: {layer}
+layer_scope: {layer}{owner}
 ---
 <!-- markdownlint-disable-next-line MD025 -->
 # Example

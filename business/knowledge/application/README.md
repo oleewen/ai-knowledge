@@ -2,6 +2,7 @@
 type: Documentation
 title: 应用架构
 ---
+<!-- markdownlint-disable-next-line MD025 -->
 # 应用架构
 
 [返回 · 业务知识库](../README.md)
@@ -15,7 +16,7 @@ title: 应用架构
 | 章节 | 文件 | 概述 |
 |------|------|------|
 | 方案概述 | [chapters/application-overview.md](chapters/application-overview.md) | 方案使命、用户场景、纳入范围、外部依赖。技术选用见技术视角 |
-| 应用架构 | [chapters/application-architecture.md](chapters/application-architecture.md) | 方案上下文、职责边界、服务能力矩阵、演进路线。C4 画法与分层禁则见企业层 application · application-architecture |
+| 应用架构 | [chapters/application-architecture.md](chapters/application-architecture.md) | 方案上下文、职责边界、服务能力矩阵、演进路线。C4 画法见企业应用全景，分层禁则见企业参考架构 |
 
 ## 实体
 

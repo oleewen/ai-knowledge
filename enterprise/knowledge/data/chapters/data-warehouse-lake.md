@@ -1,9 +1,10 @@
 ---
 type: Architecture Chapter
 tags: [architecture, chapter]
-title: 数仓与湖
+title: 数据仓库与数据湖
 ---
-# 数仓与湖
+<!-- markdownlint-disable-next-line MD025 -->
+# 数据仓库与数据湖
 
 [返回 · 数据架构](../README.md)
 
@@ -15,7 +16,7 @@ ODS/DWD/DWS/ADS 职责与刷新频率。
 
 ## 维度建模
 
-粒度、维度、度量与口径对齐。
+按粒度对齐维度与度量。包裹签收按包裹号去重，整单签收按订单号核对齐套条件。保留来源键和刷新时间，分析副本沿[共享记录](data-sharing.md#跨域交接)回查权威来源。
 
 ## 数据湖
 

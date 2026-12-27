@@ -41,7 +41,7 @@
 
 | 层 / 视角 | 路径差额 |
 | --- | --- |
-| 企业 / 业务 | `business/{VC-ID}/{VC-ID}.md`；`business/BD/{BD-ID}/{BD-ID}.md`；BSD 各级：`business/BD/{BD-ID}/{BSD-ID}.md`；`business/EC/{id}.md`；`business/BS/{id}.md`；`business/BU/{id}.md`；`business/VS/{id}/{id}.md`；`business/BI/{id}/{id}.md` |
+| 企业 / 业务 | `business/VC/{id}.md`；`business/BD/{BD-ID}/{BD-ID}.md`；BSD 各级：`business/BD/{BD-ID}/{BSD-ID}.md`；`business/EC/{id}.md`；`business/BS/{id}.md`；`business/BU/{id}.md`；`business/VS/{id}.md`；`business/BI/{id}/{id}.md` |
 | 企业 / 技术 | `technical/TC/{id}.md` |
 | 业务 / 业务 | `business/{DC、SCN、ACT、BR、BE}/{id}/{id}.md`；`business/BO/{id}/{id}.md`；`business/BP/{id}/{id}.md` |
 | 业务 / 业务 | `business/RR/{id}.md`。BP 内嵌 ST 步骤，不生成 BSP 实体文件 |

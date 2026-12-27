@@ -3,16 +3,17 @@ type: Architecture Chapter
 tags: [architecture, chapter]
 title: 应用架构
 ---
+<!-- markdownlint-disable-next-line MD025 -->
 # 应用架构
 
 [返回 · 应用架构](../README.md)
 
-**结论**：企业 C4 L1 画法、参考分层与跨层禁则。
+旧版归档定位保留如下。新内容按[章节目录](../README.md#章节)归档。
 
 ## 系统上下文
 
-C4 L1 上下文图与信任边界画法。
+见[应用全景 · 系统上下文](application-landscape.md#系统上下文)。
 
 ## 分层结构
 
-分层模型、跨层规则与禁则，及与域/产品 正交关系。
+见[参考架构 · 分层结构](reference-architecture.md#分层结构)。

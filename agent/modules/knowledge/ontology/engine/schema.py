@@ -17,7 +17,8 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from rdflib import Graph, Literal, Namespace, URIRef
+from rdflib import BNode, Graph, Literal, Namespace, URIRef
+from rdflib.collection import Collection
 from rdflib.namespace import OWL, RDF, RDFS, XSD
 
 from modules.knowledge.ontology.model.errors import ConfigError
@@ -1443,6 +1444,29 @@ def _build_vocabulary(schema: Mapping[str, Any]) -> Graph:
     return graph
 
 
+def _owner_targets(graph, prop, targets, ak, sh, level_pattern=None):
+    """One owner type per value. Deep BSD classes need no predeclared vocabulary."""
+    alternatives = []
+    for target in targets:
+        choice = BNode()
+        alternatives.append(choice)
+        if target == "BSD" and level_pattern:
+            # Entities also carry ak:Entity. Require at least one matching rdf:type IRI.
+            types, valid_type = BNode(), BNode()
+            graph.add((choice, sh.property, types))
+            graph.add((types, sh.path, RDF.type))
+            graph.add((types, sh.qualifiedValueShape, valid_type))
+            graph.add((types, sh.qualifiedMinCount, Literal(1)))
+            graph.add((valid_type, sh.nodeKind, sh.IRI))
+            pattern = "^" + re.escape(str(ak)) + level_pattern.removeprefix("^")
+            graph.add((valid_type, sh.pattern, Literal(pattern)))
+        else:
+            graph.add((choice, sh["class"], ak[target]))
+    head = BNode()
+    Collection(graph, head, alternatives)
+    graph.add((prop, sh["or"], head))
+
+
 def _build_shapes(schema: Mapping[str, Any]) -> Graph:
     ak = Namespace(schema["namespace"]["ontology"])
     sh = Namespace(schema["namespace"]["shacl"])
@@ -1456,6 +1480,11 @@ def _build_shapes(schema: Mapping[str, Any]) -> Graph:
         graph.add((shape, sh.targetClass, ak[hierarchy]))
         graph.add((shape, RDFS.label, Literal(hierarchy, lang="zh")))
 
+        owner = schema["constraints"].get("ec_owner", {})
+        owner_field = owner.get("verb") if hierarchy == "EC" else None
+        reverse_owner = hierarchy.split("-")[0] in owner.get("targets", ())
+        reverse_targets = []
+
         def add_property(field: str, required: bool) -> None:
             target = None
             if "→" in field:
@@ -1466,7 +1495,15 @@ def _build_shapes(schema: Mapping[str, Any]) -> Graph:
             graph.add((property_shape, sh.path, prop))
             if required:
                 graph.add((property_shape, sh.minCount, Literal(1)))
-            if target:
+            if field == owner_field:
+                if required:
+                    _owner_targets(graph, property_shape, owner["targets"], ak, sh,
+                                   schema["constraints"]["bsd_hierarchy"]["level_pattern"])
+                    if owner.get("unique"):
+                        graph.add((property_shape, sh.maxCount, Literal(1)))
+            elif target and reverse_owner and field == "mapped_by":
+                reverse_targets.append(target)
+            elif target:
                 graph.add((property_shape, sh["class"], ak[target]))
             graph.add((shape, sh.property, property_shape))
 
@@ -1474,6 +1511,12 @@ def _build_shapes(schema: Mapping[str, Any]) -> Graph:
             add_property(field, True)
         for field in spec.get("optional", []):
             add_property(field, False)
+        if reverse_targets:
+            reverse = URIRef(f"{shape}#mapped_by")
+            if len(reverse_targets) == 1:
+                graph.add((reverse, sh["class"], ak[reverse_targets[0]]))
+            else:
+                _owner_targets(graph, reverse, reverse_targets, ak, sh)
         for field in spec.get("forbidden", []):
             verb, target = (field.split("→", 1) + [None])[:2] if "→" in field else (field, None)
             nested = URIRef(f"{shape}#not_{verb}")
