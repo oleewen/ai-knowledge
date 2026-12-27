@@ -30,7 +30,7 @@ FT-EXAMPLE 的 R1 经 UC-EXAMPLE 追到 [APP-EXAMPLE/MS-EXAMPLE/API-EXAMPLE](../
 | 角色与渠道 | 场景与入口 | 条件与可观察结果 |
 | --- | --- | --- |
 | 买家客户端 | 创建 API → 创建 AS | 已认证且有创建权时检查[业务标识](../business/DE/DE-EXAMPLE/DE-EXAMPLE.md)，缺失拒绝且不写表，成功返回记录标识。该标识是否等同订单号尚未核实 |
-| 买家客户端 | 本人取消 API → 取消 AS | 非本人拒绝。未支付跳过退款，已支付查退款受理凭据，缺回执不能显示到账 |
+| 买家客户端 | [本人取消 API](../application/APP-EXAMPLE/MS-EXAMPLE/API-CANCEL/API-CANCEL.md) → [取消 AS](../application/APP-EXAMPLE/MS-EXAMPLE/AS-CANCEL.md) | 非本人拒绝。未支付跳过退款，已支付查退款受理凭据，缺回执不能显示到账 |
 | 客服工作台 | 强制取消入口 → 共用取消 AS | 单验强制取消权限，无权拒绝。买家入口不因此开放代办 |
 | 支付消息调用方 | 退款消息入口 → 退款申请 AS | 验证来源和分发条件，未匹配单列缺口，不推定执行 |
 

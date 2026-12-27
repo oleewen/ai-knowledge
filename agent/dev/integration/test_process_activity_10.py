@@ -10,12 +10,11 @@ import test_capability_extensions_07 as capabilities
 
 class ProcessTests(unittest.TestCase):
     def dc(self):
-        self.fx.place([("EC", "EC-SEAL", "business", "enterprise", "BD-ORDER")])
         self.fx.place([("DC", "DC-SEAL", "business", "business", None)],
                       rels={"DC-SEAL": "- maps_to: BD-ORDER\n- parent: EC-SEAL\n"})
 
     def setUp(self):
-        capabilities.CapabilityTests.setUp(self)
+        capabilities.CapabilityTests.setUp(self, extra_ec=("EC-SEAL",))
         self.fx.place([("BS", "BS-LOGISTICS", "business", "enterprise", None),
                        ("PL", "PL-BASE", "product", "business", None),
                        ("PD", "PD-BASE", "product", "system", None),

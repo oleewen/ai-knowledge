@@ -15,14 +15,17 @@ class CapabilityTests(unittest.TestCase):
     reports = inheritance.IdentityTests.reports
     declare = inheritance.IdentityTests.declare
 
-    def setUp(self):
+    def setUp(self, extra_ec=()):
         inheritance.IdentityTests.setUp(self)
         self.root = self.fx.roots["business"] / "docs"
+        capabilities = ("EC-STOCK", "EC-SALE", *extra_ec)
         self.fx.place([r for r in federation.SAMPLES if r[1] in ("BD-ORDER", "BSD-ORDER-L1")],
                       rels={"BSD-ORDER-L1": "- parent: BD-ORDER\n",
-                            "BD-ORDER": "- children: BSD-ORDER-L1\n"})
+                            "BD-ORDER": "- children: BSD-ORDER-L1\n" +
+                            "".join(f"- mapped_by: {key}\n" for key in capabilities)})
         self.fx.place([("EC", eid, "business", "enterprise", "BD-ORDER")
-                       for eid in ("EC-STOCK", "EC-SALE")])
+                       for eid in capabilities],
+                      rels={key: "- maps_to: BD-ORDER\n" for key in capabilities})
         self.dc()
 
     def dc(self, extra="", **fields):

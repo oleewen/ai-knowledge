@@ -16,6 +16,8 @@ ontology:
 
 - implements_to: [APP-EXAMPLE](../APP-EXAMPLE.md)
 - implemented_by: [AC-EXAMPLE](../../../APP-EXAMPLE/MS-EXAMPLE/AC-EXAMPLE.md)
+- implemented_by: [AC-CANCEL](../../../APP-EXAMPLE/MS-EXAMPLE/AC-CANCEL.md)
+- implemented_by: [AC-RELEASE](../../../APP-EXAMPLE/MS-EXAMPLE/AC-RELEASE.md)
 
 ## 跨视角
 

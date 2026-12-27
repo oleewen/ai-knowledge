@@ -28,8 +28,11 @@ title: 产品架构
 
 | 链序 | 层级 | ID | 名称 | 文件/目录 |
 |------|------|----|------|-----------|
-| L2 | PD | PD-EXAMPLE | 示例产品 | [PD/PD-EXAMPLE/PD-EXAMPLE.md](PD/PD-EXAMPLE/PD-EXAMPLE.md) |
+| L2 | PD | PD-EXAMPLE | 订单产品 | [PD/PD-EXAMPLE/PD-EXAMPLE.md](PD/PD-EXAMPLE/PD-EXAMPLE.md) |
 | L3 | PM | PM-EXAMPLE | 示例产品模块 | [PD-EXAMPLE/PM-EXAMPLE/PM-EXAMPLE.md](PD-EXAMPLE/PM-EXAMPLE/PM-EXAMPLE.md) |
 | L4 | FT | FT-EXAMPLE | 示例功能 | [FT/FT-EXAMPLE/FT-EXAMPLE.md](FT/FT-EXAMPLE/FT-EXAMPLE.md) |
+| L4 | FT | FT-CANCEL | 订单取消 | [FT-CANCEL.md](FT/FT-CANCEL/FT-CANCEL.md) |
 | L5 | UC | UC-EXAMPLE | 示例用例 | [UC/UC-EXAMPLE/UC-EXAMPLE.md](UC/UC-EXAMPLE/UC-EXAMPLE.md) |
+| L5 | UC | UC-CANCEL | 买家取消订单 | [UC-CANCEL.md](UC/UC-CANCEL/UC-CANCEL.md) |
 | L7 | SR | SR-EXAMPLE | 示例系统规则 | [SR/SR-EXAMPLE/SR-EXAMPLE.md](SR/SR-EXAMPLE/SR-EXAMPLE.md) |
+| L7 | SR | SR-CANCEL | 订单取消条件 | [SR-CANCEL.md](SR/SR-CANCEL/SR-CANCEL.md) |

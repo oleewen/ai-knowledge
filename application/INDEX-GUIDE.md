@@ -90,7 +90,11 @@ knowledge/
 | id | 名称 |
 | --- | --- |
 | [APP-EXAMPLE/MS-EXAMPLE/AS-EXAMPLE](knowledge/application/APP-EXAMPLE/MS-EXAMPLE/AS-EXAMPLE.md) | 示例创建操作 |
+| [APP-EXAMPLE/MS-EXAMPLE/AS-REFUND](knowledge/application/APP-EXAMPLE/MS-EXAMPLE/AS-REFUND.md) | 核对退款申请 |
+| [APP-EXAMPLE/MS-EXAMPLE/AS-RELEASE](knowledge/application/APP-EXAMPLE/MS-EXAMPLE/AS-RELEASE.md) | 核对库存释放 |
+| [APP-EXAMPLE/MS-EXAMPLE/AS-CANCEL](knowledge/application/APP-EXAMPLE/MS-EXAMPLE/AS-CANCEL.md) | 记录买家取消 |
 | [APP-EXAMPLE/MS-EXAMPLE/API-EXAMPLE](knowledge/application/APP-EXAMPLE/MS-EXAMPLE/API-EXAMPLE/API-EXAMPLE.md) | 示例 API：创建 |
+| [APP-EXAMPLE/MS-EXAMPLE/API-CANCEL](knowledge/application/APP-EXAMPLE/MS-EXAMPLE/API-CANCEL/API-CANCEL.md) | 买家取消订单入口 |
 | [CMP-EXAMPLE](knowledge/technical/MW-EXAMPLE/CMP-EXAMPLE.md) | 示例组件 |
 | [MW-EXAMPLE](knowledge/technical/MW-EXAMPLE/MW-EXAMPLE.md) | 示例中间件绑定 |
 | [TBL-EXAMPLE](knowledge/data/ENT-EXAMPLE/TBL-EXAMPLE.md) | 示例数据表 |

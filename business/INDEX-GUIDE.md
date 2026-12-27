@@ -91,8 +91,8 @@ knowledge/
 
 | id | 名称 |
 | --- | --- |
-| [BP-EXAMPLE](knowledge/business/BP/BP-EXAMPLE/BP-EXAMPLE.md) | 示例业务流程 |
-| [PL-EXAMPLE](knowledge/product/PL/PL-EXAMPLE/PL-EXAMPLE.md) | 示例产品线 |
+| [BP-EXAMPLE](knowledge/business/BP/BP-EXAMPLE/BP-EXAMPLE.md) | 买家取消订单 |
+| [PL-EXAMPLE](knowledge/product/PL/PL-EXAMPLE/PL-EXAMPLE.md) | 订单产品线 |
 <!-- docs-build:entity-index:end -->
 
 ### 3.3 维护边界

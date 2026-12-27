@@ -16,6 +16,7 @@ ontology:
 
 - implements_to: [BC-EXAMPLE](../BC-EXAMPLE.md)
 - implemented_by: [AB-EXAMPLE](AB-EXAMPLE.md)
+- implemented_by: [AB-CANCEL](AB-CANCEL.md)
 
 ## 跨视角
 

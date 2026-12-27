@@ -1,6 +1,7 @@
 ---
 ontology:
   version: 1
+  model_version: v2
   id: "APP-EXAMPLE/MS-EXAMPLE/API-EXAMPLE"
   type: "API Endpoint"
   title: "示例 API：创建"

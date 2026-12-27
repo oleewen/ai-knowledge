@@ -26,3 +26,4 @@ title: 业务架构
 | 链序 | 层级 | ID | 名称 | 文件/目录 |
 |------|------|----|------|-----------|
 | L2 | BSD | BSD-EXAMPLE-L2 | 示例二级子域 | 企业主定义，本层仅引用 ID |
+| L2 | BP | BP-EXAMPLE | 买家取消订单 | [BP-EXAMPLE.md](BP/BP-EXAMPLE/BP-EXAMPLE.md) |

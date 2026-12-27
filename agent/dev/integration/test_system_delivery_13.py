@@ -66,7 +66,9 @@ class DeliveryTests(unittest.TestCase):
                                        value_sources=["explicit"])])
         self.fx.place([("BD", "BD-ORDER", "business", "enterprise", None),
                        ("EC", "EC-RETURN", "business", "enterprise", "BD-ORDER"),
-                       ("BS", "BS-LOGISTICS", "business", "enterprise", None)])
+                       ("BS", "BS-LOGISTICS", "business", "enterprise", None)],
+                      rels={"EC-RETURN": "- maps_to: BD-ORDER\n",
+                            "BD-ORDER": "- mapped_by: EC-RETURN\n"})
         node = dict(kind="execute", act="ACT-RETURN", actor="客服", mode="auto",
                     condition="已授权", completion="受理", candidate_pl=["PL-RETURN", "PL-PLAN"],
                     selected_pl=["PL-RETURN"] if selected else [])
