@@ -31,7 +31,7 @@ def guard(root):
         raise ValueError(f"unsafe CLI path: {root}")
 
 
-def restore(root, backup, *, preserve_failed=False):
+def restore(root, backup):
     guard(root)
     if not backup.is_dir() or backup.is_symlink():
         raise RuntimeError(f"missing CLI backup: {backup}")
@@ -40,8 +40,8 @@ def restore(root, backup, *, preserve_failed=False):
     if (backup / "original").exists():
         (backup / "original").rename(root)
     failed = backup / "failed"
-    if preserve_failed and failed.exists():
-        # No trusted post-pip fingerprint exists. Keep all unclassified writes.
+    if failed.exists():
+        # Even a successful pip run may include concurrent user writes in its fingerprint.
         try:
             outside = Path(tempfile.mkdtemp(prefix=".cli-failed-", dir=Path.home()))
             failed = failed.rename(outside / root.name)
@@ -88,7 +88,7 @@ def install(root, relative, python, *packages):
         # Only successful installs need to survive until the outer transaction ends.
         (directory / backup.name).write_text(json.dumps([str(root), created, fingerprint(root), before]))
     except BaseException:
-        restore(root, backup, preserve_failed=True)
+        restore(root, backup)
         remove_empty_parents(map(Path, created))
         raise
 
