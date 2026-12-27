@@ -279,6 +279,15 @@ plan_suites() {
 
 main() {
   parse_args "$@"
+  if [[ "$LIST" == 0 && -n "$RESULTS_DIR" ]]; then
+    mkdir -m 700 -- "$RESULTS_DIR" || exit 1
+    printf '%s\n' '{"complete": false, "results": []}' >"$RESULTS_DIR/report.json"
+    trap 'exit 143' TERM
+    trap 'exit 130' INT
+    trap 'record_exit "$?"' EXIT
+    printf 'suite\texit_code\tlog\n' >"$RESULTS_DIR/results.tsv"
+  fi
+
   source "$ROOT/agent/dev/testing/repository/scenarios.sh"
   local pattern
   pattern="$(scenario_patterns "$SUITE")"
@@ -337,15 +346,6 @@ main() {
   TEST_JOBS="$JOBS"
   export TEST_JOBS
   [[ "$FAIL_FAST" == 1 ]] && export TEST_FAIL_FAST=1
-
-  if [[ -n "$RESULTS_DIR" ]]; then
-    mkdir -m 700 -- "$RESULTS_DIR" || exit 1
-    printf '%s\n' '{"complete": false, "results": []}' >"$RESULTS_DIR/report.json"
-    trap 'exit 143' TERM
-    trap 'exit 130' INT
-    trap 'record_exit "$?"' EXIT
-    printf 'suite\texit_code\tlog\n' >"$RESULTS_DIR/results.tsv"
-  fi
 
   SUITE_LOG_DIR="$(mktemp -d "${TMPDIR:-/tmp}/suite-logs.XXXXXX")"
   export HYPOTHESIS_STORAGE_DIRECTORY="$SUITE_LOG_DIR/hypothesis"

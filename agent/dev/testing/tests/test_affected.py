@@ -13,7 +13,7 @@ class AffectedConsumers(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        self.root = Path(tmp.name)
+        self.root = Path(tmp.name) / "repo"
         dev = self.root / "agent/dev"
         dev.mkdir(parents=True)
         testing = dev / "testing"
@@ -81,7 +81,7 @@ class Case(unittest.TestCase):
                               capture_output=True, text=True, env={**os.environ, "TEST_PYTHON": sys.executable})
         self.assertEqual(gate.returncode, 1, gate.stderr)
         self.assertIn("False != True", gate.stdout)
-        results = self.root / "results"
+        results = self.root.parent / "results"
         run = self.affected("--jobs", "1", "--results-dir", results)
         self.assertEqual(run.returncode, 1, run.stderr)
         self.assertIn("False != True", run.stdout)
@@ -134,3 +134,21 @@ class Case(unittest.TestCase):
                     env={**os.environ, "AFFECTED_LOCAL_GATE": "1"})
                 path.unlink()
                 self.assertIn("integration=" + expected, run.stdout.splitlines())
+
+    def test_preflight_failure_records_incomplete_report_and_exit(self):
+        for option, value in (("--affected-base", "no-such-revision"),
+                              ("--suite", "module:missing:unknown")):
+            with self.subTest(option=option):
+                results = self.root.parent / option
+                run = self.affected(option, value, "--results-dir", results)
+                self.assertNotEqual(run.returncode, 0)
+                self.assertIn(value, run.stderr)
+                self.assertEqual(json.loads((results / "report.json").read_text()),
+                                 {"complete": False, "results": []})
+                self.assertEqual(int((results / "exit-code").read_text()), run.returncode)
+
+    def test_list_does_not_create_results(self):
+        results = self.root.parent / "listing"
+        run = self.affected("--list", "--results-dir", results)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertFalse(results.exists())
