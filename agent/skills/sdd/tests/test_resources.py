@@ -137,3 +137,27 @@ class Resources(unittest.TestCase):
         (self.a / "schema/model").write_text("changed")
         result = self.check("--accept", 1, declaration=scope, base=self.base, candidate=self.commit())
         self.assertEqual(result["outside"], ["schema/model"])
+
+    def test_explicit_directories_only(self):
+        cache = self.root / "cache"
+        (cache / "nested").mkdir(parents=True)
+        model = self.a / "schema/model"
+        (cache / "nested/item").hardlink_to(model)
+        (self.b / "out").hardlink_to(model)
+        first = dict(workspace=str(self.a), writes=["schema/"])
+        peer = dict(workspace=str(self.b), writes=["out"])
+        data = dict(ready=["1", "2"], active=[], candidates={"1": first, "2": peer})
+        self.assertEqual(self.check("--preflight", **data)["batch"], ["1"])
+        first.update(writes=["other"], shared=[str(cache)])
+        self.assertEqual(self.check("--preflight", **data)["batch"], ["1"])
+        peer.update(writes=["independent"])
+        (self.a / "unrelated").symlink_to(cache)
+        self.assertEqual(self.check("--preflight", **data)["batch"], ["1", "2"])
+        (cache / "alias").symlink_to(self.b)
+        self.assertEqual(self.check("--preflight", **data)["batch"], ["1"])
+        first.update(shared=[], writes=["unrelated"])
+        self.assertEqual(self.check("--preflight", **data)["batch"], ["1"])
+        first.update(writes=["schema"])
+        for n in range(1025):
+            (self.a / "schema" / str(n)).touch()
+        self.assertEqual(self.check("--preflight", **data)["batch"], ["1"])

@@ -1,6 +1,8 @@
 """Read-only batch proposal. Ownership and claims stay with SDD."""
 import json
+import os
 import re
+import stat
 import subprocess
 import sys
 import unicodedata
@@ -19,6 +21,50 @@ def git(root, *args):
     if proc.returncode:
         raise ValueError(f"Git {args[0]} 检查失败")
     return proc.stdout
+
+
+SERIAL_ONLY = object()
+MAX_DIRECTORY_ENTRIES = 1024
+
+
+def resource_identities(explicit):
+    """Bound the whole declaration. Never descend through links or Git roots."""
+    identities = set()
+    pending = []
+    for path in explicit:
+        if path.resolve() != path:
+            return None
+        try:
+            info = path.lstat()
+        except FileNotFoundError:
+            continue  # Future outputs still participate in path comparisons.
+        identities.add((info.st_dev, info.st_ino))
+        if stat.S_ISDIR(info.st_mode):
+            pending.append(path)
+        elif not stat.S_ISREG(info.st_mode):
+            return None
+
+    remaining = MAX_DIRECTORY_ENTRIES
+    while pending:
+        directory = pending.pop()
+        try:
+            (directory / ".git").lstat()
+        except FileNotFoundError:
+            pass
+        else:
+            return None
+        with os.scandir(directory) as entries:
+            for child in entries:
+                remaining -= 1
+                if remaining < 0:
+                    return None
+                info = child.stat(follow_symlinks=False)
+                identities.add((info.st_dev, info.st_ino))
+                if stat.S_ISDIR(info.st_mode):
+                    pending.append(Path(child.path))
+                elif not stat.S_ISREG(info.st_mode):
+                    return None
+    return identities
 
 
 def declaration(item, *, accepting=False):
@@ -43,11 +89,11 @@ def declaration(item, *, accepting=False):
         raise ValueError("writes 不能为空，路径和数据库须为字符串数组")
     if not isinstance(ports, list) or not all(type(n) is int and 0 < n < 65536 for n in ports):
         raise ValueError("ports 须为有效端口数组")
-    paths = {root}
+    paths = set()
     for name in shared:
         if not Path(name).is_absolute():
             raise ValueError("shared 须为绝对路径")
-        paths.add(Path(name).resolve())
+        paths.add(Path(name).resolve() if accepting else Path(name))
     scopes = set()
     for name in writes:
         path = Path(name)
@@ -57,21 +103,16 @@ def declaration(item, *, accepting=False):
         if not relative.parts:
             raise ValueError("只声明工作树不能并行")
         scopes.add(relative)
-        # Aliases can add conflicts, never increase the approved Git scope.
-        if not accepting:
-            scopes.add((root / relative).resolve().relative_to(root))
     if accepting:
         return root, scopes
-    # Compare existing objects by device and inode too, including hard links
-    # between separate worktrees or between a write and a shared resource.
     paths.update(root / scope for scope in scopes)
-    identities = set()
-    for path in paths:
-        try:
-            info = path.stat()
-        except FileNotFoundError:
-            continue  # Future outputs still participate in path comparisons.
-        identities.add((info.st_dev, info.st_ino))
+    try:
+        identities = resource_identities(paths)
+    except (OSError, RuntimeError):
+        return SERIAL_ONLY
+    if identities is None:
+        return SERIAL_ONLY
+    paths.add(root)  # Workspace ownership only. Never enumerate it implicitly.
     return conflict_keys(paths), conflict_keys(scopes), identities, set(databases), set(ports)
 
 
@@ -115,6 +156,8 @@ def overlaps(left, right):
 
 
 def conflicts(left, right):
+    if left is SERIAL_ONLY or right is SERIAL_ONLY:
+        return True
     paths, scopes, identities, databases, ports = left
     other_paths, other_scopes, other_ids, other_databases, other_ports = right
     return (overlaps(paths, other_paths) or overlaps(scopes, other_scopes)
