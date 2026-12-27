@@ -422,6 +422,14 @@ def validate_identity_values(contract: Mapping[str, Any], values: Mapping[str, A
     for constraint in _items(contract.get("combination_constraints")):
         if not isinstance(constraint, Mapping):
             continue
+        condition = constraint.get("when_values")
+        if condition and all(values.get(k) == v for k, v in condition.items()):
+            for name, expected in constraint["requires_values"].items():
+                if name not in values:
+                    if name not in missing:
+                        missing.append(name)
+                elif values[name] != expected:
+                    errors.append(f"组合约束未满足: {name} 应为 {expected}")
         if constraint.get("requires") and constraint.get("when") in values and constraint.get("requires") not in values:
             errors.append(f"组合约束未满足: {constraint}")
         forbidden = constraint.get("forbids") or constraint.get("not_with")

@@ -92,6 +92,7 @@ knowledge/
 | id | 名称 |
 | --- | --- |
 | [BD-EXAMPLE](knowledge/business/BD/BD-EXAMPLE/BD-EXAMPLE.md) | 示例业务域 |
+| [BI-ORDER](knowledge/business/BI/BI-ORDER.md) | 交易与履约共享的订单业务身份 |
 | [BS-EXAMPLE](knowledge/business/BS/BS-EXAMPLE.md) | 示例业务解决方案 |
 | [BSD-EXAMPLE](knowledge/business/BD/BD-EXAMPLE/BSD-EXAMPLE.md) | 示例一级业务子域 |
 | [BSD-EXAMPLE-L2](knowledge/business/BD/BD-EXAMPLE/BSD-EXAMPLE-L2.md) | 示例二级业务子域 |

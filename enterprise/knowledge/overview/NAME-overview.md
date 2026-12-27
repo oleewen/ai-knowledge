@@ -32,6 +32,7 @@ title: "{域名称}架构概览（{slug}-overview）"
 | [组织角色](../business/chapters/business-roles-and-organization.md) | [组织架构](../business/chapters/business-roles-and-organization.md#组织架构) | — |
 | [业务能力](../business/chapters/business-capability.md) | [能力清单](../business/chapters/business-capability.md#能力清单) | — |
 | [业务能力](../business/chapters/business-capability.md) | [成熟度评估](../business/chapters/business-capability.md#成熟度评估) | — |
+| [业务身份契约](../business/chapters/business-identity.md) | [交易向履约交接](../business/chapters/business-identity.md#交易向履约交接) | — |
 
 ## [产品架构](../product/README.md)
 
