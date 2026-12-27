@@ -42,7 +42,7 @@ usage() {
   --quick          quick 包套件及 ${REPOSITORY_QUICK[*]}
   --full           快速检查和所有常规包套件
   --list           列出场景模块或 Quick/Full 选集后退出
-  --suite NAME     仅运行指定套件（短名、路径，或 integration / install / release / compatibility / repository / cutover / architecture）
+  --suite NAME     仅运行指定套件（短名、路径，或 integration / model-version / install / release / compatibility / repository / cutover / architecture）
   --jobs N         并行度，默认本机核数；1 为串行
   --fail-fast      出现失败后停止派发新套件，已在跑的结束后再汇总
   --no-integration 不跑 agent/dev/integration
@@ -115,7 +115,9 @@ run_pattern() {
     cd "$cwd"
     export PYTHONDONTWRITEBYTECODE=1
     export PYTHONPATH="$ROOT/agent:$ROOT/agent/dev/integration${PYTHONPATH:+:$PYTHONPATH}"
-    test_run_unittest_dir "$ROOT/agent/dev/integration" "$pattern" -q
+    local cases=''
+    [[ -z "$RESULTS_DIR" ]] || cases="$(suite_log_path "${SUITE:-integration}").cases"
+    test_run_unittest_dir "$ROOT/agent/dev/integration" "$pattern" -q "$cases"
   )
 }
 
@@ -255,7 +257,9 @@ run_selected_suites() {
 dispatch() {
   local key="${IDENTITIES[$1]}"
   if [[ "$key" == *:* ]]; then
-    PATH="$(dirname "$BASH5"):$PATH" "$PYTHON" -B "$ROOT/agent/dev/testing/discovery.py" "$ROOT" --suite "$key"
+    local cases=''
+    [[ -z "$RESULTS_DIR" ]] || cases="$(suite_log_path "$1").cases"
+    TEST_CASE_DIR="$cases" PATH="$(dirname "$BASH5"):$PATH" "$PYTHON" -B "$ROOT/agent/dev/testing/discovery.py" "$ROOT" --suite "$key"
   else
     run_suite "$key"
   fi

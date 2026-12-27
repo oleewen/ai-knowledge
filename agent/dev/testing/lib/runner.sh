@@ -64,7 +64,10 @@ test_run_unittest_dir() {
   local pattern="${2:-test_*.py}"
   local verbose="${3:-}"
   local python jobs file failed=0
-  local -a files=() extra=()
+  local -a files=() extra=() entry=(-m unittest)
+  if [[ -n "${4:-}" ]]; then
+    entry=("$(dirname "${BASH_SOURCE[0]}")/../case_runner.py" "$4")
+  fi
   python="${PYTHON:-${TEST_PYTHON:-python3}}"
   jobs="$(test_job_count)"
   [[ "$verbose" == -v ]] && extra+=(-v)
@@ -74,7 +77,7 @@ test_run_unittest_dir() {
   done < <(find "$dir" -maxdepth 1 -type f -name "$pattern" | sort)
   ((${#files[@]} > 0)) || test_fail "未发现 unittest: $dir/$pattern"
   if (( jobs <= 1 || ${#files[@]} == 1 )); then
-    "$python" -B -m unittest discover -s "$dir" -p "$pattern" "${extra[@]}"
+    "$python" -B "${entry[@]}" discover -s "$dir" -p "$pattern" "${extra[@]}"
     return
   fi
   local tmpdir
@@ -84,7 +87,7 @@ test_run_unittest_dir() {
       wait -n || true
     done
     (
-      if "$python" -B -m unittest discover -s "$dir" -p "$(basename "$file")" "${extra[@]}" \
+      if "$python" -B "${entry[@]}" discover -s "$dir" -p "$(basename "$file")" "${extra[@]}" \
         >"$tmpdir/$(basename "$file").log" 2>&1; then
         printf '0\n' >"$tmpdir/$(basename "$file").code"
       else
