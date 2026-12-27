@@ -224,7 +224,7 @@ _SINGLE_PARENT_COUNT = {
     ("enterprise", "TC"): 0,
     ("business", "BO"): 0,
     ("business", "BP"): 0,
-    ("enterprise", "EC"): 1,
+    ("enterprise", "EC"): 0,
     ("system", "PM"): 1,
     ("system", "ENT"): 2,
     ("system", "APP"): 1,
@@ -252,6 +252,22 @@ def relpath_parent_count(prefix: str, bundle: str) -> Optional[int]:
     return _SINGLE_PARENT_COUNT.get((bundle, prefix))
 
 
+def legacy_enterprise_path(relative: str, identity: str, bundle: str) -> bool:
+    """Recognize historical locations for reads only."""
+    if bundle != "enterprise":
+        return False
+    prefix = _id_prefix(identity)
+    if prefix == "VC":
+        return relative == f"knowledge/business/{identity}/{identity}.md"
+    if prefix in {"VS", "BI"}:
+        return relative == f"knowledge/business/{prefix}/{identity}/{identity}.md"
+    if prefix == "EC":
+        return bool(re.fullmatch(
+            rf"knowledge/business/(?:BD|VC)-[\w-]+/EC/{re.escape(identity)}\.md", relative
+        ))
+    return False
+
+
 def entity_relpath(
     perspective: str,
     id: str,
@@ -273,24 +289,13 @@ def entity_relpath(
         raise ValueError(f"entity_relpath: {bundle} does not land {prefix} files")
 
     if bundle == "enterprise":
-        if perspective == "business" and prefix == "VC":
-            return f"knowledge/business/{id}/{id}.md"
+        if perspective == "business" and prefix in {"VC", "VS", "BI", "EC", "BS", "BU"}:
+            return f"knowledge/business/{prefix}/{id}.md"
         if perspective == "business" and prefix == "BD":
             return f"knowledge/business/BD/{id}/{id}.md"
         if perspective == "business" and prefix == "BSD":
             bd = _require_single_parent(prefix, path_parent, "BD id")
             return f"knowledge/business/BD/{bd}/{id}.md"
-        if perspective == "business" and prefix == "EC":
-            host = _require_single_parent(prefix, path_parent, "BD/VC id")
-            return f"knowledge/business/{host}/{prefix}/{id}.md"
-        if perspective == "business" and prefix == "BS":
-            return f"knowledge/business/BS/{id}.md"
-        if perspective == "business" and prefix == "BU":
-            return f"knowledge/business/BU/{id}.md"
-        if perspective == "business" and prefix == "VS":
-            return f"knowledge/business/VS/{id}/{id}.md"
-        if perspective == "business" and prefix == "BI":
-            return f"knowledge/business/BI/{id}/{id}.md"
         if perspective == "technical" and prefix == "TC":
             return f"knowledge/technical/TC/{id}.md"
         # TPL is a topic/view in the target v2 contract; legacy enterprise

@@ -39,6 +39,163 @@ ontology:
         self.assertTrue(result.stdout, result.stderr)
         return json.loads(result.stdout)
 
+    def test_enterprise_layout(self):
+        from modules.knowledge.instance.document import markdown
+        from modules.knowledge.instance.document.identity_paths import resolve_entity_identity
+        from modules.knowledge.ontology.model.profile import parse_ontology_profile
+
+        for key, old, new in [
+            ("VC-ORDER", "VC-ORDER/VC-ORDER", "VC/VC-ORDER"),
+            ("VS-ORDER", "VS/VS-ORDER/VS-ORDER", "VS/VS-ORDER"),
+            ("BI-ORDER", "BI/BI-ORDER/BI-ORDER", "BI/BI-ORDER"),
+            ("EC-SETTLE", "BD-ORDER/EC/EC-SETTLE", "EC/EC-SETTLE"),
+            ("EC-SETTLE", "VC-ORDER/EC/EC-SETTLE", "EC/EC-SETTLE"),
+        ]:
+            meta, _ = markdown.parse_frontmatter(self.fx.paths[key].read_text())
+            profile = parse_ontology_profile(meta)
+            self.assertEqual(f"knowledge/business/{new}.md",
+                             markdown.entity_relpath("business", key, bundle="enterprise"))
+            for path in (old, new):
+                result = resolve_entity_identity(profile, "enterprise", f"knowledge/business/{path}.md")
+                self.assertEqual("PASS", result.status, result.evidence)
+        self.assertEqual("UNVERIFIED", resolve_entity_identity(
+            profile, "enterprise", "knowledge/business/BS-X/EC/EC-SETTLE.md").status)
+        self.assertEqual("knowledge/business/BD/BD-A/BSD-X-L3.md",
+                         markdown.entity_relpath("business", "BSD-X-L3", "BD-A", "enterprise"))
+
+    def test_legacy_link(self):
+        from modules.knowledge.federation.links import cross_layer_href, validate_http_href
+
+        docs = self.fx.roots["business"] / "docs"
+        (docs / "knowledge-links.yaml").write_text(
+            "links:\n  - type: parent\n    name: enterprise\n"
+            "    repository: https://github.com/test/enterprise.git\n"
+            "    path: ${WORK_SPACE}/enterprise\n    dir: docs\n")
+        current = self.fx.paths["VC-ORDER"]
+        old = current.parent.parent / "VC-ORDER/VC-ORDER.md"
+        old.parent.mkdir()
+        current.rename(old)
+        url = cross_layer_href(docs, "VC-ORDER")
+        self.assertTrue(url.endswith("/VC-ORDER/VC-ORDER.md"), url)
+        self.assertIsNone(validate_http_href(docs, url))
+        current.write_bytes(old.read_bytes())
+        with self.assertRaises(ValueError):
+            cross_layer_href(docs, "VC-ORDER")
+
+    def test_layout_preview(self):
+        target = self.fx.paths["EC-SETTLE"]
+        old = target.parent.parent / "BD-ORDER/EC/EC-SETTLE.md"
+        old.parent.mkdir(parents=True)
+        target.rename(old)
+        docs = self.fx.roots["enterprise"] / "docs"
+        overview = docs / "knowledge/overview/A-overview.md"
+        overview.parent.mkdir()
+        overview.write_text("| 主标题 | 副标题 | 归档业务知识 |\n| --- | --- | --- |\n"
+                            "| 能力 | 分工 | [U] EC-SETTLE 核对 |\n")
+        index = docs / "INDEX-GUIDE.md"
+        index.write_text("[能力](knowledge/business/BD-ORDER/EC/EC-SETTLE.md)")
+        report = self.preview(0)
+        self.assertEqual(report, self.preview(0))
+        row, = report["mappings"]
+        self.assertEqual(("EC-SETTLE", "EC-SETTLE", "knowledge/business/EC/EC-SETTLE.md"),
+                         (row["source"], row["target"], row["target_path"]))
+        self.assertIn("DC-ETA", row["references"])
+        self.assertIn(str(index), row["affected_paths"])
+        self.assertEqual("[U] EC-SETTLE 核对", report["archive_rows"][0]["delta"])
+        self.assertEqual(old.read_bytes(), report["snapshot"]["files"][str(old)]["content"].encode())
+        self.assertFalse(target.exists())
+        target.write_bytes(old.read_bytes())
+        self.assertIn("重复主定义", str(self.preview()["blockers"]))
+
+    def test_verify_snapshot(self):
+        target = self.fx.paths["VC-ORDER"]
+        old = target.parent.parent / "VC-ORDER/VC-ORDER.md"
+        old.parent.mkdir()
+        target.rename(old)
+        report = self.preview(0)
+        saved = self.fx.base / "before.json"
+        saved.write_text(json.dumps(report))
+        command = [sys.executable, "-m", "modules.knowledge.federation.identity_migration",
+                   *map(str, self.fx.roots.values()), "--verify-snapshot", str(saved)]
+        check = self.fx.run(command)
+        self.assertEqual(0, check.returncode, check.stderr)
+        target.write_text("他人写入")
+        old.write_text(old.read_text() + "\n来源变化")
+        check = self.fx.run(command)
+        self.assertEqual(1, check.returncode, check.stderr)
+        changes = json.loads(check.stdout)["changes"]
+        self.assertEqual({str(target), str(old)}, {change["path"] for change in changes})
+        self.assertEqual("他人写入", target.read_text())
+        self.assertIn("目标路径已占用", str(self.preview()["blockers"]))
+        self.assertEqual(check.stdout, self.fx.run(command).stdout)
+
+    def test_historical_semantics(self):
+        from test_four_layer_federation import ROOT
+        for key, layer in [("BS-EXAMPLE", "enterprise"), ("TC-EXAMPLE", "enterprise"),
+                           ("PL-PLATFORM-EXAMPLE", "business"), ("PL-EXAMPLE", "business"),
+                           ("BP-EXAMPLE", "business"), ("MW-EXAMPLE", "application")]:
+            source, = (ROOT / layer / "knowledge").rglob(key + ".md")
+            dest = self.fx.roots[layer] / "docs" / source.relative_to(ROOT / layer)
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(source.read_bytes())
+        report = self.preview()
+        sources = {item["id"]: item for item in report["sources"]}
+        self.assertEqual({"BS-EXAMPLE", "PL-PLATFORM-EXAMPLE", "TC-EXAMPLE"},
+                         {b["id"] for b in report["blockers"]})
+        self.assertEqual({"BP-EXAMPLE", "PL-EXAMPLE", "PL-PLATFORM-EXAMPLE"},
+                         {r["consumer"] for r in sources["BS-EXAMPLE"]["inbound"]})
+        self.assertEqual("MW-EXAMPLE", sources["TC-EXAMPLE"]["inbound"][0]["consumer"])
+        self.assertIn("主库连接", sources["MW-EXAMPLE"]["description"])
+        self.assertIn("平台服务目录", sources["PL-PLATFORM-EXAMPLE"]["description"])
+        self.assertIn("技术服务", sources["PL-PLATFORM-EXAMPLE"]["reason"])
+        for item in sources.values():
+            self.assertEqual(report["rollback"][item["path"]], item["sha256"])
+
+    def test_domain_review(self):
+        path = self.fx.paths["BS-LOGISTICS"]
+        assignments = '[{"ec":"EC-SETTLE","domain":"BD-ORDER"},{"ec":"EC-SETTLE","domain":"BD-B"}]'
+        path.write_text(path.read_text().replace("  version:", f"  ec_assignments: '{assignments}'\n  version:"))
+        report = self.preview()
+        self.assertIn("domain", str(report["blockers"]))
+        review = self.fx.base / "review.json"
+        entry = dict(sha256=report["rollback"][str(path)], evidence="原始分配记录",
+                     decisions={"domain[0]": "责任域由能力派生"})
+        command = [sys.executable, "-m", "modules.knowledge.federation.identity_migration",
+                   *map(str, self.fx.roots.values()), "--review", str(review)]
+        review.write_text(json.dumps({"BS-LOGISTICS": entry}))
+        self.assertEqual(1, self.fx.run(command).returncode)
+        entry["decisions"]["domain[1]"] = "使用场景，保留"
+        review.write_text(json.dumps({"BS-LOGISTICS": entry}))
+        result = self.fx.run(command)
+        self.assertEqual(0, result.returncode, result.stderr)
+        source = next(s for s in json.loads(result.stdout)["sources"] if s["id"] == "BS-LOGISTICS")
+        self.assertEqual(entry, source["review"])
+        path.write_text(path.read_text() + "\n变化")
+        self.assertEqual(1, self.fx.run(command).returncode)
+
+    def test_missing_model_requires_source_commit(self):
+        path = self.legacy("enterprise", "TC-EXAMPLE", "Technical Capability")
+        path.write_text(path.read_text().replace("  model_version: v1\n", ""))
+        review = self.fx.base / "review.json"
+        entry = dict(sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
+                     evidence="核对原始主库连接", decisions={"technology": "保留技术准入与原绑定"})
+        command = [sys.executable, "-m", "modules.knowledge.federation.identity_migration",
+                   *map(str, self.fx.roots.values()), "--review", str(review)]
+        for version in (None, "abc1234", "ABCDEF12", "a" * 41, 12345678, "1906be52", "a" * 40):
+            if version is not None:
+                entry["source_version"] = version
+            review.write_text(json.dumps({"TC-EXAMPLE": entry}))
+            result = self.fx.run(command)
+            report = json.loads(result.stdout)
+            if version in ("1906be52", "a" * 40):
+                self.assertEqual(0, result.returncode, result.stderr)
+                source = next(s for s in report["sources"] if s["id"] == "TC-EXAMPLE")
+                self.assertEqual(version, source["source_version"])
+            else:
+                self.assertEqual(1, result.returncode, version)
+                self.assertIn("source_version", str(report["blockers"]))
+                self.assertNotIn("TC-EXAMPLE", report["unchanged"])
+
     def test_metadata_reference(self):
         self.legacy("business", "ROLE-A", "Role")
         path = self.legacy("business", "ACT-PRINT", "Activity")

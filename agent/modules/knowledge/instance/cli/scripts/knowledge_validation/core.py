@@ -166,6 +166,8 @@ def path_check(report,e,catalog=None):
             report.add('structure','FAIL',e['path'],'structure.layout',f'API 目录与已核实归属不一致，应为 {expected}（兼容旧路径 {legacy}）')
         return
     rel=e['path'].relative_to(e['root']).as_posix()
+    if document.legacy_enterprise_path(rel, e['id'], e['layer']):
+        return  # Historical directories do not establish responsibility.
     # Physical chain is checked as layout only, never asserted as verified identity.
     parts=rel.split('/')[2:-1]
     if parts and parts[-1]==(e.get('local_id') or e['id']):

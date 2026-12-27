@@ -7,25 +7,50 @@ from pathlib import Path
 
 from ._context import LAYERS, digest, resolve
 from ._markdown import prose_only
-from .relations import parse
+from .relations import ID, parse
 from modules.knowledge.instance.document import markdown
 from modules.knowledge.ontology.model.profile import SCHEMA_PATH, parse_ontology_profile
 from modules.knowledge.ontology.query.business_solution import migration_preview
 
 
-def records(roots, errors, covered):
+def archive_rows(path, text):
+    active = False
+    for number, line in enumerate(prose_only(text, keep_inline_code=True).splitlines(), 1):
+        cells = [s.strip() for s in re.split(r"(?<!\\)\|", line.strip().strip("|"))]
+        if len(cells) != 3:
+            active = False
+        elif cells[:2] == ["主标题", "副标题"]:
+            active = "归档" in cells[2]
+        elif active and not re.fullmatch(r":?-+:?", cells[2]):
+            yield dict(path=str(path), line=number, title=cells[0], subtitle=cells[1], delta=cells[2])
+
+
+def records(roots, report, covered, mentions):
+    snapshot = report["snapshot"]
+    errors = report["blockers"]
     for root in sorted({path.resolve() for path in roots}):
         config = resolve(root)
         bundle = Path(config["bundle"]) / "knowledge"
         if not bundle.is_dir() or not bundle.resolve().is_relative_to(root.resolve()):
             raise ValueError(f"知识库不可读或越界 {bundle}")
         covered.add(config["layer"])
-        for path in markdown.iter_bundle_markdown_files(bundle):
-            if path.is_symlink() or not path.resolve().is_relative_to(bundle.resolve()):
-                continue
+        docs = bundle.parent
+        snapshot["libraries"][str(root)] = dict(layer=config["layer"], docs=str(docs),
+                                                 revision=config["source_revision"])
+        for path in markdown.iter_bundle_markdown_files(docs):
             try:
                 raw = path.read_bytes()
-                meta, body = markdown.parse_frontmatter(raw.decode())
+                text = raw.decode()
+                snapshot["files"][str(path)] = dict(sha256=digest(raw), content=text)
+                for identity in set(ID.findall(text)):
+                    mentions[identity].add(str(path))
+                    mentions[identity.split("/")[-1]].add(str(path))
+                if not path.is_relative_to(bundle):
+                    continue
+                if path.parent == bundle / "overview":
+                    report["archive_rows"].extend(archive_rows(path, text))
+                    continue
+                meta, body = markdown.parse_frontmatter(text)
                 profile = meta.get("ontology", meta)
                 if "ontology" not in meta and "id" not in meta:
                     continue
@@ -38,7 +63,8 @@ def records(roots, errors, covered):
                 continue
             yield dict(sha256=digest(raw), id=profile["id"], meaning=profile.get("type", ""),
                        source_version=profile.get("model_version"), metadata=meta,
-                       layer=config["layer"], path=str(path), body=body)
+                       layer=config["layer"], path=str(path), body=body,
+                       relative=path.relative_to(docs).as_posix(), docs=docs)
 
 
 BS_TYPES = {
@@ -195,12 +221,19 @@ def checked(value, pattern):
     return value
 
 
+def source_commit(review):
+    try:
+        return checked(review.get("source_version"), r"[0-9a-f]{8,40}")
+    except ValueError as exc:
+        raise ValueError("缺模型版本时 source_version 须为来源提交的 8 至 40 位小写十六进制标识") from exc
+
+
 def reviewed_targets(item, kind, review):
     """One digest-bound decision per old definition, never an alias table."""
     key = item["id"]
     version = item["source_version"]
     if version is None and isinstance(review, dict):
-        version = checked(review.get("source_version"), r"[0-9a-f]{8,40}")
+        version = source_commit(review)
     elif version != "v1":
         raise ValueError("来源模型版本待核实")
     if item["meaning"] not in LEGACY_43[kind][1] | {kind}:
@@ -266,12 +299,52 @@ def reviewed_targets(item, kind, review):
     return rows
 
 
+def semantic_checks(item):
+    """Flag historical meanings from definitions, never from example names."""
+    profile = item["metadata"].get("ontology", item["metadata"])
+    description = str(profile.get("description", ""))
+    checks = {}
+    if item["layer"] == "enterprise" and item["meaning"] == "Business Solution":
+        assignments = profile.get("ec_assignments", [])
+        if isinstance(assignments, str):
+            assignments = json.loads(assignments, object_pairs_hook=unique_fields)
+        if not isinstance(assignments, list) or any(not isinstance(row, dict) for row in assignments):
+            raise ValueError("ec_assignments 结构无法核实")
+        for index, row in enumerate(assignments):
+            if "domain" in row:
+                checks[f"domain[{index}]"] = f"核实 domain {row['domain']} 表示责任域还是使用场景"
+        if "业务产品" in description and "技术服务" in description:
+            checks["solution"] = "混合业务产品与技术服务，核实方案边界及各入边"
+    if item["layer"] == "business" and item["meaning"] == "Product Line":
+        if item["source_version"] is None and "平台服务目录" in description:
+            return {"platform": "核实技术服务 BS 归属，保留原产品线与服务目录"}
+    if item["layer"] == "enterprise" and item["meaning"] == "Technical Capability":
+        if item["source_version"] is None:
+            return {"technology": "核实技术准入与原有绑定，不从 TC 推断运行绑定"}
+    return checks
+
+
+def verify_decisions(item, checks, review):
+    if not isinstance(review, dict) or review.get("sha256") != item["sha256"]:
+        raise ValueError("缺少本版本逐项核实依据或摘要不符")
+    checked(review.get("evidence"), r".*\S.*")
+    version = item["source_version"] if item["source_version"] is not None else source_commit(review)
+    decisions = review.get("decisions")
+    if not isinstance(decisions, dict) or decisions.keys() != checks.keys():
+        raise ValueError("核实清单与待核实项不一致")
+    for value in decisions.values():
+        checked(value, r".*\S.*")
+    return version
+
+
 def preview(roots, review=None, uncovered=()):
     report = migration_preview([])
-    report.update(history=[], impact={}, rollback={})
+    report.update(history=[], sources=[], impact={}, rollback={}, archive_rows=[],
+                  snapshot=dict(libraries={}, files={}))
+    mentions = defaultdict(set)
     covered = set()
     items = []
-    for item in records(roots, report["blockers"], covered):
+    for item in records(roots, report, covered, mentions):
         report["rollback"][item["path"]] = item["sha256"]
         if item["id"].startswith("ASSESSMENT-"):
             profile = item["metadata"].get("ontology", item["metadata"])
@@ -293,8 +366,8 @@ def preview(roots, review=None, uncovered=()):
     inbound = defaultdict(list)
     for item in items:
         item["edges"], _ = parse(item["body"], prose_only)
-        metadata_edges = _metadata_edges(item["metadata"], fields, origins)
-        for verb, target, section in (*item["edges"], *metadata_edges):
+        item["relations"] = [*item["edges"], *_metadata_edges(item["metadata"], fields, origins)]
+        for verb, target, section in item["relations"]:
             inbound[target].append(dict(consumer=item["id"], path=item["path"],
                                         relation=verb, section=section))
     targets = defaultdict(list)
@@ -313,12 +386,41 @@ def preview(roots, review=None, uncovered=()):
         else:
             row, blockers = propose(item, item["edges"], known)
             rows = [row] if row else []
+        if not blockers and not rows and markdown.legacy_enterprise_path(
+                item["relative"], key, item["layer"]):
+            target = markdown.entity_relpath("business", key, bundle="enterprise")
+            destination = item["docs"] / target
+            if (destination.exists() or destination.resolve() != destination
+                    or destination.is_symlink() or not destination.is_relative_to(item["docs"])):
+                blockers.append(dict(id=key, reason=f"目标路径已占用或越界 {destination}"))
+            rows = [dict(source=key, target=key, path=item["path"], layer=item["layer"],
+                         target_path=target, target_layer=item["layer"],
+                         meaning=item["meaning"], reason="企业业务按类型归档，身份保持不变")]
+        profile = item["metadata"].get("ontology", item["metadata"])
+        checks, decision = {}, None
+        try:
+            checks = semantic_checks(item)
+            if checks:
+                decision = pending_reviews.pop(key, None)
+                item["source_version"] = verify_decisions(item, checks, decision)
+        except ValueError as exc:
+            blockers.append(dict(id=key, reason="；".join([*checks.values(), str(exc)])))
         if key not in known:
             blockers.append({"id": key, "reason": "重复主定义", "paths": origins[key]})
+        source = {field: item[field] for field in ("id", "meaning", "layer", "path", "sha256", "source_version")}
+        source.update(description=profile.get("description"), relations=item["relations"],
+                      inbound=inbound[key], affected_paths=sorted(mentions[key] - {item["path"]}),
+                      candidates=[r["target"] for r in rows], checks=checks, review=decision,
+                      reason="；".join(b["reason"] for b in blockers)
+                      or "；".join(r["reason"] for r in rows) or "保留原身份")
+        report["sources"].append(source)
         report["blockers"].extend(dict(b, path=item["path"]) for b in blockers)
         if not rows and not blockers:
             report["unchanged"].append(key)
         for row in rows:
+            row.setdefault("source_version", item["source_version"])
+            row.update(sha256=item["sha256"], relations=item["relations"],
+                       affected_paths=source["affected_paths"])
             row["references"] = sorted({ref["consumer"] for ref in inbound[key]})
             report["mappings"].append(row)
             if row["target"] != "未定":
@@ -357,6 +459,28 @@ def preview(roots, review=None, uncovered=()):
     return report
 
 
+def verify_snapshot(roots, previous, review=None, uncovered=()):
+    """Recompute from authorized roots only. Never follow paths supplied by the report."""
+    if not isinstance(previous, dict) or not isinstance(previous.get("snapshot"), dict):
+        raise ValueError("需要完整的迁移预览 JSON")
+    before = previous["snapshot"].get("files")
+    if not isinstance(before, dict) or not all(isinstance(v, dict) for v in before.values()):
+        raise ValueError("快照文件清单无效")
+    report = preview(roots, review, uncovered)
+    after = report["snapshot"]["files"]
+    changes = [
+        dict(path=path, before=before.get(path, {}).get("sha256"),
+             after=after.get(path, {}).get("sha256"))
+        for path in sorted(before.keys() | after.keys()) if before.get(path) != after.get(path)
+    ]
+    # JSON normalizes tuples from the Markdown relation parser into arrays.
+    if json.dumps(previous, sort_keys=True) != json.dumps(report, sort_keys=True):
+        report["blockers"].append(dict(id="snapshot", reason="快照、覆盖范围或判断依据已变化，停止切换",
+                                       paths=[change["path"] for change in changes]))
+    report["changes"] = changes
+    return report
+
+
 def unique_fields(pairs):
     result = {}
     for key, value in pairs:
@@ -371,12 +495,17 @@ def main():
     parser.add_argument("roots", type=Path, nargs="+")
     parser.add_argument("--review", type=Path, help="按原身份索引的核实清单 JSON")
     parser.add_argument("--uncovered", action="append", default=[], help="未授权或未覆盖逻辑库名，可重复")
+    parser.add_argument("--verify-snapshot", type=Path, help="以先前完整预览 JSON 复核同一批次，变化返回 1")
     args = parser.parse_args()
     try:
         review = json.loads(args.review.read_text(), object_pairs_hook=unique_fields) if args.review else {}
         if not isinstance(review, dict):
             raise ValueError("核实清单必须是对象")
-        report = preview(args.roots, review, args.uncovered)
+        if args.verify_snapshot:
+            previous = json.loads(args.verify_snapshot.read_text(), object_pairs_hook=unique_fields)
+            report = verify_snapshot(args.roots, previous, review, args.uncovered)
+        else:
+            report = preview(args.roots, review, args.uncovered)
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
     print(json.dumps(report, ensure_ascii=False, sort_keys=True))

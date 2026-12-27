@@ -423,6 +423,12 @@ def cross_layer_href(
         relative = document.entity_relpath(perspective, id, path_parent=chain, bundle=layer)
     except ValueError:
         return None
+    if layer == "enterprise" and code in {"VC", "VS", "BI", "EC"} and local.is_dir():
+        record = _index_concepts(local, unique_id=id).get(id)
+        if record:
+            actual = record[0].relative_to(local).as_posix()
+            if document.legacy_enterprise_path(actual, id, layer):
+                relative = actual
     return f"{web_base}/{relative}"
 
 
@@ -547,7 +553,8 @@ def validate_http_href(start_doc_root: Path, href: str) -> Optional[str]:
         if parent.knowledge_type == "business" and prefix == "BSD":
             return f"跨层 HTTP 路径无效：{exc}"
         expected = None
-    if expected and relative != expected:
+    if (expected and relative != expected
+            and not document.legacy_enterprise_path(relative, identity, parent.knowledge_type)):
         return f"跨层 HTTP 路径与目标层 entity_relpath 不一致: 得 {relative} 期望 {expected}"
     if local_root.is_dir() and not (local_root / relative).is_file():
         return f"本机上级文件不存在: {local_root / relative}"

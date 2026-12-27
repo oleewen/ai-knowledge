@@ -111,7 +111,10 @@ def resolve_entity_identity(profile: OntologyProfile, layer: str, path) -> Entit
     try:
         path_parent = _derive_parent_from_actual(profile, layer, relative)
         canonical = expected_relpath(profile, layer, path_parent=path_parent)
-        if relative == canonical:
+        if document.legacy_enterprise_path(relative.as_posix(), profile.id, layer):
+            status = 'PASS'
+            evidence = f'兼容历史路径，目标为 {canonical}'
+        elif relative == canonical:
             status = 'PASS'
             evidence = 'id 与规范路径一致'
         else:
