@@ -79,6 +79,15 @@ def workspace_config(args):
             value="$(docsconfig_read_workspace_raw "$source_config")"
         fi
         [[ -n "$value" ]]
+        # The installer creates HOME before formatting. Until then abs_path
+        # cannot cd into an aliased HOME to resolve a direct child's parent.
+        if [[ ! -d "$HOME" ]]; then
+            value="$(abs_path "$value")"
+            parent="$(abs_path "$(dirname "$value")")"
+            if [[ "$parent" == "$(abs_path "$HOME")" ]]; then
+                value="$parent/$(basename "$value")"
+            fi
+        fi
         formatted="$(docsconfig_format_root_for_write "$value")"
         printf 'WORK_SPACE=%s\\n' "$formatted"
     """
