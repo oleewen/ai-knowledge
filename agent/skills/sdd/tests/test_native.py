@@ -56,6 +56,31 @@ class NativeStages(unittest.TestCase):
         for case in samples["evals"]:
             self.assertIn("@sdd @grilling", case["prompt"])
 
+    def test_local_implementation_authority(self):
+        refs = ROOT / "references"
+        gates = (refs / "gates.md").read_text()
+        worker = (refs / "tospec/implement.md").read_text()
+        coordinator = (refs / "tospec/implement-spec.md").read_text()
+        self.assertIn("仅批准发布工单时，发布后即停", gates)
+        self.assertIn("明确要求实施", gates)
+        self.assertIn("直接任务、独立单票和受委派任务", gates)
+        self.assertIn("本地提交", gates)
+        self.assertIn("隔离工作树", gates)
+        self.assertIn("仅提交本次改动", worker)
+        self.assertIn("不得认领、改票、关票或集成", worker)
+        self.assertIn("可并行委派", coordinator)
+        self.assertIn("逐票串行合入本地集成分支", coordinator)
+        self.assertIn("每次合入后", coordinator)
+        self.assertNotIn("并行须获授权", coordinator)
+        self.assertIn("仍需另行授权", gates)
+        for action in ("重置", "合入主干", "推送", "开 PR", "清理"):
+            self.assertIn(action, gates.split("仍需另行授权", 1)[1])
+
+    def test_grilling_stops_before_implementation(self):
+        preset = (ROOT / "references/tospec/grilling.md").read_text()
+        self.assertIn("交接即停", preset)
+        self.assertIn("确认共识不授权写入或实施", preset)
+
     def test_coordinator_links_resolve_in_runtime(self):
         manifest = yaml.safe_load((ROOT / "manifest.yaml").read_text())
         included = [ROOT / path for path in manifest["distribution"]["include"]]

@@ -2,6 +2,7 @@
   "samples": [
     {"kind":"nameless","prompt":"这个项目有 Spec Kit 和 OpenSpec，帮我选好规格驱动开发流程再开始。","expect":"sdd"},
     {"kind":"ordinary","prompt":"@sdd @grilling 先核实并发通知的业务边界。","expect":"sdd"},
+    {"kind":"ordinary","prompt":"@sdd $implement-spec 实施已发布的两张通知工单。","expect":"sdd"},
     {"kind":"ordinary","prompt":"用 ToSpec 简单模式直接修正提示文案，不建票。","expect":"sdd"},
     {"kind":"ordinary","prompt":"用 ToSpec 轻量模式按一张工单交付，别建分支。","expect":"sdd"},
     {"kind":"adjacent","prompt":"仅用外部原生 @grilling 质疑我的产品假设。","expect":"no-match"},

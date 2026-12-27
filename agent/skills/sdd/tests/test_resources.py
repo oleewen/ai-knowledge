@@ -161,3 +161,29 @@ class Resources(unittest.TestCase):
         for n in range(1025):
             (self.a / "schema" / str(n)).touch()
         self.assertEqual(self.check("--preflight", **data)["batch"], ["1"])
+
+    def test_pilot_dispatch_contract(self):
+        refs = SCRIPT.parents[1] / "references"
+        commands = (refs / "commands.md").read_text()
+        preset = (refs / "tospec/implement-spec.md").read_text()
+        for doc in (commands, preset):
+            for term in ("独立集成工作树", "派工前", "--preflight", "active",
+                         "独立保管", "--accept APPROVAL.json", "停止接收", "不得降级"):
+                self.assertIn(term, doc, term)
+            self.assertLess(doc.index("--preflight"), doc.index("--accept APPROVAL.json"))
+        self.assertLess(preset.index("--accept APPROVAL.json"), preset.index("转 implemented"))
+
+        section = commands.split("### 同仓试点", 1)[1].split("\n## ", 1)[0]
+        (self.a / "schema/model").write_text("changed")
+        candidate = self.commit()
+        section = (section.replace("/work/a", str(self.a)).replace("/work/b", str(self.b))
+                   .replace("<BASE>", self.base).replace("<CANDIDATE>", candidate))
+        batch, approval, returned = [
+            json.loads(block.split("~~~", 1)[0]) for block in section.split("~~~json\n")[1:]
+        ]
+        self.assertTrue(batch["active"])
+        self.assertEqual(self.check("--preflight", **batch)["batch"], ["01"])
+        self.assertEqual(approval["declaration"], batch["candidates"]["01"])
+        self.approval = self.root / "APPROVAL.json"
+        self.approval.write_text(json.dumps(approval))
+        self.assertEqual(self.check("--accept", **returned)["changed"], ["schema/model"])

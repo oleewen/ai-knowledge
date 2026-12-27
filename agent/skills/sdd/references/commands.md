@@ -62,7 +62,7 @@ python -B scripts/publish.py "$FEATURE"
 
 ## 批次建议
 
-仅在存在候选时，从技能根运行[资源调度脚本](../scripts/dispatch.py) `python -B scripts/dispatch.py`。脚本只核对资源，不判断技能可用性或授予写权。标准输入为 JSON，仅接受 ready、active、candidates 和可选的 serial_safe。available、未知或重复字段均报错。例如
+默认使用资源键模式。仅在存在候选时，从技能根运行[资源调度脚本](../scripts/dispatch.py) `python -B scripts/dispatch.py`。脚本只核对资源，不判断技能可用性或授予写权。标准输入为 JSON，仅接受 ready、active、candidates 和可选的 serial_safe。available、未知或重复字段均报错。例如
 
 ```json
 {"ready":["01","02"],"active":[],"candidates":{"01":["/work/a","db"],"02":["/work/b","db"]},"serial_safe":false}
@@ -76,6 +76,30 @@ python -B scripts/publish.py "$FEATURE"
 | serial_safe | 仅确认独占且能保护原修改时设为 true。 |
 
 编号和资源键须为无首尾空白的非空字符串。同键互斥。出现 null 时停止新增并行写入，等在途写入结束。退出 1 时整批停派并报告错误，退出 0 的 batch 仅为建议，空批等待。每票分配前复核资源并独占登记。
+
+### 同仓试点（默认关闭）
+
+按[验收契约](contracts/acceptance.md)获准启用后，在登记的独立集成工作树集成和验收。未启用时沿用上述无参数命令及外置工单、跨仓规则。
+
+派工前、认领前运行 `python -B scripts/dispatch.py --preflight`。标准输入中 active 列全在途票的原声明，candidates 按票声明资源。替换示例中的工作树绝对路径和完整提交号。writes 相对各树根，可另报 shared（绝对路径数组）、databases（稳定标识数组）、ports（整数数组）。
+
+~~~json
+{"ready":["01"],"active":[{"workspace":"/work/b","writes":["docs"]}],"candidates":{"01":{"workspace":"/work/a","writes":["schema"]}}}
+~~~
+
+冲突票串行，范围未知不得并行，预检失败停派。只认领复核通过的 batch 内票。认领时协调者在实施者写权之外逐票独立保管 APPROVAL.json，记录已验起点和原声明。不得从回传内容生成或替换批准文件。
+
+~~~json
+{"base":"<BASE>","declaration":{"workspace":"/work/a","writes":["schema"]}}
+~~~
+
+转 implemented 前，由协调者指定该票原文件运行 `python -B scripts/dispatch.py --accept APPROVAL.json`。标准输入重复原字段并附实施提交。
+
+~~~json
+{"base":"<BASE>","declaration":{"workspace":"/work/a","writes":["schema"]},"candidate":"<CANDIDATE>"}
+~~~
+
+接收校验失败立即停止接收，暂停相关集成，保留差异和原认领，不得降级到默认模式、扩大授权或回主工作树验收。
 
 ## 安装组合
 

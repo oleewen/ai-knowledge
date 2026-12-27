@@ -27,7 +27,7 @@
 | [@grilling](tospec/grilling.md) | 按[入口优先级](invocation.md#追问入口)调用 | 对话共识和未决项 |
 | [to-spec](tospec/to-spec.md) | 受限调用 | 规格预览或授权落盘 |
 | [to-tickets](tospec/to-tickets.md) | 受限调用 | 工单预览或批准发布 |
-| [implement-spec](tospec/implement-spec.md) | 原生主持编排，受限调用 | 仅建议，或授权范围内的集成验收 |
-| [implement](tospec/implement.md) | 受限调用 | 直接交付、单票验收或委派范围内的验证交接 |
+| [implement-spec](tospec/implement-spec.md) | 原生主持编排，受限调用 | 仅建议，或委派实施后串行集成、联合验收 |
+| [implement](tospec/implement.md) | 受限调用 | 按实施授权本地提交，直接交付、单票验收或委派交接 |
 | [tdd](tospec/tdd.md) | 完整调用 | 指定行为验证 |
 | [code-review](tospec/code-review.md) | 低风险复用方法，高风险独立双轴审查 | 只读报告 |
