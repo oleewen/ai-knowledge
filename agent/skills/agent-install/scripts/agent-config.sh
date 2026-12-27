@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # agent-config.sh — agent-install / bootstrap 共用默认值、枚举与共享库入口。
-# 依赖 Bash 5+；source agent/scripts/docs-core.sh
+# 依赖 Bash 5+；source modules/core/foundation/scripts/lib/docs-core.sh
 
 if [[ -n "${_AGENT_CONFIG_SH_LOADED:-}" ]]; then
   return 0 2>/dev/null || exit 0
@@ -12,19 +12,13 @@ _AGENT_HOME="$(cd "${AGENT_CONFIG_DIR}/../../.." && pwd)"
 if [[ -f "$_AGENT_HOME/modules/core/foundation/scripts/lib/bash.sh" ]]; then
   # shellcheck disable=SC1090
   source "$_AGENT_HOME/modules/core/foundation/scripts/lib/bash.sh"
-elif [[ -f "$_AGENT_HOME/scripts/lib/bash.sh" ]]; then
-  # shellcheck disable=SC1090
-  source "$_AGENT_HOME/scripts/lib/bash.sh"
 else
   echo "[ERROR] missing lib/bash.sh under $_AGENT_HOME" >&2
   exit 1
 fi
-if [[ -f "$_AGENT_HOME/modules/core/foundation/scripts/docs-core.sh" ]]; then
+if [[ -f "$_AGENT_HOME/modules/core/foundation/scripts/lib/docs-core.sh" ]]; then
   # shellcheck disable=SC1090
-  source "$_AGENT_HOME/modules/core/foundation/scripts/docs-core.sh"
-elif [[ -f "$_AGENT_HOME/scripts/docs-core.sh" ]]; then
-  # shellcheck disable=SC1090
-  source "$_AGENT_HOME/scripts/docs-core.sh"
+  source "$_AGENT_HOME/modules/core/foundation/scripts/lib/docs-core.sh"
 else
   echo "[ERROR] missing docs-core.sh under $_AGENT_HOME" >&2
   exit 1

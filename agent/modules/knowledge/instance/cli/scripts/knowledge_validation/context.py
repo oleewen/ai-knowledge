@@ -19,10 +19,6 @@ def _discover_agent_root(start: Path | None = None) -> Path:
     for path in (cur, *cur.parents):
         if any((path / marker).is_file() for marker in markers):
             return path
-        if (path / "scripts").is_dir() and (
-            (path / "modules").is_dir() or (path / "skills").is_dir()
-        ):
-            return path
     raise RuntimeError(f"cannot locate agent root from {cur}")
 
 AGENT = _discover_agent_root()
@@ -63,8 +59,6 @@ docsconfig_bootstrap_validate || exit 1
 printf '%s\\0' "$CONFIG_OWNER_ROOT" "$(docsconfig_doc_abs)" "$KNOWLEDGE_TYPE" "$AGENT_ROOT" "$AGENT_DIR" "$WORK_SPACE"
 '''
     docsconfig = AGENT / 'modules/core/foundation/scripts/lib/docsconfig.sh'
-    if not docsconfig.is_file():
-        docsconfig = AGENT / 'scripts/lib/docsconfig.sh'
     p = subprocess.run([shell, '-c', script, 'knowledge-validation', str(docsconfig)],
                        cwd=cfg.parent, capture_output=True)
     if p.returncode:

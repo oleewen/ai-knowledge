@@ -51,15 +51,11 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 _AGENT_HOME="$SCRIPT_DIR"
 _sdx_agent_home_has_docsconfig() {
   local home="${1:?}"
-  [[ -f "$home/modules/core/foundation/scripts/lib/docsconfig.sh" || -f "$home/scripts/lib/docsconfig.sh" ]]
+  [[ -f "$home/modules/core/foundation/scripts/lib/docsconfig.sh" ]]
 }
 _sdx_lib() {
   local home="${1:?}" name="${2:?}"
-  if [[ -f "$home/modules/core/foundation/scripts/lib/$name" ]]; then
-    printf '%s\n' "$home/modules/core/foundation/scripts/lib/$name"
-  else
-    printf '%s\n' "$home/scripts/lib/$name"
-  fi
+  printf '%s\n' "$home/modules/core/foundation/scripts/lib/$name"
 }
 
 while ! _sdx_agent_home_has_docsconfig "$_AGENT_HOME"; do
@@ -77,7 +73,7 @@ if [[ -n "$TARGET_FILE" ]]; then
   _cfg_file="$(cd "$(dirname "$TARGET_FILE")" && while [[ "$PWD" != "/" ]]; do [[ -f .docsconfig ]] && { printf '%s' "$PWD/.docsconfig"; break; }; cd ..; done)"
   if [[ -n "$_cfg_file" ]]; then
     DOC_ABS="$(cd "$(dirname "$_cfg_file")" && pwd)"
-    # shellcheck source=../../../scripts/lib/docsconfig.sh
+    # shellcheck disable=SC1090
     source "$(_sdx_lib "$_AGENT_HOME" "docsconfig.sh")"
     _repo_abs=''
     _doc_dir=''
@@ -94,7 +90,7 @@ if [[ -n "$TARGET_FILE" ]]; then
     if [[ "${_dir##*/}" == "requirements" ]]; then DOC_ABS="$(dirname "$_dir")"; fi
   fi
 else
-  # shellcheck source=../../../scripts/lib/docsconfig.sh
+  # shellcheck disable=SC1090
   source "$(_sdx_lib "$_AGENT_HOME" "docsconfig.sh")"
   docsconfig_bootstrap_validate
   DOC_ABS="$(docsconfig_doc_abs)"

@@ -42,12 +42,9 @@ if [[ -n "${BASH_SOURCE[0]:-}" && "${BASH_SOURCE[0]}" != '-' ]]; then
   _BOOTSTRAP_SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)" || true
 fi
 if [[ -n "$_BOOTSTRAP_SCRIPT_DIR" ]]; then
-  if [[ -f "${_BOOTSTRAP_SCRIPT_DIR}/agent/modules/core/foundation/scripts/docs-core.sh" ]]; then
+  if [[ -f "${_BOOTSTRAP_SCRIPT_DIR}/agent/modules/core/foundation/scripts/lib/docs-core.sh" ]]; then
     # shellcheck source=/dev/null
-    source "${_BOOTSTRAP_SCRIPT_DIR}/agent/modules/core/foundation/scripts/docs-core.sh"
-  elif [[ -f "${_BOOTSTRAP_SCRIPT_DIR}/agent/scripts/docs-core.sh" ]]; then
-    # shellcheck source=/dev/null
-    source "${_BOOTSTRAP_SCRIPT_DIR}/agent/scripts/docs-core.sh"
+    source "${_BOOTSTRAP_SCRIPT_DIR}/agent/modules/core/foundation/scripts/lib/docs-core.sh"
   fi
 fi
 if [[ -n "$_BOOTSTRAP_SCRIPT_DIR" && -f "${_BOOTSTRAP_SCRIPT_DIR}/agent/skills/agent-install/scripts/agent-config.sh" ]]; then
@@ -225,10 +222,8 @@ bs_cleanup() {
 
 bs_docs_core_path() {
   local root="${1:?}"
-  if [[ -f "$root/agent/modules/core/foundation/scripts/docs-core.sh" ]]; then
-    printf '%s\n' "$root/agent/modules/core/foundation/scripts/docs-core.sh"
-  elif [[ -f "$root/agent/scripts/docs-core.sh" ]]; then
-    printf '%s\n' "$root/agent/scripts/docs-core.sh"
+  if [[ -f "$root/agent/modules/core/foundation/scripts/lib/docs-core.sh" ]]; then
+    printf '%s\n' "$root/agent/modules/core/foundation/scripts/lib/docs-core.sh"
   else
     return 1
   fi
@@ -823,7 +818,7 @@ bs_main() {
   if bs_want_agent; then
     [[ -f "$agent_install" ]] || error "仓库中未找到 agent/skills/agent-install/scripts/agent-install.sh"
   fi
-  [[ -n "$shared_config" && -f "$shared_config" ]] || error "仓库中未找到 docs-core.sh（foundation 或 scripts）"
+  [[ -n "$shared_config" && -f "$shared_config" ]] || error "仓库中未找到 docs-core.sh（foundation/scripts/lib）"
 
   # 克隆后统一加载 SSOT（若预载阶段已 source，此处因 _AGENT_SHARED_DOCS_CONFIG_LOADED 短路）
   # shellcheck disable=SC1090

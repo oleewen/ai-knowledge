@@ -53,7 +53,7 @@ Profile v2 的 `id` 写完整身份，文件名 `{ID}.md` 使用局部标识；�
 
 预登记不创建系统层 APP/MS 实体，也不证明联邦唯一。接入时按[独立建设与联邦接入](../../ontology/model/contracts/governance.md#独立建设与联邦接入)核对身份。
 
-**工具接入边界**：统一校验、OKF 跨层定位、导航与可视化已共用完整身份目录；歧义候选不覆盖、不任选。AS 和 API 新建须落在现行 APP/MS 路径；非现行落点仅可只读核验，不得当作新建模板。`--move-identity` / `--to-owner` 仅输出身份、路径、引用及 dependency 登记影响与阻塞，不执行改写；用法见[统一知识校验](../../../../dev/tooling/tools/validate-knowledge.sh)。底层校验实现不代表本契约全部覆盖。
+**工具接入边界**：统一校验、OKF 跨层定位、导航与可视化已共用完整身份目录；歧义候选不覆盖、不任选。AS 和 API 新建须落在现行 APP/MS 路径；非现行落点仅可只读核验，不得当作新建模板。`--move-identity` / `--to-owner` 仅输出身份、路径、引用及 dependency 登记影响与阻塞，不执行改写；用法见[统一知识校验](../cli/scripts/validate-knowledge.sh)。底层校验实现不代表本契约全部覆盖。
 
 ---
 

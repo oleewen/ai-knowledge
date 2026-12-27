@@ -13,6 +13,9 @@ import sys
 from pathlib import Path
 from typing import Iterable
 
+if __name__ == "__main__":
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+
 from modules.knowledge.federation._context import Snapshot, resolve
 from modules.knowledge.federation.topology import World
 

@@ -8,6 +8,8 @@ dependencies:
   knowledge/ontology/model: ">=2026.12.19.1,<2027.01.01.1"
   knowledge/ontology/query: ">=2026.12.19.1,<2027.01.01.1"
 optional_dependencies:
+  generate:
+    knowledge/ontology/engine: ">=2026.12.19.1,<2027.01.01.1"
   validate:
     knowledge/ontology/engine: ">=2026.12.19.1,<2027.01.01.1"
   build:

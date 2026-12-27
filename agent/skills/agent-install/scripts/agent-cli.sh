@@ -278,8 +278,8 @@ agent_install_from_provides_category() {
   local path="$1" category="$2" base child
   path="$(strip_trailing_slash "$(abs_path "$path")")"
   [[ -d "$path" ]] || return 1
-  if [[ "$category" == scripts ]] && [[ -f "$path/agent/modules/core/foundation/scripts/docs-core.sh" ||
-      -f "$path/modules/core/foundation/scripts/docs-core.sh" ]]; then
+  if [[ "$category" == scripts ]] && [[ -f "$path/agent/modules/core/foundation/scripts/lib/docs-core.sh" ||
+      -f "$path/modules/core/foundation/scripts/lib/docs-core.sh" ]]; then
     return 0
   fi
   if [[ -d "$path/agent" ]]; then
@@ -339,14 +339,9 @@ agent_install_from_requires_docs_core() {
   local path="$1" candidate
   path="$(strip_trailing_slash "$(abs_path "$path")")"
   if [[ -d "$path/agent" ]]; then
-    candidate="$path/agent/modules/core/foundation/scripts/docs-core.sh"
-    [[ -f "$candidate" ]] || candidate="$path/agent/scripts/docs-core.sh"
-  elif [[ -f "$path/modules/core/foundation/scripts/docs-core.sh" ]]; then
+    candidate="$path/agent/modules/core/foundation/scripts/lib/docs-core.sh"
+  elif [[ -f "$path/modules/core/foundation/scripts/lib/docs-core.sh" ]]; then
     return 0
-  elif [[ -d "$path/scripts" ]]; then
-    candidate="$path/scripts/docs-core.sh"
-  elif [[ "${path##*/}" == scripts ]]; then
-    candidate="$path/docs-core.sh"
   else
     return 1
   fi
@@ -462,9 +457,9 @@ agent_install_init_repo_root() {
     if [[ "$category" == rules && -d "$rr/agent/modules" ]]; then
       continue
     fi
-    # scripts 已迁出顶层：foundation 物化到安装树，允许缺省 agent/scripts/。
+    # scripts 已迁出顶层：按模块检查共享入口。
     if [[ "$category" == scripts ]] && \
-       [[ -f "$rr/agent/modules/core/foundation/scripts/docs-core.sh" ]]; then
+       [[ -f "$rr/agent/modules/core/foundation/scripts/lib/docs-core.sh" ]]; then
       continue
     fi
     error "未找到 agent/${category}: $rr/agent/$category"
@@ -475,7 +470,7 @@ agent_install_init_repo_root() {
   fi
   # 完整元库布局才强制 docs-core；仅 skills/cli 时可装公司仓等精简树。
   if (( INSTALL_SCRIPTS == 1 || INSTALL_RULES == 1 || INSTALL_KNOWLEDGE == 1 )); then
-    [[ -f "$rr/agent/modules/core/foundation/scripts/docs-core.sh" || -f "$rr/agent/scripts/docs-core.sh" ]] || error "未找到 docs-core.sh（foundation 或 scripts）: $rr"
+    [[ -f "$rr/agent/modules/core/foundation/scripts/lib/docs-core.sh" ]] || error "未找到 docs-core.sh（foundation/scripts/lib）: $rr"
   fi
 }
 

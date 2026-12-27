@@ -13,13 +13,13 @@ for copy_name in a b; do
   printf '\ndocsconfig_write_workspace() { printf %s; }\n' "$copy_name-store" >> "$TEST_ROOT/$copy_name/lib/docsconfig-store.sh"
   printf '\nbackup_rel_under_root() { printf %s; }\n' "$copy_name-backup" >> "$TEST_ROOT/$copy_name/lib/backup.sh"
 done
-source "$TEST_ROOT/a/docs-core.sh"
+source "$TEST_ROOT/a/lib/docs-core.sh"
 [[ "$(docsconfig_knowledge_type_is_valid)" == a-fields ]]
 [[ "$(docsconfig_find_repo_root)" == a-workspace ]]
 [[ "$(docsconfig_write_workspace)" == a-store ]]
 [[ "$(backup_rel_under_root)" == a-backup ]]
 unset _AGENT_SHARED_DOCS_CONFIG_LOADED
-source "$TEST_ROOT/b/docs-core.sh"
+source "$TEST_ROOT/b/lib/docs-core.sh"
 [[ "$(docsconfig_knowledge_type_is_valid)" == b-fields ]]
 [[ "$(docsconfig_find_repo_root)" == b-workspace ]]
 [[ "$(docsconfig_write_workspace)" == b-store ]]

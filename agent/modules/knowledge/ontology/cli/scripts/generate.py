@@ -15,11 +15,12 @@ from pathlib import Path
 
 from rdflib import Graph
 
-from ontology.schema import apply_perspective, generate_artifacts, load_schema
+AGENT_ROOT = Path(__file__).resolve().parents[5]
+sys.path.insert(0, str(AGENT_ROOT))
+from modules.knowledge.ontology.engine.schema import apply_perspective, generate_artifacts, load_schema
 
-REPO_ROOT = (next((p for p in Path(__file__).resolve().parents if (p / 'agent' / 'modules').is_dir()), Path(__file__).resolve().parents[min(4, len(Path(__file__).resolve().parents)-1)]))
-SCHEMA_PATH = REPO_ROOT / "agent/modules/knowledge/ontology/model/schemas/schema.json"
-JSON_DIR = REPO_ROOT / "agent/modules/knowledge/ontology/model/generated"
+SCHEMA_PATH = AGENT_ROOT / "modules/knowledge/ontology/model/schemas/schema.json"
+JSON_DIR = AGENT_ROOT / "modules/knowledge/ontology/model/generated"
 ARTIFACT_DIRS = {
     "vocabulary.ttl": JSON_DIR,
     "shapes.ttl": JSON_DIR,
