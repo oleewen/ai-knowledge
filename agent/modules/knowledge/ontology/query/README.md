@@ -95,7 +95,7 @@ ec_assignments 是 JSON 数组字符串。`check` 返回的 `domains` 分列主�
 {"ec":"EC-TRAIN","role":"协同","organization":"清算组","scope":"内部培训","service_users":"新员工","requirement":"提供演练数据","core":false,"stage_not_applicable_reason":"仅供培训，不参与实际退款"}
 ```
 
-没有匹配阶段时，仅当 `core` 为 `false`、未指定 `vss` 且 `stage_not_applicable_reason` 有非空白依据，才免该行的阶段映射。撤销依据后重新检查会报告待核实。分配字段和责任域仍须核实。已有匹配阶段时，仍检查交接及该阶段 `required_ec` 中每项能力的唯一主责，包括当前 BS 仅使用、由其他 BS 承担的能力。
+没有匹配阶段时，仅当 `core` 为 `false`、未指定 `vss` 且 `stage_not_applicable_reason` 有非空白依据，才免该行的阶段映射。撤销依据后重新检查会报告待核实。分配字段和责任域仍须核实。已有匹配阶段时，仍检查交接和该能力的主责。只有核心分配匹配的阶段才逐项核对 `required_ec` 中全部能力的唯一主责，包括当前 BS 仅使用、由其他 BS 承担的能力。
 
 在 VS 的 `stages` 数组中，可为上例 `review` 阶段增加以下字段。声明只覆盖该阶段服务范围内的所需能力。
 
@@ -107,4 +107,4 @@ ec_assignments 是 JSON 数组字符串。`check` 返回的 `domains` 分列主�
 
 - `responsibility` 查到唯一主责且无待核实候选时返回 `PASS`。主责重叠或存在证据不全的主责候选时返回 `UNVERIFIED`，在 `unknown_scope_candidates` 保留候选。
 - 未查到主责且无待核实候选时，仅在责任域可核实且两项声明均为布尔值 `true` 时返回 `FAIL`，在 `gaps` 报告分配缺口。否则返回 `UNVERIFIED`。使用方始终不计作主责。
-- 上述冲突、待核实和缺口均阻止正式建库。`check` 返回 `FAIL`，在 `missing` 列出原因。
+- 在当前 BS 的核对范围内，上述冲突、待核实和缺口均阻止正式建库。`check` 返回 `FAIL`，在 `missing` 列出原因。

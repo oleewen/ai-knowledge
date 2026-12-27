@@ -296,3 +296,27 @@ class BootstrapTests(unittest.TestCase):
         self.assertIn("BS-OTHER", str(result["unknown_scope_candidates"]))
         self.assertNotIn("分配缺口", str(result["gaps"]))
         self.assertIn("待核实", str(self.check(**self.bs)["missing"]))
+
+    def test_non_core_stage_does_not_expand_required_assignments(self):
+        from modules.knowledge.ontology.query.solution_bootstrap import responsibility
+
+        for ec in ("EC-B", "EC-C"):
+            self.fx.place([("EC", ec, "business", "enterprise", None)],
+                          rels={ec: "- maps_to: BD-ORDER\n"})
+        extra = dict(self.stage, id="training", required_ec=["EC-B", "EC-C"])
+        self.flow.place("VS-ORDER", dict(self.flow.domestic, stages=json.dumps([self.stage, extra])))
+        row = dict(self.row, ec="EC-B", core=False)
+
+        def check_rows():
+            return self.check(**dict(self.bs, ec_assignments=json.dumps([self.row, row])))
+
+        result = check_rows()
+        self.assertEqual("PASS", result["status"], result["missing"])
+        self.assertEqual("UNVERIFIED", responsibility(self.root, "EC-C", "VS-ORDER", "training")["status"])
+        row["core"] = True
+        self.assertIn("EC-C", str(check_rows()["missing"]))
+        row.update(core=False, role="使用")
+        self.assertEqual(["EC-B VSS VS-ORDER#training 主责待核实"], check_rows()["missing"])
+        row["role"] = "主责"
+        self.flow.place("VS-ORDER", dict(self.flow.domestic, stages=json.dumps([self.stage])))
+        self.assertIn("缺少适用阶段 EC-B，待核实", check_rows()["missing"])

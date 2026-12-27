@@ -45,12 +45,16 @@ def prerequisites(bs, records):
         missing.append("缺少核心能力分配")
     missing.extend(assignment_problems(rows, records))
     stages = stages_by_id(records)
-    relevant = {}
+    required_by_stage = {}
     handoff = True
     for row in rows:
         ec = row.get("ec")
         applicable = {key: stage for key, stage in stages.items() if _matches(key, stage, row)}
-        relevant.update(applicable)
+        for key, stage in applicable.items():
+            if row.get("core") is not False:
+                required_by_stage[key] = stage["required_ec"]
+            elif ec not in required_by_stage.setdefault(key, []):
+                required_by_stage[key].append(ec)
         if not applicable:
             if (row.get("core") is False and "vss" not in row
                     and _text(row.get("stage_not_applicable_reason"))):
@@ -60,9 +64,9 @@ def prerequisites(bs, records):
             handoff = False
     if not handoff:
         missing.append("缺少交接")
-    for key, stage in relevant.items():
-        for ec in stage["required_ec"]:
-            result = stage_responsibility(records, ec, key, stage)
+    for key, required in required_by_stage.items():
+        for ec in required:
+            result = stage_responsibility(records, ec, key, stages[key])
             missing.extend(result["gaps"])
     return missing
 
