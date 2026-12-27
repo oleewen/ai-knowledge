@@ -2332,7 +2332,6 @@
         "DC→EC",
         "DMS→AGG",
         "DS→DD",
-        "EC→VC",
         "ENT→DS",
         "EVT→BE",
         "FT→SC",
@@ -2439,7 +2438,6 @@
         "DC→AC",
         "DC→EC",
         "DC→SC",
-        "EC→VC",
         "PL→DC",
         "SCN→DC",
         "TC→TC"
@@ -2836,11 +2834,8 @@
       "bs_one_library": true,
       "bs_responsibility_scope": "enterprise",
       "value_stage_fields": [
-        "value_stages",
-        "participants",
-        "handoff_conditions",
-        "inputs",
-        "outputs"
+        "id", "participants", "incremental_value", "entry_condition", "exit_condition",
+        "inputs", "outputs", "handoff", "required_ec", "stage_owner"
       ],
       "ec_shared_allowed": true,
       "ec_assignment_fields": [
@@ -4427,7 +4422,6 @@
         "EC": {
           "required": [],
           "optional": [
-            "implements_to→VC",
             "mapped_by→DC",
             "supported_by→DC",
             "supported_ecs",
@@ -4441,8 +4435,7 @@
             "planning_assumption",
             "review_outcome",
             "exception_scope",
-            "parent→EC",
-            "supports_to→VC"
+            "parent→EC"
           ],
           "forbidden": []
         },
@@ -4784,14 +4777,10 @@
           "forbidden": []
         },
         "VC": {
-          "required": [],
+          "required": ["responsibility_org"],
           "optional": [
             "supported_by→BD",
-            "value_stages",
-            "participants",
-            "handoff_conditions",
-            "inputs",
-            "outputs"
+            "children→VS"
           ],
           "forbidden": []
         },
@@ -4806,7 +4795,7 @@
           "forbidden": []
         },
         "VS": {
-          "required": [],
+          "required": ["parent→VC"],
           "optional": [
             "parent→BD",
             "parent→BSD-L1",
@@ -4844,7 +4833,8 @@
             "source_readable",
             "implements_to→VC",
             "maps_to→VC",
-            "parent→VC"
+            "end_to_end_owner",
+            "stages"
           ],
           "forbidden": []
         },

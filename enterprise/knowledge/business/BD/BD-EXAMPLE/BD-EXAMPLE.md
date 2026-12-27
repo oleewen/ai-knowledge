@@ -15,7 +15,7 @@ ontology:
 ## 关系
 
 - children: [BSD-EXAMPLE](BSD-EXAMPLE.md)
-- supports_to: [VC-EXAMPLE](../../VC-EXAMPLE/VC-EXAMPLE.md)
+- supports_to: [VC-EXAMPLE](../../VC/VC-EXAMPLE.md)
 
 ## 跨视角
 

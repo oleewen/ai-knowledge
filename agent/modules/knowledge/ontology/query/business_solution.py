@@ -237,7 +237,7 @@ def value_stream_view(
                 "entry_condition": stage.get("entry_condition") or stage.get("entered"),
                 "exit_condition": stage.get("exit_condition") or stage.get("exited"),
                 "handoff": stage.get("handoff") or stage.get("handoff_conditions"),
-                "required_ec": stage.get("required_ec") or stage.get("ec") or stage.get("required_ec_ids"),
+                "required_ec": stage.get("required_ec", stage.get("ec") or stage.get("required_ec_ids")),
                 # No fallback to participating BU: absent stays absent.
                 "responsibility_org": stage.get("responsibility_org") or stage.get("stage_owner"),
             })

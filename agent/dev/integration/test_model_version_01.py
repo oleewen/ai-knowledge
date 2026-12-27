@@ -22,7 +22,7 @@ class ModelVersionTests(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.fx = FourLayerFixture(tmp.name)
         self.fx.place([row for row in SAMPLES if row[0] == "EC"],
-                      rels={"EC-SETTLE": "- implements_to: VC-ORDER\n"})
+                      rels={"EC-SETTLE": ""})
         self.fx.place([("BSD", "BSD-ORDER-L2", "business", "enterprise", "BD-ORDER")],
                       rels={"BSD-ORDER-L2": "- parent: BSD-ORDER-L1\n"})
         for parent, child in zip(LAYERS, LAYERS[1:]):
