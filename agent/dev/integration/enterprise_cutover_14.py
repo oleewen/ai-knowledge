@@ -2,6 +2,7 @@
 import re
 from contextlib import contextmanager
 from hashlib import sha256
+from itertools import count
 
 from modules.knowledge.federation.identity_migration import archive_rows
 
@@ -49,7 +50,7 @@ def switch(before, after, history, protected):
             return not path.exists()
         return path.is_file() and sha256(path.read_bytes()).digest() == sha256(expected).digest()
 
-    retired = iter(range(len(before) + len(after)))
+    retired = count()
 
     def put(path, raw):
         if raw is None:
@@ -58,9 +59,13 @@ def switch(before, after, history, protected):
             path.parent.mkdir(exist_ok=True, parents=True)
             path.write_bytes(raw)
 
-    try:
-        for path in sorted(before.keys() | after.keys()):
-            old, new = before.get(path), after.get(path)
+    # 两阶段共用原快照。重复写同一文件时，仅更新本批最后一次写后值。
+    current = before
+
+    def advance(candidate):
+        nonlocal current
+        for path in sorted(current.keys() | candidate.keys()):
+            old, new = current.get(path), candidate.get(path)
             if not matches(path, old):
                 raise ValueError(f"切换前外改 {path}")
             if old != new:
@@ -68,7 +73,11 @@ def switch(before, after, history, protected):
                 written[path] = new
                 if not matches(path, new):
                     raise ValueError(f"写入摘要不符 {path}")
-        yield
+        current = candidate
+
+    try:
+        advance(after)
+        yield advance
         for path, raw in written.items():
             if not matches(path, raw):
                 raise ValueError(f"切换后外改 {path}")

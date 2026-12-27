@@ -155,6 +155,12 @@ class EnterpriseCutoverTests(unittest.TestCase):
                     self.fail("不得覆盖外改")
 
     def test_rehearsal(self):
+        self.rehearse(drift=False)
+
+    def test_approved_original_change_refuses_cutover(self):
+        self.rehearse(drift=True)
+
+    def rehearse(self, *, drift):
         from enterprise_cutover_14 import migrate_archive, switch
         from modules.knowledge.indexing.navigation import render_entity_index_block
         from modules.knowledge.ontology.query.value_responsibility import query
@@ -220,25 +226,27 @@ class EnterpriseCutoverTests(unittest.TestCase):
                                 sha256=sources[key]["sha256"])
             target[archive] = migrate_archive(archive.read_text(), target[archive].decode(),
                                               target[archive.with_name("chapter-mapping.md")].decode()).encode()
-            # 单独核实补版本后的旧库，切换仍以未经修改的原快照为起点。
-            check = FourLayerFixture(fx.base / "check", samples=(), domain=False)
-            for path, raw in before.items():
-                copy = check.base / path.relative_to(fx.base)
-                copy.parent.mkdir(parents=True, exist_ok=True)
-                copy.write_bytes(corrected if path == bsd else raw)
-            scope = list(check.roots.values())
-            approved = preview(scope, review)
-            self.assertFalse(approved["blockers"], approved["blockers"])
-            self.assertFalse(verify_snapshot(scope, approved, review)["blockers"])
-            for attempt in ("fault", "retry"):
+            prepared = {**before, bsd: corrected}
+            for attempt in (("drift",) if drift else ("fault", "retry")):
                 self.assertEqual(before, snapshot())
                 self.assertEqual(initial, preview(roots))
                 protected = []
                 try:
-                    candidate = target.copy()
-                    if attempt == "fault":
-                        candidate.pop(enterprise / "knowledge/business/EC/EC-EXAMPLE.md")
-                    with switch(before, candidate, fx.base / attempt, protected):
+                    with switch(before, prepared, fx.base / attempt, protected) as advance:
+                        approved = preview(roots, review)
+                        self.assertFalse(approved["blockers"], approved["blockers"])
+                        self.assertFalse(approved["uncovered"])
+                        self.assertEqual(prepared, snapshot())
+                        if drift:
+                            archive.write_bytes(before[archive] + b"external edit\n")
+                        verified = verify_snapshot(roots, approved, review)
+                        if verified["blockers"]:
+                            self.assertEqual([str(archive)], [row["path"] for row in verified["changes"]])
+                            raise ValueError("批准后原件变化")
+                        candidate = target.copy()
+                        if attempt == "fault":
+                            candidate.pop(enterprise / "knowledge/business/EC/EC-EXAMPLE.md")
+                        advance(candidate)
                         result = preview(roots)
                         current = {row["id"]: Path(row["path"]) for row in result["sources"]}
                         if "EC-EXAMPLE" not in current:
@@ -267,9 +275,13 @@ class EnterpriseCutoverTests(unittest.TestCase):
                         self.assertEqual(["[U] 待复核愿景"], [r["delta"] for r in pending])
                         self.assertIn("mission-and-vision.md#背景与愿景", pending[0]["subtitle"])
                 except ValueError as exc:
-                    if attempt != "fault" or str(exc) != "断链 EC-EXAMPLE":
+                    if drift:
+                        self.assertEqual("批准后原件变化", str(exc))
+                        self.assertEqual({**before, archive: before[archive] + b"external edit\n"}, snapshot())
+                    elif attempt == "fault" and str(exc) == "断链 EC-EXAMPLE":
+                        self.assertEqual(before, snapshot())
+                    else:
                         raise
-                    self.assertEqual(before, snapshot())
                 else:
                     self.assertEqual("retry", attempt)
                 self.assertFalse(protected)
