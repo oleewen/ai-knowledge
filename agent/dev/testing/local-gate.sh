@@ -34,14 +34,5 @@ bash "$ROOT/agent/dev/testing/static-check.sh"
 printf '== 本地门禁：受影响常规套件 ==\n'
 RESULTS_DIR="$(mktemp -d "${TMPDIR:-/tmp}/local-gate.XXXXXX")"
 trap 'rm -rf "$RESULTS_DIR"' EXIT
-bash "$ROOT/agent/dev/testing/run.sh" --affected --no-integration --results-dir "$RESULTS_DIR/affected"
-
-CHANGED="$(git -C "$ROOT" diff --cached --name-only --diff-filter=ACMR 2>/dev/null || true)"
-if [[ -z "$CHANGED" ]]; then
-  CHANGED="$(git -C "$ROOT" diff --name-only --diff-filter=ACMR HEAD -- 2>/dev/null || true)"
-fi
-if printf '%s\n' "$CHANGED" | grep -Eq '(^|/)(agent/dev/integration/|agent/modules/sdx/|agent/skills/|bootstrap\.sh$|manifest\.yaml$|\.docsconfig$|agent/dev/testing/run\.sh$)'; then
-  printf '== 本地门禁：完整 integration ==\n'
-  bash "$ROOT/agent/dev/testing/run.sh" --suite integration --results-dir "$RESULTS_DIR/integration"
-fi
+AFFECTED_LOCAL_GATE=1 bash "$ROOT/agent/dev/testing/run.sh" --affected --results-dir "$RESULTS_DIR/affected"
 printf '[OK] 本地门禁通过\n'
