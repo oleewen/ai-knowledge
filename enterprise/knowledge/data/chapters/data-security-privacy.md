@@ -1,9 +1,10 @@
 ---
 type: Architecture Chapter
 tags: [architecture, chapter]
-title: 数据安全
+title: 数据安全与隐私
 ---
-# 数据安全
+<!-- markdownlint-disable-next-line MD025 -->
+# 数据安全与隐私
 
 [返回 · 数据架构](../README.md)
 
@@ -19,7 +20,7 @@ title: 数据安全
 
 ## 访问控制
 
-行列权限、审批与账号分离原则。
+核对行列权限、审批与账号分离。履约方获准读取包裹签收时间时，另行核对签收凭据原件的访问授权，不能把字段授权扩展到整份凭据。
 
 ## 备份恢复
 

@@ -14,7 +14,7 @@ title: 数据架构
 
 | 章节 | 文件 | 概述 |
 |------|------|------|
-| 数据概述 | [chapters/data-overview.md](chapters/data-overview.md) | 本方案数据主权与跨系统交接。企业原则、全景、生命周期见企业层 data · data-overview；仓湖、治理、安全见企业层对应章 |
+| 数据概述 | [chapters/data-overview.md](chapters/data-overview.md) | 本方案数据主权与跨系统交接。企业层 data · data-principles 管原则与生命周期，data-landscape 看全景，data-standards 与 data-sharing 核对标准及交接 |
 | 数据模型 | [chapters/data-model.md](chapters/data-model.md) | 主数据逻辑模型与黄金记录 |
 
 ## 实体
