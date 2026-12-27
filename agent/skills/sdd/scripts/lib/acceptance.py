@@ -19,6 +19,54 @@ def requirements_digest(feature, issue=None):
     return _requirements(Snapshot(feature), issue)[0]
 
 
+def _pilot(feature, owner, context):
+    # Recovery imports acceptance for its own final evidence check.
+    from .recovery import checkout, digest, git, signed_record
+    from .tickets import execution_records
+
+    token = os.environ.get("SDD_TOKEN", "")
+    if not owner or not token or digest(token.encode()) != owner["proof"]:
+        raise ValueError("试点须有有效占用和调度凭据")
+    root = Path(owner["workspace"])
+    if context.get("workspace", str(root)) != str(root):
+        raise ValueError("试点路径与占用不符")
+    if not context.get("version"):
+        raise ValueError("试点须提供完整 version")
+    key = context["pilot_issue"]
+    if not isinstance(key, str) or not key:
+        raise ValueError("缺少试点工单编号")
+    view = Snapshot(feature)
+    ticket = view.get(view.resolve(key)).header
+    claim = ticket.get("claim") or {}
+    if (not signed_record(token, key, claim) or claim.get("run") != owner["run"]
+            or claim.get("workspace") != str(root)):
+        raise ValueError("试点认领归属不符")
+    anchor = execution_records(feature).get(claim.get("signature"))
+    if (ticket["id"] != key or ticket["status"] not in ("claimed", "implemented", "resolved")
+            or not signed_record(token, claim.get("signature"), anchor)
+            or anchor.get("issue") != key):
+        raise ValueError("试点执行基线缺失或归属不符")
+    if anchor["requirements"] != _requirements(view, key)[0]:
+        raise ValueError("试点需求变化")
+    proof = anchor["evidence"]
+    if digest(export_materials(feature, [proof])[proof]) != anchor["sha256"]:
+        raise ValueError("基线证据变化")
+
+    common = git(feature, "rev-parse", "--path-format=absolute", "--git-common-dir")
+    expected = anchor["integration"]
+    if common != expected["common"]:
+        raise ValueError("试点要求工单与候选同仓")
+    if git(root, "branch", "--show-current") != expected["branch"]:
+        raise ValueError("候选分支不符")
+    registered = git(feature, "worktree", "list", "--porcelain", "-z").split("\0\0")
+    if (checkout(root) != expected or not any(
+            entry.startswith(f"worktree {root}\0") for entry in registered)):
+        raise ValueError("候选路径替换或工作树未登记")
+    if feature.is_relative_to(root):
+        raise ValueError("试点须使用独立候选工作树")
+    context["workspace"] = str(root)
+
+
 def _checkout(feature, context):
     """Select a checkout without treating historical claims as current authority."""
     lease = feature / ".sdd-owner"
@@ -31,6 +79,8 @@ def _checkout(feature, context):
         writer = workspace / ".sdd-writer"
         if read_record(writer, file_snapshot(writer)) != owner:
             raise ValueError("集成工作区归属冲突")
+    if "pilot_issue" in context:
+        _pilot(feature, owner, context)
     if "workspace" in context:
         supplied = context["workspace"]
         if not isinstance(supplied, str) or not Path(supplied).is_absolute():
@@ -90,8 +140,11 @@ def current_context(feature, supplied=None):
             exclude = feature.parent if feature.parent.name == ".sdd" else feature
             paths += (":(exclude,literal)" + exclude.relative_to(root).as_posix(),)
         version = git("rev-parse", "--verify", "HEAD").decode().strip()
-        changes = git("status", "--porcelain=v1", "-z", "-uall", *paths)
+        options = ("--ignore-submodules=none",) if "pilot_issue" in context else ()
+        changes = git("status", "--porcelain=v1", "-z", "-uall", *options, *paths)
         dirty = "clean"
+        if changes and "pilot_issue" in context:
+            raise ValueError("候选工作区为脏树")
         if changes:
             digest = hashlib.sha256(changes)
             for flags in (("--cached",), ()):
@@ -156,6 +209,8 @@ def acceptance_errors(feature, issue=None, *, context=None, snapshot=None, graph
         if issue is not None:
             # The original single claim retains its review obligations after new tickets arrive.
             header = snapshot.get(snapshot.resolve(issue)).header
+            if "pilot_issue" in context and context["pilot_issue"] != header["id"]:
+                raise ValueError("试点工单与验收目标不符")
             claim = header.get("claim")
             if isinstance(claim, dict) and claim.get("single") is True:
                 final = True
