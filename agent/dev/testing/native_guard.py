@@ -2,11 +2,10 @@
 
 guard = NativeGuard(Path.home() / ".agents/skills", Path("agent/skills/grilling"))
 before = guard.snapshot()
-guard.preflight(before, writes=[output], installs=[(source, destination)])
-# 仅执行已检查的操作，异常时也在 finally 中核对
-guard.verify(before)
+guard.execute(before, writes=[(output, b"data")], installs=[(source, destination)])
 
-安装计划须展开实际源和落点（含删除与链接）。不代替互斥或系统写入拦截。
+仅复制普通文件内容。整批预检后依次写入，中途失败保留现场，不自动回滚。
+调用方须持续持有写锁，禁止并发换链。该工具不提供系统级写入隔离。
 """
 
 import hashlib
@@ -39,6 +38,30 @@ class NativeGuard:
         entries = {}
 
         def visit(path, ancestors):
+            # lstat 只保留末段链接。逐段展开父路径，记录每一跳，不遍历无关兄弟。
+            current = Path(path.anchor)
+            pending = list(reversed(path.parent.parts[1:]))
+            hops = 0
+            while pending:
+                part = pending.pop()
+                if part == "..":
+                    current = current.parent
+                    continue
+                node = current / part
+                link = node.lstat()
+                if not stat.S_ISLNK(link.st_mode):
+                    current = node
+                    continue
+                hops += 1
+                if hops > 40:
+                    raise GuardError(f"Too many links: {path}")
+                raw = os.readlink(node)
+                entries[str(node)] = Entry(link.st_dev, link.st_ino, link.st_mode,
+                                           link.st_mtime_ns, raw, "")
+                target_path = current / raw
+                current = Path(target_path.anchor)
+                pending.extend(reversed(target_path.parts[1:]))
+            path = current / path.name
             info = path.lstat()
             identity = (info.st_dev, info.st_ino)
             if identity in ancestors:
@@ -78,7 +101,7 @@ class NativeGuard:
         self.verify(before)
         identities = {(e.device, e.inode) for e in before.values()}
         protected = {Path(p).resolve(strict=True) for p in before}
-        parents = {parent for p in protected | set(self.roots) for parent in p.parents}
+        parents = {parent for p in protected | set(self.roots) | set(map(Path, before)) for parent in p.parents}
 
         def check(path, install=False):
             path = Path(path).absolute()
@@ -100,3 +123,23 @@ class NativeGuard:
         for source, destination in installs:
             check(source)
             check(destination, install=True)
+
+    def execute(self, before, *, writes=(), installs=()) -> None:
+        """锁内执行整批 (目标, bytes) 和 (源文件, 目标)。父目录须已存在。"""
+        files = [(Path(dst).absolute(), data) for dst, data in writes]
+        copies = [(Path(src).absolute(), Path(dst).absolute()) for src, dst in installs]
+        self.preflight(before, writes=[dst for dst, _ in files], installs=copies)
+        for src, dst in copies:
+            if not src.is_file():
+                raise GuardError(f"Expected regular source: {src}")
+            files.append((dst, src.read_bytes()))
+        for dst, data in files:
+            if type(data) is not bytes or not dst.parent.is_dir():
+                raise GuardError(f"Invalid file write: {dst}")
+            if dst.is_symlink() or (dst.exists() and not dst.is_file()):
+                raise GuardError(f"Expected regular destination: {dst}")
+        for dst, data in files:
+            try:
+                dst.write_bytes(data)
+            finally:
+                self.verify(before)

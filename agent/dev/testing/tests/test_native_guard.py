@@ -68,3 +68,61 @@ class NativeGuardTests(unittest.TestCase):
         os.utime(self.entry, (1, 1))
         with self.assertRaises(GuardError):
             guard.verify(before)
+
+    def test_intermediate_directory_link_and_ancestors_are_protected(self):
+        folder = self.root / "outside/chain"
+        folder.mkdir(parents=True)
+        target = self.root / "target"
+        target.mkdir()
+        (target / "data").write_bytes(b"original")
+        bridge = folder / "bridge"
+        bridge.symlink_to(target)
+        (self.entry.parent / "data").symlink_to(bridge / "data")
+        guard = NativeGuard(self.skills)
+        before = guard.snapshot()
+        for path in (bridge, folder, folder.parent):
+            with self.subTest(path=path), self.assertRaises(GuardError):
+                guard.preflight(before, writes=[path])
+        bridge.rename(folder / "old")
+        bridge.symlink_to(target)
+        with self.assertRaises(GuardError):
+            guard.verify(before)
+
+    def test_batch_checks_all_destinations_before_writing_and_installs_only_files(self):
+        guard = NativeGuard(self.skills)
+        before = guard.snapshot()
+        output = self.root / "generated"
+        source = self.root / "package"
+        source.write_bytes(b"package")
+        installed = self.root / "installed"
+        alias = self.root / "alias"
+        os.link(self.entry, alias)
+        writes = [(output, b"written")]
+        with self.assertRaises(GuardError):
+            guard.execute(before, writes=writes, installs=[(source, installed), (source, alias)])
+        self.assertFalse(output.exists())
+        self.assertFalse(installed.exists())
+        self.assertEqual(self.entry.read_bytes(), b"tdd")
+        with self.assertRaises(TypeError):
+            guard.execute(before, writes=writes, command="touch unexpected")
+        self.assertFalse(output.exists())
+        guard.execute(before, writes=writes, installs=[(source, installed)])
+        self.assertEqual(output.read_bytes(), b"written")
+        self.assertEqual(installed.read_bytes(), b"package")
+
+    def test_failed_write_still_reports_external_drift_and_preserves_failure(self):
+        from unittest.mock import patch
+
+        guard = NativeGuard(self.skills)
+        before = guard.snapshot()
+        output = self.root / "output"
+
+        def fail(path, data):
+            self.entry.write_text("external")
+            raise OSError("disk full")
+
+        with patch.object(Path, "write_bytes", fail):
+            with self.assertRaisesRegex(GuardError, "SKILL.md") as raised:
+                guard.execute(before, writes=[(output, b"x")])
+        self.assertIsInstance(raised.exception.__context__, OSError)
+        self.assertEqual(self.entry.read_text(), "external")
