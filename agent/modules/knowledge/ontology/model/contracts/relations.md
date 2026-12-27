@@ -62,7 +62,7 @@ PD 的 `uses_to` 写纯 SYS ID；跨库目标位置按 [联邦配置](../../../f
 VS 用唯一 `parent` 指向 VC，VC 用 `children` 回指。按 VS 内嵌阶段的 `required_ec` 反查所属 VS、VC。旧 EC 与 VC 的实现或支撑直连及反向记录仅供历史核对，不参与当前依赖计算。
 
 - 跨层回写禁则优先于一般双向要求；典型单侧：`PM→PD`、`SYS→BU`、`SYS→PD`、`DS→DD`、`MW→TC`等。
-- 从二级子域起，仅由子域登记唯一 `parent`，逐级追到所属 BD。EC 以唯一 `maps_to` 声明责任域，域侧用 `mapped_by` 反查。子 EC 用 `parent` 分解，限同域或后代域。跨域使用登记 `uses_to`，支撑登记 `supports_to`，均不改变责任域。
+- 各级 BSD 以唯一 `parent` 逐级追到所属 BD，同层父域以 `children` 回指直接子域，跨层禁止回写。EC 以唯一 `maps_to` 声明责任域，域侧用 `mapped_by` 反查。子 EC 用 `parent` 分解，限同域或后代域。跨域使用登记 `uses_to`，支撑登记 `supports_to`，均不改变责任域。
 - 解决方案不回写 `PD.mapped_by` SYS、`PD.implemented_by` PM。
 - 系统按主产品确定治理归属，另行声明实际依赖。
 - PM 直接归属 PD，由所在逻辑系统库确定维护系统。

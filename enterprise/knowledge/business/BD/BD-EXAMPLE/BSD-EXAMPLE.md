@@ -16,6 +16,7 @@ ontology:
 ## 关系
 
 - parent: [BD-EXAMPLE](BD-EXAMPLE.md)
+- children: [BSD-EXAMPLE-L2](BSD-EXAMPLE-L2.md)
 - mapped_by: [EC-EXAMPLE](../../EC/EC-EXAMPLE.md)
 
 ## 跨视角

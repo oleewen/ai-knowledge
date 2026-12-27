@@ -170,7 +170,7 @@ Test.
                  '    dir: docs\n'
                  '    name: business\n')
         self.put('knowledge/business/BD/BD-A/BD-A.md', entity(
-            'BD-A', 'BD', relations='- children: [BSD-A]'))
+            'BD-A', 'BD', relations='- children: [BSD-A, BSD-C]'))
         # 跨层回写禁则：即使联邦可读到下层 BSD2，公司层 BSD1 仍不得登记 children。
         self.put('knowledge/business/BD/BD-A/BSD-A.md', entity(
             'BSD-A', 'BSD', relations='- parent: BD-A\n- children: [BSD-B]').replace(
@@ -180,7 +180,14 @@ Test.
         target.write_text(entity(
             'BSD-B', 'BSD', 'business', 'business', relations='- parent: BSD-A').replace(
                 'layer_scope: business\n', 'layer_scope: business\nlevel: 2\n'))
+        target.with_name('BSD-C.md').write_text(entity(
+            'BSD-C', 'BSD', 'business', 'business', relations='- parent: BD-A').replace(
+                'layer_scope: business\n', 'layer_scope: business\nlevel: 1\n'))
         data=self.run_cli()
+        self.assertTrue(any(
+            x['rule']=='relations.allowed' and x['status']=='FAIL'
+            and '不允许 BD.children → BSD1' in x['evidence']
+            for x in data['checks']))
         self.assertTrue(any(
             x['rule']=='relations.allowed' and x['status']=='FAIL'
             and '不允许 BSD1.children → BSD2' in x['evidence']

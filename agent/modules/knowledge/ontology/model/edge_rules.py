@@ -35,7 +35,7 @@ def entity_kinds(*values: Any) -> tuple[str, ...]:
 
 
 def subdomain_parent(source: str, verb: str, target: str) -> bool:
-    """Subdomains declare the next higher subdomain without back-writing children."""
+    """Match a child subdomain to its immediate parent level."""
     return (verb == "parent" and bool(re.fullmatch(r"BSD[1-9][0-9]*", source))
             and target == f"BSD{int(source[3:]) - 1}")
 
@@ -46,6 +46,8 @@ def edge_allowed(edges: Any, source_kinds: Iterable[str], target_kinds: Iterable
     for source in source_kinds:
         for target in target_kinds:
             if ("BSD3", "BSD2") in allowed and subdomain_parent(source, "parent", target):
+                return True
+            if ("BSD2", "BSD3") in allowed and subdomain_parent(target, "parent", source):
                 return True
             if source == "EC" and re.fullmatch(r"BSD[1-9][0-9]*", target) and ("EC", "BSD3") in allowed:
                 return True

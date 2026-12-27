@@ -218,6 +218,10 @@ def check(report, entities, resolve_target, perspective, *, domain_classes=None,
             if (src,verb,dst) in CROSS_LAYER_BACKWRITE:
                 add('FAIL','relations.cross_layer_backwrite',f'不允许跨层回写 {src}.{verb} → {dst}')
                 continue
+            if (verb == 'children' and (src == 'BD' or src.startswith('BSD')) and dst.startswith('BSD')
+                    and any(row['layer'] != e['layer'] for row in index.get(target, ()))):
+                add('FAIL', 'relations.allowed', f'不允许 {src}.children → {dst} 跨层回写')
+                continue
             if not _allowed_edge(allowed, verb, src, dst,
                                 domain_types.get(e.get('id', e['id'])),
                                 domain_types.get(target) or domain_types.get(target.rsplit('/',1)[-1])):
@@ -249,8 +253,6 @@ def check(report, entities, resolve_target, perspective, *, domain_classes=None,
                 add('PASS','relations.reverse','跨库 SC 由消费方声明，反向派生')
             elif (src, verb, dst) == ('BO', 'maps_to', 'BO'):
                 add('PASS', 'relations.reverse', '关联对象由消费方声明')
-            elif _edge_rules().subdomain_parent(src, verb, dst):
-                add("PASS", "relations.reverse", "子域单侧登记 parent")
             elif (src,verb,dst) in CROSS_LAYER_ONESIDE or (
                     getattr(e.get('profile'), 'model_version', None) == 'v2'
                     and (src, verb, dst) == ('SR', 'implements_to', 'BR')):

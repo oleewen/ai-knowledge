@@ -21,8 +21,9 @@ class ModelVersionTests(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.fx = FourLayerFixture(tmp.name)
-        self.fx.place([row for row in SAMPLES if row[0] == "EC"],
-                      rels={"EC-SETTLE": "- maps_to: BSD-ORDER-L1\n"})
+        self.fx.place([row for row in SAMPLES if row[0] in ("BSD", "EC")],
+                      rels={"BSD-ORDER-L1": "- parent: BD-ORDER\n- children: BSD-ORDER-L2\n- mapped_by: EC-SETTLE\n",
+                            "EC-SETTLE": "- maps_to: BSD-ORDER-L1\n"})
         self.fx.place([("BSD", "BSD-ORDER-L2", "business", "enterprise", "BD-ORDER")],
                       rels={"BSD-ORDER-L2": "- parent: BSD-ORDER-L1\n"})
         for parent, child in zip(LAYERS, LAYERS[1:]):
