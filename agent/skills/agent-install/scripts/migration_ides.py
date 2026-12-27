@@ -98,8 +98,8 @@ def _verify_targets(result, targets):
             raise RuntimeError(f"unreachable or changed target: {path}")
 
 
-def _check(path, expected):
-    if snapshot(path) != expected:
+def _check(path, expected, target=None):
+    if snapshot(path) != expected or (target is not None and not _points_to(path, expected, target)):
         raise RuntimeError(f"changed path: {path}")
 
 
@@ -111,6 +111,7 @@ def apply(preview_result):
     journal = result["journal"] = []
     result["conflicts"] = {}
     expected = result["snapshots"].copy()
+    module_root = Path(result["store"]) / "modules"
     try:
         _verify_targets(result, result["targets"])
         for action in result["actions"]:
@@ -134,16 +135,16 @@ def apply(preview_result):
                 if _tree(Path(action["old"])) != action["tree"]:
                     raise RuntimeError(f"changed legacy tree: {action['old']}")
                 modules = action["modules"]
-                _check(Path(modules), expected[modules])
+                _check(Path(modules), expected[modules], module_root)
                 _guard(result, path)
-                _check(path, expected[name])
+                _check(path, expected[name], Path(action["old"]))
                 path.unlink()
                 after = {"kind": "missing"}
             journal.append(dict(path=name, after=after))
             expected[name] = after
         for name, info in expected.items():
             _guard(result, Path(name))
-            _check(Path(name), info)
+            _check(Path(name), info, module_root if info["kind"] == "link" else None)
         _verify_targets(result, result["targets"])
     except BaseException:
         rollback(result)

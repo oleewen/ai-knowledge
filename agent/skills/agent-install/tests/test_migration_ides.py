@@ -177,3 +177,16 @@ class IdeTests(unittest.TestCase):
         result = self.preview()
         self.assertFalse(result["migrated"])
         self.assertIn(str(link), result["keep"])
+
+    def test_existing_module_link_must_still_resolve_at_cutover(self):
+        link = self.link()
+        root = self.home / ".codex"
+        bridge = root / "bridge"
+        bridge.mkdir()
+        (root / "modules").symlink_to("bridge/../../.agents/modules")
+        result = self.preview()
+        self.assertEqual([str(link)], result["migrated"])
+        bridge.rename(root / "moved")
+        with self.assertRaisesRegex(RuntimeError, "modules"):
+            ides.apply(result)
+        self.assertTrue(link.is_symlink())
