@@ -1,9 +1,9 @@
 # 技能包目录结构（SSOT）
 
-> **定位**：`agent/skills/<skill-name>/` 的规范目标布局与职责边界。新技能必须对齐；旧技能按偏离表迁移。  
-> **非目标**：不规定 `SKILL.md` 正文骨架（见 [skill-skeleton.md](skill-md.md)）；不替代 [skills/routing.md](../../../../../skills/routing.md)。
+> **定位**：`agent/skills/<skill-name>/` 的规范目标布局与职责边界。所有仓内技能统一遵循。
+> **非目标**：不规定 `SKILL.md` 正文骨架（见 [skill-md.md](skill-md.md)）；不替代 [skills/routing.md](../../../../../skills/routing.md)。
 
-**最后更新**: 2026-12-02
+**最后更新**: 2026-12-27
 
 ---
 
@@ -12,6 +12,8 @@
 ```text
 agent/skills/<skill-name>/
 ├── SKILL.md                 # 必选：入口
+├── manifest.yaml            # 必选：身份、发行版本、依赖、导出与分发范围
+├── LICENSE                  # 可选：按许可要求保留并随包分发
 ├── agents/                  # 必选
 │   ├── openai.yaml          # 必选：平台元数据
 │   ├── grader.md            # 可选：历史开发辅助材料
@@ -20,8 +22,8 @@ agent/skills/<skill-name>/
 │   ├── workflow.md          # 必选
 │   ├── gates.md             # 必选
 │   ├── gotchas.md           # 必选
-│   └── …                    # 可选：见下表白名单
-├── evals/                   # 路由样本与待迁移历史用例（禁止运行产物）
+│   └── …                    # 可选：按职责增加专题文件或子目录
+├── evals/                   # 源码必选 routing.json，运行包排除
 ├── scripts/                 # 可选：仅技能运行时辅助脚本
 ├── tests/                   # 可选：支撑 evals 的夹具/驱动/断言
 └── assets/                  # 可选：生成用模板与样例
@@ -36,6 +38,8 @@ agent/skills/<skill-name>/
 | 路径 | 必选 | 职责 | 边界 |
 | --- | --- | --- | --- |
 | `SKILL.md` | 是 | 触发、边界、最短路径指针 | 不复述 `workflow` 长步骤；不塞排障/判分 |
+| `manifest.yaml` | 是 | 包身份、依赖与分发 | 运行必需文件须纳入 include |
+| `LICENSE` | 按许可 | 许可与来源要求 | 存在时纳入 include |
 | `agents/` | 是 | 平台元数据 + 评测角色提示 | 不放业务规格正文 |
 | `references/` | 是 | 技能内渐进披露 SSOT | 不放可执行脚本、不放评测用例 JSON |
 | `evals/` | 路由样本必需 | 路由契约样本；旧行为用例迁移完成前保留 | 禁止 `results*`、报告等运行产物 |
@@ -44,6 +48,8 @@ agent/skills/<skill-name>/
 | `assets/` | 否 | 生成用模板 / 样例 | 模板 `*-template.md`；样例进 `assets/samples/` |
 
 ### 运行时与评测关系
+
+源码检查要求 `evals/routing.json`。隔离安装后显式检查运行包，排除 `evals/`、`tests/`，保留必需入口、平台元数据、参考文件和声明的运行资源。运行文档的本地链接只指向随包文件或直接依赖的公开导出。源码专用位置用行内代码注明。
 
 ```text
 运行时：SKILL → references/workflow → scripts/（仅执行期工具）
@@ -78,10 +84,9 @@ agent/skills/<skill-name>/
 
 | 文件 | 何时建 | 职责 | 边界 |
 | --- | --- | --- | --- |
-| `README.md` | 引用 ≥4 个文件时 | 索引：何时读哪个 | 无细则正文 |
+| `README.md` | 除索引外递归计数 ≥4 份参考文档时必建 | 统一链接全部参考文档并说明何时读 | 无细则正文 |
 | `anti-patterns.md` | 稳定「误用选型/概念」≥3 条 | 误用 → 正确落点 | 不写症状表；不复述 gates 条文 |
 | `core-concepts.md` | 技能自有术语/对象模型 | 概念 SSOT | 不写步骤/闸门 |
-| `tests/ACCEPTANCE.md` | 高风险 Skill 需要真实任务行为验收 | 可观察场景与预期结果 | 不作为自动发行报告 |
 | `parameters.md` | 参数表撑破 workflow | CLI/会话参数 SSOT | workflow 只留短表或链接 |
 | `*-spec.md` / `algorithm.md` 等 | 领域重规格 | 单一规格主题 | 一文件一主题；不塞流程 |
 | `quality-checklist.md` | 交付前需勾选壳 | 勾选项 + 外链至 gates/concepts/spec | 不复制长规则正文 |
@@ -112,6 +117,8 @@ agent/skills/<skill-name>/
 
 | 目录 | 约定 |
 | --- | --- |
-| `scripts/lib/` | 技能内共享库 |
+| `references/<主题>/` | 同主题材料可成组，例如 `contracts/`、`tospec/`。统一由 `references/README.md` 导航，无需子索引 |
+| `scripts/lib/` | 技能内共享运行库，公开接口由清单导出 |
+| `tests/ACCEPTANCE.md` | 高风险技能的真实任务行为验收清单 |
 | `tests/cases/`、`tests/fixtures/` | 用例脚本 / 夹具；聚合入口为仓根 `agent/dev/testing/run.sh --suite <skill>`（兼容 `agent/dev/testing/run.sh`），技能内不设 `tests/run.sh` |
 | `assets/` | `*-template.md`（±json）；可读样例放 `assets/samples/` |

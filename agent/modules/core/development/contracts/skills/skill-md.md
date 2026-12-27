@@ -1,11 +1,13 @@
 # SKILL 正文骨架 SSOT
 
-> **定位**：`docs-*` / `sdx-*` 对齐 `SKILL.md` 正文形状的唯一真源。目录树契约见 [skill-layout.md](tree.md)；能力路由见 [skills/routing.md](../../../../../skills/routing.md)。  
+> **定位**：所有仓内技能对齐 `SKILL.md` 正文形状的唯一真源。目录树契约见 [tree.md](tree.md)；能力路由见 [skills/routing.md](../../../../../skills/routing.md)。
 > 改通用模板须同步各技能 diff；族差异只改下文对应节。
 
-**最后更新**: 2026-12-02
+**最后更新**: 2026-12-27
 
 ## Markdown 骨架（≤55 行）
+
+行数含元数据和空行。入口只有一个 H1，以下四个必选二级标题按顺序出现。仅「评测 / 脚本」可省略。边界表列出职责与排除项。最短路径链接门禁和工作流，风险段就近链接门禁。阶段交接放在产出中，示例与操作细节放入工作流。
 
 ```markdown
 ---
@@ -27,21 +29,21 @@ description: >
 
 ## 最短路径
 
-1. [gates.md](../../../../../skills/sdx-design/references/gates.md)
-2. [workflow.md](../../../../../skills/sdx-design/references/workflow.md)
-3. …（仅文件名，无长解释）
+1. [gates.md](references/gates.md)
+2. [workflow.md](references/workflow.md)
+3. …（按需链接排障或参考索引）
 
 ## 最少输入 / 风险约束
 
-（1–3 句 + 链 gates.md；真实硬约束）
+（1–3 句说明必需输入和风险，见[授权与停点](references/gates.md)）
 
 ## 产出
 
-（路径 + 可选一条 bash invocation）
+（对话结果、文件路径或交接依据）
 
 ## 评测 / 脚本
 
-（各 1–2 行指针；无则删节）
+（各 1–2 行指针。源码专用路径用行内代码标明，无则删节）
 ```
 
 ## description 规范（共通）
@@ -63,11 +65,21 @@ description: >
 | ---- | ---- |
 | `gates.md` | 写前/写后停点、授权、失败边界；绑定共享协议不复制全文 |
 | `workflow.md` | 主线步骤、当前单元、参数与脚本 invocation |
-| `gotchas.md` | 症状 → 检查与处置（见 [skill-layout.md](tree.md)） |
+| `gotchas.md` | 症状 → 检查与处置（见 [tree.md](tree.md)） |
 | `anti-patterns.md` | 误用 → 正确落点（建议 ≥3） |
 | `references/README.md` | 索引表（何时读） |
 
 ---
+
+## 按能力填写
+
+| 能力 | 入口需要说明 |
+| --- | --- |
+| 只读分析或追问 | 最少材料、澄清结束条件和交付结论。共识不授予写入权。 |
+| 流程协调 | 选择依据、受托范围、交接和停止条件。分支细则按需读取。 |
+| 工具操作 | 作用对象、预览与执行的区别、写入授权和可核验结果。 |
+
+按实际能力组合要求，不为套用模板添加参数、脚本或额外确认。下列族专属协议仅适用于对应技能。
 
 ## docs 族差异
 
