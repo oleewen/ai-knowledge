@@ -160,3 +160,17 @@ class InstructionTests(unittest.TestCase):
         self.assertEqual(self.original, first.read_bytes())
         self.assertEqual(b"external", second.read_bytes())
         self.assertEqual(untouched, third.stat().st_ino)
+
+    def test_backup_changed_during_switch_is_reported_and_never_restored(self):
+        result = self.preview()
+        backup = Path(result["backup"][str(self.doc)])
+        replace = os.replace
+
+        def edit_backup(src, dest):
+            replace(src, dest)
+            backup.write_bytes(b"external")
+
+        with patch("os.replace", side_effect=edit_backup), self.assertRaisesRegex(RuntimeError, "conflict"):
+            instructions.apply(result)
+        self.assertEqual(b"external", backup.read_bytes())
+        self.assertEqual(self.original.replace(OLD.encode(), NEW.encode()), self.doc.read_bytes())

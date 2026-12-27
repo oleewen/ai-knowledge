@@ -25,8 +25,14 @@ def _explicit(text, match, store, home):
 
 
 def preview(plan, store, home):
+    """Return approval data. Offsets count decoded characters, not bytes.
+
+    migrated releases whole documents. migrated_refs releases only the listed
+    [absolute consumer, old relative path] pairs, even in mixed documents.
+    """
     store, home = Path(store).absolute(), Path(home).absolute()
-    result = dict(store=str(store), targets={}, replace=[], backup={}, keep=[], snapshots={}, migrated=[], migrated_refs=[])
+    result = dict(store=str(store), targets={}, replace=[], backup={}, keep=[],
+                  snapshots={}, migrated=[], migrated_refs=[])
     roots = [home, *(home / ("." + ide) for ide in IDES)]
     for root in roots:
         for name in ("AGENTS.md", "CLAUDE.md"):
@@ -109,7 +115,8 @@ def _backups(result):
     for key, backup in result["backup"].items():
         info = result["snapshots"][key]
         data = _read(Path(key), info)
-        with open(backup, "xb") as stream:
+        fd = os.open(backup, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+        with os.fdopen(fd, "wb") as stream:
             _write(stream, data, info)
         saved = snapshot(backup)
         if saved.get("sha256") != info["sha256"] or saved["mode"] != info["mode"]:
@@ -124,6 +131,8 @@ def _verify(result):
         if (any((store / parent).is_symlink() for parent in Path(rel).parents)
                 or snapshot(path).get("sha256") != digest or not digest):
             raise RuntimeError(f"unreachable replacement: {path}")
+    for backup, saved in result["saved"].items():
+        _check(Path(backup), saved)
     for key, info in result["snapshots"].items():
         _check(Path(key), result["written"].get(key, info))
 
