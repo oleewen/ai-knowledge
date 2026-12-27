@@ -29,12 +29,12 @@ class CutoverTests(unittest.TestCase):
         path.write_bytes(data)
         return path
 
-    def invoke(self, *args, child=":", success=True, workspace=None):
+    def invoke(self, *args, child=":", success=True, workspace=None, raw=()):
         cmd = [sys.executable, "-B", SCRIPTS / "migration_cutover.py",
                "--store", self.store, "--home", self.home, "--agent-root", self.agent,
                "--target", self.home, "--agents", "codex", "--scope", "a", *args,
                "--", "/opt/homebrew/bin/bash", "-ec", 'echo "child=$AM_MIGRATION_CHILD"; source /dev/stdin',
-               "installer", "--workspace", str(workspace or self.home / "new")]
+               "installer", "--workspace", str(workspace or self.home / "new"), *raw]
         res = subprocess.run(cmd, cwd=self.home, input=child, capture_output=True, text=True,
                              env=dict(os.environ, HOME=str(self.home)))
         self.assertEqual(success, res.returncode == 0, res.stderr)
@@ -227,3 +227,17 @@ exit 3""")
         self.assertTrue(self.old.exists())
         self.assertIn(NEW, self.doc.read_text())
         self.assertIn(OLD, self.doc.read_text())
+
+    def test_from_only_uses_external_source_and_rolls_back_its_files(self):
+        link = self.legacy()
+        src = self.home / "vendor/demo"
+        self.put(src / "SKILL.md", b"selected")
+        raw = ["--from", str(src)]
+        output = self.invoke("--dry-run", raw=raw)
+        self.assertIn("skills/demo/SKILL.md", output)
+        self.assertIn('"delete": []', output)
+        self.assertIn('"actions": []', output)
+        child = "mkdir -p .agents/skills; cp -R vendor/demo .agents/skills/; exit 4"
+        self.assertIn("child=1", self.invoke(raw=raw, child=child, success=False))
+        self.assertFalse((self.store / "skills/demo/SKILL.md").exists())
+        self.assertTrue(link.is_symlink())

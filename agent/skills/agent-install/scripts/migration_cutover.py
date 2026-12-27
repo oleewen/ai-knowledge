@@ -81,14 +81,69 @@ def install_arguments(command):
             yield arg
 
 
+def option_values(command, name):
+    for i, arg in enumerate(command):
+        if arg == name:
+            yield command[i + 1]
+        elif arg.startswith(name + "="):
+            yield arg.partition("=")[2]
+
+
+def external_roots(args, sources):
+    for raw in sources:
+        path = Path(raw).expanduser().resolve()
+        if (path / "agent").is_dir():
+            path /= "agent"
+        if (path / "SKILL.md").is_file():
+            if args.scope in ("s", "a"):
+                yield Path("skills") / path.name, path
+            continue
+        for category, scope in (("skills", "s"), ("modules", "m")):
+            if args.scope not in ("a", scope):
+                continue
+            base = path if path.name == category else path / category
+            if category == "skills" and not base.is_dir():
+                children = (p for p in path.glob("*") if (p / "SKILL.md").is_file())
+            else:
+                children = base.glob("*")
+            for child in sorted(children):
+                if not child.name.startswith(".") and child.name not in ("agent-publish", "kb-publish"):
+                    yield Path(category) / child.name, child
+
+
+def add_external(plan, store, external):
+    # Journal arbitrary copies without granting them catalog provenance.
+    for destination, root in external:
+        for path in distributed(root):
+            rel = destination / path.relative_to(root)
+            name = str(rel)
+            src = inventory.snapshot(path)
+            dest = inventory._inspect(plan, store, rel)
+            if src["kind"] != "file" or dest["kind"] not in ("missing", "file"):
+                plan["keep"][name] = "unsafe-install"
+                continue
+            plan["snapshots"][str(path)] = src
+            plan["planned"][name] = str(path)
+            if dest["kind"] == "missing" and name not in plan["add"]:
+                plan["add"].append(name)
+            elif (dest["kind"] == "file" and src["sha256"] != dest["sha256"]
+                  and name not in plan["overwrite"]):
+                plan["overwrite"].append(name)
+                plan["backup"].append(name)
+
+
 def prepare(args):
-    roots = list(selected_roots(args))
+    sources = list(option_values(args.command, "--from")) if args.plan_json is None else []
+    catalog = not sources or any(option_values(args.command, "--meta"))
+    roots = list(selected_roots(args)) if catalog else []
+    external = list(external_roots(args, sources))
     files = {str(p.relative_to(args.agent_root)): p
              for root in roots for p in distributed(root)}
     plan = inventory.build_plan(args.store, args.agent_root, home=args.home, planned=files)
     same_root = args.agent_root.resolve() == args.store.resolve()
     for old, new in list(plan["replacements"].items()):
-        if same_root or new not in plan["planned"]:
+        if same_root or new not in plan["planned"] or any(
+                Path(new).is_relative_to(dest) for dest, _ in external):
             plan["keep"][old] = "no-selected-source"
             del plan["replacements"][old]
             if old in plan["migrate"]:
@@ -107,7 +162,8 @@ def prepare(args):
             plan["backup"].append(old)
             plan["migrate"][old] = new
             del plan["keep"][old]
-    journal = Journal(args, plan, roots)
+    add_external(plan, args.store, external)
+    journal = Journal(args, plan, roots, external)
     batch = dict(outputs=journal.before, store=str(args.store), home=str(args.home),
                  agent_root=str(args.agent_root), target=str(args.target), agents=args.agents,
                  scope=args.scope, arguments=list(install_arguments(args.command)),

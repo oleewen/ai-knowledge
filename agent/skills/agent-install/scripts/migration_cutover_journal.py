@@ -18,15 +18,15 @@ def guard(path, root):
     raise ValueError(f"outside root: {path}")
 
 
-def destinations(args, plan, roots):
+def destinations(args, plan, roots, external):
     """Expected file digests, link destinations, metadata and prune candidates."""
     store = args.store
     outputs = {}
     for rel, src in plan["planned"].items():
         outputs[store / rel] = plan["snapshots"][src]["sha256"]
     skills = set()
-    for source in roots:
-        rel = source.relative_to(args.agent_root)
+    selected = [(source.relative_to(args.agent_root), source) for source in roots]
+    for rel, source in selected + external:
         if rel.parts[0] == "skills" and source.is_dir():
             skills.add(rel.parts[1])
         guard(store / rel, store)
@@ -54,9 +54,9 @@ def destinations(args, plan, roots):
 
 
 class Journal:
-    def __init__(self, args, plan, roots):
+    def __init__(self, args, plan, roots, external):
         self.args = args
-        self.outputs = destinations(args, plan, roots)
+        self.outputs = destinations(args, plan, roots, external)
         self.before = {}
         self.data = {}
         self.after = {}
