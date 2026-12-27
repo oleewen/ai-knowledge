@@ -43,10 +43,7 @@ if command -v rsync >/dev/null; then
 else
   printf '[SKIP] rsync 不可用，native 路径未覆盖；继续验证 cp fallback\n'
 fi
-mkdir -p "$FIXTURE/bin"
-for tool in dirname basename date mkdir cp mv rm ln readlink find sed tr cat rg; do
-  ln -s "$(command -v "$tool")" "$FIXTURE/bin/$tool"
-done
+make_fallback_path "$FIXTURE/bin"
 original_path="$PATH"
 for mode in "${modes[@]}"; do
   for phase in fresh upgrade; do
@@ -61,9 +58,9 @@ for mode in "${modes[@]}"; do
     fi
     if [[ "$mode" == fallback ]]; then export PATH="$FIXTURE/bin"; else export PATH="$original_path"; fi
     before="$(snapshot "$sandbox")"
-    run_agent_install "$sandbox" --meta "$FIXTURE/meta" --scope=a --agents=codex --dry-run >"$FIXTURE/$mode-$phase-preview" 2>&1
+    run_agent_install "$sandbox" --meta "$FIXTURE/meta" --scope=s --agents=codex --dry-run >"$FIXTURE/$mode-$phase-preview" 2>&1
     [[ "$(snapshot "$sandbox")" == "$before" ]] || fail 'dry-run 修改了安装目标'
-    run_agent_install "$sandbox" --meta "$FIXTURE/meta" --scope=a --agents=codex >"$FIXTURE/$mode-$phase-output" 2>&1
+    run_agent_install "$sandbox" --meta "$FIXTURE/meta" --scope=s --agents=codex >"$FIXTURE/$mode-$phase-output" 2>&1
     for entry in "${development[@]}"; do
       skill="${entry%%/*}" file="${entry#*/}"
       for location in scripts tests; do

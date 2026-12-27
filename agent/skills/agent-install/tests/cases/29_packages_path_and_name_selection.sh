@@ -20,11 +20,11 @@ run_agent_install "$home" --scope=s --packages "$EXTERNAL/path-skill" --agents=c
 assert_file_exists "$home/.agents/skills/path-skill/SKILL.md"
 assert_symlink_points_to "$home/.codex/skills/path-skill" "$home/.agents/skills/path-skill"
 
-home="$FIXTURE/rules-path"
-mkdir -p "$home" "$FIXTURE/rules-source/rules"
-printf 'rule\n' >"$FIXTURE/rules-source/rules/item.txt"
-run_agent_install "$home" --scope=r --packages "$FIXTURE/rules-source/rules" --agents=codex >"$home/out" 2>&1
-assert_file_exists "$home/.agents/rules/item.txt"
+home="$FIXTURE/skills-path"
+mkdir -p "$home" "$FIXTURE/skills-source/skills"
+printf 'rule\n' >"$FIXTURE/skills-source/skills/item.txt"
+run_agent_install "$home" --scope=s --packages "$FIXTURE/skills-source/skills" --agents=codex >"$home/out" 2>&1
+assert_file_exists "$home/.agents/skills/item.txt"
 
 home="$FIXTURE/category-path"
 mkdir -p "$home" "$FIXTURE/category-source/skills/category-skill"
