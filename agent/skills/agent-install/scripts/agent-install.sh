@@ -378,6 +378,51 @@ PY
   agent_install_prune_unselected "$dst" selected
 }
 
+# 已有包按迁移计划的分发规则逐文件更新。整树镜像和 include 裁剪仅用于新目录。
+agent_install_update_package() {
+  local python
+  python="$(agent_install_venv_python)"
+  "$python" -B - "$SCRIPT_DIR" "$1" "$2" "${CFG[dry_run]}" <<'PY'
+import shutil
+import sys
+from pathlib import Path
+
+sys.path.insert(0, sys.argv[1])
+from migration_cutover import distributed, included
+from migration_plan import _leaves
+
+src, dst = map(Path, sys.argv[2:4])
+preview = sys.argv[4] == "1"
+selected = {p.relative_to(src) for p in distributed(src) if not p.is_symlink()}
+for path in _leaves(dst):
+    rel = path.relative_to(dst)
+    if not path.is_symlink() and rel in selected:
+        continue
+    # 旧研发入口曾位于 scripts。路径和源文件字节均匹配才可清理。
+    original = Path("tests/test_skill_package.py") if rel == Path("scripts/test_skill_package.py") else rel
+    source = src / original
+    if (not included(original) and not path.is_symlink() and path.is_file()
+            and not any((src / part).is_symlink() for part in reversed(original.parents))
+            and not source.is_symlink() and source.is_file()
+            and source.read_bytes() == path.read_bytes()):
+        print(f"移除旧研发资源：{path}")
+        if not preview:
+            path.unlink()
+        continue
+    print(f"保留：{path}")
+
+if not preview:
+    for rel in sorted(selected):
+        path = dst / rel
+        if any((dst / parent).is_symlink() for parent in reversed(rel.parents)):
+            continue
+        if path.is_symlink() or (path.exists() and not path.is_file()):
+            continue
+        path.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src / rel, path)
+PY
+}
+
 # rsync 与 cp 回退共享同一排除表；更新时移除同步目录内的旧研发材料。
 sync_runtime_tree() {
   local src="$1" dst="$2"
@@ -394,6 +439,14 @@ sync_runtime_tree() {
   fi
   # rsync 会物化源根软链；cp 回退也须复制实体，避免过滤绕过或误删源树。
   src="$(cd "$src" && pwd -P)"
+  if [[ -L "$dst" || "$src" -ef "$dst" ]]; then
+    info "保留：$dst"
+    return 0
+  fi
+  if [[ -d "$dst" ]]; then
+    agent_install_update_package "$src" "$dst"
+    return 0
+  fi
   if [[ -f "$src/manifest.yaml" ]]; then
     agent_install_manifest_include_status "$src/manifest.yaml" || include_status=$?
     if (( include_status == 0 )); then
@@ -1487,8 +1540,8 @@ for item in json.load(sys.stdin)["packages"]:
       modules/*) agent_install_category_selected modules || INSTALL_CATEGORIES+=(modules) ;;
       *) error "包目标不在 modules/skills 中: $rel" ;;
     esac
-    dry_run_enabled && continue
     dst="$(agent_store_root)/$rel"
+    if dry_run_enabled && [[ ! -d "$dst" ]]; then continue; fi
     ensure_dir "$(dirname "$dst")"
     sync_runtime_tree "$src" "$dst"
   done <<<"$specs"
