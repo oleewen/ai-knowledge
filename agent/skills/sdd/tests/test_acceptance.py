@@ -483,3 +483,130 @@ class Acceptance(unittest.TestCase):
         git("commit", "-qam", "change", "--no-gpg-sign")
         self.assertTrue(acceptance_errors(self.feature, context=clean))
         self.assertTrue(acceptance_errors(self.feature, context={}))
+
+
+class PilotAcceptance(unittest.TestCase):
+    setUp = test_ownership.Ownership.setUp
+    invoke = test_ownership.Ownership.invoke
+    call = test_ownership.Ownership.call
+
+    def test_bound_candidate(self):
+        import subprocess
+        from scripts.lib.acceptance import current_context
+
+        def git(root, *args):
+            return subprocess.check_output(["git", "-C", root, *args], text=True).strip()
+
+        main = self.root
+        work = main / "integration"
+        git(main, "init", "-q", "-b", "main")
+        git(main, "-c", "user.name=test", "-c", "user.email=test@example.org",
+            "commit", "--allow-empty", "--no-gpg-sign", "-qm", "base")
+        base = git(main, "rev-parse", "HEAD")
+        git(main, "worktree", "add", "-qb", "candidate", work)
+        test_ownership.Ownership.ticket(self)
+        ticket = self.feature / "issues/01-example.md"
+        self.token = self.call(*self.acquire[:-1], work)["token"]
+        self.call("claim", self.feature, "01", "--worker", "w", "--base", base,
+                  "--branch", "candidate", *test_ownership.version(ticket))
+        proof = self.feature / "evidence/base.txt"
+        proof.parent.mkdir()
+        proof.write_text("passed")
+        self.call("baseline", self.feature, "01", "--workspace", work, "--evidence", "evidence/base.txt")
+        ctx = dict(pilot_issue="01", version=base, commands="git status --short")
+        with patch.dict(os.environ, SDD_TOKEN=self.token):
+            git(work, "status", "--short")
+
+            def primary():
+                return (git(main, "rev-parse", "HEAD"), git(main, "reflog", "show", "HEAD"),
+                        git(main, "config", "--list", "--show-origin"))
+
+            before = primary()
+            live = current_context(self.feature, ctx)
+            self.assertEqual(live["workspace"], str(work))
+            saved = ticket.read_text()
+            ticket.write_text(saved.replace("worker: w", "worker: other"))
+            with self.assertRaisesRegex(ValueError, "认领"):
+                current_context(self.feature, live)
+            ticket.write_text(saved)
+            git(work, "branch", "-m", "other")
+            with self.assertRaisesRegex(ValueError, "分支"):
+                current_context(self.feature, live)
+            git(work, "branch", "-m", "candidate")
+            alias = main / "alias"
+            alias.symlink_to(work)
+            with self.assertRaisesRegex(ValueError, "路径"):
+                current_context(self.feature, dict(ctx, workspace=str(alias)))
+            with self.assertRaisesRegex(ValueError, "version"):
+                current_context(self.feature, dict(ctx, version="0" * 40))
+            writer = work / ".sdd-writer"
+            original = writer.read_bytes()
+            writer.write_text("null")
+            with self.assertRaisesRegex(ValueError, "归属冲突"):
+                current_context(self.feature, ctx)
+            writer.write_bytes(original)
+            proof.write_text("changed")
+            with self.assertRaisesRegex(ValueError, "证据"):
+                current_context(self.feature, ctx)
+            proof.write_text("passed")
+            from scripts.lib.acceptance import requirements_digest
+            record = dict(format_version=1, verdict="pass", results=["passed"], standards="pass",
+                          behavior="pass", requirements=requirements_digest(self.feature, "01"),
+                          version=base, dirty="clean", commands=ctx["commands"], environment=live["environment"])
+            test_tickets.Tickets.write(self, ticket, record)
+            with patch.dict(os.environ, SDD_ACCEPTANCE_CONTEXT=json.dumps(live)):
+                self.call("update", self.feature, "01", "--from", "claimed", "--to", "resolved",
+                          "--worker", "w", *test_ownership.version(ticket))
+                self.assertEqual(self.call("status", self.feature)["state"], "completed")
+                with patch.dict(os.environ, SDD_ACCEPTANCE_CONTEXT=json.dumps(dict(live, environment="other"))):
+                    self.assertEqual(self.call("status", self.feature)["state"], "verifying")
+                saved = ticket.read_text()
+                ticket.write_text(saved.replace("Ship", "Revised"))
+                self.assertEqual(self.call("status", self.feature)["state"], "verifying")
+                ticket.write_text(saved)
+                git(work, "-c", "user.name=test", "-c", "user.email=test@example.org",
+                    "commit", "--allow-empty", "--no-gpg-sign", "-qm", "new")
+                self.assertEqual(self.call("status", self.feature)["state"], "verifying")
+            (work / "product").write_text("unexpected")
+            with self.assertRaisesRegex(ValueError, "脏"):
+                current_context(self.feature, ctx)
+
+            git(self.feature, "init", "-q")
+            with self.assertRaisesRegex(ValueError, "同仓"):
+                current_context(self.feature, ctx)
+            self.assertEqual(primary(), before)
+            (self.feature / ".sdd-owner").rename(main / "saved-owner")
+            with self.assertRaisesRegex(ValueError, "占用"):
+                current_context(self.feature, live)
+
+    def test_pilot_rejects_primary_when_tickets_are_in_linked_worktree(self):
+        import subprocess
+        from scripts.lib.acceptance import current_context
+
+        main = self.root / "primary"
+        main.mkdir()
+        docs = self.root / "docs"
+
+        def git(*args):
+            return subprocess.check_output(["git", "-C", main, *args], text=True).strip()
+
+        git("init", "-q", "-b", "candidate")
+        git("-c", "user.name=test", "-c", "user.email=test@example.org",
+            "commit", "--allow-empty", "--no-gpg-sign", "-qm", "base")
+        base = git("rev-parse", "HEAD")
+        git("worktree", "add", "-qb", "tickets", docs)
+        self.feature = self.feature.rename(docs / self.feature.name)
+        ticket = test_ownership.Ownership.ticket(self)
+        self.token = self.call("acquire", self.feature, "--run", "r", "--workspace", main)["token"]
+        self.call("claim", self.feature, "01", "--worker", "w", "--base", base,
+                  "--branch", "candidate", *test_ownership.version(ticket))
+        proof = self.feature / "evidence/base.txt"
+        proof.parent.mkdir()
+        proof.write_text("passed")
+        self.call("baseline", self.feature, "01", "--workspace", main, "--evidence", "evidence/base.txt")
+        with patch.dict(os.environ, SDD_TOKEN=self.token):
+            git("status", "--short")
+            ctx = current_context(self.feature, dict(version=base, commands="git status --short"))
+            self.assertEqual((ctx["workspace"], ctx["dirty"]), (str(main), "clean"))
+            with self.assertRaisesRegex(ValueError, "主工作树"):
+                current_context(self.feature, dict(ctx, pilot_issue="01"))
