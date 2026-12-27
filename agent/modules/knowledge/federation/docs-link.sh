@@ -41,11 +41,9 @@ for arg in "$@"; do
     _bash_lib=""
     if [[ -f "$_agent_root/modules/core/foundation/scripts/lib/bash.sh" ]]; then
       _bash_lib="$_agent_root/modules/core/foundation/scripts/lib/bash.sh"
-    elif [[ -f "$_agent_root/scripts/lib/bash.sh" ]]; then
-      _bash_lib="$_agent_root/scripts/lib/bash.sh"
     fi
     if [[ -f "${_bash_lib:-}" ]]; then
-      # shellcheck source=../../../scripts/lib/bash.sh
+      # shellcheck disable=SC1090
       source "$_bash_lib"
       _py="$(resolve_python3)" || exit 1
     else

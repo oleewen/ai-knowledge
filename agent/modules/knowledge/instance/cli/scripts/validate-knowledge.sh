@@ -4,11 +4,6 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 _source_lib() {
   local name="$1" d="$SCRIPT_DIR"
-  if [[ -f "$SCRIPT_DIR/../lib/$name" ]]; then
-    # shellcheck disable=SC1090
-    source "$SCRIPT_DIR/../lib/$name"
-    return 0
-  fi
   while [[ "$d" != "/" ]]; do
     if [[ -f "$d/modules/core/foundation/scripts/lib/$name" ]]; then
       # shellcheck disable=SC1090

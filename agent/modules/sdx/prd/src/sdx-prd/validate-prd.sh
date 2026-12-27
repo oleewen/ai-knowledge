@@ -6,15 +6,11 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 AGENT_HOME="$SCRIPT_DIR"
 _sdx_agent_home_has_docsconfig() {
   local home="${1:?}"
-  [[ -f "$home/modules/core/foundation/scripts/lib/docsconfig.sh" || -f "$home/scripts/lib/docsconfig.sh" ]]
+  [[ -f "$home/modules/core/foundation/scripts/lib/docsconfig.sh" ]]
 }
 _sdx_lib() {
   local home="${1:?}" name="${2:?}"
-  if [[ -f "$home/modules/core/foundation/scripts/lib/$name" ]]; then
-    printf '%s\n' "$home/modules/core/foundation/scripts/lib/$name"
-  else
-    printf '%s\n' "$home/scripts/lib/$name"
-  fi
+  printf '%s\n' "$home/modules/core/foundation/scripts/lib/$name"
 }
 
 _sdx_find_agent_home() {
@@ -52,7 +48,7 @@ if [[ $# -ne 0 && ( $# -ne 2 || "$1" != --file || -z "${2:-}" || "${2:-}" == --*
   exit 2
 fi
 if AGENT_HOME="$(_sdx_find_agent_home)"; then
-  # shellcheck source=../../../scripts/lib/bash.sh
+  # shellcheck disable=SC1090
   source "$(_sdx_lib "$AGENT_HOME" "bash.sh")"
   _py="$(resolve_python3)" || {
     printf '[ERROR] 需要 Python 3.8+。\n' >&2

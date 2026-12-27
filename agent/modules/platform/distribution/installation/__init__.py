@@ -205,6 +205,10 @@ def validate_plan_source(plan: Mapping[str, Any], source_root: str | Path) -> No
     root = Path(source_root)
     current = build_install_plan(root, list(plan.get("requested") or []), target=str(plan.get("target") or ""),
                                  pins=plan.get("pins"), canonical=plan.get("canonical", False))
+    if (plan.get("version") != current["version"] or plan.get("source_root") != current["source_root"]
+            or plan.get("order") != current["order"]
+            or [p["name"] for p in plan.get("packages") or []] != current["order"]):
+        raise InstallPlanError("安装计划版本、来源或顺序失配")
     old_packages = {str(p["name"]): p for p in plan.get("packages") or []}
     current_packages = {str(p["name"]): p for p in current["packages"]}
     if set(old_packages) != set(current_packages):
@@ -230,7 +234,40 @@ def load_lock(path: str | Path) -> list[dict[str, Any]]:
     packages = data.get("packages")
     if not isinstance(packages, list):
         raise InstallPlanError(f"锁缺少 packages: {file}")
-    return [dict(item) for item in packages if isinstance(item, dict)]
+    if any(not isinstance(item, dict) or not item.get("name") for item in packages):
+        raise InstallPlanError(f"无效锁条目: {file}")
+    if len({item["name"] for item in packages}) != len(packages):
+        raise InstallPlanError(f"锁包含重复包: {file}")
+    return packages
+
+
+def validate_retained_packages(store: Path, active: list[dict], plan: Mapping[str, Any]) -> None:
+    """按锁中摘要定位未选包的实际清单，避免使用已变化的源码或 IDE 目标路径。"""
+    versions = {p["name"]: p["version"] for p in plan["packages"]}
+    retained = {p["manifest_digest"]: p["name"] for p in active if p["name"] not in versions}
+    if not retained:
+        return
+    found = set()
+    for path in store.rglob("manifest.yaml"):
+        if not path.is_file():
+            continue
+        raw = path.read_bytes()
+        name = retained.get(hashlib.sha256(raw).hexdigest())
+        if name is None:
+            continue
+        found.add(name)
+        installed = path.parent.relative_to(store)
+        for item in plan["packages"]:
+            selected = Path(item["store_path"])
+            if installed.is_relative_to(selected) or selected.is_relative_to(installed):
+                raise InstallPlanError(f"安装目录重叠: {item['name']} ({selected}) 与已安装包 {name} ({installed})")
+        dependencies = yaml.safe_load(raw).get("dependencies") or {}
+        for dep, constraint in dependencies.items():
+            if dep in versions and not _resolution.matches(_resolution.parse_version(versions[dep]), constraint):
+                raise InstallPlanError(f"已安装包 {name} 依赖 {dep} {constraint}，不能安装 {versions[dep]}")
+    missing = set(retained.values()) - found
+    if missing:
+        raise InstallPlanError(f"未选包清单缺失或与锁不符: {sorted(missing)}")
 
 
 def validate_lock(plan: Mapping[str, Any], lock_packages: list[dict[str, Any]]) -> None:
@@ -365,6 +402,21 @@ def rollback_transaction(backup_dir: str | Path) -> None:
 def commit_transaction(backup_dir: str | Path) -> None:
     """事务成功后才删除备份。"""
     shutil.rmtree(Path(backup_dir), ignore_errors=False)
+
+
+def merge_install_records(store: Path, plan: Mapping[str, Any]) -> tuple[list[dict], dict]:
+    """只合并元数据，未选的包不参与本次复制或重新求解。"""
+    lock = store / "manifest.lock"
+    ownership = store / ".agent-install/ownership.json"
+    locked = load_lock(lock) if lock.is_file() else []
+    owned = json.loads(ownership.read_text(encoding="utf-8"))["packages"] if ownership.is_file() else []
+    selected = plan["packages"]
+    names = {p["name"] for p in selected}
+
+    def merge(previous):
+        return [p for p in previous if p["name"] not in names] + selected
+
+    return merge(locked), {"packages": merge(owned)}
 
 
 def write_ownership(store: str | Path, plan: dict[str, Any]) -> None:

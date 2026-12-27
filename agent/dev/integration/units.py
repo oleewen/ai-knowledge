@@ -1,11 +1,11 @@
-"""104 个独立发布单元清单。兼容库 `core/foundation/scripts/lib` 不计发布单元。"""
+"""105 个独立发布单元清单。兼容库 `core/foundation/scripts/lib` 不计发布单元。"""
 from __future__ import annotations
 
 from pathlib import Path
 
 import yaml
 
-# 实际发布清单：68 模块 + 36 技能。顺序按路径稳定排列。
+# 实际发布清单：69 模块 + 36 技能。顺序按路径稳定排列。
 RELEASE_UNITS = (
     "agent/modules/core/collaboration/interaction/authorization",
     "agent/modules/core/collaboration/interaction/clarification",
@@ -19,6 +19,7 @@ RELEASE_UNITS = (
     "agent/modules/core/development/packaging",
     "agent/modules/core/development/skills",
     "agent/modules/core/engineering/common",
+    "agent/modules/core/engineering/contracts",
     "agent/modules/core/engineering/stacks/build-tools/maven",
     "agent/modules/core/engineering/stacks/frameworks/spring",
     "agent/modules/core/engineering/stacks/languages/java",

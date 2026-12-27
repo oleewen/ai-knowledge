@@ -7,15 +7,11 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 AGENT_HOME="$SCRIPT_DIR"
 _sdx_agent_home_has_docsconfig() {
   local home="${1:?}"
-  [[ -f "$home/modules/core/foundation/scripts/lib/docsconfig.sh" || -f "$home/scripts/lib/docsconfig.sh" ]]
+  [[ -f "$home/modules/core/foundation/scripts/lib/docsconfig.sh" ]]
 }
 _sdx_lib() {
   local home="${1:?}" name="${2:?}"
-  if [[ -f "$home/modules/core/foundation/scripts/lib/$name" ]]; then
-    printf '%s\n' "$home/modules/core/foundation/scripts/lib/$name"
-  else
-    printf '%s\n' "$home/scripts/lib/$name"
-  fi
+  printf '%s\n' "$home/modules/core/foundation/scripts/lib/$name"
 }
 
 while ! _sdx_agent_home_has_docsconfig "$AGENT_HOME"; do
@@ -56,7 +52,7 @@ while [[ $# -gt 0 ]]; do
 done
 [[ -z "$TARGET_FILE" || "$TARGET_FILE" == /* ]] || TARGET_FILE="$PWD/$TARGET_FILE"
 
-# shellcheck source=../../../scripts/lib/docsconfig.sh
+# shellcheck disable=SC1090
 source "$(_sdx_lib "$AGENT_HOME" "docsconfig.sh")"
 docsconfig_bootstrap_validate
 if [[ "$KNOWLEDGE_TYPE" != system && "$KNOWLEDGE_TYPE" != application ]]; then

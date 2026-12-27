@@ -71,6 +71,155 @@ class Task2InstallPlanTests(unittest.TestCase):
         write(self.catalog / "modules/b/src/b.txt", "b\n")
         write(self.catalog / "modules/broken/src/x.txt", "orphan\n")
 
+    def install(self, scope, *args, success=True, meta=None, env_packages=''):
+        home = self.root / "isolated"
+        before = snapshot(home)
+        result = subprocess.run(
+            [bash5(), str(INSTALLER), "--scope", scope, "--agents=codex", "--workspace", str(home / "ws"),
+             *(["--meta", str(meta)] if meta else []), *map(str, args)],
+            cwd=self.root, env=dict(os.environ, HOME=str(home), AGENT_INSTALL_PACKAGES=env_packages,
+                                    AGENT_INSTALL_PYTHON=sys.executable, PYTHONPATH=""),
+            capture_output=True, text=True,
+        )
+        output = result.stdout + result.stderr
+        self.assertEqual(result.returncode == 0, success, output)
+        if not success or "--dry-run" in args:
+            self.assertEqual(snapshot(home), before)
+            if not success:
+                return
+        return json.JSONDecoder().raw_decode(output.split("安装计划：", 1)[1])[0]
+
+    def test_scoped_module_only(self):
+        name = "core/engineering/common"
+        plan = self.install("m", "--packages", name)
+        self.assertEqual(plan["order"], [name])
+        store = self.root / "isolated/.agents"
+        self.assertEqual(list(store.rglob("manifest.yaml")), [store / "modules" / name / "manifest.yaml"])
+        self.assertFalse((store / "skills").exists())
+
+    def test_scoped_wrong_root_kind(self):
+        self.install("s", "--packages", "a", meta=self.catalog, success=False)
+        self.install("m", "--packages", "sdd", success=False)
+        fixed = self.root / "fixed.json"
+        write(fixed, serialize_plan(build_install_plan(self.catalog, ["a"])))
+        self.install("s", "--packages-file", fixed, meta=self.catalog, success=False)
+
+    def test_scoped_paths_match_named_closure_and_installed_runtime(self):
+        names = ["core/foundation/common/markdown", "sdd", "core/collaboration/interaction/questioning",
+                 "core/collaboration/interaction/grilling", "grilling"]
+        preview = self.install("s", "--packages", "sdd,grilling,sdd", "--dry-run")
+        self.assertEqual(preview["order"], names)
+        installed = self.install("s", "--from", ROOT / "agent/skills/sdd",
+                                 "--from", ROOT / "agent/skills/grilling")
+        self.assertEqual(installed["packages"], preview["packages"])
+        store = self.root / "isolated/.agents"
+        self.assertEqual({p.parent.relative_to(store).as_posix() for p in store.rglob("manifest.yaml")},
+                         {p["store_path"] for p in preview["packages"]})
+        self.assertTrue((store / "modules" / names[2] / "contract.md").is_file())
+        subprocess.run([sys.executable, "-B", "-I", "-c",
+                        "import sys; sys.path.insert(0, sys.argv[1]); "
+                        "from modules.core.foundation.common.markdown import is_paragraph_line; "
+                        "assert is_paragraph_line(b'hello')", str(store)], cwd=self.root, check=True)
+
+    def test_scoped_contracts_install_includes_writing_dependency(self):
+        module = "core/engineering/contracts"
+        plan = self.install("m", "--packages", module)
+        self.assertEqual(plan["order"], ["core/foundation/common/markdown", "core/writing", module])
+        store = self.root / "isolated/.agents/modules"
+        for relative in ("CONVENTIONS.md", "git.md"):
+            self.assertEqual((store / module / relative).read_bytes(),
+                             (ROOT / "agent/modules" / module / relative).read_bytes())
+        self.assertTrue((store / "core/writing/contracts/documents/markdown.md").is_file())
+
+    def test_scoped_preserve_unselected_version(self):
+        store = self.root / "isolated/.agents"
+        self.install("m", "--packages", "b", meta=self.catalog)
+        lock = store / "manifest.lock"
+        original = load_lock(lock)[0]
+        write(self.catalog / "modules/b/manifest.yaml", manifest("b", "2026.12.20.1"))
+        write(self.catalog / "modules/d/manifest.yaml", manifest("d"))
+        self.install("m", "--packages", "d", meta=self.catalog)
+        self.assertIn(original, load_lock(lock))
+        self.assertEqual((store / "modules/b/manifest.yaml").read_text(), manifest("b"))
+        for file in (".agent-install/ownership.json", "platform-discovery.json"):
+            data = json.loads((store / file).read_text())
+            self.assertEqual({p["name"]: p["version"] for p in data["packages"]},
+                             {"b": "2026.12.16.1", "d": "2026.12.16.1"})
+        self.assertEqual(data["lock_sha256"], hashlib.sha256(lock.read_bytes()).hexdigest())
+
+    def test_scoped_frozen_plan_and_lock(self):
+        preview = self.install("m", "--packages", "a", "--dry-run", meta=self.catalog)
+        plan = self.root / "fixed.json"
+        lock = self.root / "fixed.lock"
+        write(plan, serialize_plan(preview))
+        write(lock, write_lock(preview["packages"]))
+        self.assertEqual(self.install("m", "--packages-file", plan, meta=self.catalog), preview)
+        self.assertEqual(self.install("m", "--packages", "a", "--lock", lock, meta=self.catalog), preview)
+        write(plan, serialize_plan(dict(preview, order=["a", "b"])))
+        self.install("m", "--packages-file", plan, meta=self.catalog, success=False)
+        write(lock, write_lock(preview["packages"] * 2))
+        self.install("m", "--packages", "a", "--lock", lock, meta=self.catalog, success=False)
+        write(lock, write_lock(preview["packages"]).replace("2026.12.16", "2026.12.17"))
+        self.install("m", "--packages", "a", "--lock", lock, meta=self.catalog, success=False)
+
+    def test_scoped_dependency_errors_are_zero_write(self):
+        for dep, version in (("absent", "*"), ("b", ">=2027.01.01.1"), ("a", "*")):
+            with self.subTest(dep=dep):
+                write(self.catalog / "modules/a/manifest.yaml", manifest("a", deps={dep: version}))
+                self.install("m", "--packages", "a", meta=self.catalog, success=False)
+
+    def test_scoped_environment_names(self):
+        self.install("s", meta=self.catalog, env_packages="a", success=False)
+        plan = self.install("m", meta=self.catalog, env_packages="a")
+        self.assertEqual(plan["order"], ["b", "a"])
+
+    def assert_module_rejected(self, name):
+        fixed = self.root / "fixed.json"
+        write(fixed, serialize_plan(build_install_plan(self.catalog, [name])))
+        for flags in (("--dry-run",), ()):
+            for selection in (("--packages", name), ("--packages-file", fixed)):
+                with self.subTest(selection=selection, flags=flags):
+                    self.install("m", *selection, *flags, meta=self.catalog, success=False)
+
+    def test_scoped_upgrade_respects_installed_dependent(self):
+        path = self.catalog / "modules/a/manifest.yaml"
+        write(path, manifest("a", deps={"b": ">=2026.12.16.1,<2026.12.17.1"}))
+        self.install("m", "--packages", "a", meta=self.catalog)
+        write(path, manifest("a", deps={"b": "*"}))
+        write(self.catalog / "modules/b/manifest.yaml", manifest("b", "2026.12.20.1"))
+        self.assert_module_rejected("b")
+
+    def test_scoped_parent_cannot_replace_installed_child(self):
+        write(self.catalog / "modules/a/manifest.yaml", manifest("a"))
+        write(self.catalog / "modules/a/b/manifest.yaml", manifest("a/b"))
+        write(self.catalog / "modules/a/b/src/child.txt", "child\n")
+        self.install("m", "--packages", "a/b", meta=self.catalog)
+        self.assert_module_rejected("a")
+
+    def test_scoped_child_cannot_modify_installed_parent(self):
+        write(self.catalog / "modules/a/manifest.yaml", manifest("a"))
+        self.install("m", "--packages", "a", meta=self.catalog)
+        write(self.catalog / "modules/a/b/manifest.yaml", manifest("a/b"))
+        self.assert_module_rejected("a/b")
+
+    def test_scoped_shared_dependency_cannot_silently_upgrade(self):
+        self.install("m", "--packages", "b", meta=self.catalog)
+        write(self.catalog / "modules/b/manifest.yaml", manifest("b", "2026.12.20.1"))
+        self.install("m", "--packages", "a", meta=self.catalog, success=False)
+        fixed = self.root / "upgrade.json"
+        write(fixed, serialize_plan(build_install_plan(self.catalog, ["a"])))
+        self.install("m", "--packages-file", fixed, meta=self.catalog, success=False)
+
+    def test_scoped_single_skill_has_only_selected_links(self):
+        plan = self.install("s", "--packages", "sdd")
+        self.assertEqual(plan["order"], ["core/foundation/common/markdown", "sdd"])
+        home = self.root / "isolated"
+        self.assertEqual([p.name for p in (home / ".codex/skills").iterdir()], ["sdd"])
+        self.assertFalse([p for p in home.rglob("*") if p.is_symlink() and not p.exists()])
+        self.assertEqual(self.install("s", "--packages", "grilling", "--dry-run")["order"],
+                         ["core/collaboration/interaction/questioning",
+                          "core/collaboration/interaction/grilling", "grilling"])
+
     def test_manifest_and_artifact_digests_are_checked_separately(self):
         plan = build_install_plan(self.catalog, ["b"], target="/target")
         item = plan["packages"][0]

@@ -11,11 +11,6 @@ SCRIPT_DIR="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 _source_lib() {
   local name="$1" d="$SCRIPT_DIR"
-  if [[ -f "$SCRIPT_DIR/../lib/$name" ]]; then
-    # shellcheck disable=SC1090
-    source "$SCRIPT_DIR/../lib/$name"
-    return 0
-  fi
   while [[ "$d" != "/" ]]; do
     if [[ -f "$d/modules/core/foundation/scripts/lib/$name" ]]; then
       # shellcheck disable=SC1090
@@ -31,11 +26,7 @@ _source_lib() {
 _discover_agent_tree() {
   local d="$SCRIPT_DIR"
   while [[ "$d" != "/" ]]; do
-    if [[ -d "$d/modules/core/foundation/scripts/lib" || ( -d "$d/scripts/tools" && -d "$d/scripts/lib" ) ]]; then
-      printf '%s\n' "$d"
-      return 0
-    fi
-    if [[ -d "$d/scripts" && ( -d "$d/modules" || -d "$d/dev" || -d "$d/skills" || -f "$d/DESIGN.md" ) ]]; then
+    if [[ -d "$d/modules/core/foundation/scripts/lib" ]]; then
       printf '%s\n' "$d"
       return 0
     fi

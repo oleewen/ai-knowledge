@@ -16,14 +16,14 @@ home_dir="$FIXTURE/home"
 mkdir -p "$home_dir/.agents"
 printf 'WORK_SPACE=%s\n' "$FIXTURE/old" >"$home_dir/.agents/configs"
 cp "$home_dir/.agents/configs" "$FIXTURE/global.before"
-args=(--meta "$FIXTURE/meta" --scope=r --agents=codex --target "$FIXTURE/ide")
+args=(--meta "$FIXTURE/meta" --scope=s --agents=codex --target "$FIXTURE/ide")
 
 # 冲突实跑须在写 configs、安装资源和创建 IDE 目录之前拒绝。
 if run_agent_install_infer_workspace "$home_dir" "${args[@]}" >"$FIXTURE/rejected" 2>&1; then
   fail '推断值与既有全局 WORK_SPACE 冲突时不得直接实跑'
 fi
 cmp -s "$FIXTURE/global.before" "$home_dir/.agents/configs" || fail '拒绝后全局配置被改写'
-assert_dir_not_exists "$home_dir/.agents/rules"
+assert_dir_not_exists "$home_dir/.agents/skills"
 assert_dir_not_exists "$FIXTURE/ide"
 
 # 预览仍应完成并揭示冲突、两边的值及显式确认入口；不得落盘。
@@ -38,7 +38,7 @@ assert_dir_not_exists "$FIXTURE/ide"
 for selected in new old; do
   run_agent_install_infer_workspace "$home_dir" "${args[@]}" --workspace "$FIXTURE/$selected" >"$FIXTURE/explicit-$selected" 2>&1
   assert_contains "WORK_SPACE=$FIXTURE/$selected" "$home_dir/.agents/configs"
-  assert_symlink_points_to "$FIXTURE/ide/.codex/rules/item.txt" "$home_dir/.agents/rules/item.txt"
+  assert_symlink_points_to "$FIXTURE/ide/.codex/skills/item.txt" "$home_dir/.agents/skills/item.txt"
 done
 
 # 全局值不存在或与推断值等价，不新增确认门槛。
@@ -48,7 +48,7 @@ for state in missing same; do
   if [[ "$state" == same ]]; then
     printf 'WORK_SPACE=%s/\n' "$FIXTURE/new" >"$home_dir/.agents/configs"
   fi
-  run_agent_install_infer_workspace "$home_dir" --meta "$FIXTURE/meta" --scope=r --agents=codex >"$FIXTURE/$state" 2>&1
+  run_agent_install_infer_workspace "$home_dir" --meta "$FIXTURE/meta" --scope=s --agents=codex >"$FIXTURE/$state" 2>&1
   assert_contains "WORK_SPACE=$FIXTURE/new" "$home_dir/.agents/configs"
 done
 cmp -s "$FIXTURE/project-config.before" "$FIXTURE/project/.docsconfig" || fail '改写了工程配置'

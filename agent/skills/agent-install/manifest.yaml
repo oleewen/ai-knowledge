@@ -7,6 +7,8 @@ risk_capabilities:
 version: "2026.12.27.1"
 contract_version: "1.0"
 dependencies:
+  core/engineering/contracts: ">=2026.12.19.1,<2027.01.01.1"
+  core/foundation/scripts/lib: ">=2026.12.19.1,<2027.01.01.1"
   core/writing: ">=2026.12.19.1,<2027.01.01.1"
   core/collaboration/workflow/light-flow: ">=2026.12.19.1,<2027.01.01.1"
   platform/distribution/installation: ">=2026.12.19.1,<2027.01.01.1"
@@ -23,4 +25,11 @@ distribution:
     - scripts/agent-install.sh
     - scripts/agent-cli.sh
     - scripts/agent-config.sh
+    - scripts/cli_transaction.py
+    - scripts/migration_cutover.py
+    - scripts/migration_cutover_journal.py
+    - scripts/migration_plan.py
+    - scripts/migration_plan_history.py
+    - scripts/migration_ides.py
+    - scripts/migration_instructions.py
   dev: [tests, evals]

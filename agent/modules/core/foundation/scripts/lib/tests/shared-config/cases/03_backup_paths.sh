@@ -3,7 +3,7 @@ set -euo pipefail
 
 AGENT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../../../../../.." && pwd)"
 SCRIPTS_ROOT="$AGENT_ROOT/modules/core/foundation/scripts"
-source "$AGENT_ROOT/modules/core/foundation/scripts/docs-core.sh"
+source "$AGENT_ROOT/modules/core/foundation/scripts/lib/docs-core.sh"
 TEST_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/shared-config-paths.XXXXXX")"
 trap 'rm -rf "$TEST_ROOT"' EXIT
 TEST_ROOT="$(cd "$TEST_ROOT" && pwd -P)"

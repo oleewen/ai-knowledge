@@ -7,9 +7,6 @@ _AGENT_HOME="$(cd "${SCRIPT_DIR}/../../.." && pwd)"
 if [[ -f "$_AGENT_HOME/modules/core/foundation/scripts/lib/bash.sh" ]]; then
   # shellcheck disable=SC1090
   source "$_AGENT_HOME/modules/core/foundation/scripts/lib/bash.sh"
-elif [[ -f "$_AGENT_HOME/scripts/lib/bash.sh" ]]; then
-  # shellcheck disable=SC1090
-  source "$_AGENT_HOME/scripts/lib/bash.sh"
 else
   echo "[ERROR] missing lib/bash.sh under $_AGENT_HOME" >&2
   exit 1
@@ -26,20 +23,19 @@ declare -A CFG=(
   [packages]=""
   [packages_file]=""
   [lock]=""
+  [approval]=""
   [scope]="${DEFAULT_AGENT_SCOPE}"
   [agents_opt]=""
   [dry_run]="0"
   [stamp]=""
 )
 
-# scope 展开后的开关（由 agent_scope_apply 填充）
-INSTALL_RULES=0
+DEFAULT_PLAN=0
+INSTALL_PLAN_JSON=""
 INSTALL_SKILLS=0
-INSTALL_SCRIPTS=0
-INSTALL_KNOWLEDGE=0
 INSTALL_CLI=0
 
-declare -a ENABLED_AGENTS=() INSTALL_CATEGORIES=() FROM_PATHS=() RESOLVED_PACKAGE_SPECS=()
+declare -a ENABLED_AGENTS=() INSTALL_CATEGORIES=() FROM_PATHS=()
 # name -> abs path of CLI package dir (has install.yaml)
 declare -A CLI_SOURCES=()
 # category/base -> stale managed entry whose IDE links may need cleanup
@@ -206,13 +202,6 @@ agent_install_rel_excluded() {
   rel="${rel#./}"
   rel="${rel%/}"
   [[ -n "$rel" && "$rel" != "." ]] || return 1
-  base="${rel##*/}"
-  if [[ "$base" == README.md && ( "$rel" == references/README.md || "$rel" == */references/README.md ) ]]; then
-    return 1
-  fi
-  if agent_matches_exclusion "$base" "${AGENT_INSTALL_EXCLUDES[@]}"; then
-    return 0
-  fi
   rest="$rel"
   while [[ "$rest" == */* ]]; do
     part="${rest%%/*}"
@@ -221,6 +210,13 @@ agent_install_rel_excluded() {
     fi
     rest="${rest#*/}"
   done
+  base="${rel##*/}"
+  if [[ "$base" == README.md && ( "$rel" == references/README.md || "$rel" == */references/README.md ) ]]; then
+    return 1
+  fi
+  if agent_matches_exclusion "$base" "${AGENT_INSTALL_EXCLUDES[@]}"; then
+    return 0
+  fi
   return 1
 }
 
@@ -317,6 +313,9 @@ agent_install_copy_included_dir() {
     ditto --clone "$src_dir" "$dst_dir"
   elif have_cmd rsync; then
     local -a rsync_args=(--delete-excluded --include 'references/README.md' --include '**/references/README.md')
+    if [[ "$src_dir" == */references ]]; then
+      rsync_args+=(--include /README.md)
+    fi
     local pattern
     for pattern in "${AGENT_INSTALL_EXCLUDES[@]}"; do
       rsync_args+=(--exclude "$pattern")
@@ -379,6 +378,74 @@ PY
   agent_install_prune_unselected "$dst" selected
 }
 
+# 已有包按迁移计划的分发规则逐文件更新。整树镜像和 include 裁剪仅用于新目录。
+agent_install_update_package() {
+  local python
+  python="$(agent_install_venv_python)"
+  "$python" -B - "$SCRIPT_DIR" "$1" "$2" "${CFG[dry_run]}" <<'PY'
+import shutil
+import sys
+import tempfile
+from pathlib import Path
+
+sys.path.insert(0, sys.argv[1])
+from migration_cutover import distributed, included
+from migration_plan import _leaves
+
+src, dst = map(Path, sys.argv[2:4])
+preview = sys.argv[4] == "1"
+selected = {p.relative_to(src) for p in distributed(src) if not p.is_symlink()}
+# 先收集包内保留软链的目标，避免清理顺序导致新断链。
+leaves = list(_leaves(dst))
+protected = set()
+for link in leaves:
+    if link.is_symlink():
+        try:
+            target = link.stat()
+        except OSError:
+            continue  # 原有断链或不可访问的目标
+        protected.add((target.st_dev, target.st_ino))
+
+for path in leaves:
+    rel = path.relative_to(dst)
+    if not path.is_symlink() and rel in selected:
+        continue
+    # 旧研发入口曾位于 scripts。路径和源文件字节均匹配才可清理。
+    original = Path("tests/test_skill_package.py") if rel == Path("scripts/test_skill_package.py") else rel
+    source = src / original
+    if (not included(original) and not path.is_symlink() and path.is_file()
+            and not any((src / part).is_symlink() for part in reversed(original.parents))
+            and not source.is_symlink() and source.is_file()
+            and source.read_bytes() == path.read_bytes()):
+        info = path.stat()
+        if (info.st_dev, info.st_ino) in protected:
+            print(f"保留：{path}")
+            continue
+        print(f"移除旧研发资源：{path}")
+        if not preview:
+            path.unlink()
+        continue
+    print(f"保留：{path}")
+
+if not preview:
+    for rel in sorted(selected):
+        path = dst / rel
+        if any((dst / parent).is_symlink() for parent in reversed(rel.parents)):
+            continue
+        if path.is_symlink() or (path.exists() and not path.is_file()):
+            continue
+        path.parent.mkdir(parents=True, exist_ok=True)
+        # 原地写入会同时改动与受管文件共享 inode 的私有文件。
+        with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as tmp:
+            staged = Path(tmp.name)
+        try:
+            shutil.copy2(src / rel, staged)
+            staged.replace(path)
+        finally:
+            staged.unlink(missing_ok=True)
+PY
+}
+
 # rsync 与 cp 回退共享同一排除表；更新时移除同步目录内的旧研发材料。
 sync_runtime_tree() {
   local src="$1" dst="$2"
@@ -395,6 +462,14 @@ sync_runtime_tree() {
   fi
   # rsync 会物化源根软链；cp 回退也须复制实体，避免过滤绕过或误删源树。
   src="$(cd "$src" && pwd -P)"
+  if [[ -L "$dst" || "$src" -ef "$dst" ]]; then
+    info "保留：$dst"
+    return 0
+  fi
+  if [[ -d "$dst" ]]; then
+    agent_install_update_package "$src" "$dst"
+    return 0
+  fi
   if [[ -f "$src/manifest.yaml" ]]; then
     agent_install_manifest_include_status "$src/manifest.yaml" || include_status=$?
     if (( include_status == 0 )); then
@@ -516,7 +591,7 @@ agent_install_remove_managed_ide_links() {
   for agent in "${ENABLED_AGENTS[@]}"; do
     category_link="$(agent_install_root "$agent")/$category"
     # 整个分类目录已链接到实体树时，删除实体即同步生效。
-    [[ -L "$category_link" ]] && continue
+    [[ -L "${category_link%/*}" || -L "$category_link" ]] && continue
     link="$category_link/$base"
     symlink_points_to "$link" "$source_path" || continue
     if dry_run_enabled; then
@@ -550,68 +625,26 @@ agent_store_root() {
 
 agent_install_root() {
   local agent="$1"
-  abs_path "${CFG[target_abs]}/$(get_agent_dir "$agent")"
-}
-
-backup_existing_target_path() {
-  local p="$1"
-  [[ -e "$p" || -L "$p" ]] || return 0
-
-  if [[ -L "$p" ]]; then
-    local target_root existing stamp dry_run
-    target_root="$(strip_trailing_slash "$(abs_path "${CFG[target_abs]}")")"
-    existing="$p"
-    stamp="${CFG[stamp]}"
-    dry_run="${CFG[dry_run]}"
-
-    local backup_root rel backup_target
-    [[ -n "$stamp" ]] || stamp="$(date +%Y-%m-%d_%H-%M-%S)"
-    backup_root="${target_root}/.docs-init/${stamp}"
-    rel="$(backup_rel_under_root "$target_root" "$existing")"
-
-    backup_target="${backup_root}/${rel}"
-    if [[ -e "$backup_target" || -L "$backup_target" ]]; then
-      local i=1
-      while [[ -e "${backup_target}.__${i}" || -L "${backup_target}.__${i}" ]]; do (( i++ )); done
-      backup_target="${backup_target}.__${i}"
-    fi
-
-    if [[ "$dry_run" == '1' ]]; then
-      printf '信息: [dry-run] 将备份：%s → %s\n' "$existing" "$backup_target" >&2
-      return 0
-    fi
-
-    mkdir -p "$(dirname "$backup_target")" 2>/dev/null || true
-    mv "$existing" "$backup_target"
-    printf '信息: 已备份：%s → %s\n' "$existing" "$backup_target" >&2
-    return 0
-  fi
-
-  docs_backup_path_to_init "${CFG[target_abs]}" "$p" "${CFG[stamp]}" "${CFG[dry_run]}"
+  # 保留 IDE 根路径本身，避免提前解析软链后误写其指向的目录。
+  printf '%s/%s\n' "${CFG[target_abs]}" "$(get_agent_dir "$agent")"
 }
 
 ensure_symlink() {
   local src="$1" dst="$2"
-
-  # IDE 根或分类目录可能已链接到实体树；不能搬走同一实体再创建自循环链接。
-  # 路径比较也覆盖 dry-run 中尚未复制、但父目录已指向同一位置的条目。
-  if [[ "$src" -ef "$dst" ]] || [[ "$(abs_path "$src")" == "$(abs_path "$dst")" ]]; then
+  if [[ -L "${dst%/*}" || -L "$agent_dir" ]]; then
+    warn "跳过软链父目录下的入口：$dst"
     return 0
   fi
-
-  if symlink_points_to "$dst" "$src"; then
-    return 0
-  fi
-
   if [[ -e "$dst" || -L "$dst" ]]; then
-    backup_existing_target_path "$dst"
+    [[ "$src" -ef "$dst" ]] || symlink_points_to "$dst" "$src" || warn "保留已有入口：$dst"
+    return 0
   fi
 
   if [[ "${CFG[dry_run]}" == '1' ]]; then
     log "[dry-run] 链接: $dst -> $src"
     return 0
   fi
-  ensure_dir "$(dirname "$dst")"
+  [[ -e "$src" ]] || error "链接目标不存在: $src"
   platform_link_create "$src" "$dst" || error "创建软链失败: $dst"
 }
 
@@ -620,19 +653,34 @@ link_store_into_agent_root() {
   store="$(agent_store_root)"
   agent_dir="$(agent_install_root "$agent")"
   info ">>> 链接 ${agent}：${store} -> ${agent_dir}"
+  if [[ -L "$agent_dir" ]]; then
+    warn "保留 IDE 根目录软链：$agent_dir"
+    return 0
+  fi
   ensure_dir "$agent_dir"
 
   local nullglob_was_set=1
   nullglob_enable nullglob_was_set
   for category in "${INSTALL_CATEGORIES[@]}"; do
     case "$category" in
-      semantics|layouts|protocols|modules)
+      modules)
         ensure_symlink "$store/$category" "$agent_dir/$category"
         continue
         ;;
     esac
 
+    if [[ -L "$agent_dir/$category" ]]; then
+      warn "保留分类目录软链：$agent_dir/$category"
+      continue
+    fi
     ensure_dir "$agent_dir/$category"
+    if [[ -n "${INSTALL_PLAN_JSON:-}" && "$category" == skills ]]; then
+      # 包计划只激活本次选中的技能，避免从源目录为未安装的技能建断链。
+      for base in "${PLAN_SKILLS[@]}"; do
+        ensure_symlink "$store/skills/$base" "$agent_dir/skills/$base"
+      done
+      continue
+    fi
     source_dir=""
     [[ -n "${CFG[repo_root]}" ]] && source_dir="${CFG[repo_root]}/agent/$category"
     local -A seen=()
@@ -764,10 +812,9 @@ install_agent_resource() {
   install_agent_resource_from "$label" "${CFG[repo_root]}/${src_rel}" "$dst_rel"
 }
 
-# 分类名集合：rules|modules|skills|scripts|semantics|layouts|protocols|cli（knowledge|references 为兼容别名）
 agent_install_is_category_name() {
   case "$1" in
-    rules|modules|skills|scripts|semantics|layouts|protocols|knowledge|references|cli) return 0 ;;
+    modules|skills|cli) return 0 ;;
     *) return 1 ;;
   esac
 }
@@ -834,7 +881,7 @@ agent_install_classify_from() {
     printf '%s\t%s\n' skill "$path"
     return 0
   fi
-  for child in rules modules skills scripts semantics layouts protocols knowledge references cli; do
+  for child in modules skills cli; do
     [[ -d "$path/$child" ]] && hits=$((hits + 1))
   done
   if [[ "$base" == agent ]] || (( hits >= 2 )); then
@@ -873,23 +920,6 @@ agent_install_install_agent_tree() {
     [[ -d "$agent_root/$category" ]] || continue
     install_agent_resource_from "$category ($label)" "$agent_root/$category" "$category"
   done
-  if agent_install_category_selected scripts; then
-    local foundation="$agent_root/modules/core/foundation/scripts"
-    if [[ -d "$foundation/lib" && -f "$foundation/docs-core.sh" ]]; then
-      agent_install_materialize_foundation_scripts "$foundation"
-    elif [[ -n "${CFG[repo_root]:-}" && -d "${CFG[repo_root]}/agent/modules/core/foundation/scripts/lib" ]]; then
-      agent_install_materialize_foundation_scripts
-    fi
-  fi
-  # scripts、rules 和 knowledge 共享同一套正式模块。
-  if (( INSTALL_SCRIPTS == 1 || INSTALL_RULES == 1 || INSTALL_KNOWLEDGE == 1 )) && [[ -d "$agent_root/modules" ]]; then
-    install_agent_resource_from "modules ($label)" "$agent_root/modules" "modules"
-    local _has_modules=0 _cat
-    for _cat in "${INSTALL_CATEGORIES[@]}"; do
-      [[ "$_cat" == modules ]] && _has_modules=1 && break
-    done
-    (( _has_modules == 0 )) && INSTALL_CATEGORIES+=(modules)
-  fi
 }
 
 agent_install_register_cli() {
@@ -1053,6 +1083,7 @@ agent_install_one_cli() {
 
   for agent in "${ENABLED_AGENTS[@]}"; do
     agent_root="$(agent_install_root "$agent")"
+    [[ ! -L "$agent_root" && ! -L "$agent_root/cli" && ! -L "$agent_root/cli/$name" ]] || continue
     venv_dir="$agent_root/cli/$name"
     venv_py="$venv_dir/$py_rel"
     info ">>> 安装 CLI：$name → $venv_dir"
@@ -1061,12 +1092,7 @@ agent_install_one_cli() {
       info "  [dry-run] $venv_py -m pip install ${pkgs[*]}"
       continue
     fi
-    if [[ ! -x "$venv_py" ]]; then
-      ensure_dir "$(dirname "$venv_dir")"
-      "$py" -m venv "$venv_dir"
-    fi
-    "$venv_py" -m pip install --upgrade pip >/dev/null
-    "$venv_py" -m pip install "${pkgs[@]}"
+    "$py" -B "$SCRIPT_DIR/cli_transaction.py" --install "$venv_dir" "$py_rel" "$py" "${pkgs[@]}"
   done
 }
 
@@ -1218,15 +1244,6 @@ agent_install_install_from_paths() {
   done
 }
 
-# P1 只登记解析入口。预览、写锁与安装顺序切换留到 P7。
-# AGENT_INSTALL_RESOLVE_PACKAGES 默认关闭，打开时也不在这里写盘。
-agent_install_resolve_packages_hook() {
-  if [[ "${AGENT_INSTALL_RESOLVE_PACKAGES:-0}" != "1" ]]; then
-    return 0
-  fi
-  return 0
-}
-
 # 依赖求解复用 resolve_packages。失败时只报告，不在这里写盘。
 agent_install_mark_explicit_publish_packages() {
   local list="${1:-}" name
@@ -1263,139 +1280,7 @@ agent_install_validate_env_packages() {
   return 0
 }
 
-agent_install_resolve_requested_packages() {
-  [[ -n "${AGENT_INSTALL_PACKAGES:-}" ]] || return 0
-  local catalog resolver python output status line
-  if [[ -d "${CFG[repo_root]}/agent" ]]; then
-    catalog="${CFG[repo_root]}/agent"
-  else
-    catalog="${CFG[repo_root]}"
-  fi
-  resolver="$(cd "${SCRIPT_DIR}/../../../modules/platform/distribution/src" && pwd)"
-  python="$(agent_install_venv_python)"
-  set +e
-  output="$("$python" -B - "$catalog" "$resolver" <<'PY'
-import os
-import sys
-from pathlib import Path
-
-import yaml
-
-catalog = Path(sys.argv[1])
-sys.path.insert(0, sys.argv[2])
-from packages import PackageResolveError, resolve_packages
-
-names = [part.strip() for part in os.environ.get("AGENT_INSTALL_PACKAGES", "").split(",") if part.strip()]
-try:
-    order = resolve_packages(names, catalog)
-except PackageResolveError as exc:
-    print(exc.chain, file=sys.stderr)
-    raise SystemExit(2)
-except ValueError as exc:
-    print(str(exc), file=sys.stderr)
-    raise SystemExit(2)
-found = {}
-for path in catalog.rglob("manifest.yaml"):
-    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
-    if isinstance(data, dict) and data.get("name"):
-        found[str(data["name"])] = path.parent
-for name in order:
-    directory = found.get(name)
-    if directory is None:
-        print(f"缺少包目录: {name}", file=sys.stderr)
-        raise SystemExit(2)
-    print(f"{name}\t{directory}")
-PY
-)"
-  status=$?
-  set -e
-  if (( status != 0 )); then
-    error "依赖未解决，未写入安装树"
-  fi
-  RESOLVED_PACKAGE_SPECS=()
-  while IFS= read -r line; do
-    [[ -n "$line" ]] && RESOLVED_PACKAGE_SPECS+=("$line")
-  done <<<"$output"
-}
-
-agent_install_copy_resolved_packages() {
-  local spec name src agent_root rel dest
-  (( ${#RESOLVED_PACKAGE_SPECS[@]} > 0 )) || return 0
-  agent_root="$(cd "${CFG[repo_root]}/agent" && pwd -P)"
-  for spec in "${RESOLVED_PACKAGE_SPECS[@]}"; do
-    name="${spec%%$'\t'*}"
-    src="${spec#*$'\t'}"
-    src="$(cd "$src" && pwd -P)"
-    [[ "$src" == "$agent_root/"* ]] || error "包不在 agent 树内: $name"
-    rel="${src#"$agent_root"/}"
-    dest="$(agent_store_root)/$rel"
-    ensure_dir "$(dirname "$dest")"
-    sync_runtime_tree "$src" "$dest"
-  done
-}
-
-# 旧命令只转发到 modules。以受管目录同步，升级时清除旧版复制的研发工具。
-agent_install_runtime_commands() {
-  local dest="$1" stage
-  [[ "${CFG[dry_run]}" != 1 ]] || return 0
-  stage="$(mktemp -d)"
-  "$(agent_install_venv_python)" -B - "$stage" <<'PYTHON'
-import sys
-from pathlib import Path
-
-commands = {
-    "validate-knowledge.sh": "knowledge/instance/cli/scripts/validate-knowledge.sh",
-    "validate-ontology.sh": "knowledge/ontology/cli/scripts/validate-ontology.sh",
-    "validate_knowledge.py": "knowledge/instance/cli/scripts/validate_knowledge.py",
-    "knowledge-evidence.py": "knowledge/instance/cli/scripts/knowledge-evidence.py",
-    "federation-link/docs-link.sh": "knowledge/federation/docs-link.sh",
-    "federation-write.py": "knowledge/federation/federation-write.py",
-    "function_labels.py": "sdx/architecture/labels.py",
-    "upgrade-compat.py": "platform/distribution/upgrade/upgrade-compat.py",
-}
-for name, target in commands.items():
-    script = Path(sys.argv[1]) / name
-    script.parent.mkdir(parents=True, exist_ok=True)
-    if script.suffix == ".sh":
-        relative = "../" * (2 + name.count("/"))
-        body = f"""#!/usr/bin/env bash
-set -eu
-home="$(cd "$(dirname "$0")/{relative}" && pwd)"
-exec "$BASH" "$home/modules/{target}" "$@"
-"""
-    else:
-        body = f"""#!/usr/bin/env python3
-import os, sys
-from pathlib import Path
-home = Path(__file__).resolve().parents[2]
-os.environ["PYTHONPATH"] = str(home)
-os.execv(sys.executable, [sys.executable, "-B", str(home / "modules/{target}"), *sys.argv[1:]])
-"""
-    script.write_text(body, encoding="utf-8")
-    script.chmod(0o755)
-PYTHON
-  sync_runtime_tree "$stage" "$dest/tools"
-  rm -rf "$stage"
-}
-
-# docs-core/lib 真源在 modules/core/foundation/scripts/；安装到 scripts/ 时物化实文件，避免薄包装在无 modules 的安装树断链。
-agent_install_materialize_foundation_scripts() {
-  local repo="${CFG[repo_root]:-}"
-  local foundation scripts_dest
-  foundation="${1:-$repo/agent/modules/core/foundation/scripts}"
-  [[ -d "$foundation/lib" && -f "$foundation/docs-core.sh" ]] || return 0
-  scripts_dest="$(agent_store_root)/scripts"
-  [[ -d "$scripts_dest" || -L "$scripts_dest" ]] || ensure_dir "$scripts_dest"
-  sync_runtime_tree "$foundation/lib" "$scripts_dest/lib"
-  agent_install_runtime_commands "$scripts_dest"
-  if ! cmp -s "$foundation/docs-core.sh" "$scripts_dest/docs-core.sh"; then
-    io_copy_file "$foundation/docs-core.sh" "$scripts_dest/docs-core.sh"
-  fi
-}
-
 agent_install_install() {
-  agent_install_resolve_packages_hook
-  agent_install_copy_resolved_packages
   local category child
   local -a skill_dirs=()
   if [[ -n "${CFG[repo_root]}" ]]; then
@@ -1403,18 +1288,6 @@ agent_install_install() {
       [[ -d "${CFG[repo_root]}/agent/$category" ]] || continue
       install_agent_resource "$category" "agent/$category" "$category"
     done
-    if agent_install_category_selected scripts; then
-      agent_install_materialize_foundation_scripts
-    fi
-    # 模块随所选能力安装，分类检查仍允许旧布局。
-    if (( INSTALL_SCRIPTS == 1 || INSTALL_RULES == 1 || INSTALL_KNOWLEDGE == 1 )) && [[ -d "${CFG[repo_root]}/agent/modules" ]]; then
-      install_agent_resource "modules" "agent/modules" "modules"
-      local _has_modules=0 _cat
-      for _cat in "${INSTALL_CATEGORIES[@]}"; do
-        [[ "$_cat" == modules ]] && _has_modules=1 && break
-      done
-      (( _has_modules == 0 )) && INSTALL_CATEGORIES+=(modules)
-    fi
     if (( INSTALL_CLI == 1 )); then
       agent_install_register_cli_tree "${CFG[repo_root]}/agent/cli"
     fi
@@ -1454,11 +1327,11 @@ agent_install_publish_meta_has_closure() {
     return
   fi
   python="$(agent_install_venv_python)"
-  resolver="$(cd "${SCRIPT_DIR}/../../../modules/platform/distribution/src" && pwd)"
+  resolver="$_AGENT_HOME"
   if "$python" -B - "$catalog" "$resolver" "$skill_name" <<'PY_CODE' >/dev/null 2>&1
 import sys
 sys.path.insert(0, sys.argv[2])
-from packages import PackageResolveError, resolve_packages
+from modules.platform.distribution.resolution import PackageResolveError, resolve_packages
 try:
     resolve_packages([sys.argv[3]], sys.argv[1])
 except (PackageResolveError, ValueError, OSError):
@@ -1567,22 +1440,37 @@ agent_install_resolve_explicit_publish_paths() {
 # 包清单预检：显式包选择必须能解析清单、依赖和版本区间。
 # 目录发现允许无清单的分组导航；只有被选中的根包或依赖缺清单才失败。
 agent_install_package_preflight() {
-  [[ -n "${CFG[packages]:-}" || -n "${CFG[packages_file]:-}" || -n "${CFG[lock]:-}" ]] || return 0
+  if [[ -z "${CFG[packages]}${CFG[packages_file]}${CFG[lock]}" ]]; then
+    # 本仓全量按清单求解，外部无清单目录仍按来源同步。
+    [[ "${CFG[scope]}" == [as] && -n "${CFG[repo_root]}" && ${#FROM_PATHS[@]} == 0 &&
+       -f "${CFG[repo_root]}/agent/modules/core/foundation/scripts/lib/manifest.yaml" &&
+       -f "${CFG[repo_root]}/agent/skills/agent-install/manifest.yaml" ]] || return 0
+    agent_install_check_runtime
+    DEFAULT_PLAN=1
+  fi
   local catalog="${CFG[repo_root]:-}"
   local resolver python output status
   [[ -n "$catalog" ]] || error "包选择需要 --meta 或元库根"
   if [[ -d "$catalog/agent" ]]; then catalog="$catalog/agent"; fi
-  resolver="$(cd "${SCRIPT_DIR}/../../../modules/platform/distribution/src" && pwd)"
+  resolver="$_AGENT_HOME"
   python="$(agent_install_venv_python)"
   set +e
-  output="$("$python" -B - "$catalog" "$resolver" "${CFG[packages]:-}" "${CFG[packages_file]:-}" "${CFG[lock]:-}" <<'PY'
+  output="$("$python" -B - "$catalog" "$resolver" "${CFG[packages]:-}" "${CFG[packages_file]:-}" "${CFG[lock]:-}" "${CFG[scope]}" "${CFG[store_abs]}" "$DEFAULT_PLAN" "${AGENT_PUBLISH_SKILLS[@]}" <<'PY'
 import json, os, sys
 from pathlib import Path
 catalog, resolver, requested, plan_file, lock_file = sys.argv[1:6]
 sys.path.insert(0, resolver)
-from install_plan import InstallPlanError, build_install_plan, validate_lock, validate_plan_source, load_lock, serialize_plan
+from modules.platform.distribution.installation import validate_retained_packages
+from modules.platform.distribution.installation import InstallPlanError, build_install_plan, validate_lock, validate_plan_source, load_lock, serialize_plan
 names=[x.strip() for x in requested.split(',') if x.strip()]
 try:
+    if sys.argv[8] == "1":
+        from modules.platform.distribution.resolution import load_tree
+        names = sorted(item["name"] for item in load_tree(Path(catalog))
+                       if (sys.argv[6] == "a" or item["kind"] == "skill")
+                       and item["name"] not in sys.argv[9:])
+    active_lock = Path(sys.argv[7]) / "manifest.lock"
+    active = load_lock(active_lock) if active_lock.is_file() else []
     if plan_file:
         plan=json.loads(Path(plan_file).read_text(encoding='utf-8'))
         requested_names = plan.get("requested")
@@ -1597,7 +1485,23 @@ try:
     else:
         if not names:
             raise InstallPlanError('缺少包选择')
-        plan=build_install_plan(catalog, names, target=os.environ.get('AGENT_INSTALL_TARGET',''))
+        target = os.environ.get("AGENT_INSTALL_TARGET", "")
+        pins = {p["name"]: p["version"] for p in active if p["name"] not in names}
+        plan = build_install_plan(catalog, names, target=target)
+        if any(p["name"] in pins and pins[p["name"]] != p["version"] for p in plan["packages"]):
+            plan = build_install_plan(catalog, names, target=target, pins=pins)
+    validate_retained_packages(active_lock.parent, active, plan)
+    roots = set(plan["requested"])
+    shared = [p for p in active if p["name"] in plan["order"] and p["name"] not in roots]
+    if shared:
+        pinned = {p["name"] for p in shared}
+        validate_lock({"packages": [p for p in plan["packages"] if p["name"] in pinned]}, shared)
+    scope = sys.argv[6].lower()
+    expected = {"s": "skill", "m": "module"}.get(scope)
+    if expected:
+        for item in plan["packages"]:
+            if item["name"] in roots and item["kind"] != expected:
+                raise InstallPlanError(f"scope={scope} 需要 {expected} 包: {item['name']}")
     if lock_file:
         validate_lock(plan, load_lock(lock_file))
 except (InstallPlanError, ValueError, OSError) as exc:
@@ -1612,121 +1516,98 @@ PY
   INSTALL_PLAN_JSON="$output"
 }
 
-# 安装事务：包目录、manifest.lock、归属记录、平台发现入口和目标 IDE 链接一起提交或恢复。
-agent_install_transaction_paths() {
-  local output="$1" python catalog target="$2" agent
-  python="$(agent_install_venv_python)"
-  catalog="${CFG[repo_root]:-}"
-  if [[ -d "$catalog/agent" ]]; then catalog="$catalog/agent"; fi
-  PLAN_JSON="$output" "$python" - "$catalog" "${CFG[store_abs]}" "$target" "${ENABLED_AGENTS[*]}" <<'PY'
-import json, os, sys
-from pathlib import Path
-plan = json.loads(os.environ["PLAN_JSON"])
-catalog = Path(sys.argv[1]).resolve()
-store = Path(sys.argv[2])
-target = Path(sys.argv[3])
-agents = sys.argv[4].split()
-sys.path.insert(0, os.environ.get("TRANSACTION_RESOLVER", ""))
-paths = [store / "manifest.lock", store / ".agent-install" / "ownership.json", store / "platform-discovery.json"]
-for item in plan["packages"]:
-    src = Path(item["source"]).resolve()
-    rel = src.relative_to(catalog)
-    paths.append(store / rel)
-for agent in agents:
-    paths.append(target / f".{agent}")
-for path in paths:
-    print(path)
-PY
+agent_install_default_file() {
+  local root="$1" rel="$2" store="${CFG[store_abs]}" path
+  agent_install_rel_excluded "$rel" && return 0
+  path="$store/$rel"
+  [[ ! -e "$path" || -f "$path" ]] || error "运行文件目标不是普通文件: $path"
+  while [[ "$path" != "$store" ]]; do
+    [[ ! -L "$path" ]] || error "运行文件目标含软链: $path"
+    path="${path%/*}"
+  done
+  copy_file_plain "$root/$rel" "$store/$rel"
 }
 
+# 与迁移事务的默认范围一致。逐文件补齐无包契约，不清空用户目录。
+agent_install_default_resources() {
+  local root="${CFG[repo_root]}/agent" dir file
+  if [[ -f "$root/skills/routing.md" && ! -L "$root/skills/routing.md" ]]; then
+    agent_install_default_file "$root" skills/routing.md
+  fi
+  [[ "${CFG[scope]}" == a ]] || return 0
+  for dir in "$root"/modules/{knowledge/instance,knowledge/authoring,core/collaboration,core/development}/contracts; do
+    [[ -d "$dir" ]] || continue
+    while IFS= read -r -d '' file; do
+      agent_install_default_file "$root" "${file#"$root"/}"
+    done < <(find "$dir" -type f -print0)
+  done
+}
+
+# 外层迁移入口统一管理安装、激活与恢复。这里仅执行已复核的计划。
 agent_install_apply_install_plan() {
-  local output="$1" catalog="${CFG[repo_root]:-}" python spec names name src rel dst
-  [[ -n "$output" ]] || return 0
-  if [[ -d "$catalog/agent" ]]; then catalog="$catalog/agent"; fi
+  local output="$1" python src rel dst specs
   python="$(agent_install_venv_python)"
-  local backup transaction_resolver status
-  transaction_resolver="$(cd "${SCRIPT_DIR}/../../../modules/platform/distribution/src" && pwd)"
-  backup="$(mktemp -d "${TMPDIR:-/tmp}/agent-install-txn.XXXXXX")"
-  local -a txn_paths=()
-  while IFS= read -r rel; do [[ -n "$rel" ]] && txn_paths+=("$rel"); done < <(agent_install_transaction_paths "$output" "${CFG[target_abs]}")
-  # 将路径列表编码为 NUL，避免子 shell 重新解析计划 JSON。
-  local txn_paths_file="${backup}/paths.nul"
-  printf '%s\0' "${txn_paths[@]}" > "$txn_paths_file"
-  set +e
-  (
-    set -euo pipefail
-    PYTHONPATH="$transaction_resolver${PYTHONPATH:+:$PYTHONPATH}" "$python" - "$backup" "$txn_paths_file" <<'PY'
-import sys
-from pathlib import Path
-from transaction import begin_transaction
-paths = Path(sys.argv[2]).read_bytes().split(b"\0")
-begin_transaction(sys.argv[1], [p.decode() for p in paths if p])
-PY
-    names="$(printf '%s\n' "$output" | "$python" -c 'import json,sys; print("\n".join(p["name"] for p in json.load(sys.stdin)["packages"]))')"
-    while IFS= read -r name; do
-      [[ -n "$name" ]] || continue
-      spec="$(printf '%s\n' "$output" | "$python" -c 'import json,sys; n=sys.argv[1]; p=next(x for x in json.load(sys.stdin)["packages"] if x["name"]==n); print(p["source"]+"\t"+p["name"]+"\t"+(p.get("store_path") or ""))' "$name")"
-      src="${spec%%$'\t'*}"; rest="${spec#*$'\t'}"; name2="${rest%%$'\t'*}"; rel="${rest#*$'\t'}"
-      dst="$(agent_store_root)/$rel"
-      ensure_dir "$(dirname "$dst")"
-      sync_runtime_tree "$src" "$dst"
-    done <<<"$names"
-    if [[ "${AGENT_INSTALL_INJECT:-}" == ownership ]]; then
-      printf '%s\n' '归属记录更新失败' >&2
-      exit 1
-    fi
-    TRANSACTION_RESOLVER="$transaction_resolver" PLAN_OUTPUT="$output" PLAN_STORE="$(agent_store_root)" PLAN_AGENTS="${ENABLED_AGENTS[*]}" "$python" - <<'PY'
+  local -a PLAN_SKILLS=()
+  specs="$("$python" -B -c '
+import json, sys
+for item in json.load(sys.stdin)["packages"]:
+    print(item["source"], item["store_path"], sep="\t")
+' <<<"$output")"
+  INSTALL_CATEGORIES=()
+  while IFS=$'\t' read -r src rel; do
+    case "$rel" in
+      skills/*)
+        PLAN_SKILLS+=("${rel#skills/}")
+        agent_install_collect_skill_cli_deps "$src"
+        ;;
+      modules/*) agent_install_category_selected modules || INSTALL_CATEGORIES+=(modules) ;;
+      *) error "包目标不在 modules/skills 中: $rel" ;;
+    esac
+    dst="$(agent_store_root)/$rel"
+    if dry_run_enabled && [[ ! -d "$dst" ]]; then continue; fi
+    ensure_dir "$(dirname "$dst")"
+    sync_runtime_tree "$src" "$dst"
+  done <<<"$specs"
+  if (( ${#PLAN_SKILLS[@]} )); then INSTALL_CATEGORIES+=(skills); fi
+  if (( DEFAULT_PLAN )); then agent_install_default_resources; fi
+  if (( DEFAULT_PLAN && INSTALL_CLI )); then
+    agent_install_register_cli_tree "${CFG[repo_root]}/agent/cli"
+  fi
+  agent_install_flush_clis
+  if ! dry_run_enabled; then
+    agent_install_write_plan_records "$output" "$python"
+  fi
+  local agent
+  for agent in "${ENABLED_AGENTS[@]}"; do
+    link_store_into_agent_root "$agent"
+  done
+}
+
+agent_install_write_plan_records() {
+  local output="$1" python="$2"
+  if [[ "${AGENT_INSTALL_INJECT:-}" == ownership ]]; then
+    printf '%s\n' '归属记录更新失败' >&2
+    exit 1
+  fi
+  TRANSACTION_RESOLVER="$_AGENT_HOME" PLAN_OUTPUT="$output" PLAN_STORE="$(agent_store_root)" PLAN_AGENTS="${ENABLED_AGENTS[*]}" "$python" -B - <<'PY'
 import json, os, sys
 from pathlib import Path
 sys.path.insert(0, os.environ.get("TRANSACTION_RESOLVER", ""))
-from transaction import write_ownership, write_discovery
-plan = json.loads(os.environ["PLAN_OUTPUT"])
-store = os.environ["PLAN_STORE"]
-write_ownership(store, plan)
+from modules.platform.distribution.installation import merge_install_records, write_discovery, write_lock, write_ownership
+store = Path(os.environ["PLAN_STORE"])
+locked, owned = merge_install_records(store, json.loads(os.environ["PLAN_OUTPUT"]))
+write_ownership(store, owned)
+(store / "manifest.lock").write_text(write_lock(locked), encoding="utf-8")
 if os.environ.get("AGENT_INSTALL_INJECT") == "discovery":
     print("平台发现入口切换失败", file=sys.stderr)
     raise SystemExit(1)
-write_discovery(store, plan, os.environ.get("PLAN_AGENTS", "").split())
+write_discovery(store, owned, os.environ.get("PLAN_AGENTS", "").split())
 PY
-    # write lock only after package and ownership/discovery updates succeed
-    PLAN_OUTPUT="$output" PLAN_LOCK_PATH="$(agent_store_root)/manifest.lock" "$python" - <<'PY'
-import json, os
-from pathlib import Path
-plan = json.loads(os.environ["PLAN_OUTPUT"])
-lines = ["packages:"]
-for item in plan["packages"]:
-    lines.extend([
-        f"  - kind: {item['kind']}",
-        f"    name: {item['name']}",
-        f'    version: "{item["version"]}"',
-        f'    digest: "{item["artifact_digest"]}"',
-        f'    manifest_digest: "{item["manifest_digest"]}"',
-    ])
-Path(os.environ["PLAN_LOCK_PATH"]).write_text("\n".join(lines) + "\n", encoding="utf-8")
-PY
-    local agent
-    for agent in "${ENABLED_AGENTS[@]}"; do
-      link_store_into_agent_root "$agent"
-    done
-  )
-  status=$?
-  set -e
-  if (( status != 0 )); then
-    PYTHONPATH="$transaction_resolver${PYTHONPATH:+:$PYTHONPATH}" "$python" - "$backup" <<'PY'
-import sys
-from transaction import rollback_transaction
-rollback_transaction(sys.argv[1])
-PY
-    rm -rf "$backup"
-    return "$status"
-  fi
-  rm -rf "$backup"
 }
-
 
 # 在配置、包复制和链接变动前验证整套正式工具。纯分类来源沿用原有契约。
 agent_install_check_runtime() {
-  (( INSTALL_SCRIPTS || INSTALL_RULES || INSTALL_KNOWLEDGE )) || return 0
+  agent_install_category_selected modules || return 0
   local raw kind path
   local -a roots=()
   if [[ -n "${CFG[repo_root]:-}" ]]; then
@@ -1749,7 +1630,7 @@ from pathlib import Path
 import yaml
 
 required = {
-    "core/foundation/scripts/lib": "bash docsconfig",
+    "core/foundation/scripts/lib": "bash docsconfig docs_core",
     "knowledge/federation": "link rewrite_http write operations manifest links context topology relations plans plan_legacy plan_validation cli slots check recovery",
     "knowledge/instance/cli": "validate validate_python evidence evidence_reader upgrade ontology_profile command",
     "knowledge/ontology/cli": "validate scripts command",
@@ -1809,6 +1690,32 @@ PYTHON
   done
 }
 
+# 父进程 exec 后 PID 不变。只接受该迁移脚本直接回调，环境标记本身不授权。
+agent_install_cutover() {
+  local helper="$SCRIPT_DIR/cli_transaction.py" root="${CFG[repo_root]:-$_AGENT_HOME}"
+  local python agents parent
+  [[ ! -d "$root/agent" ]] || root="$root/agent"
+  printf -v agents '%s,' "${ENABLED_AGENTS[@]}"
+  local -a args=(--store "${CFG[store_abs]}" --home "${CFG[home_abs]}" --agent-root "$root"
+    --target "${CFG[target_abs]}" --agents "${agents%,}" --scope "${CFG[scope]}")
+  [[ "${CFG[dry_run]}" != 1 ]] || args+=(--dry-run)
+  [[ -z "${CFG[approval]}" ]] || args+=(--approve-migration "${CFG[approval]}")
+  [[ -z "$INSTALL_PLAN_JSON" ]] || args+=(--plan-json "$INSTALL_PLAN_JSON")
+  if [[ "${AM_MIGRATION_CHILD:-}" == 1 ]]; then
+    [[ "${AM_MIGRATION_PARENT:-}" == "$PPID" ]] || error "拒绝非迁移入口回调"
+    parent="$(/bin/ps -ww -p "$PPID" -o command=)" || error "无法核验迁移入口"
+    [[ "$parent" == *" -B $helper --store "* ]] || error "拒绝非迁移入口回调"
+    [[ "${AM_INSTALL_PLAN:-}" == "$INSTALL_PLAN_JSON" ]] || error "迁移安装计划已变化"
+    unset AM_MIGRATION_CHILD AM_MIGRATION_PARENT AM_INSTALL_PLAN
+    return 0
+  fi
+  [[ -f "$helper" ]] || error "缺少迁移入口: $helper"
+  python="$(agent_install_venv_python)"
+  export AM_DEFAULT_PLAN="$DEFAULT_PLAN"
+  export AM_MIGRATION_PARENT="$BASHPID" AM_INSTALL_PLAN="$INSTALL_PLAN_JSON"
+  exec "$python" -B "$helper" "${args[@]}" -- "$BASH" "$SCRIPT_DIR/agent-install.sh" "$@"
+}
+
 agent_install_main() {
   agent_install_parse_args "$@"
   # 共享库也读这两个变量；预览与实跑统一以本次 CLI 为准。
@@ -1828,23 +1735,19 @@ agent_install_main() {
   fi
   if [[ -z "${INSTALL_PLAN_JSON:-}" ]]; then
     agent_install_check_runtime
-    agent_install_resolve_requested_packages
   fi
+  agent_install_cutover "$@"
   info "安装过滤：排除 ${AGENT_INSTALL_EXCLUDES[*]}；references/README.md 例外，保留运行时校验脚本。同步范围内旧研发资源与同一源陈旧类别根项会清理（.DS_Store）。"
   ensure_dir "$(agent_store_root)"
   if [[ -n "${INSTALL_PLAN_JSON:-}" ]]; then
     info "安装计划：${INSTALL_PLAN_JSON}"
-    if [[ "${CFG[dry_run]}" == 1 ]]; then
-      info "预览完成：agent-install（未写入）"
-      return 0
-    fi
-    docsconfig_write_workspace "$(agent_store_root)" "${CFG[workspace]}" "${CFG[dry_run]}"
-    agent_install_apply_install_plan "$INSTALL_PLAN_JSON"
-    info "完成：agent-install"
-    return 0
   fi
   docsconfig_write_workspace "$(agent_store_root)" "${CFG[workspace]}" "${CFG[dry_run]}"
-  agent_install_install
+  if [[ -n "${INSTALL_PLAN_JSON:-}" ]]; then
+    agent_install_apply_install_plan "$INSTALL_PLAN_JSON"
+  else
+    agent_install_install
+  fi
   if [[ "${CFG[dry_run]}" == 1 ]]; then
     info "预览完成：agent-install（未写入）"
   else

@@ -18,12 +18,8 @@ class ManifestFixture:
         self.temp=tempfile.TemporaryDirectory(); self.addCleanup(self.temp.cleanup)
         self.base=Path(self.temp.name).resolve()
         (self.base/'agents').mkdir(); (self.base/'agents/configs').write_text(f'WORK_SPACE={self.base}\n')
-        # 安装树物化：docs-core + lib（无 scripts 薄包装）
-        foundation = HERE.parents[3] / 'modules/core/foundation/scripts'
-        scripts = self.base / 'agents/scripts'
-        scripts.mkdir(parents=True)
-        shutil.copy2(foundation / 'docs-core.sh', scripts / 'docs-core.sh')
-        shutil.copytree(foundation / 'lib', scripts / 'lib')
+        runtime = 'modules/core/foundation/scripts/lib'
+        shutil.copytree(HERE.parents[3] / runtime, self.base / 'agents' / runtime)
         self.source=self.repo('consumer','business'); self.target=self.repo('provider','system')
         self.put(self.target,'SYS-A'); self.put(self.target,'SYS-B')
 
