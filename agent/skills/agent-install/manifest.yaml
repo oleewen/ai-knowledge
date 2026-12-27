@@ -4,7 +4,7 @@ name: agent-install
 risk_capabilities:
   - global_or_cross_project_write
   - authorization_stop_point
-version: "2026.12.27.1"
+version: "2026.12.27.2"
 contract_version: "1.0"
 dependencies:
   core/engineering/contracts: ">=2026.12.19.1,<2027.01.01.1"
@@ -26,6 +26,7 @@ distribution:
     - scripts/agent-cli.sh
     - scripts/agent-config.sh
     - scripts/cli_transaction.py
+    - scripts/migration_archive.py
     - scripts/migration_cutover.py
     - scripts/migration_cutover_journal.py
     - scripts/migration_plan.py

@@ -63,7 +63,9 @@ def preview(plan, store, home):
             pinned = [p for p in files if plan["keep"].get(str(Path(p).relative_to(store)))
                       == "historical-original" and tree[p] == plan["snapshots"].get(p)]
             files = [p for p in files if p not in pinned]
-            if empty or not files or any(str(Path(p).relative_to(store)) not in plan["replacements"]
+            archived = pinned and all(str(Path(p).relative_to(store)) in plan.get("archive_originals", ())
+                                      for p in pinned)
+            if empty or (not files and not archived) or any(str(Path(p).relative_to(store)) not in plan["replacements"]
                             or tree[p] != plan["snapshots"].get(p) for p in files):
                 result["keep"][name] = "unverified-or-mixed"
                 continue
@@ -83,7 +85,7 @@ def preview(plan, store, home):
                 source = plan["planned"].get(new, str(store / new))
                 result["targets"][new] = plan["snapshots"][source]["sha256"]
                 targets.append(new)
-            if pinned:
+            if pinned and not archived:
                 result["keep"][name] = "historical-original"
                 result["retained"].append(name)
                 continue

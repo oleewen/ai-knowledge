@@ -5,7 +5,7 @@ Scripts include 58567f8b originals and 405fbd14 foundation copies / exact
 agent_install_runtime_commands outputs (405fbd14 digest first). No Git or shell needed at runtime.
 """
 
-# These 58567f8b originals have no equivalent runtime replacement. Never delete.
+# These 58567f8b originals have no equivalent runtime replacement. Remove only after verified archival.
 PRESERVED = {
     "layouts/documents/session-path.md": "fc42026578dca77a8b8570b530d021928e0f6968fecddab818f34b291ee5470d",
     "semantics/ontology/schema.json": "23292be01c41ca8d97aea8f5202b1ae5b312f2f204cb018b8fd40914d0c44268",

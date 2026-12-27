@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 from migration_cutover_journal import Journal, guard
+import migration_archive as archive
 import migration_ides as ides
 import migration_instructions as instructions
 import migration_plan as inventory
@@ -217,6 +218,16 @@ def prepare(args):
             plan["backup"].append(old)
             plan["migrate"][old] = new
             del plan["keep"][old]
+    originals = archive.PRESERVED
+    if (not same_root and args.scope == "a" and os.getenv("AM_DEFAULT_PLAN") == "1"
+            and "--from" not in args.command and not any(x.startswith("--from=") for x in args.command)
+            and all(plan["keep"].get(old) == "historical-original" for old in originals)):
+        candidate = ides.preview(dict(plan, replacements=removable, archive_originals=list(originals)),
+                                 args.store, args.home)
+        if all(set(plan["consumers"].get(old, ())) <= set(candidate["migrated"])
+               for old in originals):
+            archive.preview(args, plan)
+            links = candidate
     add_external(plan, args.store, external)
     excluded = {p.name for p in roots if p.name in EXCLUDED or p.name.endswith((".pyc", ".pyo"))}
     journal = Journal(args, plan, roots, external, excluded)
@@ -306,6 +317,10 @@ def verify_install(args, batch, journal):
             raise RuntimeError(f"changed ownership or replacement: {old}")
         if set(current["consumers"].get(old, ())) != set(plan["consumers"].get(old, ())):
             raise RuntimeError(f"changed consumers: {old}")
+    for old in plan.get("archive", {}).get("originals", ()):
+        if (current["keep"].get(old) != "historical-original" or
+                set(current["consumers"].get(old, ())) != set(plan["consumers"].get(old, ()))):
+            raise RuntimeError(f"changed archive source: {old}")
     restrict_replacements(current, plan["replacements"])
     if preview_instructions(current, store, args.home) != batch["instructions"]:
         raise RuntimeError("instruction plan changed")
@@ -323,6 +338,12 @@ def activate(args, batch, journal):
     links, docs = batch["links"], batch["instructions"]
     store = args.store
     verify_install(args, batch, journal)
+    info = plan.get("archive")
+    if info:
+        data, _ = archive.build(args.agent_root)
+        if archive.sha(data) != info["sha256"]:
+            raise RuntimeError("archive changed after approval")
+        archive.verify(store, info, data)
     ides.apply(links)
     apply_instructions(docs)
     for name in links["retained"]:
@@ -330,7 +351,10 @@ def activate(args, batch, journal):
     verified = inventory.build_plan(store, args.agent_root, home=args.home, target=args.target,
                                     migrated=links["retained"])
     for old in plan["delete"]:
-        if verified["migrate"].get(old) != plan["migrate"][old]:
+        if info and old in info["originals"]:
+            if verified["keep"].get(old) != "historical-original" or verified["consumers"].get(old):
+                raise RuntimeError(f"unreleased archive source: {old}")
+        elif verified["migrate"].get(old) != plan["migrate"][old]:
             raise RuntimeError(f"changed ownership, target or reference: {old}")
         path = store / old
         before = plan["snapshots"][str(path)]
@@ -353,6 +377,8 @@ def activate(args, batch, journal):
         guard(path, store)
         verify_lock(journal)
         check(path, before)
+        if info and old in info["originals"]:
+            archive.verify(store, info)
         path.unlink()
         journal.removed(path, before, data)
     verify_lock(journal)

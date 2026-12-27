@@ -130,6 +130,20 @@ class CutoverTests(unittest.TestCase):
             migration_ides.apply(result)
             self.assertTrue(link.is_symlink() and (link.parent / new).is_file())
 
+    def test_archive_reuse_and_conflict(self):
+        sys.path.insert(0, str(SCRIPTS))
+        self.addCleanup(sys.path.pop, 0)
+        import migration_archive as archive
+        data = b"approved archive"
+        info = dict(path=".agent-install/archives/test.zip", sha256=archive.sha(data))
+        path = self.store / info["path"]
+        archive.verify(self.store, info, data)
+        archive.verify(self.store, info)
+        path.write_bytes(b"foreign")
+        with self.assertRaises(RuntimeError):
+            archive.verify(self.store, info, data)
+        self.assertEqual(path.read_bytes(), b"foreign")
+
     def approval(self):
         output = self.invoke("--dry-run")
         return next(line.split()[-1] for line in output.splitlines()
