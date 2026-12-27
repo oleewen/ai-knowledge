@@ -25,6 +25,7 @@ distribution:
     - scripts/agent-install.sh
     - scripts/agent-cli.sh
     - scripts/agent-config.sh
+    - scripts/cli_transaction.py
     - scripts/migration_cutover.py
     - scripts/migration_cutover_journal.py
     - scripts/migration_plan.py
