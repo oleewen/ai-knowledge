@@ -1,0 +1,238 @@
+"""Approval and transaction boundary for agent-install."""
+import argparse
+import hashlib
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+from migration_cutover_journal import Journal, guard
+import migration_ides as ides
+import migration_instructions as instructions
+import migration_plan as inventory
+
+
+def parse_args():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name in ("store", "home", "agent-root", "target"):
+        parser.add_argument("--" + name, type=Path, required=True)
+    parser.add_argument("--agents", required=True)
+    parser.add_argument("--scope", required=True, choices=("a", "s", "m", "c"))
+    parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--approve-migration")
+    parser.add_argument("--plan-json", type=json.loads)
+    parser.add_argument("command", nargs=argparse.REMAINDER)
+    args = parser.parse_args()
+    if args.command[:1] != ["--"] or len(args.command) < 2:
+        parser.error("expected -- COMMAND")
+    for path in (args.store, args.home, args.agent_root, args.target):
+        if not path.is_absolute() or ".." in path.parts:
+            parser.error(f"invalid root: {path}")
+    return args
+
+
+EXCLUDED = {"README", "README.md", "readme.md", "tests", "evals", "__pycache__",
+            ".pytest_cache", ".hypothesis", ".DS_Store", "test-core.sh", "grader.md"}
+
+
+def selected_roots(args):
+    if args.plan_json is not None:
+        for package in args.plan_json["packages"]:
+            rel = Path(package["store_path"])
+            if (rel.is_absolute() or ".." in rel.parts or len(rel.parts) < 2
+                    or rel.parts[0] not in ("skills", "modules")
+                    or Path(package["source"]).resolve() != (args.agent_root / rel).resolve()):
+                raise ValueError(f"invalid package: {rel}")
+            yield args.agent_root / rel
+        return
+    for category, scope in (("skills", "s"), ("modules", "m")):
+        if args.scope not in ("a", scope):
+            continue
+        for root in sorted((args.agent_root / category).glob("*")):
+            if root.name.startswith(".") or root.name in ("agent-publish", "kb-publish"):
+                continue
+            yield root
+
+
+def distributed(root):
+    manifest = root / "manifest.yaml"
+    include = None
+    if manifest.is_file():
+        import yaml
+        data = yaml.safe_load(manifest.read_bytes()) or {}
+        include = (data.get("distribution") or {}).get("include")
+    for path in inventory._leaves(root):
+        rel = path.relative_to(root) if path != root else Path(path.name)
+        if include is not None and not any(rel.is_relative_to(str(p).lstrip("/")) for p in include):
+            continue
+        parts = rel.parts[:-1] if rel.parts[-2:] == ("references", "README.md") else rel.parts
+        if any(p in EXCLUDED or p.endswith((".pyc", ".pyo")) for p in parts):
+            continue
+        yield path
+
+
+def install_arguments(command):
+    args = iter(command[1:])
+    for arg in args:
+        if arg == "--approve-migration":
+            next(args, None)
+        elif arg != "--dry-run" and not arg.startswith("--approve-migration="):
+            yield arg
+
+
+def prepare(args):
+    roots = list(selected_roots(args))
+    files = {str(p.relative_to(args.agent_root)): p
+             for root in roots for p in distributed(root)}
+    plan = inventory.build_plan(args.store, args.agent_root, home=args.home, planned=files)
+    same_root = args.agent_root.resolve() == args.store.resolve()
+    for old, new in list(plan["replacements"].items()):
+        if same_root or new not in plan["planned"]:
+            plan["keep"][old] = "no-selected-source"
+            del plan["replacements"][old]
+            if old in plan["migrate"]:
+                del plan["migrate"][old]
+                plan["delete"].remove(old)
+                plan["backup"].remove(old)
+    links = ides.preview(plan, args.store, args.home)
+    docs = instructions.preview(plan, args.store, args.home)
+    released = set(links["migrated"])
+    pairs = {tuple(pair) for pair in docs["migrated_refs"]}
+    for old, new in plan["replacements"].items():
+        if old in plan["delete"]:
+            continue
+        if all(p in released or (p, old) in pairs for p in plan["consumers"][old]):
+            plan["delete"].append(old)
+            plan["backup"].append(old)
+            plan["migrate"][old] = new
+            del plan["keep"][old]
+    journal = Journal(args, plan, roots)
+    batch = dict(outputs=journal.before, store=str(args.store), home=str(args.home),
+                 agent_root=str(args.agent_root), target=str(args.target), agents=args.agents,
+                 scope=args.scope, arguments=list(install_arguments(args.command)),
+                 packages=args.plan_json, plan=plan, links=links, instructions=docs)
+    return journal, batch
+
+
+def digest(batch):
+    return hashlib.sha256(json.dumps(batch, sort_keys=True).encode()).hexdigest()
+
+
+def check(path, expected):
+    if inventory.snapshot(path) != expected:
+        raise RuntimeError(f"changed path: {path}")
+
+
+def backup_path(store, old, info):
+    return store / ".agent-install/backups" / info["sha256"] / old
+
+
+def verify_install(args, batch, journal):
+    plan = batch["plan"]
+    store = args.store
+    current = inventory.build_plan(store, args.agent_root, home=args.home)
+    for key, before in plan["snapshots"].items():
+        path = Path(key)
+        if path in journal.after:
+            continue
+        # The installer may create the modules manifest directory.
+        if path == store / ".agent-install/manifests/modules":
+            continue
+        check(path, before)
+    for old, new in plan["replacements"].items():
+        if current["replacements"].get(old) != new:
+            raise RuntimeError(f"changed ownership or replacement: {old}")
+        if current["consumers"].get(old, []) != plan["consumers"].get(old, []):
+            raise RuntimeError(f"changed consumers: {old}")
+    if instructions.preview(current, store, args.home) != batch["instructions"]:
+        raise RuntimeError("instruction plan changed")
+    for path, expected in journal.after.items():
+        check(path, expected)
+
+
+def verify_lock(journal):
+    lock = journal.args.store / "manifest.lock"
+    check(lock, journal.after.get(lock, journal.before[str(lock)]))
+
+
+def activate(args, batch, journal):
+    plan = batch["plan"]
+    links, docs = batch["links"], batch["instructions"]
+    store = args.store
+    verify_install(args, batch, journal)
+    ides.apply(links)
+    instructions.apply(docs)
+    verified = inventory.build_plan(store, args.agent_root, home=args.home)
+    for old in plan["delete"]:
+        if verified["migrate"].get(old) != plan["migrate"][old]:
+            raise RuntimeError(f"changed ownership, target or reference: {old}")
+        path = store / old
+        before = plan["snapshots"][str(path)]
+        backup = backup_path(store, old, before)
+        guard(backup, store)
+        backup.parent.mkdir(parents=True, exist_ok=True)
+        check(path, before)
+        with backup.open("xb") as stream:
+            os.fchmod(stream.fileno(), before["mode"] & 0o777)
+            data = path.read_bytes()
+            stream.write(data)
+            stream.flush()
+            os.fsync(stream.fileno())
+        if inventory.snapshot(backup)["sha256"] != before["sha256"]:
+            raise RuntimeError(f"backup failed: {path}")
+        guard(path, store)
+        verify_lock(journal)
+        check(path, before)
+        path.unlink()
+        journal.removed(path, before, data)
+    verify_lock(journal)
+
+
+def main(args):
+    journal, batch = prepare(args)
+    plan = batch["plan"]
+    required = plan["delete"] or batch["links"]["actions"] or batch["instructions"]["replace"]
+    token = digest(batch)
+    if args.dry_run:
+        for group in (plan, batch["links"], batch["instructions"]):
+            print(json.dumps({k: v for k, v in group.items() if k not in ("snapshots", "planned")},
+                             ensure_ascii=False))
+        print(f"migration-approval: {token}", flush=True)
+    elif (required or args.approve_migration) and args.approve_migration != token:
+        raise ValueError("migration approval missing or changed, repeat --dry-run and --approve-migration")
+    env = dict(os.environ, HOME=str(args.home), AM_MIGRATION_CHILD="1", PYTHONDONTWRITEBYTECODE="1")
+    if args.dry_run:
+        command = args.command[1:]
+        if "--dry-run" not in command:
+            command.append("--dry-run")
+        return subprocess.run(command, env=env).returncode
+    journal.begin()
+    status = None
+    try:
+        try:
+            status = subprocess.run(args.command[1:], env=env).returncode
+        finally:
+            journal.capture(status == 0)
+        if status:
+            raise SystemExit(status)
+        if required:
+            activate(args, batch, journal)
+        return 0
+    except BaseException:
+        try:
+            instructions.rollback(batch["instructions"])
+        except RuntimeError as error:
+            print(error, file=sys.stderr)
+        conflicts = ides.rollback(batch["links"])
+        if conflicts:
+            print(f"rollback conflicts: {conflicts}", file=sys.stderr)
+        journal.rollback()
+        raise
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main(parse_args()))
+    except (OSError, ValueError, RuntimeError) as error:
+        sys.exit(f"migration: {error}")
