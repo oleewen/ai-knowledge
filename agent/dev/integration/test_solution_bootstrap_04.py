@@ -39,7 +39,11 @@ class BootstrapTests(unittest.TestCase):
                 dict(self.row, ec="EC-B", role="协同"), dict(self.row, ec="EC-C", role="使用")]
         stage = dict(self.stage, required_ec=["EC-SETTLE", "EC-A", "EC-B", "EC-C"])
         self.flow.place("VS-ORDER", dict(self.flow.domestic, stages=json.dumps([stage])))
-        result = self.check(**dict(self.bs, ec_assignments=json.dumps(rows)))
+        fields = dict(self.bs, ec_assignments=json.dumps(rows))
+        self.assertEqual("FAIL", self.check(**fields)["status"])
+        self.put("BS-OTHER", **dict(self.bs, ec_assignments=json.dumps([
+            dict(self.row, ec=ec) for ec in ("EC-A", "EC-B", "EC-C")])))
+        result = self.check(**fields)
         self.assertEqual("PASS", result["status"], result)
         self.assertEqual({"primary": ["BSD-ORDER-L1"], "collaborators": ["BD-ORDER", "BSD-ORDER-L1"],
                           "usage": ["BSD-ORDER-L2"], "assumed": ["BD-ORDER", "BSD-ORDER-L1"]},
@@ -207,3 +211,112 @@ class BootstrapTests(unittest.TestCase):
         result = self.check(**self.bs)
         self.assertEqual("FAIL", result["status"])
         self.assertIn("VS-ORDER#review", str(result["missing"]))
+
+    def test_overlap_blocks_binding_until_stage_disambiguation(self):
+        self.flow.place("VS-ORDER", dict(self.flow.domestic, stages=json.dumps([
+            self.stage, dict(self.stage, id="retry")])))
+        self.put("BS-OTHER", **self.bs)
+        bound = dict(self.bs, library_binding="LIB-REFUND", ec_assignments=json.dumps([
+            dict(self.row, vss="VS-ORDER#review")]))
+        result = self.check(**bound)
+        self.assertEqual("FAIL", result["status"])
+        for detail in ("冲突", "BS-OTHER", "BS-LOGISTICS", "VS-ORDER#review"):
+            self.assertIn(detail, str(result["missing"]))
+        for cli, code, report in self.reports(bound):
+            self.assertEqual(1, code, cli)
+            self.assertIn("主责范围冲突", str(report))
+        self.put("BS-OTHER", **dict(self.bs, ec_assignments=json.dumps([
+            dict(self.row, vss="VS-ORDER#retry")])))
+        self.assertEqual("PASS", self.check(**bound)["status"])
+
+    def test_usage_requires_verified_stage_coverage_for_gap(self):
+        from modules.knowledge.ontology.query.solution_bootstrap import responsibility
+
+        self.fx.place([("EC", "EC-A", "business", "enterprise", None)],
+                      rels={"EC-A": "- maps_to: BD-ORDER\n"})
+        stage = dict(self.stage, required_ec=["EC-SETTLE", "EC-A"])
+        fields = dict(self.bs, ec_assignments=json.dumps([self.row, dict(self.row, ec="EC-A", role="使用")]))
+        for coverage, status, reason in (
+                ({}, "UNVERIFIED", "待核实"),
+                ({"authorized": True}, "UNVERIFIED", "待核实"),
+                ({"complete": True}, "UNVERIFIED", "待核实"),
+                ({"authorized": True, "complete": True}, "FAIL", "分配缺口")):
+            stage["assignment_coverage"] = coverage
+            self.flow.place("VS-ORDER", dict(self.flow.domestic, stages=json.dumps([stage])))
+            result = self.check(**fields)
+            self.assertEqual("FAIL", result["status"])
+            self.assertIn(reason, str(result["missing"]))
+            lookup = responsibility(self.root, "EC-A", "VS-ORDER", "review")
+            self.assertEqual(status, lookup["status"])
+            self.assertIn(reason, str(lookup["gaps"]))
+            self.assertFalse(lookup["primary"])
+            self.assertEqual(["BS-LOGISTICS"], [r["bs"] for r in lookup["excluded_users"]])
+        self.put("BS-OTHER", **dict(self.bs, ec_assignments=json.dumps([dict(self.row, ec="EC-A")])))
+        self.assertEqual("PASS", self.check(**fields)["status"])
+
+    def test_non_core_stage_exemption_is_revocable(self):
+        self.fx.place([("EC", "EC-A", "business", "enterprise", None)],
+                      rels={"EC-A": "- maps_to: BD-ORDER\n"})
+        self.fx.place([("BD", "BD-ORDER", "business", "enterprise", None)],
+                      rels={"BD-ORDER": "- children: BSD-ORDER-L1\n- mapped_by: EC-A\n"})
+        extra = dict(self.row, ec="EC-A", core=False, stage_not_applicable_reason="仅供内部培训")
+        fields = dict(self.bs, library_binding="LIB-REFUND")
+        fields["ec_assignments"] = json.dumps([self.row, extra])
+        self.assertEqual("PASS", self.check(**fields)["status"])
+        for cli, code, report in self.reports(fields):
+            self.assertIn(code, (0, 2), cli + str(report)[-500:])
+        extra["stage_not_applicable_reason"] = " "
+        fields["ec_assignments"] = json.dumps([self.row, extra])
+        self.assertIn("待核实", str(self.check(**fields)["missing"]))
+        for cli, code, report in self.reports(fields):
+            self.assertEqual(1, code, cli)
+            self.assertIn("缺少适用阶段 EC-A", str(report))
+
+    def test_reserve_ec_and_exempt_assignment_cannot_replace_core(self):
+        self.fx.place([("EC", "EC-A", "business", "enterprise", None)],
+                      rels={"EC-A": "- maps_to: BD-ORDER\n"})
+        self.assertEqual("PASS", self.check(**self.bs)["status"])
+        reserve = dict(self.row, ec="EC-A", core=False, stage_not_applicable_reason="仅供培训")
+        result = self.check(**dict(self.bs, ec_assignments=json.dumps([reserve])))
+        self.assertIn("缺少核心能力分配", result["missing"])
+        stage = dict(self.stage, required_ec=["EC-SETTLE", "EC-A"])
+        self.flow.place("VS-ORDER", dict(self.flow.domestic, stages=json.dumps([stage])))
+        self.assertIn("EC-A", str(self.check(**self.bs)["missing"]))
+        self.put("BS-OTHER", **dict(self.bs, ec_assignments=json.dumps([dict(self.row, ec="EC-A")])))
+        self.assertEqual("PASS", self.check(**self.bs)["status"])
+
+    def test_incomplete_primary_evidence_is_not_a_confirmed_gap(self):
+        from modules.knowledge.ontology.query.solution_bootstrap import responsibility
+
+        stage = dict(self.stage, assignment_coverage={"authorized": True, "complete": True})
+        self.flow.place("VS-ORDER", dict(self.flow.domestic, stages=json.dumps([stage])))
+        self.put("BS-OTHER", **dict(self.bs, ec_assignments=json.dumps([dict(self.row, requirement="")])))
+        result = responsibility(self.root, "EC-SETTLE", "VS-ORDER", "review")
+        self.assertEqual("UNVERIFIED", result["status"])
+        self.assertIn("BS-OTHER", str(result["unknown_scope_candidates"]))
+        self.assertNotIn("分配缺口", str(result["gaps"]))
+        self.assertIn("待核实", str(self.check(**self.bs)["missing"]))
+
+    def test_non_core_stage_does_not_expand_required_assignments(self):
+        from modules.knowledge.ontology.query.solution_bootstrap import responsibility
+
+        for ec in ("EC-B", "EC-C"):
+            self.fx.place([("EC", ec, "business", "enterprise", None)],
+                          rels={ec: "- maps_to: BD-ORDER\n"})
+        extra = dict(self.stage, id="training", required_ec=["EC-B", "EC-C"])
+        self.flow.place("VS-ORDER", dict(self.flow.domestic, stages=json.dumps([self.stage, extra])))
+        row = dict(self.row, ec="EC-B", core=False)
+
+        def check_rows():
+            return self.check(**dict(self.bs, ec_assignments=json.dumps([self.row, row])))
+
+        result = check_rows()
+        self.assertEqual("PASS", result["status"], result["missing"])
+        self.assertEqual("UNVERIFIED", responsibility(self.root, "EC-C", "VS-ORDER", "training")["status"])
+        row["core"] = True
+        self.assertIn("EC-C", str(check_rows()["missing"]))
+        row.update(core=False, role="使用")
+        self.assertEqual(["EC-B VSS VS-ORDER#training 主责待核实"], check_rows()["missing"])
+        row["role"] = "主责"
+        self.flow.place("VS-ORDER", dict(self.flow.domestic, stages=json.dumps([self.stage])))
+        self.assertIn("缺少适用阶段 EC-B，待核实", check_rows()["missing"])

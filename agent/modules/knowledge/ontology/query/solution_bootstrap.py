@@ -3,13 +3,11 @@ import re
 from pathlib import Path
 
 from modules.knowledge.ontology.model import frontmatter
-from modules.knowledge.ontology.model.edge_rules import ec_domain
 from modules.knowledge.ontology.model.profile import parse_ontology_profile
 from modules.knowledge.ontology.model.source import relation_records, whitelisted_files
 from modules.knowledge.ontology.model.solution import (
-    assignments, domain_summary, prerequisites, stages_by_id, valid_assignment,
+    assignments, domain_summary, prerequisites, stage_responsibility, stages_by_id,
 )
-from .business_solution import resolve_ec_responsibilities
 
 
 def _catalog(root):
@@ -61,16 +59,4 @@ def responsibility(enterprise, ec, stream, stage):
     records = _catalog(enterprise)
     key = f"{stream}#{stage}"
     source = stages_by_id({stream: records[stream]})[key]
-    scope = source.get("service_scope")
-    if not scope or ec not in source.get("required_ec", []):
-        raise ValueError(f"{key} 缺少服务范围或未要求 {ec}")
-    rows = [dict(row, bs=eid) for eid, bs in records.items() if bs["hierarchy"] == "BS"
-            for row in assignments(bs) if valid_assignment(row)
-            and ec_domain(row["ec"], records)
-            and row["scope"] == scope and row.get("vss", key) == key]
-    result = resolve_ec_responsibilities(rows, ec, service_scope=scope)
-    if len(result["primary"]) > 1:
-        result.update(status="UNVERIFIED", unknown_scope_candidates=result["primary"],
-                      primary=[], gaps=[f"{ec} 主责范围冲突，请核实 VSS {key}"])
-    result["vss"] = key
-    return result
+    return stage_responsibility(records, ec, key, source)
