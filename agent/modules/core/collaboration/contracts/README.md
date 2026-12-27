@@ -1,6 +1,6 @@
 # 协作协议（protocols）
 
-> Agent 与 docs-* 技能的**工作流、闸门与表达**约定；语义真源在 [semantics](../../../knowledge/README.md)。
+> Agent 与[语义族技能](../../../../skills/routing.md)的**工作流、闸门与表达**约定；语义真源在 [semantics](../../../knowledge/README.md)。
 
 ## 组件
 

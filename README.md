@@ -15,7 +15,7 @@
 | 价值 | 要点 |
 | --- | --- |
 | SSOT | 实体按层首次定义，通过 **ID** 与规定链接引用 |
-| Skills 链 | `docs-*` 构建 × `sdx-*` 交付；产物上行归并 |
+| Skills 链 | `kn-*` 构建 × `sdx-*` 交付；产物上行归并 |
 | 联邦 | 企业 → 业务 → 系统 → 应用；link 建联与检查 / Git 更新 / distill 上行 |
 | Agent 友好 | Rules + Skills；Markdown + YAML + Git |
 

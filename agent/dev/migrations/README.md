@@ -23,6 +23,5 @@ agent/dev/migrations/
 
 迁移维护者负责 [登记表](registry.yaml)。planned 只记录计划，executable 仍需单独授权，completed 保留完成证据，archived 仅供查阅，disabled 禁止常规执行。登记本身不启动任务。
 
-- [常规登记检查](../integration/test_migration_registry.py) 接管原技能切换测试的停用断言，按身份核对两项状态。Quick 和 Full 都通过 integration 发现一次。
-- [专项回归](skill-cutover/rehearsal.py) 保留旧布局数量、预览、执行与核验、故障回退、过期授权、续跑、恢复七项，另测命令行审批。仅按[演练说明](skill-cutover/README.md)显式运行。
+- [常规登记检查](../integration/test_migration_registry.py) 核对归档状态和登记目录，检查是否存在未登记的迁移资源。
 - cutover 01–11 和 task 系列保留在集成套件，按[场景](../testing/repository/scenarios.sh)检索。摘要、恢复及消费方测试读取 ontology-v1 静态样本，不运行归档迁移。

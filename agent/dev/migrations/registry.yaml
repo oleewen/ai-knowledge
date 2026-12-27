@@ -3,12 +3,6 @@
 # 全部条目默认停用：不在产品正常运行路径启用，仅在显式授权时执行。
 version: 1
 migrations:
-  - id: skill-cutover
-    title: 技能入口切换与恢复演练
-    status: disabled
-    scope: agent/skills 入口切换（26 旧名 → 34 新名）
-    entry: agent/dev/migrations/skill-cutover
-    evidence: ""
   - id: ontology-v1
     title: Ontology v1 迁移夹具
     status: archived
