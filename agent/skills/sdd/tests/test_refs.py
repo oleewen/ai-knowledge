@@ -2,7 +2,7 @@ import unittest
 
 import test_ownership
 from test_workspace import snapshot
-from tools.workspace import WorkspaceError, resolve_feature
+from scripts.lib.workspace import WorkspaceError, resolve_feature
 
 
 class TicketReferences(unittest.TestCase):

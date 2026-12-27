@@ -17,7 +17,7 @@ class Tickets(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name).resolve()
-        self.feature = self.root / "feature-demo"
+        self.feature = self.root / "spec-demo"
         self.issues = self.feature / "issues"
         self.issues.mkdir(parents=True)
         (self.feature / "spec.md").write_text("# Parent")
@@ -44,7 +44,7 @@ Ship
         return path
 
     def record(self, number, deps=()):
-        from tools.acceptance import requirements_digest
+        from scripts.lib.acceptance import requirements_digest
         path = self.ticket(number, deps, status="resolved")
         self.context = dict(version="abc", dirty="clean", environment="mac", commands="pytest")
         record = dict(**self.context, requirements=requirements_digest(self.feature, number),
@@ -104,7 +104,7 @@ Ship
             self.command("status", 1)
 
     def test_insert_predecessor(self):
-        self.ticket("02", ["feature-demo#05"])
+        self.ticket("02", ["spec-demo#05"])
         self.ticket("03", ["02"])
         self.ticket("05")
         self.command("check")
@@ -195,6 +195,6 @@ Ship
         self.assertEqual(self.command("check", 1)["errors"][0]["code"], "duplicate")
 
     def test_template(self):
-        template = CLI.parents[1] / "templates/ticket.md"
+        template = CLI.parents[1] / "assets/ticket-template.md"
         (self.issues / "01-example.md").write_bytes(template.read_bytes())
         self.assertEqual(self.command()["ready"], ["01"])

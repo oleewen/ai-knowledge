@@ -1,10 +1,10 @@
 # SDD 验收与完成
 
-按[工单契约](ticket.md)逐项核实。负责人保留原输入、预期与实际输出，核实工程规范和当前批准行为。关键规则、边界、跨票行为及已知反例各写独立结果，注明用例名和证据位置。已复现的失败即使未进入套件也要登记。工具只检查结构和一致性，无法判断文本是否属实。
+按[工单契约](ticket.md)逐项核实工程规范和批准行为。负责人保留原输入、预期和实际输出。关键规则、边界、跨票行为和已知反例分别记录结果、用例名和证据位置。已复现的失败即使未进套件也须登记。工具只检查结构和一致性，不能判断真伪。
 
 ## 记录
 
-每票在唯一二级 Evidence 章节保留一个 yaml 围栏，按[模板](../templates/acceptance.md)填写。嵌套示例不计。验收记录独立声明整数 `format_version: 1`，不改变工单头或恢复记录。单票只用票内 Evidence 作最终记录，不另建统一报告。Acceptance Criteria 每个非空行只能写一个 `- [x] 条件`，实际通过才勾选。单票 results 是按条件顺序一一对应的非空字符串列表。
+每票在唯一二级 Evidence 章节保留一个 yaml 围栏，按[模板](../../assets/acceptance-template.md)填写。嵌套示例不计。验收记录独立声明整数 `format_version: 1`，不改变工单头或恢复记录。按当前实际票数选材料。单票即使由他人独立集成验收也只用票内 Evidence，不另建统一报告。Acceptance Criteria 每个非空行只能写一个 `- [x] 条件`，实际通过才勾选。单票 results 是按条件顺序一一对应的非空字符串列表。
 
 多票另在 Feature 的 `evidence/acceptance.md` 写唯一统一报告。新版 results 为票号到组合复验结果的映射，例如 `{"01": "预览拒绝改名", "02": "恢复后原件一致"}`。键必须是字符串，与全图精确匹配，拒绝重复、遗漏、额外编号和空结果。票内版本、工作区摘要或环境与最终现场不同的，统一报告须在 equivalence 中按票号说明等效性依据。
 
@@ -16,19 +16,22 @@
 
 ## 实施边界与旧记录
 
-进入实施后，`spec.md`、`plan.md` 只作规划背景。两者变化不影响单票或统一验收，也不改变已完成状态。仍须独立核实正式约束。
+实施后按[实施依据](ticket.md#实施依据)验收。`spec.md`、`plan.md` 变化不影响单票、统一验收或已完成状态。仍须独立核实正式约束。
 
 无 format_version 的记录按旧契约读取，保留 inputs、limitations、baseline、failures、exceptions 和最终 scope 要求。旧统一列表每项须以票号、空白和实际结果开头，逐票唯一且完整。旧单票另有报告时两份都须通过，现场和已声明审查、范围须一致。新版单票与独立报告并存、版本未知、冲突或覆盖不明均阻断结案。只读检查不改原件，迁移须先取得用户逐票批准并复验。
 
-旧版包含规划文件的摘要不能自动迁移。已有旧认领须按[工单契约](ticket.md)安全重新确认。旧证据和统一报告须对照当前工单、依赖、正式约束与候选版本重新核实，复验受影响项后据实重记，禁止只替换摘要。
+旧摘要含规划文件时不能自动迁移。按[工单契约](ticket.md)复核旧认领。对照当前工单、依赖、正式约束和候选版本核实旧证据与统一报告，复验受影响项后据实重记，禁止只替换摘要。
 
 ## 只读接口
 
-从技能根导入 [tools.acceptance](../tools/acceptance.py)。feature 为活动目录绝对 Path。用 `current_context(feature, supplied)` 取得现场。传入本次实际执行的 commands 字符串（每行一条），可用 required_commands 列表核对必要命令。未执行或未通过时传 `verified: false`。工具不执行报告中的命令。当前验证者须独立确认执行结果，禁止从旧报告反填。可把本次已知的 limitations、counterexamples、failures、references 一并传入核对。接口用 context 字典，命令行用 SDD_ACCEPTANCE_CONTEXT JSON 对象。
+清单 acceptance_api 指向 [scripts.lib.acceptance](../../scripts/lib/acceptance.py)。从技能根导入，仅公开下列三种调用，内部快照、工单图和最终验收开关由工具管理。
 
-存在 Git 工作区时核对完整 HEAD，dirty 为 clean 或状态、暂存与未暂存差异、未跟踪内容的 SHA-256 摘要。排除工作区占用文件 .sdd-writer 和默认 .sdd 目录或自定义根下当前 Feature，避免记录自身改变摘要。无 Git 时显式提供 version 和 dirty。environment 默认取当前系统、架构和 Python 版本，验证环境不同或涉及其他依赖时显式提供实测环境。现场不一致须复核并重跑受影响项和必要检查。
+feature 为活动目录绝对 Path。用 `current_context(feature, supplied)` 取得现场。传入本次实际执行的 commands 字符串（每行一条），可用 required_commands 列表核对必要命令。未执行或未通过时传 `verified: false`。工具不执行报告中的命令。当前验证者须独立确认执行结果，禁止从旧报告反填。可把本次已知的 limitations、counterexamples、failures、references 一并传入核对。接口用 context 字典，命令行用 SDD_ACCEPTANCE_CONTEXT JSON 对象。
 
-1. 每票 requirements 填 `requirements_digest(feature, issue)`，issue 为编号。摘要覆盖本票及递归前置票的类型、依赖、重开标识和除 Evidence 外的正文，忽略验收勾选。有效决定和正式约束写入受影响工单。更新前用 `acceptance_errors(feature, issue, context=context)` 检查拟完成票的落盘证据，空列表才通过，生命周期和归属另查。
+- **版本和工作区**。优先核对活动占用绑定的集成工作区和对应写权记录。也可在 supplied 或 SDD_ACCEPTANCE_CONTEXT 中用 workspace 传已核实的候选工作区绝对路径。两者冲突、已指定目录不可访问或占用不一致时停止。均缺失时才从工单目录向上定位。外置工单跨仓验收时沿用 current_context 返回的 workspace，释放后复查或归档须再次确认候选路径，不从历史记录推断写权。Git 项目核对完整 HEAD。dirty 填 clean 或状态、暂存与未暂存差异、未跟踪内容的 SHA-256 摘要。排除 .sdd-writer 和默认 .sdd 目录或自定义根下当前 Feature，避免记录自身改变摘要。无 Git 时显式提供 version 和 dirty。
+- **环境**。environment 默认取系统、架构和 Python 版本。验证环境不同或涉及其他依赖时显式提供实测环境。现场不一致须复核，重跑受影响项和必要检查。
+
+1. 每票 requirements 填 `requirements_digest(feature, issue)`，issue 为编号。摘要覆盖本票及递归前置票的类型、依赖、重开标识和除 Evidence 外的正文，忽略验收勾选。有效决定和正式约束写入受影响工单。更新前用 `acceptance_errors(feature, issue, context=context)` 检查拟完成票的落盘证据，空列表才通过，生命周期和归属另查。独立单票认领在预检、恢复和关票时均检查最终两轴，途中追加其他票也不降级。普通编排票可先按阶段验收。
 2. 统一报告 requirements 填 `requirements_digest(feature)`，同时绑定所有票的证据。勾选或追加执行证据不改变单票需求摘要，验收仍检查勾选和证据，证据变化后须复核统一报告。各票可在不同版本验证，负责人须核实与最终版本的等效性并在统一报告逐票说明。归档前用 `acceptance_errors(feature, context=context)` 检查全图、每票和最终记录，另查认领、冲突和引用。
 3. check 和 status 的 ok 表示读取与图检查结果。state 从空集 draft、全待办 ready、可推进 implementing、无法推进或图错误 blocked 推导，blocked 字段单列障碍。全 resolved 时按 acceptance_errors 区分 verifying 与 completed。显式读取根下 archive 中的 Feature 得到 archived，仅说明位置。完成后保留活动目录，合入、发布和归档均需另行授权。
 

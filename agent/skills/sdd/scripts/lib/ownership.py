@@ -2,7 +2,6 @@
 from contextlib import contextmanager, nullcontext
 from datetime import datetime, timezone
 import ctypes
-import hashlib
 import hmac
 import json
 import os
@@ -16,7 +15,7 @@ import yaml
 
 from .acceptance import acceptance_errors, requirements_digest
 from .tickets import Snapshot, inspect_feature, TicketLoader
-from .workspace import resolve_feature, resolve_issue
+from .workspace import digest, read_record, resolve_feature, resolve_issue, snapshot, verify
 
 
 @contextmanager
@@ -35,25 +34,6 @@ def locked(directory):
         yield
     finally:
         os.close(fd)
-
-
-def digest(data):
-    return hashlib.sha256(data).hexdigest()
-
-
-def snapshot(path):
-    if path.is_symlink():
-        raise ValueError(f"拒绝符号链接 {path}")
-    try:
-        stat = path.stat()
-    except FileNotFoundError:
-        return None
-    return stat.st_ino, stat.st_mtime_ns, digest(path.read_bytes())
-
-
-def verify(path, expected):
-    if snapshot(path) != expected:
-        raise ValueError(f"外部修改 {path}，停止写入并核查现场")
 
 
 def atomic_move(src, dst, exchange):
@@ -131,25 +111,6 @@ def publish_pair(lease, old, writer, current, data, guard):
         raise
     verify(writer, written)
     return reserved, written
-
-
-def read_record(path, version):
-    if version is None:
-        return None
-    record = json.loads(path.read_bytes())
-    verify(path, version)
-    if record is None:
-        return None
-    keys = {"feature", "workspace", "run", "started_at", "proof"}
-    # Legacy leases can finish and release, but cannot authorize new claims.
-    if isinstance(record, dict) and record.get("mode") in ("single", "dispatch"):
-        keys.add("mode")
-    if (not isinstance(record, dict) or set(record) != keys
-            or not all(isinstance(v, str) and v for v in record.values())
-            or not record["proof"].isascii()
-            or not Path(record["workspace"]).is_absolute()):
-        raise ValueError(f"调度记录损坏 {path}")
-    return record
 
 
 def verified_claim(ticket, owner, token):

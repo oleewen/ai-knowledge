@@ -1,4 +1,5 @@
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -12,7 +13,7 @@ class Replay(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        self.feature = Path(tmp.name) / "feature-orders"
+        self.feature = Path(tmp.name) / "spec-orders"
         self.feature.mkdir()
 
     def run_plan(self, tickets, *args, feature=None):
@@ -29,11 +30,20 @@ class Replay(unittest.TestCase):
     def publish(self, tickets):
         return self.run_plan(tickets, "--approved", self.digest(tickets))
 
+    def test_documented_example(self):
+        commands = (SKILL / "references/commands.md").read_text()
+        examples = re.findall(r"```json\s+(.+?)\s*```", commands, re.S)
+        raw, = [example for example in examples if example.startswith("[")]
+        preview = self.run_plan(json.loads(raw))
+        self.assertEqual(preview.returncode, 0, preview.stderr)
+        self.assertTrue(preview.stdout.startswith("approval: "))
+        self.assertEqual(list(self.feature.iterdir()), [])
+
     def test_no_internal_processes_and_fresh_snapshot_after_write(self):
         script = """
 import runpy, sys
 sys.path.insert(0, sys.argv.pop(1))
-from tools import tickets
+from scripts.lib import tickets
 parse = tickets.parse_ticket
 reads = []
 def record(path):
@@ -63,7 +73,7 @@ print(sorted(reads))
     def test_preview_binds_target_and_body(self):
         draft = [dict(self.migration(), criteria=["24 小时"])]
         approval = self.digest(draft)
-        other = self.feature.parent / "feature-other"
+        other = self.feature.parent / "spec-other"
         other.mkdir()
         for target, rows in [(other, draft), (self.feature, [dict(draft[0], criteria=["48 小时"])])]:
             result = self.run_plan(rows, "--approved", approval, feature=target)
@@ -118,7 +128,7 @@ print(sorted(reads))
     def test_publication_races(self):
         for mode in ("collision", "edit", "swap", "swap-conflict", "temp"):
             with self.subTest(mode=mode):
-                feature = self.feature.parent / ("feature-" + mode)
+                feature = self.feature.parent / ("spec-" + mode)
                 feature.mkdir()
                 script = """
 import os, runpy, sys
@@ -129,19 +139,19 @@ mode = issues.parent.name
 link = os.link
 def inject(src, dst, **kwargs):
     if dst == "02-switch.md":
-        if mode == "feature-collision":
+        if mode == "spec-collision":
             (issues / dst).write_text("external")
-        elif mode.startswith("feature-swap"):
+        elif mode.startswith("spec-swap"):
             original = issues.rename(issues.parent / "original")
             issues.mkdir()
             (issues / src).write_text("foreign temp")
-            if mode == "feature-swap-conflict":
+            if mode == "spec-swap-conflict":
                 (original / dst).write_text("external")
     link(src, dst, **kwargs)
-    if dst == "02-switch.md" and mode == "feature-temp":
+    if dst == "02-switch.md" and mode == "spec-temp":
         (issues / src).unlink()
         (issues / src).write_text("foreign temp")
-    if dst == "01-switch.md" and mode == "feature-edit":
+    if dst == "01-switch.md" and mode == "spec-edit":
         (issues / dst).write_text("external")
 os.link = inject
 sys.argv.pop(0)
@@ -195,7 +205,7 @@ runpy.run_path(sys.argv[0], run_name="__main__")
         script = """
 import runpy, sys
 sys.path.insert(0, sys.argv.pop(1))
-from tools import ownership
+from scripts.lib import ownership
 lock = ownership.locked
 def inject(feature):
     (feature / 'execution.yaml').write_text('other: {format_version: 999}')
@@ -259,7 +269,7 @@ runpy.run_path(sys.argv[0], run_name='__main__')
     def test_published_criteria_reach_acceptance(self):
         sys.path.insert(0, str(SKILL))
         self.addCleanup(sys.path.pop, 0)
-        from tools.acceptance import acceptance_errors, requirements_digest
+        from scripts.lib.acceptance import acceptance_errors, requirements_digest
 
         ticket = dict(id="01", slug="cancel", title="取消", type="task",
                       blocked_by=[], outcome="订单取消", verification="查询状态",
@@ -310,7 +320,7 @@ runpy.run_path(sys.argv[0], run_name='__main__')
         self.assertFalse((old.parent / "03-other.md").exists())
 
     def test_new_target_can_be_previewed_before_creation(self):
-        self.feature = self.feature.parent / "feature-fresh"
+        self.feature = self.feature.parent / "spec-fresh"
         rows = [self.migration()]
         approval = self.digest(rows)
         self.assertFalse(self.feature.exists())
@@ -330,7 +340,7 @@ runpy.run_path(sys.argv[0], run_name='__main__')
 import runpy, sys
 from pathlib import Path
 sys.path.insert(0, sys.argv.pop(1))
-from tools import ownership
+from scripts.lib import ownership
 lock = ownership.locked
 def redirect(feature):
     link = Path(sys.argv[1]).parent

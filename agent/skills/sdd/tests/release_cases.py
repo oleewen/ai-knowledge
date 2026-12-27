@@ -68,9 +68,9 @@ class SddReleaseTests(unittest.TestCase):
             runtime = store / "skills" / COORDINATOR
             if COORDINATOR in roots:
                 # Isolated mode prevents a missing runtime dependency resolving from source.
-                feature = store.parent / "feature-smoke"
+                feature = store.parent / "spec-smoke"
                 (feature / "issues").mkdir(parents=True)
-                ticket = runtime / "templates/ticket.md"
+                ticket = runtime / "assets/ticket-template.md"
                 (feature / "issues/01-smoke.md").write_bytes(ticket.read_bytes())
                 output = subprocess.check_output(
                     [sys.executable, "-I", "-B", runtime / "scripts/sdd.py", "status",

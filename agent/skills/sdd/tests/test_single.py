@@ -1,6 +1,7 @@
 import hashlib
 import json
 import os
+import subprocess
 import unittest
 from unittest.mock import patch
 
@@ -28,6 +29,87 @@ class Single(unittest.TestCase):
     def update(self, path, previous, target):
         return ["single-update", self.feature, "01", "--worker", "w",
                 "--from", previous, "--to", target, *self.version(path)]
+
+    def test_public_preflight_matches_single_resolution(self):
+        from scripts.lib.acceptance import acceptance_errors, requirements_digest
+
+        ticket = self.ticket()
+        self.token = self.call(*self.start(ticket))["token"]
+        context = dict(version="abc", dirty="clean", commands="test", environment="local")
+        record = dict(**context, format_version=1, verdict="pass", results=["works"],
+                      requirements=requirements_digest(self.feature, "01"))
+        with patch.dict(os.environ, SDD_ACCEPTANCE_CONTEXT=json.dumps(context)):
+            for missing in ("standards", "behavior"):
+                incomplete = dict(record, standards="pass", behavior="pass")
+                del incomplete[missing]
+                test_tickets.Tickets.write(self, ticket, incomplete)
+                errors = acceptance_errors(self.feature, "01", context=context)
+                rejected = self.call(*self.update(ticket, "claimed", "resolved"), fail=True)
+                self.assertEqual(errors, [rejected["errors"][0]["message"]])
+                self.assertIn(missing, errors[0])
+
+    def test_independent_integration_uses_only_inline_evidence(self):
+        from scripts.lib.acceptance import acceptance_errors, requirements_digest
+
+        ticket = self.ticket()
+        self.token = self.call(*self.start(ticket))["token"]
+        self.call(*self.update(ticket, "claimed", "implemented"))
+        context = dict(version="integrated", dirty="clean", commands="check", environment="ci")
+        record = dict(**context, format_version=1, verdict="pass", results=["integrated"],
+                      requirements=requirements_digest(self.feature, "01"),
+                      standards="pass", behavior="pass")
+        test_tickets.Tickets.write(self, ticket, record)
+        with patch.dict(os.environ, SDD_ACCEPTANCE_CONTEXT=json.dumps(context)):
+            self.assertEqual(acceptance_errors(self.feature, "01", context=context), [])
+            self.call(*self.update(ticket, "implemented", "resolved"))
+            self.assertEqual(self.call("status", self.feature)["state"], "completed")
+        self.assertFalse((self.feature / "evidence/acceptance.md").exists())
+
+    def test_cross_repository_acceptance(self):
+        from scripts.lib.acceptance import current_context, requirements_digest
+
+        docs = self.root / "docs"
+        docs.mkdir()
+        self.feature = self.feature.rename(docs / self.feature.name)
+        code = self.root / "code"
+        code.mkdir()
+
+        def git(root, *args):
+            return subprocess.check_output(["git", "-C", root, *args], text=True).strip()
+
+        for repo in (docs, code):
+            git(repo, "init", "-q")
+            git(repo, "-c", "user.name=test", "-c", "user.email=test@example.org",
+                "commit", "--allow-empty", "--no-gpg-sign", "-qm", repo.name)
+        ticket = self.ticket()
+        ctx = {"commands": "check"}
+        head = git(code, "rev-parse", "HEAD")
+        self.assertEqual(current_context(self.feature, ctx)["version"], git(docs, "rev-parse", "HEAD"))
+        self.assertEqual(current_context(self.feature, dict(ctx, workspace=str(code)))["version"], head)
+        self.token = self.call("single-claim", self.feature, "--workspace", code,
+                               "--worker", "w", *self.version(ticket))["token"]
+        for wrong in (docs, self.root / "missing"):
+            with self.assertRaises((ValueError, OSError)):
+                current_context(self.feature, dict(ctx, workspace=str(wrong)))
+        writer = code / ".sdd-writer"
+        original = writer.read_bytes()
+        writer.write_text("null")
+        with self.assertRaisesRegex(ValueError, "归属冲突"):
+            current_context(self.feature, ctx)
+        writer.write_bytes(original)
+        context = current_context(self.feature, ctx)
+        self.assertEqual((context["version"], context["dirty"]), (head, "clean"))
+        record = dict(**context, format_version=1, verdict="pass", results=["integrated"],
+                      requirements=requirements_digest(self.feature, "01"),
+                      standards="pass", behavior="pass")
+        test_tickets.Tickets.write(self, ticket, record)
+        with patch.dict(os.environ, SDD_ACCEPTANCE_CONTEXT=json.dumps(context)):
+            self.call(*self.update(ticket, "claimed", "resolved"))
+            self.assertEqual(self.call("status", self.feature)["state"], "completed")
+            (code / "product").write_text("changed")
+            self.assertEqual(self.call("status", self.feature)["state"], "verifying")
+        with self.assertRaises((ValueError, OSError)):
+            current_context(self.feature, dict(ctx, workspace=str(self.root / "missing")))
 
     def test_acceptance_and_release(self):
         self.finish(False)
@@ -90,6 +172,8 @@ class Single(unittest.TestCase):
             incomplete = record.copy()
             incomplete.pop("standards")
             test_tickets.Tickets.write(self, path, incomplete)
+            from scripts.lib.acceptance import acceptance_errors
+            self.assertTrue(acceptance_errors(self.feature, "01", context=context))
             self.call(*self.update(path, "implemented", "resolved"), fail=True)
             self.call("update", *self.update(path, "implemented", "resolved")[1:], fail=True)
             test_tickets.Tickets.write(self, path, record)
@@ -195,7 +279,6 @@ class Single(unittest.TestCase):
         self.assertNotIn("token", results[0] if not results[0]["ok"] else results[1])
 
     def test_infer_git_base_issue_and_run(self):
-        import subprocess
         path = self.ticket()
         def git(*args):
             return subprocess.check_output(["git", "-C", self.root, *args], text=True).strip()

@@ -1,27 +1,32 @@
 # SDD 调度权与工单写入
 
-独立单票持有人与编排者争用同一 Feature 调度权和指定工作区的写入权。委派时实施者只读同一份[权威工单](ticket.md)，由编排者维护状态。工作区参数使用真实可写根目录，别名解析到同一路径。工具按目录互斥，不能证明嵌套目录、不同挂载或外部工具已隔离。无法确认隔离时串行执行。
+独立单票持有人和编排者争用同一 Feature 调度权与工作区写权。委派时实施者只读[权威工单](ticket.md)。本契约的编排者指持有工具写权的 sdd，原生 implement-spec 组织执行，不持有凭据。
+
+指定真实可写的工作区根目录，别名解析到同一路径。工具按目录互斥。嵌套目录、不同挂载或外部工具无法确认隔离时串行执行。
 
 ## 命令
 
-使用 [sdd.py](../scripts/sdd.py)，各命令支持 `--root`。成功退出 0 并返回 JSON，运行冲突退出 1 并返回 errors。参数错误由 argparse 报告。
+使用 [sdd.py](../../scripts/sdd.py)，各命令支持 `--root`。成功退出 0 并返回 JSON，运行冲突退出 1 并返回 errors。参数错误由 argparse 报告。
 
 ### 独立单票
 
-省略 run 时生成随机标识，省略票号推导唯一票，省略 base 时只读取已确认仓库根的 HEAD。身份、工作区和已读快照必须显式提供。仅在首次 single-claim 时要求全图恰有一票。运行一次 status，核实 ok、就绪状态、原件和工作区，记录原件的纳秒修改时间和文件字节 SHA-256。
+首次 single-claim 要求全图恰有一票。先运行一次 status，核实 ok、就绪状态、原件和工作区。
+
+- 必须显式提供身份、工作区和已读原件快照（纳秒修改时间及文件字节 SHA-256）。
+- 可省略 run、票号和 base，分别生成随机标识、推导唯一票号、读取已确认仓库根的 HEAD。
 
 1. `single-claim FEATURE [ISSUE] [--run RUN] --workspace DIR --worker NAME [--base REV] [--branch BRANCH] --mtime-ns NS --sha256 HASH` 仅接受 ready 的 pending 票。在同一组锁内核对快照、取得两项独占权并认领。单票模式写入签名认领，切换更新命令仍须最终验收。成功返回 token、status、mtime_ns 和 sha256。凭据仅保密传给自己的写命令。写票失败且工单和占用仍可核实时撤销本次新增占用。
 2. `single-update FEATURE ISSUE --worker NAME --from OLD --to NEW --mtime-ns NS --sha256 HASH` 使用 SDD_TOKEN，沿用下方 update 的身份、原因、解除条件和验收检查。写 Evidence 后重新核实原件并取最新快照。独立关票须在票内提供最终范围和工程规范、行为符合度两轴结论。待集成用 implemented，保留占用。成功转 resolved、blocked 或 pending 时自动释放。失败先复读原件与占用，不在失败处理里无条件释放。若票已更新而释放失败，原持有人核实无活动认领、两份记录一致后才可单独 release。
 
-single-update 仅接受原单票持有人的活动签名认领。认领后获批追加独立票，不影响原票按原条件验收和释放。原票或前置需求变化时停止推进，核实后退回待认领或记录阻塞。单票模式绑定两份占用记录直到释放，仅允许更新原活动认领，禁止重开或解除阻塞。即使用普通 update 退回 pending、清除票内认领，原凭据仍不能执行 claim。普通 update 不自动释放，核实无活动认领后须执行 release。释放后由 implement-spec 接管多票图，按最终组合版本联合验收，单票通过不代表整项完成。
+single-update 仅接受原单票持有人的活动签名认领。认领后获批追加独立票，不影响原票按原条件验收和释放。原票或前置需求变化时停止推进，核实后退回待认领或记录阻塞。单票模式绑定两份占用记录直到释放，仅允许更新原活动认领，禁止重开或解除阻塞。即使用普通 update 退回 pending、清除票内认领，原凭据仍不能执行 claim。普通 update 不自动释放，核实无活动认领后须执行 release。释放后由 implement-spec 组织多票实施，sdd 按最终组合版本联合验收，单票通过不代表整项完成。
 
-普通中断无需 execution.yaml。保留原件、未提交修改和证据，人工核对原执行者活性、两份占用、凭据、工作区、分支、提交、集成情况和证据。只有原持有人核实一致后才续做。失联、超时、丢失凭据或现场不明均不接管。
+普通中断无需 execution.yaml。保留原件、未提交修改和证据。原持有人须人工核实执行者活性、两份占用、凭据、工作区、分支、提交、集成和证据，一致后才续做。失联、超时、凭据遗失或现场不明均不接管。
 
 ### 编排
 
 1. `acquire FEATURE --run RUN --workspace DIR` 原子竞争调度权。仅成功方收到随机 token。保密保存，后续写命令仅在编排者子进程环境传入 SDD_TOKEN。不要写入工单、日志或委派上下文。run 和 worker 是标识，不能替代凭据。
 2. `claim FEATURE ISSUE --worker NAME --base REV [--branch BRANCH] --mtime-ns NS --sha256 HASH` 与 single-claim 一样，必须提交已读原件的纳秒修改时间和文件字节 SHA-256。任一不符即停止，核实外改前不得刷新参数重试。只接受全图检查通过且 ready 的工单。记录执行实例、实施者、UTC 开始时间、基线、集成工作区、可选分支和认领签名。签名绑定票号和认领字段。
-3. `update FEATURE ISSUE --worker NAME --from OLD --to NEW --mtime-ns NS --sha256 HASH` 使用认领或上次更新返回的 status、mtime_ns 和 sha256。已有工单须先核实原文再取纳秒时间及文件字节摘要。活动认领必须匹配实施者和执行实例。转 blocked 须传 `--reason` 和 `--unblock-when`。安全释放、解除阻塞或重开回 pending 须传 `--reason`。推进至 implemented 或 resolved 要求前置均已解决。两条 resolved 路径均经 [require_acceptance](../tools/ownership.py) 检查。
+3. `update FEATURE ISSUE --worker NAME --from OLD --to NEW --mtime-ns NS --sha256 HASH` 使用认领或上次更新返回的 status、mtime_ns 和 sha256。已有工单须先核实原文再取纳秒时间及文件字节摘要。活动认领必须匹配实施者和执行实例。转 blocked 须传 `--reason` 和 `--unblock-when`。安全释放、解除阻塞或重开回 pending 须传 `--reason`。推进至 implemented 或 resolved 要求前置均已解决。两条 resolved 路径均经 [require_acceptance](../../scripts/lib/ownership.py) 检查。
 4. `release FEATURE` 仅允许当前凭据持有者在无 claimed 或 implemented 工单时执行。再次 acquire 产生新凭据，旧凭据失效。进程退出、超时、同名 run 均不转移所有权。
 
 ## 写入与恢复边界
@@ -36,7 +41,7 @@ single-update 仅接受原单票持有人的活动签名认领。认领后获批
 
 ## 跨会话恢复
 
-仅在需要跨会话自动恢复或多工作区时，由持有 SDD_TOKEN 的负责人调用[恢复工具](../tools/recovery.py)。仍以工单为唯一进度来源。没有 execution.yaml 时无需补建。存在时每条基线须声明整数 format_version: 1，写入时一并签名。读写均只支持这一版，任一记录版本未知、损坏或缺失时，停止调度、恢复和归档，保留原件供人工核实，仅在明确授权迁移且复验通过后继续。
+仅在需要跨会话自动恢复或多工作区时，由持有 SDD_TOKEN 的负责人调用[恢复工具](../../scripts/lib/recovery.py)。仍以工单为唯一进度来源。没有 execution.yaml 时无需补建。存在时每条基线须声明整数 format_version: 1，写入时一并签名。读写均只支持这一版，任一记录版本未知、损坏或缺失时，停止调度、恢复和归档，保留原件供人工核实，仅在明确授权迁移且复验通过后继续。
 
 1. 在认领时用完整提交号作为 base，独立 worktree 指定实施分支。核实自建资源来源，把基线验证结果放在 Feature 的 evidence/ 下。认领后、动工前运行 `baseline FEATURE ISSUE --workspace 实施根目录 --evidence evidence/base.txt`。两个工作区须同仓、干净、位于同一起点。已有修改先保留并另行隔离。工具按认领签名向 execution.yaml 追加一次签名基线，绑定实施者、工作区、分支、起点、要求摘要及证据路径和摘要。
 2. 换会话先运行 status，再运行 `recover FEATURE ISSUE`。默认 hold。通过原执行平台核对该次认领的实施者确已退出后，才可加 `--exited-worker NAME`。此参数是编排者对退出事实的声明，工具无法探测远程进程。超时、失联或同名均不构成依据。
@@ -47,7 +52,7 @@ recover 不调用实施、合并、重置或状态更新。所有建议仅对本
 
 ## 释放与历史核查
 
-轻量任务和普通单票默认人工核实。没有增强记录时，释放不创建执行文件。仅含 base 且只声明格式版本的旧占位项原样保留，可继续人工流程，不能作为增强恢复依据。check 和 status 不加载写入、恢复或归档模块。
+简单模式（无票）与轻量模式（普通单票）中断后默认人工核实。没有增强记录时，释放不创建执行文件。仅含 base 且只声明格式版本的旧占位项原样保留，可继续人工流程，不能作为增强恢复依据。check 和 status 不加载写入、恢复或归档模块。
 
 显式 release 和 single-update 自动释放共用以下步骤。
 

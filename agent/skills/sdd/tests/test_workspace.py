@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tools.workspace import WorkspaceError, resolve_feature
+from scripts.lib.workspace import WorkspaceError, resolve_feature
 
 
 def snapshot(base):
@@ -16,8 +16,15 @@ class WorkspaceTests(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.main = Path(tmp.name).resolve()
         self.root = self.main / ".sdd"
-        self.first = self.root / "feature-one"
+        self.first = self.root / "spec-one"
         self.first.mkdir(parents=True)
+
+    def test_only_spec_directories_with_nonempty_slug_are_active(self):
+        for name in ("feature-one", "spec-"):
+            (self.root / name).mkdir()
+            with self.assertRaises(WorkspaceError):
+                resolve_feature(self.main, explicit=name)
+        self.assertEqual(resolve_feature(self.main), self.first)
 
     def test_unique_active_with_archived_namesake(self):
         (self.root / "archive" / self.first.name).mkdir(parents=True)
@@ -26,20 +33,20 @@ class WorkspaceTests(unittest.TestCase):
         self.assertEqual(snapshot(self.main), before)
 
     def test_ambiguous_or_conflicting_references_require_clarification(self):
-        other = self.root / "feature-two"
+        other = self.root / "spec-two"
         other.mkdir()
         before = snapshot(self.main)
         for source in ("explicit", "context", "associated"):
             self.assertEqual(resolve_feature(self.main, **{source: other.name}), other)
         for refs in ({}, {"explicit": self.first, "context": other},
                      {"associated": other, "context": self.first},
-                     {"explicit": "feature-missing"}):
+                     {"explicit": "spec-missing"}):
             with self.assertRaises(WorkspaceError):
                 resolve_feature(self.main, **refs)
         self.assertEqual(snapshot(self.main), before)
 
     def test_delegate_reads_original_ticket_without_local_root(self):
-        from tools.workspace import resolve_issue
+        from scripts.lib.workspace import resolve_issue
 
         tree = self.main / "linked"
         tree.mkdir()
@@ -52,14 +59,14 @@ class WorkspaceTests(unittest.TestCase):
         feature = resolve_feature(tree, context=ticket)
         self.assertEqual(feature, self.first)
         self.assertEqual(resolve_feature(tree, root=self.root), feature)
-        for ref in (ticket, "02", "feature-one#02", "issues/02-read.md"):
+        for ref in (ticket, "02", "spec-one#02", "issues/02-read.md"):
             path = resolve_issue(feature, ref)
             self.assertEqual(path, ticket)
             self.assertEqual(path.read_text(), "original")
         self.assertEqual(snapshot(self.main), before)
 
     def test_reject_archive_duplicate_ids_and_outside_paths(self):
-        from tools.workspace import resolve_issue
+        from scripts.lib.workspace import resolve_issue
 
         archived = self.root / "archive" / self.first.name
         archived.mkdir(parents=True)
@@ -75,23 +82,23 @@ class WorkspaceTests(unittest.TestCase):
                         {"root": self.main, "context": self.first}):
             with self.assertRaises(WorkspaceError):
                 resolve_feature(self.main, **options)
-        for ref in ("02", "03", "feature-other#02", outside, "missing.md"):
+        for ref in ("02", "03", "spec-other#02", outside, "missing.md"):
             with self.assertRaises(WorkspaceError):
                 resolve_issue(self.first, ref)
         self.assertEqual(snapshot(self.main), before)
 
     def test_custom_root_and_selective_export(self):
-        from tools.workspace import export_materials
+        from scripts.lib.workspace import export_materials
 
-        custom = self.main / "local" / "feature-demo"
+        custom = self.main / "local" / "spec-demo"
         custom.mkdir(parents=True)
         spec = custom / "spec.md"
         spec.write_text("scope")
         (custom / "private.md").touch()
         before = snapshot(self.main)
-        feature = resolve_feature(self.main, root="local", explicit="feature-demo")
+        feature = resolve_feature(self.main, root="local", explicit="spec-demo")
         self.assertEqual(export_materials(feature, ["spec.md"]), {"spec.md": b"scope"})
-        for invalid in ("../feature-demo/spec.md", spec, "missing.md"):
+        for invalid in ("../spec-demo/spec.md", spec, "missing.md"):
             with self.assertRaises(WorkspaceError):
                 export_materials(feature, [invalid])
         self.assertEqual(snapshot(self.main), before)
@@ -112,17 +119,18 @@ class ModuleTests(unittest.TestCase):
             "core/foundation/common/markdown": ">=2026.12.19.1,<2027.01.01.1",
         })
         exports = manifest["exports"]
-        self.assertEqual(exports["workspace"], "contracts/workspace.md")
-        self.assertEqual(exports["api"], "tools/workspace.py")
+        self.assertEqual(exports["workspace"], "references/contracts/workspace.md")
+        self.assertEqual(exports["api"], "scripts/lib/workspace.py")
         distribution = manifest["distribution"]
         included = set(distribution["include"])
         self.assertEqual(set(exports), {
             "entry", "sdd", "publish", "dispatch", "workspace", "api", "execution",
-            "spec", "ticket", "ticket_template", "acceptance", "acceptance_template",
+            "spec", "ticket", "ticket_template", "acceptance", "acceptance_api", "acceptance_template",
         })
-        for tool in (module / "tools").glob("*.py"):
-            self.assertIn("tools/" + tool.name, included)
-        self.assertTrue({"manifest.yaml", *exports.values()} <= included)
+        for tool in (module / "scripts/lib").glob("*.py"):
+            self.assertIn("scripts/lib/" + tool.name, included)
+        for resource in {"manifest.yaml", *exports.values()}:
+            self.assertTrue(any(Path(resource).is_relative_to(path) for path in included), resource)
         self.assertIn("tests", distribution["dev"])
         for resource in included:
             self.assertNotIn(Path(resource).parts[0], distribution["dev"])

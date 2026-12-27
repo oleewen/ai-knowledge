@@ -1,14 +1,25 @@
 """Read-only SDD workspace resolution."""
 
+import hashlib
+import json
 from pathlib import Path
+
+__all__ = ("WorkspaceError", "resolve_feature", "resolve_issue", "export_materials")
 
 
 class WorkspaceError(ValueError):
     """Selection needs clarification."""
 
 
+SPEC_PREFIX = "spec-"
+
+
+def is_spec_name(name):
+    return name.startswith(SPEC_PREFIX) and name != SPEC_PREFIX
+
+
 def _active(path):
-    return (path.name.startswith("feature-") and path.name != "feature-"
+    return (is_spec_name(path.name)
             and path.resolve().parent.name != "archive"
             and not path.is_symlink() and path.is_dir())
 
@@ -43,7 +54,7 @@ def resolve_feature(workspace, *, root=None, explicit=None, context=None, associ
 
 
 def _unique(base):
-    candidates = sorted(p for p in base.glob("feature-*") if _active(p))
+    candidates = sorted(p for p in base.glob(SPEC_PREFIX + "*") if _active(p))
     if len(candidates) != 1:
         raise WorkspaceError(f"请指定活动 Feature，候选 {candidates}")
     return candidates[0]
@@ -86,3 +97,41 @@ def export_materials(feature, names):
             raise WorkspaceError(f"无效导出路径 {name}")
         result[relative.as_posix()] = path.read_bytes()
     return result
+
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def snapshot(path):
+    if path.is_symlink():
+        raise ValueError(f"拒绝符号链接 {path}")
+    try:
+        stat = path.stat()
+    except FileNotFoundError:
+        return None
+    return stat.st_ino, stat.st_mtime_ns, digest(path.read_bytes())
+
+
+def verify(path, expected):
+    if snapshot(path) != expected:
+        raise ValueError(f"外部修改 {path}，停止写入并核查现场")
+
+
+def read_record(path, version):
+    if version is None:
+        return None
+    record = json.loads(path.read_bytes())
+    verify(path, version)
+    if record is None:
+        return None
+    keys = {"feature", "workspace", "run", "started_at", "proof"}
+    # Legacy leases can finish and release, but cannot authorize new claims.
+    if isinstance(record, dict) and record.get("mode") in ("single", "dispatch"):
+        keys.add("mode")
+    if (not isinstance(record, dict) or set(record) != keys
+            or not all(isinstance(v, str) and v for v in record.values())
+            or not record["proof"].isascii()
+            or not Path(record["workspace"]).is_absolute()):
+        raise ValueError(f"调度记录损坏 {path}")
+    return record

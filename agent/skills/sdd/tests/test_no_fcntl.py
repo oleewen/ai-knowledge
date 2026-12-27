@@ -18,7 +18,7 @@ runpy.run_path(sys.argv[0], run_name='__main__')
 class MissingFcntlTest(unittest.TestCase):
     def test_read_only_without_fcntl(self):
         with tempfile.TemporaryDirectory() as root:
-            feature = Path(root) / "feature-demo"
+            feature = Path(root) / "spec-demo"
             (feature / "issues").mkdir(parents=True)
             (feature / "spec.md").touch()
 

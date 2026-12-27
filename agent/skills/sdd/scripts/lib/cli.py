@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 
 from .tickets import inspect_feature
-from .workspace import resolve_feature
+from .workspace import is_spec_name, resolve_feature
 
 
 def read(args):
@@ -12,8 +12,8 @@ def read(args):
 
     path = Path(args.feature)
     root = Path(args.root or ".sdd").resolve()
-    if (path.parent.name == "archive" and path.name.startswith("feature-")
-            and path.name != "feature-" and path.is_dir() and not path.is_symlink()
+    if (path.parent.name == "archive" and is_spec_name(path.name)
+            and path.is_dir() and not path.is_symlink()
             and path.resolve().parent == root / "archive"):
         return {"ok": True, "state": "archived", "ready": [], "errors": []}
     feature = resolve_feature(Path.cwd(), explicit=args.feature, root=args.root)

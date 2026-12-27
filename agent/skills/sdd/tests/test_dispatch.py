@@ -1,4 +1,5 @@
 import json
+import re
 import subprocess
 import sys
 import unittest
@@ -18,6 +19,12 @@ class Dispatch(unittest.TestCase):
                                 input=raw, text=True, capture_output=True)
         self.assertEqual(result.returncode, code, result.stderr)
         return json.loads(result.stdout)
+
+    def test_documented_example(self):
+        commands = (ROOT / "references/commands.md").read_text()
+        examples = re.findall(r"```json\s+(.+?)\s*```", commands, re.S)
+        raw, = [example for example in examples if example.startswith("{")]
+        self.assertEqual(self.run_cli(raw, 0)["batch"], ["01"])
 
     def test_invalid_input_returns_json_without_dispatch(self):
         for raw in ("{", "{}", "null"):

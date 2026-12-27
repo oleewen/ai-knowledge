@@ -54,7 +54,7 @@ class Archive(unittest.TestCase):
     call = test_acceptance.Acceptance.call
 
     def test_dispatch_and_concurrent_writer_block_archive(self):
-        from tools.ownership import locked
+        from scripts.lib.ownership import locked
         self.token = ""
         self.token = self.call("acquire", self.feature, "--workspace", self.root, "--run", "r")["token"]
         self.archive(fail=True)
@@ -73,7 +73,7 @@ class Archive(unittest.TestCase):
         self.assertEqual(self.archive("--apply")["state"], "archived")
         self.assertFalse(self.feature.exists())
         self.assertEqual(before, self.snapshot())
-        followup = self.root / "feature-fix"
+        followup = self.root / "spec-fix"
         followup.mkdir()
         (followup / "spec.md").write_text(f"[history]({self.target}/spec.md)")
         self.feature = followup
@@ -207,7 +207,7 @@ class Archive(unittest.TestCase):
         self.archive("--apply")
 
     def test_concurrent_archive_rechecks_final_evidence(self):
-        from tools.acceptance import requirements_digest
+        from scripts.lib.acceptance import requirements_digest
         self.record("02")
         self.archive("--apply", fail=True)
         proof = self.feature / "evidence/log"

@@ -18,6 +18,21 @@ class Distribution(unittest.TestCase):
         for name in EXTERNAL_ONLY:
             self.assertFalse((AGENT / "skills" / name).exists(), name)
 
+    def test_public_acceptance_interface(self):
+        from scripts.lib import acceptance
+
+        package = load(MODULE)
+        path = package["exports"]["acceptance_api"]
+        self.assertEqual((MODULE / path).resolve(), Path(acceptance.__file__).resolve())
+        self.assertIn(path, package["distribution"]["include"])
+        self.assertEqual(set(acceptance.__all__),
+                         {"requirements_digest", "current_context", "acceptance_errors"})
+        for name in acceptance.__all__:
+            self.assertTrue(callable(getattr(acceptance, name)))
+        commands = (MODULE / "references/commands.md").read_text()
+        for private in ("scripts.lib.tickets", "inspect_feature(", "load_ticket("):
+            self.assertNotIn(private, commands)
+
     def test_selected_skills_only_pull_direct_runtime_modules(self):
         module = load(MODULE)
         markdown = "core/foundation/common/markdown"

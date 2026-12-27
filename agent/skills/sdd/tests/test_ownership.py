@@ -22,8 +22,8 @@ class Ownership(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name).resolve()
-        self.feature = self.root / "feature-one"
-        self.other = self.root / "feature-two"
+        self.feature = self.root / "spec-one"
+        self.other = self.root / "spec-two"
         for folder in (self.feature, self.other):
             (folder / "issues").mkdir(parents=True)
             (folder / "spec.md").write_text("# Spec")
@@ -198,7 +198,7 @@ class Ownership(unittest.TestCase):
 
     def fault(self, args, injection, *, fail=True):
         code = ("import os,sys,runpy,pathlib\nsys.path.insert(0,str(pathlib.Path(sys.argv[1]).parents[1]))\n"
-                "from tools import ownership\nmove=ownership.atomic_move\n"
+                "from scripts.lib import ownership\nmove=ownership.atomic_move\n"
                 "def inject(src,dst,exchange):\n" + injection +
                 "\nownership.atomic_move=inject\nsys.argv.pop(0)\nrunpy.run_path(sys.argv[0],run_name='__main__')")
         result = subprocess.run([sys.executable, "-B", "-c", code, CLI, *args],

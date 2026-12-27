@@ -1,6 +1,6 @@
 ---
 title: "<目标>"
-feature: "feature-<slug>"
+feature: "spec-<slug>"
 date: "<YYYY-MM-DD>"
 baseline: "<提交或已核实基线>"
 labels: []

@@ -20,7 +20,7 @@ class Chain(unittest.TestCase):
             self.replay(Path(tmp).resolve())
 
     def replay(self, root):
-        feature = root / "feature-chain"
+        feature = root / "spec-chain"
         issues = feature / "issues"
         issues.mkdir(parents=True)
         env = dict(os.environ, SDD_TOKEN="", SDD_ACCEPTANCE_CONTEXT="{}")
@@ -74,7 +74,7 @@ class Chain(unittest.TestCase):
             self.assertEqual(integrated.read_text().splitlines(), ids[:i+1])
             digest = subprocess.check_output([
                 sys.executable, "-B", "-c",
-                "from tools.acceptance import requirements_digest; from pathlib import Path; "
+                "from scripts.lib.acceptance import requirements_digest; from pathlib import Path; "
                 "print(requirements_digest(Path.cwd(), '" + key + "'))"],
                 cwd=feature, env=dict(env, PYTHONPATH=str(MODULE)), text=True).strip()
             context = dict(version=hashlib.sha256(integrated.read_bytes()).hexdigest(),
@@ -95,7 +95,7 @@ class Chain(unittest.TestCase):
         report.parent.mkdir()
         all_requirements = subprocess.check_output([
             sys.executable, "-B", "-c",
-            "from tools.acceptance import requirements_digest; from pathlib import Path; "
+            "from scripts.lib.acceptance import requirements_digest; from pathlib import Path; "
             "print(requirements_digest(Path.cwd()))",
         ], cwd=feature, env=dict(env, PYTHONPATH=str(MODULE)), text=True).strip()
         for failures, state in [({"A07": "inside"}, "verifying"), ({}, "completed")]:

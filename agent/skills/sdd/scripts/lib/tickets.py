@@ -11,7 +11,7 @@ from .evidence import TicketLoader, verified_references
 from .workspace import resolve_issue
 
 # scripts/sdd.py and direct API callers add only the skill root.
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
 try:
     from modules.core.foundation.common.markdown import parse_markdown
 finally:

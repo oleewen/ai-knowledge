@@ -8,17 +8,50 @@ import os
 
 import yaml
 
-from .evidence import _requirements, _ticket, _validate, evidence_record, verified_references
+from .evidence import _requirements, _ticket, _validate, evidence_record
 from .tickets import Snapshot, inspect_feature, parse_markdown, yaml_blocks
-from .workspace import export_materials
+from .workspace import export_materials, read_record, snapshot as file_snapshot
+
+__all__ = ("requirements_digest", "current_context", "acceptance_errors")
 
 
 def requirements_digest(feature, issue=None):
     return _requirements(Snapshot(feature), issue)[0]
 
 
-def prerequisite_accepted(feature, issue, *, snapshot=None):
-    return verified_references(snapshot or Snapshot(feature), issue) is not None
+def _checkout(feature, context):
+    """Select a checkout without treating historical claims as current authority."""
+    lease = feature / ".sdd-owner"
+    owner = read_record(lease, file_snapshot(lease))
+    workspace = None
+    if owner:
+        workspace = Path(owner["workspace"])
+        if owner["feature"] != str(feature) or not workspace.is_dir() or workspace.resolve() != workspace:
+            raise ValueError("集成工作区归属不明或不可访问")
+        writer = workspace / ".sdd-writer"
+        if read_record(writer, file_snapshot(writer)) != owner:
+            raise ValueError("集成工作区归属冲突")
+    if "workspace" in context:
+        supplied = context["workspace"]
+        if not isinstance(supplied, str) or not Path(supplied).is_absolute():
+            raise ValueError("候选工作区须为绝对路径")
+        candidate = Path(supplied).resolve(strict=True)
+        if not candidate.is_dir() or (workspace and workspace != candidate):
+            raise ValueError("候选工作区与集成工作区冲突或不可访问")
+        workspace = candidate
+
+    directory = feature.parent
+    if workspace is None:
+        return next((p for p in (directory, *directory.parents) if (p / ".git").exists()), None)
+
+    # Carry an external checkout through single-update's automatic release.
+    if "workspace" in context or not feature.is_relative_to(workspace):
+        context["workspace"] = str(workspace)
+    if (workspace / ".git").exists():
+        return workspace
+    if any((p / ".git").exists() for p in workspace.parents):
+        raise ValueError("请指定 Git 工作区根目录")
+    return None
 
 
 def current_context(feature, supplied=None):
@@ -40,8 +73,8 @@ def current_context(feature, supplied=None):
         raise ValueError("必要命令未运行")
     if context.get("verified", True) is not True:
         raise ValueError("必要验证未通过")
-    directory = feature.resolve().parent
-    root = next((p for p in (directory, *directory.parents) if (p / ".git").exists()), None)
+    feature = feature.resolve()
+    root = _checkout(feature, context)
     if root is not None:
         env = {k: v for k, v in os.environ.items() if not k.startswith(("GIT_", "SDD_"))}
 
@@ -52,9 +85,10 @@ def current_context(feature, supplied=None):
                 raise ValueError("无法核实工作区版本或变化")
             return proc.stdout
 
-        exclude = directory if directory.name == ".sdd" else feature.resolve()
-        paths = ("--", ".", ":(exclude,literal).sdd-writer",
-                 ":(exclude,literal)" + exclude.relative_to(root).as_posix())
+        paths = ("--", ".", ":(exclude,literal).sdd-writer")
+        if feature.is_relative_to(root):
+            exclude = feature.parent if feature.parent.name == ".sdd" else feature
+            paths += (":(exclude,literal)" + exclude.relative_to(root).as_posix(),)
         version = git("rev-parse", "--verify", "HEAD").decode().strip()
         changes = git("status", "--porcelain=v1", "-z", "-uall", *paths)
         dirty = "clean"
@@ -120,11 +154,17 @@ def acceptance_errors(feature, issue=None, *, context=None, snapshot=None, graph
         snapshot = snapshot or Snapshot(feature)
         context = current_context(feature, context)
         if issue is not None:
+            # The original single claim retains its review obligations after new tickets arrive.
+            header = snapshot.get(snapshot.resolve(issue)).header
+            claim = header.get("claim")
+            if isinstance(claim, dict) and claim.get("single") is True:
+                final = True
             _ticket(snapshot, issue, context, final)
             if final:
                 report = feature / "evidence/acceptance.md"
-                if report.exists() or report.is_symlink():
-                    _final(snapshot, {issue: "resolved"}, context)
+                if ((report.exists() or report.is_symlink())
+                        and len(list((feature / "issues").glob("*.md"))) == 1):
+                    _final(snapshot, {header["id"]: "resolved"}, context)
         else:
             graph = graph or inspect_feature(feature, snapshot=snapshot)
             if not graph["ok"] or set(graph["statuses"].values()) != {"resolved"}:

@@ -36,36 +36,105 @@ class NativeStages(unittest.TestCase):
     def test_native_invocation_and_routing(self):
         cases = json.loads((ROOT / "evals/routing.json").read_text())["samples"]
         for name in NAMES:
+            mention = "@grilling" if name == "grilling" else "$" + name
             self.assertTrue(any(row["kind"] == "adjacent" and row["expect"] == "no-match"
-                                and "$" + name in row["prompt"].split() for row in cases), name)
-        self.assertTrue(any("@sdd $grilling" in row["prompt"] and row["expect"] == "sdd"
+                                and mention in row["prompt"].split() for row in cases), name)
+        self.assertTrue(any("@sdd @grilling" in row["prompt"] and row["expect"] == "sdd"
                             for row in cases))
+
+    def test_grilling_provider_order_and_handoff(self):
+        refs = ROOT / "references"
+        preset = (refs / "tospec/grilling.md").read_text()
+        self.assertIn("](../invocation.md#追问入口)", preset)
+        policy = (refs / "invocation.md").read_text().split("## 追问入口", 1)[1].split("\n## ", 1)[0]
+        self.assertLess(policy.index("仓内新版"), policy.index("mattpocock/skills"))
+        self.assertIn("一次一问", policy)
+        self.assertIn("暂停追问", policy)
+        self.assertIn("不重复确认", preset)
+        samples = json.loads((ROOT / "evals/grilling.json").read_text())
+        self.assertEqual(samples["skill_name"], "sdd")
+        for case in samples["evals"]:
+            self.assertIn("@sdd @grilling", case["prompt"])
 
     def test_coordinator_links_resolve_in_runtime(self):
         manifest = yaml.safe_load((ROOT / "manifest.yaml").read_text())
         included = [ROOT / path for path in manifest["distribution"]["include"]]
         docs = [ROOT / "SKILL.md"]
-        for folder in ("contracts", "references", "templates"):
+        for folder in ("references", "assets"):
             docs.extend((ROOT / folder).rglob("*.md"))
         for doc in docs:
-            for href in re.findall(r"\]\(([^)#]+)", doc.read_text()):
+            for href in re.findall(r"\]\(([^)]+)\)", doc.read_text()):
                 if href.startswith("https://"):
                     continue
-                target = (doc.parent / href).resolve()
+                path, _, anchor = href.partition("#")
+                target = (doc.parent / path).resolve() if path else doc.resolve()
                 self.assertTrue(target.is_file(), (doc.name, href))
                 self.assertTrue(any(target.is_relative_to(p) for p in included), href)
+                if anchor:
+                    headings = re.findall(r"^#+ +(.+)$", target.read_text(), re.M)
+                    self.assertIn(anchor, {h.lower().lstrip("@").replace(" ", "-") for h in headings}, href)
         self.assertIn("shared_scheduling_contract", manifest["risk_capabilities"])
         for case in ("R04", "R10", "R11", "R14", "R15"):
             self.assertIn(case, (ROOT / "tests/ACCEPTANCE.md").read_text())
 
+    def test_entry_and_reference_layout(self):
+        entry = (ROOT / "SKILL.md").read_text()
+        self.assertLessEqual(len(entry.splitlines()), 55)
+        for section in ("边界", "最短路径", "最少输入 / 风险约束", "产出", "评测 / 脚本"):
+            self.assertIn("## " + section, entry)
+        refs = ROOT / "references"
+        index = (refs / "README.md").read_text()
+        for doc in ("gates.md", "workflow.md", "gotchas.md", "README.md"):
+            self.assertIn(f"](references/{doc})", entry)
+            self.assertTrue((refs / doc).is_file())
+        for path in refs.rglob("*.md"):
+            if path.name != "README.md":
+                self.assertIn(f"]({path.relative_to(refs)})", index)
+        self.assertNotIn("references/tospec/", entry)
+
+    def test_mode_names_match_delivery_paths(self):
+        entry = (ROOT / "references/workflow.md").read_text()
+        for mode, tokens in (("简单", ("局部修复", "implement", "不生成")),
+                             ("轻量", ("single-claim", "single-update")),
+                             ("复杂", ("implement-spec", "集成"))):
+            rows = [line for line in entry.splitlines() if line.strip(" |").split("|")[0].strip() == mode]
+            self.assertEqual(len(rows), 1, mode)
+            for token in tokens:
+                self.assertIn(token, rows[0])
+        cases = json.loads((ROOT / "evals/routing.json").read_text())["samples"]
+        for phrase in ("简单模式直接", "轻量模式按一张工单"):
+            self.assertTrue(any(phrase in c["prompt"] and c["expect"] == "sdd" for c in cases))
+
     def test_stage_presets(self):
         entry = (ROOT / "SKILL.md").read_text()
+        index = (ROOT / "references/README.md").read_text()
+        troubleshooting = (ROOT / "references/gotchas.md").read_text()
         presets = ROOT / "references/tospec"
         self.assertEqual({p.stem for p in presets.glob("*.md")}, NAMES)
         for name in NAMES:
-            rel = f"references/tospec/{name}.md"
-            self.assertIn(f"]({rel})", entry)
-            self.assertTrue((ROOT / rel).read_text().strip(), rel)
+            rel = f"tospec/{name}.md"
+            self.assertIn(f"]({rel})", index)
+            heading = "@grilling" if name == "grilling" else name
+            self.assertIn(f"## {heading}\n", troubleshooting)
+            self.assertTrue((ROOT / "references" / rel).read_text().strip(), rel)
             self.assertFalse((ROOT / "references" / name).exists(), name)
-        for trigger in ("@sdd $grilling", "轻量", "简单", "复杂", "多套可用"):
+        for trigger in ("@sdd @grilling", "轻量", "简单", "复杂", "多套可用"):
             self.assertIn(trigger, entry)
+
+    def test_native_orchestration_and_coordinator_authority(self):
+        refs = ROOT / "references"
+        preset = (refs / "tospec/implement-spec.md").read_text()
+        for duty in ("分析依赖", "委派", "续派", "串行集成", "复审"):
+            self.assertIn(duty, preset)
+        self.assertRegex(preset, r"等待用户[^。]*接管")
+        self.assertNotIn("仅返回委派和验收顺序建议", preset)
+        self.assertIn("../commands.md#批次建议", preset)
+        self.assertIn("../contracts/execution.md#编排", preset)
+
+    def test_examples_use_public_scripts(self):
+        refs = ROOT / "references"
+        commands = (refs / "commands.md").read_text()
+        for script in ("publish", "dispatch"):
+            self.assertIn(f"scripts/{script}.py", commands)
+        for preset in (refs / "tospec").glob("*.md"):
+            self.assertNotIn("scripts/", preset.read_text(), preset)

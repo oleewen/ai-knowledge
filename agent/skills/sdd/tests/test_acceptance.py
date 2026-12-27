@@ -31,7 +31,7 @@ class Acceptance(unittest.TestCase):
                          "--sha256", hashlib.sha256(path.read_bytes()).hexdigest(), fail=fail)
 
     def test_evidence_examples_and_business_boundary(self):
-        from tools.acceptance import acceptance_errors, requirements_digest
+        from scripts.lib.acceptance import acceptance_errors, requirements_digest
         path, record = self.record("01")
         downstream, _ = self.record("02", ["01"])
         self.record("03")
@@ -60,9 +60,9 @@ class Acceptance(unittest.TestCase):
     def test_chain_snapshot(self):
         from argparse import Namespace
         from collections import Counter
-        from tools.cli import read
-        from tools.tickets import parse_ticket
-        from tools.acceptance import requirements_digest
+        from scripts.lib.cli import read
+        from scripts.lib.tickets import parse_ticket
+        from scripts.lib.acceptance import requirements_digest
         deps = []
         for number in range(1, 13):
             key = f"{number:02}"
@@ -82,7 +82,7 @@ class Acceptance(unittest.TestCase):
                 return original(path)
 
             with (patch.object(Path, "read_bytes", count),
-                  patch("tools.tickets.parse_ticket", wraps=parse_ticket) as parse):
+                  patch("scripts.lib.tickets.parse_ticket", wraps=parse_ticket) as parse):
                 result = read(Namespace(root=self.root, feature=self.feature))
             self.assertEqual(result["state"], "completed")
             self.assertEqual(dict(reads), {p.name: 1 for p in self.issues.iterdir()})
@@ -106,7 +106,7 @@ class Acceptance(unittest.TestCase):
         self.move(path, "claimed", "implemented")
 
     def test_dependency_change_after_claim(self):
-        from tools.acceptance import requirements_digest
+        from scripts.lib.acceptance import requirements_digest
         upstream, record = self.record("01")
         self.record("02", ["01"])
         path = self.ticket("03", ["02"])
@@ -122,7 +122,7 @@ class Acceptance(unittest.TestCase):
         self.move(path, "claimed", "implemented", fail=True)
 
     def test_change_reopen_requires_scoped_review(self):
-        from tools.acceptance import requirements_digest
+        from scripts.lib.acceptance import requirements_digest
         upstream, first = self.record("01")
         downstream, second = self.record("02", ["01"])
         self.ticket("03", ["02"])
@@ -185,7 +185,7 @@ class Acceptance(unittest.TestCase):
         self.move(path, "claimed", "implemented")
 
     def test_final_digest_uses_only_tickets(self):
-        from tools.acceptance import requirements_digest
+        from scripts.lib.acceptance import requirements_digest
         import hashlib
         self.ticket("01")
         material = {"01-demo.md": [
@@ -271,7 +271,7 @@ class Acceptance(unittest.TestCase):
             self.assertEqual(self.call(*claim)["status"], "claimed")
 
     def test_fenced_output_is_part_of_requirements(self):
-        from tools.acceptance import requirements_digest
+        from scripts.lib.acceptance import requirements_digest
         path, record = self.record("01")
         path.write_text(path.read_text().replace("Ship", "Ship\n```text\n- [ ] item\n```"))
         self.write(path, dict(record, requirements=requirements_digest(self.feature, "01")))
@@ -294,7 +294,7 @@ class Acceptance(unittest.TestCase):
                 self.assertEqual(self.command()["state"], "verifying")
 
     def test_unified_report(self):
-        from tools.acceptance import acceptance_errors, requirements_digest
+        from scripts.lib.acceptance import acceptance_errors, requirements_digest
         path, first = self.record("01")
         self.record("02")
         report = self.feature / "evidence/acceptance.md"
@@ -314,7 +314,7 @@ class Acceptance(unittest.TestCase):
             self.assertEqual(self.command()["state"], "verifying")
 
     def test_failures(self):
-        from tools.acceptance import acceptance_errors
+        from scripts.lib.acceptance import acceptance_errors
         path, record = self.record("01")
         record["baseline"] = {"old": "outside"}
         for case, impact in [("new", "outside"), ("old", "inside"), ("old", "unknown")]:
@@ -329,7 +329,7 @@ class Acceptance(unittest.TestCase):
         self.assertFalse(acceptance_errors(self.feature, context=self.context))
 
     def test_external_proof(self):
-        from tools.acceptance import acceptance_errors
+        from scripts.lib.acceptance import acceptance_errors
         path, record = self.record("01")
         proof = self.feature / "evidence/rename.txt"
         proof.parent.mkdir()
@@ -343,7 +343,7 @@ class Acceptance(unittest.TestCase):
         self.assertTrue(acceptance_errors(self.feature, context=self.context))
 
     def test_failed_ticket_cannot_be_hidden_by_final_pass(self):
-        from tools.acceptance import acceptance_errors, requirements_digest
+        from scripts.lib.acceptance import acceptance_errors, requirements_digest
         path, first = self.record("01")
         self.record("02")
         self.write(path, dict(first, verdict="fail"))
@@ -354,19 +354,19 @@ class Acceptance(unittest.TestCase):
         self.assertTrue(acceptance_errors(self.feature, context=self.context))
 
     def test_later_decision_invalidates_evidence(self):
-        from tools.acceptance import acceptance_errors
+        from scripts.lib.acceptance import acceptance_errors
         path, _ = self.record("01")
         path.write_text(path.read_text() + "\n## Decisions\nReject empty inventory\n")
         self.assertTrue(acceptance_errors(self.feature, context=self.context))
 
     def test_failed_review_blocks_resolution(self):
-        from tools.acceptance import acceptance_errors
+        from scripts.lib.acceptance import acceptance_errors
         path, record = self.record("01")
         self.write(path, dict(record, behavior="fail"))
         self.assertTrue(acceptance_errors(self.feature, "01", context=self.context))
 
     def test_versioned_minimum_and_exceptions(self):
-        from tools.acceptance import acceptance_errors
+        from scripts.lib.acceptance import acceptance_errors
         path, old = self.record("01")
         record = dict(self.context, format_version=1, requirements=old["requirements"],
                       results=["rename rejected"], verdict="pass")
@@ -393,7 +393,7 @@ class Acceptance(unittest.TestCase):
             self.assertTrue(acceptance_errors(self.feature, context=dict(self.context, **changes)))
 
     def test_exact_coverage_and_equivalence(self):
-        from tools.acceptance import acceptance_errors, requirements_digest
+        from scripts.lib.acceptance import acceptance_errors, requirements_digest
         path, old = self.record("01")
         self.record("02")
         report = self.feature / "evidence/acceptance.md"
@@ -427,8 +427,8 @@ class Acceptance(unittest.TestCase):
         self.assertFalse(errors(["01 joined", "02 checked"], equivalence={"01": "复验输出相同"}))
 
     def test_single_conflicts_and_compound_criteria(self):
-        from tools.acceptance import acceptance_errors, requirements_digest
-        from tools.tickets import parse_ticket
+        from scripts.lib.acceptance import acceptance_errors, requirements_digest
+        from scripts.lib.tickets import parse_ticket
         path, old = self.record("01")
         report = self.feature / "evidence/acceptance.md"
         report.parent.mkdir()
@@ -450,7 +450,7 @@ class Acceptance(unittest.TestCase):
 
     def test_live_checkout(self):
         import subprocess
-        from tools.acceptance import acceptance_errors, current_context
+        from scripts.lib.acceptance import acceptance_errors, current_context
         path, old = self.record("01")
 
         def git(*args):

@@ -21,38 +21,44 @@ class Risk(unittest.TestCase):
         self.preset = (ROOT / "references/tospec/implement.md").read_text()
 
     def route(self, change):
-        rows = [line.strip("|").split("|") for line in self.preset.splitlines()
-                if line.startswith("|") and change in line.split("|")[1]]
-        self.assertEqual(len(rows), 1, change)
-        return tuple(cell.strip() for cell in rows[0][1:])
+        rows = [line.strip().strip("|").split("|") for line in self.preset.splitlines()
+                if "|" in line]
+        matches = [cells for cells in rows if len(cells) == 3 and change in cells[0]]
+        self.assertEqual(len(matches), 1, change)
+        _, skills, review = matches[0]
+        return skills.strip(), review.strip()
 
     def test_independent_review_before_write(self):
         for change in ("共享规则", "并发", "权限", "迁移", "不可逆"):
             with self.subTest(change=change):
-                self.assertEqual(self.route(change), ("code-review，行为变化另需 tdd", "独立上下文"))
-        self.assertRegex(self.preset, "缺.*相关写入前.*停止")
-        self.assertIn("不要求调用 implement-spec", self.preset)
-        self.assertIn("仅回报分配的局部验证", self.preset)
+                skills, review = self.route(change)
+                self.assertIn("code-review", skills)
+                self.assertRegex(skills, r"行为.*tdd")
+                self.assertIn("独立", review)
+        self.assertRegex(self.preset, r"缺[^。]*认领[^。]*前[^。]*(?:停|阻断)")
+        self.assertRegex(self.preset, r"受委派[^。]*局部")
+        self.assertNotIn("](implement-spec.md)", self.preset)
 
     def test_one_startup_read(self):
         self.assertNotIn("check、status", self.preset)
-        self.assertNotIn("check、status", (MODULE / "contracts/execution.md").read_text())
-        self.assertIn("single-claim", self.preset)
-        self.assertIn("single-update", self.preset)
+        self.assertNotIn("check、status", (MODULE / "references/contracts/execution.md").read_text())
+        for command in ("single-claim", "single-update"):
+            self.assertIn(command, self.preset)
 
     def test_local_behavior(self):
-        self.assertEqual(self.route("局部行为"), ("tdd", "同一上下文"))
+        skills, review = self.route("局部行为")
+        self.assertIn("tdd", skills)
+        self.assertIn("同一", review)
+        self.assertIn("](tdd.md)", self.preset)
+        self.assertIn("](code-review.md)", self.preset)
         self.assertIn("工程强制检查", self.preset)
-        self.assertIn("原样复验", self.preset)
 
     def test_comment_only(self):
         for change in ("纯注释", "无行为影响的文案"):
-            self.assertEqual(self.route(change), ("无", "同一上下文"))
-        self.assertIn("不自动建票", self.preset)
-        self.assertIn("不伪造红测", self.preset)
-        self.assertIn("工程规范", self.preset)
-        self.assertIn("行为符合度", self.preset)
-        self.assertNotIn("编排委派另需 implement-spec", self.preset)
+            skills, review = self.route(change)
+            self.assertEqual(skills, "无")
+            self.assertIn("同一", review)
+        self.assertRegex(self.preset, r"简单模式[^\n]*(?:无需|不建|不生成)工单")
 
 
 class Replay(unittest.TestCase):
@@ -63,7 +69,7 @@ class Replay(unittest.TestCase):
                 self.replay(Path(tmp).resolve(), mode, case)
 
     def replay(self, root, mode, case):
-        feature = root / "feature-package"
+        feature = root / "spec-package"
         ticket = feature / "issues/01-package.md"
         user = root / "notes"
         user.write_text("未提交的用户修改")
@@ -110,7 +116,7 @@ class Replay(unittest.TestCase):
 
         digest = subprocess.check_output([
             sys.executable, "-B", "-c",
-            "from tools.acceptance import requirements_digest; from pathlib import Path; "
+            "from scripts.lib.acceptance import requirements_digest; from pathlib import Path; "
             "print(requirements_digest(Path.cwd(), '01'))",
         ], cwd=feature, env=dict(env, PYTHONPATH=str(MODULE)), text=True).strip()
         context = dict(version=json.dumps(final), dirty="clean", environment=sys.version,

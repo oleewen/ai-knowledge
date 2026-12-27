@@ -27,7 +27,7 @@ class RecoveryMaterials(unittest.TestCase):
         self.git(self.main, "config", "user.name", "Test")
         self.git(self.main, "commit", "--allow-empty", "-qm", "base")
         (self.main / ".sdd").mkdir()
-        self.feature = self.feature.rename(self.main / ".sdd/feature-one")
+        self.feature = self.feature.rename(self.main / ".sdd/spec-one")
         (self.feature / "plan.md").write_text("# Plan")
         test_ownership.Ownership.ticket(self)
         test_ownership.Ownership.ticket(self, "02")
@@ -51,7 +51,7 @@ class RecoveryMaterials(unittest.TestCase):
         ticket = self.feature / "issues/01-example.md"
         report = self.feature / "evidence/check.txt"
         report.write_text("passed")
-        from tools.acceptance import requirements_digest
+        from scripts.lib.acceptance import requirements_digest
         record = dict(version="v", dirty="clean", environment="local", commands="test",
                       inputs="case", results=["ok"], limitations="none", verdict="pass",
                       requirements=requirements_digest(self.feature, "01"), baseline={},
@@ -79,8 +79,8 @@ class RecoveryMaterials(unittest.TestCase):
 
     def test_unrelated_work_blocks_baseline_and_recovery(self):
         self.claim()
-        for name in ("draft", ".sdd/feature-two/spec.md", ".sdd/feature-one/issues/notes.md",
-                     ".sdd/feature-one/evidence/other.txt", ".sdd/feature-one/私有\n草稿"):
+        for name in ("draft", ".sdd/spec-two/spec.md", ".sdd/spec-one/issues/notes.md",
+                     ".sdd/spec-one/evidence/other.txt", ".sdd/spec-one/私有\n草稿"):
             with self.subTest(name=name):
                 path = self.main / name
                 path.parent.mkdir(parents=True, exist_ok=True)
@@ -89,7 +89,7 @@ class RecoveryMaterials(unittest.TestCase):
                 path.rename(self.root / path.name)
         self.call(*self.baseline)
         for path in (self.main / "draft", self.feature / "evidence/other.txt",
-                     self.main / ".sdd/feature-two/spec.md", self.feature / "issues/notes.md"):
+                     self.main / ".sdd/spec-two/spec.md", self.feature / "issues/notes.md"):
             with self.subTest(path=path):
                 path.write_text("unfinished")
                 self.assertEqual(self.call(*self.resume)["action"], "preserve")
@@ -98,7 +98,7 @@ class RecoveryMaterials(unittest.TestCase):
     def test_staged_material_is_user_work(self):
         self.claim()
         self.call(*self.baseline)
-        self.git(self.main, "add", ".sdd/feature-one/spec.md")
+        self.git(self.main, "add", ".sdd/spec-one/spec.md")
         self.assertEqual(self.call(*self.resume)["action"], "preserve")
 
     def test_dangling_plan_link_is_not_verified_material(self):
@@ -161,7 +161,7 @@ class RecoveryMaterials(unittest.TestCase):
 
     def test_interrupted_after_publish_only_original_holder_can_finish(self):
         from argparse import Namespace
-        from tools import ownership
+        from scripts.lib import ownership
         path = self.finish()
         args = Namespace(action="release", feature=self.feature, root=None)
         with patch.dict(os.environ, SDD_TOKEN=self.token), patch.object(
@@ -233,9 +233,9 @@ class RecoveryMaterials(unittest.TestCase):
         import subprocess
         code = """import sys
 sys.path.insert(0, sys.argv[1])
-for name in ('tools.recovery', 'tools.archive', 'tools.ownership'):
+for name in ('scripts.lib.recovery', 'scripts.lib.archive', 'scripts.lib.ownership'):
     sys.modules[name] = None
-from tools.cli import main
+from scripts.lib.cli import main
 sys.exit(main(['status', sys.argv[2]]))
 """
         result = subprocess.run([sys.executable, "-B", "-c", code,
@@ -251,7 +251,7 @@ sys.exit(main(['status', sys.argv[2]]))
 
     def test_original_signed_schema_and_repeated_run(self):
         import yaml
-        from tools.ownership import signature
+        from scripts.lib.ownership import signature
         path = self.finish()
         records = yaml.safe_load(path.read_bytes())
         proof, fields = next(iter(records.items()))

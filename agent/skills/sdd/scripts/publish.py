@@ -15,11 +15,11 @@ import yaml
 MODULE = Path(__file__).resolve().parents[1]
 
 sys.path.insert(0, str(MODULE))
-from tools import ownership
-from tools.evidence import _requirements
-from tools.acceptance import feature_status
-from tools.tickets import Snapshot, inspect_feature
-from tools.workspace import resolve_feature
+from scripts.lib import ownership
+from scripts.lib.evidence import _requirements
+from scripts.lib.acceptance import feature_status
+from scripts.lib.tickets import Snapshot, inspect_feature
+from scripts.lib.workspace import resolve_feature
 
 FIELDS = {"id", "slug", "title", "type", "blocked_by", "outcome", "criteria", "verification"}
 
@@ -33,7 +33,7 @@ def render(ticket):
     key, slug = ticket["id"], ticket["slug"]
     if not re.fullmatch(r"[0-9]+", key) or not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", slug):
         raise ValueError("需要数字编号和小写短名")
-    template = (MODULE / "templates/ticket.md").read_text()
+    template = (MODULE / "assets/ticket-template.md").read_text()
     _, front, body = template.split("---", 2)
     meta = yaml.safe_load(front)
     meta.update(id=key, type=ticket["type"], blocked_by=ticket["blocked_by"])
