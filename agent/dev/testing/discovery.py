@@ -146,9 +146,13 @@ def run_suite(suite, root):
         return subprocess.call([sys.executable, "-B", "-m", "pytest", "-p", "no:cacheprovider",
                                 str(path)], cwd=root, env=_python_env(root))
     if suite["runner"] == "unittest":
-        command = [sys.executable, "-B", "-m", "unittest", "discover", "-s"]
+        target = os.environ.get("TEST_CASE_DIR")
+        entry = [str(Path(__file__).with_name("case_runner.py")), target] if target else ["-m", "unittest"]
+        command = [sys.executable, "-B", *entry, "discover", "-s"]
         command += [str(path)] if path.is_dir() else [str(path.parent), "-p", path.name]
-        result = subprocess.run(command, cwd=root, env=_python_env(root), stderr=subprocess.PIPE)
+        env = _python_env(root)
+        env.pop("TEST_CASE_DIR", None)
+        result = subprocess.run(command, cwd=root, env=env, stderr=subprocess.PIPE)
         sys.stderr.buffer.write(result.stderr)
         return result.returncode or int(b"Ran 0 tests" in result.stderr)
     if suite["runner"] == "cases":

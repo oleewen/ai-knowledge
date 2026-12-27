@@ -19,7 +19,7 @@ cp -R "$TESTING/repository" "$fixture/agent/dev/testing/"
 cp "$TESTING/high_risk_acceptance.py" "$fixture/agent/dev/testing/high_risk_acceptance.py"
 cp -R "$META_SRC/agent/dev/evaluation" "$fixture/agent/dev/evaluation"
 cp "$TESTING/run.sh" "$fixture/agent/dev/testing/run.sh"
-cp "$TESTING/"{runner,discovery,reporting}.py "$fixture/agent/dev/testing/"
+cp "$TESTING/"{runner,discovery,reporting,case_runner}.py "$fixture/agent/dev/testing/"
 [[ -f "$TESTING/affected.py" ]] && cp "$TESTING/affected.py" "$fixture/agent/dev/testing/affected.py"
 
 aggregate="$fixture/agent/dev/testing/run.sh"

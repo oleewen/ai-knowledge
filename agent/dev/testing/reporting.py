@@ -220,6 +220,21 @@ def publish(batch, work):
             outcome=detail,
             failure_category=failure_category(text, code),
         )
+        case_dir = Path(f"{log_source}.cases")
+        if case_dir.is_dir():
+            runs = [json.loads(path.read_text()) for path in sorted(case_dir.iterdir())]
+            for run in runs:
+                for field in ("collected", "skipped"):
+                    run[field] = [redact(name) for name in run[field]]
+                for item in run["timings"]:
+                    item["id"] = redact(item["id"])
+            timings = [item for run in runs for item in run["timings"]]
+            row["details"].update(
+                processes=runs,
+                collected=[name for run in runs for name in run["collected"]],
+                skipped=[name for run in runs for name in run["skipped"]],
+                slowest=sorted(timings, key=lambda item: -item["duration_ms"])[:10],
+            )
         valid = not row_verification_errors and evidence_matches
         row["verification"] = {
             "valid": valid,

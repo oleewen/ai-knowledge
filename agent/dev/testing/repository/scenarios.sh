@@ -1,6 +1,7 @@
 # 保留编号文件供旧调用方使用。每个职责只映射到已有测试。
 scenario_patterns() {
   case "$1" in
+    model-version) echo 'test_model_version_01.py' ;;
     integration) echo 'test_*.py' ;;
     design-pin) echo 'test_cutover_01.py' ;;
     dependencies) echo 'test_cutover_02.py' ;;
