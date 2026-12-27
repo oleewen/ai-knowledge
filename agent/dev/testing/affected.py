@@ -190,8 +190,13 @@ def is_cross_cutting(path: str) -> bool:
 
 
 def needs_integration(path: str) -> bool:
-    if os.environ.get("AFFECTED_LOCAL_GATE") == "1" and path.startswith(("agent/modules/sdx/", "agent/skills/")):
+    # Match whole path components even under a mapped documentation root.
+    rooted = "/" + path
+    if rooted.endswith(("/.docsconfig", "/agent/dev/testing/run.sh")):
         return True
+    if os.environ.get("AFFECTED_LOCAL_GATE") == "1":
+        if "/agent/modules/sdx/" in rooted or "/agent/skills/" in rooted:
+            return True
     return any(marker in path or path == marker.rstrip("/") for marker in INTEGRATION_MARKERS)
 
 

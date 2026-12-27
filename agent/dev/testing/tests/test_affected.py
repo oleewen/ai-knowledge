@@ -110,3 +110,27 @@ class Case(unittest.TestCase):
                     self.assertIn("test_" + name, run.stdout.splitlines())
         (self.root / "unknown").touch()
         self.assertIn("integration", self.affected("--list").stdout.splitlines())
+
+    def test_local_gate_keeps_full_integration_for_nested_triggers(self):
+        # A chapter alone selects consumers. Each historical trigger must widen it.
+        chapter = self.root / "enterprise/chapter.md"
+        chapter.parent.mkdir()
+        chapter.touch()
+        subprocess.run(["git", "add", "enterprise/chapter.md"], cwd=self.root, check=True)
+        for suffix, expected in (
+            (".docsconfig", "1"), ("sub/.docsconfig", "1"), (".docsconfig.bak", "0"),
+            ("agent/dev/integration/check.py", "1"), ("agent/modules/sdx/check.py", "1"),
+            ("agent/skills/example/check.py", "1"), ("bootstrap.sh", "1"),
+            ("manifest.yaml", "1"), ("agent/dev/testing/run.sh", "1"),
+            ("otheragent/skills/example/check.py", "0"),
+        ):
+            with self.subTest(suffix=suffix):
+                path = chapter.parent / suffix
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.touch()
+                run = subprocess.run(
+                    [sys.executable, TESTING / "affected.py", "--root", self.root],
+                    cwd=self.root, capture_output=True, text=True, check=True,
+                    env={**os.environ, "AFFECTED_LOCAL_GATE": "1"})
+                path.unlink()
+                self.assertIn("integration=" + expected, run.stdout.splitlines())
