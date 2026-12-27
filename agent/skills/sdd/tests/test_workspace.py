@@ -121,10 +121,11 @@ class ModuleTests(unittest.TestCase):
         exports = manifest["exports"]
         self.assertEqual(exports["workspace"], "references/contracts/workspace.md")
         self.assertEqual(exports["api"], "scripts/lib/workspace.py")
+        self.assertEqual(exports["timing"], "scripts/lib/timing.py")
         distribution = manifest["distribution"]
         included = set(distribution["include"])
         self.assertEqual(set(exports), {
-            "entry", "sdd", "publish", "dispatch", "workspace", "api", "execution",
+            "entry", "sdd", "publish", "dispatch", "timing", "workspace", "api", "execution",
             "spec", "ticket", "ticket_template", "acceptance", "acceptance_api", "acceptance_template",
         })
         for tool in (module / "scripts/lib").glob("*.py"):
