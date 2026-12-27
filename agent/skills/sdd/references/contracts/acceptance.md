@@ -33,13 +33,15 @@ feature 为活动目录绝对 Path。用 `current_context(feature, supplied)` �
 
 1. 每票 requirements 填 `requirements_digest(feature, issue)`，issue 为编号。摘要覆盖本票及递归前置票的类型、依赖、重开标识和除 Evidence 外的正文，忽略验收勾选。有效决定和正式约束写入受影响工单。更新前用 `acceptance_errors(feature, issue, context=context)` 检查拟完成票的落盘证据，空列表才通过，生命周期和归属另查。独立单票认领在预检、恢复和关票时均检查最终两轴，途中追加其他票也不降级。普通编排票可先按阶段验收。
 2. 统一报告 requirements 填 `requirements_digest(feature)`，同时绑定所有票的证据。勾选或追加执行证据不改变单票需求摘要，验收仍检查勾选和证据，证据变化后须复核统一报告。各票可在不同版本验证，负责人须核实与最终版本的等效性并在统一报告逐票说明。归档前用 `acceptance_errors(feature, context=context)` 检查全图、每票和最终记录，另查认领、冲突和引用。
-3. check 和 status 的 ok 表示读取与图检查结果。state 从空集 draft、全待办 ready、可推进 implementing、无法推进或图错误 blocked 推导，blocked 字段单列障碍。全 resolved 时按 acceptance_errors 区分 verifying 与 completed。显式读取根下 archive 中的 Feature 得到 archived，仅说明位置。完成后保留活动目录，合入主干或其他目标分支、对外发布和归档均需另行授权。
+3. check 和 status 的 ok 表示读取与图检查结果。state 从空集 draft、全待办 ready、可推进 implementing、无法推进或图错误 blocked 推导，blocked 字段单列障碍。全 resolved 时按 acceptance_errors 区分 verifying 与 completed。显式读取根下 archive 中的 Feature 得到 archived，仅说明位置。完成后按[本地收尾](finish.md)统一确认，未获批准保留活动目录。对外发布须另行授权。
 
 ## 同仓试点（默认关闭）
 
 仅本项目经维护者授权、保护核对、前批证据与独立覆盖确认后启用。协调者在验收前固定集成候选完整提交号，向 current_context 传入 version、实际 commands 和 pilot_issue（本票字符串编号，统一验收指定本轮一张已完成票作为工作区依据）。仅在协调者环境提供 SDD_TOKEN，禁止写入上下文或证据。复核、更新和 status 均沿用本次上下文，命令行通过 SDD_ACCEPTANCE_CONTEXT 传入。不得删去试点字段绕过失败。
 
 工具要求活动占用、写权、认领和本轮签名 baseline 一致，复核该票需求与基线证据。即使工单位于其他工作树，也禁止以 Git 主工作树作为候选。只验收登记在工单同仓的独立集成工作树，按执行记录核对路径身份、分支和 Git 目录，核对 HEAD 与指定版本并拒绝脏树。验收前后分别采集并核对现场，执行结果和独立审查由负责人核实。异常时保留失败输入，停止接收，复验后另行申请恢复。释放或清理后不可凭历史材料恢复试点验收。未启用时保留外置工单和跨仓规则。
+
+试点转入[本地收尾](finish.md)时，先在释放前用完整试点上下文核实 completed，保留结果和版本。仅在该核验通过且正常释放后，另对保留的交付工作区执行完整检查和两轴审查，按实际结果建立独立的交付验收上下文和证据，供归档使用。保留原试点证据，不得修改试点上下文充当交付验收。无法独立复验时停止清理和归档。
 
 ## 归档
 

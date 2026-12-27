@@ -22,3 +22,5 @@
 轻量和复杂模式按需走 @grilling → to-spec → to-tickets。材料明确可跳过追问或规格，已发布的票不再拆。建票或接续时按[本地工具](commands.md)定位工单、发布和读取状态。
 
 实施前按[风险表](tospec/implement.md#风险与验证)确定验证强度和审查方式，工程要求更严时从严。验收材料按[实际票数](contracts/acceptance.md#记录)确定。
+
+直接任务、独立单票或整个集成候选验收通过后，按[本地收尾](contracts/finish.md)处理。受委派的 implement 仅交接。

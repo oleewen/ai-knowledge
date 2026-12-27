@@ -76,6 +76,23 @@ class NativeStages(unittest.TestCase):
         for action in ("重置", "合入主干", "推送", "开 PR", "清理"):
             self.assertIn(action, gates.split("仍需另行授权", 1)[1])
 
+    def test_finish_handoff_and_authority(self):
+        refs = ROOT / "references"
+        for stage in ("implement", "implement-spec"):
+            self.assertIn("](../contracts/finish.md)", (refs / f"tospec/{stage}.md").read_text())
+        policy = (refs / "contracts/finish.md").read_text()
+        for rule in ("统一确认一次", "禁止合入 `main`", "原始基线分支", "受委派者",
+                     "无待处理资源", "git branch -d", "禁止强制", "不推送"):
+            self.assertIn(rule, policy)
+        steps = ["1. **合并**", "2. **清理**", "3. **归档**"]
+        merge, clean, archive = [policy.index(step) for step in steps]
+        self.assertIn("释放前", policy)
+        self.assertIn("暂停全部收尾", policy)
+        self.assertIn(".sdd-writer", policy)
+        self.assertIn("--dry-run", policy[merge:clean])
+        self.assertIn("实施分支", policy[clean:archive])
+        self.assertIn("--apply", policy[archive:])
+
     def test_grilling_stops_before_implementation(self):
         preset = (ROOT / "references/tospec/grilling.md").read_text()
         self.assertIn("交接即停", preset)

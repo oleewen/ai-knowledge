@@ -2,7 +2,7 @@ schema_version: 1
 kind: skill
 name: sdd
 risk_capabilities: [shared_scheduling_contract, authorization_stop_point]
-version: "2026.12.27.5"
+version: "2026.12.27.6"
 dependencies:
   core/foundation/common/markdown: ">=2026.12.19.1,<2027.01.01.1"
 exports:
