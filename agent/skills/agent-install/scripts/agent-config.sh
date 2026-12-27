@@ -57,6 +57,7 @@ agent_scope_apply() {
     a|A|all)
       _ref_rules=1 _ref_skills=1 _ref_scripts=1 _ref_knowledge=1 _ref_cli=1
       ;;
+    m) ;;
     k|K|knowledge)
       _ref_knowledge=1
       ;;

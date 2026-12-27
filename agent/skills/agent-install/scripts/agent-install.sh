@@ -633,6 +633,13 @@ link_store_into_agent_root() {
     esac
 
     ensure_dir "$agent_dir/$category"
+    if [[ -n "${INSTALL_PLAN_JSON:-}" && "$category" == skills ]]; then
+      # 包计划只激活本次选中的技能，避免从源目录为未安装的技能建断链。
+      for base in "${PLAN_SKILLS[@]}"; do
+        ensure_symlink "$store/skills/$base" "$agent_dir/skills/$base"
+      done
+      continue
+    fi
     source_dir=""
     [[ -n "${CFG[repo_root]}" ]] && source_dir="${CFG[repo_root]}/agent/$category"
     local -A seen=()
@@ -1575,7 +1582,7 @@ agent_install_package_preflight() {
   resolver="$(cd "${SCRIPT_DIR}/../../../modules/platform/distribution/src" && pwd)"
   python="$(agent_install_venv_python)"
   set +e
-  output="$("$python" -B - "$catalog" "$resolver" "${CFG[packages]:-}" "${CFG[packages_file]:-}" "${CFG[lock]:-}" <<'PY'
+  output="$("$python" -B - "$catalog" "$resolver" "${CFG[packages]:-}" "${CFG[packages_file]:-}" "${CFG[lock]:-}" "${CFG[scope]}" "${CFG[store_abs]}" <<'PY'
 import json, os, sys
 from pathlib import Path
 catalog, resolver, requested, plan_file, lock_file = sys.argv[1:6]
@@ -1583,6 +1590,8 @@ sys.path.insert(0, resolver)
 from install_plan import InstallPlanError, build_install_plan, validate_lock, validate_plan_source, load_lock, serialize_plan
 names=[x.strip() for x in requested.split(',') if x.strip()]
 try:
+    active_lock = Path(sys.argv[7]) / "manifest.lock"
+    active = load_lock(active_lock) if active_lock.is_file() else []
     if plan_file:
         plan=json.loads(Path(plan_file).read_text(encoding='utf-8'))
         requested_names = plan.get("requested")
@@ -1597,7 +1606,22 @@ try:
     else:
         if not names:
             raise InstallPlanError('缺少包选择')
-        plan=build_install_plan(catalog, names, target=os.environ.get('AGENT_INSTALL_TARGET',''))
+        target = os.environ.get("AGENT_INSTALL_TARGET", "")
+        pins = {p["name"]: p["version"] for p in active if p["name"] not in names}
+        plan = build_install_plan(catalog, names, target=target)
+        if any(p["name"] in pins and pins[p["name"]] != p["version"] for p in plan["packages"]):
+            plan = build_install_plan(catalog, names, target=target, pins=pins)
+    roots = set(plan["requested"])
+    shared = [p for p in active if p["name"] in plan["order"] and p["name"] not in roots]
+    if shared:
+        pinned = {p["name"] for p in shared}
+        validate_lock({"packages": [p for p in plan["packages"] if p["name"] in pinned]}, shared)
+    scope = sys.argv[6].lower()
+    expected = {"s": "skill", "m": "module"}.get(scope)
+    if expected:
+        for item in plan["packages"]:
+            if item["name"] in roots and item["kind"] != expected:
+                raise InstallPlanError(f"scope={scope} 需要 {expected} 包: {item['name']}")
     if lock_file:
         validate_lock(plan, load_lock(lock_file))
 except (InstallPlanError, ValueError, OSError) as exc:
@@ -1662,11 +1686,13 @@ from transaction import begin_transaction
 paths = Path(sys.argv[2]).read_bytes().split(b"\0")
 begin_transaction(sys.argv[1], [p.decode() for p in paths if p])
 PY
+    local -a PLAN_SKILLS=()
     names="$(printf '%s\n' "$output" | "$python" -c 'import json,sys; print("\n".join(p["name"] for p in json.load(sys.stdin)["packages"]))')"
     while IFS= read -r name; do
       [[ -n "$name" ]] || continue
       spec="$(printf '%s\n' "$output" | "$python" -c 'import json,sys; n=sys.argv[1]; p=next(x for x in json.load(sys.stdin)["packages"] if x["name"]==n); print(p["source"]+"\t"+p["name"]+"\t"+(p.get("store_path") or ""))' "$name")"
       src="${spec%%$'\t'*}"; rest="${spec#*$'\t'}"; name2="${rest%%$'\t'*}"; rel="${rest#*$'\t'}"
+      [[ "$rel" == skills/* ]] && PLAN_SKILLS+=("${rel#skills/}")
       dst="$(agent_store_root)/$rel"
       ensure_dir "$(dirname "$dst")"
       sync_runtime_tree "$src" "$dst"
@@ -1679,30 +1705,15 @@ PY
 import json, os, sys
 from pathlib import Path
 sys.path.insert(0, os.environ.get("TRANSACTION_RESOLVER", ""))
-from transaction import write_ownership, write_discovery
-plan = json.loads(os.environ["PLAN_OUTPUT"])
-store = os.environ["PLAN_STORE"]
-write_ownership(store, plan)
+from transaction import merge_install_records, write_discovery, write_lock, write_ownership
+store = Path(os.environ["PLAN_STORE"])
+locked, owned = merge_install_records(store, json.loads(os.environ["PLAN_OUTPUT"]))
+write_ownership(store, owned)
+(store / "manifest.lock").write_text(write_lock(locked), encoding="utf-8")
 if os.environ.get("AGENT_INSTALL_INJECT") == "discovery":
     print("平台发现入口切换失败", file=sys.stderr)
     raise SystemExit(1)
-write_discovery(store, plan, os.environ.get("PLAN_AGENTS", "").split())
-PY
-    # write lock only after package and ownership/discovery updates succeed
-    PLAN_OUTPUT="$output" PLAN_LOCK_PATH="$(agent_store_root)/manifest.lock" "$python" - <<'PY'
-import json, os
-from pathlib import Path
-plan = json.loads(os.environ["PLAN_OUTPUT"])
-lines = ["packages:"]
-for item in plan["packages"]:
-    lines.extend([
-        f"  - kind: {item['kind']}",
-        f"    name: {item['name']}",
-        f'    version: "{item["version"]}"',
-        f'    digest: "{item["artifact_digest"]}"',
-        f'    manifest_digest: "{item["manifest_digest"]}"',
-    ])
-Path(os.environ["PLAN_LOCK_PATH"]).write_text("\n".join(lines) + "\n", encoding="utf-8")
+write_discovery(store, owned, os.environ.get("PLAN_AGENTS", "").split())
 PY
     local agent
     for agent in "${ENABLED_AGENTS[@]}"; do

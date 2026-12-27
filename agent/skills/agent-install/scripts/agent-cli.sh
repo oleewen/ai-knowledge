@@ -16,7 +16,7 @@ agent_install_usage() {
 选项（同时支持 --key=value）
   --meta PATH       元库根目录；仓库内默认本仓。已安装副本在无 --from
                     且需装元库分类时必须显式传入
-  --scope SCOPE     a=全部 | r=rules | s=skills | sh=scripts
+  --scope SCOPE     a=全部 | r=rules | s=skills | m=modules（按包选择） | sh=scripts
                     c|cli=IDE 固定 venv CLI | k|knowledge=knowledge+references
                     默认 a
   --from PATH       追加/外部安装源（可重复，只接受路径）。可为：元库根（含 agent/）、
@@ -119,7 +119,59 @@ agent_install_parse_args() {
     error "--packages-file 是固定计划，不能与 --from 同时使用"
   fi
   agent_install_classify_package_tokens
+  if [[ "${CFG[scope]}" == [sSm] && -n "${AGENT_INSTALL_PACKAGES:-}" ]]; then
+    (( ${#FROM_PATHS[@]} == 0 )) || error "AGENT_INSTALL_PACKAGES 不能混用路径和包名"
+    if [[ -z "${CFG[packages]}" && -z "${CFG[packages_file]}" ]]; then
+      CFG[packages]="$AGENT_INSTALL_PACKAGES"
+    fi
+  fi
   agent_install_collect_explicit_publish_paths
+  agent_install_select_manifest_paths
+}
+
+# 单包目录在清单所属目录树内求解。无清单的外部技能和分类仍走目录安装。
+agent_install_select_manifest_paths() {
+  [[ "${CFG[scope]}" == [sSm] && ${#FROM_PATHS[@]} -gt 0 ]] || return 0
+  [[ -z "${CFG[lock]}" ]] || error "--lock 只接受包名，不能与 --from 同时使用"
+  local raw path catalog="" root
+  local -a paths=()
+  for raw in "${FROM_PATHS[@]}"; do
+    path="$(strip_trailing_slash "$(abs_path "$raw")")"
+    [[ -f "$path/manifest.yaml" ]] || continue
+    case "$path" in
+      */skills/*) root="${path%/skills/*}" ;;
+      */modules/*) root="${path%/modules/*}" ;;
+      *) continue ;;
+    esac
+    [[ -z "$catalog" || "$root" -ef "$catalog" ]] || error "包路径来自不同元库: $path"
+    catalog="$root"
+    paths+=("$path")
+  done
+  (( ${#paths[@]} > 0 )) || return 0
+  # 发布技能保留专用的元库消歧和显式 --meta 优先规则。
+  (( ${#EXPLICIT_PUBLISH_SKILL_PATHS[@]} < ${#paths[@]} )) || return 0
+  (( ${#paths[@]} == ${#FROM_PATHS[@]} )) || error "单包路径不能与分类目录混用"
+  root="${CFG[repo_root]:-$catalog}"
+  [[ -d "$root/agent" ]] && root="$root/agent"
+  [[ "$root" -ef "$catalog" ]] || error "--meta 与包来源不一致: $catalog"
+  CFG[repo_root]="$catalog"
+  CFG[packages]="$("$(agent_install_venv_python)" -B - "${paths[@]}" <<'PY'
+import sys
+from pathlib import Path
+import yaml
+
+names = []
+for raw in sys.argv[1:]:
+    path = Path(raw)
+    data = yaml.safe_load((path / "manifest.yaml").read_bytes())
+    name = data["name"]
+    if not name or "," in name or not path.as_posix().endswith(f"/{data['kind']}s/{name}"):
+        sys.exit(f"清单与包路径不匹配: {path}")
+    names.append(name)
+print(",".join(names))
+PY
+)" || error "包路径清单无效"
+  FROM_PATHS=()
 }
 
 # 非 CLI 入口（--packages-file / --lock）冻结为包名语义：收到路径 token 时零写入失败。
@@ -200,9 +252,13 @@ agent_install_classify_package_tokens() {
 # 仅按 scope 展开开关与分类列表；目录存在性在 init / validate 阶段检查。
 agent_install_select_resources() {
   validate_agent_scope_token "${CFG[scope]}" \
-    || error "无效 --scope: ${CFG[scope]}（支持 a|r|s|sh|c|cli|k|knowledge）"
+    || error "无效 --scope: ${CFG[scope]}（支持 a|r|s|m|sh|c|cli|k|knowledge）"
   agent_scope_apply "${CFG[scope]}" INSTALL_RULES INSTALL_SKILLS INSTALL_SCRIPTS INSTALL_KNOWLEDGE INSTALL_CLI
   INSTALL_CATEGORIES=()
+  if [[ "${CFG[scope]}" == m ]]; then
+    [[ -n "${CFG[packages]}" || -n "${CFG[packages_file]}" ]] || error "scope=m 需要选择模块包"
+    INSTALL_CATEGORIES+=(modules)
+  fi
   (( INSTALL_SCRIPTS == 1 )) && INSTALL_CATEGORIES+=(scripts)
   (( INSTALL_RULES == 1 )) && INSTALL_CATEGORIES+=(rules)
   (( INSTALL_SKILLS == 1 )) && INSTALL_CATEGORIES+=(skills)
