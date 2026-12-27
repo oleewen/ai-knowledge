@@ -26,7 +26,7 @@ class GrillingDistribution(unittest.TestCase):
             )
             apply("install", AGENT, store, ["grilling"], approval_digest(plan))
             skill = store / "skills/grilling"
-            self.assertEqual(check_skill(skill), ("skill", "grilling"))
+            self.assertEqual(check_skill(skill, runtime=True), ("skill", "grilling"))
             entry = (skill / "SKILL.md").read_text()
             self.assertLessEqual(len(entry.splitlines()), 55)
             for name in ("gates.md", "workflow.md", "gotchas.md"):

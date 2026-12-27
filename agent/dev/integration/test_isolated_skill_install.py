@@ -1,9 +1,10 @@
-"""A6: install the new SRS/FSD skills into a fresh isolated environment."""
+"""核验技能源码结构及隔离安装后的可用性。"""
 from __future__ import annotations
 
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -24,6 +25,31 @@ def bash5() -> str:
             if result.returncode == 0:
                 return candidate
     raise AssertionError("需要 Bash 5+")
+
+
+class SkillContractTests(unittest.TestCase):
+    def test_source_and_installed_skills(self):
+        sys.path.insert(0, str(AGENT))
+        try:
+            from modules.core.development.skills import check_skill
+            from modules.platform.distribution.installation.environment import (
+                apply, approval_digest, preview,
+            )
+        finally:
+            sys.path.pop(0)
+
+        names = sorted(p.name for p in (AGENT / "skills").iterdir() if p.is_dir() and not p.name.startswith("."))
+        self.assertTrue(names)
+        for name in names:
+            with self.subTest(source=name):
+                check_skill(AGENT / "skills" / name)
+        with tempfile.TemporaryDirectory() as temp:
+            store = Path(temp) / "store"
+            plan = preview("install", AGENT, store, names)
+            apply("install", AGENT, store, names, approval_digest(plan))
+            for name in names:
+                with self.subTest(runtime=name):
+                    check_skill(store / "skills" / name, runtime=True)
 
 
 class IsolatedSkillInstallTests(unittest.TestCase):

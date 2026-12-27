@@ -1,10 +1,14 @@
-# Skills 模块规范（Development · 独立包，目标态）
+# Skills 模块规范（Development · 独立包）
 
 > **定位**：规定可发布 Skill 的最小必选结构、条件扩展、触发路由、渐进披露、编排与平台适配边界；依赖 `development/packaging`。现行布局参考 [技能目录约定](../contracts/skills/tree.md) 与 [技能正文约定](../contracts/skills/skill-md.md)。
 
 ## 当前实现
 
-[清单](manifest.yaml) 声明 [Python 入口](__init__.py)。`check_skill(root)` 核对技能身份、入口元数据、正文唯一一级标题及引用索引，返回技能身份。
+[清单](manifest.yaml) 声明 [Python 入口](__init__.py)。两种检查都返回技能身份，失败时抛出异常。
+
+- `check_skill(root)` 检查源码，要求路由样本，并核对入口结构、分发范围、参考索引与本地链接。
+- `check_skill(root, runtime=True)` 检查安装副本，拒绝源码测试与评测目录，核验直接依赖的身份、版本和导出。依赖求解归安装器。
+- 检查器只判断可观察结构。职责是否准确、停点是否充分、调用是否越权由回放与审查判断。
 
 ## 负责与不负责
 
@@ -15,30 +19,9 @@
 | 路由只维护技能族与意图分流；编排只做参数、授权与薄编排 | 跨包私有实现、领域实现副本（禁止） |
 | 平台元数据与分发边界；运行资源不指向未安装研发材料 | 仓库级确定性检查入口（归 `dev/`） |
 
-## 文件级目标目录树
+## 目录与入口
 
-```text
-<skill-name>/
-├── SKILL.md                 # 触发、边界、最短路径、最少输入/产出（唯一 H1）
-├── manifest.yaml            # 必选：kind: skill、name、version、dependencies、exports、distribution
-├── agents/
-│   ├── openai.yaml          # 平台发现元数据
-│   ├── grader.md            # 评测判分语义
-│   └── analyzer.md          # 可选：失败归因
-├── references/
-│   ├── README.md            # 渐进披露索引（引用 ≥4 文件时）
-│   ├── workflow.md          # 主线步骤与编排
-│   ├── gates.md             # 授权、停点与失败恢复
-│   ├── parameters.md        # 可选：专属参数
-│   ├── quality-checklist.md # 可选：验收清单
-│   ├── anti-patterns.md     # 可选：误用与纠正
-│   ├── gotchas.md           # 可选：症状与处置
-│   └── handoff.md           # 可选：复杂交接
-├── assets/                  # 交互示例与提示材料；正式模板归领域模块
-├── scripts/                 # 仅参数转换、平台适配与薄编排
-├── tests/                   # 确定性编排回归、夹具与驱动
-└── evals/                   # 路由样本；历史模型用例待迁移核对
-```
+[目录契约](../contracts/skills/tree.md) 规定必选文件与扩展位置。[入口骨架](../contracts/skills/skill-md.md) 规定标题顺序、长度与能力差异。
 
 ## 公开输入输出
 

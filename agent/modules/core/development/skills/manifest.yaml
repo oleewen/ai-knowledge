@@ -1,7 +1,7 @@
 schema_version: 1
 kind: module
 name: core/development/skills
-version: "2026.12.19.1"
+version: "2026.12.27.1"
 contract_version: "1.0"
 dependencies:
   core/development/packaging: ">=2026.12.19.1,<2027.01.01.1"
