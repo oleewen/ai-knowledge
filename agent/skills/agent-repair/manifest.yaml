@@ -1,9 +1,10 @@
 schema_version: 1
 kind: skill
 name: agent-repair
-version: "2026.12.19.1"
+version: "2026.12.27.1"
 contract_version: "1.0"
 dependencies:
+  core/collaboration/workflow/light-flow: ">=2026.12.19.1,<2027.01.01.1"
   platform/distribution/installation: ">=2026.12.19.1,<2027.01.01.1"
 exports:
   entry: SKILL.md

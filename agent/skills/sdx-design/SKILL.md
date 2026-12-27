@@ -26,16 +26,14 @@ description: >
 
 ## 最少输入 / 风险约束
 
-缺必要规约阻断正式详设。ASD 不能替代 FSD。
+缺必要规约阻断正式详设。ASD 不能替代 FSD，见[授权与停点](references/gates.md)。
 
 ## 产出
 
 `DSD-*.md`。脚本：`scripts/design.py`。
 
+**阶段交接**　DSD 按操作落实 APP/MS/AS，逐条核对同 MS 的 AC。API 默认关联同 MS 的唯一主要 AS，条件分发列出条件、目标和未匹配处理，简单入口凭实现依据豁免。内部 AS 可无直接入口。DE 按实关联 AGG，VO 可跨聚合复用，DMS 按需建立。
+
 ## 评测 / 脚本
 
-包内测试 `tests/test_skill_package.py`。路由样本 [routing.json](evals/routing.json)。
-
-## 阶段交接
-
-DSD 按操作落实 APP/MS/AS，逐条核对同 MS 的 AC。API 默认关联同 MS 的唯一主要 AS，条件分发列出条件、目标和未匹配处理，简单入口凭实现依据豁免。内部 AS 可无直接入口。DE 按实关联 AGG，VO 可跨聚合复用，DMS 按需建立。
+源码测试 `tests/test_skill_package.py`。路由样本 `evals/routing.json`。

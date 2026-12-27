@@ -22,7 +22,7 @@ description: >
 
 ## 最少输入 / 风险约束
 
-查询发现索引缺失，报告缺口，不得自行转为构建。校验通过不授予持久化权限。
+查询发现索引缺失，报告缺口，不得自行转为构建。校验通过不授予持久化权限，见[授权与停点](references/gates.md)。
 
 ## 产出
 
@@ -30,4 +30,4 @@ description: >
 
 ## 评测 / 脚本
 
-包内测试 `tests/test_skill_package.py`。路由样本 [routing.json](evals/routing.json)。
+源码测试 `tests/test_skill_package.py`。路由样本 `evals/routing.json`。

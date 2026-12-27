@@ -27,7 +27,7 @@ description: >
 
 ## 最少输入 / 风险约束
 
-查看和检查不授予修复。建联、换父、注销、消费登记、槽位修复、链接改写、续办和显式回滚须使用对应授权名。
+查看和检查不授予修复。建联、换父、注销、消费登记、槽位修复、链接改写、续办和显式回滚须使用对应授权名，见[授权与停点](references/gates.md)。
 
 ## 产出
 
@@ -35,4 +35,4 @@ description: >
 
 ## 评测 / 脚本
 
-包内测试 `tests/test_skill_package.py`。路由样本 [routing.json](evals/routing.json)。
+源码测试 `tests/test_skill_package.py`。路由样本 `evals/routing.json`。

@@ -27,7 +27,7 @@ description: >
 
 ## 最少输入 / 风险约束
 
-须指定目标和级别。完整重置必须提供备份、通过恢复核验，并取得单独覆盖授权。
+须指定目标和级别。完整重置必须提供备份、通过恢复核验，并取得单独覆盖授权，见[授权与停点](references/gates.md)。
 
 ## 产出
 
@@ -35,4 +35,4 @@ description: >
 
 ## 评测 / 脚本
 
-包内测试 `tests/test_skill_package.py`。路由样本 [routing.json](evals/routing.json)。
+源码测试 `tests/test_skill_package.py`。路由样本 `evals/routing.json`。

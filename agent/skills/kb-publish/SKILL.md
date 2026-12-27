@@ -27,7 +27,7 @@ description: >
 
 ## 最少输入 / 风险约束
 
-须提供元库根和目标日期版本。同日多个发布点不能唯一确定时先确认完整提交。本技能不推送远端。
+须提供元库根和目标日期版本。同日多个发布点不能唯一确定时先确认完整提交。本技能不推送远端，见[授权与停点](references/gates.md)。
 
 ## 产出
 
@@ -35,4 +35,4 @@ description: >
 
 ## 评测 / 脚本
 
-包内测试 `tests/test_skill_package.py`。路由样本 [routing.json](evals/routing.json)。
+源码测试 `tests/test_skill_package.py`。路由样本 `evals/routing.json`。

@@ -22,16 +22,14 @@ description: >
 
 ## 最少输入 / 风险约束
 
-词表经 Overview 读取，不依赖 Tag。保留无关候选。
+词表经 Overview 读取，不依赖 Tag。保留无关候选，见[授权与停点](references/gates.md)。
 
 ## 产出
 
 overview 第三列候选增量。 脚本：`scripts/extract.py`。
 
+**阶段知识交接**　旧代码只证明已核实的执行路径。按操作提取 AS，缺 APP、MS 或 AC 时留在候选区。阶段 FR 可多对多映射 FT 或带宿主的要求条目（如 FT-EXAMPLE#R1）。核实身份、范围及版本后复用 UC、BR。AC-001 等阶段验收编号不得作为应用能力 AC。
+
 ## 评测 / 脚本
 
-包内测试 `tests/test_skill_package.py`。路由样本 [routing.json](evals/routing.json)。
-
-## 阶段知识交接
-
-旧代码只证明已核实的执行路径。按操作提取 AS，缺 APP、MS 或 AC 时留在候选区。阶段 FR 可多对多映射 FT 或带宿主的要求条目（如 FT-EXAMPLE#R1）。核实身份、范围及版本后复用 UC、BR。AC-001 等阶段验收编号不得作为应用能力 AC。
+源码测试 `tests/test_skill_package.py`。路由样本 `evals/routing.json`。

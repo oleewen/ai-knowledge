@@ -30,7 +30,7 @@ description: >
 
 ## 最少输入 / 风险约束
 
-沿用已给来源、目标环境和包选择。先预览，对照 gates 获实跑 `C` 后再写入。已装包再次安装会被拒绝，须改走升级或修复。
+沿用已给来源、目标环境和包选择。先预览，对照 gates 获实跑 `C` 后再写入。已装包再次安装会被拒绝，须改走升级或修复，见[授权与停点](references/gates.md)。
 
 ## 产出
 
@@ -38,4 +38,4 @@ description: >
 
 ## 评测 / 脚本
 
-运行时脚本：`scripts/install.py`；旧入口套件仍跑 `scripts/agent-install.sh`。包内测试 `tests/test_skill_package.py`。行为用例 [evals.json](evals/evals.json)，路由样本 [routing.json](evals/routing.json)。
+运行时脚本：`scripts/install.py`；旧入口套件仍跑 `scripts/agent-install.sh`。源码测试 `tests/test_skill_package.py`。行为用例 `evals/evals.json`，路由样本 `evals/routing.json`。

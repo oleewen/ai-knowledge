@@ -27,7 +27,7 @@ description: >
 
 ## 最少输入 / 风险约束
 
-须提供目标、身份、层级、来源和路径配置。目标非空时停止，不改走重置。
+须提供目标、身份、层级、来源和路径配置。目标非空时停止，不改走重置，见[授权与停点](references/gates.md)。
 
 ## 产出
 
@@ -35,4 +35,4 @@ description: >
 
 ## 评测 / 脚本
 
-包内测试 `tests/test_skill_package.py`。路由样本 [routing.json](evals/routing.json)。
+源码测试 `tests/test_skill_package.py`。路由样本 `evals/routing.json`。

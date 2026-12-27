@@ -26,16 +26,14 @@ description: >
 
 ## 最少输入 / 风险约束
 
-须有同链已确认 ANALYSIS 和里程碑引用。每个 MVP 单独交接。
+须有同链已确认 ANALYSIS 和里程碑引用。每个 MVP 单独交接，见[授权与停点](references/gates.md)。
 
 ## 产出
 
 `SRS-*.md`。脚本：`scripts/srs.py`。
 
+**阶段交接**　阶段 FR 可多对多映射 FT 或带宿主的要求条目（如 FT-EXAMPLE#R1）。核实身份、范围及版本后复用 UC、BR。AC-001 等阶段验收编号不得作为应用能力 AC。
+
 ## 评测 / 脚本
 
-包内测试 `tests/test_skill_package.py`。路由样本 [routing.json](evals/routing.json)。
-
-## 阶段交接
-
-阶段 FR 可多对多映射 FT 或带宿主的要求条目（如 FT-EXAMPLE#R1）。核实身份、范围及版本后复用 UC、BR。AC-001 等阶段验收编号不得作为应用能力 AC。
+源码测试 `tests/test_skill_package.py`。路由样本 `evals/routing.json`。

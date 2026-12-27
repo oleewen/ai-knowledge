@@ -26,7 +26,7 @@ description: >
 
 ## 最少输入 / 风险约束
 
-须有 PRD。缺详设时列出盲区。执行证据与设计用例分开。
+须有 PRD。缺详设时列出盲区。执行证据与设计用例分开，见[授权与停点](references/gates.md)。
 
 ## 产出
 
@@ -34,4 +34,4 @@ description: >
 
 ## 评测 / 脚本
 
-包内测试 `tests/test_skill_package.py`。路由样本 [routing.json](evals/routing.json)。
+源码测试 `tests/test_skill_package.py`。路由样本 `evals/routing.json`。

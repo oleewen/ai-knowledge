@@ -27,7 +27,7 @@ description: >
 
 ## 最少输入 / 风险约束
 
-须提供只读 source、已存在 target 和逐项决议。目标缺失时停止，不新建目标。
+须提供只读 source、已存在 target 和逐项决议。目标缺失时停止，不新建目标，见[授权与停点](references/gates.md)。
 
 ## 产出
 
@@ -35,4 +35,4 @@ description: >
 
 ## 评测 / 脚本
 
-包内测试 `tests/test_skill_package.py`。路由样本 [routing.json](evals/routing.json)。
+源码测试 `tests/test_skill_package.py`。路由样本 `evals/routing.json`。

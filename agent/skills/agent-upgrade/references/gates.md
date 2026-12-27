@@ -1,6 +1,6 @@
 # agent-upgrade 门禁
 
-沿用 [轻流程 C/M/S/F](../../../modules/core/collaboration/contracts/light-flow.md)。
+沿用 [轻流程 C/M/S/F](../../../modules/core/collaboration/workflow/light-flow/contract.md)。
 
 - 预览不写安装目录或锁。
 - 本仓与第三方分别授权；一份授权不覆盖另一来源。

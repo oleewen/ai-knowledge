@@ -26,16 +26,14 @@ description: >
 
 ## 最少输入 / 风险约束
 
-须有同链已确认 PRD。单服务正式交付同样至少一份 FSD。
+须有同链已确认 PRD。单服务正式交付同样至少一份 FSD，见[授权与停点](references/gates.md)。
 
 ## 产出
 
 `ASD-*.md` 与设计快照。脚本：`scripts/architecture.py`。
 
+**阶段交接**　FSD 按 APP/MS 分配，列出完整宿主身份和阶段 FR。缺少 AC 时只留候选，不从验收编号推断能力。
+
 ## 评测 / 脚本
 
-包内测试 `tests/test_skill_package.py`。路由样本 [routing.json](evals/routing.json)。
-
-## 阶段交接
-
-FSD 按 APP/MS 分配，列出完整宿主身份和阶段 FR。缺少 AC 时只留候选，不从验收编号推断能力。
+源码测试 `tests/test_skill_package.py`。路由样本 `evals/routing.json`。

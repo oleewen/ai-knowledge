@@ -27,7 +27,7 @@ description: >
 
 ## 最少输入 / 风险约束
 
-只能卸载显式安装的根包。共享依赖不得随单根包删除。先预览再授权写入。
+只能卸载显式安装的根包。共享依赖不得随单根包删除。先预览再授权写入，见[授权与停点](references/gates.md)。
 
 ## 产出
 
@@ -35,4 +35,4 @@ description: >
 
 ## 评测 / 脚本
 
-包内测试 `tests/test_skill_package.py`。路由样本 [routing.json](evals/routing.json)。
+源码测试 `tests/test_skill_package.py`。路由样本 `evals/routing.json`。

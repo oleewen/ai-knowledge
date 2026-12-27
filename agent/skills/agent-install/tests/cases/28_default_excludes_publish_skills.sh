@@ -12,6 +12,8 @@ make_publish_fixture() {
   # 显式发布技能路径需要完整依赖闭包；临时元库必须提供该闭包。
   mkdir -p "$meta/agent/modules/platform"
   cp -R "$ROOT_DIR/agent/modules/platform/distribution" "$meta/agent/modules/platform/"
+  mkdir -p "$meta/agent/modules/core"
+  cp -R "$ROOT_DIR/agent/modules/core/collaboration" "$meta/agent/modules/core/"
   for skill in "${publish_skills[@]}"; do
     cp -R "$ROOT_DIR/agent/skills/$skill" "$meta/agent/skills/"
   done
@@ -119,6 +121,9 @@ for skill in agent-publish kb-publish; do
   mkdir -p "$home"
   run_agent_install "$home" --scope=s --from "$FIXTURE/meta/agent/skills/$skill" --agents=codex >"$home/out" 2>&1
   assert_file_exists "$home/.agents/skills/$skill/SKILL.md"
+  if [[ "$skill" == kb-publish ]]; then
+    assert_file_exists "$home/.agents/modules/core/collaboration/workflow/light-flow/contract.md"
+  fi
   assert_symlink_points_to "$home/.codex/skills/$skill" "$home/.agents/skills/$skill"
 done
 

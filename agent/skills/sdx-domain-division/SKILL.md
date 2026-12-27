@@ -26,7 +26,7 @@ description: >
 
 ## 最少输入 / 风险约束
 
-须确认 company 层与已有领域证据。新知识实体交知识生产流程。
+须确认 company 层与已有领域证据。新知识实体交知识生产流程，见[授权与停点](references/gates.md)。
 
 ## 产出
 
@@ -34,4 +34,4 @@ description: >
 
 ## 评测 / 脚本
 
-包内测试 `tests/test_skill_package.py`。路由样本 [routing.json](evals/routing.json)。
+源码测试 `tests/test_skill_package.py`。路由样本 `evals/routing.json`。

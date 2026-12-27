@@ -27,7 +27,7 @@ description: >
 
 ## 最少输入 / 风险约束
 
-须提供意图、主文件和改动映射。检索许可不等于写入许可。领域事实变化移交主责技能。
+须提供意图、主文件和改动映射。检索许可不等于写入许可。领域事实变化移交主责技能，见[授权与停点](references/gates.md)。
 
 ## 产出
 
@@ -35,4 +35,4 @@ description: >
 
 ## 评测 / 脚本
 
-包内测试 `tests/test_skill_package.py`。路由样本 [routing.json](evals/routing.json)。
+源码测试 `tests/test_skill_package.py`。路由样本 `evals/routing.json`。

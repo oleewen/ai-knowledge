@@ -23,12 +23,12 @@ description: >
 
 1. [workflow.md](references/workflow.md) — 运行清单、入口与验收约束
 2. [gates.md](references/gates.md) — 授权、组合验证和失败边界
-3. [testing](../../dev/testing/README.md) — 运行确定性回归与发行门禁
+3. 源码仓库的 `../../dev/testing/README.md` — 运行确定性回归与发行门禁
 4. [gotchas.md](references/gotchas.md) · [anti-patterns.md](references/anti-patterns.md)
 
 ## 最少输入 / 风险约束
 
-输入须包含运行清单、选定根包、已发布版本/摘要与用户验收范围。`release_plan` 只输出变化包；未变化包不重新发行。组合必须通过验收后才可记录；锁、精确版本、制品 SHA-256 任一不匹配即拒绝。不将知识库发布或第三方技能更新并入本入口。实际 Tag、制品写入和推送须用户明确授权；本入口默认只写本地组合。
+提供运行清单、选定根包、已发布版本与摘要、用户验收范围。`release_plan` 只输出变化包，验收通过且锁、精确版本和制品 SHA-256 一致后才记录本地组合。不将知识库发布或第三方技能更新并入本入口，实际 Tag、制品写入与推送须明确授权，见[授权与停点](references/gates.md)。
 
 ## 产出
 

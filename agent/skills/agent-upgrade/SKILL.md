@@ -28,7 +28,7 @@ description: >
 
 ## 最少输入 / 风险约束
 
-必须声明来源种类。本仓升级须给出来源、环境和包名。第三方须先核实 CLI，搜索许可不等于安装许可。失败停写，不自动换源或重试。
+声明来源种类，本仓升级还须给出来源、环境和包名。第三方须先核实 CLI，搜索许可不等于安装许可。失败停写，不自动换源或重试，见[授权与停点](references/gates.md)。
 
 ## 产出
 
@@ -36,4 +36,4 @@ description: >
 
 ## 评测 / 脚本
 
-包内测试 `tests/test_skill_package.py`。行为用例 [evals.json](evals/evals.json)，路由样本 [routing.json](evals/routing.json)。
+源码测试 `tests/test_skill_package.py`。行为用例 `evals/evals.json`，路由样本 `evals/routing.json`。
