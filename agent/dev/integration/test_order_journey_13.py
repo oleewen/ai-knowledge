@@ -1,5 +1,6 @@
 """工单 13 · 从四层订单样例核对交接凭据。"""
 import json
+import re
 import shutil
 import sys
 import tempfile
@@ -97,6 +98,19 @@ class OrderJourney(unittest.TestCase):
                           ("APP-EXAMPLE", "implements_to: [SYS-EXAMPLE]")]:
             self.assertIn(edge, self.entity(key).read_text())
 
+    def test_navigation_does_not_register_downstream_ids(self):
+        downstream = set()
+        for layer in ("application", "system", "business", "enterprise"):
+            files = [p for p in self.docs[layer].rglob("*.md") if "ontology:" in p.read_text()]
+            for path in files:
+                if layer == "enterprise" and path.stem != "BS-EXAMPLE":
+                    continue
+                body = path.read_text().split("---", 2)[-1]
+                ids = set(re.findall(r"[A-Z]+-[A-Z0-9]+(?:-[A-Z0-9]+)*", body))
+                with self.subTest(entity=path.stem):
+                    self.assertFalse(ids & downstream, ids & downstream)
+            downstream.update(p.stem for p in files)
+
     def test_fulfilment_and_supply(self):
         peer = self.docs["fulfilment"]
         shutil.copytree(Path(__file__).parent / "fixtures/fulfilment/docs/knowledge", peer / "knowledge")
@@ -185,10 +199,17 @@ class OrderJourney(unittest.TestCase):
         preview = json.loads(run.stdout)
         self.assertEqual(0, run.returncode, preview["blockers"])
         self.assertFalse(preview["writes"])
+        inbound = {s["id"]: {r["consumer"] for r in s["inbound"] if r["relation"] == "parent"}
+                   for s in preview["sources"]}
+        self.assertEqual({"BP-EXAMPLE", line}, inbound["BS-EXAMPLE"])
+        self.assertEqual({"PD-EXAMPLE"}, inbound[line])
         self.assertTrue({"BS-EXAMPLE", "SYS-EXAMPLE", "APP-EXAMPLE", PL, line} <= set(preview["unchanged"]))
 
     def test_cancel_chain(self):
         service = service_impact(self.docs["business"], [self.docs["system"], self.docs["application"]], "SC-CANCEL")
+        creation = service_impact(self.docs["business"], [self.docs["system"], self.docs["application"]],
+                                  "SC-EXAMPLE")
+        self.assertEqual(["APP-EXAMPLE/MS-EXAMPLE/API-EXAMPLE"], creation["entries"]["AC-EXAMPLE"])
         self.assertEqual("SYS-EXAMPLE", service["system"])
         self.assertEqual(["UC-CANCEL"], service["uses"])
         self.assertEqual({"AC-CANCEL": ["APP-EXAMPLE/MS-EXAMPLE/API-CANCEL"], "AC-RELEASE": []},

@@ -1,6 +1,7 @@
 ---
 ontology:
   version: 1
+  model_version: v2
   id: "APP-EXAMPLE/MS-EXAMPLE/AS-EXAMPLE"
   type: "Application Service"
   title: "示例创建操作"
