@@ -29,14 +29,16 @@ class CutoverTests(unittest.TestCase):
         path.write_bytes(data)
         return path
 
-    def invoke(self, *args, child=":", success=True, workspace=None, raw=()):
+    def invoke(self, *args, child=":", success=True, workspace=None, raw=(), default=False, scope="a"):
         cmd = [sys.executable, "-B", SCRIPTS / "migration_cutover.py",
                "--store", self.store, "--home", self.home, "--agent-root", self.agent,
-               "--target", self.home, "--agents", "codex", "--scope", "a", *args,
+               "--target", self.home, "--agents", "codex", "--scope", scope, *args,
                "--", "/opt/homebrew/bin/bash", "-ec", 'echo "child=$AM_MIGRATION_CHILD"; source /dev/stdin',
-               "installer", "--workspace", str(workspace or self.home / "new"), *raw]
+               "installer", *raw]
+        if workspace is not False:
+            cmd.extend(["--workspace", str(workspace or self.home / "new")])
         res = subprocess.run(cmd, cwd=self.home, input=child, capture_output=True, text=True,
-                             env=dict(os.environ, HOME=str(self.home)))
+                             env=dict(os.environ, HOME=str(self.home), AM_DEFAULT_PLAN=str(int(default))))
         self.assertEqual(success, res.returncode == 0, res.stderr)
         return res.stdout + res.stderr
 
@@ -241,3 +243,69 @@ exit 3""")
         self.assertIn("child=1", self.invoke(raw=raw, child=child, success=False))
         self.assertFalse((self.store / "skills/demo/SKILL.md").exists())
         self.assertTrue(link.is_symlink())
+
+    def test_workspace_from_project_config_with_missing_global_config(self):
+        config = self.put(self.home / ".docsconfig",
+                          f"REPO_DIR={self.home.name}\nDOC_DIR=docs\nAGENT_ROOT=~\nAGENT_DIR=data\n".encode())
+        before = config.read_bytes()
+        self.put(self.home / "data/configs", b'WORK_SPACE="~/new/"\n')
+        self.invoke(workspace=False, child="mkdir .agents; echo 'WORK_SPACE=~/new' > .agents/configs")
+        self.assertEqual(before, config.read_bytes())
+        self.assertEqual(b"WORK_SPACE=~/new\n", (self.store / "configs").read_bytes())
+
+    def test_excluded_top_level_directory_is_not_a_planned_package(self):
+        self.put(self.agent / "skills/tests/run.sh", b"dev")
+        self.put(self.store / "skills/tests/run.sh", b"dev")
+        self.assertNotIn("skills/tests/run.sh", self.invoke("--dry-run"))
+        self.invoke(child="rm .agents/skills/tests/run.sh")
+        self.assertFalse((self.store / "skills/tests/run.sh").exists())
+
+    def test_pruned_development_links_restore_on_failure_and_allow_success(self):
+        links = []
+        for rel in ("tests/run.sh", ".hypothesis/file", "test-core.sh"):
+            self.put(self.agent / "skills" / rel, b"dev")
+            self.put(self.store / "skills" / rel, b"dev")
+            link = self.home / ".codex/skills" / Path(rel).parts[0]
+            link.parent.mkdir(parents=True, exist_ok=True)
+            link.symlink_to(self.store / "skills" / link.name)
+            links.append(link)
+        child = "rm .codex/skills/{tests,.hypothesis,test-core.sh}"
+        self.invoke(success=False, child=child + "; exit 3")
+        self.assertTrue(all(p.is_symlink() for p in links))
+        self.invoke(child=child)
+        self.assertFalse(any(p.is_symlink() for p in links))
+
+    def test_default_plan_only_adds_unpacked_contracts_and_routing(self):
+        files = ["skills/routing.md", "modules/knowledge/instance/contracts/profile.md",
+                 "modules/knowledge/authoring/contracts/write-as-fact.md",
+                 "modules/core/collaboration/contracts/gates.md",
+                 "modules/core/development/contracts/skills/tree.md",
+                 "modules/core/development/contracts/skills/example.yaml"]
+        excluded = ["modules/core/development/src/compat.py", "modules/other/contracts/local.md",
+                    "modules/core/development/contracts/tests/example.md"]
+        for name in files + excluded:
+            self.put(self.agent / name, b"payload")
+        plan = ["--plan-json", '{"packages": []}']
+        for scope, default, expected in (("a", True, files), ("s", True, files[:1]),
+                                         ("m", True, []), ("a", False, [])):
+            out = self.invoke("--dry-run", *plan, scope=scope, default=default)
+            for name in files + excluded:
+                self.assertEqual(name in expected, name in out, name)
+        self.put(self.store / files[2], b"existing")
+        self.invoke(*plan, default=True, child="cp -R repo/agent/{skills,modules} .agents/; exit 3",
+                    success=False)
+        self.assertEqual(b"existing", (self.store / files[2]).read_bytes())
+        self.assertFalse((self.store / files[0]).exists())
+        self.assertTrue((self.store / excluded[0]).exists())
+
+    def test_cp_fallback_materializes_sibling_skill_link_and_restores_on_failure(self):
+        for root in self.agent, self.store:
+            self.put(root / "skills/demo/SKILL.md", b"selected")
+            (root / "skills/linked").symlink_to("demo")
+        path = self.store / "skills/linked"
+        child = "rm .agents/skills/linked; cp -R repo/agent/skills/demo .agents/skills/linked"
+        self.invoke(child=child + "; exit 3", success=False)
+        self.assertTrue(path.is_symlink())
+        self.invoke(child=child)
+        self.assertFalse(path.is_symlink())
+        self.assertEqual(b"selected", (path / "SKILL.md").read_bytes())
