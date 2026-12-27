@@ -49,7 +49,17 @@ def prerequisites(bs, records):
     handoff = True
     for row in rows:
         ec = row.get("ec")
-        applicable = {key: stage for key, stage in stages.items() if _matches(key, stage, row)}
+        applicable = {}
+        for key, stage in stages.items():
+            required = stage.get("required_ec")
+            if row.get("vss", key) != key or not isinstance(required, list) or ec not in required:
+                continue
+            scope = stage.get("service_scope")
+            if not _text(scope):
+                if row.get("core") is not False:
+                    missing.append(f"{key} 缺少服务范围，{ec} 适用性待核实")
+            elif scope == row.get("scope"):
+                applicable[key] = stage
         for key, stage in applicable.items():
             if row.get("core") is not False:
                 required_by_stage[key] = stage["required_ec"]
@@ -121,13 +131,6 @@ def stages_by_id(records):
                 raise ValueError(f"{key} 阶段重复")
             stages[key] = stage
     return stages
-
-
-def _matches(key, stage, row):
-    required = stage.get("required_ec")
-    return (isinstance(required, list) and row.get("ec") in required
-            and stage.get("service_scope") == row.get("scope")
-            and row.get("vss", key) == key)
 
 
 def stage_responsibility(records, ec, key, stage):
