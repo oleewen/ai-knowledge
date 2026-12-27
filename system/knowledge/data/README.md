@@ -16,7 +16,7 @@ title: 数据架构
 
 | 章节 | 文件 | 概述 |
 |------|------|------|
-| 数据概述 | [chapters/data-overview.md](chapters/data-overview.md) | 本系统数据范围与跨服务交接。方案主权/交接与企业原则只引用 |
+| 数据概述 | [chapters/data-overview.md](chapters/data-overview.md) | 本系统数据范围与跨服务交接。方案主权与交接只引用，企业标准见 data-standards，共享见 data-sharing |
 | 数据模型 | [chapters/data-model.md](chapters/data-model.md) | 数据源与数据实体。主数据见方案。下层不建实体文件。跨层回写不登记。 |
 | 数据存储 | [chapters/data-storage.md](chapters/data-storage.md) | 存储类型与数据分片 |
 
