@@ -1,6 +1,6 @@
-# source-hash: fc32a4f99839f7d5a0f10751bf31f89922329e4abe37cc025de1566692114ab0
+# source-hash: 0a60e794b499df2376dfd8e81209893032bdf5902f16ddb5463006c94288db47
 # generator-version: 1.0.0
-# build-id: build-c4a667edd6d3b918
+# build-id: build-050e4664e6a709d8
 # perspective: all
 @prefix ak: <https://ai-knowledge.local/ontology#> .
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
@@ -136,6 +136,11 @@ ak:BSD-L2 a rdfs:Class ;
     rdfs:subClassOf ak:BSD ;
     ak:layer ak:EnterpriseLayer ;
     ak:level 2 .
+
+ak:BSD-L3 a rdfs:Class ;
+    rdfs:subClassOf ak:BSD ;
+    ak:layer ak:EnterpriseLayer ;
+    ak:level 3 .
 
 ak:BU a rdfs:Class ;
     rdfs:label "业务单元"@zh ;
@@ -357,9 +362,9 @@ ak:VS a rdfs:Class ;
     ak:perspective ak:BusinessPerspective ;
     ak:type "Value Stream" .
 
-ak:Ontology ak:buildId "build-c4a667edd6d3b918" ;
+ak:Ontology ak:buildId "build-050e4664e6a709d8" ;
     ak:generatorVersion "1.0.0" ;
-    ak:sourceHash "fc32a4f99839f7d5a0f10751bf31f89922329e4abe37cc025de1566692114ab0" .
+    ak:sourceHash "0a60e794b499df2376dfd8e81209893032bdf5902f16ddb5463006c94288db47" .
 
 <https://ai-knowledge.local/ontology#axiom/ax-meta-inverseof-depends-to-depended-by-d2a7b2c8> a ak:Axiom ;
     ak:axiomId "ax-meta-inverseof-depends-to-depended-by-d2a7b2c8" ;
@@ -440,6 +445,16 @@ ak:Ontology ak:buildId "build-c4a667edd6d3b918" ;
     ak:scope "meta" ;
     ak:source "classes.types" ;
     ak:subject ak:BSD-L2 .
+
+<https://ai-knowledge.local/ontology#axiom/ax-meta-subclassof-bsd-l3-bsd-5d22934e> a ak:Axiom ;
+    ak:axiomId "ax-meta-subclassof-bsd-l3-bsd-5d22934e" ;
+    ak:derived true ;
+    ak:kind "subClassOf" ;
+    ak:object ak:BSD ;
+    ak:ruleId "derive.classes.levels.subClassOf" ;
+    ak:scope "meta" ;
+    ak:source "classes.types" ;
+    ak:subject ak:BSD-L3 .
 
 ak:depends_to a rdf:Property ;
     rdfs:comment "PM↔PM 同层"@zh ;

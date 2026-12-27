@@ -1566,7 +1566,12 @@ def _profile_schema(schema: Mapping[str, Any], metadata: Mapping[str, str]) -> d
         if name == "type":
             prop["enum"] = list(dict.fromkeys(item["type"] for item in schema["classes"]["types"]))
         if name == "hierarchy":
-            prop["enum"] = _hierarchy_values(schema)
+            values = _hierarchy_values(schema)
+            pattern = schema["constraints"].get("bsd_hierarchy", {}).get("level_pattern")
+            if pattern:
+                prop["anyOf"] = [{"enum": values}, {"pattern": pattern}]
+            else:
+                prop["enum"] = values
         if name == "tags":
             prop["items"] = {"type": spec["items"]}
             prop["default"] = copy.deepcopy(spec.get("default", []))

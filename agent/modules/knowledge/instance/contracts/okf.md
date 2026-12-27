@@ -75,7 +75,7 @@ timestamp: "2026-06-25T00:00:00+08:00"
 
 精确的 31 类 `hierarchy ↔ type ↔ perspective` 映射只维护于 [modules/knowledge/ontology/model/contracts/glossary.md § 实体缩写登记](../../ontology/model/contracts/glossary.md#实体缩写登记)。首次定义层只维护于[治理规则](../../ontology/model/contracts/governance.md#各层聚焦摘要)。
 
-BSD 还须结合 layer_scope 与正文 level 或 ID 的 `-L2` / `-L3` 后缀区分层级；不能仅由 `hierarchy: BSD` 推断首次定义层。上层实体在下游的出现方式遵引用规范，不生成 reference 实体副本。
+BSD 各级由企业首次定义，以 `hierarchy: BSD-Ln` 区分层级，从 L1 起按父关系逐级核对。上层实体在下游的出现方式遵引用规范，不生成 reference 实体副本。
 
 ## 4. per-entity 三段正文结构（实体概念 Profile）
 

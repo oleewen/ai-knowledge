@@ -51,6 +51,7 @@ class InstalledRulesLoaderTests(unittest.TestCase):
             self.assertEqual(module.load_bsd_levels(), [
                 {"level": 1, "layer": "enterprise"},
                 {"level": 2, "layer": "enterprise"},
+                {"level": 3, "layer": "enterprise"},
             ])
 
 

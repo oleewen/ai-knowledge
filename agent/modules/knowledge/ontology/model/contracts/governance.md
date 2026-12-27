@@ -41,16 +41,16 @@ MS 必须且只能归属一个 APP，AS 和 API 各自必须且只能归属一�
 
 | 首次定义层 | 实体 |
 | --- | --- |
-| 企业 enterprise | VC、VS、BD、BSD（含 L1、L2）、EC、BU、BS、BI、TC |
+| 企业 enterprise | VC、VS、BD、BSD（各级）、EC、BU、BS、BI、TC |
 | 业务 business | DC、SCN、BP、ACT、RR、BO、BR、BE、PL |
 | 系统 system | BC、AGG、AB、EVT、PD、PM、FT、UC、SR、SYS、SC、APP、MS、AC、DD、DS、ENT |
 | 应用 application | DE、VO、DMS、AS、API、TBL、PDS、MW、CMP |
 
-BSD 两级只计一类。FR 保留在阶段材料。ASSESSMENT、GAP、ADR 属于治理记录，按[完整身份与局部标识](../../../instance/contracts/identity.md#身份范围与限定引用)引用知识条款，反查从可见记录派生。
+BSD 逐级分解，各级只计一类。每项 EC 唯一归属 BD 或任一级 BSD。子 EC 仅能归属父 EC 的责任域或其后代域，跨域使用或支撑保留原归属。FR 保留在阶段材料。ASSESSMENT、GAP、ADR 属于治理记录，按[完整身份与局部标识](../../../instance/contracts/identity.md#身份范围与限定引用)引用知识条款，反查从可见记录派生。
 
 ### 企业层
 
-以 VC、VS、BD、BSD（含 L1、L2）、EC、BU、BS、BI、TC 明确企业价值链/流、业务域、能力、业务解决方案、身份契约与技术能力；企业保留平台准入和例外决策权。产品视角只放企业产品标准；应用与数据视角无首次定义实体。各层目录见 [知识布局](../../../instance/contracts/storage.md)。
+以 VC、VS、BD、BSD（各级）、EC、BU、BS、BI、TC 明确企业价值链/流、业务域、能力、业务解决方案、身份契约与技术能力；企业保留平台准入和例外决策权。产品视角只放企业产品标准；应用与数据视角无首次定义实体。各层目录见 [知识布局](../../../instance/contracts/storage.md)。
 
 ### 业务层
 

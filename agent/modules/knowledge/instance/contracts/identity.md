@@ -19,7 +19,7 @@
 | 实体 | 格式 |
 | --- | --- |
 | BSD-L1 | `BSD-{NAME}` |
-| BSD-L2 / BSD-L3 | 推荐 `BSD-{NAME}-L2` / `BSD-{NAME}-L3`；`-L2` / `-L3` 后缀可选，层级以 frontmatter `level` 为准 |
+| BSD-Ln（n ≥ 2） | 推荐 `BSD-{NAME}-Ln`，层级由 `ontology.hierarchy` 声明，若有层级后缀须与之相符 |
 | API | `API-{NNN}` 或 `API-{NAME}-{NNN}` |
 | ENT | `ENT-{NNN}` 或 `ENT-{NAME}` |
 

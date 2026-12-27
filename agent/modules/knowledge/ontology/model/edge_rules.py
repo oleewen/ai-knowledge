@@ -34,11 +34,23 @@ def entity_kinds(*values: Any) -> tuple[str, ...]:
     return tuple(kinds)
 
 
+def subdomain_parent(source: str, verb: str, target: str) -> bool:
+    """Subdomains declare the next higher subdomain without back-writing children."""
+    return (verb == "parent" and bool(re.fullmatch(r"BSD[1-9][0-9]*", source))
+            and target == f"BSD{int(source[3:]) - 1}")
+
+
 def edge_allowed(edges: Any, source_kinds: Iterable[str], target_kinds: Iterable[str]) -> bool:
     """任一「源候选 × 目标候选」命中允许边即允许；`edges` 为空或缺省视为无允许边。"""
     allowed = edges if isinstance(edges, (set, frozenset)) else set(edges or ())
     for source in source_kinds:
         for target in target_kinds:
+            if ("BSD3", "BSD2") in allowed and subdomain_parent(source, "parent", target):
+                return True
+            if source == "EC" and re.fullmatch(r"BSD[1-9][0-9]*", target) and ("EC", "BSD3") in allowed:
+                return True
+            if target == "EC" and re.fullmatch(r"BSD[1-9][0-9]*", source) and ("BSD3", "EC") in allowed:
+                return True
             if (source, target) in allowed:
                 return True
     return False
@@ -242,6 +254,33 @@ def _relation_targets(meta: Mapping[str, Any]) -> dict[str, list[str]]:
     return out
 
 
+def _domain_chain(domain, related):
+    """Return the verified owner-to-root chain, or reject an incomplete chain."""
+    chain = []
+    expected = None
+    while domain in related:
+        row = related[domain]
+        meta = row.get("meta") or row
+        hierarchy = meta.get("hierarchy", "")
+        if row.get("valid") is False or (expected and hierarchy != expected):
+            break
+        chain.append(domain)
+        if hierarchy == "BD" and domain.startswith("BD-"):
+            return chain
+        if not domain.startswith("BSD-") or not re.fullmatch(r"BSD-L[1-9][0-9]*", hierarchy):
+            break
+        level = int(hierarchy[5:])
+        suffix = re.search(r"-L([0-9]+)$", domain)
+        if suffix and int(suffix[1]) != level:
+            break
+        parents = _relation_targets(row).get("parent", [])
+        if len(parents) != 1:
+            break
+        expected = "BD" if level == 1 else f"BSD-L{level - 1}"
+        domain = parents[0]
+    return []
+
+
 def business_capability_findings(entity: Mapping[str, Any], schema: Mapping[str, Any], related: Mapping[str, Mapping[str, Any]] | None = None) -> list[tuple[str, str, str]]:
     """Schema-driven enterprise architecture, BU/EC and DC ownership checks for #03."""
     constraints = schema.get("constraints") if isinstance(schema, Mapping) else None
@@ -253,6 +292,16 @@ def business_capability_findings(entity: Mapping[str, Any], schema: Mapping[str,
     enterprise = constraints.get("enterprise_architecture") if isinstance(constraints.get("enterprise_architecture"), Mapping) else {}
     meta = entity.get("meta") if isinstance(entity.get("meta"), Mapping) else entity
     kinds = set(entity_kinds(meta.get("hierarchy"), meta.get("type"), str(entity.get("id") or "").rsplit("/", 1)[-1].split("-", 1)[0]))
+    if str(meta.get("hierarchy", "")).startswith("BSD-L"):
+        domain = entity.get("id") or meta.get("id")
+        chain = _domain_chain(domain, related or {})
+        if not chain:
+            return [("FAIL", "relations.bsd_parent", f"{domain} 必须逐级唯一追溯到 BD")]
+        path = str(entity.get("path", ""))
+        if "/BD/" in path and path.split("/")[-2] != chain[-1]:
+            return [("FAIL", "relations.bsd_parent", f"目录与所属域 {chain[-1]} 不一致")]
+        if "BSD1" not in kinds:
+            return [("PASS", "relations.bsd_parent", " → ".join(chain))]
     if not ({"DC", "BS", "BU", "EC", "VC", "BD", "BSD-L1", "BSD1", "BSDL1"} & kinds):
         return []
     targets_by_verb: dict[str, list[str]] = {}
@@ -334,6 +383,31 @@ def business_capability_findings(entity: Mapping[str, Any], schema: Mapping[str,
             if meta.get(field):
                 findings.append(("PASS", "relations.business_architecture", f"VC {field} 可核实"))
     if "EC" in kinds:
+        if constraints.get("ec_owner"):
+            owners = targets_by_verb.get(constraints["ec_owner"]["verb"], [])
+            chain = _domain_chain(owners[0], related) if len(owners) == 1 else []
+            if chain:
+                findings.append(("PASS", "relations.ec_owner", " → ".join(chain)))
+            else:
+                findings.append(("FAIL", "relations.ec_owner", f"EC 必须唯一归属可解析的 BD 或 BSD，当前为 {owners}"))
+            parents = targets_by_verb.get("parent", [])
+            if parents and constraints.get("ec_parent_scope") == "same_or_descendant":
+                seen = {meta.get("id")}
+                ancestors = parents
+                while len(ancestors) == 1:
+                    ancestor = ancestors[0]
+                    if ancestor in seen:
+                        findings.append(("FAIL", "relations.ec_decomposition", f"EC 分解链循环: {ancestor}"))
+                        break
+                    seen.add(ancestor)
+                    ancestors = _relation_targets(related.get(ancestor, {})).get("parent", [])
+                parent = related.get(parents[0], {})
+                parent_owners = _relation_targets(parent).get(constraints["ec_owner"]["verb"], [])
+                if len(parents) != 1 or len(parent_owners) != 1 or parent_owners[0] not in chain:
+                    findings.append(("FAIL", "relations.ec_parent_scope",
+                                     f"子 EC 责任域 {owners} 必须等于父能力 {parents} 的责任域 {parent_owners} 或其后代域"))
+                else:
+                    findings.append(("PASS", "relations.ec_parent_scope", f"{owners[0]} 在 {parent_owners[0]} 范围内"))
         if meta.get("shared_ec") and not (meta.get("responsibility_org") and meta.get("supported_ecs")):
             findings.append(("UNVERIFIED", "relations.business_architecture", "共享 EC 缺少承担范围/服务对象证据"))
         elif meta.get("shared_ec") and meta.get("responsibility_org") and meta.get("supported_ecs"):

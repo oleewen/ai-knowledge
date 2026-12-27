@@ -65,6 +65,10 @@
           {
             "level": 2,
             "layer": "enterprise"
+          },
+          {
+            "level": 3,
+            "layer": "enterprise"
           }
         ]
       },
@@ -423,7 +427,8 @@
         ],
         "concrete_values_include": [
           "BSD-L1",
-          "BSD-L2"
+          "BSD-L2",
+          "BSD-L3"
         ]
       },
       "runtime_version": {
@@ -2372,6 +2377,10 @@
         "DC→BD",
         "DC→BSD-L1",
         "DC→BSD-L2",
+        "EC→BD",
+        "EC→BSD-L1",
+        "EC→BSD-L2",
+        "EC→BSD-L3",
         "DD→BO",
         "ENT→BO",
         "PD→BS",
@@ -2397,6 +2406,7 @@
         "BP→BU",
         "BSD-L1→BD",
         "BSD-L2→BSD-L1",
+        "BSD-L3→BSD-L2",
         "BS→BD",
         "BS→BSD-L1",
         "DC→DC",
@@ -2439,6 +2449,7 @@
         "DC→AC",
         "DC→EC",
         "DC→SC",
+        "EC→EC",
         "EC→VC",
         "PL→DC",
         "SCN→DC",
@@ -2466,12 +2477,17 @@
         "BP→BO",
         "BP→DC",
         "BP→RR",
+        "BD→EC",
+        "BSD-L1→EC",
+        "BSD-L2→EC",
+        "BSD-L3→EC",
         "BS→DC",
         "BS→EC",
         "BS→RR",
         "DC→SC",
         "DE→VO",
         "DMS→VO",
+        "EC→EC",
         "EVT→BE",
         "FT→SC",
         "MS→ENT",
@@ -2678,6 +2694,16 @@
       "left": "BU",
       "right": "BD",
       "reverse": "mapped_by"
+    },
+    "bsd_hierarchy": {
+      "level_pattern": "^BSD-L[1-9][0-9]*$",
+      "parent": "immediate"
+    },
+    "ec_parent_scope": "same_or_descendant",
+    "ec_owner": {
+      "verb": "maps_to",
+      "targets": ["BD", "BSD"],
+      "unique": true
     },
     "dc_owner": {
       "verb": "maps_to",
@@ -4080,6 +4106,8 @@
           "required": [],
           "optional": [
             "children→BSD-L1",
+            "mapped_by→EC",
+            "uses_to→EC",
             "supports_to→VC",
             "mapped_by→BU",
             "supported_by→VC"
@@ -4299,22 +4327,29 @@
           "forbidden": []
         },
         "BSD-L1": {
-          "required": [],
+          "required": ["parent"],
           "optional": [
-            "parent",
             "parent→BD",
+            "mapped_by→EC",
+            "uses_to→EC",
             "candidate_owner"
           ],
           "forbidden": []
         },
         "BSD-L2": {
-          "required": [],
+          "required": ["parent"],
           "optional": [
-            "parent",
             "parent→BSD-L1",
+            "mapped_by→EC",
+            "uses_to→EC",
             "implemented_by→BC",
             "mapped_by→BO"
           ],
+          "forbidden": []
+        },
+        "BSD-L3": {
+          "required": ["parent"],
+          "optional": ["parent→BSD-L2", "mapped_by→EC", "uses_to→EC"],
           "forbidden": []
         },
         "BU": {
@@ -4425,8 +4460,12 @@
           ]
         },
         "EC": {
-          "required": [],
+          "required": ["maps_to"],
           "optional": [
+            "maps_to→BD",
+            "maps_to→BSD-L1",
+            "maps_to→BSD-L2",
+            "maps_to→BSD-L3",
             "implements_to→VC",
             "mapped_by→DC",
             "supported_by→DC",
@@ -4442,6 +4481,8 @@
             "review_outcome",
             "exception_scope",
             "parent→EC",
+            "uses_to→EC",
+            "supports_to→EC",
             "supports_to→VC"
           ],
           "forbidden": []

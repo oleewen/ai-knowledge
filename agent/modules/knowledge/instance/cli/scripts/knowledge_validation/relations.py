@@ -50,7 +50,7 @@ def _ensure_rules():
 
 
 def kind(eid, scope_by_id=None):
-    """实体类型。BSD 层级按 ID 后缀、显式层级、定义层和默认层级依次判定。
+    """实体类型。BSD 层级按显式层级、ID 后缀、定义层和默认层级依次判定。
 
     领域类归属由 ``check()`` 内部的 domain_types 映射单独参与允许边匹配，
     本函数始终返回元层级，以免领域实体失去通用关系语义（如 ENT 的 implements_to）。
@@ -59,6 +59,8 @@ def kind(eid, scope_by_id=None):
     prefix = value.split('-',1)[0]
     if prefix == 'BSD':
         _ensure_bsd_rules()
+        if scope_by_id and re.fullmatch(r"-L[1-9][0-9]*", scope_by_id.get(value, "")):
+            return "BSD" + scope_by_id[value][2:]
         for suffix, kind_name in BSD_SUFFIX_TO_KIND.items():
             if value.endswith(suffix):
                 return kind_name
@@ -247,6 +249,8 @@ def check(report, entities, resolve_target, perspective, *, domain_classes=None,
                 add('PASS','relations.reverse','跨库 SC 由消费方声明，反向派生')
             elif (src, verb, dst) == ('BO', 'maps_to', 'BO'):
                 add('PASS', 'relations.reverse', '关联对象由消费方声明')
+            elif _edge_rules().subdomain_parent(src, verb, dst):
+                add("PASS", "relations.reverse", "子域单侧登记 parent")
             elif (src,verb,dst) in CROSS_LAYER_ONESIDE or (
                     getattr(e.get('profile'), 'model_version', None) == 'v2'
                     and (src, verb, dst) == ('SR', 'implements_to', 'BR')):

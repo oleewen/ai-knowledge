@@ -14,7 +14,8 @@ ontology:
 
 ## 关系
 
-- implements_to: [VC-EXAMPLE](../../VC-EXAMPLE/VC-EXAMPLE.md)
+- maps_to: [BSD-EXAMPLE](../BD/BD-EXAMPLE/BSD-EXAMPLE.md)
+- implements_to: [VC-EXAMPLE](../VC-EXAMPLE/VC-EXAMPLE.md)
 
 ## 跨视角
 

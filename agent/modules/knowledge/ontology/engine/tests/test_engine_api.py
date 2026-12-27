@@ -52,7 +52,7 @@ class EngineApiTests(unittest.TestCase):
                     committed = generated / name
                     self.assertTrue(committed.is_file(), committed)
                     self.assertEqual(result.files[name].read_bytes(), committed.read_bytes())
-            self.assertEqual(result.source_hash, "fc32a4f99839f7d5a0f10751bf31f89922329e4abe37cc025de1566692114ab0")
+            self.assertEqual(result.source_hash, "0a60e794b499df2376dfd8e81209893032bdf5902f16ddb5463006c94288db47")
 
     def test_derived_domain_range_rejects_unregistered_endpoint(self):
         """派生公理的 domain/range 端点必须登记在 classes.types。"""
@@ -89,7 +89,7 @@ class EngineApiTests(unittest.TestCase):
         derived = schema.derive_axioms(data)
         kinds = {item.kind for item in derived}
         self.assertEqual(kinds, {"inverseOf", "subClassOf"})
-        self.assertEqual(len(derived), 8)
+        self.assertEqual(len(derived), 9)
         self.assertGreaterEqual(len(derived), 1)
         self.assertFalse(any("settle" in item.subject or "settle" in item.object for item in derived))
 

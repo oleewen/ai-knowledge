@@ -41,7 +41,7 @@ class CatalogTests(unittest.TestCase):
 
     def test_every_layer_round_trips_and_rejects_wrong_layer(self):
         parents = {
-            "BSD": "BD-A", "EC": "BD-A", "BC": "BD-A/BSD-A",
+            "BSD": "BD-A", "BC": "BD-A/BSD-A",
             "AGG": "BD-A/BSD-A/BC-A", "AB": "BD-A/BSD-A/BC-A/AGG-A",
             "EVT": "BC-A", "PM": "PD-A", "APP": "SYS-A", "MS": "SYS-A/APP-A",
             "AC": "APP-A/MS-A", "DS": "DD-A", "ENT": "DD-A/DS-A",

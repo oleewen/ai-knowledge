@@ -15,6 +15,7 @@ ontology:
 
 ## 关系
 
+- parent: [BSD-EXAMPLE](BSD-EXAMPLE.md)
 
 ## 跨视角
 

@@ -117,8 +117,8 @@ class ValidationTests(ValidationCase):
         self.assertTrue(self.has(self.run_cli(),'relations','FAIL','allowed'))
 
     def test_optional_relation_missing_is_not_a_required_failure(self):
-        # 新 35 类契约把实现关系登记为 optional；缺可选关系不应报 required FAIL。
-        self.put('knowledge/business/BD-A/EC/EC-A.md',entity('EC-A','EC'))
+        self.put('knowledge/business/BD/BD-A/BD-A.md',entity('BD-A','BD',relations='- mapped_by: EC-A'))
+        self.put('knowledge/business/BD-A/EC/EC-A.md',entity('EC-A','EC',relations='- maps_to: BD-A'))
         self.assertFalse(self.has(self.run_cli(),'relations','FAIL','required'))
 
     def test_local_missing_target_is_failure(self):
@@ -159,7 +159,8 @@ class ValidationTests(ValidationCase):
 
     def test_relation_id_in_code_example_is_ignored(self):
         self.valid()
-        path=self.put('knowledge/business/BD-A/EC/EC-A.md',entity('EC-A','EC',relations='```yaml\n- implements_to: VC-A\n```'))
+        self.put('knowledge/business/BD/BD-A/BD-A.md',entity('BD-A','BD',relations='- mapped_by: EC-A'))
+        self.put('knowledge/business/BD-A/EC/EC-A.md',entity('EC-A','EC',relations='- maps_to: BD-A\n```yaml\n- implements_to: VC-A\n```'))
         self.assertFalse(self.has(self.run_cli(),'relations','FAIL','required'))
 
     def test_two_composition_parents_fail(self):

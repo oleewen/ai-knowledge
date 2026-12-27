@@ -1087,7 +1087,7 @@ def _build_asserted(bundle: GraphBundle, schema: Any, sections: Sequence[Section
     # Technology runtime evidence and credential safety use the shared schema-driven contract.
     from modules.knowledge.ontology.model import edge_rules as shared_edge_rules
     schema_data = _data(schema)
-    capability_context = {key: {**value, "edges": []} for key, value in entities.items()}
+    capability_context = {key: {**value, "path": entity_paths[key], "edges": []} for key, value in entities.items()}
     for source, verb, target, _ in relation_edges:
         capability_context[source]["edges"].append((verb, target))
     capability_context.update({leaf: capability_context[ids[0]]
@@ -1127,6 +1127,8 @@ def _build_asserted(bundle: GraphBundle, schema: Any, sections: Sequence[Section
             continue
         if (source_kind, verb, target_kind) == ("BO", "maps_to", "BO"):
             messages.append((ValidationStatus.PASS, f"relations.reverse: 关联对象由消费方声明 {resolved}"))
+            continue
+        if shared_edge_rules.subdomain_parent(source_kind, verb, target_kind):
             continue
         if (source_kind, verb, target_kind) in cross_one:
             messages.append((ValidationStatus.LAYER_CROSS, f"relations.reverse: 跨层单侧例外 {verb} -> {resolved}"))

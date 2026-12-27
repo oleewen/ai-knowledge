@@ -41,7 +41,7 @@
 
 | 层 / 视角 | 路径差额 |
 | --- | --- |
-| 企业 / 业务 | `business/{VC-ID}/{VC-ID}.md`；`business/BD/{BD-ID}/{BD-ID}.md`；BSD 各级：`business/BD/{BD-ID}/{BSD-ID}.md`；`business/{BD或VC宿主}/EC/{id}.md`；`business/BS/{id}.md`；`business/BU/{id}.md`；`business/VS/{id}/{id}.md`；`business/BI/{id}/{id}.md` |
+| 企业 / 业务 | `business/{VC-ID}/{VC-ID}.md`；`business/BD/{BD-ID}/{BD-ID}.md`；BSD 各级：`business/BD/{BD-ID}/{BSD-ID}.md`；`business/EC/{id}.md`；`business/BS/{id}.md`；`business/BU/{id}.md`；`business/VS/{id}/{id}.md`；`business/BI/{id}/{id}.md` |
 | 企业 / 技术 | `technical/TC/{id}.md` |
 | 业务 / 业务 | `business/{DC、SCN、ACT、BR、BE}/{id}/{id}.md`；`business/BO/{id}/{id}.md`；`business/BP/{id}/{id}.md` |
 | 业务 / 业务 | `business/RR/{id}.md`。BP 内嵌 ST 步骤，不生成 BSP 实体文件 |
@@ -60,7 +60,7 @@
 | 应用 / 数据 | `data/{ENT-ID}/{TBL-ID}.md`；`data/{ENT-ID}/{PDS-ID}.md` |
 | 应用 / 技术 | `technical/{MW-ID}/{MW-ID}.md`；`technical/{MW-ID}/{CMP-ID}.md` |
 
-仅 BSD 是带 `levels` 的抽象类：BSD-L1 和 BSD-L2 均属企业层，层级由 `hierarchy` 标明。BO 仅在业务层定义，TC 仅在企业层定义；二者可在本层内多级分解，但不以跨库层 `levels` 表示。
+仅 BSD 是带 `levels` 的抽象类：各级均属企业层，以 `hierarchy: BSD-Ln` 标明层级，沿唯一父链追到目录对应的 BD。EC 目录独立于责任域及价值链。BO 仅在业务层定义，TC 仅在企业层定义；二者可在本层内多级分解，但不以跨库层 `levels` 表示。
 
 未单列的实体遵通用落点及现有层模板；ID 字面规则见 [modules/knowledge/instance/contracts/identity.md](identity.md)。
 
@@ -98,4 +98,4 @@
 
 功能规约 `FSD-*.md` 落在 `{DOC_DIR}/requirements/REQUIREMENT-{IDEA-ID}/MVP-{N}/fsds/`；库根 `specs/` 不再是规约落点。
 
-企业 domains 表达 BD/BSD-L1 如何支撑 VC；业务 solutions 承载七章解决方案分析，含交付包切分、跨系统承接和方案级交付计划。系统联邦 ASD 概要与应用详设的分工见 [中央规约只读消费](../../../sdx/architecture/contracts/central-spec.md)。
+企业 domains 表达 BD 与各级 BSD 如何支撑 VC；业务 solutions 承载七章解决方案分析，含交付包切分、跨系统承接和方案级交付计划。系统联邦 ASD 概要与应用详设的分工见 [中央规约只读消费](../../../sdx/architecture/contracts/central-spec.md)。

@@ -365,7 +365,9 @@ def _validate_profile_type(
     hierarchy = _require_string(metadata, 'hierarchy')
     type_name = _require_string(metadata, 'type')
     hierarchy_to_type, hierarchy_to_perspective, hierarchy_to_layer = _type_records()
-    if hierarchy not in hierarchy_to_type:
+    if re.fullmatch(r'BSD-L[1-9][0-9]*', hierarchy) and hierarchy not in hierarchy_to_type:
+        hierarchy = 'BSD-L3'  # 深层子域复用同一企业类型，保留原始 Profile 层级。
+    if hierarchy not in hierarchy_to_layer:
         raise ValueError(f'非法 hierarchy: {hierarchy}')
     if type_name in (domain_classes or {}):
         # 领域类：type 是领域类 id，hierarchy 必须等于该类声明的元本体层级

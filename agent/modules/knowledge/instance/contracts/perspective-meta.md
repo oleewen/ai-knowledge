@@ -21,15 +21,15 @@
 
 ### EC
 
-必填：`implements_to`。可选：`mapped_by`。
+必填：`implements_to`、唯一 `maps_to`（BD 或任一级 BSD）。可选：`mapped_by`、`parent`、`children`、`uses_to`、`supports_to`。子能力的责任域必须等于父能力的责任域或位于其下。
 
 ### BD
 
-必填：`children`，仅包含 BSD-L1。可选：`supports_to`；根可省略 `parent` 或写 `null`。
+必填：`children`，仅包含 BSD-L1。可选：`supports_to`、`mapped_by`、`uses_to`；根可省略 `parent` 或写 `null`。
 
 ### BSD-L1
 
-必填：`parent`、`level: 1`。可选：`children`、`maps_to`、`mapped_by`；`children` 按对端 `parent` 同步。
+必填：`parent`、`level: 1`。父级为 BD。可选：`mapped_by`、`uses_to`。
 
 ### BU
 
@@ -37,7 +37,7 @@
 
 ### BSD-L2
 
-由企业维护，按 `parent` 追溯上级子域，业务与系统层仅引用。
+二级及更深子域由企业维护，仅由子域登记唯一 `parent` 指向紧邻上级子域，可登记 `mapped_by`、`uses_to`。各级按父链追到 BD，业务与系统层仅引用。
 
 ### BS
 

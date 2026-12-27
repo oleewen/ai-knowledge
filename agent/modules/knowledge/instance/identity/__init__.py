@@ -132,6 +132,8 @@ def perspective_and_layer(hierarchy: str) -> tuple[str, str]:
                 level = int(suffix)
                 match = next((level_item for level_item in item.get("levels", [])
                               if level_item["level"] == level), None)
+                if match is None and re.fullmatch(r"BSD-L[1-9][0-9]*", hierarchy):
+                    match = item["levels"][-1]
                 if match is not None:
                     return item["perspective"], match["layer"]
     raise ValueError(f"非法 hierarchy: {hierarchy}")

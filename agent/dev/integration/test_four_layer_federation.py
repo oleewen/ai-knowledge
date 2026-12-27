@@ -20,7 +20,7 @@ SAMPLES = (
  ("VS","VS-ORDER","business","enterprise",None),
  ("BD","BD-ORDER","business","enterprise",None),
  ("BSD","BSD-ORDER-L1","business","enterprise","BD-ORDER"),
- ("EC","EC-SETTLE","business","enterprise","BD-ORDER"),
+ ("EC","EC-SETTLE","business","enterprise",None),
  ("BU","BU-RETAIL","business","enterprise",None),
  ("BS","BS-LOGISTICS","business","enterprise",None),
  ("BI","BI-ORDER","business","enterprise",None),
@@ -137,7 +137,9 @@ class FourLayerFixture:
     def place(self, samples, *, rels=None, extras=None):
         rels = dict(rels or {})
         rels.setdefault("DC-ETA", "- parent: EC-SETTLE\n- maps_to: BSD-ORDER-L2\n")
-        rels.setdefault("EC-SETTLE", "- implements_to: VC-ORDER\n- children: DC-ETA\n")
+        rels.setdefault("BD-ORDER", "- children: BSD-ORDER-L1\n")
+        rels.setdefault("BSD-ORDER-L1", "- parent: BD-ORDER\n- mapped_by: EC-SETTLE\n")
+        rels.setdefault("EC-SETTLE", "- maps_to: BSD-ORDER-L1\n- implements_to: VC-ORDER\n- children: DC-ETA\n")
         rels.setdefault("VC-ORDER", "- implemented_by: EC-SETTLE\n")
         rels.setdefault("BSD-ORDER-L2", "- parent: BSD-ORDER-L1\n- mapped_by: DC-ETA\n")
         extras = dict(extras or {})
@@ -198,7 +200,7 @@ class FourLayerFederationModelTests(unittest.TestCase):
         self.assertEqual(PERSPECTIVES, {item["perspective"] for item in types})
         layer_counts = {layer: 0 for layer in LAYERS}
         for item in types:
-            # Every hierarchy has one first-definition layer. BSD has two concrete
+            # Every hierarchy has one first-definition layer. BSD has multiple concrete
             # instance levels, but it is still one of the nine enterprise types.
             if item.get("layer"):
                 layer_counts[item["layer"]] += 1
@@ -216,7 +218,8 @@ class FourLayerFederationModelTests(unittest.TestCase):
         self.assertNotIn("TS", by_hierarchy)
         self.assertEqual("enterprise", by_hierarchy["BS"]["layer"])
         self.assertEqual("business", by_hierarchy["SCN"]["layer"])
-        self.assertEqual([{"level": 1, "layer": "enterprise"}, {"level": 2, "layer": "enterprise"}], by_hierarchy["BSD"]["levels"])
+        self.assertEqual([{"level": 1, "layer": "enterprise"}, {"level": 2, "layer": "enterprise"},
+                          {"level": 3, "layer": "enterprise"}], by_hierarchy["BSD"]["levels"])
         self.assertEqual("Data Domain", by_hierarchy["DD"]["type"])
         self.assertEqual("Domain Entity", by_hierarchy["DE"]["type"])
         self.assertEqual("Value Object", by_hierarchy["VO"]["type"])

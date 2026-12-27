@@ -27,7 +27,7 @@ from modules.knowledge.ontology.engine import schema as engine_schema  # noqa: E
 SCHEMA = AGENT / "modules/knowledge/ontology/model/schemas/schema.json"
 GENERATED = AGENT / "modules/knowledge/ontology/model/generated"
 ARTIFACTS = ("vocabulary.ttl", "shapes.ttl", "profile.schema.json", "capabilities.json")
-EXPECTED_SOURCE_HASH = "fc32a4f99839f7d5a0f10751bf31f89922329e4abe37cc025de1566692114ab0"
+EXPECTED_SOURCE_HASH = "0a60e794b499df2376dfd8e81209893032bdf5902f16ddb5463006c94288db47"
 
 
 def artifact_drift(installed: Path) -> list[str]:
@@ -130,8 +130,8 @@ class OntologyGeneratedArtifactsTests(unittest.TestCase):
         ak = Namespace("https://ai-knowledge.local/ontology#")
         self.assertNotIn((ak.settles_to, RDF.type, RDF.Property), graph)
         axioms = list(graph.subjects(RDF.type, ak.Axiom))
-        # 6 inverseOf + BSD 抽象类 levels 派生的 2 条 subClassOf 公理
-        self.assertEqual(len(axioms), 6 + 2)
+        # 6 inverseOf + BSD 抽象类 levels 派生的 3 条 subClassOf 公理
+        self.assertEqual(len(axioms), 6 + 3)
         self.assertFalse(any(str(graph.value(item, ak.axiomId) or "").startswith("ax-meta-subclassof-fixed")
                              for item in axioms))
 

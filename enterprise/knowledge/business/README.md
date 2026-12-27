@@ -26,9 +26,10 @@ title: 业务架构
 | 链序 | 层级 | ID | 名称 | 文件/目录 |
 |------|------|----|------|-----------|
 | L1 | VC | VC-EXAMPLE | 示例价值链 | [VC-EXAMPLE/VC-EXAMPLE.md](VC-EXAMPLE/VC-EXAMPLE.md) |
-| L2 | EC | EC-EXAMPLE | 示例业务能力 | [BD-EXAMPLE/EC/EC-EXAMPLE.md](BD-EXAMPLE/EC/EC-EXAMPLE.md) |
+| L2 | EC | EC-EXAMPLE | 示例企业能力 | [EC/EC-EXAMPLE.md](EC/EC-EXAMPLE.md) |
 | L1 | BD | BD-EXAMPLE | 示例业务域 | [BD-EXAMPLE/BD-EXAMPLE.md](BD/BD-EXAMPLE/BD-EXAMPLE.md) |
 | L2 | BSD-L2 | BSD-EXAMPLE-L2 | 示例二级业务子域 | [BSD-EXAMPLE-L2.md](BD/BD-EXAMPLE/BSD-EXAMPLE-L2.md) |
+| L3 | BSD-L3 | BSD-EXAMPLE-L3 | 示例三级业务子域 | [BSD-EXAMPLE-L3.md](BD/BD-EXAMPLE/BSD-EXAMPLE-L3.md) |
 | L2 | BSD-L1 | BSD-EXAMPLE | 示例一级业务子域 | [BD-EXAMPLE/BSD-EXAMPLE.md](BD/BD-EXAMPLE/BSD-EXAMPLE.md) |
 | L2 | BU | BU-EXAMPLE | 示例业务单元 | [BU-EXAMPLE.md](BU/BU-EXAMPLE.md) |
 | L2 | BS | BS-EXAMPLE | 示例业务解决方案 | [BS-EXAMPLE.md](BS/BS-EXAMPLE.md) |

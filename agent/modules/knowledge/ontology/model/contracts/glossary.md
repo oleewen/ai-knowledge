@@ -40,7 +40,7 @@ tags: ["glossary", "terminology", "governance"]
 | VC | `Value Chain` | business | 价值链 |
 | VS | `Value Stream` | business | 价值流；内嵌 VSS 阶段 |
 | BD | `Business Domain` | business | 业务域 |
-| BSD | `Business Subdomain` | business | 业务子域（L1/L2） |
+| BSD | `Business Subdomain` | business | 业务子域（L1 起逐级细分） |
 | EC | `Enterprise Capability` | business | 企业能力 |
 | BR | `Business Rule` | business | 业务规则 |
 | BE | `Business Event` | business | 业务事件 |

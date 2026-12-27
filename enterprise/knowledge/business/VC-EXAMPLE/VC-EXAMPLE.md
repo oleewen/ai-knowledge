@@ -14,7 +14,7 @@ ontology:
 
 ## 关系
 
-- implemented_by: [EC-EXAMPLE](../BD-EXAMPLE/EC/EC-EXAMPLE.md)
+- implemented_by: [EC-EXAMPLE](../EC/EC-EXAMPLE.md)
 - supported_by: [BD-EXAMPLE](../BD/BD-EXAMPLE/BD-EXAMPLE.md)
 
 ## 跨视角
