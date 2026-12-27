@@ -155,6 +155,10 @@ class Cutover10Tests(unittest.TestCase):
         self.assertTrue((store / "modules" / "knowledge" / "ontology" / "model" / "src" / "loader.py").is_file())
         self.assertFalse((store / "modules" / "knowledge" / "instance" / "engine-note.txt").exists())
         self._assert_identity_does_not_import_engine(store / "modules" / "knowledge" / "instance" / "src" / "identity.py")
+        self.assertFalse((store / "skills").exists())
+        result = self._install(source, home, packages="")
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+        self.assertFalse((store / "modules/knowledge/ontology/engine").exists())
         for name in DEFAULT_INSTALLED_SKILLS:
             skill = store / "skills" / name / "SKILL.md"
             self.assertTrue(skill.is_file(), name)
@@ -334,7 +338,7 @@ class Cutover10Tests(unittest.TestCase):
                 str(INSTALLER),
                 "--meta",
                 str(source),
-                "--scope=s",
+                "--scope=m" if packages else "--scope=s",
                 "--agents=cursor",
                 "--workspace",
                 str(workspace),

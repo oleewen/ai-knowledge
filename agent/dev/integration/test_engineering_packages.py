@@ -15,6 +15,7 @@ JAVA = PREFIX + "stacks/languages/java"
 SPRING = PREFIX + "stacks/frameworks/spring"
 DUBBO = PREFIX + "stacks/middleware/dubbo"
 MAVEN = PREFIX + "stacks/build-tools/maven"
+CONTRACTS = PREFIX + "contracts"
 COMMON = PREFIX + "common"
 OPTIONS = [(DUBBO, "spring-integration"), (MAVEN, "java-build"), (MAVEN, "spring-build")]
 
@@ -47,10 +48,18 @@ class EngineeringTests(unittest.TestCase):
 
     def test_package_cases(self):
         policies = {COMMON, JAVA, DUBBO, MAVEN, SPRING}
-        self.assertCountEqual([m["name"] for m in self.manifests], policies)
+        self.assertCountEqual([m["name"] for m in self.manifests], policies | {CONTRACTS})
         for path, manifest in zip(self.paths, self.manifests):
             package = path.parent
             with self.subTest(package=manifest["name"]):
+                if manifest["name"] == CONTRACTS:
+                    self.assertEqual(manifest["kind"], "module")
+                    self.assertIn("core/writing", manifest["dependencies"])
+                    for key, filename in (("conventions", "CONVENTIONS.md"), ("git", "git.md")):
+                        self.assertEqual(manifest["exports"][key], filename)
+                        self.assertIn(filename, manifest["distribution"]["include"])
+                        self.assertTrue((package / filename).is_file())
+                    continue
                 checks = yaml.safe_load((package / "tests/cases.yaml").read_text())
                 self.assertIn(checks["policy"], (package / manifest["exports"]["policy"]).read_text())
                 for technology in checks["supported"]:

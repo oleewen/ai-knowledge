@@ -103,7 +103,11 @@ cd ai-knowledge
 bash agent/skills/agent-install/scripts/agent-install.sh --agents=cursor --workspace "$HOME/workspaces" --dry-run
 ```
 
-核对计划并完成 Agent 安装后，再预览知识库安装。元库和目标工程都须位于同一 `WORK_SPACE` 内；已有可用 Agent 树和工作区配置时可直接执行这一步。
+默认 `--scope=a` 安装全部运行模块、默认技能和 CLI。仅选技能用 `s`，仅选模块用 `m` 并指定包名（如 `--packages core/engineering/contracts`），仅装 CLI 用 `c`。发布技能须显式选择。见[安装参数](agent/skills/agent-install/references/parameters.md)。
+
+即使只选一个 IDE，也要核对全局历史迁移。真实写入须由操作者明确授权后手动去掉 `--dry-run`。仅当旧项有变更时，另传 `--approve-migration <摘要>`，使用同一次预览的摘要。详见[迁移授权与保护](agent/skills/agent-install/references/gates.md)。
+
+完成 Agent 安装后，再预览知识库安装。元库和目标工程都须位于同一 `WORK_SPACE` 内；已有可用 Agent 树和工作区配置时可直接执行这一步。
 
 ```bash
 python3 -B agent/skills/kb-install/scripts/install.py preview --target "$HOME/workspaces/your-project/docs" --identity your-project --layer application --source "$PWD" --repo-dir "$HOME/workspaces/your-project" --agent-root "$PWD/agent"
@@ -113,10 +117,10 @@ python3 -B agent/skills/kb-install/scripts/install.py preview --target "$HOME/wo
 
 ```bash
 cd "$HOME/workspaces/your-project"
-curl -sL "https://raw.githubusercontent.com/oleewen/ai-knowledge/main/bootstrap.sh" | bash -s -- --doc-target "$HOME/workspaces/your-project/docs" --agents cursor,trae
+curl -sL "https://raw.githubusercontent.com/oleewen/ai-knowledge/main/bootstrap.sh" | bash -s -- --doc-target "$HOME/workspaces/your-project/docs" --agents cursor,trae --preview
 ```
 
-双轨按 Agent → 知识库执行；元库保留在 `WORK_SPACE/ai-knowledge` 供后续更新。已有元库时传 `--meta PATH` 直接复用；默认目标目录已存在则停止，不覆盖。仅装 Agent 可用 `--components=agent`，仅初始化知识库可用 `--components=docs`（需已有 Agent 前置）。
+上例用 `--preview` 预览 Agent 阶段。涉及历史迁移时，按上节从元库手动执行获批计划。无迁移时，获授权后去掉 `--preview` 实跑。双轨按 Agent → 知识库执行；元库保留在 `WORK_SPACE/ai-knowledge` 供后续更新。已有元库时传 `--meta PATH` 直接复用；默认目标目录已存在则停止，不覆盖。仅装 Agent 可用 `--components=agent`，仅初始化知识库可用 `--components=docs`（需已有 Agent 前置）。
 
 ### 3. Agent 自动化安装
 
