@@ -17,6 +17,7 @@ exports:
   execution: references/contracts/execution.md
   sdd: scripts/sdd.py
   acceptance: references/contracts/acceptance.md
+  timing: scripts/lib/timing.py
   acceptance_api: scripts/lib/acceptance.py
   acceptance_template: assets/acceptance-template.md
 distribution:
@@ -38,6 +39,7 @@ distribution:
   - scripts/sdd.py
   - assets/spec-template.md
   - scripts/lib/acceptance.py
+  - scripts/lib/timing.py
   - scripts/lib/evidence.py
   - assets/acceptance-template.md
   dev:
