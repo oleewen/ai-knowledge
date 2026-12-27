@@ -157,6 +157,17 @@ def add_external(plan, store, external):
                 plan["backup"].append(name)
 
 
+def restrict_replacements(plan, selected):
+    for old, new in list(plan["replacements"].items()):
+        if selected.get(old) != new:
+            plan["keep"][old] = "no-selected-source"
+            del plan["replacements"][old]
+            if old in plan["migrate"]:
+                del plan["migrate"][old]
+                plan["delete"].remove(old)
+                plan["backup"].remove(old)
+
+
 def prepare(args):
     sources = list(option_values(args.command, "--from")) if args.plan_json is None else []
     catalog = not sources or any(option_values(args.command, "--meta"))
@@ -179,23 +190,29 @@ def prepare(args):
     plan = inventory.build_plan(args.store, args.agent_root, home=args.home,
                                 target=args.target, planned=files)
     same_root = args.agent_root.resolve() == args.store.resolve()
-    for old, new in list(plan["replacements"].items()):
-        if same_root or new not in plan["planned"] or any(
-                Path(new).is_relative_to(dest) for dest, _ in external):
-            plan["keep"][old] = "no-selected-source"
-            del plan["replacements"][old]
-            if old in plan["migrate"]:
-                del plan["migrate"][old]
-                plan["delete"].remove(old)
-                plan["backup"].remove(old)
+    selected = {old: new for old, new in plan["replacements"].items()
+                if not same_root and new in plan["planned"]
+                and not any(Path(new).is_relative_to(dest) for dest, _ in external)}
+    restrict_replacements(plan, selected)
     links = ides.preview(plan, args.store, args.home)
     docs = preview_instructions(plan, args.store, args.home)
     released = set(links["migrated"])
     pairs = {tuple(pair) for pair in docs["migrated_refs"]}
-    for old, new in plan["replacements"].items():
+    # Inventory records the old leaf, not which IDE alias a consumer used.
+    # Keep every entry covering a leaf with an outstanding reference.
+    def can_release(old, migrated_links):
+        return all(p in migrated_links or (p, old) in pairs
+                   for p in plan["consumers"].get(old, ()))
+
+    removable = {old: new for old, new in plan["replacements"].items()
+                 if can_release(old, released)}
+    if released and removable != plan["replacements"]:
+        links = ides.preview(dict(plan, replacements=removable), args.store, args.home)
+        released = set(links["migrated"])
+    for old, new in removable.items():
         if old in plan["delete"]:
             continue
-        if all(p in released or (p, old) in pairs for p in plan["consumers"][old]):
+        if can_release(old, released):
             plan["delete"].append(old)
             plan["backup"].append(old)
             plan["migrate"][old] = new
@@ -289,6 +306,7 @@ def verify_install(args, batch, journal):
             raise RuntimeError(f"changed ownership or replacement: {old}")
         if current["consumers"].get(old, []) != plan["consumers"].get(old, []):
             raise RuntimeError(f"changed consumers: {old}")
+    restrict_replacements(current, plan["replacements"])
     if preview_instructions(current, store, args.home) != batch["instructions"]:
         raise RuntimeError("instruction plan changed")
     for path, expected in journal.after.items():

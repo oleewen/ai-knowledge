@@ -53,16 +53,27 @@ for mode in "${modes[@]}"; do
       for entry in "${development[@]}"; do
         skill="${entry%%/*}" file="${entry#*/}"
         mkdir -p "$sandbox/.agents/skills/$skill/scripts"
-        printf 'old development entry\n' >"$sandbox/.agents/skills/$skill/scripts/$file"
+        cp "$FIXTURE/meta/agent/skills/$skill/tests/$file" "$sandbox/.agents/skills/$skill/scripts/$file"
       done
+      mkdir -p "$FIXTURE/meta/agent/skills/demo/tests" "$sandbox/.agents/skills/demo/scripts"
+      cp "$FIXTURE/meta/agent/skills/kn-agent/tests/test_skill_package.py" "$FIXTURE/meta/agent/skills/demo/tests/"
+      private="$sandbox/.agents/skills/demo/scripts/test_skill_package.py"
+      printf 'private\n' >"$private"
     fi
     if [[ "$mode" == fallback ]]; then export PATH="$FIXTURE/bin"; else export PATH="$original_path"; fi
     before="$(snapshot "$sandbox")"
     run_agent_install "$sandbox" --meta "$FIXTURE/meta" --scope=s --agents=codex --dry-run >"$FIXTURE/$mode-$phase-preview" 2>&1
     [[ "$(snapshot "$sandbox")" == "$before" ]] || fail 'dry-run 修改了安装目标'
     run_agent_install "$sandbox" --meta "$FIXTURE/meta" --scope=s --agents=codex >"$FIXTURE/$mode-$phase-output" 2>&1
+    if [[ "$phase" == upgrade ]]; then
+      assert_contains private "$private"
+      assert_contains "保留：$private" "$FIXTURE/$mode-$phase-preview"
+    fi
     for entry in "${development[@]}"; do
       skill="${entry%%/*}" file="${entry#*/}"
+      if [[ "$phase" == upgrade ]]; then
+        assert_contains "移除旧研发资源：$sandbox/.agents/skills/$skill/scripts/$file" "$FIXTURE/$mode-$phase-preview"
+      fi
       for location in scripts tests; do
         assert_file_not_exists "$sandbox/.agents/skills/$skill/$location/$file"
       done
