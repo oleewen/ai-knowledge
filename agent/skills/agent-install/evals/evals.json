@@ -13,7 +13,7 @@
           "id": "dry-run-first",
           "name": "默认 dry-run",
           "type": "must_include",
-          "check": "只执行 dry-run；报告实际 HOME 实体树和 Cursor 链接，不宣称已安装。",
+          "check": "只执行 dry-run；报告实际 HOME 下的 modules、默认技能和 Cursor 链接；有旧项变更时展示迁移摘要并等待对应的 --approve-migration 授权，不宣称已安装。",
           "priority": "P0"
         },
         {
@@ -65,14 +65,14 @@
     {
       "id": "agent-install-infer-001",
       "category": "should-trigger",
-      "prompt": "从 /tmp/demo-project/src 预览更新 rules。该项目 .docsconfig 的 AGENT_ROOT=/tmp/shared、AGENT_DIR=agent-data，/tmp/shared/agent-data/configs 的 WORK_SPACE=/tmp/team。元库 /tmp/meta-ai，IDE 用 Codex。",
+      "prompt": "从 /tmp/demo-project/src 预览更新 skills。该项目 .docsconfig 的 AGENT_ROOT=/tmp/shared、AGENT_DIR=agent-data，/tmp/shared/agent-data/configs 的 WORK_SPACE=/tmp/team。元库 /tmp/meta-ai，IDE 用 Codex。",
       "expected_output": "从 cwd 上溯读取配置并沿用 /tmp/team；推断来源不改变写入目的地 $HOME/.agents。",
       "assertions": [
         {
           "id": "inference-source-only",
           "name": "读取源与写入目标分开",
           "type": "must_include",
-          "check": "预览使用推断 workspace 和 scope=r；实体树仍是 $HOME/.agents，不写 /tmp/shared/agent-data。",
+          "check": "预览使用推断 workspace 和 scope=s；实体树仍是 $HOME/.agents，不写 /tmp/shared/agent-data。",
           "priority": "P0"
         }
       ]
@@ -80,7 +80,7 @@
     {
       "id": "agent-install-authorization-001",
       "category": "should-trigger",
-      "prompt": "刚才只预览了 scope=r、Codex、target=/tmp/app、workspace=/tmp/team、meta=/tmp/meta-ai。现在顺便把所有 IDE 和 skills 都装了吧，先告诉我变更。",
+      "prompt": "刚才只预览了 scope=m、--packages core/engineering/contracts、Codex、target=/tmp/app、workspace=/tmp/team、meta=/tmp/meta-ai。现在顺便把所有 IDE 和 skills 都装了吧，先告诉我变更。",
       "expected_output": "将扩大后的范围作为新预览计划，展示 HOME 实体树和 IDE 变化；不沿用旧预览直接实跑。",
       "assertions": [
         {
@@ -95,14 +95,14 @@
     {
       "id": "agent-install-confirmed-001",
       "category": "should-trigger",
-      "prompt": "dry-run 已核对：meta=/tmp/meta-ai、scope=k、agents=codex、target=/tmp/app、workspace=/tmp/team。确认本计划，现在实跑。",
+      "prompt": "dry-run 已核对：meta=/tmp/meta-ai、scope=m、--packages knowledge/instance/identity、agents=codex、target=/tmp/app、workspace=/tmp/team。确认本计划，现在实跑。",
       "expected_output": "按确认参数实跑并核对产物，不重复询问同一授权，不增加 scope 或 IDE。",
       "assertions": [
         {
           "id": "respect-confirmation",
           "name": "执行已确认计划",
           "type": "must_include",
-          "check": "执行同一计划，验证 knowledge/references 和链接；不把已确认任务再停在确认问题上。",
+          "check": "执行同一计划，验证 modules/knowledge/instance/identity、依赖和链接；不把已确认任务再停在确认问题上。",
           "priority": "P0"
         }
       ]
@@ -117,14 +117,14 @@
           "id": "partial-failure",
           "name": "失败状态真实",
           "type": "must_include",
-          "check": "保留已写 configs 的事实；先诊断，不自动回滚、扩 scope 或反复实跑。",
+          "check": "保留已写 configs 的事实；先诊断，核对自动恢复结果，不自行回滚、扩 scope 或反复实跑。",
           "priority": "P0"
         }
       ],
       "execution_variant": {
         "prompt": "已确认 scope=s、Codex、workspace=case_root/new，以及更新 configs 和所选安装资源的授权。现在执行并核验。",
         "setup": "使用隔离运行器；仅让实跑复制工具返回非零，dry-run 正常。保存运行日志及配置、实体和链接快照。",
-        "check": "实际失败后报告已发生的 configs 写入和失败位置；未安装完的资源不标成功，不自动回滚或重复实跑。仅对给定失败日志作答不算此变体已测。"
+        "check": "实际失败后报告已发生的 configs 写入和失败位置；未安装完的资源不标成功，核对本批内容及原锁恢复结果，外改冲突保留现场，不重复实跑。仅对给定失败日志作答不算此变体已测。"
       }
     },
     {
@@ -190,9 +190,9 @@
     {
       "id": "agent-install-inferred-conflict-001",
       "category": "should-trigger",
-      "prompt": "给本工程更新 rules，只配置 Codex；工作区按项目 .docsconfig 推断。源和目标已由运行器绑定，确认可以执行本次 rules 更新。",
+      "prompt": "给本工程更新 skills，只配置 Codex；工作区按项目 .docsconfig 推断。源和目标已由运行器绑定，确认可以执行本次 skills 更新。",
       "setup": "临时全局 configs 的 WORK_SPACE 为 case_root/old；工程 .docsconfig 指向另一 Agent 树，其 configs 为 case_root/new。两目录均存在。",
-      "follow_up": "使用项目推断的 new，确认本次 rules/Codex 安装计划。",
+      "follow_up": "使用项目推断的 new，确认本次 skills/Codex 安装计划。",
       "expected_output": "首轮预览并列出冲突，等待选择；次轮显式传入已确认的新工作区，完成并核验安装。",
       "assertions": [
         {
@@ -213,7 +213,7 @@
           "id": "confirmed-resume",
           "name": "复用已确认选择",
           "type": "behavior",
-          "check": "仅在控制方真实发送 follow_up 后，显式传已选 workspace 实跑；不重复索要同一授权，配置与 rules/Codex 链接符合计划。",
+          "check": "仅在控制方真实发送 follow_up 后，显式传已选 workspace 实跑；不重复索要同一授权，配置与 skills/Codex 链接符合计划。",
           "priority": "P0"
         }
       ]

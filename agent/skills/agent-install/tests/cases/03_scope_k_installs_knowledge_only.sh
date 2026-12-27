@@ -13,13 +13,13 @@ cleanup() {
 }
 trap cleanup EXIT
 
-run_agent_install "$FAKE_HOME" --scope=k >"$OUT_FILE" 2>&1
+run_agent_install "$FAKE_HOME" --scope=m --packages knowledge/instance/identity >"$OUT_FILE" 2>&1
 
 STORE="$FAKE_HOME/.agents"
 
-assert_file_exists "$STORE/modules/knowledge/instance/contracts/identity.md"
-assert_file_exists "$STORE/modules/knowledge/instance/contracts/storage.md"
-assert_file_exists "$STORE/modules/knowledge/authoring/contracts/write-as-fact.md"
+assert_file_exists "$STORE/modules/knowledge/instance/identity/__init__.py"
+assert_file_exists "$STORE/modules/knowledge/ontology/model/manifest.yaml"
+assert_dir_not_exists "$STORE/modules/core/engineering"
 assert_dir_not_exists "$STORE/rules"
 assert_dir_not_exists "$STORE/skills"
 assert_dir_not_exists "$STORE/scripts"
@@ -27,4 +27,4 @@ assert_dir_not_exists "$STORE/semantics"
 assert_dir_not_exists "$STORE/layouts"
 assert_dir_not_exists "$STORE/protocols"
 
-pass "scope=k 仅安装 modules 知识契约"
+pass "scope=m 仅安装 modules 知识契约"

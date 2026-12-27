@@ -20,6 +20,9 @@ CURSOR="$FAKE_HOME/.cursor"
 
 assert_file_exists "$STORE/modules/knowledge/ontology/model/contracts/glossary.md"
 assert_file_exists "$STORE/modules/knowledge/instance/contracts/storage.md"
+assert_file_exists "$STORE/modules/knowledge/instance/contracts/identity.md"
+assert_file_exists "$STORE/modules/knowledge/instance/contracts/storage.md"
+assert_file_exists "$STORE/modules/knowledge/authoring/contracts/write-as-fact.md"
 assert_file_exists "$STORE/skills/routing.md"
 assert_symlink_points_to "$CURSOR/modules" "$STORE/modules"
 assert_file_exists "$STORE/configs"
@@ -28,4 +31,9 @@ if [[ -e "$CURSOR/configs" || -L "$CURSOR/configs" ]]; then
   fail "链接 IDE 时不应带上 configs: $CURSOR/configs"
 fi
 
+for old in scripts rules semantics layouts protocols knowledge references; do
+  for root in "$STORE" "$CURSOR"; do
+    [[ ! -e "$root/$old" && ! -L "$root/$old" ]] || fail "全新安装残留旧项 $root/$old"
+  done
+done
 pass "scope=a 安装 modules/skills 并建立软链"

@@ -9,17 +9,17 @@ cp -R "$ROOT_DIR"/agent/{modules,skills} "$meta/agent/"
 store="$home/.agents"
 install_runtime() {
   HOME="$home" "$BASH5" "$meta/agent/skills/agent-install/scripts/agent-install.sh" \
-    --scope=sh --workspace "$home" --target "$home" --agents=codex "$@"
+    --scope=a --workspace "$home" --target "$home" --agents=codex "$@"
 }
 install_runtime --meta "$meta" >"$home/log"
-[[ -f "$store/modules/sdx/architecture/labels.py" ]] || fail "sh 缺少标签模块"
-[[ ! -e "$store/dev" && ! -e "$store/scripts/tools/validate-guide.sh" ]]
-"$BASH5" -ec 'source "$1"' bash "$store/scripts/docs-core.sh"
-"$BASH5" "$store/scripts/tools/validate-knowledge.sh" --help >/dev/null
+[[ -f "$store/modules/sdx/architecture/labels.py" ]] || fail "全量安装缺少标签模块"
+[[ ! -e "$store/dev" && ! -e "$store/scripts" && ! -L "$store/scripts" ]]
+"$BASH5" -ec 'source "$1"' bash "$store/modules/core/foundation/scripts/lib/docs-core.sh"
+"$BASH5" "$store/modules/knowledge/instance/cli/scripts/validate-knowledge.sh" --help >/dev/null
 mkdir -p "$meta/agent/dev/tooling/tools"
 echo poison >"$meta/agent/dev/tooling/tools/validate-guide.sh"
 install_runtime --from "$meta" >"$home/log"
-[[ ! -e "$store/scripts/tools/validate-guide.sh" ]]
+[[ ! -e "$store/scripts" && ! -L "$store/scripts" ]]
 mv "$meta/agent/modules/sdx/architecture/labels.py" "$home/labels"
 if install_runtime --meta "$meta" >"$home/log" 2>&1; then fail "缺导出仍激活"; fi
 grep -q labels "$home/log"
@@ -38,12 +38,13 @@ grep -qE '正式工具不完整|语法|shell' "$home/log"
 cp "$ROOT_DIR/agent/modules/core/foundation/scripts/lib/version.sh" "$meta/agent/modules/core/foundation/scripts/lib/version.sh"
 
 source "$meta/agent/modules/core/foundation/scripts/lib/runtime-paths.sh"
-if agent_tools_dir "$meta/agent" | grep -q '/dev/'; then fail "源码解析回退到 dev"; fi
+[[ "$(agent_foundation_scripts "$meta/agent")" == "$meta/agent/modules/core/foundation/scripts" ]] || fail "源码未解析到 foundation"
 
 # 在独立消费仓执行安装后的命令，测试数据由既有知识样本生成。
 export HOME="$home" PYTHONPATH="" PYTHONDONTWRITEBYTECODE=1
 py="${TEST_PYTHON:-python3}"
-tools="$store/scripts/tools"
+validator="$store/modules/knowledge/instance/cli/scripts/validate-knowledge.sh"
+federation="$store/modules/knowledge/federation"
 for pair in consumer:business provider:system valid:enterprise; do
   name="${pair%:*}"
   repo="$home/$name"
@@ -53,7 +54,7 @@ for pair in consumer:business provider:system valid:enterprise; do
   printf 'AGENT_ROOT=%s\nAGENT_DIR=.agents\nREPO_DIR=%s\nDOC_DIR=docs\nKNOWLEDGE_TYPE=%s\n' \
     "$home" "$name" "${pair#*:}" >"$repo/.docsconfig"
 done
-"$py" - "$ROOT_DIR/agent/dev/testing/knowledge-validation" <<'PY'
+"$py" -B - "$ROOT_DIR/agent/dev/testing/knowledge-validation" <<'PY'
 from pathlib import Path
 import sys
 sys.path.insert(0, sys.argv[1])
@@ -72,24 +73,24 @@ put(base + "SYS-A.md", entity("SYS-A", "SYS", "application", "system", "- implem
 put(base + "APP-SHOP/APP-SHOP.md", v2_entity("APP-SHOP", "APP", "application", "system"))
 PY
 cd "$home/valid"
-for entry in "$meta/agent/modules/knowledge/instance/cli/scripts/validate-knowledge.sh" "$tools/validate-knowledge.sh"; do
+for entry in "$meta/agent/modules/knowledge/instance/cli/scripts/validate-knowledge.sh" "$validator"; do
   rc=0
   "$BASH5" "$entry" --json >"$home/report" || rc=$?
   [[ "$rc" == 2 ]]
-  "$py" -c 'import json,sys; s=json.load(sys.stdin)["summary"]; assert s["FAIL"] == 0 and s["PASS"] > 0 and s["UNVERIFIED"] == 2' <"$home/report"
+  "$py" -B -c 'import json,sys; s=json.load(sys.stdin)["summary"]; assert s["FAIL"] == 0 and s["PASS"] > 0 and s["UNVERIFIED"] == 2' <"$home/report"
 done
 printf '%s\n' --- 'invalid: [' --- >docs/knowledge/business/VC-A/VC-A.md
 rc=0
-"$BASH5" "$tools/validate-knowledge.sh" --json >"$home/report" || rc=$?
+"$BASH5" "$validator" --json >"$home/report" || rc=$?
 [[ "$rc" == 1 ]]
 cd "$home/provider"
-[[ "$("$py" "$tools/function_labels.py" --docs-dir docs)" == shop ]] || fail "标签不匹配"
+[[ "$("$py" -B "$store/modules/sdx/architecture/labels.py" --docs-dir docs)" == shop ]] || fail "标签不匹配"
 cd "$home/consumer"
 before="$(shasum docs/knowledge-links.yaml)"
-"$py" "$tools/federation-write.py" direct --dependency-add --target "$home/provider" --entity-id SYS-A --dry-run
+"$py" -B "$federation/federation-write.py" direct --dependency-add --target "$home/provider" --entity-id SYS-A --dry-run
 [[ "$(shasum docs/knowledge-links.yaml)" == "$before" ]]
-"$BASH5" "$tools/federation-link/docs-link.sh" --link --target "$home/provider"
-"$BASH5" "$tools/federation-link/docs-link.sh" --check
+"$BASH5" "$federation/docs-link.sh" --link --target "$home/provider"
+"$BASH5" "$federation/docs-link.sh" --check
 
 mkdir -p plan/files target
 for item in alpha beta; do
@@ -105,4 +106,4 @@ if DOCS_UPGRADE_INJECT=second-write "$BASH5" -c 'source "$1"; apply_package_swit
 fi
 grep -q 第二包写入失败 error.log
 for item in alpha beta manifest.lock; do [[ "$(cat "target/$item")" == old ]]; done
-pass "隔离 sh 安装、导出检查、校验、标签、预览、链接与升级回退"
+pass "隔离全量安装、导出检查、校验、标签、预览、链接与升级回退"

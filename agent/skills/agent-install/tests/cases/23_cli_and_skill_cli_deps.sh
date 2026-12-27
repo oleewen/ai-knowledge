@@ -32,8 +32,8 @@ INNER
   ln -sf python "$venv/bin/pip"
   exit 0
 fi
-echo "unexpected python args: $*" >>"$LOG"
-exit 1
+# 只替代外部 venv/pip 操作，计划与清单仍由真实解释器处理。
+exec "$TEST_PYTHON" -B "$@"
 PY
 chmod +x "$SRC/bin/python3"
 
@@ -62,10 +62,7 @@ cli:
 MD
 
 # 安装副本入口
-mkdir -p "$FAKE_HOME/.agents/skills/agent-install" "$FAKE_HOME/.agents/scripts"
-cp -R "$ROOT_DIR/agent/skills/agent-install/scripts" "$FAKE_HOME/.agents/skills/agent-install/"
-cp -R "$ROOT_DIR/agent/modules/core/foundation/scripts/lib" "$FAKE_HOME/.agents/scripts/"
-cp "$ROOT_DIR/agent/modules/core/foundation/scripts/docs-core.sh" "$FAKE_HOME/.agents/scripts/"
+make_installed_entry "$FAKE_HOME"
 INSTALLED="$FAKE_HOME/.agents/skills/agent-install/scripts/agent-install.sh"
 
 run_installed() {
