@@ -38,35 +38,11 @@ declare -A AGENT_DIR_MAP=(
 readonly DEFAULT_AGENT_SCOPE='a'
 readonly DEFAULT_AGENTS_OPT='cursor,codex,claude'
 
-# scope=a：rules + scripts + skills + modules + cli（知识/协作契约真源在 modules/）
-# scope=r：rules/；元库含 modules/ 时额外安装（契约真源）
-# scope=k|knowledge：仅 modules/（知识契约）
-# scope=c|cli：仅 IDE 固定 venv CLI
-agent_scope_apply() {
-  local _raw="${1:?scope}"
-  local -n _ref_rules="${2:?}" _ref_skills="${3:?}" _ref_scripts="${4:?}" _ref_knowledge="${5:?}"
-  local -n _ref_cli="${6:?}"
-  _ref_rules=0 _ref_skills=0 _ref_scripts=0 _ref_knowledge=0 _ref_cli=0
-  case "${_raw}" in
-    a|A|all)
-      _ref_rules=1 _ref_skills=1 _ref_scripts=1 _ref_knowledge=1 _ref_cli=1
-      ;;
-    m) ;;
-    k|K|knowledge)
-      _ref_knowledge=1
-      ;;
-    r|R) _ref_rules=1 ;;
-    s|S) _ref_skills=1 ;;
-    sh|SH) _ref_scripts=1 ;;
-    c|C|cli) _ref_cli=1 ;;
+validate_agent_scope_token() {
+  case "${1:-}" in
+    a|s|m|c) return 0 ;;
     *) return 1 ;;
   esac
-}
-
-validate_agent_scope_token() {
-  [[ -n "${1:-}" ]] || return 1
-  local _ir _is _ish _ik _ic
-  agent_scope_apply "${1:-}" _ir _is _ish _ik _ic
 }
 
 validate_agents() {
