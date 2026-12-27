@@ -45,7 +45,10 @@ class HandoffTests(unittest.TestCase):
 
     def warehouse(self, kinds, rules=()):
         self.prepare()
-        self.fx.place([r for r in inheritance.federation.SAMPLES if r[1] == "SYS-FF"],
+        self.fx.place([r for r in inheritance.federation.SAMPLES if r[0] in ("BS", "PL", "PD", "SYS")],
+                      rels={"PL-ORDER": "- parent: BS-LOGISTICS\n",
+                            "PD-ORDER": "- parent: PL-ORDER\n",
+                            "SYS-FF": "- implements_to: PD-ORDER\n"},
                       extras={"SYS-FF": {
                           "identity_contract": "BI-FF",
                           "dimensions": json.dumps([dict(
