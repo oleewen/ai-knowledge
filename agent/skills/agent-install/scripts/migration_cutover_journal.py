@@ -2,6 +2,7 @@
 import hashlib
 import os
 import stat
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -18,16 +19,16 @@ def guard(path, root):
     raise ValueError(f"outside root: {path}")
 
 
-def destinations(args, plan, roots):
+def destinations(args, plan, roots, external, excluded):
     """Expected file digests, link destinations, metadata and prune candidates."""
     store = args.store
     outputs = {}
     for rel, src in plan["planned"].items():
         outputs[store / rel] = plan["snapshots"][src]["sha256"]
     skills = set()
-    for source in roots:
-        rel = source.relative_to(args.agent_root)
-        if rel.parts[0] == "skills" and source.is_dir():
+    selected = [(source.relative_to(args.agent_root), source) for source in roots]
+    for rel, source in selected + external:
+        if rel.parts[0] == "skills":
             skills.add(rel.parts[1])
         guard(store / rel, store)
         for leaf in _leaves(store / rel):
@@ -49,14 +50,48 @@ def destinations(args, plan, roots):
             outputs[root / "modules"] = store / "modules"
         if not (root / "skills").is_symlink():
             for name in skills:
-                outputs[root / "skills" / name] = store / "skills" / name
+                link = root / "skills" / name
+                target = store / "skills" / name
+                if name not in excluded:
+                    outputs[link] = target
+                elif link.is_symlink() and Path(os.path.normpath(link.parent / os.readlink(link))) == target:
+                    outputs[link] = "prune"
     return outputs
 
 
+def workspace_config(args):
+    """Use the same read-only discovery, quoting and path rules as agent-cli.sh."""
+    library = Path(__file__).resolve().parents[3] / "modules/core/foundation/scripts/lib/docsconfig.sh"
+    workspace = ""
+    for i, arg in enumerate(args.command):
+        if arg == "--workspace":
+            workspace = args.command[i + 1]
+        elif arg.startswith("--workspace="):
+            workspace = arg.partition("=")[2]
+    script = """
+        source "$1"
+        value="$2"
+        if [[ -z "$value" ]]; then
+            cfg="$(docsconfig_find_path)"
+            rd='' dd='' ar='' kt='' ad=''
+            docsconfig_read_into "$cfg" rd dd ar kt ad
+            source_config="$(docsconfig_configs_file "$ar" "$ad")"
+            value="$(docsconfig_read_workspace_raw "$source_config")"
+        fi
+        [[ -n "$value" ]]
+        formatted="$(docsconfig_format_root_for_write "$value")"
+        printf 'WORK_SPACE=%s\\n' "$formatted"
+    """
+    result = subprocess.run([args.command[1], "-ec", script, "workspace", library, workspace],
+                            stdout=subprocess.PIPE, env=dict(os.environ, HOME=str(args.home)))
+    return result.stdout if result.returncode == 0 else None
+
+
 class Journal:
-    def __init__(self, args, plan, roots):
+    def __init__(self, args, plan, roots, external, excluded):
         self.args = args
-        self.outputs = destinations(args, plan, roots)
+        self.config = workspace_config(args)
+        self.outputs = destinations(args, plan, roots, external, excluded)
         self.before = {}
         self.data = {}
         self.after = {}
@@ -76,22 +111,8 @@ class Journal:
         args = self.args
         store = args.store
         config = store / "configs"
-        raw = self.data.get(config, b"").decode(errors="replace")
-        workspace = next((line[11:] for line in raw.splitlines() if line.startswith("WORK_SPACE=")), "")
-        for i, arg in enumerate(args.command):
-            if arg == "--workspace":
-                workspace = args.command[i + 1]
-            elif arg.startswith("--workspace="):
-                workspace = arg.partition("=")[2]
-        if workspace:
-            home = args.home.resolve()
-            path = Path(workspace).expanduser().absolute()
-            if path.is_dir() or path.parent.is_dir():
-                path = path.resolve()
-            value = str(path)
-            if path.is_relative_to(home):
-                value = str(Path("~") / path.relative_to(home))
-            self.outputs[config] = hashlib.sha256(f"WORK_SPACE={value}\n".encode()).hexdigest()
+        if self.config:
+            self.outputs[config] = hashlib.sha256(self.config).hexdigest()
         if args.plan_json is None:
             return
         sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
@@ -132,6 +153,20 @@ class Journal:
         lines = path.read_text().splitlines()
         return lines[:1] == ["# agent-install manifest v1"] and sorted(lines[1:]) == sorted(names)
 
+    def capture_alias(self, path, current):
+        # cp replaces a sibling symlink with a filtered tree. Only journal
+        # leaves whose bytes match the source. Never recursively remove it.
+        self.after[path] = current
+        for rel, source in self.aliases[path].items():
+            leaf = path / rel
+            guard(leaf, path)
+            info = snapshot(leaf)
+            if info["kind"] != "file" or info["sha256"] != source["sha256"]:
+                self.conflicts.append(f"unexpected materialized file: {leaf}")
+                continue
+            self.before[str(leaf)] = {"kind": "missing"}
+            self.after[leaf] = info
+
     def capture(self, succeeded):
         for path, expected in self.outputs.items():
             try:
@@ -142,7 +177,9 @@ class Journal:
                         raise RuntimeError(f"unexpected lock: {path}")
                 if current == self.before[str(path)]:
                     continue
-                if current["kind"] == "missing" and expected == "prune":
+                if path in self.aliases and current["kind"] == "directory":
+                    self.capture_alias(path, current)
+                elif current["kind"] == "missing" and expected == "prune":
                     self.after[path] = current
                 elif isinstance(expected, Path):
                     if current["kind"] == "link" and path.resolve() == expected.resolve():
@@ -169,6 +206,13 @@ class Journal:
     def restore(self, path, expected):
         guard(path, self.root(path))
         before = self.before[str(path)]
+        if path in self.aliases and expected["kind"] == "directory":
+            parents = {p for rel in self.aliases[path] for p in (path / rel).parents
+                       if p.is_relative_to(path)}
+            for directory in sorted(parents, reverse=True):
+                guard(directory, self.root(path))
+                directory.rmdir()
+            expected = {"kind": "missing"}
         if snapshot(path) != expected:
             raise RuntimeError(f"changed after installation: {path}")
         if before["kind"] == "missing":

@@ -36,6 +36,20 @@ EXCLUDED = {"README", "README.md", "readme.md", "tests", "evals", "__pycache__",
             ".pytest_cache", ".hypothesis", ".DS_Store", "test-core.sh", "grader.md"}
 
 
+def default_files(args):
+    if os.environ.get("AM_DEFAULT_PLAN") != "1" or args.scope not in ("a", "s"):
+        return
+    routing = args.agent_root / "skills/routing.md"
+    if routing.is_file() and not routing.is_symlink():
+        yield routing
+    if args.scope == "a":
+        for group in ("knowledge/instance", "knowledge/authoring", "core/collaboration", "core/development"):
+            contracts = args.agent_root / "modules" / group / "contracts"
+            for path in inventory._leaves(contracts):
+                if path.is_file() and not path.is_symlink() and included(path.relative_to(args.agent_root)):
+                    yield path
+
+
 def selected_roots(args):
     if args.plan_json is not None:
         for package in args.plan_json["packages"]:
@@ -45,17 +59,29 @@ def selected_roots(args):
                     or Path(package["source"]).resolve() != (args.agent_root / rel).resolve()):
                 raise ValueError(f"invalid package: {rel}")
             yield args.agent_root / rel
+        yield from default_files(args)
         return
     for category, scope in (("skills", "s"), ("modules", "m")):
         if args.scope not in ("a", scope):
             continue
         for root in sorted((args.agent_root / category).glob("*")):
-            if root.name.startswith(".") or root.name in ("agent-publish", "kb-publish"):
+            if ((root.name.startswith(".") and root.name not in EXCLUDED)
+                    or root.name in ("agent-publish", "kb-publish")):
                 continue
             yield root
 
 
+def included(rel):
+    parts = rel.parts[:-1] if rel.parts[-2:] == ("references", "README.md") else rel.parts
+    return not any(p in EXCLUDED or p.endswith((".pyc", ".pyo")) for p in parts)
+
+
 def distributed(root):
+    if not included(Path(root.name)) and root.parts[-2:] != ("references", "README.md"):
+        return
+    if root.is_file():
+        yield root
+        return
     manifest = root / "manifest.yaml"
     include = None
     if manifest.is_file():
@@ -66,10 +92,8 @@ def distributed(root):
         rel = path.relative_to(root) if path != root else Path(path.name)
         if include is not None and not any(rel.is_relative_to(str(p).lstrip("/")) for p in include):
             continue
-        parts = rel.parts[:-1] if rel.parts[-2:] == ("references", "README.md") else rel.parts
-        if any(p in EXCLUDED or p.endswith((".pyc", ".pyo")) for p in parts):
-            continue
-        yield path
+        if included(rel):
+            yield path
 
 
 def install_arguments(command):
@@ -81,14 +105,81 @@ def install_arguments(command):
             yield arg
 
 
+def option_values(command, name):
+    for i, arg in enumerate(command):
+        if arg == name:
+            yield command[i + 1]
+        elif arg.startswith(name + "="):
+            yield arg.partition("=")[2]
+
+
+def external_roots(args, sources):
+    for raw in sources:
+        path = Path(raw).expanduser().resolve()
+        if (path / "agent").is_dir():
+            path /= "agent"
+        if (path / "SKILL.md").is_file():
+            if args.scope in ("s", "a"):
+                yield Path("skills") / path.name, path
+            continue
+        for category, scope in (("skills", "s"), ("modules", "m")):
+            if args.scope not in ("a", scope):
+                continue
+            base = path if path.name == category else path / category
+            if category == "skills" and not base.is_dir():
+                children = (p for p in path.glob("*") if (p / "SKILL.md").is_file())
+            else:
+                children = base.glob("*")
+            for child in sorted(children):
+                if not child.name.startswith(".") and child.name not in ("agent-publish", "kb-publish"):
+                    yield Path(category) / child.name, child
+
+
+def add_external(plan, store, external):
+    # Journal arbitrary copies without granting them catalog provenance.
+    for destination, root in external:
+        for path in distributed(root):
+            rel = destination / path.relative_to(root)
+            name = str(rel)
+            src = inventory.snapshot(path)
+            dest = inventory._inspect(plan, store, rel)
+            if src["kind"] != "file" or dest["kind"] not in ("missing", "file"):
+                plan["keep"][name] = "unsafe-install"
+                continue
+            plan["snapshots"][str(path)] = src
+            plan["planned"][name] = str(path)
+            if dest["kind"] == "missing" and name not in plan["add"]:
+                plan["add"].append(name)
+            elif (dest["kind"] == "file" and src["sha256"] != dest["sha256"]
+                  and name not in plan["overwrite"]):
+                plan["overwrite"].append(name)
+                plan["backup"].append(name)
+
+
 def prepare(args):
-    roots = list(selected_roots(args))
+    sources = list(option_values(args.command, "--from")) if args.plan_json is None else []
+    catalog = not sources or any(option_values(args.command, "--meta"))
+    roots = list(selected_roots(args)) if catalog else []
+    external = list(external_roots(args, sources))
+    aliases = {}
+    for root in roots:
+        if root.is_symlink() and root.is_dir() and root.resolve().parent == root.parent.resolve():
+            rel = root.relative_to(args.agent_root)
+            dst = args.store / rel
+            if dst.is_symlink():
+                if dst.resolve() != (dst.parent / root.resolve().name).resolve():
+                    raise RuntimeError(f"foreign installation link: {dst}")
+                aliases[dst] = {p.relative_to(root.resolve()): inventory.snapshot(p)
+                                for p in distributed(root.resolve())}
+            else:
+                external.append((rel, root.resolve()))
     files = {str(p.relative_to(args.agent_root)): p
-             for root in roots for p in distributed(root)}
+             for root in roots if not root.is_symlink() for p in distributed(root)}
     plan = inventory.build_plan(args.store, args.agent_root, home=args.home, planned=files)
     same_root = args.agent_root.resolve() == args.store.resolve()
     for old, new in list(plan["replacements"].items()):
-        if same_root or new not in plan["planned"]:
+        if same_root or new not in plan["planned"] or any(
+                Path(new).is_relative_to(dest) for dest, _ in external):
             plan["keep"][old] = "no-selected-source"
             del plan["replacements"][old]
             if old in plan["migrate"]:
@@ -107,8 +198,14 @@ def prepare(args):
             plan["backup"].append(old)
             plan["migrate"][old] = new
             del plan["keep"][old]
-    journal = Journal(args, plan, roots)
-    batch = dict(outputs=journal.before, store=str(args.store), home=str(args.home),
+    add_external(plan, args.store, external)
+    excluded = {p.name for p in roots if p.name in EXCLUDED or p.name.endswith((".pyc", ".pyo"))}
+    journal = Journal(args, plan, roots, external, excluded)
+    journal.aliases = aliases
+    copies = {str(path): {str(rel): info for rel, info in files.items()}
+              for path, files in aliases.items()}
+    batch = dict(outputs=journal.before, aliases=copies, workspace=journal.config.hex() if journal.config else None,
+                 store=str(args.store), home=str(args.home),
                  agent_root=str(args.agent_root), target=str(args.target), agents=args.agents,
                  scope=args.scope, arguments=list(install_arguments(args.command)),
                  packages=args.plan_json, plan=plan, links=links, instructions=docs)
