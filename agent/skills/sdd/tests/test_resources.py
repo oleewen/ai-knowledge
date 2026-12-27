@@ -108,3 +108,32 @@ class Resources(unittest.TestCase):
                 self.assertEqual(result["outside"], ["outside"])
                 self.assertEqual(self.approval.read_text(), self.original)
                 self.assertEqual(self.git("rev-parse", "HEAD"), candidate)
+
+    def test_preflight_aliases_do_not_expand_acceptance(self):
+        config = self.root / ".git/config"
+        config.parent.mkdir()
+        config.write_text("fixture")
+        link = self.root / "other-name"
+        link.hardlink_to(config)
+        (self.b / "other-model").hardlink_to(self.a / "schema/model")
+        for left, right in ((".git/config", ".git/CONFIG"),
+                            (".git/config", "other-name"),
+                            ("Café", "Cafe\u0301"),
+                            ("Café", "CAFE\u0301/sub/file")):
+            with self.subTest(left=left, right=right):
+                first = dict(workspace=str(self.a), writes=["one"], shared=[str(self.root / left)])
+                peer = dict(workspace=str(self.b), writes=["two"], shared=[str(self.root / right)])
+                result = self.check("--preflight", ready=["2"], active=[first],
+                                    candidates={"2": peer})
+                self.assertEqual(result["batch"], [])
+        for other in ("SCHEMA", "other-model"):
+            with self.subTest(other=other):
+                tasks = {"1": dict(workspace=str(self.a), writes=["schema/model"]),
+                         "2": dict(workspace=str(self.b), writes=[other])}
+                result = self.check("--preflight", ready=list(tasks), active=[], candidates=tasks)
+                self.assertEqual(result["batch"], ["1"])
+        scope = dict(workspace=str(self.a), writes=["SCHEMA"])
+        self.approve(scope)
+        (self.a / "schema/model").write_text("changed")
+        result = self.check("--accept", 1, declaration=scope, base=self.base, candidate=self.commit())
+        self.assertEqual(result["outside"], ["schema/model"])

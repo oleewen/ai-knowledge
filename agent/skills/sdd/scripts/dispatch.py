@@ -3,6 +3,7 @@ import json
 import re
 import subprocess
 import sys
+import unicodedata
 from pathlib import Path
 
 
@@ -61,7 +62,22 @@ def declaration(item, *, accepting=False):
             scopes.add((root / relative).resolve().relative_to(root))
     if accepting:
         return root, scopes
-    return paths, scopes, set(databases), set(ports)
+    # Compare existing objects by device and inode too, including hard links
+    # between separate worktrees or between a write and a shared resource.
+    paths.update(root / scope for scope in scopes)
+    identities = set()
+    for path in paths:
+        try:
+            info = path.stat()
+        except FileNotFoundError:
+            continue  # Future outputs still participate in path comparisons.
+        identities.add((info.st_dev, info.st_ino))
+    return conflict_keys(paths), conflict_keys(scopes), identities, set(databases), set(ports)
+
+
+def conflict_keys(paths):
+    """Conservative preflight only. Git acceptance keeps exact path spelling."""
+    return {Path(unicodedata.normalize("NFD", str(path)).casefold()) for path in paths}
 
 
 def accept(data, approval):
@@ -99,10 +115,10 @@ def overlaps(left, right):
 
 
 def conflicts(left, right):
-    paths, scopes, databases, ports = left
-    other_paths, other_scopes, other_databases, other_ports = right
+    paths, scopes, identities, databases, ports = left
+    other_paths, other_scopes, other_ids, other_databases, other_ports = right
     return (overlaps(paths, other_paths) or overlaps(scopes, other_scopes)
-            or bool(databases & other_databases or ports & other_ports))
+            or bool(identities & other_ids or databases & other_databases or ports & other_ports))
 
 
 def propose(data, *, preflight=False):
