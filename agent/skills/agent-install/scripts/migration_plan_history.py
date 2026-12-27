@@ -6,6 +6,14 @@ agent_install_runtime_commands outputs (405fbd14 digest first). No Git or shell 
 """
 
 HISTORY = {
+    "protocols/routing/gates.md": (
+        "modules/core/collaboration/contracts/gates.md",
+        "95c0c4a911d29968c0d4372a00a3680875f186c41a3d70a35f09906cab3acb17",
+    ),
+    "protocols/routing/skills.md": (
+        "skills/routing.md",
+        "c21bb221104bc73b39e44169f998d11bd9f84548132a2cbe099ae2090594b25c",
+    ),
     "layouts/documents/entry-files.md": (
         "modules/core/writing/contracts/documents/entry-files.md",
         "7b6422b15b4cec78e89d30f7385b82cc46356e115c04e207fc3d7760f6faba17",

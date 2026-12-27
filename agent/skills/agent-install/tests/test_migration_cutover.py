@@ -81,6 +81,25 @@ class CutoverTests(unittest.TestCase):
         link.symlink_to(self.store / "rules")
         return link
 
+    def test_projected_consumer_replaced_before_cleanup(self):
+        self.legacy()
+        rel = "modules/example/entry.sh"
+        self.put(self.store / rel, f"~/.agents/{OLD}".encode())
+        self.put(self.agent / rel, b"new entry")
+        plan = json.loads(self.invoke("--dry-run").splitlines()[0])
+        self.assertIn(OLD, plan["delete"])
+        self.invoke("--approve-migration", self.approval(), child=self.install)
+        self.assertFalse(self.old.exists())
+
+    def test_projected_new_consumer_keeps_legacy_entry(self):
+        link = self.legacy()
+        self.put(self.agent / "skills/demo/SKILL.md", f"../../{OLD}".encode())
+        plan = json.loads(self.invoke("--dry-run").splitlines()[0])
+        self.assertNotIn(OLD, plan["delete"])
+        self.invoke("--approve-migration", self.approval(),
+                    child=self.install + "; cp -R repo/agent/skills .agents/")
+        self.assertTrue(self.old.exists() and link.exists())
+
     def approval(self):
         output = self.invoke("--dry-run")
         return next(line.split()[-1] for line in output.splitlines()

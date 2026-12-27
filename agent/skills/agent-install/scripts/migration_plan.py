@@ -179,7 +179,10 @@ def _consumers(plan, home, store, target):
             record(str(ref) if ref.parts else "", path, ide)
 
     def references(path, ide=None, explicit=False):
-        content = path.read_text(errors="replace")
+        # Resolve relative references at the destination, using the bytes
+        # expected there after this selection. Activation rescans actual files.
+        source = plan["planned"].get(str(path.relative_to(store))) if explicit else None
+        content = (Path(source) if source else path).read_text(errors="replace")
         if explicit:
             # Match the full tail so separators before the category also normalize.
             refs = [m[1].lstrip("/") for m in rooted.finditer(content)]
@@ -219,6 +222,11 @@ def _consumers(plan, home, store, target):
                 link_consumer(path)
             elif category in ("skills", "modules") and path.is_file():
                 references(path, explicit=True)
+
+    for rel in plan["planned"]:
+        path = store / rel
+        if plan["snapshots"][str(path)]["kind"] == "missing":
+            references(path, explicit=True)
 
     bases = [home]
     if target is not None and Path(target).absolute() != home:

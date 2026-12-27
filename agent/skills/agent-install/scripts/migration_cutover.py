@@ -304,7 +304,7 @@ def verify_install(args, batch, journal):
     for old, new in plan["replacements"].items():
         if current["replacements"].get(old) != new:
             raise RuntimeError(f"changed ownership or replacement: {old}")
-        if current["consumers"].get(old, []) != plan["consumers"].get(old, []):
+        if set(current["consumers"].get(old, ())) != set(plan["consumers"].get(old, ())):
             raise RuntimeError(f"changed consumers: {old}")
     restrict_replacements(current, plan["replacements"])
     if preview_instructions(current, store, args.home) != batch["instructions"]:

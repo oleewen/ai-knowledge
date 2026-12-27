@@ -50,6 +50,16 @@ class MigrationTests(unittest.TestCase):
         return self.put(self.store / ".agent-install/manifests" / category / (owner + ".manifest"),
                         f"# agent-install manifest v1\n{entry}\n".encode())
 
+    def test_legacy_routing_contracts_have_current_destinations(self):
+        for name, target in (("skills.md", "skills/routing.md"),
+                             ("gates.md", "modules/core/collaboration/contracts/gates.md")):
+            old = "protocols/routing/" + name
+            self.assertEqual(migration.HISTORY[old][0], target)
+            self.assertTrue((SCRIPTS.parents[2] / target).is_file())
+            self.claim("protocols", "routing")
+            self.put(self.store / old, b"custom routing")
+            self.assertEqual(self.plan()["keep"][old], "modified")
+
     def managed(self):
         old = "rules/coding/java-guidelines.md"
         new = "modules/core/engineering/contracts/coding/java-guidelines.md"
