@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import json
 import os
+import stat
 import subprocess
 import sys
 from pathlib import Path
@@ -175,7 +176,8 @@ def prepare(args):
                 external.append((rel, root.resolve()))
     files = {str(p.relative_to(args.agent_root)): p
              for root in roots if not root.is_symlink() for p in distributed(root)}
-    plan = inventory.build_plan(args.store, args.agent_root, home=args.home, planned=files)
+    plan = inventory.build_plan(args.store, args.agent_root, home=args.home,
+                                target=args.target, planned=files)
     same_root = args.agent_root.resolve() == args.store.resolve()
     for old, new in list(plan["replacements"].items()):
         if same_root or new not in plan["planned"] or any(
@@ -187,7 +189,7 @@ def prepare(args):
                 plan["delete"].remove(old)
                 plan["backup"].remove(old)
     links = ides.preview(plan, args.store, args.home)
-    docs = instructions.preview(plan, args.store, args.home)
+    docs = preview_instructions(plan, args.store, args.home)
     released = set(links["migrated"])
     pairs = {tuple(pair) for pair in docs["migrated_refs"]}
     for old, new in plan["replacements"].items():
@@ -225,10 +227,55 @@ def backup_path(store, old, info):
     return store / ".agent-install/backups" / info["sha256"] / old
 
 
+def verified_backup(path, original):
+    info = path.lstat()
+    if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_uid != os.geteuid()
+            or stat.S_IMODE(info.st_mode) != (original["mode"] & 0o777)):
+        return None
+    saved = inventory.snapshot(path)
+    if saved.get("sha256") == original["sha256"] and path.lstat().st_ctime_ns == info.st_ctime_ns:
+        return saved
+    return None
+
+
+def preview_instructions(plan, store, home):
+    docs = instructions.preview(plan, store, home)
+    docs["reuse"] = {}
+    for key, unused in docs["backup"].items():
+        original = docs["snapshots"][key]
+        # preview picks the first free numbered suffix after the digest.
+        base, _, suffix = unused.rpartition(".")
+        if not base.startswith(key + ".bak.") or not suffix.isdecimal():
+            continue
+        for index in range(int(suffix)):
+            candidate = f"{base}.{index}" if index else base
+            saved = verified_backup(Path(candidate), original)
+            if saved:
+                docs["backup"][key] = candidate
+                docs["reuse"][candidate] = saved
+                break
+    return docs
+
+
+def apply_instructions(docs):
+    if not docs["reuse"]:
+        return instructions.apply(docs)
+    # Share the saved snapshots with the normal installer and rollback journal.
+    docs.update(saved=dict(docs["reuse"]), written={})
+    for key, backup in docs["backup"].items():
+        if backup in docs["saved"] and verified_backup(
+                Path(backup), docs["snapshots"][key]) != docs["saved"][backup]:
+            raise RuntimeError(f"changed backup: {backup}")
+    instructions._verify(docs)
+    fresh = {k: v for k, v in docs["backup"].items() if v not in docs["saved"]}
+    instructions._backups(dict(docs, backup=fresh))
+    instructions._install(docs)
+
+
 def verify_install(args, batch, journal):
     plan = batch["plan"]
     store = args.store
-    current = inventory.build_plan(store, args.agent_root, home=args.home)
+    current = inventory.build_plan(store, args.agent_root, home=args.home, target=args.target)
     for key, before in plan["snapshots"].items():
         path = Path(key)
         if path in journal.after:
@@ -242,7 +289,7 @@ def verify_install(args, batch, journal):
             raise RuntimeError(f"changed ownership or replacement: {old}")
         if current["consumers"].get(old, []) != plan["consumers"].get(old, []):
             raise RuntimeError(f"changed consumers: {old}")
-    if instructions.preview(current, store, args.home) != batch["instructions"]:
+    if preview_instructions(current, store, args.home) != batch["instructions"]:
         raise RuntimeError("instruction plan changed")
     for path, expected in journal.after.items():
         check(path, expected)
@@ -259,8 +306,8 @@ def activate(args, batch, journal):
     store = args.store
     verify_install(args, batch, journal)
     ides.apply(links)
-    instructions.apply(docs)
-    verified = inventory.build_plan(store, args.agent_root, home=args.home)
+    apply_instructions(docs)
+    verified = inventory.build_plan(store, args.agent_root, home=args.home, target=args.target)
     for old in plan["delete"]:
         if verified["migrate"].get(old) != plan["migrate"][old]:
             raise RuntimeError(f"changed ownership, target or reference: {old}")
@@ -270,14 +317,18 @@ def activate(args, batch, journal):
         guard(backup, store)
         backup.parent.mkdir(parents=True, exist_ok=True)
         check(path, before)
-        with backup.open("xb") as stream:
-            os.fchmod(stream.fileno(), before["mode"] & 0o777)
-            data = path.read_bytes()
-            stream.write(data)
-            stream.flush()
-            os.fsync(stream.fileno())
-        if inventory.snapshot(backup)["sha256"] != before["sha256"]:
-            raise RuntimeError(f"backup failed: {path}")
+        data = path.read_bytes()
+        if hashlib.sha256(data).hexdigest() != before["sha256"]:
+            raise RuntimeError(f"changed content: {path}")
+        if not os.path.lexists(backup):
+            with backup.open("xb") as stream:
+                os.fchmod(stream.fileno(), before["mode"] & 0o777)
+                stream.write(data)
+                stream.flush()
+                os.fsync(stream.fileno())
+        guard(backup, store)
+        if not verified_backup(backup, before):
+            raise RuntimeError(f"backup failed: {backup}")
         guard(path, store)
         verify_lock(journal)
         check(path, before)

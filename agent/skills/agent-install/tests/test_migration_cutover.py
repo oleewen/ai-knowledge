@@ -1,4 +1,5 @@
 """Exercise the public cutover CLI with a simulated installer in a disposable HOME."""
+import hashlib
 import json
 import os
 import subprocess
@@ -17,6 +18,7 @@ class CutoverTests(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.home = Path(tmp.name)
+        self.target = self.home
         self.agent = self.home / "repo/agent"
         self.store = self.home / ".agents"
         self.lock = self.store / "manifest.lock"
@@ -32,7 +34,7 @@ class CutoverTests(unittest.TestCase):
     def invoke(self, *args, child=":", success=True, workspace=None, raw=(), default=False, scope="a"):
         cmd = [sys.executable, "-B", SCRIPTS / "migration_cutover.py",
                "--store", self.store, "--home", self.home, "--agent-root", self.agent,
-               "--target", self.home, "--agents", "codex", "--scope", scope, *args,
+               "--target", self.target, "--agents", "codex", "--scope", scope, *args,
                "--", "/opt/homebrew/bin/bash", "-ec", 'echo "child=$AM_MIGRATION_CHILD"; source /dev/stdin',
                "installer", *raw]
         if workspace is not False:
@@ -96,6 +98,72 @@ class CutoverTests(unittest.TestCase):
         self.assertTrue(self.old.exists())
 
     install = 'cp -R repo/agent/modules .agents/'
+
+    def test_retry_after_second_backup_conflict_reuses_verified_backups(self):
+        link = self.legacy()
+        second = self.old.with_name("maven-guidelines.md")
+        source = (SCRIPTS.parents[2] / NEW).with_name(second.name)
+        self.put(second, source.read_bytes())
+        self.put((self.agent / NEW).with_name(second.name), source.read_bytes())
+        backups = self.store / ".agent-install/backups"
+
+        def backup(path):
+            return backups / hashlib.sha256(path.read_bytes()).hexdigest() / path.relative_to(self.store)
+
+        first, conflict = backup(self.old), backup(second)
+        original = self.doc.read_bytes()
+        self.put(conflict, b"foreign")
+        self.invoke("--approve-migration", self.approval(), child=self.install, success=False)
+        self.assertEqual(b"foreign", conflict.read_bytes())
+        self.assertEqual(self.old.read_bytes(), first.read_bytes())
+        self.assertEqual(source.read_bytes(), second.read_bytes())
+        self.assertTrue(link.is_symlink())
+        self.assertEqual(original, self.doc.read_bytes())
+        saved = first.stat().st_mtime_ns
+        conflict.rename(self.home / "preserved")
+        self.invoke("--approve-migration", self.approval(), child=self.install)
+        self.assertFalse(self.old.exists())
+        self.assertFalse(second.exists())
+        self.assertEqual(saved, first.stat().st_mtime_ns)
+        self.assertEqual(source.read_bytes(), conflict.read_bytes())
+        self.assertEqual([original], [p.read_bytes() for p in self.doc.parent.glob("AGENTS.md.bak.*")])
+
+    def test_retry_skips_unsafe_instruction_backup_and_saves_new_document(self):
+        self.legacy()
+        original = self.doc.read_bytes()
+        base = self.doc.with_name("AGENTS.md.bak." + hashlib.sha256(original).hexdigest()[:16])
+        base.symlink_to(self.doc)
+        blocked = self.put(self.store / ".agent-install/backups", b"foreign")
+        self.invoke("--approve-migration", self.approval(), child=self.install, success=False)
+        blocked.rename(self.home / "preserved")
+        other = self.put(self.home / "CLAUDE.md", original)
+        self.invoke("--approve-migration", self.approval(), child=self.install)
+        self.assertTrue(base.is_symlink())
+        self.assertEqual([original], [p.read_bytes() for p in self.doc.parent.glob("AGENTS.md.bak.*")
+                                      if not p.is_symlink()])
+        self.assertEqual([original], [p.read_bytes() for p in self.home.glob("CLAUDE.md.bak.*")])
+        self.assertIn(NEW, other.read_text())
+
+    def test_unsafe_matching_backups_cannot_authorize_cleanup(self):
+        self.legacy()
+        original = self.old.read_bytes()
+        digest = hashlib.sha256(original).hexdigest()
+        backup = self.store / ".agent-install/backups" / digest / OLD
+        backup.parent.mkdir(parents=True)
+        for kind in ("symlink", "hardlink", "mode"):
+            with self.subTest(kind=kind):
+                if kind == "symlink":
+                    backup.symlink_to(self.old)
+                elif kind == "hardlink":
+                    backup.hardlink_to(self.old)
+                else:
+                    self.put(backup, original)
+                    backup.chmod(self.old.stat().st_mode ^ 0o100)
+                output = self.invoke("--approve-migration", self.approval(),
+                                     child=self.install, success=False)
+                self.assertIn(str(backup), output)
+                self.assertEqual(original, self.old.read_bytes())
+                backup.rename(self.home / kind)
 
     def test_approved_switch_then_idempotent_reinstall(self):
         link = self.legacy()
@@ -171,6 +239,37 @@ exit 3""")
             self.assertEqual(b"external\n", path.read_bytes())
             self.assertIn(str(path), output)
         self.assertEqual(b"before", self.new.read_bytes())
+
+    def test_project_consumers_keep_old_leaf_after_global_switch(self):
+        self.legacy()
+        self.target = self.home / "project"
+        link = self.target / ".cursor/rules/java.md"
+        link.parent.mkdir(parents=True)
+        link.symlink_to(self.old)
+        docs = [self.target / name for name in ("AGENTS.md", "CLAUDE.md", ".claude/CLAUDE.md")]
+        content = f"~/.agents/{OLD}".encode()
+        for path in docs:
+            self.put(path, content)
+        original = self.old.read_bytes()
+        preview = json.loads(self.invoke("--dry-run").splitlines()[0])
+        self.invoke("--approve-migration", self.approval(), child=self.install)
+        self.assertTrue(link.exists())
+        self.assertEqual(original, link.read_bytes())
+        self.assertIn(NEW, self.doc.read_text())
+        for path in [link, *docs]:
+            self.assertIn(str(path), preview["consumers"][OLD])
+        for path in docs:
+            self.assertEqual(content, path.read_bytes())
+
+    def test_project_consumer_added_during_install_stops_cleanup(self):
+        link = self.legacy()
+        self.target = self.home / "project"
+        self.target.mkdir()
+        self.invoke("--approve-migration", self.approval(), success=False,
+                    child=self.install + f"; echo '~/.agents/{OLD}' > project/AGENTS.md")
+        self.assertTrue(link.is_symlink())
+        self.assertTrue(self.old.exists())
+        self.assertFalse(self.new.exists())
 
     def test_new_reference_stops_before_ide_or_instruction_switch(self):
         link = self.legacy()
