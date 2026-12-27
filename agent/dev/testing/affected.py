@@ -3,10 +3,51 @@
 from __future__ import annotations
 
 import argparse
+import os
 from discovery import discover, read_yaml
 import subprocess
 import sys
 from pathlib import Path
+
+# Integration fixtures consume shared knowledge contracts outside package manifests.
+MODEL = {
+    "ontology_generated", "ontology_paths_parity", "enterprise_capabilities_03",
+    "enterprise_domains", "value_responsibility_03", "business_flows_04",
+    "identity_migration_02", "model_version_01", "business_solution_knowledge",
+    "cutover_04", "cutover_05", "cancellation_replay",
+}
+
+
+ASSIGNMENT = {
+    "solution_bootstrap_04", "product_coverage_05", "product_landscape_09",
+    "value_responsibility_03", "enterprise_business_12", "order_journey_13",
+}
+IDENTITY = {
+    "identity_inheritance_05", "identity_handoff_06", "order_identity_07",
+    "identity_migration_02", "enterprise_cutover_14", "order_journey_13",
+    "four_layer_federation",
+}
+CHAPTERS = {
+    "enterprise_cutover_14", "enterprise_business_12", "enterprise_data_11",
+    "product_landscape_09", "application_principles_10", "platform_08",
+    "order_journey_13",
+}
+
+
+def consumers(path: str) -> set[str]:
+    if path.startswith(("enterprise/", "business/", "application/", "system/")):
+        return CHAPTERS | ASSIGNMENT | IDENTITY
+    relative = path.removeprefix("agent/modules/knowledge/")
+    if relative.startswith("ontology/query/"):
+        return ASSIGNMENT | IDENTITY
+    if relative.startswith(("ontology/", "instance/cli/")) or relative == "federation/relations.py":
+        return MODEL | ASSIGNMENT | IDENTITY
+    if relative.startswith(("instance/", "federation/")):
+        return IDENTITY | ASSIGNMENT | CHAPTERS
+    if relative.startswith(("indexing/", "authoring/production/")):
+        return CHAPTERS
+    return set()
+
 
 DOC_GATES = ("link-reachable", "knowledge-validation")
 CROSS_CUTTING_PREFIXES = (
@@ -51,8 +92,10 @@ def changed_files(root: Path, base: str) -> list[str] | None:
     if probe.returncode != 0 or probe.stdout.strip() != "true":
         return None
     names: set[str] = set()
-    diff = git_required(root, "diff", "--name-only", "-z", "--no-renames", base, "--")
-    names.update(filter(None, diff.stdout.split("\0")))
+    # A worktree edit can cancel a staged change in the net diff against base.
+    for revisions in ((base,), ("--cached",), ()):
+        diff = git_required(root, "diff", "--name-only", "-z", "--no-renames", *revisions, "--")
+        names.update(filter(None, diff.stdout.split("\0")))
     extra = git_required(root, "ls-files", "--others", "--exclude-standard", "-z")
     names.update(filter(None, extra.stdout.split("\0")))
     return sorted(names)
@@ -149,6 +192,13 @@ def is_cross_cutting(path: str) -> bool:
 
 
 def needs_integration(path: str) -> bool:
+    # Match whole path components even under a mapped documentation root.
+    rooted = "/" + path
+    if rooted.endswith(("/.docsconfig", "/agent/dev/testing/run.sh")):
+        return True
+    if os.environ.get("AFFECTED_LOCAL_GATE") == "1":
+        if "/agent/modules/sdx/" in rooted or "/agent/skills/" in rooted:
+            return True
     return any(marker in path or path == marker.rstrip("/") for marker in INTEGRATION_MARKERS)
 
 
@@ -167,8 +217,10 @@ def select(root: Path, base: str, repository: list[str]) -> dict[str, str]:
     seeds: set[tuple[str, str]] = set()
     integration = False
     saw_doc = False
+    cases: set[str] = set()
 
     for path in files:
+        cases.update(consumers(path))
         if needs_integration(path):
             integration = True
         if is_doc_path(path):
@@ -188,6 +240,11 @@ def select(root: Path, base: str, repository: list[str]) -> dict[str, str]:
             return {"mode": "full", "reason": "unmapped", "suites": "", "integration": "1"}
 
     impacted = expand_consumers(seeds, rev)
+    # Direct regression suites for reverse edges and hidden navigation.
+    if MODEL <= cases:
+        impacted.update({("module", "knowledge/ontology/engine"), ("module", "knowledge/instance/cli")})
+    if CHAPTERS <= cases:
+        impacted.add(("module", "knowledge/indexing/navigation"))
     for identity, suite in discover(root).items():
         kind, name, _ = identity.split(":", 2)
         if ((kind, name) in impacted and "explicit" not in suite.get("tags", [])):
@@ -202,10 +259,11 @@ def select(root: Path, base: str, repository: list[str]) -> dict[str, str]:
 
     if saw_doc:
         suites.update(DOC_GATES)
-    if not suites:
+    if not suites and not cases:
         return {"mode": "full", "reason": "unmapped", "suites": "", "integration": "1"}
     return {
         "mode": "affected",
+        "cases": " ".join(f"test_{name}.py" for name in sorted(cases)),
         "reason": "mapped",
         "suites": " ".join(sorted(suites)),
         "integration": "1" if integration else "0",
@@ -225,6 +283,8 @@ def main() -> int:
         return 2
     for key in ("mode", "reason", "suites", "integration"):
         print(f"{key}={result[key]}")
+    if result.get("cases"):
+        print("cases=" + result["cases"])
     return 0
 
 

@@ -30,6 +30,7 @@ JOBS=''
 FAIL_FAST=0
 AFFECTED_BASE='HEAD'
 AFFECTED_REASON=''
+AFFECTED_CASES=''
 STRICT=0
 RELEASE=0
 
@@ -41,7 +42,7 @@ usage() {
   --affected       显式 Affected
   --quick          quick 包套件及 ${REPOSITORY_QUICK[*]}
   --full           快速检查和所有常规包套件
-  --list           列出场景模块或 Quick/Full 选集后退出
+  --list           列出场景模块或 Affected/Quick/Full 选集后退出
   --suite NAME     仅运行指定套件（短名、路径，或 integration / model-version / install / release / compatibility / repository / cutover / architecture）
   --jobs N         并行度，默认本机核数；1 为串行
   --fail-fast      出现失败后停止派发新套件，已在跑的结束后再汇总
@@ -155,6 +156,7 @@ read_affected() {
     mode) MODE="$value" ;;
     reason) AFFECTED_REASON="$value" ;;
     suites) AFFECTED_SUITES="$value" ;;
+    cases) AFFECTED_CASES="$value" ;;
     integration)
       if [[ "$RUN_INTEGRATION" == 1 ]]; then
         RUN_INTEGRATION="$value"
@@ -162,6 +164,7 @@ read_affected() {
       ;;
     esac
   done <<<"$output"
+  unset AFFECTED_LOCAL_GATE
 }
 
 print_summary() {
@@ -256,7 +259,10 @@ run_selected_suites() {
 
 dispatch() {
   local key="${IDENTITIES[$1]}"
-  if [[ "$key" == *:* ]]; then
+  if [[ "$key" == affected-consumers && -n "$AFFECTED_CASES" ]]; then
+    local SUITE="$key"
+    run_integration "$AFFECTED_CASES"
+  elif [[ "$key" == *:* ]]; then
     local cases=''
     [[ -z "$RESULTS_DIR" ]] || cases="$(suite_log_path "$1").cases"
     TEST_CASE_DIR="$cases" PATH="$(dirname "$BASH5"):$PATH" "$PYTHON" -B "$ROOT/agent/dev/testing/discovery.py" "$ROOT" --suite "$key"
@@ -273,27 +279,7 @@ plan_suites() {
 
 main() {
   parse_args "$@"
-  source "$ROOT/agent/dev/testing/repository/scenarios.sh"
-  local pattern
-  pattern="$(scenario_patterns "$SUITE")"
-  if [[ "$LIST" == 1 ]]; then
-    if [[ -n "$pattern" ]]; then
-      run_integration "$pattern"
-    elif [[ -z "$SUITE" && "$MODE" != affected ]]; then
-      local -a checks=("${REPOSITORY_QUICK[@]}")
-      [[ "$RUN_INTEGRATION" == 0 ]] || checks+=(integration)
-      plan_suites "${checks[*]}" | awk '{print $1}'
-    else
-      test_fail "--list 需要指定场景套件或 --quick/--full"
-    fi
-    return
-  fi
-  [[ -n "$JOBS" ]] || JOBS="$(default_jobs)"
-  TEST_JOBS="$JOBS"
-  export TEST_JOBS
-  [[ "$FAIL_FAST" == 1 ]] && export TEST_FAIL_FAST=1
-
-  if [[ -n "$RESULTS_DIR" ]]; then
+  if [[ "$LIST" == 0 && -n "$RESULTS_DIR" ]]; then
     mkdir -m 700 -- "$RESULTS_DIR" || exit 1
     printf '%s\n' '{"complete": false, "results": []}' >"$RESULTS_DIR/report.json"
     trap 'exit 143' TERM
@@ -302,12 +288,15 @@ main() {
     printf 'suite\texit_code\tlog\n' >"$RESULTS_DIR/results.tsv"
   fi
 
-  SUITE_LOG_DIR="$(mktemp -d "${TMPDIR:-/tmp}/suite-logs.XXXXXX")"
-  export HYPOTHESIS_STORAGE_DIRECTORY="$SUITE_LOG_DIR/hypothesis"
-  export PYTEST_ADDOPTS="-p no:cacheprovider ${PYTEST_ADDOPTS:-}"
-  SUITE_STATUS_FILE="$SUITE_LOG_DIR/status.tsv"
-  : >"$SUITE_STATUS_FILE"
-
+  source "$ROOT/agent/dev/testing/repository/scenarios.sh"
+  local pattern
+  pattern="$(scenario_patterns "$SUITE")"
+  if [[ "$LIST" == 1 && -n "$SUITE" ]]; then
+    [[ -n "$pattern" ]] || test_fail "--list 需要指定场景套件"
+    run_integration "$pattern"
+    return
+  fi
+  local allow_consumers="$RUN_INTEGRATION"
   local -a suites=()
   local s
   if [[ -n "$SUITE" ]]; then
@@ -321,10 +310,10 @@ main() {
         test_fail "Affected 影响分析失败"
       fi
       if [[ "$MODE" == full ]]; then
-        printf 'Affected 回退 --full（%s）\n' "${AFFECTED_REASON:-unknown}"
+        [[ $LIST == 1 ]] || printf 'Affected 回退 --full（%s）\n' "${AFFECTED_REASON:-unknown}"
         suites=("${REPOSITORY_QUICK[@]}")
       else
-        printf 'Affected 套件: %s\n' "$AFFECTED_SUITES"
+        [[ $LIST == 1 ]] || printf 'Affected 套件: %s\n' "$AFFECTED_SUITES"
         # shellcheck disable=SC2206
         suites=($AFFECTED_SUITES)
       fi
@@ -333,6 +322,8 @@ main() {
     fi
     if [[ "$RUN_INTEGRATION" == 1 ]]; then
       suites+=(integration)
+    elif [[ -n "$AFFECTED_CASES" && "$allow_consumers" == 1 ]]; then
+      suites+=(affected-consumers)
     fi
   fi
 
@@ -342,6 +333,26 @@ main() {
     suites=("${REPOSITORY_QUICK[@]}")
   fi
   plan="$(plan_suites "${suites[*]}")"
+  if [[ "$LIST" == 1 ]]; then
+    awk 'NF && $1 != "affected-consumers" {print $1}' <<<"$plan"
+    if [[ " ${suites[*]} " == *" affected-consumers "* ]]; then
+      for pattern in $AFFECTED_CASES; do
+        printf '%s\n' "${pattern%.py}"
+      done
+    fi
+    return
+  fi
+  [[ -n "$JOBS" ]] || JOBS="$(default_jobs)"
+  TEST_JOBS="$JOBS"
+  export TEST_JOBS
+  [[ "$FAIL_FAST" == 1 ]] && export TEST_FAIL_FAST=1
+
+  SUITE_LOG_DIR="$(mktemp -d "${TMPDIR:-/tmp}/suite-logs.XXXXXX")"
+  export HYPOTHESIS_STORAGE_DIRECTORY="$SUITE_LOG_DIR/hypothesis"
+  export PYTEST_ADDOPTS="-p no:cacheprovider ${PYTEST_ADDOPTS:-}"
+  SUITE_STATUS_FILE="$SUITE_LOG_DIR/status.tsv"
+  : >"$SUITE_STATUS_FILE"
+
   printf '%s\n' "$plan" >"$SUITE_LOG_DIR/plan"
   suites=()
   while read -r label identity; do
