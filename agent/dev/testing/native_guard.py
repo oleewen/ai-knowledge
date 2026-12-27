@@ -5,6 +5,9 @@ before = guard.snapshot()
 guard.execute(before, writes=[(output, b"data")], installs=[(source, destination)])
 
 仅复制普通文件内容。整批预检后依次写入，中途失败保留现场，不自动回滚。
+整批写前比对完整文件 SHA-256，不能判断片段或任意改写的来源。
+空文件和常见许可证文件名（LICENSE、LICENCE、COPYING 及常用扩展名）不参与内容拦截。
+许可证按原生文件名识别，改名输出仍受检查。路径保护始终生效。
 调用方须持续持有写锁，禁止并发换链。该工具不提供系统级写入隔离。
 """
 
@@ -28,6 +31,11 @@ class Entry(NamedTuple):
     mtime_ns: int
     target: str
     sha256: str
+
+
+def _license_file(path: Path) -> bool:
+    name, _, extension = path.name.casefold().partition(".")
+    return name in {"license", "licence", "copying"} and extension in {"", "md", "txt", "rst"}
 
 
 class NativeGuard:
@@ -133,9 +141,15 @@ class NativeGuard:
             if not src.is_file():
                 raise GuardError(f"Expected regular source: {src}")
             files.append((dst, src.read_bytes()))
+        native_digests = {
+            entry.sha256 for path, entry in before.items()
+            if entry.sha256 and not _license_file(Path(path))
+        }
         for dst, data in files:
             if type(data) is not bytes or not dst.parent.is_dir():
                 raise GuardError(f"Invalid file write: {dst}")
+            if data and hashlib.sha256(data).hexdigest() in native_digests:
+                raise GuardError(f"Native content copy: {dst}")
             if dst.is_symlink() or (dst.exists() and not dst.is_file()):
                 raise GuardError(f"Expected regular destination: {dst}")
         for dst, data in files:

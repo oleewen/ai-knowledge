@@ -126,3 +126,32 @@ class NativeGuardTests(unittest.TestCase):
                 guard.execute(before, writes=[(output, b"x")])
         self.assertIsInstance(raised.exception.__context__, OSError)
         self.assertEqual(self.entry.read_text(), "external")
+
+    def test_exact_native_content_blocks_entire_write_or_install_batch(self):
+        guard = NativeGuard(self.skills)
+        reference = self.entry.parent / "guide.md"
+        reference.write_bytes(b"native reference")
+        package = self.root / "package"
+        package.write_bytes(reference.read_bytes())
+        before = guard.snapshot()
+        first = self.root / "first"
+        renamed = self.root / "renamed"
+        for plan in (
+            dict(writes=[(first, b"safe"), (renamed, self.entry.read_bytes())]),
+            dict(writes=[(first, b"safe")], installs=[(package, renamed)]),
+        ):
+            with self.subTest(plan=plan):
+                with self.assertRaises(GuardError):
+                    guard.execute(before, **plan)
+                self.assertFalse(first.exists())
+                self.assertFalse(renamed.exists())
+
+    def test_empty_files_and_common_license_text_are_allowed(self):
+        (self.entry.parent / "empty").write_bytes(b"")
+        (self.entry.parent / "LICENSE.md").write_bytes(b"shared license")
+        guard = NativeGuard(self.skills)
+        empty = self.root / "empty"
+        license_file = self.root / "LICENSE"
+        guard.execute(guard.snapshot(), writes=[(empty, b""), (license_file, b"shared license")])
+        self.assertEqual(empty.read_bytes(), b"")
+        self.assertEqual(license_file.read_bytes(), b"shared license")
