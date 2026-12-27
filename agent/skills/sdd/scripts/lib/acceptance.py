@@ -62,6 +62,8 @@ def _pilot(feature, owner, context):
     if (checkout(root) != expected or not any(
             entry.startswith(f"worktree {root}\0") for entry in registered)):
         raise ValueError("候选路径替换或工作树未登记")
+    if Path(expected["git_dir"]).samefile(common):
+        raise ValueError("试点禁止使用 Git 主工作树作为候选")
     if feature.is_relative_to(root):
         raise ValueError("试点须使用独立候选工作树")
     context["workspace"] = str(root)
