@@ -1,6 +1,6 @@
-# source-hash: 294e38ec69c82c07a23d369bdcd3d6d851db8b86ae154ed747dd5a9ccd4217eb
+# source-hash: b973021d2adb72b441d86a3e873b98a262ff14d53c494d82a52cb82f5900a6b9
 # generator-version: 1.0.0
-# build-id: build-71a6927cc60b82b2
+# build-id: build-174aa297dee857db
 # perspective: all
 @prefix ak: <https://ai-knowledge.local/ontology#> .
 @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
@@ -326,6 +326,7 @@ ak:BRShape a sh:NodeShape ;
 ak:BSD-L1Shape a sh:NodeShape ;
     rdfs:label "BSD-L1"@zh ;
     sh:property <https://ai-knowledge.local/ontology#BSD-L1Shape#candidate_owner>,
+        <https://ai-knowledge.local/ontology#BSD-L1Shape#children>,
         <https://ai-knowledge.local/ontology#BSD-L1Shape#mapped_by>,
         <https://ai-knowledge.local/ontology#BSD-L1Shape#parent>,
         <https://ai-knowledge.local/ontology#BSD-L1Shape#uses_to> ;
@@ -334,7 +335,8 @@ ak:BSD-L1Shape a sh:NodeShape ;
 
 ak:BSD-L2Shape a sh:NodeShape ;
     rdfs:label "BSD-L2"@zh ;
-    sh:property <https://ai-knowledge.local/ontology#BSD-L2Shape#implemented_by>,
+    sh:property <https://ai-knowledge.local/ontology#BSD-L2Shape#children>,
+        <https://ai-knowledge.local/ontology#BSD-L2Shape#implemented_by>,
         <https://ai-knowledge.local/ontology#BSD-L2Shape#mapped_by>,
         <https://ai-knowledge.local/ontology#BSD-L2Shape#parent>,
         <https://ai-knowledge.local/ontology#BSD-L2Shape#uses_to> ;
@@ -343,7 +345,8 @@ ak:BSD-L2Shape a sh:NodeShape ;
 
 ak:BSD-L3Shape a sh:NodeShape ;
     rdfs:label "BSD-L3"@zh ;
-    sh:property <https://ai-knowledge.local/ontology#BSD-L3Shape#mapped_by>,
+    sh:property <https://ai-knowledge.local/ontology#BSD-L3Shape#children>,
+        <https://ai-knowledge.local/ontology#BSD-L3Shape#mapped_by>,
         <https://ai-knowledge.local/ontology#BSD-L3Shape#parent>,
         <https://ai-knowledge.local/ontology#BSD-L3Shape#uses_to> ;
     sh:targetClass ak:BSD-L3 ;
@@ -572,9 +575,9 @@ ak:NoCrossLayerWritebackShape a sh:NodeShape ;
     sh:sparql <https://ai-knowledge.local/ontology#NoCrossLayerWritebackShape#constraint> ;
     sh:targetClass ak:Entity .
 
-ak:Ontology ak:buildId "build-71a6927cc60b82b2" ;
+ak:Ontology ak:buildId "build-174aa297dee857db" ;
     ak:generatorVersion "1.0.0" ;
-    ak:sourceHash "294e38ec69c82c07a23d369bdcd3d6d851db8b86ae154ed747dd5a9ccd4217eb" .
+    ak:sourceHash "b973021d2adb72b441d86a3e873b98a262ff14d53c494d82a52cb82f5900a6b9" .
 
 ak:PDSShape a sh:NodeShape ;
     rdfs:label "PDS"@zh ;
@@ -1716,6 +1719,10 @@ ak:VSShape a sh:NodeShape ;
 <https://ai-knowledge.local/ontology#BSD-L1Shape#candidate_owner> a sh:PropertyShape ;
     sh:path ak:candidate_owner .
 
+<https://ai-knowledge.local/ontology#BSD-L1Shape#children> a sh:PropertyShape ;
+    sh:class ak:BSD-L2 ;
+    sh:path ak:children .
+
 <https://ai-knowledge.local/ontology#BSD-L1Shape#mapped_by> a sh:PropertyShape ;
     sh:class ak:EC ;
     sh:path ak:mapped_by .
@@ -1728,6 +1735,10 @@ ak:VSShape a sh:NodeShape ;
 <https://ai-knowledge.local/ontology#BSD-L1Shape#uses_to> a sh:PropertyShape ;
     sh:class ak:EC ;
     sh:path ak:uses_to .
+
+<https://ai-knowledge.local/ontology#BSD-L2Shape#children> a sh:PropertyShape ;
+    sh:class ak:BSD-L3 ;
+    sh:path ak:children .
 
 <https://ai-knowledge.local/ontology#BSD-L2Shape#implemented_by> a sh:PropertyShape ;
     sh:class ak:BC ;
@@ -1745,6 +1756,9 @@ ak:VSShape a sh:NodeShape ;
 <https://ai-knowledge.local/ontology#BSD-L2Shape#uses_to> a sh:PropertyShape ;
     sh:class ak:EC ;
     sh:path ak:uses_to .
+
+<https://ai-knowledge.local/ontology#BSD-L3Shape#children> a sh:PropertyShape ;
+    sh:path ak:children .
 
 <https://ai-knowledge.local/ontology#BSD-L3Shape#mapped_by> a sh:PropertyShape ;
     sh:class ak:EC ;

@@ -134,7 +134,7 @@ class Cutover05Tests(unittest.TestCase):
         self.assertEqual(_tree_hash(self.library), before)
         self.assertEqual(
             hashlib.sha256(META_SCHEMA.read_bytes()).hexdigest(),
-            "294e38ec69c82c07a23d369bdcd3d6d851db8b86ae154ed747dd5a9ccd4217eb",
+            "b973021d2adb72b441d86a3e873b98a262ff14d53c494d82a52cb82f5900a6b9",
         )
 
     def test_shell_generate_is_not_on_validate_branch(self):

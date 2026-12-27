@@ -35,15 +35,34 @@ class EnterpriseDomains(ValidationCase):
         text = ENTITY.format(eid=eid, type=name, tag=code, hierarchy=hierarchy, relations=relations + "\n")
         self.put(f"knowledge/business/{folder}/{eid}.md", text.replace("## 跨视角", "## 跨视角\n" + cross))
 
-    def tree(self):
+    def tree(self, *, bilateral=True):
         self.domain("BD-A", "BD", "- children: BSD-A")
-        self.domain("BSD-A", "BSD-L1", "- parent: BD-A")
-        self.domain("BSD-A-L2", "BSD-L2", "- parent: BSD-A")
-        self.domain("BSD-A-L3", "BSD-L3", "- parent: BSD-A-L2")
+        for n, (eid, parent) in enumerate((("BSD-A", "BD-A"), ("BSD-A-L2", "BSD-A"),
+                                           ("BSD-A-L3", "BSD-A-L2")), 1):
+            children = f"\n- children: BSD-A-L{n + 1}" if bilateral else ""
+            self.domain(eid, f"BSD-L{n}", f"- parent: {parent}{children}")
         self.domain("BSD-A-L4", "BSD-L4", "- parent: BSD-A-L3")
 
     def failures(self):
         return [(x["rule"], x["evidence"]) for x in self.run_cli()["checks"] if x["status"] == "FAIL"]
+
+    def test_each_subdomain_requires_reverse_children(self):
+        from modules.knowledge.ontology.engine import graph, schema
+
+        self.tree(bilateral=False)
+        failures = self.failures()
+        config = dict(repo_root=self.repo, doc_root=self.doc, knowledge_root=self.doc / "knowledge",
+                      workspace=str(self.repo))
+        model = schema.load_schema(schema.DEFAULT_SCHEMA_PATH)
+        report = graph.build_graph_bundle(config, model).report
+        self.assertEqual("FAIL", report.status)
+        for parent, child in (("BSD-A", "BSD-A-L2"), ("BSD-A-L2", "BSD-A-L3"),
+                              ("BSD-A-L3", "BSD-A-L4")):
+            with self.subTest(child=child):
+                self.assertIn(("relations.reverse", f"{parent}.children → {child}"), failures)
+                self.assertIn(f"relations.reverse: 缺少 {parent}.children -> {child}", report.messages)
+        self.tree()
+        self.assertEqual("PASS", graph.build_graph_bundle(config, model).report.status)
 
     def test_domain_chain(self):
         self.tree()
@@ -56,8 +75,9 @@ class EnterpriseDomains(ValidationCase):
     def test_exactly_one_resolved_owner(self):
         self.tree()
         for n, (owner, parent) in enumerate((
-            ("BD-A", "- children: BSD-A"), ("BSD-A", "- parent: BD-A"),
-            ("BSD-A-L2", "- parent: BSD-A"), ("BSD-A-L3", "- parent: BSD-A-L2"),
+            ("BD-A", "- children: BSD-A"), ("BSD-A", "- parent: BD-A\n- children: BSD-A-L2"),
+            ("BSD-A-L2", "- parent: BSD-A\n- children: BSD-A-L3"),
+            ("BSD-A-L3", "- parent: BSD-A-L2\n- children: BSD-A-L4"),
             ("BSD-A-L4", "- parent: BSD-A-L3"),
         )):
             self.domain(owner, f"BSD-L{n}" if n else "BD", f"{parent}\n- mapped_by: EC-D{n}")
@@ -70,7 +90,8 @@ class EnterpriseDomains(ValidationCase):
 
     def test_decomposition_and_sibling_reuse(self):
         self.tree()
-        self.domain("BSD-A-L2", "BSD-L2", "- parent: BSD-A\n- mapped_by: EC-P, EC-SAME")
+        self.domain("BSD-A", "BSD-L1", "- parent: BD-A\n- children: BSD-A-L2, BSD-B-L2")
+        self.domain("BSD-A-L2", "BSD-L2", "- parent: BSD-A\n- children: BSD-A-L3\n- mapped_by: EC-P, EC-SAME")
         self.domain("BSD-A-L4", "BSD-L4", "- parent: BSD-A-L3\n- mapped_by: EC-DEEP")
         self.domain("BSD-B-L2", "BSD-L2", "- parent: BSD-A\n- mapped_by: EC-OTHER")
         self.domain("EC-P", "EC", "- maps_to: BSD-A-L2\n- children: EC-SAME, EC-DEEP",
@@ -85,7 +106,8 @@ class EnterpriseDomains(ValidationCase):
 
     def test_sibling_domain_uses_capability_without_owning_it(self):
         self.tree()
-        self.domain("BSD-A-L2", "BSD-L2", "- parent: BSD-A\n- mapped_by: EC-A")
+        self.domain("BSD-A", "BSD-L1", "- parent: BD-A\n- children: BSD-A-L2, BSD-B-L2")
+        self.domain("BSD-A-L2", "BSD-L2", "- parent: BSD-A\n- children: BSD-A-L3\n- mapped_by: EC-A")
         self.domain("BSD-B-L2", "BSD-L2", "- parent: BSD-A", cross="- uses_to: EC-A")
         self.domain("EC-A", "EC", "- maps_to: BSD-A-L2", cross="- used_by: BSD-B-L2")
         checks = self.run_cli()["checks"]
@@ -98,7 +120,7 @@ class EnterpriseDomains(ValidationCase):
         for relative in ("VC/VC-EXAMPLE", "VS/VS-PURCHASE", "VS/VS-CANCEL",
                          "BD/BD-EXAMPLE/BD-EXAMPLE", "BD/BD-EXAMPLE/BSD-EXAMPLE",
                          "BD/BD-EXAMPLE/BSD-EXAMPLE-L2", "BD/BD-EXAMPLE/BSD-EXAMPLE-L3",
-                         "EC/EC-EXAMPLE"):
+                         "EC/EC-EXAMPLE", "EC/EC-PLATFORM", "EC/EC-DELIVERY", "EC/EC-SIGN"):
             name = f"{base}/{relative}.md"
             self.put(name, (root / name).read_text())
         self.assertEqual([], self.failures())

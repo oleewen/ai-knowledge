@@ -119,7 +119,7 @@ class EnterpriseCapabilitiesFixture:
             rows = (
                 ("enterprise", "VC", "VC-ORDER", "business", None, "Value Chain", ""),
                 ("enterprise", "BD", "BD-ORDER", "business", None, "Business Domain", "- supports_to: VC-ORDER\n- mapped_by: BU-RETAIL\n- children: BSD-ORDER-L1\n"),
-                ("enterprise", "BSD", "BSD-ORDER-L1", "business", "BD-ORDER", "Business Subdomain", "- parent: BD-ORDER"),
+                ("enterprise", "BSD", "BSD-ORDER-L1", "business", "BD-ORDER", "Business Subdomain", "- parent: BD-ORDER\n- children: BSD-ORDER-L2"),
                 ("enterprise", "EC", "EC-ORDER", "business", "BD-ORDER", "Enterprise Capability", "- implements_to: VC-ORDER\n- children: DC-ORDER"),
                 ("enterprise", "EC", "EC-FULFILL", "business", "BD-ORDER", "Enterprise Capability", "- implements_to: VC-ORDER\n- supported_by: DC-ORDER"),
                 ("enterprise", "BD", "BD-CUSTOMER", "business", None, "Business Domain", "- supports_to: VC-ORDER\n- mapped_by: BU-RETAIL"),
@@ -226,6 +226,8 @@ class EnterpriseCapabilitiesAcceptanceTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="t03-subtree-") as tmp:
             fixture = EnterpriseCapabilitiesFixture(tmp)
             fixture.place((
+                ("enterprise", "BSD", "BSD-ORDER-L1", "business", "BD-ORDER", "Business Subdomain",
+                 "- parent: BD-ORDER\n- children: BSD-ORDER-L2, BSD-OTHER-L2\n"),
                 ("enterprise", "BSD", "BSD-OTHER-L2", "business", "BD-ORDER", "Business Subdomain", "- parent: BSD-ORDER-L1\n"),
                 ("business", "DC", "DC-OUTSIDE", "business", None, "Domain Capability",
                  "- parent: DC-ORDER\n- maps_to: BSD-OTHER-L2\n- supports_to: EC-FULFILL\n"),

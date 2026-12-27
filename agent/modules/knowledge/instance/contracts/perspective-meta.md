@@ -35,7 +35,7 @@
 
 ### BSD-L1
 
-必填：`parent`、`level: 1`。父级为 BD。可选：`mapped_by`、`uses_to`。
+必填：`parent`、`level: 1`。父级为 BD。有直接子域时用 `children` 回指。可选：`mapped_by`、`uses_to`。
 
 ### BU
 
@@ -43,7 +43,7 @@
 
 ### BSD-L2
 
-二级及更深子域由企业维护，仅由子域登记唯一 `parent` 指向紧邻上级子域，可登记 `mapped_by`、`uses_to`。各级按父链追到 BD，业务与系统层仅引用。
+二级及更深子域由企业维护，登记唯一 `parent` 指向紧邻上级子域，上级用 `children` 回指同层直接子域，可登记 `mapped_by`、`uses_to`。各级按父链追到 BD，业务与系统层仅引用。
 
 ### BS
 

@@ -1096,8 +1096,6 @@ def _build_asserted(bundle: GraphBundle, schema: Any, sections: Sequence[Section
         if (source_kind, verb, target_kind) == ("BO", "maps_to", "BO"):
             messages.append((ValidationStatus.PASS, f"relations.reverse: 关联对象由消费方声明 {resolved}"))
             continue
-        if shared_edge_rules.subdomain_parent(source_kind, verb, target_kind):
-            continue
         if (source_kind, verb, target_kind) in cross_one:
             messages.append((ValidationStatus.LAYER_CROSS, f"relations.reverse: 跨层单侧例外 {verb} -> {resolved}"))
             continue

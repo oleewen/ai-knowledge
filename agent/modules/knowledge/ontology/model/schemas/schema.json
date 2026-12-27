@@ -2551,11 +2551,6 @@
         "target": "SYS"
       },
       {
-        "source": "BSD-L1",
-        "verb": "children",
-        "target": "BSD-L2"
-      },
-      {
         "source": "BS",
         "verb": "implements_to",
         "target": "BO"
@@ -2622,11 +2617,6 @@
         "source": "DS",
         "verb": "implements_to",
         "target": "DD"
-      },
-      {
-        "source": "BSD-L2",
-        "verb": "parent",
-        "target": "BSD-L1"
       },
       {
         "source": "APP",
@@ -4336,6 +4326,7 @@
           "required": ["parent"],
           "optional": [
             "parent→BD",
+            "children→BSD-L2",
             "mapped_by→EC",
             "uses_to→EC",
             "candidate_owner"
@@ -4346,6 +4337,7 @@
           "required": ["parent"],
           "optional": [
             "parent→BSD-L1",
+            "children→BSD-L3",
             "mapped_by→EC",
             "uses_to→EC",
             "implemented_by→BC",
@@ -4355,7 +4347,7 @@
         },
         "BSD-L3": {
           "required": ["parent"],
-          "optional": ["parent→BSD-L2", "mapped_by→EC", "uses_to→EC"],
+          "optional": ["parent→BSD-L2", "children", "mapped_by→EC", "uses_to→EC"],
           "forbidden": []
         },
         "BU": {
