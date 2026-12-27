@@ -152,3 +152,32 @@ class Case(unittest.TestCase):
         run = self.affected("--list", "--results-dir", results)
         self.assertEqual(run.returncode, 0, run.stderr)
         self.assertFalse(results.exists())
+
+    def test_staged_skill_survives_worktree_restore_alongside_chapter(self):
+        def git(*args):
+            subprocess.run(["git", "-c", "user.name=test", "-c", "user.email=test@example.org",
+                            *args], cwd=self.root, check=True)
+
+        skill = self.root / "agent/skills/example"
+        tests = skill / "tests"
+        tests.mkdir(parents=True)
+        (skill / "manifest.yaml").write_text("kind: skill\nname: example\n")
+        (tests / "test_example.py").touch()
+        source = skill / "example.py"
+        source.write_text("original = True\n")
+        chapter = self.root / "enterprise/chapter.md"
+        chapter.parent.mkdir()
+        chapter.touch()
+        git("add", ".")
+        git("commit", "-qm", "fixture")
+        source.write_text("original = False\n")
+        git("add", str(source))
+        git("restore", "--source=HEAD", "--worktree", str(source))
+        chapter.write_text("# Chapter\n")
+        run = subprocess.run([sys.executable, TESTING / "affected.py", "--root", self.root],
+                             capture_output=True, text=True, check=True,
+                             env={**os.environ, "AFFECTED_LOCAL_GATE": "1"})
+        selection = dict(line.split("=", 1) for line in run.stdout.splitlines())
+        self.assertIn("knowledge-validation", selection["suites"].split())
+        self.assertIn("skill:example:example", selection["suites"].split())
+        self.assertEqual(selection["integration"], "1")

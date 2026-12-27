@@ -92,8 +92,10 @@ def changed_files(root: Path, base: str) -> list[str] | None:
     if probe.returncode != 0 or probe.stdout.strip() != "true":
         return None
     names: set[str] = set()
-    diff = git_required(root, "diff", "--name-only", "-z", "--no-renames", base, "--")
-    names.update(filter(None, diff.stdout.split("\0")))
+    # A worktree edit can cancel a staged change in the net diff against base.
+    for revisions in ((base,), ("--cached",), ()):
+        diff = git_required(root, "diff", "--name-only", "-z", "--no-renames", *revisions, "--")
+        names.update(filter(None, diff.stdout.split("\0")))
     extra = git_required(root, "ls-files", "--others", "--exclude-standard", "-z")
     names.update(filter(None, extra.stdout.split("\0")))
     return sorted(names)
