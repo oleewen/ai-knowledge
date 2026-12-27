@@ -66,13 +66,16 @@ class ModuleRuntime(unittest.TestCase):
         modules = store / "modules"
         probe = self.home / "probe"
         probe.write_text("abc")
+        # TMPDIR 可在元库内。只读探测独立缺失目录，避免继承上层 .docsconfig。
+        missing = Path(self.home.anchor) / f"missing-{self.home.name}"
+        self.assertFalse(missing.exists())
         cases = (
             ("knowledge/instance/cli/scripts/validate-knowledge.sh", ["--json", "--write"], "只读", 1),
             ("knowledge/instance/cli/scripts/validate_knowledge.py", ["--json", "--scenario", "invalid"], "invalid", 1),
             ("knowledge/instance/cli/scripts/knowledge-evidence.py", ["check", "--doc", "."], "SKIP", 0),
             ("knowledge/federation/docs-link.sh", ["--help"], "--check", 0),
             ("knowledge/federation/federation-write.py", ["fingerprint", "probe"], "sha256", 0),
-            ("sdx/architecture/labels.py", ["--docs-dir", "missing"], "", 0),
+            ("sdx/architecture/labels.py", ["--docs-dir", missing], "", 0),
             ("platform/distribution/upgrade/upgrade-compat.py", ["--doc", "missing"], "can_advance_version", 1),
             ("knowledge/ontology/cli/scripts/validate-ontology.sh", ["generate", "--help"], "--perspective", 0),
         )

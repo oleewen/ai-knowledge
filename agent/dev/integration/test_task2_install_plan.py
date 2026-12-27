@@ -120,9 +120,16 @@ class Task2InstallPlanTests(unittest.TestCase):
                         "import sys; sys.path.insert(0, sys.argv[1]); "
                         "from modules.core.foundation.common.markdown import is_paragraph_line; "
                         "assert is_paragraph_line(b'hello')", str(store)], cwd=self.root, check=True)
-        module = "core/engineering/common"
-        self.assertEqual(self.install("m", "--from", ROOT / "agent/modules" / module,
-                                      "--dry-run")["order"], [module])
+
+    def test_scoped_contracts_install_includes_writing_dependency(self):
+        module = "core/engineering/contracts"
+        plan = self.install("m", "--packages", module)
+        self.assertEqual(plan["order"], ["core/foundation/common/markdown", "core/writing", module])
+        store = self.root / "isolated/.agents/modules"
+        for relative in ("CONVENTIONS.md", "git.md"):
+            self.assertEqual((store / module / relative).read_bytes(),
+                             (ROOT / "agent/modules" / module / relative).read_bytes())
+        self.assertTrue((store / "core/writing/contracts/documents/markdown.md").is_file())
 
     def test_scoped_preserve_unselected_version(self):
         store = self.root / "isolated/.agents"
