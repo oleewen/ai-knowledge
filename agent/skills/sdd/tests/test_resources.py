@@ -1,4 +1,9 @@
-"""Run dispatch.py --preflight before claiming, --accept before integration.
+"""Run dispatch.py --preflight before claiming, --accept APPROVAL.json before integration.
+
+At claim time the coordinator independently stores {"base": "<full SHA>",
+"declaration": <approved candidate resources>} outside worker write access.
+Only the coordinator selects that claim's file. stdin repeats these fields
+and adds candidate. Never derive the approval from the returned payload.
 
 Keep the approved declaration unchanged. Supply active declarations from all
 running tickets. Use absolute paths for shared directories and stable service
@@ -37,8 +42,14 @@ class Resources(unittest.TestCase):
                  "commit", "-qm", "fixture")
         return self.git("rev-parse", "HEAD")
 
-    def check(self, mode, code=0, **payload):
-        proc = subprocess.run([sys.executable, SCRIPT, mode], input=json.dumps(payload),
+    def approve(self, scope):
+        self.approval = self.root / "approval.json"
+        self.original = json.dumps(dict(base=self.base, declaration=scope))
+        self.approval.write_text(self.original)
+
+    def check(self, mode, code=0, *, trusted=True, **payload):
+        args = [self.approval] if mode == "--accept" and trusted else []
+        proc = subprocess.run([sys.executable, SCRIPT, mode, *args], input=json.dumps(payload),
                               capture_output=True, text=True)
         self.assertEqual(proc.returncode, code, proc.stderr or proc.stdout)
         return json.loads(proc.stdout)
@@ -64,6 +75,7 @@ class Resources(unittest.TestCase):
 
     def test_accept_checks_both_sides_of_rename_and_keeps_evidence(self):
         scope = dict(workspace=str(self.a), writes=["schema"])
+        self.approve(scope)
         (self.a / "schema/model").write_text("changed")
         data = dict(declaration=scope, base=self.base, candidate=self.commit())
         self.assertEqual(self.check("--accept", **data)["changed"], ["schema/model"])
@@ -75,6 +87,24 @@ class Resources(unittest.TestCase):
         self.assertEqual(self.git("rev-parse", "HEAD"), data["candidate"])
         self.assertEqual(self.git("status", "--porcelain"), "")
         scope["writes"] = ["schema2"]
+        self.approve(scope)
         self.assertEqual(self.check("--accept", 1, **data)["outside"], ["schema/model"])
         data["base"] = "HEAD"
         self.assertIn("error", self.check("--accept", 1, **data))
+
+    def test_untrusted_replacement_cannot_authorize_changes(self):
+        scope = dict(workspace=str(self.a), writes=["schema"])
+        self.approve(scope)
+        (self.a / "outside").write_text("unauthorized")
+        candidate = self.commit()
+        for declaration, base in ((dict(scope, writes=["schema", "outside"]), self.base),
+                                  (scope, candidate)):
+            with self.subTest(base=base):
+                data = dict(declaration=declaration, base=base, candidate=candidate)
+                self.check("--accept", 1, trusted=False, **data)
+                result = self.check("--accept", 1, **data)
+                self.assertIn("批准", result["error"])
+                self.assertEqual(result["base"], self.base)
+                self.assertEqual(result["outside"], ["outside"])
+                self.assertEqual(self.approval.read_text(), self.original)
+                self.assertEqual(self.git("rev-parse", "HEAD"), candidate)

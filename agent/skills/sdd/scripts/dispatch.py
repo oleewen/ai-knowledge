@@ -64,14 +64,17 @@ def declaration(item, *, accepting=False):
     return paths, scopes, set(databases), set(ports)
 
 
-def accept(data):
+def accept(data, approval):
+    """The coordinator supplies the original claim snapshot independently of stdin."""
+    if not isinstance(approval, dict) or set(approval) != {"declaration", "base"}:
+        raise ValueError("原批准记录须包含 declaration、base")
     if not isinstance(data, dict) or set(data) != {"declaration", "base", "candidate"}:
         raise ValueError("接收须提供 declaration、base、candidate")
-    approved = declaration(data["declaration"], accepting=True)
+    approved = declaration(approval["declaration"], accepting=True)
     if approved is None:
         raise ValueError("写入范围未知，暂停接收")
     root, scopes = approved
-    base, candidate = data["base"], data["candidate"]
+    base, candidate = approval["base"], data["candidate"]
     for revision in (base, candidate):
         if not isinstance(revision, str) or not re.fullmatch(r"[0-9a-f]{40}(?:[0-9a-f]{24})?", revision):
             raise ValueError("须提供完整提交号")
@@ -84,7 +87,9 @@ def accept(data):
     outside = [name for name in changed
                if not any(Path(name).is_relative_to(scope) for scope in scopes)]
     result = dict(base=base, candidate=candidate, changed=changed, outside=outside)
-    if outside:
+    if any(data[key] != approval[key] for key in approval):
+        result["error"] = "声明或基线与原批准记录不符，暂停相关集成，保留原认领"
+    elif outside:
         result["error"] = "提交越界，暂停相关集成，保留原认领"
     return result
 
@@ -168,7 +173,10 @@ if __name__ == "__main__":
             if sys.argv[1:] == ["--preflight"]:
                 result = propose(data, preflight=True)
             elif sys.argv[1:] == ["--accept"]:
-                result = accept(data)
+                raise ValueError("--accept 须由协调者指定原批准记录路径")
+            elif len(sys.argv) == 3 and sys.argv[1] == "--accept":
+                with open(sys.argv[2], encoding="utf-8") as source:
+                    result = accept(data, json.load(source, object_pairs_hook=unique_fields))
             elif sys.argv[1:]:
                 raise ValueError("未知调度模式")
             else:
