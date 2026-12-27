@@ -59,10 +59,9 @@ def discover(workspace, repo, *, docs=None, runtime=None):
 def runtime_scripts(home):
     """Locate docs-core in a selected source or installed agent root, without sourcing it."""
     root = Path(home).resolve(strict=True)
-    for name in ("modules/core/foundation/scripts", "scripts"):
-        candidate = root / name / "docs-core.sh"
-        if candidate.is_file():
-            if not candidate.resolve().is_relative_to(root):
-                raise ValueError("PATH_ESCAPE")
-            return candidate.resolve().parent
-    raise ValueError("RUNTIME_NOT_FOUND")
+    candidate = root / "modules/core/foundation/scripts/lib/docs-core.sh"
+    if not candidate.is_file():
+        raise ValueError("RUNTIME_NOT_FOUND")
+    if not candidate.resolve().is_relative_to(root):
+        raise ValueError("PATH_ESCAPE")
+    return candidate.resolve().parent

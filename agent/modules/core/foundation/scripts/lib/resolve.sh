@@ -22,7 +22,7 @@ _docs_core_iter_home_script_paths() {
   local home="${1:-${HOME:-}}" name
   [[ -n "$home" ]] || return 1
   for name in "${AGENT_PROBE_DIR_NAMES[@]}"; do
-    printf '%s\n' "${home}/${name}/scripts/docs-core.sh"
+    printf '%s\n' "${home}/${name}/modules/core/foundation/scripts/lib/docs-core.sh"
   done
 }
 
@@ -78,11 +78,10 @@ resolve_docs_core_path() {
   fi
 
   if found="$(_docs_core_first_existing_file \
-    "${hint}/../agent/modules/core/foundation/scripts/docs-core.sh" \
-    "${hint}/agent/modules/core/foundation/scripts/docs-core.sh" \
-    "${hint}/../agent/scripts/docs-core.sh" \
-    "${hint}/agent/scripts/docs-core.sh" \
-    "${hint}/../../../scripts/docs-core.sh")"; then
+    "${hint}/../agent/modules/core/foundation/scripts/lib/docs-core.sh" \
+    "${hint}/agent/modules/core/foundation/scripts/lib/docs-core.sh" \
+    "${hint}/modules/core/foundation/scripts/lib/docs-core.sh" \
+    "${hint}/../../../modules/core/foundation/scripts/lib/docs-core.sh")"; then
     printf '%s\n' "$found"
     return 0
   fi
@@ -95,22 +94,15 @@ resolve_docs_core_path() {
   for d in \
     "$(cd -P "$hint" 2>/dev/null && pwd -P || printf '%s' "$hint")" \
     "$(pwd -P 2>/dev/null || pwd)"; do
-    if d="$(find_upward_with_file "agent/modules/core/foundation/scripts/docs-core.sh" "$d" 2>/dev/null)"; then
-      abs_path "$d/agent/modules/core/foundation/scripts/docs-core.sh"
+    if d="$(find_upward_with_file "agent/modules/core/foundation/scripts/lib/docs-core.sh" "$d" 2>/dev/null)"; then
+      abs_path "$d/agent/modules/core/foundation/scripts/lib/docs-core.sh"
       return 0
     fi
-    d="$(find_upward_with_file "agent/scripts/docs-core.sh" "$d" 2>/dev/null)" || continue
-    abs_path "$d/agent/scripts/docs-core.sh"
-    return 0
   done
 
   if [[ -n "${AIK_ROOT:-}" ]]; then
-    if [[ -f "${AIK_ROOT}/agent/modules/core/foundation/scripts/docs-core.sh" ]]; then
-      abs_path "${AIK_ROOT}/agent/modules/core/foundation/scripts/docs-core.sh"
-      return 0
-    fi
-    if [[ -f "${AIK_ROOT}/agent/scripts/docs-core.sh" ]]; then
-      abs_path "${AIK_ROOT}/agent/scripts/docs-core.sh"
+    if [[ -f "${AIK_ROOT}/agent/modules/core/foundation/scripts/lib/docs-core.sh" ]]; then
+      abs_path "${AIK_ROOT}/agent/modules/core/foundation/scripts/lib/docs-core.sh"
       return 0
     fi
   fi
@@ -135,10 +127,8 @@ source_docs_core_from_layout() {
   local core bootstrap_used=''
 
   for core in \
-    "${link_config_dir}/../../../modules/core/foundation/scripts/docs-core.sh" \
-    "${link_config_dir}/../../../scripts/docs-core.sh" \
-    "${link_config_dir}/../agent/modules/core/foundation/scripts/docs-core.sh" \
-    "${link_config_dir}/../agent/scripts/docs-core.sh"; do
+    "${link_config_dir}/../../../modules/core/foundation/scripts/lib/docs-core.sh" \
+    "${link_config_dir}/../agent/modules/core/foundation/scripts/lib/docs-core.sh"; do
     if [[ -f "$core" ]]; then
       # shellcheck source=/dev/null
       source "$core"
@@ -157,8 +147,8 @@ source_docs_core_from_layout() {
       _docs_core_source_if_needed "$bootstrap_used"
     fi
   elif ! declare -f abs_path >/dev/null 2>&1; then
-    printf '错误: 未找到中央库 %s，且未安装 Agent scripts（~/.agents/scripts/docs-core.sh）。\n' \
-      "${link_config_dir}/../agent/scripts/docs-core.sh" >&2
+    printf '错误: 未找到中央库 %s，且未安装共享模块（~/.agents/modules/core/foundation/scripts/lib/docs-core.sh）。\n' \
+      "${link_config_dir}/../agent/modules/core/foundation/scripts/lib/docs-core.sh" >&2
     return 1
   fi
 
@@ -203,16 +193,13 @@ source_docs_core_from_layout() {
   local ar_base resolved_core agent_home
   ar_base="$(abs_path "$_layout_ar")"
   agent_home="${ar_base}/${_layout_ad}"
-  for resolved_core in \
-    "${agent_home}/modules/core/foundation/scripts/docs-core.sh" \
-    "${agent_home}/scripts/docs-core.sh"; do
-    if [[ -f "$resolved_core" ]]; then
-      _docs_core_source_if_needed "$resolved_core" "$bootstrap_used"
-      return 0
-    fi
-  done
+  resolved_core="${agent_home}/modules/core/foundation/scripts/lib/docs-core.sh"
+  if [[ -f "$resolved_core" ]]; then
+    _docs_core_source_if_needed "$resolved_core" "$bootstrap_used"
+    return 0
+  fi
 
-  printf '错误: .docsconfig（%s）中 AGENT_ROOT=%s AGENT_DIR=%s 下未找到 docs-core.sh（foundation 或 scripts）。请先执行 /agent-install，或修正配置。\n' \
+  printf '错误: .docsconfig（%s）中 AGENT_ROOT=%s AGENT_DIR=%s 下未找到 docs-core.sh（foundation/scripts/lib）。请先执行 /agent-install，或修正配置。\n' \
     "$cfg" "$_layout_ar" "$_layout_ad" >&2
   return 1
 }

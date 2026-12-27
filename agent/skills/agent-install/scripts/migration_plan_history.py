@@ -91,7 +91,7 @@ HISTORY = {
         "8a1e50f74aa733a893981886b9424b15394c2343f7e9a00947b6477510904046",
     ),
     "scripts/docs-core.sh": (
-        "modules/core/foundation/scripts/docs-core.sh",
+        "modules/core/foundation/scripts/lib/docs-core.sh",
         "f2711eedb80d10dd7c11f78652fcb6dfa5cca703594d30c2aadd7a767cf616ac",
     ),
     "scripts/lib/agent-layout.sh": (

@@ -66,11 +66,11 @@
 
 ## 安装副本调用
 
-技能依赖同一 Agent 树的 `scripts/` 共享库；不能只复制技能目录到空环境后执行安装器。已有完整安装树时：
+技能依赖同一 Agent 树的 [共享库](../../../modules/core/foundation/scripts/lib/docs-core.sh)；不能只复制技能目录到空环境后执行安装器。已有完整安装树时：
 
 ```bash
 bash "$HOME/.agents/skills/agent-install/scripts/agent-install.sh" \
-  --meta /path/to/ai-knowledge --scope=r --target /path/to/project \
+  --meta /path/to/ai-knowledge --scope=a --target /path/to/project \
   --agents=codex --workspace "$HOME/workspaces" --dry-run
 ```
 

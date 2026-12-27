@@ -139,12 +139,15 @@ exec "$BASH" "$home/modules/knowledge/instance/cli/scripts/validate-knowledge.sh
         self.claim("modules", "knowledge")
         self.assertIn(old, self.plan()["keep"])
         anchor = "scripts/docs-core.sh"
-        source = "modules/core/foundation/" + anchor
-        data = (SCRIPTS.parents[2] / source).read_bytes()
+        source = "modules/core/foundation/scripts/lib/docs-core.sh"
+        data = Path(__file__).with_name("docs-core-405fbd14.txt").read_bytes()
         self.put(self.store / anchor, data)
-        self.put(self.agent / source, data)
-        self.put(self.store / source, data)
+        current = (SCRIPTS.parents[2] / source).read_bytes()
+        self.put(self.agent / source, current)
         self.claim("modules", "core\nknowledge")
+        self.assertEqual("unreachable-target", self.plan()["keep"][anchor])
+        self.put(self.store / source, current)
+        self.assertEqual(source, self.plan()["replacements"][anchor])
         self.assertEqual({old, anchor}, set(self.plan()["delete"]))
         self.claim("scripts", "tools", "foreign")
         self.assertIn(old, self.plan()["keep"])

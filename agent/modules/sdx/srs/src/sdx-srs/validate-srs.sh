@@ -6,15 +6,11 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 _AGENT_HOME="$SCRIPT_DIR"
 _sdx_agent_home_has_docsconfig() {
   local home="${1:?}"
-  [[ -f "$home/modules/core/foundation/scripts/lib/docsconfig.sh" || -f "$home/scripts/lib/docsconfig.sh" ]]
+  [[ -f "$home/modules/core/foundation/scripts/lib/docsconfig.sh" ]]
 }
 _sdx_lib() {
   local home="${1:?}" name="${2:?}"
-  if [[ -f "$home/modules/core/foundation/scripts/lib/$name" ]]; then
-    printf '%s\n' "$home/modules/core/foundation/scripts/lib/$name"
-  else
-    printf '%s\n' "$home/scripts/lib/$name"
-  fi
+  printf '%s\n' "$home/modules/core/foundation/scripts/lib/$name"
 }
 
 _sdx_find_agent_home() {
@@ -71,7 +67,7 @@ while [[ $# -gt 0 ]]; do
 done
 
 if _AGENT_HOME="$(_sdx_find_agent_home)"; then
-  # shellcheck source=../../../scripts/lib/bash.sh
+  # shellcheck disable=SC1090
   source "$(_sdx_lib "$_AGENT_HOME" "bash.sh")"
   _py="$(resolve_python3)" || {
     printf '[ERROR] 未找到 Python 3，无法执行 SRS 结构校验。\n' >&2
@@ -92,7 +88,7 @@ if [[ -n "$TARGET_FILE" ]]; then
   exec "$_py" -B "$SCRIPT_DIR/validate_srs.py" "${STRICT[@]}" --file "$TARGET_FILE"
 fi
 
-# shellcheck source=../../../scripts/lib/docsconfig.sh
+# shellcheck disable=SC1090
 source "$(_sdx_lib "$_AGENT_HOME" "docsconfig.sh")"
 docsconfig_bootstrap_validate
 exec "$_py" -B "$SCRIPT_DIR/validate_srs.py" "${STRICT[@]}" --scan "$(docsconfig_doc_abs)/requirements"

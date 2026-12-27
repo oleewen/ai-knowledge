@@ -4,7 +4,7 @@ set -euo pipefail
 AGENT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../../../../../.." && pwd)"
 SCRIPTS_ROOT="$AGENT_ROOT/modules/core/foundation/scripts"
 source "$AGENT_ROOT/dev/testing/test-core.sh"
-source "$AGENT_ROOT/modules/core/foundation/scripts/docs-core.sh"
+source "$AGENT_ROOT/modules/core/foundation/scripts/lib/docs-core.sh"
 TMP_DIR="$(mktemp -d)"
 TMP_DIR="$(cd "$TMP_DIR" && pwd -P)"
 trap 'rm -rf "$TMP_DIR"' EXIT

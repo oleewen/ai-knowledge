@@ -41,7 +41,7 @@ _agent_layout_error_msg() {
 # 目录是否像已装 Agent 树（含 docs-core 入口）
 agent_layout_is_install_root() {
   local root="${1:-}"
-  [[ -n "$root" && -d "$root" && -f "${root}/scripts/docs-core.sh" ]]
+  [[ -n "$root" && -d "$root" && -f "${root}/modules/core/foundation/scripts/lib/docs-core.sh" ]]
 }
 
 # 探测本机安装根。成功：输出变量写出 agent_root_abs、agent_dir_name（如 .agents）

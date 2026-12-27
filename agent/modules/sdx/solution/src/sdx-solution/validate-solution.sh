@@ -46,15 +46,11 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 _AGENT_HOME="$SCRIPT_DIR"
 _sdx_agent_home_has_docsconfig() {
   local home="${1:?}"
-  [[ -f "$home/modules/core/foundation/scripts/lib/docsconfig.sh" || -f "$home/scripts/lib/docsconfig.sh" ]]
+  [[ -f "$home/modules/core/foundation/scripts/lib/docsconfig.sh" ]]
 }
 _sdx_lib() {
   local home="${1:?}" name="${2:?}"
-  if [[ -f "$home/modules/core/foundation/scripts/lib/$name" ]]; then
-    printf '%s\n' "$home/modules/core/foundation/scripts/lib/$name"
-  else
-    printf '%s\n' "$home/scripts/lib/$name"
-  fi
+  printf '%s\n' "$home/modules/core/foundation/scripts/lib/$name"
 }
 
 while ! _sdx_agent_home_has_docsconfig "$_AGENT_HOME"; do
