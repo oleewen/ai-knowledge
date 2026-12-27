@@ -133,8 +133,35 @@ _REFERENCE = re.compile(
 )
 
 
+def _consumer_ref(store, raw):
+    """Return a legacy key, '' for an uncertain target, or None for unrelated paths."""
+    parts = Path(raw).parts
+    if ".." in parts:
+        # Never cancel a symlink with '..' or inspect anything outside the store.
+        current = store
+        for part in parts:
+            if part == "..":
+                if current == store:
+                    return ""
+                current = current.parent
+            else:
+                current /= part
+                if current.is_symlink():
+                    return ""
+    ref = os.path.normpath(raw)
+    if ref.split("/", 1)[0] in CATEGORIES:
+        return ref
+    if parts and parts[0] in CATEGORIES:
+        return "" if ref == "." else parts[0]
+    return None
+
+
 def _consumers(plan, home, store, target):
     """Inventory known IDE category links and instructions, including broken refs."""
+    blocked = set()
+    prefixes = (str(store), ".agents", "$AGENT_HOME", "${AGENT_HOME}")
+    rooted = re.compile(r"(?:" + "|".join(map(re.escape, prefixes)) + r")/([\w./-]+)")
+
     def record(ref, path, ide):
         if ide and ide not in plan["ides"]:
             plan["ides"].append(ide)
@@ -152,24 +179,38 @@ def _consumers(plan, home, store, target):
 
     def references(path, ide=None, explicit=False):
         content = path.read_text(errors="replace")
-        prefixes = (str(store) + "/", ".agents/", "$AGENT_HOME/", "${AGENT_HOME}/")
         if explicit:
-            # Resolve from the referring file without following installation links.
+            # Match the full tail so separators before the category also normalize.
+            refs = [m[1].lstrip("/") for m in rooted.finditer(content)]
             for match in re.finditer(r"(?<![\w./-])\.{1,2}/[\w./-]+", content):
-                target = Path(os.path.normpath(path.parent / match.group().rstrip(".")))
-                if target.is_relative_to(store):
-                    ref = target.relative_to(store)
-                    if ref.parts and ref.parts[0] in CATEGORIES:
-                        record(str(ref), path, ide)
-                        plan["snapshots"][str(path)] = snapshot(path)
-        for match in _REFERENCE.finditer(content):
-            ref = match.group().rstrip("./")
-            if explicit and not content.endswith(prefixes, 0, match.start()):
+                target = path.parent / match.group()
+                if Path(os.path.normpath(target)).is_relative_to(store):
+                    refs.append(str(target.relative_to(store)))
+        else:
+            refs = [m.group() for m in _REFERENCE.finditer(content)
+                    if "/" in m.group() or content.endswith("/", 0, m.start())]
+
+        aliases = set()
+        canonical = set()
+        for raw in refs:
+            # A sentence period is punctuation, but a final '..' is a directory.
+            name = raw if raw.split("/")[-1] in (".", "..") else raw.rstrip(".")
+            ref = _consumer_ref(store, name)
+            if ref is None:
                 continue
-            if "/" in ref or match.group().endswith("/") or content.endswith("/", 0, match.start()):
-                record(ref, path, ide)
-                if explicit:
-                    plan["snapshots"][str(path)] = snapshot(path)
+            record(ref, path, ide)
+            if explicit:
+                plan["snapshots"][str(path)] = snapshot(path)
+            elif ref == raw.rstrip("./"):
+                canonical.add(ref)
+            else:
+                aliases.add(ref)
+
+        # Instruction preview releases pairs by literal spelling. A rewrite of
+        # one occurrence cannot discharge an unresolved alias in the same file.
+        for old in canonical:
+            if any(not ref or old == ref or old.startswith(ref + "/") for ref in aliases):
+                blocked.add(old)
 
     for category in (*CATEGORIES, "skills", "modules"):
         for path in _leaves(store / category):
@@ -203,6 +244,7 @@ def _consumers(plan, home, store, target):
                 record("", path, ide)
             elif info["kind"] == "file":
                 references(path, ide)
+    return blocked
 
 
 def _pending(plan, old, migrated):
@@ -252,14 +294,14 @@ def build_plan(store, agent_root, *, home, target=None, planned=None, migrated=(
     _preview_install(plan, store, agent, planned or {})
     _inspect(plan, store, "manifest.lock")
     migrated = {str(Path(p).absolute()) for p in migrated}
-    _consumers(plan, Path(home).absolute(), store, target)
+    blocked = _consumers(plan, Path(home).absolute(), store, target)
     for category in CATEGORIES:
         claims = _claims(plan, store, category)
         for path in _leaves(store / category):
             old = str(path.relative_to(store))
             info = _inspect(plan, store, old)
             reason = _reason(plan, store, agent, old, info, claims)
-            if not reason:
+            if not reason and old not in blocked:
                 plan["replacements"][old] = HISTORY[old][0]
             if _pending(plan, old, migrated) and not reason:
                 reason = "pending-consumer"
