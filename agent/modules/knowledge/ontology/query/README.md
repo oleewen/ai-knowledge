@@ -86,3 +86,25 @@ responsibility(enterprise, "EC-SETTLE", "VS-ORDER", "review")
 企业维护 BD 和各级 BSD。分配引用 EC，沿其唯一的 `maps_to` 取得责任域，禁止重复登记 `domain`。主责组织唯一，组织改组沿用 BS 和逻辑库标识。共享组织可省略 BU，多方参与可加 `applies_to_bu: ["BU-RETAIL", "BU-PAY"]`。逻辑库绑定可省略，已有 library_id 时不可再写 library_binding。
 
 ec_assignments 是 JSON 数组字符串。`check` 返回的 `domains` 分列主责 `primary`、协同 `collaborators` 和使用 `usage`。承担域 `assumed` 只合并主责与协同，按领域 ID 去重。服务范围按 scope 精确匹配，必要时用 vss 限定宿主与阶段。反查用 `excluded_users` 单列使用方，遇到多个主责时返回 UNVERIFIED 和候选，需核实范围。企业标准的有效性由责任方确认，工具检查登记情况。
+
+### 核心分配与阶段覆盖
+
+`ec_assignments` 每行的 `core` 默认为 `true`。当前 BS 至少要主责或协同一项核心能力。以下非核心分配可追加到上例数组中。
+
+```json
+{"ec":"EC-TRAIN","role":"协同","organization":"清算组","scope":"内部培训","service_users":"新员工","requirement":"提供演练数据","core":false,"stage_not_applicable_reason":"仅供培训，不参与实际退款"}
+```
+
+没有匹配阶段时，仅当 `core` 为 `false`、未指定 `vss` 且 `stage_not_applicable_reason` 有非空白依据，才免该行的阶段映射。撤销依据后重新检查会报告待核实。分配字段和责任域仍须核实。已有匹配阶段时，仍检查交接及该阶段 `required_ec` 中每项能力的唯一主责，包括当前 BS 仅使用、由其他 BS 承担的能力。
+
+在 VS 的 `stages` 数组中，可为上例 `review` 阶段增加以下字段。声明只覆盖该阶段服务范围内的所需能力。
+
+```json
+{"assignment_coverage":{"authorized":true,"complete":true}}
+```
+
+`assignment_coverage.authorized` 表示已获授权核查分配，`assignment_coverage.complete` 表示已查全该范围。两者均须由责任方据实声明，工具不验证授权来源或实际覆盖率。
+
+- `responsibility` 查到唯一主责且无待核实候选时返回 `PASS`。主责重叠或存在证据不全的主责候选时返回 `UNVERIFIED`，在 `unknown_scope_candidates` 保留候选。
+- 未查到主责且无待核实候选时，仅在责任域可核实且两项声明均为布尔值 `true` 时返回 `FAIL`，在 `gaps` 报告分配缺口。否则返回 `UNVERIFIED`。使用方始终不计作主责。
+- 上述冲突、待核实和缺口均阻止正式建库。`check` 返回 `FAIL`，在 `missing` 列出原因。
