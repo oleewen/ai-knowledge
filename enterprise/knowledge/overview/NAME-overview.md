@@ -55,8 +55,12 @@ title: "{域名称}架构概览（{slug}-overview）"
 
 | 主标题 | 副标题 | 归档业务知识 |
 | --- | --- | --- |
-| [应用架构](../application/chapters/application-architecture.md) | [系统上下文](../application/chapters/application-architecture.md#系统上下文) | — |
-| [应用架构](../application/chapters/application-architecture.md) | [分层结构](../application/chapters/application-architecture.md#分层结构) | — |
+| [应用架构原则](../application/chapters/architecture-principles.md) | [跨系统访问](../application/chapters/architecture-principles.md#跨系统访问) | — |
+| [应用全景](../application/chapters/application-landscape.md) | [系统上下文](../application/chapters/application-landscape.md#系统上下文) | — |
+| [应用全景](../application/chapters/application-landscape.md) | [原则适用范围](../application/chapters/application-landscape.md#原则适用范围) | — |
+| [参考架构](../application/chapters/reference-architecture.md) | [分层结构](../application/chapters/reference-architecture.md#分层结构) | — |
+| [集成架构](../application/chapters/integration-architecture.md) | [集成边界](../application/chapters/integration-architecture.md#集成边界) | — |
+| [架构治理](../application/chapters/architecture-governance.md) | [例外核对](../application/chapters/architecture-governance.md#例外核对) | — |
 
 ## [技术架构](../technical/README.md)
 

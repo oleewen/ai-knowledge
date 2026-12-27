@@ -66,7 +66,7 @@ knowledge/
 | --- | --- | --- |
 | 业务 | [business/README.md](knowledge/business/README.md) | VC / VS / BD / BSD / EC / BU / BS / BI |
 | 产品 | [product/README.md](knowledge/product/README.md) | 无实体 |
-| 应用 | [application/README.md](knowledge/application/README.md) | 企业架构标准，无本层实体 |
+| 应用 | [application/README.md](knowledge/application/README.md) | [应用架构原则](knowledge/application/chapters/architecture-principles.md)、[适用范围](knowledge/application/chapters/application-landscape.md#原则适用范围)、参考架构、集成架构与架构治理，无本层实体 |
 | 数据 | [data/README.md](knowledge/data/README.md) | 企业架构标准，无本层实体 |
 | 技术 | [technical/README.md](knowledge/technical/README.md) | TC |
 | overview | [overview/README.md](knowledge/overview/README.md) | extract / archive / tag |
