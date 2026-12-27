@@ -25,4 +25,3 @@ title: 产品架构
 | 链序 | 层级 | ID | 名称 | 文件/目录 |
 |------|------|----|------|-----------|
 | L2 | PL | PL-EXAMPLE | 示例产品线 | [PL/PL-EXAMPLE/PL-EXAMPLE.md](PL/PL-EXAMPLE/PL-EXAMPLE.md) |
-| L2 | PL | PL-PLATFORM-EXAMPLE | 示例技术服务型产品线 | [PL/PL-PLATFORM-EXAMPLE/PL-PLATFORM-EXAMPLE.md](PL/PL-PLATFORM-EXAMPLE/PL-PLATFORM-EXAMPLE.md) |

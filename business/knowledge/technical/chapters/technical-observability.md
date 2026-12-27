@@ -9,7 +9,7 @@ title: 可观测性
 
 本方案的可观测性选用与例外。
 
-> **可观测性 SSOT**：指标、日志、链路与告警见企业层 technical · technical-observability。
+> **可观测性 SSOT**：指标、日志、链路与告警见企业层 technical · observability。
 
 ## 可观测性选用
 

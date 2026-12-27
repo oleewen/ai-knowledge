@@ -1171,12 +1171,12 @@ def migration_preview(records: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
             reason = "MDG 历史主定义核实后归系统层 DD"
         elif prefix == "TPL":
             suggestion = "embedded-platform-topic:" + rid
-            reason = "TPL 旧平台按职责迁入技术服务型 PD 的内嵌服务目录"
-            blockers.append({"id": rid, "reason": "平台归属 PD/接收方案需人工核实"})
+            reason = "TPL 旧平台按职责迁入技术服务型 PL 的内嵌服务目录"
+            blockers.append({"id": rid, "reason": "需人工核实平台所属 PL 和主责技术服务 BS"})
         elif prefix == "TS":
             suggestion = "embedded-platform-service:" + rid
-            reason = "TS 旧服务目录迁入技术服务型 PD 内嵌服务目录"
-            blockers.append({"id": rid, "reason": "旧服务目录的 PD 归属与责任方需核实"})
+            reason = "TS 旧服务目录迁入技术服务型 PL 内嵌服务目录"
+            blockers.append({"id": rid, "reason": "旧服务目录的 PL 归属与责任方需核实"})
         elif prefix == "BR":
             if "system" in meaning or item.get("layer") == "system" or item.get("is_system") or item.get("context") == "system":
                 suggestion = rid.replace("BR-", "SR-", 1)

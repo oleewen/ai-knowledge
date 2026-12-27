@@ -9,7 +9,7 @@ title: 云基础设施
 
 本系统的基础设施选用与例外。
 
-> **基础设施 SSOT**：方案基础设施选用与例外见业务层 technical · technical-infrastructure；企业部署、网络、云资源、容器与流量见企业层 technical · technical-infrastructure。
+> **基础设施 SSOT**：方案基础设施选用与例外见业务层 technical · technical-infrastructure；企业部署、网络、云资源、容器与流量见企业层 technical · infrastructure。
 
 ## 基础设施选用
 

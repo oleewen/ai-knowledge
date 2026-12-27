@@ -1,13 +1,13 @@
 ---
 type: Architecture Chapter
 tags: [architecture, chapter]
-title: DevOps
+title: 研发工程
 ---
-# DevOps
+# 研发工程
 
 [返回 · 技术架构](../README.md)
 
-**结论**：企业级流水线、质量门禁与发布标准。
+**结论**：企业级本地环境与工具链标准。流水线统一执行质量门禁和发布标准。
 
 ## CI/CD
 
@@ -32,3 +32,15 @@ title: DevOps
 ## IaC
 
 IaC 选型、状态锁与 plan 门禁。
+
+## 本地环境
+
+依赖、一键脚本与常见故障文档。
+
+## 开发工具
+
+推荐 IDE/CLI 及版本与合规注意。
+
+## 内部平台
+
+门户/工单/发布入口与权限模型。

@@ -1,6 +1,8 @@
 ---
 ontology:
   version: 1
+  model_version: v2
+  consumer_refs: ["PL-PLATFORM-EXAMPLE", "TC-MESSAGE"]
   id: "PL-EXAMPLE"
   type: "Product Line"
   title: "示例产品线"

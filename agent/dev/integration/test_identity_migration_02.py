@@ -131,9 +131,19 @@ ontology:
 
     def test_historical_semantics(self):
         from test_four_layer_federation import ROOT
-        for key, layer in [("BS-EXAMPLE", "enterprise"), ("TC-EXAMPLE", "enterprise"),
-                           ("PL-PLATFORM-EXAMPLE", "business"), ("PL-EXAMPLE", "business"),
-                           ("BP-EXAMPLE", "business"), ("MW-EXAMPLE", "application")]:
+        # 固定 1906be52 的混合归属和无版本输入，避免当前模板迁移后丢失反例。
+        for layer, key, meaning, description in [
+            ("enterprise", "BS-EXAMPLE", "Business Solution", "演示同一方案维护业务产品和技术服务型产品。"),
+            ("enterprise", "TC-EXAMPLE", "Technical Capability", "企业层首次定义的技术能力；可在企业层多级分解。"),
+            ("business", "PL-PLATFORM-EXAMPLE", "Product Line", "业务层首次定义的技术服务型 PL；平台服务目录内嵌。"),
+        ]:
+            body = "## 关系\n\n- parent: BS-EXAMPLE" if layer == "business" else ""
+            path = self.legacy(layer, key, meaning, body)
+            version = "  model_version: v2\n" if key == "BS-EXAMPLE" else ""
+            path.write_text(path.read_text().replace("  model_version: v1\n",
+                                                      version + f'  description: "{description}"\n'))
+        for key, layer in [("PL-EXAMPLE", "business"), ("BP-EXAMPLE", "business"),
+                           ("MW-EXAMPLE", "application")]:
             source, = (ROOT / layer / "knowledge").rglob(key + ".md")
             dest = self.fx.roots[layer] / "docs" / source.relative_to(ROOT / layer)
             dest.parent.mkdir(parents=True, exist_ok=True)

@@ -93,7 +93,6 @@ knowledge/
 | --- | --- |
 | [BP-EXAMPLE](knowledge/business/BP/BP-EXAMPLE/BP-EXAMPLE.md) | 示例业务流程 |
 | [PL-EXAMPLE](knowledge/product/PL/PL-EXAMPLE/PL-EXAMPLE.md) | 示例产品线 |
-| [PL-PLATFORM-EXAMPLE](knowledge/product/PL/PL-PLATFORM-EXAMPLE/PL-PLATFORM-EXAMPLE.md) | 示例技术服务型产品线 |
 <!-- docs-build:entity-index:end -->
 
 ### 3.3 维护边界
@@ -105,7 +104,7 @@ knowledge/
 | 业务 | [BP-EXAMPLE.md](knowledge/business/BP/BP-EXAMPLE/BP-EXAMPLE.md) |
 | 产品 | [PL-EXAMPLE.md](knowledge/product/PL/PL-EXAMPLE/PL-EXAMPLE.md) |
 | 数据 | 业务凭据与语义要求（DD 在系统层） |
-| 技术 | [PL-PLATFORM-EXAMPLE.md](knowledge/product/PL/PL-PLATFORM-EXAMPLE/PL-PLATFORM-EXAMPLE.md) |
+| 技术 | [交易消费引用](knowledge/technical/README.md) |
 
 ## 四、解决方案资产
 

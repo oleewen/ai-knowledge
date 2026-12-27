@@ -72,7 +72,7 @@ C1（待核实）：跨产品职责边界是否冲突，需结合真实场景核
 
 ### 4.4 技术基准与例外
 
-产品服务使用 [PL-PLATFORM-EXAMPLE](../knowledge/product/PL/PL-PLATFORM-EXAMPLE/PL-PLATFORM-EXAMPLE.md)，该技术服务型产品线内嵌服务目录并对标企业 TC。尚未核对实际企业技术基准，例外状态待核实，不声明“无例外”。
+交易产品线 PL-EXAMPLE 仅消费 BS-TECH 隔离样例 v2 的 PL-PLATFORM-EXAMPLE#subscribe，范围为交付通知，对照企业 TC-MESSAGE。实际选型、运行绑定和例外审批待核实。
 
 ## 5. 风险与待定
 
