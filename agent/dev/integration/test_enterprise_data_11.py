@@ -35,11 +35,7 @@ class EnterpriseDataTests(unittest.TestCase):
                                 if "../data/chapters/" in line])
 
     def test_legacy_routes_and_downstream_guidance(self):
-        legacy = (DATA / "chapters/data-overview.md").read_text()
-        for section, destination in (("设计原则", "principles"), ("架构全景", "landscape"),
-                                     ("生命周期", "principles")):
-            body = legacy.split(f"## {section}\n", 1)[1].split("\n## ", 1)[0]
-            self.assertIn(f"(data-{destination}.md#{section})", body)
+        self.assertFalse((DATA / "chapters/data-overview.md").exists())
         for layer in ("business", "system"):
             for path in (ROOT / layer / "knowledge/data").rglob("*.md"):
                 self.assertNotRegex(path.read_text(), r"企业[^。；\n]*data · data-overview", path)
@@ -47,14 +43,15 @@ class EnterpriseDataTests(unittest.TestCase):
     def test_standard_scope_against_lineage(self):
         standards = (DATA / "chapters/data-standards.md").read_text()
         rows = [tuple(map(str.strip, line.strip("|").split("|")))
-                for line in standards.splitlines() if line.startswith("| BO-")]
+                for line in standards.splitlines() if line.startswith("| ") and not line.startswith(("| ---", "| 业务对象名称"))]
         cases = [
             ("BO-ORDER", "DD-ORDER", "交易订单", "交易", "确认时间", "订单确认记录", "订单应用", "履约"),
             ("BO-FULFILLMENT", "DD-FULFILLMENT", "履约单", "履约", "出库时间", "出库凭据", "履约应用", "物流"),
             ("BO-PARCEL", "DD-PARCEL", "包裹", "物流", "签收时间", "签收凭据", "物流应用", "交易、履约"),
         ]
-        self.assertEqual(cases, rows)
-        for item, bs in zip(rows, ("BS-TRADE", "BS-FULFILLMENT", "BS-LOGISTICS")):
+        self.assertNotRegex(standards, r"(?:BO|DD)-[A-Z]")
+        self.assertEqual([case[2:] for case in cases], rows)
+        for item, bs in zip(cases, ("BS-TRADE", "BS-FULFILLMENT", "BS-LOGISTICS")):
             bo, dd, _, _, field, source, writer, consumer = item
             with self.subTest(bo=bo), tempfile.TemporaryDirectory() as tmp:
                 fx = FourLayerFixture(tmp, samples=())

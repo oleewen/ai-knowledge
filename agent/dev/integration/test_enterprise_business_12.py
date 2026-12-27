@@ -36,14 +36,7 @@ class EnterpriseBusinessTests(unittest.TestCase):
                          ("capability", "enterprise-capability"),
                          ("roles-and-organization", "organization-and-responsibility"),
                          ("value-chain", "value-chain-and-stream")):
-            legacy = (BUSINESS / f"chapters/business-{old}.md").read_text()
-            sections = re.findall(r"^## (.+)$", legacy, re.M)
-            self.assertTrue(sections)
-            for section in sections:
-                target = "enterprise-strategy" if section in ("业务目标", "业务范围") else new
-                body = legacy.split(f"## {section}\n", 1)[1].split("\n## ", 1)[0]
-                self.assertIn(f"({target}.md#{section})", body)
-                self.assertIn(f"\n## {section}\n", (BUSINESS / f"chapters/{target}.md").read_text())
+            self.assertFalse((BUSINESS / f"chapters/business-{old}.md").exists())
             for layer in ("business", "system"):
                 name = old + "-map" if layer == "system" and old == "capability" else old
                 page = ROOT / layer / f"knowledge/business/chapters/business-{name}.md"

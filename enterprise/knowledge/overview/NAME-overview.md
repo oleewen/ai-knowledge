@@ -70,6 +70,32 @@ title: "{域名称}架构概览（{slug}-overview）"
 | [集成架构](../application/chapters/integration-architecture.md) | [集成边界](../application/chapters/integration-architecture.md#集成边界) | — |
 | [架构治理](../application/chapters/architecture-governance.md) | [例外核对](../application/chapters/architecture-governance.md#例外核对) | — |
 
+## [数据架构](../data/README.md)
+
+| 主标题 | 副标题 | 归档业务知识 |
+| --- | --- | --- |
+| [数据架构原则](../data/chapters/data-principles.md) | [设计原则](../data/chapters/data-principles.md#设计原则) | — |
+| [数据架构原则](../data/chapters/data-principles.md) | [生命周期](../data/chapters/data-principles.md#生命周期) | — |
+| [数据全景](../data/chapters/data-landscape.md) | [架构全景](../data/chapters/data-landscape.md#架构全景) | — |
+| [数据标准](../data/chapters/data-standards.md) | [标准覆盖范围](../data/chapters/data-standards.md#标准覆盖范围) | — |
+| [数据治理](../data/chapters/data-governance.md) | [数据标准](../data/chapters/data-governance.md#数据标准) | — |
+| [数据治理](../data/chapters/data-governance.md) | [数据字典](../data/chapters/data-governance.md#数据字典) | — |
+| [数据治理](../data/chapters/data-governance.md) | [数据质量](../data/chapters/data-governance.md#数据质量) | — |
+| [数据治理](../data/chapters/data-governance.md) | [数据血缘](../data/chapters/data-governance.md#数据血缘) | — |
+| [数据共享与交换](../data/chapters/data-sharing.md) | [跨域交接](../data/chapters/data-sharing.md#跨域交接) | — |
+| [数据共享与交换](../data/chapters/data-sharing.md) | [副本与权威来源](../data/chapters/data-sharing.md#副本与权威来源) | — |
+| [数据安全与隐私](../data/chapters/data-security-privacy.md) | [分类分级](../data/chapters/data-security-privacy.md#分类分级) | — |
+| [数据安全与隐私](../data/chapters/data-security-privacy.md) | [数据脱敏](../data/chapters/data-security-privacy.md#数据脱敏) | — |
+| [数据安全与隐私](../data/chapters/data-security-privacy.md) | [访问控制](../data/chapters/data-security-privacy.md#访问控制) | — |
+| [数据安全与隐私](../data/chapters/data-security-privacy.md) | [备份恢复](../data/chapters/data-security-privacy.md#备份恢复) | — |
+| [数据安全与隐私](../data/chapters/data-security-privacy.md) | [隐私合规](../data/chapters/data-security-privacy.md#隐私合规) | — |
+| [数据仓库与数据湖](../data/chapters/data-warehouse-lake.md) | [数仓分层](../data/chapters/data-warehouse-lake.md#数仓分层) | — |
+| [数据仓库与数据湖](../data/chapters/data-warehouse-lake.md) | [维度建模](../data/chapters/data-warehouse-lake.md#维度建模) | — |
+| [数据仓库与数据湖](../data/chapters/data-warehouse-lake.md) | [数据湖](../data/chapters/data-warehouse-lake.md#数据湖) | — |
+| [数据仓库与数据湖](../data/chapters/data-warehouse-lake.md) | [数据集市](../data/chapters/data-warehouse-lake.md#数据集市) | — |
+
+---
+
 ## [技术架构](../technical/README.md)
 
 | 主标题 | 副标题 | 归档业务知识 |
@@ -108,32 +134,6 @@ title: "{域名称}架构概览（{slug}-overview）"
 | [可观测性](../technical/chapters/observability.md) | [告警与值班](../technical/chapters/observability.md#告警与值班) | — |
 | [高可用与容灾](../technical/chapters/availability-and-disaster-recovery.md) | [故障隔离](../technical/chapters/availability-and-disaster-recovery.md#故障隔离) | — |
 | [高可用与容灾](../technical/chapters/availability-and-disaster-recovery.md) | [恢复演练](../technical/chapters/availability-and-disaster-recovery.md#恢复演练) | — |
-
-## [数据架构](../data/README.md)
-
-| 主标题 | 副标题 | 归档业务知识 |
-| --- | --- | --- |
-| [数据架构原则](../data/chapters/data-principles.md) | [设计原则](../data/chapters/data-principles.md#设计原则) | — |
-| [数据架构原则](../data/chapters/data-principles.md) | [生命周期](../data/chapters/data-principles.md#生命周期) | — |
-| [数据全景](../data/chapters/data-landscape.md) | [架构全景](../data/chapters/data-landscape.md#架构全景) | — |
-| [数据标准](../data/chapters/data-standards.md) | [标准覆盖范围](../data/chapters/data-standards.md#标准覆盖范围) | — |
-| [数据治理](../data/chapters/data-governance.md) | [数据标准](../data/chapters/data-governance.md#数据标准) | — |
-| [数据治理](../data/chapters/data-governance.md) | [数据字典](../data/chapters/data-governance.md#数据字典) | — |
-| [数据治理](../data/chapters/data-governance.md) | [数据质量](../data/chapters/data-governance.md#数据质量) | — |
-| [数据治理](../data/chapters/data-governance.md) | [数据血缘](../data/chapters/data-governance.md#数据血缘) | — |
-| [数据共享与交换](../data/chapters/data-sharing.md) | [跨域交接](../data/chapters/data-sharing.md#跨域交接) | — |
-| [数据共享与交换](../data/chapters/data-sharing.md) | [副本与权威来源](../data/chapters/data-sharing.md#副本与权威来源) | — |
-| [数据安全与隐私](../data/chapters/data-security-privacy.md) | [分类分级](../data/chapters/data-security-privacy.md#分类分级) | — |
-| [数据安全与隐私](../data/chapters/data-security-privacy.md) | [数据脱敏](../data/chapters/data-security-privacy.md#数据脱敏) | — |
-| [数据安全与隐私](../data/chapters/data-security-privacy.md) | [访问控制](../data/chapters/data-security-privacy.md#访问控制) | — |
-| [数据安全与隐私](../data/chapters/data-security-privacy.md) | [备份恢复](../data/chapters/data-security-privacy.md#备份恢复) | — |
-| [数据安全与隐私](../data/chapters/data-security-privacy.md) | [隐私合规](../data/chapters/data-security-privacy.md#隐私合规) | — |
-| [数据仓库与数据湖](../data/chapters/data-warehouse-lake.md) | [数仓分层](../data/chapters/data-warehouse-lake.md#数仓分层) | — |
-| [数据仓库与数据湖](../data/chapters/data-warehouse-lake.md) | [维度建模](../data/chapters/data-warehouse-lake.md#维度建模) | — |
-| [数据仓库与数据湖](../data/chapters/data-warehouse-lake.md) | [数据湖](../data/chapters/data-warehouse-lake.md#数据湖) | — |
-| [数据仓库与数据湖](../data/chapters/data-warehouse-lake.md) | [数据集市](../data/chapters/data-warehouse-lake.md#数据集市) | — |
-
----
 
 ## 附录
 

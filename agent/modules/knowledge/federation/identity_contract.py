@@ -15,6 +15,8 @@ def _chain(root):
     if not owner:
         raise ValueError(f"缺少治理配置 {root}")
     layer = config_values(owner / ".docsconfig").get("KNOWLEDGE_TYPE")
+    if layer == "meta" and root.parent == owner:
+        layer = root.name
     if layer not in LAYERS:
         raise ValueError(f"未知治理层 {root}")
     if layer != "enterprise":

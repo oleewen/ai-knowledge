@@ -168,10 +168,13 @@ product_dimensions:
                 headings.append(f"| [{title}]({link}) | [{h}]({link}#{anchor}) |")
         self.assertEqual([line.rsplit(" ", 2)[0] for line in rows], headings)
         for old, new in [("overview", "strategy"), ("ux", "experience")]:
-            legacy = (product / "chapters" / f"product-{old}.md").read_text()
-            current = (product / "chapters" / f"product-{new}.md").read_text()
-            self.assertIn(f"](product-{new}.md)", legacy)
-            self.assertEqual(re.findall("^## .+$", legacy, re.M), re.findall("^## .+$", current, re.M))
+            self.assertFalse((product / "chapters" / f"product-{old}.md").exists())
+            for layer in ("business", "system"):
+                folder = ROOT / layer / "knowledge/product"
+                page = (folder / "chapters" / f"product-{old}.md").read_text()
+                self.assertIn(f"企业层 product · product-{new}", page)
+                for path in folder.rglob("*.md"):
+                    self.assertNotIn(f"企业层 product · product-{old}", path.read_text(), path)
 
     def test_duplicate_definition_is_not_counted_twice(self):
         self.line(["market=retail", "channel=web"])

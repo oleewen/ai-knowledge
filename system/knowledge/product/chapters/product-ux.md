@@ -9,7 +9,7 @@ title: 体验设计
 
 本系统关键流程。
 
-> **体验设计 SSOT**：企业设计规范与无障碍见企业层 product · product-ux；方案交互流程与产品原型见业务层 product · product-ux。本层写本系统交互路径与产品原型差异。
+> **体验设计 SSOT**：企业设计规范与无障碍见企业层 product · product-experience；方案交互流程与产品原型见业务层 product · product-ux。本层写本系统交互路径与产品原型差异。
 
 ## 交互流程
 
