@@ -143,6 +143,67 @@ def approval_digest(current, files):
     return hashlib.sha256(json.dumps(payload, ensure_ascii=False).encode()).hexdigest()
 
 
+def schedule(graph, limit):
+    """Unit rounds only. Keep at most 32 witnesses for tied longest paths."""
+    remaining = dict(graph)
+    rounds, depth, paths = [], {}, {}
+    while remaining:
+        ready = sorted(k for k, deps in remaining.items() if depth.keys() >= set(deps))
+        if not ready:
+            raise ValueError("依赖成环或引用缺失")
+        batch = ready[:limit]
+        rounds.append(batch)
+        for key in batch:
+            deps = remaining.pop(key)
+            longest = max((depth[d] for d in deps), default=0)
+            depth[key] = longest + 1
+            paths[key] = ([[key]] if not deps else
+                          [path + [key] for d in deps if depth[d] == longest
+                           for path in paths[d]][:32])
+    maximum = max(depth.values())
+    chains = [path for k in depth if depth[k] == maximum for path in paths[k]]
+    return dict(blocked_by=graph, rounds=rounds, depth=maximum,
+                critical_paths=chains[:32], minutes=None)
+
+
+def analyze_schedule():
+    parser = argparse.ArgumentParser(description="只读排程建议，不能用于发布或判定就绪")
+    parser.add_argument("--analyze-schedule", type=int, required=True, metavar="LIMIT")
+    limit = parser.parse_args().analyze_schedule
+    data = json.load(sys.stdin)
+    graph = {ticket["id"]: ticket["blocked_by"] for ticket in data["tickets"]}
+    if limit < 1 or not graph or len(graph) != len(data["tickets"]):
+        raise ValueError("需要正并发上限和非空、不重复的工单")
+    for key, deps in graph.items():
+        if (not re.fullmatch("[0-9]+", key) or not isinstance(deps, list)
+                or any(d not in graph for d in deps) or len(set(deps)) != len(deps)):
+            raise ValueError("需要数字编号和有效的 blocked_by 列表")
+    original = schedule(graph, limit)
+    proposed = dict(graph)
+    kinds = {k: dict.fromkeys(deps, "hard") for k, deps in graph.items()}
+    suggestions = data.get("suggestions", [])
+    if not isinstance(suggestions, list):
+        raise ValueError("建议须为数组")
+    for item in suggestions:
+        key = item["id"]
+        prep = "prepare-" + key
+        changes = item["dependencies"]
+        if (key not in graph or prep in proposed or not isinstance(changes, dict)
+                or not changes or not changes.keys() <= kinds[key].keys()
+                or not set(changes.values()) <= {"interface", "integration", "hard"}
+                or set(changes.values()) == {"hard"}):
+            raise ValueError("建议须针对原有依赖，且至少含一条接口或联验依赖")
+        for field in ("reason", "inputs", "preparation", "verification"):
+            if not isinstance(item[field], str) or not item[field].strip():
+                raise ValueError(f"建议缺少 {field}")
+        kinds[key].update(changes)
+        proposed[prep] = [d for d in graph[key] if kinds[key][d] == "hard"]
+        proposed[key] = graph[key] + [prep]
+    print(json.dumps(dict(advisory_only=True, limit=limit, original=original,
+                          proposed=schedule(proposed, limit), dependencies=kinds,
+                          suggestions=suggestions), ensure_ascii=False))
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("feature", type=Path)
@@ -187,6 +248,9 @@ def main():
 
 if __name__ == "__main__":
     try:
-        main()
+        if sys.argv[1:2] == ["--analyze-schedule"]:
+            analyze_schedule()
+        else:
+            main()
     except (ValueError, KeyError, TypeError, OSError) as error:
         sys.exit(str(error))
