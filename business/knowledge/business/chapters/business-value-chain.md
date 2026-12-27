@@ -9,7 +9,7 @@ title: 价值链
 
 本方案承载的价值环节。
 
-> **价值链 SSOT**：企业环节全景与竞争壁垒见企业层 business · business-value-chain。本层只写本方案落入的环节，不复述企业壁垒全文。
+> **价值链 SSOT**：企业环节全景与竞争壁垒见企业层 business · value-chain-and-stream。本层只写本方案落入的环节，不复述企业壁垒全文。
 
 ## 价值环节
 

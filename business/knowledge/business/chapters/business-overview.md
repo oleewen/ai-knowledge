@@ -9,7 +9,7 @@ title: 业务概述
 
 本方案的背景、目标与纳入范围。
 
-> **业务概述 SSOT**：企业完整背景、目标与范围见企业层 business · business-overview；商业模式见 business-model。不复述企业全文。
+> **业务概述 SSOT**：企业使命、目标与商业模式见企业层 business · mission-and-vision、enterprise-strategy、business-model。不复述企业全文。
 
 ## 背景与目标
 
