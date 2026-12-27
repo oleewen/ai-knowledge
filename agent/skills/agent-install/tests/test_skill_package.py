@@ -47,6 +47,43 @@ class AgentInstallPackageTests(unittest.TestCase):
         self.assertIn("agent-repair", text)
         self.assertNotIn("skill-upgrade", text)
 
+    def test_shell_rebuilds_partial_state_without_rebinding_retained_sources(self):
+        sys.path[:0] = [str(AGENT), str(SCRIPT.parent)]
+        self.addCleanup(sys.path.__delitem__, slice(0, 2))
+        import install_records
+        from modules.platform.distribution import installation as api
+
+        with tempfile.TemporaryDirectory() as tmp:
+            store, catalog = Path(tmp) / "store", Path(tmp) / "source"
+            for name in ("old", "new", "dep"):
+                deps = {"dep": ">=2026.12.19.1,<2027.01.01.1"} if name == "new" else None
+                for base in (catalog, store):
+                    path = base / "modules" / name
+                    (path / "src").mkdir(parents=True)
+                    (path / "src/mod.py").write_text("VALUE = 1")
+                    (path / "manifest.yaml").write_text(_manifest(name, deps=deps))
+            legacy = api.build_install_plan(catalog, ["old", "new"], target=str(Path(tmp) / "ide"))
+            api.write_ownership(store, legacy)
+            (store / "manifest.lock").write_text(api.write_lock(legacy["packages"]))
+            state = store / ".agent-install/environment.json"
+            state.write_text(json.dumps(dict(version=1, packages=[], roots=[])))
+            plan = api.build_install_plan(catalog, ["new"], target=str(Path(tmp) / "ide"))
+            old_source = catalog / "modules/old/src/mod.py"
+            old_source.write_text("VALUE = 2")
+            projection = install_records.project(store, plan)
+            install_records.write(store, projection, ["codex"], activate=True)
+            saved = json.loads(state.read_bytes())
+            self.assertEqual(saved["roots"], ["new", "old"])
+            self.assertEqual(len(saved["packages"]), 3)
+            for item in saved["packages"]:
+                self.assertEqual(item["target"], "modules/" + item["name"])
+                self.assertEqual(item["store_path"], item["target"])
+            self.assertEqual(install_records.project(store, plan)[1], saved)
+            (store / "modules/old/src/mod.py").write_text("local edit")
+            with self.assertRaisesRegex(api.InstallPlanError, "retained package changed"):
+                install_records.project(store, plan)
+            self.assertEqual(json.loads(state.read_bytes()), saved)
+
     def test_script_is_thin_orchestration(self):
         text = SCRIPT.read_text(encoding="utf-8")
         self.assertIn("modules.platform.distribution", text)

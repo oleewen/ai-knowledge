@@ -33,7 +33,8 @@ def destinations(args, plan, roots, external, excluded):
         guard(store / rel, store)
         for leaf in _leaves(store / rel):
             outputs.setdefault(leaf, "prune")
-    for name in ("configs", "manifest.lock", ".agent-install/ownership.json", "platform-discovery.json"):
+    for name in ("configs", "manifest.lock", ".agent-install/ownership.json",
+                 ".agent-install/environment.json", "platform-discovery.json"):
         outputs[store / name] = "metadata"
     if args.plan_json is None:
         for category in {p.relative_to(args.agent_root).parts[0] for p in roots}:
@@ -112,6 +113,11 @@ class Journal:
                 raise RuntimeError(f"unsafe metadata: {path}")
             self.before[str(path)] = info
 
+        if args.plan_json is not None:
+            sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+            import install_records
+            self.projection = install_records.project(args.store, args.plan_json)
+
     def root(self, path):
         return self.args.store if path.is_relative_to(self.args.store) else self.args.target
 
@@ -124,15 +130,10 @@ class Journal:
             self.outputs[config] = hashlib.sha256(self.config).hexdigest()
         if args.plan_json is None:
             return
-        sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-        from modules.platform.distribution import installation
-        packages, owned = installation.merge_install_records(store, args.plan_json)
-        # Reuse the actual serializers, isolated from the installation and only on a real run.
+        import install_records
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
-            (root / "manifest.lock").write_text(installation.write_lock(packages))
-            installation.write_ownership(root, owned)
-            installation.write_discovery(root, owned, list(filter(None, args.agents.split(","))))
+            install_records.write(root, self.projection, list(filter(None, args.agents.split(","))))
             for path in _leaves(root):
                 self.outputs[store / path.relative_to(root)] = snapshot(path)["sha256"]
 
@@ -181,9 +182,11 @@ class Journal:
             try:
                 guard(path, self.root(path))
                 current = snapshot(path)
-                if succeeded and path == self.args.store / "manifest.lock" and self.args.plan_json:
+                if succeeded and self.args.plan_json and path in (
+                        self.args.store / "manifest.lock", self.args.store / ".agent-install/environment.json",
+                        self.args.store / ".agent-install/ownership.json", self.args.store / "platform-discovery.json"):
                     if current.get("sha256") != expected:
-                        raise RuntimeError(f"unexpected lock: {path}")
+                        raise RuntimeError(f"unexpected installation metadata: {path}")
                 if current == self.before[str(path)]:
                     continue
                 if path in self.aliases and current["kind"] == "directory":

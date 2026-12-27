@@ -65,6 +65,7 @@ dry-run 不改文件树；输出计划 ≠ 已安装。首次与更新都须说�
 
 实跑后检查：
 
+- 按包安装时，核对 manifest.lock、ownership.json、environment.json 和 platform-discovery.json 的包集合。归属和环境目标相对共享安装目录，IDE 目标只用于接入。环境清单保留既有根包并加入本次显式选择。旧安装中未选且缺少环境记录的包按锁校验后保守保留为根包。
 - 默认全量安装时，三份受管原件（session-path.md 与两个旧 ontology schema）齐全、内容匹配且引用均可解除，才会规划归档。预览中的 archive 绑定历史提交、文件数、路径和 SHA-256。需要本地 Git 提交 58567f8b。批准后先校验 ~/.agents/.agent-install/archives 下的 ZIP，再清理原件。解压到独立目录，按 manifest.json 核对 agent/ 下的文件。归档覆盖旧目录与 sdx-design/references 内的相对文档依赖，不包含仓库外部资料。
 - 选中资源在实体树；IDE 链接指向对应实体（POSIX 符号链接 / Windows junction·硬链接）；历史已接入但未选的 IDE 不新增无关技能，未接入且未选的 IDE 不变
 - 默认安装没有新增 `agent-publish`/`kb-publish` 实体、IDE 链接或锁条目；旧环境已装的这两个技能及其链接、归属记录保持原样；显式点名时技能、完整依赖闭包、精确锁、归属记录和 IDE 链接齐备

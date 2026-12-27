@@ -4,7 +4,7 @@ name: agent-install
 risk_capabilities:
   - global_or_cross_project_write
   - authorization_stop_point
-version: "2026.12.27.2"
+version: "2026.12.27.3"
 contract_version: "1.0"
 dependencies:
   core/engineering/contracts: ">=2026.12.19.1,<2027.01.01.1"
@@ -22,6 +22,7 @@ distribution:
     - agents/openai.yaml
     - references
     - scripts/install.py
+    - scripts/install_records.py
     - scripts/agent-install.sh
     - scripts/agent-cli.sh
     - scripts/agent-config.sh

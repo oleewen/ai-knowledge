@@ -1589,19 +1589,16 @@ agent_install_write_plan_records() {
     printf '%s\n' '归属记录更新失败' >&2
     exit 1
   fi
-  TRANSACTION_RESOLVER="$_AGENT_HOME" PLAN_OUTPUT="$output" PLAN_STORE="$(agent_store_root)" PLAN_AGENTS="${ENABLED_AGENTS[*]}" "$python" -B - <<'PY'
+  RECORDS_DIR="$SCRIPT_DIR" TRANSACTION_RESOLVER="$_AGENT_HOME" PLAN_OUTPUT="$output" PLAN_STORE="$(agent_store_root)" PLAN_AGENTS="${ENABLED_AGENTS[*]}" "$python" -B - <<'PY'
 import json, os, sys
 from pathlib import Path
 sys.path.insert(0, os.environ.get("TRANSACTION_RESOLVER", ""))
-from modules.platform.distribution.installation import merge_install_records, write_discovery, write_lock, write_ownership
+sys.path.insert(0, os.environ["RECORDS_DIR"])
+import install_records
 store = Path(os.environ["PLAN_STORE"])
-locked, owned = merge_install_records(store, json.loads(os.environ["PLAN_OUTPUT"]))
-write_ownership(store, owned)
-(store / "manifest.lock").write_text(write_lock(locked), encoding="utf-8")
-if os.environ.get("AGENT_INSTALL_INJECT") == "discovery":
-    print("平台发现入口切换失败", file=sys.stderr)
-    raise SystemExit(1)
-write_discovery(store, owned, os.environ.get("PLAN_AGENTS", "").split())
+projection = install_records.project(store, json.loads(os.environ["PLAN_OUTPUT"]))
+install_records.write(store, projection, os.environ.get("PLAN_AGENTS", "").split(), activate=True,
+                      fail_discovery=os.environ.get("AGENT_INSTALL_INJECT") == "discovery")
 PY
 }
 

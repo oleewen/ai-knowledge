@@ -56,11 +56,12 @@ class CutoverTests(unittest.TestCase):
     def test_package_preview_only_advertises_distributed_files(self):
         self.put(self.agent / NEW, b"unselected")
         src = self.agent / "skills/demo"
-        self.put(src / "manifest.yaml", b"distribution: {include: [SKILL.md, references, tests]}")
+        self.put(src / "manifest.yaml", b"distribution: {include: [manifest.yaml, SKILL.md, references, tests]}")
         for name in ("SKILL.md", "references/README.md", "tests/demo", "other"):
             self.put(src / name, b"demo")
-        packages = [{"source": str(src), "store_path": "skills/demo", "name": "demo"}]
-        output = self.invoke("--dry-run", "--plan-json", json.dumps({"packages": packages}))
+        packages = [dict(source=str(src), store_path="skills/demo", name="demo", kind="skill",
+                         version="1", manifest_digest="abc", artifact_digest="def")]
+        output = self.invoke("--dry-run", "--plan-json", json.dumps({"packages": packages, "requested": ["demo"]}))
         self.assertIn("skills/demo/SKILL.md", output)
         self.assertIn("skills/demo/references/README.md", output)
         for name in (NEW, "skills/demo/tests", "skills/demo/other"):
@@ -250,12 +251,13 @@ class CutoverTests(unittest.TestCase):
         self.put(self.agent / NEW, b"new")
         self.put(self.new, b"before")
         self.put(self.lock, b"packages: []")
+        self.put(self.agent / "modules/core/manifest.yaml", b"name: core")
         package = dict(name="core", source=str(self.agent / "modules/core"), kind="module",
                        store_path="modules/core", target="modules/core", version="1",
                        manifest_digest="abc", artifact_digest="def")
         self.put(self.store / "configs", b"WORK_SPACE=old")
         self.doc.parent.mkdir()
-        self.invoke("--plan-json", json.dumps({"packages": [package]}), child=self.install + """
+        self.invoke("--plan-json", json.dumps({"packages": [package], "requested": ["core"]}), child=self.install + """
 cat > .agents/manifest.lock <<'EOF'
 packages:
   - kind: module
@@ -350,8 +352,10 @@ exit 3""")
         self.put(self.new, self.old.read_bytes())
         src = self.agent / "modules/other"
         self.put(src / "data", b"other")
-        package = dict(name="other", source=str(src), store_path="modules/other")
-        out = self.invoke("--dry-run", "--plan-json", json.dumps({"packages": [package]}))
+        self.put(src / "manifest.yaml", b"name: other")
+        package = dict(name="other", source=str(src), store_path="modules/other", kind="module",
+                       version="1", manifest_digest="abc", artifact_digest="def")
+        out = self.invoke("--dry-run", "--plan-json", json.dumps({"packages": [package], "requested": ["other"]}))
         self.assertIn('"delete": []', out)
         self.assertIn('"actions": []', out)
         self.assertIn('"replace": []', out)
@@ -447,7 +451,7 @@ exit 3""")
                     "modules/core/development/contracts/tests/example.md"]
         for name in files + excluded:
             self.put(self.agent / name, b"payload")
-        plan = ["--plan-json", '{"packages": []}']
+        plan = ["--plan-json", '{"packages": [], "requested": []}']
         for scope, default, expected in (("a", True, files), ("s", True, files[:1]),
                                          ("m", True, []), ("a", False, [])):
             out = self.invoke("--dry-run", *plan, scope=scope, default=default)

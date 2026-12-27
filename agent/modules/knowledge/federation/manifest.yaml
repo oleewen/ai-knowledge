@@ -1,7 +1,7 @@
 schema_version: 1
 kind: module
 name: knowledge/federation
-version: "2026.12.19.1"
+version: "2026.12.27.1"
 contract_version: "1.0"
 dependencies:
   core/foundation/scripts/lib: ">=2026.12.19.1,<2027.01.01.1"
@@ -55,6 +55,8 @@ distribution:
     - contracts/process-activity.md
     - business_events.py
     - contracts/business-events.md
+    - contracts/business-objects.md
+    - contracts/identity-handoff.md
     - identity_handoff.py
     - identity_contract.py
     - links.py

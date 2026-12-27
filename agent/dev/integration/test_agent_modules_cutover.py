@@ -114,6 +114,7 @@ class AgentModulesCutover(unittest.TestCase):
         )
         self.install("--approve-migration", token)
         self.check_upgrade(docs)
+        metadata = self.check_metadata()
         saved = self.backups()
         _, again, links, repeat = self.preview()
         for key in ("delete", "backup"):
@@ -122,7 +123,21 @@ class AgentModulesCutover(unittest.TestCase):
         self.assertEqual(repeat["replace"], [])
         self.install()
         self.assertEqual(saved, self.backups())
+        self.assertEqual(metadata, self.check_metadata())
         self.check_upgrade(docs)
+
+    def check_metadata(self):
+        directory = self.store / ".agent-install"
+        owners = json.loads((directory / "ownership.json").read_bytes())["packages"]
+        state = json.loads((directory / "environment.json").read_bytes())
+        self.assertEqual(state["roots"], ["core/engineering/contracts"])
+        self.assertEqual([p["name"] for p in owners], [p["name"] for p in state["packages"]])
+        for item, owner in zip(state["packages"], owners):
+            rel = item["kind"] + "s/" + item["name"]
+            self.assertEqual((owner["target"], item["target"], item["store_path"]), (rel, rel, rel))
+            for name, expected in item["files"].items():
+                self.assertEqual(hashlib.sha256((self.store / rel / name).read_bytes()).hexdigest(), expected)
+        return owners, state
 
     def backups(self):
         return {name: info for name, info in snapshot(self.home).items()
@@ -181,6 +196,26 @@ class AgentModulesCutover(unittest.TestCase):
             self.assertEqual((root / OLD).read_bytes(), self.java)
         self.assertEqual((self.home / ".codex" / NEW).read_bytes(), self.java)
 
+    def test_metadata_failure_restores_previous_environment(self):
+        token, *_ = self.preview()
+        self.install("--approve-migration", token)
+        state = self.store / ".agent-install/environment.json"
+        ownership = self.store / ".agent-install/ownership.json"
+        # Simulate a legacy shell install with an incomplete package environment.
+        state.write_text(json.dumps(dict(version=1, roots=[], packages=[])))
+        owners = json.loads(ownership.read_bytes())
+        for item in owners["packages"]:
+            item["target"] = str(self.home / item["target"])
+        ownership.write_text(json.dumps(owners))
+        before = {p: p.read_bytes() for p in (state, ownership, self.store / "manifest.lock",
+                                              self.store / "platform-discovery.json")}
+        self.env["AGENT_INSTALL_INJECT"] = "discovery"
+        self.install(error="平台发现入口切换失败")
+        self.assertEqual(before, {p: p.read_bytes() for p in before})
+        del self.env["AGENT_INSTALL_INJECT"]
+        self.install()
+        self.check_metadata()
+
     def test_blocked_backup_rolls_back_six_ides(self):
         blocked = self.store / ".agent-install/backups"
         blocked.write_bytes(b"user file")
@@ -190,7 +225,9 @@ class AgentModulesCutover(unittest.TestCase):
         self.assertEqual(blocked.read_bytes(), b"user file")
         self.assertEqual(self.old.read_bytes(), self.java)
         self.assertFalse(os.path.lexists(self.store / NEW))
-        self.assertFalse(os.path.lexists(self.store / "manifest.lock"))
+        for name in ("manifest.lock", ".agent-install/ownership.json",
+                     ".agent-install/environment.json", "platform-discovery.json"):
+            self.assertFalse(os.path.lexists(self.store / name))
         for doc, original in self.docs.items():
             self.assertEqual(doc.read_bytes(), original)
             self.assertEqual((doc.parent / "rules").readlink(), self.store / "rules")
