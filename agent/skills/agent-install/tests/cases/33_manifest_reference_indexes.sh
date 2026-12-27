@@ -7,10 +7,7 @@ FIXTURE="$(new_fake_home)"
 trap 'rm -rf "$FIXTURE"' EXIT
 make_meta_fixture "$FIXTURE/meta"
 export AGENT_INSTALL_PYTHON="$(command -v "${AGENT_INSTALL_PYTHON:-${TEST_PYTHON:-python3}}")"
-mkdir -p "$FIXTURE/bin"
-for tool in dirname basename date mkdir cp mv rm rmdir ln readlink find sed tr cat rg; do
-  ln -s "$(command -v "$tool")" "$FIXTURE/bin/$tool"
-done
+make_fallback_path "$FIXTURE/bin"
 
 excluded=(nested/README.md tests/case tests/references/README.md evals/data __pycache__/cache.pyc)
 for skill in agent-install sdd; do

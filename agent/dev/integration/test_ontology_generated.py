@@ -120,10 +120,9 @@ class OntologyGeneratedArtifactsTests(unittest.TestCase):
             workspace.mkdir()
             subprocess.run(
                 [bash5(), AGENT / "skills/agent-install/scripts/agent-install.sh",
-                 "--meta", REPO, "--scope=s", "--agents=cursor",
+                 "--meta", REPO, "--scope=m", "--packages", "knowledge/ontology/model", "--agents=cursor",
                  "--workspace", workspace, "--target", home],
-                env=dict(os.environ, HOME=tmp, AGENT_INSTALL_PACKAGES="knowledge/ontology/model",
-                         AGENT_INSTALL_RESOLVE_PACKAGES="0"), check=True,
+                env=dict(os.environ, HOME=tmp, AGENT_INSTALL_PACKAGES=""), check=True,
             )
             installed = home / ".agents" / GENERATED.relative_to(AGENT)
             self.assertTrue(installed.resolve().is_relative_to(home.resolve()))

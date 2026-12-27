@@ -5,7 +5,7 @@ source "$TEST_DIR/../test-lib.sh"
 
 FIXTURE="$(new_fake_home)"
 trap 'rm -rf "$FIXTURE"' EXIT
-make_meta_fixture "$FIXTURE/meta"
+make_runtime_fixture "$FIXTURE/meta"
 retained=(
   skills/demo/references/README.md
   skills/demo/nested/references/README.md
@@ -24,10 +24,7 @@ for item in "${retained[@]}" "${excluded[@]}"; do
   printf 'reference navigation\n' >"$FIXTURE/meta/agent/$item"
 done
 
-mkdir -p "$FIXTURE/bin"
-for tool in dirname basename date mkdir cp mv rm ln readlink find sed tr cat rg; do
-  ln -s "$(command -v "$tool")" "$FIXTURE/bin/$tool"
-done
+make_fallback_path "$FIXTURE/bin"
 test_base_path="$PATH"
 for mode in native fallback; do
   for phase in fresh upgrade; do

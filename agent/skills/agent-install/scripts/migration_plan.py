@@ -5,6 +5,7 @@ import json
 import os
 import re
 import stat
+from itertools import product
 from pathlib import Path
 
 from migration_plan_history import HISTORY
@@ -132,8 +133,8 @@ _REFERENCE = re.compile(
 )
 
 
-def _consumers(plan, home, store):
-    """Inventory known IDE category links and global instructions, including broken refs."""
+def _consumers(plan, home, store, target):
+    """Inventory known IDE category links and instructions, including broken refs."""
     def record(ref, path, ide):
         if ide and ide not in plan["ides"]:
             plan["ides"].append(ide)
@@ -177,8 +178,11 @@ def _consumers(plan, home, store):
             elif category in ("skills", "modules") and path.is_file():
                 references(path, explicit=True)
 
-    for ide in (*IDES, None):
-        root = home / ("." + ide) if ide else home
+    bases = [home]
+    if target is not None and Path(target).absolute() != home:
+        bases.append(Path(target).absolute())
+    for base, ide in product(bases, (*IDES, None)):
+        root = base / ("." + ide) if ide else base
         if root.is_symlink():
             # An opaque IDE root cannot prove that references have been migrated.
             plan["snapshots"][str(root)] = snapshot(root)
@@ -231,9 +235,10 @@ def _preview_install(plan, store, agent, planned):
             plan["backup"].append(str(rel))
 
 
-def build_plan(store, agent_root, *, home, planned=None, migrated=()):
+def build_plan(store, agent_root, *, home, target=None, planned=None, migrated=()):
     """Return JSON-ready actions. Roots must be trusted, absolute or cwd-relative.
 
+    A distinct project target contributes consumers without authorizing edits.
     planned maps each selected modules/skills destination to its source under
     agent_root. Omit it to require already installed replacements. migrated
     lists absolute consumer paths verified by the caller for ALL their refs.
@@ -247,7 +252,7 @@ def build_plan(store, agent_root, *, home, planned=None, migrated=()):
     _preview_install(plan, store, agent, planned or {})
     _inspect(plan, store, "manifest.lock")
     migrated = {str(Path(p).absolute()) for p in migrated}
-    _consumers(plan, Path(home).absolute(), store)
+    _consumers(plan, Path(home).absolute(), store, target)
     for category in CATEGORIES:
         claims = _claims(plan, store, category)
         for path in _leaves(store / category):

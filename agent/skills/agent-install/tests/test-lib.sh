@@ -49,13 +49,37 @@ run_agent_install_infer_workspace() {
 # Small source tree for behavioral tests; ordinary baseline cases use the repository.
 make_meta_fixture() {
   local meta="$1" category
-  for category in rules skills scripts modules; do
+  for category in skills modules; do
     mkdir -p "$meta/agent/$category"
     printf '%s\n' "$category" >"$meta/agent/$category/item.txt"
   done
-  printf '#!/usr/bin/env bash\n' >"$meta/agent/scripts/docs-core.sh"
   mkdir -p "$meta/agent/skills/demo/nested"
+  printf 'name: demo\n' >"$meta/agent/skills/demo/SKILL.md"
   printf 'payload\n' >"$meta/agent/skills/demo/nested/data.txt"
   printf 'not installed\n' >"$meta/agent/skills/demo/README.md"
   printf 'not installed\n' >"$meta/agent/skills/demo/nested/readme.md"
+}
+
+# scope=a 校验整套导出，使用真实模块，技能仍由各用例控制。
+make_runtime_fixture() {
+  make_meta_fixture "$1"
+  cp -R "$ROOT_DIR/agent/modules/." "$1/agent/modules/"
+}
+
+make_installed_entry() {
+  local store="$1/.agents"
+  mkdir -p "$store/skills/agent-install"
+  cp -R "$ROOT_DIR/agent/skills/agent-install/scripts" "$store/skills/agent-install/"
+  cp -R "$ROOT_DIR/agent/modules" "$store/"
+}
+
+# 只暴露安装所需工具，确保复制回退测试找不到 rsync。
+make_fallback_path() {
+  local bin="$1" tool
+  mkdir -p "$bin"
+  for tool in dirname basename date mkdir cp mv rm rmdir ln readlink find sed tr cat rg cmp chmod mktemp grep sort cut head tail awk shasum uname xargs touch; do
+    ln -s "$(command -v "$tool")" "$bin/$tool"
+  done
+  ln -s "$BASH5" "$bin/bash"
+  export AGENT_INSTALL_PYTHON="$TEST_PYTHON"
 }

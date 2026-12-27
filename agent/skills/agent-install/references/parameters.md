@@ -7,13 +7,14 @@
 | 参数 | 含义与默认值 |
 | --- | --- |
 | `--meta PATH` | 含 `agent/` 的元库根。源码入口默认本仓；有 `--from` 时不自动绑本仓。安装副本在无 `--from` 时须显式指定 |
-| `--scope SCOPE` | `a` 全部（含 CLI）；`r` rules；`s` skills；`sh` scripts；`c`/`cli` 为 IDE 固定 venv CLI；`k`/`knowledge` 为 knowledge + references。默认 `a`。元库/`--from` 仅按所选分类校验 |
+| `--scope SCOPE` | 仅支持 `a`（默认，全部运行模块、默认技能与 CLI）、`s`（技能及依赖）、`m`（需指定模块包名，如 `--packages core/engineering/contracts`）、`c`（IDE 独立 venv CLI）。旧值与别名写入前拒绝 |
 | `--from PATH` | 追加或独立安装源（可重复，**只接受路径**）。可为元库根（含 `agent/`）、`agent/` 树、单分类目录、`cli/` 或单 CLI 包（`install.yaml`+`pyproject.toml`）、单技能根（含 `SKILL.md`）、或多技能父目录。按 `--scope` 安装 |
 | `--target PATH` | IDE 软链父目录，默认 `$HOME`；不改变实体树位置 |
 | `--agents LIST` | `cursor`、`codex`、`claude`、`trae`、`kiro`、`workbuddy`，逗号或空格分隔；`a`/`all` 单独表示全部。优先级：显式值、`AGENTS_OPT`、默认 `cursor,codex,claude` |
 | `--workspace PATH` | 写入 `$HOME/.agents/configs` 的工作区路径；省略时按下文推断 |
 | `--dry-run` | 只输出计划，不创建目录、配置、备份或链接；显式 `--packages` 时输出精确版本、来源、目标路径、清单摘要和运行制品摘要 |
-| `--packages LIST` | 选择源（逗号分隔）；token 能解析为已有目录时按路径处理，否则按包名处理。一次调用只给一个 `--packages`，不能混用路径与包名。缺根包或依赖清单、无解或冲突时在任何目标写入前失败 |
+| `--approve-migration <摘要>` | 仅在预览列出旧项变更时，实跑必须传入经人工批准的同一摘要。新装、无迁移重装无需传入。摘要不代替[实跑授权](gates.md) |
+| `--packages LIST` | 选择源（逗号分隔）。`m` 只接受模块包名。选择技能时，token 能解析为已有目录时按路径处理，否则按包名处理。一次调用只给一个 `--packages`，不能混用路径与包名。缺根包或依赖清单、无解或冲突时在任何目标写入前失败 |
 | `--packages-file PATH` | 执行固定预览计划（只收包名）；再次核对清单与制品摘要，失配零写入；计划里显式列出的 `agent-publish`/`kb-publish` 照常执行 |
 | `--lock PATH` | 校验 `manifest.lock` 的精确版本、清单摘要和运行制品摘要（只收包名）；失配零写入 |
 
@@ -21,7 +22,7 @@
 
 冻结入口：`AGENT_INSTALL_PACKAGES`、`--packages-file`、`--lock` 与 [install.py](../scripts/install.py) 的 `--packages` 继续只接受包名，收到路径 token 即零写入失败；固定计划是显式选择，计划里已列出的发布技能不被默认排除过滤。
 
-`--from` 可单独使用（不必 `--meta`）。`scope=s` 只要求源提供 skills；`scope=c` 要求 CLI 源；`scope=a` 要求源覆盖全部所选分类，且含 `docs-core.sh`。`--meta` 与 `--from` 可同时用：先装元库，再叠加 `--from`。
+`--from` 不能代替 `scope=m` 要求的模块包名。`scope=s` 需提供技能及可解析的依赖；`scope=c` 要求 CLI 源；`scope=a` 要求源覆盖全部所选分类，且含 `docs-core.sh`。`--meta` 与 `--from` 可同时用：先装元库，再叠加 `--from`。
 
 ### CLI 与 skill 依赖
 
@@ -39,7 +40,7 @@
 - 保留运行脚本、共享库、`agents/openai.yaml` 和技能执行所需的 `validate-*` 等产物校验脚本；不按名称中的 `test` 或 `validate` 泛删。
 - 默认不安装 `agent-publish` 与 `kb-publish`：`--scope=a`/`s`、整元库树、`agent/` 树、技能父目录来源都跳过它们，也不建立其 IDE 链接。规则由 `agent-install` 本地维护，不写进技能清单。
 
-同步目录内旧的排除项会清理；顶层清理同一安装源上次管理且本次已从源端删除的项，以及源端仍提供但按过滤规则排除的类别根项（如桶级 `README.md`）。安装源清单存放在 `$HOME/.agents/.agent-install/manifests`，不进入 IDE 链接。无清单记录的本地或第三方顶层项保留；同名项被多个安装源管理时，只要仍有任一源声明即保留。未选 scope 和 IDE 自有文件不受此规则清理。所选分类内保留的第三方资源也会建立 IDE 链接，但不因建立链接而清理其内容。预览报告过滤、清理和链接范围，不写盘。
+新装只生成运行所需的模块、技能及所选 CLI，不生成旧副本、兼容链接或转发脚本。历史清理只处理已证明归属、有可用替代目标且引用校验通过的旧项。不得按目录整批删除。即使使用局部 scope 或工程 target，也须检查[全局迁移与保护边界](gates.md)。
 
 研发资源留在元库，相关维护说明中的测试、评测路径须在元库执行。
 
@@ -80,17 +81,17 @@ bash "$HOME/.agents/skills/agent-install/scripts/agent-install.sh" \
 # 单技能（含 SKILL.md 的 cli: 依赖）
 bash "$HOME/.agents/skills/agent-install/scripts/agent-install.sh" \
   --scope=s --from /path/to/zto-docs/agent/skills/ops-diagnose \
-  --agents=cursor,codex --workspace "$HOME/workspaces"
+  --agents=cursor,codex --workspace "$HOME/workspaces" --dry-run
 
 # 仅 CLI
 bash "$HOME/.agents/skills/agent-install/scripts/agent-install.sh" \
   --scope=c --from /path/to/zto-docs/agent/cli/ops-diagnose \
-  --agents=cursor,codex --workspace "$HOME/workspaces"
+  --agents=cursor,codex --workspace "$HOME/workspaces" --dry-run
 
 # 整树
 bash "$HOME/.agents/skills/agent-install/scripts/agent-install.sh" \
   --scope=a --from /path/to/company-or-meta \
-  --agents=cursor,codex --workspace "$HOME/workspaces"
+  --agents=cursor,codex --workspace "$HOME/workspaces" --dry-run
 ```
 
 ## 平台适配
@@ -106,4 +107,4 @@ bash "$HOME/.agents/skills/agent-install/scripts/agent-install.sh" \
 - `platform_link_create`（`lib/path.sh`）统一创建入口，`symlink_points_to` 同时识别符号链接、junction 与硬链接（后者用 inode 同一性 `-ef` 判定）。
 - rsync 缺失时 `sync_dir` 自动回退到 `cp -R` + 排除项清理；功能一致，增量效率较低。
 - 测试可注入 `LINK_CREATOR`、`WINDOWS_PATH_CONVERTER`、`AGENT_INSTALL_PYTHON`、`AGENT_INSTALL_VENV_PY_REL` 模拟 Windows 行为，无需真实 Windows 环境。
-- Windows 下 IDE 目录默认位于 `$HOME`（如 `C:\Users\<用户>\.workbuddy`）；若目标已存在且非链接，仍按覆盖边界先备份。
+- Windows 下 IDE 目录默认位于 `$HOME`（如 `C:\Users\<用户>\.workbuddy`）；迁移时保留 IDE 自有目录与非受管链接。

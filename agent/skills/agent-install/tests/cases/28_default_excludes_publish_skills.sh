@@ -8,12 +8,7 @@ publish_skills=(agent-publish kb-publish)
 
 make_publish_fixture() {
   local meta="$1" skill
-  make_meta_fixture "$meta"
-  # 显式发布技能路径需要完整依赖闭包；临时元库必须提供该闭包。
-  mkdir -p "$meta/agent/modules/platform"
-  cp -R "$ROOT_DIR/agent/modules/platform/distribution" "$meta/agent/modules/platform/"
-  mkdir -p "$meta/agent/modules/core"
-  cp -R "$ROOT_DIR/agent/modules/core/collaboration" "$meta/agent/modules/core/"
+  make_runtime_fixture "$meta"
   for skill in "${publish_skills[@]}"; do
     cp -R "$ROOT_DIR/agent/skills/$skill" "$meta/agent/skills/"
   done
@@ -49,7 +44,7 @@ for mode in default scope-a; do
   assert_publish_absent "$home" "$mode"
   assert_file_exists "$home/.agents/skills/demo/nested/data.txt"
   assert_file_exists "$home/.agents/skills/demo-skill/SKILL.md"
-  assert_file_exists "$home/.agents/rules/item.txt"
+  assert_file_exists "$home/.agents/modules/core/foundation/scripts/lib/docs-core.sh"
   assert_file_exists "$home/.agents/modules/item.txt"
   assert_symlink_points_to "$home/.codex/modules" "$home/.agents/modules"
   assert_symlink_points_to "$home/.codex/skills/demo-skill" "$home/.agents/skills/demo-skill"
@@ -73,7 +68,7 @@ for mode in from-meta from-agent; do
   run_agent_install "$home" --from "$src" --agents=codex >"$home/out" 2>&1
   assert_publish_absent "$home" "$mode"
   assert_file_exists "$home/.agents/skills/demo-skill/SKILL.md"
-  assert_file_exists "$home/.agents/rules/item.txt"
+  assert_file_exists "$home/.agents/modules/core/foundation/scripts/lib/docs-core.sh"
 done
 
 # 4) 技能父目录（meta 的技能目录与任意外部父目录）：父目录即使含发布技能也不恢复，直接点名才算显式。
@@ -98,22 +93,22 @@ for mode in meta-skills-parent arbitrary-parent; do
   assert_file_exists "$home/.agents/skills/demo-skill/SKILL.md"
 done
 
-# 4b) 替代分类源（rules/）中的发布技能同名目录仍按名称默认跳过，不能借道复制；
-# 未被默认排除的普通规则目录仍应安装并链接。
+# 4b) 替代分类源（skills/）中的发布技能同名目录仍按名称默认跳过，不能借道复制；
+# 未被默认排除的普通目录仍应安装并链接。
 alt_parent="$FIXTURE/alternate-category"
-mkdir -p "$alt_parent/rules/agent-publish" "$alt_parent/rules/plain-rule"
-printf 'rule payload\n' >"$alt_parent/rules/keep.txt"
-printf 'plain rule\n' >"$alt_parent/rules/plain-rule/note.txt"
-printf '# forged publish skill\n' >"$alt_parent/rules/agent-publish/SKILL.md"
-printf 'name: agent-publish\n' >"$alt_parent/rules/agent-publish/manifest.yaml"
+mkdir -p "$alt_parent/skills/agent-publish" "$alt_parent/skills/plain-dir"
+printf 'rule payload\n' >"$alt_parent/skills/keep.txt"
+printf 'plain rule\n' >"$alt_parent/skills/plain-dir/note.txt"
+printf '# forged publish skill\n' >"$alt_parent/skills/agent-publish/SKILL.md"
+printf 'name: agent-publish\n' >"$alt_parent/skills/agent-publish/manifest.yaml"
 home="$FIXTURE/alternate-category-home"
 mkdir -p "$home"
-run_agent_install "$home" --scope=r --from "$alt_parent/rules" --agents=codex >"$home/out" 2>&1
-assert_file_exists "$home/.agents/rules/keep.txt"
-assert_file_exists "$home/.agents/rules/plain-rule/note.txt"
-assert_symlink_points_to "$home/.codex/rules/plain-rule" "$home/.agents/rules/plain-rule"
-assert_dir_not_exists "$home/.agents/rules/agent-publish"
-[[ ! -L "$home/.codex/rules/agent-publish" ]] || fail "替代分类不应链接发布技能目录"
+run_agent_install "$home" --scope=s --from "$alt_parent/skills" --agents=codex >"$home/out" 2>&1
+assert_file_exists "$home/.agents/skills/keep.txt"
+assert_file_exists "$home/.agents/skills/plain-dir/note.txt"
+assert_symlink_points_to "$home/.codex/skills/plain-dir" "$home/.agents/skills/plain-dir"
+assert_dir_not_exists "$home/.agents/skills/agent-publish"
+[[ ! -L "$home/.codex/skills/agent-publish" ]] || fail "替代分类不应链接发布技能目录"
 
 # 5) 直接点名单个发布技能根目录属于显式选择，仍安装该技能本身。
 for skill in agent-publish kb-publish; do
