@@ -100,6 +100,36 @@ class CutoverTests(unittest.TestCase):
                     child=self.install + "; cp -R repo/agent/skills .agents/")
         self.assertTrue(self.old.exists() and link.exists())
 
+    def test_pinned_legacy_sibling_keeps_link_without_blocking_verified_leaf(self):
+        rel = "layouts/documents/markdown.md"
+        new = "modules/core/writing/contracts/documents/markdown.md"
+        data = (SCRIPTS.parents[2] / new).read_bytes()
+        self.put(self.agent / new, data)
+        old = self.put(self.store / rel, data)
+        pinned = self.put(old.with_name("session-path.md"), b"historical")
+        link = self.home / ".cursor/layouts"
+        link.parent.mkdir()
+        link.symlink_to(self.store / "layouts")
+        sys.path.insert(0, str(SCRIPTS))
+        self.addCleanup(sys.path.pop, 0)
+        import migration_plan
+        from unittest.mock import patch
+        key = migration_plan._owner(self.agent / "layouts")
+        self.put(self.store / f".agent-install/manifests/layouts/{key}.manifest",
+                 b"# agent-install manifest v1\ndocuments\n")
+        self.assertNotIn(rel, json.loads(self.invoke("--dry-run").splitlines()[0])["delete"])
+        import migration_ides
+        with patch.dict(migration_plan.PRESERVED, {
+            "layouts/documents/session-path.md": hashlib.sha256(pinned.read_bytes()).hexdigest()
+        }), patch.dict(migration_plan.HISTORY, {rel: (new, hashlib.sha256(data).hexdigest())}):
+            self.put(self.store / new, data)
+            plan = migration_plan.build_plan(self.store, self.agent, home=self.home)
+            result = migration_ides.preview(plan, self.store, self.home)
+            self.assertIn(str(link), result["retained"])
+            self.assertFalse(result["migrated"])
+            migration_ides.apply(result)
+            self.assertTrue(link.is_symlink() and (link.parent / new).is_file())
+
     def approval(self):
         output = self.invoke("--dry-run")
         return next(line.split()[-1] for line in output.splitlines()

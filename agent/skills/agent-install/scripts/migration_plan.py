@@ -8,7 +8,7 @@ import stat
 from itertools import product
 from pathlib import Path
 
-from migration_plan_history import HISTORY
+from migration_plan_history import HISTORY, PRESERVED
 
 CATEGORIES = ("rules", "protocols", "layouts", "semantics", "scripts")
 
@@ -101,7 +101,7 @@ def _materialized(plan, store, agent, old, claims):
 def _reason(plan, store, agent, old, info, claims):
     if info["kind"] != "file":
         return "unsafe-type"
-    if old not in HISTORY:
+    if old not in HISTORY and old not in PRESERVED:
         return "unmapped"
     category, entry, *_ = old.split("/")
     if claims is None:
@@ -115,6 +115,8 @@ def _reason(plan, store, agent, old, info, claims):
         plan["evidence"][old] = "source-manifest"
     else:
         return "unmanaged"
+    if old in PRESERVED:
+        return "historical-original" if info["sha256"] == PRESERVED[old] else "modified"
     target, *accepted = HISTORY[old]
     if info["sha256"] not in accepted:
         return "modified"
@@ -129,8 +131,23 @@ def _reason(plan, store, agent, old, info, claims):
 
 IDES = ("codex", "claude", "cursor", "trae", "workbuddy", "kiro")
 _REFERENCE = re.compile(
-    r"(?<![\w.-])(" + "|".join(CATEGORIES) + r")(?:/[\w./-]+)?(?![\w.-])"
+    r"(?<![\w.-])(" + "|".join(CATEGORIES) + r")(?:/[\w./-]*)?(?![\w.-])"
 )
+
+
+def instruction_refs(text):
+    for match in _REFERENCE.finditer(text):
+        # Bare directory names in project tree listings are not store paths.
+        if "/" in match.group().rstrip("/") or text.endswith("/", 0, match.start()):
+            yield match
+
+
+def rule_choices(text, match):
+    """Only literal, single-component brace lists narrow a rules/ reference."""
+    if match.group() != "rules/":
+        return []
+    choices = re.match(r"\{([\w-]+(?:,[\w-]+)+)\}/(?=$|[\s`'\"])", text[match.end():])
+    return ["rules/" + name for name in choices[1].split(",")] if choices else []
 
 
 def _consumer_ref(store, raw):
@@ -191,8 +208,9 @@ def _consumers(plan, home, store, target):
                 if Path(os.path.normpath(target)).is_relative_to(store):
                     refs.append(str(target.relative_to(store)))
         else:
-            refs = [m.group() for m in _REFERENCE.finditer(content)
-                    if "/" in m.group() or content.endswith("/", 0, m.start())]
+            refs = []
+            for match in instruction_refs(content):
+                refs.extend(rule_choices(content, match) or [match.group()])
 
         aliases = set()
         canonical = set()

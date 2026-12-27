@@ -196,7 +196,7 @@ def prepare(args):
     restrict_replacements(plan, selected)
     links = ides.preview(plan, args.store, args.home)
     docs = preview_instructions(plan, args.store, args.home)
-    released = set(links["migrated"])
+    released = set(links["migrated"] + links["retained"])
     pairs = {tuple(pair) for pair in docs["migrated_refs"]}
     # Inventory records the old leaf, not which IDE alias a consumer used.
     # Keep every entry covering a leaf with an outstanding reference.
@@ -208,7 +208,7 @@ def prepare(args):
                  if can_release(old, released)}
     if released and removable != plan["replacements"]:
         links = ides.preview(dict(plan, replacements=removable), args.store, args.home)
-        released = set(links["migrated"])
+        released = set(links["migrated"] + links["retained"])
     for old, new in removable.items():
         if old in plan["delete"]:
             continue
@@ -325,7 +325,10 @@ def activate(args, batch, journal):
     verify_install(args, batch, journal)
     ides.apply(links)
     apply_instructions(docs)
-    verified = inventory.build_plan(store, args.agent_root, home=args.home, target=args.target)
+    for name in links["retained"]:
+        check(Path(name), plan["snapshots"][name])
+    verified = inventory.build_plan(store, args.agent_root, home=args.home, target=args.target,
+                                    migrated=links["retained"])
     for old in plan["delete"]:
         if verified["migrate"].get(old) != plan["migrate"][old]:
             raise RuntimeError(f"changed ownership, target or reference: {old}")

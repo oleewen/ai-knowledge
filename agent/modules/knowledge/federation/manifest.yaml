@@ -46,6 +46,7 @@ distribution:
   include:
     - manifest.yaml
     - knowledge_lifecycle.py
+    - contracts/federation.md
     - contracts/knowledge-lifecycle.md
     - operations/
     - manifest/

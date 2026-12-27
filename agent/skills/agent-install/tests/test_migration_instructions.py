@@ -97,6 +97,34 @@ class InstructionTests(unittest.TestCase):
                 self.assertEqual([], result["migrated"])
                 self.assertEqual([[str(self.doc), OLD]] if allowed else [], result["migrated_refs"])
 
+    def test_complete_rules_directory_and_unrelated_language_glob(self):
+        root = "modules/core/engineering/contracts"
+        names = set()
+        for old, (new, *_) in migration_plan.HISTORY.items():
+            if not old.startswith("rules/"):
+                continue
+            names.add(old.split("/")[1])
+            for path in (self.store / old, self.agent / new, self.store / new):
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes((SCRIPTS.parents[2] / new).read_bytes())
+        manifest = next((self.store / ".agent-install/manifests/rules").glob("*.manifest"))
+        manifest.write_text("# agent-install manifest v1\n" + "\n".join(sorted(names)) + "\n")
+        suffix = " ~/.claude/rules/{python,web}/\nrules/   — Project rules\nscripts/  — Tools"
+        self.doc.write_text("~/.agents/rules/" + suffix)
+        import hashlib
+        conventions = "rules/CONVENTIONS.md"
+        digest = hashlib.sha256((self.store / conventions).read_bytes()).hexdigest()
+        override = {conventions: (root + "/CONVENTIONS.md", digest)}
+        with patch.dict(migration_plan.HISTORY, override):
+            result = self.preview()
+        self.assertEqual(6, len(result["migrated_refs"]))
+        instructions.apply(result)
+        self.assertEqual("~/.agents/" + root + "/" + suffix, self.doc.read_text())
+        instructions.rollback(result)
+        (self.store / "rules/private").touch()
+        with patch.dict(migration_plan.HISTORY, override):
+            self.assertFalse(self.preview()["replace"])
+
     def test_external_edit_before_apply_and_after_apply_is_not_overwritten(self):
         result = self.preview()
         self.doc.write_bytes(b"external")

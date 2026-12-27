@@ -5,7 +5,7 @@ import stat
 import tempfile
 from pathlib import Path
 
-from migration_plan import IDES, _REFERENCE, snapshot
+from migration_plan import HISTORY, IDES, instruction_refs, _leaves, rule_choices, snapshot
 
 
 def _explicit(text, match, store, home):
@@ -22,6 +22,17 @@ def _explicit(text, match, store, home):
                 pos == 0 or text[pos - 1].isspace() or text[pos - 1] in "'\"\x60([=<>:：，。"):
             return True
     return False
+
+
+def _rules_directory(plan, store):
+    root = "modules/core/engineering/contracts"
+    expected = {old: root + "/" + old.split("/", 1)[1]
+                for old in HISTORY if old.startswith("rules/")}
+    if not all(plan["replacements"].get(old) == new for old, new in expected.items()):
+        return {}
+    if {str(p.relative_to(store)) for p in _leaves(store / "rules")} != set(expected):
+        return {}
+    return expected
 
 
 def preview(plan, store, home):
@@ -45,11 +56,23 @@ def preview(plan, store, home):
             text = _read(path, info).decode("utf8", "surrogateescape")
             changed = set()
             kept = len(result["keep"])
-            for match in _REFERENCE.finditer(text):
+            for match in instruction_refs(text):
                 old = match.group().rstrip("./")
-                if "/" not in match.group() and not text.endswith("/", 0, match.start()):
-                    continue
                 row = dict(path=key, offset=match.start(), old=old)
+                choices = rule_choices(text, match)
+                if choices:
+                    result["keep"].extend(dict(row, old=choice, reason="literal-choice")
+                                          for choice in choices)
+                    continue
+                if match.group() == "rules/" and _explicit(text, match, store, home):
+                    directory = _rules_directory(plan, store)
+                    if directory:
+                        for target in directory.values():
+                            source = plan["planned"].get(target, str(store / target))
+                            result["targets"][target] = plan["snapshots"][source]["sha256"]
+                        changed.update(directory)
+                        result["replace"].append(dict(row, new="modules/core/engineering/contracts"))
+                        continue
                 new = plan["replacements"].get(old)
                 if not new:
                     result["keep"].append(dict(row, reason=plan["keep"].get(old, "unmapped")))

@@ -6,5 +6,5 @@ contract_version: "1.0"
 exports:
   api: __init__.py
 distribution:
-  include: [manifest.yaml, __init__.py]
+  include: [manifest.yaml, __init__.py, quality.md]
   dev: [tests]
