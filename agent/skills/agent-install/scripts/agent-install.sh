@@ -515,7 +515,7 @@ agent_install_remove_managed_ide_links() {
   for agent in "${ENABLED_AGENTS[@]}"; do
     category_link="$(agent_install_root "$agent")/$category"
     # 整个分类目录已链接到实体树时，删除实体即同步生效。
-    [[ -L "$category_link" ]] && continue
+    [[ -L "${category_link%/*}" || -L "$category_link" ]] && continue
     link="$category_link/$base"
     symlink_points_to "$link" "$source_path" || continue
     if dry_run_enabled; then
@@ -549,68 +549,26 @@ agent_store_root() {
 
 agent_install_root() {
   local agent="$1"
-  abs_path "${CFG[target_abs]}/$(get_agent_dir "$agent")"
-}
-
-backup_existing_target_path() {
-  local p="$1"
-  [[ -e "$p" || -L "$p" ]] || return 0
-
-  if [[ -L "$p" ]]; then
-    local target_root existing stamp dry_run
-    target_root="$(strip_trailing_slash "$(abs_path "${CFG[target_abs]}")")"
-    existing="$p"
-    stamp="${CFG[stamp]}"
-    dry_run="${CFG[dry_run]}"
-
-    local backup_root rel backup_target
-    [[ -n "$stamp" ]] || stamp="$(date +%Y-%m-%d_%H-%M-%S)"
-    backup_root="${target_root}/.docs-init/${stamp}"
-    rel="$(backup_rel_under_root "$target_root" "$existing")"
-
-    backup_target="${backup_root}/${rel}"
-    if [[ -e "$backup_target" || -L "$backup_target" ]]; then
-      local i=1
-      while [[ -e "${backup_target}.__${i}" || -L "${backup_target}.__${i}" ]]; do (( i++ )); done
-      backup_target="${backup_target}.__${i}"
-    fi
-
-    if [[ "$dry_run" == '1' ]]; then
-      printf '信息: [dry-run] 将备份：%s → %s\n' "$existing" "$backup_target" >&2
-      return 0
-    fi
-
-    mkdir -p "$(dirname "$backup_target")" 2>/dev/null || true
-    mv "$existing" "$backup_target"
-    printf '信息: 已备份：%s → %s\n' "$existing" "$backup_target" >&2
-    return 0
-  fi
-
-  docs_backup_path_to_init "${CFG[target_abs]}" "$p" "${CFG[stamp]}" "${CFG[dry_run]}"
+  # 保留 IDE 根路径本身，避免提前解析软链后误写其指向的目录。
+  printf '%s/%s\n' "${CFG[target_abs]}" "$(get_agent_dir "$agent")"
 }
 
 ensure_symlink() {
   local src="$1" dst="$2"
-
-  # IDE 根或分类目录可能已链接到实体树；不能搬走同一实体再创建自循环链接。
-  # 路径比较也覆盖 dry-run 中尚未复制、但父目录已指向同一位置的条目。
-  if [[ "$src" -ef "$dst" ]] || [[ "$(abs_path "$src")" == "$(abs_path "$dst")" ]]; then
+  if [[ -L "${dst%/*}" || -L "$agent_dir" ]]; then
+    warn "跳过软链父目录下的入口：$dst"
     return 0
   fi
-
-  if symlink_points_to "$dst" "$src"; then
-    return 0
-  fi
-
   if [[ -e "$dst" || -L "$dst" ]]; then
-    backup_existing_target_path "$dst"
+    [[ "$src" -ef "$dst" ]] || symlink_points_to "$dst" "$src" || warn "保留已有入口：$dst"
+    return 0
   fi
 
   if [[ "${CFG[dry_run]}" == '1' ]]; then
     log "[dry-run] 链接: $dst -> $src"
     return 0
   fi
-  ensure_dir "$(dirname "$dst")"
+  [[ -e "$src" ]] || error "链接目标不存在: $src"
   platform_link_create "$src" "$dst" || error "创建软链失败: $dst"
 }
 
@@ -619,6 +577,10 @@ link_store_into_agent_root() {
   store="$(agent_store_root)"
   agent_dir="$(agent_install_root "$agent")"
   info ">>> 链接 ${agent}：${store} -> ${agent_dir}"
+  if [[ -L "$agent_dir" ]]; then
+    warn "保留 IDE 根目录软链：$agent_dir"
+    return 0
+  fi
   ensure_dir "$agent_dir"
 
   local nullglob_was_set=1
@@ -631,6 +593,10 @@ link_store_into_agent_root() {
         ;;
     esac
 
+    if [[ -L "$agent_dir/$category" ]]; then
+      warn "保留分类目录软链：$agent_dir/$category"
+      continue
+    fi
     ensure_dir "$agent_dir/$category"
     if [[ -n "${INSTALL_PLAN_JSON:-}" && "$category" == skills ]]; then
       # 包计划只激活本次选中的技能，避免从源目录为未安装的技能建断链。
@@ -1041,6 +1007,7 @@ agent_install_one_cli() {
 
   for agent in "${ENABLED_AGENTS[@]}"; do
     agent_root="$(agent_install_root "$agent")"
+    [[ ! -L "$agent_root" && ! -L "$agent_root/cli" && ! -L "$agent_root/cli/$name" ]] || continue
     venv_dir="$agent_root/cli/$name"
     venv_py="$venv_dir/$py_rel"
     info ">>> 安装 CLI：$name → $venv_dir"
@@ -1405,6 +1372,7 @@ agent_install_package_preflight() {
   if [[ -z "${CFG[packages]}${CFG[packages_file]}${CFG[lock]}" ]]; then
     # 本仓全量按清单求解，外部无清单目录仍按来源同步。
     [[ "${CFG[scope]}" == [as] && -n "${CFG[repo_root]}" && ${#FROM_PATHS[@]} == 0 &&
+       -f "${CFG[repo_root]}/agent/modules/core/foundation/scripts/lib/manifest.yaml" &&
        -f "${CFG[repo_root]}/agent/skills/agent-install/manifest.yaml" ]] || return 0
     agent_install_check_runtime
     DEFAULT_PLAN=1
@@ -1477,6 +1445,33 @@ PY
   INSTALL_PLAN_JSON="$output"
 }
 
+agent_install_default_file() {
+  local root="$1" rel="$2" store="${CFG[store_abs]}" path
+  agent_install_rel_excluded "$rel" && return 0
+  path="$store/$rel"
+  [[ ! -e "$path" || -f "$path" ]] || error "运行文件目标不是普通文件: $path"
+  while [[ "$path" != "$store" ]]; do
+    [[ ! -L "$path" ]] || error "运行文件目标含软链: $path"
+    path="${path%/*}"
+  done
+  copy_file_plain "$root/$rel" "$store/$rel"
+}
+
+# 与迁移事务的默认范围一致。逐文件补齐无包契约，不清空用户目录。
+agent_install_default_resources() {
+  local root="${CFG[repo_root]}/agent" dir file
+  if [[ -f "$root/skills/routing.md" && ! -L "$root/skills/routing.md" ]]; then
+    agent_install_default_file "$root" skills/routing.md
+  fi
+  [[ "${CFG[scope]}" == a ]] || return 0
+  for dir in "$root"/modules/{knowledge/instance,knowledge/authoring,core/collaboration,core/development}/contracts; do
+    [[ -d "$dir" ]] || continue
+    while IFS= read -r -d '' file; do
+      agent_install_default_file "$root" "${file#"$root"/}"
+    done < <(find "$dir" -type f -print0)
+  done
+}
+
 # 外层迁移入口统一管理安装、激活与恢复。这里仅执行已复核的计划。
 agent_install_apply_install_plan() {
   local output="$1" python src rel dst specs
@@ -1497,15 +1492,28 @@ for item in json.load(sys.stdin)["packages"]:
       modules/*) agent_install_category_selected modules || INSTALL_CATEGORIES+=(modules) ;;
       *) error "包目标不在 modules/skills 中: $rel" ;;
     esac
+    dry_run_enabled && continue
     dst="$(agent_store_root)/$rel"
     ensure_dir "$(dirname "$dst")"
     sync_runtime_tree "$src" "$dst"
   done <<<"$specs"
   if (( ${#PLAN_SKILLS[@]} )); then INSTALL_CATEGORIES+=(skills); fi
+  if (( DEFAULT_PLAN )); then agent_install_default_resources; fi
   if (( DEFAULT_PLAN && INSTALL_CLI )); then
     agent_install_register_cli_tree "${CFG[repo_root]}/agent/cli"
   fi
   agent_install_flush_clis
+  if ! dry_run_enabled; then
+    agent_install_write_plan_records "$output" "$python"
+  fi
+  local agent
+  for agent in "${ENABLED_AGENTS[@]}"; do
+    link_store_into_agent_root "$agent"
+  done
+}
+
+agent_install_write_plan_records() {
+  local output="$1" python="$2"
   if [[ "${AGENT_INSTALL_INJECT:-}" == ownership ]]; then
     printf '%s\n' '归属记录更新失败' >&2
     exit 1
@@ -1524,10 +1532,6 @@ if os.environ.get("AGENT_INSTALL_INJECT") == "discovery":
     raise SystemExit(1)
 write_discovery(store, owned, os.environ.get("PLAN_AGENTS", "").split())
 PY
-  local agent
-  for agent in "${ENABLED_AGENTS[@]}"; do
-    link_store_into_agent_root "$agent"
-  done
 }
 
 # 在配置、包复制和链接变动前验证整套正式工具。纯分类来源沿用原有契约。
@@ -1636,6 +1640,7 @@ agent_install_cutover() {
   fi
   [[ -f "$helper" ]] || error "缺少迁移入口: $helper"
   python="$(agent_install_venv_python)"
+  export AM_DEFAULT_PLAN="$DEFAULT_PLAN"
   export AM_MIGRATION_PARENT="$BASHPID" AM_INSTALL_PLAN="$INSTALL_PLAN_JSON"
   exec "$python" -B "$helper" "${args[@]}" -- "$BASH" "$SCRIPT_DIR/agent-install.sh" "$@"
 }
@@ -1665,17 +1670,13 @@ agent_install_main() {
   ensure_dir "$(agent_store_root)"
   if [[ -n "${INSTALL_PLAN_JSON:-}" ]]; then
     info "安装计划：${INSTALL_PLAN_JSON}"
-    if [[ "${CFG[dry_run]}" == 1 ]]; then
-      info "预览完成：agent-install（未写入）"
-      return 0
-    fi
-    docsconfig_write_workspace "$(agent_store_root)" "${CFG[workspace]}" "${CFG[dry_run]}"
-    agent_install_apply_install_plan "$INSTALL_PLAN_JSON"
-    info "完成：agent-install"
-    return 0
   fi
   docsconfig_write_workspace "$(agent_store_root)" "${CFG[workspace]}" "${CFG[dry_run]}"
-  agent_install_install
+  if [[ -n "${INSTALL_PLAN_JSON:-}" ]]; then
+    agent_install_apply_install_plan "$INSTALL_PLAN_JSON"
+  else
+    agent_install_install
+  fi
   if [[ "${CFG[dry_run]}" == 1 ]]; then
     info "预览完成：agent-install（未写入）"
   else
