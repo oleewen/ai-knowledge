@@ -3,6 +3,7 @@ type: Architecture Chapter
 tags: [architecture, chapter]
 title: 数据治理
 ---
+<!-- markdownlint-disable-next-line MD025 -->
 # 数据治理
 
 [返回 · 数据架构](../README.md)
@@ -11,7 +12,7 @@ title: 数据治理
 
 ## 数据标准
 
-命名、编码、单位与代码表。
+按[数据标准](data-standards.md)核对命名、编码、单位与代码表，登记偏差、整改责任与复核结果。
 
 ## 数据字典
 
@@ -23,4 +24,4 @@ title: 数据治理
 
 ## 数据血缘
 
-血缘粒度、采集方式与影响分析用途。
+按属性组从 BO、DD 追到 ENT，再查 TBL 或 PDS 的读写证据。来源变化时沿消费关系核查受影响的共享和分析口径。

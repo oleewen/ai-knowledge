@@ -9,7 +9,7 @@ title: 数据概述
 
 本系统的数据范围与跨服务交接。
 
-> **数据概述 SSOT**：方案数据主权与跨产品服务交接见业务层 data · data-overview；企业原则、全景、生命周期、治理、仓湖、安全见企业层 data 对应章。主数据见方案 data · data-model；本系统 DS/ENT 见 [数据模型](data-model.md)。
+> **数据概述 SSOT**：方案数据主权与跨产品服务交接见业务层 data · data-overview；企业层 data · data-landscape 核对 BO 与 DD，data-standards 核对覆盖范围，data-sharing 核对副本与权威来源，原则与生命周期、治理、安全、仓湖见对应章。主数据见方案 data · data-model；本系统 DS/ENT 见 [数据模型](data-model.md)。
 
 ## 本系统数据范围
 

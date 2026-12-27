@@ -66,7 +66,7 @@ knowledge/
 | --- | --- | --- |
 | 业务 | [business/README.md](knowledge/business/README.md) | VC / VS / BD / BSD / EC / BU / BS / BI |
 | 产品 | [product/README.md](knowledge/product/README.md) | 战略、[分类](knowledge/product/chapters/product-classification.md)、[全景](knowledge/product/chapters/product-landscape.md)、度量与体验标准。仅引用业务 PL |
-| 应用 | [application/README.md](knowledge/application/README.md) | 企业架构标准，无本层实体 |
+| 应用 | [application/README.md](knowledge/application/README.md) | [应用架构原则](knowledge/application/chapters/architecture-principles.md)、[适用范围](knowledge/application/chapters/application-landscape.md#原则适用范围)、参考架构、集成架构与架构治理，无本层实体 |
 | 数据 | [data/README.md](knowledge/data/README.md) | 企业架构标准，无本层实体 |
 | 技术 | [technical/README.md](knowledge/technical/README.md) | TC |
 | overview | [overview/README.md](knowledge/overview/README.md) | extract / archive / tag |
@@ -92,6 +92,7 @@ knowledge/
 | id | 名称 |
 | --- | --- |
 | [BD-EXAMPLE](knowledge/business/BD/BD-EXAMPLE/BD-EXAMPLE.md) | 示例业务域 |
+| [BI-ORDER](knowledge/business/BI/BI-ORDER.md) | 交易与履约共享的订单业务身份 |
 | [BS-EXAMPLE](knowledge/business/BS/BS-EXAMPLE.md) | 示例业务解决方案 |
 | [BSD-EXAMPLE](knowledge/business/BD/BD-EXAMPLE/BSD-EXAMPLE.md) | 示例一级业务子域 |
 | [BSD-EXAMPLE-L2](knowledge/business/BD/BD-EXAMPLE/BSD-EXAMPLE-L2.md) | 示例二级业务子域 |

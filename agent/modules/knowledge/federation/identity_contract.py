@@ -106,7 +106,13 @@ def query_identity(docs_dir, contract, *, values=None, sources=None):
         dims, rules = merged["dimensions"], merged["combination_constraints"]
         paths.append(str(path))
         for rule in rules:
-            if set(rule) not in ({"if", "forbids"}, {"when", "requires"}) or not all(
+            if set(rule) == {"when_values", "requires_values"}:
+                if not all(isinstance(group, dict) and group and all(
+                    name in dims and isinstance(value, str) and value.strip()
+                    for name, value in group.items()
+                ) for group in rule.values()):
+                    raise ValueError(f"{layer} 组合约束无效 {rule}")
+            elif set(rule) not in ({"if", "forbids"}, {"when", "requires"}) or not all(
                 isinstance(name, str) and name in dims for name in rule.values()
             ):
                 raise ValueError(f"{layer} 组合约束无效 {rule}")
