@@ -18,14 +18,14 @@ title: 业务架构
 
 | 链序 | 层级 | ID | 名称 | 文件/目录 |
 |------|------|----|------|-----------|
-| 1 | DE | DE-EXAMPLE | 订单 | [创建与状态](AGG-EXAMPLE/DE-EXAMPLE.md) |
-| 2 | VO | VO-MONEY | 金额 | [跨聚合运算](VO-MONEY.md) |
-| 3 | DMS | DMS-LIMIT | 可退额度 | [余额判断](AGG-REFUND/DMS-LIMIT.md) |
-| 4 | DMS | DMS-REVIEW | 退款复核 | [门槛判断](AGG-REFUND/DMS-REVIEW.md) |
+| 1 | DE | DE-EXAMPLE | 订单 | [创建与状态](DE/DE-EXAMPLE/DE-EXAMPLE.md) |
+| 2 | VO | VO-MONEY | 金额 | [跨聚合运算](VO/VO-MONEY/VO-MONEY.md) |
+| 3 | DMS | DMS-LIMIT | 可退额度 | [余额判断](DMS/DMS-LIMIT/DMS-LIMIT.md) |
+| 4 | DMS | DMS-REVIEW | 退款复核 | [门槛判断](DMS/DMS-REVIEW/DMS-REVIEW.md) |
 
 ## 从入口核对行为
 
 代码符号均为设计示例，真实源码、部署与消息送达未核实。系统定义行为与事件条件，应用记录判断落点。
 
-- [创建入口](../application/MS-EXAMPLE/API-EXAMPLE.md) → [创建操作](../application/MS-EXAMPLE/AS-EXAMPLE.md) → 事务脚本 `createOrder` → AB-EXAMPLE。DE 描述脚本操作的订单记录，无需领域类或 DMS。若导入任务直接写表，可能绕过业务标识检查，须另查调用点和拒绝用例。
+- [创建入口](../application/APP-EXAMPLE/MS-EXAMPLE/API-EXAMPLE/API-EXAMPLE.md) → [创建操作](../application/APP-EXAMPLE/MS-EXAMPLE/AS-EXAMPLE.md) → 事务脚本 `createOrder` → AB-EXAMPLE。DE 描述脚本操作的订单记录，无需领域类或 DMS。若导入任务直接写表，可能绕过业务标识检查，须另查调用点和拒绝用例。
 - AB-REFUND 先判额度，再判复核。两个 DMS 均不拥有 AB，任何单项判断通过都不能证明受理事件成立。角色差异见[产品场景](../product/README.md)。

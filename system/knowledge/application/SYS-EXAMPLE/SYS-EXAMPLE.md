@@ -1,6 +1,7 @@
 ---
 ontology:
   version: 1
+  model_version: v2
   id: "SYS-EXAMPLE"
   type: "System"
   title: "示例系统"
@@ -14,7 +15,7 @@ ontology:
 
 ## 关系
 
-- implements_to: [PD-EXAMPLE](../../product/PD-EXAMPLE/PD-EXAMPLE.md)
+- implements_to: [PD-EXAMPLE](../../product/PD/PD-EXAMPLE/PD-EXAMPLE.md)
 - implemented_by: [APP-EXAMPLE](APP-EXAMPLE/APP-EXAMPLE.md)
 
 ## 跨视角

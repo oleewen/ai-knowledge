@@ -1,6 +1,7 @@
 ---
 ontology:
   version: 1
+  model_version: v2
   id: "PD-EXAMPLE"
   type: "Product"
   title: "示例产品"
@@ -15,9 +16,9 @@ ontology:
 ## 关系
 
 - parent: PL-EXAMPLE
-- children: [PM-EXAMPLE](PM-EXAMPLE/PM-EXAMPLE.md)
-- children: [SR-EXAMPLE](../SR/SR-EXAMPLE/SR-EXAMPLE.md)
-- implemented_by: [SYS-EXAMPLE](../../application/SYS-EXAMPLE/SYS-EXAMPLE.md)
+- children: [PM-EXAMPLE](../../PD-EXAMPLE/PM-EXAMPLE/PM-EXAMPLE.md)
+- children: [SR-EXAMPLE](../../SR/SR-EXAMPLE/SR-EXAMPLE.md)
+- implemented_by: [SYS-EXAMPLE](../../../application/SYS-EXAMPLE/SYS-EXAMPLE.md)
 
 ## 跨视角
 

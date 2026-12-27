@@ -23,7 +23,7 @@ title: 接口管理
 
 ## 内部 API
 
-[创建入口](../MS-EXAMPLE/API-EXAMPLE.md)直接指向[创建操作](../MS-EXAMPLE/AS-EXAMPLE.md)。操作内部调用其他服务仍算直接入口。HTTP 记录方法与路径，RPC 记录服务方法与超时，消息记录主题、消费组和确认策略，任务记录调度条件、并发与重跑策略。每项都注明调用身份、权限、输入输出、失败语义与实现位置。
+[创建入口](../APP-EXAMPLE/MS-EXAMPLE/API-EXAMPLE/API-EXAMPLE.md)直接指向[创建操作](../APP-EXAMPLE/MS-EXAMPLE/AS-EXAMPLE.md)。操作内部调用其他服务仍算直接入口。HTTP 记录方法与路径，RPC 记录服务方法与超时，消息记录主题、消费组和确认策略，任务记录调度条件、并发与重跑策略。每项都注明调用身份、权限、输入输出、失败语义与实现位置。
 
 ### 条件分发走查
 

@@ -15,4 +15,4 @@ title: 业务知识库
 | 技术 | [technical/](technical/README.md) | 上游引用 |
 | overview 缓冲 | [overview/](overview/README.md) | `{NAME}-overview.md` |
 
-导航：本页 · INDEX-GUIDE 第四章。上层只写纯 ID：VC / VS / BD / BSD / EC / BU / BS / BI / TC。下层不建实体文件。跨层回写不登记（下层单侧指向上层）。
+导航见本层 INDEX-GUIDE 第三章「知识视角」。本模板未登记父库，上游实体使用纯 ID。上游类型包括 VC / VS / BD / BSD / EC / BU / BS / BI / TC。下游不重复建立上游实体文件。跨层回写不登记（下层单侧指向上层）。

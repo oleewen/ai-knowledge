@@ -8,7 +8,7 @@ title: 业务架构
 
 **本层 SSOT**：BC→AGG→AB。各级 BSD 由企业维护。企业标准只引用企业 business。方案 SSOT 只引用业务 business。
 
-目录与阅读顺序见本页。
+旧标识 `BSD-EXAMPLE-L3` 的父域是 `BSD-EXAMPLE-L2`。企业主定义及 BC 映射待核实，禁止将二者合并或把系统目录登记为子域。
 
 上一层入口：[../README.md](../README.md)。
 

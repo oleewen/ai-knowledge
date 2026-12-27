@@ -16,7 +16,7 @@ ontology:
 
 - implements_to: APP-EXAMPLE/MS-EXAMPLE
 - implements_to: AC-EXAMPLE
-- implemented_by: [APP-EXAMPLE/MS-EXAMPLE/API-EXAMPLE](API-EXAMPLE.md)
+- implemented_by: [APP-EXAMPLE/MS-EXAMPLE/API-EXAMPLE](API-EXAMPLE/API-EXAMPLE.md)
 
 ## 跨视角
 

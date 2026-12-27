@@ -8,7 +8,7 @@ title: 业务架构
 
 **业务子域**由企业主定义，业务层只引用。企业标准只引用企业 business。台账本页；字段 [business-meta.md](../../../agent/modules/knowledge/instance/contracts/perspective-meta.md#业务视角)。章节文件位于 `chapters/`。
 
-目录与阅读顺序见本页。
+`BU-EXAMPLE` 由企业层维护。业务层按 `BS-EXAMPLE` 组织流程与产品，业务单元不作为它们的父实体。
 
 ## 章节
 
@@ -25,4 +25,4 @@ title: 业务架构
 
 | 链序 | 层级 | ID | 名称 | 文件/目录 |
 |------|------|----|------|-----------|
-| L2 | BSD | BSD-EXAMPLE-L2 | 示例二级子域 | [企业主定义](../../../enterprise/knowledge/business/BD/BD-EXAMPLE/BSD-EXAMPLE-L2.md) |
+| L2 | BSD | BSD-EXAMPLE-L2 | 示例二级子域 | 企业主定义，本层仅引用 ID |

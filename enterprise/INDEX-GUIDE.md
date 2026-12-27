@@ -1,8 +1,8 @@
 ---
 type: Documentation
-title: company INDEX-GUIDE
+title: enterprise INDEX-GUIDE
 ---
-# company INDEX-GUIDE
+# enterprise INDEX-GUIDE
 
 > **最后更新**: 2026-12-05
 >
@@ -66,8 +66,8 @@ knowledge/
 | --- | --- | --- |
 | 业务 | [business/README.md](knowledge/business/README.md) | VC / VS / BD / BSD / EC / BU / BS / BI |
 | 产品 | [product/README.md](knowledge/product/README.md) | 无实体 |
-| 应用 | [application/README.md](knowledge/application/README.md) | 上游引用 |
-| 数据 | [data/README.md](knowledge/data/README.md) | 上游引用 |
+| 应用 | [application/README.md](knowledge/application/README.md) | 企业架构标准，无本层实体 |
+| 数据 | [data/README.md](knowledge/data/README.md) | 企业架构标准，无本层实体 |
 | 技术 | [technical/README.md](knowledge/technical/README.md) | TC |
 | overview | [overview/README.md](knowledge/overview/README.md) | extract / archive / tag |
 

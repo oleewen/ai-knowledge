@@ -93,19 +93,20 @@ knowledge/
 | --- | --- |
 | [AB-EXAMPLE](knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BC-EXAMPLE/AGG-EXAMPLE/AB-EXAMPLE.md) | 示例聚合行为 |
 | [AGG-EXAMPLE](knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BC-EXAMPLE/AGG-EXAMPLE/AGG-EXAMPLE.md) | 示例聚合 |
-| [AC-EXAMPLE](knowledge/application/SYS-EXAMPLE/APP-EXAMPLE/MS-EXAMPLE/AC-EXAMPLE.md) | 示例创建能力 |
+| [AC-EXAMPLE](knowledge/application/APP-EXAMPLE/MS-EXAMPLE/AC-EXAMPLE.md) | 示例创建能力 |
 | [APP-EXAMPLE](knowledge/application/SYS-EXAMPLE/APP-EXAMPLE/APP-EXAMPLE.md) | 示例应用 |
 | [APP-EXAMPLE/MS-EXAMPLE](knowledge/application/SYS-EXAMPLE/APP-EXAMPLE/MS-EXAMPLE/MS-EXAMPLE.md) | 示例微服务 |
 | [BC-EXAMPLE](knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BC-EXAMPLE/BC-EXAMPLE.md) | 示例限界上下文 |
-| [DD-EXAMPLE](knowledge/data/DD-EXAMPLE/DD-EXAMPLE.md) | 示例数据域 |
+| [DD-EXAMPLE](knowledge/data/DD/DD-EXAMPLE/DD-EXAMPLE.md) | 示例数据域 |
 | [DS-EXAMPLE](knowledge/data/DD-EXAMPLE/DS-EXAMPLE/DS-EXAMPLE.md) | 示例数据源 |
 | [ENT-EXAMPLE](knowledge/data/DD-EXAMPLE/DS-EXAMPLE/ENT-EXAMPLE.md) | 示例实体 |
-| [FT-EXAMPLE](knowledge/product/PD-EXAMPLE/PM-EXAMPLE/FT-EXAMPLE/FT-EXAMPLE.md) | 示例功能 |
-| [PD-EXAMPLE](knowledge/product/PD-EXAMPLE/PD-EXAMPLE.md) | 示例产品 |
+| [FT-EXAMPLE](knowledge/product/FT/FT-EXAMPLE/FT-EXAMPLE.md) | 示例功能 |
+| [PD-EXAMPLE](knowledge/product/PD/PD-EXAMPLE/PD-EXAMPLE.md) | 示例产品 |
 | [PM-EXAMPLE](knowledge/product/PD-EXAMPLE/PM-EXAMPLE/PM-EXAMPLE.md) | 示例产品模块 |
+| [SC-EXAMPLE](knowledge/application/SC/SC-EXAMPLE/SC-EXAMPLE.md) | 示例订单创建能力 |
 | [SR-EXAMPLE](knowledge/product/SR/SR-EXAMPLE/SR-EXAMPLE.md) | 示例系统规则 |
 | [SYS-EXAMPLE](knowledge/application/SYS-EXAMPLE/SYS-EXAMPLE.md) | 示例系统 |
-| [UC-EXAMPLE](knowledge/product/PD-EXAMPLE/PM-EXAMPLE/FT-EXAMPLE/UC-EXAMPLE.md) | 示例用例 |
+| [UC-EXAMPLE](knowledge/product/UC/UC-EXAMPLE/UC-EXAMPLE.md) | 示例用例 |
 | [AB-REFUND](knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BC-EXAMPLE/AGG-REFUND/AB-REFUND.md) | 示例退款受理 |
 | [AGG-REFUND](knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BC-EXAMPLE/AGG-REFUND/AGG-REFUND.md) | 示例退款申请 |
 <!-- docs-build:entity-index:end -->
@@ -120,7 +121,7 @@ knowledge/
 | APP | [APP-EXAMPLE.md](knowledge/application/SYS-EXAMPLE/APP-EXAMPLE/APP-EXAMPLE.md) |
 | MS | [MS-EXAMPLE.md](knowledge/application/SYS-EXAMPLE/APP-EXAMPLE/MS-EXAMPLE/MS-EXAMPLE.md) |
 | 业务 | [AGG-EXAMPLE.md](knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BC-EXAMPLE/AGG-EXAMPLE/AGG-EXAMPLE.md) |
-| 产品 | [PM-EXAMPLE.md](knowledge/product/PD-EXAMPLE/PM-EXAMPLE/PM-EXAMPLE.md) · [FT-EXAMPLE.md](knowledge/product/PD-EXAMPLE/PM-EXAMPLE/FT-EXAMPLE/FT-EXAMPLE.md) |
+| 产品 | [PM-EXAMPLE.md](knowledge/product/PD-EXAMPLE/PM-EXAMPLE/PM-EXAMPLE.md) · [FT-EXAMPLE.md](knowledge/product/FT/FT-EXAMPLE/FT-EXAMPLE.md) |
 | 数据 | [DS-EXAMPLE.md](knowledge/data/DD-EXAMPLE/DS-EXAMPLE/DS-EXAMPLE.md) · [ENT-EXAMPLE.md](knowledge/data/DD-EXAMPLE/DS-EXAMPLE/ENT-EXAMPLE.md) |
 
 ## 四、需求与设计

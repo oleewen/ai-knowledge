@@ -18,7 +18,7 @@ ontology:
 
 ## 跨视角
 
-- maps_to: [AGG-EXAMPLE](../../../business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BC-EXAMPLE/AGG-EXAMPLE/AGG-EXAMPLE.md)
+- (none)
 
 ## 详细说明
 

@@ -21,7 +21,7 @@ title: 中间件与基础组件
 
 从绑定的 implemented_by 找到[内部组件](../MW-EXAMPLE/CMP-EXAMPLE.md)，再区分方法和调用条件。以下调用关系为样例设定，操作与入口仅覆盖创建一条路径。
 
-- 主库断连 → save → [APP-EXAMPLE/MS-EXAMPLE/AS-EXAMPLE](../../application/MS-EXAMPLE/AS-EXAMPLE.md) → [APP-EXAMPLE/MS-EXAMPLE/API-EXAMPLE](../../application/MS-EXAMPLE/API-EXAMPLE.md) → UC-EXAMPLE → FT-EXAMPLE。创建能力 AC-EXAMPLE 受影响。按请求号关联连接错误与提交记录，未确认前不能报告创建成功。
+- 主库断连 → save → [APP-EXAMPLE/MS-EXAMPLE/AS-EXAMPLE](../../application/APP-EXAMPLE/MS-EXAMPLE/AS-EXAMPLE.md) → [APP-EXAMPLE/MS-EXAMPLE/API-EXAMPLE](../../application/APP-EXAMPLE/MS-EXAMPLE/API-EXAMPLE/API-EXAMPLE.md) → UC-EXAMPLE → FT-EXAMPLE。创建能力 AC-EXAMPLE 受影响。按请求号关联连接错误与提交记录，未确认前不能报告创建成功。
 - 缓存断连 → load 和[查询快照](../../data/ENT-EXAMPLE/PDS-SNAPSHOT.md)刷新受影响。观察回源流量与游标积压，恢复后限速重放。save 未走缓存，不能仅凭组件共享判定创建失败。回源压垮主库的间接影响须另查负载。
 
 ## 消息队列

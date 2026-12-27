@@ -17,4 +17,4 @@ title: 企业知识库
 
 本层 ID：VC-* / VS-* / BD-* / BSD-*（各级）/ EC-* / BU-* / BS-* / BI-* / TC-*。产品视角无实体。
 
-导航：[README.md](README.md) · 库根 INDEX-GUIDE 第四章。
+导航见本层 INDEX-GUIDE 第三章「知识视角」。

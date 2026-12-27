@@ -15,7 +15,7 @@ ontology:
 ## 关系
 
 - implements_to: APP-EXAMPLE/MS-EXAMPLE
-- implements_to: [APP-EXAMPLE/MS-EXAMPLE/AS-EXAMPLE](AS-EXAMPLE.md)
+- implements_to: [APP-EXAMPLE/MS-EXAMPLE/AS-EXAMPLE](../AS-EXAMPLE.md)
 
 ## 跨视角
 

@@ -19,8 +19,7 @@ ontology:
 
 ## 跨视角
 
-- mapped_by:
-  - [ENT-EXAMPLE](../../../../../data/DD-EXAMPLE/DS-EXAMPLE/ENT-EXAMPLE.md)
+- (none)
 
 ## 详细说明
 

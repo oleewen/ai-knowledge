@@ -19,7 +19,7 @@ title: 数据模型
 - 跨表投影。以 ENT-EXAMPLE 为逻辑对象，在同一读快照中用[主表](../ENT-EXAMPLE/TBL-EXAMPLE.md)按 id 左连接[扩展表](../ENT-EXAMPLE/TBL-DETAIL.md)。biz_id 原值转为 bizId，缺失的 reason 输出 null。内连接会漏掉历史主记录。
 - [查询快照](../ENT-EXAMPLE/PDS-SNAPSHOT.md)是非表结构。游标只覆盖新记录，旧行更新需按 id 失效并重建。缓存允许短时滞后，强一致查询直接读库。
 
-AC-EXAMPLE 要求创建前检查业务标识并逻辑写入 ENT-EXAMPLE。[APP-EXAMPLE/MS-EXAMPLE/AS-EXAMPLE](../../application/MS-EXAMPLE/AS-EXAMPLE.md) 只声明写主表。不能由逻辑映射推出它写扩展表、游标或缓存，也不能证明检查已执行。
+AC-EXAMPLE 要求创建前检查业务标识并逻辑写入 ENT-EXAMPLE。[APP-EXAMPLE/MS-EXAMPLE/AS-EXAMPLE](../../application/APP-EXAMPLE/MS-EXAMPLE/AS-EXAMPLE.md) 只声明写主表。不能由逻辑映射推出它写扩展表、游标或缓存，也不能证明检查已执行。
 
 ## 模型版本
 

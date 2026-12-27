@@ -5,6 +5,12 @@
 
 ## 开放代办
 
+### 四层样例核验
+
+- [ ] 接入真实联邦后，按登记链核对身份唯一性、入边和反向关系。四层模板只登记元库。[隔离测试](agent/dev/integration/test_knowledge_freshness.py)使用临时父链，结果仅适用于同仓样例。
+- [ ] 对照创建接口响应字段与订单主键映射，确认记录标识是否等同订单号。
+- [ ] 对照[应用技术台账](application/knowledge/technical/README.md)核实 MW-CACHE、MW-EXAMPLE、CMP-EXAMPLE 的运行版本、配置来源、部署、质量要求、监控、告警、诊断、回滚和恢复依据。[技术章节](application/knowledge/technical/chapters/technical-middleware.md)中的 800 毫秒超时、600 秒缓存寿命以及[组件记录](application/knowledge/technical/MW-EXAMPLE/CMP-EXAMPLE.md)中的版本坐标均为样例信息。缓存寿命超出样例上限 300 秒，需分别核对生效配置、新键及存量键。
+
 ### 四层治理设计后续实施
 
 按[四层知识库概要设计](DESIGN.md)对齐下列契约与工程能力。各项尚待实施和工程验证。

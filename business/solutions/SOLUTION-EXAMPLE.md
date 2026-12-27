@@ -19,7 +19,7 @@ tags: [example]
 
 ### 1.1 背景与问题
 
-以 企业业务单元 `BU-EXAMPLE` 与 [PL-EXAMPLE](../knowledge/product/BU-EXAMPLE/PL-EXAMPLE/PL-EXAMPLE.md) 的样例演示分析方法。实际业务现状、痛点与规模尚未提供。
+以 企业业务单元 `BU-EXAMPLE` 与 [PL-EXAMPLE](../knowledge/product/PL/PL-EXAMPLE/PL-EXAMPLE.md) 的样例演示分析方法。实际业务现状、痛点与规模尚未提供。
 
 ### 1.2 目标与成功度量
 
@@ -39,7 +39,7 @@ tags: [example]
 
 ### 2.2 产品服务与交付包边界
 
-- 分析范围：[PL-EXAMPLE](../knowledge/product/BU-EXAMPLE/PL-EXAMPLE/PL-EXAMPLE.md) 样例。
+- 分析范围：[PL-EXAMPLE](../knowledge/product/PL/PL-EXAMPLE/PL-EXAMPLE.md) 样例。
 - 范围外：其它产品服务的实现设计；是否影响其它服务需业务材料支持，不能因未登记就推断无影响。
 
 ### 2.3 约束与成功标准
@@ -64,15 +64,15 @@ C1（待核实）：跨产品职责边界是否冲突，需结合真实场景核
 
 ### 4.2 流程协同与系统承接
 
-[BP-EXAMPLE](../knowledge/business/BU/BP-EXAMPLE/BP-EXAMPLE.md) 的 ST 步骤内嵌于流程定义；可作为人工或自动步骤执行。系统承接者及输入输出待核实，不编造系统 ID。
+[BP-EXAMPLE](../knowledge/business/BP/BP-EXAMPLE/BP-EXAMPLE.md) 的 ST 步骤内嵌于流程定义；可作为人工或自动步骤执行。系统承接者及输入输出待核实，不编造系统 ID。
 
 ### 4.3 主数据主权
 
-产品服务已声明使用 [DD-EXAMPLE](../../system/knowledge/data/DD-EXAMPLE/DD-EXAMPLE.md)。该关系只证明样例中的使用关系；具体权威维护者及读写权限待确认，不能推断产品服务拥有主数据。
+产品服务已声明使用 [DD-EXAMPLE](../../system/knowledge/data/DD/DD-EXAMPLE/DD-EXAMPLE.md)。该关系只证明样例中的使用关系；具体权威维护者及读写权限待确认，不能推断产品服务拥有主数据。
 
 ### 4.4 技术基准与例外
 
-产品服务使用 [PL-PLATFORM-EXAMPLE](../knowledge/product/BU-EXAMPLE/PL-PLATFORM-EXAMPLE/PL-PLATFORM-EXAMPLE.md)，该技术服务型产品线内嵌服务目录并对标企业 TC。尚未核对实际企业技术基准，例外状态待核实，不声明“无例外”。
+产品服务使用 [PL-PLATFORM-EXAMPLE](../knowledge/product/PL/PL-PLATFORM-EXAMPLE/PL-PLATFORM-EXAMPLE.md)，该技术服务型产品线内嵌服务目录并对标企业 TC。尚未核对实际企业技术基准，例外状态待核实，不声明“无例外”。
 
 ## 5. 风险与待定
 

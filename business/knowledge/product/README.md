@@ -6,7 +6,7 @@ title: 产品架构
 
 [返回 · 业务知识库](../README.md)
 
-**本层 SSOT**：PL、BP；ST 内嵌 BP，ACT 在业务层首次定义。下层不建实体文件。跨层回写不登记（PD 由系统侧 `parent` 单侧指向 PL）。企业标准只引用企业 product。章节文件位于 `chapters/`。字段 [product-meta.md](../../../agent/modules/knowledge/instance/contracts/perspective-meta.md#产品视角)。
+**本层 SSOT**：PL。BP、ACT 由[业务视角](../business/README.md)维护，ST 内嵌于 BP。跨层回写不登记（PD 由系统侧 `parent` 单侧指向 PL）。企业标准只引用企业 product。章节文件位于 `chapters/`。字段 [product-meta.md](../../../agent/modules/knowledge/instance/contracts/perspective-meta.md#产品视角)。
 
 目录与阅读顺序见本页。
 
@@ -24,5 +24,5 @@ title: 产品架构
 
 | 链序 | 层级 | ID | 名称 | 文件/目录 |
 |------|------|----|------|-----------|
-| L2 | PL | PL-EXAMPLE | 示例产品线 | [BU-EXAMPLE/PL-EXAMPLE/PL-EXAMPLE.md](BU-EXAMPLE/PL-EXAMPLE/PL-EXAMPLE.md) |
-| L2 | PL | PL-PLATFORM-EXAMPLE | 示例技术服务型产品线 | [BU-EXAMPLE/PL-PLATFORM-EXAMPLE/PL-PLATFORM-EXAMPLE.md](BU-EXAMPLE/PL-PLATFORM-EXAMPLE/PL-PLATFORM-EXAMPLE.md) |
+| L2 | PL | PL-EXAMPLE | 示例产品线 | [PL/PL-EXAMPLE/PL-EXAMPLE.md](PL/PL-EXAMPLE/PL-EXAMPLE.md) |
+| L2 | PL | PL-PLATFORM-EXAMPLE | 示例技术服务型产品线 | [PL/PL-PLATFORM-EXAMPLE/PL-PLATFORM-EXAMPLE.md](PL/PL-PLATFORM-EXAMPLE/PL-PLATFORM-EXAMPLE.md) |

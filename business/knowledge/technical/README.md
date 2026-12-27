@@ -22,4 +22,4 @@ title: 技术架构
 
 | 链序 | 层级 | ID | 名称 | 文件/目录 |
 |------|------|----|------|-----------|
-| L2 | PL | PL-PLATFORM-EXAMPLE | 示例技术服务型产品线 | [PL-PLATFORM-EXAMPLE.md](../product/BU-EXAMPLE/PL-PLATFORM-EXAMPLE/PL-PLATFORM-EXAMPLE.md) |
+| L2 | PL | PL-PLATFORM-EXAMPLE | 示例技术服务型产品线 | [PL-PLATFORM-EXAMPLE.md](../product/PL/PL-PLATFORM-EXAMPLE/PL-PLATFORM-EXAMPLE.md) |

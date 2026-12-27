@@ -4,7 +4,7 @@ title: application（mode=s · standalone）
 ---
 # application（mode=s · standalone）
 
-独立安装：本树同时承载 **knowledge SSOT** 与完整 **SDX**。共享入口 [README.md](README.md)；安装差异 [INDEX-GUIDE.md](../INDEX-GUIDE.md) §7.2。
+独立安装：本树同时承载 **knowledge SSOT** 与完整 **SDX**。共享入口 [README.md](README.md)；安装差异见[快速开始的选型说明](../quick-start.md#选型)。
 
 ## 无父库建档
 
@@ -28,7 +28,7 @@ analysis ──→ srs ──→ requirements
 
 | 阶段 | 目录 | 主要产物 |
 |------|------|----------|
-| 知识基线 | [knowledge](knowledge/README.md) | 五视角实体；治理 [agent/semantics](../agent/modules/knowledge/README.md) |
+| 知识基线 | [knowledge](knowledge/README.md) | 五视角实体；治理 [agent/modules/knowledge](../agent/modules/knowledge/README.md) |
 | 分析 | [analysis](analysis/README.md) | `ANALYSIS-{IDEA-ID}.md` |
 | 需求 | [srs](srs/README.md) | `SRS-{IDEA-ID}.md` |
 | 交付 | [requirements](requirements/README.md) | `REQUIREMENT-{IDEA-ID}/MVP-*` |

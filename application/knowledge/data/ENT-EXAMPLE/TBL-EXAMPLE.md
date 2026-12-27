@@ -25,4 +25,4 @@ ontology:
 
 样例 DDL V1 为 `CREATE TABLE item (id BIGINT PRIMARY KEY, biz_id VARCHAR(64) NOT NULL UNIQUE)`。
 
-[APP-EXAMPLE/MS-EXAMPLE/AS-EXAMPLE](../../application/MS-EXAMPLE/AS-EXAMPLE.md) 写入，投影任务按 id 读取。唯一键阻止重复写入，非空约束不能拒绝空字符串。入口校验需另查源码。
+[APP-EXAMPLE/MS-EXAMPLE/AS-EXAMPLE](../../application/APP-EXAMPLE/MS-EXAMPLE/AS-EXAMPLE.md) 写入，投影任务按 id 读取。唯一键阻止重复写入，非空约束不能拒绝空字符串。入口校验需另查源码。

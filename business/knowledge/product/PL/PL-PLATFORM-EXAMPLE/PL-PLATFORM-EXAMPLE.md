@@ -15,7 +15,6 @@ ontology:
 ## 关系
 
 - parent: BS-EXAMPLE
-- implements_to: TC-EXAMPLE
 
 ## 跨视角
 

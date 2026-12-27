@@ -89,15 +89,15 @@ knowledge/
 
 | id | 名称 |
 | --- | --- |
-| [APP-EXAMPLE/MS-EXAMPLE/AS-EXAMPLE](knowledge/application/MS-EXAMPLE/AS-EXAMPLE.md) | 示例创建操作 |
-| [APP-EXAMPLE/MS-EXAMPLE/API-EXAMPLE](knowledge/application/MS-EXAMPLE/API-EXAMPLE.md) | 示例 API：创建 |
+| [APP-EXAMPLE/MS-EXAMPLE/AS-EXAMPLE](knowledge/application/APP-EXAMPLE/MS-EXAMPLE/AS-EXAMPLE.md) | 示例创建操作 |
+| [APP-EXAMPLE/MS-EXAMPLE/API-EXAMPLE](knowledge/application/APP-EXAMPLE/MS-EXAMPLE/API-EXAMPLE/API-EXAMPLE.md) | 示例 API：创建 |
 | [CMP-EXAMPLE](knowledge/technical/MW-EXAMPLE/CMP-EXAMPLE.md) | 示例组件 |
 | [MW-EXAMPLE](knowledge/technical/MW-EXAMPLE/MW-EXAMPLE.md) | 示例中间件绑定 |
 | [TBL-EXAMPLE](knowledge/data/ENT-EXAMPLE/TBL-EXAMPLE.md) | 示例数据表 |
-| [DE-EXAMPLE](knowledge/business/AGG-EXAMPLE/DE-EXAMPLE.md) | 示例订单 |
-| [DMS-LIMIT](knowledge/business/AGG-REFUND/DMS-LIMIT.md) | 示例可退额度 |
-| [DMS-REVIEW](knowledge/business/AGG-REFUND/DMS-REVIEW.md) | 示例退款复核 |
-| [VO-MONEY](knowledge/business/VO-MONEY.md) | 示例金额 |
+| [DE-EXAMPLE](knowledge/business/DE/DE-EXAMPLE/DE-EXAMPLE.md) | 示例订单 |
+| [DMS-LIMIT](knowledge/business/DMS/DMS-LIMIT/DMS-LIMIT.md) | 示例可退额度 |
+| [DMS-REVIEW](knowledge/business/DMS/DMS-REVIEW/DMS-REVIEW.md) | 示例退款复核 |
+| [VO-MONEY](knowledge/business/VO/VO-MONEY/VO-MONEY.md) | 示例金额 |
 | [PDS-SNAPSHOT](knowledge/data/ENT-EXAMPLE/PDS-SNAPSHOT.md) | 示例查询快照 |
 | [TBL-DETAIL](knowledge/data/ENT-EXAMPLE/TBL-DETAIL.md) | 示例扩展表 |
 | [TBL-REPLAY](knowledge/data/ENT-EXAMPLE/TBL-REPLAY.md) | 示例重放进度表 |
@@ -110,12 +110,12 @@ knowledge/
 
 | 类型 | 样例 |
 | --- | --- |
-| DE | [DE-EXAMPLE.md](knowledge/business/AGG-EXAMPLE/DE-EXAMPLE.md) |
-| VO | [VO-MONEY.md](knowledge/business/VO-MONEY.md) |
-| DMS | [DMS-LIMIT.md](knowledge/business/AGG-REFUND/DMS-LIMIT.md) |
-| AS | [AS-EXAMPLE.md](knowledge/application/MS-EXAMPLE/AS-EXAMPLE.md) |
+| DE | [DE-EXAMPLE.md](knowledge/business/DE/DE-EXAMPLE/DE-EXAMPLE.md) |
+| VO | [VO-MONEY.md](knowledge/business/VO/VO-MONEY/VO-MONEY.md) |
+| DMS | [DMS-LIMIT.md](knowledge/business/DMS/DMS-LIMIT/DMS-LIMIT.md) |
+| AS | [AS-EXAMPLE.md](knowledge/application/APP-EXAMPLE/MS-EXAMPLE/AS-EXAMPLE.md) |
 | PDS | [PDS-SNAPSHOT.md](knowledge/data/ENT-EXAMPLE/PDS-SNAPSHOT.md) |
-| API | [API-EXAMPLE.md](knowledge/application/MS-EXAMPLE/API-EXAMPLE.md) |
+| API | [API-EXAMPLE.md](knowledge/application/APP-EXAMPLE/MS-EXAMPLE/API-EXAMPLE/API-EXAMPLE.md) |
 | TBL | [TBL-EXAMPLE.md](knowledge/data/ENT-EXAMPLE/TBL-EXAMPLE.md) |
 | MW | [MW-EXAMPLE.md](knowledge/technical/MW-EXAMPLE/MW-EXAMPLE.md) |
 | CMP | [CMP-EXAMPLE.md](knowledge/technical/MW-EXAMPLE/CMP-EXAMPLE.md) |

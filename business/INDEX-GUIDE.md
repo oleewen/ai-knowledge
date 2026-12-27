@@ -1,8 +1,8 @@
 ---
 type: Agent Index Guide
-title: solution INDEX-GUIDE
+title: business INDEX-GUIDE
 ---
-# solution INDEX-GUIDE
+# business INDEX-GUIDE
 
 > **最后更新**: 2026-12-05
 >
@@ -91,9 +91,9 @@ knowledge/
 
 | id | 名称 |
 | --- | --- |
-| [BP-EXAMPLE](knowledge/business/BU/BP-EXAMPLE/BP-EXAMPLE.md) | 示例业务流程 |
-| [PL-EXAMPLE](knowledge/product/BU-EXAMPLE/PL-EXAMPLE/PL-EXAMPLE.md) | 示例产品线 |
-| [PL-PLATFORM-EXAMPLE](knowledge/product/BU-EXAMPLE/PL-PLATFORM-EXAMPLE/PL-PLATFORM-EXAMPLE.md) | 示例技术服务型产品线 |
+| [BP-EXAMPLE](knowledge/business/BP/BP-EXAMPLE/BP-EXAMPLE.md) | 示例业务流程 |
+| [PL-EXAMPLE](knowledge/product/PL/PL-EXAMPLE/PL-EXAMPLE.md) | 示例产品线 |
+| [PL-PLATFORM-EXAMPLE](knowledge/product/PL/PL-PLATFORM-EXAMPLE/PL-PLATFORM-EXAMPLE.md) | 示例技术服务型产品线 |
 <!-- docs-build:entity-index:end -->
 
 ### 3.3 维护边界
@@ -102,10 +102,10 @@ knowledge/
 
 | 类型 | 样例 |
 | --- | --- |
-| 业务 | [BP-EXAMPLE.md](knowledge/business/BU/BP-EXAMPLE/BP-EXAMPLE.md) |
-| 产品 | [PL-EXAMPLE.md](knowledge/product/BU-EXAMPLE/PL-EXAMPLE/PL-EXAMPLE.md) |
+| 业务 | [BP-EXAMPLE.md](knowledge/business/BP/BP-EXAMPLE/BP-EXAMPLE.md) |
+| 产品 | [PL-EXAMPLE.md](knowledge/product/PL/PL-EXAMPLE/PL-EXAMPLE.md) |
 | 数据 | 业务凭据与语义要求（DD 在系统层） |
-| 技术 | [PL-PLATFORM-EXAMPLE.md](knowledge/product/BU-EXAMPLE/PL-PLATFORM-EXAMPLE/PL-PLATFORM-EXAMPLE.md) |
+| 技术 | [PL-PLATFORM-EXAMPLE.md](knowledge/product/PL/PL-PLATFORM-EXAMPLE/PL-PLATFORM-EXAMPLE.md) |
 
 ## 四、解决方案资产
 

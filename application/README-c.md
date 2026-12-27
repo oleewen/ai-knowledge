@@ -7,7 +7,7 @@ title: application（mode=c · central）
 ## 维护主线
 
 ```text
-agent/semantics（治理 / 命名）
+agent/modules/knowledge（治理 / 命名）
   ├──→ knowledge（五视角 + 实现级实体 SSOT）
 ```
 
@@ -47,6 +47,6 @@ agent/semantics（治理 / 命名）
 | 主线 | 目录 | 内容 |
 |------|------|------|
 | 本层设计入口 | [DESIGN.md](DESIGN.md) | 契约短表 + 治理引用；语义 SSOT → [knowledge-governance](../agent/modules/knowledge/ontology/model/contracts/governance.md) |
-| 治理基线 | [agent/semantics](../agent/modules/knowledge/README.md) | 术语、原则、命名、ADR |
+| 治理基线 | [agent/modules/knowledge](../agent/modules/knowledge/README.md) | 术语、原则、命名、ADR |
 | 知识基线 | [knowledge](knowledge/README.md) | 五视角与实现级实体 |
 | 变更溯源 | git | 变更溯源 git |

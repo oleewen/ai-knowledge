@@ -24,6 +24,6 @@ title: 数据架构
 
 | 链序 | 层级 | ID | 名称 | 文件/目录 |
 |------|------|----|------|-----------|
-| L1 | DD | DD-EXAMPLE | 示例数据域 | [DD-EXAMPLE/DD-EXAMPLE.md](DD-EXAMPLE/DD-EXAMPLE.md) |
+| L1 | DD | DD-EXAMPLE | 示例数据域 | [DD/DD-EXAMPLE/DD-EXAMPLE.md](DD/DD-EXAMPLE/DD-EXAMPLE.md) |
 | L2 | DS | DS-EXAMPLE | 示例数据源 | [DD-EXAMPLE/DS-EXAMPLE/DS-EXAMPLE.md](DD-EXAMPLE/DS-EXAMPLE/DS-EXAMPLE.md) |
 | L3 | ENT | ENT-EXAMPLE | 示例实体 | [DD-EXAMPLE/DS-EXAMPLE/ENT-EXAMPLE.md](DD-EXAMPLE/DS-EXAMPLE/ENT-EXAMPLE.md) |

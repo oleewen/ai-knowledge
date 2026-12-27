@@ -1,6 +1,7 @@
 ---
 ontology:
   version: 1
+  model_version: v2
   id: "PM-EXAMPLE"
   type: "Product Module"
   title: "示例产品模块"
@@ -14,8 +15,8 @@ ontology:
 
 ## 关系
 
-- parent: [PD-EXAMPLE](../PD-EXAMPLE.md)
-- children: [FT-EXAMPLE](FT-EXAMPLE/FT-EXAMPLE.md)
+- parent: [PD-EXAMPLE](../../PD/PD-EXAMPLE/PD-EXAMPLE.md)
+- children: [FT-EXAMPLE](../../FT/FT-EXAMPLE/FT-EXAMPLE.md)
 
 ## 跨视角
 
