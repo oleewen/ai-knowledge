@@ -2,24 +2,25 @@
 type: Documentation
 title: 产品架构
 ---
+<!-- markdownlint-disable-next-line MD025 -->
 # 产品架构
 
 [返回 · 企业知识库](../README.md)
 
-**本层 SSOT**：无实体。本视角只留企业产品标准。字段 [product-meta.md](../../../agent/modules/knowledge/instance/contracts/perspective-meta.md#产品视角)。
-
-目录与阅读顺序见本页。
-
-上一层入口：[../README.md](../README.md)。
+企业制定产品战略、分类和标准，通过业务库引用汇总产品线。本层无产品实体。
 
 ## 章节
 
 | 章节 | 文件 | 概述 |
 |------|------|------|
-| 产品概述 | [chapters/product-overview.md](chapters/product-overview.md) | 全景与定位 |
-| 度量标准 | [chapters/product-metrics.md](chapters/product-metrics.md) | 指标与实验原则 |
-| 体验设计 | [chapters/product-ux.md](chapters/product-ux.md) | 规范与无障碍 |
+| 产品战略 | [chapters/product-strategy.md](chapters/product-strategy.md) | 定位、用户与路线 |
+| 产品分类 | [chapters/product-classification.md](chapters/product-classification.md) | 选择约束、适用范围与 PL 引用 |
+| 产品全景 | [chapters/product-landscape.md](chapters/product-landscape.md) | 按 BS 和维度查看 PL、规划与覆盖范围 |
+| 产品度量标准 | [chapters/product-metrics.md](chapters/product-metrics.md) | 指标与实验原则 |
+| 产品体验标准 | [chapters/product-experience.md](chapters/product-experience.md) | 设计规范与无障碍 |
 
-## 实体
+## 下游指引
 
-本层无实体登记。PD 首次定义在业务层；BP 是业务层流程，ST 内嵌于 BP。
+业务库维护 PL 的唯一所属 BS、分类引用和规划依据，按企业口径细化度量与体验验收。系统库核实 PD 与 SYS 对应关系，应用库提供埋点、交互与无障碍验收证据。
+
+归档表按二级标题归档。旧产品概述对应产品战略，旧体验设计对应产品体验标准，同名小节承接原增量。

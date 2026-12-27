@@ -374,6 +374,8 @@ def validate(start, bundle=None, layer=None, files=(), scopes=(), consumers=(), 
     def resolve_target(eid,index,source):
         return world.target(source,eid)
     relations.check(report,world.records,resolve_target,lambda k:document.hierarchy_to_perspective('BSD' if k.startswith('BSD') else k), domain_classes=domain_classes, domain_relations=domain_relations)
+    from . import product_landscape
+    product_landscape.check(report, world, selected)
     report.context['consumption']=world.consumption()
     for edge in report.context['consumption']:
         report.add('relations',edge['status'],edge['source_path'],'relations.consumption',f'{edge["source"]} → {edge["target"]}: {edge["evidence"]}')

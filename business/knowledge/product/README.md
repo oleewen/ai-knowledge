@@ -6,7 +6,7 @@ title: 产品架构
 
 [返回 · 业务知识库](../README.md)
 
-**本层 SSOT**：PL。BP、ACT 由[业务视角](../business/README.md)维护，ST 内嵌于 BP。跨层回写不登记（PD 由系统侧 `parent` 单侧指向 PL）。企业标准只引用企业 product。章节文件位于 `chapters/`。字段 [product-meta.md](../../../agent/modules/knowledge/instance/contracts/perspective-meta.md#产品视角)。
+**本层 SSOT**：PL。BP、ACT 由[业务视角](../business/README.md)维护，ST 内嵌于 BP。跨层回写不登记（PD 由系统侧 `parent` 单侧指向 PL）。按企业产品分类章在 PL 填写适用的 `product_classes`，规划 PL 附 `plan_ref`。跨方案复用只引用原 PL。度量和体验沿用企业标准。章节文件位于 `chapters/`。字段 [product-meta.md](../../../agent/modules/knowledge/instance/contracts/perspective-meta.md#产品视角)。
 
 目录与阅读顺序见本页。
 

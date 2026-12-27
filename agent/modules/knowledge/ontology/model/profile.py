@@ -192,6 +192,8 @@ class OntologyProfile:
     dependency_scope: Optional[str] = None
     source_readable: Optional[bool] = None
     qualification_check_ref: Optional[str] = None
+    plan_ref: Optional[str] = None
+    product_classes: list[str] = field(default_factory=list)
     consumer_refs: list[Any] = field(default_factory=list)
     shared_bo: Optional[bool] = None
     reused_external_ref: Optional[str] = None
@@ -465,6 +467,14 @@ def _validate_v2(
     if hierarchy == 'BS' and model != 'v1' and 'responsibility_org' in metadata:
         if not isinstance(metadata['responsibility_org'], str):
             raise ValueError(f'{id} BS 主责组织必须唯一')
+    if 'product_classes' in metadata or 'plan_ref' in metadata:
+        if hierarchy != 'PL' or model != 'v2':
+            raise ValueError('产品分类引用和规划依据仅用于 v2 PL')
+        refs = metadata.get('product_classes', [])
+        if not isinstance(refs, list) or not all(isinstance(ref, str) for ref in refs):
+            raise ValueError('product_classes 需要字符串数组')
+        if 'plan_ref' in metadata:
+            _require_string(metadata, 'plan_ref')
     if model == 'v2' and hierarchy in ('TC', 'PD', 'PL', 'MW', 'CMP'):
         from modules.knowledge.ontology.model import platform_supply
         platform_supply.validate(metadata, _schema()['constraints']['platform_supply'])
@@ -739,6 +749,8 @@ def _validate_v2(
         dependency_scope=metadata.get('dependency_scope'),
         source_readable=metadata.get('source_readable'),
         qualification_check_ref=metadata.get('qualification_check_ref'),
+        plan_ref=metadata.get('plan_ref'),
+        product_classes=metadata.get('product_classes', []),
         consumer_refs=list(metadata.get('consumer_refs') or []),
         shared_bo=metadata.get('shared_bo'),
         reused_external_ref=metadata.get('reused_external_ref'),
@@ -928,7 +940,7 @@ def render_ontology_profile(profile: OntologyProfile) -> str:
         from modules.knowledge.ontology.model.platform_supply import SERVICE_FIELDS
         values += tuple((key, getattr(profile, key)) for key in (
             'supply_mode', 'provider', 'evidence_refs', 'capability_refs',
-            'consumer_refs', *SERVICE_FIELDS)
+            'product_classes', 'planning_status', 'plan_ref', 'consumer_refs', *SERVICE_FIELDS)
             if getattr(profile, key) != [])
     if profile.hierarchy in ('MW', 'CMP'):
         values += tuple((key, getattr(profile, key)) for key in (

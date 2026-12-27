@@ -1,9 +1,10 @@
 ---
 type: Architecture Chapter
 tags: [architecture, chapter]
-title: 度量标准
+title: 产品度量标准
 ---
-# 度量标准
+<!-- markdownlint-disable-next-line MD025 -->
+# 产品度量标准
 
 [返回 · 产品架构](../README.md)
 

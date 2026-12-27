@@ -3,9 +3,12 @@ type: Architecture Chapter
 tags: [architecture, chapter]
 title: 体验设计
 ---
+<!-- markdownlint-disable-next-line MD025 -->
 # 体验设计
 
 [返回 · 产品架构](../README.md)
+
+旧增量按原小节追溯，新增内容归入[产品体验标准](product-experience.md)的同名小节。
 
 **结论**：企业级视觉交互与无障碍标准。
 

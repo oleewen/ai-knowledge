@@ -65,7 +65,7 @@ knowledge/
 | 视角 | 入口 | 本层实体 |
 | --- | --- | --- |
 | 业务 | [business/README.md](knowledge/business/README.md) | VC / VS / BD / BSD / EC / BU / BS / BI |
-| 产品 | [product/README.md](knowledge/product/README.md) | 无实体 |
+| 产品 | [product/README.md](knowledge/product/README.md) | 战略、[分类](knowledge/product/chapters/product-classification.md)、[全景](knowledge/product/chapters/product-landscape.md)、度量与体验标准。仅引用业务 PL |
 | 应用 | [application/README.md](knowledge/application/README.md) | 企业架构标准，无本层实体 |
 | 数据 | [data/README.md](knowledge/data/README.md) | 企业架构标准，无本层实体 |
 | 技术 | [technical/README.md](knowledge/technical/README.md) | TC |

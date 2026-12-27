@@ -971,6 +971,15 @@
         "type": "string",
         "required": false
       },
+      "plan_ref": {
+        "type": "string",
+        "required": false
+      },
+      "product_classes": {
+        "type": "array",
+        "required": false,
+        "items": "string"
+      },
       "consumer_refs": {
         "type": "array",
         "required": false,
@@ -3580,6 +3589,8 @@
           "dependency_scope",
           "source_readable",
           "qualification_check_ref",
+          "plan_ref",
+          "product_classes",
           "consumer_refs",
           "shared_bo",
           "reused_external_ref",
@@ -4852,6 +4863,9 @@
           "required": [],
           "optional": [
             "parent→BS",
+            "product_classes",
+            "planning_status",
+            "plan_ref",
             "supports_to→DC",
             "capability_refs",
             "compatibility",

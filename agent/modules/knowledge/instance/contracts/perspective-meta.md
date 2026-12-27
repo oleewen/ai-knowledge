@@ -92,6 +92,10 @@
 
 目标为 Business Solution；记录主责组织、范围与边界、参与价值流和 EC 分配。旧 PL/SLN 只作迁移输入。
 
+### PL
+
+业务库 PL 用唯一 `parent` 指向 BS。企业产品分类章的 `product_dimensions` 逐维定义单选或多选、适用 BS 或全部、允许值。PL 按适用范围用 `product_classes` 字符串数组引用 `维度=值`，无要求可省略。方案领域由所属 BS 的父关系派生，能力领域按支撑的 DC 单独派生。规划 PL 使用 `planning_status: planned` 和业务库文档根相对的 `plan_ref`（Markdown 文件，可含锚点）。跨方案使用不变更归属，企业汇总止于 PL。
+
 ### PD
 
 每个产品唯一归属一条 PL，与 SYS 一一对应。技术供给由 PL 维护，见 [跨层回写禁则](../../ontology/model/contracts/relations.md#动词与双向要求)。
