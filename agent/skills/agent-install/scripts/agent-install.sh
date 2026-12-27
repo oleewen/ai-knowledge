@@ -206,13 +206,6 @@ agent_install_rel_excluded() {
   rel="${rel#./}"
   rel="${rel%/}"
   [[ -n "$rel" && "$rel" != "." ]] || return 1
-  base="${rel##*/}"
-  if [[ "$base" == README.md && ( "$rel" == references/README.md || "$rel" == */references/README.md ) ]]; then
-    return 1
-  fi
-  if agent_matches_exclusion "$base" "${AGENT_INSTALL_EXCLUDES[@]}"; then
-    return 0
-  fi
   rest="$rel"
   while [[ "$rest" == */* ]]; do
     part="${rest%%/*}"
@@ -221,6 +214,13 @@ agent_install_rel_excluded() {
     fi
     rest="${rest#*/}"
   done
+  base="${rel##*/}"
+  if [[ "$base" == README.md && ( "$rel" == references/README.md || "$rel" == */references/README.md ) ]]; then
+    return 1
+  fi
+  if agent_matches_exclusion "$base" "${AGENT_INSTALL_EXCLUDES[@]}"; then
+    return 0
+  fi
   return 1
 }
 
@@ -317,6 +317,9 @@ agent_install_copy_included_dir() {
     ditto --clone "$src_dir" "$dst_dir"
   elif have_cmd rsync; then
     local -a rsync_args=(--delete-excluded --include 'references/README.md' --include '**/references/README.md')
+    if [[ "$src_dir" == */references ]]; then
+      rsync_args+=(--include /README.md)
+    fi
     local pattern
     for pattern in "${AGENT_INSTALL_EXCLUDES[@]}"; do
       rsync_args+=(--exclude "$pattern")
