@@ -133,6 +133,7 @@ def _profile_meta(profile, layer):
         'vo': profile.vo,
         'permissions': list(profile.permissions),
         'authorization_scope': profile.authorization_scope,
+        'rule_statements': profile.rule_statements,
         'entry_type': profile.entry_type,
         'side_effects': list(profile.side_effects),
         'client_only': profile.client_only,

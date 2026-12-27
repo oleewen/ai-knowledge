@@ -2377,6 +2377,7 @@
         "PD→BS",
         "PD→BU",
         "PL→DC",
+        "PM→BC",
         "SCN→BO",
         "SC→DC",
         "SYS→PD",
@@ -2560,6 +2561,10 @@
       }
     ],
     "cross_layer_oneside": [
+      {"source": "BP", "verb": "parent", "target": "BS"},
+      {"source": "DE", "verb": "parent", "target": "AGG"},
+      {"source": "DMS", "verb": "parent", "target": "AGG"},
+      {"source": "VO", "verb": "implements_to", "target": "BC"},
       {"source": "API", "verb": "maps_to", "target": "UC"},
       {"source": "APP", "verb": "uses_to", "target": "TC"},
       {"source": "SYS", "verb": "uses_to", "target": "TC"},
@@ -3365,17 +3370,17 @@
         "target": "BSD-L2"
       },
       {
-        "source": "AGG",
-        "verb": "implements_to",
-        "target": "BC"
-      },
-      {
         "source": "APP",
         "verb": "implements_to",
         "target": "SYS"
       }
     ],
     "many_to_one": [
+      {
+        "source": "AGG",
+        "verb": "implements_to",
+        "target": "BC"
+      },
       {"source": "AS", "verb": "implements_to", "target": "MS"},
       {"source": "API", "verb": "implements_to", "target": "MS"},
       {"source": "AC", "verb": "implements_to", "target": "MS"},

@@ -6,6 +6,7 @@ ARCH-08 只校验 derived 源的 fingerprint；本用例补上产物本身的逐
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import subprocess
 import sys
@@ -26,7 +27,7 @@ from modules.knowledge.ontology.engine import schema as engine_schema  # noqa: E
 SCHEMA = AGENT / "modules/knowledge/ontology/model/schemas/schema.json"
 GENERATED = AGENT / "modules/knowledge/ontology/model/generated"
 ARTIFACTS = ("vocabulary.ttl", "shapes.ttl", "profile.schema.json", "capabilities.json")
-EXPECTED_SOURCE_HASH = "102c5bd83fcf0e1474fa4c7f1700b5ff44cc2a7bbf0fefa4add2e15f76aeb291"
+EXPECTED_SOURCE_HASH = "fc32a4f99839f7d5a0f10751bf31f89922329e4abe37cc025de1566692114ab0"
 
 
 def artifact_drift(installed: Path) -> list[str]:
@@ -36,6 +37,14 @@ def artifact_drift(installed: Path) -> list[str]:
 
 
 class OntologyGeneratedArtifactsTests(unittest.TestCase):
+    def test_context_relations(self):
+        model = json.loads(SCHEMA.read_text())
+        edges = model["relations"]["allowed_edges"]
+        self.assertEqual([verb for verb, pairs in edges.items() if "PM→BC" in pairs], ["maps_to"])
+        owner = {"source": "AGG", "verb": "implements_to", "target": "BC"}
+        self.assertIn(owner, model["cardinality"]["many_to_one"])
+        self.assertNotIn(owner, model["cardinality"]["one_to_one"])
+
     def test_isolated_install_detects_byte_drift(self):
         with tempfile.TemporaryDirectory(prefix="ontology-install-") as tmp:
             home = Path(tmp)
