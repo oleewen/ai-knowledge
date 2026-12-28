@@ -1,0 +1,224 @@
+import json
+
+import pytest
+
+from modules.platform.distribution.resolution import v2 as api
+
+
+A, B, C, D = (("module", x) for x in "abcd")
+V1 = "[1.0.0, 2.0.0)"
+V2 = "[2.0.0, 3.0.0)"
+SOURCE = dict(source="git.example/team/repo", snapshot="a" * 40, platform="linux-arm64")
+
+
+def package(key, n=1, deps=None, contract="1.0.0", **kwargs):
+    data = dict(schema=2, kind=key[0], name=key[1], version=f"2026.1228.{n}",
+                contract=contract, dependencies=deps or {}, exports={"api": "run"},
+                distribution={"include": ["run", "manifest.yaml"]})
+    return api.Candidate(**{**SOURCE, **kwargs}, manifest=json.dumps(data).encode(),
+                         artifact=f"{key}-{n}".encode())
+
+
+def versions(lock):
+    return {(p["kind"], p["name"]): p["version"] for p in lock["packages"]}
+
+
+def test_upgrade_reuses_compatible_shared_and_transitive_versions():
+    old = [package(A, deps={"b": V1}), package(C, deps={"b": V1}),
+           package(B, deps={"d": V1}), package(D)]
+    installed = api.solve({A: None, C: None}, old, **SOURCE).lock
+    pool = old + [package(A, 9, {"b": V1}), package(A, 10, {"b": V1}),
+                  package(B, 2, {"d": V1}), package(C, 2), package(D, 2)]
+    plan = api.solve({A: None}, pool, installed=installed, upgrade=[A], **SOURCE)
+    assert versions(plan.lock) == {**versions(installed), A: "2026.1228.10"}
+    assert [p["name"] for p in plan.lock["packages"]] == ["d", "b", "a", "c"]
+    assert plan.lock == api.solve({A: None}, reversed(pool), installed=installed,
+                                  upgrade=[A], **SOURCE).lock
+
+def test_joint_preview_or_both_conflicting_paths_without_mutation():
+    old = [package(A, deps={"d": V1}), package(D, deps={"b": V1}),
+           package(C, deps={"b": V1}), package(B)]
+    installed = api.solve({A: None, C: None}, old, **SOURCE).lock
+    before = json.dumps(installed)
+    pool = old + [package(A, 2, {"d": V2}), package(D, 2, {"b": V2}, "2.0.0"),
+                  package(B, 2, contract="2.0.0")]
+    with pytest.raises(api.PackageResolveError) as error:
+        api.solve({}, pool, installed=installed, upgrade=[A], **SOURCE)
+    for part in ("module:a -> module:d -> module:b", "module:c -> module:b", V1, V2):
+        assert part in error.value.chain
+    plan = api.solve({}, pool + [package(C, 2, {"b": V2})],
+                     installed=installed, upgrade=[A], **SOURCE)
+    assert plan.joint == (C,)
+    assert "module:b" in plan.changes[C]["reason"]
+    assert V1 in plan.changes[C]["reason"]
+    assert set(plan.changes) == {A, B, C, D}
+    for change in plan.changes.values():
+        assert (change["before"], change["after"]) == ("2026.1228.1", "2026.1228.2")
+        assert change["reason"]
+    assert json.dumps(installed) == before
+
+def test_minimum_changes_beats_first_compatible_assignment():
+    old = [package(A, deps={"b": V1, "d": V1}), package(B), package(D)]
+    installed = api.solve({A: None}, old, **SOURCE).lock
+    pool = old + [package(A, 2, {"b": V2, "d": "[1.0.0, 3.0.0)"}),
+                  package(B, 3, {"d": V2}, "2.0.0"), package(B, 2, {"d": V1}, "2.0.0"),
+                  package(D, 2, contract="2.0.0")]
+    plan = api.solve({}, pool, installed=installed, upgrade=[A], **SOURCE)
+    assert set(plan.changes) == {A, B}
+    assert versions(plan.lock)[B] == "2026.1228.2"
+
+def test_exact_git_snapshot_replay_checks_bytes_identity_edges_and_closure(tmp_path):
+    import subprocess
+    from dataclasses import replace
+    from hashlib import sha256
+
+    def git(*args):
+        return subprocess.check_output(["git", *args], cwd=tmp_path)
+
+    git("init", "-q")
+    pool = [package(A, deps={"b": V1}), package(B), package(("skill", "b"))]
+    for i, item in enumerate(pool):
+        for field in ("manifest", "artifact"):
+            (tmp_path / f"{i}-{field}").write_bytes(getattr(item, field))
+    git("add", ".")
+    git("-c", "user.name=fixture", "-c", "user.email=test@example.org",
+        "commit", "-qm", "fixture")
+    rev = git("rev-parse", "HEAD").decode().strip()
+    context = dict(SOURCE, snapshot=rev)
+    roots = {A: V1, ("skill", "b"): None}
+    pool = [api.Candidate(**context, manifest=git("show", f"{rev}:{i}-manifest"),
+                          artifact=git("show", f"{rev}:{i}-artifact")) for i in range(3)]
+    lock = api.solve(roots, pool, **context).lock
+    raw = api.dump_lock(lock)
+    assert api.replay(raw, pool + [package(B, 2, snapshot=rev)], **context) == lock
+    assert lock["packages"][0]["artifact_sha256"] == sha256(pool[1].artifact).hexdigest()
+    for bad in (pool[1:], [*pool[:2]], [replace(pool[0], artifact=b"x"), *pool[1:]],
+                [replace(pool[0], manifest=pool[0].manifest + b" "), *pool[1:]],
+                [replace(pool[0], source="untrusted"), *pool[1:]]):
+        with pytest.raises(ValueError):
+            api.replay(raw, bad, **context)
+    for field, value in (("source", "other"), ("snapshot", "other"), ("platform", "other"),
+                         ("schema", True), ("schema", 2.0), ("roots", lock["roots"][:1]),
+                         ("packages", lock["packages"] * 2)):
+        with pytest.raises(ValueError):
+            api.replay(json.dumps(dict(lock, **{field: value})), pool, **context)
+    for field, value in (("dependencies", {}), ("contract", "1.1.0"), ("name", "b"),
+                         ("kind", "skill"), ("version", "2026.1228.2")):
+        bad = json.loads(raw)
+        bad["packages"][1][field] = value
+        with pytest.raises(ValueError):
+            api.replay(json.dumps(bad), pool, **context)
+    with pytest.raises(ValueError):
+        api.replay(raw, pool, roots={A: V1}, **context)
+    with pytest.raises(ValueError):
+        api.replay(raw.replace(b'"schema":2', b'"schema":1,"schema":2'), pool, **context)
+
+def test_skill_specific_cli_binding_reuses_lower_bound_and_never_reselects():
+    from hashlib import sha256
+
+    def skill(name, spec):
+        return package(("skill", name), skill_md=(
+            f'---\nname: {name}\ncli: {{demo: "{spec}"}}\n---\nbody').encode())
+
+    candidates = [skill("one", "[1.2.3, 2.0.0)"), skill("two", V2)]
+    roots = {("skill", name): None for name in ("one", "two")}
+    tools = [api.CliCandidate(**SOURCE, name="demo", version=v, artifact=v.encode())
+             for v in ("1.2.3", "1.10.0", "2.0.0")]
+    lock = api.solve(roots, candidates, cli=tools, installed_cli=[("demo", "1.2.3")],
+                     **SOURCE).lock
+    first, second = lock["packages"]
+    assert first["cli"]["demo"]["version"] == "1.2.3"
+    assert first["cli"]["demo"]["artifact_sha256"] == sha256(b"1.2.3").hexdigest()
+    assert second["cli"]["demo"]["version"] == "2.0.0"
+    raw = api.dump_lock(lock)
+    assert api.replay(raw, candidates, cli=tools, **SOURCE) == lock
+    with pytest.raises(ValueError):
+        api.replay(raw, candidates, cli=tools[1:], **SOURCE)
+    with pytest.raises(api.PackageResolveError):
+        api.solve(roots, candidates, cli=tools[2:], **SOURCE)
+    first["cli"].clear()
+    with pytest.raises(ValueError):
+        api.replay(json.dumps(lock), candidates, cli=tools, **SOURCE)
+
+def test_resolution_can_run_with_only_packaging(tmp_path):
+    import shutil
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    modules = Path(__file__).resolve().parents[4]
+    for path in ("core/development/packaging/__init__.py",
+                 "platform/distribution/resolution/__init__.py",
+                 "platform/distribution/resolution/v2.py"):
+        target = tmp_path / "modules" / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(modules / path, target)
+    subprocess.run([sys.executable, "-IB", "-c",
+                    "import sys;sys.path.insert(0,'.');"
+                    "from modules.platform.distribution.resolution.v2 import solve"],
+                   cwd=tmp_path, check=True)
+
+def test_exact_fetch_requests_only_pinned_content_after_source_and_lock_checks():
+    from hashlib import sha256
+
+    pool = [package(A, deps={"b": V1}), package(B)]
+    raw = api.dump_lock(api.solve({A: None}, pool, **SOURCE).lock)
+    requests = []
+
+    def fetch(kind, name, version, digest):
+        requests.append((kind, name, version, digest))
+        return pool[0 if name == "a" else 1]
+
+    with pytest.raises(ValueError):
+        api.replay(raw, fetch, lock_sha256="0" * 64, **SOURCE)
+    with pytest.raises(ValueError):
+        api.replay(raw, fetch, **dict(SOURCE, source="elsewhere"))
+    assert not requests
+    api.replay(raw, fetch, lock_sha256=sha256(raw).hexdigest(), **SOURCE)
+    assert requests == [("module", name, "2026.1228.1", sha256(item.artifact).hexdigest())
+                        for name, item in zip("ba", reversed(pool))]
+    with pytest.raises(ValueError):
+        api.replay(raw, lambda kind, name, *_: pool[1 if name == "a" else 0], **SOURCE)
+
+def test_shared_dependency_can_change_without_changing_other_root():
+    old = [package(A, deps={"b": V1}), package(B),
+           package(C, deps={"b": "[1.0.0, 3.0.0)"})]
+    installed = api.solve({A: None, C: None}, old, **SOURCE).lock
+    pool = old + [package(A, 2, {"b": V2}), package(B, 2, contract="2.0.0"), package(C, 2)]
+    plan = api.solve({}, pool, installed=installed, upgrade=[A], **SOURCE)
+    assert set(plan.changes) == {A, B}
+    assert not plan.joint
+    assert api.replay(api.dump_lock(plan.lock), pool, **SOURCE) == plan.lock
+
+
+def test_cycle_missing_and_version_reuse_with_content_drift_fail_closed():
+    from dataclasses import replace
+
+    with pytest.raises(api.PackageResolveError, match="a -> b -> a"):
+        api.solve({A: None}, [package(A, deps={"b": V1}), package(B, deps={"a": V1})], **SOURCE)
+    with pytest.raises(api.PackageResolveError, match="module:a -> module:b"):
+        api.solve({A: None}, [package(A, deps={"b": V1}), package(("skill", "b"))], **SOURCE)
+    installed = api.solve({A: None}, [package(A)], **SOURCE).lock
+    with pytest.raises(ValueError):
+        api.solve({}, [replace(package(A), artifact=b"drift")], installed=installed, **SOURCE)
+
+def test_preserve_per_skill_cli_even_if_another_installed_version_matches():
+    def skill(name, constraint):
+        return package(("skill", name), skill_md=(
+            f'---\ncli: {{demo: "{constraint}"}}\n---').encode())
+
+    one, two = ("skill", "one"), ("skill", "two")
+    tools = [api.CliCandidate(**SOURCE, name="demo", version=v, artifact=v.encode())
+             for v in ("1.0.0", "1.6.0")]
+    pool = [skill("one", V1), skill("two", "[1.5.0, 2.0.0)")]
+    installed = api.solve({one: None, two: None}, pool, cli=tools,
+                          installed_cli=[("demo", "1.0.0")], **SOURCE).lock
+    plan = api.solve({}, pool, installed=installed, cli=tools, **SOURCE)
+    assert plan.lock == installed
+
+def test_invalid_root_identity_and_nonportable_sources_are_rejected():
+    with pytest.raises(ValueError):
+        api.solve({"a": None}, [package(A)], **SOURCE)
+    for source in ("/tmp/root", "C:/repo", "file:///tmp/repo", "git/../repo"):
+        with pytest.raises(ValueError):
+            api.solve({A: None}, [package(A, source=source)], **dict(SOURCE, source=source))

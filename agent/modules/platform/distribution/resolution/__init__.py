@@ -1,6 +1,6 @@
 """Resolution: deterministic dependency solving and exact locks.
 
-Consumes Catalog candidate snapshots only. Versions compare as
+Schema 2 consumers use resolution.v2. Legacy API below consumes Catalog snapshots. Versions compare as
 year.month.day.serial (never as strings); ranges are left-closed/right-open.
 A valid ``manifest.lock`` is reused when it still matches the snapshot; solving
 searches from the highest version downwards. Unsolvable graphs raise
@@ -16,9 +16,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
 
-from modules.platform.distribution import catalog as _catalog
-
-_PACKAGE_KINDS = _catalog.PACKAGE_KINDS
+_PACKAGE_KINDS = frozenset({"module", "skill"})
 
 
 class PackageResolveError(Exception):
@@ -89,7 +87,9 @@ def satisfies(package: Package, constraints: list[str]) -> bool:
 
 def load_tree(root: Path) -> list[dict]:
     """Metadata-only manifest load with raw-byte digests (Catalog owns reading)."""
-    return _catalog.load_manifests(root)
+    from modules.platform.distribution import catalog
+
+    return catalog.load_manifests(root)
 
 
 def load_lock(path: Path):
