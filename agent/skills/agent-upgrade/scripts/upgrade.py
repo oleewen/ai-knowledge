@@ -4,14 +4,11 @@ from __future__ import annotations
 
 import argparse
 import hashlib
-import io
 import json
 import os
 import re
-import stat
 import subprocess
 import sys
-import zipfile
 from dataclasses import replace
 from pathlib import Path
 
@@ -21,7 +18,7 @@ if str(AGENT_ROOT) not in sys.path:
 
 from modules.core.development import packaging
 from modules.core.foundation.common.filesystem import transaction as tx
-from modules.platform.distribution.installation import managed
+from modules.platform.distribution.installation import artifacts, managed, official as stable
 from modules.platform.distribution.resolution import v2
 
 
@@ -111,27 +108,6 @@ def delegate_external(args, names):
         return plan
 
 
-def unpack(item):
-    files = {}
-    with zipfile.ZipFile(io.BytesIO(item.artifact)) as archive:
-        for entry in archive.infolist():
-            mode = entry.external_attr >> 16
-            name = entry.filename
-            path = Path(name)
-            if (not path.parts or path.is_absolute() or ".." in path.parts
-                    or str(path) != name.removesuffix("/") or "\\" in name
-                    or stat.S_IFMT(mode) not in (0, stat.S_IFREG, stat.S_IFDIR)):
-                raise ValueError(f"非法制品路径 {name}")
-            if entry.is_dir():
-                continue
-            if name in files or stat.S_ISDIR(mode):
-                raise ValueError(f"非法制品成员 {name}")
-            files[name] = tx.File(archive.read(entry), 0o755 if mode & 0o111 else 0o644)
-    if files["manifest.yaml"].data != item.manifest:
-        raise ValueError("制品清单失配")
-    return files
-
-
 def _locked(raw, lock, targets, context, pool, tools):
     roots = {(r["kind"], r["name"]): r["constraint"] for r in lock["roots"]}
     try:
@@ -183,22 +159,23 @@ def _repo(args, names, official):
         if not state:
             raise ValueError("无已装根，请使用 agent-install")
         source = args.source or lock["source"]
-        if not official or source != lock["source"]:
+        if source != lock["source"]:
             raise ValueError("正式源缺失或不匹配")
-        context, candidates, tools = official(source)
+        exact = Path(args.lock).read_bytes() if args.lock else None
+        context, candidates, tools = (official(source) if official else stable.provider(source, exact))
         tools = tuple(tools)
         if any(context[k] != lock[k] for k in ("source", "platform")):
             raise ValueError("正式源或平台不匹配")
         pool = []
         for item in candidates:
-            doc = unpack(item).get("SKILL.md")
+            doc = artifacts.decode(item.artifact).get("SKILL.md")
             raw = doc.data if doc else None
             if item.skill_md is not None and item.skill_md != raw:
                 raise ValueError("制品 SKILL.md 失配")
             pool.append(replace(item, skill_md=raw))
         evidence = ""
         if args.lock:
-            raw = Path(args.lock).read_bytes()
+            raw = exact
             evidence = hashlib.sha256(raw).hexdigest()
             plan = _locked(raw, lock, targets, context, pool, tools)
         else:
@@ -208,7 +185,7 @@ def _repo(args, names, official):
                       joint=[":".join(k) for k in plan.joint])
         if args.action == "apply" and set(_names(args.joint)) != set(report["joint"]):
             raise ValueError(f"须联合批准 {report['joint']}")
-        return managed.Source(plan, pool, unpack, evidence=evidence, cli=tools, unpack_cli=managed.python_cli)
+        return managed.Source(plan, pool, artifacts.unpack, evidence=evidence, cli=tools, unpack_cli=managed.python_cli)
 
     if args.action == "preview":
         result = managed.preview(home, request)
@@ -224,7 +201,7 @@ def main(argv: list[str] | None = None, *, official=None) -> int:
     """official(source) reloads verified stable (context, candidates, CLI candidates).
 
     The provider pins the official index and checks release identities and digests.
-    No provider means no official upgrades, including local source directories.
+    The default provider uses only the configured official Git index.
     """
     parser = argparse.ArgumentParser(prog="agent-upgrade")
     parser.add_argument("action", choices=("preview", "apply"))

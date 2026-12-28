@@ -28,8 +28,8 @@ description: >
 
 ## 最少输入 / 风险约束
 
-提供运行清单、选定根包、已发布版本与摘要、用户验收范围。`release_plan` 只输出变化包，验收通过且锁、精确版本和制品 SHA-256 一致后才记录本地组合。不将知识库发布或第三方技能更新并入本入口，实际 Tag、制品写入与推送须明确授权，见[授权与停点](references/gates.md)。
+指定干净的源码提交、官方 Git 工作副本、组合版本、根包约束和组合验收用例。仅在双套回归、架构检查、隔离安装和组合验收均通过后记录精确锁与制品 SHA-256。不将知识库发布或第三方技能更新并入本入口，实际 Tag、制品写入与推送须明确授权，见[授权与停点](references/gates.md)。
 
 ## 产出
 
-本地 `releases/<版本>/` 记录与 `plan.json`。脚本入口：`scripts/publish.py`。旧记录脚本 `scripts/agent-publish.py` 仍供既有回归使用。
+本地 `releases/<版本>/` 包含索引、精确锁、验收记录与 `plan.json`。使用 `scripts/publish.py`，兼容文件名 `scripts/agent-publish.py` 执行同一入口。仅显式安装本技能。

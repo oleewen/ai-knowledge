@@ -26,6 +26,8 @@ def main(argv: list[str] | None = None) -> int:
         parser = argparse.ArgumentParser(prog="agent-install", allow_abbrev=False)
         parser.add_argument("action", choices=("preview", "apply"))
         parser.add_argument("--home", type=Path, default=Path.home())
+        parser.add_argument("--lock", type=Path)
+        parser.add_argument("--version")
         parser.add_argument("--meta", type=Path)
         parser.add_argument("--from", dest="external", type=Path, action="append")
         parser.add_argument("--packages")
@@ -33,6 +35,18 @@ def main(argv: list[str] | None = None) -> int:
         parser.add_argument("--allow-downgrade", action="store_true")
         args = parser.parse_args(argv)
         try:
+            if args.lock is not None or args.version is not None:
+                from modules.platform.distribution.installation import official
+
+                if args.meta or args.external or (args.action == "apply" and not args.approve):
+                    raise ValueError("正式版须独立选择，执行须批准")
+                plan = official.install(
+                    args.home, version=args.version, lockfile=args.lock,
+                    names=args.packages.split(",") if args.packages is not None else None,
+                    approval=args.approve if args.action == "apply" else None,
+                    downgrade=args.allow_downgrade)
+                print(json.dumps(plan, ensure_ascii=False, sort_keys=True))
+                return 0
             if args.external and (len(args.external) != 1 or args.meta or args.packages is not None):
                 raise ValueError("外部来源须单独选择")
             request = source_install.Install(

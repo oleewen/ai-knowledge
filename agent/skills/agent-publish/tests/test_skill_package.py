@@ -29,7 +29,7 @@ class AgentPublishPackageTests(unittest.TestCase):
         self.assertIn("publishing", text)
         self.assertNotIn("def release_plan", text)
 
-    def test_local_plan_releases_only_changed_packages(self):
+    def test_caller_digests_are_not_release_inputs(self):
         with tempfile.TemporaryDirectory(prefix="agent-publish-") as tmp:
             record = Path(tmp) / "record.json"
             output = Path(tmp) / "out"
@@ -50,12 +50,8 @@ class AgentPublishPackageTests(unittest.TestCase):
                 [sys.executable, "-B", str(SCRIPT), "plan", "--record", str(record), "--output", str(output)],
                 check=False, capture_output=True, text=True,
             )
-            self.assertEqual(result.returncode, 0, result.stderr)
-            payload = json.loads(result.stdout)
-            self.assertEqual(payload["releases"], [])
-            self.assertEqual(payload["combination"], ["demo"])
-            self.assertTrue((output / "plan.json").is_file())
-            self.assertFalse((output / "pushed").exists())
+            self.assertNotEqual(result.returncode, 0)
+            self.assertFalse(output.exists())
 
     def test_routing_samples(self):
         samples = json.loads((ROOT / "evals" / "routing.json").read_text(encoding="utf-8"))

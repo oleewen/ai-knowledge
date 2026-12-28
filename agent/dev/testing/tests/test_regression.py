@@ -131,10 +131,25 @@ class Regression(TinyCheckout, unittest.TestCase):
     def test_install_and_publish_block_failure_and_share_success(self):
         home = self.demo_home()
         record = self.repo.parent / "record.json"
-        record.write_text(json.dumps(dict(previous={}, packages=dict(
-            roots=["demo"], manifests=[dict(kind="skill", name="demo",
-                version="2026.12.19.1", digest="a" * 64, dependencies={})]))))
-        output = self.repo.parent / "output"
+        record.write_text(json.dumps(dict(version="2026.1228.1", roots={"skill:demo": None},
+                                          acceptance="agent/dev/test_combo.py")))
+        (self.repo / "agent/dev/test_combo.py").write_text(
+            'import unittest\nfrom pathlib import Path\nclass Check(unittest.TestCase):\n'
+            '    def test_entry(self): self.assertIn("hello", '
+            '(Path.home()/".agents/skills/demo/SKILL.md").read_text())\n')
+        origin = self.repo.parent / "official"
+        origin.mkdir()
+        output = origin / "releases"
+
+        def commit(root):
+            subprocess.run(["git", "-C", root, "add", "."], check=True)
+            subprocess.run(["git", "-C", root, "-c", "user.name=Fixture",
+                            "-c", "user.email=test@example.org", "commit", "-qm", "fixture"], check=True)
+
+        for root in (self.repo, origin):
+            subprocess.run(["git", "-C", root, "init", "-q"], check=True)
+            (root / ".gitignore").write_text(".agent-regression/\n")
+        commit(origin)
 
         def run(action, publish=False, *args):
             if publish:
@@ -144,7 +159,8 @@ class Regression(TinyCheckout, unittest.TestCase):
                 script = ROOT / "agent/skills/agent-install/scripts/install.py"
                 options = ["--home", home, "--packages", "demo"]
             return subprocess.run([sys.executable, "-IB", script, action, "--meta",
-                                   self.repo, *options, *args], text=True, capture_output=True)
+                                   self.repo, *options, *args], text=True, capture_output=True,
+                                  env=dict(os.environ, AGENT_OFFICIAL_GIT=str(origin)))
 
         def preview(publish=False):
             result = run("preview", publish)
@@ -153,6 +169,7 @@ class Regression(TinyCheckout, unittest.TestCase):
 
         ok = self.case.read_text()
         self.case.write_text(ok.replace("(True)", "(False)"))
+        commit(self.repo)
         old = preview()
         self.assertFalse(old["regression"]["ready"])
         self.assertFalse((self.repo / ".agent-regression").exists())
@@ -164,6 +181,7 @@ class Regression(TinyCheckout, unittest.TestCase):
             self.assertFalse(output.exists())
             self.assertFalse(list(home.iterdir()))
         self.case.write_text(ok.replace("self.assertTrue(True)", "self.skipTest('offline')"))
+        commit(self.repo)
         for publish in (False, True):
             with self.subTest(publish=publish):
                 plan = preview(publish)
@@ -177,6 +195,7 @@ class Regression(TinyCheckout, unittest.TestCase):
         self.assertNotEqual(ci.returncode, 0)
         self.assertIn("integration 输入变化或证据无效", ci.stderr)
         self.case.write_text(ok + "    def test_optional(self): self.skipTest('offline')\n")
+        commit(self.repo)
         self.assertNotEqual(run("apply", False, "--approve", old["approval"]).returncode, 0)
         result = run("apply", False, "--approve", preview()["approval"])
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -186,7 +205,7 @@ class Regression(TinyCheckout, unittest.TestCase):
         self.assertTrue(release["regression"]["ready"])
         result = run("apply", True, "--approve", release["approval"])
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertTrue((output / "plan.json").is_file())
+        self.assertTrue((output / "2026.1228.1/plan.json").is_file())
         self.assertEqual(preview()["regression"], release["regression"])
 
     def test_mixed_round_and_recursive_execution_fail_closed(self):

@@ -1,28 +1,15 @@
 """Read-only source planning for agent-install. No shell or package hooks."""
 from dataclasses import dataclass
 from hashlib import sha256
-from io import BytesIO
 import json
 from pathlib import Path
 import sys
 from typing import Callable
-from zipfile import ZipFile, ZipInfo
 
 from modules.core.development import packaging
 from modules.core.foundation.common.filesystem import read_snapshot, transaction as tx
 from ..resolution import v2
 from . import artifacts, managed
-
-
-def _zip(files):
-    buf = BytesIO()
-    with ZipFile(buf, "w") as archive:
-        for name, (raw, executable) in sorted(files.items()):
-            info = ZipInfo(name)
-            info.create_system = 3
-            info.external_attr = (0o100755 if executable else 0o100644) << 16
-            archive.writestr(info, raw)
-    return buf.getvalue()
 
 
 def _collect(root, paths):
@@ -75,7 +62,7 @@ def _source(agent, names):
         if packaging.validate_v2(manifest) != key:
             raise ValueError(f"源码身份不符: {key}")
         files = _collect(root, ["manifest.yaml", *manifest["distribution"]["include"]])
-        pool[key] = _zip(files)
+        pool[key] = artifacts.encode(files)
         pending.extend(("module", dep) for dep in manifest.get("dependencies", {}))
     return roots, pool
 
@@ -99,7 +86,7 @@ def _retain(home, previous, roots, pool):
             continue
         prefix = f".agents/{kind}s/{name}/"
         files = _collect(home / prefix, previous["files"][prefix])
-        raw = _zip(files)
+        raw = artifacts.encode(files)
         if sha256(raw).hexdigest() != rows[key]["artifact_sha256"]:
             raise ValueError(f"未选包内容变化: {name}")
         pool[key] = raw
@@ -202,7 +189,7 @@ def _external(path):
                             contract="0.0.0", exports={"entry": "SKILL.md"},
                             distribution={"include": sorted(files)})
             files["manifest.yaml"] = (json.dumps(manifest).encode(), False)
-        pool[key] = _zip(files)
+        pool[key] = artifacts.encode(files)
     if not pool:
         raise ValueError("未发现外部技能")
     return dict.fromkeys(pool), pool, review

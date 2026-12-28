@@ -3,11 +3,22 @@ from io import BytesIO
 from pathlib import PurePosixPath
 import stat
 import unicodedata
-from zipfile import BadZipFile, ZipFile
+from zipfile import BadZipFile, ZipFile, ZipInfo
 
 from modules.core.development import packaging
 from modules.core.foundation.common.filesystem.transaction import File
 from ..resolution import v2
+
+
+def encode(files):
+    buf = BytesIO()
+    with ZipFile(buf, "w") as archive:
+        for name, (raw, executable) in sorted(files.items()):
+            info = ZipInfo(name)
+            info.create_system = 3
+            info.external_attr = (0o100755 if executable else 0o100644) << 16
+            archive.writestr(info, raw)
+    return buf.getvalue()
 
 
 def decode(raw):
