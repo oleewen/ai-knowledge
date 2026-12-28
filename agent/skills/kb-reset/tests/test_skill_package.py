@@ -14,6 +14,18 @@ SCRIPT = ROOT / "scripts" / "reset.py"
 INSTALL = AGENT / "skills" / "kb-install" / "scripts" / "install.py"
 
 
+def publish(source):
+    for name in ("system", "enterprise", "business"):
+        (source / name).mkdir()
+        (source / name / "DESIGN.md").write_text("version: 2026.1228.1\n")
+    def git(*args):
+        subprocess.run(["git", "-C", str(source), "-c", "user.name=test",
+                        "-c", "user.email=test@example.invalid", *args], check=True)
+    git("init", "-q")
+    git("add", ".")
+    git("commit", "-qm", "docs-publish: version 2026.1228.1", "-m", "KB-Cutover: 1")
+
+
 class KbResetPackageTests(unittest.TestCase):
     def test_skill_manifest_and_entry(self):
         sys.path.insert(0, str(AGENT))
@@ -30,6 +42,7 @@ class KbResetPackageTests(unittest.TestCase):
         self.assertNotIn("docs-install.sh", text)
 
     def _init(self, target: Path, source: Path, home: Path) -> None:
+        publish(source)
         preview = json.loads(subprocess.run(
             [sys.executable, "-B", str(INSTALL), "preview", "--target", str(target),
              "--identity", "lib-1", "--layer", "application", "--source", str(source),
@@ -45,13 +58,57 @@ class KbResetPackageTests(unittest.TestCase):
             check=True, capture_output=True, text=True,
         )
 
+    def _instance(self, root):
+        source = root / "meta"
+        layer = source / "application"
+        layer.mkdir(parents=True)
+        (layer / "DESIGN.md").write_text("version: 2026.1228.1\n")
+        target = root / "repo"
+        self._init(target, source, root / "home")
+        return source, target
+
+    def test_full_reset_requires_exact_baseline(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source, target = self._instance(Path(tmp))
+            cfg = target / ".docsconfig"
+            original = cfg.read_text()
+            commit = original.split("BASELINE_COMMIT=")[1].strip()
+            for invalid in (original.replace(commit, ""), original.replace(commit, commit[:8]),
+                            original.replace(str(source.resolve()), ".")):
+                with self.subTest(config=invalid):
+                    cfg.write_text(invalid)
+                    result = subprocess.run(
+                        [sys.executable, "-B", str(SCRIPT), "preview", "--target", str(target),
+                         "--level", "full"], capture_output=True, cwd=source)
+                    self.assertNotEqual(result.returncode, 0)
+
+    def test_structure_reset_allows_next_upgrade(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source, target = self._instance(Path(tmp))
+            cmd = [sys.executable, "-B", str(SCRIPT)]
+            args = ["--target", str(target), "--level", "structure"]
+            plan = json.loads(subprocess.check_output(cmd + ["preview", *args]))
+            subprocess.check_output(cmd + ["apply", *args, "--approve", plan["approval"]])
+            for design in source.glob("*/DESIGN.md"):
+                design.write_text("version: 2026.1228.2\n")
+            subprocess.run(["git", "-C", str(source), "-c", "user.name=test",
+                            "-c", "user.email=test@example.invalid", "commit", "-qam",
+                            "docs-publish: version 2026.1228.2"], check=True)
+            upgrade = AGENT / "skills/kb-upgrade/scripts/upgrade.py"
+            result = subprocess.run(
+                [sys.executable, "-B", str(upgrade), "preview", "--library", str(target),
+                 "--source", str(source), "--version", "2026.1228.2", "--mode", "incremental"],
+                capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(json.loads(result.stdout)["baseline_version"], "2026.1228.1")
+
     def test_generated_reset_keeps_protected_content(self):
         with tempfile.TemporaryDirectory(prefix="kb-reset-") as tmp:
             root = Path(tmp)
             source = root / "meta"
             layer = source / "application"
             (layer / "knowledge").mkdir(parents=True)
-            (layer / "DESIGN.md").write_text("---\nversion: 2026.12.19\n---\n# Reset template\n", encoding="utf-8")
+            (layer / "DESIGN.md").write_text("---\nversion: 2026.1228.1\n---\n# Reset template\n", encoding="utf-8")
             (layer / "README.md").write_text("# Reset README template\n", encoding="utf-8")
             (layer / "knowledge" / "EXAMPLE.md").write_text("# Example\n", encoding="utf-8")
             target = root / "repo"
@@ -82,7 +139,7 @@ class KbResetPackageTests(unittest.TestCase):
             source = root / "meta"
             layer = source / "application"
             (layer / "knowledge").mkdir(parents=True)
-            (layer / "DESIGN.md").write_text("---\nversion: 2026.12.19\n---\n# Reset template\n", encoding="utf-8")
+            (layer / "DESIGN.md").write_text("---\nversion: 2026.1228.1\n---\n# Reset template\n", encoding="utf-8")
             (layer / "README.md").write_text("# Reset README template\n", encoding="utf-8")
             (layer / "knowledge" / "EXAMPLE.md").write_text("# Example\n", encoding="utf-8")
             target = root / "repo"
@@ -115,6 +172,7 @@ class KbResetPackageTests(unittest.TestCase):
             )
             self.assertEqual(applied.returncode, 0, applied.stderr)
             payload = json.loads(applied.stdout)
+            self.assertFalse((doc / "knowledge/BODY.md").exists())
             self.assertTrue(payload["restore_verified"])
             self.assertEqual((doc / "README.md").read_text(encoding="utf-8"), "# Reset README template\n")
             self.assertTrue((doc / "knowledge" / "EXAMPLE.md").is_file())

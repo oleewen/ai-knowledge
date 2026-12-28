@@ -6,7 +6,7 @@ import sys
 
 tools = Path(__file__).resolve().parent
 root = tools.parents[2] if tools.parent.name == "tooling" else tools.parents[1]
-entry = root / "modules/platform/distribution/upgrade/upgrade-compat.py"
+entry = root / "modules/knowledge/distribution/upgrade-compat.py"
 if not entry.is_file():
     print(f"[ERROR] missing required export: {entry}", file=sys.stderr)
     sys.exit(2)

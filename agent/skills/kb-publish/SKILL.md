@@ -17,7 +17,7 @@ description: >
 | --- | --- |
 | 校验四层版本并预览发布计划 | 消费库升级（→ kb-upgrade） |
 | 同日重发按提交区分 | 远端推送或打 Tag |
-| 保留 `docs-publish: version yyyy.MM.dd` | Agent 组合发行（→ agent-publish） |
+| 保留 `docs-publish: version yyyy.MMdd.N` | Agent 组合发行（→ agent-publish） |
 
 ## 最短路径
 

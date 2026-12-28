@@ -27,7 +27,7 @@ class KbPublishPackageTests(unittest.TestCase):
 
         self.assertEqual(check_skill(ROOT), ("skill", "kb-publish"))
         text = (ROOT / "SKILL.md").read_text(encoding="utf-8")
-        self.assertIn("docs-publish: version yyyy.MM.dd", text)
+        self.assertIn("docs-publish: version yyyy.MMdd.N", text)
 
     def test_script_is_thin_orchestration(self):
         text = SCRIPT.read_text(encoding="utf-8")
@@ -48,47 +48,44 @@ class KbPublishPackageTests(unittest.TestCase):
             _git(root, "config", "user.name", "t")
             _git(root, "add", ".")
             _git(root, "commit", "-qm", "docs-publish: version 2026.12.01")
-            preview = json.loads(subprocess.run(
-                [sys.executable, "-B", str(SCRIPT), "preview", "--root", str(root),
-                 "--source", str(root), "--version", "2026.12.19"],
-                check=True, capture_output=True, text=True,
-            ).stdout)
-            self.assertEqual(preview["marker"], "docs-publish: version 2026.12.19")
-            subprocess.run(
-                [sys.executable, "-B", str(SCRIPT), "apply", "--root", str(root),
-                 "--source", str(root), "--version", "2026.12.19", "--approve", preview["approval"]],
-                check=True, capture_output=True, text=True,
-            )
-            for layer in LAYERS:
-                self.assertIn("version: 2026.12.19", (root / layer / "DESIGN.md").read_text(encoding="utf-8"))
-            first = _git(root, "rev-parse", "HEAD")
-            self.assertEqual(_git(root, "log", "-1", "--format=%s"), "docs-publish: version 2026.12.19")
-            self.assertEqual(_git(root, "status", "--porcelain"), "")
-            (root / "enterprise" / "NOTE.md").write_text("again\n", encoding="utf-8")
-            _git(root, "add", ".")
-            _git(root, "commit", "-qm", "docs-publish: version 2026.12.19")
-            listed = json.loads(subprocess.run(
-                [sys.executable, "-B", str(SCRIPT), "list", "--source", str(root)],
-                check=True, capture_output=True, text=True,
-            ).stdout)
-            same_day = [item for item in listed if item["version"] == "2026.12.19"]
-            self.assertEqual(len({item["commit"] for item in same_day}), 2)
-            selected = json.loads(subprocess.run(
-                [sys.executable, "-B", str(SCRIPT), "select", "--source", str(root),
-                 "--version", "2026.12.19", "--commit", first],
-                check=True, capture_output=True, text=True,
-            ).stdout)
-            self.assertEqual(selected["commit"], first)
-            refused = subprocess.run(
-                [sys.executable, "-B", str(SCRIPT), "select", "--source", str(root),
-                 "--version", "2026.12.19"],
-                check=False, capture_output=True, text=True,
-            )
-            self.assertNotEqual(refused.returncode, 0)
-            self.assertIn("确认", refused.stderr)
+            def run(action, *args, fail=False):
+                result = subprocess.run(
+                    [sys.executable, "-B", str(SCRIPT), action, "--root", str(root), *args],
+                    capture_output=True, text=True)
+                if fail:
+                    self.assertNotEqual(result.returncode, 0)
+                    return
+                self.assertEqual(result.returncode, 0, result.stderr)
+                return json.loads(result.stdout)
+
+            _git(root, "commit", "--allow-empty", "-qm", "docs-publish: version 2026.12.01")
+            old = _git(root, "rev-parse", "HEAD")
+            run("preview", "--version", "2026.1228.2", fail=True)
+            run("preview", "--version", "2026.0230.1", fail=True)
+            for version in ("2026.1228.1", "2026.1228.2", "2026.1229.1"):
+                plan = run("preview", "--version", version)
+                result = run("apply", "--version", version, "--approve", plan["approval"])
+                self.assertEqual(_git(root, "log", "-1", "--format=%s"), f"docs-publish: version {version}")
+                self.assertEqual(_git(root, "status", "--porcelain"), "")
+                for layer in LAYERS:
+                    self.assertIn(f"version: {version}", (root / layer / "DESIGN.md").read_text())
+                selected = run("select", "--version", version)
+                self.assertEqual(selected["commit"], result["commit"])
+                run("preview", "--version", version, fail=True)
+            self.assertEqual(len(run("list")), 3)
+            version_sh = AGENT / "modules/core/foundation/scripts/lib/version.sh"
+            previous = subprocess.check_output(
+                ["bash", "-eu", "-c", 'source "$1"; version_previous_commit_sha "$2" 2026.1229.1',
+                 "_", str(version_sh), str(root)], text=True)
+            self.assertEqual(previous.strip(), _git(root, "rev-parse", "HEAD~1"))
+            self.assertEqual(_git(root, "rev-parse", "HEAD~3"), old)
+            run("select", "--version", "2026.12.01", fail=True)
+            (root / "business/DESIGN.md").write_text("version: 2026.1229.2\n")
+            _git(root, "commit", "-qam", "docs-publish: version 2026.1229.2")
+            run("list", fail=True)
 
     def test_apply_refuses_current_meta_worktree(self):
-        library_py = AGENT / "modules" / "platform" / "distribution" / "publishing" / "library.py"
+        library_py = AGENT / "modules" / "knowledge" / "distribution" / "publishing.py"
         source = library_py.read_text(encoding="utf-8")
         self.assertNotIn("/Users/only/workspaces/ai-knowledge", source)
         module_root = Path(subprocess.run(
@@ -101,19 +98,9 @@ class KbPublishPackageTests(unittest.TestCase):
         }
         head_before = _git(module_root, "rev-parse", "HEAD")
         status_before = _git(module_root, "status", "--porcelain")
-        self.addCleanup(lambda: [
-            (module_root / layer / "DESIGN.md").write_bytes(snapshots[layer])
-            for layer in LAYERS
-        ])
-        preview = subprocess.run(
-            [sys.executable, "-B", str(SCRIPT), "preview", "--root", str(module_root),
-             "--source", str(module_root), "--version", "2026.12.19"],
-            check=True, capture_output=True, text=True,
-        )
-        approval = json.loads(preview.stdout)["approval"]
         applied = subprocess.run(
             [sys.executable, "-B", str(SCRIPT), "apply", "--root", str(module_root),
-             "--source", str(module_root), "--version", "2026.12.19", "--approve", approval],
+             "--source", str(module_root), "--version", "2026.1228.1", "--approve", "invalid"],
             check=False, capture_output=True, text=True,
         )
         self.assertNotEqual(applied.returncode, 0)

@@ -55,11 +55,14 @@ class ReleaseShellTests(unittest.TestCase):
             [[ "$same" -eq 1 ]]
             highest="$(source_highest_package_version 2026.12.16.2 2026.12.16.10 2026.12.16.9)"
             [[ "$highest" == 2026.12.16.10 ]]
-            [[ "$(version_normalize 2026.12.16.10)" == 2026.12.16 ]]
-            [[ "$(version_normalize 2026.1020.08)" == 2026.10.20 ]]
-            [[ "$(version_normalize 26.10.20)" == 2026.10.20 ]]
-            [[ "$(source_accept_recorded_version 2026.12.16.10)" == 2026.12.16 ]]
-            [[ "$(source_accept_recorded_version 2026.1020.08)" == 2026.10.20 ]]
+            version_compare 2026.1020.10 2026.1020.9
+            [[ "$(version_normalize 2026.1020.10)" == 2026.1020.10 ]]
+            [[ "$(source_accept_recorded_version 2026.1020.10)" == 2026.1020.10 ]]
+            if source_accept_recorded_version 2026.12.16.10; then exit 1; fi
+            ! source_accept_recorded_version 2026.1020.08
+            ! source_accept_recorded_version 26.10.20
+            ! version_normalize 2026.0229.1
+            version_normalize 2028.0229.1
             """
         )
         result = self.run_bash(script)

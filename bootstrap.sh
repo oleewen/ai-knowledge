@@ -203,14 +203,15 @@ bs_clone_repo() {
 
   info "克隆仓库: $repo_url → $dest_dir"
 
-  if [[ "$ref" == 'HEAD' || -z "$ref" ]]; then
-    git clone --depth 1 "$repo_url" "$dest_dir" \
-      || error "克隆失败: $repo_url"
-  else
+  # 知识库选版须追溯首次切换提交，只有纯 Agent 安装可浅克隆。
+  local -a options=(--single-branch)
+  bs_want_docs || options+=(--depth 1)
+  if [[ -n "$ref" && "$ref" != HEAD ]]; then
     info "  分支/标签: $ref"
-    git clone --depth 1 --single-branch -b "$ref" "$repo_url" "$dest_dir" \
-      || error "克隆失败: $repo_url (ref: $ref)"
+    options+=(-b "$ref")
   fi
+  git clone "${options[@]}" "$repo_url" "$dest_dir" \
+    || error "克隆失败: $repo_url (ref: $ref)"
 }
 
 bs_cleanup() {
@@ -656,7 +657,7 @@ from pathlib import Path
 script, source, doc_target, workspace, home = sys.argv[1:6]
 agent_root = Path(script).resolve().parents[3]
 sys.path.insert(0, str(agent_root))
-from modules.platform.distribution import installation
+from modules.knowledge.distribution import installation
 
 doc_path = Path(doc_target).expanduser()
 repo = doc_path.parent
