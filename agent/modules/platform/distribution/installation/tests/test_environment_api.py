@@ -1,12 +1,16 @@
 """Environment operations: install, upgrade, repair and shared removal."""
 from __future__ import annotations
 
+from dataclasses import replace
+import json
+import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+import pytest
 import yaml
 
 _AGENT = Path(__file__).resolve().parents[5]
@@ -15,6 +19,11 @@ if str(_AGENT) not in sys.path:
 
 from modules.platform.distribution import installation as i  # noqa: E402
 from modules.platform.distribution.installation import environment as env  # noqa: E402
+
+
+from modules.core.foundation.common.filesystem import Conflict, transaction as tx
+from modules.platform.distribution.installation import managed as m
+from modules.platform.distribution.resolution import v2
 
 
 def _manifest(name: str, version: str = "2026.12.19.1", deps: dict[str, str] | None = None) -> str:
@@ -168,6 +177,273 @@ class EnvironmentApiTests(unittest.TestCase):
             )
         self.assertTrue(self._lock().exists())
 
+
+def test_interrupted_batch_restores_original_files_links_and_new_directories(tmp_path):
+    config = tmp_path / "configs"
+    config.write_bytes(b"old")
+    before = config.stat().st_mtime_ns
+    files = {"configs": tx.File(b"new"), "ide/link": tx.Link("../configs")}
+
+    def stop(name):
+        if name == "ide/link":
+            raise KeyboardInterrupt
+
+    with pytest.raises(KeyboardInterrupt):
+        tx.commit(tmp_path, files, tx.snapshot(tmp_path, files), checkpoint=stop)
+    assert tx.recover(tmp_path)
+    assert config.read_bytes() == b"old" and config.stat().st_mtime_ns == before
+    assert set(tmp_path.iterdir()) == {config}
+
+
+SOURCE = dict(source="git.example/project", snapshot="abc123", platform="darwin-arm64")
+A, B = ("module", "a"), ("module", "b")
+
+
+def release(name, n=1):
+
+    manifest = dict(schema=2, kind="module", name=name, version=f"2026.1228.{n}",
+                    dependencies={"b": "[1.0.0, 2.0.0)"} if name == "a" else {},
+                    contract="1.0.0", exports={"api": "run"},
+                    distribution={"include": ["manifest.yaml", "run"]})
+    return v2.Candidate(**SOURCE, manifest=json.dumps(manifest).encode(),
+                        artifact=f"{name}-{n}".encode())
+
+
+def request(n=1):
+
+    pool = [release("a", n), release("b")]
+    plan = v2.solve({A: None, B: None}, pool, **SOURCE)
+    return m.Source(plan, pool, lambda item: {"manifest.yaml": item.manifest, "run": item.artifact},
+                    ides=("codex",), config=b"WORK_SPACE=/project\n")
+
+
+def test_managed_install_and_update_verify_source_and_exact_lock(tmp_path):
+    source = request()
+
+    preview = m.preview(tmp_path, source)
+    assert not list(tmp_path.iterdir())
+    source.candidates[0] = release("a", 2)
+    with pytest.raises(ValueError):
+        m.apply(tmp_path, source, preview.digest)
+    assert not list(tmp_path.iterdir())
+    source = request()
+    m.apply(tmp_path, source, preview.digest)
+    assert (tmp_path / ".agents/manifest.lock").read_bytes() == v2.dump_lock(source.plan.lock)
+    assert (tmp_path / ".codex/modules/a/run").read_bytes() == b"a-1"
+    update = request(2)
+    m.apply(tmp_path, update, m.preview(tmp_path, update).digest)
+    assert (tmp_path / ".codex/modules/a/run").read_bytes() == b"a-2"
+    assert m.read(tmp_path)["lock"] == update.plan.lock
+    assert not m.preview(tmp_path, update).changes
+
+
+def test_offline_shared_root_then_last_root_preserves_edits_and_unknowns(tmp_path):
+    source = request()
+    m.apply(tmp_path, source, m.preview(tmp_path, source).digest)
+    root = tmp_path / ".agents"
+    first = m.Remove((B,))
+    plan = m.preview(tmp_path, first)
+    assert set(plan.changes) == {m.LOCK, m.STATE}
+    m.apply(tmp_path, first, plan.digest)
+    assert [r["name"] for r in m.read(tmp_path)["lock"]["roots"]] == ["a"]
+    edited = root / "modules/b/run"
+    edited.write_bytes(b"manual")
+    extra = root / "modules/a/private"
+    extra.write_bytes(b"third party")
+    (root / "modules/a/run").unlink()
+    last = m.Remove((A,))
+    plan = m.preview(tmp_path, last)
+    assert {".agents/modules/b/run", ".agents/modules/a/private"} <= plan.protected.keys()
+    m.apply(tmp_path, last, plan.digest)
+    assert m.read(tmp_path) is None
+    assert edited.read_bytes() == b"manual" and extra.read_bytes() == b"third party"
+    assert not (tmp_path / ".codex/modules").is_symlink()
+    assert not (root / "modules/b/manifest.yaml").exists()
+
+
+def _worker(tmp_path, script):
+    code = f"""
+import runpy, os
+request = runpy.run_path({str(Path(__file__).resolve())!r})["request"]
+from modules.platform.distribution.installation import managed as m
+from modules.core.foundation.common.filesystem import Conflict
+home = {str(tmp_path)!r}
+{script}
+"""
+    return subprocess.Popen([sys.executable, "-B", "-c", code], stdin=subprocess.PIPE,
+                            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+
+
+def test_b24_two_processes_one_authorization(tmp_path):
+    script = """
+source = request()
+digest = m.preview(home, source).digest
+print(digest, flush=True)
+input()
+try:
+    m.apply(home, source, digest)
+    print("committed")
+except Conflict as error:
+    print(error)
+"""
+    workers = [_worker(tmp_path, script) for _ in range(2)]
+    digests = [p.stdout.readline().strip() for p in workers]
+    assert digests[0] and digests[0] == digests[1]
+    for p in workers:
+        p.stdin.write("go\n")
+        p.stdin.flush()
+    results = [p.communicate(timeout=15) for p in workers]
+    assert all(p.returncode == 0 for p in workers), results
+    assert sum("committed" in out for out, _ in results) == 1
+    assert sum("重新计算" in out for out, _ in results) == 1
+
+
+def _crash(home, name):
+    p = _worker(home, f"""
+source = request()
+m.apply(home, source, m.preview(home, source).digest,
+        checkpoint=lambda path: os._exit(77) if path == {name!r} else None)
+""")
+    result = p.communicate(timeout=15)
+    assert p.returncode == 77, result
+
+
+def test_b25_process_death_and_repeated_recovery(tmp_path):
+    for stop in (".agents/modules/a/run", m.LOCK, m.STATE):
+        _crash(tmp_path, stop)
+        with pytest.raises(Conflict):
+            m.apply(tmp_path, request(), m.preview(tmp_path, request()).digest)
+        with pytest.raises(KeyboardInterrupt):
+            m.recover(tmp_path, checkpoint=lambda _: (_ for _ in ()).throw(KeyboardInterrupt()))
+        assert m.recover(tmp_path)
+        assert not list(tmp_path.iterdir())
+
+
+def test_b25_external_edit_stops_before_any_restore(tmp_path):
+    _crash(tmp_path, m.STATE)
+    file = tmp_path / ".agents/modules/a/run"
+    file.write_bytes(b"edited")
+    with pytest.raises(Conflict):
+        m.recover(tmp_path)
+    assert file.read_bytes() == b"edited"
+    assert (tmp_path / m.STATE).exists() and (tmp_path / m.LOCK).exists()
+    assert (tmp_path / ".codex/modules").is_symlink()
+
+
+def test_skill_cli_binding_and_failed_update_restore_original_links(tmp_path):
+    md = b'---\nname: demo\ncli: {tool: "[1.0.0, 2.0.0)"}\n---\n'
+    manifest = dict(schema=2, kind="skill", name="demo", version="2026.1228.1",
+                    contract="1.0.0", exports={"api": "SKILL.md"},
+                    distribution={"include": ["manifest.yaml", "SKILL.md"]})
+    item = v2.Candidate(**SOURCE, manifest=json.dumps(manifest).encode(),
+                        artifact=md, skill_md=md)
+    cli = [v2.CliCandidate(**SOURCE, name="tool", version="1.0.0", artifact=b"tool")]
+    key = ("skill", "demo")
+    plan = v2.solve({key: None}, [item], **SOURCE, cli=cli)
+    source = m.Source(plan, [item], lambda c: {"SKILL.md": c.skill_md, "manifest.yaml": c.manifest},
+                      ides=("codex",), cli=cli,
+                      unpack_cli=lambda c: {"bin/tool": tx.File(c.artifact, 0o755), "pyvenv.cfg": b"cfg"})
+    wrong = replace(source, unpack=lambda c: {"SKILL.md": b"changed", "manifest.yaml": c.manifest})
+    with pytest.raises(ValueError):
+        m.preview(tmp_path, wrong)
+    m.apply(tmp_path, source, m.preview(tmp_path, source).digest)
+    tool = tmp_path / ".agents/cli/tool/1.0.0/.venv/bin/tool"
+    assert tool.read_bytes() == b"tool" and tool.stat().st_mode & 0o111
+    before = m.read(tmp_path)
+    removal = m.Remove((key,))
+
+    def fail(path):
+        if path == m.STATE:
+            raise OSError("record fault")
+
+    with pytest.raises(OSError, match="record fault"):
+        m.apply(tmp_path, removal, m.preview(tmp_path, removal).digest, checkpoint=fail)
+    assert m.read(tmp_path) == before
+    assert (tmp_path / ".codex/skills/demo/SKILL.md").read_bytes() == md
+    assert tool.read_bytes() == b"tool"
+    m.apply(tmp_path, removal, m.preview(tmp_path, removal).digest)
+    assert not tool.exists()
+    m.apply(tmp_path, source, m.preview(tmp_path, source).digest)
+    tool.write_bytes(b"edited")
+    plan = m.preview(tmp_path, removal)
+    m.apply(tmp_path, removal, plan.digest)
+    assert tool.read_bytes() == b"edited"
+    assert (tool.parents[1] / "pyvenv.cfg").read_bytes() == b"cfg"
+
+
+def test_invalid_file_ownership_cannot_authorize_deletion(tmp_path):
+    source = request()
+    m.apply(tmp_path, source, m.preview(tmp_path, source).digest)
+    state = m.read(tmp_path)
+    state["files"][".agents/modules/a/"]["run"] = {}
+    (tmp_path / m.STATE).write_text(json.dumps(state))
+    with pytest.raises(ValueError):
+        m.preview(tmp_path, m.Remove((A, B)))
+
+
+def test_approval_binds_evidence_config_and_hand_edits(tmp_path):
+    source = request()
+    approved = m.preview(tmp_path, source).digest
+    with pytest.raises(Conflict):
+        m.apply(tmp_path, lambda: replace(source, evidence="changed"), approved)
+    assert not list(tmp_path.iterdir())
+    m.apply(tmp_path, source, approved)
+    update = request(2)
+    digest = m.preview(tmp_path, update).digest
+    (tmp_path / m.CONFIG).write_bytes(b"edited")
+    with pytest.raises(Conflict):
+        m.apply(tmp_path, update, digest)
+    file = tmp_path / ".agents/modules/a/run"
+    file.write_bytes(b"mine")
+    with pytest.raises(Conflict):
+        m.apply(tmp_path, update, m.preview(tmp_path, update).digest)
+    assert file.read_bytes() == b"mine" and (tmp_path / m.CONFIG).read_bytes() == b"edited"
+
+
+def test_b25_external_deletion_is_not_a_recovery_step(tmp_path):
+    _crash(tmp_path, m.STATE)
+    (tmp_path / ".agents/modules/a/run").unlink()
+    with pytest.raises(Conflict):
+        m.recover(tmp_path)
+    assert (tmp_path / m.STATE).exists() and (tmp_path / m.LOCK).exists()
+
+
+def test_b25_update_restores_existing_bytes_modes_timestamps_and_ide(tmp_path):
+    source = request()
+    m.apply(tmp_path, source, m.preview(tmp_path, source).digest)
+    update = replace(request(2), config=b"WORK_SPACE=other\n", ides=("cursor",))
+    plan = m.preview(tmp_path, update)
+
+    def stop(name):
+        if name == m.STATE:
+            raise KeyboardInterrupt
+
+    with pytest.raises(KeyboardInterrupt):
+        m.apply(tmp_path, update, plan.digest, checkpoint=stop)
+    with pytest.raises(Conflict):
+        m.read(tmp_path)
+    assert m.recover(tmp_path)
+    assert tx.snapshot(tmp_path, plan.baseline) == plan.baseline
+    assert not (tmp_path / ".cursor").exists()
+
+
+def test_legacy_schema_missing_record_and_lock_drift_block_writes(tmp_path):
+    source = request()
+    m.apply(tmp_path, source, m.preview(tmp_path, source).digest)
+    state = m.read(tmp_path)
+    for schema in (None, "2", True, 1, 3):
+        (tmp_path / m.STATE).write_text(json.dumps(dict(state, schema=schema)))
+        with pytest.raises(ValueError):
+            m.preview(tmp_path, source)
+    (tmp_path / m.STATE).write_text(json.dumps(state))
+    (tmp_path / m.LOCK).write_bytes(b"{}")
+    before = tx.snapshot(tmp_path, [m.LOCK, m.STATE])
+    with pytest.raises(ValueError):
+        m.preview(tmp_path, m.Remove((A,)))
+    assert tx.snapshot(tmp_path, before) == before
+    (tmp_path / m.LOCK).unlink()
+    with pytest.raises(ValueError):
+        m.preview(tmp_path, source)
 
 if __name__ == "__main__":
     unittest.main()

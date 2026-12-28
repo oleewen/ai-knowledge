@@ -1,0 +1,311 @@
+"""Schema 2 managed environment. Pass an existing home and the full desired Plan.
+
+Source.unpack is the trusted package adapter: decode only the verified candidate,
+returning relative runtime names mapped to bytes or transaction.File (for modes).
+A zero-argument source factory can reload mutable inputs and evidence on approval.
+"""
+from dataclasses import dataclass
+from hashlib import sha256
+import json
+import re
+from pathlib import Path
+from typing import Callable
+
+from modules.core.development import packaging
+from modules.core.foundation.common.filesystem import transaction as tx
+from ..resolution import v2
+
+LOCK = ".agents/manifest.lock"
+STATE = ".agents/.agent-install/environment.json"
+CONFIG = ".agents/configs"
+LEGACY = (".agents/.agent-install/ownership.json", ".agents/platform-discovery.json")
+recover = tx.recover
+
+
+@dataclass(frozen=True)
+class Source:
+    plan: v2.Plan
+    candidates: list[v2.Candidate]
+    unpack: Callable
+    ides: tuple[str, ...] | None = None
+    config: bytes | None = None
+    evidence: str = ""
+    cli: tuple[v2.CliCandidate, ...] = ()
+    unpack_cli: Callable | None = None
+
+
+@dataclass(frozen=True)
+class Remove:
+    roots: tuple[tuple[str, str], ...]
+
+
+@dataclass(frozen=True)
+class Preview:
+    digest: str
+    changes: dict
+    protected: dict
+    baseline: dict
+    environment: dict | None
+
+
+def _json(data):
+    return (json.dumps(data, sort_keys=True, separators=(",", ":")) + "\n").encode()
+
+
+def _sha(data):
+    return sha256(data).hexdigest()
+
+
+def _key(row):
+    return row["kind"], row["name"]
+
+
+def _prefix(row):
+    return f".agents/{row['kind']}s/{row['name']}/"
+
+
+def _links(lock, ides):
+    links = {}
+    for ide in ides:
+        packaging.identity("skill", ide)
+        if ide == "agents":
+            raise ValueError("IDE and store overlap")
+        for row in lock["packages"]:
+            if row["kind"] == "module":
+                links[f".{ide}/modules"] = "../.agents/modules"
+            else:
+                name = row["name"]
+                links[f".{ide}/skills/{name}"] = f"../../.agents/skills/{name}"
+    return links
+
+
+def _tools(lock):
+    return {f".agents/cli/{name}/{binding['version']}/.venv/": (name, binding["version"])
+            for row in lock["packages"] for name, binding in row["cli"].items()}
+
+
+def _validate(state, raw):
+    packaging.require_schema("environment", state)
+    if (set(state) != {"schema", "lock", "lock_sha256", "files", "ides", "links"}
+            or not isinstance(state["ides"], list) or not isinstance(state["files"], dict)):
+        raise ValueError("无效的环境记录")
+    lock = state["lock"]
+    if v2.dump_lock(lock) != raw or state["lock_sha256"] != _sha(raw):
+        raise ValueError("环境与精确锁冲突")
+    if state["links"] != _links(lock, state["ides"]):
+        raise ValueError("链接归属冲突")
+    owners = state["files"]
+    if set(owners) != {_prefix(row) for row in lock["packages"]} | set(_tools(lock)):
+        raise ValueError("文件归属冲突")
+    seen = set()
+    for prefix, files in owners.items():
+        if not isinstance(files, dict) or not files:
+            raise ValueError("空资源")
+        for name, info in files.items():
+            rel = Path(name)
+            if (not rel.parts or rel.is_absolute() or ".." in rel.parts or str(rel) != name
+                    or prefix + name in seen or not isinstance(info, dict)):
+                raise ValueError(f"文件归属冲突: {name}")
+            if prefix.startswith(".agents/cli/") and set(info) == {"target"}:
+                if not isinstance(info["target"], str) or not info["target"]:
+                    raise ValueError("无效 CLI 链接")
+            elif (set(info) != {"sha256", "mode"} or type(info["mode"]) is not int
+                  or not 0 <= info["mode"] <= 0o777
+                  or not isinstance(info["sha256"], str)
+                  or not re.fullmatch("[0-9a-f]{64}", info["sha256"])):
+                raise ValueError(f"无效文件摘要或模式: {name}")
+            seen.add(prefix + name)
+    for row in lock["packages"]:
+        files = owners[_prefix(row)]
+        if (files.get("manifest.yaml", {}).get("sha256") != row["manifest_sha256"] or
+                files.get("SKILL.md", {}).get("sha256") != row.get("skill_md_sha256")):
+            raise ValueError("清单或技能摘要失配")
+
+
+def read(home):
+    """Return the verified environment (including lock), or None for a fresh home."""
+    if tx.pending(home):
+        raise tx.Conflict("有未完成事务，请先恢复并重新计算计划")
+    state = _read(Path(home))
+    if tx.pending(home):
+        raise tx.Conflict("环境正在变化，请重新计算计划")
+    return state
+
+
+def _read(home):
+    records = tx.snapshot(home, [LOCK, STATE, *LEGACY])
+    if any(records[key] for key in LEGACY):
+        raise ValueError("旧记录须先迁移")
+    if not records[LOCK] and not records[STATE]:
+        return None
+    if not all("sha256" in (records[key] or {}) for key in (LOCK, STATE)):
+        raise ValueError("安装记录缺失或类型冲突")
+    state = packaging.parse_manifest((home / STATE).read_bytes())
+    _validate(state, (home / LOCK).read_bytes())
+    return state
+
+
+def _resources(source, previous):
+    lock = source.plan.lock
+    raw = v2.dump_lock(lock)
+    pool = list(source.candidates)
+    v2.replay(raw, pool, cli=source.cli, **{k: lock[k] for k in ("source", "snapshot", "platform")})
+    artifacts = {(_sha(item.artifact), _sha(item.manifest)): item for item in pool}
+    owners, payload = {}, {}
+    for row in lock["packages"]:
+        item = artifacts[row["artifact_sha256"], row["manifest_sha256"]]
+        manifest = packaging.parse_manifest(item.manifest)
+        include = [Path(p) for p in manifest["distribution"]["include"]]
+        prefix = _prefix(row)
+        files = owners[prefix] = {}
+        for name, value in source.unpack(item).items():
+            if name != "manifest.yaml" and not any(Path(name).is_relative_to(p) for p in include):
+                raise ValueError(f"未发布资源: {name}")
+            file = tx.File(value) if isinstance(value, bytes) else value
+            files[name] = dict(sha256=_sha(file.data), mode=file.mode)
+            payload[prefix + name] = file
+        for path in include:
+            if not any(Path(name).is_relative_to(path) for name in files):
+                raise ValueError(f"缺少运行资源: {path}")
+    tools = {(item.name, item.version): item for item in source.cli}
+    for prefix, key in _tools(lock).items():
+        if source.unpack_cli is None:
+            raise ValueError("缺少 CLI 运行文件适配器")
+        files = owners[prefix] = {}
+        for name, value in source.unpack_cli(tools[key]).items():
+            file = tx.File(value) if isinstance(value, bytes) else value
+            if isinstance(file, tx.Link):
+                files[name] = dict(target=file.target)
+            else:
+                files[name] = dict(sha256=_sha(file.data), mode=file.mode)
+            payload[prefix + name] = file
+    ides = previous.get("ides", []) if source.ides is None else sorted(set(source.ides))
+    state = dict(schema=2, lock=lock, lock_sha256=_sha(raw), files=owners,
+                 ides=ides, links=_links(lock, ides))
+    _validate(state, raw)
+    return state, payload
+
+
+def _owned(state):
+    files = {prefix + name: info for prefix, group in state.get("files", {}).items()
+             for name, info in group.items()}
+    files.update({name: dict(target=target) for name, target in state.get("links", {}).items()})
+    return files
+
+
+def _matches(actual, expected):
+    return actual and all(actual.get(k) == v for k, v in expected.items())
+
+
+def _remaining(previous, request):
+    lock = previous.get("lock", {})
+    removed = set(request.roots)
+    roots = lock.get("roots", [])
+    if not removed or not removed <= {_key(row) for row in roots}:
+        raise ValueError("只能移除显式根")
+    keep = [row for row in roots if _key(row) not in removed]
+    if not keep:
+        return {}
+    packages = {_key(row): row for row in lock["packages"]}
+    active = {}
+
+    def visit(key):
+        if key in active:
+            return
+        row = packages[key]
+        for name in sorted(row["dependencies"]):
+            visit(("module", name))
+        active[key] = row
+
+    for root in sorted(map(_key, keep)):
+        visit(root)
+    lock = dict(lock, roots=keep, packages=list(active.values()))
+    raw = v2.dump_lock(lock)
+    files = {_prefix(row): previous["files"][_prefix(row)] for row in active.values()}
+    files.update({prefix: previous["files"][prefix] for prefix in _tools(lock)})
+    return dict(previous, lock=lock, lock_sha256=_sha(raw), files=files,
+                links=_links(lock, previous["ides"]))
+
+
+def _unknown(home, previous, owned):
+    for prefix in previous.get("files", {}):
+        root = tx.checked(home, prefix.rstrip("/"))
+        if root.is_symlink():
+            raise tx.Conflict(str(root))
+        for path in root.rglob("*"):
+            name = str(path.relative_to(home))
+            if name not in owned and (path.is_symlink() or path.is_file()):
+                yield name
+
+
+def preview(home, request):
+    home = Path(home)
+    previous = read(home) or {}
+    source = request() if callable(request) else request
+    offline = isinstance(source, Remove)
+    if offline:
+        state, payload = _remaining(previous, source), {}
+    else:
+        state, payload = _resources(source, previous)
+        roots = {_key(row) for row in previous.get("lock", {}).get("roots", [])}
+        if not roots <= set(map(_key, state["lock"]["roots"])):
+            raise ValueError("计划丢失既有根，请显式卸载")
+    old, new = _owned(previous), _owned(state)
+    baseline = tx.snapshot(home, [*sorted(old.keys() | new.keys()), CONFIG, LOCK, STATE, *LEGACY])
+    changes = {}
+    protected = {name: "未受管" for name in _unknown(home, previous, old)}
+    for name in sorted(old.keys() | new.keys()):
+        current = baseline[name]
+        if current and (name not in old or not _matches(current, old[name])):
+            protected[name] = "手改或未受管"
+            continue
+        if name not in new:
+            if current:
+                changes[name] = None
+        elif not offline and not _matches(current, new[name]):
+            changes[name] = (tx.Link(new[name]["target"]) if "target" in new[name]
+                             else payload[name])
+    # A virtual environment is one unit. Partial deletion can break a local edit.
+    for prefix in _tools(previous.get("lock", {"packages": []})):
+        if prefix not in state.get("files", {}) and any(p.startswith(prefix) for p in protected):
+            for name in list(changes):
+                if name.startswith(prefix):
+                    protected[name] = "同版 CLI 含本地修改或未知文件"
+                    del changes[name]
+    if not offline and source.config is not None:
+        if baseline[CONFIG] and "target" in baseline[CONFIG]:
+            raise ValueError("配置路径为软链")
+        if not _matches(baseline[CONFIG], {"sha256": _sha(source.config)}):
+            changes[CONFIG] = tx.File(source.config, 0o600)
+    records = [(LOCK, v2.dump_lock(state["lock"])), (STATE, _json(state))] if state else []
+    if not state:
+        changes.update({LOCK: None, STATE: None})
+    for name, data in records:
+        if not _matches(baseline[name], {"sha256": _sha(data)}):
+            changes[name] = tx.File(data, 0o600)
+    approval = dict(home=str(home.resolve()), baseline=baseline, state=state,
+                    protected=protected, evidence=None if offline else source.evidence,
+                    config=_sha(source.config) if not offline and source.config is not None else None,
+                    joint=None if offline else source.plan.joint,
+                    reasons=None if offline else sorted(source.plan.changes.items()))
+    return Preview(_sha(_json(approval)), changes, protected, baseline, state or None)
+
+
+def apply(home, request, approved, *, checkpoint=None):
+    def confirmed():
+        result = preview(home, request)
+        if result.digest != approved:
+            raise tx.Conflict("计划已变化，请重新计算计划")
+        if result.protected.keys() & _owned(result.environment or {}).keys() and not isinstance(request, Remove):
+            raise tx.Conflict(f"拒绝覆盖: {result.protected}")
+        return result
+
+    plan = confirmed()
+
+    def verify():
+        if _read(Path(home)) != plan.environment:
+            raise tx.Conflict("写后记录失配")
+
+    tx.commit(home, plan.changes, plan.baseline, validate=confirmed,
+              verify=verify, checkpoint=checkpoint)
+    return plan

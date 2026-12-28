@@ -138,6 +138,12 @@ class Journal:
                 self.outputs[store / path.relative_to(root)] = snapshot(path)["sha256"]
 
     def begin(self):
+        self.missing_dirs = set()
+        for path in self.outputs:
+            for parent in path.parents:
+                if parent == self.root(path) or parent.is_symlink() or parent.exists():
+                    break
+                self.missing_dirs.add(parent)
         for path in self.outputs:
             guard(path, self.root(path))
             before = self.before[str(path)]
@@ -252,3 +258,13 @@ class Journal:
                 self.restore(path, expected)
             except (OSError, RuntimeError) as error:
                 print(f"rollback conflict: {error}", file=sys.stderr)
+
+        # Never prune a pre-existing directory or recurse into untracked content.
+        for directory in sorted(self.missing_dirs, key=lambda p: len(p.parts), reverse=True):
+            try:
+                guard(directory, self.root(directory))
+                directory.rmdir()
+            except FileNotFoundError:
+                continue
+            except (OSError, RuntimeError) as error:
+                print(f"rollback preserved directory: {error}", file=sys.stderr)
