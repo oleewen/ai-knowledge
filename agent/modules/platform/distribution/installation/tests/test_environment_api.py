@@ -298,6 +298,50 @@ except Conflict as error:
     assert sum("重新计算" in out for out, _ in results) == 1
 
 
+def test_b24_waits_for_both_records_before_rechecking(tmp_path):
+    source = request()
+    digest = m.preview(tmp_path, source).digest
+    waiter = _worker(tmp_path, f"""
+source = request()
+print("ready", flush=True)
+input()
+try:
+    m.apply(home, source, {digest!r})
+except Conflict as error:
+    print(error)
+""")
+    assert waiter.stdout.readline().strip() == "ready"
+
+    def pause(name):
+        if name == m.LOCK:
+            waiter.stdin.write("go\n")
+            waiter.stdin.flush()
+            with pytest.raises(subprocess.TimeoutExpired):
+                waiter.wait(timeout=0.5)
+
+    m.apply(tmp_path, source, digest, checkpoint=pause)
+    out, err = waiter.communicate(timeout=15)
+    assert waiter.returncode == 0 and "重新计算" in out, (out, err)
+    assert m.read(tmp_path)["lock"] == source.plan.lock
+
+
+def test_b24_second_removal_of_shared_root_requires_recalculation(tmp_path):
+    source = request()
+    m.apply(tmp_path, source, m.preview(tmp_path, source).digest)
+    remove = m.Remove((B,))
+    plan = m.preview(tmp_path, remove)
+    first = _worker(tmp_path, f"""
+m.apply(home, m.Remove(({B!r},)), {plan.digest!r})
+""")
+    result = first.communicate(timeout=15)
+    assert first.returncode == 0, result
+    before = tx.snapshot(tmp_path, plan.baseline)
+    with pytest.raises(Conflict, match="重新计算"):
+        m.apply(tmp_path, remove, plan.digest)
+    assert tx.snapshot(tmp_path, plan.baseline) == before
+    assert not tx.pending(tmp_path)
+
+
 def _crash(home, name):
     p = _worker(home, f"""
 source = request()
@@ -317,6 +361,22 @@ def test_b25_process_death_and_repeated_recovery(tmp_path):
             m.recover(tmp_path, checkpoint=lambda _: (_ for _ in ()).throw(KeyboardInterrupt()))
         assert m.recover(tmp_path)
         assert not list(tmp_path.iterdir())
+
+
+def test_b25_unknown_file_in_new_directory_blocks_recovery_until_moved(tmp_path):
+    _crash(tmp_path, m.STATE)
+    extra = tmp_path / ".agents/modules/b/private"
+    extra.write_bytes(b"third party")
+    before = tx.snapshot(tmp_path, [m.LOCK, m.STATE, m.CONFIG, ".codex/modules",
+                                    ".agents/modules/b/run", ".agents/modules/b/private"])
+    with pytest.raises(Conflict, match="private"):
+        m.recover(tmp_path)
+    assert tx.snapshot(tmp_path, before) == before
+    saved = tmp_path / "saved"
+    extra.rename(saved)
+    assert m.recover(tmp_path)
+    assert set(tmp_path.iterdir()) == {saved}
+    assert saved.read_bytes() == b"third party"
 
 
 def test_b25_external_edit_stops_before_any_restore(tmp_path):

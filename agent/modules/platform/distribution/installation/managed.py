@@ -197,12 +197,16 @@ def _matches(actual, expected):
     return actual and all(actual.get(k) == v for k, v in expected.items())
 
 
+class _InvalidRemoval(ValueError):
+    pass
+
+
 def _remaining(previous, request):
     lock = previous.get("lock", {})
     removed = set(request.roots)
     roots = lock.get("roots", [])
     if not removed or not removed <= {_key(row) for row in roots}:
-        raise ValueError("只能移除显式根")
+        raise _InvalidRemoval("只能移除显式根")
     keep = [row for row in roots if _key(row) not in removed]
     if not keep:
         return {}
@@ -293,14 +297,18 @@ def preview(home, request):
 
 def apply(home, request, approved, *, checkpoint=None):
     def confirmed():
-        result = preview(home, request)
+        try:
+            result = preview(home, request)
+        except _InvalidRemoval as error:
+            raise tx.Conflict("显式根已变化，请重新计算计划") from error
         if result.digest != approved:
             raise tx.Conflict("计划已变化，请重新计算计划")
         if result.protected.keys() & _owned(result.environment or {}).keys() and not isinstance(request, Remove):
             raise tx.Conflict(f"拒绝覆盖: {result.protected}")
         return result
 
-    plan = confirmed()
+    with tx.exclusive(home):
+        plan = confirmed()
 
     def verify():
         if _read(Path(home)) != plan.environment:

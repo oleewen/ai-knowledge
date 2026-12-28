@@ -63,7 +63,7 @@ def snapshot(root, names):
 
 
 @contextmanager
-def _exclusive(root):
+def exclusive(root):
     fd = os.open(root, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
     try:
         fcntl.flock(fd, fcntl.LOCK_EX)
@@ -105,6 +105,19 @@ def _restore(root, journal, checkpoint):
     record = json.loads((journal / "batch").read_bytes())
     rows = record["rows"]
     # Check the entire batch before touching any target, including during retries.
+    expected = set(record["dirs"]) | {name for name, _, _ in rows}
+    for name in record["dirs"]:
+        directory = checked(root, name)
+        try:
+            mode = directory.lstat().st_mode
+        except FileNotFoundError:
+            continue  # Not created yet, or already removed on a prior attempt.
+        if not stat.S_ISDIR(mode):
+            raise Conflict(f"待清理目录已变化: {directory}")
+        for child in directory.iterdir():
+            if str(child.relative_to(root)) not in expected:
+                raise Conflict(f"待清理目录含未知内容: {child}")
+
     todo = []
     for index, (name, before, after) in enumerate(rows):
         path = checked(root, name)
@@ -148,7 +161,7 @@ def pending(root):
 
 def recover(root, *, checkpoint=None):
     root = Path(root)
-    with _exclusive(root):
+    with exclusive(root):
         journal = root / _PENDING
         if not os.path.lexists(journal):
             return False
@@ -160,7 +173,7 @@ def commit(root, changes, baseline, *, validate=None, verify=None, checkpoint=No
     """Revalidate approval under the lock. Ordinary failures roll back immediately."""
     root = Path(root)
     journal = root / _PENDING
-    with _exclusive(root):
+    with exclusive(root):
         if pending(root):
             raise Conflict("有未完成事务，请先恢复")
         if snapshot(root, baseline) != baseline:
