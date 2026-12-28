@@ -258,7 +258,6 @@ def publish(batch, work):
         "results": results,
         "status_counts": counts,
         "evidence_valid": evidence_valid,
-        "evidence_digest": _evidence_digest(results),
         "planned_identities": sorted(identity for _label, identity in planned),
         "verification": {
             "valid": evidence_valid,
@@ -269,6 +268,12 @@ def publish(batch, work):
         value = os.environ.get("TEST_" + key.upper())
         if value:
             document[key] = value
+    for row in results:
+        if "round_id" in document:
+            row["execution"]["round_id"] = document["round_id"]
+        if "baseline" in document:
+            row["baseline"] = document["baseline"]
+    document["evidence_digest"] = _evidence_digest(results)
     tmp = Path(batch) / ".report"
     tmp.write_text(json.dumps(document, ensure_ascii=False), encoding="utf-8")
     tmp.replace(Path(batch) / "report.json")

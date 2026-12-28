@@ -16,14 +16,30 @@ from modules.platform.distribution import publishing  # noqa: E402
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="agent-publish")
-    parser.add_argument("action", choices=("plan",))
+    parser.add_argument("action", choices=("plan", "preview", "apply"))
     parser.add_argument("--record", required=True)
     parser.add_argument("--output", required=True)
+    parser.add_argument("--meta", type=Path, default=AGENT_ROOT.parent)
+    parser.add_argument("--approve")
     args = parser.parse_args(argv)
     try:
         record = json.loads(Path(args.record).read_text(encoding="utf-8"))
         plan = publishing.release_plan(record["previous"], record["packages"])
         output = Path(args.output)
+        if args.action != "plan":
+            from dev.testing.regression import Gate
+
+            gate = Gate(args.meta)
+            binding = gate.bind([record, plan, str(output.resolve())])
+            if args.action == "preview":
+                print(json.dumps(dict(plan, **binding), ensure_ascii=False, sort_keys=True))
+                return 0
+            if args.approve != binding["approval"]:
+                raise ValueError("发布输入已变化，须重新预览")
+            evidence = gate.ensure(binding["regression"]["baseline"])
+            if json.loads(Path(args.record).read_text(encoding="utf-8")) != record:
+                raise ValueError("发布记录已变化，须重新预览")
+            gate.recheck(evidence)
         output.mkdir(parents=True, exist_ok=True)
         (output / "plan.json").write_text(
             json.dumps(plan, ensure_ascii=False, sort_keys=True, indent=2) + "\n",

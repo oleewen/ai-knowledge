@@ -1,0 +1,196 @@
+"""Exercise the real planner, runner, publisher and gate in a tiny checkout."""
+from contextlib import contextmanager, redirect_stderr, redirect_stdout
+import io
+import json
+import runpy
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[4]
+
+
+class TinyCheckout:
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.repo = Path(tmp.name) / "repo"
+        for name in ("agent/dev/testing", "agent/modules/core/foundation/scripts/lib"):
+            shutil.copytree(ROOT / name, self.repo / name, ignore=shutil.ignore_patterns("tests"))
+        self.testing = self.repo / "agent/dev/testing"
+        self.rules = self.testing / "repository/profiles.sh"
+        self.rules.write_text('REPOSITORY_QUICK=(smoke)\nrun_suite() { echo OK; }\n')
+        self.case = self.repo / "agent/dev/integration/test_example.py"
+        self.case.parent.mkdir()
+        self.case.write_text("import unittest\nclass Example(unittest.TestCase):\n"
+                             "    def test_ok(self): self.assertTrue(True)\n")
+        env = patch.dict(os.environ, PYTHON=sys.executable, TEST_PYTHON=sys.executable)
+        env.start()
+        self.addCleanup(env.stop)
+        os.environ.pop("AGENT_REGRESSION_ACTIVE", None)
+
+
+class Regression(TinyCheckout, unittest.TestCase):
+    def test_full_separate_plan_is_complete(self):
+        batch = self.repo / ".results"
+        subprocess.run(["bash", self.testing / "run.sh", "--full", "--no-integration",
+                        "--results-dir", batch], cwd=self.repo, check=True)
+        report = json.loads((batch / "report.json").read_text())
+        self.assertEqual(report["planned_identities"], ["smoke"])
+        self.assertTrue(report["complete"])
+
+    def test_runner_marks_standalone_suites_non_recursive(self):
+        self.rules.write_text('REPOSITORY_QUICK=(smoke)\nrun_suite() { test "$AGENT_REGRESSION_ACTIVE" = 1; }\n')
+        subprocess.run(["bash", self.testing / "run.sh", "--full", "--no-integration"],
+                       cwd=self.repo, check=True)
+
+    def test_reuse_and_repair_only_missing_evidence(self):
+        from agent.dev.testing.regression import Gate
+        gate = Gate(self.repo)
+        self.assertFalse(gate.preview()["ready"])
+        self.assertFalse(gate.root.exists())
+        first = gate.ensure()
+        self.assertEqual(Gate(self.repo).ensure(), first)
+        batch = gate.root / first["round_id"]
+        full = batch / "full/report.json"
+        before = full.stat().st_mtime_ns
+        (batch / "integration/suite.1").write_text("fake success")
+        with self.assertRaises(ValueError):
+            gate.recheck(first)
+        self.assertFalse(gate.preview()["ready"])
+        repaired = gate.ensure()
+        self.assertEqual(repaired["round_id"], first["round_id"])
+        self.assertEqual(full.stat().st_mtime_ns, before)
+        gate.recheck(repaired)
+        self.case.write_text(self.case.read_text() + "# dirty")
+        with self.assertRaises(ValueError):
+            gate.recheck(repaired)
+        second = gate.ensure()
+        self.assertNotEqual(second["round_id"], first["round_id"])
+        with patch.dict(os.environ, LANG="C"):
+            self.assertFalse(gate.preview()["ready"])
+        self.rules.write_text(self.rules.read_text() + "# new rule")
+        self.assertFalse(gate.preview()["ready"])
+
+    def demo_home(self):
+        home = self.repo.parent / "home"
+        home.mkdir()
+        skill = self.repo / "agent/skills/demo"
+        skill.mkdir(parents=True)
+        (skill / "SKILL.md").write_text("---\nname: demo\n---\nhello")
+        (skill / "manifest.yaml").write_text(json.dumps(dict(
+            schema=2, kind="skill", name="demo", version="2026.1228.1",
+            contract="1.0.0", exports={"entry": "SKILL.md"},
+            distribution={"include": ["manifest.yaml", "SKILL.md"]})))
+        return home
+
+    def test_install_and_publish_block_failure_and_share_success(self):
+        home = self.demo_home()
+        record = self.repo.parent / "record.json"
+        record.write_text(json.dumps(dict(previous={}, packages=dict(
+            roots=["demo"], manifests=[dict(kind="skill", name="demo",
+                version="2026.12.19.1", digest="a" * 64, dependencies={})]))))
+        output = self.repo.parent / "output"
+
+        def run(action, publish=False, *args):
+            if publish:
+                script = ROOT / "agent/skills/agent-publish/scripts/publish.py"
+                options = ["--record", record, "--output", output]
+            else:
+                script = ROOT / "agent/skills/agent-install/scripts/install.py"
+                options = ["--home", home, "--packages", "demo"]
+            return subprocess.run([sys.executable, "-IB", script, action, "--meta",
+                                   self.repo, *options, *args], text=True, capture_output=True)
+
+        def preview(publish=False):
+            result = run("preview", publish)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            return json.loads(result.stdout)
+
+        ok = self.case.read_text()
+        self.case.write_text(ok.replace("(True)", "(False)"))
+        old = preview()
+        self.assertFalse(old["regression"]["ready"])
+        self.assertFalse((self.repo / ".agent-regression").exists())
+        for publish in (False, True):
+            plan = preview(publish)
+            result = run("apply", publish, "--approve", plan["approval"])
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("integration 回归失败", result.stderr)
+            self.assertFalse(output.exists())
+            self.assertFalse(list(home.iterdir()))
+        self.case.write_text(ok)
+        self.assertNotEqual(run("apply", False, "--approve", old["approval"]).returncode, 0)
+        result = run("apply", False, "--approve", preview()["approval"])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue((home / ".agents/skills/demo/SKILL.md").is_file())
+        self.assertFalse((home / ".agents/dev").exists())
+        release = preview(True)
+        self.assertTrue(release["regression"]["ready"])
+        result = run("apply", True, "--approve", release["approval"])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue((output / "plan.json").is_file())
+        self.assertEqual(preview()["regression"], release["regression"])
+
+    def test_mixed_round_and_recursive_execution_fail_closed(self):
+        from agent.dev.testing.regression import Gate
+        gate = Gate(self.repo)
+        state = gate.ensure()
+        receipt = gate.root / "current.json"
+        before = receipt.read_bytes()
+        with patch.dict(os.environ, AGENT_REGRESSION_ACTIVE="1"):
+            with self.assertRaisesRegex(ValueError, "递归"):
+                gate.ensure()
+        self.assertEqual(receipt.read_bytes(), before)
+        report = gate.root / state["round_id"] / "integration/report.json"
+        other = json.loads(report.read_text())
+        other["round_id"] = "foreign"
+        report.write_text(json.dumps(other))
+        self.assertEqual(gate.preview()["missing"], ["integration"])
+
+    def test_inputs_change_during_collection_stops_before_integration(self):
+        from agent.dev.testing.regression import Gate
+        self.rules.write_text("REPOSITORY_QUICK=(smoke)\nrun_suite() { echo OK; touch dirty; }\n")
+        gate = Gate(self.repo)
+        with self.assertRaisesRegex(ValueError, "变化"):
+            gate.ensure()
+        self.assertFalse(list(gate.root.glob("*/integration")))
+        self.assertFalse(gate.preview()["ready"])
+
+    def test_locked_recheck_never_replaces_invalid_evidence(self):
+        script = ROOT / "agent/skills/agent-install/scripts/install.py"
+        main = runpy.run_path(str(script))["main"]
+        from modules.core.foundation.common.filesystem import transaction
+        from dev.testing.regression import Gate
+        home = self.demo_home()
+        counter = self.repo.parent / "planned"
+        self.rules.write_text(self.rules.read_text() + 'echo plan >> "$ROOT/../planned"\n')
+        gate = Gate(self.repo)
+        evidence = gate.ensure()
+        log = gate.root / evidence["round_id"] / "integration/suite.1"
+        exclusive = transaction.exclusive
+
+        @contextmanager
+        def interrupt(root):
+            with exclusive(root):
+                before = counter.read_bytes()
+                log.write_text("changed under lock")
+                try:
+                    yield
+                finally:
+                    self.assertEqual(counter.read_bytes(), before)
+
+        args = ["--meta", str(self.repo), "--home", str(home), "--packages", "demo"]
+        with redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(main(["preview", *args]), 0)
+        approval = json.loads(out.getvalue())["approval"]
+        with patch.object(transaction, "exclusive", interrupt), redirect_stderr(io.StringIO()) as err:
+            self.assertNotEqual(main(["apply", *args, "--approve", approval]), 0)
+        self.assertIn("证据已变化", err.getvalue())
+        self.assertEqual(log.read_text(), "changed under lock")
+        self.assertFalse(list(home.iterdir()))

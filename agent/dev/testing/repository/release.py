@@ -4,9 +4,11 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import subprocess
+import sys
 from pathlib import Path
 
-REQUIRED_CHECKS = ("full", "architecture", "install")
+REQUIRED_CHECKS = ("full", "integration", "architecture", "install")
 _OUTCOMES = frozenset({"PASS", "FAIL", "ERROR", "SKIP", "NOT_RUN"})
 
 
@@ -53,7 +55,7 @@ def _row_is_valid(row: dict, folder: Path, round_id: str, baseline: str) -> tupl
         errors.append(f"status 不是 PASS: {status!r}")
     if outcome != "PASS":
         errors.append(f"结论不是 PASS: {outcome!r}")
-    if code != 0:
+    if type(code) is not int or code != 0:
         errors.append(f"有效 PASS 的退出码必须为 0: {code!r}")
     execution = row.get("execution")
     if not isinstance(execution, dict):
@@ -63,9 +65,9 @@ def _row_is_valid(row: dict, folder: Path, round_id: str, baseline: str) -> tupl
             errors.append("execution 身份与结果不一致")
         if execution.get("recorded") is not True:
             errors.append("执行来源未标记已记录")
-        if execution.get("exit_code") != code:
+        if type(execution.get("exit_code")) is not int or execution.get("exit_code") != code:
             errors.append("执行来源退出码与结果不一致")
-        if round_id and execution.get("round_id") not in (None, round_id):
+        if round_id and execution.get("round_id") != round_id:
             errors.append("execution 轮次不一致")
     evidence = row.get("evidence")
     if not isinstance(evidence, dict):
@@ -83,13 +85,13 @@ def _row_is_valid(row: dict, folder: Path, round_id: str, baseline: str) -> tupl
             path = folder / artifact
             try:
                 data = path.read_bytes()
-            except OSError:
+            except (OSError, ValueError):
                 errors.append(f"证据产物不可读: {artifact}")
             else:
                 if _sha256(data) != expected_hash:
                     errors.append(f"证据摘要不一致: {artifact}")
                 text = data.decode("utf-8", errors="replace")
-                if not text or _sha256(text.encode("utf-8")) == "":
+                if not text.strip():
                     errors.append("证据产物为空")
     verification = row.get("verification")
     if not isinstance(verification, dict):
@@ -99,9 +101,9 @@ def _row_is_valid(row: dict, folder: Path, round_id: str, baseline: str) -> tupl
             errors.append("行级证据校验未通过")
         if verification.get("evidence_matches") is not True:
             errors.append("行级证据摘要未验证")
-        if verification.get("errors"):
+        if verification.get("errors") != []:
             errors.append("行级证据校验包含错误")
-    if baseline and row.get("baseline") not in (None, baseline):
+    if baseline and row.get("baseline") != baseline:
         errors.append("结果基线不一致")
     return not errors, errors
 
@@ -120,7 +122,7 @@ def _validate_standard(report: dict | None, folder: Path, round_id: str, baselin
     verification = report.get("verification")
     if not isinstance(verification, dict) or verification.get("valid") is not True:
         errors.append("报告缺少有效整体校验")
-    elif verification.get("errors"):
+    elif verification.get("errors") != []:
         errors.append("报告携带校验错误")
     if not isinstance(report.get("evidence_digest"), str) or report.get("evidence_digest") != _digest(results):
         errors.append("报告证据摘要不一致")
@@ -139,10 +141,10 @@ def _validate_standard(report: dict | None, folder: Path, round_id: str, baselin
         for row in results:
             details = row.get("details") if isinstance(row, dict) else None
             outcome_name = details.get("outcome") if isinstance(details, dict) else None
-            if outcome_name in counts:
+            if isinstance(outcome_name, str) and outcome_name in counts:
                 counts[outcome_name] += 1
-        normalized = {key: report["status_counts"].get(key, 0) for key in sorted(_OUTCOMES)}
-        if normalized != counts:
+        actual = report["status_counts"]
+        if actual != counts or any(type(v) is not int for v in actual.values()):
             errors.append("状态计数与结果不一致")
     else:
         errors.append("缺少状态计数")
@@ -158,6 +160,64 @@ def _validate_standard(report: dict | None, folder: Path, round_id: str, baselin
             errors.extend(row_errors)
     if errors:
         return "ERROR", errors
+    return "PASS", []
+
+
+def _processes_valid(details, required):
+    if "processes" not in details:
+        return not required
+    runs = details["processes"]
+    if not isinstance(runs, list) or not runs:
+        return False
+    collected, skipped, timings = [], [], []
+    for run in runs:
+        if (not isinstance(run, dict) or type(run.get("exit_code")) is not int
+                or run["exit_code"] != 0 or not run.get("collected")
+                or not all(isinstance(run.get(k), list) for k in ("collected", "skipped", "timings"))):
+            return False
+        for item in run["timings"]:
+            if (not isinstance(item, dict) or item.get("id") not in run["collected"]
+                    or not isinstance(item.get("duration_ms"), (int, float))):
+                return False
+        collected.extend(run["collected"])
+        skipped.extend(run["skipped"])
+        timings.extend(run["timings"])
+    return (bool(timings) and details.get("collected") == collected
+            and details.get("skipped") == skipped
+            and details.get("slowest") == sorted(timings, key=lambda t: -t["duration_ms"])[:10])
+
+
+def validate_suite(folder, plan, round_id, baseline):
+    """Compare persisted runner output with the independently selected suites."""
+    if folder.is_symlink() or any((folder / name).is_symlink()
+                                  for name in ("report.json", "results.tsv", "exit-code")):
+        return "ERROR", ["回归证据不能为链接"]
+    report = _report(folder / "report.json")
+    status, errors = _validate_standard(report, folder, round_id, baseline)
+    if status != "PASS":
+        return status, errors
+    expected = ["suite\texit_code\tlog"]
+    if len(plan) != len(report["results"]):
+        return "ERROR", ["套件数量不符"]
+    for index, ((label, identity), row) in enumerate(zip(plan, report["results"]), 1):
+        execution = row["execution"]
+        details = row["details"]
+        artifact = f"suite.{index}"
+        if (row["identity"] != identity or execution.get("source") != identity
+                or execution.get("label") != label or details.get("label") != label
+                or execution.get("status_table") != "status.tsv" or not execution.get("log")
+                or row["artifacts"] != [artifact] or (folder / artifact).is_symlink()
+                or details.get("failure_category", "missing") is not None):
+            return "ERROR", ["套件执行记录不符"]
+        if not _processes_valid(details, identity == "integration"):
+            return "ERROR", ["进程记录不完整或失败"]
+        expected.append(f"{label}\t0\t{artifact}")
+    try:
+        if ((folder / "exit-code").read_text().strip() != "0"
+                or (folder / "results.tsv").read_text().splitlines() != expected):
+            return "ERROR", ["退出码或执行表不一致"]
+    except (ValueError, OSError):
+        return "ERROR", ["缺少执行表或退出码"]
     return "PASS", []
 
 
@@ -189,15 +249,31 @@ def _validate_architecture(report: dict | None, folder: Path, round_id: str, bas
     return "PASS", []
 
 
-def summarize(root: Path, *, round_id: str = "", baseline: str = ""):
-    """读取 Full、架构门禁与隔离安装结果，只允许本轮有效 PASS 放行。"""
+def summarize(root: Path, *, round_id: str = "", baseline: str = "", repo=None):
+    """Check the same running-tree plans as CI, plus release-only evidence."""
+    if __package__:
+        from ..regression import Gate, SUITES, fingerprint
+    else:
+        sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+        from dev.testing.regression import Gate, SUITES, fingerprint
+
+    gate = Gate(repo or Path(__file__).resolve().parents[4])
+    current = fingerprint(gate.repo)
     root = Path(root)
     checks = {}
     for name in REQUIRED_CHECKS:
         folder = root / name
-        report = _report(folder / "report.json")
-        validator = _validate_architecture if name == "architecture" else _validate_standard
-        status, errors = validator(report, folder, round_id, baseline)
+        if name in SUITES:
+            try:
+                if current != baseline:
+                    raise ValueError("回归输入指纹不符")
+                status, errors = validate_suite(folder, gate.plan(name), round_id, baseline)
+            except (OSError, ValueError, subprocess.CalledProcessError) as exc:
+                status, errors = "ERROR", [str(exc)]
+        else:
+            report = _report(folder / "report.json")
+            validator = _validate_architecture if name == "architecture" else _validate_standard
+            status, errors = validator(report, folder, round_id, baseline)
         checks[name] = dict(status=status, evidence=f"{name}/report.json")
         if errors:
             checks[name]["errors"] = errors
