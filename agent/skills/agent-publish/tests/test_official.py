@@ -87,6 +87,36 @@ class Official(TinyCheckout, unittest.TestCase):
                                           acceptance="agent/dev/test_bundle.py")))
         self.release = repo, origin, record
 
+    def test_unrelated_suite_cannot_certify_bundle(self):
+        repo, origin, record = self.release
+        request = json.loads(record.read_bytes())
+        request["acceptance"] = "agent/dev/integration/test_example.py"
+        record.write_text(json.dumps(request))
+        plan = publish(self.release, apply=False)
+        args = ("--meta", repo, "--record", record, "--output", origin / "releases")
+        assert "组合验收" in command("publish", "apply", *args, "--approve", plan["approval"], fail=True)
+        assert not (origin / "releases").exists()
+
+    def test_suite_must_exercise_every_root(self):
+        repo, origin, record = self.release
+        second = repo / "agent/skills/extra"
+        second.mkdir()
+        for file in (repo / "agent/skills/demo").iterdir():
+            (second / file.name).write_text(file.read_text().replace("demo", "extra"))
+        commit(repo)
+        request = json.loads(record.read_bytes())
+        request["roots"]["skill:extra"] = None
+        record.write_text(json.dumps(request))
+        plan = publish(self.release, apply=False)
+        args = ("--meta", repo, "--record", record, "--output", origin / "releases")
+        assert "extra" in command("publish", "apply", *args, "--approve", plan["approval"], fail=True)
+        assert not (origin / "releases").exists()
+        suite = repo / request["acceptance"]
+        suite.write_text(suite.read_text() + '    def test_extra(self): self.assertIn("name: extra", '
+                         '(Path.home() / ".agents/skills/extra/SKILL.md").read_text())\n')
+        commit(repo)
+        assert len(publish(self.release)["releases"]) == 2
+
     def test_fixed_build(self):
         tmp_path = self.repo.parent / 'build'
         tmp_path.mkdir()
@@ -109,6 +139,28 @@ class Official(TinyCheckout, unittest.TestCase):
         commit(tmp_path)
         assert build(tmp_path, ("skill", "demo")).effective != first.effective
 
+
+    def test_suite_edit_revalidates_without_republishing(self):
+        repo, origin, record = self.release
+        first = publish(self.release)
+        previous = git(origin, "rev-parse", "HEAD")
+        suite = repo / "agent/dev/test_bundle.py"
+        suite.write_text(suite.read_text() + "# revised\n")
+        commit(repo)
+        plan = publish(self.release, apply=False)
+        assert plan["scope"]["suite_sha256"] != first["scope"]["suite_sha256"]
+        assert plan["lock"] == first["lock"] and not plan["releases"]
+        args = ("--meta", repo, "--record", record, "--output", origin / "releases")
+        result = command("publish", "apply", *args, "--approve", plan["approval"])
+        old = json.loads((origin / "releases" / V1 / "index.json").read_bytes())
+        assert result["evidence"]["round_id"] != old["round_id"]
+        assert result["receipt"]["completed"] == []
+        suite.write_text(suite.read_text().replace("name: demo", "wrong"))
+        commit(repo)
+        plan = publish(self.release, apply=False)
+        assert "验收" in command("publish", "apply", *args, "--approve", plan["approval"], fail=True)
+        assert git(origin, "rev-parse", "HEAD") == previous
+        assert not git(origin, "status", "--porcelain")
 
     def test_local_record(self):
         release = self.release
@@ -156,6 +208,26 @@ class Official(TinyCheckout, unittest.TestCase):
                    "--packages", "demo")
         assert apply_command("upgrade", upgrade)["lock"]["packages"][0]["version"] == "2026.1228.2"
         assert "2026.1228.2" in entry.read_text()
+        upgraded = home / ".agents/manifest.lock"
+        restored = tmp_path / "restored"
+        restored.mkdir()
+        invalid = tmp_path / "wrong.lock"
+        changed = json.loads(upgraded.read_bytes())
+        changed["roots"][0]["constraint"] = None
+        invalid.write_text(json.dumps(changed, sort_keys=True, separators=(",", ":")) + "\n")
+        assert command("install", "preview", "--home", restored, "--lock", invalid, fail=True)
+        assert command("install", "preview", "--home", restored, "--lock", upgraded,
+                       "--version", V1, fail=True)
+        changed = json.loads(upgraded.read_bytes())
+        changed["packages"][0]["artifact_sha256"] = "0" * 64
+        invalid.write_text(json.dumps(changed, sort_keys=True, separators=(",", ":")) + "\n")
+        assert command("install", "preview", "--home", restored, "--lock", invalid, fail=True)
+        assert not list(restored.iterdir())
+        (origin / "README").write_text("later revision")
+        commit(origin)
+        apply_command("install", ("--home", restored, "--lock", upgraded))
+        assert (restored / ".agents/manifest.lock").read_bytes() == upgraded.read_bytes()
+        assert (restored / ".agents/skills/demo/SKILL.md").read_bytes() == entry.read_bytes()
         empty = tmp_path / "empty"
         empty.mkdir()
         args = ("--home", empty, "--lock", lock)

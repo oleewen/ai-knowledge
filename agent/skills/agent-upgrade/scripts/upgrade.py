@@ -180,6 +180,9 @@ def _repo(args, names, official):
             plan = _locked(raw, lock, targets, context, pool, tools)
         else:
             plan = v2.solve({}, pool, **context, installed=lock, upgrade=targets, cli=tools)
+            if official is None:
+                evidence = context["snapshot"]
+                plan, context, pool, tools = stable.pin_upgrade(plan, evidence)
         report.update(source=source, snapshot=context["snapshot"], store=str(home.resolve()),
                       lock=plan.lock, changes={":".join(k): v for k, v in plan.changes.items()},
                       joint=[":".join(k) for k in plan.joint])

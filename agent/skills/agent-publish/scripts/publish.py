@@ -29,17 +29,35 @@ def verify(repo, result, candidates, tools):
         home = Path(tmp).resolve()
         state = isolated(result["lock"], candidates, tools, home)
         suite = repo / result["scope"]["suite"]
-        run = subprocess.run([sys.executable, "-IB", "-m", "unittest", "discover",
-                              "-s", suite.parent, "-p", suite.name, "-v"], cwd=home,
-                             env=dict(os.environ, HOME=str(home), AGENT_REGRESSION_ACTIVE="1"),
-                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+
+        def exercise():
+            return subprocess.run(
+                [sys.executable, "-IB", "-m", "unittest", "discover",
+                 "-s", suite.parent, "-p", suite.name, "-v"], cwd=home,
+                env=dict(os.environ, HOME=str(home), AGENT_REGRESSION_ACTIVE="1"),
+                stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+
+        # Negative controls distinguish a passing suite from one sensitive to each root.
+        controls = []
+        for root in result["scope"]["roots"]:
+            path = home / ".agents" / (root["kind"] + "s") / root["name"]
+            with tempfile.TemporaryDirectory(dir=home) as scratch:
+                hidden = path.rename(Path(scratch) / "root")
+                try:
+                    missing = exercise()
+                finally:
+                    hidden.rename(path)
+            if missing.returncode != 1 or b"FAILED (" not in missing.stdout:
+                raise ValueError(f"组合验收未检出缺少根包 {root['name']}")
+            controls.append(official.digest(missing.stdout))
+        run = exercise()
         status, cases = log_result(run.stdout.decode(), run.returncode)
         if status != "PASS" or not cases or b"skipped=" in run.stdout:
             raise ValueError(f"组合验收未通过 {run.stdout.decode()}")
         return dict(architecture=official.digest(stable.canonical([result["commit"], findings, skipped])),
                     install=official.digest(stable.canonical(state)),
                     combination=official.digest(stable.canonical([result["scope"], result["lock_sha256"],
-                                                                  official.digest(run.stdout)])))
+                                                                  controls, official.digest(run.stdout)])))
 
 
 def execute(args, destination):

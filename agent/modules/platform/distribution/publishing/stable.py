@@ -104,6 +104,11 @@ def plan(repo, request, index):
     resolved = v2.solve(roots, candidates, cli=tools, **ctx)
     lock = resolved.lock
     scope = dict(roots=lock["roots"], platform=sys.platform, suite=suite, suite_sha256=digest(test))
+
+    def same_scope(record):
+        # The suite digest binds this run, while the suite path identifies its scope.
+        return dict(record["scope"], suite_sha256=scope["suite_sha256"]) == scope
+
     releases, writes, effective = [], {}, {}
     for row in lock["packages"]:
         kind, name, number = row["kind"], row["name"], row["version"]
@@ -114,7 +119,7 @@ def plan(repo, request, index):
         if old:
             if row["artifact_sha256"] != old["artifact_sha256"]:
                 raise ValueError(f"同版制品漂移 {name}")
-            if not any(record["scope"] == scope and row in prior["packages"]
+            if not any(same_scope(record) and row in prior["packages"]
                        for _, prior, record in index.bundles.values()):
                 raise ValueError(f"复用验收范围不符 {name}")
             continue
@@ -136,7 +141,7 @@ def plan(repo, request, index):
         raise ValueError("组合版本冲突")
     if not releases:
         for _, prior, record in index.bundles.values():
-            if record["scope"] == scope and prior["packages"] == lock["packages"]:
+            if same_scope(record) and prior["packages"] == lock["packages"]:
                 lock = prior
                 version = record["version"]
                 # Rebind the exact same bytes to the already published snapshot.

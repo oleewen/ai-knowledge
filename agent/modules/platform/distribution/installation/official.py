@@ -44,6 +44,18 @@ def isolated(lock, candidates, tools, home):
     return state
 
 
+def pin_upgrade(plan, revision):
+    """Reopen the same index and replay only the selected artifacts."""
+    index = official.Index()
+    if index.revision != revision:
+        raise ValueError("升级索引已变化")
+    lock = index.upgrade_lock(plan.lock)
+    if dict(lock, snapshot=revision) != plan.lock:
+        raise ValueError("升级选择与正式索引不符")
+    context, pool, tools = catalog(index, index.select(raw=v2.dump_lock(lock)))
+    return v2.Plan(lock, plan.changes, plan.joint), context, pool, tools
+
+
 def provider(source, raw=None):
     index = official.Index()
     if source != index.source:

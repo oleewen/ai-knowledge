@@ -135,9 +135,48 @@ class Index:
             raise ValueError(f"制品摘要不符 {path}")
         return data
 
+    def upgrade_lock(self, selection):
+        """Rebuild an exact selection from indexed roots, packages and CLI bindings."""
+        import sys
+        from modules.core.development import packaging
+        from . import v2
+
+        rows = []
+        for item in selection["packages"]:
+            key = item["kind"], item["name"], item["version"]
+            row = self.packages[key]
+            cli = {}
+            for name, requirement in row["cli"].items():
+                version = item["cli"][name]["version"]
+                cli[name] = dict(requirement, version=version, artifact_sha256=self.tools[name, version])
+            rows.append(dict(row, cli=cli))
+        versions = {(r["kind"], r["name"]): packaging.release(r["version"]) for r in rows}
+        for _, prior, _ in self.bundles.values():
+            if prior["roots"] != selection["roots"]:
+                continue
+            old = {(r["kind"], r["name"]): packaging.release(r["version"]) for r in prior["packages"]}
+            roots = [(r["kind"], r["name"]) for r in prior["roots"]]
+            if not any(versions[k] > old[k] for k in roots):
+                continue
+            # Content-address the selection so unrelated later releases cannot invalidate it.
+            lock = dict(schema=2, source=self.source, platform=sys.platform, snapshot="upgrade",
+                        roots=prior["roots"], packages=rows)
+            return dict(lock, snapshot="upgrade/" + digest(v2.dump_lock(lock)))
+        raise ValueError("正式源缺少匹配的升级基线")
+
     def select(self, version=None, raw=None):
         matches = [bundle for number, bundle in self.bundles.items()
                    if (version is None or version == number) and (raw is None or raw == bundle[0])]
+        if not matches and version is None and raw is not None:
+            import json
+            from . import v2
+
+            selection = json.loads(raw)
+            if str(selection.get("snapshot")).startswith("upgrade/"):
+                lock = self.upgrade_lock(selection)
+                expected = v2.dump_lock(lock)
+                if expected == raw:
+                    return raw, lock, {"lock_sha256": digest(expected)}
         if not matches or (version is None and raw is None):
             raise ValueError("正式源没有匹配的稳定版或精确锁")
         return matches[0]
