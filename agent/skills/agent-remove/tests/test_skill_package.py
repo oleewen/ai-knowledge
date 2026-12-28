@@ -25,17 +25,17 @@ def install(home, skills=("a",)):
     context = dict(source="catalog", snapshot="abc123", platform="darwin-arm64")
     roots = {("module", "b"): None}
     pool = []
-    for name in ("b", *skills):
-        skill = name != "b"
+    for kind, name in [("module", "b"), *(("skill", s) for s in skills)]:
+        skill = kind == "skill"
         entry = "SKILL.md" if skill else "run"
         if skill:
             roots["skill", name] = None
         md = f'---\nname: {name}\ncli: {{demo: "[1.0.0, 2.0.0)"}}\n---\n'.encode()
-        manifest = dict(schema=2, kind="skill" if skill else "module", name=name,
+        manifest = dict(schema=2, kind=kind, name=name,
                         version="2026.1228.1", contract="1.0.0", exports={"api": entry},
                         dependencies={"b": "[1.0.0, 2.0.0)"} if skill else {},
                         distribution={"include": ["manifest.yaml", entry]})
-        artifact = catalog / name
+        artifact = catalog / f"{kind}-{name}"
         artifact.write_bytes(md if skill else b"module")
         pool.append(v2.Candidate(**context, manifest=json.dumps(manifest).encode(),
                                  artifact=artifact.read_bytes(), skill_md=md if skill else None))
@@ -161,6 +161,16 @@ class AgentRemovePackageTests(unittest.TestCase):
             self.assertIn(str(cli.relative_to(home)), result["protected"])
             self.assertEqual(cli.read_bytes(), b"custom")
             self.assertTrue((cli.parent.parent / "app.pyz").exists())
+
+    def test_only_names_shared_by_skill_and_module_get_type_prefixes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            install(home, ("a", "b", "c"))
+            plan = remove(home, "a,skill:b")
+            result = remove(home, "a,skill:b", plan["approval"])
+            for report in (plan, result):
+                self.assertEqual(report["removed"], ["a", "skill:b"])
+                self.assertEqual(report["retained"], ["c", "module:b"])
 
     def test_stale_approval_preserves_records_and_cli(self):
         with tempfile.TemporaryDirectory() as tmp:

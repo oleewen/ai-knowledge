@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from collections import Counter
 from pathlib import Path
 
 AGENT_ROOT = Path(__file__).resolve().parents[3]
@@ -48,12 +49,17 @@ def main(argv: list[str] | None = None) -> int:
         remaining = (plan.environment or {}).get("lock", {})
         before = {(row["kind"], row["name"]) for row in lock.get("packages", [])}
         after = {(row["kind"], row["name"]) for row in remaining.get("packages", [])}
+        counts = Counter(name for _, name in before | after)
+
+        def label(kind: str, name: str) -> str:
+            return f"{kind}:{name}" if counts[name] > 1 else name
+
         payload = dict(
             approval=plan.digest, changes=sorted(plan.changes),
             removed_roots=sorted({f"{kind}:{name}" for kind, name in request.roots}),
             roots=remaining.get("roots", []),
-            removed=sorted(name for _, name in before - after),
-            retained=sorted(name for _, name in after),
+            removed=sorted(label(*package) for package in before - after),
+            retained=sorted(label(*package) for package in after),
             protected=plan.protected, retire=plan.retire, residuals=plan.residuals,
         )
         print(json.dumps(payload, ensure_ascii=False, sort_keys=True))
