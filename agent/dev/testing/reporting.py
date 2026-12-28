@@ -47,6 +47,13 @@ def log_result(text, code, processes=None):
             return "SKIP", ran
     cases = ran
     summaries = _PYTEST.findall(text)
+    # pytest -qq 省略摘要，有摘要时不能重复计数。
+    progress = "".join(re.findall(r"(?m)^([.sxXFE]+)[ \t]*\[[ \t]*\d{1,3}%\]$", text))
+    if "F" in progress or "E" in progress:
+        return "FAIL", None
+    if not summaries:
+        cases += len(progress)
+        passed += progress.count(".")
     for summary in summaries:
         for count, name in re.findall(r"(\d+) (\w+)", summary.lower()):
             if name in ("failed", "error", "errors") and int(count):
@@ -60,7 +67,7 @@ def log_result(text, code, processes=None):
         passed = sum(ok for _, ok, _ in totals)
     if re.search(r"(?mi)^(?:\[SKIP\]|SKIP\b)", text):
         return "SKIP", cases or None
-    if not passed and (totals or summaries or skipped or re.search(
+    if not passed and (totals or summaries or progress or skipped or re.search(
             r"(?mi)^(?:Ran \d+ tests?\b|=*\s*no tests ran\b)", text)):
         return "SKIP", cases
     return "PASS", cases or None

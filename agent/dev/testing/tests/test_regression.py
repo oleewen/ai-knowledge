@@ -55,16 +55,18 @@ class Regression(TinyCheckout, unittest.TestCase):
     def test_full_without_process_records_needs_a_real_pass(self):
         from agent.dev.testing.regression import Gate
         gate = Gate(self.repo)
-        for skipped, mixed in (
+        for blocked, mixed in (
             ("Ran 2 tests in 0.01s\nOK (skipped=2)", "Ran 2 tests in 0.01s\nOK (skipped=1)"),
+            (".F  [100%]", ".s  [100%]\n1 passed, 1 skipped in 0.1s"),
+            ("s   [100%]", "s  [ 50%]\n.  [100%]"),
             ("==== 2 skipped in 0.01s ====", "==== 1 skipped, 1 passed in 0.01s ===="),
             ("总计: 2, 通过: 0, 失败: 0, 跳过: 2", "总计: 2, 通过: 1, 失败: 0, 跳过: 1"),
         ):
-            with self.subTest(skipped=skipped):
+            with self.subTest(blocked=blocked):
                 def emit(log):
                     self.rules.write_text("REPOSITORY_QUICK=(smoke)\nrun_suite() { echo '" + log + "'; }\n")
 
-                emit(skipped)
+                emit(blocked)
                 with self.assertRaisesRegex(ValueError, "full 输入变化或证据无效"):
                     gate.ensure()
                 emit(mixed)

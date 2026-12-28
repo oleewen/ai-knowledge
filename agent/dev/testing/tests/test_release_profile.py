@@ -210,6 +210,7 @@ class ReleaseProfile(TinyCheckout, unittest.TestCase):
         state = json.loads(receipt.read_text())
         gate = Gate(self.repo)
         for message in ("FAILED (failures=1)", "[ERROR] executor failed", "[FAIL] broken",
+                        "s [100%]", ".E [100%]",
                         "FAIL: test_x", "[SKIP] unavailable", "[skip] offline",
                         "=== 1 failed in 0.2s ===", "   [ERROR] broken", "[FATAL] stopped",
                         "\033[31mFAILED\033[0m", "=== 2 skipped in 0.2s ===",
@@ -220,6 +221,7 @@ class ReleaseProfile(TinyCheckout, unittest.TestCase):
                 log = self.batch / "full/suite.1"
                 log.write_text(message + "\n")
                 row = report["results"][0]
+                row["details"]["cases"] = {"s [100%]": 1, ".E [100%]": 2}.get(message)
                 row["evidence"]["sha256"] = hashlib.sha256(log.read_bytes()).hexdigest()
                 report["evidence_digest"] = hashlib.sha256(json.dumps(
                     report["results"], sort_keys=True, ensure_ascii=False,
