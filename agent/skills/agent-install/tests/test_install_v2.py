@@ -293,3 +293,56 @@ def test_injected_execution_rejects_current_user_home(tmp_path, monkeypatch):
     with pytest.raises(ValueError, match="隔离"):
         request.apply(request.preview()["approval"], reviewed=True)
     assert not list(home.iterdir())
+
+
+@pytest.mark.parametrize("marker", [".git", "agent/skills"])
+def test_external_parent_rejects_repository_child(tmp_path, marker):
+    from modules.platform.distribution.installation.source_install import Install
+    home = tmp_path / "home"
+    home.mkdir()
+    parent = tmp_path / "outside"
+    skill(parent / "one")
+    child = skill(parent / "two", "other")
+    (child / marker).mkdir(parents=True)
+    with pytest.raises(ValueError, match="仓库"):
+        Install(home, external=parent).preview()
+    assert not list(home.iterdir())
+
+
+def test_cli_downgrade_requires_consent_per_skill(tmp_path):
+    from modules.platform.distribution.installation.source_install import Install
+    from modules.platform.distribution.resolution import v2
+    home = tmp_path / "home"
+    home.mkdir()
+
+    def require(name, major):
+        root = skill(tmp_path / "agent/skills" / name, name)
+        (root / "SKILL.md").write_text(
+            f'---\nname: {name}\ncli: {{demo: "[{major}.0.0, {major + 1}.0.0)"}}\n---\n')
+
+    def cli(**context):
+        return [v2.CliCandidate(**context, name="demo", version=f"{i}.0.0",
+                                artifact=f"print({i})".encode()) for i in (1, 2)]
+
+    def snapshot():
+        return {p: (p.lstat().st_ino, p.lstat().st_mtime_ns,
+                    p.read_bytes() if p.is_file() else None) for p in [home, *home.rglob("*")]}
+
+    require("sample", 2)
+    require("other", 2)
+    gate = lambda _: "verified-round"
+    first = Install(home, tmp_path, ("sample", "other"), cli=cli)
+    first.apply(first.preview()["approval"], gate=gate)
+    require("sample", 1)
+    request = Install(home, tmp_path, ("sample",), cli=cli)
+    before = snapshot()
+    plan = request.preview()
+    with pytest.raises(ValueError, match="降级"):
+        request.apply(plan["approval"], gate=gate)
+    assert snapshot() == before
+    assert plan["downgrades"] == ["cli:sample:demo"]
+    assert plan["versions"]["cli:sample:demo"] == dict(
+        before="2.0.0", after="1.0.0", changed=True, consumers=["sample"])
+    request.apply(plan["approval"], gate=gate, downgrade=True)
+    assert managed.cli_path(home, "sample", "demo") == home / ".agents/cli/demo/1.0.0/.venv/bin/demo"
+    assert managed.cli_path(home, "other", "demo") == home / ".agents/cli/demo/2.0.0/.venv/bin/demo"

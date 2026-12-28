@@ -144,13 +144,23 @@ def _versions(previous, lock):
                                          if key[0] == "module" and key[1] in p["dependencies"]])
         if before and after and packaging.release(after) < packaging.release(before):
             downgrades.append(name)
+        old_cli = old.get(key, {}).get("cli", {})
+        new_cli = new.get(key, {}).get("cli", {})
+        for tool in sorted(old_cli.keys() | new_cli.keys()):
+            binding = f"cli:{key[1]}:{tool}"
+            prior = old_cli.get(tool, {}).get("version")
+            target = new_cli.get(tool, {}).get("version")
+            versions[binding] = dict(before=prior, after=target, consumers=[key[1]],
+                                     changed=old_cli.get(tool) != new_cli.get(tool))
+            if prior and target and packaging.contract(target) < packaging.contract(prior):
+                downgrades.append(binding)
     return versions, downgrades
 
 
 AGENT = Path(__file__).resolve().parents[4]
 
 
-def _external(path):
+def _checked_external(path):
     base = path.resolve(strict=True)
     if (path.is_symlink() or base.is_relative_to(AGENT) or not base.is_dir()
             or (base / ".git").exists() or (base / "install.yaml").exists()
@@ -158,13 +168,18 @@ def _external(path):
             or any((p / "agent/skills").is_dir() and base.is_relative_to(p / "agent")
                    for p in base.parents)):
         raise ValueError("禁止仓库、分类或 CLI 来源")
+    return base
+
+
+def _external(path):
+    base = _checked_external(path)
     roots = [base] if (base / "SKILL.md").is_file() else sorted(
         p for p in base.iterdir() if (p / "SKILL.md").is_file())
     pool = {}
     review = {}
     for root in roots:
-        if root.is_symlink() or (root / "install.yaml").exists():
-            raise ValueError("外部技能路径无效")
+        if root != base:
+            _checked_external(root)
         files = _collect(root, ["."])
         lines = files["SKILL.md"][0].decode().splitlines()
         meta = packaging.parse_manifest("\n".join(lines[1:lines.index("---", 1)]))
