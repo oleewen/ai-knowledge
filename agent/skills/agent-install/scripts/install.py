@@ -19,7 +19,33 @@ def _names(raw: str) -> list[str]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="agent-install")
+    argv = sys.argv[1:] if argv is None else argv
+    if not any(a.split("=")[0] == "--source" for a in argv):
+        from modules.platform.distribution.installation import source_install
+
+        parser = argparse.ArgumentParser(prog="agent-install", allow_abbrev=False)
+        parser.add_argument("action", choices=("preview", "apply"))
+        parser.add_argument("--home", type=Path, default=Path.home())
+        parser.add_argument("--meta", type=Path)
+        parser.add_argument("--from", dest="external", type=Path, action="append")
+        parser.add_argument("--packages")
+        parser.add_argument("--approve")
+        args = parser.parse_args(argv)
+        try:
+            if args.action == "apply":
+                raise ValueError("正式执行关闭，等待回归门禁接入")
+            if args.external and (len(args.external) != 1 or args.meta or args.packages is not None):
+                raise ValueError("外部来源须单独选择")
+            request = source_install.Install(
+                args.home, meta=args.meta, external=args.external[0] if args.external else None,
+                packages=tuple(args.packages.split(",")) if args.packages is not None else ())
+            print(json.dumps(request.preview(), ensure_ascii=False, sort_keys=True))
+            return 0
+        except Exception as exc:
+            print(str(exc), file=sys.stderr)
+            return 1
+
+    parser = argparse.ArgumentParser(prog="agent-install", allow_abbrev=False)
     parser.add_argument("action", choices=("preview", "apply"))
     parser.add_argument("--source", required=True)
     parser.add_argument("--store", required=True)
