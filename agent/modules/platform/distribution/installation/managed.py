@@ -4,10 +4,11 @@ Source.unpack is the trusted package adapter: decode only the verified candidate
 returning relative runtime names mapped to bytes or transaction.File (for modes).
 A zero-argument source factory can reload mutable inputs and evidence on approval.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from hashlib import sha256
 import json
 import re
+import sys
 from pathlib import Path
 from typing import Callable
 
@@ -46,6 +47,9 @@ class Preview:
     protected: dict
     baseline: dict
     environment: dict | None
+    retire: tuple[str, ...] = ()
+    conflicts: frozenset[str] = frozenset()
+    residuals: dict = field(default_factory=dict)
 
 
 def _json(data):
@@ -82,6 +86,11 @@ def _links(lock, ides):
 def _tools(lock):
     return {f".agents/cli/{name}/{binding['version']}/.venv/": (name, binding["version"])
             for row in lock["packages"] for name, binding in row["cli"].items()}
+
+
+def _consumers(lock, name, version):
+    return {_key(row) for row in lock["packages"]
+            if row["cli"].get(name, {}).get("version") == version}
 
 
 def _validate(state, raw):
@@ -231,8 +240,22 @@ def _remaining(previous, request):
                 links=_links(lock, previous["ides"]))
 
 
+def _cli_unknown(home, prefix, names):
+    version = tx.checked(home, str(Path(prefix).parent))
+    if version.is_symlink():
+        raise tx.Conflict(str(version))
+    known = {home / name for name in names if name.startswith(prefix)}
+    dirs = {parent for path in known for parent in path.parents}
+    for path in version.rglob("*"):
+        if path not in known and (path not in dirs or path.is_symlink() or not path.is_dir()):
+            yield str(path.relative_to(home))
+
+
 def _unknown(home, previous, owned):
     for prefix in previous.get("files", {}):
+        if prefix.startswith(".agents/cli/"):
+            yield from _cli_unknown(home, prefix, owned)
+            continue
         root = tx.checked(home, prefix.rstrip("/"))
         if root.is_symlink():
             raise tx.Conflict(str(root))
@@ -254,6 +277,11 @@ def preview(home, request):
         roots = {_key(row) for row in previous.get("lock", {}).get("roots", [])}
         if not roots <= set(map(_key, state["lock"]["roots"])):
             raise ValueError("计划丢失既有根，请显式卸载")
+    for prefix in _tools(state.get("lock", {"packages": []})):
+        if prefix not in previous.get("files", {}):
+            version = tx.checked(home, str(Path(prefix).parent))
+            if version.exists() or version.is_symlink():
+                raise tx.Conflict(f"未受管 CLI 目录: {version}")
     old, new = _owned(previous), _owned(state)
     baseline = tx.snapshot(home, [*sorted(old.keys() | new.keys()), CONFIG, LOCK, STATE, *LEGACY])
     changes = {}
@@ -270,12 +298,26 @@ def preview(home, request):
             changes[name] = (tx.Link(new[name]["target"]) if "target" in new[name]
                              else payload[name])
     # A virtual environment is one unit. Partial deletion can break a local edit.
-    for prefix in _tools(previous.get("lock", {"packages": []})):
-        if prefix not in state.get("files", {}) and any(p.startswith(prefix) for p in protected):
+    conflicts = protected.keys() & new.keys()
+    retire = []
+    for prefix, key in _tools(previous.get("lock", {"packages": []})).items():
+        if prefix in state.get("files", {}):
+            if (state["files"][prefix] == previous["files"][prefix]
+                    and _consumers(state["lock"], *key) < _consumers(previous["lock"], *key)
+                    and not any(name.startswith(prefix) for name in changes)):
+                for name in protected:
+                    if name.startswith(prefix):
+                        conflicts.discard(name)
+            continue
+        if any(p.startswith(str(Path(prefix).parent) + "/") for p in protected):
             for name in list(changes):
                 if name.startswith(prefix):
                     protected[name] = "同版 CLI 含本地修改或未知文件"
                     del changes[name]
+        else:
+            retire.append(prefix)
+            for name in previous["files"][prefix]:
+                changes.pop(prefix + name, None)
     if not offline and source.config is not None:
         if baseline[CONFIG] and "target" in baseline[CONFIG]:
             raise ValueError("配置路径为软链")
@@ -287,12 +329,13 @@ def preview(home, request):
     for name, data in records:
         if not _matches(baseline[name], {"sha256": _sha(data)}):
             changes[name] = tx.File(data, 0o600)
-    approval = dict(home=str(home.resolve()), baseline=baseline, state=state,
+    approval = dict(retire=sorted(retire), conflicts=sorted(conflicts), home=str(home.resolve()), baseline=baseline, state=state,
                     protected=protected, evidence=None if offline else source.evidence,
                     config=_sha(source.config) if not offline and source.config is not None else None,
                     joint=None if offline else source.plan.joint,
                     reasons=None if offline else sorted(source.plan.changes.items()))
-    return Preview(_sha(_json(approval)), changes, protected, baseline, state or None)
+    return Preview(_sha(_json(approval)), changes, protected, baseline, state or None,
+                   tuple(retire), frozenset(conflicts))
 
 
 def apply(home, request, approved, *, checkpoint=None):
@@ -303,7 +346,7 @@ def apply(home, request, approved, *, checkpoint=None):
             raise tx.Conflict("显式根已变化，请重新计算计划") from error
         if result.digest != approved:
             raise tx.Conflict("计划已变化，请重新计算计划")
-        if result.protected.keys() & _owned(result.environment or {}).keys() and not isinstance(request, Remove):
+        if result.conflicts and not isinstance(request, Remove):
             raise tx.Conflict(f"拒绝覆盖: {result.protected}")
         return result
 
@@ -316,4 +359,65 @@ def apply(home, request, approved, *, checkpoint=None):
 
     tx.commit(home, plan.changes, plan.baseline, validate=confirmed,
               verify=verify, checkpoint=checkpoint)
+    for prefix in plan.retire:
+        try:
+            _retire(Path(home), prefix, plan)
+        except (OSError, ValueError, tx.Conflict) as error:
+            plan.residuals[prefix] = str(error)
     return plan
+
+
+def _retire(home, prefix, plan):
+    """Separate batch: a cleanup failure cannot undo successful activation."""
+    baseline = {k: v for k, v in plan.baseline.items() if k.startswith(prefix)}
+    changes = {k: None for k, v in baseline.items() if v}
+
+    def validate():
+        if _read(home) != plan.environment:
+            raise tx.Conflict("绑定已变化")
+        unknown = next(_cli_unknown(home, prefix, baseline), None)
+        if unknown:
+            raise tx.Conflict(f"未受管: {unknown}")
+
+    tx.commit(home, changes, baseline, validate=validate, verify=validate)
+    with tx.exclusive(home):
+        if tx.pending(home):
+            raise tx.Conflict("有未完成事务")
+        validate()
+        version = home / Path(prefix).parent
+        dirs = {parent for k in baseline for parent in (home / k).parents
+                if parent.is_relative_to(version)}
+        for directory in sorted(dirs, key=lambda p: -len(p.parts)):
+            try:
+                tx.checked(home, str(directory.relative_to(home))).rmdir()
+            except FileNotFoundError:
+                pass
+
+
+def python_cli(item: v2.CliCandidate):
+    """Source.unpack_cli adapter for a self-contained Python script or zipapp.
+
+    Build a minimal POSIX venv without executing the artifact during preview.
+    Resolve the interpreter relative to the launcher even in homes with spaces.
+    """
+    python = Path(sys.executable).resolve()
+    return {
+        "pyvenv.cfg": f"home = {python.parent}\ninclude-system-site-packages = false\n".encode(),
+        "bin/python": tx.Link(str(python)),
+        "app.pyz": item.artifact,
+        f"bin/{item.name}": tx.File(
+            b'#!/bin/sh\nexec "${0%/*}/python" -IB "${0%/*}/../app.pyz" "$@"\n', 0o755),
+    }
+
+
+def cli_path(home, skill, name):
+    """Resolve only the exact local binding, independently of IDE and PATH."""
+    state = read(home) or {}
+    for row in state.get("lock", {}).get("packages", []):
+        if _key(row) == ("skill", skill) and name in row["cli"]:
+            version = row["cli"][name]["version"]
+            prefix = f".agents/cli/{name}/{version}/.venv/"
+            entry = f"bin/{name}"
+            if entry in state["files"][prefix]:
+                return tx.checked(Path(home), prefix + entry)
+    raise ValueError(f"缺少 CLI 入口: {skill} -> {name}")
