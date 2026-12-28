@@ -9,6 +9,7 @@ from hashlib import sha256
 import json
 import re
 import sys
+import tempfile
 from pathlib import Path
 from typing import Callable
 
@@ -370,28 +371,55 @@ def apply(home, request, approved, *, checkpoint=None):
 def _retire(home, prefix, plan):
     """Separate batch: a cleanup failure cannot undo successful activation."""
     baseline = {k: v for k, v in plan.baseline.items() if k.startswith(prefix)}
-    changes = {k: None for k, v in baseline.items() if v}
-
-    def validate():
-        if _read(home) != plan.environment:
-            raise tx.Conflict("绑定已变化")
-        unknown = next(_cli_unknown(home, prefix, baseline), None)
-        if unknown:
-            raise tx.Conflict(f"未受管: {unknown}")
-
-    tx.commit(home, changes, baseline, validate=validate, verify=validate)
     with tx.exclusive(home):
         if tx.pending(home):
             raise tx.Conflict("有未完成事务")
-        validate()
-        version = home / Path(prefix).parent
-        dirs = {parent for k in baseline for parent in (home / k).parents
-                if parent.is_relative_to(version)}
-        for directory in sorted(dirs, key=lambda p: -len(p.parts)):
-            try:
-                tx.checked(home, str(directory.relative_to(home))).rmdir()
-            except FileNotFoundError:
-                pass
+        if _read(home) != plan.environment:
+            raise tx.Conflict("绑定已变化")
+        version = tx.checked(home, str(Path(prefix).parent))
+        if not version.exists() and not version.is_symlink():
+            return
+        if tx.snapshot(home, baseline) != baseline:
+            raise tx.Conflict("旧版 CLI 已变化")
+
+        # Keep cleanup out of the activation journal. Never recursively discard
+        # the quarantine: an editor may still hold a handle to the moved tree.
+        root = Path(tempfile.mkdtemp(dir=version.parent, prefix=".retire-"))
+        moved = root / version.name
+        local = f"{version.name}/.venv/"
+        expected = {local + k.removeprefix(prefix): v for k, v in baseline.items()}
+        try:
+            version.replace(moved)
+            unknown = next(_cli_unknown(root, local, expected), None)
+            if unknown or tx.snapshot(root, expected) != expected:
+                raise tx.Conflict(f"旧版 CLI 已变化: {unknown or version}")
+            if version.exists() or version.is_symlink():
+                raise tx.Conflict(f"旧版路径已重新占用: {version}")
+            for name, stamp in expected.items():
+                if stamp:
+                    if tx.snapshot(root, [name])[name] != stamp:
+                        raise tx.Conflict(f"隔离后文件已变化: {name}")
+                    tx.checked(root, name).unlink()
+            dirs = {parent for name in expected for parent in (root / name).parents
+                    if parent.is_relative_to(moved)}
+            for directory in sorted(dirs, key=lambda p: -len(p.parts)):
+                try:
+                    directory.rmdir()
+                except FileNotFoundError:
+                    pass
+        except (OSError, ValueError, tx.Conflict) as error:
+            if moved.exists() or moved.is_symlink():
+                if version.exists() or version.is_symlink():
+                    raise tx.Conflict(f"{error}，隔离残留: {moved}") from error
+                try:
+                    moved.rename(version)
+                except OSError as conflict:
+                    raise tx.Conflict(f"{error}，隔离残留: {moved} ({conflict})") from conflict
+            root.rmdir()
+            raise
+        root.rmdir()
+        if version.exists() or version.is_symlink():
+            raise tx.Conflict(f"旧版路径已重新占用: {version}")
 
 
 def python_cli(item: v2.CliCandidate):

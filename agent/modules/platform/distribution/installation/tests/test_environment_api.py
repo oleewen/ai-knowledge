@@ -614,7 +614,7 @@ def test_shared_cli_cleanup_failure_after_offline_remove(tmp_path, monkeypatch):
     rename = Path.replace
 
     def denied(path, target):
-        if path == old:
+        if path == old.parents[2]:
             raise PermissionError("busy")
         return rename(path, target)
 
@@ -646,6 +646,45 @@ def test_shared_cli_lower_bound_replay_and_upper_bound(tmp_path):
     check_cli(fresh, "b", OLD)
 
 
+def test_cli_edit_immediately_before_retirement(tmp_path, monkeypatch):
+    activate(tmp_path, cli_request(tmp_path, dict(a=OLD)))
+    old = check_cli(tmp_path, "a", OLD)
+    rename = Path.replace
+
+    def edit_before_move(path, target):
+        if path in (old, old.parents[2]):
+            old.write_bytes(b"local edit")
+        return rename(path, target)
+
+    monkeypatch.setattr(Path, "replace", edit_before_move)
+    result = activate(tmp_path, cli_request(tmp_path, dict(a=NEW)))
+    assert old.read_bytes() == b"local edit"
+    assert ".agents/cli/demo-cli/1.2.3/.venv/" in result.residuals
+    check_cli(tmp_path, "a", NEW)
+
+
+def test_cli_recreated_after_move_does_not_block_new_binding(tmp_path, monkeypatch):
+    activate(tmp_path, cli_request(tmp_path, dict(a=OLD)))
+    old = check_cli(tmp_path, "a", OLD)
+    rename = Path.replace
+
+    def recreate_after_move(path, target):
+        result = rename(path, target)
+        if path in (old, old.parents[2]):
+            old.parent.mkdir(parents=True, exist_ok=True)
+            old.write_bytes(b"replacement")
+        return result
+
+    monkeypatch.setattr(Path, "replace", recreate_after_move)
+    result = activate(tmp_path, cli_request(tmp_path, dict(a=NEW)))
+    assert old.read_bytes() == b"replacement"
+    check_cli(tmp_path, "a", NEW)
+    report = result.residuals[".agents/cli/demo-cli/1.2.3/.venv/"]
+    saved, = old.parents[3].glob("*/1.2.3/.venv/bin/demo-cli")
+    assert str(saved.parents[2]) in report
+    assert subprocess.check_output([saved], text=True).startswith(OLD)
+
+
 def test_shared_cli_detect_unknown_file_during_retirement(tmp_path, monkeypatch):
     activate(tmp_path, cli_request(tmp_path, dict(a=OLD)))
     old = check_cli(tmp_path, "a", OLD)
@@ -653,8 +692,8 @@ def test_shared_cli_detect_unknown_file_during_retirement(tmp_path, monkeypatch)
 
     def concurrent_edit(path, target):
         result = rename(path, target)
-        if path == old:
-            (old.parent / "local").write_bytes(b"new")
+        if path == old.parents[2]:
+            (target / ".venv/bin/local").write_bytes(b"new")
         return result
 
     monkeypatch.setattr(Path, "replace", concurrent_edit)
