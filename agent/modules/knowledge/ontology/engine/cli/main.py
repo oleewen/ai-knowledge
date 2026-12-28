@@ -10,33 +10,11 @@ from pathlib import Path
 EXIT_USAGE = 3
 
 
-def _agent_root() -> Path:
-    here = Path(__file__).resolve()
-    direct = (
-        Path("modules")
-        / "knowledge"
-        / "ontology"
-        / "model"
-        / "schemas"
-        / "schema.json"
-    )
-    for parent in here.parents:
-        if (parent / direct).is_file():
-            return parent
-    raise RuntimeError(f"repository root not found from {here}")
-
-
-AGENT_ROOT = _agent_root()
+AGENT_ROOT = Path(__file__).resolve().parents[5]
 REPO_ROOT = AGENT_ROOT.parent if AGENT_ROOT.name == "agent" else AGENT_ROOT
-SCHEMA_PATH = (
-    AGENT_ROOT
-    / "modules"
-    / "knowledge"
-    / "ontology"
-    / "model"
-    / "schemas"
-    / "schema.json"
-)
+SCHEMA_PATH = AGENT_ROOT / "modules/knowledge/ontology/model/schemas/schema.json"
+if not SCHEMA_PATH.is_file():
+    raise RuntimeError(f"managed model not found: {SCHEMA_PATH}")
 
 
 def _ensure_importable() -> None:
@@ -160,7 +138,7 @@ def _domain_file(config: dict) -> Path | None:
 
 
 def _loader_error():
-    return _src_schema()._loader().ModelIntegrityError
+    return _module("modules.knowledge.ontology.model.src.loader").ModelIntegrityError
 
 
 def _reject_bad_domain_digest(config: dict, domain: Path, *, as_json: bool) -> int | None:

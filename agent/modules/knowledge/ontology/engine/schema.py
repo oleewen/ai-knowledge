@@ -22,11 +22,11 @@ from rdflib.collection import Collection
 from rdflib.namespace import OWL, RDF, RDFS, XSD
 
 from modules.knowledge.ontology.model.errors import ConfigError
+from modules.knowledge.ontology.model.src import loader
 from modules.knowledge.ontology.model.status import ValidationReport, ValidationStatus
 
-_ONTOLOGY_ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_SCHEMA_PATH = _ONTOLOGY_ROOT / "model" / "schemas" / "schema.json"
-DEFAULT_META_SCHEMA_PATH = _ONTOLOGY_ROOT / "model" / "schemas" / "schema.schema.json"
+DEFAULT_SCHEMA_PATH = loader.V2_SCHEMA_PATH
+DEFAULT_META_SCHEMA_PATH = loader.V2_META_SCHEMA_PATH
 
 TOP_LEVEL_KEYS = (
     "version",
@@ -785,7 +785,7 @@ def resolve_domain_class(schema: Any, type_id: str) -> DomainClass | None:
 @lru_cache(maxsize=1)
 def _persisted_meta_schema() -> Mapping[str, Any]:
     try:
-        data = json.loads(DEFAULT_SCHEMA_PATH.read_text(encoding="utf-8"))
+        data = loader.default_schema_data()
     except (OSError, UnicodeError, json.JSONDecodeError) as exc:
         raise ValueError(f"cannot load meta ontology schema {DEFAULT_SCHEMA_PATH}: {exc}") from exc
     _require(isinstance(data, Mapping), "meta ontology schema root must be an object")
@@ -1212,7 +1212,7 @@ def validate_legacy_schema(schema: Mapping[str, Any]) -> None:
 def _load_validated_schema(path: Path, validator) -> Schema:
     path = Path(path)
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
+        data = loader.default_schema_data() if path == DEFAULT_SCHEMA_PATH else json.loads(path.read_text(encoding="utf-8"))
         meta_path = _meta_schema_path(path)
         meta = json.loads(meta_path.read_text(encoding="utf-8"))
     except (OSError, UnicodeError, json.JSONDecodeError) as exc:
@@ -1334,7 +1334,7 @@ def domain_schema_report(doc_dir: Path) -> ValidationReport:
 
 def default_schema_data() -> Mapping[str, Any]:
     """Load the repository schema policy for low-level callers without a policy."""
-    return json.loads(DEFAULT_SCHEMA_PATH.read_text(encoding="utf-8"))
+    return loader.default_schema_data()
 
 
 def schema_source_hash(path: Path) -> str:

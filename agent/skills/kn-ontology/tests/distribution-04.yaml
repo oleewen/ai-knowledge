@@ -1,0 +1,21 @@
+# 14 在 schema 2 转换后逐项深合并。发行号由定版工具按有效内容生成。
+# Model 已导出 load_model (src/loader.py)，新增 default_schema_data()。
+modules/knowledge/ontology/model:
+  contract: "1.1.0"
+modules/knowledge/federation:
+  dependencies:
+    knowledge/ontology/model: "[1.1.0, 2.0.0)"
+modules/knowledge/ontology/engine:
+  dependencies:
+    knowledge/ontology/model: "[1.1.0, 2.0.0)"
+  # pipeline.persist_build 与 src/query.py 的延迟导入，仅对应命令启用。
+  capabilities:
+    build:
+      knowledge/ontology/storage: "[1.0.0, 2.0.0)"
+    query:
+      knowledge/ontology/query: "[1.0.0, 2.0.0)"
+      knowledge/ontology/cli: "[1.0.0, 2.0.0)"
+skills/kn-ontology:
+  dependencies:
+    # validate、build 通过 CLI 分派。查询保留 CLI → Query → Storage。
+    knowledge/ontology/engine: "[1.0.0, 2.0.0)"

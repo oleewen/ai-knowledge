@@ -26,6 +26,7 @@ from rdflib.namespace import RDF, RDFS, XSD
 from modules.knowledge.ontology.engine.compose import ComposedSchema
 from modules.knowledge.ontology.model.terms import GraphIRI, Section, Source, Term, TermKind, unique_sources
 from modules.knowledge.ontology.engine.schema import (
+    DEFAULT_SCHEMA_PATH,
     DomainClass,
     Schema,
     _build_shapes,
@@ -165,7 +166,7 @@ def _source_from_file(path: Path, repo_root: Path, *, id: str | None = None, tit
 
 def schema_source(schema: Any, repo_root: Path | None = None) -> Source:
     """Return the synthetic source row used by TBox triples."""
-    path = Path(getattr(schema, "path", Path("agent/modules/knowledge/ontology/model/schemas/schema.json")))
+    path = Path(getattr(schema, "path", DEFAULT_SCHEMA_PATH))
     if not path.is_file():
         payload = _sha256(json.dumps(_data(schema), ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8"))
         return Source(
