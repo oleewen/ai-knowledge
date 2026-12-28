@@ -34,6 +34,21 @@ def _digest(payload: dict) -> str:
     return hashlib.sha256(raw).hexdigest()
 
 
+def _upgrade_argv(source: str, packages: dict) -> list[str]:
+    """Build only the supported source-qualified, exact-version CLI action."""
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:/-]*", source):
+        raise ValueError("CLI 参数中的来源无效")
+    argv = ["upgrade", "--source", source]
+    for name, item in sorted(packages.items()):
+        version = item["candidate"]
+        if (not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", name)
+                or not isinstance(version, str)
+                or not re.fullmatch(r"[0-9]+(?:\.[0-9]+)*", version)):
+            raise ValueError("CLI 参数中的包名或候选版本无效")
+        argv.append(f"{name}@{version}")
+    return argv
+
+
 def _external_plan(args, names, home):
     if tx.pending(home):
         raise ValueError("有未完成事务，请先核实并恢复")
@@ -44,10 +59,11 @@ def _external_plan(args, names, home):
     if (not cli.is_file() or not os.access(cli, os.X_OK)
             or hashlib.sha256(cli.read_bytes()).hexdigest() != evidence["cli_sha256"]
             or evidence["source"] != args.source or evidence["store"] != str(home)
-            or evidence["operation"] != "upgrade" or set(evidence["packages"]) != set(names)
-            or not isinstance(evidence["argv"], list) or not evidence["argv"]
-            or not all(isinstance(a, str) for a in evidence["argv"])):
+            or evidence["operation"] != "upgrade" or set(evidence["packages"]) != set(names)):
         raise ValueError("来源、目标或 CLI 能力与证据不符")
+    argv = _upgrade_argv(args.source, evidence["packages"])
+    if evidence.get("argv") != argv:
+        raise ValueError("CLI 参数与授权来源或候选不符")
     baseline, expected = {}, {}
     for item in evidence["packages"].values():
         if (not item["installed"] or not item["candidate"]
@@ -67,7 +83,7 @@ def _external_plan(args, names, home):
     plan = dict(source_kind="third-party", source=args.source, cli=str(cli), evidence=evidence,
                 before=before, protected=protected, written=False)
     plan["approval"] = _digest(plan)
-    return plan, expected
+    return plan, expected, argv
 
 
 def delegate_external(args, names):
@@ -75,12 +91,12 @@ def delegate_external(args, names):
     if args.action == "preview":
         return _external_plan(args, names, home)[0]
     with tx.exclusive(home):
-        plan, expected = _external_plan(args, names, home)
+        plan, expected, argv = _external_plan(args, names, home)
         if args.approve != plan["approval"] or plan["protected"]:
             raise ValueError("计划未批准或存在本机差异，请重新预览")
         plan.update(status="stopped", written=None, external_effects="未核实")
         try:
-            result = subprocess.run([plan["cli"], *plan["evidence"]["argv"]], cwd=home,
+            result = subprocess.run([plan["cli"], *argv], cwd=home,
                                     capture_output=True, text=True, errors="replace", check=False)
             plan.update(returncode=result.returncode, stdout=result.stdout, stderr=result.stderr)
             after = tx.snapshot(home, plan["before"])

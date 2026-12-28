@@ -154,18 +154,37 @@ class UpgradeTests(unittest.TestCase):
         self.target.write_text("old")
         (self.external_home / "record").write_text("old")
         self.cli = self.home / "cli"
-        self.cli.write_text("#!/bin/sh\necho called >>calls\nprintf new >demo\necho detail >&2\n[ %d = 0 ] && printf new >record\nexit %d\n" % (code, code))
+        self.cli.write_text("#!/bin/sh\necho called >>calls\nprintf '%%s\\n' \"$@\"\nprintf new >demo\necho detail >&2\n[ %d = 0 ] && printf new >record\nexit %d\n" % (code, code))
         self.cli.chmod(0o755)
         self.evidence = self.home / "verified.json"
         self.evidence.write_text(json.dumps(dict(
             source="ecosystem", store=str(self.external_home), operation="upgrade",
-            cli_sha256=sha256(self.cli.read_bytes()).hexdigest(), argv=["demo@2"],
+            cli_sha256=sha256(self.cli.read_bytes()).hexdigest(), argv=["upgrade", "--source", "ecosystem", "demo@2"],
             packages={"demo": dict(installed="1", candidate="2",
                                    baseline=dict.fromkeys(["demo", "record"], sha256(b"old").hexdigest()),
                                    expected=dict.fromkeys(["demo", "record"], sha256(b"new").hexdigest()))})))
         return ["--source-kind", "third-party", "--source", "ecosystem", "--store",
                 str(self.external_home), "--packages", "demo", "--cli", str(self.cli),
                 "--evidence", str(self.evidence)]
+
+    def test_external_mismatched_action_never_calls_cli(self):
+        args = self.external(0)
+        approval = self.call(args=args)["approval"]
+        data = json.loads(self.evidence.read_bytes())
+        for argv in (
+            ["upgrade", "--source", "other", "demo@2"],
+            ["upgrade", "--source", "ecosystem", "other@2"],
+            ["upgrade", "--source", "ecosystem", "demo@9"],
+            ["upgrade", "--source", "ecosystem", "demo@2", "--force"],
+            ["other@9"],
+        ):
+            with self.subTest(argv=argv):
+                data["argv"] = argv
+                self.evidence.write_text(json.dumps(data))
+                self.call(args=args, error="CLI 参数")
+                self.call("--approve", approval, args=args, error="CLI 参数")
+                self.assertFalse((self.external_home / "calls").exists())
+                self.assertEqual(self.target.read_text(), "old")
 
     def test_partial_failure_keeps_both_sites_and_stops(self):
         self.pool.append(package("a", 2, {"b": V1}))
@@ -210,6 +229,7 @@ class UpgradeTests(unittest.TestCase):
         self.assertFalse((self.external_home / "calls").exists())
         result = self.call("--approve", plan["approval"], args=args)
         self.assertEqual(result["status"], "completed")
+        self.assertEqual(result["stdout"].splitlines(), ["upgrade", "--source", "ecosystem", "demo@2"])
         self.assertEqual(self.target.read_text(), "new")
 
     def test_lock_pins_older_release_and_rejects_corruption(self):
