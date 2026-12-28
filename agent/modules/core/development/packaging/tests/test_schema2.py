@@ -1,6 +1,7 @@
 """Schema 2 公开入口、历史转换与开发定版。"""
 from datetime import date
 from pathlib import Path
+import os
 import shutil
 import subprocess
 import sys
@@ -47,6 +48,21 @@ class FormatTests(unittest.TestCase):
                 pkg.validate_v2({**manifest, **change})
 
 
+def legacy_package(root, name, files, exports, *, deps=(), features=None, version="2026.12.19.1"):
+    folder = root / "modules" / name
+    for entry, content in files.items():
+        path = folder / entry
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content)
+    span = ">=2026.12.19.1,<2027.01.01.1"
+    manifest = dict(schema_version=1, kind="module", name=name, version=version,
+                    contract_version="1.0", exports=exports, dependencies=dict.fromkeys(deps, span),
+                    optional_dependencies={k: dict.fromkeys(v, span) for k, v in (features or {}).items()},
+                    distribution={"include": ["manifest.yaml", *files]})
+    (folder / "manifest.yaml").write_text(yaml.safe_dump(manifest))
+    return folder
+
+
 def legacy_tree(root):
     # 固定 01 的盘点输入，切换后的工作区清单不参与历史迁移测试。
     archive = subprocess.check_output(
@@ -57,7 +73,7 @@ def legacy_tree(root):
                    input=archive, check=True)
 
 
-def isolated_probe(root, consumer, *, omit=(), test=None):
+def isolated_probe(root, consumer, *, omit=(), test=None, cases=()):
     """只复制运行闭包，用独立解释器执行，禁止回落到工作区 PYTHONPATH。"""
     with TemporaryDirectory() as tmp:
         installed = Path(tmp)
@@ -82,7 +98,8 @@ def isolated_probe(root, consumer, *, omit=(), test=None):
             dest = installed / consumer / test
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(root / consumer / test, dest)
-            return subprocess.run([sys.executable, "-I", "-B", str(dest)], cwd=installed,
+            return subprocess.run([sys.executable, "-I", "-B", str(dest), *cases], cwd=installed,
+                                  env={k: v for k, v in os.environ.items() if k != "PYTHONPATH"},
                                   capture_output=True, text=True)
         if consumer.startswith("skills/"):
             cli = pkg.load_v2(root / consumer)["exports"]["cli"]
@@ -95,6 +112,89 @@ def isolated_probe(root, consumer, *, omit=(), test=None):
 
 
 class ConversionTests(unittest.TestCase):
+    def test_generate_requires_its_own_exported_call(self):
+        from dev.tooling.convert_manifests import convert
+
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            engine = "knowledge/ontology/engine"
+            provider = legacy_package(root, engine, {"schema.py": "def other(): pass"}, {"schema": "schema.py"})
+            script = "from modules.knowledge.ontology.engine.schema import generate_artifacts\n"
+            cli = legacy_package(root, "knowledge/ontology/cli",
+                                 {"scripts/generate.py": script + "def main(): generate_artifacts()"},
+                                 {"scripts": "scripts/generate.py"}, features={"generate": [engine]})
+            with self.assertRaisesRegex(ValueError, "generate_artifacts"):
+                convert(root)
+            (provider / "schema.py").write_text("def generate_artifacts(): pass")
+            (cli / "scripts/generate.py").write_text(script + "def main(): pass  # generate_artifacts()")
+            with self.assertRaisesRegex(ValueError, "generate_artifacts"):
+                convert(root)
+            (cli / "scripts/generate.py").write_text(script + "def main(): generate_artifacts()")
+            self.assertEqual(convert(root)[0]["usage"]["symbol"], "generate_artifacts")
+
+    def test_conversion_conflict_rolls_back_and_retries(self):
+        from unittest.mock import patch
+        from dev.tooling.convert_manifests import convert
+        from modules.core.foundation.common import filesystem
+
+        with TemporaryDirectory() as tmp:
+            first, last = [legacy_package(Path(tmp), name, {"api.py": ""}, {"api": "api.py"})
+                           / "manifest.yaml" for name in "ab"]
+            original = first.read_bytes()
+            external = b"# external\n" + last.read_bytes()
+            replace = filesystem.replace
+
+            def edit_last(*args):
+                result = replace(*args)
+                last.write_bytes(external)
+                return result
+
+            with patch.object(filesystem, "replace", edit_last):
+                with self.assertRaises(filesystem.Conflict):
+                    convert(tmp)
+            self.assertEqual(last.read_bytes(), external)
+            self.assertEqual(first.read_bytes(), original)
+            convert(tmp)
+            for path in (first, last):
+                self.assertEqual(pkg.load_v2(path.parent)["schema"], 2)
+
+    def test_preflight_rejects_late_conflict_without_replacing_first(self):
+        from unittest.mock import patch
+        from dev.tooling.convert_manifests import convert
+        from modules.core.foundation.common import filesystem
+
+        with TemporaryDirectory() as tmp:
+            first, last = [legacy_package(Path(tmp), name, {"api.py": ""}, {"api": "api.py"})
+                           / "manifest.yaml" for name in "ab"]
+            initial = first.stat().st_ino, first.stat().st_mtime_ns
+            read = filesystem.read_snapshot
+
+            def edit_last(root, relative):
+                result = read(root, relative)
+                if root / relative == last.resolve():
+                    last.write_bytes(b"# external\n" + result[1])
+                return result
+
+            with patch.object(filesystem, "read_snapshot", edit_last):
+                with self.assertRaises(filesystem.Conflict):
+                    convert(tmp)
+            self.assertEqual(initial, (first.stat().st_ino, first.stat().st_mtime_ns))
+
+    def test_required_snapshot_is_verified_without_history(self):
+        from dev.tooling.convert_manifests import convert
+
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            fs = "core/foundation/common/filesystem"
+            provider = legacy_package(root, fs, {"api.py": ""}, {"api": "api.py"}, version="2026.12.19.2")
+            source = "from modules.core.foundation.common import filesystem as fs\nfs.read_snapshot()"
+            client = legacy_package(root, "client", {"api.py": source}, {"api": "api.py"}, deps=[fs])
+            with self.assertRaisesRegex(ValueError, "read_snapshot"):
+                convert(root)
+            (provider / "api.py").write_text("def read_snapshot(): pass")
+            convert(root)
+            self.assertEqual(pkg.load_v2(client)["dependencies"][fs], "[1.1.0, 2.0.0)")
+
     def test_duplicate_legacy_key_stops_conversion(self):
         from dev.tooling.convert_manifests import convert
 
@@ -111,6 +211,103 @@ class ConversionTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "duplicate"):
                 convert(tmp)
             self.assertEqual(path.read_bytes(), before)
+
+
+@unittest.skipUnless(os.environ.get("DIST_02_HISTORY") == "1", "requires c548dc7f")
+class HistoricalTests(unittest.TestCase):
+    def test_optional_evidence_cannot_be_borrowed_from_another_capability(self):
+        from dev.tooling.convert_manifests import convert
+
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            legacy_tree(root)
+            before = {p: p.read_bytes() for p in root.rglob("manifest.yaml")}
+            for target, token in (
+                ("knowledge/ontology/cli/__init__.py", "pipeline.validate_direct"),
+                ("knowledge/ontology/cli/__init__.py", "pipeline.build_database"),
+                ("knowledge/ontology/storage/build.py", "build_asserted_store"),
+                ("core/engineering/stacks/build-tools/maven/README.md", "maven-java.yaml"),
+                ("core/engineering/stacks/build-tools/maven/README.md", "maven-spring.yaml"),
+                ("core/engineering/stacks/middleware/dubbo/policy.md", "Spring 集成"),
+            ):
+                with self.subTest(token=token):
+                    path = root / "modules" / target
+                    original = path.read_text()
+                    path.write_text(original.replace(token, "removed"))
+                    try:
+                        with self.assertRaises(ValueError):
+                            convert(root)
+                        self.assertEqual(before, {p: p.read_bytes() for p in before})
+                    finally:
+                        path.write_text(original)
+
+    def test_joint_pruning_keeps_required_paths(self):
+        from dev.tooling.convert_manifests import convert
+
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            legacy_tree(root)
+            governance = "knowledge/authoring/authoring/governance"
+            model = "knowledge/ontology/model"
+            skills = {
+                "sdx-test": ("sdx/shared", "sdx/testing", "TestPackageTests.test_missing_design_lists_blind_spots"),
+                "sdx-architecture": ("sdx/decision", "sdx/architecture",
+                                     "ArchitecturePackageTests.test_snapshot_and_single_service_requires_fsd"),
+                "kn-extract": (governance, "knowledge/authoring/production/extract",
+                               "KnExtractPackageTests.test_preview_consumes_overview_vocabulary_and_retains_unrelated"),
+            }
+            removed = {("skill", name): values[0] for name, values in skills.items()}
+            removed["module", "knowledge/instance/document"] = "core/foundation/common/markdown"
+            removed["module", "knowledge/authoring/maintenance/tag"] = governance
+            for suffix in ("maintenance/merge", "maintenance/revise", "production/archive",
+                           "production/distill", "production/extract"):
+                removed["module", "knowledge/authoring/" + suffix] = model
+            original = {p.parent: set(pkg.parse_manifest(p.read_bytes()).get("dependencies", {}))
+                        for p in root.rglob("manifest.yaml")}
+            convert(root)
+            candidates = {}
+            for folder, deps in original.items():
+                data = pkg.load_v2(folder)
+                key = data["kind"], data["name"]
+                if key in removed:
+                    deps.remove(removed[key])
+                    candidates[key] = folder.relative_to(root).as_posix()
+                self.assertEqual(set(data.get("dependencies", {})), deps, folder)
+            self.assertEqual(candidates.keys(), removed.keys())
+            for (kind, name), owner in candidates.items():
+                with self.subTest(owner=owner):
+                    probe = isolated_probe(root, owner)
+                    self.assertEqual(probe.returncode, 0, probe.stderr)
+                    if kind == "module":
+                        test = f"tests/test_{Path(name).name}_api.py"
+                        probe = isolated_probe(root, owner, test=test)
+                        self.assertEqual(probe.returncode, 0, probe.stderr)
+                        self.assertIn("Ran ", probe.stderr)
+            for name, (_, required, case) in skills.items():
+                owner = candidates["skill", name]
+                probe = isolated_probe(root, owner, test="tests/test_skill_package.py", cases=[case])
+                self.assertEqual(probe.returncode, 0, probe.stderr)
+                self.assertIn("Ran 1 test", probe.stderr)
+                probe = isolated_probe(root, owner, omit={"modules/" + required})
+                self.assertNotEqual(probe.returncode, 0)
+                self.assertIn(required.split("/")[-1], probe.stderr)
+
+    def test_changed_consumers_are_not_pruned(self):
+        from dev.tooling.convert_manifests import convert
+
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            legacy_tree(root)
+            skill = next(p.parent for p in root.rglob("manifest.yaml")
+                         if pkg.parse_manifest(p.read_bytes())["name"] == "sdx-test")
+            path = skill / "manifest.yaml"
+            path.write_text(path.read_text().replace("2026.12.27.1", "2026.12.27.2"))
+            tag = root / "modules/knowledge/authoring/maintenance/tag"
+            with (tag / "core.py").open("a") as stream:
+                stream.write("\nfrom modules.knowledge.authoring.authoring import governance\n")
+            convert(root)
+            self.assertIn("sdx/shared", pkg.load_v2(skill)["dependencies"])
+            self.assertIn("knowledge/authoring/authoring/governance", pkg.load_v2(tag)["dependencies"])
 
     def test_tag_works_without_direct_governance(self):
         from dev.tooling.convert_manifests import convert
@@ -145,14 +342,36 @@ class ConversionTests(unittest.TestCase):
             files = list(root.rglob("manifest.yaml"))
             self.assertEqual(len(files), 106)
             evidence = convert(root)
-            self.assertEqual(len(evidence), 194)
+            self.assertEqual(len(evidence), 185)
             self.assertEqual(sum(e["group"].startswith("capabilities.") for e in evidence), 7)
             for edge in evidence:
                 self.assertTrue((root / edge["usage"]["file"]).is_file())
                 self.assertTrue(pkg.satisfies(edge["baseline"]["contract"], edge["interval"]))
                 self.assertTrue(pkg.matches(edge["baseline"]["release"], edge["legacy"]))
+            optional = {(e["group"].split(".")[1], e["provider"].split("/")[-1]): e["usage"]
+                        for e in evidence if e["group"].startswith("capabilities.")}
+            for feature, provider, symbol in (("generate", "engine", "generate_artifacts"),
+                                              ("build", "engine", "build_database"),
+                                              ("validate", "engine", "validate_direct"),
+                                              ("build", "storage", "build_asserted_store")):
+                usage = optional[feature, provider]
+                self.assertEqual(usage["symbol"], symbol)
+                self.assertIn(symbol, (root / usage["file"]).read_text().splitlines()[usage["line"] - 1])
+            for feature, provider, rule in (("java-build", "java", "release"),
+                                            ("spring-build", "spring", "java_minimum"),
+                                            ("spring-integration", "spring", "api_namespace")):
+                usage = optional[feature, provider]
+                self.assertEqual(usage["kind"], "policy")
+                self.assertEqual(usage["rule"], rule)
+                self.assertIn(provider, usage["text"].lower())
             reviewed = {e["consumer"][1]: e for e in evidence if "basis" in e["usage"]}
-            self.assertEqual(len(reviewed), 14)
+            for owner, contract in (("sdx-decision", "领域与 ADR 独立编号"),
+                                    ("sdx-domain-division", "领域与 ADR 独立编号"),
+                                    ("sdx-solution", "`SOLUTION`")):
+                usage = reviewed[owner]["usage"]
+                self.assertEqual(usage["kind"], "text-contract")
+                self.assertIn(contract, [ref["text"] for ref in usage["basis"]])
+            self.assertEqual(len(reviewed), 5)
             self.assertFalse([e for e in evidence if e["usage"]["kind"] in ("declared", "conflict")])
             for name, edge in reviewed.items():
                 with self.subTest(consumer=name):
@@ -188,7 +407,7 @@ class ConversionTests(unittest.TestCase):
             dev = root / "modules/core/foundation/agent/resources/manifest.yaml"
             dev.write_text(dev.read_text() + f'\ndev_dependencies:\n  {fs}: ">=2026.12.19.2,<2027.01.01.1"\n')
             evidence = convert(root)
-            self.assertEqual(len(evidence), 187 + 7 + 1)
+            self.assertEqual(len(evidence), 178 + 7 + 1)
             calls = {edge["consumer"][1]: edge["usage"] for edge in evidence
                      if edge["provider"] == fs and edge["group"] == "dependencies"}
             self.assertEqual(len(calls), 4)
@@ -209,6 +428,18 @@ class ConversionTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 convert(root)
 
+    def test_provider_without_required_symbol_is_rejected_before_any_write(self):
+        from dev.tooling.convert_manifests import convert
+
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            legacy_tree(root)
+            api = root / "modules/core/foundation/common/filesystem/__init__.py"
+            api.write_text(api.read_text().replace("def read_snapshot(", "def removed("))
+            before = {p: p.read_bytes() for p in root.rglob("manifest.yaml")}
+            with self.assertRaisesRegex(ValueError, "read_snapshot"):
+                convert(root)
+            self.assertEqual(before, {p: p.read_bytes() for p in before})
 
 class FinalizeTests(unittest.TestCase):
     def setUp(self):
@@ -238,17 +469,51 @@ class FinalizeTests(unittest.TestCase):
         for name in ("a", "b"):
             (self.work / "modules" / name / "api.py").write_text("def read(): return 3")
         second = self.root / "manifest.yaml"
+        first = self.work / "modules/a/manifest.yaml"
+        original = first.read_bytes()
+        external = b"# external\n" + second.read_bytes()
         replace = filesystem.replace
 
         def concurrent_edit(*args):
             result = replace(*args)
-            second.write_text("# external\n")
+            second.write_bytes(external)
             return result
 
         with patch.object(filesystem, "replace", concurrent_edit):
             with self.assertRaises(filesystem.Conflict):
                 self.tool.finalize(self.base, self.work, date(2027, 1, 1), {})
-        self.assertEqual(second.read_text(), "# external\n")
+        self.assertEqual(second.read_bytes(), external)
+        self.assertEqual(first.read_bytes(), original)
+        self.assertEqual(len(self.tool.finalize(self.base, self.work, date(2027, 1, 1), {})), 2)
+
+    def test_rollback_skips_external_edit_and_restores_other_writes(self):
+        from unittest.mock import patch
+        from modules.core.foundation.common import filesystem
+
+        for tree in (self.base, self.work):
+            third = tree / "modules/c"
+            shutil.copytree(tree / "modules/b", third)
+            manifest = third / "manifest.yaml"
+            manifest.write_text(manifest.read_text().replace("name: b", "name: c"))
+        paths = sorted(self.work.rglob("manifest.yaml"))
+        for path in paths:
+            path.with_name("api.py").write_text("def read(): return 3")
+        original = [path.read_bytes() for path in paths]
+        replace = filesystem.replace
+
+        def fail_on_third(root, relative, stamp, payload):
+            if root / relative == paths[2].resolve():
+                paths[1].write_bytes(b"# external\n" + original[1])
+                raise OSError("injected failure")
+            return replace(root, relative, stamp, payload)
+
+        with patch.object(filesystem, "replace", fail_on_third):
+            with self.assertRaises(filesystem.Conflict):
+                self.tool.finalize(self.base, self.work, date(2027, 1, 1), {})
+        self.assertEqual(paths[1].read_bytes(), b"# external\n" + original[1])
+        self.assertEqual(paths[0].read_bytes(), original[0])
+        self.assertEqual(paths[2].read_bytes(), original[2])
+        self.assertEqual(len(self.tool.finalize(self.base, self.work, date(2027, 1, 1), {})), 3)
 
     def test_tightening_signature_requires_approval(self):
         (self.root / "api.py").write_text("def read(required): pass")
@@ -268,6 +533,25 @@ class FinalizeTests(unittest.TestCase):
         api.write_text("def read(*, limit): pass")
         with self.assertRaisesRegex(ValueError, "迁移.*回退"):
             self.tool.finalize(*args)
+
+    def test_binding_and_reexports_require_approval(self):
+        architecture = Path(__file__).resolve().parents[4] / "sdx/architecture/__init__.py"
+        real = architecture.read_text()
+        method = "class Store:\n    @classmethod\n    def read(cls): pass"
+        alias = "from .labels import derive_labels as labels\n"
+        for old, new, symbol in (
+            (method, method.replace("@classmethod", "@staticmethod"), "Store.read"),
+            (method, method.replace("@classmethod", ""), "Store.read"),
+            (alias, "", "labels"),
+            ("from package.labels import derive_labels", "", "derive_labels"),
+            (real, real.replace("from .labels import derive_labels", ""), "derive_labels"),
+            (real, real.replace('    "derive_labels",', ""), "derive_labels"),
+        ):
+            with self.subTest(symbol=symbol):
+                (self.base / "modules/b/api.py").write_text(old)
+                (self.root / "api.py").write_text(new)
+                with self.assertRaisesRegex(ValueError, symbol + ".*消费者.*a.*迁移.*回退"):
+                    self.tool.finalize(self.base, self.work, date(2027, 1, 1), {})
 
     def test_removed_public_method_requires_approval(self):
         (self.base / "modules/b/api.py").write_text("class Store:\n    def read(self): pass")
@@ -324,18 +608,3 @@ class FinalizeTests(unittest.TestCase):
         self.tool.finalize(*args, approved={("module", "b")})
         self.assertEqual(pkg.load_v2(self.root)["version"], "2027.0101.1")
         self.assertEqual(pkg.load_v2(self.root)["contract"], "2.0.0")
-
-
-class SnapshotProofTests(unittest.TestCase):
-    def test_provider_without_required_symbol_is_rejected_before_any_write(self):
-        from dev.tooling.convert_manifests import convert
-
-        with TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            legacy_tree(root)
-            api = root / "modules/core/foundation/common/filesystem/__init__.py"
-            api.write_text(api.read_text().replace("def read_snapshot(", "def removed("))
-            before = {p: p.read_bytes() for p in root.rglob("manifest.yaml")}
-            with self.assertRaisesRegex(ValueError, "read_snapshot"):
-                convert(root)
-            self.assertEqual(before, {p: p.read_bytes() for p in before})

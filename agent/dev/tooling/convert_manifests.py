@@ -1,9 +1,11 @@
 """一次性转换 01 盘点的旧清单。仅对隔离的 agent 副本调用 convert(root)。"""
 import ast
+import hashlib
+import json
 import os
 from pathlib import Path
 
-import yaml
+from dev.tooling.finalize_packages import write_batch
 
 from modules.core.development import packaging as pkg
 from modules.core.foundation.common import filesystem
@@ -36,9 +38,6 @@ def _baseline(old):
             raise ValueError("unverified filesystem release")
         data["contract"] = {_FIRST: "1.0.0", _SNAPSHOT: "1.1.0"}[data["version"]]
     data["version"] = f"{day:%Y.%m%d}.{serial}"
-    # Tag 仅消费 Overview 受管区域，保留其余包的治理依赖。
-    if key == ("module", "knowledge/authoring/maintenance/tag"):
-        data["dependencies"].pop("knowledge/authoring/authoring/governance", None)
     for feature, edges in data.pop("optional_dependencies", {}).items():
         capabilities = data.setdefault("capabilities", {})
         if feature in capabilities:
@@ -86,18 +85,42 @@ _DOC = {
 }
 
 
-# c548dc7f 的间接导入、规范和语义对应。语义相符不证明运行时需要直接依赖。
-_MODEL_RULES = "modules/knowledge/ontology/model/contracts/governance.md"
-_AUTHORING = {
-    "maintenance/merge": ("governance.require_write(record)", "按事实所有权处理冲突"),
-    "maintenance/revise": ("def fact_change_handoff(", "实体更新与章节同步分别报告"),
-    "production/archive": ("if not governance_pass:", "实体事实与章节摘要"),
-    "production/distill": ('LAYERS = ("application"', "application → system → business → enterprise"),
-    "production/extract": ("def map_to_target(", "overview 候选不自动成为已确认事实"),
+# 仅对 c548dc7f 已逐包隔离验证的消费者移除指定直连。清单语义或运行文件变化则保留。
+_PRUNE = {
+    ("skill", "sdx-test"): (
+        "sdx/shared", "eb73c614ae7650f85fdd4c16fb94a74e66b5930b2a71361fda3bf1d866835204"),
+    ("skill", "sdx-architecture"): (
+        "sdx/decision", "05488e07eafeaaba90c28afde4fbc20d80bb9209b4b98fc71b6f78ab6af2de07"),
+    ("skill", "kn-extract"): (
+        "knowledge/authoring/authoring/governance", "f1f5fb4c04e7ab5bdf4eddc8b1c21b4a6d3498fe70877a3e8801103f366341f1"),
+    ("module", "knowledge/instance/document"): (
+        "core/foundation/common/markdown", "86c01d28b58737f806061db9d5c2aed0193a2153d59d6be192f0694bc97eaf16"),
+    ("module", "knowledge/authoring/maintenance/merge"): (
+        "knowledge/ontology/model", "c520e10644b44486db49bae7de466d19f19faddc9dd77d17db74f50b2c55fd20"),
+    ("module", "knowledge/authoring/maintenance/revise"): (
+        "knowledge/ontology/model", "1cb3aa5d86f5a347091b85b71d4147e790c425c903478bb8a1b3185fb5060ee7"),
+    ("module", "knowledge/authoring/production/archive"): (
+        "knowledge/ontology/model", "e73f6a6be95012a46c9c8c042767ce6f303896c5c752d8cc11846dac62d8ab8f"),
+    ("module", "knowledge/authoring/production/distill"): (
+        "knowledge/ontology/model", "91e4518776497c96fe0a1ddd30720646e75d36b3e663e6a2a3d10f1beba4a144"),
+    ("module", "knowledge/authoring/production/extract"): (
+        "knowledge/ontology/model", "8840884d99beac136513246de1b7dba60df0718090d96c6f901d8d0926066898"),
+    ("module", "knowledge/authoring/maintenance/tag"): (
+        "knowledge/authoring/authoring/governance", "7352f0a0d03ffd5923ed73f2ede3f3eae367449e50567346b89d46e82938054f"),
 }
+
+
+def _fingerprint(path, old):
+    digest = hashlib.sha256(json.dumps(old, sort_keys=True).encode())
+    for file in _files(path, old["distribution"]["include"]):
+        digest.update(file.relative_to(path.parent).as_posix().encode() + b"\0")
+        digest.update(hashlib.sha256(file.read_bytes()).digest())
+    return digest.hexdigest()
+
+
 _SHARED = {
     "sdx-decision": "ADR-*.md", "sdx-domain-division": "DOMAIN-MAP.md",
-    "sdx-fsd": "FSD-*.md", "sdx-solution": "SOLUTION-*.md", "sdx-test": "TDS-*.md",
+    "sdx-fsd": "FSD-*.md", "sdx-solution": "SOLUTION-*.md",
 }
 
 
@@ -126,32 +149,109 @@ def _reviewed(root, path, owner, provider):
         refs = [cite(local / "SKILL.md", _SHARED[owner]),
                 cite("modules/sdx/README.md", "所有 SDX 技能"),
                 cite("modules/sdx/shared/contracts/identity.md", "需求链统一标识"), *extra]
+        if owner in {"sdx-decision", "sdx-domain-division"}:
+            return proof("text-contract", *refs, cite("modules/sdx/shared/README.md", "领域与 ADR 独立编号"))
+        if owner == "sdx-solution":
+            return proof("text-contract", *refs, cite("modules/sdx/shared/contracts/identity.md", "`SOLUTION`"))
         if owner == "sdx-fsd":
             return proof("transitive", *refs,
                          cite(local / "scripts/fsd.py", "from modules.sdx import architecture"),
                          cite("modules/sdx/architecture/__init__.py", "from .handoff import"),
                          cite("modules/sdx/architecture/handoff.py", "from modules.sdx.shared import ArtifactReference"))
         return proof("design", *refs)
-    if owner == "sdx-architecture" and provider == "sdx/decision":
-        return proof("design", cite(local / "SKILL.md", "ASD"),
-                     cite("modules/sdx/README.md", "各阶段也可按需调用公开契约"),
-                     cite("modules/sdx/decision/__init__.py", "def require_accepted("), *extra)
     if owner == "kn-build" and provider == "knowledge/indexing/blocks":
         return proof("transitive", cite(local / "scripts/build.py", "navigation.patch_index_guide("),
                      cite("modules/knowledge/indexing/navigation/__init__.py", "from modules.knowledge.indexing import blocks"),
                      cite("modules/knowledge/indexing/blocks/__init__.py", "def update_block("))
-    if owner == "kn-extract" and provider == "knowledge/authoring/authoring/governance":
-        return proof("design", cite(local / "scripts/extract.py", "extract.map_to_target("),
-                     cite("modules/knowledge/authoring/production/extract/README.md", "可直接交 Governance 核验"),
-                     cite("modules/knowledge/authoring/authoring/governance/__init__.py", "def evaluate_gate("))
-    if owner == "knowledge/instance/document" and provider == "core/foundation/common/markdown":
-        return proof("design", cite(local / "markdown.py", "def parse_frontmatter("),
-                     cite(local / "README.md", "复用 foundation markdown"))
-    if owner.startswith("knowledge/authoring/") and provider == "knowledge/ontology/model":
-        pair = _AUTHORING.get(owner.removeprefix("knowledge/authoring/"))
-        if pair:
-            return proof("semantic", cite(local / "__init__.py", pair[0]), cite(_MODEL_RULES, pair[1]))
     return None
+
+
+def _function(file, symbol):
+    for node in ast.parse(file.read_bytes()).body:
+        if isinstance(node, ast.FunctionDef) and node.name == symbol:
+            return node
+    raise ValueError(f"missing public function: {file}.{symbol}")
+
+
+def _call(root, file, function, callee):
+    for node in ast.walk(_function(file, function)):
+        if isinstance(node, ast.Call) and ast.unparse(node.func) == callee:
+            return dict(file=str(file.relative_to(root)), line=node.lineno, symbol=callee.split(".")[-1])
+    raise ValueError(f"missing {function} call: {callee}")
+
+
+def _imported(file, module, symbol):
+    for node in ast.walk(ast.parse(file.read_bytes())):
+        if isinstance(node, ast.ImportFrom) and node.module == module:
+            if any(alias.name == symbol and not alias.asname for alias in node.names):
+                return
+    raise ValueError(f"missing import: {module}.{symbol}")
+
+
+def _ontology(root, path, data, feature, name, packages):
+    provider = packages["module", name][3]
+    if feature == "generate" and name == "knowledge/ontology/engine":
+        script = path.parent / "scripts/generate.py"
+        if script not in _files(path, data["distribution"]["include"]):
+            raise ValueError("missing generate_artifacts entry")
+        _imported(script, "modules.knowledge.ontology.engine.schema", "generate_artifacts")
+        call = _call(root, script, "main", "generate_artifacts")
+        if provider["exports"].get("schema") != "schema.py":
+            raise ValueError("unpublished generate_artifacts")
+        _function(root / "modules" / name / "schema.py", call["symbol"])
+        return dict(kind="capability-call", **call)
+    if feature in ("validate", "build"):
+        engine = "knowledge/ontology/engine"
+        command = path.parent / data["exports"]["command"]
+        if engine not in data["capabilities"][feature] or (
+                packages["module", engine][3]["exports"].get("pipeline") != "pipeline.py"):
+            raise ValueError(f"missing {feature} pipeline")
+        pipeline = root / "modules" / engine / "pipeline.py"
+        function = _function(command, "_execute_command")
+        if not any(isinstance(n, ast.Assign) and ast.unparse(n) ==
+                   "pipeline = importlib.import_module('modules.knowledge.ontology.engine.pipeline')"
+                   for n in ast.walk(function)):
+            raise ValueError(f"missing {feature} pipeline binding")
+        symbol = "build_database" if feature == "build" else "validate_direct"
+        call = _call(root, command, function.name, "pipeline." + symbol)
+        _function(pipeline, symbol)
+        if name == engine:
+            return dict(kind="capability-call", **call)
+        if feature == "build" and name == "knowledge/ontology/storage":
+            if provider["exports"].get("build") != "build.py":
+                raise ValueError("unpublished build_asserted_store")
+            _function(root / "modules" / name / "build.py", "build_asserted_store")
+            _imported(pipeline, "modules.knowledge.ontology.storage.build", "build_asserted_store")
+            chain = [call, _call(root, pipeline, symbol, "_evaluate"),
+                     _call(root, pipeline, "_evaluate", "persist_build")]
+            return dict(kind="indirect-call", via=chain,
+                        **_call(root, pipeline, "persist_build", "build_asserted_store"))
+    raise ValueError(f"unsupported ontology capability: {feature} {name}")
+
+
+_STACK = "core/engineering/stacks/"
+_POLICIES = {
+    "java-build": ("build-tools/maven", "languages/java", "maven-java.yaml", "release"),
+    "spring-build": ("build-tools/maven", "frameworks/spring", "maven-spring.yaml", "java_minimum"),
+    "spring-integration": ("middleware/dubbo", "frameworks/spring", "仅启用 Spring 集成时加入 Spring 依赖", "api_namespace"),
+}
+
+
+def _policy(root, path, data, feature, name, provider):
+    owner, target, token, rule = _POLICIES[feature]
+    if (data["name"], name) != (_STACK + owner, _STACK + target):
+        raise ValueError(f"unexpected {feature} edge: {name}")
+    entry = data["exports"]["policy"] if feature == "spring-integration" else "README.md"
+    source = path.parent / entry
+    rules = root / "modules" / name / provider["exports"]["rules"]
+    profiles = pkg.parse_manifest(rules.read_bytes()).get("profiles")
+    if not profiles or not all(rule in profile for profile in profiles.values()):
+        raise ValueError(f"missing {feature} public rule: {rule}")
+    for i, line in enumerate(source.read_text().splitlines(), 1):
+        if token in line:
+            return dict(kind="policy", file=str(source.relative_to(root)), line=i, text=line.strip(),
+                        rules=str(rules.relative_to(root)), rule=rule, status="组合约定，未核实运行调用")
+    raise ValueError(f"missing policy: {feature}")
 
 
 def _usage(root, path, data, group, name):
@@ -254,8 +354,12 @@ def convert(root):
             packages[key] = path, stamp, old, data
 
     # 先校验运行边界再扫描消费点。旧日期约束在逐边读取后才转换。
-    for path, _, _, data in packages.values():
+    for key, (path, _, old, data) in packages.items():
         pkg.validate_v2(dict(data, dependencies={}, dev_dependencies={}, capabilities={}), path.parent)
+        if key in _PRUNE:
+            provider, fingerprint = _PRUNE[key]
+            if _fingerprint(path, old) == fingerprint:
+                data["dependencies"].pop(provider)
     evidence = []
     for key, (path, _, _, data) in packages.items():
         for group, deps in pkg.dependency_groups(data):
@@ -263,7 +367,12 @@ def convert(root):
                 if ("module", name) not in packages:
                     raise ValueError(f"missing provider: {name}")
                 target, _, source, provider = packages["module", name]
-                usage = _usage(root, path, data, group, name)
+                if group.startswith("capabilities.") and key == ("module", "knowledge/ontology/cli"):
+                    usage = _ontology(root, path, data, group.split(".", 1)[1], name, packages)
+                elif group.startswith("capabilities.") and group.split(".", 1)[1] in _POLICIES:
+                    usage = _policy(root, path, data, group.split(".", 1)[1], name, provider)
+                else:
+                    usage = _usage(root, path, data, group, name)
                 if usage["kind"] == "call":
                     api = target.parent / provider["exports"]["api"]
                     definitions = ast.parse(api.read_bytes()).body
@@ -277,7 +386,6 @@ def convert(root):
                                      release=source["version"], exports=source["exports"],
                                      interval=deps[name], usage=usage, baseline=baseline))
         pkg.validate_v2(data, path.parent)
-    for path, stamp, _, data in packages.values():
-        content = yaml.safe_dump(data, sort_keys=False, allow_unicode=True).encode()
-        filesystem.replace(root, path.relative_to(root), stamp, content)
+    write_batch(root, {p: stamp for p, stamp, _, _ in packages.values()},
+                {p: data for p, _, _, data in packages.values()})
     return evidence

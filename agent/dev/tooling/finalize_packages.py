@@ -68,7 +68,9 @@ def _signature(node):
         params[key] = (i, i < required)
     for arg, default in zip(args.kwonlyargs, args.kw_defaults):
         params[arg.arg] = (None, default is None)
-    return type(node), bool(args.vararg), bool(args.kwarg), params
+    binding = tuple(ast.unparse(d) for d in node.decorator_list
+                    if ast.unparse(d).split(".")[-1] in {"classmethod", "staticmethod", "property"})
+    return (type(node), binding), bool(args.vararg), bool(args.kwarg), params
 
 
 def _tightened(old, new):
@@ -91,17 +93,37 @@ def _public(root, data):
         result[name, entry] = None
         path = root / entry
         if path.suffix == ".py" and path.is_file():
-            for node in ast.parse(path.read_bytes(), filename=str(path)).body:
-                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
-                    if not node.name.startswith("_"):
-                        if isinstance(node, ast.ClassDef):
-                            result[name, entry, node.name] = None
-                            for method in node.body:
-                                if isinstance(method, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                                    if not method.name.startswith("_") or method.name == "__init__":
-                                        result[name, entry, f"{node.name}.{method.name}"] = _signature(method)
-                        else:
-                            result[name, entry, node.name] = _signature(node)
+            body = ast.parse(path.read_bytes(), filename=str(path)).body
+            explicit = None
+            for node in body:
+                if isinstance(node, (ast.Assign, ast.AnnAssign)):
+                    targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+                    if any(isinstance(t, ast.Name) and t.id == "__all__" for t in targets):
+                        if isinstance(node.value, (ast.Tuple, ast.List, ast.Set)):
+                            explicit = set(ast.literal_eval(node.value))
+
+            def public(symbol):
+                return symbol in explicit if explicit is not None else not symbol.startswith("_")
+
+            functions = (ast.FunctionDef, ast.AsyncFunctionDef)
+            for node in body:
+                if isinstance(node, (ast.ImportFrom, ast.Import)):
+                    for alias in node.names:
+                        symbol = alias.asname or alias.name.split(".")[0]
+                        if public(symbol) and (explicit is not None or alias.asname or
+                                               isinstance(node, ast.ImportFrom) and node.module != "__future__"):
+                            result[name, entry, symbol] = None
+                elif isinstance(node, functions) and public(node.name):
+                    result[name, entry, node.name] = _signature(node)
+                elif isinstance(node, ast.ClassDef) and public(node.name):
+                    result[name, entry, node.name] = None
+                    for method in node.body:
+                        if isinstance(method, functions):
+                            if not method.name.startswith("_") or method.name == "__init__":
+                                result[name, entry, f"{node.name}.{method.name}"] = _signature(method)
+            if explicit is not None:
+                for symbol in explicit:
+                    result[name, entry, "__all__", symbol] = None
     return result
 
 
@@ -143,11 +165,38 @@ def finalize(base, work, day, impacts, *, approved=()):
                              f"须确认迁移到新接口及回退到 {old['version']} 的影响")
         contract = _bump(old["contract"], changes)
         if (data["version"], data["contract"]) != (version, contract):
-            plan[path] = stamp, dict(data, version=version, contract=contract)
-    for path, _, stamp in after.values():
-        if _stamp(path) != stamp:
-            raise ValueError(f"manifest changed: {path}")
-    for path, (stamp, data) in plan.items():
-        content = yaml.safe_dump(data, sort_keys=False, allow_unicode=True).encode()
-        filesystem.replace(path.parent, path.name, stamp, content)
+            plan[path] = dict(data, version=version, contract=contract)
+    write_batch(work, {path: stamp for path, _, stamp in after.values()}, plan)
     return list(plan)
+
+
+def write_batch(root, expected, plan):
+    """先准备完整批次。回滚仅使用本批成功替换返回的快照。"""
+    root = Path(root).resolve()
+    payload = {path: yaml.safe_dump(data, sort_keys=False, allow_unicode=True).encode()
+               for path, data in plan.items()}
+    originals = {}
+    for path, stamp in expected.items():
+        current, content = filesystem.read_snapshot(root, path.relative_to(root))
+        if current != stamp:
+            raise filesystem.Conflict(str(path))
+        if path in payload:
+            originals[path] = content
+
+    written = {}
+    try:
+        for path, content in payload.items():
+            written[path] = filesystem.replace(root, path.relative_to(root), expected[path], content)
+        for path, stamp in expected.items():
+            if filesystem.snapshot(root, path.relative_to(root)) != written.get(path, stamp):
+                raise filesystem.Conflict(str(path))
+    except BaseException as error:
+        failures = []
+        for path, stamp in reversed(written.items()):
+            try:
+                filesystem.replace(root, path.relative_to(root), stamp, originals[path])
+            except (OSError, ValueError, filesystem.Conflict, filesystem.Unverified):
+                failures.append(path)
+        if failures:
+            raise filesystem.Conflict(f"回滚未完成，须核对 {failures}") from error
+        raise
