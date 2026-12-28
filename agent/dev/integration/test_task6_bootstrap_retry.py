@@ -51,11 +51,37 @@ class Task6BootstrapRetryTests(Task6BootstrapCase):
         target.rename(self.project / "protected")
         config = self.project / ".docsconfig"
 
+        both = ("--components=both", "--agents=codex", "--packages=sample",
+                "--doc-target", str(target))
+        preview = self.run_bs(*both, "--preview")
+        self.assertIn("预览 agent-install", preview.stdout)
+        self.assertIn("预览 kb-install", preview.stdout)
+        self.assertNotEqual(preview.returncode, 0)
+        self.assertIn("--components=docs", preview.stderr)
+        self.assertIn("--components=docs", self.run_bs(*both).stderr)
+        self.assertFalse(config.exists())
+
         def retry(path=target):
             return self.run_bs("--components=docs", "--doc-target", str(path))
 
         self.assertNotEqual(retry(self.project / "other").returncode, 0)
         self.assertFalse(config.exists())
+        saved = self.root / "saved-skill"
+        for drift in ("edited", "missing"):
+            with self.subTest(drift=drift):
+                entry.rename(saved)
+                if drift == "edited":
+                    entry.write_text("local edit")
+                try:
+                    result = retry()
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("SKILL.md", result.stderr)
+                    self.assertFalse(config.exists())
+                    self.assertFalse(target.exists())
+                    if drift == "edited":
+                        self.assertEqual(entry.read_text(), "local edit")
+                finally:
+                    saved.replace(entry)
         state = self.home / managed.STATE
         original = state.read_bytes()
         alternate = dict(json.loads(original), ides=[], links={})

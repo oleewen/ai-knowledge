@@ -1,7 +1,9 @@
 """发布脚本：预览、摘要失败与回滚。"""
 from __future__ import annotations
 
+import json
 import os
+import sys
 import subprocess
 import tempfile
 import textwrap
@@ -9,10 +11,10 @@ import unittest
 from pathlib import Path
 
 from modules.core.foundation.common.filesystem import transaction as tx
-from modules.platform.distribution import publishing, resolution
+from modules.platform.distribution import publishing
 from modules.platform.distribution.installation import source_install
 from task6_support import sample_skill
-from release_support import SOURCE_SH, SPAN, VERSION_SH, _bash5, _manifest, _snapshot
+from release_support import BOOTSTRAP, SOURCE_SH, VERSION_SH, _bash5, _manifest, _snapshot
 
 
 class ReleaseShellTests(unittest.TestCase):
@@ -72,7 +74,13 @@ class ReleaseShellTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_preview_profiles_keep_empty_homes(self):
-        span = SPAN
+        self.check_profiles(existing=False)
+
+    def test_preview_runs_after_existing_agent_load(self):
+        self.check_profiles(existing=True)
+
+    def check_profiles(self, existing):
+        span = "[1.0.0, 2.0.0)"
         specs = {
             "core/foundation": ("module", None),
             "core/engineering": ("module", {"core/foundation": span}),
@@ -93,14 +101,14 @@ class ReleaseShellTests(unittest.TestCase):
             ),
         }
         for name, (kind, deps) in specs.items():
-            self.write(f"pkgs/{name}/manifest.yaml", _manifest(name, "2026.12.16.1", deps, kind=kind))
+            self.write(f"agent/modules/{name}/run", "hello")
+            self.write(f"agent/modules/{name}/manifest.yaml", json.dumps(dict(
+                schema=2, kind=kind, name=name, version="2026.1228.1", contract="1.0.0",
+                exports={"api": "run"}, dependencies=deps or {}, distribution={"include": ["run"]})))
+        if existing:
+            sample_skill(self.root)
         homes = self.root / "homes"
         homes.mkdir()
-        sentinel = self.root / "install-target"
-        sentinel.mkdir()
-        (sentinel / "manifest.lock").write_bytes(b"old-lock\n")
-        (sentinel / "pkg.txt").write_bytes(b"old-pkg\n")
-        before = _snapshot(sentinel)
         expected = {
             "minimal": "core/foundation",
             "engineering": "core/foundation,core/engineering",
@@ -125,13 +133,22 @@ class ReleaseShellTests(unittest.TestCase):
             home = homes / profile
             home.mkdir()
             names = closure.split(",")
-            order = resolution.resolve_packages(
-                dict(roots=[names[-1]], preview_root=str(home)), self.root / "pkgs")
-            self.assertEqual(order, names)
-            self.assertEqual(list(home.rglob("*")), [])
-        self.assertEqual(_snapshot(sentinel), before)
-        self.assertEqual((sentinel / "manifest.lock").read_bytes(), b"old-lock\n")
-        self.assertEqual((sentinel / "pkg.txt").read_bytes(), b"old-pkg\n")
+            if existing:
+                install = source_install.Install(home, meta=self.root, packages=("sample",))
+                install.apply(install.preview()["approval"], gate=lambda _: "isolated-round")
+                self.assertTrue((home / ".agents/skills/sample/SKILL.md").is_file())
+            before = _snapshot(home)
+            result = subprocess.run(
+                [self.bash, str(BOOTSTRAP), "--components=agent", "--preview", "--agents=codex",
+                 "--meta", str(self.root), "--packages", names[-1]],
+                env=dict(os.environ, HOME=str(home), AGENT_INSTALL_PYTHON=sys.executable),
+                capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertIn("预览 agent-install", result.stdout)
+            plan = json.loads(result.stdout.splitlines()[1])
+            packages = [row["name"] for row in plan["lock"]["packages"]]
+            self.assertCountEqual(packages, names + (["sample"] if existing else []), profile)
+            self.assertEqual(_snapshot(home), before)
 
     def test_digest_error_does_not_switch_target(self):
         manifest = self.write("alpha/manifest.yaml", _manifest("alpha", "2026.12.16.1"))
@@ -166,48 +183,6 @@ class ReleaseShellTests(unittest.TestCase):
         self.assertEqual((target / "manifest.lock").read_bytes(), b"old-lock\n")
         self.assertEqual((target / "pkg" / "a.txt").read_bytes(), b"old-a\n")
         self.assertFalse((target / "pkg" / "b.txt").exists())
-
-    def test_preview_runs_after_existing_agent_load(self):
-        span = SPAN
-        catalog = self.root / "catalog"
-        for name, deps in {
-            "core/foundation": None,
-            "core/engineering": {"core/foundation": span},
-            "knowledge/ontology/model": {"core/foundation": span},
-            "knowledge/instance": {"knowledge/ontology/model": span},
-            "knowledge/ontology/engine": {"knowledge/ontology/model": span},
-            "sdx": {"core/foundation": span},
-            "core/development": {"core/foundation": span},
-            "full": {
-                "core/engineering": span,
-                "knowledge/instance": span,
-                "knowledge/ontology/engine": span,
-                "sdx": span,
-                "core/development": span,
-            },
-        }.items():
-            path = catalog / name / "manifest.yaml"
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(_manifest(name, "2026.12.16.1", deps), encoding="utf-8", newline="\n")
-        fake_home = self.root / "home"
-        fake_home.mkdir()
-        homes = self.root / "preview-homes"
-        homes.mkdir()
-        sample_skill(self.root)
-        install = source_install.Install(fake_home, meta=self.root, packages=("sample",))
-        install.apply(install.preview()["approval"], gate=lambda _: "isolated-round")
-        self.assertTrue((fake_home / ".agents/skills/sample/SKILL.md").is_file())
-        before = _snapshot(fake_home)
-        roots = ("core/foundation", "core/engineering", "knowledge/instance",
-                 "knowledge/ontology/engine", "sdx", "core/development", "full")
-        for root in roots:
-            home = homes / root
-            home.mkdir(parents=True, exist_ok=True)
-            order = resolution.resolve_packages(dict(roots=[root], preview_root=str(home)), catalog)
-            self.assertEqual(order[0], "core/foundation")
-            self.assertEqual(order[-1], root)
-            self.assertEqual(list(home.iterdir()), [])
-        self.assertEqual(before, _snapshot(fake_home))
 
 
 if __name__ == "__main__":

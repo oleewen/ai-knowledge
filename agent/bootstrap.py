@@ -74,6 +74,19 @@ def agent_stage(args, home):
         return state
 
 
+def verified_state(home):
+    state = managed.read(home)
+    if not state:
+        raise ValueError("请先 agent-install，缺少已验证环境")
+    expected = {prefix + name: info for prefix, files in state["files"].items()
+                for name, info in files.items()}
+    expected.update({path: {"target": target} for path, target in state["links"].items()})
+    for path, actual in tx.snapshot(home, expected).items():
+        if not actual or not expected[path].items() <= actual.items():
+            raise ValueError(f"Agent 受管文件缺失或已变化: {path}")
+    return state
+
+
 def binding(args, home, state):
     repo = args.doc_target.parent
     info = repo.stat()
@@ -82,17 +95,21 @@ def binding(args, home, state):
     return sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest().encode()
 
 
+def retry_anchors(home, repo):
+    return [(home, ".agents/.agent-install/bootstrap.pending"),
+            (repo, ".bootstrap-docs.pending")]
+
+
 def docs_stage(args, home, installed):
     repo = args.doc_target.parent
     if args.preview and args.components == "both":
         return seed(args, home, None)
-    state = managed.read(home)
-    if not state or (installed and installed != state):
+    state = verified_state(home)
+    if installed and installed != state:
         raise ValueError("请先 agent-install，缺少已验证环境或身份变化")
     expected = binding(args, home, state)
     # The project detects a substituted HOME. The home detects a redirected target.
-    anchors = [(home, ".agents/.agent-install/bootstrap.pending"),
-               (repo, ".bootstrap-docs.pending")]
+    anchors = retry_anchors(home, repo)
     records = [(root, key, tx.snapshot(root, [key])) for root, key in anchors]
     pending = any(snapshot[key] for _, key, snapshot in records)
     if pending:
@@ -121,7 +138,7 @@ def seed(args, home, expected):
     plan = library.preview_seed_library(repo, **options)
     print(json.dumps(plan, ensure_ascii=False), flush=True)
     if not args.preview:
-        if binding(args, home, managed.read(home)) != expected:
+        if binding(args, home, verified_state(home)) != expected:
             raise ValueError("环境已变化")
         library.seed_library(repo, approve=library.approval_digest(plan), **options)
 
@@ -183,11 +200,16 @@ def default_workspace(home):
 
 def main(args):
     home = (args.doc_target.parent if args.agent_scope == "project" else Path.home()).resolve()
-    pending = os.path.lexists(home / ".agents/.agent-install/bootstrap.pending")
-    if args.components == "docs" and not managed.read(home):
-        raise ValueError("请先 agent-install，缺少已验证环境")
-    if pending and args.components == "both" and not args.preview:
-        raise ValueError("请先显式重试 --components=docs")
+    pending = args.components != "agent" and any(
+        os.path.lexists(root / key) for root, key in retry_anchors(home, args.doc_target.parent))
+    if args.components == "docs":
+        verified_state(home)
+    if pending and args.components == "both":
+        print("请先显式重试 --components=docs", file=sys.stderr)
+        if args.preview:
+            args.meta = args.meta or (args.workspace or default_workspace(home)) / "ai-knowledge"
+            run(args, home)
+        return 1
     if args.meta:
         if not args.meta.is_dir():
             raise ValueError("--meta 目录不存在")
