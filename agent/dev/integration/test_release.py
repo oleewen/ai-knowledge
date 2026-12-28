@@ -8,7 +8,11 @@ import textwrap
 import unittest
 from pathlib import Path
 
-from release_support import BOOTSTRAP, REPO, SOURCE_SH, SPAN, VERSION_SH, _bash5, _manifest, _sha, _snapshot
+from modules.core.foundation.common.filesystem import transaction as tx
+from modules.platform.distribution import publishing, resolution
+from modules.platform.distribution.installation import source_install
+from task6_support import sample_skill
+from release_support import SOURCE_SH, SPAN, VERSION_SH, _bash5, _manifest, _snapshot
 
 
 class ReleaseShellTests(unittest.TestCase):
@@ -26,7 +30,6 @@ class ReleaseShellTests(unittest.TestCase):
 
     def run_bash(self, script: str, env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
         merged = os.environ.copy()
-        merged["BOOTSTRAP_SOURCE_ONLY"] = "1"
         if env:
             merged.update(env)
         return subprocess.run(
@@ -98,22 +101,6 @@ class ReleaseShellTests(unittest.TestCase):
         (sentinel / "manifest.lock").write_bytes(b"old-lock\n")
         (sentinel / "pkg.txt").write_bytes(b"old-pkg\n")
         before = _snapshot(sentinel)
-        script = textwrap.dedent(
-            f"""
-            set -euo pipefail
-            source "{BOOTSTRAP}"
-            bs_preview_profiles "{self.root / "pkgs"}"
-            """
-        )
-        result = self.run_bash(
-            script,
-            {
-                "BOOTSTRAP_PREVIEW_PROFILES": "1",
-                "BOOTSTRAP_PREVIEW_HOME_ROOT": str(homes),
-                "HOME": str(sentinel),
-            },
-        )
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         expected = {
             "minimal": "core/foundation",
             "engineering": "core/foundation,core/engineering",
@@ -135,12 +122,13 @@ class ReleaseShellTests(unittest.TestCase):
             ),
         }
         for profile, closure in expected.items():
-            self.assertIn(f"profile={profile}\n", result.stdout)
-            self.assertIn(f"closure={closure}\n", result.stdout)
-            self.assertIn(f"preview_home_empty={profile}\n", result.stdout)
             home = homes / profile
-            self.assertTrue(home.is_dir(), profile)
-            self.assertEqual([path for path in home.rglob("*")], [])
+            home.mkdir()
+            names = closure.split(",")
+            order = resolution.resolve_packages(
+                dict(roots=[names[-1]], preview_root=str(home)), self.root / "pkgs")
+            self.assertEqual(order, names)
+            self.assertEqual(list(home.rglob("*")), [])
         self.assertEqual(_snapshot(sentinel), before)
         self.assertEqual((sentinel / "manifest.lock").read_bytes(), b"old-lock\n")
         self.assertEqual((sentinel / "pkg.txt").read_bytes(), b"old-pkg\n")
@@ -152,36 +140,10 @@ class ReleaseShellTests(unittest.TestCase):
         (target / "manifest.lock").write_bytes(b"old-lock\n")
         (target / "alpha.txt").write_bytes(b"old-alpha\n")
         before = _snapshot(target)
-        previous = self.root / "previous.json"
-        requested = self.root / "packages.json"
-        previous.write_text('{"packages": {}}\n', encoding="utf-8", newline="\n")
-        requested.write_text(
-            textwrap.dedent(
-                f"""
-                {{
-                  "roots": ["alpha"],
-                  "manifests": "{self.root}",
-                  "bytes": {{"alpha": "not-the-manifest"}}
-                }}
-                """
-            ).strip()
-            + "\n",
-            encoding="utf-8",
-            newline="\n",
-        )
-        script = textwrap.dedent(
-            f"""
-            set -euo pipefail
-            source "{BOOTSTRAP}"
-            declare -F bs_apply_release_plan >/dev/null
-            if bs_apply_release_plan "{previous}" "{requested}" "{target}"; then
-              exit 86
-            fi
-            """
-        )
-        result = self.run_bash(script)
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("摘要异常:", result.stderr)
+        with self.assertRaisesRegex(ValueError, "摘要异常:"):
+            publishing.release_plan({"packages": {}}, dict(
+                roots=["alpha"], manifests=self.root, preview_root=str(target),
+                bytes={"alpha": b"not-the-manifest"}))
         self.assertEqual(_snapshot(target), before)
         self.assertEqual(manifest.is_file(), True)
 
@@ -191,32 +153,16 @@ class ReleaseShellTests(unittest.TestCase):
         (target / "manifest.lock").write_bytes(b"old-lock\n")
         (target / "pkg" / "a.txt").parent.mkdir(parents=True)
         (target / "pkg" / "a.txt").write_bytes(b"old-a\n")
-        payload = self.root / "payload"
-        (payload / "files" / "pkg").mkdir(parents=True)
-        (payload / "files" / "pkg" / "a.txt").write_bytes(b"new-a\n")
-        (payload / "files" / "pkg" / "b.txt").write_bytes(b"new-b\n")
-        (payload / "manifest.lock").write_bytes(b"new-lock\n")
-        order = "\n".join(
-            [
-                f"pkg/a.txt\t{_sha(b'new-a\n')}",
-                f"pkg/b.txt\t{_sha(b'new-b\n')}",
-                "",
-            ]
-        )
-        (payload / "order").write_text(order, encoding="utf-8", newline="\n")
-        script = textwrap.dedent(
-            f"""
-            set -euo pipefail
-            source "{BOOTSTRAP}"
-            declare -F bs_switch_packages >/dev/null
-            if bs_switch_packages "{target}" "{payload}"; then
-              exit 87
-            fi
-            """
-        )
-        result = self.run_bash(script, {"BOOTSTRAP_INSTALL_INJECT": "verify"})
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertNotIn("摘要异常:", result.stderr)
+        changes = {"pkg/a.txt": tx.File(b"new-a"), "pkg/b.txt": tx.File(b"new-b"),
+                   "manifest.lock": tx.File(b"new-lock")}
+
+        def reject():
+            self.assertEqual((target / "manifest.lock").read_bytes(), b"new-lock")
+            self.assertEqual((target / "pkg/b.txt").read_bytes(), b"new-b")
+            raise ValueError("安装校验失败")
+
+        with self.assertRaisesRegex(ValueError, "安装校验失败"):
+            tx.commit(target, changes, tx.snapshot(target, changes), verify=reject)
         self.assertEqual((target / "manifest.lock").read_bytes(), b"old-lock\n")
         self.assertEqual((target / "pkg" / "a.txt").read_bytes(), b"old-a\n")
         self.assertFalse((target / "pkg" / "b.txt").exists())
@@ -247,40 +193,21 @@ class ReleaseShellTests(unittest.TestCase):
         fake_home.mkdir()
         homes = self.root / "preview-homes"
         homes.mkdir()
-        env = os.environ.copy()
-        env.update(
-            {
-                "HOME": str(fake_home),
-                "GIT_REPO_URL": str(REPO),
-                "GIT_REF": "HEAD",
-                "BOOTSTRAP_PREVIEW_PROFILES": "1",
-                "BOOTSTRAP_PROFILE_CATALOG": str(catalog),
-                "BOOTSTRAP_PREVIEW_HOME_ROOT": str(homes),
-            }
-        )
-        result = subprocess.run(
-            [
-                self.bash,
-                str(BOOTSTRAP),
-                "--components=agent",
-                "--agents=cursor",
-                "--agent-scope=home",
-                "--meta",
-                str(REPO),
-            ],
-            cwd=self.root,
-            capture_output=True,
-            text=True,
-            env=env,
-        )
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertTrue((fake_home / ".agents" / "skills").is_dir())
-        self.assertIn("closure=core/foundation\n", result.stdout)
-        self.assertIn("profile=full\n", result.stdout)
-        for profile in ("minimal", "engineering", "knowledge", "ontology", "sdx", "development", "full"):
-            home = homes / profile
-            self.assertTrue(home.is_dir(), result.stdout + result.stderr)
-            self.assertEqual([path for path in home.rglob("*")], [])
+        sample_skill(self.root)
+        install = source_install.Install(fake_home, meta=self.root, packages=("sample",))
+        install.apply(install.preview()["approval"], gate=lambda _: "isolated-round")
+        self.assertTrue((fake_home / ".agents/skills/sample/SKILL.md").is_file())
+        before = _snapshot(fake_home)
+        roots = ("core/foundation", "core/engineering", "knowledge/instance",
+                 "knowledge/ontology/engine", "sdx", "core/development", "full")
+        for root in roots:
+            home = homes / root
+            home.mkdir(parents=True, exist_ok=True)
+            order = resolution.resolve_packages(dict(roots=[root], preview_root=str(home)), catalog)
+            self.assertEqual(order[0], "core/foundation")
+            self.assertEqual(order[-1], root)
+            self.assertEqual(list(home.iterdir()), [])
+        self.assertEqual(before, _snapshot(fake_home))
 
 
 if __name__ == "__main__":

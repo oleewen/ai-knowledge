@@ -1,38 +1,109 @@
-"""增量任务 6：Agent 成功后知识库失败仍可接续。"""
-from __future__ import annotations
-
+"""I05 · complete history and verified Agent prerequisites."""
+import json
 import os
-import re
 import subprocess
+import sys
 import unittest
+from unittest.mock import patch
+from contextlib import redirect_stderr
+from io import StringIO
 
-from support import copy_meta_tree
+import bootstrap
 
-from task6_support import BOOTSTRAP, ROOT, Task6BootstrapCase, bash5
+from modules.platform.distribution.installation import managed, source_install
+from task6_support import BOOTSTRAP, Task6BootstrapCase, bash5
 
 
 class Task6BootstrapRetryTests(Task6BootstrapCase):
+    def install_fixture(self):
+        request = source_install.Install(self.home, meta=self.meta, packages=("sample",))
+        request.apply(request.preview()["approval"], gate=lambda _: "isolated-round")
+
+    def test_agent_success_and_docs_failure_preserves_agent_and_retry_continues(self):
+        release = self.publish()
+        target = self.project / "docs"
+        target.write_text("protected")
+        args = ["bootstrap.sh", "--components=both", "--agents=codex", "--packages=sample",
+                "--meta", str(self.meta), "--doc-target", str(target)]
+        real_run = subprocess.run
+
+        # 07's production apply is closed on this base. Substitute only that CLI
+        # response, exercising the actual isolated installation with its approval.
+        def isolated(command, **kwargs):
+            if "apply" not in command:
+                return real_run(command, **kwargs)
+            self.assertIn("--approve", command)
+            self.assertEqual(command[command.index("--home") + 1], str(self.home.resolve()))
+            request = source_install.Install(self.home, meta=self.meta, packages=("sample",))
+            with patch.dict(os.environ, HOME=str(self.root)):
+                request.apply(command[command.index("--approve") + 1], gate=lambda _: "isolated-round")
+            return subprocess.CompletedProcess(command, 0, "{}", "")
+
+        error = StringIO()
+        with patch.dict(os.environ, HOME=str(self.home)), patch.object(sys, "argv", args), \
+                patch.object(subprocess, "run", isolated), redirect_stderr(error):
+            self.assertEqual(bootstrap.main(bootstrap.arguments()), 1)
+        self.assertIn("部分完成", error.getvalue())
+        self.assertEqual(target.read_text(), "protected")
+        entry = self.home / ".codex/skills/sample/SKILL.md"
+        self.assertTrue(entry.is_file())
+        stamp = entry.stat().st_mtime_ns
+        target.rename(self.project / "protected")
+        config = self.project / ".docsconfig"
+
+        def retry(path=target):
+            return self.run_bs("--components=docs", "--doc-target", str(path))
+
+        self.assertNotEqual(retry(self.project / "other").returncode, 0)
+        self.assertFalse(config.exists())
+        state = self.home / managed.STATE
+        original = state.read_bytes()
+        alternate = dict(json.loads(original), ides=[], links={})
+        state.write_text(json.dumps(alternate))
+        self.assertEqual(managed.read(self.home)["ides"], [])
+        self.assertNotEqual(retry().returncode, 0)
+        self.assertFalse(config.exists())
+        state.write_bytes(original)
+        for filename in (managed.STATE, managed.LOCK):
+            record = self.home / filename
+            original = record.read_bytes()
+            record.write_bytes(b"{}")
+            self.assertNotEqual(retry().returncode, 0)
+            self.assertFalse(config.exists())
+            record.write_bytes(original)
+        # Both records can be internally valid yet describe another combination.
+        backup = self.root / "saved"
+        self.home.rename(backup)
+        self.home.mkdir()
+        (self.meta / "agent/skills/sample/SKILL.md").write_text("---\nname: sample\n---\nchanged")
+        self.install_fixture()
+        self.assertNotEqual(managed.read(self.home)["lock"], managed.read(backup)["lock"])
+        self.assertNotEqual(retry().returncode, 0)
+        self.assertFalse(config.exists())
+        self.home.rename(self.root / "alternate")
+        backup.rename(self.home)
+        result = retry()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("agent-install", result.stdout)
+        self.assertEqual(stamp, entry.stat().st_mtime_ns)
+        self.assertIn("BASELINE_COMMIT=" + release, config.read_text())
+        self.assertTrue((target / "knowledge-links.yaml").is_file())
+
+    def test_missing_agent_does_not_retain_source(self):
+        self.publish()
+        workspace = self.root / "workspace"
+        result = subprocess.run(
+            [bash5(), str(BOOTSTRAP), "--components=docs", "--workspace", str(workspace),
+             "--doc-target", str(self.project / "docs")],
+            env=dict(os.environ, HOME=str(self.home), GIT_REPO_URL=self.meta.as_uri(),
+                     GIT_REF="HEAD", AGENT_INSTALL_PYTHON=sys.executable),
+            capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(workspace.exists())
+
     def test_remote_bootstrap_selects_second_release_after_cutover(self):
-        source = self.root / "remote"
-        for package in ("modules/core/foundation", "modules/knowledge/distribution", "skills/kb-install"):
-            copy_meta_tree(ROOT / "agent" / package, source / "agent" / package)
-
-        def git(*args):
-            return subprocess.check_output(
-                ["git", "-C", str(source), "-c", "user.name=test",
-                 "-c", "user.email=test@example.invalid", *args], text=True).strip()
-
-        git("init", "-q", "-b", "main")
-        for serial in (1, 2):
-            version = f"2026.1228.{serial}"
-            for layer in ("application", "business", "enterprise", "system"):
-                (source / layer).mkdir(exist_ok=True)
-                (source / layer / "DESIGN.md").write_text(f"version: {version}\n")
-            git("add", ".")
-            extra = ["-m", "KB-Cutover: 1"] if serial == 1 else []
-            git("commit", "-qm", f"docs-publish: version {version}", *extra)
-        release = git("rev-parse", "HEAD")
-        (self.home / ".agents").mkdir(parents=True)
+        release = self.publish()
+        self.install_fixture()
         for ref in ("HEAD", "main"):
             with self.subTest(ref=ref):
                 workspace = self.root / ref
@@ -41,73 +112,11 @@ class Task6BootstrapRetryTests(Task6BootstrapCase):
                 result = subprocess.run(
                     [bash5(), str(BOOTSTRAP), "--components=docs", "--workspace", str(workspace),
                      "--doc-target", str(project / "docs")],
-                    env=dict(os.environ, HOME=str(self.home), GIT_REPO_URL=source.as_uri(),
-                             GIT_REF=ref, PYTHONPATH=""), capture_output=True, text=True)
+                    env=dict(os.environ, HOME=str(self.home), GIT_REPO_URL=self.meta.as_uri(),
+                             GIT_REF=ref, PYTHONPATH="", AGENT_INSTALL_PYTHON=sys.executable),
+                    capture_output=True, text=True)
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
                 config = (project / ".docsconfig").read_text().splitlines()
                 self.assertIn("BASELINE_VERSION=2026.1228.2", config)
                 self.assertIn("BASELINE_COMMIT=" + release, config)
-
-    def test_agent_success_and_docs_failure_preserves_agent_and_retry_continues(self):
-        # Invalid doc target parent makes kb-install fail after agent-install succeeds.
-        bad_doc = self.project / "docs"
-        parent = self.project
-        # Make kb-install fail after agent-install by making the docs target a file.
-        # Doc target parent exists, so bootstrap reaches kb-install; kb-install rejects the path.
-        (self.project / "docs").parent.mkdir(parents=True, exist_ok=True)
-        (self.project / "docs").write_text("not a directory\n", encoding="utf-8")
-
-        result = self.run_bs(
-            "--components=both", "--agents=codex", "--workspace", str(self.root),
-            "--agent-scope=home", "--doc-target", str(bad_doc),
-        )
-        self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("部分完成", result.stdout + result.stderr)
-        self.assertTrue((self.home / ".agents/configs").is_file())
-        self.assertTrue((self.home / ".codex").is_dir())
-        # Retry docs phase with a valid target; existing agent tree is retained and docs completes.
-        (self.project / "docs").unlink()
-        # Clean leftover partial directory from failed kb-install before retry.
-        import shutil as _sh
-        if (self.project / "docs").is_dir():
-            _sh.rmtree(self.project / "docs")
-        # The failed docs attempt can leave a symlink target surface; retry uses a clean target.
-        good_doc = self.project / "docs"
-        # kb-install writes project/config agent link; project must be under the configured workspace.
-        # move project under WORK_SPACE before retry while preserving the agent tree.
-        if (good_doc / ".agents").exists() or (good_doc / ".agents").is_symlink():
-            if (good_doc / ".agents").is_dir() and not (good_doc / ".agents").is_symlink():
-                _sh.rmtree(good_doc / ".agents")
-            else:
-                (good_doc / ".agents").unlink()
-        # Reuse the workspace/config created by the successful agent phase.
-        # Retry docs after agent success; kb-install requires meta under WORK_SPACE,
-        # so use bootstrap's normal both path with the retained agent tree.
-        meta_copy = self.root / "meta"
-        import shutil as _sh
-        # 工作树的 .git 是指向原仓的文件，夹具只复制源码并独立初始化。
-        copy_meta_tree(ROOT, meta_copy)
-        if (meta_copy / "application/.agents").exists() or (meta_copy / "application/.agents").is_symlink():
-            try:
-                (meta_copy / "application/.agents").unlink()
-            except PermissionError:
-                pass
-        subprocess.run(["git", "-C", str(meta_copy), "init", "-q"], check=True)
-        subprocess.run(["git", "-C", str(meta_copy), "remote", "add", "origin", "https://example.invalid/meta.git"], check=True)
-        for layer in ("application", "business", "enterprise", "system"):
-            design = meta_copy / layer / "DESIGN.md"
-            design.write_text(re.sub(r"(?m)^version:.*$", "version: 2026.1228.1", design.read_text()))
-        subprocess.run(["git", "-C", str(meta_copy), "add", "application", "business", "enterprise", "system"], check=True)
-        subprocess.run(["git", "-C", str(meta_copy), "-c", "user.name=test", "-c", "user.email=test@example.invalid",
-                        "commit", "-qm", "docs-publish: version 2026.1228.1", "-m", "KB-Cutover: 1"], check=True)
-        result2 = self.run_bs(
-            "--components=docs", "--meta", str(meta_copy), "--doc-target", str(good_doc),
-            "--agent-scope=home", "--workspace", str(self.root),
-        )
-        self.assertEqual(result2.returncode, 0, result2.stdout + result2.stderr)
-        self.assertTrue((good_doc / "knowledge-links.yaml").is_file())
-
-
-
-if __name__ == "__main__":
-    unittest.main()
+                self.assertIn("SOURCE=" + str((workspace / "ai-knowledge").resolve()), config)

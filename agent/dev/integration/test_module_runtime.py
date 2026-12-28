@@ -27,13 +27,14 @@ class ModuleRuntime(unittest.TestCase):
         self.assertEqual(result.returncode, code, result.stdout + result.stderr)
         return result.stdout + result.stderr
 
-    def bootstrap(self, scope, packages):
+    def install_runtime_fixture(self, scope, packages):
         project = self.home / "project"
         project.mkdir(exist_ok=True)
-        self.invoke(BASH, ROOT / "bootstrap.sh", "--components=agent", "--agents=codex",
-                    f"--agent-scope={scope}", "--doc-target", project / "docs",
-                    "--meta", ROOT, "--packages", packages)
+        # Historical schema-1 runtime layout, isolated until the catalog cutover.
         target = project if scope == "project" else self.home
+        self.invoke(BASH, ROOT / "agent/skills/agent-install/scripts/agent-install.sh",
+                    "--agents=codex", "--target", target, "--workspace", self.home / "workspaces",
+                    "--meta", ROOT, "--packages", packages)
         store = self.home / ".agents"
         skill = packages.split(",")[0]
         self.assertTrue((target / ".codex/skills" / skill).samefile(store / "skills" / skill))
@@ -41,7 +42,7 @@ class ModuleRuntime(unittest.TestCase):
         return store
 
     def test_install_contracts(self):
-        store = self.bootstrap("home", "agent-install")
+        store = self.install_runtime_fixture("home", "agent-install")
         for path in ("engineering/contracts/CONVENTIONS.md", "engineering/contracts/git.md",
                      "writing/contracts/documents/markdown.md", "foundation/scripts/lib/docs-core.sh",
                      "foundation/scripts/lib/resolve.sh"):
@@ -54,7 +55,7 @@ class ModuleRuntime(unittest.TestCase):
         self.assertIn("approval", preview)
 
     def test_federation_project_layout(self):
-        store = self.bootstrap("project", "kb-link")
+        store = self.install_runtime_fixture("project", "kb-link")
         core = store / "modules/core/foundation/scripts/lib/docs-core.sh"
         self.assertTrue(core.is_file())
         output = self.invoke(BASH, "-ec", 'source "$1"; probe_agent_install_root root dir; '
@@ -62,7 +63,7 @@ class ModuleRuntime(unittest.TestCase):
         self.assertEqual(Path(output.strip()).resolve(), core)
 
     def test_module_commands(self):
-        store = self.bootstrap("home", "kn-ontology,sdx-architecture,kb-upgrade,knowledge/ontology/engine")
+        store = self.install_runtime_fixture("home", "kn-ontology,sdx-architecture,kb-upgrade,knowledge/ontology/engine")
         modules = store / "modules"
         probe = self.home / "probe"
         probe.write_text("abc")
