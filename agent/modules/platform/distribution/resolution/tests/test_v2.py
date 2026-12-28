@@ -324,3 +324,21 @@ def test_skill_identity_and_artifact_checked_independently_of_cli():
     del lock["packages"][0]["skill_md_sha256"]
     with pytest.raises(ValueError):
         api.dump_lock(lock)
+
+
+@pytest.mark.parametrize("direct, indirect", [(V1, V2), (V2, V1)])
+@pytest.mark.parametrize("first", [1, 2])
+@pytest.mark.parametrize("reuse", [False, True])
+def test_backtracking_preserves_disjoint_direct_and_transitive_bounds(direct, indirect, first, reuse):
+    a = package(A, 2, {"b": "[1.0.0, 3.0.0)"})
+    releases = [package(B, first), package(B, 3 - first, contract="2.0.0")]
+    installed = api.solve({A: None}, [a, releases[0]], **SOURCE).lock if reuse else None
+    pool = [a, *releases, package(C, deps={"b": direct}), package(D, deps={"e": V1}),
+            package(("module", "e"), deps={"b": indirect})]
+    for candidates in (pool, list(reversed(pool)), pool + [package(A, deps={"missing": V1})]):
+        with pytest.raises(api.PackageResolveError) as error:
+            api.solve({A: None, C: None, D: None}, candidates, installed=installed, **SOURCE)
+        assert set(error.value.chain.split(" / ")) == {
+            f"module:c -> module:b {direct}",
+            f"module:d -> module:e -> module:b {indirect}",
+        }

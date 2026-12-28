@@ -149,11 +149,11 @@ def solve(roots, candidates, *, source, snapshot, platform, installed=None, upgr
             pkg.interval(spec)
         pending.append((key, spec, (key,)))
 
-    best = failure = None
+    best = failure = disjoint_failure = None
     score = None
 
     def search(todo, chosen, causes, joint, changes):
-        nonlocal best, failure, score
+        nonlocal best, failure, disjoint_failure, score
         if score is not None and (joint, changes) >= score:
             return
         while todo:
@@ -162,7 +162,10 @@ def solve(roots, candidates, *, source, snapshot, platform, installed=None, upgr
                 break
             if spec is not None and not pkg.satisfies(chosen[key]["contract"], spec):
                 bounds = causes[key] + [(p, s) for k, s, p in todo if k == key and s]
-                failure = _conflict(bounds)
+                failure, disjoint = _conflict(bounds)
+                # 回溯时保留已证实的空交集，避免被单个候选不匹配或缺包覆盖。
+                if disjoint and disjoint_failure is None:
+                    disjoint_failure = failure
                 return
             if spec is not None:
                 causes = {**causes, key: causes[key] + [(path, spec)]}
@@ -210,7 +213,7 @@ def solve(roots, candidates, *, source, snapshot, platform, installed=None, upgr
 
     search(pending, {}, {}, 0, 0)
     if best is None:
-        raise failure
+        raise disjoint_failure or failure
     return _preview(previous, best, requirements, upgrade)
 
 
@@ -254,7 +257,8 @@ def _conflict(bounds):
     lower = max(bounds, key=lambda item: pkg.interval(item[1])[0])
     upper = min(bounds, key=lambda item: pkg.interval(item[1])[1])
     reasons = dict.fromkeys(_reason(*item) for item in (upper, lower))
-    return PackageResolveError(" / ".join(reasons))
+    disjoint = pkg.interval(lower[1])[0] >= pkg.interval(upper[1])[1]
+    return PackageResolveError(" / ".join(reasons)), disjoint
 
 
 def _reason(path, spec):
