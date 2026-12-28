@@ -222,3 +222,105 @@ def test_invalid_root_identity_and_nonportable_sources_are_rejected():
     for source in ("/tmp/root", "C:/repo", "file:///tmp/repo", "git/../repo"):
         with pytest.raises(ValueError):
             api.solve({A: None}, [package(A, source=source)], **dict(SOURCE, source=source))
+
+
+def test_upgrade_prefers_retaining_transitive_dependency_over_removal():
+    old = [package(A, deps={"b": V1}), package(B, deps={"d": V1}), package(D)]
+    installed = api.solve({A: None}, old, **SOURCE).lock
+    pool = old + [package(A, 2, {"b": V2}), package(B, 3, contract="2.0.0"),
+                  package(B, 2, {"d": V1}, "2.0.0")]
+    plan = api.solve({}, pool, installed=installed, upgrade=[A], **SOURCE)
+    assert versions(plan.lock) == {A: "2026.1228.2", B: "2026.1228.2", D: "2026.1228.1"}
+
+
+def cli_skill(name):
+    return package(("skill", name), skill_md=(
+        f'---\nname: {name}\ncli: {{demo: "{V1}"}}\n---').encode())
+
+
+def tool(version):
+    return api.CliCandidate(**SOURCE, name="demo", version=version, artifact=version.encode())
+
+
+def test_cli_only_change_requires_joint_preview_for_unselected_skill():
+    key = ("skill", "one")
+    pool = [package(A), cli_skill("one")]
+    installed = api.solve({A: None, key: None}, pool, cli=[tool("1.0.0")], **SOURCE).lock
+    plan = api.solve({}, pool + [package(A, 2)], installed=installed, upgrade=[A],
+                     cli=[tool("1.1.0")], **SOURCE)
+    assert plan.joint == (key,)
+    change = plan.changes[key]
+    assert change["before"] == change["after"] == "2026.1228.1"
+    for detail in ("demo", "1.0.0", "1.1.0"):
+        assert detail in change["reason"]
+
+
+@pytest.mark.parametrize("entry", ["dump", "solve"])
+def test_inconsistent_shared_cli_digest_rejected_without_cli_candidates(entry):
+    pool = [cli_skill("one"), cli_skill("two")]
+    roots = {("skill", name): None for name in ("one", "two")}
+    lock = api.solve(roots, pool, cli=[tool("1.0.0")], **SOURCE).lock
+    lock["packages"][1]["cli"]["demo"]["artifact_sha256"] = "0" * 64
+    with pytest.raises(ValueError, match="demo"):
+        if entry == "dump":
+            api.dump_lock(lock)
+        else:
+            api.solve({}, pool, installed=lock, **SOURCE)
+
+
+@pytest.mark.parametrize("root_b", [False, True])
+def test_diagnostic_identifies_incompatible_consumers_even_with_b_as_root(root_b):
+    roots = {A: None, C: None}
+    pool = [package(B), package(B, 2, contract="2.0.0")]
+    if root_b:
+        roots[B] = None
+        pool.extend([package(A, deps={"b": V1}), package(C, deps={"b": V2})])
+        left, right = "a", "c"
+    else:
+        roots[D] = None
+        pool.extend([package(A, deps={"b": "[1.0.0, 3.0.0)"}),
+                     package(C, deps={"b": V1}), package(D, deps={"b": V2})])
+        left, right = "c", "d"
+    with pytest.raises(api.PackageResolveError) as error:
+        api.solve(roots, pool, **SOURCE)
+    assert f"module:{left} -> module:b {V1}" in error.value.chain
+    assert f"module:{right} -> module:b {V2}" in error.value.chain
+    assert "*" not in error.value.chain
+
+
+@pytest.mark.parametrize("entry", ["replay", "solve"])
+def test_skill_body_bound_to_release_even_when_cli_and_artifact_are_unchanged(entry):
+    from dataclasses import replace
+
+    skill = cli_skill("one")
+    tools = [tool("1.0.0")]
+    lock = api.solve({("skill", "one"): None}, [skill], cli=tools, **SOURCE).lock
+    drift = replace(skill, skill_md=skill.skill_md + b"\nchanged instructions")
+    with pytest.raises(ValueError):
+        if entry == "replay":
+            api.replay(api.dump_lock(lock), [drift], cli=tools, **SOURCE)
+        else:
+            api.solve({}, [drift], installed=lock, cli=tools, **SOURCE)
+
+
+def test_fresh_root_still_prefers_latest_compatible_release_with_dependencies():
+    pool = [package(A), package(A, 2, {"b": V1}), package(B)]
+    assert versions(api.solve({A: None}, pool, **SOURCE).lock)[A] == "2026.1228.2"
+
+
+def test_skill_identity_and_artifact_checked_independently_of_cli():
+    from dataclasses import replace
+
+    skill = cli_skill("one")
+    roots = {("skill", "one"): None}
+    tools = [tool("1.0.0")]
+    wrong = replace(skill, skill_md=skill.skill_md.replace(b"name: one", b"name: two"))
+    with pytest.raises(ValueError, match="identity"):
+        api.solve(roots, [wrong], cli=tools, **SOURCE)
+    lock = api.solve(roots, [skill], cli=tools, **SOURCE).lock
+    raw = api.dump_lock(lock)
+    with pytest.raises(ValueError):
+        api.replay(raw, [replace(skill, artifact=b"other")], cli=tools, **SOURCE)
+    del lock["packages"][0]["skill_md_sha256"]
+    with pytest.raises(ValueError):
+        api.dump_lock(lock)

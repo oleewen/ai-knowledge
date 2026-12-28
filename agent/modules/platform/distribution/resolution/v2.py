@@ -14,6 +14,9 @@ from . import PackageResolveError
 
 @dataclass(frozen=True)
 class Candidate:
+    """调用方负责从同一可信制品提取 manifest 和 SKILL.md，含技能文档时必须传入。
+    Resolution 不解包，无法证明文件归属。锁分别固定制品和所提供文档的原始字节摘要。
+    """
     source: str
     snapshot: str
     platform: str
@@ -52,10 +55,14 @@ def _record(candidate, context):
     key = pkg.validate_v2(data)
     if key[0] == "skill" and "SKILL.md" in data["distribution"]["include"] and not candidate.skill_md:
         raise ValueError("missing SKILL.md")
-    return key, dict(cli=_cli_requirements(key, candidate.skill_md), kind=key[0], name=key[1], version=data["version"],
-                     contract=data["contract"], dependencies=data.get("dependencies", {}),
-                     manifest_sha256=_digest(candidate.manifest),
-                     artifact_sha256=_digest(candidate.artifact))
+    record = dict(cli=_cli_requirements(key, candidate.skill_md), kind=key[0], name=key[1],
+                  version=data["version"], contract=data["contract"],
+                  dependencies=data.get("dependencies", {}),
+                  manifest_sha256=_digest(candidate.manifest),
+                  artifact_sha256=_digest(candidate.artifact))
+    if candidate.skill_md is not None:
+        record["skill_md_sha256"] = _digest(candidate.skill_md)
+    return key, record
 
 
 def _catalog(candidates, context):
@@ -124,7 +131,8 @@ def solve(roots, candidates, *, source, snapshot, platform, installed=None, upgr
                 preferred[_key(row), name] = version
                 reusable.add((name, version))
     previous = installed or {"packages": [], "roots": []}
-    old = {_key(p): p["version"] for p in previous["packages"]}
+    prior = {_key(p): p for p in previous["packages"]}
+    old = {key: row["version"] for key, row in prior.items()}
     requirements = {_key(p): p["constraint"] for p in previous["roots"]}
     requirements.update(roots)
     upgrade = set(upgrade)
@@ -153,13 +161,19 @@ def solve(roots, candidates, *, source, snapshot, platform, installed=None, upgr
             if key not in chosen:
                 break
             if spec is not None and not pkg.satisfies(chosen[key]["contract"], spec):
-                failure = PackageResolveError(causes[key] + " / " + _reason(path, spec))
+                bounds = causes[key] + [(p, s) for k, s, p in todo if k == key and s]
+                failure = _conflict(bounds)
                 return
+            if spec is not None:
+                causes = {**causes, key: causes[key] + [(path, spec)]}
             todo = rest
         else:
+            total = (joint, changes + len(old.keys() - chosen.keys()))
+            if score is not None and total >= score:
+                return
             try:
                 best = _lock(context, requirements, chosen)
-                score = (joint, changes)
+                score = total
             except PackageResolveError as exc:
                 failure = exc
             return
@@ -183,9 +197,10 @@ def solve(roots, candidates, *, source, snapshot, platform, installed=None, upgr
             edges = [(("module", name), bound, (*path, ("module", name)))
                      for name, bound in sorted(row["dependencies"].items())]
             viable = True
-            changed = key in old and key not in upgrade and old[key] != version
+            changed = key in old and key not in upgrade and (
+                old[key] != version or prior[key]["cli"] != row["cli"])
             search(rest + edges, {**chosen, key: row},
-                   {**causes, key: _reason(path, spec)},
+                   {**causes, key: [(path, spec)] if spec else []},
                    joint + (changed and key in requirements), changes + changed)
             # 升级根优先最新可行发行，其余选择先减少联合根，再减少依赖变版。
             if best is not None and (key in upgrade or score == (joint, changes)):
@@ -207,8 +222,13 @@ def _preview(previous, lock, requirements, upgrade):
     changes = {}
     for key in sorted(old.keys() | new.keys()):
         if old.get(key) == new.get(key):
-            continue
-        if key in upgrade:
+            before, after = prior[key]["cli"], current[key]["cli"]
+            if before == after:
+                continue
+            reason = ", ".join(
+                f"CLI {name} {before[name]['version']} -> {after[name]['version']}"
+                for name in sorted(before) if before[name] != after[name])
+        elif key in upgrade:
             reason = "请求升级"
         elif key not in new:
             reason = "不再可达"
@@ -227,6 +247,14 @@ def _preview(previous, lock, requirements, upgrade):
         changes[key] = dict(before=old.get(key), after=new.get(key), reason=reason)
     joint = tuple(k for k in changes if k in old and k in requirements and k not in upgrade)
     return Plan(lock, changes, joint)
+
+
+def _conflict(bounds):
+    # 区间交集由最大下界和最小上界决定，根的通配需求不参与。
+    lower = max(bounds, key=lambda item: pkg.interval(item[1])[0])
+    upper = min(bounds, key=lambda item: pkg.interval(item[1])[1])
+    reasons = dict.fromkeys(_reason(*item) for item in (upper, lower))
+    return PackageResolveError(" / ".join(reasons))
 
 
 def _reason(path, spec):
@@ -248,9 +276,15 @@ def _check_lock(lock):
         raise ValueError("invalid lock fields")
     _context(lock["source"], lock["snapshot"], lock["platform"])
     selected = {}
+    cli_digests = {}
     for row in lock["packages"]:
-        if set(row) != {"kind", "name", "version", "contract", "dependencies",
-                        "manifest_sha256", "artifact_sha256", "cli"}:
+        fields = {"kind", "name", "version", "contract", "dependencies",
+                  "manifest_sha256", "artifact_sha256", "cli"}
+        if row["kind"] == "skill" and ("skill_md_sha256" in row or row["cli"]):
+            fields.add("skill_md_sha256")
+            if not re.fullmatch("[0-9a-f]{64}", row["skill_md_sha256"]):
+                raise ValueError("invalid SKILL.md digest")
+        if set(row) != fields:
             raise ValueError("invalid package fields")
         key = _key(row)
         if key in selected:
@@ -261,6 +295,10 @@ def _check_lock(lock):
                     or not pkg.satisfies(binding["version"], binding["constraint"])
                     or not re.fullmatch("[0-9a-f]{64}", binding["artifact_sha256"])):
                 raise ValueError("invalid CLI binding")
+            identity = name, binding["version"]
+            digest = binding["artifact_sha256"]
+            if cli_digests.setdefault(identity, digest) != digest:
+                raise ValueError(f"inconsistent CLI digest: {name} {binding['version']}")
         selected[key] = row
         pkg.release(row["version"])
         pkg.contract(row["contract"])
