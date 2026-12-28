@@ -6,6 +6,7 @@ from pathlib import Path
 import yaml
 
 from modules.core.development import packaging as pkg
+from modules.core.foundation.common import filesystem
 
 
 _FS = "core/foundation/common/filesystem"
@@ -35,6 +36,9 @@ def _baseline(old):
             raise ValueError("unverified filesystem release")
         data["contract"] = {_FIRST: "1.0.0", _SNAPSHOT: "1.1.0"}[data["version"]]
     data["version"] = f"{day:%Y.%m%d}.{serial}"
+    # Tag 仅消费 Overview 受管区域，保留其余包的治理依赖。
+    if key == ("module", "knowledge/authoring/maintenance/tag"):
+        data["dependencies"].pop("knowledge/authoring/authoring/governance", None)
     for feature, edges in data.pop("optional_dependencies", {}).items():
         capabilities = data.setdefault("capabilities", {})
         if feature in capabilities:
@@ -82,8 +86,80 @@ _DOC = {
 }
 
 
+# c548dc7f 的间接导入、规范和语义对应。语义相符不证明运行时需要直接依赖。
+_MODEL_RULES = "modules/knowledge/ontology/model/contracts/governance.md"
+_AUTHORING = {
+    "maintenance/merge": ("governance.require_write(record)", "按事实所有权处理冲突"),
+    "maintenance/revise": ("def fact_change_handoff(", "实体更新与章节同步分别报告"),
+    "production/archive": ("if not governance_pass:", "实体事实与章节摘要"),
+    "production/distill": ('LAYERS = ("application"', "application → system → business → enterprise"),
+    "production/extract": ("def map_to_target(", "overview 候选不自动成为已确认事实"),
+}
+_SHARED = {
+    "sdx-decision": "ADR-*.md", "sdx-domain-division": "DOMAIN-MAP.md",
+    "sdx-fsd": "FSD-*.md", "sdx-solution": "SOLUTION-*.md", "sdx-test": "TDS-*.md",
+}
+
+
+def _reviewed(root, path, owner, provider):
+    def cite(relative, token):
+        file = root / relative
+        if file.resolve() != file or not file.is_file():
+            return None
+        for i, line in enumerate(file.read_text(encoding="utf-8").splitlines(), 1):
+            if token in line:
+                return dict(file=str(relative), line=i, text=token)
+        return None
+
+    def proof(kind, *refs):
+        if not all(refs):
+            return None
+        status = "间接导入" if kind == "transitive" else "未核实直接运行消费"
+        return dict(**refs[0], kind=kind, status=status, basis=list(refs[1:]))
+
+    local = path.parent.relative_to(root)
+    if provider in ("sdx/shared", "sdx/decision") and owner.startswith("sdx-"):
+        design = cite("DESIGN.md", "Shared 提供身份/路径/追溯，Decision 按阶段查询有效结论")
+        # 有些隔离副本仅包含 modules 和 skills，此时仅使用包内公开依据。
+        extra = [design] if design else []
+    if owner in _SHARED and provider == "sdx/shared":
+        refs = [cite(local / "SKILL.md", _SHARED[owner]),
+                cite("modules/sdx/README.md", "所有 SDX 技能"),
+                cite("modules/sdx/shared/contracts/identity.md", "需求链统一标识"), *extra]
+        if owner == "sdx-fsd":
+            return proof("transitive", *refs,
+                         cite(local / "scripts/fsd.py", "from modules.sdx import architecture"),
+                         cite("modules/sdx/architecture/__init__.py", "from .handoff import"),
+                         cite("modules/sdx/architecture/handoff.py", "from modules.sdx.shared import ArtifactReference"))
+        return proof("design", *refs)
+    if owner == "sdx-architecture" and provider == "sdx/decision":
+        return proof("design", cite(local / "SKILL.md", "ASD"),
+                     cite("modules/sdx/README.md", "各阶段也可按需调用公开契约"),
+                     cite("modules/sdx/decision/__init__.py", "def require_accepted("), *extra)
+    if owner == "kn-build" and provider == "knowledge/indexing/blocks":
+        return proof("transitive", cite(local / "scripts/build.py", "navigation.patch_index_guide("),
+                     cite("modules/knowledge/indexing/navigation/__init__.py", "from modules.knowledge.indexing import blocks"),
+                     cite("modules/knowledge/indexing/blocks/__init__.py", "def update_block("))
+    if owner == "kn-extract" and provider == "knowledge/authoring/authoring/governance":
+        return proof("design", cite(local / "scripts/extract.py", "extract.map_to_target("),
+                     cite("modules/knowledge/authoring/production/extract/README.md", "可直接交 Governance 核验"),
+                     cite("modules/knowledge/authoring/authoring/governance/__init__.py", "def evaluate_gate("))
+    if owner == "knowledge/instance/document" and provider == "core/foundation/common/markdown":
+        return proof("design", cite(local / "markdown.py", "def parse_frontmatter("),
+                     cite(local / "README.md", "复用 foundation markdown"))
+    if owner.startswith("knowledge/authoring/") and provider == "knowledge/ontology/model":
+        pair = _AUTHORING.get(owner.removeprefix("knowledge/authoring/"))
+        if pair:
+            return proof("semantic", cite(local / "__init__.py", pair[0]), cite(_MODEL_RULES, pair[1]))
+    return None
+
+
 def _usage(root, path, data, group, name):
     dev = group == "dev_dependencies"
+    if group == "dependencies":
+        reviewed = _reviewed(root, path, data["name"], name)
+        if reviewed:
+            return reviewed
     entries = data["distribution"].get("dev" if dev else "include", [])
     dotted = name.replace("/", ".")
     parent, _, leaf = dotted.rpartition(".")
@@ -155,6 +231,8 @@ def _bounds(provider, span, source, usage):
     if provider == _FS:
         baseline.update(ref="561e13c4" if low == "1.1.0" else "561e13c4^",
                         release=_SNAPSHOT if low == "1.1.0" else _FIRST)
+    if "status" in usage:
+        baseline["status"] = usage["status"]
     return bounds, baseline
 
 
@@ -168,8 +246,8 @@ def convert(root):
         for path in sorted((root / top).rglob("manifest.yaml")):
             if path.resolve() != path:
                 raise ValueError(f"redirected manifest: {path}")
-            stamp = path.stat().st_mtime_ns, path.read_bytes()
-            old = yaml.safe_load(stamp[1])
+            stamp, content = filesystem.read_snapshot(root, path.relative_to(root))
+            old = pkg.parse_manifest(content)
             key, data = _baseline(old)
             if key in packages or path.parent != root / (key[0] + "s") / key[1]:
                 raise ValueError(f"unexpected identity: {key}")
@@ -200,7 +278,6 @@ def convert(root):
                                      interval=deps[name], usage=usage, baseline=baseline))
         pkg.validate_v2(data, path.parent)
     for path, stamp, _, data in packages.values():
-        if (path.stat().st_mtime_ns, path.read_bytes()) != stamp:
-            raise ValueError(f"manifest changed: {path}")
-        path.write_text(yaml.safe_dump(data, sort_keys=False, allow_unicode=True), encoding="utf-8")
+        content = yaml.safe_dump(data, sort_keys=False, allow_unicode=True).encode()
+        filesystem.replace(root, path.relative_to(root), stamp, content)
     return evidence

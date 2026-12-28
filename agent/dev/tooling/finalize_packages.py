@@ -7,6 +7,7 @@ from pathlib import Path
 import yaml
 
 from modules.core.development import packaging as pkg
+from modules.core.foundation.common import filesystem
 
 
 def digest(root):
@@ -14,6 +15,9 @@ def digest(root):
     root = Path(root)
     data = pkg.load_v2(root)
     del data["version"]
+    for _, dependencies in pkg.dependency_groups(data):
+        for name, span in dependencies.items():
+            dependencies[name] = pkg.interval(span)
     dist = data["distribution"]
     dist.pop("dev", None)
     dist["include"] = sorted({str(Path(item)) for item in dist["include"]})
@@ -29,7 +33,7 @@ def digest(root):
 
 
 def _stamp(path):
-    return path.stat().st_mtime_ns, hashlib.sha256(path.read_bytes()).digest()
+    return filesystem.snapshot(path.parent, path.name)
 
 
 def _catalog(root):
@@ -54,16 +58,50 @@ def _bump(value, changes):
     return (value, f"{major}.{minor}.{patch+1}", f"{major}.{minor+1}.0", f"{major+1}.0.0")[level]
 
 
+def _signature(node):
+    args = node.args
+    positional = args.posonlyargs + args.args
+    required = len(positional) - len(args.defaults)
+    params = {}
+    for i, arg in enumerate(positional):
+        key = i if i < len(args.posonlyargs) else arg.arg
+        params[key] = (i, i < required)
+    for arg, default in zip(args.kwonlyargs, args.kw_defaults):
+        params[arg.arg] = (None, default is None)
+    return type(node), bool(args.vararg), bool(args.kwarg), params
+
+
+def _tightened(old, new):
+    if old == new:
+        return False
+    kind, varargs, kwargs, before = old
+    new_kind, new_args, new_kwargs, after = new
+    if kind != new_kind or (varargs and not new_args) or (kwargs and not new_kwargs):
+        return True
+    for key, (index, _) in before.items():
+        if key not in after or (index is not None and after[key][0] != index):
+            return True
+    return any(required and (key not in before or not before[key][1])
+               for key, (_, required) in after.items())
+
+
 def _public(root, data):
-    result = set()
+    result = {}
     for name, entry in data["exports"].items():
-        result.add((name, entry))
+        result[name, entry] = None
         path = root / entry
         if path.suffix == ".py" and path.is_file():
             for node in ast.parse(path.read_bytes(), filename=str(path)).body:
                 if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
                     if not node.name.startswith("_"):
-                        result.add((name, entry, node.name))
+                        if isinstance(node, ast.ClassDef):
+                            result[name, entry, node.name] = None
+                            for method in node.body:
+                                if isinstance(method, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                                    if not method.name.startswith("_") or method.name == "__init__":
+                                        result[name, entry, f"{node.name}.{method.name}"] = _signature(method)
+                        else:
+                            result[name, entry, node.name] = _signature(node)
     return result
 
 
@@ -79,7 +117,7 @@ def finalize(base, work, day, impacts, *, approved=()):
     if before.keys() != after.keys() or impacts.keys() - after.keys():
         raise ValueError("unmatched package identities")
     plan = {}
-    for key, (path, data, _) in after.items():
+    for key, (path, data, stamp) in after.items():
         source, old, _ = before[key]
         if digest(source.parent) == digest(path.parent):
             continue
@@ -89,19 +127,27 @@ def finalize(base, work, day, impacts, *, approved=()):
         version = f"{day:%Y.%m%d}.{serial+1 if day == previous else 1}"
         prior, current = _public(source.parent, old), _public(path.parent, data)
         changes = list(impacts.get(key, ()))
-        if prior - current:
+        broken = prior.keys() - current.keys()
+        for symbol in prior.keys() & current.keys():
+            if prior[symbol] != current[symbol]:
+                if None in (prior[symbol], current[symbol]) or _tightened(prior[symbol], current[symbol]):
+                    broken.add(symbol)
+                else:
+                    changes.append("minor")
+        if broken:
             changes.append("major")
-        if current - prior:
+        if current.keys() - prior.keys():
             changes.append("minor")
         if "major" in changes and key not in approved:
-            raise ValueError(f"{key} 删除或破坏 {sorted(prior-current)}，消费者 {_consumers(before, key)}，"
+            raise ValueError(f"{key} 删除或破坏 {sorted(broken)}，消费者 {_consumers(before, key)}，"
                              f"须确认迁移到新接口及回退到 {old['version']} 的影响")
         contract = _bump(old["contract"], changes)
         if (data["version"], data["contract"]) != (version, contract):
-            plan[path] = dict(data, version=version, contract=contract)
+            plan[path] = stamp, dict(data, version=version, contract=contract)
     for path, _, stamp in after.values():
         if _stamp(path) != stamp:
             raise ValueError(f"manifest changed: {path}")
-    for path, data in plan.items():
-        path.write_text(yaml.safe_dump(data, sort_keys=False, allow_unicode=True), encoding="utf-8")
+    for path, (stamp, data) in plan.items():
+        content = yaml.safe_dump(data, sort_keys=False, allow_unicode=True).encode()
+        filesystem.replace(path.parent, path.name, stamp, content)
     return list(plan)

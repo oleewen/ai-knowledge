@@ -10,7 +10,7 @@ import yaml
 __all__ = [
     "identity", "version", "matches", "validate", "load", "closure",
     "release", "contract", "interval", "satisfies", "require_schema",
-    "validate_v2", "load_v2", "dependency_groups",
+    "validate_v2", "load_v2", "parse_manifest", "dependency_groups",
 ]
 
 _OPS = {"": operator.eq, "=": operator.eq, "==": operator.eq, ">": operator.gt,
@@ -122,12 +122,12 @@ def load(root):
     return _load(root, validate)
 
 
-def _load(root, validator, reader=yaml.safe_load):
+def _load(root, validator):
     root = Path(root)
     path = root / "manifest.yaml"
     if not path.is_file() or path.is_symlink():
         raise ValueError(f"missing manifest: {path}")
-    data = reader(path.read_text(encoding="utf-8"))
+    data = parse_manifest(path.read_text(encoding="utf-8"))
     validator(data, root)
     return data
 
@@ -244,5 +244,10 @@ class _ManifestLoader(yaml.SafeLoader):
         return mapping
 
 
+def parse_manifest(text):
+    """两代清单共用的 YAML 读取入口，结构校验由各代调用者负责。"""
+    return yaml.load(text, Loader=_ManifestLoader)
+
+
 def load_v2(root):
-    return _load(root, validate_v2, lambda text: yaml.load(text, Loader=_ManifestLoader))
+    return _load(root, validate_v2)
