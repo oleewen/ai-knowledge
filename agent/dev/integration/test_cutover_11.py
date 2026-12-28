@@ -443,7 +443,7 @@ fi
         def diagnostic(entry):
             return subprocess.run([sys.executable, "-B", str(entry), "--doc", str(doc),
                                    "--diagnostic"], capture_output=True, text=True, cwd=doc)
-        result = diagnostic(agent / "modules/platform/distribution/upgrade/upgrade-compat.py")
+        result = diagnostic(agent / "modules/knowledge/distribution/upgrade-compat.py")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertFalse(json.loads(result.stdout)["can_advance_version"])
         legacy = diagnostic(tools / "upgrade-compat.py")

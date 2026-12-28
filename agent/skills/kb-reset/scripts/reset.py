@@ -11,7 +11,7 @@ AGENT_ROOT = Path(__file__).resolve().parents[3]
 if str(AGENT_ROOT) not in sys.path:
     sys.path.insert(0, str(AGENT_ROOT))
 
-from modules.platform.distribution import installation  # noqa: E402
+from modules.knowledge.distribution import installation  # noqa: E402
 
 
 def main(argv: list[str] | None = None) -> int:

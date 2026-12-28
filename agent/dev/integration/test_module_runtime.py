@@ -76,7 +76,7 @@ class ModuleRuntime(unittest.TestCase):
             ("knowledge/federation/docs-link.sh", ["--help"], "--check", 0),
             ("knowledge/federation/federation-write.py", ["fingerprint", "probe"], "sha256", 0),
             ("sdx/architecture/labels.py", ["--docs-dir", missing], "", 0),
-            ("platform/distribution/upgrade/upgrade-compat.py", ["--doc", "missing"], "can_advance_version", 1),
+            ("knowledge/distribution/upgrade-compat.py", ["--doc", "missing"], "can_advance_version", 1),
             ("knowledge/ontology/cli/scripts/validate-ontology.sh", ["generate", "--help"], "--perspective", 0),
         )
         before = {p: p.stat().st_mtime_ns for p in self.home.rglob("*")}

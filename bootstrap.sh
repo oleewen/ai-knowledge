@@ -656,7 +656,7 @@ from pathlib import Path
 script, source, doc_target, workspace, home = sys.argv[1:6]
 agent_root = Path(script).resolve().parents[3]
 sys.path.insert(0, str(agent_root))
-from modules.platform.distribution import installation
+from modules.knowledge.distribution import installation
 
 doc_path = Path(doc_target).expanduser()
 repo = doc_path.parent

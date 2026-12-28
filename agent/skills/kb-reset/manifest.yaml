@@ -5,7 +5,7 @@ version: "2026.12.27.1"
 contract_version: "1.0"
 dependencies:
   core/collaboration/workflow/light-flow: ">=2026.12.19.1,<2027.01.01.1"
-  platform/distribution/installation: ">=2026.12.19.1,<2027.01.01.1"
+  knowledge/distribution: ">=2026.12.19.1,<2027.01.01.1"
 exports:
   entry: SKILL.md
   cli: scripts/reset.py

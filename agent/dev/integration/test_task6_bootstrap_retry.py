@@ -1,6 +1,7 @@
 """增量任务 6：Agent 成功后知识库失败仍可接续。"""
 from __future__ import annotations
 
+import re
 import subprocess
 import unittest
 
@@ -56,6 +57,12 @@ class Task6BootstrapRetryTests(Task6BootstrapCase):
                 pass
         subprocess.run(["git", "-C", str(meta_copy), "init", "-q"], check=True)
         subprocess.run(["git", "-C", str(meta_copy), "remote", "add", "origin", "https://example.invalid/meta.git"], check=True)
+        for layer in ("application", "business", "enterprise", "system"):
+            design = meta_copy / layer / "DESIGN.md"
+            design.write_text(re.sub(r"(?m)^version:.*$", "version: 2026.1228.1", design.read_text()))
+        subprocess.run(["git", "-C", str(meta_copy), "add", "application", "business", "enterprise", "system"], check=True)
+        subprocess.run(["git", "-C", str(meta_copy), "-c", "user.name=test", "-c", "user.email=test@example.invalid",
+                        "commit", "-qm", "docs-publish: version 2026.1228.1", "-m", "KB-Cutover: 1"], check=True)
         result2 = self.run_bs(
             "--components=docs", "--meta", str(meta_copy), "--doc-target", str(good_doc),
             "--agent-scope=home", "--workspace", str(self.root),
