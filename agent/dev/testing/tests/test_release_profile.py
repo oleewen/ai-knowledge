@@ -167,6 +167,34 @@ class ReleaseProfile(TinyCheckout, unittest.TestCase):
             path.write_text(json.dumps(report))
             self.assertFalse(self.summarize(root)["release_allowed"])
 
+    def test_rehashed_inconsistent_case_evidence_blocks_release(self):
+        self._standard(self.batch, "install")
+        self._architecture(self.batch)
+        for suite, change in (
+            ("full", {"cases": 0}),
+            ("full", {"collected": ["x"], "skipped": ["x"], "slowest": []}),
+            ("integration", {"cases": True}),
+            ("integration", {"cases": 2}),
+            ("integration", None),
+        ):
+            with self.subTest(suite=suite, change=change):
+                path = self.batch / suite / "report.json"
+                original = path.read_bytes()
+                report = json.loads(original)
+                details = report["results"][0]["details"]
+                if change is None:
+                    # 进程和汇总都声称额外收集了一个未计时的测试。
+                    details["processes"][0]["collected"].append("never_ran")
+                    details["collected"].append("never_ran")
+                else:
+                    details.update(change)
+                report["evidence_digest"] = hashlib.sha256(json.dumps(
+                    report["results"], sort_keys=True, ensure_ascii=False,
+                    separators=(",", ":")).encode()).hexdigest()
+                path.write_text(json.dumps(report))
+                self.assertFalse(self.summarize(self.batch)["release_allowed"])
+                path.write_bytes(original)
+
     def test_file_copy_skip_is_not_a_skipped_suite(self):
         log = "[skip] /tmp/dst\nPASS: 文件覆盖需明确授权\n总计: 1, 通过: 1, 失败: 0\n"
         self._standard(self.batch, "install", outcomes=[("copy", 0, log)])
@@ -183,7 +211,11 @@ class ReleaseProfile(TinyCheckout, unittest.TestCase):
         gate = Gate(self.repo)
         for message in ("FAILED (failures=1)", "[ERROR] executor failed", "[FAIL] broken",
                         "FAIL: test_x", "[SKIP] unavailable", "[skip] offline",
-                        "=== 1 failed in 0.2s ==="):
+                        "=== 1 failed in 0.2s ===", "   [ERROR] broken", "[FATAL] stopped",
+                        "\033[31mFAILED\033[0m", "=== 2 skipped in 0.2s ===",
+                        "=== 0 passed in 0.2s ===", "=== 2 deselected in 0.2s ===",
+                        "Ran 2 tests in 0.1s\n\nOK (skipped=2)", "Ran 0 tests in 0.1s\nOK",
+                        "总计: 2, 通过: 0, 失败: 0, 跳过: 2"):
             with self.subTest(message=message):
                 log = self.batch / "full/suite.1"
                 log.write_text(message + "\n")

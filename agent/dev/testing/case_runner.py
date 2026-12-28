@@ -20,10 +20,22 @@ class TimedResult(unittest.TextTestResult):
     def startTest(self, test):
         super().startTest(test)
         self.started = time.perf_counter()
+        self.passed = False
+        self.passed_subtests = 0
+
+    def addSuccess(self, test):
+        self.passed = True
+        super().addSuccess(test)
+
+    def addSubTest(self, test, subtest, err):
+        if err is None:
+            self.passed_subtests += 1
+        super().addSubTest(test, subtest, err)
 
     def stopTest(self, test):
         elapsed = time.perf_counter() - self.started
-        self.timings.append(dict(id=test.id(), duration_ms=round(elapsed * 1000, 3)))
+        self.timings.append(dict(id=test.id(), duration_ms=round(elapsed * 1000, 3),
+                                 passed=self.passed, passed_subtests=self.passed_subtests))
         super().stopTest(test)
 
 

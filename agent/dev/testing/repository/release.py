@@ -4,15 +4,17 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
+from collections import Counter
 import subprocess
 import sys
 from pathlib import Path
 
 if __package__:
-    from ..reporting import outcome as log_outcome
+    from ..reporting import log_result
 else:
     sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-    from dev.testing.reporting import outcome as log_outcome
+    from dev.testing.reporting import log_result
 
 REQUIRED_CHECKS = ("full", "integration", "architecture", "install")
 _OUTCOMES = frozenset({"PASS", "FAIL", "ERROR", "SKIP", "NOT_RUN"})
@@ -99,8 +101,15 @@ def _row_is_valid(row: dict, folder: Path, round_id: str, baseline: str) -> tupl
                 text = data.decode("utf-8", errors="replace")
                 if not text.strip():
                     errors.append("证据产物为空")
-                elif log_outcome(text, 0) != "PASS":
-                    errors.append("证据日志与 PASS 结论矛盾")
+                elif not _processes_valid(details, identity == "integration"):
+                    errors.append("进程记录不完整或失败")
+                else:
+                    result, cases = log_result(text, 0, details.get("processes"))
+                    if ("cases" not in details or details["cases"] != cases
+                            or type(details["cases"]) is not type(cases)):
+                        errors.append("用例计数与证据日志不一致")
+                    if result != "PASS":
+                        errors.append("证据日志与 PASS 结论矛盾")
     verification = row.get("verification")
     if not isinstance(verification, dict):
         errors.append("缺少行级证据校验")
@@ -173,7 +182,7 @@ def _validate_standard(report: dict | None, folder: Path, round_id: str, baselin
 
 def _processes_valid(details, required):
     if "processes" not in details:
-        return not required
+        return not required and not {"collected", "skipped", "slowest"}.intersection(details)
     runs = details["processes"]
     if not isinstance(runs, list) or not runs:
         return False
@@ -183,16 +192,28 @@ def _processes_valid(details, required):
                 or run["exit_code"] != 0 or not run.get("collected")
                 or not all(isinstance(run.get(k), list) for k in ("collected", "skipped", "timings"))):
             return False
+        if not all(isinstance(name, str) and name for name in run["collected"] + run["skipped"]):
+            return False
         for item in run["timings"]:
             if (not isinstance(item, dict) or item.get("id") not in run["collected"]
-                    or not isinstance(item.get("duration_ms"), (int, float))):
+                    or type(item.get("passed")) is not bool
+                    or type(item.get("passed_subtests")) is not int or item["passed_subtests"] < 0
+                    or type(item.get("duration_ms")) not in (int, float)
+                    or not 0 <= item["duration_ms"] < math.inf
+                    or (item["passed"] and item["id"] in run["skipped"])):
+                return False
+        measured = Counter(item["id"] for item in run["timings"])
+        if not measured <= Counter(run["collected"]):
+            return False
+        if measured != Counter(run["collected"]) and not run["skipped"]:
+            return False
+        for item in run["timings"]:
+            if not (item["passed"] or item["passed_subtests"] or run["skipped"]):
                 return False
         collected.extend(run["collected"])
         skipped.extend(run["skipped"])
         timings.extend(run["timings"])
-    # unittest also times skipped cases. Require a measured, non-skipped case.
-    executed = any(item["id"] not in run["skipped"] for run in runs for item in run["timings"])
-    return (executed and details.get("collected") == collected
+    return (details.get("collected") == collected
             and details.get("skipped") == skipped
             and details.get("slowest") == sorted(timings, key=lambda t: -t["duration_ms"])[:10])
 
@@ -219,8 +240,6 @@ def validate_suite(folder, plan, round_id, baseline):
                 or row["artifacts"] != [artifact] or (folder / artifact).is_symlink()
                 or details.get("failure_category", "missing") is not None):
             return "ERROR", ["套件执行记录不符"]
-        if not _processes_valid(details, identity == "integration"):
-            return "ERROR", ["进程记录不完整或失败"]
         expected.append(f"{label}\t0\t{artifact}")
     try:
         if ((folder / "exit-code").read_text().strip() != "0"

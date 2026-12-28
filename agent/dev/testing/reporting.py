@@ -11,26 +11,63 @@ from pathlib import Path
 
 _CREDENTIAL = (r"authorization|bearer|set-cookie|[\w-]*(?:token|password|secret|api[_-]?key)")
 _ASSIGNMENT = r'''["']?(?:\s*[:=]\s*| +)'''
-_AGGREGATE_TOTAL = re.compile(r"(?:总计: )(\d+)(?=, 通过:)")
-_UNITTEST_COUNT = re.compile(r"(?:Ran )(\d+)(?= tests?)")
+_ANSI = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
+_AGGREGATE = re.compile(r"(?m)^总计:\s*(\d+),\s*通过:\s*(\d+),\s*失败:\s*(\d+)")
+_PYTEST = re.compile(r"(?mi)^=*\s*((?:\d+ (?:passed|skipped|failed|errors?|xfailed|"
+                     r"xpassed|deselected|warnings?)(?:, )?)+)(?= in |[ =]*$)")
 _OUTCOMES = ("PASS", "FAIL", "SKIP", "ERROR", "NOT_RUN")
 
 
-def outcome(text, code):
-    """从明确日志标记推断结果；非零退出时 ERROR/FAIL 优先于 SKIP。"""
-    if re.search(r"(?mi)^(?:\[ERROR\]|ERROR\b)|\bexecutor failed\b|Traceback \(most recent call last\)", text):
-        return "ERROR"
-    if code or re.search(
-        r"(?mi)^[ \t]*(?:\[FAIL(?:ED)?\]|FAIL(?:ED)?\b|总计: \d+, 通过: \d+, 失败: [1-9]"
-        r"|[= ]*(?:\d+ \w+, )*[1-9]\d* (?:failed|errors?)\b)", text
-    ):
-        return "FAIL"
-    # The file-copy utility logs "[skip] /path" for a preserved destination.
-    if re.search(r"(?m)^总计: ([1-9]\d*), 通过: \1, 失败: 0$", text):
+def log_result(text, code, processes=None):
+    """发布与复核使用相同的日志和计数口径，保留原始证据。"""
+    text = "\n".join(line.strip() for line in _ANSI.sub("", text).splitlines())
+    if (not text.strip() or re.search(
+            r"(?mi)^(?:\[(?:ERROR|FATAL)\]|(?:ERROR|FATAL)\b)|\bexecutor failed\b|"
+            r"Traceback \(most recent call last\)", text)):
+        return "ERROR", None
+    if code or re.search(r"(?mi)^(?:\[FAIL(?:ED)?\]|FAIL(?:ED)?\b)", text):
+        return "FAIL", None
+
+    totals = [tuple(map(int, row)) for row in _AGGREGATE.findall(text)]
+    if any(failed or passed > total for total, passed, failed in totals):
+        return "FAIL", None
+    # 文件复制工具也会输出 [skip] /path。
+    if totals and all(total == passed > 0 for total, passed, _ in totals):
         text = re.sub(r"(?m)^\[skip\] /.*$", "", text)
-    if re.search(r"(?mi)^\[SKIP\]|^SKIP\b", text):
-        return "SKIP"
-    return "PASS"
+    ran = sum(map(int, re.findall(r"(?m)^Ran (\d+) tests?\b", text)))
+    skipped = sum(map(int, re.findall(r"(?m)^OK \(.*?skipped=(\d+)", text)))
+    passed = max(0, ran - skipped)
+    if processes is not None:
+        # Ran 只数父用例，skipped 也数子测试，二者不能直接相减。
+        timings = [item for run in processes for item in run["timings"]]
+        if ran != len(timings) or skipped != sum(len(run["skipped"]) for run in processes):
+            return "ERROR", ran
+        passed = sum(item["passed"] or item["passed_subtests"] > 0 for item in timings)
+        if not passed:
+            return "SKIP", ran
+    cases = ran
+    summaries = _PYTEST.findall(text)
+    for summary in summaries:
+        for count, name in re.findall(r"(\d+) (\w+)", summary.lower()):
+            if name in ("failed", "error", "errors") and int(count):
+                return "FAIL", None
+            if name == "passed":
+                passed += int(count)
+            if name in ("passed", "skipped", "xfailed", "xpassed"):
+                cases += int(count)
+    if totals:
+        cases = sum(total for total, _, _ in totals)
+        passed = sum(ok for _, ok, _ in totals)
+    if re.search(r"(?mi)^(?:\[SKIP\]|SKIP\b)", text):
+        return "SKIP", cases or None
+    if not passed and (totals or summaries or skipped or re.search(
+            r"(?mi)^(?:Ran \d+ tests?\b|=*\s*no tests ran\b)", text)):
+        return "SKIP", cases
+    return "PASS", cases or None
+
+
+def outcome(text, code):
+    return log_result(text, code)[0]
 
 
 def failure_category(text, code):
@@ -178,8 +215,10 @@ def publish(batch, work):
             row_errors.append(f"{label}: 无法读取证据日志")
             continue
         log_source.write_text(text, encoding="utf-8")
-        detail = outcome(text, code)
-        counts = _AGGREGATE_TOTAL.findall(text) or _UNITTEST_COUNT.findall(text)
+        case_dir = Path(f"{log_source}.cases")
+        runs = ([json.loads(path.read_text()) for path in sorted(case_dir.iterdir())]
+                if case_dir.is_dir() else None)
+        detail, cases = log_result(text, code, runs)
         legacy_status = "FAIL" if code else "PASS"
         diagnostics = [f"exit {code}"] if code else []
         if detail == "ERROR":
@@ -220,13 +259,11 @@ def publish(batch, work):
         )
         row["details"].update(
             exit_code=code,
-            cases=sum(map(int, counts)) if counts else None,
+            cases=cases,
             outcome=detail,
             failure_category=failure_category(text, code),
         )
-        case_dir = Path(f"{log_source}.cases")
-        if case_dir.is_dir():
-            runs = [json.loads(path.read_text()) for path in sorted(case_dir.iterdir())]
+        if runs is not None:
             for run in runs:
                 for field in ("collected", "skipped"):
                     run[field] = [redact(name) for name in run[field]]

@@ -36,6 +36,43 @@ class TinyCheckout:
 
 
 class Regression(TinyCheckout, unittest.TestCase):
+    def test_subtests_require_actual_success_even_when_parent_was_timed(self):
+        from agent.dev.testing.regression import Gate
+        gate = Gate(self.repo)
+        source = self.case.read_text().replace("self.assertTrue(True)", """
+        for value in range(2):
+            with self.subTest(value=value):
+                if value < LIMIT:
+                    self.skipTest('offline')
+                self.assertEqual(value, 1)
+""")
+        self.case.write_text(source.replace("LIMIT", "2"))
+        with self.assertRaisesRegex(ValueError, "integration 输入变化或证据无效"):
+            gate.ensure()
+        self.case.write_text(source.replace("LIMIT", "1"))
+        gate.recheck(gate.ensure())
+
+    def test_full_without_process_records_needs_a_real_pass(self):
+        from agent.dev.testing.regression import Gate
+        gate = Gate(self.repo)
+        for skipped, mixed in (
+            ("Ran 2 tests in 0.01s\nOK (skipped=2)", "Ran 2 tests in 0.01s\nOK (skipped=1)"),
+            ("==== 2 skipped in 0.01s ====", "==== 1 skipped, 1 passed in 0.01s ===="),
+            ("总计: 2, 通过: 0, 失败: 0, 跳过: 2", "总计: 2, 通过: 1, 失败: 0, 跳过: 1"),
+        ):
+            with self.subTest(skipped=skipped):
+                def emit(log):
+                    self.rules.write_text("REPOSITORY_QUICK=(smoke)\nrun_suite() { echo '" + log + "'; }\n")
+
+                emit(skipped)
+                with self.assertRaisesRegex(ValueError, "full 输入变化或证据无效"):
+                    gate.ensure()
+                emit(mixed)
+                state = gate.ensure()
+                gate.recheck(state)
+                report = json.loads((gate.root / state["round_id"] / "full/report.json").read_text())
+                self.assertEqual(report["results"][0]["details"]["cases"], 2)
+
     def test_full_separate_plan_is_complete(self):
         batch = self.repo / ".results"
         subprocess.run(["bash", self.testing / "run.sh", "--full", "--no-integration",
