@@ -215,6 +215,22 @@ class ConversionTests(unittest.TestCase):
 
 @unittest.skipUnless(os.environ.get("DIST_02_HISTORY") == "1", "requires c548dc7f")
 class HistoricalTests(unittest.TestCase):
+    def test_build_evidence_requires_reviewed_dispatch(self):
+        from dev.tooling.convert_manifests import convert
+
+        for condition in ('if args.command in {"build", "validate"}:', 'if args.command == "build":'):
+            with self.subTest(condition=condition), TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                legacy_tree(root)
+                command = root / "modules/knowledge/ontology/cli/__init__.py"
+                original = command.read_text()
+                self.assertEqual(original.count(condition), 1)
+                command.write_text(original.replace(condition, 'if args.command == "validate":'))
+                before = {p: (p.stat().st_mtime_ns, p.read_bytes()) for p in root.rglob("manifest.yaml")}
+                with self.assertRaisesRegex(ValueError, "ontology dispatch"):
+                    convert(root)
+                self.assertEqual(before, {p: (p.stat().st_mtime_ns, p.read_bytes()) for p in before})
+
     def test_optional_evidence_cannot_be_borrowed_from_another_capability(self):
         from dev.tooling.convert_manifests import convert
 
@@ -552,6 +568,25 @@ class FinalizeTests(unittest.TestCase):
                 (self.root / "api.py").write_text(new)
                 with self.assertRaisesRegex(ValueError, symbol + ".*消费者.*a.*迁移.*回退"):
                     self.tool.finalize(self.base, self.work, date(2027, 1, 1), {})
+
+    def test_installation_preview_reexport_tracks_definition(self):
+        installation = Path(__file__).resolve().parents[4] / "platform/distribution/installation"
+        original = (installation / "environment.py").read_text()
+        for root in (self.base / "modules/b", self.root):
+            shutil.copyfile(installation / "__init__.py", root / "api.py")
+            (root / "environment.py").write_text(original)
+            manifest = root / "manifest.yaml"
+            data = yaml.safe_load(manifest.read_text())
+            data["distribution"]["include"].append("environment.py")
+            manifest.write_text(yaml.safe_dump(data))
+        before = {p: (p.stat().st_mtime_ns, p.read_bytes()) for p in self.work.rglob("manifest.yaml")}
+        for replacement in ("def renamed(", "def preview(required, "):
+            with self.subTest(replacement=replacement):
+                self.assertIn("def preview(", original)
+                (self.root / "environment.py").write_text(original.replace("def preview(", replacement))
+                with self.assertRaisesRegex(ValueError, "preview.*消费者.*a.*迁移.*回退"):
+                    self.tool.finalize(self.base, self.work, date(2027, 1, 1), {})
+                self.assertEqual(before, {p: (p.stat().st_mtime_ns, p.read_bytes()) for p in before})
 
     def test_removed_public_method_requires_approval(self):
         (self.base / "modules/b/api.py").write_text("class Store:\n    def read(self): pass")

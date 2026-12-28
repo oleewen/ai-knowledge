@@ -87,8 +87,36 @@ def _tightened(old, new):
                for key, (_, required) in after.items())
 
 
+def _reexport_signature(root, path, node, symbol, bodies, seen):
+    """仅静态跟随包内显式相对导入，不执行被检查的代码。"""
+    if not isinstance(node, ast.ImportFrom) or not node.level or not node.module:
+        return None
+    if node.level > len(path.relative_to(root).parts):
+        return None
+    module = path.parents[node.level - 1].joinpath(*node.module.split("."))
+    target = module / "__init__.py"
+    if not target.is_file():
+        target = module.with_suffix(".py")
+    if not target.is_file() or not target.resolve().is_relative_to(root.resolve()):
+        return None
+    if (target, symbol) in seen:
+        return None
+    seen.add((target, symbol))
+    if target not in bodies:
+        bodies[target] = ast.parse(target.read_bytes(), filename=str(target)).body
+    for item in bodies[target]:
+        if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)) and item.name == symbol:
+            return _signature(item)
+        if isinstance(item, ast.ImportFrom):
+            for alias in item.names:
+                if (alias.asname or alias.name) == symbol:
+                    return _reexport_signature(root, target, item, alias.name, bodies, seen)
+    return None
+
+
 def _public(root, data):
     result = {}
+    bodies = {}
     for name, entry in data["exports"].items():
         result[name, entry] = None
         path = root / entry
@@ -112,7 +140,8 @@ def _public(root, data):
                         symbol = alias.asname or alias.name.split(".")[0]
                         if public(symbol) and (explicit is not None or alias.asname or
                                                isinstance(node, ast.ImportFrom) and node.module != "__future__"):
-                            result[name, entry, symbol] = None
+                            result[name, entry, symbol] = _reexport_signature(
+                                root, path, node, alias.name, bodies, set())
                 elif isinstance(node, functions) and public(node.name):
                     result[name, entry, node.name] = _signature(node)
                 elif isinstance(node, ast.ClassDef) and public(node.name):

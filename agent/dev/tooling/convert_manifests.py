@@ -11,6 +11,8 @@ from modules.core.development import packaging as pkg
 from modules.core.foundation.common import filesystem
 
 
+# c548dc7f 已审核的 Ontology CLI 入口。调用仍在文件中不代表该命令可达。
+_ONTOLOGY_CLI_SHA256 = "3c4fc3c33e7c7e54cf834c9bec62cace0afeb194393bcc9b6ae598303d33ed99"
 _FS = "core/foundation/common/filesystem"
 _FIRST = "2026.12.19.1"
 _SNAPSHOT = "2026.12.19.2"
@@ -203,6 +205,8 @@ def _ontology(root, path, data, feature, name, packages):
     if feature in ("validate", "build"):
         engine = "knowledge/ontology/engine"
         command = path.parent / data["exports"]["command"]
+        if hashlib.sha256(command.read_bytes()).hexdigest() != _ONTOLOGY_CLI_SHA256:
+            raise ValueError(f"unreviewed ontology dispatch: {command}")
         if engine not in data["capabilities"][feature] or (
                 packages["module", engine][3]["exports"].get("pipeline") != "pipeline.py"):
             raise ValueError(f"missing {feature} pipeline")
