@@ -18,10 +18,16 @@ _OUTCOMES = ("PASS", "FAIL", "SKIP", "ERROR", "NOT_RUN")
 
 def outcome(text, code):
     """从明确日志标记推断结果；非零退出时 ERROR/FAIL 优先于 SKIP。"""
-    if code:
-        if re.search(r"(?mi)^(?:\[ERROR\]|ERROR\b)|\bexecutor failed\b|Traceback \(most recent call last\)", text):
-            return "ERROR"
+    if re.search(r"(?mi)^(?:\[ERROR\]|ERROR\b)|\bexecutor failed\b|Traceback \(most recent call last\)", text):
+        return "ERROR"
+    if code or re.search(
+        r"(?mi)^[ \t]*(?:\[FAIL(?:ED)?\]|FAIL(?:ED)?\b|总计: \d+, 通过: \d+, 失败: [1-9]"
+        r"|[= ]*(?:\d+ \w+, )*[1-9]\d* (?:failed|errors?)\b)", text
+    ):
         return "FAIL"
+    # The file-copy utility logs "[skip] /path" for a preserved destination.
+    if re.search(r"(?m)^总计: ([1-9]\d*), 通过: \1, 失败: 0$", text):
+        text = re.sub(r"(?m)^\[skip\] /.*$", "", text)
     if re.search(r"(?mi)^\[SKIP\]|^SKIP\b", text):
         return "SKIP"
     return "PASS"
@@ -109,7 +115,7 @@ def _parse_status(path: Path, errors: list[str]) -> dict[str, tuple[int, Path, i
     return rows
 
 
-def _row_status_errors(outcome_name: str, code: int | None, status: str, text: str = "") -> list[str]:
+def _row_status_errors(outcome_name: str, code: int | None, status: str) -> list[str]:
     if outcome_name not in _OUTCOMES:
         return [f"未知结果状态: {outcome_name}"]
     if outcome_name == "NOT_RUN":
@@ -124,8 +130,6 @@ def _row_status_errors(outcome_name: str, code: int | None, status: str, text: s
         errors.append(f"结论 {outcome_name} 与退出码 {code} 矛盾")
     if outcome_name in ("FAIL", "ERROR") and code == 0:
         errors.append(f"结论 {outcome_name} 与退出码 {code} 矛盾")
-    if code == 0 and re.search(r"(?mi)^(?:\[ERROR\]|ERROR\b)|\bexecutor failed\b|Traceback \(most recent call last\)", text):
-        errors.append("日志含 ERROR 但退出码为 0，结论矛盾")
     return errors
 
 
@@ -183,7 +187,7 @@ def publish(batch, work):
                 r"(?m)(?:\[ERROR\]|ERROR|executor failed|Traceback).*", text)[:3])
         artifact = sha256 = None
         evidence_matches = False
-        row_verification_errors = _row_status_errors(detail, code, legacy_status, text)
+        row_verification_errors = _row_status_errors(detail, code, legacy_status)
         if batch is not None:
             batch = Path(batch)
             artifact = f"suite.{len(results)}"

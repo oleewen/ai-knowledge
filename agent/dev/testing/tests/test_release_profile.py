@@ -90,6 +90,21 @@ class ReleaseProfile(TinyCheckout, unittest.TestCase):
             )
             self.assertEqual(completed.returncode, 0, completed.stdout + completed.stderr)
 
+    def test_release_runner_preserves_callers_fingerprint(self):
+        self._standard(self.batch, "install")
+        self._architecture(self.batch)
+        self.assertTrue(self.summarize(self.batch)["release_allowed"])
+        env = dict(os.environ, TEST_ROUND_ID=self.round, TEST_BASELINE=self.baseline,
+                   RELEASE_EVIDENCE_ROOT=str(self.batch))
+        for changed in (False, True):
+            with self.subTest(changed=changed):
+                if changed:
+                    env["PYTEST_ADDOPTS"] = env.get("PYTEST_ADDOPTS", "") + " -x"
+                result = subprocess.run(["bash", self.testing / "run.sh", "--release", "--jobs", "1"],
+                                        cwd=self.repo, env=env, capture_output=True, text=True)
+                self.assertEqual(result.returncode, int(changed), result.stdout + result.stderr)
+                self.assertEqual("回归输入指纹不符" in result.stdout, changed)
+
     def test_each_missing_required_check_blocks(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -151,6 +166,37 @@ class ReleaseProfile(TinyCheckout, unittest.TestCase):
                 separators=(",", ":")).encode()).hexdigest()
             path.write_text(json.dumps(report))
             self.assertFalse(self.summarize(root)["release_allowed"])
+
+    def test_file_copy_skip_is_not_a_skipped_suite(self):
+        log = "[skip] /tmp/dst\nPASS: 文件覆盖需明确授权\n总计: 1, 通过: 1, 失败: 0\n"
+        self._standard(self.batch, "install", outcomes=[("copy", 0, log)])
+        self._architecture(self.batch)
+        self.assertTrue(self.summarize(self.batch)["release_allowed"])
+
+    def test_rehashed_failure_logs_block_both_gate_and_release(self):
+        self._standard(self.batch, "install")
+        self._architecture(self.batch)
+        path = self.batch / "full/report.json"
+        report = json.loads(path.read_text())
+        receipt = self.batch.parent / "current.json"
+        state = json.loads(receipt.read_text())
+        gate = Gate(self.repo)
+        for message in ("FAILED (failures=1)", "[ERROR] executor failed", "[FAIL] broken",
+                        "FAIL: test_x", "[SKIP] unavailable", "[skip] offline",
+                        "=== 1 failed in 0.2s ==="):
+            with self.subTest(message=message):
+                log = self.batch / "full/suite.1"
+                log.write_text(message + "\n")
+                row = report["results"][0]
+                row["evidence"]["sha256"] = hashlib.sha256(log.read_bytes()).hexdigest()
+                report["evidence_digest"] = hashlib.sha256(json.dumps(
+                    report["results"], sort_keys=True, ensure_ascii=False,
+                    separators=(",", ":")).encode()).hexdigest()
+                path.write_text(json.dumps(report))
+                state["full"] = hashlib.sha256(path.read_bytes()).hexdigest()
+                receipt.write_text(json.dumps(state))
+                self.assertFalse(self.summarize(self.batch)["release_allowed"])
+                self.assertEqual(gate.preview()["missing"], ["full"])
 
     def test_evidence_digest_mismatch_blocks(self):
         with tempfile.TemporaryDirectory() as tmp:

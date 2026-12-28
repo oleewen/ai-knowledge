@@ -8,6 +8,12 @@ import subprocess
 import sys
 from pathlib import Path
 
+if __package__:
+    from ..reporting import outcome as log_outcome
+else:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+    from dev.testing.reporting import outcome as log_outcome
+
 REQUIRED_CHECKS = ("full", "integration", "architecture", "install")
 _OUTCOMES = frozenset({"PASS", "FAIL", "ERROR", "SKIP", "NOT_RUN"})
 
@@ -93,6 +99,8 @@ def _row_is_valid(row: dict, folder: Path, round_id: str, baseline: str) -> tupl
                 text = data.decode("utf-8", errors="replace")
                 if not text.strip():
                     errors.append("证据产物为空")
+                elif log_outcome(text, 0) != "PASS":
+                    errors.append("证据日志与 PASS 结论矛盾")
     verification = row.get("verification")
     if not isinstance(verification, dict):
         errors.append("缺少行级证据校验")
@@ -182,7 +190,9 @@ def _processes_valid(details, required):
         collected.extend(run["collected"])
         skipped.extend(run["skipped"])
         timings.extend(run["timings"])
-    return (bool(timings) and details.get("collected") == collected
+    # unittest also times skipped cases. Require a measured, non-skipped case.
+    executed = any(item["id"] not in run["skipped"] for run in runs for item in run["timings"])
+    return (executed and details.get("collected") == collected
             and details.get("skipped") == skipped
             and details.get("slowest") == sorted(timings, key=lambda t: -t["duration_ms"])[:10])
 
@@ -254,7 +264,6 @@ def summarize(root: Path, *, round_id: str = "", baseline: str = "", repo=None):
     if __package__:
         from ..regression import Gate, SUITES, fingerprint
     else:
-        sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
         from dev.testing.regression import Gate, SUITES, fingerprint
 
     gate = Gate(repo or Path(__file__).resolve().parents[4])

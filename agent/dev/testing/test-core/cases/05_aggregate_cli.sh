@@ -74,7 +74,10 @@ assert_contains '回退 --full（not-git）' "$fixture/output"
 : >"$SUITE_TRACE"
 "$BASH" "$aggregate" --full --jobs 1 --no-integration --results-dir "$fixture/skipped" >"$fixture/output"
 assert_contains '未执行' "$fixture/output"
-assert_contains '"identity": "integration", "status": "NOT_RUN"' "$fixture/skipped/report.json"
+if grep -F '"identity": "integration"' "$fixture/skipped/report.json" >/dev/null; then
+  fail '分开取证的 Full 不应包含 Integration 占位'
+fi
+assert_contains '"complete": true' "$fixture/skipped/report.json"
 [[ "$(cat "$SUITE_TRACE")" == "$expected_full" ]] || fail 'full 套件集合或顺序改变'
 
 for selection in test-core agent/dev/testing/test-core/run.sh; do

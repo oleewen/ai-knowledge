@@ -124,7 +124,20 @@ class Regression(TinyCheckout, unittest.TestCase):
             self.assertIn("integration 回归失败", result.stderr)
             self.assertFalse(output.exists())
             self.assertFalse(list(home.iterdir()))
-        self.case.write_text(ok)
+        self.case.write_text(ok.replace("self.assertTrue(True)", "self.skipTest('offline')"))
+        for publish in (False, True):
+            with self.subTest(publish=publish):
+                plan = preview(publish)
+                result = run("apply", publish, "--approve", plan["approval"])
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("integration 输入变化或证据无效", result.stderr)
+                self.assertFalse(output.exists())
+                self.assertFalse(list(home.iterdir()))
+        ci = subprocess.run([sys.executable, "-B", "-m", "agent.dev.testing.regression"],
+                            cwd=self.repo, text=True, capture_output=True)
+        self.assertNotEqual(ci.returncode, 0)
+        self.assertIn("integration 输入变化或证据无效", ci.stderr)
+        self.case.write_text(ok + "    def test_optional(self): self.skipTest('offline')\n")
         self.assertNotEqual(run("apply", False, "--approve", old["approval"]).returncode, 0)
         result = run("apply", False, "--approve", preview()["approval"])
         self.assertEqual(result.returncode, 0, result.stderr)

@@ -12,6 +12,18 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 META_ROOT="$ROOT"
+# Replay caller inputs for release verification, before test-core selects tools
+# and the suite runner sets its own parallelism and pytest options.
+release_env=(env)
+release_values=()
+for key in BASH5 TEST_PYTHON KNOWLEDGE_PYTHON PYTHON TEST_JOBS PYTEST_ADDOPTS; do
+  if [[ -n "${!key+x}" ]]; then
+    release_values+=("$key=${!key}")
+  else
+    release_env+=(-u "$key")
+  fi
+done
+release_env+=("${release_values[@]}")
 # shellcheck source=../../modules/core/foundation/scripts/lib/bash.sh
 source "$ROOT/agent/modules/core/foundation/scripts/lib/bash.sh"
 # shellcheck source=test-core.sh
@@ -396,7 +408,7 @@ main() {
     [[ -n "$release" ]] || release="$SUITE_LOG_DIR/release-evidence"
     mkdir -p "$release"
     if [[ -n "$RESULTS_DIR" ]]; then
-      "$PYTHON" -B "$ROOT/agent/dev/testing/repository/release.py" "$release" \
+      "${release_env[@]}" "$PYTHON" -B "$ROOT/agent/dev/testing/repository/release.py" "$release" \
         --round-id "${TEST_ROUND_ID:-}" --baseline "${TEST_BASELINE:-}" \
         --out "$RESULTS_DIR/release.json" || rc=1
       "$PYTHON" -B - "$RESULTS_DIR/report.json" "$RESULTS_DIR/release.json" <<'PY'
@@ -410,7 +422,7 @@ report["release_allowed"] = report["release"]["release_allowed"]
 path.write_text(json.dumps(report, ensure_ascii=False), encoding="utf-8")
 PY
     else
-      "$PYTHON" -B "$ROOT/agent/dev/testing/repository/release.py" "$release" \
+      "${release_env[@]}" "$PYTHON" -B "$ROOT/agent/dev/testing/repository/release.py" "$release" \
         --round-id "${TEST_ROUND_ID:-}" --baseline "${TEST_BASELINE:-}" || rc=1
     fi
     (( rc == 0 )) || printf 'Full、Integration、架构或隔离安装检查未通过；发行不放行\n'
