@@ -97,6 +97,29 @@ class Official(TinyCheckout, unittest.TestCase):
         assert "组合验收" in command("publish", "apply", *args, "--approve", plan["approval"], fail=True)
         assert not (origin / "releases").exists()
 
+    def assert_unrelated_rejected(self, body):
+        repo, origin, record = self.release
+        (repo / "agent/dev/test_bundle.py").write_text(
+            'import unittest\nfrom pathlib import Path\nclass Bundle(unittest.TestCase):\n'
+            '    def test_entry(self):\n' + body)
+        commit(repo)
+        plan = publish(self.release, apply=False)
+        args = ("--meta", repo, "--record", record, "--output", origin / "releases")
+        error = command("publish", "apply", *args, "--approve", plan["approval"], fail=True)
+        self.assertIn("组合验收", error)
+        self.assertFalse((origin / "releases").exists())
+
+    def test_control_cache_cannot_certify_bundle(self):
+        self.assert_unrelated_rejected(
+            '        cache = Path.home() / "cache"\n'
+            '        warm = cache.exists()\n'
+            '        cache.touch()\n'
+            '        self.assertTrue(warm)\n')
+
+    def test_control_scratch_cannot_certify_bundle(self):
+        self.assert_unrelated_rejected(
+            '        self.assertFalse(list(Path.home().glob("tmp*")))\n')
+
     def test_suite_must_exercise_every_root(self):
         repo, origin, record = self.release
         second = repo / "agent/skills/extra"

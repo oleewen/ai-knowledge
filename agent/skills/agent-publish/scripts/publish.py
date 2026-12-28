@@ -30,7 +30,7 @@ def verify(repo, result, candidates, tools):
         state = isolated(result["lock"], candidates, tools, home)
         suite = repo / result["scope"]["suite"]
 
-        def exercise():
+        def exercise(home):
             return subprocess.run(
                 [sys.executable, "-IB", "-m", "unittest", "discover",
                  "-s", suite.parent, "-p", suite.name, "-v"], cwd=home,
@@ -40,17 +40,17 @@ def verify(repo, result, candidates, tools):
         # Negative controls distinguish a passing suite from one sensitive to each root.
         controls = []
         for root in result["scope"]["roots"]:
-            path = home / ".agents" / (root["kind"] + "s") / root["name"]
-            with tempfile.TemporaryDirectory(dir=home) as scratch:
-                hidden = path.rename(Path(scratch) / "root")
-                try:
-                    missing = exercise()
-                finally:
-                    hidden.rename(path)
+            with tempfile.TemporaryDirectory() as control:
+                control_home = Path(control).resolve()
+                isolated(result["lock"], candidates, tools, control_home)
+                path = control_home / ".agents" / (root["kind"] + "s") / root["name"]
+                with tempfile.TemporaryDirectory() as scratch:
+                    path.rename(Path(scratch) / "root")
+                    missing = exercise(control_home)
             if missing.returncode != 1 or b"FAILED (" not in missing.stdout:
                 raise ValueError(f"组合验收未检出缺少根包 {root['name']}")
             controls.append(official.digest(missing.stdout))
-        run = exercise()
+        run = exercise(home)
         status, cases = log_result(run.stdout.decode(), run.returncode)
         if status != "PASS" or not cases or b"skipped=" in run.stdout:
             raise ValueError(f"组合验收未通过 {run.stdout.decode()}")
