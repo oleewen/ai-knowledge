@@ -3,6 +3,9 @@
 set -euo pipefail
 
 readonly SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+case "${1:-}" in
+  preview|apply) exec "${AGENT_INSTALL_PYTHON:-python3}" -IB "$SCRIPT_DIR/install.py" "$@" ;;
+esac
 _AGENT_HOME="$(cd "${SCRIPT_DIR}/../../.." && pwd)"
 if [[ -f "$_AGENT_HOME/modules/core/foundation/scripts/lib/bash.sh" ]]; then
   # shellcheck disable=SC1090
