@@ -1,16 +1,53 @@
 """增量任务 6：Agent 成功后知识库失败仍可接续。"""
 from __future__ import annotations
 
+import os
 import re
 import subprocess
 import unittest
 
 from support import copy_meta_tree
 
-from task6_support import ROOT, Task6BootstrapCase
+from task6_support import BOOTSTRAP, ROOT, Task6BootstrapCase, bash5
 
 
 class Task6BootstrapRetryTests(Task6BootstrapCase):
+    def test_remote_bootstrap_selects_second_release_after_cutover(self):
+        source = self.root / "remote"
+        for package in ("modules/core/foundation", "modules/knowledge/distribution", "skills/kb-install"):
+            copy_meta_tree(ROOT / "agent" / package, source / "agent" / package)
+
+        def git(*args):
+            return subprocess.check_output(
+                ["git", "-C", str(source), "-c", "user.name=test",
+                 "-c", "user.email=test@example.invalid", *args], text=True).strip()
+
+        git("init", "-q", "-b", "main")
+        for serial in (1, 2):
+            version = f"2026.1228.{serial}"
+            for layer in ("application", "business", "enterprise", "system"):
+                (source / layer).mkdir(exist_ok=True)
+                (source / layer / "DESIGN.md").write_text(f"version: {version}\n")
+            git("add", ".")
+            extra = ["-m", "KB-Cutover: 1"] if serial == 1 else []
+            git("commit", "-qm", f"docs-publish: version {version}", *extra)
+        release = git("rev-parse", "HEAD")
+        (self.home / ".agents").mkdir(parents=True)
+        for ref in ("HEAD", "main"):
+            with self.subTest(ref=ref):
+                workspace = self.root / ref
+                project = workspace / "consumer"
+                project.mkdir(parents=True)
+                result = subprocess.run(
+                    [bash5(), str(BOOTSTRAP), "--components=docs", "--workspace", str(workspace),
+                     "--doc-target", str(project / "docs")],
+                    env=dict(os.environ, HOME=str(self.home), GIT_REPO_URL=source.as_uri(),
+                             GIT_REF=ref, PYTHONPATH=""), capture_output=True, text=True)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                config = (project / ".docsconfig").read_text().splitlines()
+                self.assertIn("BASELINE_VERSION=2026.1228.2", config)
+                self.assertIn("BASELINE_COMMIT=" + release, config)
+
     def test_agent_success_and_docs_failure_preserves_agent_and_retry_continues(self):
         # Invalid doc target parent makes kb-install fail after agent-install succeeds.
         bad_doc = self.project / "docs"

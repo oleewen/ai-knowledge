@@ -121,8 +121,8 @@ def accept_library_upgrade(library, *, approve):
         if (row is None) != (digest is None) or row and row.get("sha256") != digest:
             raise ValueError("受管文件外改，保留现场")
     try:
-        if any(actual.get(name) != guard for name, guard in plan["guards"].items()
-               if name not in plan["after"] and name != PENDING):
+        protected = (actual.keys() | plan["guards"].keys()) - plan["after"].keys() - {PENDING}
+        if any(actual.get(name) != plan["guards"].get(name) for name in protected):
             raise ValueError("身份、正文或联邦关系变化")
         if not any(p["commit"] == plan["commit"] and p["version"] == plan["version"]
                    for p in list_library_publish_points(plan["source"])):

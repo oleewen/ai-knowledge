@@ -143,6 +143,15 @@ class KbUpgradePackageTests(unittest.TestCase):
             cfg.write_text(original)
             preview = json.loads(subprocess.check_output(cmd + ["preview", *args]))
             applied = json.loads(subprocess.check_output(cmd + ["apply", *args, "--approve", preview["approval"]]))
+            added = doc / "knowledge/NEW.md"
+            added.write_text("new body\n")
+            failed = subprocess.run(accept[:-1] + [applied["accept_digest"]], capture_output=True)
+            self.assertNotEqual(failed.returncode, 0)
+            self.assertEqual(added.read_text(), "new body\n")
+            self.assertEqual(cfg.read_text(), original)
+            self.assertEqual((doc / "README.md").read_text(), "# local\n")
+            preview = json.loads(subprocess.check_output(cmd + ["preview", *args]))
+            applied = json.loads(subprocess.check_output(cmd + ["apply", *args, "--approve", preview["approval"]]))
             subprocess.run(
                 [sys.executable, "-B", str(SCRIPT), "accept", "--library", str(library),
                  "--approve", applied["accept_digest"]],

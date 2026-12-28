@@ -58,6 +58,50 @@ class KbResetPackageTests(unittest.TestCase):
             check=True, capture_output=True, text=True,
         )
 
+    def _instance(self, root):
+        source = root / "meta"
+        layer = source / "application"
+        layer.mkdir(parents=True)
+        (layer / "DESIGN.md").write_text("version: 2026.1228.1\n")
+        target = root / "repo"
+        self._init(target, source, root / "home")
+        return source, target
+
+    def test_full_reset_requires_exact_baseline(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source, target = self._instance(Path(tmp))
+            cfg = target / ".docsconfig"
+            original = cfg.read_text()
+            commit = original.split("BASELINE_COMMIT=")[1].strip()
+            for invalid in (original.replace(commit, ""), original.replace(commit, commit[:8]),
+                            original.replace(str(source.resolve()), ".")):
+                with self.subTest(config=invalid):
+                    cfg.write_text(invalid)
+                    result = subprocess.run(
+                        [sys.executable, "-B", str(SCRIPT), "preview", "--target", str(target),
+                         "--level", "full"], capture_output=True, cwd=source)
+                    self.assertNotEqual(result.returncode, 0)
+
+    def test_structure_reset_allows_next_upgrade(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source, target = self._instance(Path(tmp))
+            cmd = [sys.executable, "-B", str(SCRIPT)]
+            args = ["--target", str(target), "--level", "structure"]
+            plan = json.loads(subprocess.check_output(cmd + ["preview", *args]))
+            subprocess.check_output(cmd + ["apply", *args, "--approve", plan["approval"]])
+            for design in source.glob("*/DESIGN.md"):
+                design.write_text("version: 2026.1228.2\n")
+            subprocess.run(["git", "-C", str(source), "-c", "user.name=test",
+                            "-c", "user.email=test@example.invalid", "commit", "-qam",
+                            "docs-publish: version 2026.1228.2"], check=True)
+            upgrade = AGENT / "skills/kb-upgrade/scripts/upgrade.py"
+            result = subprocess.run(
+                [sys.executable, "-B", str(upgrade), "preview", "--library", str(target),
+                 "--source", str(source), "--version", "2026.1228.2", "--mode", "incremental"],
+                capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(json.loads(result.stdout)["baseline_version"], "2026.1228.1")
+
     def test_generated_reset_keeps_protected_content(self):
         with tempfile.TemporaryDirectory(prefix="kb-reset-") as tmp:
             root = Path(tmp)

@@ -179,13 +179,17 @@ def _reset_plan(root, level):
             continue
         generated = parts[0] in ("INDEX-GUIDE.md", "generated") or (
             parts[0] != "knowledge" and "overview" in parts[:-1])
-        if (generated or level != "generated" and name in ("README.md", "DESIGN.md")
+        if (generated or level != "generated" and name == "README.md"
+                or level == "full" and name == "DESIGN.md"
                 or level == "full" and parts[0] == "knowledge"):
             changes[str(path.relative_to(root))] = None
     impact = list(changes)
     retained = ["identity", "federation"]
     rebuild = {}
     if level == "full":
+        if (not cfg.get("BASELINE_COMMIT") or not cfg.get("BASELINE_VERSION")
+                or str(Path(cfg["SOURCE"]).resolve()) != cfg["SOURCE"]):
+            raise InstallPlanError("完整重置须指定原来源、版本和完整提交")
         point = select_library_publish_point(cfg["SOURCE"], cfg["BASELINE_VERSION"], cfg["BASELINE_COMMIT"])
         files = template(cfg["SOURCE"], point["commit"], cfg["KNOWLEDGE_TYPE"])
         rebuild = {f"{doc}/{name}": data for name, data in files.items() if not federation(name)}
