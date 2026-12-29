@@ -124,22 +124,23 @@ def _tree_files(source: Path, commit: str, layer: str) -> list[str]:
     return files
 
 
-def _changed_files(source: Path, baseline: str, commit: str, layer: str) -> list[str]:
-    listing = _git(source, "diff", "--name-only", baseline, commit, "--", layer)
-    files = []
-    for line in listing.splitlines():
-        relative = _strip_layer(line, layer)
-        if relative and not _protected(relative):
-            files.append(relative)
-    return files
-
-
-def _planned_changes(
-    source: Path, *, commit: str, layer: str, mode: str, baseline_commit: str,
-) -> list[str]:
-    if mode == "incremental":
-        return _changed_files(source, baseline_commit, commit, layer)
-    return _tree_files(source, commit, layer)
+def _changed_files(
+    source: Path, baseline: str, commit: str, layer: str,
+) -> tuple[list[str], list[str]]:
+    # 重命名拆成旧路径保留、新路径候选。NUL 分隔避免中文路径被 Git 转义。
+    listing = _git(source, "diff", "--name-status", "-z", "--no-renames",
+                   baseline, commit, "--", layer)
+    fields = iter(listing.split("\0")[:-1])
+    changes, removed = [], []
+    for status in fields:
+        relative = _strip_layer(next(fields), layer)
+        if not relative:
+            continue
+        if status == "D":
+            removed.append(relative)
+        elif not _protected(relative):
+            changes.append(relative)
+    return changes, sorted(removed)
 
 
 def preview_library_upgrade(
@@ -172,10 +173,11 @@ def preview_library_upgrade(
     if baseline_version and baseline_version == version and mode == "incremental":
         raise UpgradeError("同版本仅允许全量升级")
     layer = _layer_name(config)
-    changes = _planned_changes(
-        Path(source), commit=point["commit"], layer=layer, mode=mode,
-        baseline_commit=baseline_commit)
-    return {
+    if mode == "incremental":
+        changes, removed = _changed_files(Path(source), baseline_commit, point["commit"], layer)
+    else:
+        changes = _tree_files(Path(source), point["commit"], layer)
+    plan: dict[str, Any] = {
         "operation": "upgrade_library",
         "writes": False,
         "library": str(root.resolve()),
@@ -189,6 +191,9 @@ def preview_library_upgrade(
         "protect": ["knowledge-body", "federation"],
         "baseline_updated": False,
     }
+    if mode == "incremental":
+        plan["retained_removed"] = removed
+    return plan
 
 
 def apply_library_upgrade(

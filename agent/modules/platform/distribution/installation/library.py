@@ -240,6 +240,8 @@ def _generated_paths(doc: Path) -> list[Path]:
     if generated.exists():
         found.append(generated)
     for path in doc.rglob("overview"):
+        if path == doc / "knowledge" / "overview":
+            continue  # 待归档原文不能由索引重建。
         if path.is_dir() and not _is_slot(path, doc):
             found.append(path)
     return found
