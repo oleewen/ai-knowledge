@@ -120,7 +120,7 @@ class Migration(unittest.TestCase):
         shutil.copytree(EXAMPLE, self.old, dirs_exist_ok=True)
         system = self.old / "system/knowledge/data/chapters/store.md"
         system.write_text("## 订单库\n- 类型: DS\n- ID: DS-ORDER\n- 宿主: SYS-ORDER\n"
-                          "> 引文：DS 是旧称。\n历史：曾称 DS。\n现用 DS 保存订单。\n")
+                          "> 引文：DS 是旧称。\n历史：曾称 DS。\n\n现用 DS 保存订单。\n")
         app = self.old / "application/knowledge/data/chapters/storage.md"
         app.write_text("## 订单表\n- 类型: TBL\n- ID: DS-ROW\n- 宿主: APP-ORDER\n"
                        "- 关系 store_ref: DS-ORDER\n- 关系 carries: ENT-ORDER\n"
@@ -282,3 +282,33 @@ class Migration(unittest.TestCase):
         self.assertNotIn("scripts/migrate.py", distribution["include"])
         self.assertIn("scripts/migrate.py", distribution["dev"])
         self.assertNotIn("upgrade.py migrate", (SKILL / "references/workflow.md").read_text())
+
+    def test_file_ancestor_collision_in_either_order_and_case(self):
+        for directory, ancestor in (("BD", "BD-A.md"), ("legacy", "bd-a.MD")):
+            with self.subTest(directory=directory), tempfile.TemporaryDirectory() as root:
+                library = Path(root)
+                for rel, key in ((f"{directory}/BD-A.md", "BD-A"),
+                                 (f"chapters/{ancestor}/子.md", "BD-B")):
+                    path = library / "knowledge/business" / rel
+                    path.parent.mkdir(parents=True)
+                    path.write_text(f"## 域\n- 类型: BD\n- ID: {key}\n")
+                with self.assertRaisesRegex(ValueError, "碰撞"):
+                    preview(library=library, source=self.template, version="v2")
+
+    def test_multiline_quotes_code_fences_and_history_reject_rewrites(self):
+        path = self.old / "facts.md"
+        header = "## 订单域\n- 类型: BD\n- ID: BD-A\n"
+        line = "这里用 DS。"
+        self.review.write_text(json.dumps({"rewrite": {"facts.md": {line: "这里用 DB。"}}}))
+        for opening, closing in (("原文「", "」"), ("原文“", "”"), ('原文"', '"'),
+                                 ("示例 `", "`"), ("示例 ``a `", "``"), ("未闭合「", ""),
+                                 ("```text", "```"), ("~~~", "~~~"), ("> 引用", ""),
+                                 ("历史：旧版本", ""), ("### 历史记录\n", "### 当前")):
+            with self.subTest(opening=opening):
+                raw = header + opening + "\n" + line + "\n" + closing + "\n"
+                path.write_text(raw)
+                self.migrate("叙事|无法唯一")
+                self.assertEqual(path.read_text(), raw)
+        prefix = header + "### 历史\n旧说明\n\n### 当前\n```text\n「\n```\n历史：保留\n\n"
+        path.write_text(prefix + line + "\n")
+        self.assertEqual(self.migrate()["draft"]["facts.md"], prefix + "这里用 DB。\n")

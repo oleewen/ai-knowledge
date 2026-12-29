@@ -179,7 +179,8 @@ _INLINE = re.compile(
     r"""(?P<ticks>`+).*?(?:(?<!`)(?P=ticks)(?!`)|$)"""
     r"""|「[^」]*(?:」|$)|『[^』]*(?:』|$)|“[^”]*(?:”|$)|‘[^’]*(?:’|$)"""
     r"""|"[^"]*(?:"|$)|'[^']*(?:'|$)"""
-    r"""|(?<![A-Za-z0-9_-])(?P<term>DS|PDS|TBL)(?![A-Za-z0-9_-])"""
+    r"""|(?<![A-Za-z0-9_-])(?P<term>DS|PDS|TBL)(?![A-Za-z0-9_-])""",
+    re.DOTALL,
 )
 
 
@@ -188,17 +189,50 @@ def narrative_edits(text):
         yield _INLINE.sub(lambda m: new if m["term"] == old else m[0], text)
 
 
+def protected_lines(raw, parsed):
+    """Reject whole lines crossing quote/code boundaries, including unclosed spans."""
+    masked = bytearray(raw)
+    for span in parsed["excluded"]:
+        start, end = span["start_byte"], span["end_byte"]
+        masked[start:end] = re.sub(rb"[^\r\n]", b" ", raw[start:end])
+    text = masked.decode()
+    blocked = set()
+    cursor = number = 0
+    for match in _INLINE.finditer(text):
+        if "\n" in match[0]:
+            number += text.count("\n", cursor, match.start())
+            cursor = match.start()
+            blocked.update(range(number, number + match[0].count("\n") + 1))
+
+    history = [(s["start_byte"], s["end_byte"]) for s in parsed["sections"]
+               if s["heading"].startswith(("历史", "引文", "曾用名"))]
+    paragraph = False
+    offset = 0
+    for number, line in enumerate(masked.splitlines(keepends=True)):
+        content = line.decode().strip()
+        if not content or content.startswith("#"):
+            paragraph = False
+        elif content.startswith((">", "历史", "引文", "曾用名")):
+            paragraph = True
+        if paragraph or any(a <= offset < b for a, b in history):
+            blocked.add(number)
+        offset += len(line)
+    return blocked
+
+
 def edit(raw, changes, *, structured):
-    regions = sources.parse_markdown(raw)["body_regions"]
+    parsed = sources.parse_markdown(raw)
+    regions = parsed["body_regions"]
+    blocked = set() if structured else protected_lines(raw, parsed)
     output, found, offset = [], set(), 0
-    for line in raw.splitlines(keepends=True):
+    for number, line in enumerate(raw.splitlines(keepends=True)):
         text = line.decode().rstrip("\r\n")
         if text in changes and any(a <= offset < b for a, b in regions):
             value = changes[text]
             if text in found or not text.strip():
                 raise ValueError("改写位置不唯一")
             if not structured:
-                if (text.lstrip().startswith(("-", "#", ">", "历史", "引文", "曾用名"))
+                if (number in blocked or text.lstrip().startswith(("-", "#"))
                         or value == text or value not in narrative_edits(text)):
                     raise ValueError("只可审查改写当前叙事旧称")
             found.add(text)
@@ -240,6 +274,9 @@ def place_chapters(draft, schema):
         occupied.add(target.casefold())
         destinations[name] = target
         placed[target] = text
+    for target in placed:
+        if any(parent.as_posix() in occupied for parent in Path(target.casefold()).parents):
+            raise ValueError(f"章节文件与祖先路径碰撞 {target}")
     return destinations, placed
 
 
