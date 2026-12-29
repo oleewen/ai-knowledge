@@ -149,7 +149,9 @@ class OfflineDistribution(unittest.TestCase):
             book.switch(approval, verify=edit)
         with self.assertRaisesRegex(ValueError, "foreign"):
             book.restore()
-        self.assertEqual((book.home / "foreign").read_bytes(), b"local")
+        with self.assertRaisesRegex(ValueError, "恢复"):
+            _ = book.home
+        self.assertEqual((book.new / "foreign").read_bytes(), b"local")
         self.assertTrue((self.home / managed.LEGACY[0]).is_file())
 
     def test_changed_snapshot_cannot_be_approved_or_restored(self):
@@ -209,3 +211,60 @@ class OfflineDistribution(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "lost"):
             book.prepare(self.repo, archive=self.archive)
         self.assertFalse(book.new.exists())
+
+    def test_explicit_root_cannot_claim_routing(self):
+        route = self.home / managed.ROUTING
+        put(self.archive / "skills/routing.md", b"original")
+        put(route, b"local")
+        with self.assertRaisesRegex(ValueError, "routing.md"):
+            self.runbook.prepare(self.repo, archive=self.archive)
+        self.assertEqual(route.read_bytes(), b"local")
+        self.assertFalse(self.runbook.new.exists())
+
+    def test_history_drift_blocks_switch_and_restore(self):
+        history = self.archive / "skills/probe/SKILL.md"
+        for active in (False, True):
+            with self.subTest(active=active):
+                book = Rehearsal(self.repo)
+                legacy(book.home, self.archive)
+                approval = book.prepare(self.repo, archive=self.archive)
+                if active:
+                    book.switch(approval)
+                previous = book.home
+                put(history, b"external")
+                with self.assertRaisesRegex(ValueError, "历史"):
+                    book.restore() if active else book.switch(approval)
+                self.assertEqual(book.home, previous)
+                self.assertEqual(history.read_bytes(), b"external")
+
+    def test_process_exit_blocks_access_until_restore(self):
+        book = self.runbook
+        approval = book.prepare(self.repo, archive=self.archive)
+        pid = os.fork()
+        if pid == 0:
+            try:
+                book.switch(approval, verify=lambda active: os._exit(73))
+            finally:
+                os._exit(74)
+        self.assertEqual(os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1]), 73)
+        with self.assertRaisesRegex(ValueError, "恢复"):
+            managed.read(book.home)
+        self.assertFalse((book.current / managed.STATE).exists())
+        book.restore()
+        self.assertEqual(book.home, self.home)
+        book.switch(approval)
+        book.restore()
+
+    def test_selector_edit_during_acceptance_is_preserved(self):
+        book = self.runbook
+        approval = book.prepare(self.repo, archive=self.archive)
+
+        def edit(active):
+            other = book.root / "external"
+            other.symlink_to(active.name)
+            other.replace(book.current)
+
+        with self.assertRaisesRegex(ValueError, "选择器外改"):
+            book.switch(approval, verify=edit)
+        self.assertEqual(os.readlink(book.current), book.new.name)
+        self.assertNotIn("accepted", (book.root / "events").read_text())

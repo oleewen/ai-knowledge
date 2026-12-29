@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import tempfile
+from uuid import uuid4
 
 from modules.core.development import packaging
 from modules.core.foundation.common.filesystem import transaction as tx
@@ -43,7 +44,7 @@ def verify_candidate(changes, stamps):
                     and stamp.get("mode") == item.mode, name)
 
 
-def legacy_roots(home, stamps, receipts, archive):
+def legacy_roots(home, stamps, receipts, archive, default):
     """Check the four independent shell records and reconstruct runtime digests."""
     def read(name):
         require("sha256" in stamps.get(name, {}), name)
@@ -55,6 +56,7 @@ def legacy_roots(home, stamps, receipts, archive):
     require(roots and roots == sorted(set(roots)), "旧根")
     known = {managed.STATE, managed.LOCK, managed.CONFIG, *managed.LEGACY}
     require("sha256" in stamps.get(managed.CONFIG, {}), managed.CONFIG)
+    frozen = {}
     owners, locked, discovered, kinds = [], [], [], {}
     bindings, dependencies = {}, {}
     for row in state["packages"]:
@@ -76,6 +78,7 @@ def legacy_roots(home, stamps, receipts, archive):
             known.add(full)
             digest.update(b"\0" + path.encode() + b"\0" + bytes.fromhex(files[path]))
         history = tx.snapshot(archive, [rel + "/" + path for path in files])
+        frozen.update(history)
         for path, stamp in history.items():
             require(stamp and stamp.get("sha256") == stamps[".agents/" + path]["sha256"],
                     f"历史制品 {path}")
@@ -118,10 +121,17 @@ def legacy_roots(home, stamps, receipts, archive):
             path = ".codex/cli/" + tool + "/" + rel
             require(stamps.get(path, {}).get("sha256") == digest, path)
             known.add(path)
-    if "sha256" in stamps.get(managed.ROUTING, {}):
+    if default:
+        # c548dc7f installs this unmanifested file only for DEFAULT_PLAN.
+        route = "skills/routing.md"
+        original = tx.snapshot(archive, [route])[route]
+        digest = "e2ab8a7ca9534aadffb754cc30a24a89f39530988d93d389b6dda1cbf21fd6d6"
+        require(original and original.get("sha256") == digest
+                and stamps.get(managed.ROUTING, {}).get("sha256") == digest, route)
+        frozen[route] = original
         known.add(managed.ROUTING)
     verify_paths(known, stamps)
-    return {name: kinds[name] for name in roots}, bindings
+    return {name: kinds[name] for name in roots}, bindings, frozen
 
 
 class Rehearsal:
@@ -130,12 +140,14 @@ class Rehearsal:
         self.old = self.root / "old"
         self.new = self.root / "candidate"
         self.old.mkdir()
+        self.pending = self.root / "recovery-required"
         self.current = self.root / "current"
         self.current.symlink_to("old")
 
     @property
     def home(self):
         target = os.readlink(self.current)
+        require(target != self.pending.name, "切换未完成，需恢复")
         if target not in ("old", "candidate"):
             raise ValueError("未知副本")
         path = self.root / target
@@ -147,13 +159,17 @@ class Rehearsal:
         require(self.home == self.old and not self.new.exists(), "重复准备")
         require(archive.is_dir() and archive.resolve() == archive, "历史来源")
         self.before = inventory(self.old)
-        roots, bindings = legacy_roots(self.old, self.before, receipts or {}, archive)
+        self.archive = archive
+        roots, bindings, self.history = legacy_roots(
+            self.old, self.before, receipts or {}, archive, defaults is not None)
         expected = dict(roots)
         if defaults is not None:
             require(set(roots) == defaults and expected.pop("agent-repair", None) == "skill", "旧默认根")
             expected.update(dict.fromkeys(PUBLIC_MODULES, "module"))
         self.new.mkdir()
         source = Install(self.new, repo, () if defaults is not None else tuple(roots), cli=cli).source()
+        if defaults is not None:
+            require(source.routing, managed.ROUTING)
         lock = source.plan.lock
         require({r["name"]: r["kind"] for r in lock["roots"]} == expected, "根身份变化")
         actual = {r["name"]: set(r["cli"]) for r in source.plan.lock["packages"] if r["cli"]}
@@ -167,10 +183,18 @@ class Rehearsal:
         replay.mkdir()
         check = official.isolated(lock, source.candidates, source.cli, replay)
         require(check == managed.read(self.new), "按锁重装")
+        # Routing is a default resource outside the official package lock.
+        if source.routing is not None:
+            with (replay / managed.ROUTING).open("xb") as route:
+                route.write(source.routing)
+            require((replay / managed.ROUTING).read_bytes() ==
+                    (self.new / managed.ROUTING).read_bytes(), managed.ROUTING)
         self.after = inventory(self.new)
         verify_candidate(plan.changes, self.after)
         require(self.before == inventory(self.old), "准备期间旧副本外改")
+        self._check_history()
         evidence = dict(directory=str(self.root), before=self.before, after=self.after,
+                        archive=str(self.archive), history=self.history,
                         old_roots=roots, new_roots=expected, lock=lock)
         raw = json.dumps(evidence, sort_keys=True).encode()
         self.approval = sha256(raw).hexdigest()
@@ -178,12 +202,22 @@ class Rehearsal:
             plan_file.write(raw)
         return self.approval
 
-    def _select(self, target):
-        link = self.root / "next"
+    def _select(self, target, previous):
+        # A killed writer may leave its staging link behind. Never reuse it.
+        link = self.root / f"next-{uuid4().hex}"
         link.symlink_to(target.name)
+        require(os.readlink(self.current) == previous.name, "选择器外改")
         link.replace(self.current)
 
+
+    def _check_history(self):
+        require(self.archive.is_dir() and self.archive.resolve() == self.archive, "历史来源")
+        actual = tx.snapshot(self.archive, self.history)
+        changed = [path for path in actual if actual[path] != self.history[path]]
+        require(not changed, f"历史制品外改 {changed}")
+
     def _check(self):
+        self._check_history()
         raw = (self.root / "plan.json").read_bytes()
         require(sha256(raw).hexdigest() == self.approval, "计划已变化")
         for tree, expected in ((self.old, self.before), (self.new, self.after)):
@@ -204,25 +238,36 @@ class Rehearsal:
             require(approval == self.approval and self.home == self.old, "未批准")
             self._check()
             self._log("switch")
+            previous = self.old
             try:
-                self._select(self.new)
-                verify(self.home)
+                # Keep current dangling until the acceptance record is durable.
+                require(not os.path.lexists(self.pending), "恢复路径外改")
+                self._select(self.pending, self.old)
+                previous = self.pending
+                verify(self.new)
+                self._check()
+                require(os.readlink(self.current) == previous.name, "选择器外改")
+                self._log("accepted")
+                self._select(self.new, self.pending)
+                previous = self.new
                 self._check()
                 require(self.home == self.new, "选择器外改")
-                self._log("accepted")
             except BaseException as error:
-                if self.home == self.new:
-                    self._rollback()
+                require(os.readlink(self.current) == previous.name, "选择器外改")
+                self._restore()
                 self._log(f"failure {error}")
                 raise
 
-    def _rollback(self):
+    def _restore(self):
+        previous = self.pending if os.readlink(self.current) == self.pending.name else self.home
         self._check()
-        self._select(self.old)
+        if previous == self.old:
+            return
+        self._select(self.old, previous)
+        self._check()
+        require(self.home == self.old, "选择器外改")
         self._log("rollback")
 
     def restore(self):
         with tx.exclusive(self.root):
-            if self.home == self.new:
-                self._rollback()
-            self._check()
+            self._restore()

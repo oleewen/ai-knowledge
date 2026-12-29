@@ -54,6 +54,18 @@ def run(fixture, packages):
     check(set(before["roots"]) == (set(packages) or defaults), "legacy roots")
     expected = set(packages) or (defaults - {"agent-repair"}) | {
         "core/engineering/contracts", "core/writing", "core/foundation/scripts/lib"}
+    if not packages:
+        route = book.home / managed.ROUTING
+        original = route.read_bytes()
+        route.write_bytes(b"external")
+        try:
+            book.prepare(ROOT, archive=fixture.agent, defaults=defaults)
+        except ValueError as error:
+            check("routing.md" in str(error) and not book.new.exists(), error)
+            check(route.read_bytes() == b"external", "external routing overwritten")
+        else:
+            raise RuntimeError("accepted external routing")
+        route.write_bytes(original)
     approval = book.prepare(ROOT, archive=fixture.agent, defaults=defaults if not packages else None)
     if packages:
         def reject(home):
@@ -69,6 +81,12 @@ def run(fixture, packages):
         check(book.home == book.old and snapshot(book.home) == before, "automatic rollback")
     book.switch(approval, verify=lambda home: audit(home, expected, config))
     check(managed.read(book.home) == managed.read(book.root / "replay"), "reinstall")
+    for tree in (book.home, book.root / "replay"):
+        route = tree / managed.ROUTING
+        if packages:
+            check(not os.path.lexists(route), "unexpected explicit routing")
+        else:
+            check(route.read_bytes() == (ROOT / "agent/skills/routing.md").read_bytes(), route)
     book.restore()
     check(snapshot(book.home) == before, "restore")
     fixture.run([BASH, book.home / ".agents" / shell, "--help"])
