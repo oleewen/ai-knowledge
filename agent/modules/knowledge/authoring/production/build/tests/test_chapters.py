@@ -149,6 +149,30 @@ class Chapters(unittest.TestCase):
         self.commit()
         self.assertEqual(self.cli("query", "--id", "LOCAL-A")["entities"], old["entities"])
 
+    def test_source_alias_cannot_override_chapter_commit(self):
+        config = self.root / "settings.json"
+        config.write_text('{"ttl": 600}')
+        base = self.commit()
+        config.write_text('{"ttl": 240}')
+        self.chapter.write_text(self.chapter.read_text() + "```yaml knowledge\nbindings:\n"
+                                f"  - {{repo: self, commit: {base}, path: library/settings.json, "
+                                "scope: 测试, unit: 秒, field: ttl}\n```\n")
+        candidate = self.commit()
+        linked = self.repo / "linked"
+        self.git("worktree", "add", "-q", "--detach", linked, base)
+        clone = self.repo / "clone"
+        self.git("clone", "-q", self.repo, clone)
+
+        for source in (self.repo, linked, clone):
+            with self.subTest(source=source):
+                result = self.cli("validate", "--source", f"self={source}", commit=candidate)
+                evidence = result["entities"]["LOCAL-A"]["evidence"][0]
+                if source == clone:
+                    self.assertEqual(evidence["value"], 600)
+                else:
+                    self.assertEqual(evidence["status"], "待核实")
+                    self.assertNotIn("value", evidence)
+
     def test_bound_repository_never_uses_head_or_local_fallback(self):
         remote = self.repo / "remote"
         remote.mkdir()

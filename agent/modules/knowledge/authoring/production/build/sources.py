@@ -18,6 +18,11 @@ def prefix(root):
     return git(root, "rev-parse", "--show-prefix").decode().rstrip("\n")
 
 
+def common_dir(root):
+    raw = git(root, "rev-parse", "--path-format=absolute", "--git-common-dir")
+    return Path(raw.decode().removesuffix("\n"))
+
+
 def pin(root, commit=None, branch=None):
     if branch:
         ref = "refs/heads/" + branch
@@ -136,10 +141,13 @@ def evidence(root, rev, binding, repositories):
         if "repo" in binding or "commit" in binding:
             if not binding.get("repo"):
                 return result
-            root = repositories[binding["repo"]]
-            if not root or prefix(root):
+            source = repositories[binding["repo"]]
+            if not source or prefix(source):
                 return result
-            rev = pin(root, binding["commit"])
+            commit = pin(source, binding["commit"])
+            if commit != rev and common_dir(root).samefile(common_dir(source)):
+                return result
+            root, rev = source, commit
         raw = git(root, "cat-file", "blob", f"{rev}:./{path}")
         value = json.loads(raw, object_pairs_hook=unique)
         for key in binding["field"].split("."):
