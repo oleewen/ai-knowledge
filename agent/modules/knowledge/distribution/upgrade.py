@@ -56,7 +56,7 @@ def _reviewed(report, packet, files):
         for path, quote in rules.items()))
 
 
-def _plan(root, source, version, commit, mode, review, model_commit, output):
+def _plan(root, source, version, commit, mode, review, model_commit, output, upstream, repositories):
     cfg = config(root)
     doc = cfg["DOC_DIR"]
     if not source.is_dir() or Path(cfg["SOURCE"]).resolve() != source or mode not in {"full", "incremental"}:
@@ -135,7 +135,7 @@ def _plan(root, source, version, commit, mode, review, model_commit, output):
     plan["route"] = route
     mentions = []
     if route == "compatible":
-        plan["build_plan"] = build_plan(root, plan, output)
+        plan["build_plan"] = build_plan(root, plan, output, upstream, repositories)
         plan["corrections"] = plan["build_plan"]["corrections"]
         mentions = plan["build_plan"]["mentions"]
         try:
@@ -149,8 +149,10 @@ def _plan(root, source, version, commit, mode, review, model_commit, output):
     return plan, changes
 
 
-def preview_library_upgrade(library, *, source, version, commit="", mode, review=None, model_commit="", output=None):
-    return _plan(Path(library).absolute(), Path(source).resolve(), version, commit, mode, review, model_commit, output)[0]
+def preview_library_upgrade(library, *, source, version, commit="", mode, review=None,
+                            model_commit="", output=None, upstream=(), repositories=None):
+    return _plan(Path(library).absolute(), Path(source).resolve(), version, commit, mode, review, model_commit,
+                 output, upstream, repositories)[0]
 
 
 def _backup(root, plan):
@@ -163,9 +165,11 @@ def _backup(root, plan):
     return backup
 
 
-def apply_library_upgrade(library, *, source, version, commit="", mode, approve, review=None, model_commit="", output=None):
+def apply_library_upgrade(library, *, source, version, commit="", mode, approve, review=None,
+                          model_commit="", output=None, upstream=(), repositories=None):
     root = Path(library).absolute()
-    plan, changes = _plan(root, Path(source).resolve(), version, commit, mode, review, model_commit, output)
+    plan, changes = _plan(root, Path(source).resolve(), version, commit, mode, review, model_commit,
+                          output, upstream, repositories)
     if library_approval_digest(plan) != approve:
         raise ValueError("计划已变化或未批准")
     if plan["conflicts"]:

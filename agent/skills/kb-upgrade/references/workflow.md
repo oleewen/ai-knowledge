@@ -17,6 +17,8 @@
 
 若来源模型提交有 `agent/modules/knowledge/distribution/renames.json`，按旧模型版本、目标模型版本逐级取映射，键值采用 `类型.旧字段` 和 `类型.新增字段`。核对 corrections 中的行号、原文及建议，获批后在主定义中修正声明与有效引用并提交，重新预览。保留历史引文。禁止全局替换。
 
+预览和应用时，用 `--upstream DIR@SHA` 指定上游库目录和完整提交，用 `--build-source NAME=DIR` 指定章节绑定的来源仓根目录。两项均可重复，来源名须唯一。来源提交由章节绑定，`--source META` 仍指模板发布库。验收沿用已批准的参数。
+
 检查 build_plan。commands 为空时无需重建。否则执行列出的 kn-build chapters build 和 validate，两次使用同一独立输出目录和固定提交。重跑预览时传 `--output DIR`。工具用完整模型重新解析并比对 index.json、templates.json 和全部实体，缺失、多余、过期或外改均停写。禁止手填验证结论。build_error 未解决不得推进基线。
 
 ## 语义复核

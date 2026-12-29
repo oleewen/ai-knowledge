@@ -115,7 +115,7 @@ def compare(cfg, source, target, selected):
         return dict(route="diagnostic", reason=str(error))
 
 
-def build_plan(root, plan, output):
+def build_plan(root, plan, output, upstream=(), repositories=None):
     """Pin the consumer. Only kn-build owns writes to the derived directory."""
     if not (root / ".git").exists():
         raise ValueError("单库构建须固定消费库 Git 提交")
@@ -149,11 +149,26 @@ def build_plan(root, plan, output):
                 else:
                     mentions.append(hit)
     folder = str(Path(output).absolute()) if output else ""
+    pinned = []
+    for spec in upstream:
+        path, _, rev = spec.rpartition("@")
+        if not path or not re.fullmatch(r"[0-9a-f]{40}(?:[0-9a-f]{24})?", rev):
+            raise ValueError("上游须指定路径和完整提交")
+        pinned.append(f"{Path(path).absolute()}@{rev}")
+    pinned.sort()
+    sources = {}
+    for name, path in sorted((repositories or {}).items()):
+        if not name or "=" in name or not path:
+            raise ValueError("构建来源须指定名称和路径")
+        sources[name] = str(Path(path).absolute())
+    args = [arg for spec in pinned for arg in ("--upstream", spec)]
+    for name, path in sources.items():
+        args.extend(["--source", f"{name}={path}"])
     commands = [["kn-build", "chapters", action, "--root", str(root / doc),
-                 "--output", folder or "<隔离输出目录>", "--commit", commit]
+                 "--output", folder or "<隔离输出目录>", "--commit", commit, *args]
                 for action in ("build", "validate")] if affected else []
     return dict(commit=commit, affected=affected, commands=commands, added=added, output=folder,
-                corrections=corrections, mentions=mentions)
+                upstream=pinned, repositories=sources, corrections=corrections, mentions=mentions)
 
 
 def verify_output(output, expected):
@@ -184,7 +199,8 @@ def verified_build(root, plan):
         from modules.knowledge.authoring.production.build import chapters
     except ImportError as error:
         raise ValueError("缺少章节构建接口，请升级 Agent") from error
-    entities, model, origin = chapters.resolve(doc, work["commit"], [], {})
+    entities, model, origin = chapters.resolve(
+        doc, work["commit"], work.get("upstream", []), work.get("repositories", {}))
     if (origin["validation"] != "full" or origin["commit"] != work["commit"]
             or digest(model) != plan["model"]["sha256"]):
         raise ValueError("构建模型或完整校验不符")
