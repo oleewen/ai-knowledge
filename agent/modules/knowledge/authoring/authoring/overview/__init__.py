@@ -165,8 +165,8 @@ def parse_table(text: str) -> OverviewTable:
             match = ROW_RE.match(line)
             if not active or not match:
                 continue
-            link = re.fullmatch(r"\[[^\]]+\]\(([^#()\s]+\.md#[^#()\s]+)\)", match["text"])
-            if link:
+            link = re.fullmatch(r"\[[^\]]+\]\(([^#()\s]+#[^#()\s]+)\)", match["text"])
+            if link and location(link[1])[0].endswith(".md"):
                 cell = match["delta"]
                 items.append(OverviewItem(link[1], match["text"], tuple(re.findall(r"\[([AUD])\]", cell)),
                                           cell=cell, offset=start + match.start("delta")))
