@@ -496,7 +496,7 @@ print_global_bucket() {
   print_bucket '全局路径收尾' "${items[@]}"
 }
 
-# consumer 内容批：预览 scaffold 后改写集与重填后须跑的第二次 CLI
+# consumer 内容批：预览两阶段路径改写候选
 print_consumer_batch_path_preview() {
   local batch="${1:?}" rel pair sample entity
   local -a scaffold_rels=() second_rels=() items=()
@@ -537,7 +537,7 @@ print_consumer_batch_path_preview() {
     done
   fi
   items+=('README Agent 注记（幂等）')
-  items+=("重填/迁移后须: --rewrite-agent-paths --batch $batch")
+  items+=("升级写入请使用 kb-upgrade")
   if [[ ${#second_rels[@]} -eq 0 ]]; then
     items+=('第二次路径改写候选: （空）')
   else

@@ -1,10 +1,4 @@
-"""Knowledge-library initialize and graded reset.
-
-Library install is not Agent package-store install. Preview never writes.
-Initialize refuses a non-empty target. Reset keeps identity and federation
-relations; full reset also requires backup, restore verification and overwrite
-authorization.
-"""
+"""Knowledge-library initialization and read-only reset previews."""
 from __future__ import annotations
 
 import hashlib
@@ -19,7 +13,6 @@ from . import InstallPlanError, approval_digest, serialize_plan
 LAYERS = ("application", "system", "business", "enterprise", "meta")
 RESET_LEVELS = ("generated", "structure", "full")
 IDENTITY_KEYS = ("LIBRARY_ID", "KNOWLEDGE_TYPE", "SOURCE")
-PROTECTED_NAMES = {".docsconfig", "knowledge-links.yaml"}
 
 
 def _config_text(identity: str, layer: str, source: str, path_config: Mapping[str, str]) -> str:
@@ -301,12 +294,6 @@ def preview_reset_library(target: str | Path, *, level: str) -> dict[str, Any]:
     }
 
 
-def _copy_backup(target: Path, backup: Path) -> None:
-    if backup.exists():
-        raise InstallPlanError(f"备份目录已存在: {backup}")
-    shutil.copytree(target, backup, symlinks=True)
-
-
 def _tree_state(root: Path) -> dict[str, str]:
     state: dict[str, str] = {}
     if not root.exists():
@@ -359,26 +346,6 @@ def verify_reset_restore(backup: str | Path, target: str | Path) -> dict[str, An
         }
 
 
-def _remove(path: Path) -> None:
-    if path.is_symlink() or path.is_file():
-        path.unlink()
-    elif path.is_dir():
-        shutil.rmtree(path)
-
-
-def _rebuild_verified(doc: Path, template: Path) -> bool:
-    for path in template.rglob("*"):
-        if not path.is_file() or path.is_symlink():
-            continue
-        relative = path.relative_to(template)
-        if relative.as_posix() == "knowledge-links.yaml":
-            continue
-        dest = doc / relative
-        if not dest.is_file() or dest.read_bytes() != path.read_bytes():
-            return False
-    return (doc / "DESIGN.md").is_file()
-
-
 def reset_library(
     target: str | Path,
     *,
@@ -387,54 +354,7 @@ def reset_library(
     backup: str | Path | None = None,
     overwrite: bool = False,
 ) -> dict[str, Any]:
-    plan = preview_reset_library(target, level=level)
-    if approval_digest(plan) != approve:
-        raise InstallPlanError("计划已变化或未批准，请重新预览")
-    root = Path(target)
-    config = _read_config(root)
-    doc = _doc_dir(root, config)
-    restore_verified = False
-    rebuild_verified = False
-    if level == "full":
-        if backup is None:
-            raise InstallPlanError("完整重置须提供备份")
-        if not overwrite:
-            raise InstallPlanError("完整重置须单独覆盖授权")
-        backup_path = Path(backup)
-        _copy_backup(root, backup_path)
-        verified = verify_reset_restore(backup_path, root)
-        restore_verified = bool(verified["ok"] and verified["target_matches_backup"])
-        if not restore_verified:
-            raise InstallPlanError("完整重置恢复核验失败")
-    identity_text = (root / ".docsconfig").read_text(encoding="utf-8")
-    links_path = doc / "knowledge-links.yaml"
-    links_text = links_path.read_text(encoding="utf-8") if links_path.is_file() else "links: []\n"
-    slot_dirs = [path for path in doc.iterdir() if path.name.endswith("-slots")] if doc.is_dir() else []
-    slot_snapshot = {path.name: path for path in slot_dirs}
-    for relative in plan["impact"]:
-        path = root / relative
-        if path.name in PROTECTED_NAMES or _is_slot(path, doc):
-            continue
-        if path.exists() or path.is_symlink():
-            _remove(path)
-    (root / ".docsconfig").write_text(identity_text, encoding="utf-8")
-    doc.mkdir(parents=True, exist_ok=True)
-    if level == "full":
-        template = _layer_template(config.get("SOURCE") or "", config.get("KNOWLEDGE_TYPE") or "")
-        _copy_layer(template, doc)
-        rebuild_verified = _rebuild_verified(doc, template)
-        if not rebuild_verified:
-            raise InstallPlanError("完整重置重建复验失败")
-    links_path.write_text(links_text, encoding="utf-8")
-    for name, path in slot_snapshot.items():
-        if not (doc / name).exists():
-            raise InstallPlanError(f"联邦槽位丢失: {name}")
-    result = dict(plan)
-    result["writes"] = True
-    result["restore_verified"] = restore_verified
-    result["rebuild_verified"] = rebuild_verified
-    result["backup"] = str(backup) if backup else ""
-    return result
+    raise InstallPlanError("旧知识库重置仅支持预览，请改用 kb-reset")
 
 
 def library_approval_digest(plan: Mapping[str, Any]) -> str:
