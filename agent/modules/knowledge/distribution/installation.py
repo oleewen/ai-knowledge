@@ -13,7 +13,9 @@ from pathlib import Path
 from typing import Any, Mapping
 
 from modules.core.foundation.common.filesystem import transaction as tx
-from .library import GENERATED, MANAGED, check_worktree, config, doc_name, instance_snapshot, template
+from .model import initial
+from .navigation import FILES, GENERATED, validate_links
+from .library import check_worktree, config, doc_name, instance_snapshot, template
 from .publishing import (library_approval_digest as approval_digest,
                          list_library_publish_points, select_library_publish_point)
 
@@ -64,9 +66,10 @@ def _plan(target, *, seed, identity, layer, source, path_config):
         raise InstallPlanError("缺少已切换的四层发布点")
     point = points[0]
     cfg = _config_text(identity, layer, source, path_config)
+    cfg += "".join(f"{key}={value}\n" for key, value in initial(source, point["commit"]).items())
     cfg += f"BASELINE_VERSION={point['version']}\nBASELINE_COMMIT={point['commit']}\n"
-    files = template(source, point["commit"], layer)
-    files.setdefault("knowledge-links.yaml", tx.File(b"links: []\n"))
+    files = template(source, point["commit"], layer, initialize=True)
+    validate_links(files, files)
     changes = {f"{doc}/{name}": value for name, value in files.items()}
     changes[".docsconfig"] = tx.File(cfg.encode(), 0o600)
     return dict(operation="seed_library" if seed else "initialize_library",
@@ -171,8 +174,8 @@ def _reset_plan(root, level):
         raise InstallPlanError("重置须指定原来源、版本和完整提交")
     check_worktree(source)
     select_library_publish_point(source, version, commit)
-    files = template(source, commit, cfg["KNOWLEDGE_TYPE"])
-    scope = GENERATED if level == "generated" else MANAGED
+    files = template(source, commit, cfg["KNOWLEDGE_TYPE"], initialize="MODEL_SHA256" in cfg)
+    scope = GENERATED if level == "generated" else FILES
     candidates = {f"{doc}/{name}": files[name] for name in sorted(scope & files.keys())}
     check_worktree(root, candidates)
     guards = instance_snapshot(root, doc, candidates)

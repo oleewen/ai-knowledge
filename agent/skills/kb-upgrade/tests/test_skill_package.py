@@ -50,6 +50,9 @@ class KbUpgradePackageTests(unittest.TestCase):
             for name in ("system", "solution", "company"):
                 (source / name).mkdir()
                 (source / name / "DESIGN.md").write_bytes((layer / "DESIGN.md").read_bytes())
+            schema = Path("agent/modules/knowledge/ontology/model/schemas/definitions.json")
+            (source / schema).parent.mkdir(parents=True)
+            (source / schema).write_bytes((AGENT.parent / schema).read_bytes())
             _git(source, "add", ".")
             _git(source, "commit", "-qm", "docs-publish: version 2026.1020.1")
             _git(source, "commit", "--allow-empty", "-qm", "docs-publish: version 2026.12.05")
@@ -76,7 +79,7 @@ class KbUpgradePackageTests(unittest.TestCase):
             (library / ".docsconfig").write_text(
                 "LIBRARY_ID=c1\nREPO_DIR=consumer\nDOC_DIR=docs\nAGENT_ROOT=/tmp\n"
                 f"AGENT_DIR=.agents\nKNOWLEDGE_TYPE=application\nSOURCE={source}\n"
-                f"BASELINE_VERSION=2026.12.05\nBASELINE_COMMIT={v1}\n",
+                f"MODEL_VERSION=definitions-1\nBASELINE_VERSION=2026.12.05\nBASELINE_COMMIT={v1}\n",
                 encoding="utf-8",
             )
             (doc / "DESIGN.md").write_text("---\nversion: 2026.12.05\n---\n# local\n", encoding="utf-8")
@@ -162,8 +165,8 @@ class KbUpgradePackageTests(unittest.TestCase):
             self.assertEqual(lock.read_text(), "keep")
             self.assertEqual((doc / "knowledge/BODY.md").read_text(), "body\n")
             self.assertTrue((slot / "a").is_symlink())
-            self.assertNotEqual(subprocess.run(cmd + ["preview", *args[:-1], "incremental"],
-                                               capture_output=True).returncode, 0)
+            same = json.loads(subprocess.check_output(cmd + ["preview", *args[:-1], "incremental"]))
+            self.assertEqual(same["route"], "noop")
 
     def test_routing_samples(self):
         samples = json.loads((ROOT / "evals" / "routing.json").read_text(encoding="utf-8"))
