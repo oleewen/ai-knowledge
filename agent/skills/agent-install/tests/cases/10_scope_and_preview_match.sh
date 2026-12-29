@@ -1,29 +1,27 @@
 #!/usr/bin/env bash
 set -euo pipefail
-TEST_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-source "$TEST_DIR/../test-lib.sh"
-
-FIXTURE="$(new_fake_home)"
-trap 'rm -rf "$FIXTURE"' EXIT
-make_meta_fixture "$FIXTURE/meta"
-
-run_agent_install "$FIXTURE" --meta "$ROOT_DIR" --scope=m --packages core/engineering/contracts --agents=cursor >"$FIXTURE/out" 2>&1
-run_agent_install "$FIXTURE" --meta "$FIXTURE/meta" --scope=s --agents=codex --dry-run >"$FIXTURE/preview" 2>&1
-assert_dir_not_exists "$FIXTURE/.codex"
-assert_file_exists "$FIXTURE/.agents/modules/core/engineering/contracts/git.md"
-assert_not_contains "$FIXTURE/.codex/modules" "$FIXTURE/preview"
-assert_not_contains "$FIXTURE/.codex/semantics" "$FIXTURE/preview"
-assert_not_contains "$FIXTURE/.codex/protocols" "$FIXTURE/preview"
-assert_contains "$FIXTURE/.codex/skills/item.txt -> $FIXTURE/.agents/skills/item.txt" "$FIXTURE/preview"
-run_agent_install "$FIXTURE" --meta "$FIXTURE/meta" --scope=s --agents=codex >"$FIXTURE/out" 2>&1
-assert_symlink_points_to "$FIXTURE/.codex/skills/item.txt" "$FIXTURE/.agents/skills/item.txt"
-assert_dir_not_exists "$FIXTURE/.codex/modules"
-assert_dir_not_exists "$FIXTURE/.codex/semantics"
-assert_dir_not_exists "$FIXTURE/.codex/protocols"
-
-# Existing stores must not hide newly added source entries in the preview.
-printf 'new\n' >"$FIXTURE/meta/agent/skills/new.txt"
-run_agent_install "$FIXTURE" --meta "$FIXTURE/meta" --scope=s --agents=codex --dry-run >"$FIXTURE/preview" 2>&1
-assert_contains "$FIXTURE/.codex/skills/new.txt -> $FIXTURE/.agents/skills/new.txt" "$FIXTURE/preview"
-assert_file_not_exists "$FIXTURE/.agents/skills/new.txt"
-pass "scope 不扩链其他资源；已有安装树的预览包含新增条目且不写入"
+source "$(dirname "${BASH_SOURCE[0]}")/../test-lib.sh"
+fixture_setup
+package module core/engineering/contracts
+install_packages core/engineering/contracts
+assert_dir_not_exists "$store/skills"
+entry=modules/core/engineering/contracts/__init__.py
+echo upstream >"$meta/agent/$entry"
+install_packages demo
+[[ ! -s "$store/$entry" ]]
+"$TEST_PYTHON" -B - "$plan" "$fixture/applied" "$home" <<'PY'
+import json, sys
+from pathlib import Path
+plan, applied = [json.loads(Path(p).read_bytes()) for p in sys.argv[1:3]]
+assert plan["changes"] == applied["changes"]
+assert all((Path(sys.argv[3]) / p).exists() for p in plan["changes"])
+assert {r["name"] for r in plan["lock"]["roots"]} == {"demo", "core/engineering/contracts"}
+PY
+package skill new
+preview --meta "$meta" --packages new
+assert_contains .codex/skills/new "$plan"
+assert_dir_not_exists "$ide/new"
+echo edited >"$store/$entry"
+reject preview --meta "$meta" --packages new
+assert_contains 未选包内容变化 "$log"
+pass "预览与落盘一致，保留旧根且新增技能可见"

@@ -1,40 +1,56 @@
 #!/usr/bin/env bash
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/../test-lib.sh"
-home="$(new_fake_home)"
-trap 'rm -rf "$home"' EXIT
-meta="$home/meta"
-mkdir -p "$meta/agent"
-cp -R "$ROOT_DIR"/agent/{modules,skills} "$meta/agent/"
-store="$home/.agents"
-install_runtime() {
-  HOME="$home" "$BASH5" "$meta/agent/skills/agent-install/scripts/agent-install.sh" \
-    --scope=a --workspace "$home" --target "$home" --agents=codex "$@"
-}
-install_runtime --meta "$meta" >"$home/log"
-[[ -f "$store/modules/sdx/architecture/labels.py" ]] || fail "全量安装缺少标签模块"
+fixture_setup
+# 使用真实模块及其导出，仅在临时源上将旧依赖格式改成夹具契约。
+"$TEST_PYTHON" -B - "$ROOT_DIR/agent/modules" "$meta/agent/modules" <<'PY'
+import json, shutil, sys
+from pathlib import Path
+import yaml
+
+source, target = map(Path, sys.argv[1:])
+pending = ["sdx/architecture", "knowledge/instance/cli", "platform/distribution/upgrade"]
+seen = set()
+while pending:
+    name = pending.pop()
+    if name in seen:
+        continue
+    seen.add(name)
+    root = source / name
+    data = yaml.safe_load((root / "manifest.yaml").read_bytes())
+    pending.extend(data.get("dependencies", {}))
+    dest = target / name
+    shutil.copytree(root, dest, dirs_exist_ok=True, ignore=shutil.ignore_patterns(
+        "tests", "__pycache__", "*.pyc", ".DS_Store", ".pytest_cache"))
+    if data.get("schema") != 2:
+        data = dict(schema=2, kind="module", name=name, contract="1.0.0", version="2026.1228.1",
+                    exports=data["exports"], distribution=data["distribution"],
+                    dependencies={dep: "[1.0.0, 2.0.0)" for dep in data.get("dependencies", {})})
+        (dest / "manifest.yaml").write_text(json.dumps(data))
+PY
+roots=sdx/architecture,knowledge/instance/cli,platform/distribution/upgrade
+# 消费端仍读取 WORK_SPACE，新安装器不再配置工作区。
+mkdir -p "$store"
+printf 'WORK_SPACE=%s\n' "$home" >"$store/configs"
+install_packages "$roots"
 [[ ! -e "$store/dev" && ! -e "$store/scripts" && ! -L "$store/scripts" ]]
 "$BASH5" -ec 'source "$1"' bash "$store/modules/core/foundation/scripts/lib/docs-core.sh"
 "$BASH5" "$store/modules/knowledge/instance/cli/scripts/validate-knowledge.sh" --help >/dev/null
-mkdir -p "$meta/agent/dev/tooling/tools"
-echo poison >"$meta/agent/dev/tooling/tools/validate-guide.sh"
-install_runtime --from "$meta" >"$home/log"
-[[ ! -e "$store/scripts" && ! -L "$store/scripts" ]]
-mv "$meta/agent/modules/sdx/architecture/labels.py" "$home/labels"
-if install_runtime --meta "$meta" >"$home/log" 2>&1; then fail "缺导出仍激活"; fi
-grep -q labels "$home/log"
-cmp "$home/labels" "$store/modules/sdx/architecture/labels.py"
-mv "$home/labels" "$meta/agent/modules/sdx/architecture/labels.py"
-# 导出文件存在但语法/导入失败时，不得继续激活安装树。
+reject preview --from "$meta"
 broken="$meta/agent/modules/sdx/architecture/labels.py"
-cp "$broken" "$home/labels.py"
-printf 'def broken(:\n' >"$broken"
-if install_runtime --meta "$meta" >"$home/log" 2>&1; then fail "损坏的 Python 导出仍激活"; fi
-grep -qE '正式工具不完整|语法|导入' "$home/log"
-cp "$home/labels.py" "$broken"
-printf '#!/usr/bin/env bash\nif [[ ; then\n' >"$meta/agent/modules/core/foundation/scripts/lib/version.sh"
-if install_runtime --meta "$meta" >"$home/log" 2>&1; then fail "损坏的 shell 资源仍激活"; fi
-grep -qE '正式工具不完整|语法|shell' "$home/log"
+mv "$broken" "$fixture/labels"
+reject preview --meta "$meta" --packages "$roots"
+assert_contains labels "$log"
+cmp "$fixture/labels" "$store/modules/sdx/architecture/labels.py"
+echo 'def broken(:' >"$broken"
+preview --meta "$meta" --packages "$roots"
+reject apply --meta "$meta" --packages "$roots" --approve "$(approval)"
+assert_contains 'integration 回归失败' "$log"
+cp "$fixture/labels" "$broken"
+echo 'if [[ ; then' >"$meta/agent/modules/core/foundation/scripts/lib/version.sh"
+preview --meta "$meta" --packages "$roots"
+reject apply --meta "$meta" --packages "$roots" --approve "$(approval)"
+assert_contains 'full 回归失败' "$log"
 cp "$ROOT_DIR/agent/modules/core/foundation/scripts/lib/version.sh" "$meta/agent/modules/core/foundation/scripts/lib/version.sh"
 
 source "$meta/agent/modules/core/foundation/scripts/lib/runtime-paths.sh"
@@ -106,4 +122,4 @@ if DOCS_UPGRADE_INJECT=second-write "$BASH5" -c 'source "$1"; apply_package_swit
 fi
 grep -q 第二包写入失败 error.log
 for item in alpha beta manifest.lock; do [[ "$(cat "target/$item")" == old ]]; done
-pass "隔离全量安装、导出检查、校验、标签、预览、链接与升级回退"
+pass "隔离模块安装、导出检查、校验、标签、预览、链接与升级回退"

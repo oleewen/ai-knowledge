@@ -2,87 +2,77 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-import yaml
-
 ROOT = Path(__file__).resolve().parents[1]
 AGENT = Path(__file__).resolve().parents[3]
 SCRIPT = ROOT / "scripts" / "install.py"
 
 
-def _manifest(name: str, version: str = "2026.12.19.1", deps: dict[str, str] | None = None) -> str:
-    lines = [
-        "schema_version: 1",
-        "kind: module",
-        f"name: {name}",
-        f'version: "{version}"',
-        "dependencies:" if deps else "dependencies: {}",
-    ]
-    if deps:
-        for key, value in deps.items():
-            lines.append(f'  {key}: "{value}"')
-    lines += [
-        "exports:",
-        "  api: src/mod.py",
-        "distribution:",
-        "  include: [manifest.yaml, src/mod.py]",
-        "  dev: []",
-    ]
-    return "\n".join(lines) + "\n"
-
-
 class AgentInstallPackageTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.repo = Path(temporary.name).resolve()
+        self.home = self.repo / "home"
+        self.home.mkdir()
+        self.agent = self.repo / "agent"
+        self.operator = self.repo / "operator"
+        self.operator.mkdir()
+
+    def package(self, name, *dependencies, kind="module", serial=1):
+        root = self.agent / (kind + "s") / name
+        root.mkdir(parents=True, exist_ok=True)
+        entry = "SKILL.md" if kind == "skill" else "mod.py"
+        (root / entry).write_text(f"---\nname: {name}\n---\n" if kind == "skill" else "VALUE = 1\n")
+        manifest = dict(schema=2, kind=kind, name=name, version=f"2026.1228.{serial}",
+                        contract="1.0.0", dependencies={d: "[1.0.0, 2.0.0)" for d in dependencies},
+                        exports={"entry": entry}, distribution={"include": [entry]})
+        (root / "manifest.yaml").write_text(json.dumps(manifest))
+        return root
+
+    def invoke(self, action, names, *extra):
+        return subprocess.run(
+            [sys.executable, "-IB", SCRIPT, action, "--meta", self.repo,
+             "--home", self.home, "--packages", names, *extra],
+            env=dict(os.environ, HOME=str(self.operator)), capture_output=True, text=True,
+        )
+
     def test_skill_manifest_and_entry(self):
         sys.path.insert(0, str(AGENT))
+        self.addCleanup(sys.path.pop, 0)
         from modules.core.development.skills import check_skill
 
         self.assertEqual(check_skill(ROOT), ("skill", "agent-install"))
         text = (ROOT / "SKILL.md").read_text(encoding="utf-8")
         self.assertIn("agent-upgrade", text)
-        self.assertIn("agent-repair", text)
+        self.assertIn("agent-install", text)
         self.assertNotIn("skill-upgrade", text)
 
-    def test_shell_rebuilds_partial_state_without_rebinding_retained_sources(self):
-        sys.path[:0] = [str(AGENT), str(SCRIPT.parent)]
-        self.addCleanup(sys.path.__delitem__, slice(0, 2))
-        import install_records
-        from modules.platform.distribution import installation as api
+    def test_partial_legacy_state_is_not_silently_rebuilt(self):
+        self.package("new")
+        state = self.home / ".agents/.agent-install/environment.json"
+        state.parent.mkdir(parents=True)
+        original = b'{"version":1,"packages":[],"roots":["old"]}'
+        state.write_bytes(original)
+        for action in ("preview", "apply"):
+            result = self.invoke(action, "new")
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("记录缺失", result.stderr)
+            self.assertEqual(state.read_bytes(), original)
+            self.assertFalse((self.home / ".agents/manifest.lock").exists())
 
-        with tempfile.TemporaryDirectory() as tmp:
-            store, catalog = Path(tmp) / "store", Path(tmp) / "source"
-            for name in ("old", "new", "dep"):
-                deps = {"dep": ">=2026.12.19.1,<2027.01.01.1"} if name == "new" else None
-                for base in (catalog, store):
-                    path = base / "modules" / name
-                    (path / "src").mkdir(parents=True)
-                    (path / "src/mod.py").write_text("VALUE = 1")
-                    (path / "manifest.yaml").write_text(_manifest(name, deps=deps))
-            legacy = api.build_install_plan(catalog, ["old", "new"], target=str(Path(tmp) / "ide"))
-            api.write_ownership(store, legacy)
-            (store / "manifest.lock").write_text(api.write_lock(legacy["packages"]))
-            state = store / ".agent-install/environment.json"
-            state.write_text(json.dumps(dict(version=1, packages=[], roots=[])))
-            plan = api.build_install_plan(catalog, ["new"], target=str(Path(tmp) / "ide"))
-            old_source = catalog / "modules/old/src/mod.py"
-            old_source.write_text("VALUE = 2")
-            projection = install_records.project(store, plan)
-            install_records.write(store, projection, ["codex"], activate=True)
-            saved = json.loads(state.read_bytes())
-            self.assertEqual(saved["roots"], ["new", "old"])
-            self.assertEqual(len(saved["packages"]), 3)
-            for item in saved["packages"]:
-                self.assertEqual(item["target"], "modules/" + item["name"])
-                self.assertEqual(item["store_path"], item["target"])
-            self.assertEqual(install_records.project(store, plan)[1], saved)
-            (store / "modules/old/src/mod.py").write_text("local edit")
-            with self.assertRaisesRegex(api.InstallPlanError, "retained package changed"):
-                install_records.project(store, plan)
-            self.assertEqual(json.loads(state.read_bytes()), saved)
+    def test_old_manifest_rejected_even_with_matching_package_name(self):
+        path = self.package("old") / "manifest.yaml"
+        path.write_text('schema_version: 1\nkind: module\nname: old\nversion: "2026.12.19.1"\n')
+        for action in ("preview", "apply"):
+            self.assertNotEqual(self.invoke(action, "old").returncode, 0)
+            self.assertFalse(list(self.home.iterdir()))
 
     def test_script_is_thin_orchestration(self):
         text = SCRIPT.read_text(encoding="utf-8")
@@ -90,75 +80,35 @@ class AgentInstallPackageTests(unittest.TestCase):
         self.assertNotIn("def build_install_plan", text)
         self.assertNotIn("def apply_plan", text)
 
-    def test_install_preview_and_apply_refuse_upgrade(self):
-        with tempfile.TemporaryDirectory(prefix="agent-install-") as tmp:
-            catalog = Path(tmp) / "catalog"
-            store = Path(tmp) / "store"
-            catalog.mkdir()
-            store.mkdir()
-            for name, deps in (("b", None), ("a", {"b": ">=2026.12.19.1,<2027.01.01.1"})):
-                root = catalog / name
-                (root / "src").mkdir(parents=True)
-                (root / "manifest.yaml").write_text(_manifest(name, deps=deps), encoding="utf-8")
-                (root / "src" / "mod.py").write_text("VALUE = 1\n", encoding="utf-8")
-            preview = subprocess.run(
-                [sys.executable, "-B", str(SCRIPT), "preview", "--source", str(catalog),
-                 "--store", str(store), "--packages", "a"],
-                check=False, capture_output=True, text=True,
-            )
-            self.assertEqual(preview.returncode, 0, preview.stderr)
-            payload = json.loads(preview.stdout)
-            self.assertEqual(payload["operation"], "install")
-            self.assertFalse((store / "modules").exists())
-            apply = subprocess.run(
-                [sys.executable, "-B", str(SCRIPT), "apply", "--source", str(catalog),
-                 "--store", str(store), "--packages", "a", "--approve", payload["approval"]],
-                check=False, capture_output=True, text=True,
-            )
-            self.assertEqual(apply.returncode, 0, apply.stderr)
-            self.assertTrue((store / "modules" / "a" / "src" / "mod.py").is_file())
-            (catalog / "a" / "manifest.yaml").write_text(
-                _manifest("a", "2026.12.19.2", {"b": ">=2026.12.19.1,<2027.01.01.1"}), encoding="utf-8")
-            refused = subprocess.run(
-                [sys.executable, "-B", str(SCRIPT), "preview", "--source", str(catalog),
-                 "--store", str(store), "--packages", "a"],
-                check=False, capture_output=True, text=True,
-            )
-            self.assertNotEqual(refused.returncode, 0)
-            version = yaml.safe_load((store / "modules" / "a" / "manifest.yaml").read_text(encoding="utf-8"))["version"]
-            self.assertEqual(version, "2026.12.19.1")
+    def test_changed_version_invalidates_approval_before_regression(self):
+        self.package("b")
+        self.package("a", "b")
+        preview = self.invoke("preview", "a")
+        self.assertEqual(preview.returncode, 0, preview.stderr)
+        payload = json.loads(preview.stdout)
+        self.assertEqual({p["name"] for p in payload["lock"]["packages"]}, {"a", "b"})
+        self.package("a", "b", serial=2)
+        result = self.invoke("apply", "a", "--approve", payload["approval"])
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("重新预览", result.stderr)
+        self.assertFalse(list(self.home.iterdir()))
+        self.assertFalse((self.repo / ".agent-regression").exists())
 
     def test_python_api_packages_stays_names_only(self):
-        """install.py --packages keeps name semantics: path tokens fail before any store write."""
-        with tempfile.TemporaryDirectory(prefix="agent-install-api-") as tmp:
-            store = Path(tmp) / "store"
-            store.mkdir()
-            before = sorted(p.relative_to(store) for p in store.rglob("*"))
-            for token in (
-                str(AGENT / "skills" / "agent-publish"),
-                str(AGENT / "skills" / "kb-publish"),
-                "./agent/skills/agent-publish",
-            ):
+        dep = "platform/distribution/publishing"
+        self.package(dep)
+        for name in ("agent-publish", "kb-publish"):
+            root = self.package(name, dep, kind="skill")
+            for token in (str(root), "./agent/skills/" + name):
                 for action in ("preview", "apply"):
-                    completed = subprocess.run(
-                        [sys.executable, "-B", str(SCRIPT), action, "--source", str(AGENT),
-                         "--store", str(store), "--packages", token],
-                        check=False, capture_output=True, text=True,
-                    )
-                    self.assertNotEqual(completed.returncode, 0, token + completed.stdout + completed.stderr)
-                    self.assertEqual(sorted(p.relative_to(store) for p in store.rglob("*")), before)
-            # Package names keep working and resolve the full publish closure.
-            preview = subprocess.run(
-                [sys.executable, "-B", str(SCRIPT), "preview", "--source", str(AGENT),
-                 "--store", str(store), "--packages", "agent-publish"],
-                check=False, capture_output=True, text=True,
-            )
-            self.assertEqual(preview.returncode, 0, preview.stderr)
-            payload = json.loads(preview.stdout)
-            names = [item["name"] for item in payload["packages"]]
-            self.assertIn("agent-publish", names)
-            self.assertIn("platform/distribution/publishing", names)
-            self.assertEqual(sorted(p.relative_to(store) for p in store.rglob("*")), before)
+                    result = self.invoke(action, token)
+                    self.assertNotEqual(result.returncode, 0, token)
+                    self.assertFalse(list(self.home.iterdir()))
+            result = self.invoke("preview", name)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            plan = json.loads(result.stdout)
+            self.assertEqual({row["name"] for row in plan["lock"]["packages"]}, {name, dep})
+            self.assertFalse(list(self.home.iterdir()))
 
     def test_routing_samples(self):
         samples = json.loads((ROOT / "evals" / "routing.json").read_text(encoding="utf-8"))
@@ -167,7 +117,7 @@ class AgentInstallPackageTests(unittest.TestCase):
         self.assertTrue(positives)
         self.assertTrue(negatives)
         self.assertTrue(any(item["expect"] == "agent-upgrade" for item in negatives))
-        self.assertTrue(any(item["expect"] == "agent-repair" for item in negatives))
+        self.assertTrue(any(item["expect"] == "agent-remove" for item in negatives))
 
 
 if __name__ == "__main__":

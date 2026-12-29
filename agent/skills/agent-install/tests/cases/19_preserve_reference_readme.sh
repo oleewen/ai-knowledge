@@ -1,11 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
-TEST_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-source "$TEST_DIR/../test-lib.sh"
-
-FIXTURE="$(new_fake_home)"
-trap 'rm -rf "$FIXTURE"' EXIT
-make_runtime_fixture "$FIXTURE/meta"
+source "$(dirname "${BASH_SOURCE[0]}")/../test-lib.sh"
+fixture_setup
 retained=(
   skills/demo/references/README.md
   skills/demo/nested/references/README.md
@@ -20,39 +16,15 @@ excluded=(
   skills/demo/tests/references/README.md
 )
 for item in "${retained[@]}" "${excluded[@]}"; do
-  mkdir -p "$FIXTURE/meta/agent/$(dirname "$item")"
-  printf 'reference navigation\n' >"$FIXTURE/meta/agent/$item"
+  mkdir -p "$meta/agent/$(dirname "$item")"
+  printf 'reference navigation\n' >"$meta/agent/$item"
 done
-
-make_fallback_path "$FIXTURE/bin"
-test_base_path="$PATH"
-for mode in native fallback; do
-  for phase in fresh upgrade; do
-    fixture_root="$FIXTURE/$mode-$phase"
-    mkdir -p "$fixture_root"
-    if [[ "$phase" == upgrade ]]; then
-      mkdir -p "$fixture_root/.agents"
-      cp -R "$FIXTURE/meta/agent/." "$fixture_root/.agents/"
-      printf 'old navigation\n' >"$fixture_root/.agents/skills/demo/references/README.md"
-    fi
-    if [[ "$mode" == fallback ]]; then export PATH="$FIXTURE/bin"; else export PATH="$test_base_path"; fi
-    run_agent_install "$fixture_root" --meta "$FIXTURE/meta" --scope=a --agents=codex --dry-run >"$fixture_root/preview" 2>&1
-    if [[ "$phase" == fresh ]]; then
-      assert_dir_not_exists "$fixture_root/.agents"
-    else
-      assert_contains 'old navigation' "$fixture_root/.agents/skills/demo/references/README.md"
-      for item in "${excluded[@]}"; do assert_file_exists "$fixture_root/.agents/$item"; done
-    fi
-    run_agent_install "$fixture_root" --meta "$FIXTURE/meta" --scope=a --agents=codex >"$fixture_root/out" 2>&1
-    for item in "${retained[@]}"; do
-      assert_file_exists "$fixture_root/.agents/$item"
-      assert_contains 'reference navigation' "$fixture_root/.agents/$item"
-    done
-    for item in "${excluded[@]}"; do assert_file_not_exists "$fixture_root/.agents/$item"; done
-    assert_file_exists "$fixture_root/.codex/skills/demo/references/README.md"
-    assert_dir_exists "$fixture_root/.codex/modules"
-  done
+package skill demo '' references/README.md nested/references/README.md
+for phase in fresh upgrade; do
+  for item in "${retained[@]}"; do echo "$phase" >"$meta/agent/$item"; done
+  install_packages demo
+  for item in "${retained[@]}"; do assert_contains "$phase" "$store/$item"; done
+  for item in "${excluded[@]}"; do assert_file_not_exists "$store/$item"; done
+  assert_file_exists "$ide/demo/references/README.md"
 done
-export PATH="$test_base_path"
-for item in "${retained[@]}" "${excluded[@]}"; do assert_file_exists "$FIXTURE/meta/agent/$item"; done
-pass '仅 skills/**/references/README.md 豁免；桶 README 仍排除；两种复制路径与升级一致'
+pass "仅交付清单列出的两级引用索引，重装更新内容"
