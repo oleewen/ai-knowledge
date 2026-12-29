@@ -369,27 +369,11 @@ class Candidate:
                 check([verb, key] in graph[target]["incoming"], (key, verb, target))
         return graph
 
-    def switch(self):
+    def switch(self, verify_in_place):
         # Reuse the fault harness against our populated repositories, never its seeded setUp.
         case = fixture.Federation()
         case.root, case.pins, case.target = self.root, self.pins, self.target
-        try:
-            case.approved()
-        except ValueError as error:
-            # Preserve the installed files and their permissions. Git checkouts
-            # reproduce the same commits but do not retain private Unix modes.
-            cfg = self.root / "enterprise/.docsconfig"
-            if str(error) != f"非常规文件: {cfg}" or cfg.stat().st_mode & 0o777 != 0o600:
-                raise
-            print("未解除：安装配置 0600 阻止原地切换。以下仅验证同提交 Git 克隆。", file=sys.stderr)
-            installed = self.root / "installed"
-            installed.mkdir()
-            for layer, pin in self.pins.items():
-                repo = self.root / layer
-                original = repo.rename(installed / layer)
-                git(self.root, "clone", "--quiet", "--no-local", str(original), str(repo))
-                check(git(repo, "rev-parse", "main") == pin, layer)
-            case.approved()
+        case.approved()
         for row in case.plan["libraries"]:
             layer = row["layer"]
             preview = json.loads(self.command(
@@ -410,8 +394,10 @@ class Candidate:
         case.window = fixture.entry.Window(self.root)
         case.blocked()
         check(case.changed() == ["enterprise", "business"], "中断位置")
+        verify_in_place("interrupted")
         case.window.rollback(**case.authorization)
         with case.window.access():
+            verify_in_place("restored")
             check(not case.changed() and before == case.contents(), "回退文件或基线不一致")
         # A restored worktree can invalidate the previous preview. Review again
         # and require identical input commits and approved output bytes.
@@ -422,6 +408,7 @@ class Candidate:
                   new["layer"])
         case.window.apply(case.plan, **case.authorization)
         with case.window.access():
+            verify_in_place("accepted")
             for layer, pin in self.pins.items():
                 repo = self.root / layer
                 cfg = config(repo)

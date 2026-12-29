@@ -1,4 +1,6 @@
 """Ticket 12. Exercise the same chapters before, during and after cutover."""
+import os
+import stat
 import unittest
 
 from verify_lightweight import rehearsal
@@ -12,6 +14,18 @@ class Lightweight(unittest.TestCase):
             run.initialize()
             self.assertEqual(len(run.types), 43)
             self.assertEqual(run.versions, ["2026.1229.2", "2026.1229.1"])
+            repos = [docs.parent for docs in run.docs.values()]
+            originals = [(repo / ".git").stat() for repo in repos]
+            phases = []
+
+            def verify_in_place(phase):
+                phases.append(phase)
+                for repo, original in zip(repos, originals, strict=True):
+                    with self.subTest(layer=repo.name, phase=phase):
+                        self.assertTrue(os.path.samestat((repo / ".git").lstat(), original))
+                        self.assertEqual(stat.S_IMODE((repo / ".docsconfig").lstat().st_mode), 0o600)
+
+            verify_in_place("installed")
             run.write_chapters()
             self.assertIn("交易仅订阅通知", run.query("enterprise", "BS-EXAMPLE")["body"])
             graph = run.rebuild()
@@ -20,7 +34,8 @@ class Lightweight(unittest.TestCase):
             self.assertEqual(graph["DS-ROW"]["declaration"]["attributes"]["subtype"], "TBL")
             self.assertEqual(graph["DS-CACHE"]["type"], "DS")
             self.check_relationships(graph)
-            run.switch()
+            run.switch(verify_in_place)
+            self.assertEqual(phases, ["installed", "interrupted", "restored", "accepted"])
             self.assertIn("交易仅订阅通知", run.query("enterprise", "BS-EXAMPLE")["body"])
 
     def check_relationships(self, graph):
