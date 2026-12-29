@@ -214,6 +214,7 @@ class Install:
 
     def source(self):
         review = {}
+        routing = None
         if self.external:
             if self.meta or self.packages:
                 raise ValueError("外部来源须单独选择")
@@ -224,6 +225,8 @@ class Install:
             agent = self.meta.resolve() / "agent" if self.meta else AGENT
             origin = "local-source"
             roots, pool = _source(agent, self.packages)
+            if not self.packages and (agent / "skills/routing.md").is_file():
+                _, routing = read_snapshot(agent, "skills/routing.md")
         previous = managed.read(self.home)
         if previous:
             if previous["lock"]["source"] != origin or previous["lock"]["platform"] != sys.platform:
@@ -240,7 +243,8 @@ class Install:
         evidence = json.dumps(dict(path=str(agent), review=review), sort_keys=True)
         return managed.Source(plan, candidates, artifacts.unpack, evidence=evidence,
                               ides=None if previous else ("codex",), cli=tools,
-                              unpack_cli=managed.python_cli)
+                              unpack_cli=managed.python_cli, routing=routing,
+                              initialize_config=not self.external and any(kind == "skill" for kind, _ in roots))
 
     def preview(self):
         source = self.source()
