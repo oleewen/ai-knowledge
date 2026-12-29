@@ -89,24 +89,47 @@ def relative(root, name):
 
 def outside_section(content, anchor):
     """Require one real H2 and keep the rest of the accepted chapter byte-identical."""
-    lines = content.splitlines(keepends=True)
+    raw = content.encode()
+    parsed = document.parse_markdown(raw)
+    require(parsed["safe_eof_append"], "代码块或元数据未闭合")
     headings = []
-    fence = None
-    for index, line in enumerate(lines):
-        marker = re.match(r"^ {0,3}(\x60{3,}|~{3,})", line)
-        if marker:
-            if not fence:
-                fence = marker[1]
-            elif line.strip().startswith(fence) and not line.strip().strip(fence[0]):
-                fence = None
-        if not fence and re.match(r"^#{1,2}[ \t]", line):
-            headings.append(index)
-    matches = [i for i in headings if lines[i].startswith("##")
-               and lines[i][2:].strip().lower().replace(" ", "-") == anchor.lower()]
-    require(len(matches) == 1 and not fence, "二级锚点不存在、重复或代码块未闭合")
+    for start, end in parsed["body_regions"]:
+        offset = start
+        paragraph = []
+        for line in raw[start:end].splitlines(keepends=True):
+            text = line.decode().rstrip("\r\n")
+            after = offset + len(line)
+            atx = re.fullmatch(r" {0,3}(#{1,6})(?:[ \t]+(.*))?", text)
+            underline = re.fullmatch(r" {0,3}(=+|-+)[ \t]*", text)
+            if atx:
+                title = re.sub(r"[ \t]+#+[ \t]*$", "", atx[2] or "")
+                headings.append((offset, after, len(atx[1]), title))
+                paragraph.clear()
+            elif underline:
+                if paragraph:
+                    require(len(paragraph) == 1, "多行 Setext 标题边界不明")
+                    begin, title = paragraph[0]
+                    level = 1 if underline[1].startswith("=") else 2
+                    headings.append((begin, after, level, title))
+                paragraph.clear()
+            elif text.strip():
+                paragraph.append((offset, text))
+            else:
+                paragraph.clear()
+            offset = after
+
+    matches = [after for _, after, level, title in headings
+               if level == 2 and title.strip().lower().replace(" ", "-") == anchor]
+    require(len(matches) == 1, "二级锚点不存在或重复")
     start, = matches
-    end = next((i for i in headings if i > start), len(lines))
-    return lines[:start + 1], lines[end:]
+    end = next((begin for begin, _, level, _ in headings if begin >= start and level <= 2), len(raw))
+    return raw[:start], raw[end:]
+
+
+def check_models(*texts):
+    for text in texts:
+        if text is not None:
+            document.check_write(text.encode())
 
 
 def prepare(repo, args):
@@ -118,8 +141,10 @@ def prepare(repo, args):
     require(path != chapter and args.basis and args.basis.strip(), "须提供独立章节和验收依据")
     anchor = args.anchor.removeprefix("#")
     key = args.overview_key or os.path.relpath(chapter, Path(path).parent) + "#" + anchor
-    require(key.endswith("#" + anchor) and
-            (root / path).parent.joinpath(key.split("#")[0]).resolve() == root / chapter,
+    linked_path, linked_anchor = overview.location(key)
+    _, anchor = overview.location("#" + anchor)
+    require(anchor and linked_anchor == anchor and not Path(linked_path).is_absolute() and
+            (root / path).parent.joinpath(linked_path).resolve() == root / chapter,
             "副标题链接与章节不符")
     items = args.entry
     require(items and len(items) == len(set(items)), "须逐条选择不重复的原文")
@@ -139,6 +164,7 @@ def prepare(repo, args):
     projected = overview.project_snapshot(base, text, key, items)
     originals = overview.entries(overview.target(projected, key))
     require(all(originals.count(item) == 1 for item in items), "快照原文不唯一")
+    check_models(original, args.content, base, text, projected)
     if projected != base:
         repo.commit({path: projected}, f"docs(overview): 保存归档前原文 {batch}", snapshots)
     change = dict(batch=batch, branch=repo.branch, start=repo.head, overview=path, key=key,
@@ -202,7 +228,9 @@ def finish(repo, args):
         require(original == change["content"], "已验收章节变化")
     else:
         require(repo.head == change["start"], "起点变化")
-    outside_section(original, change["anchor"])
+    anchor = overview.location(change["key"])[1]
+    require(outside_section(original, anchor) == outside_section(change["content"], anchor),
+            "仅允许变更验收小节正文")
     disk = snapshots[path][1].decode()
     pending = overview.entries(overview.target(disk, key))
     settle = [item for item in remaining if pending.count(item) == 1]
@@ -213,6 +241,7 @@ def finish(repo, args):
         changes[chapter] = change["content"]
     message = (f"docs(archive): 结清验收原文\n\nStart: {change['start']}\n"
                f"Plan: {plan.plan_id}\nBatch: {change['batch']}")
+    check_models(original, change["content"], base, disk, updated, changes[path])
     repo.commit(changes, message, snapshots)
     # A crash before this checkpoint leaves a mismatching HEAD, never a replayable plan.
     if chapter in changes:

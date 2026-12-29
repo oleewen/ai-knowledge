@@ -44,6 +44,19 @@ class OverviewApiTests(unittest.TestCase):
         with self.assertRaises(ov.OverviewError):
             ov.merge_delta(table.items, [ov.OverviewItem("order.md#refund", "文本", ("A",))])
 
+    def test_equivalent_links_share_one_location_without_rewriting_links(self):
+        header = "| 主标题 | 副标题 | 待归档 |\r\n| --- | --- | --- |\r\n"
+        row = "| 支付 | [退款](c.md#退款) |  [A] 原路  |\r\n"
+        for alias in ("./c.md#退款", "sub/../c.md#退款", "c.md#%E9%80%80%E6%AC%BE"):
+            with self.subTest(alias=alias):
+                disk = header + row.replace("c.md#退款", alias)
+                with self.assertRaises(ov.OverviewError):
+                    ov.remove_entries(disk + row, "c.md#退款", ["[A] 原路"])
+                self.assertEqual(ov.remove_entries(disk, "c.md#退款", ["[A] 原路"]),
+                                 disk.replace("[A] 原路", "—"))
+                self.assertEqual(ov.project_snapshot(header + row, disk, alias, ["[A] 原路"]),
+                                 header + row)
+
     def test_roundtrip(self):
         text = ov.render_table(self.table)
         parsed = ov.parse_table(text)

@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any, Mapping
 
 from modules.core.foundation.common import filesystem
+from modules.core.foundation.common.markdown import parse_markdown
 from modules.knowledge.ontology.model import frontmatter
 from modules.knowledge.ontology.model.profile import check_runtime_metadata, require_writable_model
 from modules.knowledge.instance.document import markdown
@@ -235,7 +236,7 @@ def _parse_section_bounds(raw: bytes, heading: str) -> tuple[int, int] | None:
     return body_start, end
 
 
-def _check_write(content: bytes) -> None:
+def check_write(content: bytes) -> None:
     if not content.startswith(b"---"):
         return
     parsed = view(content.decode("utf-8"))
@@ -260,8 +261,8 @@ def apply_preview(root: Path, relative: str, preview: Preview, expected: filesys
         raise BaselineConflict(f"基线冲突: {relative}")
     if current != preview.original:
         raise BaselineConflict(f"文件已变化: {relative}")
-    _check_write(current)
-    _check_write(preview.updated)
+    check_write(current)
+    check_write(preview.updated)
     try:
         return filesystem.replace(root, relative, snapshot, preview.updated)
     except filesystem.Conflict as exc:
@@ -276,7 +277,7 @@ def create(root: Path, relative: str, content: bytes) -> filesystem.Snapshot:
     """Create a new document exclusively, then return its snapshot."""
     if not isinstance(content, bytes):
         raise TypeError("expected bytes")
-    _check_write(content)
+    check_write(content)
     root = Path(root)
     target = root / relative
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -313,6 +314,7 @@ __all__ = [
     "FieldChange",
     "Preview",
     "apply_preview",
+    "check_write",
     "create",
     "document_digest",
     "entity_iri",
@@ -321,6 +323,7 @@ __all__ = [
     "markdown",
     "node_key",
     "parse_document",
+    "parse_markdown",
     "preview_body",
     "preview_fields",
     "preview_section",

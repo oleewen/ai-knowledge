@@ -6,7 +6,9 @@ Governance gate result from the caller.
 """
 from __future__ import annotations
 
+import posixpath
 import re
+from urllib.parse import unquote
 from dataclasses import dataclass, field
 from typing import Iterable
 
@@ -52,8 +54,14 @@ def linked(text: str) -> bool:
     return bool(HEADER.search(text))
 
 
+def location(key: str) -> tuple[str, str]:
+    """Compare links relative to the same overview, preserving source spelling."""
+    path, _, anchor = key.partition("#")
+    return posixpath.normpath(unquote(path)), unquote(anchor).strip().lower().replace(" ", "-")
+
+
 def target(text: str, key: str) -> OverviewItem:
-    rows = [row for row in parse_table(text).items if row.key == key and row.cell is not None]
+    rows = [row for row in parse_table(text).items if row.cell is not None and location(row.key) == location(key)]
     if len(rows) != 1:
         raise OverviewError(f"副标题链接缺失或重复: {key}")
     return rows[0]
@@ -107,7 +115,7 @@ def remove_entries(text: str, key: str, selected: list[str]) -> str:
 def project_snapshot(base: str | None, text: str, key: str, selected: list[str]) -> str:
     """Project only selected originals, even when the row first appears on disk."""
     row = target(text, key)
-    if base and any(item.key == key for item in parse_table(base).items):
+    if base and any(item.cell is not None and location(item.key) == location(key) for item in parse_table(base).items):
         prior = entries(target(base, key))
         if any(prior.count(item) > 1 for item in selected):
             raise OverviewError("起点原文重复")
@@ -291,6 +299,7 @@ __all__ = [
     "append_entries",
     "entries",
     "linked",
+    "location",
     "marked",
     "project_snapshot",
     "remove_entries",
