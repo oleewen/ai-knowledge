@@ -30,7 +30,7 @@ class AffectedConsumers(unittest.TestCase):
         self.model = modules / "knowledge/ontology/model"
         self.model.mkdir(parents=True)
         (self.model / "manifest.yaml").write_text("kind: module\nname: knowledge/ontology/model\n")
-        for package in ("ontology/cli", "federation", "instance/document", "instance/cli", "ontology/query"):
+        for package in ("distribution", "ontology/cli", "federation", "instance/document", "instance/cli", "ontology/query"):
             directory = modules / "knowledge" / package
             directory.mkdir(parents=True)
             (directory / "manifest.yaml").write_text(f"kind: module\nname: knowledge/{package}\n")
@@ -45,6 +45,7 @@ class AffectedConsumers(unittest.TestCase):
 
     def test_installed_commands_select_module_runtime(self):
         for relative, expected in (
+            ("distribution/upgrade-compat.py", 1),
             ("ontology/cli/scripts/generate.py", 1),
             ("federation/docs-link.sh", 1),
             ("instance/cli/scripts/validate-knowledge.sh", 1),

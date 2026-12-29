@@ -25,13 +25,14 @@ cp "$TESTING/"{runner,discovery,reporting,case_runner}.py "$fixture/agent/dev/te
 aggregate="$fixture/agent/dev/testing/run.sh"
 
 expected_quick=$'bash-guard\nshared-config\nshared-io\nshared-runtime\ntest-core\ntesting-tests\nkb-publish\nlink-reachable\nknowledge-validation\nfederation-write\nkb-link\nkn-ontology\nagent-install\nbootstrap\nkn-agent'
-skill_suites=(kb-install kb-upgrade kn-index sdx-analysis sdx-srs sdx-prd sdx-architecture sdx-fsd sdx-design sdx-test sdx-solution sdx-domain-division sdx-decision sdx-review sdx-architecture-asd sdx-fsd-validate sdx-design-validate sdx-test-validate sdx-analysis-validate sdx-solution-validate sdx-srs-validate sdx-prd-validate sdx-domains-validate kn-archive kn-build kn-distill doc-merge doc-revise doc-simplify kn-tag agent-upgrade agent-repair agent-remove agent-publish kb-reset kn-extract kn-review doc-review)
+skill_suites=(kb-install kb-upgrade kn-index sdx-analysis sdx-srs sdx-prd sdx-architecture sdx-fsd sdx-design sdx-test sdx-solution sdx-domain-division sdx-decision sdx-review sdx-architecture-asd sdx-fsd-validate sdx-design-validate sdx-test-validate sdx-analysis-validate sdx-solution-validate sdx-srs-validate sdx-prd-validate sdx-domains-validate kn-archive kn-build kn-distill doc-merge doc-revise doc-simplify kn-tag agent-upgrade agent-remove agent-publish kb-reset kn-extract kn-review doc-review)
 expected_full="${expected_quick}"$'\n'"$(printf '%s\n' "${skill_suites[@]}")"
 # 冻结切换前的短名集合，只比较计划，不重复执行真实套件。
 for mode in quick full; do
   expected="expected_$mode"
   "$BASH" "$TESTING/run.sh" --list "--$mode" --no-integration >"$fixture/plan"
   [[ -z "$(sort "$fixture/plan" | uniq -d)" ]] || fail "$mode 重复派发"
+  if grep -Fxq agent-repair "$fixture/plan"; then fail "$mode 仍派发退役的修复入口"; fi
   missing="$(comm -23 <(sort <<<"${!expected}") <(sort "$fixture/plan"))"
   [[ -z "$missing" ]] || fail "$mode 漏掉旧套件 $missing"
 done
@@ -173,7 +174,7 @@ for name in base left right inferred; do
   dir="$fixture/agent/modules/$name"
   mkdir -p "$dir/tests"
   printf 'kind: module\nname: %s\n' "$name" >"$dir/manifest.yaml"
-  if [[ $name != base ]]; then echo 'dependencies: {base: "*"}' >>"$dir/manifest.yaml"; fi
+  if [[ $name != base ]]; then echo 'dependencies: {base: "[1.0.0, 2.0.0)"}' >>"$dir/manifest.yaml"; fi
   if [[ $name == inferred ]]; then
     echo 'echo inferred >>"$SUITE_TRACE"' >"$dir/tests/test_auto.sh"
     continue
@@ -181,7 +182,7 @@ for name in base left right inferred; do
   echo 'suites: [{id: check, runner: bash, path: check.sh}]' >"$dir/tests/suites.yaml"
   echo "echo $name >>\"\$SUITE_TRACE\"" >"$dir/tests/check.sh"
 done
-echo 'dependencies: {left: "*", right: "*"}' >>"$pkg/manifest.yaml"
+printf 'dependencies: {left: "[1.0.0, 2.0.0)"}\ncapabilities: {optional: {right: "[1.0.0, 2.0.0)"}}\n' >>"$pkg/manifest.yaml"
 echo 'echo manual >>"$SUITE_TRACE"' >"$pkg/tests/manual.sh"
 : >"$SUITE_TRACE"
 "$BASH" "$aggregate" --full --jobs 1 --no-integration >"$fixture/out"
@@ -196,6 +197,13 @@ echo change >"$fixture/agent/modules/base/input"
 : >"$SUITE_TRACE"
 "$BASH" "$aggregate" --affected --jobs 1 --no-integration >"$fixture/out"
 [[ "$(sort "$SUITE_TRACE")" == $'base\ninferred\nleft\nright\nslow\nsmoke' ]] || fail '反向闭包漏测、重复或误选'
+
+echo change >"$fixture/agent/modules/right/input"
+git -C "$fixture" add agent/modules/base/input
+git -C "$fixture" -c user.name=test -c user.email=test@example.com commit -qm base
+: >"$SUITE_TRACE"
+"$BASH" "$aggregate" --affected --jobs 1 --no-integration >"$fixture/out"
+[[ "$(sort "$SUITE_TRACE")" == $'right\nslow\nsmoke' ]] || fail '能力依赖变更漏测消费者'
 
 echo unknown >"$fixture/agent/unmapped.py"
 : >"$SUITE_TRACE"

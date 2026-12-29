@@ -18,10 +18,10 @@ class LinkReachabilityTest(unittest.TestCase):
         self.workspace = Path(self.temp.name).resolve()
         self.repo = self.workspace / "sample"
         self.agent = self.repo / "agent"
-        scripts = self.agent / "scripts"
+        scripts = self.agent / "dev/tooling"
         (scripts / "tools").mkdir(parents=True)
         # 夹具物化真源：foundation lib + tooling tools（不拷 scripts 薄包装）
-        shutil.copytree(ROOT / "agent/modules/core/foundation/scripts/lib", scripts / "lib")
+        shutil.copytree(ROOT / "agent/modules/core/foundation/scripts/lib", self.agent / "modules/core/foundation/scripts/lib")
         tools_src = ROOT / "agent/dev/tooling/tools"
         for tool in ("validate-link-reachable.sh", "validate_link_reachable.py"):
             shutil.copy2(tools_src / tool, scripts / "tools")
@@ -43,7 +43,7 @@ class LinkReachabilityTest(unittest.TestCase):
 
     def check(self, *args):
         return subprocess.run(
-            [os.environ.get("TEST_BASH", "bash"), str(self.agent / "scripts/tools/validate-link-reachable.sh"), *args],
+            [os.environ.get("TEST_BASH", "bash"), str(self.agent / "dev/tooling/tools/validate-link-reachable.sh"), *args],
             cwd=self.repo, capture_output=True, text=True,
         )
 
@@ -57,7 +57,7 @@ class LinkReachabilityTest(unittest.TestCase):
              "spec = importlib.util.spec_from_file_location('link_scanner', sys.argv[1]); "
              "scanner = importlib.util.module_from_spec(spec); "
              "spec.loader.exec_module(scanner)",
-             str(self.agent / "scripts/tools/validate_link_reachable.py")],
+             str(self.agent / "dev/tooling/tools/validate_link_reachable.py")],
             cwd=self.repo, env=environment, capture_output=True, text=True,
         )
         self.assertEqual(result.returncode, 0, result.stderr)
