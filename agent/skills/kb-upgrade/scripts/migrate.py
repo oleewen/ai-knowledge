@@ -174,36 +174,66 @@ def relocate(raw, moves, changes):
                 changes[line] = f"{label}: {moved}"
 
 
-# Protect matched quotations and backtick runs, including code containing shorter runs.
-_INLINE = re.compile(
-    r"""(?P<ticks>`+).*?(?:(?<!`)(?P=ticks)(?!`)|$)"""
-    r"""|「[^」]*(?:」|$)|『[^』]*(?:』|$)|“[^”]*(?:”|$)|‘[^’]*(?:’|$)"""
-    r"""|"[^"]*(?:"|$)|'[^']*(?:'|$)"""
-    r"""|(?<![A-Za-z0-9_-])(?P<term>DS|PDS|TBL)(?![A-Za-z0-9_-])""",
-    re.DOTALL,
-)
+_QUOTES = {"「": "」", "『": "』", "“": "”", "‘": "’", '"': '"', "'": "'"}
+_TERM = re.compile(r"(?<![A-Za-z0-9_-])(?:DS|PDS|TBL)(?![A-Za-z0-9_-])")
 
 
-def narrative_edits(text):
+def narrative_edits(text, positions):
     for old, new in (("DS", "DB"), ("PDS", "DS"), ("TBL", "DS 表子类")):
-        yield _INLINE.sub(lambda m: new if m["term"] == old else m[0], text)
+        yield _TERM.sub(lambda m: new if m.start() in positions and m[0] == old else m[0], text)
 
 
-def protected_lines(raw, parsed):
+def editable_terms(lines):
+    """Hold a paragraph until all delimiters are known. Never guess a nested boundary."""
+    allowed, pending = {}, {}
+    stack, ticks, symmetric = [], None, set()
+    ambiguous = False
+    for number, line in enumerate(lines):
+        if not line.strip():
+            if not (ambiguous or stack or ticks):
+                allowed.update(pending)
+            pending.clear()
+            symmetric.clear()
+            ambiguous = bool(stack or ticks)
+            continue
+        positions = set()
+        for token in re.finditer(r"`+|.", line):
+            char = token[0]
+            if char.startswith("`"):
+                if not ticks:
+                    ticks = char
+                elif ticks == char:
+                    ticks = None
+            elif ticks:
+                continue
+            elif stack and char == stack[-1]:
+                stack.pop()
+            elif char in _QUOTES:
+                # Straight quotes cannot distinguish another pair from nesting.
+                ambiguous |= bool(stack) or char in symmetric
+                if char == _QUOTES[char]:
+                    symmetric.add(char)
+                stack.append(_QUOTES[char])
+            elif char in _QUOTES.values():
+                ambiguous = True
+            elif not stack and char in "DPT":
+                positions.add(token.start())
+        if stack or ticks:
+            ambiguous = True
+        if positions:
+            pending[number] = positions
+    if not ambiguous:
+        allowed.update(pending)
+    return allowed
+
+
+def narrative_positions(raw, parsed):
     """Reject whole lines crossing quote/code boundaries, including unclosed spans."""
     masked = bytearray(raw)
     for span in parsed["excluded"]:
         start, end = span["start_byte"], span["end_byte"]
         masked[start:end] = re.sub(rb"[^\r\n]", b" ", raw[start:end])
-    text = masked.decode()
-    blocked = set()
-    cursor = number = 0
-    for match in _INLINE.finditer(text):
-        if "\n" in match[0]:
-            number += text.count("\n", cursor, match.start())
-            cursor = match.start()
-            blocked.update(range(number, number + match[0].count("\n") + 1))
-
+    allowed = editable_terms(masked.decode().splitlines())
     history = [(s["start_byte"], s["end_byte"]) for s in parsed["sections"]
                if s["heading"].startswith(("历史", "引文", "曾用名"))]
     paragraph = False
@@ -215,15 +245,15 @@ def protected_lines(raw, parsed):
         elif content.startswith((">", "历史", "引文", "曾用名")):
             paragraph = True
         if paragraph or any(a <= offset < b for a, b in history):
-            blocked.add(number)
+            allowed.pop(number, None)
         offset += len(line)
-    return blocked
+    return allowed
 
 
 def edit(raw, changes, *, structured):
     parsed = sources.parse_markdown(raw)
     regions = parsed["body_regions"]
-    blocked = set() if structured else protected_lines(raw, parsed)
+    allowed = {} if structured else narrative_positions(raw, parsed)
     output, found, offset = [], set(), 0
     for number, line in enumerate(raw.splitlines(keepends=True)):
         text = line.decode().rstrip("\r\n")
@@ -232,8 +262,8 @@ def edit(raw, changes, *, structured):
             if text in found or not text.strip():
                 raise ValueError("改写位置不唯一")
             if not structured:
-                if (number in blocked or text.lstrip().startswith(("-", "#"))
-                        or value == text or value not in narrative_edits(text)):
+                if (number not in allowed or text.lstrip().startswith(("-", "#"))
+                        or value == text or value not in narrative_edits(text, allowed[number])):
                     raise ValueError("只可审查改写当前叙事旧称")
             found.add(text)
             line_out = value.encode() + line[len(text.encode()):] if value else b""

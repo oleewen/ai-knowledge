@@ -312,3 +312,21 @@ class Migration(unittest.TestCase):
         prefix = header + "### 历史\n旧说明\n\n### 当前\n```text\n「\n```\n历史：保留\n\n"
         path.write_text(prefix + line + "\n")
         self.assertEqual(self.migrate()["draft"]["facts.md"], prefix + "这里用 DB。\n")
+
+    def test_nested_and_ambiguous_quotes_block_the_whole_paragraph(self):
+        path = self.old / "facts.md"
+        header = "## 订单域\n- 类型: BD\n- ID: BD-A\n\n"
+        line = "这里用 DS。"
+        self.review.write_text(json.dumps({"rewrite": {"facts.md": {line: "这里用 DB。"}}}))
+        for paragraph in ("原文“旧版说“存储”\n这里用 DS。\n”",
+                          "原文「旧版说『存储』」\n这里用 DS。",
+                          "这里用 DS。\n原文“旧版说“存储””",
+                          "原文“存储」\n这里用 DS。\n”",
+                          "原文存储”\n这里用 DS。",
+                          '原文"旧版说"存储"内容"\n这里用 DS。'):
+            with self.subTest(paragraph=paragraph):
+                path.write_text(header + paragraph)
+                self.migrate("叙事")
+        prefix = header + "原文“旧版说“存储””\n\n"
+        path.write_text(prefix + line)
+        self.assertEqual(self.migrate()["draft"]["facts.md"], prefix + "这里用 DB。")
