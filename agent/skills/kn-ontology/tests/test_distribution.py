@@ -86,23 +86,69 @@ class ManagedOntologyTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
         return json.loads(result.stdout)
 
+    def run_generate(self, expression):
+        return subprocess.run(
+            [sys.executable, "-IB", "-c",
+             "import sys; sys.path.insert(0, sys.argv[1]); "
+             "from modules.knowledge.ontology import cli; "
+             f"raise SystemExit({expression})", self.store],
+            cwd=self.repo, capture_output=True, text=True,
+        )
+
+    def test_generate_without_engine_refuses_before_writing(self):
+        selected = install(self.store, "modules/knowledge/ontology/cli")
+        self.assertNotIn("modules/" + ENGINE, selected)
+        generated = self.store / "modules" / MODEL / "generated"
+
+        def snapshot():
+            return {p.name: (p.stat().st_mtime_ns, p.read_bytes()) for p in generated.iterdir()}
+
+        before = snapshot()
+        result = self.run_generate("cli.generate()")
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("NOT_RUN", result.stdout)
+        self.assertIn("engine", result.stdout)
+        self.assertNotIn("Traceback", result.stderr)
+        self.assertEqual(snapshot(), before)
+        command = self.run_generate("cli.main(['generate', '--json'])")
+        self.assertEqual(command.returncode, 2, command.stderr)
+        payload = json.loads(command.stdout)
+        self.assertEqual(payload["status"], "NOT_RUN")
+        self.assertEqual(payload["errors"][0]["code"], "DEPENDENCY_MISSING")
+        self.assertIn("engine", payload["errors"][0]["message"])
+        cli_root = "modules/knowledge/ontology/cli"
+        entry = self.store / cli_root / candidate(cli_root)["exports"]["command"]
+        direct = subprocess.run(
+            [sys.executable, "-B", entry, "generate", "--json"],
+            cwd=self.repo, env={"PYTHONPATH": str(self.store)}, capture_output=True, text=True,
+        )
+        self.assertEqual(direct.returncode, 2, direct.stderr)
+        self.assertEqual(json.loads(direct.stdout), payload)
+        self.assertEqual(snapshot(), before)
+
     def test_generate_rebuilds_only_exported_model_artifacts(self):
         install(self.store, "skills/" + SKILL)
         model = self.store / "modules" / MODEL
         outputs = {p.relative_to(model).as_posix() for p in (model / "generated").iterdir()}
         self.assertEqual(len(outputs), 4)
         self.assertLessEqual(outputs, set(candidate("modules/" + MODEL)["exports"].values()))
-        for path in outputs:
-            (model / path).write_bytes(b"stale")
-        subprocess.run([sys.executable, "-IB", "-c", """
-import sys
-sys.path.insert(0, sys.argv[1])
-from modules.knowledge.ontology import cli
-raise SystemExit(cli.generate())
-""", self.store], cwd=self.repo, check=True)
         digest = hashlib.sha256((self.store / SCHEMA).read_bytes()).hexdigest()
-        for path in outputs:
-            self.assertIn(digest, (model / path).read_text())
+        for expression in ("cli.generate()", "cli.main(['generate', '--json'])"):
+            with self.subTest(entry=expression):
+                for path in outputs:
+                    (model / path).write_bytes(b"stale")
+                result = self.run_generate(expression)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                for path in outputs:
+                    self.assertIn(digest, (model / path).read_text())
+                if "--json" in expression:
+                    payload = json.loads(result.stdout)
+                    self.assertEqual(payload["command"], "generate")
+                    self.assertEqual(payload["status"], "OK")
+                    self.assertCountEqual(
+                        [item["path"] for item in payload["results"]],
+                        [str(model / path) for path in outputs],
+                    )
 
     def test_federation_reads_installed_model_without_engine(self):
         selected = install(self.store, "modules/" + FEDERATION)
