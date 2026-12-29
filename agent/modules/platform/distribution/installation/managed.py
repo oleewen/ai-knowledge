@@ -23,10 +23,11 @@ CONFIG = ".agents/configs"
 ROUTING = ".agents/skills/routing.md"
 LEGACY = (".agents/.agent-install/ownership.json", ".agents/platform-discovery.json")
 LEGACY_LAYOUTS = (
-    "rules", "layouts", "semantics", "protocols", "scripts", ".agent-install/manifests",
-    "skills/agent-repair", "modules/platform/distribution/catalog",
-    "modules/platform/distribution/upgrade", "modules/platform/distribution/bootstrap",
-    "modules/platform/distribution/src",
+    ".agents/rules", ".agents/layouts", ".agents/semantics", ".agents/protocols",
+    ".agents/scripts", ".agents/.agent-install/manifests",
+    ".agents/skills/agent-repair", ".agents/modules/platform/distribution/catalog",
+    ".agents/modules/platform/distribution/upgrade", ".agents/modules/platform/distribution/bootstrap",
+    ".agents/modules/platform/distribution/src",
 )
 recover = tx.recover
 
@@ -157,7 +158,7 @@ def read(home):
 
 def _read(home):
     for name in LEGACY_LAYOUTS:
-        path = tx.checked(home, ".agents/" + name)
+        path = tx.checked(home, name)
         if path.is_symlink() or path.exists():
             raise ValueError(f"检测到历史布局 {path}，请人工核对，未自动迁移或删除")
     records = tx.snapshot(home, [LOCK, STATE, *LEGACY])

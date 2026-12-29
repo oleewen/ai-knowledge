@@ -2,6 +2,7 @@ kind: module
 name: core/foundation/agent/workspace
 version: 2026.1219.1
 dependencies:
+  core/foundation/scripts/lib: '[1.0.0, 2.0.0)'
   core/foundation/common/filesystem: '[1.0.0, 2.0.0)'
   core/foundation/agent/config: '[1.0.0, 2.0.0)'
 exports:

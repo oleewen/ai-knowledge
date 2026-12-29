@@ -115,7 +115,10 @@ import yaml
 
 store, meta = map(Path, sys.argv[1:3])
 roots = sys.argv[3].split(",")
-upgrade = runpy.run_path(str(store / "skills/agent-upgrade/scripts/upgrade.py"))["main"]
+skill = store / "skills" / roots[2]
+manifest = yaml.safe_load((skill / "manifest.yaml").read_bytes())
+assert manifest["name"] == "agent-upgrade"
+upgrade = runpy.run_path(str(skill / manifest["exports"]["cli"]))["main"]
 from modules.platform.distribution.installation import Install, managed
 
 targets = roots[:2]

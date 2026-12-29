@@ -86,6 +86,20 @@ class ManagedOntologyTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
         return json.loads(result.stdout)
 
+    def test_generate_rebuilds_only_exported_model_artifacts(self):
+        install(self.store, "skills/" + SKILL)
+        model = self.store / "modules" / MODEL
+        outputs = {p.relative_to(model).as_posix() for p in (model / "generated").iterdir()}
+        self.assertEqual(len(outputs), 4)
+        self.assertLessEqual(outputs, set(candidate("modules/" + MODEL)["exports"].values()))
+        for path in outputs:
+            (model / path).write_bytes(b"stale")
+        entry = self.store / "modules" / "knowledge/ontology/cli/scripts/generate.py"
+        subprocess.run([sys.executable, "-IB", entry], cwd=self.repo, check=True)
+        digest = hashlib.sha256((self.store / SCHEMA).read_bytes()).hexdigest()
+        for path in outputs:
+            self.assertIn(digest, (model / path).read_text())
+
     def test_federation_reads_installed_model_without_engine(self):
         selected = install(self.store, "modules/" + FEDERATION)
         self.assertNotIn("modules/" + ENGINE, selected)
@@ -191,7 +205,10 @@ ontology:
         for name in (FEDERATION, ENGINE):
             deps = candidate("modules/" + name)["dependencies"]
             self.assertEqual(deps[MODEL], "[1.1.0, 2.0.0)")
-        for key in DELTA:
+        for identity in DELTA:
+            kind, name = identity.split(":", 1)
+            self.assertIn(kind, {"module", "skill"})
+            key = f"{kind}s/{name}"
             self.assertIn(key, selected)
             manifest = candidate(key)
             deps = set(manifest.get("dependencies", {}))

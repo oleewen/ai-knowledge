@@ -20,13 +20,12 @@ sys.path.insert(0, str(AGENT_ROOT))
 from modules.knowledge.ontology.engine.schema import apply_perspective, generate_artifacts, load_schema
 
 SCHEMA_PATH = AGENT_ROOT / "modules/knowledge/ontology/model/schemas/schema.json"
-JSON_DIR = AGENT_ROOT / "modules/knowledge/ontology/model/generated"
-ARTIFACT_DIRS = {
-    "vocabulary.ttl": JSON_DIR,
-    "shapes.ttl": JSON_DIR,
-    "profile.schema.json": JSON_DIR,
-    "capabilities.json": JSON_DIR,
-}
+ARTIFACTS = (
+    AGENT_ROOT / "modules/knowledge/ontology/model/generated/vocabulary.ttl",
+    AGENT_ROOT / "modules/knowledge/ontology/model/generated/shapes.ttl",
+    AGENT_ROOT / "modules/knowledge/ontology/model/generated/profile.schema.json",
+    AGENT_ROOT / "modules/knowledge/ontology/model/generated/capabilities.json",
+)
 
 
 def _header(source_hash: str, generator_version: str, build_id: str, perspective: str) -> str:
@@ -64,7 +63,7 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv)
 
     # Stage on the target filesystem so every final write is an atomic replace.
-    with tempfile.TemporaryDirectory(prefix="ontology-generate-", dir=str(JSON_DIR.parent)) as stage:
+    with tempfile.TemporaryDirectory(prefix="ontology-generate-", dir=str(ARTIFACTS[0].parent.parent)) as stage:
         result = generate_artifacts(SCHEMA_PATH, Path(stage))
         if args.perspective:
             _write_sliced_shapes(
@@ -75,8 +74,8 @@ def main(argv=None) -> int:
                 result.generator_version,
                 result.build_id,
             )
-        for name, directory in ARTIFACT_DIRS.items():
-            _atomic_replace(result.files[name], directory / name)
+        for target in ARTIFACTS:
+            _atomic_replace(result.files[target.name], target)
 
     n_classes = len(schema["classes"]["types"])
     n_relations = len(schema["properties"]["relations"])
@@ -84,7 +83,7 @@ def main(argv=None) -> int:
     scope_note = f"，targetClass 范围={args.perspective}" if args.perspective else "（全量）"
     print(f"[OK] vocabulary.ttl: {n_classes} classes, {n_relations} relations")
     print(f"[OK] shapes.ttl: {n_shapes} NodeShapes{scope_note}")
-    print(f"[OK] profile.schema.json / capabilities.json: {JSON_DIR}")
+    print(f"[OK] profile.schema.json / capabilities.json: {ARTIFACTS[0].parent}")
     print(f"[OK] build_id: {result.build_id}")
     print(f"[OK] source_hash: {result.source_hash}")
     return 0

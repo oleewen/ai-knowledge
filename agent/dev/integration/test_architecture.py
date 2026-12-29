@@ -68,6 +68,30 @@ class ArchitectureAuditTests(unittest.TestCase):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8", newline="\n")
 
+    def test_release_graph_includes_repository_rules(self):
+        from dev.architecture.rules import REPOSITORY_RULES
+        skipped = {}
+        hits = audit_graph(Path(__file__).resolve().parents[2],
+                           extra_rules=REPOSITORY_RULES, skipped=skipped)
+        self.assertEqual(hits, [])
+        self.assertFalse([path for path in skipped if path.endswith("manifest.yaml")])
+
+    def test_historical_and_store_data_do_not_hide_live_dependencies(self):
+        self.write("modules/app/manifest.yaml", _manifest("module", "app", dev=["tests"]))
+        self.write("modules/lib/manifest.yaml", _manifest("module", "lib"))
+        source = "modules/app/tests/test_migration.py"
+        data = 'old = "agent/modules/lib/private.py"\nretired = ".agents/skills/old"\n'
+        self.write(source, data)
+        self.assertEqual(audit_graph(self.root), [])
+        self.write(source, data + 'open("modules/lib/private.py")\n'
+                   'open("skills/old/run.py")\nopen("dev/testing/regression.py")')
+        self.assertEqual([(hit["rule"], hit["target"]) for hit in audit_graph(self.root)], [
+            ("ARCH-01", "skills/old/run.py"),
+            ("ARCH-03", "dev/testing/regression.py"),
+            ("ARCH-05", "modules/lib/private.py"),
+            ("ARCH-06", "modules/lib/manifest.yaml"),
+        ])
+
     def test_arch01_module_may_depend_on_another_module(self):
         self.write(
             "modules/core/foundation/manifest.yaml",

@@ -4,6 +4,9 @@ version: 2026.1227.1
 dependencies:
   core/collaboration/workflow/light-flow: '[1.0.0, 2.0.0)'
   knowledge/distribution: '[1.0.0, 2.0.0)'
+dev_dependencies:
+  core/foundation/agent/resources: '[1.0.0, 2.0.0)'
+  core/foundation/scripts/lib: '[1.0.0, 2.0.0)'
 exports:
   entry: SKILL.md
   cli: scripts/publish.py

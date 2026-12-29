@@ -9,7 +9,7 @@
 - **通用能力可独立使用**：`common/{runtime,filesystem,logging,git,markdown}` 不依赖 Agent 工作区、配置、资源或 CLI，可在没有 Agent 安装树的普通工程中直接调用公开接口。
 - **Agent 基础按需组合**：消费方只安装并声明实际使用的 `agent/{workspace,config,resources,cli}` 包，不因同属 Foundation 而默认安装整组。
 - **仅消费公开契约**：跨包调用只能经过目标包的公开导出、公开资源或 CLI 入口。私有目录、内部辅助函数、构建脚本和 `agent/dev/` 不构成公开接口。
-- **单向依赖且无环**：内部固定运行依赖只有 `git → runtime`，`workspace → filesystem, config`，`config → filesystem`，`resources → filesystem`。通用基础不得反向依赖 Agent 基础；Foundation 不得反向依赖 Federation，也不解析联邦清单。
+- **单向依赖且无环**：`workspace.runtime_scripts` 另需兼容库 `scripts/lib` 的 `docs_core`。九包内部固定运行依赖只有 `git → runtime`，`workspace → filesystem, config`，`config → filesystem`，`resources → filesystem`。通用基础不得反向依赖 Agent 基础；Foundation 不得反向依赖 Federation，也不解析联邦清单。
 - **版本分别管理**：包版本、清单格式、公开契约版本和数据格式版本独立演进。任一方变化都要判定消费者兼容性，不能因同处 Foundation 而捆绑升级。
 
 ## 带逐项职责注释的目标目录树
@@ -99,7 +99,7 @@ agent/modules/core/foundation/                      # Foundation 导航目录（
 
 | 包 | 负责 | 边界与依赖 | 独立升级条件 |
 | --- | --- | --- | --- |
-| `agent/workspace` | 发现工作区、文档根与上下文；报告多根歧义、缺失和换根结果 | 直接依赖 `filesystem`、`config`；不解析联邦清单，不决定知识实体身份，不越过发现结果写入 | 发现优先级、上下文结构或文档根规则变化须升级契约并回归 `config`/`filesystem` 兼容版本；验证多根、符号链接、缺失、换根与权限错误 |
+| `agent/workspace` | 发现工作区、文档根与上下文；报告多根歧义、缺失和换根结果 | 直接依赖 `filesystem`、`config` 和兼容库 `scripts/lib`；不解析联邦清单，不决定知识实体身份，不越过发现结果写入 | 发现优先级、上下文结构或文档根规则变化须升级契约并回归 `config`/`filesystem` 兼容版本；验证多根、符号链接、缺失、换根与权限错误 |
 | `agent/config` | 配置读写、字段与公共结构校验、版本兼容和原子保存 | 直接依赖 `filesystem`；不承载领域业务规则，不决定工作区发现策略，不静默修复未知字段 | 配置 Schema、默认值、未知字段策略或写入事务变化须声明兼容范围；验证缺字段、版本不兼容、并发写、原子替换与失败保留旧值 |
 | `agent/resources` | 按稳定逻辑名定位公开资源，校验包内归属与越界，报告缺失或歧义 | 直接依赖 `filesystem`；不复制资源内容，不扫描私有实现，不解释领域格式 | 资源命名、查找顺序、归属校验或解析结果变化须升级契约；验证隔离安装树、越界/软链拒绝、缺失、重名与版本化资源 |
 | `agent/cli` | 按声明发现已安装命令、拒绝重名、定位路由、解析公共参数、管理输出与兼容别名，并调用公开入口 | 通用命令契约与调用机制；不静态依赖全部命令提供方，不拥有领域业务参数/退出码语义；详见 [CLI 独立包设计](agent/cli/README.md) | 注册协议、路由、参数解析、基础结果或兼容适配变化须版本化；验证缺失能力明确报告、重名不静默覆盖、提供方可独立升级、历史别名与失败不改写 |

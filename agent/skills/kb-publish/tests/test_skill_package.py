@@ -73,7 +73,9 @@ class KbPublishPackageTests(unittest.TestCase):
                 self.assertEqual(selected["commit"], result["commit"])
                 run("preview", "--version", version, fail=True)
             self.assertEqual(len(run("list")), 3)
-            version_sh = AGENT / "modules/core/foundation/scripts/lib/version.sh"
+            sys.path.insert(0, str(AGENT))
+            from modules.core.foundation.agent.resources import resolve_export
+            version_sh = resolve_export(AGENT, "core/foundation/scripts/lib", "version")
             previous = subprocess.check_output(
                 ["bash", "-eu", "-c", 'source "$1"; version_previous_commit_sha "$2" 2026.1229.1',
                  "_", str(version_sh), str(root)], text=True)

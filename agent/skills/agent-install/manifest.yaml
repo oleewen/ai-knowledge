@@ -22,6 +22,7 @@ distribution:
   - scripts/install.py
   - scripts/agent-install.sh
   dev:
+  - scripts/source_gate.py
   - tests
   - evals
 schema: 2

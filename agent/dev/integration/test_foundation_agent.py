@@ -21,7 +21,7 @@ class AgentPackages(unittest.TestCase):
                 module = "core/foundation/agent/" + name
                 expected = {module}
                 if name == "workspace":
-                    expected.add("core/foundation/agent/config")
+                    expected.update({"core/foundation/agent/config", "core/foundation/scripts/lib"})
                 if name != "cli":
                     expected.add("core/foundation/common/filesystem")
                 if name in ("cli", "resources"):

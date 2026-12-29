@@ -77,7 +77,20 @@ def test_default_managed_home(tmp_path):
     assert {p.name for p in (store / "modules/platform/distribution").iterdir()} == {
         "installation", "resolution"}
     assert not any(p.name in {"tests", "dev", "evals"} for p in store.rglob("*"))
-    installed(tmp_path, links / "agent-install/scripts/install.py", "--help")
+    scripts = links / "agent-install/scripts"
+    assert not (scripts / "source_gate.py").exists()
+    distribution = packaging.load(AGENT / "skills/agent-install")["distribution"]
+    assert "scripts/source_gate.py" in distribution["dev"]
+    installed(tmp_path, scripts / "install.py", "--help")
+    preview = json.loads(installed(tmp_path, scripts / "install.py", "preview",
+                                   "--meta", AGENT.parent, "--home", tmp_path, "--packages", MODEL))
+    assert preview["regression"]["ready"] is False
+    rejected = subprocess.run(
+        [sys.executable, "-IB", scripts / "install.py", "apply", "--meta", AGENT.parent,
+         "--home", tmp_path, "--packages", MODEL, "--approve", preview["approval"]],
+        cwd=tmp_path, env={"HOME": str(tmp_path), "PATH": os.environ["PATH"]},
+        text=True, capture_output=True)
+    assert rejected.returncode == 1 and "缺少回归门禁" in rejected.stderr
     removal = installed(tmp_path, links / "agent-remove/scripts/remove.py", "preview",
                         "--home", tmp_path, "--packages", "kn-ontology")
     assert json.loads(removal)["removed_roots"] == ["skill:kn-ontology"]
@@ -129,7 +142,10 @@ import sys
 root = Path(".agents").resolve()
 sys.path.insert(0, str(root))
 from modules.platform.validation.engine import discover
-rows = discover([root / "modules/platform/validation/engine/manifest.yaml"])
+from modules.platform.validation import engine
+manifest = Path(engine.__file__).with_name("manifest.yaml")
+assert manifest.is_relative_to(root)
+rows = discover([manifest])
 assert {row["name"] for row in rows} == {"structure", "relations"}
 """)
 
@@ -152,9 +168,9 @@ from pathlib import Path
 root = Path(".agents").resolve()
 sys.path.insert(0, str(root))
 from modules.knowledge.ontology.model.src.loader import default_schema_data, V2_SCHEMA_PATH
-assert V2_SCHEMA_PATH == root / "modules/knowledge/ontology/model/schemas/schema.json"
+assert V2_SCHEMA_PATH == root / "modules" / sys.argv[1] / "schemas/schema.json"
 assert default_schema_data() == json.loads(V2_SCHEMA_PATH.read_bytes())
-""")
+""", MODEL)
 
 
 def test_publishing_opt_in(tmp_path):
@@ -172,8 +188,8 @@ import sys
 root = Path(".agents").resolve()
 sys.path.insert(0, str(root))
 from modules.core.engineering.common import select_profile
-assert select_profile(root / "modules/core/engineering/stacks/languages/java", "21")["release"] == 21
-""")
+assert select_profile(root / "modules" / sys.argv[1], "21")["release"] == 21
+""", name)
 
 
 def test_skill_checks_installed_contracts(tmp_path):

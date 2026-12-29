@@ -3,6 +3,7 @@ name: core/foundation/scripts/lib
 version: 2026.1219.1
 dependencies: {}
 exports:
+  version: version.sh
   docs_core: docs-core.sh
   bash: bash.sh
   docsconfig: docsconfig.sh

@@ -9,8 +9,11 @@ import unittest
 from pathlib import Path
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
+sys.path.insert(0, str(SCRIPTS))
+from migration_plan_history import HISTORY
+
 OLD = "rules/coding/java-guidelines.md"
-NEW = "modules/core/engineering/contracts/coding/java-guidelines.md"
+NEW = HISTORY[OLD][0]
 
 
 class CutoverTests(unittest.TestCase):

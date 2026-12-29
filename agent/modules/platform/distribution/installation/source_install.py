@@ -225,8 +225,10 @@ class Install:
             agent = self.meta.resolve() / "agent" if self.meta else AGENT
             origin = "local-source"
             roots, pool = _source(agent, self.packages)
-            if not self.packages and (agent / "skills/routing.md").is_file():
-                _, routing = read_snapshot(agent, "skills/routing.md")
+            # The shared routing document mirrors its store location, outside skill packages.
+            route = Path(managed.ROUTING).relative_to(".agents").as_posix()
+            if not self.packages and (agent / route).is_file():
+                _, routing = read_snapshot(agent, route)
         previous = managed.read(self.home)
         if previous:
             if previous["lock"]["source"] != origin or previous["lock"]["platform"] != sys.platform:

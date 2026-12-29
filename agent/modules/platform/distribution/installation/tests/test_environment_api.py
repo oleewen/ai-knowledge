@@ -400,7 +400,8 @@ def test_shared_cli_two_ides_switch_independently(tmp_path):
     assert check_cli(tmp_path, "b", NEW).stat().st_mtime_ns == stamp
     assert not old.parents[2].exists()
     for ide in (".cursor", ".codex"):
-        assert (tmp_path / ide / "skills/a/SKILL.md").is_file()
+        for name in ("a", "b"):
+            assert (tmp_path / ide / "skills" / name / "SKILL.md").is_file()
         assert not (tmp_path / ide / "cli").exists()
 
 

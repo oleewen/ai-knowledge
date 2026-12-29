@@ -21,7 +21,7 @@ class IdeTests(unittest.TestCase):
         self.store = self.home / ".agents"
         self.agent = self.home / "repo/agent"
         self.old = self.store / "rules/coding/java-guidelines.md"
-        self.new = self.store / "modules/core/engineering/contracts/coding/java-guidelines.md"
+        self.new = self.store / migration_plan.HISTORY[self.old.relative_to(self.store).as_posix()][0]
         self.source = self.agent / self.new.relative_to(self.store)
         data = (SCRIPTS.parents[2] / self.new.relative_to(self.store)).read_bytes()
         for path in self.old, self.new, self.source:

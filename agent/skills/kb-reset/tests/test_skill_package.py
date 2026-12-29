@@ -94,7 +94,9 @@ class KbResetPackageTests(unittest.TestCase):
             subprocess.run(["git", "-C", str(source), "-c", "user.name=test",
                             "-c", "user.email=test@example.invalid", "commit", "-qam",
                             "docs-publish: version 2026.1228.2"], check=True)
-            upgrade = AGENT / "skills/kb-upgrade/scripts/upgrade.py"
+            sys.path.insert(0, str(AGENT))
+            from modules.core.foundation.agent.resources import resolve_export
+            upgrade = resolve_export(AGENT, "kb-upgrade", "cli")
             result = subprocess.run(
                 [sys.executable, "-B", str(upgrade), "preview", "--library", str(target),
                  "--source", str(source), "--version", "2026.1228.2", "--mode", "incremental"],

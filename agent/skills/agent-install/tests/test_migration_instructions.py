@@ -13,7 +13,7 @@ import migration_instructions as instructions
 import migration_plan
 
 OLD = "rules/coding/java-guidelines.md"
-NEW = "modules/core/engineering/contracts/coding/java-guidelines.md"
+NEW = migration_plan.HISTORY[OLD][0]
 
 
 class InstructionTests(unittest.TestCase):

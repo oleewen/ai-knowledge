@@ -85,10 +85,12 @@ def test_batch_failure_releases_or_recovers_before_retry(install, failure):
     assert api.read(install.home)["lock"] == source.plan.lock
 
 
-@pytest.mark.parametrize("legacy", ["rules", "layouts", "semantics", "protocols", "scripts",
-                                    "skills/agent-repair", "modules/platform/distribution/catalog"])
+@pytest.mark.parametrize("legacy", [
+    ".agents/rules", ".agents/layouts", ".agents/semantics", ".agents/protocols",
+    ".agents/scripts", ".agents/skills/agent-repair", ".agents/modules/platform/distribution/catalog",
+])
 def test_legacy_layout_requires_manual_review_without_writes(install, legacy):
-    path = install.home / ".agents" / legacy / "keep"
+    path = install.home / legacy / "keep"
     path.parent.mkdir(parents=True)
     path.write_bytes(b"legacy")
     before = path.stat().st_mtime_ns
@@ -106,13 +108,14 @@ def test_default_resources_bind_approval_and_preserve_edits(install):
         (root / "run").write_bytes(b"module")
         manifest = json.loads((agent / "modules/b/manifest.yaml").read_bytes())
         (root / "manifest.yaml").write_text(json.dumps(dict(manifest, name=name)))
-    skill = agent / "skills/sample"
+    skills = agent / "skills"
+    skill = skills / "sample"
     skill.mkdir(parents=True)
     (skill / "SKILL.md").write_text("---\nname: sample\n---\nhello")
     (skill / "manifest.yaml").write_text(json.dumps(dict(
         schema=2, kind="skill", name="sample", version="2026.1228.1", contract="1.0.0",
         exports={"entry": "SKILL.md"}, distribution={"include": ["SKILL.md"]})))
-    route = agent / "skills/routing.md"
+    route = skills / "routing.md"
     route.write_bytes(b"first")
     request = api.Install(install.home, meta=install.meta)
     approval = request.preview()["approval"]

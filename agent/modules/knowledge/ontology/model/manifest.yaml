@@ -17,6 +17,10 @@ exports:
   edge_rules: edge_rules.py
   load_model: src/loader.py
   schema: schemas/schema.json
+  vocabulary: generated/vocabulary.ttl
+  shapes: generated/shapes.ttl
+  profile_schema: generated/profile.schema.json
+  capabilities: generated/capabilities.json
   schema_schema: schemas/schema.schema.json
   schema_template: templates/schema-template.json
 distribution:
