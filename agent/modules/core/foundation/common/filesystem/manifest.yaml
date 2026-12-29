@@ -10,6 +10,7 @@ exports:
   backup: backup.sh
   copy: copy.sh
   shell: shell.sh
+  transaction: transaction.py
 distribution:
-  include: [manifest.yaml, __init__.py, path.sh, backup.sh, copy.sh, shell.sh]
+  include: [manifest.yaml, __init__.py, path.sh, backup.sh, copy.sh, shell.sh, transaction.py]
   dev: [tests]

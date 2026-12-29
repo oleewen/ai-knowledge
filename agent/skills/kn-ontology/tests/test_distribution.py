@@ -92,6 +92,30 @@ class ManagedOntologyTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
         return json.loads(result.stdout)
 
+    def test_isolated_kn_build_builds_and_exports_committed_chapter(self):
+        install(self.store, "skills/kn-build")
+        script = self.store / "skills/kn-build/scripts/build.py"
+        root, output = self.repo / "library", self.repo / "derived"
+        chapter = root / "knowledge/business/chapters/domain.md"
+        chapter.parent.mkdir(parents=True)
+        chapter.write_text("## 订单域\n- 类型: BD\n- ID: BD-A\n处理订单。\n")
+
+        def git(*args):
+            return subprocess.check_output(["git", *args], cwd=self.repo, text=True).strip()
+
+        git("init", "-q", "-b", "main")
+        git("add", "library")
+        git("-c", "user.name=test", "-c", "user.email=test@example.org", "commit", "-qm", "snapshot")
+        args = ("--root", root, "--output", output, "--branch", "main")
+        built = self.run_python(script, "chapters", "build", *args)
+        self.assertEqual(built["commit"], git("rev-parse", "HEAD"))
+        self.assertIn("处理订单", (output / "enterprise/knowledge/business/BD/BD-A.md").read_text())
+        exported = self.run_python(script, "chapters", "export", *args)
+        self.assertEqual(exported["changed"], [])
+        self.assertIn("BD-A", exported["entities"])
+        self.assertEqual(candidate("modules/core/foundation/common/filesystem")["exports"]["transaction"],
+                         "transaction.py")
+
     def test_federation_reads_installed_model_without_engine(self):
         selected = install(self.store, "modules/" + FEDERATION)
         self.assertNotIn("modules/" + ENGINE, selected)
