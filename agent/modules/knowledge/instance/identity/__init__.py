@@ -14,6 +14,8 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Iterable, Mapping
 
+from modules.knowledge.ontology.model.profile import check_runtime_metadata
+
 MODEL_PATH = (
     Path(__file__).resolve().parents[2]
     / "ontology"
@@ -218,6 +220,12 @@ class Catalog:
         self.full: dict[str, list[dict]] = defaultdict(list)
         for row in self.records:
             profile = row.get("profile")
+            # 已判无效的记录由上游报告原始位置和原因，_identify 会跳过它。
+            if row.get("valid", True):
+                meta = row.get("meta") or {}
+                check_runtime_metadata(meta.get("ontology", meta))
+                if profile is None and "type" in row:
+                    check_runtime_metadata(row)
             row["id"] = profile.id if profile is not None and not profile.legacy else (
                 row.get("id") or (row.get("meta") or {}).get("id") or Path(row["path"]).stem
             )

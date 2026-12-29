@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any, Iterable, Mapping
 
 from modules.knowledge.instance.document import view as document_view
-from modules.knowledge.ontology.model.profile import parse_ontology_profile
+from modules.knowledge.ontology.model.profile import parse_ontology_profile, require_writable_model
 
 BATCH_FORMAT_VERSION = "1"
 MANIFEST_NAME = "manifest.json"
@@ -66,6 +66,8 @@ class EntityRecord:
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> "EntityRecord":
+        if "model_version" in data:
+            raise BatchError("批次实体的 model_version 必须保留在 extensions 中")
         return cls(
             id=str(data["id"]),
             local_id=str(data.get("local_id") or str(data["id"]).rsplit("/", 1)[-1]),
@@ -249,6 +251,14 @@ def write_batch(batch: Batch, directory: Path) -> list[Path]:
     problems = validate_batch(batch)
     if problems:
         raise BatchError("; ".join(problems))
+    try:
+        for model in batch.models:
+            require_writable_model(model.get("version"), schema=True)
+        for entity in batch.entities:
+            if "model_version" in entity.extensions:
+                require_writable_model(entity.extensions["model_version"])
+    except ValueError as exc:
+        raise BatchError(str(exc)) from exc
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=True)
     written: list[Path] = []

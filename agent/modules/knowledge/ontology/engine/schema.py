@@ -1220,6 +1220,9 @@ def _load_validated_schema(path: Path, validator) -> Schema:
     _require(isinstance(data, Mapping), "schema root must be an object")
     _require(isinstance(meta, Mapping), "schema meta-schema root must be an object")
     _check_schema_tree(meta)
+    expected = meta.get("properties", {}).get("version", {}).get("const")
+    if expected is not None and data.get("version") != expected:
+        raise ValueError(f"模型版本不兼容，当前工具要求 {expected}")
     _validate_json_instance(data, meta, meta)
 
     validator(data)
