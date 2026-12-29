@@ -20,10 +20,11 @@ from modules.knowledge.ontology.model.status import EXIT_USAGE, ValidationReport
 
 PROG = "knowledge-ontology"
 SCHEMA_PATH = Path(__file__).resolve().parents[1] / "model/schemas/schema.json"
-COMMANDS = ("schema", "build", "validate", "search", "entity", "neighbors", "path", "stats", "sparql")
+COMMANDS = ("schema", "generate", "build", "validate", "search", "entity", "neighbors", "path", "stats", "sparql")
 REQUIRED_DEPENDENCIES = ("rdflib", "pyshacl", "owlrl", "pyparsing", "yaml")
 COMMAND_CAPABILITIES = {
     "schema": ("model",),
+    "generate": ("model", "engine"),
     "validate": ("model", "engine"),
     "build": ("model", "engine", "storage"),
     "search": ("query", "storage"),
@@ -55,11 +56,16 @@ def query_index_gap(db_path) -> dict[str, Any]:
     return {"status": "OK", "started_build": False, "gap": None, "writes": False}
 
 
-def generate() -> int:
+def generate(*, as_json: bool = False) -> int:
     """Rebuild all exported artifacts from the installed model schema."""
-    from .scripts.generate import main as generate_main
+    try:
+        from modules.knowledge.ontology.cli.scripts.generate import main as generate_main
+    except ImportError as exc:
+        result = _missing_dependency_result("generate", {}, {}, [str(exc)])
+        _emit(result, as_json=as_json)
+        return exit_code_for_status(result["status"])
 
-    return generate_main([])
+    return generate_main(["--json"] if as_json else [])
 
 
 def validate_docs(root) -> dict[str, Any]:
@@ -198,6 +204,8 @@ def build_parser() -> argparse.ArgumentParser:
     schema_validate.add_argument("--domain", required=True, help="{DOC_DIR}/ontology/schema.json 路径")
     schema_validate.add_argument("--scope", choices=("meta", "domain"), default="domain")
     schema_validate.add_argument("--json", action="store_true", help="输出稳定 JSON")
+    generate_parser = sub.add_parser("generate", help="从已安装模型重建派生产物")
+    generate_parser.add_argument("--json", action="store_true", help="输出稳定 JSON")
     sub.add_parser("build", parents=[common, build], help="校验并原子构建 SQLite")
     sub.add_parser("validate", parents=[common, build], help="直接校验 Markdown + schema.json")
     search_parser = sub.add_parser("search", parents=[common], help="FTS5 BM25 白名单章节检索")
@@ -597,6 +605,8 @@ def main(argv: Optional[Sequence[str]] = None, *, pipeline_loader=None, schema_h
         code = exc.code
         return 0 if code is None else (code if isinstance(code, int) else 1)
     command = args.command
+    if command == "generate":
+        return generate(as_json=args.json)
     if command == "build" and getattr(args, "perspective", None):
         parser.print_usage(sys.stderr)
         sys.stderr.write(f"{PROG}: error: build 必须校验全部五个视角，不接受 --perspective\n")

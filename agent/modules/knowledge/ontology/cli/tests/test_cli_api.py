@@ -19,8 +19,11 @@ class CliApiTests(unittest.TestCase):
         parser = cli.build_parser()
         args = parser.parse_args(["stats"])
         self.assertEqual(args.command, "stats")
-        for command in cli.COMMANDS:
-            self.assertIn(command, ("schema", "build", "validate", "search", "entity", "neighbors", "path", "stats", "sparql"))
+        self.assertCountEqual(cli.COMMANDS, (
+            "schema", "generate", "build", "validate", "search", "entity", "neighbors", "path", "stats", "sparql",
+        ))
+        self.assertEqual(parser.parse_args(["generate"]).command, "generate")
+        self.assertEqual(cli.required_capabilities("generate"), ("model", "engine"))
 
     def test_build_rejects_explicit_perspective(self):
         code = cli.main(["build", "--perspective", "data"])

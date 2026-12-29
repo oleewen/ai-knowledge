@@ -60,6 +60,7 @@ def main(argv=None) -> int:
         default=None,
         help="只给该视角的 NodeShape 发 sh:targetClass（缺省全量）",
     )
+    parser.add_argument("--json", action="store_true", help="输出稳定 JSON")
     args = parser.parse_args(argv)
 
     # Stage on the target filesystem so every final write is an atomic replace.
@@ -76,6 +77,18 @@ def main(argv=None) -> int:
             )
         for target in ARTIFACTS:
             _atomic_replace(result.files[target.name], target)
+
+    if args.json:
+        from modules.knowledge.ontology.query.formatting import emit_json, make_envelope
+
+        sys.stdout.write(emit_json(make_envelope(
+            command="generate",
+            status="OK",
+            results=[{"path": target} for target in ARTIFACTS],
+            coverage={"source_hash": result.source_hash, "build_id": result.build_id,
+                      "perspective": args.perspective},
+        )))
+        return 0
 
     n_classes = len(schema["classes"]["types"])
     n_relations = len(schema["properties"]["relations"])
