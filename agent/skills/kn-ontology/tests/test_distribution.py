@@ -21,14 +21,8 @@ DELTA = yaml.safe_load(Path(__file__).with_name("distribution-04.yaml").read_tex
 
 
 def candidate(key):
-    manifest = yaml.safe_load((AGENT / key / "manifest.yaml").read_text())
-    if manifest.get("schema") != 2:
-        for field, value in DELTA.get(key, {}).items():
-            if isinstance(value, dict):
-                manifest.setdefault(field, {}).update(value)
-            else:
-                manifest[field] = value
-    return manifest
+    from modules.core.development.packaging import load
+    return load(AGENT / key)
 
 
 def install(store, root, *, omit=None):

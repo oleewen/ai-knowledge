@@ -571,19 +571,19 @@ class FinalizeTests(unittest.TestCase):
 
     def test_installation_preview_reexport_tracks_definition(self):
         installation = Path(__file__).resolve().parents[4] / "platform/distribution/installation"
-        original = (installation / "environment.py").read_text()
+        original = (installation / "managed.py").read_text()
         for root in (self.base / "modules/b", self.root):
             shutil.copyfile(installation / "__init__.py", root / "api.py")
-            (root / "environment.py").write_text(original)
+            (root / "managed.py").write_text(original)
             manifest = root / "manifest.yaml"
             data = yaml.safe_load(manifest.read_text())
-            data["distribution"]["include"].append("environment.py")
+            data["distribution"]["include"].append("managed.py")
             manifest.write_text(yaml.safe_dump(data))
         before = {p: (p.stat().st_mtime_ns, p.read_bytes()) for p in self.work.rglob("manifest.yaml")}
         for replacement in ("def renamed(", "def preview(required, "):
             with self.subTest(replacement=replacement):
                 self.assertIn("def preview(", original)
-                (self.root / "environment.py").write_text(original.replace("def preview(", replacement))
+                (self.root / "managed.py").write_text(original.replace("def preview(", replacement))
                 with self.assertRaisesRegex(ValueError, "preview.*消费者.*a.*迁移.*回退"):
                     self.tool.finalize(self.base, self.work, date(2027, 1, 1), {})
                 self.assertEqual(before, {p: (p.stat().st_mtime_ns, p.read_bytes()) for p in before})

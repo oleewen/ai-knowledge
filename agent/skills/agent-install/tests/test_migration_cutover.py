@@ -53,6 +53,18 @@ class CutoverTests(unittest.TestCase):
         self.invoke(child='mkdir .agents; echo \"WORK_SPACE=~/new\" > .agents/configs')
         self.assertTrue((self.store / "configs").exists())
 
+    def test_offline_cutover_never_runs_child_on_current_environment(self):
+        self.put(self.agent / NEW, b"runtime")
+        for name in ("manifest.lock", ".agent-install/environment.json"):
+            with self.subTest(name=name):
+                path = self.put(self.store / name, b'{"schema": 2}')
+                stamp = path.stat().st_mtime_ns
+                output = self.invoke(child="touch started", success=False)
+                self.assertIn("历史", output)
+                self.assertFalse((self.home / "started").exists())
+                self.assertEqual((path.stat().st_mtime_ns, path.read_bytes()), (stamp, b'{"schema": 2}'))
+                path.unlink()
+
     def test_package_preview_only_advertises_distributed_files(self):
         self.put(self.agent / NEW, b"unselected")
         src = self.agent / "skills/demo"
