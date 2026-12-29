@@ -30,7 +30,7 @@ is_legacy_federal_slot_rel() {
   return 1
 }
 
-# 根级 DESIGN.md：元库模板 SSOT；已改则整文件覆盖（不走 H2 结构重填）
+# 根级 DESIGN.md：元库模板 SSOT；已改则整文件差异（不走 H2 结构重填）
 is_root_design_rel() {
   [[ "$1" == 'DESIGN.md' ]]
 }
@@ -264,18 +264,6 @@ collect_batches() {
   return 0
 }
 
-resolve_single_batch() {
-  if [[ ${#BATCHES[@]} -eq 0 ]]; then
-    printf 'global'
-    return 0
-  fi
-  if [[ ${#BATCHES[@]} -eq 1 ]]; then
-    printf '%s' "${BATCHES[0]}"
-    return 0
-  fi
-  error "存在多个内容批次，请用 --batch 显式选择: ${BATCHES[*]}"
-}
-
 validate_batch() {
   local batch="$1" item top available='global'
   [[ "$batch" == 'global' ]] && return 0
@@ -488,67 +476,6 @@ print_rel_bucket() {
   print_bucket "$title" "${items[@]+"${items[@]}"}"
 }
 
-print_global_bucket() {
-  local -a items=('agent 路径全树改写（幂等兜底）' 'README Agent 注记')
-  if [[ "${KNOWLEDGE_TYPE:-}" != 'meta' ]]; then
-    items=("DOC_DIR/.agents 软链 -> \$AGENT_ROOT/\$AGENT_DIR" "${items[@]}")
-  fi
-  print_bucket '全局路径收尾' "${items[@]}"
-}
-
-# consumer 内容批：预览 scaffold 后改写集与重填后须跑的第二次 CLI
-print_consumer_batch_path_preview() {
-  local batch="${1:?}" rel pair sample entity
-  local -a scaffold_rels=() second_rels=() items=()
-  declare -A seen_scaffold=() seen_second=()
-
-  items+=('DOC_DIR/.agents 软链 -> $AGENT_ROOT/$AGENT_DIR')
-  for rel in "${ADD_LIST[@]+"${ADD_LIST[@]}"}" "${OVERWRITE_LIST[@]+"${OVERWRITE_LIST[@]}"}"; do
-    [[ "$(rel_batch "$rel")" == "$batch" ]] || continue
-    [[ -z "${seen_scaffold[$rel]:-}" ]] || continue
-    seen_scaffold[$rel]=1
-    scaffold_rels+=("$rel")
-    seen_second[$rel]=1
-    second_rels+=("$rel")
-  done
-  for rel in "${RESTRUCTURE_LIST[@]+"${RESTRUCTURE_LIST[@]}"}"; do
-    [[ "$(rel_batch "$rel")" == "$batch" ]] || continue
-    [[ -z "${seen_second[$rel]:-}" ]] || continue
-    seen_second[$rel]=1
-    second_rels+=("$rel")
-  done
-  for pair in \
-    "${ENTITY_ALIGN_LIST[@]+"${ENTITY_ALIGN_LIST[@]}"}" \
-    "${REQUIREMENT_ALIGN_LIST[@]+"${REQUIREMENT_ALIGN_LIST[@]}"}"; do
-    IFS=$'\t' read -r sample entity <<<"$pair"
-    [[ -n "$entity" ]] || continue
-    [[ "$(rel_batch "$entity")" == "$batch" ]] || continue
-    [[ -z "${seen_second[$entity]:-}" ]] || continue
-    seen_second[$entity]=1
-    second_rels+=("$entity")
-  done
-
-  if [[ ${#scaffold_rels[@]} -eq 0 ]]; then
-    items+=('scaffold 后路径改写: （本批 ADD/OVERWRITE 为空，跳过改写循环）')
-  else
-    items+=("scaffold 后路径改写 (${#scaffold_rels[@]}):")
-    for rel in "${scaffold_rels[@]}"; do
-      items+=("  $rel")
-    done
-  fi
-  items+=('README Agent 注记（幂等）')
-  items+=("重填/迁移后须: --rewrite-agent-paths --batch $batch")
-  if [[ ${#second_rels[@]} -eq 0 ]]; then
-    items+=('第二次路径改写候选: （空）')
-  else
-    items+=("第二次路径改写候选 (${#second_rels[@]}):")
-    for rel in "${second_rels[@]}"; do
-      items+=("  $rel")
-    done
-  fi
-  print_bucket 'consumer 路径收尾' "${items[@]}"
-}
-
 print_upgrade_plan() {
   info "doc_abs=$doc_abs KNOWLEDGE_TYPE=$KNOWLEDGE_TYPE mode=$UPGRADE_MODE from=${VERSION_FROM:-unversioned} to=${VERSION_TO:-unselected} main_ref=${META_MAIN_REF:-unresolved} revision=${META_REVISION:-unknown} batch=${BATCH_FILTER:-all}"
   print_bucket '忽略遗留槽位' "${IGNORED_SLOT_DIRS[@]+"${IGNORED_SLOT_DIRS[@]}"}"
@@ -572,22 +499,19 @@ print_upgrade_plan() {
   for selected_batch in "${selected[@]}"; do
     printf '\n### 批次 %s\n' "$selected_batch"
     if [[ "$selected_batch" == 'global' ]]; then
-      print_global_bucket
+      info "全局差异请通过 kb-upgrade 预览核对"
       continue
     fi
     print_rel_bucket '新增骨架' "$selected_batch" "${ADD_LIST[@]+"${ADD_LIST[@]}"}"
     print_rel_bucket '跳过' "$selected_batch" "${SKIP_LIST[@]+"${SKIP_LIST[@]}"}"
     print_rel_bucket '结构重填' "$selected_batch" "${RESTRUCTURE_LIST[@]+"${RESTRUCTURE_LIST[@]}"}"
-    print_rel_bucket '整文件覆盖' "$selected_batch" "${OVERWRITE_LIST[@]+"${OVERWRITE_LIST[@]}"}"
+    print_rel_bucket '整文件差异' "$selected_batch" "${OVERWRITE_LIST[@]+"${OVERWRITE_LIST[@]}"}"
     print_entity_align_bucket "$selected_batch"
     print_entity_compliant_bucket "$selected_batch"
     print_entity_block_bucket "$selected_batch"
     print_requirement_align_bucket "$selected_batch"
     print_requirement_compliant_bucket "$selected_batch"
     print_requirement_block_bucket "$selected_batch"
-    if [[ "${KNOWLEDGE_TYPE:-}" != 'meta' ]]; then
-      print_consumer_batch_path_preview "$selected_batch"
-    fi
   done
   print_bucket '本库独有(保留)' "${LOCAL_ONLY_LIST[@]+"${LOCAL_ONLY_LIST[@]}"}"
 }

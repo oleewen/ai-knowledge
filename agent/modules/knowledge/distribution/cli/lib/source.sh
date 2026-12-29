@@ -96,7 +96,7 @@ detect_version_range() {
   [[ -n "$current_sha" ]] || error "基线不明，须先用 kb-upgrade 核实来源和完整提交迁移"
   VERSION_FROM="$current"
   VERSION_FROM_SHA="$current_sha"
-  batch_transaction check || error "库身份或基线提交不符"
+  check_batch_baseline || error "库身份或基线提交不符"
 
   if [[ -n "$current" ]] && version_compare "$current" "$target"; then
     error "目标版本低于当前版本，拒绝升级: $current -> $target"
@@ -231,19 +231,12 @@ resolve_meta_root() {
   info "结构源: $META_SRC"
 }
 
-batch_transaction() {
+check_batch_baseline() {
   PYTHONPATH="$_AGENT_HOME${PYTHONPATH:+:$PYTHONPATH}" run_python -B -m modules.knowledge.distribution.batch \
-    "$1" "$repo_abs" "$META_GIT_REPO" "$VERSION_FROM" "$VERSION_FROM_SHA" "${BATCH_STAGE:-}" \
-    "$VERSION_TO" "$VERSION_TO_SHA" "$UPGRADE_MODE"
+    check "$repo_abs" "$META_GIT_REPO" "$VERSION_FROM" "$VERSION_FROM_SHA"
 }
 
 cleanup() {
-  if [[ -n "${BATCH_STAGE:-}" && -d "$BATCH_STAGE" ]]; then
-    rm -rf "$BATCH_STAGE"
-  fi
-  if [[ -n "${BACKUP_SCAN_FILE:-}" && -f "$BACKUP_SCAN_FILE" ]]; then
-    rm -f "$BACKUP_SCAN_FILE"
-  fi
   if [[ -n "${META_CLEANUP:-}" && -d "$META_CLEANUP" ]]; then
     rm -rf "$META_CLEANUP"
   fi
