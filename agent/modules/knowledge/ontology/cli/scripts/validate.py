@@ -288,6 +288,10 @@ def _skill_local_main(argv: list[str]) -> int:
 
 def main(argv=None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
+    if args[:1] == ["definitions"]:
+        from modules.knowledge.ontology.cli import main as ontology_main
+
+        return ontology_main(["schema", *args])
     engine = _engine_cli_path()
     if engine is not None:
         _ensure_loader_alignment()

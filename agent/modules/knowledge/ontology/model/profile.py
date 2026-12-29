@@ -778,6 +778,21 @@ def _validate_v2(
     )
 
 
+def check_runtime_metadata(metadata: Mapping[str, Any]) -> None:
+    """拒绝将主定义交给旧版的平铺字段或文件名回退逻辑。"""
+    if ("local_id" in metadata or "definitions" in metadata or
+            ("model_version" in metadata and
+             metadata["model_version"] not in _schema()["constraints"]["migration_contract"]["source_versions"])):
+        raise ValueError("模型版本不兼容，不能按旧格式解释主定义")
+
+
+def require_writable_model(version, *, schema=False):
+    model = _schema()
+    target = model["version"] if schema else model["constraints"]["migration_contract"]["target_version"]
+    if version != target:
+        raise ValueError("模型版本不兼容，禁止写入")
+
+
 def _validate_legacy(metadata: Mapping[str, Any]) -> OntologyProfile:
     legacy_fields = (
         'type', 'title', 'description', 'tags', 'timestamp', 'id',
@@ -864,6 +879,7 @@ def parse_ontology_profile(
         return _validate_v2(nested, allow_legacy, domain_classes)
     if not allow_legacy:
         raise ValueError('缺少 ontology 嵌套 Profile v2；旧 id 仅允许兼容读取')
+    check_runtime_metadata(frontmatter_value)
     return _validate_legacy(frontmatter_value)
 
 
@@ -880,7 +896,9 @@ def _yaml_scalar(value: Any) -> str:
 def render_ontology_profile(profile: OntologyProfile) -> str:
     """Render a complete nested Profile v2 frontmatter block."""
     contract = _schema()['constraints']['migration_contract']
-    if profile.legacy or profile.model_version not in (None, contract['target_version']):
+    if profile.model_version is not None and not profile.legacy:
+        require_writable_model(profile.model_version)
+    if profile.legacy:
         raise ValueError('旧模型只读，禁止写入目标模型')
     _reject_aliases(profile.hierarchy, profile.id)
     if profile.hierarchy in contract['version_required']:

@@ -187,6 +187,8 @@ def build_parser() -> argparse.ArgumentParser:
     action.add_argument("--dry-run", action="store_true", help="只预览，不写入（默认）")
     action.add_argument("--yes", action="store_true", help="确认写入")
     schema_init.add_argument("--json", action="store_true", help="输出稳定 JSON")
+    definitions = schema_sub.add_parser("definitions", help="标准输入 JSON 主定义快照，输出只读身份索引")
+    definitions.add_argument("--migrate-v2", action="store_true", help="从旧系统 DS Markdown 提取 DB 身份")
     schema_validate = schema_sub.add_parser("validate", help="校验元本体或领域本体")
     schema_validate.add_argument("--domain", required=True, help="{DOC_DIR}/ontology/schema.json 路径")
     schema_validate.add_argument("--scope", choices=("meta", "domain"), default="domain")
@@ -596,6 +598,16 @@ def main(argv: Optional[Sequence[str]] = None, *, pipeline_loader=None, schema_h
         return EXIT_USAGE
     try:
         if command == "schema":
+            if args.schema_command == "definitions":
+                from modules.knowledge.ontology.model.src.definitions import migrate_v2_store, parse_snapshot
+
+                read = migrate_v2_store if args.migrate_v2 else parse_snapshot
+                try:
+                    print(json.dumps(read(sys.stdin.read()), ensure_ascii=False, sort_keys=True))
+                except (KeyError, TypeError, ValueError) as exc:
+                    print(f"主定义校验失败 {exc}", file=sys.stderr)
+                    return 1
+                return 0
             handlers = schema_handlers or {"init": _schema_init, "validate": _schema_validate}
             return handlers[args.schema_command](args)
         result = _execute_command(args, pipeline_loader)
