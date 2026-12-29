@@ -1,6 +1,7 @@
 """Read-only engineering profile checks and installer package selection."""
 from graphlib import TopologicalSorter
 from pathlib import Path
+import re
 
 import yaml
 
@@ -10,8 +11,12 @@ def select_profile(package_root, technical_version):
     path = Path(package_root)
     manifest = yaml.safe_load((path / "manifest.yaml").read_text())
     rules = yaml.safe_load((path / "rules.yaml").read_text())
-    if (rules.get("schema_version") != 1 or rules.get("contract_version") != "1.0"
-            or rules.get("rule_version") != manifest.get("version")):
+    # Engineering rules retain their own four-part date, independent of package schema.
+    stamp = re.fullmatch(r"([0-9]{4})\.([0-9]{2})\.([0-9]{2})\.([1-9][0-9]*)",
+                         str(rules.get("rule_version")))
+    if (type(manifest.get("schema")) is not int or manifest["schema"] != 2
+            or rules.get("schema_version") != 1 or rules.get("contract_version") != "1.0"
+            or not stamp or stamp.expand(r"\1.\2\3.\4") != manifest.get("version")):
         raise ValueError("engineering_rules_incompatible")
     if technical_version not in rules["profiles"]:
         raise ValueError(f"engineering_version_unsupported: {technical_version}")
@@ -33,9 +38,11 @@ def check_approval(profile):
 def installation_order(manifests, requested, capabilities=()):
     """Resolve the selected package closure for the existing package installer."""
     packages = {entry["name"]: entry for entry in manifests}
+    if any(type(m.get("schema")) is not int or m["schema"] != 2 for m in packages.values()):
+        raise ValueError("engineering_manifest_incompatible")
     enabled = set(capabilities)
     known = {(name, capability) for name, entry in packages.items()
-             for capability in entry.get("optional_dependencies", {})}
+             for capability in entry.get("capabilities", {})}
     if enabled - known:
         raise ValueError(f"engineering_capability_unsupported: {sorted(enabled - known)}")
     graph = {}
@@ -48,7 +55,7 @@ def installation_order(manifests, requested, capabilities=()):
             raise ValueError(f"engineering_dependency_missing: {name}")
         entry = packages[name]
         dependencies = dict(entry["dependencies"])
-        for capability, requirements in entry.get("optional_dependencies", {}).items():
+        for capability, requirements in entry.get("capabilities", {}).items():
             if (name, capability) in enabled:
                 dependencies.update(requirements)
         graph[name] = tuple(sorted(dependencies))

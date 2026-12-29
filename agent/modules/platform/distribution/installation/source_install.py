@@ -30,7 +30,7 @@ def _collect(root, paths):
 
 
 PUBLIC_MODULES = ("core/engineering/contracts", "core/writing", "core/foundation/scripts/lib")
-EXPLICIT = {"agent-publish", "kb-publish"}
+EXPLICIT = frozenset({"agent-publish", "kb-publish"})
 
 
 def _source(agent, names):
@@ -39,7 +39,7 @@ def _source(agent, names):
     if not names:
         defaults = sorted(path.name for path in (agent / "skills").iterdir()
                           if path.name not in EXPLICIT | {"agent-repair"}
-                          and (path / "SKILL.md").is_file())
+                          and ((path / "manifest.yaml").is_file() or (path / "SKILL.md").is_file()))
         names = (*defaults, *PUBLIC_MODULES)
     roots = {}
     for name in names:

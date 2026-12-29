@@ -1,14 +1,17 @@
-schema_version: 1
 kind: module
 name: platform/distribution/bootstrap
-version: "2026.12.19.1"
-contract_version: "1.0"
+version: 2026.1219.1
 dependencies:
-  platform/distribution/publishing: ">=2026.12.19.1,<2027.01.01.1"
-  platform/distribution/installation: ">=2026.12.19.1,<2027.01.01.1"
-  platform/distribution/resolution: ">=2026.12.19.1,<2027.01.01.1"
+  platform/distribution/publishing: '[1.0.0, 2.0.0)'
+  platform/distribution/installation: '[1.0.0, 2.0.0)'
+  platform/distribution/resolution: '[1.0.0, 2.0.0)'
 exports:
   api: __init__.py
 distribution:
-  include: [manifest.yaml, __init__.py]
-  dev: [tests]
+  include:
+  - manifest.yaml
+  - __init__.py
+  dev:
+  - tests
+schema: 2
+contract: 1.0.0

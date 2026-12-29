@@ -1,10 +1,8 @@
-schema_version: 1
 kind: module
 name: core/engineering/stacks/build-tools/maven
-version: 2026.12.19.1
-contract_version: '1.0'
+version: 2026.1219.1
 dependencies:
-  core/engineering/common: '>=2026.12.19.1,<2027.01.01.1'
+  core/engineering/common: '[1.0.0, 2.0.0)'
 exports:
   policy: policy.md
   rules: rules.yaml
@@ -15,8 +13,10 @@ distribution:
   - rules.yaml
   dev:
   - tests
-optional_dependencies:
+schema: 2
+contract: 1.0.0
+capabilities:
   java-build:
-    core/engineering/stacks/languages/java: '>=2026.12.19.1,<2027.01.01.1'
+    core/engineering/stacks/languages/java: '[1.0.0, 2.0.0)'
   spring-build:
-    core/engineering/stacks/frameworks/spring: '>=2026.12.19.1,<2027.01.01.1'
+    core/engineering/stacks/frameworks/spring: '[1.0.0, 2.0.0)'

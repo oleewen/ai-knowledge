@@ -1,8 +1,6 @@
-schema_version: 1
 kind: module
 name: core/engineering/common
-version: 2026.12.19.1
-contract_version: '1.0'
+version: 2026.1219.1
 dependencies: {}
 exports:
   policy: policy.md
@@ -14,3 +12,5 @@ distribution:
   - __init__.py
   dev:
   - tests
+schema: 2
+contract: 1.0.0

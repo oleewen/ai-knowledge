@@ -8,7 +8,7 @@ import re
 import yaml
 
 __all__ = [
-    "identity", "version", "matches", "validate", "load", "closure",
+    "identity", "validate", "load", "closure",
     "release", "contract", "interval", "satisfies", "require_schema",
     "validate_v2", "load_v2", "parse_manifest", "dependency_groups",
 ]
@@ -72,25 +72,10 @@ def _resource(path, root):
 
 
 def validate(data, root=None):
-    """校验版本 1 清单。提供包根时，额外验证运行资源在包内且存在。"""
-    _mapping(data, "manifest")
-    if type(data.get("schema_version")) is not int or data["schema_version"] != 1:
-        raise ValueError("unsupported schema_version")
-    key = identity(data.get("kind"), data.get("name"))
-    version(data.get("version"))
-    if "contract_version" in data and not re.fullmatch(r"[1-9][0-9]*\.[0-9]+", str(data["contract_version"])):
-        raise ValueError("invalid contract_version")
-    groups = [data.get("dependencies", {}), data.get("dev_dependencies", {})]
-    groups.extend(_mapping(data.get("capabilities", {}), "capabilities").values())
-    for deps in groups:
-        for name, spec in _mapping(deps, "dependencies").items():
-            identity("module", name)
-            _conditions(spec)
-    _resources(data, root, directories=False)
-    return key
+    return validate_v2(data, root)
 
 
-def _resources(data, root, *, directories):
+def _resources(data, root):
     dist = _mapping(data.get("distribution"), "distribution")
     paths = dist.get("include")
     if not isinstance(paths, list) or not paths or not isinstance(dist.get("dev", []), list):
@@ -114,7 +99,7 @@ def _resources(data, root, *, directories):
         raise ValueError("empty exports")
     for value in exports.values():
         rel = _resource(value, root)
-        if not any(rel.is_relative_to(p) for p in included) or (root and not directories and not (root / rel).is_file()):
+        if not any(rel.is_relative_to(p) for p in included):
             raise ValueError(f"unpublished export: {value}")
 
 
@@ -165,8 +150,8 @@ def closure(manifests, roots=None, *, enabled=None):
                 dep = ("module", name)
                 if dep not in catalog:
                     raise ValueError(f"missing dependency: {key} -> {dep}")
-                if not matches(catalog[dep]["version"], spec):
-                    raise ValueError(f"version mismatch: {key} -> {dep} {spec}")
+                if not satisfies(catalog[dep]["contract"], spec):
+                    raise ValueError(f"contract mismatch: {key} -> {dep} {spec}")
                 graph[key].add(dep)
                 pending.append(dep)
     if not graph or set(enabled) - graph.keys():
@@ -177,7 +162,7 @@ def closure(manifests, roots=None, *, enabled=None):
         raise ValueError(f"cycle: {exc.args[1]}") from exc
 
 
-# Schema 2 独立入口。旧调用方在整批切换前继续使用 version / matches。
+# Schema 2 独立入口。version / matches 仅供历史转换工具使用。
 def release(value):
     if not isinstance(value, str) or not re.fullmatch(r"[0-9]{4}\.[0-9]{4}\.[1-9][0-9]*", value):
         raise ValueError(f"invalid release: {value}")
@@ -232,7 +217,7 @@ def validate_v2(data, root=None):
         for name, spec in deps.items():
             identity("module", name)
             interval(spec)
-    _resources(data, root, directories=True)
+    _resources(data, root)
     return key
 
 

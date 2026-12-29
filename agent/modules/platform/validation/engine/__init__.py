@@ -12,6 +12,8 @@ import time
 from pathlib import Path
 from typing import Any, Callable, Iterable, Mapping, Sequence
 
+from modules.core.development import packaging
+
 _STATUSES = {"pass", "fail", "incomplete"}
 # ``not_run`` (cycle/precondition block) must never aggregate to pass.
 _INCOMPLETE_STATUSES = {"incomplete", "not_run", "unverified"}
@@ -77,42 +79,16 @@ def _project(name, raw):
 
 
 def _validators(path: Path) -> list[str]:
-    try:
-        lines = path.read_text(encoding="utf-8").splitlines()
-    except (OSError, UnicodeError):
-        return []
-    for index, line in enumerate(lines):
-        if line[:1] in {" ", "\t", "#"} or not line.startswith("validators:"):
-            continue
-        rest = line.split(":", 1)[1].strip()
-        if rest.startswith("[") and rest.endswith("]"):
-            return [item for item in (_clean(part) for part in rest[1:-1].split(",")) if item]
-        found = []
-        for follower in lines[index + 1:]:
-            if not follower.strip():
-                continue
-            if follower[0] not in {" ", "\t"}:
-                break
-            stripped = follower.strip()
-            if not stripped.startswith("- "):
-                break
-            name = _clean(stripped[2:])
-            if name:
-                found.append(name)
-        return found
-    return []
+    data = _load_manifest(path)
+    return _names(data) if data else []
 
 
-def _clean(value: str) -> str:
-    text = value.strip()
-    if " #" in text:
-        text = text.split(" #", 1)[0].strip()
-    if len(text) >= 2 and text[0] == text[-1] and text[0] in {"'", '"'}:
-        text = text[1:-1]
-    return text.strip()
+def _names(data):
+    names = data.get("validators", [])
+    if not isinstance(names, list) or not all(isinstance(n, str) and n.strip() for n in names):
+        raise ValueError("invalid validators")
+    return names
 
-
-# --- public engine API ---
 
 def discover(manifests: Iterable[Path]) -> list[dict[str, Any]]:
     """Build a registry from active package manifests; report duplicates/conflicts.
@@ -132,7 +108,7 @@ def discover(manifests: Iterable[Path]) -> list[dict[str, Any]]:
         if not name:
             continue
         version = str(data.get("version") or "")
-        validators = _validators(manifest)
+        validators = _names(data)
         for checker in validators:
             identity = f"{name}#{checker}"
             entry = {
@@ -156,18 +132,10 @@ def discover(manifests: Iterable[Path]) -> list[dict[str, Any]]:
 
 
 def _load_manifest(path: Path) -> Mapping[str, Any] | None:
-    try:
-        lines = path.read_text(encoding="utf-8").splitlines()
-    except (OSError, UnicodeError):
+    if not path.exists():
         return None
-    data: dict[str, Any] = {}
-    for line in lines:
-        stripped = line.strip()
-        if not stripped or stripped.startswith("#") or ":" not in stripped:
-            continue
-        key, _, value = stripped.partition(":")
-        if key in {"name", "version"}:
-            data[key] = value.strip().strip('"').strip("'")
+    data = packaging.parse_manifest(path.read_bytes())
+    packaging.validate(data)
     return data
 
 

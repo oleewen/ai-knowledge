@@ -4,7 +4,7 @@ import re
 
 import yaml
 
-from ..packaging import identity, load, matches
+from ..packaging import identity, load, satisfies
 
 _FILES = {"SKILL.md", "manifest.yaml", "LICENSE"}
 _DIRS = {"agents", "references", "scripts", "assets"}
@@ -55,7 +55,6 @@ def _entry(root):
 
 def _dependencies(root, data):
     modules = root.parent.parent / "modules"
-    # 安装器也接受旧模块清单和目录导出。只校验技能直接使用的公开接口。
     exports = set()
     for name, spec in data["dependencies"].items():
         identity("module", name)
@@ -63,9 +62,9 @@ def _dependencies(root, data):
         manifest = folder / "manifest.yaml"
         if not manifest.is_file() or manifest.resolve() != manifest:
             raise ValueError(f"missing dependency: {name}")
-        item = yaml.safe_load(manifest.read_text(encoding="utf-8"))
+        item = load(folder)
         if (not isinstance(item, dict) or item.get("kind") != "module" or item.get("name") != name
-                or not matches(item.get("version"), spec)):
+                or not satisfies(item["contract"], spec)):
             raise ValueError(f"incompatible dependency: {name}")
         for rel in item.get("exports", {}).values():
             path = folder / rel

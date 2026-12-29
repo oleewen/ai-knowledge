@@ -1,11 +1,15 @@
-schema_version: 1
 kind: module
 name: core/foundation/agent/cli
-version: "2026.12.19.1"
-contract_version: "1.0"
-dependencies: {}
+version: 2026.1219.1
+dependencies:
+  core/development/packaging: '[1.0.0, 2.0.0)'
 exports:
   api: __init__.py
 distribution:
-  include: [manifest.yaml, __init__.py]
-  dev: [tests]
+  include:
+  - manifest.yaml
+  - __init__.py
+  dev:
+  - tests
+schema: 2
+contract: 1.0.0

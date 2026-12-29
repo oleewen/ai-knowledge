@@ -1,24 +1,28 @@
-schema_version: 1
 kind: module
 name: knowledge/ontology/cli
-version: "2026.12.19.1"
-contract_version: "1.0"
+version: 2026.1219.1
 dependencies:
-  knowledge/instance/cli: ">=2026.12.19.1,<2027.01.01.1"
-  knowledge/ontology/model: ">=2026.12.19.1,<2027.01.01.1"
-  knowledge/ontology/query: ">=2026.12.19.1,<2027.01.01.1"
-optional_dependencies:
-  generate:
-    knowledge/ontology/engine: ">=2026.12.19.1,<2027.01.01.1"
-  validate:
-    knowledge/ontology/engine: ">=2026.12.19.1,<2027.01.01.1"
-  build:
-    knowledge/ontology/engine: ">=2026.12.19.1,<2027.01.01.1"
-    knowledge/ontology/storage: ">=2026.12.19.1,<2027.01.01.1"
+  knowledge/instance/cli: '[1.0.0, 2.0.0)'
+  knowledge/ontology/model: '[1.0.0, 2.0.0)'
+  knowledge/ontology/query: '[1.0.0, 2.0.0)'
 exports:
   validate: scripts/validate-ontology.sh
   command: __init__.py
   scripts: scripts/validate.py
 distribution:
-  include: [manifest.yaml, __init__.py, scripts/]
-  dev: [tests]
+  include:
+  - manifest.yaml
+  - __init__.py
+  - scripts/
+  dev:
+  - tests
+schema: 2
+contract: 1.0.0
+capabilities:
+  generate:
+    knowledge/ontology/engine: '[1.0.0, 2.0.0)'
+  validate:
+    knowledge/ontology/engine: '[1.0.0, 2.0.0)'
+  build:
+    knowledge/ontology/engine: '[1.0.0, 2.0.0)'
+    knowledge/ontology/storage: '[1.0.0, 2.0.0)'

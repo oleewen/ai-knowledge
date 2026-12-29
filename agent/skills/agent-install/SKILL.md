@@ -1,10 +1,10 @@
 ---
 name: agent-install
 description: >
-  在指定环境安装本仓 Agent 组件或按锁复现，不改变已装版本。
+  安装本仓 Agent 组件，按锁复现，或重装原组合补齐缺件。
   触发：/agent-install、安装本仓模块或技能、按锁复现组合。
-  分流：已装组件变版 → agent-upgrade；恢复缺失资源 → agent-repair；卸载 → agent-remove；知识库初始化 → kb-install。
-  约束：默认 dry-run；轻流程 C/M/S/F；安装不升级；不写工程 .docsconfig。
+  分流：追随正式版 → agent-upgrade；卸载 → agent-remove；知识库初始化 → kb-install。
+  约束：默认只读预览，降级须另行确认；不写工程 .docsconfig。
 ---
 
 # agent-install

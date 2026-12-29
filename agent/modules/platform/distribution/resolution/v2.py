@@ -80,11 +80,21 @@ def _key(row):
     return pkg.identity(row["kind"], row["name"])
 
 
+_RETIRED = {
+    ("skill", "agent-repair"),
+    ("module", "platform/distribution/catalog"),
+    ("module", "platform/distribution/bootstrap"),
+    ("module", "platform/distribution/upgrade"),
+}
+
+
 def _order(roots, selected):
     ordered = []
     seen = set()
 
     def visit(key, path):
+        if key in _RETIRED:
+            raise ValueError(f"包已退役，请重装原组合: {key[1]}")
         if key in path:
             raise PackageResolveError(" -> ".join(k[1] for k in (*path, key)))
         if key in seen:

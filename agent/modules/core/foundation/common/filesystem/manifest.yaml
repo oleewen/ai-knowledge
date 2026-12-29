@@ -1,8 +1,6 @@
-schema_version: 1
 kind: module
 name: core/foundation/common/filesystem
-version: "2026.12.19.2"
-contract_version: "1.0"
+version: 2026.1219.2
 dependencies: {}
 exports:
   api: __init__.py
@@ -10,6 +8,17 @@ exports:
   backup: backup.sh
   copy: copy.sh
   shell: shell.sh
+  transaction: transaction.py
 distribution:
-  include: [manifest.yaml, __init__.py, path.sh, backup.sh, copy.sh, shell.sh]
-  dev: [tests]
+  include:
+  - manifest.yaml
+  - __init__.py
+  - path.sh
+  - backup.sh
+  - copy.sh
+  - shell.sh
+  - transaction.py
+  dev:
+  - tests
+schema: 2
+contract: 1.2.0

@@ -4,6 +4,8 @@ from pathlib import Path
 
 import yaml
 
+from modules.core.development import packaging
+
 
 class ExportResolveError(ValueError):
     """导出不能解析为包目录内的真实路径。"""
@@ -70,8 +72,9 @@ def _iter_manifests(root: Path):
 
 def _load_manifest(path: Path) -> dict:
     try:
-        data = yaml.safe_load(path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeDecodeError, yaml.YAMLError) as exc:
+        data = packaging.parse_manifest(path.read_bytes())
+        packaging.validate(data)
+    except (OSError, ValueError, yaml.YAMLError) as exc:
         raise ExportResolveError(f"清单无法读取: {path}") from exc
     if not isinstance(data, dict):
         raise ExportResolveError(f"清单无法读取: {path}")

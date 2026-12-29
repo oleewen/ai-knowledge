@@ -1,10 +1,11 @@
-schema_version: 1
 kind: skill
 name: sdd
-risk_capabilities: [shared_scheduling_contract, authorization_stop_point]
-version: "2026.12.27.6"
+risk_capabilities:
+- shared_scheduling_contract
+- authorization_stop_point
+version: 2026.1227.6
 dependencies:
-  core/foundation/common/markdown: ">=2026.12.19.1,<2027.01.01.1"
+  core/foundation/common/markdown: '[1.0.0, 2.0.0)'
 exports:
   entry: SKILL.md
   publish: scripts/publish.py
@@ -45,3 +46,5 @@ distribution:
   dev:
   - tests
   - evals
+schema: 2
+contract: 1.0.0

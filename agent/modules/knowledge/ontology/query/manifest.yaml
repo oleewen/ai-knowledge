@@ -1,11 +1,9 @@
-schema_version: 1
 kind: module
 name: knowledge/ontology/query
-version: "2026.12.19.1"
-contract_version: "1.0"
+version: 2026.1219.1
 dependencies:
-  knowledge/ontology/model: ">=2026.12.19.1,<2027.01.01.1"
-  knowledge/ontology/storage: ">=2026.12.19.1,<2027.01.01.1"
+  knowledge/ontology/model: '[1.0.0, 2.0.0)'
+  knowledge/ontology/storage: '[1.0.0, 2.0.0)'
 exports:
   sparql: sparql.py
   sparql_parser: sparql_parse.py
@@ -16,5 +14,18 @@ exports:
   business_solution: business_solution.py
   value_responsibility: value_responsibility.py
 distribution:
-  include: [manifest.yaml, __init__.py, api.py, sparql.py, sparql_parse.py, trust.py, formatting.py, solution_bootstrap.py, business_solution.py, value_responsibility.py]
-  dev: [tests]
+  include:
+  - manifest.yaml
+  - __init__.py
+  - api.py
+  - sparql.py
+  - sparql_parse.py
+  - trust.py
+  - formatting.py
+  - solution_bootstrap.py
+  - business_solution.py
+  - value_responsibility.py
+  dev:
+  - tests
+schema: 2
+contract: 1.0.0
