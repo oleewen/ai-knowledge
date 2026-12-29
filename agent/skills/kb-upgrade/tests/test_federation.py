@@ -55,7 +55,7 @@ class Federation(unittest.TestCase):
             self.pins[layer] = commit(repo, "before")
 
     def snapshot(self):
-        return {str(p.relative_to(self.root)): (p.stat().st_mtime_ns, p.read_bytes())
+        return {str(p.relative_to(self.root)): (p.stat().st_mtime_ns, p.stat().st_mode, p.read_bytes())
                 for p in self.root.rglob("*") if p.is_file()}
 
     def test_model_only_requires_all_libraries_review_and_approval(self):
@@ -75,6 +75,8 @@ class Federation(unittest.TestCase):
         self.authorization = dict(review=review, approve=model.digest(dict(plan=self.plan, review=review)))
 
     def test_switch_publishes_only_verified_graph_and_config(self):
+        for layer in LAYERS:
+            (self.root / layer / ".docsconfig").chmod(0o600)
         self.approved()
         self.window.apply(self.plan, **self.authorization)
         count = 0
@@ -82,6 +84,8 @@ class Federation(unittest.TestCase):
             repo = self.root / layer
             self.assertEqual(git(repo, "rev-parse", "main^"), pin)
             self.assertEqual(git(repo, "status", "--porcelain"), "")
+            self.assertEqual((repo / ".docsconfig").stat().st_mode & 0o777, 0o600)
+            self.assertEqual((repo / "docs/DESIGN.md").stat().st_mode & 0o777, 0o644)
             cfg = (repo / ".docsconfig").read_text()
             self.assertIn("OPTION=keep\n", cfg)
             self.assertIn("MODEL_COMMIT=" + self.target, cfg)
@@ -190,6 +194,8 @@ window.apply(plan, **auth, progress=stop)
                 for layer in LAYERS}
 
     def test_index_ahead_of_ref_outage_external_edits_and_retry(self):
+        private = self.root / "business/.docsconfig"
+        private.chmod(0o600)
         self.approved()
         before = self.contents()
 
@@ -203,6 +209,13 @@ window.apply(plan, **auth, progress=stop)
         self.assertIn(".docsconfig", git(self.root / "business", "diff", "--cached", "--name-only"))
         self.window = entry.Window(self.root)
         self.blocked()
+        self.assertEqual(private.stat().st_mode & 0o777, 0o600)
+        private.chmod(0o644)
+        frozen = self.snapshot()
+        with self.assertRaises(ValueError):
+            self.window.rollback(**self.authorization)
+        self.assertEqual(frozen, self.snapshot())
+        private.chmod(0o600)
         missing = self.root / "offline"
         (self.root / "system").rename(missing)
         with self.assertRaises((ValueError, FileNotFoundError)):
@@ -232,6 +245,10 @@ window.apply(plan, **auth, progress=stop)
         entry.Window(self.root).rollback(**self.authorization)
         self.assertEqual(self.changed(), [])
         self.assertEqual(self.contents(), before)
+
+        for layer in LAYERS:
+            mode = (self.root / layer / ".docsconfig").stat().st_mode & 0o777
+            self.assertEqual(mode, 0o600 if layer == "business" else 0o644)
 
     def test_external_change_after_second_stops_before_third(self):
         self.approved()
@@ -269,6 +286,9 @@ window.apply(plan, **auth, progress=stop)
         denied()
         git(repo, "switch", "-q", "main")
         cfg = repo / ".docsconfig"
+        cfg.chmod(0o640)
+        denied()
+        cfg.chmod(0o644)
         original = cfg.read_bytes()
         cfg.write_bytes(original.replace(b"definitions-99", b"unknown"))
         denied()
