@@ -3,27 +3,102 @@ import json
 from pathlib import Path
 
 from modules.knowledge.ontology.model.profile import _SEGMENT_RE, parse_ontology_profile
+from modules.knowledge.ontology.model.src.business import derive_usage, validate_business
 
 _SCHEMA = json.loads((Path(__file__).parents[1] / "schemas/definitions.json").read_text("utf-8"))
 _TYPES = {kind: (layer, view) for layer, views in _SCHEMA["types"].items()
           for view, kinds in views.items() for kind in kinds}
 
 
-def _index(rows):
+def _references(key, verb, targets, rule, rows, edges):
+    if rule.get("scalar"):
+        targets = [targets]
+    maximum = rule.get("max")
+    if (not isinstance(targets, list) or len(targets) < rule.get("min", 0)
+            or (maximum is not None and len(targets) > maximum)
+            or len(set(targets)) != len(targets)):
+        raise ValueError(f"{key} {verb} 基数错误或重复")
+    hosts = _SCHEMA["ownership"]["hosts"]
+    host = rows[key].get("host")
+    for target in targets:
+        if not isinstance(target, str):
+            raise ValueError(f"{key} {verb} 引用格式错误")
+        if "fragment" in rule:
+            target, _, local = target.rpartition("/")
+            attrs = rows.get(target, {}).get("attributes", {})
+            records = attrs.get(rule["fragment"], []) if isinstance(attrs, dict) else []
+            if not any(record["local_id"] == local for record in records):
+                raise ValueError(f"{key} {verb} 内嵌引用失效")
+        if rows.get(target, {}).get("type") != rule["target"]:
+            raise ValueError(f"{key} {verb} 完整引用失效或类型错误 {target}")
+        target_owner = hosts.get(rule["target"], {}).get("target")
+        if (host and target_owner == hosts[rows[key]["type"]]["target"]
+                and rows[target]["host"] != host and not rule.get("cross_host")):
+            raise ValueError(f"{key} {verb} 跨宿主引用")
+        edges.append((verb, target))
+
+
+def _attributes(key, values, rules, rows, edges):
+    if not isinstance(values, dict) or values.keys() - rules.keys():
+        raise ValueError(f"{key} 属性未声明或格式错误")
+    for name, rule in rules.items():
+        if name not in values and not rule.get("required"):
+            continue
+        value = values.get(name)
+        if "target" in rule:
+            _references(key, name, value, rule, rows, edges)
+        elif "items" in rule:
+            if not isinstance(value, list):
+                raise ValueError(f"{key} {name} 必须为数组")
+            seen = set()
+            for record in value:
+                _attributes(key, record, _SCHEMA["records"][rule["items"]], rows, edges)
+                if "local_id" in record:
+                    local = record["local_id"]
+                    if not _SEGMENT_RE.fullmatch(local) or local in seen:
+                        raise ValueError(f"{key} {name} 局部标识非法或重复")
+                    seen.add(local)
+        elif rule.get("type") == "strings":
+            if (not isinstance(value, list) or len(value) < rule.get("min", 0)
+                    or not all(isinstance(v, str) and v and v == v.strip() for v in value)
+                    or len(set(value)) != len(value)):
+                raise ValueError(f"{key} {name} 文本数组错误")
+        elif rule.get("type") == "object":
+            if not isinstance(value, dict):
+                raise ValueError(f"{key} {name} 必须为对象")
+        elif "enum" in rule:
+            if not any(type(value) is type(v) and value == v for v in rule["enum"]):
+                raise ValueError(f"{key} {name} 枚举错误")
+        elif not isinstance(value, str) or not value.strip() or value != value.strip():
+            raise ValueError(f"{key} {name} 必须为非空文本")
+
+
+def _has_facts(row):
+    if not isinstance(row, dict):
+        return False
+    layer = _TYPES.get(row.get("type"), (None,))[0]
+    return "attributes" in row or (
+        layer in ("enterprise", "business") and ("host" in row or row.get("relations", {}) != {})
+    )
+
+
+def _index(rows, full=False):
     if not isinstance(rows, list):
         raise ValueError("主定义必须为数组")
+    full = full or any(map(_has_facts, rows))
     ownership = _SCHEMA["ownership"]
     hosts = ownership["hosts"]
     index = {}
     declarations = {}
     for row in rows:
-        if not isinstance(row, dict) or row.keys() - {"type", "local_id", "host", "relations"}:
+        if not isinstance(row, dict) or row.keys() - {"type", "local_id", "host", "relations", "attributes"}:
             raise ValueError("主定义包含未知字段或派生字段")
         kind, local = row["type"], row["local_id"]
         if kind not in _TYPES or not _SEGMENT_RE.fullmatch(local):
             raise ValueError("未知类型或非法局部 ID")
         host = row.get("host")
-        if (kind in hosts) != ("host" in row) or ("host" in row and (not isinstance(host, str) or not host)):
+        needs_host = kind in hosts and (full or _TYPES[kind][0] != "business")
+        if needs_host != ("host" in row) or ("host" in row and (not isinstance(host, str) or not host)):
             raise ValueError(f"{local} 宿主声明错误")
         key = f"{host}/{local}" if host and hosts[kind]["scope"] == "host" else local
         if key in index:
@@ -39,25 +114,21 @@ def _index(rows):
             if index.get(host, {}).get("type") != hosts[item["type"]]["target"]:
                 raise ValueError(f"{key} 宿主不存在或类型错误")
             item["edges"].append((ownership["verb"], host))
+        if not full and item["layer"] in ("enterprise", "business"):
+            continue
         rules = _SCHEMA["relations"].get(item["type"], {})
         relations = declarations[key].get("relations", {})
         if not isinstance(relations, dict) or relations.keys() - rules.keys():
             raise ValueError(f"{key} 未声明的关系 {relations}")
         for verb, rule in rules.items():
-            maximum = rule["max"]
-            targets = relations.get(verb, [])
-            if (not isinstance(targets, list) or len(targets) < rule["min"]
-                    or (maximum is not None and len(targets) > maximum)
-                    or len(set(targets)) != len(targets)):
-                raise ValueError(f"{key} {verb} 基数错误或重复")
-            for target in targets:
-                if index.get(target, {}).get("type") != rule["target"]:
-                    raise ValueError(f"{key} {verb} 完整引用失效或类型错误 {target}")
-                target_owner = hosts.get(rule["target"], {}).get("target")
-                if (host and target_owner == hosts[item["type"]]["target"]
-                        and declarations[target]["host"] != host):
-                    raise ValueError(f"{key} {verb} 跨宿主引用")
-                item["edges"].append((verb, target))
+            _references(key, verb, relations.get(verb, []), rule, declarations, item["edges"])
+        if full:
+            _attributes(key, declarations[key].get("attributes", {}),
+                        _SCHEMA["attributes"].get(item["type"], {}), declarations, item["edges"])
+    if full:
+        validate_business(declarations, index)
+        for item in index.values():
+            item["edges"] = list(dict.fromkeys(item["edges"]))
     return index
 
 
@@ -98,12 +169,14 @@ def preview(snapshot):
 
 
 def _preview(snapshot):
-    allowed = {"model", "definitions", "previous", "moves", "retired", "visible"}
+    allowed = {"model", "definitions", "previous", "moves", "retired", "visible", "validation"}
     if not isinstance(snapshot, dict) or snapshot.keys() - allowed:
         raise ValueError("主定义快照字段错误")
     if snapshot["model"] != _SCHEMA["version"]:
         raise ValueError("模型版本不兼容")
-    index = _index(snapshot["definitions"])
+    if "validation" in snapshot and snapshot["validation"] != "full":
+        raise ValueError("未知 validation")
+    index = _index(snapshot["definitions"], "validation" in snapshot)
     if index.keys() & _ids(snapshot, "retired", ()):
         raise ValueError("不能复用退役身份")
     _check_moves(_index(snapshot.get("previous", [])), index, snapshot.get("moves", {}))
@@ -115,7 +188,9 @@ def _preview(snapshot):
         index[source]["edges"] = edges
         for verb, target in edges:
             index[target]["incoming"].append((verb, source))
-    return {key: index[key] for key in visible}
+    result = {key: index[key] for key in visible}
+    derive_usage(result, _SCHEMA["ownership"]["verb"])
+    return result
 
 
 def migrate_v2_store(text):
