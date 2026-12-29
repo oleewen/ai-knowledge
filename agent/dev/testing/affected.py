@@ -102,13 +102,15 @@ def git_required(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
     return proc
 
 
-def changed_files(root: Path, base: str) -> list[str] | None:
+def changed_files(root: Path, base: str | None) -> list[str] | None:
     probe = git(root, "rev-parse", "--is-inside-work-tree")
     if probe.returncode != 0 or probe.stdout.strip() != "true":
+        if base is not None:
+            raise ValueError(f"非 Git 工作树无法解析指定基线: {base}")
         return None
     names: set[str] = set()
     # A worktree edit can cancel a staged change in the net diff against base.
-    for revisions in ((base,), ("--cached",), ()):
+    for revisions in (("HEAD" if base is None else base,), ("--cached",), ()):
         diff = git_required(root, "diff", "--name-only", "-z", "--no-renames", *revisions, "--")
         names.update(filter(None, diff.stdout.split("\0")))
     extra = git_required(root, "ls-files", "--others", "--exclude-standard", "-z")
@@ -222,7 +224,7 @@ def needs_integration(path: str) -> bool:
     return any(marker in path or path == marker.rstrip("/") for marker in INTEGRATION_MARKERS)
 
 
-def select(root: Path, base: str, repository: list[str]) -> dict[str, str]:
+def select(root: Path, base: str | None, repository: list[str]) -> dict[str, str]:
     packages, path_to_identity, by_name = load_packages(root)
     files = changed_files(root, base)
     if files is None:
@@ -295,7 +297,7 @@ def select(root: Path, base: str, repository: list[str]) -> dict[str, str]:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--root", type=Path, required=True)
-    parser.add_argument("--base", default="HEAD")
+    parser.add_argument("--base")
     parser.add_argument("--repository", nargs="*", default=[])
     args = parser.parse_args()
     try:

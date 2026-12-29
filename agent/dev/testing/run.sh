@@ -41,7 +41,7 @@ RUN_INTEGRATION=1
 RESULTS_DIR=''
 JOBS=''
 FAIL_FAST=0
-AFFECTED_BASE='HEAD'
+AFFECTED_BASE_ARGS=()
 AFFECTED_REASON=''
 AFFECTED_CASES=''
 STRICT=0
@@ -96,7 +96,7 @@ parse_args() {
     --fail-fast) FAIL_FAST=1; shift ;;
     --affected-base)
       [[ $# -ge 2 && -n "$2" ]] || test_fail "缺少 --affected-base 值"
-      AFFECTED_BASE="$2"; shift 2 ;;
+      AFFECTED_BASE_ARGS=(--base "$2"); shift 2 ;;
     --results-dir)
       [[ $# -ge 2 && -n "$2" ]] || test_fail "缺少 --results-dir 值"
       RESULTS_DIR="$2"; shift 2 ;;
@@ -161,7 +161,7 @@ record_exit() {
 read_affected() {
   local line key value
   local output
-  if ! output="$("$PYTHON" -B "$ROOT/agent/dev/testing/affected.py" --root "$ROOT" --base "$AFFECTED_BASE" --repository "${REPOSITORY_QUICK[@]}")"; then
+  if ! output="$("$PYTHON" -B "$ROOT/agent/dev/testing/affected.py" --root "$ROOT" "${AFFECTED_BASE_ARGS[@]}" --repository "${REPOSITORY_QUICK[@]}")"; then
     return 1
   fi
   while IFS= read -r line; do

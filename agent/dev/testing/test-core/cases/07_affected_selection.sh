@@ -23,6 +23,20 @@ cp -R "$AGENT_ROOT/dev/testing/lib" "$repo/agent/dev/testing/"
 cp "$AGENT_ROOT/dev/testing/"{runner,discovery,reporting,affected}.py "$repo/agent/dev/testing/"
 mkdir -p "$repo/agent/modules/core/foundation/scripts/lib"
 cp "$AGENT_ROOT/modules/core/foundation/scripts/lib/"*.sh "$repo/agent/modules/core/foundation/scripts/lib/"
+# 仅列计划，避免基线解析回归时从 Full 内再次启动 Full。
+assert_invalid_base() {
+  "$PYTHON" -B - "$BASH" "$repo/agent/dev/testing/run.sh" <<'PYTHON'
+import subprocess
+import sys
+
+run = subprocess.run([*sys.argv[1:], "--affected", "--list", "--affected-base", "no-such-revision"],
+                     capture_output=True, text=True, timeout=10)
+if run.returncode == 0 or "no-such-revision" not in run.stderr or "影响分析失败" not in run.stderr:
+    sys.exit(f"聚合入口未拒绝非法基线: {run}")
+PYTHON
+}
+
+assert_invalid_base
 git -C "$repo" init -q
 git -C "$repo" config user.email 'test@example.com'
 git -C "$repo" config user.name 'test'
@@ -42,6 +56,7 @@ for skill in kn-build kn-archive; do
 done
 git -C "$repo" add .
 git -C "$repo" commit -qm 'seed'
+assert_invalid_base
 
 run_affected() {
   "$PYTHON" -B "$AFFECTED" --root "$repo" "$@" >"$fixture/out"
@@ -90,11 +105,6 @@ if "$PYTHON" -B "$AFFECTED" --root "$repo" --base no-such-revision >"$fixture/in
 fi
 assert_contains 'no-such-revision' "$fixture/invalid.out"
 assert_not_contains 'reason=not-git' "$fixture/invalid.out"
-if "$BASH" "$AGENT_ROOT/dev/testing/run.sh" --affected --jobs 1 --no-integration --affected-base no-such-revision >"$fixture/aggregate-invalid.out" 2>&1; then
-  fail '聚合入口吞掉影响分析解析失败'
-fi
-assert_contains 'no-such-revision' "$fixture/aggregate-invalid.out"
-assert_contains '影响分析失败' "$fixture/aggregate-invalid.out"
 # 同一夹具使用合法基线时，选集恢复且不被诊断污染。
 run_affected
 assert_contains 'reason=cross-cutting' "$fixture/out"
