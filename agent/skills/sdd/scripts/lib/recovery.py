@@ -86,6 +86,18 @@ def materials(feature, records, token=None, owner=None):
     """Checksums detect drift. Only live signatures authorize sealing."""
     live, refs = {}, {}
     for key, item in records.items():
+        if isinstance(key, str) and key.startswith("abandoned-"):
+            fields = item.copy()
+            summary = fields.pop("checksum", None)
+            if (key != "abandoned-" + checksum(fields.get("owner"))
+                    or summary != checksum([key, fields])
+                    or not fields.get("baselines") or not fields.get("ticket")):
+                raise ValueError("异常释放记录损坏")
+            anchors = baseline_refs(fields["baselines"])
+            if any(fields["references"].get(k) != v for k, v in anchors.items()):
+                raise ValueError("异常释放证据不完整")
+            refs.update(check_references(feature, fields))
+            continue
         if not isinstance(key, str) or not key.startswith("sealed-"):
             live[key] = item
             continue

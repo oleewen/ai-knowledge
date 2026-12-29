@@ -3,7 +3,7 @@ name: sdd
 risk_capabilities:
 - shared_scheduling_contract
 - authorization_stop_point
-version: 2026.1227.6
+version: 2026.1229.1
 dependencies:
   core/foundation/common/markdown: '[1.0.0, 2.0.0)'
 exports:
@@ -35,6 +35,7 @@ distribution:
   - scripts/lib/tickets.py
   - scripts/lib/ownership.py
   - scripts/lib/recovery.py
+  - scripts/lib/abandon.py
   - scripts/lib/archive.py
   - scripts/lib/cli.py
   - scripts/sdd.py

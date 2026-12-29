@@ -7,6 +7,7 @@
 | 工作空间契约 | [定位、委派与导出](contracts/workspace.md) |
 | 工单契约 | [格式与就绪](contracts/ticket.md) |
 | 执行契约 | [调度权与工单写入](contracts/execution.md) |
+| 已由续作验收的遗留认领 | [异常释放 abandon](contracts/execution.md#凭据遗失后的异常释放) |
 | 验收契约 | [验收证据](contracts/acceptance.md) |
 | 规格模板 | [规格生成](../assets/spec-template.md) |
 | 工单模板 | [拆票时读取](../assets/ticket-template.md) |

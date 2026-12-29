@@ -22,6 +22,11 @@ def read(args):
     return feature_status(feature, graph, snapshot=snapshot)
 
 
+def abandon_command(args):
+    from .abandon import abandon
+    return abandon(args)
+
+
 def archive_command(args):
     from .archive import archive
     return archive(args)
@@ -77,6 +82,15 @@ def main(argv=None):
         else:
             sub.add_argument("--exited-worker")
         sub.set_defaults(handler=execution_command, action=name)
+    sub = commands.add_parser("abandon")
+    sub.add_argument("feature")
+    sub.add_argument("issue")
+    sub.add_argument("--root")
+    sub.add_argument("--continuation", required=True)
+    sub.add_argument("--exited-worker")
+    sub.add_argument("--dispatcher-exited", action="store_true")
+    sub.add_argument("--approve")
+    sub.set_defaults(handler=abandon_command)
     sub = commands.add_parser("archive")
     sub.add_argument("feature")
     sub.add_argument("--root")
