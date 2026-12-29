@@ -69,3 +69,35 @@ review.json 由系统责任方提供。示例中的 enterprise 指向企业前�
 - 票 12 可用 `build.freshness.compare(root, app, review_path)`（从 build 导入 freshness，路径用绝对 Path）。checks 中 record 保留原基线，target 是观察提交，changed 为登记范围差异，affected 为失效范围交集。忽略 .md、.rst、.adoc 和登记目录。缺失或不可达基线时 changed 为 null，按 rebuild 清单重核。records 为空可查看全部 unreviewed 范围。
 - candidate 可选，仅比较主仓指定本地分支与记录基线，候选结果禁止归档为主干结论。票 13 可重跑比较 review_snapshot、sources 与 checks，另行核对目标快照并取得授权。
 - external 可选，允许 upstream、config、test、deployment、runtime。即使源码无变化也逐项列入 external_reviews 待人工核对，禁止跨版本、环境和样本外推。退出 0 只表示查询完成，输入或来源不可读返回 2。
+
+## 隔离候选章节
+
+仅在候选模型支持完整校验时使用。以下命令从逻辑库 `$LIB` 的正式分支读取已提交的五视角 `knowledge/<视角>/chapters/**/*.md`。历史重建把 `--branch main` 换成 `--commit "$SHA"`，使用完整提交。派生目录须独立，历史版本可能缺少当前实体，建议使用另一空目录。
+
+```sh
+python -B scripts/build.py chapters validate --root "$LIB" --branch main --output "$OUT"
+python -B scripts/build.py chapters build --root "$LIB" --branch main --output "$OUT"
+```
+
+每份主定义用二级标题和正文。类型、ID、宿主各占一行。简单文本写 `- 属性 owner: 组织`，每个关系目标单写一行，如 `- 关系 parent: BD-A`。嵌套属性和列表使用局部 YAML（PyYAML），键为 `attributes`、`relations` 或 `bindings`。
+
+````markdown
+## 订单流
+
+- 类型: VS
+- ID: VS-ORDER
+
+订单确认后进入履约阶段。
+
+```yaml knowledge
+attributes:
+  stages:
+    - local_id: VSS-CONFIRM
+      requires: [EC-CONFIRM]
+```
+````
+
+- 引用须能核实。可重复传入 `--upstream "$OTHER@$SHA"`，上游章节参与完整校验，只生成本库实体。
+- 测试配置示例为 `bindings: [{path: settings.json, field: cache.ttl, scope: 测试, unit: 秒, max: 300}]`。路径相对逻辑库，按同一提交提取 JSON 字段。跨仓在条目中另写 `repo`、`commit`，并传 `--source 名称=本地仓根`。只读取绑定的完整提交，失联标待核实。配置不能证明生产运行达标。
+- `validate`、`index`、`query --id 完整身份`、`export` 只读。JSON 返回 `commit`、`library`、`upstream`、`model`、`model_sha256`（候选 Schema 摘要）、`validation`、`entities` 和 `changed`。升级复核要求成功退出、版本与来源相符、`validation=full`、`changed=[]`，另查证据范围。导出遇到过期产物或失效引用会失败。
+- 仅 `build` 写入模型路径、`templates.json` 和带产物摘要的 `index.json`。遗漏、碰撞或人工改写时停写。未完成事务需先核查恢复。此入口不推进正式扫描基线。

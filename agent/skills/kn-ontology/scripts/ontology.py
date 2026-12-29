@@ -18,6 +18,9 @@ QUERY_COMMANDS = {"search", "entity", "neighbors", "path", "stats", "sparql"}
 
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
+    if argv[:1] == ["chapters"]:
+        from modules.knowledge.authoring.production.build import chapters
+        return chapters.main(argv[1:], ("validate", "query", "export"))
     parser = argparse.ArgumentParser(prog="kn-ontology", add_help=False)
     parser.add_argument("command")
     parser.add_argument("--db-path")

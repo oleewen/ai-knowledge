@@ -28,6 +28,8 @@ description: >
 
 模型、校验报告、派生库或查询结果。 脚本：`scripts/ontology.py`。
 
+隔离候选章节可运行 `python -B scripts/ontology.py chapters query --id "$ID" --root "$LIB" --branch main --output "$OUT"`。用完整身份查询。可将 `query --id "$ID"` 换为 `validate` 或 `export`，用 `--commit "$SHA"` 替换分支以读取历史。与 kn-build 共用 `--upstream 路径@完整提交` 和 `--source 名称=本地仓根`。结果来自同版章节与绑定证据，`changed` 列出差异。导出前须通过完整校验且派生差异为空。三项操作均不改库。
+
 ## 评测 / 脚本
 
 源码测试 `tests/test_skill_package.py`。路由样本 `evals/routing.json`。

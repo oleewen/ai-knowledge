@@ -190,7 +190,7 @@ ontology:
     def test_direct_edges_even_when_transitive_packages_are_present(self):
         selected = install(self.store, "skills/" + SKILL)
         cli, query, storage = ("knowledge/ontology/" + name for name in ("cli", "query", "storage"))
-        self.assertEqual(set(candidate("skills/" + SKILL)["dependencies"]), {cli, ENGINE})
+        self.assertEqual(set(candidate("skills/" + SKILL)["dependencies"]), {cli, ENGINE, "knowledge/authoring/production/build"})
         self.assertIn(query, candidate("modules/" + cli)["dependencies"])
         self.assertIn(storage, candidate("modules/" + query)["dependencies"])
         self.assertEqual(candidate("modules/" + MODEL)["contract"], "1.1.0")

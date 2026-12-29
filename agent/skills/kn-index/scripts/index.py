@@ -23,6 +23,10 @@ def _digest(payload: dict) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv[:1] == ["chapters"]:
+        from modules.knowledge.authoring.production.build import chapters
+        return chapters.main(argv[1:], ("index",))
     parser = argparse.ArgumentParser(prog="kn-index")
     parser.add_argument("action", choices=("scan", "preview", "apply", "advance"))
     parser.add_argument("--repo")

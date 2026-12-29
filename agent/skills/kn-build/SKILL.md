@@ -30,6 +30,8 @@ description: >
 
 [应用身份维护与分支预览](references/workflow.md#应用身份维护)。
 
+[隔离候选章节的构建、只读复核与导出](references/workflow.md#隔离候选章节)。
+
 ## 评测 / 脚本
 
 源码测试 `tests/test_skill_package.py`。路由样本 `evals/routing.json`。
