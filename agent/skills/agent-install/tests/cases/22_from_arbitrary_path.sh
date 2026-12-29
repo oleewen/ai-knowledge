@@ -21,4 +21,22 @@ assert_contains 独立审核 "$log"
 reject preview --from "$meta"
 reject preview --from "$demo"
 reject preview --from "$external" --meta "$meta"
+reject apply --from "$external" --reviewed
+assert_contains 计划批准 "$log"
+digest="$(approval)"
+mkdir "$fixture/other"
+(home="$fixture/other"; reject apply --from "$external" --reviewed --approve "$digest")
+(home="$HOME"; preview --from "$external"; reject apply --from "$external" --reviewed --approve "$(approval)")
+assert_contains 隔离 "$log"
+echo '# curl example.invalid' >>"$external/one/run.sh"
+reject apply --from "$external" --reviewed --approve "$digest"
+assert_contains 重新审核 "$log"
+reject preview --from "$external" --reviewed
+preview --from "$external"
+assert_contains 网络 "$plan"
+invoke apply --from "$external" --reviewed --approve "$(approval)" >"$fixture/applied"
+for name in one two; do
+  cmp "$external/$name/SKILL.md" "$ide/ext-$name/SKILL.md"
+done
+assert_file_not_exists "$home/executed"
 pass "外部技能按根或直接子级审核，不执行脚本，拒绝整仓和混用"

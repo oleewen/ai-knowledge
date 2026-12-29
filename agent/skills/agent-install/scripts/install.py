@@ -24,8 +24,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--from", dest="external", type=Path, action="append")
     parser.add_argument("--packages")
     parser.add_argument("--approve")
+    parser.add_argument("--reviewed", action="store_true", help="确认已独立审核外部技能，仅用于 apply --from")
     parser.add_argument("--allow-downgrade", action="store_true")
     args = parser.parse_args(argv)
+    if args.reviewed and (args.action != "apply" or not args.external):
+        parser.error("--reviewed 仅用于 apply --from")
     try:
         if args.lock is not None or args.version is not None:
             if args.meta or args.external or (args.action == "apply" and not args.approve):
@@ -46,7 +49,9 @@ def main(argv: list[str] | None = None) -> int:
         adapter = Path(__file__).resolve().with_name("source_gate.py")
         if args.external:
             if args.action == "apply":
-                raise ValueError("外部来源需独立审核授权")
+                if not args.reviewed or not args.approve:
+                    raise ValueError("外部来源需独立审核确认 --reviewed 和计划批准 --approve DIGEST")
+                request.apply(args.approve, reviewed=args.reviewed, downgrade=args.allow_downgrade)
         elif AGENT_ROOT.name != "agent" or not adapter.is_file():
             # 安装副本仅展示内容摘要，执行前须在源码侧重新绑定回归输入。
             if args.action == "apply":
