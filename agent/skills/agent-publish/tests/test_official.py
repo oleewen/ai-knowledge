@@ -6,6 +6,7 @@ import subprocess
 import sys
 
 import unittest
+from unittest.mock import patch
 
 SKILLS = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(SKILLS.parent))
@@ -15,6 +16,18 @@ from dev.testing.tests.test_regression import TinyCheckout
 from modules.platform.distribution.installation import artifacts
 
 V1 = "2026.1228.1"
+
+
+def home_snapshot(home):
+    entries = {}
+    for path in (home, *home.rglob("*")):
+        info = path.lstat()
+        if path.is_symlink():
+            content = os.readlink(path)
+        else:
+            content = path.read_bytes() if path.is_file() else None
+        entries[path.relative_to(home)] = (info.st_mode, info.st_ino, info.st_mtime_ns, content)
+    return entries
 
 
 def git(root, *args):
@@ -227,11 +240,17 @@ class Official(TinyCheckout, unittest.TestCase):
         other.mkdir()
         apply_command("install", ("--home", other, "--version", V1))
         assert (other / ".agents/manifest.lock").read_bytes() == lock.read_bytes()
-        upgrade = ("--store", home, "--source-kind", "repo", "--source", first["source"],
-                   "--packages", "demo")
-        assert apply_command("upgrade", upgrade)["lock"]["packages"][0]["version"] == "2026.1228.2"
-        assert "2026.1228.2" in entry.read_text()
+        source = ("--source-kind", "repo", "--source", first["source"], "--packages", "demo")
+        for installed in (home, other):
+            entry = installed / ".agents/skills/demo/SKILL.md"
+            assert V1 in entry.read_text()
+            result = apply_command("upgrade", ("--store", installed, *source))
+            assert result["lock"]["packages"][0]["version"] == "2026.1228.2"
+            assert "2026.1228.2" in entry.read_text()
+            assert json.loads((installed / ".agents/manifest.lock").read_bytes()) == result["lock"]
+            assert result["lock"]["source"] == first["source"]
         upgraded = home / ".agents/manifest.lock"
+        assert (other / ".agents/manifest.lock").read_bytes() == upgraded.read_bytes()
         restored = tmp_path / "restored"
         restored.mkdir()
         invalid = tmp_path / "wrong.lock"
@@ -255,11 +274,30 @@ class Official(TinyCheckout, unittest.TestCase):
         empty.mkdir()
         args = ("--home", empty, "--lock", lock)
         approval = command("install", "preview", *args)["approval"]
+        pending = tmp_path / "pending"
+        pending.mkdir()
+        apply_command("install", ("--home", pending, "--version", V1))
+        request = ("--store", pending, *source)
+        pending_approval = command("upgrade", "preview", *request)["approval"]
         (lock.parent / "demo").write_bytes(b"corrupt")
         commit(origin)
         assert "摘要" in command("install", "apply", *args, "--approve", approval, fail=True)
         assert not list(empty.iterdir())
-        assert "摘要" in command("upgrade", "preview", *upgrade, fail=True)
+        for action, target, extra in (
+            ("preview", other, ()),
+            ("apply", pending, ("--approve", pending_approval)),
+        ):
+            trace = tmp_path / f"{action}-git.jsonl"
+            before = home_snapshot(target)
+            with patch.dict(os.environ, GIT_TRACE2_EVENT=str(trace), GIT_ALLOW_PROTOCOL=""):
+                error = command("upgrade", action, "--store", target, *source, *extra, fail=True)
+            self.assertIn("摘要", error)
+            self.assertEqual(home_snapshot(target), before)
+            events = [json.loads(line) for line in trace.read_text().splitlines()]
+            repos = {Path(e["worktree"]).resolve() for e in events if e["event"] == "def_repo"}
+            assert repos == {origin.resolve()}
+            commands = {e["name"] for e in events if e["event"] == "cmd_name"}
+            assert commands.isdisjoint({"fetch", "clone", "pull", "ls-remote"})
         os.environ["AGENT_OFFICIAL_GIT"] = str(tmp_path / "absent")
         assert command("install", "preview", *args, fail=True)
         assert not list(empty.iterdir())
