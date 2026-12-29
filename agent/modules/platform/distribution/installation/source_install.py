@@ -34,8 +34,6 @@ EXPLICIT = frozenset({"agent-publish", "kb-publish"})
 
 
 def _source(agent, names):
-    if "agent-repair" in names:
-        raise ValueError("请重装原组合")
     if not names:
         defaults = sorted(path.name for path in (agent / "skills").iterdir()
                           if path.name not in EXPLICIT | {"agent-repair"}
@@ -44,6 +42,8 @@ def _source(agent, names):
     roots = {}
     for name in names:
         packaging.identity("module", name)
+        for kind in ("skill", "module"):
+            v2.require_active((kind, name))
         options = [(kind, name) for kind in ("skill", "module")
                    if (agent / (kind + "s") / name / "manifest.yaml").is_file()]
         if len(options) != 1:

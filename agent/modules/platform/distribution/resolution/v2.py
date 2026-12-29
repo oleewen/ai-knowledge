@@ -88,13 +88,17 @@ _RETIRED = {
 }
 
 
+def require_active(key):
+    if key in _RETIRED:
+        raise ValueError(f"包已退役，请重装原组合: {key[1]}")
+
+
 def _order(roots, selected):
     ordered = []
     seen = set()
 
     def visit(key, path):
-        if key in _RETIRED:
-            raise ValueError(f"包已退役，请重装原组合: {key[1]}")
+        require_active(key)
         if key in path:
             raise PackageResolveError(" -> ".join(k[1] for k in (*path, key)))
         if key in seen:
