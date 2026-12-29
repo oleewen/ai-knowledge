@@ -13,7 +13,8 @@ from migration_cutover_journal import guard
 from migration_plan_history import PRESERVED
 
 REV = "58567f8b3658f5ebf24a77e8d2b8f612b6aa2c90"
-TREES = ("layouts", "protocols", "rules", "scripts", "semantics", "skills/sdx-design/references")
+TREES = ("agent/layouts/", "agent/protocols/", "agent/rules/", "agent/scripts/",
+         "agent/semantics/", "agent/skills/sdx-design/references/")
 
 
 def sha(data):
@@ -21,7 +22,7 @@ def sha(data):
 
 
 def build(root):
-    paths = tuple("agent/" + name + "/" for name in TREES)
+    paths = TREES
     result = subprocess.run(["git", "--no-replace-objects", "-C", str(root.parent),
                              "archive", "--format=tar", REV, "--", *paths],
                             stdout=subprocess.PIPE)

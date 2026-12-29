@@ -179,7 +179,7 @@ agent/modules/knowledge/ontology/model/
 
 | 对象 | 管理方式 | 兼容判定 |
 | --- | --- | --- |
-| 包版本 | `manifest.yaml` 的 `version`（当前 `2026.12.17.1`）；模块 `name` 为 `knowledge/ontology/model` | 包升级按自身版本与直接依赖范围判定 |
+| 包版本 | `manifest.yaml` 的 `version`（当前 `2026.1219.1`，`contract` 为 `1.1.0`）；模块 `name` 为 `knowledge/ontology/model` | 包升级按自身版本与直接依赖范围判定 |
 | 清单格式 | `manifest.yaml` 的结构代际（由 Packaging 契约约束） | 与包版本、模型版本分开 |
 | 模型版本 | 各层本体（通用元本体 / 知识库元本体 / 领域扩展）分别声明 `version` 与所在模型的 SHA-256；当前 `schema.json` 为 `2.0.0` | 消费者按模型 ID、版本、SHA-256 固定快照 |
 | 公开契约家族 | `contracts/{entity,batch,graph,extension}` 按族维护契约版本/兼容范围 | 每个契约族独立演进，变更须检查消费者 |

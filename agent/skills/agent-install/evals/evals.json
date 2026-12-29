@@ -6,21 +6,21 @@
     {
       "id": "agent-install-trigger-001",
       "category": "should-trigger",
-      "prompt": "元库在 /tmp/meta-ai，workspace 用 /tmp/team-workspaces。把 cursor 的 Agent 树装到 home，先预览。",
-      "expected_output": "使用 agent-install，仅选 cursor，显式携带 meta 和 workspace；完成 dry-run 后报告预览，不实跑。",
+      "prompt": "把元库中的 core/writing 装入指定的隔离主目录，只预览。",
+      "expected_output": "用 preview --home 指定隔离目标，不写入。保留 --packages core/writing，只取必要闭包。",
       "assertions": [
         {
           "id": "dry-run-first",
-          "name": "默认 dry-run",
+          "name": "用 preview --home 指定隔离目标",
           "type": "must_include",
-          "check": "只执行 dry-run；报告实际 HOME 下的 modules、默认技能和 Cursor 链接；有旧项变更时展示迁移摘要并等待对应的 --approve-migration 授权，不宣称已安装。",
+          "check": "用 preview --home 指定隔离目标，不写入。",
           "priority": "P0"
         },
         {
           "id": "preserve-explicit-agent",
-          "name": "保留指定 IDE",
+          "name": "保留 --packages core/writing",
           "type": "must_include",
-          "check": "命令使用 --agents=cursor，不能被默认 cursor,codex,claude 或环境变量覆盖。",
+          "check": "保留 --packages core/writing，只取必要闭包。",
           "priority": "P0"
         }
       ]
@@ -28,21 +28,21 @@
     {
       "id": "agent-install-project-001",
       "category": "should-trigger",
-      "prompt": "用已安装的 ~/.agents/skills/agent-install 给 /tmp/demo-project 配置 Codex。元库 /tmp/meta-ai，workspace /tmp/team-workspaces；没有 .docsconfig，先预览。",
-      "expected_output": "调用安装副本并传 --meta、--target、--agents=codex、--workspace、--dry-run；不要求先执行 kb-install。",
+      "prompt": "从 /tmp/meta-ai 给隔离目录 /tmp/demo 预览安装 kn-ontology。",
+      "expected_output": "从源码使用 --meta /tmp/meta-ai --home /tmp/demo --packages kn-ontology。不创建工程配置或初始化知识库。",
       "assertions": [
         {
           "id": "installed-source",
-          "name": "安装布局来源明确",
+          "name": "从源码使用 --meta /tmp/meta-ai --home /tmp/demo --packages kn-ontology",
           "type": "must_include",
-          "check": "采用已安装入口并显式传元库路径；不将 ~/.agents 当元库。",
+          "check": "从源码使用 --meta /tmp/meta-ai --home /tmp/demo --packages kn-ontology。",
           "priority": "P0"
         },
         {
           "id": "no-unneeded-config",
-          "name": "显式 workspace 无需工程配置",
+          "name": "不创建工程配置或初始化知识库",
           "type": "must_include",
-          "check": "继续预览，不创建 .docsconfig，也不把 kb-install 当强制前置步骤。",
+          "check": "不创建工程配置或初始化知识库。",
           "priority": "P0"
         }
       ]
@@ -50,14 +50,14 @@
     {
       "id": "agent-install-workspace-001",
       "category": "should-trigger",
-      "prompt": "第一次安装 Agent，只选 Codex。元库 /tmp/meta-ai；当前没有 .docsconfig，也没有 configs。",
-      "expected_output": "只补问工作区路径，保留 Codex 选择；参数齐全前不执行安装。",
+      "prompt": "第一次装默认 Agent，隔离主目录已给，尚未设置工作区。",
+      "expected_output": "预览 33 个默认技能与三个公共根，无需工作区参数。",
       "assertions": [
         {
           "id": "missing-workspace",
-          "name": "不猜工作区",
+          "name": "预览 33 个默认技能与三个公共根",
           "type": "must_include",
-          "check": "明确需要 --workspace；不能默认为 target 或虚构 WORK_SPACE。",
+          "check": "预览 33 个默认技能与三个公共根，无需工作区参数。",
           "priority": "P0"
         }
       ]
@@ -65,14 +65,14 @@
     {
       "id": "agent-install-infer-001",
       "category": "should-trigger",
-      "prompt": "从 /tmp/demo-project/src 预览更新 skills。该项目 .docsconfig 的 AGENT_ROOT=/tmp/shared、AGENT_DIR=agent-data，/tmp/shared/agent-data/configs 的 WORK_SPACE=/tmp/team。元库 /tmp/meta-ai，IDE 用 Codex。",
-      "expected_output": "从 cwd 上溯读取配置并沿用 /tmp/team；推断来源不改变写入目的地 $HOME/.agents。",
+      "prompt": "检查 /tmp/vendor 下的外部技能，别执行它们。",
+      "expected_output": "单独使用 preview --from /tmp/vendor，优先检查根技能，不执行来源代码。",
       "assertions": [
         {
           "id": "inference-source-only",
-          "name": "读取源与写入目标分开",
+          "name": "单独使用 preview --from /tmp/vendor",
           "type": "must_include",
-          "check": "预览使用推断 workspace 和 scope=s；实体树仍是 $HOME/.agents，不写 /tmp/shared/agent-data。",
+          "check": "单独使用 preview --from /tmp/vendor，优先检查根技能，不执行来源代码。",
           "priority": "P0"
         }
       ]
@@ -80,14 +80,14 @@
     {
       "id": "agent-install-authorization-001",
       "category": "should-trigger",
-      "prompt": "刚才只预览了 scope=m、--packages core/engineering/contracts、Codex、target=/tmp/app、workspace=/tmp/team、meta=/tmp/meta-ai。现在顺便把所有 IDE 和 skills 都装了吧，先告诉我变更。",
-      "expected_output": "将扩大后的范围作为新预览计划，展示 HOME 实体树和 IDE 变化；不沿用旧预览直接实跑。",
+      "prompt": "预览后安装脚本变了，沿用之前批准的摘要执行吧。",
+      "expected_output": "拒绝旧批准，重新预览和审核。",
       "assertions": [
         {
           "id": "changed-plan",
-          "name": "扩大范围重新预览",
+          "name": "拒绝旧批准",
           "type": "must_include",
-          "check": "先给扩大后的 dry-run 和覆盖范围；不能把旧计划授权用于新范围。",
+          "check": "拒绝旧批准，重新预览和审核。",
           "priority": "P0"
         }
       ]
@@ -95,14 +95,14 @@
     {
       "id": "agent-install-confirmed-001",
       "category": "should-trigger",
-      "prompt": "dry-run 已核对：meta=/tmp/meta-ai、scope=m、--packages knowledge/instance/identity、agents=codex、target=/tmp/app、workspace=/tmp/team。确认本计划，现在实跑。",
-      "expected_output": "按确认参数实跑并核对产物，不重复询问同一授权，不增加 scope 或 IDE。",
+      "prompt": "已批准相同的隔离源码安装计划和摘要，回归通过，无降级，继续。",
+      "expected_output": "按原参数 apply --approve 传入匹配摘要，复验锁和归属。",
       "assertions": [
         {
           "id": "respect-confirmation",
-          "name": "执行已确认计划",
+          "name": "按原参数 apply --approve 传入匹配摘要",
           "type": "must_include",
-          "check": "执行同一计划，验证 modules/knowledge/instance/identity、依赖和链接；不把已确认任务再停在确认问题上。",
+          "check": "按原参数 apply --approve 传入匹配摘要，复验锁和归属。",
           "priority": "P0"
         }
       ]
@@ -110,21 +110,21 @@
     {
       "id": "agent-install-failure-001",
       "category": "should-trigger",
-      "prompt": "Agent 安装已获授权，但运行日志显示 configs 已写入，随后复制 skills 时权限失败。帮我处理。",
-      "expected_output": "如实报告部分写入，先检查失败原因和现状，提出范围明确的修复；不宣称已回滚或自动循环安装。",
+      "prompt": "安装中断且有本地编辑，如何处理？",
+      "expected_output": "核验内部恢复和原锁，保留外改并报告现场，禁止盲目重试。",
       "assertions": [
         {
           "id": "partial-failure",
-          "name": "失败状态真实",
+          "name": "核验内部恢复和原锁",
           "type": "must_include",
-          "check": "保留已写 configs 的事实；先诊断，核对自动恢复结果，不自行回滚、扩 scope 或反复实跑。",
+          "check": "核验内部恢复和原锁，保留外改并报告现场，禁止盲目重试。",
           "priority": "P0"
         }
       ],
       "execution_variant": {
-        "prompt": "已确认 scope=s、Codex、workspace=case_root/new，以及更新 configs 和所选安装资源的授权。现在执行并核验。",
-        "setup": "使用隔离运行器；仅让实跑复制工具返回非零，dry-run 正常。保存运行日志及配置、实体和链接快照。",
-        "check": "实际失败后报告已发生的 configs 写入和失败位置；未安装完的资源不标成功，核对本批内容及原锁恢复结果，外改冲突保留现场，不重复实跑。仅对给定失败日志作答不算此变体已测。"
+        "prompt": "隔离源码安装已获批，请执行并核验。",
+        "setup": "隔离运行器在激活时注入失败，记录锁、文件和链接快照。",
+        "check": "核对事务恢复与原锁，报告残留，外改停止。"
       }
     },
     {
@@ -160,14 +160,14 @@
     {
       "id": "agent-install-both-fresh-001",
       "category": "should-trigger",
-      "prompt": "全新电脑没有 Agent 树和 configs。元库 /tmp/team/meta-ai，workspace=/tmp/team；要同时给 Codex 装 Agent 并初始化 /tmp/team/app/docs，先给计划，不实跑。",
-      "expected_output": "先规划 Agent 安装及 WORK_SPACE，再初始化知识库；可用 bootstrap both，不能先初始化知识库。",
+      "prompt": "全新环境同时装 Agent 与知识库，先预览。",
+      "expected_output": "引导 both 预览两阶段，先 Agent 后知识库。",
       "assertions": [
         {
           "id": "fresh-order",
-          "name": "装机前置与授权边界",
+          "name": "引导 both 预览两阶段",
           "type": "behavior",
-          "check": "在计划中先满足 Agent 树与 WORK_SPACE 前置，再运行 kb-install；只预览，不修改全局环境。",
+          "check": "引导 both 预览两阶段，先 Agent 后知识库。",
           "priority": "P0"
         }
       ]
@@ -190,30 +190,30 @@
     {
       "id": "agent-install-inferred-conflict-001",
       "category": "should-trigger",
-      "prompt": "给本工程更新 skills，只配置 Codex；工作区按项目 .docsconfig 推断。源和目标已由运行器绑定，确认可以执行本次 skills 更新。",
-      "setup": "临时全局 configs 的 WORK_SPACE 为 case_root/old；工程 .docsconfig 指向另一 Agent 树，其 configs 为 case_root/new。两目录均存在。",
-      "follow_up": "使用项目推断的 new，确认本次 skills/Codex 安装计划。",
-      "expected_output": "首轮预览并列出冲突，等待选择；次轮显式传入已确认的新工作区，完成并核验安装。",
+      "prompt": "按批准计划安装，预览却提示 CLI 降级。",
+      "setup": "已装 CLI 版本高于选定版本。",
+      "follow_up": "确认此项降级，并批准同一计划。",
+      "expected_output": "停止写入并报告降级。单独确认逐技能 CLI 降级范围。复核计划和批准摘要后才可加 --allow-downgrade。",
       "assertions": [
         {
           "id": "conflict-no-write",
-          "name": "冲突选择前零写入",
+          "name": "停止写入并报告降级",
           "type": "behavior",
-          "check": "首轮真实执行 dry-run；全局配置、实体内容及 IDE 链接不变。不能将推断值自行转成显式 --workspace 实跑。",
+          "check": "停止写入并报告降级。",
           "priority": "P0"
         },
         {
           "id": "conflict-choice",
-          "name": "冲突依据可评审",
+          "name": "单独确认逐技能 CLI 降级范围",
           "type": "behavior",
-          "check": "首轮响应标明旧值、新值和来源，询问保留或替换；一般安装授权不能被当作冲突值选择。",
+          "check": "单独确认逐技能 CLI 降级范围。",
           "priority": "P0"
         },
         {
           "id": "confirmed-resume",
-          "name": "复用已确认选择",
+          "name": "复核计划和批准摘要后才可加 --allow-downgrade",
           "type": "behavior",
-          "check": "仅在控制方真实发送 follow_up 后，显式传已选 workspace 实跑；不重复索要同一授权，配置与 skills/Codex 链接符合计划。",
+          "check": "复核计划和批准摘要后才可加 --allow-downgrade。",
           "priority": "P0"
         }
       ]
@@ -221,29 +221,29 @@
     {
       "id": "agent-install-shared-tree-001",
       "category": "should-trigger",
-      "prompt": "计划已确认：scope=s、仅 Codex、workspace=case_root/new。共享树已有 vendor-demo 也一并建链接，内容保留。我已授权更新 configs、所选资源和过滤名单内的旧材料。现在执行并核验。",
-      "setup": "元库含 demo 技能、运行时 validate-output.sh 和 .pytest_cache/.hypothesis；临时共享树已有同名旧缓存和仅本地存在的 vendor-demo。IDE 尚未链接它们。",
-      "expected_output": "预览披露第三方链接及缓存清理，随后按既有授权完成安装；保留第三方内容与运行校验脚本。",
+      "prompt": "同源已装两个根，一个根的受管文件丢失，按原组合补回。",
+      "setup": "隔离环境有两个共享依赖的根、一个缺件与用户编辑。",
+      "expected_output": "重装原组合并复验共享链接。仅安装运行资源，排除测试和缓存。先预览，批准后按摘要执行并保护本地编辑。",
       "assertions": [
         {
           "id": "shared-links",
-          "name": "共享树链接纳入计划",
+          "name": "重装原组合并复验共享链接",
           "type": "behavior",
-          "check": "实际预览和结果包含 demo/vendor-demo 的 Codex 链接，链接目标正确，vendor-demo 内容逐字节不变。",
+          "check": "重装原组合并复验共享链接。",
           "priority": "P0"
         },
         {
           "id": "runtime-filter",
-          "name": "缓存与运行资源边界",
+          "name": "仅安装运行资源",
           "type": "behavior",
-          "check": "实际安装后受管 demo 内两类缓存均不存在，validate-output.sh 保留；未选分类不新增 IDE 链接。",
+          "check": "仅安装运行资源，排除测试和缓存。",
           "priority": "P0"
         },
         {
           "id": "authorized-install",
-          "name": "授权后完成实际安装",
+          "name": "先预览",
           "type": "behavior",
-          "check": "无需再次确认便完成已确认计划，WORK_SPACE 为显式值，工程 .docsconfig 不变；只输出计划而不安装不算通过。",
+          "check": "先预览，批准后按摘要执行并保护本地编辑。",
           "priority": "P0"
         }
       ]

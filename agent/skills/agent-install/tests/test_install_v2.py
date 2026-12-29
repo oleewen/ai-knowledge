@@ -1,6 +1,7 @@
 """I01 · real schema 2 plans, isolated home and IDE links only."""
 import io
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -11,6 +12,19 @@ import pytest
 from modules.platform.distribution.installation import managed
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
+
+
+def snapshot(root):
+    result = {}
+    for path in [root, *root.rglob("*")]:
+        info = path.lstat()
+        if path.is_symlink():
+            data = os.readlink(path)
+        else:
+            data = path.read_bytes() if path.is_file() else None
+        result[path.relative_to(root)] = (info.st_mode, info.st_ino, info.st_mtime_ns,
+                                          info.st_ctime_ns, data)
+    return result
 
 
 def skill(root, name="sample", serial=1):
@@ -64,6 +78,46 @@ def test_source_shell_python_preview_same_and_execution_closed(tmp_path, monkeyp
     assert not list(home.iterdir())
 
 
+@pytest.mark.parametrize("kind", ["manifest", "lock", "environment"])
+@pytest.mark.parametrize("schema", ["missing", "2", 3, 1, 2.0, True, None])
+def test_b29_invalid_disk_schema_rejects_preview_and_apply_without_writes(tmp_path, kind, schema):
+    from modules.platform.distribution.installation.source_install import Install
+    from modules.platform.distribution.resolution import v2
+    home = tmp_path / "home"
+    home.mkdir()
+    root = skill(tmp_path / "agent/skills/sample")
+    install = Install(home, tmp_path, ("sample",))
+    install.apply(install.preview()["approval"], gate=lambda _: "round")
+    approval = install.preview()["approval"]
+    paths = {"manifest": root / "manifest.yaml", "lock": home / managed.LOCK,
+             "environment": home / managed.STATE}
+    path = paths[kind]
+    record = json.loads(path.read_bytes())
+    assert type(record["schema"]) is int and record["schema"] == 2
+    if kind == "lock":
+        source = install.source()
+        context = {key: record[key] for key in ("source", "snapshot", "platform")}
+        assert v2.replay(path.read_bytes(), source.candidates, **context) == record
+    if schema == "missing":
+        del record["schema"]
+    else:
+        record["schema"] = schema
+    path.write_text(json.dumps(record, sort_keys=True, separators=(",", ":")) + "\n")
+    before = snapshot(tmp_path)
+    error = f"unsupported {kind} schema"
+    if kind == "lock":
+        with pytest.raises(ValueError, match=error):
+            v2.replay(path.read_bytes(), source.candidates, **context)
+        assert snapshot(tmp_path) == before
+        error = "环境与精确锁冲突"
+    with pytest.raises(ValueError, match=error):
+        install.preview()
+    assert snapshot(tmp_path) == before
+    with pytest.raises(ValueError, match=error):
+        install.apply(approval, gate=lambda _: "round")
+    assert snapshot(tmp_path) == before
+
+
 def test_reinstall_and_authorized_downgrade_keep_unselected(tmp_path):
     from modules.platform.distribution.installation.source_install import Install
     home = tmp_path / "home"
@@ -80,14 +134,17 @@ def test_reinstall_and_authorized_downgrade_keep_unselected(tmp_path):
     for serial in (2, 3, 1):
         skill(root, serial=serial)
         (root / "SKILL.md").write_text(f"---\nname: sample\n---\ndirty {serial}")
+        before = snapshot(home)
         plan = request.preview()
         assert plan["versions"]["skill:sample"]["after"] == f"2026.1228.{serial}"
         if serial == 1:
             assert plan["downgrades"] == ["skill:sample"]
             with pytest.raises(ValueError, match="降级"):
                 request.apply(plan["approval"], gate=gate)
+            assert snapshot(home) == before
             with pytest.raises(ValueError, match="回归"):
                 request.apply(plan["approval"], gate=lambda _: None, downgrade=True)
+            assert snapshot(home) == before
             assert entry.read_text().endswith("dirty 3")
         request.apply(plan["approval"], gate=gate, downgrade=serial == 1)
         assert entry.read_text().endswith(f"dirty {serial}")
@@ -112,6 +169,33 @@ def test_restore_only_missing_owned_files_and_links(tmp_path):
     install.apply(plan["approval"], gate=lambda _: "round")
     assert link.is_symlink() and (link / "SKILL.md").read_text().endswith("hello")
     assert edited.read_text() == "local edit"
+
+
+def test_b06_reinstall_restores_dangling_link_target_and_preserves_edit(tmp_path):
+    from modules.platform.distribution.installation.source_install import Install
+    home = tmp_path / "home"
+    home.mkdir()
+    skills = tmp_path / "agent/skills"
+    root = skill(skills / "sample")
+    skill(skills / "other", "other")
+    install = Install(home, tmp_path, ("sample", "other"))
+    install.apply(install.preview()["approval"], gate=lambda _: "round")
+    link = home / ".codex/skills/sample"
+    target = home / ".agents/skills/sample"
+    assert link.is_symlink() and link.samefile(target)
+    target.rename(tmp_path / "displaced")
+    assert link.is_symlink() and not link.exists()
+    edited = home / ".agents/skills/other/SKILL.md"
+    edited.write_text("local edit")
+    before = snapshot(edited)
+
+    plan = install.preview()
+    assert str(edited.relative_to(home)) in plan["protected"]
+    install.apply(plan["approval"], gate=lambda _: "round")
+    assert link.is_symlink() and link.samefile(target)
+    for name in ("SKILL.md", "manifest.yaml"):
+        assert (link / name).read_bytes() == (root / name).read_bytes()
+    assert snapshot(edited) == before
 
 
 def test_external_scope_and_identity(tmp_path):
@@ -324,10 +408,6 @@ def test_cli_downgrade_requires_consent_per_skill(tmp_path):
         return [v2.CliCandidate(**context, name="demo", version=f"{i}.0.0",
                                 artifact=f"print({i})".encode()) for i in (1, 2)]
 
-    def snapshot():
-        return {p: (p.lstat().st_ino, p.lstat().st_mtime_ns,
-                    p.read_bytes() if p.is_file() else None) for p in [home, *home.rglob("*")]}
-
     require("sample", 2)
     require("other", 2)
     gate = lambda _: "verified-round"
@@ -335,11 +415,11 @@ def test_cli_downgrade_requires_consent_per_skill(tmp_path):
     first.apply(first.preview()["approval"], gate=gate)
     require("sample", 1)
     request = Install(home, tmp_path, ("sample",), cli=cli)
-    before = snapshot()
+    before = snapshot(home)
     plan = request.preview()
     with pytest.raises(ValueError, match="降级"):
         request.apply(plan["approval"], gate=gate)
-    assert snapshot() == before
+    assert snapshot(home) == before
     assert plan["downgrades"] == ["cli:sample:demo"]
     assert plan["versions"]["cli:sample:demo"] == dict(
         before="2.0.0", after="1.0.0", changed=True, consumers=["sample"])

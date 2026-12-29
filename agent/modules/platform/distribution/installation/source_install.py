@@ -30,20 +30,20 @@ def _collect(root, paths):
 
 
 PUBLIC_MODULES = ("core/engineering/contracts", "core/writing", "core/foundation/scripts/lib")
-EXPLICIT = {"agent-publish", "kb-publish"}
+EXPLICIT = frozenset({"agent-publish", "kb-publish"})
 
 
 def _source(agent, names):
-    if "agent-repair" in names:
-        raise ValueError("请重装原组合")
     if not names:
         defaults = sorted(path.name for path in (agent / "skills").iterdir()
                           if path.name not in EXPLICIT | {"agent-repair"}
-                          and (path / "SKILL.md").is_file())
+                          and ((path / "manifest.yaml").is_file() or (path / "SKILL.md").is_file()))
         names = (*defaults, *PUBLIC_MODULES)
     roots = {}
     for name in names:
         packaging.identity("module", name)
+        for kind in ("skill", "module"):
+            v2.require_active((kind, name))
         options = [(kind, name) for kind in ("skill", "module")
                    if (agent / (kind + "s") / name / "manifest.yaml").is_file()]
         if len(options) != 1:
@@ -214,6 +214,7 @@ class Install:
 
     def source(self):
         review = {}
+        routing = None
         if self.external:
             if self.meta or self.packages:
                 raise ValueError("外部来源须单独选择")
@@ -224,6 +225,10 @@ class Install:
             agent = self.meta.resolve() / "agent" if self.meta else AGENT
             origin = "local-source"
             roots, pool = _source(agent, self.packages)
+            # The shared routing document mirrors its store location, outside skill packages.
+            route = Path(managed.ROUTING).relative_to(".agents").as_posix()
+            if not self.packages and (agent / route).is_file():
+                _, routing = read_snapshot(agent, route)
         previous = managed.read(self.home)
         if previous:
             if previous["lock"]["source"] != origin or previous["lock"]["platform"] != sys.platform:
@@ -240,7 +245,8 @@ class Install:
         evidence = json.dumps(dict(path=str(agent), review=review), sort_keys=True)
         return managed.Source(plan, candidates, artifacts.unpack, evidence=evidence,
                               ides=None if previous else ("codex",), cli=tools,
-                              unpack_cli=managed.python_cli)
+                              unpack_cli=managed.python_cli, routing=routing,
+                              initialize_config=not self.external and any(kind == "skill" for kind, _ in roots))
 
     def preview(self):
         source = self.source()

@@ -73,6 +73,14 @@ def legacy_tree(root):
                    input=archive, check=True)
 
 
+def legacy_module(root, name):
+    """Resolve by identity inside the archived fixture, independent of live locations."""
+    matches = [p.parent for p in (root / "modules").rglob("manifest.yaml")
+               if pkg.parse_manifest(p.read_bytes())["name"] == name]
+    assert len(matches) == 1, (name, matches)
+    return matches[0]
+
+
 def isolated_probe(root, consumer, *, omit=(), test=None, cases=()):
     """只复制运行闭包，用独立解释器执行，禁止回落到工作区 PYTHONPATH。"""
     with TemporaryDirectory() as tmp:
@@ -222,7 +230,7 @@ class HistoricalTests(unittest.TestCase):
             with self.subTest(condition=condition), TemporaryDirectory() as tmp:
                 root = Path(tmp)
                 legacy_tree(root)
-                command = root / "modules/knowledge/ontology/cli/__init__.py"
+                command = legacy_module(root, "knowledge/ontology/cli") / "__init__.py"
                 original = command.read_text()
                 self.assertEqual(original.count(condition), 1)
                 command.write_text(original.replace(condition, 'if args.command == "validate":'))
@@ -318,7 +326,7 @@ class HistoricalTests(unittest.TestCase):
                          if pkg.parse_manifest(p.read_bytes())["name"] == "sdx-test")
             path = skill / "manifest.yaml"
             path.write_text(path.read_text().replace("2026.12.27.1", "2026.12.27.2"))
-            tag = root / "modules/knowledge/authoring/maintenance/tag"
+            tag = legacy_module(root, "knowledge/authoring/maintenance/tag")
             with (tag / "core.py").open("a") as stream:
                 stream.write("\nfrom modules.knowledge.authoring.authoring import governance\n")
             convert(root)
@@ -331,14 +339,14 @@ class HistoricalTests(unittest.TestCase):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
             legacy_tree(root)
-            tag = "modules/knowledge/authoring/maintenance/tag"
+            tag = legacy_module(root, "knowledge/authoring/maintenance/tag").relative_to(root).as_posix()
             governance = "knowledge/authoring/authoring/governance"
             probe = isolated_probe(root, tag, omit={"modules/" + governance},
                                    test="tests/test_tag_api.py")
             self.assertEqual(probe.returncode, 0, probe.stderr)
             self.assertIn("Ran 5 tests", probe.stderr)
             # 原盘点的 Overview 无依赖。另造一条传递路径，保证转换只移除 Tag 直连。
-            overview = root / "modules/knowledge/authoring/authoring/overview"
+            overview = legacy_module(root, "knowledge/authoring/authoring/overview")
             manifest = overview / "manifest.yaml"
             manifest.write_text(manifest.read_text() +
                                 f'\ndependencies:\n  {governance}: ">=2026.12.19.1,<2027.01.01.1"\n')
@@ -418,9 +426,9 @@ class HistoricalTests(unittest.TestCase):
             legacy_tree(root)
             files = list(root.rglob("manifest.yaml"))
             fs = "core/foundation/common/filesystem"
-            config = root / "modules/core/foundation/agent/config/manifest.yaml"
+            config = legacy_module(root, "core/foundation/agent/config") / "manifest.yaml"
             config.write_text(config.read_text().replace(">=2026.12.19.2", ">=2026.12.19.1"))
-            dev = root / "modules/core/foundation/agent/resources/manifest.yaml"
+            dev = legacy_module(root, "core/foundation/agent/resources") / "manifest.yaml"
             dev.write_text(dev.read_text() + f'\ndev_dependencies:\n  {fs}: ">=2026.12.19.2,<2027.01.01.1"\n')
             evidence = convert(root)
             self.assertEqual(len(evidence), 178 + 7 + 1)
@@ -450,7 +458,7 @@ class HistoricalTests(unittest.TestCase):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
             legacy_tree(root)
-            api = root / "modules/core/foundation/common/filesystem/__init__.py"
+            api = legacy_module(root, "core/foundation/common/filesystem") / "__init__.py"
             api.write_text(api.read_text().replace("def read_snapshot(", "def removed("))
             before = {p: p.read_bytes() for p in root.rglob("manifest.yaml")}
             with self.assertRaisesRegex(ValueError, "read_snapshot"):
@@ -571,19 +579,19 @@ class FinalizeTests(unittest.TestCase):
 
     def test_installation_preview_reexport_tracks_definition(self):
         installation = Path(__file__).resolve().parents[4] / "platform/distribution/installation"
-        original = (installation / "environment.py").read_text()
+        original = (installation / "managed.py").read_text()
         for root in (self.base / "modules/b", self.root):
             shutil.copyfile(installation / "__init__.py", root / "api.py")
-            (root / "environment.py").write_text(original)
+            (root / "managed.py").write_text(original)
             manifest = root / "manifest.yaml"
             data = yaml.safe_load(manifest.read_text())
-            data["distribution"]["include"].append("environment.py")
+            data["distribution"]["include"].append("managed.py")
             manifest.write_text(yaml.safe_dump(data))
         before = {p: (p.stat().st_mtime_ns, p.read_bytes()) for p in self.work.rglob("manifest.yaml")}
         for replacement in ("def renamed(", "def preview(required, "):
             with self.subTest(replacement=replacement):
                 self.assertIn("def preview(", original)
-                (self.root / "environment.py").write_text(original.replace("def preview(", replacement))
+                (self.root / "managed.py").write_text(original.replace("def preview(", replacement))
                 with self.assertRaisesRegex(ValueError, "preview.*消费者.*a.*迁移.*回退"):
                     self.tool.finalize(self.base, self.work, date(2027, 1, 1), {})
                 self.assertEqual(before, {p: (p.stat().st_mtime_ns, p.read_bytes()) for p in before})

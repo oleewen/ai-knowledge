@@ -26,7 +26,9 @@ SKIP = {"status": "SKIP", "evidence": "不登记证据，也不写操作记录"}
 ACTIONS = ("check", "create", "update", "refresh", "resume")
 MANIFEST = """kind: module
 name: platform/validation
-version: "2026.12.16.1"
+schema: 2
+contract: 1.0.0
+version: "2026.1216.1"
 exports:
   run_checks: src/runner.py
 validators: [structure, relations]

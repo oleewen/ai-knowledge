@@ -1,10 +1,8 @@
-schema_version: 1
 kind: module
 name: knowledge/ontology/storage
-version: "2026.12.19.1"
-contract_version: "1.0"
+version: 2026.1219.1
 dependencies:
-  knowledge/ontology/model: ">=2026.12.19.1,<2027.01.01.1"
+  knowledge/ontology/model: '[1.0.0, 2.0.0)'
 exports:
   reader: reader.py
   writer: sqlite_store.py
@@ -12,5 +10,14 @@ exports:
   fts: fts.py
   build: build.py
 distribution:
-  include: [manifest.yaml, reader.py, sqlite_store.py, atomic.py, fts.py, build.py]
-  dev: [tests]
+  include:
+  - manifest.yaml
+  - reader.py
+  - sqlite_store.py
+  - atomic.py
+  - fts.py
+  - build.py
+  dev:
+  - tests
+schema: 2
+contract: 1.0.0

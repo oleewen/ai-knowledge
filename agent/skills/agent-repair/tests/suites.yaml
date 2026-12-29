@@ -1,5 +1,0 @@
-suites:
-  - id: agent-repair
-    runner: unittest
-    path: .
-    tags: [full]

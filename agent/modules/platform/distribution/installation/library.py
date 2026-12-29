@@ -2,13 +2,25 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import shutil
 import tempfile
 from pathlib import Path
 from typing import Any, Mapping
 
-from . import InstallPlanError, approval_digest, serialize_plan
+
+class InstallPlanError(ValueError):
+    """Legacy library preview rejected."""
+
+
+def serialize_plan(plan):
+    return json.dumps(plan, ensure_ascii=False, sort_keys=True, indent=2) + "\n"
+
+
+def approval_digest(plan):
+    return library_approval_digest(plan)
+
 
 LAYERS = ("application", "system", "business", "enterprise", "meta")
 RESET_LEVELS = ("generated", "structure", "full")

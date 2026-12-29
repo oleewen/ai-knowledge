@@ -7,6 +7,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from support import bash5
 from test_four_layer_federation import FourLayerFixture, ROOT, SAMPLES, UNIFIED_CLI
 
 
@@ -48,7 +49,7 @@ product_dimensions:
                       extras={"PL-ORDER": dict(product_classes=refs, **extra)})
 
     def report(self, layer="enterprise", code=2):
-        run = self.fx.run(["bash", str(UNIFIED_CLI), "--repo", str(self.fx.roots[layer]),
+        run = self.fx.run([bash5(), str(UNIFIED_CLI), "--repo", str(self.fx.roots[layer]),
                            "--layer", layer, "--json"])
         data = json.loads(run.stdout)
         self.assertEqual(run.returncode, code, [c for c in data["checks"] if c["status"] == "FAIL"])
@@ -197,7 +198,7 @@ product_dimensions:
 
     def test_unrelated_scope_does_not_check_product_references(self):
         self.line(["bad=value"])
-        run = self.fx.run(["bash", str(UNIFIED_CLI), "--repo", str(self.fx.roots["enterprise"]),
+        run = self.fx.run([bash5(), str(UNIFIED_CLI), "--repo", str(self.fx.roots["enterprise"]),
                            "--layer", "enterprise", "--scope", "knowledge/business", "--json"])
         self.assertNotIn("product_landscape", json.loads(run.stdout)["context"])
         self.assertEqual(run.returncode, 2)

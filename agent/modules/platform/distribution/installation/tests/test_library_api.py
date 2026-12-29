@@ -10,7 +10,7 @@ _AGENT = Path(__file__).resolve().parents[5]
 if str(_AGENT) not in sys.path:
     sys.path.insert(0, str(_AGENT))
 
-from modules.platform.distribution import installation as i  # noqa: E402
+from modules.platform.distribution.installation import library as i  # noqa: E402
 
 
 class LibraryInstallApiTests(unittest.TestCase):
@@ -155,11 +155,10 @@ class LibraryInstallApiTests(unittest.TestCase):
             plan = i.preview_reset_library(self.target, level=level)
             self.assertFalse(plan["writes"])
             self.assertEqual(before, self._snapshot())
-            for reset in (i.reset_library, i.library.reset_library):
-                with self.assertRaisesRegex(i.InstallPlanError, "kb-reset"):
-                    reset(self.target, level=level, approve=i.approval_digest(plan),
-                          backup=self.root / "backup", overwrite=True)
-                self.assertEqual(before, self._snapshot())
+            with self.assertRaisesRegex(i.InstallPlanError, "kb-reset"):
+                i.reset_library(self.target, level=level, approve=i.approval_digest(plan),
+                                backup=self.root / "backup", overwrite=True)
+            self.assertEqual(before, self._snapshot())
 
 
 if __name__ == "__main__":

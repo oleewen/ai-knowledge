@@ -21,14 +21,8 @@ DELTA = yaml.safe_load(Path(__file__).with_name("distribution-04.yaml").read_tex
 
 
 def candidate(key):
-    manifest = yaml.safe_load((AGENT / key / "manifest.yaml").read_text())
-    if manifest.get("schema") != 2:
-        for field, value in DELTA.get(key, {}).items():
-            if isinstance(value, dict):
-                manifest.setdefault(field, {}).update(value)
-            else:
-                manifest[field] = value
-    return manifest
+    from modules.core.development.packaging import load
+    return load(AGENT / key)
 
 
 def install(store, root, *, omit=None):
@@ -92,29 +86,69 @@ class ManagedOntologyTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
         return json.loads(result.stdout)
 
-    def test_isolated_kn_build_builds_and_exports_committed_chapter(self):
-        install(self.store, "skills/kn-build")
-        script = self.store / "skills/kn-build/scripts/build.py"
-        root, output = self.repo / "library", self.repo / "derived"
-        chapter = root / "knowledge/business/chapters/domain.md"
-        chapter.parent.mkdir(parents=True)
-        chapter.write_text("## 订单域\n- 类型: BD\n- ID: BD-A\n处理订单。\n")
+    def run_generate(self, expression):
+        return subprocess.run(
+            [sys.executable, "-IB", "-c",
+             "import sys; sys.path.insert(0, sys.argv[1]); "
+             "from modules.knowledge.ontology import cli; "
+             f"raise SystemExit({expression})", self.store],
+            cwd=self.repo, capture_output=True, text=True,
+        )
 
-        def git(*args):
-            return subprocess.check_output(["git", *args], cwd=self.repo, text=True).strip()
+    def test_generate_without_engine_refuses_before_writing(self):
+        selected = install(self.store, "modules/knowledge/ontology/cli")
+        self.assertNotIn("modules/" + ENGINE, selected)
+        generated = self.store / "modules" / MODEL / "generated"
 
-        git("init", "-q", "-b", "main")
-        git("add", "library")
-        git("-c", "user.name=test", "-c", "user.email=test@example.org", "commit", "-qm", "snapshot")
-        args = ("--root", root, "--output", output, "--branch", "main")
-        built = self.run_python(script, "chapters", "build", *args)
-        self.assertEqual(built["commit"], git("rev-parse", "HEAD"))
-        self.assertIn("处理订单", (output / "enterprise/knowledge/business/BD/BD-A.md").read_text())
-        exported = self.run_python(script, "chapters", "export", *args)
-        self.assertEqual(exported["changed"], [])
-        self.assertIn("BD-A", exported["entities"])
-        self.assertEqual(candidate("modules/core/foundation/common/filesystem")["exports"]["transaction"],
-                         "transaction.py")
+        def snapshot():
+            return {p.name: (p.stat().st_mtime_ns, p.read_bytes()) for p in generated.iterdir()}
+
+        before = snapshot()
+        result = self.run_generate("cli.generate()")
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("NOT_RUN", result.stdout)
+        self.assertIn("engine", result.stdout)
+        self.assertNotIn("Traceback", result.stderr)
+        self.assertEqual(snapshot(), before)
+        command = self.run_generate("cli.main(['generate', '--json'])")
+        self.assertEqual(command.returncode, 2, command.stderr)
+        payload = json.loads(command.stdout)
+        self.assertEqual(payload["status"], "NOT_RUN")
+        self.assertEqual(payload["errors"][0]["code"], "DEPENDENCY_MISSING")
+        self.assertIn("engine", payload["errors"][0]["message"])
+        cli_root = "modules/knowledge/ontology/cli"
+        entry = self.store / cli_root / candidate(cli_root)["exports"]["command"]
+        direct = subprocess.run(
+            [sys.executable, "-B", entry, "generate", "--json"],
+            cwd=self.repo, env={"PYTHONPATH": str(self.store)}, capture_output=True, text=True,
+        )
+        self.assertEqual(direct.returncode, 2, direct.stderr)
+        self.assertEqual(json.loads(direct.stdout), payload)
+        self.assertEqual(snapshot(), before)
+
+    def test_generate_rebuilds_only_exported_model_artifacts(self):
+        install(self.store, "skills/" + SKILL)
+        model = self.store / "modules" / MODEL
+        outputs = {p.relative_to(model).as_posix() for p in (model / "generated").iterdir()}
+        self.assertEqual(len(outputs), 4)
+        self.assertLessEqual(outputs, set(candidate("modules/" + MODEL)["exports"].values()))
+        digest = hashlib.sha256((self.store / SCHEMA).read_bytes()).hexdigest()
+        for expression in ("cli.generate()", "cli.main(['generate', '--json'])"):
+            with self.subTest(entry=expression):
+                for path in outputs:
+                    (model / path).write_bytes(b"stale")
+                result = self.run_generate(expression)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                for path in outputs:
+                    self.assertIn(digest, (model / path).read_text())
+                if "--json" in expression:
+                    payload = json.loads(result.stdout)
+                    self.assertEqual(payload["command"], "generate")
+                    self.assertEqual(payload["status"], "OK")
+                    self.assertCountEqual(
+                        [item["path"] for item in payload["results"]],
+                        [str(model / path) for path in outputs],
+                    )
 
     def test_federation_reads_installed_model_without_engine(self):
         selected = install(self.store, "modules/" + FEDERATION)
@@ -221,7 +255,10 @@ ontology:
         for name in (FEDERATION, ENGINE):
             deps = candidate("modules/" + name)["dependencies"]
             self.assertEqual(deps[MODEL], "[1.1.0, 2.0.0)")
-        for key in DELTA:
+        for identity in DELTA:
+            kind, name = identity.split(":", 1)
+            self.assertIn(kind, {"module", "skill"})
+            key = f"{kind}s/{name}"
             self.assertIn(key, selected)
             manifest = candidate(key)
             deps = set(manifest.get("dependencies", {}))

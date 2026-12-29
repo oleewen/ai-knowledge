@@ -4,6 +4,7 @@ from __future__ import annotations
 import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 
@@ -44,3 +45,55 @@ def copy_meta_tree(source: str | Path, destination: str | Path) -> None:
                 or (name.startswith(".") and name not in {".docsconfig", ".gitignore", ".gitattributes", ".github"})}
 
     shutil.copytree(source, destination, symlinks=True, ignore=ignore)
+
+
+def isolated_install(repo, home, packages=None, *, runtime=None):
+    """在独立解释器使用指定副本的安装 API。仅替代会递归运行本套件的回归门禁。"""
+    probe = """
+import sys
+from pathlib import Path
+repo, home = map(Path, sys.argv[1:3])
+sys.path.insert(0, sys.argv[3])
+from modules.platform.distribution.installation import Install
+request = Install(home, meta=repo, packages=tuple(sys.argv[4:]))
+plan = request.preview()
+request.apply(plan['approval'], gate=lambda source: source == repo)
+"""
+    names = packages.split(",") if packages else []
+    if home.resolve() == Path.home().resolve():
+        raise ValueError("拒绝实装")
+    return subprocess.run(
+        [sys.executable, "-IB", "-c", probe, repo.resolve(), home.resolve(),
+         runtime or repo.resolve() / "agent", *names],
+        cwd=home, env=dict(os.environ, HOME=str(home.parent), PIP_NO_INDEX="1", PYTHONPATH=""),
+        capture_output=True, text=True,
+    )
+
+
+def install_entry(meta, home, *args, stop=None):
+    """运行真实 apply 参数解析、批准校验与写入。替代递归门禁并注入事务检查点。"""
+    probe = """
+import runpy, sys
+from pathlib import Path
+from unittest.mock import patch
+stop, entry = sys.argv[1:3]
+sys.argv = sys.argv[2:]
+sys.path.insert(0, str(Path(entry).parents[3]))
+from dev.testing.regression import Gate
+from modules.platform.distribution.installation import managed
+apply = managed.apply
+def checkpoint(path):
+    if path == stop:
+        raise OSError('injected ' + path)
+def checked(*args):
+    return apply(*args, checkpoint=checkpoint)
+with patch.object(Gate, 'ensure', return_value={'ready': True}), patch.object(Gate, 'recheck'), \
+        patch.object(managed, 'apply', checked):
+    runpy.run_path(entry, run_name='__main__')
+"""
+    if home.resolve() == Path.home().resolve():
+        raise ValueError("拒绝实装")
+    script = Path(__file__).resolve().parents[2] / "skills/agent-install/scripts/install.py"
+    return subprocess.run([sys.executable, "-IB", "-c", probe, stop or "", script,
+                           *args, "--meta", meta, "--home", home],
+                          cwd=home, capture_output=True, text=True)

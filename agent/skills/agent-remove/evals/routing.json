@@ -6,7 +6,7 @@
     },
     {
       "prompt": "缺文件了，先修回来。",
-      "expect": "agent-repair"
+      "expect": "agent-install"
     },
     {
       "kind": "nameless",

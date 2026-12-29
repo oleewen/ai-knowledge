@@ -1,12 +1,25 @@
-schema_version: 1
 kind: module
 name: platform/distribution/installation
-version: "2026.12.19.1"
-contract_version: "1.0"
+version: 2026.1219.1
 dependencies:
-  platform/distribution/resolution: ">=2026.12.19.1,<2027.01.01.1"
+  platform/distribution/resolution: '[1.0.0, 2.0.0)'
+  core/foundation/common/filesystem: '[1.2.0, 2.0.0)'
+  core/development/packaging: '[1.0.0, 2.0.0)'
 exports:
   api: __init__.py
+  artifacts: artifacts.py
+  managed: managed.py
+  source_install: source_install.py
+  official: official.py
 distribution:
-  include: [manifest.yaml, __init__.py, environment.py, library.py]
-  dev: [tests]
+  include:
+  - manifest.yaml
+  - __init__.py
+  - artifacts.py
+  - managed.py
+  - source_install.py
+  - official.py
+  dev:
+  - tests
+schema: 2
+contract: 1.0.0

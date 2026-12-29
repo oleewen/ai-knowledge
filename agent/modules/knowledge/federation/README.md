@@ -47,7 +47,7 @@ agent/modules/knowledge/federation/
 ## 版本、依赖与独立升级验收
 
 - 包、清单、Profile、恢复记录格式、CLI 协议分别管理版本；规则就近维护；联邦校验器只读汇总，禁止反向调用写入操作。
-- 依赖：`knowledge/instance` 公开身份/定位/无损写入接口（必选）；按需 Foundation Filesystem（摘要、备份、原子替换、文件锁）与 Git；不得依赖 Ontology Engine/Storage/Query、Skill 或 `dev/`。
+- 直接依赖 Instance Identity、Document、Ontology Model、Query 和兼容脚本库。通过 Model 公开入口读取默认模型，通过 Query 访问 Storage，不依赖 Engine。
 - 验收：多仓一致性、离线解析、预览零写入、并发冲突、部分失败、接续、回滚与跨版本恢复；`knowledge-links.yaml` Schema 校验；消费单边不建槽/不参与蒸馏。
 - 可点击链接只指向当前存在文件（如 `contracts/federation.md`）；未落地目录用文本标注。
 

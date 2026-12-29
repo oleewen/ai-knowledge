@@ -6,6 +6,7 @@
 
 | 主题 | 路径 |
 | --- | --- |
+| 库安装、升级、重置与发布 | [知识库分发](distribution/README.md) |
 | 层职责与治理 | [ontology/model/contracts/governance.md](ontology/model/contracts/governance.md) |
 | 术语与缩写 | [ontology/model/contracts/glossary.md](ontology/model/contracts/glossary.md) |
 | 知识原则 KP-* | [ontology/model/contracts/principles.md](ontology/model/contracts/principles.md) |

@@ -24,7 +24,7 @@
 - **公开契约边界**：所有包只消费公开契约及公开资源；实际调用必须声明直接依赖。模块不得反向依赖 Skill；正式运行不得依赖 `dev/`；Skill 不得跨包访问私有实现或内嵌领域实现副本。
 - **版本分层**：包版本、清单格式、公开契约、模型、Profile、文档布局、存储格式与知识库发布点分别管理版本和兼容性，不能以日期相近代替兼容判断。
 - **稳定领域语义**：四层知识库的实体 ID、跨库引用、`requirements/REQUIREMENT-{IDEA-ID}/` 路径和业务产物语义保持稳定。
-- **目标数量口径**：统一目标为 **105 个独立发布单元 = 69 个模块包 + 36 个技能包**；导航目录、`agent/dev/`、发行组合和引导资源集合不另计。
+- **目标数量口径**：统一目标为 **102 个独立发布单元 = 67 个模块包 + 35 个技能包**；导航目录、`agent/dev/`、发行组合和引导资源集合不另计。
 
 ## 整体架构与四类关系图例
 
@@ -39,8 +39,8 @@
 
 ```mermaid
 flowchart TD
-    subgraph SKILLS["skills/ 用户命令与工作流（36 个技能包）"]
-        SK_DIST["Agent 环境与发行 5"]
+    subgraph SKILLS["skills/ 用户命令与工作流（35 个技能包）"]
+        SK_DIST["Agent 环境与发行 4"]
         SK_KB["知识库管理 5"]
         SK_KNOW["知识内容与导航 9"]
         SK_WRITE["通用文档 4"]
@@ -55,19 +55,20 @@ flowchart TD
         COLLAB["Collaboration 8"]
         WRITE["Writing 1"]
     end
-    subgraph KNOWLEDGE["modules/knowledge 知识模型与维护（23 包）"]
+    subgraph KNOWLEDGE["modules/knowledge 知识模型与维护（24 包）"]
         ONTO["Ontology 5"]
         INST["Instance 4"]
         FED["Federation 1"]
+        KD["Knowledge Distribution 1"]
         AUTH["Authoring 10"]
         INDEX["Indexing 3"]
     end
     subgraph SDX["modules/sdx 需求交付契约（10 包）"]
         SDX_G["SDX 10"]
     end
-    subgraph PLATFORM["modules/platform 校验与分发（9 包）"]
+    subgraph PLATFORM["modules/platform 校验与分发（6 包）"]
         VAL["Validation 3"]
-        DIST["Distribution 6"]
+        DIST["Distribution 3"]
     end
     subgraph DEVFAC["dev/ 本仓研发设施（不计发布单元）"]
         TEST["Testing / Evaluation / Integration / Migrations / Tooling"]
@@ -77,9 +78,14 @@ flowchart TD
     SK_DIST --> DIST
     SK_DIST --> FOUND
     SK_DIST --> COLLAB
-    SK_KB --> DIST
+    SK_KB --> KD
+    KD --> FOUND
+    KD --> INST
+    SK_DIST --> DEV
+    SK_DIST --> ENG
+    SK_DIST --> WRITE
     SK_KB --> FED
-    SK_KB --> INST
+    SK_KB --> COLLAB
     SK_WRITE --> WRITE
     SK_WRITE --> FOUND
     SK_KNOW --> ONTO
@@ -119,8 +125,7 @@ flowchart TD
     WRITE --> FOUND
     VAL --> FOUND
     DIST --> FOUND
-    DIST --> COLLAB
-    DIST --> ONTO
+    DIST --> DEV
 
     %% 运行依赖续：工程规范、开发规范与公共基础
     ENG --> WRITE
@@ -139,8 +144,6 @@ flowchart TD
     VAL ==> ONTO
     VAL ==> INST
     VAL ==> SDX_G
-    DIST ==> FOUND
-    SK_DIST ==> DIST
 
     %% 交付物消费：虚线，消费者 → 交付物定义方
     INDEX -. 消费交付物 .-> INST
@@ -151,6 +154,38 @@ flowchart TD
 
 > 上图以模块组为阅读粒度；精确到包的依赖以各模块组 README、独立包 README 与 `manifest.yaml` 为唯一维护点。图中不存在模块到 Skill 的运行箭头，也不存在正式运行到 `dev/` 的箭头。所有实线运行的直接依赖必须显式声明；动态发现走公开注册协议；交付物消费无需安装生成方，若调用解析实现则追加运行依赖。运行依赖图中不得出现环；静态声明、启用能力闭包与安装组合分别审计。
 
+### 分发与默认模型的直接依赖
+
+下图展开组内关键路径。Instance Core 表示 Identity 与 Document。Engine 和 Federation 从同一 Model 入口加载默认模型。查询通过 Query 获取 Storage。
+
+```mermaid
+flowchart LR
+    Publishing --> Installation
+    Publishing --> Resolution
+    Publishing --> Packaging
+    Installation --> Resolution
+    Installation --> Packaging
+    Installation --> Filesystem
+    Resolution --> Packaging
+    KB["knowledge/distribution"] --> Filesystem
+    KB --> Lib["scripts/lib"]
+    KB --> IC["Instance CLI"]
+    IC --> Federation
+    KN["kn-ontology"] --> OC["Ontology CLI"]
+    KN --> Engine
+    OC --> IC
+    OC --> Query
+    OC --> Model
+    Engine --> Model
+    Engine --> Federation
+    Federation --> Model
+    Federation --> Query
+    Federation --> Core["Instance Core"]
+    Query --> Storage
+    Query --> Model
+    Storage --> Model
+```
+
 ## 目标目录树与逐项职责
 
 以下为**最终目标态**目录树，所有条目均带职责注释。带“目标/未落地”的路径只作为目标说明，不得当作可点击入口；导航目录、`dev/`、发行组合和引导资源不另计发布单元。
@@ -158,6 +193,7 @@ flowchart TD
 ```text
 agent/                                      # Agent 协作资源根目录
 ├── README.md                               # 现行 Agent 资源入口（详见文首可点击入口）
+├── bootstrap.py                            # 分阶段调用公开入口
 ├── DESIGN.md                               # 本文件：最终目标架构与验收契约
 ├── modules/                                # 独立模块包总目录（目标态）
 │   ├── README.md                           # [目标/未落地；任务 03] 能力导航与模块分组入口
@@ -170,7 +206,7 @@ agent/                                      # Agent 协作资源根目录
 │   │   │   │   ├── git/                    # [包 4] Git 仓库操作；内部仅依赖 runtime
 │   │   │   │   └── markdown/               # [包 5] Markdown 语法、有效正文区域、章节边界解析
 │   │   │   └── agent/                      # Agent 基础导航目录（不计数；目标/未落地）
-│   │   │       ├── workspace/              # [包 6] 工作区发现与上下文；依赖 filesystem、config
+│   │   │       ├── workspace/              # [包 6] 工作区发现与上下文；依赖 filesystem、config、scripts/lib
 │   │   │       ├── config/                 # [包 7] 配置读写与公共结构校验；依赖 filesystem
 │   │   │       ├── resources/              # [包 8] 公开资源定位；依赖 filesystem
 │   │   │       └── cli/                    # [包 9] 统一命令契约、发现、参数路由、帮助、兼容
@@ -203,7 +239,7 @@ agent/                                      # Agent 协作资源根目录
 │   │       ├── formats/                    # [目标/未落地] A/B/C 分类、Markdown 与入口文档体例
 │   │       ├── profiles/                   # [目标/未落地] 默认/领域/Skill/本次要求逐层配置
 │   │       └── quality/                    # [目标/未落地] 机器校验与语义审查契约
-│   ├── knowledge/                          # 知识模型、实例、联邦与维护（23 包）
+│   ├── knowledge/                          # 知识模型、实例、联邦与维护（24 包）
 │   │   ├── ontology/                       # 本体导航目录（5 包；目标/未落地）
 │   │   │   ├── model/                      # [包 27] 元本体、知识库元模型、领域扩展、标准实体契约
 │   │   │   ├── engine/                     # [包 28] 模型组合、图构建、校验、推理、溯源、流水线
@@ -216,6 +252,7 @@ agent/                                      # Agent 协作资源根目录
 │   │   │   ├── exchange/                   # [包 34] 标准实体批次导出、交换契约、覆盖范围
 │   │   │   └── cli/                        # [包 35] 身份、文档、批次命令与公开接口编排
 │   │   ├── federation/                     # [包 36] 联邦拓扑、清单、跨库引用、槽位、恢复、CLI
+│   │   ├── distribution/                   # [包 63] 知识库初始化、升级、重置与发布
 │   │   ├── authoring/                      # 知识维护导航目录（10 包；目标/未落地）
 │   │   │   ├── authoring/                  # 公共维护能力导航目录（不计数；目标/未落地）
 │   │   │   │   ├── governance/             # [包 37] 来源、候选事实、冲突检测、核验裁决
@@ -245,57 +282,53 @@ agent/                                      # Agent 协作资源根目录
 │   │   ├── design/                         # [包 57] DSD、中央规约只读消费、多 FSD 绑定
 │   │   ├── testing/                        # [包 58] TDS、策略、用例、追溯、覆盖盲区
 │   │   └── decision/                       # [包 59] ADR、决策状态、审批、替代、CONTEXT 台账
-│   └── platform/                           # 平台校验与分发（9 包；目标/未落地）
+│   └── platform/                           # 平台校验与分发（6 包）
 │       ├── validation/                     # 校验导航目录（3 包；目标/未落地）
 │       │   ├── contracts/                  # [包 60] 检查器注册、场景、范围、退出码、报告契约
 │       │   ├── engine/                     # [包 61] 检查器发现、调度、缺失/未完成语义
 │       │   └── reporting/                  # [包 62] 报告汇总、失败优先、覆盖范围、离线比较
-│       └── distribution/                   # 分发导航目录（6 包；目标/未落地）
-│           ├── catalog/                    # [包 63] 可信来源、候选快照、精确制品、缓存、访问
+│       └── distribution/                   # 分发导航目录（3 包）
 │           ├── resolution/                 # [包 64] 根需求求解、约束图、精确锁、策略、差异解释
 │           ├── installation/               # [包 65] 环境布局、文件归属、预览、事务、恢复、卸载
-│           ├── upgrade/                    # [包 66] 兼容影响、迁移路径、检查点、升级、回滚
-│           ├── publishing/                 # [包 67] 变化发现、版本、可复现构建、制品、组合、Tag
-│           └── bootstrap/                  # [包 68] 最小启动资源、获取、Agent/知识库分阶段引导
-├── skills/                                 # 36 个扁平技能包，独立发布与安装
+│           └── publishing/                 # [包 67] 变化发现、版本、可复现构建、制品、组合、Tag
+├── skills/                                 # 35 个扁平技能包，独立发布与安装
 │   ├── README.md                           # 现行技能清单与命令导航
 │   ├── routing.md                          # 现行技能族、意图路由、协作协议分工
 │   ├── agent-install/                       # [技能 1] agent-install 意图、授权与薄编排
 │   ├── agent-upgrade/                       # [技能 2] agent-upgrade 意图、授权与薄编排
-│   ├── agent-repair/                        # [技能 3] agent-repair 意图、授权与薄编排
-│   ├── agent-remove/                        # [技能 4] agent-remove 意图、授权与薄编排
-│   ├── agent-publish/                       # [技能 5] agent-publish 意图、授权与薄编排
-│   ├── kb-install/                          # [技能 6] kb-install 意图、授权与薄编排
-│   ├── kb-upgrade/                          # [技能 7] kb-upgrade 意图、授权与薄编排
-│   ├── kb-reset/                            # [技能 8] kb-reset 意图、授权与薄编排
-│   ├── kb-publish/                          # [技能 9] kb-publish 意图、授权与薄编排
-│   ├── kb-link/                             # [技能 10] kb-link 意图、授权与薄编排
-│   ├── kn-agent/                            # [技能 11] kn-agent 意图、授权与薄编排
-│   ├── kn-index/                            # [技能 12] kn-index 意图、授权与薄编排
-│   ├── kn-tag/                              # [技能 13] kn-tag 意图、授权与薄编排
-│   ├── kn-extract/                          # [技能 14] kn-extract 意图、授权与薄编排
-│   ├── kn-distill/                          # [技能 15] kn-distill 意图、授权与薄编排
-│   ├── kn-archive/                          # [技能 16] kn-archive 意图、授权与薄编排
-│   ├── kn-build/                            # [技能 17] kn-build 意图、授权与薄编排
-│   ├── kn-ontology/                         # [技能 18] kn-ontology 意图、授权与薄编排
-│   ├── kn-review/                           # [技能 19] kn-review 意图、授权与薄编排
-│   ├── doc-merge/                           # [技能 20] doc-merge 意图、授权与薄编排
-│   ├── doc-revise/                          # [技能 21] doc-revise 意图、授权与薄编排
-│   ├── doc-simplify/                        # [技能 22] doc-simplify 意图、授权与薄编排
-│   ├── doc-review/                          # [技能 23] doc-review 意图、授权与薄编排
-│   ├── sdx-domain-division/                 # [技能 24] sdx-domain-division 意图、授权与薄编排
-│   ├── sdx-solution/                        # [技能 25] sdx-solution 意图、授权与薄编排
-│   ├── sdx-analysis/                        # [技能 26] sdx-analysis 意图、授权与薄编排
-│   ├── sdx-srs/                         # [技能 27] sdx-srs 意图、授权与薄编排
-│   ├── sdx-prd/                             # [技能 28] sdx-prd 意图、授权与薄编排
-│   ├── sdx-architecture/                    # [技能 29] sdx-architecture 意图、授权与薄编排
-│   ├── sdx-fsd/                   # [技能 30] sdx-fsd 意图、授权与薄编排
-│   ├── sdx-design/                          # [技能 31] sdx-design 意图、授权与薄编排
-│   ├── sdx-test/                            # [技能 32] sdx-test 意图、授权与薄编排
-│   ├── sdx-decision/                        # [技能 33] sdx-decision 意图、授权与薄编排
-│   ├── sdx-review/                          # [技能 34] sdx-review 意图、授权与薄编排
-│   ├── sdd/                                 # [技能 35] 规格驱动开发，协调原生技能
-│   └── grilling/                            # [技能 36] 逐轮盘查需求、问题与决策
+│   ├── agent-remove/                        # [技能 3] agent-remove 意图、授权与薄编排
+│   ├── agent-publish/                       # [技能 4] agent-publish 意图、授权与薄编排
+│   ├── kb-install/                          # [技能 5] kb-install 意图、授权与薄编排
+│   ├── kb-upgrade/                          # [技能 6] kb-upgrade 意图、授权与薄编排
+│   ├── kb-reset/                            # [技能 7] kb-reset 意图、授权与薄编排
+│   ├── kb-publish/                          # [技能 8] kb-publish 意图、授权与薄编排
+│   ├── kb-link/                             # [技能 9] kb-link 意图、授权与薄编排
+│   ├── kn-agent/                            # [技能 10] kn-agent 意图、授权与薄编排
+│   ├── kn-index/                            # [技能 11] kn-index 意图、授权与薄编排
+│   ├── kn-tag/                              # [技能 12] kn-tag 意图、授权与薄编排
+│   ├── kn-extract/                          # [技能 13] kn-extract 意图、授权与薄编排
+│   ├── kn-distill/                          # [技能 14] kn-distill 意图、授权与薄编排
+│   ├── kn-archive/                          # [技能 15] kn-archive 意图、授权与薄编排
+│   ├── kn-build/                            # [技能 16] kn-build 意图、授权与薄编排
+│   ├── kn-ontology/                         # [技能 17] kn-ontology 意图、授权与薄编排
+│   ├── kn-review/                           # [技能 18] kn-review 意图、授权与薄编排
+│   ├── doc-merge/                           # [技能 19] doc-merge 意图、授权与薄编排
+│   ├── doc-revise/                          # [技能 20] doc-revise 意图、授权与薄编排
+│   ├── doc-simplify/                        # [技能 21] doc-simplify 意图、授权与薄编排
+│   ├── doc-review/                          # [技能 22] doc-review 意图、授权与薄编排
+│   ├── sdx-domain-division/                 # [技能 23] sdx-domain-division 意图、授权与薄编排
+│   ├── sdx-solution/                        # [技能 24] sdx-solution 意图、授权与薄编排
+│   ├── sdx-analysis/                        # [技能 25] sdx-analysis 意图、授权与薄编排
+│   ├── sdx-srs/                         # [技能 26] sdx-srs 意图、授权与薄编排
+│   ├── sdx-prd/                             # [技能 27] sdx-prd 意图、授权与薄编排
+│   ├── sdx-architecture/                    # [技能 28] sdx-architecture 意图、授权与薄编排
+│   ├── sdx-fsd/                   # [技能 29] sdx-fsd 意图、授权与薄编排
+│   ├── sdx-design/                          # [技能 30] sdx-design 意图、授权与薄编排
+│   ├── sdx-test/                            # [技能 31] sdx-test 意图、授权与薄编排
+│   ├── sdx-decision/                        # [技能 32] sdx-decision 意图、授权与薄编排
+│   ├── sdx-review/                          # [技能 33] sdx-review 意图、授权与薄编排
+│   ├── sdd/                                 # [技能 34] 规格驱动开发，协调原生技能
+│   └── grilling/                            # [技能 35] 逐轮盘查需求、问题与决策
 └── dev/                                    # 仓库研发设施（不计发布单元）
     ├── testing/                            # 测试运行器、注册、断言、夹具与环境（目标/未落地）
     ├── evaluation/                         # 全量路由样本契约检查（已落地）
@@ -312,9 +345,9 @@ agent/                                      # Agent 协作资源根目录
 
 ## 发布单元计数
 
-目标总计 **105 个独立发布单元 = 69 个模块包 + 36 个技能包**。
+目标总计 **102 个独立发布单元 = 67 个模块包 + 35 个技能包**。
 
-### 模块包 69
+### 模块包 67
 
 | 领域 | 分组 | 数量 | 叶子包路径 |
 | --- | --- | ---: | --- |
@@ -326,18 +359,19 @@ agent/                                      # Agent 协作资源根目录
 | **Core 小计** |  | **27** |  |
 | Knowledge | Ontology | 5 | `ontology/model`、`ontology/engine`、`ontology/storage`、`ontology/query`、`ontology/cli` |
 | Knowledge | Instance | 4 | `instance/identity`、`instance/document`、`instance/exchange`、`instance/cli` |
+| Knowledge | Distribution | 1 | `distribution` |
 | Knowledge | Federation | 1 | `federation` |
 | Knowledge | Authoring | 10 | `authoring/governance`、`authoring/overview`、`authoring/handoff`、`production/extract`、`production/distill`、`production/archive`、`production/build`、`maintenance/merge`、`maintenance/revise`、`maintenance/tag` |
 | Knowledge | Indexing | 3 | `indexing/scanning`、`indexing/navigation`、`indexing/blocks` |
-| **Knowledge 小计** |  | **23** |  |
+| **Knowledge 小计** |  | **24** |  |
 | SDX | 十个同级包 | 10 | `shared`、`domains`、`solution`、`analysis`、`srs`、`prd`、`architecture`、`design`、`testing`、`decision` |
 | **SDX 小计** |  | **10** |  |
 | Platform | Validation | 3 | `validation/contracts`、`validation/engine`、`validation/reporting` |
-| Platform | Distribution | 6 | `distribution/catalog`、`distribution/resolution`、`distribution/installation`、`distribution/upgrade`、`distribution/publishing`、`distribution/bootstrap` |
-| **Platform 小计** |  | **9** |  |
-| **模块包合计** |  | **69** | Core 27 + Knowledge 23 + SDX 10 + Platform 9 |
+| Platform | Distribution | 3 | `distribution/resolution`、`distribution/installation`、`distribution/publishing` |
+| **Platform 小计** |  | **6** |  |
+| **模块包合计** |  | **67** | Core 27 + Knowledge 24 + SDX 10 + Platform 6 |
 
-70 份模块清单中，兼容清单 `core/foundation/scripts/lib/manifest.yaml` 不单独发行。以下列出其余 69 个模块的发行路径。研发评测不独立发行。
+68 份模块清单中，兼容清单 `core/foundation/scripts/lib/manifest.yaml` 不单独发行。以下列出其余 67 个模块的发行路径。研发评测不独立发行。
 
 ```text
 agent/modules/core/foundation/common/runtime
@@ -376,6 +410,7 @@ agent/modules/knowledge/instance/identity
 agent/modules/knowledge/instance/document
 agent/modules/knowledge/instance/exchange
 agent/modules/knowledge/instance/cli
+agent/modules/knowledge/distribution
 agent/modules/knowledge/federation
 agent/modules/knowledge/authoring/authoring/governance
 agent/modules/knowledge/authoring/authoring/overview
@@ -403,35 +438,32 @@ agent/modules/sdx/decision
 agent/modules/platform/validation/contracts
 agent/modules/platform/validation/engine
 agent/modules/platform/validation/reporting
-agent/modules/platform/distribution/catalog
 agent/modules/platform/distribution/resolution
 agent/modules/platform/distribution/installation
-agent/modules/platform/distribution/upgrade
 agent/modules/platform/distribution/publishing
-agent/modules/platform/distribution/bootstrap
 ```
 
-### 技能包 36
+### 技能包 35
 
 | 命令族 | 数量 | 技能目录 |
 | --- | ---: | --- |
-| Agent 环境与发行 | 5 | `agent-install`、`agent-upgrade`、`agent-repair`、`agent-remove`、`agent-publish` |
+| Agent 环境与发行 | 4 | `agent-install`、`agent-upgrade`、`agent-remove`、`agent-publish` |
 | 知识库管理 | 5 | `kb-install`、`kb-upgrade`、`kb-reset`、`kb-publish`、`kb-link` |
 | 知识内容与导航 | 9 | `kn-agent`、`kn-index`、`kn-tag`、`kn-extract`、`kn-distill`、`kn-archive`、`kn-build`、`kn-ontology`、`kn-review` |
 | 通用文档 | 4 | `doc-merge`、`doc-revise`、`doc-simplify`、`doc-review` |
 | SDX 规约驱动交付 | 11 | `sdx-domain-division`、`sdx-solution`、`sdx-analysis`、`sdx-srs`、`sdx-prd`、`sdx-architecture`、`sdx-fsd`、`sdx-design`、`sdx-test`、`sdx-decision`、`sdx-review` |
 | 规格驱动开发 | 1 | `sdd` |
 | 通用协作 | 1 | `grilling` |
-| **技能合计** | **36** |  |
+| **技能合计** | **35** |  |
 
 ### 不计数对象与复算口径
 
 - **导航目录**：`modules/`、`modules/README.md`（目标）、`modules/core/`、`modules/knowledge/`、`modules/platform/`、`modules/sdx/`、`foundation/`、`foundation/common/`、`foundation/agent/`、`engineering/`、`engineering/stacks/`、`development/`、`collaboration/`、`interaction/`、`workflow/`、`session/`、`writing/`、`knowledge/ontology/`、`knowledge/instance/`、`knowledge/authoring/`、`knowledge/authoring/authoring/`、`knowledge/authoring/production/`、`knowledge/authoring/maintenance/`、`knowledge/indexing/`、`sdx/`、`platform/validation/`、`platform/distribution/` 均不单独计数。
 - **`dev/`**：`testing/`、`evaluation/`、`integration/`、`migrations/`、`tooling/` 是本仓研发设施，不计产品发布单元，也不得成为正式运行依赖。
 - **发行组合**：Profile、`releases/` 记录、组合级锁与验收记录是发行编排结果，不另计包。
-- **引导资源集合**：根 `bootstrap.sh`、预锁定最小运行资源与引导清单是交付/启动资源，不另计包。
+- **引导**。根 `bootstrap.sh` 启动内部 `agent/bootstrap.py`，复用安装与知识库入口，不单独发包。
 - **缓存与临时产物**：缓存、运行数据、日志和可重建临时结果不发布，不形成发布单元。
-- **复算**：Core 27（9+6+3+8+1）+ Knowledge 23（5+4+1+10+3）+ SDX 10 + Platform 9（3+6）= 69；技能 5+5+9+4+11+1+1 = 36；69 + 36 = **105**。
+- **复算**。Core 27（9+6+3+8+1）+ Knowledge 24（5+4+1+1+10+3）+ SDX 10 + Platform 6（3+3）= 67。技能 4+5+9+4+11+1+1 = 35。合计 **102**。
 
 ## 领域职责与依赖矩阵
 
@@ -439,18 +471,19 @@ agent/modules/platform/distribution/bootstrap
 
 | 分组 | 包级职责 | 依赖与边界 |
 | --- | --- | --- |
-| Foundation 9 | `common/runtime`（环境/进程）、`filesystem`（路径/文件/摘要/备份/原子替换/文件锁）、`logging`（日志/输出流）、`git`（仓库操作）、`markdown`（语法结构/有效正文/章节边界）；`agent/workspace`（工作区发现/上下文）、`config`（配置/公共结构校验）、`resources`（公开资源定位）、`cli`（命令契约/发现/路由/帮助/兼容） | 通用基础 `common` 可脱离 Agent 使用，内部仅 `git → runtime`；`workspace`、`config`、`resources` 均依赖 `filesystem`，`workspace` 另依赖 `config`；统一 CLI 按声明发现已安装命令并检查重名，不静态依赖全部提供方，领域保留专属命令、参数与退出码；通用基础不得反向依赖 Agent 基础；Foundation 不解析联邦清单，也不反向依赖 Federation；`filesystem` 为 Federation 提供文件摘要、备份、原子替换和本机锁，`markdown` 为 Indexing 提供正文区域与章节边界解析 |
+| Foundation 9 | `common/runtime`（环境/进程）、`filesystem`（路径/文件/摘要/备份/原子替换/文件锁）、`logging`（日志/输出流）、`git`（仓库操作）、`markdown`（语法结构/有效正文/章节边界）；`agent/workspace`（工作区发现/上下文）、`config`（配置/公共结构校验）、`resources`（公开资源定位）、`cli`（命令契约/发现/路由/帮助/兼容） | 通用基础 `common` 可脱离 Agent 使用，内部仅 `git → runtime`；`workspace`、`config`、`resources` 均依赖 `filesystem`，`workspace` 另依赖 `config` 和兼容库 `scripts/lib` 的公开入口 `docs_core`；统一 CLI 按声明发现已安装命令并检查重名，不静态依赖全部提供方，领域保留专属命令、参数与退出码；通用基础不得反向依赖 Agent 基础；Foundation 不解析联邦清单，也不反向依赖 Federation；`filesystem` 为 Federation 提供文件摘要、备份、原子替换和本机锁，`markdown` 为 Indexing 提供正文区域与章节边界解析 |
 | Engineering 6 | `contracts` 依赖 `core/writing`，导出工程约定与 Git 规范；`common` 维护通用工程原则、架构与 DDD/六边形、设计、编码、构建、测试与 Git 审批；`stacks/languages/java`、`frameworks/spring`、`middleware/dubbo`、`build-tools/maven` 分别维护技术栈规则、模板与检测 | `java`、`maven` 依赖 `common`；`spring`、`dubbo` 依赖 `java`；Dubbo 按需依赖 Spring；Maven 按需依赖 Java 或 Spring；直接使用 Common 时显式声明；技术版本与包版本分离；不设 Engineering 统一 CLI，校验由 `platform/validation` 调度 |
 | Development 3 | `packaging` 定义清单、身份、版本、运行/研发依赖、能力、导出与派生产物；`modules` 约束模块布局、边界、接口与脚手架；`skills` 约束 Skill 最小结构、布局、路由与编排 | `modules`、`skills` 依赖 `packaging`；明确运行与研发依赖、必选与按能力启用；运行引用与研发引用分别核验依赖与可达性，说明链接只查可达性，示例路径显式标识；`packaging` 定义通用约束，类型专属规则就近维护，`dev/tooling` 执行源码审计并报告未覆盖项 |
 | Collaboration 8 | `questioning` 提供逐问与分轮批量策略；`clarification`（意图澄清）与 `grilling`（决策挑战与收敛）依赖 `questioning`；`authorization` 独立定义授权范围、复用、失效与撤回；`workflow/model` 定义状态、动作、转换、Profile 公共结构；`workflow/cycle` 依赖 `model`、`authorization`、`clarification`、`grilling`；`workflow/light-flow` 依赖 `model`、`authorization`；`session/todo` 管理开放待办生命周期 | 领域提供 Profile 和检查条件，Skill 绑定动作与风险；暂停/恢复归所属流程；纯协议模块无需 Foundation 运行时；Collaboration 不解析知识交接字段，不替代 Handoff 的开放任务适配 |
 | Writing 1 | 单包维护文档 A/B/C 分类、受众、结构、语言、精简、一致性、入口文档体例、Profile 组合与质量校验；`formats/markdown` 复用 Foundation Markdown 解析 | 可配置项按默认、领域、Skill、本次要求逐层组合，无工程配置层；风格配置不得覆盖事实、强制结构与验收约束；语义审查与机器校验分开，推进与授权归 Collaboration；正式模板与分析规则归领域模块，不复制到 Skill |
 
-### Knowledge 23
+### Knowledge 24
 
 | 分组 | 包级职责 | 依赖与边界 |
 | --- | --- | --- |
-| Ontology 5 | `model` 定义通用元本体、知识库元本体、领域扩展与标准实体/批次/图契约；`engine` 组合模型、校验扩展属性/关系、构建图、推理、溯源与流水线；`storage` 分离读写接口与 SQLite 图/全文存储（含正文 FTS）；`query` 提供实体、遍历、检索、统计、溯源、只读查询；`cli` 提供标准实体输入命令与可选依赖检查 | 模型按命名空间增量合并，核对 ID、版本与 SHA-256，拒绝覆盖与循环；`engine` 只依赖 `model` 公开契约，先校验断言图再推理、记录来源并复核闭包；`storage` 依赖 `model`；`query` 依赖 `model` 与 `storage` 只读接口，不依赖 Engine；`cli` 按命令编排公开能力，可脱离 Skill；标准批次消费 Federation 已解析引用、来源与未解析项，图构建器不得另行解析联邦清单；校验无需 Storage，查询无需 Engine |
-| Instance 4 | `identity` 依据模型规则构造、解析、核验限定身份与宿主链；`document` 分离逻辑实体、文档表达与原文快照，维护 OKF/Markdown、Profile、布局、局部无损读写；`exchange` 导出含来源、关系、模型摘要与覆盖范围的标准批次；`cli` 汇集身份、文档、批次命令 | `identity` 与 `document` 依赖 `model` 公开契约；`exchange` 复用 `document` 逻辑字段；`cli` 通过三个核心包公开接口执行；实例核心可脱离 CLI 与 Ontology Engine、Storage、Query 使用；Instance 不反向依赖 Federation，向 Federation 公开身份解析与文档实体定位/预览/单文件无损写入接口；按已核实宿主链消歧，不从路径推断归属 |
+| Ontology 5 | `model` 定义通用元本体、知识库元本体、领域扩展与标准实体/批次/图契约；`engine` 组合模型、校验扩展属性/关系、构建图、推理、溯源与流水线；`storage` 分离读写接口与 SQLite 图/全文存储（含正文 FTS）；`query` 提供实体、遍历、检索、统计、溯源、只读查询；`cli` 提供标准实体输入命令与可选依赖检查 | 模型按命名空间增量合并，核对 ID、版本与 SHA-256，拒绝覆盖与循环；`engine` 依赖 Federation，两者均从 `model` 公开接口加载默认模型，Federation 不依赖 Engine，先校验断言图再推理、记录来源并复核闭包；`storage` 依赖 `model`；`query` 依赖 `model` 与 `storage` 只读接口，不依赖 Engine；`cli` 按命令编排公开能力，可脱离 Skill；标准批次消费 Federation 已解析引用、来源与未解析项，图构建器不得另行解析联邦清单；校验不写数据库，查询无需 Engine |
+| Instance 4 | `identity` 依据模型规则构造、解析、核验限定身份与宿主链；`document` 分离逻辑实体、文档表达与原文快照，维护 OKF/Markdown、Profile、布局、局部无损读写；`exchange` 导出含来源、关系、模型摘要与覆盖范围的标准批次；`cli` 汇集身份、文档、批次命令 | `identity` 与 `document` 依赖 `model` 公开契约；`exchange` 复用 `document` 逻辑字段；`cli` 通过三个核心包公开接口执行；实例核心可脱离 CLI 与 Ontology Engine、Storage、Query 使用；Instance 核心不反向依赖 Federation，Instance CLI 直接依赖 Federation，向 Federation 公开身份解析与文档实体定位/预览/单文件无损写入接口；按已核实宿主链消歧，不从路径推断归属 |
+| Distribution 1 | 知识库四入口与批次验收 | 依赖 Filesystem、兼容脚本库与 Instance CLI，按来源和完整提交核实基线 |
 | Federation 1 | 单包维护联邦模型、Profile、清单、拓扑、解析、引用、槽位、操作、校验与 CLI：稳定库身份、层级、双边治理归属、单边消费登记、按消费库与实体完整身份判重、跨库写计划/锁/恢复 | 默认离线；归属登记形成无环森林，消费单边登记不改归属、不建槽位、不参与上行蒸馏；允许合法消费环路并防重复遍历；消费 Instance 公开契约核实实际身份与定位；仅引用有效记录，不静默覆盖；默认只读解析与计划，跨库写入按序加锁、逐项记录恢复依据、部分失败停写并复验后清理；公开 Python API 与包内 CLI，校验器只读且不反向调用写入 |
 | Authoring 10 | 公共包：`authoring/governance`（来源、候选事实、冲突、核验、Profile）、`authoring/overview`（三列表/增量/生命周期/模板）、`authoring/handoff`（最小变更计划/检查点/快照/恢复）；生产包：`production/extract`、`production/distill`、`production/archive`、`production/build`；维护包：`maintenance/merge`、`maintenance/revise`、`maintenance/tag` | 候选事实保留来源与范围，处理 HARD/SEMANTIC/POSSIBLE 冲突；事实变更须 PASS 与有效授权，CONFLICT/UNVERIFIED 阻断，非事实修正须以差异证明 NOT_APPLICABLE；变更先登记 Handoff 待办与计划，写前复核基线、授权与治理；归档先写章节并验收，再结清对应 overview 要点，构建失败保留章节与开放交接；构建可读取已归档章节并重试；摘录持久决策须核验 Decision 有效结论，业务正文不直链 ADR；各阶段按公开产物交接，Skill 只做语义判断、交互授权与薄编排；不建永久证据库或独立 EVID 文件，不向实体正文/元数据添加流程状态 |
 | Indexing 3 | `scanning` 维护扫描范围、覆盖缺口与增量基线；`navigation` 维护导航贡献契约、模板渲染与完整验收；`blocks` 独立核验标记、归属、章节边界并局部更新受管区块 | `blocks` 仅依赖 Foundation Markdown/Filesystem，默认 Python API 调用；保护人工正文、围栏代码、锚点与换行，禁止区块交叉、嵌套与跨段；读取、预览与执行分离，旧标记只读兼容、迁移/修复显式；局部成功不推进未完成范围，Build 单独更新实体块不推进扫描基线；完整范围收尾复核后才推进扫描基线，局部导航更新不得代替全量验收；同名多实例须显式标识，受管区块与人工正文边界可验证 |
@@ -470,16 +503,16 @@ agent/modules/platform/distribution/bootstrap
 | `testing` | TDS、测试策略、用例、数据、环境、追溯与覆盖盲区 | 区分设计覆盖率、执行率与通过率；缺失 DSD 时如实报告盲区；用例关联 PRD 验收条件并回溯 Architecture/Design；验证行为与追溯一致性 |
 | `decision` | ADR 正文权威、CONTEXT 派生分类/编号/要点/状态/范围/来源/替代关系/ADR 链接、决策审批与适用性查询 | ADR 正文为权威；显式预览差异与重建；重号、解析失败或扫描不全禁止覆盖；仅阻断依赖未决、冲突、失效、占位或无法核实的决策交接；替代关系不得成环；复用 Shared 分析影响并按需投影到 Ontology |
 
-### Platform 9
+### Platform 6
 
 | 分组 | 包级职责 | 依赖与边界 |
 | --- | --- | --- |
 | Validation 3 | `contracts` 定义命令、参数、结果 Schema、检查器公开注册协议、场景/范围、退出码与报告契约；`engine` 发现并调度已安装检查器、核对必需检查；`reporting` 汇总逐项状态、失败、缺项、覆盖范围与离线比较 | 统一校验退出码固定为 `0` 通过、`1` 失败、`2` 未完成；失败与缺项并存返回 `1`，报告保留两者；缺必需项的报告指出检查项与原因；影响结论的不可读依赖计未完成，范围外覆盖缺口单列；退出码 `1`、`2` 均阻断；`validate` 全程只读且仅加载校验所需资源，不执行原有写入参数；`generate`/`build` 的显式写入由对应命令授权；Validation 发现领域检查器，不替代领域事实核验，不反向依赖领域写入 |
-| Distribution 6 | `catalog`（来源/候选快照/精确制品/缓存/访问/信任）、`resolution`（根需求求解/约束图/精确锁/策略/差异解释）、`installation`（环境布局/文件归属/预览/事务/恢复/卸载）、`upgrade`（兼容评估/迁移路径/检查点/升级/回滚）、`publishing`（变化发现/版本/可复现构建/制品/组合/Tag）、`bootstrap`（最小启动资源/获取/分阶段引导）；六包共享发布生命周期与依赖矩阵 | 共用 Development Packaging 身份/清单/能力/版本契约与 Foundation 环境/文件/摘要/Git/资源定位能力；运行与研发依赖分开求解，单环境每包仅激活一个版本；预览与执行共用精确计划，失配在写入前阻断，零写入预览；按锁复现失配不写；选择性升级优先保持无关版本；文件、入口、配置、锁与归属同受管事务恢复；保护未受管与本地修改，卸载保留共享依赖；第三方技能三方比较，外部失败停写、保留现场，不自动重试/换源/回滚；知识库先分批验收再推进版本；Bootstrap 先 Agent 后知识库，知识库失败保留成功 Agent，重试前核对身份与组合后只接续失败阶段 |
+| Distribution 3 | Resolution 读取正式候选、求解并生成精确锁。Installation 核对制品、归属、环境计划，执行事务、恢复与离线卸载。Publishing 验收组合并记录变化包 | Resolution 依赖 Packaging。Installation 依赖 Resolution、Packaging 与 Foundation Filesystem。Publishing 依赖前两包与 Packaging。单环境每包只激活一个版本，锁失配在写入前阻断 |
 
 ## 技能编排与跨模块交接
 
-技能目录保持扁平：完整命令清单唯一维护在 [技能清单](skills/README.md)，技能族、意图路由与协作协议唯一维护在 [共享工作流路由](skills/routing.md)。36 个技能各有独立入口。对接领域模块时，Skill 只负责参数、交互、授权与薄编排。正式领域模板、分析方法与业务规则归领域模块，不复制到 Skill。
+技能目录保持扁平：完整命令清单唯一维护在 [技能清单](skills/README.md)，技能族、意图路由与协作协议唯一维护在 [共享工作流路由](skills/routing.md)。35 个技能各有独立入口。对接领域模块时，Skill 只负责参数、交互、授权与薄编排。正式领域模板、分析方法与业务规则归领域模块，不复制到 Skill。
 
 ### 技能与主要消费模块
 
@@ -491,11 +524,11 @@ agent/modules/platform/distribution/bootstrap
 | `kn-distill` | `knowledge/authoring/production/distill`、`knowledge/federation` |
 | `kn-build` | `knowledge/authoring/production/build`、`knowledge/instance`、`knowledge/indexing` |
 | `kn-index` | `knowledge/indexing/scanning`、`knowledge/indexing/navigation`、`knowledge/indexing/blocks` |
-| `kn-ontology` | `knowledge/ontology/{model,engine,storage,query,cli}` 与 `knowledge/federation` 公开契约 |
-| `kb-link` | `knowledge/federation`、`knowledge/instance`、`platform/validation` |
-| `agent-install`、`agent-upgrade`、`agent-repair`、`agent-remove`、`agent-publish` | `platform/distribution`：安装、升级、修复、卸载与组合发行分别编排 |
-| `agent-upgrade` 的第三方来源策略 | `platform/distribution/upgrade`：与第三方技能升级按来源分别计划与授权 |
-| `kb-install`、`kb-upgrade`、`kb-reset`、`kb-publish` | `platform/distribution`（知识库初始化、升级、发布）及所选内容对应的领域模块 |
+| `kn-ontology` | 直接依赖 Ontology CLI 和 Engine，校验与构建使用 Engine，查询经 CLI → Query → Storage |
+| `kb-link` | `knowledge/federation` 与轻流程 |
+| `agent-install`、`agent-upgrade`、`agent-remove`、`agent-publish` | 安装与离线撤根调用 Installation。升级复用 Resolution 和 Installation。发布调度 Publishing 及组合验收，单独授权 |
+| `agent-upgrade` 的第三方来源策略 | 适配留在技能内，逐源盘点、预览和授权 |
+| `kb-install`、`kb-upgrade`、`kb-reset`、`kb-publish` | 共用 `knowledge/distribution`，库基线与 Agent 锁分开管理 |
 | `sdx-domain-division`、`sdx-solution`、`sdx-analysis`、`sdx-srs`、`sdx-prd`、`sdx-architecture`、`sdx-fsd`、`sdx-design`、`sdx-test`、`sdx-decision`、`sdx-review` | `modules/sdx/*` 对应阶段契约与 `platform/validation` 公开校验；Shared 提供身份/路径/追溯，Decision 按阶段查询有效结论 |
 
 每个可发布 Skill 必含 `SKILL.md` 与 `manifest.yaml`，声明直接依赖、必要能力与契约范围，并独立发版。`agents/` 只放平台适配；`references/` 按需提供 README、workflow、gates、parameters、quality-checklist、anti-patterns、gotchas，复杂交接另设 `handoff.md`；`assets/` 仅放交互示例与提示材料；`scripts/` 限参数转换、平台适配与薄编排；`tests/` 放确定性编排回归；`evals/routing.json` 放确定性路由样本，`evals/evals.json` 中的历史模型评测用例暂留待迁移核对。仅供单个技能使用的流程资产与工具随该包发布。跨 Skill 仅按意图、上下文和交付物契约交接，共用流程引用 Collaboration，不复制领域实现。
@@ -508,14 +541,14 @@ agent/modules/platform/distribution/bootstrap
 - **联邦与链接**：`kb-link` 先读取实际身份与基线、生成预览和授权，再执行建联、换父、注销、消费登记、槽位修复与链接改写；跨库部分失败立即停止并保留恢复记录，接续前核对已写产物、保护后续编辑，允许显式回滚；校验器只读，不能反向调用写入。
 - **导航与区块**：`kn-index` 分开扫描范围、导航贡献与受管区块；只更新声明的受管区域，保护人工正文、代码示例与锚点；完整范围收尾复核后才推进扫描基线，局部成功不推进未完成范围；Build 单独更新实体区块不推进扫描基线。
 - **SDX 交付链**：Domains → Solution → Analysis → Feature → PRD → Architecture（ASD 必须含至少一份 FSD）→ Design（可绑定多份 FSD）与 Testing（TDS）；Decision 提供 ADR 权威与适用性查询，Shared 统一身份、路径与追溯。上游变更只重评受影响下游产物。
-- **校验与发行**：Validation 发现并汇总领域检查器；Distribution 的 Resolution/Installation/Upgrade 复用公开计划与事务；Publishing 只发行有效变化包；Bootstrap 先完成 Agent 再初始化知识库。
+- **校验与发行**：Validation 发现并汇总领域检查器；Distribution 的 Resolution/Installation 复用公开计划与事务；Publishing 只发行有效变化包；Bootstrap 先完成 Agent 再初始化知识库。
 
 ## 版本、安装与发行
 
 ### 身份、版本与发布单元
 
 - 每个包的身份由 `kind + name` 组成，发布版本由 `version` 标识；模块 `name` 为相对 `modules/` 的完整路径，Skill `name` 为命令名。格式代际与包版本分离；Schema `2.0.0` 与实例 Profile `ai-knowledge/v2` 保持兼容识别。
-- 发布号采用 `yyyy.MM.dd.N`，`N` 从 1 递增；按年、月、日和流水号数值比较，禁止按字符串排序。SDX 十个阶段分别独立发布，不再共用单一发布版本。
+- 清单、锁与环境记录分别要求整数 `schema: 2`，拒绝旧格式。发行号 `yyyy.MMdd.N` 按日期与当日流水数值比较，流水从 1 开始。依赖范围如 `[1.0.0, 2.0.0)` 匹配提供方的 `contract`。
 - `publishing` 只发行有效变化的包；消费者仅因自身变化重新发行。正式构建固定已提交源码、版本、清单与制品 SHA-256；正式版本不可覆盖，废弃、撤回与替代单独记录。
 - Tag 按模块、技能、组合命名空间区分；`releases/` 记录单包制品、组合精确锁、制品摘要与验收范围。复用已有验收证据必须匹配版本、摘要、能力与环境。
 
@@ -525,15 +558,15 @@ agent/modules/platform/distribution/bootstrap
 - 安装计划固定各包精确版本、制品来源、目标路径、归属与运行包摘要；执行复用已预览计划。按锁安装失配在写入前失败；显式更新才重新求解并预览，并校验受影响消费者。
 - 同一 Agent 安装目标内，包文件、`manifest.lock`、安装归属记录与平台发现入口作为同一受管事务生效。可捕获失败时整批恢复并复验入口与链接；断电或强制终止保留现场，由操作者核对备份后显式恢复。联邦跨仓写入保留逐仓恢复记录。
 - 源码树与安装树中的 `modules/`、`skills/` 同构；运行资源与研发资源分开声明，缓存和临时结果不发布；安装闭包不得引入未声明的 `dev/` 研发材料。运行引用与研发引用分别核验依赖与可达性，说明链接仅查可达性，示例路径显式标识。
-- 安装支持位置、平台、工作区、组件选择与预览参数。预设组合包括 `minimal`、`engineering`、`knowledge`、`ontology`、`sdx`、`development`、`full`，并允许按需选择包与能力；组合是需求输入和验收记录，不是新的发布单元。
+- 空环境默认安装 33 个技能和三个公共根 `core/engineering/contracts`、`core/writing`、`core/foundation/scripts/lib` 的完整运行闭包。显式选择模块只取必要闭包。两个发布技能须点名。缺件按原组合重装，事务中断走内部恢复，历史布局仅提示。
 
 ### 升级、发布与 Bootstrap
 
 - 选择性升级优先保持无关版本，只调整指定包及必要依赖；升级前评估受影响消费者、兼容区间与迁移路径。需要数据迁移时由领域提供转换与验收，Distribution 协调事务与阶段检查点。
 - 知识库按发布快照独立选版，支持全量对齐或基于可信版本增量升级，同版仅全量；正文与联邦身份受保护，纯结构变更须有差异证明，事实和关系变化交领域治理裁决；分批验收通过后才推进版本。
-- 第三方技能依据来源、链接与锁识别归属；采用旧上游、本地、新上游三方比较，合并仅作候选；外部工具失败后停止写入并保留现场，不自动重试、换源或回滚。
+- 第三方升级绑定来源、工具摘要、盘点证据和准确参数。失败后保留已成功的操作与现场，停止后续写入，不自动重试、换源或回滚。
 - `agent-publish` 仅发布已验证组合；指定组合时 `agent-install` 按锁复现；按需重新求解时只有精确版本与摘要均匹配才继承组合验收记录。
-- Bootstrap 通过最小启动入口取得预锁定运行资源，正式求解与安装复用公开能力；支持本地、离线与获准远程来源。Agent 阶段失败阻断知识库阶段；知识库初始化失败保留已成功的 Agent 安装，重试前核对身份与组合后只接续失败阶段。
+- 引导的 `both` 预览覆盖两阶段。Agent 失败阻断知识库阶段。知识库失败保留已成功的 Agent，核对身份、目标、锁与实物后只接续失败阶段。
 
 ## 架构验收
 
@@ -542,7 +575,7 @@ agent/modules/platform/distribution/bootstrap
 | 验收面 | 通过条件 |
 | --- | --- |
 | 范围与结构 | 架构图位于逐项注释目录树之前；图例明确区分运行依赖、研发依赖、动态能力调用与交付物消费，并写明箭头方向；正文只写最终目标设计，不伪造已落地入口；未落地路径仅用文本说明 |
-| 数量可复算 | 逐组枚举得到 Core 27（目标态：Foundation 9 + Engineering 6 + Development 3 + Collaboration 8 + Writing 1；现行 Development 清单 3 包）、Knowledge 23（Ontology 5 + Instance 4 + Federation 1 + Authoring 10 + Indexing 3）、SDX 10、Platform 9（Validation 3 + Distribution 6），技能 36（Agent 环境与发行 5 + 知识库管理 5 + 知识内容与导航 9 + 通用文档 4 + SDX 规约驱动交付 11 + 规格驱动开发 1 + 通用协作 1），模块 69 + 技能 36 = 105；导航目录、`dev/`、发行组合和引导资源不计数 |
+| 数量可复算 | 68 份模块清单扣除兼容库后为 67 个模块，另有 35 个技能，共 102 个独立发布单元。隔离验证默认 33 个技能、显式发布入口和单模块最小闭包 |
 | 模块边界与依赖 | 所有包只消费公开契约与公开资源；实际调用声明直接依赖；模块不依赖 Skill；Skill 不跨包访问私有实现或复制领域实现；生产代码不依赖 `dev/`；运行依赖无环；仅研发依赖不进入正式运行闭包；静态声明、启用能力闭包及安装组合分别检查运行依赖环 |
 | 动态发现与独立安装 | CLI/校验入口通过公开注册协议发现已安装能力，缺少能力明确报告；消费标准交付物无需安装生成方，使用解析实现时仍声明依赖；可分别验证实例读写、图谱查询、单个 SDX 技能及组合安装，源码树和安装树均能定位公开资源 |
 | 模型与身份一致性 | 隔离安装中各运行消费者加载同一所选模型，核对加载路径、版本与摘要；覆盖治理、关系与身份加载、Profile、引擎及领域 Schema 初始化；扩展属性与关系随标准实体进入校验、构建、查询与溯源；身份消歧基于宿主链，不依赖路径 |

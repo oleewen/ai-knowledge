@@ -1,12 +1,15 @@
-schema_version: 1
 kind: module
 name: knowledge/instance/identity
-version: "2026.12.19.1"
-contract_version: "1.0"
+version: 2026.1219.1
 dependencies:
-  knowledge/ontology/model: ">=2026.12.19.1,<2027.01.01.1"
+  knowledge/ontology/model: '[1.0.0, 2.0.0)'
 exports:
   api: __init__.py
 distribution:
-  include: [manifest.yaml, __init__.py]
-  dev: [tests]
+  include:
+  - manifest.yaml
+  - __init__.py
+  dev:
+  - tests
+schema: 2
+contract: 1.0.0

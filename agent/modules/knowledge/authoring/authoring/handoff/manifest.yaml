@@ -1,10 +1,13 @@
-schema_version: 1
 kind: module
 name: knowledge/authoring/authoring/handoff
-version: "2026.12.19.1"
-contract_version: "1.0"
+version: 2026.1219.1
 exports:
   api: __init__.py
 distribution:
-  include: [manifest.yaml, __init__.py]
-  dev: [tests]
+  include:
+  - manifest.yaml
+  - __init__.py
+  dev:
+  - tests
+schema: 2
+contract: 1.0.0

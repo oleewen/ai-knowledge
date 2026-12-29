@@ -1,6 +1,6 @@
 """安装结果校验。
 
-verify_install 只报告问题，不写文件。依赖顺序交给 resolve_packages。
+verify_install 只报告问题，不写文件。源码预览走 Install，安装树核对环境锁与清单闭包。
 求解失败立即返回，不另写解析器。
 """
 from __future__ import annotations
@@ -10,51 +10,13 @@ import subprocess
 import sys
 from pathlib import Path
 
-import yaml
+from modules.core.development import packaging
+from modules.core.foundation.common.filesystem import Conflict
+from modules.platform.distribution.installation import Install, managed
+from modules.platform.distribution.resolution import PackageResolveError
+from units import RELEASE_UNITS
 
-
-DISTRIBUTION = Path(__file__).resolve().parents[2] / "modules" / "platform" / "distribution" / "src"
-if str(DISTRIBUTION) not in sys.path:
-    sys.path.insert(0, str(DISTRIBUTION))
-
-from packages import PackageResolveError, resolve_packages  # noqa: E402
-
-
-SKILLS = (
-    "agent-install",
-    "agent-publish",
-    "agent-remove",
-    "agent-repair",
-    "agent-upgrade",
-    "doc-merge",
-    "doc-review",
-    "doc-revise",
-    "doc-simplify",
-    "kb-install",
-    "kb-link",
-    "kb-publish",
-    "kb-reset",
-    "kb-upgrade",
-    "kn-agent",
-    "kn-archive",
-    "kn-build",
-    "kn-distill",
-    "kn-extract",
-    "kn-index",
-    "kn-ontology",
-    "kn-review",
-    "kn-tag",
-    "sdx-analysis",
-    "sdx-architecture",
-    "sdx-decision",
-    "sdx-design",
-    "sdx-domain-division",
-    "sdx-srs",
-    "sdx-fsd",
-    "sdx-prd",
-    "sdx-review",
-    "sdx-test",
-)
+SKILLS = tuple(Path(unit).name for unit in RELEASE_UNITS if unit.startswith("agent/skills/"))
 
 _DEV_PARTS = {
     "tests",
@@ -77,6 +39,7 @@ sys.dont_write_bytecode = True
 path = Path(sys.argv[1])
 spec = importlib.util.spec_from_file_location("cutover_identity_probe", path)
 module = importlib.util.module_from_spec(spec)
+sys.modules[spec.name] = module
 spec.loader.exec_module(module)
 found = []
 
@@ -96,40 +59,52 @@ sys.stdout.write(chr(10).join(found))
 
 def verify_install(root, packages) -> list[str]:
     """返回安装问题。空列表表示通过。本函数不创建、不修改文件。"""
-    root_path = Path(root)
-    requested = [str(item) for item in packages]
+    root_path = Path(root).resolve()
+    requested = tuple(packages)
+    skills = SKILLS
     try:
-        order = resolve_packages(requested, root_path)
+        if root_path.name == ".agents":
+            state = managed.read(root_path.parent)
+            if not state:
+                return ["缺少安装记录"]
+            rows = state["lock"]["packages"]
+            keys = [(r["kind"], r["name"]) for r in rows]
+            roots = [(r["kind"], r["name"]) for r in state["lock"]["roots"]]
+            manifests = [packaging.load_v2(root_path / (kind + "s") / name) for kind, name in keys]
+            if set(packaging.closure(manifests, roots)) != set(keys):
+                return ["安装树与根包闭包不一致"]
+            if set(requested) - {name for _, name in keys}:
+                return ["安装树缺少请求包"]
+            order = [name for kind, name in keys if kind == "module"]
+            skills = [name for kind, name in keys if kind == "skill"]
+        else:
+            plan = Install(root_path, meta=root_path, packages=requested).preview()
+            order = [r["name"] for r in plan["lock"]["packages"] if r["kind"] == "module"]
+        problems = _skill_problems(root_path, skills)
+        if requested in (("knowledge/instance",), ("knowledge/instance/identity",)):
+            problems.extend(_instance_problems(root_path, order, requested[0]))
+        return problems
     except PackageResolveError as exc:
         return [f"依赖未解决: {exc.chain}"]
-    except ValueError as exc:
+    except (Conflict, OSError, ValueError) as exc:
         return [str(exc)]
 
-    problems: list[str] = []
-    if requested == ["knowledge/instance"]:
-        problems.extend(_instance_problems(root_path, order))
-    problems.extend(_skill_problems(root_path))
-    return problems
 
-
-def _instance_problems(root: Path, order: list[str]) -> list[str]:
+def _instance_problems(root: Path, order: list[str], name: str) -> list[str]:
     problems: list[str] = []
-    packages = _load_packages(root)
+    modules = (root / "agent" if (root / "agent").is_dir() else root) / "modules"
     if "knowledge/ontology/engine" in order:
         problems.append("单独安装 knowledge/instance 时安装树含 ontology/engine")
-    for name in order:
-        located = packages.get(name)
-        if located is None:
-            problems.append(f"安装树缺少包: {name}")
-            continue
-        package_dir, data = located
-        for path in _select(package_dir, _include(data)):
+    for package in order:
+        package_dir = modules / package
+        data = packaging.load_v2(package_dir)
+        for path in _select(package_dir, data["distribution"]["include"]):
             resolved = path.resolve().as_posix()
             if "ontology/engine" in resolved:
                 problems.append(f"安装树出现 ontology/engine: {resolved}")
-    instance = packages.get("knowledge/instance")
-    identity = instance[0] / "src" / "identity.py" if instance else None
-    if identity is None or not identity.is_file():
+    # 单包旧实例夹具与拆包后的正式身份入口均须可独立加载。
+    identity = modules / name / ("src/identity.py" if name == "knowledge/instance" else "__init__.py")
+    if not identity.is_file():
         problems.append("无法加载实例身份")
     else:
         imported = _engine_import_problem(identity)
@@ -143,7 +118,7 @@ def _engine_import_problem(identity: Path) -> str | None:
     if "ontology/engine" in text:
         return "加载实例身份时导入 ontology/engine"
     completed = subprocess.run(
-        [sys.executable, "-B", "-c", _IMPORT_PROBE, str(identity)],
+        [sys.executable, "-IB", "-c", _IMPORT_PROBE, str(identity)],
         capture_output=True,
         text=True,
         env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"},
@@ -156,10 +131,10 @@ def _engine_import_problem(identity: Path) -> str | None:
     return None
 
 
-def _skill_problems(root: Path) -> list[str]:
+def _skill_problems(root: Path, skills) -> list[str]:
     skill_root = _skill_root(root)
     problems: list[str] = []
-    for name in SKILLS:
+    for name in skills:
         if skill_root is None:
             problems.append(f"技能入口不可达: {name}")
             continue
@@ -167,9 +142,16 @@ def _skill_problems(root: Path) -> list[str]:
         entry = skill_dir / "SKILL.md"
         if not entry.is_file():
             problems.append(f"技能入口不可达: {name}")
+            continue
         elif not _inside(entry, root):
             problems.append(f"技能入口解析后不在安装根内: {name}")
-        for path in _projected_skill_files(skill_dir):
+            continue
+        try:
+            projected = _projected_skill_files(skill_dir)
+        except ValueError as exc:
+            problems.append(f"{name}: {exc}")
+            continue
+        for path in projected:
             if path.name == "grader.md":
                 problems.append(f"运行安装纳入了 grader.md: {name}")
     return problems
@@ -188,36 +170,9 @@ def _inside(path: Path, root: Path) -> bool:
     return resolved == base or base in resolved.parents
 
 
-def _load_packages(root: Path) -> dict[str, tuple[Path, dict]]:
-    found: dict[str, tuple[Path, dict]] = {}
-    for path in sorted(root.rglob("manifest.yaml")):
-        if not path.is_file():
-            continue
-        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
-        if not isinstance(data, dict):
-            continue
-        name = str(data.get("name") or "")
-        if name:
-            found[name] = (path.parent, data)
-    return found
-
-
-def _include(data: dict):
-    distribution = data.get("distribution")
-    if not isinstance(distribution, dict) or "include" not in distribution:
-        return None
-    include = distribution.get("include") or []
-    return include if isinstance(include, list) else None
-
-
 def _projected_skill_files(skill_dir: Path) -> list[Path]:
-    manifest = skill_dir / "manifest.yaml"
-    if not manifest.is_file():
-        return _select(skill_dir, None)
-    data = yaml.safe_load(manifest.read_text(encoding="utf-8")) or {}
-    if not isinstance(data, dict):
-        return _select(skill_dir, None)
-    return _select(skill_dir, _include(data))
+    data = packaging.load_v2(skill_dir)
+    return _select(skill_dir, data["distribution"]["include"])
 
 
 def _excluded(relative: Path) -> bool:
@@ -230,15 +185,12 @@ def _select(package_dir: Path, include) -> list[Path]:
     if not package_dir.is_dir():
         return []
     candidates: list[Path] = []
-    if include is None:
-        candidates.extend(path for path in package_dir.rglob("*") if path.is_file())
-    else:
-        for item in include:
-            target = package_dir / str(item)
-            if target.is_file():
-                candidates.append(target)
-            elif target.is_dir():
-                candidates.extend(path for path in target.rglob("*") if path.is_file())
+    for item in include:
+        target = package_dir / str(item)
+        if target.is_file():
+            candidates.append(target)
+        elif target.is_dir():
+            candidates.extend(path for path in target.rglob("*") if path.is_file())
     selected: list[Path] = []
     for path in candidates:
         if _excluded(path.relative_to(package_dir)):

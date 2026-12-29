@@ -7,8 +7,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
-import subprocess
 import sys
 import tempfile
 import unittest
@@ -21,7 +19,7 @@ for path in (str(AGENT), str(HERE)):
     if path not in sys.path:
         sys.path.insert(0, path)
 
-from support import bash5  # noqa: E402
+from support import isolated_install  # noqa: E402
 from modules.knowledge.ontology.engine import schema as engine_schema  # noqa: E402
 
 SCHEMA = AGENT / "modules/knowledge/ontology/model/schemas/schema.json"
@@ -118,12 +116,8 @@ class OntologyGeneratedArtifactsTests(unittest.TestCase):
             home = Path(tmp)
             workspace = home / "workspaces"
             workspace.mkdir()
-            subprocess.run(
-                [bash5(), AGENT / "skills/agent-install/scripts/agent-install.sh",
-                 "--meta", REPO, "--scope=m", "--packages", "knowledge/ontology/model", "--agents=cursor",
-                 "--workspace", workspace, "--target", home],
-                env=dict(os.environ, HOME=tmp, AGENT_INSTALL_PACKAGES=""), check=True,
-            )
+            result = isolated_install(REPO, home, "knowledge/ontology/model")
+            self.assertEqual(result.returncode, 0, result.stderr)
             installed = home / ".agents" / GENERATED.relative_to(AGENT)
             self.assertTrue(installed.resolve().is_relative_to(home.resolve()))
             self.assertEqual(artifact_drift(installed), [])

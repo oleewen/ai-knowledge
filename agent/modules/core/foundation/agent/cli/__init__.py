@@ -9,6 +9,8 @@ import sys
 
 import yaml
 
+from modules.core.development import packaging
+
 
 class Diagnostic(ValueError):
     def __init__(self, code, reason):
@@ -44,13 +46,10 @@ def _providers(root, errors):
             try:
                 if path.is_symlink():
                     raise Diagnostic(67, "MANIFEST_ESCAPE")
-                data = yaml.safe_load(path.read_text(encoding="utf-8"))
+                data = packaging.parse_manifest(path.read_bytes())
                 if not isinstance(data, dict) or "commands" not in (data.get("exports") or {}):
                     continue
-                if (data.get("kind") != kind or data.get("schema_version") != 1
-                        or not isinstance(data.get("exports"), dict)
-                        or not isinstance(data.get("name"), str) or not data["name"]
-                        or not isinstance(data.get("version"), str) or not data["version"]):
+                if packaging.validate(data)[0] != kind:
                     raise Diagnostic(65, "CAPABILITY_UNAVAILABLE: contract_incompatible")
                 yield owner, (kind, data["name"]), data["version"], data["exports"]
             except (OSError, ValueError, TypeError, yaml.YAMLError) as exc:

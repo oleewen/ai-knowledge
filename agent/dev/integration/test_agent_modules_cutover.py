@@ -1,8 +1,10 @@
-"""Replay a legacy six-IDE installation through the public shell entry point."""
+"""六个 IDE 的旧目录只提示，禁止自动转换。新环境核验受管链接和事务恢复。"""
 import hashlib
 import json
 import os
-import shutil
+from dataclasses import replace
+from modules.platform.distribution.installation import Install, managed
+from support import bash5
 import subprocess
 import sys
 import tempfile
@@ -64,113 +66,78 @@ class AgentModulesCutover(unittest.TestCase):
             doc.write_bytes(self.docs[doc])
             doc.chmod(0o640)
 
-    def install(self, *args, error=None):
-        result = subprocess.run(
-            [shutil.which("bash", path=self.env["PATH"]), INSTALL,
-             "--workspace", self.workspace, "--meta", ROOT, "--agents=codex",
-             "--scope=m", "--packages", "core/engineering/contracts", *args],
-            cwd=self.home, env=self.env, capture_output=True, text=True, timeout=120,
-        )
-        self.assertEqual(result.returncode == 0, error is None, result.stderr + result.stdout[-1500:])
-        if error:
-            self.assertIn(error, result.stderr)
-        return result.stdout
-
     def preview(self):
         before = snapshot(self.home)
-        lines = self.install("--dry-run").splitlines()
-        self.assertEqual(before, snapshot(self.home))
-        tokens = [line.split()[-1] for line in lines if line.startswith("migration-approval: ")]
-        self.assertEqual(len(tokens), 1)
-        plan, links, docs = [json.loads(line) for line in lines if line.startswith("{")]
-        return tokens[0], plan, links, docs
+        result = subprocess.run(
+            [bash5(), INSTALL, "preview", "--home", self.home, "--meta", ROOT,
+             "--packages", "core/engineering/contracts"],
+            cwd=self.workspace, env=self.env, capture_output=True, text=True, timeout=120,
+        )
+        self.assertEqual(snapshot(self.home), before)
+        return result
+
+    def assert_notice(self, result):
+        self.assertRegex(result.stdout + result.stderr, "历史布局|旧目录|旧布局|旧记录",
+                         "应提示历史布局并保留旧目录")
+        if result.returncode == 0:
+            plan = json.loads(result.stdout)
+            self.assertNotIn("remove", plan["actions"].values())
+            self.assertFalse(set(plan["changes"]) & set(snapshot(self.home)))
+
+    def source(self, home):
+        request = Install(home, meta=ROOT, packages=("core/engineering/contracts",))
+        return replace(request.source(), ides=IDES)
 
     def test_approval_is_bound_to_unselected_ide_instructions(self):
-        token, plan, _, _ = self.preview()
-        self.assertEqual(plan["delete"], [OLD])
-        before = snapshot(self.home)
-        self.install(error="migration approval missing or changed")
-        self.assertEqual(before, snapshot(self.home))
-
+        before = self.preview()
         doc = self.home / ".claude/CLAUDE.md"
         doc.write_bytes(self.docs[doc] + b"external edit\n")
-        edited = snapshot(self.home)
-        self.install("--approve-migration", token, error="migration approval missing or changed")
-        self.assertEqual(edited, snapshot(self.home))
+        after = self.preview()
+        self.assert_notice(before)
+        self.assert_notice(after)
+        if before.returncode == after.returncode == 0:
+            self.assertNotEqual(json.loads(before.stdout)["approval"], json.loads(after.stdout)["approval"])
+        self.assertEqual(doc.read_bytes(), self.docs[doc] + b"external edit\n")
 
     def test_upgrade_and_reinstall(self):
-        token, plan, links, docs = self.preview()
-        self.assertEqual(plan["delete"], [OLD])
-        self.assertEqual(plan["backup"], [OLD])
-        self.assertIn(NEW, plan["add"])
-        self.assertCountEqual(
-            [(a["op"], a["path"]) for a in links["actions"]],
-            [(op, str(root / name)) for root in self.roots
-             for op, name in (("remove", "rules"), ("create", "modules"))],
-        )
-        self.assertCountEqual(
-            [(r["path"], r["old"], r["new"]) for r in docs["replace"]],
-            [(str(doc), OLD, NEW) for doc in self.docs],
-        )
-        self.install("--approve-migration", token)
-        self.check_upgrade(docs)
-        metadata = self.check_metadata()
-        saved = self.backups()
-        _, again, links, repeat = self.preview()
-        for key in ("delete", "backup"):
-            self.assertEqual(again[key], [])
-        self.assertEqual(links["actions"], [])
-        self.assertEqual(repeat["replace"], [])
-        self.install()
-        self.assertEqual(saved, self.backups())
-        self.assertEqual(metadata, self.check_metadata())
-        self.check_upgrade(docs)
-
-    def check_metadata(self):
-        directory = self.store / ".agent-install"
-        owners = json.loads((directory / "ownership.json").read_bytes())["packages"]
-        state = json.loads((directory / "environment.json").read_bytes())
-        self.assertEqual(state["roots"], ["core/engineering/contracts"])
-        self.assertEqual([p["name"] for p in owners], [p["name"] for p in state["packages"]])
-        for item, owner in zip(state["packages"], owners):
-            rel = item["kind"] + "s/" + item["name"]
-            self.assertEqual((owner["target"], item["target"], item["store_path"]), (rel, rel, rel))
-            for name, expected in item["files"].items():
-                self.assertEqual(hashlib.sha256((self.store / rel / name).read_bytes()).hexdigest(), expected)
-        return owners, state
-
-    def backups(self):
-        return {name: info for name, info in snapshot(self.home).items()
-                if ".bak." in name or "/backups/" in name}
-
-    def check_upgrade(self, docs):
-        self.assertFalse(os.path.lexists(self.old))
-        self.assertEqual((self.store / NEW).read_bytes(), self.java)
-        backups = self.store / ".agent-install/backups"
-        saved = list(backups.glob(f"*/{OLD}"))
-        self.assertEqual(len(saved), 1)
-        self.assertFalse(saved[0].is_symlink())
-        self.assertEqual(saved[0].read_bytes(), self.java)
-        for doc, original in self.docs.items():
-            root = doc.parent
-            self.assertFalse(os.path.lexists(root / "rules"), root)
-            self.assertTrue((root / "modules").is_symlink(), root)
-            self.assertTrue((root / NEW).samefile(self.store / NEW))
-            if root.name != ".codex":
-                self.assertFalse(os.path.lexists(root / "skills"), root)
-            self.assertEqual(doc.read_bytes(), original.replace(OLD.encode(), NEW.encode()))
-            self.assertEqual(doc.stat().st_mode & 0o777, 0o640)
-            backup = Path(docs["backup"][str(doc)])
-            self.assertFalse(backup.is_symlink())
-            self.assertEqual(backup.read_bytes(), original)
-        self.assertEqual([p for p in self.home.rglob("*") if p.is_symlink() and not p.exists()], [])
+        with self.subTest(layout="legacy"):
+            self.assert_notice(self.preview())
+        # 不在旧目录上执行转换。独立空 HOME 覆盖六 IDE 重装与逐文件归属。
+        home = self.home / "fresh"
+        home.mkdir()
+        source = self.source(home)
+        plan = managed.preview(home, source)
+        managed.apply(home, source, plan.digest)
+        state = managed.read(home)
+        self.assertEqual(state, plan.environment)
+        self.assertEqual(state["ides"], sorted(IDES))
+        self.assertEqual(state["lock"]["roots"],
+                         [{"kind": "module", "name": "core/engineering/contracts", "constraint": None}])
+        self.assertEqual(set(state["files"]), {".agents/modules/" + row["name"] + "/"
+                                              for row in state["lock"]["packages"]})
+        for prefix, files in state["files"].items():
+            for name, expected in files.items():
+                self.assertEqual(hashlib.sha256((home / prefix / name).read_bytes()).hexdigest(), expected["sha256"])
+        before = snapshot(home)
+        repeat = managed.preview(home, source)
+        self.assertEqual(repeat.changes, {})
+        managed.apply(home, source, repeat.digest)
+        self.assertEqual(snapshot(home), before)
+        self.assertEqual(managed.read(home), state)
+        for ide in IDES:
+            root = home / f".{ide}"
+            self.assertTrue((root / "modules").is_symlink())
+            self.assertTrue((root / NEW).samefile(home / ".agents" / NEW))
+            self.assertEqual((root / NEW).read_bytes(), self.java)
+            self.assertFalse(os.path.lexists(root / "skills"))
+        self.assertEqual([p for p in home.rglob("*") if p.is_symlink() and not p.exists()], [])
         # Run the transitive Markdown dependency from the installed IDE tree alone.
         result = subprocess.run(
             [sys.executable, "-I", "-B", "-c",
              "import sys; sys.path.insert(0, sys.argv[1]); "
              "from core.foundation.common.markdown import is_paragraph_line; "
              "assert is_paragraph_line(b'text') and not is_paragraph_line(b'# title')",
-             self.home / ".codex/modules"],
+             home / ".codex/modules"],
             cwd=self.workspace, env=self.env, capture_output=True, text=True, timeout=10,
         )
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -183,45 +150,29 @@ class AgentModulesCutover(unittest.TestCase):
         modules = cursor / "modules"
         modules.symlink_to(foreign)
         before = snapshot(foreign)
-        token, plan, links, _ = self.preview()
-        self.assertIn(str(cursor / "rules"), links["keep"])
-        self.assertEqual(plan["keep"][OLD], "pending-consumer")
-        self.assertNotIn(OLD, plan["delete"])
-        self.install("--approve-migration", token)
+        result = self.preview()
         self.assertEqual(modules.readlink(), foreign)
         self.assertEqual(before, snapshot(foreign))
         # The remaining consumer pins every IDE alias of the same old leaf.
         for root in self.roots:
             self.assertEqual((root / "rules").readlink(), self.store / "rules")
             self.assertEqual((root / OLD).read_bytes(), self.java)
-        self.assertEqual((self.home / ".codex" / NEW).read_bytes(), self.java)
+        self.assertFalse(os.path.lexists(self.home / ".codex" / NEW))
+        self.assert_notice(result)
 
     def test_metadata_failure_restores_previous_environment(self):
-        token, *_ = self.preview()
-        self.install("--approve-migration", token)
-        state = self.store / ".agent-install/environment.json"
-        ownership = self.store / ".agent-install/ownership.json"
-        # Simulate a legacy shell install with an incomplete package environment.
+        state = self.home / managed.STATE
         state.write_text(json.dumps(dict(version=1, roots=[], packages=[])))
-        owners = json.loads(ownership.read_bytes())
-        for item in owners["packages"]:
-            item["target"] = str(self.home / item["target"])
-        ownership.write_text(json.dumps(owners))
-        before = {p: p.read_bytes() for p in (state, ownership, self.store / "manifest.lock",
-                                              self.store / "platform-discovery.json")}
-        self.env["AGENT_INSTALL_INJECT"] = "discovery"
-        self.install(error="平台发现入口切换失败")
-        self.assertEqual(before, {p: p.read_bytes() for p in before})
-        del self.env["AGENT_INSTALL_INJECT"]
-        self.install()
-        self.check_metadata()
+        for rel in ("manifest.lock", ".agent-install/ownership.json", "platform-discovery.json"):
+            (self.store / rel).write_text(json.dumps(dict(packages=[dict(target=str(self.store / OLD))])))
+        result = self.preview()
+        self.assertNotEqual(result.returncode, 0)
+        self.assert_notice(result)
 
     def test_blocked_backup_rolls_back_six_ides(self):
         blocked = self.store / ".agent-install/backups"
         blocked.write_bytes(b"user file")
-        token, plan, _, _ = self.preview()
-        self.assertEqual(plan["delete"], [OLD])
-        self.install("--approve-migration", token, error=str(blocked))
+        result = self.preview()
         self.assertEqual(blocked.read_bytes(), b"user file")
         self.assertEqual(self.old.read_bytes(), self.java)
         self.assertFalse(os.path.lexists(self.store / NEW))
@@ -232,6 +183,25 @@ class AgentModulesCutover(unittest.TestCase):
             self.assertEqual(doc.read_bytes(), original)
             self.assertEqual((doc.parent / "rules").readlink(), self.store / "rules")
             self.assertFalse(os.path.lexists(doc.parent / "modules"), doc.parent)
+        self.assert_notice(result)
+
+    def test_metadata_failure_restores_six_ide_links(self):
+        home = self.home / "clean"
+        home.mkdir()
+        source = self.source(home)
+        plan = managed.preview(home, source)
+
+        def stop(name):
+            if name == managed.STATE:
+                for ide in IDES:
+                    self.assertTrue((home / f".{ide}/modules").is_symlink())
+                raise OSError("metadata")
+
+        with self.assertRaisesRegex(OSError, "metadata"):
+            managed.apply(home, source, plan.digest, checkpoint=stop)
+        self.assertEqual(snapshot(home), {})
+        managed.apply(home, source, plan.digest)
+        self.assertEqual(managed.read(home), plan.environment)
 
 
 if __name__ == "__main__":

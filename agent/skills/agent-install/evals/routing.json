@@ -14,7 +14,7 @@
     },
     {
       "prompt": "安装树缺了几个受管文件，按原版本补回。",
-      "expect": "agent-repair"
+      "expect": "agent-install"
     },
     {
       "prompt": "卸载这个根包，但别动还在用的共享依赖。",

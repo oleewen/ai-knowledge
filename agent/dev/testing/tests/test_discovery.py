@@ -36,6 +36,18 @@ class Discovery(unittest.TestCase):
             self.assertIn(identity, self.cli("-B", "--suite", "smoke", ok=False))
         self.assertEqual(manifests, list(self.root.rglob("manifest.yaml")))
 
+    def test_contract_data_runs_and_rejects_drift(self):
+        tests = self.package("module", "core/collaboration/workflow/demo")
+        with (tests.parent / "manifest.yaml").open("a") as manifest:
+            manifest.write("exports: {contract: rule.md}\ndistribution: {include: [rule.md], dev: [tests]}\n")
+        (tests / "contract-cases.json").write_text('["required"]')
+        contract = tests.parent / "rule.md"
+        contract.write_text("required")
+        self.assertIn("demo", self.cli("-B", "--strict"))
+        self.cli("-B", "--suite", "demo")
+        contract.write_text("changed")
+        self.assertIn("required", self.cli("-B", "--suite", "demo", ok=False))
+
     def test_duplicate(self):
         tests = self.package()
         (tests / "check.sh").write_text("true")

@@ -11,7 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 AGENT = Path(__file__).resolve().parents[3]
 SCRIPT = ROOT / "scripts" / "reset.py"
-INSTALL = AGENT / "skills" / "kb-install" / "scripts" / "install.py"
+sys.path.insert(0, str(AGENT))
 
 
 def publish(source):
@@ -28,7 +28,6 @@ def publish(source):
 
 class KbResetPackageTests(unittest.TestCase):
     def test_skill_manifest_and_entry(self):
-        sys.path.insert(0, str(AGENT))
         from modules.core.development.skills import check_skill
 
         self.assertEqual(check_skill(ROOT), ("skill", "kb-reset"))
@@ -43,20 +42,13 @@ class KbResetPackageTests(unittest.TestCase):
 
     def _init(self, target: Path, source: Path, home: Path) -> None:
         publish(source)
-        preview = json.loads(subprocess.run(
-            [sys.executable, "-B", str(INSTALL), "preview", "--target", str(target),
-             "--identity", "lib-1", "--layer", "application", "--source", str(source),
-             "--repo-dir", target.name, "--doc-dir", "docs", "--agent-root", str(home),
-             "--agent-dir", ".agents"],
-            check=True, capture_output=True, text=True,
-        ).stdout)
-        subprocess.run(
-            [sys.executable, "-B", str(INSTALL), "apply", "--target", str(target),
-             "--identity", "lib-1", "--layer", "application", "--source", str(source),
-             "--repo-dir", target.name, "--doc-dir", "docs", "--agent-root", str(home),
-             "--agent-dir", ".agents", "--approve", preview["approval"]],
-            check=True, capture_output=True, text=True,
-        )
+        from modules.knowledge.distribution import installation
+
+        options = dict(identity="lib-1", layer="application", source=str(source),
+                       path_config=dict(repo_dir=target.name, doc_dir="docs",
+                                        agent_root=str(home), agent_dir=".agents"))
+        plan = installation.preview_initialize_library(target, **options)
+        installation.initialize_library(target, approve=installation.approval_digest(plan), **options)
 
     def _instance(self, root):
         source = root / "meta"
@@ -82,25 +74,19 @@ class KbResetPackageTests(unittest.TestCase):
                          "--level", "structure"], capture_output=True, cwd=source)
                     self.assertNotEqual(result.returncode, 0)
 
-    def test_structure_reset_allows_next_upgrade(self):
+    def test_structure_reset_keeps_baseline(self):
         with tempfile.TemporaryDirectory() as tmp:
-            source, target = self._instance(Path(tmp))
+            _, target = self._instance(Path(tmp))
+            config = target / ".docsconfig"
+            baseline = config.read_bytes()
+            readme = target / "docs/README.md"
+            readme.write_text("# Local structure\n")
             cmd = [sys.executable, "-B", str(SCRIPT)]
             args = ["--target", str(target), "--level", "structure"]
             plan = json.loads(subprocess.check_output(cmd + ["preview", *args]))
             subprocess.check_output(cmd + ["apply", *args, "--approve", plan["approval"]])
-            for design in source.glob("*/DESIGN.md"):
-                design.write_text("version: 2026.1228.2\n")
-            subprocess.run(["git", "-C", str(source), "-c", "user.name=test",
-                            "-c", "user.email=test@example.invalid", "commit", "-qam",
-                            "docs-publish: version 2026.1228.2"], check=True)
-            upgrade = AGENT / "skills/kb-upgrade/scripts/upgrade.py"
-            result = subprocess.run(
-                [sys.executable, "-B", str(upgrade), "preview", "--library", str(target),
-                 "--source", str(source), "--version", "2026.1228.2", "--mode", "incremental"],
-                capture_output=True, text=True)
-            self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertEqual(json.loads(result.stdout)["baseline_version"], "2026.1228.1")
+            self.assertEqual(readme.read_text(), "# Local structure\n")
+            self.assertEqual(config.read_bytes(), baseline)
 
     def test_generated_reset_keeps_protected_content(self):
         with tempfile.TemporaryDirectory(prefix="kb-reset-") as tmp:

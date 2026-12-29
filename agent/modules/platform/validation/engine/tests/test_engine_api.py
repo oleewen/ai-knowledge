@@ -13,11 +13,17 @@ if str(_AGENT) not in sys.path:
 from modules.platform.validation import engine as e  # noqa: E402
 
 
+def manifest(validators, serial=1):
+    return ("schema: 2\nkind: module\nname: pkg\ncontract: 1.0.0\n"
+            "exports: {api: run}\ndistribution: {include: [run]}\n"
+            f"version: 2026.1219.{serial}\nvalidators: [{validators}]\n")
+
+
 class EngineApiTests(unittest.TestCase):
     def test_legacy_run_checks_missing_required_is_incomplete(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            (root / "manifest.yaml").write_text("validators: [structure, relations]\n", encoding="utf-8")
+            (root / "manifest.yaml").write_text(manifest("structure, relations"), encoding="utf-8")
             result = e.run_checks({"root": root, "required": ["structure", "relations"]},
                                   {"structure": lambda: {"status": "pass"}})
             relations = [i for i in result if i["check"] == "relations"]
@@ -26,7 +32,7 @@ class EngineApiTests(unittest.TestCase):
     def test_fail_takes_priority_over_incomplete(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            (root / "manifest.yaml").write_text("validators: [structure, relations]\n", encoding="utf-8")
+            (root / "manifest.yaml").write_text(manifest("structure, relations"), encoding="utf-8")
             result = e.run_checks(
                 {"root": root, "required": ["structure", "relations", "coverage"]},
                 {"structure": lambda: {"status": "pass"},
@@ -39,8 +45,8 @@ class EngineApiTests(unittest.TestCase):
     def test_discover_reports_duplicate_identity(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            (root / "a.yaml").write_text("name: pkg\nversion: 1\nvalidators: [x]\n", encoding="utf-8")
-            (root / "b.yaml").write_text("name: pkg\nversion: 2\nvalidators: [x]\n", encoding="utf-8")
+            (root / "a.yaml").write_text(manifest("x"), encoding="utf-8")
+            (root / "b.yaml").write_text(manifest("x", 2), encoding="utf-8")
             entries = e.discover([root / "a.yaml", root / "b.yaml"])
             conflicts = [i for i in entries if i.get("conflict")]
             self.assertEqual(len(conflicts), 1)

@@ -76,7 +76,7 @@ class Admission(unittest.TestCase):
                           "\n### 文档关键词\n\x60\x60\x60yaml\nkeywords:\n  - 退款\n\x60\x60\x60\n")
         self.git("add", ".")
         self.git("commit", "-qm", "delta")
-        script = Path(__file__).resolve().parents[6] / "skills/kn-archive/scripts/archive.py"
+        script = Path(__file__).resolve().parents[2] / "skills/kn-archive/scripts/archive.py"
 
         def run(action, *args):
             p = subprocess.run([sys.executable, "-B", script, action, "--root", ".",

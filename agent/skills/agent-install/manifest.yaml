@@ -1,37 +1,29 @@
-schema_version: 1
 kind: skill
 name: agent-install
 risk_capabilities:
-  - global_or_cross_project_write
-  - authorization_stop_point
-version: "2026.12.27.3"
-contract_version: "1.0"
+- global_or_cross_project_write
+- authorization_stop_point
+version: 2026.1227.3
 dependencies:
-  core/engineering/contracts: ">=2026.12.19.1,<2027.01.01.1"
-  core/foundation/scripts/lib: ">=2026.12.19.1,<2027.01.01.1"
-  core/writing: ">=2026.12.19.1,<2027.01.01.1"
-  core/collaboration/workflow/light-flow: ">=2026.12.19.1,<2027.01.01.1"
-  platform/distribution/installation: ">=2026.12.19.1,<2027.01.01.1"
+  core/engineering/contracts: '[1.0.0, 2.0.0)'
+  core/foundation/scripts/lib: '[1.0.0, 2.0.0)'
+  core/writing: '[1.0.0, 2.0.0)'
+  core/collaboration/workflow/light-flow: '[1.0.0, 2.0.0)'
+  platform/distribution/installation: '[1.0.0, 2.0.0)'
 exports:
   entry: SKILL.md
   cli: scripts/install.py
 distribution:
   include:
-    - manifest.yaml
-    - SKILL.md
-    - agents/openai.yaml
-    - references
-    - scripts/install.py
-    - scripts/install_records.py
-    - scripts/agent-install.sh
-    - scripts/agent-cli.sh
-    - scripts/agent-config.sh
-    - scripts/cli_transaction.py
-    - scripts/migration_archive.py
-    - scripts/migration_cutover.py
-    - scripts/migration_cutover_journal.py
-    - scripts/migration_plan.py
-    - scripts/migration_plan_history.py
-    - scripts/migration_ides.py
-    - scripts/migration_instructions.py
-  dev: [tests, evals]
+  - manifest.yaml
+  - SKILL.md
+  - agents/openai.yaml
+  - references
+  - scripts/install.py
+  - scripts/agent-install.sh
+  dev:
+  - scripts/source_gate.py
+  - tests
+  - evals
+schema: 2
+contract: 1.0.0

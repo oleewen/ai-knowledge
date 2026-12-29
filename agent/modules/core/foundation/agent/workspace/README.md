@@ -1,12 +1,12 @@
 # Workspace 工作区发现与上下文独立包
 
-> 版本 2026.12.19.1 的[清单](manifest.yaml)导出 [Python API](__init__.py)，入口为 discover 和 runtime_scripts。下文的目标目录和契约示例供后续扩展，实际交付范围以清单为准。
+> 版本 2026.1219.1 的[清单](manifest.yaml)导出 [Python API](__init__.py)，入口为 discover 和 runtime_scripts。下文的目标目录和契约示例供后续扩展，实际交付范围以清单为准。
 
 ## 边界与职责
 
 | 负责 | 不负责 | 依赖与方向 |
 | --- | --- | --- |
-| 从显式请求、工程配置和调用方提供的根目录组合工作区上下文 | 不解析 `knowledge-links.yaml` 或其他联邦清单，不决定联邦拓扑、槽位和锁顺序 | 直接运行依赖 `common/filesystem`、`agent/config`；不得静态依赖 `cli`、`resources` 或任何领域包 |
+| 从显式请求、工程配置和调用方提供的根目录组合工作区上下文 | 不解析 `knowledge-links.yaml` 或其他联邦清单，不决定联邦拓扑、槽位和锁顺序 | 直接运行依赖 `common/filesystem`、`agent/config` 和兼容库 `scripts/lib` 的 `docs_core`；不得静态依赖 `cli`、`resources` 或任何领域包 |
 | 定位仓库根、文档根和本机运行目录锚点，校验目录归属与越界 | 不凭当前目录、扫描顺序或目录深度猜测工作区；不自动创建运行目录 | 不依赖 `Federation`、`Indexing`、`Ontology`、`Instance` 或 `Writing` |
 | 返回不可变上下文、解析依据、候选路径和稳定诊断 | 不解析知识实体，不决定文档层业务语义，不替代 `common/markdown` 或 `common/filesystem` | 通用基础 `common/` 不得反向依赖本包；本包不得形成运行依赖环 |
 | 支持显式换根和重新定位，报告多根歧义、配置漂移与权限失败 | 不静默修正配置，不覆盖已有上下文，不在失败时退化为任意候选 | Federation 按实际调用声明直接依赖并只消费公开契约 |
@@ -92,7 +92,7 @@ Federation 只能消费本包公开能力，并在自己的清单中声明对 `w
 
 ### 依赖边界
 
-- **直接运行依赖**：`agent/config`、`common/filesystem`。`workspace` 不依赖 `resources`、`cli`、`markdown`、`logging`、`git` 或任何知识领域包。
+- **直接运行依赖**：`agent/config`、`common/filesystem`、`scripts/lib`。`workspace` 不依赖 `resources`、`cli`、`markdown`、`logging`、`git` 或任何知识领域包。
 - **反向边界**：通用基础不得依赖本包；`config` 不得依赖 `workspace`；Federation、Indexing 等消费方按需声明，Foundation 不反向依赖它们。
 - **版本分层**：包发行版本、清单格式、`WorkspaceContext` 公开契约和定位结果中的路径/诊断数据格式分别管理，不能用包日期代替兼容判定。
 - **与 Federation / Indexing 的边界**：Federation 通过本包（配合 `config` 与 `common/filesystem`）取得工作区、文档根和本机运行目录定位，并自行声明直接依赖；本包不解析联邦清单。Indexing 的文件快照基础操作由 `common/filesystem` 提供，有效 Markdown 正文区域与章节边界由 `common/markdown` 提供，不通过本包替代其解析或快照职责。
@@ -100,9 +100,9 @@ Federation 只能消费本包公开能力，并在自己的清单中声明对 `w
 ### 独立升级验收条件
 
 - **身份与版本**：`manifest.yaml` 唯一标识 `kind + name` 与发行版本；上下文契约版本可解析，同环境同名包只激活一个版本。
-- **依赖与无环**：直接依赖与实际公开调用一致；最小闭包只含 `workspace`、`config`、`filesystem`，无反向依赖或运行环。
+- **依赖与无环**：直接依赖与实际公开调用一致；最小闭包只含 `workspace`、`config`、`filesystem`、`scripts/lib`，无反向依赖或运行环。
 - **公开边界**：只暴露 `contracts/` 与公开导出；跨包调用不读取 `src/`、私有配置或 `agent/dev/`；不加载或解析 Federation 清单。
-- **最小隔离安装**：在空环境仅安装 `workspace`、`config`、`filesystem` 即可完成显式上下文发现；不要求安装 CLI、resources 或任何知识库模块。
+- **最小隔离安装**：在空环境点名 `workspace` 后，验证 `config`、`filesystem` 和兼容库 `scripts/lib` 随闭包安装，分别检查上下文发现和脚本定位；不要求安装 CLI、resources 或任何知识库模块。
 - **契约兼容**：上下文字段、优先级、越界规则或诊断语义发生破坏性变化时升级公开契约并提供明确不兼容诊断；新增可选字段保持旧消费者可解析。
 - **失败与恢复**：缺失配置、多根歧义、软链越界、权限错误、配置漂移和并发换根均返回稳定失败；旧上下文保持不变，不产生写入或隐式修复。
 - **消费者回归**：在隔离安装中用 Federation 公开契约验证多文档根、运行目录锚点、换根和失败诊断；升级须回归 `config` 与 `filesystem` 的代表性兼容版本。

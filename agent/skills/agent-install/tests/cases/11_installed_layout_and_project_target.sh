@@ -1,23 +1,19 @@
 #!/usr/bin/env bash
 set -euo pipefail
-TEST_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-source "$TEST_DIR/../test-lib.sh"
-
-FIXTURE="$(new_fake_home)"
-trap 'rm -rf "$FIXTURE"' EXIT
-make_runtime_fixture "$FIXTURE/meta"
-make_installed_entry "$FIXTURE"
-INSTALLED="$FIXTURE/.agents/skills/agent-install/scripts/agent-install.sh"
-
-# An unrelated tree above the installed skill must not become its implicit meta.
-make_runtime_fixture "$FIXTURE"
-if HOME="$FIXTURE" "$BASH" "$INSTALLED" --workspace "$FIXTURE/ws" --dry-run >"$FIXTURE/out" 2>&1; then
-  fail "已安装入口未传 --meta 时不能猜用上级 agent 树"
-fi
-assert_file_not_exists "$FIXTURE/.agents/configs"
-
-HOME="$FIXTURE" "$BASH" "$INSTALLED" --meta "$FIXTURE/meta" --scope=a --target "$FIXTURE/project" --agents=codex --workspace "$FIXTURE/ws" >"$FIXTURE/out" 2>&1
-assert_symlink_points_to "$FIXTURE/project/.codex/modules" "$FIXTURE/.agents/modules"
-assert_file_not_exists "$FIXTURE/project/.docsconfig"
-assert_contains 'WORK_SPACE=~/ws' "$FIXTURE/.agents/configs"
-pass "安装副本显式指定元库；工程 target 不依赖或生成 .docsconfig"
+source "$(dirname "${BASH_SOURCE[0]}")/../test-lib.sh"
+fixture_setup
+mkdir -p "$fixture/installed/skills/agent-install" "$fixture/project"
+cp -R "$ROOT_DIR/agent/skills/agent-install/scripts" "$fixture/installed/skills/agent-install/"
+cp -R "$ROOT_DIR/agent/modules" "$fixture/installed/"
+AGENT_INSTALL_SCRIPT="$fixture/installed/skills/agent-install/scripts/agent-install.sh"
+cd "$meta"
+reject preview --packages demo
+assert_contains demo "$log"
+reject apply --meta "$meta" --target "$fixture/project"
+assert_contains target "$log"
+[[ "$(snapshot_tree "$fixture/project")" == '{}' ]]
+mkdir "$fixture/external"
+cp "$demo/SKILL.md" "$fixture/external/"
+preview --from "$fixture/external"
+assert_contains "$fixture/external" "$plan"
+pass "已安装入口不猜上级元库，不写工程，可审核外部来源"

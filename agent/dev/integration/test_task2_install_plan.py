@@ -4,39 +4,24 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
-from support import bash5 as _shared_bash5, python as _shared_python
+
+from modules.platform.distribution import resolution
+from modules.platform.distribution.installation import Install, managed
+from support import install_entry
 
 ROOT = Path(__file__).resolve().parents[3]
-DIST = ROOT / "agent/modules/platform/distribution/src"
-sys.path.insert(0, str(DIST))
-from install_plan import (  # noqa: E402
-    InstallPlanError, build_install_plan, load_lock, serialize_plan,
-    validate_lock, validate_plan_source, write_lock,
-)
-
-INSTALLER = ROOT / "agent/skills/agent-install/scripts/agent-install.sh"
+SPAN = "[1.0.0, 2.0.0)"
 
 
-def bash5():
-    return _shared_bash5()
-
-
-
-def manifest(name: str, version: str = "2026.12.16.1", deps: dict[str, str] | None = None) -> str:
-    lines = ["kind: module", f"name: {name}", f'version: "{version}"']
-    if deps is not None:
-        lines.append("dependencies:")
-        for key, value in deps.items():
-            lines.append(f'  {key}: "{value}"')
-    lines.append("distribution:")
-    lines.append("  include: [src/, manifest.yaml]")
-    return "\n".join(lines) + "\n"
+def manifest(name, version="2026.1216.1", deps=None, contract="1.0.0"):
+    return json.dumps(dict(schema=2, kind="module", name=name, version=version, contract=contract,
+                           dependencies=deps or {}, exports={"api": "src"},
+                           distribution={"include": ["src", "manifest.yaml"]}))
 
 
 def write(path: Path, text: str) -> None:
@@ -63,59 +48,59 @@ class Task2InstallPlanTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(prefix="task2-")
         self.addCleanup(self.tmp.cleanup)
-        self.root = Path(self.tmp.name)
-        self.catalog = self.root / "catalog"
-        write(self.catalog / "modules/a/manifest.yaml", manifest("a", deps={"b": ">=2026.12.01.1,<2027.01.01.1"}))
+        self.root = Path(self.tmp.name).resolve()
+        self.catalog = self.root / "agent"
+        write(self.catalog / "modules/a/manifest.yaml", manifest("a", deps={"b": SPAN}))
         write(self.catalog / "modules/a/src/a.txt", "a\n")
         write(self.catalog / "modules/b/manifest.yaml", manifest("b"))
         write(self.catalog / "modules/b/src/b.txt", "b\n")
         write(self.catalog / "modules/broken/src/x.txt", "orphan\n")
 
-    def install(self, scope, *args, success=True, meta=None, env_packages=''):
-        home = self.root / "isolated"
-        before = snapshot(home)
-        result = subprocess.run(
-            [bash5(), str(INSTALLER), "--scope", scope, "--agents=codex", "--workspace", str(home / "ws"),
-             *(["--meta", str(meta)] if meta else []), *map(str, args)],
-            cwd=self.root, env=dict(os.environ, HOME=str(home), AGENT_INSTALL_PACKAGES=env_packages,
-                                    AGENT_INSTALL_PYTHON=sys.executable, PYTHONPATH=""),
-            capture_output=True, text=True,
-        )
-        output = result.stdout + result.stderr
-        self.assertEqual(result.returncode == 0, success, output)
-        if not success or "--dry-run" in args:
-            self.assertEqual(snapshot(home), before)
-            if not success:
-                return
-        return json.JSONDecoder().raw_decode(output.split("安装计划：", 1)[1])[0]
+        self.home = self.root / "isolated"
+        self.home.mkdir()
+        self.store = self.home / ".agents"
+
+    def request(self, *names, meta=None):
+        return Install(self.home, meta=meta or self.root, packages=names)
+
+    def install(self, *names, meta=None):
+        request = self.request(*names, meta=meta)
+        before = snapshot(self.home)
+        plan = request.preview()
+        self.assertEqual(snapshot(self.home), before)
+        request.apply(plan["approval"], gate=lambda repo: repo == request.meta)
+        self.assertEqual(managed.read(self.home)["lock"], plan["lock"])
+        return [p["name"] for p in plan["lock"]["packages"]]
 
     def test_scoped_module_only(self):
         name = "core/engineering/common"
-        plan = self.install("m", "--packages", name)
-        self.assertEqual(plan["order"], [name])
-        store = self.root / "isolated/.agents"
-        self.assertEqual(list(store.rglob("manifest.yaml")), [store / "modules" / name / "manifest.yaml"])
-        self.assertFalse((store / "skills").exists())
+        self.assertEqual(self.install(name, meta=ROOT), [name])
+        self.assertEqual(list(self.store.rglob("manifest.yaml")), [self.store / "modules" / name / "manifest.yaml"])
+        self.assertFalse((self.store / "skills").exists())
 
     def test_scoped_wrong_root_kind(self):
-        self.install("s", "--packages", "a", meta=self.catalog, success=False)
-        self.install("m", "--packages", "sdd", success=False)
-        fixed = self.root / "fixed.json"
-        write(fixed, serialize_plan(build_install_plan(self.catalog, ["a"])))
-        self.install("s", "--packages-file", fixed, meta=self.catalog, success=False)
+        for name, kind, wrong in (("a", "module", "skill"), ("sdd", "skill", "module")):
+            path = self.catalog / (kind + "s") / name / "manifest.yaml"
+            write(path.parent / "src/run", "ok")
+            write(path, json.dumps(dict(json.loads(manifest(name)), kind=wrong)))
+            with self.assertRaisesRegex(ValueError, "源码身份不符"):
+                self.request(name).preview()
+            self.assertEqual(snapshot(self.home), [])
 
     def test_scoped_paths_match_named_closure_and_installed_runtime(self):
-        names = ["core/foundation/common/markdown", "sdd", "core/collaboration/interaction/questioning",
-                 "core/collaboration/interaction/grilling", "grilling"]
-        preview = self.install("s", "--packages", "sdd,grilling,sdd", "--dry-run")
-        self.assertEqual(preview["order"], names)
-        installed = self.install("s", "--from", ROOT / "agent/skills/sdd",
-                                 "--from", ROOT / "agent/skills/grilling")
-        self.assertEqual(installed["packages"], preview["packages"])
-        store = self.root / "isolated/.agents"
+        names = ["core/collaboration/interaction/questioning", "core/collaboration/interaction/grilling",
+                 "grilling", "core/foundation/common/markdown", "sdd"]
+        for skill in ("sdd", "grilling"):
+            with self.assertRaisesRegex(ValueError, "禁止仓库"):
+                Install(self.home, external=ROOT / "agent/skills" / skill).preview()
+        self.assertEqual(snapshot(self.home), [])
+        plan = self.request("sdd", "grilling", "sdd", meta=ROOT).preview()
+        self.assertEqual(self.install("sdd", "grilling", meta=ROOT), names)
+        self.assertEqual(managed.read(self.home)["lock"], plan["lock"])
+        store = self.store
         self.assertEqual({p.parent.relative_to(store).as_posix() for p in store.rglob("manifest.yaml")},
-                         {p["store_path"] for p in preview["packages"]})
-        self.assertTrue((store / "modules" / names[2] / "contract.md").is_file())
+                         {p["kind"] + "s/" + p["name"] for p in plan["lock"]["packages"]})
+        self.assertTrue((store / "modules" / names[0] / "contract.md").is_file())
         subprocess.run([sys.executable, "-B", "-I", "-c",
                         "import sys; sys.path.insert(0, sys.argv[1]); "
                         "from modules.core.foundation.common.markdown import is_paragraph_line; "
@@ -123,8 +108,8 @@ class Task2InstallPlanTests(unittest.TestCase):
 
     def test_scoped_contracts_install_includes_writing_dependency(self):
         module = "core/engineering/contracts"
-        plan = self.install("m", "--packages", module)
-        self.assertEqual(plan["order"], ["core/foundation/common/markdown", "core/writing", module])
+        plan = self.install(module, meta=ROOT)
+        self.assertEqual(plan, ["core/foundation/common/markdown", "core/writing", module])
         store = self.root / "isolated/.agents/modules"
         for relative in ("CONVENTIONS.md", "git.md"):
             self.assertEqual((store / module / relative).read_bytes(),
@@ -132,219 +117,195 @@ class Task2InstallPlanTests(unittest.TestCase):
         self.assertTrue((store / "core/writing/contracts/documents/markdown.md").is_file())
 
     def test_scoped_preserve_unselected_version(self):
-        store = self.root / "isolated/.agents"
-        self.install("m", "--packages", "b", meta=self.catalog)
-        lock = store / "manifest.lock"
-        original = load_lock(lock)[0]
-        write(self.catalog / "modules/b/manifest.yaml", manifest("b", "2026.12.20.1"))
+        self.install("b")
+        original = managed.read(self.home)["lock"]["packages"][0]
+        write(self.catalog / "modules/b/manifest.yaml", manifest("b", "2026.1220.1"))
         write(self.catalog / "modules/d/manifest.yaml", manifest("d"))
-        self.install("m", "--packages", "d", meta=self.catalog)
-        self.assertIn(original, load_lock(lock))
-        self.assertEqual((store / "modules/b/manifest.yaml").read_text(), manifest("b"))
-        for file in (".agent-install/ownership.json", "platform-discovery.json"):
-            data = json.loads((store / file).read_text())
-            self.assertEqual({p["name"]: p["version"] for p in data["packages"]},
-                             {"b": "2026.12.16.1", "d": "2026.12.16.1"})
-        self.assertEqual(data["lock_sha256"], hashlib.sha256(lock.read_bytes()).hexdigest())
+        write(self.catalog / "modules/d/src/run", "ok")
+        self.install("d")
+        state = managed.read(self.home)
+        lock = (self.home / managed.LOCK).read_bytes()
+        self.assertIn(original, state["lock"]["packages"])
+        self.assertEqual((self.store / "modules/b/manifest.yaml").read_text(), manifest("b"))
+        self.assertEqual(json.loads(lock), state["lock"])
+        self.assertEqual({p["name"]: p["version"] for p in state["lock"]["packages"]},
+                         {"b": "2026.1216.1", "d": "2026.1216.1"})
+        self.assertEqual(state["lock_sha256"], hashlib.sha256(lock).hexdigest())
+
+    def replay(self, raw):
+        source = self.request("a").source()
+        context = {k: source.plan.lock[k] for k in ("source", "snapshot", "platform")}
+        return resolution.replay(raw, source.candidates, roots={("module", "a"): None}, **context)
 
     def test_scoped_frozen_plan_and_lock(self):
-        preview = self.install("m", "--packages", "a", "--dry-run", meta=self.catalog)
-        plan = self.root / "fixed.json"
-        lock = self.root / "fixed.lock"
-        write(plan, serialize_plan(preview))
-        write(lock, write_lock(preview["packages"]))
-        self.assertEqual(self.install("m", "--packages-file", plan, meta=self.catalog), preview)
-        self.assertEqual(self.install("m", "--packages", "a", "--lock", lock, meta=self.catalog), preview)
-        write(plan, serialize_plan(dict(preview, order=["a", "b"])))
-        self.install("m", "--packages-file", plan, meta=self.catalog, success=False)
-        write(lock, write_lock(preview["packages"] * 2))
-        self.install("m", "--packages", "a", "--lock", lock, meta=self.catalog, success=False)
-        write(lock, write_lock(preview["packages"]).replace("2026.12.16", "2026.12.17"))
-        self.install("m", "--packages", "a", "--lock", lock, meta=self.catalog, success=False)
+        plan = self.request("a").preview()
+        lock = plan["lock"]
+        self.assertEqual(self.replay(resolution.dump_lock(lock)), lock)
+        rows = lock["packages"]
+        for changed in (rows[::-1], rows * 2, [dict(rows[0], version="2026.1217.1"), rows[1]]):
+            with self.subTest(changed=changed), self.assertRaises(ValueError):
+                self.replay(json.dumps(dict(lock, packages=changed)))
+            self.assertEqual(snapshot(self.home), [])
+        self.install("a")
+        self.assertEqual((self.home / managed.LOCK).read_bytes(), resolution.dump_lock(lock))
 
     def test_scoped_dependency_errors_are_zero_write(self):
-        for dep, version in (("absent", "*"), ("b", ">=2027.01.01.1"), ("a", "*")):
-            with self.subTest(dep=dep):
-                write(self.catalog / "modules/a/manifest.yaml", manifest("a", deps={dep: version}))
-                self.install("m", "--packages", "a", meta=self.catalog, success=False)
+        for dep, spec, error in (("absent", SPAN, ValueError), ("b", "[2.0.0, 3.0.0)", resolution.PackageResolveError),
+                                 ("a", SPAN, resolution.PackageResolveError)):
+            write(self.catalog / "modules/a/manifest.yaml", manifest("a", deps={dep: spec}))
+            with self.subTest(dep=dep), self.assertRaises(error):
+                self.request("a").preview()
+            self.assertEqual(snapshot(self.home), [])
 
     def test_scoped_environment_names(self):
-        self.install("s", meta=self.catalog, env_packages="a", success=False)
-        plan = self.install("m", meta=self.catalog, env_packages="a")
-        self.assertEqual(plan["order"], ["b", "a"])
-
-    def assert_module_rejected(self, name):
-        fixed = self.root / "fixed.json"
-        write(fixed, serialize_plan(build_install_plan(self.catalog, [name])))
-        for flags in (("--dry-run",), ()):
-            for selection in (("--packages", name), ("--packages-file", fixed)):
-                with self.subTest(selection=selection, flags=flags):
-                    self.install("m", *selection, *flags, meta=self.catalog, success=False)
+        from unittest.mock import patch
+        with patch.dict(os.environ, AGENT_INSTALL_PACKAGES="missing"):
+            self.assertEqual(self.install("a"), ["b", "a"])
 
     def test_scoped_upgrade_respects_installed_dependent(self):
-        path = self.catalog / "modules/a/manifest.yaml"
-        write(path, manifest("a", deps={"b": ">=2026.12.16.1,<2026.12.17.1"}))
-        self.install("m", "--packages", "a", meta=self.catalog)
-        write(path, manifest("a", deps={"b": "*"}))
-        write(self.catalog / "modules/b/manifest.yaml", manifest("b", "2026.12.20.1"))
-        self.assert_module_rejected("b")
+        self.install("a")
+        before = snapshot(self.home)
+        write(self.catalog / "modules/a/manifest.yaml", manifest("a"))
+        write(self.catalog / "modules/b/manifest.yaml", manifest("b", "2026.1220.1", contract="2.0.0"))
+        with self.assertRaisesRegex(resolution.PackageResolveError, "module:a -> module:b"):
+            self.request("b").preview()
+        self.assertEqual(snapshot(self.home), before)
+
+    def check_overlap(self, first, second):
+        for name in ("a", "a/b"):
+            write(self.catalog / "modules" / name / "manifest.yaml", manifest(name))
+            write(self.catalog / "modules" / name / "src/run", name)
+        self.install(first)
+        before = snapshot(self.home)
+        with self.subTest(stage="api"), self.assertRaises(ValueError):
+            self.request(second).preview()
+        self.assertEqual(snapshot(self.home), before)
+        result = install_entry(self.root, self.home, "preview", "--packages", second)
+        self.assertEqual(snapshot(self.home), before)
+        self.assertNotEqual(result.returncode, 0)
 
     def test_scoped_parent_cannot_replace_installed_child(self):
-        write(self.catalog / "modules/a/manifest.yaml", manifest("a"))
-        write(self.catalog / "modules/a/b/manifest.yaml", manifest("a/b"))
-        write(self.catalog / "modules/a/b/src/child.txt", "child\n")
-        self.install("m", "--packages", "a/b", meta=self.catalog)
-        self.assert_module_rejected("a")
+        self.check_overlap("a/b", "a")
 
     def test_scoped_child_cannot_modify_installed_parent(self):
-        write(self.catalog / "modules/a/manifest.yaml", manifest("a"))
-        self.install("m", "--packages", "a", meta=self.catalog)
-        write(self.catalog / "modules/a/b/manifest.yaml", manifest("a/b"))
-        self.assert_module_rejected("a/b")
+        self.check_overlap("a", "a/b")
 
     def test_scoped_shared_dependency_cannot_silently_upgrade(self):
-        self.install("m", "--packages", "b", meta=self.catalog)
-        write(self.catalog / "modules/b/manifest.yaml", manifest("b", "2026.12.20.1"))
-        self.install("m", "--packages", "a", meta=self.catalog, success=False)
-        fixed = self.root / "upgrade.json"
-        write(fixed, serialize_plan(build_install_plan(self.catalog, ["a"])))
-        self.install("m", "--packages-file", fixed, meta=self.catalog, success=False)
+        self.install("b")
+        before = snapshot(self.home)
+        request = self.request("a")
+        approval = request.preview()["approval"]
+        write(self.catalog / "modules/b/manifest.yaml", manifest("b", "2026.1220.1"))
+        change = request.preview()["versions"]["module:b"]
+        self.assertEqual((change["before"], change["after"]), ("2026.1216.1", "2026.1220.1"))
+        with self.assertRaisesRegex(ValueError, "计划已变化"):
+            request.apply(approval, gate=lambda _: True)
+        self.assertEqual(snapshot(self.home), before)
 
     def test_scoped_single_skill_has_only_selected_links(self):
-        plan = self.install("s", "--packages", "sdd")
-        self.assertEqual(plan["order"], ["core/foundation/common/markdown", "sdd"])
-        home = self.root / "isolated"
-        self.assertEqual([p.name for p in (home / ".codex/skills").iterdir()], ["sdd"])
-        self.assertFalse([p for p in home.rglob("*") if p.is_symlink() and not p.exists()])
-        self.assertEqual(self.install("s", "--packages", "grilling", "--dry-run")["order"],
-                         ["core/collaboration/interaction/questioning",
-                          "core/collaboration/interaction/grilling", "grilling"])
+        self.assertEqual(self.install("sdd", meta=ROOT), ["core/foundation/common/markdown", "sdd"])
+        links = self.home / ".codex/skills"
+        self.assertEqual([p.name for p in links.iterdir()], ["sdd"])
+        result = subprocess.run([sys.executable, "-IB", links / "sdd/scripts/sdd.py", "--help"],
+                                cwd=self.home, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("single-claim", result.stdout)
+        self.assertFalse([p for p in self.home.rglob("*") if p.is_symlink() and not p.exists()])
+        plan = self.request("grilling", meta=ROOT).preview()
+        self.assertEqual([p["name"] for p in plan["lock"]["packages"]],
+                         ["core/collaboration/interaction/questioning", "core/collaboration/interaction/grilling",
+                          "grilling", "core/foundation/common/markdown", "sdd"])
 
     def test_manifest_and_artifact_digests_are_checked_separately(self):
-        plan = build_install_plan(self.catalog, ["b"], target="/target")
-        item = plan["packages"][0]
-        self.assertEqual(len(item["manifest_digest"]), 64)
-        self.assertEqual(len(item["artifact_digest"]), 64)
-        self.assertNotEqual(item["manifest_digest"], item["artifact_digest"])
-        write(self.catalog / "modules/b/manifest.yaml", manifest("b") + "# changed\n")
-        with self.assertRaises(InstallPlanError) as caught:
-            validate_plan_source(plan, self.catalog)
-        self.assertIn("manifest_digest", str(caught.exception))
+        request = self.request("b")
+        plan = request.preview()
+        item = plan["lock"]["packages"][0]
+        for key in ("manifest_sha256", "artifact_sha256"):
+            self.assertEqual(len(item[key]), 64)
+        self.assertNotEqual(item["manifest_sha256"], item["artifact_sha256"])
+        write(self.catalog / "modules/b/manifest.yaml", manifest("b") + "\n# changed\n")
+        self.assertNotEqual(request.preview()["lock"]["packages"][0]["manifest_sha256"], item["manifest_sha256"])
+        with self.assertRaisesRegex(ValueError, "计划已变化"):
+            request.apply(plan["approval"], gate=lambda _: True)
+        self.assertEqual(snapshot(self.home), [])
 
     def test_missing_root_or_dependency_manifest_fails_before_any_target_write(self):
-        plan = build_install_plan(self.catalog, ["a"], target="/target")
-        self.assertEqual(plan["order"], ["b", "a"])
-        write(self.catalog / "modules/c/manifest.yaml", manifest("c", deps={"missing": "*"}))
-        for request, needle in [("missing", "missing"), ("c", "missing")]:
-            with self.assertRaises(InstallPlanError) as caught:
-                build_install_plan(self.catalog, [request], target="/target")
-            self.assertIn(needle, str(caught.exception))
-        with self.assertRaises(InstallPlanError) as caught:
-            build_install_plan(self.catalog, ["orphan"], target="/target")
-        self.assertIn("orphan", str(caught.exception))
+        write(self.catalog / "modules/c/manifest.yaml", manifest("c", deps={"missing": SPAN}))
+        write(self.catalog / "modules/c/src/run", "ok")
+        for name, needle in (("missing", "missing"), ("c", "missing"), ("broken", "broken")):
+            with self.assertRaisesRegex(ValueError, needle):
+                self.request(name).preview()
+            self.assertEqual(snapshot(self.home), [])
 
     def test_group_navigation_without_manifest_is_not_an_error(self):
-        plan = build_install_plan(self.catalog, ["a"], target="/target")
-        self.assertTrue((self.catalog / "modules").is_dir())
-        self.assertNotIn("modules", [item["name"] for item in plan["packages"]])
+        self.assertFalse((self.catalog / "modules/manifest.yaml").exists())
+        self.assertEqual(self.install("a"), ["b", "a"])
 
     def test_preview_plan_fixes_version_source_target_manifest_and_artifact_digests(self):
-        plan = build_install_plan(self.catalog, ["a"], target="/opt/agents")
-        self.assertEqual([p["name"] for p in plan["packages"]], ["b", "a"])
-        p = plan["packages"][0]
-        for key in ("version", "source", "target", "manifest_digest", "artifact_digest"):
-            self.assertTrue(p[key], key)
-        self.assertIn("/modules/b", p["source"])
-        self.assertIn("/modules/b", p["target"])
-        self.assertEqual(len(p["manifest_digest"]), 64)
-        self.assertEqual(len(p["artifact_digest"]), 64)
+        plan = self.request("a").preview()
+        self.assertEqual(plan["source"], str(self.catalog))
+        self.assertEqual(plan["target"], str(self.home))
+        self.assertIn(".agents/modules/b/src/b.txt", plan["changes"])
+        self.assertEqual([p["name"] for p in plan["lock"]["packages"]], ["b", "a"])
+        for row in plan["lock"]["packages"]:
+            self.assertEqual(row["version"], "2026.1216.1")
+            for key in ("manifest_sha256", "artifact_sha256"):
+                self.assertRegex(row[key], "^[a-f0-9]{64}$")
 
     def test_artifact_change_after_preview_is_rejected(self):
-        plan = build_install_plan(self.catalog, ["a"], target="/target")
-        write(self.catalog / "modules/a/src/a.txt", "changed\n")
-        with self.assertRaises(InstallPlanError) as caught:
-            validate_plan_source(plan, self.catalog)
-        self.assertIn("artifact_digest", str(caught.exception))
+        request = self.request("a")
+        plan = request.preview()
+        write(self.catalog / "modules/a/src/a.txt", "changed")
+        old, new = [p["lock"]["packages"][1] for p in (plan, request.preview())]
+        self.assertEqual(old["manifest_sha256"], new["manifest_sha256"])
+        self.assertNotEqual(old["artifact_sha256"], new["artifact_sha256"])
+        with self.assertRaisesRegex(ValueError, "计划已变化"):
+            request.apply(plan["approval"], gate=lambda _: True)
+        self.assertEqual(snapshot(self.home), [])
 
     def test_lock_mismatch_is_zero_write_and_explicit_update_resolves_new_plan(self):
-        plan = build_install_plan(self.catalog, ["a"], target="/target")
-        lock = [{"kind": "module", "name": item["name"], "version": item["version"],
-                 "digest": item["artifact_digest"], "manifest_digest": item["manifest_digest"]}
-                for item in plan["packages"]]
-        validate_lock(plan, lock)
-        bad = [dict(item) for item in lock]
-        bad[0]["digest"] = "0" * 64
-        with self.assertRaises(InstallPlanError) as caught:
-            validate_lock(plan, bad)
-        self.assertIn("锁摘要失配", str(caught.exception))
-        write(self.catalog / "modules/a/src/a.txt", "updated\n")
-        plan2 = build_install_plan(self.catalog, ["a"], target="/target")
-        self.assertNotEqual(plan["packages"][1]["artifact_digest"], plan2["packages"][1]["artifact_digest"])
+        lock = self.request("a").preview()["lock"]
+        lock["packages"][0]["artifact_sha256"] = "0" * 64
+        with self.assertRaisesRegex(ValueError, "missing or changed release"):
+            self.replay(resolution.dump_lock(lock))
+        self.assertEqual(snapshot(self.home), [])
+        write(self.catalog / "modules/a/src/a.txt", "updated")
+        new = self.request("a").preview()["lock"]
+        self.assertNotEqual(new["packages"][1]["artifact_sha256"], lock["packages"][1]["artifact_sha256"])
 
     def test_lock_round_trip_preserves_exact_selection(self):
-        plan = build_install_plan(self.catalog, ["a"], target="/target")
-        lock = [{"kind": item["kind"], "name": item["name"], "version": item["version"],
-                 "artifact_digest": item["artifact_digest"], "manifest_digest": item["manifest_digest"]}
-                for item in plan["packages"]]
-        lock_file = self.root / "manifest.lock"
-        write(lock_file, write_lock(lock))
-        loaded = load_lock(lock_file)
-        validate_lock(plan, loaded)
+        plan = self.request("a").preview()
+        path = self.root / "manifest.lock"
+        path.write_bytes(resolution.dump_lock(plan["lock"]))
+        self.assertEqual(self.replay(path.read_bytes()), plan["lock"])
 
     def test_actual_install_entry_rejects_missing_manifest_before_target_write(self):
-        home = self.root / "home"
-        workspace = home / "ws"
-        target = home / ".agents"
-        write(target / "keep.txt", "keep\n")
-        before = snapshot(home)
-        env = dict(os.environ, HOME=str(home), AGENT_INSTALL_PACKAGES="missing")
-        result = subprocess.run(
-            [bash5(), str(INSTALLER), "--meta", str(self.catalog), "--packages", "missing",
-             "--target", str(home), "--agents=codex", "--workspace", str(workspace)],
-            capture_output=True, text=True, env=env,
-        )
-        self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("missing", result.stdout + result.stderr)
-        self.assertEqual(snapshot(home), before)
-
+        write(self.store / "keep.txt", "keep")
+        before = snapshot(self.home)
+        result = install_entry(self.root, self.home, "preview", "--packages", "missing")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("missing", result.stderr)
+        self.assertEqual(snapshot(self.home), before)
 
     def test_actual_preview_plan_execute_and_post_preview_change_rejection(self):
-        plan = build_install_plan(self.catalog, ["a"], target="/planned")
-        plan_file = self.root / "preview-plan.json"
-        write(plan_file, serialize_plan(plan))
-        home = self.root / "run-home"
-        before = snapshot(home)
-        env = dict(os.environ, HOME=str(home), AGENT_INSTALL_PACKAGES="")
-        result = subprocess.run(
-            [bash5(), str(INSTALLER), "--meta", str(self.catalog), "--packages-file", str(plan_file),
-             "--target", str(home), "--agents=codex", "--workspace", str(home / "ws"), "--dry-run"],
-            capture_output=True, text=True, env=env,
-        )
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("artifact_digest", result.stdout + result.stderr)
-        self.assertEqual(snapshot(home), before)
-        result = subprocess.run(
-            [bash5(), str(INSTALLER), "--meta", str(self.catalog), "--packages-file", str(plan_file),
-             "--target", str(home), "--agents=codex", "--workspace", str(home / "ws")],
-            capture_output=True, text=True, env=env,
-        )
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertTrue((home / ".agents/modules/a/src/a.txt").is_file())
-        self.assertTrue((home / ".agents/manifest.lock").is_file())
-        # Starting from a fresh plan, mutate the artifact and ensure the old preview is rejected before writing.
-        plan2 = build_install_plan(self.catalog, ["a"], target=str(home))
-        plan_file2 = self.root / "preview-plan-2.json"
-        write(plan_file2, serialize_plan(plan2))
-        write(self.catalog / "modules/a/src/a.txt", "after-preview\n")
-        home2 = self.root / "run-home-2"
-        result = subprocess.run(
-            [bash5(), str(INSTALLER), "--meta", str(self.catalog), "--packages-file", str(plan_file2),
-             "--target", str(home2), "--agents=codex", "--workspace", str(home2 / "ws")],
-            capture_output=True, text=True, env=env,
-        )
-        self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("artifact_digest", result.stdout + result.stderr)
-        self.assertEqual(snapshot(home2), [])
+        def invoke(action, *args):
+            return install_entry(self.root, self.home, action, "--packages", "a", *args)
+
+        result = invoke("preview")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("artifact_sha256", result.stdout)
+        self.assertEqual(snapshot(self.home), [])
+        result = invoke("apply", "--approve", json.loads(result.stdout)["approval"])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue((self.store / "modules/a/src/a.txt").is_file())
+        self.assertTrue((self.home / managed.LOCK).is_file())
+        result = invoke("preview")
+        before = snapshot(self.home)
+        write(self.catalog / "modules/a/src/a.txt", "after-preview")
+        result = invoke("apply", "--approve", json.loads(result.stdout)["approval"])
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("须重新预览", result.stderr)
+        self.assertEqual(snapshot(self.home), before)
 
 
 if __name__ == "__main__":

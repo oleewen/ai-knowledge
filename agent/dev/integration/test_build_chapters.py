@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-AGENT = Path(__file__).resolve().parents[6]
+AGENT = Path(__file__).resolve().parents[2]
 
 SOLUTION = ("## 方案\n- 类型: BS\n- ID: BS-A\n"
             "- 属性 owner: 组织\n- 属性 goal: 交付\n"

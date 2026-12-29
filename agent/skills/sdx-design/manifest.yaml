@@ -1,20 +1,23 @@
-schema_version: 1
 kind: skill
 name: sdx-design
-version: "2026.12.27.1"
-contract_version: "1.0"
+version: 2026.1227.1
 dependencies:
-  sdx/design: ">=2026.12.19.1,<2027.01.01.1"
-  sdx/architecture: ">=2026.12.19.1,<2027.01.01.1"
-  sdx/shared: ">=2026.12.19.1,<2027.01.01.1"
+  sdx/design: '[1.0.0, 2.0.0)'
+  sdx/architecture: '[1.0.0, 2.0.0)'
+  sdx/shared: '[1.0.0, 2.0.0)'
 exports:
   entry: SKILL.md
   cli: scripts/design.py
 distribution:
   include:
-    - manifest.yaml
-    - SKILL.md
-    - agents/openai.yaml
-    - references
-    - scripts/design.py
-  dev: [tests, evals, agents/grader.md]
+  - manifest.yaml
+  - SKILL.md
+  - agents/openai.yaml
+  - references
+  - scripts/design.py
+  dev:
+  - tests
+  - evals
+  - agents/grader.md
+schema: 2
+contract: 1.0.0

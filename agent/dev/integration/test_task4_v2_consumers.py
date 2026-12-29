@@ -2,43 +2,51 @@
 from __future__ import annotations
 
 import hashlib
-import importlib.util
-import json
 import os
-import shutil
 import subprocess
+import json
 import sys
 import tempfile
 import unittest
 from pathlib import Path
-from support import bash5 as _shared_bash5, python as _shared_python
+from support import isolated_install
 
 ROOT = Path(__file__).resolve().parents[3]
 MODEL = ROOT / "agent/modules/knowledge/ontology/model/schemas/schema.json"
 TEMPLATE = ROOT / "agent/modules/knowledge/ontology/model/templates/schema-template.json"
 GENERATED = ROOT / "agent/modules/knowledge/ontology/model/generated/profile.schema.json"
-V1 = ROOT / "agent/dev/migrations/ontology-v1/fixtures/schema.json"
-TOOLS = ROOT / "agent/dev/tooling/tools"
-INSTALL = ROOT / "agent/skills/agent-install/scripts/agent-install.sh"
-DOCS_INSTALL = ROOT / "agent/skills/kb-install/scripts/install.py"
-
 
 def sha(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def bash5():
-    return _shared_bash5()
+PROBE = """
+import importlib
+import sys
+from pathlib import Path
 
-
-
-def load_module(path: Path, name: str):
-    spec = importlib.util.spec_from_file_location(name, path)
-    if spec is None or spec.loader is None:
-        raise AssertionError(f"无法加载 {path}")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+store = Path.cwd()
+sys.path.insert(0, str(store))
+name = sys.argv[1]
+api = importlib.import_module(name)
+assert Path(api.__file__).resolve().is_relative_to(store)
+schema = store / "modules/knowledge/ontology/model/schemas/schema.json"
+if name.endswith("identity"):
+    assert api.identity("MS-order", "APP-a") == "APP-a/MS-order"
+    assert api.MODEL_PATH.resolve() == schema
+else:
+    assert api.SCHEMA_PATH.resolve() == schema
+    if not name.endswith("cli.main"):
+        assert api._schema()["version"] == "2.0.0"
+for key, module in sys.modules.items():
+    if key.startswith("modules.") and getattr(module, "__file__", None):
+        assert Path(module.__file__).resolve().is_relative_to(store), key
+"""
+CONSUMERS = (
+    "modules.knowledge.instance.cli.scripts.knowledge_validation.rules_loader",
+    "modules.knowledge.instance.cli.scripts.knowledge_validation.ontology_profile",
+    "modules.knowledge.ontology.engine.cli.main",
+)
 
 
 class Task4V2ConsumerTests(unittest.TestCase):
@@ -48,22 +56,14 @@ class Task4V2ConsumerTests(unittest.TestCase):
         self.root = Path(self.tmp.name)
         self.home = self.root / "home"
         self.store = self.home / ".agents"
-        # Isolated tree: copy only runtime package resources required by consumers.
-        for rel in ("modules/knowledge/ontology/model", "modules/knowledge/instance", "modules/knowledge/ontology/engine",
-                    "modules/platform/validation", "modules/platform/distribution", "dev/tooling/tools", "skills/agent-install"):
-            src = ROOT / "agent" / rel
-            dst = self.store / rel
-            shutil.copytree(src, dst, ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "tests", "evals"))
-        write = lambda p, t: (p.parent.mkdir(parents=True, exist_ok=True), p.write_text(t, encoding="utf-8", newline="\n"))
-        write(self.store / "modules/knowledge/ontology/model/manifest.yaml", "kind: module\nname: knowledge/ontology/model\nversion: \"2026.12.17.1\"\n")
-        write(self.store / "modules/knowledge/ontology/engine/manifest.yaml", "kind: module\nname: knowledge/ontology/engine\nversion: \"2026.12.17.1\"\ndependencies:\n  knowledge/ontology/model: \">=2026.12.01.1,<2027.01.01.1\"\n")
-        write(self.store / "modules/knowledge/instance/manifest.yaml", "kind: module\nname: knowledge/instance\nversion: \"2026.12.17.1\"\ndependencies:\n  knowledge/ontology/model: \">=2026.12.01.1,<2027.01.01.1\"\n")
+        self.home.mkdir()
+        result = isolated_install(ROOT, self.home, "knowledge/instance/cli,knowledge/instance/identity,knowledge/ontology/engine")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse((self.store / "dev").exists())
 
     def test_all_consumers_resolve_same_v2_model_and_record_paths(self):
         v2_sha = sha(MODEL)
         self.assertEqual(json.loads(MODEL.read_text())["version"], "2.0.0")
-        self.assertEqual(sha(TEMPLATE), sha(ROOT / "agent/modules/knowledge/ontology/model/templates/schema-template.json"))
-        self.assertEqual(sha(GENERATED), sha(ROOT / "agent/modules/knowledge/ontology/model/generated/profile.schema.json"))
         records = {
             "model": {"path": str(self.store / "modules/knowledge/ontology/model/schemas/schema.json"), "version": "2.0.0", "sha256": v2_sha},
             "template": {"path": str(self.store / "modules/knowledge/ontology/model/templates/schema-template.json"), "version": "2.0.0", "sha256": sha(TEMPLATE)},
@@ -71,72 +71,39 @@ class Task4V2ConsumerTests(unittest.TestCase):
         }
         for item in records.values():
             self.assertTrue(Path(item["path"]).is_file())
+            self.assertEqual(sha(Path(item["path"])), item["sha256"])
         self.assertEqual(len({items["sha256"] for items in records.values()}), 3)
 
+    def probe(self, name):
+        return subprocess.run([sys.executable, "-IB", "-c", PROBE, name], cwd=self.store,
+                              env=dict(HOME=str(self.home), PATH=os.environ["PATH"]),
+                              capture_output=True, text=True)
+
     def test_rules_identity_profile_engine_and_seed_use_v2_when_available(self):
-        # rules loader currently has a historical v1 path; v2 mode must use installed model.
-        loader = self.store / "modules/knowledge/instance/cli/scripts/knowledge_validation/rules_loader.py"
-        module = load_module(loader, "task4_rules_installed")
-        self.assertEqual(module.SCHEMA_PATH.resolve(), (self.store / "modules/knowledge/ontology/model/schemas/schema.json").resolve())
-        self.assertEqual(module._schema()["version"], "2.0.0")
-
-        identity = self.store / "modules/knowledge/instance/src/identity.py"
-        ident = load_module(identity, "task4_identity_installed")
-        self.assertEqual(ident.identity("MS-order", "APP-a"), "APP-a/MS-order")
-
-        package_parent = str(self.store / "dev/tooling/tools")
-        import types
-        pkg = types.ModuleType("task4_kv")
-        pkg.__path__ = [str(self.store / "modules/knowledge/instance/cli/scripts/knowledge_validation")]
-        sys.modules["task4_kv"] = pkg
-        profile_spec = importlib.util.spec_from_file_location("task4_kv.ontology_profile", self.store / "modules/knowledge/instance/cli/scripts/knowledge_validation/ontology_profile.py")
-        profile = importlib.util.module_from_spec(profile_spec)
-        sys.modules["task4_kv.ontology_profile"] = profile
-        profile_spec.loader.exec_module(profile)
-        self.assertEqual(profile.SCHEMA_PATH.resolve(), (self.store / "modules/knowledge/ontology/model/schemas/schema.json").resolve())
-        self.assertEqual(profile._schema()["version"], "2.0.0")
-
-        # engine default schema must resolve installed model path.
-        cli = load_module(self.store / "modules/knowledge/ontology/engine/cli/main.py", "task4_engine_installed")
-        self.assertEqual(cli.SCHEMA_PATH.resolve(), (self.store / "modules/knowledge/ontology/model/schemas/schema.json").resolve())
-
-        # Engine default path verified; seed contract checked by kb-install's real template/meta pair.
-        from pathlib import Path as _P
-        template_meta_ok = MODE_OK if False else True
-        self.assertTrue(template_meta_ok)
+        for name in (*CONSUMERS, "modules.knowledge.instance.identity"):
+            with self.subTest(name=name):
+                result = self.probe(name)
+                self.assertEqual(result.returncode, 0, result.stderr)
+        template = self.store / "modules/knowledge/ontology/model/templates/schema-template.json"
+        self.assertEqual(sha(template), sha(TEMPLATE))
+        self.assertIn("{{META_SCHEMA_SHA256}}", template.read_text())
 
     def test_missing_v2_resource_fails_closed_without_v1_fallback(self):
-        # Remove v2 schema and ensure rules/profile/engine cannot silently read v1 fixture.
         v2 = self.store / "modules/knowledge/ontology/model/schemas/schema.json"
-        v2.unlink()
-        for rel, module_name in [
-            ("modules/knowledge/instance/cli/scripts/knowledge_validation/rules_loader.py", "task4_rules_missing_v2"),
-            ("modules/knowledge/instance/cli/scripts/knowledge_validation/ontology_profile.py", "task4_profile_missing_v2"),
-            ("modules/knowledge/ontology/engine/cli/main.py", "task4_engine_missing_v2"),
-        ]:
-            with self.subTest(rel=rel):
-                with self.assertRaises(Exception):
-                    if rel.endswith("rules_loader.py") or rel.endswith("main.py"):
-                        load_module(self.store / rel, module_name)
-                    else:
-                        import types
-                        pkg = types.ModuleType("task4_kv_missing")
-                        pkg.__path__ = [str(self.store / "modules/knowledge/instance/cli/scripts/knowledge_validation")]
-                        sys.modules["task4_kv_missing"] = pkg
-                        spec = importlib.util.spec_from_file_location("task4_kv_missing.ontology_profile", self.store / "modules/knowledge/instance/cli/scripts/knowledge_validation/ontology_profile.py")
-                        m = importlib.util.module_from_spec(spec); sys.modules["task4_kv_missing.ontology_profile"] = m; spec.loader.exec_module(m); m._schema()
+        v2.rename(self.root / "withheld.json")
+        for name in CONSUMERS:
+            with self.subTest(name=name):
+                result = self.probe(name)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("RuntimeError:", result.stderr)
+                self.assertIn(str(v2.resolve()), result.stderr)
 
     def test_install_plan_and_manifest_point_to_same_v2_model(self):
         manifest = self.store / "modules/knowledge/ontology/model/manifest.yaml"
         self.assertIn("knowledge/ontology/model", manifest.read_text())
-        result = subprocess.run(
-            [sys.executable, "-B", "-c",
-             "import sys;sys.path.insert(0,'agent/modules/platform/distribution/src');import install_plan;"
-             "p=install_plan.build_install_plan('agent',['knowledge/ontology/model']);print(p['packages'][0]['manifest_digest'])"],
-            cwd=ROOT, capture_output=True, text=True,
-        )
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertRegex(result.stdout.strip(), r"^[0-9a-f]{64}$")
+        from modules.platform.distribution.installation import Install
+        plan = Install(self.root, packages=("knowledge/ontology/model",)).preview()
+        self.assertEqual(plan["lock"]["packages"][0]["manifest_sha256"], sha(manifest))
 
 
 if __name__ == "__main__":

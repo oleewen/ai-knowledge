@@ -5,18 +5,18 @@
 
 ## 当前实现
 
-[清单](manifest.yaml) 声明 [Python 入口](__init__.py)。`load(root)` 核验清单与公开文件，`matches(version, spec)` 检查发行版本范围。`closure(manifests)` 核对全部静态依赖，`enabled` 按 `(kind, name)` 指定启用能力列表，`roots` 限定安装根。返回依赖优先的身份序列，遇到冲突抛出 `ValueError`。只检查已选版本，不生成锁。
+[清单](manifest.yaml) 导出 [Python 入口](__init__.py)。`load_v2(root)` 读取包，`parse_manifest(text)` 拒绝重复键，`validate_v2` 核验身份、版本和依赖。`release` 解析日期与流水，`satisfies` 判断契约区间。多根求解和精确锁归 Resolution。
 
-清单格式 `schema_version: 1` 使用 `dependencies` 和 `dev_dependencies` 分别记录运行与研发依赖，`capabilities` 按能力名映射到模块依赖表。依赖键均为模块名，技能与同名模块通过类型区分。研发依赖只校验声明，不参与运行求解。公开资源须列入 `distribution.include`，`distribution.dev` 不随正式安装分发。版本区间使用逗号连接多个比较条件。新接口仅接受版本 1，历史清单继续由现有分发器读取。
+清单、锁和环境记录各自要求整数 `schema: 2`，旧格式拒绝。`dependencies`、`dev_dependencies` 与 `capabilities` 分别声明运行、研发和按能力启用的模块依赖。`distribution.include` 列出运行资源，`distribution.dev` 隔离研发资源。
 
-以安装树的 agent 目录为 Python 搜索根，按 `modules.core.development.packaging` 导入。四包共用 Python 3.10+ 与 PyYAML 环境。下方目录树为完整目标，当前入口以清单为准。
+以安装树的 agent 目录为 Python 搜索根，按 `modules.core.development.packaging` 导入。源码使用 Python 3.10+ 与 PyYAML 环境。下方目录树为完整目标，当前入口以清单为准。
 
 ## 1. 五类概念分别管理
 
 | 概念 | 回答的问题 | 标识或载体 | 版本规则 | 不能替代 |
 | --- | --- | --- | --- | --- |
 | 包类型与名称 | 这是模块包还是技能包、叫什么 | `kind + name`：`kind` 为 `module` 或 `skill`；模块 `name` 为相对 `modules/` 的路径，技能 `name` 为命令名 | 身份与版本分离；同一 `kind + name` 只能存在一个有效声明（ARCH-10） | 发行版本或契约版本 |
-| 发行版本 | 发布的是哪一个包制品 | 清单 `version` | `yyyy.MM.dd.N`，`N` 从 1 递增；按年、月、日、流水号数值比较，禁止按字符串比较 | 清单格式、公开契约或数据格式版本 |
+| 发行版本 | 发布的是哪一个包制品 | 清单 `version` | `yyyy.MMdd.N`，`N` 从 1 递增；按年、月、日、流水号数值比较，禁止按字符串比较 | 清单格式、公开契约或数据格式版本 |
 | 清单格式 | 如何解析和校验 `manifest.yaml` | 清单 Schema 及类型扩展；格式版本独立声明 | 公共字段与类型扩展由清单格式版本约束；读取方只接受已声明支持的格式 | 包发行版本或业务规则 |
 | 公开契约 | 其他包可以依赖哪些稳定入口、能力和资源 | 清单公开声明的导出名称、能力、资源位置及其契约版本/兼容范围 | 每个公开契约独立版本；破坏性变更提升主版本或发布新契约，不能靠包日期推断兼容 | 私有实现文件、示例或内部目录 |
 | 数据格式 | 交付物、锁、派生产物或恢复记录如何被读写 | 交付物自身或随附清单中的数据格式版本 | 写入方声明格式版本，读取方声明可读/可写范围；格式升级与包升级分开判定 | 生成方是否已安装 |
@@ -31,10 +31,10 @@
 
 ### 2.1 发行版本与约束
 
-- 包发行版本固定为 `yyyy.MM.dd.N`；比较顺序依次为年、月、日、流水号，均为十进制整数。
-- `dependencies` 的值是版本范围；同一声明中的多个条件按逻辑与解释，例如 `>=2026.12.01.1,<2027.01.01.1`。
+- 包发行版本固定为 `yyyy.MMdd.N`；比较顺序依次为年、月、日、流水号，均为十进制整数。
+- 例如 `version: 2026.1228.1` 标识制品，`contract: 1.1.0` 落在依赖区间 `[1.0.0, 2.0.0)` 内，含下界、不含上界。
 - 范围是否满足是求解问题，不等于依赖声明审计。现行 ARCH 审计只读取依赖是否存在、是否成环及引用是否越界，不比较版本号；版本求解归 Distribution Resolution。
-- 依赖约束须显式匹配提供方的包发行版本；能力、公开契约与数据格式另以各自契约范围核对，不能拿包版本区间代替。
+- 包依赖检查提供方 `contract`。能力启用后按同一规则检查，数据格式独立核验。
 
 ### 2.2 兼容判定表
 
@@ -45,15 +45,15 @@
 | 数据格式 | 写入方产物版本在读取方声明的可读范围内；双向读写时双方可写范围与格式都匹配 | 版本缺失、未知必需字段、格式迁移未执行或结果未复验；阻断消费或显式迁移后再验证 |
 | 包升级 | 直接依赖满足、能力闭包无环、被调用公开契约与数据格式均兼容、受影响消费者通过验收 | 仅包版本更高；实际契约语义变化但范围未更新；消费者未验证；不得自动授予升级许可 |
 
-## 3. 四类依赖差异（以 `kn-ontology` 目标态为例）
+## 3. 四类依赖差异
 
-下表是**目标态示例**，不是当前清单已落地的声明。现行为一技能包示例，按“是否实际调用提供方实现”区分关系；仅读取交付物与调用解析实现是两件事。
+以 `kn-ontology` 及其调用的 Ontology CLI 为例。
 
 | 关系 | `kn-ontology` 示例 | 是否要求安装提供方 | 声明与约束 |
 | --- | --- | --- | --- |
-| 运行依赖 | 命令实际调用 `knowledge/ontology/model` 的公开加载契约和 `knowledge/ontology/engine` 的公开构建/校验入口 | **是**；正式运行闭包必须包含提供方及必要传递依赖 | 在包清单中声明直接依赖和版本范围；只调用对方 `exports` 中的公开入口；运行时不得依赖 `dev/` |
+| 运行依赖 | 技能直接依赖 CLI 与 Engine | 是 | Engine 与 Federation 都依赖 Model，Federation 不反向依赖 Engine |
 | 研发依赖 | 技能的确定性回归与评测使用 仓库的测试与评测设施 或仓库审计工具 | **否**；只在研发、构建或验收环境安装，不进入正式运行包和运行闭包 | 不属于产品运行依赖；正式代码引用 `dev/` 按 ARCH-03 判违规；包内 `tests/`、`evals/` 的运行材料按分发边界隔离 |
-| 启用能力依赖 | 只有启用联邦输入或图谱查询能力时，才需要 `knowledge/federation` 或相应 Ontology 能力包 | **按启用与否**；未启用该能力时无需安装；启用后提供方缺失即阻断 | 能力声明直接依赖、兼容范围与检查要求；仅已启用能力进入启用能力闭包；缺少必需能力须明确报告，不隐式安装、不静态加载全部提供方 |
+| 启用能力依赖 | CLI 的 build 能力声明 Engine 和 Storage | 启用时必须满足 | 其他运行路径也可能要求同一包，查询通过 Query 获取 Storage |
 | 仅消费交付物 | 读取已交付的标准实体批次、`models.json` 及其来源/覆盖范围清单；只按公开数据格式解析 | **否**；不要求安装生成该批次的 `instance/exchange` 或 Federation 生成方 | 必须核对数据格式版本与完整性；若实际调用生成/解析实现，则自动转为运行依赖，必须声明并安装对应实现 |
 
 补充：
@@ -103,7 +103,7 @@
 
 ### 5.3 与 Distribution 的接缝
 
-Packaging 定义“包是什么、公开了什么、能兼容什么”；Distribution 的 Resolution 负责按根需求求解精确版本与 `manifest.lock`，Installation 负责预览、文件归属与事务执行，Upgrade 负责迁移路径与检查点，Publishing 负责有效变化包、发行版本与制品摘要。Packaging 不自行联网求解、写安装树或替代领域业务校验。
+Packaging 定义“包是什么、公开了什么、能兼容什么”；Distribution 的 Resolution 负责按根需求求解精确版本与 `manifest.lock`，Installation 负责预览、文件归属与事务执行，升级入口复用前两包，Publishing 负责有效变化包、发行版本与制品摘要。Packaging 不自行联网求解、写安装树或替代领域业务校验。
 
 ## 6. 目标态文件级目录树
 
@@ -112,7 +112,7 @@ Packaging 定义“包是什么、公开了什么、能兼容什么”；Distrib
 ```text
 agent/modules/core/development/packaging/          # [目标/未落地] Packaging 独立包根
 ├── README.md                                      # 本页：包契约目标态、边界与验收说明
-├── manifest.yaml                                  # [目标/未落地] 包身份、发行版本、公开导出与分发范围
+├── manifest.yaml                                  # 包身份、发行版本、公开导出与分发范围
 ├── contracts/                                     # [目标/未落地] 公共契约与 Schema 根
 │   ├── manifest/
 │   │   ├── README.md                              # 清单格式版本、公共字段与类型扩展约定
@@ -122,7 +122,7 @@ agent/modules/core/development/packaging/          # [目标/未落地] Packagin
 │   │   └── identity.schema.json                   # 包身份字段与命名约束
 │   ├── versioning/
 │   │   ├── README.md                              # 包、清单格式、公开契约、数据格式独立版本与兼容判定
-│   │   ├── release.schema.json                    # yyyy.MM.dd.N 发行版本语法
+│   │   ├── release.schema.json                    # yyyy.MMdd.N 发行版本语法
 │   │   └── range.schema.json                      # 依赖与契约兼容范围表达
 │   ├── dependencies/
 │   │   ├── README.md                              # 运行/研发/条件能力依赖用途、直接依赖与闭包边界

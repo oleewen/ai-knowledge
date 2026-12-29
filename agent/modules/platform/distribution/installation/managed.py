@@ -20,7 +20,15 @@ from ..resolution import v2
 LOCK = ".agents/manifest.lock"
 STATE = ".agents/.agent-install/environment.json"
 CONFIG = ".agents/configs"
+ROUTING = ".agents/skills/routing.md"
 LEGACY = (".agents/.agent-install/ownership.json", ".agents/platform-discovery.json")
+LEGACY_LAYOUTS = (
+    ".agents/rules", ".agents/layouts", ".agents/semantics", ".agents/protocols",
+    ".agents/scripts", ".agents/.agent-install/manifests",
+    ".agents/skills/agent-repair", ".agents/modules/platform/distribution/catalog",
+    ".agents/modules/platform/distribution/upgrade", ".agents/modules/platform/distribution/bootstrap",
+    ".agents/modules/platform/distribution/src",
+)
 recover = tx.recover
 
 
@@ -34,6 +42,8 @@ class Source:
     evidence: str = ""
     cli: tuple[v2.CliCandidate, ...] = ()
     unpack_cli: Callable | None = None
+    initialize_config: bool = False
+    routing: bytes | None = None
 
 
 @dataclass(frozen=True)
@@ -107,6 +117,10 @@ def _validate(state, raw):
     owners = state["files"]
     if set(owners) != {_prefix(row) for row in lock["packages"]} | set(_tools(lock)):
         raise ValueError("文件归属冲突")
+    package_dirs = {Path(_prefix(row)) for row in lock["packages"]}
+    for directory in package_dirs:
+        if package_dirs.intersection(directory.parents):
+            raise ValueError(f"父子包安装目录重叠: {directory}")
     seen = set()
     for prefix, files in owners.items():
         if not isinstance(files, dict) or not files:
@@ -143,6 +157,10 @@ def read(home):
 
 
 def _read(home):
+    for name in LEGACY_LAYOUTS:
+        path = tx.checked(home, name)
+        if path.is_symlink() or path.exists():
+            raise ValueError(f"检测到历史布局 {path}，请人工核对，未自动迁移或删除")
     records = tx.snapshot(home, [LOCK, STATE, *LEGACY])
     if any(records[key] for key in LEGACY):
         raise ValueError("旧记录须先迁移")
@@ -285,6 +303,9 @@ def preview(home, request):
                 raise tx.Conflict(f"未受管 CLI 目录: {version}")
     old, new = _owned(previous), _owned(state)
     baseline = tx.snapshot(home, [*sorted(old.keys() | new.keys()), CONFIG, LOCK, STATE, *LEGACY])
+    routing = None if offline else source.routing
+    if routing is not None:
+        baseline.update(tx.snapshot(home, [ROUTING]))
     changes = {}
     protected = {name: "未受管" for name in _unknown(home, previous, old)}
     for name in sorted(old.keys() | new.keys()):
@@ -319,11 +340,20 @@ def preview(home, request):
             retire.append(prefix)
             for name in previous["files"][prefix]:
                 changes.pop(prefix + name, None)
-    if not offline and source.config is not None:
+    # Shared defaults are user-editable and outside package ownership.
+    if routing is not None:
+        if baseline[ROUTING] is None:
+            changes[ROUTING] = tx.File(routing)
+        elif "target" in baseline[ROUTING]:
+            raise ValueError("路由路径为软链")
+    config = None if offline else source.config
+    if not offline and (source.initialize_config or config is not None):
         if baseline[CONFIG] and "target" in baseline[CONFIG]:
             raise ValueError("配置路径为软链")
-        if not _matches(baseline[CONFIG], {"sha256": _sha(source.config)}):
-            changes[CONFIG] = tx.File(source.config, 0o600)
+        if config is None and baseline[CONFIG] is None:
+            config = b"WORK_SPACE=~\n"
+        if config is not None and not _matches(baseline[CONFIG], {"sha256": _sha(config)}):
+            changes[CONFIG] = tx.File(config, 0o600)
     records = [(LOCK, v2.dump_lock(state["lock"])), (STATE, _json(state))] if state else []
     if not state:
         changes.update({LOCK: None, STATE: None})
@@ -332,7 +362,8 @@ def preview(home, request):
             changes[name] = tx.File(data, 0o600)
     approval = dict(retire=sorted(retire), conflicts=sorted(conflicts), home=str(home.resolve()), baseline=baseline, state=state,
                     protected=protected, evidence=None if offline else source.evidence,
-                    config=_sha(source.config) if not offline and source.config is not None else None,
+                    routing=_sha(routing) if routing is not None else None,
+                    config=_sha(config) if config is not None else None,
                     joint=None if offline else source.plan.joint,
                     reasons=None if offline else sorted(source.plan.changes.items()))
     return Preview(_sha(_json(approval)), changes, protected, baseline, state or None,

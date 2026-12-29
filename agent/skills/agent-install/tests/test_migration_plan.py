@@ -1,4 +1,5 @@
 """Public migration preview contracts, isolated from the user's installation."""
+import hashlib
 import json
 import os
 import subprocess
@@ -50,6 +51,16 @@ class MigrationTests(unittest.TestCase):
         return self.put(self.store / ".agent-install/manifests" / category / (owner + ".manifest"),
                         f"# agent-install manifest v1\n{entry}\n".encode())
 
+    def test_inventory_is_pinned_to_pre_cutover_git_tree(self):
+        git_paths = subprocess.check_output(
+            ["git", "ls-tree", "-r", "--name-only", "c548dc7f", "agent"],
+            cwd=SCRIPTS.parents[3], text=True).splitlines()
+        from migration_plan_history import GIT_TARGETS
+        self.assertFalse({target for target, *_ in GIT_TARGETS.values()} - set(git_paths))
+        payload = json.dumps(migration.HISTORY, sort_keys=True).encode()
+        self.assertEqual(hashlib.sha256(payload).hexdigest(),
+                         "281c9ba64c50ad3cdb9d4e4f4d6494dac3bd6d496c6c7bb11494af246f645650")
+
     def test_legacy_routing_contracts_have_current_destinations(self):
         for name, target in (("skills.md", "skills/routing.md"),
                              ("gates.md", "modules/core/collaboration/contracts/gates.md")):
@@ -62,7 +73,7 @@ class MigrationTests(unittest.TestCase):
 
     def managed(self):
         old = "rules/coding/java-guidelines.md"
-        new = "modules/core/engineering/contracts/coding/java-guidelines.md"
+        new = migration.HISTORY[old][0]
         data = (SCRIPTS.parents[2] / new).read_bytes()
         self.put(self.store / old, data)
         self.put(self.agent / new, data)
@@ -136,7 +147,7 @@ class MigrationTests(unittest.TestCase):
 
     def test_materialized_scripts_require_install_evidence_beyond_same_hash(self):
         old = "scripts/tools/validate-knowledge.sh"
-        target = "modules/knowledge/instance/cli/scripts/validate-knowledge.sh"
+        target = migration.HISTORY[old][0]
         wrapper = b"""#!/usr/bin/env bash
 set -eu
 home="$(cd "$(dirname "$0")/../../" && pwd)"
@@ -196,14 +207,14 @@ exec "$BASH" "$home/modules/knowledge/instance/cli/scripts/validate-knowledge.sh
     def test_renamed_python_entry_and_foundation_copy(self):
         self.claim("scripts", "lib\ntools")
         old = "scripts/tools/function_labels.py"
-        new = "modules/sdx/architecture/labels.py"
-        self.put(self.store / old, b"""#!/usr/bin/env python3
+        new = migration.HISTORY[old][0]
+        self.put(self.store / old, f"""#!/usr/bin/env python3
 import os, sys
 from pathlib import Path
 home = Path(__file__).resolve().parents[2]
 os.environ["PYTHONPATH"] = str(home)
-os.execv(sys.executable, [sys.executable, "-B", str(home / "modules/sdx/architecture/labels.py"), *sys.argv[1:]])
-""")
+os.execv(sys.executable, [sys.executable, "-B", str(home / "{new}"), *sys.argv[1:]])
+""".encode())
         other = "scripts/lib/path.sh"
         dest = "modules/core/foundation/" + other
         self.put(self.store / other, (SCRIPTS.parents[2] / dest).read_bytes())

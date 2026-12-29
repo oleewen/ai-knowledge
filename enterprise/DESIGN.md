@@ -8,6 +8,12 @@ version: 2026.12.10
 
 > **目标设计 · 待验证，尚未生效。** 当前写入仍按已发布契约执行。文首版本保留原发布值。
 
+应用架构原则参见[工程架构约定](../agent/modules/core/engineering/contracts/architecture.md)和[本体建模原则](../agent/modules/knowledge/ontology/model/contracts/principles.md)。
+
+## 版本
+
+版本号表示四层知识库的统一内容发布版本，新发布采用 `yyyy.MMdd.N`，当日流水从 1 递增，历史版本保留原值。维护者授权后由 `kb-publish` 发布；发布时，四层 `DESIGN.md` 的 `version` 必须同步为同一值。
+
 企业登记业务解决方案 BS，分配价值责任并维护标准。业务流程与软件实现由下游核实。
 
 [库入口](README.md) · [五视角导航](knowledge/README.md) · [索引指南](INDEX-GUIDE.md)
@@ -90,6 +96,8 @@ version: 2026.12.10
 1. 在 `knowledge/<视角>/chapters/` 的唯一主定义章节确认事实。可以直接改章，也可先把增量放入 `knowledge/overview/`。归档只结清本批已验收且原文唯一匹配的内容，变更前后由 Git 追溯。
 2. 核对来源、授权与冲突。关系变化检查两端，改名涉及身份或宿主时核对所有有效引用。删除需单独授权。无法核实的范围保留待确认。
 3. 正式分支接收验收后的变更。按同一提交生成实体、反向关系和索引，一实体一文件。草稿不参与正式查询，派生结果落后时回查同版章节。持续整改记入 [TODO-LIST.md](TODO-LIST.md)。
+
+应用架构原则参见[工程架构约定](../agent/modules/core/engineering/contracts/architecture.md)和[本体建模原则](../agent/modules/knowledge/ontology/model/contracts/principles.md)。
 
 ## 版本
 

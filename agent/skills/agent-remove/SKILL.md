@@ -3,8 +3,8 @@ name: agent-remove
 description: >
   按归属卸载已选根包，保留仍被其他根包使用的共享依赖和未受管文件。
   触发：/agent-remove、卸载 Agent 组件、移除受管包。
-  分流：修复缺失 → agent-repair；升级 → agent-upgrade；安装 → agent-install。
-  约束：默认 dry-run；只卸载显式根包；共享依赖保留；轻流程 C/M/S/F。
+  分流：安装或重装补缺 → agent-install，升级 → agent-upgrade。
+  约束：默认只读预览，离线撤销显式根，保留共享依赖。
 ---
 
 # agent-remove
@@ -16,7 +16,7 @@ description: >
 | 负责 | 不负责 |
 | --- | --- |
 | 预览卸载范围、共享保留项和残留 | 安装或升级（→ agent-install / agent-upgrade） |
-| 授权后移除根包及其不再被引用的资源 | 修复缺失文件（→ agent-repair） |
+| 授权后移除根包及其不再被引用的资源 | 重装原组合补齐缺件（→ agent-install） |
 | 保护未受管文件与其他平台资源 | 删除用户本地定制 |
 
 ## 最短路径

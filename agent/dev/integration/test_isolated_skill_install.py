@@ -1,40 +1,65 @@
 """核验技能源码结构及隔离安装后的可用性。"""
 from __future__ import annotations
 
+import json
 import os
-import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
-
-from support import copy_meta_tree
-import json
 from pathlib import Path
+
+from support import copy_meta_tree, isolated_install
+from units import RELEASE_UNITS
 
 
 REPO = Path(__file__).resolve().parents[3]
 AGENT = REPO / "agent"
-INSTALLER = AGENT / "skills" / "agent-install" / "scripts" / "agent-install.sh"
-
-
-def bash5() -> str:
-    for candidate in ("/opt/homebrew/bin/bash", "/usr/local/bin/bash", shutil.which("bash") or ""):
-        if candidate and Path(candidate).is_file():
-            result = subprocess.run([candidate, "-c", "((BASH_VERSINFO[0] >= 5))"], capture_output=True)
-            if result.returncode == 0:
-                return candidate
-    raise AssertionError("需要 Bash 5+")
 
 
 class SkillContractTests(unittest.TestCase):
+    def test_isolated_kn_build_builds_and_exports_committed_chapter(self):
+        from modules.core.development.packaging import load
+        from modules.platform.distribution.installation import Install
+
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.repo = Path(tmp.name).resolve()
+        self.store = self.repo / ".agents"
+        request = Install(self.repo, packages=("kn-build",))
+        request.apply(request.preview()["approval"], gate=lambda repo: repo == REPO)
+
+        def run_python(*args):
+            return json.loads(subprocess.check_output(
+                [sys.executable, "-I", "-B", *args], cwd=self.repo, text=True))
+
+        script = self.store / "skills/kn-build/scripts/build.py"
+        root, output = self.repo / "library", self.repo / "derived"
+        chapter = root / "knowledge/business/chapters/domain.md"
+        chapter.parent.mkdir(parents=True)
+        chapter.write_text("## 订单域\n- 类型: BD\n- ID: BD-A\n处理订单。\n")
+
+        def git(*args):
+            return subprocess.check_output(["git", *args], cwd=self.repo, text=True).strip()
+
+        git("init", "-q", "-b", "main")
+        git("add", "library")
+        git("-c", "user.name=test", "-c", "user.email=test@example.org", "commit", "-qm", "snapshot")
+        args = ("--root", root, "--output", output, "--branch", "main")
+        built = run_python(script, "chapters", "build", *args)
+        self.assertEqual(built["commit"], git("rev-parse", "HEAD"))
+        self.assertIn("处理订单", (output / "enterprise/knowledge/business/BD/BD-A.md").read_text())
+        exported = run_python(script, "chapters", "export", *args)
+        self.assertEqual(exported["changed"], [])
+        self.assertIn("BD-A", exported["entities"])
+        self.assertEqual(load(AGENT / "modules/core/foundation/common/filesystem")["exports"]["transaction"],
+                         "transaction.py")
+
     def test_source_and_installed_skills(self):
         sys.path.insert(0, str(AGENT))
         try:
             from modules.core.development.skills import check_skill
-            from modules.platform.distribution.installation.environment import (
-                apply, approval_digest, preview,
-            )
+            from modules.platform.distribution.installation import Install
         finally:
             sys.path.pop(0)
 
@@ -44,9 +69,11 @@ class SkillContractTests(unittest.TestCase):
             with self.subTest(source=name):
                 check_skill(AGENT / "skills" / name)
         with tempfile.TemporaryDirectory() as temp:
-            store = Path(temp) / "store"
-            plan = preview("install", AGENT, store, names)
-            apply("install", AGENT, store, names, approval_digest(plan))
+            home = Path(temp).resolve()
+            store = home / ".agents"
+            request = Install(home, packages=tuple(names))
+            plan = request.preview()
+            request.apply(plan["approval"], gate=lambda repo: repo == REPO)
             for name in names:
                 with self.subTest(runtime=name):
                     check_skill(store / "skills" / name, runtime=True)
@@ -54,22 +81,12 @@ class SkillContractTests(unittest.TestCase):
 
 class IsolatedSkillInstallTests(unittest.TestCase):
     def test_fresh_home_installs_only_new_skill_names_and_is_idempotent(self):
-        bash = bash5()
         with tempfile.TemporaryDirectory(prefix="a6-install-") as raw:
             home = Path(raw) / "home"
-            workspace = Path(raw) / "workspace"
             home.mkdir()
-            workspace.mkdir()
             source = Path(raw) / "source"
             copy_meta_tree(REPO, source)
-            installer = source / "agent/skills/agent-install/scripts/agent-install.sh"
-            env = dict(os.environ, HOME=str(home), PYTHONDONTWRITEBYTECODE="1")
-            command = [
-                bash, str(installer), "--meta", str(source), "--scope=s",
-                "--target", str(home), "--workspace", str(workspace),
-                "--agents=codex", "--packages", "sdx-srs,sdx-fsd,sdx-test",
-            ]
-            first = subprocess.run(command, env=env, capture_output=True, text=True)
+            first = isolated_install(source, home, "sdx-srs,sdx-fsd,sdx-test")
             self.assertEqual(first.returncode, 0, first.stdout + first.stderr)
             installed = home / ".agents" / "skills"
             self.assertTrue((installed / "sdx-srs" / "SKILL.md").is_file())
@@ -88,22 +105,12 @@ class IsolatedSkillInstallTests(unittest.TestCase):
             self.assertTrue((installed / "sdx-test/manifest.yaml").is_file())
             self.assertNotIn(str(source), (installed / "sdx-srs" / "SKILL.md").read_text(encoding="utf-8"))
 
-            second = subprocess.run(command, env=env, capture_output=True, text=True)
+            second = isolated_install(source, home, "sdx-srs,sdx-fsd,sdx-test")
             self.assertEqual(second.returncode, 0, second.stdout + second.stderr)
             names = sorted(path.name for path in installed.iterdir() if path.is_dir())
             self.assertEqual(len(names), len(set(names)))
             self.assertEqual([name for name in names if name.startswith("sdx-")].count("sdx-srs"), 1)
             self.assertEqual([name for name in names if name.startswith("sdx-")].count("sdx-fsd"), 1)
-
-
-def _install(bash, installer, home, workspace, packages=None):
-    command = [bash, str(installer), "--meta", str(installer.parents[4]), "--scope=s",
-               "--target", str(home), "--workspace", str(workspace), "--agents=codex"]
-    if packages:
-        command += ["--packages", packages]
-    result = subprocess.run(command, env=dict(os.environ, HOME=str(home), PYTHONDONTWRITEBYTECODE="1"),
-                            capture_output=True, text=True)
-    return result, command
 
 
 class A6IndependentInstallTests(unittest.TestCase):
@@ -118,8 +125,6 @@ class A6IndependentInstallTests(unittest.TestCase):
         self.home.mkdir(); self.workspace.mkdir()
         self.source = self.raw / "source"
         copy_meta_tree(REPO, self.source)
-        self.installer = self.source / "agent/skills/agent-install/scripts/agent-install.sh"
-        self.bash = bash5()
         self.installed = self.home / ".agents" / "skills"
 
     def _diagnostics(self, result, found):
@@ -136,7 +141,7 @@ class A6IndependentInstallTests(unittest.TestCase):
                 home = self.raw / f"home-{packages}"
                 home.mkdir()
                 installed = home / ".agents" / "skills"
-                result, _ = _install(self.bash, self.installer, home, self.workspace, packages)
+                result = isolated_install(self.source, home, packages)
                 found = sorted(p.name for p in installed.iterdir() if p.is_dir()) if installed.is_dir() else []
                 diag = self._diagnostics(result, found)
                 self.assertEqual(result.returncode, 0, diag)
@@ -161,20 +166,30 @@ class A6IndependentInstallTests(unittest.TestCase):
                     self.assertNotIn("sdx-function-spec", item.get("expect", ""))
 
     def test_default_combination_and_minimal_artifacts_are_resolvable(self):
-        result, _ = _install(self.bash, self.installer, self.home, self.workspace)
+        result = isolated_install(self.source, self.home)
         found = sorted(p.name for p in self.installed.iterdir() if p.is_dir())
         diag = self._diagnostics(result, found)
         self.assertEqual(result.returncode, 0, diag)
         for name in ("sdx-srs", "sdx-fsd", "sdx-test"):
             self.assertIn(name, found, diag)
-        for old in ("sdx-feature", "sdx-function-spec", "sdx-business"):
+        expected = {Path(u).name for u in RELEASE_UNITS if u.startswith("agent/skills/")}
+        expected -= {"agent-publish", "kb-publish"}
+        self.assertEqual(len(expected), 33)
+        lock = json.loads((self.home / ".agents/manifest.lock").read_bytes())
+        self.assertEqual({(r["kind"], r["name"]) for r in lock["roots"]},
+                         {("skill", name) for name in expected} |
+                         {("module", name) for name in ("core/engineering/contracts", "core/writing",
+                                                        "core/foundation/scripts/lib")})
+        self.assertEqual(len(lock["packages"]), 82)
+        self.assertFalse([p for p in (self.home / ".agents").rglob("*")
+                          if p.name in {"tests", "evals", "dev", "grader.md"}])
+        self.assertEqual(set(found), expected)
+        links = self.home / ".codex/skills"
+        self.assertEqual({p.name for p in links.iterdir()}, expected)
+        for name in expected:
+            self.assertTrue((links / name / "SKILL.md").samefile(self.installed / name / "SKILL.md"))
+        for old in ("agent-repair", "agent-publish", "kb-publish", "sdx-feature", "sdx-function-spec", "sdx-business"):
             self.assertNotIn(old, found, diag)
-        self.assertTrue((self.home / ".agents" / "skills" / "routing.md").is_file())
-        routing = (self.home / ".agents" / "skills" / "routing.md").read_text(encoding="utf-8")
-        self.assertIn("sdx-srs", routing)
-        self.assertIn("sdx-fsd", routing)
-        self.assertNotIn("sdx-feature", routing)
-        self.assertNotIn("sdx-function-spec", routing)
         # 安装副本的清单/路由/脚本必须自洽；默认组合不保证携带开发模块树。
         for name in ("sdx-srs", "sdx-fsd", "sdx-test"):
             skill = self.installed / name
@@ -189,7 +204,7 @@ class A6IndependentInstallTests(unittest.TestCase):
         isolated_home.mkdir()
         isolated_workspace = self.raw / "modules-project"
         isolated_workspace.mkdir()
-        result, _ = _install(self.bash, self.installer, isolated_home, isolated_workspace, "sdx-srs,sdx-fsd,sdx-test")
+        result = isolated_install(self.source, isolated_home, "sdx-srs,sdx-fsd,sdx-test")
         self.assertEqual(result.returncode, 0, result.stderr)
         installed_modules = isolated_home / ".agents" / "modules" / "sdx"
         module_exports = {
@@ -209,8 +224,8 @@ class A6IndependentInstallTests(unittest.TestCase):
         env.update(HOME=str(isolated_home), PYTHONDONTWRITEBYTECODE="1",
                    PYTHONPATH=str(isolated_home / ".agents"))
         for skill, script in (("sdx-srs", "srs.py"), ("sdx-fsd", "fsd.py"), ("sdx-test", "testing.py")):
-            run = subprocess.run([shutil.which("python3") or "python3", str(installed_skills / skill / "scripts" / script), "--help"],
-                                 env=env, capture_output=True, text=True)
+            run = subprocess.run([sys.executable, "-B", str(installed_skills / skill / "scripts" / script), "--help"],
+                                 cwd=isolated_workspace, env=env, capture_output=True, text=True)
             self.assertEqual(run.returncode, 0, run.stderr)
         installed_model = isolated_home / ".agents" / "modules" / "knowledge" / "ontology" / "model" / "schemas" / "schema.json"
         self.assertTrue(installed_model.is_file())
@@ -234,7 +249,7 @@ class A6IndependentInstallTests(unittest.TestCase):
         self.assertTrue(any(p.startswith("SRS-") for p in [x.name for x in requirement.glob("*.md")]))
         self.assertFalse(any(name.startswith(("FEATURE-", "FUNCTION-", "TDD-")) for name in names))
         # 重复安装后无重复入口，且安装副本不含源仓绝对路径。
-        second, _ = _install(self.bash, self.installer, self.home, self.workspace)
+        second = isolated_install(self.source, self.home)
         diag2 = self._diagnostics(second, sorted(p.name for p in self.installed.iterdir() if p.is_dir()))
         self.assertEqual(second.returncode, 0, diag2)
         self.assertEqual(len(diag2["skills"]), len(set(diag2["skills"])), diag2)
@@ -242,6 +257,12 @@ class A6IndependentInstallTests(unittest.TestCase):
             if path.is_file() and path.suffix in (".md", ".yaml", ".py", ".sh"):
                 text = path.read_text(encoding="utf-8", errors="replace")
                 self.assertNotIn(str(self.source), text, path)
+        self.assertTrue((self.installed / "routing.md").is_file())
+        routing = (self.installed / "routing.md").read_text(encoding="utf-8")
+        self.assertIn("sdx-srs", routing)
+        self.assertIn("sdx-fsd", routing)
+        self.assertNotIn("sdx-feature", routing)
+        self.assertNotIn("sdx-function-spec", routing)
 
 
 if __name__ == "__main__":

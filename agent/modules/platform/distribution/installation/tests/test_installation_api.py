@@ -1,99 +1,135 @@
-"""Installation tests: plan immutability, shared deps, hand edits, rollback, idempotency."""
-from __future__ import annotations
+"""Installation through the isolated schema 2 source entry."""
+import json
 
-import sys
-import tempfile
-import unittest
-from pathlib import Path
+import pytest
 
-_AGENT = Path(__file__).resolve().parents[5]
-if str(_AGENT) not in sys.path:
-    sys.path.insert(0, str(_AGENT))
-
-from modules.platform.distribution import installation as i  # noqa: E402
+from modules.platform.distribution import installation as api
 
 
-def _manifest(name: str, version: str = "2026.12.19.1", deps: dict[str, str] | None = None) -> str:
-    lines = ["kind: module", f"name: {name}", f'version: "{version}"']
-    if deps:
-        lines.append("dependencies:")
-        for key, value in deps.items():
-            lines.append(f'  {key}: "{value}"')
-    lines += ["distribution:", "  include: [src/, manifest.yaml]"]
-    return "\n".join(lines) + "\n"
+@pytest.fixture
+def install(tmp_path):
+    home = tmp_path / "home"
+    home.mkdir()
+    for name in "abc":
+        root = tmp_path / "agent/modules" / name
+        root.mkdir(parents=True)
+        (root / "run").write_bytes(name.encode())
+        (root / "manifest.yaml").write_text(json.dumps(dict(
+            schema=2, kind="module", name=name, version="2026.1219.1", contract="1.0.0",
+            dependencies={} if name == "b" else {"b": "[1.0.0, 2.0.0)"},
+            exports={"api": "run"}, distribution={"include": ["manifest.yaml", "run"]})))
+    return api.Install(home, meta=tmp_path, packages=("a", "c"))
 
 
-class InstallationApiTests(unittest.TestCase):
-    def setUp(self):
-        self.temp = tempfile.TemporaryDirectory(prefix="installation-")
-        self.addCleanup(self.temp.cleanup)
-        self.catalog = Path(self.temp.name) / "catalog"
-        self.store = Path(self.temp.name) / "store"
-        self.write("a", _manifest("a", deps={"b": ">=2026.12.01.1,<2027.01.01.1"}))
-        self.write("b", _manifest("b"))
-
-    def write(self, directory: str, body: str) -> Path:
-        path = self.catalog / directory / "manifest.yaml"
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(body, encoding="utf-8", newline="\n")
-        (self.catalog / directory / "src").mkdir(parents=True, exist_ok=True)
-        (self.catalog / directory / "src" / "mod.py").write_text("VALUE = 1\n", encoding="utf-8")
-        return path
-
-    def test_plan_is_deterministic_and_orders_dependencies_first(self):
-        plan = i.build_install_plan(self.catalog, ["a"])
-        self.assertEqual(plan["order"], ["b", "a"])
-        self.assertEqual(i.build_install_plan(self.catalog, ["a"]), plan)
-
-    def test_preview_writes_nothing(self):
-        before = sorted(p.name for p in self.catalog.rglob("*"))
-        i.build_install_plan(self.catalog, ["a"])
-        self.assertEqual(sorted(p.name for p in self.catalog.rglob("*")), before)
-        self.assertFalse(self.store.exists())
-
-    def test_apply_installs_shared_dependency_once_and_is_idempotent(self):
-        plan = i.build_install_plan(self.catalog, ["a"])
-        first = i.apply_plan(self.store, plan, source_root=self.catalog)
-        self.assertEqual(sorted(first["installed"]), ["a", "b"])
-        self.assertTrue((self.store / "b" / "src" / "mod.py").is_file())
-        lock = (self.store / "manifest.lock").read_text(encoding="utf-8")
-        second = i.apply_plan(self.store, plan, source_root=self.catalog)
-        self.assertEqual(sorted(second["installed"]), ["a", "b"])
-        self.assertEqual((self.store / "manifest.lock").read_text(encoding="utf-8"), lock)
-
-    def test_hand_modified_file_stops_the_run_and_is_preserved(self):
-        plan = i.build_install_plan(self.catalog, ["a"])
-        i.apply_plan(self.store, plan, source_root=self.catalog)
-        target = self.store / "a" / "src" / "mod.py"
-        target.write_text("VALUE = 'hand edited'\n", encoding="utf-8")
-        with self.assertRaises(i.InstallPlanError) as caught:
-            i.apply_plan(self.store, plan, source_root=self.catalog)
-        self.assertIn("手改", str(caught.exception))
-        self.assertEqual(target.read_text(encoding="utf-8"), "VALUE = 'hand edited'\n")
-
-    def test_partial_failure_rolls_the_whole_batch_back(self):
-        plan = i.build_install_plan(self.catalog, ["a"])
-        i.apply_plan(self.store, plan, source_root=self.catalog)
-        before = {p.relative_to(self.store).as_posix(): p.read_bytes()
-                  for p in sorted(self.store.rglob("*")) if p.is_file()}
-        broken = dict(plan)
-        broken["packages"] = [dict(item) for item in plan["packages"]]
-        broken["packages"][0]["source"] = str(self.catalog / "missing")
-        with self.assertRaises(Exception):
-            i.apply_plan(self.store, broken, source_root=self.catalog)
-        after = {p.relative_to(self.store).as_posix(): p.read_bytes()
-                 for p in sorted(self.store.rglob("*")) if p.is_file()}
-        self.assertEqual(before, after)
-
-    def test_interrupted_transaction_keeps_backup_for_manual_recovery(self):
-        backup = Path(self.temp.name) / "txn"
-        paths = [self.store / "manifest.lock"]
-        i.begin_transaction(backup, paths)
-        self.assertTrue((backup / "manifest.json").is_file())
-        # a killed run leaves the backup in place; rollback restores absence
-        i.rollback_transaction(backup)
-        self.assertFalse((self.store / "manifest.lock").exists())
+def apply(install):
+    install.apply(install.preview()["approval"], gate=lambda repo: "isolated")
 
 
-if __name__ == "__main__":
-    unittest.main()
+def test_preview_is_deterministic_dependency_first_and_read_only(install):
+    plan = install.preview()
+    assert [p["name"] for p in plan["lock"]["packages"]] == ["b", "a", "c"]
+    assert plan == install.preview()
+    assert not list(install.home.iterdir())
+
+
+def test_idempotent_reinstall_and_shared_removal(install):
+    apply(install)
+    lock = api.read(install.home)["lock"]
+    assert not install.preview()["changes"]
+    apply(install)
+    assert api.read(install.home)["lock"] == lock
+    remove = api.Remove((("module", "a"),))
+    api.apply(install.home, remove, api.preview(install.home, remove).digest)
+    modules = install.home / ".agents/modules"
+    assert not list((modules / "a").rglob("*"))
+    assert [r["name"] for r in api.read(install.home)["lock"]["packages"]] == ["b", "c"]
+    for name in "bc":
+        assert (modules / name / "run").read_text() == name
+
+
+def test_reinstall_binds_source_and_preserves_edits(install):
+    apply(install)
+    before = api.read(install.home)
+    target = install.home / ".agents/modules/a/run"
+    target.unlink()
+    approval = install.preview()["approval"]
+    changed = install.meta / "agent/modules/a/run"
+    changed.write_bytes(b"new")
+    with pytest.raises(ValueError):
+        install.apply(approval, gate=lambda repo: "isolated")
+    assert not target.exists() and api.read(install.home) == before
+    changed.write_bytes(b"a")
+    apply(install)
+    assert target.read_bytes() == b"a" and api.read(install.home) == before
+    target.write_bytes(b"manual")
+    assert ".agents/modules/a/run" in install.preview()["protected"]
+    apply(install)
+    assert target.read_bytes() == b"manual" and api.read(install.home) == before
+
+
+@pytest.mark.parametrize("failure", [RuntimeError, KeyboardInterrupt])
+def test_batch_failure_releases_or_recovers_before_retry(install, failure):
+    source = install.source()
+    digest = api.preview(install.home, source).digest
+
+    def interrupt(path):
+        if path == api.managed.STATE:
+            raise failure
+
+    with pytest.raises(failure):
+        api.apply(install.home, source, digest, checkpoint=interrupt)
+    if failure is KeyboardInterrupt:
+        assert api.managed.recover(install.home)
+    assert not list(install.home.iterdir())
+    apply(install)
+    assert api.read(install.home)["lock"] == source.plan.lock
+
+
+@pytest.mark.parametrize("legacy", [
+    ".agents/rules", ".agents/layouts", ".agents/semantics", ".agents/protocols",
+    ".agents/scripts", ".agents/skills/agent-repair", ".agents/modules/platform/distribution/catalog",
+])
+def test_legacy_layout_requires_manual_review_without_writes(install, legacy):
+    path = install.home / legacy / "keep"
+    path.parent.mkdir(parents=True)
+    path.write_bytes(b"legacy")
+    before = path.stat().st_mtime_ns
+    with pytest.raises(ValueError, match="历史"):
+        install.preview()
+    assert path.read_bytes() == b"legacy" and path.stat().st_mtime_ns == before
+    assert not (install.home / api.managed.LOCK).exists()
+
+
+def test_default_resources_bind_approval_and_preserve_edits(install):
+    agent = install.meta / "agent"
+    for name in ("core/engineering/contracts", "core/writing", "core/foundation/scripts/lib"):
+        root = agent / "modules" / name
+        root.mkdir(parents=True)
+        (root / "run").write_bytes(b"module")
+        manifest = json.loads((agent / "modules/b/manifest.yaml").read_bytes())
+        (root / "manifest.yaml").write_text(json.dumps(dict(manifest, name=name)))
+    skills = agent / "skills"
+    skill = skills / "sample"
+    skill.mkdir(parents=True)
+    (skill / "SKILL.md").write_text("---\nname: sample\n---\nhello")
+    (skill / "manifest.yaml").write_text(json.dumps(dict(
+        schema=2, kind="skill", name="sample", version="2026.1228.1", contract="1.0.0",
+        exports={"entry": "SKILL.md"}, distribution={"include": ["SKILL.md"]})))
+    route = skills / "routing.md"
+    route.write_bytes(b"first")
+    request = api.Install(install.home, meta=install.meta)
+    approval = request.preview()["approval"]
+    route.write_bytes(b"second")
+    with pytest.raises(ValueError):
+        request.apply(approval, gate=lambda repo: "isolated")
+    assert not list(install.home.iterdir())
+    apply(request)
+    config = install.home / ".agents/configs"
+    routing = install.home / ".agents/skills/routing.md"
+    assert config.read_bytes() == b"WORK_SPACE=~\n"
+    assert routing.read_bytes() == b"second"
+    config.write_bytes(b"WORK_SPACE=~/custom\n")
+    routing.write_bytes(b"custom")
+    apply(request)
+    assert config.read_bytes() == b"WORK_SPACE=~/custom\n"
+    assert routing.read_bytes() == b"custom"

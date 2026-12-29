@@ -147,7 +147,7 @@ doc_abs="$(docsconfig_doc_abs)"
 [[ -n "${KNOWLEDGE_TYPE:-}" ]] || error ".docsconfig 缺少 KNOWLEDGE_TYPE"
 UPGRADE_MODE="${MODE_OVERRIDE:-auto}"
 
-readonly COMPAT_TOOL="$SCRIPT_DIR/../upgrade-compat.py"
+readonly COMPAT_TOOL="$_AGENT_HOME/modules/knowledge/distribution/upgrade-compat.py"
 if [[ "$CHECK_COMPAT" == 1 ]]; then
   [[ "$APPLY_SCAFFOLD" == 0 && "$REWRITE_AGENT_PATHS" == 0 && -z "$META_PATH_OVERRIDE" \
     && -z "$VERSION_OVERRIDE" && -z "$MODE_OVERRIDE" && -z "$BATCH_FILTER" && "$LIST_VERSIONS" == 0 ]] \

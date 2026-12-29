@@ -1,14 +1,12 @@
-schema_version: 1
 kind: module
 name: knowledge/distribution
-version: "2026.12.28.1"
-contract_version: "1.0"
+version: 2026.1228.1
 dependencies:
-  knowledge/authoring/production/build: ">=2026.12.19.1,<2027.01.01.1"
-  knowledge/ontology/model: ">=2026.12.19.1,<2027.01.01.1"
-  core/foundation/common/filesystem: ">=2026.12.19.2,<2027.01.01.1"
-  core/foundation/scripts/lib: ">=2026.12.19.1,<2027.01.01.1"
-  knowledge/instance/cli: ">=2026.12.19.1,<2027.01.01.1"
+  knowledge/authoring/production/build: '[1.0.0, 2.0.0)'
+  knowledge/ontology/model: '[1.0.0, 2.0.0)'
+  core/foundation/common/filesystem: '[1.2.0, 2.0.0)'
+  core/foundation/scripts/lib: '[1.0.0, 2.0.0)'
+  knowledge/instance/cli: '[1.0.0, 2.0.0)'
 exports:
   installation: installation.py
   publishing: publishing.py
@@ -19,3 +17,5 @@ exports:
 distribution:
   include: [manifest.yaml, __init__.py, library.py, navigation.py, model.py, batch.py, installation.py, publishing.py, upgrade.py, upgrade-compat.py, cli/]
   dev: [tests]
+schema: 2
+contract: 1.0.0

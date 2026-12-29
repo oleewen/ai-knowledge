@@ -1,88 +1,56 @@
-"""Publishing tests: changed-only releases, digest gate, offline bundle, local double."""
-from __future__ import annotations
+"""Verify local Git releases, exact replay, and partial delivery reporting."""
+import json
+import subprocess
 
-import hashlib
-import sys
-import tempfile
-import unittest
-from pathlib import Path
+import pytest
 
-_AGENT = Path(__file__).resolve().parents[5]
-if str(_AGENT) not in sys.path:
-    sys.path.insert(0, str(_AGENT))
-
-from modules.platform.distribution import publishing as p  # noqa: E402
-
-SPAN = ">=2026.12.01.1,<2027.01.01.1"
+from modules.platform.distribution.publishing import stable
+from modules.platform.distribution.resolution import official, replay
 
 
-def _manifest(name: str, version: str, deps: dict[str, str] | None = None, kind: str = "module") -> str:
-    lines = [f"kind: {kind}", f"name: {name}", f'version: "{version}"', "dependencies:"]
-    for dep, constraint in (deps or {}).items():
-        lines.append(f'  {dep}: "{constraint}"')
-    lines += ["distribution:", "  include: [manifest.yaml]"]
-    return "\n".join(lines) + "\n"
+def test_offline_combination_and_digest_gate(tmp_path, monkeypatch):
+    def git(*args):
+        subprocess.run(["git", "-c", "user.name=test", "-c", "user.email=test@example.org",
+                        *args], cwd=tmp_path, check=True)
 
+    suite = "agent/dev/test_combination.py"
+    (tmp_path / suite).parent.mkdir(parents=True)
+    (tmp_path / suite).write_text("def test_pair(): pass\n")
+    for name in "ab":
+        folder = tmp_path / "agent/modules" / name
+        folder.mkdir(parents=True)
+        (folder / "run").write_text(name)
+        (folder / "manifest.yaml").write_text(json.dumps(dict(
+            schema=2, kind="module", name=name, version="2026.1219.1", contract="1.0.0",
+            dependencies={"b": "[1.0.0, 2.0.0)"} if name == "a" else {},
+            exports={"api": "run"}, distribution={"include": ["manifest.yaml", "run"]})))
+    git("init", "-q")
+    git("add", ".")
+    git("commit", "-qm", "fixture")
+    request = dict(version="2026.1219.1", roots={"module:a": None}, acceptance=suite)
+    monkeypatch.delenv("AGENT_OFFICIAL_GIT", raising=False)
+    with pytest.raises(ValueError, match="正式源缺失"):
+        official.Index()
+    monkeypatch.setenv("AGENT_OFFICIAL_GIT", str(tmp_path))
+    index = official.Index()
+    result, payload, pool, tools = stable.plan(tmp_path, request, index)
+    assert [item["tag"] for item in result["releases"]] == [
+        "modules/b/v2026.1219.1", "modules/a/v2026.1219.1"]
+    assert stable.plan(tmp_path, request, index)[:2] == (result, payload)
+    for item in result["releases"]:
+        assert official.digest(payload[item["artifact"]]) == item["digest"]
+    with pytest.raises(ValueError):
+        stable.plan(tmp_path, dict(request, bytes={"a": "tampered"}), index)
+    batch = stable.batch(index, result, payload, {})
+    raw = batch["releases/2026.1219.1/manifest.lock"].data
+    lock = result["lock"]
+    assert replay(raw, pool, source=index.source, platform=lock["platform"], cli=tools,
+                  snapshot=index.revision, lock_sha256=result["lock_sha256"]) == lock
 
-class PublishingApiTests(unittest.TestCase):
-    def setUp(self):
-        self.temp = tempfile.TemporaryDirectory(prefix="publishing-")
-        self.addCleanup(self.temp.cleanup)
-        self.root = Path(self.temp.name)
+    def destination(action, tag, commit, source):
+        if tag.startswith("modules/a/"):
+            raise RuntimeError("offline")
 
-    def write(self, directory: str, body: str) -> Path:
-        path = self.root / directory / "manifest.yaml"
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(body, encoding="utf-8", newline="\n")
-        return path
-
-    def test_only_changed_packages_are_released(self):
-        low = self.write("b-low", _manifest("b", "2026.12.19.1"))
-        self.write("b-high", _manifest("b", "2026.12.19.2"))
-        self.write("a", _manifest("a", "2026.12.19.1", {"b": SPAN}))
-        published = {"packages": {"b": {"version": "2026.12.19.2",
-                                        "digest": hashlib.sha256((self.root / "b-high" / "manifest.yaml").read_bytes()).hexdigest()}}}
-        plan = p.release_plan(published, {"roots": ["a"], "manifests": self.root})
-        self.assertEqual([item["name"] for item in plan["releases"]], ["a"])
-        self.assertEqual(plan["combination"], ["b", "a"])
-        self.assertEqual(plan["releases"][0]["tag"], "modules/a/v2026.12.19.1")
-
-    def test_digest_mismatch_blocks(self):
-        self.write("a", _manifest("a", "2026.12.19.1"))
-        with self.assertRaises(ValueError) as caught:
-            p.release_plan({"packages": {}}, {"roots": ["a"], "manifests": self.root,
-                                              "bytes": {"a": b"tampered"}})
-        self.assertTrue(str(caught.exception).startswith("摘要异常:"))
-
-    def test_publish_point_needs_version_and_commit(self):
-        point = p.publish_point("2026.12.19", "abc123")
-        self.assertEqual(point["identity"], "2026.12.19@abc123")
-        self.assertEqual(point["marker"], "docs-publish: version 2026.12.19")
-        with self.assertRaises(p.PublishingError):
-            p.publish_point("2026.12.19", "")
-
-    def test_offline_bundle_is_reproducible(self):
-        manifest = self.write("a", _manifest("a", "2026.12.19.1"))
-        plan = p.release_plan({"packages": {}}, {"roots": ["a"], "manifests": self.root})
-        sources = {"a": manifest}
-        first = self.root / "bundle-1"
-        second = self.root / "bundle-2"
-        index1 = p.build_offline_bundle(plan, sources, first)
-        index2 = p.build_offline_bundle(plan, sources, second)
-        self.assertEqual(index1, index2)
-        self.assertEqual((first / "index.json").read_bytes(), (second / "index.json").read_bytes())
-        self.assertTrue((first / "releases" / "2026.12.19.1" / "a").is_file())
-
-    def test_local_double_simulates_partial_remote_failure(self):
-        self.write("a", _manifest("a", "2026.12.19.1", {"b": SPAN}))
-        self.write("b", _manifest("b", "2026.12.19.1"))
-        plan = p.release_plan({"packages": {}}, {"roots": ["a"], "manifests": self.root})
-        result = p.simulate_destinations(plan, ["local-double"], failing=["a"])
-        self.assertTrue(result["partial"])
-        self.assertEqual(result["stopped_at"], "a")
-        self.assertEqual(result["written"], ["b"])
-        self.assertIn("pending", result["evidence"])
-
-
-if __name__ == "__main__":
-    unittest.main()
+    report = stable.deliver(result, ["tag", "push"], destination)
+    assert report == dict(completed=["record", "tag:modules/b/v2026.1219.1"],
+                          stopped="tag:modules/a/v2026.1219.1", error="offline")

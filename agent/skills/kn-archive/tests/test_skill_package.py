@@ -20,6 +20,31 @@ def _digest(payload: dict) -> str:
 
 
 class KnArchivePackageTests(unittest.TestCase):
+    def test_stage_preview_rejects_invalid_clause_hosts(self):
+        for target in ("UNKNOWN-A#R1", "AC-001#1", "AS-C#R1", "MS-B#R1",
+                       "MS-B/API-C#R1", "MS-B/APP-A/AS-C#R1", "APP-A/FT-A#R1"):
+            with self.subTest(target=target):
+                data = {"links": {"FR-1": [target]}}
+                result = subprocess.run([sys.executable, SCRIPT, "stage-preview"],
+                                        input=json.dumps(data), text=True, capture_output=True)
+                self.assertEqual(result.returncode, 1, result.stdout)
+                self.assertEqual(result.stdout, "")
+                self.assertTrue(result.stderr.strip())
+
+    def test_archive_cli_blocks_conflicts(self):
+        fact = dict(subject="APP-A/MS-B/AS-C", scope="refund", version="1",
+                    effective="2026-01-01", verified_at="2026-01-02",
+                    recorded_at="2026-01-03", evidence="legacy.py:42",
+                    kind="current", value="315s", capability="AC-A")
+        data = {"existing": [fact], "incoming": [dict(fact, value="5s")]}
+        result = subprocess.run([sys.executable, SCRIPT, "stage-preview"],
+                                input=json.dumps(data), text=True, capture_output=True)
+        self.assertEqual(result.returncode, 1, result.stderr)
+        plan = json.loads(result.stdout)
+        self.assertFalse(plan["writes"])
+        self.assertEqual(plan["add"], [])
+        self.assertEqual(len(plan["conflicts"]), 2)
+
     def test_skill_manifest_and_entry(self):
         sys.path.insert(0, str(AGENT))
         from modules.core.development.skills import check_skill

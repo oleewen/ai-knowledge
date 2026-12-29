@@ -93,7 +93,8 @@ class PublicValidation(ValidationCase):
 
     def test_ontology(self):
         store = self.installed()
-        self.valid()
+        entity = self.valid()
+        entity.write_text(entity.read_text().replace("hierarchy: VC", "hierarchy: VC\nresponsibility_org: 交易中心"))
         domain_schema = self.doc / 'ontology' / 'schema.json'
         domain_schema.parent.mkdir(parents=True, exist_ok=True)
         initialized = subprocess.run([

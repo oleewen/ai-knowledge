@@ -1,36 +1,37 @@
-schema_version: 1
 kind: module
 name: core/foundation/scripts/lib
-version: "2026.12.19.1"
-contract_version: "1.0"
+version: 2026.1219.1
 dependencies: {}
 exports:
+  version: version.sh
   docs_core: docs-core.sh
   bash: bash.sh
   docsconfig: docsconfig.sh
 distribution:
   include:
-    - manifest.yaml
-    - agent-layout.sh
-    - agents.sh
-    - backup.sh
-    - bash.sh
-    - docs-core.sh
-    - docsconfig-fields.sh
-    - docsconfig-store.sh
-    - docsconfig-workspace.sh
-    - docsconfig.sh
-    - file-io.sh
-    - function_labels.sh
-    - git-remote.sh
-    - knowledge-link-paths.sh
-    - knowledge-links-yaml.sh
-    - knowledge-links.sh
-    - log-io.sh
-    - logging.sh
-    - path.sh
-    - resolve.sh
-    - rewrite.sh
-    - runtime-paths.sh
-    - slot-softlink.sh
-    - version.sh
+  - manifest.yaml
+  - agent-layout.sh
+  - agents.sh
+  - backup.sh
+  - bash.sh
+  - docs-core.sh
+  - docsconfig-fields.sh
+  - docsconfig-store.sh
+  - docsconfig-workspace.sh
+  - docsconfig.sh
+  - file-io.sh
+  - function_labels.sh
+  - git-remote.sh
+  - knowledge-link-paths.sh
+  - knowledge-links-yaml.sh
+  - knowledge-links.sh
+  - log-io.sh
+  - logging.sh
+  - path.sh
+  - resolve.sh
+  - rewrite.sh
+  - runtime-paths.sh
+  - slot-softlink.sh
+  - version.sh
+schema: 2
+contract: 1.0.0

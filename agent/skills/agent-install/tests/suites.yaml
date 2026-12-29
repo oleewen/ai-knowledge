@@ -4,6 +4,5 @@ suites:
     path: cases
     tags: [quick]
   - id: agent-install-python
-    runner: unittest
+    runner: pytest
     path: .
-    tags: [explicit]

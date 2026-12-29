@@ -1,23 +1,26 @@
-schema_version: 1
 kind: skill
 name: kn-build
-version: "2026.12.27.1"
-contract_version: "1.0"
+version: 2026.1227.1
 dependencies:
-  knowledge/authoring/production/build: ">=2026.12.19.1,<2027.01.01.1"
-  knowledge/instance/document: ">=2026.12.19.1,<2027.01.01.1"
-  knowledge/authoring/authoring/handoff: ">=2026.12.19.1,<2027.01.01.1"
-  knowledge/indexing/navigation: ">=2026.12.19.1,<2027.01.01.1"
-  knowledge/indexing/blocks: ">=2026.12.19.1,<2027.01.01.1"
+  knowledge/authoring/production/build: '[1.0.0, 2.0.0)'
+  knowledge/instance/document: '[1.0.0, 2.0.0)'
+  knowledge/authoring/authoring/handoff: '[1.0.0, 2.0.0)'
+  knowledge/indexing/navigation: '[1.0.0, 2.0.0)'
+  knowledge/indexing/blocks: '[1.0.0, 2.0.0)'
 exports:
   entry: SKILL.md
   cli: scripts/build.py
 distribution:
   include:
-    - manifest.yaml
-    - SKILL.md
-    - agents/openai.yaml
-    - references
-    - scripts/build.py
-    - scripts/maintain.py
-  dev: [tests, evals, agents/grader.md]
+  - manifest.yaml
+  - SKILL.md
+  - agents/openai.yaml
+  - references
+  - scripts/build.py
+  - scripts/maintain.py
+  dev:
+  - tests
+  - evals
+  - agents/grader.md
+schema: 2
+contract: 1.0.0

@@ -59,7 +59,10 @@ class ContractPrinciplesTests(unittest.TestCase):
 
         self.assertIn("../agent/modules/core/engineering/contracts/architecture.md", company_design)
         self.assertIn("../agent/modules/knowledge/ontology/model/contracts/principles.md", company_design)
-        self.assertNotIn("architecture-principles.md", company_design)
+        chapter = "| 应用 | 应用架构原则 | `architecture-principles.md` |"
+        self.assertEqual(company_design.count(chapter), 1)
+        self.assertTrue((ROOT / "enterprise/knowledge/application/chapters/architecture-principles.md").is_file())
+        self.assertNotIn("architecture-principles.md", company_design.replace(chapter, ""))
         self.assertIn("core/engineering/contracts/architecture.md", knowledge_readme)
         self.assertIn("ontology/model/contracts/principles.md", knowledge_readme)
         self.assertIn("[doc-simplify/SKILL.md](../../../../skills/doc-simplify/SKILL.md)", simplify)

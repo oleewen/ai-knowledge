@@ -48,7 +48,7 @@
 
 #### 正式发布标题例外
 
-仅 `kb-publish` 正式版本发布的 subject 使用 `docs-publish: version yyyy.MM.dd`，供升级器识别发布边界。此例外不适用于普通提交或发布正文；body 仍用中文。发布仍须遵守用户确认门禁。
+仅 `kb-publish` 正式版本发布的 subject 使用 `docs-publish: version yyyy.MMdd.N`，供升级器识别发布边界。此例外不适用于普通提交或发布正文；body 仍用中文。发布仍须遵守用户确认门禁。
 
 ```text
 <type>(<scope>): <subject>

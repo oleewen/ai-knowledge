@@ -1,13 +1,11 @@
-schema_version: 1
 kind: module
 name: sdx/architecture
-version: "2026.12.19.1"
-contract_version: "1.0"
+version: 2026.1219.1
 dependencies:
-  core/foundation/scripts/lib: ">=2026.12.19.1,<2027.01.01.1"
-  sdx/shared: ">=2026.12.19.1,<2027.01.01.1"
-  knowledge/federation: ">=2026.12.19.1,<2027.01.01.1"
-  knowledge/instance/document: ">=2026.12.19.1,<2027.01.01.1"
+  core/foundation/scripts/lib: '[1.0.0, 2.0.0)'
+  sdx/shared: '[1.0.0, 2.0.0)'
+  knowledge/federation: '[1.0.0, 2.0.0)'
+  knowledge/instance/document: '[1.0.0, 2.0.0)'
 exports:
   api: __init__.py
   validate_asd: src/sdx-architect/validate-asd.sh
@@ -19,5 +17,15 @@ exports:
   labels: labels.py
   central_spec: contracts/central-spec.md
 distribution:
-  include: [manifest.yaml, __init__.py, src/, templates/, handoff.py, labels.py, contracts/]
-  dev: [tests]
+  include:
+  - manifest.yaml
+  - __init__.py
+  - src/
+  - templates/
+  - handoff.py
+  - labels.py
+  - contracts/
+  dev:
+  - tests
+schema: 2
+contract: 1.0.0

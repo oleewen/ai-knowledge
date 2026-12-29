@@ -31,6 +31,7 @@ class _Package:
     manifest: str
     root_rel: str
     dependencies: dict[str, str]
+    capability_dependencies: set[str]
     exports: set[str]
     include: list[str]
     dev: list[str]
@@ -98,6 +99,10 @@ def _load_packages(root: Path, skipped) -> list[_Package]:
         dependencies = data.get("dependencies") or {}
         if not isinstance(dependencies, dict):
             dependencies = {}
+        capabilities = data.get("capabilities", {})
+        if not isinstance(capabilities, dict) or not all(isinstance(group, dict) for group in capabilities.values()):
+            skipped[manifest_rel] = "invalid_or_unsupported_capabilities"
+            capabilities = {}
         exports = data.get("exports") or {}
         derived = data.get("derived") or []
         if not isinstance(derived, list):
@@ -113,6 +118,8 @@ def _load_packages(root: Path, skipped) -> list[_Package]:
                 manifest=manifest_rel,
                 root_rel=root_rel,
                 dependencies={str(key): str(value) for key, value in dependencies.items()},
+                capability_dependencies={str(name) for group in capabilities.values()
+                                         for name in group},
                 exports=_export_paths(exports),
                 include=_str_list(distribution.get("include")),
                 dev=_str_list(distribution.get("dev")),

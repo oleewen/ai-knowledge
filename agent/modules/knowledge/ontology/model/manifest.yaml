@@ -1,6 +1,6 @@
 kind: module
 name: knowledge/ontology/model
-version: "2026.12.19.1"
+version: 2026.1219.1
 exports:
   system_controls: system_controls.py
   roles_rules: roles_rules.py
@@ -19,28 +19,35 @@ exports:
   definitions_schema: schemas/definitions.json
   load_model: src/loader.py
   schema: schemas/schema.json
+  vocabulary: generated/vocabulary.ttl
+  shapes: generated/shapes.ttl
+  profile_schema: generated/profile.schema.json
+  capabilities: generated/capabilities.json
   schema_schema: schemas/schema.schema.json
   schema_template: templates/schema-template.json
 distribution:
   include:
-    - system_controls.py
-    - roles_rules.py
-    - process_activity.py
-    - terms.py
-    - status.py
-    - errors.py
-    - source.py
-    - frontmatter.py
-    - platform_supply.py
-    - profile.py
-    - business_objects.py
-    - solution.py
-    - edge_rules.py
-    - src/
-    - schemas/
-    - templates/
-    - generated/
-    - contracts/
-    - manifest.yaml
-    - README.md
-  dev: [tests]
+  - system_controls.py
+  - roles_rules.py
+  - process_activity.py
+  - terms.py
+  - status.py
+  - errors.py
+  - source.py
+  - frontmatter.py
+  - platform_supply.py
+  - profile.py
+  - business_objects.py
+  - solution.py
+  - edge_rules.py
+  - src/
+  - schemas/
+  - templates/
+  - generated/
+  - contracts/
+  - manifest.yaml
+  - README.md
+  dev:
+  - tests
+schema: 2
+contract: 1.1.0
