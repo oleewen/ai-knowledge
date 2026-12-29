@@ -1,6 +1,6 @@
 # Workspace 工作区发现与上下文独立包
 
-> 版本 2026.12.19.1 的[清单](manifest.yaml)导出 [Python API](__init__.py)，入口为 discover 和 runtime_scripts。下文的目标目录和契约示例供后续扩展，实际交付范围以清单为准。
+> 版本 2026.1219.1 的[清单](manifest.yaml)导出 [Python API](__init__.py)，入口为 discover 和 runtime_scripts。下文的目标目录和契约示例供后续扩展，实际交付范围以清单为准。
 
 ## 边界与职责
 

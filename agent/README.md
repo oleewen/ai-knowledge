@@ -43,9 +43,9 @@ bash agent/dev/architecture/run.sh
 
 ## 安装约定
 
-切换前确认同名技能只有一个管理方，先在隔离目标验证复制安装，核对安装清单、精确锁与制品摘要。发现漂移时保留现场，按 `agent-repair` 核验恢复。用 `agent-upgrade` 预览升级。
+切换前确认同名技能只有一个管理方，先在隔离目标验证复制安装，核对安装清单、精确锁与制品摘要。发现漂移时保留现场，缺件时用 `agent-install` 重装原组合，事务中断先核验内部恢复结果。用 `agent-upgrade` 预览升级。
 
-安装树以 `$HOME/.agents` 为根。工程目标只改变 IDE 链接位置。技能私有脚本留在技能内，共享命令直接使用下表的模块入口。工程总规范和 [Git 规范](modules/core/engineering/contracts/git.md) 由 `core/engineering/contracts` 发布，依赖 [Markdown 规范](modules/core/writing/contracts/documents/markdown.md) 所在的 `core/writing`。
+安装树以 `$HOME/.agents` 为根。传给安装入口的 `--home` 指向包含该树的隔离主目录。技能私有脚本留在技能内，共享命令直接使用下表的模块入口。工程总规范和 [Git 规范](modules/core/engineering/contracts/git.md) 由 `core/engineering/contracts` 发布，依赖 [Markdown 规范](modules/core/writing/contracts/documents/markdown.md) 所在的 `core/writing`。
 
 | 原命令 | 公开入口 |
 | --- | --- |
@@ -56,7 +56,7 @@ bash agent/dev/architecture/run.sh
 | federation-link/docs-link.sh | [联邦建联](modules/knowledge/federation/docs-link.sh) |
 | federation-write.py | [联邦写入](modules/knowledge/federation/federation-write.py) |
 | function_labels.py | [归属标签](modules/sdx/architecture/labels.py) |
-| upgrade-compat.py | [升级检查](modules/platform/distribution/upgrade/upgrade-compat.py) |
+| upgrade-compat.py | [升级检查](modules/knowledge/distribution/upgrade-compat.py) |
 
 ```bash
 bash "$HOME/.agents/modules/knowledge/instance/cli/scripts/validate-knowledge.sh" --json

@@ -1,7 +1,7 @@
 # Instance 实例模块（4 包，目标态）
 
 > **定位**：实例身份、文档表达、标准交换与 CLI；保留标准实体交接契约。4 个独立发布包：`identity`、`document`、`exchange`、`cli`。现有契约位于 [contracts/](contracts/overview.md)。
-> **边界**：Instance 不依赖 Federation（禁止反向依赖）；不要求安装 Ontology Engine/Storage/Query，读写实例可只依赖 Model 轻量契约或独立运行。
+> **边界**：Instance 核心不依赖 Federation，CLI 直接依赖 Federation；不要求安装 Ontology Engine/Storage/Query，读写实例可只依赖 Model 轻量契约或独立运行。
 
 ## 独立包与依赖矩阵
 

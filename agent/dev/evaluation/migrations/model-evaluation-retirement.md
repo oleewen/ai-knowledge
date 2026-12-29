@@ -1,6 +1,6 @@
 # 模型评测资产迁移台账
 
-本台账记录退役模型评测前的资产去向。evals.json 的 47 条用例按稳定 ID 逐项登记，10 组端到端场景按场景 ID 登记。路由样本继续由确定性契约检查覆盖。
+本台账记录退役模型评测前的资产去向。原始台账有 47 条用例。当前按 evals.json 登记 46 条，已退出清单的 ID 另保留原始记录，10 组端到端场景按场景 ID 登记。路由样本继续由确定性契约检查覆盖。
 
 ## 路由与技能用例
 
@@ -21,7 +21,6 @@
 | agent-install | agent-install-shared-tree-001 | 人工验收清单：agent-install/tests/ACCEPTANCE.md |
 | agent-publish | agent-publish-001 | 原有 packages tests 的 Skill 触发与输出检查；后续差异以实际回归测试覆盖为准 |
 | agent-remove | agent-remove-trigger-001 | 原有 packages tests 的 Skill 触发与输出检查；后续差异以实际回归测试覆盖为准 |
-| agent-repair | agent-repair-trigger-001 | 原有 packages tests 的 Skill 触发与输出检查；后续差异以实际回归测试覆盖为准 |
 | agent-upgrade | agent-upgrade-trigger-001 | 原有 packages tests 的 Skill 触发与输出检查；后续差异以实际回归测试覆盖为准 |
 | agent-upgrade | agent-upgrade-not-trigger-001 | 原有 packages tests 的 Skill 触发与输出检查；后续差异以实际回归测试覆盖为准 |
 | doc-merge | doc-merge-trigger-001 | 原有 packages tests 的 Skill 触发与输出检查；后续差异以实际回归测试覆盖为准 |
@@ -47,12 +46,22 @@
 | sdx-decision | sdx-decision-trigger-001 | 原有 packages tests 的 Skill 触发与输出检查；后续差异以实际回归测试覆盖为准 |
 | sdx-design | sdx-design-trigger-001 | 原有 packages tests 的 Skill 触发与输出检查；后续差异以实际回归测试覆盖为准 |
 | sdx-domain-division | sdx-domain-division-trigger-001 | 原有 packages tests 的 Skill 触发与输出检查；后续差异以实际回归测试覆盖为准 |
-| sdx-feature | sdx-feature-trigger-001 | 原有 packages tests 的 Skill 触发与输出检查；后续差异以实际回归测试覆盖为准 |
-| sdx-function-spec | sdx-function-spec-trigger-001 | 原有 packages tests 的 Skill 触发与输出检查；后续差异以实际回归测试覆盖为准 |
+| sdx-fsd | sdx-fsd-trigger-001 | 技能触发与输出检查，实际断言待复核 |
 | sdx-prd | sdx-prd-trigger-001 | 原有 packages tests 的 Skill 触发与输出检查；后续差异以实际回归测试覆盖为准 |
 | sdx-review | sdx-review-trigger-001 | 原有 packages tests 的 Skill 触发与输出检查；后续差异以实际回归测试覆盖为准 |
 | sdx-solution | sdx-solution-trigger-001 | 原有 packages tests 的 Skill 触发与输出检查；后续差异以实际回归测试覆盖为准 |
+| sdx-srs | sdx-srs-trigger-001 | 技能触发与输出检查，实际断言待复核 |
 | sdx-test | sdx-test-trigger-001 | 原有 packages tests 的 Skill 触发与输出检查；后续差异以实际回归测试覆盖为准 |
+## 退役记录
+
+以下为原始登记。缺件场景现由安装技能按原组合重装，事务失败由安装事务恢复。
+
+> | agent-repair | agent-repair-trigger-001 | 原有 packages tests 的 Skill 触发与输出检查；后续差异以实际回归测试覆盖为准 |
+
+> | sdx-feature | sdx-feature-trigger-001 | 原有 packages tests 的 Skill 触发与输出检查；后续差异以实际回归测试覆盖为准 |
+
+> | sdx-function-spec | sdx-function-spec-trigger-001 | 原有 packages tests 的 Skill 触发与输出检查；后续差异以实际回归测试覆盖为准 |
+
 ## 隔离行为场景
 
 | 场景 ID | 主要承接 |
@@ -72,4 +81,4 @@
 
 ## 尚待验证
 
-本台账完成了逐项盘点与拟定去向，不代表对应自动化测试已证明与旧模型断言等价。删除行为用例或隔离场景前，必须核对指定回归测试的实际断言，或记录其退役理由。当前已新增的 agent-install 清单只承接其高风险授权与写入场景。其余 36 条行为用例及 9 组隔离场景仍需按实际断言复核，复核通过前保留原始资产。
+本台账完成了逐项盘点与拟定去向，不代表对应自动化测试已证明与旧模型断言等价。删除行为用例或隔离场景前，必须核对指定回归测试的实际断言，或记录其退役理由。当前已新增的 agent-install 清单只承接其高风险授权与写入场景。其余行为用例及 9 组隔离场景仍需按实际断言复核，复核通过前保留原始资产。

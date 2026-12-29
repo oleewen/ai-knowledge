@@ -20,7 +20,7 @@
     {
       "kind": "adjacent",
       "prompt": "安装树缺了受管文件，按原版本补回，不要换版本。",
-      "expect": "agent-repair"
+      "expect": "agent-install"
     },
     {
       "kind": "ambiguous",

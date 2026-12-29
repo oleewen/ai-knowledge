@@ -1,6 +1,6 @@
 # ontology/engine · 图构建与校验引擎（目标态）
 
-> **定位**：消费 Model 公开契约，按生成、图构建、校验、推理、溯源与流水线组织；仅依赖 Model 本体契约，不依赖 Storage/Query/CLI 或 Skill。
+> **定位**：消费 Model 公开契约，按生成、图构建、校验、推理、溯源与流水线组织；直接依赖 Model 与 Federation，不依赖 Skill。
 > **边界**：固定输入与生效模型快照；不直接解析联邦清单（消费标准批次中的已解析引用/来源/未解析项）。
 
 ## 文件级目标目录树
@@ -33,6 +33,6 @@ agent/modules/knowledge/ontology/engine/
 
 ## 依赖与独立升级验收
 
-- 只依赖 `knowledge/ontology/model` 公开契约；不得依赖 Storage/Query/CLI、Skill 或 `dev/`。
-- 校验无需 Storage；Engine 可独立安装使用。验收：轻量模型校验、模型管理、校验推理、构建失败保留旧库、覆盖不足报告、非法输入与失败恢复。
+- 与 Federation 共用 Model 的默认模型加载接口。build 能力声明 Storage，query 能力声明 Query 和 Ontology CLI。
+- 校验不写数据库，安装闭包经 Federation 和 Query 包含 Storage；Engine 可独立安装使用。验收：轻量模型校验、模型管理、校验推理、构建失败保留旧库、覆盖不足报告、非法输入与失败恢复。
 - 可点击链接只指向现存文件（如 `../model/README.md`）；未落地目录以文本说明。

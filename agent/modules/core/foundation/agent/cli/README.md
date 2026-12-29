@@ -1,6 +1,6 @@
 # Foundation Agent CLI 独立包
 
-> 版本 2026.12.19.1 的[清单](manifest.yaml)导出 [Python API](__init__.py)，入口为 help_text、run、main。下文的目标目录和契约示例供后续扩展，实际交付范围以清单为准。
+> 版本 2026.1219.1 的[清单](manifest.yaml)导出 [Python API](__init__.py)，入口为 help_text、run、main。下文的目标目录和契约示例供后续扩展，实际交付范围以清单为准。
 
 本包只承担**通用 CLI 基础设施**。领域命令的业务语义、专属参数、结果字段和退出码归领域包或技能所有。CLI 不静态依赖全部命令提供方，也不通过动态发现绕过依赖声明。Foundation 组入口为 `agent/modules/core/foundation/README.md`（目标态，本轮不改），总体架构见 [Agent 模块化架构设计](../../../../../DESIGN.md)。
 
