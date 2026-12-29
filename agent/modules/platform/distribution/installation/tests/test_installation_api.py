@@ -96,3 +96,37 @@ def test_legacy_layout_requires_manual_review_without_writes(install, legacy):
         install.preview()
     assert path.read_bytes() == b"legacy" and path.stat().st_mtime_ns == before
     assert not (install.home / api.managed.LOCK).exists()
+
+
+def test_default_resources_bind_approval_and_preserve_edits(install):
+    agent = install.meta / "agent"
+    for name in ("core/engineering/contracts", "core/writing", "core/foundation/scripts/lib"):
+        root = agent / "modules" / name
+        root.mkdir(parents=True)
+        (root / "run").write_bytes(b"module")
+        manifest = json.loads((agent / "modules/b/manifest.yaml").read_bytes())
+        (root / "manifest.yaml").write_text(json.dumps(dict(manifest, name=name)))
+    skill = agent / "skills/sample"
+    skill.mkdir(parents=True)
+    (skill / "SKILL.md").write_text("---\nname: sample\n---\nhello")
+    (skill / "manifest.yaml").write_text(json.dumps(dict(
+        schema=2, kind="skill", name="sample", version="2026.1228.1", contract="1.0.0",
+        exports={"entry": "SKILL.md"}, distribution={"include": ["SKILL.md"]})))
+    route = agent / "skills/routing.md"
+    route.write_bytes(b"first")
+    request = api.Install(install.home, meta=install.meta)
+    approval = request.preview()["approval"]
+    route.write_bytes(b"second")
+    with pytest.raises(ValueError):
+        request.apply(approval, gate=lambda repo: "isolated")
+    assert not list(install.home.iterdir())
+    apply(request)
+    config = install.home / ".agents/configs"
+    routing = install.home / ".agents/skills/routing.md"
+    assert config.read_bytes() == b"WORK_SPACE=~\n"
+    assert routing.read_bytes() == b"second"
+    config.write_bytes(b"WORK_SPACE=~/custom\n")
+    routing.write_bytes(b"custom")
+    apply(request)
+    assert config.read_bytes() == b"WORK_SPACE=~/custom\n"
+    assert routing.read_bytes() == b"custom"
