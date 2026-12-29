@@ -2,6 +2,17 @@
 # 知识库升级：脚本负责 main 发布快照、版本/模式、批次清单与 scaffold；正文重填由 Skill 编排。
 set -euo pipefail
 
+# Package-plan requests return before scanning or applying, even for legacy callers.
+if [[ -z "${DOCS_UPGRADE_PACKAGE_PLAN_INSTALLED:-}" ]]; then
+  for arg in "$@"; do
+    case "$arg" in
+      --apply-scaffold|--rewrite-agent-paths)
+        echo "[ERROR] $arg 已停用，升级写入请使用 kb-upgrade" >&2
+        exit 2 ;;
+    esac
+  done
+fi
+
 readonly SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 _AGENT_HOME="$SCRIPT_DIR"
 while [[ "$_AGENT_HOME" != "/" && ! -d "$_AGENT_HOME/modules" ]]; do

@@ -8,7 +8,7 @@
 - [publishing.py](publishing.py) 选择及发布四层版本。首次新发布的提交正文写入唯一的 `KB-Cutover: 1`，首父链上的该提交划定新历史。发布标题采用 `docs-publish: version yyyy.MMdd.N`。显式指定日期，当日从 1 递增。缺少边界时日常选版不返回历史同形标记。
 - [upgrade.py](upgrade.py) 按库预览、应用及验收。旧库须从原来源核实版本和完整提交。只在核验旧提交时识别改名前的 solution 和 company 目录。应用前将文档和配置备份到库旁的独立目录。验收前保留原版本，验收摘要绑定本批文件与身份。验收失败时只恢复本批未外改项。全量和增量都保留本地定制，上游删除只列入 `retained_removed`。双方改动不一致时预览列出 `conflicts`，阻止应用。
 - [library.py](library.py) 读取提交模板、配置与实例快照。[入口文件](__init__.py) 标识 Python 包。
-- [批次命令](cli/docs-upgrade.sh) 使用 [来源](cli/lib/source.sh)、[扫描](cli/lib/scan.sh)、[实体](cli/lib/entity_align.py)和[需求](cli/lib/requirement_align.py)规则生成批次。[骨架处理](cli/lib/apply.sh)在副本中执行，[batch.py](batch.py) 复用升级计划，仅写入本批受管差异。备份在库旁的 .kb-backup-* 目录，不推进基线。[兼容检查](upgrade-compat.py) 调用 Instance 导出。
+- [批次命令](cli/docs-upgrade.sh) 使用 [来源](cli/lib/source.sh)、[扫描](cli/lib/scan.sh)、[实体](cli/lib/entity_align.py)和[需求](cli/lib/requirement_align.py)规则生成批次。仅支持预览与列版本。[batch.py](batch.py) 只核对基线。[旧写入入口](cli/lib/apply.sh)拒绝写入。升级须经 [kb-upgrade](../../../skills/kb-upgrade/SKILL.md) 重新预览、核准、应用与验收。[兼容检查](upgrade-compat.py) 调用 Instance 导出。
 - [消费者回归](tests/test_consumer.py) 在临时 Git 库验证数字选版和基线拒绝。四个技能的 tests 目录覆盖生命周期命令。
 
 ## 验收与恢复

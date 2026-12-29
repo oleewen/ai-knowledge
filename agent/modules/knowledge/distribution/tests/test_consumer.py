@@ -42,8 +42,8 @@ class ShellConsumer(unittest.TestCase):
                            "REPO_DIR=consumer\nDOC_DIR=docs\nKNOWLEDGE_TYPE=application\n"
                            f"BASELINE_VERSION=2026.1228.9\nBASELINE_COMMIT={git('rev-parse', 'HEAD')}\n")
 
-            def run(*args):
-                return subprocess.run([shutil.which("bash", path="/opt/homebrew/bin:/usr/local/bin") or shutil.which("bash"), str(CLI), "--meta-path", str(source), *args],
+            def run(*args, entry=CLI):
+                return subprocess.run([shutil.which("bash", path="/opt/homebrew/bin:/usr/local/bin") or shutil.which("bash"), str(entry), "--meta-path", str(source), *args],
                                       cwd=repo, capture_output=True, text=True)
 
             result = run("--list-versions")
@@ -54,6 +54,28 @@ class ShellConsumer(unittest.TestCase):
             self.assertNotEqual(rejected.returncode, 0)
             self.assertIn("基线", rejected.stdout + rejected.stderr)
             cfg.write_text(cfg.read_text().replace(git("rev-parse", "HEAD"), git("rev-parse", "HEAD~1")))
-            applied = run("--apply-scaffold", "--batch", "root")
-            self.assertEqual(applied.returncode, 0, applied.stderr + applied.stdout)
-            self.assertEqual((doc / "DESIGN.md").read_text(), "version: 2026.1228.9\n")
+            def snapshot():
+                return {p.relative_to(repo): (p.lstat().st_mtime_ns,
+                                              p.read_bytes() if p.is_file() else None)
+                        for p in repo.rglob("*")}
+
+            before = snapshot()
+            preview = run("--dry-run", "--batch", "root")
+            self.assertEqual(preview.returncode, 0, preview.stderr + preview.stdout)
+            self.assertIn("批次 root", preview.stdout)
+            self.assertEqual(snapshot(), before)
+            legacy = CLI.parents[3] / "platform/distribution/upgrade/cli/docs-upgrade.sh"
+            for entry in (CLI, legacy):
+                for flag in ("--apply-scaffold", "--rewrite-agent-paths"):
+                    with self.subTest(entry=entry, flag=flag):
+                        (doc / "README.md").write_bytes(b"external edit")
+                        before = snapshot()
+                        denied = run(flag, "--batch", "root", entry=entry)
+                        self.assertNotEqual(denied.returncode, 0)
+                        self.assertIn("kb-upgrade", denied.stderr + denied.stdout)
+                        self.assertEqual(snapshot(), before)
+                        self.assertFalse(list(root.glob(".kb-backup-*")))
+            for output in (preview.stdout + preview.stderr, run("--help").stdout):
+                self.assertIn("kb-upgrade", output)
+                self.assertNotIn("--apply-scaffold", output)
+                self.assertNotIn("--rewrite-agent-paths", output)

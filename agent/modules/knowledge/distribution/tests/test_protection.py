@@ -156,7 +156,7 @@ class Protection(unittest.TestCase):
             upgrade.accept_library_upgrade(self.repo, approve=applied["accept_digest"])
         self.assertEqual(self.snapshot(), expected)
 
-    def test_scaffold_batch_keeps_local_templates_and_unknown_files(self):
+    def test_legacy_batch_only_checks_baseline(self):
         from modules.knowledge.distribution import batch
 
         (self.doc / "README.md").write_bytes(b"local")
@@ -165,11 +165,13 @@ class Protection(unittest.TestCase):
         args = self.repo, self.source, self.options["version"], git(self.source, "rev-parse", "HEAD"), stage
         self.publish(2)
         args += (self.options["version"], git(self.source, "rev-parse", "HEAD"), "full")
-        batch.run("prepare", *args)
-        for name in (*self.protected, "README.md"):
-            (stage / "docs" / name).write_bytes(b"scaffold")
-        batch.run("commit", *args)
-        self.assertEqual(self.snapshot(), before)
+        batch.run("check", *args)
+        for action in ("prepare", "commit"):
+            with self.subTest(action=action):
+                with self.assertRaisesRegex(ValueError, "kb-upgrade"):
+                    batch.run(action, *args)
+                self.assertFalse(stage.exists())
+                self.assertEqual(self.snapshot(), before)
 
     def test_clean_git_accepts_only_the_planned_changes(self):
         (self.doc / "README.md").write_bytes(b"original\n")
