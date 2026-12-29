@@ -2,33 +2,29 @@
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/../test-lib.sh"
 fixture_setup
-# 使用真实模块及其导出，仅在临时源上将旧依赖格式改成夹具契约。
-"$TEST_PYTHON" -B - "$ROOT_DIR/agent/modules" "$meta/agent/modules" <<'PY'
-import json, shutil, sys
+# 原样取新版技能和模块清单，按实际依赖复制隔离源。
+roots=sdx/architecture,knowledge/instance/cli,agent-upgrade
+"$TEST_PYTHON" -B - "$ROOT_DIR/agent" "$meta/agent" "$roots" <<'PY'
+import shutil, sys
 from pathlib import Path
 import yaml
 
-source, target = map(Path, sys.argv[1:])
-pending = ["sdx/architecture", "knowledge/instance/cli", "platform/distribution/upgrade"]
+source, target = map(Path, sys.argv[1:3])
+pending = [Path("skills" if name == "agent-upgrade" else "modules", name)
+           for name in sys.argv[3].split(",")]
 seen = set()
 while pending:
-    name = pending.pop()
-    if name in seen:
+    path = pending.pop()
+    if path in seen:
         continue
-    seen.add(name)
-    root = source / name
+    seen.add(path)
+    root = source / path
     data = yaml.safe_load((root / "manifest.yaml").read_bytes())
-    pending.extend(data.get("dependencies", {}))
-    dest = target / name
-    shutil.copytree(root, dest, dirs_exist_ok=True, ignore=shutil.ignore_patterns(
+    assert data["schema"] == 2, path
+    pending.extend(Path("modules", name) for name in data.get("dependencies", {}))
+    shutil.copytree(root, target / path, dirs_exist_ok=True, ignore=shutil.ignore_patterns(
         "tests", "__pycache__", "*.pyc", ".DS_Store", ".pytest_cache"))
-    if data.get("schema") != 2:
-        data = dict(schema=2, kind="module", name=name, contract="1.0.0", version="2026.1228.1",
-                    exports=data["exports"], distribution=data["distribution"],
-                    dependencies={dep: "[1.0.0, 2.0.0)" for dep in data.get("dependencies", {})})
-        (dest / "manifest.yaml").write_text(json.dumps(data))
 PY
-roots=sdx/architecture,knowledge/instance/cli,platform/distribution/upgrade
 # 消费端仍读取 WORK_SPACE，新安装器不再配置工作区。
 mkdir -p "$store"
 printf 'WORK_SPACE=%s\n' "$home" >"$store/configs"
@@ -108,18 +104,56 @@ before="$(shasum docs/knowledge-links.yaml)"
 "$BASH5" "$federation/docs-link.sh" --link --target "$home/provider"
 "$BASH5" "$federation/docs-link.sh" --check
 
-mkdir -p plan/files target
-for item in alpha beta; do
-  echo old >"target/$item"
-  echo new >"plan/files/$item"
-  printf '%s\t%s\n' "$item" "$(shasum -a 256 "plan/files/$item" | cut -d ' ' -f1)" >>plan/order
-done
-echo old >target/manifest.lock
-echo new >plan/manifest.lock
-if DOCS_UPGRADE_INJECT=second-write "$BASH5" -c 'source "$1"; apply_package_switch target plan' \
-  bash "$store/modules/platform/distribution/upgrade/cli/lib/apply.sh" 2>error.log; then
-  fail "第二次写入故障未阻断"
-fi
-grep -q 第二包写入失败 error.log
-for item in alpha beta manifest.lock; do [[ "$(cat "target/$item")" == old ]]; done
+# 以临时源提供两包新版制品，走已安装的升级入口和真实事务。
+before="$(snapshot_tree "$store")"
+"$py" -IB - "$store" "$meta" "$roots" <<'PY'
+import contextlib, functools, io, json, runpy, sys
+from pathlib import Path
+from unittest.mock import patch
+import yaml
+
+store, meta = map(Path, sys.argv[1:3])
+roots = sys.argv[3].split(",")
+upgrade = runpy.run_path(str(store / "skills/agent-upgrade/scripts/upgrade.py"))["main"]
+from modules.platform.distribution.installation import Install, managed
+
+targets = roots[:2]
+expected = {}
+for name in targets:
+    relative = Path("modules", name, "manifest.yaml")
+    path = meta / "agent" / relative
+    data = yaml.safe_load(path.read_bytes())
+    date, serial = data["version"].rsplit(".", 1)
+    data["version"] = f"{date}.{int(serial) + 1}"
+    path.write_text(yaml.safe_dump(data, sort_keys=False))
+    expected[str(Path(".agents") / relative)] = path.read_bytes()
+
+def provider(source):
+    candidate = Install(store.parent, meta, tuple(roots)).source()
+    lock = candidate.plan.lock
+    assert lock["source"] == source
+    context = {k: lock[k] for k in ("source", "platform", "snapshot")}
+    return context, candidate.candidates, candidate.cli
+
+args = ["--store", str(store.parent), "--source-kind", "repo", "--source", "local-source",
+        "--packages", ",".join(targets)]
+with contextlib.redirect_stdout(io.StringIO()) as output:
+    assert upgrade(["preview", *args], official=provider) == 0
+plan = json.loads(output.getvalue())
+assert expected.keys() <= set(plan["files"])
+
+written = set()
+def interrupt(name):
+    if name in expected:
+        assert (store.parent / name).read_bytes() == expected[name]
+        written.add(name)
+        if written == expected.keys():
+            raise OSError("第二包写入失败")
+
+with patch.object(managed, "apply", functools.partial(managed.apply, checkpoint=interrupt)):
+    with contextlib.redirect_stderr(io.StringIO()) as error:
+        assert upgrade(["apply", *args, "--approve", plan["approval"]], official=provider) == 1
+assert written == expected.keys() and "第二包写入失败" in error.getvalue(), error.getvalue()
+PY
+[[ "$(snapshot_tree "$store")" == "$before" ]] || fail "升级失败未恢复包、锁或归属"
 pass "隔离模块安装、导出检查、校验、标签、预览、链接与升级回退"
