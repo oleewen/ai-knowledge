@@ -55,7 +55,7 @@ cat >"$SRC/agent/skills/demo-skill/SKILL.md" <<'MD'
 name: demo-skill
 description: test skill with cli dep
 cli:
-  - demo-cli
+  demo-cli: "[0.0.1, 0.0.2)"
 ---
 
 # demo-skill
@@ -93,6 +93,13 @@ assert_file_exists "$FAKE_HOME/.agents/skills/demo-skill/SKILL.md"
 assert_contains ".codex/cli/demo-cli" "$LOG2"
 assert_contains "agent/cli/demo-cli" "$LOG2"
 assert_contains "agent/cli/shared-lib" "$LOG2"
+
+# 核对包内版本，左闭右开，预览不能接受上界。
+printf '[project]\nname = "demo-cli"\nversion = "0.0.2"\n' >"$SRC/agent/cli/demo-cli/pyproject.toml"
+if run_installed "$LOG2" --scope=s --from "$SRC/agent/skills/demo-skill" --agents=codex --dry-run >"$SRC/error" 2>&1; then
+  test_fail "CLI 上界不应通过预览"
+fi
+assert_contains "CLI 不匹配" "$SRC/error"
 
 # 3) dry-run 不创建 venv
 LOG3="$FAKE_HOME/dry.log"

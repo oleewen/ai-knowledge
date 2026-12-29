@@ -11,7 +11,7 @@ AGENT_ROOT = Path(__file__).resolve().parents[3]
 if str(AGENT_ROOT) not in sys.path:
     sys.path.insert(0, str(AGENT_ROOT))
 
-from modules.platform.distribution import installation  # noqa: E402
+from modules.knowledge.distribution import installation  # noqa: E402
 
 
 def _path_config(args: argparse.Namespace) -> dict[str, str]:
@@ -34,6 +34,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--doc-dir", default="docs")
     parser.add_argument("--agent-root", required=True)
     parser.add_argument("--agent-dir", default=".agents")
+    parser.add_argument("--seed", action="store_true")
     parser.add_argument("--approve")
     args = parser.parse_args(argv)
     kwargs = {
@@ -43,7 +44,8 @@ def main(argv: list[str] | None = None) -> int:
         "path_config": _path_config(args),
     }
     try:
-        plan = installation.preview_initialize_library(args.target, **kwargs)
+        preview = installation.preview_seed_library if args.seed else installation.preview_initialize_library
+        plan = preview(args.target, **kwargs)
         payload = dict(plan)
         payload["approval"] = installation.approval_digest(plan)
         if args.action == "preview":
@@ -52,7 +54,8 @@ def main(argv: list[str] | None = None) -> int:
         if not args.approve:
             print("缺少批准摘要", file=sys.stderr)
             return 1
-        result = installation.initialize_library(args.target, approve=args.approve, **kwargs)
+        apply = installation.seed_library if args.seed else installation.initialize_library
+        result = apply(args.target, approve=args.approve, **kwargs)
         print(json.dumps(result, ensure_ascii=False, sort_keys=True))
         return 0
     except Exception as exc:

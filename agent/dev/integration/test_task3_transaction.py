@@ -139,8 +139,10 @@ class Task3TransactionTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertTrue((home / ".agents/.agent-install/ownership.json").is_file())
         self.assertTrue((home / ".agents/platform-discovery.json").is_file())
-        self.assertTrue((home / ".codex/skills").is_dir())
-        self.assertTrue((home / ".agents/platform-discovery.json").is_file())
+        modules = home / ".codex/modules"
+        self.assertTrue(modules.is_symlink())
+        self.assertEqual(modules.resolve(), (home / ".agents/modules").resolve())
+        self.assertEqual((modules / "a/src/a.txt").read_text(), "new-a\n")
 
     def test_actual_upgrade_entry_injection_restores_ownership_and_discovery(self):
         target = self.root / "upgrade-target"

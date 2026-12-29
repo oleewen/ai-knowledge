@@ -1,0 +1,659 @@
+{
+  "base": "c548dc7f79934c8444b36c1dd90aa9b1a5cccc9d",
+  "inventory": {
+    "platform": "macOS-26.2-arm64-arm-64bit",
+    "python": "3.12.11",
+    "bash": "GNU bash, version 5.3.9(1)-release (aarch64-apple-darwin25.1.0)",
+    "git": "git version 2.53.0",
+    "yaml": "6.0.5",
+    "tags": [],
+    "releases": [],
+    "shallow": "false",
+    "counts": {
+      "module": 70,
+      "skill": 36
+    },
+    "contracts": {
+      "1.0": 103,
+      "missing": 2,
+      "3.0": 1
+    },
+    "model_consumers": [
+      "knowledge/authoring/authoring/governance",
+      "knowledge/authoring/maintenance/merge",
+      "knowledge/authoring/maintenance/revise",
+      "knowledge/authoring/maintenance/tag",
+      "knowledge/authoring/production/archive",
+      "knowledge/authoring/production/build",
+      "knowledge/authoring/production/distill",
+      "knowledge/authoring/production/extract",
+      "knowledge/federation",
+      "knowledge/indexing/navigation",
+      "knowledge/instance/cli",
+      "knowledge/instance/document",
+      "knowledge/instance/exchange",
+      "knowledge/instance/identity",
+      "knowledge/ontology/cli",
+      "knowledge/ontology/engine",
+      "knowledge/ontology/query",
+      "knowledge/ontology/storage"
+    ],
+    "default": {
+      "requested": [
+        "agent-install",
+        "agent-remove",
+        "agent-repair",
+        "agent-upgrade",
+        "doc-merge",
+        "doc-review",
+        "doc-revise",
+        "doc-simplify",
+        "grilling",
+        "kb-install",
+        "kb-link",
+        "kb-reset",
+        "kb-upgrade",
+        "kn-agent",
+        "kn-archive",
+        "kn-build",
+        "kn-distill",
+        "kn-extract",
+        "kn-index",
+        "kn-ontology",
+        "kn-review",
+        "kn-tag",
+        "sdd",
+        "sdx-analysis",
+        "sdx-architecture",
+        "sdx-decision",
+        "sdx-design",
+        "sdx-domain-division",
+        "sdx-fsd",
+        "sdx-prd",
+        "sdx-review",
+        "sdx-solution",
+        "sdx-srs",
+        "sdx-test"
+      ],
+      "order": [
+        "core/collaboration/interaction/authorization",
+        "core/collaboration/workflow/model",
+        "core/collaboration/workflow/light-flow",
+        "core/foundation/common/markdown",
+        "core/writing",
+        "core/engineering/contracts",
+        "core/foundation/scripts/lib",
+        "platform/distribution/catalog",
+        "platform/distribution/resolution",
+        "platform/distribution/installation",
+        "agent-install",
+        "agent-remove",
+        "agent-repair",
+        "core/foundation/common/filesystem",
+        "knowledge/ontology/model",
+        "knowledge/instance/identity",
+        "knowledge/instance/document",
+        "knowledge/ontology/storage",
+        "knowledge/ontology/query",
+        "knowledge/federation",
+        "knowledge/instance/exchange",
+        "platform/validation/contracts",
+        "platform/validation/engine",
+        "knowledge/instance/cli",
+        "platform/distribution/upgrade",
+        "agent-upgrade",
+        "knowledge/authoring/authoring/governance",
+        "knowledge/authoring/authoring/overview",
+        "knowledge/authoring/maintenance/merge",
+        "doc-merge",
+        "doc-review",
+        "knowledge/authoring/maintenance/revise",
+        "doc-revise",
+        "doc-simplify",
+        "core/collaboration/interaction/questioning",
+        "core/collaboration/interaction/grilling",
+        "grilling",
+        "kb-install",
+        "kb-link",
+        "kb-reset",
+        "kb-upgrade",
+        "kn-agent",
+        "knowledge/authoring/authoring/handoff",
+        "knowledge/authoring/production/archive",
+        "kn-archive",
+        "knowledge/authoring/production/build",
+        "knowledge/indexing/blocks",
+        "knowledge/indexing/navigation",
+        "kn-build",
+        "knowledge/authoring/production/distill",
+        "kn-distill",
+        "knowledge/authoring/production/extract",
+        "kn-extract",
+        "knowledge/indexing/scanning",
+        "kn-index",
+        "knowledge/ontology/cli",
+        "kn-ontology",
+        "kn-review",
+        "knowledge/authoring/maintenance/tag",
+        "kn-tag",
+        "sdd",
+        "sdx/analysis",
+        "sdx/shared",
+        "sdx-analysis",
+        "sdx/architecture",
+        "sdx/decision",
+        "sdx-architecture",
+        "sdx-decision",
+        "sdx/design",
+        "sdx-design",
+        "sdx/domains",
+        "sdx-domain-division",
+        "sdx-fsd",
+        "sdx/prd",
+        "sdx-prd",
+        "sdx-review",
+        "sdx/solution",
+        "sdx-solution",
+        "sdx/srs",
+        "sdx-srs",
+        "sdx/testing",
+        "sdx-test"
+      ]
+    },
+    "platform_dirs": {
+      "claude": ".claude",
+      "codex": ".codex",
+      "cursor": ".cursor",
+      "kiro": ".kiro",
+      "trae": ".trae",
+      "workbuddy": ".workbuddy"
+    },
+    "agent_selectors": {
+      "a": "cursor codex claude trae kiro workbuddy",
+      "all": "cursor codex claude trae kiro workbuddy"
+    },
+    "other_edges": {
+      "optional_dependencies": 7,
+      "capabilities": 0,
+      "dev_dependencies": 0
+    },
+    "public": {
+      "knowledge/ontology/model": {
+        "version": "2026.12.19.1",
+        "contract_version": null,
+        "schema_version": null,
+        "exports": {
+          "system_controls": "system_controls.py",
+          "roles_rules": "roles_rules.py",
+          "process_activity": "process_activity.py",
+          "terms": "terms.py",
+          "status": "status.py",
+          "errors": "errors.py",
+          "source": "source.py",
+          "frontmatter": "frontmatter.py",
+          "platform_supply": "platform_supply.py",
+          "profile": "profile.py",
+          "business_objects": "business_objects.py",
+          "solution": "solution.py",
+          "edge_rules": "edge_rules.py",
+          "load_model": "src/loader.py",
+          "schema": "schemas/schema.json",
+          "schema_schema": "schemas/schema.schema.json",
+          "schema_template": "templates/schema-template.json"
+        },
+        "missing_exports": []
+      },
+      "sdd": {
+        "version": "2026.12.27.6",
+        "contract_version": null,
+        "schema_version": 1,
+        "exports": {
+          "entry": "SKILL.md",
+          "publish": "scripts/publish.py",
+          "dispatch": "scripts/dispatch.py",
+          "spec": "assets/spec-template.md",
+          "workspace": "references/contracts/workspace.md",
+          "api": "scripts/lib/workspace.py",
+          "ticket": "references/contracts/ticket.md",
+          "ticket_template": "assets/ticket-template.md",
+          "execution": "references/contracts/execution.md",
+          "sdd": "scripts/sdd.py",
+          "acceptance": "references/contracts/acceptance.md",
+          "timing": "scripts/lib/timing.py",
+          "acceptance_api": "scripts/lib/acceptance.py",
+          "acceptance_template": "assets/acceptance-template.md"
+        },
+        "missing_exports": []
+      }
+    }
+  },
+  "cases": {
+    "missing": {
+      "argv": [
+        "python",
+        "-B",
+        "$TMP/source/agent/skills/agent-install/scripts/install.py",
+        "preview",
+        "--source",
+        "$TMP/source/agent",
+        "--store",
+        "$TMP/missing/.agents",
+        "--packages",
+        "sdd"
+      ],
+      "code": 1,
+      "before": 0,
+      "after": 0,
+      "unchanged": true,
+      "error": "包已安装，请选择升级或修复"
+    },
+    "shell_retry": {
+      "argv": [
+        "bash",
+        "$TMP/source/agent/skills/agent-install/scripts/agent-install.sh",
+        "--meta",
+        "$TMP/source",
+        "--scope=s",
+        "--agents=codex",
+        "--workspace",
+        "$TMP/missing/ws",
+        "--packages",
+        "sdd"
+      ],
+      "code": 0,
+      "before": 0,
+      "after": 1,
+      "unchanged": false
+    },
+    "lock_only": {
+      "argv": [
+        "bash",
+        "$TMP/source/agent/skills/agent-install/scripts/agent-install.sh",
+        "--meta",
+        "$TMP/source",
+        "--scope=s",
+        "--agents=codex",
+        "--workspace",
+        "$TMP/release/ws",
+        "--lock",
+        "$TMP/release/release/manifest.lock"
+      ],
+      "code": 1,
+      "before": 2,
+      "after": 2,
+      "unchanged": true,
+      "error": "缺少包选择"
+    },
+    "named_lock": {
+      "argv": [
+        "bash",
+        "$TMP/source/agent/skills/agent-install/scripts/agent-install.sh",
+        "--meta",
+        "$TMP/source",
+        "--scope=s",
+        "--agents=codex",
+        "--workspace",
+        "$TMP/release/ws",
+        "--lock",
+        "$TMP/release/release/manifest.lock",
+        "--packages",
+        "sdd"
+      ],
+      "code": 0,
+      "before": 2,
+      "after": 3,
+      "unchanged": false
+    },
+    "dangling": {
+      "argv": [
+        "python",
+        "-B",
+        "$TMP/source/agent/skills/agent-remove/scripts/remove.py",
+        "apply",
+        "--source",
+        "$TMP/source/agent",
+        "--store",
+        "$TMP/release/.agents",
+        "--packages",
+        "sdd",
+        "--approve",
+        "$PREVIEW_APPROVAL"
+      ],
+      "code": 0,
+      "before": 3,
+      "after": 4,
+      "unchanged": false
+    },
+    "root": {
+      "argv": [
+        "python",
+        "-B",
+        "$TMP/source/agent/skills/agent-remove/scripts/remove.py",
+        "apply",
+        "--source",
+        "$TMP/source/agent",
+        "--store",
+        "$TMP/root/.agents",
+        "--packages",
+        "core/foundation/common/markdown",
+        "--approve",
+        "$PREVIEW_APPROVAL"
+      ],
+      "code": 0,
+      "before": 5,
+      "after": 5,
+      "unchanged": true
+    },
+    "both": {
+      "argv": [
+        "bash",
+        "$TMP/source/bootstrap.sh",
+        "--components=both",
+        "--preview",
+        "--agents=codex",
+        "--workspace",
+        "$TMP/both",
+        "--meta",
+        "$TMP/source",
+        "--doc-target",
+        "$TMP/both/project/docs-probe",
+        "--packages",
+        "sdd"
+      ],
+      "code": 0,
+      "before": 6,
+      "after": 6,
+      "unchanged": true
+    },
+    "shared": {
+      "argv": [
+        "python",
+        "-B",
+        "$TMP/source/agent/skills/agent-upgrade/scripts/upgrade.py",
+        "preview",
+        "--source",
+        "$TMP/source/catalog",
+        "--store",
+        "$TMP/upgrade/.agents",
+        "--packages",
+        "a",
+        "--source-kind",
+        "repo"
+      ],
+      "code": 1,
+      "before": 7,
+      "after": 7,
+      "unchanged": true,
+      "error": "依赖未解决: a/shared"
+    },
+    "joint": {
+      "argv": [
+        "python",
+        "-B",
+        "$TMP/source/agent/skills/agent-upgrade/scripts/upgrade.py",
+        "preview",
+        "--source",
+        "$TMP/source/catalog",
+        "--store",
+        "$TMP/upgrade/.agents",
+        "--packages",
+        "a,shared",
+        "--source-kind",
+        "repo"
+      ],
+      "code": 0,
+      "before": 7,
+      "after": 7,
+      "unchanged": true
+    },
+    "resolution_lock": {
+      "argv": [
+        "bash",
+        "$TMP/source/agent/skills/agent-install/scripts/agent-install.sh",
+        "--meta",
+        "$TMP/source",
+        "--scope=s",
+        "--agents=codex",
+        "--workspace",
+        "$TMP/resolution/ws",
+        "--packages",
+        "sdd",
+        "--lock",
+        "$TMP/resolution/resolution.lock"
+      ],
+      "code": 1,
+      "before": 8,
+      "after": 8,
+      "unchanged": true,
+      "error": "锁摘要失配: core/foundation/common/markdown"
+    }
+  },
+  "states": [
+    {
+      "dirs": [
+        ".agents",
+        ".agents/.agent-install",
+        ".agents/modules",
+        ".agents/modules/core",
+        ".agents/modules/core/foundation",
+        ".agents/modules/core/foundation/common",
+        ".agents/modules/core/foundation/common/markdown",
+        ".agents/skills",
+        ".agents/skills/sdd",
+        ".agents/skills/sdd/agents",
+        ".agents/skills/sdd/assets",
+        ".agents/skills/sdd/references",
+        ".agents/skills/sdd/references/contracts",
+        ".agents/skills/sdd/references/tospec",
+        ".agents/skills/sdd/scripts",
+        ".agents/skills/sdd/scripts/lib",
+        ".codex",
+        ".codex/skills"
+      ],
+      "links": {
+        ".codex/modules": {
+          "target": "$TMP/missing/.agents/modules",
+          "live": true
+        },
+        ".codex/skills/sdd": {
+          "target": "$TMP/missing/.agents/skills/sdd",
+          "live": true
+        }
+      },
+      "locks": {
+        ".agents/manifest.lock": "packages:\n  - kind: module\n    name: core/foundation/common/markdown\n    version: \"2026.12.19.1\"\n    digest: \"689f85c23619f9923cf8c37c760de74494adc7986a42f190b55d02fe977911f4\"\n    manifest_digest: \"a7a59505c00f2b36b2aa7731467967959c7d493b7c36c804ae1d6d24b88247b7\"\n  - kind: skill\n    name: sdd\n    version: \"2026.12.27.6\"\n    digest: \"5b2e9d1e31e6453a49e212f09792d056c066660dd3655b77b29f6c145e210a77\"\n    manifest_digest: \"69337e74115298e7f0643014a9a6106d464ef3928e2dbd564bc2a1c6db8803ff\"\n"
+      },
+      "roots": [
+        "sdd"
+      ],
+      "file_count": 44
+    },
+    {
+      "dirs": [
+        ".agents",
+        ".agents/.agent-install",
+        ".agents/modules",
+        ".agents/modules/core",
+        ".agents/modules/core/foundation",
+        ".agents/modules/core/foundation/common",
+        ".agents/modules/core/foundation/common/markdown",
+        ".agents/skills",
+        ".agents/skills/sdd",
+        ".agents/skills/sdd/agents",
+        ".agents/skills/sdd/assets",
+        ".agents/skills/sdd/references",
+        ".agents/skills/sdd/references/contracts",
+        ".agents/skills/sdd/references/tospec",
+        ".agents/skills/sdd/scripts",
+        ".agents/skills/sdd/scripts/lib",
+        ".codex",
+        ".codex/skills"
+      ],
+      "links": {
+        ".codex/modules": {
+          "target": "$TMP/missing/.agents/modules",
+          "live": true
+        },
+        ".codex/skills/sdd": {
+          "target": "$TMP/missing/.agents/skills/sdd",
+          "live": true
+        }
+      },
+      "locks": {
+        ".agents/manifest.lock": "packages:\n  - kind: module\n    name: core/foundation/common/markdown\n    version: \"2026.12.19.1\"\n    digest: \"689f85c23619f9923cf8c37c760de74494adc7986a42f190b55d02fe977911f4\"\n    manifest_digest: \"a7a59505c00f2b36b2aa7731467967959c7d493b7c36c804ae1d6d24b88247b7\"\n  - kind: skill\n    name: sdd\n    version: \"2026.12.27.6\"\n    digest: \"5b2e9d1e31e6453a49e212f09792d056c066660dd3655b77b29f6c145e210a77\"\n    manifest_digest: \"69337e74115298e7f0643014a9a6106d464ef3928e2dbd564bc2a1c6db8803ff\"\n"
+      },
+      "roots": [
+        "sdd"
+      ],
+      "file_count": 45
+    },
+    {
+      "dirs": [
+        "release"
+      ],
+      "links": {},
+      "locks": {
+        "release/manifest.lock": "packages:\n  - kind: module\n    name: core/foundation/common/markdown\n    version: \"2026.12.19.1\"\n    digest: \"689f85c23619f9923cf8c37c760de74494adc7986a42f190b55d02fe977911f4\"\n  - kind: skill\n    name: sdd\n    version: \"2026.12.27.6\"\n    digest: \"5b2e9d1e31e6453a49e212f09792d056c066660dd3655b77b29f6c145e210a77\"\n"
+      },
+      "roots": [],
+      "file_count": 4
+    },
+    {
+      "dirs": [
+        ".agents",
+        ".agents/.agent-install",
+        ".agents/modules",
+        ".agents/modules/core",
+        ".agents/modules/core/foundation",
+        ".agents/modules/core/foundation/common",
+        ".agents/modules/core/foundation/common/markdown",
+        ".agents/skills",
+        ".agents/skills/sdd",
+        ".agents/skills/sdd/agents",
+        ".agents/skills/sdd/assets",
+        ".agents/skills/sdd/references",
+        ".agents/skills/sdd/references/contracts",
+        ".agents/skills/sdd/references/tospec",
+        ".agents/skills/sdd/scripts",
+        ".agents/skills/sdd/scripts/lib",
+        ".codex",
+        ".codex/skills",
+        "release"
+      ],
+      "links": {
+        ".codex/modules": {
+          "target": "$TMP/release/.agents/modules",
+          "live": true
+        },
+        ".codex/skills/sdd": {
+          "target": "$TMP/release/.agents/skills/sdd",
+          "live": true
+        }
+      },
+      "locks": {
+        ".agents/manifest.lock": "packages:\n  - kind: module\n    name: core/foundation/common/markdown\n    version: \"2026.12.19.1\"\n    digest: \"689f85c23619f9923cf8c37c760de74494adc7986a42f190b55d02fe977911f4\"\n    manifest_digest: \"a7a59505c00f2b36b2aa7731467967959c7d493b7c36c804ae1d6d24b88247b7\"\n  - kind: skill\n    name: sdd\n    version: \"2026.12.27.6\"\n    digest: \"5b2e9d1e31e6453a49e212f09792d056c066660dd3655b77b29f6c145e210a77\"\n    manifest_digest: \"69337e74115298e7f0643014a9a6106d464ef3928e2dbd564bc2a1c6db8803ff\"\n",
+        "release/manifest.lock": "packages:\n  - kind: module\n    name: core/foundation/common/markdown\n    version: \"2026.12.19.1\"\n    digest: \"689f85c23619f9923cf8c37c760de74494adc7986a42f190b55d02fe977911f4\"\n  - kind: skill\n    name: sdd\n    version: \"2026.12.27.6\"\n    digest: \"5b2e9d1e31e6453a49e212f09792d056c066660dd3655b77b29f6c145e210a77\"\n"
+      },
+      "roots": [
+        "sdd"
+      ],
+      "file_count": 49
+    },
+    {
+      "dirs": [
+        ".agents",
+        ".agents/.agent-install",
+        ".agents/modules",
+        ".agents/modules/core",
+        ".agents/modules/core/foundation",
+        ".agents/modules/core/foundation/common",
+        ".agents/skills",
+        ".codex",
+        ".codex/skills",
+        "release"
+      ],
+      "links": {
+        ".codex/modules": {
+          "target": "$TMP/release/.agents/modules",
+          "live": true
+        },
+        ".codex/skills/sdd": {
+          "target": "$TMP/release/.agents/skills/sdd",
+          "live": false
+        }
+      },
+      "locks": {
+        ".agents/manifest.lock": "packages:\n",
+        "release/manifest.lock": "packages:\n  - kind: module\n    name: core/foundation/common/markdown\n    version: \"2026.12.19.1\"\n    digest: \"689f85c23619f9923cf8c37c760de74494adc7986a42f190b55d02fe977911f4\"\n  - kind: skill\n    name: sdd\n    version: \"2026.12.27.6\"\n    digest: \"5b2e9d1e31e6453a49e212f09792d056c066660dd3655b77b29f6c145e210a77\"\n"
+      },
+      "roots": [],
+      "file_count": 9
+    },
+    {
+      "dirs": [
+        ".agents",
+        ".agents/.agent-install",
+        ".agents/modules",
+        ".agents/modules/core",
+        ".agents/modules/core/foundation",
+        ".agents/modules/core/foundation/common",
+        ".agents/modules/core/foundation/common/markdown",
+        ".agents/skills",
+        ".agents/skills/sdd",
+        ".agents/skills/sdd/agents",
+        ".agents/skills/sdd/assets",
+        ".agents/skills/sdd/references",
+        ".agents/skills/sdd/references/contracts",
+        ".agents/skills/sdd/references/tospec",
+        ".agents/skills/sdd/scripts",
+        ".agents/skills/sdd/scripts/lib"
+      ],
+      "links": {},
+      "locks": {
+        ".agents/manifest.lock": "packages:\n  - kind: module\n    name: core/foundation/common/markdown\n    version: \"2026.12.19.1\"\n    digest: \"689f85c23619f9923cf8c37c760de74494adc7986a42f190b55d02fe977911f4\"\n    manifest_digest: \"a7a59505c00f2b36b2aa7731467967959c7d493b7c36c804ae1d6d24b88247b7\"\n  - kind: skill\n    name: sdd\n    version: \"2026.12.27.6\"\n    digest: \"5b2e9d1e31e6453a49e212f09792d056c066660dd3655b77b29f6c145e210a77\"\n    manifest_digest: \"69337e74115298e7f0643014a9a6106d464ef3928e2dbd564bc2a1c6db8803ff\"\n"
+      },
+      "roots": [
+        "core/foundation/common/markdown",
+        "sdd"
+      ],
+      "file_count": 44
+    },
+    {
+      "dirs": [
+        "project"
+      ],
+      "links": {},
+      "locks": {},
+      "roots": [],
+      "file_count": 1
+    },
+    {
+      "dirs": [
+        ".agents",
+        ".agents/.agent-install",
+        ".agents/modules",
+        ".agents/modules/a",
+        ".agents/modules/b",
+        ".agents/modules/shared"
+      ],
+      "links": {},
+      "locks": {
+        ".agents/manifest.lock": "packages:\n  - kind: module\n    name: shared\n    version: \"2026.12.19.1\"\n    digest: \"325dc3cb957484eee85edace74164c4fb28dc4872733bce7b26e14a64512a668\"\n    manifest_digest: \"22296b212a432bf402aa48edf77414bba1437384a718353f4e285d0a62d29e1e\"\n  - kind: module\n    name: a\n    version: \"2026.12.19.1\"\n    digest: \"66885ef4ea08eb860b965e314ffa4adfcd09b5b6ee42790a5f5944d97596f499\"\n    manifest_digest: \"cc2200eada08ee6471d3208229bc98f545b33c695a320d112e01e48bb3f2b5da\"\n  - kind: module\n    name: b\n    version: \"2026.12.19.1\"\n    digest: \"48afcbd6cd9362cbe7af867e2ffca9900863e5680ef74272f3d1292acf45f3eb\"\n    manifest_digest: \"3d8d54a0552e8be6ab93f4cc6fe25e787960c0ece1e4f8495cee0d08ab7c4912\"\n"
+      },
+      "roots": [
+        "a",
+        "b"
+      ],
+      "file_count": 7
+    },
+    {
+      "dirs": [],
+      "links": {},
+      "locks": {
+        "resolution.lock": "{\"format\": \"1\", \"roots\": [\"sdd\"], \"strategy\": \"fresh\", \"environment\": {}, \"packages\": [{\"kind\": \"module\", \"name\": \"core/foundation/common/markdown\", \"version\": \"2026.12.19.1\", \"digest\": \"a7a59505c00f2b36b2aa7731467967959c7d493b7c36c804ae1d6d24b88247b7\", \"dependencies\": {}}, {\"kind\": \"skill\", \"name\": \"sdd\", \"version\": \"2026.12.27.6\", \"digest\": \"69337e74115298e7f0643014a9a6106d464ef3928e2dbd564bc2a1c6db8803ff\", \"dependencies\": {\"core/foundation/common/markdown\": \">=2026.12.19.1,<2027.01.01.1\"}}], \"fingerprint\": \"48d8db5543c9bb57efb3670e83794f661dc77b6f0dc97dd4ea9f8e35c16e65e7\"}\n"
+      },
+      "roots": [],
+      "file_count": 1
+    }
+  ]
+}

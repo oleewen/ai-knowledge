@@ -1,9 +1,4 @@
-"""Knowledge-library upgrade profile: align a consumer library to a publish point.
-
-Protects library body and federation identity. Baseline updates only after
-acceptance. Unknown baseline forbids incremental upgrade. Same version allows
-full only.
-"""
+"""Read-only knowledge-library upgrade previews."""
 from __future__ import annotations
 
 import hashlib
@@ -129,22 +124,23 @@ def _tree_files(source: Path, commit: str, layer: str) -> list[str]:
     return files
 
 
-def _changed_files(source: Path, baseline: str, commit: str, layer: str) -> list[str]:
-    listing = _git(source, "diff", "--name-only", baseline, commit, "--", layer)
-    files = []
-    for line in listing.splitlines():
-        relative = _strip_layer(line, layer)
-        if relative and not _protected(relative):
-            files.append(relative)
-    return files
-
-
-def _planned_changes(
-    source: Path, *, commit: str, layer: str, mode: str, baseline_commit: str,
-) -> list[str]:
-    if mode == "incremental":
-        return _changed_files(source, baseline_commit, commit, layer)
-    return _tree_files(source, commit, layer)
+def _changed_files(
+    source: Path, baseline: str, commit: str, layer: str,
+) -> tuple[list[str], list[str]]:
+    # 重命名拆成旧路径保留、新路径候选。NUL 分隔避免中文路径被 Git 转义。
+    listing = _git(source, "diff", "--name-status", "-z", "--no-renames",
+                   baseline, commit, "--", layer)
+    fields = iter(listing.split("\0")[:-1])
+    changes, removed = [], []
+    for status in fields:
+        relative = _strip_layer(next(fields), layer)
+        if not relative:
+            continue
+        if status == "D":
+            removed.append(relative)
+        elif not _protected(relative):
+            changes.append(relative)
+    return changes, sorted(removed)
 
 
 def preview_library_upgrade(
@@ -177,10 +173,11 @@ def preview_library_upgrade(
     if baseline_version and baseline_version == version and mode == "incremental":
         raise UpgradeError("同版本仅允许全量升级")
     layer = _layer_name(config)
-    changes = _planned_changes(
-        Path(source), commit=point["commit"], layer=layer, mode=mode,
-        baseline_commit=baseline_commit)
-    return {
+    if mode == "incremental":
+        changes, removed = _changed_files(Path(source), baseline_commit, point["commit"], layer)
+    else:
+        changes = _tree_files(Path(source), point["commit"], layer)
+    plan: dict[str, Any] = {
         "operation": "upgrade_library",
         "writes": False,
         "library": str(root.resolve()),
@@ -194,16 +191,9 @@ def preview_library_upgrade(
         "protect": ["knowledge-body", "federation"],
         "baseline_updated": False,
     }
-
-
-def _show_bytes(source: Path, commit: str, relative: str) -> bytes | None:
-    result = subprocess.run(
-        ["git", "-C", str(source), "show", f"{commit}:{relative}"],
-        capture_output=True,
-    )
-    if result.returncode:
-        return None
-    return result.stdout
+    if mode == "incremental":
+        plan["retained_removed"] = removed
+    return plan
 
 
 def apply_library_upgrade(
@@ -215,87 +205,8 @@ def apply_library_upgrade(
     mode: str,
     approve: str,
 ) -> dict[str, Any]:
-    plan = preview_library_upgrade(
-        library, source=source, version=version, commit=commit, mode=mode)
-    if library_approval_digest(plan) != approve:
-        raise UpgradeError("计划已变化或未批准，请重新预览")
-    root = Path(library)
-    config = _read_config(root)
-    doc = root / (config.get("DOC_DIR") or "docs")
-    layer = _layer_name(config)
-    body = doc / "knowledge"
-    body_snapshot = {}
-    if body.is_dir():
-        for path in body.rglob("*"):
-            if path.is_file() and not path.is_symlink():
-                body_snapshot[path.relative_to(body).as_posix()] = path.read_bytes()
-    links = doc / "knowledge-links.yaml"
-    links_text = links.read_text(encoding="utf-8") if links.is_file() else None
-    source_root = Path(source)
-    for relative in plan["changes"]:
-        raw = _show_bytes(source_root, plan["commit"], f"{layer}/{relative}")
-        dest = doc / relative
-        if raw is None:
-            if dest.exists() or dest.is_symlink():
-                dest.unlink()
-            continue
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        dest.write_bytes(raw)
-    if body.is_dir() or body_snapshot:
-        body.mkdir(parents=True, exist_ok=True)
-        for relative, raw in body_snapshot.items():
-            path = body / relative
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_bytes(raw)
-    if links_text is not None:
-        links.write_text(links_text, encoding="utf-8")
-    pending = {
-        "version": plan["version"],
-        "commit": plan["commit"],
-        "source": plan["source"],
-        "mode": mode,
-    }
-    (root / PENDING).write_text(json.dumps(pending, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    result = dict(plan)
-    result["writes"] = True
-    result["baseline_updated"] = False
-    result["accept_digest"] = library_approval_digest(pending)
-    return result
+    raise UpgradeError("旧知识库升级仅支持预览，请改用 kb-upgrade")
 
 
 def accept_library_upgrade(library: str | Path, *, approve: str) -> dict[str, Any]:
-    root = Path(library)
-    pending_path = root / PENDING
-    if not pending_path.is_file():
-        raise UpgradeError("没有待验收的升级")
-    pending = json.loads(pending_path.read_text(encoding="utf-8"))
-    if library_approval_digest(pending) != approve:
-        raise UpgradeError("验收摘要不匹配")
-    config_path = root / ".docsconfig"
-    lines = []
-    seen_version = seen_commit = False
-    for line in config_path.read_text(encoding="utf-8").splitlines():
-        if line.startswith("BASELINE_VERSION="):
-            lines.append(f"BASELINE_VERSION={pending['version']}")
-            seen_version = True
-        elif line.startswith("BASELINE_COMMIT="):
-            lines.append(f"BASELINE_COMMIT={pending['commit']}")
-            seen_commit = True
-        else:
-            lines.append(line)
-    if not seen_version:
-        lines.append(f"BASELINE_VERSION={pending['version']}")
-    if not seen_commit:
-        lines.append(f"BASELINE_COMMIT={pending['commit']}")
-    config_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    config = _read_config(root)
-    design = root / (config.get("DOC_DIR") or "docs") / "DESIGN.md"
-    if design.is_file():
-        text = design.read_text(encoding="utf-8")
-        if re.search(r"(?m)^version:", text):
-            text = re.sub(r"(?m)^version:.*$", f"version: {pending['version']}", text)
-        else:
-            text = f"---\nversion: {pending['version']}\n---\n" + text
-        design.write_text(text, encoding="utf-8")
-    pending_path.unlink()
-    return {"baseline_updated": True, "version": pending["version"], "commit": pending["commit"]}
+    raise UpgradeError("旧知识库升级验收已停用，请改用 kb-upgrade")

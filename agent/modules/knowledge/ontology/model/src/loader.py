@@ -41,3 +41,8 @@ def load_model(path, expected_sha256) -> dict:
     if not isinstance(data, dict):
         raise ModelIntegrityError(f"model root must be an object: {path}")
     return data
+
+
+def default_schema_data() -> dict:
+    """每次从当前 Model 包读取独立的默认策略，不搜索业务仓。"""
+    return json.loads(V2_SCHEMA_PATH.read_text(encoding="utf-8"))

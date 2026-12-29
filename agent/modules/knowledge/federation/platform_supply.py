@@ -5,7 +5,7 @@ from modules.knowledge.federation import relations
 from modules.knowledge.ontology.query.business_solution import product_supply_view
 from modules.knowledge.federation.links import config_values
 from modules.knowledge.federation._markdown import iter_v2_entities, prose_only
-from modules.knowledge.ontology.engine.schema import default_schema_data
+from modules.knowledge.ontology.model.src.loader import default_schema_data
 from modules.knowledge.ontology.model.edge_rules import technology_findings
 from modules.knowledge.ontology.model.platform_supply import POLICY_FIELDS, SERVICE_FIELDS
 from modules.knowledge.ontology.model.profile import parse_ontology_profile

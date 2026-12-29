@@ -31,7 +31,7 @@ description: >
 
 ## 产出
 
-目标库 `.docsconfig`、文档根 `DESIGN.md` 与空联邦清单。脚本：`scripts/install.py`。
+目标库 `.docsconfig` 和 11 份独立模板，包含本层设计与空联邦清单。脚本：`scripts/install.py`。
 
 ## 评测 / 脚本
 

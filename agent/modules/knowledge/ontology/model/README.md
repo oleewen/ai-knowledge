@@ -2,6 +2,65 @@
 
 > **定位**：知识本体 **Model 独立发布包**的目标态说明（当前分支处于设计阶段）。Model 定义通用元本体（meta-model）、知识库元本体（definitions/knowledge-model/schema.json 为机器规则真源）、领域增量扩展，以及实体、批次、图与扩展的公开契约；它不承担计算、持久化与查询实现。当前已落地文件列在下方“当前已落地”目录树中；目标态未落地目录与文件只以代码字体/文本标注，不伪造可点击链接。
 
+## 只读候选预览
+
+[候选声明](schemas/definitions.json)只用于 `preview(snapshot)` 和 CLI 的 `definitions` 子命令，现行模型不变。后续校验和重建应显式传入 `validation: "full"`。行格式为 `{type, local_id, host?, relations?, attributes?}`。省略模式时，任何行带属性或企业、业务行声明宿主或非空关系，都会启动整批完整校验。其余输入沿用原身份预览，不能作为完整验收依据。历史数组 `previous` 按自身声明识别。
+
+最小 BS 只须登记主责组织、目标、服务边界和相邻企业父库标识。可选的 `library` 是单个逻辑库标识，不能跨方案重复。父库标识由调用方核实，预览不读取联邦清单。
+
+```json
+{"model":"definitions-1","validation":"full","definitions":[
+  {"type":"BS","local_id":"BS-A","attributes":{
+    "owner":"订单部","goal":"完成交付","boundary":"订单","enterprise_parent":"集团"
+  }}
+]}
+```
+
+建库无需预填能力分配。已有 EC 后，最小分配示例如下。
+
+```json
+{"model":"definitions-1","validation":"full","definitions":[
+  {"type":"EC","local_id":"EC-A"},
+  {"type":"BS","local_id":"BS-A","attributes":{
+    "owner":"订单部","goal":"完成交付","boundary":"订单","enterprise_parent":"集团",
+    "allocations":[{"capability":"EC-A","role":"primary","scope":"订单",
+                    "organization":"订单部","customer":"顾客","requirements":"交付"}]
+  }}
+]}
+```
+
+- `team` 为实际承接组，`stage` 引用内嵌阶段，如 `VS-A/VSS-X`。未核实时省略。仅对已知阶段按 EC、阶段和范围检查主责唯一性。协同与指定消费分别用 `collaborator` 和 `consumer`。BS 的 `actual_use` 仅汇总可见 BP、ACT 的 `usage` 证据，未知返回 `null`。
+- 业务层行以唯一 BS 为 `host`，沿用全局 ID。关系值为完整身份数组。BSD 根用 `domain` 引用 BD，子节点沿 `parent` 继承。EC、DC 的 `domain` 可省略。跨方案可直接引用 BO，也可在接收端用 `handles` 承接 BE。
+- VS 的 `stages`、BP 的 `steps` 和 BP、ACT、BR 的 `extensions` 均用稳定局部 ID。EP 的 `bindings` 须覆盖 BI 的全部维度。跨方案时声明来源 BS（`source`），跨契约时另给 `source_identity` 和来源维度到目标维度的 `mapping`。按序组合沿用 `matches` 顺序，互斥多命中须另行裁决。
+
+### 系统与应用快照
+
+将下面的 JSON 送入 `knowledge_ontology.py schema definitions` 的标准输入，或调用 `modules.knowledge.ontology.model.src.definitions.preview(snapshot)`。示例是已建联的单体。每个 SYS、APP 各代表一个逻辑库，可用 `attributes.library` 补充唯一库名。所有关系值都是完整身份数组。
+
+```json
+{"model":"definitions-1","validation":"full","definitions":[
+  {"type":"BS","local_id":"BS-A","attributes":{"owner":"订单部","goal":"交付","boundary":"订单","enterprise_parent":"集团"}},
+  {"type":"PL","local_id":"PL-A","host":"BS-A"},
+  {"type":"SYS","local_id":"SYS-A","host":"BS-A"},
+  {"type":"PD","local_id":"PD-A","host":"SYS-A","relations":{"line":["PL-A"]}},
+  {"type":"FT","local_id":"FT-A","host":"PD-A"},
+  {"type":"UC","local_id":"UC-A","host":"FT-A","relations":{"uses":["AC-A"]}},
+  {"type":"BC","local_id":"BC-A","host":"SYS-A"},
+  {"type":"APP","local_id":"APP-A","host":"SYS-A"},
+  {"type":"MS","local_id":"MS-A","host":"APP-A","relations":{"context":["BC-A"]}},
+  {"type":"AC","local_id":"AC-A","host":"APP-A/MS-A"},
+  {"type":"AS","local_id":"AS-A","host":"APP-A/MS-A","relations":{"implements_to":["AC-A"]}},
+  {"type":"API","local_id":"API-A","host":"APP-A/MS-A",
+   "relations":{"maps_to":["UC-A"],"implements_to":["APP-A/MS-A/AS-A"]}}
+]}
+```
+
+- FT 由 PD 管理，可选 `module` 指向同产品 PM。UC 的 `authorized_roles` 只汇总可见 SYS 的 `attributes.permissions` 条目，如 `{"case":"UC-A","role":"RR-A"}`。相同 SC 不产生 UC 与 AC 的关系，接口映射不授权。
+- 每个 APP 至少一个 MS。技术 MS 用 `attributes.exemption` 说明免映射理由，其接口可省略 UC。跨服务调用单列为 AS 的 `calls`。省略 APP 的宿主表示未建联，只能登记本地 APP、MS 和有 `attributes.evidence` 的实现，不能声明上游承接。
+- DD 通过 `objects` 维护数字化 BO 的主数据域。业务 ENT 通过 `aggregate` 和 AGG 的 `object` 继承，改用其他 `domain` 须给出 `attributes.exception`。EVT 用 `direct` 和 `partial` 区分与 BE 的对应程度。
+- 表写作 DS 的 `attributes.subtype` 值 `TBL`。同一结构的物理分片合填 `attributes.shards`，同一应用、同一存储下不可重复。无业务映射时给出 `attributes.reason`。AS 的 `reads`、`writes` 止于 DS。可见 DS 的 `store_ref` 与 `carries` 共同派生 DB 到 ENT 的承载边，不能推断字段读写。MW 以 `attributes.platform` 标识平台，使用 `stores` 绑定 DB。
+- 调用方负责核实库清单、证据和分片归属。先校验全量，再按 `visible` 过滤证据与反向关系。完整多服务、宽表和跨库反例见[候选验收测试](tests/test_delivery.py)。
+
 ## 目标与边界
 
 - **职责**：提供模型读取/核对、模型组合与命名空间合并、领域扩展约束、标准实体批次与内存批次契约、公开数据格式与轻量类型、可复现派生产物生成。

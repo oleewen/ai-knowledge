@@ -11,20 +11,70 @@ from pathlib import Path
 
 _CREDENTIAL = (r"authorization|bearer|set-cookie|[\w-]*(?:token|password|secret|api[_-]?key)")
 _ASSIGNMENT = r'''["']?(?:\s*[:=]\s*| +)'''
-_AGGREGATE_TOTAL = re.compile(r"(?:总计: )(\d+)(?=, 通过:)")
-_UNITTEST_COUNT = re.compile(r"(?:Ran )(\d+)(?= tests?)")
+_ANSI = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
+_AGGREGATE = re.compile(r"(?m)^总计:\s*(\d+),\s*通过:\s*(\d+),\s*失败:\s*(\d+)")
+_PYTEST = re.compile(r"(?mi)^=*\s*((?:\d+ (?:passed|skipped|failed|errors?|xfailed|"
+                     r"xpassed|deselected|warnings?)(?:, )?)+)(?= in |[ =]*$)")
 _OUTCOMES = ("PASS", "FAIL", "SKIP", "ERROR", "NOT_RUN")
 
 
+def log_result(text, code, processes=None):
+    """发布与复核使用相同的日志和计数口径，保留原始证据。"""
+    text = "\n".join(line.strip() for line in _ANSI.sub("", text).splitlines())
+    if (not text.strip() or re.search(
+            r"(?mi)^(?:\[(?:ERROR|FATAL)\]|(?:ERROR|FATAL)\b)|\bexecutor failed\b|"
+            r"Traceback \(most recent call last\)", text)):
+        return "ERROR", None
+    if code or re.search(r"(?mi)^(?:\[FAIL(?:ED)?\]|FAIL(?:ED)?\b)", text):
+        return "FAIL", None
+
+    totals = [tuple(map(int, row)) for row in _AGGREGATE.findall(text)]
+    if any(failed or passed > total for total, passed, failed in totals):
+        return "FAIL", None
+    # 文件复制工具也会输出 [skip] /path。
+    if totals and all(total == passed > 0 for total, passed, _ in totals):
+        text = re.sub(r"(?m)^\[skip\] /.*$", "", text)
+    ran = sum(map(int, re.findall(r"(?m)^Ran (\d+) tests?\b", text)))
+    skipped = sum(map(int, re.findall(r"(?m)^OK \(.*?skipped=(\d+)", text)))
+    passed = max(0, ran - skipped)
+    if processes is not None:
+        # Ran 只数父用例，skipped 也数子测试，二者不能直接相减。
+        timings = [item for run in processes for item in run["timings"]]
+        if ran != len(timings) or skipped != sum(len(run["skipped"]) for run in processes):
+            return "ERROR", ran
+        passed = sum(item["passed"] or item["passed_subtests"] > 0 for item in timings)
+        if not passed:
+            return "SKIP", ran
+    cases = ran
+    summaries = _PYTEST.findall(text)
+    # pytest -qq 省略摘要，有摘要时不能重复计数。
+    progress = "".join(re.findall(r"(?m)^([.sxXFE]+)[ \t]*\[[ \t]*\d{1,3}%\]$", text))
+    if "F" in progress or "E" in progress:
+        return "FAIL", None
+    if not summaries:
+        cases += len(progress)
+        passed += progress.count(".")
+    for summary in summaries:
+        for count, name in re.findall(r"(\d+) (\w+)", summary.lower()):
+            if name in ("failed", "error", "errors") and int(count):
+                return "FAIL", None
+            if name == "passed":
+                passed += int(count)
+            if name in ("passed", "skipped", "xfailed", "xpassed"):
+                cases += int(count)
+    if totals:
+        cases = sum(total for total, _, _ in totals)
+        passed = sum(ok for _, ok, _ in totals)
+    if re.search(r"(?mi)^(?:\[SKIP\]|SKIP\b)", text):
+        return "SKIP", cases or None
+    if not passed and (totals or summaries or progress or skipped or re.search(
+            r"(?mi)^(?:Ran \d+ tests?\b|=*\s*no tests ran\b)", text)):
+        return "SKIP", cases
+    return "PASS", cases or None
+
+
 def outcome(text, code):
-    """从明确日志标记推断结果；非零退出时 ERROR/FAIL 优先于 SKIP。"""
-    if code:
-        if re.search(r"(?mi)^(?:\[ERROR\]|ERROR\b)|\bexecutor failed\b|Traceback \(most recent call last\)", text):
-            return "ERROR"
-        return "FAIL"
-    if re.search(r"(?mi)^\[SKIP\]|^SKIP\b", text):
-        return "SKIP"
-    return "PASS"
+    return log_result(text, code)[0]
 
 
 def failure_category(text, code):
@@ -109,7 +159,7 @@ def _parse_status(path: Path, errors: list[str]) -> dict[str, tuple[int, Path, i
     return rows
 
 
-def _row_status_errors(outcome_name: str, code: int | None, status: str, text: str = "") -> list[str]:
+def _row_status_errors(outcome_name: str, code: int | None, status: str) -> list[str]:
     if outcome_name not in _OUTCOMES:
         return [f"未知结果状态: {outcome_name}"]
     if outcome_name == "NOT_RUN":
@@ -124,8 +174,6 @@ def _row_status_errors(outcome_name: str, code: int | None, status: str, text: s
         errors.append(f"结论 {outcome_name} 与退出码 {code} 矛盾")
     if outcome_name in ("FAIL", "ERROR") and code == 0:
         errors.append(f"结论 {outcome_name} 与退出码 {code} 矛盾")
-    if code == 0 and re.search(r"(?mi)^(?:\[ERROR\]|ERROR\b)|\bexecutor failed\b|Traceback \(most recent call last\)", text):
-        errors.append("日志含 ERROR 但退出码为 0，结论矛盾")
     return errors
 
 
@@ -174,8 +222,10 @@ def publish(batch, work):
             row_errors.append(f"{label}: 无法读取证据日志")
             continue
         log_source.write_text(text, encoding="utf-8")
-        detail = outcome(text, code)
-        counts = _AGGREGATE_TOTAL.findall(text) or _UNITTEST_COUNT.findall(text)
+        case_dir = Path(f"{log_source}.cases")
+        runs = ([json.loads(path.read_text()) for path in sorted(case_dir.iterdir())]
+                if case_dir.is_dir() else None)
+        detail, cases = log_result(text, code, runs)
         legacy_status = "FAIL" if code else "PASS"
         diagnostics = [f"exit {code}"] if code else []
         if detail == "ERROR":
@@ -183,7 +233,7 @@ def publish(batch, work):
                 r"(?m)(?:\[ERROR\]|ERROR|executor failed|Traceback).*", text)[:3])
         artifact = sha256 = None
         evidence_matches = False
-        row_verification_errors = _row_status_errors(detail, code, legacy_status, text)
+        row_verification_errors = _row_status_errors(detail, code, legacy_status)
         if batch is not None:
             batch = Path(batch)
             artifact = f"suite.{len(results)}"
@@ -216,13 +266,11 @@ def publish(batch, work):
         )
         row["details"].update(
             exit_code=code,
-            cases=sum(map(int, counts)) if counts else None,
+            cases=cases,
             outcome=detail,
             failure_category=failure_category(text, code),
         )
-        case_dir = Path(f"{log_source}.cases")
-        if case_dir.is_dir():
-            runs = [json.loads(path.read_text()) for path in sorted(case_dir.iterdir())]
+        if runs is not None:
             for run in runs:
                 for field in ("collected", "skipped"):
                     run[field] = [redact(name) for name in run[field]]
@@ -258,7 +306,6 @@ def publish(batch, work):
         "results": results,
         "status_counts": counts,
         "evidence_valid": evidence_valid,
-        "evidence_digest": _evidence_digest(results),
         "planned_identities": sorted(identity for _label, identity in planned),
         "verification": {
             "valid": evidence_valid,
@@ -269,6 +316,12 @@ def publish(batch, work):
         value = os.environ.get("TEST_" + key.upper())
         if value:
             document[key] = value
+    for row in results:
+        if "round_id" in document:
+            row["execution"]["round_id"] = document["round_id"]
+        if "baseline" in document:
+            row["baseline"] = document["baseline"]
+    document["evidence_digest"] = _evidence_digest(results)
     tmp = Path(batch) / ".report"
     tmp.write_text(json.dumps(document, ensure_ascii=False), encoding="utf-8")
     tmp.replace(Path(batch) / "report.json")

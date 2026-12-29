@@ -14,6 +14,7 @@ from modules.knowledge.ontology.engine.compose import CompositionError, compose_
 from modules.knowledge.ontology.model.errors import ConfigError
 from modules.knowledge.ontology.model.terms import GraphIRI, Quad, Source, Term, TermKind, unique_sources
 from modules.knowledge.ontology.engine.schema import (
+    DEFAULT_SCHEMA_PATH,
     build_id as schema_build_id,
     domain_schema_report,
     load_domain_schema,
@@ -24,7 +25,7 @@ from modules.knowledge.ontology.model.status import ValidationReport, Validation
 REQUIRED_DEPENDENCIES = ("rdflib", "pyshacl", "owlrl", "pyparsing", "yaml")
 AGENT_ROOT = Path(__file__).resolve().parents[4]
 REPO_ROOT = Path(__file__).resolve().parents[5]
-SCHEMA_PATH = AGENT_ROOT / "modules/knowledge/ontology/model/schemas/schema.json"
+SCHEMA_PATH = DEFAULT_SCHEMA_PATH
 
 
 def dependencies_available() -> tuple[bool, tuple[str, ...]]:
@@ -86,11 +87,6 @@ def _domain_gate(config: Any) -> ValidationReport | None:
 def _schema_path(config: Any) -> Path:
     if isinstance(config, Mapping) and config.get("schema_path"):
         return Path(config["schema_path"])
-    if isinstance(config, Mapping) and (config.get("repo_root") or config.get("repo")):
-        candidate = Path(config.get("repo_root") or config.get("repo")) / "agent/modules/knowledge/ontology/model/schemas/schema.json"
-        if candidate.is_file():
-            return candidate
-        return SCHEMA_PATH
     return SCHEMA_PATH
 
 

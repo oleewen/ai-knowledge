@@ -1,0 +1,235 @@
+{
+  "version": "definitions-1",
+  "path": "{layer}/knowledge/{view}/{type}/{id}.md",
+  "types": {
+    "enterprise": {
+      "business": ["VC", "VS", "BD", "EC", "BU", "BS", "BI"],
+      "technical": ["TC"]
+    },
+    "business": {
+      "business": ["BSD", "DC", "SCN", "BP", "ACT", "RR", "BO", "BR", "BE"],
+      "product": ["PL"]
+    },
+    "system": {
+      "business": ["BC", "AGG", "AB", "EVT"],
+      "product": ["PD", "PM", "FT", "UC", "SR"],
+      "application": ["SYS", "SC", "APP", "MS", "AC"],
+      "data": ["DD", "DB", "ENT"]
+    },
+    "application": {
+      "business": ["DE", "VO", "DMS"],
+      "application": ["AS", "API"],
+      "data": ["DS"],
+      "technical": ["MW", "CMP"]
+    }
+  },
+  "records": {
+    "permission": {
+      "case": {"target": "UC", "scalar": true, "required": true},
+      "role": {"target": "RR", "scalar": true, "required": true}
+    },
+    "EP": {
+      "local_id": {"required": true},
+      "inputs": {"required": true},
+      "outputs": {"required": true},
+      "invariants": {"required": true},
+      "default": {"required": true},
+      "identity": {"target": "BI", "scalar": true, "required": true},
+      "bindings": {"type": "strings", "required": true, "min": 1},
+      "source": {"target": "BS", "scalar": true},
+      "source_identity": {"target": "BI", "scalar": true},
+      "mapping": {"type": "object"},
+      "strategy": {"required": true, "enum": ["exclusive", "compose", "ordered"]},
+      "matches": {"type": "strings"}
+    },
+    "ST": {
+      "local_id": {"required": true},
+      "activity": {"target": "ACT", "scalar": true},
+      "description": {}
+    },
+    "VSS": {
+      "local_id": {"required": true},
+      "requires": {"target": "EC", "min": 0, "max": null}
+    },
+    "usage": {
+      "capability": {"target": "EC", "scalar": true, "required": true},
+      "evidence": {"required": true}
+    },
+    "allocation": {
+      "capability": {"target": "EC", "scalar": true, "required": true},
+      "stage": {"target": "VS", "fragment": "stages", "scalar": true},
+      "role": {"enum": ["primary", "collaborator", "consumer"], "required": true},
+      "scope": {"required": true},
+      "organization": {"required": true},
+      "team": {},
+      "customer": {"required": true},
+      "requirements": {"required": true}
+    }
+  },
+  "attributes": {
+    "DS": {"subtype": {}, "shards": {"type": "strings", "min": 1}, "reason": {}, "evidence": {}},
+    "MW": {"platform": {"required": true}, "evidence": {}},
+    "CMP": {"evidence": {}},
+    "ENT": {"exception": {}},
+    "APP": {"library": {}},
+    "MS": {"exemption": {}},
+    "AS": {"evidence": {}},
+    "API": {"evidence": {}},
+    "SYS": {"library": {}, "permissions": {"items": "permission"}},
+    "BI": {
+      "dimensions": {"type": "strings", "required": true, "min": 1},
+      "transmission": {"required": true, "enum": ["shared", "local"]}
+    },
+    "BP": {"steps": {"items": "ST"}, "extensions": {"items": "EP"}, "usage": {"items": "usage"}},
+    "ACT": {"extensions": {"items": "EP"}, "usage": {"items": "usage"}},
+    "BR": {"extensions": {"items": "EP"}},
+    "TC": {"purpose": {"required": true, "enum": ["planning", "shared", "standard", "governance"]}},
+    "BU": {"independent": {"required": true, "enum": [true]}},
+    "VS": {"stages": {"items": "VSS"}},
+    "BS": {
+      "owner": {"required": true},
+      "goal": {"required": true},
+      "boundary": {"required": true},
+      "enterprise_parent": {"required": true},
+      "library": {},
+      "allocations": {"items": "allocation"}
+    }
+  },
+  "relations": {
+    "BI": {
+      "participants": {"target": "BS", "min": 1, "max": null}
+    },
+    "VS": {
+      "chain": {"target": "VC", "min": 0, "max": 1}
+    },
+    "BS": {
+      "authorized_domains": {"target": "BD", "min": 0, "max": null},
+      "participants": {"target": "BU", "min": 0, "max": null}
+    },
+    "BD": {
+      "parent": {"target": "BD", "min": 0, "max": 1}
+    },
+    "BSD": {
+      "parent": {"target": "BSD", "min": 0, "max": 1},
+      "domain": {"target": "BD", "min": 0, "max": 1}
+    },
+    "EC": {
+      "parent": {"target": "EC", "min": 0, "max": 1},
+      "domain": {"target": "BD", "min": 0, "max": 1}
+    },
+    "DC": {
+      "parent": {"target": "DC", "min": 0, "max": 1},
+      "domain": {"target": "BSD", "min": 0, "max": 1},
+      "supports": {"target": "EC", "min": 0, "max": null}
+    },
+    "BP": {
+      "scenario": {"target": "SCN", "min": 0, "max": null},
+      "handles": {"target": "BE", "min": 0, "max": null, "cross_host": true},
+      "objects": {"target": "BO", "min": 0, "max": null, "cross_host": true},
+      "rules": {"target": "BR", "min": 0, "max": null}
+    },
+    "SCN": {
+      "handles": {"target": "BE", "min": 0, "max": null, "cross_host": true}
+    },
+    "ACT": {
+      "primary_domain": {"target": "DC", "min": 0, "max": 1},
+      "roles": {"target": "RR", "min": 0, "max": null},
+      "objects": {"target": "BO", "min": 0, "max": null, "cross_host": true},
+      "rules": {"target": "BR", "min": 0, "max": null}
+    },
+    "BO": {
+      "related": {"target": "BO", "min": 0, "max": null, "cross_host": true}
+    },
+    "BC": {"maps_to": {"target": "BSD"}},
+    "PD": {"line": {"target": "PL", "min": 1, "max": 1}},
+    "MS": {"context": {"target": "BC", "max": 1}},
+    "DD": {"objects": {"target": "BO"}},
+    "AGG": {"object": {"target": "BO", "min": 1, "max": 1}},
+    "EVT": {"direct": {"target": "BE"}, "partial": {"target": "BE"}},
+    "VO": {"context": {"target": "BC", "min": 1, "max": 1}},
+    "DMS": {
+      "context": {"target": "BC", "min": 1, "max": 1},
+      "aggregates": {"target": "AGG"},
+      "behaviors": {"target": "AB"}
+    },
+    "ENT": {
+      "aggregate": {"target": "AGG", "min": 1, "max": 1},
+      "domain": {"target": "DD", "max": 1}
+    },
+    "AC": {"behaviors": {"target": "AB"}, "supports": {"target": "SC"}},
+    "FT": {"supports": {"target": "SC"}, "module": {"target": "PM", "max": 1}},
+    "UC": {"uses": {"target": "AC"}, "activities": {"target": "ACT"}},
+    "SR": {"cases": {"target": "UC"}},
+    "DE": {
+      "parent": { "target": "AGG", "min": 1, "max": 1 }
+    },
+    "API": {
+      "implements_to": { "target": "AS", "min": 1, "max": null },
+      "maps_to": { "target": "UC", "min": 0, "max": null }
+    },
+    "AS": {
+      "reads": {"target": "DS"},
+      "writes": {"target": "DS"},
+      "calls": {"target": "AS", "cross_host": true},
+      "implements_to": { "target": "AC", "min": 0, "max": null }
+    },
+    "MW": {"stores": {"target": "DB"}},
+    "CMP": {"bindings": {"target": "MW"}},
+    "DS": {
+      "carries": {"target": "ENT"},
+      "store_ref": { "target": "DB", "min": 0, "max": 1 }
+    }
+  },
+  "ownership": {
+    "verb": "belongs_to",
+    "hosts": {
+      "DD": {"target": "SYS", "scope": "global"},
+      "AGG": {"target": "BC", "scope": "global"},
+      "AB": {"target": "AGG", "scope": "global"},
+      "DE": {"target": "APP", "scope": "global"},
+      "VO": {"target": "APP", "scope": "global"},
+      "DMS": {"target": "APP", "scope": "global"},
+      "ENT": {"target": "SYS", "scope": "global"},
+      "EVT": {"target": "SYS", "scope": "global"},
+      "DB": {"target": "SYS", "scope": "global"},
+      "DS": {"target": "APP", "scope": "global"},
+      "MW": {"target": "APP", "scope": "global"},
+      "CMP": {"target": "APP", "scope": "global"},
+      "SC": {"target": "SYS", "scope": "global"},
+      "APP": {"target": "SYS", "scope": "global", "min": 0},
+      "SYS": {"target": "BS", "scope": "global"},
+      "BC": {"target": "SYS", "scope": "global"},
+      "PD": {"target": "SYS", "scope": "global"},
+      "PM": {"target": "PD", "scope": "global"},
+      "FT": {"target": "PD", "scope": "global"},
+      "UC": {"target": "FT", "scope": "global"},
+      "SR": {"target": "PD", "scope": "global"},
+      "BSD": {"target": "BS", "scope": "global"},
+      "DC": {"target": "BS", "scope": "global"},
+      "SCN": {"target": "BS", "scope": "global"},
+      "BP": {"target": "BS", "scope": "global"},
+      "ACT": {"target": "BS", "scope": "global"},
+      "RR": {"target": "BS", "scope": "global"},
+      "BO": {"target": "BS", "scope": "global"},
+      "BR": {"target": "BS", "scope": "global"},
+      "BE": {"target": "BS", "scope": "global"},
+      "PL": {"target": "BS", "scope": "global"},
+      "MS": {
+        "target": "APP",
+        "scope": "host"
+      },
+      "AS": {
+        "target": "MS",
+        "scope": "host"
+      },
+      "API": {
+        "target": "MS",
+        "scope": "host"
+      },
+      "AC": {
+        "target": "MS",
+        "scope": "global"
+      }
+    }
+  }
+}

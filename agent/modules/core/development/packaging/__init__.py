@@ -7,7 +7,11 @@ import re
 
 import yaml
 
-__all__ = ["identity", "version", "matches", "validate", "load", "closure"]
+__all__ = [
+    "identity", "version", "matches", "validate", "load", "closure",
+    "release", "contract", "interval", "satisfies", "require_schema",
+    "validate_v2", "load_v2", "parse_manifest", "dependency_groups",
+]
 
 _OPS = {"": operator.eq, "=": operator.eq, "==": operator.eq, ">": operator.gt,
         ">=": operator.ge, "<": operator.lt, "<=": operator.le}
@@ -82,6 +86,11 @@ def validate(data, root=None):
         for name, spec in _mapping(deps, "dependencies").items():
             identity("module", name)
             _conditions(spec)
+    _resources(data, root, directories=False)
+    return key
+
+
+def _resources(data, root, *, directories):
     dist = _mapping(data.get("distribution"), "distribution")
     paths = dist.get("include")
     if not isinstance(paths, list) or not paths or not isinstance(dist.get("dev", []), list):
@@ -105,18 +114,21 @@ def validate(data, root=None):
         raise ValueError("empty exports")
     for value in exports.values():
         rel = _resource(value, root)
-        if not any(rel.is_relative_to(p) for p in included) or (root and not (root / rel).is_file()):
+        if not any(rel.is_relative_to(p) for p in included) or (root and not directories and not (root / rel).is_file()):
             raise ValueError(f"unpublished export: {value}")
-    return key
 
 
 def load(root):
+    return _load(root, validate)
+
+
+def _load(root, validator):
     root = Path(root)
     path = root / "manifest.yaml"
     if not path.is_file() or path.is_symlink():
         raise ValueError(f"missing manifest: {path}")
-    data = yaml.safe_load(path.read_text(encoding="utf-8"))
-    validate(data, root)
+    data = parse_manifest(path.read_text(encoding="utf-8"))
+    validator(data, root)
     return data
 
 
@@ -163,3 +175,79 @@ def closure(manifests, roots=None, *, enabled=None):
         return list(TopologicalSorter({k: sorted(graph[k]) for k in sorted(graph)}).static_order())
     except CycleError as exc:
         raise ValueError(f"cycle: {exc.args[1]}") from exc
+
+
+# Schema 2 独立入口。旧调用方在整批切换前继续使用 version / matches。
+def release(value):
+    if not isinstance(value, str) or not re.fullmatch(r"[0-9]{4}\.[0-9]{4}\.[1-9][0-9]*", value):
+        raise ValueError(f"invalid release: {value}")
+    year, md, serial = value.split(".")
+    return date(int(year), int(md[:2]), int(md[2:])), int(serial)
+
+
+def contract(value):
+    number = r"(?:0|[1-9][0-9]*)"
+    if not isinstance(value, str) or not re.fullmatch(rf"{number}\.{number}\.{number}", value):
+        raise ValueError(f"invalid contract: {value}")
+    return tuple(map(int, value.split(".")))
+
+
+def interval(spec):
+    if isinstance(spec, str) and spec.startswith("[") and spec.endswith(")") and spec.count(",") == 1:
+        low, high = map(contract, spec[1:-1].replace(", ", ",").split(","))
+        if low < high:
+            return low, high
+    raise ValueError(f"invalid interval: {spec}")
+
+
+def satisfies(value, spec):
+    low, high = interval(spec)
+    return low <= contract(value) < high
+
+
+def require_schema(kind, data):
+    """只判别顶层文件代际。锁与环境的内容由各自读取者验证。"""
+    supported = {"manifest": {2}, "lock": {2}, "environment": {2}}
+    schema = _mapping(data, kind).get("schema")
+    if type(schema) is not int or schema not in supported.get(kind, ()):
+        raise ValueError(f"unsupported {kind} schema: {schema}")
+
+
+def dependency_groups(data):
+    """依次给出运行、研发、各能力的依赖表。"""
+    yield "dependencies", _mapping(data.get("dependencies", {}), "dependencies")
+    yield "dev_dependencies", _mapping(data.get("dev_dependencies", {}), "dev_dependencies")
+    for feature, deps in _mapping(data.get("capabilities", {}), "capabilities").items():
+        yield "capabilities." + feature, _mapping(deps, feature)
+
+
+def validate_v2(data, root=None):
+    require_schema("manifest", data)
+    if {"schema_version", "contract_version", "optional_dependencies"} & data.keys():
+        raise ValueError("legacy manifest fields")
+    key = identity(data.get("kind"), data.get("name"))
+    release(data.get("version"))
+    contract(data.get("contract"))
+    for _, deps in dependency_groups(data):
+        for name, spec in deps.items():
+            identity("module", name)
+            interval(spec)
+    _resources(data, root, directories=True)
+    return key
+
+
+class _ManifestLoader(yaml.SafeLoader):
+    def construct_mapping(self, node, deep=False):
+        mapping = super().construct_mapping(node, deep=deep)
+        if len(mapping) != len(node.value):
+            raise ValueError("duplicate manifest key")
+        return mapping
+
+
+def parse_manifest(text):
+    """两代清单共用的 YAML 读取入口，结构校验由各代调用者负责。"""
+    return yaml.load(text, Loader=_ManifestLoader)
+
+
+def load_v2(root):
+    return _load(root, validate_v2)

@@ -15,6 +15,8 @@ exports:
   business_objects: business_objects.py
   solution: solution.py
   edge_rules: edge_rules.py
+  definitions: src/definitions.py
+  definitions_schema: schemas/definitions.json
   load_model: src/loader.py
   schema: schemas/schema.json
   schema_schema: schemas/schema.schema.json

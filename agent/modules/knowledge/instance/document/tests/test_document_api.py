@@ -41,6 +41,13 @@ ENTITY = (
 
 
 class DocumentApiTests(unittest.TestCase):
+    def test_public_write_check_rejects_new_model_before_io(self):
+        from modules.knowledge.instance import document
+
+        document.check_write(ENTITY.encode())
+        with self.assertRaises(document.DocumentError):
+            document.check_write(b"---\nontology:\n  model_version: definitions-1\n---\n")
+
     def _write(self, root: Path) -> Path:
         path = root / "APP-1.md"
         path.write_bytes(ENTITY.encode("utf-8"))

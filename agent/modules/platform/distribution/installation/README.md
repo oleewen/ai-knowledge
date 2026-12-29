@@ -3,6 +3,8 @@
 > **定位**：环境隔离、平台入口、文件归属与不可变计划；预览与执行共用计划，整批事务恢复与受控卸载。`model/ environments/ layout/ platforms/ mapping/ ownership/ planning/ materialization/ activation/ transactions/ recovery/ removal/ verification/ interfaces/ tests/`。
 > **边界**：保护未受管、手改与历史归属不明资源；不隐式跨环境补依赖；不更改知识库内容或联邦跨仓数据协议。
 
+旧知识库重置仅支持只读预览。重置请使用 `kb-reset` 重新预览并核准。
+
 ## 文件级目标目录树
 
 ```text

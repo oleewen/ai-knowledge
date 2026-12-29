@@ -1,31 +1,15 @@
 """模型读取、领域扩展校验、派生产物。三步分开，校验不写文件。"""
 from __future__ import annotations
 
-import importlib.util
 import json
-import sys
 from pathlib import Path
 
-_LOADER = Path(__file__).resolve().parents[2] / "model" / "src" / "loader.py"
-
-
-def _loader():
-    name = "ontology_model_loader"
-    cached = sys.modules.get(name)
-    if cached is not None:
-        return cached
-    spec = importlib.util.spec_from_file_location(name, _LOADER)
-    if spec is None or spec.loader is None:
-        raise RuntimeError(f"model loader missing: {_LOADER}")
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[name] = module
-    spec.loader.exec_module(module)
-    return module
+from modules.knowledge.ontology.model.src.loader import load_model
 
 
 def read_model(path, expected_sha256) -> dict:
     """按原始字节核对模型。失配抛 ModelIntegrityError，不改文件。"""
-    return _loader().load_model(path, expected_sha256)
+    return load_model(path, expected_sha256)
 
 
 def domain_digest(domain_path) -> str:

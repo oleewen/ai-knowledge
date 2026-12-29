@@ -72,6 +72,10 @@ def _build_plan(root: Path, path: str, content: str, source_plan_id: str, baseli
 
 
 def main(argv: list[str] | None = None) -> int:
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv[:1] == ["chapters"]:
+        from modules.knowledge.authoring.production.build import chapters
+        return chapters.main(argv[1:])
     parser = argparse.ArgumentParser(prog="kn-build")
     parser.add_argument("action", choices=("preview", "apply", "retract", "delete", "nav"))
     parser.add_argument("--root", required=True)

@@ -13,6 +13,18 @@ AGENT = Path(__file__).resolve().parents[3]
 SCRIPT = ROOT / "scripts" / "install.py"
 
 
+def publish(source):
+    for name in ("system", "enterprise", "business"):
+        (source / name).mkdir()
+        (source / name / "DESIGN.md").write_text("version: 2026.1228.1\n")
+    def git(*args):
+        subprocess.run(["git", "-C", str(source), "-c", "user.name=test",
+                        "-c", "user.email=test@example.invalid", *args], check=True)
+    git("init", "-q")
+    git("add", ".")
+    git("commit", "-qm", "docs-publish: version 2026.1228.1", "-m", "KB-Cutover: 1")
+
+
 class KbInstallPackageTests(unittest.TestCase):
     def test_skill_manifest_and_entry(self):
         sys.path.insert(0, str(AGENT))
@@ -35,8 +47,10 @@ class KbInstallPackageTests(unittest.TestCase):
             source = root / "meta"
             layer = source / "application"
             (layer / "knowledge").mkdir(parents=True)
-            (layer / "DESIGN.md").write_text("---\nversion: 2026.12.19\n---\n# App template\n", encoding="utf-8")
+            (layer / "DESIGN.md").write_text("---\nversion: 2026.1228.1\n---\n# App template\n", encoding="utf-8")
             (layer / "README.md").write_text("# App README template\n", encoding="utf-8")
+            publish(source)
+            (layer / "README.md").write_text("unpublished")
             target = root / "repo"
             preview = json.loads(subprocess.run(
                 [sys.executable, "-B", str(SCRIPT), "preview", "--target", str(target),
@@ -53,6 +67,7 @@ class KbInstallPackageTests(unittest.TestCase):
                 check=False, capture_output=True, text=True,
             )
             self.assertEqual(applied.returncode, 0, applied.stderr)
+            self.assertIn("BASELINE_VERSION=2026.1228.1", (target / ".docsconfig").read_text())
             self.assertIn("LIBRARY_ID=lib-1", (target / ".docsconfig").read_text(encoding="utf-8"))
             self.assertEqual((target / "docs" / "README.md").read_text(encoding="utf-8"), "# App README template\n")
             self.assertIn("App template", (target / "docs" / "DESIGN.md").read_text(encoding="utf-8"))
@@ -65,6 +80,28 @@ class KbInstallPackageTests(unittest.TestCase):
             )
             self.assertNotEqual(refused.returncode, 0)
             self.assertIn("非空", refused.stderr)
+
+    def test_seed_only_empty_docs_and_pin_the_release(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "meta"
+            layer = source / "application"
+            layer.mkdir(parents=True)
+            (layer / "DESIGN.md").write_text("version: 2026.1228.1\n")
+            publish(source)
+            repo = root / "consumer"
+            repo.mkdir()
+            lock = repo / "manifest.lock"
+            lock.write_text("keep")
+            cmd = [sys.executable, "-B", str(SCRIPT)]
+            args = ["--target", str(repo), "--identity", "lib", "--layer", "application",
+                    "--source", str(source), "--repo-dir", repo.name, "--agent-root", str(root), "--seed"]
+            plan = json.loads(subprocess.check_output(cmd + ["preview", *args]))
+            self.assertFalse((repo / "docs").exists())
+            subprocess.check_output(cmd + ["apply", *args, "--approve", plan["approval"]])
+            self.assertEqual(lock.read_text(), "keep")
+            self.assertIn(plan["commit"], (repo / ".docsconfig").read_text())
+            self.assertNotEqual(subprocess.run(cmd + ["preview", *args], capture_output=True).returncode, 0)
 
     def test_routing_samples(self):
         samples = json.loads((ROOT / "evals" / "routing.json").read_text(encoding="utf-8"))

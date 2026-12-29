@@ -3,6 +3,9 @@
 set -euo pipefail
 
 readonly SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+case "${1:-}" in
+  preview|apply) exec "${AGENT_INSTALL_PYTHON:-python3}" -IB "$SCRIPT_DIR/install.py" "$@" ;;
+esac
 _AGENT_HOME="$(cd "${SCRIPT_DIR}/../../.." && pwd)"
 if [[ -f "$_AGENT_HOME/modules/core/foundation/scripts/lib/bash.sh" ]]; then
   # shellcheck disable=SC1090
@@ -944,38 +947,42 @@ agent_install_register_cli_tree() {
   nullglob_restore _nullglob_was_set
 }
 
-# 从 SKILL.md frontmatter 提取 cli: 列表（支持块序列与 [a, b]）。
+# 旧入口仅有单个本地候选，按同一 CLI 契约校验后交给安装事务。
 agent_install_skill_cli_deps() {
   local skill_md="$1"
-  [[ -f "$skill_md" ]] || return 0
-  awk '
-    BEGIN { in_fm=0; in_cli=0 }
-    NR==1 && $0=="---" { in_fm=1; next }
-    in_fm && $0=="---" { exit }
-    !in_fm { next }
-    /^cli:[[:space:]]*\[/ {
-      line=$0
-      sub(/^cli:[[:space:]]*\[/, "", line)
-      sub(/\].*$/, "", line)
-      n=split(line, parts, /,/)
-      for (i=1;i<=n;i++) {
-        gsub(/^[[:space:]]+|[[:space:]]+$/, "", parts[i])
-        gsub(/^["'\'']+|["'\'']+$/, "", parts[i])
-        if (parts[i] != "") print parts[i]
-      }
-      in_cli=0
-      next
-    }
-    /^cli:[[:space:]]*$/ { in_cli=1; next }
-    in_cli && /^[[:space:]]*-[[:space:]]+/ {
-      line=$0
-      sub(/^[[:space:]]*-[[:space:]]+/, "", line)
-      gsub(/^["'\'']+|["'\'']+$/, "", line)
-      if (line != "") print line
-      next
-    }
-    in_cli && /^[^[:space:]]/ { in_cli=0 }
-  ' "$skill_md"
+  grep -q '^cli:' "$skill_md" || return 0
+  "$(agent_install_venv_python)" -B - "$_AGENT_HOME" "$skill_md" <<'PY_CLI'
+import sys
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+from modules.core.development import packaging
+
+lines = Path(sys.argv[2]).read_text(encoding="utf-8").splitlines()
+if lines and lines[0] == "---":
+    meta = packaging.parse_manifest("\n".join(lines[1:lines.index("---", 1)]))
+    for name, spec in meta.get("cli", {}).items():
+        packaging.identity("skill", name)
+        packaging.interval(spec)
+        print(name, spec, sep="\t")
+PY_CLI
+}
+
+agent_install_check_cli_version() {
+  "$(agent_install_venv_python)" -B - "$_AGENT_HOME" "$@" <<'PY_CLI'
+import sys
+from pathlib import Path
+try:
+    import tomllib
+except ImportError:
+    import tomli as tomllib
+sys.path.insert(0, sys.argv[1])
+from modules.core.development import packaging
+
+directory, name, spec = sys.argv[2:]
+project = tomllib.loads((Path(directory) / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+if project["name"] != name or not packaging.satisfies(project["version"], spec):
+    sys.exit(f"CLI 不匹配: {name} {spec}, 实际 {project['name']} {project['version']}")
+PY_CLI
 }
 
 # 解析 install.yaml 的 packages: 列表 → 绝对路径（相对 CLI 包目录）。
@@ -1097,19 +1104,21 @@ agent_install_one_cli() {
 }
 
 agent_install_collect_skill_cli_deps() {
-  local skill_dir dep cli_dir
+  local skill_dir dep cli_dir deps spec
   for skill_dir in "$@"; do
     [[ -f "$skill_dir/SKILL.md" ]] || continue
     agent_install_publish_skill_default_excluded "${skill_dir##*/}" && continue
-    while IFS= read -r dep; do
+    deps="$(agent_install_skill_cli_deps "$skill_dir/SKILL.md")" || error "CLI 声明无效"
+    while IFS=$'\t' read -r dep spec; do
       [[ -n "$dep" ]] || continue
       if cli_dir="$(agent_install_resolve_cli_name "$dep" "$skill_dir")"; then
+        agent_install_check_cli_version "$cli_dir" "$dep" "$spec" || error "CLI 版本校验失败"
         agent_install_register_cli "$cli_dir" || true
         CLI_SOURCES[$dep]="$cli_dir"
       else
         error "技能 ${skill_dir##*/} 依赖 CLI $dep，但未找到含 install.yaml 的包"
       fi
-    done < <(agent_install_skill_cli_deps "$skill_dir/SKILL.md")
+    done <<<"$deps"
   done
 }
 

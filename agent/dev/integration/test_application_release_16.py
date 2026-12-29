@@ -7,7 +7,8 @@ import sys
 import tempfile
 import unittest
 
-from release_support import BOOTSTRAP, _sha, _snapshot
+from modules.core.foundation.common.filesystem import transaction as tx
+from release_support import _sha, _snapshot
 from support import copy_meta_tree
 from test_isolated_skill_install import REPO, _install, bash5
 
@@ -36,7 +37,7 @@ class ApplicationRelease(unittest.TestCase):
             for case in ("test_cancellation_replay.py", "application_consumer_16.py"):
                 shutil.copy(Path(__file__).with_name(case), workspace)
             self.consume(workspace, env)
-            self.rollback(installed, workspace, env)
+            self.rollback(installed, workspace)
             self.consume(workspace, env)
 
     def consume(self, workspace, env):
@@ -48,7 +49,7 @@ class ApplicationRelease(unittest.TestCase):
             self.assertEqual(0, run.returncode, run.stderr)
             self.assertNotIn("Ran 0 tests", run.stderr)
 
-    def rollback(self, installed, workspace, env):
+    def rollback(self, installed, workspace):
         before = _snapshot(installed)
         payload = workspace / "failed-release"
         relative = "skills/kn-build/scripts/maintain.py"
@@ -57,14 +58,17 @@ class ApplicationRelease(unittest.TestCase):
         candidate.write_bytes(b"raise SystemExit(99)\n")
         (payload / "order").write_text(f"{relative}\t{_sha(candidate.read_bytes())}\n")
         (payload / "manifest.lock").write_bytes(b"candidate-lock\n")
-        result = subprocess.run(
-            [bash5(), "-c", 'source "$1" && bs_switch_packages "$2" "$3"',
-             "switch", BOOTSTRAP, installed, payload], cwd=workspace,
-            env=dict(env, BOOTSTRAP_SOURCE_ONLY="1", BOOTSTRAP_INSTALL_INJECT="verify"),
-            capture_output=True, text=True)
-        (payload / "failure.log").write_text(result.stdout + result.stderr)
-        self.assertEqual(1, result.returncode, result.stderr)
-        self.assertIn("安装校验失败", result.stderr)
+        changes = {relative: tx.File(candidate.read_bytes()),
+                   "manifest.lock": tx.File((payload / "manifest.lock").read_bytes())}
+
+        def reject():
+            self.assertEqual((installed / relative).read_bytes(), candidate.read_bytes())
+            self.assertEqual((installed / "manifest.lock").read_bytes(), b"candidate-lock\n")
+            raise ValueError("安装校验失败")
+
+        with self.assertRaisesRegex(ValueError, "安装校验失败") as failure:
+            tx.commit(installed, changes, tx.snapshot(installed, changes), verify=reject)
+        (payload / "failure.log").write_text(str(failure.exception))
         self.assertEqual(before, _snapshot(installed))
         self.assertEqual(b"raise SystemExit(99)\n", candidate.read_bytes())
         if directory := os.environ.get("APPLICATION_RELEASE_EVIDENCE"):

@@ -46,6 +46,13 @@ class ModelApiTests(unittest.TestCase):
             data = frontmatter.parse("ontology:\n  id: VC-A\n  tags: [a, b]\n")
             self.assertEqual(data["ontology"]["tags"], ["a", "b"])
 
+    def test_default_model_is_fresh_and_matches_verified_bytes(self):
+        path = _AGENT / "modules/knowledge/ontology/model/schemas/schema.json"
+        self.assertEqual(loader.V2_SCHEMA_PATH, path)
+        verified = loader.load_model(path, hashlib.sha256(path.read_bytes()).hexdigest())
+        loader.default_schema_data().clear()
+        self.assertEqual(loader.default_schema_data(), verified)
+
     def test_status_and_loader(self):
         report = status.ValidationReport(status.aggregate_status([status.ValidationStatus.PASS]), ())
         self.assertEqual(report.exit_code, 0)

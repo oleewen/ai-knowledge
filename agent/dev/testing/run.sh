@@ -12,6 +12,18 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 META_ROOT="$ROOT"
+# Replay caller inputs for release verification, before test-core selects tools
+# and the suite runner sets its own parallelism and pytest options.
+release_env=(env)
+release_values=()
+for key in BASH5 TEST_PYTHON KNOWLEDGE_PYTHON PYTHON TEST_JOBS PYTEST_ADDOPTS; do
+  if [[ -n "${!key+x}" ]]; then
+    release_values+=("$key=${!key}")
+  else
+    release_env+=(-u "$key")
+  fi
+done
+release_env+=("${release_values[@]}")
 # shellcheck source=../../modules/core/foundation/scripts/lib/bash.sh
 source "$ROOT/agent/modules/core/foundation/scripts/lib/bash.sh"
 # shellcheck source=test-core.sh
@@ -19,6 +31,7 @@ source "$ROOT/agent/dev/testing/test-core.sh"
 # shellcheck source=repository/profiles.sh
 source "$ROOT/agent/dev/testing/repository/profiles.sh"
 export PYTHONDONTWRITEBYTECODE=1
+export AGENT_REGRESSION_ACTIVE=1
 
 INTEGRATION="$ROOT/agent/dev/integration"
 LIST=0
@@ -42,6 +55,7 @@ usage() {
   --affected       显式 Affected
   --quick          quick 包套件及 ${REPOSITORY_QUICK[*]}
   --full           快速检查和所有常规包套件
+  --print-plan     只列出标签与完整套件身份
   --list           列出场景模块或 Affected/Quick/Full 选集后退出
   --suite NAME     仅运行指定套件（短名、路径，或 integration / model-version / install / release / compatibility / repository / cutover / architecture）
   --jobs N         并行度，默认本机核数；1 为串行
@@ -50,7 +64,7 @@ usage() {
   --results-dir DIR 写入套件日志、逐项退出码及总退出码（目录必须尚不存在）
   --affected-base REF  Affected 比较基线，默认 HEAD
   --strict         严格套件发现；无法识别的测试布局改为失败
-  --release        汇总 Full、架构和隔离安装；任一必要项未通过则阻断
+  --release        汇总 Full、Integration、架构和隔离安装；任一必要项未通过则阻断
 EOF
 }
 
@@ -64,6 +78,7 @@ parse_args() {
     --affected) MODE='affected'; shift ;;
     --strict) STRICT=1; shift ;;
     --release) RELEASE=1; shift ;;
+    --print-plan) LIST=2; shift ;;
     --list) LIST=1; shift ;;
     --quick) MODE='quick'; shift ;;
     --full) MODE='full'; shift ;;
@@ -333,6 +348,10 @@ main() {
     suites=("${REPOSITORY_QUICK[@]}")
   fi
   plan="$(plan_suites "${suites[*]}")"
+  if [[ "$LIST" == 2 ]]; then
+    printf '%s\n' "$plan"
+    return
+  fi
   if [[ "$LIST" == 1 ]]; then
     awk 'NF && $1 != "affected-consumers" {print $1}' <<<"$plan"
     if [[ " ${suites[*]} " == *" affected-consumers "* ]]; then
@@ -379,7 +398,7 @@ main() {
 
   if [[ -z "$SUITE" && "$RUN_INTEGRATION" == 0 ]]; then
     printf '未执行范围：integration（agent/dev/integration/test_*.py）\n'
-    printf 'integration integration\n' >>"$SUITE_LOG_DIR/plan"
+    [[ "$MODE" == full ]] || printf 'integration integration\n' >>"$SUITE_LOG_DIR/plan"
   fi
   "$PYTHON" -B "$ROOT/agent/dev/testing/reporting.py" "$RESULTS_DIR" "$SUITE_LOG_DIR"
 
@@ -389,7 +408,7 @@ main() {
     [[ -n "$release" ]] || release="$SUITE_LOG_DIR/release-evidence"
     mkdir -p "$release"
     if [[ -n "$RESULTS_DIR" ]]; then
-      "$PYTHON" -B "$ROOT/agent/dev/testing/repository/release.py" "$release" \
+      "${release_env[@]}" "$PYTHON" -B "$ROOT/agent/dev/testing/repository/release.py" "$release" \
         --round-id "${TEST_ROUND_ID:-}" --baseline "${TEST_BASELINE:-}" \
         --out "$RESULTS_DIR/release.json" || rc=1
       "$PYTHON" -B - "$RESULTS_DIR/report.json" "$RESULTS_DIR/release.json" <<'PY'
@@ -403,10 +422,10 @@ report["release_allowed"] = report["release"]["release_allowed"]
 path.write_text(json.dumps(report, ensure_ascii=False), encoding="utf-8")
 PY
     else
-      "$PYTHON" -B "$ROOT/agent/dev/testing/repository/release.py" "$release" \
+      "${release_env[@]}" "$PYTHON" -B "$ROOT/agent/dev/testing/repository/release.py" "$release" \
         --round-id "${TEST_ROUND_ID:-}" --baseline "${TEST_BASELINE:-}" || rc=1
     fi
-    (( rc == 0 )) || printf 'Full、架构或隔离安装检查未通过；发行不放行\n'
+    (( rc == 0 )) || printf 'Full、Integration、架构或隔离安装检查未通过；发行不放行\n'
   fi
   print_summary "$FAILED" || rc=1
   rm -rf "$SUITE_LOG_DIR"

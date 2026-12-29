@@ -5,7 +5,7 @@ version: "2026.12.27.1"
 contract_version: "1.0"
 dependencies:
   core/collaboration/workflow/light-flow: ">=2026.12.19.1,<2027.01.01.1"
-  platform/distribution/upgrade: ">=2026.12.19.1,<2027.01.01.1"
+  knowledge/distribution: ">=2026.12.19.1,<2027.01.01.1"
 exports:
   entry: SKILL.md
   cli: scripts/upgrade.py
@@ -16,4 +16,4 @@ distribution:
     - agents/openai.yaml
     - references
     - scripts/upgrade.py
-  dev: [tests, evals, agents/grader.md]
+  dev: [scripts/migrate.py, scripts/federation.py, tests, evals, agents/grader.md]

@@ -117,25 +117,14 @@ class Task7AgentPublishTests(unittest.TestCase):
         }
         (self.root / "record.json").write_text(json.dumps(record), encoding="utf-8")
         result = subprocess.run([sys.executable, "-B", str(record_script), "plan", "--record", str(self.root / "record.json"), "--output", str(output)], capture_output=True, text=True)
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertTrue((output / "manifest.lock").is_file())
-        self.assertTrue((output / "checksums.sha256").is_file())
-        self.assertTrue((output / "compatibility.yaml").is_file())
-        bad = dict(record, acceptance=[])
-        (self.root / "bad.json").write_text(json.dumps(bad), encoding="utf-8")
-        bad_result = subprocess.run([sys.executable, "-B", str(record_script), "plan", "--record", str(self.root / "bad.json"), "--output", str(self.root / "bad-out")], capture_output=True, text=True)
-        self.assertNotEqual(bad_result.returncode, 0)
-        resolved = {
-            "packages": [{"name": p["name"], "version": p["version"], "digest": p["artifact_digest"]} for p in plan["packages"]]
-        }
-        (self.root / "resolved.json").write_text(json.dumps(resolved), encoding="utf-8")
-        inherited = subprocess.run([sys.executable, "-B", str(record_script), "inherit", "--record", str(self.root / "record.json"), "--resolve", str(self.root / "resolved.json")], capture_output=True, text=True)
-        self.assertEqual(inherited.returncode, 0, inherited.stdout + inherited.stderr)
-        self.assertIn("inherited", inherited.stdout)
-        changed = json.loads(json.dumps(resolved)); changed["packages"][0]["digest"] = "0" * 64
-        (self.root / "changed.json").write_text(json.dumps(changed), encoding="utf-8")
-        rejected = subprocess.run([sys.executable, "-B", str(record_script), "inherit", "--record", str(self.root / "record.json"), "--resolve", str(self.root / "changed.json")], capture_output=True, text=True)
-        self.assertNotEqual(rejected.returncode, 0)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(output.exists())
+        # The legacy inherit spelling cannot bless caller-supplied acceptance.
+        inherited = subprocess.run([sys.executable, "-IB", record_script, "inherit",
+                                    "--record", self.root / "record.json", "--resolve",
+                                    self.root / "record.json"], capture_output=True)
+        self.assertNotEqual(inherited.returncode, 0)
+        self.assertFalse(output.exists())
 
 
 if __name__ == "__main__":
