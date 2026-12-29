@@ -144,3 +144,119 @@ def main(argv, actions=("build", "index", "validate", "query", "export")):
     except (ValueError, OSError, RuntimeError, TypeError, AttributeError, KeyError, ImportError) as error:
         print(encode(dict(error=str(error))).decode())
         return 1
+
+
+def _prose_only(root, base, tree):
+    names = sources.git(root, "diff", "--name-only", "-z", "--no-renames", "--relative",
+                        base, tree).decode().split("\0")[:-1]
+    for path in names:
+        if not Path(path).match("knowledge/*/chapters/*.md"):
+            return False
+        declarations = []
+        for version in (base, tree):
+            raw = sources.git(root, "cat-file", "blob", f"{version}:./{path}")
+            declarations.append([(row, detail["bindings"]) for row, detail in sources.sections(path, raw)])
+        if declarations[0] != declarations[1]:
+            return False
+    return bool(names)
+
+
+def _impact(root, base, tree, kinds, federation, repositories, moves, deletions):
+    checks = {"document"}
+    if not moves and not deletions and kinds == {"text"} and _prose_only(root, base, tree):
+        return dict(checks=["document"], affected=[], visible={str(root): tree},
+                    blind=[str(path) for path in federation or {}])
+    visible, blind, peers = {str(root): tree}, [], []
+    for path, commit in (federation or {}).items():
+        try:
+            rev = sources.pin(path, commit)
+            sources.git(path, "cat-file", "-e", f"{rev}:./knowledge")
+            entries = list(sources.read(path, rev))
+        except (ValueError, OSError):
+            blind.append(str(path))
+        else:
+            if sources.common_dir(root).samefile(sources.common_dir(path)) and sources.git(
+                    path, "diff", "--name-only", rev, tree, "--", "."):
+                raise ValueError("同仓关联库与暂存结果不一致，须联合复核")
+            visible[str(path)] = rev
+            peers.extend(row for row, _ in entries)
+    scope = dict(visible=visible, blind=blind)
+    if "incompatible" in kinds:
+        raise ValueError("不兼容模型须联邦统一切换")
+    if not kinds or kinds - {"text", "fact", "relation", "identity", "delete"}:
+        checks.add("library")
+        kinds.update(("identity", "relation"))
+    checks.update(("definition", "bindings", "entities", "constraints"))
+    upstream = [f"{path}@{rev}" for path, rev in visible.items() if path != str(root)]
+    before, _, _ = resolve(root, base, upstream, repositories)
+    after, model, origin = resolve(root, tree, upstream, repositories)
+    affected = {key for key in before.keys() | after.keys() if before.get(key) != after.get(key)}
+    for key in affected:
+        old, new = before.get(key, {}), after.get(key, {})
+        if old.get("edges", []) != new.get("edges", []):
+            kinds.add("relation")
+        if old and new and any(old["declaration"].get(k) != new["declaration"].get(k)
+                               for k in ("host", "type")):
+            kinds.add("identity")
+    if "relation" in kinds:
+        for key in list(affected):
+            for item in (before.get(key), after.get(key)):
+                if item:
+                    affected.update(target for _, target in item["edges"] + item["incoming"])
+        checks.update(("endpoints", "cardinality", "references", "derived"))
+        render(after, model, origin)
+    for key in after if "library" in checks else affected & after.keys():
+        if any(e["status"] == "待核实" for e in after[key]["evidence"]):
+            raise ValueError(f"{key} 绑定待核实")
+    lost = before.keys() - after.keys()
+    if lost or moves or deletions or kinds & {"identity", "delete"}:
+        checks.update(("references", "dependencies", "federation"))
+        if federation is None or blind:
+            raise ValueError(f"联邦范围未确认或不可见 {blind}")
+        if (lost != moves.keys() | deletions.keys() or moves.keys() & deletions.keys()
+                or any(not auth.strip() for auth in deletions.values())
+                or ("delete" in kinds and not deletions)):
+            raise ValueError("缺失身份须逐项迁移或提供具体删除授权")
+        previous = [v["declaration"] for k, v in before.items() if k not in deletions]
+        current = [v["declaration"] for v in after.values()]
+        definitions.preview(dict(model=model["version"], definitions=current + peers,
+                                 previous=previous, moves=moves, validation="full",
+                                 retired=list(deletions)))
+    return dict(checks=sorted(checks), affected=sorted(affected), **scope)
+
+
+def admit(root, branch, review, *, kinds=("fact",), federation=None, repositories=None,
+          moves=None, deletions=None):
+    """Check the reviewed index against the official tip without advancing it."""
+    from modules.knowledge.authoring.authoring import governance
+
+    base = sources.pin(root, branch=branch)
+    tree = sources.git(root, "write-tree").decode().strip()
+    if (base, tree) != (review["base"], review["tree"]):
+        raise ValueError("正式版本或暂存树变化，重新验收")
+    diff = sources.git(root, "diff", "--no-ext-diff", "--no-textconv", "--binary", base, tree)
+    if not diff:
+        raise ValueError("没有拟提交差异")
+    if any(line.startswith((b"+<<<<<<< ", b"+>>>>>>> ")) for line in diff.splitlines()):
+        raise ValueError("暂存差异含未解决的冲突标记")
+    evidence = review["sources"]
+    for path, expected in evidence:
+        if digest(sources.git(root, "cat-file", "blob", f"{tree}:./{path}")) != expected:
+            raise ValueError("依据变化")
+    if not all(review["scan_scope"].get(level) for level in governance.LEVELS):
+        raise ValueError("三级冲突扫描不完整")
+    gate = governance.evaluate_gate(
+        sources=evidence, targets=[(base, digest(diff))], scan_scope=review["scan_scope"],
+        conflicts=review.get("conflicts", ()), authorization=review["authorization"])
+    if not governance.can_write(gate):
+        raise ValueError(gate.result)
+    impact = _impact(root, base, tree, set(kinds), federation, repositories or {},
+                     moves or {}, deletions or {})
+    if sources.pin(root, branch=branch) != base or sources.git(root, "write-tree").decode().strip() != tree:
+        raise ValueError("验收期间版本变化")
+    from datetime import datetime, timezone
+
+    report = {key: review.get(key, "未核实") for key in ("requirement", "current", "target")}
+    return dict(base=base, tree=tree, diff=diff.decode(), evidence=evidence,
+                verified_at=review.get("verified_at", datetime.now(timezone.utc).isoformat()),
+                **report, **impact)
