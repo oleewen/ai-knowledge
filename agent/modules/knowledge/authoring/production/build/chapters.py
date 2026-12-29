@@ -146,9 +146,32 @@ def main(argv, actions=("build", "index", "validate", "query", "export")):
         return 1
 
 
-def _prose_only(root, base, tree):
-    names = sources.git(root, "diff", "--name-only", "-z", "--no-renames", "--relative",
-                        base, tree).decode().split("\0")[:-1]
+def _review_paths(root, base, tree):
+    # Inspect both sides of moves, even when diff.relative is set in local Git config.
+    prefix = sources.prefix(root)
+    raw = sources.git(root, "diff", "--no-relative", "--no-renames", "--name-only",
+                      "--ignore-submodules=none", "-z", base, tree)
+    names = []
+    for path in raw.decode().split("\0")[:-1]:
+        if not path.startswith(prefix):
+            raise ValueError(f"超出验收范围 {path}")
+        names.append(path[len(prefix):])
+
+    # A nested library may itself have been removed in the proposed tree.
+    parents = {p for name in names for p in Path(name).parents if p != Path(".")}
+    if parents:
+        markers = ("knowledge", ".docsconfig", "knowledge-links.yaml")
+        paths = [str(p / marker) for p in parents for marker in markers]
+        for version in (base, tree):
+            found = sources.git(root, "--literal-pathspecs", "ls-tree", "-z", "--name-only",
+                                version, "--", *paths)
+            if found:
+                marker = found.decode().split("\0", 1)[0]
+                raise ValueError(f"嵌套库超出验收范围 {marker}")
+    return names
+
+
+def _prose_only(root, base, tree, names):
     for path in names:
         if not Path(path).match("knowledge/*/chapters/*.md"):
             return False
@@ -161,9 +184,9 @@ def _prose_only(root, base, tree):
     return bool(names)
 
 
-def _impact(root, base, tree, kinds, federation, repositories, moves, deletions):
+def _impact(root, base, tree, names, kinds, federation, repositories, moves, deletions):
     checks = {"document"}
-    if not moves and not deletions and kinds == {"text"} and _prose_only(root, base, tree):
+    if not moves and not deletions and kinds == {"text"} and _prose_only(root, base, tree, names):
         return dict(checks=["document"], affected=[], visible={str(root): tree},
                     blind=[str(path) for path in federation or {}])
     visible, blind, peers = {str(root): tree}, [], []
@@ -234,7 +257,9 @@ def admit(root, branch, review, *, kinds=("fact",), federation=None, repositorie
     tree = sources.git(root, "write-tree").decode().strip()
     if (base, tree) != (review["base"], review["tree"]):
         raise ValueError("正式版本或暂存树变化，重新验收")
-    diff = sources.git(root, "diff", "--no-ext-diff", "--no-textconv", "--binary", base, tree)
+    names = _review_paths(root, base, tree)
+    diff = sources.git(root, "diff", "--no-relative", "--ignore-submodules=none",
+                       "--no-ext-diff", "--no-textconv", "--binary", base, tree)
     if not diff:
         raise ValueError("没有拟提交差异")
     if any(line.startswith((b"+<<<<<<< ", b"+>>>>>>> ")) for line in diff.splitlines()):
@@ -250,7 +275,7 @@ def admit(root, branch, review, *, kinds=("fact",), federation=None, repositorie
         conflicts=review.get("conflicts", ()), authorization=review["authorization"])
     if not governance.can_write(gate):
         raise ValueError(gate.result)
-    impact = _impact(root, base, tree, set(kinds), federation, repositories or {},
+    impact = _impact(root, base, tree, names, set(kinds), federation, repositories or {},
                      moves or {}, deletions or {})
     if sources.pin(root, branch=branch) != base or sources.git(root, "write-tree").decode().strip() != tree:
         raise ValueError("验收期间版本变化")

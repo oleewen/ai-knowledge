@@ -198,3 +198,35 @@ class Admission(unittest.TestCase):
         self.stage("# 订单\n")
         with self.assertRaises(ValueError):
             self.check(federation={peer: self.git("rev-parse", "main")}, deletions={"BD-A": "owner"})
+
+    def test_shared_repository_scope(self):
+        library = self.root / "A"
+        chapter = library / self.path
+        chapter.parent.mkdir(parents=True)
+        chapter.write_text(OLD)
+        (library / "rule").write_text("退款批准")
+        others = [self.root / "B", library / "nested"]
+        for other in others:
+            path = other / self.path
+            path.parent.mkdir(parents=True)
+            path.write_text(OLD.replace("BD-A", "BD-B"))
+        self.git("add", ".")
+        self.git("commit", "-qm", "shared libraries")
+        self.git("config", "diff.relative", "true")
+        chapter.write_text(OLD.replace("退款", "退款。"))
+        self.git("add", "A")
+        result = chapters.admit(library, "main", self.review(), kinds=["text"])
+        self.assertEqual(result["checks"], ["document"])
+        for other in others:
+            name = str((other / self.path).relative_to(self.root))
+            self.git("rm", "--cached", "--", name)
+            for kind in ("text", "fact"):
+                with self.subTest(path=name, kind=kind), self.assertRaisesRegex(ValueError, "超出验收范围"):
+                    chapters.admit(library, "main", self.review(), kinds=[kind])
+            self.git("add", "--", name)
+
+        nested_config = library / "nested/settings.json"
+        nested_config.write_text("{}")
+        self.git("add", "A")
+        with self.assertRaisesRegex(ValueError, "超出验收范围"):
+            chapters.admit(library, "main", self.review(), kinds=["fact"])
