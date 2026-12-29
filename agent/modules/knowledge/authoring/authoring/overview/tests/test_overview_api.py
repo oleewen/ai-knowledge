@@ -57,6 +57,27 @@ class OverviewApiTests(unittest.TestCase):
                 self.assertEqual(ov.project_snapshot(header + row, disk, alias, ["[A] 原路"]),
                                  header + row)
 
+    def test_encoded_extension_preserves_source_and_rejects_duplicate_location(self):
+        header = "| 主标题 | 副标题 | 待归档 |\n| --- | --- | --- |\n"
+        key = "c.md#refund"
+        encoded = "c%2Emd#refund"
+        row = "| 支付 | [退款](c.md#refund) | [A] 原路 |\n"
+        single = header + row.replace(key, encoded)
+        duplicate = single + row
+        selected = ["[A] 原路"]
+        for operation, args in (
+            (ov.target, (duplicate, key)),
+            (ov.project_snapshot, (None, duplicate, key, selected)),
+            (ov.remove_entries, (duplicate, key, selected)),
+        ):
+            with self.subTest(operation=operation.__name__), self.assertRaises(ov.OverviewError):
+                operation(*args)
+        self.assertEqual(ov.target(single, key).key, encoded)
+        self.assertEqual(ov.project_snapshot(None, single, key, selected), single)
+        self.assertEqual(ov.remove_entries(single, key, selected), single.replace("[A] 原路", "—"))
+        with self.assertRaises(ov.OverviewError):
+            ov.target(single.replace(encoded, "c%252Emd#refund"), key)
+
     def test_roundtrip(self):
         text = ov.render_table(self.table)
         parsed = ov.parse_table(text)
