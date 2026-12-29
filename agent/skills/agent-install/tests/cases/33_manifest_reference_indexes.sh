@@ -1,55 +1,31 @@
 #!/usr/bin/env bash
 set -euo pipefail
-TEST_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-source "$TEST_DIR/../test-lib.sh"
-
-FIXTURE="$(new_fake_home)"
-trap 'rm -rf "$FIXTURE"' EXIT
-make_meta_fixture "$FIXTURE/meta"
-export AGENT_INSTALL_PYTHON="$(command -v "${AGENT_INSTALL_PYTHON:-${TEST_PYTHON:-python3}}")"
-make_fallback_path "$FIXTURE/bin"
-
-excluded=(nested/README.md tests/case tests/references/README.md evals/data __pycache__/cache.pyc)
+source "$(dirname "${BASH_SOURCE[0]}")/../test-lib.sh"
+fixture_setup
 for skill in agent-install sdd; do
   src="$ROOT_DIR/agent/skills/$skill"
-  pkg="$FIXTURE/meta/agent/skills/$skill"
-  mkdir -p "$pkg"
-  cp -R "$src/manifest.yaml" "$src/SKILL.md" "$src/references" "$pkg/"
-  for item in "${excluded[@]}"; do
-    mkdir -p "$pkg/references/${item%/*}"
-    printf 'dev\n' >"$pkg/references/$item"
+  dest="$meta/agent/skills/$skill"
+  mkdir -p "$dest"
+  cp -R "$src/SKILL.md" "$src/references" "$dest/"
+  package skill "$skill" '' references
+done
+for phase in fresh upgrade; do
+  if [[ $phase == upgrade ]]; then
+    echo revision >>"$meta/agent/skills/sdd/references/README.md"
+  fi
+  install_packages agent-install,sdd
+  for skill in agent-install sdd; do
+    refs="$ide/$skill/references"
+    cmp "$meta/agent/skills/$skill/references/README.md" "$refs/README.md"
+    while IFS= read -r link; do
+      assert_file_exists "$refs/${link%%#*}"
+      if [[ "$link" == *#* ]]; then assert_contains "## ${link#*#}" "$refs/${link%%#*}"; fi
+    done < <(sed -nE 's/.*\]\(([^)]+)\).*/\1/p' "$refs/README.md")
   done
 done
-
-for mode in native fallback; do
-  home="$FIXTURE/$mode"
-  mkdir -p "$home"
-  install_path="$PATH"
-  if [[ "$mode" == fallback ]]; then install_path="$FIXTURE/bin"; fi
-  for phase in fresh upgrade; do
-    args=("$home" --meta "$FIXTURE/meta" --scope=s --agents=codex)
-    PATH="$install_path" run_agent_install "${args[@]}" --dry-run >"$home/preview" 2>&1
-    if [[ "$phase" == fresh ]]; then
-      assert_dir_not_exists "$home/.agents"
-      for skill in agent-install sdd; do
-        assert_contains "链接: $home/.codex/skills/$skill -> $home/.agents/skills/$skill" "$home/preview"
-      done
-    else
-      assert_contains stale "$home/.agents/skills/sdd/references/README.md"
-    fi
-    PATH="$install_path" run_agent_install "${args[@]}" >"$home/out" 2>&1
-    for skill in agent-install sdd; do
-      refs="$home/.codex/skills/$skill/references"
-      cmp "$ROOT_DIR/agent/skills/$skill/references/README.md" "$refs/README.md" || fail "$mode $phase $skill 索引不一致"
-      while IFS= read -r link; do
-        assert_file_exists "$refs/${link%%#*}"
-        if [[ "$link" == *#* ]]; then
-          assert_contains "## ${link#*#}" "$refs/${link%%#*}"
-        fi
-      done < <(sed -nE 's/.*\]\(([^)]+)\).*/\1/p' "$refs/README.md")
-      for item in "${excluded[@]}"; do assert_file_not_exists "$refs/$item"; done
-      if [[ "$phase" == fresh ]]; then printf 'stale\n' >"$refs/README.md"; fi
-    done
-  done
-done
-pass '清单单独同步 references 时首次与更新保留两个技能的索引及链接'
+echo user >>"$ide/sdd/references/README.md"
+echo upstream >>"$meta/agent/skills/sdd/references/README.md"
+preview --meta "$meta" --packages sdd
+reject apply --meta "$meta" --packages sdd --approve "$(approval)"
+assert_contains user "$ide/sdd/references/README.md"
+pass "两个真实引用索引及锚点随源更新，外改不得覆盖"
