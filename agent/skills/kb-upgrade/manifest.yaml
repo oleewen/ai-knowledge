@@ -16,4 +16,4 @@ distribution:
     - agents/openai.yaml
     - references
     - scripts/upgrade.py
-  dev: [scripts/migrate.py, tests, evals, agents/grader.md]
+  dev: [scripts/migrate.py, scripts/federation.py, tests, evals, agents/grader.md]
