@@ -24,6 +24,10 @@
     }
   },
   "records": {
+    "permission": {
+      "case": {"target": "UC", "scalar": true, "required": true},
+      "role": {"target": "RR", "scalar": true, "required": true}
+    },
     "EP": {
       "local_id": {"required": true},
       "inputs": {"required": true},
@@ -63,6 +67,15 @@
     }
   },
   "attributes": {
+    "DS": {"subtype": {}, "shards": {"type": "strings", "min": 1}, "reason": {}, "evidence": {}},
+    "MW": {"platform": {"required": true}, "evidence": {}},
+    "CMP": {"evidence": {}},
+    "ENT": {"exception": {}},
+    "APP": {"library": {}},
+    "MS": {"exemption": {}},
+    "AS": {"evidence": {}},
+    "API": {"evidence": {}},
+    "SYS": {"library": {}, "permissions": {"items": "permission"}},
     "BI": {
       "dimensions": {"type": "strings", "required": true, "min": 1},
       "transmission": {"required": true, "enum": ["shared", "local"]}
@@ -127,23 +140,70 @@
     "BO": {
       "related": {"target": "BO", "min": 0, "max": null, "cross_host": true}
     },
+    "BC": {"maps_to": {"target": "BSD"}},
+    "PD": {"line": {"target": "PL", "min": 1, "max": 1}},
+    "MS": {"context": {"target": "BC", "max": 1}},
+    "DD": {"objects": {"target": "BO"}},
+    "AGG": {"object": {"target": "BO", "min": 1, "max": 1}},
+    "EVT": {"direct": {"target": "BE"}, "partial": {"target": "BE"}},
+    "VO": {"context": {"target": "BC", "min": 1, "max": 1}},
+    "DMS": {
+      "context": {"target": "BC", "min": 1, "max": 1},
+      "aggregates": {"target": "AGG"},
+      "behaviors": {"target": "AB"}
+    },
+    "ENT": {
+      "aggregate": {"target": "AGG", "min": 1, "max": 1},
+      "domain": {"target": "DD", "max": 1}
+    },
+    "AC": {"behaviors": {"target": "AB"}, "supports": {"target": "SC"}},
+    "FT": {"supports": {"target": "SC"}, "module": {"target": "PM", "max": 1}},
+    "UC": {"uses": {"target": "AC"}, "activities": {"target": "ACT"}},
+    "SR": {"cases": {"target": "UC"}},
     "DE": {
       "parent": { "target": "AGG", "min": 1, "max": 1 }
     },
     "API": {
-      "implements_to": { "target": "AS", "min": 0, "max": null },
+      "implements_to": { "target": "AS", "min": 1, "max": null },
       "maps_to": { "target": "UC", "min": 0, "max": null }
     },
     "AS": {
+      "reads": {"target": "DS"},
+      "writes": {"target": "DS"},
+      "calls": {"target": "AS", "cross_host": true},
       "implements_to": { "target": "AC", "min": 0, "max": null }
     },
+    "MW": {"stores": {"target": "DB"}},
+    "CMP": {"bindings": {"target": "MW"}},
     "DS": {
+      "carries": {"target": "ENT"},
       "store_ref": { "target": "DB", "min": 0, "max": 1 }
     }
   },
   "ownership": {
     "verb": "belongs_to",
     "hosts": {
+      "DD": {"target": "SYS", "scope": "global"},
+      "AGG": {"target": "BC", "scope": "global"},
+      "AB": {"target": "AGG", "scope": "global"},
+      "DE": {"target": "APP", "scope": "global"},
+      "VO": {"target": "APP", "scope": "global"},
+      "DMS": {"target": "APP", "scope": "global"},
+      "ENT": {"target": "SYS", "scope": "global"},
+      "EVT": {"target": "SYS", "scope": "global"},
+      "DB": {"target": "SYS", "scope": "global"},
+      "DS": {"target": "APP", "scope": "global"},
+      "MW": {"target": "APP", "scope": "global"},
+      "CMP": {"target": "APP", "scope": "global"},
+      "SC": {"target": "SYS", "scope": "global"},
+      "APP": {"target": "SYS", "scope": "global", "min": 0},
+      "SYS": {"target": "BS", "scope": "global"},
+      "BC": {"target": "SYS", "scope": "global"},
+      "PD": {"target": "SYS", "scope": "global"},
+      "PM": {"target": "PD", "scope": "global"},
+      "FT": {"target": "PD", "scope": "global"},
+      "UC": {"target": "FT", "scope": "global"},
+      "SR": {"target": "PD", "scope": "global"},
       "BSD": {"target": "BS", "scope": "global"},
       "DC": {"target": "BS", "scope": "global"},
       "SCN": {"target": "BS", "scope": "global"},
