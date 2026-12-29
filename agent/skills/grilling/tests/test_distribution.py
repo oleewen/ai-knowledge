@@ -11,20 +11,23 @@ AGENT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(AGENT))
 
 from modules.core.development.skills import check_skill
-from modules.platform.distribution.installation.environment import apply, approval_digest, preview
+from modules.platform.distribution.installation import Install
 
 
 class GrillingDistribution(unittest.TestCase):
     def test_isolated_install_and_references(self):
         with TemporaryDirectory() as tmp:
             store = Path(tmp).resolve() / "store"
-            plan = preview("install", AGENT, store, ["grilling"])
+            store.mkdir()
+            install = Install(store, packages=("grilling",))
+            plan = install.preview()
             self.assertCountEqual(
-                [p["name"] for p in plan["packages"]],
+                [p["name"] for p in plan["lock"]["packages"]],
                 ["grilling", "core/collaboration/interaction/grilling",
                  "core/collaboration/interaction/questioning"],
             )
-            apply("install", AGENT, store, ["grilling"], approval_digest(plan))
+            install.apply(plan["approval"], gate=lambda repo: "isolated")
+            store = store / ".agents"
             skill = store / "skills/grilling"
             self.assertEqual(check_skill(skill, runtime=True), ("skill", "grilling"))
             entry = (skill / "SKILL.md").read_text()

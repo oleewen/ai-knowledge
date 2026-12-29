@@ -111,10 +111,22 @@ class Journal:
             info = snapshot(path)
             if expected == "metadata" and info["kind"] not in ("missing", "file"):
                 raise RuntimeError(f"unsafe metadata: {path}")
+            if info["kind"] == "file" and path in (
+                    args.store / "manifest.lock", args.store / ".agent-install/environment.json"):
+                import yaml
+
+                raw = path.read_bytes()
+                if hashlib.sha256(raw).hexdigest() != info["sha256"]:
+                    raise RuntimeError(f"changed metadata: {path}")
+                try:
+                    record = yaml.safe_load(raw)
+                except yaml.YAMLError as exc:
+                    raise ValueError(f"无法核验历史记录: {path}") from exc
+                if isinstance(record, dict) and "schema" in record:
+                    raise ValueError(f"历史工具拒绝处理新版记录: {path}")
             self.before[str(path)] = info
 
         if args.plan_json is not None:
-            sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
             import install_records
             self.projection = install_records.project(args.store, args.plan_json)
 
@@ -131,11 +143,9 @@ class Journal:
         if args.plan_json is None:
             return
         import install_records
-        with tempfile.TemporaryDirectory() as temp:
-            root = Path(temp)
-            install_records.write(root, self.projection, list(filter(None, args.agents.split(","))))
-            for path in _leaves(root):
-                self.outputs[store / path.relative_to(root)] = snapshot(path)["sha256"]
+        agents = list(filter(None, args.agents.split(",")))
+        for name, data in install_records.metadata(self.projection, agents).items():
+            self.outputs[store / name] = hashlib.sha256(data).hexdigest()
 
     def begin(self):
         self.missing_dirs = set()

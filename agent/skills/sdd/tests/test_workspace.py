@@ -111,12 +111,13 @@ class ModuleTests(unittest.TestCase):
         module = Path(__file__).resolve().parents[1]
         manifest = yaml.safe_load((module / "manifest.yaml").read_text())
         self.assertEqual(manifest["name"], "sdd")
-        self.assertEqual(manifest["schema_version"], 1)
+        self.assertEqual(manifest["schema"], 2)
         self.assertEqual(manifest["kind"], "skill")
-        self.assertRegex(manifest["version"], r"^[0-9]{4}[.][0-9]{2}[.][0-9]{2}[.][0-9]+$")
+        self.assertRegex(manifest["version"], r"^[0-9]{4}[.][0-9]{4}[.][1-9][0-9]*$")
         self.assertNotIn("contract_version", manifest)
+        self.assertEqual(manifest["contract"], "1.0.0")
         self.assertEqual(manifest["dependencies"], {
-            "core/foundation/common/markdown": ">=2026.12.19.1,<2027.01.01.1",
+            "core/foundation/common/markdown": "[1.0.0, 2.0.0)",
         })
         exports = manifest["exports"]
         self.assertEqual(exports["workspace"], "references/contracts/workspace.md")

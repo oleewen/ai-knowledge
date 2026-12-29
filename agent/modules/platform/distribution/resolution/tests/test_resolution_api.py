@@ -1,105 +1,63 @@
-"""Resolution tests: order, cycles, conflicts, lock reuse, deterministic locks."""
-from __future__ import annotations
+"""Resolution, candidate inventory and exact-lock boundaries."""
+from hashlib import sha256
+import json
 
-import hashlib
-import sys
-import tempfile
-import unittest
-from pathlib import Path
+import pytest
 
-_AGENT = Path(__file__).resolve().parents[5]
-if str(_AGENT) not in sys.path:
-    sys.path.insert(0, str(_AGENT))
+from modules.platform.distribution import resolution as api
 
-from modules.platform.distribution import resolution as r  # noqa: E402
-
-SPAN = ">=2026.12.01.1,<2027.01.01.1"
+SOURCE = dict(source="local", snapshot="abc", platform="linux")
+ROOTS = {("module", "a"): None}
+SPAN = "[1.0.0, 2.0.0)"
 
 
-def _manifest(name: str, version: str, dependencies: dict[str, str] | None = None) -> str:
-    lines = ["kind: module", f"name: {name}", f'version: "{version}"', "dependencies:"]
-    for dep, constraint in (dependencies or {}).items():
-        lines.append(f'  {dep}: "{constraint}"')
-    return "\n".join(lines) + "\n"
+def package(name, *deps, serial=1, **changes):
+    data = dict(schema=2, kind="module", name=name, version=f"2026.1219.{serial}",
+                contract="1.0.0", dependencies=dict.fromkeys(deps, SPAN),
+                exports={"api": "run"}, distribution={"include": ["run"]})
+    return api.Candidate(**SOURCE, manifest=json.dumps(data | changes).encode(), artifact=name.encode())
 
 
-class ResolutionApiTests(unittest.TestCase):
-    def setUp(self):
-        self.temp = tempfile.TemporaryDirectory(prefix="resolution-")
-        self.addCleanup(self.temp.cleanup)
-        self.root = Path(self.temp.name)
-
-    def write(self, directory: str, body: str) -> Path:
-        path = self.root / directory / "manifest.yaml"
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(body, encoding="utf-8", newline="\n")
-        return path
-
-    def test_dependency_first_and_shared_once(self):
-        self.write("A", _manifest("A", "2026.12.15.1", {"B": SPAN, "C": SPAN}))
-        self.write("B", _manifest("B", "2026.12.15.1", {"D": SPAN}))
-        self.write("C", _manifest("C", "2026.12.15.1", {"D": SPAN}))
-        self.write("D", _manifest("D", "2026.12.15.1"))
-        self.assertEqual(r.resolve_packages(["A"], self.root), ["D", "B", "C", "A"])
-
-    def test_cycle_reports_chain_and_writes_nothing(self):
-        self.write("A", _manifest("A", "2026.12.15.1", {"B": SPAN}))
-        self.write("B", _manifest("B", "2026.12.15.1", {"A": SPAN}))
-        before = sorted(p.name for p in self.root.rglob("*"))
-        with self.assertRaises(r.PackageResolveError) as caught:
-            r.resolve_packages(["A"], self.root)
-        self.assertEqual(caught.exception.chain, "A/B/A")
-        self.assertEqual(sorted(p.name for p in self.root.rglob("*")), before)
-
-    def test_conflict_reports_package_chain(self):
-        self.write("A", _manifest("A", "2026.12.15.1", {"B": SPAN, "C": SPAN}))
-        self.write("B", _manifest("B", "2026.12.15.1", {"D": ">=2026.12.01.1,<2026.12.16.1"}))
-        self.write("C", _manifest("C", "2026.12.15.1", {"D": ">=2026.12.20.1,<2026.12.21.1"}))
-        self.write("D", _manifest("D", "2026.12.15.1"))
-        with self.assertRaises(r.PackageResolveError) as caught:
-            r.resolve_packages(["A"], self.root)
-        parts = caught.exception.chain.split("/")
-        self.assertIn("D", parts)
-        self.assertEqual(len(parts), len(set(parts)))
-
-    def test_version_order_is_numeric_not_lexical(self):
-        self.write("A", _manifest("A", "2026.12.15.1", {"B": SPAN}))
-        self.write("B-low", _manifest("B", "2026.12.15.2"))
-        self.write("B-high", _manifest("B", "2026.12.15.10"))
-        selected = r.resolved_packages(["A"], self.root)
-        self.assertEqual([item["version"] for item in selected if item["name"] == "B"], ["2026.12.15.10"])
-
-    def test_lock_is_deterministic_and_reusable(self):
-        path = self.write("A", _manifest("A", "2026.12.15.1", {"B": SPAN}))
-        self.write("B", _manifest("B", "2026.12.15.1"))
-        first = r.build_lock(["A"], self.root)
-        second = r.build_lock(["A"], self.root)
-        self.assertEqual(first, second)
-        self.assertEqual(first["fingerprint"], second["fingerprint"])
-        self.assertNotIn("manifest", str(first))
-        # a matching lock pins the exact version
-        digest = hashlib.sha256(path.read_bytes()).hexdigest()
-        (self.root / "manifest.lock").write_text(
-            "packages:\n"
-            "  - kind: module\n    name: A\n    version: \"2026.12.15.1\"\n"
-            f"    digest: \"{digest}\"\n"
-            "  - kind: module\n    name: B\n    version: \"2026.12.15.1\"\n"
-            f"    digest: \"{hashlib.sha256((self.root / 'B' / 'manifest.yaml').read_bytes()).hexdigest()}\"\n",
-            encoding="utf-8",
-        )
-        self.assertEqual(r.resolve_packages(["A"], self.root), ["B", "A"])
-
-    def test_mismatched_lock_digest_is_not_reused(self):
-        self.write("A", _manifest("A", "2026.12.15.1", {"B": SPAN}))
-        self.write("B", _manifest("B", "2026.12.15.1"))
-        (self.root / "manifest.lock").write_text(
-            "packages:\n  - kind: module\n    name: A\n    version: \"2026.12.15.1\"\n"
-            f"    digest: \"{'0' * 64}\"\n",
-            encoding="utf-8",
-        )
-        # digest mismatch -> lock ignored, solver still resolves
-        self.assertEqual(r.resolve_packages(["A"], self.root), ["B", "A"])
+def test_shared_dependency_first_and_exact_snapshot():
+    pool = [package("a", "b", "c"), package("b", "d"), package("c", "d"), package("d")]
+    lock = api.solve(ROOTS, pool, **SOURCE).lock
+    assert [r["name"] for r in lock["packages"]] == ["d", "b", "c", "a"]
+    root = lock["packages"][-1]
+    assert root["manifest_sha256"] == sha256(pool[0].manifest).hexdigest()
+    assert root["dependencies"] == {"b": SPAN, "c": SPAN}
+    raw = api.dump_lock(lock)
+    assert raw == api.dump_lock(api.solve(ROOTS, reversed(pool), **SOURCE).lock)
+    assert api.replay(raw, pool, **SOURCE) == lock
+    with pytest.raises(ValueError):
+        api.replay(raw, pool, lock_sha256="0" * 64, **SOURCE)
+    with pytest.raises(ValueError):
+        api.replay(raw, pool[:-1], **SOURCE)
 
 
-if __name__ == "__main__":
-    unittest.main()
+def test_numeric_version_order():
+    lock = api.solve(ROOTS, [package("a", "b"), package("b", serial=2),
+                             package("b", serial=10)], **SOURCE).lock
+    assert lock["packages"][0]["version"] == "2026.1219.10"
+
+
+@pytest.mark.parametrize("pool", [[package("a"), package("a")], [package("a", kind="bundle")],
+                                  [package("a", schema=1)], [package("a", schema_version=1)]])
+def test_reject_invalid_catalog(pool):
+    with pytest.raises(ValueError):
+        api.solve(ROOTS, pool, **SOURCE)
+
+
+def test_cycle_and_conflicting_dependency_chain():
+    with pytest.raises(api.PackageResolveError, match="a -> b -> a"):
+        api.solve(ROOTS, [package("a", "b"), package("b", "a")], **SOURCE)
+    with pytest.raises(api.PackageResolveError, match="module:a -> module:b -> module:d"):
+        api.solve(ROOTS, [package("a", "b"), package("b", "d"),
+                          package("d", contract="2.0.0")], **SOURCE)
+
+
+@pytest.mark.parametrize("legacy", [{"packages": []}, {"format": 1}, {"schema": 1}])
+def test_no_legacy_lock_read_or_write(legacy):
+    with pytest.raises(ValueError):
+        api.dump_lock(legacy)
+    with pytest.raises(ValueError):
+        api.replay(json.dumps(legacy), [package("a")], **SOURCE)

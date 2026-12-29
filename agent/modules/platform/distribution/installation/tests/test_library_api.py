@@ -1,6 +1,7 @@
 """Library initialize and graded reset public APIs."""
 from __future__ import annotations
 
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -10,23 +11,38 @@ _AGENT = Path(__file__).resolve().parents[5]
 if str(_AGENT) not in sys.path:
     sys.path.insert(0, str(_AGENT))
 
-from modules.platform.distribution import installation as i  # noqa: E402
+from modules.knowledge.distribution import installation as i  # noqa: E402
+
+
+def publish(source):
+    for name in ("system", "enterprise", "business"):
+        (source / name).mkdir()
+        (source / name / "DESIGN.md").write_text("version: 2026.1228.1\n")
+
+    def git(*args):
+        subprocess.run(["git", "-C", str(source), "-c", "user.name=test",
+                        "-c", "user.email=test@example.invalid", *args], check=True)
+    git("init", "-q")
+    git("add", ".")
+    git("commit", "-qm", "docs-publish: version 2026.1228.1", "-m", "KB-Cutover: 1")
 
 
 class LibraryInstallApiTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(prefix="library-install-")
         self.addCleanup(self.temp.cleanup)
-        self.root = Path(self.temp.name)
+        self.root = Path(self.temp.name).resolve()
         self.target = self.root / "repo"
         self.source = self.root / "meta"
         self.source.mkdir()
         layer = self.source / "application"
         (layer / "knowledge").mkdir(parents=True)
         (layer / "DESIGN.md").write_text(
-            "---\nversion: 2026.12.19\n---\n# Application Design Template\n", encoding="utf-8")
+            "---\nversion: 2026.1228.1\n---\n# Application Design Template\n", encoding="utf-8")
         (layer / "README.md").write_text("# Application layer template\n", encoding="utf-8")
         (layer / "knowledge" / "EXAMPLE.md").write_text("# Example entity\n", encoding="utf-8")
+
+        publish(self.source)
 
     def _init_kwargs(self):
         return {

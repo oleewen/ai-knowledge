@@ -16,10 +16,11 @@ class SkillTests(TestCase):
             path = self.root / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text("{}")
-        (self.root / "manifest.yaml").write_text("""schema_version: 1
+        (self.root / "manifest.yaml").write_text("""schema: 2
+contract: 1.0.0
 kind: skill
 name: demo
-version: 2026.12.19.1
+version: 2026.1219.1
 dependencies: {}
 exports: {entry: SKILL.md}
 distribution: {include: [manifest.yaml, SKILL.md, agents/openai.yaml, references], dev: [evals]}
@@ -75,18 +76,20 @@ description: Demo
         check_skill(self.root, runtime=True)
         manifest = self.root / "manifest.yaml"
         manifest.write_text(manifest.read_text().replace("dependencies: {}",
-            'dependencies: {core/example: ">=2026.12.19.1"}'))
+            'dependencies: {core/example: "[1.0.0, 2.0.0)"}'))
         with self.assertRaisesRegex(ValueError, "manifest|dependency"):
             check_skill(self.root, runtime=True)
 
         module = self.root.parents[1] / "modules/core/example"
         module.mkdir(parents=True)
         dep = module / "manifest.yaml"
-        dep.write_text("kind: module\nname: core/example\nversion: 2026.12.18.1\n")
+        dep.write_text("kind: module\nname: core/example\nversion: 2026.1218.1\n"
+                       "schema: 2\ncontract: 0.9.0\nexports: {guide: guide.md}\n"
+                       "distribution: {include: [guide.md]}\n")
+        (module / "guide.md").touch()
         with self.assertRaisesRegex(ValueError, "incompatible dependency"):
             check_skill(self.root, runtime=True)
-        dep.write_text(dep.read_text().replace("12.18", "12.19") + "exports: {guide: guide.md}\n")
-        (module / "guide.md").touch()
+        dep.write_text(dep.read_text().replace("0.9.0", "1.0.0"))
         self.entry.write_text(self.body + "[guide](../../modules/core/example/guide.md)")
         check_skill(self.root, runtime=True)
         (module / "private.md").touch()

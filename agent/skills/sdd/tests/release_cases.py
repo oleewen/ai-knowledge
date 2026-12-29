@@ -6,14 +6,14 @@ import sys
 from tempfile import TemporaryDirectory
 import unittest
 
-from release_support import REPO, _sha
-from release import release_plan
-from modules.platform.distribution.installation import (
-    artifact_digest_of_dir, load_lock, validate_lock,
-)
-from modules.platform.distribution.installation.environment import apply, approval_digest, preview
+from hashlib import sha256
+from shutil import copytree, ignore_patterns
 
-SOURCE = REPO / "agent"
+from modules.platform.distribution.installation import Install, artifacts, read
+from modules.platform.distribution.publishing import stable
+from modules.platform.distribution.resolution import dump_lock
+
+SOURCE = Path(__file__).resolve().parents[3]
 EXTERNAL = ("implement", "tdd", "code-review", "implement-spec", "to-spec", "to-tickets", "grilling")
 COORDINATOR = "sdd"
 
@@ -23,24 +23,25 @@ class SddReleaseTests(unittest.TestCase):
         self.check_install([COORDINATOR], ["core/foundation/common/markdown"])
 
     def test_upgrade_coordinator_without_installing_stages(self):
-        from shutil import copytree, ignore_patterns
         from datetime import datetime, timedelta
         import yaml
 
         with TemporaryDirectory() as tmp:
-            store = Path(tmp) / "store"
-            source = Path(tmp) / "source"
+            home = Path(tmp).resolve()
+            source = Path(tmp) / "source/agent"
             for unit in ("skills/sdd", "modules/core/foundation/common/markdown"):
                 copytree(SOURCE / unit, source / unit, ignore=ignore_patterns("__pycache__"))
             manifest = source / "skills/sdd/manifest.yaml"
             current = yaml.safe_load(manifest.read_text())
-            previous = (datetime.strptime(current["version"].rsplit(".", 1)[0], "%Y.%m.%d")
-                        - timedelta(days=1)).strftime("%Y.%m.%d.1")
+            previous = (datetime.strptime(current["version"].rsplit(".", 1)[0], "%Y.%m%d")
+                        - timedelta(days=1)).strftime("%Y.%m%d.1")
             manifest.write_text(yaml.safe_dump(dict(current, version=previous)))
-            for operation, root in (("install", source), ("upgrade", SOURCE)):
-                plan = preview(operation, root, store, [COORDINATOR])
-                apply(operation, root, store, [COORDINATOR], approval_digest(plan))
-                validate_lock(plan, load_lock(store / "manifest.lock"))
+            store = home / ".agents"
+            for root in (source, SOURCE):
+                install = Install(home, meta=root.parent, packages=(COORDINATOR,))
+                plan = install.preview()
+                install.apply(plan["approval"], gate=lambda _: "isolated")
+                self.assertEqual(read(home)["lock"], plan["lock"])
                 self.assertEqual([p.name for p in (store / "skills").iterdir()], [COORDINATOR])
             self.assertEqual((store / "skills/sdd/manifest.yaml").read_bytes(),
                              (SOURCE / "skills/sdd/manifest.yaml").read_bytes())
@@ -49,20 +50,20 @@ class SddReleaseTests(unittest.TestCase):
         self.check_install(["sdx-srs", "kn-tag"], [
             "sdx/shared", "core/foundation/scripts/lib", "sdx/srs",
             "knowledge/authoring/authoring/overview", "knowledge/ontology/model",
-            "knowledge/authoring/authoring/governance", "knowledge/authoring/maintenance/tag",
+            "knowledge/authoring/maintenance/tag",
         ])
 
     def check_install(self, roots, modules):
         with self.subTest(roots=roots), TemporaryDirectory() as tmp:
-            store = Path(tmp) / "store"
-            release = release_plan({"packages": {}}, {"roots": roots, "manifests": SOURCE})
-            expected = roots + modules
-            self.assertCountEqual(release["combination"], expected)
-            plan = preview("install", SOURCE, store, roots)
+            home = Path(tmp).resolve()
+            store = home / ".agents"
+            install = Install(home, packages=tuple(roots))
+            plan = install.preview()
             self.assertFalse(store.exists())
-            self.assertCountEqual([p["name"] for p in plan["packages"]], expected)
-            apply("install", SOURCE, store, roots, approval_digest(plan))
-            validate_lock(plan, load_lock(store / "manifest.lock"))
+            packages = plan["lock"]["packages"]
+            self.assertCountEqual([p["name"] for p in packages], roots + modules)
+            install.apply(plan["approval"], gate=lambda _: "isolated")
+            self.assertEqual((store / "manifest.lock").read_bytes(), dump_lock(plan["lock"]))
             for name in EXTERNAL:
                 self.assertFalse((store / "skills" / name).exists(), name)
             runtime = store / "skills" / COORDINATOR
@@ -78,20 +79,33 @@ class SddReleaseTests(unittest.TestCase):
                 self.assertEqual(json.loads(output)["ready"], ["01"])
             else:
                 self.assertFalse(runtime.exists())
-            published = {p["name"]: p for p in release["releases"]}
-            for item in plan["packages"]:
-                package = store / item["store_path"]
+            repo = home / "release"
+            for item in packages:
+                rel = item["kind"] + "s/" + item["name"]
+                copytree(SOURCE / rel, repo / "agent" / rel,
+                         ignore=ignore_patterns("__pycache__", "*.pyc"))
+            for args in (("init", "-q"), ("add", "."), ("commit", "-qm", "fixture")):
+                subprocess.run(["git", "-c", "user.name=test", "-c", "user.email=test@example.org",
+                                *args], cwd=repo, check=True)
+            for item in packages:
+                rel = item["kind"] + "s/" + item["name"]
+                package = store / rel
                 manifest = package / "manifest.yaml"
-                self.assertFalse(manifest.samefile(Path(item["source"]) / "manifest.yaml"))
-                digest = _sha(manifest.read_bytes())
-                record = published[item["name"]]
-                self.assertEqual(record["version"], item["version"])
-                self.assertEqual(record["digest"], digest)
-                self.assertEqual(item["manifest_digest"], digest)
-                self.assertEqual(artifact_digest_of_dir(package, digest), item["artifact_digest"])
+                self.assertFalse(manifest.samefile(SOURCE / rel / "manifest.yaml"))
+                self.assertEqual(sha256(manifest.read_bytes()).hexdigest(), item["manifest_sha256"])
+                files = {p.relative_to(package).as_posix(): (p.read_bytes(), bool(p.stat().st_mode & 0o111))
+                         for p in package.rglob("*") if p.is_file()}
+                self.assertEqual(sha256(artifacts.encode(files)).hexdigest(), item["artifact_sha256"])
+                release = stable.build(repo, (item["kind"], item["name"]))
+                self.assertEqual(release.manifest["version"], item["version"])
+                runtime_files = artifacts.decode(release.raw)
+                # 发布清单规范化，源码安装保留原始字节。
+                self.assertEqual(set(runtime_files), set(files))
+                for path in files.keys() - {"manifest.yaml"}:
+                    self.assertEqual(runtime_files[path].data, files[path][0])
                 if item["name"] == COORDINATOR:
                     upstream = (Path(__file__).parent / "upstream/LICENSE").read_bytes()
-                    self.assertEqual((Path(item["source"]) / "LICENSE").read_bytes(), upstream)
+                    self.assertEqual((SOURCE / rel / "LICENSE").read_bytes(), upstream)
                     self.assertEqual((package / "LICENSE").read_bytes(), upstream)
                 self.assertFalse((package / "tests").exists())
                 self.assertFalse((package / "evals").exists())

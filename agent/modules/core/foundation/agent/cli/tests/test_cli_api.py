@@ -15,7 +15,8 @@ class Tests(unittest.TestCase):
         p = self.root / "modules" / name
         p.mkdir(parents=True)
         (p / "manifest.yaml").write_text(
-            f"name: {name}\nkind: module\nversion: '2026.12.19.1'\nschema_version: 1\n"
+            f"name: {name}\nkind: module\nversion: '2026.1219.1'\nschema: 2\ncontract: 1.0.0\n"
+            "distribution: {include: [commands.json, run.py]}\n"
             "exports: {commands: commands.json, run: run.py}\n")
         (p / "commands.json").write_text(json.dumps({
             "contract_version": "1.0", "commands": [

@@ -200,7 +200,8 @@ class AgentRemovePackageTests(unittest.TestCase):
     def test_routing_samples(self):
         samples = json.loads((ROOT / "evals" / "routing.json").read_text(encoding="utf-8"))
         self.assertTrue(any(item["expect"] == "agent-remove" for item in samples["samples"]))
-        self.assertTrue(any(item["expect"] == "agent-repair" for item in samples["samples"]))
+        self.assertIn("agent-install", {item["expect"] for item in samples["samples"]})
+        self.assertNotIn("agent-repair", {item["expect"] for item in samples["samples"]})
 
 
 if __name__ == "__main__":
