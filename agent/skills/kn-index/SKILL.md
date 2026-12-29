@@ -28,6 +28,8 @@ description: >
 
 目标 INDEX-GUIDE.md。 脚本：`scripts/index.py`。
 
+隔离候选章节可运行 `python -B scripts/index.py chapters index --root "$LIB" --branch main --output "$OUT"`，只读返回完整校验后的本库身份、正反关系和派生差异。历史版本改用 `--commit "$SHA"`，上游可重复传 `--upstream "$OTHER@$SHA"`。需要落盘时走 kn-build 的章节构建。
+
 ## 评测 / 脚本
 
 源码测试 `tests/test_skill_package.py`。路由样本 `evals/routing.json`。

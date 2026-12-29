@@ -4,6 +4,7 @@ name: kn-ontology
 version: "2026.12.27.1"
 contract_version: "1.0"
 dependencies:
+  knowledge/authoring/production/build: ">=2026.12.19.1,<2027.01.01.1"
   knowledge/ontology/cli: ">=2026.12.19.1,<2027.01.01.1"
 exports:
   entry: SKILL.md
