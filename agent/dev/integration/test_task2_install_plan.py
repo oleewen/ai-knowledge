@@ -204,7 +204,12 @@ class Task2InstallPlanTests(unittest.TestCase):
 
     def test_scoped_single_skill_has_only_selected_links(self):
         self.assertEqual(self.install("sdd", meta=ROOT), ["core/foundation/common/markdown", "sdd"])
-        self.assertEqual([p.name for p in (self.home / ".codex/skills").iterdir()], ["sdd"])
+        links = self.home / ".codex/skills"
+        self.assertEqual([p.name for p in links.iterdir()], ["sdd"])
+        result = subprocess.run([sys.executable, "-IB", links / "sdd/scripts/sdd.py", "--help"],
+                                cwd=self.home, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("single-claim", result.stdout)
         self.assertFalse([p for p in self.home.rglob("*") if p.is_symlink() and not p.exists()])
         plan = self.request("grilling", meta=ROOT).preview()
         self.assertEqual([p["name"] for p in plan["lock"]["packages"]],

@@ -1,4 +1,5 @@
 """从仓库外验证清单安装和模块公开命令。"""
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -52,7 +53,17 @@ class ModuleRuntime(unittest.TestCase):
         preview = self.invoke(sys.executable, "-B", cli / "install.py", "preview",
                               "--home", self.home / "candidate",
                               "--packages", "agent-install")
-        self.assertIn("approval", preview)
+        plan = json.loads(preview)
+        self.assertIn("approval", plan)
+        self.assertFalse(plan["regression"]["ready"])
+        self.assertIn("agent-install", {p["name"] for p in plan["lock"]["packages"]})
+        candidate = self.home / "candidate"
+        self.assertFalse(candidate.exists())
+        error = self.invoke(sys.executable, "-IB", cli / "install.py", "apply",
+                            "--home", candidate, "--packages", "agent-install",
+                            "--approve", plan["approval"], code=1)
+        self.assertIn("源码", error)
+        self.assertFalse(candidate.exists())
 
     def test_federation_project_layout(self):
         store = self.install_runtime_fixture("project", "kb-link")

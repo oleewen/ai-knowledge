@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from agent.dev.integration import efficiency_replay_08 as replay
+import efficiency_replay_08 as replay
 
 
 class ReplayTests(unittest.TestCase):
