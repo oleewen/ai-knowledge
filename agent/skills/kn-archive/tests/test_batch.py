@@ -61,11 +61,11 @@ class BatchTests(unittest.TestCase):
             self.cli("apply", *args, "--approve", preview["approval"], skill=skill)
             self.assertEqual(self.buffer.read_bytes(), TABLE.replace(FIRST, FIRST + "<br>" + NEXT).encode())
 
-    def prepare(self, *items, fail=False):
+    def prepare(self, *items, fail=False, content="# 订单\n## refund\n支持原路退款\n"):
         flags = [arg for item in items for arg in ("--entry", item)]
         return self.cli("prepare", "--root", ".", "--overview", self.buffer.name,
                         "--chapter", self.chapter.name, "--anchor", "refund",
-                        "--content", "# 订单\n## refund\n支持原路退款\n", "--basis", "check-1",
+                        "--content", content, "--basis", "check-1",
                         "--authorized", "--governance-pass", *flags, fail=fail)
 
     def finish(self, plan, *, fail=False, basis="check-1", accepted=True, action="apply"):
@@ -208,3 +208,51 @@ class BatchTests(unittest.TestCase):
         self.git("add", "order.md")
         self.git("commit", "-qm", "sibling")
         self.prepare(FIRST, fail=True)
+
+    def test_markdown_section_boundaries(self):
+        for heading in (" ## other ###", "  # other", "   ## other", "other\n---",
+                        "other\n===", "##", "## refund ###", "~~~\n## fake"):
+            with self.subTest(heading=heading):
+                source = "# 订单\n## refund\n原文\n\n" + heading + "\n保留\n"
+                self.chapter.write_text(source)
+                self.git("commit", "-qam", "boundary")
+                self.prepare(FIRST, content=source.replace("保留", "越界"), fail=True)
+
+    def test_real_target_excludes_code_examples(self):
+        for target in ("   ## refund ###", "refund\n---"):
+            with self.subTest(target=target):
+                source = ("# 订单\n~~~~\n## refund\n~~~\n~~~~\n\n    ## refund\n\n"
+                          + target + "\n原文\n\n其他\n---\n保留\n")
+                self.chapter.write_text(source)
+                self.git("commit", "-qam", "real target")
+                self.prepare(FIRST, content=source.replace("原文", "更新"))
+
+    def test_model_rejection_preserves_head_index_and_worktree(self):
+        metadata = "---\nontology:\n  model_version: definitions-1\n---\n"
+        (self.root / "other").write_text("staged")
+        self.git("add", "other")
+
+        def state():
+            return (self.git("rev-parse", "HEAD"), self.git("ls-files", "--stage"),
+                    {p.name: p.read_bytes() for p in self.root.iterdir() if p.is_file()})
+
+        plan = self.prepare(FIRST)
+        self.buffer.write_bytes(TABLE.replace("title: 示例", "ontology:\r\n  model_version: definitions-1").encode())
+        before = state()
+        self.finish(plan, fail=True)
+        self.assertEqual(state(), before)
+
+    def test_incompatible_chapter_blocks_snapshot_and_reuse(self):
+        metadata = "---\nontology:\n  model_version: definitions-1\n---\n"
+        source = metadata + self.chapter.read_text()
+        self.chapter.write_text(source)
+        self.git("commit", "-qm", "model", "--", self.chapter.name)
+        self.buffer.write_bytes(TABLE.replace(FIRST, NEXT).encode())
+        before = self.git("rev-parse", "HEAD"), self.git("ls-files", "--stage")
+        for item in (NEXT, FIRST):
+            with self.subTest(item=item):
+                self.buffer.write_bytes(TABLE.replace(FIRST, item).encode())
+                self.prepare(item, content=source + "新正文\n", fail=True)
+                self.assertEqual((self.git("rev-parse", "HEAD"), self.git("ls-files", "--stage")), before)
+                self.assertEqual(self.chapter.read_bytes(), source.encode())
+                self.assertEqual(self.buffer.read_bytes(), TABLE.replace(FIRST, item).encode())
