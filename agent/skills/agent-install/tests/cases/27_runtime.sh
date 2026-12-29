@@ -25,10 +25,11 @@ while pending:
     shutil.copytree(root, target / path, dirs_exist_ok=True, ignore=shutil.ignore_patterns(
         "tests", "__pycache__", "*.pyc", ".DS_Store", ".pytest_cache"))
 PY
-# 消费端仍读取 WORK_SPACE，新安装器不再配置工作区。
+# 安装时保留消费端已有的工作区配置。
 mkdir -p "$store"
 printf 'WORK_SPACE=%s\n' "$home" >"$store/configs"
 install_packages "$roots"
+[[ "$(cat "$store/configs")" == "WORK_SPACE=$home" ]]
 [[ ! -e "$store/dev" && ! -e "$store/scripts" && ! -L "$store/scripts" ]]
 "$BASH5" -ec 'source "$1"' bash "$store/modules/core/foundation/scripts/lib/docs-core.sh"
 "$BASH5" "$store/modules/knowledge/instance/cli/scripts/validate-knowledge.sh" --help >/dev/null
