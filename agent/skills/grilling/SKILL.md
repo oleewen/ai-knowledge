@@ -17,7 +17,7 @@ description: >
 ## 最短路径
 
 1. 先读 [gates.md](references/gates.md) 确认范围与停点。
-2. 按 [workflow.md](references/workflow.md) 选出下一问，默认一次一问。
+2. 按 [workflow.md](references/workflow.md) 选择本轮问题。复杂问题一次一问，简单且相互独立的问题可一次问两到三题。
 3. 回答模糊、推理跳跃或偏离主线时查 [gotchas.md](references/gotchas.md)。
 
 ## 最少输入 / 风险约束
