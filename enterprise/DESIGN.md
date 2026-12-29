@@ -8,7 +8,7 @@ version: 2026.12.10
 
 > **目标设计 · 待验证，尚未生效。** 当前写入仍按已发布契约执行。文首版本保留原发布值。
 
-应用架构原则参见[工程架构约定](../agent/modules/core/engineering/contracts/architecture.md)和[本体建模原则](../agent/modules/knowledge/ontology/model/contracts/principles.md)。
+在元仓库中，应用架构原则参见工程架构约定 `../agent/modules/core/engineering/contracts/architecture.md` 和本体建模原则 `../agent/modules/knowledge/ontology/model/contracts/principles.md`。
 
 ## 版本
 
@@ -97,7 +97,7 @@ version: 2026.12.10
 2. 核对来源、授权与冲突。关系变化检查两端，改名涉及身份或宿主时核对所有有效引用。删除需单独授权。无法核实的范围保留待确认。
 3. 正式分支接收验收后的变更。按同一提交生成实体、反向关系和索引，一实体一文件。草稿不参与正式查询，派生结果落后时回查同版章节。持续整改记入 [TODO-LIST.md](TODO-LIST.md)。
 
-应用架构原则参见[工程架构约定](../agent/modules/core/engineering/contracts/architecture.md)和[本体建模原则](../agent/modules/knowledge/ontology/model/contracts/principles.md)。
+在元仓库中，应用架构原则参见工程架构约定 `../agent/modules/core/engineering/contracts/architecture.md` 和本体建模原则 `../agent/modules/knowledge/ontology/model/contracts/principles.md`。
 
 ## 版本
 

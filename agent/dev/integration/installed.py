@@ -37,6 +37,7 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 path = Path(sys.argv[1])
+sys.path.insert(0, str(next(parent for parent in path.parents if parent.name == "modules").parent))
 spec = importlib.util.spec_from_file_location("cutover_identity_probe", path)
 module = importlib.util.module_from_spec(spec)
 sys.modules[spec.name] = module

@@ -15,8 +15,7 @@ from modules.knowledge.authoring.authoring import governance
 from modules.knowledge.authoring.production.build import chapters
 from modules.knowledge.distribution import model, publishing
 from modules.knowledge.distribution.library import config
-from support import bash5
-from test_isolated_skill_install import _install
+from support import isolated_install
 
 ROOT = Path(__file__).resolve().parents[3]
 
@@ -181,10 +180,7 @@ class Candidate:
         self.root = root
         self.home = root / "home"
         self.home.mkdir()
-        workspace = root / "workspace"
-        workspace.mkdir()
-        result, _ = _install(bash5(), ROOT / "agent/skills/agent-install/scripts/agent-install.sh",
-                             self.home, workspace, "kb-install,kb-upgrade,kn-build,kn-archive")
+        result = isolated_install(ROOT, self.home, "kb-install,kb-upgrade,kn-build,kn-archive")
         if result.returncode:
             raise RuntimeError(result.stdout + result.stderr)
         self.agent = self.home / ".agents"
