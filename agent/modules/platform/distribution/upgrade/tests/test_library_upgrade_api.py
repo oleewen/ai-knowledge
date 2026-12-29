@@ -1,12 +1,15 @@
 """Knowledge-library upgrade profile public APIs."""
 from __future__ import annotations
 
+import json
+import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 
+_BASH = shutil.which("bash", path="/opt/homebrew/bin:/usr/local/bin") or "bash"
 _AGENT = Path(__file__).resolve().parents[5]
 if str(_AGENT) not in sys.path:
     sys.path.insert(0, str(_AGENT))
@@ -108,59 +111,82 @@ class LibraryUpgradeApiTests(unittest.TestCase):
             commit=self.v1, mode="full")
         self.assertEqual(plan["mode"], "full")
 
-    def test_upgrade_protects_body_and_federation_and_waits_for_acceptance(self):
-        plan = u.preview_library_upgrade(
-            self.library, source=self.source, version="2026.12.19",
-            commit=self.v2b, mode="full")
-        applied = u.apply_library_upgrade(
-            self.library, source=self.source, version="2026.12.19",
-            commit=self.v2b, mode="full", approve=u.library_approval_digest(plan))
-        self.assertFalse(applied["baseline_updated"])
-        self.assertEqual(
-            (self.library / "docs" / "knowledge" / "BODY.md").read_text(encoding="utf-8"),
-            "local body stays\n",
-        )
-        self.assertIn("keep-federation", (self.library / "docs" / "knowledge-links.yaml").read_text(encoding="utf-8"))
-        self.assertIn("BASELINE_VERSION=2026.12.01", (self.library / ".docsconfig").read_text(encoding="utf-8"))
-        self.assertEqual(
-            (self.library / "docs" / "README.md").read_text(encoding="utf-8"),
-            "# Structure v2 republish\n",
-        )
-        self.assertEqual(
-            (self.library / "docs" / "STABLE.md").read_text(encoding="utf-8"),
-            "# Stable across versions\n",
-        )
-        accepted = u.accept_library_upgrade(self.library, approve=applied["accept_digest"])
-        self.assertTrue(accepted["baseline_updated"])
-        self.assertIn("BASELINE_VERSION=2026.12.19", (self.library / ".docsconfig").read_text(encoding="utf-8"))
-        self.assertIn(self.v2b, (self.library / ".docsconfig").read_text(encoding="utf-8"))
+    def _snapshot(self, root=None):
+        root = root or self.root
+        return {
+            p.relative_to(root): (
+                p.lstat().st_mtime_ns, p.lstat().st_mode,
+                p.readlink() if p.is_symlink() else p.read_bytes() if p.is_file() else None,
+            )
+            for p in root.rglob("*")
+        }
 
-    def test_incremental_only_rewrites_files_changed_since_baseline(self):
-        plan = u.preview_library_upgrade(
-            self.library, source=self.source, version="2026.12.19",
-            commit=self.v2b, mode="incremental")
-        self.assertEqual(plan["mode"], "incremental")
-        applied = u.apply_library_upgrade(
-            self.library, source=self.source, version="2026.12.19",
-            commit=self.v2b, mode="incremental", approve=u.library_approval_digest(plan))
-        self.assertEqual(applied["mode"], "incremental")
-        self.assertEqual(
-            (self.library / "docs" / "README.md").read_text(encoding="utf-8"),
-            "# Structure v2 republish\n",
-        )
-        self.assertIn("# Design v2", (self.library / "docs" / "DESIGN.md").read_text(encoding="utf-8"))
-        self.assertEqual(
-            (self.library / "docs" / "STABLE.md").read_text(encoding="utf-8"),
-            "# Local stable customization\n",
-        )
-        self.assertNotEqual(plan.get("changes"), u.preview_library_upgrade(
-            self.library, source=self.source, version="2026.12.19",
-            commit=self.v2b, mode="full")["changes"])
-        self.assertEqual(
-            (self.library / "docs" / "knowledge" / "BODY.md").read_text(encoding="utf-8"),
-            "local body stays\n",
-        )
-        self.assertIn("BASELINE_VERSION=2026.12.01", (self.library / ".docsconfig").read_text(encoding="utf-8"))
+    def test_approved_upgrade_cannot_write_or_stage_acceptance(self):
+        before = self._snapshot()
+        for mode in ("incremental", "full"):
+            args = dict(source=self.source, version="2026.12.19", commit=self.v2b, mode=mode)
+            plan = u.preview_library_upgrade(self.library, **args)
+            self.assertFalse(plan["writes"])
+            self.assertIn("README.md", plan["changes"])
+            self.assertEqual("STABLE.md" in plan["changes"], mode == "full")
+            self.assertEqual(before, self._snapshot())
+            for apply in (u.apply_library_upgrade, u.knowledge.apply_library_upgrade):
+                with self.assertRaisesRegex(u.UpgradeError, "kb-upgrade"):
+                    apply(self.library, **args, approve=u.library_approval_digest(plan))
+                self.assertEqual(before, self._snapshot())
+
+    def test_legacy_shell_preview_keeps_consumer_unchanged(self):
+        root = self.root.resolve()
+        (root / ".agents").mkdir()
+        (root / ".agents/configs").write_text(f"WORK_SPACE={root}\n")
+        config = self.library / ".docsconfig"
+        config.write_text(config.read_text().replace("AGENT_ROOT=/tmp", f"AGENT_ROOT={root}"))
+        (self.library / "docs/DESIGN.md").write_text("version: 2026.1201.1\n")
+        for version in ("2026.1201.1", "2026.1219.1"):
+            for layer in ("enterprise", "business", "system", "application"):
+                (self.source / layer).mkdir(exist_ok=True)
+                (self.source / layer / "DESIGN.md").write_text(f"version: {version}\n")
+            _git(self.source, "add", ".")
+            extra = ["-m", "KB-Cutover: 1"] if version == "2026.1201.1" else []
+            _git(self.source, "commit", "-qm", f"docs-publish: version {version}", *extra)
+
+        entry = Path(__file__).resolve().parents[1] / "cli/docs-upgrade.sh"
+        before = self._snapshot(self.library)
+        for flag, expected in (("--list-versions", "recommended_version=2026.1219.1"),
+                               ("--dry-run", "kb-upgrade")):
+            result = subprocess.run([_BASH, str(entry), flag, "--meta-path", str(self.source)],
+                                    cwd=self.library, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+            self.assertIn(expected, result.stdout + result.stderr)
+            self.assertEqual(before, self._snapshot(self.library))
+
+    def test_legacy_shell_writes_are_disabled(self):
+        cli = Path(__file__).resolve().parents[1] / "cli"
+        before = self._snapshot()
+        for flag in ("--apply-scaffold", "--rewrite-agent-paths"):
+            result = subprocess.run(
+                [_BASH, str(cli / "docs-upgrade.sh"), flag], cwd=self.library,
+                capture_output=True, text=True)
+            self.assertEqual(result.returncode, 2)
+            self.assertIn("kb-upgrade", result.stderr)
+            self.assertEqual(before, self._snapshot())
+        for action in ("ensure_backup_root", "apply_scaffold", "run_rewrite_agent_paths", "finish_global"):
+            result = subprocess.run(
+                [_BASH, "-c", 'source "$1" && repo_abs="$PWD" doc_abs="$PWD/docs" "$2"',
+                 "bash", str(cli / "lib/apply.sh"), action],
+                cwd=self.library, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 2, result.stderr)
+            self.assertIn("kb-upgrade", result.stderr)
+            self.assertEqual(before, self._snapshot())
+
+    def test_existing_pending_upgrade_cannot_advance_baseline(self):
+        pending = dict(version="2026.12.19", commit=self.v2b, source=str(self.source), mode="full")
+        (self.library / ".kb-upgrade-pending.json").write_text(json.dumps(pending), encoding="utf-8")
+        before = self._snapshot()
+        for accept in (u.accept_library_upgrade, u.knowledge.accept_library_upgrade):
+            with self.assertRaisesRegex(u.UpgradeError, "kb-upgrade"):
+                accept(self.library, approve=u.library_approval_digest(pending))
+            self.assertEqual(before, self._snapshot())
 
 
 if __name__ == "__main__":

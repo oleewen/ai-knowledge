@@ -124,53 +124,27 @@ class LibraryInstallApiTests(unittest.TestCase):
         self.assertIn("federation", retained)
         self.assertTrue((doc / "INDEX-GUIDE.md").is_file())
 
-    def test_generated_reset_keeps_protected_content(self):
-        doc = self._seed_library()
-        plan = i.preview_reset_library(self.target, level="generated")
-        i.reset_library(self.target, level="generated", approve=i.approval_digest(plan))
-        self.assertFalse((doc / "INDEX-GUIDE.md").exists())
-        self.assertEqual((doc / "knowledge" / "BODY.md").read_text(encoding="utf-8"), "protected body\n")
-        self.assertIn("LIBRARY_ID=lib-app-1", (self.target / ".docsconfig").read_text(encoding="utf-8"))
-        self.assertIn("federation-id", (doc / "knowledge-links.yaml").read_text(encoding="utf-8"))
-        self.assertTrue((doc / "system-slots" / "system-demo").is_symlink())
+    def _snapshot(self):
+        return {
+            p.relative_to(self.root): (
+                p.lstat().st_mtime_ns, p.lstat().st_mode,
+                p.readlink() if p.is_symlink() else p.read_bytes() if p.is_file() else None,
+            )
+            for p in self.root.rglob("*")
+        }
 
-    def test_full_reset_requires_backup_restore_and_overwrite(self):
-        doc = self._seed_library()
-        plan = i.preview_reset_library(self.target, level="full")
-        with self.assertRaises(i.InstallPlanError):
-            i.reset_library(self.target, level="full", approve=i.approval_digest(plan))
-        backup = self.root / "backup"
-        with self.assertRaises(i.InstallPlanError):
-            i.reset_library(
-                self.target, level="full", approve=i.approval_digest(plan),
-                backup=backup, overwrite=False)
-        before = {
-            path.relative_to(self.target).as_posix(): path.read_bytes()
-            for path in self.target.rglob("*") if path.is_file() and not path.is_symlink()
-        }
-        result = i.reset_library(
-            self.target, level="full", approve=i.approval_digest(plan),
-            backup=backup, overwrite=True)
-        self.assertTrue(result["restore_verified"])
-        self.assertTrue(result.get("rebuild_verified"))
-        self.assertIn("LIBRARY_ID=lib-app-1", (self.target / ".docsconfig").read_text(encoding="utf-8"))
-        self.assertTrue((doc / "knowledge-links.yaml").is_file())
-        self.assertTrue((doc / "system-slots" / "system-demo").is_symlink())
-        self.assertEqual(
-            (doc / "README.md").read_text(encoding="utf-8"),
-            "# Application layer template\n",
-        )
-        self.assertTrue((doc / "knowledge" / "EXAMPLE.md").is_file())
-        self.assertFalse((doc / "knowledge" / "BODY.md").exists())
-        verified = i.verify_reset_restore(backup, self.target)
-        self.assertTrue(verified["ok"])
-        self.assertEqual(verified["target"], str(self.target.resolve()))
-        restored = {
-            path.relative_to(backup).as_posix(): path.read_bytes()
-            for path in backup.rglob("*") if path.is_file() and not path.is_symlink()
-        }
-        self.assertEqual(before[".docsconfig"], restored[".docsconfig"])
-        self.assertIn("docs/knowledge/BODY.md", restored)
+    def test_approved_reset_is_read_only_even_with_backup_and_overwrite(self):
+        self._seed_library()
+        before = self._snapshot()
+        for level in ("generated", "structure", "full"):
+            plan = i.preview_reset_library(self.target, level=level)
+            self.assertFalse(plan["writes"])
+            self.assertEqual(before, self._snapshot())
+            for reset in (i.reset_library, i.library.reset_library):
+                with self.assertRaisesRegex(i.InstallPlanError, "kb-reset"):
+                    reset(self.target, level=level, approve=i.approval_digest(plan),
+                          backup=self.root / "backup", overwrite=True)
+                self.assertEqual(before, self._snapshot())
 
 
 if __name__ == "__main__":

@@ -5,6 +5,8 @@
 
 ## 升级工具公开入口
 
+旧知识库升级仅支持只读预览和诊断。执行与验收请使用 `kb-upgrade` 重新预览并核准。
+
 发行升级维护者负责 [工具导出](manifest.yaml)。知识库使用者可在目标工程执行 [docs_upgrade](cli/docs-upgrade.sh) 的 `--dry-run`，或用 [upgrade_compat](upgrade-compat.py) 的 `--doc PATH` 读取兼容结论。诊断模式退出 0 仍须核对 `can_advance_version`。缺少校验导出时退出 2。
 
 包切换调用方加载 [package_switch](cli/lib/apply.sh) 后执行 `apply_package_switch TARGET PLAN`。失败返回非零。若写后摘要变化，保留外部内容，在标准错误列出冲突和备份目录，人工核对后再重试。
