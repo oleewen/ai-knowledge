@@ -67,7 +67,7 @@ class KbResetPackageTests(unittest.TestCase):
         self._init(target, source, root / "home")
         return source, target
 
-    def test_full_reset_requires_exact_baseline(self):
+    def test_structure_reset_requires_exact_baseline(self):
         with tempfile.TemporaryDirectory() as tmp:
             source, target = self._instance(Path(tmp))
             cfg = target / ".docsconfig"
@@ -79,7 +79,7 @@ class KbResetPackageTests(unittest.TestCase):
                     cfg.write_text(invalid)
                     result = subprocess.run(
                         [sys.executable, "-B", str(SCRIPT), "preview", "--target", str(target),
-                         "--level", "full"], capture_output=True, cwd=source)
+                         "--level", "structure"], capture_output=True, cwd=source)
                     self.assertNotEqual(result.returncode, 0)
 
     def test_structure_reset_allows_next_upgrade(self):
@@ -128,55 +128,30 @@ class KbResetPackageTests(unittest.TestCase):
                 check=False, capture_output=True, text=True,
             )
             self.assertEqual(applied.returncode, 0, applied.stderr)
-            self.assertFalse((doc / "INDEX-GUIDE.md").exists())
+            self.assertEqual((doc / "INDEX-GUIDE.md").read_bytes(), b"generated\n")
             self.assertEqual((doc / "knowledge" / "BODY.md").read_text(encoding="utf-8"), "keep-body\n")
             self.assertIn("LIBRARY_ID=lib-1", (target / ".docsconfig").read_text(encoding="utf-8"))
             self.assertIn("# fed", (doc / "knowledge-links.yaml").read_text(encoding="utf-8"))
 
-    def test_full_reset_requires_backup_restore_and_overwrite(self):
-        with tempfile.TemporaryDirectory(prefix="kb-reset-full-") as tmp:
-            root = Path(tmp)
-            source = root / "meta"
-            layer = source / "application"
-            (layer / "knowledge").mkdir(parents=True)
-            (layer / "DESIGN.md").write_text("---\nversion: 2026.1228.1\n---\n# Reset template\n", encoding="utf-8")
-            (layer / "README.md").write_text("# Reset README template\n", encoding="utf-8")
-            (layer / "knowledge" / "EXAMPLE.md").write_text("# Example\n", encoding="utf-8")
-            target = root / "repo"
-            self._init(target, source, root / "home")
-            doc = target / "docs"
-            (doc / "knowledge" / "BODY.md").write_text("wipe-me\n", encoding="utf-8")
-            plan = json.loads(subprocess.run(
-                [sys.executable, "-B", str(SCRIPT), "preview", "--target", str(target),
-                 "--level", "full"],
-                check=True, capture_output=True, text=True,
-            ).stdout)
-            refused = subprocess.run(
-                [sys.executable, "-B", str(SCRIPT), "apply", "--target", str(target),
-                 "--level", "full", "--approve", plan["approval"]],
-                check=False, capture_output=True, text=True,
-            )
-            self.assertNotEqual(refused.returncode, 0)
-            backup = root / "backup"
-            no_overwrite = subprocess.run(
-                [sys.executable, "-B", str(SCRIPT), "apply", "--target", str(target),
-                 "--level", "full", "--approve", plan["approval"], "--backup", str(backup)],
-                check=False, capture_output=True, text=True,
-            )
-            self.assertNotEqual(no_overwrite.returncode, 0)
-            applied = subprocess.run(
-                [sys.executable, "-B", str(SCRIPT), "apply", "--target", str(target),
-                 "--level", "full", "--approve", plan["approval"], "--backup", str(backup),
-                 "--overwrite"],
-                check=False, capture_output=True, text=True,
-            )
-            self.assertEqual(applied.returncode, 0, applied.stderr)
-            payload = json.loads(applied.stdout)
-            self.assertFalse((doc / "knowledge/BODY.md").exists())
-            self.assertTrue(payload["restore_verified"])
-            self.assertEqual((doc / "README.md").read_text(encoding="utf-8"), "# Reset README template\n")
-            self.assertTrue((doc / "knowledge" / "EXAMPLE.md").is_file())
-            self.assertIn("LIBRARY_ID=lib-1", (target / ".docsconfig").read_text(encoding="utf-8"))
+    def test_full_reset_refuses_preview_and_apply_without_writes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _, target = self._instance(Path(tmp))
+            backup = Path(tmp) / "backup"
+
+            def snapshot():
+                return {p: (p.stat().st_mtime_ns, p.read_bytes())
+                        for p in target.rglob("*") if p.is_file()}
+
+            before = snapshot()
+            for action in ("preview", "apply"):
+                result = subprocess.run(
+                    [sys.executable, "-B", str(SCRIPT), action, "--target", str(target),
+                     "--level", "full", "--approve", "old", "--backup", str(backup),
+                     "--overwrite"], capture_output=True, text=True)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("full", result.stderr)
+                self.assertEqual(snapshot(), before)
+                self.assertFalse(backup.exists())
 
     def test_routing_samples(self):
         samples = json.loads((ROOT / "evals" / "routing.json").read_text(encoding="utf-8"))

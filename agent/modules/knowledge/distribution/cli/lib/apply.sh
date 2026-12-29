@@ -24,8 +24,7 @@ backup_file_to_stamp() {
 
 ensure_backup_root() {
   UPGRADE_STAMP="$(date +%Y-%m-%d_%H-%M-%S)"
-  mkdir -p "${repo_abs%/}/.docs-init"
-  BACKUP_ROOT="$(mktemp -d "${repo_abs%/}/.docs-init/upgrade-${UPGRADE_STAMP}-XXXXXX")"
+  BACKUP_ROOT="$(mktemp -d "$(dirname "$repo_abs")/.kb-backup-$UPGRADE_STAMP-XXXXXX")"
   info "备份根: $BACKUP_ROOT"
 }
 
@@ -104,12 +103,8 @@ apply_scaffold() {
     [[ -n "$src" && -f "$src" ]] || continue
     dst="${doc_abs%/}/$rel"
     mkdir -p "$(dirname "$dst")"
-    if is_root_design_rel "$rel" && [[ -n "$VERSION_FROM" ]]; then
-      # scaffold 不是整单完成；保留基线，避免重试漏掉尚未完成的正文重填。
-      awk -v version="$VERSION_FROM" '/^version:/ { print "version: " version; next } { print }' "$src" >"$dst"
-    else
-      cp "$src" "$dst"
-    fi
+    # 批次提交按已核实的元数据恢复旧版本，不改正文示例。
+    cp "$src" "$dst"
     if is_root_design_rel "$rel"; then
       info "整文件覆盖: $rel"
     else

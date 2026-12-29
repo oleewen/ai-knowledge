@@ -233,7 +233,8 @@ resolve_meta_root() {
 
 batch_transaction() {
   PYTHONPATH="$_AGENT_HOME${PYTHONPATH:+:$PYTHONPATH}" run_python -B -m modules.knowledge.distribution.batch \
-    "$1" "$repo_abs" "$META_GIT_REPO" "$VERSION_FROM" "$VERSION_FROM_SHA" "${BATCH_STAGE:-}"
+    "$1" "$repo_abs" "$META_GIT_REPO" "$VERSION_FROM" "$VERSION_FROM_SHA" "${BATCH_STAGE:-}" \
+    "$VERSION_TO" "$VERSION_TO_SHA" "$UPGRADE_MODE"
 }
 
 cleanup() {

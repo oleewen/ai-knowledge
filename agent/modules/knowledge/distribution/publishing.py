@@ -36,11 +36,29 @@ def check_next(previous, version):
         raise PublishingError("日期倒退或流水不连续")
 
 
-def design_version(text):
-    values = re.findall(r"(?m)^version:[ \t]*(.*)$", text)
-    if len(values) != 1 or not values[0].strip():
+def _version_field(text):
+    # Legacy fixtures use a bare first line. Never search Markdown body examples.
+    lines = text.splitlines(keepends=True)
+    header = lines[:1]
+    if lines and lines[0].strip() == "---":
+        end = next((i for i, line in enumerate(lines[1:], 1) if line.rstrip() == "---"), None)
+        if end is None:
+            raise PublishingError("DESIGN.md 元数据未闭合")
+        header = lines[:end]
+    fields = list(re.finditer(r"(?m)^version:[ \t]*([^ \t\r\n]*)[ \t]*\r?$", "".join(header)))
+    if len(fields) != 1 or not fields[0][1]:
         raise PublishingError("DESIGN.md 缺少唯一版本")
-    return values[0].strip()
+    return fields[0]
+
+
+def design_version(text):
+    return _version_field(text)[1]
+
+
+def with_design_version(data, version):
+    text = data.decode()
+    start, end = _version_field(text).span(1)
+    return (text[:start] + version + text[end:]).encode()
 
 
 def point(root, version, commit):
@@ -152,7 +170,7 @@ def publish_library(root, *, version, source, approve):
     repo = Path(plan["root"])
     changes = {}
     for name in DESIGNS:
-        data = re.sub(rb"(?m)^version:.*$", f"version: {version}".encode(), (repo / name).read_bytes())
+        data = with_design_version((repo / name).read_bytes(), version)
         changes[name] = tx.File(data, plan["baseline"][name]["mode"])
 
     def commit_release():

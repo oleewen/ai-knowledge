@@ -65,8 +65,13 @@ def template(source, commit, layer, *, historical_names=None):
     return result
 
 
-def federation(name):
-    return name == "knowledge-links.yaml" or Path(name).parts[0].endswith("-slots")
+# Only these paths have a known reconstruction source. Directory names alone
+# never establish ownership of user content.
+GENERATED = {"INDEX-GUIDE.md"}
+MANAGED = GENERATED | {"DESIGN.md", "README.md", "knowledge/README.md"} | {
+    f"knowledge/{view}/README.md"
+    for view in ("business", "product", "application", "data", "technical")
+}
 
 
 def instance_snapshot(root, doc, names):
@@ -75,3 +80,21 @@ def instance_snapshot(root, doc, names):
         if path.is_symlink() or path.is_file():
             paths.add(str(path.relative_to(root)))
     return tx.snapshot(root, sorted(paths))
+
+
+def check_worktree(root, paths=(), *, allowed=()):
+    """Standalone consumers need no Git. In Git, only this pending batch may differ."""
+    root = Path(root)
+    if not os.path.lexists(root / ".git"):
+        return
+    git = ["git", "--no-optional-locks", "-C", str(root)]
+    status = subprocess.check_output([*git, "status", "--porcelain", "-z", "--no-renames",
+                                      "--untracked-files=all"])
+    for row in status.split(b"\0"):
+        if row and (os.fsdecode(row[3:]) not in allowed or row[:2] not in (b" M", b"??")):
+            raise ValueError(f"工作区不干净: {os.fsdecode(row)}")
+    if paths:
+        result = subprocess.run([*git, "check-ignore", "-z", "--stdin"], capture_output=True,
+                                input=b"".join(os.fsencode(p) + b"\0" for p in paths))
+        if result.returncode != 1:
+            raise ValueError(f"忽略路径冲突或检查失败: {os.fsdecode(result.stdout or result.stderr)}")
