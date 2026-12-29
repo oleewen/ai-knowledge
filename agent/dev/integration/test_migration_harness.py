@@ -82,7 +82,7 @@ class MigrationHarnessTests(unittest.TestCase):
     def test_resume_missing_only_and_reject_drift(self):
         subprocess.run(["git", "init", "-q"], cwd=self.root, check=True)
         first = self.base / "first"
-        names = ["passed", "failed", "missing"]
+        names = ["passed", "broken", "missing"]
         calls = []
 
         def fake(command, cwd, log, timeout):
@@ -91,7 +91,7 @@ class MigrationHarnessTests(unittest.TestCase):
             if len(calls) == 3:
                 raise InterruptedError()
             log.write_text("Ran 1 test\n")
-            return int(name == "failed")
+            return int(name == "broken")
 
         with patch.object(harness, "isolated", fake):
             with self.assertRaises(ValueError):
@@ -100,7 +100,7 @@ class MigrationHarnessTests(unittest.TestCase):
                 harness.run_round(self.root, names, first, 5)
             result = harness.run_round(self.root, names, self.base / "resume", 5, first)
             self.assertEqual(calls, names + ["missing"])
-            self.assertEqual(result["codes"], {"passed": 0, "failed": 1, "missing": 0})
+            self.assertEqual(result["codes"], {"passed": 0, "broken": 1, "missing": 0})
             self.assertEqual(result["before"], result["after"])
             (self.a / "data.txt").write_text("changed")
             with self.assertRaises(ValueError):
