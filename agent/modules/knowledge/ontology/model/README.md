@@ -33,6 +33,34 @@
 - 业务层行以唯一 BS 为 `host`，沿用全局 ID。关系值为完整身份数组。BSD 根用 `domain` 引用 BD，子节点沿 `parent` 继承。EC、DC 的 `domain` 可省略。跨方案可直接引用 BO，也可在接收端用 `handles` 承接 BE。
 - VS 的 `stages`、BP 的 `steps` 和 BP、ACT、BR 的 `extensions` 均用稳定局部 ID。EP 的 `bindings` 须覆盖 BI 的全部维度。跨方案时声明来源 BS（`source`），跨契约时另给 `source_identity` 和来源维度到目标维度的 `mapping`。按序组合沿用 `matches` 顺序，互斥多命中须另行裁决。
 
+### 系统与应用快照
+
+将下面的 JSON 送入 `knowledge_ontology.py schema definitions` 的标准输入，或调用 `modules.knowledge.ontology.model.src.definitions.preview(snapshot)`。示例是已建联的单体。每个 SYS、APP 各代表一个逻辑库，可用 `attributes.library` 补充唯一库名。所有关系值都是完整身份数组。
+
+```json
+{"model":"definitions-1","validation":"full","definitions":[
+  {"type":"BS","local_id":"BS-A","attributes":{"owner":"订单部","goal":"交付","boundary":"订单","enterprise_parent":"集团"}},
+  {"type":"PL","local_id":"PL-A","host":"BS-A"},
+  {"type":"SYS","local_id":"SYS-A","host":"BS-A"},
+  {"type":"PD","local_id":"PD-A","host":"SYS-A","relations":{"line":["PL-A"]}},
+  {"type":"FT","local_id":"FT-A","host":"PD-A"},
+  {"type":"UC","local_id":"UC-A","host":"FT-A","relations":{"uses":["AC-A"]}},
+  {"type":"BC","local_id":"BC-A","host":"SYS-A"},
+  {"type":"APP","local_id":"APP-A","host":"SYS-A"},
+  {"type":"MS","local_id":"MS-A","host":"APP-A","relations":{"context":["BC-A"]}},
+  {"type":"AC","local_id":"AC-A","host":"APP-A/MS-A"},
+  {"type":"AS","local_id":"AS-A","host":"APP-A/MS-A","relations":{"implements_to":["AC-A"]}},
+  {"type":"API","local_id":"API-A","host":"APP-A/MS-A",
+   "relations":{"maps_to":["UC-A"],"implements_to":["APP-A/MS-A/AS-A"]}}
+]}
+```
+
+- FT 由 PD 管理，可选 `module` 指向同产品 PM。UC 的 `authorized_roles` 只汇总可见 SYS 的 `attributes.permissions` 条目，如 `{"case":"UC-A","role":"RR-A"}`。相同 SC 不产生 UC 与 AC 的关系，接口映射不授权。
+- 每个 APP 至少一个 MS。技术 MS 用 `attributes.exemption` 说明免映射理由，其接口可省略 UC。跨服务调用单列为 AS 的 `calls`。省略 APP 的宿主表示未建联，只能登记本地 APP、MS 和有 `attributes.evidence` 的实现，不能声明上游承接。
+- DD 通过 `objects` 维护数字化 BO 的主数据域。业务 ENT 通过 `aggregate` 和 AGG 的 `object` 继承，改用其他 `domain` 须给出 `attributes.exception`。EVT 用 `direct` 和 `partial` 区分与 BE 的对应程度。
+- 表写作 DS 的 `attributes.subtype` 值 `TBL`。同一结构的物理分片合填 `attributes.shards`，同一应用、同一存储下不可重复。无业务映射时给出 `attributes.reason`。AS 的 `reads`、`writes` 止于 DS。可见 DS 的 `store_ref` 与 `carries` 共同派生 DB 到 ENT 的承载边，不能推断字段读写。MW 以 `attributes.platform` 标识平台，使用 `stores` 绑定 DB。
+- 调用方负责核实库清单、证据和分片归属。先校验全量，再按 `visible` 过滤证据与反向关系。完整多服务、宽表和跨库反例见[候选验收测试](tests/test_delivery.py)。
+
 ## 目标与边界
 
 - **职责**：提供模型读取/核对、模型组合与命名空间合并、领域扩展约束、标准实体批次与内存批次契约、公开数据格式与轻量类型、可复现派生产物生成。

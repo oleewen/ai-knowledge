@@ -4,6 +4,7 @@ from pathlib import Path
 
 from modules.knowledge.ontology.model.profile import _SEGMENT_RE, parse_ontology_profile
 from modules.knowledge.ontology.model.src.business import derive_usage, validate_business
+from modules.knowledge.ontology.model.src.delivery import derive_delivery, validate_delivery
 
 _SCHEMA = json.loads((Path(__file__).parents[1] / "schemas/definitions.json").read_text("utf-8"))
 _TYPES = {kind: (layer, view) for layer, views in _SCHEMA["types"].items()
@@ -33,7 +34,7 @@ def _references(key, verb, targets, rule, rows, edges):
             raise ValueError(f"{key} {verb} 完整引用失效或类型错误 {target}")
         target_owner = hosts.get(rule["target"], {}).get("target")
         if (host and target_owner == hosts[rows[key]["type"]]["target"]
-                and rows[target]["host"] != host and not rule.get("cross_host")):
+                and rows[target].get("host") != host and not rule.get("cross_host")):
             raise ValueError(f"{key} {verb} 跨宿主引用")
         edges.append((verb, target))
 
@@ -97,9 +98,14 @@ def _index(rows, full=False):
         if kind not in _TYPES or not _SEGMENT_RE.fullmatch(local):
             raise ValueError("未知类型或非法局部 ID")
         host = row.get("host")
-        needs_host = kind in hosts and (full or _TYPES[kind][0] != "business")
-        if needs_host != ("host" in row) or ("host" in row and (not isinstance(host, str) or not host)):
-            raise ValueError(f"{local} 宿主声明错误")
+        rule = hosts.get(kind, {})
+        # 身份预览保留 03 的 MS、AS、API 和全局 AC 宿主要求。
+        required = rule.get("min", 1) if full else (rule.get("scope") == "host" or kind == "AC")
+        if "host" in row:
+            if not rule or not isinstance(host, str) or not host:
+                raise ValueError(f"{local} 宿主声明错误")
+        elif rule and required:
+            raise ValueError(f"{local} 缺少宿主")
         key = f"{host}/{local}" if host and hosts[kind]["scope"] == "host" else local
         if key in index:
             raise ValueError(f"完整身份重复 {key}")
@@ -121,15 +127,19 @@ def _index(rows, full=False):
         if not isinstance(relations, dict) or relations.keys() - rules.keys():
             raise ValueError(f"{key} 未声明的关系 {relations}")
         for verb, rule in rules.items():
+            # 03 的身份预览只要求 DE 声明 parent。完整快照执行全部基数。
+            if not full and item["type"] != "DE" and relations.get(verb, []) == []:
+                continue
             _references(key, verb, relations.get(verb, []), rule, declarations, item["edges"])
         if full:
             _attributes(key, declarations[key].get("attributes", {}),
                         _SCHEMA["attributes"].get(item["type"], {}), declarations, item["edges"])
     if full:
         validate_business(declarations, index)
+        validate_delivery(declarations, index)
         for item in index.values():
             item["edges"] = list(dict.fromkeys(item["edges"]))
-    return index
+    return index, full
 
 
 def _check_moves(previous, current, moves):
@@ -176,19 +186,24 @@ def _preview(snapshot):
         raise ValueError("模型版本不兼容")
     if "validation" in snapshot and snapshot["validation"] != "full":
         raise ValueError("未知 validation")
-    index = _index(snapshot["definitions"], "validation" in snapshot)
+    rows = snapshot["definitions"]
+    index, full = _index(rows, "validation" in snapshot)
     if index.keys() & _ids(snapshot, "retired", ()):
         raise ValueError("不能复用退役身份")
-    _check_moves(_index(snapshot.get("previous", [])), index, snapshot.get("moves", {}))
+    previous, _ = _index(snapshot.get("previous", []))
+    _check_moves(previous, index, snapshot.get("moves", {}))
     visible = _ids(snapshot, "visible", index)
     if visible - index.keys():
         raise ValueError("可见范围包含未知身份")
     for source in sorted(visible):
         edges = [edge for edge in index[source]["edges"] if edge[1] in visible]
         index[source]["edges"] = edges
-        for verb, target in edges:
-            index[target]["incoming"].append((verb, source))
     result = {key: index[key] for key in visible}
+    if full:
+        derive_delivery(result, rows)
+    for source in sorted(visible):
+        for verb, target in index[source]["edges"]:
+            index[target]["incoming"].append((verb, source))
     derive_usage(result, _SCHEMA["ownership"]["verb"])
     return result
 
