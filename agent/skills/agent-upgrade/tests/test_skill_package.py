@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import io
 import json
+import os
 import runpy
 import subprocess
 import sys
@@ -26,8 +27,8 @@ CTX = dict(source="git.example/team/repo", snapshot="a" * 40, platform="linux-ar
 V1, V2 = "[1.0.0, 2.0.0)", "[2.0.0, 3.0.0)"
 
 
-def package(name, n=1, deps=None, contract="1.0.0", skill=None):
-    files = {"run": str(n).encode()}
+def package(name, n=1, deps=None, contract="1.0.0", skill=None, *, run=None):
+    files = {"run": run if run is not None else str(n).encode()}
     if skill:
         files["SKILL.md"] = skill
     manifest = json.dumps(dict(
@@ -40,6 +41,18 @@ def package(name, n=1, deps=None, contract="1.0.0", skill=None):
         for path, data in {"manifest.yaml": manifest, **files}.items():
             archive.writestr(zipfile.ZipInfo(path), data)
     return v2.Candidate(**CTX, manifest=manifest, artifact=raw.getvalue(), skill_md=skill)
+
+
+def home_snapshot(home):
+    entries = {}
+    for path in (home, *home.rglob("*")):
+        info = path.lstat()
+        if path.is_symlink():
+            content = os.readlink(path)
+        else:
+            content = path.read_bytes() if path.is_file() else None
+        entries[path.relative_to(home)] = (info.st_mode, info.st_ino, info.st_mtime_ns, content)
+    return entries
 
 
 def unpack(item):
@@ -76,8 +89,17 @@ class UpgradeTests(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.home = Path(tmp.name).resolve()
-        self.pool = [package("a", deps={"b": V1}), package("c", deps={"b": V1}),
-                     package("b", deps={"d": V1}), package("d")]
+        self.pool = [
+            package("a", deps={"b": V1}),
+            package("c", deps={"b": V1}, run=(
+                b"from pathlib import Path\nimport runpy\n"
+                b"b = runpy.run_path(str(Path(__file__).parents[1] / 'b/run'))\n"
+                b"print('1:' + b['value'])\n")),
+            package("b", deps={"d": V1}, run=(
+                b"from pathlib import Path\n"
+                b"value = '1:' + (Path(__file__).parents[1] / 'd/run').read_text()\n")),
+            package("d"),
+        ]
         self.tools = []
         self.install("module", "a", "c")
         self.repo = ["--source-kind", "repo", "--source", CTX["source"], "--store",
@@ -115,16 +137,23 @@ class UpgradeTests(unittest.TestCase):
                          dict(a="2026.1228.10", b="2026.1228.1", c="2026.1228.1", d="2026.1228.1"))
         self.assertEqual((self.home / ".agents/modules/a/run").read_text(), "10")
 
+        c = self.home / ".agents/modules/c/run"
+        self.assertEqual(subprocess.check_output([sys.executable, "-IB", c], cwd=self.home), b"1:1:1\n")
+
     def test_conflict_then_joint_requires_explicit_roots(self):
         before = managed.read(self.home)
+        baseline = home_snapshot(self.home)
         self.pool.extend([package("a", 2, {"b": V2}), package("b", 2, {"d": V1}, "2.0.0")])
         self.assertIn("module:c -> module:b", self.call(error="module:a -> module:b"))
+        self.assertEqual(home_snapshot(self.home), baseline)
         self.pool.append(package("c", 2, {"b": V2}))
         plan = self.call()
         self.assertEqual(plan["joint"], ["module:c"])
         self.assertEqual(set(plan["changes"]), {"module:a", "module:b", "module:c"})
         self.assertIn(V1, plan["changes"]["module:c"]["reason"])
+        self.assertEqual(home_snapshot(self.home), baseline)
         self.call("--approve", plan["approval"], error="联合")
+        self.assertEqual(home_snapshot(self.home), baseline)
         self.assertEqual(managed.read(self.home), before)
         self.call("--approve", plan["approval"], "--joint", "module:c")
         self.assertEqual((self.home / ".agents/modules/c/run").read_text(), "2")
