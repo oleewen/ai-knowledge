@@ -18,4 +18,5 @@ distribution:
     - agents/openai.yaml
     - references
     - scripts/archive.py
+    - scripts/settlement.py
   dev: [tests, evals, agents/grader.md]

@@ -37,11 +37,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--overview", required=True)
     parser.add_argument("--sources", action="append", required=True)
     parser.add_argument("--strategy", default="hybrid", choices=("keyword", "semantic", "hybrid"))
+    parser.add_argument("--target")
     parser.add_argument("--approve")
     args = parser.parse_args(argv)
     overview_path = Path(args.overview)
     try:
-        text = overview_path.read_text(encoding="utf-8")
+        text = overview_path.read_bytes().decode()
         vocab = overview.read_vocabulary(text)
         if not vocab["keywords"]:
             print("缺少 Overview 词表", file=sys.stderr)
@@ -62,8 +63,13 @@ def main(argv: list[str] | None = None) -> int:
             "gaps": list(plan.gaps),
             "keywords": list(vocab["keywords"]),
         }
+        if args.target and not overview.linked(text):
+            raise ValueError("缺少目标链接表")
+        if overview.linked(text):
+            updated, payload["review"] = overview.append_entries(
+                text, [(args.target, overview.marked(c.text)) for c in plan.candidates])
         payload["approval"] = _digest({
-            "overview": str(overview_path),
+            "overview": str(overview_path.resolve()), "target": args.target, "baseline": text,
             "candidates": payload["candidates"],
             "strategy": plan.strategy,
         })
@@ -73,15 +79,20 @@ def main(argv: list[str] | None = None) -> int:
         if not args.approve or args.approve != payload["approval"]:
             print("缺少批准摘要或摘要失配", file=sys.stderr)
             return 1
-        table = overview.parse_table(text)
-        incoming = []
-        for candidate in plan.candidates:
-            key = candidate.text.splitlines()[0].lstrip("# ").strip() or candidate.key
-            incoming.append(overview.OverviewItem(key, candidate.text.replace("\n", " "), ("A",)))
-        merged = overview.merge_delta(table.items, incoming) if incoming else table
-        updated = overview.replace_table(text, merged)
-        overview_path.write_text(updated, encoding="utf-8")
-        print(json.dumps({"writes": True, "retained": retained, "candidates": payload["candidates"]}, ensure_ascii=False, sort_keys=True))
+        if not overview.linked(text):
+            table = overview.parse_table(text)
+            incoming = []
+            for candidate in plan.candidates:
+                key = candidate.text.splitlines()[0].lstrip("# ").strip() or candidate.key
+                incoming.append(overview.OverviewItem(key, candidate.text.replace("\n", " "), ("A",)))
+            merged = overview.merge_delta(table.items, incoming) if incoming else table
+            updated = overview.replace_table(text, merged)
+        if updated != text:
+            if overview_path.is_symlink() or overview_path.read_bytes() != text.encode():
+                raise ValueError("overview 基线变化")
+            overview_path.write_bytes(updated.encode())
+        payload["writes"] = updated != text
+        print(json.dumps(payload, ensure_ascii=False, sort_keys=True))
         return 0
     except Exception as exc:
         print(str(exc), file=sys.stderr)

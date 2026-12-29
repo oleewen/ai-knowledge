@@ -12,8 +12,8 @@ AGENT_ROOT = Path(__file__).resolve().parents[3]
 if str(AGENT_ROOT) not in sys.path:
     sys.path.insert(0, str(AGENT_ROOT))
 
-from modules.knowledge.authoring.authoring import handoff  # noqa: E402
-from modules.knowledge.authoring.authoring import overview  # noqa: E402
+from modules.knowledge.authoring.authoring import handoff, overview  # noqa: E402
+import settlement  # noqa: E402
 from modules.knowledge.authoring.production import archive  # noqa: E402
 from modules.knowledge.authoring.production.archive import stage  # noqa: E402
 from modules.knowledge.instance import document  # noqa: E402
@@ -29,6 +29,8 @@ def _baseline(root: Path, chapter: str) -> str:
     if not target.is_file():
         return ""
     _state, raw = document.snapshot(root, chapter)
+    if overview.linked(raw.decode()):
+        raise ValueError("不能通过旧章节计划改写 overview")
     return hashlib.sha256(raw).hexdigest()
 
 
@@ -46,7 +48,7 @@ def _change_plan(root: Path, chapter: str, content: str, baseline: str) -> hando
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="kn-archive")
-    parser.add_argument("action", choices=("stage-preview", "preview", "apply", "retry-settle"))
+    parser.add_argument("action", choices=("prepare", "stage-preview", "preview", "apply", "retry-settle"))
     parser.add_argument("--root")
     parser.add_argument("--chapter")
     parser.add_argument("--anchor")
@@ -54,6 +56,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--overview-key")
     parser.add_argument("--overview")
     parser.add_argument("--keys")
+    parser.add_argument("--entry", action="append")
+    parser.add_argument("--basis")
     parser.add_argument("--entity-id", default="")
     parser.add_argument("--fields", default="")
     parser.add_argument("--plan-id")
@@ -72,22 +76,22 @@ def main(argv: list[str] | None = None) -> int:
             plan.update(facts, writes=False)
             print(json.dumps(plan, ensure_ascii=False))
             return int(bool(plan["conflicts"]))
-        if args.action == "retry-settle":
-            path = Path(args.overview)
-            table = overview.parse_table(path.read_text(encoding="utf-8"))
-            keys = [item.strip() for item in (args.keys or "").split(",") if item.strip()]
-            if args.chapter_accepted:
-                settled = archive.settle_after_acceptance(
-                    table, keys, chapter_accepted=True,
-                )
-            else:
-                settled = archive.retry_settlement(
-                    table, keys, chapter_accepted=args.chapter_accepted,
-                )
-            path.write_text(overview.render_table(settled), encoding="utf-8")
-            print(json.dumps({"writes": True, "settled": keys, "started_build": False}, ensure_ascii=False))
+        if args.keys is not None or not args.root:
+            raise ValueError("须指定库与原文计划，不支持按键结清")
+        if args.action == "prepare":
+            if not args.authorized or not args.governance_pass:
+                raise ValueError("归档需要写入授权与治理通过")
+            print(json.dumps(settlement.prepare(settlement.Repository(args.root), args), ensure_ascii=False))
             return 0
-        root = Path(args.root)
+        root = Path(args.root).resolve()
+        if args.action == "retry-settle" or args.basis or args.overview or args.entry or any(
+                (parent / ".git").exists() for parent in (root, *root.parents)):
+            if args.action not in ("apply", "retry-settle"):
+                raise ValueError("Git 归档须先 prepare，按原文生成计划")
+            print(json.dumps(settlement.finish(settlement.Repository(root), args), ensure_ascii=False))
+            return 0
+        if args.chapter_accepted or ".md#" in (args.overview_key or ""):
+            raise ValueError("链接表归档需要 Git 快照")
         records: list[dict] = []
         fields = [item.strip() for item in args.fields.split(",") if item.strip()]
         structured = bool(args.entity_id and fields)
@@ -117,7 +121,7 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         record = handoff.load_plan_record(root, args.plan_id)
         carrier = record["plan"]
-        if carrier.action != "archive":
+        if carrier.action != "archive" or carrier.origin != str(root):
             print("计划动作不是归档", file=sys.stderr)
             return 1
         preview_payload = record["preview"]

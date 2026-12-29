@@ -31,12 +31,12 @@ class KnArchivePackageTests(unittest.TestCase):
     def test_script_is_thin_orchestration(self):
         text = SCRIPT.read_text(encoding="utf-8")
         self.assertIn("archive_chapter", text)
-        self.assertIn("settle_after_acceptance", text)
+        self.assertIn("settlement.prepare", text)
         self.assertIn("baseline_matches", text)
         self.assertIn("apply_preview", text)
         self.assertIn("persist_plan", text)
         self.assertIn("load_plan", text)
-        self.assertIn("retry_settlement", text)
+        self.assertIn("settlement.finish", text)
         self.assertNotIn("docs-archive", text)
         self.assertNotIn("docs-build", text)
         self.assertNotIn("def archive_chapter", text)
@@ -250,6 +250,20 @@ class KnArchivePackageTests(unittest.TestCase):
             self.assertIn("old", chapter.read_text(encoding="utf-8"))
             self.assertNotIn("new fact", chapter.read_text(encoding="utf-8"))
 
+    def test_legacy_chapter_plan_cannot_replace_linked_overview(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "notes.md"
+            text = ("| 主标题 | 副标题 | 待归档 |\n| --- | --- | --- |\n"
+                    "| 订单 | [退款](order.md#refund) | [A] 退款 |\n")
+            path.write_text(text)
+            result = subprocess.run(
+                [sys.executable, "-B", str(SCRIPT), "preview", "--root", tmp,
+                 "--chapter", path.name, "--anchor", "refund", "--content", "cleared",
+                 "--overview-key", "订单", "--authorized", "--governance-pass"],
+                capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertEqual(path.read_text(), text)
+
     def test_retry_settlement_does_not_rewrite_chapter(self):
         with tempfile.TemporaryDirectory(prefix="kn-archive-settle-") as tmp:
             overview = Path(tmp) / "overview.md"
@@ -268,8 +282,8 @@ class KnArchivePackageTests(unittest.TestCase):
                  "--keys", "支付", "--chapter-accepted"],
                 check=False, capture_output=True, text=True,
             )
-            self.assertEqual(settled.returncode, 0, settled.stderr)
-            self.assertNotIn("[A]", overview.read_text(encoding="utf-8"))
+            self.assertNotEqual(settled.returncode, 0)
+            self.assertIn("[A]", overview.read_text(encoding="utf-8"))
 
     def test_routing_samples(self):
         samples = json.loads((ROOT / "evals" / "routing.json").read_text(encoding="utf-8"))
