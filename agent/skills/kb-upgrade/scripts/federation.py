@@ -40,7 +40,7 @@ def _fail(error):
     raise error
 
 
-def inspect(repo, choices):
+def inspect(repo, choices, config_mode=0o644):
     """Match disk (including ignored additions), index and branch independently."""
     metadata = repo / ".git"
     for name in ("index.lock", "HEAD.lock", "refs/heads/main.lock", "MERGE_HEAD", "rebase-merge", "rebase-apply"):
@@ -63,10 +63,12 @@ def inspect(repo, choices):
             if path.is_symlink():
                 raise ValueError(f"链接: {path}")
             if name in files:
-                if not path.is_file() or path.stat().st_mode & 0o777 != 0o644:
+                relative = path.relative_to(repo)
+                expected = config_mode if relative == Path(".docsconfig") or relative.parts[0] == "derived" else 0o644
+                if not path.is_file() or path.stat().st_mode & 0o7777 != expected:
                     raise ValueError(f"非常规文件: {path}")
                 data = path.read_bytes()
-                actual[str(path.relative_to(repo))] = blob(data)
+                actual[str(relative)] = blob(data)
     for pin in choices:
         if actual == tree(repo, pin):
             git(repo, "diff-index", "--cached", "--quiet", pin, "--")
@@ -150,7 +152,10 @@ class Window:
         for layer in reversed(LAYERS):
             repo = self.root / layer
             pin = sources.pin(repo, branch="main")
-            inspect(repo, [pin])
+            config_mode = (repo / ".docsconfig").lstat().st_mode & 0o7777
+            if config_mode not in (0o600, 0o644):
+                raise ValueError(f"配置权限异常: {repo}")
+            inspect(repo, [pin], config_mode)
             cfg = config(repo)
             row = upgrade.preview_library_upgrade(repo, source=source, version=cfg["BASELINE_VERSION"],
                                                   mode="incremental", model_commit=target)
@@ -160,7 +165,7 @@ class Window:
                     or row["baseline_commit"] != row["commit"] or row["layer"] != layer
                     or row["identity"] != layer or row["doc"] != "docs" or (repo / "derived").exists()):
                 raise ValueError("仅演练已核实的纯模型联邦升级")
-            rows.append(dict(row, pin=pin, branch="main"))
+            rows.append(dict(row, pin=pin, branch="main", config_mode=config_mode))
         candidates = list(rebuild(self.root, rows))
         for row, files in zip(rows, candidates):
             check_worktree(self.root / row["layer"], files)
@@ -196,7 +201,7 @@ class Window:
             states = self._verify(record, candidates, "before")
             for row in current["libraries"]:
                 layer = row["layer"]
-                self._move(record, states, layer, commits[layer], progress)
+                self._move(record, states, row, commits[layer], progress)
             self._verify(record, list(rebuild(self.root, current["libraries"])), "after")
             self._finish(record, "accepted")
 
@@ -218,7 +223,7 @@ class Window:
             if tree(repo, new) != expected:
                 raise ValueError("候选含未批准差异")
             choices = {"before": [old], "after": [new], "recover": [old, new]}
-            states[layer] = inspect(repo, choices[phase])
+            states[layer] = inspect(repo, choices[phase], row.get("config_mode", 0o644))
         return states
 
     def _check_record(self, record):
@@ -249,18 +254,22 @@ class Window:
                 layer, old = row["layer"], row["pin"]
                 head, disk = states[layer]
                 if (head, disk) != (old, old):
-                    self._move(record, states, layer, old, progress)
+                    self._move(record, states, row, old, progress)
             self._verify(record, candidates, "before")
             self._finish(record, "restored")
 
     def _check_batch(self, record, states):
         self._check_record(record)
         inspect(self.root / "source", [record["plan"]["target"]])
-        for layer, expected in states.items():
-            if inspect(self.root / layer, set(expected)) != expected:
+        for row in record["plan"]["libraries"]:
+            layer = row["layer"]
+            expected = states[layer]
+            if inspect(self.root / layer, set(expected), row.get("config_mode", 0o644)) != expected:
                 raise ValueError("切换前状态已变化")
 
-    def _move(self, record, states, layer, target, progress):
+    def _move(self, record, states, row, target, progress):
+        layer = row["layer"]
+        config_mode = row.get("config_mode", 0o644)
         # A process may stop after read-tree but before the ref compare-and-swap.
         repo = self.root / layer
         head, disk = states[layer]
@@ -268,13 +277,17 @@ class Window:
         if disk != target:
             # A restored external edit can leave Git's cached stat data stale.
             git(repo, "update-index", "--refresh")
-            git(repo, "read-tree", "-u", "-m", disk, target)
+            # Git records no read bits. Restrict the child from creation, including
+            # new derived files, so a crash never exposes a private config.
+            subprocess.run(["git", "--no-replace-objects", "-C", repo, "-c", "core.sharedRepository=false",
+                            "read-tree", "-u", "-m", disk, target],
+                           umask=0o077 if config_mode == 0o600 else 0o022, check=True)
             states[layer] = head, target
             if progress:
                 progress(layer, "indexed")
             self._check_batch(record, states)
         if head != target:
             git(repo, "update-ref", "refs/heads/main", target, head)
-        states[layer] = inspect(repo, [target])
+        states[layer] = inspect(repo, [target], config_mode)
         if progress:
             progress(layer, "verified")
