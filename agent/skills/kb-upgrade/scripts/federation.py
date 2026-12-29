@@ -135,7 +135,7 @@ class Window:
             fcntl.flock(fd, mode | fcntl.LOCK_NB)
             if os.path.lexists(self.pending) != recovery:
                 raise BlockingIOError("维护状态不符")
-            yield
+            yield fd
         finally:
             os.close(fd)
 
@@ -176,7 +176,7 @@ class Window:
 
     def apply(self, plan, *, approve, review, progress=None):
         self._authorize(plan, approve, review)
-        with self.access(write=True):
+        with self.access(write=True) as directory:
             current, candidates = self._plan(plan["target"])
             if current != plan:
                 raise ValueError("计划已变化")
@@ -186,10 +186,13 @@ class Window:
                     layer = row["layer"]
                     commits[layer] = prepare(self.root / layer, row["pin"], files, Path(stage) / layer)
             record = dict(plan=current, commits=commits)
-            with self.pending.open("x") as stream:
+            with tempfile.NamedTemporaryFile(mode="w", dir=self.root, prefix=".paused-") as stream:
                 json.dump(record, stream)
                 stream.flush()
                 os.fsync(stream.fileno())
+                # Publish the complete inode only if no other pause record appeared.
+                os.link(stream.name, self.pending)
+            os.fsync(directory)
             states = self._verify(record, candidates, "before")
             for row in current["libraries"]:
                 layer = row["layer"]

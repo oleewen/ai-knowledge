@@ -91,6 +91,49 @@ class Federation(unittest.TestCase):
         self.assertEqual(count, 31)
         self.assertTrue(all("MODEL_COMMIT=" + self.target in cfg for cfg in self.probe(False)))
 
+    def test_pause_partial_write_crash_leaves_original_batch_retryable(self):
+        self.approved()
+        before = self.contents()
+        program = """
+from importlib import import_module
+import json, os, sys
+window = import_module("skills.kb-upgrade.scripts.federation").Window(sys.argv[1])
+def crash(record, stream):
+    stream.write('{"plan":')
+    stream.flush()
+    os._exit(23)
+plan, auth = json.loads(input())
+json.dump = crash
+window.apply(plan, **auth)
+"""
+        child = subprocess.run([sys.executable, "-B", "-c", program, self.root],
+                               input=json.dumps([self.plan, self.authorization]), text=True, timeout=60)
+        self.assertEqual(child.returncode, 23)
+        self.assertEqual(self.changed(), [])
+        self.assertEqual(self.contents(), before)
+        self.assertFalse((self.root / "paused").exists())
+        self.window = entry.Window(self.root)
+        self.assertEqual(self.probe(False), self.probe(True))
+        self.window.apply(self.plan, **self.authorization)
+        self.assertEqual(self.changed(), list(LAYERS))
+
+    def test_pause_publication_preserves_concurrent_record(self):
+        from unittest.mock import patch
+        self.approved()
+        pending = self.root / "paused"
+        dump = json.dump
+
+        def race(record, stream):
+            dump(record, stream)
+            with pending.open("x") as external:
+                external.write("external")
+
+        with patch.object(json, "dump", race), self.assertRaises(FileExistsError):
+            self.window.apply(self.plan, **self.authorization)
+        self.assertEqual(pending.read_text(), "external")
+        self.assertEqual(self.changed(), [])
+        self.blocked()
+
     def test_interruption_blocks_concurrent_access_and_recovers_after_restart(self):
         self.approved()
         before = self.contents()
