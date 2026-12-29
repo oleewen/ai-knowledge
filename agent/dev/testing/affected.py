@@ -45,7 +45,7 @@ RUNTIME_COMMANDS = {
     "agent/modules/knowledge/federation/federation-write.py",
     "agent/modules/sdx/architecture/labels.py",
     "agent/modules/sdx/prd/src/sdx-prd/validate-prd.sh",
-    "agent/modules/platform/distribution/upgrade/upgrade-compat.py",
+    "agent/modules/knowledge/distribution/upgrade-compat.py",
 }
 
 
@@ -131,12 +131,17 @@ def load_packages(root: Path) -> tuple[dict[tuple[str, str], dict],
             raise ValueError(f"{manifest}: invalid package kind")
         kind = data["kind"]
         name = data.get("name")
-        deps = data.get("dependencies", {})
+        features = data.get("capabilities", {})
+        if not isinstance(features, dict):
+            raise ValueError(f"{manifest}: invalid capabilities")
+        deps = {}
+        for group in (data.get("dependencies", {}), data.get("dev_dependencies", {}), *features.values()):
+            if not isinstance(group, dict) or not all(isinstance(k, str) for k in group):
+                raise ValueError(f"{manifest}: invalid dependencies")
+            deps.update(group)
         identity = (kind, name)
         if not isinstance(name, str) or not name.strip() or identity in packages:
             raise ValueError(f"{manifest}: invalid or duplicate {kind} name {name!r}")
-        if not isinstance(deps, dict) or not all(isinstance(k, str) for k in deps):
-            raise ValueError(f"{manifest}: invalid dependencies")
         rel = manifest.parent.relative_to(root).as_posix()
         packages[identity] = dict(kind=kind, name=name, path=rel, deps=list(deps))
         path_to_identity[rel] = identity

@@ -4,21 +4,10 @@ TEST_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$TEST_DIR/../test-lib.sh"
 FAKE_HOME="$(new_fake_home)"
 trap 'rm -rf "$FAKE_HOME"' EXIT
+prepare_install "$FAKE_HOME"
 mkdir -p "$FAKE_HOME/workspaces/app"
 META="$FAKE_HOME/workspaces/existing-meta"
-git clone --quiet --local "$ROOT_DIR" "$META"
-# 本地 --meta 须看到当前工作区，含未提交的 kb-install。
-if command -v ditto >/dev/null 2>&1 && ditto --clone "$ROOT_DIR/README.md" "$META/.clone-probe" >/dev/null 2>&1; then
-  rm -f "$META/.clone-probe"
-  find "$META" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
-  find "$ROOT_DIR" -mindepth 1 -maxdepth 1 ! -name .git -print0 | while IFS= read -r -d '' item; do
-    ditto --clone "$item" "$META/$(basename "$item")"
-  done
-elif command -v rsync >/dev/null 2>&1; then
-  rsync -a --delete --exclude '.git' "$ROOT_DIR/" "$META/"
-else
-  find "$ROOT_DIR" -mindepth 1 -maxdepth 1 ! -name .git -exec cp -R {} "$META/" \;
-fi
+prepare_source "$META"
 printf 'keep\n' >"$META/local-note"
 BEFORE="$(git -C "$META" rev-parse HEAD)"
 # 无效远端证明 --meta 路径不会再次克隆。
@@ -26,7 +15,7 @@ HOME="$FAKE_HOME" GIT_REPO_URL='/not-a-repository' "$BASH" "$DOCS_BOOTSTRAP_SCRI
   --components=both --meta "$META" --doc-target "$FAKE_HOME/workspaces/app/docs" \
   --agents=codex >"$FAKE_HOME/out" 2>&1 || fail "复用元库失败：$(tail -20 "$FAKE_HOME/out")"
 assert_file_exists "$FAKE_HOME/workspaces/app/.docsconfig"
-assert_contains '${WORK_SPACE}/existing-meta' "$FAKE_HOME/workspaces/app/docs/knowledge-links.yaml"
+assert_source "$META" "$FAKE_HOME/workspaces/app"
 assert_contains 'keep' "$META/local-note"
 [[ "$(git -C "$META" rev-parse HEAD)" == "$BEFORE" ]] || fail '复用元库不应改 HEAD'
 assert_dir_not_exists "$FAKE_HOME/workspaces/ai-knowledge"

@@ -9,13 +9,13 @@ SNAPSHOT="$FAKE_HOME/snapshot"
 git clone --quiet --local "$ROOT_DIR" "$SOURCE"
 rm "$SOURCE/README.md"
 printf 'local addition\n' >"$SOURCE/local-note"
-# 仅加载 bootstrap 函数，隔离调用真实本地快照逻辑。
-source <(sed '$d' "$DOCS_BOOTSTRAP_SCRIPT")
-command() {
-  if [[ "$*" == '-v rsync' || "$*" == '-v ditto' ]]; then return 1; fi
-  builtin command "$@"
-}
-bs_clone_repo "$SOURCE" HEAD "$SNAPSHOT" >"$FAKE_HOME/out" 2>&1
+HOME="$FAKE_HOME" GIT_REPO_URL="$SOURCE" GIT_REF=HEAD "${TEST_PYTHON:-python3}" -IB - "$ROOT_DIR/agent" "$SNAPSHOT" <<'PYTHON'
+from pathlib import Path
+import sys
+sys.path.insert(0, sys.argv[1])
+from bootstrap import clone
+clone(Path(sys.argv[2]))
+PYTHON
 assert_file_not_exists "$SNAPSHOT/README.md"
 assert_contains 'local addition' "$SNAPSHOT/local-note"
 assert_dir_exists "$SNAPSHOT/.git"

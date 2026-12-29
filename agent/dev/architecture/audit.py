@@ -31,6 +31,7 @@ class _Package:
     manifest: str
     root_rel: str
     dependencies: dict[str, str]
+    capability_dependencies: set[str]
     exports: set[str]
     include: list[str]
     dev: list[str]
@@ -113,6 +114,8 @@ def _load_packages(root: Path, skipped) -> list[_Package]:
                 manifest=manifest_rel,
                 root_rel=root_rel,
                 dependencies={str(key): str(value) for key, value in dependencies.items()},
+                capability_dependencies={name for group in data.get("capabilities", {}).values()
+                                         for name in group},
                 exports=_export_paths(exports),
                 include=_str_list(distribution.get("include")),
                 dev=_str_list(distribution.get("dev")),
@@ -152,7 +155,7 @@ def _rule_module_depends_on_skill(packages: list[_Package], refs: list[tuple[str
     for package in packages:
         if package.kind != "module":
             continue
-        for dependency in package.dependencies:
+        for dependency in package.dependencies.keys() | package.capability_dependencies:
             for skill in packages:
                 if skill.kind == "skill" and skill.name == dependency:
                     findings.append(_hit("ARCH-01", package.manifest, skill.manifest))
@@ -192,7 +195,7 @@ def _rule_dependency_cycle(packages: list[_Package]) -> list[dict]:
     for package in packages:
         source = _identity(package)
         edges.setdefault(source, set())
-        for dependency in package.dependencies:
+        for dependency in package.dependencies.keys() | package.capability_dependencies:
             for other in by_kind_name.get((package.kind, dependency), []):
                 if other.manifest == package.manifest:
                     continue

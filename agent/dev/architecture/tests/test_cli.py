@@ -20,6 +20,14 @@ class AuditCLI(unittest.TestCase):
         self.assertEqual(result.returncode, code, result.stderr)
         return json.loads(result.stdout)
 
+    def test_capability_cycle(self):
+        for name, other in (("one", "two"), ("two", "one")):
+            package = self.root / name
+            package.mkdir()
+            (package / "manifest.yaml").write_text(
+                f"kind: module\nname: {name}\ncapabilities:\n  feature:\n    {other}: '[1.0.0, 2.0.0)'\n")
+        self.assertEqual([row["rule"] for row in self.audit(1)["findings"]], ["ARCH-04"] * 2)
+
     def test_clean_then_runtime_dependency(self):
         self.assertEqual(self.audit(0)["findings"], [])
         (self.root / "run").write_text("dev/testing/run.sh")

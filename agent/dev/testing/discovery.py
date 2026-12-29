@@ -43,6 +43,11 @@ def discover(root, strict=False):
                         entries.append(dict(id=package.name, runner="cases", path="cases"))
                     for script in sorted(tests.glob("test*.sh")):
                         entries.append(dict(id=script.stem, runner="bash", path=script.name))
+                    for prefix_name, filename in (("core/collaboration/", "contract-cases.json"),
+                                                  ("core/engineering/", "cases.yaml")):
+                        if (kind == "module" and meta["name"].startswith(prefix_name)
+                                and (tests / filename).is_file()):
+                            entries.append(dict(id=package.name, runner="contract", path=filename))
                     if len(entries) != 1:
                         if strict:
                             raise ValueError("unrecognized tests")
@@ -54,7 +59,8 @@ def discover(root, strict=False):
                     if not entry["id"] or ":" in entry["id"] or not entry["path"]:
                         raise ValueError(f"invalid id or path at [{index}]")
                     runner = entry["runner"]
-                    if runner not in ("unittest", "pytest", "bash", "cases"):
+                    if runner not in ("unittest", "pytest", "bash", "cases") and not (
+                            source == tests and runner == "contract"):
                         raise ValueError(f"unknown runner {runner}")
                     identity = prefix + entry["id"]
                     origin = f"{source}[{index}]"
@@ -140,8 +146,48 @@ def _bash5() -> str:
     raise ValueError("需要 Bash 5+ 运行 cases 套件")
 
 
+def run_contract(path, root):
+    package = path.parent.parent
+    manifest = read_yaml(package / "manifest.yaml")
+    key = "contract" if path.suffix == ".json" else "policy"
+    export = manifest["exports"][key]
+    target = (package / export).resolve(strict=True)
+    target.relative_to(package)
+    dist = manifest["distribution"]
+    if export not in dist["include"] or "tests" not in dist["dev"]:
+        raise ValueError(f"{package}: missing runtime export or dev tests")
+    content = target.read_text()
+    if key == "contract":
+        requirements = json.loads(path.read_text())
+    else:
+        sys.path.insert(0, str(root / "agent"))
+        from modules.core.engineering.common import select_profile
+        checks = read_yaml(path)
+        requirements = [checks["policy"]]
+        for version in checks["supported"]:
+            if not select_profile(package, version):
+                raise ValueError(f"{package}: missing profile {version}")
+        if checks["supported"]:
+            try:
+                select_profile(package, checks["unsupported"])
+            except ValueError as exc:
+                if "engineering_version_unsupported" not in str(exc):
+                    raise
+            else:
+                raise ValueError(f"{package}: accepted unsupported version")
+    if not isinstance(requirements, list) or not requirements:
+        raise ValueError(f"{path}: expected nonempty cases")
+    for requirement in requirements:
+        if not requirement or requirement not in content:
+            raise ValueError(f"{target}: missing {requirement!r}")
+    print(f"[OK] {path}")
+    return 0
+
+
 def run_suite(suite, root):
     path = Path(suite["path"])
+    if suite["runner"] == "contract":
+        return run_contract(path, root)
     if suite["runner"] == "pytest":
         return subprocess.call([sys.executable, "-B", "-m", "pytest", "-p", "no:cacheprovider",
                                 str(path)], cwd=root, env=_python_env(root))
