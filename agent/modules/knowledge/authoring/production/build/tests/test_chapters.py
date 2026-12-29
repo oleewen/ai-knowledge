@@ -8,6 +8,10 @@ from pathlib import Path
 
 AGENT = Path(__file__).resolve().parents[6]
 
+SOLUTION = ("## 方案\n- 类型: BS\n- ID: BS-A\n"
+            "- 属性 owner: 组织\n- 属性 goal: 交付\n"
+            "- 属性 boundary: 订单\n- 属性 enterprise_parent: 集团\n")
+
 
 class Chapters(unittest.TestCase):
     def setUp(self):
@@ -65,9 +69,7 @@ class Chapters(unittest.TestCase):
         upstream = self.root / "other"
         folder = upstream / "knowledge/application/chapters"
         folder.mkdir(parents=True)
-        (folder / "app.md").write_text("## 方案\n- 类型: BS\n- ID: BS-A\n"
-                                       "- 属性 owner: 组织\n- 属性 goal: 交付\n"
-                                       "- 属性 boundary: 订单\n- 属性 enterprise_parent: 集团\n")
+        (folder / "app.md").write_text(SOLUTION)
         rev = self.commit()
         self.chapter.write_text("## 订单\n- 类型: BSD\n- ID: BSD-X\n- 宿主: BS-A\n"
                                 "- 关系 domain: BD-X\n## 领域\n- 类型: BD\n- ID: BD-X\n")
@@ -81,6 +83,30 @@ class Chapters(unittest.TestCase):
         self.assertEqual(len(list(self.out.rglob("*.md"))), 2)
         for skill, action in [("index", "index"), ("ontology", "validate")]:
             self.assertEqual(self.cli(action, *args, skill=skill)["entities"], graph)
+
+    def test_business_root_requires_domain_from_pinned_enterprise(self):
+        upstream = self.root / "enterprise"
+        chapter = upstream / "knowledge/business/chapters/enterprise.md"
+        chapter.parent.mkdir(parents=True)
+        chapter.write_text(SOLUTION + "## 订单域\n- 类型: BD\n- ID: BD-A\n")
+        enterprise = self.commit()
+        chapter.write_text(SOLUTION)
+        without_domain = self.commit()
+
+        root = "## 订单子域\n- 类型: BSD\n- ID: BSD-A\n- 宿主: BS-A\n"
+        self.chapter.write_text(root + "- 关系 domain: BD-A\n")
+        business = self.commit()
+        args = ["--upstream", f"{upstream}@{enterprise}"]
+        result = self.cli("build", *args, commit=business)
+        self.assertEqual(set(result["entities"]), {"BSD-A"})
+        self.assertIn(["domain", "BD-A"], result["entities"]["BSD-A"]["edges"])
+        self.assertEqual([p.name for p in self.out.rglob("*.md")], ["BSD-A.md"])
+
+        broken = self.cli("build", "--upstream", f"{upstream}@{without_domain}", commit=business, fail=True)
+        self.assertIn("BD-A", broken["error"])
+        self.chapter.write_text(root)
+        self.commit()
+        self.assertIn("BSD-A 根须指定 BD", self.cli("build", *args, fail=True)["error"])
 
     def test_nested_stable_local_ids_full_validation(self):
         head = ("## 流程\n- 类型: EC\n- ID: EC-A\n## 阶段\n- 类型: VS\n- ID: VS-X\n"
@@ -191,7 +217,17 @@ class Chapters(unittest.TestCase):
         current = self.cli("build")
         self.assertEqual(previous["entities"].keys(), current["entities"].keys())
         self.assertNotIn("enterprise/knowledge/business/BD/LOCAL-B.md", current["changed"])
-        other.write_text(other.read_text() + "\n## 领域对象\n- 类型: DE\n- ID: DE-X\n- 关系 parent: AGG-X\n")
+        other.write_text(other.read_text() + SOLUTION +
+                         "## 产品线\n- 类型: PL\n- ID: PL-A\n- 宿主: BS-A\n"
+                         "## 系统\n- 类型: SYS\n- ID: SYS-A\n- 宿主: BS-A\n"
+                         "## 产品\n- 类型: PD\n- ID: PD-A\n- 宿主: SYS-A\n- 关系 line: PL-A\n"
+                         "## 上下文\n- 类型: BC\n- ID: BC-A\n- 宿主: SYS-A\n"
+                         "## 应用\n- 类型: APP\n- ID: APP-A\n- 宿主: SYS-A\n"
+                         "## 服务\n- 类型: MS\n- ID: MS-A\n- 宿主: APP-A\n- 关系 context: BC-A\n")
+        self.commit()
+        self.cli("validate")
+        other.write_text(other.read_text() +
+                         "## 领域对象\n- 类型: DE\n- ID: DE-X\n- 宿主: APP-A\n- 关系 parent: AGG-X\n")
         self.commit()
         self.assertIn("AGG-X", self.cli("export", fail=True)["error"])
 
