@@ -37,6 +37,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--receipt", type=Path, help="应用回执 JSON 数组，由系统库核对")
     parser.add_argument("--rule", type=Path, help="系统门槛规则 JSON，按身份、入口和生效时间核对")
     parser.add_argument("--overview")
+    parser.add_argument("--target", help="回执对应的副标题链接")
     parser.add_argument("--approve")
     args = parser.parse_args(argv)
     try:
@@ -74,7 +75,10 @@ def main(argv: list[str] | None = None) -> int:
                 state, raw = document.snapshot(root, relative)
                 overview_text = raw.decode("utf-8")
             else:
-                overview_text = Path(args.overview).read_text(encoding="utf-8")
+                path = Path(args.overview)
+                root, relative = path.parent, path.name
+                state, raw = document.snapshot(root, relative)
+                overview_text = raw.decode()
             table = overview.parse_table(overview_text)
             existing = {
                 item.key: distill.DistillCandidate(item.key, item.text, args.source_layer)
@@ -93,16 +97,23 @@ def main(argv: list[str] | None = None) -> int:
             "writable": plan.writable,
             "owners": scope["owners"],
         }
+        if args.target and (not args.receipt or not overview.linked(overview_text)):
+            raise ValueError("--target 仅用于链接表回执")
+        if overview.linked(overview_text):
+            updated, payload["review"] = overview.append_entries(overview_text, [
+                (args.target or c.key, overview.marked(c.text, "U")) for c in candidates if c.owner in plan.scope])
         if args.receipt:
             payload["receipts"] = reports
             payload["gaps"].extend(gaps)
             payload["writable"] = plan.writable and bool(candidates)
             payload["approval"] = _digest(dict(
-                plan=payload, root=str(root), inputs=inputs,
+                plan=payload, root=str(root), inputs=inputs, link=args.target,
                 target=relative if args.overview else None, baseline=state,
             ))
         else:
-            payload["approval"] = _digest({k: payload[k] for k in ("scope", "replace_keys", "preserved_keys")})
+            payload["approval"] = _digest(dict(plan=payload, candidates=args.candidate,
+                                               target=str(Path(args.overview).resolve()) if args.overview else None,
+                                               baseline=overview_text))
         if args.action == "preview":
             print(json.dumps(payload, ensure_ascii=False, sort_keys=True))
             return 0
@@ -115,23 +126,20 @@ def main(argv: list[str] | None = None) -> int:
         if not args.overview or table is None:
             print("缺少 overview 写入目标", file=sys.stderr)
             return 1
-        by_key = {item.key: item for item in candidates}
-        incoming = []
-        for key in plan.replace_keys:
-            candidate = by_key[key]
-            if args.receipt and key in existing and candidate.text == existing[key].text:
-                continue
-            incoming.append(overview.OverviewItem(key, candidate.text, ("U",) if key in existing else ("A",)))
-        merged = overview.merge_delta(table.items, incoming) if incoming else table
-        updated = overview.replace_table(overview_text, merged) if incoming else overview_text
-        if args.receipt:
-            change = document.preview_body(overview_text, 0, len(raw), updated)
-            if change.changed:
-                document.apply_preview(root, relative, change, state)
-            payload["writes"] = change.changed
-        else:
-            Path(args.overview).write_text(updated, encoding="utf-8")
-            payload["writes"] = True
+        if not overview.linked(overview_text):
+            by_key = {item.key: item for item in candidates if item.owner in plan.scope}
+            incoming = []
+            for key in plan.replace_keys:
+                candidate = by_key[key]
+                if args.receipt and key in existing and candidate.text == existing[key].text:
+                    continue
+                incoming.append(overview.OverviewItem(key, candidate.text, ("U",) if key in existing else ("A",)))
+            merged = overview.merge_delta(table.items, incoming) if incoming else table
+            updated = overview.replace_table(overview_text, merged) if incoming else overview_text
+        change = document.preview_body(overview_text, 0, len(raw), updated)
+        if change.changed:
+            document.apply_preview(root, relative, change, state)
+        payload["writes"] = change.changed
         print(json.dumps(payload, ensure_ascii=False, sort_keys=True))
         return 0
     except Exception as exc:

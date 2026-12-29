@@ -119,22 +119,31 @@ class Receipts(unittest.TestCase):
         self.cli("preview", *self.args, "--rule", rule, code=1)
 
     def test_only_system_can_accept_and_archive(self):
+        self.buffer.write_text("| 主标题 | 副标题 | 待归档 |\n| --- | --- | --- |\n"
+                               "| 支付 | [退款](refund.md#refund) | [A] keep |\n")
+        chapter = self.system / "refund.md"
+        chapter.write_text("## refund\n")
+        for cmd in (["config", "user.name", "Test"], ["config", "user.email", "test@example.org"],
+                    ["add", "refund.md", "overview.md"], ["commit", "-qm", "base"]):
+            subprocess.run(["git", *cmd], cwd=self.system, check=True)
         before = self.buffer.read_bytes()
-        preview = self.cli("preview", *self.args)
-        approved = [*self.args, "--approve", preview["approval"]]
+        args = [*self.args, "--target", "refund.md#refund"]
+        preview = self.cli("preview", *args)
+        approved = [*args, "--approve", preview["approval"]]
         self.cli("apply", *approved, cwd=self.app, code=1)
         self.assertEqual(self.buffer.read_bytes(), before)
         self.cli("apply", *approved)
-        self.assertIn("keep", self.buffer.read_text())
-        content = self.buffer.read_text().splitlines()[-1].split("|")[2].strip()
-        self.assertIn("AC-refund#C03", content)
-        chapter = self.system / "refund.md"
-        flags = ["--root", self.system, "--authorized", "--governance-pass"]
-        plan = self.cli("preview", *flags, "--chapter", chapter.name, "--anchor", "refund",
-                        "--content", content, "--overview-key", preview["replace_keys"][0], archive=True)
-        self.assertFalse(chapter.exists())
-        self.cli("apply", *flags, "--approve", plan["approval"], "--plan-id", plan["plan_id"], archive=True)
+        entry = self.buffer.read_text().split("<br>")[1].split("|")[0].strip()
+        self.assertIn("AC-refund#C03", entry)
+        content = "## refund\n" + entry[4:]
+        flags = ["--root", self.system, "--authorized", "--governance-pass", "--basis", "Refund.java:42"]
+        plan = self.cli("prepare", *flags, "--chapter", chapter.name, "--anchor", "refund",
+                        "--content", content, "--overview", self.buffer, "--entry", entry, archive=True)
+        self.assertEqual(chapter.read_text(), "## refund\n")
+        self.cli("apply", *flags, "--approve", plan["approval"], "--plan-id", plan["plan_id"],
+                 "--chapter-accepted", archive=True)
         self.assertEqual(chapter.read_text(), content)
+        self.assertEqual(self.buffer.read_bytes(), before)
 
 
 if __name__ == "__main__":

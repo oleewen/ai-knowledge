@@ -20,6 +20,30 @@ class OverviewApiTests(unittest.TestCase):
             ov.OverviewItem("库存", "预留库存", ()),
         ])
 
+    def test_append_exact_originals_only_at_link(self):
+        text = ("# 序\r\n| 主标题 | 副标题 | 归档业务知识 |\r\n| --- | --- | --- |\r\n"
+                "| 订单 | [创建](order.md#create) | — |\r\n"
+                "| 订单 | [退款](order.md#refund) |  [A] 原路  |\r\n\r\n备注")
+        key = "order.md#refund"
+        updated, review = ov.append_entries(text, [(key, "[A] 原路"), (key, "[U] 部分"),
+                                                   (key, "[D] 废止")])
+        self.assertEqual(updated, text.replace("原路", "原路<br>[U] 部分<br>[D] 废止"))
+        self.assertIn(key, review)
+        for bad in ("订单", "missing", "order.md#other"):
+            with self.assertRaises(ov.OverviewError):
+                ov.append_entries(text, [(bad, "[A] 新")])
+        with self.assertRaises(ov.OverviewError):
+            ov.settle(ov.parse_table(text), [key], verified=True)
+
+    def test_linked_table_cannot_be_downgraded_to_marker_only_rows(self):
+        text = ("| 主标题 | 副标题 | 待归档 |\n| --- | --- | --- |\n"
+                "| 订单 | [退款](order.md#refund) | [A] 原路<br>[U] 部分 |\n")
+        table = ov.parse_table(text)
+        with self.assertRaises(ov.OverviewError):
+            ov.render_table(table)
+        with self.assertRaises(ov.OverviewError):
+            ov.merge_delta(table.items, [ov.OverviewItem("order.md#refund", "文本", ("A",))])
+
     def test_roundtrip(self):
         text = ov.render_table(self.table)
         parsed = ov.parse_table(text)
