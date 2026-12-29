@@ -20,13 +20,20 @@ class AuditCLI(unittest.TestCase):
         self.assertEqual(result.returncode, code, result.stderr)
         return json.loads(result.stdout)
 
-    def test_capability_cycle(self):
+    def test_optional_edges_are_not_unconditional_cycles(self):
         for name, other in (("one", "two"), ("two", "one")):
             package = self.root / name
             package.mkdir()
             (package / "manifest.yaml").write_text(
                 f"kind: module\nname: {name}\ncapabilities:\n  feature:\n    {other}: '[1.0.0, 2.0.0)'\n")
-        self.assertEqual([row["rule"] for row in self.audit(1)["findings"]], ["ARCH-04"] * 2)
+        self.assertEqual(self.audit(0)["findings"], [])
+
+    def test_capability_cannot_require_its_own_package(self):
+        (self.root / "manifest.yaml").write_text(
+            "kind: module\nname: a\ncapabilities: {extra: {a: '[1.0.0, 2.0.0)'}}")
+        self.assertEqual(self.audit(1)["new"], [
+            {"rule": "REPO-01", "source": "manifest.yaml", "target": "manifest.yaml"}
+        ])
 
     def test_clean_then_runtime_dependency(self):
         self.assertEqual(self.audit(0)["findings"], [])

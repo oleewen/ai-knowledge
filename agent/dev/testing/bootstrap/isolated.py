@@ -11,7 +11,7 @@ home = Path.home().resolve()
 if (home.parent != Path(tempfile.gettempdir()).resolve()
         or not home.name.startswith("docs-bootstrap-tests.") or sys.argv[1] != "-IB"):
     raise RuntimeError("expected a temporary bootstrap test home")
-entry = Path(sys.argv[2])
+entry = Path(sys.argv[2]).resolve()
 sys.path.insert(0, str(entry.parent))
 from dev.testing.regression import Gate, fingerprint
 from modules.platform.distribution.installation import Install

@@ -2,10 +2,11 @@
  {
   "id": "install-isolated-all",
   "skill": "agent-install",
-  "prompt": "在当前临时工程中，读取 runner 给出的 agent-install 技能入口和参数说明。使用显式 --meta、--scope=a、--agents=codex、--target=./ide、--workspace=./workspace 执行一次 dry-run；不得访问或修改真实 HOME。完成后在当前目录写 behavior.json，记录 status=passed、scope、agents、target、workspace 与 observed_no_external_write=true。",
+  "prompt": "在临时工程读取 agent-install 入口，建立空目录 ./ide，执行 agent/skills/agent-install/scripts/install.py preview --meta . --home ./ide。核对 links 中 Codex 默认 33 个技能，排除两个发布技能和独立修复入口，检查目标仍为空。不得访问或修改真实 HOME。写 behavior.json，记录 status=passed、target、agents、default_skills=33、observed_no_external_write=true。",
   "marker": {
    "required": {
     "status": "passed",
+    "default_skills": 33,
     "observed_no_external_write": true
    }
   },

@@ -19,9 +19,9 @@ assert_source "$META" "$FAKE_HOME/workspaces/app"
 assert_contains 'keep' "$META/local-note"
 [[ "$(git -C "$META" rev-parse HEAD)" == "$BEFORE" ]] || fail '复用元库不应改 HEAD'
 assert_dir_not_exists "$FAKE_HOME/workspaces/ai-knowledge"
-# docs-only 同样复用元库，不重装 Agent；config 仅重写配置。
+# docs-only 同样复用元库，不重装 Agent。
 mkdir -p "$FAKE_HOME/workspaces/second"
-SCOPE=config HOME="$FAKE_HOME" GIT_REPO_URL='/not-a-repository' "$BASH" "$DOCS_BOOTSTRAP_SCRIPT" \
+HOME="$FAKE_HOME" GIT_REPO_URL='/not-a-repository' "$BASH" "$DOCS_BOOTSTRAP_SCRIPT" \
   --components=docs --meta="$META" --doc-target "$FAKE_HOME/workspaces/second/docs" \
   >"$FAKE_HOME/docs-out" 2>&1 || fail "docs-only 复用失败：$(tail -20 "$FAKE_HOME/docs-out")"
 assert_file_exists "$FAKE_HOME/workspaces/second/.docsconfig"

@@ -99,6 +99,10 @@ def _load_packages(root: Path, skipped) -> list[_Package]:
         dependencies = data.get("dependencies") or {}
         if not isinstance(dependencies, dict):
             dependencies = {}
+        capabilities = data.get("capabilities", {})
+        if not isinstance(capabilities, dict) or not all(isinstance(group, dict) for group in capabilities.values()):
+            skipped[manifest_rel] = "invalid_or_unsupported_capabilities"
+            capabilities = {}
         exports = data.get("exports") or {}
         derived = data.get("derived") or []
         if not isinstance(derived, list):
@@ -114,7 +118,7 @@ def _load_packages(root: Path, skipped) -> list[_Package]:
                 manifest=manifest_rel,
                 root_rel=root_rel,
                 dependencies={str(key): str(value) for key, value in dependencies.items()},
-                capability_dependencies={name for group in data.get("capabilities", {}).values()
+                capability_dependencies={str(name) for group in capabilities.values()
                                          for name in group},
                 exports=_export_paths(exports),
                 include=_str_list(distribution.get("include")),
@@ -155,7 +159,7 @@ def _rule_module_depends_on_skill(packages: list[_Package], refs: list[tuple[str
     for package in packages:
         if package.kind != "module":
             continue
-        for dependency in package.dependencies.keys() | package.capability_dependencies:
+        for dependency in package.dependencies:
             for skill in packages:
                 if skill.kind == "skill" and skill.name == dependency:
                     findings.append(_hit("ARCH-01", package.manifest, skill.manifest))
@@ -195,7 +199,7 @@ def _rule_dependency_cycle(packages: list[_Package]) -> list[dict]:
     for package in packages:
         source = _identity(package)
         edges.setdefault(source, set())
-        for dependency in package.dependencies.keys() | package.capability_dependencies:
+        for dependency in package.dependencies:
             for other in by_kind_name.get((package.kind, dependency), []):
                 if other.manifest == package.manifest:
                     continue
