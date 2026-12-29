@@ -2,6 +2,37 @@
 
 > **定位**：知识本体 **Model 独立发布包**的目标态说明（当前分支处于设计阶段）。Model 定义通用元本体（meta-model）、知识库元本体（definitions/knowledge-model/schema.json 为机器规则真源）、领域增量扩展，以及实体、批次、图与扩展的公开契约；它不承担计算、持久化与查询实现。当前已落地文件列在下方“当前已落地”目录树中；目标态未落地目录与文件只以代码字体/文本标注，不伪造可点击链接。
 
+## 只读候选预览
+
+[候选声明](schemas/definitions.json)只用于 `preview(snapshot)` 和 CLI 的 `definitions` 子命令，现行模型不变。后续校验和重建应显式传入 `validation: "full"`。行格式为 `{type, local_id, host?, relations?, attributes?}`。省略模式时，任何行带属性或企业、业务行声明宿主或非空关系，都会启动整批完整校验。其余输入沿用原身份预览，不能作为完整验收依据。历史数组 `previous` 按自身声明识别。
+
+最小 BS 只须登记主责组织、目标、服务边界和相邻企业父库标识。可选的 `library` 是单个逻辑库标识，不能跨方案重复。父库标识由调用方核实，预览不读取联邦清单。
+
+```json
+{"model":"definitions-1","validation":"full","definitions":[
+  {"type":"BS","local_id":"BS-A","attributes":{
+    "owner":"订单部","goal":"完成交付","boundary":"订单","enterprise_parent":"集团"
+  }}
+]}
+```
+
+建库无需预填能力分配。已有 EC 后，最小分配示例如下。
+
+```json
+{"model":"definitions-1","validation":"full","definitions":[
+  {"type":"EC","local_id":"EC-A"},
+  {"type":"BS","local_id":"BS-A","attributes":{
+    "owner":"订单部","goal":"完成交付","boundary":"订单","enterprise_parent":"集团",
+    "allocations":[{"capability":"EC-A","role":"primary","scope":"订单",
+                    "organization":"订单部","customer":"顾客","requirements":"交付"}]
+  }}
+]}
+```
+
+- `team` 为实际承接组，`stage` 引用内嵌阶段，如 `VS-A/VSS-X`。未核实时省略。仅对已知阶段按 EC、阶段和范围检查主责唯一性。协同与指定消费分别用 `collaborator` 和 `consumer`。BS 的 `actual_use` 仅汇总可见 BP、ACT 的 `usage` 证据，未知返回 `null`。
+- 业务层行以唯一 BS 为 `host`，沿用全局 ID。关系值为完整身份数组。BSD 根用 `domain` 引用 BD，子节点沿 `parent` 继承。EC、DC 的 `domain` 可省略。跨方案可直接引用 BO，也可在接收端用 `handles` 承接 BE。
+- VS 的 `stages`、BP 的 `steps` 和 BP、ACT、BR 的 `extensions` 均用稳定局部 ID。EP 的 `bindings` 须覆盖 BI 的全部维度。跨方案时声明来源 BS（`source`），跨契约时另给 `source_identity` 和来源维度到目标维度的 `mapping`。按序组合沿用 `matches` 顺序，互斥多命中须另行裁决。
+
 ## 目标与边界
 
 - **职责**：提供模型读取/核对、模型组合与命名空间合并、领域扩展约束、标准实体批次与内存批次契约、公开数据格式与轻量类型、可复现派生产物生成。
