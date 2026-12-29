@@ -60,7 +60,7 @@ class KbUpgradePackageTests(unittest.TestCase):
             for serial in (1, 2):
                 for path in source.glob("*/DESIGN.md"):
                     path.write_text(f"---\nversion: 2026.1228.{serial}\n---\n# v1\n")
-                (layer / "README.md").write_text("# s2b\n")
+                (layer / "README.md").write_text("# s1\n")
                 _git(source, "add", ".")
                 extra = ["-m", "KB-Cutover: 1"] if serial == 1 else []
                 _git(source, "commit", "-qm", f"docs-publish: version 2026.1228.{serial}", *extra)
@@ -118,13 +118,13 @@ class KbUpgradePackageTests(unittest.TestCase):
             self.assertEqual((doc / "knowledge" / "BODY.md").read_text(encoding="utf-8"), "body\n")
             self.assertIn("# fed", (doc / "knowledge-links.yaml").read_text(encoding="utf-8"))
             self.assertIn("BASELINE_VERSION=2026.12.05", (library / ".docsconfig").read_text(encoding="utf-8"))
-            self.assertEqual((doc / "README.md").read_text(encoding="utf-8"), "# s2b\n")
-            self.assertEqual((doc / "STABLE.md").read_text(encoding="utf-8"), "# stable-v1\n")
+            self.assertEqual((doc / "README.md").read_text(encoding="utf-8"), "# local\n")
+            self.assertEqual((doc / "STABLE.md").read_text(encoding="utf-8"), "# local-stable\n")
             self.assertEqual(lock.read_text(), "keep")
             self.assertTrue((slot / "a").is_symlink())
             self.assertEqual((Path(applied["backup"]) / ".docsconfig").read_text(), original)
             self.assertIn("2026.12.05", (doc / "DESIGN.md").read_text())
-            self.assertIn("# v1", (doc / "DESIGN.md").read_text(encoding="utf-8"))
+            self.assertIn("# local", (doc / "DESIGN.md").read_text(encoding="utf-8"))
             accept = cmd + ["accept", "--library", str(library), "--approve", applied["accept_digest"]]
             self.assertNotEqual(subprocess.run(accept[:-1] + ["bad"], capture_output=True).returncode, 0)
             self.assertEqual(cfg.read_text(), original)

@@ -1,6 +1,5 @@
 # kb-reset 工作流
 
-1. `python3 -B scripts/reset.py preview --target T --level generated|structure|full`
-2. 核对影响范围和保留的身份、联邦关系。
-3. 完整重置准备备份，授权后 `apply --approve DIGEST --backup DIR --overwrite`。
-4. 完整重置复验备份可恢复、身份与联邦仍在，并按来源层级模板重建后复验。
+1. 选择 `generated` 或 `structure`，执行 `python3 -B scripts/reset.py preview --target T --level LEVEL`。
+2. 核对原来源、完整提交、影响清单和保留项，确认后执行 `python3 -B scripts/reset.py apply --target T --level LEVEL --approve DIGEST`。
+3. 核对补齐路径及受保护文件的字节，重复预览应无待修复项。
