@@ -174,6 +174,20 @@ def relocate(raw, moves, changes):
                 changes[line] = f"{label}: {moved}"
 
 
+# Protect matched quotations and backtick runs, including code containing shorter runs.
+_INLINE = re.compile(
+    r"""(?P<ticks>`+).*?(?:(?<!`)(?P=ticks)(?!`)|$)"""
+    r"""|「[^」]*(?:」|$)|『[^』]*(?:』|$)|“[^”]*(?:”|$)|‘[^’]*(?:’|$)"""
+    r"""|"[^"]*(?:"|$)|'[^']*(?:'|$)"""
+    r"""|(?<![A-Za-z0-9_-])(?P<term>DS|PDS|TBL)(?![A-Za-z0-9_-])"""
+)
+
+
+def narrative_edits(text):
+    for old, new in (("DS", "DB"), ("PDS", "DS"), ("TBL", "DS 表子类")):
+        yield _INLINE.sub(lambda m: new if m["term"] == old else m[0], text)
+
+
 def edit(raw, changes, *, structured):
     regions = sources.parse_markdown(raw)["body_regions"]
     output, found, offset = [], set(), 0
@@ -184,11 +198,8 @@ def edit(raw, changes, *, structured):
             if text in found or not text.strip():
                 raise ValueError("改写位置不唯一")
             if not structured:
-                terms = {"DS": "DB", "PDS": "DS", "TBL": "DS 表子类"}
-                allowed = {re.sub(r"(?<![A-Za-z0-9_-])" + old + r"(?![A-Za-z0-9_-])", new, text)
-                           for old, new in terms.items()}
                 if (text.lstrip().startswith(("-", "#", ">", "历史", "引文", "曾用名"))
-                        or value == text or value not in allowed):
+                        or value == text or value not in narrative_edits(text)):
                     raise ValueError("只可审查改写当前叙事旧称")
             found.add(text)
             line_out = value.encode() + line[len(text.encode()):] if value else b""
@@ -201,18 +212,51 @@ def edit(raw, changes, *, structured):
     return b"".join(output)
 
 
-def preview(args):
-    if args.version != "v2":
+def place_chapters(draft, schema):
+    """Keep review keys tied to the source, but render only build-readable destinations."""
+    kinds = {kind: (layer, view) for layer, views in schema["types"].items()
+             for view, names in views.items() for kind in names}
+    layered = any(name.startswith(f"{layer}/knowledge/") for name in draft for layer in schema["types"])
+    destinations, placed, occupied = {}, {}, set()
+    for name, text in draft.items():
+        path = Path(name)
+        parts = path.parts
+        prefix = parts[0] if layered and parts[0] in schema["types"] else None
+        relative = parts[1:] if prefix else parts
+        locations = {kinds[row["type"]] for row, _ in sources.sections(name, text.encode())}
+        if (len(relative) >= 4 and relative[0] == "knowledge" and relative[2] == "chapters"
+                and relative[1] in {view for _, view in kinds.values()} and bool(prefix) == layered):
+            target = name
+        elif not locations:
+            continue  # Non-chapter material stays protected in the source.
+        elif len(locations) == 1:
+            layer, view = locations.pop()
+            root = f"{layer}/" if layered else ""
+            target = f"{root}knowledge/{view}/chapters/{path.name}"
+        else:
+            raise ValueError(f"{name} 须先按层和视角拆章")
+        if target.casefold() in occupied:
+            raise ValueError(f"章节路径碰撞 {target}")
+        occupied.add(target.casefold())
+        destinations[name] = target
+        placed[target] = text
+    return destinations, placed
+
+
+def preview(*, library, source, version, review_path=None):
+    """Rehearse against isolated copies. Review keys use original paths, destinations are build paths."""
+    if version != "v2":
         raise ValueError("来源模型版本未知")
-    files, template = snapshot(args.library), snapshot(args.source)
+    files, template = snapshot(library), snapshot(source)
     for name, raw in files.items():
         if Path(name).name == ".docsconfig" and re.findall(
-                rb"(?m)^MODEL_VERSION=(.*)$", raw) != [args.version.encode()]:
+                rb"(?m)^MODEL_VERSION=(.*)$", raw) != [version.encode()]:
             raise ValueError(f"{name} 来源模型版本不符")
-    report = args.review.read_bytes() if args.review else b"{}"
+    report = review_path.read_bytes() if review_path else b"{}"
     review = json.loads(report, object_pairs_hook=sources.unique)
     model = (Path(definitions.__file__).parents[1] / "schemas/definitions.json").read_bytes()
-    if json.loads(model)["version"] != "definitions-1":
+    schema = json.loads(model)
+    if schema["version"] != "definitions-1":
         raise ValueError("目标版本无映射")
     draft, entries, allocations = {}, [], []
     for name, raw in sorted(files.items()):
@@ -220,11 +264,10 @@ def preview(args):
             continue
         draft[name] = convert(name, raw.decode(), allocations, review.get("enterprise_parent"))
     migrate_chapters(draft, review)
-    targets = {name: tx.File(data) for name, data in files.items()}
-    targets.update({name: tx.File(text.encode()) for name, text in draft.items()})
-    validate_links(targets, draft)
-    for name in draft:
-        entries.extend(sources.sections(name, draft[name].encode()))
+    destinations, placed = place_chapters(draft, schema)
+    validate_links({name: tx.File(text.encode()) for name, text in placed.items()}, placed)
+    for name, text in placed.items():
+        entries.extend(sources.sections(name, text.encode()))
     rows = [row for row, _ in entries]
     graph = definitions.preview(dict(model="definitions-1", validation="full", definitions=rows,
                                      retired=list(review.get("moves", {}))))
@@ -232,7 +275,7 @@ def preview(args):
         if graph.get(item["ec"], {}).get("type") != "EC":
             raise ValueError(f'{item["ec"]} 能力未解析')
     hashes = [{k: chapters.digest(v) for k, v in group.items()} for group in (files, template)]
-    digest = chapters.digest(chapters.encode([hashes, chapters.digest(model), draft]))
+    digest = chapters.digest(chapters.encode([hashes, chapters.digest(model), draft, destinations]))
     checked = review.get("checked", {})
     decisions = review.get("decisions", {})
     differences = sorted(k for k in draft.keys() | checked.keys()
@@ -246,9 +289,8 @@ def preview(args):
     if not rows:
         differences.append("无主定义")
     result = dict(samples=samples(files, template), allocations=allocations, draft=draft,
-                  digest=digest, differences=differences)
+                  digest=digest, differences=differences, destinations=destinations)
     if not differences:
-        schema = json.loads(model)
         entities = {}
         for row, detail in entries:
             host = schema["ownership"]["hosts"].get(row["type"], {})
@@ -260,8 +302,8 @@ def preview(args):
         origin = dict(model=schema["version"], model_sha256=chapters.digest(model),
                       migration_digest=digest, validation="full")
         rendered = chapters.render(entities, schema, origin)
-        result["candidate"] = dict(chapters=checked, graph=graph, index=json.loads(rendered["index.json"]))
-    if (files != snapshot(args.library) or template != snapshot(args.source)
-            or (args.review and report != args.review.read_bytes())):
+        result["candidate"] = dict(chapters=placed, graph=graph, index=json.loads(rendered["index.json"]))
+    if (files != snapshot(library) or template != snapshot(source)
+            or (review_path and report != review_path.read_bytes())):
         raise ValueError("迁移输入外改")
     return result
