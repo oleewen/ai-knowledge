@@ -2,6 +2,7 @@
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -54,6 +55,18 @@ def test_default_managed_home(tmp_path):
     assert {r["name"] for r in lock["roots"] if r["kind"] == "module"} == {
         "core/engineering/contracts", "core/writing", "core/foundation/scripts/lib"}
     store = tmp_path / ".agents"
+    routing = store / "skills/routing.md"
+    text = routing.read_text()
+    targets = set(re.findall(r"\]\(([^)]+)\)", text))
+    assert {f"{name}/SKILL.md" for name in skills} <= targets
+    for root in (store, AGENT):
+        broken = []
+        for target in targets:
+            path = (root / "skills" / target).resolve()
+            if not path.is_relative_to(root.resolve()) or not path.is_file():
+                broken.append(target)
+        assert not broken, sorted(broken)
+    assert "35 个可发布技能" in text
     links = tmp_path / ".codex/skills"
     assert {p.name for p in links.iterdir()} == skills
     for name in skills:
