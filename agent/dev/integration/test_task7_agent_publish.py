@@ -1,55 +1,29 @@
 """增量任务 7：agent-publish 与按已发行组合锁复现。"""
 from __future__ import annotations
 
-import hashlib
 import json
-import os
-import shutil
 import subprocess
 import sys
-import tempfile
 import unittest
 from pathlib import Path
-from support import bash5 as _shared_bash5, python as _shared_python
+
+from release_support import ReleaseFixture, SPAN, _snapshot
+from modules.platform.distribution.resolution import dump_lock
 
 ROOT = Path(__file__).resolve().parents[3]
-DIST = ROOT / "agent/modules/platform/distribution/src"
-sys.path.insert(0, str(DIST))
-from install_plan import build_install_plan, write_lock  # noqa: E402
-from release import release_plan  # noqa: E402
-
 SKILL = ROOT / "agent/skills/agent-publish"
-INSTALLER = ROOT / "agent/skills/agent-install/scripts/agent-install.sh"
+INSTALLER = ROOT / "agent/skills/agent-install/scripts/install.py"
 
 
-def bash5():
-    return _shared_bash5()
-
-
-
-def write(path: Path, text: str) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text, encoding="utf-8", newline="\n")
-
-
-def manifest(name: str, version: str, deps=None) -> str:
-    lines = ["kind: module", f"name: {name}", f'version: "{version}"']
-    if deps is not None:
-        lines.append("dependencies:")
-        for k, v in deps.items(): lines.append(f'  {k}: "{v}"')
-    return "\n".join(lines) + "\n"
-
-
-class Task7AgentPublishTests(unittest.TestCase):
+class Task7AgentPublishTests(ReleaseFixture, unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory(prefix="task7-")
-        self.addCleanup(self.tmp.cleanup)
-        self.root = Path(self.tmp.name)
-        self.catalog = self.root / "catalog"
-        write(self.catalog / "modules/a/manifest.yaml", manifest("a", "2026.12.17.1"))
-        write(self.catalog / "modules/a/src/a.txt", "a\n")
-        write(self.catalog / "modules/b/manifest.yaml", manifest("b", "2026.12.17.2", {"a": ">=2026.12.01.1,<2027.01.01.1"}))
-        write(self.catalog / "modules/b/src/b.txt", "b\n")
+        super().setUp()
+        self.package("a", "2026.1217.1")
+        self.package("b", "2026.1217.1", {"a": SPAN})
+        self.commit(self.repo)
+        self.plan("module:b", "2026.1217.1", record=True)
+        self.package("b", "2026.1217.2", {"a": SPAN})
+        self.commit(self.repo)
 
     def test_agent_publish_skill_declares_scope_manifest_artifact_and_git_tag(self):
         self.assertTrue((SKILL / "SKILL.md").is_file())
@@ -60,71 +34,63 @@ class Task7AgentPublishTests(unittest.TestCase):
             self.assertTrue((SKILL / rel).is_file(), rel)
 
     def test_release_plan_keeps_tag_artifact_format_and_only_changed_packages(self):
-        plan = release_plan(
-            {"packages": {"a": {"version": "2026.12.17.1", "digest": hashlib.sha256((self.catalog / "modules/a/manifest.yaml").read_bytes()).hexdigest()}}},
-            {"roots": ["b"], "manifests": self.catalog},
-        )
-        self.assertEqual(plan["combination"], ["a", "b"])
+        plan = self.plan("module:b", "2026.1217.2")
+        self.assertEqual([p["name"] for p in plan["lock"]["packages"]], ["a", "b"])
         self.assertEqual([item["name"] for item in plan["releases"]], ["b"])
-        self.assertEqual(plan["releases"][0]["tag"], "modules/b/v2026.12.17.2")
-        self.assertEqual(plan["releases"][0]["artifact"], "releases/2026.12.17.2/b")
+        self.assertEqual(plan["releases"][0]["tag"], "modules/b/v2026.1217.2")
+        self.assertEqual(plan["releases"][0]["artifact"], "releases/2026.1217.2/b")
         self.assertEqual(len(plan["releases"][0]["digest"]), 64)
 
     def test_release_reproduce_requires_exact_version_and_digest(self):
-        install_plan = build_install_plan(self.catalog, ["b"], target="/target")
-        lock_path = self.root / "manifest.lock"
-        write(lock_path, write_lock([
-            {"kind": p["kind"], "name": p["name"], "version": p["version"],
-             "digest": p["artifact_digest"], "manifest_digest": p["manifest_digest"]}
-            for p in install_plan["packages"]
-        ]))
+        plan = self.plan("module:b", "2026.1217.2", record=True)
+        lock = self.root / "manifest.lock"
+        lock.write_bytes(dump_lock(plan["lock"]))
+
+        def invoke(home, action, *args):
+            return subprocess.run([sys.executable, "-IB", INSTALLER,
+                                   action, "--lock", lock, "--packages", "b", "--home", home, *args],
+                                  capture_output=True, text=True)
+
         home = self.root / "home"
-        env = dict(os.environ, HOME=str(home), PATH="/opt/homebrew/bin:/usr/bin:" + os.environ.get("PATH", ""))
-        result = subprocess.run(
-            [bash5(), str(INSTALLER), "--meta", str(self.catalog), "--packages", "b", "--lock", str(lock_path),
-             "--target", str(home), "--agents=codex", "--workspace", str(home / "ws")],
-            capture_output=True, text=True, env=env,
-        )
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertTrue((home / ".agents/manifest.lock").is_file())
-        self.assertTrue((home / ".agents/modules/b/src/b.txt").is_file())
-        # lock mismatch must be zero-write
-        bad_lock = self.root / "bad.lock"
-        text = lock_path.read_text().replace(install_plan["packages"][-1]["artifact_digest"], "0" * 64)
-        write(bad_lock, text)
-        home2 = self.root / "home2"
-        before = sorted(str(p.relative_to(home2)) for p in home2.rglob("*")) if home2.exists() else []
-        result = subprocess.run(
-            [bash5(), str(INSTALLER), "--meta", str(self.catalog), "--packages", "b", "--lock", str(bad_lock),
-             "--target", str(home2), "--agents=codex", "--workspace", str(home2 / "ws")],
-            capture_output=True, text=True, env=env,
-        )
-        self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertEqual(sorted(str(p.relative_to(home2)) for p in home2.rglob("*")) if home2.exists() else [], before)
+        home.mkdir()
+        result = invoke(home, "preview")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        result = invoke(home, "apply", "--approve", json.loads(result.stdout)["approval"])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((home / ".agents/manifest.lock").read_bytes(), lock.read_bytes())
+        self.assertEqual((home / ".agents/modules/b/run").read_text(), "b2026.1217.2")
+        other = self.root / "other"
+        other.mkdir()
+        before = _snapshot(other)
+        for key, value in (("version", "2026.1217.1"), ("artifact_sha256", "0" * 64)):
+            bad = json.loads(dump_lock(plan["lock"]))
+            bad["packages"][-1][key] = value
+            lock.write_bytes(dump_lock(bad))
+            result = invoke(other, "preview")
+            self.assertNotEqual(result.returncode, 0)
+            self.assertEqual(_snapshot(other), before)
 
     def test_publish_record_requires_verified_combination_and_acceptance_scope(self):
         # Skill and script expose a record writer that rejects unverified or mismatched combinations.
-        record_script = SKILL / "scripts/agent-publish.py"
+        record_script = SKILL / "scripts/publish.py"
         self.assertTrue(record_script.is_file())
-        output = self.root / "releases/2026.12.17.1"
-        plan = build_install_plan(self.catalog, ["a"], target="/target")
-        record = {
-            "version": "2026.12.17.1",
-            "combination": ["a"],
-            "lock": [{"kind": p["kind"], "name": p["name"], "version": p["version"], "digest": p["artifact_digest"]} for p in plan["packages"]],
-            "artifacts": {p["name"]: p["artifact_digest"] for p in plan["packages"]},
-            "acceptance": ["combo"],
-        }
+        output = self.origin / "releases"
+        before = _snapshot(output)
+        record = self.plan("module:b", "2026.1217.2")
+        record["acceptance"] = ["combo"]
         (self.root / "record.json").write_text(json.dumps(record), encoding="utf-8")
-        result = subprocess.run([sys.executable, "-B", str(record_script), "plan", "--record", str(self.root / "record.json"), "--output", str(output)], capture_output=True, text=True)
+        result = subprocess.run([sys.executable, "-IB", record_script, "preview", "--meta", self.repo,
+                                 "--record", self.root / "record.json", "--output", output],
+                                capture_output=True, text=True)
         self.assertNotEqual(result.returncode, 0)
-        self.assertFalse(output.exists())
+        self.assertIn("发行输入包含未知字段", result.stderr)
+        self.assertEqual(_snapshot(output), before)
         # The legacy inherit spelling cannot bless caller-supplied acceptance.
         inherited = subprocess.run([sys.executable, "-IB", record_script, "inherit",
                                     "--record", self.root / "record.json", "--resolve",
                                     self.root / "record.json"], capture_output=True)
         self.assertNotEqual(inherited.returncode, 0)
-        self.assertFalse(output.exists())
+        self.assertEqual(_snapshot(output), before)
 
 
 if __name__ == "__main__":

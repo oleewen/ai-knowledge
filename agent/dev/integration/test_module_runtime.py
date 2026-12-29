@@ -6,7 +6,7 @@ import sys
 import tempfile
 import unittest
 
-from support import bash5
+from support import bash5, isolated_install
 
 ROOT = Path(__file__).resolve().parents[3]
 BASH = bash5()
@@ -30,15 +30,15 @@ class ModuleRuntime(unittest.TestCase):
     def install_runtime_fixture(self, scope, packages):
         project = self.home / "project"
         project.mkdir(exist_ok=True)
-        # Historical schema-1 runtime layout, isolated until the catalog cutover.
         target = project if scope == "project" else self.home
-        self.invoke(BASH, ROOT / "agent/skills/agent-install/scripts/agent-install.sh",
-                    "--agents=codex", "--target", target, "--workspace", self.home / "workspaces",
-                    "--meta", ROOT, "--packages", packages)
-        store = self.home / ".agents"
+        result = isolated_install(ROOT, target, packages)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        store = target / ".agents"
+        self.env["HOME"] = str(target)
         skill = packages.split(",")[0]
         self.assertTrue((target / ".codex/skills" / skill).samefile(store / "skills" / skill))
-        self.assertTrue((store / "configs").is_file())
+        with self.subTest(resource="configs"):
+            self.assertTrue((store / "configs").is_file())
         return store
 
     def test_install_contracts(self):
@@ -48,9 +48,9 @@ class ModuleRuntime(unittest.TestCase):
                      "foundation/scripts/lib/resolve.sh"):
             self.assertTrue((store / "modules/core" / path).is_file(), path)
         cli = store / "skills/agent-install/scripts"
-        self.assertIn("--packages", self.invoke(BASH, cli / "agent-install.sh", "--help"))
+        self.assertIn("--packages", self.invoke(BASH, cli / "agent-install.sh", "preview", "--help"))
         preview = self.invoke(sys.executable, "-B", cli / "install.py", "preview",
-                              "--store", self.home / "candidate", "--source", store,
+                              "--home", self.home / "candidate",
                               "--packages", "agent-install")
         self.assertIn("approval", preview)
 

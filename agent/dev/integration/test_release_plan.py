@@ -1,186 +1,114 @@
-"""发布计划：版本排序、锁复用与摘要校验。"""
-from __future__ import annotations
-
-import tempfile
+"""发行计划按契约选版，精确复现并核验 Git 制品。"""
 import unittest
-from pathlib import Path
+from modules.platform.distribution import resolution
+from modules.platform.distribution.installation import official
+from modules.platform.distribution.publishing import stable
+from release_support import ReleaseFixture, SPAN, _snapshot, _sha
 
-from release_support import SRC, SPAN, _bash5, _manifest, _sha, _snapshot
 
-
-class ReleasePlanTests(unittest.TestCase):
-    def setUp(self):
-        self.temp = tempfile.TemporaryDirectory(prefix="release-plan-")
-        self.addCleanup(self.temp.cleanup)
-        self.root = Path(self.temp.name)
-        self.bash = _bash5()
-
-    def write(self, relative: str, body: str) -> Path:
-        path = self.root / relative
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(body, encoding="utf-8", newline="\n")
-        return path
-
-    def load_release_plan(self):
-        release_py = SRC / "release.py"
-        self.assertTrue(release_py.is_file(), "缺少接口 release_plan：release.py 不存在")
-        from release import release_plan
-
-        return release_plan
-
+class ReleasePlanTests(ReleaseFixture, unittest.TestCase):
     def test_same_day_serial_ten_sorts_above_two(self):
-        low = self.write("foundation-low/manifest.yaml", _manifest("core/foundation", "2026.12.16.2"))
-        high = self.write("foundation-high/manifest.yaml", _manifest("core/foundation", "2026.12.16.10"))
-        skill = self.write(
-            "publish/manifest.yaml",
-            _manifest(
-                "docs-publish",
-                "2026.12.16.1",
-                {"core/foundation": ">=2026.12.16.1,<2027.01.01.1"},
-                kind="skill",
-            ),
-        )
-        preview = self.root / "preview"
-        preview.mkdir()
-        (preview / "keep.txt").write_text("stay\n", encoding="utf-8", newline="\n")
+        self.package("core/foundation", "2026.1216.2")
+        self.package("docs-publish", "2026.1216.1", {"core/foundation": SPAN}, "skill")
+        self.commit(self.repo)
+        low = stable.build(self.repo, ("module", "core/foundation"))
+        first = self.plan("skill:docs-publish", "2026.1216.2", record=True)
+        self.assertEqual([row["tag"] for row in first["releases"]],
+                         ["modules/core/foundation/v2026.1216.2", "skills/docs-publish/v2026.1216.1"])
+        self.package("core/foundation", "2026.1216.10")
+        self.commit(self.repo)
+        second = self.plan("skill:docs-publish", "2026.1216.10", record=True)
+        self.assertEqual([row["tag"] for row in second["releases"]], ["modules/core/foundation/v2026.1216.10"])
+        ctx, pool, _ = official.catalog(resolution.official.Index())
+        sentinel = self.root / "keep"
+        sentinel.write_text("stay")
         before = _snapshot(self.root)
-        release_plan = self.load_release_plan()
-        plan = release_plan(
-            {"packages": {}},
-            {"roots": ["docs-publish"], "manifests": self.root, "preview_root": str(preview)},
-        )
-        self.assertEqual(plan["combination"], ["core/foundation", "docs-publish"])
-        by_name = {item["name"]: item for item in plan["releases"]}
-        self.assertEqual(set(by_name), {"core/foundation", "docs-publish"})
-        self.assertEqual([item["name"] for item in plan["releases"]], ["core/foundation", "docs-publish"])
-        foundation = by_name["core/foundation"]
-        self.assertEqual(foundation["version"], "2026.12.16.10")
-        self.assertNotEqual(foundation["version"], "2026.12.16.2")
-        self.assertEqual(foundation["kind"], "module")
-        self.assertEqual(foundation["tag"], "modules/core/foundation/v2026.12.16.10")
-        self.assertEqual(foundation["artifact"], "releases/2026.12.16.10/core/foundation")
-        self.assertEqual(foundation["digest"], _sha(high.read_bytes()))
-        self.assertNotEqual(foundation["digest"], _sha(low.read_bytes()))
-        published = by_name["docs-publish"]
-        self.assertEqual(published["kind"], "skill")
-        self.assertEqual(published["version"], "2026.12.16.1")
-        self.assertEqual(published["tag"], "skills/docs-publish/v2026.12.16.1")
-        self.assertEqual(published["artifact"], "releases/2026.12.16.1/docs-publish")
-        self.assertEqual(published["digest"], _sha(skill.read_bytes()))
+        lock = resolution.solve({("skill", "docs-publish"): None}, pool, **ctx).lock
+        self.assertEqual([r["name"] for r in lock["packages"]], ["core/foundation", "docs-publish"])
+        foundation, skill = lock["packages"]
+        self.assertEqual(foundation["version"], "2026.1216.10")
+        self.assertNotEqual(foundation["artifact_sha256"], _sha(low.raw))
+        for row, kind, name, version in ((foundation, "module", "core/foundation", "2026.1216.10"),
+                                         (skill, "skill", "docs-publish", "2026.1216.1")):
+            self.assertEqual((row["kind"], row["name"], row["version"]), (kind, name, version))
+            self.assertEqual(row["artifact_sha256"], _sha(stable.build(self.repo, (kind, name)).raw))
+            artifact = self.origin / "releases" / version / name
+            self.assertEqual(_sha(artifact.read_bytes()), row["artifact_sha256"])
         self.assertEqual(_snapshot(self.root), before)
-        self.assertEqual((preview / "keep.txt").read_text(encoding="utf-8"), "stay\n")
+        self.assertEqual(sentinel.read_text(), "stay")
+
+    def versions(self):
+        for serial in (2, 10):
+            number = f"2026.1216.{serial}"
+            self.package("core/foundation", number, contract=f"1.0.{serial}")
+            self.commit(self.repo)
+            plan = self.plan("module:core/foundation", number, record=True)
+            self.assertEqual(plan["releases"][0]["tag"], "modules/core/foundation/v" + number)
+        return official.catalog(resolution.official.Index())
 
     def test_upper_bound_excludes_same_day_serial_ten(self):
-        self.write("foundation-low/manifest.yaml", _manifest("core/foundation", "2026.12.16.2"))
-        self.write("foundation-high/manifest.yaml", _manifest("core/foundation", "2026.12.16.10"))
-        self.write(
-            "engineering/manifest.yaml",
-            _manifest(
-                "core/engineering",
-                "2026.12.16.1",
-                {"core/foundation": ">=2026.12.16.1,<2026.12.16.10"},
-            ),
-        )
+        ctx, pool, _ = self.versions()
+        self.package("core/engineering", "2026.1216.1", {"core/foundation": "[1.0.0, 1.0.10)"})
+        self.commit(self.repo)
+        from modules.platform.distribution.installation import artifacts
+        pool.append(artifacts.candidate(stable.build(self.repo, ("module", "core/engineering")).raw, **ctx))
         before = _snapshot(self.root)
-        release_plan = self.load_release_plan()
-        plan = release_plan({"packages": {}}, {"roots": ["core/engineering"], "manifests": self.root})
-        self.assertEqual(plan["combination"], ["core/foundation", "core/engineering"])
-        versions = {item["name"]: item["version"] for item in plan["releases"]}
-        self.assertEqual(versions["core/foundation"], "2026.12.16.2")
-        self.assertNotIn("2026.12.16.10", versions.values())
+        lock = resolution.solve({("module", "core/engineering"): None}, pool, **ctx).lock
+        self.assertEqual([(r["name"], r["version"]) for r in lock["packages"]],
+                         [("core/foundation", "2026.1216.2"), ("core/engineering", "2026.1216.1")])
         self.assertEqual(_snapshot(self.root), before)
 
     def test_conflict_chain_is_not_a_partial_plan(self):
-        self.write(
-            "a/manifest.yaml",
-            _manifest("A", "2026.12.16.1", {"B": SPAN}),
-        )
-        self.write(
-            "b/manifest.yaml",
-            _manifest("B", "2026.12.16.1", {"A": SPAN}),
-        )
+        self.package("a", "2026.1216.1", {"b": SPAN})
+        self.package("b", "2026.1216.1", {"a": SPAN})
+        self.commit(self.repo)
         before = _snapshot(self.root)
-        release_plan = self.load_release_plan()
-        from packages import PackageResolveError
-
-        with self.assertRaises(PackageResolveError) as caught:
-            release_plan({"packages": {}}, {"roots": ["A"], "manifests": self.root})
-        self.assertEqual(caught.exception.chain, "A/B/A")
-        self.assertEqual(str(caught.exception), "A/B/A")
+        with self.assertRaises(resolution.PackageResolveError) as caught:
+            self.plan("module:a", "2026.1216.1")
+        self.assertEqual(caught.exception.chain, "a -> b -> a")
+        self.assertEqual(str(caught.exception), caught.exception.chain)
         self.assertEqual(_snapshot(self.root), before)
 
     def test_valid_lock_reuses_exact_version(self):
-        low = self.write("foundation-low/manifest.yaml", _manifest("core/foundation", "2026.12.16.2"))
-        self.write("foundation-high/manifest.yaml", _manifest("core/foundation", "2026.12.16.10"))
-        digest = _sha(low.read_bytes())
+        self.versions()
+        index = resolution.official.Index()
+        bundle = index.select("2026.1216.2")
+        ctx, pool, _ = official.catalog(index, bundle)
         before = _snapshot(self.root)
-        release_plan = self.load_release_plan()
-        plan = release_plan(
-            {
-                "packages": {},
-                "lock": [
-                    {
-                        "kind": "module",
-                        "name": "core/foundation",
-                        "version": "2026.12.16.2",
-                        "digest": digest,
-                    }
-                ],
-            },
-            {"roots": ["core/foundation"], "manifests": self.root},
-        )
-        self.assertEqual(plan["combination"], ["core/foundation"])
-        self.assertEqual(len(plan["releases"]), 1)
-        chosen = plan["releases"][0]
-        self.assertEqual(chosen["version"], "2026.12.16.2")
-        self.assertEqual(chosen["digest"], digest)
-        self.assertEqual(chosen["tag"], "modules/core/foundation/v2026.12.16.2")
+        lock = resolution.replay(bundle[0], pool, **ctx)
+        self.assertEqual(len(lock["packages"]), 1)
+        row = lock["packages"][0]
+        self.assertEqual((row["name"], row["version"]), ("core/foundation", "2026.1216.2"))
+        self.assertEqual(row["artifact_sha256"], _sha((self.origin / "releases/2026.1216.2/core/foundation").read_bytes()))
         self.assertEqual(_snapshot(self.root), before)
 
     def test_digest_mismatch_raises_and_leaves_tree(self):
-        self.write("alpha/manifest.yaml", _manifest("alpha", "2026.12.16.1"))
-        preview = self.root / "preview"
-        preview.mkdir()
-        (preview / "keep.txt").write_bytes(b"preview-root\n")
+        self.package("alpha", "2026.1216.1")
+        self.commit(self.repo)
+        self.plan("module:alpha", "2026.1216.1", record=True)
+        (self.origin / "releases/2026.1216.1/alpha").write_bytes(b"not-the-artifact")
+        self.commit(self.origin)
+        sentinel = self.root / "keep"
+        sentinel.write_text("preview-root")
         before = _snapshot(self.root)
-        release_plan = self.load_release_plan()
-        with self.assertRaises(ValueError) as caught:
-            release_plan(
-                {"packages": {}},
-                {
-                    "roots": ["alpha"],
-                    "manifests": self.root,
-                    "preview_root": str(preview),
-                    "bytes": {"alpha": b"not-the-manifest"},
-                },
-            )
-        self.assertTrue(str(caught.exception).startswith("摘要异常:"))
-        self.assertIn("alpha", str(caught.exception))
+        with self.assertRaisesRegex(ValueError, "制品摘要不符.*alpha"):
+            self.plan("module:alpha", "2026.1216.2")
         self.assertEqual(_snapshot(self.root), before)
-        self.assertEqual((preview / "keep.txt").read_bytes(), b"preview-root\n")
+        self.assertEqual(sentinel.read_text(), "preview-root")
 
     def test_unchanged_package_is_omitted_from_releases(self):
-        foundation = self.write("foundation/manifest.yaml", _manifest("core/foundation", "2026.12.16.1"))
-        engineering = self.write(
-            "engineering/manifest.yaml",
-            _manifest("core/engineering", "2026.12.16.3", {"core/foundation": SPAN}),
-        )
-        digest = _sha(foundation.read_bytes())
+        self.package("core/foundation", "2026.1216.1")
+        self.package("core/engineering", "2026.1216.2", {"core/foundation": SPAN})
+        self.commit(self.repo)
+        self.plan("module:core/engineering", "2026.1216.2", record=True)
+        self.package("core/engineering", "2026.1216.3", {"core/foundation": SPAN})
+        self.commit(self.repo)
         before = _snapshot(self.root)
-        release_plan = self.load_release_plan()
-        plan = release_plan(
-            {"packages": {"core/foundation": {"version": "2026.12.16.01", "digest": digest}}},
-            {"roots": ["core/engineering"], "manifests": self.root},
-        )
-        self.assertEqual(plan["combination"], ["core/foundation", "core/engineering"])
-        names = [item["name"] for item in plan["releases"]]
-        self.assertEqual(names, ["core/engineering"])
-        self.assertEqual(plan["releases"][0]["version"], "2026.12.16.3")
-        self.assertEqual(plan["releases"][0]["digest"], _sha(engineering.read_bytes()))
-        self.assertEqual(plan["releases"][0]["tag"], "modules/core/engineering/v2026.12.16.3")
+        plan = self.plan("module:core/engineering", "2026.1216.3")
+        self.assertEqual([r["name"] for r in plan["lock"]["packages"]], ["core/foundation", "core/engineering"])
+        self.assertEqual([r["name"] for r in plan["releases"]], ["core/engineering"])
+        row = plan["releases"][0]
+        self.assertEqual(row["version"], "2026.1216.3")
+        self.assertEqual(row["digest"], _sha(stable.build(self.repo, ("module", "core/engineering")).raw))
+        self.assertEqual(row["tag"], "modules/core/engineering/v2026.1216.3")
         self.assertEqual(_snapshot(self.root), before)
-
-
-
-if __name__ == "__main__":
-    unittest.main()

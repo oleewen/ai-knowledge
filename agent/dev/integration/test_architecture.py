@@ -29,7 +29,7 @@ def _manifest(
     lines = [
         f"kind: {kind}",
         f"name: {name}",
-        'version: "2026.12.15.1"',
+        "schema: 2", "contract: 1.0.0", 'version: "2026.1215.1"',
     ]
     if dependencies is not None:
         lines.append("dependencies:")
@@ -71,7 +71,7 @@ class ArchitectureAuditTests(unittest.TestCase):
     def test_arch01_module_may_depend_on_another_module(self):
         self.write(
             "modules/core/foundation/manifest.yaml",
-            _manifest("module", "core/foundation", {"knowledge/instance": "*"}),
+            _manifest("module", "core/foundation", {"knowledge/instance": "[1.0.0, 2.0.0)"}),
         )
         self.write(
             "modules/knowledge/instance/manifest.yaml",
@@ -82,7 +82,7 @@ class ArchitectureAuditTests(unittest.TestCase):
     def test_arch01_module_must_not_depend_on_skill(self):
         self.write(
             "modules/core/foundation/manifest.yaml",
-            _manifest("module", "core/foundation", {"docs-build": "*"}),
+            _manifest("module", "core/foundation", {"docs-build": "[1.0.0, 2.0.0)"}),
         )
         self.write("skills/docs-build/manifest.yaml", _manifest("skill", "docs-build"))
         self.assertEqual(
@@ -117,7 +117,7 @@ class ArchitectureAuditTests(unittest.TestCase):
     def test_arch02_skill_may_import_another_skills_export(self):
         self.write(
             "skills/alpha/manifest.yaml",
-            _manifest("skill", "alpha", {"beta": "*"}),
+            _manifest("skill", "alpha", {"beta": "[1.0.0, 2.0.0)"}),
         )
         self.write(
             "skills/beta/manifest.yaml",
@@ -130,7 +130,7 @@ class ArchitectureAuditTests(unittest.TestCase):
     def test_arch02_skill_must_not_import_private_path(self):
         self.write(
             "skills/alpha/manifest.yaml",
-            _manifest("skill", "alpha", {"beta": "*"}),
+            _manifest("skill", "alpha", {"beta": "[1.0.0, 2.0.0)"}),
         )
         self.write(
             "skills/beta/manifest.yaml",
@@ -151,7 +151,7 @@ class ArchitectureAuditTests(unittest.TestCase):
     def test_arch03_runtime_may_reference_module_export(self):
         self.write(
             "skills/alpha/manifest.yaml",
-            _manifest("skill", "alpha", {"core/foundation": "*"}),
+            _manifest("skill", "alpha", {"core/foundation": "[1.0.0, 2.0.0)"}),
         )
         self.write(
             "modules/core/foundation/manifest.yaml",
@@ -177,7 +177,7 @@ class ArchitectureAuditTests(unittest.TestCase):
     def test_arch04_manifest_graph_may_be_acyclic(self):
         self.write(
             "modules/core/a/manifest.yaml",
-            _manifest("module", "core/a", {"core/b": "*"}),
+            _manifest("module", "core/a", {"core/b": "[1.0.0, 2.0.0)"}),
         )
         self.write("modules/core/b/manifest.yaml", _manifest("module", "core/b"))
         self.assertEqual(audit_graph(self.root), [])
@@ -185,11 +185,11 @@ class ArchitectureAuditTests(unittest.TestCase):
     def test_arch04_manifest_cycle_is_a_violation(self):
         self.write(
             "modules/core/a/manifest.yaml",
-            _manifest("module", "core/a", {"core/b": "*"}),
+            _manifest("module", "core/a", {"core/b": "[1.0.0, 2.0.0)"}),
         )
         self.write(
             "modules/core/b/manifest.yaml",
-            _manifest("module", "core/b", {"core/a": "*"}),
+            _manifest("module", "core/b", {"core/a": "[1.0.0, 2.0.0)"}),
         )
         self.assertEqual(
             audit_graph(self.root),
@@ -210,15 +210,15 @@ class ArchitectureAuditTests(unittest.TestCase):
     def test_arch04_shared_module_and_skill_do_not_share_cycle_edges(self):
         self.write(
             "modules/shared/manifest.yaml",
-            _manifest("module", "shared", {"core/a": "*"}),
+            _manifest("module", "shared", {"core/a": "[1.0.0, 2.0.0)"}),
         )
         self.write(
             "modules/core/a/manifest.yaml",
-            _manifest("module", "core/a", {"shared": "*"}),
+            _manifest("module", "core/a", {"shared": "[1.0.0, 2.0.0)"}),
         )
         self.write(
             "skills/shared/manifest.yaml",
-            _manifest("skill", "shared", {"core/a": "*"}),
+            _manifest("skill", "shared", {"core/a": "[1.0.0, 2.0.0)"}),
         )
         self.assertEqual(
             audit_graph(self.root),
@@ -244,7 +244,7 @@ class ArchitectureAuditTests(unittest.TestCase):
     def test_arch05_import_of_exported_path_is_allowed(self):
         self.write(
             "modules/core/app/manifest.yaml",
-            _manifest("module", "core/app", {"core/lib": "*"}),
+            _manifest("module", "core/app", {"core/lib": "[1.0.0, 2.0.0)"}),
         )
         self.write(
             "modules/core/lib/manifest.yaml",
@@ -256,7 +256,7 @@ class ArchitectureAuditTests(unittest.TestCase):
     def test_arch05_import_of_unexported_path_is_a_violation(self):
         self.write(
             "modules/core/app/manifest.yaml",
-            _manifest("module", "core/app", {"core/lib": "*"}),
+            _manifest("module", "core/app", {"core/lib": "[1.0.0, 2.0.0)"}),
         )
         self.write(
             "modules/core/lib/manifest.yaml",
@@ -277,7 +277,7 @@ class ArchitectureAuditTests(unittest.TestCase):
     def test_arch06_declared_dependency_covers_use(self):
         self.write(
             "modules/core/app/manifest.yaml",
-            _manifest("module", "core/app", {"core/lib": "*"}),
+            _manifest("module", "core/app", {"core/lib": "[1.0.0, 2.0.0)"}),
         )
         self.write(
             "modules/core/lib/manifest.yaml",

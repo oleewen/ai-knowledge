@@ -5,8 +5,6 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import shutil
-import subprocess
 import sys
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
@@ -14,7 +12,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
-sys.path.insert(0, str(HERE))
+sys.path[:0] = [str(HERE), str(REPO / "agent")]
 
 from units import (  # noqa: E402
     COMPAT_LIB,
@@ -26,8 +24,9 @@ from units import (  # noqa: E402
     store_relpath,
 )
 
-INSTALLER = "agent/skills/agent-install/scripts/agent-install.sh"
-DEV_NAMES = {"tests", "evals", "__pycache__", ".pytest_cache", ".hypothesis"}
+from support import isolated_install
+from modules.core.development.packaging import closure
+DEV_NAMES = {"dev", "tests", "evals", "grader.md", "__pycache__", ".pytest_cache", ".hypothesis"}
 
 
 def _dev_hits(root: Path) -> list[str]:
@@ -65,39 +64,26 @@ def source_row(repo: Path, unit: str) -> dict:
     }
 
 
-def install_row(repo: Path, unit: str) -> dict:
-    home = Path(tempfile.mkdtemp(prefix="unit-matrix-"))
-    workspace = home / "ws"
-    workspace.mkdir()
-    env = os.environ.copy()
-    env["HOME"] = str(home)
-    env["PIP_NO_INDEX"] = "1"
-    cmd = [
-        "bash",
-        str(repo / INSTALLER),
-        "--meta", str(repo),
-        "--workspace", str(workspace),
-        "--packages", package_name(repo, unit),
-        "--agents", "codex",
-        "--target", str(home),
-    ]
-    proc = subprocess.run(cmd, cwd=repo, env=env, capture_output=True, text=True)
-    installed = home / ".agents" / store_relpath(repo, unit)
-    leak = _dev_hits(installed)
-    real_home_agents = Path("/Users/only/.agents")
-    wrote_real_home = False
-    if real_home_agents.exists():
-        # 只确认本轮未把矩阵目标指到真实用户目录。
-        wrote_real_home = str(home) == "/Users/only"
-    result = {
-        "install_exit": proc.returncode,
-        "install_present": installed.is_dir() and (installed / "manifest.yaml").is_file(),
-        "install_dev_leaks": leak,
-        "wrote_real_home": wrote_real_home,
-        "stderr_tail": (proc.stderr or "")[-400:],
-    }
-    shutil.rmtree(home, ignore_errors=True)
-    return result
+def install_row(repo: Path, unit: str, manifests) -> dict:
+    with tempfile.TemporaryDirectory(prefix="unit-matrix-") as temp:
+        home = Path(temp).resolve()
+        if home == Path.home().resolve():
+            raise ValueError("矩阵目标必须与用户主目录隔离")
+        name = package_name(repo, unit)
+        key = (load_manifest(repo, unit)["kind"], name)
+        expected = {f"{kind}s/{pkg}" for kind, pkg in closure(manifests, [key])}
+        proc = isolated_install(repo, home, name)
+        store = home / ".agents"
+        installed = store / store_relpath(repo, unit)
+        actual = {p.parent.relative_to(store).as_posix() for p in store.rglob("manifest.yaml")}
+        return {
+            "install_exit": proc.returncode,
+            "install_present": installed.is_dir() and (installed / "manifest.yaml").is_file(),
+            "install_dev_leaks": _dev_hits(store),
+            "closure_diff": sorted(actual ^ expected),
+            "wrote_real_home": home == Path.home().resolve(),
+            "stderr_tail": (proc.stderr or "")[-400:],
+        }
 
 
 def main() -> int:
@@ -109,6 +95,7 @@ def main() -> int:
     parser.add_argument("--jobs", type=int, default=max(1, os.cpu_count() or 1))
     args = parser.parse_args()
     units = list(iter_release_units(args.repo))
+    manifests = [] if args.skip_install else [load_manifest(args.repo, u) for u in [*units, COMPAT_LIB]]
     if args.limit is not None:
         units = units[: args.limit]
 
@@ -120,11 +107,12 @@ def main() -> int:
             and not row["include_leaks_dev"]
         )
         if not args.skip_install:
-            row.update(install_row(args.repo, unit))
+            row.update(install_row(args.repo, unit, manifests))
             ok = (
                 source_ok
                 and row["install_exit"] == 0
                 and row["install_present"]
+                and not row["closure_diff"]
                 and not row["install_dev_leaks"]
                 and not row["wrote_real_home"]
             )

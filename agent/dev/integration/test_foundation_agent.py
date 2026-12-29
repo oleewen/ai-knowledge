@@ -6,7 +6,7 @@ import sys
 import tempfile
 import unittest
 
-import yaml
+from support import isolated_install
 
 
 FOUNDATION = Path(__file__).resolve().parents[2] / "modules/core/foundation"
@@ -16,20 +16,20 @@ class AgentPackages(unittest.TestCase):
     def test_minimal_installations(self):
         for name in ("config", "workspace", "resources", "cli"):
             with self.subTest(name=name), tempfile.TemporaryDirectory() as work:
-                root = Path(work)
-                packages = ["agent/" + name]
+                home = Path(work)
+                root = home / ".agents"
+                module = "core/foundation/agent/" + name
+                expected = {module}
                 if name == "workspace":
-                    packages.append("agent/config")
+                    expected.add("core/foundation/agent/config")
                 if name != "cli":
-                    packages.append("common/filesystem")
-                for package in packages:
-                    source = FOUNDATION / package
-                    manifest = yaml.safe_load((source / "manifest.yaml").read_text())
-                    self.assertEqual(manifest["name"], "core/foundation/" + package)
-                    target = root / "modules" / manifest["name"]
-                    target.mkdir(parents=True)
-                    for item in manifest["distribution"]["include"]:
-                        shutil.copyfile(source / item, target / item)
+                    expected.add("core/foundation/common/filesystem")
+                if name in ("cli", "resources"):
+                    expected.add("core/development/packaging")
+                result = isolated_install(FOUNDATION.parents[3], home, module)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual({p.parent.relative_to(root / "modules").as_posix()
+                                  for p in root.rglob("manifest.yaml")}, expected)
                 shutil.copytree(FOUNDATION / "agent" / name / "tests", root / "tests")
                 result = subprocess.run(
                     [sys.executable, "-I", "-B", "-c",
@@ -37,5 +37,5 @@ class AgentPackages(unittest.TestCase):
                      "suite=unittest.defaultTestLoader.discover('tests');"
                      "assert suite.countTestCases();"
                      "sys.exit(not unittest.TextTestRunner().run(suite).wasSuccessful())"],
-                    cwd=work, text=True, capture_output=True, timeout=30)
+                    cwd=root, text=True, capture_output=True, timeout=30)
                 self.assertEqual(result.returncode, 0, result.stderr)

@@ -73,7 +73,8 @@ def _manifest(name: str, export_key: str, export_path: str, kind: str = "module"
     return (
         f"kind: {kind}\n"
         f"name: {name}\n"
-        'version: "2026.12.15.1"\n'
+        'schema: 2\ncontract: 1.0.0\nversion: "2026.1215.1"\n'
+        f"distribution:\n  include: [{export_path}]\n"
         "exports:\n"
         f"  {export_key}: {export_path}\n"
     )

@@ -77,6 +77,6 @@ class EngineeringTests(unittest.TestCase):
         from graphlib import CycleError
 
         manifests = deepcopy(self.manifests)
-        next(m for m in manifests if m["name"] == COMMON)["dependencies"][JAVA] = "*"
+        next(m for m in manifests if m["name"] == COMMON)["dependencies"][JAVA] = "[1.0.0, 2.0.0)"
         with self.assertRaises(CycleError):
             installation_order(manifests, [JAVA])

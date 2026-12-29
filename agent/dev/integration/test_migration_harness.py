@@ -27,7 +27,8 @@ class MigrationHarnessTests(unittest.TestCase):
     def package(self, name, /, **overrides):
         package = self.root / "modules" / name
         package.mkdir(parents=True, exist_ok=True)
-        manifest = dict(kind="module", name=name, version="2026.12.19.1",
+        manifest = dict(kind="module", name=name, schema=2, version="2026.1219.1",
+                        contract="1.0.0", exports={"data": "data.txt"},
                         distribution={"include": ["data.txt"]})
         manifest.update(overrides)
         (package / "manifest.yaml").write_text(yaml.safe_dump(manifest))
@@ -45,8 +46,8 @@ class MigrationHarnessTests(unittest.TestCase):
         self.assertIn("ARCH-10", {hit["rule"] for hit in audit_graph(self.root)})
 
     def test_cycle(self):
-        self.package("a", dependencies={"b": "*"})
-        self.package("b", dependencies={"a": "*"})
+        self.package("a", dependencies={"b": "[1.0.0, 2.0.0)"})
+        self.package("b", dependencies={"a": "[1.0.0, 2.0.0)"})
         self.assertEqual([hit["rule"] for hit in audit_graph(self.root)], ["ARCH-04"] * 2)
 
     def test_reverse_dev_reference(self):
