@@ -13,10 +13,14 @@ for file in "${files[@]}"; do
   mkdir -p "$(dirname "$path")"
   cp "$ROOT_DIR/agent/modules/knowledge/$file" "$path"
 done
+cp "$ROOT_DIR/agent/skills/routing.md" "$meta/agent/skills/"
 install_packages
+cmp "$meta/agent/skills/routing.md" "$store/skills/routing.md"
+cmp <(echo 'WORK_SPACE=~') "$store/configs"
+[[ ! -e "$home/.codex/configs" && ! -L "$home/.codex/configs" ]]
 for file in "${files[@]}"; do cmp "$ROOT_DIR/agent/modules/knowledge/$file" "$store/modules/knowledge/$file"; done
 assert_symlink_points_to "$ide/demo" "$store/skills/demo"
-for old in scripts rules semantics layouts protocols knowledge references configs; do
+for old in scripts rules semantics layouts protocols knowledge references; do
   for root in "$store" "$home/.codex"; do [[ ! -e "$root/$old" && ! -L "$root/$old" ]]; done
 done
-pass "默认闭包交付知识契约，不创建历史目录或配置"
+pass "默认闭包交付知识契约，初始化工作区与路由且不创建历史目录"
