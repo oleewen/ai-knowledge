@@ -1,7 +1,7 @@
 # instance/cli · 实例命令入口（目标态）
 
 > **定位**：Instance 第四个独立发布包，集中提供身份解析、文档检查与预览、批次导出与核验入口；通过 `identity`/`document`/`exchange` 三个核心包的公开接口执行。
-> **边界**：核心包可脱离 CLI 独立使用；CLI 不依赖 Ontology Engine/Storage/Query、Federation 或 Skill。
+> **边界**：核心包可脱离 CLI 独立使用；CLI 直接依赖 Federation，间接引入 Query 与 Storage，不依赖 Engine 或 Skill。
 
 ## 文件级目标目录树
 

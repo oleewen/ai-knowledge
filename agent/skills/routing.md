@@ -8,7 +8,7 @@
 | 族 | 技能 | 推进契约 |
 | --- | --- | --- |
 | 语义族 | 全部 `sdx-*`；`kn-agent`、`kn-index`、`kn-tag`、`kn-extract`、`kn-distill`、`kn-archive`、`kn-build`、`kn-ontology`、`doc-merge`、`doc-revise`、`doc-simplify` | [写前澄清](../modules/core/collaboration/contracts/clarify.md) + [单元推进](../modules/core/collaboration/contracts/unit-cycle.md) + [决策收敛](../modules/core/collaboration/contracts/grilling.md) |
-| 轻流程 | `agent-install`、`agent-upgrade`、`agent-repair`、`agent-remove`、`agent-publish`、`kb-install`、`kb-upgrade`、`kb-reset`、`kb-publish`、`kb-link`、`kn-review`、`doc-review`、`sdx-decision`、`sdx-review` | [轻流程动作](../modules/core/collaboration/contracts/light-flow.md) |
+| 轻流程 | `agent-install`、`agent-upgrade`、`agent-remove`、`agent-publish`、`kb-install`、`kb-upgrade`、`kb-reset`、`kb-publish`、`kb-link`、`kn-review`、`doc-review`、`sdx-decision`、`sdx-review` | [轻流程动作](../modules/core/collaboration/contracts/light-flow.md) |
 | 只读盘查 | `grilling` | [决策挑战与收敛](../modules/core/collaboration/interaction/grilling/contract.md)，单独调用不启动文档写入流程 |
 
 未列入上表的技能维持轻流程；同类参数确认型技能可按轻流程动作执行。只读审查入口不进入写入流程；Validation 与 Bootstrap 通过公开能力复用，不新增技能入口。
@@ -23,7 +23,7 @@
 | 规格驱动开发（含组合调用 `@sdd @grilling`） | [sdd](sdd/SKILL.md) |
 | ontology schema、严格 SQLite/FTS、实体图、路径或 trust | [kn-ontology](kn-ontology/SKILL.md) |
 | Agent 包组合发布、精确锁与制品摘要 | [agent-publish](agent-publish/SKILL.md) |
-| Agent 安装、升级、修复、卸载（包选择/预览/归属核对） | [agent-install](agent-install/SKILL.md)、[agent-upgrade](agent-upgrade/SKILL.md)、[agent-repair](agent-repair/SKILL.md)、[agent-remove](agent-remove/SKILL.md) |
+| Agent 安装或重装补缺、升级、离线卸载（包选择/预览/归属核对） | [agent-install](agent-install/SKILL.md)、[agent-upgrade](agent-upgrade/SKILL.md)、[agent-remove](agent-remove/SKILL.md) |
 | 实体提取、五视角构建与导航 | [kn-build](kn-build/SKILL.md)、[kn-index](kn-index/SKILL.md) |
 | 知识索引指南（`INDEX-GUIDE.md`）与扫描基线 | [kn-index](kn-index/SKILL.md) |
 | 知识生产：提取/蒸馏/归档/合并/修订/标记 | [kn-extract](kn-extract/SKILL.md)、[kn-distill](kn-distill/SKILL.md)、[kn-archive](kn-archive/SKILL.md)、[doc-merge](doc-merge/SKILL.md)、[doc-revise](doc-revise/SKILL.md)、[kn-tag](kn-tag/SKILL.md) |

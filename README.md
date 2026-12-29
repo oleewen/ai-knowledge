@@ -95,19 +95,19 @@ Agent = LLM + Harness。平台给模型与工具，**工程知识**须由团队�
 
 **预备**：Bash 5.0+、Git；测试与校验需要 Python 3.10+（推荐 3.12）。执行 `bash agent/dev/testing/bootstrap-env.sh` 会在仓内创建 `.venv` 并安装测试依赖；运行入口会自动选择 Bash 5+ 与 Python 3.12。`kn-ontology` 另可用 `bash agent/modules/knowledge/ontology/cli/scripts/install-deps.sh` 安装运行依赖。推荐 `rsync`（脚本可回退 `cp`），路径改写需要 Perl。支持 macOS、Linux、Windows Git Bash；macOS 自带 Bash 3.2 不满足。Windows 须能创建真实软链（开发者模式或符号链接权限，且 `git config core.symlinks true`）；`*.sh` 保持 LF。
 
-### 1. 手动安装（克隆后执行）
+### 1. 克隆后预览安装
 
 ```bash
 git clone https://github.com/oleewen/ai-knowledge.git
 cd ai-knowledge
-bash agent/skills/agent-install/scripts/agent-install.sh --agents=cursor --workspace "$HOME/workspaces" --dry-run
+bash agent/skills/agent-install/scripts/agent-install.sh preview --home "$(mktemp -d)"
 ```
 
-默认 `--scope=a` 安装全部运行模块、默认技能和 CLI。仅选技能用 `s`，仅选模块用 `m` 并指定包名（如 `--packages core/engineering/contracts`），仅装 CLI 用 `c`。发布技能须显式选择。见[安装参数](agent/skills/agent-install/references/parameters.md)。
+默认选取 33 个技能、三个公共根及其运行依赖。最小安装可用 `--packages core/writing`。`agent-publish` 和 `kb-publish` 须显式选择。见[安装参数](agent/skills/agent-install/references/parameters.md)。
 
-即使只选一个 IDE，也要核对全局历史迁移。真实写入须由操作者明确授权后手动去掉 `--dry-run`。仅当旧项有变更时，另传 `--approve-migration <摘要>`，使用同一次预览的摘要。详见[迁移授权与保护](agent/skills/agent-install/references/gates.md)。
+缺件用原组合重装，发现旧布局只报告。执行前核对同一目标的预览摘要、授权与回归结果，见[授权与保护](agent/skills/agent-install/references/gates.md)。
 
-完成 Agent 安装后，再预览知识库安装。元库和目标工程都须位于同一 `WORK_SPACE` 内；已有可用 Agent 树和工作区配置时可直接执行这一步。
+知识库单独选版和验收。以下示例预览应用库初始化，目标工程和源仓路径须与实际环境相符。
 
 ```bash
 python3 -B agent/skills/kb-install/scripts/install.py preview --target "$HOME/workspaces/your-project/docs" --identity your-project --layer application --source "$PWD" --repo-dir "$HOME/workspaces/your-project" --agent-root "$PWD/agent"
@@ -120,7 +120,7 @@ cd "$HOME/workspaces/your-project"
 curl -sL "https://raw.githubusercontent.com/oleewen/ai-knowledge/main/bootstrap.sh" | bash -s -- --doc-target "$HOME/workspaces/your-project/docs" --agents cursor,trae --preview
 ```
 
-上例用 `--preview` 预览 Agent 阶段。涉及历史迁移时，按上节从元库手动执行获批计划。无迁移时，获授权后去掉 `--preview` 实跑。双轨按 Agent → 知识库执行；元库保留在 `WORK_SPACE/ai-knowledge` 供后续更新。已有元库时传 `--meta PATH` 直接复用；默认目标目录已存在则停止，不覆盖。仅装 Agent 可用 `--components=agent`，仅初始化知识库可用 `--components=docs`（需已有 Agent 前置）。
+默认 `--components both` 预览 Agent 与知识库两阶段。可传 `--meta PATH` 复用元库。仅预览一阶段可选 `--components agent` 或 `--components docs`。Agent 失败阻断后续步骤，知识库失败保留 Agent。接续前核对身份、目标、锁和实物。
 
 ### 3. Agent 自动化安装
 

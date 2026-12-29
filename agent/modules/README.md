@@ -4,7 +4,7 @@
 
 ## 能力导航
 
-[69 个模块包](#69-个目标模块包路径索引)分为 **Core 27**（Foundation 9、Engineering 6、Development 3、Collaboration 8、Writing 1）、**Knowledge 23**（Ontology 5、Instance 4、Federation 1、Authoring 10、Indexing 3）、**SDX 10**、**Platform 9**（Validation 3、Distribution 6）。导航目录、`agent/dev/`、发行组合和引导资源集合不另计发布单元。
+[67 个模块包](#67-个目标模块包路径索引)分为 **Core 27**（Foundation 9、Engineering 6、Development 3、Collaboration 8、Writing 1）、**Knowledge 24**（Ontology 5、Instance 4、Federation 1、Distribution 1、Authoring 10、Indexing 3）、**SDX 10**、**Platform 6**（Validation 3、Distribution 3）。导航目录、`agent/dev/`、发行组合和引导资源集合不另计发布单元。
 
 > **阅读约定**：模块组 README 维护子包边界、依赖矩阵与协作关系；独立包 README 维护文件级结构、公开契约、使用方式与独立升级验收。各包的直接依赖与公开导出以其 `manifest.yaml` 为准。未落地路径只用代码字体标注。相关入口包括 [Agent 资源入口](../README.md)、[Agent 模块化架构设计](../DESIGN.md)与[知识模块入口](knowledge/README.md)。
 
@@ -18,13 +18,14 @@
 | Collaboration（8） | 逐问/分轮批量提问；意图澄清；决策挑战与收敛；授权范围/复用/失效/撤回；流程状态/动作/Profile；完整单元推进；轻流程；待办生命周期 | `clarification`、`grilling` 依赖 `questioning`；`workflow/cycle` 依赖 `model`、`authorization`、`clarification`、`grilling`；`workflow/light-flow` 依赖 `model`、`authorization`；纯协议模块无需 Foundation 运行时；不解析知识交接字段，不替代 Handoff 的开放任务适配 | `agent/modules/core/collaboration/README.md`；`interaction/{questioning,clarification,grilling,authorization}`、`workflow/{model,cycle,light-flow}`、`session/todo` 各自独立包 README（设计已落盘，运行实现未迁移） |
 | Writing（1） | 文档 A/B/C 分类、受众、结构、语言、精简、一致性、入口文档体例、Profile 组合与质量校验 | 单包独立发布；`formats/markdown` 复用 Foundation Markdown 解析；按默认、领域、Skill、本次要求逐层组合，无工程配置层；风格配置不得覆盖事实、强制结构与验收约束；语义审查与机器校验分开；正式模板与分析规则归领域模块，不复制到 Skill | `agent/modules/core/writing/README.md`（未落地） |
 
-### Knowledge（23 包）
+### Knowledge（24 包）
 
 | 模块组 | 能力入口 | 职责范围 | 目标 README（设计已落盘，运行实现未迁移） |
 | --- | --- | --- | --- |
-| Ontology（5） | 通用元本体、知识库元模型、领域扩展与标准实体/批次/图契约；模型组合、校验、图构建、推理、溯源；SQLite 图/全文存储；实体/遍历/检索/统计/溯源查询；标准批次 CLI | `engine` 只依赖 `model` 公开契约；`storage` 依赖 `model`；`query` 依赖 `model` 与 `storage` 只读接口，不依赖 Engine；`cli` 按命令编排公开能力，可脱离 Skill；标准批次消费 Federation 已解析引用、来源与未解析项，图构建器不得另行解析联邦清单；校验无需 Storage，查询无需 Engine | `agent/modules/knowledge/ontology/README.md`；`ontology/{model,engine,storage,query,cli}` 各自独立包 README（设计已落盘，运行实现未迁移） |
-| Instance（4） | 限定身份构造/解析、宿主链消歧与核验；逻辑实体、OKF/Markdown、Profile 与局部无损读写；标准实体批次导出、交换契约与覆盖范围；身份/文档/批次 CLI | `identity`、`document` 依赖 `model` 公开契约；`exchange` 复用 `document` 逻辑字段；`cli` 通过三个核心包公开接口执行；实例核心可脱离 CLI 与 Ontology Engine、Storage、Query；Instance 不反向依赖 Federation，向 Federation 公开身份解析与文档定位/预览/单文件无损写入接口；按已核实宿主链消歧，不从路径推断归属 | `agent/modules/knowledge/instance/README.md`；`instance/{identity,document,exchange,cli}` 各自独立包 README（设计已落盘，运行实现未迁移） |
-| Federation（1） | 联邦模型、Profile、清单、拓扑、解析、引用、槽位、操作、校验与 CLI；稳定库身份、层级、双边治理归属、单边消费登记、跨库写计划/锁/恢复 | 单包独立发布；默认离线；归属登记形成无环森林，消费单边登记不改归属、不建槽位、不参与上行蒸馏；允许合法消费环路并防重复遍历；消费 Instance 公开契约核实实际身份与定位；部分失败停写并保留恢复记录；校验器只读，禁止反向调用写入 | `agent/modules/knowledge/federation/README.md`（未落地） |
+| Ontology（5） | 通用元本体、知识库元模型、领域扩展与标准实体/批次/图契约；模型组合、校验、图构建、推理、溯源；SQLite 图/全文存储；实体/遍历/检索/统计/溯源查询；标准批次 CLI | `engine` 依赖 Federation，两者均从 `model` 公开接口加载默认模型，Federation 不依赖 Engine；`storage` 依赖 `model`；`query` 依赖 `model` 与 `storage` 只读接口，不依赖 Engine；`cli` 按命令编排公开能力，可脱离 Skill；标准批次消费 Federation 已解析引用、来源与未解析项，图构建器不得另行解析联邦清单；校验不写数据库，查询无需 Engine | `agent/modules/knowledge/ontology/README.md`；`ontology/{model,engine,storage,query,cli}` 各自独立包 README（设计已落盘，运行实现未迁移） |
+| Instance（4） | 限定身份构造/解析、宿主链消歧与核验；逻辑实体、OKF/Markdown、Profile 与局部无损读写；标准实体批次导出、交换契约与覆盖范围；身份/文档/批次 CLI | `identity`、`document` 依赖 `model` 公开契约；`exchange` 复用 `document` 逻辑字段；`cli` 通过三个核心包公开接口执行；实例核心可脱离 CLI 与 Ontology Engine、Storage、Query；Instance 核心不反向依赖 Federation，Instance CLI 直接依赖 Federation，向 Federation 公开身份解析与文档定位/预览/单文件无损写入接口；按已核实宿主链消歧，不从路径推断归属 | `agent/modules/knowledge/instance/README.md`；`instance/{identity,document,exchange,cli}` 各自独立包 README（设计已落盘，运行实现未迁移） |
+| Distribution（1） | 知识库安装、升级、重置与发布 | 独立核验库身份、来源与完整提交 | [知识库分发](knowledge/distribution/README.md) |
+| Federation（1） | 联邦模型、Profile、清单、拓扑、解析、引用、槽位、操作、校验与 CLI；稳定库身份、层级、双边治理归属、单边消费登记、跨库写计划/锁/恢复 | 单包独立发布；默认离线；归属登记形成无环森林，消费单边登记不改归属、不建槽位、不参与上行蒸馏；允许合法消费环路并防重复遍历；消费 Instance 公开契约核实实际身份与定位；部分失败停写并保留恢复记录；校验器只读，禁止反向调用写入 | [Federation](knowledge/federation/README.md) |
 | Authoring（10） | 公共治理（来源/候选事实/冲突/核验）、三列 overview、最小变更计划与恢复交接；提取、蒸馏、归档、构建；合并、修订、检索标记 | `authoring/`、`production/`、`maintenance/` 只作导航，10 个叶子独立发布。事实变更须 PASS 与有效授权，CONFLICT/UNVERIFIED 阻断；变更先登记 Handoff 待办与计划；归档先写章节并验收，构建失败保留章节与开放交接并只重试构建；摘录持久决策须核验 Decision 有效结论；各阶段按公开产物交接，不向实体正文/元数据添加流程状态 | `agent/modules/knowledge/authoring/README.md`；`authoring/{governance,overview,handoff}`、`production/{extract,distill,archive,build}`、`maintenance/{merge,revise,tag}` 各自独立包 README（设计已落盘，运行实现未迁移） |
 | Indexing（3） | 扫描范围/覆盖缺口/增量基线；导航贡献契约、模板渲染与完整验收；受管区块标记、归属、局部更新与原子替换 | `blocks` 仅依赖 Foundation Markdown/Filesystem，默认 Python API 调用；保护人工正文、围栏代码、锚点与换行，禁止区块交叉/嵌套/跨段；局部成功不推进未完成范围，Build 单独更新实体块不推进扫描基线；完整范围收尾复核后才推进扫描基线；局部导航更新不得代替全量验收 | `agent/modules/knowledge/indexing/README.md`；`indexing/{scanning,navigation,blocks}` 各自独立包 README（设计已落盘，运行实现未迁移） |
 
@@ -47,12 +48,12 @@
 
 - **SDX 交付链**：Domains → Solution → Analysis → Feature → PRD → Architecture（至少一份 FSD）→ Design（可绑定多份 FSD）与 Testing（TDS）；Decision 提供 ADR 权威与适用性查询，Shared 统一身份、路径与追溯；上游变更只重评受影响下游产物。
 
-### Platform（9 包）
+### Platform（6 包）
 
 | 模块组 | 能力入口 | 职责范围 | 目标 README（设计已落盘，运行实现未迁移） |
 | --- | --- | --- | --- |
 | Validation（3） | 命令/参数/结果 Schema、检查器公开注册协议、场景/范围、退出码与报告契约；检查器发现、调度与缺失语义；报告汇总、失败优先、覆盖范围与离线比较 | 退出码固定为 `0` 通过、`1` 失败、`2` 未完成；失败与缺项并存返回 `1`，报告保留两者；缺必需项指出检查项与原因；不可读依赖计未完成，范围外缺口单列；`validate` 全程只读；Validation 发现领域检查器，不替代领域事实核验，不反向依赖领域写入 | `agent/modules/platform/validation/README.md`；`validation/{contracts,engine,reporting}` 各自独立包 README（设计已落盘，运行实现未迁移） |
-| Distribution（6） | 来源、候选快照、精确制品、离线缓存与访问；根需求求解、约束图、精确锁、策略与差异解释；环境布局、文件归属、预览、事务、恢复与卸载；兼容评估、迁移路径、检查点、升级与回滚；变化发现、版本、可复现构建、制品、组合与 Tag；最小启动资源与分阶段引导 | 复用 Development Packaging 的身份/清单/能力/版本契约与 Foundation 环境/文件/摘要/Git/资源定位能力；运行与研发依赖分开求解，单环境每包仅激活一个版本；预览与执行共用精确计划，失配在写入前阻断；选择性升级优先保持无关版本；文件、入口、配置、锁与归属同受管事务恢复；卸载保留共享依赖；第三方技能外部失败停写、保留现场，不自动重试/换源/回滚；知识库先分批验收再推进版本；Bootstrap 先 Agent 后知识库，知识库失败保留成功 Agent，重试前核对身份与组合后只接续失败阶段 | `agent/modules/platform/distribution/README.md`；`distribution/{catalog,resolution,installation,upgrade,publishing,bootstrap}` 各自独立包 README（设计已落盘，运行实现未迁移）；平台全景 `agent/modules/platform/README.md` |
+| Distribution（3） | 求解与锁、安装与恢复、发行与验收 | 升级复用求解和安装，引导调用公开入口 | [分发矩阵](platform/distribution/README.md) |
 
 ## 直接依赖矩阵
 
@@ -70,7 +71,9 @@
 
 | 使用方（目标） | 声明依赖 + 实际调用 `-->` | 动态发现 `==>` | 仅消费交付物 `-. ... .->` |
 | --- | --- | --- | --- |
-| Skills 分发组 | Core Foundation、Core Collaboration、Platform Distribution | Platform Distribution | — |
+| Agent 分发技能 | Core Foundation、Collaboration、Engineering、Writing、Development、Platform Distribution | — | — |
+| 知识库分发技能 | Knowledge Distribution、Core Collaboration | — | — |
+| Knowledge Distribution | Core Foundation、Knowledge Instance | — | — |
 | Skills 写作组 | Core Writing、Core Foundation | — | — |
 | Skills 知识联邦与检索导航组 | Knowledge Ontology、Knowledge Instance、Knowledge Federation、Knowledge Indexing、Core Writing | — | — |
 | Skills 知识生产维护组 | Knowledge Authoring、Core Foundation、Core Collaboration | — | — |
@@ -78,16 +81,16 @@
 | Skills SDX 组 | SDX、Knowledge Instance、Core Collaboration、Platform Validation | — | — |
 | Knowledge Authoring | Knowledge Federation、Knowledge Instance、Knowledge Ontology、Core Collaboration、Core Foundation | — | SDX |
 | Knowledge Federation | Knowledge Instance、Knowledge Ontology、Core Foundation | — | — |
-| Knowledge Instance | Knowledge Ontology、Core Foundation | — | — |
+| Knowledge Instance | Knowledge Ontology、Core Foundation，CLI 另用 Federation 与 Platform Validation | — | — |
 | Knowledge Indexing | Core Foundation、Core Collaboration、Core Writing | — | Knowledge Instance |
-| Knowledge Ontology | Core Foundation | — | — |
+| Knowledge Ontology | Engine 使用 Federation，CLI 使用 Instance CLI | — | — |
 | SDX | Knowledge Ontology、Knowledge Instance、Knowledge Federation、Core Collaboration、Core Foundation | — | Knowledge Instance |
 | Core Collaboration | Core Foundation | — | — |
 | Core Writing | Core Foundation | — | — |
 | Core Engineering | Core Writing、Core Collaboration | — | — |
 | Core Development | Core Foundation、Core Collaboration、Core Writing | — | — |
 | Platform Validation | Core Foundation | Knowledge Ontology、Knowledge Instance、SDX | — |
-| Platform Distribution | Core Foundation、Core Collaboration、Knowledge Ontology | Core Foundation | — |
+| Platform Distribution | Core Foundation、Core Development | — | — |
 
 - **研发依赖（不属于上表三类运行关系）**：`agent/dev/`（Testing 等）研发依赖 Core Development、Platform Validation、Knowledge Instance、Knowledge Authoring、Platform Distribution，并消费 SDX 交付物；研发依赖不进入正式运行闭包，模块和技能正式文件不得引用 `dev/`（ARCH-03）。
 
@@ -97,13 +100,13 @@
 - **Engineering**：`contracts --> core/writing`；`java --> common`；`maven --> common`；`spring --> java`；`dubbo --> java`，Dubbo 按需使用 Spring，Maven 按需使用 Java 或 Spring。
 - **Development**：`modules --> packaging`；`skills --> packaging`，不把评测框架变成 Skill 依赖。
 - **Collaboration**：`clarification --> questioning`；`grilling --> questioning`；`workflow/cycle --> workflow/model, authorization, clarification, grilling`；`workflow/light-flow --> workflow/model, authorization`。
-- **Ontology / Instance / Federation / Indexing**：`engine --> model`；`storage --> model`；`query --> model, storage`（不依赖 Engine，校验无需 Storage）；`identity`、`document --> model`；`exchange --> document`；`cli --> identity, document, exchange`；`federation --> instance, ontology`；`indexing/blocks --> foundation/common/markdown, foundation/common/filesystem`；Instance 不反向依赖 Federation，Federation 消费 Instance 公开契约。
-- **Validation / Distribution**：Validation 动态发现 Ontology、Instance、SDX 的公开检查器，不静态依赖全部提供方；Distribution 组内同时存在固定基础依赖与动态发现（`DIST ==> FOUND`），精确包级归属以 Distribution 各包 README 与清单为准；Packaging 只定义清单/身份/版本/能力/导出契约，求解、安装、升级分别归 Distribution 的对应包，遵循规范不等于运行依赖。
+- **Ontology / Instance / Federation / Indexing**：`engine --> model, federation`；`storage --> model`；`query --> model, storage`（不依赖 Engine，校验不写数据库）；`identity`、`document --> model`；`exchange --> document`；`cli --> identity, document, exchange`；`federation --> identity, document, model, query, scripts/lib`；`indexing/blocks --> foundation/common/markdown, foundation/common/filesystem`；Instance 核心不反向依赖 Federation，Instance CLI 直接依赖 Federation，Federation 消费 Instance 公开契约。
+- **Validation / Distribution**。Validation 按注册发现检查器。分发的三个包共用 Packaging 的清单与契约版本规则。
 - **Packaging 示例（目标态）**：`kn-ontology` 实际调用 `knowledge/ontology/model` 公开加载契约和 `knowledge/ontology/engine` 公开构建/校验入口属于运行依赖，必须声明并安装提供方；启用联邦输入或图谱查询能力时，`knowledge/federation` 或相应 Ontology 能力包按启用与否进入能力闭包；读取已交付标准实体批次、`models.json` 及来源/覆盖清单属于仅消费交付物，不要求安装生成方；若实际调用解析实现，则自动转为运行依赖。
 
-## 69 个目标模块包路径索引
+## 67 个目标模块包路径索引
 
-以下路径均相对仓库根。70 份模块清单中，兼容库 `core/foundation/scripts/lib` 不单独发行。其余 69 个模块包与 36 个技能包合计 105 个独立发布单元，详见[发布清单](../DESIGN.md#模块包-69)。
+以下路径均相对仓库根。68 份模块清单中，兼容库 `core/foundation/scripts/lib` 不单独发行。其余 67 个模块包与 35 个技能包合计 102 个独立发布单元，详见[发布清单](../DESIGN.md#模块包-67)。
 
 ```text
 Core / Foundation (9)
@@ -156,6 +159,9 @@ agent/modules/knowledge/instance/document
 agent/modules/knowledge/instance/exchange
 agent/modules/knowledge/instance/cli
 
+Knowledge / Distribution (1)
+agent/modules/knowledge/distribution
+
 Knowledge / Federation (1)
 agent/modules/knowledge/federation
 
@@ -193,13 +199,10 @@ agent/modules/platform/validation/contracts
 agent/modules/platform/validation/engine
 agent/modules/platform/validation/reporting
 
-Platform / Distribution (6)
-agent/modules/platform/distribution/catalog
+Platform / Distribution (3)
 agent/modules/platform/distribution/resolution
 agent/modules/platform/distribution/installation
-agent/modules/platform/distribution/upgrade
 agent/modules/platform/distribution/publishing
-agent/modules/platform/distribution/bootstrap
 ```
 
 ## 模块组 README 与独立包 README 的职责
@@ -234,7 +237,7 @@ agent/modules/platform/distribution/bootstrap
 
 ## 参考入口
 
-- 总体架构、四类关系图例、69 包逐项树与发布单元计数：[Agent 模块化架构设计](../DESIGN.md)
+- 总体架构、四类关系图例、67 包逐项树与发布单元计数：[Agent 模块化架构设计](../DESIGN.md)
 - Packaging 目标态包契约：`agent/modules/core/development/packaging/README.md`（设计文档已落盘，运行实现未迁移）
 - 现行静态依赖与引用审计规则： [依赖与架构图规则](core/development/contracts/dependencies.md)
 - 现行知识模块公开契约入口：[知识模块](knowledge/README.md)

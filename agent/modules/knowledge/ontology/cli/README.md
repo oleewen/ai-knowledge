@@ -26,7 +26,7 @@ agent/modules/knowledge/ontology/cli/
 
 ## 依赖与独立升级验收
 
-- 依赖 Model 公开契约；按命令使用 Engine/Storage/Query 公开接口，不依赖 Skill 或 `dev/`。
+- 直接依赖 Model、Query 和 Instance CLI。生成、校验与构建启用 Engine，构建另启用 Storage，不依赖 Skill 或 `dev/`。
 - 包版本、CLI 协议版本、模型/存储格式版本分别管理。
 - 验收：独立安装可执行；`validate` 只读写保护；缺失能力明确报告；标准批次消费 Federation 已解析引用、来源与未解析项；不要求安装 Skill。
 - 可点击链接只指向现存文件（如 `../README.md`、`../model/README.md`）。
