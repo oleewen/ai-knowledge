@@ -1,4 +1,5 @@
-"""Migration exercises the installed upgrade command against isolated inputs."""
+"""Internal migration rehearsal and shipped chapter build integration."""
+from importlib import import_module
 import json
 from pathlib import Path
 import shutil
@@ -7,6 +8,7 @@ import sys
 import tempfile
 import unittest
 
+preview = import_module("skills.kb-upgrade.scripts.migrate").preview
 SKILL = Path(__file__).resolve().parents[1]
 ROOT = SKILL.parents[2]
 EXAMPLE = ROOT / "examples/ecommerce"
@@ -25,16 +27,12 @@ class Migration(unittest.TestCase):
         self.review.write_text("{}")
 
     def migrate(self, error=None, version="v2"):
-        cmd = [sys.executable, "-B", SKILL / "scripts/upgrade.py", "migrate",
-               "--version", version, "--library", self.old, "--source", self.template,
-               "--review", self.review]
-        result = subprocess.run(cmd, text=True, capture_output=True)
+        options = dict(library=self.old, source=self.template, version=version, review_path=self.review)
         if error:
-            self.assertNotEqual(result.returncode, 0)
-            self.assertIn(error, result.stderr)
+            with self.assertRaisesRegex(ValueError, error):
+                preview(**options)
             return
-        self.assertEqual(result.returncode, 0, result.stderr)
-        return json.loads(result.stdout)
+        return json.loads(json.dumps(preview(**options)))
 
     def test_sample_provenance_change_and_reference(self):
         for name in ("ordinary.md", "edited.md", "used.md"):
@@ -50,26 +48,30 @@ class Migration(unittest.TestCase):
         self.migrate("版本", "unknown")
 
     def test_nine_assignments_from_actual_entities_and_bidirectional_review(self):
+        old_bs = self.old / "knowledge/business/BS"
+        old_bs.mkdir(parents=True)
         for path in (ROOT / "enterprise/knowledge/business/BS").glob("*.md"):
-            shutil.copy(path, self.old)
-        (self.old / "domains.md").write_text("## 零售\n- 类型: BU\n- ID: BU-EXAMPLE\n```yaml knowledge\nattributes: {independent: true}\n```\n"
+            shutil.copy(path, old_bs)
+        domain = self.old / "knowledge/business/BD/BD-A.md"
+        domain.parent.mkdir()
+        domain.write_text("## 零售\n- 类型: BU\n- ID: BU-EXAMPLE\n```yaml knowledge\nattributes: {independent: true}\n```\n"
             "## 订单\n- 类型: BD\n- ID: BD-A\n" + "".join(
                 f"## {key}\n- 类型: EC\n- ID: EC-{key}\n- 关系 domain: BD-A\n"
                 for key in ("EXAMPLE", "DELIVERY", "SIGN", "PLATFORM")))
         config = self.old / ".docsconfig"
         config.write_text("MODEL_VERSION=v2\nBASELINE_COMMIT=old\n")
         self.review.write_text(json.dumps({"enterprise_parent": "示例零售集团"}))
-        before = {p: p.read_bytes() for p in self.old.iterdir()}
+        before = {p: p.read_bytes() for p in self.old.rglob("*") if p.is_file()}
         plan = self.migrate()
         self.assertNotIn("candidate", plan)
         from modules.knowledge.ontology.model.profile import parse_ontology_profile
-        originals = [parse_ontology_profile(p.read_text()) for p in self.old.glob("BS-*.md")]
+        originals = [parse_ontology_profile(p.read_text()) for p in old_bs.glob("BS-*.md")]
         expected = [dict(bs=p.id, owner=p.responsibility_org, **item)
                     for p in originals for item in json.loads(p.ec_assignments)]
         self.assertCountEqual(plan["allocations"], expected)
         self.assertEqual(len(plan["allocations"]), 9)
         self.assertEqual(sum(x["role"] == "使用" for x in plan["allocations"]), 3)
-        text = plan["draft"]["BS-EXAMPLE.md"]
+        text = plan["draft"]["knowledge/business/BS/BS-EXAMPLE.md"]
         self.assertIn("交易仅订阅通知", text)
         self.assertIn("订单组", text)
         self.assertIn("交易中心", text)
@@ -84,15 +86,18 @@ class Migration(unittest.TestCase):
         result = self.migrate()
         self.assertIn("candidate", result)
         self.assertEqual(len(result["candidate"]["index"]["entities"]), 10)
+        rebuilt = self.rebuild(result["candidate"], single=True)
+        self.assertIn("BD-A", rebuilt)
         for source in originals:
-            text_body = (self.old / (source.id + ".md")).read_text().split("## 详细说明\n")[1]
-            self.assertTrue(plan["draft"][source.id + ".md"].endswith(text_body))
+            text_body = (old_bs / (source.id + ".md")).read_text().split("## 详细说明\n")[1]
+            self.assertTrue(plan["draft"]["knowledge/business/BS/" + source.id + ".md"].endswith(text_body))
         for row in expected:
-            entity = result["candidate"]["index"]["entities"][row["bs"]]
+            entity = rebuilt[row["bs"]]
             attrs = entity["declaration"]["attributes"]
             self.assertEqual(attrs["owner"], row["owner"])
             if row["role"] == "使用":
-                self.assertIn(row["requirement"], entity["body"])
+                self.assertIn(" · ".join(row[k] for k in ("ec", "organization", "scope",
+                                                         "service_users", "requirement")), entity["body"])
                 self.assertNotIn(["consumer", row["ec"]], entity["edges"])
             else:
                 self.assertIn(dict(capability=row["ec"], organization=row["owner"],
@@ -101,13 +106,13 @@ class Migration(unittest.TestCase):
                                    scope=row["scope"], requirements=row["requirement"]), attrs["allocations"])
         for bad in (text.replace("交易仅订阅通知", ""), text + "交易发送通知",
                     text.replace("买家", "平台"), text.replace("订单组", "交易中心")):
-            review["checked"]["BS-EXAMPLE.md"] = bad
+            review["checked"]["knowledge/business/BS/BS-EXAMPLE.md"] = bad
             self.review.write_text(json.dumps(review))
-            self.assertIn("BS-EXAMPLE.md", self.migrate()["differences"])
-        self.assertEqual(before, {p: p.read_bytes() for p in self.old.iterdir()})
+            self.assertIn("knowledge/business/BS/BS-EXAMPLE.md", self.migrate()["differences"])
+        self.assertEqual(before, {p: p.read_bytes() for p in self.old.rglob("*") if p.is_file()})
         config.write_text("MODEL_VERSION=v2\nBASELINE_COMMIT=changed\n")
         self.assertNotEqual(plan["digest"], self.migrate()["digest"])
-        path = self.old / "BS-TECH.md"
+        path = old_bs / "BS-TECH.md"
         path.write_text(path.read_text().replace("  title:", "  planning_status: 已规划\n  title:"))
         self.migrate("字段")
 
@@ -141,7 +146,8 @@ class Migration(unittest.TestCase):
         self.assertEqual(graph["DS-ROW"]["type"], "DS")
         self.assertIn(["domain", "BD-EXAMPLE"], graph["EC-SIGN"]["edges"])
         self.assertNotIn(["behaviors", "AB-CANCEL"], graph["UC-CANCEL"]["edges"])
-        self.rebuild(candidate)
+        rebuilt = self.rebuild(candidate)
+        self.assertEqual(rebuilt["DS-ROW"]["declaration"]["attributes"]["subtype"], "TBL")
         # An already supplemented application DS has the same type spelling as the old store.
         app.write_text(app.read_text().replace("类型: PDS", "类型: DS"))
         self.assertEqual(self.migrate()["draft"], expected)
@@ -151,7 +157,7 @@ class Migration(unittest.TestCase):
         self.migrate("替代路径")
         self.assertIn("- 关系 behaviors: AB-CANCEL", uc.read_text())
 
-    def rebuild(self, candidate):
+    def rebuild(self, candidate, single=False):
         graph = candidate["graph"]
         work = self.base / "rebuilt"
         for name, text in candidate["chapters"].items():
@@ -163,15 +169,16 @@ class Migration(unittest.TestCase):
         subprocess.run(["git", "-c", "user.name=test", "-c", "user.email=t@example.org",
                         "commit", "-qm", "example"], cwd=work, check=True)
         pin = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=work, text=True).strip()
-        layers = ["enterprise", "business", "system", "application"]
+        layers = ["."] if single else ["enterprise", "business", "system", "application"]
         rebuilt = {}
         for layer in layers:
-            output = self.base / layer
-            for action in ("build", "query", "index"):
+            output = self.base / "derived" / layer
+            queries = [key for key, item in graph.items() if item["type"] == "BS"] if single else [None]
+            for action, key in [("build", None), ("index", None), *(("query", q) for q in queries)]:
                 cmd = [sys.executable, "-B", ROOT / "agent/skills/kn-build/scripts/build.py",
                        "chapters", action, "--root", work / layer, "--output", output, "--commit", pin]
                 if action == "query":
-                    key = next(iter(entities))
+                    key = key or next(iter(entities))
                     cmd.extend(["--id", key])
                 for other in layers:
                     if other != layer:
@@ -186,9 +193,17 @@ class Migration(unittest.TestCase):
         for key, item in graph.items():
             self.assertEqual({k: rebuilt[key][k] for k in item}, item)
             indexed = candidate["index"]["entities"][key]
-            self.assertEqual(indexed["chapter"], indexed["layer"] + "/" + rebuilt[key]["chapter"])
+            prefix = "" if single else indexed["layer"] + "/"
+            self.assertEqual(indexed["chapter"], prefix + rebuilt[key]["chapter"])
             self.assertEqual(dict(indexed, chapter=rebuilt[key]["chapter"]), rebuilt[key])
-        self.assertEqual(rebuilt["DS-ROW"]["declaration"]["attributes"]["subtype"], "TBL")
+        return rebuilt
+
+    def test_path_collision_stops_before_delivery(self):
+        for directory, key in (("BD", "BD-A"), ("chapters", "BD-B")):
+            path = self.old / "knowledge/business" / directory / "orders.md"
+            path.parent.mkdir(parents=True)
+            path.write_text(f"## 订单域\n- 类型: BD\n- ID: {key}\n")
+        self.migrate("碰撞")
 
     def test_declared_identity_moves_only_rewrite_active_references(self):
         path = self.old / "local.md"
@@ -245,3 +260,25 @@ class Migration(unittest.TestCase):
         self.assertEqual(refs.read_text(), "links: [] # 外改")
         self.review.write_text(json.dumps({"rewrite": {"facts.md": {"交易仅订阅通知。": "交易可发送通知。"}}}))
         self.migrate("叙事")
+
+    def test_inline_quotes_and_code_are_immutable_during_narrative_review(self):
+        line = '当前 DS，原文「DS」。代码 `DS`、``DS ` x``，另见“DS”和 "DS"。'
+        (self.old / "facts.md").write_text("## 订单域\n- 类型: BD\n- ID: BD-A\n" + line + "\n")
+        for wrong in (line.replace("DS", "DB"), line.replace("`DS`", "`DB`"),
+                      line.replace("「DS」", "「DB」")):
+            self.review.write_text(json.dumps({"rewrite": {"facts.md": {line: wrong}}}))
+            self.migrate("叙事")
+        right = line.replace("当前 DS", "当前 DB")
+        self.review.write_text(json.dumps({"rewrite": {"facts.md": {line: right}}}))
+        self.assertEqual(self.migrate()["draft"]["facts.md"].splitlines()[-1], right)
+
+    def test_rehearsal_is_not_a_public_command_or_installable_script(self):
+        import yaml
+        cli = [sys.executable, "-B", SKILL / "scripts/upgrade.py"]
+        help_text = subprocess.check_output([*cli, "--help"], text=True)
+        self.assertNotIn("migrate", help_text)
+        self.assertEqual(subprocess.run([*cli, "migrate"], capture_output=True).returncode, 2)
+        distribution = yaml.safe_load((SKILL / "manifest.yaml").read_text())["distribution"]
+        self.assertNotIn("scripts/migrate.py", distribution["include"])
+        self.assertIn("scripts/migrate.py", distribution["dev"])
+        self.assertNotIn("upgrade.py migrate", (SKILL / "references/workflow.md").read_text())

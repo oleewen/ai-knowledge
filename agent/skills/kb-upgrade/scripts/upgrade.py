@@ -16,7 +16,7 @@ from modules.knowledge.distribution import upgrade  # noqa: E402
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="kb-upgrade")
-    parser.add_argument("action", choices=("list", "preview", "apply", "accept", "migrate"))
+    parser.add_argument("action", choices=("list", "preview", "apply", "accept"))
     parser.add_argument("--library")
     parser.add_argument("--source")
     parser.add_argument("--version")
@@ -30,12 +30,6 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--approve")
     args = parser.parse_args(argv)
     try:
-        if args.action == "migrate":
-            from migrate import preview
-            if not all([args.library, args.source, args.version]):
-                raise ValueError("迁移须指定旧库、原模板及模型版本")
-            print(json.dumps(preview(args), ensure_ascii=False, sort_keys=True))
-            return 0
         if args.action == "list":
             if not args.source:
                 raise ValueError("列出发布点须指定来源")
