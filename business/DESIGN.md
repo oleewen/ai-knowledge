@@ -3,72 +3,55 @@ type: Design Document
 title: 业务知识库设计
 version: 2026.12.10
 ---
+<!-- markdownlint-disable-next-line MD025 -->
 # 业务知识库设计
 
-## 版本
-
-版本号表示四层知识库的统一内容发布版本，格式为 `yyyy.MM.dd`。版本由维护者人工发布；发布时，四层 `DESIGN.md` 的 `version` 必须同步为同一值。
+> **目标设计 · 待验证，尚未生效。** 当前写入仍按已发布契约执行。文首版本保留原发布值。
 
 每个业务库对应一个 BS，每个 BS 最多建一个逻辑业务库。业务层解释人工与数字化运作，维护产品线 PL，不定义 PD 或软件实现。
 
-## 阅读顺序
-
-1. [README.md](README.md) — 定位  
-2. 本文 — 本层契约、同步门禁、治理引用  
-3. [knowledge/README.md](knowledge/README.md) — 五视角
-
-入口：`README.md` · `INDEX-GUIDE.md` · `knowledge-links.yaml`（装机后）
-
-## 本层契约
-
-| 目录 | 职责 |
-| --- | --- |
-| `knowledge/` | 维护[五视角与证据](#五视角与证据)中的本层主定义，`overview/` 独立存放整理中的材料 |
-| `solutions/` | `/sdx-solution` 写 `SOLUTION-*.md`（七章解决方案分析），覆盖业务目标、产品服务边界、跨系统协作与方案级交付计划。保留 solutions/；无 analysis/features/requirements，系统需求与实现详设由下游承接 |
-| `adr/` | 业务层决策 + `CONTEXT.md` |
-| `system-slots/system-{NAME}/` | 系统联邦槽位（软链） |
-| `knowledge-links.yaml` | parent 一条，为企业；child 为系统；键均为 `name` / `label`，不写层前缀 |
-| `TODO-LIST.md` | 烤干未闭合代办（本目录 = `{DOC_DIR}`）；变更溯源用 git。元仓全书仍在仓根 |
-
-路径总则：[knowledge-layout § 四层文档根](../agent/modules/knowledge/instance/contracts/storage.md#四层文档根) · [§ 文件与目录落点](../agent/modules/knowledge/instance/contracts/storage.md#文件与目录落点) · [§ SDX 与 KNOWLEDGE_TYPE](../agent/modules/knowledge/instance/contracts/storage.md#sdx-与-knowledge_type)。
+[库入口](README.md) · [五视角导航](knowledge/README.md) · [索引指南](INDEX-GUIDE.md)
 
 ## 五视角与证据
 
-按[四层设计](../DESIGN.md#2-四层五视角与知识载体)划分责任。表中主题不增加实体类型。不适用须写明依据，证据不足标待核实。
+本层首次定义 **10 类**独立实体。其余标准、要求和分类按主题写入章节，引用上游时沿用完整身份。派生结果注明可见范围。
 
 | 视角 | 主定义 | 引用 | 派生 | 不适用条件 |
 | --- | --- | --- | --- | --- |
-| 业务 | DC、SCN、BP、ACT、RR、BO、BR、BE | BS、BD 或 BSD、EC、BI | 价值阶段到步骤的责任链 | 控制节点可无 ACT |
+| 业务 | BSD、DC、SCN、BP、ACT、RR、BO、BR、BE | BS、BD、EC、BI | 价值阶段到步骤的责任链 | 控制节点可无 ACT |
 | 产品 | PL、服务条目 | DC、协作方 PL | 候选产品线与能力重叠 | 规划 PL 可无 PD |
 | 应用 | 步骤选用与人工接管要求 | BP 内 ST、RR、PL | 按 PD、SYS 承接反查数字化覆盖 | 纯人工免软件入口 |
 | 数据 | 跨对象信息治理要求 | BO 属性及责任人 | 业务字典与共享范围 | 无共享时免共享条款 |
 | 技术 | 业务质量要求 | 企业标准、活动起止点 | 按场景汇总时限 | 无时限约束时免时延指标 |
 
-用流程记录、人工签收和角色授权核实交接。已确认漏接的步骤列为流程缺口。
+## 子域与能力
+
+**业务域 BD、业务子域 BSD。** 企业定义多级 BD，建议两级。业务层在本 BS 库内定义多级 BSD，建议三级以内。每棵树的根引用唯一 BD，子节点归属唯一父 BSD 并继承该 BD。一个 BS 可有多棵树。建议深度不作为校验上限。
+
+**限界上下文 BC。** 系统层 BC 可映射到父业务库内 0 到多个 BSD。目录不决定归属。跨方案协作通过能力或服务表达。
+
+**企业能力 EC、领域能力 DC。** 各自形成无环分解树。EC 归属 0 或 1 个 BD，DC 归属 0 或 1 个 BSD。已知责任域时，子能力仅在同域或后代域分解。跨域使用或支撑不转移责任。DC 可多对多支撑 EC，无必填主链。区分明确未分配、证据不足与归属冲突。
+
+## 流程、规则与交接
+
+- 简单场景直接写入业务流程 BP。场景需要独立复用时提取 SCN。步骤 ST 内嵌在 BP，排序变化保留局部标识。
+- 步骤需要复用、追溯或结构化关联 DC、职责角色 RR、业务规则 BR、业务对象 BO 时，提取业务活动 ACT，由 ST 引用 ACT。ACT 有 0 或 1 个主 DC，可与 RR 多对多关联。权限、职责分离或复用需要时才提取 RR。
+- 局部约束写在宿主中，独立适用的规则建 BR。具有独立身份和生命周期的对象建 BO。跨方案复用直接引用 BO，独立演进时新建关联 BO，取消 `BO.local_extensions`。
+- 先用 BR、BP、ACT 表达差异。复杂跨方案变化才在宿主内嵌扩展点 EP，声明输入输出、不变量、BI 绑定、默认行为和互斥、组合或顺序策略。身份不足时不擅自套用默认，互斥冲突交由责任方裁决。
+- 业务事件 BE 记录已发生事实，接收方在 SCN 或 BP 定义处理。双方条款只设一个主定义。领域事件 EVT 与 BE 可多对多对应，区分直接和部分对应。产品线 PL 唯一归属 BS，可内嵌服务目录。
+
+从 BP 的步骤核对谁执行、依据哪条规则、处理什么对象、结果交给谁。人工步骤可凭签收或操作记录验收。数字化步骤按 ACT 关联用例，并由系统库核实产品与能力承接。业务要求与实际执行结果分别保留。
+
+## 本层契约
+
+阶段性方案放在 `solutions/`。父库为企业库，通过 `system-slots/` 关联下游系统。 跨库使用不改变主定义、父库或写权限。联邦关系由 [knowledge-links.yaml](knowledge-links.yaml) 记录。阶段目录、ADR 和槽位按需创建。
 
 ## 同步与门禁
 
-正式建库前按[企业核对项](../enterprise/DESIGN.md#同步与门禁)核实 BS 与授权范围。缺任一前提仅留候选。下级库只认相邻层的唯一治理父库，跨库协作不改变归属或写权限。
+1. 在 `knowledge/<视角>/chapters/` 的唯一主定义章节确认事实。可以直接改章，也可先把增量放入 `knowledge/overview/`。归档只结清本批已验收且原文唯一匹配的内容，变更前后由 Git 追溯。
+2. 核对来源、授权与冲突。关系变化检查两端，改名涉及身份或宿主时核对所有有效引用。删除需单独授权。无法核实的范围保留待确认。
+3. 正式分支接收验收后的变更。按同一提交生成实体、反向关系和索引，一实体一文件。草稿不参与正式查询，派生结果落后时回查同版章节。持续整改记入 [TODO-LIST.md](TODO-LIST.md)。
 
-验收统一按 [知识校验](../agent/modules/platform/validation/contracts/quality.md) 区分本地、跨库与事实状态；来源关联按 [知识证据](../agent/modules/knowledge/instance/contracts/okf.md#来源核对) 保存。内容版本一致不代表真实实体已兼容，尚未接入的工具能力不得宣称已实现。
+## 版本
 
-1. **kb-link --check / --repair** → 校验/修复 `system-slots/system-{NAME}`
-2. 校核 `knowledge/` 与治理约定  
-3. **本层接收**：在解决方案侧用 kn-distill 读取系统槽位，写解决方案 overview；再由本层 kn-archive 写章节并回写 overview
-4. **进一步上行**：由企业侧读取解决方案槽位，蒸馏到企业 overview，再在企业侧归档
-5. 内容更新按各仓 Git 工作流处理；改目录语义先改**本元库模板**再 upgrade
-
-`DOC_DIR` 与知识层均取接收方，参数见 [kn-distill](../agent/skills/kn-distill/SKILL.md)；archive 消费同层 overview，不承担跨层搬运。
-
-全图：[knowledge-layout § 知识流水线](../agent/modules/knowledge/instance/contracts/storage.md#知识流水线)。
-
-## 治理引用
-
-以下为现有治理和工具入口。与目标分层有差异时按[概要设计](../DESIGN.md#2-四层五视角与知识载体)走查，工具兼容性另验。
-
-| 主题 | 链 |
-| --- | --- |
-| 本层聚焦 / 首次定义 | [knowledge-governance § 业务层](../agent/modules/knowledge/ontology/model/contracts/governance.md#业务层) |
-| 引用边界 | [knowledge-governance § 业务 knowledge 引用边界](../agent/modules/knowledge/ontology/model/contracts/governance.md#业务-knowledge-引用边界) |
-| 本层 OKF 模板要点 | [okf-spec § 10.2 business](../agent/modules/knowledge/instance/contracts/okf.md#102-business) |
-| 其余语义 | [knowledge-governance](../agent/modules/knowledge/ontology/model/contracts/governance.md) · [glossary](../agent/modules/knowledge/ontology/model/contracts/glossary.md) · [okf-spec](../agent/modules/knowledge/instance/contracts/okf.md) |
+四层内容统一发布，目标格式为 `yyyy.MMdd.N`。首次切换前保留原版本，旧库按来源和完整提交核实。内容发布、模型契约与工具版本分别核对，日常知识变更不触发模板发布。

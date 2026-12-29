@@ -3,68 +3,46 @@ type: Design Document
 title: 企业知识库设计
 version: 2026.12.10
 ---
+<!-- markdownlint-disable-next-line MD025 -->
 # 企业知识库设计
 
-## 版本
-
-版本号表示四层知识库的统一内容发布版本，格式为 `yyyy.MM.dd`。版本由维护者人工发布；发布时，四层 `DESIGN.md` 的 `version` 必须同步为同一值。
+> **目标设计 · 待验证，尚未生效。** 当前写入仍按已发布契约执行。文首版本保留原发布值。
 
 企业登记业务解决方案 BS，分配价值责任并维护标准。业务流程与软件实现由下游核实。
 
-## 阅读顺序
-
-1. [README.md](README.md) — 定位与导航  
-2. 本文 — 契约、同步门禁、治理链  
-3. [knowledge/README.md](knowledge/README.md) — 五视角  
-
-入口：[README.md](README.md) · [INDEX-GUIDE.md](INDEX-GUIDE.md) · [knowledge-links.yaml](knowledge-links.yaml)
-
-## 本层契约
-
-| 目录 | 职责 |
-| --- | --- |
-| `knowledge/` | 维护[五视角与证据](#五视角与证据)中的本层主定义，`overview/` 独立存放整理中的材料 |
-| `domains/` | 域架构（`/sdx-domain-division`：只写 BD/各级 BSD 如何支撑 VC，不放方案正文）；**无** `solutions/` / `analysis/` / `features/` / `requirements/` |
-| `adr/` | 企业层决策 + `CONTEXT.md` |
-| `business-slots/business-{NAME}/` | 解决方案联邦槽位入口（软链）。企业不挂 `system-slots` |
-| `knowledge-links.yaml` | 建联与同步编排（可空）；child 为解决方案；键为 `name` / `label`，不写层前缀 |
-| `TODO-LIST.md` | 烤干未闭合代办（本目录 = `{DOC_DIR}`）；变更溯源用 git。元仓全书仍在仓根 |
-
-路径总则：[knowledge-layout § 四层文档根](../agent/modules/knowledge/instance/contracts/storage.md#四层文档根) · [§ 文件与目录落点](../agent/modules/knowledge/instance/contracts/storage.md#文件与目录落点) · [§ SDX 与 KNOWLEDGE_TYPE](../agent/modules/knowledge/instance/contracts/storage.md#sdx-与-knowledge_type)。
+[库入口](README.md) · [五视角导航](knowledge/README.md) · [索引指南](INDEX-GUIDE.md)
 
 ## 五视角与证据
 
-按[四层设计](../DESIGN.md#2-四层五视角与知识载体)划分责任。表中主题不增加实体类型。不适用须写明依据，证据不足标待核实。
+本层首次定义 **8 类**独立实体。其余标准、要求和分类按主题写入章节，引用上游时沿用完整身份。派生结果注明可见范围。
 
 | 视角 | 主定义 | 引用 | 派生 | 不适用条件 |
 | --- | --- | --- | --- | --- |
-| 业务 | VC、VS、BD、各级 BSD、EC、BU、BS、BI | 价值阶段、组织授权 | EC 分配与交接图 | 未建模 BU 时免组织实体，仍核实主责 |
+| 业务 | VC、VS、BD、EC、BU、BS、BI | 价值阶段、组织授权 | EC 分配与交接图 | 未建模 BU 时免组织实体，仍核实主责 |
 | 产品 | 产品分类主题 | 业务库 PL | 分类下的产品线清单 | 无分类要求时免分类 |
 | 应用 | 应用架构原则 | SYS、APP | 原则适用系统清单 | 无软件范围时免部署映射 |
 | 数据 | 数据治理标准 | BO、DD | 标准覆盖的责任域 | 无受管数据时免映射 |
 | 技术 | TC、准入与例外 | 技术服务型 PL | 供给与准入对照 | 无外采时免采购核对 |
 
-用授权书、分配表和生效标准核实责任。已确认无人负责时列为分配缺口。
-
 ## 企业建库目标
 
-以下为[正式契约变更对照](../DESIGN.md#正式契约变更对照)中的目标，切换前仍按现行契约核验。
+企业为每个业务解决方案 BS 登记唯一标识、唯一主责组织、目标和服务边界。正式业务库只有一个企业父库，每个 BS 最多建一个逻辑业务库。使命、结果责任、边界和演进周期均独立时才拆分。地域与渠道差异优先通过运作模式或业务身份表达。
 
-**D01、D02 目录与身份。** 企业模板为全部九类各提供正文，生产库按适用性建设。业务视角按 VC、VS、BD、EC、BU、BS、BI 分目录。每个 BD 实例聚合自身及各级 BSD，所有 BSD 合计一类。EC 路径独立于 BD 和 VC。VSS 内嵌于 VS，以 VS 身份和稳定局部标识定位。技术视角单列 TC。
+建库时即执行已有适用标准。领域划分、能力分配、价值阶段交接和标准清单可以逐步补齐。核查分配时区分主责组织与实际承接组，分别保留服务对象、范围及职责限制。
 
-**D04、D05 责任域。** 每项 EC 唯一归属一个 BD 或任意层级 BSD。缺失、多重或无法解析的归属均不能通过。子 EC 仅在父能力责任域或其后代域分解。兄弟域通过使用或支撑协作。
+**价值链 VC、价值流 VS。** VS 可独立存在，按需归入 VC。阶段 VSS 内嵌在 VS，使用稳定局部标识。通过 VS、VSS 和所需 EC 追溯领域，取消通用 BD → VC 直连。
 
-**D06、D07 反查。** 从 VC 查 VS 和内嵌 VSS 的所需 EC，反向按实际依赖阶段追到 VS、VC，无需手填 EC 直连 VC。分配保留角色、服务范围、服务对象、组织和承接要求，取消重复的 `domain`。按 EC 责任域分别汇总 BS 的主责、协同和使用域，承担域为主责与协同的去重并集。未读阶段标待核实。
+**业务单元 BU、方案 BS。** 仅对独立经营单元建立 BU，其他组织用引用表达。BS 可声明多个授权 BD，按 EC 分配另算实际承担范围。BU 通过参与的 BS 追溯领域，独立授权写在章节。
 
-**D08、D09 正式建库。** EC 可先登记。按[同步与门禁](#同步与门禁)核实核心能力适用范围内的阶段和交接。不适用须有依据，留空待核实。相同 EC、相同服务范围且适用阶段相同时只能有一个主责，可有多个协同和使用方。仅在范围不足以区分时限定 VSS。单独核验 BS 唯一主责组织和每项分配。主责重叠报冲突，明确无人负责报缺口，证据不足待核实。三者均保留候选，不能把使用方提升为主责。
+**能力分配。** BS 维护主责、协同及明确指定的消费，记录组织、范围、服务对象与承接要求。同范围同阶段主责唯一。使用不计入承担域。实际使用从下游证据派生，证据不足时保留未知。
 
-**D11、D12 产品全景。** 企业逐维定义分类、单选或多选约束和适用条件，业务库 PL 引用分类。能从现有关系推导的维度直接引用关系。按唯一所属 BS 汇总至 PL，跨方案复用不重复计数。有据的规划 PL 可列入，注明未覆盖库，不推造 PD。
+**业务身份 BI、技术能力 TC。** 多方案共享身份维度时定义 BI，同一契约复用维度标识并声明传递限制，不同契约显式映射。TC 只按企业规划、共享供给、标准或治理需要建立。
 
-**D13、D14、D15、D19 电商边界。** 按[电商四层验收样例](../DESIGN.md#电商四层验收样例)登记交易、履约、物流、技术服务四个平级 BS。公共平台由技术服务 BS 供给，交易仅引用。只展开交易方案、订单系统和订单应用。
+**领域与能力。** 企业定义多级业务域 BD，建议两级。业务库定义 BSD，系统库声明 BC 与 BSD 的映射。EC 组成无环分解树，可归属零或一个 BD。责任域已知时只向同域或后代域分解。明确未分配、缺少依据与归属冲突分别报告。
 
 ### 章节清单
 
-D03 业务 9 章、D10 产品 5 章、D16 应用 5 章、D17 数据 7 章、D18 技术 8 章，共 34 章。各视角 README 按下表确定阅读顺序。`chapters/` 内使用无数字序号的概念名和 Markdown 文件。章节解释并引用实体，`overview/` 保留待归档增量，按二级标题核对归档行与回链。战略、分类和治理记录不增加实体类型。
+现有 34 个主题按业务、产品、应用、数据、技术分别列出 9、5、5、7、8 项。按责任与变化边界选用、拆合，新装无需生成空章节。
 
 | 视角 | 标题 | 文件名 |
 | --- | --- | --- |
@@ -103,30 +81,16 @@ D03 业务 9 章、D10 产品 5 章、D16 应用 5 章、D17 数据 7 章、D18 
 | 技术 | 可观测性 | `observability.md` |
 | 技术 | 高可用与容灾 | `availability-and-disaster-recovery.md` |
 
+## 本层契约
+
+企业临时划分材料放在 `domains/`，定稿写回章节。通过 `business-slots/` 接入业务库。 跨库使用不改变主定义、父库或写权限。联邦关系由 [knowledge-links.yaml](knowledge-links.yaml) 记录。阶段目录、ADR 和槽位按需创建。
+
 ## 同步与门禁
 
-正式建库前先确认企业库可用，逐项核实 BS、唯一主责组织、目标与边界、必要领域、核心 EC 分配、适用价值阶段与交接及有效企业标准。缺任一前提仅留候选。下级库只认相邻层的唯一治理父库，跨库协作不改变归属或写权限。
+1. 在 `knowledge/<视角>/chapters/` 的唯一主定义章节确认事实。可以直接改章，也可先把增量放入 `knowledge/overview/`。归档只结清本批已验收且原文唯一匹配的内容，变更前后由 Git 追溯。
+2. 核对来源、授权与冲突。关系变化检查两端，改名涉及身份或宿主时核对所有有效引用。删除需单独授权。无法核实的范围保留待确认。
+3. 正式分支接收验收后的变更。按同一提交生成实体、反向关系和索引，一实体一文件。草稿不参与正式查询，派生结果落后时回查同版章节。持续整改记入 [TODO-LIST.md](TODO-LIST.md)。
 
-验收统一按 [知识校验](../agent/modules/platform/validation/contracts/quality.md) 区分本地、跨库与事实状态；来源关联按 [知识证据](../agent/modules/knowledge/instance/contracts/okf.md#来源核对) 保存。内容版本一致不代表真实实体已兼容，尚未接入的工具能力不得宣称已实现。
+## 版本
 
-实现现状与企业主定义分别保真，偏离须显式决策；见 [按事实所有权处理冲突](../agent/modules/knowledge/ontology/model/contracts/governance.md#按事实所有权处理冲突)。
-
-1. 下游 `business/` 整理可同步内容  
-2. kb-link --check / --repair → 校验/修复 `business-slots/business-{NAME}` 软链
-3. 校核 `knowledge/` 与 `knowledge-links.yaml`  
-4. 内容更新遵循各仓 Git 工作流；溯源 `git log` / `git diff`
-
-禁止实现细节入 company 正文；改目录语义先改**本元库模板**再 upgrade。全图：[knowledge-layout § 知识流水线](../agent/modules/knowledge/instance/contracts/storage.md#知识流水线)。
-
-## 治理引用
-
-以下为现有治理和工具入口。与目标分层有差异时按[概要设计](../DESIGN.md#2-四层五视角与知识载体)走查，工具兼容性另验。
-
-| 主题 | 链 |
-| --- | --- |
-| 本层聚焦 / 首次定义 | [knowledge-governance § 企业层](../agent/modules/knowledge/ontology/model/contracts/governance.md#企业层) |
-| 引用边界 | [knowledge-governance § 业务 knowledge 引用边界](../agent/modules/knowledge/ontology/model/contracts/governance.md#业务-knowledge-引用边界) |
-| 本层 OKF 模板要点 | [okf-spec § 10.1 enterprise](../agent/modules/knowledge/instance/contracts/okf.md#101-enterprise) |
-| 其余语义 | [knowledge-governance](../agent/modules/knowledge/ontology/model/contracts/governance.md)（四层 · 5A）· [glossary](../agent/modules/knowledge/ontology/model/contracts/glossary.md) · [naming-conventions](../agent/modules/knowledge/instance/contracts/identity.md) · [okf-spec](../agent/modules/knowledge/instance/contracts/okf.md) · [adr-guidelines](../agent/modules/sdx/decision/contracts/adr.md) |
-| 架构原则（MP/AP） | [architecture.md](../agent/modules/core/engineering/contracts/architecture.md) |
-| 知识库原则（KP） | [principles.md](../agent/modules/knowledge/ontology/model/contracts/principles.md) |
+四层内容统一发布，目标格式为 `yyyy.MMdd.N`。首次切换前保留原版本，旧库按来源和完整提交核实。内容发布、模型契约与工具版本分别核对，日常知识变更不触发模板发布。
