@@ -94,8 +94,12 @@ class ManagedOntologyTests(unittest.TestCase):
         self.assertLessEqual(outputs, set(candidate("modules/" + MODEL)["exports"].values()))
         for path in outputs:
             (model / path).write_bytes(b"stale")
-        entry = self.store / "modules" / "knowledge/ontology/cli/scripts/generate.py"
-        subprocess.run([sys.executable, "-IB", entry], cwd=self.repo, check=True)
+        subprocess.run([sys.executable, "-IB", "-c", """
+import sys
+sys.path.insert(0, sys.argv[1])
+from modules.knowledge.ontology import cli
+raise SystemExit(cli.generate())
+""", self.store], cwd=self.repo, check=True)
         digest = hashlib.sha256((self.store / SCHEMA).read_bytes()).hexdigest()
         for path in outputs:
             self.assertIn(digest, (model / path).read_text())

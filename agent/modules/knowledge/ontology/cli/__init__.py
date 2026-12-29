@@ -55,6 +55,13 @@ def query_index_gap(db_path) -> dict[str, Any]:
     return {"status": "OK", "started_build": False, "gap": None, "writes": False}
 
 
+def generate() -> int:
+    """Rebuild all exported artifacts from the installed model schema."""
+    from .scripts.generate import main as generate_main
+
+    return generate_main([])
+
+
 def validate_docs(root) -> dict[str, Any]:
     """Run read-only ontology validate against a knowledge root. Never persists."""
     root = Path(root)
