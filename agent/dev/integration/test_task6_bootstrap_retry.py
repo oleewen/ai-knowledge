@@ -11,6 +11,7 @@ from io import StringIO
 import bootstrap
 
 from modules.platform.distribution.installation import managed, source_install
+from support import install_entry
 from task6_support import BOOTSTRAP, Task6BootstrapCase, bash5
 
 
@@ -27,17 +28,17 @@ class Task6BootstrapRetryTests(Task6BootstrapCase):
                 "--meta", str(self.meta), "--doc-target", str(target)]
         real_run = subprocess.run
 
-        # 07's production apply is closed on this base. Substitute only that CLI
-        # response, exercising the actual isolated installation with its approval.
+        # 预览批准已绑定回归指纹。在隔离进程执行原入口，只替代递归的套件运行。
         def isolated(command, **kwargs):
             if "apply" not in command:
                 return real_run(command, **kwargs)
             self.assertIn("--approve", command)
             self.assertEqual(command[command.index("--home") + 1], str(self.home.resolve()))
-            request = source_install.Install(self.home, meta=self.meta, packages=("sample",))
-            with patch.dict(os.environ, HOME=str(self.root)):
-                request.apply(command[command.index("--approve") + 1], gate=lambda _: "isolated-round")
-            return subprocess.CompletedProcess(command, 0, "{}", "")
+            self.assertEqual(command[command.index("--packages") + 1], "sample")
+            self.assertEqual(command[command.index("--meta") + 1], str(self.meta))
+            with patch.dict(os.environ, HOME=str(self.root)), patch.object(subprocess, "run", real_run):
+                return install_entry(self.meta, self.home.resolve(), "apply", "--packages", "sample",
+                                     "--approve", command[command.index("--approve") + 1])
 
         error = StringIO()
         with patch.dict(os.environ, HOME=str(self.home)), patch.object(sys, "argv", args), \

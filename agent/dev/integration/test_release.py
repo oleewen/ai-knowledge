@@ -11,10 +11,10 @@ import unittest
 from pathlib import Path
 
 from modules.core.foundation.common.filesystem import transaction as tx
-from modules.platform.distribution import publishing
+from modules.platform.distribution import resolution
 from modules.platform.distribution.installation import source_install
 from task6_support import sample_skill
-from release_support import BOOTSTRAP, SOURCE_SH, VERSION_SH, _bash5, _manifest, _snapshot
+from release_support import CONTEXT, candidates, resolve, BOOTSTRAP, SOURCE_SH, VERSION_SH, _bash5, _manifest, _snapshot
 
 
 class ReleaseShellTests(unittest.TestCase):
@@ -58,8 +58,6 @@ class ReleaseShellTests(unittest.TestCase):
             set -e
             [[ "$lower" -eq 2 ]]
             [[ "$same" -eq 1 ]]
-            highest="$(source_highest_package_version 2026.12.16.2 2026.12.16.10 2026.12.16.9)"
-            [[ "$highest" == 2026.12.16.10 ]]
             version_compare 2026.1020.10 2026.1020.9
             [[ "$(version_normalize 2026.1020.10)" == 2026.1020.10 ]]
             [[ "$(source_accept_recorded_version 2026.1020.10)" == 2026.1020.10 ]]
@@ -70,6 +68,8 @@ class ReleaseShellTests(unittest.TestCase):
             version_normalize 2028.0229.1
             """
         )
+        from modules.core.development.packaging import release
+        self.assertEqual(max(("2026.1216.2", "2026.1216.10", "2026.1216.9"), key=release), "2026.1216.10")
         result = self.run_bash(script)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
@@ -151,16 +151,16 @@ class ReleaseShellTests(unittest.TestCase):
             self.assertEqual(_snapshot(home), before)
 
     def test_digest_error_does_not_switch_target(self):
-        manifest = self.write("alpha/manifest.yaml", _manifest("alpha", "2026.12.16.1"))
+        manifest = self.write("alpha/manifest.yaml", _manifest("alpha", "2026.1216.1"))
         target = self.root / "target"
         target.mkdir()
         (target / "manifest.lock").write_bytes(b"old-lock\n")
         (target / "alpha.txt").write_bytes(b"old-alpha\n")
         before = _snapshot(target)
-        with self.assertRaisesRegex(ValueError, "摘要异常:"):
-            publishing.release_plan({"packages": {}}, dict(
-                roots=["alpha"], manifests=self.root, preview_root=str(target),
-                bytes={"alpha": b"not-the-manifest"}))
+        lock = resolve(self.root, "alpha").lock
+        lock["packages"][0]["artifact_sha256"] = "0" * 64
+        with self.assertRaisesRegex(ValueError, "missing or changed release.*alpha"):
+            resolution.replay(resolution.dump_lock(lock), candidates(self.root), **CONTEXT)
         self.assertEqual(_snapshot(target), before)
         self.assertEqual(manifest.is_file(), True)
 

@@ -8,59 +8,18 @@ from __future__ import annotations
 
 import importlib.util
 import os
-import shutil
-import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
-from support import bash5 as _shared_bash5, python as _shared_python
 
 
 REPO = Path(__file__).resolve().parents[3]
-INSTALLER = REPO / "agent" / "skills" / "agent-install" / "scripts" / "agent-install.sh"
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
-from installed import verify_install  # noqa: E402
-
-
-SKILLS = (
-    "agent-install",
-    "agent-publish",
-    "agent-remove",
-    "agent-repair",
-    "agent-upgrade",
-    "doc-merge",
-    "doc-review",
-    "doc-revise",
-    "doc-simplify",
-    "kb-install",
-    "kb-link",
-    "kb-publish",
-    "kb-reset",
-    "kb-upgrade",
-    "kn-agent",
-    "kn-archive",
-    "kn-build",
-    "kn-distill",
-    "kn-extract",
-    "kn-index",
-    "kn-ontology",
-    "kn-review",
-    "kn-tag",
-    "sdx-analysis",
-    "sdx-architecture",
-    "sdx-decision",
-    "sdx-design",
-    "sdx-domain-division",
-    "sdx-srs",
-    "sdx-fsd",
-    "sdx-prd",
-    "sdx-review",
-    "sdx-solution",
-    "sdx-test",
-)
+from installed import SKILLS, verify_install
+from support import isolated_install  # noqa: E402
 
 
 # Ticket 01：默认安装跳过发布技能，不再把它们当作默认可达入口。
@@ -68,21 +27,14 @@ DEFAULT_EXCLUDED_SKILLS = {"agent-publish", "kb-publish"}
 DEFAULT_INSTALLED_SKILLS = tuple(name for name in SKILLS if name not in DEFAULT_EXCLUDED_SKILLS)
 
 
-def _bash5() -> str:
-    return _shared_bash5()
-
 def _manifest(kind: str, name: str, dependencies: dict[str, str] | None = None, include: list[str] | None = None) -> str:
-    lines = [f"kind: {kind}", f"name: {name}", 'version: "2026.12.16.1"']
-    if dependencies is not None:
-        lines.append("dependencies:")
-        for key, value in dependencies.items():
-            lines.append(f'  "{key}": "{value}"')
-    if include is not None:
-        lines.append("distribution:")
-        lines.append("  include:")
-        for item in include:
-            lines.append(f"    - {item}")
-    return "\n".join(lines) + "\n"
+    import yaml
+
+    return yaml.safe_dump(dict(
+        schema=2, kind=kind, name=name, version="2026.1216.1", contract="1.0.0",
+        dependencies=dependencies or {}, exports={"entry": include[0]},
+        distribution={"include": include},
+    ))
 
 
 def _snapshot(root: Path) -> list[tuple[str, bytes]]:
@@ -112,7 +64,7 @@ class Cutover10Tests(unittest.TestCase):
         source = self.root / "source"
         _write(
             source / "agent" / "modules" / "needs-base" / "manifest.yaml",
-            _manifest("module", "needs-base", {"missing-base": "*"}, ["src/"]),
+            _manifest("module", "needs-base", {"missing-base": "[1.0.0, 2.0.0)"}, ["src/"]),
         )
         _write(source / "agent" / "modules" / "needs-base" / "src" / "marker.py", "value = 1\n")
         _write(source / "agent" / "skills" / ".keep", "")
@@ -133,7 +85,7 @@ class Cutover10Tests(unittest.TestCase):
         store = home / ".agents"
         _write(store / "MARKER", "keep-me\n")
         store_before = _snapshot(store)
-        result = self._install(source, home, packages="needs-base", resolve_hook="1")
+        result = self._install(source, home, packages="needs-base")
         self.assertNotEqual(result.returncode, 0, result.stderr)
         self.assertEqual(_snapshot(store), store_before)
         self.assertEqual(_snapshot(source), source_before)
@@ -159,6 +111,7 @@ class Cutover10Tests(unittest.TestCase):
         result = self._install(source, home, packages="")
         self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
         self.assertFalse((store / "modules/knowledge/ontology/engine").exists())
+        self.assertEqual(verify_install(store, ["knowledge/instance"]), [])
         for name in DEFAULT_INSTALLED_SKILLS:
             skill = store / "skills" / name / "SKILL.md"
             self.assertTrue(skill.is_file(), name)
@@ -175,6 +128,16 @@ class Cutover10Tests(unittest.TestCase):
         self.assertTrue((store / "skills" / "agent-upgrade" / "notes.txt").is_file())
         self.assertFalse((source / "agent" / "skills" / "kn-agent" / "agents" / "grader.md").exists())
 
+    def test_current_instance_identity_is_a_minimal_install(self):
+        home = self.root / "current"
+        home.mkdir()
+        result = isolated_install(REPO, home, "knowledge/instance/identity")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        store = home / ".agents"
+        self.assertEqual({p.parent.relative_to(store).as_posix() for p in store.rglob("manifest.yaml")},
+                         {"modules/knowledge/instance/identity", "modules/knowledge/ontology/model"})
+        self.assertEqual(verify_install(store, ["knowledge/instance/identity"]), [])
+
     def test_engine_dependency_or_import_is_reported(self):
         """安装闭包带上引擎，或身份模块导入引擎时，问题列表要说明。"""
         source = self._source_with_instance_and_skills()
@@ -183,7 +146,7 @@ class Cutover10Tests(unittest.TestCase):
             _manifest(
                 "module",
                 "knowledge/instance",
-                {"knowledge/ontology/engine": "*"},
+                {"knowledge/ontology/engine": "[1.0.0, 2.0.0)"},
                 ["src/"],
             ),
         )
@@ -220,11 +183,11 @@ class Cutover10Tests(unittest.TestCase):
             grader = REPO / "agent" / "skills" / name / "agents" / "grader.md"
             self.assertFalse(grader.exists(), grader)
 
-    def test_include_drops_named_dev_files_and_removes_stale_grader(self):
-        """include 点名 tests、evals 或 grader.md 时安装树仍没有这些字节，目标里的旧 grader 也会被删掉。"""
+    def test_dev_files_rejected_and_unmanaged_history_protected(self):
+        """拒绝研发资源，保留未纳管旧文件。合法清单的空安装树中无研发字节。"""
         source = self.root / "source"
         skill = source / "agent" / "skills" / "kn-agent"
-        _write(skill / "SKILL.md", "# kn-agent\n")
+        _write(skill / "SKILL.md", "---\nname: kn-agent\n---\n# kn-agent\n")
         _write(skill / "agents" / "grader.md", "grade-secret\n")
         _write(skill / "agents" / "openai.yaml", "name: demo\n")
         _write(skill / "tests" / "case.sh", "secret-test-bytes\n")
@@ -246,7 +209,20 @@ class Cutover10Tests(unittest.TestCase):
         _write(installed / "tests" / "old.sh", "old-test-bytes\n")
         _write(installed / "notes.txt", "stale-note-bytes\n")
         source_before = _snapshot(source)
-        result = self._install(source, home, packages="")
+        before = _snapshot(home)
+        rejected = self._install(source, home, packages="kn-agent")
+        self.assertNotEqual(rejected.returncode, 0)
+        self.assertIn("development resource", rejected.stderr)
+        self.assertEqual(_snapshot(home), before)
+        self.assertEqual(_snapshot(source), source_before)
+        # 未纳管的旧文件受保护。在空目标核验修正后的清单。
+        _write(skill / "manifest.yaml", _manifest("skill", "kn-agent", {},
+                                                 ["SKILL.md", "scripts/", "agents/openai.yaml"]))
+        source_before = _snapshot(source)
+        home = self.root / "clean"
+        store = home / ".agents"
+        installed = store / "skills/kn-agent"
+        result = self._install(source, home, packages="kn-agent")
         self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
         self.assertEqual(_snapshot(source), source_before)
         self.assertEqual((skill / "agents" / "grader.md").read_text(encoding="utf-8"), "grade-secret\n")
@@ -284,7 +260,7 @@ class Cutover10Tests(unittest.TestCase):
         )
         _write(
             source / "agent" / "modules" / "knowledge" / "ontology" / "engine" / "manifest.yaml",
-            _manifest("module", "knowledge/ontology/engine", {"knowledge/ontology/model": "*"}, ["src/"]),
+            _manifest("module", "knowledge/ontology/engine", {"knowledge/ontology/model": "[1.0.0, 2.0.0)"}, ["src/"]),
         )
         _write(
             source / "agent" / "modules" / "knowledge" / "ontology" / "engine" / "src" / "graph.py",
@@ -292,7 +268,7 @@ class Cutover10Tests(unittest.TestCase):
         )
         _write(
             source / "agent" / "modules" / "knowledge" / "instance" / "manifest.yaml",
-            _manifest("module", "knowledge/instance", {"knowledge/ontology/model": "*"}, ["src/"]),
+            _manifest("module", "knowledge/instance", {"knowledge/ontology/model": "[1.0.0, 2.0.0)"}, ["src/"]),
         )
         _write(
             source / "agent" / "modules" / "knowledge" / "instance" / "src" / "identity.py",
@@ -304,51 +280,27 @@ class Cutover10Tests(unittest.TestCase):
         )
         for name in SKILLS:
             skill = source / "agent" / "skills" / name
-            _write(skill / "SKILL.md", f"# {name}\n")
+            _write(skill / "SKILL.md", f"---\nname: {name}\n---\n# {name}\n")
             _write(skill / "agents" / "openai.yaml", "name: demo\n")
             _write(skill / "scripts" / "run.sh", "#!/usr/bin/env bash\n")
             _write(skill / "references" / "note.md", "note\n")
             _write(skill / "tests" / "test.sh", "#!/usr/bin/env bash\n")
             _write(skill / "evals" / "evals.json", "{}\n")
-            if name != "agent-upgrade":
-                _write(
-                    skill / "manifest.yaml",
-                    _manifest("skill", name, {}, ["SKILL.md", "scripts/", "agents/", "references/"]),
-                )
-            else:
+            include = ["SKILL.md", "scripts/", "agents/openai.yaml", "references/"]
+            if name == "agent-upgrade":
                 _write(skill / "notes.txt", "legacy-copy\n")
+                include.append("notes.txt")
+            _write(skill / "manifest.yaml", _manifest("skill", name, {}, include))
+        for name in ("core/engineering/contracts", "core/writing", "core/foundation/scripts/lib"):
+            module = source / "agent/modules" / name
+            _write(module / "run", "public")
+            _write(module / "manifest.yaml", _manifest("module", name, {}, ["run"]))
         _write(source / "agent" / "skills" / "kn-agent" / "notes.txt", "include-hides-me\n")
         return source
 
-    def _install(self, source: Path, home: Path, packages: str, resolve_hook: str = "0") -> subprocess.CompletedProcess[str]:
-        workspace = home / "workspaces"
-        workspace.mkdir(parents=True, exist_ok=True)
-        env = os.environ.copy()
-        env.update(
-            {
-                "HOME": str(home),
-                "AGENT_INSTALL_PACKAGES": packages,
-                "AGENT_INSTALL_RESOLVE_PACKAGES": resolve_hook,
-                "PYTHONDONTWRITEBYTECODE": "1",
-            }
-        )
-        return subprocess.run(
-            [
-                _bash5(),
-                str(INSTALLER),
-                "--meta",
-                str(source),
-                "--scope=m" if packages else "--scope=s",
-                "--agents=cursor",
-                "--workspace",
-                str(workspace),
-                "--target",
-                str(home),
-            ],
-            capture_output=True,
-            text=True,
-            env=env,
-        )
+    def _install(self, source: Path, home: Path, packages: str):
+        home.mkdir(parents=True, exist_ok=True)
+        return isolated_install(source, home, packages, runtime=REPO / "agent")
 
     def _assert_identity_does_not_import_engine(self, identity: Path) -> None:
         before = set(sys.modules)

@@ -8,9 +8,8 @@ import tempfile
 import unittest
 
 from modules.core.foundation.common.filesystem import transaction as tx
-from release_support import _sha, _snapshot
-from support import copy_meta_tree
-from test_isolated_skill_install import REPO, _install, bash5
+from release_support import REPO, _sha, _snapshot
+from support import copy_meta_tree, isolated_install
 
 
 class ApplicationRelease(unittest.TestCase):
@@ -20,8 +19,7 @@ class ApplicationRelease(unittest.TestCase):
             home.mkdir()
             workspace.mkdir()
             copy_meta_tree(REPO, source)
-            installer = source / "agent/skills/agent-install/scripts/agent-install.sh"
-            result, _ = _install(bash5(), installer, home, workspace, "kn-build,kn-distill,kn-archive")
+            result = isolated_install(source, home, "kn-build,kn-distill,kn-archive")
             self.assertEqual(0, result.returncode, result.stdout + result.stderr)
             installed = home / ".agents"
             env = dict(os.environ, HOME=str(home), PYTHONPATH=str(installed),

@@ -1,11 +1,11 @@
-"""105 个独立发布单元清单。兼容库 `core/foundation/scripts/lib` 不计发布单元。"""
+"""102 个独立发布单元清单。兼容库 `core/foundation/scripts/lib` 不计发布单元。"""
 from __future__ import annotations
 
 from pathlib import Path
 
-import yaml
+from modules.core.development.packaging import load_v2
 
-# 实际发布清单：69 模块 + 36 技能。顺序按路径稳定排列。
+# 实际发布清单：67 模块 + 35 技能。顺序按路径稳定排列。
 RELEASE_UNITS = (
     "agent/modules/core/collaboration/interaction/authorization",
     "agent/modules/core/collaboration/interaction/clarification",
@@ -44,6 +44,7 @@ RELEASE_UNITS = (
     "agent/modules/knowledge/authoring/production/build",
     "agent/modules/knowledge/authoring/production/distill",
     "agent/modules/knowledge/authoring/production/extract",
+    "agent/modules/knowledge/distribution",
     "agent/modules/knowledge/federation",
     "agent/modules/knowledge/indexing/blocks",
     "agent/modules/knowledge/indexing/navigation",
@@ -57,12 +58,9 @@ RELEASE_UNITS = (
     "agent/modules/knowledge/ontology/model",
     "agent/modules/knowledge/ontology/query",
     "agent/modules/knowledge/ontology/storage",
-    "agent/modules/platform/distribution/bootstrap",
-    "agent/modules/platform/distribution/catalog",
     "agent/modules/platform/distribution/installation",
     "agent/modules/platform/distribution/publishing",
     "agent/modules/platform/distribution/resolution",
-    "agent/modules/platform/distribution/upgrade",
     "agent/modules/platform/validation/contracts",
     "agent/modules/platform/validation/engine",
     "agent/modules/platform/validation/reporting",
@@ -79,7 +77,6 @@ RELEASE_UNITS = (
     "agent/skills/agent-install",
     "agent/skills/agent-publish",
     "agent/skills/agent-remove",
-    "agent/skills/agent-repair",
     "agent/skills/agent-upgrade",
     "agent/skills/doc-merge",
     "agent/skills/doc-review",
@@ -135,11 +132,7 @@ def package_root(repo: Path, unit: str) -> Path:
 
 
 def load_manifest(repo: Path, unit: str) -> dict:
-    path = package_root(repo, unit) / "manifest.yaml"
-    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
-    if not isinstance(data, dict):
-        raise ValueError(f"清单不是映射: {unit}")
-    return data
+    return load_v2(package_root(repo, unit))
 
 
 def package_name(repo: Path, unit: str) -> str:

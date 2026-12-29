@@ -1,30 +1,17 @@
 """任务 2：清单发现与依赖解析。夹具断言安装顺序、循环链和冲突零写入。"""
 from __future__ import annotations
 
-import hashlib
-import sys
+import json
 import tempfile
 import unittest
 from pathlib import Path
 
-SRC = Path(__file__).resolve().parents[2] / "modules" / "platform" / "distribution" / "src"
-sys.path.insert(0, str(SRC))
-
-from packages import PackageResolveError, resolve_packages  # noqa: E402
+from modules.platform.distribution.resolution import PackageResolveError, dump_lock, replay
+from release_support import CONTEXT, candidates, resolve, _manifest
 
 
-def _manifest(name: str, version: str, dependencies: dict[str, str] | None = None, kind: str = "module") -> str:
-    lines = [
-        f"kind: {kind}",
-        f"name: {name}",
-        f'version: "{version}"',
-        "dependencies:",
-    ]
-    if dependencies:
-        for dep, constraint in dependencies.items():
-            lines.append(f'  {dep}: "{constraint}"')
-    text = "\n".join(lines) + "\n"
-    return text
+def order_for(names, root):
+    return [row["name"] for row in resolve(root, *names).lock["packages"]]
 
 
 def _snapshot(root: Path) -> dict[str, object]:
@@ -54,196 +41,158 @@ class Cutover02Tests(unittest.TestCase):
         return path
 
     def test_dependency_installs_dependency_first(self):
-        self.write_manifest("A", _manifest("A", "2026.12.15.1", {"B": ">=2026.12.01.1,<2027.01.01.1"}))
-        self.write_manifest("B", _manifest("B", "2026.12.15.1"))
+        self.write_manifest("a", _manifest("a", "2026.1215.1", {"b": "[1.0.0, 2.0.0)"}))
+        self.write_manifest("b", _manifest("b", "2026.1215.1"))
         before = _snapshot(self.root)
-        order = resolve_packages(["A"], self.root)
-        self.assertEqual(order, ["B", "A"])
+        order = order_for(["a"], self.root)
+        self.assertEqual(order, ["b", "a"])
         self.assertEqual(_snapshot(self.root), before)
 
     def test_mutual_dependency_reports_cycle_chain(self):
         self.write_manifest(
-            "A",
-            _manifest("A", "2026.12.15.1", {"B": ">=2026.12.01.1,<2027.01.01.1"}),
+            "a",
+            _manifest("a", "2026.1215.1", {"b": "[1.0.0, 2.0.0)"}),
         )
         self.write_manifest(
-            "B",
-            _manifest("B", "2026.12.15.1", {"A": ">=2026.12.01.1,<2027.01.01.1"}),
+            "b",
+            _manifest("b", "2026.1215.1", {"a": "[1.0.0, 2.0.0)"}),
         )
         with self.assertRaises(PackageResolveError) as caught:
-            resolve_packages(["A"], self.root)
-        self.assertEqual(caught.exception.chain, "A/B/A")
-        self.assertEqual(str(caught.exception), "A/B/A")
+            order_for(["a"], self.root)
+        self.assertEqual(caught.exception.chain, "a -> b -> a")
+        self.assertEqual(str(caught.exception), "a -> b -> a")
 
     def test_version_conflict_leaves_preview_tree_unchanged(self):
         self.write_manifest(
-            "A",
-            _manifest("A", "2026.12.15.1", {"B": ">=2026.12.20.1,<2026.12.21.1"}),
+            "a",
+            _manifest("a", "2026.1215.1", {"b": "[2.0.0, 3.0.0)"}),
         )
-        self.write_manifest("B", _manifest("B", "2026.12.15.1"))
+        self.write_manifest("b", _manifest("b", "2026.1215.1"))
         sentinel = self.root / "keep.txt"
         sentinel.write_text("preview-root\n", encoding="utf-8", newline="\n")
         before = _snapshot(self.root)
         with self.assertRaises(PackageResolveError) as caught:
-            resolve_packages(["A"], self.root)
-        self.assertEqual(caught.exception.chain, "A/B")
+            order_for(["a"], self.root)
+        self.assertEqual(caught.exception.chain, "module:a -> module:b [2.0.0, 3.0.0)")
         self.assertEqual(_snapshot(self.root), before)
         self.assertEqual(sentinel.read_text(encoding="utf-8"), "preview-root\n")
         self.assertFalse((self.root / "manifest.lock").exists())
 
     def test_range_intersection_excludes_upper_bound(self):
-        # 2026.12.15.10 按字符串会排在 .9 之前；按整数流水号更高，且右端点必须排除。
+        # 2026.1215.10 按字符串会排在 .9 之前；按整数流水号更高，且右端点必须排除。
         self.write_manifest(
-            "A",
-            _manifest("A", "2026.12.15.1", {"B": ">=2026.12.15.2,<2026.12.15.10"}),
+            "a",
+            _manifest("a", "2026.1215.1", {"b": "[1.0.2, 1.0.10)"}),
         )
-        self.write_manifest("B", _manifest("B", "2026.12.15.9"))
-        self.write_manifest("B-high", _manifest("B", "2026.12.15.10", {"D": ">=2026.01.01.1,<2027.01.01.1"}))
-        self.write_manifest("D", _manifest("D", "2026.12.15.1"))
-        order = resolve_packages(["A"], self.root)
-        self.assertEqual(order, ["B", "A"])
+        self.write_manifest("b", _manifest("b", "2026.1215.9", contract="1.0.9"))
+        self.write_manifest("B-high", _manifest("b", "2026.1215.10", {"d": "[1.0.0, 2.0.0)"}, contract="1.0.10"))
+        self.write_manifest("d", _manifest("d", "2026.1215.1"))
+        order = order_for(["a"], self.root)
+        self.assertEqual(order, ["b", "a"])
 
     def test_numeric_order_prefers_later_month_over_string_order(self):
-        # 字符串序把 2026.12.2.1 排在 2026.2.15.1 之前；整数比较应选 12 月。
-        self.write_manifest("A", _manifest("A", "2026.12.15.1", {"B": ">=2026.1.1.1,<2027.1.1.1"}))
-        self.write_manifest("B-feb", _manifest("B", "2026.2.15.1"))
+        # 跨月选择较新的 12 月版本。
+        self.write_manifest("a", _manifest("a", "2026.1215.1", {"b": "[1.0.0, 2.0.0)"}))
+        self.write_manifest("B-feb", _manifest("b", "2026.0215.1"))
         self.write_manifest(
             "B-dec",
-            _manifest("B", "2026.12.2.1", {"D": ">=2026.1.1.1,<2027.1.1.1"}),
+            _manifest("b", "2026.1202.1", {"d": "[1.0.0, 2.0.0)"}),
         )
-        self.write_manifest("D", _manifest("D", "2026.12.2.1"))
-        order = resolve_packages(["A"], self.root)
-        self.assertEqual(order, ["D", "B", "A"])
+        self.write_manifest("d", _manifest("d", "2026.1202.1"))
+        order = order_for(["a"], self.root)
+        self.assertEqual(order, ["d", "b", "a"])
 
     def test_constraint_intersection_picks_single_version(self):
         self.write_manifest(
-            "A",
-            _manifest("A", "2026.12.15.1", {"B": ">=2026.12.01.1,<2026.12.20.1"}),
+            "a",
+            _manifest("a", "2026.1215.1", {"b": "[1.0.0, 1.0.20)"}),
         )
         self.write_manifest(
-            "C",
-            _manifest("C", "2026.12.15.1", {"B": ">=2026.12.15.1,<2026.12.16.1"}),
+            "c",
+            _manifest("c", "2026.1215.1", {"b": "[1.0.15, 1.0.16)"}),
         )
         self.write_manifest(
             "B-high",
-            _manifest("B", "2026.12.18.1", {"D": ">=2026.01.01.1,<2027.01.01.1"}),
+            _manifest("b", "2026.1218.1", {"d": "[1.0.0, 2.0.0)"}, contract="1.0.18"),
         )
-        self.write_manifest("B-mid", _manifest("B", "2026.12.15.2"))
-        self.write_manifest("B-low", _manifest("B", "2026.12.10.1"))
-        self.write_manifest("D", _manifest("D", "2026.12.15.1"))
-        order = resolve_packages(["A", "C"], self.root)
-        self.assertEqual(order, ["B", "A", "C"])
+        self.write_manifest("B-mid", _manifest("b", "2026.1215.2", contract="1.0.15"))
+        self.write_manifest("B-low", _manifest("b", "2026.1210.1", contract="1.0.10"))
+        self.write_manifest("d", _manifest("d", "2026.1215.1"))
+        order = order_for(["a", "c"], self.root)
+        self.assertEqual(order, ["b", "a", "c"])
+
+    def locked_selection(self):
+        self.write_manifest("b-low", _manifest("b", "2026.1215.2", contract="1.0.15"))
+        self.write_manifest("a", _manifest("a", "2026.1215.1", {"b": "[1.0.0, 2.0.0)"}))
+        lock = resolve(self.root, "a").lock
+        self.write_manifest("b-high", _manifest("b", "2026.1215.10", {"d": "[1.0.0, 2.0.0)"}, contract="1.0.10"))
+        self.write_manifest("d", _manifest("d", "2026.1215.1"))
+        return lock
 
     def test_valid_lock_is_reused_instead_of_newest(self):
-        b_low = self.write_manifest("B-low", _manifest("B", "2026.12.15.2"))
-        self.write_manifest(
-            "B-high",
-            _manifest("B", "2026.12.15.10", {"D": ">=2026.01.01.1,<2027.01.01.1"}),
-        )
-        a_path = self.write_manifest(
-            "A",
-            _manifest("A", "2026.12.15.1", {"B": ">=2026.12.15.1,<2026.12.16.1"}),
-        )
-        self.write_manifest("D", _manifest("D", "2026.12.15.1"))
-        digest_a = hashlib.sha256(a_path.read_bytes()).hexdigest()
-        digest_b = hashlib.sha256(b_low.read_bytes()).hexdigest()
-        lock = "\n".join(
-            [
-                "packages:",
-                "  - kind: module",
-                "    name: A",
-                '    version: "2026.12.15.1"',
-                f'    digest: "{digest_a}"',
-                "  - kind: module",
-                "    name: B",
-                '    version: "2026.12.15.2"',
-                f'    digest: "{digest_b}"',
-                "",
-            ]
-        )
-        (self.root / "manifest.lock").write_text(lock, encoding="utf-8", newline="\n")
+        path = self.root / "manifest.lock"
+        path.write_bytes(dump_lock(self.locked_selection()))
         before = _snapshot(self.root)
-        order = resolve_packages(["A"], self.root)
-        self.assertEqual(order, ["B", "A"])
+        lock = replay(path.read_bytes(), candidates(self.root), **CONTEXT)
+        self.assertEqual([r["name"] for r in lock["packages"]], ["b", "a"])
+        self.assertEqual(lock["packages"][0]["version"], "2026.1215.2")
         self.assertEqual(_snapshot(self.root), before)
 
-    def test_digest_mismatch_ignores_lock_and_picks_newest(self):
-        self.write_manifest("B-low", _manifest("B", "2026.12.15.2"))
-        self.write_manifest(
-            "B-high",
-            _manifest("B", "2026.12.15.10", {"D": ">=2026.01.01.1,<2027.01.01.1"}),
-        )
-        a_path = self.write_manifest(
-            "A",
-            _manifest("A", "2026.12.15.1", {"B": ">=2026.12.15.1,<2026.12.16.1"}),
-        )
-        self.write_manifest("D", _manifest("D", "2026.12.15.1"))
-        digest_a = hashlib.sha256(a_path.read_bytes()).hexdigest()
-        lock = "\n".join(
-            [
-                "packages:",
-                "  - kind: module",
-                "    name: A",
-                '    version: "2026.12.15.1"',
-                f'    digest: "{digest_a}"',
-                "  - kind: module",
-                "    name: B",
-                '    version: "2026.12.15.2"',
-                '    digest: "0000000000000000000000000000000000000000000000000000000000000000"',
-                "",
-            ]
-        )
-        (self.root / "manifest.lock").write_text(lock, encoding="utf-8", newline="\n")
-        order = resolve_packages(["A"], self.root)
-        self.assertEqual(order, ["D", "B", "A"])
+    def test_digest_mismatch_stops_until_explicit_resolve(self):
+        lock = self.locked_selection()
+        lock["packages"][0]["artifact_sha256"] = "0" * 64
+        before = _snapshot(self.root)
+        with self.assertRaisesRegex(ValueError, "missing or changed release.*'b'"):
+            replay(json.dumps(lock), candidates(self.root), **CONTEXT)
+        self.assertEqual(order_for(["a"], self.root), ["d", "b", "a"])
+        self.assertEqual(_snapshot(self.root), before)
 
     def test_diamond_shared_dependency_orders_each_package_once(self):
-        span = ">=2026.12.01.1,<2027.01.01.1"
-        self.write_manifest("A", _manifest("A", "2026.12.15.1", {"B": span, "C": span}))
-        self.write_manifest("B", _manifest("B", "2026.12.15.1", {"D": span}))
-        self.write_manifest("C", _manifest("C", "2026.12.15.1", {"D": span}))
-        self.write_manifest("D", _manifest("D", "2026.12.15.1"))
-        order = resolve_packages(["A"], self.root)
-        self.assertEqual(order, ["D", "B", "C", "A"])
+        span = "[1.0.0, 2.0.0)"
+        self.write_manifest("a", _manifest("a", "2026.1215.1", {"b": span, "c": span}))
+        self.write_manifest("b", _manifest("b", "2026.1215.1", {"d": span}))
+        self.write_manifest("c", _manifest("c", "2026.1215.1", {"d": span}))
+        self.write_manifest("d", _manifest("d", "2026.1215.1"))
+        order = order_for(["a"], self.root)
+        self.assertEqual(order, ["d", "b", "c", "a"])
         self.assertEqual(len(order), len(set(order)))
 
     def test_shared_dependency_conflict_names_package_and_keeps_preview(self):
-        span = ">=2026.12.01.1,<2027.01.01.1"
-        self.write_manifest("A", _manifest("A", "2026.12.15.1", {"B": span, "C": span}))
-        self.write_manifest("B", _manifest("B", "2026.12.15.1", {"D": ">=2026.12.01.1,<2026.12.16.1"}))
-        self.write_manifest("C", _manifest("C", "2026.12.15.1", {"D": ">=2026.12.20.1,<2026.12.21.1"}))
-        self.write_manifest("D", _manifest("D", "2026.12.15.1"))
+        span = "[1.0.0, 2.0.0)"
+        self.write_manifest("a", _manifest("a", "2026.1215.1", {"b": span, "c": span}))
+        self.write_manifest("b", _manifest("b", "2026.1215.1", {"d": "[1.0.0, 1.0.16)"}))
+        self.write_manifest("c", _manifest("c", "2026.1215.1", {"d": "[2.0.0, 3.0.0)"}))
+        self.write_manifest("d", _manifest("d", "2026.1215.1"))
         sentinel = self.root / "keep.txt"
         sentinel.write_text("preview-root\n", encoding="utf-8", newline="\n")
         before = _snapshot(self.root)
         with self.assertRaises(PackageResolveError) as caught:
-            resolve_packages(["A"], self.root)
-        parts = caught.exception.chain.split("/")
-        self.assertIn("D", parts)
-        self.assertEqual(len(parts), len(set(parts)))
-        self.assertNotEqual(caught.exception.chain, "A")
+            order_for(["a"], self.root)
+        self.assertEqual(caught.exception.chain,
+                         "module:a -> module:b -> module:d [1.0.0, 1.0.16) / "
+                         "module:a -> module:c -> module:d [2.0.0, 3.0.0)")
         self.assertEqual(_snapshot(self.root), before)
         self.assertFalse((self.root / "manifest.lock").exists())
 
     def test_invalid_kind_rejected_at_load(self):
-        self.write_manifest("A", _manifest("A", "2026.12.15.1"))
-        self.write_manifest("Z", _manifest("Z", "2026.12.15.1", kind="bundle"))
+        self.write_manifest("a", _manifest("a", "2026.1215.1"))
+        self.write_manifest("Z", _manifest("Z", "2026.1215.1", kind="bundle"))
         with self.assertRaises(ValueError) as caught:
-            resolve_packages(["A"], self.root)
+            order_for(["a"], self.root)
         message = str(caught.exception)
-        self.assertTrue(message.startswith("非法种类:"))
+        self.assertTrue(message.startswith("invalid identity:"))
         self.assertIn("bundle", message)
         self.assertNotIn("/", message)
 
     def test_duplicate_identity_rejected_at_load(self):
-        self.write_manifest("A-one", _manifest("A", "2026.12.15.1"))
-        self.write_manifest("A-two", _manifest("A", "2026.12.15.1"))
+        self.write_manifest("A-one", _manifest("a", "2026.1215.1"))
+        self.write_manifest("A-two", _manifest("a", "2026.1215.1"))
         with self.assertRaises(ValueError) as caught:
-            resolve_packages(["A"], self.root)
+            order_for(["a"], self.root)
         message = str(caught.exception)
-        self.assertTrue(message.startswith("重复身份:"))
-        self.assertIn("A", message)
-        self.assertIn("2026.12.15.1", message)
+        self.assertTrue(message.startswith("duplicate release:"))
+        self.assertIn("a", message)
+        self.assertEqual(message, "duplicate release: ('module', 'a')")
         self.assertNotEqual(message, "A/A")
         self.assertFalse(message.startswith("A/"))
 
