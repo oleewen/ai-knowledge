@@ -46,6 +46,11 @@ def main(argv: list[str] | None = None) -> int:
         if args.external:
             if args.action == "apply":
                 raise ValueError("外部来源需独立审核授权")
+        elif not (AGENT_ROOT / "dev/testing/regression.py").is_file():
+            # 安装副本仅展示内容摘要，执行前须在源码侧重新绑定回归输入。
+            if args.action == "apply":
+                raise ValueError("缺少回归门禁，请从源码重新预览并执行")
+            plan["regression"] = {"ready": False, "reason": "仅预览，请从源码重新预览并执行"}
         else:
             from dev.testing.regression import Gate
 
