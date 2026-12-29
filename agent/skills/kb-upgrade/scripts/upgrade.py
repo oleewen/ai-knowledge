@@ -22,6 +22,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--version")
     parser.add_argument("--commit", default="")
     parser.add_argument("--mode", choices=("full", "incremental"))
+    parser.add_argument("--model-commit", default="")
+    parser.add_argument("--output", type=Path)
+    parser.add_argument("--review", type=Path)
     parser.add_argument("--approve")
     args = parser.parse_args(argv)
     try:
@@ -38,9 +41,11 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if not all([args.library, args.source, args.version, args.mode]):
             raise ValueError("升级须指定库、来源、版本和模式")
+        review = json.loads(args.review.read_text()) if args.review else None
         plan = upgrade.preview_library_upgrade(
             args.library, source=args.source, version=args.version,
-            commit=args.commit, mode=args.mode)
+            commit=args.commit, model_commit=args.model_commit, review=review,
+            output=args.output, mode=args.mode)
         payload = dict(plan)
         payload["approval"] = upgrade.library_approval_digest(plan)
         if args.action == "preview":
@@ -51,7 +56,8 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         result = upgrade.apply_library_upgrade(
             args.library, source=args.source, version=args.version,
-            commit=args.commit, mode=args.mode, approve=args.approve)
+            commit=args.commit, model_commit=args.model_commit, review=review,
+            output=args.output, mode=args.mode, approve=args.approve)
         print(json.dumps(result, ensure_ascii=False, sort_keys=True))
         return 0
     except Exception as exc:

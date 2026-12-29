@@ -5,6 +5,7 @@ import subprocess
 
 from modules.core.foundation.common.filesystem import transaction as tx
 from .publishing import LAYERS
+from .navigation import FILES, project
 
 
 def doc_name(name):
@@ -31,13 +32,14 @@ def config(root):
     return values
 
 
-def template(source, commit, layer, *, historical_names=None):
+def template(source, commit, layer, *, historical_names=None, initialize=False):
     layer = "enterprise" if layer == "meta" else layer
     if layer not in LAYERS:
         raise ValueError("非法层级")
+    logical = layer
     layer = (historical_names or {}).get(layer, layer)
     git = ["git", "-C", str(source)]
-    rows = subprocess.check_output([*git, "ls-tree", "-rz", commit, "--", layer])
+    rows = subprocess.check_output([*git, "ls-tree", "-rz", commit, "--", *(f"{layer}/{n}" for n in sorted(FILES))])
     blobs = {}
     for row in rows.split(b"\0"):
         if not row:
@@ -45,7 +47,7 @@ def template(source, commit, layer, *, historical_names=None):
         info, path = row.split(b"\t", 1)
         mode, kind, oid = info.split()
         name = os.fsdecode(path).split("/", 1)[1]
-        if Path(name).parts[0] in {".git", ".agent-install", ".agents", "manifest.lock"}:
+        if name not in FILES:
             continue
         if kind != b"blob" or mode not in (b"100644", b"100755"):
             raise ValueError(f"非法模板文件: {name}")
@@ -62,16 +64,7 @@ def template(source, commit, layer, *, historical_names=None):
         offset = end + 1
         result[name] = tx.File(raw[offset:offset + int(size)], mode)
         offset += int(size) + 1
-    return result
-
-
-# Only these paths have a known reconstruction source. Directory names alone
-# never establish ownership of user content.
-GENERATED = {"INDEX-GUIDE.md"}
-MANAGED = GENERATED | {"DESIGN.md", "README.md", "knowledge/README.md"} | {
-    f"knowledge/{view}/README.md"
-    for view in ("business", "product", "application", "data", "technical")
-}
+    return project(result, logical, initialize=initialize)
 
 
 def instance_snapshot(root, doc, names):
