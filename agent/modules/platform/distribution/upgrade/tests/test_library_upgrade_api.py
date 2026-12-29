@@ -121,6 +121,21 @@ class LibraryUpgradeApiTests(unittest.TestCase):
             for p in root.rglob("*")
         }
 
+    def test_incremental_preview_retains_paths_removed_upstream(self):
+        _git(self.source, "mv", "application/STABLE.md", "retired.md")
+        _git(self.source, "mv", "application/knowledge/EXAMPLE.md", "application/新版.md")
+        _git(self.source, "commit", "-qm", "docs-publish: version 2026.12.20")
+        options = dict(source=self.source, version="2026.12.20", mode="incremental")
+        before = self._snapshot()
+        plan = u.preview_library_upgrade(self.library, **options)
+        self.assertEqual(plan["retained_removed"], ["STABLE.md", "knowledge/EXAMPLE.md"])
+        self.assertNotIn("STABLE.md", plan["changes"])
+        self.assertIn("新版.md", plan["changes"])
+        self.assertEqual(before, self._snapshot())
+        with self.assertRaisesRegex(u.UpgradeError, "kb-upgrade"):
+            u.apply_library_upgrade(self.library, **options, approve=u.library_approval_digest(plan))
+        self.assertEqual(before, self._snapshot())
+
     def test_approved_upgrade_cannot_write_or_stage_acceptance(self):
         before = self._snapshot()
         for mode in ("incremental", "full"):

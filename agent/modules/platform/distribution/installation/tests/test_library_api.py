@@ -124,6 +124,21 @@ class LibraryInstallApiTests(unittest.TestCase):
         self.assertIn("federation", retained)
         self.assertTrue((doc / "INDEX-GUIDE.md").is_file())
 
+    def test_partial_reset_excludes_pending_overview(self):
+        doc = self._seed_library()
+        pending = doc / "knowledge/overview/notes.md"
+        pending.parent.mkdir(exist_ok=True)
+        pending.write_bytes(b"[U] keep\r\n")
+        before = self._snapshot()
+        for level in ("generated", "structure"):
+            plan = i.preview_reset_library(self.target, level=level)
+            self.assertNotIn("docs/knowledge/overview", plan["impact"])
+            self.assertIn("docs/INDEX-GUIDE.md", plan["impact"])
+            self.assertEqual(before, self._snapshot())
+            with self.assertRaisesRegex(i.InstallPlanError, "kb-reset"):
+                i.reset_library(self.target, level=level, approve=i.approval_digest(plan))
+            self.assertEqual(before, self._snapshot())
+
     def _snapshot(self):
         return {
             p.relative_to(self.root): (
