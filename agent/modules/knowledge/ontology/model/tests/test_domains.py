@@ -1,4 +1,8 @@
 """04 通过主定义预览验证目标模型的授权和能力关系。"""
+import json
+from pathlib import Path
+import subprocess
+import sys
 import unittest
 
 from modules.knowledge.ontology.model.src.definitions import preview
@@ -155,3 +159,44 @@ class Domains(unittest.TestCase):
         partial = check(*rows, visible=["DC-X", "EC-X"])
         for key in partial:
             self.assertEqual("UNVERIFIED", partial[key]["domain_status"])
+
+
+class UnifiedDomainValidation(unittest.TestCase):
+    def validate(self, *rows, as_json=True, model="definitions-2", **options):
+        cli = Path(__file__).resolve().parents[3] / "instance/cli/scripts/validate_knowledge.py"
+        args = [sys.executable, "-B", str(cli), "--definitions"]
+        if as_json:
+            args.append("--json")
+        snapshot = dict(model=model, validation="full", definitions=list(rows), **options)
+        result = subprocess.run(args, input=json.dumps(snapshot), text=True, capture_output=True)
+        self.assertEqual("", result.stderr)
+        return result.returncode, json.loads(result.stdout) if as_json else result.stdout
+
+    def test_missing_authorization_is_incomplete_without_failure(self):
+        rows = [solution(), row("BD-X"), row("BSD-X", "BS-A", domain=["BD-X"])]
+        code, report = self.validate(*rows)
+        self.assertEqual(2, code)
+        self.assertEqual("INCOMPLETE", report["status"])
+        self.assertEqual(1, report["summary"]["UNVERIFIED"])
+        self.assertEqual(0, report["summary"]["FAIL"])
+        issues = [item for item in report["checks"] if item["status"] == "UNVERIFIED"]
+        self.assertEqual(["BSD-X"], [item["object"] for item in issues])
+        self.assertIn("授权", issues[0]["evidence"])
+        self.assertEqual(0, self.validate(*rows, model="definitions-1")[0])
+        self.assertEqual(0, self.validate(authorized("BS-A", "BD-X"), *rows[1:])[0])
+        self.assertEqual(1, self.validate(authorized("BS-A", "BD-Y"), row("BD-Y"), *rows[1:])[0])
+
+    def test_dependency_cycle_warns_in_json_and_text_without_blocking(self):
+        rows = [solution(), row("DC-B", "BS-A", uses=["DC-A"]), row("DC-A", "BS-A", uses=["DC-B"])]
+        code, report = self.validate(*rows)
+        self.assertEqual(0, code)
+        self.assertEqual("PASS", report["status"])
+        self.assertEqual(["DC-A", "DC-B"], [item["object"] for item in report["warnings"]])
+        self.assertIn("静态依赖环", report["warnings"][0]["evidence"])
+        code, text = self.validate(*rows, as_json=False)
+        self.assertEqual(0, code)
+        self.assertIn("[WARNING]", text)
+        self.assertIn("静态依赖环", text)
+        _, partial = self.validate(*rows, visible=["BS-A", "DC-A"])
+        self.assertNotIn("warnings", partial)
+        self.assertNotIn("DC-B", json.dumps(partial))
