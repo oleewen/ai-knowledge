@@ -1,0 +1,14 @@
+kind: skill
+name: kb-init
+version: 2026.1230.1
+dependencies:
+  core/collaboration/workflow/light-flow: '[1.0.0, 2.0.0)'
+  knowledge/distribution: '[1.0.0, 2.0.0)'
+exports:
+  entry: SKILL.md
+  cli: scripts/init.py
+distribution:
+  include: [manifest.yaml, SKILL.md, agents/openai.yaml, references, scripts/init.py]
+  dev: [tests, evals]
+schema: 2
+contract: 1.0.0

@@ -1,0 +1,4 @@
+interface:
+  display_name: "kb-init 初始化与接管"
+  short_description: "在有远端的 Git 仓库中创建或补齐知识库入口。"
+  default_prompt: "使用 $kb-init 预览指定目录，只在获得明确授权后补齐缺失文件。"
