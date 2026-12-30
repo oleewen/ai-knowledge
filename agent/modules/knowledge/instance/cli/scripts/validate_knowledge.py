@@ -11,10 +11,29 @@ class Parser(argparse.ArgumentParser):
         raise ValueError(message)
 
 
+def validate_definitions(text):
+    from modules.knowledge.ontology.model.src.definitions import decode_snapshot, preview
+
+    report = Report()
+    try:
+        snapshot = decode_snapshot(text)
+        if isinstance(snapshot, dict) and isinstance(snapshot.get("model"), str):
+            report.context["model"] = snapshot["model"]
+        graph = preview(snapshot)
+    except ValueError as exc:
+        report.add("definitions", "FAIL", "stdin", "definitions.preview", str(exc))
+    else:
+        report.add("definitions", "PASS", "stdin", "definitions.preview",
+                   f"主定义预览通过，可见身份 {len(graph)} 个",
+                   ["仅校验输入快照，不验证生产库或实际执行"])
+    return dict(report.finish(), scenario="definitions", required_checks=["definitions"])
+
+
 def main(argv=None):
     import sys
     argv = sys.argv[1:] if argv is None else argv
     parser=Parser(description=__doc__)
+    parser.add_argument('--definitions', action='store_true', help='仅从 stdin 只读校验候选主定义快照')
     parser.add_argument('--repo',type=Path,default=Path.cwd())
     parser.add_argument('--bundle')
     parser.add_argument('--layer')
@@ -30,6 +49,12 @@ def main(argv=None):
     parser.add_argument('--generate', action='store_true', help='已废弃；派生请用 kn-ontology generate')
     try:
         args=parser.parse_args(argv)
+        if args.definitions:
+            if set(argv) - {"--definitions", "--json"}:
+                raise ValueError("--definitions 只能单用或与 --json 同用")
+            result = validate_definitions(sys.stdin.read())
+            print(json.dumps(result, ensure_ascii=False, indent=2) if args.json else render(result))
+            return 0 if result["status"] == "PASS" else 1
         if args.write or args.build_db or args.generate:
             raise ValueError('校验入口只读；构建用 knowledge_ontology.py build，派生用 generate.py')
         if bool(args.move_identity)!=bool(args.to_owner):

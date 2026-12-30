@@ -33,7 +33,7 @@ tags: ["glossary", "terminology", "governance"]
 
 ## 实体缩写登记
 
-本表唯一登记知识实体的 `hierarchy`、精确 `type`、`perspective` 与短义。仅实体缩写可作 ID 前缀；首次定义层见 [治理规则](governance.md#各层聚焦摘要)，字面语法见 [命名规范](../../../instance/contracts/identity.md)。
+本表登记现行 v2 知识实体的 `hierarchy`、精确 `type`、`perspective` 与短义。仅实体缩写可作 ID 前缀；首次定义层见 [治理规则](governance.md#各层聚焦摘要)，字面语法见 [命名规范](../../../instance/contracts/identity.md)。
 
 | hierarchy | type | perspective | 短义 |
 | --- | --- | --- | --- |
@@ -82,7 +82,16 @@ tags: ["glossary", "terminology", "governance"]
 | MW | `Middleware` | technical | 中间件绑定 |
 | CMP | `Component` | technical | 组件 |
 
-**目标模型共 44 类**，企业 9、业务 9、系统 17、应用 9。阶段 FR 与治理记录 ASSESSMENT、GAP、ADR 不计入实体目录。VSS、ST、EP、EXT 和身份值对象是宿主内嵌或值概念，不是独立实体；BSP、ROLE、TPL、TS、MDG、CAP、BL、SLN 只作只读迁移输入或历史说明，不是目标类型。
+**现行 v2 模型共 44 类**，企业 9、业务 9、系统 17、应用 9。阶段 FR 与治理记录 ASSESSMENT、GAP、ADR 不计入实体目录。VSS、ST、EP、EXT 和身份值对象是宿主内嵌或值概念，不是独立实体；BSP、ROLE、TPL、TS、MDG、CAP、BL、SLN 只作只读迁移输入或历史说明，不是目标类型。
+
+### 隔离候选术语
+
+[三版对照](governance.md#隔离候选的分类与迁移)给出首次定义层和迁移消费者。以下补充仅适用于 `definitions-2`，不向 v2 注册前缀。
+
+- **EP 可扩展能力点**归属一个 DC，定义允许变化的契约，自身无默认实现。**EI 扩展实现**（ExtensionInstance）只实现一个 EP。两者都是业务视角的独立实体。
+- **活动位置**是 BP 内对 ACT 的一次引用，以局部标识区分重复出现的活动。ST 仅作旧版迁移输入。
+- **DB 逻辑数据库**沿用旧系统 DS 的逻辑存储含义。**DS 数据结构**表示应用层的表和非表结构，TBL 仅为子类型，PDS 不再单列。
+
 ## 映射关系（常用）
 
 动词、允许边、双向要求与废弃字段统一见 [实体关系模型](relations.md)；本节不重复。
@@ -97,4 +106,4 @@ tags: ["glossary", "terminology", "governance"]
 
 ## 机器可读契约
 
-> 机器规则以 [schema.json](../schemas/schema.json) 为准；上方「实体缩写登记」表仅作人类可读解释。
+> 现行 v2 机器规则以 [schema.json](../schemas/schema.json) 为准；上方「实体缩写登记」表仅作人类可读解释。
