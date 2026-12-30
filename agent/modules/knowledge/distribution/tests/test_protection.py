@@ -1,10 +1,12 @@
 """Real publish points and consumer files at the reset and upgrade APIs."""
 from pathlib import Path
+import os
 import subprocess
 import json
 import shutil
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from modules.knowledge.distribution import installation as install, upgrade
 
@@ -160,6 +162,30 @@ class Protection(unittest.TestCase):
         with self.assertRaises(ValueError):
             upgrade.accept_library_upgrade(self.repo, approve=applied["accept_digest"])
         self.assertEqual(self.snapshot(), expected)
+
+    def test_failed_version_write_restores_entire_batch_and_allows_retry(self):
+        (self.doc / "README.md").write_bytes(b"manual notes\r\n")
+        (self.layer / "INDEX-GUIDE.md").write_bytes(b"new index\n")
+        self.publish(2)
+        before = self.snapshot()
+        replace = os.replace
+
+        def interrupt_version_write(src, dst):
+            if dst == self.doc / "DESIGN.md" and self.cfg.read_bytes() != before[".docsconfig"]:
+                raise OSError("version write interrupted")
+            return replace(src, dst)
+
+        for _ in range(2):
+            applied = self.apply()
+            self.assertEqual((self.doc / "INDEX-GUIDE.md").read_bytes(), b"new index\n")
+            with patch("os.replace", interrupt_version_write), self.assertRaisesRegex(
+                    OSError, "version write interrupted"):
+                upgrade.accept_library_upgrade(self.repo, approve=applied["accept_digest"])
+            self.assertEqual(self.snapshot(), before)
+        applied = self.apply()
+        accepted = upgrade.accept_library_upgrade(self.repo, approve=applied["accept_digest"])
+        self.assertEqual(accepted["version"], "2026.1228.2")
+        self.assertEqual((self.doc / "README.md").read_bytes(), b"manual notes\r\n")
 
     def test_legacy_batch_only_checks_baseline(self):
         from modules.knowledge.distribution import batch

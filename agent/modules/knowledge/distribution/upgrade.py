@@ -264,8 +264,10 @@ def accept_library_upgrade(library, *, approve):
             accepted[".docsconfig"] = tx.File(cfg, actual[".docsconfig"]["mode"])
         if "BASELINE_VERSION" in fields:
             accepted[design] = _version(tx.File((root / design).read_bytes(), actual[design]["mode"]), plan["version"])
+        # The filesystem transaction restores the pending state on failure.
+        # Roll back the previously applied templates as well.
+        tx.commit(root, accepted, actual)
     except Exception:
         _rollback(root, plan, actual, external)
         raise
-    tx.commit(root, accepted, actual)
     return dict(baseline_updated=bool(fields), version=plan["version"], commit=plan["commit"])
