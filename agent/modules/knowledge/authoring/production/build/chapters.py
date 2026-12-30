@@ -2,6 +2,8 @@
 import argparse
 import hashlib
 import json
+import os
+import re
 from pathlib import Path
 
 from modules.core.foundation.common import filesystem
@@ -20,6 +22,11 @@ def encode(value):
 
 
 def resolve(root, rev, upstream, repositories, *, version="definitions-1", retired=()):
+    entities, model, origin, _ = _snapshot(root, rev, upstream, repositories, version, retired)
+    return entities, model, origin
+
+
+def _snapshot(root, rev, upstream, repositories, version, retired, *, allow_partial=False):
     schema = Path(definitions.__file__).parents[1] / "schemas" / MODELS[version]
     raw = schema.read_bytes()
     model = json.loads(raw)
@@ -30,24 +37,60 @@ def resolve(root, rev, upstream, repositories, *, version="definitions-1", retir
     entries = list(sources.read(root, rev, preserve=version == "definitions-2"))
     local = {(r["type"], r["local_id"], r.get("host")): (r, d) for r, d in entries}
     rows = [row for row, _ in entries]
+    peers, unknown = {}, []
     for spec in upstream:
         path, _, commit = spec.rpartition("@")
         if not path:
             raise ValueError("上游路径为空")
-        commit = sources.pin(path, commit)
-        origin["upstream"].append(dict(library=sources.prefix(path), commit=commit))
-        rows.extend(row for row, _ in sources.read(path, commit))
+        try:
+            commit = sources.pin(path, commit)
+            if version == "definitions-2":
+                sources.git(path, "cat-file", "-e", f"{commit}:./knowledge")
+            pin = dict(library=sources.prefix(path), commit=commit)
+            entries_at_pin = list(sources.read(path, commit))
+        except (sources.GitReadError, OSError):
+            if version != "definitions-2":
+                raise
+            if not allow_partial:
+                raise ValueError(f"UNVERIFIED 外库不可达 {spec}") from None
+            unknown.append(dict(library=path, commit=commit, status="UNVERIFIED"))
+            continue
+        origin["upstream"].append(pin)
+        for row, detail in entries_at_pin:
+            rows.append(row)
+            peers[row["type"], row["local_id"], row.get("host")] = dict(
+                **pin, chapter=detail["chapter"], title=detail["title"])
+    if version == "definitions-2":
+        origin["timestamp"] = sources.git(root, "show", "-s", "--format=%cI", rev).decode().strip()
+        here = dict(library=origin["library"], commit=rev)
+        origin.update(scope=dict(visible=[here, *origin["upstream"]], unknown=unknown), runtime="UNVERIFIED")
+        if unknown:
+            origin.update(validation="partial", status="UNVERIFIED")
     snapshot = dict(model=model["version"], definitions=rows, validation="full")
     if retired:
         if version != "definitions-2" or any(not key.strip() or key != key.strip() for key in retired):
             raise ValueError("退役清单仅支持 definitions-2 的非空身份")
         origin["retired"] = sorted(set(retired))
         snapshot["retired"] = origin["retired"]
-    graph = definitions.preview(snapshot)
+    try:
+        graph = definitions.preview(snapshot)
+    except ValueError as error:
+        if not unknown:
+            raise
+        # Without the referenced library even the visible graph may be unverifiable.
+        origin["validation_error"] = str(error)
+        return {}, model, origin, {}
     entities = {}
+    if version == "definitions-2":
+        views = {kind: view for layer in model["types"].values()
+                 for view, kinds in layer.items() for kind in kinds}
+        origin["perspectives"] = {key: views[item["type"]] for key, item in graph.items()}
     for key, item in sorted(graph.items()):
         host = next((target for verb, target in item["edges"] if verb == model["ownership"]["verb"]), None)
-        match = local.get((item["type"], key.rsplit("/", 1)[-1], host))
+        identity = item["type"], key.rsplit("/", 1)[-1], host
+        match = local.get(identity)
+        if not match and version == "definitions-2":
+            item.update(peers[identity])
         if match:
             row, detail = match
             evidence = [sources.evidence(root, rev, b, repositories) for b in detail.pop("bindings")]
@@ -64,11 +107,44 @@ def resolve(root, rev, upstream, repositories, *, version="definitions-1", retir
             entities[key] = dict(item, **detail, declaration=row, evidence=evidence)
     if len(entities) != len(entries):
         raise ValueError("本库定义与模型返回身份不一致")
-    return entities, model, origin
+    return entities, model, origin, graph
 
 
 def digest(data):
     return hashlib.sha256(data).hexdigest()
+
+
+def _document(key, entity, entities, origin):
+    from modules.knowledge.instance.document.markdown import hierarchy_to_type
+
+    views = origin["perspectives"]
+    kind, view, title = entity["type"], views[key], entity["title"]
+    # In definitions-2 the old system DS is DB. Application DS is a physical structure.
+    names = {"DB": "Data Store", "DS": "Physical Data Structure",
+             "EP": "Extension Point", "EI": "Extension Implementation"}
+    profile = dict(version=1, model_version=entity["model_version"], id=key,
+                   type=names.get(kind, hierarchy_to_type(kind)), title=title, description=None,
+                   tags=[view, kind], timestamp=origin["timestamp"], hierarchy=kind,
+                   perspective=view, layer_scope=entity["layer"])
+    lines = ["---", "ontology:"]
+    lines.extend(f"  {name}: {json.dumps(value, ensure_ascii=False)}" for name, value in profile.items())
+    lines.extend(["---", "", "<!-- markdownlint-disable-next-line MD025 -->", f"# {title}", ""])
+    same, cross = [], []
+    for field, direction in (("edges", "→"), ("incoming", "←")):
+        for verb, other in entity[field]:
+            label = f"`{other}`"
+            if other in entities:
+                link = os.path.relpath(entities[other]["path"], Path(entity["path"]).parent)
+                label = f"[{other}]({Path(link).as_posix()})"
+            group = same if views[other] == view else cross
+            group.append(f"- {direction} `{verb}` {label}")
+    for heading, items in (("关系", same), ("跨视角", cross)):
+        lines.extend([f"## {heading}", "", *(items or ["(none)"]), ""])
+    # Preserve the exact chapter (including its H2 and embedded fences) as a literal.
+    source = entity["source"]
+    fence = "`" * max(3, 1 + max(map(len, re.findall(r"`+", source)), default=0))
+    lines.extend(["## 详细说明", "", fence + "markdown", source, fence])
+    return "\n".join(lines)
 
 
 def render(entities, model, origin):
@@ -77,7 +153,8 @@ def render(entities, model, origin):
                  for views in model["types"].values() for kinds in views.values() for kind in kinds}
     files = {"templates.json": encode(templates)}
     for key, entity in entities.items():
-        text = entity.get("source", f"# {entity['title']}\n\n{entity['body']}")
+        text = (_document(key, entity, entities, origin) if model["version"] == "definitions-2"
+                else f"# {entity['title']}\n\n{entity['body']}")
         data = {k: v for k, v in entity.items() if k not in ("body", "source")}
         raw = text.encode() + b"\n\n```json\n" + encode(dict(id=key, **data)) + b"```\n"
         if model["version"] == "definitions-2":
@@ -194,14 +271,20 @@ def main(argv, actions=("build", "index", "validate", "query", "export")):
         ):
             raise ValueError("请选择独立派生目录")
         repositories = sources.unique([entry.split("=", 1) for entry in args.source])
-        entities, model, origin = resolve(args.root, rev, sorted(args.upstream), repositories,
-                                          version=args.model, retired=args.retired)
+        entities, model, origin, graph = _snapshot(
+            args.root, rev, sorted(args.upstream), repositories, args.model, args.retired,
+            allow_partial=args.action in {"query", "index"})
         changed = check_or_build(args.output, render(entities, model, origin), args.action,
                                  target=args.model == "definitions-2", retired=args.retired)
         if args.action == "query":
-            if args.id not in entities:
+            if args.id in entities:
+                entities = {args.id: entities[args.id]}
+            elif args.model == "definitions-2" and args.id in graph:
+                entities = {args.id: graph[args.id]}
+            elif args.id and origin.get("status") == "UNVERIFIED":
+                entities = {}
+            else:
                 raise ValueError(f"未找到本库身份 {args.id}")
-            entities = {args.id: entities[args.id]}
         print(encode(dict(**origin, entities=entities, changed=changed)).decode())
         return 0
     except (ValueError, OSError, RuntimeError, TypeError, AttributeError, KeyError, ImportError) as error:
