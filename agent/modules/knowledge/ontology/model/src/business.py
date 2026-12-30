@@ -48,16 +48,20 @@ def _forests(rows, version):
                     break
 
 
+def _require_access(key, solution, target, rows):
+    provider = rows[target]
+    grants = provider.get("relations", {}).get("open_to", [])
+    if solution != provider["host"] and solution not in grants:
+        raise ValueError(f"{key} 使用的 {target} 未向 {solution} 开放")
+
+
 def _check_use(key, row, rows):
     links = row.get("relations", {})
     targets = links.get("uses" if row["type"] == "DC" else "auxiliary_domains", [])
     if set(targets).intersection(links.get("primary_domain", [])):
         raise ValueError(f"{key} 主 DC 与辅助 DC 重复")
     for target in targets:
-        provider = rows[target]
-        grants = provider.get("relations", {}).get("open_to", [])
-        if row["host"] != provider["host"] and row["host"] not in grants:
-            raise ValueError(f"{key} 使用的 {target} 未向 {row['host']} 开放")
+        _require_access(key, row["host"], target, rows)
 
 
 def _extension(point, host, rows):
@@ -206,16 +210,54 @@ _POSITION_TARGETS = {"activity", "subprocess", "extension_point"}
 _ARRANGEMENT = {"primary_role", "executing_role", "service_mode"}
 
 
+def _extension_targets(rows):
+    targets = {}
+    for row in rows:
+        if row["type"] not in ("BP", "ACT", "BR"):
+            continue
+        field = "activities" if row["type"] == "BP" else "extension_positions"
+        for position in row.get("attributes", {}).get(field, []):
+            point = position.get("extension_point")
+            if not point:
+                continue
+            if point in targets:
+                raise ValueError(f"{point} 对应多个扩展目标")
+            targets[point] = (row["local_id"], position["local_id"])
+    return targets
+
+
+def _check_calls(rows, index):
+    """静态检查所有声明的调用路径，EP 到 EI 的反向边仅供查环，不代表选用。"""
+    calls = {key: set() for key, item in index.items() if item["type"] in ("BP", "ACT", "BR", "EP", "EI")}
+    for key in calls:
+        for verb, target in index[key]["edges"]:
+            if verb == "implements":
+                calls[target].add(key)
+            elif verb in ("extension_point", "calls_points"):
+                _require_access(key, rows[key]["host"], rows[target]["host"], rows)
+                calls[key].add(target)
+            elif verb in ("activity", "rules", "subprocess", "calls_processes"):
+                calls[key].add(target)
+    recursive = sorted(_cycle_members(calls))
+    if recursive:
+        raise ValueError(f"{', '.join(recursive)} 子流程或扩展调用递归")
+
+
 def _check_positions(key, positions):
     for position in positions:
         if len(_POSITION_TARGETS.intersection(position)) + ("control" in position) != 1:
             raise ValueError(f"{key} {position['local_id']} 须指定唯一的 ACT、子 BP、EP 或控制节点")
+        if (position.get("control") == "loop") != ("exit_condition" in position):
+            raise ValueError(f"{key} {position['local_id']} 仅业务循环须声明退出条件")
         if "activity" not in position and _ARRANGEMENT.intersection(position):
             raise ValueError(f"{key} {position['local_id']} 仅活动引用可绑定角色和服务方式")
 
 
 def derive_positions(visible, rows):
-    """实体边按目标去重，另按 BP 局部标识保留可见的每次引用。"""
+    """实体边按目标去重，另按局部标识保留可见的每次引用。"""
+    for point, (entity, position) in _extension_targets(rows).items():
+        if point in visible and entity in visible:
+            visible[point]["target"] = dict(entity=entity, position=position)
     for row in rows:
         if row["type"] != "BP" or row["local_id"] not in visible:
             continue
@@ -225,9 +267,42 @@ def derive_positions(visible, rows):
                 continue
             positions[position["local_id"]] = {
                 key: value for key, value in position.items()
-                if key != "local_id" and (key in ("control", "service_mode") or value in visible)
+                if key != "local_id" and (key in ("control", "service_mode", "exit_condition") or value in visible)
             }
         visible[row["local_id"]]["positions"] = positions
+
+
+def _check_integrations(solution, entries, rows):
+    seen = set()
+    for entry in entries:
+        implementation = entry["implementation"]
+        scope = implementation, entry["condition"]
+        if scope in seen:
+            raise ValueError(f"{solution} 对 {implementation} 同一条件重复声明集成")
+        seen.add(scope)
+        if entry["authorized"]:
+            point = rows[implementation]["relations"]["implements"][0]
+            _require_access(solution, solution, rows[point]["host"], rows)
+
+
+def derive_integrations(visible, rows):
+    """只提供当前 BS 声明的候选及其条件，不判定运行时是否命中。"""
+    for row in rows:
+        key = row["local_id"]
+        if row["type"] != "BS" or key not in visible:
+            continue
+        candidates = visible[key]["selectable_implementations"] = []
+        for entry in row.get("attributes", {}).get("integrations", []):
+            implementation = entry["implementation"]
+            if not entry["authorized"] or implementation not in visible:
+                continue
+            links = dict(visible[implementation]["edges"])
+            if "belongs_to" not in links or "implements" not in links:
+                continue
+            point = visible[links["implements"]]
+            capability = dict(point["edges"]).get("belongs_to")
+            if "target" in point and capability and "belongs_to" in dict(visible[capability]["edges"]):
+                candidates.append(entry.copy())
 
 
 def derive_transitions(visible, rows):
@@ -340,6 +415,10 @@ def validate_business(rows, index, version):
             if version == "definitions-2":
                 index[key].update({field: attrs[field] for field in ("subject", "scope", "credential", "identity_basis")})
                 index[key]["facts"] = _event_facts(key, attrs.get("observations", []))
+        if version == "definitions-2" and row["type"] == "EP" and attrs:
+            for field in ("inputs", "outputs", "invariants", "variation_scope"):
+                if field not in attrs:
+                    raise ValueError(f"{key} 扩展契约缺少 {field}")
         if version == "definitions-2" and row["type"] == "EI":
             if _ARRANGEMENT.intersection(attrs) and attrs.get("kind") != "operating_mode":
                 raise ValueError(f"{key} 仅运作方式 EI 可绑定角色和服务方式")
@@ -372,6 +451,8 @@ def validate_business(rows, index, version):
             if attrs["library"] in libraries:
                 raise ValueError(f"{key} 逻辑库重复")
             libraries.add(attrs["library"])
+        if version == "definitions-2":
+            _check_integrations(key, attrs.get("integrations", []), rows)
         for item in attrs.get("allocations", []):
             index[key]["edges"].append((item["role"], item["capability"]))
             if item["role"] == "primary" and "stage" in item:
@@ -383,3 +464,5 @@ def validate_business(rows, index, version):
                 primary.add(scope)
     if version == "definitions-2":
         _check_consumptions(rows, index)
+        _extension_targets(rows.values())
+        _check_calls(rows, index)

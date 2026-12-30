@@ -80,11 +80,21 @@
       "match": {"required": true},
       "completion": {"required": true}
     },
+    "integration": {
+      "implementation": {"target": "EI", "scalar": true, "required": true, "verb": "integrates"},
+      "condition": {"required": true},
+      "authorized": {"required": true, "enum": [true, false]}
+    },
+    "extension_position": {
+      "local_id": {"required": true},
+      "extension_point": {"target": "EP", "scalar": true, "required": true}
+    },
     "activity_position": {
       "local_id": {"required": true},
       "activity": {"target": "ACT", "scalar": true},
       "subprocess": {"target": "BP", "scalar": true},
       "extension_point": {"target": "EP", "scalar": true},
+      "exit_condition": {},
       "control": {"enum": ["sequence", "branch", "parallel", "join", "loop", "multi_instance",
                            "return", "wait", "exception", "compensation"]},
       "primary_role": {"target": "RR", "scalar": true},
@@ -128,6 +138,7 @@
       "transitions": {"items": "transition"}
     },
     "SCN": {"goal": {}, "trigger": {}, "scope": {}, "result": {}},
+    "EP": {"inputs": {}, "outputs": {}, "invariants": {}, "variation_scope": {}},
     "EI": {
       "kind": {"enum": ["operating_mode"]},
       "primary_role": {"target": "RR", "scalar": true},
@@ -141,7 +152,12 @@
       "identity_basis": {"required": true},
       "observations": {"items": "observation"}
     },
-    "ACT": {"meaning": {}, "result": {}, "request": {}, "writes": {"items": "object_write"}},
+    "BR": {"extension_positions": {"items": "extension_position"}},
+    "ACT": {
+      "meaning": {}, "result": {}, "request": {},
+      "writes": {"items": "object_write"},
+      "extension_positions": {"items": "extension_position"}
+    },
     "BP": {
       "activities": {"items": "activity_position"},
       "consumptions": {"items": "consumption"},
@@ -158,11 +174,16 @@
       "boundary": {"required": true},
       "enterprise_parent": {"required": true},
       "library": {},
-      "allocations": {"items": "allocation"}
+      "allocations": {"items": "allocation"},
+      "integrations": {"items": "integration"}
     }
   },
   "relations": {
-    "EI": {"implements": {"target": "EP", "min": 1, "max": 1}},
+    "EI": {
+      "implements": {"target": "EP", "min": 1, "max": 1},
+      "calls_points": {"target": "EP"},
+      "calls_processes": {"target": "BP"}
+    },
     "BI": {
       "participants": {"target": "BS", "min": 1, "max": null}
     },
