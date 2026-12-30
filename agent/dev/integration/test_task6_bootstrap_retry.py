@@ -8,6 +8,8 @@ from unittest.mock import patch
 from contextlib import redirect_stderr
 from io import StringIO
 
+import yaml
+
 import bootstrap
 
 from modules.platform.distribution.installation import managed, source_install
@@ -16,6 +18,13 @@ from task6_support import BOOTSTRAP, Task6BootstrapCase, bash5
 
 
 class Task6BootstrapRetryTests(Task6BootstrapCase):
+    def setUp(self):
+        super().setUp()
+        for repo in (self.project,):
+            subprocess.run(["git", "-C", str(repo), "init", "-q"], check=True)
+            subprocess.run(["git", "-C", str(repo), "remote", "add", "origin",
+                            "https://example.invalid/project.git"], check=True)
+
     def install_fixture(self):
         request = source_install.Install(self.home, meta=self.meta, packages=("sample",))
         request.apply(request.preview()["approval"], gate=lambda _: "isolated-round")
@@ -51,22 +60,25 @@ class Task6BootstrapRetryTests(Task6BootstrapCase):
         stamp = entry.stat().st_mtime_ns
         target.rename(self.project / "protected")
         config = self.project / ".docsconfig"
+        knowledge = target / "knowledge.yaml"
 
         both = ("--components=both", "--agents=codex", "--packages=sample",
                 "--doc-target", str(target))
         preview = self.run_bs(*both, "--preview")
         self.assertIn("预览 agent-install", preview.stdout)
-        self.assertIn("预览 kb-install", preview.stdout)
+        self.assertIn("预览 kb-init", preview.stdout)
         self.assertNotEqual(preview.returncode, 0)
         self.assertIn("--components=docs", preview.stderr)
         self.assertIn("--components=docs", self.run_bs(*both).stderr)
         self.assertFalse(config.exists())
+        self.assertFalse(knowledge.exists())
 
         def retry(path=target):
             return self.run_bs("--components=docs", "--doc-target", str(path))
 
         self.assertNotEqual(retry(self.project / "other").returncode, 0)
         self.assertFalse(config.exists())
+        self.assertFalse(knowledge.exists())
         saved = self.root / "saved-skill"
         for drift in ("edited", "missing"):
             with self.subTest(drift=drift):
@@ -113,8 +125,13 @@ class Task6BootstrapRetryTests(Task6BootstrapCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertNotIn("agent-install", result.stdout)
         self.assertEqual(stamp, entry.stat().st_mtime_ns)
-        self.assertIn("BASELINE_COMMIT=" + release, config.read_text())
-        self.assertTrue((target / "knowledge-links.yaml").is_file())
+        self.assertFalse(config.exists())
+        self.assertFalse((target / "knowledge-links.yaml").exists())
+        self.assertEqual({p.name for p in target.iterdir()}, {"knowledge.yaml", "README.md"})
+        metadata = yaml.safe_load(knowledge.read_bytes())
+        self.assertTrue(metadata["id"].startswith("KB-"))
+        self.assertEqual(metadata["schemaVersion"], "1.0.0")
+        self.assertFalse({"parent", "children", "references"} & set(metadata))
 
     def test_missing_agent_does_not_retain_source(self):
         self.publish()
@@ -128,22 +145,32 @@ class Task6BootstrapRetryTests(Task6BootstrapCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertFalse(workspace.exists())
 
-    def test_remote_bootstrap_selects_second_release_after_cutover(self):
-        release = self.publish()
+    def test_remote_bootstrap_initializes_without_release_baseline(self):
+        self.publish()
         self.install_fixture()
         for ref in ("HEAD", "main"):
             with self.subTest(ref=ref):
                 workspace = self.root / ref
                 project = workspace / "consumer"
                 project.mkdir(parents=True)
+                subprocess.run(["git", "-C", str(project), "init", "-q"], check=True)
+                subprocess.run(["git", "-C", str(project), "remote", "add", "origin",
+                                "https://example.invalid/consumer.git"], check=True)
+                target = project / "docs"
                 result = subprocess.run(
                     [bash5(), str(BOOTSTRAP), "--components=docs", "--workspace", str(workspace),
-                     "--doc-target", str(project / "docs")],
+                     "--doc-target", str(target), "--name", "消费库", "--layer", "application"],
                     env=dict(os.environ, HOME=str(self.home), GIT_REPO_URL=self.meta.as_uri(),
                              GIT_REF=ref, PYTHONPATH="", AGENT_INSTALL_PYTHON=sys.executable),
                     capture_output=True, text=True)
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-                config = (project / ".docsconfig").read_text().splitlines()
-                self.assertIn("BASELINE_VERSION=2026.1228.2", config)
-                self.assertIn("BASELINE_COMMIT=" + release, config)
-                self.assertIn("SOURCE=" + str((workspace / "ai-knowledge").resolve()), config)
+                self.assertIn("远端未核实", result.stdout)
+                self.assertFalse((project / ".docsconfig").exists())
+                self.assertFalse((target / "knowledge-links.yaml").exists())
+                self.assertEqual({p.name for p in target.iterdir()},
+                                 {"knowledge.yaml", "README.md"})
+                metadata = yaml.safe_load((target / "knowledge.yaml").read_bytes())
+                self.assertEqual((metadata["name"], metadata["layer"],
+                                  metadata["schemaVersion"]),
+                                 ("消费库", "application", "1.0.0"))
+                self.assertTrue(metadata["id"].startswith("KB-"))

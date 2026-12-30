@@ -14,19 +14,22 @@ import tempfile
 AGENT = Path(__file__).resolve().parent
 sys.path.insert(0, str(AGENT))
 from modules.core.foundation.common.filesystem import transaction as tx
-from modules.knowledge.distribution import installation as library
+from modules.knowledge.distribution import initialization as initialize
+from modules.knowledge.distribution.lifecycle import read_metadata
 from modules.platform.distribution.installation import managed
 
 
 def arguments():
     parser = argparse.ArgumentParser(allow_abbrev=False, prog="bootstrap.sh",
-                                     epilog="--components=docs|agent|both，默认 both。仅 Agent: --components=agent --agents=codex")
-    parser.add_argument("--components", default="both", metavar="docs|agent|both")
+                                     epilog="--components=docs|agent|both，默认 agent。首次同时安装与建库用 --components=both --agents=codex")
+    parser.add_argument("--components", default="agent", metavar="docs|agent|both")
     parser.add_argument("--agent-scope", default="home", choices=("home", "project"))
     parser.add_argument("--agents")
     parser.add_argument("--preview", action="store_true")
-    for flag in ("--workspace", "--meta", "--doc-target"):
+    for flag in ("--workspace", "--meta", "--doc-target", "--link-parent"):
         parser.add_argument(flag, type=lambda path: Path(path).expanduser().absolute())
+    parser.add_argument("--name")
+    parser.add_argument("--layer", choices=("enterprise", "business", "system", "application"))
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--packages")
     group.add_argument("--packages-file", type=Path)
@@ -40,6 +43,8 @@ def arguments():
         parser.error("请指定 --agents")
     if args.doc_target and (args.doc_target.name in ("", "..") or ".." in args.doc_target.parts):
         parser.error("无效 --doc-target")
+    if args.link_parent and (args.components == "agent" or ".." in args.link_parent.parts):
+        parser.error("无效 --link-parent")
     if args.packages_file:
         args.packages = ",".join(args.packages_file.read_text().splitlines())
     return args
@@ -91,8 +96,18 @@ def binding(args, home, state):
     repo = args.doc_target.parent
     info = repo.stat()
     identity = dict(home=str(home), target=str(args.doc_target), source=str(args.meta.resolve()),
-                    project=[info.st_dev, info.st_ino], environment=state)
+                    project=[info.st_dev, info.st_ino], environment=state,
+                    name=doc_name(args), layer=doc_layer(args),
+                    link_parent=str(args.link_parent) if args.link_parent else None)
     return sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest().encode()
+
+
+def doc_name(args):
+    return args.name if args.name is not None else args.doc_target.name
+
+
+def doc_layer(args):
+    return args.layer if args.layer is not None else "application"
 
 
 def retry_anchors(home, repo):
@@ -131,22 +146,40 @@ def docs_stage(args, home, installed):
 
 
 def seed(args, home, expected):
-    repo = args.doc_target.parent
-    options = dict(identity=repo.name, layer="application", source=str(args.meta),
-                   path_config=dict(repo_dir=repo.name, doc_dir=args.doc_target.name,
-                                    agent_root=str(home), agent_dir=".agents"))
-    plan = library.preview_seed_library(repo, **options)
-    print(json.dumps(plan, ensure_ascii=False), flush=True)
+    target = args.doc_target
+    if os.path.lexists(target) and not target.is_dir():
+        raise ValueError("目标路径不是目录")
+    name, layer = doc_name(args), doc_layer(args)
+    plan = initialize.preview(target, name, layer)
+    print("远端未核实：仅核对本地 Git 配置", flush=True)
+    print(json.dumps(plan, ensure_ascii=False, sort_keys=True), flush=True)
     if not args.preview:
         if binding(args, home, verified_state(home)) != expected:
             raise ValueError("环境已变化")
-        library.seed_library(repo, approve=library.approval_digest(plan), **options)
+        result = initialize.apply(target, name, layer, plan["approval"])
+        print(json.dumps(result, ensure_ascii=False, sort_keys=True), flush=True)
+    if args.link_parent is not None:
+        link_stage(args, target)
+
+
+def link_stage(args, target):
+    parent = args.link_parent
+    try:
+        read_metadata(parent)
+        from modules.knowledge.federation import relationships
+        plan = relationships.preview(target, parent)
+        print("预览 kb-link" if args.preview else "执行 kb-link", flush=True)
+        print(json.dumps(plan, ensure_ascii=False, sort_keys=True), flush=True)
+        if not args.preview:
+            relationships.apply(target, parent, plan["approval"])
+    except (ValueError, OSError, RuntimeError, ImportError) as exc:
+        raise ValueError(f"建联失败（已保留初始化）: {exc}") from exc
 
 
 def run(args, home):
     installed = None
     failed = False
-    for name, stage in (("agent-install", agent_stage), ("kb-install", docs_stage)):
+    for name, stage in (("agent-install", agent_stage), ("kb-init", docs_stage)):
         if args.components == "agent" and stage is docs_stage:
             continue
         if args.components == "docs" and stage is agent_stage:
@@ -160,7 +193,7 @@ def run(args, home):
         except (OSError, ValueError, RuntimeError, subprocess.CalledProcessError) as exc:
             print(f"{name}: {exc}", file=sys.stderr)
             if installed:
-                print("部分完成：Agent 安装已保留，请重试 --components=docs", file=sys.stderr)
+                print("部分完成：已完成步骤已保留，请重试 --components=docs", file=sys.stderr)
             if not args.preview:
                 return 1
             failed = True

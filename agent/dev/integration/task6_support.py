@@ -36,7 +36,7 @@ class Task6BootstrapCase(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(prefix="task6-")
         self.addCleanup(self.tmp.cleanup)
-        self.root = Path(self.tmp.name)
+        self.root = Path(self.tmp.name).resolve()
         self.home = self.root / "home"
         self.project = self.root / "project"
         write(self.project / "README.md", "# Project\n")
