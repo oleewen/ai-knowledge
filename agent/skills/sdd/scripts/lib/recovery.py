@@ -11,6 +11,7 @@ import yaml
 from .acceptance import acceptance_errors, requirements_digest
 from .evidence import check_references, evidence_record
 from .ownership import verified_claim, digest, locked, publish, read_record, signature, snapshot, verify
+from .stage_evidence import compliant
 from .tickets import Snapshot, execution_records, inspect_feature, load_ticket
 from .workspace import export_materials, resolve_feature, resolve_issue
 
@@ -212,8 +213,12 @@ def dirty(root, main, feature, evidence, records, token):
         if feature.parent == root / ".sdd":
             allowed.update(view.paths.values())
             allowed.update(feature / name for name in refs)
-    return any(entry and (not entry.startswith("?? ") or root / entry[3:] not in allowed)
-               for entry in entries)
+    for entry in filter(None, entries):
+        if not entry.startswith("?? "):
+            return True
+        if root / entry[3:] not in allowed and not compliant(root, entry[3:]):
+            return True
+    return False
 
 
 def execution(args):

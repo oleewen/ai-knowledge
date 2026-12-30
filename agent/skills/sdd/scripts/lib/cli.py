@@ -44,7 +44,9 @@ def execution_command(args):
 
 def main(argv=None):
     parser = argparse.ArgumentParser()
+    from .stage_evidence import register
     commands = parser.add_subparsers(required=True)
+    register(commands)
     for name in ("check", "status"):
         sub = commands.add_parser(name)
         sub.add_argument("feature")

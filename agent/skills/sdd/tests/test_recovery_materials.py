@@ -1,4 +1,6 @@
 import hashlib
+import json
+import subprocess
 import os
 from pathlib import Path
 import sys
@@ -94,6 +96,23 @@ class RecoveryMaterials(unittest.TestCase):
                 path.write_text("unfinished")
                 self.assertEqual(self.call(*self.resume)["action"], "preserve")
                 path.rename(self.root / ("saved-" + path.name))
+
+    def test_recovery_exempts_verified_stage_records_across_tasks(self):
+        (self.main / ".git/info/exclude").write_text(".sdd/evidence/\n")
+        self.claim()
+        paths = []
+        for name in ("first", "second"):
+            result = subprocess.run(
+                [sys.executable, "-B", test_ownership.CLI, "evidence-append",
+                 "--workspace", self.main, "--new", name], cwd=self.main,
+                input=json.dumps(dict(stage="impact", version="v1", dependencies={},
+                                      result="passed", basis=["test"], body="ok")),
+                capture_output=True, text=True, check=True)
+            paths.append(Path(json.loads(result.stdout)["path"]))
+        self.call(*self.baseline)
+        self.assertEqual(self.call(*self.resume)["action"], "reassign")
+        paths[1].write_bytes(paths[0].read_bytes())
+        self.assertEqual(self.call(*self.resume)["action"], "preserve")
 
     def test_staged_material_is_user_work(self):
         self.claim()

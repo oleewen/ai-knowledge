@@ -14,6 +14,6 @@
 
 sdd 核实同一最终候选的完整检查和联合回放，按[实际票数](../contracts/acceptance.md#记录)留证。全票 resolved 后用实际现场设置 SDD_ACCEPTANCE_CONTEXT，确认 status 为 completed，记录本次工作树内写权标记的创建归属，再按[释放规则](../contracts/execution.md#释放与历史核查)释放并记录两份空闲标记的文件身份、纳秒修改时间和摘要，报告版本、证据和风险，保留活动目录。
 
-禁止原生步骤提前清理工作树。释放后由 sdd 发起[本地收尾](../contracts/finish.md)，未获批准时交付止于本地集成分支。
+禁止原生步骤提前清理工作树。释放后由 sdd 发起[完整交付](../workflow.md#完整交付)，未获批准时交付止于本地集成分支。
 
 见[本阶段排障](../gotchas.md#implement-spec)。

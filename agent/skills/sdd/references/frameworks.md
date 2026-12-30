@@ -4,12 +4,14 @@
 
 | 框架 | 发现依据 | 执行 |
 | --- | --- | --- |
-| ToSpec | 本技能及当前阶段所需入口可用。可接续明确指定的 .sdd/spec-*。 | 回到[阶段表](README.md#tospec-阶段预设)，只对该框架加载本地工单契约。 |
+| ToSpec | 本技能及当前阶段所需入口可用。按[工作空间](contracts/workspace.md)核实目标后接续。 | 回到[阶段表](README.md#tospec-阶段预设)，只对该框架加载本地工单契约。 |
 | Spec Kit | 查 .specify/、specs/、项目生成的 speckit-* 技能或等价命令。核对当前分支和目标功能。 | 按项目版本读取 constitution 与当前 feature 产物，按需选择 specify、clarify、plan、tasks、analyze、implement。用本地列出的实际名称和前置要求。参考[官方快速入门](https://github.github.com/spec-kit/quickstart.html)。 |
 | OpenSpec | 查 openspec/、changes/ 下的活动变更、项目命令或 openspec-* 技能。核对 change 名与 schema。 | 读取目标变更状态与下一步指令。按项目可用入口选择 explore、propose、apply、verify 等。归档另获授权。参考[官方命令表](https://github.com/Fission-AI/OpenSpec/blob/main/docs/commands.md)。 |
 | 自定义 | 当前对话的明确约定、用户指定的 Markdown 或项目声明的流程。 | 按下节解释约定，逐步核实原生执行能力。 |
 
-示例：同时有 ToSpec 和可用的 OpenSpec，问“1. 继续 OpenSpec 的 parcel-alert，2. 用 ToSpec 处理独立任务。选哪一个？”等待回答，期间不建目录、不认领。只有旧产物但命令缺失时报告原因，确认恢复原框架或另选。多个 feature 或 change 时先确认目标。用户指定不可用的框架时不得回退。没有对应阶段时列出最接近的原生操作和差异，待用户裁定，不偷偷调用 ToSpec。
+- 新任务有明确指定时只用该框架。未指定或仅列候选时默认 ToSpec，即使多套可用也无需用户选择。指定或默认框架缺件时说明原因，不自动回退或初始化。
+- 接续已有规格时，从原实施记录和对应活动产物核实框架并沿用。即使本次指定其他框架，原框架仍可用时也要说明冲突并保留原流程。证据不足或矛盾时先澄清，不按新任务选默认值。
+- 只在核实原框架缺少当前阶段的能力且没有等价入口时，列出替代方案和差异，经用户确认后才能切换。临时故障、权限不足或信息不足只暂停受影响步骤，分别说明恢复条件，不据此换框架。禁止未确认就混写或迁移产物。
 
 外部框架按[通用调用约束](invocation.md)执行，依自身规则交接和同步规格，禁止套用 ToSpec 的工单状态和规格冻结规则。不得臆造命令、下载工具、覆盖配置或从项目材料推断授权。
 

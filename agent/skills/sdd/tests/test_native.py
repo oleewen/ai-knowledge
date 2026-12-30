@@ -42,6 +42,17 @@ class NativeStages(unittest.TestCase):
         self.assertTrue(any("@sdd @grilling" in row["prompt"] and row["expect"] == "sdd"
                             for row in cases))
 
+    def test_context_handoffs_cover_installed_presets(self):
+        cases = json.loads((ROOT / "evals/routing.json").read_text())["handoffs"]
+        presets = {p.stem for p in (ROOT / "references/tospec").glob("*.md")}
+        self.assertEqual({case["stage"] for case in cases}, presets)
+        for case in cases:
+            with self.subTest(case=case):
+                words = case["prompt"].split()
+                self.assertIn(words[0], {"@sdd", "/sdd", "$sdd"})
+                self.assertFalse({word[1:] for word in words[1:] if word.startswith(("@", "/", "$"))} & presets)
+                self.assertTrue(case["context"].strip())
+
     def test_grilling_provider_order_and_handoff(self):
         refs = ROOT / "references"
         preset = (refs / "tospec/grilling.md").read_text()
@@ -79,7 +90,15 @@ class NativeStages(unittest.TestCase):
     def test_finish_handoff_and_authority(self):
         refs = ROOT / "references"
         for stage in ("implement", "implement-spec"):
-            self.assertIn("](../contracts/finish.md)", (refs / f"tospec/{stage}.md").read_text())
+            self.assertIn("](../workflow.md#完整交付)", (refs / f"tospec/{stage}.md").read_text())
+        for stage in ("change-impact-analysis", "finish", "retro"):
+            for doc in ("workflow.md", "README.md"):
+                self.assertIn(f"](tospec/{stage}.md)", (refs / doc).read_text())
+        self.assertIn("](finish.md)", (refs / "tospec/change-impact-analysis.md").read_text())
+        preset = (refs / "tospec/finish.md").read_text()
+        self.assertIn("](../contracts/finish.md)", preset)
+        self.assertIn("result=completed", preset)
+        self.assertIn("](retro.md)", preset)
         policy = (refs / "contracts/finish.md").read_text()
         for rule in ("统一确认一次", "禁止合入 `main`", "原始基线分支", "受委派者",
                      "无待处理资源", "git branch -d", "禁止强制", "不推送"):
@@ -152,7 +171,7 @@ class NativeStages(unittest.TestCase):
         index = (ROOT / "references/README.md").read_text()
         troubleshooting = (ROOT / "references/gotchas.md").read_text()
         presets = ROOT / "references/tospec"
-        self.assertEqual({p.stem for p in presets.glob("*.md")}, NAMES)
+        self.assertEqual({p.stem for p in presets.glob("*.md")}, NAMES | {"change-impact-analysis", "finish", "retro"})
         for name in NAMES:
             rel = f"tospec/{name}.md"
             self.assertIn(f"]({rel})", index)
@@ -160,7 +179,7 @@ class NativeStages(unittest.TestCase):
             self.assertIn(f"## {heading}\n", troubleshooting)
             self.assertTrue((ROOT / "references" / rel).read_text().strip(), rel)
             self.assertFalse((ROOT / "references" / name).exists(), name)
-        for trigger in ("@sdd @grilling", "轻量", "简单", "复杂", "多套可用"):
+        for trigger in ("@sdd @grilling", "轻量", "简单", "复杂"):
             self.assertIn(trigger, entry)
 
     def test_native_orchestration_and_coordinator_authority(self):

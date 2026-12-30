@@ -10,6 +10,7 @@ from .evidence import _ticket, check_references, evidence_record
 from .ownership import graph_snapshot, locked, publish, publish_pair
 from .recovery import (baseline_refs, checkout, checksum, git, materials,
                        ticket_refs, verify_closed)
+from .stage_evidence import compliant
 from .tickets import Snapshot, execution_records, inspect_feature, parse_markdown, yaml_blocks
 from .workspace import read_record, resolve_feature, snapshot, verify
 
@@ -75,6 +76,8 @@ def clean(root, expected, base):
                   "--untracked-files=all", "--ignore-submodules=none")
     for item in entries.split("\0"):
         if not item or item in ("!! .sdd-writer", "?? .sdd-writer"):
+            continue
+        if item[:3] in ("!! ", "?? ") and compliant(root, item[3:]):
             continue
         require(item.startswith("!! ") and "/__pycache__/" in item and item.endswith(".pyc")
                 and not (root / item[3:]).is_symlink(), "工作树存在未核实内容")

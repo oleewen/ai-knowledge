@@ -1,4 +1,4 @@
 interface:
   display_name: "SDD 规格驱动开发"
   short_description: "按项目选择规格驱动开发框架，编排 ToSpec 或自定义流程"
-  default_prompt: "使用 $sdd 识别当前框架和阶段，多套可用时先让我选择。"
+  default_prompt: "使用 $sdd 根据上下文选择下一阶段，接续已有规格时沿用原框架，新任务默认用 ToSpec。"
