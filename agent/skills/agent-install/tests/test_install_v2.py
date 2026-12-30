@@ -426,3 +426,43 @@ def test_cli_downgrade_requires_consent_per_skill(tmp_path):
     request.apply(plan["approval"], gate=gate, downgrade=True)
     assert managed.cli_path(home, "sample", "demo") == home / ".agents/cli/demo/1.0.0/.venv/bin/demo"
     assert managed.cli_path(home, "other", "demo") == home / ".agents/cli/demo/2.0.0/.venv/bin/demo"
+
+
+def test_home_activation_requires_bound_approval_and_regression(tmp_path, monkeypatch):
+    import pwd
+    import runpy
+    from types import SimpleNamespace
+    from dev.testing.regression import Gate
+    from modules.platform.distribution.installation import Install
+
+    home = tmp_path / "home"
+    home.mkdir()
+    skill(tmp_path / "agent/skills/sample")
+    request = Install(home, tmp_path, ("sample",))
+    bind = runpy.run_path(str(SCRIPTS / "source_gate.py"))["bind_and_apply"]
+    args = SimpleNamespace(action="preview", activate_home=False, allow_downgrade=False)
+    monkeypatch.setattr(pwd, "getpwuid", lambda uid: SimpleNamespace(pw_dir=str(home)))
+    with pytest.raises(ValueError, match="隔离"):
+        request.apply(request.preview()["approval"], gate=lambda _: "round")
+    monkeypatch.setenv("HOME", str(home))
+    args.activate_home = True
+    with pytest.raises(ValueError, match="禁止激活"):
+        request.check_target(True, writing=True)
+    for key in ("PYTEST_CURRENT_TEST", "AGENT_REGRESSION_ACTIVE", "TEST_ROUND_ID", "TEST_CASE_DIR", "CI"):
+        monkeypatch.delenv(key, raising=False)
+    evidence = dict(ready=True, round_id="r", baseline="b", full="f", integration="i")
+    monkeypatch.setattr(Gate, "preview", lambda self: evidence)
+    monkeypatch.setattr(Gate, "ensure", lambda self, baseline: evidence)
+    monkeypatch.setattr(Gate, "recheck", lambda self, receipt: None)
+    plan = request.preview()
+    bind(request, plan, args, tmp_path)
+    args.action = "apply"
+    args.approve = Gate(tmp_path).bind(request.preview()["approval"])["approval"]
+    with pytest.raises(ValueError, match="重新预览"):
+        bind(request, request.preview(), args, tmp_path)
+    args.approve = plan["approval"]
+    with pytest.raises(ValueError, match="双套"):
+        request.apply(request.preview()["approval"], gate=lambda _: "round", activate_home=True)
+    assert not list(home.iterdir())
+    bind(request, request.preview(), args, tmp_path)
+    assert (home / ".agents/skills/sample/SKILL.md").is_file()

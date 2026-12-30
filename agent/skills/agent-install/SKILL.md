@@ -9,9 +9,9 @@ description: >
 
 # agent-install
 
-**第二版隔离预览**
+**第二版安装预览**
 
-使用 `scripts/agent-install.sh preview --home PATH`，或用 `python3 -IB scripts/install.py preview` 传入相同参数。仅在隔离环境中验证，源码执行拒绝真实主目录。第二版预览失败时停止，不回退到旧命令。
+使用 `scripts/agent-install.sh preview --home PATH`，或用 `python3 -IB scripts/install.py preview` 传入相同参数。开发和测试仅用隔离目标。用户主动要求从仓库源码安装到真实主目录时，预览和执行均须带 `--activate-home`。第二版预览失败时停止，不回退到旧命令。
 
 - 源码默认识别自身元库，也可用 `--meta REPO`。用 `--packages kn-ontology,core/writing` 选择包，省略时使用默认技能和公共根。重装时选原组合，逐项核对版本、依赖、受影响的技能、保护项和链接。降级须另获明确同意，并通过同轮 Full 与 Integration 回归。
 - 外部技能单独用 `--from PATH`。只读核查来源和每个选中技能的指令、可执行文件、安装脚本与 CLI 制品，记录网络去向、文件读写、权限及风险。预览提示仅供定位，不能代替全文审查。不得运行来源代码。核实 CLI 版本与摘要，说明将写入的独立 Python 环境、启动器和链接。
@@ -36,7 +36,7 @@ description: >
 
 ## 最少输入 / 风险约束
 
-沿用已给来源、隔离主目录和包选择。历史布局仅提示。按[授权与停点](references/gates.md)核对预览、批准摘要和回归结果。
+沿用已给来源、目标主目录和包选择。历史布局仅提示。按[授权与停点](references/gates.md)核对预览、批准摘要和回归结果。
 
 ## 产出
 

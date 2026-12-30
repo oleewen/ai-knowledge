@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
 import sys
 from typing import Callable
@@ -268,10 +269,24 @@ class Install:
                     owners=plan.environment["files"], links=plan.environment["links"],
                     regression=None if self.external else "Full / Integration 未核实")
 
-    def apply(self, approval, *, gate=None, downgrade=False, reviewed=False):
-        """For isolated callers. gate must verify a single Full + Integration round."""
-        if self.home.samefile(Path.home()):
-            raise ValueError("仅限隔离目标")
+    def check_target(self, activate_home, *, writing):
+        current = self.home.samefile(Path.home())
+        account = current
+        if os.name == "posix":
+            import pwd
+            account = self.home.samefile(pwd.getpwuid(os.getuid()).pw_dir)
+        if activate_home:
+            if self.external or not (current and account):
+                raise ValueError("激活仅支持当前账户的真实主目录与仓库源码")
+            if any(os.getenv(key) for key in ("AGENT_REGRESSION_ACTIVE", "TEST_ROUND_ID",
+                                             "PYTEST_CURRENT_TEST", "TEST_CASE_DIR", "CI")):
+                raise ValueError("测试或回归环境禁止激活真实主目录")
+        elif writing and (current or account):
+            raise ValueError("默认仅限隔离目标，真实主目录须显式预览并批准激活")
+
+    def apply(self, approval, *, gate=None, downgrade=False, reviewed=False, activate_home=False):
+        """The source adapter verifies a single Full + Integration round."""
+        self.check_target(activate_home, writing=True)
         plan = self.preview()
         if plan["approval"] != approval:
             raise ValueError("计划已变化，须重新审核")
@@ -284,7 +299,12 @@ class Install:
         if not self.external and not evidence:
             raise ValueError("回归未通过")
 
+        if activate_home and (not isinstance(evidence, dict) or evidence.get("ready") is not True
+                              or not all(evidence.get(k) for k in ("round_id", "baseline", "full", "integration"))):
+            raise ValueError("真实主目录须有完整双套回归证据")
+
         def reload():
+            self.check_target(activate_home, writing=True)
             if not self.external and gate(repo) != evidence:
                 raise ValueError("回归证据已变化")
             source = self.source()

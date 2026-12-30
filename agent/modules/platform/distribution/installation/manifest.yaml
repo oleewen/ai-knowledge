@@ -1,6 +1,6 @@
 kind: module
 name: platform/distribution/installation
-version: 2026.1219.1
+version: 2026.1230.1
 dependencies:
   platform/distribution/resolution: '[1.0.0, 2.0.0)'
   core/foundation/common/filesystem: '[1.2.0, 2.0.0)'
