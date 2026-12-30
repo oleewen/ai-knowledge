@@ -9,6 +9,7 @@ from modules.knowledge.ontology.model.src.business import (
 )
 from modules.knowledge.ontology.model.src.delivery import derive_delivery, validate_delivery
 from modules.knowledge.ontology.model.src.identity import derive_decisions
+from modules.knowledge.ontology.model.src.product import derive_products, validate_products
 
 _SCHEMAS = Path(__file__).parents[1] / "schemas"
 _MODEL_FILES = {"definitions-1": "definitions.json", "definitions-2": "definitions-2.json"}
@@ -37,7 +38,7 @@ def _references(schema, key, verb, targets, rule, rows, edges):
         if not isinstance(target, str):
             raise ValueError(f"{key} {verb} 引用格式错误")
         if "fragment" in rule:
-            target, _, local = target.rpartition("/")
+            target, _, local = target.rpartition(rule.get("separator", "/"))
             attrs = rows.get(target, {}).get("attributes", {})
             records = attrs.get(rule["fragment"], []) if isinstance(attrs, dict) else []
             if not any(record["local_id"] == local for record in records):
@@ -150,6 +151,8 @@ def _index(schema, rows, full=False):
                         schema["attributes"].get(item["type"], {}), declarations, item["edges"])
     if full:
         validate_business(declarations, index, schema["version"])
+        if schema["version"] == "definitions-2":
+            validate_products(declarations, index)
         validate_delivery(declarations, index)
         for item in index.values():
             item["edges"] = list(dict.fromkeys(item["edges"]))
@@ -220,6 +223,7 @@ def _preview(snapshot):
             derive_decisions(result, previous)
             derive_consumptions(result, rows)
             derive_transitions(result, rows)
+            derive_products(result, rows)
         derive_delivery(result, rows)
     for source in sorted(visible):
         for verb, target in index[source]["edges"]:

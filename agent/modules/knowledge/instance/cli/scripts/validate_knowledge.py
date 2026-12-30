@@ -32,9 +32,10 @@ def validate_definitions(text):
                 if item["type"] == "BSD" and item.get("authorization") == "UNVERIFIED":
                     report.add("definitions", "UNVERIFIED", key, "definitions.bsd.authorization",
                                "可见范围内缺少核实业务子域授权所需的证据")
-                if item["type"] == "DC":
+                if item["type"] in ("DC", "UC"):
+                    rule = "definitions.dc.dependency_cycle" if item["type"] == "DC" else "definitions.uc.dc_paths"
                     for message in item.get("warnings", []):
-                        warnings.append(dict(object=key, rule="definitions.dc.dependency_cycle", evidence=message))
+                        warnings.append(dict(object=key, rule=rule, evidence=message))
     result = dict(report.finish(), scenario="definitions", required_checks=["definitions"])
     if warnings:
         result["warnings"] = warnings

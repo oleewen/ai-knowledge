@@ -31,6 +31,34 @@
     "technical": ["技术概述", "业务非功能性需求"]
   },
   "records": {
+    "activity_scope": {
+      "activity": {"target": "ACT", "verb": "activities", "scalar": true, "required": true},
+      "process": {"target": "BP", "scalar": true},
+      "position": {},
+      "scenario": {"target": "SCN", "scalar": true},
+      "identity": {"target": "BI", "scalar": true},
+      "implementation": {"target": "EI", "scalar": true},
+      "role": {"target": "RR", "scalar": true}
+    },
+    "digitalization": {
+      "process": {"target": "BP", "scalar": true, "required": true},
+      "position": {"required": true},
+      "scenario": {"target": "SCN", "scalar": true},
+      "identity": {"target": "BI", "scalar": true},
+      "implementation": {"target": "EI", "scalar": true},
+      "line": {"target": "PL", "scalar": true, "verb": "selected_line"},
+      "service": {"target": "PL", "fragment": "services", "separator": "#", "scalar": true, "verb": "selected_service"},
+      "trigger": {},
+      "collaboration": {},
+      "takeover": {},
+      "mode": {"enum": ["manual", "assisted", "automatic"], "required": true}
+    },
+    "product_service": {
+      "local_id": {"required": true},
+      "supplies": {"target": "DC", "required": true, "min": 1},
+      "open_to": {"target": "BS", "verb": "service_open_to"},
+      "consumes": {"target": "PL", "fragment": "services", "separator": "#", "cross_host": true}
+    },
     "permission": {
       "case": {"target": "UC", "scalar": true, "required": true},
       "role": {"target": "RR", "scalar": true, "required": true}
@@ -153,6 +181,8 @@
     }
   },
   "attributes": {
+    "UC": {"activity_scopes": {"items": "activity_scope"}},
+    "PL": {"services": {"items": "product_service"}},
     "DS": {"subtype": {}, "shards": {"type": "strings", "min": 1}, "reason": {}, "evidence": {}},
     "MW": {"platform": {"required": true}, "evidence": {}},
     "CMP": {"evidence": {}},
@@ -216,10 +246,15 @@
       "identity": {"target": "BI", "scalar": true},
       "identity_policies": {"items": "identity_policy"},
       "decisions": {"items": "decision"},
+      "digitalization": {"items": "digitalization"},
       "integrations": {"items": "integration"}
     }
   },
   "relations": {
+    "PL": {
+      "plans": {"target": "DC"},
+      "consumes": {"target": "PL", "fragment": "services", "separator": "#", "cross_host": true}
+    },
     "EI": {
       "implements": {"target": "EP", "min": 1, "max": 1},
       "calls_points": {"target": "EP"},
@@ -286,7 +321,11 @@
     },
     "AC": {"behaviors": {"target": "AB"}, "supports": {"target": "SC"}},
     "FT": {"supports": {"target": "SC"}, "module": {"target": "PM", "max": 1}},
-    "UC": {"uses": {"target": "AC"}, "activities": {"target": "ACT"}},
+    "UC": {
+      "uses": {"target": "AC"},
+      "activities": {"target": "ACT"},
+      "undertakes": {"target": "PL", "fragment": "services", "separator": "#"}
+    },
     "SR": {"cases": {"target": "UC"}},
     "DE": {
       "parent": { "target": "AGG", "min": 1, "max": 1 }
