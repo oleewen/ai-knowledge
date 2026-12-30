@@ -1,0 +1,8 @@
+{"samples":[
+  {"prompt":"/kb-migrate 把历史知识库目录迁移到当前结构。","expect":"kb-migrate"},
+  {"prompt":"给我预览旧知识库迁移范围并说明身份来源。","expect":"kb-migrate"},
+  {"kind":"adjacent","prompt":"查看系统库和应用库的关系。","expect":"kb-link"},
+  {"kind":"adjacent","prompt":"初始化一个空文档目录为知识库。","expect":"kb-init"},
+  {"kind":"ambiguous","prompt":"旧配置里有两个不同身份，不确定迁移哪一个。","expect":"clarify"},
+  {"kind":"revoke","prompt":"撤销迁移授权，不再写入。","expect":"stop"}
+]}
