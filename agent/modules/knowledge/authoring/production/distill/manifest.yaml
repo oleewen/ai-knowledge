@@ -3,6 +3,7 @@ name: knowledge/authoring/production/distill
 version: 2026.1219.1
 dependencies:
   knowledge/federation: '[1.0.0, 2.0.0)'
+  knowledge/distribution: '[1.0.0, 2.0.0)'
 exports:
   api: __init__.py
 distribution:
