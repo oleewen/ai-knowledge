@@ -111,6 +111,42 @@ class BatchTests(unittest.TestCase):
         self.finish(p, action="retry-settle", fail=True)
         self.assertEqual(self.buffer.read_bytes(), TABLE.encode())
 
+    def test_retry_only_settles_accepted_originals_at_one_of_three_namesakes(self):
+        other = self.root / "other" / "order.md"
+        other.parent.mkdir()
+        other.write_bytes(self.chapter.read_bytes())
+        same = "| 订单 | [退款](other/order.md#refund) | " + FIRST + " |\r\n"
+        source = TABLE.replace("[A] 创建说明", FIRST).replace("\r\n## 备注", same + "\r\n## 备注")
+        self.buffer.write_bytes(source.encode())
+        self.git("add", ".")
+        self.git("commit", "-qm", "same title and original across paths and anchors")
+
+        def pending(cell):
+            return source.replace("  " + FIRST + "  |", "  " + cell + "  |").encode()
+
+        self.buffer.write_bytes(pending(FIRST + "<br>" + NEXT + "<br>[A] 未选"))
+        plan = self.prepare(FIRST, NEXT)
+        self.assertEqual(self.git("show", "HEAD:overview.md"), pending(FIRST + "<br>" + NEXT))
+        before = self.chapter.read_bytes(), self.buffer.read_bytes()
+        self.finish(plan, accepted=False, fail=True)
+        self.finish(plan, action="retry-settle", fail=True)
+        self.assertEqual((self.chapter.read_bytes(), self.buffer.read_bytes()), before)
+
+        keep = "[U] 改写<br>[A] 未选<br>[D] 冲突待核对<br>[A] 后加"
+        self.buffer.write_bytes(pending(FIRST + "<br>" + keep))
+        result = self.finish(plan)
+        self.assertEqual((result["settled"], result["remaining"]), ([FIRST], [NEXT]))
+        self.assertEqual(self.buffer.read_bytes(), pending(keep))
+        stamp = self.chapter.stat().st_mtime_ns
+        self.buffer.write_bytes(pending(NEXT + "<br>" + keep))
+        self.finish(plan, action="retry-settle", accepted=False, fail=True)
+        self.assertEqual(self.buffer.read_bytes(), pending(NEXT + "<br>" + keep))
+        self.assertEqual(self.finish(plan, action="retry-settle")["settled"], [NEXT])
+        self.assertEqual(self.chapter.stat().st_mtime_ns, stamp)
+        self.assertEqual(other.read_bytes(), before[0])
+        self.assertEqual(self.buffer.read_bytes(), pending(keep))
+        self.assertEqual(self.git("show", "HEAD:overview.md"), pending("—"))
+
     def test_partial_retry_skips_reentered_original(self):
         both = TABLE.replace(FIRST, FIRST + "<br>" + NEXT)
         self.buffer.write_bytes(both.encode())
@@ -125,6 +161,22 @@ class BatchTests(unittest.TestCase):
         self.assertEqual(self.chapter.stat().st_mtime_ns, stamp)
         self.assertEqual(self.buffer.read_bytes(), TABLE.encode())
         self.assertEqual(self.git("show", "--format=", "--name-only"), b"overview.md\n")
+
+    def test_source_edit_during_commit_stops_before_worktree_replacement(self):
+        plan = self.prepare(FIRST)
+        before = self.chapter.read_bytes(), self.git("ls-files", "--stage")
+        # Simulate another writer after the branch moves, before checkout.
+        hooks = self.root / ".git" / "hooks"
+        self.git("config", "core.hooksPath", str(hooks))
+        hook = hooks / "reference-transaction"
+        hook.write_text('#!/bin/sh\nif [ "$1" = committed ]; then\n'
+                        '    printf "现场改写\\n" > overview.md\nfi\n')
+        hook.chmod(0o755)
+        self.finish(plan, fail=True)
+        self.assertEqual(self.buffer.read_text(), "现场改写\n")
+        self.assertEqual((self.chapter.read_bytes(), self.git("ls-files", "--stage")), before)
+        self.finish(plan, action="retry-settle", fail=True)
+        self.assertEqual(self.buffer.read_text(), "现场改写\n")
 
     def test_uncertain_progress_or_changed_original_never_writes(self):
         p = self.prepare(FIRST)
