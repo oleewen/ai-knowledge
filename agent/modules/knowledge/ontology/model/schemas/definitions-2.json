@@ -60,6 +60,26 @@
       "components": {"type": "strings"},
       "transitions": {"type": "strings"}
     },
+    "observation": {
+      "fact_id": {"required": true},
+      "message_id": {},
+      "occurred_at": {"required": true},
+      "confirmed_at": {"required": true},
+      "corrects": {},
+      "revokes": {},
+      "basis": {}
+    },
+    "consumption": {
+      "event": {"target": "BE", "scalar": true, "required": true, "cross_host": true, "verb": "handles"},
+      "purpose": {"enum": ["start", "wait", "advance"], "required": true},
+      "mode": {"enum": ["verify_existing", "new"], "required": true},
+      "fact_id": {},
+      "after": {},
+      "review_rule": {"target": "BR", "scalar": true},
+      "correlation": {"required": true},
+      "match": {"required": true},
+      "completion": {"required": true}
+    },
     "activity_position": {
       "local_id": {"required": true},
       "activity": {"target": "ACT", "scalar": true},
@@ -114,9 +134,17 @@
       "executing_role": {"target": "RR", "scalar": true},
       "service_mode": {"enum": ["self_service", "proxy", "proactive", "not_applicable"]}
     },
-    "ACT": {"meaning": {}, "result": {}, "writes": {"items": "object_write"}},
+    "BE": {
+      "subject": {"required": true},
+      "scope": {"required": true},
+      "credential": {"required": true},
+      "identity_basis": {"required": true},
+      "observations": {"items": "observation"}
+    },
+    "ACT": {"meaning": {}, "result": {}, "request": {}, "writes": {"items": "object_write"}},
     "BP": {
       "activities": {"items": "activity_position"},
+      "consumptions": {"items": "consumption"},
       "intermediate_states": {"type": "strings", "min": 1},
       "recovery": {}
     },
@@ -165,12 +193,8 @@
     },
     "BP": {
       "scenario": {"target": "SCN", "min": 0, "max": null},
-      "handles": {"target": "BE", "min": 0, "max": null, "cross_host": true},
       "objects": {"target": "BO", "min": 0, "max": null, "cross_host": true},
       "rules": {"target": "BR", "min": 0, "max": null}
-    },
-    "SCN": {
-      "handles": {"target": "BE", "min": 0, "max": null, "cross_host": true}
     },
     "ACT": {
       "reads": {"target": "BO", "cross_host": true},

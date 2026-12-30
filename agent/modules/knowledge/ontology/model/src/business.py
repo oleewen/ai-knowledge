@@ -1,4 +1,5 @@
 """企业与业务主定义的跨实体约束。"""
+from datetime import datetime
 
 
 def _ancestors(key, parents):
@@ -241,6 +242,85 @@ def derive_transitions(visible, rows):
                 ]
 
 
+def _instant(key, value):
+    try:
+        stamp = datetime.fromisoformat(value.removesuffix("Z") + "+00:00" if value.endswith("Z") else value)
+    except ValueError:
+        raise ValueError(f"{key} 业务时间格式错误") from None
+    if stamp.tzinfo is None:
+        raise ValueError(f"{key} 业务时间缺少时区")
+    return stamp
+
+
+def _event_facts(key, observations):
+    """按 BE 内的事实身份归并样例，技术消息只提供通知线索。"""
+    facts, messages = {}, {}
+    for observation in observations:
+        record = observation.copy()
+        identity = record.pop("fact_id")
+        message = record.pop("message_id", None)
+        if facts.setdefault(identity, record) != record:
+            raise ValueError(f"{key} {identity} 同一事实的记录冲突")
+        if message:
+            messages.setdefault(identity, set()).add(message)
+    notifications = set().union(*messages.values())
+    if key in facts or key in notifications or not notifications.isdisjoint(facts):
+        raise ValueError(f"{key} 事件定义、事实和消息身份须分离")
+    originals = {}
+    for identity, record in facts.items():
+        if "revokes" in record and "corrects" in record:
+            raise ValueError(f"{key} {identity} 更正与撤销不能合并声明")
+        original = record.get("revokes") or record.get("corrects")
+        if bool(original) != ("basis" in record):
+            raise ValueError(f"{key} {identity} 须同时保留原事实引用和更正或撤销依据")
+        if original:
+            if original not in facts or _instant(key, facts[original]["occurred_at"]) > _instant(key, record["occurred_at"]):
+                raise ValueError(f"{key} {identity} 原事实不存在或发生在变更之后")
+            originals[identity] = original
+        if _instant(key, record["confirmed_at"]) < _instant(key, record["occurred_at"]):
+            raise ValueError(f"{key} {identity} 确认时间早于发生时间")
+        record["message_ids"] = sorted(messages.get(identity, ()))
+    for identity in originals:
+        if identity in _ancestors(originals[identity], originals):
+            raise ValueError(f"{key} {identity} 原事实引用成环")
+    return facts
+
+
+def _check_consumptions(rows, index):
+    pending = {(event, identity) for event, item in index.items()
+               for identity, fact in item.get("facts", {}).items() if "basis" in fact}
+    for key, row in rows.items():
+        for use in row.get("attributes", {}).get("consumptions", []):
+            if (use["mode"] == "new") != ("after" in use):
+                raise ValueError(f"{key} 仅等待新事实时须指定起算时点")
+            cutoff = _instant(key, use["after"]) if "after" in use else None
+            if "fact_id" not in use:
+                continue
+            fact = index[use["event"]]["facts"].get(use["fact_id"])
+            if not fact:
+                raise ValueError(f"{key} 引用的事实不存在")
+            if cutoff and _instant(key, fact["occurred_at"]) <= cutoff:
+                raise ValueError(f"{key} 已有事实不能作为指定时点后的新事实")
+            if "basis" in fact:
+                if "review_rule" not in use:
+                    raise ValueError(f"{key} 更正或撤销须按 BR 复评，禁止级联撤销")
+                pending.discard((use["event"], use["fact_id"]))
+    if pending:
+        event, identity = min(pending)
+        raise ValueError(f"{event} {identity} 缺少关联复评流程")
+
+
+def derive_consumptions(visible, rows):
+    """按可见的 BP、BE 和复评规则保留每次消费的事实依据。"""
+    for row in rows:
+        uses = row.get("attributes", {}).get("consumptions", [])
+        if uses and row["local_id"] in visible:
+            visible[row["local_id"]]["consumptions"] = [
+                use.copy() for use in uses if use["event"] in visible
+                and ("review_rule" not in use or use["review_rule"] in visible)
+            ]
+
+
 def validate_business(rows, index, version):
     _forests(rows, version)
     handled = {event for row in rows.values() for event in row.get("relations", {}).get("handles", [])}
@@ -253,9 +333,13 @@ def validate_business(rows, index, version):
                 index[key]["domain_status"] = "UNASSIGNED"
         if version == "definitions-2" and row["type"] in ("DC", "ACT"):
             _check_use(key, row, rows)
-        if row["type"] == "BE" and key not in handled:
-            raise ValueError(f"{key} 缺少事件承接")
         attrs = row.get("attributes", {})
+        if row["type"] == "BE":
+            if version == "definitions-1" and key not in handled:
+                raise ValueError(f"{key} 缺少事件承接")
+            if version == "definitions-2":
+                index[key].update({field: attrs[field] for field in ("subject", "scope", "credential", "identity_basis")})
+                index[key]["facts"] = _event_facts(key, attrs.get("observations", []))
         if version == "definitions-2" and row["type"] == "EI":
             if _ARRANGEMENT.intersection(attrs) and attrs.get("kind") != "operating_mode":
                 raise ValueError(f"{key} 仅运作方式 EI 可绑定角色和服务方式")
@@ -297,3 +381,5 @@ def validate_business(rows, index, version):
                 if scope in primary:
                     raise ValueError(f"{key} 同一阶段范围主责冲突")
                 primary.add(scope)
+    if version == "definitions-2":
+        _check_consumptions(rows, index)
