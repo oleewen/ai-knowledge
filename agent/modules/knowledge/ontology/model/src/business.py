@@ -11,7 +11,7 @@ def _ancestors(key, parents):
         key = parents.get(key)
 
 
-def _forests(rows):
+def _forests(rows, version):
     parents, domains = {}, {}
     for key, row in rows.items():
         kind = row["type"]
@@ -34,12 +34,29 @@ def _forests(rows):
             path.append(node)
         checked.update(path)
     for key, domain in domains.items():
+        if version == "definitions-2" and rows[key]["type"] == "BSD":
+            solution = rows[rows[key]["host"]]
+            grants = solution.get("relations", {}).get("authorized_domains", [])
+            if grants and set(grants).isdisjoint(_ancestors(domain, parents)):
+                raise ValueError(f"{key} 超出 BS 授权域 {domain}")
         if rows[key]["type"] in ("EC", "DC"):
             for ancestor in _ancestors(parents.get(key), parents):
                 if ancestor in domains:
                     if domains[ancestor] not in _ancestors(domain, parents):
                         raise ValueError(f"{key} 跨责任域分解")
                     break
+
+
+def _check_use(key, row, rows):
+    links = row.get("relations", {})
+    targets = links.get("uses" if row["type"] == "DC" else "auxiliary_domains", [])
+    if set(targets).intersection(links.get("primary_domain", [])):
+        raise ValueError(f"{key} 主 DC 与辅助 DC 重复")
+    for target in targets:
+        provider = rows[target]
+        grants = provider.get("relations", {}).get("open_to", [])
+        if row["host"] != provider["host"] and row["host"] not in grants:
+            raise ValueError(f"{key} 使用的 {target} 未向 {row['host']} 开放")
 
 
 def _extension(point, host, rows):
@@ -68,6 +85,85 @@ def _extension(point, host, rows):
         raise ValueError(f"{key} 互斥冲突须裁决")
 
 
+def _cycle_members(graph):
+    """按完成顺序反向遍历强连通分量，避免把环外的调用方也标为成环。"""
+    reverse = {node: [] for node in graph}
+    for node, targets in graph.items():
+        for target in targets:
+            reverse[target].append(node)
+
+    seen, order = set(), []
+    for start in graph:
+        stack = [(start, False)]
+        while stack:
+            node, leaving = stack.pop()
+            if leaving:
+                order.append(node)
+            elif node not in seen:
+                seen.add(node)
+                stack.append((node, True))
+                stack.extend((target, False) for target in graph[node])
+
+    while order:
+        start = order.pop()
+        if start not in seen:
+            continue
+        pending, component = [start], []
+        while pending:
+            node = pending.pop()
+            if node in seen:
+                seen.remove(node)
+                component.append(node)
+                pending.extend(reverse[node])
+        if len(component) > 1 or start in graph[start]:
+            yield from component
+
+
+def _warn_dependencies(visible):
+    dependencies = {key: {target for verb, target in item["edges"] if verb == "uses"}
+                    for key, item in visible.items() if item["type"] == "DC"}
+    for key in _cycle_members(dependencies):
+        visible[key]["warnings"] = ["DC 静态依赖环，请核实边界、使用目的和相互等待风险"]
+
+    for item in visible.values():
+        if item["type"] != "ACT":
+            continue
+        primary = dict(item["edges"]).get("primary_domain")
+        if not primary:
+            continue
+        auxiliary = {target for verb, target in item["edges"] if verb == "auxiliary_domains"}
+        for target in sorted(dependencies[primary] ^ auxiliary):
+            side = "主 DC 依赖" if target in dependencies[primary] else "ACT 辅助能力"
+            item.setdefault("warnings", []).append(f"{target} 仅见于{side}，请核实")
+
+
+def derive_domains(visible, ownership):
+    """仅用可见路径核实授权，隐藏的授权或上级域不能充当证据。"""
+    _warn_dependencies(visible)
+    parents, roots, grants = {}, {}, {}
+    for key, item in visible.items():
+        links = dict(item["edges"])
+        if item["type"] in ("DC", "EC"):
+            item.setdefault("domain_status", "ASSIGNED" if "domain" in links else "UNVERIFIED")
+        elif item["type"] == "BS":
+            grants[key] = {target for verb, target in item["edges"] if verb == "authorized_domains"}
+        elif item["type"] in ("BD", "BSD"):
+            if "parent" in links:
+                parents[key] = links["parent"]
+            if "domain" in links:
+                roots[key] = links["domain"]
+
+    for key, item in visible.items():
+        if item["type"] != "BSD":
+            continue
+        host = dict(item["edges"]).get(ownership)
+        domain = next((roots[node] for node in _ancestors(key, parents) if node in roots), None)
+        if domain and key not in roots:
+            item["edges"].append(("domain", domain))
+        authorized = host in grants and not grants[host].isdisjoint(_ancestors(domain, parents))
+        item["authorization"] = "PASS" if authorized else "UNVERIFIED"
+
+
 def derive_usage(visible, ownership):
     """过滤后才能沿承接关系汇总证据。未见证据时保持未知。"""
     for item in visible.values():
@@ -77,12 +173,17 @@ def derive_usage(visible, ownership):
             item["actual_use"] = sorted(used) or None
 
 
-def validate_business(rows, index):
-    _forests(rows)
+def validate_business(rows, index, version):
+    _forests(rows, version)
     handled = {event for row in rows.values() for event in row.get("relations", {}).get("handles", [])}
     libraries = set()
     primary = set()
     for key, row in rows.items():
+        if version == "definitions-2" and row["type"] in ("DC", "EC"):
+            if row.get("relations", {}).get("domain") == []:
+                index[key]["domain_status"] = "UNASSIGNED"
+        if version == "definitions-2" and row["type"] in ("DC", "ACT"):
+            _check_use(key, row, rows)
         if row["type"] == "BE" and key not in handled:
             raise ValueError(f"{key} 缺少事件承接")
         attrs = row.get("attributes", {})
@@ -92,7 +193,8 @@ def validate_business(rows, index):
             _extension(point, row["host"], rows)
         if row["type"] != "BS":
             continue
-        index[key]["actual_use"] = None
+        if version == "definitions-1":
+            index[key]["actual_use"] = None
         if "library" in attrs:
             if attrs["library"] in libraries:
                 raise ValueError(f"{key} 逻辑库重复")
@@ -100,7 +202,9 @@ def validate_business(rows, index):
         for item in attrs.get("allocations", []):
             index[key]["edges"].append((item["role"], item["capability"]))
             if item["role"] == "primary" and "stage" in item:
-                scope = item["capability"], item["stage"], item["scope"]
+                # 未单列结果时保留按 EC 判重的既有约束。
+                result = item.get("result", item["capability"])
+                scope = result, item["stage"], item["scope"]
                 if scope in primary:
                     raise ValueError(f"{key} 同一阶段范围主责冲突")
                 primary.add(scope)

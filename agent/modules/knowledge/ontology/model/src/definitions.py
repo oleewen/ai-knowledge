@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 
 from modules.knowledge.ontology.model.profile import _SEGMENT_RE, parse_ontology_profile
-from modules.knowledge.ontology.model.src.business import derive_usage, validate_business
+from modules.knowledge.ontology.model.src.business import derive_domains, derive_usage, validate_business
 from modules.knowledge.ontology.model.src.delivery import derive_delivery, validate_delivery
 
 _SCHEMAS = Path(__file__).parents[1] / "schemas"
@@ -145,7 +145,7 @@ def _index(schema, rows, full=False):
             _attributes(schema, key, declarations[key].get("attributes", {}),
                         schema["attributes"].get(item["type"], {}), declarations, item["edges"])
     if full:
-        validate_business(declarations, index)
+        validate_business(declarations, index, schema["version"])
         validate_delivery(declarations, index)
         for item in index.values():
             item["edges"] = list(dict.fromkeys(item["edges"]))
@@ -209,6 +209,8 @@ def _preview(snapshot):
         index[source]["edges"] = edges
     result = {key: index[key] for key in visible}
     if full:
+        if schema["version"] == "definitions-2":
+            derive_domains(result, schema["ownership"]["verb"])
         derive_delivery(result, rows)
     for source in sorted(visible):
         for verb, target in index[source]["edges"]:
