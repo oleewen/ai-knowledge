@@ -289,6 +289,27 @@ class KnArchivePackageTests(unittest.TestCase):
             self.assertNotEqual(result.returncode, 0)
             self.assertEqual(path.read_text(), text)
 
+    def test_settlement_targets_one_anchor_without_rewriting_document(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "overview.md"
+            text = ("---\ntitle: 示例\n---\n# 示例\n\n"
+                    "| 主标题 | 副标题 | 归档业务知识 |\n| --- | --- | --- |\n"
+                    "| 订单 | [创建](order.md#create) | [A] 创建说明 |\n"
+                    "| 订单 | [退款](order.md#refund) | [U] 退款说明 |\n"
+                    "\n## 备注\n保留\n").replace("\n", "\r\n")
+            path.write_bytes(text.encode())
+
+            def run(key):
+                return subprocess.run(
+                    [sys.executable, "-B", str(SCRIPT), "retry-settle", "--overview", str(path),
+                     "--keys", key, "--chapter-accepted"], capture_output=True, text=True)
+
+            for key in ("订单", "missing", "order.md#create,missing", "order.md#create"):
+                result = run(key)
+                self.assertNotEqual(result.returncode, 0, result.stderr)
+                self.assertIn("不支持按键结清", result.stderr)
+                self.assertEqual(path.read_bytes(), text.encode())
+
     def test_retry_settlement_does_not_rewrite_chapter(self):
         with tempfile.TemporaryDirectory(prefix="kn-archive-settle-") as tmp:
             overview = Path(tmp) / "overview.md"

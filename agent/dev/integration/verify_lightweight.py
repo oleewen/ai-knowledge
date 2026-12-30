@@ -204,7 +204,10 @@ class Candidate:
     def initialize(self):
         source = self.source = self.root / "source"
         for layer in LAYERS:
-            shutil.copytree(ROOT / layer, source / layer, symlinks=True)
+            shutil.copytree(
+                ROOT / layer, source / layer, symlinks=True,
+                ignore=lambda _directory, names: {name for name in names if name.startswith(".")},
+            )
         schema = source / model.SCHEMA
         schema.parent.mkdir(parents=True)
         target = json.loads(model.TOOL.read_bytes())

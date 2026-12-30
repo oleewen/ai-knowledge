@@ -124,6 +124,27 @@ class LibraryInstallApiTests(unittest.TestCase):
         self.assertIn("federation", retained)
         self.assertTrue((doc / "INDEX-GUIDE.md").is_file())
 
+    def test_partial_reset_preserves_pending_overview(self):
+        doc = self._seed_library()
+        pending = doc / "knowledge/overview/notes.md"
+        pending.parent.mkdir(exist_ok=True)
+        pending.write_bytes(b"[U] keep\r\n")
+        for level in ("generated", "structure"):
+            plan = i.preview_reset_library(self.target, level=level)
+            self.assertNotIn("docs/knowledge/overview", plan["impact"])
+            with self.assertRaisesRegex(i.InstallPlanError, "kb-reset"):
+                i.reset_library(self.target, level=level, approve=i.approval_digest(plan))
+            self.assertEqual(pending.read_bytes(), b"[U] keep\r\n")
+
+    def test_full_reset_refuses_edit_after_preview(self):
+        doc = self._seed_library()
+        plan = i.preview_reset_library(self.target, level="full")
+        (doc / "knowledge/BODY.md").write_bytes(b"new")
+        with self.assertRaises(i.InstallPlanError):
+            i.reset_library(self.target, level="full", approve=i.approval_digest(plan),
+                            backup=self.root / "backup", overwrite=True)
+        self.assertEqual((doc / "knowledge/BODY.md").read_bytes(), b"new")
+
     def test_partial_reset_excludes_pending_overview(self):
         doc = self._seed_library()
         pending = doc / "knowledge/overview/notes.md"

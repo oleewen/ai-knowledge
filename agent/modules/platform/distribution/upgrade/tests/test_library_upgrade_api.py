@@ -121,6 +121,30 @@ class LibraryUpgradeApiTests(unittest.TestCase):
             for p in root.rglob("*")
         }
 
+    def test_upstream_removal_keeps_consumer_content(self):
+        _git(self.source, "rm", "-q", "application/STABLE.md")
+        _git(self.source, "commit", "-qm", "docs-publish: version 2026.12.20")
+        options = dict(source=self.source, version="2026.12.20", mode="incremental")
+        before = self._snapshot()
+        plan = u.preview_library_upgrade(self.library, **options)
+        self.assertIn("STABLE.md", plan["retained_removed"])
+        self.assertEqual(before, self._snapshot())
+        with self.assertRaisesRegex(u.UpgradeError, "kb-upgrade"):
+            u.apply_library_upgrade(self.library, **options, approve=u.library_approval_digest(plan))
+        self.assertEqual((self.library / "docs/STABLE.md").read_text(), "# Local stable customization\n")
+        self.assertEqual(before, self._snapshot())
+
+    def test_upgrade_rechecks_local_edits(self):
+        options = dict(source=self.source, version="2026.12.19", commit=self.v2, mode="full")
+        plan = u.preview_library_upgrade(self.library, **options)
+        target = self.library / "docs/README.md"
+        target.write_bytes(b"local edit")
+        before = self._snapshot()
+        with self.assertRaisesRegex(u.UpgradeError, "kb-upgrade"):
+            u.apply_library_upgrade(self.library, **options, approve=u.library_approval_digest(plan))
+        self.assertEqual(target.read_bytes(), b"local edit")
+        self.assertEqual(before, self._snapshot())
+
     def test_incremental_preview_retains_paths_removed_upstream(self):
         _git(self.source, "mv", "application/STABLE.md", "retired.md")
         _git(self.source, "mv", "application/knowledge/EXAMPLE.md", "application/新版.md")
