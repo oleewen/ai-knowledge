@@ -35,6 +35,31 @@
       "case": {"target": "UC", "scalar": true, "required": true},
       "role": {"target": "RR", "scalar": true, "required": true}
     },
+    "component": {
+      "local_id": {"required": true},
+      "name": {"required": true},
+      "local_identity": {},
+      "independent_identity": {"enum": [true, false]},
+      "independent_lifecycle": {"enum": [true, false]}
+    },
+    "state_dimension": {
+      "local_id": {"required": true},
+      "states": {"type": "strings", "required": true, "min": 1},
+      "initial": {"required": true},
+      "terminal": {"type": "strings", "required": true}
+    },
+    "transition": {
+      "local_id": {"required": true},
+      "dimension": {"required": true},
+      "from": {"required": true},
+      "to": {"required": true}
+    },
+    "object_write": {
+      "bo": {"target": "BO", "verb": "writes", "scalar": true, "required": true},
+      "instance": {"required": true},
+      "components": {"type": "strings"},
+      "transitions": {"type": "strings"}
+    },
     "activity_position": {
       "local_id": {"required": true},
       "activity": {"target": "ACT", "scalar": true, "required": true}
@@ -69,7 +94,18 @@
       "dimensions": {"type": "strings", "required": true, "min": 1},
       "transmission": {"required": true, "enum": ["shared", "local"]}
     },
-    "BP": {"activities": {"items": "activity_position"}},
+    "BO": {
+      "name": {},
+      "components": {"items": "component"},
+      "state_dimensions": {"items": "state_dimension"},
+      "transitions": {"items": "transition"}
+    },
+    "ACT": {"writes": {"items": "object_write"}},
+    "BP": {
+      "activities": {"items": "activity_position"},
+      "intermediate_states": {"type": "strings", "min": 1},
+      "recovery": {}
+    },
     "TC": {"purpose": {"required": true, "enum": ["planning", "shared", "standard", "governance"]}},
     "BU": {"independent": {"required": true, "enum": [true]}},
     "BSD": {"name": {}},
@@ -123,6 +159,7 @@
       "handles": {"target": "BE", "min": 0, "max": null, "cross_host": true}
     },
     "ACT": {
+      "reads": {"target": "BO", "cross_host": true},
       "primary_domain": {"target": "DC", "min": 0, "max": 1},
       "auxiliary_domains": {"target": "DC", "cross_host": true},
       "roles": {"target": "RR", "min": 0, "max": null},
