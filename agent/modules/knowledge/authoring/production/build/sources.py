@@ -7,10 +7,14 @@ from pathlib import Path
 from modules.core.foundation.common.markdown import parse_markdown
 
 
+class GitReadError(ValueError):
+    """A pinned Git object could not be read."""
+
+
 def git(root, *args):
     result = subprocess.run(["git", "--no-replace-objects", "-C", root, *args], capture_output=True)
     if result.returncode:
-        raise ValueError(f"Git 读取失败 {root}: {result.stderr.decode(errors='replace')}")
+        raise GitReadError(f"Git 读取失败 {root}: {result.stderr.decode(errors='replace')}")
     return result.stdout
 
 

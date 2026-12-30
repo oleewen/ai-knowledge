@@ -1,5 +1,6 @@
 """Exercise the shipped skill boundary against disposable, committed libraries."""
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -292,6 +293,104 @@ class Chapters(ChapterLibrary):
         index.write_text("{}")
         self.cli("build", fail=True)
         self.assertEqual(index.read_text(), "{}")
+
+
+class FederatedChapters(ChapterLibrary):
+    """B40 / I03. Only committed chapters are visible. No execution is attested."""
+    target = ("--model", "definitions-2")
+    layers = ("enterprise", "business", "system", "application")
+
+    def setUp(self):
+        super().setUp()
+        for layer in self.layers:
+            shutil.copytree(AGENT.parent / "examples/ecommerce" / layer / "knowledge",
+                            self.root / layer / "knowledge")
+        self.root = self.root / "business"
+        self.rev = self.commit()
+
+    def peers(self, rev):
+        return [arg for layer in self.layers if layer != "business"
+                for arg in ("--upstream", f"{self.root.parent / layer}@{rev}")]
+
+    def query(self, key, rev):
+        return self.cli("query", *self.target, *self.peers(rev), "--id", key,
+                        skill="ontology", commit=rev)
+
+    def test_b40_one_sided_cancel_path_in_both_directions(self):
+        path = ["APP-ORDER/MS-ORDER/API-CANCEL", "UC-CANCEL", "FT-CANCEL",
+                "PD-ORDER", "PL-ORDER", "BS-EXAMPLE"]
+        verbs = ["maps_to", "belongs_to", "belongs_to", "line", "belongs_to"]
+        graph = {}
+        for key in path:
+            result = self.query(key, self.rev)
+            self.assertEqual(result["runtime"], "UNVERIFIED")
+            self.assertEqual(result["scope"]["unknown"], [])
+            self.assertEqual({(p["library"], p["commit"]) for p in result["scope"]["visible"]},
+                             {(f"library/{layer}/", self.rev) for layer in self.layers})
+            self.assertEqual(list(result["entities"]), [key])
+            graph[key] = result["entities"][key]
+        for source, verb, target in zip(path, verbs, path[1:]):
+            self.assertIn([verb, target], graph[source]["edges"])
+            self.assertIn([verb, source], graph[target]["incoming"])
+        self.assertFalse(self.out.exists())
+
+    def test_unreachable_implementation_is_unknown_even_after_a_full_build(self):
+        args = (*self.target, *self.peers(self.rev))
+        self.cli("build", *args)
+        index = self.out / "index.json"
+        before = index.read_bytes()
+        app = self.root.parent / "application"
+        app.rename(self.repo / "offline")
+        result = self.query("UC-CANCEL", self.rev)
+        self.assertEqual(result["scope"]["unknown"], [
+            dict(library=str(app), commit=self.rev, status="UNVERIFIED")])
+        self.assertEqual(len(result["scope"]["visible"]), 3)
+        self.assertEqual(result["validation"], "partial")
+        self.assertIn(["uses", "AC-CANCEL"], result["entities"]["UC-CANCEL"]["edges"])
+        self.assertNotIn("API-CANCEL", json.dumps(result["entities"]))
+        missing = self.query("APP-ORDER/MS-ORDER/API-CANCEL", self.rev)
+        self.assertEqual(missing["entities"], {})
+        self.assertEqual(missing["status"], "UNVERIFIED")
+        for action in ("build", "export"):
+            self.assertIn("UNVERIFIED", self.cli(action, *args, fail=True)["error"])
+        self.assertEqual(index.read_bytes(), before)
+
+
+    def test_reverse_navigation_and_export_use_the_same_chapter_revision(self):
+        from modules.core.foundation.common.markdown import parse_markdown
+        from modules.knowledge.instance.document import parse_document
+
+        built = self.cli("build", *self.target, *self.peers(self.rev))
+        product = self.out / built["entities"]["PL-ORDER"]["path"]
+        self.assertEqual({p.relative_to(self.out).as_posix() for p in self.out.rglob("*.md")},
+                         {e["path"] for e in built["entities"].values()})
+        metadata, body, _ = parse_document(product.read_text())
+        profile = metadata["ontology"]
+        self.assertEqual((profile["id"], profile["type"], profile["title"]),
+                         ("PL-ORDER", "Product Line", "订单产品线"))
+        self.assertEqual(profile["tags"], ["product", "PL"])
+        self.assertTrue({"timestamp", "description", "hierarchy"} <= profile.keys())
+        sections = parse_markdown(body.encode())["sections"]
+        self.assertEqual([s["heading"] for s in sections if s["level"] == 2],
+                         ["关系", "跨视角", "详细说明"])
+        self.assertIn("PD-ORDER", body.split("## 跨视角")[0])
+        self.assertIn("BS-EXAMPLE", body.split("## 跨视角")[1].split("## 详细说明")[0])
+        product.write_text(product.read_text().replace("<!-- manual:end -->", "人工备注\n<!-- manual:end -->"))
+        chapter = self.root / "knowledge/product/chapters/line.md"
+        chapter.write_text(chapter.read_text().replace("订单产品线", "新订单产品线"))
+        rev = self.commit()
+        chapter.write_text("## 未提交")
+        latest = self.query("PL-ORDER", rev)
+        self.assertEqual(latest["entities"]["PL-ORDER"]["title"], "新订单产品线")
+        self.assertIn("index.json", latest["changed"])
+        args = (*self.target, *self.peers(rev))
+        index = self.cli("index", *args, skill="index", commit=rev)
+        self.assertEqual(index["entities"]["PL-ORDER"], latest["entities"]["PL-ORDER"])
+        self.cli("export", *args, skill="ontology", commit=rev, fail=True)
+        self.assertEqual(self.query("PL-ORDER", self.rev)["changed"], [])
+        self.cli("build", *args, commit=rev)
+        self.assertIn("人工备注", product.read_text())
+        self.assertEqual(self.cli("export", *args, skill="ontology", commit=rev)["changed"], [])
 
 
 class Rebuild(ChapterLibrary):
