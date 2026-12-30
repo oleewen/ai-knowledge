@@ -102,6 +102,38 @@ class InitTest(unittest.TestCase):
         self.cli('apply', '--approve', token, error='迁移')
         self.assertFalse((self.root / 'README.md').exists())
 
+    def test_descendant_markers_block_preview_and_previously_approved_apply(self):
+        self.remote()
+        nested = self.root / 'notes' / 'archive'
+        nested.mkdir(parents=True)
+        (nested / 'knowledge-links.yaml.example').write_bytes(b'example')
+        (self.repo / 'other').mkdir()
+        (self.repo / 'other' / '.docsconfig').touch()
+
+        def tree():
+            return {p: p.read_bytes() if p.is_file() else None for p in self.root.rglob('*')}
+
+        token = self.cli('preview')['approval']
+        for name, error in (('knowledge-links.yaml', '迁移'), ('.docsconfig', '迁移'),
+                            ('.kb-upgrade-pending.json', '迁移'), ('.filesystem-transaction', '恢复')):
+            with self.subTest(marker=name):
+                marker = nested / name
+                if name == '.filesystem-transaction':
+                    marker.mkdir()
+                else:
+                    marker.write_bytes(b'original')
+                before = tree()
+                for command in (('preview',), ('apply', '--approve', token)):
+                    with self.subTest(command=command[0]):
+                        self.cli(*command, error=error)
+                        self.assertEqual(tree(), before)
+                if marker.is_dir():
+                    marker.rmdir()
+                else:
+                    marker.unlink()
+        self.cli('apply', '--approve', token)
+        self.assertEqual((nested / 'knowledge-links.yaml.example').read_bytes(), b'example')
+
     def test_metadata_conflicts_and_links_stop(self):
         self.remote()
         meta = self.root / 'knowledge.yaml'

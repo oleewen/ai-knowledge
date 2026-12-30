@@ -101,6 +101,14 @@ def read_metadata(root):
     return data
 
 
+def _check_markers(directory):
+    if tx.pending(directory):
+        raise ValueError('存在中断事务，请先恢复')
+    if any(os.path.lexists(directory / marker) for marker in (
+            '.docsconfig', '.kb-upgrade-pending.json', 'knowledge-links.yaml')):
+        raise ValueError('旧结构须先迁移')
+
+
 def snapshot(repo, root, required):
     """Capture paths, empty directories and file states before reading entry files."""
     root.relative_to(repo)
@@ -109,16 +117,14 @@ def snapshot(repo, root, required):
     for directory in (root, *root.parents):
         if directory != root and os.path.lexists(directory / META):
             raise ValueError('拒绝嵌套建库')
-        if tx.pending(directory):
-            raise ValueError('存在中断事务，请先恢复')
-        if any(os.path.lexists(directory / marker) for marker in (
-                '.docsconfig', '.kb-upgrade-pending.json', 'knowledge-links.yaml')):
-            raise ValueError('旧结构须先迁移')
+        _check_markers(directory)
         if directory == repo:
             break
     todo = [root] if root.exists() else []
     while todo:
         directory = todo.pop()
+        if directory != root:
+            _check_markers(directory)
         directories.append(str(directory.relative_to(repo)))
         for path in directory.iterdir():
             if path.name == '.git' and directory == repo:
