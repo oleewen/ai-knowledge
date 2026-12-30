@@ -22,6 +22,11 @@ def read(args):
     return feature_status(feature, graph, snapshot=snapshot)
 
 
+def session_preflight(args):
+    from .preflight import preflight
+    return preflight(args)
+
+
 def abandon_command(args):
     from .abandon import abandon
     return abandon(args)
@@ -47,6 +52,12 @@ def main(argv=None):
     from .stage_evidence import register
     commands = parser.add_subparsers(required=True)
     register(commands)
+    from .session import session_command
+    sub = commands.add_parser("session")
+    sub.add_argument("feature")
+    sub.add_argument("--root")
+    sub.add_argument("--cannot-return", action="store_true")
+    sub.set_defaults(handler=session_command)
     for name in ("check", "status"):
         sub = commands.add_parser(name)
         sub.add_argument("feature")
@@ -84,6 +95,15 @@ def main(argv=None):
         else:
             sub.add_argument("--exited-worker")
         sub.set_defaults(handler=execution_command, action=name)
+    sub = commands.add_parser("session-recover")
+    sub.add_argument("feature")
+    sub.add_argument("--root")
+    sub.add_argument("--owned", action="append", default=[])
+    sub.add_argument("--cannot-return", action="store_true")
+    mode = sub.add_mutually_exclusive_group()
+    mode.add_argument("--approve")
+    mode.add_argument("--auto", action="store_true")
+    sub.set_defaults(handler=session_preflight)
     sub = commands.add_parser("abandon")
     sub.add_argument("feature")
     sub.add_argument("issue")

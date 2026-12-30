@@ -89,6 +89,9 @@ def abandon(args):
     feature, other = resolve(args.feature), resolve(args.continuation)
     require(feature != other and feature.parent == other.parent, "须指定同目录独立续作")
     with locked(feature), locked(other):
+        from .transfer import require_idle
+        require_idle(feature)
+        require_idle(other)
         lease = feature / ".sdd-owner"
         old = snapshot(lease)
         owner = read_record(lease, old)

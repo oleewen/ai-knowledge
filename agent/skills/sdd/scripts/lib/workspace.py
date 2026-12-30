@@ -118,6 +118,12 @@ def verify(path, expected):
         raise ValueError(f"外部修改 {path}，停止写入并核查现场")
 
 
+def valid_identity(value):
+    return (isinstance(value, dict) and set(value) == {"machine", "host", "thread"}
+            and all(isinstance(v, str) and v.isprintable() and v.strip() == v and v
+                    for v in value.values()))
+
+
 def read_record(path, version):
     if version is None:
         return None
@@ -129,8 +135,13 @@ def read_record(path, version):
     # Legacy leases can finish and release, but cannot authorize new claims.
     if isinstance(record, dict) and record.get("mode") in ("single", "dispatch"):
         keys.add("mode")
+        if record["mode"] == "single" and "resumed_claim" in record:
+            keys.add("resumed_claim")
+    if "mode" in keys and "session" in record and (
+            record["session"] is None or valid_identity(record["session"])):
+        keys.add("session")
     if (not isinstance(record, dict) or set(record) != keys
-            or not all(isinstance(v, str) and v for v in record.values())
+            or not all(isinstance(v, str) and v for k, v in record.items() if k != "session")
             or not record["proof"].isascii()
             or not Path(record["workspace"]).is_absolute()):
         raise ValueError(f"调度记录损坏 {path}")

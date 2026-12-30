@@ -137,6 +137,8 @@ def archive(args):
         if (parent.is_symlink() or (parent.exists() and not parent.is_dir())
                 or os.path.lexists(target)):
             raise ValueError(f"归档目标冲突 {target}")
+        from .transfer import LOG, require_idle
+        require_idle(feature)
         entries = materials(feature)
         for name in (".sdd-owner", ".sdd-writer"):
             path = feature / name
@@ -159,6 +161,11 @@ def archive(args):
                 if materials(target) != entries:
                     raise ValueError("归档材料已改变")
                 check_links(target, target, entries)
+                if Path(LOG) in entries:
+                    temporary = target / LOG
+                    if snapshot(temporary) != entries[Path(LOG)]:
+                        raise ValueError("恢复材料发生变化")
+                    temporary.unlink()
             except (OSError, ValueError, RuntimeError):
                 if target.is_dir() and not target.is_symlink() and target.stat().st_ino == entries[Path(".")]:
                     move_exclusive(target, feature)

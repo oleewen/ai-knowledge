@@ -34,6 +34,9 @@ distribution:
   - assets/ticket-template.md
   - scripts/lib/tickets.py
   - scripts/lib/ownership.py
+  - scripts/lib/session.py
+  - scripts/lib/preflight.py
+  - scripts/lib/transfer.py
   - scripts/lib/recovery.py
   - scripts/lib/abandon.py
   - scripts/lib/archive.py

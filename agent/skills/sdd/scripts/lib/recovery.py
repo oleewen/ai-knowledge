@@ -188,14 +188,18 @@ def dirty(root, main, feature, evidence, records, token):
     entries.extend("?? " + name for name in ignored if name)
     allowed = {main / ".sdd-writer"}
     if feature.parent == root / ".sdd":
-        for name in (".sdd-owner", "spec.md", "plan.md", evidence):
+        from .transfer import LOG, require_idle
+        log = require_idle(feature)
+        for event in log["history"]:
+            allowed.update(feature / name for name in baseline_refs(event["retired"]))
+        for name in (".sdd-owner", "spec.md", "plan.md", LOG, evidence):
             path = feature / name
             if path.is_symlink():
                 return True
             if path.is_file():
                 allowed.add(path)
     try:
-        _, refs = materials(feature, records, token)
+        _, refs = materials(feature, {} if placeholders(records) else records, token)
     except (ValueError, OSError, RuntimeError):
         return True
     if records and feature.parent == root / ".sdd":
@@ -226,6 +230,8 @@ def execution(args):
     token = os.environ.get("SDD_TOKEN", "")
     lease = feature / ".sdd-owner"
     with locked(feature):
+        from .transfer import require_idle
+        require_idle(feature)
         old = snapshot(lease)
         owner = read_record(lease, old)
         if (not token or not owner or owner["proof"] != digest(token.encode())
@@ -307,6 +313,8 @@ def decide(args, feature, main, token, ticket, requirements, guard):
             raise ValueError("起点不符或存在原有修改")
         if token in json.dumps(anchor):
             raise ValueError("基线包含凭据")
+        if placeholders(records):
+            records = {}
         records[proof] = dict(anchor, signature=signature(token, proof, anchor))
         publish(path, old, yaml.safe_dump(records).encode(), recheck)
         return dict(ok=True, base=base)

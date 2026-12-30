@@ -6,6 +6,7 @@
 | --- | --- |
 | 工作空间契约 | [定位、委派与导出](contracts/workspace.md) |
 | 工单契约 | [格式与就绪](contracts/ticket.md) |
+| 接续前检查 | [session 只读会话识别](contracts/execution.md#只读会话识别) |
 | 执行契约 | [调度权与工单写入](contracts/execution.md) |
 | 已由续作验收的遗留认领 | [异常释放 abandon](contracts/execution.md#凭据遗失后的异常释放) |
 | 验收契约 | [验收证据](contracts/acceptance.md) |
@@ -13,6 +14,8 @@
 | 工单模板 | [拆票时读取](../assets/ticket-template.md) |
 | 验收模板 | [记录验收](../assets/acceptance-template.md) |
 | 只读 Python API | [工作空间](contracts/workspace.md#定位与委派) · [验收与摘要](contracts/acceptance.md#只读接口) |
+
+会话接续先读[会话识别与换权](contracts/execution.md#只读会话识别)。`session-recover` 默认为预检，显式换权会改变占用与认领。
 
 ## 只读命令
 

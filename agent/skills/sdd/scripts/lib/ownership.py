@@ -72,7 +72,7 @@ def check_exchange(temp, path, old, new):
     verify(path, new)
 
 
-def publish(path, old, data, guard, *, on_move=None):
+def publish(path, old, data, guard, *, on_move=None, prepared=None):
     with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as out:
         temp = Path(out.name)
         cleanup = True
@@ -83,6 +83,9 @@ def publish(path, old, data, guard, *, on_move=None):
                 os.fchmod(out.fileno(), path.stat().st_mode & 0o777)
             os.fsync(out.fileno())
             new = snapshot(temp)
+            if prepared:
+                prepared(new)
+                verify(temp, new)
             guard()
             verify(path, old)
             atomic_move(temp, path, old is not None)
@@ -118,8 +121,14 @@ def verified_claim(ticket, owner, token):
         raise ValueError("需要活动认领")
     fields = dict(ticket["claim"])
     proof = fields.pop("signature")
-    if (fields["run"] != owner["run"] or fields["workspace"] != owner["workspace"]
-            or proof != signature(token, ticket["id"], fields)):
+    # On interrupted single recovery the new owner signs the entire
+    # already published claim instead of publishing the ticket twice.
+    if owner.get("mode") == "single" and "resumed_claim" in owner:
+        valid = owner["resumed_claim"] == signature(
+            token, "resume:" + ticket["id"], ticket["claim"])
+    else:
+        valid = proof == signature(token, ticket["id"], fields)
+    if fields["run"] != owner["run"] or fields["workspace"] != owner["workspace"] or not valid:
         raise ValueError("认领归属不符")
     return fields
 
@@ -139,6 +148,8 @@ def dispatch(args):
     lease = feature / ".sdd-owner"
     acquiring = args.action in ("acquire", "single-claim")
     with locked(feature):
+        from .transfer import require_idle
+        require_idle(feature)
         old = snapshot(lease)
         owner = read_record(lease, old)
         if acquiring:
@@ -148,7 +159,8 @@ def dispatch(args):
                 raise ValueError("调度权已占用或 run 为空")
             workspace = Path(args.workspace).resolve(strict=True)
             token = secrets.token_urlsafe(32)
-            owner = dict(feature=str(feature), workspace=str(workspace), run=args.run,
+            from .session import verified_identity
+            owner = dict(session=verified_identity(), feature=str(feature), workspace=str(workspace), run=args.run,
                          started_at=datetime.now(timezone.utc).isoformat(),
                          mode="single" if args.action == "single-claim" else "dispatch",
                          proof=digest(token.encode()))
