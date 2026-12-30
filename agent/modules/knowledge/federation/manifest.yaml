@@ -10,6 +10,7 @@ dependencies:
   knowledge/distribution: '[1.0.0, 2.0.0)'
 exports:
   relationships: relationships.py
+  migration: migration.py
   link: docs-link.sh
   rewrite_http: rewrite_http.py
   write: federation-write.py
@@ -79,6 +80,7 @@ distribution:
   - identity_migration.py
   - relations.py
   - relationships.py
+  - migration.py
   - plans.py
   - plan_legacy.py
   - plan_validation.py

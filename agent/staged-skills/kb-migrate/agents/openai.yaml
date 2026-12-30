@@ -1,0 +1,4 @@
+interface:
+  display_name: "kb-migrate 结构迁移"
+  short_description: "预览、授权迁移或回退历史知识库结构。"
+  default_prompt: "使用 $kb-migrate 只读预览旧库结构，明确授权后迁移并核验，必要时回退。"

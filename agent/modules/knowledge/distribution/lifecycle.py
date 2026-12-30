@@ -101,11 +101,48 @@ def read_metadata(root):
     return data
 
 
+KB_CONFIG_KEYS = frozenset({
+    'LIBRARY_ID', 'KNOWLEDGE_TYPE', 'SOURCE', 'BASELINE_VERSION',
+    'BASELINE_COMMIT', 'MODEL_VERSION', 'MODEL_COMMIT', 'MODEL_SHA256',
+    'NAME', 'SELF_ID',
+})
+
+
+def legacy_config_marker(path):
+    """Return True when a .docsconfig still carries legacy KB structure.
+
+    Non-KB settings left by migration are allowed to stay at their original
+    location so other consumers keep working. Malformed or KB-key files are
+    still treated as legacy markers and must be migrated first.
+    """
+    path = Path(path)
+    if not os.path.lexists(path):
+        return False
+    if path.is_symlink() or not path.is_file():
+        return True
+    try:
+        lines = path.read_text(encoding='utf-8').splitlines()
+    except (OSError, UnicodeError):
+        return True
+    for line in lines:
+        stripped = line.strip()
+        if not stripped or stripped.startswith('#'):
+            continue
+        if '=' not in stripped:
+            return True
+        key = stripped.split('=', 1)[0].strip()
+        if not key or key in KB_CONFIG_KEYS:
+            return True
+    return False
+
+
 def _check_markers(directory):
     if tx.pending(directory):
         raise ValueError('存在中断事务，请先恢复')
+    if legacy_config_marker(directory / '.docsconfig'):
+        raise ValueError('旧结构须先迁移')
     if any(os.path.lexists(directory / marker) for marker in (
-            '.docsconfig', '.kb-upgrade-pending.json', 'knowledge-links.yaml')):
+            '.kb-upgrade-pending.json', 'knowledge-links.yaml')):
         raise ValueError('旧结构须先迁移')
 
 
