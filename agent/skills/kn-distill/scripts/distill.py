@@ -27,25 +27,69 @@ def _candidate(raw: str) -> distill.DistillCandidate:
     return distill.DistillCandidate(key, text, layer, owner=owner)
 
 
+def _overrides(items):
+    result = {}
+    for item in items:
+        if "=" not in item:
+            raise ValueError("--source 须为 子库ID=来源")
+        key, value = item.split("=", 1)
+        key, value = key.strip(), value.strip()
+        if not key or not value or key in result:
+            raise ValueError("--source 子库 ID 重复或为空")
+        result[key] = value
+    return result
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="kn-distill")
     parser.add_argument("action", choices=("preview", "apply"))
     parser.add_argument("--doc", required=True)
-    parser.add_argument("--target-layer", required=True)
-    parser.add_argument("--source-layer", required=True)
+    parser.add_argument("--target-layer")
+    parser.add_argument("--source-layer")
     parser.add_argument("--candidate", action="append", default=[])
     parser.add_argument("--receipt", type=Path, help="应用回执 JSON 数组，由系统库核对")
     parser.add_argument("--rule", type=Path, help="系统门槛规则 JSON，按身份、入口和生效时间核对")
     parser.add_argument("--overview")
     parser.add_argument("--target", help="回执对应的副标题链接")
     parser.add_argument("--approve")
+    parser.add_argument("--source", action="append", default=[],
+                        help="显式子库来源，重复给出 子库ID=local|分支|提交|path:目录")
+    parser.add_argument("--scope", action="append", default=[],
+                        help="明确局部提炼范围，可重复或逗号分隔子库 ID")
+    parser.add_argument("--workspace", help="本地工作副本搜索根目录")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--formal", dest="mode", action="store_const", const=True)
+    mode.add_argument("--local", dest="mode", action="store_const", const=False)
     args = parser.parse_args(argv)
     try:
-        scope = distill.attribution_scope(args.doc, receipt=args.receipt)
+        formal = True if args.mode is None else args.mode
+        overrides = _overrides(args.source)
+        scope = distill.attribution_scope(
+            args.doc, receipt=args.receipt, formal=formal, sources=overrides,
+            scope=args.scope, workspace=args.workspace)
+        new_scope = scope.get("structure") == "knowledge-v1"
+        if new_scope:
+            target_layer = scope.get("target_layer") or args.target_layer
+            source_layer = scope.get("source_layer") or args.source_layer
+            if args.target_layer and scope.get("target_layer") and args.target_layer != scope["target_layer"]:
+                raise ValueError("目标层与知识库元数据不符")
+            if args.source_layer and scope.get("source_layer") and args.source_layer != scope["source_layer"]:
+                raise ValueError("源层与知识库元数据不符")
+        else:
+            target_layer, source_layer = args.target_layer, args.source_layer
+        if not target_layer or not source_layer:
+            raise ValueError("缺少 --target-layer / --source-layer")
         candidates = [_candidate(item) for item in args.candidate]
+        if new_scope:
+            owner_map = scope.get("owner_map", {})
+            candidates = [
+                distill.DistillCandidate(item.key, item.text, item.source_layer,
+                                         owner=owner_map.get(item.owner, item.owner))
+                for item in candidates
+            ]
         if args.receipt:
             root = Path(args.doc).resolve()
-            if candidates or (args.source_layer, args.target_layer) != ("application", "system"):
+            if candidates or (source_layer, target_layer) != ("application", "system"):
                 raise ValueError("回执仅允许应用到系统，不能混用普通候选")
             if args.action == "apply" and Path.cwd() != root:
                 raise ValueError("请在系统文档根目录确认回执")
@@ -81,11 +125,11 @@ def main(argv: list[str] | None = None) -> int:
                 overview_text = raw.decode()
             table = overview.parse_table(overview_text)
             existing = {
-                item.key: distill.DistillCandidate(item.key, item.text, args.source_layer)
+                item.key: distill.DistillCandidate(item.key, item.text, source_layer)
                 for item in table.items
             }
         plan = distill.compare(
-            args.target_layer, args.source_layer, candidates, existing,
+            target_layer, source_layer, candidates, existing,
             scope=set(scope["owners"]), readable=bool(scope["readable"]),
         )
         payload = {
@@ -97,6 +141,15 @@ def main(argv: list[str] | None = None) -> int:
             "writable": plan.writable,
             "owners": scope["owners"],
         }
+        if new_scope:
+            payload["structure"] = "knowledge-v1"
+            payload["partial"] = bool(scope.get("partial"))
+            payload["coverage"] = scope.get("coverage")
+            payload["sources"] = scope.get("sources", [])
+            payload["warnings"] = scope.get("warnings", [])
+            payload["gaps"].extend(
+                gap for gap in scope.get("gaps", []) if gap not in payload["gaps"])
+            payload["writable"] = plan.writable
         if args.target and (not args.receipt or not overview.linked(overview_text)):
             raise ValueError("--target 仅用于链接表回执")
         if overview.linked(overview_text):
@@ -106,14 +159,15 @@ def main(argv: list[str] | None = None) -> int:
             payload["receipts"] = reports
             payload["gaps"].extend(gaps)
             payload["writable"] = plan.writable and bool(candidates)
-            payload["approval"] = _digest(dict(
-                plan=payload, root=str(root), inputs=inputs, link=args.target,
-                target=relative if args.overview else None, baseline=state,
-            ))
-        else:
-            payload["approval"] = _digest(dict(plan=payload, candidates=args.candidate,
-                                               target=str(Path(args.overview).resolve()) if args.overview else None,
-                                               baseline=overview_text))
+        payload["approval"] = _digest(dict(
+            plan=payload, root=str(root), inputs=locals().get("inputs"),
+            link=args.target,
+            target=relative if args.overview else None, baseline=state,
+        )) if args.receipt else _digest(dict(
+            plan=payload, candidates=args.candidate,
+            target=str(Path(args.overview).resolve()) if args.overview else None,
+            baseline=overview_text,
+        ))
         if args.action == "preview":
             print(json.dumps(payload, ensure_ascii=False, sort_keys=True))
             return 0
