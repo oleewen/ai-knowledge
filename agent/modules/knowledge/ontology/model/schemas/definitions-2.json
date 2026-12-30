@@ -63,6 +63,81 @@
       "case": {"target": "UC", "scalar": true, "required": true},
       "role": {"target": "RR", "scalar": true, "required": true}
     },
+    "nfr": {
+      "local_id": {"required": true},
+      "solution": {"target": "BS", "scalar": true},
+      "capability": {"target": "DC", "scalar": true},
+      "scenario": {"target": "SCN", "scalar": true},
+      "process": {"target": "BP", "scalar": true},
+      "activity": {"target": "ACT", "scalar": true},
+      "line": {"target": "PL", "scalar": true},
+      "service": {"target": "PL", "fragment": "services", "separator": "#", "scalar": true},
+      "event": {"target": "BE", "scalar": true},
+      "condition": {"required": true},
+      "scope": {"required": true},
+      "start": {"required": true},
+      "end": {"required": true},
+      "target": {"required": true},
+      "measurement": {"required": true},
+      "acceptance": {"required": true},
+      "enterprise_standard": {}
+    },
+    "nfr_design": {
+      "local_id": {"required": true},
+      "requirement": {"target": "BS", "fragment": "nfrs", "scalar": true, "required": true},
+      "responsibility": {"required": true}
+    },
+    "nfr_implementation": {
+      "design": {"target": "SYS", "fragment": "nfr_designs", "scalar": true, "required": true},
+      "evidence": {"required": true},
+      "local_tests": {"type": "strings"}
+    },
+    "data_quality": {
+      "field": {"target": "BO", "fragment": "fields", "scalar": true, "required": true},
+      "rule": {"target": "BR", "scalar": true},
+      "scope": {"required": true},
+      "metric": {"required": true},
+      "frequency": {"required": true},
+      "exception": {"required": true}
+    },
+    "data_lifecycle": {
+      "field": {"target": "BO", "fragment": "fields", "scalar": true, "required": true},
+      "archive": {"required": true},
+      "retention": {"required": true},
+      "destruction": {"required": true},
+      "exceptions": {"required": true}
+    },
+    "data_standard": {
+      "local_id": {"required": true},
+      "meaning": {"required": true},
+      "enterprise_standard": {}
+    },
+    "data_access": {
+      "field": {"target": "BO", "fragment": "fields", "scalar": true, "required": true},
+      "purposes": {"type": "strings", "min": 1, "required": true},
+      "recipients": {"target": "BS", "min": 1, "required": true},
+      "reshare": {"enum": [true, false], "required": true}
+    },
+    "data_sharing": {
+      "field": {"target": "BO", "fragment": "fields", "scalar": true, "required": true},
+      "owner": {"required": true},
+      "classification": {"required": true},
+      "masking": {"required": true},
+      "protection": {"required": true},
+      "role": {"target": "RR", "scalar": true, "required": true},
+      "rule": {"target": "BR", "scalar": true, "required": true},
+      "purposes": {"type": "strings", "min": 1, "required": true},
+      "recipients": {"target": "BS", "min": 1, "required": true},
+      "reshare": {"enum": [true, false], "required": true}
+    },
+    "bo_field": {
+      "local_id": {"required": true},
+      "name": {"required": true},
+      "source": {"target": "BO", "fragment": "fields", "scalar": true, "cross_host": true},
+      "calculation": {},
+      "constraints": {"type": "strings"},
+      "standard": {"target": "BS", "fragment": "data_standards", "scalar": true}
+    },
     "component": {
       "local_id": {"required": true},
       "name": {"required": true},
@@ -189,9 +264,12 @@
     "ENT": {"exception": {}},
     "APP": {"library": {}},
     "MS": {"exemption": {}},
-    "AS": {"evidence": {}},
+    "AS": {"evidence": {}, "nfr_implementations": {"items": "nfr_implementation"}},
     "API": {"evidence": {}},
-    "SYS": {"library": {}, "permissions": {"items": "permission"}},
+    "SYS": {
+      "library": {}, "permissions": {"items": "permission"},
+      "nfr_designs": {"items": "nfr_design"}
+    },
     "BI": {
       "version": {},
       "dimensions": {"type": "strings", "required": true, "min": 1},
@@ -199,6 +277,7 @@
     },
     "BO": {
       "name": {},
+      "fields": {"items": "bo_field"},
       "components": {"items": "component"},
       "state_dimensions": {"items": "state_dimension"},
       "transitions": {"items": "transition"}
@@ -220,7 +299,11 @@
       "identity_basis": {"required": true},
       "observations": {"items": "observation"}
     },
-    "BR": {"version": {}, "extension_positions": {"items": "extension_position"}},
+    "RR": {"data_access": {"items": "data_access"}},
+    "BR": {
+      "version": {}, "extension_positions": {"items": "extension_position"},
+      "condition": {}, "data_access": {"items": "data_access"}
+    },
     "ACT": {
       "meaning": {}, "result": {}, "request": {},
       "writes": {"items": "object_write"},
@@ -246,6 +329,11 @@
       "identity": {"target": "BI", "scalar": true},
       "identity_policies": {"items": "identity_policy"},
       "decisions": {"items": "decision"},
+      "nfrs": {"items": "nfr"},
+      "data_sharing": {"items": "data_sharing"},
+      "data_quality": {"items": "data_quality"},
+      "data_lifecycle": {"items": "data_lifecycle"},
+      "data_standards": {"items": "data_standard"},
       "digitalization": {"items": "digitalization"},
       "integrations": {"items": "integration"}
     }

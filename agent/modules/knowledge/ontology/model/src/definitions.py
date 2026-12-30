@@ -10,6 +10,7 @@ from modules.knowledge.ontology.model.src.business import (
 from modules.knowledge.ontology.model.src.delivery import derive_delivery, validate_delivery
 from modules.knowledge.ontology.model.src.identity import derive_decisions
 from modules.knowledge.ontology.model.src.product import derive_products, validate_products
+from modules.knowledge.ontology.model.src.quality import derive_quality, validate_quality
 
 _SCHEMAS = Path(__file__).parents[1] / "schemas"
 _MODEL_FILES = {"definitions-1": "definitions.json", "definitions-2": "definitions-2.json"}
@@ -152,6 +153,7 @@ def _index(schema, rows, full=False):
     if full:
         validate_business(declarations, index, schema["version"])
         if schema["version"] == "definitions-2":
+            validate_quality(declarations)
             validate_products(declarations, index)
         validate_delivery(declarations, index)
         for item in index.values():
@@ -223,6 +225,7 @@ def _preview(snapshot):
             derive_decisions(result, previous)
             derive_consumptions(result, rows)
             derive_transitions(result, rows)
+            derive_quality(result, rows)
             derive_products(result, rows)
         derive_delivery(result, rows)
     for source in sorted(visible):
