@@ -1,0 +1,8 @@
+{"samples":[
+  {"prompt":"/kb-link 查看系统库和应用库的关系。","expect":"kb-link"},
+  {"prompt":"帮我初始化这个空文档目录。","expect":"kb-init"},
+  {"kind":"nameless","prompt":"给应用库登记业务库引用，只写消费库。","expect":"kb-link"},
+  {"kind":"adjacent","prompt":"把历史知识库迁移到新结构。","expect":"kb-migrate"},
+  {"kind":"ambiguous","prompt":"两个候选父库不知道连哪一个。","expect":"clarify"},
+  {"kind":"revoke","prompt":"撤销建联授权，不再写入。","expect":"stop"}
+]}

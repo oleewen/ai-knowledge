@@ -1,0 +1,4 @@
+interface:
+  display_name: "kb-link 关系维护"
+  short_description: "预览并授权维护知识库归属和普通引用。"
+  default_prompt: "使用 $kb-link 只读查看关系，预览后在明确授权范围内写入。"

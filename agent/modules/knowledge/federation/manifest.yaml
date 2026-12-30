@@ -7,7 +7,9 @@ dependencies:
   knowledge/ontology/query: '[1.0.0, 2.0.0)'
   knowledge/instance/identity: '[1.0.0, 2.0.0)'
   knowledge/instance/document: '[1.0.0, 2.0.0)'
+  knowledge/distribution: '[1.0.0, 2.0.0)'
 exports:
+  relationships: relationships.py
   link: docs-link.sh
   rewrite_http: rewrite_http.py
   write: federation-write.py
@@ -76,6 +78,7 @@ distribution:
   - contracts/perspectives-quality.md
   - identity_migration.py
   - relations.py
+  - relationships.py
   - plans.py
   - plan_legacy.py
   - plan_validation.py
