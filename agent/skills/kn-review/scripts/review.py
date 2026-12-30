@@ -12,6 +12,7 @@ if str(AGENT_ROOT) not in sys.path:
     sys.path.insert(0, str(AGENT_ROOT))
 
 from modules.knowledge.authoring.authoring import governance  # noqa: E402
+from modules.knowledge.federation import audit as federation_audit  # noqa: E402
 from modules.knowledge.federation import check as federation_check  # noqa: E402
 from modules.knowledge.instance import document  # noqa: E402
 from modules.knowledge.ontology import cli  # noqa: E402
@@ -73,6 +74,18 @@ def _compose(root: Path, report: dict) -> dict:
     else:
         composed["federation"] = {"writes": False, "findings": [], "ok": True, "checked": 0}
 
+    basis.append("library")
+    library_report = federation_audit.inspect(root)
+    composed["library"] = library_report
+    for finding in library_report.get("findings") or []:
+        item = str(finding.get("path") or "library")
+        issues.append(_issue(
+            item,
+            f"{finding.get('code')}: {finding.get('detail')}",
+            "library",
+        ))
+        impact.append(item)
+
     basis.append("ontology")
     onto = cli.validate_docs(root)
     composed["ontology"] = onto
@@ -102,12 +115,27 @@ def _compose(root: Path, report: dict) -> dict:
     if issues and not suggestions:
         suggestions.append("先按报告裁决问题，再授权 kn-build 修订；审查本身不改文件")
 
+    route_findings = list(library_report.get("findings") or [])
+    for issue in issues:
+        if issue.get("basis") == "library":
+            continue
+        text = str(issue.get("issue") or "")
+        category = "human" if any(word in text.lower() for word in (
+            "冲突", "conflict", "矛盾")) else "content"
+        route_findings.append({
+            "code": str(issue.get("basis") or "review"),
+            "detail": text,
+            "path": str(issue.get("item") or ""),
+            "category": category,
+        })
+
     report = dict(report)
     report["writes"] = False
     report["issues"] = issues
     report["basis"] = basis
     report["impact"] = impact
     report["suggestions"] = suggestions
+    report["repairs"] = federation_audit.repairs(route_findings)
     report["composed"] = composed
     return report
 

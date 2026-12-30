@@ -40,6 +40,7 @@ class Parent:
     parent_name: str = ""
     parent_label: str = ""
     owner_doc_root: Optional[Path] = None
+    resolved_root: Optional[Path] = None
 
     def expanded_path(self) -> Path:
         if self.owner_doc_root is None:
@@ -47,6 +48,8 @@ class Parent:
         return resolve_link_path(self.owner_doc_root, self.path)
 
     def local_doc_root(self) -> Path:
+        if self.resolved_root is not None:
+            return Path(self.resolved_root)
         base = self.expanded_path()
         doc_dir = (self.doc_dir or "").strip()
         if doc_dir in ("", "."):
@@ -177,7 +180,66 @@ def _parent_layer(doc_root: Path, parent_path: str) -> str:
     return ""
 
 
+def _new_parent(doc_root: Path) -> Optional[Parent]:
+    root = Path(doc_root).resolve()
+    meta_path = root / "knowledge.yaml"
+    if not meta_path.is_file() or meta_path.is_symlink():
+        return None
+    try:
+        import yaml
+        meta = yaml.safe_load(meta_path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, ValueError):
+        return None
+    if not isinstance(meta, dict) or meta.get("schemaVersion") != "1.0.0":
+        return None
+    parent_ref = meta.get("parent")
+    if not isinstance(parent_ref, dict):
+        return None
+    repository = parent_ref.get("repository")
+    directory = parent_ref.get("directory")
+    identity = parent_ref.get("id")
+    if not all(isinstance(item, str) and item for item in (repository, directory, identity)):
+        return None
+    try:
+        from modules.knowledge.distribution import lifecycle
+        from modules.knowledge.federation import relationships
+    except ImportError:
+        return None
+    try:
+        status = relationships.parent_status(root)
+        if not status.get("effective") or not status.get("root"):
+            return None
+        target_root = Path(status["root"])
+        target_meta = lifecycle.read_metadata(target_root)
+    except (ValueError, OSError, RuntimeError):
+        return None
+    if target_meta.get("id") != identity:
+        return None
+    layer_order = ("enterprise", "business", "system", "application")
+    layer = meta.get("layer")
+    if layer not in layer_order or layer_order.index(layer) == 0:
+        return None
+    expected = layer_order[layer_order.index(layer) - 1]
+    if target_meta.get("layer") != expected:
+        return None
+    doc_dir = "" if directory == "." else directory
+    name = str(target_meta.get("name") or "")
+    return Parent(
+        knowledge_type=expected,
+        repository=repository,
+        path="",
+        doc_dir=doc_dir,
+        ref="main",
+        parent_name=name,
+        parent_label=name,
+        owner_doc_root=root,
+        resolved_root=target_root,
+    )
+
+
 def load_parent(doc_root: Path) -> Optional[Parent]:
+    if (Path(doc_root) / "knowledge.yaml").is_file():
+        return _new_parent(doc_root)
     path = links_yaml_path(doc_root)
     if not path.is_file():
         return None
@@ -488,7 +550,7 @@ def validate_http_href(start_doc_root: Path, href: str) -> Optional[str]:
     bases = collect_web_bases(start_doc_root)
     if not bases:
         return (
-            "跨层 HTTP 但缺少 knowledge-links.yaml 中 type: parent"
+            "跨层 HTTP 但缺少 knowledge-links.yaml 中 type: parent 或已生效 knowledge.yaml parent"
             "（或无法从 repository 推导已知托管的 HTTP 前缀）"
         )
     matched: Optional[Tuple[Parent, str]] = None

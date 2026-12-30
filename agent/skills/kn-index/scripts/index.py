@@ -77,6 +77,7 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         template = navigation.select_index_template(args.kind)
         guide = Path(args.guide)
+        creates_guide = not guide.is_file()
         existing = guide.read_text(encoding="utf-8") if guide.is_file() else template.read_text(encoding="utf-8")
         body = args.body if args.body is not None else template.read_text(encoding="utf-8")
         report = navigation.classify_map_update(existing, body)
@@ -90,6 +91,7 @@ def main(argv: list[str] | None = None) -> int:
             "report": report,
             "advances_scan_baseline": False,
             "writes": False,
+            "creates_guide": creates_guide,
         }
         if args.index_range == "federation":
             root = Path(args.doc_root or args.repo or guide.parent)
@@ -105,7 +107,7 @@ def main(argv: list[str] | None = None) -> int:
             print("缺少批准摘要或摘要失配", file=sys.stderr)
             return 1
         guide.write_text(updated, encoding="utf-8")
-        print(json.dumps({"writes": True, "guide": str(guide), "advances_scan_baseline": False}, ensure_ascii=False))
+        print(json.dumps({"writes": True, "guide": str(guide), "advances_scan_baseline": False, "created": creates_guide}, ensure_ascii=False))
         return 0
     except Exception as exc:
         print(str(exc), file=sys.stderr)

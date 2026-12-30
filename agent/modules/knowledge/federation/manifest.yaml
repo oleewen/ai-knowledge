@@ -11,6 +11,8 @@ dependencies:
 exports:
   relationships: relationships.py
   migration: migration.py
+  audit: audit.py
+  entity_refs: entity_refs.py
   link: docs-link.sh
   rewrite_http: rewrite_http.py
   write: federation-write.py
@@ -81,6 +83,8 @@ distribution:
   - relations.py
   - relationships.py
   - migration.py
+  - audit.py
+  - entity_refs.py
   - plans.py
   - plan_legacy.py
   - plan_validation.py
