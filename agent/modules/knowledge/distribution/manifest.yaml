@@ -10,6 +10,7 @@ dependencies:
 exports:
   lifecycle: lifecycle.py
   initialization: initialization.py
+  resolution: resolution.py
   installation: installation.py
   publishing: publishing.py
   upgrade: upgrade.py
@@ -17,7 +18,7 @@ exports:
   docs_upgrade: cli/docs-upgrade.sh
   upgrade_source: cli/lib/source.sh
 distribution:
-  include: [manifest.yaml, __init__.py, library.py, lifecycle.py, initialization.py, navigation.py, model.py, batch.py, installation.py, publishing.py, upgrade.py, upgrade-compat.py, cli/]
+  include: [manifest.yaml, __init__.py, library.py, lifecycle.py, initialization.py, resolution.py, navigation.py, model.py, batch.py, installation.py, publishing.py, upgrade.py, upgrade-compat.py, cli/]
   dev: [tests]
 schema: 2
 contract: 1.0.0
