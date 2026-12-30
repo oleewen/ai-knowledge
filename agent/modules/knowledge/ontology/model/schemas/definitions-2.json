@@ -43,15 +43,12 @@
       "local_id": {"required": true},
       "requires": {"target": "EC", "min": 0, "max": null}
     },
-    "usage": {
-      "capability": {"target": "EC", "scalar": true, "required": true},
-      "evidence": {"required": true}
-    },
     "allocation": {
       "capability": {"target": "EC", "scalar": true, "required": true},
       "stage": {"target": "VS", "fragment": "stages", "scalar": true},
-      "role": {"enum": ["primary", "collaborator", "consumer"], "required": true},
+      "role": {"enum": ["primary", "collaborator"], "required": true},
       "scope": {"required": true},
+      "result": {},
       "organization": {"required": true},
       "team": {},
       "customer": {"required": true},
@@ -72,10 +69,10 @@
       "dimensions": {"type": "strings", "required": true, "min": 1},
       "transmission": {"required": true, "enum": ["shared", "local"]}
     },
-    "BP": {"activities": {"items": "activity_position"}, "usage": {"items": "usage"}},
-    "ACT": {"usage": {"items": "usage"}},
+    "BP": {"activities": {"items": "activity_position"}},
     "TC": {"purpose": {"required": true, "enum": ["planning", "shared", "standard", "governance"]}},
     "BU": {"independent": {"required": true, "enum": [true]}},
+    "BSD": {"name": {}},
     "VS": {"stages": {"items": "VSS"}},
     "BS": {
       "owner": {"required": true},
@@ -112,7 +109,9 @@
     "DC": {
       "parent": {"target": "DC", "min": 0, "max": 1},
       "domain": {"target": "BSD", "min": 0, "max": 1},
-      "supports": {"target": "EC", "min": 0, "max": null}
+      "supports": {"target": "EC", "min": 0, "max": null},
+      "uses": {"target": "DC", "cross_host": true},
+      "open_to": {"target": "BS"}
     },
     "BP": {
       "scenario": {"target": "SCN", "min": 0, "max": null},
@@ -125,6 +124,7 @@
     },
     "ACT": {
       "primary_domain": {"target": "DC", "min": 0, "max": 1},
+      "auxiliary_domains": {"target": "DC", "cross_host": true},
       "roles": {"target": "RR", "min": 0, "max": null},
       "objects": {"target": "BO", "min": 0, "max": null, "cross_host": true},
       "rules": {"target": "BR", "min": 0, "max": null}

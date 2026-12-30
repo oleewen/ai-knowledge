@@ -15,6 +15,7 @@ def validate_definitions(text):
     from modules.knowledge.ontology.model.src.definitions import decode_snapshot, preview
 
     report = Report()
+    warnings = []
     try:
         snapshot = decode_snapshot(text)
         if isinstance(snapshot, dict) and isinstance(snapshot.get("model"), str):
@@ -26,7 +27,18 @@ def validate_definitions(text):
         report.add("definitions", "PASS", "stdin", "definitions.preview",
                    f"主定义预览通过，可见身份 {len(graph)} 个",
                    ["仅校验输入快照，不验证生产库或实际执行"])
-    return dict(report.finish(), scenario="definitions", required_checks=["definitions"])
+        if snapshot["model"] == "definitions-2":
+            for key, item in sorted(graph.items()):
+                if item["type"] == "BSD" and item.get("authorization") == "UNVERIFIED":
+                    report.add("definitions", "UNVERIFIED", key, "definitions.bsd.authorization",
+                               "可见范围内缺少核实业务子域授权所需的证据")
+                if item["type"] == "DC":
+                    for message in item.get("warnings", []):
+                        warnings.append(dict(object=key, rule="definitions.dc.dependency_cycle", evidence=message))
+    result = dict(report.finish(), scenario="definitions", required_checks=["definitions"])
+    if warnings:
+        result["warnings"] = warnings
+    return result
 
 
 def main(argv=None):
@@ -54,7 +66,10 @@ def main(argv=None):
                 raise ValueError("--definitions 只能单用或与 --json 同用")
             result = validate_definitions(sys.stdin.read())
             print(json.dumps(result, ensure_ascii=False, indent=2) if args.json else render(result))
-            return 0 if result["status"] == "PASS" else 1
+            if not args.json:
+                for warning in result.get("warnings", []):
+                    print(f"[WARNING] {warning['rule']} {warning['object']}: {warning['evidence']}")
+            return {"PASS": 0, "FAIL": 1, "INCOMPLETE": 2}[result["status"]]
         if args.write or args.build_db or args.generate:
             raise ValueError('校验入口只读；构建用 knowledge_ontology.py build，派生用 generate.py')
         if bool(args.move_identity)!=bool(args.to_owner):
