@@ -1,0 +1,307 @@
+# 03 只读预检。路径相对仓根，行号从 1 起，同一行同一标识只列一次。
+commit: 2c0b9e5694f2206f71589ec4d068e4eb8686d51e
+libraries:
+  enterprise:
+    - BD-EXAMPLE
+    - BSD-EXAMPLE-L2
+    - BSD-EXAMPLE-L3
+    - BSD-EXAMPLE
+    - BI-ORDER
+    - BS-EXAMPLE
+    - BS-FULFILLMENT
+    - BS-LOGISTICS
+    - BS-TECH
+    - BU-EXAMPLE
+    - EC-DELIVERY
+    - EC-EXAMPLE
+    - EC-PLATFORM
+    - EC-SIGN
+    - VC-EXAMPLE
+    - VS-CANCEL
+    - VS-PURCHASE
+    - TC-EXAMPLE
+    - TC-MESSAGE
+    - TC-SUBSCRIBE
+  business:
+    - BP-EXAMPLE
+    - PL-EXAMPLE
+  system:
+    - AC-CANCEL
+    - AC-EXAMPLE
+    - AC-RELEASE
+    - SC-CANCEL
+    - SC-EXAMPLE
+    - APP-EXAMPLE
+    - APP-EXAMPLE/MS-EXAMPLE
+    - SYS-EXAMPLE
+    - AB-CANCEL
+    - AB-EXAMPLE
+    - AGG-EXAMPLE
+    - AB-REFUND
+    - AGG-REFUND
+    - BC-EXAMPLE
+    - DD-EXAMPLE
+    - DS-EXAMPLE
+    - ENT-EXAMPLE
+    - FT-CANCEL
+    - FT-EXAMPLE
+    - PD-EXAMPLE
+    - PM-EXAMPLE
+    - SR-CANCEL
+    - SR-EXAMPLE
+    - UC-CANCEL
+    - UC-EXAMPLE
+  application:
+    - APP-EXAMPLE/MS-EXAMPLE/API-CANCEL
+    - APP-EXAMPLE/MS-EXAMPLE/API-EXAMPLE
+    - APP-EXAMPLE/MS-EXAMPLE/AS-CANCEL
+    - APP-EXAMPLE/MS-EXAMPLE/AS-EXAMPLE
+    - APP-EXAMPLE/MS-EXAMPLE/AS-REFUND
+    - APP-EXAMPLE/MS-EXAMPLE/AS-RELEASE
+    - DE-EXAMPLE
+    - DMS-LIMIT
+    - DMS-REVIEW
+    - VO-MONEY
+    - PDS-SNAPSHOT
+    - TBL-DETAIL
+    - TBL-EXAMPLE
+    - TBL-REPLAY
+    - MW-CACHE
+    - CMP-EXAMPLE
+    - MW-EXAMPLE
+  agent/dev/integration/fixtures/fulfilment/docs:
+    - BO-ORDER
+    - BP-REUSE
+  agent/dev/integration/fixtures/technology-service/docs:
+    - PL-PLATFORM-EXAMPLE
+
+# 字面定位，含定义、目录片段、模板和叙述。完整身份与有效性按 README 复核。
+references:
+  enterprise/INDEX-GUIDE.md:
+    {BD-EXAMPLE: [94, 100, 101, 102, 122, 123], BI-ORDER: [95], BS-EXAMPLE: [96], BS-FULFILLMENT: [97], BS-LOGISTICS: [98], BS-TECH: [99], BSD-EXAMPLE: [100, 123], BSD-EXAMPLE-L2: [101], BSD-EXAMPLE-L3: [102], BU-EXAMPLE: [103], EC-DELIVERY: [104], EC-EXAMPLE: [105, 124], EC-PLATFORM: [106], EC-SIGN: [107], TC-EXAMPLE: [108, 125], TC-MESSAGE: [109, 125], TC-SUBSCRIBE: [110], VC-EXAMPLE: [111, 122], VS-CANCEL: [112], VS-PURCHASE: [113]}
+  enterprise/domains/DOMAIN-EXAMPLE.md:
+    {BD-EXAMPLE: [8, 16, 20, 21, 22, 23], BSD-EXAMPLE: [16, 20, 21, 22, 24], BSD-EXAMPLE-L2: [22, 23], BSD-EXAMPLE-L3: [23], EC-EXAMPLE: [16, 24], VC-EXAMPLE: [12, 16, 20], VS-CANCEL: [24], VS-PURCHASE: [24]}
+  enterprise/domains/DOMAIN-MAP.md:
+    {BD-EXAMPLE: [11], VC-EXAMPLE: [11]}
+  enterprise/domains/README.md:
+    {BD-EXAMPLE: [19]}
+  enterprise/knowledge/business/BD/BD-EXAMPLE/BD-EXAMPLE.md:
+    {BD-EXAMPLE: [4], BSD-EXAMPLE: [17], EC-PLATFORM: [19], VC-EXAMPLE: [18]}
+  enterprise/knowledge/business/BD/BD-EXAMPLE/BSD-EXAMPLE-L2.md:
+    {BSD-EXAMPLE: [18], BSD-EXAMPLE-L2: [5], BSD-EXAMPLE-L3: [19], EC-DELIVERY: [20]}
+  enterprise/knowledge/business/BD/BD-EXAMPLE/BSD-EXAMPLE-L3.md:
+    {BD-EXAMPLE: [28], BSD-EXAMPLE-L2: [18], BSD-EXAMPLE-L3: [5], EC-SIGN: [19]}
+  enterprise/knowledge/business/BD/BD-EXAMPLE/BSD-EXAMPLE.md:
+    {BD-EXAMPLE: [18], BSD-EXAMPLE: [5], BSD-EXAMPLE-L2: [19], EC-EXAMPLE: [20]}
+  enterprise/knowledge/business/BI/BI-ORDER.md:
+    {BI-ORDER: [5, 13]}
+  enterprise/knowledge/business/BS/BS-EXAMPLE.md:
+    {BS-EXAMPLE: [5], BS-FULFILLMENT: [31], BS-LOGISTICS: [31], BS-TECH: [31], BU-EXAMPLE: [16], EC-DELIVERY: [15], EC-EXAMPLE: [15]}
+  enterprise/knowledge/business/BS/BS-FULFILLMENT.md:
+    {BS-FULFILLMENT: [5], BU-EXAMPLE: [16], EC-DELIVERY: [15], EC-SIGN: [15]}
+  enterprise/knowledge/business/BS/BS-LOGISTICS.md:
+    {BS-LOGISTICS: [5], EC-DELIVERY: [15], EC-SIGN: [15]}
+  enterprise/knowledge/business/BS/BS-TECH.md:
+    {BS-TECH: [5], EC-DELIVERY: [15], EC-PLATFORM: [15], EC-SIGN: [15]}
+  enterprise/knowledge/business/BU/BU-EXAMPLE.md:
+    {BU-EXAMPLE: [5]}
+  enterprise/knowledge/business/EC/EC-DELIVERY.md:
+    {BD-EXAMPLE: [18], BSD-EXAMPLE-L2: [18], EC-DELIVERY: [5]}
+  enterprise/knowledge/business/EC/EC-EXAMPLE.md:
+    {BD-EXAMPLE: [17], BSD-EXAMPLE: [17], EC-EXAMPLE: [4]}
+  enterprise/knowledge/business/EC/EC-PLATFORM.md:
+    {BD-EXAMPLE: [18], EC-PLATFORM: [5]}
+  enterprise/knowledge/business/EC/EC-SIGN.md:
+    {BD-EXAMPLE: [18], BSD-EXAMPLE-L3: [18], EC-SIGN: [5]}
+  enterprise/knowledge/business/README.md:
+    {BD-EXAMPLE: [40, 41, 42, 43], BI-ORDER: [49], BS-EXAMPLE: [45], BS-FULFILLMENT: [46], BS-LOGISTICS: [47], BS-TECH: [48], BSD-EXAMPLE: [43], BSD-EXAMPLE-L2: [41], BSD-EXAMPLE-L3: [42], BU-EXAMPLE: [44], EC-DELIVERY: [37], EC-EXAMPLE: [36], EC-PLATFORM: [39], EC-SIGN: [38], VC-EXAMPLE: [33], VS-CANCEL: [35], VS-PURCHASE: [34]}
+  enterprise/knowledge/business/VC/VC-EXAMPLE.md:
+    {BD-EXAMPLE: [21], VC-EXAMPLE: [4], VS-CANCEL: [20], VS-PURCHASE: [19]}
+  enterprise/knowledge/business/VS/VS-CANCEL.md:
+    {EC-EXAMPLE: [16], VC-EXAMPLE: [23], VS-CANCEL: [5]}
+  enterprise/knowledge/business/VS/VS-PURCHASE.md:
+    {EC-DELIVERY: [16], EC-EXAMPLE: [16], EC-PLATFORM: [16], EC-SIGN: [16], VC-EXAMPLE: [23], VS-PURCHASE: [5]}
+  enterprise/knowledge/business/chapters/business-domain-division.md:
+    {BD-EXAMPLE: [20, 30, 31, 32, 34, 43], BSD-EXAMPLE: [30, 31, 45], BSD-EXAMPLE-L2: [31, 32, 46], BSD-EXAMPLE-L3: [32, 47], EC-DELIVERY: [31], EC-EXAMPLE: [30, 48], EC-PLATFORM: [34], EC-SIGN: [32]}
+  enterprise/knowledge/business/chapters/business-identity.md:
+    {BI-ORDER: [13]}
+  enterprise/knowledge/business/chapters/business-solution.md:
+    {BS-EXAMPLE: [17], BS-FULFILLMENT: [18], BS-LOGISTICS: [19], BS-TECH: [20], EC-DELIVERY: [17, 18, 19, 20], EC-EXAMPLE: [17], EC-PLATFORM: [20], EC-SIGN: [18, 19, 20]}
+  enterprise/knowledge/business/chapters/enterprise-capability.md:
+    {EC-DELIVERY: [16], EC-EXAMPLE: [15], EC-PLATFORM: [16], EC-SIGN: [16], VC-EXAMPLE: [15], VS-CANCEL: [15], VS-PURCHASE: [15]}
+  enterprise/knowledge/business/chapters/enterprise-strategy.md:
+    {BS-EXAMPLE: [23], BS-FULFILLMENT: [23], BS-LOGISTICS: [23], VS-PURCHASE: [19]}
+  enterprise/knowledge/business/chapters/organization-and-responsibility.md:
+    {BU-EXAMPLE: [21], VC-EXAMPLE: [13], VS-PURCHASE: [13]}
+  enterprise/knowledge/business/chapters/value-chain-and-stream.md:
+    {EC-EXAMPLE: [20], VC-EXAMPLE: [13], VS-CANCEL: [16], VS-PURCHASE: [15]}
+  enterprise/knowledge/product/chapters/product-classification.md:
+    {BS-EXAMPLE: [18]}
+  enterprise/knowledge/technical/README.md:
+    {TC-EXAMPLE: [30], TC-MESSAGE: [31], TC-SUBSCRIBE: [32]}
+  enterprise/knowledge/technical/TC/TC-EXAMPLE.md:
+    {TC-EXAMPLE: [5]}
+  enterprise/knowledge/technical/TC/TC-MESSAGE.md:
+    {TC-MESSAGE: [5], TC-SUBSCRIBE: [22]}
+  enterprise/knowledge/technical/TC/TC-SUBSCRIBE.md:
+    {TC-MESSAGE: [18], TC-SUBSCRIBE: [5]}
+  enterprise/knowledge/technical/chapters/technology-capability.md:
+    {TC-EXAMPLE: [12], TC-MESSAGE: [12], TC-SUBSCRIBE: [12]}
+  enterprise/knowledge/technical/chapters/technology-governance.md:
+    {TC-MESSAGE: [26]}
+  business/INDEX-GUIDE.md:
+    {BP-EXAMPLE: [94, 104], PL-EXAMPLE: [95, 105]}
+  business/knowledge/business/BP/BP-EXAMPLE/BP-EXAMPLE.md:
+    {BP-EXAMPLE: [4], BS-EXAMPLE: [17], PL-EXAMPLE: [25]}
+  business/knowledge/business/README.md:
+    {BP-EXAMPLE: [29], BS-EXAMPLE: [11], BSD-EXAMPLE-L2: [28], BU-EXAMPLE: [11]}
+  business/knowledge/product/PL/PL-EXAMPLE/PL-EXAMPLE.md:
+    {BP-EXAMPLE: [25], BS-EXAMPLE: [19], BS-TECH: [25], PL-EXAMPLE: [6], PL-PLATFORM-EXAMPLE: [5], TC-MESSAGE: [5]}
+  business/knowledge/product/README.md:
+    {PL-EXAMPLE: [27]}
+  business/knowledge/technical/README.md:
+    {BS-TECH: [9, 11], PL-EXAMPLE: [11], PL-PLATFORM-EXAMPLE: [11]}
+  business/solutions/SOLUTION-EXAMPLE.md:
+    {BP-EXAMPLE: [67], BS-TECH: [75], BU-EXAMPLE: [22], DD-EXAMPLE: [71], PL-EXAMPLE: [22, 42, 75], PL-PLATFORM-EXAMPLE: [75], TC-MESSAGE: [75]}
+  system/INDEX-GUIDE.md:
+    {AB-CANCEL: [95], AB-EXAMPLE: [94], AB-REFUND: [117], AC-CANCEL: [99], AC-EXAMPLE: [97], AC-RELEASE: [98], AGG-EXAMPLE: [94, 95, 96, 130], AGG-REFUND: [117, 118], APP-EXAMPLE: [97, 98, 99, 100, 101, 128, 129], BC-EXAMPLE: [94, 95, 96, 102, 117, 118, 130], BSD-EXAMPLE-L2: [94, 95, 96, 102, 117, 118, 130], BSD-EXAMPLE-L3: [94, 95, 96, 102, 117, 118, 130], DD-EXAMPLE: [103, 104, 105, 132], DS-EXAMPLE: [104, 105, 132], ENT-EXAMPLE: [105, 132], FT-CANCEL: [107], FT-EXAMPLE: [106, 131], MS-EXAMPLE: [97, 98, 99, 101, 129], PD-EXAMPLE: [108, 109, 131], PM-EXAMPLE: [109, 131], SC-CANCEL: [111], SC-EXAMPLE: [110], SR-CANCEL: [113], SR-EXAMPLE: [112], SYS-EXAMPLE: [100, 101, 114, 127, 128, 129], UC-CANCEL: [116], UC-EXAMPLE: [115]}
+  system/knowledge/application/APP-EXAMPLE/MS-EXAMPLE/AC-CANCEL.md:
+    {AB-CANCEL: [27], AC-CANCEL: [5], APP-EXAMPLE: [18], MS-EXAMPLE: [18], SC-CANCEL: [19], SR-CANCEL: [27], SYS-EXAMPLE: [18], UC-CANCEL: [23]}
+  system/knowledge/application/APP-EXAMPLE/MS-EXAMPLE/AC-EXAMPLE.md:
+    {AC-EXAMPLE: [5], APP-EXAMPLE: [19], ENT-EXAMPLE: [27], FT-EXAMPLE: [27], MS-EXAMPLE: [19], SC-EXAMPLE: [18], SYS-EXAMPLE: [19], UC-EXAMPLE: [23]}
+  system/knowledge/application/APP-EXAMPLE/MS-EXAMPLE/AC-RELEASE.md:
+    {AC-RELEASE: [5], APP-EXAMPLE: [18], MS-EXAMPLE: [18], SC-CANCEL: [19], SYS-EXAMPLE: [18], UC-CANCEL: [23]}
+  system/knowledge/application/README.md:
+    {AC-CANCEL: [39], AC-EXAMPLE: [37], AC-RELEASE: [38], APP-EXAMPLE: [35, 36, 37, 38, 39], MS-EXAMPLE: [36, 37, 38, 39], SC-CANCEL: [34], SC-EXAMPLE: [33], SYS-EXAMPLE: [32, 35, 36]}
+  system/knowledge/application/SC/SC-CANCEL/SC-CANCEL.md:
+    {AC-CANCEL: [19], AC-RELEASE: [20], APP-EXAMPLE: [19, 20, 28], FT-CANCEL: [18], MS-EXAMPLE: [19, 20], SC-CANCEL: [5], SYS-EXAMPLE: [28]}
+  system/knowledge/application/SC/SC-EXAMPLE/SC-EXAMPLE.md:
+    {AC-EXAMPLE: [19, 31, 32, 33], APP-EXAMPLE: [19], FT-EXAMPLE: [18], MS-EXAMPLE: [19], SC-EXAMPLE: [5], SR-EXAMPLE: [31], SYS-EXAMPLE: [27]}
+  system/knowledge/application/SYS-EXAMPLE/APP-EXAMPLE/APP-EXAMPLE.md:
+    {APP-EXAMPLE: [4, 18], BC-EXAMPLE: [19], BS-EXAMPLE: [38], BS-FULFILLMENT: [32, 37], BS-LOGISTICS: [32], BS-TECH: [32], BSD-EXAMPLE-L2: [19], BSD-EXAMPLE-L3: [19], DD-EXAMPLE: [24], DS-EXAMPLE: [24], MS-EXAMPLE: [18, 28], SYS-EXAMPLE: [17]}
+  system/knowledge/application/SYS-EXAMPLE/APP-EXAMPLE/MS-EXAMPLE/MS-EXAMPLE.md:
+    {AC-CANCEL: [19], AC-EXAMPLE: [18], AC-RELEASE: [20], APP-EXAMPLE: [4, 17, 18, 19, 20], BC-EXAMPLE: [24], BSD-EXAMPLE-L2: [24], BSD-EXAMPLE-L3: [24], MS-EXAMPLE: [4, 18, 19, 20]}
+  system/knowledge/application/SYS-EXAMPLE/SYS-EXAMPLE.md:
+    {APP-EXAMPLE: [19, 27], PD-EXAMPLE: [18], SC-CANCEL: [27], SYS-EXAMPLE: [5]}
+  system/knowledge/application/chapters/application-architecture.md:
+    {APP-EXAMPLE: [21], SC-EXAMPLE: [21], SYS-EXAMPLE: [21]}
+  system/knowledge/application/chapters/application-service-design.md:
+    {AC-EXAMPLE: [32], APP-EXAMPLE: [32], MS-EXAMPLE: [32]}
+  system/knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BC-EXAMPLE/AGG-EXAMPLE/AB-CANCEL.md:
+    {AB-CANCEL: [5], AGG-EXAMPLE: [18], SR-CANCEL: [26], UC-CANCEL: [22]}
+  system/knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BC-EXAMPLE/AGG-EXAMPLE/AB-EXAMPLE.md:
+    {AB-EXAMPLE: [4], AGG-EXAMPLE: [17], FT-EXAMPLE: [25], UC-EXAMPLE: [21]}
+  system/knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BC-EXAMPLE/AGG-EXAMPLE/AGG-EXAMPLE.md:
+    {AB-CANCEL: [19], AB-EXAMPLE: [18], AGG-EXAMPLE: [4], BC-EXAMPLE: [17]}
+  system/knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BC-EXAMPLE/AGG-REFUND/AB-REFUND.md:
+    {AB-REFUND: [4], AGG-REFUND: [17]}
+  system/knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BC-EXAMPLE/AGG-REFUND/AGG-REFUND.md:
+    {AB-REFUND: [18], AGG-REFUND: [4], BC-EXAMPLE: [17]}
+  system/knowledge/business/BSD-EXAMPLE-L2/BSD-EXAMPLE-L3/BC-EXAMPLE/BC-EXAMPLE.md:
+    {AGG-EXAMPLE: [17], AGG-REFUND: [18], APP-EXAMPLE: [19, 23], BC-EXAMPLE: [4], MS-EXAMPLE: [23], PD-EXAMPLE: [24], PM-EXAMPLE: [24], SYS-EXAMPLE: [19, 23]}
+  system/knowledge/business/README.md:
+    {AB-CANCEL: [34], AB-EXAMPLE: [33], AB-REFUND: [35], AGG-EXAMPLE: [32, 33, 34], AGG-REFUND: [35, 36], BC-EXAMPLE: [31, 32, 33, 34, 35, 36], BSD-EXAMPLE-L2: [11, 31, 32, 33, 34, 35, 36], BSD-EXAMPLE-L3: [11, 31, 32, 33, 34, 35, 36]}
+  system/knowledge/data/DD/DD-EXAMPLE/DD-EXAMPLE.md:
+    {DD-EXAMPLE: [5]}
+  system/knowledge/data/DD-EXAMPLE/DS-EXAMPLE/DS-EXAMPLE.md:
+    {APP-EXAMPLE: [22], DD-EXAMPLE: [17], DS-EXAMPLE: [4], ENT-EXAMPLE: [18], SYS-EXAMPLE: [22]}
+  system/knowledge/data/DD-EXAMPLE/DS-EXAMPLE/ENT-EXAMPLE.md:
+    {DS-EXAMPLE: [17], ENT-EXAMPLE: [4]}
+  system/knowledge/data/README.md:
+    {DD-EXAMPLE: [27, 28, 29], DS-EXAMPLE: [28, 29], ENT-EXAMPLE: [29]}
+  system/knowledge/product/FT/FT-CANCEL/FT-CANCEL.md:
+    {FT-CANCEL: [5], PD-EXAMPLE: [18], PM-EXAMPLE: [18], SC-CANCEL: [20], UC-CANCEL: [19]}
+  system/knowledge/product/FT/FT-EXAMPLE/FT-EXAMPLE.md:
+    {FT-EXAMPLE: [5], PD-EXAMPLE: [19], PM-EXAMPLE: [19], SC-EXAMPLE: [18], UC-EXAMPLE: [20]}
+  system/knowledge/product/PD/PD-EXAMPLE/PD-EXAMPLE.md:
+    {PD-EXAMPLE: [5, 19], PL-EXAMPLE: [18], PM-EXAMPLE: [19], SR-CANCEL: [21], SR-EXAMPLE: [20], SYS-EXAMPLE: [22, 30]}
+  system/knowledge/product/PD-EXAMPLE/PM-EXAMPLE/PM-EXAMPLE.md:
+    {BC-EXAMPLE: [24], BSD-EXAMPLE-L2: [24], BSD-EXAMPLE-L3: [24], FT-CANCEL: [20], FT-EXAMPLE: [19], PD-EXAMPLE: [18], PM-EXAMPLE: [5]}
+  system/knowledge/product/README.md:
+    {FT-CANCEL: [34], FT-EXAMPLE: [33], PD-EXAMPLE: [31, 32], PM-EXAMPLE: [32], SR-CANCEL: [38], SR-EXAMPLE: [37], UC-CANCEL: [36], UC-EXAMPLE: [35]}
+  system/knowledge/product/SR/SR-CANCEL/SR-CANCEL.md:
+    {AC-CANCEL: [12], FT-CANCEL: [12], PD-EXAMPLE: [19], SR-CANCEL: [5], UC-CANCEL: [12]}
+  system/knowledge/product/SR/SR-EXAMPLE/SR-EXAMPLE.md:
+    {AC-EXAMPLE: [12, 27], APP-EXAMPLE: [27], FT-EXAMPLE: [12, 27], MS-EXAMPLE: [27], PD-EXAMPLE: [19], SR-EXAMPLE: [5], UC-EXAMPLE: [12, 27]}
+  system/knowledge/product/UC/UC-CANCEL/UC-CANCEL.md:
+    {AB-CANCEL: [23], AC-CANCEL: [24], AC-RELEASE: [25], AGG-EXAMPLE: [23], APP-EXAMPLE: [24, 25], BC-EXAMPLE: [23], BSD-EXAMPLE-L2: [23], BSD-EXAMPLE-L3: [23], FT-CANCEL: [19], MS-EXAMPLE: [24, 25], SC-CANCEL: [12], SR-CANCEL: [29], UC-CANCEL: [5]}
+  system/knowledge/product/UC/UC-EXAMPLE/UC-EXAMPLE.md:
+    {AB-EXAMPLE: [24], AC-EXAMPLE: [23, 28], AGG-EXAMPLE: [24], APP-EXAMPLE: [23], BC-EXAMPLE: [24], BSD-EXAMPLE-L2: [24], BSD-EXAMPLE-L3: [24], FT-EXAMPLE: [19], MS-EXAMPLE: [23], SC-EXAMPLE: [12], UC-EXAMPLE: [5]}
+  system/knowledge/technical/chapters/technical-overview.md:
+    {PL-PLATFORM-EXAMPLE: [16], TC-MESSAGE: [16]}
+  system/requirements/REQUIREMENT-EXAMPLE/FR-EXAMPLE.md:
+    {FT-EXAMPLE: [3], UC-EXAMPLE: [3]}
+  application/DESIGN.md:
+    {AS-CANCEL: [35]}
+  application/INDEX-GUIDE.md:
+    {API-CANCEL: [97], API-EXAMPLE: [96, 122], APP-EXAMPLE: [92, 93, 94, 95, 96, 97, 120, 122], AS-CANCEL: [95], AS-EXAMPLE: [92, 120], AS-REFUND: [93], AS-RELEASE: [94], CMP-EXAMPLE: [98, 125], DE-EXAMPLE: [101, 117], DMS-LIMIT: [102, 119], DMS-REVIEW: [103], ENT-EXAMPLE: [100, 105, 106, 107, 121, 123], MS-EXAMPLE: [92, 93, 94, 95, 96, 97, 120, 122], MW-CACHE: [108], MW-EXAMPLE: [98, 99, 124, 125], PDS-SNAPSHOT: [105, 121], TBL-DETAIL: [106], TBL-EXAMPLE: [100, 123], TBL-REPLAY: [107], VO-MONEY: [104, 118]}
+  application/README-c.md:
+    {AC-EXAMPLE: [37], API-EXAMPLE: [38], APP-EXAMPLE: [37, 38], AS-CANCEL: [27], AS-EXAMPLE: [37], DE-EXAMPLE: [39], DMS-LIMIT: [39], MS-EXAMPLE: [37, 38], VO-MONEY: [39]}
+  application/knowledge/application/APP-EXAMPLE/MS-EXAMPLE/API-CANCEL/API-CANCEL.md:
+    {API-CANCEL: [5], APP-EXAMPLE: [5, 18, 19], AS-CANCEL: [19, 27], MS-EXAMPLE: [5, 18, 19], UC-CANCEL: [23]}
+  application/knowledge/application/APP-EXAMPLE/MS-EXAMPLE/API-EXAMPLE/API-EXAMPLE.md:
+    {API-EXAMPLE: [5], APP-EXAMPLE: [5, 18, 19], AS-EXAMPLE: [19], MS-EXAMPLE: [5, 18, 19], UC-EXAMPLE: [23]}
+  application/knowledge/application/APP-EXAMPLE/MS-EXAMPLE/AS-CANCEL.md:
+    {AB-CANCEL: [29], AC-CANCEL: [19], API-CANCEL: [20], APP-EXAMPLE: [5, 18, 20, 24, 25], AS-CANCEL: [5], AS-REFUND: [24, 31], AS-RELEASE: [25, 31], DE-EXAMPLE: [29], MS-EXAMPLE: [5, 18, 20, 24, 25], SR-CANCEL: [29]}
+  application/knowledge/application/APP-EXAMPLE/MS-EXAMPLE/AS-EXAMPLE.md:
+    {AB-EXAMPLE: [33], AC-EXAMPLE: [19, 32, 33], AGG-EXAMPLE: [28], API-EXAMPLE: [20], APP-EXAMPLE: [5, 18, 20], AS-EXAMPLE: [5], MS-EXAMPLE: [5, 18, 20], TBL-EXAMPLE: [33]}
+  application/knowledge/application/APP-EXAMPLE/MS-EXAMPLE/AS-REFUND.md:
+    {AB-REFUND: [27], AC-CANCEL: [19], APP-EXAMPLE: [5, 18, 23], AS-CANCEL: [23], AS-REFUND: [5], MS-EXAMPLE: [5, 18, 23], SR-CANCEL: [27]}
+  application/knowledge/application/APP-EXAMPLE/MS-EXAMPLE/AS-RELEASE.md:
+    {AC-RELEASE: [19], APP-EXAMPLE: [5, 18, 23], AS-CANCEL: [23], AS-RELEASE: [5], MS-EXAMPLE: [5, 18, 23]}
+  application/knowledge/application/README.md:
+    {API-CANCEL: [32], API-EXAMPLE: [31], APP-EXAMPLE: [27, 28, 29, 30, 31, 32], AS-CANCEL: [30], AS-EXAMPLE: [27], AS-REFUND: [28], AS-RELEASE: [29], MS-EXAMPLE: [27, 28, 29, 30, 31, 32]}
+  application/knowledge/application/chapters/application-interface-management.md:
+    {API-EXAMPLE: [26], APP-EXAMPLE: [26], AS-CANCEL: [35], AS-EXAMPLE: [26, 34], MS-EXAMPLE: [26]}
+  application/knowledge/business/DE/DE-EXAMPLE/DE-EXAMPLE.md:
+    {AGG-EXAMPLE: [17], DE-EXAMPLE: [4], VO-MONEY: [25]}
+  application/knowledge/business/DMS/DMS-LIMIT/DMS-LIMIT.md:
+    {AGG-REFUND: [17], DMS-LIMIT: [4], VO-MONEY: [7, 25]}
+  application/knowledge/business/DMS/DMS-REVIEW/DMS-REVIEW.md:
+    {AGG-REFUND: [17], DMS-REVIEW: [4]}
+  application/knowledge/business/README.md:
+    {AB-EXAMPLE: [30], AB-REFUND: [31], API-EXAMPLE: [30], APP-EXAMPLE: [30], AS-EXAMPLE: [30], DE-EXAMPLE: [21], DMS-LIMIT: [23], DMS-REVIEW: [24], MS-EXAMPLE: [30], VO-MONEY: [22]}
+  application/knowledge/business/VO/VO-MONEY/VO-MONEY.md:
+    {AGG-EXAMPLE: [25], AGG-REFUND: [25], BC-EXAMPLE: [17], DE-EXAMPLE: [25], DMS-LIMIT: [25], VO-MONEY: [4]}
+  application/knowledge/data/ENT-EXAMPLE/PDS-SNAPSHOT.md:
+    {ENT-EXAMPLE: [11, 19], MW-CACHE: [27], PDS-SNAPSHOT: [4]}
+  application/knowledge/data/ENT-EXAMPLE/TBL-DETAIL.md:
+    {ENT-EXAMPLE: [11, 18], TBL-DETAIL: [4]}
+  application/knowledge/data/ENT-EXAMPLE/TBL-EXAMPLE.md:
+    {APP-EXAMPLE: [28], AS-EXAMPLE: [28], ENT-EXAMPLE: [11, 18], MS-EXAMPLE: [28], TBL-EXAMPLE: [4]}
+  application/knowledge/data/ENT-EXAMPLE/TBL-REPLAY.md:
+    {TBL-REPLAY: [4]}
+  application/knowledge/data/README.md:
+    {ENT-EXAMPLE: [26, 27, 28, 29], PDS-SNAPSHOT: [29], TBL-DETAIL: [27], TBL-EXAMPLE: [26], TBL-REPLAY: [28]}
+  application/knowledge/data/chapters/data-model.md:
+    {AC-EXAMPLE: [22], APP-EXAMPLE: [22], AS-EXAMPLE: [22], ENT-EXAMPLE: [18, 19, 20, 22], MS-EXAMPLE: [22], PDS-SNAPSHOT: [20], TBL-DETAIL: [19], TBL-EXAMPLE: [19], TBL-REPLAY: [18]}
+  application/knowledge/product/README.md:
+    {AC-EXAMPLE: [26], API-CANCEL: [33], API-EXAMPLE: [26], APP-EXAMPLE: [26, 33], AS-CANCEL: [33], AS-EXAMPLE: [26], DE-EXAMPLE: [32], DMS-REVIEW: [37], FT-EXAMPLE: [26], MS-EXAMPLE: [26, 33], SR-EXAMPLE: [26], UC-EXAMPLE: [26]}
+  application/knowledge/technical/MW-CACHE/MW-CACHE.md:
+    {APP-EXAMPLE: [18], CMP-EXAMPLE: [19], MW-CACHE: [4], MW-EXAMPLE: [19]}
+  application/knowledge/technical/MW-EXAMPLE/CMP-EXAMPLE.md:
+    {APP-EXAMPLE: [18], CMP-EXAMPLE: [4], MW-CACHE: [20], MW-EXAMPLE: [19]}
+  application/knowledge/technical/MW-EXAMPLE/MW-EXAMPLE.md:
+    {APP-EXAMPLE: [18], CMP-EXAMPLE: [20], MW-EXAMPLE: [4], TC-EXAMPLE: [19]}
+  application/knowledge/technical/README.md:
+    {CMP-EXAMPLE: [28], MW-CACHE: [29], MW-EXAMPLE: [27, 28]}
+  application/knowledge/technical/chapters/technical-middleware.md:
+    {AC-EXAMPLE: [24], API-EXAMPLE: [24], APP-EXAMPLE: [24], AS-EXAMPLE: [24], CMP-EXAMPLE: [22], ENT-EXAMPLE: [25], FT-EXAMPLE: [24], MS-EXAMPLE: [24], MW-CACHE: [18], MW-EXAMPLE: [17, 22], PDS-SNAPSHOT: [25], UC-EXAMPLE: [24]}
+  agent/dev/integration/fixtures/fulfilment/docs/knowledge/business/BO/BO-ORDER/BO-ORDER.md:
+    {BI-ORDER: [13, 39], BO-ORDER: [5, 14, 38], BS-EXAMPLE: [36], BS-FULFILLMENT: [12, 29, 35, 36]}
+  agent/dev/integration/fixtures/fulfilment/docs/knowledge/business/BP/BP-REUSE/BP-REUSE.md:
+    {ACT-VIEW: [12], BP-REUSE: [5], BS-FULFILLMENT: [19], PL-EXAMPLE: [12]}
+  agent/dev/integration/fixtures/technology-service/docs/knowledge/product/PL/PL-PLATFORM-EXAMPLE/PL-PLATFORM-EXAMPLE.md:
+    {BS-TECH: [26], PL-PLATFORM-EXAMPLE: [13], TC-MESSAGE: [6]}
+
+# 仅供 I02 临时副本追加标记，依序模拟两个写入。批外文件也有后来编辑。
+drill:
+  batch:
+    - business/knowledge/business/BP/BP-EXAMPLE/BP-EXAMPLE.md
+    - business/knowledge/product/PL/PL-EXAMPLE/PL-EXAMPLE.md
+  outside: business/knowledge/business/README.md
+
+# I03 对照企业和交易可见、技术服务方不可见的查询范围。
+supply:
+  supplier: agent/dev/integration/fixtures/technology-service/docs
+  unresolved: [PL-PLATFORM-EXAMPLE]
