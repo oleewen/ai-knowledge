@@ -62,7 +62,14 @@
     },
     "activity_position": {
       "local_id": {"required": true},
-      "activity": {"target": "ACT", "scalar": true, "required": true}
+      "activity": {"target": "ACT", "scalar": true},
+      "subprocess": {"target": "BP", "scalar": true},
+      "extension_point": {"target": "EP", "scalar": true},
+      "control": {"enum": ["sequence", "branch", "parallel", "join", "loop", "multi_instance",
+                           "return", "wait", "exception", "compensation"]},
+      "primary_role": {"target": "RR", "scalar": true},
+      "executing_role": {"target": "RR", "scalar": true},
+      "service_mode": {"enum": ["self_service", "proxy", "proactive", "not_applicable"]}
     },
     "VSS": {
       "local_id": {"required": true},
@@ -100,7 +107,14 @@
       "state_dimensions": {"items": "state_dimension"},
       "transitions": {"items": "transition"}
     },
-    "ACT": {"writes": {"items": "object_write"}},
+    "SCN": {"goal": {}, "trigger": {}, "scope": {}, "result": {}},
+    "EI": {
+      "kind": {"enum": ["operating_mode"]},
+      "primary_role": {"target": "RR", "scalar": true},
+      "executing_role": {"target": "RR", "scalar": true},
+      "service_mode": {"enum": ["self_service", "proxy", "proactive", "not_applicable"]}
+    },
+    "ACT": {"meaning": {}, "result": {}, "writes": {"items": "object_write"}},
     "BP": {
       "activities": {"items": "activity_position"},
       "intermediate_states": {"type": "strings", "min": 1},
@@ -162,7 +176,6 @@
       "reads": {"target": "BO", "cross_host": true},
       "primary_domain": {"target": "DC", "min": 0, "max": 1},
       "auxiliary_domains": {"target": "DC", "cross_host": true},
-      "roles": {"target": "RR", "min": 0, "max": null},
       "objects": {"target": "BO", "min": 0, "max": null, "cross_host": true},
       "rules": {"target": "BR", "min": 0, "max": null}
     },

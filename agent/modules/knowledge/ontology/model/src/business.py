@@ -201,6 +201,34 @@ def _check_writes(key, writes, rows):
             raise ValueError(f"{key} 引用的转换不属于 {write['bo']}")
 
 
+_POSITION_TARGETS = {"activity", "subprocess", "extension_point"}
+_ARRANGEMENT = {"primary_role", "executing_role", "service_mode"}
+
+
+def _check_positions(key, positions):
+    for position in positions:
+        if len(_POSITION_TARGETS.intersection(position)) + ("control" in position) != 1:
+            raise ValueError(f"{key} {position['local_id']} 须指定唯一的 ACT、子 BP、EP 或控制节点")
+        if "activity" not in position and _ARRANGEMENT.intersection(position):
+            raise ValueError(f"{key} {position['local_id']} 仅活动引用可绑定角色和服务方式")
+
+
+def derive_positions(visible, rows):
+    """实体边按目标去重，另按 BP 局部标识保留可见的每次引用。"""
+    for row in rows:
+        if row["type"] != "BP" or row["local_id"] not in visible:
+            continue
+        positions = {}
+        for position in row.get("attributes", {}).get("activities", []):
+            if any(position[field] not in visible for field in _POSITION_TARGETS.intersection(position)):
+                continue
+            positions[position["local_id"]] = {
+                key: value for key, value in position.items()
+                if key != "local_id" and (key in ("control", "service_mode") or value in visible)
+            }
+        visible[row["local_id"]]["positions"] = positions
+
+
 def derive_transitions(visible, rows):
     """只在 ACT 和写入的 BO 均可见时公开局部转换路径。"""
     for row in rows:
@@ -217,6 +245,7 @@ def validate_business(rows, index, version):
     _forests(rows, version)
     handled = {event for row in rows.values() for event in row.get("relations", {}).get("handles", [])}
     libraries = set()
+    scenarios = {}
     primary = set()
     for key, row in rows.items():
         if version == "definitions-2" and row["type"] in ("DC", "EC"):
@@ -227,11 +256,24 @@ def validate_business(rows, index, version):
         if row["type"] == "BE" and key not in handled:
             raise ValueError(f"{key} 缺少事件承接")
         attrs = row.get("attributes", {})
+        if version == "definitions-2" and row["type"] == "EI":
+            if _ARRANGEMENT.intersection(attrs) and attrs.get("kind") != "operating_mode":
+                raise ValueError(f"{key} 仅运作方式 EI 可绑定角色和服务方式")
+        if version == "definitions-2" and row["type"] == "SCN" and attrs:
+            for field in ("goal", "trigger", "scope", "result"):
+                if field not in attrs:
+                    raise ValueError(f"{key} 场景缺少 {field}")
+            identity = row["host"], attrs["goal"], attrs["result"]
+            if identity in scenarios:
+                raise ValueError(f"{key} 相同目标和结果须复用 {scenarios[identity]}")
+            scenarios[identity] = key
+            index[key].update(goal=attrs["goal"], result=attrs["result"])
         if version == "definitions-2" and row["type"] == "ACT":
             _check_writes(key, attrs.get("writes", []), rows)
         if version == "definitions-2" and row["type"] == "BO":
             _check_object(key, attrs)
         if version == "definitions-2" and row["type"] == "BP":
+            _check_positions(key, attrs.get("activities", []))
             if ("intermediate_states" in attrs) != ("recovery" in attrs):
                 raise ValueError(f"{key} 跨活动中间状态与恢复方式须一并说明")
         for proof in attrs.get("usage", []):
