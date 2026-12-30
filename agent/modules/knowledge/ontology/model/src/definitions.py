@@ -4,7 +4,7 @@ from pathlib import Path
 
 from modules.knowledge.ontology.model.profile import _SEGMENT_RE, parse_ontology_profile
 from modules.knowledge.ontology.model.src.business import (
-    derive_domains, derive_transitions, derive_usage, validate_business,
+    derive_domains, derive_positions, derive_transitions, derive_usage, validate_business,
 )
 from modules.knowledge.ontology.model.src.delivery import derive_delivery, validate_delivery
 
@@ -213,6 +213,7 @@ def _preview(snapshot):
     if full:
         if schema["version"] == "definitions-2":
             derive_domains(result, schema["ownership"]["verb"])
+            derive_positions(result, rows)
             derive_transitions(result, rows)
         derive_delivery(result, rows)
     for source in sorted(visible):
