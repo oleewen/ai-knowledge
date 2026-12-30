@@ -5,21 +5,29 @@ import json
 from pathlib import Path
 
 from modules.core.foundation.common import filesystem
+from modules.knowledge.ontology.model.edge_rules import detail_pairs
 from modules.knowledge.ontology.model.src import definitions
 from . import sources
+
+
+MODELS = {"definitions-1": "definitions.json", "definitions-2": "definitions-2.json"}
+MANUAL_BEGIN = b"<!-- manual:begin -->\n"
+MANUAL_END = b"<!-- manual:end -->\n"
 
 
 def encode(value):
     return (json.dumps(value, ensure_ascii=False, sort_keys=True, indent=2, allow_nan=False) + "\n").encode()
 
 
-def resolve(root, rev, upstream, repositories):
-    schema = Path(definitions.__file__).parents[1] / "schemas/definitions.json"
+def resolve(root, rev, upstream, repositories, *, version="definitions-1", retired=()):
+    schema = Path(definitions.__file__).parents[1] / "schemas" / MODELS[version]
     raw = schema.read_bytes()
     model = json.loads(raw)
+    if model["version"] != version:
+        raise ValueError("模型版本不兼容")
     origin = dict(commit=rev, model=model["version"], model_sha256=digest(raw),
                   validation="full", library=sources.prefix(root), upstream=[])
-    entries = list(sources.read(root, rev))
+    entries = list(sources.read(root, rev, preserve=version == "definitions-2"))
     local = {(r["type"], r["local_id"], r.get("host")): (r, d) for r, d in entries}
     rows = [row for row, _ in entries]
     for spec in upstream:
@@ -30,6 +38,11 @@ def resolve(root, rev, upstream, repositories):
         origin["upstream"].append(dict(library=sources.prefix(path), commit=commit))
         rows.extend(row for row, _ in sources.read(path, commit))
     snapshot = dict(model=model["version"], definitions=rows, validation="full")
+    if retired:
+        if version != "definitions-2" or any(not key.strip() or key != key.strip() for key in retired):
+            raise ValueError("退役清单仅支持 definitions-2 的非空身份")
+        origin["retired"] = sorted(set(retired))
+        snapshot["retired"] = origin["retired"]
     graph = definitions.preview(snapshot)
     entities = {}
     for key, item in sorted(graph.items()):
@@ -38,6 +51,16 @@ def resolve(root, rev, upstream, repositories):
         if match:
             row, detail = match
             evidence = [sources.evidence(root, rev, b, repositories) for b in detail.pop("bindings")]
+            if version == "definitions-2":
+                section = {"body": "## 详细说明\n" + detail["body"]}
+                clauses = list(detail_pairs(section, "条款"))
+                detail["clauses"] = sources.unique(clauses)
+                local_ids = {record["local_id"] for records in row.get("attributes", {}).values()
+                             if isinstance(records, list) for record in records
+                             if isinstance(record, dict) and "local_id" in record}
+                for local_id in local_ids | detail["clauses"].keys():
+                    if f"{key}#{local_id}" in retired:
+                        raise ValueError(f"不能复用退役身份 {key}#{local_id}")
             entities[key] = dict(item, **detail, declaration=row, evidence=evidence)
     if len(entities) != len(entries):
         raise ValueError("本库定义与模型返回身份不一致")
@@ -54,19 +77,36 @@ def render(entities, model, origin):
                  for views in model["types"].values() for kinds in views.values() for kind in kinds}
     files = {"templates.json": encode(templates)}
     for key, entity in entities.items():
-        text = f"# {entity['title']}\n\n{entity['body']}\n\n```json\n"
-        data = {k: v for k, v in entity.items() if k != "body"}
-        files[entity["path"]] = text.encode() + encode(dict(id=key, **data)) + b"```\n"
+        text = entity.get("source", f"# {entity['title']}\n\n{entity['body']}")
+        data = {k: v for k, v in entity.items() if k not in ("body", "source")}
+        raw = text.encode() + b"\n\n```json\n" + encode(dict(id=key, **data)) + b"```\n"
+        if model["version"] == "definitions-2":
+            if MANUAL_BEGIN.strip() in raw or MANUAL_END.strip() in raw:
+                raise ValueError(f"{key} 原文含保留的人工区标记")
+            raw += b"\n" + MANUAL_BEGIN + MANUAL_END
+        files[entity["path"]] = raw
     index = dict(**origin, entities=entities, hashes={k: digest(v) for k, v in files.items()})
     files["index.json"] = encode(dict(index, checksum=digest(encode(index))))
     return files
 
 
-def inspect(output, files):
+def _managed(raw):
+    """Hash only reproducible bytes. A malformed boundary stays part of the diff."""
+    prefix, marker, rest = raw.partition(MANUAL_BEGIN)
+    if (marker and rest.endswith(MANUAL_END) and raw.count(MANUAL_BEGIN.strip()) == 1
+            and raw.count(MANUAL_END.strip()) == 1):
+        return prefix + marker + MANUAL_END, rest[:-len(MANUAL_END)]
+    return raw, b""
+
+
+def inspect(output, files, *, target=False):
     changed = []
     for name, data in files.items():
         try:
-            if filesystem.snapshot(output, name).digest == digest(data):
+            _, raw = filesystem.read_snapshot(output, name)
+            if target and name.endswith(".md"):
+                raw, _ = _managed(raw)
+            if raw == data:
                 continue
         except FileNotFoundError:
             pass
@@ -74,9 +114,9 @@ def inspect(output, files):
     return changed
 
 
-def check_or_build(output, files, action):
+def check_or_build(output, files, action, *, target=False, retired=()):
     if action in {"validate", "index", "query"}:
-        return inspect(output, files)
+        return inspect(output, files, target=target)
     try:
         from modules.core.foundation.common.filesystem import transaction as tx
     except ImportError as error:
@@ -84,8 +124,17 @@ def check_or_build(output, files, action):
     if output.is_symlink() or tx.pending(output):
         raise ValueError("派生目录是链接或含未完成事务")
     baseline = tx.snapshot(output, files)
-    changed = [name for name, old in baseline.items()
-               if not old or old.get("sha256") != digest(files[name])]
+    actual = {name: old.get("sha256") if old else None for name, old in baseline.items()}
+    notes = {}
+    if target:
+        for name in files:
+            if actual[name] and name.endswith(".md"):
+                stamp, raw = filesystem.read_snapshot(output, name)
+                if stamp.digest != actual[name]:
+                    raise ValueError(f"派生产物已变化 {name}")
+                generated, notes[name] = _managed(raw)
+                actual[name] = digest(generated)
+    changed = [name for name in files if actual[name] != digest(files[name])]
     if action == "export":
         if changed or baseline != tx.snapshot(output, files) or tx.pending(output):
             raise ValueError(f"派生产物未同步或正在改写 {changed}")
@@ -99,6 +148,10 @@ def check_or_build(output, files, action):
         checksum = index.pop("checksum", None)
         if checksum != digest(encode(index)) or raw != encode(dict(index, checksum=checksum)):
             raise ValueError("索引被改写")
+        if index["model"] != ("definitions-2" if target else "definitions-1"):
+            raise ValueError("不同模型必须使用独立派生目录")
+        if set(index.get("retired", ())).difference(retired):
+            raise ValueError("不能遗漏已登记的退役身份")
         hashes = index["hashes"]
         if hashes.keys() - files.keys():
             raise ValueError("遗漏声明不能推断删除")
@@ -106,10 +159,16 @@ def check_or_build(output, files, action):
     for name, old in baseline.items():
         if not old and name in hashes:
             raise ValueError(f"派生产物缺失 {name}，请在空目录重建")
-        if old and ("sha256" not in old or hashes.get(name) != old["sha256"]):
+        if old and ("sha256" not in old or hashes.get(name) != actual[name]):
             raise ValueError(f"未知文件或派生产物被改写 {name}")
     output.mkdir(parents=True, exist_ok=True)
-    tx.commit(output, {name: tx.File(files[name]) for name in changed}, baseline,
+    writes = {}
+    for name in changed:
+        data = files[name]
+        if notes.get(name):
+            data = data.removesuffix(MANUAL_END) + notes[name] + MANUAL_END
+        writes[name] = tx.File(data)
+    tx.commit(output, writes, baseline,
               validate=lambda: sources.protect_staged(output, changed))
     return changed
 
@@ -119,6 +178,8 @@ def main(argv, actions=("build", "index", "validate", "query", "export")):
     parser.add_argument("action", choices=actions)
     parser.add_argument("--root", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--model", choices=MODELS, default="definitions-1")
+    parser.add_argument("--retired", action="append", default=[], metavar="ID[#LOCAL]")
     parser.add_argument("--upstream", action="append", default=[])
     parser.add_argument("--id")
     parser.add_argument("--source", action="append", default=[])
@@ -133,8 +194,10 @@ def main(argv, actions=("build", "index", "validate", "query", "export")):
         ):
             raise ValueError("请选择独立派生目录")
         repositories = sources.unique([entry.split("=", 1) for entry in args.source])
-        entities, model, origin = resolve(args.root, rev, sorted(args.upstream), repositories)
-        changed = check_or_build(args.output, render(entities, model, origin), args.action)
+        entities, model, origin = resolve(args.root, rev, sorted(args.upstream), repositories,
+                                          version=args.model, retired=args.retired)
+        changed = check_or_build(args.output, render(entities, model, origin), args.action,
+                                 target=args.model == "definitions-2", retired=args.retired)
         if args.action == "query":
             if args.id not in entities:
                 raise ValueError(f"未找到本库身份 {args.id}")

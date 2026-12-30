@@ -13,7 +13,7 @@ SOLUTION = ("## 方案\n- 类型: BS\n- ID: BS-A\n"
             "- 属性 boundary: 订单\n- 属性 enterprise_parent: 集团\n")
 
 
-class Chapters(unittest.TestCase):
+class ChapterLibrary(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
@@ -42,6 +42,8 @@ class Chapters(unittest.TestCase):
         self.assertEqual(result.returncode, int(fail), result.stderr + result.stdout)
         return json.loads(result.stdout)
 
+
+class Chapters(ChapterLibrary):
     def test_committed_library_build_and_repeat(self):
         rev = self.commit()
         self.chapter.write_text("## 未提交")
@@ -290,3 +292,190 @@ class Chapters(unittest.TestCase):
         index.write_text("{}")
         self.cli("build", fail=True)
         self.assertEqual(index.read_text(), "{}")
+
+
+class Rebuild(ChapterLibrary):
+    target = ("--model", "definitions-2")
+
+    def setUp(self):
+        super().setUp()
+        self.chapter.write_text(SOLUTION + """## 办理
+- 类型: ACT
+- ID: ACT-A
+- 宿主: BS-A
+- 属性 result: 已登记
+## 申请
+- 类型: BP
+- ID: BP-A
+- 宿主: BS-A
+```yaml knowledge
+attributes:
+  activities:
+    - {local_id: POS-FIRST, activity: ACT-A}
+```
+## 产品线
+- 类型: PL
+- ID: PL-A
+- 宿主: BS-A
+""")
+        self.service = self.chapter.with_name("service.md")
+        self.service.write_text("""## 系统
+- 类型: SYS
+- ID: SYS-A
+- 宿主: BS-A
+## 产品
+- 类型: PD
+- ID: PD-A
+- 宿主: SYS-A
+- 关系 line: PL-A
+## 上下文
+- 类型: BC
+- ID: BC-A
+- 宿主: SYS-A
+## 应用
+- 类型: APP
+- ID: APP-A
+- 宿主: SYS-A
+## 服务
+- 类型: MS
+- ID: MS-A
+- 宿主: APP-A
+- 关系 context: BC-A
+## 执行
+- 类型: AS
+- ID: AS-A
+- 宿主: APP-A/MS-A
+- 关系 implements_to: AC-A
+""")
+        self.capability = self.chapter.with_name("accept.md")
+        self.capability.write_bytes((
+            "## 登记能力\r\n- 类型: AC\r\n- ID: AC-A\r\n- 宿主: APP-A/MS-A\r\n"
+            "\n| 条款 | 条件 | 可观察结果 |\n| --- | --- | --- |\n| C01 | 重放 | 返回原单号 |\n"
+            "```yaml knowledge\nbindings:\n"
+            "  - {path: proof.json, field: count, scope: 重放, unit: 单, max: 1}\n```\n\n"
+        ).encode())
+        self.proof = self.root / "proof.json"
+        self.proof.write_text('{"count":1}')
+        self.rev = self.commit()
+
+    def test_b34_empty_output_matches_accepted_sections(self):
+        self.out.mkdir()
+        self.proof.write_text('{"count":9}')
+        result = self.cli("build", *self.target, commit=self.rev)
+        index = json.loads((self.out / "index.json").read_bytes())
+        self.assertEqual((self.rev, "definitions-2", "full"),
+                         (index["commit"], index["model"], index["validation"]))
+        graph = index["entities"]
+        self.assertEqual(result["entities"], graph)
+        self.assertEqual(set(graph), {"BS-A", "BP-A", "ACT-A", "PL-A", "SYS-A", "PD-A", "BC-A",
+                                      "APP-A", "APP-A/MS-A", "AC-A", "APP-A/MS-A/AS-A"})
+        self.assertEqual(graph["ACT-A"]["declaration"]["attributes"], {"result": "已登记"})
+        self.assertEqual(graph["BP-A"]["positions"], {"POS-FIRST": {"activity": "ACT-A"}})
+        self.assertIn(["line", "PL-A"], graph["PD-A"]["edges"])
+        ac = graph["AC-A"]
+        self.assertEqual(ac["incoming"], [["implements_to", "APP-A/MS-A/AS-A"]])
+        self.assertEqual(ac["clauses"], {"C01": "重放 | 返回原单号"})
+        self.assertEqual(ac["evidence"], [dict(status="满足", value=1, binding=dict(
+            path="proof.json", field="count", scope="重放", unit="单", max=1))])
+        self.assertEqual(ac["source"].encode(), self.capability.read_bytes())
+        self.assertIn(self.capability.read_bytes(), (self.out / ac["path"]).read_bytes())
+        self.assertIn("EP", json.loads((self.out / "templates.json").read_bytes()))
+
+    def snapshot(self):
+        return {file.relative_to(self.out): (file.read_bytes(), file.stat().st_mtime_ns)
+                for file in self.out.rglob("*") if file.is_file()}
+
+    def test_b35_repeat_and_b36_move_preserve_local_ids_and_manual_notes(self):
+        first = self.cli("build", *self.target, commit=self.rev)["entities"]
+        before = self.snapshot()
+        self.assertEqual(self.cli("build", *self.target, commit=self.rev)["changed"], [])
+        self.assertEqual(before, self.snapshot())
+        original = self.out
+        self.out = self.repo / "fresh"
+        self.cli("build", *self.target, commit=self.rev)
+        self.assertEqual({p: data for p, (data, _) in before.items()},
+                         {p: data for p, (data, _) in self.snapshot().items()})
+        self.out = original
+        entity = self.out / first["AC-A"]["path"]
+        end = b"<!-- manual:end -->"
+        notes = "复核记录  \r\n外部依据待补。\n".encode()
+        self.assertIn(end, entity.read_bytes())
+        entity.write_bytes(entity.read_bytes().replace(end, notes + end))
+        renamed = self.chapter.with_name("new.md")
+        self.chapter.rename(renamed)
+        relocated = self.capability.parent / "part/terms.md"
+        relocated.parent.mkdir()
+        self.capability.rename(relocated)
+        relocated.write_bytes(relocated.read_bytes().replace("登记能力".encode(), "登记约束".encode()))
+        rev = self.commit()
+        moved = self.cli("build", *self.target, commit=rev)["entities"]
+        self.assertEqual(moved.keys(), first.keys())
+        for key in first:
+            for field in ("declaration", "edges", "incoming", "clauses", "evidence", "path"):
+                self.assertEqual(first[key][field], moved[key][field], (key, field))
+        self.assertEqual(moved["BP-A"]["positions"], first["BP-A"]["positions"])
+        self.assertEqual(moved["AC-A"]["chapter"], "knowledge/business/chapters/part/terms.md")
+        self.assertIn(relocated.read_bytes(), entity.read_bytes())
+        self.assertIn(notes + end, entity.read_bytes())
+        for action in ("build", "validate", "export"):
+            self.assertEqual(self.cli(action, *self.target, commit=rev)["changed"], [])
+        entity.write_bytes(entity.read_bytes().replace(b"C01", b"C99"))
+        damaged = self.snapshot()
+        self.cli("build", *self.target, fail=True)
+        self.assertEqual(damaged, self.snapshot())
+
+    def test_b39_missing_chapter_blocks_write_until_restored(self):
+        spare = self.chapter.with_name("spare.md")
+        spare.write_text("## 备用域\n- 类型: BD\n- ID: BD-X\n")
+        self.commit()
+        self.cli("build", *self.target)
+        before = self.snapshot()
+        hidden = self.root / "spare.md"
+        spare.rename(hidden)
+        self.commit()
+        self.assertIn("不能推断删除", self.cli("build", *self.target, fail=True)["error"])
+        self.assertEqual(before, self.snapshot())
+        self.cli("export", *self.target, fail=True)
+        hidden.rename(spare)
+        self.commit()
+        self.assertIn("BD-X", self.cli("build", *self.target)["entities"])
+
+    def test_compare_consumers_block_in_place_switch_and_restore_old_references(self):
+        old_text = self.chapter.read_text().replace("activities:", "steps:").replace("- 属性 result:", "结果:")
+        self.chapter.write_text(old_text)
+        old = self.commit()
+        legacy = self.cli("build", commit=old)["entities"]
+        previous = self.snapshot()
+        original = self.out
+        self.out = self.repo / "isolated"
+        target = self.cli("build", *self.target, commit=self.rev)["entities"]
+        self.assertEqual(legacy.keys(), target.keys())
+        self.assertEqual(legacy["BP-A"]["declaration"]["attributes"]["steps"],
+                         target["BP-A"]["declaration"]["attributes"]["activities"])
+        for key in legacy:
+            for field in ("edges", "incoming", "body", "evidence"):
+                if key not in {"BP-A", "ACT-A"} or field != "body":
+                    self.assertEqual(legacy[key][field], target[key][field], (key, field))
+        for skill, action in (("index", "index"), ("ontology", "validate")):
+            self.assertEqual(self.cli(action, *self.target, skill=skill, commit=self.rev)["entities"], target)
+        self.out = original
+        self.cli("build", *self.target, commit=self.rev, fail=True)
+        self.assertEqual(previous, self.snapshot())
+        restored = self.cli("export", skill="ontology", commit=old)
+        self.assertEqual(restored["entities"], legacy)
+        self.assertEqual(restored["changed"], [])
+        self.assertIn(["implements_to", "AC-A"], legacy["APP-A/MS-A/AS-A"]["edges"])
+
+    def test_retired_id_cannot_return_in_an_empty_or_existing_build(self):
+        retired = ("--retired", "BD-OLD")
+        self.cli("build", *self.target, *retired)
+        before = self.snapshot()
+        self.chapter.write_text(self.chapter.read_text() + "## 新域\n- 类型: BD\n- ID: BD-OLD\n")
+        self.commit()
+        self.assertIn("退役", self.cli("build", *self.target, fail=True)["error"])
+        self.assertEqual(before, self.snapshot())
+        self.out = self.repo / "fresh"
+        for key in ("BD-OLD", "BP-A#POS-FIRST", "AC-A#C01"):
+            error = self.cli("build", *self.target, "--retired", key, fail=True)
+            self.assertIn("退役", error["error"])
+        self.assertFalse(self.out.exists())
