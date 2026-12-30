@@ -80,19 +80,54 @@
       "match": {"required": true},
       "completion": {"required": true}
     },
+    "identity_policy": {
+      "executor": {"target": "BS", "scalar": true, "required": true},
+      "boundary": {"required": true},
+      "action": {"enum": ["inherit", "switch", "restore"], "required": true},
+      "basis": {"required": true}
+    },
+    "hop": {
+      "executor": {"target": "BS", "scalar": true, "required": true},
+      "boundary": {"required": true}
+    },
+    "binding": {
+      "dimension": {"required": true},
+      "value": {"required": true},
+      "source": {"required": true}
+    },
+    "judgment": {
+      "condition": {"required": true},
+      "result": {"required": true, "enum": ["match", "no_match", "unknown", "conflict"]}
+    },
+    "decision": {
+      "local_id": {"required": true},
+      "point": {"target": "EP", "scalar": true, "required": true},
+      "rule": {"target": "BR", "scalar": true, "required": true},
+      "business_time": {"required": true},
+      "basis": {"required": true},
+      "hops": {"items": "hop"},
+      "bindings": {"items": "binding", "required": true},
+      "failed_implementation": {"target": "EI", "scalar": true},
+      "judgments": {"items": "judgment", "required": true}
+    },
     "integration": {
       "implementation": {"target": "EI", "scalar": true, "required": true, "verb": "integrates"},
       "condition": {"required": true},
+      "default": {"enum": [true, false]},
       "authorized": {"required": true, "enum": [true, false]}
     },
     "extension_position": {
       "local_id": {"required": true},
+      "required": {"enum": [true, false]},
+      "takeover": {},
       "extension_point": {"target": "EP", "scalar": true, "required": true}
     },
     "activity_position": {
       "local_id": {"required": true},
       "activity": {"target": "ACT", "scalar": true},
       "subprocess": {"target": "BP", "scalar": true},
+      "required": {"enum": [true, false]},
+      "takeover": {},
       "extension_point": {"target": "EP", "scalar": true},
       "exit_condition": {},
       "control": {"enum": ["sequence", "branch", "parallel", "join", "loop", "multi_instance",
@@ -128,6 +163,7 @@
     "API": {"evidence": {}},
     "SYS": {"library": {}, "permissions": {"items": "permission"}},
     "BI": {
+      "version": {},
       "dimensions": {"type": "strings", "required": true, "min": 1},
       "transmission": {"required": true, "enum": ["shared", "local"]}
     },
@@ -140,6 +176,8 @@
     "SCN": {"goal": {}, "trigger": {}, "scope": {}, "result": {}},
     "EP": {"inputs": {}, "outputs": {}, "invariants": {}, "variation_scope": {}},
     "EI": {
+      "version": {},
+      "applicability": {},
       "kind": {"enum": ["operating_mode"]},
       "primary_role": {"target": "RR", "scalar": true},
       "executing_role": {"target": "RR", "scalar": true},
@@ -152,7 +190,7 @@
       "identity_basis": {"required": true},
       "observations": {"items": "observation"}
     },
-    "BR": {"extension_positions": {"items": "extension_position"}},
+    "BR": {"version": {}, "extension_positions": {"items": "extension_position"}},
     "ACT": {
       "meaning": {}, "result": {}, "request": {},
       "writes": {"items": "object_write"},
@@ -175,6 +213,9 @@
       "enterprise_parent": {"required": true},
       "library": {},
       "allocations": {"items": "allocation"},
+      "identity": {"target": "BI", "scalar": true},
+      "identity_policies": {"items": "identity_policy"},
+      "decisions": {"items": "decision"},
       "integrations": {"items": "integration"}
     }
   },

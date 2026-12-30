@@ -8,6 +8,7 @@ from modules.knowledge.ontology.model.src.business import (
     derive_usage, validate_business,
 )
 from modules.knowledge.ontology.model.src.delivery import derive_delivery, validate_delivery
+from modules.knowledge.ontology.model.src.identity import derive_decisions
 
 _SCHEMAS = Path(__file__).parents[1] / "schemas"
 _MODEL_FILES = {"definitions-1": "definitions.json", "definitions-2": "definitions-2.json"}
@@ -216,6 +217,7 @@ def _preview(snapshot):
             derive_domains(result, schema["ownership"]["verb"])
             derive_positions(result, rows)
             derive_integrations(result, rows)
+            derive_decisions(result, previous)
             derive_consumptions(result, rows)
             derive_transitions(result, rows)
         derive_delivery(result, rows)
