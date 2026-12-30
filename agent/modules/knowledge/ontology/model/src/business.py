@@ -173,6 +173,46 @@ def derive_usage(visible, ownership):
             item["actual_use"] = sorted(used) or None
 
 
+def _check_object(key, attrs):
+    for part in attrs.get("components", []):
+        if part.get("independent_identity") and part.get("independent_lifecycle"):
+            raise ValueError(f"{key} {part['local_id']} 有独立身份和生命周期，须另建 BO")
+    dimensions = {}
+    for dimension in attrs.get("state_dimensions", []):
+        states = dimensions[dimension["local_id"]] = set(dimension["states"])
+        if dimension["initial"] not in states or not states.issuperset(dimension["terminal"]):
+            raise ValueError(f"{key} {dimension['local_id']} 初始或终止状态不属于该维度")
+    for transition in attrs.get("transitions", []):
+        states = dimensions.get(transition["dimension"], ())
+        if transition["from"] not in states or transition["to"] not in states:
+            raise ValueError(f"{key} 转换 {transition['local_id']} 两端须属于同一已声明维度")
+
+
+def _check_writes(key, writes, rows):
+    if len(writes) > 1:
+        raise ValueError(f"{key} 一次最多变更一个 BO 实例")
+    for write in writes:
+        obj = rows[write["bo"]].get("attributes", {})
+        parts = {part["local_id"] for part in obj.get("components", [])}
+        if not parts.issuperset(write.get("components", [])):
+            raise ValueError(f"{key} 引用的组成部分不属于 {write['bo']}")
+        transitions = {t["local_id"] for t in obj.get("transitions", [])}
+        if not transitions.issuperset(write.get("transitions", [])):
+            raise ValueError(f"{key} 引用的转换不属于 {write['bo']}")
+
+
+def derive_transitions(visible, rows):
+    """只在 ACT 和写入的 BO 均可见时公开局部转换路径。"""
+    for row in rows:
+        if row["type"] != "ACT" or row["local_id"] not in visible:
+            continue
+        for write in row.get("attributes", {}).get("writes", []):
+            if write["bo"] in visible and write.get("transitions"):
+                visible[row["local_id"]]["triggers"] = [
+                    f"{write['bo']}/{local}" for local in write["transitions"]
+                ]
+
+
 def validate_business(rows, index, version):
     _forests(rows, version)
     handled = {event for row in rows.values() for event in row.get("relations", {}).get("handles", [])}
@@ -187,6 +227,13 @@ def validate_business(rows, index, version):
         if row["type"] == "BE" and key not in handled:
             raise ValueError(f"{key} 缺少事件承接")
         attrs = row.get("attributes", {})
+        if version == "definitions-2" and row["type"] == "ACT":
+            _check_writes(key, attrs.get("writes", []), rows)
+        if version == "definitions-2" and row["type"] == "BO":
+            _check_object(key, attrs)
+        if version == "definitions-2" and row["type"] == "BP":
+            if ("intermediate_states" in attrs) != ("recovery" in attrs):
+                raise ValueError(f"{key} 跨活动中间状态与恢复方式须一并说明")
         for proof in attrs.get("usage", []):
             index[key]["edges"].append(("observed_use", proof["capability"]))
         for point in attrs.get("extensions", []):
