@@ -1,6 +1,8 @@
 """企业与业务主定义的跨实体约束。"""
 from datetime import datetime
 
+from modules.knowledge.ontology.model.src.identity import validate_decisions
+
 
 def _ancestors(key, parents):
     seen = set()
@@ -222,7 +224,7 @@ def _extension_targets(rows):
                 continue
             if point in targets:
                 raise ValueError(f"{point} 对应多个扩展目标")
-            targets[point] = (row["local_id"], position["local_id"])
+            targets[point] = (row["local_id"], position)
     return targets
 
 
@@ -257,7 +259,7 @@ def derive_positions(visible, rows):
     """实体边按目标去重，另按局部标识保留可见的每次引用。"""
     for point, (entity, position) in _extension_targets(rows).items():
         if point in visible and entity in visible:
-            visible[point]["target"] = dict(entity=entity, position=position)
+            visible[point]["target"] = dict(entity=entity, position=position["local_id"])
     for row in rows:
         if row["type"] != "BP" or row["local_id"] not in visible:
             continue
@@ -267,7 +269,7 @@ def derive_positions(visible, rows):
                 continue
             positions[position["local_id"]] = {
                 key: value for key, value in position.items()
-                if key != "local_id" and (key in ("control", "service_mode", "exit_condition") or value in visible)
+                if key != "local_id" and (key in ("control", "service_mode", "exit_condition", "required", "takeover") or value in visible)
             }
         visible[row["local_id"]]["positions"] = positions
 
@@ -453,6 +455,8 @@ def validate_business(rows, index, version):
             libraries.add(attrs["library"])
         if version == "definitions-2":
             _check_integrations(key, attrs.get("integrations", []), rows)
+            for decision in attrs.get("decisions", []):
+                _instant(key, decision["business_time"])
         for item in attrs.get("allocations", []):
             index[key]["edges"].append((item["role"], item["capability"]))
             if item["role"] == "primary" and "stage" in item:
@@ -464,5 +468,6 @@ def validate_business(rows, index, version):
                 primary.add(scope)
     if version == "definitions-2":
         _check_consumptions(rows, index)
-        _extension_targets(rows.values())
+        targets = _extension_targets(rows.values())
         _check_calls(rows, index)
+        validate_decisions(rows, index, targets)
