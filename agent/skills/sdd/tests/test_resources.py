@@ -49,10 +49,17 @@ class Resources(unittest.TestCase):
 
     def check(self, mode, code=0, *, trusted=True, **payload):
         args = [self.approval] if mode == "--accept" and trusted else []
-        proc = subprocess.run([sys.executable, SCRIPT, mode, *args], input=json.dumps(payload),
-                              capture_output=True, text=True)
-        self.assertEqual(proc.returncode, code, proc.stderr or proc.stdout)
-        return json.loads(proc.stdout)
+        results = []
+        for command in ([SCRIPT], [SCRIPT.with_name("sdd.py"), "dispatch"]):
+            proc = subprocess.run([sys.executable, "-B", *command, mode, *args],
+                                  input=json.dumps(payload), capture_output=True, text=True)
+            self.assertEqual(proc.returncode, code, proc.stderr or proc.stdout)
+            results.append(json.loads(proc.stdout))
+        legacy, unified = results
+        self.assertEqual(unified.pop("ok"), code == 0)
+        unified.pop("errors", None)
+        self.assertEqual(unified, legacy)
+        return legacy
 
     def test_cross_tree(self):
         (self.b / "alias").symlink_to("schema")

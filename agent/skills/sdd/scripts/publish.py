@@ -5,12 +5,16 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from scripts.lib import publish
+from scripts.lib import publish, schedule
 
 
 def main():
     if sys.argv[1:2] == ["--analyze-schedule"]:
-        return publish.analyze_schedule()
+        parser = argparse.ArgumentParser()
+        parser.add_argument("--analyze-schedule", type=int, required=True)
+        limit = parser.parse_args().analyze_schedule
+        print(json.dumps(schedule.analyze(json.load(sys.stdin), limit), ensure_ascii=False))
+        return
     parser = argparse.ArgumentParser()
     publish.arguments(parser)
     result = publish.command(parser.parse_args())

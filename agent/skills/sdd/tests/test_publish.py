@@ -364,6 +364,20 @@ runpy.run_path(sys.argv[0], run_name='__main__')
             [sys.executable, "-B", SKILL / "scripts/sdd.py", "publish", self.feature, *args],
             input=json.dumps(data), text=True, capture_output=True)
 
+    def test_plain_approval_binds_spec_bytes(self):
+        rows = [self.migration()]
+        spec = self.feature / "spec.md"
+        spec.write_bytes(b"v1")
+        approval = self.digest(rows)
+        spec.write_bytes(b"v2")
+        refused = self.unified(rows, "--approved", approval)
+        self.assertEqual(refused.returncode, 1)
+        self.assertIn("批准摘要不匹配", refused.stdout)
+        self.assertFalse((self.feature / "issues").exists())
+        updated = self.digest(rows)
+        self.assertNotEqual(updated, approval)
+        self.assertTrue(json.loads(self.unified(rows, "--approved", updated).stdout)["written"])
+
     def test_unified_plain_publication_reuses_legacy_approval(self):
         rows = [self.migration()]
         approval = self.digest(rows)

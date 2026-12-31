@@ -48,7 +48,7 @@ python -B scripts/sdd.py status /project/.sdd/spec-demo --root /project/.sdd
 
 `criteria` 至少填一项，每项为非空单行文本。多项分别放入数组，每项生成一个复选框。纯空白、CR、LF 和 Unicode 换行符都会使整批预览或批准发布在写入前失败，不自动拆分。手工编辑时每个非空行须写成 `- [ ] 条件`，完成后可勾选为 `[x]` 或 `[X]`，禁止续行。
 
-从协调技能目录调用，FEATURE 为指定活动目录的绝对路径。有设计时按[批次示例](capabilities/tickets.md)传 JSON 对象。无设计时标准输入传 JSON 数组，每项按[共享模板](../assets/ticket-template.md)只提供以下八个字段。其他字段会使整批失败，格式版本由模板提供。
+从协调技能目录调用，FEATURE 为指定活动目录的绝对路径。有设计时按[批次示例](capabilities/tickets.md)传 JSON 对象。无设计时如有 spec.md，批准摘要绑定其文件字节哈希。无规格文件沿用原摘要。无设计时标准输入传 JSON 数组，每项按[共享模板](../assets/ticket-template.md)只提供以下八个字段。其他字段会使整批失败，格式版本由模板提供。
 
 ```json
 [{"id":"01","slug":"cancel","title":"取消订单","type":"task","blocked_by":[],"outcome":"客户可取消待付款订单","criteria":["B1 DELETE /orders/7 返回 204"],"verification":"查询订单状态为已取消"}]
@@ -67,7 +67,12 @@ python -B scripts/sdd.py publish "$FEATURE"
 
 ## 批次建议
 
-默认使用资源键模式。仅在存在候选时，从技能根运行[资源调度脚本](../scripts/dispatch.py) `python -B scripts/dispatch.py`。脚本只核对资源，不判断技能可用性或授予写权。标准输入为 JSON，仅接受 ready、active、candidates 和可选的 serial_safe。available、未知或重复字段均报错。例如
+从技能根按[动态排程](capabilities/orchestration.md)运行。两个命令只读，标准输入均为 JSON。现场模式每次重读工单图，输入只传 active、candidates 和可选的 serial_safe。N 为扣除在途执行者后的剩余名额，零名额返回空批。独立准备两次最新输入。
+
+- 预览用 `python -B scripts/sdd.py schedule FEATURE --limit N`。
+- 派工复核用 `python -B scripts/sdd.py dispatch FEATURE --limit N`。同仓试点两次都加 --preflight。
+- 静态推演用 `python -B scripts/sdd.py schedule --limit N`，输入 tickets 数组（每项含 id 和 blocked_by）的对象，可附 suggestions。N 为每轮正容量。rounds 不授予派工权。兼容 publish.py --analyze-schedule N。
+- 离线回放省略 FEATURE，资源输入另传 ready 和完整 dependencies 映射，复用现场排序。仅兼容旧资源输入时可省略 dependencies，沿用 ready 顺序。[旧入口](../scripts/dispatch.py)与 sdd.py dispatch 均可运行下例，不传上限时检查全部候选。available、未知或重复字段均报错。
 
 ```json
 {"ready":["01","02"],"active":[],"candidates":{"01":["/work/a","db"],"02":["/work/b","db"]},"serial_safe":false}
@@ -86,7 +91,7 @@ python -B scripts/sdd.py publish "$FEATURE"
 
 按[验收契约](contracts/acceptance.md)获准启用后，在登记的独立集成工作树集成和验收。未启用时沿用上述无参数命令及外置工单、跨仓规则。
 
-派工前、认领前运行 `python -B scripts/dispatch.py --preflight`。标准输入中 active 列全在途票的原声明，candidates 按票声明资源。替换示例中的工作树绝对路径和完整提交号。writes 相对各树根，可另报 shared（绝对路径数组）、databases（稳定标识数组）、ports（整数数组）。
+派工前、认领前运行 `python -B scripts/sdd.py dispatch FEATURE --limit N --preflight`。下例为省略 FEATURE 的离线回放，现场使用时去掉 ready。标准输入中 active 列全在途票的原声明，candidates 按票声明资源。替换示例中的工作树绝对路径和完整提交号。writes 相对各树根，可另报 shared（绝对路径数组）、databases（稳定标识数组）、ports（整数数组）。
 
 ~~~json
 {"ready":["01"],"active":[{"workspace":"/work/b","writes":["docs"]}],"candidates":{"01":{"workspace":"/work/a","writes":["schema"]}}}
@@ -98,7 +103,7 @@ python -B scripts/sdd.py publish "$FEATURE"
 {"base":"<BASE>","declaration":{"workspace":"/work/a","writes":["schema"]}}
 ~~~
 
-转 implemented 前，由协调者指定该票原文件运行 `python -B scripts/dispatch.py --accept APPROVAL.json`。标准输入重复原字段并附实施提交。
+转 implemented 前，由协调者指定该票原文件运行 `python -B scripts/sdd.py dispatch --accept APPROVAL.json`。标准输入重复原字段并附实施提交。
 
 ~~~json
 {"base":"<BASE>","declaration":{"workspace":"/work/a","writes":["schema"]},"candidate":"<CANDIDATE>"}
