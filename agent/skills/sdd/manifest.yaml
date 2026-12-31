@@ -30,6 +30,7 @@ distribution:
   - references
   - scripts/publish.py
   - scripts/dispatch.py
+  - scripts/lib/config.py
   - scripts/lib/workspace.py
   - assets/ticket-template.md
   - scripts/lib/tickets.py
