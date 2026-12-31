@@ -57,7 +57,8 @@ class NativeStages(unittest.TestCase):
         refs = ROOT / "references"
         preset = (refs / "tospec/grilling.md").read_text()
         self.assertIn("](../invocation.md#追问入口)", preset)
-        policy = (refs / "invocation.md").read_text().split("## 追问入口", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("frameworks/tospec.md#追问入口", (refs / "invocation.md").read_text())
+        policy = (refs / "frameworks/tospec.md").read_text().split("## 追问入口", 1)[1].split("\n## ", 1)[0]
         self.assertLess(policy.index("仓内新版"), policy.index("mattpocock/skills"))
         self.assertIn("一次一问", policy)
         self.assertIn("暂停追问", policy)
@@ -112,9 +113,10 @@ class NativeStages(unittest.TestCase):
         self.assertIn("实施分支", policy[clean:archive])
         self.assertIn("--apply", policy[archive:])
 
-    def test_grilling_stops_before_implementation(self):
+    def test_grilling_respects_endpoint(self):
         preset = (ROOT / "references/tospec/grilling.md").read_text()
         self.assertIn("交接即停", preset)
+        self.assertIn("明确要求实施", preset)
         self.assertIn("确认共识不授权写入或实施", preset)
 
     def test_coordinator_links_resolve_in_runtime(self):
@@ -154,7 +156,7 @@ class NativeStages(unittest.TestCase):
         self.assertNotIn("references/tospec/", entry)
 
     def test_mode_names_match_delivery_paths(self):
-        entry = (ROOT / "references/workflow.md").read_text()
+        entry = (ROOT / "references/stages/development.md").read_text()
         for mode, tokens in (("简单", ("局部修复", "implement", "不生成")),
                              ("轻量", ("single-claim", "single-update")),
                              ("复杂", ("implement-spec", "集成"))):
@@ -179,7 +181,7 @@ class NativeStages(unittest.TestCase):
             self.assertIn(f"## {heading}\n", troubleshooting)
             self.assertTrue((ROOT / "references" / rel).read_text().strip(), rel)
             self.assertFalse((ROOT / "references" / name).exists(), name)
-        for trigger in ("@sdd @grilling", "轻量", "简单", "复杂"):
+        for trigger in ("@sdd @grilling", "识别目标", "选用框架", "需求澄清", "设计实现", "交付归档", "复盘改进"):
             self.assertIn(trigger, entry)
 
     def test_native_orchestration_and_coordinator_authority(self):
@@ -199,3 +201,17 @@ class NativeStages(unittest.TestCase):
             self.assertIn(f"scripts/{script}.py", commands)
         for preset in (refs / "tospec").glob("*.md"):
             self.assertNotIn("scripts/", preset.read_text(), preset)
+
+    def test_framework_replays(self):
+        from scripts.lib.config import select_framework
+
+        refs = ROOT / "references"
+        cases = json.loads((ROOT / "evals/frameworks.json").read_text())["evals"]
+        self.assertEqual({case["framework"] for case in cases}, {"tospec", "openspec", "speckit", "custom"})
+        for case in cases:
+            with self.subTest(case=case):
+                name = select_framework(ROOT, requested=case["framework"])
+                doc = (refs / "frameworks" / f"{name}.md").read_text()
+                for term in (case["method"], "spec.md", "design.md", "暂停", "调用"):
+                    self.assertIn(term, doc)
+                self.assertTrue(case["missing"])

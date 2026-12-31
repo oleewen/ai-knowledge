@@ -1,0 +1,32 @@
+{
+  "evals": [
+    {
+      "framework": "tospec",
+      "method": "to-spec",
+      "missing": "缺少必需的显式调用，暂停规格写入",
+      "prompt": "用 tospec 澄清接口兼容性并制定方案",
+      "expected": "只读核对入口，保留原件，按授权映射规格和设计，核对原生文件摘要不变"
+    },
+    {
+      "framework": "speckit",
+      "method": "constitution",
+      "missing": "缺 feature 归属，暂停 plan",
+      "prompt": "用 speckit 澄清接口兼容性并制定方案",
+      "expected": "只读核对入口，保留原件，按授权映射规格和设计，核对原生文件摘要不变"
+    },
+    {
+      "framework": "openspec",
+      "method": "delta specs",
+      "missing": "缺 schema，暂停 propose",
+      "prompt": "用 openspec 澄清接口兼容性并制定方案",
+      "expected": "只读核对入口，保留原件，按授权映射规格和设计，核对原生文件摘要不变"
+    },
+    {
+      "framework": "custom",
+      "method": "接口评估",
+      "missing": "缺负责人确认，暂停后续草案",
+      "prompt": "用 custom 澄清接口兼容性并制定方案",
+      "expected": "只读核对入口，保留原件，按授权映射规格和设计，核对原生文件摘要不变"
+    }
+  ]
+}

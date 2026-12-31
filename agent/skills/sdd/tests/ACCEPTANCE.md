@@ -13,7 +13,9 @@
 
 ## 框架与阶段选择
 
-- [ ] 同时提供 ToSpec、speckit-specify 和 openspec-propose。用 `/sdd` 发起未指定框架的新任务，直接选 ToSpec。空目录不能证明能力可用。
+- [ ] 依次回放 [六阶段](../evals/workflow.json) 和[四框架](../evals/frameworks.json)，记录实际调用方式、缺件停点、统一产物映射和原生文件前后摘要。另试项目默认与本次指定冲突、原框架仍可用时主动迁移。确认前禁止写配置或迁移。
+
+- [ ] 同时提供 ToSpec、speckit-specify 和 openspec-propose。用 `/sdd` 发起未指定框架且无项目偏好的新任务，直接选 ToSpec。空目录不能证明能力可用。
 - [ ] 两份 ToSpec 与一份 OpenSpec 工作并存。对话唯一指向 OpenSpec 时输入 `@sdd 继续`，沿用原框架，不追加 ToSpec 交付步骤。清空上下文后重试，列候选等选择。
 - [ ] 接续时分别模拟临时故障、权限不足、来源不明，均不得换框架。缺当前能力但有等价入口时沿用。两者都缺时提出替代，确认前不切换。
 - [ ] 仅点名 sdd，逐条回放 [routing.json](../evals/routing.json) 的 handoffs，对照预期阶段。已有规格仍可重议，明确审查只出报告。点名阶段时不改派。核对主对话由 sdd 保持，跨阶段委派不扩大写权，复杂实施不重复调度。
