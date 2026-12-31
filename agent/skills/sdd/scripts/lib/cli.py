@@ -1,5 +1,6 @@
 import argparse
 import json
+import sys
 from pathlib import Path
 
 from .tickets import inspect_feature
@@ -48,9 +49,14 @@ def execution_command(args):
 
 
 def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    if argv and argv[0] == "timing":
+        from . import timing
+        return timing.main(argv[1:]) or 0
     parser = argparse.ArgumentParser()
     from .stage_evidence import register
     commands = parser.add_subparsers(required=True)
+    commands.add_parser("timing", help="事件计时与统计")
     register(commands)
     from .session import session_command
     sub = commands.add_parser("session")
@@ -121,6 +127,8 @@ def main(argv=None):
     mode.add_argument("--apply", action="store_true", help="重新预检后移动")
     sub.set_defaults(handler=archive_command)
     args = parser.parse_args(argv)
+    from . import timing
+    event = timing.begin_command(argv[0], args)
     try:
         if hasattr(args, "issue") and Path(args.feature).parent.name == "issues":
             args.feature = resolve_feature(Path.cwd(), root=args.root,
@@ -128,5 +136,9 @@ def main(argv=None):
         result = args.handler(args)
     except (OSError, ValueError) as exc:
         result = {"ok": False, "errors": [{"code": "input", "message": str(exc)}], "ready": []}
+    except BaseException:
+        timing.finish_command(event, "interrupted")
+        raise
+    timing.finish_command(event, "ok" if result["ok"] else "failed")
     print(json.dumps(result, ensure_ascii=False))
     return 0 if result["ok"] else 1
