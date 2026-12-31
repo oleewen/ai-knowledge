@@ -295,7 +295,7 @@ def acceptance_errors(feature, issue=None, *, context=None, snapshot=None, graph
             if graph["ok"] and not graph["statuses"]:
                 _direct(feature, context)
                 return []
-            expected = context.get("published_issues", list(graph["statuses"]))
+            expected = context.get("published_issues")
             if (not isinstance(expected, list) or not all(isinstance(k, str) for k in expected)
                     or sorted(expected) != sorted(graph["statuses"])):
                 raise ValueError("已发布工单与现存工单不符")

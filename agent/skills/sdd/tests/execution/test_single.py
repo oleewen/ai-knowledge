@@ -59,7 +59,7 @@ class Single(unittest.TestCase):
                       requirements=requirements_digest(self.feature, "01"),
                       standards="pass", behavior="pass")
         test_tickets.Tickets.write(self, ticket, record)
-        with patch.dict(os.environ, SDD_ACCEPTANCE_CONTEXT=json.dumps(context)):
+        with patch.dict(os.environ, SDD_ACCEPTANCE_CONTEXT=json.dumps(dict(context, published_issues=["01"]))):
             self.assertEqual(acceptance_errors(self.feature, "01", context=context), [])
             self.call(*self.update(ticket, "implemented", "resolved"))
             self.assertEqual(self.call("status", self.feature)["state"], "completed")
@@ -103,7 +103,7 @@ class Single(unittest.TestCase):
                       requirements=requirements_digest(self.feature, "01"),
                       standards="pass", behavior="pass")
         test_tickets.Tickets.write(self, ticket, record)
-        with patch.dict(os.environ, SDD_ACCEPTANCE_CONTEXT=json.dumps(context)):
+        with patch.dict(os.environ, SDD_ACCEPTANCE_CONTEXT=json.dumps(dict(context, published_issues=["01"]))):
             self.call(*self.update(ticket, "claimed", "resolved"))
             self.assertEqual(self.call("status", self.feature)["state"], "completed")
             (code / "product").write_text("changed")
@@ -168,6 +168,7 @@ class Single(unittest.TestCase):
         record = dict(**context, requirements=claim["requirements_digest"], results=["works"],
                       inputs="case", limitations="none", verdict="pass", baseline={},
                       failures={}, exceptions={}, scope="one", standards="pass", behavior="pass")
+        context["published_issues"] = ["01", "02"] if append else ["01"]
         with patch.dict(os.environ, SDD_ACCEPTANCE_CONTEXT=json.dumps(context)):
             incomplete = record.copy()
             incomplete.pop("standards")

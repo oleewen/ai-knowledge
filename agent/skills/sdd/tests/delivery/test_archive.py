@@ -35,6 +35,21 @@ class Archive(unittest.TestCase):
             self.assertEqual(before, self.snapshot())
         return data
 
+    def test_publication_required_only_for_whole_feature(self):
+        from scripts.api import acceptance_errors
+
+        local = self.context.copy()
+        local.pop("published_issues", None)
+        self.assertFalse(acceptance_errors(self.feature, "01", context=local, final=True))
+        for changes in ({}, {"published_issues": ["01", "02"]}, {"published_issues": ["01", "01"]}):
+            with self.subTest(changes=changes):
+                context = dict(local, **changes)
+                self.assertTrue(acceptance_errors(self.feature, context=context))
+                with patch.dict(os.environ, SDD_ACCEPTANCE_CONTEXT=json.dumps(context)):
+                    self.archive("--dry-run", fail=True)
+                    self.archive("--apply", fail=True)
+                    self.assertFalse(self.target.exists())
+
     def test_closed_stderr_and_unavailable_timing_preserve_archive_result(self):
         import io
         from contextlib import redirect_stderr, redirect_stdout
@@ -257,6 +272,7 @@ class Archive(unittest.TestCase):
     def test_concurrent_archive_rechecks_final_evidence(self):
         from scripts.api import requirements_digest
         self.record("02")
+        os.environ["SDD_ACCEPTANCE_CONTEXT"] = json.dumps(self.context)
         self.archive("--apply", fail=True)
         proof = self.feature / "evidence/log"
         proof.parent.mkdir()

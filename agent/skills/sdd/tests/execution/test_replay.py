@@ -109,7 +109,7 @@ class Replay(unittest.TestCase):
         ], cwd=feature, env=dict(env, PYTHONPATH=str(MODULE)), text=True).strip()
         context = dict(version=json.dumps(final), dirty="clean", environment=sys.version,
                        commands="unittest Replay.test_paths")
-        env["SDD_ACCEPTANCE_CONTEXT"] = json.dumps(context)
+        env["SDD_ACCEPTANCE_CONTEXT"] = json.dumps(dict(context, published_issues=["01"]))
         record = dict(**context, requirements=digest, inputs=str(paths), scope="包名",
                       results=["完整路径生成包名通过"], limitations="隔离样本",
                       standards="pass", behavior="pass", verdict="pass",

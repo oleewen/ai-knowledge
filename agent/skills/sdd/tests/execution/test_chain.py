@@ -106,7 +106,7 @@ class Chain(unittest.TestCase):
                 from scripts.api import current_context
                 context = current_context(feature, {"commands": self.id()})
                 self.assertEqual(context["version"], git("rev-parse", "HEAD"))
-            env["SDD_ACCEPTANCE_CONTEXT"] = json.dumps(context)
+            env["SDD_ACCEPTANCE_CONTEXT"] = json.dumps(dict(context, published_issues=ids))
             record = dict(**context, requirements=digest, inputs=str(worker),
                           results=[f"{key} from {base} verified in order"], limitations="fixture",
                           verdict="pass", baseline={}, failures={}, exceptions={}, references={})
