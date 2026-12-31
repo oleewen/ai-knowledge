@@ -28,6 +28,23 @@ class IncrementalChange(unittest.TestCase):
             with self.assertRaises(ValueError):
                 plan(self.feature, ["01"], invalid)
 
+    def test_revision_preserves_decision_history(self):
+        from scripts.lib.change import revise, versions
+
+        path = self.ticket()
+        body = path.read_text()
+        history = "## Decisions\n- 仅原路退款\n"
+        path.write_text(body + history)
+        self.token = self.call(*self.acquire)["token"]
+        before = versions(self.feature)
+        for section in ("", history.replace("原路", "现金")):
+            with self.subTest(section=section), self.assertRaisesRegex(ValueError, "Decisions"):
+                revise(self.feature, {"01": (body + section).encode()}, before, self.token)
+            self.assertEqual(versions(self.feature), before)
+        draft = body.replace("Ship", "Refund") + history + "- 增加金额校验\n"
+        revise(self.feature, {"01": draft.encode()}, before, self.token)
+        self.assertEqual(path.read_text(), draft)
+
     def test_revise_after_release_then_reclaim(self):
         from scripts.lib.change import plan, revise, versions
         from scripts.lib.publish import render

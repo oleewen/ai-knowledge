@@ -74,3 +74,41 @@ def test_refresh_from_feature_without_waiting_for_slow_peer(tmp_path):
                       "status: blocked\nreason: 复验失败\nunblock_when: 修复"))
     for action in ("schedule", "dispatch"):
         assert run(data, "sdd.py", action, feature, "--limit", "2")["batch"] == ["01"]
+
+
+def test_live_dispatch_requires_each_active_ticket(tmp_path):
+    feature = tmp_path / "spec-live"
+    issues = feature / "issues"
+    issues.mkdir(parents=True)
+    claim = dict(run="r", workspace=str(tmp_path), worker="w", base="v", started_at="now",
+                 signature="a" * 64, requirements_digest="b" * 64)
+    for key, status in (("1", "claimed"), ("2", "pending"), ("3", "implemented")):
+        header = dict(format_version=1, id=key, type="task", status=status, blocked_by=[])
+        if status != "pending":
+            header["claim"] = claim
+        (issues / f"{key}-step.md").write_text(
+            f"---\n{json.dumps(header)}\n---\n# Task\n## Outcome\nShip\n"
+            "## Acceptance Criteria\n- [ ] Done\n")
+    data = dict(active=[], candidates={"2": ["src"]})
+    for action in ("dispatch", "schedule"):
+        args = ("sdd.py", action, feature, "--limit", "1")
+        assert run(data, *args, code=1)["batch"] == []
+        assert run(dict(data, active={"1": ["docs"]}), *args, code=1)["batch"] == []
+        active = {"1": ["docs"], "3": ["src"]}
+        assert run(dict(data, active=active), *args)["batch"] == []
+        active["3"] = ["db"]
+        assert run(dict(data, active=active), *args)["batch"] == ["2"]
+
+    subprocess.run(["git", "init", "-q", tmp_path], check=True)
+    resource = dict(workspace=str(tmp_path.resolve()), writes=["src"])
+    args = ("sdd.py", "dispatch", feature, "--limit", "1", "--preflight")
+    data = dict(active={"1": resource}, candidates={"2": resource})
+    assert run(data, *args, code=1)["batch"] == []
+    data["active"]["3"] = resource
+    assert run(data, *args)["batch"] == []
+
+
+def test_equal_priority_uses_numeric_ticket_order():
+    data = dict(tickets=[dict(id=k, blocked_by=[]) for k in ("10", "2")])
+    result = run(data, "sdd.py", "schedule", "--limit", "1")
+    assert result["original"]["rounds"] == [["2"], ["10"]]

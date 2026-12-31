@@ -9,7 +9,14 @@ def priorities(graph):
     for key in reversed(list(TopologicalSorter(graph).static_order())):
         for parent in graph[key]:
             lengths[parent] = max(lengths[parent], lengths[key] + 1)
-    return lambda key: (-lengths[key], key)
+
+    def priority(key):
+        if key.isascii() and key.isdecimal():
+            digits = key.lstrip("0")
+            return -lengths[key], 0, len(digits), digits, key
+        return -lengths[key], 1, key
+
+    return priority
 
 
 def schedule(graph, limit):

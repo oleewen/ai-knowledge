@@ -46,6 +46,16 @@ def versions(feature):
     return current
 
 
+def _decision_lines(content):
+    from .tickets import parse_markdown
+
+    for section in parse_markdown(content)["sections"]:
+        if section["level"] == 2 and section["heading"] == "Decisions":
+            body = content[section["start_byte"]:section["end_byte"]]
+            return body.rstrip(b"\r\n").splitlines()
+    return []
+
+
 def _prepare(feature, drafts):
     import re
     from pathlib import Path
@@ -77,13 +87,17 @@ def _prepare(feature, drafts):
                 if proposed.header[field] != old.header[field]:
                     raise ValueError(f"修订不能更换 {field}")
             # Only the body is editable. Preserve release reasons and reopen_id verbatim.
-            header = front.match(path.read_bytes())
+            original = path.read_bytes()
+            header = front.match(original)
             replacement = front.match(draft)
             if not header or not replacement:
                 raise ValueError("工单头换行不一致")
             data = header.group() + draft[replacement.end():]
             staged.write_bytes(data)
             updated = parse_ticket(staged)
+            history = _decision_lines(original)
+            if history and _decision_lines(data)[:len(history)] != history:
+                raise ValueError("修订须保留 Decisions 原文，仅可追加")
             if updated.evidence != old.evidence:
                 raise ValueError("修订须保留 Evidence")
             if old.snapshot and (not updated.snapshot or

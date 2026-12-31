@@ -254,6 +254,18 @@ def command(args, graph):
                 raise ValueError("现场排程从 Feature 读取就绪票与依赖")
             if not graph["ok"] or "dependencies" not in graph:
                 raise ValueError("活动工单图检查未通过")
+            required = {key for key, status in graph["statuses"].items()
+                        if status in ("claimed", "implemented")}
+            active = data.get("active")
+            if required or isinstance(active, dict):
+                if not isinstance(active, dict) or not required <= active.keys():
+                    raise ValueError(f"active 须按票号声明全部在途资源 {sorted(required)}")
+                if args.preflight:
+                    data["active"] = list(active.values())
+                else:
+                    if any(not keys or not string_keys(keys) for keys in active.values()):
+                        raise ValueError("每张在途票须声明非空资源键数组")
+                    data["active"] = [key for keys in active.values() for key in keys]
             data.update(ready=graph["ready"], dependencies=graph["dependencies"])
         if args.preview and not args.preflight and isinstance(data, dict) and "tickets" in data:
             from .schedule import analyze
