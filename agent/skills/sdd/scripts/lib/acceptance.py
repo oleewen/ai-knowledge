@@ -13,8 +13,6 @@ from .evidence_core.stage import compliant
 from .tickets import Snapshot, inspect_feature, parse_markdown, yaml_blocks
 from .workspace import export_materials, read_record, snapshot as file_snapshot
 
-__all__ = ("requirements_digest", "current_context", "acceptance_errors")
-
 
 def requirements_digest(feature, issue=None):
     if issue is None and not any((feature / "issues").glob("*.md")):

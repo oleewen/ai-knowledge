@@ -129,9 +129,9 @@ result = status("/project", explicit="spec-demo")
 
 用 `python -B scripts/sdd.py timing summary "$FEATURE"` 读取摘要。记录和报告沿用同一数据库与运行标识。记录成功无输出，查询成功返回 JSON，元数据或存储错误退出 1，用法错误退出 2。计时失败不替代必检结果。
 
-## 兼容期
+## 契约 2.0.0
 
-旧任务保留 [scripts/publish.py](../scripts/publish.py) 和 [scripts/dispatch.py](../scripts/dispatch.py)。新任务只用统一入口，不跨版本续办。发布预览从 JSON 的 approval 读取摘要。调度结果增加 ok，未知参数由旧入口的退出 1 改为统一入口的用法错误退出 2。
+旧任务沿用原版本，不跨版本续办。新任务用 [sdd.py](../scripts/sdd.py) 的 publish、dispatch、timing 子命令，工作区与验收查询统一从 [scripts.api](../scripts/api.py) 导入。发布预览从 JSON 的 approval 读取摘要。调度结果增加 ok，未知参数按用法错误退出 2。
 
 ## 任务临时证据
 

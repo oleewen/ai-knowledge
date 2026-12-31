@@ -14,11 +14,11 @@ def run(data, *args, code=0):
     return json.loads(result.stdout)
 
 
-def test_preview_prioritizes_chain_and_matches_legacy():
+def test_preview_prioritizes_chain():
     data = dict(tickets=[dict(id=k, blocked_by=v) for k, v in GRAPH.items()])
-    old = run(data, "publish.py", "--analyze-schedule", "1")
-    assert old["original"]["rounds"] == [["02"], ["03"], ["01"], ["04"]]
-    assert run(data, "sdd.py", "schedule", "--limit", "1") == dict(old, ok=True)
+    result = run(data, "sdd.py", "schedule", "--limit", "1")
+    assert result["ok"] is True
+    assert result["original"]["rounds"] == [["02"], ["03"], ["01"], ["04"]]
 
 
 def test_real_write_contention_before_capacity(tmp_path):

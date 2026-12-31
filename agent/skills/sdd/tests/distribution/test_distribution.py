@@ -25,15 +25,24 @@ class Distribution(unittest.TestCase):
         for name in EXTERNAL_ONLY:
             self.assertFalse((AGENT / "skills" / name).exists(), name)
 
+    def test_only_unified_entrypoints(self):
+        package = load(MODULE)
+        self.assertFalse({"publish", "dispatch", "timing", "acceptance_api"} & package["exports"].keys())
+        for name in ("publish", "dispatch"):
+            self.assertFalse((MODULE / "scripts" / (name + ".py")).exists())
+        self.assertNotIn("__main__", (MODULE / "scripts/lib/timing.py").read_text())
+        self.assertIn("2.0.0", (MODULE / "references/commands.md").read_text())
+
     def test_public_acceptance_interface(self):
-        from scripts.lib import acceptance
+        from scripts import api as acceptance
 
         package = load(MODULE)
-        path = package["exports"]["acceptance_api"]
+        path = package["exports"]["api"]
         self.assertEqual((MODULE / path).resolve(), Path(acceptance.__file__).resolve())
         self.assertIn(path, package["distribution"]["include"])
         self.assertEqual(set(acceptance.__all__),
-                         {"requirements_digest", "current_context", "acceptance_errors"})
+                         {"status", "WorkspaceError", "resolve_feature", "resolve_issue", "export_materials",
+                          "requirements_digest", "current_context", "acceptance_errors"})
         for name in acceptance.__all__:
             self.assertTrue(callable(getattr(acceptance, name)))
         commands = (MODULE / "references/commands.md").read_text()

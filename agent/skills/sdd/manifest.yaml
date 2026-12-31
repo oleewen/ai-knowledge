@@ -3,13 +3,11 @@ name: sdd
 risk_capabilities:
 - shared_scheduling_contract
 - authorization_stop_point
-version: 2026.1229.1
+version: 2026.1231.1
 dependencies:
   core/foundation/common/markdown: '[1.0.0, 2.0.0)'
 exports:
   entry: SKILL.md
-  publish: scripts/publish.py
-  dispatch: scripts/dispatch.py
   spec: assets/spec-template.md
   design_template: assets/design-template.md
   workspace: references/contracts/workspace.md
@@ -19,8 +17,6 @@ exports:
   execution: references/contracts/execution.md
   sdd: scripts/sdd.py
   acceptance: references/contracts/acceptance.md
-  timing: scripts/lib/timing.py
-  acceptance_api: scripts/lib/acceptance.py
   acceptance_template: assets/acceptance-template.md
 distribution:
   include:
@@ -29,8 +25,6 @@ distribution:
   - agents/openai.yaml
   - LICENSE
   - references
-  - scripts/publish.py
-  - scripts/dispatch.py
   - scripts/lib/config.py
   - scripts/lib/change.py
   - scripts/lib/workspace.py
@@ -65,4 +59,4 @@ distribution:
   - tests
   - evals
 schema: 2
-contract: 1.0.0
+contract: 2.0.0
