@@ -220,7 +220,8 @@ def _direct(feature, context):
         content = evidence_bytes(feature, "evidence/acceptance.md").replace(b"\r\n", b"\n")
         record = evidence_record(yaml_blocks(content, parse_markdown(content)))
         digest = requirements_digest(feature)
-    if context.get("verified") is not True or record.get("format_version") != 1:
+    if (context.get("verified") is not True or type(record.get("format_version")) is not int
+            or record["format_version"] != 1):
         raise ValueError("缺少直接验证确认")
     for field in ("no_tickets", "inputs", "scope", "verifier"):
         value = context.get(field)
@@ -255,6 +256,8 @@ def _final(snapshot, statuses, context):
                        for k in ("standards", "behavior", "scope", "limitations",
                                  "failures", "exceptions", "baseline"))):
             raise ValueError("单票报告冲突，须逐票授权迁移至 Evidence")
+    if record.get("same_round") or any(item.get("same_round") for item in records.values()):
+        context = dict(context, same_round=True)
     _validate(feature, record, _requirements(snapshot, None)[0], None, context, True, ids=statuses)
     for item in records.values():
         check_round(item, context)

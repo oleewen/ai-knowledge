@@ -131,6 +131,7 @@ class StatusTests(unittest.TestCase):
         before = snapshot(self.root)
         self.assertFalse(acceptance_errors(None, context=dict(context, direct=record)))
         self.assertTrue(acceptance_errors(None, context=context))
+        self.assertTrue(acceptance_errors(None, context=dict(context, direct=dict(record, format_version=True))))
         self.assertTrue(acceptance_errors(None, context=dict(context, direct=record,
                                                             published_issues=["01"])))
         self.assertEqual(snapshot(self.root), before)

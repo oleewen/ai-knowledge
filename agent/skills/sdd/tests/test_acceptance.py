@@ -431,7 +431,7 @@ class Acceptance(unittest.TestCase):
             self.write(second, dict(other, round_id="r2"))
             self.write(report, dict(old, format_version=1, round_id="r2",
                                     requirements=requirements_digest(self.feature),
-                                    results={"01": "joined", "02": "checked"},
+                                    same_round=True, results={"01": "joined", "02": "checked"},
                                     equivalence={"01": "same output"}))
             return acceptance_errors(self.feature, context=context)
 
@@ -439,6 +439,8 @@ class Acceptance(unittest.TestCase):
         for field, value in (("round_id", "r1"), ("inputs", "other"),
                              ("environment", "linux"), ("version", "old"), ("gaps", ["missing"])):
             self.assertTrue(errors(**{field: value}), field)
+        context.pop("same_round")
+        self.assertTrue(errors(round_id="r1"))
         context["published_issues"].append("03")
         self.assertTrue(errors())
 
