@@ -62,3 +62,48 @@ class Events(unittest.TestCase):
         self.assertEqual(bad.returncode, 2)
         self.assertNotIn(b"secret", bad.stderr)
         self.assertEqual(self.cli("timing", "report", self.db, "missing").returncode, 1)
+
+    def test_real_commands_preserve_failure_and_skip_queries(self):
+        feature = self.db.parent / "spec-demo"
+        feature.mkdir()
+        env = dict(SDD_TIMING_DB=str(self.db), SDD_TIMING_RUN="demo", SDD_TIMING_EVENT="retry")
+        for name in ("check", "status", "session", "archive"):
+            self.cli(name, feature, **env)
+        self.assertFalse(self.db.exists())
+        for args in (("archive", feature, "--apply"), ("baseline", feature, "01",
+                     "--workspace", feature, "--evidence", "missing"), ("release", feature)):
+            result = self.cli(*args, **env)
+            self.assertEqual(result.returncode, 1, result.stderr)
+            self.cli(*args, **env)
+        events = timing.report(self.db, "demo")["events"]
+        self.assertEqual(sorted(row["stage"] for row in events), ["delivery", "dispatch", "validation"])
+        self.assertTrue(all(row["result"] == "failed" for row in events))
+        env["SDD_TIMING_DB"] = str(feature)
+        failed = self.cli(*args, **env)
+        self.assertEqual((failed.returncode, failed.stdout), (1, result.stdout))
+        self.assertIn(b"Timing unavailable", failed.stderr)
+
+    def test_default_task_context_and_basic_summary(self):
+        feature = self.db.parent / "spec-demo"
+        feature.mkdir()
+        self.cli("release", feature, XDG_CACHE_HOME=str(self.db.parent))
+        db = self.db.parent / "sdd" / "timing.db"
+        basic = timing.summary(db, timing.task_run(feature))
+        self.assertEqual(set(basic), {"elapsed", "work", "approval", "unknown", "incomplete"})
+        self.assertEqual(basic["incomplete"], 0)
+        self.assertIsNone(timing.summary(feature, "demo"))
+
+    def test_success_with_unavailable_log_and_readonly_task_summary(self):
+        import json
+        feature = self.db.parent / "spec-demo"
+        feature.mkdir()
+        env = dict(XDG_CACHE_HOME=str(self.db.parent))
+        self.cli("release", feature, **env)
+        result = self.cli("timing", "summary", feature, **env)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["incomplete"], 0)
+        result = self.cli("acquire", feature, "--workspace", self.db.parent, "--run", "demo",
+                          SDD_TIMING_DB=str(feature))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(json.loads(result.stdout)["ok"])
+        self.assertIn(b"Timing unavailable", result.stderr)

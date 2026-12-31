@@ -12,12 +12,22 @@ Use ticket - for run milestones (to-spec, acceptance, cleanup). Record the
 first numbered event at ticket launch. Record waits only for confirmed causes.
 Stage unions overlap. Work excludes waits. Unknown covers uncovered time
 between observed boundaries. Missing endpoints count as incomplete and missing
-windows are null. Stop invoking this helper to disable it and retain the DB.
+windows are null. Test attempts above 1 denote reruns. Report critical-path
+segments as critical; annotations never add work. Counters are null if absent.
+
+Mutating commands use $XDG_CACHE_HOME/sdd/timing.db (default ~/.cache/sdd)
+and a hash of the task directory. Query with:
+  python -B scripts/sdd.py timing summary /absolute/path/to/spec-demo [--full]
+Override with SDD_TIMING_DB and SDD_TIMING_RUN for isolated runs. Set
+SDD_TIMING_EVENT per logical invocation to deduplicate retries. Never reuse
+that ID for a new attempt. A zero candidate means no revision was supplied.
 """
 import argparse
+import hashlib
 import json
+import os
 import re
-import sqlite3
+import sys
 import time
 from contextlib import closing
 from pathlib import Path
@@ -28,11 +38,12 @@ WAIT = ("approval", "dependency", "resource")
 MARKERS = ("agent-create", "agent-reuse", "reopen", "evidence-reuse")
 ANNOTATIONS = MARKERS + ("critical",)
 STAGES = WAIT + ANNOTATIONS + ("to-spec", "to-tickets", "implement", "test", "review", "rework",
-                 "acceptance", "merge", "cleanup")
+                 "acceptance", "merge", "cleanup", "dispatch", "validation", "delivery")
 
 
 def record(db, action, run, ticket, stage, attempt, candidate, *, wall=None, monotonic=None,
            resource=None, evidence=None):
+    import sqlite3
     if not (action in ("start", "ok", "failed", "interrupted") and stage in STAGES
             and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9.-]{0,47}", run)
             and re.fullmatch(r"-|[0-9]{1,12}", ticket)
@@ -44,7 +55,7 @@ def record(db, action, run, ticket, stage, attempt, candidate, *, wall=None, mon
         raise ValueError("invalid event metadata")
     wall = time.time() if wall is None else wall
     monotonic = time.monotonic() if monotonic is None else monotonic
-    with closing(sqlite3.connect(db)) as conn, conn:
+    with closing(sqlite3.connect(db, timeout=0.2)) as conn, conn:
         conn.execute("""CREATE TABLE IF NOT EXISTS spans (
             run TEXT, ticket TEXT, stage TEXT, attempt INTEGER, candidate TEXT,
             start REAL, clock REAL, finish REAL, result TEXT, resource TEXT, evidence TEXT,
@@ -98,7 +109,8 @@ def breakdown(rows):
 
 
 def report(db, run):
-    with closing(sqlite3.connect(Path(db).resolve().as_uri() + "?mode=ro", uri=True)) as conn:
+    import sqlite3
+    with closing(sqlite3.connect(Path(db).resolve().as_uri() + "?mode=ro", uri=True, timeout=0.2)) as conn:
         conn.row_factory = sqlite3.Row
         rows = conn.execute("SELECT * FROM spans WHERE run=? ORDER BY start", (run,)).fetchall()
     if not rows:
@@ -146,15 +158,100 @@ def report(db, run):
             "events": [dict(row) for row in rows]}
 
 
+def task_run(feature):
+    """Stable local alias. Use SDD_TIMING_RUN to separate runs or share across hosts."""
+    return "task-" + hashlib.sha256(os.fsencode(Path(feature).resolve())).hexdigest()[:32]
+
+
+def unavailable():
+    print("Timing unavailable. Continue without timing.", file=sys.stderr)
+
+
+def collect(db, action, run, ticket, stage, attempt, candidate, **metadata):
+    """Best-effort adapter for producers. Replay with the same identity and attempt."""
+    try:
+        record(db, action, run, ticket, stage, attempt, candidate, **metadata)
+        return True
+    except Exception:
+        unavailable()
+        return False
+
+
+def summary(db, run):
+    """Delivery diagnostics only. Never use these fields as acceptance evidence."""
+    try:
+        data = report(db, run)
+        return {key: data[key] for key in ("elapsed", "work", "approval", "unknown", "incomplete")}
+    except Exception:
+        unavailable()
+        return None
+
+
+COMMANDS = {
+    **dict.fromkeys(("acquire", "release", "claim", "update", "single-claim",
+                     "single-update", "recover", "abandon", "session-recover"), "dispatch"),
+    "baseline": "validation", "evidence-append": "validation",
+    "archive": "delivery", "evidence-cleanup": "cleanup",
+}
+
+
+def default_db():
+    cache = Path(os.getenv("XDG_CACHE_HOME") or Path.home() / ".cache")
+    return cache / "sdd" / "timing.db"
+
+
+def begin_command(name, args):
+    """Observe mutations only. SDD_TIMING_EVENT is a logical invocation ID across retries."""
+    if (name not in COMMANDS or getattr(args, "dry_run", False)
+            or name == "archive" and not args.apply
+            or name == "session-recover" and not (args.approve or args.auto)):
+        return None
+    try:
+        db = os.getenv("SDD_TIMING_DB")
+        run = os.getenv("SDD_TIMING_RUN")
+        if not run:
+            if getattr(args, "feature", None):
+                from .workspace import resolve_feature
+                run = task_run(resolve_feature(Path.cwd(), explicit=args.feature, root=args.root))
+            elif getattr(args, "task", None):
+                run = task_run(Path(args.workspace) / ".sdd" / "evidence" / args.task)
+            else:
+                return None
+        if not db:
+            db = default_db()
+            db.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        identity = os.getenv("SDD_TIMING_EVENT") or os.urandom(16).hex()
+        digest = hashlib.sha256(f"{name}:{identity}".encode()).digest()
+        attempt = int.from_bytes(digest[:7], "big") + 1
+        # The null object ID means no candidate was supplied by this command.
+        key = (run, getattr(args, "issue", None) or "-", COMMANDS[name],
+               attempt, getattr(args, "base", None) or "0"*40)
+        if collect(db, "start", *key):
+            return db, key
+    except Exception:
+        unavailable()
+    return None
+
+
+def finish_command(event, result):
+    if event:
+        db, key = event
+        collect(db, result, *key)
+
+
 class Parser(argparse.ArgumentParser):
     def error(self, message):
         self.exit(2, "Invalid timing arguments. See --help.\n")
 
 
 def main(argv=None):
+    import sqlite3
     parser = Parser(description=__doc__, allow_abbrev=False,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="action", required=True)
+    query = commands.add_parser("summary", allow_abbrev=False)
+    query.add_argument("feature")
+    query.add_argument("--full", action="store_true")
     for action in ("start", "ok", "failed", "interrupted", "report"):
         cmd = commands.add_parser(action, allow_abbrev=False)
         cmd.add_argument("db")
@@ -168,7 +265,14 @@ def main(argv=None):
             cmd.add_argument("--evidence")
     args = parser.parse_args(argv)
     try:
-        if args.action == "report":
+        if args.action == "summary":
+            db = os.getenv("SDD_TIMING_DB") or default_db()
+            run = os.getenv("SDD_TIMING_RUN") or task_run(args.feature)
+            data = report(db, run) if args.full else summary(db, run)
+            if data is None:
+                return 1
+            print(json.dumps(data, sort_keys=True))
+        elif args.action == "report":
             print(json.dumps(report(args.db, args.run), sort_keys=True))
         else:
             record(**vars(args))
