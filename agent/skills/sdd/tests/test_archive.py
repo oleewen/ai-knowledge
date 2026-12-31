@@ -44,10 +44,12 @@ class Archive(unittest.TestCase):
         closed = io.StringIO()
         closed.close()
         with patch.dict(os.environ, SDD_TIMING_DB=str(self.root)), redirect_stderr(closed):
-            with patch.dict(os.environ, SDD_ACCEPTANCE_CONTEXT="{}"), redirect_stdout(io.StringIO()) as out:
-                self.assertEqual(main(args), 1)
-                self.assertFalse(json.loads(out.getvalue())["ok"])
-                self.assertTrue(self.feature.exists())
+            with patch.dict(os.environ, SDD_ACCEPTANCE_CONTEXT="{}"):
+                for stream in (closed, None):
+                    with redirect_stderr(stream), redirect_stdout(io.StringIO()) as out:
+                        self.assertEqual(main(args), 1)
+                        self.assertFalse(json.loads(out.getvalue())["ok"])
+                        self.assertTrue(self.feature.exists())
             with redirect_stdout(io.StringIO()) as out:
                 self.assertEqual(main(args), 0)
                 self.assertEqual(json.loads(out.getvalue())["state"], "archived")
