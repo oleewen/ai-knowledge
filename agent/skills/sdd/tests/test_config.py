@@ -42,3 +42,27 @@ class ProjectPreferences(unittest.TestCase):
             path.write_text("{}")
             with self.assertRaises(ValueError):
                 config.save_preferences(folder, {"approved": True}, confirmed=True)
+
+    def test_concurrent_creation_and_update_preserve_external_version(self):
+        from unittest.mock import patch
+        from scripts.lib import ownership
+
+        for existing in (False, True):
+            with self.subTest(existing=existing), TemporaryDirectory() as folder:
+                path = Path(folder) / ".sdd/config.yaml"
+                path.parent.mkdir()
+                if existing:
+                    path.write_text("framework: custom")
+                move = ownership.atomic_move
+
+                def race(source, target, exchange):
+                    if target == path and not raced:
+                        raced.append(True)
+                        path.write_text("framework: openspec")
+                    return move(source, target, exchange)
+
+                raced = []
+                with patch.object(ownership, "atomic_move", race):
+                    with self.assertRaises((ValueError, OSError)):
+                        config.save_preferences(folder, {"framework": "tospec"}, confirmed=True)
+                self.assertEqual(path.read_text(), "framework: openspec")

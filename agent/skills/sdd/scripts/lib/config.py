@@ -1,12 +1,12 @@
 """Project preferences only. Selection never authorizes a migration or merge."""
-from hashlib import sha256
 from pathlib import Path
 import subprocess
-from tempfile import TemporaryDirectory
 
 import yaml
 
 from .evidence import TicketLoader
+from .ownership import publish
+from .workspace import snapshot
 
 
 def _path(workspace):
@@ -14,13 +14,6 @@ def _path(workspace):
     if path.parent.is_symlink() or path.is_symlink():
         raise ValueError("项目配置路径不能是软链")
     return path
-
-
-def _snapshot(path):
-    try:
-        return path.stat().st_mtime_ns, sha256(path.read_bytes()).digest()
-    except FileNotFoundError:
-        return None
 
 
 def _validate(data):
@@ -59,16 +52,8 @@ def save_preferences(workspace, changes, *, confirmed=False):
     if confirmed is not True:
         raise PermissionError("保存项目偏好前须确认")
     path = _path(workspace)
-    before = _snapshot(path)
+    before = snapshot(path)
     data = load_preferences(workspace) | _validate(changes)
     content = yaml.safe_dump(data, allow_unicode=True).encode()
     path.parent.mkdir(exist_ok=True)
-    with TemporaryDirectory(dir=path.parent) as directory:
-        candidate = Path(directory) / path.name
-        candidate.write_bytes(content)
-        expected = _snapshot(candidate)
-        if _snapshot(_path(workspace)) != before:
-            raise RuntimeError("项目配置已外改")
-        candidate.replace(path)
-    if _snapshot(_path(workspace)) != expected or path.read_bytes() != content:
-        raise RuntimeError("项目配置写后核验失败")
+    publish(path, before, content, lambda: _path(workspace))
