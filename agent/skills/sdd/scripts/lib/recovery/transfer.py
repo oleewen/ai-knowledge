@@ -8,12 +8,12 @@ import secrets
 import yaml
 
 from . import session
-from .evidence import check_references
-from .ownership import locked, publish, signature
+from ..evidence import check_references
+from ..ownership import locked, publish, signature
 from .preflight import inventory, inspect_checkout
-from .recovery import baseline_refs, checksum, placeholders
-from .tickets import Snapshot, execution_records
-from .workspace import digest, read_record, resolve_issue, snapshot, verify
+from .baseline import baseline_refs, checksum, placeholders
+from ..tickets import Snapshot, execution_records
+from ..workspace import digest, read_record, resolve_issue, snapshot, verify
 
 LOG = ".sdd-recovery.json"
 
@@ -191,11 +191,11 @@ def recover_session(feature, args):
                     raise ValueError("请先按会话归属指引操作")
                 return dict(route, ready=False)
             identity = session.verified_identity()
-            auto = bool(identity and owner.get("session") == identity)
+            auto = bool(identity and owner.get("session") == identity and not args.owned)
             retired = {name for event in log["history"] for name in baseline_refs(event["retired"])}
             plan = inventory(feature, owner, args.owned, pending, retired)
             reconcile(feature, plan, pending)
-            plan.update(automatic=auto, interrupted=bool(pending))
+            plan.update(automatic=auto and plan["ready"], interrupted=bool(pending))
             plan["digest"] = checksum([plan, identity, args.cannot_return])
             if not args.auto and args.approve is None:
                 return plan

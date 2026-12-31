@@ -34,7 +34,7 @@ class Dispatch(test_recovery.RecoveryFixture):
 
     def test_resume_after_writer_exchange(self):
         from unittest.mock import patch
-        from scripts.lib import transfer
+        from scripts.lib.recovery import transfer
         from scripts.lib.cli import main
         import os
         plan = self.call(*self.args)
@@ -69,7 +69,7 @@ class Dispatch(test_recovery.RecoveryFixture):
     def test_same_content_external_change(self):
         import os
         from unittest.mock import patch
-        from scripts.lib import transfer
+        from scripts.lib.recovery import transfer
         from scripts.lib.cli import main
         plan = self.call(*self.args)
         publish = transfer.publish
@@ -103,10 +103,26 @@ class Dispatch(test_recovery.RecoveryFixture):
             doc = json.loads(path.read_bytes())
             path.write_text(json.dumps(dict(doc, session=identity)))
         out = StringIO()
-        with patch("scripts.lib.session.verified_identity", return_value=identity), \
+        with patch("scripts.lib.recovery.session.verified_identity", return_value=identity), \
                 patch.dict(os.environ, SDD_TOKEN=""), redirect_stdout(out):
             self.assertEqual(main([*map(str, self.args), "--auto"]), 0)
         self.assertEqual(json.loads(out.getvalue())["recovered"], ["01"])
+
+    def test_unknown_document_cannot_be_auto_approved_by_owned_flag(self):
+        from unittest.mock import patch
+        from scripts.lib.cli import main
+        import os
+        identity = dict(machine="local", host="app", thread="one")
+        for path in (self.feature / ".sdd-owner", self.main / ".sdd-writer"):
+            doc = json.loads(path.read_bytes())
+            path.write_text(json.dumps(dict(doc, session=identity)))
+        draft = self.feature / "design.md"
+        draft.write_text("unknown")
+        before = version(self.ticket)
+        with patch("scripts.lib.recovery.session.verified_identity", return_value=identity), \
+                patch.dict(os.environ, SDD_TOKEN=""):
+            self.assertEqual(main([*map(str, self.args), "--owned", str(draft), "--auto"]), 1)
+        self.assertEqual(before, version(self.ticket))
 
     def test_worker_writer_is_not_an_owned_change(self):
         plan = self.call(*self.args)
@@ -154,7 +170,7 @@ class SingleTransfer(test_recovery.RecoveryFixture):
 
     def test_interrupted_single(self):
         import yaml
-        from scripts.lib import transfer
+        from scripts.lib.recovery import transfer
         from scripts.lib.cli import main
         from unittest.mock import patch
 
@@ -207,7 +223,7 @@ class SingleTransfer(test_recovery.RecoveryFixture):
 class Cleanup(unittest.TestCase):
     def test_archive_only(self):
         import test_archive
-        from scripts.lib.recovery import checksum
+        from scripts.lib.recovery.baseline import checksum
 
         fixture = test_archive.Archive("test_archive_preserves_materials_and_linked_followup")
         self.addCleanup(fixture.doCleanups)
@@ -238,7 +254,7 @@ class NewEvidence(test_recovery.RecoveryFixture):
 
 class Preflight(test_recovery.RecoveryFixture):
     def test_resume_after_retiring_anchor(self):
-        from scripts.lib import transfer
+        from scripts.lib.recovery import transfer
         from scripts.lib.cli import main
         from unittest.mock import patch
         self.token = ""
@@ -258,6 +274,71 @@ class Preflight(test_recovery.RecoveryFixture):
         result = self.call(*args)
         self.call(*args, "--approve", result["digest"])
         self.assertEqual(before, version(self.feature / "execution.yaml"))
+
+    def test_added_documents_need_explicit_ownership_and_fresh_approval(self):
+        self.token = ""
+        args = ["session-recover", self.feature]
+        paths = [self.feature / name for name in ("plan.md", "design.md", "state.yaml")]
+        for path in paths:
+            path.write_text("stage: development")
+        plan = self.call(*args)
+        self.assertEqual(plan["unknown"], sorted(map(str, paths)))
+        before = version(self.ticket)
+        owned = [flag for path in paths for flag in ("--owned", path)]
+        approval = self.call(*args, *owned)["digest"]
+        paths[1].write_bytes(paths[1].read_bytes())
+        self.call(*args, *owned, "--approve", approval, fail=True)
+        self.assertEqual(before, version(self.ticket))
+        self.assertFalse((self.feature / ".sdd-recovery.json").exists())
+
+    def test_lost_token_cannot_rotate_after_same_content_spec_edit(self):
+        import os
+        self.token = ""
+        path = self.feature / "spec.md"
+        os.utime(path, ns=(1000000000, 1000000000))
+        before = version(self.ticket)
+        self.call("session-recover", self.feature, fail=True)
+        self.assertEqual(before, version(self.ticket))
+
+    def test_unknown_document_in_baseline_stops_rotation(self):
+        import yaml
+        self.token = ""
+        path = self.feature / "execution.yaml"
+        records = yaml.safe_load(path.read_bytes())
+        next(iter(records.values()))["documents"]["other.md"] = None
+        path.write_text(yaml.safe_dump(records))
+        before = version(self.ticket)
+        self.call("session-recover", self.feature, fail=True)
+        self.assertEqual(before, version(self.ticket))
+
+    def test_committed_worker_resumes_at_intake_without_rolling_back_peer(self):
+        import hashlib
+        self.git(self.work, "commit", "--allow-empty", "-qm", "implementation")
+        head = self.git(self.work, "rev-parse", "HEAD")
+        self.git(self.main, "commit", "--allow-empty", "-qm", "independent ticket")
+        peer = self.git(self.main, "rev-parse", "HEAD")
+        report = self.feature / "evidence/local.txt"
+        report.write_text(f"{head} tests passed")
+        from scripts.lib.acceptance import requirements_digest
+        record = dict(format_version=1, version=head, verdict="pass", dirty="clean",
+                      commands="test", environment="local", results=["ok"],
+                      requirements=requirements_digest(self.feature, "01"),
+                      references={"evidence/local.txt": hashlib.sha256(report.read_bytes()).hexdigest()})
+        self.write(self.ticket, dict(record, version=self.base))
+        self.assertEqual(self.call(*self.resume, *self.exited)["action"], "preserve")
+        self.write(self.ticket, record)
+        before = version(self.ticket)
+        self.assertEqual(self.call(*self.resume)["action"], "hold")
+        self.assertEqual(self.call(*self.resume, *self.exited)["action"], "integrate")
+        draft = self.work / "draft"
+        draft.write_text("unfinished")
+        self.assertEqual(self.call(*self.resume, *self.exited)["action"], "preserve")
+        self.assertEqual(draft.read_text(), "unfinished")
+        draft.rename(self.root / "saved")
+        report.write_text("changed")
+        self.assertEqual(self.call(*self.resume, *self.exited)["action"], "preserve")
+        self.assertEqual(version(self.ticket), before)
+        self.assertEqual(self.git(self.main, "rev-parse", "HEAD"), peer)
 
     def test_retire_old_anchor(self):
         import yaml

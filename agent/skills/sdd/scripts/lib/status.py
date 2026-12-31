@@ -3,7 +3,7 @@
 from pathlib import Path
 from types import SimpleNamespace
 
-from .session import session_command
+from .recovery.session import session_command
 from .state import checkpoint
 from .acceptance import feature_status
 from .tickets import Snapshot, inspect_feature

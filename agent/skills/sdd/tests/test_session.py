@@ -46,7 +46,7 @@ class Session(unittest.TestCase):
 
         def run(identity, *args):
             output = StringIO()
-            with patch("scripts.lib.session.verified_identity", return_value=identity), \
+            with patch("scripts.lib.recovery.session.verified_identity", return_value=identity), \
                     patch.dict(os.environ, SDD_TOKEN=self.token), redirect_stdout(output):
                 self.assertEqual(main(list(map(str, args))), 0, output.getvalue())
             return json.loads(output.getvalue())

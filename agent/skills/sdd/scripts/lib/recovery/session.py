@@ -3,7 +3,7 @@ import os
 import secrets
 from pathlib import Path
 
-from .workspace import digest, read_record, resolve_feature, snapshot, verify
+from ..workspace import digest, read_record, resolve_feature, snapshot, verify
 
 
 def verified_identity():

@@ -168,7 +168,7 @@ def dispatch(args):
     lease = feature / ".sdd-owner"
     acquiring = args.action in ("acquire", "single-claim")
     with locked(feature):
-        from .transfer import require_idle
+        from .recovery.transfer import require_idle
         require_idle(feature)
         old = snapshot(lease)
         owner = read_record(lease, old)
@@ -179,7 +179,7 @@ def dispatch(args):
                 raise ValueError("调度权已占用或 run 为空")
             workspace = Path(args.workspace).resolve(strict=True)
             token = secrets.token_urlsafe(32)
-            from .session import verified_identity
+            from .recovery.session import verified_identity
             owner = dict(session=verified_identity(), feature=str(feature), workspace=str(workspace), run=args.run,
                          started_at=datetime.now(timezone.utc).isoformat(),
                          mode="single" if args.action == "single-claim" else "dispatch",
@@ -220,7 +220,7 @@ def dispatch(args):
                 raise ValueError("存在未结束的认领，须核查原占用")
             execution = feature / "execution.yaml"
             if versions[execution] and args.action != "release":
-                from .recovery import instance, verify_closed
+                from .recovery.baseline import instance, verify_closed
                 from .tickets import execution_records
                 if acquiring:
                     verify_closed(feature)
@@ -230,7 +230,7 @@ def dispatch(args):
             def release():
                 checked = guard
                 if versions[execution]:
-                    from .recovery import seal
+                    from .recovery.baseline import seal
                     checked = seal(feature, owner, token, versions, guard)
                 publish_pair(lease, old, writer, current, b"null", checked)
 

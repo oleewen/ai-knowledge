@@ -252,7 +252,7 @@ class RecoveryMaterials(unittest.TestCase):
         import subprocess
         code = """import sys
 sys.path.insert(0, sys.argv[1])
-for name in ('scripts.lib.recovery', 'scripts.lib.archive', 'scripts.lib.ownership'):
+for name in ('scripts.lib.recovery.baseline', 'scripts.lib.archive', 'scripts.lib.ownership'):
     sys.modules[name] = None
 from scripts.lib.cli import main
 sys.exit(main(['status', sys.argv[2]]))
@@ -275,6 +275,7 @@ sys.exit(main(['status', sys.argv[2]]))
         records = yaml.safe_load(path.read_bytes())
         proof, fields = next(iter(records.items()))
         fields.pop("issue")
+        fields.pop("documents", None)
         fields.pop("signature")
         fields["signature"] = signature(self.token, proof, fields)
         path.write_text(yaml.safe_dump(records))
@@ -287,3 +288,20 @@ sys.exit(main(['status', sys.argv[2]]))
         self.assertEqual(len(history), 2)
         self.assertTrue(all(k.startswith("sealed-") for k in history))
         self.assertIn(records, [item["baselines"] for item in history.values()])
+
+    def test_signed_materials_reject_same_bytes_after_external_change(self):
+        (self.feature / "design.md").write_text("# Design")
+        (self.feature / "state.yaml").write_text("stage: development\n")
+        self.claim()
+        self.call(*self.baseline)
+        before = test_ownership.version(self.feature / "execution.yaml")
+        self.assertEqual(self.call(*self.resume)["action"], "reassign")
+        for name in ("design.md", "state.yaml", "plan.md"):
+            with self.subTest(name=name):
+                path = self.feature / name
+                stamp = path.stat().st_mtime_ns
+                os.utime(path, ns=(stamp, stamp - 1000000000))
+                self.assertEqual(self.call(*self.resume)["action"], "preserve")
+                os.utime(path, ns=(stamp, stamp))
+                self.assertEqual(self.call(*self.resume)["action"], "reassign")
+        self.assertEqual(before, test_ownership.version(self.feature / "execution.yaml"))
