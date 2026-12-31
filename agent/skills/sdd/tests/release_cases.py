@@ -76,7 +76,16 @@ class SddReleaseTests(unittest.TestCase):
                 output = subprocess.check_output(
                     [sys.executable, "-I", "-B", runtime / "scripts/sdd.py", "status",
                      feature, "--root", feature.parent], cwd=store.parent, text=True)
-                self.assertEqual(json.loads(output)["ready"], ["01"])
+                result = json.loads(output)
+                self.assertEqual(result["ready"], ["01"])
+                self.assertEqual(result["stage"], "development")
+                query = subprocess.check_output(
+                    [sys.executable, "-I", "-B", "-c",
+                     "import json, sys; sys.path.insert(0, sys.argv[1]); "
+                     "from scripts.api import status; "
+                     "print(json.dumps(status('.', root='.', explicit=sys.argv[2])))",
+                     runtime, feature], cwd=store.parent, text=True)
+                self.assertEqual(json.loads(query), result)
             else:
                 self.assertFalse(runtime.exists())
             repo = home / "release"
