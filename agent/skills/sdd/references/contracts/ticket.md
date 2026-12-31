@@ -36,13 +36,7 @@ snapshot 的 unit、source、version、requirement、design 分别记录稳定�
 
 认领时把[单票需求摘要](acceptance.md)写入签名保护的 claim.requirements_digest。摘要包含本票和全部直接与间接前置的类型、依赖、重开标识及 Evidence 外正文，忽略验收勾选、状态、认领和证据。进入 implemented 或 resolved 前重新计算并检查前置验收。旧认领缺摘要或不匹配时，保留现场，评估后安全释放并重新认领。文件版本检查仍须通过。旧版有依赖的票须核对新摘要后再使用证据。
 
-通过 update 把 resolved 退回 pending 时写明原因，工具生成新的 reopen_id。按依赖顺序核实所有下游，未确定前保留历史状态但禁止采用旧结论。unmet_dependencies 列出各票未通过的直接前置。对已有结果，在下游 Evidence 验收记录写 impact（旧 YAML 头仍可读，两处冲突时暂停核实，保留原依据），包含 action、非空字符串 reason 和 requirements（当前单票摘要）。理由列出相关上游编号、变化与判断依据。
-
-- rework 表示实现须改。重开责任票并说明理由，重新认领、实施和验收。新认领绑定当前上游，无须重复评估相同变化。
-- reverify 表示只需复验。保留完成状态，重跑受影响检查并更新 Evidence 的输入、实际结果、版本和摘要。
-- unaffected 表示确认无影响。保留完成状态和原实测记录，核实等效性后更新 Evidence 的 requirements。
-
-统一报告同时绑定影响判断和逐票证据。仅改摘要不能证明已复验，负责人须核实原始结果。例如从超过改为达到 24 小时，应验证 23:59:59 不通知，24:00:00 通知一次，重复检查不再通知。
+通过 update 把 resolved 退回 pending 时写明原因，工具生成新的 reopen_id。按[变更传播](change.md#下游影响判断)复核下游。
 
 ## 只读检查
 

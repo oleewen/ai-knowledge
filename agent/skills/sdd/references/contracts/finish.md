@@ -1,6 +1,6 @@
 # 归档交付操作契约
 
-由 sdd 按[交付能力](../capabilities/delivery.md)在整项实施验收通过后发起。有票时按阶段约定核实整项 `status` 为 `completed`。多票编排须在释放前完成该核验。确认认领和写权均已释放才可收尾。受委派者只交接，原生 implement-spec 的工作树清理延至此处。
+由 sdd 按[交付阶段](../stages/delivery.md)在整项实施验收通过后发起。有票时按阶段约定核实整项 `status` 为 `completed`。多票编排须在释放前完成该核验。确认认领和写权均已释放才可收尾。受委派者只交接，原生 implement-spec 的工作树清理延至此处。
 
 有实际变更时按[正式影响分析](../capabilities/impact-analysis.md)核对结论和风险。无待处理资源时直接交回[交付阶段](../stages/delivery.md)记录结果。
 
