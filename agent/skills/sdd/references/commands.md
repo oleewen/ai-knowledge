@@ -1,21 +1,19 @@
-# ToSpec 本地工具
+# SDD 本地工具
 
-工具路径相对技能根。若从项目根运行，将 scripts/ 换成技能目录的绝对路径加 scripts/。显式指定项目工作区根，禁止把项目数据写入安装目录。
+命令统一使用 [scripts/sdd.py](../scripts/sdd.py)，参数用 `python -B scripts/sdd.py 子命令 --help` 查看。工具路径相对技能根。若从项目根运行，将 scripts/ 换成技能目录的绝对路径加 scripts/。显式指定项目工作区根，禁止把项目数据写入安装目录。
 
-| 按需读取的资源 | 入口 |
+| 子命令 | 按需阅读 |
 | --- | --- |
-| 工作空间契约 | [定位、委派与导出](contracts/workspace.md) |
-| 工单契约 | [格式与就绪](contracts/ticket.md) |
-| 接续前检查 | [session 只读会话识别](contracts/execution.md#只读会话识别) |
-| 执行契约 | [调度权与工单写入](contracts/execution.md) |
-| 已由续作验收的遗留认领 | [异常释放 abandon](contracts/execution.md#凭据遗失后的异常释放) |
-| 验收契约 | [验收证据](contracts/acceptance.md) |
-| 规格模板 | [规格生成](../assets/spec-template.md) |
-| 工单模板 | [拆票时读取](../assets/ticket-template.md) |
-| 验收模板 | [记录验收](../assets/acceptance-template.md) |
-| 只读 Python API | [工作空间](contracts/workspace.md#定位与委派) · [验收与摘要](contracts/acceptance.md#只读接口) |
+| status、check | [定位与委派](contracts/workspace.md) · [状态与恢复线索](contracts/state.md) |
+| publish | [工单、依赖与发布](contracts/ticket.md) · [变更传播](contracts/change.md) |
+| schedule、dispatch | [批次建议](#批次建议) · [调度约束](contracts/execution.md) |
+| acquire、claim、update、release、single-claim、single-update | [执行与写权](contracts/execution.md) |
+| session、session-recover、baseline、recover、abandon | [接续和恢复](contracts/execution.md) |
+| evidence-append、evidence-read、evidence-cleanup | [证据有效性](contracts/evidence.md) · [临时证据](#任务临时证据) |
+| archive | [验收](contracts/acceptance.md) · [收尾](contracts/finish.md) |
+| timing | [计时与摘要](capabilities/delivery.md) |
 
-会话接续先读[会话识别与换权](contracts/execution.md#只读会话识别)。`session-recover` 默认为预检，显式换权会改变占用与认领。
+接续先用 session 只读识别。session-recover 默认为预检，显式换权会改变占用与认领。
 
 ## 只读命令
 
@@ -26,7 +24,7 @@ python -B scripts/sdd.py status spec-demo --root /project/.sdd
 python -B scripts/sdd.py status /project/.sdd/spec-demo --root /project/.sdd
 ```
 
-[入口](../scripts/sdd.py) 输出单个 JSON 对象。成功退出 0，输入或检查失败退出 1，命令行用法错误退出 2。先判断 ok，再消费 ready 编号列表。errors 列出 code 及对应定位信息。图结果另含按编号索引的 statuses、dependencies、waiting（未验收前置）和 blocked（原因与解除条件）。
+status 输出单个 JSON 对象。成功退出 0，输入或检查失败退出 1，命令行用法错误退出 2。先判断 ok，再消费 ready 编号列表。errors 列出 code 及对应定位信息。图结果另含按编号索引的 statuses、dependencies、waiting（未验收前置）和 blocked（原因与解除条件）。
 
 ## 工具集成
 
@@ -36,15 +34,15 @@ python -B scripts/sdd.py status /project/.sdd/spec-demo --root /project/.sdd
 | --- | --- |
 | ok 为 false | 读取或依赖图错误，禁止调度。 |
 | ok 为 true，state 为 verifying | 全票 resolved 但验收不足，查 acceptance_errors。 |
-| state 为 completed | 验收通过。 |
-| state 为 archived | 已归档即完成，不再认领或恢复实施。 |
+| state 为 completed | 验收通过，仍须单独检查 delivery。 |
+| state 为 archived | 不再认领或恢复实施。核对 acceptance、delivery 和 acceptance_errors，证据不足时结果为 unknown。 |
 
 - archive 复用工单图和验收检查做预检。归档写入与只读处理分离。
 - 恢复时重新运行 status，结合原件、认领与版本证据核实。用 dependencies 反查受影响票。写回保留原文和未知字段，变更后重检全图。
 
 ## 预览与发布
 
-统一入口 sdd.py publish 保留[旧命令](../scripts/publish.py)兼容性。发布须先预览再传入批准摘要。新 Feature 尚不存在时可直接预览，获批后创建同一路径的空目录再发布。
+发布须先预览再传入批准摘要。新 Feature 尚不存在时可直接预览，获批后创建同一路径的空目录再发布。
 
 `criteria` 至少填一项，每项为非空单行文本。多项分别放入数组，每项生成一个复选框。纯空白、CR、LF 和 Unicode 换行符都会使整批预览或批准发布在写入前失败，不自动拆分。手工编辑时每个非空行须写成 `- [ ] 条件`，完成后可勾选为 `[x]` 或 `[X]`，禁止续行。
 
@@ -59,7 +57,7 @@ python -B scripts/sdd.py publish "$FEATURE"
 ```
 
 - **编号**。脚本只新增票。初次从 01 起分配未用数字字符串，补票从最大编号后追加。保留旧 ID，调整旧票前置另走需求变更流程。
-- **预览**。统一入口返回 JSON，files 为文件全文，publishable 表示结构与确认范围检查结果。旧命令首行仍为 `approval: DIGEST`。approval 绑定目标绝对路径、新文件名及全文、现有工单需求和依赖。新目标预览不建目录。向用户展示预览并保留该次摘要。
+- **预览**。统一入口返回 JSON，files 为文件全文，publishable 表示结构与确认范围检查结果。approval 绑定目标绝对路径、新文件名及全文、现有工单需求和依赖。新目标预览不建目录。向用户展示预览并保留该次摘要。
 - **批准**。按[发布授权](capabilities/tickets.md)核实后将同一 JSON 输入传给 `python -B scripts/sdd.py publish "$FEATURE" --approved "$DIGEST"`。摘要只比对内容，不能代替授权。需求、依赖、重开标识或目标改变须重新预览并确认，不得自行重算摘要继续发布。仅状态、勾选或证据变化时只复检。
 - **写入**。脚本在临时副本合图检查，锁内逐票排他新建，写后在进程内重读并输出 status。外改停写。中断时核对已写、待核实和未写清单，再用 status 复查现场。
 
@@ -73,8 +71,8 @@ python -B scripts/sdd.py publish "$FEATURE"
 
 - 预览用 `python -B scripts/sdd.py schedule FEATURE --limit N`。
 - 派工复核用 `python -B scripts/sdd.py dispatch FEATURE --limit N`。同仓试点两次都加 --preflight。
-- 静态推演用 `python -B scripts/sdd.py schedule --limit N`，输入 tickets 数组（每项含 id 和 blocked_by）的对象，可附 suggestions。N 为每轮正容量。rounds 不授予派工权。兼容 publish.py --analyze-schedule N。
-- 离线回放省略 FEATURE，资源输入另传 ready 和完整 dependencies 映射，复用现场排序。仅兼容旧资源输入时可省略 dependencies，沿用 ready 顺序。[旧入口](../scripts/dispatch.py)与 sdd.py dispatch 均可运行下例，不传上限时检查全部候选。available、未知或重复字段均报错。
+- 静态推演用 `python -B scripts/sdd.py schedule --limit N`，输入 tickets 数组（每项含 id 和 blocked_by）的对象，可附 suggestions。N 为每轮正容量。rounds 不授予派工权。
+- 离线回放省略 FEATURE，资源输入另传 ready 和完整 dependencies 映射，复用现场排序。仅兼容旧资源输入时可省略 dependencies，沿用 ready 顺序。用 `python -B scripts/sdd.py dispatch` 运行下例，不传上限时检查全部候选。available、未知或重复字段均报错。
 
 ```json
 {"ready":["01","02"],"active":[],"candidates":{"01":["/work/a","db"],"02":["/work/b","db"]},"serial_safe":false}
@@ -115,18 +113,25 @@ python -B scripts/sdd.py publish "$FEATURE"
 
 ## 安装组合
 
-sdd 仅含协调能力和本地工具。按[调用约束](invocation.md)核验当前阶段的外部入口。
-
-- 组合点名只核验对应阶段入口及其所需能力。
-- 实施需要 implement。复杂模式另需 implement-spec，缺失按[接管约束](tospec/implement-spec.md)处理。按[风险表](tospec/implement.md)逐批补齐 tdd 和 code-review。
-- 按实际经过的阶段核验 [@grilling](invocation.md#追问入口)、to-spec、to-tickets，跳过的阶段不要求安装。
-- 只运行外部框架时不要求 ToSpec 原生技能齐备。
-
-旧工单格式不兼容时保留原件，按[工单契约](contracts/ticket.md)报告差异，禁止静默迁移。
+按[调用约束](invocation.md)核验当前阶段的外部入口。旧任务沿用原工具，保留旧格式工单原件。
 
 ## Python 接口迁移
 
-以技能目录为导入根，工作区与验收接口分别从 `scripts.lib.workspace` 和 `scripts.lib.acceptance` 导入。旧的 `tools` 包路径不再提供。清单导出名和 CLI 调用方式保持不变。
+将技能目录加入导入路径，从 [scripts.api](../scripts/api.py) 导入[定位和材料快照](contracts/workspace.md)、[状态](contracts/state.md)及[验收查询](contracts/acceptance.md)。查询不认领、不更新工作区。
+
+```python
+from scripts.api import status
+
+result = status("/project", explicit="spec-demo")
+```
+
+## 计时
+
+用 `python -B scripts/sdd.py timing summary "$FEATURE"` 读取摘要。记录和报告沿用同一数据库与运行标识。记录成功无输出，查询成功返回 JSON，元数据或存储错误退出 1，用法错误退出 2。计时失败不替代必检结果。
+
+## 兼容期
+
+旧任务保留 [scripts/publish.py](../scripts/publish.py) 和 [scripts/dispatch.py](../scripts/dispatch.py)。新任务只用统一入口，不跨版本续办。发布预览从 JSON 的 approval 读取摘要。调度结果增加 ok，未知参数由旧入口的退出 1 改为统一入口的用法错误退出 2。
 
 ## 任务临时证据
 
