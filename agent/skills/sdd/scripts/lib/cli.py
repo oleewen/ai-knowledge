@@ -73,10 +73,11 @@ def main(argv=None):
         if name == "dispatch":
             mode.add_argument("--accept", nargs="?", const="", metavar="APPROVAL")
         sub.set_defaults(handler=planning_command, preview=name == "schedule", accept=None)
-    from . import publish
     sub = commands.add_parser("publish")
-    publish.arguments(sub)
-    sub.set_defaults(handler=publish.command)
+    if argv and argv[0] == "publish":
+        from . import publish
+        publish.arguments(sub)
+        sub.set_defaults(handler=publish.command)
     from .session import session_command
     sub = commands.add_parser("session")
     sub.add_argument("feature")
