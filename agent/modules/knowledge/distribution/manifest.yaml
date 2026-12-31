@@ -1,24 +1,14 @@
 kind: module
 name: knowledge/distribution
-version: 2026.1228.1
+version: 2026.1230.1
 dependencies:
-  knowledge/authoring/production/build: '[1.0.0, 2.0.0)'
-  knowledge/ontology/model: '[1.0.0, 2.0.0)'
   core/foundation/common/filesystem: '[1.2.0, 2.0.0)'
-  core/foundation/scripts/lib: '[1.0.0, 2.0.0)'
-  knowledge/instance/cli: '[1.0.0, 2.0.0)'
 exports:
   lifecycle: lifecycle.py
   initialization: initialization.py
   resolution: resolution.py
-  installation: installation.py
-  publishing: publishing.py
-  upgrade: upgrade.py
-  upgrade_compat: upgrade-compat.py
-  docs_upgrade: cli/docs-upgrade.sh
-  upgrade_source: cli/lib/source.sh
 distribution:
-  include: [manifest.yaml, __init__.py, library.py, lifecycle.py, initialization.py, resolution.py, navigation.py, model.py, batch.py, installation.py, publishing.py, upgrade.py, upgrade-compat.py, cli/]
+  include: [manifest.yaml, __init__.py, lifecycle.py, initialization.py, resolution.py]
   dev: [tests]
 schema: 2
 contract: 1.0.0

@@ -13,5 +13,5 @@ fi
 grep -q -- '请用 --meta PATH' "$FAKE_HOME/out" || fail "未报告元库冲突：$(tail -20 "$FAKE_HOME/out")"
 assert_contains 'keep' "$FAKE_HOME/workspaces/ai-knowledge/local-note"
 assert_dir_not_exists "$FAKE_HOME/.agents"
-assert_file_not_exists "$FAKE_HOME/workspaces/app/.docsconfig"
+assert_file_not_exists "$FAKE_HOME/workspaces/app/docs/knowledge.yaml"
 pass "默认元库路径冲突时保留原目录，安装前停止"

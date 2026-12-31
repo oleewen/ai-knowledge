@@ -1,14 +1,14 @@
 # 共享工作流路由（Agent SSOT）
 
 > **定位**：本页统一维护技能族、意图分流与协作协议，各技能只补充差异。源码中的完整命令清单见同目录 `README.md`，总体设计见 `../DESIGN.md`。
-> **边界**：共 35 个可发布技能，默认安装 33 个。`agent-publish` 和 `kb-publish` 须显式选择。下表只链接默认安装提供的入口。
+> **边界**：共 33 个可发布技能，默认安装 32 个。`agent-publish` 须显式选择。下表只链接默认安装提供的入口。
 
 ## 技能族
 
 | 族 | 技能 | 推进契约 |
 | --- | --- | --- |
 | 语义族 | 全部 `sdx-*`；`kn-agent`、`kn-index`、`kn-tag`、`kn-extract`、`kn-distill`、`kn-archive`、`kn-build`、`kn-ontology`、`doc-merge`、`doc-revise`、`doc-simplify` | [逐问澄清](../modules/core/collaboration/interaction/questioning/contract.md) + [阶段推进](../modules/core/collaboration/workflow/model/contract.md) + [决策收敛](../modules/core/collaboration/interaction/grilling/contract.md) |
-| 轻流程 | `agent-install`、`agent-upgrade`、`agent-remove`、`agent-publish`、`kb-install`、`kb-upgrade`、`kb-reset`、`kb-publish`、`kb-link`、`kn-review`、`doc-review`、`sdx-decision`、`sdx-review` | [轻流程动作](../modules/core/collaboration/workflow/light-flow/contract.md) |
+| 轻流程 | `agent-install`、`agent-upgrade`、`agent-remove`、`agent-publish`、`kb-init`、`kb-link`、`kb-migrate`、`kn-review`、`doc-review`、`sdx-decision`、`sdx-review` | [轻流程动作](../modules/core/collaboration/workflow/light-flow/contract.md) |
 | 只读盘查 | `grilling` | [决策挑战与收敛](../modules/core/collaboration/interaction/grilling/contract.md)，单独调用不启动文档写入流程 |
 
 未列入上表的技能维持轻流程；同类参数确认型技能可按轻流程动作执行。只读审查入口不进入写入流程；Validation 与 Bootstrap 通过公开能力复用，不新增技能入口。
@@ -29,7 +29,7 @@
 | 知识生产：提取/蒸馏/归档/合并/修订/标记 | [kn-extract](kn-extract/SKILL.md)、[kn-distill](kn-distill/SKILL.md)、[kn-archive](kn-archive/SKILL.md)、[doc-merge](doc-merge/SKILL.md)、[doc-revise](doc-revise/SKILL.md)、[kn-tag](kn-tag/SKILL.md) |
 | 只读核查知识事实、归属、关系与来源 | [kn-review](kn-review/SKILL.md) |
 | 文档入口、精简与只读表达审查 | [kn-agent](kn-agent/SKILL.md)、[doc-simplify](doc-simplify/SKILL.md)、[doc-review](doc-review/SKILL.md) |
-| 知识库初始化/对齐/分级重置/发布与联邦关系 | [kb-install](kb-install/SKILL.md)、[kb-upgrade](kb-upgrade/SKILL.md)、[kb-reset](kb-reset/SKILL.md)、`kb-publish`（显式安装）、[kb-link](kb-link/SKILL.md) |
+| 知识库初始化/接管、关系维护与历史结构迁移 | [kb-init](kb-init/SKILL.md)、[kb-link](kb-link/SKILL.md)、[kb-migrate](kb-migrate/SKILL.md) |
 | 第三方技能追新 | [agent-upgrade](agent-upgrade/SKILL.md) 的第三方来源策略 |
 | SDX 交付、决策管理与跨阶段审查 | [sdx-domain-division](sdx-domain-division/SKILL.md)、[sdx-solution](sdx-solution/SKILL.md)、[sdx-analysis](sdx-analysis/SKILL.md)、[sdx-srs](sdx-srs/SKILL.md)、[sdx-prd](sdx-prd/SKILL.md)、[sdx-architecture](sdx-architecture/SKILL.md)、[sdx-fsd](sdx-fsd/SKILL.md)、[sdx-design](sdx-design/SKILL.md)、[sdx-test](sdx-test/SKILL.md)、[sdx-decision](sdx-decision/SKILL.md)、[sdx-review](sdx-review/SKILL.md) |
 

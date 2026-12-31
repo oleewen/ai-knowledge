@@ -40,8 +40,8 @@ agent_install_usage() {
   --dry-run         只读预览（输出精确版本、来源、目标路径和制品摘要）
   -h, --help        显示帮助
 
-默认不安装 agent-publish 与 kb-publish（含 --scope=a/s、整树与技能父目录来源）；
-只有 --packages 点名这两个包名，或直接指向单个发布技能目录的路径才显式安装，
+默认不安装 agent-publish（含 --scope=a/s、整树与技能父目录来源）；
+只有 --packages 点名该包名，或直接指向单个发布技能目录的路径才显式安装，
 并解析其完整依赖闭包。旧环境已装的发布技能、IDE 链接与归属记录保持不变。
 AGENT_INSTALL_PACKAGES 与 --packages-file/--lock 只接受包名，不接受路径。
 

@@ -2,4 +2,4 @@ suites:
   - id: kb-link
     runner: unittest
     path: .
-    tags: [quick]
+    tags: [full]

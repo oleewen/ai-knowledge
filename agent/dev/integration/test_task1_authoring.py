@@ -11,7 +11,6 @@ PRODUCTION = ROOT / "agent/modules/knowledge/authoring/src/production.py"
 ARCHIVE = ROOT / "agent/skills/kn-archive/references/workflow.md"
 GATES = ROOT / "agent/skills/kn-archive/references/gates.md"
 BUILD = ROOT / "agent/skills/kn-build/references/workflow.md"
-PUBLISH = ROOT / "agent/skills/kb-publish/references/gates.md"
 CONTRACT = ROOT / "agent/modules/knowledge/authoring/contracts/production-lifecycle.md"
 
 
@@ -98,8 +97,8 @@ class Task1AuthoringTests(unittest.TestCase):
         self.assertIn("待同步", contract)
         self.assertIn("阻断", contract)
         self.assertIn("发布", contract)
-        self.assertTrue(PUBLISH.is_file())
-        self.assertIn("发布", PUBLISH.read_text(encoding="utf-8") + (ROOT / "agent/skills/kb-publish/SKILL.md").read_text(encoding="utf-8"))
+        production = (ROOT / "agent/modules/knowledge/authoring/src/production.py").read_text(encoding="utf-8")
+        self.assertIn("validate_publication", production)
 
     def test_build_accepts_first_entity_and_rejects_unresolved_update_or_unselected_chapter(self):
         mod = _load()

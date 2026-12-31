@@ -21,7 +21,7 @@ from modules.platform.distribution.installation import managed
 
 def arguments():
     parser = argparse.ArgumentParser(allow_abbrev=False, prog="bootstrap.sh",
-                                     epilog="--components=docs|agent|both，默认 agent。首次同时安装与建库用 --components=both --agents=codex")
+                                     epilog="--components=docs|agent|both，默认 agent；仅 Agent 用 --components=agent。首次同时安装与建库用 --components=both --agents=codex")
     parser.add_argument("--components", default="agent", metavar="docs|agent|both")
     parser.add_argument("--agent-scope", default="home", choices=("home", "project"))
     parser.add_argument("--agents")

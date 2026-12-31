@@ -1,6 +1,6 @@
 # 业务 knowledge 引用规范
 
-> **定位**：四层业务 `knowledge/**` 可引用的目标、跨层形态及写入边界唯一真源。不适用于 `agent/modules/**` 中除本文件白名单外的任意路径；Agent 元知识可链规则与布局文档。联邦清单、HTTP 生成与校验算法见下文「联邦清单与消费定位」。
+> **定位**：四层业务 `knowledge/**` 可引用的目标、跨层形态及写入边界唯一真源。不适用于 `agent/modules/**` 中除本文件白名单外的任意路径；Agent 元知识可链规则与布局文档。关系元数据、路径定位、HTTP 生成与校验算法见下文。
 
 ## 允许目标与形式
 
@@ -10,10 +10,10 @@
 | --- | --- | --- |
 | 同层 `knowledge/**` | bundle-relative 链接 | 链同层 knowledge 外的 ADR、阶段产物、层根 INDEX/index 等文档 |
 | 五视角 meta（合一） | Markdown 链解析到 `agent/modules/knowledge/instance/contracts/perspective-meta.md`，节锚点 `#业务视角` 等；元库从当前文件深度相对到根，安装后重写到 DOC_DIR 下 `.agents/modules/` | 其他 `agent/**`；非白名单目标手写爬层路径 |
-| 上层首次定义实体，已登记 `type: parent` | 按 [联邦配置契约](federation.md)生成首次定义层 SSOT 的 HTTP | 手写跨 DOC_DIR 相对路径、逻辑 `/enterprise/knowledge/...` 前缀、与生成结果不同的 URL；不链中间层 |
-| 无 `type: parent` 的上层实体 | 纯 ID | 跨层 HTTP 或文件路径 |
-| 更低层实体 | **不**在上层关系段/正文登记（回写类边禁止） | Markdown 链、HTTP、联邦槽位路径、正文点名下层实体 ID；`children`/`implemented_by`/`mapped_by` 等回写 |
-| SC 使用其他系统的 SC | `uses_to` 写纯 SC ID；目标 SSOT 由 [消费定位登记](federation.md) 解析 | 用 child 改变 SC 归属；正文手写下层 HTTP；以消费登记代替业务关系；把消费方写入 `implemented_by`/`mapped_by` |
+| 上层首次定义实体，已登记有效 parent 关系 | 按本文生成首次定义层 SSOT 的 HTTP | 手写跨 DOC_DIR 相对路径、逻辑 `/enterprise/knowledge/...` 前缀、与生成结果不同的 URL；不链中间层 |
+| 无有效 parent 关系的上层实体 | 纯 ID | 跨层 HTTP 或文件路径 |
+| 更低层实体 | **不**在上层关系段/正文登记（回写类边禁止） | Markdown 链、HTTP、`references` 路径、正文点名下层实体 ID；`children`/`implemented_by`/`mapped_by` 等回写 |
+| SC 使用其他系统的 SC | `uses_to` 写纯 SC ID；目标 SSOT 由 [消费定位](#消费定位) 解析 | 用 child 改变 SC 归属；正文手写下层 HTTP；以消费引用代替业务关系；把消费方写入 `implemented_by`/`mapped_by` |
 | `resource` 等字段的库外资产名 | 外部 URI、表名、API 名、仓名（纯文本） | Markdown 链或路径字面量指向 `{DOC_DIR}/knowledge/` 外的文档文件；ADR 只摘录要点，无要点写尚无 |
 
 `SYS` 的上游边、`PM→PD`、`DS→DD`、`MW→TC` 等跨层实现/对标边固定由下层纯 ID 指向上层，上层不回写，按 [关系例外](../../ontology/model/contracts/relations.md#例外与禁止)处理。
@@ -28,7 +28,7 @@
 
 ## 读取与写入分离
 
-技能可读取 businesss、阶段产物、联邦槽位等 knowledge 外源；写入 `knowledge/**` 的正文、链接、路径字面量及 frontmatter 外指须满足上表。读取外源不意味着可把源文档链接写入知识正文。`{DOC_DIR}/INDEX-GUIDE.md` 另受下一节约束。
+技能可读取业务库、阶段产物、历史槽位等 knowledge 外源；写入 `knowledge/**` 的正文、链接、路径字面量及 frontmatter 外指须满足上表。读取外源不意味着可把源文档链接写入知识正文。`{DOC_DIR}/INDEX-GUIDE.md` 另受下一节约束。
 
 ## 层根索引引用
 
@@ -38,7 +38,7 @@
 
 禁止：
 
-- Markdown 链接或路径字面量指向 knowledge 以外的文档，包括层根 README、DESIGN、index、TODO-LIST、knowledge-links、adr、阶段目录、ideas、联邦槽位、Agent 树、仓根配置和元库根指南
+- Markdown 链接或路径字面量指向 knowledge 以外的文档，包括层根 README、DESIGN、index、TODO-LIST、历史 `knowledge-links.yaml`、adr、阶段目录、ideas、历史槽位、Agent 树、仓根配置和元库根指南
 - 把只写在这些文档里的事实抄进指南
 
 可以读取 knowledge 外文档。读取不产生链接、路径或转写。没有 knowledge 落点的小节写 `[未索引]`，原因写「不在 knowledge，本指南不引用」，不列出被排除文档的路径。
@@ -51,74 +51,62 @@
 
 无 parent 的跨层 HTTP 是确定性违规；已登记但目标暂不可读是待核实，不能据此判目标不存在。外库不可读时报告本地与跨库结果，完成边界见 [统一校验](../../../platform/validation/contracts/quality.md)；不能仅凭 URL 格式正确宣称内容已核实。
 
-## 联邦清单与消费定位
+## 关系元数据与消费定位
 
-> **职责**：`knowledge-links.yaml` 的归属与消费定位、工作区路径、跨层引用及联邦写入保障。
-> **边界**：层级与实体归属见 [modules/knowledge/ontology/model/contracts/governance.md](../../ontology/model/contracts/governance.md)；允许引用什么见 [modules/knowledge/federation/contracts/federation.md](federation.md)；槽位落点见 [modules/knowledge/instance/contracts/storage.md](../../instance/contracts/storage.md)。本文不定义建联操作步骤。
+> **职责**：每库根 `knowledge.yaml` 的库身份、层级、归属、消费引用与库定位；历史 `.docsconfig`/`knowledge-links.yaml` 只作只读兼容与迁移输入。
+> **边界**：层级与实体归属见 [治理规则](../../ontology/model/contracts/governance.md)；可引用的目标见上表；操作步骤见 [kb-link](../../../../skills/kb-link/SKILL.md) 与 [kb-migrate](../../../../skills/kb-migrate/SKILL.md)。
 
-## 清单结构
+### 关系结构
 
-每个文档根使用 `knowledge-links.yaml`；`type` 必写，规范允许 `parent`、`child`、`meta`、`dependency`。统一 Python 读取器与 kb-link 已支持 `dependency` 读写，见[实现边界](#实现边界)。
+每个知识库目录根使用 `knowledge.yaml`。必填字段：`schemaVersion: "1.0.0"`、`id`（`KB-<UUID>`，稳定身份）、`name`（可读名称）、`layer`（`enterprise|business|system|application`）。关系字段可省略：
 
-| type | 字段 | 约束 |
+| 字段 | 形态 | 约束 |
 | --- | --- | --- |
-| `parent` | `repository`、`path`、`dir`、`name`、`label` | 下级登记唯一归属上级；`dir` 为上级 DOC_DIR；已建联时恰好一条，未建联时可无；公司无 parent |
-| `child` | 同上 | 上级登记下级；`dir` 为下级 DOC_DIR |
-| `meta` | `repository`、`path`、`dir` | `dir` 为本库 KNOWLEDGE_TYPE，指向元仓模板子树；不带 name/label |
-| `dependency` | `repository`、`path`、`dir`、`name`、`label`、`target_layer`、`entity_ids` | 消费方单边登记外库 SSOT 定位；不建立归属或槽位 |
+| `parent` | 单条引用对象 | 至多一条；目标须为相邻上层（`application→system→business→enterprise`）；禁止自关联与归属环 |
+| `children` | 引用对象列表 | 可多项；同级或下级声明须与目标实际元数据一致 |
+| `references` | 引用对象列表 | 只由消费库单侧声明；不改变归属、不要求对方回写、不进入上行蒸馏树 |
 
-`label` 缺省等于 `name`。parent/child 层别由所在库的 KNOWLEDGE_TYPE 与条目 `type` 决定，键上不写层前缀。parent 只允许治理规定的相邻上层，一库最多一个 parent。
+每条引用只允许 `id`、`repository`、`directory` 三个键，不得附加凭据、展示快照或缓存路径：
 
-`kb-install` 重装保留已有清单；meta 的 repository 允许本地 Git 克隆来源，parent/child/dependency 仍要求远端 URL。现行清单为 `knowledge-links.yaml`；`knowledge-parent.yaml` 非现行契约，工具不读写。登记、换父与注销步骤见 [kb-link](../../../../skills/kb-link/SKILL.md)。
+- `id` 为目标库稳定身份；解析后必须与目标 `knowledge.yaml` 的 `id` 一致。
+- `repository` 为 `local`（同一仓库）或不含凭据的远端仓库地址。
+- `directory` 为库目录相对仓库根的 POSIX 路径，仓库根写 `.`；不得绝对路径、`..`、URL 保留字符、链接或嵌套 Git 仓库。
 
-### 消费定位
+`parent` 与 `children` 双边声明存在、互指同一库且 `id`/`repository`/`directory` 一致时关系才生效。只有单边声明、层级不相邻、目标不可核实或声明冲突时报告未生效原因，不按单边猜测生效。`references` 仅声明消费定位：按 `repository` + `directory` 找到目标库、复验身份，不授予写权限，不替代业务关系，也不把消费方加入归属树。
 
-`dependency` 只解决纯 ID 定位，不重复业务关系。消费方 SC 单侧声明 uses_to，提供方 SC 的消费清单从可见声明派生，规则见[治理](../../ontology/model/contracts/governance.md)及[关系模型](../../ontology/model/contracts/relations.md)。不得用 child 登记消费方，或为了消费 SC 而换其 parent。
+## 库定位与路径
 
-- `target_layer` 必须是四层之一，并与目标库配置、目标实体首次定义层相符；`dir` 是目标库实际 DOC_DIR。
-- `entity_ids` 是非空、无重复的 YAML 单行字符串列表，保存目标的规范身份；APP/MS/API 使用[命名规范](../../instance/contracts/identity.md)的限定身份。其余字段仍为单行字符串。
-- 先按关系目标身份精确命中 `entity_ids`，再由 `path` + `dir` 定位目标库，读取目标实体核对身份与唯一正文。不得按文件名相似度、首个命中或目录名猜选；同一身份映射多个 SSOT 即冲突。
-- 归属链已经唯一定位的实体不重复登记；跨归属树消费使用 dependency。登记不赋予写权限、不产生反向登记、不挂槽位、不进入上行蒸馏树。
+库定位不信任缓存或展示路径，每次由引用与实际文件核验：
+
+1. `local` 只能定位同仓库相对目录，当前仓库须位于配置的工作区 `WORK_SPACE` 内；直接核对目标库身份。
+2. 远端地址按 `WORK_SPACE` 内实际 Git 仓库副本的远端规范化匹配，并复验目标目录的 `knowledge.yaml`。找到多份副本时报告歧义；未找到时提示确认克隆，不静默克隆或扫全盘猜选。
+3. `WORK_SPACE` 从 `~/.agents/configs` 或显式参数读取，须为安全的绝对目录；不得用同名环境变量覆盖，不执行 `eval` 或任意变量展开。
+4. 日常读取使用本地工作副本；正式提炼默认读取远端默认分支已提交快照并记录实际 commit。显式指定分支、提交、本地或路径时保留对应来源证据；缺失不静默降级，不切换用户分支，不覆盖工作区。
+
+历史 `.docsconfig` 和 `knowledge-links.yaml` 中的路径写法仅由历史读取与迁移入口解析，不作为新库格式；新写入只使用上述三字段引用。
+
+## 消费定位
+
+`references` 只解决外库定位，不重复业务关系。消费方 SC 单侧声明 `uses_to`，提供方不因此回写消费清单；规则见[治理](../../ontology/model/contracts/governance.md)及[关系模型](../../ontology/model/contracts/relations.md)。不得用 `children` 登记消费方或为了让一个库消费 SC 而更换其 parent。
+
+- 先按引用中的 `id` 与 `directory` 复验目标库身份，再按业务实体自身完整身份在目标库定位唯一 SSOT；不得按文件名相似度或目录名猜选。
+- 归属链已经唯一定位的实体无需在 `references` 重复登记；跨归属树消费使用 `references`。
 - 外库不可读时可报告“本地通过、跨库待核实”，不得把纯 ID 当作已验证。相关删除、迁移或注销在跨库影响核实前不能闭环，按[统一校验](../../../platform/validation/contracts/quality.md)处理。
 
-## 标量与写入保障
+## 关系写入保障
 
-下述单行标量与旧读写器规则适用于 parent/child/meta；dependency 的 entity_ids 行内列表由 Python 读写器处理；升级后的 kb-link 与 kb-install 使用该路径。
+`kb-link` 的 `view` 只读报告声明、生效状态与问题；`preview` / `reference-preview` 生成包含各侧 `before`/`after`、写入文件与授权摘要的不可变计划；`apply` / `reference-apply` 仅在授权摘要与当前范围、基线一致时写入。
 
-清单字段使用单行字符串：双引号支持 `\\`、`\"` 转义，单引号以 `''` 表示一个单引号；裸值按字面读取。未闭合引号、未知双引号转义及控制字符报错；不支持多行、锚点、对象或字段行内注释语法。写入器统一输出双引号，保留中文、空格、反斜杠与引号。
+- 写入前校验全部字段、路径、层级与目标身份；`side` 显式选择单边授权范围，默认双边归属写入需两侧一致；未获另一方许可不得静默降级或改写对方文件。
+- 目标元数据必须是普通文件；写入使用临时文件与原子替换，保留已有权限位，不截断原文件。
+- 每个参与库在提交前复核读取基线；他方后续编辑导致基线变化时停止覆盖。
+- 多库按顺序逐个提交，不承诺跨库原子性或跨机器锁。部分失败时保留已写一侧，返回已写与未写的明确结果；不写操作日志，不自动回滚。冲突或范围变化后先重新 `view`/预览，仅对未生效部分重新预览授权并处理。
 
-严格读取校验全部条目；维护读取按选中条目汇总字段错误，`type` 歧义全局拒绝。两者共享标量编解码，各自保留结构与错误处理规则，不作为通用 YAML 解析器。
+## 历史结构只读与迁移
 
-写入前校验全部字段、数组与路径，dry-run 同样校验。目标仅允许普通文件或不存在，末段软链（含失效链接）、目录及其他特殊文件均拒绝；合法父目录软链可用。先写同目录临时文件，再原子替换；校验或 IO 失败不截断原文件，已有权限位保留，新文件为 `0644`。
+历史库的 `.docsconfig`（含 `LIBRARY_ID`、`KNOWLEDGE_TYPE`、来源基线与模型字段等）和 `knowledge-links.yaml`（`parent`/`child`/`meta`/`dependency`）继续由只读校验、索引、提炼与迁移入口兼容读取；旧槽位软链不再创建、补齐或修复，已有文件保持原样。新流程不提供独立安装、重置、升级或发布命令，也不向 `knowledge.yaml` 写入 Agent 版本、发布基线、绝对路径、缓存或同步状态。
 
-现有原子替换只覆盖单份清单；owner/ACL/扩展属性与掉电持久化不在保留契约内。升级入口同时提供下节的本机冲突检测与双边恢复，不承诺跨库同时提交。
-
-仓库身份比较只忽略单个末尾 `/`；`.git`、大小写与 SSH/HTTPS 差异不自动等价。下节 HTTP 展示转换不用于身份判重。
-
-### 并发与部分失败
-
-kb-link 写入及 kb-install 的 meta 登记共用以下保障；安装模板复制本身仍按安装器的部分失败规则处理：
-
-1. 按参与文档根的规范绝对路径排序取得本机排他锁，核对文件读取指纹后再写；写入和恢复均须保留他人的后续编辑。锁冲突、指纹变化或无法确认锁持有者时停止，不能覆盖或擅自清锁。
-2. 不写操作记录。写入直接落目标文件。涉及另一库的更改仍须相应授权。
-3. 没有操作记录可续办。失败时保留已经落下的目标文件。冲突或范围变化先修订计划，不盲目重跑、回滚或覆盖。
-4. 跨库待核实不能把删除、迁移或注销称为整体完成。未闭环不留下操作记录或待办指针。
-5. 本机锁不协调不同机器。各仓按 Git 工作流集成后重新核对双边登记、消费定位、有效依赖与引用；Git 合并成功不等于语义通过。
-
-不保留操作 YAML。本机锁只在单次写入期间排他，进程退出即释放，不留下待办指针。dry-run 不创建操作记录。
-
-换父的旧父清理仍须另行授权：旧父单元只修改自身登记及槽位，目标新 parent 与正文只读核对。关联清理完成后须修订计划再预览写入，不能按操作 ID 续办。失联注销可完成源侧步骤，但保留目标侧待核实，不能以局部成功关闭整体操作。
-
-## knowledge-links 路径契约
-
-所有条目的 `path` 只保存字面量 `${WORK_SPACE}/仓库相对路径`；工作区根可写 `${WORK_SPACE}`。
-
-1. 从清单所属库的 `.docsconfig` 读取 `AGENT_ROOT`、`AGENT_DIR`。
-2. 从该 Agent 树的 `configs` 读取 `WORK_SPACE`。不得用同名环境变量覆盖，不执行 `eval` 或任意变量展开。
-3. 解析后校验工作区边界，包括 `..` 与符号链接。配置缺失、未展开的 `~/…` / 绝对路径、越界均报错停止。
-4. 写入接口先校验本机路径，再转成占位符；双边建联分别使用各库配置。Bash 边界检查依赖 Python 3。
-
-迁移旧清单时，仅把工作区前缀换成 `${WORK_SPACE}`，保留其余字段；越界项不迁移。读取器与已授权清单一起迁移；未迁移清单不再兼容。
+迁移由 [kb-migrate](../../../../skills/kb-migrate/SKILL.md) 专用执行：识别已知旧结构，无损转换为 `knowledge.yaml`，保留正文、稳定身份及 `.docsconfig` 中非 KB 配置；未知格式/版本、身份冲突或外改立即停止。预览给出映射、保留与验证结果，执行需批准摘要并在仓库 Git 元数据目录保留备份与批次记录；失败或中断只回退本批未被后续修改的文件，外改文件保留并报告。历史发布基线仅作为迁移来源信息，不成为新库运行时依赖。
 
 ## HTTP 生成
 
@@ -146,11 +134,10 @@ kb-link 写入及 kb-install 的 meta 登记共用以下保障；安装模板复
 
 ## 实现边界
 
-kb-link 的 `--dependency-add/--dependency-remove` 按完整 ID 增量维护单边登记，`--clear` 明确清空该目标条目；不改变业务关系或建立槽位。既有 link、换父、unlink 与实际 repair 写入共用 Python 计划器。kb-install 在模板写入前持同一锁，保留 dependency；meta 登记走同一计划器；未升级的六数组 Bash 写入 API 仍拒绝 dependency，不能直接用于新清单。
-
-新身份、消费登记与治理元数据的采用须按 [Profile v2](../../instance/contracts/profile.md) 记录基线及兼容结果。HTTP 生成器按已核实完整身份定位已读的实际 SSOT 文件；身份歧义或归属未核实时不生成可能错指的 URL。
-
-`--unlink --downgrade-http` 在已授权计划中将核实到唯一 SSOT 的 HTTP 改为完整身份；身份未知、有效消费或证据依赖未解除时阻塞。`--rewrite-http` 仅适用于 link，保留前缀改写语义，写后仍须通过引用校验；不证明新目标真实存在。来源版本证据另按[证据规范](../../instance/contracts/okf.md#来源核对)保存，不以固定 `main` 链接冒充内容基线。
+- 关系读写由 `modules.knowledge.federation.relationships` 提供，CLI 入口为 [kb-link/scripts/link.py](../../../../skills/kb-link/scripts/link.py)：`view`、`preview`、`apply`、`reference-preview`、`reference-apply`。不提供旧 `--dependency-*`、`--check/--repair`、`--rewrite-http` 或槽位维护参数。
+- 历史结构转换由 `modules.knowledge.federation.migration` 提供，CLI 入口为 [kb-migrate/scripts/migrate.py](../../../../skills/kb-migrate/scripts/migrate.py)：`preview`、`apply`、`rollback`。旧格式解析只开放给迁移入口和历史只读兼容层。
+- `links.py`、`slots.py`、`manifest/`、`operations/` 等旧读取/操作模块仅为历史只读兼容与既有校验保留；不得作为新写入路径。`kb-init` 不读取、创建或修复槽位和旧清单。
+- 新身份、消费引用与治理元数据的采用须按 [Profile v2](../../instance/contracts/profile.md) 记录基线及兼容结果。HTTP 生成器按已核实完整身份定位已读的实际 SSOT 文件；身份歧义或归属未核实时不生成可能错指的 URL。来源版本证据另按[证据规范](../../instance/contracts/okf.md#来源核对)保存，不以固定 `main` 链接冒充内容基线。
 
 ## BI 逐层继承与查值
 

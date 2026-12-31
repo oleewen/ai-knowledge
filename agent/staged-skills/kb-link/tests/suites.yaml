@@ -1,5 +1,0 @@
-suites:
-  - id: kb-link
-    runner: unittest
-    path: .
-    tags: [full]

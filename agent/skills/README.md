@@ -1,27 +1,27 @@
 # Agent Skills 命令清单（目标态）
 
 > **定位**：本页是完整命令清单与 Skill 扁平目录树的唯一维护入口；技能路由（技能族、意图分流、协作协议）由 [routing.md](routing.md) 维护。目录保持扁平 `agent/skills/<skill-name>/`，平台发现依赖命令名。
-> **边界**：Skill 对接领域模块时只负责参数、交互、授权与薄编排。正式领域模板与规则归 `agent/modules/` 各领域包；脚本不做领域实现副本。本页是现行 35 个可发布技能清单。
+> **边界**：Skill 对接领域模块时只负责参数、交互、授权与薄编排。正式领域模板与规则归 `agent/modules/` 各领域包；脚本不做领域实现副本。本页是现行 33 个可发布技能清单。
 
-## 35 个可发布技能（七族）
+## 33 个可发布技能（七族）
 
 | 命令族 | 数量 | 技能 |
 | --- | ---: | --- |
 | Agent 环境与发行 | 4 | `agent-install`、`agent-upgrade`、`agent-remove`、`agent-publish` |
-| 知识库管理 | 5 | `kb-install`、`kb-upgrade`、`kb-reset`、`kb-publish`、`kb-link` |
+| 知识库管理 | 3 | `kb-init`、`kb-link`、`kb-migrate` |
 | 知识内容与导航 | 9 | `kn-agent`、`kn-index`、`kn-tag`、`kn-extract`、`kn-distill`、`kn-archive`、`kn-build`、`kn-ontology`、`kn-review` |
 | 通用文档 | 4 | `doc-merge`、`doc-revise`、`doc-simplify`、`doc-review` |
 | SDX 规约驱动交付 | 11 | `sdx-domain-division`、`sdx-solution`、`sdx-analysis`、`sdx-srs`、`sdx-prd`、`sdx-architecture`、`sdx-fsd`、`sdx-design`、`sdx-test`、`sdx-decision`、`sdx-review` |
 | 规格驱动开发 | 1 | `sdd` |
 | 通用协作 | 1 | `grilling` |
-| **合计** | **35** |  |
+| **合计** | **33** |  |
 
-> 本页为 35 个现行技能包清单。默认安装 33 个技能，`agent-publish` 和 `kb-publish` 须显式选择。`agent-upgrade` 合并本仓与第三方技能升级，`kb-link` 统一联邦关系，`sdx-decision` 与 `sdx-review` 分别承担决策管理与跨阶段只读审查；Validation 与 Bootstrap 通过公开能力复用，不另设独立技能。
+> 本页为 33 个现行技能包清单。默认安装 32 个技能，`agent-publish` 须显式选择。`kb-init` 创建或接管库入口，`kb-link` 维护库间关系，`kb-migrate` 迁移历史结构；`agent-upgrade` 合并本仓与第三方技能升级，`sdx-decision` 与 `sdx-review` 分别承担决策管理与跨阶段只读审查；Validation 与 Bootstrap 通过公开能力复用，不另设独立技能。
 
 ## 七族职责概述
 
 - **Agent 环境与发行**：安装与重装补缺共用入口，升级、离线卸载与组合发行分别编排；`agent-upgrade` 按本仓与第三方来源分别计划、授权与核验。
-- **知识库管理**：初始化、对齐发布点、分级重置、四层发布与联邦关系管理各自独立；重置仅补齐可重建产物或受管结构，拒绝 full。
+- **知识库管理**：初始化或接管入口、关系预览与维护、历史结构迁移与回退各自独立；默认只读预览，按授权写入，不创建软链或同步状态。
 - **知识内容与导航**：入口、索引、词表、提取、蒸馏、归档、构建、本体操作与只读事实审查按对象分工；文档地图与实体导航交替更新时互不覆盖。
 - **通用文档**：合入、修订、精简与只读表达审查分开；涉及业务事实、受管结构或专有契约时交所属领域。
 - **SDX 规约驱动交付**：领域划分、方案、分析、特性、PRD、架构、FSD、详设、测试设计、决策管理与跨阶段审查各自独立；正式 ASD 必含至少一份 FSD。
@@ -57,7 +57,7 @@ agent/skills/<skill-name>/
 
 - [技能路由](routing.md)
 - Agent：[agent-install](agent-install/SKILL.md)、[agent-upgrade](agent-upgrade/SKILL.md)、[agent-remove](agent-remove/SKILL.md)、[agent-publish](agent-publish/SKILL.md)
-- 知识库：[kb-install](kb-install/SKILL.md)、[kb-upgrade](kb-upgrade/SKILL.md)、[kb-reset](kb-reset/SKILL.md)、[kb-publish](kb-publish/SKILL.md)、[kb-link](kb-link/SKILL.md)
+- 知识库：[kb-init](kb-init/SKILL.md)、[kb-link](kb-link/SKILL.md)、[kb-migrate](kb-migrate/SKILL.md)
 - 知识内容：[kn-agent](kn-agent/SKILL.md)、[kn-index](kn-index/SKILL.md)、[kn-tag](kn-tag/SKILL.md)、[kn-extract](kn-extract/SKILL.md)、[kn-distill](kn-distill/SKILL.md)、[kn-archive](kn-archive/SKILL.md)、[kn-build](kn-build/SKILL.md)、[kn-ontology](kn-ontology/SKILL.md)、[kn-review](kn-review/SKILL.md)
 - 文档：[doc-merge](doc-merge/SKILL.md)、[doc-revise](doc-revise/SKILL.md)、[doc-simplify](doc-simplify/SKILL.md)、[doc-review](doc-review/SKILL.md)
 - SDX：[sdx-domain-division](sdx-domain-division/SKILL.md)、[sdx-solution](sdx-solution/SKILL.md)、[sdx-analysis](sdx-analysis/SKILL.md)、[sdx-srs](sdx-srs/SKILL.md)、[sdx-prd](sdx-prd/SKILL.md)、[sdx-architecture](sdx-architecture/SKILL.md)、[sdx-fsd](sdx-fsd/SKILL.md)、[sdx-design](sdx-design/SKILL.md)、[sdx-test](sdx-test/SKILL.md)、[sdx-decision](sdx-decision/SKILL.md)、[sdx-review](sdx-review/SKILL.md)

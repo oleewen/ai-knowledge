@@ -1,10 +1,10 @@
 schema: 1
 status: pending_user_decision
 # 兼容入口截止版本、责任人、活跃消费者与调用日志核对结果尚待用户核定；
-# 不得据此删除转发入口或推断截止日期。
+# 不得据此删除仍保留的转发入口或推断截止日期；旧知识库升级兼容入口已随本批切换退出。
 cutover_version: null
 owner: null
 consumer_inventory: ../evidence/20/acceptance.json
 call_log_review: null
 decision: DEFER
-notes: 十个兼容入口均保留；2.0 评审为既有暂定目标，未核定截止版本。
+notes: 本批退出旧知识库升级兼容入口，其余历史兼容入口保留；2.0 评审为既有暂定目标，未核定截止版本。

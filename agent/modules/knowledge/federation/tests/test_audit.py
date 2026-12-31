@@ -1,7 +1,6 @@
 """Read-only audit, entity references and repair routing tests."""
 from __future__ import annotations
 
-import json
 import os
 from pathlib import Path
 import subprocess
@@ -20,8 +19,6 @@ from modules.knowledge.instance.cli.scripts.knowledge_validation import links as
 E = 'KB-11111111-1111-4111-8111-111111111111'
 B = 'KB-22222222-2222-4222-8222-222222222222'
 X = 'KB-33333333-3333-4333-8333-333333333333'
-REVIEW = AGENT / 'skills/kn-review/scripts/review.py'
-INDEX = AGENT / 'skills/kn-index/scripts/index.py'
 
 
 class AuditTest(unittest.TestCase):
@@ -189,41 +186,6 @@ class AuditTest(unittest.TestCase):
         self.assertEqual(groups[0]['category'], 'human')
         self.assertIsNone(groups[0]['skill'])
 
-    def test_review_readonly_and_index_on_demand(self):
-        _, biz = self.library(
-            'biz', 'business', B,
-            entities=[('BS-X', 'knowledge/business/BS-X.md', '事实正文')])
-        before = self.tree(biz)
-        result = subprocess.run(
-            [sys.executable, '-B', str(REVIEW), 'review', '--root', str(biz),
-             '--scope', 'all'], capture_output=True, text=True)
-        self.assertEqual(result.returncode, 0, result.stderr)
-        report = json.loads(result.stdout)
-        self.assertFalse(report['writes'])
-        self.assertTrue(report['repairs'])
-        categories = {item['category'] for item in report['repairs']}
-        self.assertIn('index', categories)
-        self.assertEqual(self.tree(biz), before)
-        self.assertFalse((biz / 'INDEX-GUIDE.md').exists())
-
-        guide = biz / 'INDEX-GUIDE.md'
-        preview = subprocess.run(
-            [sys.executable, '-B', str(INDEX), 'preview', '--repo', str(biz),
-             '--doc-root', str(biz), '--kind', 'ordinary', '--guide', str(guide),
-             '--body', '# Map\n'],
-            capture_output=True, text=True)
-        self.assertEqual(preview.returncode, 0, preview.stderr)
-        plan = json.loads(preview.stdout)
-        self.assertTrue(plan['creates_guide'])
-        applied = subprocess.run(
-            [sys.executable, '-B', str(INDEX), 'apply', '--repo', str(biz),
-             '--doc-root', str(biz), '--kind', 'ordinary', '--guide', str(guide),
-             '--body', '# Map\n', '--approve', plan['approval']],
-            capture_output=True, text=True)
-        self.assertEqual(applied.returncode, 0, applied.stderr)
-        payload = json.loads(applied.stdout)
-        self.assertTrue(payload['created'])
-        self.assertTrue(guide.is_file())
 
 
 if __name__ == '__main__':

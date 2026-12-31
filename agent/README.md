@@ -24,7 +24,7 @@
 | 需求 | 去读 / 执行 |
 | --- | --- |
 | docs-core / lib | [docs-core.sh](modules/core/foundation/scripts/lib/docs-core.sh) |
-| 知识校验与联邦写入 | [校验](modules/knowledge/instance/cli/scripts/validate-knowledge.sh) · [写入](modules/knowledge/federation/federation-write.py) |
+| 知识校验与关系维护 | [校验](modules/knowledge/instance/cli/scripts/validate-knowledge.sh) · [关系](modules/knowledge/federation/relationships.py) |
 | 仓库维护 | [检查说明](dev/tooling/README.md) · [独立架构审计](dev/architecture/run.sh) |
 | 测试环境 | [dev/testing/README.md](dev/testing/README.md) · [env.sh](dev/testing/env.sh) |
 | 测试聚合 | [dev/testing/run.sh](dev/testing/run.sh) |
@@ -53,10 +53,9 @@ bash agent/dev/architecture/run.sh
 | validate_knowledge.py | [Python 校验](modules/knowledge/instance/cli/scripts/validate_knowledge.py) |
 | knowledge-evidence.py | [证据检查](modules/knowledge/instance/cli/scripts/knowledge-evidence.py) |
 | validate-ontology.sh | [本体校验](modules/knowledge/ontology/cli/scripts/validate-ontology.sh)，生成另选 `knowledge/ontology/engine` |
-| federation-link/docs-link.sh | [联邦建联](modules/knowledge/federation/docs-link.sh) |
-| federation-write.py | [联邦写入](modules/knowledge/federation/federation-write.py) |
+| kb-link/scripts/link.py | [关系维护](skills/kb-link/scripts/link.py) |
+| kb-migrate/scripts/migrate.py | [历史结构迁移](skills/kb-migrate/scripts/migrate.py) |
 | function_labels.py | [归属标签](modules/sdx/architecture/labels.py) |
-| upgrade-compat.py | [升级检查](modules/knowledge/distribution/upgrade-compat.py) |
 
 ```bash
 bash "$HOME/.agents/modules/knowledge/instance/cli/scripts/validate-knowledge.sh" --json

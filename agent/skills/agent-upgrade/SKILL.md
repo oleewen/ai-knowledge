@@ -3,7 +3,7 @@ name: agent-upgrade
 description: >
   升级已安装的本仓组件或第三方技能，按来源分别计划、授权和核验。
   触发：/agent-upgrade、更新本仓 Agent 包、第三方生态技能追新。
-  分流：尚未安装 → agent-install；同版重装 → agent-install；知识库模板 → kb-upgrade。
+  分流：尚未安装 → agent-install；同版重装 → agent-install；历史知识库结构迁移 → kb-migrate。
   约束：默认只读预览；本仓与第三方分别核权；轻流程 C/M/S/F。
 ---
 
@@ -17,7 +17,7 @@ description: >
 | --- | --- |
 | 本仓已装包的版本变更与无关版本保留 | 首次安装（→ agent-install） |
 | 第三方技能盘点、预览、确认后更新 | 修复缺失文件且不换版本（→ agent-install） |
-| 一个来源失败时保留另一来源已成功结果 | 知识库发布点对齐（→ kb-upgrade） |
+| 一个来源失败时保留另一来源已成功结果 | 知识库历史结构迁移（→ kb-migrate） |
 
 ## 最短路径
 

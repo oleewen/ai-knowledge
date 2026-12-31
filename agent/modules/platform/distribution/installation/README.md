@@ -9,7 +9,7 @@
 
 ## 依赖与验收
 
-依赖 Packaging、Resolution 和 Foundation Filesystem。源码 `Install` 默认选择 33 个技能与三个公共根，显式选择只取所需闭包。正式源核对版本、锁、制品与 CLI 绑定。
+依赖 Packaging、Resolution 和 Foundation Filesystem。源码 `Install` 默认选择 32 个技能与三个公共根，`agent-publish` 须显式选择，全部可发布技能 33 个。显式选择只取所需闭包。正式源核对版本、锁、制品与 CLI 绑定。
 
 预览报告文件差异、保护项和批准摘要。执行前复验输入与归属。文件、链接、配置、锁与环境记录共同提交，失败核验内部恢复，外改保留现场。历史布局仅提示。
 

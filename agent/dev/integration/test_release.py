@@ -14,7 +14,7 @@ from modules.core.foundation.common.filesystem import transaction as tx
 from modules.platform.distribution import resolution
 from modules.platform.distribution.installation import source_install
 from task6_support import sample_skill
-from release_support import CONTEXT, candidates, resolve, BOOTSTRAP, SOURCE_SH, VERSION_SH, _bash5, _manifest, _snapshot
+from release_support import CONTEXT, candidates, resolve, BOOTSTRAP, VERSION_SH, _bash5, _manifest, _snapshot
 
 
 class ReleaseShellTests(unittest.TestCase):
@@ -47,7 +47,6 @@ class ReleaseShellTests(unittest.TestCase):
             f"""
             set -euo pipefail
             source "{VERSION_SH}"
-            source "{SOURCE_SH}"
             package_version_compare 2026.12.16.10 2026.12.16.2
             [[ $? -eq 0 ]]
             set +e
@@ -60,10 +59,10 @@ class ReleaseShellTests(unittest.TestCase):
             [[ "$same" -eq 1 ]]
             version_compare 2026.1020.10 2026.1020.9
             [[ "$(version_normalize 2026.1020.10)" == 2026.1020.10 ]]
-            [[ "$(source_accept_recorded_version 2026.1020.10)" == 2026.1020.10 ]]
-            if source_accept_recorded_version 2026.12.16.10; then exit 1; fi
-            ! source_accept_recorded_version 2026.1020.08
-            ! source_accept_recorded_version 26.10.20
+            [[ "$(version_normalize 2026.1020.10)" == 2026.1020.10 ]]
+            ! version_normalize 2026.12.16.10
+            ! version_normalize 2026.1020.08
+            ! version_normalize 26.10.20
             ! version_normalize 2026.0229.1
             version_normalize 2028.0229.1
             """

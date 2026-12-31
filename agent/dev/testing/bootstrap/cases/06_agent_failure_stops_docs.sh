@@ -12,10 +12,10 @@ if run_docs_bootstrap_meta "$FAKE_HOME" --components=both \
   fail 'Agent 安装根冲突时应停止'
 fi
 assert_contains '执行 agent-install' "$FAKE_HOME/out"
-if grep -q '执行 kb-install' "$FAKE_HOME/out"; then
-  fail 'Agent 失败后不应开始知识库安装'
+if grep -q '执行 kb-init' "$FAKE_HOME/out"; then
+  fail 'Agent 失败后不应开始知识库初始化'
 fi
-assert_file_not_exists "$FAKE_HOME/workspaces/app/.docsconfig"
+assert_file_not_exists "$FAKE_HOME/workspaces/app/docs/knowledge.yaml"
 assert_file_not_exists "$FAKE_HOME/workspaces/app/docs"
 assert_contains 'occupied' "$FAKE_HOME/.agents"
 pass "Agent 前置失败时停止双轨后续步骤"

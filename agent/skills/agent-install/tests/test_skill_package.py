@@ -97,18 +97,18 @@ class AgentInstallPackageTests(unittest.TestCase):
     def test_python_api_packages_stays_names_only(self):
         dep = "platform/distribution/publishing"
         self.package(dep)
-        for name in ("agent-publish", "kb-publish"):
-            root = self.package(name, dep, kind="skill")
-            for token in (str(root), "./agent/skills/" + name):
-                for action in ("preview", "apply"):
-                    result = self.invoke(action, token)
-                    self.assertNotEqual(result.returncode, 0, token)
-                    self.assertFalse(list(self.home.iterdir()))
-            result = self.invoke("preview", name)
-            self.assertEqual(result.returncode, 0, result.stderr)
-            plan = json.loads(result.stdout)
-            self.assertEqual({row["name"] for row in plan["lock"]["packages"]}, {name, dep})
-            self.assertFalse(list(self.home.iterdir()))
+        name = "agent-publish"
+        root = self.package(name, dep, kind="skill")
+        for token in (str(root), "./agent/skills/" + name):
+            for action in ("preview", "apply"):
+                result = self.invoke(action, token)
+                self.assertNotEqual(result.returncode, 0, token)
+                self.assertFalse(list(self.home.iterdir()))
+        result = self.invoke("preview", name)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        plan = json.loads(result.stdout)
+        self.assertEqual({row["name"] for row in plan["lock"]["packages"]}, {name, dep})
+        self.assertFalse(list(self.home.iterdir()))
 
     def test_routing_samples(self):
         samples = json.loads((ROOT / "evals" / "routing.json").read_text(encoding="utf-8"))

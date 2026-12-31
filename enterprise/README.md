@@ -15,6 +15,6 @@ title: "企业知识库（顶层 `enterprise/`）"
 | 五视角入口 | [knowledge/README.md](knowledge/README.md) |
 | 旧表增量去向 | [73 行归档对照](knowledge/overview/chapter-mapping.md) |
 
-按需：`knowledge-links.yaml`（可空）· [business-slots/](business-slots/README.md) · [domains/](domains/README.md) · [adr/](adr/README.md)
+按需：`knowledge.yaml` · [business-slots/](business-slots/README.md)（历史槽位只读） · [domains/](domains/README.md) · [adr/](adr/README.md)
 
 模板占位：`knowledge/overview/NAME-overview.md`（拷为 `{NAME}-overview.md`）、`*-EXAMPLE`（可替换）。

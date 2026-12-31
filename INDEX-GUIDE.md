@@ -16,7 +16,7 @@
 | --- | --- | --- |
 | 项目说明 | [README.md](README.md) · [quick-start.md](quick-start.md) | 四层知识库、安装与接入场景 |
 | 协作约定 | [AGENTS.md](AGENTS.md) | 角色、读取顺序与写入边界 |
-| 企业知识库 | [enterprise/INDEX-GUIDE.md](enterprise/INDEX-GUIDE.md) · [enterprise/README.md](enterprise/README.md) | 业务域、领域架构与业务槽位 |
+| 企业知识库 | [enterprise/INDEX-GUIDE.md](enterprise/INDEX-GUIDE.md) · [enterprise/README.md](enterprise/README.md) | 业务域、领域架构与业务方案 |
 | 业务知识库 | [business/INDEX-GUIDE.md](business/INDEX-GUIDE.md) · [business/README.md](business/README.md) | 产品线与业务组合 |
 | 系统知识库 | [system/INDEX-GUIDE.md](system/INDEX-GUIDE.md) · [system/README.md](system/README.md) | 业务、产品、应用与数据知识 |
 | 应用知识库 | [application/INDEX-GUIDE.md](application/INDEX-GUIDE.md) · [application/README.md](application/README.md) | DE、VO、DMS、AS、API、TBL、PDS、MW、CMP 与阶段材料 |
@@ -60,7 +60,7 @@
 | `application/` | 应用层实现知识；首次定义 DE、VO、DMS、AS、API、TBL、PDS、MW、CMP；APP/MS 由系统层首次定义 |
 | `system/` | 系统层业务与产品知识；首次定义 BC、AGG、AB、EVT、PD、PM、FT、UC、SR、SYS、SC、APP、MS、AC、DD、DS、ENT |
 | `business/` | 业务层产品与方案知识；首次定义 DC、SCN、BP、ACT、RR、BO、BR、BE、PL |
-| `enterprise/` | 企业层业务、领域架构与业务槽位；首次定义 VC、VS、BD、BSD、EC、BU、BS、BI、TC |
+| `enterprise/` | 企业层业务与领域架构；首次定义 VC、VS、BD、BSD、EC、BU、BS、BI、TC |
 | 根文件 | 项目入口、协作契约、安装编排、待办与配置 |
 
 ### 2.2 文档边界
@@ -102,8 +102,8 @@
 | 知识构建 | [kn-build](agent/skills/kn-build/SKILL.md) · [kn-extract](agent/skills/kn-extract/SKILL.md) · [kn-distill](agent/skills/kn-distill/SKILL.md) · [kn-archive](agent/skills/kn-archive/SKILL.md) · [kn-tag](agent/skills/kn-tag/SKILL.md) |
 | 知识维护 | [doc-revise](agent/skills/doc-revise/SKILL.md) · [doc-merge](agent/skills/doc-merge/SKILL.md) · [doc-simplify](agent/skills/doc-simplify/SKILL.md) |
 | 索引与校验 | [kn-index](agent/skills/kn-index/SKILL.md) · [kn-ontology](agent/skills/kn-ontology/SKILL.md) · [统一知识校验](agent/modules/knowledge/instance/cli/scripts/validate-knowledge.sh) |
-| 安装与发布 | [agent-install](agent/skills/agent-install/SKILL.md) · [kb-install](agent/skills/kb-install/SKILL.md) · [kb-publish](agent/skills/kb-publish/SKILL.md) |
-| 联邦与升级 | [kb-link](agent/skills/kb-link/SKILL.md) · [kb-upgrade](agent/skills/kb-upgrade/SKILL.md) |
+| 安装与知识库生命周期 | [agent-install](agent/skills/agent-install/SKILL.md) · [kb-init](agent/skills/kb-init/SKILL.md) · [kb-migrate](agent/skills/kb-migrate/SKILL.md) |
+| 联邦与关系 | [kb-link](agent/skills/kb-link/SKILL.md) |
 | 需求交付 | [SDX 技能清单](agent/skills/README.md) |
 
 知识正文写入统一执行 [写入即事实与冲突门禁](agent/modules/knowledge/authoring/contracts/write-as-fact.md)。`C` 只授权写入范围，不授权绕过事实冲突。
@@ -117,7 +117,7 @@
 | Bash 5+ / Git | 安装、配置、联邦与版本操作 |
 | Python 3 / SQLite | 索引、OKF、校验与查询 |
 | Perl | 路径改写 |
-| 真实软链 | 联邦槽位与 Agent 安装树 |
+| 真实软链 | Agent 安装树 |
 | `rg` / `rsync` / `curl` | 检索、同步与网络获取 |
 | Node / Playwright | 显式 OKF 浏览器测试；普通索引更新不依赖 |
 

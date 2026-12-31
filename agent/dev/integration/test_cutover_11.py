@@ -288,25 +288,10 @@ class Cutover11Tests(ReleaseFixture, unittest.TestCase):
         self.assertEqual(_snapshot(self.home), before)
         self.assertFalse((self.home / "created").exists())
 
-    def test_isolated_compat_diagnostic_matches_legacy(self):
-        agent = self.root / "agent"
-        shutil.copytree(REPO / "agent/modules", agent / "modules",
-                        ignore=shutil.ignore_patterns("tests", "dev", "__pycache__"))
-        tools = REPO / "agent/dev/tooling/tools"
-        validation = agent / "modules/knowledge/instance/cli/scripts/knowledge_validation"
-        if not validation.exists():
-            shutil.copytree(tools / "knowledge_validation", validation)
-        doc = self.root / "project/docs"
-        doc.mkdir(parents=True)
-        def diagnostic(entry):
-            return subprocess.run([sys.executable, "-B", str(entry), "--doc", str(doc),
-                                   "--diagnostic"], capture_output=True, text=True, cwd=doc)
-        result = diagnostic(agent / "modules/knowledge/distribution/upgrade-compat.py")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertFalse(json.loads(result.stdout)["can_advance_version"])
-        legacy = diagnostic(tools / "upgrade-compat.py")
-        self.assertEqual(legacy.returncode, 0, legacy.stderr)
-        self.assertEqual(json.loads(legacy.stdout)["status"], json.loads(result.stdout)["status"])
+    def test_retired_compat_diagnostic_is_not_shipped(self):
+        self.assertFalse((REPO / "agent/modules/knowledge/distribution/upgrade-compat.py").exists())
+        self.assertFalse((REPO / "agent/dev/tooling/tools/upgrade-compat.py").exists())
+        self.assertFalse((REPO / "agent/dev/tooling/upgrade-cli/docs-upgrade.sh").exists())
 
     def test_package_plan_entry_stops_before_scan_and_apply(self):
         self.prepare()

@@ -1,0 +1,4 @@
+suites:
+  - id: publishing
+    runner: pytest
+    path: test_publishing_api.py

@@ -45,11 +45,11 @@ class AffectedConsumers(unittest.TestCase):
 
     def test_installed_commands_select_module_runtime(self):
         for relative, expected in (
-            ("distribution/upgrade-compat.py", 1),
+            ("federation/relationships.py", 1),
             ("ontology/cli/scripts/generate.py", 1),
-            ("federation/docs-link.sh", 1),
+            ("instance/cli/scripts/knowledge-evidence.py", 1),
             ("instance/cli/scripts/validate-knowledge.sh", 1),
-            ("federation/docs-link.sh.bak", 0),
+            ("federation/relationships.py.bak", 0),
             ("ontology/query/query.py", 0),
         ):
             with self.subTest(relative=relative):

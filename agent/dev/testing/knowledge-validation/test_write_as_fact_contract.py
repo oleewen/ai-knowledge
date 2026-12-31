@@ -20,7 +20,6 @@ CONFLICT_CASE_IDS = {
     "kn-extract": "kn-extract-trigger-001",
     "kn-distill": "kn-distill-trigger-001",
     "doc-revise": "doc-revise-trigger-001",
-    "kb-upgrade": "kb-upgrade-trigger-001",
 }
 
 

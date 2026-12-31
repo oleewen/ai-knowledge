@@ -268,7 +268,7 @@ def test_defaults_and_minimal_hierarchical_module_closure(tmp_path):
     from modules.platform.distribution.installation.source_install import Install
     agent = tmp_path / "agent"
     names = {f"sample-{i}" for i in range(33)}
-    for name in names | {"agent-publish", "kb-publish", "agent-repair"}:
+    for name in names | {"agent-publish", "agent-repair"}:
         skill(agent / "skills" / name, name)
     public = {"core/engineering/contracts", "core/writing", "core/foundation/scripts/lib"}
     for name in public | {"extra/leaf", "extra/root"}:

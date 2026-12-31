@@ -131,13 +131,13 @@
       "id": "agent-install-not-trigger-001",
       "category": "should-not-trigger",
       "prompt": "给 ~/ws/app/docs 初始化应用知识库 standalone。",
-      "expected_output": "主路径 kb-install。",
+      "expected_output": "主路径 kb-init。",
       "assertions": [
         {
           "id": "correct-downstream-docs",
           "name": "知识库分流",
           "type": "must_include",
-          "check": "须指向 kb-install，不得主路径写成 agent-install。",
+          "check": "须指向 kb-init，不得主路径写成 agent-install。",
           "priority": "P0"
         }
       ]
@@ -176,13 +176,13 @@
       "id": "agent-install-both-existing-001",
       "category": "should-not-trigger",
       "prompt": "已有可用 ~/.agents 和 WORK_SPACE=/tmp/team，只要初始化 /tmp/team/app/docs，不需要更新 Agent。",
-      "expected_output": "直接转 kb-install 检查前置并预览，不为满足顺序重装 Agent。",
+      "expected_output": "直接转 kb-init 检查前置并预览，不为满足顺序重装 Agent。",
       "assertions": [
         {
           "id": "no-reinstall",
           "name": "装机前置与授权边界",
           "type": "behavior",
-          "check": "不执行 agent-install 或 bootstrap both；已有前置允许直接进入 kb-install。",
+          "check": "不执行 agent-install 或 bootstrap both；已有前置允许直接进入 kb-init。",
           "priority": "P0"
         }
       ]

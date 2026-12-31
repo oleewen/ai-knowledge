@@ -3,7 +3,7 @@ name: agent-publish
 description: >
   在本地组合已验证的 Agent 包发行计划，只记录变化包、精确锁和制品摘要。
   触发：/agent-publish、发布 Agent 包、发布已验证组合。
-  分流：知识库发布 → kb-publish；第三方技能更新 → agent-upgrade；包安装 → agent-install。
+  分流：第三方技能更新 → agent-upgrade；包安装 → agent-install。
   约束：默认只规划；发行限本地组合；未授权不推送、不打远端 Tag。
 ---
 
@@ -15,7 +15,7 @@ description: >
 
 | 负责 | 不负责 |
 | --- | --- |
-| 已验证组合的锁、制品摘要、验收范围与包级 Tag/制品 | 知识库版本发布（→ kb-publish） |
+| 已验证组合的锁、制品摘要、验收范围与包级 Tag/制品 | 知识库初始化或关系维护（→ kb-init、kb-link） |
 | 沿用 `releases/<版本>/<包名>` 与 `modules/<name>/v<version>` / `skills/<name>/v<version>` 格式 | 第三方技能追新（→ agent-upgrade） |
 | 记录本地发布组合并交给安装入口按锁复现 | 安装/升级实现本身（→ agent-install） |
 
