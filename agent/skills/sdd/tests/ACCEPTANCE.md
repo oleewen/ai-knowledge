@@ -126,3 +126,23 @@ R16–R19 运行 [单票接口回归](test_single.py)。R20–R25 在独立样�
 - [ ] R27 基线为 refs/heads/main，暂停全部操作。改指定 develop 后核对清单再批准。分别注入合并冲突、脏树、未合入提交和归档目标冲突，确认停止且不强删。
 - [ ] R28 无资源的简单修改也在验收后分析影响，通过后不问收尾，交付报告含风险和复盘提示。单票仅有规格时只确认归档。清理后归档失败则保留活动规格，接续不重复合并。
 - [ ] R29 同仓试点先核实 completed 再释放。交付工作区独立复验失败时不得清理。成功时仅处理批准清单中的本次空闲标记，模拟新占用后应保留工作树。
+
+## U01 历史回放与回退（A12、B33、B37）
+
+[固定清单](support/baseline.json) 取自 edb3770554b4706802c2275fbc6f4501228ea7aa。以 tests 中 246 个完整 ID 为旧键，未迁移时沿用原 ID。各单元交回旧键、新位置和验证结果，U14 逐键核对。release 的 3 项和 upstream 的 1 项分别验证，不能抵扣缺失的旧键。
+
+- manifest 和 lock 分别记录源码清单和空安装目录的预览锁。files 记录技能及 Markdown 依赖的受控文件摘要。native 取自该版本的上游锁，未核实当前用户安装树。
+- usage 记录 sdd 子命令用法和另外两条脚本的错误样本。status 用旧模板生成单票 spec-smoke，依次验证就绪、缺失任务、缺少参数，退出码为 0、1、2。imports 包含内部计时函数，公开范围沿用[工作空间契约](../references/contracts/workspace.md)。callers 按静态文本匹配，可能遗漏动态调用。
+- 在独立的干净旧提交检出目录运行[采集器](support/capture.py)的绝对路径。使用 macOS、Python 3.12.11、仓库虚拟环境、英文 argparse 输出及 80 列宽。按下方设置 PYTHONPATH，用 python -B 运行采集器并将标准输出与固定清单逐字节比较。禁止用新版重录覆盖历史。新版另按当次计划和实际安装锁验证。
+
+在含历史提交的仓库根运行以下定向检查。support 独立发现，避免改变旧套件计数。
+
+```bash
+export PYTHONPATH="$PWD:$PWD/agent:$PWD/agent/skills/sdd"
+tests=agent/skills/sdd/tests
+python -B -m unittest discover -s "$tests/support" -v
+python -B -m unittest discover -s "$tests" -p release_cases.py -v
+python -B -m unittest discover -s "$tests/upstream" -v
+```
+
+[回退演练](support/test_restore.py) 只在内存中展开 Git 归档的清单文件，逐文件核实 SHA-256。模拟清单与锁一起变更，版本、归属或候选字节不符时保持全副本不变。成功时仅恢复该对文件，逐文件核对其他单元成果及 AGENTS.md、workspace.md 的模拟本地差异。真实切换前另验授权、版本、归属、前置结果及现场差异。任一未核清即停，旧任务继续使用原工具。
