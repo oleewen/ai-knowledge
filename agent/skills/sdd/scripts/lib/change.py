@@ -34,3 +34,103 @@ def plan(feature, roots, decisions=None):
         groups[action].append(key)
     return dict(result, reopen=[k for k in groups["rework"] if states[k] == "resolved"],
                 **groups)
+
+
+def versions(feature):
+    from .ownership import graph_snapshot
+    from .workspace import snapshot
+
+    current = graph_snapshot(feature)
+    for name in ("spec.md", "design.md", "plan.md", ".sdd-owner"):
+        current[feature / name] = snapshot(feature / name)
+    return current
+
+
+def _prepare(feature, drafts):
+    import re
+    from pathlib import Path
+    from tempfile import TemporaryDirectory
+
+    from .publish import verify_batch
+    from .tickets import Snapshot, parse_ticket
+
+    if plan(feature, drafts)["release"]:
+        raise ValueError("先按原权解除影响链的活动认领")
+    view = Snapshot(feature)
+    graph = inspect_feature(feature, snapshot=view)
+    if not graph["ok"]:
+        raise ValueError(graph["errors"])
+    result = {}
+    front = re.compile(rb"---\r?\n.*?\r?\n---\r?\n", re.S)
+    with TemporaryDirectory() as root:
+        issues = Path(root) / feature.name / "issues"
+        issues.mkdir(parents=True)
+        for key, draft in drafts.items():
+            path = view.resolve(key)
+            old = view.get(path)
+            if old.header["status"] != "pending":
+                raise ValueError(f"{key} 须先退回 pending")
+            staged = issues / path.name
+            staged.write_bytes(draft)
+            proposed = parse_ticket(staged)
+            for field in ("id", "type", "blocked_by"):
+                if proposed.header[field] != old.header[field]:
+                    raise ValueError(f"修订不能更换 {field}")
+            # Only the body is editable. Preserve release reasons and reopen_id verbatim.
+            header = front.match(path.read_bytes())
+            replacement = front.match(draft)
+            if not header or not replacement:
+                raise ValueError("工单头换行不一致")
+            data = header.group() + draft[replacement.end():]
+            staged.write_bytes(data)
+            updated = parse_ticket(staged)
+            if updated.evidence != old.evidence:
+                raise ValueError("修订须保留 Evidence")
+            if old.snapshot and (not updated.snapshot or
+                                 old.snapshot["unit"] != updated.snapshot["unit"]):
+                raise ValueError("修订须保留设计单元")
+            result[path] = data
+            view.tickets[path] = updated
+        verify_batch(view, [])
+    return result
+
+
+def revise(feature, drafts, expected, token):
+    """按批准版本逐票替换正文。中断后保留现场，重新核对再继续。"""
+    import secrets
+    from contextlib import nullcontext
+    from pathlib import Path
+
+    from .ownership import locked, publish
+    from .recovery import instance
+    from .tickets import execution_records
+    from .transfer import require_idle
+    from .workspace import digest, read_record, snapshot, verify
+
+    current = expected.copy()
+    lease = feature / ".sdd-owner"
+    with locked(feature):
+        require_idle(feature)
+        if versions(feature) != current:
+            raise ValueError("修订版本变化")
+        owner = read_record(lease, current[lease])
+        if (not owner or owner.get("mode") != "dispatch" or owner["feature"] != str(feature)
+                or not token or not secrets.compare_digest(owner["proof"], digest(token.encode()))
+                or instance(owner) in execution_records(feature)):
+            raise ValueError("须核实当前编排权")
+        workspace = Path(owner["workspace"])
+        writer = workspace / ".sdd-writer"
+        with locked(workspace) if workspace != feature else nullcontext():
+            stamp = snapshot(writer)
+            if read_record(writer, stamp) != owner:
+                raise ValueError("工作区归属冲突")
+
+            def guard():
+                verify(writer, stamp)
+                if versions(feature) != current:
+                    raise ValueError("修订期间有外部修改")
+
+            for path, data in _prepare(feature, drafts).items():
+                current[path] = publish(path, current[path], data, guard)
+                guard()
+    return current
