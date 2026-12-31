@@ -127,7 +127,7 @@ class ModuleTests(unittest.TestCase):
         included = set(distribution["include"])
         self.assertEqual(set(exports), {
             "entry", "sdd", "publish", "dispatch", "timing", "workspace", "api", "execution",
-            "spec", "ticket", "ticket_template", "acceptance", "acceptance_api", "acceptance_template",
+            "spec", "design_template", "ticket", "ticket_template", "acceptance", "acceptance_api", "acceptance_template",
         })
         for tool in (module / "scripts/lib").glob("*.py"):
             self.assertIn("scripts/lib/" + tool.name, included)

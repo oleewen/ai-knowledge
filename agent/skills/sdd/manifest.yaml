@@ -11,6 +11,7 @@ exports:
   publish: scripts/publish.py
   dispatch: scripts/dispatch.py
   spec: assets/spec-template.md
+  design_template: assets/design-template.md
   workspace: references/contracts/workspace.md
   api: scripts/lib/workspace.py
   ticket: references/contracts/ticket.md
@@ -46,6 +47,7 @@ distribution:
   - scripts/lib/stage_store.py
   - scripts/sdd.py
   - assets/spec-template.md
+  - assets/design-template.md
   - scripts/lib/acceptance.py
   - scripts/lib/timing.py
   - scripts/lib/evidence.py
