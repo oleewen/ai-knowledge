@@ -21,3 +21,28 @@ expected_status: claimed
 ```
 
 无票时可记录 goal、framework、requirements 或 development 阶段和中断步骤。此时 next 为 resume 表示先复核中断现场。存在工单时以原票与验收结果推导 development 或 delivery。未知字段不参与推导。重复键、无法解析的内容和符号链接会阻止读取。不要在这里保存凭据、版本、验收结论或交付证明。
+
+## 只读命令
+
+本地命令使用 Python 3.10+、PyYAML 和同一安装树的 core/foundation/common/markdown 模块。FEATURE 可为根目录下的名称或绝对路径，显式根限制归属。省略根时沿用工作空间定位规则。
+
+```sh
+python -B scripts/sdd.py status spec-demo --root /project/.sdd
+python -B scripts/sdd.py status /project/.sdd/spec-demo --root /project/.sdd
+```
+
+[入口](../../scripts/sdd.py) 输出单个 JSON 对象。成功退出 0，输入或检查失败退出 1，命令行用法错误退出 2。先判断 ok，再消费 ready 编号列表。errors 列出 code 及对应定位信息。图结果另含按编号索引的 statuses、dependencies、waiting（未验收前置）和 blocked（原因与解除条件）。
+
+### 工具集成
+
+[命令入口](../../scripts/sdd.py)支持调度、认领、更新和只读检查。统一用 status，check 仅作兼容入口，结果相同。图检查和状态推导共用一次读取的快照。发布在进程内复用解析与校验，跨审批、写入或外改须重新读取并复核。
+
+| 结果 | 处理 |
+| --- | --- |
+| ok 为 false | 读取或依赖图错误，禁止调度。 |
+| ok 为 true，state 为 verifying | 全票 resolved 但验收不足，查 acceptance_errors。 |
+| state 为 completed | 验收通过，交付状态另查 delivery。 |
+| state 为 archived | 核实归档证据，不再认领或恢复实施。 |
+
+- archive 复用工单图和验收检查做预检。归档写入与只读处理分离。
+- 恢复时重新运行 status，结合原件、认领与版本证据核实。用 dependencies 反查受影响票。写回保留原文和未知字段，变更后重检全图。

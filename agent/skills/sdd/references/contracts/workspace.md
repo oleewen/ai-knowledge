@@ -22,7 +22,7 @@
 
 ## 定位与委派
 
-从技能根导入 [scripts.api](../../scripts/api.py)，旧的 scripts.lib.workspace 和 scripts.lib.acceptance 导入仍可用。查询阶段、票、验收及交付见[状态契约](state.md)。仅传入已确认且仍有效的线索。
+从技能根导入 [scripts.api](../../scripts/api.py)，查询阶段、票、验收及交付见[状态契约](state.md)。仅传入已确认且仍有效的线索。
 
 1. `resolve_feature(workspace, *, root=None, explicit=None, context=None, associated=None)` 按用户引用、确认的会话或委派引用、已核实的工作区关联依次核对。可传完整目录名、Spec 路径或其 issues 下的工单路径。单个目录名相对根，其他相对路径从 workspace 起算。完整路径可指向另一工作区，显式 root 同时约束其归属。
 2. 无线索时只接受唯一活动候选。引用无效、冲突、无候选或多候选时捕获 `WorkspaceError`，请用户明确路径。文件系统异常停止处理。禁止用全局 current、分支名或最近修改时间猜测。
