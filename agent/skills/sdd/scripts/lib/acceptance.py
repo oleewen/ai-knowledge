@@ -8,7 +8,7 @@ import os
 
 import yaml
 
-from .evidence.requirements import _requirements, _ticket, _validate, evidence_bytes, evidence_record
+from .evidence.requirements import _requirements, _ticket, _validate, check_round, evidence_bytes, evidence_record
 from .evidence.stage import compliant
 from .tickets import Snapshot, inspect_feature, parse_markdown, yaml_blocks
 from .workspace import export_materials, read_record, snapshot as file_snapshot
@@ -256,6 +256,8 @@ def _final(snapshot, statuses, context):
                                  "failures", "exceptions", "baseline"))):
             raise ValueError("单票报告冲突，须逐票授权迁移至 Evidence")
     _validate(feature, record, _requirements(snapshot, None)[0], None, context, True, ids=statuses)
+    for item in records.values():
+        check_round(item, context)
     equivalence = record.get("equivalence", {})
     changed = {key for key, item in records.items()
                if any(item[k] != record[k] for k in ("version", "dirty", "environment"))}
@@ -292,6 +294,10 @@ def acceptance_errors(feature, issue=None, *, context=None, snapshot=None, graph
             if graph["ok"] and not graph["statuses"]:
                 _direct(feature, context)
                 return []
+            expected = context.get("published_issues", list(graph["statuses"]))
+            if (not isinstance(expected, list) or not all(isinstance(k, str) for k in expected)
+                    or sorted(expected) != sorted(graph["statuses"])):
+                raise ValueError("已发布工单与现存工单不符")
             if not graph["ok"] or set(graph["statuses"].values()) != {"resolved"}:
                 raise ValueError("工单未全部完成")
             _final(snapshot, graph["statuses"], context)
