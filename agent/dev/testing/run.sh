@@ -130,7 +130,7 @@ run_pattern() {
     trap 'rm -rf "$cwd"' EXIT
     cd "$cwd"
     export PYTHONDONTWRITEBYTECODE=1
-    export PYTHONPATH="$ROOT/agent:$ROOT/agent/dev/integration${PYTHONPATH:+:$PYTHONPATH}"
+    export PYTHONPATH="$ROOT/agent:$ROOT/agent/dev/integration:$ROOT${PYTHONPATH:+:$PYTHONPATH}"
     local cases=''
     [[ -z "$RESULTS_DIR" ]] || cases="$(suite_log_path "${SUITE:-integration}").cases"
     test_run_unittest_dir "$ROOT/agent/dev/integration" "$pattern" -q "$cases"
