@@ -3,7 +3,7 @@ name: agent-install
 risk_capabilities:
 - global_or_cross_project_write
 - authorization_stop_point
-version: 2026.1227.3
+version: 2026.1230.1
 dependencies:
   core/engineering/contracts: '[1.0.0, 2.0.0)'
   core/foundation/scripts/lib: '[1.0.0, 2.0.0)'

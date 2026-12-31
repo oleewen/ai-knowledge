@@ -1,6 +1,8 @@
 # 安装参数
 
-在源码技能目录运行 `python3 -IB scripts/install.py preview --home "$ISOLATED_HOME"`。变量指向已创建的隔离主目录，安装树为其下的 `.agents`。省略 `--home` 会使用当前主目录，源码执行拒绝真实主目录。
+在源码技能目录运行 `python3 -IB scripts/install.py preview --home "$ISOLATED_HOME"`。变量指向已创建的隔离主目录，安装树为其下的 `.agents`。省略 `--home` 会使用当前主目录，默认只允许隔离写入。
+
+用户主动安装当前仓库源码时，先运行 `python3 -IB scripts/install.py preview --activate-home --packages sdd`（以 sdd 为例），按[门禁](gates.md)批准后运行 `python3 -IB scripts/install.py apply --activate-home --packages sdd --approve "$DIGEST"`。普通预览摘要不可复用。外部技能、正式源与安装副本不接受该参数。
 
 | 来源 | 选择方式 | 核对项 |
 | --- | --- | --- |

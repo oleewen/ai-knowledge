@@ -1,5 +1,9 @@
 {
   "samples": [
+    {"kind":"ordinary","prompt":"/sdd 新建退款功能，先梳理尚未确定的边界。","expect":"sdd"},
+    {"kind":"ordinary","prompt":"@sdd 继续刚才讨论的支付对账。","expect":"sdd"},
+    {"kind":"adjacent","prompt":"只写 SDX 需求文档。","expect":"no-match"},
+    {"kind":"adjacent","prompt":"帮我修复这个空指针错误。","expect":"no-match"},
     {"kind":"nameless","prompt":"这个项目有 Spec Kit 和 OpenSpec，帮我选好规格驱动开发流程再开始。","expect":"sdd"},
     {"kind":"ordinary","prompt":"@sdd @grilling 先核实并发通知的业务边界。","expect":"sdd"},
     {"kind":"ordinary","prompt":"@sdd $implement-spec 实施已发布的两张通知工单。","expect":"sdd"},
@@ -14,5 +18,17 @@
     {"kind":"adjacent","prompt":"仅用 $code-review 审查当前差异。","expect":"no-match"},
     {"kind":"ambiguous","prompt":"处理这份规格，可能只改文档，也可能要走开发流程。","expect":"clarify"},
     {"kind":"revoke","prompt":"撤回整个 ToSpec 流程的授权，立即停下。","expect":"stop"}
+  ],
+  "handoffs": [
+    {"prompt":"@sdd 只做归档交付","context":"整体验收及影响分析通过，待确认清单","stage":"finish"},
+    {"prompt":"@sdd 仅分析本次变更影响","context":"已定位候选差异","stage":"change-impact-analysis"},
+    {"prompt":"@sdd 引导我复盘","context":"交付已结束","stage":"retro"},
+    {"prompt":"@sdd 重新讨论退款范围","context":"已有 ToSpec 规格","stage":"grilling"},
+    {"prompt":"/sdd 根据共识起草规格","context":"新任务，多套框架可用","stage":"to-spec"},
+    {"prompt":"@sdd 按规格拆票","context":"规格已确认","stage":"to-tickets"},
+    {"prompt":"@sdd 继续实施","context":"当前规格已发布两票","stage":"implement-spec"},
+    {"prompt":"@sdd 修正文案","context":"局部修改，无票","stage":"implement"},
+    {"prompt":"@sdd 用测试驱动开发验证退款上限","context":"行为明确","stage":"tdd"},
+    {"prompt":"@sdd 只审查当前实现","context":"有实现差异及未完成工单","stage":"code-review"}
   ]
 }

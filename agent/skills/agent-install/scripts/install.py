@@ -26,7 +26,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--approve")
     parser.add_argument("--reviewed", action="store_true", help="确认已独立审核外部技能，仅用于 apply --from")
     parser.add_argument("--allow-downgrade", action="store_true")
+    parser.add_argument("--activate-home", action="store_true", help="显式预览或批准当前源码向真实主目录安装")
     args = parser.parse_args(argv)
+    if args.activate_home and (args.external or args.lock is not None or args.version is not None
+                               or AGENT_ROOT.name != "agent" or not (Path(__file__).parent / "source_gate.py").is_file()):
+        parser.error("--activate-home 仅适用于仓库源码")
     if args.reviewed and (args.action != "apply" or not args.external):
         parser.error("--reviewed 仅用于 apply --from")
     try:

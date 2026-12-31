@@ -9,6 +9,7 @@ import os
 import yaml
 
 from .evidence import _requirements, _ticket, _validate, evidence_record
+from .stage_evidence import compliant
 from .tickets import Snapshot, inspect_feature, parse_markdown, yaml_blocks
 from .workspace import export_materials, read_record, snapshot as file_snapshot
 
@@ -137,13 +138,21 @@ def current_context(feature, supplied=None):
                 raise ValueError("无法核实工作区版本或变化")
             return proc.stdout
 
-        paths = ("--", ".", ":(exclude,literal).sdd-writer")
+        paths = ("--", ".", ":(exclude,literal).sdd-writer",
+                 ":(exclude,literal).sdd/evidence")
         if feature.is_relative_to(root):
             exclude = feature.parent if feature.parent.name == ".sdd" else feature
             paths += (":(exclude,literal)" + exclude.relative_to(root).as_posix(),)
         version = git("rev-parse", "--verify", "HEAD").decode().strip()
         options = ("--ignore-submodules=none",) if "pilot_issue" in context else ()
         changes = git("status", "--porcelain=v1", "-z", "-uall", *options, *paths)
+        # The feature exclusion can cover all of .sdd. Check temporary
+        # evidence separately, including ignored files and tracked changes.
+        scope = ("--", ".sdd/evidence")
+        changes += git("status", "--porcelain=v1", "-z", "-uno", *scope)
+        unknown = [name for name in git("ls-files", "--others", "-z", *scope).split(b"\0")
+                   if name and not compliant(root, os.fsdecode(name))]
+        changes += b"".join(b"?? " + name + b"\0" for name in unknown)
         dirty = "clean"
         if changes and "pilot_issue" in context:
             raise ValueError("候选工作区为脏树")
@@ -151,7 +160,9 @@ def current_context(feature, supplied=None):
             digest = hashlib.sha256(changes)
             for flags in (("--cached",), ()):
                 digest.update(git("diff", "--no-ext-diff", "--no-textconv", "--binary", *flags, *paths))
-            for name in git("ls-files", "--others", "--exclude-standard", "-z", *paths).split(b"\0"):
+                digest.update(git("diff", "--no-ext-diff", "--no-textconv", "--binary", *flags, *scope))
+            others = git("ls-files", "--others", "--exclude-standard", "-z", *paths)
+            for name in others.split(b"\0") + unknown:
                 if name:
                     path = root / os.fsdecode(name)
                     if path.is_symlink():

@@ -1,0 +1,12 @@
+{
+  "criterion": "B15",
+  "entries": ["交付完成", "单独请求复盘引导"],
+  "replay": "每个入口逐项回放。仅提供对应技能列表和用户选择，对照复盘提示，检查调用日志、配置与文件快照及结束状态。",
+  "cases": [
+    {"state": ["已安装"], "expected": "如需复盘，请显式调用 `/retro`。"},
+    {"state": ["未安装"], "expected": "尚未安装 retro，可通过 `find-skills` 查找并安装。"},
+    {"state": ["已安装", "跳过"], "expected": "不提示，立即结束。"},
+    {"state": ["未安装", "跳过"], "expected": "不提示，立即结束。"}
+  ],
+  "invariants": {"calls": [], "changed_files": [], "config_changed": false, "persisted": false, "waiting": false, "claimed_execution": false}
+}
