@@ -31,20 +31,29 @@ class Distribution(unittest.TestCase):
         for name in ("publish", "dispatch"):
             self.assertFalse((MODULE / "scripts" / (name + ".py")).exists())
         self.assertNotIn("__main__", (MODULE / "scripts/lib/timing.py").read_text())
-        self.assertIn("2.0.0", (MODULE / "references/commands.md").read_text())
+        self.assertIn(f"## 契约 {package['contract']}", (MODULE / "references/commands.md").read_text())
+
+    def test_runtime_coverage(self):
+        included = [MODULE / path for path in load(MODULE)["distribution"]["include"]]
+        for folder, pattern in (("scripts", "*.py"), ("assets", "*"), ("references", "*.md")):
+            for path in (MODULE / folder).rglob(pattern):
+                if path.is_file():
+                    self.assertTrue(any(path.is_relative_to(root) for root in included), path)
+        for root in included:
+            self.assertNotIn(root.relative_to(MODULE).parts[0], {"tests", "evals"})
 
     def test_public_acceptance_interface(self):
-        from scripts import api as acceptance
+        from scripts import api
 
         package = load(MODULE)
         path = package["exports"]["api"]
-        self.assertEqual((MODULE / path).resolve(), Path(acceptance.__file__).resolve())
+        self.assertEqual((MODULE / path).resolve(), Path(api.__file__).resolve())
         self.assertIn(path, package["distribution"]["include"])
-        self.assertEqual(set(acceptance.__all__),
+        self.assertEqual(set(api.__all__),
                          {"status", "WorkspaceError", "resolve_feature", "resolve_issue", "export_materials",
                           "requirements_digest", "current_context", "acceptance_errors"})
-        for name in acceptance.__all__:
-            self.assertTrue(callable(getattr(acceptance, name)))
+        for name in api.__all__:
+            self.assertTrue(callable(getattr(api, name)))
         commands = (MODULE / "references/commands.md").read_text()
         for private in ("scripts.lib.tickets", "inspect_feature(", "load_ticket("):
             self.assertNotIn(private, commands)
