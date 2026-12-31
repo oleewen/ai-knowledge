@@ -15,7 +15,7 @@ class Dispatch(unittest.TestCase):
         return self.run_cli(json.dumps(payload), code)
 
     def run_cli(self, raw, code):
-        result = subprocess.run([sys.executable, "-B", ROOT / "scripts/dispatch.py"],
+        result = subprocess.run([sys.executable, "-B", ROOT / "scripts/sdd.py", "dispatch"],
                                 input=raw, text=True, capture_output=True)
         self.assertEqual(result.returncode, code, result.stderr)
         return json.loads(result.stdout)

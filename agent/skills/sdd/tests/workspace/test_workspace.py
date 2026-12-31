@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.lib.workspace import WorkspaceError, resolve_feature
+from scripts.api import WorkspaceError, resolve_feature
 
 
 def snapshot(base):
@@ -62,7 +62,7 @@ class WorkspaceTests(unittest.TestCase):
         self.assertEqual(snapshot(self.main), before)
 
     def test_delegate_reads_original_ticket_without_local_root(self):
-        from scripts.lib.workspace import resolve_issue
+        from scripts.api import resolve_issue
 
         tree = self.main / "linked"
         tree.mkdir()
@@ -82,7 +82,7 @@ class WorkspaceTests(unittest.TestCase):
         self.assertEqual(snapshot(self.main), before)
 
     def test_reject_archive_duplicate_ids_and_outside_paths(self):
-        from scripts.lib.workspace import resolve_issue
+        from scripts.api import resolve_issue
 
         archived = self.root / "archive" / self.first.name
         archived.mkdir(parents=True)
@@ -104,7 +104,7 @@ class WorkspaceTests(unittest.TestCase):
         self.assertEqual(snapshot(self.main), before)
 
     def test_custom_root_and_selective_export(self):
-        from scripts.lib.workspace import export_materials
+        from scripts.api import export_materials
 
         custom = self.main / "local" / "spec-demo"
         custom.mkdir(parents=True)

@@ -44,7 +44,7 @@ Ship
         return path
 
     def record(self, number, deps=()):
-        from scripts.lib.acceptance import requirements_digest
+        from scripts.api import requirements_digest
         path = self.ticket(number, deps, status="resolved")
         self.context = dict(version="abc", dirty="clean", environment="mac", commands="pytest")
         record = dict(**self.context, requirements=requirements_digest(self.feature, number),

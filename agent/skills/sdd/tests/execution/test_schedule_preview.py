@@ -1,6 +1,6 @@
 """Run pytest -q agent/skills/sdd/tests/execution/test_schedule_preview.py.
 
-Feed this JSON shape to publish.py --analyze-schedule LIMIT on stdin.
+Feed this JSON shape to sdd.py schedule --limit LIMIT on stdin.
 LIMIT=3 is a comparison setting, not a measured historical concurrency.
 """
 import json
@@ -8,7 +8,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-SCRIPT = Path(__file__).resolve().parents[2] / "scripts/publish.py"
+SCRIPT = Path(__file__).resolve().parents[2] / "scripts/sdd.py"
 # feature-enterprise-knowledge, 01–15, original blocked_by in ticket order.
 GRAPH = ["", "01", "02", "02", "03 04", "05", "02", "05", "02", "02",
          "02", "05 07", "06 07 08 09", "10 11 12 13", "14"]
@@ -18,7 +18,7 @@ def preview(directory, suggestions):
     tickets = [{"id": f"{i:02}", "blocked_by": deps.split()}
                for i, deps in enumerate(GRAPH, 1)]
     return subprocess.run(
-        [sys.executable, "-B", str(SCRIPT), "--analyze-schedule", "3"],
+        [sys.executable, "-B", str(SCRIPT), "schedule", "--limit", "3"],
         input=json.dumps(dict(tickets=tickets, suggestions=suggestions)),
         cwd=directory, text=True, capture_output=True)
 
@@ -60,7 +60,7 @@ def test_invalid_advice_fails_closed(tmp_path):
                     dict(item, dependencies={"01": "integration"}),
                     dict(item, verification=" "), dict(item, inputs=None)):
         result = preview(tmp_path, [invalid])
-        assert result.returncode != 0 and not result.stdout
+        assert result.returncode == 1 and not json.loads(result.stdout)["ok"]
     assert not list(tmp_path.iterdir())
     valid = json.loads(preview(tmp_path, [item]).stdout)
     assert valid["proposed"]["blocked_by"]["prepare-05"] == ["04"]

@@ -66,7 +66,7 @@ class RecoveryMaterials(unittest.TestCase):
         ticket = self.feature / "issues/01-example.md"
         report = self.feature / "evidence/check.txt"
         report.write_text("passed")
-        from scripts.lib.acceptance import requirements_digest
+        from scripts.api import requirements_digest
         record = dict(version="v", dirty="clean", environment="local", commands="test",
                       inputs="case", results=["ok"], limitations="none", verdict="pass",
                       requirements=requirements_digest(self.feature, "01"), baseline={},

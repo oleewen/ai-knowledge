@@ -2,7 +2,7 @@ import subprocess
 from pathlib import Path
 
 from support.stage_support import ArchiveFixture, DATA, EvidenceCase
-from scripts.lib.acceptance import current_context
+from scripts.api import current_context
 
 
 DONE = dict(DATA, stage="delivery", result="completed")

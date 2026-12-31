@@ -64,7 +64,7 @@ class Chain(unittest.TestCase):
             self.assertEqual(ready, [ids[i]])
             request = dict(ready=ready, active=[], candidates={k: [str(root / k)] for k in ready})
             proposal = subprocess.check_output(
-                [sys.executable, "-B", ROOT / "scripts/dispatch.py"],
+                [sys.executable, "-B", ROOT / "scripts/sdd.py", "dispatch"],
                 input=json.dumps(request), text=True)
             key, = json.loads(proposal)["batch"]
             ticket = issues / f"{key}-step.md"
@@ -97,13 +97,13 @@ class Chain(unittest.TestCase):
                 self.assertEqual(git("show", "HEAD:sequence").splitlines(), ids[:i+1])
             digest = subprocess.check_output([
                 sys.executable, "-B", "-c",
-                "from scripts.lib.acceptance import requirements_digest; from pathlib import Path; "
+                "from scripts.api import requirements_digest; from pathlib import Path; "
                 "print(requirements_digest(Path.cwd(), '" + key + "'))"],
                 cwd=feature, env=dict(env, PYTHONPATH=str(MODULE)), text=True).strip()
             context = dict(version=hashlib.sha256(integrated.read_bytes()).hexdigest(),
                            dirty="clean", environment=sys.version, commands="Chain.test_chain")
             if serial:
-                from scripts.lib.acceptance import current_context
+                from scripts.api import current_context
                 context = current_context(feature, {"commands": self.id()})
                 self.assertEqual(context["version"], git("rev-parse", "HEAD"))
             env["SDD_ACCEPTANCE_CONTEXT"] = json.dumps(context)
@@ -122,7 +122,7 @@ class Chain(unittest.TestCase):
         report.parent.mkdir()
         all_requirements = subprocess.check_output([
             sys.executable, "-B", "-c",
-            "from scripts.lib.acceptance import requirements_digest; from pathlib import Path; "
+            "from scripts.api import requirements_digest; from pathlib import Path; "
             "print(requirements_digest(Path.cwd()))",
         ], cwd=feature, env=dict(env, PYTHONPATH=str(MODULE)), text=True).strip()
         for failures, state in [({"A07": "inside"}, "verifying"), ({}, "completed")]:

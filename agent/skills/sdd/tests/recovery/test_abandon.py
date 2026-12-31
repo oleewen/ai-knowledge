@@ -12,7 +12,7 @@ import yaml
 from execution import test_ownership
 from recovery import test_recovery
 from scripts.lib.recovery.abandon import abandon
-from scripts.lib.acceptance import requirements_digest
+from scripts.api import requirements_digest
 from scripts.lib.recovery.baseline import verify_closed
 
 

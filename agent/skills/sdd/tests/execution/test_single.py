@@ -31,7 +31,7 @@ class Single(unittest.TestCase):
                 "--from", previous, "--to", target, *self.version(path)]
 
     def test_public_preflight_matches_single_resolution(self):
-        from scripts.lib.acceptance import acceptance_errors, requirements_digest
+        from scripts.api import acceptance_errors, requirements_digest
 
         ticket = self.ticket()
         self.token = self.call(*self.start(ticket))["token"]
@@ -49,7 +49,7 @@ class Single(unittest.TestCase):
                 self.assertIn(missing, errors[0])
 
     def test_independent_integration_uses_only_inline_evidence(self):
-        from scripts.lib.acceptance import acceptance_errors, requirements_digest
+        from scripts.api import acceptance_errors, requirements_digest
 
         ticket = self.ticket()
         self.token = self.call(*self.start(ticket))["token"]
@@ -66,7 +66,7 @@ class Single(unittest.TestCase):
         self.assertFalse((self.feature / "evidence/acceptance.md").exists())
 
     def test_cross_repository_acceptance(self):
-        from scripts.lib.acceptance import current_context, requirements_digest
+        from scripts.api import current_context, requirements_digest
 
         docs = self.root / "docs"
         docs.mkdir()
@@ -172,7 +172,7 @@ class Single(unittest.TestCase):
             incomplete = record.copy()
             incomplete.pop("standards")
             test_tickets.Tickets.write(self, path, incomplete)
-            from scripts.lib.acceptance import acceptance_errors
+            from scripts.api import acceptance_errors
             self.assertTrue(acceptance_errors(self.feature, "01", context=context))
             self.call(*self.update(path, "implemented", "resolved"), fail=True)
             self.call("update", *self.update(path, "implemented", "resolved")[1:], fail=True)

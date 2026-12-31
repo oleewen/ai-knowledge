@@ -1,4 +1,4 @@
-"""Run dispatch.py --preflight before claiming, --accept APPROVAL.json before integration.
+"""Run sdd.py dispatch --preflight before claiming, --accept APPROVAL.json before integration.
 
 At claim time the coordinator independently stores {"base": "<full SHA>",
 "declaration": <approved candidate resources>} outside worker write access.

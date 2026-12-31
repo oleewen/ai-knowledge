@@ -116,7 +116,7 @@ class Replay(unittest.TestCase):
 
         digest = subprocess.check_output([
             sys.executable, "-B", "-c",
-            "from scripts.lib.acceptance import requirements_digest; from pathlib import Path; "
+            "from scripts.api import requirements_digest; from pathlib import Path; "
             "print(requirements_digest(Path.cwd(), '01'))",
         ], cwd=feature, env=dict(env, PYTHONPATH=str(MODULE)), text=True).strip()
         context = dict(version=json.dumps(final), dirty="clean", environment=sys.version,

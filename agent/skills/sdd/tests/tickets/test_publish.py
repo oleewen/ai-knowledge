@@ -18,14 +18,14 @@ class Replay(unittest.TestCase):
 
     def run_plan(self, tickets, *args, feature=None):
         return subprocess.run(
-            [sys.executable, "-B", str(SKILL / "scripts/publish.py"),
+            [sys.executable, "-B", SKILL / "scripts/sdd.py", "publish",
              str(feature or self.feature), *args],
             input=json.dumps(tickets), text=True, capture_output=True)
 
     def digest(self, tickets, feature=None):
         preview = self.run_plan(tickets, feature=feature)
         self.assertEqual(preview.returncode, 0, preview.stderr)
-        return preview.stdout.splitlines()[0].removeprefix("approval: ")
+        return json.loads(preview.stdout)["approval"]
 
     def publish(self, tickets):
         return self.run_plan(tickets, "--approved", self.digest(tickets))
@@ -36,7 +36,7 @@ class Replay(unittest.TestCase):
         raw, = [example for example in examples if example.startswith("[")]
         preview = self.run_plan(json.loads(raw))
         self.assertEqual(preview.returncode, 0, preview.stderr)
-        self.assertTrue(preview.stdout.startswith("approval: "))
+        self.assertTrue(json.loads(preview.stdout)["approval"])
         self.assertEqual(list(self.feature.iterdir()), [])
 
     def test_no_internal_processes_and_fresh_snapshot_after_write(self):
@@ -47,7 +47,7 @@ from scripts.lib import tickets
 parse = tickets.parse_ticket
 reads = []
 def record(path):
-    if str(path.parent.parent) == sys.argv[1]:
+    if str(path.parent.parent) == sys.argv[2]:
         reads.append(path.name)
     return parse(path)
 tickets.parse_ticket = record
@@ -56,19 +56,21 @@ def audit(event, args):
         raise AssertionError(args[0])
 sys.addaudithook(audit)
 sys.argv.pop(0)
-runpy.run_path(sys.argv[0], run_name="__main__")
-print(sorted(reads))
+try:
+    runpy.run_path(sys.argv[0], run_name="__main__")
+finally:
+    print(sorted(reads))
 """
         self.assertEqual(self.publish([self.migration()]).returncode, 0)
         rows = [dict(self.migration(), id="02", blocked_by=["01"])]
         args = []
         for expected in (["01-switch.md"], ["01-switch.md", "01-switch.md", "02-switch.md"]):
             result = subprocess.run(
-                [sys.executable, "-B", "-c", script, SKILL, SKILL / "scripts/publish.py",
+                [sys.executable, "-B", "-c", script, SKILL, SKILL / "scripts/sdd.py", "publish",
                  self.feature.resolve(), *args], input=json.dumps(rows), text=True, capture_output=True)
-            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.returncode, 0, result.stdout)
             self.assertEqual(result.stdout.splitlines()[-1], str(expected))
-            args = ["--approved", result.stdout.splitlines()[0].removeprefix("approval: ")]
+            args = ["--approved", json.loads(result.stdout.splitlines()[0])["approval"]]
 
     def test_preview_binds_target_and_body(self):
         draft = [dict(self.migration(), criteria=["24 小时"])]
@@ -78,7 +80,7 @@ print(sorted(reads))
         for target, rows in [(other, draft), (self.feature, [dict(draft[0], criteria=["48 小时"])])]:
             result = self.run_plan(rows, "--approved", approval, feature=target)
             self.assertNotEqual(result.returncode, 0)
-            self.assertIn("重新预览", result.stderr)
+            self.assertIn("重新预览", result.stdout)
             self.assertFalse((target / "issues").exists())
         self.assertNotEqual(self.run_plan(draft, "--approved").returncode, 0)
 
@@ -103,7 +105,7 @@ print(sorted(reads))
         first.write_text(first.read_text().replace(
             "status: pending", "status: blocked\nreason: offline\nunblock_when: online"))
         result = self.run_plan(rows, "--approved", approval)
-        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.returncode, 0, result.stdout)
         self.assertEqual(json.loads(result.stdout)["statuses"]["01"], "blocked")
 
     def migration(self):
@@ -118,9 +120,9 @@ print(sorted(reads))
         self.assertEqual(preview.returncode, 0, preview.stderr)
         self.assertEqual(list(self.feature.iterdir()), [])
         result = self.publish([ticket])
-        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.returncode, 0, result.stdout)
         path = self.feature / "issues/01-switch.md"
-        self.assertEqual(preview.stdout.partition("\n")[2], path.name + "\n" + path.read_text())
+        self.assertEqual(json.loads(preview.stdout)["files"], {path.name: path.read_text()})
         for condition in ticket["criteria"]:
             self.assertIn("- [ ] " + condition, path.read_text().splitlines())
         self.assertIn(ticket["outcome"], path.read_text())
@@ -134,7 +136,7 @@ print(sorted(reads))
 import os, runpy, sys
 from pathlib import Path
 sys.argv.pop(1)
-issues = Path(sys.argv[2]) / "issues"
+issues = Path(sys.argv[3]) / "issues"
 mode = issues.parent.name
 link = os.link
 def inject(src, dst, **kwargs):
@@ -161,16 +163,16 @@ runpy.run_path(sys.argv[0], run_name="__main__")
                 result = subprocess.run(
                     [sys.executable, "-B", "-c", script,
                      SKILL,
-                     SKILL / "scripts/publish.py", feature, "--approved", self.digest(batch, feature)],
+                     SKILL / "scripts/sdd.py", "publish", feature, "--approved", self.digest(batch, feature)],
                     input=json.dumps(batch), text=True, capture_output=True)
                 self.assertNotEqual(result.returncode, 0)
                 if mode == "temp":
                     issues = feature / "issues"
                     foreign, = issues.glob(".publish-*")
                     self.assertEqual(foreign.read_text(), "foreign temp")
-                    self.assertIn("临时文件被替换", result.stderr)
+                    self.assertIn("临时文件被替换", result.stdout)
                     self.assertIn("已写 ['01-switch.md']；待核实 ['02-switch.md']；未写 ['03-switch.md']",
-                                  result.stderr)
+                                  result.stdout)
                     self.assertFalse((issues / "03-switch.md").exists())
                     continue
                 if mode.startswith("swap"):
@@ -186,17 +188,17 @@ runpy.run_path(sys.argv[0], run_name="__main__")
                     else:
                         self.assertEqual(second, "external")
                         report = "待核实 []；未写 ['02-switch.md', '03-switch.md']"
-                    self.assertIn("已写 ['01-switch.md']；" + report, result.stderr)
+                    self.assertIn("已写 ['01-switch.md']；" + report, result.stdout)
                     continue
-                self.assertRegex(result.stderr, "已写.*01-switch.md.*02-switch.md.*03-switch.md")
+                self.assertRegex(result.stdout, "已写.*01-switch.md.*02-switch.md.*03-switch.md")
                 issues = feature / "issues"
                 first, second = issues / "01-switch.md", issues / "02-switch.md"
                 if mode == "collision":
                     self.assertIn("差异清零", first.read_text())
                     self.assertEqual(second.read_text(), "external")
-                    self.assertIn("未写 ['02-switch.md', '03-switch.md']", result.stderr)
+                    self.assertIn("未写 ['02-switch.md', '03-switch.md']", result.stdout)
                 else:
-                    self.assertIn("待核实 ['01-switch.md']；未写 ['02-switch.md', '03-switch.md']", result.stderr)
+                    self.assertIn("待核实 ['01-switch.md']；未写 ['02-switch.md', '03-switch.md']", result.stdout)
                     self.assertEqual(first.read_text(), "external")
                     self.assertFalse(second.exists())
                 self.assertFalse((issues / "03-switch.md").exists())
@@ -216,7 +218,7 @@ runpy.run_path(sys.argv[0], run_name='__main__')
 """
         result = subprocess.run(
             [sys.executable, "-B", "-c", script, SKILL,
-             SKILL / "scripts/publish.py", self.feature, "--approved", self.digest([self.migration()])],
+             SKILL / "scripts/sdd.py", "publish", self.feature, "--approved", self.digest([self.migration()])],
             input=json.dumps([self.migration()]), text=True, capture_output=True)
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(list(self.feature.glob("issues/*.md")), [])
@@ -227,9 +229,9 @@ runpy.run_path(sys.argv[0], run_name='__main__')
         for args in [(), ("--approved", "invalid")]:
             result = self.run_plan([ticket, bad], *args)
             self.assertNotEqual(result.returncode, 0)
-            self.assertIn("rollback", result.stderr)
-            self.assertIn("format_version", result.stderr)
-            self.assertEqual(result.stdout, "")
+            self.assertIn("rollback", result.stdout)
+            self.assertIn("format_version", result.stdout)
+            self.assertFalse(json.loads(result.stdout)["ok"])
             self.assertEqual(list(self.feature.iterdir()), [])
 
     def test_reject_invalid_criterion_before_publication(self):
@@ -243,8 +245,8 @@ runpy.run_path(sys.argv[0], run_name='__main__')
                     bad = dict(ticket, id="02", slug="audit", criteria=["记录原因", value])
                     result = self.run_plan([ticket, bad], *args)
                     self.assertNotEqual(result.returncode, 0)
-                    self.assertRegex(result.stderr, "02.*第 2 项.*非空单行")
-                    self.assertEqual(result.stdout, "")
+                    self.assertRegex(result.stdout, "02.*第 2 项.*非空单行")
+                    self.assertFalse(json.loads(result.stdout)["ok"])
                     self.assertEqual(list(self.feature.iterdir()), [])
 
     def test_plain(self):
@@ -259,7 +261,7 @@ runpy.run_path(sys.argv[0], run_name='__main__')
             self.assertIn(title, preview.stdout)
             self.assertEqual(list(self.feature.iterdir()), [])
         result = self.publish([ticket])
-        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.returncode, 0, result.stdout)
         self.assertEqual(json.loads(result.stdout)["ready"], ["01"])
         path = self.feature / "issues/01-cancel.md"
         self.assertIn("format_version: 1\n", path.read_text())
@@ -269,13 +271,13 @@ runpy.run_path(sys.argv[0], run_name='__main__')
     def test_published_criteria_reach_acceptance(self):
         sys.path.insert(0, str(SKILL))
         self.addCleanup(sys.path.pop, 0)
-        from scripts.lib.acceptance import acceptance_errors, requirements_digest
+        from scripts.api import acceptance_errors, requirements_digest
 
         ticket = dict(id="01", slug="cancel", title="取消", type="task",
                       blocked_by=[], outcome="订单取消", verification="查询状态",
                       criteria=["返回 204", "\t状态已取消"])
         result = self.publish([ticket])
-        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.returncode, 0, result.stdout)
         path = self.feature / "issues/01-cancel.md"
         body = path.read_text().split("## Evidence")[0]
         self.assertIn("- [ ] 返回 204\n- [ ] 状态已取消", body)
@@ -310,7 +312,7 @@ runpy.run_path(sys.argv[0], run_name='__main__')
         self.assertIn(source, preview.stdout)
         self.assertEqual(list(old.parent.iterdir()), [old])
         result = self.publish([verify])
-        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.returncode, 0, result.stdout)
         graph = json.loads(result.stdout)
         self.assertEqual(graph["dependencies"], {"03": [], "04": ["03"]})
         self.assertEqual(graph["waiting"], {"04": ["03"]})
@@ -343,7 +345,7 @@ sys.path.insert(0, sys.argv.pop(1))
 from scripts.lib import ownership
 lock = ownership.locked
 def redirect(feature):
-    link = Path(sys.argv[1]).parent
+    link = Path(sys.argv[2]).parent
     link.unlink()
     link.symlink_to(link.parent / 'other')
     return lock(feature)
@@ -352,11 +354,11 @@ sys.argv.pop(0)
 runpy.run_path(sys.argv[0], run_name='__main__')
 """
         result = subprocess.run(
-            [sys.executable, "-B", "-c", script, SKILL, SKILL / "scripts/publish.py",
+            [sys.executable, "-B", "-c", script, SKILL, SKILL / "scripts/sdd.py", "publish",
              target, "--approved", self.digest(batch, target)],
             input=json.dumps(batch), text=True, capture_output=True)
         self.assertFalse((redirected / "issues").exists())
-        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.returncode, 0, result.stdout)
         self.assertTrue((self.feature / "issues/01-switch.md").exists())
 
     def unified(self, data, *args):
@@ -380,7 +382,10 @@ runpy.run_path(sys.argv[0], run_name='__main__')
 
     def test_unified_plain_publication_reuses_legacy_approval(self):
         rows = [self.migration()]
-        approval = self.digest(rows)
+        legacy = subprocess.check_output(
+            [sys.executable, "-B", SKILL / "scripts/publish.py", self.feature],
+            input=json.dumps(rows), text=True)
+        approval = legacy.splitlines()[0].removeprefix("approval: ")
         preview = self.unified(rows)
         self.assertEqual(preview.returncode, 0, preview.stderr)
         self.assertEqual(json.loads(preview.stdout)["approval"], approval)
@@ -400,7 +405,7 @@ runpy.run_path(sys.argv[0], run_name='__main__')
                     confirmed=["U01", "U02"])
 
     def test_design_survives_hidden_plan_and_evidence(self):
-        from scripts.lib.acceptance import requirements_digest
+        from scripts.api import requirements_digest
         from scripts.lib.tickets import parse_ticket
 
         data = self.plan()

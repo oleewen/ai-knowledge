@@ -51,7 +51,8 @@ class Timing(unittest.TestCase):
         import sys
 
         def command(*args):
-            return subprocess.run([sys.executable, timing.__file__, *args],
+            cli = Path(__file__).resolve().parents[2] / "scripts/sdd.py"
+            return subprocess.run([sys.executable, "-B", cli, "timing", *args],
                                   env={"PRIVATE": "secret-value"}, capture_output=True)
 
         identity = ("run-1", "02", "review", "1", "b"*40)

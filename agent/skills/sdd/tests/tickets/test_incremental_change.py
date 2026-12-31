@@ -49,7 +49,7 @@ class IncrementalChange(unittest.TestCase):
         from scripts.lib.change import plan, revise, versions
         from scripts.lib.publish import render
         from scripts.lib.tickets import parse_ticket
-        from scripts.lib.acceptance import requirements_digest
+        from scripts.api import requirements_digest
 
         def draft(version):
             source = dict(unit="U01", source="spec.md", version=version,
@@ -102,7 +102,7 @@ class AppendIndependent(unittest.TestCase):
     run_plan = test_publish.Replay.run_plan
 
     def test_original_result_survives_publication(self):
-        from scripts.lib.acceptance import acceptance_errors, requirements_digest
+        from scripts.api import acceptance_errors, requirements_digest
 
         path, record = self.record("01")
         before = path.read_bytes()

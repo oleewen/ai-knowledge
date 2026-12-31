@@ -319,7 +319,7 @@ class Preflight(test_recovery.RecoveryFixture):
         peer = self.git(self.main, "rev-parse", "HEAD")
         report = self.feature / "evidence/local.txt"
         report.write_text(f"{head} tests passed")
-        from scripts.lib.acceptance import requirements_digest
+        from scripts.api import requirements_digest
         record = dict(format_version=1, version=head, verdict="pass", dirty="clean",
                       commands="test", environment="local", results=["ok"],
                       requirements=requirements_digest(self.feature, "01"),

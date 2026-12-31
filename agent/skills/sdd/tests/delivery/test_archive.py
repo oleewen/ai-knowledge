@@ -255,7 +255,7 @@ class Archive(unittest.TestCase):
         self.archive("--apply")
 
     def test_concurrent_archive_rechecks_final_evidence(self):
-        from scripts.lib.acceptance import requirements_digest
+        from scripts.api import requirements_digest
         self.record("02")
         self.archive("--apply", fail=True)
         proof = self.feature / "evidence/log"

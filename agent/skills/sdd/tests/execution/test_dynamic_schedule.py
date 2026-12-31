@@ -41,7 +41,7 @@ def test_refresh_from_feature_without_waiting_for_slow_peer(tmp_path):
     feature = tmp_path / "spec-refresh"
     issues = feature / "issues"
     issues.mkdir(parents=True)
-    from scripts.lib.acceptance import requirements_digest
+    from scripts.api import requirements_digest
 
     graph = {**GRAPH, "02": ["05", "06"], "05": [], "06": []}
     for key, deps in graph.items():
