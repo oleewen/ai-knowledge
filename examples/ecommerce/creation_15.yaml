@@ -1,0 +1,75 @@
+# I03 · 15 · definitions-2，只在走查时补充 examples/ecommerce/candidates.yaml。
+# 基线 59ddc5c221334671faf26b387781c1a8fa3e303a，共识 §6.2 第 203–204 行。
+# 下列位置、凭据及去重键仅用于合成输入。正式编排、规则版本、BE 独立价值与消费均为 UNVERIFIED。
+# 四层只追到订单结构。创建 UC、订单项持久化、外部宿主、授权、实现和运行均为 UNVERIFIED。
+attributes:
+  SCN-CREATE:
+    goal: 买家创建订单
+    trigger: 买家提交订单信息
+    scope: 交易方案，先款后货
+    result: 创建凭据含订单及至少一项明细。订单成立另核确认凭据。
+  BP-CREATE:
+    activities:
+      - {local_id: POS-INPUT, activity: ACT-CHECK-INPUT}
+      - {local_id: POS-CREATE, activity: ACT-CREATE}
+      - {local_id: POS-RESERVE, activity: ACT-RESERVE}
+      - {local_id: POS-PAYMENT, activity: ACT-CHECK-PAYMENT}
+      - {local_id: POS-CONFIRM, activity: ACT-CONFIRM}
+    intermediate_states: [已创建待确认，库存或支付缺证]
+    recovery: 按原请求取回订单，补齐库存方锁定和支付方成功凭据后再确认
+  DC-CREATE: {}
+  DC-STATUS: {}
+  ACT-CHECK-INPUT: {meaning: 按原创建请求号核对重放}
+  ACT-CREATE:
+    writes: [{bo: BO-ORDER, instance: 新订单, components: [PART-ITEM]}]
+  ACT-RESERVE: {request: 请求库存方预占}
+  ACT-CHECK-PAYMENT: {meaning: 向支付方核实本单支付结果及实际发生时间}
+  ACT-CONFIRM:
+    writes: [{bo: BO-ORDER, instance: 当前订单, transitions: [TR-CONFIRM]}]
+  BO-ORDER:
+    components: [{local_id: PART-ITEM, name: 订单项, local_identity: 订单内行号}]
+    state_dimensions:
+      - {local_id: DIM-CREATION, states: [待确认, 已确认, 已取消], initial: 待确认, terminal: [已确认, 已取消]}
+    transitions:
+      - {local_id: TR-CONFIRM, dimension: DIM-CREATION, from: 待确认, to: 已确认}
+      - {local_id: TR-CANCEL, dimension: DIM-CREATION, from: 待确认, to: 已取消}
+  BE-CREATED:
+    subject: 交易订单
+    scope: 一次创建
+    credential: 订单及内部订单项创建记录
+    identity_basis: 创建请求号
+  BE-CONFIRMED:
+    subject: 交易订单
+    scope: 一次成立
+    credential: 库存锁定与支付成功均核实后的订单确认记录
+    identity_basis: 订单号和确认转换
+  SCN-TIMEOUT:
+    goal: 超时自动取消
+    trigger: 支付期限届满且尚未核实支付成功
+    scope: 交易方案的待确认订单，不登记买家取消申请
+    result: 仅关闭且未支付有据时记录超时取消。已支付终止取消，未知不判成功。
+  BP-TIMEOUT:
+    activities:
+      - {local_id: POS-CLOSE, activity: ACT-CLOSE-PAYMENT}
+      - {local_id: POS-VERIFY, activity: ACT-CHECK-PAYMENT}
+      - {local_id: POS-CANCEL, activity: ACT-CANCEL}
+    intermediate_states: [已请求关闭但结果未知, 已支付待核实]
+    recovery: 结果未知先查证或人工接管。已支付则终止取消，核实原支付时间后回到创建流程检查确认条件。
+  DC-CANCEL: {}
+  ACT-CLOSE-PAYMENT: {request: 到期请求支付方关闭本单支付}
+  ACT-CANCEL:
+    writes: [{bo: BO-ORDER, instance: 当前订单, transitions: [TR-CANCEL]}]
+  BE-CANCELLED:
+    subject: 交易订单
+    scope: 超时路径的一次有效取消
+    credential: 关联支付方已关闭且未支付凭据的超时取消记录
+    identity_basis: 订单号和取消转换
+  BR-CREATE: {}
+  BR-CONFIRM: {}
+  BR-TIMEOUT: {}
+
+# 仅为 §6.2 的模拟引用位置，不外推其他 refs、角色、消费或服务实现。
+rules:
+  ACT-CHECK-INPUT: BR-CREATE
+  ACT-CONFIRM: BR-CONFIRM
+  ACT-CLOSE-PAYMENT: BR-TIMEOUT

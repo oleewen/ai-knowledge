@@ -51,6 +51,10 @@ class Repository:
         require(not self.git("diff", "--cached", "--name-only", self.head, "--", *paths),
                 "目标存在暂存差异，先核对归属")
 
+    def check_snapshots(self, snapshots):
+        for path, expected in snapshots.items():
+            require(document.snapshot(self.root, path) == expected, f"基线变化，停止归档：{path}")
+
     def commit(self, changes, message, snapshots):
         # Construct the exact tree independently of both the user's index and later additions.
         with tempfile.TemporaryDirectory() as tmp:
@@ -66,11 +70,14 @@ class Repository:
             commit = self.git("commit-tree", tree, "-p", self.head, "-m", message).decode().strip()
         self.check_operation()
         self.clean_index(snapshots)
-        for path, expected in snapshots.items():
-            require(document.snapshot(self.root, path) == expected, "基线变化，停止提交")
         require(self.git("symbolic-ref", "HEAD").decode().strip() == self.branch, "分支变化")
+        self.check_snapshots(snapshots)
         self.git("update-ref", self.branch, commit, self.head)
+        # A concurrent edit after the ref moves must stop the remaining writes.
+        # Leave progress at the previous HEAD so the plan cannot be replayed.
+        self.check_snapshots(snapshots)
         self.git("reset", "-q", commit, "--", *changes)
+        self.check_snapshots(snapshots)
         self.head = commit
 
 
@@ -225,9 +232,10 @@ def finish(repo, args):
         log = repo.git("log", "-1", "--format=%B").decode().splitlines()
         require(f"Plan: {plan.plan_id}" in log and f"Start: {change['start']}" in log,
                 "无法确认批次进度")
-        require(original == change["content"], "已验收章节变化")
     else:
         require(repo.head == change["start"], "起点变化")
+    if done or args.action == "retry-settle":
+        require(original == change["content"], "仅重试结清，章节须与验收内容一致")
     anchor = overview.location(change["key"])[1]
     require(outside_section(original, anchor) == outside_section(change["content"], anchor),
             "仅允许变更验收小节正文")

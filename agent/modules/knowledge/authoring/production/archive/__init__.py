@@ -8,7 +8,8 @@ overview delta. Build failure keeps the accepted chapter and the open handoff.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from collections import Counter
+from dataclasses import dataclass
 from typing import Any, Mapping, Sequence
 
 from modules.knowledge.authoring.authoring import handoff as _handoff
@@ -59,7 +60,7 @@ def register_handoff_for_change(
 
 def archive_chapter(
     *,
-    overview_key: str,
+    overview_key: str | None = None,
     chapter: str,
     chapter_anchor: str,
     content: str,
@@ -76,12 +77,16 @@ def archive_chapter(
     affected_refs: Sequence[str] = (),
     write_chapter,
     apply_overview=None,
+    chapter_accepted: bool | None = None,
 ) -> ArchiveResult:
     """Archive one chapter with the required ordering and zero-write guards.
 
     ``write_chapter(chapter, content) -> bool`` performs the atomic local write;
     it is only called after authorization, governance PASS, unchanged baseline,
     and (for structured changes) handoff registration.
+    Direct writes retain their existing success result. Settlement via the
+    legacy callback requires explicit chapter acceptance. Linked rows must
+    use the batch plan with selected originals instead of this key callback.
     """
     if not authorized:
         raise ArchiveError("归档需要写入授权")
@@ -91,6 +96,11 @@ def archive_chapter(
         raise ArchiveError("基线已变化，拒绝写入")
     if not chapter or not chapter_anchor:
         raise ArchiveError("缺少目标章节或锚点")
+    if apply_overview is not None and overview_key and "#" in overview_key:
+        from modules.knowledge.authoring.authoring import overview as _overview
+
+        if _overview.location(overview_key)[0].endswith(".md"):
+            raise ArchiveError("链接表须按原文快照结清，不能只提供链接")
     handoff_record = None
     if structured_change:
         if records is None or not entity_id or not fields:
@@ -109,11 +119,13 @@ def archive_chapter(
             acceptance="章节、实体、受影响引用核验通过",
         )
     written = bool(write_chapter(chapter, content))
-    result = ArchiveResult(chapter=chapter, written=written, handoff=handoff_record)
-    if written and apply_overview is not None:
+    if chapter_accepted is None:
+        chapter_accepted = apply_overview is None
+    result = ArchiveResult(chapter=chapter, written=written, handoff=handoff_record,
+                           accepted=written and chapter_accepted)
+    if result.accepted and overview_key and apply_overview is not None:
         apply_overview(overview_key)
         result.settled_keys = (overview_key,)
-    result.accepted = written
     return result
 
 
@@ -128,6 +140,9 @@ def settle_after_acceptance(
 
     if not chapter_accepted:
         raise ArchiveError("章节未验收，不能结清 overview 要点")
+    counts = Counter(item.key for item in table.items)
+    if any(counts[key] != 1 for key in keys):
+        raise ArchiveError("overview 要点缺失或重名，不能按键结清")
     return _overview.settle(table, keys, verified=True)
 
 

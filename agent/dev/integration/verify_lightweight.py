@@ -133,7 +133,9 @@ def check(condition, detail):
         raise AssertionError(detail)
 
 
-def verify_design(schema):
+def verify_design(schema, baseline):
+    check(schema["version"] == "definitions-2" and baseline["version"] == "definitions-1",
+          "unexpected design or installation model")
     design = (ROOT / "DESIGN.md").read_text()
     types = []
     for layer, label in zip(LAYERS, ("企业", "业务", "系统", "应用")):
@@ -147,6 +149,11 @@ def verify_design(schema):
             expected = [] if cell == "—" else cell.split("、")
             check(re.findall(r"[A-Z]+", field) == expected, (layer, field, expected))
             check(schema["types"][layer].get(view, []) == expected, (layer, view))
+            # The installed chapter builder still consumes the 43-type baseline.
+            if (layer, view) == ("business", "business"):
+                check({"EP", "EI"} <= set(expected), expected)
+                expected = [kind for kind in expected if kind not in {"EP", "EI"}]
+            check(baseline["types"][layer].get(view, []) == expected, (layer, view, "baseline"))
             types.extend(expected)
     check(len(types) == len(set(types)), types)
     return set(types)
@@ -211,7 +218,9 @@ class Candidate:
         schema = source / model.SCHEMA
         schema.parent.mkdir(parents=True)
         target = json.loads(model.TOOL.read_bytes())
-        self.types = verify_design(target)
+        installed = self.agent / model.TOOL.relative_to(ROOT / "agent")
+        design = json.loads(installed.with_name("definitions-2.json").read_bytes())
+        self.types = verify_design(design, target)
         # As in test_federation, simulate a prior incompatible path layout.
         # Only the disposable old installer and its source see this fixture.
         legacy = dict(target, version="definitions-99", path="legacy/" + target["path"])

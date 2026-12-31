@@ -2,11 +2,58 @@
 
 > **定位**：四层职责、实体首次定义层、层间基数与事实所有权冲突处理的唯一真源。字段必填性见五视角 meta；关系见 [modules/knowledge/ontology/model/contracts/relations.md](relations.md)；引用见 [modules/knowledge/federation/contracts/federation.md](../../../federation/contracts/federation.md)；联邦配置见 [modules/knowledge/federation/contracts/federation.md](../../../federation/contracts/federation.md)。组件入口见 [README.md](../README.md)。
 
-**最后更新**：2026-12-07
+**现行规则更新**：2026-12-07 · **隔离候选更新**：2026-12-30
 
 ## 使命
 
 使架构决策透明、一致、可追溯；同一事实只维护一处正文。
+
+## 隔离候选的分类与迁移
+
+**共用校验及迁移契约唯一责任票为 `spec-business-knowledge-redesign/01`。** 版本选择、类型归属和拒收规则由本票登记，共享文件串行维护。03 依据契约核对逐库映射、有效引用和回退清单。下文四层职责及首次定义表仍约束正式 v2，候选不授权切换或双写。
+
+| 读取范围 | 企业 | 业务 | 系统 | 应用 | 总计 | 消费入口 |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| [现行 v2](../schemas/schema.json) | 9 | 9 | 17 | 9 | 44 | 正式实体、联邦校验、业务方案查询及旧联邦测试 |
+| [设计基线 definitions-1](../schemas/definitions.json) | 8 | 10 | 17 | 8 | 43 | `d0bd1924` 候选、章节构建、安装与升级指纹、旧重建测试 |
+| [隔离目标 definitions-2](../schemas/definitions-2.json) | 8 | 12 | 17 | 8 | 45 | 只读主定义预览和统一校验的显式候选输入 |
+
+同一行的类型共享首次定义层变化。下表中的“保留”只确认类型和层级，关系及事实仍须逐项核实。
+
+| 类型 | v2 | definitions-1 | definitions-2 | 迁移消费者与核对事项 |
+| --- | --- | --- | --- | --- |
+| VC、VS、BU、TC | 企业 | 企业 | 企业 | 保留，核对阶段、组织与技术供给引用 |
+| BD、EC、BS、BI | 企业 | 企业 | 企业 | 保留，核对域授权、主责与协同、基础身份字典 |
+| BSD | 企业各级 | 业务 | 业务 | 企业治理域归 BD，自治域迁入相应 BS，按责任拆并，复核 EC、DC、BC |
+| DC、SCN、BP、ACT、RR、BO、BR、BE | 业务 | 业务 | 业务 | 保留，流程、规则、事件与角色查询按新引用位置复核 |
+| PL | 业务 | 业务 | 业务 | 保留，PD 和 UC 核对产品归属与服务条目 |
+| EP | 内嵌 | 内嵌 | 业务 | 从宿主拆出契约，核对唯一 DC 和 BP、ACT、BR 的引用 |
+| EI | 无独立类型 | 无独立类型 | 业务 | 从旧绑定分离实现，核对实现方、EP 与当前 BS 集成范围 |
+| ST | 内嵌 | 内嵌 | 取消 | BP 逐项映射到活动引用或编排位置，复核数字化要求与 UC，三版均不计类 |
+| BC、AGG、AB、EVT | 系统 | 系统 | 系统 | 保留，核对 BSD、BO、BE 及应用实现 |
+| PD、PM、FT、UC、SR | 系统 | 系统 | 系统 | 保留，分别核对 UC 指向 ACT 和本 PL 服务的关系 |
+| SYS、SC、APP、MS、AC | 系统 | 系统 | 系统 | 保留，核对宿主、权限和 AS 实现链 |
+| DD、ENT | 系统 | 系统 | 系统 | 保留，核对逻辑归属与应用结构承载 |
+| 系统 DS → DB | 系统 DS | 系统 DB | 系统 DB | 逻辑存储，复核应用 DS、MW 到 DB 的引用 |
+| TBL → DS | 应用 TBL | 应用 DS 表子类型 | 同基线 | 表结构，复核 AS 读写及 ENT 承载 |
+| PDS → DS | 应用 PDS | 应用 DS | 同基线 | 非表结构，与表共用一类 DS，核对具体结构与数据血缘 |
+| DE、VO、DMS、AS、API、MW、CMP | 应用 | 应用 | 应用 | 保留，按聚合、服务和物理绑定复核实现证据 |
+
+从 44 到 43，BSD 换层，逻辑存储改名，两种物理结构合一。从 43 到 45，只增加独立 EP、EI。按来源版本、层和完整身份核对一对一、拆分与合并映射，禁止前缀替换。缺证或不可见的引用阻断对应迁移，历史快照原样保留。
+
+切换前分别复验下列消费者，保留旧回归的来源版本。
+
+- `test_four_layer_federation`、`test_business_solution_knowledge`、`test_unified_cutover_15` 与 `test_final_acceptance_14_16` 仍验证正式 44 类。核对实体读写、联邦关系、查询与派生产物。
+- `test_lightweight` 按新设计核对 45 类，按原安装输入重建 43 类。核对章节构建、模板、索引、`kb-install` 模型指纹与 `kb-upgrade` 迁移预览。
+- `test_target_contract` 对照三版逐类型归属，检查新旧主定义的隔离读取与拒收。
+
+### 候选读法
+
+[模型预览](../../cli/scripts/validate.py) 的 `definitions` 子命令与[统一校验](../../../instance/cli/scripts/validate-knowledge.sh) 的 `--definitions --json` 均从标准输入读取单个 JSON 快照。按 `model` 显式分流，旧新快照分开传入，`previous` 与当前声明须同版。未知版本、重复字段及混用旧记录均拒绝。省略事实时仅预览身份，完整校验显式给出 `"validation":"full"`。统一入口不与正式库参数合用，不读写生产数据。
+
+目标 BP 以 `attributes.activities` 中的 `local_id` 和 `activity` 直接定位 ACT。拒收独立 ST、`steps`、旧内嵌 `extensions` 及失效的步骤引用。EP 的 `host` 是 DC，EI 的 `host` 标识提供方 BS，`relations.implements` 指向一个 EP。提供实现不授予集成或使用权。
+
+本票的通过范围限于分类和上述结构。基线中的 EC 消费、ACT 直接绑定 RR、SCN 处理 BE、BI 维度规则仍待 04、06、07、09 分别核对。扩展选用和产品承接由 08、10 验证。候选通过不能证明授权、联邦迁移或实际执行。
 
 ## 四层职责边界
 

@@ -9,3 +9,9 @@ migrations:
     scope: 只读历史夹具，仅供显式迁移参考
     entry: agent/dev/migrations/ontology-v1
     evidence: ""
+  - id: business-kb-redesign
+    title: 业务知识库四层存量迁移预检
+    status: planned
+    scope: 仅核对固定快照及隔离恢复，不执行正式迁移
+    entry: agent/dev/migrations/business-kb-redesign
+    evidence: agent/dev/migrations/business-kb-redesign/README.md

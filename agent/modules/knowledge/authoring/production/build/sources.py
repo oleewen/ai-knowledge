@@ -7,10 +7,14 @@ from pathlib import Path
 from modules.core.foundation.common.markdown import parse_markdown
 
 
+class GitReadError(ValueError):
+    """A pinned Git object could not be read."""
+
+
 def git(root, *args):
     result = subprocess.run(["git", "--no-replace-objects", "-C", root, *args], capture_output=True)
     if result.returncode:
-        raise ValueError(f"Git 读取失败 {root}: {result.stderr.decode(errors='replace')}")
+        raise GitReadError(f"Git 读取失败 {root}: {result.stderr.decode(errors='replace')}")
     return result.stdout
 
 
@@ -54,7 +58,7 @@ def nested(block):
     return data
 
 
-def sections(path, raw):
+def sections(path, raw, *, preserve=False):
     parsed = parse_markdown(raw)
     if parsed["diagnostics"]:
         raise ValueError(f"{path} Markdown 未闭合")
@@ -100,10 +104,13 @@ def sections(path, raw):
         if not isinstance(bindings, list) or not all(isinstance(b, dict) for b in bindings):
             raise ValueError("bindings 必须为对象列表")
         row.update(extra)
-        yield row, dict(chapter=path, title=section["heading"], body=body, bindings=bindings)
+        detail = dict(chapter=path, title=section["heading"], body=body, bindings=bindings)
+        if preserve:
+            detail["source"] = raw[start:end].decode()
+        yield row, detail
 
 
-def read(root, commit):
+def read(root, commit, *, preserve=False):
     for entry in git(root, "ls-tree", "-rz", commit, "--", "knowledge").split(b"\0"):
         if not entry:
             continue
@@ -117,7 +124,7 @@ def read(root, commit):
         if mode not in (b"100644", b"100755"):
             raise ValueError(f"章节路径不是普通文件 {path}")
         if path.suffix == ".md":
-            yield from sections(str(path), git(root, "cat-file", "blob", oid))
+            yield from sections(str(path), git(root, "cat-file", "blob", oid), preserve=preserve)
 
 
 def unique(pairs):

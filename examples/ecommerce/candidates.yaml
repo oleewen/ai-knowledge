@@ -1,0 +1,278 @@
+# 交易示例候选输入，路径从仓库根起算。只冻结来源和可核对的候选语义。
+model: definitions-2
+base: 2c0b9e5694f2206f71589ec4d068e4eb8686d51e
+consensus:
+  source: business-design-consensus.md
+  sha256: 1326123d5b4b699207c627924f800c1456a7880591b7869463426ae35d605cd9
+  scope: §6.1 九类 64 项是复核输入，含合并和拆分后的候选。行号按此摘要定位。
+  final_count: UNVERIFIED
+  limits: 正式主定义、全联邦身份冲突、授权、实现、运行与指标均为 UNVERIFIED。
+enterprise:
+  - examples/ecommerce/enterprise/knowledge/business/chapters/domain.md
+  - examples/ecommerce/enterprise/knowledge/business/chapters/solutions.md
+mapping:
+  EC-EXAMPLE:
+    source: enterprise/knowledge/business/EC/EC-EXAMPLE.md
+    target: EC-EXAMPLE
+    evidence:
+      - enterprise/knowledge/business/BS/BS-EXAMPLE.md
+      - enterprise/knowledge/business/VS/VS-PURCHASE.md
+      - enterprise/knowledge/business/VS/VS-CANCEL.md
+    decision: >-
+      企业主定义，无 BS 宿主。订单管理仅证实购买确认、取消受理时核实订单状态，
+      扩至全部订单管理为 UNVERIFIED。交易中心主责，订单组承接订单服务。
+      旧 maps_to 指向企业 BSD-EXAMPLE，隔离示例 domain 指向 BD-EXAMPLE。
+      VS-PURCHASE/confirm 与 VS-CANCEL/cancel 均需要该能力。
+      购买止于买家签收，交易完成另判。取消价值流追踪至到账，交易交接只核对适用凭据。
+  BP-EXAMPLE:
+    source: business/knowledge/business/BP/BP-EXAMPLE/BP-EXAMPLE.md
+    target: BP-EXAMPLE
+    decision: >-
+      BS-EXAMPLE 的买家取消订单，沿用本人申请、取消记录、库存回执和已支付时的退款受理核对。
+      不并入超时自动取消。旧表无稳定活动位置，申请登记与订单取消的对应关系为 UNVERIFIED。
+  PL-EXAMPLE:
+    source: business/knowledge/product/PL/PL-EXAMPLE/PL-EXAMPLE.md
+    target: PL-EXAMPLE
+    evidence: [system/knowledge/product/PD/PD-EXAMPLE/PD-EXAMPLE.md]
+    decision: >-
+      BS-EXAMPLE 的订单产品线，支撑 BP-EXAMPLE，PD-EXAMPLE 的 parent 保持原值。
+      保留 PL-PLATFORM-EXAMPLE、TC-MESSAGE 消费线索，具体服务和 UC 承接为 UNVERIFIED。
+  PL-ORDER:
+    source: examples/ecommerce/business/knowledge/product/chapters/line.md
+    inbound: examples/ecommerce/system/knowledge/product/chapters/cancel.md
+    target: PL-EXAMPLE
+    migration: UNVERIFIED
+    decision: 同名同宿主，仅将旧示例身份对应到候选。服务范围等价性为 UNVERIFIED，保留 PD-ORDER.line 原引用。
+  BO-ORDER:
+    source: examples/ecommerce/business/knowledge/business/chapters/order.md
+    target: BO-ORDER
+    evidence:
+      - examples/ecommerce/system/knowledge/business/chapters/aggregate.md
+      - examples/ecommerce/system/knowledge/data/chapters/order.md
+    decision: 沿用交易订单身份，保留 AGG-ORDER.object 和 DD-ORDER.objects。新增内部订单项的持久化为 UNVERIFIED。
+
+# 各组共享主定义主题、宿主、来源行号。ACT 逐项指定行号。除 mapping 外的新 ID 仅用于本清单。
+# relations 是可预览的候选关系。refs 仅为核对线索，方向、绑定、位置和授权均为 UNVERIFIED。
+# 所有业务候选归交易库。主题按共识 §2，PL 在产品视角，其余在业务视角。
+groups:
+  DC:
+    topic: 业务能力
+    host: BS-EXAMPLE
+    line: 174
+    items:
+      - {id: DC-CREATE, name: 订单创建, note: 先创建后确认，库存与支付由外部核实（203）}
+      - {id: DC-STATUS, name: 订单状态核实, relations: {supports: [EC-EXAMPLE]}, note: 仅核实状态，参见企业身份核对}
+      - {id: DC-CANCEL, name: 订单取消, note: 核对订单取消和申请结清两个结果（208）}
+      - {id: DC-REFUND, name: 退款申请管理, note: 跟踪申请，支付方执行退款（210–211）}
+      - {id: DC-PROGRESS, name: 交付进度查询, refs: [BS-FULFILLMENT], note: 展示核实结果，履约方核齐签收（212）}
+      - {id: DC-COMPLETE, name: 交易完成确认, note: 按订单生命周期确认，独立于签收（199、212）}
+  SCN:
+    topic: 业务场景
+    host: BS-EXAMPLE
+    line: 175
+    references: 入口由 BP.scenario 反查。判据引用 §6.2。
+    items:
+      - {id: SCN-CREATE, name: 买家创建订单, note: 创建和确认分别留证（203）}
+      - {id: SCN-CANCEL, name: 买家取消订单, note: 支付状态分支共用场景，重放不重复建申请（205）}
+      - {id: SCN-TIMEOUT, name: 超时自动取消, note: 确认关闭且未支付才能取消（204）}
+      - {id: SCN-PROGRESS, name: 查询交付进度, note: 以履约方核实的必要包裹为准（212）}
+      - {id: SCN-COMPLETE, name: 交易完成确认, note: 买家确认或期限届满后核实条件（212）}
+      - {id: SCN-RECOVER, name: 退款异常追回, note: 按原号查证，独立追回的触发与终点 UNVERIFIED（210–211）}
+  BP:
+    topic: 业务流程
+    host: BS-EXAMPLE
+    line: 176
+    references: 六条主流程按第 175 行场景暂名。除 BP-EXAMPLE 外的名称及入口配对为推定，正式编排 UNVERIFIED。refs 不表示执行顺序。
+    items:
+      - id: BP-CREATE
+        name: 买家创建订单
+        relations: {scenario: [SCN-CREATE]}
+        refs: [ACT-CHECK-INPUT, ACT-CREATE, ACT-RESERVE, ACT-CHECK-PAYMENT, ACT-CONFIRM]
+      - id: BP-EXAMPLE
+        name: 买家取消订单
+        relations: {scenario: [SCN-CANCEL]}
+        refs: [ACT-REGISTER, ACT-CHECK-STATUS, ACT-ELIGIBILITY, ACT-CHECK-AMOUNT, ACT-REVIEW-REFUND,
+               ACT-STOP-DELIVERY, ACT-CANCEL, ACT-SETTLE, ACT-RELEASE, BP-REFUND, ACT-HANDOFF]
+      - id: BP-TIMEOUT
+        name: 超时自动取消
+        relations: {scenario: [SCN-TIMEOUT]}
+        refs: [ACT-CLOSE-PAYMENT, ACT-CHECK-PAYMENT, ACT-CANCEL, ACT-SETTLE, ACT-RELEASE, ACT-HANDOFF]
+        note: 仅结清已有在途申请，不创建买家申请（209）
+      - id: BP-PROGRESS
+        name: 查询交付进度
+        relations: {scenario: [SCN-PROGRESS]}
+        refs: [ACT-CHECK-PROGRESS, ACT-PROVIDE-PROGRESS]
+      - id: BP-COMPLETE
+        name: 交易完成确认
+        relations: {scenario: [SCN-COMPLETE]}
+        refs: [ACT-CHECK-COMPLETION, ACT-COMPLETE]
+      - id: BP-RECOVER
+        name: 退款异常追回
+        relations: {scenario: [SCN-RECOVER]}
+        refs: [ACT-CHECK-ACCEPTANCE, ACT-TRACK-REFUND]
+      - id: BP-REFUND
+        name: 申请退款
+        refs: [ACT-CREATE-REFUND, ACT-SUBMIT-REFUND, ACT-CHECK-ACCEPTANCE, ACT-TRACK-REFUND]
+        note: 已支付且已取消时进入子流程，无独立入口依据（210）
+  ACT:
+    topic: 业务活动
+    host: BS-EXAMPLE
+    references: 主 DC 按第 188–193 行分组。第 195 行将是否复核与人工复核合并，新增结清，拆分创建与提交。角色留给引用位置。
+    items:
+      - {id: ACT-CHECK-INPUT, name: 核实订单信息, line: 188, relations: {primary_domain: [DC-CREATE]}, refs: [BR-CREATE]}
+      - {id: ACT-CREATE, name: 创建订单, line: 188, relations: {primary_domain: [DC-CREATE]}, refs: [BO-ORDER]}
+      - {id: ACT-RESERVE, name: 请求库存预占, line: 188, relations: {primary_domain: [DC-CREATE]}}
+      - {id: ACT-CONFIRM, name: 确认订单成立, line: 188, relations: {primary_domain: [DC-CREATE]}, refs: [BO-ORDER, BR-CONFIRM]}
+      - {id: ACT-CHECK-STATUS, name: 核实订单状态, line: 189, relations: {primary_domain: [DC-STATUS]}, refs: [BO-ORDER]}
+      - {id: ACT-CHECK-PAYMENT, name: 核实支付结果, line: 189, relations: {primary_domain: [DC-STATUS]}}
+      - {id: ACT-REGISTER, name: 登记取消申请, line: 190, relations: {primary_domain: [DC-CANCEL]}, refs: [BO-CANCELLATION]}
+      - {id: ACT-ELIGIBILITY, name: 核实取消资格, line: 190, relations: {primary_domain: [DC-CANCEL]}, refs: [BR-ELIGIBILITY]}
+      - {id: ACT-CLOSE-PAYMENT, name: 请求关闭支付, line: 190, relations: {primary_domain: [DC-CANCEL]}, refs: [BR-TIMEOUT]}
+      - {id: ACT-STOP-DELIVERY, name: 请求停止履约, line: 190, relations: {primary_domain: [DC-CANCEL]}, refs: [BS-FULFILLMENT]}
+      - {id: ACT-CANCEL, name: 确认订单取消, line: 190, relations: {primary_domain: [DC-CANCEL]}, refs: [BO-ORDER]}
+      - {id: ACT-SETTLE, name: 结清取消申请, line: 190, relations: {primary_domain: [DC-CANCEL]}, refs: [BO-CANCELLATION]}
+      - {id: ACT-RELEASE, name: 请求释放库存, line: 190, relations: {primary_domain: [DC-CANCEL]}}
+      - {id: ACT-HANDOFF, name: 核实取消交接结果, line: 190, relations: {primary_domain: [DC-CANCEL]}, refs: [BO-ORDER, BO-REFUND]}
+      - {id: ACT-CHECK-AMOUNT, name: 核实退款额度, line: 191, relations: {primary_domain: [DC-REFUND]}, refs: [BR-AMOUNT]}
+      - {id: ACT-REVIEW-REFUND, name: 退款资格复核, line: 191, relations: {primary_domain: [DC-REFUND]}, refs: [BR-REVIEW, BO-CANCELLATION]}
+      - {id: ACT-CREATE-REFUND, name: 创建退款申请, line: 191, relations: {primary_domain: [DC-REFUND]}, refs: [BO-REFUND]}
+      - {id: ACT-SUBMIT-REFUND, name: 提交退款申请, line: 191, relations: {primary_domain: [DC-REFUND]}, refs: [BO-REFUND]}
+      - {id: ACT-CHECK-ACCEPTANCE, name: 核实退款受理结果, line: 191, relations: {primary_domain: [DC-REFUND]}, refs: [BO-REFUND]}
+      - {id: ACT-TRACK-REFUND, name: 跟踪退款结果, line: 191, relations: {primary_domain: [DC-REFUND]}, refs: [BO-REFUND]}
+      - {id: ACT-CHECK-PROGRESS, name: 核实交付进度, line: 192, relations: {primary_domain: [DC-PROGRESS]}, refs: [BS-FULFILLMENT]}
+      - {id: ACT-PROVIDE-PROGRESS, name: 提供交付进度, line: 192, relations: {primary_domain: [DC-PROGRESS]}}
+      - {id: ACT-CHECK-COMPLETION, name: 核实交易完成条件, line: 193, relations: {primary_domain: [DC-COMPLETE]}, refs: [BR-COMPLETE, BR-DEADLINE]}
+      - {id: ACT-COMPLETE, name: 确认交易完成, line: 193, relations: {primary_domain: [DC-COMPLETE]}, refs: [BO-ORDER]}
+  RR:
+    topic: 职责角色
+    host: BS-EXAMPLE
+    line: 178
+    references: 仅列核对流程。主责、执行、代办权限、人员和数据范围均为 UNVERIFIED，不将订单专员自动等同订单处理员。
+    items:
+      - {id: RR-BUYER, name: 买家, refs: [BP-CREATE, BP-EXAMPLE]}
+      - {id: RR-ORDER, name: 订单处理员, refs: [BP-CREATE, BP-TIMEOUT]}
+      - {id: RR-SERVICE, name: 客服专员, refs: [BP-EXAMPLE]}
+      - {id: RR-REFUND, name: 退款处理员, refs: [BP-REFUND, BP-RECOVER]}
+      - {id: RR-REVIEWER, name: 退款审核员, refs: [BP-EXAMPLE]}
+  BO:
+    topic: 业务对象
+    host: BS-EXAMPLE
+    line: 179
+    references: 第 195 行给出关联。订单项仅有订单内局部身份，订单取消与结清申请分开写入（208）。
+    items:
+      - {id: BO-ORDER, name: 交易订单, relations: {related: [BO-CANCELLATION]}, note: 一至多项订单项，零至多份取消申请}
+      - {id: BO-CANCELLATION, name: 取消申请, relations: {related: [BO-REFUND]}, note: 对应零或一笔退款申请，保留复核依据}
+      - {id: BO-REFUND, name: 退款申请, note: 每次取消最多一笔，待提交与已受理分开（210）}
+  BR:
+    topic: 业务规则
+    host: BS-EXAMPLE
+    line: 180
+    references: 由 ACT.refs 定位待核实的引用位置。实际条款、版本、金额和期限为 UNVERIFIED。
+    items:
+      - {id: BR-CREATE, name: 订单创建, note: 重放不新增订单或事实（203）}
+      - {id: BR-CONFIRM, name: 订单确认, note: 库存锁定且支付成功（203）}
+      - {id: BR-ELIGIBILITY, name: 取消资格, note: 本人权限与发货状态分判（205、207）}
+      - {id: BR-TIMEOUT, name: 超时取消, note: 关闭未知先查证（204）}
+      - {id: BR-AMOUNT, name: 退款额度, note: 按申请提交时有效政策核算（206）}
+      - {id: BR-REVIEW, name: 退款复核, note: 区分免复核、通过、驳回、未知（206）}
+      - {id: BR-COMPLETE, name: 交易完成, note: 买家确认或期限届满后核实（212）}
+      - {id: BR-DEADLINE, name: 自动确认期限, note: 从最后一个必要包裹实际签收起算（212）}
+  BE:
+    topic: 业务事件
+    host: BS-EXAMPLE
+    line: 181
+    references: §3.3 的独立事实价值、事实去重键及 BP 消费证据均为 UNVERIFIED。refs 指成立依据线索，禁止据此补写 handles。
+    items:
+      - {id: BE-CREATED, name: 订单已创建, refs: [ACT-CREATE], note: 创建凭据（203）}
+      - {id: BE-CONFIRMED, name: 订单已确认, refs: [ACT-CONFIRM], note: 确认凭据与创建分开（203）}
+      - {id: BE-CANCELLED, name: 订单已取消, refs: [ACT-CANCEL], note: 一次有效取消及真实原因（208–209）}
+      - {id: BE-COMPLETED, name: 交易已完成, refs: [ACT-COMPLETE], note: 实际确认时间，不能倒填签收时间（212）}
+  PL:
+    topic: 产品线
+    host: BS-EXAMPLE
+    line: 184
+    items:
+      - {id: PL-EXAMPLE, name: 订单产品线, refs: [BP-EXAMPLE, DC-CREATE, DC-CANCEL, DC-PROGRESS], note: 供给范围参见同名身份核对}
+
+# 企业分配以 enterprise 两章为准。协同不转移主责，旧使用记录不推导 EC 消费或 DC 开放授权。
+responsibility:
+  EC-EXAMPLE: BS-EXAMPLE
+  EC-DELIVERY: BS-FULFILLMENT
+  EC-SIGN: BS-LOGISTICS
+  EC-PLATFORM: BS-TECH
+boundaries:
+  delivery: >-
+    BS-FULFILLMENT 组织交付并核齐必要包裹。BS-LOGISTICS 逐包回传签收凭证，
+    BS-TECH 传递通知，两者协同交付。交易仅查询和展示进度，不凭通知判签收。
+    外部 DC 的身份、开放与 use 关系均为 UNVERIFIED（§3.1、212）。
+  payment_and_stock: >-
+    库存方确认预占及释放。支付方确认关闭、退款受理与到账，部分受理不足以结清整笔交接。
+    交易不能改库存或支付账。外部宿主与实际执行 UNVERIFIED（204、210–211，
+    examples/ecommerce/system/knowledge/application/chapters/order.md C02、C03）。
+  isolated_fixture: >-
+    agent/dev/integration/fixtures/fulfilment/docs/knowledge/business/BO/BO-ORDER/BO-ORDER.md
+    的 BO-ORDER 由 BS-FULFILLMENT 主定义。该夹具与交易示例分开，跨库同一性 UNVERIFIED，禁止合并。
+    同一夹具的 BP-REUSE 选用 PL-EXAMPLE 不取得产品归属。
+pending:
+  BSD:
+    status: UNVERIFIED
+    topic: 业务子域
+    line: 173
+    evidence:
+      - enterprise/knowledge/business/BD/BD-EXAMPLE/BSD-EXAMPLE.md
+      - enterprise/knowledge/business/BD/BD-EXAMPLE/BSD-EXAMPLE-L2.md
+      - enterprise/knowledge/business/BD/BD-EXAMPLE/BSD-EXAMPLE-L3.md
+      - examples/ecommerce/business/knowledge/business/chapters/order.md
+      - examples/ecommerce/system/knowledge/application/chapters/order.md
+      - system/knowledge/business/README.md
+    missing: >-
+      §3.1 要求根域授权。示例 BS-EXAMPLE 无 authorized_domains，不能从域名或 EC 主责推断授权。
+      六项 DC 均缺业务域分配依据，未声明不等于明确未分配，不补 domain 或 parent。
+      BC-EXAMPLE 旧目录不能证明其映射。各旧子域转 BD、迁入或拆分的决定均为 UNVERIFIED。
+    review:
+      - old: BSD-EXAMPLE
+        capability: EC-EXAMPLE
+        host: BS-EXAMPLE
+        candidate: BSD-EXAMPLE
+        domain: BD-EXAMPLE
+        note: 企业旧一级域与业务示例订单子域同 ID。保留 BC-ORDER.maps_to 线索，跨层等价 UNVERIFIED。
+      - {old: BSD-EXAMPLE-L2, capability: EC-DELIVERY, host: BS-FULFILLMENT, candidate: UNVERIFIED}
+      - {old: BSD-EXAMPLE-L3, capability: EC-SIGN, host: BS-LOGISTICS, candidate: UNVERIFIED}
+  EP:
+    status: UNVERIFIED
+    topic: 业务扩展
+    line: 182
+    missing: §4.2 独立增替或组合需求、唯一目标位置、契约和组合约束均为 UNVERIFIED。以下仅为核对方向，未分配 EP 身份。
+    positions:
+      - name: 取消申请受理方式
+        host: DC-CANCEL
+        reference: BP-EXAMPLE
+        note: 核对 ACT-REGISTER 引用位置能否独立切换办理方式。固定角色差异可留在 BP。
+      - name: 可退款金额计算
+        host: DC-REFUND
+        reference: BR-AMOUNT
+        note: 核对可替换算法依据。第 206 行只说明按提交时政策核算，普通判断可留在 BR。
+  EI:
+    status: UNVERIFIED
+    topic: 业务扩展
+    line: 183
+    host: UNVERIFIED
+    implements: UNVERIFIED
+    missing: >-
+      §4.2–4.3 缺提供方 BS、已核定的唯一 EP、绑定的角色和服务方式或规则、
+      适用条件、集成 BS 声明及执行授权。自助、代办和库存分配讨论均不计为本例已集成实现。
+
+verification:
+  scope: I01，按 base 的 definitions-2 模型预览及统一校验 --definitions --json，只读。
+  identities: 九类全部候选的类型和身份预览通过。BS 宿主及 refs 另对照清单，未签发正式 ID。
+  positive: >-
+    PASS。用 enterprise 两章的 10 项声明及 groups 中除 BE 外的 60 项候选做 full 预览。
+    仅投影类型、身份、宿主和 relations。未把 refs、pending、历史映射或讨论位置当成模型事实。
+  counterexample:
+    capability: DC-PROGRESS
+    wrong_host: BS-FULFILLMENT
+    result: FAIL。保留交易方 ACT-CHECK-PROGRESS 的主 DC 引用时，跨宿主被拒绝。
+  limitation: >-
+    加回四项 BE 的 full 预览为 FAIL，首报 BE-CREATED 缺少事件承接。
+    §3.3 允许暂无消费者，当前模型仍强制承接。保持消费证据 UNVERIFIED，不虚构流程。
+    以上结果不证明企业授权、跨库迁移、事件成立、扩展生效或实际执行。

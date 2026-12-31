@@ -1,0 +1,492 @@
+{
+  "version": "definitions-2",
+  "path": "{layer}/knowledge/{view}/{type}/{id}.md",
+  "types": {
+    "enterprise": {
+      "business": ["VC", "VS", "BD", "EC", "BU", "BS", "BI"],
+      "technical": ["TC"]
+    },
+    "business": {
+      "business": ["BSD", "DC", "SCN", "BP", "ACT", "RR", "BO", "BR", "BE", "EP", "EI"],
+      "product": ["PL"]
+    },
+    "system": {
+      "business": ["BC", "AGG", "AB", "EVT"],
+      "product": ["PD", "PM", "FT", "UC", "SR"],
+      "application": ["SYS", "SC", "APP", "MS", "AC"],
+      "data": ["DD", "DB", "ENT"]
+    },
+    "application": {
+      "business": ["DE", "VO", "DMS"],
+      "application": ["AS", "API"],
+      "data": ["DS"],
+      "technical": ["MW", "CMP"]
+    }
+  },
+  "optional_topics": {
+    "business": ["业务概述", "运作模式", "业务子域", "业务能力", "业务场景", "业务流程", "业务活动", "职责角色", "业务对象", "业务规则", "业务事件", "业务身份", "业务扩展", "业务术语"],
+    "product": ["产品概述", "产品线"],
+    "application": ["应用概述", "业务数字化"],
+    "data": ["数据概述", "公共数据标准", "数据权责与共享", "数据质量", "数据生命周期"],
+    "technical": ["技术概述", "业务非功能性需求"]
+  },
+  "records": {
+    "activity_scope": {
+      "activity": {"target": "ACT", "verb": "activities", "scalar": true, "required": true},
+      "process": {"target": "BP", "scalar": true},
+      "position": {},
+      "scenario": {"target": "SCN", "scalar": true},
+      "identity": {"target": "BI", "scalar": true},
+      "implementation": {"target": "EI", "scalar": true},
+      "role": {"target": "RR", "scalar": true}
+    },
+    "digitalization": {
+      "process": {"target": "BP", "scalar": true, "required": true},
+      "position": {"required": true},
+      "scenario": {"target": "SCN", "scalar": true},
+      "identity": {"target": "BI", "scalar": true},
+      "implementation": {"target": "EI", "scalar": true},
+      "line": {"target": "PL", "scalar": true, "verb": "selected_line"},
+      "service": {"target": "PL", "fragment": "services", "separator": "#", "scalar": true, "verb": "selected_service"},
+      "trigger": {},
+      "collaboration": {},
+      "takeover": {},
+      "mode": {"enum": ["manual", "assisted", "automatic"], "required": true}
+    },
+    "product_service": {
+      "local_id": {"required": true},
+      "supplies": {"target": "DC", "required": true, "min": 1},
+      "open_to": {"target": "BS", "verb": "service_open_to"},
+      "consumes": {"target": "PL", "fragment": "services", "separator": "#", "cross_host": true}
+    },
+    "permission": {
+      "case": {"target": "UC", "scalar": true, "required": true},
+      "role": {"target": "RR", "scalar": true, "required": true}
+    },
+    "nfr": {
+      "local_id": {"required": true},
+      "solution": {"target": "BS", "scalar": true},
+      "capability": {"target": "DC", "scalar": true},
+      "scenario": {"target": "SCN", "scalar": true},
+      "process": {"target": "BP", "scalar": true},
+      "activity": {"target": "ACT", "scalar": true},
+      "line": {"target": "PL", "scalar": true},
+      "service": {"target": "PL", "fragment": "services", "separator": "#", "scalar": true},
+      "event": {"target": "BE", "scalar": true},
+      "condition": {"required": true},
+      "scope": {"required": true},
+      "start": {"required": true},
+      "end": {"required": true},
+      "target": {"required": true},
+      "measurement": {"required": true},
+      "acceptance": {"required": true},
+      "enterprise_standard": {}
+    },
+    "nfr_design": {
+      "local_id": {"required": true},
+      "requirement": {"target": "BS", "fragment": "nfrs", "scalar": true, "required": true},
+      "responsibility": {"required": true}
+    },
+    "nfr_implementation": {
+      "design": {"target": "SYS", "fragment": "nfr_designs", "scalar": true, "required": true},
+      "evidence": {"required": true},
+      "local_tests": {"type": "strings"}
+    },
+    "data_quality": {
+      "field": {"target": "BO", "fragment": "fields", "scalar": true, "required": true},
+      "rule": {"target": "BR", "scalar": true},
+      "scope": {"required": true},
+      "metric": {"required": true},
+      "frequency": {"required": true},
+      "exception": {"required": true}
+    },
+    "data_lifecycle": {
+      "field": {"target": "BO", "fragment": "fields", "scalar": true, "required": true},
+      "archive": {"required": true},
+      "retention": {"required": true},
+      "destruction": {"required": true},
+      "exceptions": {"required": true}
+    },
+    "data_standard": {
+      "local_id": {"required": true},
+      "meaning": {"required": true},
+      "enterprise_standard": {}
+    },
+    "data_access": {
+      "field": {"target": "BO", "fragment": "fields", "scalar": true, "required": true},
+      "purposes": {"type": "strings", "min": 1, "required": true},
+      "recipients": {"target": "BS", "min": 1, "required": true},
+      "reshare": {"enum": [true, false], "required": true}
+    },
+    "data_sharing": {
+      "field": {"target": "BO", "fragment": "fields", "scalar": true, "required": true},
+      "owner": {"required": true},
+      "classification": {"required": true},
+      "masking": {"required": true},
+      "protection": {"required": true},
+      "role": {"target": "RR", "scalar": true, "required": true},
+      "rule": {"target": "BR", "scalar": true, "required": true},
+      "purposes": {"type": "strings", "min": 1, "required": true},
+      "recipients": {"target": "BS", "min": 1, "required": true},
+      "reshare": {"enum": [true, false], "required": true}
+    },
+    "bo_field": {
+      "local_id": {"required": true},
+      "name": {"required": true},
+      "source": {"target": "BO", "fragment": "fields", "scalar": true, "cross_host": true},
+      "calculation": {},
+      "constraints": {"type": "strings"},
+      "standard": {"target": "BS", "fragment": "data_standards", "scalar": true}
+    },
+    "component": {
+      "local_id": {"required": true},
+      "name": {"required": true},
+      "local_identity": {},
+      "independent_identity": {"enum": [true, false]},
+      "independent_lifecycle": {"enum": [true, false]}
+    },
+    "state_dimension": {
+      "local_id": {"required": true},
+      "states": {"type": "strings", "required": true, "min": 1},
+      "initial": {"required": true},
+      "terminal": {"type": "strings", "required": true}
+    },
+    "transition": {
+      "local_id": {"required": true},
+      "dimension": {"required": true},
+      "from": {"required": true},
+      "to": {"required": true}
+    },
+    "object_write": {
+      "bo": {"target": "BO", "verb": "writes", "scalar": true, "required": true},
+      "instance": {"required": true},
+      "components": {"type": "strings"},
+      "transitions": {"type": "strings"}
+    },
+    "observation": {
+      "fact_id": {"required": true},
+      "message_id": {},
+      "occurred_at": {"required": true},
+      "confirmed_at": {"required": true},
+      "corrects": {},
+      "revokes": {},
+      "basis": {}
+    },
+    "consumption": {
+      "event": {"target": "BE", "scalar": true, "required": true, "cross_host": true, "verb": "handles"},
+      "purpose": {"enum": ["start", "wait", "advance"], "required": true},
+      "mode": {"enum": ["verify_existing", "new"], "required": true},
+      "fact_id": {},
+      "after": {},
+      "review_rule": {"target": "BR", "scalar": true},
+      "correlation": {"required": true},
+      "match": {"required": true},
+      "completion": {"required": true}
+    },
+    "identity_policy": {
+      "executor": {"target": "BS", "scalar": true, "required": true},
+      "boundary": {"required": true},
+      "action": {"enum": ["inherit", "switch", "restore"], "required": true},
+      "basis": {"required": true}
+    },
+    "hop": {
+      "executor": {"target": "BS", "scalar": true, "required": true},
+      "boundary": {"required": true}
+    },
+    "binding": {
+      "dimension": {"required": true},
+      "value": {"required": true},
+      "source": {"required": true}
+    },
+    "judgment": {
+      "condition": {"required": true},
+      "result": {"required": true, "enum": ["match", "no_match", "unknown", "conflict"]}
+    },
+    "decision": {
+      "local_id": {"required": true},
+      "point": {"target": "EP", "scalar": true, "required": true},
+      "rule": {"target": "BR", "scalar": true, "required": true},
+      "business_time": {"required": true},
+      "basis": {"required": true},
+      "hops": {"items": "hop"},
+      "bindings": {"items": "binding", "required": true},
+      "failed_implementation": {"target": "EI", "scalar": true},
+      "judgments": {"items": "judgment", "required": true}
+    },
+    "integration": {
+      "implementation": {"target": "EI", "scalar": true, "required": true, "verb": "integrates"},
+      "condition": {"required": true},
+      "default": {"enum": [true, false]},
+      "authorized": {"required": true, "enum": [true, false]}
+    },
+    "extension_position": {
+      "local_id": {"required": true},
+      "required": {"enum": [true, false]},
+      "takeover": {},
+      "extension_point": {"target": "EP", "scalar": true, "required": true}
+    },
+    "activity_position": {
+      "local_id": {"required": true},
+      "activity": {"target": "ACT", "scalar": true},
+      "subprocess": {"target": "BP", "scalar": true},
+      "required": {"enum": [true, false]},
+      "takeover": {},
+      "extension_point": {"target": "EP", "scalar": true},
+      "exit_condition": {},
+      "control": {"enum": ["sequence", "branch", "parallel", "join", "loop", "multi_instance",
+                           "return", "wait", "exception", "compensation"]},
+      "primary_role": {"target": "RR", "scalar": true},
+      "executing_role": {"target": "RR", "scalar": true},
+      "service_mode": {"enum": ["self_service", "proxy", "proactive", "not_applicable"]}
+    },
+    "VSS": {
+      "local_id": {"required": true},
+      "requires": {"target": "EC", "min": 0, "max": null}
+    },
+    "allocation": {
+      "capability": {"target": "EC", "scalar": true, "required": true},
+      "stage": {"target": "VS", "fragment": "stages", "scalar": true},
+      "role": {"enum": ["primary", "collaborator"], "required": true},
+      "scope": {"required": true},
+      "result": {},
+      "organization": {"required": true},
+      "team": {},
+      "customer": {"required": true},
+      "requirements": {"required": true}
+    }
+  },
+  "attributes": {
+    "UC": {"activity_scopes": {"items": "activity_scope"}},
+    "PL": {"services": {"items": "product_service"}},
+    "DS": {"subtype": {}, "shards": {"type": "strings", "min": 1}, "reason": {}, "evidence": {}},
+    "MW": {"platform": {"required": true}, "evidence": {}},
+    "CMP": {"evidence": {}},
+    "ENT": {"exception": {}},
+    "APP": {"library": {}},
+    "MS": {"exemption": {}},
+    "AS": {"evidence": {}, "nfr_implementations": {"items": "nfr_implementation"}},
+    "API": {"evidence": {}},
+    "SYS": {
+      "library": {}, "permissions": {"items": "permission"},
+      "nfr_designs": {"items": "nfr_design"}
+    },
+    "BI": {
+      "version": {},
+      "dimensions": {"type": "strings", "required": true, "min": 1},
+      "transmission": {"required": true, "enum": ["shared", "local"]}
+    },
+    "BO": {
+      "name": {},
+      "fields": {"items": "bo_field"},
+      "components": {"items": "component"},
+      "state_dimensions": {"items": "state_dimension"},
+      "transitions": {"items": "transition"}
+    },
+    "SCN": {"goal": {}, "trigger": {}, "scope": {}, "result": {}},
+    "EP": {"inputs": {}, "outputs": {}, "invariants": {}, "variation_scope": {}},
+    "EI": {
+      "version": {},
+      "applicability": {},
+      "kind": {"enum": ["operating_mode"]},
+      "primary_role": {"target": "RR", "scalar": true},
+      "executing_role": {"target": "RR", "scalar": true},
+      "service_mode": {"enum": ["self_service", "proxy", "proactive", "not_applicable"]}
+    },
+    "BE": {
+      "subject": {"required": true},
+      "scope": {"required": true},
+      "credential": {"required": true},
+      "identity_basis": {"required": true},
+      "observations": {"items": "observation"}
+    },
+    "RR": {"data_access": {"items": "data_access"}},
+    "BR": {
+      "version": {}, "extension_positions": {"items": "extension_position"},
+      "condition": {}, "data_access": {"items": "data_access"}
+    },
+    "ACT": {
+      "meaning": {}, "result": {}, "request": {},
+      "writes": {"items": "object_write"},
+      "extension_positions": {"items": "extension_position"}
+    },
+    "BP": {
+      "activities": {"items": "activity_position"},
+      "consumptions": {"items": "consumption"},
+      "intermediate_states": {"type": "strings", "min": 1},
+      "recovery": {}
+    },
+    "TC": {"purpose": {"required": true, "enum": ["planning", "shared", "standard", "governance"]}},
+    "BU": {"independent": {"required": true, "enum": [true]}},
+    "BSD": {"name": {}},
+    "VS": {"stages": {"items": "VSS"}},
+    "BS": {
+      "owner": {"required": true},
+      "goal": {"required": true},
+      "boundary": {"required": true},
+      "enterprise_parent": {"required": true},
+      "library": {},
+      "allocations": {"items": "allocation"},
+      "identity": {"target": "BI", "scalar": true},
+      "identity_policies": {"items": "identity_policy"},
+      "decisions": {"items": "decision"},
+      "nfrs": {"items": "nfr"},
+      "data_sharing": {"items": "data_sharing"},
+      "data_quality": {"items": "data_quality"},
+      "data_lifecycle": {"items": "data_lifecycle"},
+      "data_standards": {"items": "data_standard"},
+      "digitalization": {"items": "digitalization"},
+      "integrations": {"items": "integration"}
+    }
+  },
+  "relations": {
+    "PL": {
+      "plans": {"target": "DC"},
+      "consumes": {"target": "PL", "fragment": "services", "separator": "#", "cross_host": true}
+    },
+    "EI": {
+      "implements": {"target": "EP", "min": 1, "max": 1},
+      "calls_points": {"target": "EP"},
+      "calls_processes": {"target": "BP"}
+    },
+    "BI": {
+      "participants": {"target": "BS", "min": 1, "max": null}
+    },
+    "VS": {
+      "chain": {"target": "VC", "min": 0, "max": 1}
+    },
+    "BS": {
+      "authorized_domains": {"target": "BD", "min": 0, "max": null},
+      "participants": {"target": "BU", "min": 0, "max": null}
+    },
+    "BD": {
+      "parent": {"target": "BD", "min": 0, "max": 1}
+    },
+    "BSD": {
+      "parent": {"target": "BSD", "min": 0, "max": 1},
+      "domain": {"target": "BD", "min": 0, "max": 1}
+    },
+    "EC": {
+      "parent": {"target": "EC", "min": 0, "max": 1},
+      "domain": {"target": "BD", "min": 0, "max": 1}
+    },
+    "DC": {
+      "parent": {"target": "DC", "min": 0, "max": 1},
+      "domain": {"target": "BSD", "min": 0, "max": 1},
+      "supports": {"target": "EC", "min": 0, "max": null},
+      "uses": {"target": "DC", "cross_host": true},
+      "open_to": {"target": "BS"}
+    },
+    "BP": {
+      "scenario": {"target": "SCN", "min": 0, "max": null},
+      "objects": {"target": "BO", "min": 0, "max": null, "cross_host": true},
+      "rules": {"target": "BR", "min": 0, "max": null}
+    },
+    "ACT": {
+      "reads": {"target": "BO", "cross_host": true},
+      "primary_domain": {"target": "DC", "min": 0, "max": 1},
+      "auxiliary_domains": {"target": "DC", "cross_host": true},
+      "objects": {"target": "BO", "min": 0, "max": null, "cross_host": true},
+      "rules": {"target": "BR", "min": 0, "max": null}
+    },
+    "BO": {
+      "related": {"target": "BO", "min": 0, "max": null, "cross_host": true}
+    },
+    "BC": {"maps_to": {"target": "BSD"}},
+    "PD": {"line": {"target": "PL", "min": 1, "max": 1}},
+    "MS": {"context": {"target": "BC", "max": 1}},
+    "DD": {"objects": {"target": "BO"}},
+    "AGG": {"object": {"target": "BO", "min": 1, "max": 1}},
+    "EVT": {"direct": {"target": "BE"}, "partial": {"target": "BE"}},
+    "VO": {"context": {"target": "BC", "min": 1, "max": 1}},
+    "DMS": {
+      "context": {"target": "BC", "min": 1, "max": 1},
+      "aggregates": {"target": "AGG"},
+      "behaviors": {"target": "AB"}
+    },
+    "ENT": {
+      "aggregate": {"target": "AGG", "min": 1, "max": 1},
+      "domain": {"target": "DD", "max": 1}
+    },
+    "AC": {"behaviors": {"target": "AB"}, "supports": {"target": "SC"}},
+    "FT": {"supports": {"target": "SC"}, "module": {"target": "PM", "max": 1}},
+    "UC": {
+      "uses": {"target": "AC"},
+      "activities": {"target": "ACT"},
+      "undertakes": {"target": "PL", "fragment": "services", "separator": "#"}
+    },
+    "SR": {"cases": {"target": "UC"}},
+    "DE": {
+      "parent": { "target": "AGG", "min": 1, "max": 1 }
+    },
+    "API": {
+      "implements_to": { "target": "AS", "min": 1, "max": null },
+      "maps_to": { "target": "UC", "min": 0, "max": null }
+    },
+    "AS": {
+      "reads": {"target": "DS"},
+      "writes": {"target": "DS"},
+      "calls": {"target": "AS", "cross_host": true},
+      "implements_to": { "target": "AC", "min": 0, "max": null }
+    },
+    "MW": {"stores": {"target": "DB"}},
+    "CMP": {"bindings": {"target": "MW"}},
+    "DS": {
+      "carries": {"target": "ENT"},
+      "store_ref": { "target": "DB", "min": 0, "max": 1 }
+    }
+  },
+  "ownership": {
+    "verb": "belongs_to",
+    "hosts": {
+      "EP": {"target": "DC", "scope": "global"},
+      "EI": {"target": "BS", "scope": "global"},
+      "DD": {"target": "SYS", "scope": "global"},
+      "AGG": {"target": "BC", "scope": "global"},
+      "AB": {"target": "AGG", "scope": "global"},
+      "DE": {"target": "APP", "scope": "global"},
+      "VO": {"target": "APP", "scope": "global"},
+      "DMS": {"target": "APP", "scope": "global"},
+      "ENT": {"target": "SYS", "scope": "global"},
+      "EVT": {"target": "SYS", "scope": "global"},
+      "DB": {"target": "SYS", "scope": "global"},
+      "DS": {"target": "APP", "scope": "global"},
+      "MW": {"target": "APP", "scope": "global"},
+      "CMP": {"target": "APP", "scope": "global"},
+      "SC": {"target": "SYS", "scope": "global"},
+      "APP": {"target": "SYS", "scope": "global", "min": 0},
+      "SYS": {"target": "BS", "scope": "global"},
+      "BC": {"target": "SYS", "scope": "global"},
+      "PD": {"target": "SYS", "scope": "global"},
+      "PM": {"target": "PD", "scope": "global"},
+      "FT": {"target": "PD", "scope": "global"},
+      "UC": {"target": "FT", "scope": "global"},
+      "SR": {"target": "PD", "scope": "global"},
+      "BSD": {"target": "BS", "scope": "global"},
+      "DC": {"target": "BS", "scope": "global"},
+      "SCN": {"target": "BS", "scope": "global"},
+      "BP": {"target": "BS", "scope": "global"},
+      "ACT": {"target": "BS", "scope": "global"},
+      "RR": {"target": "BS", "scope": "global"},
+      "BO": {"target": "BS", "scope": "global"},
+      "BR": {"target": "BS", "scope": "global"},
+      "BE": {"target": "BS", "scope": "global"},
+      "PL": {"target": "BS", "scope": "global"},
+      "MS": {
+        "target": "APP",
+        "scope": "host"
+      },
+      "AS": {
+        "target": "MS",
+        "scope": "host"
+      },
+      "API": {
+        "target": "MS",
+        "scope": "host"
+      },
+      "AC": {
+        "target": "MS",
+        "scope": "global"
+      }
+    }
+  }
+}
