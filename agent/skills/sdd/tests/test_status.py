@@ -145,3 +145,17 @@ class StatusTests(unittest.TestCase):
         self.assertEqual(result["next"], "reconcile")
         self.assertIn({"issue": "01", "expected": "occupied", "actual": "unoccupied"},
                       result["discrepancies"])
+
+    def test_cli_status_and_check_match_read_only_api(self):
+        import subprocess
+        import sys
+        from scripts.api import status
+
+        self.ticket("01")
+        before = snapshot(self.root)
+        expected = status(self.root, explicit=self.feature)
+        for action in ("status", "check"):
+            output = subprocess.check_output(
+                [sys.executable, "-B", test_tickets.CLI, action, self.feature])
+            self.assertEqual(json.loads(output), expected)
+        self.assertEqual(snapshot(self.root), before)

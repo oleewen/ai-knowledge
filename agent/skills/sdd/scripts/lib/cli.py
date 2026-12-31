@@ -3,25 +3,12 @@ import json
 import sys
 from pathlib import Path
 
-from .tickets import inspect_feature
-from .workspace import is_spec_name, resolve_feature
+from ..api import status
+from .workspace import resolve_feature
 
 
 def read(args):
-    from .acceptance import feature_status
-    from .tickets import Snapshot
-
-    path = Path(args.feature)
-    root = Path(args.root or ".sdd").resolve()
-    if (path.parent.name == "archive" and is_spec_name(path.name)
-            and path.is_dir() and not path.is_symlink()
-            and path.resolve().parent == root / "archive"):
-        from .status import archived_status
-        return archived_status(path)
-    feature = resolve_feature(Path.cwd(), explicit=args.feature, root=args.root)
-    snapshot = Snapshot(feature)
-    graph = inspect_feature(feature, snapshot=snapshot)
-    return feature_status(feature, graph, snapshot=snapshot)
+    return status(Path.cwd(), explicit=args.feature, root=args.root)
 
 
 def session_preflight(args):
