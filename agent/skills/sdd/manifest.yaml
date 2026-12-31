@@ -33,6 +33,8 @@ distribution:
   - scripts/lib/config.py
   - scripts/lib/workspace.py
   - scripts/api.py
+  - scripts/lib/status.py
+  - scripts/lib/state.py
   - assets/ticket-template.md
   - scripts/lib/tickets.py
   - scripts/lib/ownership.py
