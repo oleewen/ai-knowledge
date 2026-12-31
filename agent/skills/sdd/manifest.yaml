@@ -13,7 +13,7 @@ exports:
   spec: assets/spec-template.md
   design_template: assets/design-template.md
   workspace: references/contracts/workspace.md
-  api: scripts/lib/workspace.py
+  api: scripts/api.py
   ticket: references/contracts/ticket.md
   ticket_template: assets/ticket-template.md
   execution: references/contracts/execution.md
@@ -33,6 +33,9 @@ distribution:
   - scripts/dispatch.py
   - scripts/lib/config.py
   - scripts/lib/workspace.py
+  - scripts/api.py
+  - scripts/lib/status.py
+  - scripts/lib/state.py
   - assets/ticket-template.md
   - scripts/lib/tickets.py
   - scripts/lib/ownership.py

@@ -26,6 +26,7 @@
 | 何时读 | 入口 |
 | --- | --- |
 | 定位活动目录或委派工作区 | [工作区](contracts/workspace.md) |
+| 查询进度、验收和交付或核对恢复线索 | [状态](contracts/state.md) |
 | 发布或补录工单 | [工单](contracts/ticket.md) |
 | 调度、认领或恢复 | [执行](contracts/execution.md) |
 | 留证、核验或重开 | [验收](contracts/acceptance.md) |

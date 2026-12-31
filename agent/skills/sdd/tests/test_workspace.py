@@ -26,6 +26,22 @@ class WorkspaceTests(unittest.TestCase):
                 resolve_feature(self.main, explicit=name)
         self.assertEqual(resolve_feature(self.main), self.first)
 
+    def test_consensus_is_never_an_active_spec(self):
+        from scripts.api import resolve_feature
+
+        root = self.main / "custom"
+        consensus = root / "decision-consensus"
+        consensus.mkdir(parents=True)
+        (consensus / "topic.md").write_text("shared")
+        nested = consensus / "spec-hidden"
+        nested.mkdir()
+        for options in ({"root": root}, {"explicit": nested}, {"root": consensus}):
+            with self.assertRaises(WorkspaceError):
+                resolve_feature(self.main, **options)
+        spec = root / "spec-live"
+        spec.mkdir()
+        self.assertEqual(resolve_feature(self.main, root=root), spec)
+
     def test_unique_active_with_archived_namesake(self):
         (self.root / "archive" / self.first.name).mkdir(parents=True)
         before = snapshot(self.main)
@@ -121,7 +137,7 @@ class ModuleTests(unittest.TestCase):
         })
         exports = manifest["exports"]
         self.assertEqual(exports["workspace"], "references/contracts/workspace.md")
-        self.assertEqual(exports["api"], "scripts/lib/workspace.py")
+        self.assertEqual(exports["api"], "scripts/api.py")
         self.assertEqual(exports["timing"], "scripts/lib/timing.py")
         distribution = manifest["distribution"]
         included = set(distribution["include"])

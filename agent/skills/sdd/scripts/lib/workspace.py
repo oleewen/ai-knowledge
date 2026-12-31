@@ -20,7 +20,7 @@ def is_spec_name(name):
 
 def _active(path):
     return (is_spec_name(path.name)
-            and path.resolve().parent.name != "archive"
+            and path.resolve().parent.name not in ("archive", "decision-consensus")
             and not path.is_symlink() and path.is_dir())
 
 
@@ -40,12 +40,12 @@ def resolve_feature(workspace, *, root=None, explicit=None, context=None, associ
             ticket = current
             candidate = candidate.parent.parent
         if not _active(candidate):
-            raise WorkspaceError(f"无效 Feature 引用 {ref}")
+            raise WorkspaceError(f"无效 Spec 引用 {ref}")
         candidate = candidate.resolve()
         if root is not None and candidate.parent != base:
             raise WorkspaceError(f"引用超出指定根目录 {base}")
         if selected is not None and selected != candidate:
-            raise WorkspaceError(f"Feature 引用冲突 {selected} 与 {candidate}")
+            raise WorkspaceError(f"Spec 引用冲突 {selected} 与 {candidate}")
         selected = candidate
     feature = selected or _unique(base)
     if ticket is not None and issue is not None and resolve_issue(feature, issue) != ticket:
@@ -56,14 +56,14 @@ def resolve_feature(workspace, *, root=None, explicit=None, context=None, associ
 def _unique(base):
     candidates = sorted(p for p in base.glob(SPEC_PREFIX + "*") if _active(p))
     if len(candidates) != 1:
-        raise WorkspaceError(f"请指定活动 Feature，候选 {candidates}")
+        raise WorkspaceError(f"请指定活动 Spec，候选 {candidates}")
     return candidates[0]
 
 
 def resolve_issue(feature, issue):
     """Return an existing ticket path. Content validation belongs to check."""
     if not _active(Path(feature)):
-        raise WorkspaceError(f"无效活动 Feature {feature}")
+        raise WorkspaceError(f"无效活动 Spec {feature}")
     directory = Path(feature).resolve() / "issues"
     ref = Path(issue)
     if ref.suffix == ".md":
@@ -72,7 +72,7 @@ def resolve_issue(feature, issue):
     else:
         owner, _, number = str(issue).rpartition("#")
         if owner and owner != directory.parent.name:
-            raise WorkspaceError(f"工单不属于当前 Feature {issue}")
+            raise WorkspaceError(f"工单不属于当前 Spec {issue}")
         matches = [p for p in directory.glob("*.md")
                    if p.is_file() and p.stem.split("-", 1)[0] == number]
     if len(matches) != 1:
@@ -86,7 +86,7 @@ def resolve_issue(feature, issue):
 def export_materials(feature, names):
     """Return only explicitly selected bytes, leaving publication to the caller."""
     if not _active(Path(feature)):
-        raise WorkspaceError(f"无效活动 Feature {feature}")
+        raise WorkspaceError(f"无效活动 Spec {feature}")
     base = Path(feature).resolve()
     result = {}
     for name in names:
