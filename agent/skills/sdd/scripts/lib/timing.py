@@ -285,7 +285,3 @@ def main(argv=None):
             record(**vars(args))
     except (sqlite3.Error, OSError, ValueError):
         parser.exit(1, "Timing unavailable or invalid metadata. Preserve the log and disable timing.\n")
-
-
-if __name__ == "__main__":
-    main()

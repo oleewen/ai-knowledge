@@ -12,14 +12,14 @@ ROOT = Path(__file__).resolve().parents[2]
 class Delivery(unittest.TestCase):
     def test_delivery_and_retro_are_reachable_from_stage_and_index(self):
         refs = ROOT / "references"
-        for capability in ("delivery", "retro"):
-            target = f"capabilities/{capability}.md"
-            self.assertIn(f"]({target})", (refs / "README.md").read_text())
-            self.assertIn(f"](../{target})", (refs / "stages/delivery.md").read_text())
-            self.assertTrue((refs / target).is_file())
+        index = (refs / "README.md").read_text()
+        self.assertIn("](stages/delivery.md)", index)
+        self.assertIn("](workflow.md#6-复盘改进)", index)
+        self.assertIn("](../workflow.md#6-复盘改进)", (refs / "stages/delivery.md").read_text())
 
     def test_joint_acceptance(self):
-        case = json.loads((ROOT / "evals/implement-spec.json").read_text())["A07"]
+        cases = json.loads((ROOT / "evals/implementation.json").read_text())["evals"]
+        case = next(c for c in cases if c["id"] == "implement-spec-E02")["A07"]
         with TemporaryDirectory() as tmp, ThreadPoolExecutor(4) as pool:
             root = Path(tmp)
             start = Barrier(2, timeout=5)

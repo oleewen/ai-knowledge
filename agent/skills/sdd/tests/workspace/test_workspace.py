@@ -131,19 +131,18 @@ class ModuleTests(unittest.TestCase):
         self.assertEqual(manifest["kind"], "skill")
         self.assertRegex(manifest["version"], r"^[0-9]{4}[.][0-9]{4}[.][1-9][0-9]*$")
         self.assertNotIn("contract_version", manifest)
-        self.assertEqual(manifest["contract"], "1.0.0")
+        self.assertEqual(manifest["contract"], "2.0.0")
         self.assertEqual(manifest["dependencies"], {
             "core/foundation/common/markdown": "[1.0.0, 2.0.0)",
         })
         exports = manifest["exports"]
         self.assertEqual(exports["workspace"], "references/contracts/workspace.md")
         self.assertEqual(exports["api"], "scripts/api.py")
-        self.assertEqual(exports["timing"], "scripts/lib/timing.py")
         distribution = manifest["distribution"]
         included = set(distribution["include"])
         self.assertEqual(set(exports), {
-            "entry", "sdd", "publish", "dispatch", "timing", "workspace", "api", "execution",
-            "spec", "design_template", "ticket", "ticket_template", "acceptance", "acceptance_api", "acceptance_template",
+            "entry", "sdd", "workspace", "api", "execution",
+            "spec", "design_template", "ticket", "ticket_template", "acceptance", "acceptance_template",
         })
         for tool in (module / "scripts/lib").glob("*.py"):
             self.assertIn("scripts/lib/" + tool.name, included)

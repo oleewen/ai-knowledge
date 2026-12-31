@@ -380,12 +380,9 @@ runpy.run_path(sys.argv[0], run_name='__main__')
         self.assertNotEqual(updated, approval)
         self.assertTrue(json.loads(self.unified(rows, "--approved", updated).stdout)["written"])
 
-    def test_unified_plain_publication_reuses_legacy_approval(self):
+    def test_unified_plain_publication_reuses_preview_approval(self):
         rows = [self.migration()]
-        legacy = subprocess.check_output(
-            [sys.executable, "-B", SKILL / "scripts/publish.py", self.feature],
-            input=json.dumps(rows), text=True)
-        approval = legacy.splitlines()[0].removeprefix("approval: ")
+        approval = json.loads(self.unified(rows).stdout)["approval"]
         preview = self.unified(rows)
         self.assertEqual(preview.returncode, 0, preview.stderr)
         self.assertEqual(json.loads(preview.stdout)["approval"], approval)

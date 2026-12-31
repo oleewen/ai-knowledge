@@ -16,7 +16,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-SCRIPT = Path(__file__).resolve().parents[2] / "scripts/dispatch.py"
+SCRIPT = Path(__file__).resolve().parents[2] / "scripts/sdd.py"
 
 
 class Resources(unittest.TestCase):
@@ -49,17 +49,13 @@ class Resources(unittest.TestCase):
 
     def check(self, mode, code=0, *, trusted=True, **payload):
         args = [self.approval] if mode == "--accept" and trusted else []
-        results = []
-        for command in ([SCRIPT], [SCRIPT.with_name("sdd.py"), "dispatch"]):
-            proc = subprocess.run([sys.executable, "-B", *command, mode, *args],
-                                  input=json.dumps(payload), capture_output=True, text=True)
-            self.assertEqual(proc.returncode, code, proc.stderr or proc.stdout)
-            results.append(json.loads(proc.stdout))
-        legacy, unified = results
-        self.assertEqual(unified.pop("ok"), code == 0)
-        unified.pop("errors", None)
-        self.assertEqual(unified, legacy)
-        return legacy
+        proc = subprocess.run([sys.executable, "-B", SCRIPT, "dispatch", mode, *args],
+                              input=json.dumps(payload), capture_output=True, text=True)
+        self.assertEqual(proc.returncode, code, proc.stderr or proc.stdout)
+        result = json.loads(proc.stdout)
+        self.assertEqual(result.pop("ok"), code == 0)
+        result.pop("errors", None)
+        return result
 
     def test_cross_tree(self):
         (self.b / "alias").symlink_to("schema")
@@ -172,13 +168,13 @@ class Resources(unittest.TestCase):
     def test_pilot_dispatch_contract(self):
         refs = SCRIPT.parents[1] / "references"
         commands = (refs / "commands.md").read_text()
-        preset = (refs / "tospec/implement-spec.md").read_text()
+        preset = (refs / "contracts/execution.md").read_text()
         for doc in (commands, preset):
             for term in ("独立集成工作树", "派工前", "--preflight", "active",
                          "独立保管", "--accept APPROVAL.json", "停止接收", "不得降级"):
                 self.assertIn(term, doc, term)
             self.assertLess(doc.index("--preflight"), doc.index("--accept APPROVAL.json"))
-        self.assertLess(preset.index("--accept APPROVAL.json"), preset.index("转 implemented"))
+        self.assertIn("转 implemented 前", preset)
 
         section = commands.split("### 同仓试点", 1)[1].split("\n## ", 1)[0]
         (self.a / "schema/model").write_text("changed")

@@ -18,26 +18,18 @@ class Risk(unittest.TestCase):
     """Check the published decision table. Session behavior needs a live replay."""
 
     def setUp(self):
-        self.preset = (ROOT / "references/tospec/implement.md").read_text()
-
-    def route(self, change):
-        rows = [line.strip().strip("|").split("|") for line in self.preset.splitlines()
-                if "|" in line]
-        matches = [cells for cells in rows if len(cells) == 3 and change in cells[0]]
-        self.assertEqual(len(matches), 1, change)
-        _, skills, review = matches[0]
-        return skills.strip(), review.strip()
+        refs = ROOT / "references"
+        self.preset = (refs / "capabilities/implementation.md").read_text()
+        self.review = (refs / "capabilities/review.md").read_text()
+        self.stage = (refs / "stages/development.md").read_text()
 
     def test_independent_review_before_write(self):
         for change in ("共享规则", "并发", "权限", "迁移", "不可逆"):
-            with self.subTest(change=change):
-                skills, review = self.route(change)
-                self.assertIn("code-review", skills)
-                self.assertRegex(skills, r"行为.*tdd")
-                self.assertIn("独立", review)
-        self.assertRegex(self.preset, r"缺[^。]*认领[^。]*前[^。]*(?:停|阻断)")
-        self.assertRegex(self.preset, r"受委派[^。]*局部")
-        self.assertNotIn("](implement-spec.md)", self.preset)
+            self.assertRegex(self.review, rf"{change}[^。]*高风险")
+        self.assertIn("认领或写入前", self.review)
+        self.assertIn("缺项暂停", self.review)
+        self.assertIn("非实施上下文", self.review)
+        self.assertIn("受委派者交接即停", self.stage)
 
     def test_one_startup_read(self):
         self.assertNotIn("check、status", self.preset)
@@ -46,24 +38,20 @@ class Risk(unittest.TestCase):
             self.assertIn(command, self.preset)
 
     def test_local_behavior(self):
-        skills, review = self.route("局部行为")
-        self.assertIn("tdd", skills)
-        self.assertIn("同一", review)
-        self.assertIn("](tdd.md)", self.preset)
-        self.assertIn("](code-review.md)", self.preset)
-        self.assertIn("工程强制检查", self.preset)
+        self.assertRegex(self.review, r"局部行为[^。]*TDD[^。]*同一上下文")
+        for page in ("testing", "review"):
+            self.assertIn(f"](../capabilities/{page}.md)", self.stage)
+        self.assertIn("工程必检", self.review)
 
     def test_comment_only(self):
-        for change in ("纯注释", "无行为影响的文案"):
-            skills, review = self.route(change)
-            self.assertEqual(skills, "无")
-            self.assertIn("同一", review)
-        self.assertRegex(self.preset, r"简单模式[^\n]*(?:无需|不建|不生成)工单")
+        self.assertIn("纯文案核对差异", self.review)
+        self.assertRegex(self.stage, r"快速实现模式[^。]*不额外建票")
 
 
 class Replay(unittest.TestCase):
     def test_paths(self):
-        case = json.loads((ROOT / "evals/implement.json").read_text())
+        cases = json.loads((ROOT / "evals/implementation.json").read_text())["evals"]
+        case = next(c for c in cases if c["id"] == "A06")
         for mode in ("direct", "single", "delegated"):
             with self.subTest(mode=mode), tempfile.TemporaryDirectory() as tmp:
                 self.replay(Path(tmp).resolve(), mode, case)
@@ -99,12 +87,12 @@ class Replay(unittest.TestCase):
             before = ticket.stat().st_mtime_ns, ticket.read_bytes()
             self.assertTrue(cli("status")["ok"])
 
-        paths = list(case["expected"])
+        paths = list(case["examples"])
         self.assertEqual([Path(p).name for p in paths[:2]], ["api", "api"])
         first = {p: ".".join(Path(p).parts[-2:]) for p in paths}
-        self.assertNotEqual(first, case["expected"])  # review found a deeper path
+        self.assertNotEqual(first, case["examples"])  # review found a deeper path
         final = {p: p.replace("/", ".") for p in paths}
-        self.assertEqual(final, case["expected"])
+        self.assertEqual(final, case["examples"])
         self.assertEqual(original, (user.stat().st_mtime_ns, user.read_bytes()))
         if mode == "direct":
             self.assertFalse(feature.exists())
