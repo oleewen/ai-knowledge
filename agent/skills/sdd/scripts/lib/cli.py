@@ -58,6 +58,10 @@ def main(argv=None):
     commands = parser.add_subparsers(required=True)
     commands.add_parser("timing", help="事件计时与统计")
     register(commands)
+    from . import schedule
+    sub = commands.add_parser("schedule")
+    sub.add_argument("--limit", type=int, required=True)
+    sub.set_defaults(handler=schedule.command)
     from . import publish
     sub = commands.add_parser("publish")
     publish.arguments(sub)
