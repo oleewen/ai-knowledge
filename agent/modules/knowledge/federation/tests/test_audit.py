@@ -118,6 +118,26 @@ class AuditTest(unittest.TestCase):
             biz, 'EC-X', hierarchy='EC'),
             'https://github.com/org/ent/blob/main/docs/knowledge/business/EC/EC-X.md')
 
+    def test_reference_resolution_expands_wide_graph_by_depth(self):
+        leaf_id = 'KB-00000000-0000-4000-8000-000000000300'
+        _, leaf = self.library(
+            'leaf', 'enterprise', leaf_id,
+            entities=[('ENT-X', 'knowledge/enterprise/ENT-X.md', '')])
+        branches = []
+        for index in range(4):
+            branch_id = f'KB-00000000-0000-4000-8000-0000000001{index:02d}'
+            references = ([self.locator('leaf', leaf_id)] if index == 3 else [])
+            self.library(f'branch{index}', 'business', branch_id,
+                         references=references)
+            branches.append(self.locator(f'branch{index}', branch_id))
+        root_id = 'KB-00000000-0000-4000-8000-000000000200'
+        _, root = self.library('root', 'system', root_id, references=branches)
+        resolved = entity_refs.resolve(root, 'ENT-X')
+        self.assertTrue(resolved['resolved'])
+        self.assertEqual(resolved['scope'], 'reference')
+        self.assertEqual(Path(resolved['root']), leaf.resolve())
+        self.assertEqual(resolved['via'], ['reference', 'reference'])
+
     def test_invalid_relation_does_not_block_unrelated_local_checks(self):
         _, ent = self.library('ent', 'enterprise', E,
                               entities=[('ENT-X', 'knowledge/enterprise/ENT-X.md', '')])

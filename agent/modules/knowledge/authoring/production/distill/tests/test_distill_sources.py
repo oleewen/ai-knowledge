@@ -294,6 +294,20 @@ class SourceScopeTests(unittest.TestCase):
         self.assertEqual(by_id[ref_wrong_id["id"]]["status"], "inconsistent")
         self.assertIn("ID", by_id[ref_wrong_id["id"]]["reason"])
 
+    def test_parent_without_remote_makes_matching_backlink_conflict(self):
+        order, _, _ = self.child(
+            "订单应用", layer="application",
+            parent_ref=dict(id=PARENT_ID, repository=PARENT_URL, directory="."))
+        self.write_parent([order])
+        self.git(self.parent, "remote", "remove", "origin")
+        scope = d.attribution_scope(self.parent, formal=True)
+        self.assertFalse(scope["complete"])
+        self.assertEqual(scope["owners"], [])
+        source = scope["sources"][0]
+        self.assertEqual(source["backlink"], "conflict")
+        self.assertEqual(source["status"], "inconsistent")
+        self.assertIn("子库父库声明冲突", source["reason"])
+
 
 if __name__ == "__main__":
     unittest.main()

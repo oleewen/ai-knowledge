@@ -127,8 +127,8 @@
 | 有 parent | href 必须等于推导的 web_base + 目标层 relpath；本机 path 存在时再查文件 |
 | 无 parent | 跨层 HTTP 判失败；不得把 `/knowledge/...` 回退到下游 bundle |
 | 校验方式 | 默认离线，不发 HTTP GET |
-| repository / ref / dir 变化 | kb-link 扫描下级 `*/knowledge/**`，替换旧 web_base；换上级时须传 `--rewrite-http` 才替换旧 HTTP 前缀 |
-| unlink | 先核实并解除或迁移有效依赖；在已授权范围内移除登记/槽位并将失去 parent 的 HTTP 降级纯 ID。不能合法降级或跨库影响未核实时保留未闭环状态 |
+| repository / ref / dir 变化 | 通过 kb-link 的关系预览与授权更新变更声明；不扫描或改写下级 `*/knowledge/**` 正文及旧 web_base，失效引用由只读检查报告并交由内容维护流程处理 |
+| unlink | 先核实并解除或迁移有效依赖；在已授权范围内更新关系声明，失去 parent 的引用由只读检查报告为失效，不自动改写正文或槽位；不能合法解除或跨库影响未核实时保留未闭环状态 |
 
 注销结果分别报告“登记/槽位已处理”“引用已降级”“跨库校验状态”；全部适用项通过才称注销完成。历史证据关联不阻止删除，仍生效的事实依赖须先处理，见[证据规范](../../instance/contracts/okf.md#来源核对)。
 

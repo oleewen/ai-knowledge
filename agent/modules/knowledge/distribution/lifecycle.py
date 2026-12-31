@@ -136,7 +136,7 @@ def legacy_config_marker(path):
     return False
 
 
-def _check_markers(directory):
+def check_markers(directory):
     if tx.pending(directory):
         raise ValueError('存在中断事务，请先恢复')
     if legacy_config_marker(directory / '.docsconfig'):
@@ -154,14 +154,14 @@ def snapshot(repo, root, required):
     for directory in (root, *root.parents):
         if directory != root and os.path.lexists(directory / META):
             raise ValueError('拒绝嵌套建库')
-        _check_markers(directory)
+        check_markers(directory)
         if directory == repo:
             break
     todo = [root] if root.exists() else []
     while todo:
         directory = todo.pop()
         if directory != root:
-            _check_markers(directory)
+            check_markers(directory)
         directories.append(str(directory.relative_to(repo)))
         for path in directory.iterdir():
             if path.name == '.git' and directory == repo:

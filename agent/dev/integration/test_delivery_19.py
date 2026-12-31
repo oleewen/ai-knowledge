@@ -1,4 +1,4 @@
-"""B42. Installed tools, disposable publish point, no production data or runtime claims."""
+"""Seven installed knowledge tools share selected text and accepted revisions without production data claims."""
 import json
 import os
 from pathlib import Path

@@ -43,9 +43,9 @@
 
 切换前分别复验下列消费者，保留旧回归的来源版本。
 
-- `test_four_layer_federation`、`test_business_solution_knowledge`、`test_unified_cutover_15` 与 `test_final_acceptance_14_16` 仍验证正式 44 类。核对实体读写、联邦关系、查询与派生产物。
-- `test_lightweight` 按新设计核对 45 类，按原安装输入重建 43 类。核对章节构建、模板、索引、`kb-install` 模型指纹与 `kb-upgrade` 迁移预览。
+- `test_four_layer_audit_20` 与 `test_build_chapters` 按 `definitions-2` 核对章节构建、模板、索引、联邦查询与旧引用退出，并按 `definitions-1` 保留旧模型读取与构建回归。
 - `test_target_contract` 对照三版逐类型归属，检查新旧主定义的隔离读取与拒收。
+- `test_migration` 核对四层旧结构的迁移预览、历史身份保留与失败回滚。
 
 ### 候选读法
 

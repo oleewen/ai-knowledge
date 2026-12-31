@@ -97,37 +97,41 @@ def resolve(root, entity_id):
     if identity in mapping:
         return {'resolved': True, 'id': identity, 'scope': 'local',
                 'root': str(root), 'path': mapping[identity], 'via': []}
-    queue = [{'root': root, 'kind': 'local', 'via': []}]
+    frontier = [{'root': root, 'kind': 'local', 'via': []}]
     seen = {str(root)}
     unavailable = []
     for _ in range(4):
-        if not queue:
+        if not frontier:
             break
-        current = queue.pop(0)
-        current_root = Path(current['root'])
-        try:
-            view, targets = _related(current_root)
-        except (ValueError, OSError, RuntimeError) as exc:
-            unavailable.append({'root': str(current_root), 'reason': str(exc)})
-            continue
-        for target in targets:
-            target_root = str(Path(target['root']).resolve())
-            if target_root in seen:
+        next_frontier = []
+        for current in frontier:
+            current_root = Path(current['root'])
+            try:
+                view, targets = _related(current_root)
+            except (ValueError, OSError, RuntimeError) as exc:
+                unavailable.append({'root': str(current_root), 'reason': str(exc)})
                 continue
-            seen.add(target_root)
-            target_mapping, target_duplicates = entities(target_root)
-            if identity in target_duplicates:
-                return {'resolved': False, 'id': identity,
-                        'scope': target['kind'], 'root': target_root,
-                        'reason': '目标实体身份重复',
-                        'paths': target_duplicates[identity]}
-            if identity in target_mapping:
-                return {'resolved': True, 'id': identity,
-                        'scope': target['kind'], 'root': target_root,
-                        'path': target_mapping[identity],
-                        'via': current['via'] + [target['kind']]}
-            queue.append({'root': target_root, 'kind': target['kind'],
-                          'via': current['via'] + [target['kind']]})
+            for target in targets:
+                target_root = str(Path(target['root']).resolve())
+                if target_root in seen:
+                    continue
+                seen.add(target_root)
+                target_mapping, target_duplicates = entities(target_root)
+                if identity in target_duplicates:
+                    return {'resolved': False, 'id': identity,
+                            'scope': target['kind'], 'root': target_root,
+                            'reason': '目标实体身份重复',
+                            'paths': target_duplicates[identity]}
+                if identity in target_mapping:
+                    return {'resolved': True, 'id': identity,
+                            'scope': target['kind'], 'root': target_root,
+                            'path': target_mapping[identity],
+                            'via': current['via'] + [target['kind']]}
+                next_frontier.append({
+                    'root': target_root, 'kind': target['kind'],
+                    'via': current['via'] + [target['kind']],
+                })
+        frontier = next_frontier
     return {'resolved': False, 'id': identity, 'scope': '',
             'reason': '实体未在已生效关系范围内解析',
             'unavailable': unavailable}
@@ -168,7 +172,7 @@ def _git_meta(root):
     else:
         return None, None
     try:
-        remotes = sorted(resolution._remote(repo))
+        remotes = sorted(resolution.remote_urls(repo))
     except ValueError:
         return None, directory
     return (remotes[0] if len(remotes) == 1 else None), directory

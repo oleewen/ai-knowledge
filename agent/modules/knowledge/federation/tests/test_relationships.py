@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+import stat
 import subprocess
 import sys
 import tempfile
@@ -125,6 +126,18 @@ class RelationshipTests(RelationshipCase):
         report = relationships.view(app)
         self.assertFalse(report['parent_status']['effective'])
         self.assertEqual(report['parent_status']['reason'], '对方未声明子库')
+
+    def test_apply_preserves_metadata_file_mode(self):
+        app = self.library('app', 'application', A)
+        system = self.library('sys', 'system', S)
+        os.chmod(app / 'knowledge.yaml', 0o600)
+        os.chmod(system / 'knowledge.yaml', 0o640)
+        plan = relationships.preview(app, system)
+        self.apply(plan, app, system)
+        self.assertEqual(
+            stat.S_IMODE((app / 'knowledge.yaml').stat().st_mode), 0o600)
+        self.assertEqual(
+            stat.S_IMODE((system / 'knowledge.yaml').stat().st_mode), 0o640)
 
     def test_link_requires_approval_and_single_side_is_explicit(self):
         app = self.library('app', 'application', A)

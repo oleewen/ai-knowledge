@@ -228,6 +228,67 @@ class MigrationTest(unittest.TestCase):
         self.assertEqual(first['identity']['name'], '业务名称')
         self.assertEqual(first['identity']['source'], 'name-generated')
 
+    def test_both_unreferenced_uses_self_id_and_missing_workspace_stops(self):
+        _, root = self.legacy_library(
+            'choose', 'system', library_id=REFERENCE,
+            self_data={'id': SYSTEM, 'layer': 'system'})
+        plan = migration.preview(root)
+        self.assertEqual(plan['identity']['id'], SYSTEM)
+        self.assertEqual(plan['identity']['source'], 'self.id')
+        (self.home / '.agents/configs').unlink()
+        with self.assertRaisesRegex(migration.MigrationError, 'WORK_SPACE'):
+            migration.preview(root)
+
+    def test_name_only_old_identity_referenced_stops(self):
+        _, root = self.legacy_library(
+            'named', 'business', library_id='legacy-name',
+            self_data={'name': '业务名称', 'layer': 'business'})
+        self.legacy_library(
+            'peer', 'business', library_id='peer-name',
+            body_extra='引用 legacy-name\n')
+        with self.assertRaisesRegex(migration.MigrationError, '旧身份仍被引用'):
+            migration.preview(root)
+
+    def test_lock_covers_apply_plan_and_rollback(self):
+        from contextlib import contextmanager
+
+        repo, root = self.legacy_library('locked', 'system', manifest=True)
+        plan = migration.preview(root)
+        events = []
+
+        @contextmanager
+        def tracked_exclusive(path):
+            events.append(('lock', Path(path)))
+            try:
+                yield
+            finally:
+                events.append(('unlock', Path(path)))
+
+        real_build = migration._build_plan
+
+        def tracked_build(target):
+            events.append(('plan', Path(target)))
+            return real_build(target)
+
+        with patch.object(migration.tx, 'exclusive', tracked_exclusive), \
+                patch.object(migration, '_build_plan', tracked_build):
+            migration.apply(root, plan['approval'])
+        self.assertEqual(events, [
+            ('lock', repo), ('plan', root), ('unlock', repo)])
+
+        events.clear()
+        real_rollback = migration._rollback_record
+
+        def tracked_rollback(repo_arg, root_arg, record, record_path, auto=False):
+            events.append(('rollback', Path(repo_arg)))
+            return real_rollback(repo_arg, root_arg, record, record_path, auto=auto)
+
+        with patch.object(migration.tx, 'exclusive', tracked_exclusive), \
+                patch.object(migration, '_rollback_record', tracked_rollback):
+            migration.rollback(root, plan['approval'])
+        self.assertEqual(events, [
+            ('lock', repo), ('rollback', repo), ('unlock', repo)])
+
     def test_unknown_formats_and_versions_refuse(self):
         missing = self.workspace / 'missing' / 'docs'
         missing.mkdir(parents=True)

@@ -11,8 +11,8 @@ from urllib.parse import urlsplit
 
 from .lifecycle import META, _identity, _valid_repository, read_metadata
 
-_HEX_COMMIT = re.compile(r'[0-9a-f]{40}(?:[0-9a-f]{24})?')
-_SOURCE_REF = re.compile(r'[A-Za-z0-9][A-Za-z0-9._/-]*')
+HEX_COMMIT = re.compile(r'[0-9a-f]{40}(?:[0-9a-f]{24})?')
+SOURCE_REF = re.compile(r'[A-Za-z0-9][A-Za-z0-9._/-]*')
 
 
 class Snapshot:
@@ -54,7 +54,7 @@ def _git_env():
     return env
 
 
-def _run_git(cwd, *args):
+def run_git(cwd, *args):
     command = ['git', '-c', 'core.hooksPath=/dev/null', '-c', 'core.fsmonitor=false']
     if cwd is not None:
         command.extend(['-C', str(cwd)])
@@ -66,10 +66,10 @@ def _run_git(cwd, *args):
 
 
 def _git(repo, *args):
-    return _run_git(repo, *args)
+    return run_git(repo, *args)
 
 
-def _canonical_remote(url):
+def canonical_remote(url):
     if not isinstance(url, str):
         return None
     text = url.strip().rstrip('/')
@@ -97,7 +97,7 @@ def _canonical_remote(url):
     return f'{parts.scheme}://{host}/{path}'
 
 
-def _display_source(value):
+def display_source(value):
     text = str(value)
     if '://' not in text:
         return text
@@ -131,15 +131,15 @@ def _raw_remotes(repo):
     return remotes
 
 
-def _remote(repo):
-    remotes = {_canonical_remote(url) for _, url in _raw_remotes(repo)}
+def remote_urls(repo):
+    remotes = {canonical_remote(url) for _, url in _raw_remotes(repo)}
     remotes.discard(None)
     if not remotes:
         raise ValueError('仓库未配置有效远端')
     return remotes
 
 
-def _directory(directory):
+def directory_path(directory):
     if (not isinstance(directory, str) or not directory.strip()
             or directory.strip() != directory or not directory.isprintable()
             or any(c in directory for c in '\\:?#')
@@ -150,7 +150,7 @@ def _directory(directory):
     return Path(directory)
 
 
-def _library_path(repo, directory):
+def library_path(repo, directory):
     root = Path(repo)
     for part in directory.parts:
         root = root / part
@@ -166,7 +166,7 @@ def _check_id(root, identity):
     return root
 
 
-def _workspace(value):
+def workspace_root(value):
     if value is None:
         config = Path.home() / '.agents/configs'
         if not config.is_file() or config.is_symlink():
@@ -201,11 +201,11 @@ def _copies(base, target, directory, identity):
         if (repo / '.git').is_symlink():
             continue
         try:
-            if target not in _remote(repo):
+            if target not in remote_urls(repo):
                 continue
         except ValueError:
             continue
-        root = _library_path(repo, directory)
+        root = library_path(repo, directory)
         if os.path.lexists(root / META):
             copies.append(_check_id(root, identity))
     return copies
@@ -233,15 +233,15 @@ def _clone(remote, base, destination, directory, identity):
     scratch = Path(tempfile.mkdtemp(prefix='.kb-clone-', dir=base))
     try:
         temp_repo = scratch / 'repo'
-        _run_git(None, 'clone', '--quiet', '--', remote, str(temp_repo))
-        root = _library_path(temp_repo, directory)
+        run_git(None, 'clone', '--quiet', '--', remote, str(temp_repo))
+        root = library_path(temp_repo, directory)
         _check_id(root, identity)
         if os.path.lexists(dest):
             raise ValueError('克隆目标已存在')
         os.rename(temp_repo, dest)
     finally:
         shutil.rmtree(scratch, ignore_errors=True)
-    return _check_id(_library_path(dest, directory), identity)
+    return _check_id(library_path(dest, directory), identity)
 
 
 def resolve_library(ref, workspace=None, *, current_repo=None,
@@ -254,8 +254,8 @@ def resolve_library(ref, workspace=None, *, current_repo=None,
     remote = ref.get('repository')
     if not isinstance(remote, str) or not _valid_repository(remote):
         raise ValueError('仓库定位无效')
-    directory = _directory(ref.get('directory'))
-    base = _workspace(workspace)
+    directory = directory_path(ref.get('directory'))
+    base = workspace_root(workspace)
     if remote == 'local':
         if current_repo is None:
             raise ValueError('同仓引用须指定当前仓库')
@@ -266,9 +266,9 @@ def resolve_library(ref, workspace=None, *, current_repo=None,
             repo.relative_to(base)
         except ValueError as exc:
             raise ValueError('当前仓库不在 WORK_SPACE') from exc
-        _remote(repo)
-        return _check_id(_library_path(repo, directory), identity)
-    target = _canonical_remote(remote)
+        remote_urls(repo)
+        return _check_id(library_path(repo, directory), identity)
+    target = canonical_remote(remote)
     if target is None:
         raise ValueError('仓库定位无效')
     copies = _copies(base, target, directory, identity)
@@ -294,20 +294,20 @@ def _local_repository(root):
     return resolved, repo, directory
 
 
-def _default_remote(repo):
+def default_remote(repo):
     remotes = [(name, url) for name, url in _raw_remotes(repo)
-               if _canonical_remote(url) is not None or '://' in url]
+               if canonical_remote(url) is not None or '://' in url]
     if len(remotes) != 1:
         raise ValueError('须显式指定来源仓库')
     return remotes[0][1]
 
 
-def _extract_tree(clone, commit, directory, destination):
+def extract_tree(clone, commit, directory, destination):
     prefix = PurePosixPath(directory)
     args = ['archive', '--format=tar', commit]
     if directory != '.':
         args.extend(['--', directory])
-    raw = _run_git(clone, *args)
+    raw = run_git(clone, *args)
     destination.mkdir(parents=True, exist_ok=True)
     with tarfile.open(fileobj=BytesIO(raw), mode='r:') as archive:
         for member in archive:
@@ -344,22 +344,22 @@ def _extract_tree(clone, commit, directory, destination):
     return destination
 
 
-def _resolve_commit(clone, revision):
+def resolve_commit(clone, revision):
     if revision is None:
         return os.fsdecode(
-            _run_git(clone, 'rev-parse', '--verify', 'HEAD^{commit}').strip())
+            run_git(clone, 'rev-parse', '--verify', 'HEAD^{commit}').strip())
     candidates = [f'{revision}^{{commit}}']
-    if '/' not in revision and not _HEX_COMMIT.fullmatch(revision):
+    if '/' not in revision and not HEX_COMMIT.fullmatch(revision):
         candidates.append(f'origin/{revision}^{{commit}}')
     for query in candidates:
         try:
             return os.fsdecode(
-                _run_git(clone, 'rev-parse', '--verify', query).strip())
+                run_git(clone, 'rev-parse', '--verify', query).strip())
         except ValueError:
             continue
-    _run_git(clone, 'fetch', '--quiet', '--', 'origin', revision)
+    run_git(clone, 'fetch', '--quiet', '--', 'origin', revision)
     return os.fsdecode(
-        _run_git(clone, 'rev-parse', '--verify', 'FETCH_HEAD^{commit}').strip())
+        run_git(clone, 'rev-parse', '--verify', 'FETCH_HEAD^{commit}').strip())
 
 
 def read_snapshot(root, *, formal=False, source=None, repository=None,
@@ -375,36 +375,36 @@ def read_snapshot(root, *, formal=False, source=None, repository=None,
         return Snapshot(local_root, metadata)
     local_root, local_repo, directory = _local_repository(local_root)
     remote = (str(repository) if repository is not None
-              else _default_remote(local_repo))
+              else default_remote(local_repo))
     if (not remote or not remote.isprintable()
             or any(ord(c) < 32 for c in remote)):
         raise ValueError('来源仓库无效')
     revision = source
     if revision is not None:
         if (not isinstance(revision, str)
-                or not _SOURCE_REF.fullmatch(revision) or '..' in revision):
+                or not SOURCE_REF.fullmatch(revision) or '..' in revision):
             raise ValueError('快照来源无效')
     scratch = Path(tempfile.mkdtemp(prefix='kb-snapshot-'))
     try:
         clone = scratch / 'repo'
-        _run_git(None, 'clone', '--quiet', '--no-checkout', '--', remote, str(clone))
-        commit = _resolve_commit(clone, revision)
-        if not _HEX_COMMIT.fullmatch(commit):
+        run_git(None, 'clone', '--quiet', '--no-checkout', '--', remote, str(clone))
+        commit = resolve_commit(clone, revision)
+        if not HEX_COMMIT.fullmatch(commit):
             raise ValueError('快照提交号无效')
         branch = None
         if revision is None:
             try:
                 branch = os.fsdecode(
-                    _run_git(clone, 'symbolic-ref', '--quiet', '--short', 'HEAD').strip())
+                    run_git(clone, 'symbolic-ref', '--quiet', '--short', 'HEAD').strip())
             except ValueError:
                 branch = None
         files = scratch / 'files'
-        snapshot_root = _extract_tree(clone, commit, directory, files)
+        snapshot_root = extract_tree(clone, commit, directory, files)
         metadata = read_metadata(snapshot_root)
         if expected_id is not None and metadata['id'] != expected_id:
             raise ValueError('知识库 ID 不符')
         return Snapshot(snapshot_root, metadata, commit=commit,
-                        source=_display_source(remote), formal=True,
+                        source=display_source(remote), formal=True,
                         branch=branch, scratch=scratch)
     except Exception:
         shutil.rmtree(scratch, ignore_errors=True)

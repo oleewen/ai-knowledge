@@ -30,9 +30,9 @@ def _load(value):
         raise ValueError('知识库目录不存在或不安全')
     repo, _ = lifecycle.repository(root)
     data = lifecycle.read_metadata(root)
-    lifecycle._check_markers(root)
+    lifecycle.check_markers(root)
     if repo != root:
-        lifecycle._check_markers(repo)
+        lifecycle.check_markers(repo)
     return root, repo, data
 
 
@@ -46,7 +46,7 @@ def _directory(root, repo):
 
 
 def _canonical_remote(repo):
-    remotes = resolution._remote(repo)
+    remotes = resolution.remote_urls(repo)
     if len(remotes) != 1:
         raise ValueError('仓库远端不唯一，无法登记无凭据位置')
     return next(iter(remotes))
@@ -56,7 +56,7 @@ def _locator(target_root, target_repo, target_data, context_repo):
     repository = ('local' if target_repo == context_repo
                   else _canonical_remote(target_repo))
     directory = _directory(target_root, target_repo)
-    resolution._directory(directory)
+    resolution.directory_path(directory)
     return {'id': target_data['id'], 'repository': repository,
             'directory': directory}
 
@@ -65,7 +65,7 @@ def _strict_ref(ref, label):
     if not isinstance(ref, dict) or set(ref) != LOCATOR_KEYS:
         raise ValueError(f'{label}仅允许 id、repository、directory')
     try:
-        resolution._directory(ref['directory'])
+        resolution.directory_path(ref['directory'])
     except (ValueError, TypeError) as exc:
         raise ValueError(f'{label}目录无效') from exc
 
@@ -98,9 +98,9 @@ def _check_metadata(data, label):
 
 def _locate(ref, context_repo):
     _strict_ref(ref, '引用')
-    directory = resolution._directory(ref['directory'])
+    directory = resolution.directory_path(ref['directory'])
     if ref['repository'] == 'local':
-        root = resolution._library_path(context_repo, directory)
+        root = resolution.library_path(context_repo, directory)
         data = lifecycle.read_metadata(root)
         if data['id'] != ref['id']:
             raise ValueError('知识库 ID 不符')
@@ -124,11 +124,11 @@ def _matches(ref, target_root, target_data, target_repo, context_repo):
         return False
     if ref['repository'] == 'local':
         return context_repo == target_repo
-    canonical = resolution._canonical_remote(ref['repository'])
+    canonical = resolution.canonical_remote(ref['repository'])
     if canonical is None:
         return False
     try:
-        return canonical in resolution._remote(target_repo)
+        return canonical in resolution.remote_urls(target_repo)
     except ValueError:
         return False
 
@@ -473,7 +473,8 @@ def _commit_writes(writes):
             groups[repo] = {'changes': {}, 'baseline': {}, 'labels': []}
             order.append(repo)
         group = groups[repo]
-        group['changes'][spec['file']] = tx.File(spec['content'])
+        group['changes'][spec['file']] = tx.File(
+            spec['content'], mode=(spec['baseline'] or {}).get('mode', 0o644))
         group['baseline'][spec['file']] = spec['baseline']
         group['labels'].append(spec['label'])
     completed = []

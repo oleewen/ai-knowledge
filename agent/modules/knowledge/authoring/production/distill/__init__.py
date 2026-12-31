@@ -129,7 +129,7 @@ def _repo_top(path):
     from modules.knowledge.distribution import resolution
 
     try:
-        raw = resolution._run_git(Path(path), "rev-parse", "--show-toplevel")
+        raw = resolution.run_git(Path(path), "rev-parse", "--show-toplevel")
         return Path(os.fsdecode(raw.rstrip(b"\n"))).resolve()
     except (ValueError, OSError):
         return None
@@ -143,7 +143,7 @@ def _parent_locator(root, repo_top, resolution):
     except ValueError:
         directory = "."
     try:
-        remotes = resolution._remote(repo_top)
+        remotes = resolution.remote_urls(repo_top)
     except ValueError:
         remotes = set()
     return directory, remotes
@@ -160,10 +160,10 @@ def _backlink_status(parent_id, parent_dir, parent_remotes, ref, metadata, resol
     repository = link.get("repository")
     if repository == "local":
         return "matched" if ref["repository"] == "local" else "conflict"
-    canonical = resolution._canonical_remote(repository)
+    canonical = resolution.canonical_remote(repository)
     if canonical is None:
         return "conflict"
-    if parent_remotes and canonical not in parent_remotes:
+    if not parent_remotes or canonical not in parent_remotes:
         return "conflict"
     return "matched"
 
@@ -175,35 +175,35 @@ def _read_remote(ref, revision, repo_root):
     if remote == "local":
         if repo_root is None:
             raise DistillError("同仓来源缺少 Git 仓库")
-        remote = resolution._default_remote(repo_root)
+        remote = resolution.default_remote(repo_root)
     if revision is not None:
         if (not isinstance(revision, str) or not revision
-                or not resolution._SOURCE_REF.fullmatch(revision)
+                or not resolution.SOURCE_REF.fullmatch(revision)
                 or ".." in revision):
             raise DistillError("快照来源无效")
     scratch = Path(tempfile.mkdtemp(prefix="kb-distill-"))
     try:
         clone = scratch / "repo"
-        resolution._run_git(None, "clone", "--quiet", "--no-checkout", "--",
+        resolution.run_git(None, "clone", "--quiet", "--no-checkout", "--",
                             remote, str(clone))
-        commit = resolution._resolve_commit(clone, revision)
-        if not resolution._HEX_COMMIT.fullmatch(commit):
+        commit = resolution.resolve_commit(clone, revision)
+        if not resolution.HEX_COMMIT.fullmatch(commit):
             raise DistillError("快照提交号无效")
         branch = None
         if revision is None:
             try:
-                branch = os.fsdecode(resolution._run_git(
+                branch = os.fsdecode(resolution.run_git(
                     clone, "symbolic-ref", "--quiet", "--short", "HEAD").rstrip(b"\n"))
             except ValueError:
                 branch = None
         files = scratch / "files"
-        root = resolution._extract_tree(
-            clone, commit, resolution._directory(ref["directory"]), files)
+        root = resolution.extract_tree(
+            clone, commit, resolution.directory_path(ref["directory"]), files)
         metadata = lifecycle.read_metadata(root)
         return metadata, {
             "commit": commit,
             "branch": branch,
-            "source": resolution._display_source(remote),
+            "source": resolution.display_source(remote),
         }
     finally:
         shutil.rmtree(scratch, ignore_errors=True)
@@ -220,12 +220,12 @@ def _read_local(ref, parent_repo, workspace, explicit_path):
             raise DistillError("显式工作副本不存在或不安全")
         root = root.resolve()
         if not os.path.lexists(root / "knowledge.yaml"):
-            candidate = root / resolution._directory(ref["directory"])
+            candidate = root / resolution.directory_path(ref["directory"])
             if os.path.lexists(candidate / "knowledge.yaml"):
                 root = candidate
         if not os.path.lexists(root / "knowledge.yaml"):
             raise DistillError("显式工作副本缺少元数据")
-        repo = Path(os.fsdecode(resolution._run_git(
+        repo = Path(os.fsdecode(resolution.run_git(
             root, "rev-parse", "--show-toplevel").rstrip(b"\n"))).resolve()
         relative = root.relative_to(repo).as_posix() if root != repo else "."
         if relative != ref["directory"]:
@@ -234,9 +234,9 @@ def _read_local(ref, parent_repo, workspace, explicit_path):
             if parent_repo is None or repo != parent_repo:
                 raise DistillError("显式工作副本仓库不符")
         else:
-            canonical = resolution._canonical_remote(ref["repository"])
+            canonical = resolution.canonical_remote(ref["repository"])
             try:
-                remotes = resolution._remote(repo)
+                remotes = resolution.remote_urls(repo)
             except ValueError as exc:
                 raise DistillError("显式工作副本仓库无效") from exc
             if canonical is None or canonical not in remotes:
@@ -245,8 +245,8 @@ def _read_local(ref, parent_repo, workspace, explicit_path):
         if ref["repository"] == "local":
             if parent_repo is None:
                 raise DistillError("同仓来源缺少 Git 仓库")
-            root = resolution._library_path(
-                parent_repo, resolution._directory(ref["directory"]))
+            root = resolution.library_path(
+                parent_repo, resolution.directory_path(ref["directory"]))
         else:
             root = resolution.resolve_library(
                 ref, workspace, current_repo=parent_repo)
@@ -257,13 +257,13 @@ def _read_local(ref, parent_repo, workspace, explicit_path):
     head = None
     dirty = None
     try:
-        head = os.fsdecode(resolution._run_git(
+        head = os.fsdecode(resolution.run_git(
             repo, "rev-parse", "--verify", "HEAD").strip())
     except ValueError:
         head = None
     try:
         relative = root.resolve().relative_to(repo).as_posix() or "."
-        dirty = bool(resolution._run_git(
+        dirty = bool(resolution.run_git(
             repo, "status", "--porcelain", "--", relative).strip())
     except (ValueError, OSError):
         dirty = None
@@ -308,7 +308,7 @@ def _inspect_source(ref, override, *, formal, parent_meta, parent_repo,
     from modules.knowledge.distribution import resolution
 
     initial_source = ("local" if ref["repository"] == "local" and not formal
-                      else (resolution._display_source(ref["repository"])
+                      else (resolution.display_source(ref["repository"])
                             if ref["repository"] != "local" else "local"))
     record = {
         "id": ref["id"], "name": None, "layer": None,
@@ -590,8 +590,8 @@ def _metadata_scope(root, *, receipt, formal, sources, scope, workspace):
                 if ref["repository"] == "local":
                     if parent_repo is None:
                         continue
-                    local_root = resolution._library_path(
-                        parent_repo, resolution._directory(ref["directory"]))
+                    local_root = resolution.library_path(
+                        parent_repo, resolution.directory_path(ref["directory"]))
                 else:
                     local_root = resolution.resolve_library(
                         ref, workspace, current_repo=parent_repo)

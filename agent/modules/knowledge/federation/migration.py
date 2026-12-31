@@ -21,6 +21,7 @@ import uuid
 
 import yaml
 
+from modules.core.foundation.common.filesystem import transaction as tx
 from modules.knowledge.distribution import lifecycle, resolution
 
 META = lifecycle.META
@@ -279,7 +280,7 @@ def _name_for(root, config, manifest):
 
 def _canonical_repository(repo):
     try:
-        remotes = sorted(resolution._remote(repo))
+        remotes = sorted(resolution.remote_urls(repo))
     except ValueError:
         return None
     if len(remotes) != 1:
@@ -314,7 +315,7 @@ def _candidate_roots(workspace, current_root):
                 _, values = _read_config(here / LEGACY_CONFIG)
                 doc_dir = values.get('DOC_DIR')
                 if doc_dir and doc_dir != '.':
-                    resolution._directory(doc_dir)
+                    resolution.directory_path(doc_dir)
                     doc_root = here / doc_dir
                     if doc_root.is_dir() and doc_root != here:
                         chosen = doc_root
@@ -426,13 +427,12 @@ def _choose_identity(root, repo, config, manifest):
         self_id = values['SELF_ID']
     library_id = values.get('LIBRARY_ID') if _valid_id(values.get('LIBRARY_ID')) else None
     name = _name_for(root, values, manifest)
+    try:
+        workspace = resolution.workspace_root(None)
+    except ValueError as exc:
+        raise MigrationError('缺少 WORK_SPACE，无法核查身份引用与重号') from exc
     source = ''
     if self_id and library_id and self_id != library_id:
-        workspace = None
-        try:
-            workspace = resolution._workspace(None)
-        except ValueError:
-            pass
         refs = _external_references(workspace, root, [self_id, library_id])
         used_self = bool(refs[self_id])
         used_lib = bool(refs[library_id])
@@ -447,6 +447,19 @@ def _choose_identity(root, repo, config, manifest):
     elif library_id:
         chosen, source = library_id, 'LIBRARY_ID'
     else:
+        legacy_ids = [
+            candidate for candidate in (
+                self_data.get('id'), values.get('SELF_ID'),
+                values.get('LIBRARY_ID'),
+            )
+            if isinstance(candidate, str) and candidate.strip()
+            and not _valid_id(candidate)
+        ]
+        if legacy_ids:
+            refs = _external_references(workspace, root, legacy_ids)
+            for legacy_id in legacy_ids:
+                if refs[legacy_id]:
+                    raise MigrationError('旧身份仍被引用，无法无损生成新身份')
         repository = _canonical_repository(repo)
         directory = _directory_label(root, repo)
         chosen = _generated_id(name, repository, directory)
@@ -454,21 +467,15 @@ def _choose_identity(root, repo, config, manifest):
             self_data.get('name') or values.get('NAME') or values.get('LIBRARY_NAME')
             or (values.get('LIBRARY_ID') and not _valid_id(values.get('LIBRARY_ID')))
         ) else 'generated'
-    workspace = None
-    try:
-        workspace = resolution._workspace(None)
-    except ValueError:
-        pass
-    if workspace is not None:
-        duplicate = []
-        for other in _candidate_roots(workspace, root):
-            _, other_repo = _layout_repo(other)
-            if other_repo is None:
-                continue
-            if _legacy_id_at(other, other_repo) == chosen:
-                duplicate.append(str(other))
-        if duplicate:
-            raise MigrationError('独立知识库身份重号: ' + duplicate[0])
+    duplicate = []
+    for other in _candidate_roots(workspace, root):
+        _, other_repo = _layout_repo(other)
+        if other_repo is None:
+            continue
+        if _legacy_id_at(other, other_repo) == chosen:
+            duplicate.append(str(other))
+    if duplicate:
+        raise MigrationError('独立知识库身份重号: ' + duplicate[0])
     return {'id': chosen, 'name': name, 'source': source,
             'self_id': self_data.get('id'), 'library_id': values.get('LIBRARY_ID')}
 
@@ -497,7 +504,7 @@ def _resolve_target_root(value):
     doc_dir = values.get('DOC_DIR')
     if doc_dir:
         try:
-            resolution._directory(doc_dir)
+            resolution.directory_path(doc_dir)
         except ValueError as exc:
             raise MigrationError('旧配置 DOC_DIR 无效') from exc
         doc_root = repo / doc_dir if doc_dir != '.' else repo
@@ -509,7 +516,7 @@ def _resolve_target_root(value):
 
 
 def _parse_repository(value):
-    canonical = resolution._canonical_remote(value)
+    canonical = resolution.canonical_remote(value)
     if canonical is None:
         raise MigrationError('旧建联 repository 无效或含凭据')
     return canonical
@@ -613,7 +620,7 @@ def _resolve_entry(entry, current_root, current_repo, workspace):
     base = _resolve_legacy_path(entry['path'], workspace)
     directory = entry['dir']
     try:
-        resolution._directory(directory)
+        resolution.directory_path(directory)
     except ValueError as exc:
         raise MigrationError('旧建联目录无效') from exc
     target_repo = _git_root(base)
@@ -633,7 +640,7 @@ def _resolve_entry(entry, current_root, current_repo, workspace):
         locator_repo = 'local'
     else:
         try:
-            remotes = resolution._remote(target_repo)
+            remotes = resolution.remote_urls(target_repo)
         except ValueError as exc:
             raise MigrationError('旧建联目标仓库无有效远端') from exc
         if repository not in remotes:
@@ -827,11 +834,10 @@ def _build_plan(target_input):
     }
     if not metadata['name'] or not metadata['name'].isprintable():
         raise MigrationError('知识库名称无效')
-    workspace = None
     try:
-        workspace = resolution._workspace(None)
-    except ValueError:
-        pass
+        workspace = resolution.workspace_root(None)
+    except ValueError as exc:
+        raise MigrationError('缺少 WORK_SPACE，无法核查关系目标') from exc
     mapped = {'parent': None, 'children': [], 'references': []}
     layer_index = LAYERS.index(kind_layer)
     for entry in manifest['entries']:
@@ -1147,7 +1153,11 @@ def _verify_applied(plan, root, repo, files, before_body, before_refs):
 
 
 def apply(target, approve, *, checkpoint=None):
-    return _apply(target, approve, checkpoint=checkpoint)
+    if not approve:
+        raise MigrationError('缺少迁移授权，请先预览')
+    _, repo, _ = _resolve_target_root(target)
+    with tx.exclusive(Path(repo)):
+        return _apply(target, approve, checkpoint=checkpoint)
 
 
 def _rollback_record(repo, root, record, record_path, auto=False):
@@ -1212,18 +1222,19 @@ def rollback(target, approve):
     if not approve:
         raise MigrationError('缺少回退授权，请先提供迁移授权摘要')
     root, repo, _ = _resolve_target_root(target)
-    _validate_repo_remote(repo, root)
-    record = _latest_batch(repo, root, {'writing', 'interrupted', 'applied'})
-    if record is None:
-        raise MigrationError('没有可回退的迁移批次')
-    if record.get('approval') != approve:
-        raise MigrationError('缺少授权或范围变化，请重新确认回退')
-    _batch_dir(repo)
-    record_path = Path(record.pop('_record_path'))
-    result = _rollback_record(repo, root, record, record_path, auto=False)
-    result.update({
-        'operation': 'kb-migrate', 'status': 'rolled_back',
-        'target': str(root), 'approval': approve,
-        'batch': record.get('id'), 'evidence': str(record_path),
-    })
-    return result
+    with tx.exclusive(Path(repo)):
+        _validate_repo_remote(repo, root)
+        record = _latest_batch(repo, root, {'writing', 'interrupted', 'applied'})
+        if record is None:
+            raise MigrationError('没有可回退的迁移批次')
+        if record.get('approval') != approve:
+            raise MigrationError('缺少授权或范围变化，请重新确认回退')
+        _batch_dir(repo)
+        record_path = Path(record.pop('_record_path'))
+        result = _rollback_record(repo, root, record, record_path, auto=False)
+        result.update({
+            'operation': 'kb-migrate', 'status': 'rolled_back',
+            'target': str(root), 'approval': approve,
+            'batch': record.get('id'), 'evidence': str(record_path),
+        })
+        return result
