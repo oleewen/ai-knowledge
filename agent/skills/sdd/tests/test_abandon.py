@@ -102,3 +102,10 @@ class Abandon(unittest.TestCase):
         with patch("scripts.lib.recovery.abandon.publish_pair", side_effect=OSError), self.assertRaises(OSError):
             abandon(args)
         self.assertEqual([p.read_bytes() for p in paths], before)
+
+    def test_design_added_after_preview_preserves_both_owners(self):
+        paths = [self.ticket, self.writer, self.feature / ".sdd-owner", self.feature / "execution.yaml"]
+        before = [test_ownership.version(path) for path in paths]
+        (self.feature / "design.md").write_text("# Draft")
+        self.call(*self.apply, fail=True)
+        self.assertEqual(before, [test_ownership.version(path) for path in paths])

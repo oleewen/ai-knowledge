@@ -8,7 +8,7 @@ import yaml
 from ..acceptance import _final, requirements_digest
 from ..evidence import _ticket, check_references, evidence_record
 from ..ownership import graph_snapshot, locked, publish, publish_pair
-from .baseline import (baseline_refs, checkout, checksum, git, materials,
+from .baseline import (DOCUMENTS, baseline_refs, checkout, checksum, git, materials,
                        ticket_refs, verify_closed)
 from ..stage_evidence import compliant
 from ..tickets import Snapshot, execution_records, inspect_feature, parse_markdown, yaml_blocks
@@ -103,6 +103,9 @@ def abandon(args):
         require(read_record(writer, current) == owner, "两份占用不一致")
         tracked = {lease: old, writer: current, **graph_snapshot(feature),
                    **graph_snapshot(other)}
+        for folder in (feature, other):
+            for name in DOCUMENTS:
+                tracked[folder / name] = snapshot(folder / name)
         for p in (other / ".sdd-owner", other / "evidence/acceptance.md"):
             tracked[p] = snapshot(p)
         view = Snapshot(feature)
