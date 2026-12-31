@@ -69,6 +69,8 @@ python -B scripts/sdd.py publish "$FEATURE"
 
 从技能根按[动态排程](capabilities/orchestration.md)运行。两个命令只读，标准输入均为 JSON。现场模式每次重读工单图，输入只传 active、candidates 和可选的 serial_safe。N 为扣除在途执行者后的剩余名额，零名额返回空批。独立准备两次最新输入。
 
+现场图有 claimed 或 implemented 票时，active 必须按票号列全在途资源，如 `{"01":["db"],"02":["src"]}`。使用 --preflight 时每个值改为单票的原声明对象。缺票、空声明或匿名数组均拒派。无在途票或离线回放仍可用下表数组。
+
 - 预览用 `python -B scripts/sdd.py schedule FEATURE --limit N`。
 - 派工复核用 `python -B scripts/sdd.py dispatch FEATURE --limit N`。同仓试点两次都加 --preflight。
 - 静态推演用 `python -B scripts/sdd.py schedule --limit N`，输入 tickets 数组（每项含 id 和 blocked_by）的对象，可附 suggestions。N 为每轮正容量。rounds 不授予派工权。兼容 publish.py --analyze-schedule N。
