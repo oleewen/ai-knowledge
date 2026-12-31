@@ -11,7 +11,7 @@ EXTERNAL_ONLY = ("implement", "tdd", "code-review", "implement-spec", "to-spec",
 
 class Distribution(unittest.TestCase):
     def test_evidence_package_is_distributed(self):
-        from scripts.lib.evidence import requirements, stage, store
+        from scripts.lib.evidence_core import requirements, stage, store
 
         included = load(MODULE)["distribution"]["include"]
         for module in requirements, stage, store:

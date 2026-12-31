@@ -4,7 +4,7 @@ import subprocess
 
 import yaml
 
-from .evidence.requirements import TicketLoader
+from .evidence_core.requirements import TicketLoader
 from .ownership import publish
 from .workspace import snapshot
 

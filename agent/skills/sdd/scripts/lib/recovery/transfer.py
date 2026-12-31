@@ -8,7 +8,7 @@ import secrets
 import yaml
 
 from . import session
-from ..evidence.requirements import check_references
+from ..evidence_core.requirements import check_references
 from ..ownership import locked, publish, signature
 from .preflight import inventory, inspect_checkout
 from .baseline import baseline_refs, checksum, placeholders

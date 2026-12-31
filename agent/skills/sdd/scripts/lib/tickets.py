@@ -9,7 +9,7 @@ import re
 
 import yaml
 
-from .evidence.requirements import TicketLoader, verified_references
+from .evidence_core.requirements import TicketLoader, verified_references
 from .workspace import resolve_issue
 
 # scripts/sdd.py and direct API callers add only the skill root.

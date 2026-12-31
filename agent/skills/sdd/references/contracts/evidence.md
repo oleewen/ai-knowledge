@@ -1,5 +1,7 @@
 # 验收证据的有效性
 
+内部校验代码位于 [scripts/lib/evidence_core](../../scripts/lib/evidence_core/requirements.py)。任务报告与外置材料仍存放在活动目录的 `evidence/` 下。
+
 按[验收契约](acceptance.md)选材料。主 Agent 独立取得现场，核对完整版本、工作区差异、需求摘要、输入、环境、命令、覆盖范围与逐项实测。工具不代执行，也无法从材料缺失推断从未发票。
 
 ## 复用和失效
