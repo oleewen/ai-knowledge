@@ -13,6 +13,10 @@
 5. [交付归档](stages/delivery.md) · [收尾](tospec/finish.md)
 6. [复盘改进](tospec/retro.md)
 
+## 执行能力
+
+[澄清](capabilities/clarification.md) · [规格](capabilities/specification.md)
+
 ## ToSpec 阶段预设
 
 [调用策略](frameworks/tospec.md) · [阶段交接](workflow.md)
