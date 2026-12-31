@@ -38,6 +38,11 @@ def archive_command(args):
     return archive(args)
 
 
+def planning_command(args):
+    from .dispatch import command
+    return command(args, read(args) if args.feature is not None else None)
+
+
 def dispatch_command(args):
     from .ownership import dispatch
     return dispatch(args)
@@ -58,15 +63,16 @@ def main(argv=None):
     commands = parser.add_subparsers(required=True)
     commands.add_parser("timing", help="事件计时与统计")
     register(commands)
-    from . import dispatch
     for name in ("schedule", "dispatch"):
         sub = commands.add_parser(name)
+        sub.add_argument("feature", nargs="?")
+        sub.add_argument("--root")
         sub.add_argument("--limit", type=int, required=name == "schedule")
         mode = sub.add_mutually_exclusive_group()
         mode.add_argument("--preflight", action="store_true")
         if name == "dispatch":
             mode.add_argument("--accept", metavar="APPROVAL")
-        sub.set_defaults(handler=dispatch.command, preview=name == "schedule", accept=None)
+        sub.set_defaults(handler=planning_command, preview=name == "schedule", accept=None)
     from . import publish
     sub = commands.add_parser("publish")
     publish.arguments(sub)

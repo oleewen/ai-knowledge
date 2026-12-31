@@ -35,3 +35,42 @@ def test_real_write_contention_before_capacity(tmp_path):
         busy = declaration("busy", "src/lib")
         assert run(dict(data, active=[busy]), *args)["batch"] == []
         assert run(dict(data, ready=["01"]), *args)["batch"] == ["01"]
+
+
+def test_refresh_from_feature_without_waiting_for_slow_peer(tmp_path):
+    feature = tmp_path / "spec-refresh"
+    issues = feature / "issues"
+    issues.mkdir(parents=True)
+    from scripts.lib.acceptance import requirements_digest
+
+    graph = {**GRAPH, "02": ["05", "06"], "05": [], "06": []}
+    for key, deps in graph.items():
+        (issues / f"{key}-step.md").write_text(
+            f'---\nformat_version: 1\nid: "{key}"\ntype: task\nstatus: pending\n'
+            f'blocked_by: {json.dumps(deps)}\n---\n# 任务 {key}\n\n## Outcome\n完成\n\n'
+            '## Acceptance Criteria\n- [ ] 已验证\n')
+    data = dict(active=["slow"], candidates={k: [k] for k in graph})
+    for key in ("05", "06"):
+        ticket = issues / f"{key}-step.md"
+        status = ticket.read_text().replace("pending", "resolved").replace("[ ]", "[x]")
+        ticket.write_text(status)
+        record = dict(version="a" * 40, dirty="clean", environment=sys.version,
+                      commands="fixture", requirements=requirements_digest(feature, key),
+                      inputs=key, results=["verified"], limitations="fixture", verdict="pass",
+                      baseline={}, failures={}, exceptions={}, references={})
+        if key == "06":
+            for action in ("schedule", "dispatch"):
+                result = run(data, "sdd.py", action, feature, "--limit", "1")
+                assert result["batch"] == ["01"]
+        ticket.write_text(status + "## Evidence\n```yaml\n" + json.dumps(record) + "\n```\n")
+    for action in ("schedule", "dispatch"):
+        args = ("sdd.py", action, feature, "--limit", "1")
+        assert run(data, *args)["batch"] == ["02"]
+        assert run(dict(data, active=["slow", "02"]), *args)["batch"] == ["01"]
+        assert run(dict(data, ready=["03"]), *args, code=1)["batch"] == []
+        assert run(data, "sdd.py", action, feature, "--limit", "0")["batch"] == []
+    ticket = issues / "02-step.md"
+    ticket.write_text(ticket.read_text().replace("status: pending",
+                      "status: blocked\nreason: 复验失败\nunblock_when: 修复"))
+    for action in ("schedule", "dispatch"):
+        assert run(data, "sdd.py", action, feature, "--limit", "2")["batch"] == ["01"]

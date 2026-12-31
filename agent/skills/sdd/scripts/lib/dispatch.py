@@ -242,9 +242,17 @@ def execute(data, *, preflight=False, approval=None, limit=None):
     return propose(data, preflight=preflight, limit=limit)
 
 
-def command(args):
+def command(args, graph):
     try:
         data = json.load(sys.stdin, object_pairs_hook=unique_fields)
+        if args.feature is not None:
+            if args.accept is not None or args.limit is None:
+                raise ValueError("现场排程须提供剩余名额且不能混用 --accept")
+            if not isinstance(data, dict) or {"ready", "dependencies", "tickets"} & data.keys():
+                raise ValueError("现场排程从 Feature 读取就绪票与依赖")
+            if not graph["ok"] or "dependencies" not in graph:
+                raise ValueError("活动工单图检查未通过")
+            data.update(ready=graph["ready"], dependencies=graph["dependencies"])
         if args.preview and not args.preflight and isinstance(data, dict) and "tickets" in data:
             from .schedule import analyze
             if data.keys() - {"tickets", "suggestions"}:

@@ -12,7 +12,8 @@ def main():
     if sys.argv[1:2] == ["--analyze-schedule"]:
         parser = argparse.ArgumentParser()
         parser.add_argument("--analyze-schedule", type=int, required=True)
-        print(json.dumps(schedule.analyze(json.load(sys.stdin), parser.parse_args().analyze_schedule), ensure_ascii=False))
+        limit = parser.parse_args().analyze_schedule
+        print(json.dumps(schedule.analyze(json.load(sys.stdin), limit), ensure_ascii=False))
         return
     parser = argparse.ArgumentParser()
     publish.arguments(parser)
