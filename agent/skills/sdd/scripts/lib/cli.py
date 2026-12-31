@@ -71,7 +71,7 @@ def main(argv=None):
         mode = sub.add_mutually_exclusive_group()
         mode.add_argument("--preflight", action="store_true")
         if name == "dispatch":
-            mode.add_argument("--accept", metavar="APPROVAL")
+            mode.add_argument("--accept", nargs="?", const="", metavar="APPROVAL")
         sub.set_defaults(handler=planning_command, preview=name == "schedule", accept=None)
     from . import publish
     sub = commands.add_parser("publish")

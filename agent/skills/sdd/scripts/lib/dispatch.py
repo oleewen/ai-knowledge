@@ -236,6 +236,8 @@ def unique_fields(pairs):
 
 
 def execute(data, *, preflight=False, approval=None, limit=None):
+    if approval == "":
+        raise ValueError("--accept 须由协调者指定原批准记录路径")
     if approval is not None:
         with open(approval, encoding="utf-8") as source:
             return accept(data, json.load(source, object_pairs_hook=unique_fields))
