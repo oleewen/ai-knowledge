@@ -35,6 +35,10 @@ def status(workspace, *, root=None, explicit=None, context=None, associated=None
     if hints.get("stage", stage) != stage:
         differences.append(dict(stage=hints["stage"], actual=stage))
     session = session_command(SimpleNamespace(feature=feature, root=None, cannot_return=False))
+    if session["action"] == "unoccupied":
+        for issue, actual in graph["statuses"].items():
+            if actual in ("claimed", "implemented"):
+                differences.append(dict(issue=issue, expected="occupied", actual="unoccupied"))
     step = {
         "draft": "design", "ready": "claim", "implementing": "implement",
         "blocked": "unblock", "verifying": "verify", "completed": "confirm_delivery",
@@ -58,7 +62,7 @@ def _view(result, view):
         return result
     fields = {
         "progress": ("stage", "step", "next", "session"),
-        "tickets": ("statuses", "dependencies", "ready", "waiting", "blocked"),
+        "tickets": ("statuses", "dependencies", "ready", "waiting", "unmet_dependencies", "blocked"),
         "acceptance": ("acceptance", "acceptance_errors", "delivery"),
     }
     if view not in fields:

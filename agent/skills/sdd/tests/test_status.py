@@ -72,3 +72,13 @@ class StatusTests(unittest.TestCase):
         self.assertEqual(result["delivery"], "completed")
         with self.assertRaises(WorkspaceError):
             status(self.root, root=".", explicit=archived, context="spec-other")
+
+    def test_claim_without_lease_requires_manual_review(self):
+        from scripts.api import status
+
+        self.ticket("01", status="claimed", extra=test_tickets.Tickets.sample)
+        result = status(self.root, root=".")
+        self.assertEqual(result["session"], "unoccupied")
+        self.assertEqual(result["next"], "reconcile")
+        self.assertIn({"issue": "01", "expected": "occupied", "actual": "unoccupied"},
+                      result["discrepancies"])
