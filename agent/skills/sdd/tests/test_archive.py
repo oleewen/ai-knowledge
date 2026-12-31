@@ -34,6 +34,23 @@ class Archive(unittest.TestCase):
             self.assertEqual(before, self.snapshot())
         return data
 
+    def test_closed_stderr_and_unavailable_timing_preserve_archive_result(self):
+        import io
+        from contextlib import redirect_stderr, redirect_stdout
+        from scripts.lib.cli import main
+
+        args = ["archive", str(self.feature), "--root", str(self.root), "--apply"]
+        closed = io.StringIO()
+        closed.close()
+        with patch.dict(os.environ, SDD_TIMING_DB=str(self.root)), redirect_stderr(closed):
+            with patch.dict(os.environ, SDD_ACCEPTANCE_CONTEXT="{}"), redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(main(args), 1)
+                self.assertFalse(json.loads(out.getvalue())["ok"])
+                self.assertTrue(self.feature.exists())
+            with redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(main(args), 0)
+                self.assertEqual(json.loads(out.getvalue())["state"], "archived")
+
     def test_nested_fence_does_not_hide_following_link(self):
         decision = self.feature / "decision.md"
         example = "- > ~~~md\n  > [r]: missing.md\n  > ~~~\n"

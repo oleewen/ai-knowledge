@@ -164,7 +164,10 @@ def task_run(feature):
 
 
 def unavailable():
-    print("Timing unavailable. Continue without timing.", file=sys.stderr)
+    try:
+        print("Timing unavailable. Continue without timing.", file=sys.stderr)
+    except (OSError, ValueError):
+        pass  # A closed diagnostic stream must not change the command result.
 
 
 def collect(db, action, run, ticket, stage, attempt, candidate, **metadata):
