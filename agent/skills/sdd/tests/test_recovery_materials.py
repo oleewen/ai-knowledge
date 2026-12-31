@@ -42,6 +42,20 @@ class RecoveryMaterials(unittest.TestCase):
                          "--evidence", "evidence/base.txt"]
         self.resume = ["recover", self.feature, "01", "--exited-worker", "w"]
 
+    def test_session_recovery_preserves_spec_added_after_baseline(self):
+        spec = self.feature / "spec.md"
+        spec.rename(self.root / "original.md")
+        (self.feature / "plan.md").rename(self.root / "plan.md")
+        self.claim()
+        self.call(*self.baseline)
+        self.token = ""
+        spec.write_text("# 外部新增")
+        paths = [spec, self.feature / ".sdd-owner", self.feature / "issues/01-example.md"]
+        before = list(map(test_ownership.version, paths))
+        result = self.call("session-recover", self.feature, fail=True)
+        self.assertIn("spec.md", str(result["errors"]))
+        self.assertEqual(before, list(map(test_ownership.version, paths)))
+
     def test_default_feature_in_clean_repository(self):
         self.claim()
         self.call(*self.baseline)

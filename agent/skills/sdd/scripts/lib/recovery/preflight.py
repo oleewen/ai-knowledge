@@ -91,7 +91,7 @@ def inventory(feature, owner, owned, pending=None, retired=()):
             if "documents" in entry:
                 for name, current in documents.items():
                     expected = entry["documents"][name]
-                    if expected is not None and expected != current:
+                    if expected != current and (name == "spec.md" or expected is not None):
                         raise ValueError(f"基线材料已变化 {name}，保留现场")
             root = Path(entry["workspace"])
             if root.resolve() != root:
