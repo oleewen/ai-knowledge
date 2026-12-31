@@ -28,3 +28,16 @@ class StageContract(unittest.TestCase):
         spec = (ROOT / "assets/spec-template.md").read_text()
         self.assertIn("确认依据", spec)
         self.assertIn("受阻行为", spec)
+
+    def test_design_handoff_from_stage_to_distributed_template(self):
+        package = yaml.safe_load((ROOT / "manifest.yaml").read_text())
+        template = package["exports"]["design_template"]
+        self.assertIn(template, package["distribution"]["include"])
+        refs = ROOT / "references"
+        stage = (refs / "stages/development.md").read_text()
+        self.assertIn("](../capabilities/design.md)", stage)
+        guide = (refs / "capabilities/design.md").read_text()
+        self.assertIn(f"](../../{template})", guide)
+        draft = (ROOT / template).read_text()
+        for field in ("责任票", "消费票", "U01", "接口", "索引", "预期", "确认依据"):
+            self.assertIn(field, draft)
