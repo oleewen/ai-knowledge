@@ -366,7 +366,8 @@ class Acceptance(unittest.TestCase):
     def test_versioned_minimum_and_exceptions(self):
         from scripts.api import acceptance_errors
         path, old = self.record("01")
-        record = dict(self.context, format_version=1, requirements=old["requirements"],
+        record = dict({key: old[key] for key in ("version", "dirty", "environment", "commands")},
+                      format_version=1, requirements=old["requirements"],
                       results=["rename rejected"], verdict="pass")
 
         def errors(**changes):
@@ -511,7 +512,7 @@ class Acceptance(unittest.TestCase):
         git("commit", "--allow-empty", "--no-gpg-sign", "-qm", "base")
         (self.root / ".git/info/exclude").write_text("!.sdd-writer\n")
         product = self.root / "product"
-        command = {"commands": "git status --short"}
+        command = {"commands": "git status --short", "published_issues": ["01"]}
         git("status", "--short")
         clean = current_context(self.feature, command)
         self.assertEqual(clean["dirty"], "clean")
@@ -563,7 +564,7 @@ class PilotAcceptance(unittest.TestCase):
         proof.parent.mkdir()
         proof.write_text("passed")
         self.call("baseline", self.feature, "01", "--workspace", work, "--evidence", "evidence/base.txt")
-        ctx = dict(pilot_issue="01", version=base, commands="git status --short")
+        ctx = dict(published_issues=["01"], pilot_issue="01", version=base, commands="git status --short")
         with patch.dict(os.environ, SDD_TOKEN=self.token):
             git(work, "status", "--short")
 

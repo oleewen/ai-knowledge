@@ -46,11 +46,13 @@ Ship
     def record(self, number, deps=()):
         from scripts.api import requirements_digest
         path = self.ticket(number, deps, status="resolved")
+        published = getattr(self, "context", {}).get("published_issues", [])
         self.context = dict(version="abc", dirty="clean", environment="mac", commands="pytest")
         record = dict(**self.context, requirements=requirements_digest(self.feature, number),
                       inputs="PD-SALE", results=["rename rejected"], limitations="none",
                       verdict="pass", scope="migration", standards="pass", behavior="pass",
                       baseline={}, failures={}, exceptions={}, references={})
+        self.context["published_issues"] = sorted(set(published) | {number})
         self.write(path, record)
         return path, record
 
