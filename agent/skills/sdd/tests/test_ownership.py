@@ -345,3 +345,25 @@ class Ownership(unittest.TestCase):
                     backup = next(path.parent.glob("tmp*"))
                     self.assertEqual(path.read_bytes(), b"user edit" if edited == "config" else b"candidate")
                     self.assertEqual(backup.read_bytes(), b"user edit" if edited == "backup" else b"original")
+
+    def test_transient_read_failure_after_swap_restores_original(self):
+        from unittest.mock import patch
+        from scripts.lib.ownership import publish, snapshot
+
+        path = self.root / "config"
+        path.write_bytes(b"original")
+        old = snapshot(path)
+        read = Path.read_bytes
+        failed = False
+
+        def read_once(file):
+            nonlocal failed
+            if file == path and file.stat().st_ino != old[0] and not failed:
+                failed = True
+                raise OSError("transient read failure")
+            return read(file)
+
+        with patch.object(Path, "read_bytes", read_once), self.assertRaises(OSError):
+            publish(path, old, b"candidate", lambda: None)
+        self.assertTrue(failed)
+        self.assertEqual(snapshot(path), old)

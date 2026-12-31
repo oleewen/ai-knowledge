@@ -94,6 +94,13 @@ def publish(path, old, data, guard, *, on_move=None, prepared=None):
                 cleanup = None
                 if on_move:
                     on_move()
+                if old is None:
+                    verify(path, new)
+                else:
+                    check_exchange(temp, path, old, new)
+                    cleanup = old
+            except RestoredExchange:
+                raise
             except BaseException as error:
                 # A move may have completed before an interruption was reported.
                 if old is None or snapshot(temp) == new:
@@ -109,11 +116,6 @@ def publish(path, old, data, guard, *, on_move=None, prepared=None):
                     raise ValueError(f"恢复未确认，请核查 {path} 和 {temp}：{recovery}") from error
                 cleanup = new
                 raise
-            if old is None:
-                verify(path, new)
-            else:
-                check_exchange(temp, path, old, new)
-                cleanup = old
         finally:
             if cleanup:
                 verify(temp, cleanup)
