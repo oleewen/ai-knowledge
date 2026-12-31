@@ -5,9 +5,30 @@ from types import SimpleNamespace
 
 from .recovery.session import session_command
 from .state import checkpoint
-from .acceptance import feature_status
+from .acceptance import acceptance_errors, feature_status
 from .tickets import Snapshot, inspect_feature
 from .workspace import is_spec_name, resolve_feature
+
+
+class _ArchiveSnapshot(Snapshot):
+    """Resolve only enumerated archive files, never make an archive active."""
+
+    def resolve(self, issue):
+        if issue in self.paths:
+            return self.paths[issue]
+        if (isinstance(issue, Path) and issue.parent == self.feature / "issues"
+                and issue.resolve() == issue and issue.is_file()):
+            return issue
+        raise ValueError("归档工单缺失或路径无效")
+
+
+def archived_status(path):
+    path = path.resolve()
+    errors = acceptance_errors(path, snapshot=_ArchiveSnapshot(path))
+    outcome = "unknown" if errors else "completed"
+    return dict(ok=True, errors=[], ready=[], state="archived", stage="delivery",
+                step="archived", next=None, acceptance=outcome, delivery=outcome,
+                acceptance_errors=errors, discrepancies=[])
 
 
 def status(workspace, *, root=None, explicit=None, context=None, associated=None,
@@ -18,10 +39,7 @@ def status(workspace, *, root=None, explicit=None, context=None, associated=None
         if (path.parent.name == "archive" and is_spec_name(path.name)
                 and path.is_dir() and not path.is_symlink()
                 and path.resolve().parent == base / "archive"):
-            return _view(dict(ok=True, errors=[], ready=[], state="archived",
-                              stage="delivery", step="archived", next=None,
-                              acceptance="completed", delivery="completed",
-                              acceptance_errors=[], discrepancies=[]), view)
+            return _view(archived_status(path), view)
     feature = resolve_feature(workspace, root=root, explicit=explicit,
                               context=context, associated=associated)
     snapshot = Snapshot(feature)

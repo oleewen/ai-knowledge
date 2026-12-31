@@ -8,8 +8,8 @@ import os
 
 import yaml
 
-from .evidence import _requirements, _ticket, _validate, evidence_record
-from .stage_evidence import compliant
+from .evidence_core.requirements import _requirements, _ticket, _validate, check_round, evidence_bytes, evidence_record
+from .evidence_core.stage import compliant
 from .tickets import Snapshot, inspect_feature, parse_markdown, yaml_blocks
 from .workspace import export_materials, read_record, snapshot as file_snapshot
 
@@ -17,6 +17,13 @@ __all__ = ("requirements_digest", "current_context", "acceptance_errors")
 
 
 def requirements_digest(feature, issue=None):
+    if issue is None and not any((feature / "issues").glob("*.md")):
+        digest = hashlib.sha256()
+        for name in ("spec.md", "design.md"):
+            version = file_snapshot(feature / name)
+            if version:
+                digest.update(name.encode() + version[2].encode())
+        return digest.hexdigest()
     return _requirements(Snapshot(feature), issue)[0]
 
 
@@ -126,8 +133,20 @@ def current_context(feature, supplied=None):
         raise ValueError("必要命令未运行")
     if context.get("verified", True) is not True:
         raise ValueError("必要验证未通过")
-    feature = feature.resolve()
-    root = _checkout(feature, context)
+    if feature is None:
+        workspace = context.get("workspace")
+        if not isinstance(workspace, str) or not Path(workspace).is_absolute() or "pilot_issue" in context:
+            raise ValueError("无活动产物须提供实际工作区")
+        root = Path(workspace).resolve(strict=True)
+        if not root.is_dir() or any((root / ".sdd").glob("spec-*")):
+            raise ValueError("须先定位活动产物")
+        if not (root / ".git").exists():
+            if any((p / ".git").exists() for p in root.parents):
+                raise ValueError("请指定 Git 工作区根目录")
+            root = None
+    else:
+        feature = feature.resolve()
+        root = _checkout(feature, context)
     if root is not None:
         env = {k: v for k, v in os.environ.items() if not k.startswith(("GIT_", "SDD_"))}
 
@@ -140,7 +159,7 @@ def current_context(feature, supplied=None):
 
         paths = ("--", ".", ":(exclude,literal).sdd-writer",
                  ":(exclude,literal).sdd/evidence")
-        if feature.is_relative_to(root):
+        if feature is not None and feature.is_relative_to(root):
             exclude = feature.parent if feature.parent.name == ".sdd" else feature
             paths += (":(exclude,literal)" + exclude.relative_to(root).as_posix(),)
         version = git("rev-parse", "--verify", "HEAD").decode().strip()
@@ -182,6 +201,38 @@ def current_context(feature, supplied=None):
     return context
 
 
+def _direct(feature, context):
+    from .state import checkpoint
+
+    if context.get("published_issues") != []:
+        raise ValueError("须确认从未发布工单")
+    if feature is None:
+        record = context.get("direct")
+        if (not isinstance(record, dict) or record.get("references")
+                or record.get("workspace") != context["workspace"]):
+            raise ValueError("缺少当前工作区直接验证记录")
+        digest = None
+    else:
+        if (any(os.path.lexists(feature / name) for name in
+                ("issues", "execution.yaml", ".sdd-recovery.json"))
+                or checkpoint(feature, {})[1]):
+            raise ValueError("存在工单痕迹，须核实丢票")
+        content = evidence_bytes(feature, "evidence/acceptance.md").replace(b"\r\n", b"\n")
+        record = evidence_record(yaml_blocks(content, parse_markdown(content)))
+        digest = requirements_digest(feature)
+    if (context.get("verified") is not True or type(record.get("format_version")) is not int
+            or record["format_version"] != 1):
+        raise ValueError("缺少直接验证确认")
+    for field in ("no_tickets", "inputs", "scope", "verifier"):
+        value = context.get(field)
+        if not isinstance(value, str) or not value.strip() or record.get(field) != value:
+            raise ValueError(f"无票验收依据不匹配 {field}")
+    results = record.get("results")
+    if not isinstance(results, list) or not results:
+        raise ValueError("缺少直接实测结果")
+    _validate(feature, record, digest, len(results), context, True)
+
+
 def _final(snapshot, statuses, context):
     feature = snapshot.feature
     report = "evidence/acceptance.md"
@@ -194,7 +245,7 @@ def _final(snapshot, statuses, context):
         if key not in snapshot.accepted:
             _ticket(snapshot, key, None, False)
         records[key] = evidence_record(snapshot.get(snapshot.resolve(key)).blocks)
-    content = export_materials(feature, [report])[report].replace(b"\r\n", b"\n")
+    content = evidence_bytes(feature, report).replace(b"\r\n", b"\n")
     record = evidence_record(yaml_blocks(content, parse_markdown(content)))
     if single:
         inline = next(iter(records.values()))
@@ -205,7 +256,11 @@ def _final(snapshot, statuses, context):
                        for k in ("standards", "behavior", "scope", "limitations",
                                  "failures", "exceptions", "baseline"))):
             raise ValueError("单票报告冲突，须逐票授权迁移至 Evidence")
+    if record.get("same_round") or any(item.get("same_round") for item in records.values()):
+        context = dict(context, same_round=True)
     _validate(feature, record, _requirements(snapshot, None)[0], None, context, True, ids=statuses)
+    for item in records.values():
+        check_round(item, context)
     equivalence = record.get("equivalence", {})
     changed = {key for key, item in records.items()
                if any(item[k] != record[k] for k in ("version", "dirty", "environment"))}
@@ -219,7 +274,11 @@ def acceptance_errors(feature, issue=None, *, context=None, snapshot=None, graph
     try:
         snapshot = snapshot or Snapshot(feature)
         context = current_context(feature, context)
-        if issue is not None:
+        if feature is None:
+            if issue is not None or graph is not None:
+                raise ValueError("有票须定位活动目录")
+            _direct(None, context)
+        elif issue is not None:
             # The original single claim retains its review obligations after new tickets arrive.
             header = snapshot.get(snapshot.resolve(issue)).header
             if "pilot_issue" in context and context["pilot_issue"] != header["id"]:
@@ -235,6 +294,13 @@ def acceptance_errors(feature, issue=None, *, context=None, snapshot=None, graph
                     _final(snapshot, {header["id"]: "resolved"}, context)
         else:
             graph = graph or inspect_feature(feature, snapshot=snapshot)
+            if graph["ok"] and not graph["statuses"]:
+                _direct(feature, context)
+                return []
+            expected = context.get("published_issues", list(graph["statuses"]))
+            if (not isinstance(expected, list) or not all(isinstance(k, str) for k in expected)
+                    or sorted(expected) != sorted(graph["statuses"])):
+                raise ValueError("已发布工单与现存工单不符")
             if not graph["ok"] or set(graph["statuses"].values()) != {"resolved"}:
                 raise ValueError("工单未全部完成")
             _final(snapshot, graph["statuses"], context)
@@ -249,7 +315,11 @@ def feature_status(feature, graph, *, snapshot=None):
     if not graph["ok"]:
         state = "blocked"
     elif not statuses:
-        state = "draft"
+        if os.path.lexists(feature / "evidence/acceptance.md"):
+            errors = acceptance_errors(feature, snapshot=snapshot, graph=graph)
+            state = "verifying" if errors else "completed"
+        else:
+            state = "draft"
     elif statuses == {"pending"}:
         state = "ready"
     elif statuses == {"resolved"}:

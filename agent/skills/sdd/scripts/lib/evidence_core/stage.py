@@ -11,8 +11,8 @@ from uuid import uuid4
 
 import yaml
 
-from .evidence import TicketLoader
-from . import stage_store as store
+from .requirements import TicketLoader
+from . import store
 
 
 NAME = r"[\w-]{1,80}"
@@ -146,7 +146,7 @@ def execute(args):
             raise ValueError(f"unsafe evidence directory: {directory}")
     if args.action == "evidence-read" or getattr(args, "dry_run", False):
         return process(args, folder)
-    from .ownership import locked
+    from ..ownership import locked
     if args.action == "evidence-append" and not args.task:
         folder.parent.mkdir(parents=True, exist_ok=True)
     with locked(folder.parent):

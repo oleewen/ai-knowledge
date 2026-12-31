@@ -392,6 +392,58 @@ class Acceptance(unittest.TestCase):
                         dict(counterexamples={"case": "reject"}), dict(limitations="preview")):
             self.assertTrue(acceptance_errors(self.feature, context=dict(self.context, **changes)))
 
+    def test_risk_and_reuse_require_independent_current_proof(self):
+        from scripts.api import acceptance_errors
+
+        path, old = self.record("01")
+        context = dict(self.context, high_risk=True, implementers=["dev"], main="lead",
+                       verifier="reviewer", changed=True, impact="analysis-1",
+                       reuse=True, reuse_allowed=True, inputs="PD-SALE",
+                       scope="migration", results=["rename rejected"])
+        self.write(path, dict(old, verifier="reviewer", impact_analysis="analysis-1"))
+
+        def errors(**changes):
+            return acceptance_errors(self.feature, context={**context, **changes})
+
+        self.assertFalse(errors())
+        for key, value in (("reuse_allowed", False), ("inputs", ""), ("scope", "other"),
+                           ("results", ["different"]), ("commands", "other"),
+                           ("environment", "linux"), ("gaps", ["critical"]),
+                           ("impact", ""), ("implementers", ["reviewer"]),
+                           ("main", "reviewer"), ("high_risk_findings", ["open"])):
+            self.assertTrue(errors(**{key: value}), key)
+        self.assertTrue(errors(high_risk=False))
+        for key in ("complex_parallel", "cross_module", "cross_system"):
+            self.assertFalse(errors(high_risk=False, **{key: True}))
+
+    def test_joint_round_and_input_are_mandatory_when_required(self):
+        from scripts.api import acceptance_errors, requirements_digest
+
+        first, old = self.record("01")
+        second, other = self.record("02")
+        report = self.feature / "evidence/acceptance.md"
+        report.parent.mkdir()
+        context = dict(self.context, same_round=True, round_id="r2", inputs="PD-SALE",
+                       scope="migration", published_issues=["01", "02"])
+
+        def errors(**changes):
+            self.write(first, {**old, "round_id": "r2", **changes})
+            self.write(second, dict(other, round_id="r2"))
+            self.write(report, dict(old, format_version=1, round_id="r2",
+                                    requirements=requirements_digest(self.feature),
+                                    same_round=True, results={"01": "joined", "02": "checked"},
+                                    equivalence={"01": "same output"}))
+            return acceptance_errors(self.feature, context=context)
+
+        self.assertFalse(errors())
+        for field, value in (("round_id", "r1"), ("inputs", "other"),
+                             ("environment", "linux"), ("version", "old"), ("gaps", ["missing"])):
+            self.assertTrue(errors(**{field: value}), field)
+        context.pop("same_round")
+        self.assertTrue(errors(round_id="r1"))
+        context["published_issues"].append("03")
+        self.assertTrue(errors())
+
     def test_exact_coverage_and_equivalence(self):
         from scripts.lib.acceptance import acceptance_errors, requirements_digest
         path, old = self.record("01")

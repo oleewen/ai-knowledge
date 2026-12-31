@@ -10,6 +10,13 @@ EXTERNAL_ONLY = ("implement", "tdd", "code-review", "implement-spec", "to-spec",
 
 
 class Distribution(unittest.TestCase):
+    def test_evidence_package_is_distributed(self):
+        from scripts.lib.evidence_core import requirements, stage, store
+
+        included = load(MODULE)["distribution"]["include"]
+        for module in requirements, stage, store:
+            self.assertIn(Path(module.__file__).relative_to(MODULE).as_posix(), included)
+
     def test_coordinator_package(self):
         self.assertEqual(MODULE.name, "sdd")
         self.assertEqual(check_skill(MODULE), ("skill", "sdd"))

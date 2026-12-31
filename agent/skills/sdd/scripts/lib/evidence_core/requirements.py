@@ -5,7 +5,7 @@ import re
 
 import yaml
 
-from .workspace import export_materials
+from ..workspace import export_materials
 
 
 class TicketLoader(yaml.SafeLoader):
@@ -72,6 +72,17 @@ def _failures(record):
         raise ValueError(f"未解除失败 {case} ({impact})")
 
 
+def evidence_bytes(feature, name):
+    if feature.parent.name != "archive":
+        content, = export_materials(feature, [name]).values()
+        return content
+    path = feature / name
+    if (".." in path.parts or not path.is_relative_to(feature / "evidence")
+            or path.resolve() != path or not path.is_file()):
+        raise ValueError("归档证据路径无效")
+    return path.read_bytes()
+
+
 def check_references(feature, record):
     references = record.get("references", {})
     if not isinstance(references, dict):
@@ -79,7 +90,7 @@ def check_references(feature, record):
     for name, expected in references.items():
         if not _text(name) or not name.startswith("evidence/"):
             raise ValueError("外置证据必须位于 evidence/")
-        content, = export_materials(feature, [name]).values()
+        content = evidence_bytes(feature, name)
         if not content.strip() or hashlib.sha256(content).hexdigest() != expected:
             raise ValueError(f"外置证据为空或已改变 {name}")
     return references
@@ -109,6 +120,40 @@ def _coverage(results, ids, legacy):
         raise ValueError("统一结果须逐票覆盖全图，覆盖不明须逐票授权迁移")
 
 
+def _policy(record, context):
+    if context.get("gaps") or context.get("high_risk_findings"):
+        raise ValueError("关键缺口或高风险发现未闭合")
+    if context.get("changed") or record.get("changed"):
+        if not _text(context.get("impact")) or context["impact"] != record.get("impact_analysis"):
+            raise ValueError("须核实正式影响分析")
+    if context.get("reuse") or record.get("reuse"):
+        if (context.get("reuse_allowed") is not True or not _text(context.get("inputs"))
+                or not _text(context.get("scope")) or not context.get("results")):
+            raise ValueError("缺少复用许可或等效证据")
+    risks = ("high_risk", "complex_parallel", "cross_module", "cross_system")
+    independent = any(context.get(k) or record.get(k) for k in risks)
+    verifier = context.get("verifier")
+    main = context.get("main")
+    if independent or main is not None or "verifier" in record or verifier is not None:
+        if not _text(verifier) or verifier != record.get("verifier"):
+            raise ValueError("验收者不匹配")
+        if independent:
+            workers = context.get("implementers")
+            if (not _text(main) or not isinstance(workers, list) or not workers
+                    or not all(map(_text, workers)) or verifier in [main, *workers]):
+                raise ValueError("须由独立 Agent 验收")
+        elif verifier != context.get("main", "main"):
+            raise ValueError("须由主 Agent 验收")
+
+
+def check_round(record, context):
+    if not (context.get("same_round") or record.get("same_round")):
+        return
+    for field in ("round_id", "inputs", "version", "dirty", "environment"):
+        if not _text(context.get(field)) or context[field] != record.get(field):
+            raise ValueError(f"同轮同输入要求不满足 {field}")
+
+
 def _validate(feature, record, digest, count, context, final, *, ids=None):
     legacy = "format_version" not in record
     if record.get("requirements") != digest:
@@ -124,6 +169,8 @@ def _validate(feature, record, digest, count, context, final, *, ids=None):
         raise ValueError("旧记录缺少失败或例外信息")
     if record.get("verdict") != "pass" or record.get("verified", True) is not True:
         raise ValueError("验收未通过")
+    if record.get("gaps") or record.get("high_risk_findings"):
+        raise ValueError("关键缺口或高风险发现未闭合")
     references = check_references(feature, record)
     _failures(record)
     results = record.get("results")
@@ -135,10 +182,12 @@ def _validate(feature, record, digest, count, context, final, *, ids=None):
     if not isinstance(cases, dict) or any(not _text(k) or not _text(v) for k, v in cases.items()):
         raise ValueError("反例须按用例记录实测结果")
     if context is not None:
+        _policy(record, context)
+        check_round(record, context)
         for field in ("version", "dirty", "environment", "commands"):
             if not isinstance(context, dict) or context.get(field) != record[field]:
                 raise ValueError(f"验证上下文不匹配 {field}")
-        for field in ("limitations", "counterexamples", "failures", "references"):
+        for field in ("limitations", "counterexamples", "failures", "references", "inputs", "scope", "results", "round_id"):
             if field in context and context[field] != record.get(field):
                 raise ValueError(f"现场证据不匹配 {field}")
     for axis in ("standards", "behavior"):

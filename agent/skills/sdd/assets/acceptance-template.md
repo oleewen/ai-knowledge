@@ -9,6 +9,8 @@ dirty: ""
 requirements: ""
 environment: ""
 commands: ""
+# 无票填写 no_tickets、inputs、scope、verifier 和非空实测列表。
+# 按现场填写 verifier、impact_analysis、round_id、inputs、scope。
 # 票内按条件顺序填写。多票统一报告改用 {"01": "实际结果", "02": "实际结果"}。
 results: []
 standards: pending

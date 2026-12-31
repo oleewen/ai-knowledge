@@ -9,9 +9,9 @@ import subprocess
 import yaml
 
 from ..acceptance import acceptance_errors, requirements_digest
-from ..evidence import check_references, evidence_record, verified_references
+from ..evidence_core.requirements import check_references, evidence_record, verified_references
 from ..ownership import verified_claim, digest, locked, publish, read_record, signature, snapshot, verify
-from ..stage_evidence import compliant
+from ..evidence_core.stage import compliant
 from ..tickets import Snapshot, execution_records, inspect_feature, load_ticket
 from ..workspace import export_materials, resolve_feature, resolve_issue
 

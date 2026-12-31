@@ -153,7 +153,7 @@ class Cleanup(CleanupFixture):
                 self.inject([first], """
     pass
 sys.path.insert(0, str(Path(sys.argv[0]).resolve().parents[1]))
-from scripts.lib import stage_store
+from scripts.lib.evidence_core import store as stage_store
 attribute = stage_store.attribute
 def interrupt(fd, task, value=None):
     if value and len(value) % 32 == 0 and (target.parent / "00000002.md").exists():
@@ -179,7 +179,7 @@ stage_store.attribute = interrupt
         self.inject([first], """
     pass
 sys.path.insert(0, str(Path(sys.argv[0]).resolve().parents[1]))
-from scripts.lib import stage_store
+from scripts.lib.evidence_core import store as stage_store
 move = stage_store.move_exclusive
 def interrupt(*args, **kwargs):
     move(*args, **kwargs)

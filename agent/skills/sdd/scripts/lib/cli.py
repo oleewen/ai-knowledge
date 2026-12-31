@@ -16,7 +16,8 @@ def read(args):
     if (path.parent.name == "archive" and is_spec_name(path.name)
             and path.is_dir() and not path.is_symlink()
             and path.resolve().parent == root / "archive"):
-        return {"ok": True, "state": "archived", "ready": [], "errors": []}
+        from .status import archived_status
+        return archived_status(path)
     feature = resolve_feature(Path.cwd(), explicit=args.feature, root=args.root)
     snapshot = Snapshot(feature)
     graph = inspect_feature(feature, snapshot=snapshot)
@@ -59,7 +60,7 @@ def main(argv=None):
         from . import timing
         return timing.main(argv[1:]) or 0
     parser = argparse.ArgumentParser()
-    from .stage_evidence import register
+    from .evidence_core.stage import register
     commands = parser.add_subparsers(required=True)
     commands.add_parser("timing", help="事件计时与统计")
     register(commands)

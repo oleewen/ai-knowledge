@@ -2,6 +2,19 @@
 
 按[工单契约](ticket.md)逐项核实工程规范和批准行为。负责人保留原输入、预期和实际输出。关键规则、边界、跨票行为和已知反例分别记录结果、用例名和证据位置。已复现的失败即使未进套件也须登记。工具只检查结构和一致性，不能判断真伪。
 
+## 选择验收材料
+
+先按发布记录、原票、执行记录与恢复线索核实历史。向现场传入 published_issues 字符串编号列表。已发布票缺失、来源不明或与现场冲突时停止，不能删除残留材料来改走无票路径。
+
+- 无票须由主 Agent 核实从未发布，传入明确的空列表、非空 no_tickets 依据、inputs、scope、verifier 和 verified 真值。存在 issues 目录、执行记录或工单恢复线索时先核清，不能仅凭空图放行。
+- 有活动产物的无票任务使用 evidence/acceptance.md，按模板填写版本 1、上述依据与非空 results 实测列表。requirements_digest(feature) 绑定 spec.md、design.md 现有内容。通过后才可按[收尾契约](finish.md)申请归档。
+- 无活动产物时用 `acceptance_errors(None, context=context)`。传入 workspace 绝对路径，在 context 的 direct 中提供同一工作区的直接记录，省略 requirements 和外置引用。先核实自定义根与外部发布历史，工具仅排查当前工作区默认根的活动目录。通过后直接交付，不建目录。
+- 单票核实票内记录，多票逐票复核再检查联合报告。旧记录按下文兼容条件读取。
+
+设计时预分析，实际变更在验收前做正式影响分析。现场 changed 为真时，以 impact 传分析依据，记录的 impact_analysis 须一致。gaps 和 high_risk_findings 记未闭合关键缺口和高风险发现，非空阻断。按[证据契约](evidence.md)重新核验受影响项。
+
+现场用 main、implementers 列表和 verifier 标明主 Agent、实施者与验收者，记录写相同 verifier。复杂并行、高风险、跨模块、跨系统分别标记 complex_parallel、high_risk、cross_module、cross_system。任一为真须独立验收，验收者不能是主 Agent 或实施者。其余由主 Agent 验收，默认标识为 main。主 Agent 核实身份、风险和实测依据，决定是否交付。旧记录缺少身份字段时须人工核实。
+
 ## 记录
 
 每票在唯一二级 Evidence 章节保留一个 yaml 围栏，按[模板](../../assets/acceptance-template.md)填写。嵌套示例不计。验收记录独立声明整数 `format_version: 1`，不改变工单头或恢复记录。按当前实际票数选材料。单票即使由他人独立集成验收也只用票内 Evidence，不另建统一报告。Acceptance Criteria 每个非空行只能写一个 `- [x] 条件`，实际通过才勾选。单票 results 是按条件顺序一一对应的非空字符串列表。
@@ -24,7 +37,7 @@
 
 ## 只读接口
 
-清单 acceptance_api 指向 [scripts.lib.acceptance](../../scripts/lib/acceptance.py)。从技能根导入，仅公开下列三种调用，内部快照、工单图和最终验收开关由工具管理。
+从技能根导入 [scripts.api](../../scripts/api.py)。清单 acceptance_api 保留[旧导出](../../scripts/lib/acceptance.py)。验收使用下列调用，内部快照、工单图和最终验收开关由工具管理。
 
 feature 为活动目录绝对 Path。用 `current_context(feature, supplied)` 取得现场。传入本次实际执行的 commands 字符串（每行一条），可用 required_commands 列表核对必要命令。未执行或未通过时传 `verified: false`。工具不执行报告中的命令。当前验证者须独立确认执行结果，禁止从旧报告反填。可把本次已知的 limitations、counterexamples、failures、references 一并传入核对。接口用 context 字典，命令行用 SDD_ACCEPTANCE_CONTEXT JSON 对象。
 
@@ -33,7 +46,7 @@ feature 为活动目录绝对 Path。用 `current_context(feature, supplied)` �
 
 1. 每票 requirements 填 `requirements_digest(feature, issue)`，issue 为编号。摘要覆盖本票及递归前置票的类型、依赖、重开标识和除 Evidence 外的正文，忽略验收勾选。有效决定和正式约束写入受影响工单。更新前用 `acceptance_errors(feature, issue, context=context)` 检查拟完成票的落盘证据，空列表才通过，生命周期和归属另查。独立单票认领在预检、恢复和关票时均检查最终两轴，途中追加其他票也不降级。普通编排票可先按阶段验收。
 2. 统一报告 requirements 填 `requirements_digest(feature)`，同时绑定所有票的证据。勾选或追加执行证据不改变单票需求摘要，验收仍检查勾选和证据，证据变化后须复核统一报告。各票可在不同版本验证，负责人须核实与最终版本的等效性并在统一报告逐票说明。归档前用 `acceptance_errors(feature, context=context)` 检查全图、每票和最终记录，另查认领、冲突和引用。
-3. check 和 status 的 ok 表示读取与图检查结果。state 从空集 draft、全待办 ready、可推进 implementing、无法推进或图错误 blocked 推导，blocked 字段单列障碍。全 resolved 时按 acceptance_errors 区分 verifying 与 completed。显式读取根下 archive 中的 Feature 得到 archived，按已完成处理，排除在活动定位之外，不重新认领或恢复实施。归档成功后若记录缺失，仅核实并补录、处理遗留清理，不重放已完成操作。完成后按[本地收尾](finish.md)统一确认，未获批准保留活动目录。对外发布须另行授权。
+3. check 和 status 的 ok 表示读取与图检查结果。无票有报告时按验证结果区分 verifying 和 completed。其余 state 从空集 draft、全待办 ready、可推进 implementing、无法推进或图错误 blocked 推导，blocked 字段单列障碍。全 resolved 时按 acceptance_errors 区分 verifying 与 completed。显式读取根下 archive 中的 Feature 得到 archived，证据通过才标记完成，否则验收和交付均为 unknown，排除在活动定位之外，不重新认领或恢复实施。归档成功后若记录缺失，仅核实并补录、处理遗留清理，不重放已完成操作。完成后按[本地收尾](finish.md)统一确认，未获批准保留活动目录。对外发布须另行授权。
 
 ## 同仓试点（默认关闭）
 

@@ -5,7 +5,7 @@
 ## 状态来源
 
 - 保留原有工单图、ok、state 与 acceptance_errors 的[含义](acceptance.md#只读接口)。statuses 来自原票。resolved 后仍须按当前验收上下文复核实测证据。仓库版本由验收接口从 Git 读取。
-- 活动 Spec 即使 acceptance 为 completed，delivery 仍为 pending。显式查询已归档 Spec 时两者均为 completed。归档前无法从本查询证明交付已经结束。
+- 活动 Spec 即使 acceptance 为 completed，delivery 仍为 pending。显式查询时 archived 仅表示归档位置。按当前上下文复核归档证据通过后两者才为 completed，否则均为 unknown，查 acceptance_errors 后人工核实，不重新执行归档。归档前无法从本查询证明交付已经结束。
 - stage 和 step 表示当前阶段与步骤，next 提示下一步。discrepancies 列出原票与恢复线索的差异，有差异先 reconcile。session 仅返回[会话识别](execution.md#只读会话识别)的建议。写入前仍须核查占用、凭据、认领及版本。查询不写入或授予权限。
 - 按需传 view 为 progress、tickets 或 acceptance，分别查看进度、票图或验收与交付。各视图均保留图检查结果、state 和差异。
 

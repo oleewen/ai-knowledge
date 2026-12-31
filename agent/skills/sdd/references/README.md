@@ -29,7 +29,7 @@
 | 查询进度、验收和交付或核对恢复线索 | [状态](contracts/state.md) |
 | 发布或补录工单 | [工单](contracts/ticket.md) |
 | 调度、认领或恢复 | [执行](contracts/execution.md) |
-| 留证、核验或重开 | [验收](contracts/acceptance.md) |
+| 留证、核验或重开 | [验收](contracts/acceptance.md) · [证据有效性](contracts/evidence.md) |
 | 核对合并、清理、归档和中断恢复 | [操作契约](contracts/finish.md) |
 
 ## 工具
