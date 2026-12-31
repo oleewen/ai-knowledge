@@ -19,7 +19,7 @@
 
 ## 命令
 
-使用 [sdd.py](../../scripts/sdd.py)，各命令支持 `--root`。成功退出 0 并返回 JSON，运行冲突退出 1 并返回 errors。参数错误由 argparse 报告。
+从技能根运行 `python -B scripts/sdd.py 子命令 参数`。以下单票与编排命令支持 `--root`。成功退出 0 并返回 JSON，运行冲突退出 1 并返回 errors。参数错误由 argparse 报告。
 
 ### 独立单票
 

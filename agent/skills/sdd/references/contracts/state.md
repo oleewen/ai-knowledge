@@ -24,7 +24,7 @@ expected_status: claimed
 
 ## 只读命令
 
-本地命令使用 Python 3.10+、PyYAML 和同一安装树的 core/foundation/common/markdown 模块。FEATURE 可为根目录下的名称或绝对路径，显式根限制归属。省略根时沿用工作空间定位规则。
+运行条件见[本地工具](../commands.md)。FEATURE 可为根目录下的名称或绝对路径，显式根限制归属。省略根时沿用工作空间定位规则。
 
 ```sh
 python -B scripts/sdd.py status spec-demo --root /project/.sdd
