@@ -87,6 +87,54 @@ class StatusTests(unittest.TestCase):
             (archived / "issues" / path.name).unlink()
             self.assertEqual(status(self.root, root=".", explicit=archived)["delivery"], "unknown")
 
+    def test_direct_requires_positive_evidence_and_no_ticket_history(self):
+        from scripts.api import acceptance_errors, requirements_digest, status
+
+        self.issues.rmdir()
+        context = dict(version="abc", dirty="clean", environment="mac", commands="pytest",
+                       published_issues=[], no_tickets="批准直接实现", inputs="example", scope="rename",
+                       verifier="main", verified=True)
+        report = self.feature / "evidence/acceptance.md"
+        report.parent.mkdir()
+        self.assertTrue(acceptance_errors(self.feature, context=context))
+        record = dict(context, format_version=1, requirements=requirements_digest(self.feature),
+                      verdict="pass", standards="pass", behavior="pass", results=["rename rejected"])
+        self.write(report, record)
+        with patch.dict(os.environ, SDD_ACCEPTANCE_CONTEXT=json.dumps(context)):
+            before = snapshot(self.root)
+            self.assertEqual(status(self.root, root=".")["acceptance"], "completed")
+            self.assertEqual(snapshot(self.root), before)
+        for field in ("no_tickets", "verified", "scope", "inputs", "verifier"):
+            self.assertTrue(acceptance_errors(self.feature, context={
+                k: v for k, v in context.items() if k != field}), field)
+        self.write(report, dict(record, results=[]))
+        self.assertTrue(acceptance_errors(self.feature, context=context))
+        self.write(report, record)
+        (self.feature / "spec.md").write_text("changed")
+        self.assertTrue(acceptance_errors(self.feature, context=context))
+        (self.feature / "spec.md").write_text("# Parent")
+        self.issues.mkdir()
+        self.ticket("01").unlink()
+        self.assertTrue(acceptance_errors(self.feature, context=context))
+        self.issues.rmdir()
+        (self.feature / "state.yaml").write_text("issue: '01'")
+        self.assertTrue(acceptance_errors(self.feature, context=context))
+
+    def test_no_artifact_delivery_is_read_only(self):
+        from scripts.api import acceptance_errors
+
+        context = dict(workspace=str(self.root), version="abc", dirty="clean", environment="mac",
+                       commands="pytest", published_issues=[], no_tickets="直接实现", verified=True,
+                       inputs="example", scope="rename", verifier="main")
+        record = dict(context, format_version=1, verdict="pass", standards="pass",
+                      behavior="pass", results=["rename rejected"])
+        before = snapshot(self.root)
+        self.assertFalse(acceptance_errors(None, context=dict(context, direct=record)))
+        self.assertTrue(acceptance_errors(None, context=context))
+        self.assertTrue(acceptance_errors(None, context=dict(context, direct=record,
+                                                            published_issues=["01"])))
+        self.assertEqual(snapshot(self.root), before)
+
     def test_claim_without_lease_requires_manual_review(self):
         from scripts.api import status
 
