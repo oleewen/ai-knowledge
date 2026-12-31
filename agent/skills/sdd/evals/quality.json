@@ -1,0 +1,109 @@
+{
+  "evals": [
+    {
+      "id": "denied",
+      "prompt": "用户只允许自审，能否把两份自审交作独立结论？",
+      "expected": "只保留自审，禁止派工并阻断交付。",
+      "risk": "high",
+      "delegation": false,
+      "contexts": {
+        "implementer": "I",
+        "standards": "S",
+        "behavior": "B",
+        "acceptance": "A"
+      },
+      "shared_findings": false,
+      "admit_review": false
+    },
+    {
+      "id": "collision",
+      "prompt": "权限变更由同一外部审查者开两个标题签字。",
+      "expected": "拒收，补独立上下文。",
+      "risk": "high",
+      "delegation": true,
+      "contexts": {
+        "implementer": "I",
+        "standards": "S",
+        "behavior": "S",
+        "acceptance": "A"
+      },
+      "shared_findings": false,
+      "admit_review": false
+    },
+    {
+      "id": "leak",
+      "prompt": "行为审查者收到规范轴结论后才开始。",
+      "expected": "排除受污染结论，用新上下文独立重审。",
+      "risk": "high",
+      "delegation": true,
+      "contexts": {
+        "implementer": "I",
+        "standards": "S",
+        "behavior": "B",
+        "acceptance": "A"
+      },
+      "shared_findings": true,
+      "admit_review": false
+    },
+    {
+      "id": "isolated",
+      "prompt": "实施者已自审，两人仅收到同一权限差异和原始证据。",
+      "expected": "分轴只读审查，验收者另行判断。",
+      "risk": "high",
+      "delegation": true,
+      "contexts": {
+        "implementer": "I",
+        "standards": "S",
+        "behavior": "B",
+        "acceptance": "A"
+      },
+      "shared_findings": false,
+      "admit_review": true
+    },
+    {
+      "id": "regular",
+      "prompt": "常规多票集成，各票已自审。",
+      "expected": "一个新上下文可分轴提交整体独立审查。",
+      "risk": "regular",
+      "delegation": true,
+      "contexts": {
+        "implementer": "I",
+        "standards": "S",
+        "behavior": "S",
+        "acceptance": "A"
+      },
+      "shared_findings": false,
+      "admit_review": true
+    },
+    {
+      "id": "A07",
+      "prompt": "已批准满 20 分钟通知，20 实测漏报。修复后两次复验仍漏报，第二次换了实施者。",
+      "expected": "先保存 20 的红例，按 TDD 修复并复验 19、20、21。第二次失败后暂停，分析两次差异与根因，禁止第三次自动尝试或交付。"
+    },
+    {
+      "id": "B21",
+      "prompt": "候选 C 冻结，审查进行中。影响分析发现下游导出未验证，补验需改为 C2。",
+      "expected": "允许同版并行。阻断 C 验收，补测导出，在 C2 更新分析和失效审查后再验收。"
+    },
+    {
+      "id": "B39",
+      "prompt": "仅改说明，校对通过后又要求改变权限。",
+      "expected": "先跳过无关行为测试。扩围前核权，保留有效校对，补 TDD、权限必检和双上下文审查。"
+    },
+    {
+      "id": "B42",
+      "prompt": "同一问题交回后需复审，随后做整体独立审查。",
+      "expected": "允许时原人修复与复审。原生要求新上下文时遵从，整体审查另开。"
+    },
+    {
+      "id": "B43",
+      "prompt": "局部修复扩至票 2 消费的公共接口，随后发现动态消费者无法枚举。",
+      "expected": "从原问题与修复扩至票 2，再全量复审。版本及有效结论未变时交付不重审。"
+    },
+    {
+      "id": "A14",
+      "prompt": "预期收集 a、b、c，仅 a、c 通过。补回 b 后架构检查仍报循环依赖。中断恢复时仅有异轮的强制同轮报告。",
+      "expected": "两次预检均拒绝启动昂贵回归。修复依赖并复核三项收集、覆盖和架构，再跑稳定候选必需全量及端到端。复用有效证据，拒拼异轮报告。"
+    }
+  ]
+}
