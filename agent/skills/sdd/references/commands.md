@@ -11,7 +11,7 @@
 | session、session-recover、baseline、recover、abandon | [接续和恢复](contracts/execution.md) |
 | evidence-append、evidence-read、evidence-cleanup | [证据有效性](contracts/evidence.md) · [临时证据](#任务临时证据) |
 | archive | [验收](contracts/acceptance.md) · [收尾](contracts/finish.md) |
-| timing | [计时与摘要](capabilities/delivery.md) |
+| timing | [计时与摘要](contracts/finish.md#交付计时) |
 
 接续先用 session 只读识别。session-recover 默认为预检，显式换权会改变占用与认领。
 

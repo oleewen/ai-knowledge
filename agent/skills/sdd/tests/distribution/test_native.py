@@ -44,7 +44,7 @@ class NativeStages(unittest.TestCase):
 
     def test_context_handoffs_cover_installed_presets(self):
         cases = json.loads((ROOT / "evals/routing.json").read_text())["handoffs"]
-        presets = {p.stem for p in (ROOT / "references/tospec").glob("*.md")}
+        presets = NAMES | {"change-impact-analysis", "finish", "retro"}
         self.assertEqual({case["stage"] for case in cases}, presets)
         for case in cases:
             with self.subTest(case=case):
@@ -55,51 +55,48 @@ class NativeStages(unittest.TestCase):
 
     def test_grilling_provider_order_and_handoff(self):
         refs = ROOT / "references"
-        preset = (refs / "tospec/grilling.md").read_text()
+        preset = (refs / "capabilities/clarification.md").read_text()
         self.assertIn("](../invocation.md#追问入口)", preset)
         self.assertIn("frameworks/tospec.md#追问入口", (refs / "invocation.md").read_text())
         policy = (refs / "frameworks/tospec.md").read_text().split("## 追问入口", 1)[1].split("\n## ", 1)[0]
         self.assertLess(policy.index("仓内新版"), policy.index("mattpocock/skills"))
         self.assertIn("一次一问", policy)
         self.assertIn("暂停追问", policy)
-        self.assertIn("不重复确认", preset)
-        samples = json.loads((ROOT / "evals/grilling.json").read_text())
-        self.assertEqual(samples["skill_name"], "sdd")
-        for case in samples["evals"]:
+        self.assertIn("已确认项不重问", preset)
+        for group, number in (("workflow", "001"), ("requirements", "002")):
+            samples = json.loads((ROOT / f"evals/{group}.json").read_text())["evals"]
+            case = next(c for c in samples if c["id"] == "grilling-trigger-" + number)
             self.assertIn("@sdd @grilling", case["prompt"])
 
     def test_local_implementation_authority(self):
         refs = ROOT / "references"
         gates = (refs / "gates.md").read_text()
-        worker = (refs / "tospec/implement.md").read_text()
-        coordinator = (refs / "tospec/implement-spec.md").read_text()
+        worker = (refs / "capabilities/implementation.md").read_text()
+        coordinator = (refs / "capabilities/orchestration.md").read_text()
         self.assertIn("仅批准发布工单时，发布后即停", gates)
         self.assertIn("明确要求实施", gates)
         self.assertIn("直接任务、独立单票和受委派任务", gates)
         self.assertIn("本地提交", gates)
         self.assertIn("隔离工作树", gates)
-        self.assertIn("仅提交本次改动", worker)
-        self.assertIn("不得认领、改票、关票或集成", worker)
-        self.assertIn("可并行委派", coordinator)
-        self.assertIn("逐票串行合入本地集成分支", coordinator)
-        self.assertIn("每次合入后", coordinator)
-        self.assertNotIn("并行须获授权", coordinator)
+        self.assertIn("范围限于本次改动", gates)
+        self.assertIn("受委派者只读权威票", worker)
+        self.assertIn("可并行实施", gates)
+        self.assertIn("每票串行合入并通过组合复验", coordinator)
+        self.assertIn("失败保留现场", coordinator)
         self.assertIn("仍需另行授权", gates)
         for action in ("重置", "合入主干", "推送", "开 PR", "清理"):
             self.assertIn(action, gates.split("仍需另行授权", 1)[1])
 
     def test_finish_handoff_and_authority(self):
         refs = ROOT / "references"
-        for stage in ("implement", "implement-spec"):
-            self.assertIn("](../workflow.md#完整交付)", (refs / f"tospec/{stage}.md").read_text())
-        for stage in ("change-impact-analysis", "finish", "retro"):
-            for doc in ("workflow.md", "README.md"):
-                self.assertIn(f"](tospec/{stage}.md)", (refs / doc).read_text())
-        self.assertIn("](finish.md)", (refs / "tospec/change-impact-analysis.md").read_text())
-        preset = (refs / "tospec/finish.md").read_text()
+        workflow = (refs / "workflow.md").read_text()
+        for target in ("capabilities/impact-analysis.md", "stages/delivery.md", "contracts/finish.md"):
+            self.assertIn(f"]({target})", workflow)
+        self.assertIn("受委派者不启动收尾", workflow)
+        self.assertIn("不自动调用", workflow)
+        preset = (refs / "stages/delivery.md").read_text()
         self.assertIn("](../contracts/finish.md)", preset)
         self.assertIn("result=completed", preset)
-        self.assertIn("](retro.md)", preset)
         policy = (refs / "contracts/finish.md").read_text()
         for rule in ("统一确认一次", "禁止合入 `main`", "原始基线分支", "受委派者",
                      "无待处理资源", "git branch -d", "禁止强制", "不推送"):
@@ -114,10 +111,9 @@ class NativeStages(unittest.TestCase):
         self.assertIn("--apply", policy[archive:])
 
     def test_grilling_respects_endpoint(self):
-        preset = (ROOT / "references/tospec/grilling.md").read_text()
-        self.assertIn("交接即停", preset)
-        self.assertIn("明确要求实施", preset)
-        self.assertIn("确认共识不授权写入或实施", preset)
+        preset = (ROOT / "references/capabilities/clarification.md").read_text()
+        self.assertIn("不生成规格或启动实施", preset)
+        self.assertIn("确认共识不授予写权", preset)
 
     def test_coordinator_links_resolve_in_runtime(self):
         manifest = yaml.safe_load((ROOT / "manifest.yaml").read_text())
@@ -157,25 +153,27 @@ class NativeStages(unittest.TestCase):
 
     def test_mode_names_match_delivery_paths(self):
         entry = (ROOT / "references/stages/development.md").read_text()
-        for mode, tokens in (("简单", ("局部修复", "implement", "不生成")),
-                             ("轻量", ("single-claim", "single-update")),
-                             ("复杂", ("implement-spec", "集成"))):
-            rows = [line for line in entry.splitlines() if line.strip(" |").split("|")[0].strip() == mode]
+        for mode, tokens in (("快速实现", ("局部修改", "不额外建票")),
+                             ("简单串行", ("独立单票", "逐票认领")),
+                             ("复杂并行", ("隔离工作树", "串行合入"))):
+            rows = [line for line in entry.splitlines() if line.startswith(f"- {mode}模式")]
             self.assertEqual(len(rows), 1, mode)
             for token in tokens:
                 self.assertIn(token, rows[0])
         cases = json.loads((ROOT / "evals/routing.json").read_text())["samples"]
-        for phrase in ("简单模式直接", "轻量模式按一张工单"):
+        for phrase in ("快速实现模式直接", "简单串行模式按一张工单"):
             self.assertTrue(any(phrase in c["prompt"] and c["expect"] == "sdd" for c in cases))
 
     def test_stage_presets(self):
         entry = (ROOT / "SKILL.md").read_text()
         index = (ROOT / "references/README.md").read_text()
         troubleshooting = (ROOT / "references/gotchas.md").read_text()
-        presets = ROOT / "references/tospec"
-        self.assertEqual({p.stem for p in presets.glob("*.md")}, NAMES | {"change-impact-analysis", "finish", "retro"})
-        for name in NAMES:
-            rel = f"tospec/{name}.md"
+        self.assertFalse((ROOT / "references/tospec").exists())
+        for name, capability in (("grilling", "clarification"), ("to-spec", "specification"),
+                                 ("to-tickets", "tickets"), ("implement-spec", "orchestration"),
+                                 ("implement", "implementation"), ("tdd", "testing"),
+                                 ("code-review", "review")):
+            rel = f"capabilities/{capability}.md"
             self.assertIn(f"]({rel})", index)
             heading = "@grilling" if name == "grilling" else name
             self.assertIn(f"## {heading}\n", troubleshooting)
@@ -186,20 +184,21 @@ class NativeStages(unittest.TestCase):
 
     def test_native_orchestration_and_coordinator_authority(self):
         refs = ROOT / "references"
-        preset = (refs / "tospec/implement-spec.md").read_text()
-        for duty in ("分析依赖", "委派", "续派", "串行集成", "复审"):
+        preset = (refs / "capabilities/orchestration.md").read_text()
+        for duty in ("剩余最长依赖链", "不再委派", "串行合入", "补派", "组合复验"):
             self.assertIn(duty, preset)
-        self.assertRegex(preset, r"等待用户[^。]*接管")
-        self.assertNotIn("仅返回委派和验收顺序建议", preset)
-        self.assertIn("../commands.md#批次建议", preset)
-        self.assertIn("../contracts/execution.md#编排", preset)
+        self.assertIn("../contracts/execution.md#批次建议", preset)
+        framework = (refs / "frameworks/tospec.md").read_text()
+        self.assertIn("交用户决定是否由 sdd 接管", framework)
+        self.assertIn("主 Agent 保留认领、派工、集成和写票权", framework)
 
     def test_examples_use_public_scripts(self):
         refs = ROOT / "references"
         commands = (refs / "commands.md").read_text()
         for script in ("publish", "dispatch"):
-            self.assertIn(f"scripts/{script}.py", commands)
-        for preset in (refs / "tospec").glob("*.md"):
+            self.assertIn(f"scripts/sdd.py {script}", commands)
+            self.assertNotIn(f"scripts/{script}.py", commands)
+        for preset in (refs / "capabilities").glob("*.md"):
             self.assertNotIn("scripts/", preset.read_text(), preset)
 
     def test_framework_replays(self):
