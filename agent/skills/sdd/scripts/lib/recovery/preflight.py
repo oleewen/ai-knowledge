@@ -2,7 +2,7 @@
 from pathlib import Path
 
 from ..acceptance import requirements_digest
-from ..evidence import check_references
+from ..evidence.requirements import check_references
 from ..ownership import graph_snapshot
 from .baseline import (OPTIONAL_DOCUMENTS, baseline_refs, checkout, checksum,
                        document_versions, git, materials, placeholders, ticket_refs)

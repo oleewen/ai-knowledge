@@ -12,9 +12,9 @@ from pathlib import Path
 import yaml
 
 from . import ownership
-from .evidence import _requirements
+from .evidence.requirements import _requirements
 from .acceptance import feature_status
-from .stage_evidence import unique_fields
+from .evidence.stage import unique_fields
 from .tickets import SOURCE_HEADING, Snapshot, inspect_feature, source_line
 from .workspace import resolve_feature
 

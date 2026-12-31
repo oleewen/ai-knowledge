@@ -6,11 +6,11 @@ import re
 import yaml
 
 from ..acceptance import _final, requirements_digest
-from ..evidence import _ticket, check_references, evidence_record
+from ..evidence.requirements import _ticket, check_references, evidence_record
 from ..ownership import graph_snapshot, locked, publish, publish_pair
 from .baseline import (DOCUMENTS, baseline_refs, checkout, checksum, git, materials,
                        ticket_refs, verify_closed)
-from ..stage_evidence import compliant
+from ..evidence.stage import compliant
 from ..tickets import Snapshot, execution_records, inspect_feature, parse_markdown, yaml_blocks
 from ..workspace import read_record, resolve_feature, snapshot, verify
 

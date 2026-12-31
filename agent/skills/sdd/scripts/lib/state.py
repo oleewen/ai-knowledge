@@ -2,7 +2,7 @@
 
 import yaml
 
-from .evidence import TicketLoader
+from .evidence.requirements import TicketLoader
 from .workspace import snapshot, verify
 
 

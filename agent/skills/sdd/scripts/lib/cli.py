@@ -59,7 +59,7 @@ def main(argv=None):
         from . import timing
         return timing.main(argv[1:]) or 0
     parser = argparse.ArgumentParser()
-    from .stage_evidence import register
+    from .evidence.stage import register
     commands = parser.add_subparsers(required=True)
     commands.add_parser("timing", help="事件计时与统计")
     register(commands)

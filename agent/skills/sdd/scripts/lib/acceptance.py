@@ -8,8 +8,8 @@ import os
 
 import yaml
 
-from .evidence import _requirements, _ticket, _validate, evidence_record
-from .stage_evidence import compliant
+from .evidence.requirements import _requirements, _ticket, _validate, evidence_record
+from .evidence.stage import compliant
 from .tickets import Snapshot, inspect_feature, parse_markdown, yaml_blocks
 from .workspace import export_materials, read_record, snapshot as file_snapshot
 
