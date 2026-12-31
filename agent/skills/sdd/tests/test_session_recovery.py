@@ -300,6 +300,46 @@ class Preflight(test_recovery.RecoveryFixture):
         self.call("session-recover", self.feature, fail=True)
         self.assertEqual(before, version(self.ticket))
 
+    def test_unknown_document_in_baseline_stops_rotation(self):
+        import yaml
+        self.token = ""
+        path = self.feature / "execution.yaml"
+        records = yaml.safe_load(path.read_bytes())
+        next(iter(records.values()))["documents"]["other.md"] = None
+        path.write_text(yaml.safe_dump(records))
+        before = version(self.ticket)
+        self.call("session-recover", self.feature, fail=True)
+        self.assertEqual(before, version(self.ticket))
+
+    def test_committed_worker_resumes_at_intake_without_rolling_back_peer(self):
+        import hashlib
+        self.git(self.work, "commit", "--allow-empty", "-qm", "implementation")
+        head = self.git(self.work, "rev-parse", "HEAD")
+        self.git(self.main, "commit", "--allow-empty", "-qm", "independent ticket")
+        peer = self.git(self.main, "rev-parse", "HEAD")
+        report = self.feature / "evidence/local.txt"
+        report.write_text(f"{head} tests passed")
+        from scripts.lib.acceptance import requirements_digest
+        record = dict(format_version=1, version=head, verdict="pass", dirty="clean",
+                      commands="test", environment="local", results=["ok"],
+                      requirements=requirements_digest(self.feature, "01"),
+                      references={"evidence/local.txt": hashlib.sha256(report.read_bytes()).hexdigest()})
+        self.write(self.ticket, dict(record, version=self.base))
+        self.assertEqual(self.call(*self.resume, *self.exited)["action"], "preserve")
+        self.write(self.ticket, record)
+        before = version(self.ticket)
+        self.assertEqual(self.call(*self.resume)["action"], "hold")
+        self.assertEqual(self.call(*self.resume, *self.exited)["action"], "integrate")
+        draft = self.work / "draft"
+        draft.write_text("unfinished")
+        self.assertEqual(self.call(*self.resume, *self.exited)["action"], "preserve")
+        self.assertEqual(draft.read_text(), "unfinished")
+        draft.rename(self.root / "saved")
+        report.write_text("changed")
+        self.assertEqual(self.call(*self.resume, *self.exited)["action"], "preserve")
+        self.assertEqual(version(self.ticket), before)
+        self.assertEqual(self.git(self.main, "rev-parse", "HEAD"), peer)
+
     def test_retire_old_anchor(self):
         import yaml
         old = yaml.safe_load((self.feature / "execution.yaml").read_bytes())

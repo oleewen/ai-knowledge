@@ -9,7 +9,7 @@ import subprocess
 import yaml
 
 from ..acceptance import acceptance_errors, requirements_digest
-from ..evidence import check_references, evidence_record
+from ..evidence import check_references, evidence_record, verified_references
 from ..ownership import verified_claim, digest, locked, publish, read_record, signature, snapshot, verify
 from ..stage_evidence import compliant
 from ..tickets import Snapshot, execution_records, inspect_feature, load_ticket
@@ -61,11 +61,22 @@ def document_versions(feature):
             for name in DOCUMENTS}
 
 
+def valid_documents(documents):
+    if not isinstance(documents, dict) or set(documents) != set(DOCUMENTS):
+        return False
+    return all(stamp is None or (
+        isinstance(stamp, list) and len(stamp) == 3
+        and type(stamp[0]) is int and type(stamp[1]) is int
+        and isinstance(stamp[2], str) and re.fullmatch("[0-9a-f]{64}", stamp[2])
+    ) for stamp in documents.values())
+
+
 def baseline_refs(records, token=None):
     refs = {}
     for proof, record in records.items():
         if (not isinstance(proof, str) or not re.fullmatch("[0-9a-f]{64}", proof)
                 or not isinstance(record, dict)
+                or ("documents" in record and not valid_documents(record["documents"]))
                 or set(record) - {"issue", "documents"} != {"format_version", "workspace", "source", "integration",
                                    "base", "worker", "requirements", "evidence", "sha256", "signature"}
                 or type(record["format_version"]) is not int or record["format_version"] != 1
@@ -350,7 +361,16 @@ def decide(args, feature, main, token, ticket, requirements, guard):
             raise ValueError("提交不再基于认领起点")
         elif head != base:
             if git(main, "merge-base", head, integrated) != head:
+                # Unreported local checks still require manual intake. When
+                # supplied, the ticket evidence must describe this exact HEAD.
+                view = Snapshot(feature)
+                blocks = view.get(view.resolve(key)).blocks
                 action = "integrate"
+                if blocks:
+                    record = evidence_record(blocks)
+                    if (record.get("version") != head or record.get("dirty") != "clean"
+                            or verified_references(view, key) is None):
+                        action = "preserve"
             else:
                 context = json.loads(os.environ.get("SDD_ACCEPTANCE_CONTEXT", "{}"))
                 valid = (isinstance(context, dict) and context.get("version") == integrated
