@@ -358,3 +358,103 @@ runpy.run_path(sys.argv[0], run_name='__main__')
         self.assertFalse((redirected / "issues").exists())
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertTrue((self.feature / "issues/01-switch.md").exists())
+
+    def unified(self, data, *args):
+        return subprocess.run(
+            [sys.executable, "-B", SKILL / "scripts/sdd.py", "publish", self.feature, *args],
+            input=json.dumps(data), text=True, capture_output=True)
+
+    def test_unified_plain_publication_reuses_legacy_approval(self):
+        rows = [self.migration()]
+        approval = self.digest(rows)
+        preview = self.unified(rows)
+        self.assertEqual(preview.returncode, 0, preview.stderr)
+        self.assertEqual(json.loads(preview.stdout)["approval"], approval)
+        self.assertFalse((self.feature / "issues").exists())
+        applied = json.loads(self.unified(rows, "--approved", approval).stdout)
+        self.assertEqual(applied["approval"], approval)
+        self.assertEqual(applied["ready"], ["01"])
+
+    def plan(self):
+        rows = []
+        for key in ("01", "02"):
+            rows.append(dict(self.migration(), id=key, blocked_by=["01"] if key == "02" else [],
+                             snapshot=dict(unit="U" + key, source="退款方案", version="v1",
+                                           requirement="B" + key + " 原路退款", design="订单号必填",
+                                           shared={"C01 v1": "金额以分计"})))
+        return dict(tickets=rows, units={"U01": ["01", []], "U02": ["02", ["01"]]},
+                    confirmed=["U01", "U02"])
+
+    def test_design_survives_hidden_plan_and_evidence(self):
+        from scripts.lib.acceptance import requirements_digest
+        from scripts.lib.tickets import parse_ticket
+
+        data = self.plan()
+        design = self.feature / "design.md"
+        design.write_text("退款方案")
+        preview = json.loads(self.unified(data).stdout)
+        self.assertTrue(preview["ok"], preview)
+        applied = json.loads(self.unified(data, "--approved", preview["approval"]).stdout)
+        self.assertEqual(applied["approval"], preview["approval"])
+        design.rename(self.feature / "hidden")
+        for row in data["tickets"]:
+            path = self.feature / "issues" / (row["id"] + "-switch.md")
+            self.assertEqual(path.read_text(), preview["files"][path.name])
+            ticket = parse_ticket(path)
+            self.assertEqual(ticket.snapshot, row["snapshot"])
+            self.assertEqual(ticket.header["blocked_by"], row["blocked_by"])
+            before = requirements_digest(self.feature, row["id"])
+            path.write_text(path.read_text() + "\n验收通过\n")
+            self.assertEqual(requirements_digest(self.feature, row["id"]), before)
+
+    def test_only_complete_consistent_scope_can_publish(self):
+        data = self.plan()
+        partial = dict(data, confirmed=["U01"])
+        preview = json.loads(self.unified(partial).stdout)
+        self.assertTrue(preview["ok"])
+        self.assertFalse(preview["publishable"])
+        self.assertNotEqual(self.unified(partial, "--approved", preview["approval"]).returncode, 0)
+        for invalid in (data["tickets"], dict(data, units={"U01": ["01", []]}),
+                        dict(data, confirmed=["U01", "U03"])):
+            self.assertNotEqual(self.unified(invalid).returncode, 0)
+        data["tickets"][1]["blocked_by"] = []
+        self.assertNotEqual(self.unified(data).returncode, 0)
+        data = self.plan()
+        data["tickets"][1]["snapshot"]["shared"]["C01 v1"] = "金额以元计"
+        self.assertNotEqual(self.unified(data).returncode, 0)
+        self.assertFalse((self.feature / "issues").exists())
+
+    def test_design_input_changes_require_new_approval(self):
+        data = self.plan()
+        design = self.feature / "design.md"
+        design.write_text("订单号必填")
+        original = json.loads(self.unified(data).stdout)
+        approval = original["approval"]
+        for field in ("design", "requirement", "version", "shared"):
+            changed = self.plan()
+            changed["tickets"][1]["snapshot"][field] = (
+                {"C02 v1": "幂等"} if field == "shared" else "修订")
+            preview = json.loads(self.unified(changed).stdout)
+            self.assertEqual(original["files"]["01-switch.md"], preview["files"]["01-switch.md"])
+            self.assertNotEqual(preview["approval"], approval)
+            self.assertNotEqual(self.unified(changed, "--approved", approval).returncode, 0)
+        design.write_text("订单号选填")
+        self.assertNotEqual(self.unified(data, "--approved", approval).returncode, 0)
+        self.assertFalse((self.feature / "issues").exists())
+
+    def test_shared_version_conflict_and_damaged_snapshot(self):
+        from scripts.lib.tickets import parse_ticket
+
+        data = self.plan()
+        data["tickets"][1]["snapshot"]["shared"] = {"C01 v2": "金额以分计"}
+        self.assertNotEqual(self.unified(data).returncode, 0)
+        data = self.plan()
+        preview = json.loads(self.unified(data).stdout)
+        self.assertEqual(self.unified(data, "--approved", preview["approval"]).returncode, 0)
+        path = self.feature / "issues/01-switch.md"
+        text = path.read_text()
+        for damaged in (text.replace("订单号必填", "订单号选填"),
+                        re.sub(r"(?m)^SDD-Snapshot-v1 .*", "", text)):
+            path.write_text(damaged)
+            with self.assertRaises(ValueError):
+                parse_ticket(path)

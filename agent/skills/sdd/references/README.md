@@ -15,7 +15,7 @@
 
 ## 执行能力
 
-[澄清](capabilities/clarification.md) · [规格](capabilities/specification.md) · [设计](capabilities/design.md)
+[澄清](capabilities/clarification.md) · [规格](capabilities/specification.md) · [设计](capabilities/design.md) · [工单发布](capabilities/tickets.md)
 
 ## ToSpec 阶段预设
 

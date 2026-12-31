@@ -58,6 +58,10 @@ def main(argv=None):
     commands = parser.add_subparsers(required=True)
     commands.add_parser("timing", help="事件计时与统计")
     register(commands)
+    from . import publish
+    sub = commands.add_parser("publish")
+    publish.arguments(sub)
+    sub.set_defaults(handler=publish.command)
     from .session import session_command
     sub = commands.add_parser("session")
     sub.add_argument("feature")
