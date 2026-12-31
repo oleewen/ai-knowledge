@@ -30,7 +30,7 @@ agent/modules/knowledge（治理 / 命名）
 
 ## 旧身份迁移清单
 
-以下用[九类样例](INDEX-GUIDE.md#33-维护边界)演练只读预览，不表示发生过迁移。先核对来源版本、库、旧身份与宿主证据。旧工具的单目标输入限制见[预览说明](../agent/modules/knowledge/federation/README.md#切换前预览身份迁移)。
+以下用[九类样例](INDEX-GUIDE.md#33-维护边界)演练只读预览，不表示发生过迁移。先核对来源版本、库、旧身份与宿主证据。身份迁移的确认、影响与回退规则见[治理规则](../agent/modules/knowledge/ontology/model/contracts/governance.md#身份迁移与删除)。
 
 | 旧库输入 | 候选映射与核验 | 影响与阻塞 |
 | --- | --- | --- |

@@ -3,7 +3,7 @@ name: agent-install
 description: >
   安装本仓 Agent 组件，按锁复现，或重装原组合补齐缺件。
   触发：/agent-install、安装本仓模块或技能、按锁复现组合。
-  分流：追随正式版 → agent-upgrade；卸载 → agent-remove；知识库初始化 → kb-install。
+  分流：追随正式版 → agent-upgrade；卸载 → agent-remove；知识库初始化 → kb-init。
   约束：默认只读预览，降级须另行确认；不写工程 .docsconfig。
 ---
 
@@ -23,7 +23,7 @@ description: >
 | --- | --- |
 | 新增安装、按锁复现、预览与归属核对 | 升级已装本仓组件或第三方技能（→ agent-upgrade） |
 | 重装原组合补齐缺件与断链 | 离线卸载（→ agent-remove） |
-| 预览计划、实跑授权、产物校核 | 知识库初始化（→ kb-install）；在安装副本内跑研发测试 |
+| 预览计划、实跑授权、产物校核 | 知识库初始化（→ kb-init）；在安装副本内跑研发测试 |
 
 来源与目标规则仍见 [parameters.md](references/parameters.md)。包级预览调用 [install.py](scripts/install.py)。
 

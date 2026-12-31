@@ -14,8 +14,8 @@ title: "系统知识库（顶层 `system/`）"
 | 本层设计入口 | [DESIGN.md](DESIGN.md) |
 | 五视角入口 | [knowledge/README.md](knowledge/README.md) |
 
-按需：`knowledge-links.yaml` · [application-slots/](application-slots/README.md) · [analysis/](analysis/README.md) · [srs/](srs/README.md) · [requirements/](requirements/README.md) · [adr/](adr/README.md)
+按需：`knowledge.yaml` · [application-slots/](application-slots/README.md)（历史槽位只读） · [analysis/](analysis/README.md) · [srs/](srs/README.md) · [requirements/](requirements/README.md) · [adr/](adr/README.md)
 
-模板占位：`knowledge/overview/NAME-overview.md`、`*-EXAMPLE`（可替换）。联邦槽位：`kb-link` 建联、检查与修复软链；内容更新及溯源用各仓 Git 工作流。
+模板占位：`knowledge/overview/NAME-overview.md`、`*-EXAMPLE`（可替换）。库关系：`kb-link` 预览、校验与按授权维护 `knowledge.yaml` 关系，不建软链或同步状态；内容更新及溯源用各仓 Git 工作流。
 
 五视角的字段与例外见[视角契约](../agent/modules/knowledge/instance/contracts/perspective-meta.md)。

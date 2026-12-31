@@ -105,7 +105,6 @@ publish_packages() {
   package module core/shared
   package module platform/distribution/publishing core/shared
   package skill agent-publish platform/distribution/publishing
-  package skill kb-publish platform/distribution/publishing
 }
 
 invoke() {

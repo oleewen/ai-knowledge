@@ -30,7 +30,7 @@ def _collect(root, paths):
 
 
 PUBLIC_MODULES = ("core/engineering/contracts", "core/writing", "core/foundation/scripts/lib")
-EXPLICIT = frozenset({"agent-publish", "kb-publish"})
+EXPLICIT = frozenset({"agent-publish"})
 
 
 def _source(agent, names):

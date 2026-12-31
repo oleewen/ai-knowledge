@@ -1,7 +1,7 @@
 """任务 10：技能与研发分发。
 
 安装校验是门禁。单独安装 knowledge/instance 不得带上图引擎。
-默认可安装的技能入口留在安装根内，默认排除 agent-publish/kb-publish。
+默认可安装的技能入口留在安装根内，默认排除 agent-publish。
 评测仍从技能源树读取 grader。缺依赖时不写文件。
 """
 from __future__ import annotations
@@ -23,7 +23,7 @@ from support import isolated_install  # noqa: E402
 
 
 # Ticket 01：默认安装跳过发布技能，不再把它们当作默认可达入口。
-DEFAULT_EXCLUDED_SKILLS = {"agent-publish", "kb-publish"}
+DEFAULT_EXCLUDED_SKILLS = {"agent-publish"}
 DEFAULT_INSTALLED_SKILLS = tuple(name for name in SKILLS if name not in DEFAULT_EXCLUDED_SKILLS)
 
 

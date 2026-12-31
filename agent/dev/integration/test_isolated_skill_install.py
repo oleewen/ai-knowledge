@@ -173,14 +173,14 @@ class A6IndependentInstallTests(unittest.TestCase):
         for name in ("sdx-srs", "sdx-fsd", "sdx-test"):
             self.assertIn(name, found, diag)
         expected = {Path(u).name for u in RELEASE_UNITS if u.startswith("agent/skills/")}
-        expected -= {"agent-publish", "kb-publish"}
-        self.assertEqual(len(expected), 33)
+        expected -= {"agent-publish"}
+        self.assertEqual(len(expected), 32)
         lock = json.loads((self.home / ".agents/manifest.lock").read_bytes())
         self.assertEqual({(r["kind"], r["name"]) for r in lock["roots"]},
                          {("skill", name) for name in expected} |
                          {("module", name) for name in ("core/engineering/contracts", "core/writing",
                                                         "core/foundation/scripts/lib")})
-        self.assertEqual(len(lock["packages"]), 82)
+        self.assertEqual(len(lock["packages"]), 81)
         self.assertFalse([p for p in (self.home / ".agents").rglob("*")
                           if p.name in {"tests", "evals", "dev", "grader.md"}])
         self.assertEqual(set(found), expected)
@@ -188,7 +188,7 @@ class A6IndependentInstallTests(unittest.TestCase):
         self.assertEqual({p.name for p in links.iterdir()}, expected)
         for name in expected:
             self.assertTrue((links / name / "SKILL.md").samefile(self.installed / name / "SKILL.md"))
-        for old in ("agent-repair", "agent-publish", "kb-publish", "sdx-feature", "sdx-function-spec", "sdx-business"):
+        for old in ("agent-repair", "agent-publish", "kb-install", "kb-reset", "kb-publish", "kb-upgrade", "sdx-feature", "sdx-function-spec", "sdx-business"):
             self.assertNotIn(old, found, diag)
         # 安装副本的清单/路由/脚本必须自洽；默认组合不保证携带开发模块树。
         for name in ("sdx-srs", "sdx-fsd", "sdx-test"):

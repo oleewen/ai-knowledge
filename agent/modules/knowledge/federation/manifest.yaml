@@ -1,6 +1,6 @@
 kind: module
 name: knowledge/federation
-version: 2026.1227.1
+version: 2026.1230.1
 dependencies:
   core/foundation/scripts/lib: '[1.0.0, 2.0.0)'
   knowledge/ontology/model: '[1.1.0, 2.0.0)'
@@ -8,14 +8,12 @@ dependencies:
   knowledge/instance/identity: '[1.0.0, 2.0.0)'
   knowledge/instance/document: '[1.0.0, 2.0.0)'
   knowledge/distribution: '[1.0.0, 2.0.0)'
+  core/foundation/common/filesystem: '[1.2.0, 2.0.0)'
 exports:
   relationships: relationships.py
   migration: migration.py
   audit: audit.py
   entity_refs: entity_refs.py
-  link: docs-link.sh
-  rewrite_http: rewrite_http.py
-  write: federation-write.py
   operations: operations/__init__.py
   manifest: manifest/__init__.py
   capability_extensions: capability_extensions.py
@@ -35,16 +33,10 @@ exports:
   perspectives_quality: perspectives_quality.py
   identity_migration: identity_migration.py
   relations: relations.py
-  plans: plans.py
-  plan_legacy: plan_legacy.py
-  plan_validation: plan_validation.py
-  cli: cli.py
-  slots: slots.py
   check: check.py
   roles_rules: roles_rules.py
   process_activity: process_activity.py
   knowledge_lifecycle: knowledge_lifecycle.py
-  recovery: recovery.py
 distribution:
   include:
   - manifest.yaml
@@ -85,20 +77,10 @@ distribution:
   - migration.py
   - audit.py
   - entity_refs.py
-  - plans.py
-  - plan_legacy.py
-  - plan_validation.py
-  - cli.py
-  - docs-link.sh
-  - link-config.sh
-  - link-maintenance.sh
-  - rewrite_http.py
-  - federation-write.py
   - slots.py
   - check.py
   - roles_rules.py
   - process_activity.py
-  - recovery.py
   - _markdown.py
   - src/operations.py
   dev:

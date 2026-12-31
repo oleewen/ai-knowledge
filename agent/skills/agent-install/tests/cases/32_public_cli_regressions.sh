@@ -6,7 +6,7 @@ publish_packages
 for bad in '' 'demo,' ',demo' 'demo,,demo' 'demo, ' unknown ./demo '../demo' "$demo" "$demo,agent-publish"; do
   reject preview --meta "$meta" --packages "$bad"
 done
-reject preview --meta "$meta" --packages demo --packages kb-publish
+reject preview --meta "$meta" --packages demo --packages agent-publish
 reject preview --from "$demo" --packages demo
 reject preview --from "$demo" --from "$demo"
 for action in preview apply; do
@@ -22,7 +22,7 @@ echo 'not: [' >"$demo/manifest.yaml"
 package skill broken
 echo 'not: [' >"$meta/agent/skills/broken/manifest.yaml"
 reject preview --meta "$meta" --packages broken
-install_packages kb-publish
-assert_file_exists "$ide/kb-publish/SKILL.md"
+install_packages agent-publish
+assert_file_exists "$ide/agent-publish/SKILL.md"
 assert_file_exists "$store/modules/platform/distribution/publishing/__init__.py"
 pass "公开参数拒绝空项、歧义、历史分支与坏清单，独立发布根仍可选"

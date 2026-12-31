@@ -27,11 +27,6 @@
 | doc-review | doc-review-trigger-001 | 原有 packages tests 的 Skill 触发与输出检查；后续差异以实际回归测试覆盖为准 |
 | doc-revise | doc-revise-trigger-001 | 原有 packages tests 的 Skill 触发与输出检查；后续差异以实际回归测试覆盖为准 |
 | doc-simplify | doc-simplify-trigger-001 | 原有 packages tests 的 Skill 触发与输出检查；后续差异以实际回归测试覆盖为准 |
-| kb-install | kb-install-trigger-001 | 原有 packages tests 的 Skill 触发与输出检查；后续差异以实际回归测试覆盖为准 |
-| kb-link | kb-link-trigger-001 | 原有 packages tests 的 Skill 触发与输出检查；后续差异以实际回归测试覆盖为准 |
-| kb-publish | kb-publish-trigger-001 | 原有 packages tests 的 Skill 触发与输出检查；后续差异以实际回归测试覆盖为准 |
-| kb-reset | kb-reset-trigger-001 | 原有 packages tests 的 Skill 触发与输出检查；后续差异以实际回归测试覆盖为准 |
-| kb-upgrade | kb-upgrade-trigger-001 | 原有 packages tests 的 Skill 触发与输出检查；后续差异以实际回归测试覆盖为准 |
 | kn-agent | kn-agent-trigger-001 | 原有 packages tests 的 Skill 触发与输出检查；后续差异以实际回归测试覆盖为准 |
 | kn-archive | kn-archive-trigger-001 | 原有 packages tests 的 Skill 触发与输出检查；后续差异以实际回归测试覆盖为准 |
 | kn-build | kn-build-trigger-001 | 原有 packages tests 的 Skill 触发与输出检查；后续差异以实际回归测试覆盖为准 |
@@ -69,13 +64,13 @@
 | install-isolated-all | agent-install/tests/ACCEPTANCE.md 的预览、授权及无外部写入检查 |
 | legacy-identity-read | 既有 knowledge-validation 迁移、旧 API 隔离回归测试 |
 | federation-consumption | 既有联邦边验证与 knowledge-validation 测试 |
-| operation-recovery | 既有 kb-link operation journal 恢复测试 |
-| unlink-dependency-block | 既有 kb-link live consumer 阻断测试 |
+| kb-link-relationship-flow | skills/kb-link/tests/test_link.py 与 modules/knowledge/federation/tests/test_relationships.py 的关系预览、双方授权与单边声明测试 |
+| kb-link-partial-recovery | modules/knowledge/federation/tests/test_relationships.py 的部分写入保留与重试补齐测试 |
 | evidence-lifecycle | 既有 knowledge-evidence 创建、绑定与 check 测试 |
 | evidence-change-recovery | 既有 knowledge-evidence refresh 与 previous 约束测试 |
-| upgrade-snapshot-preserve | 既有 kb-upgrade 快照与正文保留测试 |
-| upgrade-compat-gate | 既有 upgrade-compat 严格门禁测试 |
-| reinstall-history-safe | 既有 kb-install operation journal 与重装保护测试 |
+| kb-migrate-preview-apply | skills/kb-migrate/tests/test_migrate.py 与 modules/knowledge/federation/tests/test_migration.py 的迁移预览、授权与正文保留测试 |
+| kb-migrate-refuse-rollback | modules/knowledge/federation/tests/test_migration.py 的未知格式拒绝、失败与回退测试 |
+| kb-init-adopt-repair | skills/kb-init/tests/test_init.py 的接管、补缺与不覆盖既有正文测试 |
 
 场景定义保留至迁移验收确认所有承接测试存在并通过。未找到可对应的既有测试时，须先补测试或说明退役理由，再清理模型执行资产。
 

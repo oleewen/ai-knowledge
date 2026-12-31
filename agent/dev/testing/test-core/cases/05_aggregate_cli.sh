@@ -24,8 +24,8 @@ cp "$TESTING/"{runner,discovery,reporting,case_runner}.py "$fixture/agent/dev/te
 
 aggregate="$fixture/agent/dev/testing/run.sh"
 
-expected_quick=$'bash-guard\nshared-config\nshared-io\nshared-runtime\ntest-core\ntesting-tests\nkb-publish\nlink-reachable\nknowledge-validation\nfederation-write\nkb-link\nkn-ontology\nagent-install\nbootstrap\nkn-agent'
-skill_suites=(kb-install kb-upgrade kn-index sdx-analysis sdx-srs sdx-prd sdx-architecture sdx-fsd sdx-design sdx-test sdx-solution sdx-domain-division sdx-decision sdx-review sdx-architecture-asd sdx-fsd-validate sdx-design-validate sdx-test-validate sdx-analysis-validate sdx-solution-validate sdx-srs-validate sdx-prd-validate sdx-domains-validate kn-archive kn-build kn-distill doc-merge doc-revise doc-simplify kn-tag agent-upgrade agent-remove agent-publish kb-reset kn-extract kn-review doc-review)
+expected_quick=$'agent-install\nbash-guard\nbootstrap\nevaluation-routing\nfederation-write\nhigh-risk-acceptance\nkn-agent\nkn-ontology\nknowledge-validation\nlink-reachable\nshared-config\nshared-io\nshared-runtime\ntest-core\ntesting-tests'
+skill_suites=(agent-publish agent-remove agent-upgrade doc-merge doc-review doc-revise doc-simplify kb-init kb-link kb-migrate kn-archive kn-build kn-distill kn-extract kn-index kn-review kn-tag sdx-analysis sdx-architecture sdx-decision sdx-design sdx-domain-division sdx-fsd sdx-prd sdx-review sdx-solution sdx-srs sdx-test)
 expected_full="${expected_quick}"$'\n'"$(printf '%s\n' "${skill_suites[@]}")"
 # 冻结切换前的短名集合，只比较计划，不重复执行真实套件。
 for mode in quick full; do

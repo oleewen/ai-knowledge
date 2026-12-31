@@ -1,5 +1,0 @@
-suites:
-  - id: kb-install
-    runner: unittest
-    path: .
-    tags: [full]

@@ -99,11 +99,45 @@ rc=0
 [[ "$rc" == 1 ]]
 cd "$home/provider"
 [[ "$("$py" -B "$store/modules/sdx/architecture/labels.py" --docs-dir docs)" == shop ]] || fail "标签不匹配"
-cd "$home/consumer"
-before="$(shasum docs/knowledge-links.yaml)"
-"$py" -B "$federation/federation-write.py" direct --dependency-add --target "$home/provider" --entity-id SYS-A --dry-run
-[[ "$(shasum docs/knowledge-links.yaml)" == "$before" ]]
-"$BASH5" "$federation/docs-link.sh" --link --target "$home/provider"
-"$BASH5" "$federation/docs-link.sh" --check
+for pair in modern-app:application modern-sys:system; do
+  name="${pair%:*}"
+  repo="$home/$name"
+  mkdir -p "$repo/docs"
+  git init -q "$repo"
+  git -C "$repo" remote add origin "https://github.com/test/$name.git"
+done
+"$py" -B - "$store" "$home" <<'PY'
+from pathlib import Path
+import sys
 
-pass "隔离模块安装、导出检查、校验、标签、预览与链接"
+import yaml
+
+store, home = map(Path, sys.argv[1:3])
+sys.path.insert(0, str(store))
+from modules.knowledge.federation import migration, relationships
+
+def modern(name, layer, identity):
+    root = home / name / "docs"
+    (root / "knowledge.yaml").write_text(
+        yaml.safe_dump(dict(schemaVersion="1.0.0", id=identity,
+                            name=name, layer=layer),
+                       allow_unicode=True, sort_keys=False),
+        encoding="utf-8")
+    return root
+
+app = modern("modern-app", "application",
+             "KB-11111111-1111-4111-8111-111111111111")
+system = modern("modern-sys", "system",
+                "KB-22222222-2222-4222-8222-222222222222")
+plan = relationships.preview(app, system)
+assert plan["writes"] == ["child", "parent"], plan
+relationships.apply(app, system, plan["approval"])
+assert relationships.view(app)["parent_status"]["effective"] is True
+assert relationships.view(system)["children_status"][0]["effective"] is True
+
+legacy = migration.preview(home / "consumer/docs")
+assert legacy["operation"] == "kb-migrate" and legacy["status"] == "ready", legacy
+assert not (home / "consumer/docs/knowledge.yaml").exists()
+PY
+
+pass "隔离模块安装、导出检查、校验、标签、关系与迁移预览"

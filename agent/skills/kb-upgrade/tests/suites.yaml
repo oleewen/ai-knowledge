@@ -1,5 +1,0 @@
-suites:
-  - id: kb-upgrade
-    runner: unittest
-    path: .
-    tags: [full]

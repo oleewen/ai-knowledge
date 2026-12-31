@@ -37,9 +37,9 @@ class RoutingCoverageTests(unittest.TestCase):
             self.assertIn("duplicate", joined)
             self.assertIn("invalid expect target", joined)
 
-    def test_discovers_exactly_36_skills(self):
+    def test_discovers_exactly_33_skills(self):
         skills = discover_skills(REPO)
-        self.assertEqual(len(skills), 36)
+        self.assertEqual(len(skills), 33)
         self.assertIn("grilling", skills)
 
     def test_each_skill_declares_required_routing_kinds(self):

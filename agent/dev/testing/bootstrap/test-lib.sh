@@ -25,13 +25,23 @@ prepare_source() {
   git -C "$repo" -c user.name=test -c user.email=test@example.invalid commit -qm 'docs-publish: version 2026.1228.1' -m 'KB-Cutover: 1'
 }
 
-assert_source() {
-  local repo="$1" project="$2"
-  assert_contains "SOURCE=$repo" "$project/.docsconfig"
-  assert_contains "BASELINE_COMMIT=$(git -C "$repo" rev-parse HEAD)" "$project/.docsconfig"
-  assert_contains 'BASELINE_VERSION=2026.1228.1' "$project/.docsconfig"
-  assert_contains 'version: 2026.1228.1' "$project/docs/DESIGN.md"
-  assert_contains 'links: []' "$project/docs/knowledge-links.yaml"
+assert_initialized() {
+  local project="$1" name="${2:-docs}" layer="${3:-application}"
+  assert_file_exists "$project/docs/knowledge.yaml"
+  assert_file_exists "$project/docs/README.md"
+  assert_contains 'schemaVersion: 1.0.0' "$project/docs/knowledge.yaml"
+  assert_contains 'id: KB-' "$project/docs/knowledge.yaml"
+  assert_contains "name: $name" "$project/docs/knowledge.yaml"
+  assert_contains "layer: $layer" "$project/docs/knowledge.yaml"
+  assert_file_not_exists "$project/.docsconfig"
+  assert_file_not_exists "$project/docs/knowledge-links.yaml"
+}
+
+prepare_project() {
+  local repo="$1"
+  mkdir -p "$repo"
+  git -C "$repo" init -q
+  git -C "$repo" remote add origin "https://example.invalid/docs/$(basename "$repo").git"
 }
 
 # Full 内不能递归启动 Full。仅对临时 HOME 注入隔离回归凭据，仍验证真实预览批准和事务。

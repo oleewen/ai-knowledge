@@ -99,7 +99,8 @@ facts:
 | `kn-extract` | 候选 A/U/D 与目标行、同层事实和直接引用实体 |
 | `kn-distill` | 全量新增冲突分区与目标 overview 同层表行 |
 | `doc-revise` | 事实、属性、关系、术语含义变化；纯排版或错字按 `NOT_APPLICABLE` |
-| `kb-upgrade` | 正文事实变化；仅模板迁移且 diff 证明无语义变化时跳过 |
+| `kb-init` | 仅补建元数据与入口骨架；不改正文事实时 `NOT_APPLICABLE` |
+| `kb-migrate` | 迁移产生正文事实变化；仅结构转换且 diff 证明无语义变化时跳过 |
 
 ## 8. 红牌
 

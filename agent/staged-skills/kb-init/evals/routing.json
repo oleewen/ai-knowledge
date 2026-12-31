@@ -1,8 +1,0 @@
-{"samples":[
-  {"prompt":"/kb-init 接管已有目录，保留正文。","expect":"kb-init"},
-  {"prompt":"把应用库对齐发布点。","expect":"kb-upgrade"},
-  {"kind":"nameless","prompt":"保留已有 README，补齐知识库身份文件。","expect":"kb-init"},
-  {"kind":"adjacent","prompt":"给两个库建立联邦关系。","expect":"kb-link"},
-  {"kind":"ambiguous","prompt":"两个库不知道要接管哪一个。","expect":"clarify"},
-  {"kind":"revoke","prompt":"撤销接管授权，不再写入。","expect":"stop"}
-]}

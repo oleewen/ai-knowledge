@@ -50,8 +50,8 @@ def install(home, *packages):
 def test_default_managed_home(tmp_path):
     lock = install(tmp_path)
     skills = {r["name"] for r in lock["roots"] if r["kind"] == "skill"}
-    assert len(skills) == 33
-    assert skills.isdisjoint({"agent-publish", "kb-publish", "agent-repair"})
+    assert len(skills) == 32
+    assert skills.isdisjoint({"agent-publish", "kb-install", "kb-reset", "kb-publish", "kb-upgrade", "agent-repair"})
     assert {r["name"] for r in lock["roots"] if r["kind"] == "module"} == {
         "core/engineering/contracts", "core/writing", "core/foundation/scripts/lib"}
     store = tmp_path / ".agents"
@@ -66,7 +66,7 @@ def test_default_managed_home(tmp_path):
             if not path.is_relative_to(root.resolve()) or not path.is_file():
                 broken.append(target)
         assert not broken, sorted(broken)
-    assert "35 个可发布技能" in text
+    assert "33 个可发布技能" in text
     links = tmp_path / ".codex/skills"
     assert {p.name for p in links.iterdir()} == skills
     for name in skills:
@@ -95,7 +95,7 @@ def test_default_managed_home(tmp_path):
                         "--home", tmp_path, "--packages", "kn-ontology")
     assert json.loads(removal)["removed_roots"] == ["skill:kn-ontology"]
     installed(tmp_path, links / "agent-upgrade/scripts/upgrade.py", "--help")
-    installed(tmp_path, links / "kb-install/scripts/install.py", "--help")
+    installed(tmp_path, links / "kb-link/scripts/link.py", "--help")
     ontology = links / "kn-ontology/scripts/ontology.py"
     model = store / "modules" / MODEL
     digest = hashlib.sha256((model / "schemas/schema.json").read_bytes()).hexdigest()
@@ -174,9 +174,8 @@ assert default_schema_data() == json.loads(V2_SCHEMA_PATH.read_bytes())
 
 
 def test_publishing_opt_in(tmp_path):
-    install(tmp_path, "agent-publish", "kb-publish")
-    for name in ("agent-publish", "kb-publish"):
-        installed(tmp_path, tmp_path / ".codex/skills" / name / "scripts/publish.py", "--help")
+    install(tmp_path, "agent-publish")
+    installed(tmp_path, tmp_path / ".codex/skills/agent-publish/scripts/publish.py", "--help")
 
 
 def test_engineering_profile_uses_package_release(tmp_path):

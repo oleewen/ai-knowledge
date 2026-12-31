@@ -14,5 +14,5 @@ if grep -q '执行 agent-install' "$FAKE_HOME/out"; then
   fail 'docs-only 不应补装 Agent'
 fi
 assert_file_not_exists "$FAKE_HOME/.agents"
-assert_file_not_exists "$FAKE_HOME/workspaces/app/.docsconfig"
+assert_file_not_exists "$FAKE_HOME/workspaces/app/docs/knowledge.yaml"
 pass "docs-only 保持范围并报告 Agent 前置缺口"

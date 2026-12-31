@@ -74,7 +74,7 @@ class ModuleRuntime(unittest.TestCase):
         self.assertEqual(Path(output.strip()).resolve(), core)
 
     def test_module_commands(self):
-        store = self.install_runtime_fixture("home", "kn-ontology,sdx-architecture,kb-upgrade,knowledge/ontology/engine")
+        store = self.install_runtime_fixture("home", "kn-ontology,sdx-architecture,kb-link,knowledge/ontology/engine")
         modules = store / "modules"
         probe = self.home / "probe"
         probe.write_text("abc")
@@ -85,10 +85,7 @@ class ModuleRuntime(unittest.TestCase):
             ("knowledge/instance/cli/scripts/validate-knowledge.sh", ["--json", "--write"], "只读", 1),
             ("knowledge/instance/cli/scripts/validate_knowledge.py", ["--json", "--scenario", "invalid"], "invalid", 1),
             ("knowledge/instance/cli/scripts/knowledge-evidence.py", ["check", "--doc", "."], "SKIP", 0),
-            ("knowledge/federation/docs-link.sh", ["--help"], "--check", 0),
-            ("knowledge/federation/federation-write.py", ["fingerprint", "probe"], "sha256", 0),
             ("sdx/architecture/labels.py", ["--docs-dir", missing], "", 0),
-            ("knowledge/distribution/upgrade-compat.py", ["--doc", "missing"], "can_advance_version", 1),
             ("knowledge/ontology/cli/scripts/validate-ontology.sh", ["generate", "--help"], "--perspective", 0),
         )
         before = {p: p.stat().st_mtime_ns for p in self.home.rglob("*")}
@@ -101,6 +98,9 @@ class ModuleRuntime(unittest.TestCase):
                 else:
                     self.assertEqual("", output)
                 self.assertEqual(before, {p: p.stat().st_mtime_ns for p in self.home.rglob("*")})
+        link = self.invoke(sys.executable, "-B", store / "skills/kb-link/scripts/link.py",
+                           "view", "--help")
+        self.assertIn("--doc", link)
         output = self.invoke(BASH, modules / "knowledge/ontology/cli/scripts/validate-ontology.sh",
                              "generate")
         self.assertIn("[OK] build_id", output)

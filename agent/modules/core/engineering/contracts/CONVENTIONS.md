@@ -28,7 +28,7 @@
 ### 1) 文件引用强校验
 
 - `agent/` 内：相对当前文件。
-- `agent/` 外：仓库根相对路径（由 `WORK_SPACE`/`REPO_DIR` 拼出，见 [kb-install/SKILL.md](../../../../skills/kb-install/SKILL.md)）。
+- `agent/` 外：仓库根相对路径；知识库位置与身份由各库根 `knowledge.yaml` 记录，见 [kb-init/SKILL.md](../../../../skills/kb-init/SKILL.md)。
 - 自检：`bash agent/dev/tooling/tools/validate-link-reachable.sh`。
 
 ### 2) Skills 与脚本边界

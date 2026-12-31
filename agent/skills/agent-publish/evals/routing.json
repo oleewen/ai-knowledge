@@ -5,10 +5,6 @@
       "expect": "agent-publish"
     },
     {
-      "prompt": "发布四层知识库。",
-      "expect": "kb-publish"
-    },
-    {
       "kind": "nameless",
       "prompt": "把已验证的本仓包组成本地发行计划，只记录变化包，不要推远端。",
       "expect": "agent-publish"

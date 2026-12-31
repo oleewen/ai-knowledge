@@ -24,13 +24,13 @@ run_docs_bootstrap "$FAKE_HOME" \
   --agent-scope=home \
   >"$OUT_FILE" 2>&1
 
-grep -q '执行 kb-install' "$OUT_FILE" && fail "agent-only 不应执行 kb-install"
+grep -q '执行 kb-init' "$OUT_FILE" && fail "agent-only 不应执行 kb-init"
 grep -q '执行 agent-install' "$OUT_FILE" || fail "应执行 agent-install"
 
 assert_dir_exists "$FAKE_HOME/.agents/skills"
 assert_file_exists "$FAKE_HOME/.codex/skills/agent-install/SKILL.md"
 assert_file_exists "$FAKE_HOME/.agents/manifest.lock"
 assert_file_exists "$FAKE_HOME/.agents/.agent-install/environment.json"
-[[ "$(find "$FAKE_HOME/.codex/skills" -mindepth 1 -maxdepth 1 | wc -l)" -eq 33 ]] || fail '默认技能数不符'
+[[ "$(find "$FAKE_HOME/.codex/skills" -mindepth 1 -maxdepth 1 | wc -l)" -eq 32 ]] || fail '默认技能数不符'
 assert_dir_not_exists "$FAKE_HOME/workspaces/ai-knowledge"
 pass "components=agent 无 doc-target 可装默认 Agent"

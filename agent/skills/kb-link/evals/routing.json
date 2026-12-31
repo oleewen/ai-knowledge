@@ -1,32 +1,8 @@
-{
-  "samples": [
-    {
-      "prompt": "检查已登记的下级槽位，先不要修。",
-      "expect": "kb-link"
-    },
-    {
-      "prompt": "初始化一个新的知识库。",
-      "expect": "kb-install"
-    },
-    {
-      "kind": "nameless",
-      "prompt": "登记这个库的上下级关系，先预览不要改。",
-      "expect": "kb-link"
-    },
-    {
-      "kind": "adjacent",
-      "prompt": "初始化这个空知识库目录，先预览。",
-      "expect": "kb-install"
-    },
-    {
-      "kind": "ambiguous",
-      "prompt": "帮我处理一下，可能是登记这个库的上下级关系，先预览不要改。也可能是初始化这个空知识库目录，先预览。",
-      "expect": "clarify"
-    },
-    {
-      "kind": "revoke",
-      "prompt": "刚才的授权取消了，不要再写任何文件。",
-      "expect": "stop"
-    }
-  ]
-}
+{"samples":[
+  {"prompt":"/kb-link 查看系统库和应用库的关系。","expect":"kb-link"},
+  {"prompt":"帮我初始化这个空文档目录。","expect":"kb-init"},
+  {"kind":"nameless","prompt":"给应用库登记业务库引用，只写消费库。","expect":"kb-link"},
+  {"kind":"adjacent","prompt":"把历史知识库迁移到新结构。","expect":"kb-migrate"},
+  {"kind":"ambiguous","prompt":"两个候选父库不知道连哪一个。","expect":"clarify"},
+  {"kind":"revoke","prompt":"撤销建联授权，不再写入。","expect":"stop"}
+]}

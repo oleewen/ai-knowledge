@@ -46,9 +46,9 @@
 - **type** 小写英文（下表）；**scope** 英文或项目缩写；subject/body/**列表用中文**
 - **禁止**：除 type 前缀外，仅用英文写 subject/body
 
-#### 正式发布标题例外
+#### 历史发布标题
 
-仅 `kb-publish` 正式版本发布的 subject 使用 `docs-publish: version yyyy.MMdd.N`，供升级器识别发布边界。此例外不适用于普通提交或发布正文；body 仍用中文。发布仍须遵守用户确认门禁。
+旧历史中的 `docs-publish: version yyyy.MMdd.N` 仅作历史识别。现行知识库生命周期不设独立发布命令或发布点，提交统一使用 `<type>(<scope>): <中文主题>`；body 仍用中文。
 
 ```text
 <type>(<scope>): <subject>

@@ -29,9 +29,9 @@ Agent = LLM + Harness。平台给模型与工具，**工程知识**须由团队�
 
 | 层级 | 目录 | 职责 |
 | --- | --- | --- |
-| **企业** | [enterprise/](enterprise/README.md) | 顶层架构（VC/VS/BD/BSD/EC/BU/BS/BI/TC）；`business-slots/business-{NAME}/` |
-| **业务** | [business/](business/README.md) | 交付包 业务方案；`system-slots/system-{NAME}/` |
-| **系统** | [system/](system/README.md) | 五视角；`application-slots/application-{NAME}/` |
+| **企业** | [enterprise/](enterprise/README.md) | 顶层架构（VC/VS/BD/BSD/EC/BU/BS/BI/TC） |
+| **业务** | [business/](business/README.md) | 交付包 业务方案 |
+| **系统** | [system/](system/README.md) | 五视角 |
 | **应用** | [application/](application/README.md) | 实现细节与实体 SSOT |
 
 - **SSOT**：实体只在规定层首次定义；范围见 [INDEX-GUIDE.md §三](INDEX-GUIDE.md#三四层知识库)。
@@ -103,14 +103,14 @@ cd ai-knowledge
 bash agent/skills/agent-install/scripts/agent-install.sh preview --home "$(mktemp -d)"
 ```
 
-默认选取 33 个技能、三个公共根及其运行依赖。最小安装可用 `--packages core/writing`。`agent-publish` 和 `kb-publish` 须显式选择。见[安装参数](agent/skills/agent-install/references/parameters.md)。
+默认选取 32 个技能、三个公共根及其运行依赖；全部可发布技能为 33 个，`agent-publish` 须显式选择。最小安装可用 `--packages core/writing`。见[安装参数](agent/skills/agent-install/references/parameters.md)。
 
 缺件用原组合重装，发现旧布局只报告。执行前核对同一目标的预览摘要、授权与回归结果，见[授权与保护](agent/skills/agent-install/references/gates.md)。
 
-知识库单独选版和验收。以下示例预览应用库初始化，目标工程和源仓路径须与实际环境相符。
+知识库生命周期使用 `kb-init`、`kb-link`、`kb-migrate`。以下示例预览应用库初始化，目标工程目录须为带远端的 Git 仓库：
 
 ```bash
-python3 -B agent/skills/kb-install/scripts/install.py preview --target "$HOME/workspaces/your-project/docs" --identity your-project --layer application --source "$PWD" --repo-dir "$HOME/workspaces/your-project" --agent-root "$PWD/agent"
+python3 -B agent/skills/kb-init/scripts/init.py preview --target "$HOME/workspaces/your-project/docs" --name your-project --layer application
 ```
 
 ### 2. 远程 Bootstrap（无需克隆）
@@ -138,10 +138,10 @@ curl -sL "https://raw.githubusercontent.com/oleewen/ai-knowledge/main/bootstrap.
 ./
 ├── README.md / AGENTS.md / INDEX-GUIDE.md / quick-start.md
 ├── TODO-LIST.md
-├── bootstrap.sh          # agent-install → kb-install
-├── enterprise/              # knowledge/、domains/、adr/、business-slots/
-├── business/             # knowledge/、solutions/、adr/、system-slots/
-├── system/               # knowledge/、analysis/、srs/、requirements/、adr/、application-slots/
+├── bootstrap.sh          # agent-install → kb-init
+├── enterprise/           # knowledge/、domains/、adr/
+├── business/             # knowledge/、solutions/、adr/
+├── system/               # knowledge/、analysis/、srs/、requirements/、adr/
 ├── application/          # knowledge/、analysis/、srs/、requirements/、adr/
 ├── agent/                # modules/、skills/、dev/
 └── .docsconfig           # 当前 DOC_DIR=enterprise · KNOWLEDGE_TYPE=meta
@@ -185,7 +185,7 @@ flowchart TD
 | Agent 契约与查阅顺序 | [AGENTS.md](AGENTS.md) |
 | 四层设计入口 | [enterprise/DESIGN.md](enterprise/DESIGN.md) · [business/DESIGN.md](business/DESIGN.md) · [system/DESIGN.md](system/DESIGN.md) · [application/DESIGN.md](application/DESIGN.md) |
 | 四层语义 SSOT | [modules/knowledge/ontology/model/contracts/governance.md](agent/modules/knowledge/ontology/model/contracts/governance.md) |
-| 初始化脚本 | [bootstrap.sh](bootstrap.sh)、[agent/skills/kb-install/SKILL.md](agent/skills/kb-install/SKILL.md)、[agent/skills/agent-install/SKILL.md](agent/skills/agent-install/SKILL.md) |
+| 初始化脚本 | [bootstrap.sh](bootstrap.sh)、[agent/skills/kb-init/SKILL.md](agent/skills/kb-init/SKILL.md)、[agent/skills/agent-install/SKILL.md](agent/skills/agent-install/SKILL.md) |
 | 共享推进契约 | [collaboration](agent/modules/core/collaboration/contracts/README.md) · [writing](agent/modules/core/writing/contracts/README.md) |
 | 根索引完成基线 | [INDEX-GUIDE.md §6.3](INDEX-GUIDE.md#63-维护规则)（文内时间锚点） |
 | Skill 清单 | [agent/skills/README.md](agent/skills/README.md) |

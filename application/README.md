@@ -17,7 +17,7 @@ title: "应用知识库（顶层 `application/`）"
 | 本层设计入口 | [DESIGN.md](DESIGN.md) |
 | 五视角入口 | [knowledge/README.md](knowledge/README.md) |
 
-初始化模式：`mode=s` → [README-s.md](README-s.md)；`mode=c` → [README-c.md](README-c.md)
+初始化：`kb-init --layer application`；库关系由 `/kb-link` 预览并按授权维护。历史接入说明见 [README-s.md](README-s.md)、[README-c.md](README-c.md)。
 
 按需：[adr/](adr/README.md) · [analysis/](analysis/README.md) · [srs/](srs/README.md) · [requirements/](requirements/README.md)；贡献门禁见 [knowledge-governance](../agent/modules/knowledge/ontology/model/contracts/governance.md)
 

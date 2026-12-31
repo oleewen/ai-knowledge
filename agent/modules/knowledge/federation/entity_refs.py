@@ -8,8 +8,8 @@ from urllib.parse import unquote, urlsplit
 
 import yaml
 
+from modules.knowledge.federation import links as legacy_links
 from modules.knowledge.federation import relationships
-from modules.knowledge.instance.cli.scripts.knowledge_validation import links as legacy_links
 
 ID_RE = re.compile(r'^[A-Z][A-Z0-9]*(?:-[A-Za-z0-9_][A-Za-z0-9_-]*)+$')
 MD_LINK_RE = re.compile(r'(?<!!)\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)')

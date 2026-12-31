@@ -41,11 +41,9 @@ RUNTIME_COMMANDS = {
     "agent/modules/knowledge/instance/cli/scripts/validate-knowledge.sh",
     "agent/modules/knowledge/instance/cli/scripts/validate_knowledge.py",
     "agent/modules/knowledge/instance/cli/scripts/knowledge-evidence.py",
-    "agent/modules/knowledge/federation/docs-link.sh",
-    "agent/modules/knowledge/federation/federation-write.py",
+    "agent/modules/knowledge/federation/relationships.py",
     "agent/modules/sdx/architecture/labels.py",
     "agent/modules/sdx/prd/src/sdx-prd/validate-prd.sh",
-    "agent/modules/knowledge/distribution/upgrade-compat.py",
 }
 
 
@@ -81,7 +79,9 @@ INTEGRATION_MARKERS = (
     "agent/dev/integration/",
     "bootstrap.sh",
     "agent/skills/agent-install/",
-    "agent/skills/kb-install/",
+    "agent/skills/kb-init/",
+    "agent/skills/kb-link/",
+    "agent/skills/kb-migrate/",
     "manifest.yaml",
     "/contracts/",
 )
@@ -278,7 +278,7 @@ def select(root: Path, base: str | None, repository: list[str]) -> dict[str, str
         info = packages.get(identity)
         if not info:
             continue
-        if info["path"].startswith(("agent/skills/agent-install", "agent/skills/kb-install")):
+        if info["path"].startswith(("agent/skills/agent-install", "agent/skills/kb-init", "agent/skills/kb-link", "agent/skills/kb-migrate")):
             integration = True
 
     if saw_doc:

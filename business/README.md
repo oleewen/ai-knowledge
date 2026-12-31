@@ -14,8 +14,8 @@ title: "业务知识库（顶层 `business/`）"
 | 本层设计入口 | [DESIGN.md](DESIGN.md) |
 | 五视角入口 | [knowledge/README.md](knowledge/README.md) |
 
-按需：`knowledge-links.yaml` · [system-slots/](system-slots/README.md) · [adr/](adr/README.md)
+按需：`knowledge.yaml` · [system-slots/](system-slots/README.md)（历史槽位只读） · [adr/](adr/README.md)
 
 模板占位：`knowledge/overview/NAME-overview.md`（拷为 `{NAME}-overview.md`）、`*-EXAMPLE`（可替换）。
 
-装机：`kb-install`，层级 `solution`。
+初始化：`kb-init --layer business`；库关系由 `/kb-link` 维护。

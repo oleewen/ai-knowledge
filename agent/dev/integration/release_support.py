@@ -16,7 +16,6 @@ from support import bash5 as _shared_bash5
 REPO = Path(__file__).resolve().parents[3]
 BOOTSTRAP = REPO / "bootstrap.sh"
 VERSION_SH = REPO / "agent" / "modules" / "core" / "foundation" / "scripts" / "lib" / "version.sh"
-SOURCE_SH = REPO / "agent/modules/knowledge/distribution/cli/lib/source.sh"
 SPAN = "[1.0.0, 2.0.0)"
 CONTEXT = dict(source="fixture", platform="test", snapshot="revision")
 
