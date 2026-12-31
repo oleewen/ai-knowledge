@@ -75,30 +75,48 @@ def check_exchange(temp, path, old, new):
 def publish(path, old, data, guard, *, on_move=None, prepared=None):
     with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as out:
         temp = Path(out.name)
-        cleanup = True
+        cleanup = None
         try:
             out.write(data)
             out.flush()
             if old:
                 os.fchmod(out.fileno(), path.stat().st_mode & 0o777)
             os.fsync(out.fileno())
-            new = snapshot(temp)
+            new = cleanup = snapshot(temp)
             if prepared:
                 prepared(new)
                 verify(temp, new)
             guard()
             verify(path, old)
-            atomic_move(temp, path, old is not None)
-            cleanup = False
-            if on_move:
-                on_move()
+            verify(temp, new)
+            try:
+                atomic_move(temp, path, old is not None)
+                cleanup = None
+                if on_move:
+                    on_move()
+            except BaseException as error:
+                # A move may have completed before an interruption was reported.
+                if old is None or snapshot(temp) == new:
+                    raise
+                cleanup = None
+                try:
+                    verify(temp, old)
+                    verify(path, new)
+                    atomic_move(temp, path, True)
+                    verify(path, old)
+                    verify(temp, new)
+                except (OSError, ValueError) as recovery:
+                    raise ValueError(f"恢复未确认，请核查 {path} 和 {temp}：{recovery}") from error
+                cleanup = new
+                raise
             if old is None:
                 verify(path, new)
             else:
                 check_exchange(temp, path, old, new)
-                cleanup = True
+                cleanup = old
         finally:
             if cleanup:
+                verify(temp, cleanup)
                 temp.unlink(missing_ok=True)
     return new
 
