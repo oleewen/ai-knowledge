@@ -1,9 +1,9 @@
 """Optional local handoff log. All report durations are seconds.
 
 From the skill root, use a private local database on one host and boot:
-  python scripts/lib/timing.py start run.db run-1 02 implement 1 "$SHA"
-  python scripts/lib/timing.py ok run.db run-1 02 implement 1 "$SHA" --evidence logs/test.log
-  python scripts/lib/timing.py report run.db run-1
+  python -B scripts/sdd.py timing start run.db run-1 02 implement 1 "$SHA"
+  python -B scripts/sdd.py timing ok run.db run-1 02 implement 1 "$SHA" --evidence logs/test.log
+  python -B scripts/sdd.py timing report run.db run-1
 
 Use the same full commit and identity at both ends. Repeat delivery is
 idempotent. Increment attempt for each new interval, including after interrupted
@@ -151,7 +151,7 @@ class Parser(argparse.ArgumentParser):
         self.exit(2, "Invalid timing arguments. See --help.\n")
 
 
-def main():
+def main(argv=None):
     parser = Parser(description=__doc__, allow_abbrev=False,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="action", required=True)
@@ -166,7 +166,7 @@ def main():
             cmd.add_argument("candidate")
             cmd.add_argument("--resource")
             cmd.add_argument("--evidence")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     try:
         if args.action == "report":
             print(json.dumps(report(args.db, args.run), sort_keys=True))

@@ -41,3 +41,24 @@ class Events(unittest.TestCase):
         self.assertEqual(report["tickets"]["01"]["counts"], {
             "agent-create": 1, "agent-reuse": 1, "reopen": 1, "evidence-reuse": 1,
             "test": 2, "rerun": 1, "rework": 1})
+
+    def cli(self, *args, **env):
+        import subprocess
+        import sys
+        return subprocess.run([sys.executable, "-B", Path(timing.__file__).parents[1] / "sdd.py", *args],
+                              env=env, capture_output=True)
+
+    def test_unified_handoff_is_compatible(self):
+        import json
+        identity = ("demo", "01", "review", "1", "a"*40)
+        for action in ("start", "ok", "ok"):
+            result = self.cli("timing", action, self.db, *identity)
+            self.assertEqual(result.returncode, 0, result.stderr)
+        before = self.db.stat().st_mtime_ns
+        report = self.cli("timing", "report", self.db, "demo")
+        self.assertEqual(json.loads(report.stdout), timing.report(self.db, "demo"))
+        self.assertEqual(self.db.stat().st_mtime_ns, before)
+        bad = self.cli("timing", "start", self.db, *identity, "--private=secret")
+        self.assertEqual(bad.returncode, 2)
+        self.assertNotIn(b"secret", bad.stderr)
+        self.assertEqual(self.cli("timing", "report", self.db, "missing").returncode, 1)

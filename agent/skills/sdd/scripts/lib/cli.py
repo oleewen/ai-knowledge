@@ -1,5 +1,6 @@
 import argparse
 import json
+import sys
 from pathlib import Path
 
 from .tickets import inspect_feature
@@ -48,9 +49,14 @@ def execution_command(args):
 
 
 def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] and argv[0] == "timing":
+        from . import timing
+        return timing.main(argv[1:]) or 0
     parser = argparse.ArgumentParser()
     from .stage_evidence import register
     commands = parser.add_subparsers(required=True)
+    commands.add_parser("timing", help="事件计时与统计")
     register(commands)
     from .session import session_command
     sub = commands.add_parser("session")
