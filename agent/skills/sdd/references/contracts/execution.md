@@ -73,7 +73,7 @@ single-update 仅接受原单票持有人的活动签名认领。认领后获批
 
 ## 跨会话恢复
 
-仅在需要跨会话自动恢复或多工作区时，由持有 SDD_TOKEN 的负责人调用[恢复工具](../../scripts/lib/recovery.py)。仍以工单为唯一进度来源。没有 execution.yaml 时无需补建。存在时每条基线须声明整数 format_version: 1，写入时一并签名。读写均只支持这一版，任一记录版本未知、损坏或缺失时，停止调度、恢复和归档，保留原件供人工核实，仅在明确授权迁移且复验通过后继续。
+仅在需要跨会话自动恢复或多工作区时，由持有 SDD_TOKEN 的负责人调用[恢复工具](../../scripts/lib/recovery/baseline.py)。仍以工单为唯一进度来源。没有 execution.yaml 时无需补建。存在时每条基线须声明整数 format_version: 1，写入时一并签名。读写均只支持这一版，任一记录版本未知、损坏或缺失时，停止调度、恢复和归档，保留原件供人工核实，仅在明确授权迁移且复验通过后继续。
 
 1. 在认领时用完整提交号作为 base，独立 worktree 指定实施分支。核实自建资源来源，把基线验证结果放在 Feature 的 evidence/ 下。认领后、动工前运行 `baseline FEATURE ISSUE --workspace 实施根目录 --evidence evidence/base.txt`。两个工作区须同仓、干净、位于同一起点。已有修改先保留并另行隔离。工具按认领签名向 execution.yaml 追加一次签名基线，绑定实施者、工作区、分支、起点、要求摘要及证据路径和摘要。
 2. 换会话先运行 status，再运行 `recover FEATURE ISSUE`。默认 hold。通过原执行平台核对该次认领的实施者确已退出后，才可加 `--exited-worker NAME`。此参数是编排者对退出事实的声明，工具无法探测远程进程。超时、失联或同名均不构成依据。

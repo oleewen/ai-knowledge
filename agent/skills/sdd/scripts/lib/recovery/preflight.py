@@ -1,13 +1,13 @@
 """Read-only inventory for session recovery. No credentials in the report."""
 from pathlib import Path
 
-from .acceptance import requirements_digest
-from .evidence import check_references
-from .ownership import graph_snapshot
-from .recovery import (baseline_refs, checkout, checksum, git, materials,
+from ..acceptance import requirements_digest
+from ..evidence import check_references
+from ..ownership import graph_snapshot
+from .baseline import (baseline_refs, checkout, checksum, git, materials,
                        placeholders, ticket_refs)
-from .tickets import Snapshot, execution_records, inspect_feature
-from .workspace import digest, read_record, resolve_feature, snapshot, verify
+from ..tickets import Snapshot, execution_records, inspect_feature
+from ..workspace import digest, read_record, resolve_feature, snapshot, verify
 
 
 def inspect_checkout(root, feature, changes, main):

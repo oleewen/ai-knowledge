@@ -22,7 +22,7 @@ def requirements_digest(feature, issue=None):
 
 def _pilot(feature, owner, context):
     # Recovery imports acceptance for its own final evidence check.
-    from .recovery import checkout, digest, git, signed_record
+    from .recovery.baseline import checkout, digest, git, signed_record
     from .tickets import execution_records
 
     token = os.environ.get("SDD_TOKEN", "")

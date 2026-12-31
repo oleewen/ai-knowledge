@@ -8,12 +8,12 @@ import secrets
 import yaml
 
 from . import session
-from .evidence import check_references
-from .ownership import locked, publish, signature
+from ..evidence import check_references
+from ..ownership import locked, publish, signature
 from .preflight import inventory, inspect_checkout
-from .recovery import baseline_refs, checksum, placeholders
-from .tickets import Snapshot, execution_records
-from .workspace import digest, read_record, resolve_issue, snapshot, verify
+from .baseline import baseline_refs, checksum, placeholders
+from ..tickets import Snapshot, execution_records
+from ..workspace import digest, read_record, resolve_issue, snapshot, verify
 
 LOG = ".sdd-recovery.json"
 

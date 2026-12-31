@@ -12,9 +12,9 @@ import yaml
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import test_ownership
 import test_recovery
-from scripts.lib.abandon import abandon
+from scripts.lib.recovery.abandon import abandon
 from scripts.lib.acceptance import requirements_digest
-from scripts.lib.recovery import verify_closed
+from scripts.lib.recovery.baseline import verify_closed
 
 
 class Abandon(unittest.TestCase):
@@ -99,6 +99,6 @@ class Abandon(unittest.TestCase):
         before = [p.read_bytes() for p in paths]
         args = SimpleNamespace(feature=self.feature, issue="01", continuation=self.other,
                                approve=self.approval, root=None, exited_worker="w", dispatcher_exited=True)
-        with patch("scripts.lib.abandon.publish_pair", side_effect=OSError), self.assertRaises(OSError):
+        with patch("scripts.lib.recovery.abandon.publish_pair", side_effect=OSError), self.assertRaises(OSError):
             abandon(args)
         self.assertEqual([p.read_bytes() for p in paths], before)

@@ -252,7 +252,7 @@ class RecoveryMaterials(unittest.TestCase):
         import subprocess
         code = """import sys
 sys.path.insert(0, sys.argv[1])
-for name in ('scripts.lib.recovery', 'scripts.lib.archive', 'scripts.lib.ownership'):
+for name in ('scripts.lib.recovery.baseline', 'scripts.lib.archive', 'scripts.lib.ownership'):
     sys.modules[name] = None
 from scripts.lib.cli import main
 sys.exit(main(['status', sys.argv[2]]))

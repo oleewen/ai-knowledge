@@ -24,12 +24,12 @@ def read(args):
 
 
 def session_preflight(args):
-    from .preflight import preflight
+    from .recovery.preflight import preflight
     return preflight(args)
 
 
 def abandon_command(args):
-    from .abandon import abandon
+    from .recovery.abandon import abandon
     return abandon(args)
 
 
@@ -49,7 +49,7 @@ def dispatch_command(args):
 
 
 def execution_command(args):
-    from .recovery import execution
+    from .recovery.baseline import execution
     return execution(args)
 
 
@@ -78,7 +78,7 @@ def main(argv=None):
         from . import publish
         publish.arguments(sub)
         sub.set_defaults(handler=publish.command)
-    from .session import session_command
+    from .recovery.session import session_command
     sub = commands.add_parser("session")
     sub.add_argument("feature")
     sub.add_argument("--root")

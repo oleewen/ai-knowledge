@@ -8,12 +8,12 @@ import subprocess
 
 import yaml
 
-from .acceptance import acceptance_errors, requirements_digest
-from .evidence import check_references, evidence_record
-from .ownership import verified_claim, digest, locked, publish, read_record, signature, snapshot, verify
-from .stage_evidence import compliant
-from .tickets import Snapshot, execution_records, inspect_feature, load_ticket
-from .workspace import export_materials, resolve_feature, resolve_issue
+from ..acceptance import acceptance_errors, requirements_digest
+from ..evidence import check_references, evidence_record
+from ..ownership import verified_claim, digest, locked, publish, read_record, signature, snapshot, verify
+from ..stage_evidence import compliant
+from ..tickets import Snapshot, execution_records, inspect_feature, load_ticket
+from ..workspace import export_materials, resolve_feature, resolve_issue
 
 
 def git(root, *args):

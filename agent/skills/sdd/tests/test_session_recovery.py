@@ -34,7 +34,7 @@ class Dispatch(test_recovery.RecoveryFixture):
 
     def test_resume_after_writer_exchange(self):
         from unittest.mock import patch
-        from scripts.lib import transfer
+        from scripts.lib.recovery import transfer
         from scripts.lib.cli import main
         import os
         plan = self.call(*self.args)
@@ -69,7 +69,7 @@ class Dispatch(test_recovery.RecoveryFixture):
     def test_same_content_external_change(self):
         import os
         from unittest.mock import patch
-        from scripts.lib import transfer
+        from scripts.lib.recovery import transfer
         from scripts.lib.cli import main
         plan = self.call(*self.args)
         publish = transfer.publish
@@ -103,7 +103,7 @@ class Dispatch(test_recovery.RecoveryFixture):
             doc = json.loads(path.read_bytes())
             path.write_text(json.dumps(dict(doc, session=identity)))
         out = StringIO()
-        with patch("scripts.lib.session.verified_identity", return_value=identity), \
+        with patch("scripts.lib.recovery.session.verified_identity", return_value=identity), \
                 patch.dict(os.environ, SDD_TOKEN=""), redirect_stdout(out):
             self.assertEqual(main([*map(str, self.args), "--auto"]), 0)
         self.assertEqual(json.loads(out.getvalue())["recovered"], ["01"])
@@ -154,7 +154,7 @@ class SingleTransfer(test_recovery.RecoveryFixture):
 
     def test_interrupted_single(self):
         import yaml
-        from scripts.lib import transfer
+        from scripts.lib.recovery import transfer
         from scripts.lib.cli import main
         from unittest.mock import patch
 
@@ -207,7 +207,7 @@ class SingleTransfer(test_recovery.RecoveryFixture):
 class Cleanup(unittest.TestCase):
     def test_archive_only(self):
         import test_archive
-        from scripts.lib.recovery import checksum
+        from scripts.lib.recovery.baseline import checksum
 
         fixture = test_archive.Archive("test_archive_preserves_materials_and_linked_followup")
         self.addCleanup(fixture.doCleanups)
@@ -238,7 +238,7 @@ class NewEvidence(test_recovery.RecoveryFixture):
 
 class Preflight(test_recovery.RecoveryFixture):
     def test_resume_after_retiring_anchor(self):
-        from scripts.lib import transfer
+        from scripts.lib.recovery import transfer
         from scripts.lib.cli import main
         from unittest.mock import patch
         self.token = ""

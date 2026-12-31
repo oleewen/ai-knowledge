@@ -137,7 +137,7 @@ def archive(args):
         if (parent.is_symlink() or (parent.exists() and not parent.is_dir())
                 or os.path.lexists(target)):
             raise ValueError(f"归档目标冲突 {target}")
-        from .transfer import LOG, require_idle
+        from .recovery.transfer import LOG, require_idle
         require_idle(feature)
         entries = materials(feature)
         for name in (".sdd-owner", ".sdd-writer"):
@@ -145,7 +145,7 @@ def archive(args):
             if read_record(path, snapshot(path)):
                 raise ValueError("仍有活跃调度者")
         if Path("execution.yaml") in entries:
-            from .recovery import verify_closed
+            from .recovery.baseline import verify_closed
             verify_closed(feature)
         view = Snapshot(feature)
         errors = acceptance_errors(feature, snapshot=view)
