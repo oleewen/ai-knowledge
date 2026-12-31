@@ -1,5 +1,9 @@
 {
   "samples": [
+    {"kind":"adjacent","prompt":"讨论一下 SDD 的优缺点。","expect":"no-match"},
+    {"kind":"adjacent","prompt":"重构整个支付系统并兼容历史交易。","expect":"no-match"},
+    {"kind":"ordinary","prompt":"@sdd @grilling 先问清并发上限，再实施修复。","expect":"sdd"},
+    {"kind":"nameless","prompt":"用 OpenSpec 预览登录提案。","expect":"sdd"},
     {"kind":"ordinary","prompt":"/sdd 新建退款功能，先梳理尚未确定的边界。","expect":"sdd"},
     {"kind":"ordinary","prompt":"@sdd 继续刚才讨论的支付对账。","expect":"sdd"},
     {"kind":"adjacent","prompt":"只写 SDX 需求文档。","expect":"no-match"},

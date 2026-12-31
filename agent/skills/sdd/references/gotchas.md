@@ -1,4 +1,9 @@
-# 按阶段排障
+# 按症状排障
+
+- 选错任务或框架冲突，查[选择与迁移](frameworks.md)。
+- 权限不足或无法限制副作用，查[调用方式](invocation.md)。
+- 交接缺项或执行者失联，查[委派与回收](delegation.md)。
+- 验收证据失效，查[验收契约](contracts/acceptance.md)。
 
 ## @grilling
 
