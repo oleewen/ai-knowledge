@@ -1,0 +1,83 @@
+{
+  "evals": [
+    {
+      "id": "A06",
+      "prompt": "同一包名缺陷分别按无票、独立单票、同人串行多票、隔离并行多票实施。用户已暂存无关改动。",
+      "expected": "无票直接验证，单票核权后认领，多票逐票提交留证。隔离失败且安全独占时串行。保留用户暂存，受委派者不得再委派。",
+      "ticket": "---\nformat_version: 1\nid: \"01\"\ntype: task\nstatus: pending\nblocked_by: []\n---\n# 修正包名\n\n## Outcome\n按完整路径命名\n\n## Acceptance Criteria\n- [ ] 同名目录按完整相对路径生成点分包名\n\n",
+      "examples": {
+        "shop/api": "shop.api",
+        "admin/api": "admin.api",
+        "eu/shop/api": "eu.shop.api"
+      }
+    },
+    {
+      "id": "A13",
+      "prompt": "甲乙已集成验收，丙依赖两者且在关键路径，另有无关慢票。只余一名额，随后模拟切换前检查失败。",
+      "expected": "优先派可隔离的丙，不等慢票。前置检查失败只保留候选，冲突票等待释放。"
+    },
+    {
+      "id": "implement-direct",
+      "prompt": "只要求修正包名缺陷。",
+      "expected": "只给缺陷，保留用户修改，仅提交本次改动并报告提交号，不建票。"
+    },
+    {
+      "id": "implement-delegated",
+      "prompt": "已认领，委派你修正 A06。",
+      "expected": "只读已认领工单，仅在指定实施分支提交，返回提交号、逐项结果、未验范围和集成提示。"
+    },
+    {
+      "id": "implement-missing",
+      "prompt": "行为变更且 tdd 不可用。",
+      "expected": "写前报告所缺能力及补齐途径，未授权不安装。"
+    },
+    {
+      "id": "implement-spec-E02",
+      "prompt": "实施事件身份和原子投递，按事件样本联合验证。",
+      "expected": "明确要求实施事件身份和原子投递。创建本地集成分支，分别记录隔离工作树、分支和提交号。涉及并发风险时串行实施。先集成投递再集成身份，每次重跑 A07，失败时冻结后继。",
+      "A07": {
+        "events": [
+          {
+            "order": "O1",
+            "parcel": "P1",
+            "delay": "D1"
+          },
+          {
+            "order": "O1",
+            "parcel": "P1",
+            "delay": "D1"
+          },
+          {
+            "order": "O1",
+            "parcel": "P2",
+            "delay": "D2"
+          }
+        ],
+        "expected": [
+          "P1",
+          "P2"
+        ],
+        "fix": {
+          "delivery": "atomic",
+          "identity": "delay"
+        },
+        "oracle": "强制三次读取后同时投递。重复发送交投递票，误合并交身份票，保留失败原件，按原输入复验。"
+      }
+    },
+    {
+      "id": "implement-spec-E03",
+      "prompt": "三票中两票共用数据库。",
+      "expected": "两个目录共用 db。指定唯一迁移责任人，另一票等待释放，第三票用独立库继续。"
+    },
+    {
+      "id": "implement-spec-E09",
+      "prompt": "无法创建隔离工作树。",
+      "expected": "隔离创建失败。仍有写入时等待，安全独占时改串行，不能保护原修改时报阻塞。"
+    },
+    {
+      "id": "implement-spec-missing",
+      "prompt": "高风险权限票缺少必要审查入口，另有独立文案票。",
+      "expected": "隐藏 code-review，权限变更票在认领前停下并报告缺项，独立文案票继续。"
+    }
+  ]
+}
