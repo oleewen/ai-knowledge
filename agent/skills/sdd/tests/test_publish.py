@@ -358,3 +358,19 @@ runpy.run_path(sys.argv[0], run_name='__main__')
         self.assertFalse((redirected / "issues").exists())
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertTrue((self.feature / "issues/01-switch.md").exists())
+
+    def unified(self, data, *args):
+        return subprocess.run(
+            [sys.executable, "-B", SKILL / "scripts/sdd.py", "publish", self.feature, *args],
+            input=json.dumps(data), text=True, capture_output=True)
+
+    def test_unified_plain_publication_reuses_legacy_approval(self):
+        rows = [self.migration()]
+        approval = self.digest(rows)
+        preview = self.unified(rows)
+        self.assertEqual(preview.returncode, 0, preview.stderr)
+        self.assertEqual(json.loads(preview.stdout)["approval"], approval)
+        self.assertFalse((self.feature / "issues").exists())
+        applied = json.loads(self.unified(rows, "--approved", approval).stdout)
+        self.assertEqual(applied["approval"], approval)
+        self.assertEqual(applied["ready"], ["01"])

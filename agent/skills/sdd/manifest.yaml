@@ -35,6 +35,7 @@ distribution:
   - scripts/lib/workspace.py
   - assets/ticket-template.md
   - scripts/lib/tickets.py
+  - scripts/lib/publish.py
   - scripts/lib/ownership.py
   - scripts/lib/session.py
   - scripts/lib/preflight.py

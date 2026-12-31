@@ -52,6 +52,10 @@ def main(argv=None):
     from .stage_evidence import register
     commands = parser.add_subparsers(required=True)
     register(commands)
+    from . import publish
+    sub = commands.add_parser("publish")
+    publish.arguments(sub)
+    sub.set_defaults(handler=publish.command)
     from .session import session_command
     sub = commands.add_parser("session")
     sub.add_argument("feature")
