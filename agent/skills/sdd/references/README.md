@@ -32,4 +32,4 @@
 
 ## 旧任务兼容索引
 
-[change-impact-analysis](tospec/change-impact-analysis.md) · [code-review](tospec/code-review.md) · [finish](tospec/finish.md) · [grilling](tospec/grilling.md) · [implement-spec](tospec/implement-spec.md) · [implement](tospec/implement.md) · [retro](tospec/retro.md) · [tdd](tospec/tdd.md) · [to-spec](tospec/to-spec.md) · [to-tickets](tospec/to-tickets.md) · [retro](capabilities/retro.md)
+[change-impact-analysis](tospec/change-impact-analysis.md) · [code-review](tospec/code-review.md) · [finish](tospec/finish.md) · [grilling](tospec/grilling.md) · [implement-spec](tospec/implement-spec.md) · [implement](tospec/implement.md) · [retro](tospec/retro.md) · [tdd](tospec/tdd.md) · [to-spec](tospec/to-spec.md) · [to-tickets](tospec/to-tickets.md) · [retro](capabilities/retro.md) · [交付](capabilities/delivery.md)
