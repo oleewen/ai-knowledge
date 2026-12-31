@@ -6,4 +6,4 @@
 
 复用已确认的接口和覆盖范围。新增或实质变化按[门禁](../gates.md#tospec-共用约束)说明差异。矛盾回到[澄清](clarification.md)，受阻行为留在草稿，不把未决项写成已确认事实。
 
-按框架映射产物。ToSpec 由协调者在获授权后按[工作空间](../contracts/workspace.md)和[规格模板](../../assets/spec-template.md)维护唯一 spec.md，不重复转录完整来源。目标、行为和接口均已确认且无阻塞才标 ready-for-agent。回读报告路径、依据和未决范围。兼容说明见[原规格预设](../tospec/to-spec.md)。
+按框架映射产物。ToSpec 由协调者在获授权后按[工作空间](../contracts/workspace.md)和[规格模板](../../assets/spec-template.md)维护唯一 spec.md，不重复转录完整来源。目标、行为和接口均已确认且无阻塞才标 ready-for-agent。回读报告路径、依据和未决范围。父规格仅供规划，不可认领。

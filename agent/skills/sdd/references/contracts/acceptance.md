@@ -37,7 +37,7 @@
 
 ## 只读接口
 
-从技能根导入 [scripts.api](../../scripts/api.py)。清单 acceptance_api 保留[旧导出](../../scripts/lib/acceptance.py)。验收使用下列调用，内部快照、工单图和最终验收开关由工具管理。
+从技能根导入 [scripts.api](../../scripts/api.py)。验收使用下列调用，内部快照、工单图和最终验收开关由工具管理。
 
 feature 为活动目录绝对 Path。用 `current_context(feature, supplied)` 取得现场。传入本次实际执行的 commands 字符串（每行一条），可用 required_commands 列表核对必要命令。未执行或未通过时传 `verified: false`。工具不执行报告中的命令。当前验证者须独立确认执行结果，禁止从旧报告反填。可把本次已知的 limitations、counterexamples、failures、references 一并传入核对。接口用 context 字典，命令行用 SDD_ACCEPTANCE_CONTEXT JSON 对象。
 

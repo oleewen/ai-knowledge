@@ -17,7 +17,7 @@ description: >
 
 ## 最短路径
 
-先读[授权与停点](references/gates.md)和[工作流](references/workflow.md)。从[索引](references/README.md)按需加载当前框架、阶段、能力和操作契约。已读且未变化的不重读。异常才查恢复材料或[排障](references/gotchas.md)。
+先读[授权与停点](references/gates.md)和[工作流](references/workflow.md)。从[索引](references/README.md)按需加载当前框架、阶段、能力和操作契约。已读且未变化的不重读。异常才查[写权恢复](references/contracts/execution-recovery.md)或[排障](references/gotchas.md)。
 
 ## 最少输入 / 风险约束
 
