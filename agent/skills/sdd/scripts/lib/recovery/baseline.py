@@ -51,12 +51,22 @@ def instance(owner):
     return "sealed-" + checksum(owner)
 
 
+OPTIONAL_DOCUMENTS = ("design.md", "state.yaml", "plan.md")
+DOCUMENTS = ("spec.md", *OPTIONAL_DOCUMENTS)
+
+
+def document_versions(feature):
+    # JSON-compatible values survive the signed record's YAML round trip.
+    return {name: list(stamp) if (stamp := snapshot(feature / name)) else None
+            for name in DOCUMENTS}
+
+
 def baseline_refs(records, token=None):
     refs = {}
     for proof, record in records.items():
         if (not isinstance(proof, str) or not re.fullmatch("[0-9a-f]{64}", proof)
                 or not isinstance(record, dict)
-                or set(record) - {"issue"} != {"format_version", "workspace", "source", "integration",
+                or set(record) - {"issue", "documents"} != {"format_version", "workspace", "source", "integration",
                                    "base", "worker", "requirements", "evidence", "sha256", "signature"}
                 or type(record["format_version"]) is not int or record["format_version"] != 1
                 or not isinstance(record["evidence"], str)
@@ -192,7 +202,7 @@ def dirty(root, main, feature, evidence, records, token):
         log = require_idle(feature)
         for event in log["history"]:
             allowed.update(feature / name for name in baseline_refs(event["retired"]))
-        for name in (".sdd-owner", "spec.md", "plan.md", LOG, evidence):
+        for name in (".sdd-owner", *DOCUMENTS, LOG, evidence):
             path = feature / name
             if path.is_symlink():
                 return True
@@ -294,12 +304,21 @@ def decide(args, feature, main, token, ticket, requirements, guard):
                   evidence=evidence, sha256=digest(content))
     if creating or "issue" in saved:
         anchor["issue"] = key
+    linked = any((feature / name).is_symlink() for name in DOCUMENTS)
+    documents = None if linked else document_versions(feature)
+    if creating:
+        if linked:
+            raise ValueError("基线材料不能是符号链接")
+        anchor["documents"] = documents
+    elif "documents" in saved:
+        anchor["documents"] = saved["documents"]
     head = git(work, "rev-parse", "HEAD")
     integrated = git(main, "rev-parse", "HEAD")
 
     def recheck():
         guard()
-        if (git(work, "rev-parse", "HEAD") != head or git(main, "rev-parse", "HEAD") != integrated
+        if ((not linked and document_versions(feature) != documents)
+                or git(work, "rev-parse", "HEAD") != head or git(main, "rev-parse", "HEAD") != integrated
                 or checkout(work) != source or checkout(main) != target
                 or export_materials(feature, [evidence])[evidence] != content):
             raise ValueError("工作区或证据已变化")
@@ -318,11 +337,13 @@ def decide(args, feature, main, token, ticket, requirements, guard):
         records[proof] = dict(anchor, signature=signature(token, proof, anchor))
         publish(path, old, yaml.safe_dump(records).encode(), recheck)
         return dict(ok=True, base=base)
+    drift = linked or (saved["documents"] != documents if "documents" in saved else
+                       any(documents[name] for name in OPTIONAL_DOCUMENTS))
     if saved != dict(anchor, signature=signature(token, proof, anchor)):
         raise ValueError("资源、要求或证据已变化")
     action = "hold"
     if args.exited_worker == claim["worker"]:
-        if has_changes():
+        if drift or has_changes():
             action = "preserve"
         elif git(main, "merge-base", base, head) != base or git(
                 main, "merge-base", base, integrated) != base:
