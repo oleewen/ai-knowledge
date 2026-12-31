@@ -54,6 +54,8 @@ single-update 仅接受原单票持有人的活动签名认领。认领后获批
 
 ### 编排
 
+按[动态排程](../capabilities/orchestration.md)逐票刷新。schedule 和 dispatch 只读，不能代替写权检查。认领前由调度权持有人复读现场并核实资源登记，快照变化时重新排程。
+
 1. `acquire FEATURE --run RUN --workspace DIR` 原子竞争调度权。仅成功方收到随机 token。保密保存，后续写命令仅在编排者子进程环境传入 SDD_TOKEN。不要写入工单、日志或委派上下文。run 和 worker 是标识，不能替代凭据。
 2. `claim FEATURE ISSUE --worker NAME --base REV [--branch BRANCH] --mtime-ns NS --sha256 HASH` 与 single-claim 一样，必须提交已读原件的纳秒修改时间和文件字节 SHA-256。任一不符即停止，核实外改前不得刷新参数重试。只接受全图检查通过且 ready 的工单。记录执行实例、实施者、UTC 开始时间、基线、集成工作区、可选分支和认领签名。签名绑定票号和认领字段。
 3. `update FEATURE ISSUE --worker NAME --from OLD --to NEW --mtime-ns NS --sha256 HASH` 使用认领或上次更新返回的 status、mtime_ns 和 sha256。已有工单须先核实原文再取纳秒时间及文件字节摘要。活动认领必须匹配实施者和执行实例。转 blocked 须传 `--reason` 和 `--unblock-when`。安全释放、解除阻塞或重开回 pending 须传 `--reason`。推进至 implemented 或 resolved 要求前置均已解决。两条 resolved 路径均经 [require_acceptance](../../scripts/lib/ownership.py) 检查。
