@@ -241,6 +241,8 @@ def execute(args):
         sources = [expected[feature / name] for name in ("spec.md", "design.md")]
         hashes = [version[-1] if version else None for version in sources]
         digest = ownership.digest(json.dumps([digest, sorted(data["confirmed"]), hashes]).encode())
+    elif spec := expected[feature / "spec.md"]:
+        digest = ownership.digest(json.dumps([digest, spec[-1]]).encode())
     if snapshot(issues) != expected:
         raise ValueError("工单外改，请重新预览")
     if args.approved is None:
