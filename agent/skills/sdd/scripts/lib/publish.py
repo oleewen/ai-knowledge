@@ -16,7 +16,7 @@ from . import ownership
 from .evidence import _requirements
 from .acceptance import feature_status
 from .stage_evidence import unique_fields
-from .tickets import Snapshot, inspect_feature, source_line
+from .tickets import SOURCE_HEADING, Snapshot, inspect_feature, source_line
 from .workspace import resolve_feature
 
 MODULE = Path(__file__).resolve().parents[2]
@@ -48,7 +48,7 @@ def render(ticket):
     _, outcome, acceptance, verification, evidence = body.split("\n## ")
     result = ticket["outcome"]
     if "snapshot" in ticket:
-        result += "\n\n### 设计快照\n\n" + source_line(ticket["snapshot"])
+        result += f"\n\n{SOURCE_HEADING}\n\n" + source_line(ticket["snapshot"])
     sections = [(outcome, result),
                 (acceptance, "\n".join("- [ ] " + c.strip() for c in criteria)),
                 (verification, ticket["verification"])]
@@ -143,7 +143,8 @@ def verify_batch(view, rows):
             raise ValueError(f"重复设计单元 {unit}")
         seen.add(unit)
         for key, value in source["shared"].items():
-            if shared.setdefault(key, value) != value:
+            identifier, version = key.split()
+            if shared.setdefault(identifier, (version, value)) != (version, value):
                 raise ValueError(f"共享约束冲突 {key}")
     for row in rows:
         ticket = view.get(view.resolve(row["id"]))

@@ -31,6 +31,7 @@ class Ticket:
     snapshot: dict | None = None
 
 
+SOURCE_HEADING = "### SDD 设计快照 v1"
 SOURCE = "SDD-Snapshot-v1 "
 
 
@@ -44,6 +45,10 @@ def source_line(snapshot):
     values = [snapshot[k] for k in fields - {"shared"}] + list(shared) + list(shared.values())
     if any(not isinstance(v, str) or not v.strip() for v in values):
         raise ValueError("设计快照内容不能为空")
+    if not re.fullmatch(r"\S+", snapshot["unit"]):
+        raise ValueError("交付单元编号不能含空白")
+    if any(not re.fullmatch(r"\S+ \S+", key) for key in shared):
+        raise ValueError("共享约束键须为编号和版本，以空格分隔")
     raw = json.dumps(snapshot, ensure_ascii=False, sort_keys=True)
     return SOURCE + hashlib.sha256(raw.encode()).hexdigest() + " " + raw
 
@@ -51,6 +56,8 @@ def source_line(snapshot):
 def read_source(outcome):
     lines = [line for line in outcome.split("\n") if line.startswith(SOURCE)]
     if not lines:
+        if SOURCE_HEADING in outcome.split("\n"):
+            raise ValueError("缺少设计快照")
         return None
     value = json.loads(lines[0].split(" ", 2)[-1])
     if lines != [source_line(value)]:

@@ -441,3 +441,20 @@ runpy.run_path(sys.argv[0], run_name='__main__')
         design.write_text("订单号选填")
         self.assertNotEqual(self.unified(data, "--approved", approval).returncode, 0)
         self.assertFalse((self.feature / "issues").exists())
+
+    def test_shared_version_conflict_and_damaged_snapshot(self):
+        from scripts.lib.tickets import parse_ticket
+
+        data = self.plan()
+        data["tickets"][1]["snapshot"]["shared"] = {"C01 v2": "金额以分计"}
+        self.assertNotEqual(self.unified(data).returncode, 0)
+        data = self.plan()
+        preview = json.loads(self.unified(data).stdout)
+        self.assertEqual(self.unified(data, "--approved", preview["approval"]).returncode, 0)
+        path = self.feature / "issues/01-switch.md"
+        text = path.read_text()
+        for damaged in (text.replace("订单号必填", "订单号选填"),
+                        re.sub(r"(?m)^SDD-Snapshot-v1 .*", "", text)):
+            path.write_text(damaged)
+            with self.assertRaises(ValueError):
+                parse_ticket(path)
