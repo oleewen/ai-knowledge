@@ -1,10 +1,6 @@
 """只读排程与剩余关键路径。"""
-import json
 import re
-import sys
 from graphlib import TopologicalSorter
-
-from .stage_evidence import unique_fields
 
 
 def priorities(graph):
@@ -41,8 +37,7 @@ def schedule(graph, limit):
                 critical_paths=chains[:32], minutes=None)
 
 
-def analyze(limit):
-    data = json.load(sys.stdin, object_pairs_hook=unique_fields)
+def analyze(data, limit):
     if not isinstance(data, dict) or not isinstance(data.get("tickets"), list):
         raise ValueError("需要 tickets 数组")
     graph = {ticket["id"]: ticket["blocked_by"] for ticket in data["tickets"]}
@@ -76,10 +71,3 @@ def analyze(limit):
     return dict(advisory_only=True, limit=limit, original=original,
                 proposed=schedule(proposed, limit), dependencies=kinds,
                 suggestions=suggestions)
-
-
-def command(args):
-    try:
-        return dict(ok=True, **analyze(args.limit))
-    except (KeyError, TypeError) as exc:
-        raise ValueError(f"排程输入无效 {exc}") from exc

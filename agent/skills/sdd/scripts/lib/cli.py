@@ -58,10 +58,15 @@ def main(argv=None):
     commands = parser.add_subparsers(required=True)
     commands.add_parser("timing", help="事件计时与统计")
     register(commands)
-    from . import schedule
-    sub = commands.add_parser("schedule")
-    sub.add_argument("--limit", type=int, required=True)
-    sub.set_defaults(handler=schedule.command)
+    from . import dispatch
+    for name in ("schedule", "dispatch"):
+        sub = commands.add_parser(name)
+        sub.add_argument("--limit", type=int, required=name == "schedule")
+        mode = sub.add_mutually_exclusive_group()
+        mode.add_argument("--preflight", action="store_true")
+        if name == "dispatch":
+            mode.add_argument("--accept", metavar="APPROVAL")
+        sub.set_defaults(handler=dispatch.command, preview=name == "schedule", accept=None)
     from . import publish
     sub = commands.add_parser("publish")
     publish.arguments(sub)
