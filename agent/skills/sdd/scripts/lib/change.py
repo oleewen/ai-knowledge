@@ -102,9 +102,9 @@ def revise(feature, drafts, expected, token):
     from pathlib import Path
 
     from .ownership import locked, publish
-    from .recovery import instance
+    from .recovery.baseline import instance
     from .tickets import execution_records
-    from .transfer import require_idle
+    from .recovery.transfer import require_idle
     from .workspace import digest, read_record, snapshot, verify
 
     current = expected.copy()
