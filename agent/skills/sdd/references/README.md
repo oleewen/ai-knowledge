@@ -15,7 +15,7 @@
 
 ## 执行能力
 
-[澄清](capabilities/clarification.md) · [规格](capabilities/specification.md) · [设计](capabilities/design.md) · [工单发布](capabilities/tickets.md) · [动态排程](capabilities/orchestration.md) · [逐票实施](capabilities/implementation.md) · [Git 契约](contracts/git.md) · [分层验证](capabilities/testing.md) · [独立审查](capabilities/review.md) · [影响分析](capabilities/impact-analysis.md)
+[澄清](capabilities/clarification.md) · [规格](capabilities/specification.md) · [设计](capabilities/design.md) · [工单发布](capabilities/tickets.md) · [动态排程](capabilities/orchestration.md) · [逐票实施](capabilities/implementation.md) · [Git 契约](contracts/git.md) · [增量修订](contracts/change.md) · [分层验证](capabilities/testing.md) · [独立审查](capabilities/review.md) · [影响分析](capabilities/impact-analysis.md)
 
 ## ToSpec 阶段预设
 
