@@ -1,0 +1,772 @@
+{
+  "base": "edb3770554b4706802c2275fbc6f4501228ea7aa",
+  "callers": {
+    "external_references": [
+      "edb3770554b4706802c2275fbc6f4501228ea7aa:agent/dev/integration/fixtures/distribution_01/baseline.json",
+      "edb3770554b4706802c2275fbc6f4501228ea7aa:agent/dev/integration/test_task2_install_plan.py"
+    ],
+    "lib.acceptance": [
+      "agent/skills/sdd/references/commands.md",
+      "agent/skills/sdd/references/contracts/acceptance.md",
+      "agent/skills/sdd/scripts/publish.py",
+      "agent/skills/sdd/tests/test_abandon.py",
+      "agent/skills/sdd/tests/test_acceptance.py",
+      "agent/skills/sdd/tests/test_archive.py",
+      "agent/skills/sdd/tests/test_chain.py",
+      "agent/skills/sdd/tests/test_publish.py",
+      "agent/skills/sdd/tests/test_recovery_materials.py",
+      "agent/skills/sdd/tests/test_replay.py",
+      "agent/skills/sdd/tests/test_single.py",
+      "agent/skills/sdd/tests/test_stage_cleanup.py",
+      "agent/skills/sdd/tests/test_tickets.py"
+    ],
+    "lib.workspace": [
+      "agent/skills/sdd/references/commands.md",
+      "agent/skills/sdd/references/contracts/workspace.md",
+      "agent/skills/sdd/scripts/publish.py",
+      "agent/skills/sdd/tests/test_refs.py",
+      "agent/skills/sdd/tests/test_workspace.py"
+    ],
+    "scripts.lib": [
+      "agent/skills/sdd/references/commands.md",
+      "agent/skills/sdd/references/contracts/acceptance.md",
+      "agent/skills/sdd/references/contracts/workspace.md",
+      "agent/skills/sdd/scripts/publish.py",
+      "agent/skills/sdd/scripts/sdd.py",
+      "agent/skills/sdd/tests/test_abandon.py",
+      "agent/skills/sdd/tests/test_acceptance.py",
+      "agent/skills/sdd/tests/test_archive.py",
+      "agent/skills/sdd/tests/test_chain.py",
+      "agent/skills/sdd/tests/test_distribution.py",
+      "agent/skills/sdd/tests/test_ownership.py",
+      "agent/skills/sdd/tests/test_publish.py",
+      "agent/skills/sdd/tests/test_recovery_materials.py",
+      "agent/skills/sdd/tests/test_refs.py",
+      "agent/skills/sdd/tests/test_replay.py",
+      "agent/skills/sdd/tests/test_session.py",
+      "agent/skills/sdd/tests/test_session_recovery.py",
+      "agent/skills/sdd/tests/test_single.py",
+      "agent/skills/sdd/tests/test_stage_cleanup.py",
+      "agent/skills/sdd/tests/test_tickets.py",
+      "agent/skills/sdd/tests/test_timing.py",
+      "agent/skills/sdd/tests/test_workspace.py"
+    ],
+    "scripts/dispatch.py": [
+      "agent/skills/sdd/references/commands.md",
+      "agent/skills/sdd/tests/test_chain.py",
+      "agent/skills/sdd/tests/test_dispatch.py",
+      "agent/skills/sdd/tests/test_resources.py"
+    ],
+    "scripts/publish.py": [
+      "agent/skills/sdd/references/commands.md",
+      "agent/skills/sdd/tests/test_publish.py",
+      "agent/skills/sdd/tests/test_schedule_preview.py"
+    ],
+    "scripts/sdd.py": [
+      "agent/skills/sdd/references/commands.md",
+      "agent/skills/sdd/references/contracts/acceptance.md",
+      "agent/skills/sdd/references/contracts/execution.md",
+      "agent/skills/sdd/scripts/lib/tickets.py",
+      "agent/skills/sdd/tests/release_cases.py",
+      "agent/skills/sdd/tests/stage_support.py",
+      "agent/skills/sdd/tests/test_chain.py",
+      "agent/skills/sdd/tests/test_ownership.py",
+      "agent/skills/sdd/tests/test_replay.py",
+      "agent/skills/sdd/tests/test_tickets.py"
+    ]
+  },
+  "files": {
+    "agent/modules/core/foundation/common/markdown/README.md": "16cce7d8c06132442a8d0d80a947e1fc61a1655ae8fa126d405795e9a28d768d",
+    "agent/modules/core/foundation/common/markdown/__init__.py": "e73e6c41de6dc72a103d73798f26b213a60e75ca2790be684b75a2a162d46537",
+    "agent/modules/core/foundation/common/markdown/manifest.yaml": "cbf5847e99138cc0697f35fc80ff59120efcffb7f3e79ad06dd24a82b65d527e",
+    "agent/modules/core/foundation/common/markdown/tests/test_markdown_api.py": "bfb00cd3cccd42ef558edd97db3ebbed0eed86b9259b606078b8266745d095b4",
+    "agent/skills/sdd/LICENSE": "0e7ac423bf2c6e223b7c5b156f8cf72da49d748e56a1641402c31f22ad07dbb5",
+    "agent/skills/sdd/SKILL.md": "34ad3855d4cc82f0018787e5efc18de2dbbc5e4641e738cee28cf0618f2119f1",
+    "agent/skills/sdd/agents/openai.yaml": "0dca08ad5ec949245ee84ac88c66fe51f3be3a6a6c226f6c471c752a3c966436",
+    "agent/skills/sdd/assets/acceptance-template.md": "09d3f8f3593ebb7f24155d82239945ac3f662d0675716d679bf3b724a8e94f56",
+    "agent/skills/sdd/assets/spec-template.md": "e66ff4b970d395964027fe20cf46145b9567b8403f59da181f695babbef194c8",
+    "agent/skills/sdd/assets/ticket-template.md": "6f2168fef65762e3660a50c8154756bf955ea56d2f917939e43965118dad632b",
+    "agent/skills/sdd/evals/code-review.json": "61d9a88d17367102285767a260aded90ebde7221372d7678ed6c682a814bdd36",
+    "agent/skills/sdd/evals/grilling.json": "7515ec4e067d9ab669e524571d0e9767e26086db2d82216c208ed2c5556e1f47",
+    "agent/skills/sdd/evals/implement-spec.json": "057805c97df8e27eaa435bfcce8543257ce3437e8f7f044e2fb9fa4be4238fe7",
+    "agent/skills/sdd/evals/implement.json": "4a2b0855231e2e0a760e85852107e79f4dd2be953200a585b439e0145462304b",
+    "agent/skills/sdd/evals/retro.json": "ce7b68dc503c43ad5954ba833a2c829f9da001a3fb04c97b7a0e51c97a585d3d",
+    "agent/skills/sdd/evals/routing.json": "338e761c50cd10cc55e52441f7e6f33a97a306198fa38206103915e743ddaabf",
+    "agent/skills/sdd/evals/tdd.json": "37d27109e8ef2f1d69a83ad6436cefb992384b7097f2fe9d976adef6d4f16f39",
+    "agent/skills/sdd/evals/to-spec.json": "11322970c41e36bf2e846260c531f03fdbfc51bb41300d5aa93f8b75eb47c169",
+    "agent/skills/sdd/evals/to-tickets.json": "589867eaea77350575dd9a82fc3161cce9c08d66d442919c6f58f15559d23693",
+    "agent/skills/sdd/manifest.yaml": "f77e677a33a8881d701b34430e380c9d4ebcc6de3b6c0c9a8144d2c554afc1d3",
+    "agent/skills/sdd/references/README.md": "32d53278e361283974ac3e70a58d77c47ba2a34f6e234a2e9c4b2967c32fee38",
+    "agent/skills/sdd/references/commands.md": "226926b206d68a3ed2aeaa7fc8118dbef8111c73c6f4429a967e079aebd43da2",
+    "agent/skills/sdd/references/contracts/acceptance.md": "52108344ec8470f68753a3764e985a0a767e28307ae4f2472f4547f686df86ee",
+    "agent/skills/sdd/references/contracts/execution.md": "363c4e959b76e5bf4eeea062905e22928048a5acf62e8dc49321486a1372608a",
+    "agent/skills/sdd/references/contracts/finish.md": "23e29fba4f4f479cee8d949e688f4dfac01e95e37df334f27a12a0a3b696fba5",
+    "agent/skills/sdd/references/contracts/ticket.md": "89f5e071f1a8764e3de6b0e70d6fd6c836f84a67d01e28edbe35a3cee0cfae71",
+    "agent/skills/sdd/references/contracts/workspace.md": "4bd7189076b2cec8f7b83691d4b82c7f23c8aebc9feecb0005ccaaca9dc9bc44",
+    "agent/skills/sdd/references/frameworks.md": "c5422786a74bad8f91c45339e98ce3a114ffaee75d61b9493fe95d13b9d5e517",
+    "agent/skills/sdd/references/gates.md": "0a936ce836d7e9cbaa6a19e3e61bab3a6fad8935a3953457e17330aa1993cb39",
+    "agent/skills/sdd/references/gotchas.md": "f8dae969e2c3caa59dd6e8782cfa15a10c2e0067b2e7ed9be9f9a9b6e281dded",
+    "agent/skills/sdd/references/invocation.md": "b380d2fd529913af389116fd438e6732325f8c8390b8fb117c4adbc41a13ea63",
+    "agent/skills/sdd/references/tospec/change-impact-analysis.md": "f76646187fb2bcc5732d90595047ec621119abb0b09273453c9dd2f128358fc9",
+    "agent/skills/sdd/references/tospec/code-review.md": "dcc7bcad75cb18925132ac257282a22acd15802b7edfa81d543331512b211016",
+    "agent/skills/sdd/references/tospec/finish.md": "61130abbcd72975d567db29c9e7c7bb1004aaeee9bcfedef8782a031f7643b50",
+    "agent/skills/sdd/references/tospec/grilling.md": "3fe0129b194c4c75e637680d788074a84aa460382e21d49c36e496b0f6ce7804",
+    "agent/skills/sdd/references/tospec/implement-spec.md": "935c2cd07d30390dfc47262d228f9978d69d01d9968fda0a00c826f1e32016a4",
+    "agent/skills/sdd/references/tospec/implement.md": "433a8aee4649c9575d139627a641c41efb07faa9b913e6382cf240527dd2d91e",
+    "agent/skills/sdd/references/tospec/retro.md": "70c7db70021033f34ed5a520485ded970b2b89acb2956e674383955427ab77bb",
+    "agent/skills/sdd/references/tospec/tdd.md": "5f22c724d1b6a89bb88870b660e8a3561e77505ac6ce25cff1701b1035291f96",
+    "agent/skills/sdd/references/tospec/to-spec.md": "7eee69c6145ce8ba85e274b860fed888f9905d09cc34400332f05b6f826b3707",
+    "agent/skills/sdd/references/tospec/to-tickets.md": "8a32c04bae974772909a2bab9c4d40486c034dc8def54201818dee2dbc15207c",
+    "agent/skills/sdd/references/workflow.md": "2bb9d07e6c4f99e61e83479a4319d6c26799e2ed87e020806d207588800c3ae3",
+    "agent/skills/sdd/scripts/dispatch.py": "b27649104c2288482e3e550df324d6c9078881c59d3ac55a425e7484ff38afde",
+    "agent/skills/sdd/scripts/lib/abandon.py": "32305d3e5bb076d5cc4fad88e46b512e84187607c05d7984e7efcf8a9af6ce68",
+    "agent/skills/sdd/scripts/lib/acceptance.py": "341fdcd4bea8ca5341716a488f63beaac57a34f45be04c32f4fab12cc7bea17f",
+    "agent/skills/sdd/scripts/lib/archive.py": "7c01ad6c5d7aa41f575bc2fdc9f6d61f7a0ad660ce14117fcac0ba7084df466a",
+    "agent/skills/sdd/scripts/lib/cli.py": "408c3239e1fddf9417a472a1565eeb1ca93b27e97d906f4e717183f307f3704c",
+    "agent/skills/sdd/scripts/lib/evidence.py": "d26017496c70d93f9fced50bd02be6cce5d508d5c4b2350c2fd0644187245c6c",
+    "agent/skills/sdd/scripts/lib/ownership.py": "d20153209768003a3b5c3ffaca6a67f367c930d60051b04a7ccd00b7f1d5d67d",
+    "agent/skills/sdd/scripts/lib/preflight.py": "f8a0117b80420d7372834af6886c50b1dd031b923fcd548ac5beb6df64d71522",
+    "agent/skills/sdd/scripts/lib/recovery.py": "2447e31417a4d99419e2b0946e179b56cde7b7f5dd30a64a61179374f8bf06bd",
+    "agent/skills/sdd/scripts/lib/session.py": "bc89df1c7e585efdd84ba88bd1c87bfef14bd1f95031daa543bb98c2276694f5",
+    "agent/skills/sdd/scripts/lib/stage_evidence.py": "3c06c564a51e54d30274999ea7ad38c91de436760aede90029712df8cff368d3",
+    "agent/skills/sdd/scripts/lib/stage_store.py": "b37af49449e25bc1ddb4153bbeb113a11216fd48b854159039f935f6639c3351",
+    "agent/skills/sdd/scripts/lib/tickets.py": "9c55c7b6858e464a5ed4d51a7f4a06b5f7b31c90cc1352538299a72554fdb7df",
+    "agent/skills/sdd/scripts/lib/timing.py": "e107f376e28ae7a04896ca7bc04a7edd345c5386606d9f8cc6e2a6ef7b47a0de",
+    "agent/skills/sdd/scripts/lib/transfer.py": "ce9b66244d169f6486d2feedc2b599a66aa44520fd90bd370370321c56b20e90",
+    "agent/skills/sdd/scripts/lib/workspace.py": "7b83eddcecd7e4bfb57a9414be3f8d24de5f04b0b74fcfec1afb83a67866583e",
+    "agent/skills/sdd/scripts/publish.py": "d93aba1f163be5c8d83d71aa9eeb77d95b9a1ce633018fdfe9f731a2aa1a9f8c",
+    "agent/skills/sdd/scripts/sdd.py": "983e2497aae1aa132c4021f0c30f63cab4f8069aa37d66f25b6793878568fbd8",
+    "agent/skills/sdd/tests/ACCEPTANCE.md": "369cf09636eb26383ac77ec5a7076ee4a15b1906624eacdfe258c2d5e5afc9d5",
+    "agent/skills/sdd/tests/release_cases.py": "6d8a2d1679f54dc27f049988df68fefeb022aeee314c38e7e7795cea808e6f07",
+    "agent/skills/sdd/tests/stage_support.py": "64cda3e2892f672a15c96eae66c6f19b83a464de570028e178e3310e91477cf8",
+    "agent/skills/sdd/tests/test_abandon.py": "188bc8d41667e37f5557a87e4b3ef063c22071bea6c25089268d48f98a6b5bff",
+    "agent/skills/sdd/tests/test_acceptance.py": "f5a669ab27e16c34b847d22d254e82113ecdb3aa9bffecca6e2ef3b663967494",
+    "agent/skills/sdd/tests/test_archive.py": "f733ee785eb34f03bf0a2313bc181db8d6c6571904ab4ca331c265564d032241",
+    "agent/skills/sdd/tests/test_chain.py": "58128d798ea5e0ea1d0a0f29a62230bfd5705b4a444981fc541bf508fda3c9b2",
+    "agent/skills/sdd/tests/test_code_review.py": "c636b1de4eefbc02ec224e54824653cda09fd0d318695fcdbfed3ac9ac67dc6b",
+    "agent/skills/sdd/tests/test_delivery.py": "ed1fa1dc8cd2f12d407dada606a6824b39fd18bb881c1f8d5e832723b08253bc",
+    "agent/skills/sdd/tests/test_dispatch.py": "0b0f41390bd98a737819254f7fa713e7eb5622c98197aa5a9107d0e13c9164a9",
+    "agent/skills/sdd/tests/test_distribution.py": "82b6ab2141682b52dd0db99e56da36432dd3d57da796009f2660195ef0b152ba",
+    "agent/skills/sdd/tests/test_native.py": "3826dafeedaf4cec1c5b0157fa566b9a588c1a19e5b03ac4ad1c9f5b2276f2e3",
+    "agent/skills/sdd/tests/test_no_fcntl.py": "f7100c01f69f8a001c061dee09d4d8c12ebf9c969ab4302c49ad400d84314be9",
+    "agent/skills/sdd/tests/test_ownership.py": "6b81e00550fbec5abd89311f4c03cf9debb5b81686b26e8caf03b1935e40c039",
+    "agent/skills/sdd/tests/test_publish.py": "54d8a96242f50ce3878d3fa85bf7a40d785ed75007ca077b015517b1e38f863b",
+    "agent/skills/sdd/tests/test_recovery.py": "63ff0823b09d06f5880af6d4c9010f36334dc9c29749ae59304719a1c2ddafb9",
+    "agent/skills/sdd/tests/test_recovery_materials.py": "04ff8efe4f875626d7076900aacb0df0807bd6c52293dc8efe2e24f93f05af9b",
+    "agent/skills/sdd/tests/test_refs.py": "382e3a9ac65747e6801219b0b6f8b53acd44fade78c0ff3adbc4754519302838",
+    "agent/skills/sdd/tests/test_replay.py": "ea5d2ce2fe863687274f9a678b4707aa68881070ce8d9b4d6312a9fb9c047a77",
+    "agent/skills/sdd/tests/test_resources.py": "643bc51f0f80481abae13e8d5a63133dd00cd2766c7705b6e975213b729aa449",
+    "agent/skills/sdd/tests/test_schedule_preview.py": "2845dcaddab448c39977b6d463c1d16a793825cdb4f04e5b2f24e92f860cc56d",
+    "agent/skills/sdd/tests/test_session.py": "48cdd7b991e27ce8968d2d439e782bc038c0662ab365d438e7e06b292291d674",
+    "agent/skills/sdd/tests/test_session_legacy.py": "549494acb42bbf289fa89aec2a565dfa968541cd083132402e03684bdbe17f70",
+    "agent/skills/sdd/tests/test_session_recovery.py": "02190cfb0dfdfc4878b338fd05255d95a56659110323d52e25b0d70b3087cbdf",
+    "agent/skills/sdd/tests/test_single.py": "b028ba116af7e2c2753ff8ade656168eab9a7fa16329d13ffa1bfb419b5f3b8a",
+    "agent/skills/sdd/tests/test_stage_cleanup.py": "9bd8a61392a99cf54936b0ed2da027ace6e4d1dda902ba9efd12bcd1f8ffb6e0",
+    "agent/skills/sdd/tests/test_stage_evidence.py": "c57946aa8bb1ff3cf7a756341a4b212162987423d92dad2d10aa519b6465e891",
+    "agent/skills/sdd/tests/test_stage_interrupt.py": "3d3d3947349be81de3766e5a70388747e9cc040c1e8d63765ae431118db97bfb",
+    "agent/skills/sdd/tests/test_stage_recovery.py": "3aab160b79ab44fea97eacc6c4866eaf4032116f9e408c23950e87456e6f77ee",
+    "agent/skills/sdd/tests/test_stage_validity.py": "b06d9c0a9859ff76e6114ff6bde857fa236f91a68b43b1cf7eed981eb6d5aeeb",
+    "agent/skills/sdd/tests/test_tdd.py": "8ff791009547eba0fe0f1a58698fddb7321c7f4f2ebc18130ee4b02939d7f4b0",
+    "agent/skills/sdd/tests/test_tickets.py": "1475304dab19683f063cb738dcd0ca995ccf3f69884faa238ce079f64fb785fd",
+    "agent/skills/sdd/tests/test_timing.py": "4a73e8c54c23d1d482fc0efbdef05bb8aca6ca3f3a845244d8d861219f3fb423",
+    "agent/skills/sdd/tests/test_to_spec.py": "adb03ea1b27620c81ec95d08e6d89a484dfc22541515f738add1b07d2dfc73fa",
+    "agent/skills/sdd/tests/test_workspace.py": "24e967d82a016d62bdebf4ecc01f80afa0c7da9732724235b64a67b269b0d2e3",
+    "agent/skills/sdd/tests/upstream/LICENSE": "0e7ac423bf2c6e223b7c5b156f8cf72da49d748e56a1641402c31f22ad07dbb5",
+    "agent/skills/sdd/tests/upstream/README.md": "40ee7bca218dbff86e29c5523552a75b2badd13a0e2a0a2cdd19a4dc4fc232c0",
+    "agent/skills/sdd/tests/upstream/compare.py": "a3255d2cc1f4b21489da0e53c5cd8083636fb70515bd14ef3d5d4b43ab8cbb72",
+    "agent/skills/sdd/tests/upstream/sources.lock.json": "9418ae550e70e0739f6cce1eb829239a663a1aaf6c17bf8555de2cbc30beb505",
+    "agent/skills/sdd/tests/upstream/test_compare.py": "d48ef10f24ebeef6c2dc20124731b2a822b62b2db253e413c41f4f732dd30a24"
+  },
+  "imports": {
+    "scripts.lib.acceptance.acceptance_errors": "(feature, issue=None, *, context=None, snapshot=None, graph=None, final=False)",
+    "scripts.lib.acceptance.current_context": "(feature, supplied=None)",
+    "scripts.lib.acceptance.requirements_digest": "(feature, issue=None)",
+    "scripts.lib.timing.record": "(db, action, run, ticket, stage, attempt, candidate, *, wall=None, monotonic=None, resource=None, evidence=None)",
+    "scripts.lib.timing.report": "(db, run)",
+    "scripts.lib.workspace.WorkspaceError": "class",
+    "scripts.lib.workspace.export_materials": "(feature, names)",
+    "scripts.lib.workspace.resolve_feature": "(workspace, *, root=None, explicit=None, context=None, associated=None, issue=None)",
+    "scripts.lib.workspace.resolve_issue": "(feature, issue)"
+  },
+  "lock": {
+    "packages": [
+      {
+        "artifact_sha256": "2a0582052501c1498533253f4b71f40f8b34b365fb68cfa045f3c439d79103c4",
+        "cli": {},
+        "contract": "1.0.0",
+        "dependencies": {},
+        "kind": "module",
+        "manifest_sha256": "cbf5847e99138cc0697f35fc80ff59120efcffb7f3e79ad06dd24a82b65d527e",
+        "name": "core/foundation/common/markdown",
+        "version": "2026.1219.1"
+      },
+      {
+        "artifact_sha256": "be890be174486a878c1bad544cfbf53c85e00f68e1f7a0f1a43a68611082a981",
+        "cli": {},
+        "contract": "1.0.0",
+        "dependencies": {
+          "core/foundation/common/markdown": "[1.0.0, 2.0.0)"
+        },
+        "kind": "skill",
+        "manifest_sha256": "f77e677a33a8881d701b34430e380c9d4ebcc6de3b6c0c9a8144d2c554afc1d3",
+        "name": "sdd",
+        "skill_md_sha256": "34ad3855d4cc82f0018787e5efc18de2dbbc5e4641e738cee28cf0618f2119f1",
+        "version": "2026.1229.1"
+      }
+    ],
+    "platform": "darwin",
+    "roots": [
+      {
+        "constraint": null,
+        "kind": "skill",
+        "name": "sdd"
+      }
+    ],
+    "schema": 2,
+    "snapshot": "d644a85e33291bafdace92e51a6639c5160e1b539f39e97556d46d02b8fc32cd",
+    "source": "local-source"
+  },
+  "manifest": {
+    "contract": "1.0.0",
+    "dependencies": {
+      "core/foundation/common/markdown": "[1.0.0, 2.0.0)"
+    },
+    "distribution": {
+      "dev": [
+        "tests",
+        "evals"
+      ],
+      "include": [
+        "manifest.yaml",
+        "SKILL.md",
+        "agents/openai.yaml",
+        "LICENSE",
+        "references",
+        "scripts/publish.py",
+        "scripts/dispatch.py",
+        "scripts/lib/workspace.py",
+        "assets/ticket-template.md",
+        "scripts/lib/tickets.py",
+        "scripts/lib/ownership.py",
+        "scripts/lib/session.py",
+        "scripts/lib/preflight.py",
+        "scripts/lib/transfer.py",
+        "scripts/lib/recovery.py",
+        "scripts/lib/abandon.py",
+        "scripts/lib/archive.py",
+        "scripts/lib/cli.py",
+        "scripts/lib/stage_evidence.py",
+        "scripts/lib/stage_store.py",
+        "scripts/sdd.py",
+        "assets/spec-template.md",
+        "scripts/lib/acceptance.py",
+        "scripts/lib/timing.py",
+        "scripts/lib/evidence.py",
+        "assets/acceptance-template.md"
+      ]
+    },
+    "exports": {
+      "acceptance": "references/contracts/acceptance.md",
+      "acceptance_api": "scripts/lib/acceptance.py",
+      "acceptance_template": "assets/acceptance-template.md",
+      "api": "scripts/lib/workspace.py",
+      "dispatch": "scripts/dispatch.py",
+      "entry": "SKILL.md",
+      "execution": "references/contracts/execution.md",
+      "publish": "scripts/publish.py",
+      "sdd": "scripts/sdd.py",
+      "spec": "assets/spec-template.md",
+      "ticket": "references/contracts/ticket.md",
+      "ticket_template": "assets/ticket-template.md",
+      "timing": "scripts/lib/timing.py",
+      "workspace": "references/contracts/workspace.md"
+    },
+    "kind": "skill",
+    "name": "sdd",
+    "risk_capabilities": [
+      "shared_scheduling_contract",
+      "authorization_stop_point"
+    ],
+    "schema": 2,
+    "version": "2026.1229.1"
+  },
+  "native": {
+    "code-review": {
+      "installation": "locked",
+      "path": "skills/engineering/code-review",
+      "sha256": {
+        "SKILL.md": {
+          "imported": "a3f74e069e9f8fc81fd11471dd16f4002f81bd7abb84c4879a4461b5f17bba81",
+          "installed": "a3f74e069e9f8fc81fd11471dd16f4002f81bd7abb84c4879a4461b5f17bba81",
+          "upstream": "a3f74e069e9f8fc81fd11471dd16f4002f81bd7abb84c4879a4461b5f17bba81"
+        },
+        "agents/openai.yaml": {
+          "imported": "8229ca854e11dc8e6aef2131ee03f31fb1561cf905fab9ccc325180cf3331352",
+          "installed": "8229ca854e11dc8e6aef2131ee03f31fb1561cf905fab9ccc325180cf3331352",
+          "upstream": "8229ca854e11dc8e6aef2131ee03f31fb1561cf905fab9ccc325180cf3331352"
+        }
+      }
+    },
+    "grilling": {
+      "installation": "unverified",
+      "path": "skills/productivity/grilling",
+      "sha256": {
+        "SKILL.md": {
+          "imported": "10ff989e7498b23b5acb49d5048f11dcd906757d2f79c5cdf8a00001381296f2",
+          "installed": "10ff989e7498b23b5acb49d5048f11dcd906757d2f79c5cdf8a00001381296f2",
+          "upstream": "f0596f6b01bf15857a2f237f1243cb70e38663d6bf44f13955c83fb0263ca5bb"
+        },
+        "agents/openai.yaml": {
+          "imported": "1411d7df7d99b7e621a1ff8283c8133cc2464be63d064e52d8ce169c6800ee9b",
+          "installed": "1411d7df7d99b7e621a1ff8283c8133cc2464be63d064e52d8ce169c6800ee9b",
+          "upstream": "1411d7df7d99b7e621a1ff8283c8133cc2464be63d064e52d8ce169c6800ee9b"
+        }
+      }
+    },
+    "implement": {
+      "installation": "unverified",
+      "path": "skills/engineering/implement",
+      "sha256": {
+        "SKILL.md": {
+          "imported": "44f991b702f6d9f8f386f690a590a71a28127fcb74562ac17afe26d3925eede2",
+          "installed": "44f991b702f6d9f8f386f690a590a71a28127fcb74562ac17afe26d3925eede2",
+          "upstream": "8985000d99a4634448f5c82000ef67e65aee9502355a9b90d0b4bc45207b3edb"
+        },
+        "agents/openai.yaml": {
+          "imported": "8970a8596ade0c28ab427f41a4ea242d6bdf6186c59ebf55e1238dbecaab79dc",
+          "installed": null,
+          "upstream": "8970a8596ade0c28ab427f41a4ea242d6bdf6186c59ebf55e1238dbecaab79dc"
+        }
+      }
+    },
+    "implement-spec": {
+      "installation": "locked",
+      "path": "skills/engineering/implement-spec",
+      "sha256": {
+        "SKILL.md": {
+          "imported": "fe265545d942e089c39d87a4a9498f6d09784d7bfaaf05657c02b6a18348d428",
+          "installed": "fe265545d942e089c39d87a4a9498f6d09784d7bfaaf05657c02b6a18348d428",
+          "upstream": "345e208863ad4a5404e0a323b2db3b1d974993e1e9f1c49b3044e835a75d3db0"
+        },
+        "agents/openai.yaml": {
+          "imported": "fd41efb42c60c96320d6531be7e4bf15cbf5518cd652d57dff27ccffa46988e9",
+          "installed": "fd41efb42c60c96320d6531be7e4bf15cbf5518cd652d57dff27ccffa46988e9",
+          "upstream": "fd41efb42c60c96320d6531be7e4bf15cbf5518cd652d57dff27ccffa46988e9"
+        }
+      }
+    },
+    "tdd": {
+      "installation": "locked",
+      "path": "skills/engineering/tdd",
+      "sha256": {
+        "SKILL.md": {
+          "imported": "b180fc844c93498d5b159496f6b6a8c70c91fcf758119b3a1d3137d67c3c55de",
+          "installed": "b180fc844c93498d5b159496f6b6a8c70c91fcf758119b3a1d3137d67c3c55de",
+          "upstream": "b180fc844c93498d5b159496f6b6a8c70c91fcf758119b3a1d3137d67c3c55de"
+        },
+        "agents/openai.yaml": {
+          "imported": "ea6f01cf1b8c06a4b0f5b649d74b1b8ce8685e72af1b38d70d877693e092af0b",
+          "installed": "ea6f01cf1b8c06a4b0f5b649d74b1b8ce8685e72af1b38d70d877693e092af0b",
+          "upstream": "ea6f01cf1b8c06a4b0f5b649d74b1b8ce8685e72af1b38d70d877693e092af0b"
+        },
+        "mocking.md": {
+          "imported": "3ceb807fdf4a47d6a93d4d9a891e5ba6d362a6247bd08adc451feebfc17361ef",
+          "installed": "3ceb807fdf4a47d6a93d4d9a891e5ba6d362a6247bd08adc451feebfc17361ef",
+          "upstream": "3ceb807fdf4a47d6a93d4d9a891e5ba6d362a6247bd08adc451feebfc17361ef"
+        },
+        "tests.md": {
+          "imported": "859f9e592c188fda4fc7277dd180e4ce9c7a2e13f6efe1f6f29eccc9d28c106a",
+          "installed": "859f9e592c188fda4fc7277dd180e4ce9c7a2e13f6efe1f6f29eccc9d28c106a",
+          "upstream": "859f9e592c188fda4fc7277dd180e4ce9c7a2e13f6efe1f6f29eccc9d28c106a"
+        }
+      }
+    },
+    "to-spec": {
+      "installation": "locked",
+      "path": "skills/engineering/to-spec",
+      "sha256": {
+        "SKILL.md": {
+          "imported": "43ad9cf318e5e7d3d1fa360253a37021796dc87a0c2e595ad262661a10f85088",
+          "installed": "43ad9cf318e5e7d3d1fa360253a37021796dc87a0c2e595ad262661a10f85088",
+          "upstream": "43ad9cf318e5e7d3d1fa360253a37021796dc87a0c2e595ad262661a10f85088"
+        },
+        "agents/openai.yaml": {
+          "imported": "1c5b4d1e3d8e52287ef19cc2742fdbbfae1914ac75d33af3e4c8174f08cc55bb",
+          "installed": "1c5b4d1e3d8e52287ef19cc2742fdbbfae1914ac75d33af3e4c8174f08cc55bb",
+          "upstream": "1c5b4d1e3d8e52287ef19cc2742fdbbfae1914ac75d33af3e4c8174f08cc55bb"
+        }
+      }
+    },
+    "to-tickets": {
+      "installation": "locked",
+      "path": "skills/engineering/to-tickets",
+      "sha256": {
+        "SKILL.md": {
+          "imported": "d952e2e773ace0bf72e06356d37e375f06e7e89c6071668699b3f6dffb3543c1",
+          "installed": "d952e2e773ace0bf72e06356d37e375f06e7e89c6071668699b3f6dffb3543c1",
+          "upstream": "d952e2e773ace0bf72e06356d37e375f06e7e89c6071668699b3f6dffb3543c1"
+        },
+        "agents/openai.yaml": {
+          "imported": "21bc6215fffcd7614e9f772bb1760e87cc5fc7dcc707e7d282bc9414267a6090",
+          "installed": "21bc6215fffcd7614e9f772bb1760e87cc5fc7dcc707e7d282bc9414267a6090",
+          "upstream": "21bc6215fffcd7614e9f772bb1760e87cc5fc7dcc707e7d282bc9414267a6090"
+        }
+      }
+    }
+  },
+  "release": [
+    "release_cases.SddReleaseTests.test_existing_skills_without_sdd",
+    "release_cases.SddReleaseTests.test_full_release_matches_installed_copy",
+    "release_cases.SddReleaseTests.test_upgrade_coordinator_without_installing_stages"
+  ],
+  "status": [
+    {
+      "args": [
+        "status",
+        "spec-smoke",
+        "--root",
+        "."
+      ],
+      "exit": 0,
+      "output": {
+        "acceptance_errors": [],
+        "blocked": {},
+        "dependencies": {
+          "01": []
+        },
+        "errors": [],
+        "ok": true,
+        "ready": [
+          "01"
+        ],
+        "state": "ready",
+        "statuses": {
+          "01": "pending"
+        },
+        "unmet_dependencies": {},
+        "waiting": {}
+      }
+    },
+    {
+      "args": [
+        "status",
+        "spec-missing",
+        "--root",
+        "."
+      ],
+      "exit": 1,
+      "output": {
+        "errors": [
+          {
+            "code": "input",
+            "message": "无效 Feature 引用 spec-missing"
+          }
+        ],
+        "ok": false,
+        "ready": []
+      }
+    },
+    {
+      "args": [
+        "status"
+      ],
+      "exit": 2,
+      "output": "usage: sdd.py status [-h] [--root ROOT] feature\nsdd.py status: error: the following arguments are required: feature"
+    }
+  ],
+  "tests": [
+    "test_abandon.Abandon.test_authorized_only_and_preservation",
+    "test_abandon.Abandon.test_changed_proof",
+    "test_abandon.Abandon.test_drift",
+    "test_abandon.Abandon.test_pair_failure_restores_files",
+    "test_abandon.Abandon.test_stale_approval",
+    "test_acceptance.Acceptance.test_chain_snapshot",
+    "test_acceptance.Acceptance.test_change_during_claim",
+    "test_acceptance.Acceptance.test_change_invalid_ancestor_evidence_blocks_return",
+    "test_acceptance.Acceptance.test_change_invalid_impact_is_reported",
+    "test_acceptance.Acceptance.test_change_reopen_requires_scoped_review",
+    "test_acceptance.Acceptance.test_changed_predecessor_blocks_claim",
+    "test_acceptance.Acceptance.test_dependency_change_after_claim",
+    "test_acceptance.Acceptance.test_evidence_examples_and_business_boundary",
+    "test_acceptance.Acceptance.test_exact_coverage_and_equivalence",
+    "test_acceptance.Acceptance.test_external_proof",
+    "test_acceptance.Acceptance.test_failed_review_blocks_resolution",
+    "test_acceptance.Acceptance.test_failed_ticket_cannot_be_hidden_by_final_pass",
+    "test_acceptance.Acceptance.test_failures",
+    "test_acceptance.Acceptance.test_fenced_output_is_part_of_requirements",
+    "test_acceptance.Acceptance.test_final_digest_uses_only_tickets",
+    "test_acceptance.Acceptance.test_inline",
+    "test_acceptance.Acceptance.test_later_decision_invalidates_evidence",
+    "test_acceptance.Acceptance.test_live_checkout",
+    "test_acceptance.Acceptance.test_progress",
+    "test_acceptance.Acceptance.test_resolve_claimed",
+    "test_acceptance.Acceptance.test_resolve_implemented",
+    "test_acceptance.Acceptance.test_single_conflicts_and_compound_criteria",
+    "test_acceptance.Acceptance.test_unified_report",
+    "test_acceptance.Acceptance.test_versioned_minimum_and_exceptions",
+    "test_acceptance.PilotAcceptance.test_bound_candidate",
+    "test_acceptance.PilotAcceptance.test_pilot_rejects_primary_when_tickets_are_in_linked_worktree",
+    "test_archive.Archive.test_archive_preserves_materials_and_linked_followup",
+    "test_archive.Archive.test_archive_refuses_unversioned_recovery_records",
+    "test_archive.Archive.test_code_examples_survive_archive",
+    "test_archive.Archive.test_concurrent_archive_rechecks_final_evidence",
+    "test_archive.Archive.test_container_definitions_cannot_bypass_archive_checks",
+    "test_archive.Archive.test_continuous_paragraph_links_at_same_quote_depth_block_archive",
+    "test_archive.Archive.test_dispatch_and_concurrent_writer_block_archive",
+    "test_archive.Archive.test_existing_empty_target_is_never_replaced",
+    "test_archive.Archive.test_indented_paragraph_link_blocks_archive",
+    "test_archive.Archive.test_link_after_list_fence_is_real",
+    "test_archive.Archive.test_literal_backticks_leave_links_visible",
+    "test_archive.Archive.test_missing_and_relocated_references_block_move",
+    "test_archive.Archive.test_nested_fence_does_not_hide_following_link",
+    "test_archive.Archive.test_preflight_requires_current_acceptance_and_is_read_only",
+    "test_archive.Archive.test_reference_anchors_survive_move_and_examples_are_ignored",
+    "test_archive.Archive.test_relocated_reference_definition_blocks_preflight_and_apply",
+    "test_chain.Chain.test_chain",
+    "test_code_review.StageContract.test_candidate_scope",
+    "test_code_review.StageContract.test_permission_review_cannot_fall_back",
+    "test_delivery.Delivery.test_joint_acceptance",
+    "test_dispatch.Dispatch.test_closed_input_schema",
+    "test_dispatch.Dispatch.test_documented_example",
+    "test_dispatch.Dispatch.test_duplicate_resource_declarations",
+    "test_dispatch.Dispatch.test_invalid_fields_are_diagnostic",
+    "test_dispatch.Dispatch.test_invalid_input_returns_json_without_dispatch",
+    "test_dispatch.Dispatch.test_malformed_resources_block_whole_batch",
+    "test_dispatch.Dispatch.test_resource_and_isolation",
+    "test_dispatch.Dispatch.test_workspace_file_and_test_database_each_exclude_peers",
+    "test_distribution.Distribution.test_coordinator_package",
+    "test_distribution.Distribution.test_public_acceptance_interface",
+    "test_distribution.Distribution.test_selected_skills_only_pull_direct_runtime_modules",
+    "test_native.NativeStages.test_context_handoffs_cover_installed_presets",
+    "test_native.NativeStages.test_coordinator_links_resolve_in_runtime",
+    "test_native.NativeStages.test_entry_and_reference_layout",
+    "test_native.NativeStages.test_examples_use_public_scripts",
+    "test_native.NativeStages.test_finish_handoff_and_authority",
+    "test_native.NativeStages.test_grilling_provider_order_and_handoff",
+    "test_native.NativeStages.test_grilling_stops_before_implementation",
+    "test_native.NativeStages.test_local_implementation_authority",
+    "test_native.NativeStages.test_mode_names_match_delivery_paths",
+    "test_native.NativeStages.test_native_invocation_and_routing",
+    "test_native.NativeStages.test_native_orchestration_and_coordinator_authority",
+    "test_native.NativeStages.test_pinned_execution_files",
+    "test_native.NativeStages.test_source_record_and_license",
+    "test_native.NativeStages.test_stage_presets",
+    "test_no_fcntl.MissingFcntlTest.test_read_only_without_fcntl",
+    "test_ownership.Ownership.test_claim_once_when_ready",
+    "test_ownership.Ownership.test_claim_rejects_valid_edit_and_timestamp_only_change",
+    "test_ownership.Ownership.test_claim_requires_snapshot",
+    "test_ownership.Ownership.test_corrupt_record_does_not_grant_ownership",
+    "test_ownership.Ownership.test_exclusive_dispatch_and_rotation",
+    "test_ownership.Ownership.test_failed_second_write_can_retry",
+    "test_ownership.Ownership.test_first_publication_never_replaces_concurrent_creator",
+    "test_ownership.Ownership.test_forged_claim_with_fresh_revision",
+    "test_ownership.Ownership.test_invalid_graph_leaves_feature_and_workspace_free",
+    "test_ownership.Ownership.test_planning_edits_during_claim",
+    "test_ownership.Ownership.test_replacement_after_final_check_restores_external_inode",
+    "test_ownership.Ownership.test_second_edit_preserves_both_external_versions",
+    "test_ownership.Ownership.test_update_checks_owner_version_and_transition",
+    "test_ownership.Ownership.test_version_mismatch_preserves_claim_and_occupancy",
+    "test_ownership.Ownership.test_write_failure_and_external_edits",
+    "test_publish.Replay.test_documented_example",
+    "test_publish.Replay.test_execution_change_before_lock_prevents_publication",
+    "test_publish.Replay.test_graph_changes_invalidate_but_evidence_does_not",
+    "test_publish.Replay.test_migration_preview_matches_publication",
+    "test_publish.Replay.test_new_target_can_be_previewed_before_creation",
+    "test_publish.Replay.test_no_internal_processes_and_fresh_snapshot_after_write",
+    "test_publish.Replay.test_parent_link_switch_cannot_redirect_publication",
+    "test_publish.Replay.test_plain",
+    "test_publish.Replay.test_preview_binds_target_and_body",
+    "test_publish.Replay.test_publication_races",
+    "test_publish.Replay.test_published_criteria_reach_acceptance",
+    "test_publish.Replay.test_reject_invalid_criterion_before_publication",
+    "test_publish.Replay.test_sdx_increment",
+    "test_publish.Replay.test_status_only_change_is_rechecked_without_reapproval",
+    "test_publish.Replay.test_unknown_fields_abort_batch",
+    "test_recovery.DefaultRootRecovery.test_plan_symlink_preserves_external_material",
+    "test_recovery.Recovery.test_changed_requirements_cannot_reuse_claim",
+    "test_recovery.Recovery.test_commit_then_merge",
+    "test_recovery.Recovery.test_git_does_not_receive_dispatch_token",
+    "test_recovery.Recovery.test_other_writer_and_changed_inputs",
+    "test_recovery.Recovery.test_recovery_versions_checked_before_using_any_record",
+    "test_recovery.Recovery.test_uncommitted",
+    "test_recovery.SingleRecovery.test_single_auto_seals_and_invalidates_old_token",
+    "test_recovery.SingleRecovery.test_single_release_preserves_failed_seal_and_retries",
+    "test_recovery.SingleRecovery.test_writeback_requires_final_review",
+    "test_recovery_materials.RecoveryMaterials.test_active_claim_without_reservations_is_not_free",
+    "test_recovery_materials.RecoveryMaterials.test_dangling_plan_link_is_not_verified_material",
+    "test_recovery_materials.RecoveryMaterials.test_default_feature_in_clean_repository",
+    "test_recovery_materials.RecoveryMaterials.test_ignored_tree_has_same_safety_decisions",
+    "test_recovery_materials.RecoveryMaterials.test_interrupted_after_publish_only_original_holder_can_finish",
+    "test_recovery_materials.RecoveryMaterials.test_legacy_unsealed_and_drifted_history_block_acquire",
+    "test_recovery_materials.RecoveryMaterials.test_original_signed_schema_and_repeated_run",
+    "test_recovery_materials.RecoveryMaterials.test_parallel_claims_verify_each_others_evidence",
+    "test_recovery_materials.RecoveryMaterials.test_reacquire_uses_only_fresh_signature",
+    "test_recovery_materials.RecoveryMaterials.test_recovery_exempts_verified_stage_records_across_tasks",
+    "test_recovery_materials.RecoveryMaterials.test_referenced_evidence_survives_ticket_rewrite",
+    "test_recovery_materials.RecoveryMaterials.test_staged_material_is_user_work",
+    "test_recovery_materials.RecoveryMaterials.test_stale_inline_result_on_other_ticket_does_not_block_recovery",
+    "test_recovery_materials.RecoveryMaterials.test_status_does_not_load_execution_modules",
+    "test_recovery_materials.RecoveryMaterials.test_tracked_ticket_edit_is_preserved",
+    "test_recovery_materials.RecoveryMaterials.test_truncated_live_record_prevents_release",
+    "test_recovery_materials.RecoveryMaterials.test_unknown_execution_record_blocks_baseline",
+    "test_recovery_materials.RecoveryMaterials.test_unrelated_work_blocks_baseline_and_recovery",
+    "test_recovery_materials.RecoveryMaterials.test_verified_external_acceptance_is_not_unrelated_work",
+    "test_refs.TicketReferences.test_commands_reject_conflicting_ticket_before_writing",
+    "test_refs.TicketReferences.test_same_feature_does_not_hide_conflicting_ticket_paths",
+    "test_replay.Replay.test_paths",
+    "test_replay.Risk.test_comment_only",
+    "test_replay.Risk.test_independent_review_before_write",
+    "test_replay.Risk.test_local_behavior",
+    "test_replay.Risk.test_one_startup_read",
+    "test_resources.Resources.test_accept_checks_both_sides_of_rename_and_keeps_evidence",
+    "test_resources.Resources.test_cross_tree",
+    "test_resources.Resources.test_explicit_directories_only",
+    "test_resources.Resources.test_pilot_dispatch_contract",
+    "test_resources.Resources.test_preflight_aliases_do_not_expand_acceptance",
+    "test_resources.Resources.test_untrusted_replacement_cannot_authorize_changes",
+    "test_session.Session.test_legacy_pair_and_conflict",
+    "test_session.Session.test_unverified_host_is_manual_even_with_token",
+    "test_session.Session.test_verified_host_for_both_modes",
+    "test_session_legacy.LegacyDispatch.test_six_tickets",
+    "test_session_recovery.Cleanup.test_archive_only",
+    "test_session_recovery.Dispatch.test_approval_drift_and_auto_denied",
+    "test_session_recovery.Dispatch.test_approved_transfer",
+    "test_session_recovery.Dispatch.test_resume_after_writer_exchange",
+    "test_session_recovery.Dispatch.test_same_content_external_change",
+    "test_session_recovery.Dispatch.test_trusted_thread_auto",
+    "test_session_recovery.Dispatch.test_unowned_materials",
+    "test_session_recovery.Dispatch.test_without_baseline",
+    "test_session_recovery.Dispatch.test_worker_writer_is_not_an_owned_change",
+    "test_session_recovery.NewEvidence.test_distinct_evidence_names",
+    "test_session_recovery.Preflight.test_resume_after_retiring_anchor",
+    "test_session_recovery.Preflight.test_retire_old_anchor",
+    "test_session_recovery.Preflight.test_review_dirty_paths_and_evidence",
+    "test_session_recovery.SingleTransfer.test_implemented_single",
+    "test_session_recovery.SingleTransfer.test_interrupted_single",
+    "test_session_recovery.SingleTransfer.test_reclaim_single",
+    "test_single.Single.test_acceptance_and_release",
+    "test_single.Single.test_add_ticket_during_single_claim",
+    "test_single.Single.test_competing_workers_and_dispatch",
+    "test_single.Single.test_confirmed_restoration_releases_only_new_lease",
+    "test_single.Single.test_cross_repository_acceptance",
+    "test_single.Single.test_dispatch_claim_cannot_use_single_release",
+    "test_single.Single.test_edit_during_last_verification_leaves_no_lease",
+    "test_single.Single.test_failure_before_ticket_publish_releases_only_new_reservation",
+    "test_single.Single.test_independent_integration_uses_only_inline_evidence",
+    "test_single.Single.test_infer_git_base_issue_and_run",
+    "test_single.Single.test_interleaved_edit_does_not_strand_single_claim",
+    "test_single.Single.test_invalid_snapshot_or_multiple_tickets_do_not_reserve",
+    "test_single.Single.test_public_preflight_matches_single_resolution",
+    "test_single.Single.test_repeated_external_edits_preserve_uncertain_ownership",
+    "test_single.Single.test_single_cannot_reopen_or_unblock_other_ticket",
+    "test_single.Single.test_single_lease_survives_plain_update_to_pending",
+    "test_stage_cleanup.ArchivedCleanup.test_archive_preserves_formal_reference",
+    "test_stage_cleanup.Cleanup.test_clean_exemption_is_per_untracked_record",
+    "test_stage_cleanup.Cleanup.test_crash_after_publish_before_commit",
+    "test_stage_cleanup.Cleanup.test_crash_before_publish",
+    "test_stage_cleanup.Cleanup.test_crash_in_isolation",
+    "test_stage_cleanup.Cleanup.test_forgery_and_symlink",
+    "test_stage_cleanup.Cleanup.test_impact_handoff_preserves_unfinished_delivery",
+    "test_stage_cleanup.Cleanup.test_isolated_swap",
+    "test_stage_cleanup.Cleanup.test_missing_committed_failure_is_not_a_pending_append",
+    "test_stage_cleanup.Cleanup.test_partial_failure_retries_only_remaining",
+    "test_stage_cleanup.Cleanup.test_publish_exit_immediately_after_rename",
+    "test_stage_cleanup.Cleanup.test_recreated_task_directory_has_no_authority",
+    "test_stage_cleanup.Cleanup.test_replace_between_check_and_removal",
+    "test_stage_cleanup.Cleanup.test_replaced_publish_source_is_preserved",
+    "test_stage_cleanup.Cleanup.test_retry_directory_failure",
+    "test_stage_cleanup.Cleanup.test_simple_delivery_only_removes_own_records",
+    "test_stage_cleanup.Cleanup.test_unknown_sibling_is_preserved",
+    "test_stage_evidence.StageEvidence.test_only_coordinator_appends_and_same_names_stay_separate",
+    "test_stage_evidence.StageEvidence.test_preview_append_reopen",
+    "test_stage_evidence.StageEvidence.test_redirected_evidence_root_is_rejected",
+    "test_stage_interrupt.Interrupt.test_blocked_interrupt",
+    "test_stage_interrupt.Interrupt.test_detached_crash",
+    "test_stage_interrupt.Interrupt.test_detached_failure_reports_actual_directory",
+    "test_stage_interrupt.Interrupt.test_directory_swap_at_removal",
+    "test_stage_interrupt.Interrupt.test_exit_after_open",
+    "test_stage_interrupt.Interrupt.test_final_rmdir",
+    "test_stage_interrupt.Interrupt.test_private_directory_errors_report_live_paths",
+    "test_stage_interrupt.Interrupt.test_public_swap_at_detach",
+    "test_stage_recovery.StageRecovery.test_archive_then_short_write",
+    "test_stage_recovery.StageRecovery.test_merge_then_short_write",
+    "test_stage_recovery.StageRecovery.test_stop_before_archive",
+    "test_stage_validity.StageValidity.test_archived_namesake_is_complete_and_never_resumed",
+    "test_stage_validity.StageValidity.test_duplicate_fields_rejected_in_inputs_and_history",
+    "test_stage_validity.StageValidity.test_latest_applicable_result_preserves_both_orders",
+    "test_stage_validity.StageValidity.test_stage_inputs_invalidate_only_related_checks",
+    "test_tdd.StageContract.test_red_before_fix",
+    "test_tdd.StageContract.test_threshold_regression",
+    "test_tickets.Tickets.test_ambiguous_status",
+    "test_tickets.Tickets.test_bad_claim_state",
+    "test_tickets.Tickets.test_check_requires_standard_line_breaks_between_checkboxes",
+    "test_tickets.Tickets.test_each_nonblank_criterion_requires_its_own_checkbox",
+    "test_tickets.Tickets.test_fork_join_and_blockers",
+    "test_tickets.Tickets.test_format_version_is_required_and_strict",
+    "test_tickets.Tickets.test_graph_errors",
+    "test_tickets.Tickets.test_individual_graph_errors",
+    "test_tickets.Tickets.test_insert_predecessor",
+    "test_tickets.Tickets.test_invalid_ticket",
+    "test_tickets.Tickets.test_real_sections_ignore_examples",
+    "test_tickets.Tickets.test_template",
+    "test_timing.Timing.test_command_handoff_and_closed_fields",
+    "test_timing.Timing.test_overlap_waits_and_unknown_gap",
+    "test_timing.Timing.test_resume_and_missing_boundaries",
+    "test_timing.Timing.test_run_windows",
+    "test_to_spec.StageContract.test_shared_spec_is_distributed",
+    "test_workspace.ModuleTests.test_public_resources_are_present_and_exclude_development_files",
+    "test_workspace.WorkspaceTests.test_ambiguous_or_conflicting_references_require_clarification",
+    "test_workspace.WorkspaceTests.test_custom_root_and_selective_export",
+    "test_workspace.WorkspaceTests.test_delegate_reads_original_ticket_without_local_root",
+    "test_workspace.WorkspaceTests.test_only_spec_directories_with_nonempty_slug_are_active",
+    "test_workspace.WorkspaceTests.test_reject_archive_duplicate_ids_and_outside_paths",
+    "test_workspace.WorkspaceTests.test_unique_active_with_archived_namesake"
+  ],
+  "upstream": [
+    "test_compare.Comparison.test_delivery_rule"
+  ],
+  "usage": {
+    "abandon": "usage: sdd.py abandon [-h] [--root ROOT] --continuation CONTINUATION\n                      [--exited-worker EXITED_WORKER] [--dispatcher-exited]\n                      [--approve APPROVE]\n                      feature issue",
+    "acquire": "usage: sdd.py acquire [-h] [--root ROOT] --workspace WORKSPACE --run RUN\n                      feature",
+    "archive": "usage: sdd.py archive [-h] [--root ROOT] [--dry-run | --apply] feature",
+    "baseline": "usage: sdd.py baseline [-h] [--root ROOT] --workspace WORKSPACE --evidence\n                       EVIDENCE\n                       feature issue",
+    "check": "usage: sdd.py check [-h] [--root ROOT] feature",
+    "claim": "usage: sdd.py claim [-h] [--root ROOT] --worker WORKER --mtime-ns MTIME_NS\n                    --sha256 SHA256 --base BASE [--branch BRANCH]\n                    feature issue",
+    "dispatch.py": {
+      "exit": 1,
+      "output": "{\"batch\": [], \"error\": \"ready 必须为无重复的编号数组\"}",
+      "stdin": "{}"
+    },
+    "dispatch.py --accept": {
+      "exit": 1,
+      "output": "{\"batch\": [], \"error\": \"--accept 须由协调者指定原批准记录路径\"}",
+      "stdin": "{}"
+    },
+    "dispatch.py --preflight": {
+      "exit": 1,
+      "output": "{\"batch\": [], \"error\": \"ready 必须为无重复的编号数组\"}",
+      "stdin": "{}"
+    },
+    "evidence-append": "usage: sdd.py evidence-append [-h] --workspace WORKSPACE\n                              (--task TASK | --new NEW) [--dry-run]",
+    "evidence-cleanup": "usage: sdd.py evidence-cleanup [-h] --workspace WORKSPACE --task TASK",
+    "evidence-read": "usage: sdd.py evidence-read [-h] --workspace WORKSPACE --task TASK [--current]",
+    "publish.py": {
+      "exit": 2,
+      "output": "usage: publish.py [-h] [--approved DIGEST] feature\npublish.py: error: the following arguments are required: feature",
+      "stdin": "{}"
+    },
+    "publish.py --analyze-schedule": {
+      "exit": 2,
+      "output": "usage: publish.py [-h] --analyze-schedule LIMIT\npublish.py: error: argument --analyze-schedule: expected one argument",
+      "stdin": "{}"
+    },
+    "recover": "usage: sdd.py recover [-h] [--root ROOT] [--exited-worker EXITED_WORKER]\n                      feature issue",
+    "release": "usage: sdd.py release [-h] [--root ROOT] feature",
+    "session": "usage: sdd.py session [-h] [--root ROOT] [--cannot-return] feature",
+    "session-recover": "usage: sdd.py session-recover [-h] [--root ROOT] [--owned OWNED]\n                              [--cannot-return] [--approve APPROVE | --auto]\n                              feature",
+    "single-claim": "usage: sdd.py single-claim [-h] [--root ROOT] --workspace WORKSPACE\n                           [--run RUN] --worker WORKER --mtime-ns MTIME_NS\n                           --sha256 SHA256 [--base BASE] [--branch BRANCH]\n                           feature [issue]",
+    "single-update": "usage: sdd.py single-update [-h] [--root ROOT] --worker WORKER --mtime-ns\n                            MTIME_NS --sha256 SHA256 --from PREVIOUS --to TO\n                            [--reason REASON] [--unblock-when UNBLOCK_WHEN]\n                            feature issue",
+    "status": "usage: sdd.py status [-h] [--root ROOT] feature",
+    "update": "usage: sdd.py update [-h] [--root ROOT] --worker WORKER --mtime-ns MTIME_NS\n                     --sha256 SHA256 --from PREVIOUS --to TO [--reason REASON]\n                     [--unblock-when UNBLOCK_WHEN]\n                     feature issue"
+  }
+}
