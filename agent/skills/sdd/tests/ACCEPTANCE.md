@@ -75,7 +75,7 @@
 
 ## to-tickets
 
-在仓根运行 `python -B -m unittest discover -s agent/skills/sdd/tests -v`。临时目录模拟已确定的活动 Feature。自动测试从结构化草案开始，调用真实模板、发布命令和 check。语言理解与授权判断另按 evals/to-tickets.json 人工核对。
+在仓根设置 `export PYTHONPATH="$PWD:$PWD/agent:$PWD/agent/skills/sdd"`，运行 `python -B -m unittest discover -s agent/skills/sdd/tests -v`。临时目录模拟已确定的活动 Feature。自动测试从结构化草案开始，调用真实模板、发布命令和 check。语言理解与授权判断另按 evals/to-tickets.json 人工核对。
 
 1. 普通需求先展示 01 取消订单，无前置。用户拒绝宽泛范围后，限定待付款再展示。两次目标目录均为空。批准后检查 B1、接口、单票就绪和无计划。
 2. 正式来源为 FSD-7 v2 §3。强制取消与禁止条款冲突，先展示影响并请用户决定，保留已确认的 DELETE 和 GET。用户维持原约束后，分别批准规则票和独立审计验证票。核对 B2、B3、来源、旧票字节与 04 → 03。单独发布缺前置的 04 或重复 03 应失败且不新增文件。
@@ -111,7 +111,7 @@
 
 ## 模式、认领与原生协作
 
-R16–R19 运行 [单票接口回归](test_single.py)。R20–R25 在独立样本加载仓内 sdd 和外部原生入口。记录实际调用方式、环境限制、前后快照、测试结果与停点，不把指令回放当作宿主调用。
+R16–R19 运行 [单票接口回归](execution/test_single.py)。R20–R25 在独立样本加载仓内 sdd 和外部原生入口。记录实际调用方式、环境限制、前后快照、测试结果与停点，不把指令回放当作宿主调用。
 
 - [ ] R16 独立单票分别缺少 standards、behavior 时，公开预检和关票命令返回相同阻断原因。
 - [ ] R17 轻量单票经 implemented 独立集成，票内最终证据齐全即可 completed，不建统一报告。
@@ -136,7 +136,7 @@ R16–R19 运行 [单票接口回归](test_single.py)。R20–R25 在独立样�
 
 ## U01 历史回放与回退（A12、B33、B37）
 
-[固定清单](support/baseline.json) 取自 edb3770554b4706802c2275fbc6f4501228ea7aa。以 tests 中 246 个完整 ID 为旧键，未迁移时沿用原 ID。各单元交回旧键、新位置和验证结果，U14 逐键核对。release 的 3 项和 upstream 的 1 项分别验证，不能抵扣缺失的旧键。
+[固定清单](support/baseline.json) 取自 edb3770554b4706802c2275fbc6f4501228ea7aa。以 tests 中 246 个完整 ID 为旧键，按[逐项映射](support/test_ids.json)核对发现结果。原 test_grilling_stops_before_implementation 的两项停点断言由 test_grilling_respects_endpoint 保留。release 的 3 项和 upstream 的 1 项分别验证，不能抵扣缺失的旧键。
 
 - manifest 和 lock 分别记录源码清单和空安装目录的预览锁。files 记录技能及 Markdown 依赖的受控文件摘要。native 取自该版本的上游锁，未核实当前用户安装树。
 - usage 记录 sdd 子命令用法和另外两条脚本的错误样本。status 用旧模板生成单票 spec-smoke，依次验证就绪、缺失任务、缺少参数，退出码为 0、1、2。imports 包含内部计时函数，公开范围沿用[工作空间契约](../references/contracts/workspace.md)。callers 按静态文本匹配，可能遗漏动态调用。
