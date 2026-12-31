@@ -12,16 +12,15 @@ from pathlib import Path
 
 import yaml
 
-MODULE = Path(__file__).resolve().parents[2]
-
-
 from . import ownership
 from .evidence import _requirements
 from .acceptance import feature_status
-from .tickets import Snapshot, inspect_feature
+from .stage_evidence import unique_fields
+from .tickets import Snapshot, inspect_feature, source_line
 from .workspace import resolve_feature
 
-FIELDS = {"id", "slug", "title", "type", "blocked_by", "outcome", "criteria", "verification"}
+MODULE = Path(__file__).resolve().parents[2]
+FIELDS = {"id", "slug", "title", "type", "blocked_by", "outcome", "criteria", "verification", "snapshot"}
 
 
 def render(ticket):
@@ -47,7 +46,10 @@ def render(ticket):
     if any(not isinstance(v, str) or not v.strip() for v in values):
         raise ValueError("交付内容不能为空")
     _, outcome, acceptance, verification, evidence = body.split("\n## ")
-    sections = [(outcome, ticket["outcome"]),
+    result = ticket["outcome"]
+    if "snapshot" in ticket:
+        result += "\n\n### 设计快照\n\n" + source_line(ticket["snapshot"])
+    sections = [(outcome, result),
                 (acceptance, "\n".join("- [ ] " + c.strip() for c in criteria)),
                 (verification, ticket["verification"])]
     content = "---\n" + yaml.safe_dump(meta, sort_keys=False) + "---\n\n"
@@ -70,7 +72,11 @@ def status(feature, current):
 def snapshot(issues):
     if issues.is_symlink():
         raise ValueError("工单目录不能是符号链接")
-    return ownership.graph_snapshot(issues.parent)
+    versions = ownership.graph_snapshot(issues.parent)
+    for name in ("spec.md", "design.md"):
+        path = issues.parent / name
+        versions[path] = ownership.snapshot(path)
+    return versions
 
 
 def publish_new(directory, name, data, guard, on_link):
@@ -103,7 +109,50 @@ def publish_new(directory, name, data, guard, on_link):
                 os.unlink(temp, dir_fd=directory)
 
 
-def publish_batch(feature, files, expected):
+def check_scope(data, rows, current):
+    if not isinstance(rows, list):
+        raise ValueError("工单须为数组")
+    if isinstance(data, list):
+        if any("snapshot" in row for row in rows) or (current.feature / "design.md").exists():
+            raise ValueError("有设计时须提供交付单元、快照及确认范围")
+        return True
+    if data.keys() != {"tickets", "units", "confirmed"} or not isinstance(data["units"], dict):
+        raise ValueError("设计批次须列出工单、交付单元及确认范围")
+    units, confirmed = data["units"], data["confirmed"]
+    if (not isinstance(confirmed, list) or len(set(confirmed)) != len(confirmed)
+            or not set(confirmed) <= units.keys()):
+        raise ValueError("确认范围重复或越界")
+    mapping = {}
+    for row in rows:
+        if row["type"] != "task":
+            raise ValueError("设计单元须对应实施票")
+        mapping[row["snapshot"]["unit"]] = [row["id"], row["blocked_by"]]
+    if len(mapping) != len(rows) or mapping != units:
+        raise ValueError("交付单元、票号或依赖与发布范围不符")
+    return len(confirmed) == len(units)
+
+
+def verify_batch(view, rows):
+    seen, shared = set(), {}
+    for ticket in view.tickets.values():
+        source = ticket.snapshot
+        if source is None:
+            continue
+        unit = source["unit"]
+        if unit in seen:
+            raise ValueError(f"重复设计单元 {unit}")
+        seen.add(unit)
+        for key, value in source["shared"].items():
+            if shared.setdefault(key, value) != value:
+                raise ValueError(f"共享约束冲突 {key}")
+    for row in rows:
+        ticket = view.get(view.resolve(row["id"]))
+        deps = [ref.removeprefix(view.feature.name + "#") for ref in row["blocked_by"]]
+        if ticket.snapshot != row.get("snapshot") or ticket.header["blocked_by"] != deps:
+            raise ValueError("快照或依赖回读不符")
+
+
+def publish_batch(feature, files, expected, rows):
     issues = feature / "issues"
     written = []
     pending = [name for name, _ in files]
@@ -130,7 +179,9 @@ def publish_batch(feature, files, expected):
                 expected[issues / name] = publish_new(directory, name, content.encode(), guard, linked)
                 guard()
                 written.append(uncertain.pop())
-            result = status(feature, Snapshot(feature))
+            view = Snapshot(feature)
+            result = status(feature, view)
+            verify_batch(view, rows)
             guard()
             return result
     except (ValueError, OSError) as error:
@@ -227,9 +278,12 @@ def execute(args):
     current = Snapshot(feature)
     if feature.exists() or args.approved is not None:
         status(feature, current)
-    files = [render(t) for t in json.load(sys.stdin)]
+    data = json.load(sys.stdin, object_pairs_hook=unique_fields)
+    rows = data["tickets"] if isinstance(data, dict) else data
+    files = [render(t) for t in rows]
     if not files:
         raise ValueError("草案为空")
+    publishable = check_scope(data, rows, current)
     with tempfile.TemporaryDirectory() as tmp:
         stage = Path(tmp).resolve() / feature.name
         target = stage / "issues"
@@ -240,12 +294,20 @@ def execute(args):
         for name, content in files:
             with (target / name).open("x") as output:
                 output.write(content)
-        status(stage, Snapshot(stage))
+        view = Snapshot(stage)
+        status(stage, view)
+        verify_batch(view, rows)
     digest = approval_digest(current, files)
+    if isinstance(data, dict):
+        sources = [expected[feature / name] for name in ("spec.md", "design.md")]
+        hashes = [version[-1] if version else None for version in sources]
+        digest = ownership.digest(json.dumps([digest, sorted(data["confirmed"]), hashes]).encode())
     if snapshot(issues) != expected:
         raise ValueError("工单外改，请重新预览")
     if args.approved is None:
-        return dict(ok=True, approval=digest, files=dict(files), written=False)
+        return dict(ok=True, approval=digest, files=dict(files), written=False, publishable=publishable)
+    if not publishable:
+        raise ValueError("交付单元尚未全部确认")
     if args.approved != digest:
         raise ValueError("批准摘要不匹配，请重新预览并确认")
-    return dict(publish_batch(feature, files, expected), approval=digest, written=True)
+    return dict(publish_batch(feature, files, expected, rows), approval=digest, written=True)

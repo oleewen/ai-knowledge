@@ -2,6 +2,8 @@
 from dataclasses import dataclass
 from pathlib import Path
 import sys
+import hashlib
+import json
 from graphlib import CycleError, TopologicalSorter
 import re
 
@@ -26,6 +28,34 @@ class Ticket:
     evidence: str
     blocks: list
     prose: bytes
+    snapshot: dict | None = None
+
+
+SOURCE = "SDD-Snapshot-v1 "
+
+
+def source_line(snapshot):
+    fields = {"unit", "source", "version", "requirement", "design", "shared"}
+    if not isinstance(snapshot, dict) or snapshot.keys() != fields:
+        raise ValueError("设计快照字段不完整或未知")
+    shared = snapshot["shared"]
+    if not isinstance(shared, dict):
+        raise ValueError("共享约束须为映射")
+    values = [snapshot[k] for k in fields - {"shared"}] + list(shared) + list(shared.values())
+    if any(not isinstance(v, str) or not v.strip() for v in values):
+        raise ValueError("设计快照内容不能为空")
+    raw = json.dumps(snapshot, ensure_ascii=False, sort_keys=True)
+    return SOURCE + hashlib.sha256(raw.encode()).hexdigest() + " " + raw
+
+
+def read_source(outcome):
+    lines = [line for line in outcome.split("\n") if line.startswith(SOURCE)]
+    if not lines:
+        return None
+    value = json.loads(lines[0].split(" ", 2)[-1])
+    if lines != [source_line(value)]:
+        raise ValueError("设计快照重复或来源摘要不匹配")
+    return value
 
 
 class Snapshot:
@@ -170,6 +200,15 @@ def parse_ticket(path):
         _, a, b = sections[name]
         if not content[a:b].strip():
             raise ValueError(f"缺少 {name}")
+    _, left, right = sections["Outcome"]
+    source = read_source(content[left:right].decode().replace("\r\n", "\n"))
+    if source is not None:
+        for name in ("Verification", "Evidence"):
+            if name not in sections:
+                raise ValueError(f"缺少 {name}")
+        _, left, right = sections["Verification"]
+        if not content[left:right].strip():
+            raise ValueError("缺少验证条件")
     _, a, b = sections["Acceptance Criteria"]
     criteria = content[a:b].decode().replace("\r\n", "\n")
     if re.search(r"[\r\v\f\x1c-\x1e\x85\u2028\u2029]", criteria):
@@ -190,7 +229,7 @@ def parse_ticket(path):
     requirements = content[match.end():].decode().replace("\r\n", "\n").replace("\r", "\n")
     prose = outside_fences(original, parsed)
     return Ticket(ticket, requirements.strip(), criteria,
-                  evidence, yaml_blocks(original, parsed, first, stop), prose)
+                  evidence, yaml_blocks(original, parsed, first, stop), prose, source)
 
 
 def inspect_feature(feature, *, snapshot=None):
