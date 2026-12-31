@@ -253,7 +253,7 @@ def inspect_feature(feature, *, snapshot=None):
     files = sorted(p for p in directory.iterdir() if p.suffix == ".md") if directory.exists() else []
     for path in files:
         try:
-            resolved = resolve_issue(feature, path)
+            resolved = snapshot.resolve(path)
             ticket = snapshot.get(resolved).header
         except (ValueError, yaml.YAMLError, OSError) as exc:
             errors.append({"code": "invalid", "path": path.name, "message": str(exc)})

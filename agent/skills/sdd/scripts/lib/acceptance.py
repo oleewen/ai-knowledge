@@ -8,7 +8,7 @@ import os
 
 import yaml
 
-from .evidence.requirements import _requirements, _ticket, _validate, evidence_record
+from .evidence.requirements import _requirements, _ticket, _validate, evidence_bytes, evidence_record
 from .evidence.stage import compliant
 from .tickets import Snapshot, inspect_feature, parse_markdown, yaml_blocks
 from .workspace import export_materials, read_record, snapshot as file_snapshot
@@ -194,7 +194,7 @@ def _final(snapshot, statuses, context):
         if key not in snapshot.accepted:
             _ticket(snapshot, key, None, False)
         records[key] = evidence_record(snapshot.get(snapshot.resolve(key)).blocks)
-    content = export_materials(feature, [report])[report].replace(b"\r\n", b"\n")
+    content = evidence_bytes(feature, report).replace(b"\r\n", b"\n")
     record = evidence_record(yaml_blocks(content, parse_markdown(content)))
     if single:
         inline = next(iter(records.values()))

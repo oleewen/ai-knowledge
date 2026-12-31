@@ -16,7 +16,8 @@ def read(args):
     if (path.parent.name == "archive" and is_spec_name(path.name)
             and path.is_dir() and not path.is_symlink()
             and path.resolve().parent == root / "archive"):
-        return {"ok": True, "state": "archived", "ready": [], "errors": []}
+        from .status import archived_status
+        return archived_status(path)
     feature = resolve_feature(Path.cwd(), explicit=args.feature, root=args.root)
     snapshot = Snapshot(feature)
     graph = inspect_feature(feature, snapshot=snapshot)

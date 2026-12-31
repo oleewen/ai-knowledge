@@ -69,9 +69,23 @@ class StatusTests(unittest.TestCase):
             status(self.root, root=".")
         result = status(self.root, root=".", explicit="archive/spec-demo")
         self.assertEqual(result["state"], "archived")
-        self.assertEqual(result["delivery"], "completed")
+        self.assertEqual(result["delivery"], "unknown")
+        self.assertEqual(result["acceptance"], "unknown")
+        self.assertTrue(result["acceptance_errors"])
         with self.assertRaises(WorkspaceError):
             status(self.root, root=".", explicit=archived, context="spec-other")
+
+    def test_archived_evidence_must_validate(self):
+        from scripts.api import status
+
+        path, _ = self.record("01")
+        archived = self.root / "archive" / self.feature.name
+        archived.parent.mkdir()
+        self.feature.rename(archived)
+        with patch.dict(os.environ, SDD_ACCEPTANCE_CONTEXT=json.dumps(self.context)):
+            self.assertEqual(status(self.root, root=".", explicit=archived)["delivery"], "completed")
+            (archived / "issues" / path.name).unlink()
+            self.assertEqual(status(self.root, root=".", explicit=archived)["delivery"], "unknown")
 
     def test_claim_without_lease_requires_manual_review(self):
         from scripts.api import status

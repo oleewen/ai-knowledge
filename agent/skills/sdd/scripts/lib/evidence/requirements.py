@@ -72,6 +72,17 @@ def _failures(record):
         raise ValueError(f"未解除失败 {case} ({impact})")
 
 
+def evidence_bytes(feature, name):
+    if feature.parent.name != "archive":
+        content, = export_materials(feature, [name]).values()
+        return content
+    path = feature / name
+    if (".." in path.parts or not path.is_relative_to(feature / "evidence")
+            or path.resolve() != path or not path.is_file()):
+        raise ValueError("归档证据路径无效")
+    return path.read_bytes()
+
+
 def check_references(feature, record):
     references = record.get("references", {})
     if not isinstance(references, dict):
@@ -79,7 +90,7 @@ def check_references(feature, record):
     for name, expected in references.items():
         if not _text(name) or not name.startswith("evidence/"):
             raise ValueError("外置证据必须位于 evidence/")
-        content, = export_materials(feature, [name]).values()
+        content = evidence_bytes(feature, name)
         if not content.strip() or hashlib.sha256(content).hexdigest() != expected:
             raise ValueError(f"外置证据为空或已改变 {name}")
     return references
