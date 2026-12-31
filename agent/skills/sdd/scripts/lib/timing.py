@@ -20,7 +20,7 @@ and a hash of the task directory. Query with:
   python -B scripts/sdd.py timing summary /absolute/path/to/spec-demo [--full]
 Override with SDD_TIMING_DB and SDD_TIMING_RUN for isolated runs. Set
 SDD_TIMING_EVENT per logical invocation to deduplicate retries. Never reuse
-that ID for a new attempt. A zero candidate means no revision was supplied.
+that ID for a new attempt. A zero candidate means no full revision was supplied.
 """
 import argparse
 import hashlib
@@ -223,9 +223,12 @@ def begin_command(name, args):
         identity = os.getenv("SDD_TIMING_EVENT") or os.urandom(16).hex()
         digest = hashlib.sha256(f"{name}:{identity}".encode()).digest()
         attempt = int.from_bytes(digest[:7], "big") + 1
-        # The null object ID means no candidate was supplied by this command.
-        key = (run, getattr(args, "issue", None) or "-", COMMANDS[name],
-               attempt, getattr(args, "base", None) or "0"*40)
+        issue = getattr(args, "issue", None) or "-"
+        ticket = Path(issue).stem.split("-", 1)[0] if issue.endswith(".md") else issue.rpartition("#")[2]
+        candidate = getattr(args, "base", None) or ""
+        if not re.fullmatch(r"[0-9a-f]{40}(?:[0-9a-f]{24})?", candidate):
+            candidate = "0"*40  # No verified full revision available.
+        key = (run, ticket, COMMANDS[name], attempt, candidate)
         if collect(db, "start", *key):
             return db, key
     except Exception:

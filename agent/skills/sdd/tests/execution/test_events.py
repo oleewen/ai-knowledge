@@ -107,3 +107,12 @@ class Events(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertTrue(json.loads(result.stdout)["ok"])
         self.assertIn(b"Timing unavailable", result.stderr)
+
+    def test_short_revision_and_qualified_ticket_keep_dispatch_event(self):
+        feature = self.db.parent / "spec-demo"
+        feature.mkdir()
+        self.cli("claim", feature, "spec-demo#01", "--base", "abc", "--worker", "w",
+                 "--mtime-ns", "1", "--sha256", "a"*64,
+                 SDD_TIMING_DB=str(self.db), SDD_TIMING_RUN="demo")
+        event, = timing.report(self.db, "demo")["events"]
+        self.assertEqual((event["ticket"], event["candidate"]), ("01", "0"*40))
