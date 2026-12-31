@@ -3,6 +3,7 @@ import os
 import subprocess
 import sys
 import unittest
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 import test_acceptance
@@ -34,6 +35,25 @@ class Archive(unittest.TestCase):
             self.assertEqual(before, self.snapshot())
         return data
 
+    def test_closed_stderr_and_unavailable_timing_preserve_archive_result(self):
+        import io
+        from contextlib import redirect_stderr, redirect_stdout
+        from scripts.lib.cli import main
+
+        args = ["archive", str(self.feature), "--root", str(self.root), "--apply"]
+        closed = io.StringIO()
+        closed.close()
+        with patch.dict(os.environ, SDD_TIMING_DB=str(self.root)), redirect_stderr(closed):
+            with patch.dict(os.environ, SDD_ACCEPTANCE_CONTEXT="{}"):
+                for stream in (closed, None):
+                    with redirect_stderr(stream), redirect_stdout(io.StringIO()) as out:
+                        self.assertEqual(main(args), 1)
+                        self.assertFalse(json.loads(out.getvalue())["ok"])
+                        self.assertTrue(self.feature.exists())
+            with redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(main(args), 0)
+                self.assertEqual(json.loads(out.getvalue())["state"], "archived")
+
     def test_nested_fence_does_not_hide_following_link(self):
         decision = self.feature / "decision.md"
         example = "- > ~~~md\n  > [r]: missing.md\n  > ~~~\n"
@@ -52,6 +72,34 @@ class Archive(unittest.TestCase):
 
     invoke = test_acceptance.Acceptance.invoke
     call = test_acceptance.Acceptance.call
+
+    def test_dispatch_to_delivery_summary_survives_archive(self):
+        from scripts.api import resolve_feature
+
+        consensus = self.root / "decision-consensus" / "demo.md"
+        consensus.parent.mkdir()
+        consensus.write_bytes(b"shared")
+        self.assertEqual(resolve_feature(self.root, root=self.root), self.feature)
+        self.token = ""
+        cache = TemporaryDirectory()
+        self.addCleanup(cache.cleanup)
+        with patch.dict(os.environ, SDD_TIMING_DB=os.path.join(cache.name, "run.db"),
+                        SDD_TIMING_RUN="demo", SDD_TIMING_EVENT="dispatch"):
+            self.token = self.call("acquire", self.feature, "--workspace", self.root, "--run", "r")["token"]
+            self.call("release", self.feature)
+            with patch.dict(os.environ, SDD_TIMING_EVENT="precheck", SDD_ACCEPTANCE_CONTEXT="{}"):
+                for _ in range(2):
+                    self.archive("--apply", fail=True)
+            with patch.dict(os.environ, SDD_TIMING_EVENT="verified"):
+                self.archive("--apply")
+            output = subprocess.check_output([sys.executable, "-B", CLI, "timing", "summary",
+                                              self.feature, "--full"])
+        events = json.loads(output)["events"]
+        self.assertEqual([(e["stage"], e["result"]) for e in events], [
+            ("dispatch", "ok"), ("dispatch", "ok"), ("delivery", "failed"), ("delivery", "ok")])
+        self.assertEqual(consensus.read_bytes(), b"shared")
+        with self.assertRaises(ValueError):
+            resolve_feature(self.root, root=self.root)
 
     def test_dispatch_and_concurrent_writer_block_archive(self):
         from scripts.lib.ownership import locked

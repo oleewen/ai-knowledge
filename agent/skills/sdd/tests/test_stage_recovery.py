@@ -63,6 +63,39 @@ class StageRecovery(ArchiveFixture, StageCase):
              "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null", *args],
             cwd=self.root, text=True).strip()
 
+    def test_merge_tree_change_invalidates_archive_evidence(self):
+        import os
+        from unittest.mock import patch
+
+        self.git("init", "-q", "-b", "base")
+        self.git("commit", "-qm", "base", "--allow-empty")
+        self.git("switch", "-qc", "candidate")
+        (self.root / "implementation").write_text("new")
+        self.git("add", "implementation")
+        self.git("commit", "-qm", "ticket")
+        source = self.git("rev-parse", "HEAD")
+        self.context.pop("version")
+        env = patch.dict(os.environ, SDD_ACCEPTANCE_CONTEXT=json.dumps(self.context))
+        env.start()
+        self.addCleanup(env.stop)
+        self.write(self.path, dict(self.evidence, version=source))
+        self.archive("--dry-run")
+        self.git("switch", "-q", "base")
+        (self.root / "dependency").write_text("updated")
+        self.git("add", "dependency")
+        self.git("commit", "-qm", "dependency")
+        self.git("merge", "-qm", "delivery", "candidate")
+        final = self.git("rev-parse", "HEAD")
+        self.assertEqual(self.git("diff", "--name-only", source, final), "dependency")
+        self.archive("--apply", fail=True)
+        context = dict(self.context, changed=True, impact="dependency reviewed")
+        with patch.dict(os.environ, SDD_ACCEPTANCE_CONTEXT=json.dumps(context)):
+            self.write(self.path, dict(self.evidence, version=final))
+            self.archive("--apply", fail=True)
+            self.write(self.path, dict(self.evidence, version=final, impact_analysis=context["impact"]))
+            self.archive("--apply")
+        self.git("merge-base", "--is-ancestor", source, "base")
+
     def test_merge_then_short_write(self):
         self.git("init", "-q", "-b", "base")
         self.git("commit", "-qm", "base", "--allow-empty")
