@@ -14,12 +14,18 @@
 
 工单及执行基线的数据格式各自从整数 1 开始，按[工单约束](ticket.md)和[恢复条件](execution.md)逐项核实。新旧工具不得交替维护同一活动目录。旧流程可用原配套工具完成，切换前须保全材料并另获迁移授权，不能仅补版本号后沿用旧认领或验收。
 
+## 项目共识与活动 Spec
+
+所有框架共用项目根下的 `.sdd/decision-consensus/`。按主题记录已确认的决定、依据和适用范围，另列未决项。多个 Spec 可引用同一份共识稿。正式架构决策仍遵循项目 ADR 规则。共识稿不参与活动发现、认领、归档或清理。
+
+进入正式 Spec 后，技术设计按需存入 `.sdd/spec-<slug>/design.md`。旧 plan.md 仍可作为恢复线索，文件名不能证明归属。
+
 ## 定位与委派
 
-从技能根导入 [scripts.lib.workspace](../../scripts/lib/workspace.py)。仅传入已确认且仍有效的线索。
+从技能根导入 [scripts.api](../../scripts/api.py)，旧的 scripts.lib.workspace 和 scripts.lib.acceptance 导入仍可用。查询阶段、票、验收及交付见[状态契约](state.md)。仅传入已确认且仍有效的线索。
 
-1. `resolve_feature(workspace, *, root=None, explicit=None, context=None, associated=None)` 按用户引用、确认的会话或委派引用、已核实的工作区关联依次核对。可传完整目录名、Feature 路径或其 issues 下的工单路径。单个目录名相对根，其他相对路径从 workspace 起算。完整路径可指向另一工作区，显式 root 同时约束其归属。
+1. `resolve_feature(workspace, *, root=None, explicit=None, context=None, associated=None)` 按用户引用、确认的会话或委派引用、已核实的工作区关联依次核对。可传完整目录名、Spec 路径或其 issues 下的工单路径。单个目录名相对根，其他相对路径从 workspace 起算。完整路径可指向另一工作区，显式 root 同时约束其归属。
 2. 无线索时只接受唯一活动候选。引用无效、冲突、无候选或多候选时捕获 `WorkspaceError`，请用户明确路径。文件系统异常停止处理。禁止用全局 current、分支名或最近修改时间猜测。
-3. `resolve_issue(feature, issue)` 返回原工单绝对 Path。传入原路径、相对 Feature 的 issues 路径、文件名或编号引用（如 `spec-one#02`）。编号按文件名的首段精确匹配，重号需明确路径。正文 id 与格式由工单检查负责。
+3. `resolve_issue(feature, issue)` 返回原工单绝对 Path。传入原路径、相对 Spec 的 issues 路径、文件名或编号引用（如 `spec-one#02`）。编号按文件名的首段精确匹配，重号需明确路径。正文 id 与格式由工单检查负责。
 4. 独立实施由实施者维护状态。委派时原生编排者传原工单绝对路径，sdd 独占状态维护权。实施者从该路径读取并返回证据，缺失时停止，不在新工作树补建副本。
-5. 明确要求导出时调用 `export_materials(feature, names)`，逐项传入 Feature 内相对文件名，得到路径到字节的映射。调用方核对授权范围与去向后再交付。三个接口均不落盘。
+5. 明确要求导出时调用 `export_materials(feature, names)`，逐项传入 Spec 内相对文件名，得到路径到字节的映射。调用方核对授权范围与去向后再交付。三个接口均不落盘。
