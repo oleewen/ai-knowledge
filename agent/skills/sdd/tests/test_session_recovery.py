@@ -108,6 +108,22 @@ class Dispatch(test_recovery.RecoveryFixture):
             self.assertEqual(main([*map(str, self.args), "--auto"]), 0)
         self.assertEqual(json.loads(out.getvalue())["recovered"], ["01"])
 
+    def test_unknown_document_cannot_be_auto_approved_by_owned_flag(self):
+        from unittest.mock import patch
+        from scripts.lib.cli import main
+        import os
+        identity = dict(machine="local", host="app", thread="one")
+        for path in (self.feature / ".sdd-owner", self.main / ".sdd-writer"):
+            doc = json.loads(path.read_bytes())
+            path.write_text(json.dumps(dict(doc, session=identity)))
+        draft = self.feature / "design.md"
+        draft.write_text("unknown")
+        before = version(self.ticket)
+        with patch("scripts.lib.recovery.session.verified_identity", return_value=identity), \
+                patch.dict(os.environ, SDD_TOKEN=""):
+            self.assertEqual(main([*map(str, self.args), "--owned", str(draft), "--auto"]), 1)
+        self.assertEqual(before, version(self.ticket))
+
     def test_worker_writer_is_not_an_owned_change(self):
         plan = self.call(*self.args)
         other = self.call("acquire", self.other, "--workspace", self.work, "--run", "other")
@@ -258,6 +274,31 @@ class Preflight(test_recovery.RecoveryFixture):
         result = self.call(*args)
         self.call(*args, "--approve", result["digest"])
         self.assertEqual(before, version(self.feature / "execution.yaml"))
+
+    def test_added_documents_need_explicit_ownership_and_fresh_approval(self):
+        self.token = ""
+        args = ["session-recover", self.feature]
+        paths = [self.feature / name for name in ("plan.md", "design.md", "state.yaml")]
+        for path in paths:
+            path.write_text("stage: development")
+        plan = self.call(*args)
+        self.assertEqual(plan["unknown"], sorted(map(str, paths)))
+        before = version(self.ticket)
+        owned = [flag for path in paths for flag in ("--owned", path)]
+        approval = self.call(*args, *owned)["digest"]
+        paths[1].write_bytes(paths[1].read_bytes())
+        self.call(*args, *owned, "--approve", approval, fail=True)
+        self.assertEqual(before, version(self.ticket))
+        self.assertFalse((self.feature / ".sdd-recovery.json").exists())
+
+    def test_lost_token_cannot_rotate_after_same_content_spec_edit(self):
+        import os
+        self.token = ""
+        path = self.feature / "spec.md"
+        os.utime(path, ns=(1000000000, 1000000000))
+        before = version(self.ticket)
+        self.call("session-recover", self.feature, fail=True)
+        self.assertEqual(before, version(self.ticket))
 
     def test_retire_old_anchor(self):
         import yaml

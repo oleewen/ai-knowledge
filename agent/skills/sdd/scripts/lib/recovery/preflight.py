@@ -4,8 +4,8 @@ from pathlib import Path
 from ..acceptance import requirements_digest
 from ..evidence import check_references
 from ..ownership import graph_snapshot
-from .baseline import (baseline_refs, checkout, checksum, git, materials,
-                       placeholders, ticket_refs)
+from .baseline import (OPTIONAL_DOCUMENTS, baseline_refs, checkout, checksum,
+                       document_versions, git, materials, placeholders, ticket_refs)
 from ..tickets import Snapshot, execution_records, inspect_feature
 from ..workspace import digest, read_record, resolve_feature, snapshot, verify
 
@@ -83,10 +83,16 @@ def inventory(feature, owner, owned, pending=None, retired=()):
                  for p in view.paths.values()}
         if not set(live).issubset(known):
             raise ValueError("旧基线缺少关联认领，须人工核查")
+    documents = document_versions(feature)
     for key, claim in active.items():
         entry = live.get(claim["signature"])
         root = main
         if entry:
+            if "documents" in entry:
+                for name, current in documents.items():
+                    expected = entry["documents"][name]
+                    if expected is not None and expected != current:
+                        raise ValueError(f"基线材料已变化 {name}，保留现场")
             root = Path(entry["workspace"])
             if root.resolve() != root:
                 raise ValueError("实施工作区路径异常")
@@ -121,11 +127,16 @@ def inventory(feature, owner, owned, pending=None, retired=()):
             raise ValueError("任务目录存在符号链接")
         if path.is_file():
             versions.setdefault(path, snapshot(path))
+    if document_versions(feature) != documents:
+        raise ValueError("预检期间材料已变化")
     for path, stamp in versions.items():
         verify(path, stamp)
     allowed = set(view.paths.values()) | {
         feature / name for name in (".sdd-owner", "execution.yaml", "spec.md",
-                                    "plan.md", ".sdd-recovery.json", *refs, *retired)}
+                                    ".sdd-recovery.json", *refs, *retired)}
+    # An unavailable credential cannot authenticate the old signature. Require
+    # explicit review for each optional document, including legacy plans.
+    allowed.difference_update(feature / name for name in OPTIONAL_DOCUMENTS)
     unbound = {str(p) for p in versions if p.is_relative_to(feature) and p not in allowed}
     review = set(changes) | unbound
     if not set(owned) <= review:
