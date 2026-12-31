@@ -25,7 +25,9 @@ from pathlib import Path
 WAIT = ("approval", "dependency", "resource")
 
 
-STAGES = WAIT + ("to-spec", "to-tickets", "implement", "test", "review", "rework",
+MARKERS = ("agent-create", "agent-reuse", "reopen", "evidence-reuse")
+ANNOTATIONS = MARKERS + ("critical",)
+STAGES = WAIT + ANNOTATIONS + ("to-spec", "to-tickets", "implement", "test", "review", "rework",
                  "acceptance", "merge", "cleanup")
 
 
@@ -68,6 +70,33 @@ def union(intervals):
     return total
 
 
+def breakdown(rows):
+    stages = {}
+    edges = []
+    counts = dict.fromkeys(MARKERS + ("test", "rework"), None)
+    for row in rows:
+        stage = row["stage"]
+        if row["start"] is None:
+            continue
+        if stage in counts:
+            counts[stage] = (counts[stage] or 0) + 1
+        if row["finish"] is None:
+            continue
+        start, end = row["start"], row["finish"]
+        stages.setdefault(stage, []).append((start, end))
+        if stage not in WAIT + ANNOTATIONS and end > start:
+            edges.extend(((start, 1), (end, -1)))
+    peak = active = 0
+    for _, delta in sorted(edges):
+        active += delta
+        peak = max(peak, active)
+    counts["rerun"] = sum(row["stage"] == "test" and row["attempt"] > 1
+                          and row["start"] is not None for row in rows) if counts["test"] else None
+    return {"stages": {name: union(pairs) for name, pairs in stages.items()},
+            "counts": counts,
+            "peak_parallelism": peak or None}
+
+
 def report(db, run):
     with closing(sqlite3.connect(Path(db).resolve().as_uri() + "?mode=ro", uri=True)) as conn:
         conn.row_factory = sqlite3.Row
@@ -100,13 +129,20 @@ def report(db, run):
             return max(ends) - min(starts)
         return None
 
-    work = union(pair for stage in stages if stage not in WAIT for pair in stages[stage])
-    known = union(pair for spans in stages.values() for pair in spans)
-    return {"work": work, "unknown": max(points) - min(points) - known,
+    work = union(pair for stage in stages if stage not in WAIT + ANNOTATIONS for pair in stages[stage])
+    known = union(pair for name, spans in stages.items() if name not in ANNOTATIONS for pair in spans)
+    grouped = {}
+    for row in rows:
+        if row["ticket"] != "-":
+            grouped.setdefault(row["ticket"], []).append(row)
+    return {**breakdown(rows), "elapsed": max(points) - min(points),
+            "approval": union(stages.get("approval", [])),
+            "critical_path": union(stages["critical"]) if "critical" in stages else None,
+            "tickets": {key: breakdown(group) for key, group in grouped.items()},
+            "work": work, "unknown": max(points) - min(points) - known,
             "incomplete": incomplete, "spec_to_acceptance": duration(specs, accepted),
             "ticket_to_acceptance": duration(tickets, accepted),
             "post_acceptance": duration(sorted(accepted)[-1:], cleaned),
-            "stages": {stage: union(spans) for stage, spans in stages.items()},
             "events": [dict(row) for row in rows]}
 
 
