@@ -215,3 +215,16 @@ class NativeStages(unittest.TestCase):
                 for term in (case["method"], "spec.md", "design.md", "暂停", "调用"):
                     self.assertIn(term, doc)
                 self.assertTrue(case["missing"])
+
+    def test_delivery_modes_and_delegate_limits(self):
+        refs = ROOT / "references"
+        stage = (refs / "stages/development.md").read_text()
+        for mode, rule in (("快速实现模式", "升级"), ("简单串行模式", "同一工作区"),
+                           ("复杂并行模式", "隔离工作树")):
+            self.assertRegex(stage, rf"{mode}[^\n]*{rule}")
+        for name in ("capabilities/implementation.md", "contracts/git.md"):
+            self.assertIn(f"](../{name})", stage)
+            self.assertTrue((refs / name).is_file())
+        limits = (refs / "delegation.md").read_text()
+        for rule in ("不再委派", "不传递凭据", "工单写权", "方法复用", "完整调用"):
+            self.assertIn(rule, limits)

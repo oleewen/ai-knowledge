@@ -304,3 +304,66 @@ class Ownership(unittest.TestCase):
 """)
         self.assertEqual(path.read_bytes(), b"second edit")
         self.assertIn(b"first edit", [p.read_bytes() for p in path.parent.iterdir()])
+
+    def test_guard_replacing_prepared_file_stops_publication(self):
+        from scripts.lib.ownership import publish, snapshot
+
+        path = self.root / "config"
+        path.write_bytes(b"original")
+        old = snapshot(path)
+        foreign = self.root / "foreign"
+        foreign.write_bytes(b"user edit")
+
+        def guard():
+            foreign.replace(next(self.root.glob("tmp*")))
+
+        with self.assertRaisesRegex(ValueError, "外部修改"):
+            publish(path, old, b"candidate", guard, prepared=lambda _: None)
+        self.assertEqual(snapshot(path), old)
+        self.assertEqual(next(self.root.glob("tmp*")).read_bytes(), b"user edit")
+
+    def test_interrupted_exchange_restores_only_unchanged_pair(self):
+        from scripts.lib.ownership import publish, snapshot
+
+        for edited in (None, "config", "backup"):
+            with self.subTest(edited=edited), tempfile.TemporaryDirectory() as folder:
+                path = Path(folder) / "config"
+                path.write_bytes(b"original")
+                old = snapshot(path)
+
+                def interrupted():
+                    if edited:
+                        target = path if edited == "config" else next(path.parent.glob("tmp*"))
+                        target.write_bytes(b"user edit")
+                    raise OSError("interrupted")
+
+                with self.assertRaises((OSError, ValueError)):
+                    publish(path, old, b"candidate", lambda: None, on_move=interrupted)
+                if not edited:
+                    self.assertEqual(snapshot(path), old)
+                else:
+                    backup = next(path.parent.glob("tmp*"))
+                    self.assertEqual(path.read_bytes(), b"user edit" if edited == "config" else b"candidate")
+                    self.assertEqual(backup.read_bytes(), b"user edit" if edited == "backup" else b"original")
+
+    def test_transient_read_failure_after_swap_restores_original(self):
+        from unittest.mock import patch
+        from scripts.lib.ownership import publish, snapshot
+
+        path = self.root / "config"
+        path.write_bytes(b"original")
+        old = snapshot(path)
+        read = Path.read_bytes
+        failed = False
+
+        def read_once(file):
+            nonlocal failed
+            if file == path and file.stat().st_ino != old[0] and not failed:
+                failed = True
+                raise OSError("transient read failure")
+            return read(file)
+
+        with patch.object(Path, "read_bytes", read_once), self.assertRaises(OSError):
+            publish(path, old, b"candidate", lambda: None)
+        self.assertTrue(failed)
+        self.assertEqual(snapshot(path), old)

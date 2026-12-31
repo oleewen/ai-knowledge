@@ -19,7 +19,11 @@ class Chain(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             self.replay(Path(tmp).resolve())
 
-    def replay(self, root):
+    def test_same_worker_serial_commits(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.replay(Path(tmp).resolve(), serial=True)
+
+    def replay(self, root, serial=False):
         feature = root / "spec-chain"
         issues = feature / "issues"
         issues.mkdir(parents=True)
@@ -32,7 +36,7 @@ class Chain(unittest.TestCase):
             self.assertEqual(result.returncode, code, result.stdout + result.stderr)
             return json.loads(result.stdout)
 
-        ids = [f"{i:02}" for i in range(1, 13)]
+        ids = [f"{i:02}" for i in range(1, 3 if serial else 13)]
         for i, key in enumerate(ids):
             (issues / f"{key}-step.md").write_text(
                 f'---\nformat_version: 1\nid: "{key}"\ntype: task\nstatus: pending\n'
@@ -43,7 +47,19 @@ class Chain(unittest.TestCase):
         cli("acquire", "--workspace", root, "--run", "rival", code=1)
         integrated = root / "sequence"
         integrated.write_text("")
-        for i in range(12):
+
+        def git(*args):
+            return subprocess.check_output(
+                ["git", "-c", "user.name=Fixture", "-c", "user.email=test@example.invalid",
+                 "-c", "commit.gpgsign=false", *args], cwd=root, text=True).strip()
+
+        if serial:
+            git("init", "-q")
+            (root / "user").write_text("staged")
+            git("add", "user")
+            git("add", "sequence")
+            git("commit", "-qm", "base", "--", "sequence")
+        for i in range(len(ids)):
             ready = cli("status")["ready"]
             self.assertEqual(ready, [ids[i]])
             request = dict(ready=ready, active=[], candidates={k: [str(root / k)] for k in ready})
@@ -52,10 +68,12 @@ class Chain(unittest.TestCase):
                 input=json.dumps(request), text=True)
             key, = json.loads(proposal)["batch"]
             ticket = issues / f"{key}-step.md"
-            worker = root / key
-            worker.mkdir()
+            worker = root / ("same" if serial else key)
+            worker.mkdir(exist_ok=serial)
             base = hashlib.sha256(integrated.read_bytes()).hexdigest()
-            cli("claim", key, "--base", base, "--worker", key, *version(ticket))
+            if serial:
+                base = git("rev-parse", "HEAD")
+            cli("claim", key, "--base", base, "--worker", worker.name, *version(ticket))
             subprocess.run([sys.executable, "-B", "-c",
                             "from pathlib import Path; import sys; "
                             "Path('delta').write_text(Path(sys.argv[1]).read_text().split('# 追加 ')[1][:2])",
@@ -63,7 +81,7 @@ class Chain(unittest.TestCase):
             self.assertFalse((worker / ".sdd").exists())
 
             def advance(old, new):
-                cli("update", key, "--worker", key, "--from", old, "--to", new,
+                cli("update", key, "--worker", worker.name, "--from", old, "--to", new,
                     "--mtime-ns", str(ticket.stat().st_mtime_ns), "--sha256",
                     hashlib.sha256(ticket.read_bytes()).hexdigest())
 
@@ -72,6 +90,11 @@ class Chain(unittest.TestCase):
             with integrated.open("a") as stream:
                 print((worker / "delta").read_text(), file=stream)
             self.assertEqual(integrated.read_text().splitlines(), ids[:i+1])
+            if serial:
+                git("commit", "-qm", key, "--", "sequence")
+                self.assertEqual(git("rev-parse", "HEAD^"), base)
+                self.assertEqual(git("diff", "--cached", "--name-only"), "user")
+                self.assertEqual(git("show", "HEAD:sequence").splitlines(), ids[:i+1])
             digest = subprocess.check_output([
                 sys.executable, "-B", "-c",
                 "from scripts.lib.acceptance import requirements_digest; from pathlib import Path; "
@@ -79,6 +102,10 @@ class Chain(unittest.TestCase):
                 cwd=feature, env=dict(env, PYTHONPATH=str(MODULE)), text=True).strip()
             context = dict(version=hashlib.sha256(integrated.read_bytes()).hexdigest(),
                            dirty="clean", environment=sys.version, commands="Chain.test_chain")
+            if serial:
+                from scripts.lib.acceptance import current_context
+                context = current_context(feature, {"commands": self.id()})
+                self.assertEqual(context["version"], git("rev-parse", "HEAD"))
             env["SDD_ACCEPTANCE_CONTEXT"] = json.dumps(context)
             record = dict(**context, requirements=digest, inputs=str(worker),
                           results=[f"{key} from {base} verified in order"], limitations="fixture",
