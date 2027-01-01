@@ -12,6 +12,7 @@
 
 - **查知识**。从 [README.md](README.md) 和子域索引按 `type`、`tags` 筛选 OKF 概念，按需读取正文。
 - **写文档**。按 [技能路由](agent/skills/routing.md) 区分语义族和轻流程。语义族遵循澄清、生成、烤干协议。写前授权与停点以[共享门禁](agent/modules/core/collaboration/contracts/gates.md)及对应技能的 `SKILL.md`、`references/gates.md` 为准。按 [Markdown 分类](agent/modules/core/writing/contracts/documents/markdown.md) 判定 A/B/C 后确定 `title`、H1 和 MD025 处理方式。
+- **项目共识决策设计稿**。存入项目共识决策设计稿目录，参见 [SDD 框架开发规范](agent/skills/sdd/references/contracts/workspace.md#共识决策设计稿目录)。
 - **维护入口**。根入口只保留短链。目录和实体接口查索引，渐进披露查 README，命令查[技能清单](agent/skills/README.md)。
 
 ## 变更边界
