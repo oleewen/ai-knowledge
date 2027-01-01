@@ -28,4 +28,4 @@
 
 ## 工具
 
-[本地命令](commands.md) · [项目配置](../scripts/lib/config.py)
+[本地命令](commands.md) · [项目配置](frameworks.md#新任务)
