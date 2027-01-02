@@ -15,6 +15,7 @@ from . import ownership
 from .evidence_core.requirements import _requirements
 from .acceptance import feature_status
 from .evidence_core.stage import unique_fields
+from . import business
 from .tickets import SOURCE_HEADING, Snapshot, inspect_feature, source_line
 from .workspace import resolve_feature
 
@@ -46,7 +47,9 @@ def render(ticket):
         raise ValueError("交付内容不能为空")
     _, outcome, acceptance, verification, evidence = body.split("\n## ")
     result = ticket["outcome"]
-    if "snapshot" in ticket:
+    if "behaviors" in ticket.get("snapshot", {}):
+        result += "\n\n" + business.trailer(ticket["snapshot"], result)
+    elif "snapshot" in ticket:
         result += f"\n\n{SOURCE_HEADING}\n\n" + source_line(ticket["snapshot"])
     sections = [(outcome, result),
                 (acceptance, "\n".join("- [ ] " + c.strip() for c in criteria)),
@@ -115,6 +118,13 @@ def check_scope(data, rows, current):
         if any("snapshot" in row for row in rows) or (current.feature / "design.md").exists():
             raise ValueError("有设计时须提供交付单元、快照及确认范围")
         return True
+    if "batch_version" in data:
+        if (data.keys() != {"batch_version", "tickets", "confirmed"}
+                or type(data["batch_version"]) is not int or data["batch_version"] != 2):
+            raise ValueError("业务批次字段或版本错误")
+        if any(row["type"] != "task" or "behaviors" not in row.get("snapshot", {}) for row in rows):
+            raise ValueError("业务批次仅允许带 v2 快照的实施票")
+        return False
     if data.keys() != {"tickets", "units", "confirmed"} or not isinstance(data["units"], dict):
         raise ValueError("设计批次须列出工单、交付单元及确认范围")
     units, confirmed = data["units"], data["confirmed"]
@@ -135,7 +145,7 @@ def verify_batch(view, rows):
     seen, shared = set(), {}
     for ticket in view.tickets.values():
         source = ticket.snapshot
-        if source is None:
+        if source is None or "behaviors" in source:
             continue
         unit = source["unit"]
         if unit in seen:
@@ -236,17 +246,26 @@ def execute(args):
         view = Snapshot(stage)
         status(stage, view)
         verify_batch(view, rows)
+        business_batch = isinstance(data, dict) and "batch_version" in data
+        report = {}
+        if business_batch:
+            if data["confirmed"] is not None:
+                report["coverage"] = business.coverage(
+                    data["confirmed"], view.tickets.values(), {row["id"] for row in rows})
+            if args.approved is not None:
+                raise ValueError("业务批次当前仅支持预览")
     digest = approval_digest(current, files)
     if isinstance(data, dict):
         sources = [expected[feature / name] for name in ("spec.md", "design.md")]
         hashes = [version[-1] if version else None for version in sources]
-        digest = ownership.digest(json.dumps([digest, sorted(data["confirmed"]), hashes]).encode())
+        scope = data["confirmed"] if business_batch else sorted(data["confirmed"])
+        digest = ownership.digest(json.dumps([digest, scope, hashes], sort_keys=True).encode())
     elif spec := expected[feature / "spec.md"]:
         digest = ownership.digest(json.dumps([digest, spec[-1]]).encode())
     if snapshot(issues) != expected:
         raise ValueError("工单外改，请重新预览")
     if args.approved is None:
-        return dict(ok=True, approval=digest, files=dict(files), written=False, publishable=publishable)
+        return dict(ok=True, approval=digest, files=dict(files), written=False, publishable=publishable, **report)
     if not publishable:
         raise ValueError("交付单元尚未全部确认")
     if args.approved != digest:

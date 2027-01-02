@@ -401,6 +401,21 @@ runpy.run_path(sys.argv[0], run_name='__main__')
         return dict(tickets=rows, units={"U01": ["01", []], "U02": ["02", ["01"]]},
                     confirmed=["U01", "U02"])
 
+    def test_snapshot_heading_in_legacy_outcome(self):
+        from scripts.lib.tickets import parse_ticket
+
+        data = self.plan()
+        preview = json.loads(self.unified(data).stdout)
+        path = self.feature / "01-switch.md"
+        text = preview["files"][path.name]
+        for heading in ("SDD 设计快照 v2", "SDD 设计快照 v9"):
+            with self.subTest(heading=heading):
+                path.write_text(text.replace("## Outcome", f"## Outcome\n\n### {heading}"))
+                with self.assertRaises(ValueError):
+                    parse_ticket(path)
+        path.write_text(text.replace("## Outcome", "## Outcome\n\n### SDD 设计快照说明"))
+        self.assertEqual(parse_ticket(path).snapshot, data["tickets"][0]["snapshot"])
+
     def test_design_survives_hidden_plan_and_evidence(self):
         from scripts.api import requirements_digest
         from scripts.lib.tickets import parse_ticket
@@ -474,3 +489,120 @@ runpy.run_path(sys.argv[0], run_name='__main__')
             path.write_text(damaged)
             with self.assertRaises(ValueError):
                 parse_ticket(path)
+
+    def business(self):
+        behaviors = {"申请": ["状态机", "幂等"], "审核": ["状态机"]}
+        base = dict(source="退款", version="v3", shared={"C01": "v2"})
+        rows = []
+        for index, (name, refs) in enumerate(behaviors.items(), 1):
+            body = (f"### 目标\n退款{name}\n### 需求\n核对订单\n### 接口变化\n无 → 订单号必填\n"
+                    "### 数据变化\n无 → 状态字段\n### 共享约束\nC01 v2 仅待审可通过\n"
+                    "### 前置\n无\n### 验证预期\n缺订单号返回 400\n"
+                    "```md\n### 需求\nSDD-Snapshot-v9 示例\n```")
+            if index == 1:
+                body += "\n重复申请按订单号幂等"
+            rows.append(dict(self.migration(), id=str(index), title=name, outcome=body,
+                             snapshot=dict(base, shared=base["shared"].copy(), behaviors={name: refs.copy()})))
+        return dict(batch_version=2, tickets=rows, confirmed=dict(base, behaviors=behaviors))
+
+    def test_business_preview_and_readback(self):
+        from scripts.lib.tickets import parse_ticket
+
+        batch = self.business()
+        result = self.run_plan(batch)
+        self.assertEqual(result.returncode, 0, result.stdout)
+        preview = json.loads(result.stdout)
+        self.assertFalse(preview["publishable"])
+        self.assertNotEqual(self.run_plan(batch, "--approved", preview["approval"]).returncode, 0)
+        self.assertFalse((self.feature / "issues").exists())
+        path = self.feature / "1-switch.md"
+        text = preview["files"][path.name]
+        self.assertEqual(text.count("订单号必填"), 1)
+        path.write_bytes(text.replace("\n", "\r\n").encode())
+        self.assertEqual(parse_ticket(path).snapshot, batch["tickets"][0]["snapshot"])
+        for damaged in (text.replace("订单号必填", "选填"), text.replace("v2 ", "v8 "),
+                        text.replace("SDD 设计快照 v2", "SDD 设计快照说明"),
+                        re.sub(r"(?m)^SDD-Snapshot-v2 .*", "", text),
+                        text.replace("SDD-Snapshot-v2", "SDD-Snapshot-v1"),
+                        text.replace("SDD-Snapshot-v2", "SDD-Snapshot-v3")):
+            path.write_text(damaged)
+            with self.assertRaises(ValueError):
+                parse_ticket(path)
+
+    def test_business_independent_scope(self):
+        for change, error in [
+            (lambda b: b["tickets"].pop(), "审核"),
+            (lambda b: b["tickets"][0]["snapshot"]["behaviors"]["申请"].pop(), "幂等"),
+            (lambda b: b.update(coverage={}), "字段"),
+            (lambda b: b["tickets"][1]["snapshot"]["shared"].clear(), "共享"),
+            (lambda b: b["tickets"][1]["snapshot"]["shared"].update(C01="v1"), "共享"),
+            (lambda b: b["tickets"][1]["snapshot"]["behaviors"].update(未知=["状态机"]), "未知"),
+            (lambda b: b["tickets"].append(dict(b["tickets"][0], id="3")), "重复"),
+        ]:
+            batch = self.business()
+            change(batch)
+            result = self.run_plan(batch)
+            self.assertNotEqual(result.returncode, 0, result.stdout)
+            self.assertIn(error, result.stdout)
+
+    def test_business_existing_joint_and_deferred(self):
+        batch = self.business()
+        preview = json.loads(self.run_plan(batch).stdout)
+        issues = self.feature / "issues"
+        issues.mkdir()
+        (issues / "1-switch.md").write_text(preview["files"]["1-switch.md"])
+        batch["tickets"].pop(0)
+        batch["confirmed"].update(joint={"申请": "D12"}, deferred={"通知": "D13"},
+                                  delivered={"查询": "release-8"})
+        batch["confirmed"]["behaviors"].update(通知=["短信"], 查询=["列表"])
+        batch["tickets"][0]["snapshot"]["behaviors"]["申请"] = ["状态机"]
+        result = self.run_plan(batch)
+        self.assertEqual(result.returncode, 0, result.stdout)
+        report = json.loads(result.stdout)["coverage"]
+        self.assertEqual(report["申请"], {"1": ["状态机", "幂等"], "2": ["状态机"]})
+        batch["confirmed"]["deferred"]["通知"] = ""
+        self.assertNotEqual(self.run_plan(batch).returncode, 0)
+
+    def test_business_markdown_and_unconfirmed_preview(self):
+        batch = self.business()
+        batch["confirmed"] = None
+        preview = json.loads(self.run_plan(batch).stdout)
+        self.assertFalse(preview["publishable"])
+        self.assertNotIn("coverage", preview)
+        row = batch["tickets"][0]
+        original = row["outcome"]
+        for before, after in [("### 前置", "### 需求"), ("### 前置", "前置"),
+                              ("C01 v2", "C01 v3"), ("### 需求", "SDD-Snapshot-v2 假快照")]:
+            row["outcome"] = original.replace(before, after)
+            self.assertNotEqual(self.run_plan(batch).returncode, 0, after)
+        row.pop("snapshot")
+        row["outcome"] = original
+        self.assertNotEqual(self.run_plan(batch).returncode, 0)
+
+    def test_business_batch_counts_only_applicable_existing_behaviors(self):
+        batch = self.business()
+        preview = json.loads(self.run_plan(batch).stdout)
+        issues = self.feature / "issues"
+        issues.mkdir()
+        (issues / "1-switch.md").write_text(preview["files"]["1-switch.md"])
+        batch["tickets"].pop(0)
+        batch["confirmed"]["behaviors"].pop("申请")
+        batch["tickets"][0]["blocked_by"] = ["1"]
+        result = self.run_plan(batch)
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertEqual(json.loads(result.stdout)["coverage"], {"审核": {"2": ["状态机"]}})
+        batch["tickets"][0]["blocked_by"] = ["2"]
+        self.assertNotEqual(self.run_plan(batch).returncode, 0)
+
+    def test_business_rejects_unknown_shared_version_even_if_both_claim_it(self):
+        batch = self.business()
+        batch["confirmed"]["shared"]["C01"] = "unknown"
+        for row in batch["tickets"]:
+            row["snapshot"]["shared"]["C01"] = "unknown"
+            row["outcome"] = row["outcome"].replace("C01 v2", "C01 unknown")
+        self.assertNotEqual(self.run_plan(batch).returncode, 0)
+
+    def test_business_duplicate_after_fence(self):
+        batch = self.business()
+        batch["tickets"][1]["outcome"] += "\nSDD-Snapshot-v2 duplicate"
+        self.assertNotEqual(self.run_plan(batch).returncode, 0)
