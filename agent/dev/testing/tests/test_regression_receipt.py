@@ -109,3 +109,24 @@ class Receipt(TinyCheckout, unittest.TestCase):
         report.write_text('{"complete": false, "results": []}')
         self.assertEqual(gate.preview()["missing"], ["integration"])
         self.assertEqual(gate.ensure()["full"], first["full"])
+
+    def test_lock_symlink_cannot_create_external_file(self):
+        gate = Gate(self.repo)
+        gate.root.mkdir()
+        outside = self.repo.parent / "outside"
+        (gate.root / "round.lock").symlink_to(outside)
+        with self.assertRaises(ValueError):
+            gate.ensure()
+        self.assertFalse(outside.exists())
+
+    def test_locked_recheck_detects_selection_change_without_running_planner(self):
+        self.rules.write_text('REPOSITORY_QUICK=("${TEST_SELECTION:-smoke}")\n'
+                              'echo plan >> ../plans\nrun_suite() { echo OK; }\n')
+        gate = Gate(self.repo)
+        evidence = gate.ensure()
+        counter = self.repo.parent / "plans"
+        before = counter.read_bytes()
+        with patch.dict(os.environ, TEST_SELECTION="different"):
+            with self.assertRaises(ValueError):
+                gate.recheck(evidence)
+        self.assertEqual(counter.read_bytes(), before)

@@ -23,7 +23,7 @@ EXCLUDED = {".git", ".venv", ".worktrees", ".sdd", ".agent-regression", ".agents
             ".ruff_cache", "node_modules", ".DS_Store"}
 TOOL_ENV = ("PATH", "BASH5", "TEST_BASH5", "TEST_PYTHON", "PYTHON", "KNOWLEDGE_PYTHON")
 PARAM_ENV = ("PYTHONPATH", "LANG", "LC_ALL", "TZ", "CI", "PYTHONHASHSEED",
-             "PYTEST_ADDOPTS", "PYTEST_DISABLE_PLUGIN_AUTOLOAD", "TEST_FAIL_FAST")
+             "PYTEST_ADDOPTS", "PYTEST_DISABLE_PLUGIN_AUTOLOAD", "TEST_FAIL_FAST", "TEST_SELECTION")
 
 
 def fingerprint(repo):
@@ -180,7 +180,15 @@ class Gate:
         if self.root.is_symlink():
             raise ValueError("回归目录不能为链接")
         self.root.mkdir(exist_ok=True)
-        with (self.root / "round.lock").open("a") as lock:
+        directory = os.open(self.root, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+        try:
+            flags = os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK
+            fd = os.open("round.lock", flags, 0o600, dir_fd=directory)
+        except OSError as exc:
+            raise ValueError("无法安全打开回归轮次锁") from exc
+        finally:
+            os.close(directory)
+        with os.fdopen(fd, "w") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
             return self._ensure_locked(baseline)
 
