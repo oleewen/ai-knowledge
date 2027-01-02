@@ -253,13 +253,79 @@ class Gate:
                 affected[identity] = label
             if not affected:
                 raise ValueError("影响计划为空")
-        return scope, dict.fromkeys(required), affected, affected_args
+        pending = {}
+        for label in dict.fromkeys(required):
+            if not re.fullmatch(r"[\w][\w.-]*(?::[\w./-]+:[\w.-]+)?", label):
+                raise ValueError(f"无效定向套件 {label!r}")
+            output = subprocess.check_output([*RUNNER, "--suite", label, "--print-plan"],
+                                             cwd=self.repo, env=self._environment(), text=True)
+            pair = output.split()
+            if len(pair) != 2 or pair[0] != label:
+                raise ValueError(f"定向计划身份不符 {label}")
+            pending[pair[1]] = None
+        return scope, pending, affected, affected_args
+
+    def _targeted(self, state, check, execute):
+        identity = check["identity"]
+        round_id = state["round_id"]
+        if not round_id:
+            return
+        folder = self.root / round_id / ("targeted-" + hashlib.sha256(identity.encode()).hexdigest())
+        plan = [(identity, identity)]
+
+        def verified():
+            status, _ = validate_suite(folder, plan, round_id, state["baseline"])
+            if status != "PASS":
+                return ""
+            return hashlib.sha256(read_evidence(folder / "report.json")).hexdigest()
+
+        if ":" not in identity:
+            script = self.runner.parent / identity / "run.sh"
+            if not script.is_file() or not script.resolve().is_relative_to(self.runner.parent):
+                scenarios = subprocess.run([*check["command"], "--list"], cwd=self.repo,
+                                           env=self._environment(), capture_output=True, text=True)
+                if scenarios.returncode or not scenarios.stdout.strip():
+                    if execute:
+                        raise ValueError(f"定向套件不可执行 {identity}")
+                    check.update(reason="unavailable")
+                    return
+        # Publish the digest only after both the runner and evidence checks succeed.
+        receipt = folder / "report.sha256"
+        digest = verified()
+        if digest:
+            try:
+                if read_evidence(receipt) != digest.encode():
+                    digest = ""
+            except (ValueError, OSError):
+                digest = ""
+        source = "reuse"
+        if not digest and execute:
+            if folder.exists() or folder.is_symlink():
+                folder.rename(folder.with_name(f"invalid-{uuid.uuid4().hex}"))
+            env = self._environment(TEST_ROUND_ID=round_id, TEST_BASELINE=state["baseline"])
+            subprocess.run([*check["command"], "--results-dir", folder], cwd=self.repo,
+                           env=env, stdout=subprocess.PIPE, check=True)
+            digest = verified()
+            if not digest:
+                raise ValueError(f"定向套件 {identity} 证据无效")
+            with receipt.open("xb") as stream:
+                stream.write(digest.encode())
+            source = "execute"
+        if digest:
+            check.update(status="passed", source=source, reason="verified", digest=digest,
+                         evidence=str((folder / "report.json").relative_to(self.repo)))
+        elif folder.exists() or folder.is_symlink():
+            check.update(status="invalid", reason="validation")
 
     def inspect(self, *, targets=(), required=(), base=None):
         plan = self._target_plan(targets, required, base)
         details = {}
         state = self.preview(details=details)
-        return self._diagnosis(state, details, plan)
+        result = self._diagnosis(state, details, plan)
+        for check in result["checks"]:
+            if check["suite"] == "targeted":
+                self._targeted(state, check, execute=False)
+        return result
 
     def _diagnosis(self, state, details, plan, executed=()):
         scope, pending, affected, affected_args = plan
@@ -299,10 +365,13 @@ class Gate:
                                reason="outside_regression", evidence="", digest=""))
 
         for identity in affected:
-            pending.pop(identity, None)
-            obligation(identity, "affected", ["development", "affected"], [*RUNNER, *affected_args])
+            if identity not in pending:
+                obligation(identity, "affected", ["development", "affected"], [*RUNNER, *affected_args])
         for identity in pending:
-            obligation(identity, "targeted", [*scope, "targeted"], [*RUNNER, "--suite", identity])
+            reasons = [*scope, "targeted"]
+            if identity in affected:
+                reasons.append("affected")
+            obligation(identity, "targeted", reasons, [*RUNNER, "--suite", identity])
         for target in scope:
             for identity in TARGETS[target]:
                 obligation(identity, target, [target], [])
@@ -357,6 +426,11 @@ class Gate:
                 if diagnose or targets or required:
                     executed = {event[1] for event in events if event[0] in ("execute", "retry")}
                     result = self._diagnosis(result, {}, plan, executed=executed)
+                    targeted = [row for row in result["checks"] if row["suite"] == "targeted"]
+                    for check in targeted:
+                        self._targeted(state, check, execute=True)
+                    if targeted:
+                        self.recheck(state)
                 outcome = "PASS"
                 return result
             finally:

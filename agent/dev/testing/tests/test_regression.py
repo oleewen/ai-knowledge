@@ -125,6 +125,42 @@ class Regression(TinyCheckout, unittest.TestCase):
         self.assertEqual([(c["identity"], c["required_by"]) for c in state["checks"]],
                          [(c["identity"], c["required_by"]) for c in result["checks"]])
 
+    def test_targeted_unknown(self):
+        from agent.dev.testing.regression import Gate
+        gate = Gate(self.repo)
+        gate.ensure()
+        for name in ("unknown", "../run.sh", "release-approval"):
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                gate.ensure(required=[name])
+
+    def test_targeted_explicit(self):
+        from agent.dev.testing.regression import Gate
+        tests = self.repo / "agent/modules/example/nested/tests"
+        tests.mkdir(parents=True)
+        (tests.parent / "manifest.yaml").write_text("kind: module\nname: example/nested\n")
+        (tests / "suites.yaml").write_text(
+            "suites:\n  - id: custom\n    runner: unittest\n    path: .\n    tags: [explicit]\n")
+        shutil.copy(self.case, tests)
+        gate = Gate(self.repo)
+        gate.ensure()
+        identity = "module:example/nested:custom"
+        required = ["custom", identity]
+        state = gate.ensure(required=required)
+        self.assertEqual(["reuse", "reuse", "execute"], [c["source"] for c in state["checks"]])
+        check = state["checks"][-1]
+        self.assertEqual(identity, check["identity"])
+        report = self.repo / check["evidence"]
+        report.write_bytes(report.read_bytes() + b" ")
+        self.assertEqual("invalid", gate.inspect(required=required)["checks"][-1]["status"])
+        report.write_text("{")
+        self.assertEqual("invalid", gate.inspect(required=required)["checks"][-1]["status"])
+        self.assertEqual("{", report.read_text())
+        self.assertEqual("execute", gate.ensure(required=required)["checks"][-1]["source"])
+        (tests / self.case.name).write_text("import unittest\n@unittest.skip('skip')\n"
+                                            "class Example(unittest.TestCase):\n    def test_a(self): pass\n")
+        with self.assertRaises((ValueError, subprocess.CalledProcessError)):
+            gate.ensure(required=required)
+
     def test_target_plan_across_entries(self):
         cmd = [sys.executable, "-B", "-m", "agent.dev.testing.regression",
                "--target", "release", "--target", "source-install", "--target", "release",
@@ -133,17 +169,27 @@ class Regression(TinyCheckout, unittest.TestCase):
         def query(*args):
             return json.loads(subprocess.check_output([*cmd, *args], cwd=self.repo))
 
+        extra = self.testing / "extra"
+        extra.mkdir()
+        (extra / "run.sh").write_text("echo OK\n")
+        self.rules.write_text("REPOSITORY_QUICK=(smoke)\n"
+                              'run_suite() { echo "$1" >> .agent-regression/runs; echo OK; }\n')
         plan = query("--inspect")
         self.assertEqual(plan, query("--preflight"))
         self.assertFalse((self.repo / ".agent-regression").exists())
         result = query()
         self.assertEqual(["release", "source-install"], result["scope"])
         self.assertTrue(result["ready"])
-        self.assertEqual(plan["checks"][2:], result["checks"][2:])
+        self.assertEqual(plan["checks"][3:], result["checks"][3:])
         self.assertEqual(["execute", "execute"], [c["source"] for c in result["checks"][:2]])
-        for row in result["checks"][2:]:
+        extra_check = result["checks"][2]
+        self.assertEqual(("passed", "execute"), (extra_check["status"], extra_check["source"]))
+        self.assertTrue((self.repo / extra_check["evidence"]).is_file())
+        for row in result["checks"][3:]:
             self.assertEqual(("planned", "not_run"), (row["status"], row["source"]))
         reused = query()
+        self.assertEqual("reuse", reused["checks"][2]["source"])
+        self.assertEqual(["smoke", "extra"], (self.repo / ".agent-regression/runs").read_text().splitlines())
         self.assertEqual(reused, query("--inspect"))
         self.assertEqual(reused, query("--preflight"))
 
