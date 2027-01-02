@@ -1,0 +1,179 @@
+"""Serial landing. Only a compatible host may install a trusted project policy."""
+from copy import deepcopy
+import json
+import os
+from pathlib import Path
+import re
+
+from .acceptance import requirements_digest
+from .ownership import signature, verified_claim
+from .recovery.baseline import checkout, git, signed_record
+from .tickets import parse_markdown
+from .workspace import digest, read_record, snapshot
+
+# Closed until all C02 consumers support the new lifecycle. Never CLI input.
+SERIAL_POLICY = None
+PREFIX = "SDD-Integration-v1 "
+
+
+def clean_head(root, branch):
+    identity = checkout(root)
+    if identity["branch"] != branch or git(
+            root, "status", "--porcelain", "-z", "--untracked-files=all",
+            "--ignore-submodules=none") not in ("", "?? .sdd-writer\0"):
+        raise ValueError("串行分支不符或工作树未交回干净")
+    return identity, git(root, "rev-parse", "HEAD")
+
+
+def direct(root, claim, head):
+    base = claim["base"]
+    if not re.fullmatch(r"[0-9a-f]{40}(?:[0-9a-f]{24})?", base) or base == head:
+        raise ValueError("起点须为不同的完整提交")
+    git(root, "merge-base", "--is-ancestor", base, head)
+    span = f"{base}..{head}"
+    if git(root, "rev-list", "--merges", span):
+        raise ValueError("串行提交不得含合并")
+    commits = git(root, "rev-list", "--reverse", span).splitlines()
+    paths = git(root, "diff", "--no-renames", "--name-only", "-z", base, head).split("\0")[:-1]
+    if not paths:
+        raise ValueError("无落地差异")
+    delta = git(root, "diff", "--no-ext-diff", "--no-textconv", "--binary", base, head)
+    return dict(base=base, commits=commits, paths=paths, diff=digest(os.fsencode(delta)))
+
+
+def check_plan(landing):
+    """The host audits all commits, scope and handback, and supplies trusted runners."""
+    review = SERIAL_POLICY(deepcopy(landing))
+    if not isinstance(review, dict) or not all(
+            isinstance(review.get(k), str) and review[k].strip() for k in ("scope", "handback")):
+        raise ValueError("缺少范围或交回依据")
+    if any(review.get(k) != landing[k] for k in ("commits", "diff", "claim")):
+        raise ValueError("归属核实未覆盖本次认领、完整提交或落地差异")
+    checks = review.get("checks")
+    if not isinstance(checks, list) or not checks:
+        raise ValueError("缺少落地检查")
+    plan = dict(scope=review["scope"], handback=review["handback"], checks=[])
+    runners = []
+    for check in checks:
+        fields = ("command", "inputs", "coverage", "dependencies", "environment")
+        if not isinstance(check, dict) or not all(
+                isinstance(check.get(k), str) and check[k].strip() for k in fields):
+            raise ValueError("落地检查输入不完整")
+        expected = {k: landing[k] for k in ("workspace", "identity", "head")}
+        expected.update({k: check[k] for k in fields}, result="pass",
+                        reuse=check.get("reuse") is True, formal=check.get("formal") is not False)
+        reuse = expected["reuse"] and not expected["formal"] and check.get("receipt") == expected
+        plan["checks"].append(dict(expected, source="equivalent" if reuse else "landed"))
+        if not reuse:
+            runners.append(check.get("run"))
+    return plan, runners
+
+
+def integrate(args, ticket, owner, token, graph, path, body, nl):
+    key = ticket["id"]
+    if SERIAL_POLICY is None:
+        raise ValueError("消费者未就绪，禁止登记 integrated")
+    if ticket["status"] != "implemented" or key in graph["unmet_dependencies"]:
+        raise ValueError("须已实施且前置可用")
+    claim = verified_claim(ticket, owner, token)
+    root = Path(owner["workspace"])
+    identity, head = clean_head(root, claim.get("branch"))
+    requirements = requirements_digest(path.parent.parent, key)
+    if (head != args.expected_head or head != args.commit or not isinstance(args.self_check, str)
+            or not args.self_check.strip()
+            or requirements != claim["requirements_digest"]):
+        raise ValueError("提交、预期头、需求或自检依据不符")
+    landing = dict(issue=key, workspace=str(root), identity=identity, head=head,
+                   claim=ticket["claim"]["signature"], requirements=requirements,
+                   self_check=args.self_check, **direct(root, claim, head))
+    review, runners = check_plan(landing)
+    for run in runners:
+        if not callable(run) or run() is not True:
+            raise ValueError("落地检查失败")
+    if check_plan(landing)[0] != review or clean_head(root, claim["branch"]) != (identity, head):
+        raise ValueError("落地现场或检查输入变化")
+    record = dict(landing, review=review)
+    record["signature"] = signature(token, "integrate:" + key, record)
+    ticket["status"] = "integrated"
+    line = (PREFIX + json.dumps(record, sort_keys=True)).encode()
+    for section in parse_markdown(body)["sections"]:
+        if section["level"] == 2 and section["heading"] == "Evidence":
+            start = section["start_byte"]
+            end = start + len(body[start:].splitlines()[0])
+            return body[:end] + nl * 2 + line + nl + body[end:]
+    return body.rstrip() + nl * 2 + b"## Evidence" + nl * 2 + line + nl
+
+
+def available(view, key):
+    """A live signed landing permits implementation only, never acceptance."""
+    try:
+        parsed = view.get(view.resolve(key))
+        claim = parsed.header["claim"]
+        lines = [s for s in parsed.evidence.splitlines() if s.startswith(PREFIX)]
+        if not lines:
+            return False
+        record = json.loads(lines[0][len(PREFIX):])
+        impact = parsed.header.get("impact")
+        if impact and (impact["action"] == "rework" or impact["requirements"] != claim["requirements_digest"]):
+            return False
+        token = os.environ.get("SDD_TOKEN", "")
+        lease = view.feature / ".sdd-owner"
+        owner = read_record(lease, snapshot(lease))
+        root = Path(claim["workspace"])
+        writer = root / ".sdd-writer"
+        if (not token or not owner or owner["proof"] != digest(token.encode())
+                or owner["feature"] != str(view.feature) or owner["workspace"] != str(root)
+                or owner["run"] != claim["run"] or read_record(writer, snapshot(writer)) != owner
+                or not signed_record(token, key, claim)
+                or not signed_record(token, "integrate:" + key, record)
+                or record["claim"] != claim["signature"]
+                or record["requirements"] != requirements_digest(view.feature, key)
+                or checkout(root) != record["identity"]):
+            return False
+        git(root, "merge-base", "--is-ancestor", record["head"], "HEAD")
+        if git(root, "--literal-pathspecs", "diff", "--name-only",
+               record["head"], "HEAD", "--", *record["paths"]):
+            return False
+        return record["head"]
+    except (ValueError, OSError, IndexError, KeyError, TypeError):
+        return False
+
+
+def contains_requirements(graph, key, root):
+    """Check a newly provisioned checkout against the verified dependency closure."""
+    if not graph["ok"] or key not in graph["ready"]:
+        return False
+    heads = graph.get("integrated_heads", {})
+    pending = list(graph["dependencies"][key])
+    seen = set()
+    try:
+        if Path(git(root, "rev-parse", "--show-toplevel")).resolve() != root:
+            return False
+        head = git(root, "rev-parse", "HEAD")
+        while pending:
+            ref = pending.pop()
+            if ref in seen:
+                continue
+            seen.add(ref)
+            if graph["statuses"][ref] == "integrated":
+                if head not in heads.values():
+                    return False
+                git(root, "merge-base", "--is-ancestor", heads[ref], head)
+            pending.extend(graph["dependencies"][ref])
+        return git(root, "rev-parse", "HEAD") == head
+    except (OSError, ValueError, KeyError):
+        return False
+
+
+def require_serial_start(args, owner, graph, issue):
+    root = Path(owner["workspace"])
+    _, head = clean_head(root, args.branch)
+    heads = graph["integrated_heads"]
+    integrated = {key for key, state in graph["statuses"].items() if state == "integrated"}
+    if (args.base != head or heads.keys() != integrated or head not in heads.values()
+            or not contains_requirements(graph, issue, root)):
+        raise ValueError("串行复用须从最近核实的集成头开始")
+    for landed in heads.values():
+        git(root, "merge-base", "--is-ancestor", landed, head)
+    if any(s in ("claimed", "implemented") for s in graph["statuses"].values()):
+        raise ValueError("串行工作区仍有活动认领")

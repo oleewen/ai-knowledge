@@ -21,7 +21,15 @@ class Dispatch(unittest.TestCase):
         return json.loads(result.stdout)
 
     def test_documented_example(self):
-        commands = (ROOT / "references/commands.md").read_text()
+        refs = ROOT / "references"
+        for page in ("commands.md", "contracts/execution.md"):
+            source = refs / page
+            section = source.read_text().split("## 批次建议\n", 1)[1]
+            link = re.search(r"\(([^)]+)#批次建议\)", section)
+            self.assertIsNotNone(link, page)
+            target = source.parent / link[1]
+            self.assertEqual(target, refs / "contracts/scheduling.md")
+        commands = target.read_text().split("## 批次建议\n", 1)[1]
         examples = re.findall(r"```json\s+(.+?)\s*```", commands, re.S)
         raw, = [example for example in examples if example.startswith("{")]
         self.assertEqual(self.run_cli(raw, 0)["batch"], ["01"])

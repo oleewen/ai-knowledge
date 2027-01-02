@@ -403,9 +403,13 @@ def _publish_business(feature, expected, data, files, approved, authorize):
         stack.callback(os.close, root)
         directory = os.open(issues, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
         stack.callback(os.close, directory)
-        if (not os.path.samestat(os.fstat(root), feature.lstat())
-                or not os.path.samestat(os.fstat(directory), issues.lstat())):
-            raise ValueError("发布目录被替换")
+
+        def verify_directories():
+            if (not os.path.samestat(os.fstat(root), feature.lstat())
+                    or not os.path.samestat(os.fstat(directory), issues.lstat())):
+                raise ValueError("发布目录被替换")
+
+        verify_directories()
         guard()
         if version:
             if saved != encode(version.device, version.inode):
@@ -419,14 +423,15 @@ def _publish_business(feature, expected, data, files, approved, authorize):
         for name, body in files:
             if name not in present:
                 guard()
-                created = filesystem.create_exclusive(issues, name, body.encode())
-                expected[issues / name] = created[1:]
+                expected[issues / name] = publish_new(
+                    directory, name, body.encode(), guard, lambda: None)
                 os.fsync(directory)
         if len(present) == len(files):
             os.fsync(directory)
         guard()
         result = validate_batch(Snapshot(feature), rows, data["confirmed"])
         guard()
+        verify_directories()
         os.unlink(PENDING, dir_fd=root)
         os.fsync(root)
         return dict(result, approval=approved, written=len(present) < len(files))

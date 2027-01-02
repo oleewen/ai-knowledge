@@ -246,7 +246,7 @@ def dirty(root, main, feature, evidence, records, token):
     return False
 
 
-def execution(args):
+def execution(args, *, check=None):
     feature = resolve_feature(Path.cwd(), explicit=args.feature, root=args.root)
     token = os.environ.get("SDD_TOKEN", "")
     lease = feature / ".sdd-owner"
@@ -280,6 +280,8 @@ def execution(args):
                 if requirements_digest(feature, key) != requirements:
                     raise ValueError("要求已变化")
 
+            if check:
+                check()
             return decide(args, feature, main, token, ticket, requirements, guard)
 
 
