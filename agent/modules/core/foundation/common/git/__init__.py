@@ -84,15 +84,17 @@ def index(repository, *, paths=(), stage=False):
     return _query(repository, "ls-files", "-z", *flags, "--", *paths)
 
 
-def diff(repository, *, paths=(), cached=False, base=None, target=None, renames=True):
+def diff(repository, *, paths=(), cached=False, base=None, target=None, renames=None):
     if target is not None and (base is None or cached):
         raise ValueError("target requires a base and excludes cached")
     revisions = [rev for rev in (base, target) if rev is not None]
     if any(not rev or rev.startswith("-") for rev in revisions):
         raise ValueError("expected revisions, not options")
     flags = ["--cached"] if cached else []
+    if renames is not None:
+        flags.append("--find-renames" if renames else "--no-renames")
     # Without a repository Git can silently switch to a filesystem comparison.
     _query(repository, "rev-parse", "--git-dir")
     return _query(repository, "diff", "--no-ext-diff", "--no-textconv", "--binary",
-                  "--find-renames" if renames else "--no-renames", *flags, *revisions,
+                  *flags, *revisions,
                   "--", *paths)

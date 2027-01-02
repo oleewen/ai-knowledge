@@ -12,11 +12,20 @@ from modules.core.foundation.common.git import inspect
 
 def fixture_git(root, *args):
     env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
-    env.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
     return subprocess.check_output(["git", *args], cwd=root, env=env)
 
 
-class GitTests(TestCase):
+class IsolatedGitTestCase(TestCase):
+    def setUp(self):
+        # Queries strip GIT_* variables, so isolate both processes via HOME and XDG.
+        home = tempfile.TemporaryDirectory()
+        self.addCleanup(home.cleanup)
+        environment = patch.dict(os.environ, HOME=home.name, XDG_CONFIG_HOME=home.name)
+        environment.start()
+        self.addCleanup(environment.stop)
+
+
+class GitTests(IsolatedGitTestCase):
     def test_temp_repo(self):
         with tempfile.TemporaryDirectory() as tmp:
             with self.assertRaises(subprocess.CalledProcessError):
@@ -31,8 +40,9 @@ class GitTests(TestCase):
             self.assertFalse((Path(tmp) / ".git/index").exists())
 
 
-class QueryTests(TestCase):
+class QueryTests(IsolatedGitTestCase):
     def setUp(self):
+        super().setUp()
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name).resolve() / "repo"
@@ -189,6 +199,22 @@ class QueryTests(TestCase):
         self.assertNotEqual(sha256(git.diff(self.root, base=base)).hexdigest(), expected)
         self.assertNotEqual(git.diff(self.root, base=base, target=tree, renames=False), legacy)
 
+    def test_diff_inherits_disabled_renames_unless_overridden(self):
+        self.git("config", "diff.renames", "false")
+        (self.root / "old").write_bytes(b"move me")
+        self.git("add", "old")
+        base = self.commit()
+        self.git("mv", "old", "new")
+        tree = self.git("write-tree").decode().strip()
+        legacy = self.git("diff", "--no-relative", "--ignore-submodules=none",
+                          "--no-ext-diff", "--no-textconv", "--binary", base, tree)
+        self.assertIn(b"deleted file mode", legacy)
+        actual = git.diff(self.root, base=base, target=tree)
+        self.assertEqual(sha256(actual).digest(), sha256(legacy).digest())
+        self.assertEqual(actual, legacy)
+        forced = git.diff(self.root, base=base, target=tree, renames=True)
+        self.assertIn(b"rename from old", forced)
+
     def test_diff_outside_repository_does_not_compare_loose_files(self):
         outside = self.root.parent
         for name in ("one", "two"):
@@ -197,7 +223,13 @@ class QueryTests(TestCase):
             git.diff(outside, paths=["one", "two"])
 
 
-class FixtureIsolationTests(TestCase):
+class FixtureIsolationTests(IsolatedGitTestCase):
+    def test_chapter_digest_ignores_host_diff_prefix_config(self):
+        with tempfile.TemporaryDirectory() as home:
+            (Path(home) / ".gitconfig").write_text("[diff]\n    noprefix = true\n")
+            with patch.dict(os.environ, HOME=home, XDG_CONFIG_HOME=home):
+                QueryTests("test_chapter_review_matches_legacy_binary_patch_and_digest").debug()
+
     def test_inherited_git_environment_cannot_redirect_fixture_writes(self):
         with tempfile.TemporaryDirectory() as tmp:
             host = Path(tmp).resolve()
