@@ -21,6 +21,17 @@ def deployment_root(path):
     return path
 
 
+def check_modules(directory, recursive=True):
+    """Check package contents before imports, including lazy imports and bytecode."""
+    if directory.is_symlink():
+        raise SystemExit(f"模块须位于可信部署路径: {directory}")
+    for path in directory.iterdir():
+        if path.is_symlink():
+            raise SystemExit(f"模块须位于可信部署路径: {path}")
+        if path.name.isidentifier() and (recursive or path.name == "__pycache__") and path.is_dir():
+            check_modules(path)
+
+
 def main():
     if not sys.flags.isolated or not sys.dont_write_bytecode:
         raise SystemExit("宿主须使用 python -I -B")
@@ -32,10 +43,28 @@ def main():
     roots = (deployment_root(host), deployment_root(skill))
     if any(path.is_relative_to(workspace) or workspace.is_relative_to(path) for path in roots):
         raise SystemExit("宿主和技能须独立于候选工作区")
-    for path in (host / "dev/testing/regression.py", skill / "scripts/lib/cli.py",
-                 skill / "scripts/lib/completion_host.py"):
-        if path.resolve(strict=True) != path:
-            raise SystemExit("宿主适配器和技能入口须位于可信部署路径")
+    # Namespace packages can be shadowed by a regular package on another import path.
+    install = skill.parents[1]
+    packages = {"scripts": skill, "dev": host, "modules": install}
+    for directory in set(packages.values()):
+        for path in directory.iterdir():
+            name = path.name.split(".")[0]
+            if name in packages and (directory != packages[name] or path.name != name):
+                raise SystemExit(f"同名包遮蔽可信部署路径: {path}")
+    for entry in (host / "dev/testing/regression.py", skill / "scripts/lib/cli.py",
+                  skill / "scripts/lib/completion_host.py"):
+        if not entry.is_file():
+            raise SystemExit(f"可信部署路径缺少入口: {entry}")
+    check_modules(skill / "scripts")
+    check_modules(host / "dev", recursive=False)
+    check_modules(host / "dev/testing")
+    modules = (install / "modules").resolve(strict=True)
+    root = deployment_root(modules)
+    if root.is_relative_to(workspace) or workspace.is_relative_to(root):
+        raise SystemExit("共享模块须独立于候选工作区")
+    for directory in (modules, modules / "core", modules / "core/foundation"):
+        check_modules(directory, recursive=False)
+    check_modules(modules / "core/foundation/common")
     sys.path[:0] = [str(host), str(skill)]
     from scripts.lib.cli import main as dispatch
     from scripts.lib.completion_host import register_reader

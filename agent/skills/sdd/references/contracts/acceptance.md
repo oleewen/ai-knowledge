@@ -60,6 +60,8 @@ feature 为活动目录绝对 Path。用 `current_context(feature, supplied)` �
 
 由协调者固定可信 Python 和独立部署的 `completion_reader.py` 绝对路径（下例分别为 PYTHON 和 LAUNCHER）。从候选工作区根运行，宿主、匹配版本的 SDD 技能、依赖及工具链均须位于候选之外，禁止候选写入或指定这些路径。候选工作区与宿主仓根、独立部署的适配器和技能目录不得相同或互相包含。回读前须核对票据认领的工作区根与启动时的实际目录一致。启动器从自身所在的宿主树加载只读 R03 适配器和配套技能，分派前注册一次。普通技能包无需携带宿主代码，未注册时不得判定结案成功。
 
+允许宿主通过 skills 指向独立安装，安装也可通过 modules 指向独立共享库。启动器在导入和注册前核对解析后的部署根与候选工作区互不包含，检查 dev/testing、技能 scripts、共享 core/foundation/common 及包入口。模块树内禁止符号链接，包括延迟导入的回执模块和字节码缓存。各导入目录不得提供遮蔽上述包的同名副本。协调者须保证运行期间部署内容不变。
+
 ```bash
 "$PYTHON" -I -B "$LAUNCHER" complete "$FEATURE" < "$PREVIEW"
 "$PYTHON" -I -B "$LAUNCHER" complete "$FEATURE" --apply < "$APPLY"

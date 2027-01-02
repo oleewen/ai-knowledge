@@ -31,31 +31,40 @@ class Host(unittest.TestCase):
                 self.assertEqual(result.returncode, 1, result.stderr)
                 self.assertIn("独立于候选工作区", result.stderr)
 
-    def test_launcher_rejects_entry_files_linked_into_candidate(self):
+    def test_launcher_rejects_candidate_links_before_import(self):
         from agent.dev.testing import completion_reader
 
         reader = Path(completion_reader.__file__).resolve()
         source = reader.parents[2]
-        adapter = reader.with_name("regression.py").relative_to(source)
-        entries = (adapter, Path("skills/sdd/scripts/lib/cli.py"),
-                   Path("skills/sdd/scripts/lib/completion_host.py"))
-        for entry in entries:
+        testing = reader.parent.relative_to(source)
+        scripts = Path("skills/sdd/scripts")
+        for entry in (testing / "regression.py", testing / "receipt.py", testing / "repository",
+                      Path("scripts"), scripts / "api.py", scripts / "lib/cli.py",
+                      scripts / "lib/completion_host.py"):
             with self.subTest(entry=entry), TemporaryDirectory() as folder:
                 host = Path(folder) / "host"
                 workspace = Path(folder) / "candidate"
                 workspace.mkdir()
                 launcher = host / reader.relative_to(source)
                 launcher.parent.mkdir(parents=True)
-                shutil.copy2(completion_reader.__file__, launcher)
-                for path in entries:
-                    target = host / path
-                    target.parent.mkdir(parents=True, exist_ok=True)
-                    if path == entry:
-                        target.symlink_to(shutil.copy2(source / path, workspace))
-                    else:
-                        shutil.copy2(source / path, target)
+                shutil.copy2(reader, launcher)
+                for name in ("regression.py", "receipt.py"):
+                    shutil.copy2(reader.with_name(name), launcher.parent)
+                shutil.copytree(reader.with_name("repository"), launcher.parent / "repository")
+                shutil.copytree(source / scripts, host / scripts)
+                (host / "modules").symlink_to(source / "modules")
+                target = host / entry
+                if entry == Path("scripts"):
+                    target.mkdir()
+                    (target / "__init__.py").write_text("from pathlib import Path\nPath('executed').touch()\n")
+                candidate = target.rename(workspace / target.name)
+                target.symlink_to(candidate)
+                marker = workspace / "executed"
+                if candidate.is_file():
+                    candidate.write_text("from pathlib import Path\nPath('executed').touch()\n")
                 result = subprocess.run([sys.executable, "-I", "-B", launcher, "status", "--help"],
                                         cwd=workspace, capture_output=True, text=True)
+                self.assertFalse(marker.exists(), entry)
                 self.assertEqual(result.returncode, 1)
                 self.assertIn("可信部署路径", result.stderr)
 
