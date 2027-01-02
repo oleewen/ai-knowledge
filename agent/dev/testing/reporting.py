@@ -1,6 +1,7 @@
 '''Publish structured reports alongside the legacy TSV.'''
 from __future__ import annotations
 
+from contextlib import suppress
 import hashlib
 import json
 import os
@@ -16,6 +17,20 @@ _AGGREGATE = re.compile(r"(?m)^总计:\s*(\d+),\s*通过:\s*(\d+),\s*失败:\s*(
 _PYTEST = re.compile(r"(?mi)^=*\s*((?:\d+ (?:passed|skipped|failed|errors?|xfailed|"
                      r"xpassed|deselected|warnings?)(?:, )?)+)(?= in |[ =]*$)")
 _OUTCOMES = ("PASS", "FAIL", "SKIP", "ERROR", "NOT_RUN")
+
+
+def diagnostic(operation, *args, **kwargs):
+    """Even a broken optional module must not block evidence or preflight."""
+    try:
+        if __package__:
+            from . import measurement
+        else:
+            import measurement
+        return getattr(measurement, operation)(*args, **kwargs)
+    except Exception as error:
+        with suppress(Exception):
+            print(f"计时未知 {operation}: {error}", file=sys.stderr)
+        return None
 
 
 def log_result(text, code, processes=None):
@@ -177,7 +192,7 @@ def _row_status_errors(outcome_name: str, code: int | None, status: str) -> list
     return errors
 
 
-def publish(batch, work):
+def publish(batch, work, start=None):
     """发布报告；保留旧 status/TSV 语义，并增加逐行证据校验。"""
     work = Path(work)
     structural_errors: list[str] = []
@@ -293,6 +308,8 @@ def publish(batch, work):
             row_errors.extend(f"{label}: {item}" for item in row_verification_errors)
 
     if batch is None:
+        if start is not None:
+            diagnostic("suites", work, start, results)
         return not structural_errors
     counts = {key: sum(row["details"]["outcome"] == key for row in results) for key in _OUTCOMES}
     executed = {row["execution"]["label"] for row in results
@@ -325,10 +342,12 @@ def publish(batch, work):
     tmp = Path(batch) / ".report"
     tmp.write_text(json.dumps(document, ensure_ascii=False), encoding="utf-8")
     tmp.replace(Path(batch) / "report.json")
+    if start is not None:
+        diagnostic("suites", work, start, results)
     return not structural_errors
 
 
 if __name__ == "__main__":
     batch = Path(sys.argv[1]) if sys.argv[1] else None
-    clean = publish(batch, Path(sys.argv[2]))
+    clean = publish(batch, Path(sys.argv[2]), *sys.argv[3:])
     raise SystemExit(0 if clean else 1)

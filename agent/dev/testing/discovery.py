@@ -2,17 +2,60 @@
 import argparse
 import json
 import os
+import stat
 import subprocess
 import sys
 from pathlib import Path
 
 
+def read_regular(path):
+    fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW)
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            raise ValueError(f"{path}: expected regular file")
+        with os.fdopen(fd, closefd=False) as stream:
+            return stream.read()
+    finally:
+        os.close(fd)
+
+
 def read_yaml(path):
     import yaml
     try:
-        return yaml.safe_load(path.read_text())
+        return yaml.safe_load(read_regular(path))
     except yaml.YAMLError as error:
         raise ValueError(f"{path}: {error}") from error
+
+
+def validate_affected(root, entry, target, origin):
+    """Triggers are literal repository files or directory/**. Cases are assertions only."""
+    rules = entry["affected"]
+    if not isinstance(rules, list) or not rules or "explicit" in entry.get("tags", []):
+        raise ValueError(f"{origin}.affected: expected rules on a regular suite")
+    for index, rule in enumerate(rules):
+        where = f"{origin}.affected[{index}]"
+        if not isinstance(rule, dict) or set(rule) - {"paths", "cases"} or "paths" not in rule:
+            raise ValueError(f"{where}: expected paths and optional cases")
+        for key, names in rule.items():
+            if (not isinstance(names, list) or not names
+                    or not all(isinstance(n, str) and n.strip() for n in names)
+                    or len(set(names)) != len(names)):
+                raise ValueError(f"{where}.{key}: expected unique nonempty names")
+        for trigger in rule["paths"]:
+            directory = trigger.endswith("/**")
+            name = trigger.removesuffix("/**")
+            path = root / name
+            if (not name or Path(name).is_absolute() or ".." in Path(name).parts
+                    or Path(name).as_posix() != name or any(c in name for c in "*?[]\\")
+                    or path.resolve() != path.absolute()
+                    or not (path.is_dir() if directory else path.is_file())):
+                raise ValueError(f"{where}.paths: invalid trigger {trigger!r}")
+        for name in rule.get("cases", []):
+            script = target / name
+            if (entry["runner"] != "cases" or Path(name).name != name
+                    or not name.endswith(".sh") or script.is_symlink()
+                    or not script.is_file() or not read_regular(script).strip()):
+                raise ValueError(f"{where}.cases: invalid script {name!r}")
 
 
 def discover(root, strict=False):
@@ -78,6 +121,8 @@ def discover(root, strict=False):
                         for child in target.rglob("*"):
                             if child.is_symlink():
                                 child.resolve(strict=True).relative_to(package)
+                    if "affected" in entry:
+                        validate_affected(root, entry, target, origin)
                     suites[identity] = dict(entry, identity=identity, path=str(target),
                                             source=origin)
             except (RuntimeError, ImportError, OSError, ValueError, KeyError, TypeError) as error:
@@ -189,7 +234,10 @@ def run_suite(suite, root):
     if suite["runner"] == "contract":
         return run_contract(path, root)
     if suite["runner"] == "pytest":
-        return subprocess.call([sys.executable, "-B", "-m", "pytest", "-p", "no:cacheprovider",
+        plugin = []
+        if suite.get("identity") == "skill:agent-install:agent-install-python":
+            plugin = ["-p", "agent.dev.testing.installer_evidence"]
+        return subprocess.call([sys.executable, "-B", "-m", "pytest", *plugin, "-p", "no:cacheprovider",
                                 str(path)], cwd=root, env=_python_env(root))
     if suite["runner"] == "unittest":
         target = os.environ.get("TEST_CASE_DIR")
@@ -215,6 +263,8 @@ def run_suite(suite, root):
             code = subprocess.call([runner, script], cwd=root, env=env)
             if code:
                 return code
+            if "affected" in suite:
+                print(f"case-passed {script.name}", flush=True)
         return 0
     return subprocess.call(["bash", path], cwd=root)
 
