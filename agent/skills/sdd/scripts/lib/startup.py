@@ -611,6 +611,9 @@ def review(args, data):
         if not serial and pin["mode"] == "serial":
             for key in outstanding_serial(feature, owner, token, graph):
                 blockers.append(f"{key} 串行票尚未核实交回")
+        # Legacy inspection has no landing payload and must not consult host grants.
+        if not args.apply and (blockers or data.keys() == {"run", "workspace", "base"}):
+            return result
         from .landing_host import bind
         authority = bind(args.issue, claim, main, pin["checkout"]["branch"], data, before[str(path)])
         host = cross_host(args.issue, authority) if not blockers else None
@@ -618,6 +621,8 @@ def review(args, data):
             raise ValueError("串行执行不可启用跨分支策略")
         if serial or host is not None:
             return landing_review(args, data, feature, main, pin, before, result, host, authority)
+        if args.apply and not blockers:
+            raise ValueError("缺少宿主授权，禁止推进集成分支")
     if args.apply:
         raise ValueError("当前版本未启用该阶段的组合写入，保留现场")
     return result

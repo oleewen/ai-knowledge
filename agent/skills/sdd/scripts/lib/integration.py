@@ -12,7 +12,7 @@ from .recovery.baseline import checkout, git, signed_record
 from .tickets import parse_markdown
 from .workspace import digest, read_record, snapshot
 
-# Closed until all C02 consumers support the new lifecycle. Never CLI input.
+# In-process host adapters only. The CLI binds a per-request authority instead.
 SERIAL_POLICY = None
 CROSS_POLICY = None
 PREFIX = "SDD-Integration-v1 "
@@ -105,7 +105,7 @@ def integrate(args, ticket, owner, token, graph, path, body, nl, guard=None, pin
         raise ValueError("集成策略变化")
     serial = authority.review if authority else None
     if host is None and serial is None and SERIAL_POLICY is None:
-        raise ValueError("消费者未就绪，禁止登记 integrated")
+        raise ValueError("缺少宿主授权，禁止登记 integrated")
     if ticket["status"] != "implemented" or key in graph["unmet_dependencies"]:
         raise ValueError("须已实施且前置可用")
     claim = verified_claim(ticket, owner, token)
