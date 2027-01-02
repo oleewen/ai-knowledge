@@ -182,6 +182,36 @@ class A6IndependentInstallTests(unittest.TestCase):
                                                         "core/foundation/scripts/lib")})
         # 默认组合已有 filesystem 和 markdown，SDD 另引入 git、runtime 和 yaml。
         self.assertEqual(len(lock["packages"]), 84)
+        # 按发布矩阵固定默认组合之外的模块，避免从被测锁或依赖解析器推导期望。
+        excluded_modules = {
+            "core/collaboration/interaction/clarification",
+            "core/collaboration/session/todo",
+            "core/collaboration/workflow/cycle",
+            "core/development/modules",
+            "core/development/skills",
+            "core/engineering/common",
+            "core/engineering/stacks/build-tools/maven",
+            "core/engineering/stacks/frameworks/spring",
+            "core/engineering/stacks/languages/java",
+            "core/engineering/stacks/middleware/dubbo",
+            "core/foundation/agent/cli",
+            "core/foundation/agent/config",
+            "core/foundation/agent/resources",
+            "core/foundation/agent/workspace",
+            "core/foundation/common/logging",
+            "platform/distribution/publishing",
+            "platform/validation/reporting",
+        }
+        expected_modules = {
+            unit.removeprefix("agent/modules/") for unit in RELEASE_UNITS
+            if unit.startswith("agent/modules/")
+        } - excluded_modules
+        expected_modules.add("core/foundation/scripts/lib")
+        self.assertEqual(
+            {(row["kind"], row["name"]) for row in lock["packages"]},
+            {("skill", name) for name in expected} |
+            {("module", name) for name in expected_modules},
+        )
         self.assertFalse([p for p in (self.home / ".agents").rglob("*")
                           if p.name in {"tests", "evals", "dev", "grader.md"}])
         self.assertEqual(set(found), expected)
