@@ -163,7 +163,7 @@ def workspace_head(workspace):
     return lines[1]
 
 
-def dispatch(args):
+def dispatch(args, *, startup=None, check=None):
     feature = resolve_feature(Path.cwd(), explicit=args.feature, root=args.root)
     lease = feature / ".sdd-owner"
     acquiring = args.action in ("acquire", "single-claim")
@@ -178,12 +178,14 @@ def dispatch(args):
             if owner or not args.run.strip():
                 raise ValueError("调度权已占用或 run 为空")
             workspace = Path(args.workspace).resolve(strict=True)
-            token = secrets.token_urlsafe(32)
+            token = os.environ["SDD_TOKEN"] if startup else secrets.token_urlsafe(32)
             from .recovery.session import verified_identity
             owner = dict(session=verified_identity(), feature=str(feature), workspace=str(workspace), run=args.run,
                          started_at=datetime.now(timezone.utc).isoformat(),
                          mode="single" if args.action == "single-claim" else "dispatch",
                          proof=digest(token.encode()))
+            if startup:
+                owner["startup"] = startup
         else:
             token = os.environ.get("SDD_TOKEN", "")
             if not owner or not token or not secrets.compare_digest(
@@ -207,6 +209,9 @@ def dispatch(args):
             graph = inspect_feature(feature, snapshot=tickets)
             if not graph["ok"]:
                 return graph
+
+            if check:
+                check()
 
             def guard():
                 verify(lease, old)
@@ -337,6 +342,8 @@ def start_claim(args, owner, token, ticket, graph):
                  workspace=owner["workspace"], started_at=datetime.now(timezone.utc).isoformat())
     if args.action == "single-claim":
         claim["single"] = True
+    if getattr(args, "allocation", None):
+        claim["allocation"] = args.allocation
     if args.branch:
         claim["branch"] = args.branch
     claim["requirements_digest"] = requirements_digest(Path(owner["feature"]), key)

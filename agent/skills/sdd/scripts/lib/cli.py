@@ -8,7 +8,11 @@ from .workspace import resolve_feature
 
 
 def read(args):
-    return status(Path.cwd(), explicit=args.feature, root=args.root)
+    result = status(Path.cwd(), explicit=args.feature, root=args.root)
+    if getattr(args, "startup_status", False) and result["ok"] and result["state"] != "archived":
+        from .startup import progress
+        progress(args, result)
+    return result
 
 
 def session_preflight(args):
@@ -51,6 +55,8 @@ def main(argv=None):
     commands = parser.add_subparsers(required=True)
     commands.add_parser("timing", help="事件计时与统计")
     register(commands)
+    from .startup import register_startup
+    register_startup(commands)
     for name in ("schedule", "dispatch"):
         sub = commands.add_parser(name)
         sub.add_argument("feature", nargs="?")
@@ -76,7 +82,7 @@ def main(argv=None):
         sub = commands.add_parser(name)
         sub.add_argument("feature")
         sub.add_argument("--root")
-        sub.set_defaults(handler=read)
+        sub.set_defaults(handler=read, startup_status=name == "status")
     for name in ("acquire", "release", "claim", "update", "single-claim", "single-update"):
         sub = commands.add_parser(name)
         sub.add_argument("feature")
