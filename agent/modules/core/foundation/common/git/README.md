@@ -21,7 +21,7 @@
 | `worktrees()` | 原始 porcelain 字节，字段以 NUL 分隔，记录以双 NUL 结束 |
 | `status(*, paths=(), untracked=True, ignored=False, renames=True)` | porcelain v1 原始 NUL 字节，默认逐文件列出未跟踪项。包含忽略项时须启用未跟踪项 |
 | `index(*, paths=(), stage=False)` | 索引路径的 NUL 字节，启用 stage 时附模式、对象 ID 和阶段 |
-| `diff(*, paths=(), cached=False, base=None, target=None, renames=True)` | 含二进制补丁的原始字节。默认比较索引与工作区，cached 比较提交与索引。可指定起点，比较两个版本时同时传 base 和 target 并关闭 cached |
+| `diff(*, paths=(), cached=False, base=None, target=None, renames=None)` | 含二进制补丁的原始字节。重命名检测默认沿用 Git 配置，传入 `True` 强制开启，`False` 强制关闭。默认比较索引与工作区，cached 比较提交与索引。可指定起点，比较两个版本时同时传 base 和 target 并关闭 cached |
 
 `paths` 为相对查询目录的字面路径序列，空序列不限制范围。无匹配返回空字节。除表中约定的否定结果外，Git 失败抛出 `subprocess.CalledProcessError`，超时抛出 `subprocess.TimeoutExpired`。
 
