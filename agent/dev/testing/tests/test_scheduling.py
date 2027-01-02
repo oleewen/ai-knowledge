@@ -5,8 +5,10 @@ import platform
 import subprocess
 import sys
 import unittest
+from unittest.mock import patch
 
 from agent.dev.testing.regression import Gate
+from agent.dev.testing.sample_schedule import sample
 from agent.dev.testing.tests.test_regression import TinyCheckout
 
 
@@ -26,11 +28,20 @@ class Scheduling(TinyCheckout, unittest.TestCase):
                           isolated=isolated, outcome="PASS", load="low", coverage="same",
                           nested=1)
         rows = [dict(phase="round", temperature="cold", mode=mode,
+                     measured_load=0 if mode == "on" else 1,
                      seconds=candidate if mode == "on" else 2, conditions=conditions)
                 for mode in ["off", "on"] * 3]
         gate.root.mkdir(exist_ok=True)
         (gate.root / "schedule.json").write_text(json.dumps(
             dict(samples=rows, seconds=dict(full=1, integration=1), files=files or {})))
+
+    def test_shared_label_cannot_hide_load_skew(self):
+        os.environ["TEST_JOBS"] = "2"
+        loads = [1] + [90, 1] * 3  # warmup, then alternating serial and parallel
+        with patch("os.getloadavg", side_effect=[(n, n, n) for n in loads]):
+            with self.assertRaisesRegex(ValueError, "实测负载"):
+                sample(self.repo, "controlled")
+        self.assertFalse((Gate(self.repo).root / "schedule.json").exists())
 
     def test_sample_schedule(self):
         self.case.with_name("test_second.py").write_text(self.case.read_text())
@@ -38,10 +49,8 @@ class Scheduling(TinyCheckout, unittest.TestCase):
         gate = Gate(self.repo)
         state = gate.ensure()
         current = (gate.root / "current.json").read_bytes()
-        result = subprocess.run(
-            [sys.executable, "-B", "-m", "agent.dev.testing.sample_schedule",
-             "--isolated", "--load", "controlled"], cwd=self.repo, capture_output=True, text=True)
-        self.assertEqual(result.returncode, 0, result.stderr)
+        with patch("os.getloadavg", return_value=(0.0, 0.0, 0.0)):
+            sample(self.repo, "controlled")
         profile = json.loads((gate.root / "schedule.json").read_text())
         rows = profile["samples"]
         self.assertEqual([r["mode"] for r in rows], ["off", "on"] * 3)
@@ -50,6 +59,7 @@ class Scheduling(TinyCheckout, unittest.TestCase):
             self.assertEqual(row["conditions"]["baseline"], state["baseline"])
             record, = [data for path in (gate.root / "measurements").glob("round-*")
                        if (data := json.loads(path.read_text()))["round_id"] == row["round_id"]]
+            self.assertEqual(row["measured_load"], 0.0)
             self.assertEqual(record["elapsed"], row["seconds"])
             self.assertEqual(len(record["events"]), 3)
             slots = 1 if row["mode"] == "on" else 2
@@ -147,8 +157,22 @@ class Scheduling(TinyCheckout, unittest.TestCase):
             run = json.loads(path.read_text())
             self.assertLessEqual(run["events"][1][3], run["events"][2][2])
 
+    def test_saved_profile_requires_comparable_measured_load(self):
+        gate = Gate(self.repo)
+        self.schedule(gate)
+        path = gate.root / "schedule.json"
+        profile = json.loads(path.read_text())
+        for load in (90, None, -1, True):
+            with self.subTest(load=load):
+                for row in profile["samples"]:
+                    row["measured_load"] = load if row["mode"] == "off" else 1
+                path.write_text(json.dumps(profile))
+                gate.ensure()
+                receipt = json.loads((gate.root / "current.json").read_text())
+                self.assertEqual(receipt["jobs"], {"full": 2, "integration": 2})
+                (gate.root / "current.json").rename(gate.root / str(load))
+
     def test_explicit_suite_jobs_cannot_multiply_round_budget(self):
-        from unittest.mock import patch
         from agent.dev.testing.regression import SUITES
 
         gate = Gate(self.repo)
