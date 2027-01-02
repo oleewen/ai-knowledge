@@ -180,7 +180,8 @@ class A6IndependentInstallTests(unittest.TestCase):
                          {("skill", name) for name in expected} |
                          {("module", name) for name in ("core/engineering/contracts", "core/writing",
                                                         "core/foundation/scripts/lib")})
-        self.assertEqual(len(lock["packages"]), 81)
+        # 默认组合已有 filesystem 和 markdown，SDD 另引入 git、runtime 和 yaml。
+        self.assertEqual(len(lock["packages"]), 84)
         self.assertFalse([p for p in (self.home / ".agents").rglob("*")
                           if p.name in {"tests", "evals", "dev", "grader.md"}])
         self.assertEqual(set(found), expected)
