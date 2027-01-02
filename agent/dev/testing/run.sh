@@ -110,7 +110,20 @@ parse_args() {
   done
 }
 
+# The outer recorder owns log, even when dispatch selects the wrong suite.
+record_identity() {
+  if [[ "$MODE" == full && "${REPOSITORY_PREFLIGHT:-0}" == 1 ]]; then
+    printf '%s\n' "$1" >>"$log.identity" || return 1
+  fi
+}
+
+run_package() {
+  record_identity "${!#}" || return 1
+  "$PYTHON" -B "$ROOT/agent/dev/testing/discovery.py" "$ROOT" "$@"
+}
+
 run_integration() {
+  record_identity integration || return 1
   local item failed=0
   local -a patterns
   read -ra patterns <<<"$1"
@@ -285,7 +298,7 @@ dispatch() {
     if [[ -n "$RESULTS_DIR" || "$MODE" == full ]]; then
       cases="$(suite_log_path "$1").cases"
     fi
-    TEST_CASE_DIR="$cases" PATH="$(dirname "$BASH5"):$PATH" "$PYTHON" -B "$ROOT/agent/dev/testing/discovery.py" "$ROOT" --suite "$key"
+    TEST_CASE_DIR="$cases" PATH="$(dirname "$BASH5"):$PATH" run_package --suite "$key"
   else
     run_suite "$key"
   fi
@@ -433,7 +446,7 @@ main() {
     [[ "$MODE" == full ]] || printf 'integration integration\n' >>"$SUITE_LOG_DIR/plan"
   fi
   if [[ "$MODE" == full && "$project" == 1 ]]; then
-    "${check[@]}" --received "$SUITE_LOG_DIR" <<<"$plan" || FAILED=$((FAILED + 1))
+    "${check[@]}" --received "$SUITE_LOG_DIR" <<<"$plan" || return 1
   fi
   "$PYTHON" -B "$ROOT/agent/dev/testing/reporting.py" "$RESULTS_DIR" "$SUITE_LOG_DIR"
 

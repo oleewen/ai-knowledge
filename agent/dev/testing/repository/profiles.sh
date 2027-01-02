@@ -7,22 +7,29 @@ if [[ -d "$ROOT/agent/dev/architecture" || -d "$ROOT/agent/skills/sdd" ||
 fi
 REPOSITORY_QUICK=(bash-guard shared-runtime test-core testing-tests link-reachable bootstrap evaluation-routing high-risk-acceptance)
 
+run_repository_script() {
+  local runner="${!#}" directory
+  directory="${runner%/*}"
+  record_identity "${directory##*/}" || return 1
+  "$@"
+}
+
 run_suite() {
   local name="$1" runner
   if [[ "$name" == high-risk-acceptance ]]; then
-    "$META_ROOT/agent/dev/testing/high-risk-acceptance/run.sh"
+    run_repository_script "$META_ROOT/agent/dev/testing/high-risk-acceptance/run.sh"
     return
   elif [[ "$name" == testing-tests ]]; then
     runner="$META_ROOT/agent/dev/testing/testing-tests/run.sh"
     if [[ -f "$runner" ]]; then
-      (cd "$META_ROOT" && "$(test_bash5_command)" "$runner")
+      (cd "$META_ROOT" && run_repository_script "$(test_bash5_command)" "$runner")
     else
+      record_identity testing-tests || return 1
       (cd "$META_ROOT" && "$PYTHON" -B -m unittest discover -s agent/dev/testing/tests -p 'test_*.py' -q)
     fi
     return
   elif [[ "$name" == evaluation-routing ]]; then
-    "$META_ROOT/agent/dev/testing/evaluation-routing/run.sh"
-    return
+    run_repository_script "$META_ROOT/agent/dev/testing/evaluation-routing/run.sh"
     return
   elif [[ "$name" == */* ]]; then
     runner="$META_ROOT/$name"
@@ -32,5 +39,5 @@ run_suite() {
   [[ -f "$runner" ]] || test_fail "未找到套件 runner: $runner"
   printf '\n'
   printf '########## suite: %s ##########\n' "$name"
-  (cd "$META_ROOT" && "$(test_bash5_command)" "$runner")
+  (cd "$META_ROOT" && run_repository_script "$(test_bash5_command)" "$runner")
 }

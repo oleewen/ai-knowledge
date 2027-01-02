@@ -4,6 +4,7 @@ from collections import Counter
 import json
 import os
 from pathlib import Path
+import stat
 import subprocess
 import sys
 import unittest
@@ -46,6 +47,17 @@ def required(root):
                 yield key, "explicit" not in entry.get("tags", [])
 
 
+def read_regular(path):
+    fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW)
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            raise ValueError(f"{path}: expected regular file")
+        with os.fdopen(fd, closefd=False) as stream:
+            return stream.read()
+    finally:
+        os.close(fd)
+
+
 def verify_cases(root, packages, labels, logs, plan_only):
     tests = root / "agent/skills/sdd/tests"
     managed = {"skill:sdd:sdd": tests} if tests.is_dir() else {}
@@ -57,8 +69,8 @@ def verify_cases(root, packages, labels, logs, plan_only):
         if key not in labels or packages[key]["runner"] != "unittest" or Path(packages[key]["path"]) != path:
             raise ValueError(f"{path}: missing managed unittest {key}")
         support = path / "support"
-        original = json.loads((support / "baseline.json").read_text())["tests"]
-        mapping = json.loads((support / "test_ids.json").read_text())
+        original = json.loads(read_regular(support / "baseline.json"))["tests"]
+        mapping = json.loads(read_regular(support / "test_ids.json"))
         compare(f"{key} historical", original, mapping.keys())
         if not mapping:
             raise ValueError(f"{key}: missing historical mapping")
@@ -75,7 +87,7 @@ def verify_cases(root, packages, labels, logs, plan_only):
         compare(f"{key} mapping", mapping.values(), set(mapping.values()) & set(current))
         if logs:
             directory = logs / (labels[key].replace("/", "_") + ".log.cases")
-            records = [json.loads(file.read_text()) for file in directory.iterdir()]
+            records = [json.loads(read_regular(file)) for file in directory.iterdir()]
             compare(f"{key} collected", current, [i for r in records for i in r["collected"]])
             compare(f"{key} executed", current, [t["id"] for r in records for t in r["timings"]])
 
@@ -129,7 +141,7 @@ def main():
     parser.add_argument("--base")
     args = parser.parse_args()
     root = args.root.resolve()
-    rows = [line.split() for line in sys.stdin if line.strip()]
+    rows = [tuple(line.split()) for line in sys.stdin if line.strip()]
     packages = discover(root, strict=True)
     inventory = list(required(root))
     compare("discovery", [key for key, _ in inventory], packages.keys())
@@ -142,9 +154,22 @@ def main():
             raise ValueError(f"Full label mismatch: {label} {key}")
     labels = {key: label for label, key in rows}
     if args.received:
-        status = (args.received / "status.tsv").read_text().splitlines()
-        identities = dict(rows)
-        compare("received", expected, [identities[line.split("\t")[0]] for line in status])
+        status = read_regular(args.received / "status.tsv").splitlines()
+        received = []
+        for line in status:
+            label = line.split("\t")[0]
+            log = label.replace("/", "_") + ".log"
+            identity = read_regular(args.received / (log + ".identity"))
+            keys = identity.splitlines()
+            if len(keys) != 1 or not keys[0]:
+                raise ValueError(f"{label}: expected one received identity, got {keys}")
+            received.append((label, keys[0]))
+            directory = args.received / (log + ".cases")
+            if directory.exists():
+                for entry in directory.iterdir():
+                    if not stat.S_ISREG(entry.lstat().st_mode):
+                        raise ValueError(f"{entry}: expected regular file")
+        compare("received", rows, received)
     if args.project and "skill:sdd:sdd" not in labels:
         raise ValueError("agent/skills/sdd/tests/suites.yaml: missing skill:sdd:sdd")
     verify_cases(root, packages, labels, args.received, args.plan_only)

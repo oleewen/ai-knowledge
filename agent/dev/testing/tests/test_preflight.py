@@ -1,5 +1,6 @@
 """Black-box checks for independent Full coverage."""
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -23,7 +24,7 @@ class Coverage(unittest.TestCase):
 
     def check(self, *args, error=None):
         run = subprocess.run([sys.executable, "-B", CLI, self.root, *args],
-                             input=self.plan, capture_output=True, text=True)
+                             input=self.plan, timeout=3, capture_output=True, text=True)
         if error:
             self.assertNotEqual(run.returncode, 0)
             self.assertIn(error, run.stderr)
@@ -51,6 +52,7 @@ class Coverage(unittest.TestCase):
         status.write_text("")
         self.check("--received", logs, error="skill:demo:demo")
         status.write_text("demo\t0\tlog\n")
+        (logs / "demo.log.identity").write_text("skill:demo:demo\n")
         cases = logs / "demo.log.cases"
         cases.mkdir()
         record = cases / "result"
@@ -58,6 +60,77 @@ class Coverage(unittest.TestCase):
         self.check("--received", logs, error=case)
         record.write_text(json.dumps({"collected": [case], "timings": [{"id": case}]}))
         self.check("--received", logs)
+
+    def test_fifo_mapping_and_case_receipt_are_rejected_without_blocking(self):
+        support = self.tests / "support"
+        support.mkdir()
+        (support / "baseline.json").write_text('{"tests":["old"]}')
+        mapping = support / "test_ids.json"
+        os.mkfifo(mapping)
+        with self.subTest("mapping"):
+            self.check("--plan-only", error="test_ids.json")
+        mapping.rename(self.root / "pipe")
+        mapping.write_text('{"old":"test_demo.Demo.test_one"}')
+        logs = self.root / "logs"
+        logs.mkdir()
+        (logs / "demo.log.identity").write_text("skill:demo:demo\n")
+        cases = logs / "demo.log.cases"
+        cases.mkdir(parents=True)
+        (logs / "status.tsv").write_text("demo\t0\tlog\n")
+        os.mkfifo(cases / "blocked")
+        self.check("--received", logs, error="blocked")
+
+    def test_received_checks_actual_identity_even_for_unmanaged_suites(self):
+        logs = self.root / "logs"
+        logs.mkdir()
+        (logs / "status.tsv").write_text("demo\t0\tlog\nsmoke\t0\tlog\n")
+        self.plan += "smoke smoke\n"
+        args = ("--repository", "smoke", "--received", logs)
+        demo = logs / "demo.log.identity"
+        smoke = logs / "smoke.log.identity"
+        demo.write_text("smoke\n")
+        smoke.write_text("skill:demo:demo\n")
+        self.check(*args, error="skill:demo:demo")
+        demo.write_text("skill:demo:demo\n")
+        smoke.write_text("smoke\n")
+        self.check(*args)
+
+    def test_full_records_dispatched_target_under_original_label(self):
+        import shutil
+
+        for path in ("agent/dev/testing", "agent/modules/core/foundation/scripts/lib"):
+            shutil.copytree(CLI.parents[3] / path, self.root / path,
+                            ignore=shutil.ignore_patterns("manifest.yaml", "tests"))
+        testing = self.root / "agent/dev/testing"
+        with (testing / "repository/profiles.sh").open("a") as stream:
+            stream.write("\nREPOSITORY_QUICK=(smoke)\n")
+        (testing / "smoke").mkdir()
+        (testing / "smoke/run.sh").write_text("echo OK\n")
+        for name in ("sdd", "other"):
+            package = self.tests.parent.parent / name
+            shutil.copytree(self.tests, package / "tests")
+            (package / "manifest.yaml").write_text(f"kind: skill\nname: {name}\n")
+        support = self.tests.parent.parent / "sdd/tests/support"
+        support.mkdir()
+        (support / "baseline.json").write_text('{"tests":["old"]}')
+        (support / "test_ids.json").write_text('{"old":"test_demo.Demo.test_one"}')
+        # This miniature project has no architecture or install consumers.
+        runner = testing / "run.sh"
+        script = runner.read_text().replace('extra=(--consumers "${AFFECTED_BASE_ARGS[@]}")',
+                                            'extra=(--plan-only)')
+        for jobs in ("1", "2"):
+            for swap in (False, True):
+                with self.subTest(jobs=jobs, swap=swap):
+                    runner.write_text(script.replace('--suite "$key"',
+                        '--suite "${key//demo/other}"') if swap else script)
+                    result = subprocess.run(["bash", runner, "--full", "--no-integration",
+                                             "--jobs", jobs], cwd=self.root,
+                                            capture_output=True, text=True, timeout=20)
+                    if swap:
+                        self.assertNotEqual(result.returncode, 0)
+                        self.assertIn("received: missing=[('demo', 'skill:demo:demo')]", result.stderr)
+                    else:
+                        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
 
     def test_unknown_dependency_identifies_owner_and_target(self):
         with (self.tests.parent / "manifest.yaml").open("a") as stream:
