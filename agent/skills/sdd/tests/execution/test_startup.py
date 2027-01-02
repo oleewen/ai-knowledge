@@ -90,7 +90,7 @@ class Startup(unittest.TestCase):
         self.call("single-claim", self.feature, "--workspace", self.main,
                   "--worker", "w", "--base", self.base, *version, fail=True)
         self.assertEqual(test_ownership.version(ticket), version)
-        resumed = publisher.candidate(batch, digest)
+        resumed = publisher.run_plan(batch, "--approved", digest, "--authorized")
         self.assertEqual(resumed.returncode, 0, resumed.stderr)
         self.assertEqual(self.request("dispatch", data, "--limit", "2")["batch"], ["1", "2"])
 
@@ -218,7 +218,7 @@ class Startup(unittest.TestCase):
             row["id"] = key
         batch["tickets"][1]["blocked_by"] = ["01"]
         digest = publisher.digest(batch)
-        interrupted = publisher.candidate(batch, digest, "03-switch.md")
+        interrupted = publisher.candidate(batch, digest, "03-switch.md", token=self.token)
         self.assertEqual(interrupted.returncode, 77, interrupted.stderr)
         peer = self.feature / "issues/02-switch.md"
         work = self.root / "peer"
@@ -227,7 +227,7 @@ class Startup(unittest.TestCase):
                     resources={"01": ["a"], "02": ["b"]})
         self.assertIn("未核验", str(self.request("start", data, "02", fail=True)))
         self.assertEqual(self.call("recover", self.feature, "01")["action"], "hold")
-        resumed = publisher.candidate(batch, digest)
+        resumed = publisher.run_plan(batch, "--approved", digest, "--authorized", token=self.token)
         self.assertEqual(resumed.returncode, 0, resumed.stderr)
         self.assertEqual(self.call("status", self.feature)["ready"], ["02"])
         unknown = self.main / ".sdd/unknown"

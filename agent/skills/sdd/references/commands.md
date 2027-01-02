@@ -60,7 +60,7 @@ python -B scripts/sdd.py publish "$FEATURE"
 
 - **编号**。脚本只新增票。初次从 01 起分配未用数字字符串，补票从最大编号后追加。保留旧 ID，调整旧票前置另走需求变更流程。
 - **预览**。统一入口返回 JSON，files 为文件全文，publishable 表示结构与确认范围检查结果。approval 绑定目标绝对路径、新文件名及全文、现有工单需求和依赖。新目标预览不建目录。向用户展示预览并保留该次摘要。
-- **批准**。按[发布授权](capabilities/tickets.md)核实后将同一 JSON 输入传给 `python -B scripts/sdd.py publish "$FEATURE" --approved "$DIGEST"`。摘要只比对内容，不能代替授权。需求、依赖、重开标识或目标改变须重新预览并确认，不得自行重算摘要继续发布。仅状态、勾选或证据变化时只复检。
+- **批准**。按[发布授权](capabilities/tickets.md)核实后将同一 JSON 输入传给 `python -B scripts/sdd.py publish "$FEATURE" --approved "$DIGEST"`。v2 另须核实本次写权并追加 `--authorized`，见[整批发布和中断补发](contracts/ticket.md#v2-整批发布和中断补发)。摘要只比对内容，不能代替授权。需求、依赖、重开标识或目标改变须重新预览并确认，不得自行重算摘要继续发布。仅状态、勾选或证据变化时只复检。
 - **写入**。脚本在临时副本合图检查，锁内逐票排他新建，写后在进程内重读并输出 status。外改停写。中断时核对已写、待核实和未写清单，再用 status 复查现场。
 
 比对实际文件、dependencies、ready、waiting 和批准表，回读正文核对覆盖与接口，报告路径、图和未覆盖范围。检查通过仅证明结构有效。

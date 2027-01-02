@@ -164,7 +164,7 @@ def check_scope(data, rows, current):
             raise ValueError("业务批次字段或版本错误")
         if any(row["type"] != "task" or "behaviors" not in row.get("snapshot", {}) for row in rows):
             raise ValueError("业务批次仅允许带 v2 快照的实施票")
-        return False
+        return data["confirmed"] is not None
     if data.keys() != {"tickets", "units", "confirmed"} or not isinstance(data["units"], dict):
         raise ValueError("设计批次须列出工单、交付单元及确认范围")
     units, confirmed = data["units"], data["confirmed"]
@@ -271,6 +271,7 @@ def validate_batch(view, rows, confirmed):
 def arguments(parser):
     parser.add_argument("feature", type=Path)
     parser.add_argument("--approved", metavar="DIGEST")
+    parser.add_argument("--authorized", action="store_true", help="已独立核实本次 v2 发布写权")
 
 
 def command(args):
@@ -296,7 +297,11 @@ def execute(args, *, authorize=None):
         raise ValueError("草案为空")
     publishable = check_scope(data, rows, current)
     business_batch = isinstance(data, dict) and "batch_version" in data
-    if business_batch and args.approved is not None and authorize is not None:
+    if business_batch and args.approved is not None:
+        if authorize is None:
+            if not args.authorized:
+                raise ValueError("须独立核实本次发布写权并传入 --authorized")
+            authorize = publication_authority(current, expected)
         if data["confirmed"] is None:
             raise ValueError("业务范围尚未确认")
         try:
@@ -319,8 +324,6 @@ def execute(args, *, authorize=None):
         confirmed = data["confirmed"] if business_batch else None
         result = validate_batch(Snapshot(stage), rows, confirmed)
         report = {"coverage": result["coverage"]} if confirmed is not None else {}
-        if business_batch and args.approved is not None:
-            raise ValueError("业务批次当前仅支持预览")
     digest = scoped_digest(feature, expected, current, files, data)
     if snapshot(issues) != expected:
         raise ValueError("工单外改，请重新预览")
@@ -333,13 +336,44 @@ def execute(args, *, authorize=None):
     return dict(publish_batch(feature, files, expected, rows), approval=digest, written=True)
 
 
+def publication_authority(current, expected):
+    """固定本次授权对应的占用，在每个写入点重验。"""
+    from . import ownership
+    from .recovery.baseline import instance
+    from .recovery.transfer import require_idle
+    from .tickets import execution_records
+
+    feature = current.feature
+    lease = feature / ".sdd-owner"
+    version = ownership.snapshot(lease)
+    owner = ownership.read_record(lease, version)
+    has_active = any(current.get(p).header["status"] in ("claimed", "implemented", "integrated")
+                     for p in expected if p.parent == feature / "issues")
+    if owner:
+        writer = Path(owner["workspace"]) / ".sdd-writer"
+        stamp = ownership.snapshot(writer)
+
+    def authorize(target, _approved):
+        require_idle(target)
+        ownership.verify(lease, version)
+        if not owner:
+            return target == feature and not has_active
+        token = os.environ.get("SDD_TOKEN", "")
+        return (owner.get("mode") == "dispatch" and owner["feature"] == str(target)
+                and bool(token) and secrets.compare_digest(owner["proof"], ownership.digest(token.encode()))
+                and ownership.read_record(writer, stamp) == owner
+                and instance(owner) not in execution_records(target))
+
+    return authorize
+
+
 def identity(path):
     info = path.lstat()
     return [info.st_dev, info.st_ino]
 
 
 def _publish_business(feature, expected, data, files, approved, authorize):
-    """仅由已接入认领保护的调用方传入独立写权复核函数。"""
+    """持锁复核写权，按原批准清单排他新增或补发。"""
     from . import ownership
     issues = feature / "issues"
     rows = data["tickets"]
