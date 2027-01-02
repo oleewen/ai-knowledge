@@ -1,3 +1,8 @@
+---
+id: tospec
+name: ToSpec
+---
+
 # ToSpec 适配
 
 核对[工作区](../contracts/workspace.md)。grilling 收敛共识，to-spec 对应 spec.md，设计放 design.md，to-tickets 对应 issues/。受限调用 to-spec、to-tickets、implement-spec 与 implement，分别限定草案、发布、编排与实施的写权。tdd 默认完整调用，code-review 按风险复用方法或独立审查。影响分析调用 change-impact-analysis，交付由 sdd 主持。缺件且无等效入口则暂停相关步骤。
@@ -15,3 +20,9 @@
 ## 实施入口
 
 按[风险分级](../capabilities/review.md)逐批核验 implement、行为变更所需的 tdd 和高风险审查所需的 code-review。多票需要原生编排时核验 implement-spec，只交给它有效票图和规划范围。入口缺失或无法隔离时暂停相关步骤，交用户决定是否由 sdd 接管。主 Agent 保留认领、派工、集成和写票权。原生步骤不得提前清理工作树。
+
+## 业务票与验证
+
+记录共识条目、规格章节和原票编号，以提交号或摘要标明来源版本。复用 to-tickets 可独立验收的纵向票。若按层拆分，将退款接口和幂等存储合为退款申请票，共享状态机同时关联申请和审核票。
+
+在票中保留业务行为与来源的多对多引用，不生成票内 Task。将候选提交、验收场景与测试结果记入 evidence/。原件只读，不双写或同步覆盖。来源变化时按引用做增量影响判断，仅复核受影响的票和证据。约束无法保留时暂停相关步骤。通用工具只读统一产物，实施以已确认的票及有效修订为准。
