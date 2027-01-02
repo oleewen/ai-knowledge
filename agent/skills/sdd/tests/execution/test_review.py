@@ -207,7 +207,7 @@ class Review(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "C01"):
             self.basis(self.repo.a, self.repo.e)
 
-    def test_single_unit_uses_strictest_review_once(self):
+    def single_unit(self):
         publisher = test_publish.Replay()
         self.addCleanup(publisher.doCleanups)
         publisher.setUp()
@@ -224,6 +224,25 @@ class Review(unittest.TestCase):
                                                      candidate=head, high_risk=False)})
         data = dict(self.repo.data, integrated={"1": head}, scope={"申请": "1"})
         reports = self.reports(plan, head)
+        return data, plan, reports
+
+    def test_single_acceptance_checks_separate_overall_review(self):
+        from types import SimpleNamespace
+        from scripts.lib.review import reconcile
+
+        data, plan, reports = self.single_unit()
+        view = SimpleNamespace(feature=self.feature)
+        context = dict(plan, workspace=self.root, version=data["candidate"], review_plan=plan)
+        ticket = dict(review=reports["1"])
+        overall = dict(review=reports["overall"])
+        reconcile(view, context, {"1": ticket}, ticket)
+        reconcile(view, context, {"1": ticket}, overall)
+        overall["review"][1]["findings"].append("申请状态不一致")
+        with self.assertRaisesRegex(ValueError, "overall 审查阻断未解除"):
+            reconcile(view, context, {"1": ticket}, overall)
+
+    def test_single_unit_uses_strictest_review_once(self):
+        data, plan, reports = self.single_unit()
         del reports["overall"]
         result = self.verify(data, plan, reports)
         self.assertTrue(result["ok"], result)

@@ -183,11 +183,12 @@ def reconcile(view, context, records, overall=None):
         reports = {key: record["review"] for key, record in records.items()}
         issue = next(iter(records))
         if overall is not None:
-            issue = None
-            if len(records) > 1:
-                reports["overall"] = overall["review"]
-            elif set(plan["tickets"]) != set(records):
+            if len(records) == 1 and set(plan["tickets"]) != set(records):
                 raise ValueError("单票合并审查范围不一致")
+            # Only inline acceptance passes the ticket record itself as the final report.
+            if len(records) > 1 or overall is not records[issue]:
+                reports["overall"] = overall["review"]
+            issue = None
         urgent, routine = _audit(view.feature, context["workspace"], context["version"],
                                  plan, reports, issue=issue)
         if urgent or routine:
