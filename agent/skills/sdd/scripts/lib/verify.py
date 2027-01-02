@@ -319,11 +319,5 @@ def coordinate(args, data, feature, main, pin, graph, report, blockers):
 
 
 def register(commands):
-    from .startup import command
-    sub = commands.add_parser("verify", help="在候选源码树核验范围并执行工程检查")
-    sub.add_argument("feature")
-    sub.add_argument("--root")
-    sub.add_argument("--apply", action="store_true")
-    sub.add_argument("--candidate")
-    sub.add_argument("--target", dest="targets", action="append")
-    sub.set_defaults(handler=command, operation="verify", cannot_return=False)
+    from .cli import register_verify
+    register_verify(commands)
