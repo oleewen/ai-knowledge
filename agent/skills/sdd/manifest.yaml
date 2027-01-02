@@ -62,6 +62,7 @@ distribution:
   - assets/spec-template.md
   - assets/design-template.md
   - scripts/lib/acceptance.py
+  - scripts/lib/review.py
   - scripts/lib/verify.py
   - scripts/lib/timing.py
   - scripts/lib/evidence_core/requirements.py
