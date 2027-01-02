@@ -206,3 +206,26 @@ class Review(unittest.TestCase):
         self.assertIn("C01 v2", first["design"]["1"])
         with self.assertRaisesRegex(ValueError, "C01"):
             self.basis(self.repo.a, self.repo.e)
+
+    def test_single_unit_uses_strictest_review_once(self):
+        publisher = test_publish.Replay()
+        self.addCleanup(publisher.doCleanups)
+        publisher.setUp()
+        batch = publisher.business()
+        batch["tickets"].pop()
+        del batch["confirmed"]["behaviors"]["审核"]
+        result = publisher.candidate(batch, publisher.digest(batch))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.feature = publisher.feature.resolve()
+        self.repo.project()
+        head = self.repo.data["candidate"]
+        plan = self.plan(head)
+        plan.update(interfaces=[], tickets={"1": dict(base=self.repo.a, before=self.repo.a,
+                                                     candidate=head, high_risk=False)})
+        data = dict(self.repo.data, integrated={"1": head}, scope={"申请": "1"})
+        reports = self.reports(plan, head)
+        del reports["overall"]
+        result = self.verify(data, plan, reports)
+        self.assertTrue(result["ok"], result)
+        reports["1"][1]["reviewer"] = reports["1"][0]["reviewer"]
+        self.assertFalse(self.verify(data, plan, reports)["ok"])

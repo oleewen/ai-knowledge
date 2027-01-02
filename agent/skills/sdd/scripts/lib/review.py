@@ -90,6 +90,14 @@ def _audit(feature, root, candidate, plan, reports, *, issue=None):
     excluded = {main, verifier, *workers}
     ticket_reviewers = set()
     pending = {True: [], False: []}
+    combined = issue is None and len(tickets) == 1 and "overall" not in reports
+    if combined:
+        issue = next(iter(tickets))
+        source = tickets[issue]
+        if (source["before"] != plan["base"] or source["base"] != plan["base"]
+                or source["candidate"] != candidate or plan["interfaces"] != []
+                or len(list((feature / "issues").glob("*.md"))) != 1):
+            raise ValueError("单票合并审查范围不一致")
     scopes = [issue] if issue else [*tickets, "overall"]
     if not isinstance(reports, dict) or reports.keys() - set(scopes):
         raise ValueError("审查范围不符")
@@ -106,7 +114,7 @@ def _audit(feature, root, candidate, plan, reports, *, issue=None):
                 raise ValueError("审查合入版本不符")
             basis = review_basis(feature, root, source["base"], source["candidate"],
                                  issue=key, before=source["before"])
-        risk = high if whole else source.get("high_risk", high)
+        risk = high if whole or combined else source.get("high_risk", high)
         if type(risk) is not bool or (risk and not high):
             raise ValueError("审查风险标记冲突")
         required = set(basis["units"])
@@ -178,15 +186,8 @@ def reconcile(view, context, records, overall=None):
             issue = None
             if len(records) > 1:
                 reports["overall"] = overall["review"]
-            else:
-                # Single-unit delivery can reuse the same independent review only on A..E.
-                key = next(iter(records))
-                source = plan["tickets"][key]
-                if (source["before"] != plan["base"] or source["base"] != plan["base"]
-                        or source["candidate"] != context["version"] or plan["interfaces"]
-                        or set(plan["tickets"]) != {key}):
-                    raise ValueError("单票合并审查范围不一致")
-                issue = key
+            elif set(plan["tickets"]) != set(records):
+                raise ValueError("单票合并审查范围不一致")
         urgent, routine = _audit(view.feature, context["workspace"], context["version"],
                                  plan, reports, issue=issue)
         if urgent or routine:
