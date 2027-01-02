@@ -16,7 +16,7 @@ META_ROOT="$ROOT"
 # and the suite runner sets its own parallelism and pytest options.
 release_env=(env)
 release_values=()
-for key in BASH5 TEST_PYTHON KNOWLEDGE_PYTHON PYTHON TEST_JOBS PYTEST_ADDOPTS; do
+for key in AGENT_REGRESSION_ACTIVE BASH5 TEST_PYTHON KNOWLEDGE_PYTHON PYTHON TEST_JOBS PYTEST_ADDOPTS; do
   if [[ -n "${!key+x}" ]]; then
     release_values+=("$key=${!key}")
   else
@@ -332,6 +332,15 @@ main() {
     printf 'suite\texit_code\tlog\n' >"$RESULTS_DIR/results.tsv"
   fi
 
+  if (( RELEASE && ! LIST )) && [[ -z "${RELEASE_EVIDENCE_ROOT:-}" ]]; then
+    local -a prepare=(--prepare)
+    release_env+=("AGENT_RELEASE_JOBS=$JOBS")
+    (( ! FAIL_FAST )) || release_env+=("TEST_FAIL_FAST=1")
+    [[ -z "$RESULTS_DIR" ]] || prepare+=(--out "$RESULTS_DIR/release.json")
+    "${release_env[@]}" "$PYTHON" -B "$ROOT/agent/dev/testing/repository/release.py" "${prepare[@]}"
+    return
+  fi
+
   source "$ROOT/agent/dev/testing/repository/scenarios.sh"
   local pattern
   pattern="$(scenario_patterns "$SUITE")"
@@ -414,6 +423,12 @@ main() {
     fi
     return
   fi
+  # Gate dispatches release children without command-line scheduling flags.
+  if [[ -z "$JOBS" && "${AGENT_RELEASE_JOBS:-}" =~ ^[1-9][0-9]*$ ]]; then
+    JOBS="$AGENT_RELEASE_JOBS"
+  fi
+  if [[ -n "${AGENT_RELEASE_JOBS+x}" && "${TEST_FAIL_FAST:-}" == 1 ]]; then FAIL_FAST=1; fi
+  unset AGENT_RELEASE_JOBS
   [[ -n "$JOBS" ]] || JOBS="$(default_jobs)"
   TEST_JOBS="$JOBS"
   export TEST_JOBS
