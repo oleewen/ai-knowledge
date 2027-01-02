@@ -28,6 +28,8 @@ release_env+=("${release_values[@]}")
 source "$ROOT/agent/modules/core/foundation/scripts/lib/bash.sh"
 # shellcheck source=test-core.sh
 source "$ROOT/agent/dev/testing/test-core.sh"
+# A nested checkout owns its profile, including when it defines no switch.
+unset REPOSITORY_PREFLIGHT
 # shellcheck source=repository/profiles.sh
 source "$ROOT/agent/dev/testing/repository/profiles.sh"
 export PYTHONDONTWRITEBYTECODE=1
@@ -377,13 +379,16 @@ main() {
   local project="${REPOSITORY_PREFLIGHT:-0}"
   if [[ "$MODE" == full && "$LIST" != 1 && ( "$project" == 1 || "$PREFLIGHT" == 1 ) ]]; then
     check+=(--project)
-    if (( RUN_INTEGRATION && ! RELEASE )); then required+=(integration); fi
+    if (( RUN_INTEGRATION && ! RELEASE )); then
+      required+=(integration)
+      check+=(--integration)
+    fi
     check+=(--repository "${required[@]}")
     local -a extra=(--plan-only)
     if (( PREFLIGHT || LIST == 0 )); then
       extra=(--consumers "${AFFECTED_BASE_ARGS[@]}")
     fi
-    "${check[@]}" "${extra[@]}" <<<"$plan"
+    REPOSITORY_PREFLIGHT="${REPOSITORY_PREFLIGHT:-custom}" "${check[@]}" "${extra[@]}" <<<"$plan"
     if (( PREFLIGHT )); then return 0; fi
   elif [[ "$LIST" == 0 && "$project" == 1 &&
           ( "$SUITE" == integration || "$RUN_INTEGRATION" == 1 ) ]]; then

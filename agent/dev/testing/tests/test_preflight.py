@@ -103,6 +103,29 @@ class Coverage(unittest.TestCase):
         smoke.write_text("smoke\n")
         self.check(*args)
 
+    def test_standard_plan_cannot_drop_or_replace_high_risk_acceptance(self):
+        import shutil
+
+        for path in ("agent/dev/testing", "agent/modules/core/foundation/scripts/lib"):
+            shutil.copytree(CLI.parents[3] / path, self.root / path)
+        sdd = self.tests.parent.parent / "sdd"
+        shutil.copytree(self.tests, sdd / "tests")
+        (sdd / "manifest.yaml").write_text("kind: skill\nname: sdd\n")
+        support = sdd / "tests/support"
+        support.mkdir()
+        (support / "baseline.json").write_text('{"tests":["old"]}')
+        (support / "test_ids.json").write_text('{"old":"test_demo.Demo.test_one"}')
+        profile = self.root / "agent/dev/testing/repository/profiles.sh"
+        original = profile.read_text()
+        for replacement in ("", " unrelated"):
+            with self.subTest(replacement=replacement):
+                profile.write_text(original.replace(" high-risk-acceptance)", replacement + ")"))
+                result = subprocess.run(["bash", "agent/dev/testing/run.sh", "--full",
+                                         "--no-integration", "--strict", "--print-plan"],
+                                        cwd=self.root, capture_output=True, text=True)
+                self.assertNotEqual(result.returncode, 0, result.stdout)
+                self.assertIn("missing=['high-risk-acceptance']", result.stderr)
+
     def test_full_records_dispatched_target_under_original_label(self):
         import shutil
 
@@ -111,9 +134,7 @@ class Coverage(unittest.TestCase):
                             ignore=shutil.ignore_patterns("manifest.yaml", "tests"))
         testing = self.root / "agent/dev/testing"
         with (testing / "repository/profiles.sh").open("a") as stream:
-            stream.write("\nREPOSITORY_QUICK=(smoke)\n")
-        (testing / "smoke").mkdir()
-        (testing / "smoke/run.sh").write_text("echo OK\n")
+            stream.write('\nrun_suite() { record_identity "$1"; echo OK; }\n')
         for name in ("sdd", "other"):
             package = self.tests.parent.parent / name
             shutil.copytree(self.tests, package / "tests")

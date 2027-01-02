@@ -36,6 +36,28 @@ class TinyCheckout:
 
 
 class Regression(TinyCheckout, unittest.TestCase):
+    def test_install_profile_isolated_from_parent_project(self):
+        sdd = self.repo / "agent/skills/sdd"
+        sdd.mkdir(parents=True)
+        manifest = sdd / "manifest.yaml"
+        manifest.write_text("kind: skill\nname: sdd\ndistribution: {include: [SKILL.md]}\n")
+        (sdd / "SKILL.md").write_text("runtime")
+        command = [sys.executable, "-B", "-m", "agent.dev.testing.regression"]
+        with patch.dict(os.environ, REPOSITORY_PREFLIGHT="1"):
+            plan = subprocess.run(["bash", self.testing / "run.sh", "--full",
+                                   "--no-integration", "--print-plan"], cwd=self.repo,
+                                  capture_output=True, text=True, check=False)
+            self.assertEqual(plan.returncode, 0, plan.stderr)
+            self.assertEqual(plan.stdout.strip(), "smoke smoke")
+            result = subprocess.run(command + ["--preflight"], cwd=self.repo,
+                                    capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            manifest.write_text("kind: skill\nname: sdd\ndistribution: {dev: [tests]}\n")
+            result = subprocess.run(command + ["--preflight"], cwd=self.repo,
+                                    capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("sdd/tests", result.stderr)
+
     def test_module_preflight_respects_profile_without_running_suites(self):
         command = [sys.executable, "-B", "-m", "agent.dev.testing.regression", "--preflight"]
         self.rules.write_text("REPOSITORY_QUICK=(smoke)\nrun_suite() { touch dispatched; }\n")
