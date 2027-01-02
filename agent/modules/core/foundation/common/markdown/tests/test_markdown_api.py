@@ -166,3 +166,27 @@ class MarkdownTests(TestCase):
                 self.assertEqual([raw[s:e] for s, e in result["targets"]], targets)
                 self.assertEqual([raw[s:e] for s, e in result["inline_code"]], code)
                 self.assertEqual(result["diagnostics"], [])
+
+    def test_multiline_labels_keep_targets_and_isolate_title_backticks(self):
+        from modules.core.foundation.common.markdown import markdown_spans
+        for raw, code in [
+            (b'[`a\nb`](url "`") [y](ok)', [b"`a\nb`"]),
+            (b'[a\nb](url "`") [y](ok)', []),
+            ('> [甲`a\r\n> [f](bad)`乙](url "`") [y](ok)'.encode(), [b"`a\r\n> [f](bad)`"]),
+        ]:
+            with self.subTest(raw=raw):
+                result = markdown_spans(raw, parse_markdown(raw))
+                self.assertEqual([raw[s:e] for s, e in result["targets"]], [b"url", b"ok"])
+                self.assertEqual([raw[s:e] for s, e in result["inline_code"]], code)
+                self.assertEqual(result["diagnostics"], [])
+
+    def test_inline_labels_stop_at_block_and_definition_boundaries(self):
+        from modules.core.foundation.common.markdown import markdown_spans
+        for raw, expected in [
+            (b"[a\n\nb](bad) [y](ok)", [b"ok"]),
+            (b"- [a\n- b](bad) [y](ok)", [b"ok"]),
+            (b"[a\n[id]: ref\nb](bad) [y](ok)", [b"ref", b"ok"]),
+        ]:
+            with self.subTest(raw=raw):
+                result = markdown_spans(raw, parse_markdown(raw))
+                self.assertEqual([raw[s:e] for s, e in result["targets"]], expected)

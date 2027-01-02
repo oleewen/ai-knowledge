@@ -268,10 +268,9 @@ def _after_title(raw, pos):
     return close
 
 
-def _inline_targets(raw, base, cursor, limit, targets, code, diagnostics):
+def _inline_targets(raw, base, cursor, limit, label, targets, code, diagnostics):
     # Consume code and complete links in source order. Neither can open
     # inside the other’s content, but a link label may contain code.
-    label = None
     while match := _TOKEN.search(raw, cursor, limit):
         cursor = match.end()
         if match[0] == b"[":
@@ -295,7 +294,7 @@ def _inline_targets(raw, base, cursor, limit, targets, code, diagnostics):
                 cursor = close + 1
                 continue
         diagnostics.append(dict(code="unclosed_link", span=(base + opener, base + match.end())))
-    return cursor
+    return cursor, label
 
 
 def _destination(raw, start):
@@ -345,6 +344,9 @@ def _links(content, visible, base, lines, labels, targets, code, diagnostics):
 
     pending = None
     title_container = None
+    # One open inline label per block, including soft breaks and code spans.
+    # Nested brackets are not balanced. Reference definitions interrupt labels.
+    inline_label = None
     cursor = 0
     for start, end, containers in rows:
         if cursor >= end - origin:
@@ -363,6 +365,7 @@ def _links(content, visible, base, lines, labels, targets, code, diagnostics):
             pending = None
 
         if definition:
+            inline_label = None
             label = " ".join(definition[1].decode().casefold().split())
             span = (start + definition.start(1), start + definition.end(1))
             if label in labels:
@@ -378,8 +381,9 @@ def _links(content, visible, base, lines, labels, targets, code, diagnostics):
             error = pending["error"]
             pending = None
         else:
-            cursor = _inline_targets(block, origin, max(cursor, start - origin),
-                                     end - origin, targets, code, diagnostics)
+            cursor, inline_label = _inline_targets(
+                block, origin, max(cursor, start - origin), end - origin,
+                inline_label, targets, code, diagnostics)
             continue
 
         # Same-line and continued definitions consume exactly the same syntax.
@@ -394,6 +398,7 @@ def _links(content, visible, base, lines, labels, targets, code, diagnostics):
                 title_container = containers
                 continue
             cursor = _after_title(block, start - origin + pos)
-        cursor = _inline_targets(block, origin, cursor, end - origin, targets, code, diagnostics)
+        cursor, inline_label = _inline_targets(
+            block, origin, cursor, end - origin, None, targets, code, diagnostics)
     if pending:
         diagnostics.append(pending["error"])
