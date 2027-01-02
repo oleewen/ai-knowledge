@@ -1,0 +1,134 @@
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from scripts.lib import improvement, retention, timing
+
+
+class History(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.project = Path(folder.name).resolve()
+        self.db = self.project / "events.db"
+        self.config = self.project / ".sdd/config.yaml"
+        self.config.parent.mkdir()
+        self.config.write_text("process_improvement: true")
+        self.owners = []
+        clock = patch("time.time", return_value=100)
+        self.now = clock.start()
+        self.addCleanup(clock.stop)
+
+    def add(self, version=None, **changes):
+        owner = improvement.scope(self.project, f"task-{len(self.owners)}", "spec-a")
+        self.owners.append(owner)
+        timing.record(self.db, "start", owner.run, "01", "review", 1, "a"*40, owner=owner)
+        if version:
+            view = retention.snapshot(self.db, self.project, owner, retro=True)
+            data = dict(version=version, size=2, risk="low", dependencies=0, resources=1,
+                        coverage="all", environment="mac", scope="fixed", sample="real",
+                        main_seconds=80, full_seconds=100, status="completed", gaps=[],
+                        recoveries=0)
+            retention.save_summary(self.db, self.project, view, data | changes,
+                                   retro=True, output_success=True)
+        return owner
+
+    def compare(self, **flags):
+        from scripts.lib.history import compare
+        return compare(self.db, self.project, self.owners, versions=("old", "new"),
+                       **({"retro": True, "history": True} | flags))
+
+    def test_explicit_only_project_bound_summary_first(self):
+        saved = self.add("old")
+        self.owners.extend([saved.requirement(), improvement.scope(self.project, "absent"),
+                            improvement.scope(self.project / "other", "foreign")])
+        with self.assertRaises(ValueError):
+            self.compare(history=1)
+        with self.assertRaises(ValueError):
+            self.compare(retro=False)
+        result = self.compare(details=True)
+        self.assertEqual(result["summaries"], 1)
+        self.assertEqual(result["details"], [])
+        self.assertEqual(result["missing"], [self.owners[2].parent])
+        self.assertIn("reviewed-only", result["bias"])
+        self.config.write_text("process_improvement: false")
+        with self.assertRaises(ValueError):
+            self.compare()
+
+    def test_only_requested_live_details_can_fill_a_gap(self):
+        old = self.add()
+        self.now.return_value += 1
+        live = self.add()
+        improvement.verified_result(self.db, live.requirement(),
+            dict(stage="delivery", result="failed", task="task-1", sequence=1,
+                 version="a"*40), confirmed_at=None)
+        self.now.return_value = 2592100
+        self.assertEqual(self.compare()["missing"], [old.parent, live.parent])
+        result = self.compare(details=True)
+        self.assertEqual(result["expired"], [old.parent])
+        self.assertEqual(result["details"], [live.parent])
+        self.assertEqual(result["raw"][live.parent]["status"], "failed")
+        self.assertIn("ungrouped-details", result["bias"])
+
+    def test_faster_successes_do_not_hide_reliability_loss(self):
+        for _ in range(10):
+            self.add("old")
+        for i in range(7):
+            self.add("new", main_seconds=56, full_seconds=70, recoveries=int(i == 0))
+        for status in ("failed", "terminated", "interrupted"):
+            self.add("new", status=status)
+        self.owners.append(self.owners[-1])
+        pair = self.compare()["tracks"]["real"]
+        new = pair["groups"]["new"]
+        self.assertEqual(new["total"], 10)
+        self.assertEqual(new["success_rate"], .7)
+        self.assertEqual(new["recoveries"], 1)
+        self.assertEqual(new["statuses"], dict(completed=7, failed=1, interrupted=1, terminated=1))
+        self.assertEqual(pair["median_delta"]["full_seconds"], -30)
+        self.assertIn("reliability", pair["investigate"])
+        self.assertFalse(pair["faster"])
+
+    def test_full_window_regression_and_experiments_are_separate(self):
+        for duration in (100, 110, 120):
+            self.add("old", full_seconds=duration)
+            self.add("new", main_seconds=60, full_seconds=duration + 10)
+            self.add("old", sample="isolated")
+            self.add("new", sample="isolated", main_seconds=50, full_seconds=70)
+        tracks = self.compare()["tracks"]
+        pair = tracks["real"]
+        self.assertTrue(pair["comparable"])
+        self.assertEqual(pair["groups"]["new"]["times"]["full_seconds"],
+                         dict(n=3, median=120, spread=20, worst=130))
+        self.assertIn("full_seconds", pair["investigate"])
+        self.assertFalse(pair["faster"])
+        self.assertTrue(tracks["isolated"]["faster"])
+
+    def test_mismatched_or_incomplete_groups_are_observations_only(self):
+        self.add("old")
+        self.add("new", size=3, risk="high", dependencies=1, coverage=None, scope="added",
+                 resources=2, environment="linux", full_seconds=90)
+        self.add("other", sample="isolated")
+        self.add("old", sample="partial")
+        self.add("new", sample="partial", full_seconds=None)
+        tracks = self.compare()["tracks"]
+        for pair in tracks.values():
+            self.assertFalse(pair["comparable"])
+            self.assertFalse(pair["median_delta"])
+        self.assertCountEqual(tracks["real"]["mismatch"],
+                              "size risk dependencies coverage scope resources environment".split())
+        self.assertIn("version", tracks["isolated"]["mismatch"])
+        self.assertIn("full_seconds", tracks["partial"]["mismatch"])
+
+    def test_known_expiry_is_visible_even_without_loading_details(self):
+        old = self.add()
+        self.now.return_value += 2592000
+        self.add("old", gaps=["expired"], full_seconds=None)
+        result = self.compare()
+        self.assertEqual(result["expired"], [old.parent, self.owners[1].parent])
+        self.assertEqual(result["details"], [])
+
+    def test_unknown_recovery_count_is_not_zero(self):
+        self.add("old", recoveries=None)
+        group = self.compare()["tracks"]["real"]["groups"]["old"]
+        self.assertIsNone(group["recoveries"])

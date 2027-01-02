@@ -68,6 +68,7 @@ distribution:
   - scripts/lib/verify.py
   - scripts/lib/improvement.py
   - scripts/lib/retention.py
+  - scripts/lib/history.py
   - scripts/lib/delivery_metrics.py
   - scripts/lib/timing.py
   - scripts/lib/evidence_core/requirements.py
