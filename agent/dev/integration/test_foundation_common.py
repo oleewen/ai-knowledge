@@ -42,7 +42,8 @@ class CommonTests(unittest.TestCase):
                 shutil.copytree(COMMON / name / "tests", tests)
                 proc = subprocess.run([sys.executable, "-I", "-B", "-c", PROBE],
                                       cwd=root, capture_output=True, text=True,
-                                      env={"HOME": tmp, "PATH": os.environ["PATH"]}, timeout=30)
+                                      env={"HOME": tmp, "PATH": os.environ["PATH"],
+                                           "LC_ALL": "C"}, timeout=30)
                 self.assertEqual(proc.returncode, 0, proc.stderr)
 
 
