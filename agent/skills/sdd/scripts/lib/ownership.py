@@ -148,6 +148,8 @@ def workspace_head(workspace):
 def dispatch(args, *, startup=None, check=None):
     feature = resolve_feature(Path.cwd(), explicit=args.feature, root=args.root)
     lease = feature / ".sdd-owner"
+    if args.action == "complete" and not check:
+        raise ValueError("仅允许经核实的结案操作")
     acquiring = args.action in ("acquire", "single-claim")
     with locked(feature):
         from .recovery.transfer import require_idle
@@ -330,7 +332,7 @@ def dispatch(args, *, startup=None, check=None):
                 def before_publish():
                     guard()
                     # The host snapshot includes the old ticket, so only recheck it before the swap.
-                    if args.action in ("integrate", "assess") and check:
+                    if args.action in ("integrate", "assess", "complete") and check:
                         check()
 
                 try:
@@ -391,6 +393,10 @@ def prepare_change(args, owner, token, graph, path, versions, guard, pin):
     elif args.action == "integrate":
         from .integration import integrate
         body = integrate(args, ticket, owner, token, graph, path, body, nl, guard, pin)
+    elif args.action == "complete":
+        if ticket["status"] != "integrated" or ticket["id"] not in graph.get("integrated_heads", {}):
+            raise ValueError("缺有效集成记录")
+        ticket["status"] = "resolved"
     elif args.action.endswith("update"):
         transition(args, owner, token, ticket, graph, path)
     else:

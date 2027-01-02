@@ -19,6 +19,10 @@ from .tickets import Snapshot, execution_records, inspect_feature, load_ticket
 from .workspace import digest, export_materials, read_record, resolve_feature, resolve_issue, snapshot
 
 
+# Installed only by a compatible trusted host, never supplied on stdin.
+COMPLETION_POLICY = None
+
+
 def command(args):
     data = json.load(sys.stdin, object_pairs_hook=unique_fields)
     if args.operation not in ("prepare", "start"):
@@ -547,7 +551,7 @@ def landing_review(args, data, feature, main, pin, before, result, host):
 
 
 def review(args, data):
-    """Delegate landing writes to a trusted host policy."""
+    """Writes require an explicitly installed host policy and an approved preview."""
     from .status import status
     if not isinstance(data, dict) or not all(
             isinstance(data.get(k), str) and data[k].strip() for k in ("run", "workspace", "base")):
@@ -585,6 +589,9 @@ def review(args, data):
         if args.operation == "verify":
             from .verify import coordinate
             return coordinate(args, data, feature, main, pin, graph, report, blockers)
+        if args.operation == "complete" and COMPLETION_POLICY is not None:
+            from .completion import coordinate
+            return coordinate(args, data, feature, main, pin, graph, head)
         blockers.extend(report["acceptance_errors"])
         if report["acceptance"] == "completed":
             completed.append("accepted")
