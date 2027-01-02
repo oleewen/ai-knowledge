@@ -96,7 +96,14 @@ def _upstream_inputs(repo, source, add):
         if not source.is_absolute():
             raise ValueError
         add("parameters", key, str(source))
-        lock = json.loads((repo / "agent/skills/sdd/tests/upstream/sources.lock.json").read_bytes())
+        lock_path = repo / "agent/skills/sdd/tests/upstream/sources.lock.json"
+        try:
+            lock = json.loads(lock_path.read_bytes())
+        except FileNotFoundError:
+            if lock_path.is_symlink():
+                raise
+            add("repository", key, "sources.lock.json", "missing")
+            return
         paths = {Path(lock["license_path"])}
         for entry in lock["skills"].values():
             paths.update(Path(entry["path"]) / name for name in entry["sha256"])
