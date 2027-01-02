@@ -508,6 +508,15 @@ runpy.run_path(sys.argv[0], run_name='__main__')
                              snapshot=dict(base, shared=base["shared"].copy(), behaviors={name: refs.copy()})))
         return dict(batch_version=2, tickets=rows, confirmed=dict(base, behaviors=behaviors))
 
+    def test_business_rejects_same_revision_conflict(self):
+        batch = self.business()
+        row = batch["tickets"][1]
+        row["outcome"] = row["outcome"].replace("仅待审可通过", "待审不可通过")
+        result = self.run_plan(batch)
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+        self.assertIn("C01", result.stdout)
+        self.assertFalse((self.feature / "issues").exists())
+
     def test_business_preview_and_readback(self):
         from scripts.lib.tickets import parse_ticket
 
@@ -592,6 +601,47 @@ runpy.run_path(sys.argv[0], run_name='__main__')
         row["outcome"] = original
         self.assertNotEqual(self.run_plan(batch).returncode, 0)
 
+    def test_business_cross_batch_compatibility(self):
+        from scripts.lib.tickets import inspect_feature
+
+        batch = self.business()
+        files = json.loads(self.run_plan(batch).stdout)["files"]
+        batch["tickets"].pop(0)
+        batch["confirmed"]["behaviors"].pop("申请")
+        row, = batch["tickets"]
+        for meta in (batch["confirmed"], row["snapshot"]):
+            meta.update(version="v4", shared={"C01": "v3"})
+        row["outcome"] = row["outcome"].replace("v2 仅待审可通过", "v3 审核需签名")
+        second = json.loads(self.run_plan(batch).stdout)["files"]["2-switch.md"]
+        issues = self.feature / "issues"
+        issues.mkdir()
+        (issues / "1-switch.md").write_text(files["1-switch.md"])
+        result = self.run_plan(batch)
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+        self.assertIn("C01", result.stdout)
+        revision = dict(source="退款", versions=["v3", "v4"], shared={"C01": ["v2", "v3"]},
+                        before={}, after={}, reviewer="审核人", diff="审核增加签名", authorization="D187",
+                        decisions={"1": ["unaffected", "申请不涉及签名",
+                                         {"status": "verified", "evidence": "申请回放通过"}]})
+        design = self.feature / "design.md"
+        design.write_text("SDD-Revision " + json.dumps(revision))
+        preview = self.run_plan(batch)
+        self.assertEqual(preview.returncode, 0, preview.stdout)
+        self.assertEqual(json.loads(preview.stdout)["coverage"], {"审核": {"2": ["状态机"]}})
+        batch["confirmed"]["behaviors"]["申请"] = ["状态机", "幂等"]
+        full = self.run_plan(batch)
+        self.assertEqual(full.returncode, 0, full.stdout)
+        self.assertEqual(json.loads(full.stdout)["coverage"]["申请"], {"1": ["状态机", "幂等"]})
+        batch["confirmed"]["behaviors"].pop("申请")
+        published = self.run_plan(batch, "--approved", json.loads(preview.stdout)["approval"],
+                                  "--authorized")
+        self.assertEqual(published.returncode, 0, published.stdout)
+        self.assertEqual((issues / "2-switch.md").read_text(), second)
+        self.assertCountEqual(inspect_feature(self.feature)["ready"], ["1", "2"])
+        revision["decisions"]["1"][2]["status"] = "unknown"
+        design.write_text("SDD-Revision " + json.dumps(revision))
+        self.assertEqual(inspect_feature(self.feature)["ready"], [])
+
     def test_business_batch_counts_only_applicable_existing_behaviors(self):
         batch = self.business()
         preview = json.loads(self.run_plan(batch).stdout)
@@ -604,6 +654,13 @@ runpy.run_path(sys.argv[0], run_name='__main__')
         result = self.run_plan(batch)
         self.assertEqual(result.returncode, 0, result.stdout)
         self.assertEqual(json.loads(result.stdout)["coverage"], {"审核": {"2": ["状态机"]}})
+        row = batch["tickets"][0]
+        original = row["outcome"]
+        row["outcome"] = original.replace("仅待审可通过", "待审不可通过")
+        conflict = self.run_plan(batch)
+        self.assertNotEqual(conflict.returncode, 0, conflict.stdout)
+        self.assertIn("C01", conflict.stdout)
+        row["outcome"] = original
         batch["tickets"][0]["blocked_by"] = ["2"]
         self.assertNotEqual(self.run_plan(batch).returncode, 0)
 

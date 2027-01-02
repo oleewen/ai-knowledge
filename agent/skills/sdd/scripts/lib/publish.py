@@ -261,10 +261,12 @@ def scoped_digest(feature, expected, current, files, data):
 
 def validate_batch(view, rows, confirmed):
     result = status(view.feature, view)
+    if any(row["id"] in view.legacy_consumers for row in rows):
+        raise ValueError("新票须使用当前共享约束版本")
     verify_batch(view, rows)
     if confirmed is not None:
         result["coverage"] = business.coverage(
-            confirmed, view.tickets.values(), {row["id"] for row in rows})
+            confirmed, view.tickets.values(), {row["id"] for row in rows}, view.legacy_consumers)
     return result
 
 
@@ -322,6 +324,9 @@ def execute(args, *, authorize=None):
             with (target / name).open("x") as output:
                 output.write(content)
         confirmed = data["confirmed"] if business_batch else None
+        design = feature / "design.md"
+        if expected[design]:
+            (stage / design.name).write_bytes(design.read_bytes())
         result = validate_batch(Snapshot(stage), rows, confirmed)
         report = {"coverage": result["coverage"]} if confirmed is not None else {}
     digest = scoped_digest(feature, expected, current, files, data)
@@ -415,6 +420,9 @@ def _publish_business(feature, expected, data, files, approved, authorize):
             for path in expected:
                 if path.parent == issues and path.name not in present:
                     (target / path.name).write_bytes(path.read_bytes())
+            design = feature / "design.md"
+            if expected[design]:
+                (stage / design.name).write_bytes(design.read_bytes())
             execution = feature / "execution.yaml"
             if expected[execution]:
                 (stage / execution.name).write_bytes(execution.read_bytes())
