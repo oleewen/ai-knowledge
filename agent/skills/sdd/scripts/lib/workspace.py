@@ -261,11 +261,13 @@ def preview_consensus(root, *, originals, history, attachments):
         if b"decision-consensus/" not in data:
             continue
         if path in archived:
-            # Frozen v1 evidence binds the digest immediately after the link.
-            for _, end, sha in _consensus_links(root, path, data, mapping):
+            # Validate legacy rows as well as Markdown link bindings.
+            for _, end, sha in _consensus_links(root, path, data, mapping, archived=True):
                 binding = re.match(rb"\)[ \t]+([0-9a-f]{64})(?=\s|$)", data[end:])
                 if not binding or binding[1].decode() != sha:
                     raise WorkspaceError(f"归档绑定缺失或原稿摘要不符 {path}")
+            continue
+        if path in originals and not list(_consensus_links(root, path, data, mapping)):
             continue
         parts = path.relative_to(root).parts
         if not is_spec_name(parts[0]) or "evidence" in parts[1:-1]:
@@ -276,7 +278,25 @@ def preview_consensus(root, *, originals, history, attachments):
     return plan
 
 
-def _consensus_links(root, path, data, mapping):
+def _archive_rows(path, visible, mapping):
+    # Table cells are inline code, so check them before masking code examples.
+    for line in re.finditer(rb"(?m)^[^\n]+", visible):
+        row = line[0].strip()
+        table = re.match(rb"\|\s*`\.sdd/decision-consensus/", row)
+        if table:
+            match = re.match(rb"\|\s*`\.sdd/([^`]+)`\s*\|\s*`([0-9a-f]{64})`\s*\|", row)
+        elif re.match(rb"(?:-\s+)?\.sdd/decision-consensus/", row):
+            match = re.fullmatch(rb"(?:-\s+)?\.sdd/(\S+)\s+([0-9a-f]{64})", row)
+        else:
+            continue
+        entry = mapping.get(match[1].decode()) if match else None
+        if not entry or entry[1] != match[2].decode():
+            raise WorkspaceError(f"归档绑定缺失或原稿摘要不符 {path}")
+        if not table:
+            visible[line.start():line.end()] = b" " * len(line[0])
+
+
+def _consensus_links(root, path, data, mapping, *, archived=False):
     # Load Foundation only for previews, as standalone callers add only the skill root.
     sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
     try:
@@ -288,7 +308,12 @@ def _consensus_links(root, path, data, mapping):
     if spans["diagnostics"]:
         raise WorkspaceError(f"须人工核对引用 {path}")
     visible = bytearray(data)
-    for start, end in spans["inline_code"] + [item["span"] for item in spans["fences"]]:
+    for item in spans["fences"]:
+        start, end = item["span"]
+        visible[start:end] = b" " * (end - start)
+    if archived:
+        _archive_rows(path, visible, mapping)
+    for start, end in spans["inline_code"]:
         visible[start:end] = b" " * (end - start)
     for start, end in spans["targets"]:
         target = data[start:end]

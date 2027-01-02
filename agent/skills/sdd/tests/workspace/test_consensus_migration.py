@@ -159,3 +159,43 @@ class ConsensusMigration(unittest.TestCase):
         self.history[path] = hashlib.sha256(data).hexdigest()
         with self.assertRaisesRegex(workspace.WorkspaceError, "归档绑定"):
             self.preview()
+
+    def test_archive_plain_and_table_bindings_are_independently_verified(self):
+        ref = b".sdd/decision-consensus/topic.md"
+        sha = self.sha.encode()
+        rows = [b"- " + ref + b" " + sha, b"| `" + ref + b"` | `" + sha + b"` | rules |"]
+        path = next(iter(self.history))
+
+        def archive(lines):
+            data = b"\n".join(lines)
+            path.write_bytes(data)
+            self.history[path] = hashlib.sha256(data).hexdigest()
+
+        archive([rows[1].replace(b"| ", b"|").replace(sha, b"0" * 64)])
+        with self.assertRaises(workspace.WorkspaceError):
+            self.preview()
+        rows.append(rows[0][2:])
+        archive(rows)
+        plan = self.preview()
+        for row in rows:
+            for invalid in (row.replace(sha, b"0" * 64), row.replace(sha, b""),
+                            row.replace(b"topic", b"missing")):
+                archive([*rows, invalid])
+                with self.assertRaises(workspace.WorkspaceError):
+                    self.preview()
+        archive(rows)
+        self.old.rename(self.new)
+        self.assertEqual(workspace.replay_consensus(self.root, plan.mapping,
+                         "decision-consensus/topic.md", self.sha), self.original)
+
+    def test_original_keeps_directory_examples_but_blocks_live_old_links(self):
+        example = b"`.sdd/decision-consensus/`\n\n~~~\ndecision-consensus/\n~~~\n"
+        self.old = self.old.with_name("examples.md")
+        for data in (example, example + self.link):
+            self.old.write_bytes(data)
+            self.originals[self.old] = hashlib.sha256(data).hexdigest()
+            if data == example:
+                self.assertNotIn(self.old, self.preview().edits)
+            else:
+                with self.assertRaises(workspace.WorkspaceError):
+                    self.preview()
