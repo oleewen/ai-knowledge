@@ -115,6 +115,28 @@ class Serial(unittest.TestCase):
         dispatch(self.args)
         self.assertEqual(len(runs), 3)
 
+    def test_changed_run_on_both_leases_blocks_dependents(self):
+        self.prepare()
+        self.enable_fixture()
+        dispatch(self.args)
+        for path in (self.feature / ".sdd-owner", self.repo / ".sdd-writer"):
+            owner = json.loads(path.read_bytes())
+            path.write_text(json.dumps(dict(owner, run="replacement")))
+        self.assertEqual(self.call("status", self.feature)["ready"], [])
+
+    def test_rollback_to_first_landing_blocks_independent_claim(self):
+        self.prepare()
+        self.ticket("04")
+        self.enable_fixture()
+        dispatch(self.args)
+        first = self.head
+        self.claim("02", first)
+        self.commit("02")
+        self.implement("02", self.feature / "issues/02-example.md")
+        dispatch(self.args)
+        self.git("checkout", "-q", "-B", "serial", first)
+        self.claim("04", first, fail=True)
+
     def test_serial_reuse_requires_actual_tip_and_no_outstanding_worker(self):
         self.prepare()
         self.enable_fixture()

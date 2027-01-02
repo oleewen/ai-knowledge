@@ -123,7 +123,7 @@ def available(view, key):
         writer = root / ".sdd-writer"
         if (not token or not owner or owner["proof"] != digest(token.encode())
                 or owner["feature"] != str(view.feature) or owner["workspace"] != str(root)
-                or read_record(writer, snapshot(writer)) != owner
+                or owner["run"] != claim["run"] or read_record(writer, snapshot(writer)) != owner
                 or not signed_record(token, key, claim)
                 or not signed_record(token, "integrate:" + key, record)
                 or record["claim"] != claim["signature"]
@@ -168,8 +168,12 @@ def contains_requirements(graph, key, root):
 def require_serial_start(args, owner, graph, issue):
     root = Path(owner["workspace"])
     _, head = clean_head(root, args.branch)
-    if (args.base != head or head not in graph["integrated_heads"].values()
+    heads = graph["integrated_heads"]
+    integrated = {key for key, state in graph["statuses"].items() if state == "integrated"}
+    if (args.base != head or heads.keys() != integrated or head not in heads.values()
             or not contains_requirements(graph, issue, root)):
         raise ValueError("串行复用须从最近核实的集成头开始")
+    for landed in heads.values():
+        git(root, "merge-base", "--is-ancestor", landed, head)
     if any(s in ("claimed", "implemented") for s in graph["statuses"].values()):
         raise ValueError("串行工作区仍有活动认领")
