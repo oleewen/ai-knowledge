@@ -5,12 +5,17 @@ import sys
 from pathlib import Path
 from types import SimpleNamespace
 
+import yaml
+
+from .acceptance import requirements_digest
+from .evidence_core.requirements import evidence_record, verified_references
 from .dispatch import propose, string_keys, unique_fields
-from .ownership import dispatch, graph_snapshot, locked, signature, verified_claim
+from .ownership import dispatch, graph_snapshot, locked, publish, signature, verified_claim
 from .recovery.baseline import checkout, checksum, dirty, document_versions, git
 from .recovery.baseline import execution, materials
 from .recovery.session import session_command
-from .tickets import execution_records, inspect_feature, load_ticket
+from .recovery.transfer import require_idle
+from .tickets import Snapshot, execution_records, inspect_feature, load_ticket
 from .workspace import digest, export_materials, read_record, resolve_feature, resolve_issue, snapshot
 
 
@@ -188,6 +193,38 @@ def check_resources(args, feature, owner, token, graph, ticket, pin, work, recor
             raise ValueError("在途资源冲突")
 
 
+def evidenced_advance(feature, main, owner, token, graph, records, base, head):
+    if git(main, "merge-base", base, head) != base:
+        return False
+    view = Snapshot(feature)
+    for key, state in graph["statuses"].items():
+        if state not in ("implemented", "integrated", "resolved"):
+            continue
+        peer = view.get(view.resolve(key))
+        claim = peer.header.get("claim") or {}
+        proof = claim.get("signature")
+        anchor = records.get(proof)
+        if (not anchor or anchor.get("issue") != key or claim.get("run") != owner["run"]
+                or claim.get("workspace") != str(main)
+                or proof != signature(token, key, {k: v for k, v in claim.items() if k != "signature"})
+                or anchor["integration"] != checkout(main) or anchor["base"] != base
+                or anchor.get("documents") != document_versions(feature)
+                or verified_references(view, key) is None):
+            continue
+        report = evidence_record(peer.blocks)
+        if (report.get("version") != head or report.get("dirty") != "clean"
+                or report.get("requirements") != anchor["requirements"]):
+            continue
+        source = Path(anchor["workspace"])
+        if source == main or checkout(source) != anchor["source"]:
+            continue
+        tip = git(source, "rev-parse", "HEAD")
+        if tip == head or (tip != base and git(main, "merge-base", base, tip) == base
+                           and git(main, "show", "-s", "--format=%P", head) == f"{base} {tip}"):
+            return True
+    return False
+
+
 def start(args):
     feature, owner, token, graph = inspect(args)
     acquiring = owner is None
@@ -246,12 +283,19 @@ def start(args):
     if claimed and not exists:
         raise ValueError("原工作树丢失")
 
-    def check():
+    head = git(main, "rev-parse", "HEAD")
+    advanced = head != args.base
+    if advanced and not (parallel and claimed):
+        raise ValueError("起点或现场漂移")
+
+    def check(*, publishing=False):
         if (versions(feature, main) != before or prepared(owner, token, feature)[1] != pin
                 or snapshot(feature / evidence) != proof
-                or git(main, "rev-parse", "HEAD") != args.base
+                or git(main, "rev-parse", "HEAD") != head
+                or advanced and not evidenced_advance(feature, main, owner, token, graph,
+                                                      records, args.base, head)
                 or git(main, "merge-base", pin["base"], args.base) != pin["base"]
-                or dirty(main, main, feature, evidence, records, token)):
+                or not publishing and dirty(main, main, feature, evidence, records, token)):
             raise ValueError("起点或现场漂移")
         if exists:
             source = checkout(work)
@@ -264,8 +308,11 @@ def start(args):
             raise ValueError("无法安全建树")
 
     check()
-    revision = approve(args, [allocation, before, checkout(work) if exists else None,
-                              args.until, args.returned, args.resources])
+    inputs = [allocation, before, checkout(work) if exists else None,
+              args.until, args.returned, args.resources]
+    if advanced:
+        inputs.append(head)
+    revision = approve(args, inputs)
     done = ["worktree"] if exists else []
     result = dict(ok=True, revision=revision, completed=done, next="worktree",
                   ticket_version=version, evidence=evidence)
@@ -307,7 +354,42 @@ def start(args):
     saved = ticket["claim"]["signature"] in records
     if saved or args.apply and args.until == "baseline":
         args.action = "recover" if saved else "baseline"
-        execution(args, check=check)
+        if advanced and not saved:
+            # The ordinary baseline operation requires both HEADs at the ticket base.
+            # Keep the original signed allocation and publish only the missing anchor.
+            with locked(feature), locked(main):
+                require_idle(feature)
+                check()
+                lease = feature / ".sdd-owner"
+                if read_record(lease, before[str(lease)]) != owner or owner["feature"] != str(feature):
+                    raise ValueError("原占用变化")
+                claim = ticket["claim"]
+                requirements = requirements_digest(feature, key)
+                if (fields["requirements_digest"] != requirements or fields["base"] != args.base
+                        or fields["worker"] != args.worker or fields.get("branch") != args.branch
+                        or read_record(main / ".sdd-writer", before[str(main / ".sdd-writer")]) != owner):
+                    raise ValueError("认领或占用变化")
+                anchor = dict(format_version=1, issue=key, workspace=str(work), source=checkout(work),
+                              integration=pin["checkout"], base=args.base, worker=args.worker,
+                              requirements=requirements, documents=pin["documents"],
+                              evidence=evidence, sha256=proof[2])
+                if token in json.dumps(anchor):
+                    raise ValueError("基线包含凭据")
+                identity = claim["signature"]
+                updated = dict(records)
+                updated[identity] = dict(anchor, signature=signature(token, identity, anchor))
+                target = feature / "execution.yaml"
+
+                def guard():
+                    # publish has staged a temporary file, which can be inside main.
+                    require_idle(feature)
+                    check(publishing=True)
+                    if checkout(work) != anchor["source"] or requirements_digest(feature, key) != requirements:
+                        raise ValueError("工作区或要求变化")
+
+                publish(target, before[str(target)], yaml.safe_dump(updated).encode(), guard)
+        else:
+            execution(args, check=check)
         done.append("baseline")
         result.update(next="original_worker", worker=args.worker, workspace=str(work),
                       branch=args.branch, base=args.base, issue=key)
