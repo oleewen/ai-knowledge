@@ -8,7 +8,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from .acceptance import requirements_digest
-from .config import git, runtime
+from .config import git
 from .integration import check_plan, clean_head
 from .tickets import execution_records
 from .workspace import digest, snapshot, verify
@@ -18,7 +18,8 @@ from .recovery.baseline import checkout, document_versions, git as query, materi
 
 def command(root, *args):
     env = {k: v for k, v in os.environ.items() if not k.startswith(("SDD_", "GIT_"))}
-    return runtime.run(["git", "--no-replace-objects", *args], cwd=root, env=env)
+    return subprocess.run(["git", "--no-replace-objects", *args], cwd=root, env=env,
+                          stdin=subprocess.DEVNULL, capture_output=True, timeout=30)
 
 
 def delta(root, start, end):
