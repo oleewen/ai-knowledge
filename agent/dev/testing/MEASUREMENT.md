@@ -41,11 +41,16 @@ done
 
 冷组开启诊断时，首次、复用、补跑分别调用 subprocess.run 6、2、3 次。模型与供给的 setUp 中位数分别为 0.018、0.021 秒。模型的 4 次 subprocess.run 合计中位数 2.645 秒，其中启动函数合计仅 0.006 秒。供给样本未走三入口校验，不能外推其校验成本。原始 steps 按函数列出次数和包含子调用的秒数，嵌套项不能相加。独立探索的 test_catalog 单次 110.711 秒，test_installed_consumer 两次 80.184、82.532 秒，未混入对照。
 
-## 待接线
+## 真实入口计时
 
-真实入口由 R01 集成。采集失败时尽力告警，即使日志处理器抛出 OSError，也保留业务返回值或原异常。
+从仓库根运行 `python -B -m agent.dev.testing.regression` 或 `bash agent/dev/testing/run.sh --release`。每次采集独立写入仓库的 `.agent-regression/measurements/`，文件名为阶段名加随机标识。该目录沿用既有指纹排除规则。预检、计划查询、预览和写前复核不写计时。采集或保存失败时尽力告警，保留原退出码、报告与回执。
 
-1. run.sh 在发布报告后、清理工作目录前将报告对象、status.tsv 行、同一时钟的起止秒、额外事件和条件传给 collect。独立保存返回值，写失败只告警，保留原退出码和证据。未提供报告时可直接调用 summary。
-2. regression.py 在核实同轮复用、重新执行和有明确起止的排队处提供 (类别, 身份, 起点, 终点)。execute 和 retry 合并算 busy，逐次累加算 work。reuse 只计核验时间，wait 未知为 null。已按 retry 计入的区间勿再传为 execute。分组为次数和区间并集秒数。
-3. release.py 可按阶段独立记录。详细模式使用 diagnose(接收函数, 操作, *参数)，仅分析当前线程。结果与异常原样传递。计时不写回放行报告。
-4. R08 按阶段与冷暖拆组，给每条记录附相同 conditions，含 machine、tools、jobs、load、sample（含套件、用例、次数）、outcome 和 isolated。compare 要求每条记录顶层都有相同的非空 phase 和相同的 temperature（cold 或 warm）。混组或缺字段时返回 None。每组的 on、off 须交替且至少三对。缺条件、身份或结果变化时保留原始观察，不报收益。
+| 文件前缀 | 计时范围 |
+| --- | --- |
+| round | 从请求轮次锁到 ensure 判定。wait 是阻塞取锁调用历时。reuse 只计本轮通过核验且实际复用的证据。新轮执行记 execute，同轮缺项补跑记 retry |
+| suite | run.sh 从 main 开始到发布套件结果，按临时 status.tsv 汇总执行区间及最慢十个用例。无结果目录时使用内存中的结果 |
+| release | 发行汇总命令核验 Full、Integration、架构和安装证据的区间。安装项仅含证据核验，实际安装另测 |
+
+按 round_id 和起止时间关联记录。各层有嵌套，不跨文件相加。时间戳为 Unix 秒，elapsed 是窗口历时，busy 是 execute 与 retry 区间并集秒数，work 是二者逐次累加秒数。groups 分列各类次数和并集秒数。没有等待依据时 wait 为 null。详细分析可按需调用 `diagnose(接收函数, 操作, *参数)`，仅分析当前线程。
+
+自动记录保留原始条件，不推断冷暖与隔离状态。R08 对照实验另按阶段和冷暖分组，每条记录附相同 conditions，含 machine、tools、jobs、load、sample（套件、用例、次数）、outcome 和 isolated。compare 要求组内 phase 相同且非空、temperature 同为 cold 或同为 warm，on、off 交替至少三对。混组、缺条件、身份或结果变化时返回 None，不报收益。

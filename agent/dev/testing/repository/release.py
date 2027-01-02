@@ -12,11 +12,11 @@ from pathlib import Path
 
 if __package__:
     from ..receipt import read_evidence
-    from ..reporting import log_result
+    from ..reporting import diagnostic, log_result
 else:
     sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
     from dev.testing.receipt import read_evidence
-    from dev.testing.reporting import log_result
+    from dev.testing.reporting import diagnostic, log_result
 
 REQUIRED_CHECKS = ("full", "integration", "architecture", "install")
 _OUTCOMES = frozenset({"PASS", "FAIL", "ERROR", "SKIP", "NOT_RUN"})
@@ -280,7 +280,7 @@ def _validate_architecture(report: dict | None, folder: Path, round_id: str, bas
     return "PASS", []
 
 
-def summarize(root: Path, *, round_id: str = "", baseline: str = "", repo=None):
+def summarize(root: Path, *, round_id: str = "", baseline: str = "", repo=None, events=None):
     """Check the same running-tree plans as CI, plus release-only evidence."""
     if __package__:
         from ..regression import Gate, SUITES, fingerprint
@@ -292,6 +292,7 @@ def summarize(root: Path, *, round_id: str = "", baseline: str = "", repo=None):
     root = Path(root)
     checks = {}
     for name in REQUIRED_CHECKS:
+        begin = diagnostic("now") if events is not None else None
         folder = root / name
         if name in SUITES:
             try:
@@ -304,6 +305,8 @@ def summarize(root: Path, *, round_id: str = "", baseline: str = "", repo=None):
             report = _report(folder / "report.json")
             validator = _validate_architecture if name == "architecture" else _validate_standard
             status, errors = validator(report, folder, round_id, baseline)
+        if events is not None:
+            events.append(("execute", name, begin, diagnostic("now")))
         checks[name] = dict(status=status, evidence=f"{name}/report.json")
         if errors:
             checks[name]["errors"] = errors
@@ -318,7 +321,11 @@ def main():
     parser.add_argument("--baseline", default="")
     parser.add_argument("--out", type=Path)
     args = parser.parse_args()
-    result = summarize(args.root, round_id=args.round_id, baseline=args.baseline)
+    events = []
+    start = diagnostic("now")
+    result = summarize(args.root, round_id=args.round_id, baseline=args.baseline, events=events)
+    diagnostic("save", Path(__file__).resolve().parents[4], "release", start, events,
+                     result["release_allowed"], args.round_id)
     text = json.dumps(result, ensure_ascii=False, indent=2) + "\n"
     if args.out:
         args.out.write_text(text, encoding="utf-8")

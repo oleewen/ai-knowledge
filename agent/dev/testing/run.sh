@@ -313,6 +313,7 @@ plan_suites() {
 }
 
 main() {
+  local measurement_start="$EPOCHREALTIME"
   parse_args "$@"
   if (( PREFLIGHT )); then
     [[ -z "$SUITE$RESULTS_DIR" && "$LIST" == 0 && "$RELEASE" == 0 ]] || test_fail "--preflight 需独立执行"
@@ -453,7 +454,7 @@ main() {
   if [[ "$MODE" == full && "$project" == 1 ]]; then
     "${check[@]}" --received "$SUITE_LOG_DIR" <<<"$plan" || return 1
   fi
-  "$PYTHON" -B "$ROOT/agent/dev/testing/reporting.py" "$RESULTS_DIR" "$SUITE_LOG_DIR"
+  "$PYTHON" -B "$ROOT/agent/dev/testing/reporting.py" "$RESULTS_DIR" "$SUITE_LOG_DIR" "$measurement_start"
 
   local rc=0 release
   if (( RELEASE == 1 )); then

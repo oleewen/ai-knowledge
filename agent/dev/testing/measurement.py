@@ -1,6 +1,13 @@
 """Read-only regression diagnostics. All intervals use seconds on one clock."""
 from __future__ import annotations
 
+import json
+import os
+import platform
+import sys
+import time
+import uuid
+from pathlib import Path
 import logging
 import math
 from contextlib import suppress
@@ -107,6 +114,54 @@ def collect(report, status_lines, start, end, extra, conditions):
         data.update(conditions=conditions,
                     slowest_ms=sorted(timings, key=lambda t: -t[2])[:10])
     return data
+
+
+@_optional
+def now():
+    return time.time()
+
+
+@_optional
+def save(repo, phase, start, events, outcome, round_id="", *, report=None, work=None, jobs=None):
+    """Keep diagnostics outside evidence, without following output directory links."""
+    end = now()
+    conditions = dict(machine=platform.platform(), tools=sys.version, jobs=jobs,
+                      load=os.getloadavg()[0] if hasattr(os, "getloadavg") else None,
+                      outcome=outcome, sample=[event[1] for event in events])
+    if report is None:
+        data = summary(start, end, events)
+    else:
+        conditions["sample"] = [row["identity"] for row in report["results"]]
+        data = collect(report, (work / "status.tsv").read_text().splitlines(),
+                       float(start), end, events, conditions)
+    if data is None:
+        return
+    data.update(phase=phase, round_id=round_id, start=float(start), end=end, conditions=conditions)
+    payload = json.dumps(data, allow_nan=False)
+    root = Path(repo) / ".agent-regression"
+    root.mkdir(exist_ok=True)
+    flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+    parent = os.open(root, flags)
+    try:
+        with suppress(FileExistsError):
+            os.mkdir("measurements", 0o700, dir_fd=parent)
+        directory = os.open("measurements", flags, dir_fd=parent)
+        try:
+            name = f"{phase}-{uuid.uuid4().hex}.json"
+            fd = os.open(name, os.O_CREAT | os.O_WRONLY | os.O_EXCL, 0o600, dir_fd=directory)
+            with os.fdopen(fd, "w") as stream:
+                stream.write(payload)
+        finally:
+            os.close(directory)
+    finally:
+        os.close(parent)
+
+
+@_optional
+def suites(work, start, results):
+    save(Path(__file__).resolve().parents[3], "suite", start, [],
+         [row["details"]["outcome"] for row in results], os.getenv("TEST_ROUND_ID", ""),
+         report={"results": results}, work=work, jobs=int(os.environ["TEST_JOBS"]))
 
 
 @_optional

@@ -105,6 +105,13 @@ class ReleaseProfile(TinyCheckout, unittest.TestCase):
                 self.assertEqual(result.returncode, int(changed), result.stdout + result.stderr)
                 self.assertEqual("回归输入指纹不符" in result.stdout, changed)
 
+        logs = self.batch.parent / "measurements"
+        releases = [json.loads(path.read_text()) for path in logs.glob("release-*.json")]
+        self.assertCountEqual([row["conditions"]["outcome"] for row in releases], [True, False])
+        for row in releases:
+            self.assertEqual([event[1] for event in row["events"]],
+                             ["full", "integration", "architecture", "install"])
+
     def test_each_missing_required_check_blocks(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
