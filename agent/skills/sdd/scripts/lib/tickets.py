@@ -259,7 +259,7 @@ def parse_ticket(path):
                   evidence, yaml_blocks(original, parsed, first, stop), prose, source, shared_text)
 
 
-def inspect_feature(feature, *, snapshot=None):
+def inspect_feature(feature, *, snapshot=None, pending_revision=None):
     if snapshot is None:
         snapshot = Snapshot(feature)
     tickets, paths, errors = {}, {}, []
@@ -286,7 +286,8 @@ def inspect_feature(feature, *, snapshot=None):
         tickets[key], paths[key] = ticket, path.name
 
     try:
-        snapshot.legacy_consumers = business.check_shared(feature, snapshot.tickets.values())
+        snapshot.legacy_consumers = business.check_shared(
+            feature, snapshot.tickets.values(), pending=pending_revision)
     except (ValueError, OSError) as exc:
         errors.append({"code": "invalid", "message": str(exc)})
     for key, filename in paths.items():
