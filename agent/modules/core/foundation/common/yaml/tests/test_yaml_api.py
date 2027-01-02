@@ -24,6 +24,23 @@ class YamlTests(TestCase):
         with self.assertRaises(yaml.YamlError):
             yaml.loads("[{2: a}]", string_keys=True)
 
+    def test_ordered_map_checks_keys_across_entries(self):
+        for source in ("!!omap [{a: 1}, {a: 2}]", "x: !!omap [{true: a}, {1: b}]"):
+            with self.subTest(source=source):
+                with self.assertRaises(yaml.YamlError) as error:
+                    yaml.loads(source)
+                self.assertEqual(error.exception.category, "duplicate_key")
+                self.assertEqual(error.exception.column, source.rindex("{") + 2)
+        recursive = yaml.loads("&x !!omap [{a: *x}]")
+        self.assertIs(recursive[0][1], recursive)
+        self.assertEqual(yaml.loads("!!omap [{b: 1}, {a: 2}]"), [("b", 1), ("a", 2)])
+        self.assertEqual(yaml.loads("!!pairs [{a: 1}, {a: 2}]"), [("a", 1), ("a", 2)])
+
+    def test_invalid_timestamp_reports_location_without_payload(self):
+        with self.assertRaises(yaml.YamlError) as error:
+            yaml.loads("!!timestamp secret")
+        self.assertEqual(str(error.exception), "parse at 1:1")
+
     def test_damage_is_reported_without_payload(self):
         for source in (b"\xff", "secret".encode("utf-16"), "!secret a",
                        "!!python/object:secret {}", "secret: [", "secret\n---\na",

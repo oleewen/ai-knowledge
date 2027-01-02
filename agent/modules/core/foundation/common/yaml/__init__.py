@@ -40,29 +40,39 @@ def loads(source, *, string_keys=False):
 
         def construct_object(self, node, deep=False):
             # SafeLoader builds pairs and ordered maps without construct_mapping.
-            value = super().construct_object(node, deep=deep)
-            if string_keys and node.tag in ("tag:yaml.org,2002:pairs", "tag:yaml.org,2002:omap"):
-                if isinstance(node, yaml.SequenceNode):
-                    for entry in node.value:
-                        if isinstance(entry, yaml.MappingNode):
-                            self.construct_mapping(entry, deep=deep)
+            try:
+                value = super().construct_object(node, deep=deep)
+            except (AttributeError, ValueError, OverflowError):
+                # PyYAML 6 can dereference a failed explicit timestamp match.
+                if node.tag != "tag:yaml.org,2002:timestamp":
+                    raise
+                raise YamlError("parse", node.start_mark) from None
+            ordered = node.tag == "tag:yaml.org,2002:omap"
+            pairs = node.tag == "tag:yaml.org,2002:pairs"
+            if isinstance(node, yaml.SequenceNode) and (ordered or (pairs and string_keys)):
+                seen = set()
+                for entry in node.value:
+                    if isinstance(entry, yaml.MappingNode):
+                        self.check_keys(entry, seen if ordered else set(), deep)
             return value
+
+        def check_keys(self, node, seen, deep):
+            for key_node, _ in node.value:
+                key = self.construct_object(key_node, deep=deep)
+                if string_keys and not isinstance(key, str):
+                    raise YamlError("non_string_key", key_node.start_mark)
+                try:
+                    hash(key)
+                except TypeError:
+                    raise YamlError("invalid_key", key_node.start_mark) from None
+                if key in seen:
+                    raise YamlError("duplicate_key", key_node.start_mark)
+                seen.add(key)
 
         def construct_mapping(self, node, deep=False):
             if isinstance(node, yaml.MappingNode):
                 self.flatten_mapping(node)
-                seen = set()
-                for key_node, _ in node.value:
-                    key = self.construct_object(key_node, deep=deep)
-                    if string_keys and not isinstance(key, str):
-                        raise YamlError("non_string_key", key_node.start_mark)
-                    try:
-                        hash(key)
-                    except TypeError:
-                        raise YamlError("invalid_key", key_node.start_mark) from None
-                    if key in seen:
-                        raise YamlError("duplicate_key", key_node.start_mark)
-                    seen.add(key)
+                self.check_keys(node, set(), deep)
             return super().construct_mapping(node, deep=deep)
 
     try:
