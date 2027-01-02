@@ -121,7 +121,9 @@ class Host(unittest.TestCase):
         project.root, project.data = f.main, {}
         from agent.dev.testing.tests.test_regression import TinyCheckout
         TinyCheckout.setUp(self)
-        shutil.copytree(self.repo / "agent", f.main / "agent")
+        # Local interpreter caches are not part of the isolated Git candidate.
+        shutil.copytree(self.repo / "agent", f.main / "agent",
+                        ignore=shutil.ignore_patterns("__pycache__", "*.pyc", ".pytest_cache"))
         (f.main / ".gitignore").write_text("/.agent-regression/\n")
         project.git("add", "agent", ".gitignore")
         f.base = project.commit("origin")
