@@ -205,3 +205,23 @@ class PublishTests(TestCase):
             fs.exchange(self.root, "file", old, b"new")
         self.assertEqual(self.path.read_bytes(), b"later")
         self.assertEqual(caught.exception.recovery.read_bytes(), b"foreign")
+
+    def test_target_replaced_while_reading_isolated_original_keeps_both(self):
+        import os
+
+        old = self.original()
+        other = self.root / "other"
+        other.write_bytes(b"later")
+        open_file = os.open
+
+        def race(*args, **kwargs):
+            fd = open_file(*args, **kwargs)
+            if os.fstat(fd).st_ino == old.inode and any(self.root.glob(".discard-*")):
+                other.replace(self.path)
+            return fd
+
+        with patch.object(os, "open", race), self.assertRaises(fs.RecoveryRequired) as caught:
+            fs.exchange(self.root, "file", old, b"new")
+        self.assertEqual(self.path.read_bytes(), b"later")
+        recovery = caught.exception.recovery.relative_to(self.root)
+        self.assertEqual(fs.read_identity(self.root, recovery), (old, b"old"))

@@ -306,7 +306,7 @@ def _publish(root, relative, expected, content, lock):
             if inspect(leaf) != wanted:
                 raise Conflict(leaf)
 
-        def discard(wanted):
+        def discard(wanted, *, published=None):
             # Never unlink a public recovery name. Recheck what actually moved
             # inside a private directory pinned by fd before removing it.
             nonlocal recovery
@@ -327,6 +327,19 @@ def _publish(root, relative, expected, content, lock):
                 base, _, info = _read(private, entry, expected_state=state)
                 if Identity(info.st_dev, info.st_ino, *base) != wanted:
                     raise Conflict(stage)
+                if published is not None:
+                    live = _lookup(fd, name)
+                    if live is None:
+                        raise Conflict(name)
+                    check(name, published)
+                if not os.path.samestat(directory, os.stat(stage, dir_fd=fd, follow_symlinks=False)):
+                    raise Conflict(stage)
+                if _lookup(private, entry) != state:
+                    raise Conflict(entry)
+                if published is not None and _lookup(fd, name) != live:
+                    raise Conflict(name)
+                # These checks and unlink are separate syscalls. Only cooperating
+                # writers are excluded between each final stat and unlink.
                 os.unlink(entry, dir_fd=private)
                 current = os.stat(stage, dir_fd=fd, follow_symlinks=False)
                 if not os.path.samestat(directory, current):
@@ -376,7 +389,7 @@ def _publish(root, relative, expected, content, lock):
             if displaced == expected:
                 check(name, candidate)
                 check(temp, expected)
-                discard(expected)
+                discard(expected, published=candidate)
                 return candidate
 
             # An unrelated inode at the recovery path is not proof of origin.
