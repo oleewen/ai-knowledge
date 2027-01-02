@@ -1,16 +1,15 @@
 """Coordinator-only cleanup under the original delivery receipt."""
 from argparse import Namespace
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager
 import json
 import os
 import subprocess
-import tempfile
 from pathlib import Path
 
 from .archive import _batch_receipt, _check_batch, materials, move_exclusive
 from .evidence_core import stage
 from .recovery.baseline import checkout, git
-from .workspace import locked, read_record, snapshot
+from .workspace import digest, locked, read_record, snapshot
 
 
 def _record(basis, result, action, message):
@@ -67,6 +66,23 @@ def _verify_tree(root, item, row, version, *, marker):
         raise ValueError(f"隔离树有遗留材料 {tree}")
 
 
+def _check_open_files(tree):
+    # The caller holds a read-only directory lock. Use it to check that
+    # lsof actually sees this process, including on a partially visible host.
+    result = subprocess.run(["lsof", "-nP", "-Ffa", "+D", tree], capture_output=True)
+    fields = result.stdout.splitlines()
+    if (result.returncode not in (0, 1) or result.stderr
+            or f"p{os.getpid()}".encode() not in fields):
+        raise ValueError(f"无法核实写句柄 {tree}")
+    if any(field.startswith(b"a") and field != b"ar" for field in fields):
+        raise ValueError(f"隔离树存在写句柄或访问模式不明 {tree}")
+
+
+def _isolation(item):
+    key = digest(json.dumps([item["tree"], item["identity"]], sort_keys=True).encode())
+    return Path(item["tree"]).parent / (".sdd-cleanup-" + key)
+
+
 def _remove_tree(root, item, row, version):
     tree = Path(item["tree"])
     files = {Path(name) for name in git(tree, "ls-files", "-z").split("\0") if name}
@@ -78,7 +94,8 @@ def _remove_tree(root, item, row, version):
 
     # Never let Git recursively remove a live worktree. Move its registration
     # away from the public path, then retire only the files we checked.
-    private = Path(tempfile.mkdtemp(prefix=".sdd-cleanup-", dir=tree.parent))
+    private = _isolation(item)
+    private.mkdir(mode=0o700)
     isolated = private / "checkout"
     try:
         git(root, "worktree", "move", "--", str(tree), str(isolated))
@@ -90,6 +107,7 @@ def _remove_tree(root, item, row, version):
             before[pointer] = moved[pointer]
         if os.path.lexists(tree) or moved != before:
             raise ValueError(f"隔离后工作树变化 {isolated}")
+        _check_open_files(isolated)
         slot = private / "retiring"
         for name in sorted(files, key=lambda path: (path == pointer, path)):
             if name == pointer and set(materials(isolated)) != directories | {pointer}:
@@ -122,7 +140,17 @@ def _registration(root):
 
 def _tree_gone(root, item):
     tree = Path(item["tree"])
-    registered = "worktree " + str(tree) in _registration(root)
+    registration = _registration(root)
+    private = _isolation(item)
+    if os.path.lexists(private):
+        isolated = private / "checkout"
+        verified = (private.resolve() == private and isolated.resolve() == isolated
+                    and "worktree " + str(isolated) in registration and isolated.is_dir()
+                    and isolated.stat().st_ino == item["identity"]["inode"]
+                    and (isolated / ".git").is_file() and checkout(isolated) == item["identity"])
+        state = "隔离身份已核实" if verified else "隔离身份待核实"
+        raise ValueError(f"{state}，须人工核对 {tree} → {isolated} 及 {private / 'retiring'}")
+    registered = "worktree " + str(tree) in registration
     admin = os.path.lexists(item["identity"]["git_dir"])
     if not registered and not admin and not os.path.lexists(tree):
         return True
@@ -139,31 +167,50 @@ def _branch_gone(root, item):
             and not os.path.lexists(Path(item["identity"]["common"]) / ref))
 
 
-def _delete_branch(root, item, version):
-    """Prepare locks the ref before comparing its original file identity, even for the same OID."""
-    branch = item["identity"]["branch"]
-    ref = "refs/heads/" + branch
-    _check_ref(root, item, version)
+@contextmanager
+def _prepared(root, operation):
     env = {k: v for k, v in os.environ.items() if not k.startswith(("SDD_", "GIT_"))}
     with subprocess.Popen(["git", "-C", root, "update-ref", "--no-deref", "--stdin"],
                           stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                           env=env) as proc:
         try:
-            proc.stdin.write(f"start\ndelete {ref} {item['head']}\nprepare\n".encode())
+            proc.stdin.write(os.fsencode(f"start\n{operation}\nprepare\n"))
             proc.stdin.flush()
             if proc.stdout.readline() != b"start: ok\n" or proc.stdout.readline() != b"prepare: ok\n":
-                raise ValueError(f"分支事务准备失败 {ref}")
-            _check_ref(root, item, version)
-            if not _tree_gone(root, item) or _branch_gone(root, item):
-                raise ValueError(f"分支或工作树变化 {ref}")
-            output, error = proc.communicate(b"commit\n")
-            if proc.returncode or output != b"commit: ok\n":
-                raise ValueError(f"分支事务失败 {ref} {os.fsdecode(error)}")
+                raise ValueError(f"引用事务准备失败 {root} {operation}")
+            yield proc
         finally:
             # EOF without commit aborts a prepared transaction.
             if proc.poll() is None:
                 proc.stdin.close()
                 proc.wait()
+
+
+def _delete_branch(root, item, version):
+    """Hold every registered HEAD lock until the ref deletion has committed."""
+    ref = "refs/heads/" + item["identity"]["branch"]
+    _check_ref(root, item, version)
+    registered = _registration(root)
+    with ExitStack() as locks:
+        # Git rejects worktrees/<id>/HEAD in update-ref --stdin. Prepare a
+        # verify-only transaction from each checkout and keep its pipe open.
+        for entry in registered:
+            if entry.startswith("worktree "):
+                path = Path(entry.removeprefix("worktree "))
+                if (git(path, "rev-parse", "--show-toplevel") != str(path)
+                        or git(path, "rev-parse", "--path-format=absolute", "--git-common-dir")
+                        != item["identity"]["common"]):
+                    raise ValueError(f"工作树归属不符 {path}")
+                oid = git(path, "rev-parse", "--verify", "HEAD")
+                locks.enter_context(_prepared(path, f"verify HEAD {oid}"))
+        proc = locks.enter_context(_prepared(root, f"delete {ref} {item['head']}"))
+        _check_ref(root, item, version)
+        if (not _tree_gone(root, item) or _branch_gone(root, item)
+                or registered != _registration(root)):
+            raise ValueError(f"分支或工作树变化 {ref}")
+        output, error = proc.communicate(b"commit\n")
+        if proc.returncode or output != b"commit: ok\n":
+            raise ValueError(f"分支事务失败 {ref} {os.fsdecode(error)}")
 
 
 def _plan(root, resources, sources):
@@ -210,6 +257,7 @@ def _steps(root, resources, rows, version, progress):
             raise ValueError(f"隔离树同名重建 {tree}")
         row = rows[item["source"]]
         with locked(tree):
+            _check_open_files(tree)
             if item["writer"] is not None:
                 saved = tree / ".sdd-writer.released"
                 if os.path.lexists(saved):

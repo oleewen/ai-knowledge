@@ -155,7 +155,10 @@ class NativeStages(unittest.TestCase):
         self.assertIn("result=completed", preset)
         policy = (refs / "contracts/finish.md").read_text()
         for rule in ("统一确认一次", "禁止合入 `main`", "原始基线分支", "受委派者",
-                     "无待处理资源", "git branch -d", "禁止强制", "不推送"):
+                     "无待处理资源", "禁止强制", "不推送", "git merge-base --is-ancestor",
+                     "git update-ref --no-deref --stdin", "获批旧提交", "prepare 持锁",
+                     "逐个锁定已登记工作树的 HEAD", "直到删除事务结束", "未检出才提交事务",
+                     "写句柄", "人工接续"):
             self.assertIn(rule, policy)
         steps = ["1. **合并**", "2. **整批预检**", "3. **归档**", "4. **清理**"]
         merge, preview, archive, clean = [policy.index(step) for step in steps]

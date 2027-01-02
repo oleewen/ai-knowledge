@@ -394,6 +394,67 @@ class Archive(unittest.TestCase):
         self.assertEqual(git(new, "rev-parse", "HEAD"), self.context["version"])
         self.assertFalse((self.root / ".git/refs/heads/worker.lock").exists())
 
+    def test_cleanup_blocks_switch_at_commit(self):
+        from scripts.lib.recovery.baseline import git
+
+        self.prepare_cleanup()
+        self.finish_archives()
+        other = self.tree.parent / "other"
+        git(self.root, "worktree", "add", str(other), "other")
+        communicate = subprocess.Popen.communicate
+        attempts = []
+
+        def switch(proc, data=None, **kwargs):
+            if data == b"commit\n" and "update-ref" in proc.args:
+                attempts.append(subprocess.run(["git", "-C", other, "switch", "worker"],
+                                               capture_output=True))
+            return communicate(proc, data, **kwargs)
+
+        with patch.object(subprocess.Popen, "communicate", switch):
+            self.assertEqual(self.cleanup()["state"], "cleaned")
+        self.assertEqual(len(attempts), 1)
+        self.assertNotEqual(attempts[0].returncode, 0)
+        self.assertEqual(git(other, "symbolic-ref", "HEAD"), "refs/heads/other")
+        self.assertEqual(git(other, "rev-parse", "HEAD"), self.context["version"])
+        self.assertFalse(list((self.root / ".git").rglob("HEAD.lock")))
+
+    def test_cleanup_retains_open_writer(self):
+        self.prepare_cleanup()
+        self.finish_archives()
+        policy = self.tree / "policy"
+        with policy.open("ab") as pending:
+            with self.assertRaisesRegex(ValueError, "写句柄"):
+                self.cleanup()
+            pending.write(b"late material")
+        self.assertEqual(policy.read_bytes(), b"originallate material")
+        self.assertTrue(self.writer.exists())
+
+    def test_cleanup_locates_interrupted_move(self):
+        from pathlib import Path
+        from scripts.lib.recovery.baseline import git
+
+        self.prepare_cleanup()
+        self.finish_archives()
+        run = subprocess.run
+        moved = []
+
+        def interrupt(command, *args, **kwargs):
+            result = run(command, *args, **kwargs)
+            if "worktree" in command and "move" in command:
+                moved.append(Path(command[-1]))
+                raise KeyboardInterrupt
+            return result
+
+        with patch("subprocess.run", interrupt), self.assertRaises(KeyboardInterrupt):
+            self.cleanup()
+        with self.assertRaises(ValueError) as stopped:
+            self.cleanup()
+        self.assertIn(str(moved[0]), str(stopped.exception))
+        self.assertIn("人工", str(stopped.exception))
+        self.assertEqual((moved[0] / "policy").read_text(), "original")
+        self.assertEqual(git(moved[0], "branch", "--show-current"), "worker")
+        self.assertFalse(self.tree.exists())
+
     def test_cross_references_use_verified_progress(self):
         sources = self.checklist(merged=True)
         original = (sources[1] / "b.md").read_bytes()
