@@ -226,8 +226,17 @@ def require_serial_start(args, owner, graph, issue):
 
 
 def historical_heads(view, graph):
-    return {k: available(view, k, historical=True)
-            for k, state in graph["statuses"].items() if state == "integrated"}
+    heads = {}
+    for key, state in graph["statuses"].items():
+        if state == "resolved":
+            # Legacy closures without landing evidence supply no head.
+            evidence = view.get(view.resolve(key)).evidence
+            if not any(line.startswith(PREFIX) for line in evidence.splitlines()):
+                continue
+        elif state != "integrated":
+            continue
+        heads[key] = available(view, key, historical=True)
+    return heads
 
 
 def assess(args, ticket, owner, token, graph, path):

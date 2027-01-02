@@ -314,6 +314,48 @@ class Serial(unittest.TestCase):
                     sha256=digest, decision=[action, "接口变化", "回放失败"], problem="B06")
         return dispatch(SimpleNamespace(**dict(args, **options)))
 
+    def resolve_pair(self):
+        self.prepare()
+        self.enable_fixture()
+        dispatch(self.args)
+        second = self.feature / "issues/02-example.md"
+        self.claim("02", self.head)
+        self.commit("02")
+        self.implement("02", second)
+        dispatch(self.args)
+        for path in (self.path, second):
+            path.write_text(path.read_text().replace("status: integrated", "status: resolved"))
+        return second
+
+    def test_reopen_first_resolved_ticket_at_latest_signed_head(self):
+        self.resolve_pair()
+        self.assertEqual(self.assess("rework")["status"], "pending")
+        self.claim("01", self.head)
+        self.assertEqual(self.git("rev-parse", "ticket-01-fix-1"), self.head)
+
+    def test_forged_resolved_landing_blocks_reopen(self):
+        second = self.resolve_pair()
+        second.write_text(second.read_text().replace('"signature": "', '"signature": forged-', 1))
+        before = self.path.read_bytes()
+        with self.assertRaisesRegex(ValueError, "集成头不可用"):
+            self.assess("rework")
+        self.assertEqual(self.path.read_bytes(), before)
+
+    def test_legacy_closure_neither_supplies_nor_blocks_a_repair_head(self):
+        self.resolve_pair()
+        legacy = self.ticket("04")
+        legacy.write_text(legacy.read_text().replace("status: pending", "status: resolved")
+                          + "## Evidence\n" + self.base + "\n")
+        with self.assertRaisesRegex(ValueError, "集成头不可用"):
+            self.assess("rework", expected_head=self.base)
+        self.assertEqual(self.assess("rework")["status"], "pending")
+
+    def test_rollback_of_resolved_landing_blocks_reopen(self):
+        self.resolve_pair()
+        self.git("checkout", "-q", "-B", "serial", "HEAD~1")
+        with self.assertRaisesRegex(ValueError, "集成头不可用"):
+            self.assess("rework")
+
     def test_repair(self):
         from scripts.lib.change import plan
         self.prepare()
