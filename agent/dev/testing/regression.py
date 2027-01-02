@@ -16,6 +16,7 @@ import re
 import shutil
 import subprocess
 import sys
+from typing import NamedTuple
 import uuid
 
 from .reporting import diagnostic
@@ -77,7 +78,48 @@ def _inputs(repo):
             elif path.is_file():
                 add("repository", name, path.stat().st_mode & 0o111, hashlib.sha256(path.read_bytes()).hexdigest())
     visit(repo)
+    for key in ("SDD_I05_CANDIDATE", "SDD_I05_LEGACY"):
+        override = os.getenv(key)
+        if override:
+            _sample_inputs(key, Path(override), add)
     return digest.hexdigest(), {key: value.hexdigest() for key, value in groups.items()}
+
+
+def _sample_inputs(key, source, add):
+    """I05 copies packages under agent, following links and ignoring bytecode."""
+    ancestors = set()
+
+    def visit(directory):
+        info = directory.stat()
+        identity = info.st_dev, info.st_ino
+        if identity in ancestors:
+            raise ValueError
+        ancestors.add(identity)
+        for path in sorted(directory.iterdir()):
+            if path.name == "__pycache__" or path.suffix == ".pyc":
+                continue
+            name = str(path.relative_to(source))
+            if path.is_symlink():
+                add("repository", key, name, "link", os.readlink(path))
+            if path.is_dir():
+                add("repository", key, name, "directory")
+                visit(path)
+            elif path.is_file():
+                add("repository", key, name, path.stat().st_mode & 0o111,
+                    hashlib.sha256(path.read_bytes()).hexdigest())
+            else:
+                raise ValueError
+        ancestors.remove(identity)
+
+    try:
+        # Integration runs from a temporary directory, so relative paths are ambiguous.
+        if not source.is_absolute():
+            raise ValueError
+        source = source.resolve(strict=True)
+        add("parameters", key, str(source))
+        visit(source / "agent")
+    except (OSError, RuntimeError, ValueError):
+        raise ValueError(f"{key} 外部样本无法核实") from None
 
 
 def validate_schedule_load(rows):
@@ -101,6 +143,14 @@ def schedule(profile, total):
                      and math.isfinite(duration) and duration >= 0),
                     key=lambda name: (-files[name], name))
     return dict(full=slots, integration=total - slots), "\n".join(ranked)
+
+
+class TargetPlan(NamedTuple):
+    scope: list[str]
+    pending: dict
+    affected: dict
+    base: str
+    partial: bool
 
 
 class Gate:
@@ -242,10 +292,19 @@ class Gate:
         if not set(scope) <= TARGETS.keys():
             raise ValueError("未知回归目标")
         affected = {}
-        affected_args = ["--affected", "--affected-base", base or "HEAD"]
+        base = base or "HEAD"
+        partial = False
         if "development" in scope:
-            output = subprocess.check_output([*RUNNER, *affected_args, "--print-plan"],
-                                             cwd=self.repo, env=self._environment(), text=True)
+            revision = subprocess.run(["git", "rev-parse", "--verify", "--quiet", "--end-of-options",
+                                       f"{base}^{{tree}}"], cwd=self.repo, capture_output=True)
+            if revision.returncode:
+                print(f"无法核实影响基线 {base}，回退完整回归", file=sys.stderr)
+                args = ["--full"]
+            else:
+                args = ["--affected", "--affected-base", base]
+            output = subprocess.check_output([*RUNNER, *args, "--print-plan"], cwd=self.repo,
+                                             env=self._environment(AFFECTED_LOCAL_GATE="1"), text=True)
+            partial = scope == ["development"] and output.startswith("Affected 套件:")
             for line in output.splitlines():
                 if line.startswith("Affected "):
                     continue
@@ -263,14 +322,21 @@ class Gate:
             if len(pair) != 2 or pair[0] != label:
                 raise ValueError(f"定向计划身份不符 {label}")
             pending[pair[1]] = None
-        return scope, pending, affected, affected_args
+        return TargetPlan(scope, pending, affected, base, partial)
 
     def _targeted(self, state, check, execute):
         identity = check["identity"]
         round_id = state["round_id"]
         if not round_id:
             return
-        folder = self.root / round_id / ("targeted-" + hashlib.sha256(identity.encode()).hexdigest())
+        key = identity.encode()
+        if identity == "affected-consumers":
+            cases = subprocess.check_output([*check["command"], "--list"], cwd=self.repo,
+                                            env=self._environment())
+            if not cases.strip():
+                raise ValueError("消费方用例为空")
+            key += b"\0" + cases
+        folder = self.root / round_id / ("targeted-" + hashlib.sha256(key).hexdigest())
         plan = [(identity, identity)]
 
         def verified():
@@ -279,7 +345,7 @@ class Gate:
                 return ""
             return hashlib.sha256(read_evidence(folder / "report.json")).hexdigest()
 
-        if ":" not in identity:
+        if ":" not in identity and check["suite"] == "targeted":
             script = self.runner.parent / identity / "run.sh"
             if not script.is_file() or not script.resolve().is_relative_to(self.runner.parent):
                 scenarios = subprocess.run([*check["command"], "--list"], cwd=self.repo,
@@ -321,14 +387,22 @@ class Gate:
         plan = self._target_plan(targets, required, base)
         details = {}
         state = self.preview(details=details)
-        result = self._diagnosis(state, details, plan)
+        return self._resolve(state, details, plan, execute=False)
+
+    def _resolve(self, state, details, plan, *, execute, executed=()):
+        result = self._diagnosis(state, details, plan, executed)
         for check in result["checks"]:
-            if check["suite"] == "targeted":
-                self._targeted(state, check, execute=False)
+            if check["suite"] in ("targeted", "affected"):
+                self._targeted(state, check, execute)
         return result
 
     def _diagnosis(self, state, details, plan, executed=()):
-        scope, pending, affected, affected_args = plan
+        scope, pending, affected, base, partial = plan
+        pending, affected = pending.copy(), affected.copy()
+        if not partial and "affected-consumers" in affected:
+            # The complete integration run includes the selected consumer cases.
+            del affected["affected-consumers"]
+            affected["integration"] = "integration"
         checks = []
         for name, args in SUITES.items():
             for label, identity in self._expected(name, state["baseline"]):
@@ -346,6 +420,12 @@ class Gate:
                     reasons.append("targeted")
                     del pending[identity]
                 if not reasons:
+                    continue
+                if partial and name not in state:
+                    checks.append(dict(identity=identity, label=identity, suite="affected",
+                                       required_by=reasons, command=[*RUNNER, "--suite", identity],
+                                       status="missing", source="not_run", reason="missing",
+                                       evidence="", digest=""))
                     continue
                 passed = name in state
                 default = "missing" if state["changes"] == ["missing"] else "invalid"
@@ -365,13 +445,16 @@ class Gate:
                                reason="outside_regression", evidence="", digest=""))
 
         for identity in affected:
-            if identity not in pending:
-                obligation(identity, "affected", ["development", "affected"], [*RUNNER, *affected_args])
+            reasons = ["development", "affected"]
+            if identity in pending:
+                reasons.append("targeted")
+                del pending[identity]
+            command = [*RUNNER, "--suite", identity]
+            if identity == "affected-consumers":
+                command.extend(["--affected-base", base])
+            obligation(identity, "affected", reasons, command)
         for identity in pending:
-            reasons = [*scope, "targeted"]
-            if identity in affected:
-                reasons.append("affected")
-            obligation(identity, "targeted", reasons, [*RUNNER, "--suite", identity])
+            obligation(identity, "targeted", [*scope, "targeted"], [*RUNNER, "--suite", identity])
         for target in scope:
             for identity in TARGETS[target]:
                 obligation(identity, target, [target], [])
@@ -422,14 +505,19 @@ class Gate:
             try:
                 self.preflight(base)
                 plan = self._target_plan(targets, required, base)
-                result = self._ensure_locked(baseline, events, state, jobs)
+                result = self._ensure_locked(baseline, events, state, jobs, plan.partial)
                 if diagnose or targets or required:
                     executed = {event[1] for event in events if event[0] in ("execute", "retry")}
-                    result = self._diagnosis(result, {}, plan, executed=executed)
-                    targeted = [row for row in result["checks"] if row["suite"] == "targeted"]
-                    for check in targeted:
-                        self._targeted(state, check, execute=True)
-                    if targeted:
+                    result = self._resolve(state, {}, plan, execute=True, executed=executed)
+                    if plan.partial:
+                        verified = self.inspect(targets=targets, required=required, base=base)
+                        if (verified["baseline"] != state["baseline"]
+                                or verified["round_id"] != state["round_id"]
+                                or any(c["status"] != "passed" for c in verified["checks"])
+                                or [(c["identity"], c["digest"]) for c in verified["checks"]]
+                                != [(c["identity"], c["digest"]) for c in result["checks"]]):
+                            raise ValueError("开发回归计划或证据已变化，须重新预览")
+                    elif any(c["suite"] == "targeted" for c in result["checks"]):
                         self.recheck(state)
                 outcome = "PASS"
                 return result
@@ -437,7 +525,7 @@ class Gate:
                 diagnostic("save", self.repo, "round", start, events, outcome,
                            state.get("round_id", ""), jobs=jobs)
 
-    def _ensure_locked(self, baseline, events, state, jobs):
+    def _ensure_locked(self, baseline, events, state, jobs, partial=False):
         reuse = {}
         state.update(self.preview(reuse=reuse))
         if ((baseline is not None and baseline != state["baseline"])
@@ -445,6 +533,16 @@ class Gate:
             raise ValueError("回归输入已变化，须重新预览")
         events.extend(event for name, event in reuse.items() if name in state)
         if state["ready"]:
+            return state
+        if partial:
+            if not state["round_id"]:
+                state["round_id"] = uuid.uuid4().hex
+                (self.root / state["round_id"]).mkdir()
+                # Bind targeted evidence without publishing Full or Integration digests.
+                receipt = {key: state[key] for key in ("round_id", "baseline", "inputs")}
+                tmp = self.root / uuid.uuid4().hex
+                tmp.write_text(json.dumps(receipt))
+                tmp.replace(self.root / "current.json")
             return state
         repair = bool(state["round_id"]) and len(state["missing"]) < len(SUITES)
         if self.root.is_symlink():
