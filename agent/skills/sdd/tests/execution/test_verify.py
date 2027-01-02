@@ -105,7 +105,7 @@ class Gate:
         mode = Path(".git/mode").read_text()
         missing = [] if mode == "ready" else ["integration"]
         checks = [dict(identity=s, suite=s, status="missing" if s in missing else "passed",
-                       source="reuse", required_by=targets) for s in ("full", "integration")]
+                       source="reuse", digest="digest", required_by=targets) for s in ("full", "integration")]
         for target, item in (("release", "install"), ("source-install", "install-approval")):
             if target in targets:
                 checks.append(dict(identity=item, suite=target, status="planned", command=[]))
@@ -194,3 +194,32 @@ class Gate:
         self.assertEqual(failure["checks"][0]["status"], "failed")
         self.assertEqual(failure["checks"][0]["command"][-1], self.a)
         self.assertIn("failed", failure["gaps"][0])
+
+    def test_development_rechecks_reused_receipt(self):
+        runs = self.project()
+        module = self.root / "agent/dev/testing/regression.py"
+        with module.open("a") as f:
+            f.write("""
+    def inspect(self, *, targets, required, base):
+        receipt = Path(".git/receipt")
+        round_id, digest = receipt.read_text().split()
+        receipt.write_text(Path(".git/next").read_text())
+        checks = [dict(identity="case", suite="full", status="passed", source="reuse",
+                       required_by=["affected"], digest=digest)]
+        return dict(scope=targets, baseline="snapshot", inputs={"tools":"v1"},
+                    ready=True, missing=[], changes=[], full=digest, integration="f"*64,
+                    checks=checks, round_id=round_id)
+""")
+        self.git("add", "agent")
+        self.data["candidate"] = self.commit("reuse")
+        for batch, digest in [("b", "d"), ("b", "c"), ("a", "d"), ("a", "c")]:
+            with self.subTest(batch=batch, digest=digest):
+                (self.root / ".git/receipt").write_text("a"*32 + " " + "c"*64)
+                (self.root / ".git/next").write_text(batch*32 + " " + digest*64)
+                result = self.verify()
+                if (batch, digest) == ("a", "c"):
+                    self.assertTrue(result["ok"], result)
+                else:
+                    self.assertFalse(result["ok"], result)
+                    self.assertIn("复用证据已失效", result["gaps"])
+        self.assertFalse(runs.exists())

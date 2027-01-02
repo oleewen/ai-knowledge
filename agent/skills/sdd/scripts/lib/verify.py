@@ -243,9 +243,13 @@ def execute(root, out, state, options):
     final = gate(root, out, "inspect", **options)
     if final["inputs"] != state["inputs"] or final["scope"] != options["targets"]:
         raise ValueError("工程输入或目标漂移")
-    reused = {row["identity"] for row in checks if row.get("source") == "reuse"}
-    if reused - {row["identity"] for row in final["checks"] if row["status"] == "passed"}:
-        raise ValueError("复用证据已失效")
+    reused = {(row["suite"], row["identity"], row["digest"])
+              for row in checks if row.get("source") == "reuse"}
+    if reused:
+        passed = {(row["suite"], row["identity"], row["digest"])
+                  for row in final["checks"] if row["status"] == "passed" and row.get("digest")}
+        if not state["round_id"] or final["round_id"] != state["round_id"] or reused - passed:
+            raise ValueError("复用证据已失效")
     if final["baseline"] != baseline or (full and (
             not complete_round(final) or final["round_id"] != state["round_id"])):
         raise ValueError("验证输入或回执已变化")
