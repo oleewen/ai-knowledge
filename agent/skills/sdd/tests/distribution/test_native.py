@@ -56,8 +56,8 @@ class NativeStages(unittest.TestCase):
     def test_grilling_provider_order_and_handoff(self):
         refs = ROOT / "references"
         preset = (refs / "capabilities/clarification.md").read_text()
-        self.assertIn("](../invocation.md#追问入口)", preset)
-        self.assertIn("frameworks/tospec.md#追问入口", (refs / "invocation.md").read_text())
+        self.assertNotIn("invocation.md", preset)
+        self.assertIn("当前适配页", preset)
         policy = (refs / "frameworks/tospec.md").read_text().split("## 追问入口", 1)[1].split("\n## ", 1)[0]
         self.assertLess(policy.index("仓内新版"), policy.index("mattpocock/skills"))
         self.assertIn("一次一问", policy)
@@ -68,9 +68,41 @@ class NativeStages(unittest.TestCase):
             case = next(c for c in samples if c["id"] == "grilling-trigger-" + number)
             self.assertIn("@sdd @grilling", case["prompt"])
 
+    def test_call_protocol_cannot_grant_framework_privileges(self):
+        refs = ROOT / "references"
+        protocol = (refs / "invocation.md").read_text()
+        self.assertNotRegex(protocol, r"(?i)tospec|speckit|openspec|implement|to-spec|to-tickets|grilling|本地提交|串行合入")
+        for rule in ("disable-model-invocation: true", "显式", "禁止", "方法复用", "来源", "撤权", "受限调用"):
+            self.assertIn(rule, protocol)
+        for name in ("implementation", "tickets", "specification", "impact-analysis", "design"):
+            method = (refs / f"capabilities/{name}.md").read_text()
+            self.assertNotRegex(method, r"(?i)tospec|invocation.md|直接验证并提交|可直接用本次预览摘要发布")
+
+    def test_read_batches_and_resume_boundaries(self):
+        refs = ROOT / "references"
+        workflow = (refs / "workflow.md").read_text()
+        for scenario, expected in (
+            ("仅澄清", ["stages/requirements.md", "capabilities/clarification.md"]),
+            ("澄清后生成规格", ["stages/requirements.md", "capabilities/clarification.md",
+                               "capabilities/specification.md"]),
+            ("设计后接续拆票", ["stages/development.md", "capabilities/tickets.md"]),
+        ):
+            with self.subTest(scenario=scenario):
+                rows = [line for line in workflow.splitlines() if line.startswith("| " + scenario + " |")]
+                self.assertEqual(len(rows), 1)
+                self.assertEqual(re.findall(r"\]\(([^)]+)\)", rows[0]), expected)
+        for rule in ("当前适配页", "外部调用前", "撤权", "摘要", "Git", "外改", "区间", "批次", "未知"):
+            self.assertIn(rule, workflow)
+        self.assertIn("仅要求澄清时交接即停", (refs / "stages/requirements.md").read_text())
+        self.assertIn("仅预览时交回即停", (refs / "stages/development.md").read_text())
+
     def test_local_implementation_authority(self):
         refs = ROOT / "references"
-        gates = (refs / "gates.md").read_text()
+        # Until the adapter migration, the legacy scoped section is still linked.
+        adapter = (refs / "frameworks/tospec.md").read_text()
+        common, _, legacy = (refs / "gates.md").read_text().partition("## ToSpec 实施授权")
+        self.assertNotIn("直接任务、独立单票和受委派任务", common)
+        gates = adapter if "直接任务、独立单票和受委派任务" in adapter else legacy.split("\n## ", 1)[0]
         worker = (refs / "capabilities/implementation.md").read_text()
         coordinator = (refs / "capabilities/orchestration.md").read_text()
         self.assertIn("仅批准发布工单时，发布后即停", gates)
@@ -90,9 +122,10 @@ class NativeStages(unittest.TestCase):
     def test_finish_handoff_and_authority(self):
         refs = ROOT / "references"
         workflow = (refs / "workflow.md").read_text()
-        for target in ("capabilities/impact-analysis.md", "stages/delivery.md", "contracts/finish.md"):
-            self.assertIn(f"]({target})", workflow)
-        self.assertIn("受委派者不启动收尾", workflow)
+        self.assertIn("](stages/delivery.md)", workflow)
+        development = (refs / "stages/development.md").read_text()
+        self.assertIn("](../capabilities/impact-analysis.md)", development)
+        self.assertIn("受委派者交接即停", development)
         self.assertIn("不自动调用", workflow)
         preset = (refs / "stages/delivery.md").read_text()
         self.assertIn("](../contracts/finish.md)", preset)
@@ -179,8 +212,18 @@ class NativeStages(unittest.TestCase):
             self.assertIn(f"## {heading}\n", troubleshooting)
             self.assertTrue((ROOT / "references" / rel).read_text().strip(), rel)
             self.assertFalse((ROOT / "references" / name).exists(), name)
-        for trigger in ("@sdd @grilling", "识别目标", "选用框架", "需求澄清", "设计实现", "交付归档", "复盘改进"):
-            self.assertIn(trigger, entry)
+        self.assertIn("@sdd @grilling", entry)
+        body = entry.split("---", 2)[2]
+        self.assertNotRegex(body, r"ToSpec|Spec Kit|OpenSpec|识别目标 →")
+        self.assertNotRegex(index, r"(?m)^\d+\. \[")
+        workflow = (ROOT / "references/workflow.md").read_text()
+        for stage in ("requirements", "development", "delivery"):
+            self.assertIn(f"](stages/{stage}.md)", workflow)
+        for heading in ("1-识别目标", "2-选用框架", "3-需求澄清", "4-设计实现", "完整交付", "6-复盘改进"):
+            self.assertIn("## " + heading, workflow.splitlines())
+        self.assertNotIn("交接即停", workflow)
+        design = (ROOT / "references/capabilities/design.md").read_text()
+        self.assertNotRegex(design, r"ticket(s)?[.]md|commands[.]md|```json")
 
     def test_native_orchestration_and_coordinator_authority(self):
         refs = ROOT / "references"

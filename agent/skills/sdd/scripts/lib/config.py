@@ -1,48 +1,57 @@
 """Project preferences only. Selection never authorizes a migration or merge."""
 from pathlib import Path
-import subprocess
+import sys
 
-import yaml
+# Direct callers start with only the skill root on sys.path.
+sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
+try:
+    from modules.core.foundation.common import filesystem, git, yaml
+finally:
+    sys.path.pop(0)
 
-from .evidence_core.requirements import TicketLoader
-from .ownership import publish
-from .workspace import snapshot
+
+_CONFIG = ".sdd/config.yaml"
 
 
 def _path(workspace):
-    path = Path(workspace) / ".sdd/config.yaml"
-    if path.parent.is_symlink() or path.is_symlink():
+    path = Path(workspace) / _CONFIG
+    if Path(workspace).is_symlink() or path.parent.is_symlink() or path.is_symlink():
         raise ValueError("项目配置路径不能是软链")
     return path
 
 
-def _validate(data):
+def _validate(workspace, data):
     if not isinstance(data, dict) or data.keys() - {"framework", "target_branch"}:
         raise ValueError("仅接受项目框架和目标分支")
     if "framework" in data and data["framework"] not in ("tospec", "openspec", "speckit", "custom"):
         raise ValueError("未知框架")
     if "target_branch" in data:
         branch = data["target_branch"]
-        if (not isinstance(branch, str) or branch.startswith("-") or branch == "HEAD"
-                or subprocess.run(["git", "check-ref-format", "refs/heads/" + branch]).returncode):
+        if not isinstance(branch, str) or not git.valid_branch_name(workspace, branch):
             raise ValueError("无效目标分支")
     return data
 
 
-def load_preferences(workspace):
+def _read(workspace):
     path = _path(workspace)
-    if not path.exists():
-        return {}
     try:
-        return _validate(yaml.load(path.read_bytes(), Loader=TicketLoader))
-    except yaml.YAMLError as error:
-        raise ValueError("项目配置格式错误") from error
+        path.parent.stat()
+        identity, raw = filesystem.read_identity(workspace, _CONFIG)
+    except FileNotFoundError:
+        return None, {}
+    except filesystem.Conflict as error:
+        raise ValueError("项目配置无法稳定读取") from error
+    return identity, _validate(workspace, yaml.loads(raw, string_keys=True))
+
+
+def load_preferences(workspace):
+    return _read(workspace)[1]
 
 
 def select_framework(workspace, *, requested=None, current=None):
     for name in (requested, current):
         if name is not None:
-            _validate({"framework": name})
+            _validate(workspace, {"framework": name})
     if current is not None and requested is not None and current != requested:
         raise ValueError("先确认框架迁移方案并核实迁移结果")
     return current or requested or load_preferences(workspace).get("framework", "tospec")
@@ -51,9 +60,14 @@ def select_framework(workspace, *, requested=None, current=None):
 def save_preferences(workspace, changes, *, confirmed=False):
     if confirmed is not True:
         raise PermissionError("保存项目偏好前须确认")
-    path = _path(workspace)
-    before = snapshot(path)
-    data = load_preferences(workspace) | _validate(changes)
-    content = yaml.safe_dump(data, allow_unicode=True).encode()
-    path.parent.mkdir(exist_ok=True)
-    publish(path, before, content, lambda: _path(workspace))
+    before, data = _read(workspace)
+    data.update(_validate(workspace, changes))
+    content = yaml.dumps(data, sort_keys=True).encode()
+    try:
+        if before is None:
+            _path(workspace).parent.mkdir(exist_ok=True)
+            filesystem.create_exclusive(workspace, _CONFIG, content)
+        else:
+            filesystem.exchange(workspace, _CONFIG, before, content)
+    except filesystem.Conflict as error:
+        raise ValueError("项目配置已变化，停止保存") from error
