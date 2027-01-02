@@ -160,8 +160,24 @@ def check_resources(args, feature, owner, token, graph, ticket, pin, work, recor
     main = Path(owner["workspace"])
     parallel = work != main
     live, _ = materials(feature, records, token, owner)
-    if not parallel and any(a["workspace"] != str(main) for a in live.values()):
-        raise ValueError("转并行后集成分支专用")
+
+    def serial_anchor(active, fields):
+        anchor = live.get(active["claim"]["signature"])
+        if (not anchor or anchor.get("issue") != active["id"]
+                or anchor["source"] != pin["checkout"] or anchor["integration"] != pin["checkout"]
+                or anchor["workspace"] != str(main) or anchor["base"] != fields["base"]
+                or anchor.get("documents") != pin["documents"]
+                or anchor["requirements"] != requirements_digest(feature, active["id"])):
+            raise ValueError("串行在途基线不符")
+        return anchor
+
+    busy = {other for other, status in graph["statuses"].items()
+            if other != key and status in ("claimed", "implemented")}
+    serial = None
+    if not parallel and (busy or any(a["workspace"] != str(main) for a in live.values())):
+        if ticket["status"] != "claimed":
+            raise ValueError("转并行后集成分支专用")
+        serial = serial_anchor(ticket, verified_claim(ticket, owner, token))
     returned = set((args.returned or "").split(","))
     for signature_id, anchor in live.items():
         previous = anchor.get("issue")
@@ -173,25 +189,17 @@ def check_resources(args, feature, owner, token, graph, ticket, pin, work, recor
                     or anchor["integration"] != pin["checkout"]
                     or git(main, "merge-base", anchor["base"], args.base) != anchor["base"]):
                 raise ValueError("须核实前票集成与工作区交回")
-    serial = None
-    busy = set()
-    for other, status in graph["statuses"].items():
-        if other != key and status in ("claimed", "implemented"):
-            busy.add(other)
-            active = load_ticket(feature, resolve_issue(feature, other))
-            fields = verified_claim(active, owner, token)
-            if not parallel or fields.get("branch") in (None, args.branch):
-                raise ValueError("尚有在途认领")
-            if fields["branch"] == pin["checkout"]["branch"]:
-                anchor = live.get(active["claim"]["signature"])
-                if (serial or not anchor or anchor.get("issue") != other
-                        or anchor["source"] != pin["checkout"] or anchor["integration"] != pin["checkout"]
-                        or anchor["workspace"] != str(main) or anchor["base"] != fields["base"]
-                        or anchor.get("documents") != pin["documents"]
-                        or anchor["requirements"] != requirements_digest(feature, other)):
-                    raise ValueError("串行在途基线不符")
-                serial = anchor
-    if busy or args.resources:
+    for other in sorted(busy):
+        active = load_ticket(feature, resolve_issue(feature, other))
+        fields = verified_claim(active, owner, token)
+        if fields.get("branch") in (None, args.branch):
+            raise ValueError("尚有在途认领")
+        if fields["branch"] == pin["checkout"]["branch"]:
+            if serial:
+                raise ValueError("串行在途基线不符")
+            serial = serial_anchor(active, fields)
+    # Replaying the original main-tree allocation adds no resource reservation.
+    if (busy and parallel) or args.resources:
         if set(args.resources) != busy | {key}:
             raise ValueError("须按票号复核全部在途资源")
         occupied = {r for k in busy for r in args.resources[k]}
@@ -351,7 +359,7 @@ def start(args):
         if exists:
             source = checkout(work)
             if (source["common"] != pin["checkout"]["common"] or source["branch"] != args.branch
-                    or git(work, "rev-parse", "HEAD") != args.base
+                    or git(work, "rev-parse", "HEAD") != (args.base if parallel else head)
                     or parallel and ((Path(source["git_dir"]) / "locked").read_text().strip() != reason
                                      or dirty(work, main, feature, evidence, records, token))):
                 raise ValueError("工作树归属或提交变化，保留现场")
