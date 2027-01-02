@@ -182,8 +182,12 @@ class Gate:
         self.root.mkdir(exist_ok=True)
         directory = os.open(self.root, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
         try:
-            flags = os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK
-            fd = os.open("round.lock", flags, 0o600, dir_fd=directory)
+            flags = os.O_WRONLY | os.O_NOFOLLOW | os.O_NONBLOCK
+            # Concurrent nonexclusive creates can return ENOENT on Darwin.
+            try:
+                fd = os.open("round.lock", flags | os.O_CREAT | os.O_EXCL, 0o600, dir_fd=directory)
+            except FileExistsError:
+                fd = os.open("round.lock", flags, dir_fd=directory)
         except OSError as exc:
             raise ValueError("无法安全打开回归轮次锁") from exc
         finally:
