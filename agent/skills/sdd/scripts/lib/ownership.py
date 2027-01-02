@@ -290,8 +290,14 @@ def dispatch(args, *, startup=None, check=None):
                     nonlocal moved
                     moved = True
 
+                def before_publish():
+                    guard()
+                    # The host snapshot includes the old ticket, so only recheck it before the swap.
+                    if args.action == "integrate" and check:
+                        check()
+
                 try:
-                    new = versions[path] = publish(path, versions[path], data, guard, on_move=mark_moved)
+                    new = versions[path] = publish(path, versions[path], data, before_publish, on_move=mark_moved)
                 except (OSError, ValueError) as error:
                     if acquiring:
                         # Before the swap, an external graph edit must not strand a new lease.
