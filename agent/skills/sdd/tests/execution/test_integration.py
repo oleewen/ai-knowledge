@@ -285,3 +285,24 @@ class Serial(unittest.TestCase):
         self.enable_fixture()
         with self.assertRaises(ValueError):
             dispatch(self.args)
+
+    def test_same_bytes_baseline_rewrite_after_temp_sync_blocks_publication(self):
+        from scripts.lib.workspace import snapshot, verify
+        self.prepare()
+        self.enable_fixture()
+        evidence = self.feature / "evidence" / "baseline"
+        evidence.parent.mkdir(exist_ok=True)
+        evidence.write_bytes(b"baseline")
+        proof = snapshot(evidence)
+        before = snapshot(self.path)
+        sync = os.fsync
+
+        def rewrite(fd):
+            sync(fd)
+            evidence.write_bytes(evidence.read_bytes())
+            os.utime(evidence, ns=(proof[1], proof[1] + 1_000_000_000))
+
+        with patch.object(os, "fsync", rewrite), self.assertRaisesRegex(ValueError, "外部修改"):
+            dispatch(self.args, check=lambda: verify(evidence, proof))
+        self.assertEqual(snapshot(self.path), before)
+        self.assertEqual(self.call("status", self.feature)["ready"], [])
