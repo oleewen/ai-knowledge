@@ -58,6 +58,135 @@ class QueryTests(IsolatedGitTestCase):
         self.git("commit", "-qm", "fixture", "--allow-empty")
         return self.git("rev-parse", "HEAD").strip().decode()
 
+    def test_create_branch_checks_current_identity(self):
+        head = self.commit()
+        result = git.create_branch(self.root, "topic", branch="main", expected=head)
+        self.assertEqual(result.before, result.after)
+        self.assertEqual(result.after, ("main", head))
+        self.assertEqual(git.resolve_commit(self.root, "topic"), head)
+        self.commit()
+        with self.assertRaises(ValueError):
+            git.create_branch(self.root, "late", branch="main", expected=head)
+        self.assertIsNone(git.resolve_commit(self.root, "late"))
+
+    def test_switch_guards_target_and_dirty_tree(self):
+        old = self.commit()
+        self.git("branch", "topic")
+        head = self.commit()
+        args = dict(branch="main", expected=head, target_head=old)
+        with self.assertRaises(ValueError):
+            git.switch_branch(self.root, "topic", **dict(args, target_head=head))
+        result = git.switch_branch(self.root, "topic", **args)
+        self.assertEqual(result.after, ("topic", old))
+        (self.root / "local").touch()
+        with self.assertRaises(ValueError):
+            git.switch_branch(self.root, "main", branch="topic", expected=old, target_head=head)
+        self.assertEqual(git.current_branch(self.root), "topic")
+
+    def test_linked_tree_occupancy_and_removal(self):
+        head = self.commit()
+        self.git("branch", "topic")
+        path = self.root.parent / "linked"
+        args = dict(branch="main", expected=head, target_head=head)
+        created = git.add_worktree(self.root, path, "topic", **args)
+        self.assertEqual(created.after, ("topic", head))
+        with self.assertRaises(subprocess.CalledProcessError):
+            git.switch_branch(self.root, "topic", **args)
+        self.assertEqual(git.current_branch(self.root), "main")
+        removed = git.remove_worktree(self.root, path, "topic", **args)
+        self.assertEqual(removed.before, created.after)
+        self.assertFalse(path.exists())
+        self.assertEqual(git.resolve_commit(self.root, "topic"), head)
+
+    def test_fast_forward_only_pins_source(self):
+        old = self.commit()
+        self.git("branch", "topic")
+        head = self.commit()
+        args = dict(branch="main", expected=head, source_head=old)
+        with self.assertRaises(ValueError):
+            git.fast_forward(self.root, "topic", **args)
+        self.git("switch", "-q", "topic")
+        result = git.fast_forward(self.root, "main", branch="topic", expected=old,
+                                  source_head=head)
+        self.assertEqual(result.after, ("topic", head))
+
+    def test_isolated_merge_preserves_conflict(self):
+        self.commit()
+        path = self.root.parent / "linked"
+        self.git("worktree", "add", "-q", "-b", "topic", path)
+        for root in (self.root, path):
+            (root / "file").write_text(root.name)
+            fixture_git(root, "add", "file")
+            fixture_git(root, "commit", "-qm", "change")
+        head = git.resolve_commit(self.root)
+        topic = git.resolve_commit(path)
+        with self.assertRaises(ValueError):
+            git.merge_isolated(self.root, "topic", branch="main", expected=head,
+                               source_head=topic)
+        with self.assertRaises(subprocess.CalledProcessError) as error:
+            git.merge_isolated(path, "main", branch="topic", expected=topic,
+                               source_head=head)
+        self.assertIn(b"CONFLICT", error.exception.output)
+        self.assertIn(b"AA file", git.status(path))
+        self.assertEqual(git.resolve_commit(path, "MERGE_HEAD"), head)
+        self.assertEqual(git.status(self.root), b"")
+
+    def test_interrupted_write_reports_observed_head_without_retry(self):
+        head = self.commit()
+        self.git("branch", "topic")
+        real_run = subprocess.run
+        writes = []
+
+        def interrupt(argv, **kwargs):
+            result = real_run(argv, **kwargs)
+            if "switch" in argv:
+                writes.append(argv)
+                raise subprocess.TimeoutExpired(argv, 30)
+            return result
+
+        with patch("subprocess.run", side_effect=interrupt):
+            with self.assertRaises(subprocess.TimeoutExpired) as error:
+                git.switch_branch(self.root, "topic", branch="main", expected=head,
+                                  target_head=head)
+        self.assertEqual(len(writes), 1)
+        self.assertEqual(getattr(error.exception, "after"), ("topic", head))
+        self.assertEqual(getattr(error.exception, "status"), b"")
+
+    def test_drift_after_head_query_stops_creation(self):
+        head = self.commit()
+        real_run = subprocess.run
+        changed = []
+
+        def advance(argv, **kwargs):
+            result = real_run(argv, **kwargs)
+            if "HEAD^{commit}" in argv and not changed:
+                changed.append(self.commit())
+            return result
+
+        with patch("subprocess.run", side_effect=advance), self.assertRaises(ValueError):
+            git.create_branch(self.root, "late", branch="main", expected=head)
+        self.assertEqual(git.resolve_commit(self.root), changed[0])
+        self.assertIsNone(git.resolve_commit(self.root, "late"))
+
+    def test_removal_drift_keeps_reassigned_worktree(self):
+        head = self.commit()
+        path = self.root.parent / "linked"
+        self.git("worktree", "add", "-q", "-b", "topic", path)
+        real_run = subprocess.run
+        changed = []
+
+        def reassign(argv, **kwargs):
+            result = real_run(argv, **kwargs)
+            if kwargs.get("cwd") == str(path) and "HEAD^{commit}" in argv and not changed:
+                changed.append(True)
+                fixture_git(path, "switch", "-q", "-c", "other")
+            return result
+
+        with patch("subprocess.run", side_effect=reassign), self.assertRaises(ValueError):
+            git.remove_worktree(self.root, path, "topic", branch="main", expected=head,
+                                target_head=head)
+        self.assertEqual(git.current_branch(path), "other")
+
     def test_resolve_only_runs_local_revision_query(self):
         self.assertIsNone(git.resolve_commit(self.root))
         head = self.commit()
