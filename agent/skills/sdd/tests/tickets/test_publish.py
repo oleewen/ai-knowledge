@@ -609,3 +609,156 @@ runpy.run_path(sys.argv[0], run_name='__main__')
         batch = self.business()
         batch["tickets"][1]["outcome"] += "\nSDD-Snapshot-v2 duplicate"
         self.assertNotEqual(self.run_plan(batch).returncode, 0)
+
+    def test_pending_batch_blocks_dispatch_even_when_unreadable(self):
+        from scripts.lib.publish import require_complete
+
+        require_complete(self.feature)
+        marker = self.feature / ".publish-pending.json"
+        for content in ("{", "null", "{}"):
+            marker.write_text(content)
+            with self.assertRaisesRegex(ValueError, "未核验"):
+                require_complete(self.feature)
+            self.assertEqual(marker.read_text(), content)
+
+    def candidate(self, data, approval, stop="", granted=True):
+        # 在独立进程模拟 E07 接通后的发布方和进程突然退出。
+        script = """
+import os, sys, argparse, json
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+from scripts.lib.publish import execute
+feature = Path(sys.argv[2]).resolve()
+stop = sys.argv[4]
+sync, unlink = os.fsync, os.unlink
+def interrupt(fd):
+    sync(fd)
+    marker = feature / ".publish-pending.json"
+    if marker.exists() and stop.endswith(".md"):
+        names = list(json.loads(marker.read_bytes())["files"])
+        written = [name for name in names if (feature / "issues" / name).exists()]
+        if names.index(stop) == len(written):
+            os._exit(77)
+def clear(path, *args, **kwargs):
+    if stop == "denied" and Path(path).name == ".publish-pending.json":
+        raise PermissionError("clear denied")
+    if stop == 'clear' and Path(path).name == '.publish-pending.json':
+        os._exit(77)
+    unlink(path, *args, **kwargs)
+os.fsync, os.unlink = interrupt, clear
+args = argparse.Namespace(feature=feature, approved=sys.argv[3])
+def authorized(target, digest):
+    if stop == "revoked" and (feature / "issues/1-switch.md").exists():
+        return False
+    return sys.argv[5] == 'True' and target == feature and digest == args.approved
+print(json.dumps(execute(args, authorize=authorized)))
+"""
+        return subprocess.run([sys.executable, "-B", "-c", script, SKILL, self.feature,
+                               approval, stop, str(granted)], input=json.dumps(data),
+                              text=True, capture_output=True)
+
+    def test_business_interrupt_and_replay(self):
+        from scripts.lib.publish import require_complete
+
+        for stop, count in [("02-switch.md", 0), ("03-switch.md", 1), ("clear", 2)]:
+            with self.subTest(stop=stop):
+                self.feature = self.feature.parent / f"spec-test{count}"
+                self.feature.mkdir()
+                self.assertEqual(self.publish([self.migration()]).returncode, 0)
+                first = self.feature / "issues/01-switch.md"
+                claim = dict(run="r", worker="worker", base="abc", workspace=str(self.feature),
+                             started_at="now", signature="a" * 64, requirements_digest="b" * 64)
+                first.write_text(first.read_text().replace(
+                    "status: pending", "status: claimed\nclaim: " + json.dumps(claim)))
+                batch = self.business()
+                for row, key in zip(batch["tickets"], ("02", "03")):
+                    row["id"] = key
+                batch["tickets"][0]["blocked_by"] = ["03"]
+                digest = self.digest(batch)
+                interrupted = self.candidate(batch, digest, stop)
+                self.assertEqual(interrupted.returncode, 77, interrupted.stderr)
+                marker = self.feature / ".publish-pending.json"
+                saved = json.loads(marker.read_bytes())
+                self.assertEqual(set(saved["files"]), {"02-switch.md", "03-switch.md"})
+                self.assertEqual(saved["approval"], digest)
+                with self.assertRaisesRegex(ValueError, "未核验.*02-switch.md.*03-switch.md"):
+                    require_complete(self.feature)
+                issues = self.feature / "issues"
+                existing = {p: p.stat().st_mtime_ns for p in issues.glob("*.md")}
+                self.assertEqual(len(existing), count + 1)
+                self.assertNotEqual(self.candidate(batch, digest, granted=False).returncode, 0)
+                self.assertTrue(marker.exists())
+                self.assertEqual(existing.keys(), set(issues.glob("*.md")))
+                for attempt in range(2):
+                    result = self.candidate(saved["input"], digest)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual(json.loads(result.stdout)["statuses"]["01"], "claimed")
+                    self.assertEqual(json.loads(result.stdout)["written"], attempt == 0 and count < 2)
+                    require_complete(self.feature)
+                    self.assertEqual(len(list(issues.glob("*.md"))), 3)
+                    self.assertEqual(existing, {p: p.stat().st_mtime_ns for p in existing})
+
+    def test_recovery_preserves_foreign_changes(self):
+        for mode in ("replacement", "ticket", "spec", "collision", "missing-field"):
+            with self.subTest(mode=mode):
+                self.feature = self.feature.parent / ("spec-" + mode)
+                self.feature.mkdir()
+                batch = self.business()
+                digest = self.digest(batch)
+                result = self.candidate(batch, digest, "2-switch.md")
+                self.assertEqual(result.returncode, 77, result.stderr)
+                marker = self.feature / ".publish-pending.json"
+                issues = self.feature / "issues"
+                if mode == "replacement":
+                    other = self.feature / "copy"
+                    other.write_bytes(marker.read_bytes())
+                    other.replace(marker)
+                elif mode == "missing-field":
+                    saved = json.loads(marker.read_bytes())
+                    del saved["files"]
+                    marker.write_text(json.dumps(saved, sort_keys=True))
+                elif mode == "spec":
+                    (self.feature / "spec.md").write_text("changed")
+                else:
+                    name = "1-switch.md" if mode == "ticket" else "2-switch.md"
+                    (issues / name).write_text("foreign")
+                def contents():
+                    return {p: p.read_bytes() for p in self.feature.rglob("*") if p.is_file()}
+                before = contents()
+                self.assertNotEqual(self.candidate(batch, digest).returncode, 0)
+                self.assertEqual(contents(), before)
+
+    def test_readiness_during_publication(self):
+        from scripts.lib.ownership import locked
+        from scripts.lib.publish import require_complete
+
+        with locked(self.feature):
+            with self.assertRaisesRegex(ValueError, "正在写入"):
+                require_complete(self.feature)
+            require_complete(self.feature, locked=True)
+
+    def test_revoked_after_first_write_and_failed_clear(self):
+        batch = self.business()
+        digest = self.digest(batch)
+        marker = self.feature / ".publish-pending.json"
+        issues = self.feature / "issues"
+        revoked = self.candidate(batch, digest, "revoked")
+        self.assertIn("未获发布写权", revoked.stderr)
+        self.assertEqual([p.name for p in issues.glob("*.md")], ["1-switch.md"])
+        original = marker.read_bytes()
+        denied = self.candidate(batch, digest, "denied")
+        self.assertIn("clear denied", denied.stderr)
+        self.assertEqual(marker.read_bytes(), original)
+        self.assertEqual(len(list(issues.glob("*.md"))), 2)
+        result = self.candidate(batch, digest)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(json.loads(result.stdout)["written"])
+        self.assertFalse(marker.exists())
+
+    def test_invalid_execution_prevents_business_registration(self):
+        batch = self.business()
+        digest = self.digest(batch)
+        (self.feature / "execution.yaml").write_text("other: {format_version: 999}")
+        self.assertNotEqual(self.candidate(batch, digest).returncode, 0)
+        self.assertFalse((self.feature / ".publish-pending.json").exists())
+        self.assertFalse((self.feature / "issues").exists())
