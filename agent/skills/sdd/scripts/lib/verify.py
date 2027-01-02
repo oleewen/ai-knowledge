@@ -1,10 +1,12 @@
 """Verify a coordinator-approved scope against a stable source checkout.
 
-Run verify --candidate SHA --target development (repeat --target for regression,
-release or source-install) at the trusted candidate root. The coordinator supplies
+Run verify FEATURE --candidate SHA --target development (repeat --target for regression,
+release or source-install). Preview first, then use --apply with revision,
+authorized and host_confirmed. Supply run, workspace and current HEAD as base.
+The prepared origin replaces base for impact analysis. The coordinator supplies
 JSON on stdin, independently checked against the complete spec and landing records:
 
-    {"base": "<implementation SHA>", "scope": {"B01": "01", "B02": {"deferred": "ADR"}},
+    {"run": "r", "workspace": "<path>", "base": "<candidate SHA>", "scope": {"B01": "01", "B02": {"deferred": "ADR"}},
      "integrated": {"01": "<landing SHA>"}, "inputs": "<non-scheduling input digest>",
      "reviews": {"high": "passed", "regular": "pending"}, "blockers": [],
      "budget": 3, "busy": 1, "required": ["suite"], "history": []}
@@ -36,7 +38,10 @@ def ancestor(root, sha, head):
 
 def stable(root, candidate):
     return (git(root, "rev-parse", "HEAD") == candidate
-            and not git(root, "status", "--porcelain", "--untracked-files=all"))
+            and all(not entry or entry == "?? .sdd-writer"
+                    or entry.startswith("?? .agent-regression/")
+                    for entry in git(root, "status", "--porcelain", "-z",
+                                     "--untracked-files=all").split("\0")))
 
 
 def names(items):
@@ -72,12 +77,12 @@ def validate(root, data):
         raise ValueError("无可用额度")
 
 
-def verify(root, data):
+def verify(root, data, *, authorize=None):
     root = Path(root).resolve()
     result = dict(ok=False, phase="blocked", gaps=[], accepted=False)
     try:
         validate(root, data)
-        evaluate(root, data, result)
+        evaluate(root, data, result, authorize)
     except (KeyError, TypeError, ValueError, OSError, subprocess.CalledProcessError) as exc:
         result["gaps"].append(str(exc))
     return result
@@ -89,7 +94,7 @@ def changed(root, base, head):
     return git(root, "diff", "--name-only", "-z", base, head).split("\0")[:-1]
 
 
-def evaluate(root, data, out):
+def evaluate(root, data, out, authorize):
     head, base = data["candidate"], data.get("base")
     if not ancestor(root, base, head):
         base = None
@@ -105,7 +110,7 @@ def evaluate(root, data, out):
         out.update(phase="manual", pending=list(dict.fromkeys(plan + data["required"])))
         out["gaps"].append("无统一入口，按工程规范补验并核对证据")
         return
-    project(root, data, out)
+    project(root, data, out, authorize)
 
 
 # Load the candidate's own engineering entry in its checkout, with a private
@@ -124,7 +129,8 @@ print(json.dumps(getattr(gate, method)(**options)))
 def run(root, out, command, payload=None):
     if not stable(root, out["candidate"]):
         raise ValueError("候选已变化")
-    env = dict(os.environ, AGENT_RELEASE_JOBS=str(out["jobs"]))
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("SDD_", "GIT_"))}
+    env["AGENT_RELEASE_JOBS"] = str(out["jobs"])
     proc = subprocess.run(command, cwd=root, env=env, text=True, capture_output=True,
                           input=json.dumps(payload))
     if proc.returncode:
@@ -153,7 +159,7 @@ def previous(root, data, out):
     return min(valid, key=valid.get, default=None)
 
 
-def project(root, data, out):
+def project(root, data, out, authorize):
     out["phase"] = "preflight"
     gate(root, out, "preflight", base=out["base"])
     targets = out["targets"].copy()
@@ -174,12 +180,16 @@ def project(root, data, out):
             if incremental["baseline"] != state["baseline"] or incremental["inputs"] != state["inputs"]:
                 raise ValueError("影响分析期间输入变化")
             state = incremental
+    preview = authorize is not None and not authorize(out, state)
     reviews = data["reviews"]
     if not isinstance(reviews, dict) or reviews.get("candidate", out["candidate"]) != out["candidate"]:
         raise ValueError("审查候选不一致")
     if reviews["high"] not in ("passed", "not_applicable") or reviews["regular"] not in (
             "passed", "pending", "not_applicable"):
         raise ValueError("须先通过高风险审查并解除阻断")
+    if preview:
+        out.update(ok=True, reviews=reviews, checks=state["checks"], changes=state["changes"])
+        return
     out.update(phase="verification", reviews=reviews, checks=state["checks"])
     execute(root, out, state, options)
     if not stable(root, out["candidate"]):
@@ -253,26 +263,67 @@ def execute(root, out, state, options):
         if not state["round_id"] or final["round_id"] != state["round_id"] or reused - passed:
             raise ValueError("复用证据已失效")
     if final["baseline"] != baseline or (full and (
-            not complete_round(final) or final["round_id"] != state["round_id"])):
+            not complete_round(final) or any(final[key] != state[key]
+                                             for key in ("round_id", "full", "integration")))):
         raise ValueError("验证输入或回执已变化")
     out["regression_ready"] = full and bool(complete_round(final))
     out["gaps"].extend(out["pending"])
 
 
-def command(args):
-    data = json.load(sys.stdin)
-    if not isinstance(data, dict):
-        raise ValueError("须提供协调者核实的验证范围")
+def coordinate(args, data, feature, main, pin, graph, report, blockers):
+    from .startup import approve, versions
+
+    head = data["base"]
+    if "target" in data:
+        targets = [data.pop("target")]
+        if data.setdefault("targets", targets) != targets:
+            raise ValueError("验收目标冲突")
     for key in ("candidate", "targets"):
         value = getattr(args, key)
-        if key in data and data[key] != value:
+        if value is not None and data.setdefault(key, value) != value:
             raise ValueError("验收范围已变化，须重新预览")
-        data[key] = value
-    return verify(Path.cwd(), data)
+    if data.get("candidate") != head or not names(data.get("targets")) or not data["targets"]:
+        raise ValueError("须提供验收目标与当前候选")
+    result = dict(completed=[], blockers=blockers, next="manual", evidence=[],
+                  delivery=report["delivery"], candidate=head)
+    blockers.extend(report["acceptance_errors"])
+    if blockers:
+        return dict(result, ok=not args.apply, phase="blocked")
+    landed = data.get("integrated")
+    if (not isinstance(landed, dict) or set(landed) != set(graph["statuses"])
+            or any(graph.get("integrated_heads", {}).get(key) != landed[key]
+                   for key, status in graph["statuses"].items() if status == "integrated")):
+        raise ValueError("适用票或集成证据不符")
+    args.authorized = data.pop("authorized", False) is True
+    args.host_confirmed = data.pop("host_confirmed", False) is True
+    args.revision = data.pop("revision", None)
+    before = versions(feature, main)
+
+    def authorize(out, state):
+        if versions(feature, main) != before:
+            raise ValueError("预检期间现场变化")
+        out["revision"] = approve(args, ["verify", data, pin, before, state])
+        return args.apply
+
+    result.update(verify(main, dict(data, base=pin["base"]), authorize=authorize))
+    if not args.apply and "round" in result.get("changes", []):
+        blockers.append("拒绝混轮回执")
+    blockers.extend(result["gaps"])
+    if result["ok"]:
+        result["completed"].append("preflight")
+        result["next"] = "manual" if blockers else "verify --apply"
+        if args.apply:
+            result["completed"].append("verify")
+            result["next"] = "complete"
+    return result
 
 
 def register(commands):
+    from .startup import command
     sub = commands.add_parser("verify", help="在候选源码树核验范围并执行工程检查")
-    sub.add_argument("--candidate", required=True)
-    sub.add_argument("--target", dest="targets", action="append", required=True)
-    sub.set_defaults(handler=command)
+    sub.add_argument("feature")
+    sub.add_argument("--root")
+    sub.add_argument("--apply", action="store_true")
+    sub.add_argument("--candidate")
+    sub.add_argument("--target", dest="targets", action="append")
+    sub.set_defaults(handler=command, operation="verify", cannot_return=False)
