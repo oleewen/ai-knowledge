@@ -31,6 +31,16 @@ class Coverage(unittest.TestCase):
         else:
             self.assertEqual(run.returncode, 0, run.stderr)
 
+    def test_skills_root_tests_are_not_package_tests(self):
+        tests = self.root / "agent/skills/tests"
+        tests.mkdir()
+        (tests / "run.sh").write_text("payload\n")
+        self.check()
+
+    def test_package_tests_require_a_manifest(self):
+        (self.root / "agent/skills/orphan/tests").mkdir(parents=True)
+        self.check(error="orphan/manifest.yaml")
+
     def test_registration_fifo_is_rejected_without_waiting_for_a_writer(self):
         package = self.root / "agent/skills/other"
         package.mkdir()
