@@ -225,6 +225,27 @@ def needs_integration(path: str, *, local_gate: bool) -> bool:
     return any(marker in path or path == marker.rstrip("/") for marker in INTEGRATION_MARKERS)
 
 
+def validate_installer_contract(root, inventory):
+    # B12 requires this consumer even when its declaration disappeared before base.
+    if not (root / "agent/skills/sdd").is_dir():
+        return
+    suite = inventory.get("skill:agent-install:agent-install", {})
+    directory = root / "agent/skills/agent-install/tests/cases"
+    case = "33_manifest_reference_indexes.sh"
+    trigger = "agent/skills/sdd/references/**"
+    script = directory / case
+    if (suite.get("runner") == "cases" and suite["path"] == str(directory)
+            and script.is_file() and not script.is_symlink() and read_regular(script).strip()):
+        for rule in suite.get("affected", []):
+            if "cases" in rule and case not in rule["cases"]:
+                continue
+            if any(path.endswith("/**") and trigger.startswith(path[:-2])
+                   for path in rule["paths"]):
+                return
+    raise ValueError(f"agent/skills/agent-install/tests/suites.yaml: "
+                     f"affected must cover {trigger} -> {case}")
+
+
 def implicit_suites(inventory, files):
     # cases runners execute the whole directory, even for a named assertion.
     selected = set()
@@ -256,6 +277,26 @@ def full_disagrees(inventory, repository):
         key for key, suite in inventory.items() if "explicit" not in suite.get("tags", [])
     }
     rows = report["results"]
+    full = Path(source)
+    sibling = full.parent.parent / "integration/report.json"
+    if full.parent.name == "full" and sibling.is_file():
+        # Regression publishes separate reports. Never merge across rounds or baselines.
+        sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+        try:
+            from dev.testing.repository.release import _validate_standard
+        finally:
+            sys.path.pop(0)
+        integration = json.loads(read_regular(sibling))
+        for path, document in ((full, report), (sibling, integration)):
+            status, errors = _validate_standard(
+                document, path.parent, report["round_id"], report["baseline"])
+            if status != "PASS":
+                print(f"Full 对照回退：{path} {errors}", file=sys.stderr)
+                return True
+        if [row["identity"] for row in integration["results"]] != ["integration"]:
+            print("Full 对照回退：integration 身份不符", file=sys.stderr)
+            return True
+        rows = rows + integration["results"]
     received = [row["identity"] for row in rows]
     failures = [row["identity"] for row in rows if row["status"] != "PASS"
                 or not row.get("execution", {}).get("recorded")]
@@ -275,6 +316,7 @@ def select(root: Path, base: str | None, repository: list[str] | None, *,
            candidate=False, local_gate=False) -> dict[str, str]:
     packages, path_to_identity, by_name = load_packages(root)
     inventory = discover(root, strict=candidate)
+    validate_installer_contract(root, inventory)
     project = candidate and project_checkout(root)
     if candidate:
         from preflight import PROJECT_CHECKS, compare, required
