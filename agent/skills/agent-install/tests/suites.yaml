@@ -3,6 +3,9 @@ suites:
     runner: cases
     path: cases
     tags: [quick]
+    affected:
+      - paths: ["agent/skills/sdd/references/**"]
+        cases: ["33_manifest_reference_indexes.sh"]
   - id: agent-install-python
     runner: pytest
     path: .

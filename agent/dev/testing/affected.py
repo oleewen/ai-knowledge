@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
-from discovery import discover, read_yaml
+from discovery import discover, read_regular, read_yaml
 import subprocess
 import sys
 from pathlib import Path
@@ -224,18 +225,86 @@ def needs_integration(path: str) -> bool:
     return any(marker in path or path == marker.rstrip("/") for marker in INTEGRATION_MARKERS)
 
 
-def select(root: Path, base: str | None, repository: list[str]) -> dict[str, str]:
+def implicit_suites(inventory, files):
+    # cases runners execute the whole directory, even for a named assertion.
+    selected = set()
+    for identity, suite in inventory.items():
+        for rule in suite.get("affected", []):
+            for trigger in rule["paths"]:
+                if trigger.endswith("/**"):
+                    matched = any(path.startswith(trigger[:-2]) for path in files)
+                else:
+                    matched = trigger in files
+                if matched:
+                    selected.add(identity)
+    return selected
+
+
+def full_disagrees(inventory, repository):
+    """Existing reports may widen selection. They never grant a pass."""
+    source = os.environ.get("AFFECTED_FULL_REPORT")
+    if not source:
+        print("Full 对照未知：未提供同轮报告", file=sys.stderr)
+        return False
+    report = json.loads(read_regular(Path(source)))
+    for key in ("round_id", "baseline"):
+        expected = os.environ.get("TEST_" + key.upper())
+        if not expected or report.get(key) != expected:
+            print(f"Full 对照未知：{key} 不可比", file=sys.stderr)
+            return False
+    required = set(repository) | {"integration"} | {
+        key for key, suite in inventory.items() if "explicit" not in suite.get("tags", [])
+    }
+    rows = report["results"]
+    received = [row["identity"] for row in rows]
+    failures = [row["identity"] for row in rows if row["status"] != "PASS"
+                or not row.get("execution", {}).get("recorded")]
+    missing = required - set(received)
+    if (failures or missing or len(received) != len(set(received))
+            or not report.get("complete") or not report.get("evidence_valid")):
+        print(f"Full 对照回退：失败或未执行 {failures}，缺失 {sorted(missing)}", file=sys.stderr)
+        return True
+    return False
+
+
+def project_checkout(root):
+    return (root / "agent/dev/architecture").is_dir() or (root / "agent/skills/sdd").is_dir()
+
+
+def select(root: Path, base: str | None, repository: list[str] | None, *, candidate=False) -> dict[str, str]:
     packages, path_to_identity, by_name = load_packages(root)
+    inventory = discover(root, strict=candidate)
+    project = candidate and project_checkout(root)
+    if candidate:
+        from preflight import PROJECT_CHECKS, compare, required
+        if project:
+            if repository is None:
+                repository = list(PROJECT_CHECKS)
+            compare("repository/profiles.sh", PROJECT_CHECKS, repository)
+            if "skill:sdd:sdd" not in inventory:
+                raise ValueError("missing skill:sdd:sdd")
+        compare("discovery", [key for key, _ in required(root)], inventory.keys())
+        if full_disagrees(inventory, repository or []):
+            return {"mode": "full", "reason": "full-evidence", "suites": "", "integration": "1"}
+    repository = repository or []
     files = changed_files(root, base)
     if files is None:
         return {"mode": "full", "reason": "not-git", "suites": "", "integration": "1"}
     if not files:
         return {"mode": "full", "reason": "clean", "suites": "", "integration": "1"}
+    if candidate and any(
+        path.startswith(("agent/skills/agent-install/", "agent/modules/core/",
+                         "agent/modules/sdx/architecture/", "agent/dev/architecture/"))
+        or path.endswith(("/manifest.yaml", "/tests/suites.yaml"))
+        or "/contracts/" in path or "/distribution/" in path
+        for path in files
+    ):
+        return {"mode": "full", "reason": "interface", "suites": "", "integration": "1"}
     if any(is_cross_cutting(path) for path in files):
         return {"mode": "full", "reason": "cross-cutting", "suites": "", "integration": "1"}
 
     rev = reverse_deps(packages, by_name)
-    suites: set[str] = set()
+    suites = implicit_suites(inventory, files)
     seeds: set[tuple[str, str]] = set()
     integration = False
     saw_doc = False
@@ -269,7 +338,7 @@ def select(root: Path, base: str | None, repository: list[str]) -> dict[str, str
         impacted.update({("module", "knowledge/ontology/engine"), ("module", "knowledge/instance/cli")})
     if CHAPTERS <= cases:
         impacted.add(("module", "knowledge/indexing/navigation"))
-    for identity, suite in discover(root).items():
+    for identity, suite in inventory.items():
         kind, name, _ = identity.split(":", 2)
         if ((kind, name) in impacted and "explicit" not in suite.get("tags", [])):
             suites.add(identity)
@@ -285,6 +354,8 @@ def select(root: Path, base: str | None, repository: list[str]) -> dict[str, str
         suites.update(DOC_GATES)
     if not suites and not cases:
         return {"mode": "full", "reason": "unmapped", "suites": "", "integration": "1"}
+    if project:
+        suites.update(repository)
     return {
         "mode": "affected",
         "cases": " ".join(f"test_{name}.py" for name in sorted(cases)),
@@ -294,15 +365,67 @@ def select(root: Path, base: str | None, repository: list[str]) -> dict[str, str
     }
 
 
+def verify_local(root, folder, plan):
+    from preflight import PROJECT_CHECKS, compare, verify_cases
+
+    inventory = discover(root, strict=True)
+    verify_cases(root, inventory, inventory, None, plan_only=True)
+    expected = []
+    for line in plan:
+        if line.strip() and not line.startswith(("Affected 套件: ", "Affected 回退 ")):
+            _, identity = line.split()
+            expected.append(identity)
+    if project_checkout(root):
+        missing = set(PROJECT_CHECKS) - set(expected)
+        if missing:
+            raise ValueError(f"missing project checks: {sorted(missing)}")
+    report = json.loads(read_regular(folder / "report.json"))
+    received = []
+    for row in report["results"]:
+        key = row["identity"]
+        if key == "integration" and key not in expected and row["status"] == "NOT_RUN":
+            continue  # run.sh records excluded integration explicitly
+        if (not row["execution"]["recorded"] or row["status"] != "PASS"
+                or not row["verification"]["valid"]):
+            raise ValueError(f"{key}: missing successful execution")
+        received.append(key)
+        suite = inventory.get(key, {})
+        if suite and suite["runner"] == "unittest":
+            mapping = Path(suite["path"]) / "support/test_ids.json"
+            if mapping.exists():
+                required = set(json.loads(read_regular(mapping)).values())
+                details = row["details"]
+                collected = details.get("collected", [])
+                compare(f"{key} required", required, required.intersection(collected))
+                compare(f"{key} executed", collected, [
+                    timing["id"] for process in details.get("processes", [])
+                    for timing in process["timings"]
+                ])
+        if suite.get("affected") and suite["runner"] == "cases":
+            lines = read_regular(folder / row["evidence"]["artifact"]).splitlines()
+            compare(f"{key} cases", [p.name for p in Path(suite["path"]).glob("*.sh")],
+                    [line.removeprefix("case-passed ") for line in lines
+                     if line.startswith("case-passed ")])
+    if not expected:
+        raise ValueError("empty local plan")
+    compare("local received", expected, received)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--root", type=Path, required=True)
     parser.add_argument("--base")
-    parser.add_argument("--repository", nargs="*", default=[])
+    parser.add_argument("--repository", nargs="*")
+    parser.add_argument("--candidate", action="store_true")
+    parser.add_argument("--verify-local", type=Path, help="核对标准输入计划与本地执行目录")
     args = parser.parse_args()
     try:
-        result = select(args.root.resolve(), args.base, args.repository)
-    except (ValueError, OSError) as error:
+        if args.verify_local:
+            verify_local(args.root.resolve(), args.verify_local, sys.stdin)
+            return 0
+        result = select(args.root.resolve(), args.base, args.repository, candidate=(
+            args.candidate or os.environ.get("AFFECTED_LOCAL_GATE") == "1"))
+    except (ValueError, OSError, KeyError, TypeError) as error:
         print(f"影响分析解析失败: {error}", file=sys.stderr)
         return 2
     for key in ("mode", "reason", "suites", "integration"):

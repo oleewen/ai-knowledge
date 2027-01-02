@@ -34,5 +34,9 @@ bash "$ROOT/agent/dev/testing/static-check.sh"
 printf '== 本地门禁：受影响常规套件 ==\n'
 RESULTS_DIR="$(mktemp -d "${TMPDIR:-/tmp}/local-gate.XXXXXX")"
 trap 'rm -rf "$RESULTS_DIR"' EXIT
-AFFECTED_LOCAL_GATE=1 bash "$ROOT/agent/dev/testing/run.sh" --affected --results-dir "$RESULTS_DIR/affected"
+testing="$ROOT/agent/dev/testing"
+python="$(bash "$testing/env.sh" --python)"
+AFFECTED_LOCAL_GATE=1 bash "$testing/run.sh" --affected --strict --print-plan >"$RESULTS_DIR/plan"
+AFFECTED_LOCAL_GATE=1 bash "$testing/run.sh" --affected --strict --results-dir "$RESULTS_DIR/affected"
+"$python" -B "$testing/affected.py" --root "$ROOT" --verify-local "$RESULTS_DIR/affected" <"$RESULTS_DIR/plan"
 printf '[OK] 本地门禁通过\n'
