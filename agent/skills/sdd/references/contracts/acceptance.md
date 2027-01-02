@@ -1,6 +1,6 @@
 # SDD 验收与完成
 
-按[工单契约](ticket.md)逐项核实工程规范和批准行为。负责人保留原输入、预期和实际输出。关键规则、边界、跨票行为和已知反例分别记录结果、用例名和证据位置。已复现的失败即使未进套件也须登记。工具只检查结构和一致性，不能判断真伪。
+仅验收时报告判定和缺口，保留活动目录，不执行交付。按[工单契约](ticket.md)逐项核实工程规范和批准行为。负责人保留原输入、预期和实际输出。关键规则、边界、跨票行为和已知反例分别记录结果、用例名和证据位置。已复现的失败即使未进套件也须登记。工具只检查结构和一致性，不能判断真伪。
 
 ## 选择验收材料
 
@@ -33,7 +33,7 @@
 
 无 format_version 的记录按旧契约读取，保留 inputs、limitations、baseline、failures、exceptions 和最终 scope 要求。旧统一列表每项须以票号、空白和实际结果开头，逐票唯一且完整。旧单票另有报告时两份都须通过，现场和已声明审查、范围须一致。新版单票与独立报告并存、版本未知、冲突或覆盖不明均阻断结案。只读检查不改原件，迁移须先取得用户逐票批准并复验。
 
-旧摘要含规划文件时不能自动迁移。按[工单契约](ticket.md)复核旧认领。对照当前工单、依赖、正式约束和候选版本核实旧证据与统一报告，复验受影响项后据实重记，禁止只替换摘要。
+旧摘要含规划文件时不能自动迁移。仅验收时报告判定和缺口，保留活动目录，不执行交付。按[工单契约](ticket.md)复核旧认领。对照当前工单、依赖、正式约束和候选版本核实旧证据与统一报告，复验受影响项后据实重记，禁止只替换摘要。
 
 ## 只读接口
 
@@ -46,7 +46,7 @@ feature 为活动目录绝对 Path。用 `current_context(feature, supplied)` �
 
 1. 每票 requirements 填 `requirements_digest(feature, issue)`，issue 为编号。摘要覆盖本票及递归前置票的类型、依赖、重开标识和除 Evidence 外的正文，忽略验收勾选。有效决定和正式约束写入受影响工单。更新前用 `acceptance_errors(feature, issue, context=context)` 检查拟完成票的落盘证据，空列表才通过，生命周期和归属另查。独立单票认领在预检、恢复和关票时均检查最终两轴，途中追加其他票也不降级。普通编排票可先按阶段验收。
 2. 统一报告 requirements 填 `requirements_digest(feature)`，同时绑定所有票的证据。勾选或追加执行证据不改变单票需求摘要，验收仍检查勾选和证据，证据变化后须复核统一报告。各票可在不同版本验证，负责人须核实与最终版本的等效性并在统一报告逐票说明。归档前用 `acceptance_errors(feature, context=context)` 检查全图、每票和最终记录，另查认领、冲突和引用。
-3. check 和 status 的 ok 表示读取与图检查结果。无票有报告时按验证结果区分 verifying 和 completed。其余 state 从空集 draft、全待办 ready、可推进 implementing、无法推进或图错误 blocked 推导，blocked 字段单列障碍。全 resolved 时按 acceptance_errors 区分 verifying 与 completed。显式读取根下 archive 中的 Feature 得到 archived，证据通过才标记完成，否则验收和交付均为 unknown，排除在活动定位之外，不重新认领或恢复实施。归档成功后若记录缺失，仅核实并补录、处理遗留清理，不重放已完成操作。完成后按[本地收尾](finish.md)统一确认，未获批准保留活动目录。对外发布须另行授权。
+3. check 和 status 的 ok 表示读取与图检查结果。无票有报告时按验证结果区分 verifying 和 completed。其余 state 从空集 draft、全待办 ready、可推进 implementing、无法推进或图错误 blocked 推导，blocked 字段单列障碍。全 resolved 时按 acceptance_errors 区分 verifying 与 completed。显式读取根下 archive 中的 Feature 得到 archived，证据通过才标记完成，否则验收和交付均为 unknown，排除在活动定位之外，不重新认领或恢复实施。归档成功后若记录缺失，仅核实并补录、处理遗留清理，不重放已完成操作。请求交付时按[本地收尾](finish.md)统一确认，未获批准保留活动目录。对外发布须另行授权。
 
 ## 同仓试点（默认关闭）
 
@@ -58,6 +58,4 @@ feature 为活动目录绝对 Path。用 `current_context(feature, supplied)` �
 
 ## 归档
 
-运行 `python -B scripts/sdd.py archive <Feature路径> [--root <工作区根>] [--dry-run | --apply]`。脚本路径相对技能目录，默认工作区根为当前目录下的 `.sdd/`。
-
-归档引用检查忽略围栏示例，仍检查围栏外的真实链接和引用定义。默认或指定 `--dry-run` 时只预检，成功返回 `state=completed` 和目标路径 `target`。获得归档授权后使用 `--apply`，重新检查验收记录、活跃调度者、目标冲突和引用。通过后将整个目录移至工作区根下的 `archive/<原目录名>`，复核材料和引用，成功返回 `state=archived`。
+验收通过不授予归档权。预检与执行见[归档](finish.md#归档)。

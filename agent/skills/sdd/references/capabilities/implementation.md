@@ -3,7 +3,7 @@
 按[开发阶段](../stages/development.md)选模式。仅预览时只读。逐项对照当前适配页和[门禁](../gates.md)核实操作权限。关键取舍、扩围或重大风险先确认。
 
 1. 按[Git 契约](../contracts/git.md)核实起点和边界。快速实现完成验证，获提交权后再提交，无认领。独立单票由主 Agent 按[独立单票](../contracts/execution.md#独立单票)使用 single-claim 和 single-update，需独立集成时保留 implemented 等待复核。
-2. 多票由主 Agent 按[编排](../contracts/execution.md#编排)取得写权。每次换票重读 status、前置验收、基线、允许路径和占用，按[动态排程](orchestration.md)逐票 claim。共写核心文件且验收与下游各异时保留一单元一票，互斥串行。可由同一实施者连续处理，逐票交回后再切换。
+2. 多票由主 Agent 按[编排](../contracts/execution.md#编排)取得写权。每次换票重读 status、前置验收、基线、允许路径和占用，简单串行按就绪顺序逐票 claim，复杂并行另查[动态排程](orchestration.md)。需要[建立基线](../contracts/execution.md#建立基线)时在认领后、动工前完成。共写核心文件且验收与下游各异时保留一单元一票，互斥串行。可由同一实施者连续处理，逐票交回后再切换。
 3. 主 Agent 核对需求、归属、提交和实测证据，接收后用 update 转 implemented。串行票在任务分支复验，并行票获集成授权后逐票合入并复验。每票记录版本、命令、结果及未验范围，通过[验收](acceptance.md)再转 resolved，刷新就绪列表，逐票解除下游依赖。组合失败暂停合入和受影响链，独立工作仅从上次已验版本继续。
 4. 切换前复核本单元结果、相关前置检查和授权，缺项只留隔离候选。全票完成后按[整体验收](acceptance.md)核实联合结果并释放占用。
 

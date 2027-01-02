@@ -167,16 +167,15 @@ class Resources(unittest.TestCase):
 
     def test_pilot_dispatch_contract(self):
         refs = SCRIPT.parents[1] / "references"
-        commands = (refs / "commands.md").read_text()
-        preset = (refs / "contracts/execution.md").read_text()
-        for doc in (commands, preset):
-            for term in ("独立集成工作树", "派工前", "--preflight", "active",
-                         "独立保管", "--accept APPROVAL.json", "停止接收", "不得降级"):
-                self.assertIn(term, doc, term)
-            self.assertLess(doc.index("--preflight"), doc.index("--accept APPROVAL.json"))
-        self.assertIn("转 implemented 前", preset)
-
-        section = commands.split("### 同仓试点", 1)[1].split("\n## ", 1)[0]
+        for page in ("commands.md", "contracts/execution.md"):
+            legacy = (refs / page).read_text().split("### 同仓试点", 1)[1]
+            self.assertIn("scheduling.md#同仓试点（默认关闭）", legacy)
+        preset = (refs / "contracts/scheduling.md").read_text()
+        section = preset.split("### 同仓试点（默认关闭）", 1)[1].split("\n## ", 1)[0]
+        for term in ("独立集成工作树", "派工前", "active", "独立保管",
+                     "转 implemented 前", "停止接收", "不得降级"):
+            self.assertIn(term, section)
+        self.assertLess(section.index("--preflight"), section.index("--accept APPROVAL.json"))
         (self.a / "schema/model").write_text("changed")
         candidate = self.commit()
         section = (section.replace("/work/a", str(self.a)).replace("/work/b", str(self.b))
