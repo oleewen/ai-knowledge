@@ -2,15 +2,27 @@
 import argparse
 import json
 import os
+import stat
 import subprocess
 import sys
 from pathlib import Path
 
 
+def read_regular(path):
+    fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW)
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            raise ValueError(f"{path}: expected regular file")
+        with os.fdopen(fd, closefd=False) as stream:
+            return stream.read()
+    finally:
+        os.close(fd)
+
+
 def read_yaml(path):
     import yaml
     try:
-        return yaml.safe_load(path.read_text())
+        return yaml.safe_load(read_regular(path))
     except yaml.YAMLError as error:
         raise ValueError(f"{path}: {error}") from error
 
