@@ -1,5 +1,6 @@
 """Exercise the opt-in integration host against disposable linked worktrees."""
 import json
+import subprocess
 import unittest
 from unittest.mock import patch
 
@@ -99,6 +100,36 @@ class Cross(unittest.TestCase):
         self.assertEqual(dispatch(self.args)["status"], "integrated")
         self.assertEqual(self.git("rev-parse", "HEAD"), m)
         self.assertEqual(self.runs, ["trial", "landed"])
+
+    def check_failure_report(self, stdout, stderr, expected):
+        self.prepare()
+        error = subprocess.CalledProcessError(7, ["checker"], output=stdout, stderr=stderr)
+
+        def fail():
+            raise error
+
+        def review(landing):
+            data = self.review(landing)
+            data["checks"][0]["run"] = fail
+            return data
+
+        self.host["review"] = review
+        with self.assertRaisesRegex(ValueError, "试合并失败") as caught:
+            dispatch(self.args)
+        self.assertIs(caught.exception.__cause__, error)
+        report = json.loads(next(self.feature.glob(".sdd-failure-*")).read_bytes())
+        self.assertEqual(report["command"], ["checker"])
+        self.assertEqual(report["output"], expected or str(error))
+        self.assertEqual(self.git("rev-parse", "HEAD"), self.base)
+
+    def test_checker_without_capture(self):
+        self.check_failure_report(None, None, None)
+
+    def test_checker_text_output(self):
+        self.check_failure_report("检查", None, "检查")
+
+    def test_checker_stderr_only(self):
+        self.check_failure_report(None, b"failed", "failed")
 
     def test_conflict(self):
         self.prepare()
