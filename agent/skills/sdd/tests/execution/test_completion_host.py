@@ -6,6 +6,7 @@ import subprocess
 import sys
 import unittest
 from hashlib import sha256
+from unittest.mock import patch
 
 import yaml
 
@@ -46,21 +47,18 @@ class Host(unittest.TestCase):
         self.addCleanup(f.doCleanups)
         project = test_verify.Verify()
         project.root, project.data = f.main, {}
-        if regression:
-            from agent.dev.testing.tests.test_regression import TinyCheckout
-            TinyCheckout.setUp(self)
-            shutil.copytree(self.repo / "agent", f.main / "agent")
-            (f.main / ".gitignore").write_text("/.agent-regression/\n")
-            project.git("add", "agent", ".gitignore")
-            f.base = project.commit("origin")
-        else:
-            project.project()
-            f.base = project.data["candidate"]
+        from agent.dev.testing.tests.test_regression import TinyCheckout
+        TinyCheckout.setUp(self)
+        shutil.copytree(self.repo / "agent", f.main / "agent")
+        (f.main / ".gitignore").write_text("/.agent-regression/\n")
+        project.git("add", "agent", ".gitignore")
+        f.base = project.commit("origin")
         f.prepare[f.prepare.index("--base") + 1] = f.base
         deploy = f.root / "host"
         scripts = deploy / "skills/sdd/scripts"
         shutil.copytree(test_ownership.CLI.parent, scripts)
         (deploy / "modules").symlink_to(test_ownership.CLI.parents[3] / "modules")
+        (deploy / "dev").symlink_to(test_ownership.CLI.parents[3] / "dev")
         home = f.root / "account"
         folder = home / ".sdd-host" / sha256(os.fsencode(f.main)).hexdigest()
         for directory in (home, folder.parent, folder):
@@ -75,7 +73,13 @@ class Host(unittest.TestCase):
         if "APPROVAL = None" in source:
             policy.write_text(source.replace("APPROVAL = None", f"APPROVAL = Path({str(self.landing)!r})"))
         self.cli = deploy / "run.py"
-        self.cli.write_text(f"""import pwd, runpy, types
+        self.cli.write_text(f"""import os, pwd, runpy, sys, types
+from pathlib import Path
+def drift(event, args):
+    if event == "tempfile.mkstemp" and Path(args[0]).parent == Path({str(f.feature / 'issues')!r}):
+        os.environ["SDD_UPSTREAM_ROOT"] = {str(f.root / 'missing')!r}
+if os.getenv("TEST_DRIFT_AT_WRITE"):
+    sys.addaudithook(drift)
 pwd.getpwuid = lambda uid: types.SimpleNamespace(pw_dir={str(home)!r})
 runpy.run_path({str(scripts / 'sdd.py')!r}, run_name="__main__")
 """)
@@ -127,7 +131,7 @@ runpy.run_path({str(scripts / 'sdd.py')!r}, run_name="__main__")
         self.grant = dict(feature=str(f.feature), context=f.context, candidate=f.head,
                           evidence="round", published_issues=list(tickets), verification=proof,
                           tickets={k: dict(results=["works"], authority=self.authorities[k],
-                                           checks=["smoke" if regression else "case"], review=reports[k])
+                                           checks=["smoke"], review=reports[k])
                                    for k in tickets}, consumers=consumers,
                           overall=dict(review=reports["01" if single else "overall"], verifier="qa", verdict="pass",
                                        report=digest),
@@ -151,7 +155,26 @@ runpy.run_path({str(scripts / 'sdd.py')!r}, run_name="__main__")
         self.publish()
         preview = self.complete()
         self.assertEqual(preview.get("ready"), ["01", "02"], preview)
-        applied = self.complete(preview["revision"])
+        f = self.fixture
+        index = f.main / ".agent-regression/current.json"
+        saved = index.read_bytes()
+        incomplete = json.loads(saved)
+        del incomplete["inputs"]["repository"]
+        index.write_text(json.dumps(incomplete))
+        self.complete(preview["revision"], fail=True)
+        self.complete(fail=True)
+        index.write_bytes(saved)
+        preview = self.complete()
+        versions = {p: test_ownership.version(p) for p in (f.feature / "issues").glob("*.md")}
+        with patch.dict(os.environ, SDD_UPSTREAM_ROOT=str(f.root / "missing")):
+            self.complete(preview["revision"], fail=True)
+            self.complete(fail=True)
+        with patch.dict(os.environ, TEST_DRIFT_AT_WRITE="1"):
+            error = self.complete(preview["revision"], fail=True)
+            self.assertIn("回归现场", error["errors"][0]["message"])
+        self.assertEqual({p: test_ownership.version(p) for p in versions}, versions)
+        with patch.dict(os.environ, AGENT_RELEASE_JOBS="7", TEST_JOBS="3"):
+            applied = self.complete(preview["revision"])
         self.assertEqual(applied["resolved"], ["01", "02"])
         self.assertEqual(applied["acceptance"], "completed", applied)
         self.assertEqual(self.command("status", self.fixture.feature)["acceptance"], "completed")
@@ -161,8 +184,11 @@ runpy.run_path({str(scripts / 'sdd.py')!r}, run_name="__main__")
         report.write_bytes(original + b"\n")
         self.assertNotEqual(self.command("status", self.fixture.feature)["acceptance"], "completed")
         report.write_bytes(original)
-        index = self.fixture.main / ".agent-regression/current.json"
-        saved = index.read_bytes()
+        index.write_text(json.dumps(incomplete))
+        self.assertNotEqual(self.command("status", f.feature)["acceptance"], "completed")
+        index.write_bytes(saved)
+        with patch.dict(os.environ, SDD_UPSTREAM_ROOT=str(f.root / "missing")):
+            self.assertNotEqual(self.command("status", f.feature)["acceptance"], "completed")
         index.write_text(json.dumps(dict(json.loads(saved), round_id="f" * 32)))
         self.assertNotEqual(self.command("status", self.fixture.feature)["acceptance"], "completed")
         index.write_bytes(saved)
@@ -207,6 +233,9 @@ runpy.run_path({str(scripts / 'sdd.py')!r}, run_name="__main__")
         self.path.parent.chmod(0o755)
         self.complete(fail=True)
         self.path.parent.chmod(0o700)
+        # Git ignores the injected grant, but R03 still fingerprints it.
+        self.assertIn("验证现场", self.complete(fail=True)["errors"][0]["message"])
+        fake.rename(f.root / "fake.json")
         preview = self.complete()
         self.path.write_bytes(self.path.read_bytes())
         self.complete(preview["revision"], fail=True)

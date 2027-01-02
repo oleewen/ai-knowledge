@@ -3,6 +3,7 @@ import json
 import os
 import re
 import stat
+import sys
 from pathlib import Path
 
 import yaml
@@ -43,8 +44,38 @@ def grant_path(feature, root):
     return path
 
 
+def live_regression(root, proof):
+    """Use the deployment's R03 reader, never the candidate's Gate or runner."""
+    host = Path(__file__).resolve().parents[4]
+    reader = host / "dev/testing/regression.py"
+    if not reader.is_file():
+        raise ValueError("宿主缺少 R03 输入核验入口")
+    sys.path.insert(0, str(host))
+    try:
+        from dev.testing import regression
+    finally:
+        sys.path.pop(0)
+    if Path(regression.__file__).resolve() != reader.resolve():
+        raise ValueError("宿主 R03 输入核验入口不符")
+
+    class Replay(regression.Gate):
+        def plan(self, name):
+            # preview normally invokes run.sh. Only replay plans from verified E10.
+            return [tuple(row) for row in proof["suite_plans"][name]]
+
+    state = Replay(root).preview()
+    if proof["targets"] != ["development"] and not state["ready"]:
+        raise ValueError("回归现场或回执已失效")
+    return state
+
+
 def receipts(root, proof):
     """Recheck persisted R02/R03 reports without executing candidate code."""
+    state = live_regression(root, proof)
+    baseline, inputs = state["baseline"], state["inputs"]
+    if (baseline != proof["baseline"]
+            or {k: v for k, v in inputs.items() if k != "repository"} != proof["environment"]):
+        raise ValueError("验证现场输入已变化")
     stamps = {}
     full = proof["targets"] != ["development"]
     suites = set()
@@ -68,15 +99,17 @@ def receipts(root, proof):
             stamps[str(index)] = snapshot(index)
             receipt = json.loads(index.read_bytes(), object_pairs_hook=unique_fields)
             verify(index, stamps[str(index)])
-            if (receipt["round_id"] != round_id or receipt["baseline"] != proof["baseline"]
-                    or {k: v for k, v in receipt["inputs"].items() if k != "repository"} != proof["environment"]):
+            if (state["round_id"] != round_id or receipt["round_id"] != round_id
+                    or receipt["baseline"] != baseline
+                    or receipt["inputs"] != inputs):
                 raise ValueError("回归轮次或工程输入已变化")
         path = root / row["evidence"]
         if (path.resolve() != path or not path.is_relative_to(folder) or path.name != "report.json"
                 or not path.is_file()):
             raise ValueError("回归报告路径无效")
         if row["suite"] in ("full", "integration"):
-            if path.parent != folder / row["suite"] or receipt[row["suite"]] != row["digest"]:
+            if (path.parent != folder / row["suite"] or receipt[row["suite"]] != row["digest"]
+                    or state.get(row["suite"]) != row["digest"]):
                 raise ValueError("回归套件不符")
             suites.add(row["suite"])
         if str(path) not in stamps:
