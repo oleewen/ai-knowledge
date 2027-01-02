@@ -1,14 +1,16 @@
 import ctypes
+import json
 import os
 import re
 import sys
+from argparse import Namespace
 from contextlib import ExitStack
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 from .acceptance import acceptance_errors
 from .ownership import locked, read_record, snapshot
-from .workspace import resolve_feature
+from .workspace import digest, in_consensus, is_spec_name, resolve_feature
 from .tickets import Snapshot, outside_fences, parse_markdown
 
 
@@ -107,8 +109,9 @@ def reference_destinations(text):
         yield destination[1] if destination[1] is not None else destination[2]
 
 
-def check_links(feature, target, entries, tickets=None):
-    for relative in entries:
+def check_links(feature, entries, tickets=None, moved=()):
+    proofs = []
+    for relative in sorted(entries):
         if relative.suffix != ".md":
             continue
         path = feature / relative
@@ -123,10 +126,21 @@ def check_links(feature, target, entries, tickets=None):
             if ref.scheme or ref.netloc or not ref.path:
                 continue
             name = unquote(ref.path)
-            current = (path.parent / name).resolve(strict=True)
-            expected = target / current.relative_to(feature) if current.is_relative_to(feature) else current
-            if (target / relative.parent / name).resolve() != expected:
-                raise ValueError(f"归档将改变引用 {relative} → {link}")
+            original = path.parent / name
+            try:
+                current = original.resolve(strict=True)
+                actual = current
+            except FileNotFoundError as exc:
+                # Only a verified, absent source may explain the missing component.
+                current = original.resolve()
+                source = next((src for src in moved if current.is_relative_to(src)), None)
+                if source is None or exc.filename != str(source) or os.path.lexists(source):
+                    raise
+                actual = source.parent / "archive" / source.name / current.relative_to(source)
+            info = actual.stat()
+            identity = snapshot(actual) if actual.is_file() else info.st_ino
+            proofs.append((str(current), info.st_dev, identity))
+    return digest(json.dumps(proofs).encode())
 
 
 def _check_target(target):
@@ -136,7 +150,7 @@ def _check_target(target):
         raise ValueError(f"归档目标冲突 {target}")
 
 
-def _preflight(feature, target, context=None):
+def _preflight(feature, target, context=None, moved=()):
     from .recovery.transfer import require_idle
 
     _check_target(target)
@@ -153,8 +167,7 @@ def _preflight(feature, target, context=None):
     errors = acceptance_errors(feature, snapshot=view, context=context)
     if errors:
         raise ValueError("；".join(errors))
-    check_links(feature, target, entries, view.tickets)
-    return entries
+    return entries, check_links(feature, entries, view.tickets, moved)
 
 
 def _verify_preflight(feature, target, entries):
@@ -177,42 +190,157 @@ def preflight_checklist(items):
                 raise ValueError(f"缺少验收上下文 {feature}")
             locks.enter_context(locked(feature))
             try:
-                entries = _preflight(feature, target, context)
+                entries, links = _preflight(feature, target, context)
             except (OSError, ValueError, RuntimeError) as exc:
                 raise ValueError(f"{feature}: {exc}") from exc
-            checked[feature] = target, entries
+            checked[feature] = target, entries, links, context.get("version")
         results = []
-        for feature, (target, entries) in checked.items():
+        for feature, (target, entries, links, version) in checked.items():
             _verify_preflight(feature, target, entries)
-            # Keep file snapshots comparable after a JSON evidence round trip.
-            manifest = {str(path): list(value) if isinstance(value, tuple) else value
-                        for path, value in entries.items()}
+            manifest = _manifest(entries)
             results.append(dict(state="completed", source=str(feature), target=str(target),
-                                materials=manifest))
+                                materials=manifest, links=links, version=version))
         return results
 
 
+def _manifest(entries):
+    return {str(path): list(value) if isinstance(value, tuple) else value
+            for path, value in entries.items()}
+
+
+def _approved(scope, context):
+    from .evidence_core import stage
+
+    if (not isinstance(scope, dict) or set(scope) != {"workspace", "task", "sequence"}
+            or scope["workspace"] != str(Path.cwd()) or not isinstance(scope["task"], str)
+            or type(scope["sequence"]) is not int or not isinstance(context, dict)):
+        raise ValueError("归档工作区或预检回执不符")
+    history = stage.execute(Namespace(action="evidence-read", workspace=scope["workspace"],
+                                      task=scope["task"], current=False))
+    records = [r for r in history["records"] if r["stage"] == "delivery"]
+    if history.get("incomplete") or not records or records[0]["result"] != "pending":
+        raise ValueError("缺少完整归档预检依据")
+    sequence = scope.get("sequence")
+    basis = next((r for r in records if r["sequence"] == sequence), None)
+    if not basis or basis["result"] not in ("pending", "progress"):
+        raise ValueError("归档预检记录不符")
+    # The coordinator pins the original receipt independently of the task locator.
+    receipt = Path.cwd() / ".sdd" / "evidence" / basis["task"] / f"{sequence:08d}.md"
+    if digest(receipt.read_bytes()) != context.get("archive_receipt"):
+        raise ValueError("原任务预检回执不符")
+    rows = json.loads(basis["basis"][0], object_pairs_hook=stage.unique_fields)
+    if not isinstance(rows, list) or not rows or not all(isinstance(row, dict) for row in rows):
+        raise ValueError("无效归档预检")
+    sources = [row.get("source") for row in rows]
+    if (not all(isinstance(src, str) for src in sources)
+            or len(set(sources)) != len(rows)):
+        raise ValueError("归档清单变化，须重新确认")
+    done = 0
+    for record in records:
+        if (record["version"] != context.get("version")
+                or record["dependencies"] != basis["dependencies"]):
+            raise ValueError("归档授权范围或版本变化")
+        if record is records[0] or record is basis or record["result"] in ("failed", "interrupted"):
+            continue
+        # Merge progress precedes the coordinator's pinned preflight receipt.
+        if record["sequence"] < sequence and record["result"] == "progress":
+            continue
+        if (record["result"] != "progress" or done >= len(rows)
+                or record["basis"] != [rows[done].get("target")]):
+            raise ValueError("归档进度不符")
+        done += 1
+    return rows, done
+
+
+def _check_batch(args, locks):
+    from .recovery.transfer import LOG
+    from .status import status
+    from .evidence_core.stage import unique_fields
+
+    context = json.loads(os.environ.get("SDD_ACCEPTANCE_CONTEXT", "{}"), object_pairs_hook=unique_fields)
+    scope = json.loads(os.environ["SDD_ARCHIVE_TASK"], object_pairs_hook=unique_fields)
+    locks.enter_context(locked(Path.cwd() / ".sdd" / "evidence"))
+    rows, done = _approved(scope, context)
+    root = Path(args.root or ".sdd").resolve()
+    if done >= len(rows):
+        raise ValueError("归档清单已完成")
+    feature = Path(rows[done]["source"])
+    if Path(args.feature).absolute() != feature or feature.parent != root:
+        raise ValueError("归档顺序或工作区不符")
+    moved = []
+    for index, row in enumerate(rows):
+        source = Path(row["source"])
+        target = source.parent / "archive" / source.name
+        if (not source.is_relative_to(Path.cwd()) or not is_spec_name(source.name)
+                or in_consensus(source.parent) or source.parent.name == "archive"
+                or source.parent.resolve(strict=True) != source.parent or target.parent.is_symlink()
+                or row.get("target") != str(target) or row.get("state") != "completed"
+                or row.get("version") != context["version"]):
+            raise ValueError(f"归档清单不符 {source}")
+        archived = index < done or (index == done and not os.path.lexists(source))
+        if archived:
+            if os.path.lexists(source):
+                raise ValueError(f"已归档来源被占用 {source}")
+            moved.append(source)
+            location = target
+        else:
+            _check_target(target)
+            location = source
+        locks.enter_context(locked(location))
+        entries = materials(location)
+        manifest = _manifest(entries)
+        expected = row.get("materials")
+        if not isinstance(expected, dict):
+            raise ValueError("缺少归档材料")
+        if archived:
+            expected = {k: v for k, v in expected.items() if k != LOG}
+        if manifest != expected:
+            raise ValueError(f"归档材料变化 {location}")
+        if archived and status(source.parent, root=source.parent, explicit=target)["state"] != "archived":
+            raise ValueError(f"未核实归档状态 {target}")
+        if not re.fullmatch("[0-9a-f]{64}", str(row.get("links"))):
+            raise ValueError(f"缺少原引用依据 {source}")
+        if not archived and source != feature:
+            if check_links(source, entries, moved=moved) != row["links"]:
+                raise ValueError(f"原引用变化 {source}")
+    if feature not in moved:
+        resolve_feature(Path.cwd(), explicit=feature, root=root)
+    return feature, rows[done], moved, context
+
+
 def archive(args):
-    feature = resolve_feature(Path.cwd(), explicit=args.feature, root=args.root or ".sdd")
-    target = feature.parent / "archive" / feature.name
-    with locked(feature):
-        entries = _preflight(feature, target)
+    with ExitStack() as locks:
+        if "SDD_ARCHIVE_TASK" in os.environ:
+            feature, row, moved, context = _check_batch(args, locks)
+        else:
+            supplied = json.loads(os.environ.get("SDD_ACCEPTANCE_CONTEXT", "{}"))
+            if isinstance(supplied, dict) and "archive_receipt" in supplied:
+                raise ValueError("缺少归档任务，禁止降级为独立归档")
+            feature = resolve_feature(Path.cwd(), explicit=args.feature, root=args.root or ".sdd")
+            locks.enter_context(locked(feature))
+            row, moved, context = None, (), None
+        target = feature.parent / "archive" / feature.name
+        if feature in moved:
+            return dict(ok=True, state="archived" if args.apply else "completed", target=str(target))
+        entries, links = _preflight(feature, target, context, moved)
+        if row and (links != row.get("links") or _manifest(entries) != row["materials"]):
+            raise ValueError(f"归档材料或原引用变化 {feature}")
         _verify_preflight(feature, target, entries)
         if args.apply:
             from .recovery.transfer import LOG
             target.parent.mkdir(exist_ok=True)
             move_exclusive(feature, target)
             try:
-                if materials(target) != entries:
+                if os.path.lexists(feature) or target.parent.is_symlink() or materials(target) != entries:
                     raise ValueError("归档材料已改变")
-                check_links(target, target, entries)
                 if Path(LOG) in entries:
                     temporary = target / LOG
                     if snapshot(temporary) != entries[Path(LOG)]:
                         raise ValueError("恢复材料发生变化")
                     temporary.unlink()
             except (OSError, ValueError, RuntimeError):
-                if target.is_dir() and not target.is_symlink() and target.stat().st_ino == entries[Path(".")]:
+                if (not target.parent.is_symlink() and target.is_dir() and not target.is_symlink()
+                        and target.stat().st_ino == entries[Path(".")]):
                     move_exclusive(target, feature)
                 raise
         return dict(ok=True, state="archived" if args.apply else "completed", target=str(target))

@@ -1,3 +1,4 @@
+import hashlib
 import json
 import os
 import subprocess
@@ -27,7 +28,8 @@ class Archive(unittest.TestCase):
     def archive(self, *flags, fail=False):
         before = self.snapshot()
         result = subprocess.run([sys.executable, "-B", CLI, "archive", self.feature,
-                                 "--root", self.root, *flags], capture_output=True, text=True)
+                                 "--root", self.root, *flags], capture_output=True, text=True,
+                                cwd=getattr(self, "workspace", None))
         self.assertEqual(result.returncode, int(fail), result.stderr + result.stdout)
         data = json.loads(result.stdout)
         self.assertEqual(data["ok"], not fail)
@@ -79,6 +81,144 @@ class Archive(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "spec-demo"):
             preflight_checklist(changed_during_preview())
         self.assertFalse(self.target.parent.exists())
+
+    def delivery(self, result, basis):
+        record = dict(stage="delivery", version=self.context["version"], dependencies={"scope": "local"},
+                      result=result, basis=[basis], body="approved archive")
+        task = ["--task", self.task] if hasattr(self, "task") else ["--new", "closeout"]
+        output = subprocess.check_output(
+            [sys.executable, "-B", CLI, "evidence-append", "--workspace", self.root, *task],
+            cwd=self.root, input=json.dumps(record), text=True)
+        receipt = json.loads(output)
+        self.task = receipt["task"]
+        return receipt
+
+    def checklist(self, *, merged=False):
+        from shutil import copytree
+        from scripts.lib.archive import preflight_checklist
+
+        sources = [self.feature] + [copytree(self.feature, self.root / f"spec-{n}") for n in range(2, 5)]
+        (sources[0] / "a.md").write_bytes(b"[B](../spec-2/spec.md)\r\n")
+        (sources[1] / "b.md").write_bytes(b"[A](../spec-demo/spec.md)\r\n")
+        (self.root / "external").write_bytes(b"outside")
+        (sources[1] / "ref.md").write_text("[outside](../external)")
+        items = [(src, self.root / "archive" / src.name, self.context) for src in sources]
+        rows = preflight_checklist(items)
+        if merged:
+            self.delivery("pending", "approved merge and archive")
+            self.delivery("progress", "merged")
+        receipt = self.delivery("progress" if merged else "pending", json.dumps(rows))
+        self.workspace = self.root
+        self.scope = dict(workspace=str(self.root), task=self.task, sequence=receipt["sequence"])
+        self.pending = self.root / ".sdd" / "evidence" / self.task / f'{receipt["sequence"]:08d}.md'
+        self.context["archive_receipt"] = hashlib.sha256(self.pending.read_bytes()).hexdigest()
+        os.environ["SDD_ACCEPTANCE_CONTEXT"] = json.dumps(self.context)
+        os.environ["SDD_ARCHIVE_TASK"] = json.dumps(self.scope)
+        return sources
+
+    def test_cross_references_use_verified_progress(self):
+        sources = self.checklist(merged=True)
+        original = (sources[1] / "b.md").read_bytes()
+        self.archive("--apply")
+        self.feature = sources[1]
+        self.archive("--apply", fail=True)
+        self.delivery("progress", str(self.target))
+        self.archive("--apply")
+        self.assertEqual((self.target.parent / "spec-2/b.md").read_bytes(), original)
+
+    def test_external_drift_blocks_first_move_and_resume(self):
+        sources = self.checklist()
+        external = self.root / "external"
+        hidden = external.rename(self.root / "hidden")
+        self.archive("--apply", fail=True)
+        hidden.rename(external)
+        self.archive("--apply")
+        self.delivery("progress", str(self.target))
+        self.feature = sources[1]
+        external.rename(hidden)
+        self.archive("--apply", fail=True)
+        external.write_bytes(b"outside")
+        self.archive("--apply", fail=True)
+
+    def test_other_receipted_task_cannot_impersonate_approval(self):
+        sources = self.checklist()
+        original = self.task
+        del self.task
+        from scripts.lib.archive import preflight_checklist
+        rows = preflight_checklist([(src, self.target.parent / src.name, self.context) for src in sources])
+        self.delivery("pending", json.dumps(rows))
+        self.assertNotEqual(original, self.task)
+        with patch.dict(os.environ, SDD_ARCHIVE_TASK=json.dumps(dict(self.scope, task=self.task))):
+            self.archive("--apply", fail=True)
+        self.task = original
+        with TemporaryDirectory() as other:
+            self.workspace = other
+            self.archive("--apply", fail=True)
+        self.workspace = self.root
+        with patch.dict(os.environ):
+            del os.environ["SDD_ARCHIVE_TASK"]
+            self.archive("--apply", fail=True)
+        altered = self.delivery("progress", json.dumps(rows[:-1]))
+        with patch.dict(os.environ, SDD_ARCHIVE_TASK=json.dumps(dict(self.scope, sequence=altered["sequence"]))):
+            self.archive("--apply", fail=True)
+        self.archive("--apply", fail=True)
+
+    def test_missing_changed_or_tampered_basis_blocks_move(self):
+        sources = self.checklist()
+        for change in (dict(sources=list(map(str, sources[:-1]))), dict(dependencies={}),
+                       dict(task="missing-" + "0" * 32), dict(sequence=2)):
+            with self.subTest(change=change), patch.dict(
+                    os.environ, SDD_ARCHIVE_TASK=json.dumps(dict(self.scope, **change))):
+                self.archive("--apply", fail=True)
+        with patch.dict(os.environ, SDD_ACCEPTANCE_CONTEXT=json.dumps(dict(self.context, archive_receipt=""))):
+            self.archive("--apply", fail=True)
+        self.pending.write_text(self.pending.read_text().replace("spec-4", "spec-5"))
+        self.context["archive_receipt"] = hashlib.sha256(self.pending.read_bytes()).hexdigest()
+        os.environ["SDD_ACCEPTANCE_CONTEXT"] = json.dumps(self.context)
+        self.archive("--apply", fail=True)
+        self.assertTrue(all(src.is_dir() for src in sources))
+
+    def test_unknown_move_or_reoccupied_source_stops_recovery(self):
+        sources = self.checklist()
+        self.archive("--apply")
+        self.feature.mkdir()
+        self.archive("--apply", fail=True)
+        self.feature.rename(self.root / "unrelated")
+        self.delivery("progress", str(self.target))
+        self.feature = sources[1]
+        (self.target / "a.md").write_text("changed")
+        self.archive("--apply", fail=True)
+        self.assertTrue(all(src.is_dir() for src in sources[1:]))
+
+    def test_resume_only_unrecorded_step(self):
+        from scripts.lib.ownership import locked
+
+        sources = self.checklist()
+        retained = self.root / "retained"
+        retained.write_text("unique")
+        for self.feature in sources[:2]:
+            result = self.archive("--apply")
+            self.delivery("progress", result["target"])
+        self.feature = sources[2]
+        before = self.snapshot()
+        with locked(self.feature):
+            self.archive("--apply", fail=True)
+        self.assertEqual(before, self.snapshot())
+        self.delivery("interrupted", "C locked")
+        result = self.archive("--apply")
+        after = self.snapshot()
+        self.assertTrue(sources[3].exists())
+        self.feature = sources[3]
+        self.archive("--apply", fail=True)
+        self.feature = sources[2]
+        self.assertEqual(self.archive("--dry-run")["state"], "completed")
+        self.assertEqual(self.archive("--apply"), result)
+        self.assertEqual(after, self.snapshot())
+        self.delivery("progress", result["target"])
+        self.feature = sources[3]
+        self.archive("--apply")
+        self.assertEqual(retained.read_text(), "unique")
+        self.assertTrue(all((self.target.parent / src.name).is_dir() for src in sources))
 
     def test_consensus_cannot_be_archived_with_an_explicit_root(self):
         self.root = self.root / "consensus"
@@ -211,29 +351,27 @@ class Archive(unittest.TestCase):
         self.archive(fail=True)
         self.assertEqual(original, self.target.stat().st_ino)
 
-    def test_relocated_reference_definition_blocks_preflight_and_apply(self):
+    def test_relocated_reference_preserves_bytes(self):
         (self.root / "ref.md").write_text("# Notes")
-        (self.feature / "decision.md").write_text("[link][r]\n\n[r]: ../ref.md\n")
-        for flags in ((), ("--apply",)):
-            with self.subTest(flags=flags):
-                self.archive(*flags, fail=True)
+        original = b"[link][r]\r\n\r\n[r]: ../ref.md\r\n"
+        (self.feature / "decision.md").write_bytes(original)
+        self.archive("--dry-run")
+        self.archive("--apply")
+        self.assertEqual((self.target / "decision.md").read_bytes(), original)
 
     def test_link_after_list_fence_is_real(self):
-        (self.root / "ref.md").write_text("# Reference")
         (self.feature / "decision.md").write_text(
             "100. ~~~md\n     示例\n     ~~~\n\n     [真实引用](../ref.md)\n")
         self.archive("--dry-run", fail=True)
         self.archive("--apply", fail=True)
 
     def test_indented_paragraph_link_blocks_archive(self):
-        (self.root / "ref.md").write_text("# Notes")
         (self.feature / "decision.md").write_text("正文\n    [real](../ref.md)")
         for flags in ((), ("--apply",)):
             with self.subTest(flags=flags):
                 self.archive(*flags, fail=True)
 
     def test_continuous_paragraph_links_at_same_quote_depth_block_archive(self):
-        (self.root / "ref.md").write_text("# Notes")
         for prefix in ("", "> ", "> > "):
             text = f"{prefix}正文\n{prefix}续行\n{prefix}    [real](../ref.md)"
             (self.feature / "decision.md").write_text(text)
@@ -242,7 +380,6 @@ class Archive(unittest.TestCase):
                     self.archive(*flags, fail=True)
 
     def test_literal_backticks_leave_links_visible(self):
-        (self.root / "ref.md").write_text("# Notes")
         for text in (
             r"\`[real](../ref.md)\`",
             r"\\\`[real](../ref.md)\`",
@@ -255,7 +392,6 @@ class Archive(unittest.TestCase):
                     self.archive(*flags, fail=True)
 
     def test_code_examples_survive_archive(self):
-        (self.root / "ref.md").write_text("# Notes")
         examples = (
             "正文\n>     [demo](../ref.md)\n",
             "> 正文\n    [demo](../ref.md)\n",
@@ -280,7 +416,6 @@ class Archive(unittest.TestCase):
         self.assertEqual((self.target / decision.name).read_text(), "\n".join(examples))
 
     def test_container_definitions_cannot_bypass_archive_checks(self):
-        (self.root / "ref.md").write_text("# Notes")
         for flags in ((), ("--apply",)):
             for definition in (
                 "> [r]: ../ref.md",
@@ -311,14 +446,13 @@ class Archive(unittest.TestCase):
         self.archive()
         self.archive("--apply")
 
-    def test_missing_and_relocated_references_block_move(self):
+    def test_only_originally_missing_references_block_move(self):
         decision = self.feature / "decision.md"
         decision.write_text("[log](evidence/missing.txt)")
         self.archive(fail=True)
+        self.archive("--apply", fail=True)
         (self.root / "log").write_text("baseline")
         decision.write_text("[log](../log)")
-        self.archive("--apply", fail=True)
-        decision.write_text("[log](spec.md)")
         self.archive("--apply")
 
     def test_concurrent_archive_rechecks_final_evidence(self):
