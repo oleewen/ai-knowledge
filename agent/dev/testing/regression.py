@@ -80,6 +80,19 @@ def _inputs(repo):
     return digest.hexdigest(), {key: value.hexdigest() for key, value in groups.items()}
 
 
+def schedule(profile, total):
+    full, integration = (profile["seconds"][name] for name in SUITES)
+    if not all(math.isfinite(t) and t > 0 for t in (full, integration)):
+        return {}, ""
+    slots = min(total - 1, max(1, round(total * full / (full + integration))))
+    files = profile.get("files", {})
+    ranked = sorted((name for name, duration in files.items()
+                     if re.fullmatch(r"test_[\w.-]+\.py", name)
+                     and math.isfinite(duration) and duration >= 0),
+                    key=lambda name: (-files[name], name))
+    return dict(full=slots, integration=total - slots), "\n".join(ranked)
+
+
 class Gate:
     def __init__(self, repo):
         self.repo = Path(repo).resolve()
@@ -416,18 +429,10 @@ class Gate:
             if rows[0]["phase"] != "round" or any(conditions[k] != v for k, v in required.items()):
                 return {}, ""
             comparison = diagnostic("compare", rows)
-            if not comparison or comparison["on"]["median"] >= comparison["off"]["median"]:
+            # Require disjoint observed ranges, including the slowest parallel run.
+            if not comparison or comparison["on"]["high"] >= comparison["off"]["low"]:
                 return {}, ""
-            full, integration = (profile["seconds"][name] for name in SUITES)
-            if not all(math.isfinite(t) and t > 0 for t in (full, integration)):
-                return {}, ""
-            slots = min(total - 1, max(1, round(total * full / (full + integration))))
-            files = profile.get("files", {})
-            ranked = sorted((name for name, duration in files.items()
-                             if re.fullmatch(r"test_[\w.-]+\.py", name)
-                             and math.isfinite(duration) and duration >= 0),
-                            key=lambda name: (-files[name], name))
-            return dict(full=slots, integration=total - slots), "\n".join(ranked)
+            return schedule(profile, total)
         except (OSError, ValueError, KeyError, TypeError, IndexError, OverflowError, AttributeError, RecursionError):
             return {}, ""
 
