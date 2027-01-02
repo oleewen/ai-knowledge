@@ -28,6 +28,9 @@ class StageContract(unittest.TestCase):
         for rule in ("契约样本", "实际成果", "具体链路", "仅暂停相关行为"):
             self.assertIn(rule, spec)
         preview = (guides / "tickets.md").read_text()
+        dependency = preview.split("### 跨规格依赖", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("### 前置", dependency)
+        self.assertNotIn("requirement", dependency)
         for rule in ("仅消费票", "快照", "外部票号不得写入 blocked_by", "回读"):
             self.assertIn(rule, preview)
 
@@ -38,16 +41,32 @@ class StageContract(unittest.TestCase):
             feature = Path(tmp) / "spec-appeal"
             feature.mkdir()
 
-            def publish(*args):
-                result = subprocess.run(
+            def run_plan(*args):
+                return subprocess.run(
                     [sys.executable, "-B", ROOT / "scripts/sdd.py", "publish", feature, *args],
                     input=json.dumps(plan), capture_output=True, text=True)
+
+            def publish(*args):
+                result = run_plan(*args)
                 self.assertEqual(result.returncode, 0, result.stderr or result.stdout)
                 return json.loads(result.stdout)
 
             preview = publish()
             self.assertFalse((feature / "issues").exists())
-            publish("--approved", preview["approval"])
+            body = preview["files"]["02-execute.md"]
+            dependency = body.split("### 前置\n", 1)[1].split("\n### ", 1)[0]
+            for term in ("B02", "spec-refund v3", "原路退款", "C3", "到账回执", "待核实"):
+                self.assertIn(term, dependency)
+
+            snapshot = plan["tickets"][1]["snapshot"]
+            snapshot["requirement"] = dependency
+            rejected = run_plan()
+            self.assertNotEqual(rejected.returncode, 0)
+            self.assertIn("业务快照仅允许", rejected.stdout)
+            self.assertFalse((feature / "issues").exists())
+            del snapshot["requirement"]
+
+            publish("--approved", preview["approval"], "--authorized")
             for name in ("01-intake.md", "02-execute.md"):
                 body = (feature / "issues" / name).read_text()
                 self.assertEqual(body, preview["files"][name])
