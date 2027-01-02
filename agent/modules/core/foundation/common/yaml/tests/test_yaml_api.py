@@ -63,6 +63,13 @@ class YamlTests(TestCase):
             yaml.loads("!!timestamp secret")
         self.assertEqual(str(error.exception), "parse at 1:1")
 
+    def test_scalar_conversion_errors_point_to_tag(self):
+        for tag in ("int", "float", "bool", "timestamp", "binary"):
+            with self.subTest(tag=tag):
+                with self.assertRaises(yaml.YamlError) as error:
+                    yaml.loads(f"x: !!{tag} secret")
+                self.assertEqual(str(error.exception), "parse at 1:4")
+
     def test_damage_is_reported_without_payload(self):
         for source in (b"\xff", "secret".encode("utf-16"), "!secret a",
                        "!!python/object:secret {}", "secret: [", "secret\n---\na",
@@ -82,6 +89,51 @@ class YamlTests(TestCase):
                                     sort_keys=False).encode(), raw)
         self.assertEqual(yaml.dumps({"z": 1, "a": 2}, sort_keys=True), "a: 2\nz: 1\n")
 
+    def test_contract_upgrade_preserves_old_lock(self):
+        from pathlib import Path
+        from modules.platform.distribution.resolution import v2
+
+        common = Path(__file__).resolve().parents[2]
+        context = dict(source="git.example/team/repo", snapshot="a" * 40,
+                       platform="linux-arm64")
+
+        def candidate(raw):
+            return v2.Candidate(**context, manifest=raw, artifact=raw)
+
+        runtime = candidate((common / "runtime/manifest.yaml").read_bytes())
+        for name, release, previous, minimum in (
+            ("filesystem", "2026.1219.2", "1.2.0", "1.3.0"),
+            ("git", "2026.1219.1", "1.0.0", "1.1.0"),
+            ("markdown", "2026.1219.1", "1.0.0", "1.1.0"),
+        ):
+            with self.subTest(name=name):
+                raw = (common / name / "manifest.yaml").read_bytes()
+                manifest = yaml.loads(raw)
+                key = ("module", manifest["name"])
+                legacy = {key: f"[{previous}, 2.0.0)"}
+                required = {key: f"[{minimum}, 2.0.0)"}
+                old = candidate(yaml.dumps(dict(manifest, version=release,
+                                                contract=previous)).encode())
+                lock = v2.solve(legacy, [old, runtime], **context).lock
+                frozen = v2.dump_lock(lock)
+                with self.assertRaises(v2.PackageResolveError):
+                    v2.solve(required, [old, runtime], **context)
+                self.assertEqual(manifest["contract"], minimum)
+                current = candidate(raw)
+                pool = [old, runtime, current]
+                self.assertEqual(v2.replay(frozen, pool, **context), lock)
+                with self.assertRaises(ValueError):
+                    v2.replay(frozen, [current, runtime], **context)
+                upgrade = v2.solve(legacy, pool, installed=lock, upgrade=[key], **context)
+                self.assertEqual(set(upgrade.changes), {key})
+                self.assertEqual(v2.dump_lock(lock), frozen)
+                for roots in (legacy, required):
+                    plan = v2.solve(roots, [current, runtime], **context)
+                    self.assertEqual(plan.lock["packages"][-1]["version"], "2027.0102.1")
+                if name == "git":
+                    with self.assertRaises(v2.PackageResolveError):
+                        v2.solve(required, [current], **context)
+
     def test_isolated_install(self):
         import subprocess
         import sys
@@ -92,8 +144,16 @@ class YamlTests(TestCase):
 
         root = Path(__file__).resolve().parents[7]
         prefix = "core/foundation/common/"
-        for requested, expected in [(("yaml",), {"yaml"}),
-                                    (("git", "yaml"), {"git", "runtime", "yaml"})]:
+        calls = {
+            "filesystem": "assert filesystem.snapshot('.', 'modules/core/foundation/common/filesystem/manifest.yaml').digest",
+            "git": "assert git.inspect(sys.argv[1])['root']",
+            "markdown": "assert markdown.is_paragraph_line(b'text')",
+            "yaml": "assert yaml.loads('ok') == 'ok'",
+        }
+        for requested in [*((name,) for name in calls), ("git", "yaml"), tuple(calls)]:
+            expected = set(requested)
+            if "git" in expected:
+                expected.add("runtime")
             with TemporaryDirectory() as tmp:
                 home = Path(tmp).resolve()
                 install = Install(home, meta=root, packages=[prefix + p for p in requested])
@@ -104,11 +164,13 @@ class YamlTests(TestCase):
                 self.assertEqual({p["name"] for p in lock["packages"]},
                                  {prefix + p for p in expected})
                 store = home / ".agents"
-                script = "from modules.core.foundation.common import yaml; "
-                if "git" in expected:
-                    script += "from modules.core.foundation.common import git, runtime; "
-                subprocess.run([sys.executable, "-E", "-c", script +
-                                "assert yaml.loads('ok') == 'ok'"], cwd=store, check=True)
+                script = "import sys; from modules.core.foundation.common import " + ", ".join(requested) + "; "
+                check = script + "; ".join(calls[name] for name in requested)
+                flags = "-E" if "yaml" in expected else "-ES"
+                subprocess.run([sys.executable, flags, "-c", check, str(root)],
+                               cwd=store, check=True)
+                if "yaml" not in expected:
+                    continue
                 for version in (None, "5.4", "7.0"):
                     setup = ""
                     if version:

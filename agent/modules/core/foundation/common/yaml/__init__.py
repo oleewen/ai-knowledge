@@ -66,9 +66,9 @@ def loads(source, *, string_keys=False):
             # SafeLoader builds pairs and ordered maps without construct_mapping.
             try:
                 value = super().construct_object(node, deep=deep)
-            except (AttributeError, ValueError, OverflowError):
+            except (AttributeError, ValueError, ArithmeticError, LookupError):
                 # PyYAML 6 can dereference a failed explicit timestamp match.
-                if node.tag != "tag:yaml.org,2002:timestamp":
+                if not isinstance(node, yaml.ScalarNode):
                     raise
                 raise YamlError("parse", node.start_mark) from None
             ordered = node.tag == "tag:yaml.org,2002:omap"
