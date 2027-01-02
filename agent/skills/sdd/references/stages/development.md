@@ -16,4 +16,4 @@
 
 ## 验证与交接
 
-实施前按[风险分级](../capabilities/review.md)安排验证。多票按[动态编排](../capabilities/orchestration.md)推进。按[分层测试](../capabilities/testing.md)核对候选，受委派者交接即停。委派者先复核局部结果。主 Agent 在整体验收前完成[正式影响分析](../capabilities/impact-analysis.md)，再[组织验收](../capabilities/acceptance.md)。失败时修复并复核受影响范围。
+实施前按[风险分级](../capabilities/review.md)安排验证。复杂并行按[动态编排](../capabilities/orchestration.md)推进。按[分层测试](../capabilities/testing.md)核对候选，受委派者交接即停。委派者先复核局部结果。主 Agent 在整体验收前完成[正式影响分析](../capabilities/impact-analysis.md)，再[组织验收](../capabilities/acceptance.md)。失败时修复并复核受影响范围。

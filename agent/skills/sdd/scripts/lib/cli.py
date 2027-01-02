@@ -4,11 +4,19 @@ import sys
 from pathlib import Path
 
 from ..api import status
-from .workspace import resolve_feature
+from .workspace import read_record, resolve_feature, snapshot
 
 
 def read(args):
-    return status(Path.cwd(), explicit=args.feature, root=args.root)
+    result = status(Path.cwd(), explicit=args.feature, root=args.root)
+    if getattr(args, "startup_status", False) and result["ok"] and result["state"] != "archived":
+        feature = resolve_feature(Path.cwd(), explicit=args.feature, root=args.root)
+        lease = feature / ".sdd-owner"
+        owner = read_record(lease, snapshot(lease))
+        if owner and owner.get("startup"):
+            from .startup import progress
+            progress(feature, owner, result)
+    return result
 
 
 def session_preflight(args):
@@ -41,6 +49,38 @@ def execution_command(args):
     return execution(args)
 
 
+def startup_command(args):
+    from .startup import command
+    return command(args)
+
+
+def review_command(args):
+    from .review import command
+    return command(args)
+
+
+def register_verify(commands):
+    sub = commands.add_parser("verify", help="在候选源码树核验范围并执行工程检查")
+    sub.add_argument("feature")
+    sub.add_argument("--root")
+    sub.add_argument("--apply", action="store_true")
+    sub.add_argument("--candidate")
+    sub.add_argument("--target", dest="targets", action="append")
+    sub.set_defaults(handler=startup_command, operation="verify", cannot_return=False)
+
+
+def register_startup(commands):
+    register_verify(commands)
+    for name in ("prepare", "start", "integrate", "complete"):
+        sub = commands.add_parser(name)
+        sub.add_argument("feature")
+        if name in ("start", "integrate"):
+            sub.add_argument("issue")
+        sub.add_argument("--root")
+        sub.add_argument("--apply", action="store_true")
+        sub.set_defaults(handler=startup_command, operation=name, cannot_return=False)
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     if argv and argv[0] == "timing":
@@ -51,6 +91,11 @@ def main(argv=None):
     commands = parser.add_subparsers(required=True)
     commands.add_parser("timing", help="事件计时与统计")
     register(commands)
+    register_startup(commands)
+    sub = commands.add_parser("review", help="核对审查依据或按审查结果启动正式验证")
+    sub.add_argument("feature")
+    sub.add_argument("--verify", action="store_true")
+    sub.set_defaults(handler=review_command)
     for name in ("schedule", "dispatch"):
         sub = commands.add_parser(name)
         sub.add_argument("feature", nargs="?")
@@ -76,7 +121,7 @@ def main(argv=None):
         sub = commands.add_parser(name)
         sub.add_argument("feature")
         sub.add_argument("--root")
-        sub.set_defaults(handler=read)
+        sub.set_defaults(handler=read, startup_status=name == "status")
     for name in ("acquire", "release", "claim", "update", "single-claim", "single-update"):
         sub = commands.add_parser(name)
         sub.add_argument("feature")

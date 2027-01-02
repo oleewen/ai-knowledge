@@ -2,9 +2,32 @@
 
 import hashlib
 import json
+import os
 import re
 import sys
+from contextlib import contextmanager
 from pathlib import Path
+
+
+@contextmanager
+def locked(directory, *, read_only=False):
+    try:
+        import fcntl
+    except ImportError:
+        if read_only:
+            yield False
+            return
+        raise ValueError("当前环境缺少 fcntl，无法安全加锁，已拒绝写入") from None
+
+    fd = os.open(directory, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise ValueError(f"正在写入 {directory}") from None
+        yield True
+    finally:
+        os.close(fd)
 
 
 class WorkspaceError(ValueError):
@@ -142,6 +165,8 @@ def read_record(path, version):
     # Legacy leases can finish and release, but cannot authorize new claims.
     if isinstance(record, dict) and record.get("mode") in ("single", "dispatch"):
         keys.add("mode")
+        if "startup" in record:
+            keys.add("startup")
         if record["mode"] == "single" and "resumed_claim" in record:
             keys.add("resumed_claim")
     if "mode" in keys and "session" in record and (

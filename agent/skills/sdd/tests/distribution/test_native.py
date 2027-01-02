@@ -165,6 +165,17 @@ class NativeStages(unittest.TestCase):
         self.assertIn("--dry-run", policy[merge:clean])
         self.assertIn("实施分支", policy[clean:archive])
         self.assertIn("--apply", policy[archive:])
+        acceptance = (refs / "contracts/acceptance.md").read_text()
+        self.assertNotIn("scripts/sdd.py archive", acceptance)
+        self.assertIn("finish.md#归档", acceptance.split("## 归档\n")[1])
+        self.assertIn("仅验收", acceptance)
+        self.assertIn("scripts/sdd.py archive", policy.split("## 归档\n")[1])
+        cleanup = policy.split("## 临时证据清理\n")[1].split("\n## ", 1)[0]
+        self.assertIn("适配页明确授权", cleanup)
+        self.assertIn("evidence.md#临时证据清理", cleanup)
+        evidence = (refs / "contracts/evidence.md").read_text()
+        self.assertIn("finish.md#临时证据清理", evidence)
+        self.assertIn("evidence-cleanup", evidence.split("## 临时证据清理\n")[1])
 
     def test_grilling_respects_endpoint(self):
         preset = (ROOT / "references/capabilities/clarification.md").read_text()
@@ -251,17 +262,29 @@ class NativeStages(unittest.TestCase):
     def test_native_orchestration_and_coordinator_authority(self):
         refs = ROOT / "references"
         preset = (refs / "capabilities/orchestration.md").read_text()
-        for duty in ("剩余最长依赖链", "不再委派", "串行合入", "补派", "组合复验"):
+        for duty in ("不再委派", "串行合入", "补派", "组合复验"):
             self.assertIn(duty, preset)
-        self.assertIn("../contracts/execution.md#批次建议", preset)
+        self.assertIn("../contracts/scheduling.md#批次建议", preset)
+        normal = (refs / "contracts/execution.md").read_text()
+        recovery = (refs / "contracts/execution-recovery.md").read_text()
+        for heading, command in (("跨会话恢复", "recover FEATURE ISSUE"),
+                                 ("历史核查", "历史摘要只能")):
+            self.assertIn(f"execution-recovery.md#{heading}", normal)
+            self.assertIn(command, recovery.split(f"## {heading}\n", 1)[1])
+            self.assertNotIn(command, normal)
+        self.assertIn("baseline FEATURE ISSUE", normal.split("## 建立基线\n", 1)[1])
+        self.assertIn("基线证据", normal.split("## 释放与历史核查\n", 1)[1])
+        scheduling = (refs / "contracts/scheduling.md").read_text()
+        self.assertIn("剩余最长依赖链", scheduling)
+        self.assertIn("git.md#工作树与试合并", scheduling)
         framework = (refs / "frameworks/tospec.md").read_text()
         self.assertIn("交用户决定是否由 sdd 接管", framework)
         self.assertIn("主 Agent 保留认领、派工、集成和写票权", framework)
 
     def test_examples_use_public_scripts(self):
         refs = ROOT / "references"
-        commands = (refs / "commands.md").read_text()
-        for script in ("publish", "dispatch"):
+        for script, page in (("publish", "commands.md"), ("dispatch", "contracts/scheduling.md")):
+            commands = (refs / page).read_text()
             self.assertIn(f"scripts/sdd.py {script}", commands)
             self.assertNotIn(f"scripts/{script}.py", commands)
         for preset in (refs / "capabilities").glob("*.md"):

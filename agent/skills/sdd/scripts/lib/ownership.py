@@ -1,5 +1,5 @@
 """Local POSIX dispatch and ticket ownership."""
-from contextlib import contextmanager, nullcontext
+from contextlib import nullcontext
 from datetime import datetime, timezone
 import ctypes
 import hmac
@@ -15,25 +15,7 @@ import yaml
 
 from .acceptance import acceptance_errors, requirements_digest
 from .tickets import Snapshot, inspect_feature, TicketLoader
-from .workspace import digest, read_record, resolve_feature, resolve_issue, snapshot, verify
-
-
-@contextmanager
-def locked(directory):
-    try:
-        import fcntl
-    except ImportError:
-        raise ValueError("当前环境缺少 fcntl，无法安全加锁，已拒绝写入") from None
-
-    fd = os.open(directory, os.O_RDONLY | os.O_DIRECTORY)
-    try:
-        try:
-            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            raise ValueError(f"正在写入 {directory}") from None
-        yield
-    finally:
-        os.close(fd)
+from .workspace import digest, locked, read_record, resolve_feature, resolve_issue, snapshot, verify
 
 
 def atomic_move(src, dst, exchange):
@@ -163,13 +145,17 @@ def workspace_head(workspace):
     return lines[1]
 
 
-def dispatch(args):
+def dispatch(args, *, startup=None, check=None):
     feature = resolve_feature(Path.cwd(), explicit=args.feature, root=args.root)
     lease = feature / ".sdd-owner"
     acquiring = args.action in ("acquire", "single-claim")
     with locked(feature):
         from .recovery.transfer import require_idle
         require_idle(feature)
+        assigning = acquiring or args.action == "claim"
+        if assigning:
+            from .publish import require_complete
+            require_complete(feature, locked=True)
         old = snapshot(lease)
         owner = read_record(lease, old)
         if acquiring:
@@ -178,12 +164,14 @@ def dispatch(args):
             if owner or not args.run.strip():
                 raise ValueError("调度权已占用或 run 为空")
             workspace = Path(args.workspace).resolve(strict=True)
-            token = secrets.token_urlsafe(32)
+            token = os.environ["SDD_TOKEN"] if startup else secrets.token_urlsafe(32)
             from .recovery.session import verified_identity
             owner = dict(session=verified_identity(), feature=str(feature), workspace=str(workspace), run=args.run,
                          started_at=datetime.now(timezone.utc).isoformat(),
                          mode="single" if args.action == "single-claim" else "dispatch",
                          proof=digest(token.encode()))
+            if startup:
+                owner["startup"] = startup
         else:
             token = os.environ.get("SDD_TOKEN", "")
             if not owner or not token or not secrets.compare_digest(
@@ -208,14 +196,27 @@ def dispatch(args):
             if not graph["ok"]:
                 return graph
 
-            def guard():
+            if check:
+                check()
+            check_checkout = None
+
+            def verify_owner():
                 verify(lease, old)
                 verify(writer, current)
                 if graph_snapshot(feature) != versions:
                     raise ValueError("工单图有外部修改")
 
+            def guard():
+                if assigning:
+                    require_complete(feature, locked=True)
+                if check_checkout:
+                    check_checkout()
+                verify_owner()
+
             guard()
-            active = any(s in ("claimed", "implemented") for s in graph["statuses"].values())
+            active = any(state in ("claimed", "implemented", "integrated")
+                         or "repair" in tickets.get(tickets.resolve(key)).header
+                         for key, state in graph["statuses"].items())
             if acquiring and active:
                 raise ValueError("存在未结束的认领，须核查原占用")
             execution = feature / "execution.yaml"
@@ -257,18 +258,83 @@ def dispatch(args):
                             claim = verified_claim(tickets.get(tickets.resolve(key)).header, owner, token)
                             if not isinstance(claim, dict) or claim.get("single"):
                                 raise ValueError("先核实并结束单票认领再编排")
-                status, data = prepare_change(args, owner, token, graph, path, versions)
+                open_repair = False
+                if args.action in ("integrate", "assess"):
+                    from .integration import clean_head, verify_repair_tip
+                    header = tickets.get(path).header
+                    branch = header.get("claim", {}).get("branch")
+                    if args.action == "integrate" and owner.get("startup"):
+                        from .startup import outstanding_serial, prepared
+                        _, pin = prepared(owner, token, feature)
+                        if (branch != pin["checkout"]["branch"]
+                                and outstanding_serial(feature, owner, token, graph)):
+                            raise ValueError("串行票尚未核实交回")
+
+                    def check_checkout():
+                        if clean_head(workspace, branch)[1] != args.expected_head:
+                            raise ValueError("登记前集成头变化")
+                        if args.action == "integrate" and "repair" in header:
+                            verify_repair_tip(workspace, header["repair"], args.expected_head)
+                elif args.action == "claim":
+                    isolated = False
+                    if owner.get("startup"):
+                        from .startup import prepared, require_verified_base
+                        if not check or not getattr(args, "allocation", None):
+                            raise ValueError("已准备的编排须通过 start 核实工作区与资源")
+                        _, pin = prepared(owner, token, feature)
+                        isolated = args.branch != pin["checkout"]["branch"]
+                    if "repair" in tickets.get(path).header:
+                        from .integration import repair_start
+                        open_repair = True
+
+                        def check_checkout():
+                            repair_start(args, tickets.get(path).header, owner, token, graph, create=open_repair)
+                    elif "integrated_heads" in graph:
+                        from .integration import require_serial_start
+                        issue = tickets.get(path).header["id"]
+
+                        def check_checkout():
+                            if isolated:
+                                require_verified_base(workspace, graph, pin, args.base)
+                            else:
+                                require_serial_start(args, owner, graph, issue)
+
+                def pin_landing(validate):
+                    nonlocal check_checkout
+                    check_checkout = validate
+
+                def before_advance():
+                    verify_owner()
+                    if check and not moved:
+                        check()
+
+                moved = False
+                status, data = prepare_change(args, owner, token, graph, path, versions,
+                                              before_advance, pin_landing)
+                if args.action in ("integrate", "assess") and check:
+                    check()  # The host's landing checks may have changed baseline evidence.
+                if data is None:
+                    guard()
+                    return dict(ok=True, status=status, decision=args.decision)
                 if acquiring:
                     old, current = publish_pair(lease, old, writer, current,
                                                 json.dumps(owner).encode(), guard)
-                moved = False
+                if open_repair:
+                    guard()
+                    open_repair = False
 
                 def mark_moved():
                     nonlocal moved
                     moved = True
 
+                def before_publish():
+                    guard()
+                    # The host snapshot includes the old ticket, so only recheck it before the swap.
+                    if args.action in ("integrate", "assess") and check:
+                        check()
+
                 try:
-                    new = versions[path] = publish(path, versions[path], data, guard, on_move=mark_moved)
+                    new = versions[path] = publish(path, versions[path], data, before_publish, on_move=mark_moved)
                 except (OSError, ValueError) as error:
                     if acquiring:
                         # Before the swap, an external graph edit must not strand a new lease.
@@ -305,7 +371,7 @@ def signature(token, key, claim):
     return hmac.digest(token.encode(), data, "sha256").hex()
 
 
-def prepare_change(args, owner, token, graph, path, versions):
+def prepare_change(args, owner, token, graph, path, versions, guard, pin):
     old = versions[path]
     raw = path.read_bytes()
     verify(path, old)
@@ -318,7 +384,14 @@ def prepare_change(args, owner, token, graph, path, versions):
         raise ValueError("工单旧状态不符")
     if (str(old[1]), old[2]) != (args.mtime_ns, args.sha256):
         raise ValueError("工单版本已变化")
-    if args.action.endswith("update"):
+    if args.action == "assess":
+        from .integration import assess
+        if not assess(args, ticket, owner, token, graph, path):
+            return ticket["status"], None
+    elif args.action == "integrate":
+        from .integration import integrate
+        body = integrate(args, ticket, owner, token, graph, path, body, nl, guard, pin)
+    elif args.action.endswith("update"):
         transition(args, owner, token, ticket, graph, path)
     else:
         start_claim(args, owner, token, ticket, graph)
@@ -335,8 +408,15 @@ def start_claim(args, owner, token, ticket, graph):
         raise ValueError("实施者和基线不可为空")
     claim = dict(run=owner["run"], worker=args.worker, base=args.base,
                  workspace=owner["workspace"], started_at=datetime.now(timezone.utc).isoformat())
+    if "repair" in ticket:
+        if args.action != "claim":
+            raise ValueError("修复须由原编排方认领")
+        from .integration import bind_repair
+        claim["repair"] = bind_repair(ticket, args, owner, token, graph)
     if args.action == "single-claim":
         claim["single"] = True
+    if getattr(args, "allocation", None):
+        claim["allocation"] = args.allocation
     if args.branch:
         claim["branch"] = args.branch
     claim["requirements_digest"] = requirements_digest(Path(owner["feature"]), key)
