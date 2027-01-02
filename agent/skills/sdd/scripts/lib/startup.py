@@ -478,7 +478,7 @@ def progress(feature, owner, result):
         result.update(startup={}, startup_blocker=str(error), next="manual")
 
 
-def landing_review(args, data, feature, main, pin, before, result, host):
+def landing_review(args, data, feature, main, pin, before, result, host, authority):
     """Bind registration to the reviewed startup resources and request."""
     fields = ("commit", "expected_head", "self_check")
     allowed = {"run", "workspace", "base", *fields, "authorized", "host_confirmed",
@@ -511,9 +511,13 @@ def landing_review(args, data, feature, main, pin, before, result, host):
     proof = snapshot(evidence)
     if not proof or proof[2] != anchor["sha256"]:
         raise ValueError("基线证据变化")
+    if authority:
+        inputs.append(authority.stamp)
     revision = approve(args, [*inputs, proof, head, data["self_check"]])
 
     def check():
+        if authority:
+            authority.validate()
         if (versions(feature, main) != before or snapshot(evidence) != proof
                 or document_versions(feature) != pin["documents"] or checkout(main) != pin["checkout"]):
             raise ValueError("预检后现场变化")
@@ -525,7 +529,7 @@ def landing_review(args, data, feature, main, pin, before, result, host):
         raise ValueError("须复核票版本")
     request = SimpleNamespace(action="integrate", feature=feature, root=None, issue=args.issue,
                               commit=data["commit"], expected_head=data["expected_head"],
-                              self_check=data["self_check"], landing_host=host, **version)
+                              self_check=data["self_check"], landing_host=host, authority=authority, **version)
     saved = dispatch(request, check=check)
     if not saved["ok"]:
         return saved
@@ -581,17 +585,20 @@ def review(args, data):
     result = dict(ok=True, completed=completed, blockers=blockers, next="manual",
                   evidence=evidence, delivery=report["delivery"], candidate=head)
     if args.operation == "integrate" and state == "implemented":
-        from .integration import CROSS_POLICY
-        claim = load_ticket(feature, resolve_issue(feature, args.issue))["claim"]
+        from .integration import cross_host
+        path = resolve_issue(feature, args.issue)
+        claim = load_ticket(feature, path)["claim"]
         serial = pin["mode"] == "serial" and claim["branch"] == pin["checkout"]["branch"]
         if not serial and pin["mode"] == "serial":
             for key in outstanding_serial(feature, owner, token, graph):
                 blockers.append(f"{key} 串行票尚未核实交回")
-        host = CROSS_POLICY(args.issue) if CROSS_POLICY and not blockers else None
+        from .landing_host import bind
+        authority = bind(args.issue, claim, main, pin["checkout"]["branch"], data, before[str(path)])
+        host = cross_host(args.issue, authority) if not blockers else None
         if serial and host is not None:
             raise ValueError("串行执行不可启用跨分支策略")
         if serial or host is not None:
-            return landing_review(args, data, feature, main, pin, before, result, host)
+            return landing_review(args, data, feature, main, pin, before, result, host, authority)
     if args.apply:
         raise ValueError("当前版本未启用该阶段的组合写入，保留现场")
     return result
