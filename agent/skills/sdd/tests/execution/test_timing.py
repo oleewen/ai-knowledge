@@ -160,3 +160,149 @@ class Timing(unittest.TestCase):
         data = timing.report(self.db, "run-1")
         self.assertEqual(data["workload"], 3)
         self.assertIsNone(data["spec_to_acceptance"])
+
+
+class DeliveryWindows(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.project = Path(folder.name).resolve()
+        self.feature = self.project / ".sdd/spec-a"
+        self.feature.mkdir(parents=True)
+        (self.feature.parent / "config.yaml").write_text("process_improvement: true")
+        self.db = self.project / "events.db"
+        self.alias = "demo"
+        clock = patch("time.time", return_value=10000)
+        clock.start()
+        self.addCleanup(clock.stop)
+
+    def span(self, stage, start, end=None, spec=None, attempt=1, **kwargs):
+        from scripts.lib import improvement
+        owner = improvement.scope(self.project, self.alias, spec)
+        for action, minute in (("start", start), ("ok", end)):
+            if minute is not None:
+                timing.record(self.db, action, owner.run, "01" if spec else "-", stage,
+                              attempt, "a"*40, wall=minute*60, monotonic=minute*60,
+                              owner=owner, **kwargs)
+
+    def receipt(self, minute, result="completed", sequence=1, clock=None):
+        from scripts.lib import improvement
+        owner = improvement.scope(self.project, self.alias)
+        improvement.verified_result(self.db, owner,
+            dict(stage="delivery", result=result, task=self.alias, sequence=sequence,
+                 version="a"*40), confirmed_at=None if minute is None else minute*60,
+            clock_id=clock)
+
+    def delivery(self):
+        import json
+        import os
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from scripts.lib import cli
+
+        with patch.dict(os.environ, SDD_TIMING_DB=str(self.db), SDD_TIMING_RUN=self.alias), \
+                patch.object(Path, "cwd", return_value=self.project), redirect_stdout(StringIO()) as out:
+            self.assertEqual(cli.main(["timing", "summary", str(self.feature), "--full"],
+                                      retro=True), 0)
+        return json.loads(out.getvalue())["delivery"]
+
+    def test_only_proven_exclusive_wait_outside_parallel_work_is_deducted(self):
+        self.span("run-start", 0)
+        self.span("consensus-confirmed", 20)
+        self.span("consensus-confirmed", 25)
+        self.span("approval", 30, 60, resource="user-exclusive", evidence="wait.md")
+        self.span("review", 50, 55, "spec-a")
+        self.span("implementation", 52, 60, "spec-b")
+        self.span("approval", 70, 80, attempt=2)
+        self.receipt(140)
+        data = self.delivery()
+        for key, natural, net in (("main", 120, 100), ("full", 140, 120)):
+            self.assertEqual(data[key + "_seconds"], natural*60)
+            self.assertEqual(data[key + "_deducted_seconds"], 1200)
+            self.assertEqual(data[key + "_net_seconds"], net*60)
+
+    def test_joint_work_and_same_ticket_drilldown_per_requirement(self):
+        for alias in ("demo", "independent"):
+            self.alias = alias
+            self.span("run-start", 0)
+            self.span("consensus-confirmed", 0)
+            self.span("implementation", 0, 60, "spec-a")
+            self.span("review", 20, 100, "spec-b")
+            self.span("verification", 60, 105, "spec-c", attempt=2)
+            self.receipt(100, "pending")
+            pending = self.delivery()
+            self.assertEqual(pending["deliveries"], 0)
+            self.assertIsNone(pending["main_seconds"])
+            self.receipt(100, sequence=2)
+            data = self.delivery()
+            self.assertEqual(data["deliveries"], 1)
+            self.assertEqual(data["main_seconds"], 6000)
+            self.assertEqual(data["main_work_seconds"], 6000)
+            for spec, minutes in zip(("spec-a", "spec-b", "spec-c"), (60, 80, 40)):
+                detail = data["specs"][spec]
+                self.assertEqual(detail["work"], minutes*60)
+                self.assertEqual(detail["tickets"]["01"]["work"], minutes*60)
+            self.assertEqual(data["specs"]["spec-c"]["counts"]["rerun"], 1)
+
+    def test_gaps_critical_annotations_and_competing_waits(self):
+        self.span("run-start", 0)
+        self.span("consensus-confirmed", 10)
+        proof = dict(resource="user-exclusive", evidence="approval.md")
+        self.span("approval", 0, 30, **proof)
+        self.span("approval", 20, 40, "spec-a", **proof)
+        self.span("resource", 15, 22, "spec-b")
+        self.span("dependency", 20, 25, "spec-c")
+        self.span("approval", 25, 27, "spec-d", resource="user-exclusive")
+        self.span("review", 28, 30, "spec-a")
+        self.span("rework", 30, 32, "spec-a")
+        self.span("critical", 28, 32, "spec-a")
+        self.span("verification", 32, 35, "spec-a", attempt=2)
+        self.span("implementation", 37, spec="spec-e")
+        self.receipt(50)
+        data = self.delivery()
+        # Exclusive pieces [10,15), [27,28), [35,37). Missing finish blocks from 37.
+        self.assertEqual(data["main_deducted_seconds"], 8*60)
+        self.assertEqual(data["full_deducted_seconds"], 18*60)
+        self.assertEqual(data["main_critical_path_seconds"], 4*60)
+        self.assertEqual(data["main_unknown_seconds"], 13*60)
+        self.assertEqual(data["specs"]["spec-e"]["incomplete"], 1)
+        self.assertIn("incomplete", data["gaps"])
+        self.assertIsNone(data["specs"]["spec-b"]["critical_path"])
+
+    def test_incomparable_clocks_expiry_and_missing_boundaries(self):
+        for case in ("foreign-child", "foreign-end", "no-start", "no-end", "expired",
+                     "terminated", "foreign-start", "no-consensus"):
+            with self.subTest(case=case):
+                self.alias = case
+                if case != "no-start":
+                    self.span("run-start", 0, clock_id="other" if case == "foreign-start" else None)
+                if case != "no-consensus":
+                    self.span("consensus-confirmed", 2)
+                self.span("review", 2, 6, "spec-a")
+                self.span("critical", 2, 6, "spec-a")
+                self.span("verification", 6, 8, "spec-b",
+                          clock_id="other" if case == "foreign-child" else None)
+                self.receipt(None if case == "no-end" else 10,
+                             "terminated" if case == "terminated" else "completed",
+                             clock="other" if case == "foreign-end" else None)
+                with patch("time.time", return_value=2592001 if case == "expired" else 10000):
+                    data = self.delivery()
+                self.assertTrue(data["gaps"])
+                self.assertEqual(data["main_seconds"], 480 if case in ("no-start", "foreign-start") else None)
+                self.assertEqual(data["full_seconds"], 600 if case == "no-consensus" else None)
+                if case != "no-consensus":
+                    for field in ("net", "work", "critical_path", "unknown"):
+                        self.assertIsNone(data["full_" + field + "_seconds"])
+
+    def test_unbounded_prefix_cannot_erase_known_work_or_prove_a_critical_path(self):
+        self.span("run-start", 0)
+        self.span("consensus-confirmed", 2)
+        self.span("review", None, 6, "spec-a")
+        self.span("implementation", 1, 4, "spec-b")
+        self.span("approval", 3, 9, resource="user-exclusive", evidence="wait.md")
+        self.receipt(10)
+        data = self.delivery()
+        self.assertEqual(data["main_deducted_seconds"], 180)
+        self.assertEqual(data["main_unknown_seconds"], 180)
+        self.assertIsNone(data["main_critical_path_seconds"])
+        self.assertIsNone(data["specs"]["spec-a"]["work"])

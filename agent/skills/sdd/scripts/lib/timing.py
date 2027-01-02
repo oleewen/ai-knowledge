@@ -9,6 +9,8 @@ idempotent. Increment attempt for each new interval, including after interrupted
 or failed. Use only public aliases for run, --resource and relative --evidence.
 Use ticket - for run milestones (specification, acceptance, cleanup). Record the
 first numbered event at ticket launch. Record waits only for confirmed causes.
+For confirmed user-only blocking time, record approval with --resource
+user-exclusive and --evidence pointing to the confirmation, then close with ok.
 Stage unions overlap. Work excludes waits. Unknown covers uncovered time
 between observed boundaries. Missing endpoints count as incomplete and missing
 windows are null. Test attempts above 1 denote reruns. Report critical-path
@@ -430,6 +432,7 @@ def _retro_report(db, project, run, full, owner=None):
     import sqlite3
     from .improvement import Scope, project_key
     from .retention import snapshot
+    summary_request = owner is not None
     uri = Path(db).resolve().as_uri() + "?mode=ro"
     with closing(sqlite3.connect(uri, uri=True, timeout=0.2)) as conn:
         if not conn.execute("""SELECT 1 FROM sqlite_master
@@ -446,7 +449,13 @@ def _retro_report(db, project, run, full, owner=None):
             raise ValueError("conflicting project binding")
         owner = bound
     view = snapshot(db, project, owner, retro=True)
-    return _report(list(normalize(e for e in view.events if e["run"] == owner.run)), full)
+    rows = list(normalize(e for e in view.events if e["run"] == owner.run))
+    if not summary_request:
+        return _report(rows, full)
+    from .delivery_metrics import calculate
+    data = _report(rows, full) if rows else {}
+    data["delivery"] = calculate(view, full=full)
+    return data
 
 
 def query(args, parser, project):

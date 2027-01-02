@@ -17,6 +17,13 @@ class Distribution(unittest.TestCase):
         for module in requirements, stage, store:
             self.assertIn(Path(module.__file__).relative_to(MODULE).as_posix(), included)
 
+    def test_retro_modules_are_distributed(self):
+        from scripts.lib import delivery_metrics, improvement, retention, timing
+
+        included = load(MODULE)["distribution"]["include"]
+        for module in delivery_metrics, improvement, retention, timing:
+            self.assertIn(Path(module.__file__).resolve().relative_to(MODULE).as_posix(), included)
+
     def test_coordinator_package(self):
         self.assertEqual(MODULE.name, "sdd")
         self.assertEqual(check_skill(MODULE), ("skill", "sdd"))
