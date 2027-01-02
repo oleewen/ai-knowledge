@@ -1,3 +1,4 @@
+from hashlib import sha256
 import os
 from pathlib import Path
 import subprocess
@@ -134,6 +135,59 @@ class QueryTests(TestCase):
                          self.git("diff", "--binary", base, tip))
         with self.assertRaises(ValueError):
             git.diff(self.root, base="--output=unsafe")
+
+    def test_recovery_inventory_matches_legacy_paths_and_index_digest(self):
+        (self.root / ".gitignore").write_text("*.tmp\n")
+        (self.root / "old\nname").write_text("tracked")
+        self.git("add", ".")
+        self.commit()
+        self.git("mv", "--", "old\nname", "-new\tname")
+        (self.root / ".sdd").mkdir()
+        for name in ("a *\n", ".sdd/空 格.tmp", "outside.tmp"):
+            (self.root / name).touch()
+
+        # recovery/preflight.py inspect_checkout includes ignored files only under .sdd.
+        def paths(raw):
+            return {entry[3:] for entry in raw.split(b"\0") if entry}
+
+        legacy = paths(self.git("status", "--porcelain=v1", "--no-renames", "-z", "-uall"))
+        ignored = self.git("ls-files", "--others", "--ignored", "--exclude-standard",
+                           "-z", "--", ".sdd")
+        legacy.update(filter(None, ignored.split(b"\0")))
+        ordinary = paths(git.status(self.root, renames=False))
+        scoped = paths(git.status(self.root, paths=[".sdd"], ignored=True, renames=False))
+        self.assertEqual(ordinary | scoped, legacy)
+        self.assertEqual(legacy, {b"old\nname", b"-new\tname", b"a *\n",
+                                  ".sdd/空 格.tmp".encode()})
+        self.assertNotEqual(ordinary, legacy)
+        self.assertNotEqual(paths(git.status(self.root, ignored=True, renames=False)), legacy)
+        expected = sha256(self.git("ls-files", "-s", "-z")).hexdigest()
+        self.assertEqual(sha256(git.index(self.root, stage=True)).hexdigest(), expected)
+        self.assertNotEqual(sha256(git.index(self.root)).hexdigest(), expected)
+
+    def test_chapter_review_matches_legacy_binary_patch_and_digest(self):
+        binary = self.root / "data\tfile\n"
+        binary.write_bytes(b"\0before")
+        (self.root / "old name").write_bytes(b"move me")
+        self.git("add", ".")
+        base = self.commit()
+        self.git("mv", "old name", "new\nname")
+        binary.write_bytes(b"\0after\xff")
+        self.git("add", ".")
+        tree = self.git("write-tree").decode().strip()
+        binary.write_bytes(b"\0unstaged")
+
+        # production/build/chapters.py admit hashes the staged tree against the base.
+        legacy = self.git("diff", "--no-relative", "--ignore-submodules=none",
+                          "--no-ext-diff", "--no-textconv", "--binary", base, tree)
+        self.assertIn(b"GIT binary patch", legacy)
+        self.assertIn(b"rename from old name", legacy)
+        patch_bytes = git.diff(self.root, base=base, target=tree)
+        self.assertEqual(patch_bytes, legacy)
+        expected = sha256(legacy).hexdigest()
+        self.assertEqual(sha256(patch_bytes).hexdigest(), expected)
+        self.assertNotEqual(sha256(git.diff(self.root, base=base)).hexdigest(), expected)
+        self.assertNotEqual(git.diff(self.root, base=base, target=tree, renames=False), legacy)
 
     def test_diff_outside_repository_does_not_compare_loose_files(self):
         outside = self.root.parent
