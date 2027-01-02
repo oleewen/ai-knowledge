@@ -130,8 +130,8 @@ def merge(args, ticket, claim, root, path, token, host, guard, pin, source, tria
     approvals = deepcopy(host["sync"])
 
     def validate(head, candidate):
-        from .integration import CROSS_POLICY
-        live = CROSS_POLICY(key) if CROSS_POLICY else None
+        from .integration import cross_host
+        live = cross_host(key, getattr(args, "authority", None))
         if not live or live != host or live["sync"] != approvals:
             raise ValueError("集成授权变化")
         guard()

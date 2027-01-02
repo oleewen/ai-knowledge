@@ -43,9 +43,12 @@ def direct(root, claim, head):
     return dict(base=base, commits=commits, paths=paths, diff=digest(os.fsencode(delta)))
 
 
-def check_plan(landing, policy=None, trial=None):
+def check_plan(landing, policy=None, trial=None, *, serial=None):
     """The host audits all commits, scope and handback, and supplies trusted runners."""
-    review = (policy or SERIAL_POLICY)(deepcopy(landing))
+    reviewer = policy or serial or SERIAL_POLICY
+    if not callable(reviewer):
+        raise ValueError("缺少宿主策略")
+    review = reviewer(deepcopy(landing))
     if policy and (not isinstance(review, dict) or review.get("trace") != landing["trace"]):
         raise ValueError("缺少分段归属审核")
     if not isinstance(review, dict) or not all(
@@ -57,6 +60,8 @@ def check_plan(landing, policy=None, trial=None):
     if not isinstance(checks, list) or not checks:
         raise ValueError("缺少落地检查")
     plan = dict(scope=review["scope"], handback=review["handback"], checks=[])
+    if "authority" in review:
+        plan["authority"] = review["authority"]
     runners = []
     for index, check in enumerate(checks):
         fields = ("command", "inputs", "coverage", "dependencies", "environment")
@@ -81,6 +86,12 @@ def check_plan(landing, policy=None, trial=None):
     return plan, runners
 
 
+def cross_host(key, authority):
+    if authority:
+        return authority.cross()
+    return CROSS_POLICY(key) if CROSS_POLICY else None
+
+
 def verify_repair_tip(root, repair, head):
     if git(root, "rev-parse", "--verify", "refs/heads/" + repair["branch"]) != head:
         raise ValueError("修复分支与落地范围不符")
@@ -88,10 +99,12 @@ def verify_repair_tip(root, repair, head):
 
 def integrate(args, ticket, owner, token, graph, path, body, nl, guard=None, pin=None):
     key = ticket["id"]
-    host = CROSS_POLICY(key) if CROSS_POLICY else None
+    authority = getattr(args, "authority", None)
+    host = cross_host(key, authority)
     if hasattr(args, "landing_host") and args.landing_host != host:
         raise ValueError("集成策略变化")
-    if host is None and SERIAL_POLICY is None:
+    serial = authority.review if authority else None
+    if host is None and serial is None and SERIAL_POLICY is None:
         raise ValueError("消费者未就绪，禁止登记 integrated")
     if ticket["status"] != "implemented" or key in graph["unmet_dependencies"]:
         raise ValueError("须已实施且前置可用")
@@ -118,11 +131,11 @@ def integrate(args, ticket, owner, token, graph, path, body, nl, guard=None, pin
             raise ValueError("修复签名或起点不符")
         verify_repair_tip(root, repair, head)
         landing["repair"] = ticket.pop("repair")
-    review, runners = check_plan(landing)
+    review, runners = check_plan(landing, serial=serial)
     for run in runners:
         if not callable(run) or run() is not True:
             raise ValueError("落地检查失败")
-    if check_plan(landing)[0] != review or clean_head(root, claim["branch"]) != (identity, head):
+    if check_plan(landing, serial=serial)[0] != review or clean_head(root, claim["branch"]) != (identity, head):
         raise ValueError("落地现场或检查输入变化")
     record = dict(landing, review=review)
     return register(ticket, token, record, body, nl)
