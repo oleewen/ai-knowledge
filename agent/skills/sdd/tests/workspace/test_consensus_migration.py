@@ -171,10 +171,18 @@ class ConsensusMigration(unittest.TestCase):
             path.write_bytes(data)
             self.history[path] = hashlib.sha256(data).hexdigest()
 
-        archive([rows[1].replace(b"| ", b"|").replace(sha, b"0" * 64)])
-        with self.assertRaises(workspace.WorkspaceError):
+        archive([rows[1].lstrip(b"| ").replace(sha, b"0" * 64)])
+        with self.assertRaisesRegex(workspace.WorkspaceError, "归档绑定"):
             self.preview()
+        rows.append(rows[1].replace(b"| ", b"|"))
         rows.append(rows[0][2:])
+        for start in (b"", b"|"):
+            for end in (b"", b"|"):
+                for space in (b"", b" ", b" \t "):
+                    rows.append(start + space + b"`" + ref + b"`" + space + b"|"
+                                + space + b"`" + sha + b"`" + space + end)
+        archive([b"`" + ref + b"`"])
+        self.preview()
         archive(rows)
         plan = self.preview()
         for row in rows:

@@ -282,9 +282,9 @@ def _archive_rows(path, visible, mapping):
     # Table cells are inline code, so check them before masking code examples.
     for line in re.finditer(rb"(?m)^[^\n]+", visible):
         row = line[0].strip()
-        table = re.match(rb"\|\s*`\.sdd/decision-consensus/", row)
+        table = b"|" in row and re.match(rb"\|?\s*`\.sdd/decision-consensus/", row)
         if table:
-            match = re.match(rb"\|\s*`\.sdd/([^`]+)`\s*\|\s*`([0-9a-f]{64})`\s*\|", row)
+            match = re.match(rb"\|?\s*`\.sdd/([^`]+)`\s*\|\s*`([0-9a-f]{64})`\s*(?:\||$)", row)
         elif re.match(rb"(?:-\s+)?\.sdd/decision-consensus/", row):
             match = re.fullmatch(rb"(?:-\s+)?\.sdd/(\S+)\s+([0-9a-f]{64})", row)
         else:
