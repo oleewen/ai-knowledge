@@ -14,7 +14,7 @@ import subprocess
 import sys
 import uuid
 
-from .receipt import command_inputs, differences
+from .receipt import command_inputs, differences, read_evidence
 from .repository.release import validate_suite
 
 SUITES = {"full": ["--full", "--no-integration"], "integration": ["--suite", "integration"]}
@@ -111,7 +111,7 @@ class Gate:
         inputs["plan"] = hashlib.sha256(json.dumps(plans, sort_keys=True).encode()).hexdigest()
         changes = ["unknown"]
         try:
-            receipt = json.loads((self.root / "current.json").read_text())
+            receipt = json.loads(read_evidence(self.root / "current.json"))
             if isinstance(receipt, dict):
                 changes = differences(receipt, baseline, inputs)
             if (changes or not isinstance(receipt, dict)
@@ -127,7 +127,7 @@ class Gate:
             for name in SUITES:
                 folder = self.root / round_id / name
                 try:
-                    report = (folder / "report.json").read_bytes()
+                    report = read_evidence(folder / "report.json")
                     data = json.loads(report)
                     if not isinstance(data, dict):
                         continue
@@ -209,7 +209,7 @@ class Gate:
             raise ValueError("轮次目录不能为链接")
         jobs = {}
         if any(name in state for name in SUITES):
-            previous = json.loads((self.root / "current.json").read_bytes()).get("jobs")
+            previous = json.loads(read_evidence(self.root / "current.json")).get("jobs")
             if isinstance(previous, dict):
                 jobs = {name: previous[name] for name in SUITES
                         if name in state and type(previous.get(name)) is int}
@@ -227,7 +227,7 @@ class Gate:
             status, errors = validate_suite(folder, plan, state["round_id"], state["baseline"])
             if status != "PASS" or fingerprint(self.repo) != state["baseline"]:
                 raise ValueError(f"{name} 输入变化或证据无效，须重新预览 {errors}")
-            state[name] = hashlib.sha256((folder / "report.json").read_bytes()).hexdigest()
+            state[name] = hashlib.sha256(read_evidence(folder / "report.json")).hexdigest()
             receipt = {k: v for k, v in state.items() if k not in ("missing", "ready", "changes")}
             match = re.search(r" jobs=([0-9]{1,10})[）)]\s*$", output)
             if match:

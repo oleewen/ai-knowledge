@@ -2,6 +2,7 @@
 from concurrent.futures import ThreadPoolExecutor
 import json
 import os
+import subprocess
 import sys
 import unittest
 from unittest.mock import patch
@@ -130,3 +131,15 @@ class Receipt(TinyCheckout, unittest.TestCase):
             with self.assertRaises(ValueError):
                 gate.recheck(evidence)
         self.assertEqual(counter.read_bytes(), before)
+
+    def test_preview_rejects_fifo_report_without_waiting_for_writer(self):
+        gate = Gate(self.repo)
+        state = gate.ensure()
+        report = gate.root / state["round_id"] / "integration/report.json"
+        report.rename(report.with_suffix(".original"))
+        os.mkfifo(report)
+        code = ("import json, sys; from agent.dev.testing.regression import Gate; "
+                "print(json.dumps(Gate(sys.argv[1]).preview()))")
+        result = subprocess.run([sys.executable, "-B", "-c", code, self.repo],
+                                check=True, capture_output=True, timeout=5)
+        self.assertEqual(json.loads(result.stdout)["missing"], ["integration"])

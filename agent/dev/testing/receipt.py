@@ -1,5 +1,7 @@
 """Safe summaries for regression receipts."""
 import re
+import os
+import stat
 
 
 def command_inputs(args):
@@ -26,3 +28,14 @@ def differences(receipt, baseline, inputs):
     if not changed and receipt.get("baseline") != baseline:
         return ["unknown"]
     return changed
+
+
+def read_evidence(path):
+    """Reject links and special files before reading, including a swapped FIFO."""
+    if path.parent.is_symlink() or not stat.S_ISREG(path.lstat().st_mode):
+        raise ValueError("回归证据必须是普通文件")
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd, "rb") as stream:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            raise ValueError("回归证据类型已变化")
+        return stream.read()
