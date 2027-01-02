@@ -221,3 +221,47 @@ class Startup(unittest.TestCase):
         data.update(plan["ticket_version"], revision=plan["revision"])
         self.request("start", data, "02", "--apply")
         self.assertEqual(self.git(self.root / "two", "rev-parse", "HEAD"), self.base)
+
+    def test_parallel_claim_resumes_only_at_evidenced_peer_head(self):
+        peer = test_ownership.Ownership.ticket(self, "02")
+        self.prepare[-1] = "parallel"
+        self.apply(self.prepare)
+        work = self.root / "one"
+        args = self.start(work, "--branch", "one")
+        self.apply([*args, "--until", "claim"])
+        original = test_ownership.version(self.ticket)
+        two = self.root / "two"
+        resources = {"01": ["db"], "02": ["other"]}
+        data = dict(run="r", workspace=str(two), branch="two", base=self.base,
+                    worker="two", evidence="evidence/base.txt", authorized=True,
+                    host_confirmed=True, resources=resources)
+        plan = self.request("start", data, "02")
+        data.update(plan["ticket_version"], revision=plan["revision"])
+        self.request("start", data, "02", "--apply")
+        commit = ["-c", "user.name=T", "-c", "user.email=t@example.org",
+                  "-c", "commit.gpgsign=false", "commit", "--allow-empty", "-qm"]
+        self.git(two, *commit, "peer")
+        self.git(self.main, "merge", "--ff-only", "two")
+        self.call("update", self.feature, "02", "--worker", "two", "--from", "claimed",
+                  "--to", "implemented", *test_ownership.version(peer))
+        retry = dict(data, workspace=str(work), worker="w", branch="one")
+        records = self.feature / "execution.yaml"
+        before = test_ownership.version(records)
+        self.request("start", retry, "01", fail=True)
+        self.assertEqual(test_ownership.version(records), before)
+        observed = self.call("recover", self.feature, "02")
+        RecoveryFixture.write(self, peer, dict(version=observed["head"], dirty="clean",
+                              environment="local", commands="test", requirements=observed["requirements"],
+                              inputs="product", results=["ok"], limitations="none",
+                              verdict="pass", baseline={}, failures={}, exceptions={}))
+        plan = self.request("start", retry, "01")
+        retry.update(plan["ticket_version"], revision=plan["revision"])
+        result = self.request("start", retry, "01", "--apply")
+        self.assertEqual(result["base"], self.base)
+        self.assertEqual(result["completed"], ["worktree", "claim", "baseline"])
+        saved = test_ownership.version(records)
+        self.request("start", retry, "01")
+        self.git(self.main, *commit, "unknown")
+        self.request("start", retry, "01", fail=True)
+        self.assertEqual(test_ownership.version(records), saved)
+        self.assertEqual(test_ownership.version(self.ticket), original)
