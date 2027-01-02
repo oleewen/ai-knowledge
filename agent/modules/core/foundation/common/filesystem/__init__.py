@@ -96,8 +96,23 @@ def _lookup(parent, name):
     return _file_state(info)
 
 
+def _directory_identity(fd):
+    info = os.fstat(fd)
+    mode = getattr(info, "st_mode", None)
+    device = getattr(info, "st_dev", None)
+    inode = getattr(info, "st_ino", None)
+    if None in (mode, device, inode) or not stat.S_ISDIR(mode):
+        raise Conflict("incomplete or non-directory parent")
+    return device, inode
+
+
 def read_identity(root, relative):
     """Return a stable identity and bytes. Only an absent leaf signals missing."""
+    # Strip trailing separators and "." without resolving trusted ancestors.
+    root = os.fspath(root)
+    if not root:
+        raise Conflict("empty root")
+    root = Path(os.fsdecode(root))
     try:
         with _parent(root, relative) as (parent, name):
             initial = _lookup(parent, name)
@@ -105,7 +120,7 @@ def read_identity(root, relative):
                 base, content, info = _read(parent, name, expected_state=initial)
             # A pinned directory may have been moved out of the rooted path.
             with _parent(root, relative) as (current, leaf):
-                if not os.path.samestat(os.fstat(parent), os.fstat(current)):
+                if _directory_identity(parent) != _directory_identity(current):
                     raise Conflict(name)
                 if _lookup(current, leaf) != initial:
                     raise Conflict(name)
