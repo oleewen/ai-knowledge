@@ -76,22 +76,45 @@ test_run_unittest_dir() {
     files+=("$file")
   done < <(find "$dir" -maxdepth 1 -type f -name "$pattern" | sort)
   ((${#files[@]} > 0)) || test_fail "未发现 unittest: $dir/$pattern"
-  if (( jobs <= 1 || ${#files[@]} == 1 )); then
-    "$python" -B "${entry[@]}" discover -s "$dir" -p "$pattern" "${extra[@]}"
+  if [[ -n "${file_order:-}" ]]; then
+    local priority
+    local -a ordered=()
+    while IFS= read -r priority; do
+      for file in "${!files[@]}"; do
+        if [[ "${files[file]##*/}" == "$priority" ]]; then
+          ordered+=("${files[file]}")
+          unset 'files[file]'
+          break
+        fi
+      done
+    done <<<"$file_order"
+    files=("${ordered[@]}" "${files[@]}")
+  fi
+  if [[ -z "${peer_done:-}" ]] && (( jobs <= 1 || ${#files[@]} == 1 )); then
+    TEST_JOBS=1 "$python" -B "${entry[@]}" discover -s "$dir" -p "$pattern" "${extra[@]}"
     return
   fi
-  local tmpdir
+  local tmpdir start
   tmpdir="$(mktemp -d "${TMPDIR:-/tmp}/unittest-dir.XXXXXX")"
   for file in "${files[@]}"; do
     while (( $(test_running_jobs) >= jobs )); do
-      wait -n || true
+      if [[ -n "${peer_done:-}" && "$jobs" != "$total_jobs" ]]; then
+        if [[ -f "$peer_done" ]]; then jobs="$total_jobs"; else sleep .02; fi
+      else
+        wait -n || true
+      fi
     done
+    start="${EPOCHREALTIME:-0}"
     (
-      if "$python" -B "${entry[@]}" discover -s "$dir" -p "$(basename "$file")" "${extra[@]}" \
+      if TEST_JOBS=1 "$python" -B "${entry[@]}" discover -s "$dir" -p "$(basename "$file")" "${extra[@]}" \
         >"$tmpdir/$(basename "$file").log" 2>&1; then
         printf '0\n' >"$tmpdir/$(basename "$file").code"
       else
         printf '1\n' >"$tmpdir/$(basename "$file").code"
+      fi
+      if [[ -n "${SUITE_LOG_DIR:-}" ]]; then
+        printf '%s\t%s\t%s\t%s\n' "${file##*/}" "$jobs" "$start" "${EPOCHREALTIME:-0}" \
+          >>"$SUITE_LOG_DIR/files.tsv" || true
       fi
     ) &
   done
@@ -128,7 +151,7 @@ test_run_case_suite() {
       ((++total))
       case_name="$(basename "$case_file")"
       printf '\n[%d/%d] %s\n' "$total" "${#cases[@]}" "$case_name"
-      if "$runner_bin" "$case_file" </dev/null; then
+      if TEST_JOBS=1 "$runner_bin" "$case_file" </dev/null; then
         ((++passed))
       else
         ((++failed))
@@ -148,7 +171,7 @@ test_run_case_suite() {
       fi
       case_log="$tmpdir/$case_name"
       (
-        if "$runner_bin" "$case_file" </dev/null >"$case_log.out" 2>&1; then
+        if TEST_JOBS=1 "$runner_bin" "$case_file" </dev/null >"$case_log.out" 2>&1; then
           printf 'pass\n' >"$case_log.status"
         else
           printf 'fail\n' >"$case_log.status"

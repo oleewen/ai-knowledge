@@ -2,6 +2,9 @@
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
+import math
+import tempfile
 import fcntl
 import hashlib
 import importlib.metadata
@@ -87,6 +90,9 @@ class Gate:
 
     def _environment(self, **extra):
         env = dict(os.environ, AGENT_REGRESSION_ACTIVE="1", **extra)
+        for key in ("AGENT_TOTAL_JOBS", "AGENT_PEER_DONE", "AGENT_FILE_ORDER"):
+            if key not in extra:
+                env.pop(key, None)
         env.setdefault("PYTHON", sys.executable)
         env.setdefault("TEST_PYTHON", sys.executable)
         env.pop("SUITE_TEST_ROOT", None)
@@ -357,35 +363,110 @@ class Gate:
             if isinstance(previous, dict):
                 jobs.update({name: previous[name] for name in SUITES
                              if name in state and type(previous.get(name)) is int})
-        for name in state["missing"]:
-            plan = self._expected(name, state["baseline"])
+        allocation, priorities = self._allocation(state)
+        failures = []
+        for name, output, error, begin, end in self._execute(batch, state, allocation, priorities):
+            events.append(("retry" if repair else "execute", name, begin, end))
             folder = batch / name
-            if folder.exists() or folder.is_symlink():
-                folder.rename(batch / f"invalid-{uuid.uuid4().hex}")
-            begin = diagnostic("now")
-            try:
-                output = self._run(name, "--results-dir", folder,
-                                   TEST_ROUND_ID=state["round_id"], TEST_BASELINE=state["baseline"])
-            except subprocess.CalledProcessError as exc:
-                print(exc.stdout, file=sys.stderr)
-                raise ValueError(f"{name} 回归失败，须重新预览") from exc
-            finally:
-                events.append(("retry" if repair else "execute", name, begin, diagnostic("now")))
-            status, errors = validate_suite(folder, plan, state["round_id"], state["baseline"])
-            if status != "PASS" or fingerprint(self.repo) != state["baseline"]:
-                raise ValueError(f"{name} 输入变化或证据无效，须重新预览 {errors}")
-            state[name] = hashlib.sha256(read_evidence(folder / "report.json")).hexdigest()
-            receipt = {k: v for k, v in state.items() if k not in ("missing", "ready", "changes")}
+            plan = self._expected(name, state["baseline"])
             match = re.search(r" jobs=([0-9]{1,10})[）)]\s*$", output)
             if match:
                 jobs[name] = int(match[1])
+            elif allocation:
+                jobs[name] = allocation[name]
+            if error:
+                print(output, file=sys.stderr)
+                failures.append(f"{name} 回归失败，须重新预览")
+                if not allocation:
+                    raise ValueError(failures[-1]) from error
+                continue
+            status, errors = validate_suite(folder, plan, state["round_id"], state["baseline"])
+            if status != "PASS" or fingerprint(self.repo) != state["baseline"]:
+                failures.append(f"{name} 输入变化或证据无效，须重新预览 {errors}")
+                if not allocation:
+                    raise ValueError(failures[-1])
+                continue
+            state[name] = hashlib.sha256(read_evidence(folder / "report.json")).hexdigest()
+            receipt = {k: v for k, v in state.items() if k not in ("missing", "ready", "changes")}
             receipt["jobs"] = jobs
             tmp = self.root / uuid.uuid4().hex
             tmp.write_text(json.dumps(receipt))
             tmp.replace(self.root / "current.json")
+        if failures:
+            raise ValueError("；".join(failures))
         state.update(ready=True, missing=[], changes=[])
         self.recheck(state)
         return state
+
+    def _allocation(self, state):
+        """Only a matched, isolated R07 comparison can opt into overlap."""
+        if len(state["missing"]) != 2 or os.getenv("TEST_FAIL_FAST") == "1":
+            return {}, ""
+        try:
+            total = int(os.getenv("AGENT_RELEASE_JOBS") or os.getenv("TEST_JOBS")
+                        or os.cpu_count() or 1)
+            if not 2 <= total <= (os.cpu_count() or 1):
+                return {}, ""
+            profile = json.loads(read_evidence(self.root / "schedule.json"))
+            rows = profile["samples"]
+            conditions = rows[0]["conditions"]
+            required = dict(baseline=state["baseline"], sample=state["inputs"]["plan"],
+                            machine=platform.platform(), tools=sys.version, jobs=total,
+                            coverage="same", nested=1)
+            if rows[0]["phase"] != "round" or any(conditions[k] != v for k, v in required.items()):
+                return {}, ""
+            comparison = diagnostic("compare", rows)
+            if not comparison or comparison["on"]["median"] >= comparison["off"]["median"]:
+                return {}, ""
+            full, integration = (profile["seconds"][name] for name in SUITES)
+            if not all(math.isfinite(t) and t > 0 for t in (full, integration)):
+                return {}, ""
+            slots = min(total - 1, max(1, round(total * full / (full + integration))))
+            files = profile.get("files", {})
+            ranked = sorted((name for name, duration in files.items()
+                             if re.fullmatch(r"test_[\w.-]+\.py", name)
+                             and math.isfinite(duration) and duration >= 0),
+                            key=lambda name: (-files[name], name))
+            return dict(full=slots, integration=total - slots), "\n".join(ranked)
+        except (OSError, ValueError, KeyError, TypeError, IndexError, OverflowError, AttributeError, RecursionError):
+            return {}, ""
+
+    def _execute(self, batch, state, allocation, priorities):
+        def run(name, **env):
+            begin = diagnostic("now")
+            try:
+                limit = ["--jobs", str(allocation[name])] if allocation else []
+                output = self._run(name, "--results-dir", batch / name, *limit,
+                                   TEST_ROUND_ID=state["round_id"], TEST_BASELINE=state["baseline"],
+                                   **env)
+                return name, output, None, begin, diagnostic("now")
+            except (subprocess.CalledProcessError, OSError) as exc:
+                return name, getattr(exc, "stdout", None) or str(exc), exc, begin, diagnostic("now")
+
+        for name in state["missing"]:
+            folder = batch / name
+            if folder.exists() or folder.is_symlink():
+                folder.rename(batch / f"invalid-{uuid.uuid4().hex}")
+            if not allocation:
+                yield run(name)
+        if not allocation:
+            return
+
+        with tempfile.TemporaryDirectory() as root, ThreadPoolExecutor(2) as pool:
+            futures = []
+            for name, slots in allocation.items():
+                tmp = Path(root) / name
+                tmp.mkdir()
+                peer = "integration" if name == "full" else "full"
+                futures.append(pool.submit(run, name, AGENT_PEER_DONE=str(Path(root) / peer) + ".done",
+                                           AGENT_TOTAL_JOBS=str(sum(allocation.values())),
+                                           AGENT_FILE_ORDER=priorities if name == "integration" else "",
+                                           TMPDIR=str(tmp), TMP=str(tmp), TEMP=str(tmp),
+                                           TEST_JOBS=str(slots)))
+            for future in as_completed(futures):
+                result = future.result()
+                (Path(root) / (result[0] + ".done")).touch()
+                yield result
 
 
 if __name__ == "__main__":
