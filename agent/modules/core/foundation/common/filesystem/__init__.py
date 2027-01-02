@@ -81,8 +81,11 @@ class _FileState(NamedTuple):
 
 
 def _file_state(info):
-    state = _FileState(info.st_mode, info.st_dev, info.st_ino, info.st_mtime_ns,
-                       info.st_size, info.st_ctime_ns)
+    try:
+        state = _FileState(info.st_mode, info.st_dev, info.st_ino, info.st_mtime_ns,
+                           info.st_size, info.st_ctime_ns)
+    except AttributeError as error:
+        raise Conflict("incomplete file metadata") from error
     if None in state or not stat.S_ISREG(state.mode):
         raise Conflict("incomplete or non-regular file")
     return state

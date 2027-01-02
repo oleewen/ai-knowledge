@@ -110,16 +110,20 @@ class SnapshotTests(TestCase):
             if stat.S_ISDIR(info.st_mode) != directory:
                 return info
             values = {key: getattr(info, key) for key in fields}
-            values[field] = None
+            if absent:
+                del values[field]
+            else:
+                values[field] = None
             return SimpleNamespace(**values)
 
         for directory, required in ((False, fields), (True, fields[:3])):
             for field in required:
                 stat_patch = patch.object(os, "stat", lambda *a, **kw: incomplete(real_stat(*a, **kw)))
                 fstat_patch = patch.object(os, "fstat", lambda fd: incomplete(real_fstat(fd)))
-                with self.subTest(directory=directory, field=field), stat_patch, fstat_patch:
-                    with self.assertRaises(fs.Conflict):
-                        fs.read_identity(self.root, "file")
+                for absent in (False, True):
+                    with self.subTest(directory=directory, field=field, absent=absent):
+                        with stat_patch, fstat_patch, self.assertRaises(fs.Conflict):
+                            fs.read_identity(self.root, "file")
 
     def test_ctime_detects_same_size_rewrite_after_first_file_fstat(self):
         real_fstat = os.fstat
