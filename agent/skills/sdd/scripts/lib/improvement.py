@@ -6,6 +6,7 @@ A parent has NULL parent_run. Legacy standalone CLI children have no spec
 and must not be attributed to any named spec. Only parents carry summaries.
 """
 import hashlib
+import json
 import math
 import os
 import re
@@ -26,6 +27,10 @@ class Scope(NamedTuple):
         return Scope(self.project, self.parent, self.parent, None)
 
 
+def project_key(project):
+    return hashlib.sha256(os.fsencode(Path(project).resolve())).hexdigest()
+
+
 def scope(project, alias, spec=None):
     """Stable project and requirement keys, independent of the archive directory."""
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9.-]{0,47}", alias):
@@ -33,7 +38,7 @@ def scope(project, alias, spec=None):
     if spec is not None and (not spec.startswith("spec-") or len(spec) <= 5
                              or Path(spec).name != spec):
         raise ValueError("invalid spec")
-    key = hashlib.sha256(os.fsencode(Path(project).resolve())).hexdigest()
+    key = project_key(project)
     parent = "req-" + hashlib.sha256(f"{key}:{alias}".encode()).hexdigest()[:40]
     run = child_run(parent, spec) if spec else parent
     return Scope(key, parent, run, spec)
@@ -83,6 +88,7 @@ def bind(conn, owner, collected_at):
         outcome TEXT, outcome_at REAL, outcome_clock TEXT, outcome_collected_at REAL,
         outcome_version TEXT, outcome_task TEXT, outcome_sequence INTEGER,
         PRIMARY KEY(project,run), UNIQUE(project,parent_run,spec))""")
+    prepare_retention(conn)
     project, parent, run, spec = owner
     if run != parent and spec is None and conn.execute(
             "SELECT 1 FROM improvement_runs WHERE project=? AND run=?",
@@ -105,6 +111,8 @@ def bind(conn, owner, collected_at):
             raise ValueError("unowned historical events")
         conn.execute("""INSERT INTO improvement_runs(project,run,parent_run,spec,version,collected_at)
                         VALUES (?,?,?,?,4,?)""", (*identity, collected_at))
+
+    expire(conn, project, collected_at)
 
 
 def verified_result(db, owner, record, *, confirmed_at, clock_id=None):
@@ -134,6 +142,69 @@ def verified_result(db, owner, record, *, confirmed_at, clock_id=None):
         conn.execute("""UPDATE improvement_runs SET outcome=?,outcome_at=?,outcome_clock=?,
             outcome_collected_at=?,outcome_version=?,outcome_task=?,outcome_sequence=?
             WHERE project=? AND run=? AND (outcome_task IS NULL OR
-                (outcome_task=? AND outcome_sequence<? AND outcome NOT IN ('completed','terminated')))""",
+                (outcome_task=? AND outcome_sequence<? AND coalesce(terminal,0)=0
+                 AND coalesce(outcome,'') NOT IN ('completed','terminated')))""",
             (status, endpoint, clock_id, now, version, task, record["sequence"],
              owner.project, owner.run, task, record["sequence"]))
+
+
+LIFETIME = 30 * 86400
+KEY = "run,ticket,stage,attempt,candidate"
+MATCH = "run=? AND ticket=? AND stage=? AND attempt=? AND candidate=?"
+
+
+def prepare_retention(conn):
+    columns = {r[1] for r in conn.execute("PRAGMA table_info(improvement_runs)")}
+    for name in ("retired", "pending_cleanup", "expired", "terminal"):
+        if name not in columns:
+            kind = "INTEGER" if name in ("expired", "terminal") else "TEXT"
+            conn.execute(f"ALTER TABLE improvement_runs ADD COLUMN {name} {kind}")
+
+
+def fingerprint(value):
+    return hashlib.sha256(json.dumps(value, sort_keys=True, allow_nan=False).encode()).hexdigest()
+
+
+def retired(conn, run):
+    row = conn.execute("SELECT retired FROM improvement_runs WHERE run=?", (run,)).fetchone()
+    return json.loads(row[0] or "[]")
+
+
+def remove_events(conn, keys):
+    # Keep only opaque replay identities, including the one-shot milestones.
+    removed = {}
+    for key in keys:
+        for table in ("span_context", "spans"):
+            if conn.execute(f"DELETE FROM {table} WHERE {MATCH}", key).rowcount != 1:
+                raise ValueError("event pair changed")
+        removed.setdefault(key[0], []).append(fingerprint(key))
+    for run, tokens in removed.items():
+        conn.execute("UPDATE improvement_runs SET retired=? WHERE run=?",
+                     (json.dumps(retired(conn, run) + tokens), run))
+
+
+def valid_binding(project, run, parent, spec):
+    if parent is None:
+        return spec is None and bool(re.fullmatch(r"req-[0-9a-f]{40}", run))
+    if spec is not None:
+        return run == child_run(parent, spec)
+    return parent == "req-" + hashlib.sha256(f"{project}:{run}".encode()).hexdigest()[:40]
+
+
+def expire(conn, project, now):
+    """Maintenance only, inside the writer lock. Never aggregate during collection."""
+    rows = conn.execute(f"""SELECT {KEY},r.parent_run,r.spec FROM spans JOIN span_context USING({KEY})
+        JOIN improvement_runs r USING(run)
+        WHERE r.project=? AND r.version=4 AND coalesce(start,finish) BETWEEN 0 AND ?
+        AND EXISTS (SELECT 1 FROM improvement_runs p WHERE p.project=r.project
+          AND p.run=coalesce(r.parent_run,r.run) AND p.parent_run IS NULL AND p.spec IS NULL AND p.version=4)""",
+        (project, now - LIFETIME)).fetchall()
+    keys = [row[:5] for row in rows if valid_binding(project, row[0], row[5], row[6])]
+    remove_events(conn, keys)
+    conn.executemany("UPDATE improvement_runs SET expired=1 WHERE run=?",
+                     {(key[0],) for key in keys})
+    conn.execute("""UPDATE improvement_runs SET expired=1,terminal=outcome IN ('completed','terminated'),
+        outcome=NULL,outcome_at=NULL,
+        outcome_clock=NULL,outcome_version=NULL,outcome_collected_at=NULL
+        WHERE project=? AND parent_run IS NULL AND spec IS NULL AND version=4
+        AND outcome_collected_at BETWEEN 0 AND ?""", (project, now - LIFETIME))

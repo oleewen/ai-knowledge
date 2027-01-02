@@ -76,6 +76,10 @@ def record(db, action, run, ticket, stage, attempt, candidate, *, wall=None, mon
             if conn.execute("SELECT 1 FROM improvement_runs WHERE run=?", (run,)).fetchone():
                 raise ValueError("owned run requires scope")
         key = run, ticket, stage, attempt, candidate
+        if owner:
+            from .improvement import fingerprint, retired
+            if fingerprint(key) in retired(conn, run):
+                return
         for old, current in LEGACY.items():
             if stage == current and conn.execute(
                     "SELECT 1 FROM spans WHERE run=? AND ticket=? AND stage=? AND attempt=? AND candidate=?",
@@ -173,11 +177,23 @@ def report(db, run, *, full=True):
     import sqlite3
     with closing(sqlite3.connect(Path(db).resolve().as_uri() + "?mode=ro", uri=True, timeout=0.2)) as conn:
         conn.row_factory = sqlite3.Row
+        conn.execute("BEGIN")
         source = "spans"
+        filters = "run=?"
+        params = [run]
+        if conn.execute("SELECT 1 FROM sqlite_master WHERE name='improvement_runs'").fetchone():
+            if conn.execute("SELECT 1 FROM improvement_runs WHERE run=?", (run,)).fetchone():
+                from .improvement import LIFETIME
+                filters += " AND coalesce(start,finish)>? AND typeof(coalesce(start,finish))='real'"
+                params.append(time.time() - LIFETIME)
         if conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='span_context'").fetchone():
             source += " LEFT JOIN span_context USING(run,ticket,stage,attempt,candidate)"
         rows = list(normalize(conn.execute(
-            f"SELECT * FROM {source} WHERE run=? ORDER BY start, spans.rowid", (run,))))
+            f"SELECT * FROM {source} WHERE {filters} ORDER BY start, spans.rowid", params)))
+    return _report(rows, full)
+
+
+def _report(rows, full):
     if not rows:
         raise ValueError("unknown run")
     data = metrics(rows, full)
@@ -412,6 +428,25 @@ def write_command(argv, parser_type):
         parser.exit(1, "Timing unavailable or invalid metadata. Preserve the log and disable timing.\n")
 
 
+def _retro_report(db, project, run, full, owner=None):
+    import sqlite3
+    from .improvement import Scope, project_key
+    from .retention import snapshot
+    uri = Path(db).resolve().as_uri() + "?mode=ro"
+    with closing(sqlite3.connect(uri, uri=True, timeout=0.2)) as conn:
+        if not conn.execute("SELECT 1 FROM sqlite_master WHERE name='improvement_runs'").fetchone():
+            return report(db, run, full=full)
+        if owner is None:
+            key = project_key(project)
+            row = conn.execute("SELECT parent_run,spec FROM improvement_runs WHERE project=? AND run=?",
+                               (key, run)).fetchone()
+            if not row:
+                raise ValueError("missing project binding")
+            owner = Scope(key, row[0] or run, run, row[1])
+    view = snapshot(db, project, owner, retro=True)
+    return _report(list(normalize(e for e in view.events if e["run"] == owner.run)), full)
+
+
 def query(args, parser, project):
     import sqlite3
     try:
@@ -421,22 +456,13 @@ def query(args, parser, project):
             spec = Path(args.feature).name
             run = os.getenv("SDD_TIMING_RUN") or task_run(project / ".sdd" / spec)
             owner = resolve_scope(db, project, run, spec)
-            with closing(sqlite3.connect(Path(db).resolve().as_uri() + "?mode=ro",
-                                         uri=True, timeout=0.2)) as conn:
-                if conn.execute("SELECT 1 FROM sqlite_master WHERE name='improvement_runs'").fetchone():
-                    if not conn.execute("""SELECT 1 FROM improvement_runs
-                            WHERE project=? AND parent_run=? AND run=? AND spec=?""", owner).fetchone():
-                        raise ValueError("missing spec binding")
-                    run = owner.run
-            data = report(db, run) if args.full else summary(db, run)
-            if data is None:
-                return 1
+            data = _retro_report(db, project, run, args.full, owner)
             if args.project_report:
                 if not args.full:
                     parser.error("--project-report requires --full")
                 data["diagnostics"] = diagnostics(args.project_report)
             print(json.dumps(data, sort_keys=True))
         elif args.action == "report":
-            print(json.dumps(report(args.db, args.run), sort_keys=True))
+            print(json.dumps(_retro_report(args.db, project, args.run, True), sort_keys=True))
     except (sqlite3.Error, OSError, ValueError, OverflowError):
         parser.exit(1, "Timing unavailable or invalid metadata. Preserve the log and disable timing.\n")
