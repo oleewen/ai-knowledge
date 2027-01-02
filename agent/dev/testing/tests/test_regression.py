@@ -142,7 +142,7 @@ class Regression(TinyCheckout, unittest.TestCase):
         original = report.read_bytes()
         report.write_bytes(original + b" ")
         fallback = Gate(self.repo).inspect(**options)
-        self.assertEqual({"smoke", "module:two:two"}, {c["identity"] for c in fallback["checks"]})
+        self.assertEqual(expected, {c["identity"] for c in fallback["checks"]})
         self.assertTrue(all(c["source"] == "not_run" for c in fallback["checks"]))
         report.write_bytes(original)
         result = Gate(self.repo).ensure(**options)
