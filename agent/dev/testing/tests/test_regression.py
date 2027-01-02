@@ -52,7 +52,10 @@ class Regression(TinyCheckout, unittest.TestCase):
         self.assertFalse((self.repo / ".agent-regression").exists())
         self.assertNotEqual(query("--inspect", "--preflight").returncode, 0)
 
-    def test_inspect_release_candidate(self):
+    def candidate_manifest(self):
+        parser = Path("agent/modules/core/development/packaging/__init__.py")
+        (self.repo / parser).parent.mkdir(parents=True)
+        shutil.copyfile(ROOT / parser, self.repo / parser)
         from agent.dev.testing.sdd_compatibility import CANDIDATE
 
         for name in CANDIDATE:
@@ -60,7 +63,31 @@ class Regression(TinyCheckout, unittest.TestCase):
             relative = Path("agent") / directory / name / "manifest.yaml"
             (self.repo / relative).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / relative, self.repo / relative)
-        manifest = self.repo / "agent/skills/sdd/manifest.yaml"
+        return self.repo / "agent/skills/sdd/manifest.yaml"
+
+    def test_candidate_rejects_invalid_manifest(self):
+        manifest = self.candidate_manifest()
+        original = manifest.read_text()
+        cmd = [sys.executable, "-B", "-m", "agent.dev.testing.regression", "--inspect",
+               "--target", "release"]
+        for key, text in (
+            ("version", "version: 2026.1231.1\n" + original),
+            ("dependency", original.replace("dependencies:\n", "dependencies:\n"
+                                            "  core/foundation/common/git: invalid\n")),
+            ("export", original.replace("exports:\n", "exports:\n  entry: other.md\n")),
+            ("schema", original.replace("schema: 2", "schema: 1")),
+        ):
+            with self.subTest(key=key):
+                manifest.write_text(text)
+                self.commit_fixture()
+                candidate = json.loads(subprocess.check_output(cmd, cwd=self.repo))["candidate"]
+                self.assertEqual("unknown", candidate["packages"]["sdd"]["status"])
+                self.assertEqual("unknown", candidate["status"])
+
+    def test_inspect_release_candidate(self):
+        from agent.dev.testing.sdd_compatibility import CANDIDATE
+
+        manifest = self.candidate_manifest()
         # Replay the two sides of 92ec810b independently of later version bumps.
         declaration = self.testing / "sdd_compatibility.py"
         version = CANDIDATE["sdd"][0]

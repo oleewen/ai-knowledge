@@ -39,12 +39,12 @@ def candidate_inputs(root, clean_commit):
             source = root / path
             if not source.is_file() or source.resolve() != source:
                 raise ValueError
-            manifest = yaml.safe_load(source.read_bytes())
-            if not isinstance(manifest, dict):
-                raise ValueError
+            from agent.modules.core.development.packaging import parse_manifest, validate_v2
+            manifest = parse_manifest(source.read_text(encoding="utf-8"))
+            validate_v2(manifest)
             actual = {key: manifest.get(key) for key in expected}
             json.dumps(actual, allow_nan=False)
-        except (OSError, ValueError, TypeError, yaml.YAMLError):
+        except (ImportError, OSError, ValueError, TypeError, yaml.YAMLError):
             packages[name] = dict(path=str(path), status="unknown", expected=expected)
             if status != "conflict":
                 status = "unknown"
