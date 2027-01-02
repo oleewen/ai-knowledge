@@ -161,12 +161,12 @@ suite_log_path() {
 }
 
 run_recorded() {
-  local label="$1" code=0 start=$EPOCHREALTIME
+  local label="$1" code=0 start=${EPOCHREALTIME:-0}
   shift
   local log
   log="$(suite_log_path "$label")"
   ( "$@" ) >"$log" 2>&1 || code=$?
-  printf '%s\t%d\t%s\t%s\t%s\n' "$label" "$code" "$log" "$start" "$EPOCHREALTIME" >>"$SUITE_STATUS_FILE"
+  printf '%s\t%d\t%s\t%s\t%s\n' "$label" "$code" "$log" "$start" "${EPOCHREALTIME:-0}" >>"$SUITE_STATUS_FILE"
   return "$code"
 }
 
@@ -227,7 +227,7 @@ print_summary() {
 launch_suite() {
   local name="$1"
   local log
-  STARTED["$name"]=$EPOCHREALTIME
+  STARTED["$name"]=${EPOCHREALTIME:-0}
   log="$(suite_log_path "$name")"
   (
     if [[ "$name" == integration ]]; then
@@ -246,7 +246,7 @@ reap_finished() {
     if ! kill -0 "$pid" 2>/dev/null; then
       code=0
       wait "$pid" || code=$?
-      printf '%s\t%d\t%s\t%s\t%s\n' "$name" "$code" "$(suite_log_path "$name")" "${STARTED[$name]}" "$EPOCHREALTIME" >>"$SUITE_STATUS_FILE"
+      printf '%s\t%d\t%s\t%s\t%s\n' "$name" "$code" "$(suite_log_path "$name")" "${STARTED[$name]}" "${EPOCHREALTIME:-0}" >>"$SUITE_STATUS_FILE"
       unset 'SUITE_PIDS[$name]'
       if [[ "$code" -ne 0 ]]; then
         FAILED=$((FAILED + 1))
@@ -313,7 +313,9 @@ plan_suites() {
 }
 
 main() {
-  local measurement_start="$EPOCHREALTIME"
+  # status.tsv requires numeric endpoints. Leave the diagnostic start empty
+  # when the clock is missing so the zero placeholders cannot become a sample.
+  local measurement_start="${EPOCHREALTIME:-}"
   parse_args "$@"
   if (( PREFLIGHT )); then
     [[ -z "$SUITE$RESULTS_DIR" && "$LIST" == 0 && "$RELEASE" == 0 ]] || test_fail "--preflight 需独立执行"

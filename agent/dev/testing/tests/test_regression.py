@@ -36,6 +36,19 @@ class TinyCheckout:
 
 
 class Regression(TinyCheckout, unittest.TestCase):
+    def test_missing_clock_preserves_runner_exit_codes(self):
+        bash = subprocess.check_output(["bash", self.testing / "env.sh", "--bash"], text=True).strip()
+        command = 'unset EPOCHREALTIME EPOCHSECONDS SECONDS; source "$@"'
+        for args, expected in [(("--help",), 0), (("--suite", "smoke"), 0),
+                               (("--quick", "--jobs", "2"), 0), (("--suite", "smoke"), 1)]:
+            with self.subTest(args=args, expected=expected):
+                if expected:
+                    self.rules.write_text("REPOSITORY_QUICK=(smoke)\nrun_suite() { return 7; }\n")
+                result = subprocess.run([bash, "-uc", command, "bash", self.testing / "run.sh", *args],
+                                        cwd=self.repo, capture_output=True, text=True)
+                self.assertEqual(expected, result.returncode, result.stderr)
+                self.assertNotIn("unbound variable", result.stderr)
+
     def test_install_profile_isolated_from_parent_project(self):
         sdd = self.repo / "agent/skills/sdd"
         sdd.mkdir(parents=True)
