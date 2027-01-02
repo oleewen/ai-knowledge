@@ -7,6 +7,12 @@
 
 [清单](manifest.yaml) 导出 [Python 接口](__init__.py)。`snapshot(root, relative)` 返回修改时间与摘要。`read_snapshot(root, relative)` 同时返回该基线和原始字节。`replace(root, relative, expected, content)` 锁定父目录并复核后替换。`backup` 仅创建新备份。目录锁要求 POSIX flock 和协作写入者，其他平台拒绝更新。`shell.sh` 提供路径、备份定位和底层复制，不负责批准覆盖。
 
+### 识别文件外改
+
+在 POSIX 上，`identity, content = read_identity(root, relative)` 返回同次读取的身份和原始字节。再次读取后比较完整的 `Identity(device, inode, mtime_ns, digest)`，即使修改时间和 SHA-256 相同，也能识别换了 inode 的文件。旧 `Snapshot` 仍只含修改时间和摘要，继续用于 `replace`。
+
+调用方提供可信的根目录路径。根目录本身及相对路径各段拒绝符号链接，绝对的目标路径和含 `..` 的路径触发 `ValueError`。仅当同一父目录下两次查找均无目标时抛出 `FileNotFoundError`。父目录缺失、非普通文件、必需字段不全、读取中大小或变化时间异常、描述符与路径不一致均抛出 `Conflict`。读取不加锁，返回后文件仍可能变化。
+
 ## 文件级目标目录树
 
 ```text

@@ -44,18 +44,94 @@ def _parent(root, relative, *, lock=False):
         os.close(fd)
 
 
-def _read(parent, name):
+def _read(parent, name, *, expected_state=None):
     flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
     with os.fdopen(os.open(name, flags, dir_fd=parent), "rb") as stream:
         start = os.fstat(stream.fileno())
+        if expected_state is not None and _file_state(start) != expected_state:
+            raise Conflict(name)
         if not stat.S_ISREG(start.st_mode):
             raise ValueError("expected a regular file")
         content = stream.read()
+        if expected_state is not None and _file_state(os.fstat(stream.fileno())) != expected_state:
+            raise Conflict(name)
         end = os.stat(name, dir_fd=parent, follow_symlinks=False)
+        if expected_state is not None and _file_state(end) != expected_state:
+            raise Conflict(name)
         if (not os.path.samestat(start, end) or start.st_mtime_ns != end.st_mtime_ns
                 or start.st_ctime_ns != end.st_ctime_ns or end.st_size != len(content)):
             raise Conflict(name)
     return Snapshot(end.st_mtime_ns, hashlib.sha256(content).hexdigest()), content, end
+
+
+class Identity(NamedTuple):
+    device: int
+    inode: int
+    mtime_ns: int
+    digest: str
+
+
+class _FileState(NamedTuple):
+    mode: int
+    device: int
+    inode: int
+    mtime_ns: int
+    size: int
+    ctime_ns: int
+
+
+def _file_state(info):
+    try:
+        state = _FileState(info.st_mode, info.st_dev, info.st_ino, info.st_mtime_ns,
+                           info.st_size, info.st_ctime_ns)
+    except AttributeError as error:
+        raise Conflict("incomplete file metadata") from error
+    if None in state or not stat.S_ISREG(state.mode):
+        raise Conflict("incomplete or non-regular file")
+    return state
+
+
+def _lookup(parent, name):
+    try:
+        info = os.stat(name, dir_fd=parent, follow_symlinks=False)
+    except FileNotFoundError:
+        return None
+    return _file_state(info)
+
+
+def _directory_identity(fd):
+    info = os.fstat(fd)
+    mode = getattr(info, "st_mode", None)
+    device = getattr(info, "st_dev", None)
+    inode = getattr(info, "st_ino", None)
+    if None in (mode, device, inode) or not stat.S_ISDIR(mode):
+        raise Conflict("incomplete or non-directory parent")
+    return device, inode
+
+
+def read_identity(root, relative):
+    """Return a stable identity and bytes. Only an absent leaf signals missing."""
+    # Strip trailing separators and "." without resolving trusted ancestors.
+    root = os.fspath(root)
+    if not root:
+        raise Conflict("empty root")
+    root = Path(os.fsdecode(root))
+    try:
+        with _parent(root, relative) as (parent, name):
+            initial = _lookup(parent, name)
+            if initial is not None:
+                base, content, info = _read(parent, name, expected_state=initial)
+            # A pinned directory may have been moved out of the rooted path.
+            with _parent(root, relative) as (current, leaf):
+                if _directory_identity(parent) != _directory_identity(current):
+                    raise Conflict(name)
+                if _lookup(current, leaf) != initial:
+                    raise Conflict(name)
+            if initial is not None:
+                return Identity(info.st_dev, info.st_ino, *base), content
+    except OSError as error:
+        raise Conflict(relative) from error
+    raise FileNotFoundError(relative)
 
 
 def read_snapshot(root, relative):
