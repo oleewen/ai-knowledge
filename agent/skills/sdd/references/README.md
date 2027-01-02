@@ -19,10 +19,15 @@
 | 定位活动目录或委派工作区 | [工作区](contracts/workspace.md) |
 | 查询进度、验收和交付或核对恢复线索 | [状态](contracts/state.md) |
 | 预览、发布或补录工单 | [工单](contracts/ticket.md) |
-| 调度、认领或集成 | [执行](contracts/execution.md) · [Git](contracts/git.md) |
+| 快速实现 | [Git](contracts/git.md) |
+| 单票或简单串行 | [执行与认领](contracts/execution.md) · [基线](contracts/execution.md#建立基线) · [释放](contracts/execution.md#释放与历史核查) · [Git](contracts/git.md) |
+| 复杂并行另读 | [排程](contracts/scheduling.md) · [工作树与试合并](contracts/git.md#工作树与试合并) |
 | 变更传播 | [修订](contracts/change.md) |
 | 凭据遗失或异常释放 | [恢复](contracts/execution-recovery.md) |
-| 留证、核验或重开 | [验收](contracts/acceptance.md) · [证据有效性](contracts/evidence.md) |
+| 仅验收 | [材料与判定](contracts/acceptance.md) |
+| 留证、复用或补录 | [证据有效性](contracts/evidence.md) |
+| 归档预检或执行 | [归档](contracts/finish.md#归档) |
+| 交付后清理失败 | [清理重试](contracts/evidence.md#临时证据清理) |
 | 核对合并、清理、归档和中断恢复 | [操作契约](contracts/finish.md) |
 
 ## 来源
