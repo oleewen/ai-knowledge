@@ -16,6 +16,14 @@ from support import install_entry
 
 ROOT = Path(__file__).resolve().parents[3]
 SPAN = "[1.0.0, 2.0.0)"
+SDD_CLOSURE = [
+    "core/foundation/common/filesystem",
+    "core/foundation/common/runtime",
+    "core/foundation/common/git",
+    "core/foundation/common/markdown",
+    "core/foundation/common/yaml",
+    "sdd",
+]
 
 
 def manifest(name, version="2026.1216.1", deps=None, contract="1.0.0"):
@@ -89,7 +97,7 @@ class Task2InstallPlanTests(unittest.TestCase):
 
     def test_scoped_paths_match_named_closure_and_installed_runtime(self):
         names = ["core/collaboration/interaction/questioning", "core/collaboration/interaction/grilling",
-                 "grilling", "core/foundation/common/markdown", "sdd"]
+                 "grilling", *SDD_CLOSURE]
         for skill in ("sdd", "grilling"):
             with self.assertRaisesRegex(ValueError, "禁止仓库"):
                 Install(self.home, external=ROOT / "agent/skills" / skill).preview()
@@ -203,7 +211,7 @@ class Task2InstallPlanTests(unittest.TestCase):
         self.assertEqual(snapshot(self.home), before)
 
     def test_scoped_single_skill_has_only_selected_links(self):
-        self.assertEqual(self.install("sdd", meta=ROOT), ["core/foundation/common/markdown", "sdd"])
+        self.assertEqual(self.install("sdd", meta=ROOT), SDD_CLOSURE)
         links = self.home / ".codex/skills"
         self.assertEqual([p.name for p in links.iterdir()], ["sdd"])
         result = subprocess.run([sys.executable, "-IB", links / "sdd/scripts/sdd.py", "--help"],
@@ -214,7 +222,7 @@ class Task2InstallPlanTests(unittest.TestCase):
         plan = self.request("grilling", meta=ROOT).preview()
         self.assertEqual([p["name"] for p in plan["lock"]["packages"]],
                          ["core/collaboration/interaction/questioning", "core/collaboration/interaction/grilling",
-                          "grilling", "core/foundation/common/markdown", "sdd"])
+                          "grilling", *SDD_CLOSURE])
 
     def test_manifest_and_artifact_digests_are_checked_separately(self):
         request = self.request("b")
