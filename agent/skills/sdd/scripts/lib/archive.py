@@ -109,7 +109,31 @@ def reference_destinations(text):
         yield destination[1] if destination[1] is not None else destination[2]
 
 
-def check_links(feature, entries, tickets=None, moved=()):
+def _original_target(original, moved):
+    """Resolve strictly, crossing only verified source directories that moved."""
+    if not moved:
+        current = original.resolve(strict=True)
+        return current, current
+
+    # Keep the logical path at the original location, even when ".." exits
+    # an archived directory. Only read bytes from verified archive members.
+    current = Path(original.anchor)
+    actual = current
+    for part in original.parts[1:]:
+        if not actual.is_dir():
+            raise NotADirectoryError(actual)
+        current = current.parent if part == ".." else current / part
+        source = next((src for src in moved if current.is_relative_to(src)), None)
+        if source is None:
+            current = actual = current.resolve(strict=True)
+        else:
+            if os.path.lexists(source):
+                raise ValueError(f"已归档来源被占用 {source}")
+            actual = source.parent / "archive" / source.name / current.relative_to(source)
+    return current, actual
+
+
+def check_links(feature, entries, tickets=None, moved=(), *, origin=None):
     proofs = []
     for relative in sorted(entries):
         if relative.suffix != ".md":
@@ -126,17 +150,8 @@ def check_links(feature, entries, tickets=None, moved=()):
             if ref.scheme or ref.netloc or not ref.path:
                 continue
             name = unquote(ref.path)
-            original = path.parent / name
-            try:
-                current = original.resolve(strict=True)
-                actual = current
-            except FileNotFoundError as exc:
-                # Only a verified, absent source may explain the missing component.
-                current = original.resolve()
-                source = next((src for src in moved if current.is_relative_to(src)), None)
-                if source is None or exc.filename != str(source) or os.path.lexists(source):
-                    raise
-                actual = source.parent / "archive" / source.name / current.relative_to(source)
+            original = (origin or feature) / relative.parent / name
+            current, actual = _original_target(original, moved)
             info = actual.stat()
             identity = snapshot(actual) if actual.is_file() else info.st_ino
             proofs.append((str(current), info.st_dev, identity))
@@ -268,6 +283,7 @@ def _check_batch(args, locks):
     if Path(args.feature).absolute() != feature or feature.parent != root:
         raise ValueError("归档顺序或工作区不符")
     moved = []
+    recheck = []
     for index, row in enumerate(rows):
         source = Path(row["source"])
         target = source.parent / "archive" / source.name
@@ -300,9 +316,12 @@ def _check_batch(args, locks):
             raise ValueError(f"未核实归档状态 {target}")
         if not re.fullmatch("[0-9a-f]{64}", str(row.get("links"))):
             raise ValueError(f"缺少原引用依据 {source}")
-        if not archived and source != feature:
-            if check_links(source, entries, moved=moved) != row["links"]:
-                raise ValueError(f"原引用变化 {source}")
+        if archived or source != feature:
+            recheck.append((source, location, entries, row["links"]))
+    # All moved targets must be verified before resolving either side of a cycle.
+    for source, location, entries, links in recheck:
+        if check_links(location, entries, moved=moved, origin=source) != links:
+            raise ValueError(f"原引用变化 {source}")
     if feature not in moved:
         resolve_feature(Path.cwd(), explicit=feature, root=root)
     return feature, rows[done], moved, context

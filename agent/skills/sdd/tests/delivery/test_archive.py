@@ -140,6 +140,23 @@ class Archive(unittest.TestCase):
         external.write_bytes(b"outside")
         self.archive("--apply", fail=True)
 
+    def test_archived_external_reference_still_guards_next_move(self):
+        sources = self.checklist()
+        for self.feature in sources[:2]:
+            self.delivery("progress", self.archive("--apply")["target"])
+        self.feature = sources[2]
+        external = self.root / "external"
+        hidden = external.rename(self.root / "hidden")
+        # A decoy at the new relative location must not satisfy the original link.
+        (self.target.parent / "external").write_bytes(b"outside")
+        self.archive("--apply", fail=True)
+        external.write_bytes(b"outside")
+        self.archive("--apply", fail=True)
+        external.rename(self.root / "replacement")
+        hidden.rename(external)
+        self.archive("--apply")
+        self.assertTrue(sources[3].is_dir())
+
     def test_other_receipted_task_cannot_impersonate_approval(self):
         sources = self.checklist()
         original = self.task
