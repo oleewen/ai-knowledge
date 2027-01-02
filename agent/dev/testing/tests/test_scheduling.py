@@ -1,4 +1,6 @@
 """Exercise scheduling through the real gate and shell runner."""
+from contextlib import redirect_stderr
+import io
 import json
 import os
 import platform
@@ -91,8 +93,12 @@ class Scheduling(TinyCheckout, unittest.TestCase):
                              "        pathlib.Path(__file__).parents[4].joinpath('peer').write_text("
                              "os.environ['TMPDIR'])\n")
         self.schedule(gate)
-        with self.assertRaisesRegex(ValueError, "full"):
+        diagnostics = io.StringIO()
+        with redirect_stderr(diagnostics), self.assertRaisesRegex(ValueError, "full 回归失败"):
             gate.ensure()
+        output = diagnostics.getvalue()
+        self.assertIn("[FAIL] smoke (exit 1)", output.splitlines(), output)
+        self.assertEqual(output.count("[FAIL]"), 1, output)
         state = gate.preview()
         self.assertEqual(state["missing"], ["full"])
         self.assertNotEqual((self.repo.parent / "roots").read_text().strip(),
