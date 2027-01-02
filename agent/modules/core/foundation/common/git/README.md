@@ -25,6 +25,23 @@
 
 `paths` 为相对查询目录的字面路径序列，空序列不限制范围。无匹配返回空字节。除表中约定的否定结果外，Git 失败抛出 `subprocess.CalledProcessError`，超时抛出 `subprocess.TimeoutExpired`。
 
+## 单步写操作
+
+首参为仓库路径 `repository`。所有操作都要求关键字参数 `branch`（当前短分支名）和 `expected`（完整 HEAD 提交 ID）。目标和来源使用本地短分支名，版本使用完整提交 ID。
+
+| 接口（省略公共参数） | 行为 |
+| --- | --- |
+| `create_branch(target)` | 从预期 HEAD 创建新分支，当前分支不变 |
+| `switch_branch(target, target_head=...)` | 切换到指定版本的已有分支 |
+| `add_worktree(path, target, target_head=...)` | 在未占用的绝对路径检出已有分支 |
+| `remove_worktree(path, target, target_head=...)` | 移除同仓另一棵已登记的干净关联工作树，要求规范绝对路径，保留分支 |
+| `merge_isolated(source, source_head=...)` | 仅在关联工作树根目录执行非快进合并 |
+| `fast_forward(source, source_head=...)` | 仅允许当前提交沿祖先关系快进 |
+
+成功返回 `Change(before, after)`，身份为（分支名，提交 ID）。新增工作树时从调用树到新增树，移除时从被移除树到调用树，其余均观察调用树。
+
+脏树（含忽略项）或预期不符抛出 `ValueError`。Git 写命令失败或超时保留原异常，附调用树的 `after`、`status` 和 `worktrees`，复查失败的字段为 `None`。写后复查失败时操作可能已经生效。冲突留在原处，不重置、不强删、不重试。多次检查和写入不具备事务原子性，调用方负责审批、互斥与恢复。
+
 ## 文件级目标目录树
 
 ```text
