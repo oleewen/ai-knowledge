@@ -31,6 +31,7 @@ distribution:
   - scripts/lib/config.py
   - scripts/lib/frameworks.py
   - scripts/lib/change.py
+  - scripts/lib/consensus.py
   - scripts/lib/workspace.py
   - scripts/api.py
   - scripts/lib/status.py
