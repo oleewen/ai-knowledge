@@ -247,22 +247,28 @@ def _mask_code(raw, base, code, diagnostics):
             pos = match.start()
             while pos and raw[pos - 1:pos] == b"\\":
                 pos -= 1
-            if (match.start() - pos) % 2 == 0:
-                opening = match
-        elif opening[0] == match[0]:
-            start, end = opening.start(), match.end()
+            # An odd backslash run escapes only the first backtick.
+            start = match.start() + (match.start() - pos) % 2
+            if start < match.end():
+                opening = (start, match.end() - start)
+        elif opening[1] == match.end() - match.start():
+            start, end = opening[0], match.end()
             code.append((base + start, base + end))
             visible[start:end] = re.sub(rb"[^\r\n]", b" ", raw[start:end])
             opening = None
     if opening is not None:
-        start = opening.start()
+        start = opening[0]
         diagnostics.append(dict(code="unclosed_inline_code", span=(base + start, base + len(raw))))
         visible[start:] = re.sub(rb"[^\r\n]", b" ", raw[start:])
     return bytes(visible)
 
 
 def _inline_targets(raw, base, targets, diagnostics):
-    for match in re.finditer(rb"(?<!\\)\[[^\]\r\n]*\]\([ \t]*", raw):
+    # All openers before the next ] share the same possible suffix.
+    # Consume the label even when that suffix is absent to avoid rescanning.
+    for match in re.finditer(rb"(?<!\\)\[[^\]\r\n]*(\]\([ \t]*)?", raw):
+        if match[1] is None:
+            continue
         target = _destination(raw, match.end())
         if target:
             start, end, pos = target

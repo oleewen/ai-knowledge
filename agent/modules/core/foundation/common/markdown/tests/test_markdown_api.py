@@ -70,3 +70,27 @@ class MarkdownTests(TestCase):
         self.assertEqual([raw[s:e] for s, e in result["targets"]], [b"ok"])
         self.assertEqual([d["code"] for d in result["diagnostics"]],
                          ["unclosed_inline_code", "missing_reference_target"])
+
+    def test_unmatched_brackets_scale_near_linearly(self):
+        from time import process_time
+        from timeit import repeat
+        from modules.core.foundation.common.markdown import markdown_spans
+
+        def elapsed(size):
+            raw = b"[" * size + b"\n[x](ok)"
+            parsed = parse_markdown(raw)
+            result = markdown_spans(raw, parsed)
+            self.assertEqual(result["targets"], [(size + 5, size + 7)])
+            return min(repeat(lambda: markdown_spans(raw, parsed),
+                              timer=process_time, number=1, repeat=3))
+
+        small = elapsed(512)
+        self.assertLess(elapsed(4096), 24 * small)
+
+    def test_escaped_first_backtick_leaves_code_opener(self):
+        from modules.core.foundation.common.markdown import markdown_spans
+        raw = rb"\``[x](fake)`"
+        result = markdown_spans(raw, parse_markdown(raw))
+        self.assertEqual(result["targets"], [])
+        self.assertEqual(result["diagnostics"], [])
+        self.assertEqual(result["inline_code"], [(2, len(raw))])
