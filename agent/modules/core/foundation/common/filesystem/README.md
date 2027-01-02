@@ -13,6 +13,18 @@
 
 调用方提供可信的根目录路径。根目录本身及相对路径各段拒绝符号链接，绝对的目标路径和含 `..` 的路径触发 `ValueError`。仅当同一父目录下两次查找均无目标时抛出 `FileNotFoundError`。父目录缺失、非普通文件、必需字段不全、读取中大小或变化时间异常、描述符与路径不一致均抛出 `Conflict`。读取不加锁，返回后文件仍可能变化。
 
+### 排他发布与条件交换
+
+`create_exclusive(root, relative, content)` 以 0600 创建，已有目标抛出 `FileExistsError`。`exchange(root, relative, expected, content)` 要求 `read_identity` 返回的 `Identity`，保留原件的普通权限位。两者写入同目录候选文件并执行 fsync，成功返回核实后的新身份。macOS 使用 renameatx_np，Linux 使用 renameat2，缺少原子操作时停止。
+
+两者默认尝试锁定目标父目录，争用立即抛出 `BlockingIOError`。批量检查可先用 `with directory_lock(parent) as lock`，在上下文内传入 `lock=lock` 复用同一父目录锁。旧 `replace` 和 `transaction` 继续阻塞等待，勿在持有同一把锁时调用。
+
+- 交换前身份不符抛出 `Conflict`，未发布。
+- 换出件仍是原设备和 inode 但内容或时间变化时，复核两端再换回。确认成功抛出 `Restored`，其 `recovery` 指向保留的候选。先于父类 `Conflict` 捕获。
+- 无法确认现场时抛出 `RecoveryRequired`，属于 `Unverified`。检查目标和 `recovery` 指示的位置，路径可能已缺失。不要自动重试或清理。
+
+目录锁仅约束协作写入者。核验与下一次系统调用之间仍可能有外部写入。不同目录的加锁顺序和补偿由调用方负责。
+
 ## 文件级目标目录树
 
 ```text
