@@ -6,7 +6,10 @@ from .tickets import inspect_feature
 
 def plan(feature, roots, decisions=None):
     """先列暂停范围，再按人工核实的结论分流已有结果。"""
-    graph = inspect_feature(feature)
+    return _plan(inspect_feature(feature), roots, decisions)
+
+
+def _plan(graph, roots, decisions=None):
     if not graph["ok"]:
         raise ValueError(graph["errors"])
     deps = graph["dependencies"]
@@ -56,7 +59,7 @@ def preview(feature, change):
     from .tickets import Snapshot
 
     view = Snapshot(feature)
-    graph = inspect_feature(feature, snapshot=view)
+    graph = inspect_feature(feature, snapshot=view, pending_revision=change)
     if not graph["ok"]:
         raise ValueError(graph["errors"])
     before, after = change["before"], change["after"]
@@ -82,7 +85,7 @@ def preview(feature, change):
         if hits:
             candidates[key] = sorted(hits)
             behaviors[key] = sorted(source["behaviors"])
-    result = plan(feature, candidates) if candidates else dict(pause=[], release=[], review=[])
+    result = _plan(graph, candidates) if candidates else dict(pause=[], release=[], review=[])
     decisions = change.get("decisions", {})
     groups = dict(rework=[], reverify=[], unaffected=[], unknown=[])
     for key in result["pause"]:
@@ -175,17 +178,16 @@ def _prepare(feature, drafts, revision):
     from pathlib import Path
     from tempfile import TemporaryDirectory
 
+    from .business import check_shared
     from .publish import verify_batch
     from .tickets import Snapshot, parse_ticket
 
     if revision is not None:
         _check_revision(feature, drafts, revision)
-    if plan(feature, drafts)["release"]:
-        raise ValueError("先按原权解除影响链的活动认领")
     view = Snapshot(feature)
-    graph = inspect_feature(feature, snapshot=view)
-    if not graph["ok"]:
-        raise ValueError(graph["errors"])
+    graph = inspect_feature(feature, snapshot=view, pending_revision=revision)
+    if _plan(graph, drafts)["release"]:
+        raise ValueError("先按原权解除影响链的活动认领")
     known = {}
     if revision:
         _check_shared(view.tickets.values(), revision["source"], known)
@@ -228,6 +230,7 @@ def _prepare(feature, drafts, revision):
             view.tickets[path] = updated
         if revision:
             _check_shared(view.tickets.values(), revision["source"], known)
+            check_shared(feature, view.tickets.values())
         verify_batch(view, [])
     return result
 

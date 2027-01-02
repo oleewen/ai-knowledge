@@ -119,7 +119,7 @@ def _compatible(record, key, versions):
     return True
 
 
-def check_shared(feature, tickets):
+def check_shared(feature, tickets, *, pending=None):
     consumers = {}
     known = {}
     for ticket in tickets:
@@ -137,6 +137,12 @@ def check_shared(feature, tickets):
         record = revisions.get((source, key))
         if record is None and len(versions) == 1:
             continue
+        # A recorded revision may precede the rewrite of its old consumers.
+        if pending and record and source == pending["source"]:
+            pair = pending["shared"].get(key)
+            if (isinstance(pair, list) and len(pair) == 2
+                    and pair == record["shared"][key] and list(versions) == pair[:1]):
+                continue
         if not _compatible(record, key, versions):
             raise ValueError(f"共享约束 {key} 跨版本兼容性未核实")
         previous, current = record["shared"][key]
