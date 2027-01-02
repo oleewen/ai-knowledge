@@ -77,7 +77,48 @@ def _inputs(repo):
             elif path.is_file():
                 add("repository", name, path.stat().st_mode & 0o111, hashlib.sha256(path.read_bytes()).hexdigest())
     visit(repo)
+    for key in ("SDD_I05_CANDIDATE", "SDD_I05_LEGACY"):
+        override = os.getenv(key)
+        if override:
+            _sample_inputs(key, Path(override), add)
     return digest.hexdigest(), {key: value.hexdigest() for key, value in groups.items()}
+
+
+def _sample_inputs(key, source, add):
+    """I05 copies packages under agent, following links and ignoring bytecode."""
+    ancestors = set()
+
+    def visit(directory):
+        info = directory.stat()
+        identity = info.st_dev, info.st_ino
+        if identity in ancestors:
+            raise ValueError
+        ancestors.add(identity)
+        for path in sorted(directory.iterdir()):
+            if path.name == "__pycache__" or path.suffix == ".pyc":
+                continue
+            name = str(path.relative_to(source))
+            if path.is_symlink():
+                add("repository", key, name, "link", os.readlink(path))
+            if path.is_dir():
+                add("repository", key, name, "directory")
+                visit(path)
+            elif path.is_file():
+                add("repository", key, name, path.stat().st_mode & 0o111,
+                    hashlib.sha256(path.read_bytes()).hexdigest())
+            else:
+                raise ValueError
+        ancestors.remove(identity)
+
+    try:
+        # Integration runs from a temporary directory, so relative paths are ambiguous.
+        if not source.is_absolute():
+            raise ValueError
+        source = source.resolve(strict=True)
+        add("parameters", key, str(source))
+        visit(source / "agent")
+    except (OSError, RuntimeError, ValueError):
+        raise ValueError(f"{key} 外部样本无法核实") from None
 
 
 def validate_schedule_load(rows):
