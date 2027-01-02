@@ -41,6 +41,21 @@ class History(unittest.TestCase):
         return compare(self.db, self.project, self.owners, versions=versions,
                        **({"retro": True, "history": True} | flags))
 
+    def test_conflicting_legacy_receipts_are_missing_even_if_only_one_is_selected(self):
+        first, second, third = self.add("old"), self.add("old"), self.add("new")
+        with closing(sqlite3.connect(self.db)) as conn, conn:
+            conn.execute("UPDATE improvement_runs SET outcome_task=? WHERE run IN (?,?)",
+                         ("a"*64, first.parent, second.parent))
+        before = self.db.read_bytes()
+        for selected in ([first, second], [second]):
+            self.owners = [*selected, third]
+            result = self.compare(details=True)
+            self.assertEqual(result["summaries"], 1)
+            self.assertEqual(result["missing"], [owner.parent for owner in selected])
+            self.assertEqual(result["raw"], {})
+            self.assertEqual(list(result["tracks"]["real"]["groups"]), ["new"])
+            self.assertEqual(self.db.read_bytes(), before)
+
     def test_explicit_only_project_bound_summary_first(self):
         saved = self.add("old")
         self.owners.extend([saved.requirement(), improvement.scope(self.project, "absent"),

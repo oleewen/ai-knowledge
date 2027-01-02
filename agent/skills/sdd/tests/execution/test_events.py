@@ -495,6 +495,52 @@ sys.exit(main(sys.argv[2:], retro=True))
         self.assertTrue(all(row["deliveries"] == 0 for row in history["raw"].values()))
         self.assertFalse(history["tracks"]["unknown"]["comparable"])
 
+    def test_version_reliability_includes_only_verified_live_receipts_per_sample(self):
+        import json
+        from scripts.lib import retro
+
+        project = self.db.parent
+        old, new = "a"*40, "b"*40
+        owners, samples, calls = [], {}, []
+
+        def output(data):
+            calls.append(data)
+            return True
+
+        cases = [(old, "completed", "real")]*10 + [(new, "completed", "real")]*7
+        cases += [(new, status, "real") for status in ("failed", "interrupted", "terminated")]
+        cases += [(new, "failed", "isolated"), (new, "failed", None), ("v1", "failed", "real")]
+        for index, (version, status, sample) in enumerate(cases):
+            alias = f"run-{index}"
+            data = dict(stage="delivery", result=status, version=version,
+                        dependencies={}, basis=["verified"], body="done")
+            result = self.cli("evidence-append", "--workspace", project, "--new", "demo",
+                              stdin=json.dumps(data).encode(), SDD_TIMING_DB=str(self.db),
+                              SDD_TIMING_RUN=alias)
+            self.assertEqual(result.returncode, 0, result.stdout)
+            owner = scope(project, alias)
+            owners.append(owner)
+            if sample:
+                samples[owner.parent] = sample
+            if status == "completed":
+                args = dict(request="/sdd /retro", task=json.loads(result.stdout)["task"],
+                            available=True, action="resume", output=output, analyze=lambda: True)
+                retro.run(project, self.db, alias, **args, labels=dict(sample=sample))
+        self.assertEqual(len(calls), 17)
+        retro.run(project, self.db, "run-16", **args, history=True, details=True,
+                  owners=owners, versions=(old, new), sample_by_parent=samples)
+        history = calls[-1]
+        self.assertEqual(history["summaries"], 17)
+        pair = history["tracks"]["real"]
+        self.assertEqual(pair["groups"][old]["total"], 10)
+        group = pair["groups"][new]
+        self.assertEqual((group["total"], group["success_rate"]), (10, .7))
+        self.assertEqual(group["statuses"], dict(completed=7, failed=1, interrupted=1, terminated=1))
+        self.assertFalse(pair["comparable"])
+        self.assertFalse(pair["faster"])
+        for sample in ("isolated", "unknown"):
+            self.assertEqual(history["tracks"][sample]["groups"][new]["statuses"], {"failed": 1})
+
     def test_first_receipt_without_run_override(self):
         import json
         import sqlite3

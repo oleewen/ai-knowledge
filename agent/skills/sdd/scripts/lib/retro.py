@@ -29,7 +29,7 @@ def _summary(data, parent, labels):
 
 
 def run(project, db, alias, *, request, action, task, available, output, analyze,
-        labels=None, history=False, owners=(), versions=(), details=False):
+        labels=None, history=False, owners=(), versions=(), details=False, sample_by_parent=None):
     """Consume closeout.retro_action's handoff once, or resume a verified completed task."""
     if request != "/sdd /retro":
         return None
@@ -68,7 +68,7 @@ def run(project, db, alias, *, request, action, task, available, output, analyze
             from collections import Counter
             from .history import compare
             comparison = compare(db, project, owners, versions=versions, retro=True,
-                                 history=True, details=details)
+                                 history=True, details=details, sample_by_parent=sample_by_parent)
             comparison["detail_statuses"] = dict(Counter(
                 row["status"] for row in comparison["raw"].values()))
             if output(comparison) is not True:

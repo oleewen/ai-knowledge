@@ -1,5 +1,6 @@
 """Internal M04 contract. Only explicitly selected parent runs in one project."""
 import json
+import re
 import sqlite3
 import time
 from collections import Counter, defaultdict
@@ -11,11 +12,13 @@ from . import improvement
 from .cli import improvement_enabled
 
 
-def compare(db, project, owners, *, versions, retro=False, history=False, details=False):
+def compare(db, project, owners, *, versions, retro=False, history=False, details=False,
+            sample_by_parent=None):
     """M04 passes resolved Scopes and (baseline, candidate) version labels after opt-in.
 
     Use matching sample labels (real or isolated) and inclusive elapsed windows
-    including diagnostics. Raw views lack comparison features: report separately.
+    including diagnostics. sample_by_parent supplies verified real/isolated labels
+    for unsaved receipts only. Missing features preclude a speed comparison.
     expired flags known gaps, expiry_unknown flags unverifiable collection dates.
     faster describes this track only. Never extrapolate to the whole project.
     """
@@ -36,7 +39,10 @@ def compare(db, project, owners, *, versions, retro=False, history=False, detail
                 SELECT 1 FROM improvement_runs c WHERE c.project=p.project
                 AND c.parent_run=p.run AND c.version=4 AND c.expired=1)
                 FROM improvement_runs p WHERE project=? AND run=?
-                AND parent_run IS NULL AND spec IS NULL AND version=4""", (key, parent)).fetchone()
+                AND parent_run IS NULL AND spec IS NULL AND version=4
+                AND NOT EXISTS (SELECT 1 FROM improvement_runs other
+                    WHERE other.project=p.project AND other.outcome_task=p.outcome_task
+                    AND other.run<>p.run)""", (key, parent)).fetchone()
             summary = json.loads(row[0]) if row and row[0] else None
             expired = bool(row and row[1])
             if row and summary is None:
@@ -53,8 +59,16 @@ def compare(db, project, owners, *, versions, retro=False, history=False, detail
             elif parent not in result["raw"]:
                 result["missing"].append(parent)
     result["summaries"] = len(samples)
-    if result["details"]:
-        result["bias"].append("ungrouped-details")
+    # Only the receipt can establish a version. Never infer a sample from other runs.
+    for parent, data in result["raw"].items():
+        if "version" not in data or data["version"] not in versions or data["status"] not in (
+                "failed", "interrupted", "terminated"):
+            if "ungrouped-details" not in result["bias"]:
+                result["bias"].append("ungrouped-details")
+            continue
+        sample = (sample_by_parent or {}).get(parent)
+        samples.append(dict(data, sample=sample if sample in ("real", "isolated") else "unknown",
+                            complete=False))
     tracks = defaultdict(lambda: defaultdict(list))
     for sample in samples:
         tracks[sample.get("sample") or "unknown"][sample["version"]].append(sample)
@@ -105,14 +119,19 @@ def _unsaved(conn, owner, now, expired, details):
         events.extend(dict(event) for event in conn.execute(f"""
             SELECT * FROM spans JOIN span_context USING({improvement.KEY})
             WHERE run=? AND coalesce(start,finish)>? ORDER BY start,spans.rowid""", (run, cutoff)))
-    parent = conn.execute("""SELECT run, outcome, outcome_at, outcome_clock FROM improvement_runs
+    parent = conn.execute("""SELECT run, outcome, outcome_at, outcome_clock,
+        outcome_version, outcome_task FROM improvement_runs
         WHERE project=? AND run=? AND outcome IS NOT NULL AND outcome_collected_at>?""",
         (owner.project, owner.parent, cutoff)).fetchone()
     if not events and not parent:
         return None, expired, False
     parent = parent or dict(run=owner.parent, outcome=None, outcome_clock=None)
     view = retention.Snapshot(owner, parent, runs[1:], events, expired, None, "")
-    return delivery_metrics.calculate(view, full=False), expired, False
+    data = delivery_metrics.calculate(view, full=False)
+    if (not expired and parent["outcome"] and re.fullmatch(r"[0-9a-f]{64}", parent["outcome_task"] or "")
+            and re.fullmatch(r"[0-9a-f]{40}(?:[0-9a-f]{24})?", parent["outcome_version"] or "")):
+        data["version"] = parent["outcome_version"]
+    return data, expired, False
 
 
 WINDOWS = ("main_seconds", "full_seconds", "main_net_seconds", "full_net_seconds")

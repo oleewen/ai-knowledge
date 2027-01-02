@@ -193,7 +193,7 @@ class DeliveryWindows(unittest.TestCase):
                  version="a"*40), confirmed_at=None if minute is None else minute*60,
             clock_id=clock)
 
-    def delivery(self):
+    def delivery(self, *, overview=False):
         import json
         import os
         from contextlib import redirect_stdout
@@ -204,7 +204,22 @@ class DeliveryWindows(unittest.TestCase):
                 patch.object(Path, "cwd", return_value=self.project), redirect_stdout(StringIO()) as out:
             self.assertEqual(cli.main(["timing", "summary", str(self.feature), "--full"],
                                       retro=True), 0)
-        return json.loads(out.getvalue())["delivery"]
+        report = json.loads(out.getvalue())
+        return report if overview else report["delivery"]
+
+    def test_critical_duration_requires_evidence_in_overview_windows_and_tickets(self):
+        self.span("run-start", 0)
+        self.span("consensus-confirmed", 1)
+        self.span("review", 2, 8, "spec-a")
+        self.span("critical", 2, 8, "spec-a")
+        self.receipt(10)
+        report = self.delivery(overview=True)
+        data = report["delivery"]
+        for detail in (report, data["specs"]["spec-a"]):
+            self.assertIsNone(detail["critical_path"])
+            self.assertIsNone(detail["tickets"]["01"]["critical_path"])
+        for window in ("full", "main"):
+            self.assertIsNone(data[window + "_critical_path_seconds"])
 
     def test_only_proven_exclusive_wait_outside_parallel_work_is_deducted(self):
         self.span("run-start", 0)
@@ -332,7 +347,8 @@ class DeliveryWindows(unittest.TestCase):
         self.span("approval", 25, 27, "spec-d", resource="user-exclusive")
         self.span("review", 28, 30, "spec-a")
         self.span("rework", 30, 32, "spec-a")
-        self.span("critical", 28, 32, "spec-a")
+        self.span("critical", 28, 32, "spec-a", evidence="path.md")
+        self.span("critical", 24, 33, "spec-a", attempt=2)
         self.span("verification", 32, 35, "spec-a", attempt=2)
         self.span("implementation", 37, spec="spec-e")
         self.receipt(50)
@@ -341,6 +357,7 @@ class DeliveryWindows(unittest.TestCase):
         self.assertEqual(data["main_deducted_seconds"], 8*60)
         self.assertEqual(data["full_deducted_seconds"], 18*60)
         self.assertEqual(data["main_critical_path_seconds"], 4*60)
+        self.assertEqual(data["specs"]["spec-a"]["tickets"]["01"]["critical_path"], 4*60)
         self.assertEqual(data["main_unknown_seconds"], 13*60)
         self.assertEqual(data["specs"]["spec-e"]["incomplete"], 1)
         self.assertIn("incomplete", data["gaps"])

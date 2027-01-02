@@ -190,25 +190,26 @@ def report(db, run, *, full=True):
             source += " LEFT JOIN span_context USING(run,ticket,stage,attempt,candidate)"
         rows = list(normalize(conn.execute(
             f"SELECT * FROM {source} WHERE {filters} ORDER BY start, spans.rowid", params)))
-    return _report(rows, full)
+    return _report(rows, full, legacy=True)
 
 
-def _report(rows, full):
+def _report(rows, full, *, legacy=False):
     if not rows:
         raise ValueError("unknown run")
-    data = metrics(rows, full)
+    data = metrics(rows, full, legacy=legacy)
     data["costs"] = {}
     for phase in PHASES:
         group = [row for row in rows if row.get("phase") == phase]
-        data["costs"][phase] = metrics(group, full) if group else None
+        data["costs"][phase] = metrics(group, full, legacy=legacy) if group else None
     if full:
         data["events"] = rows
     return data
 
 
-def metrics(rows, full, *, per_ticket=False):
+def metrics(rows, full, *, per_ticket=False, legacy=False):
     comparable = len({row.get("clock_id") for row in rows}) == 1
     stages = {}
+    critical = []
     points, tickets, specs, accepted, cleaned = [], [], [], [], []
     incomplete = 0
     for row in rows:
@@ -223,6 +224,9 @@ def metrics(rows, full, *, per_ticket=False):
             incomplete += 1
             continue
         stages.setdefault(stage, []).append((start, finish))
+        # Legacy report() counts all annotations. Retrospectives require a basis.
+        if stage == "critical" and (legacy or (row.get("evidence") and row["result"] == "ok")):
+            critical.append((start, finish))
         if row["result"] == "ok" and row["ticket"] == "-":
             if stage == "acceptance":
                 accepted.append(finish)
@@ -252,7 +256,7 @@ def metrics(rows, full, *, per_ticket=False):
     if not comparable:
         data.update(stages=dict.fromkeys(stages), peak_parallelism=None)
     data.update(
-        critical_path=union(stages["critical"]) if comparable and "critical" in stages else None,
+        critical_path=union(critical) if comparable and critical else None,
         spec_to_acceptance=duration(specs, accepted) if comparable else None,
         ticket_to_acceptance=duration(tickets, accepted) if comparable else None,
         post_acceptance=duration(sorted(accepted)[-1:], cleaned) if comparable else None,
@@ -262,7 +266,8 @@ def metrics(rows, full, *, per_ticket=False):
         for row in rows:
             if row["ticket"] != "-":
                 grouped.setdefault(row["ticket"], []).append(row)
-        data["tickets"] = {key: metrics(group, True, per_ticket=True) for key, group in grouped.items()}
+        data["tickets"] = {key: metrics(group, True, per_ticket=True, legacy=legacy)
+                           for key, group in grouped.items()}
     return data
 
 
