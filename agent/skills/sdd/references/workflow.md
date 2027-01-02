@@ -22,9 +22,9 @@
 | --- | --- |
 | 仅澄清 | [需求阶段](stages/requirements.md) · [澄清](capabilities/clarification.md) |
 | 澄清后生成规格 | [需求阶段](stages/requirements.md) · [澄清](capabilities/clarification.md) · [规格](capabilities/specification.md) |
-| 设计后接续拆票 | [开发阶段](stages/development.md) · [拆票](capabilities/tickets.md) |
+| 设计后接续拆票 | [开发阶段](stages/development.md) · 仅取[拆票方法](capabilities/tickets.md#拆票方法)一节 |
 
-仅澄清不预取设计、发布示例或恢复材料。设计时只取必要方法，进入预览才读[工单契约](contracts/ticket.md#预览与发布)。已读且有效的规则不重读。按宿主记录对照冷启动与接续的文件、实际读取区间、字节、批次和输入变化，缺失项标未知，不推算 Token 或耗时节省。
+仅澄清不预取设计、发布示例或恢复材料。设计时只取必要方法。接续拆票按标题截取到下一个同级标题之前，发布示例留到实际发布前再读。进入预览才读[工单契约](contracts/ticket.md#预览与发布)。已读且有效的规则不重读。按宿主记录对照冷启动与接续的文件、实际读取区间、字节、批次和输入变化，缺失项标未知，不推算 Token 或耗时节省。
 
 ### 中断与压缩接续
 
