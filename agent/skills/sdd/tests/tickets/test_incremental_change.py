@@ -1,3 +1,4 @@
+import json
 import unittest
 
 from execution import test_ownership
@@ -10,6 +11,116 @@ class IncrementalChange(unittest.TestCase):
     ticket = test_ownership.Ownership.ticket
     invoke = test_ownership.Ownership.invoke
     call = test_ownership.Ownership.call
+
+    migration = test_publish.Replay.migration
+
+    def refund(self):
+        from scripts.lib.publish import render
+
+        rows = test_publish.Replay.business(self)["tickets"]
+        for row in rows:
+            name, body = render(row)
+            (self.feature / "issues" / name).write_text(body)
+        self.ticket("03", ["2"])
+        self.ticket("04")
+        return rows
+
+    def test_b13_filter_sections_and_shared_consumers(self):
+        from scripts.lib.change import preview
+
+        self.refund()
+        old = {"状态机": "待审", "幂等": "订单号"}
+        change = dict(source="退款", before=old, after=dict(old, 幂等="流水号"), shared={})
+        self.assertEqual(preview(self.feature, change)["pause"], ["1"])
+        change["after"] = dict(old, 幂等=" ")
+        change["decisions"] = {"1": ["unaffected", "字段无关", "回放通过"]}
+        self.assertEqual(preview(self.feature, change)["unknown"], ["1"])
+        change["after"] = old
+        change.pop("decisions")
+        change["shared"] = {"C01": ["v2", "v3"]}
+        result = preview(self.feature, change)
+        self.assertEqual(set(result["pause"]), {"1", "2", "03"})
+        self.assertEqual(set(result["unknown"]), {"1", "2", "03"})
+        self.assertEqual(result["candidates"]["2"], ["C01"])
+
+    def test_b13_compatible_consumer_and_required_group(self):
+        from scripts.lib.change import preview, revise, versions
+        from scripts.lib.publish import render
+        from scripts.lib.tickets import parse_ticket
+
+        rows = self.refund()
+        self.token = self.call(*self.acquire)["token"]
+        first = self.feature / "issues" / render(rows[0])[0]
+        original = first.read_bytes()
+        revision = dict(source="退款", before={}, after={}, shared={"C01": ["v2", "v3"]},
+                        versions=["v3", "v4"], authorization="D187", reviewer="审核人",
+                        diff="新增审核字段", decisions={
+                            "1": ["unaffected", "申请无此字段", ""],
+                            "2": ["rework", "审核增加字段", "接口差异"],
+                            "03": ["reverify", "查询返回值", "查询用例"]})
+        drafts = {}
+        for row in rows:
+            row["snapshot"].update(version="v4", shared={"C01": "v3"})
+            row["outcome"] = row["outcome"].replace("v2 仅待审可通过", "v3 审核需签名")
+            drafts[row["id"]] = render(row)[1].encode()
+
+        def apply(batch):
+            (self.feature / "design.md").write_text("SDD-Revision " + json.dumps(revision) + "\n")
+            revise(self.feature, batch, versions(self.feature), self.token, revision=revision)
+
+        self.assertIn("1", preview(self.feature, revision)["unknown"])
+        with self.assertRaises(ValueError):
+            apply({"2": drafts["2"]})
+        revision["decisions"]["1"][2] = "旧申请回放通过"
+        example = "~~~md\nSDD-Revision " + json.dumps(revision) + "\n~~~"
+        (self.feature / "design.md").write_text(example)
+        with self.assertRaises(ValueError):
+            revise(self.feature, {"2": drafts["2"]}, versions(self.feature), self.token,
+                   revision=revision)
+        apply({"2": drafts["2"]})
+        self.assertEqual(first.read_bytes(), original)
+        self.assertEqual(parse_ticket(self.feature / "issues" / render(rows[1])[0]).snapshot,
+                         rows[1]["snapshot"])
+
+    def test_b13_common_required_field_is_all_or_none_before_writing(self):
+        from scripts.lib.change import revise, versions
+        from scripts.lib.publish import render
+        from scripts.lib.tickets import parse_ticket
+
+        rows = self.refund()
+        self.token = self.call(*self.acquire)["token"]
+        revision = dict(source="退款", before={}, after={}, shared={"C01": ["v2", "v3"]},
+                        versions=["v3", "v4"], authorization="D187", reviewer="评审人",
+                        diff="共同必填", decisions={
+                            "1": ["rework", "申请必填", "请求样例"],
+                            "2": ["rework", "审核必填", "请求样例"],
+                            "03": ["reverify", "查询", "回归清单"]})
+        (self.feature / "design.md").write_text("SDD-Revision " + json.dumps(revision))
+        before = versions(self.feature)
+        for row in rows:
+            row["snapshot"].update(version="v4", shared={"C01": "v3"})
+            row["outcome"] = row["outcome"].replace("v2 仅待审可通过", "v3 签名必填")
+        first, second = [render(row)[1].encode() for row in rows]
+        bad = render(dict(rows[1], outcome=rows[1]["outcome"].replace("必填", "可选")))[1]
+        for batch in ({"1": first}, {"1": first, "2": bad.encode()}):
+            with self.assertRaises(ValueError):
+                revise(self.feature, batch, before, self.token, revision=revision)
+            self.assertEqual(versions(self.feature), before)
+        revise(self.feature, {"1": first, "2": second}, before, self.token, revision=revision)
+        for row in rows:
+            path = self.feature / "issues" / render(row)[0]
+            self.assertEqual(parse_ticket(path).snapshot["shared"], {"C01": "v3"})
+
+    def test_b13_unknown_shared_baseline_blocks_only_its_chain(self):
+        from scripts.lib.change import preview
+
+        self.refund()
+        revision = dict(source="退款", before={}, after={}, shared={"C01": ["v1", "v3"]},
+                        decisions={k: ["unaffected", "字段未用", "回放通过"]
+                                   for k in ("1", "2", "03")})
+        result = preview(self.feature, revision)
+        self.assertEqual(set(result["unknown"]), {"1", "2", "03"})
+        self.assertEqual(result["unaffected"], [])
 
     def test_pause_only_consumers_and_require_a_reason_for_each_result(self):
         from scripts.lib.change import plan
