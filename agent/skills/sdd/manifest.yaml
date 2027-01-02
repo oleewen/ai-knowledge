@@ -43,6 +43,7 @@ distribution:
   - scripts/lib/schedule.py
   - scripts/lib/dispatch.py
   - scripts/lib/ownership.py
+  - scripts/lib/integration.py
   - scripts/lib/recovery/__init__.py
   - scripts/lib/recovery/session.py
   - scripts/lib/recovery/preflight.py

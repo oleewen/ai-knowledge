@@ -323,6 +323,10 @@ def feature_status(feature, graph, *, snapshot=None):
     elif statuses == {"resolved"}:
         errors = acceptance_errors(feature, snapshot=snapshot, graph=graph if snapshot else None)
         state = "verifying" if errors else "completed"
+    elif statuses <= {"resolved", "integrated"} and all(
+            key in graph["integrated_heads"] for key, state in graph["statuses"].items()
+            if state == "integrated"):
+        state = "verifying"
     elif graph["ready"] or statuses & {"claimed", "implemented"}:
         state = "implementing"
     else:

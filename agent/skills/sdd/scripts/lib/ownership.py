@@ -208,14 +208,18 @@ def dispatch(args):
             if not graph["ok"]:
                 return graph
 
+            check_checkout = None
+
             def guard():
+                if check_checkout:
+                    check_checkout()
                 verify(lease, old)
                 verify(writer, current)
                 if graph_snapshot(feature) != versions:
                     raise ValueError("工单图有外部修改")
 
             guard()
-            active = any(s in ("claimed", "implemented") for s in graph["statuses"].values())
+            active = any(s in ("claimed", "implemented", "integrated") for s in graph["statuses"].values())
             if acquiring and active:
                 raise ValueError("存在未结束的认领，须核查原占用")
             execution = feature / "execution.yaml"
@@ -257,6 +261,19 @@ def dispatch(args):
                             claim = verified_claim(tickets.get(tickets.resolve(key)).header, owner, token)
                             if not isinstance(claim, dict) or claim.get("single"):
                                 raise ValueError("先核实并结束单票认领再编排")
+                if args.action == "integrate":
+                    from .integration import clean_head
+                    branch = tickets.get(path).header.get("claim", {}).get("branch")
+
+                    def check_checkout():
+                        if clean_head(workspace, branch)[1] != args.expected_head:
+                            raise ValueError("登记前集成头变化")
+                elif args.action == "claim" and "integrated_heads" in graph:
+                    from .integration import require_serial_start
+                    issue = tickets.get(path).header["id"]
+
+                    def check_checkout():
+                        require_serial_start(args, owner, graph, issue)
                 status, data = prepare_change(args, owner, token, graph, path, versions)
                 if acquiring:
                     old, current = publish_pair(lease, old, writer, current,
@@ -318,7 +335,10 @@ def prepare_change(args, owner, token, graph, path, versions):
         raise ValueError("工单旧状态不符")
     if (str(old[1]), old[2]) != (args.mtime_ns, args.sha256):
         raise ValueError("工单版本已变化")
-    if args.action.endswith("update"):
+    if args.action == "integrate":
+        from .integration import integrate
+        body = integrate(args, ticket, owner, token, graph, path, body, nl)
+    elif args.action.endswith("update"):
         transition(args, owner, token, ticket, graph, path)
     else:
         start_claim(args, owner, token, ticket, graph)
