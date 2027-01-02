@@ -179,13 +179,11 @@ def report(db, run, *, full=True):
         conn.row_factory = sqlite3.Row
         conn.execute("BEGIN")
         source = "spans"
-        filters = "run=?"
-        params = [run]
-        if conn.execute("SELECT 1 FROM sqlite_master WHERE name='improvement_runs'").fetchone():
-            if conn.execute("SELECT 1 FROM improvement_runs WHERE run=?", (run,)).fetchone():
-                from .improvement import LIFETIME
-                filters += " AND coalesce(start,finish)>? AND typeof(coalesce(start,finish))='real'"
-                params.append(time.time() - LIFETIME)
+        from .improvement import LIFETIME
+        # Even a legacy log has a first endpoint. Filtering it requires no ownership.
+        filters = """run=? AND typeof(coalesce(start,finish)) IN ('real','integer')
+                     AND coalesce(start,finish)>? AND coalesce(start,finish)<?"""
+        params = (run, time.time() - LIFETIME, math.inf)
         if conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='span_context'").fetchone():
             source += " LEFT JOIN span_context USING(run,ticket,stage,attempt,candidate)"
         rows = list(normalize(conn.execute(

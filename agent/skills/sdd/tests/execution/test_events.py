@@ -1,4 +1,5 @@
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -10,6 +11,7 @@ class Events(unittest.TestCase):
     def setUp(self):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
+        self.epoch = int(time.time()) - 60
         self.db = Path(directory.name).resolve() / "events.db"
         self.config = self.db.parent / ".sdd/config.yaml"
         self.config.parent.mkdir()
@@ -18,7 +20,7 @@ class Events(unittest.TestCase):
     def span(self, ticket, stage, start, end, attempt=1):
         for action, second in (("start", start), ("ok", end)):
             timing.record(self.db, action, "demo", ticket, stage, attempt, "a"*40,
-                          wall=second, monotonic=second)
+                          wall=self.epoch + second, monotonic=second)
 
     def test_parallel_work_and_confirmed_wait(self):
         self.span("01", "implementation", 0, 10)
@@ -281,7 +283,7 @@ sys.exit(main(sys.argv[2:], retro=True))
                                               ("release", 3, 8, 12)):
             for action, second in (("start", start), ("ok", finish)):
                 timing.record(self.db, action, "demo", "01", "verification", attempt,
-                              "a"*40, wall=second, monotonic=second, phase=phase)
+                              "a"*40, wall=self.epoch + second, monotonic=second, phase=phase)
         basic = timing.summary(self.db, "demo")
         self.assertEqual(basic["work"], 10)
         self.assertEqual([basic["costs"][phase]["work"]
@@ -290,7 +292,7 @@ sys.exit(main(sys.argv[2:], retro=True))
         self.assertEqual(details["tickets"]["01"]["counts"]["rerun"], 1)
         self.assertIsNone(details["wait"])
         timing.record(self.db, "start", "demo", "02", "review", 1, "a"*40,
-                      wall=0, monotonic=0, clock_id="another")
+                      wall=self.epoch, monotonic=0, clock_id="another")
         mixed = timing.report(self.db, "demo")
         self.assertIsNone(mixed["work"])
         self.assertIsNone(mixed["elapsed"])
@@ -320,7 +322,7 @@ sys.exit(main(sys.argv[2:], retro=True))
         for action, attempt, second in (("start", 1, 0), ("interrupted", 1, 2),
                                         ("start", 2, 4), ("ok", 2, 7), ("ok", 3, 8)):
             timing.record(self.db, action, "demo", "01", "implementation", attempt,
-                          "a"*40, wall=second, monotonic=second, phase="initial")
+                          "a"*40, wall=self.epoch + second, monotonic=second, phase="initial")
         group = timing.report(self.db, "demo")["costs"]["initial"]
         self.assertEqual(group["incomplete"], 1)
         self.assertEqual(group["retries"], 1)
@@ -366,7 +368,6 @@ sys.exit(main(sys.argv[2:], retro=True))
     def test_delivery_receipt(self):
         import json
         import sqlite3
-        import time
         for outcome in ("completed", "terminated"):
             env = dict(SDD_TIMING_DB=str(self.db), SDD_TIMING_RUN=outcome, SDD_TIMING_CLOCK="host")
             target = ("--new", "demo")

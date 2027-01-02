@@ -1,12 +1,17 @@
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from scripts.lib import timing
 
 
 class Timing(unittest.TestCase):
     def setUp(self):
+        # Fixtures below use epoch seconds 2..120.
+        clock = patch("time.time", return_value=200)
+        clock.start()
+        self.addCleanup(clock.stop)
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         self.db = Path(directory.name) / "events.db"

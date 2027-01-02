@@ -207,3 +207,93 @@ class Retention(unittest.TestCase):
         self.event(2, second)
         self.assertEqual(self.save(self.snapshot()), saved)
         self.assertEqual(len(self.snapshot().events), 1)
+
+    def test_legacy_report_filters_without_claiming_or_changing_database(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        import json
+        from scripts.lib import cli
+
+        db = self.project / "legacy.db"
+        timing.record(db, "start", "legacy", "01", "review", 1, "a"*40)
+        self.now.return_value += 1
+        timing.record(db, "ok", "legacy", "01", "review", 1, "a"*40)
+        timing.record(db, "ok", "legacy", "01", "review", 2, "a"*40)
+        before = db.read_bytes()
+        self.now.return_value = 2592100
+        with patch.object(Path, "cwd", return_value=self.project), redirect_stdout(StringIO()) as out:
+            self.assertEqual(cli.main(["timing", "report", str(db), "legacy"], retro=True), 0)
+        self.assertEqual([e["attempt"] for e in json.loads(out.getvalue())["events"]], [2])
+        self.now.return_value += 1
+        with self.assertRaises(ValueError):
+            timing.report(db, "legacy")
+        self.assertEqual(db.read_bytes(), before)
+
+    def pending_cleanup(self):
+        view = self.snapshot()
+        self.sql("""CREATE TRIGGER fail BEFORE DELETE ON spans
+                 BEGIN SELECT RAISE(ABORT, 'locked'); END""")
+        with self.assertRaises(sqlite3.Error):
+            self.save(view)
+        self.sql("DROP TRIGGER fail")
+        return self.snapshot()
+
+    def test_retry_after_first_pair_expires_on_another_write(self):
+        self.now.return_value += 60
+        self.event(2)
+        retry = self.pending_cleanup()
+        self.now.return_value = 2592100
+        self.event(owner=improvement.scope(self.project, "other", "spec-b"))
+        self.assertEqual([e["attempt"] for e in self.snapshot().events], [2])
+        self.assertEqual(self.save(retry), retry.summary)
+        self.assertEqual(self.save(self.snapshot()), retry.summary)
+        self.assertEqual(self.snapshot().events, [])
+
+    def test_retry_after_separate_outcome_expiry(self):
+        self.now.return_value += 10
+        self.receipt()
+        self.now.return_value += 10
+        self.event(2)
+        retry = self.pending_cleanup()
+        self.now.return_value = 2592100
+        self.assertEqual(self.snapshot().parent["outcome"], "completed")
+        self.now.return_value += 10
+        remaining = self.snapshot()
+        self.assertIsNone(remaining.parent["outcome"])
+        self.assertEqual(len(remaining.events), 1)
+        self.assertEqual(self.save(remaining), retry.summary)
+        self.assertEqual(self.snapshot().events, [])
+
+    def test_expiry_cannot_hide_changed_context_or_outcome(self):
+        self.receipt()
+        self.now.return_value += 20
+        self.event(2)
+        self.pending_cleanup()
+        self.sql("UPDATE span_context SET phase='release' WHERE attempt=1")
+        self.sql("UPDATE improvement_runs SET outcome_at=50 WHERE parent_run IS NULL")
+        self.now.return_value = 2592100
+        with self.assertRaises(ValueError):
+            self.save(self.snapshot())
+        self.assertEqual([e["attempt"] for e in self.snapshot().events], [2])
+
+    def test_missing_pair_without_expiry_proof_stops_retry(self):
+        self.now.return_value += 20
+        self.event(2)
+        self.pending_cleanup()
+        for table in ("spans", "span_context"):
+            self.sql(f"DELETE FROM {table} WHERE attempt=1")
+        self.now.return_value = 2592100
+        with self.assertRaises(ValueError):
+            self.save(self.snapshot())
+        self.assertEqual(len(self.snapshot().events), 1)
+
+    def test_new_pair_during_pending_cleanup_still_blocks_after_expiry(self):
+        self.now.return_value += 20
+        self.event(2)
+        retry = self.pending_cleanup()
+        self.event(3)
+        self.now.return_value = 2592100
+        for _ in range(2):
+            with self.assertRaises(ValueError):
+                self.save(retry)
+        self.assertEqual([e["attempt"] for e in self.snapshot().events], [2, 3])

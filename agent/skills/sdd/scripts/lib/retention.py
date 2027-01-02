@@ -33,43 +33,9 @@ def _transaction(db, project, owner, retro):
 
 
 def _read(conn, owner):
-    rows = conn.execute("""SELECT * FROM improvement_runs WHERE project=?
-        AND (run=? OR parent_run=?) ORDER BY parent_run,run""",
-        (owner.project, owner.parent, owner.parent))
-    names = [col[0] for col in rows.description]
-    runs = [dict(zip(names, row)) for row in rows]
-    if (not runs or runs[0]["run"] != owner.parent or runs[0]["parent_run"] is not None
-            or runs[0]["spec"] is not None or any(r["version"] != 4 for r in runs)
-            or not any((r["run"], r["spec"]) == (owner.run, owner.spec) for r in runs)):
-        raise ValueError("invalid requirement binding")
+    runs, events, expired, saved = store.raw_snapshot(conn, owner)
     parent, *children = runs
-    expired = False
-    events = []
-    for run in runs:
-        if not store.valid_binding(owner.project, run["run"], run["parent_run"], run["spec"]):
-            raise ValueError("inconsistent run identity")
-        expired |= bool(run.pop("expired"))
-        run.pop("terminal")
-        run.pop("retired")
-        run.pop("pending_cleanup")
-        observed = run["outcome_collected_at"]
-        if run["outcome"] and (not isinstance(observed, (float, int)) or observed < 0):
-            raise ValueError("unknown outcome collection time")
-        rows = conn.execute(f"""SELECT * FROM spans JOIN span_context USING({store.KEY})
-            WHERE run=? ORDER BY start,spans.rowid""", (run["run"],))
-        fields = [col[0] for col in rows.description]
-        group = [dict(zip(fields, row)) for row in rows]
-        for table in ("spans", "span_context"):
-            count, = conn.execute(f"SELECT count(*) FROM {table} WHERE run=?", (run["run"],)).fetchone()
-            if count != len(group):
-                raise ValueError("unpaired event")
-        for event in group:
-            collected = event["start"] if event["start"] is not None else event["finish"]
-            if not isinstance(collected, (float, int)) or collected < 0:
-                raise ValueError("unknown collection time")
-        events.extend(group)
-    saved = parent.pop("summary")
-    digest = store.fingerprint((runs, events, expired))
+    digest = store.snapshot_digest(runs, events, expired)
     return Snapshot(owner, parent, children, events, expired, json.loads(saved) if saved else None, digest)
 
 
@@ -150,7 +116,7 @@ def save_summary(db, project, view, data, *, retro=False, output_success=False):
         current = _read(conn, owner)
         if row[1] != store.fingerprint((current.digest, encoded)):
             raise ValueError("cleanup snapshot changed")
-        store.remove_events(conn, [tuple(e[k] for k in store.KEY.split(",")) for e in current.events])
+        store.remove_events(conn, [store.event_key(e) for e in current.events])
         conn.execute("""UPDATE improvement_runs SET pending_cleanup=NULL,terminal=1,outcome=NULL,
             outcome_at=NULL,outcome_clock=NULL,outcome_collected_at=NULL,outcome_version=NULL
             WHERE project=? AND run=?""", key)

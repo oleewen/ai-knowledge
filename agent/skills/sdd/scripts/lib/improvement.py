@@ -191,6 +191,77 @@ def valid_binding(project, run, parent, spec):
     return parent == "req-" + hashlib.sha256(f"{project}:{run}".encode()).hexdigest()[:40]
 
 
+def raw_snapshot(conn, owner):
+    rows = conn.execute("""SELECT * FROM improvement_runs WHERE project=?
+        AND (run=? OR parent_run=?) ORDER BY parent_run,run""",
+        (owner.project, owner.parent, owner.parent))
+    names = [col[0] for col in rows.description]
+    runs = [dict(zip(names, row)) for row in rows]
+    if (not runs or runs[0]["run"] != owner.parent or runs[0]["parent_run"] is not None
+            or runs[0]["spec"] is not None or any(r["version"] != 4 for r in runs)
+            or not any((r["run"], r["spec"]) == (owner.run, owner.spec) for r in runs)):
+        raise ValueError("invalid requirement binding")
+    expired = False
+    events = []
+    for run in runs:
+        if not valid_binding(owner.project, run["run"], run["parent_run"], run["spec"]):
+            raise ValueError("inconsistent run identity")
+        expired |= bool(run.pop("expired"))
+        run.pop("terminal")
+        run.pop("retired")
+        run.pop("pending_cleanup")
+        observed = run["outcome_collected_at"]
+        if run["outcome"] and (not isinstance(observed, (float, int)) or observed < 0):
+            raise ValueError("unknown outcome collection time")
+        rows = conn.execute(f"""SELECT * FROM spans JOIN span_context USING({KEY})
+            WHERE run=? ORDER BY start,spans.rowid""", (run["run"],))
+        fields = [col[0] for col in rows.description]
+        group = [dict(zip(fields, row)) for row in rows]
+        for table in ("spans", "span_context"):
+            count, = conn.execute(f"SELECT count(*) FROM {table} WHERE run=?", (run["run"],)).fetchone()
+            if count != len(group):
+                raise ValueError("unpaired event")
+        for event in group:
+            collected = event["start"] if event["start"] is not None else event["finish"]
+            if not isinstance(collected, (float, int)) or collected < 0:
+                raise ValueError("unknown collection time")
+        events.extend(group)
+    saved = runs[0].pop("summary")
+    return runs, events, expired, saved
+
+
+def snapshot_digest(runs, events, expired):
+    return fingerprint((runs, events, expired))
+
+
+def event_key(event):
+    return tuple(event[k] for k in KEY.split(","))
+
+
+def _advance_pending(conn, project, parents, keys, cutoff):
+    """Project only the scheduled expiry from an exact, locked pre-delete image."""
+    for parent in parents:
+        row = conn.execute("""SELECT pending_cleanup FROM improvement_runs
+            WHERE project=? AND run=? AND parent_run IS NULL AND pending_cleanup IS NOT NULL""",
+            (project, parent)).fetchone()
+        if not row:
+            continue
+        owner = Scope(project, parent, parent, None)
+        runs, events, expired, saved = raw_snapshot(conn, owner)
+        before = snapshot_digest(runs, events, expired)
+        # Never rebase on a changed row, even if it too is about to expire.
+        pending = "drift"
+        if row[0] == fingerprint((before, saved)):
+            remaining = [e for e in events if event_key(e) not in keys]
+            observed = runs[0]["outcome_collected_at"]
+            if observed is not None and 0 <= observed <= cutoff:
+                runs[0].update(outcome=None, outcome_at=None, outcome_clock=None,
+                               outcome_version=None, outcome_collected_at=None)
+            pending = fingerprint((snapshot_digest(runs, remaining, True), saved))
+        conn.execute("UPDATE improvement_runs SET pending_cleanup=? WHERE project=? AND run=?",
+                     (pending, project, parent))
+
+
 def expire(conn, project, now):
     """Maintenance only, inside the writer lock. Never aggregate during collection."""
     rows = conn.execute(f"""SELECT {KEY},r.parent_run,r.spec FROM spans JOIN span_context USING({KEY})
@@ -199,7 +270,16 @@ def expire(conn, project, now):
         AND EXISTS (SELECT 1 FROM improvement_runs p WHERE p.project=r.project
           AND p.run=coalesce(r.parent_run,r.run) AND p.parent_run IS NULL AND p.spec IS NULL AND p.version=4)""",
         (project, now - LIFETIME)).fetchall()
-    keys = [row[:5] for row in rows if valid_binding(project, row[0], row[5], row[6])]
+    keys = set()
+    parents = {row[0] for row in conn.execute("""SELECT run FROM improvement_runs
+        WHERE project=? AND parent_run IS NULL AND spec IS NULL AND version=4
+        AND pending_cleanup IS NOT NULL AND outcome_collected_at BETWEEN 0 AND ?""",
+        (project, now - LIFETIME))}
+    for row in rows:
+        if valid_binding(project, row[0], row[5], row[6]):
+            keys.add(row[:5])
+            parents.add(row[5] or row[0])
+    _advance_pending(conn, project, parents, keys, now - LIFETIME)
     remove_events(conn, keys)
     conn.executemany("UPDATE improvement_runs SET expired=1 WHERE run=?",
                      {(key[0],) for key in keys})
