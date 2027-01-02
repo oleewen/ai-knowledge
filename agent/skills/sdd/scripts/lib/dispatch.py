@@ -196,8 +196,10 @@ def conflicts(left, right):
 EXCLUSIVE = "sdd:v2:exclusive"
 
 
-def key_conflicts(busy, resources):
+def key_conflicts(busy, resources, *, physical=False):
     """Legacy names compare exactly. Physical paths also reserve their descendants."""
+    if not physical:
+        return not busy.isdisjoint(resources)
     if not busy:
         return False
     if EXCLUSIVE in busy or EXCLUSIVE in resources or not busy.isdisjoint(resources):
@@ -249,7 +251,7 @@ def physical_batch(ready, active, active_ids, tasks, limit, serial_safe):
         batch.append(key)
         if exclusive:
             break
-    return dict(batch=batch, deferred=deferred,
+    return dict(batch=batch, deferred=deferred, resource_version=2,
                 resources=occupied)
 
 

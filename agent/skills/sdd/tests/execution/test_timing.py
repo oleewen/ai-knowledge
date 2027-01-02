@@ -106,7 +106,7 @@ class Timing(unittest.TestCase):
         self.assertEqual(len(data["events"]), 8)
         self.assertEqual(self.db.read_bytes(), before)
 
-    def test_old_database_ignores_reversed_intervals(self):
+    def create_old_database(self):
         import sqlite3
         from contextlib import closing
 
@@ -115,6 +115,31 @@ class Timing(unittest.TestCase):
                 run TEXT, ticket TEXT, stage TEXT, attempt INTEGER, candidate TEXT,
                 start REAL, clock REAL, finish REAL, result TEXT, resource TEXT, evidence TEXT,
                 PRIMARY KEY(run,ticket,stage,attempt,candidate))""")
+
+    def test_legacy_command_ids_are_not_retry_numbers(self):
+        import sqlite3
+        from contextlib import closing
+
+        self.create_old_database()
+        with closing(sqlite3.connect(self.db)) as conn, conn:
+            for stage in ("dispatch", "validation", "delivery", "cleanup"):
+                conn.execute("INSERT INTO spans VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                             ("run-1", "01", stage, 1234567, "a"*40, 100, 50, 101, "ok", None, None))
+        before = self.db.read_bytes()
+        old = timing.report(self.db, "run-1")
+        self.assertIsNone(old["retries"])
+        self.assertEqual(old["stages"]["dispatch"], 1)
+        self.assertEqual(self.db.read_bytes(), before)
+
+        self.event("start", 2, "02", "dispatch", attempt=1234567)
+        self.assertEqual(timing.report(self.db, "run-1")["retries"], 1)
+
+    def test_old_database_ignores_reversed_intervals(self):
+        import sqlite3
+        from contextlib import closing
+
+        self.create_old_database()
+        with closing(sqlite3.connect(self.db)) as conn, conn:
             conn.execute("INSERT INTO spans VALUES (?,?,?,?,?,?,?,?,?,?,?)",
                          ("run-1", "01", "implement", 1, "a"*40, 5, 5, 2, "ok", None, None))
         before = self.db.read_bytes()
