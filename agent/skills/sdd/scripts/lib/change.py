@@ -20,8 +20,11 @@ def plan(feature, roots, decisions=None):
             pause.append(key)
     states = graph["statuses"]
     active = [k for k in pause if states[k] in ("claimed", "implemented")]
-    review = [k for k in pause if states[k] in ("implemented", "resolved")]
-    result = dict(pause=pause, release=active, review=review)
+    review = [k for k in pause if states[k] in ("implemented", "integrated", "resolved")]
+    result = dict(pause=pause, release=active, review=review,
+                  refresh=[k for k in pause if states[k] == "pending"],
+                  notify=[k for k in pause if states[k] == "claimed"],
+                  reconcile=[k for k in pause if states[k] == "implemented"])
     if decisions is None:
         return result
     if decisions.keys() != set(review):
@@ -32,7 +35,7 @@ def plan(feature, roots, decisions=None):
         if action not in groups or not isinstance(reason, str) or not reason.strip():
             raise ValueError(f"{key} 缺少影响判断或理由")
         groups[action].append(key)
-    return dict(result, reopen=[k for k in groups["rework"] if states[k] == "resolved"],
+    return dict(result, reopen=[k for k in groups["rework"] if states[k] in ("integrated", "resolved")],
                 **groups)
 
 

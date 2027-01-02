@@ -215,15 +215,17 @@ def dispatch(args, *, startup=None, check=None):
             check_checkout = None
 
             def guard():
-                if check_checkout:
-                    check_checkout()
                 verify(lease, old)
                 verify(writer, current)
                 if graph_snapshot(feature) != versions:
                     raise ValueError("工单图有外部修改")
+                if check_checkout:
+                    check_checkout()
 
             guard()
-            active = any(s in ("claimed", "implemented", "integrated") for s in graph["statuses"].values())
+            active = any(state in ("claimed", "implemented", "integrated")
+                         or "repair" in tickets.get(tickets.resolve(key)).header
+                         for key, state in graph["statuses"].items())
             if acquiring and active:
                 raise ValueError("存在未结束的认领，须核查原占用")
             execution = feature / "execution.yaml"
@@ -265,13 +267,23 @@ def dispatch(args, *, startup=None, check=None):
                             claim = verified_claim(tickets.get(tickets.resolve(key)).header, owner, token)
                             if not isinstance(claim, dict) or claim.get("single"):
                                 raise ValueError("先核实并结束单票认领再编排")
-                if args.action == "integrate":
-                    from .integration import clean_head
-                    branch = tickets.get(path).header.get("claim", {}).get("branch")
+                open_repair = False
+                if args.action in ("integrate", "assess"):
+                    from .integration import clean_head, verify_repair_tip
+                    header = tickets.get(path).header
+                    branch = header.get("claim", {}).get("branch")
 
                     def check_checkout():
                         if clean_head(workspace, branch)[1] != args.expected_head:
                             raise ValueError("登记前集成头变化")
+                        if args.action == "integrate" and "repair" in header:
+                            verify_repair_tip(workspace, header["repair"], args.expected_head)
+                elif args.action == "claim" and "repair" in tickets.get(path).header:
+                    from .integration import repair_start
+                    open_repair = True
+
+                    def check_checkout():
+                        repair_start(args, tickets.get(path).header, owner, token, graph, create=open_repair)
                 elif args.action == "claim" and "integrated_heads" in graph:
                     from .integration import require_serial_start
                     issue = tickets.get(path).header["id"]
@@ -279,11 +291,17 @@ def dispatch(args, *, startup=None, check=None):
                     def check_checkout():
                         require_serial_start(args, owner, graph, issue)
                 status, data = prepare_change(args, owner, token, graph, path, versions)
-                if args.action == "integrate" and check:
+                if args.action in ("integrate", "assess") and check:
                     check()  # The host's landing checks may have changed baseline evidence.
+                if data is None:
+                    guard()
+                    return dict(ok=True, status=status, decision=args.decision)
                 if acquiring:
                     old, current = publish_pair(lease, old, writer, current,
                                                 json.dumps(owner).encode(), guard)
+                if open_repair:
+                    guard()
+                    open_repair = False
                 moved = False
 
                 def mark_moved():
@@ -293,7 +311,7 @@ def dispatch(args, *, startup=None, check=None):
                 def before_publish():
                     guard()
                     # The host snapshot includes the old ticket, so only recheck it before the swap.
-                    if args.action == "integrate" and check:
+                    if args.action in ("integrate", "assess") and check:
                         check()
 
                 try:
@@ -347,7 +365,11 @@ def prepare_change(args, owner, token, graph, path, versions):
         raise ValueError("工单旧状态不符")
     if (str(old[1]), old[2]) != (args.mtime_ns, args.sha256):
         raise ValueError("工单版本已变化")
-    if args.action == "integrate":
+    if args.action == "assess":
+        from .integration import assess
+        if not assess(args, ticket, owner, token, graph, path):
+            return ticket["status"], None
+    elif args.action == "integrate":
         from .integration import integrate
         body = integrate(args, ticket, owner, token, graph, path, body, nl)
     elif args.action.endswith("update"):
@@ -367,6 +389,11 @@ def start_claim(args, owner, token, ticket, graph):
         raise ValueError("实施者和基线不可为空")
     claim = dict(run=owner["run"], worker=args.worker, base=args.base,
                  workspace=owner["workspace"], started_at=datetime.now(timezone.utc).isoformat())
+    if "repair" in ticket:
+        if args.action != "claim":
+            raise ValueError("修复须由原编排方认领")
+        from .integration import bind_repair
+        claim["repair"] = bind_repair(ticket, args, owner, token, graph)
     if args.action == "single-claim":
         claim["single"] = True
     if getattr(args, "allocation", None):

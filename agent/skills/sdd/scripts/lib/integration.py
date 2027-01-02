@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import re
+import secrets
 
 from .acceptance import requirements_digest
 from .ownership import signature, verified_claim
@@ -69,6 +70,11 @@ def check_plan(landing):
     return plan, runners
 
 
+def verify_repair_tip(root, repair, head):
+    if git(root, "rev-parse", "--verify", "refs/heads/" + repair["branch"]) != head:
+        raise ValueError("修复分支与落地范围不符")
+
+
 def integrate(args, ticket, owner, token, graph, path, body, nl):
     key = ticket["id"]
     if SERIAL_POLICY is None:
@@ -86,6 +92,14 @@ def integrate(args, ticket, owner, token, graph, path, body, nl):
     landing = dict(issue=key, workspace=str(root), identity=identity, head=head,
                    claim=ticket["claim"]["signature"], requirements=requirements,
                    self_check=args.self_check, **direct(root, claim, head))
+    if "repair" in claim or "repair" in ticket:
+        repair = ticket.get("repair", {})
+        if (not signed_record(token, "repair:" + key, repair)
+                or repair["signature"] != claim.get("repair")
+                or repair["base"] != claim["base"]):
+            raise ValueError("修复签名或起点不符")
+        verify_repair_tip(root, repair, head)
+        landing["repair"] = ticket.pop("repair")
     review, runners = check_plan(landing)
     for run in runners:
         if not callable(run) or run() is not True:
@@ -104,17 +118,20 @@ def integrate(args, ticket, owner, token, graph, path, body, nl):
     return body.rstrip() + nl * 2 + b"## Evidence" + nl * 2 + line + nl
 
 
-def available(view, key):
+def latest_landing(parsed):
+    lines = [s for s in parsed.evidence.splitlines() if s.startswith(PREFIX)]
+    return json.loads(lines[0][len(PREFIX):])
+
+
+def available(view, key, *, historical=False):
     """A live signed landing permits implementation only, never acceptance."""
     try:
         parsed = view.get(view.resolve(key))
         claim = parsed.header["claim"]
-        lines = [s for s in parsed.evidence.splitlines() if s.startswith(PREFIX)]
-        if not lines:
-            return False
-        record = json.loads(lines[0][len(PREFIX):])
+        record = latest_landing(parsed)
         impact = parsed.header.get("impact")
-        if impact and (impact["action"] == "rework" or impact["requirements"] != claim["requirements_digest"]):
+        current = requirements_digest(view.feature, key)
+        if not historical and impact and (impact["action"] == "rework" or impact["requirements"] != current):
             return False
         token = os.environ.get("SDD_TOKEN", "")
         lease = view.feature / ".sdd-owner"
@@ -127,9 +144,15 @@ def available(view, key):
                 or not signed_record(token, key, claim)
                 or not signed_record(token, "integrate:" + key, record)
                 or record["claim"] != claim["signature"]
-                or record["requirements"] != requirements_digest(view.feature, key)
+                or record["requirements"] != claim["requirements_digest"]
                 or checkout(root) != record["identity"]):
             return False
+        if not historical and (record["requirements"] != current or "reassessment" in parsed.header):
+            review = parsed.header.get("reassessment")
+            if (not signed_record(token, "assess:" + key, review)
+                    or review["claim"] != claim["signature"] or review["requirements"] != current
+                    or review["impact"] != impact):
+                return False
         git(root, "merge-base", "--is-ancestor", record["head"], "HEAD")
         if git(root, "--literal-pathspecs", "diff", "--name-only",
                record["head"], "HEAD", "--", *record["paths"]):
@@ -177,3 +200,85 @@ def require_serial_start(args, owner, graph, issue):
         git(root, "merge-base", "--is-ancestor", landed, head)
     if any(s in ("claimed", "implemented") for s in graph["statuses"].values()):
         raise ValueError("串行工作区仍有活动认领")
+
+
+def historical_heads(view, graph):
+    return {k: available(view, k, historical=True)
+            for k, state in graph["statuses"].items() if state == "integrated"}
+
+
+def assess(args, ticket, owner, token, graph, path):
+    """Host-only decision under dispatch locks, before handing out repair work."""
+    from .change import _verified_decision
+    from .tickets import Snapshot
+
+    key = ticket["id"]
+    if (SERIAL_POLICY is None or owner.get("mode") != "dispatch"
+            or ticket["status"] not in ("integrated", "resolved")
+            or key in graph["unmet_dependencies"] or not _verified_decision(args.decision)
+            or not args.problem.strip()):
+        raise ValueError("缺少集成状态、问题或影响依据")
+    view = Snapshot(path.parent.parent)
+    original = available(view, key, historical=True)
+    landed = historical_heads(view, graph)
+    if not original or not all(landed.values()) or args.expected_head not in {original, *landed.values()}:
+        raise ValueError("集成头不可用，先隔离恢复")
+    action, reason, proof = args.decision
+    current = requirements_digest(view.feature, key)
+    if action == "unaffected" and available(view, key):
+        return False
+    if action != "rework":
+        impact = dict(action=action, reason=reason, requirements=current)
+        review = dict(claim=ticket["claim"]["signature"], requirements=current,
+                      impact=impact.copy(), proof=proof, head=args.expected_head)
+        review["signature"] = signature(token, "assess:" + key, review)
+        ticket.update(impact=impact, reassessment=review)
+        if action == "reverify":
+            ticket["status"] = "integrated"
+        return True
+    prior = latest_landing(view.get(path)).get("repair", {})
+    number = prior.get("number", 0) + 1
+    failures = prior["failures"] + 1 if prior.get("problem") == args.problem else 0
+    claim = ticket.pop("claim")
+    repair = dict(problem=args.problem, decision=args.decision, original=original,
+                  previous=claim, base=args.expected_head, number=number, failures=failures,
+                  branch=f"ticket-{key}-fix-{number}")
+    repair["signature"] = signature(token, "repair:" + key, repair)
+    ticket.pop("impact", None)
+    ticket.pop("reassessment", None)
+    ticket.update(status="pending", reason=reason, reopen_id=secrets.token_hex(16), repair=repair)
+    if failures >= 2:
+        ticket.update(status="blocked", unblock_when="停止自动修复，分析根因并确认修复方案")
+    return True
+
+
+def repair_start(args, ticket, owner, token, graph, *, create):
+    repair = ticket["repair"]
+    root = Path(owner["workspace"])
+    if (not signed_record(token, "repair:" + ticket["id"], repair)
+            or args.branch != repair["previous"]["branch"]
+            or clean_head(root, args.branch)[1] != args.base
+            or any(s in ("claimed", "implemented") for s in graph["statuses"].values())):
+        raise ValueError("须从核实的集成头开修复分支")
+    git(root, "merge-base", "--is-ancestor", repair["base"], args.base)
+    branch = repair["branch"]
+    ref = "refs/heads/" + branch
+    if create and not git(root, "for-each-ref", "--format=%(refname)", ref):
+        git(root, "branch", "--no-track", branch, args.base)
+    verify_repair_tip(root, repair, args.base)
+
+
+def bind_repair(ticket, args, owner, token, graph):
+    from .tickets import Snapshot
+
+    key = "repair:" + ticket["id"]
+    repair = ticket["repair"]
+    if not signed_record(token, key, repair):
+        raise ValueError("修复签名无效")
+    heads = historical_heads(Snapshot(Path(owner["feature"])), graph)
+    if not all(heads.values()) or args.base not in {repair["base"], *heads.values()}:
+        raise ValueError("先恢复集成头")
+    repair.pop("signature")
+    repair["base"] = args.base
+    repair["signature"] = signature(token, key, repair)
+    return repair["signature"]
