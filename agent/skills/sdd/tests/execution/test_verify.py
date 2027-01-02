@@ -1,0 +1,196 @@
+"""Isolated candidate checks through the verify operation."""
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+
+class Verify(unittest.TestCase):
+    def setUp(self):
+        tree = tempfile.TemporaryDirectory()
+        self.addCleanup(tree.cleanup)
+        self.root = Path(tree.name).resolve()
+        self.git("init", "-q")
+        self.a, self.d, self.e = [self.commit(name) for name in ("start", "one", "two")]
+        self.data = dict(candidate=self.e, base=self.a, targets=["development"],
+                         scope={"first": "01", "second": "02"},
+                         integrated={"01": self.d, "02": self.e},
+                         reviews={"high": "passed", "regular": "pending"},
+                         blockers=[], budget=3, busy=1, inputs="tools-v1", required=[])
+
+    def git(self, *args):
+        return subprocess.check_output(["git", "-C", self.root, *args], text=True).strip()
+
+    def commit(self, name):
+        (self.root / name).write_text(name)
+        self.git("add", name)
+        self.git("-c", "user.name=test", "-c", "user.email=test@example.org",
+                 "commit", "-qm", name)
+        return self.git("rev-parse", "HEAD")
+
+    def verify(self, **changes):
+        from scripts.lib.verify import verify
+        return verify(self.root, {**self.data, **changes})
+
+    def test_scope_and_candidate_before_preflight(self):
+        for changes in (dict(scope={"first": "01", "second": None}),
+                        dict(integrated={"01": self.d}), dict(candidate=self.d),
+                        dict(blockers=["open"]), dict(busy=3), dict(targets=[])):
+            with self.subTest(changes=changes):
+                result = self.verify(**changes)
+                self.assertFalse(result["ok"])
+                self.assertEqual(result["phase"], "blocked")
+        (self.root / "two").write_text("drift")
+        self.assertFalse(self.verify()["ok"])
+
+    def test_missing_entry_keeps_manual_plan_and_total_range(self):
+        result = self.verify(plan=["pytest", "lint"], required=["smoke"])
+        self.assertEqual(result["total"], ["one", "two"])
+        self.assertEqual(result["delta"], result["total"])
+        self.assertEqual(result["pending"], ["pytest", "lint", "smoke"])
+        self.assertFalse(result["ok"])
+        self.assertIn("全量", self.verify(base=None)["warnings"][0])
+
+    def project(self):
+        testing = self.root / "agent/dev/testing"
+        testing.mkdir(parents=True)
+        (testing / "run.sh").write_text('echo "$@ jobs=$AGENT_RELEASE_JOBS" >> .git/runs\n')
+        (testing / "regression.py").write_text("""
+import json
+from pathlib import Path
+
+class Gate:
+    def __init__(self, root):
+        self.root = root
+
+    def preflight(self, base):
+        Path(".git/preflight").write_text(str(base))
+
+    def inspect(self, *, targets, required, base):
+        checks = [dict(identity="case", suite="full", status="missing",
+                       required_by=["development", "affected"])]
+        return dict(scope=targets, baseline="snapshot", inputs={"tools":"v1"},
+                    ready=False, missing=["full", "integration"], changes=["missing"],
+                    checks=checks, round_id="")
+""")
+        self.git("add", "agent")
+        self.data["candidate"] = self.commit("project")
+        return self.root / ".git/runs"
+
+    def test_review_before_execution_and_delta_after_valid_result(self):
+        runs = self.project()
+        early = self.verify(reviews={"high": "pending", "regular": "passed"})
+        self.assertEqual(early["phase"], "preflight")
+        self.assertFalse(runs.exists())
+        self.assertEqual((self.root / ".git/preflight").read_text(), self.a)
+        first = self.verify()
+        self.assertTrue(first["ok"], first)
+        self.assertFalse(first["accepted"])
+        self.assertIn(f"--affected-base {self.a} jobs=2", runs.read_text())
+        later = self.commit("fix")
+        retry = self.verify(history=[first], candidate=later, busy=2)
+        self.assertTrue(retry["ok"], retry)
+        self.assertEqual(retry["delta"], ["fix"])
+        self.assertIn("one", retry["total"])
+        self.assertIn(f"--affected-base {first['candidate']} jobs=1", runs.read_text())
+        drift = self.verify(history=[first], candidate=later, inputs="tools-v2")
+        self.assertEqual(drift["delta"], drift["total"])
+
+    def test_full_round_repair_reuse_and_independent_obligations(self):
+        runs = self.project()
+        module = self.root / "agent/dev/testing/regression.py"
+        with module.open("a") as f:
+            f.write("""
+    def inspect(self, *, targets, required, base):
+        mode = Path(".git/mode").read_text()
+        missing = [] if mode == "ready" else ["integration"]
+        checks = [dict(identity=s, suite=s, status="missing" if s in missing else "passed",
+                       source="reuse", required_by=targets) for s in ("full", "integration")]
+        for target, item in (("release", "install"), ("source-install", "install-approval")):
+            if target in targets:
+                checks.append(dict(identity=item, suite=target, status="planned", command=[]))
+        for name in required:
+            checks.append(dict(identity=name, suite="targeted", status="planned",
+                               command=["bash","agent/dev/testing/run.sh","--suite",name]))
+        return dict(scope=targets, baseline="snapshot", inputs={"tools":"v1"},
+                    ready=not missing, missing=missing, changes=["round"] if mode=="mixed" else [],
+                    full="digest", integration="digest" if not missing else "",
+                    checks=checks, round_id="a"*32)
+
+    def ensure(self, baseline, **options):
+        assert baseline == "snapshot"
+        Path(".git/runs").write_text("repair integration\\n")
+        Path(".git/mode").write_text("ready")
+        return self.inspect(**options)
+""")
+        self.git("add", "agent")
+        self.data.update(candidate=self.commit("full"), targets=["regression"])
+        mode = self.root / ".git/mode"
+        mode.write_text("mixed")
+        self.assertFalse(self.verify()["ok"])
+        self.assertFalse(runs.exists())
+        mode.write_text("partial")
+        repaired = self.verify()
+        self.assertTrue(repaired["ok"], repaired)
+        self.assertEqual(runs.read_text(), "repair integration\n")
+        added = self.verify(targets=["release", "source-install"], busy=2, required=["extra"])
+        self.assertFalse(added["ok"])
+        self.assertTrue(added["regression_ready"])
+        self.assertEqual(added["pending"], ["install", "install-approval"])
+        self.assertEqual(runs.read_text(), "repair integration\n--suite extra jobs=1\n")
+
+    def test_operation_requires_explicit_candidate_and_targets(self):
+        import argparse
+        from scripts.lib.verify import register
+
+        parser = argparse.ArgumentParser()
+        register(parser.add_subparsers())
+        args = parser.parse_args(["verify", "--candidate", self.e, "--target", "development",
+                                  "--target", "release"])
+        self.assertEqual(args.candidate, self.e)
+        self.assertEqual(args.targets, ["development", "release"])
+
+    def test_project_required_and_targeted_outside_affected(self):
+        runs = self.project()
+        module = self.root / "agent/dev/testing/regression.py"
+        module.write_text(module.read_text().replace(
+            'return dict(scope=targets',
+            '''checks.extend(dict(identity=i, suite="full", status="missing", required_by=[reason])
+                      for i, reason in [("lint", "project"), ("pkg:extra", "targeted")])
+        return dict(scope=targets'''))
+        self.git("add", "agent")
+        result = self.verify(candidate=self.commit("mandatory"), required=["pkg:extra"])
+        self.assertTrue(result["ok"], result)
+        self.assertIn("--suite lint jobs=2", runs.read_text())
+        self.assertIn("--suite pkg:extra jobs=2", runs.read_text())
+
+    def test_incomplete_history_cannot_shrink_coverage(self):
+        self.project()
+        first = self.verify()
+        self.assertTrue(first["ok"], first)
+        later = self.commit("fix")
+        incomplete = dict(first, checks=[])
+        result = self.verify(candidate=later, history=[incomplete])
+        self.assertEqual(result["delta"], result["total"])
+        self.assertFalse(self.verify(candidate=later, required=["omitted"])["ok"])
+
+    def test_explicit_deferral_needs_evidence_and_review_is_candidate_bound(self):
+        runs = self.project()
+        scope = {"first": "01", "second": "02", "later": {"deferred": "decision-3"}}
+        result = self.verify(scope=scope, reviews=dict(self.data["reviews"], candidate=self.d))
+        self.assertFalse(result["ok"])
+        self.assertFalse(runs.exists())
+        result = self.verify(scope=scope)
+        self.assertTrue(result["ok"], result)
+        self.assertEqual(result["scope"], scope)
+
+    def test_failed_check_keeps_command_and_blocks_reuse(self):
+        self.project()
+        runner = self.root / "agent/dev/testing/run.sh"
+        runner.write_text("echo failed >&2\nexit 1\n")
+        self.git("add", "agent")
+        failure = self.verify(candidate=self.commit("failed"))
+        self.assertFalse(failure["ok"])
+        self.assertEqual(failure["checks"][0]["status"], "failed")
+        self.assertEqual(failure["checks"][0]["command"][-1], self.a)
+        self.assertIn("failed", failure["gaps"][0])
