@@ -51,9 +51,15 @@
 
 从技能根运行 `python -B scripts/sdd.py timing summary "$FEATURE"`，归档后仍用原活动绝对路径。跨工作区、临时证据和无产物任务从开始就共用 SDD_TIMING_RUN 和同一计时库。无目录时用原工作区路径作查询参数并保留该运行标识。每个逻辑调用单独设置 SDD_TIMING_EVENT，同一调用重试复用，新一轮换值。
 
-快速实现只记基础起止，不补建工单或报告。若无自动事件，在实施开始和结束分别运行 `python -B scripts/sdd.py timing start "$SDD_TIMING_DB" "$SDD_TIMING_RUN" - implement 1 "$BASE"` 和同参数的 ok、failed 或 interrupted 命令。BASE 用同一完整起点提交，无版本时用 40 个零。多票将 - 换为原票号，按重试次数递增轮次，用同一入口在实际派工、复用、等待、测试和返工边界补记自动事件未覆盖的区间。关键路径只标已核实的区段。
+快速实现只记基础起止，不补建工单或报告。若无自动事件，在实施开始和结束分别运行 `python -B scripts/sdd.py timing start "$SDD_TIMING_DB" "$SDD_TIMING_RUN" - implementation 1 "$BASE"` 和同参数的 ok、failed 或 interrupted 命令。BASE 用同一完整起点提交，无版本时用 40 个零。多票将 - 换为原票号，按重试次数递增轮次，用同一入口在实际派工、复用、等待、测试和返工边界补记自动事件未覆盖的区间。关键路径只标已核实的区段。
 
-用户要求深入分析时加 `--full`，例如 `python -B scripts/sdd.py timing summary "$FEATURE" --full`。并行区间取并集，分项可重叠，仅按可核实的原因记录等待。计时失败只提示，不改变必检结果。
+新写入使用 `clarification`、`specification`、`design`、`planning`、`implementation`、`review`、`verification`。验收、交付、等待等通用事件沿用原名。历史 `to-spec`、`to-tickets`、`implement`、测试事件 `test` 只在读取时分别归入规格、计划、实施、验证，原名见 `original_stage`。历史 `validation` 可能仅为证据操作，保留原类。按运行、票、归一阶段、轮次、候选去重。规格到验收从规格开始算，缺起点返回 null。
+
+首次、增量复验、发行安装分别设置 `SDD_TIMING_PHASE` 为 `initial`、`recheck`、`release`，手动记录也可用 `--phase`。未分类事件只进总计。默认同机同次启动，跨时钟用 `SDD_TIMING_CLOCK` 或 `--clock-id` 区分时间基准。起止保持相同分类和时钟。不同基准不合算历时、并集或并行度。
+
+摘要按秒列出总计和 `costs` 三组。执行并集 `work` 与累计工作量 `workload` 分列。已确认等待 `wait` 取审批、依赖、资源区间并集，可与执行重叠。观测窗口内未覆盖的时间记为 `unknown`。缺失值为 null，断点不全计入 `incomplete`。
+
+用户要求深入分析时运行 `python -B scripts/sdd.py timing summary "$FEATURE" --full`，查看阶段、各票、关键路径、峰值并行度和计数。手动执行轮次大于 1 计入 `retries`，其中验证复跑见 `counts.rerun`。自动调用标识不计轮次。按需追加 `--project-report PATH` 读取本次工程 report.json 的慢用例和验证错误，依据不足返回 null。计时失败只提示，不改变必检结果。
 
 ## 共识迁移与历史回放
 

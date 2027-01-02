@@ -194,7 +194,7 @@ def seal(feature, owner, token, versions, guard):
     return checked
 
 
-def dirty(root, main, feature, evidence, records, token):
+def dirty(root, main, feature, evidence, records, token, *, serial_inflight=False):
     if root != main and snapshot(root / ".sdd-writer") is not None:
         return True
     metadata = Path(git(root, "rev-parse", "--absolute-git-dir"))
@@ -202,8 +202,10 @@ def dirty(root, main, feature, evidence, records, token):
            ("MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "rebase-merge",
             "rebase-apply", "sequencer", "BISECT_START", "index.lock")):
         return True
+    # The original worker still owns source edits. Always inspect SDD metadata.
+    paths = ("--", ".sdd", ".sdd-writer") if serial_inflight and root == main else ()
     entries = git(root, "status", "--porcelain", "-z", "--untracked-files=all",
-                  "--ignore-submodules=none").split("\0")
+                  "--ignore-submodules=none", *paths).split("\0")
     ignored = git(root, "ls-files", "--others", "--ignored", "--exclude-standard",
                   "-z", "--", ".sdd").split("\0")
     entries.extend("?? " + name for name in ignored if name)

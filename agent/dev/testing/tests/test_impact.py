@@ -89,6 +89,46 @@ class Impact(unittest.TestCase):
             self.assertNotEqual(result.returncode, 0)
             self.assertIn(detail, result.stderr)
 
+    def test_split_reports_require_same_round_and_baseline(self):
+        batch = self.root / ".git"
+        env = dict(os.environ, TEST_ROUND_ID="r", TEST_BASELINE="b",
+                   AFFECTED_FULL_REPORT=str(batch / "full/report.json"))
+
+        def publish(name, labels, **overrides):
+            folder = batch / name
+            folder.mkdir(exist_ok=True)
+            (folder / "results.tsv").write_text("suite\texit_code\tlog\n")
+            plan, status = [], []
+            for label in labels:
+                key = label if label == "integration" else f"skill:{label}:{label}"
+                log = folder / f"{label}.log"
+                log.write_text("Ran 1 test in 0.1s\nOK\n")
+                if label == "integration":
+                    cases = folder / "integration.log.cases"
+                    cases.mkdir(exist_ok=True)
+                    (cases / "1").write_text(json.dumps({
+                        "collected": ["Case.test"], "skipped": [], "exit_code": 0,
+                        "timings": [{"id": "Case.test", "passed": True,
+                                     "passed_subtests": 0, "duration_ms": 1}]}))
+                plan.append(f"{label} {key}\n")
+                status.append(f"{label}\t0\t{log}\t1\t1\n")
+            (folder / "plan").write_text("".join(plan))
+            (folder / "status.tsv").write_text("".join(status))
+            subprocess.run([sys.executable, HERE / "reporting.py", folder, folder],
+                           env={**env, **overrides}, check=True, capture_output=True)
+
+        publish("full", ["demo", "reader", "leaf", "install"])
+        for overrides, mode in [(None, "full"), ({}, "affected"),
+                                ({"TEST_ROUND_ID": "other"}, "full"),
+                                ({"TEST_BASELINE": "other"}, "full")]:
+            with self.subTest(overrides=overrides):
+                if overrides is not None:
+                    publish("integration", ["integration"], **overrides)
+                result = subprocess.run([sys.executable, HERE / "affected.py", "--root",
+                                         self.root, "--candidate"], env=env,
+                                        capture_output=True, text=True)
+                self.assertIn("mode=" + mode, result.stdout, result.stderr)
+
     def test_same_round_full_failure_outside_selection_restores_full(self):
         report = self.root / ".git/full.json"
         report.write_text('{"baseline":"b","round_id":"r","complete":true,'
@@ -155,7 +195,7 @@ class Impact(unittest.TestCase):
                                 capture_output=True, text=True, env={**os.environ, "AFFECTED_LOCAL_GATE": "0"})
         self.assertIn("skill:install:install", result.stdout)
 
-    def test_gotchas_plan_and_receipts_cannot_jointly_drop_or_swap_suites(self):
+    def gotchas_checkout(self):
         sdd = self.skills / "sdd"
         support = sdd / "tests/support"
         support.mkdir(parents=True)
@@ -170,31 +210,63 @@ class Impact(unittest.TestCase):
         (self.skills / "install").rename(installer)
         (installer / "manifest.yaml").write_text("kind: skill\nname: agent-install\n")
         config = installer / "tests/suites.yaml"
-        config.write_text(config.read_text().replace("demo/**", "sdd/references/**")
+        (installer / "tests/cases/33_manifest_reference_indexes.sh").write_text("echo passed")
+        config.write_text(config.read_text().replace("check.sh", "33_manifest_reference_indexes.sh")
+                          .replace("demo/**", "sdd/references/**")
                           .replace("id: install", "id: agent-install"))
         self.commit()
-        title.write_text("# Changed\n")
+        return config, title
+
+    def test_committed_missing_or_weakened_installer_contract_blocks_both_phases(self):
+        config, title = self.gotchas_checkout()
+        original = config.read_text()
+        for bad in (original.split("    affected:")[0],
+                    original.replace("references/**", "references/gotchas.md"),
+                    original.replace("33_manifest_reference_indexes.sh", "check.sh")):
+            config.write_text(bad)
+            self.commit()
+            title.write_text("# Changed")
+            for phase in ("--candidate", "local"):
+                with self.subTest(rule=bad, phase=phase):
+                    result = subprocess.run(
+                        [sys.executable, HERE / "affected.py", "--root", self.root]
+                        + (["--candidate"] if phase == "--candidate" else []),
+                        env=dict(os.environ, AFFECTED_LOCAL_GATE=str(int(phase == "local"))),
+                        capture_output=True, text=True)
+                    self.assertEqual(result.returncode, 2, result.stdout)
+                    self.assertIn("agent-install/tests/suites.yaml", result.stderr)
+            result = self.verify_gotchas(["skill:sdd:sdd"])
+            self.assertEqual(result.returncode, 2, result.stderr)
+            self.assertIn("agent-install/tests/suites.yaml", result.stderr)
+            title.write_text("# Original\n")
+
+    def verify_gotchas(self, suites):
         folder = self.root / ".git"
-        (folder / "log").write_text("case-passed check.sh\n")
+        (folder / "log").write_text("case-passed check.sh\ncase-passed 33_manifest_reference_indexes.sh\n")
         checks = ["bash-guard", "shared-runtime", "test-core", "testing-tests",
                   "link-reachable", "bootstrap", "evaluation-routing",
                   "high-risk-acceptance", "integration"]
+        keys = checks + suites
+        rows = [{"identity": key, "status": "PASS", "execution": {"recorded": True},
+                 "verification": {"valid": True}, "evidence": {"artifact": "log"}}
+                for key in keys]
+        if "skill:sdd:sdd" in suites:
+            rows[len(checks)]["details"] = {
+                "collected": ["Case.required"],
+                "processes": [{"timings": [{"id": "Case.required"}]}]}
+        (folder / "report.json").write_text(json.dumps({"results": rows}))
+        return subprocess.run(
+            [sys.executable, HERE / "affected.py", "--root", self.root,
+             "--verify-local", folder], input="".join(f"{key} {key}\n" for key in keys),
+            capture_output=True, text=True)
+
+    def test_gotchas_plan_and_receipts_cannot_jointly_drop_or_swap_suites(self):
+        _, title = self.gotchas_checkout()
+        title.write_text("# Changed\n")
         required = ["skill:sdd:sdd", "skill:agent-install:agent-install"]
         for suites in (required, [], ["skill:reader:reader", "skill:leaf:leaf"]):
             with self.subTest(suites=suites):
-                keys = checks + suites
-                rows = [{"identity": key, "status": "PASS", "execution": {"recorded": True},
-                         "verification": {"valid": True}, "evidence": {"artifact": "log"}}
-                        for key in keys]
-                if suites == required:
-                    rows[len(checks)]["details"] = {
-                        "collected": ["Case.required"],
-                        "processes": [{"timings": [{"id": "Case.required"}]}]}
-                (folder / "report.json").write_text(json.dumps({"results": rows}))
-                result = subprocess.run(
-                    [sys.executable, HERE / "affected.py", "--root", self.root,
-                     "--verify-local", folder], input="".join(f"{key} {key}\n" for key in keys),
-                    capture_output=True, text=True)
+                result = self.verify_gotchas(suites)
                 if suites == required:
                     self.assertEqual(result.returncode, 0, result.stderr)
                 else:

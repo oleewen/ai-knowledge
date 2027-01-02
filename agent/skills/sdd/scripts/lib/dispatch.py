@@ -346,6 +346,8 @@ def command(args, graph):
                 raise ValueError("现场排程须提供剩余名额且不能混用 --accept")
             if not isinstance(data, dict) or {"ready", "dependencies", "tickets"} & data.keys():
                 raise ValueError("现场排程从 Feature 读取就绪票与依赖")
+            if graph.get("publication_blocker"):
+                raise ValueError(graph["publication_blocker"])
             if not graph["ok"] or "dependencies" not in graph:
                 raise ValueError("活动工单图检查未通过")
             from .publish import require_complete
