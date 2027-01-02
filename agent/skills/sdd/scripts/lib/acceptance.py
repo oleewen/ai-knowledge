@@ -301,6 +301,10 @@ def acceptance_errors(feature, issue=None, *, context=None, snapshot=None, graph
                 raise ValueError("已发布工单与现存工单不符")
             if not graph["ok"] or set(graph["statuses"].values()) != {"resolved"}:
                 raise ValueError("工单未全部完成")
+            if any(line.startswith("SDD-Integration-") for key in graph["statuses"]
+                   for line in snapshot.get(snapshot.resolve(key)).evidence.splitlines()):
+                from .completion import whole
+                context = whole(feature, graph, context, snapshot)
             _final(snapshot, graph["statuses"], context)
         return []
     except (ValueError, OSError, RuntimeError, yaml.YAMLError) as exc:
