@@ -111,6 +111,17 @@ class Receipt(TinyCheckout, unittest.TestCase):
         self.assertEqual(gate.preview()["missing"], ["integration"])
         self.assertEqual(gate.ensure()["full"], first["full"])
 
+    def test_existing_lock_symlink_cannot_be_reused(self):
+        gate = Gate(self.repo)
+        gate.root.mkdir()
+        outside = self.repo.parent / "outside"
+        outside.write_text("untouched")
+        (gate.root / "round.lock").symlink_to(outside)
+        with self.assertRaisesRegex(ValueError, "无法安全打开回归轮次锁"):
+            gate.ensure()
+        self.assertEqual(outside.read_text(), "untouched")
+        self.assertFalse((gate.root / "current.json").exists())
+
     def test_lock_symlink_cannot_create_external_file(self):
         gate = Gate(self.repo)
         gate.root.mkdir()
