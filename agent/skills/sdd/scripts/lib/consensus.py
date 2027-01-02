@@ -30,7 +30,13 @@ def _rows(text):
 
 def trace(text, expression):
     """Return the pinned digest and IDs whose current revision differs."""
+    pinned, changed, _ = _trace(text, expression)
+    return pinned, changed
+
+
+def _trace(text, expression):
     refs = _references(expression)
+    metadata = {}
     records = {number: {} for number in refs}
     current = {}
     formats = {}
@@ -51,6 +57,8 @@ def trace(text, expression):
                 raise ValueError(cells)
             _validate((f"D{number}", *cells[1:5]))
             current[number] = max(rev, current.get(number, 0))
+            if rev == refs[number]:
+                metadata[number] = f"D{number}@r{rev}\t{cells[1]}\t{cells[3]}\t{cells[4]}\n"
             cells = cells[:3]
         elif len(cells) == 2 and number not in current:
             current[number] = rev
@@ -69,7 +77,8 @@ def trace(text, expression):
         lines.append(f"D{number}@r{rev}\t{versions[rev]}\n")
         if current[number] != rev:
             changed.add(f"D{number}")
-    return digest("".join(lines).encode()), changed
+    details = "".join(metadata[n] for n in sorted(metadata))
+    return digest("".join(lines).encode()), changed, digest(details.encode()) if details else None
 
 
 _STATES = {"已确认", "否决", "延期", "未决"}
@@ -161,12 +170,11 @@ def impact(decision, scope, behaviors):
         raise ValueError(decision)
     for behavior, (refs, domains, consumes) in behaviors.items():
         linked = refs and int(decision[1:]) in _references(refs)
-        if not linked and scope and domains and scope.isdisjoint(domains):
-            continue
         if consumes is True:
             affected.add(behavior)
         elif consumes is not False:
-            unresolved.add(behavior)
+            if linked or not scope or not domains or not scope.isdisjoint(domains):
+                unresolved.add(behavior)
     return affected, unresolved
 
 
@@ -178,11 +186,16 @@ def bind(spec, spec_sha256, text, *, legacy=None, previous=None):
     if len(rows) != 1 or len(rows[0]) != 4:
         raise ValueError("需要唯一 R01")
     _, topic, refs, _ = rows[0]
-    pinned, changed = trace(text, refs)
+    pinned, changed, details = _trace(text, refs)
     binding = dict(spec=spec_sha256, topic=topic, decisions=pinned)
+    if details is not None:
+        binding["journal"] = details
     if legacy is not None:
         original, expected = legacy
-        if digest(original) != expected or trace(original.decode(), refs)[0] != pinned:
+        if digest(original) != expected:
+            raise ValueError("旧摘要不符")
+        old, _, old_details = _trace(original.decode(), refs)
+        if (old, old_details) != (pinned, details):
             raise ValueError("旧摘要或引用原文不符")
         binding["legacy"] = expected
     if previous is not None:

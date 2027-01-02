@@ -55,14 +55,32 @@ class ConsensusTests(unittest.TestCase):
         behaviors = {
             "退款/B1": ("D1", {"资金"}, True),
             "申诉/B2": ("", {"资金"}, False),
-            "申诉/B3": ("", {"资金"}, True),
+            "申诉/B3": ("", {"申诉"}, True),
             "通知/B4": ("D2", {"邮件"}, True),
+            "通知/B7": ("", {"邮件"}, None),
             "未知/B5": ("", None, None),
             "结算/B6": ("D8～D10", {"清算"}, True),
         }
         self.assertEqual(consensus.impact("D9", {"资金"}, behaviors),
-                         ({"退款/B1", "申诉/B3", "结算/B6"}, {"未知/B5"}))
+                         ({"退款/B1", "申诉/B3", "通知/B4", "结算/B6"}, {"未知/B5"}))
         self.assertIn("通知/B4", consensus.impact("D9", None, behaviors)[0])
+        self.assertIn("通知/B7", consensus.impact("D9", None, behaviors)[1])
+
+    def test_binding_rejects_edits_to_pinned_journal_metadata(self):
+        import hashlib
+
+        spec = "| R01 | 主题 | D1 | 退款 |".encode()
+        version = hashlib.sha256(spec).hexdigest()
+        row = "| D1@r1 | 已确认 | 审计 | 用户要求 | 资金 | - |"
+        binding, _ = consensus.bind(spec, version, row)
+        with self.assertRaises(ValueError):
+            consensus.bind(spec, version, row.replace("已确认", "否决"), previous=binding)
+        revised = row + "\n| D1@r2 | 否决 | 审计 | 政策调整 | 支付 | D1@r1 |"
+        self.assertEqual(consensus.bind(spec, version, revised, previous=binding),
+                         (binding, {"D1"}))
+        for old, new in (("已确认", "否决"), ("资金", "通知"), ("用户要求", "推测")):
+            with self.subTest(field=old), self.assertRaises(ValueError):
+                consensus.bind(spec, version, revised.replace(old, new), previous=binding)
 
     def test_switch_requires_original_bytes_and_matching_history(self):
         import hashlib
