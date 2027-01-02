@@ -104,6 +104,9 @@ class Gate:
         return self._inspect(*_inputs(self.repo))
 
     def _inspect(self, baseline, inputs):
+        if not self.runner.is_file():
+            return dict(round_id="", baseline=baseline, ready=False, missing=list(SUITES),
+                        inputs=inputs, changes=["plan"])
         plans = {name: self._expected(name, baseline) for name in SUITES}
         inputs["plan"] = hashlib.sha256(json.dumps(plans, sort_keys=True).encode()).hexdigest()
         changes = ["unknown"]
@@ -157,7 +160,7 @@ class Gate:
     def bind(self, plan):
         """Bind approval to inputs, independent of evidence acquired after preview."""
         state = self.preview()
-        self._bound_plan = state["inputs"]["plan"]
+        self._bound_plan = state.get("inputs", {}).get("plan")
         payload = json.dumps([str(self.repo), state["baseline"], self._bound_plan, plan], sort_keys=True)
         return dict(regression=state, approval=hashlib.sha256(payload.encode()).hexdigest())
 
@@ -172,6 +175,8 @@ class Gate:
     def ensure(self, baseline=None):
         if os.getenv("AGENT_REGRESSION_ACTIVE"):
             raise ValueError("禁止回归套件递归执行")
+        if not self.runner.is_file():
+            raise ValueError("缺少回归入口，须重新预览")
         if self.root.is_symlink():
             raise ValueError("回归目录不能为链接")
         self.root.mkdir(exist_ok=True)
