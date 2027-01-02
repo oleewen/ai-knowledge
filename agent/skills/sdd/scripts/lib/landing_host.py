@@ -31,7 +31,11 @@ with redirect_stdout(sys.stderr):
     result = getattr(gate, method)(base=sys.argv[1])
     if result is False:
         raise ValueError("工程预检失败")
-print("full" if method == "preflight" else result or "unknown")
+if method == "preflight":
+    result = "full"
+elif type(result) is not str or result not in ("affected", "full"):
+    raise ValueError("工程预检未返回有效覆盖范围")
+print(result)
 """
 
 
@@ -55,8 +59,9 @@ def preflight(root, base, observed=None):
         observed["command"] = command
     if proc.returncode:
         raise ValueError(f"{command}: {os.fsdecode(proc.stderr or proc.stdout)}")
-    if len(lines) != 2 or lines[1] not in ("affected", "full", "unknown"):
-        raise ValueError("工程预检未返回覆盖范围")
+    allowed = {"Gate.ticket_preflight": ("affected", "full"), "Gate.preflight": ("full",)}
+    if len(lines) != 2 or lines[1] not in allowed.get(command, ()):
+        raise ValueError(f"{command}: 工程预检未返回有效覆盖范围")
     if observed is not None:
         observed["coverage"] = lines[1]
     return True

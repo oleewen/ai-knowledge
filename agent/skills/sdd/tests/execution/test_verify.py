@@ -261,6 +261,29 @@ class Gate:
         self.assertTrue(result["ok"], result)
         self.assertEqual(result["scope"], scope)
 
+    def test_partial_verification_rejects_unconfirmed_coverage(self):
+        import json
+        runs = self.project()
+        module = self.root / "agent/dev/testing/regression.py"
+        module.write_text(module.read_text().replace("ready=False", "partial=True, ready=False") + """
+    def ticket_preflight(self, base, require_partial):
+        assert require_partial is True
+        return json.loads(Path(".git/result").read_text())
+""")
+        self.git("add", "agent")
+        head = self.commit("partial")
+        for value in (None, "unknown", "full", False, "affected"):
+            with self.subTest(value=value):
+                (self.root / ".git/result").write_text(json.dumps(value))
+                result = self.verify(candidate=head)
+                self.assertEqual(value == "affected", result["ok"], result)
+                row, = result["checks"]
+                self.assertEqual("passed" if value == "affected" else "failed", row["status"])
+                self.assertEqual(["Gate.ticket_preflight", "base=" + self.a, "require_partial=True"],
+                                 row["command"])
+                self.assertEqual([row["command"]], result["executed"])
+                self.assertFalse(runs.exists())
+
     def test_failed_check_keeps_command_and_blocks_reuse(self):
         self.project()
         runner = self.root / "agent/dev/testing/run.sh"

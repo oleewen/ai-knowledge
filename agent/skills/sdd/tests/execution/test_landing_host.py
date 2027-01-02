@@ -289,6 +289,20 @@ runpy.run_path({str(scripts / 'sdd.py')!r}, run_name="__main__")
                 self.assertEqual((command, coverage, "pass"),
                                  (gate["command"], gate["coverage"], gate["result"]))
 
+    def test_invalid_ticket_coverage_never_registers(self):
+        self.gate_fixture("    def ticket_preflight(self, base):\n"
+                          "        import json\n"
+                          "        return json.loads((self.root / '.git/result').read_text())\n"
+                          "    def preflight(self, base): pass\n")
+        version = test_ownership.version(self.fixture.ticket)
+        for value in (None, "unknown", "", True, False, 0, ["full"], "affected\n"):
+            with self.subTest(value=value):
+                (self.fixture.main / ".git/result").write_text(json.dumps(value))
+                error = str(self.invoke(True, fail=True))
+                self.assertIn("Gate.ticket_preflight", error)
+                self.assertEqual(version, test_ownership.version(self.fixture.ticket))
+                self.assertNotIn("SDD-Integration-v1 ", self.fixture.ticket.read_text())
+
     def test_failed_ticket_gate_never_retries_legacy_or_registers(self):
         self.gate_fixture("    def ticket_preflight(self, base): raise ValueError('broken consumer')\n"
                           "    def preflight(self, base): pass\n")
