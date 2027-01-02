@@ -112,7 +112,59 @@ sys.exit(result)
         self.assertIn("软链", result.stderr.decode())
         self.assertFalse(self.db.exists())
 
+    def test_acquire_never_inherits_parent_opt_in(self):
+        parent = self.db.parent
+        for child, root, ref in (("other", ".sdd", "other/.sdd/sub/../spec-demo"),
+                                 ("b", "custom", "spec-demo"),
+                                 ("linked", ".sdd", "alias/spec-demo")):
+            with self.subTest(child=child):
+                project = parent / child
+                (project / ".sdd").mkdir(parents=True)
+                (project / ".sdd/config.yaml").write_text("process_improvement: false")
+                folder = project / root
+                (folder / "spec-demo").mkdir(parents=True)
+                (folder / "sub").mkdir()
+                if child == "linked":
+                    (parent / "alias").symlink_to(folder)
+                flags = ["--root", "b/custom"] if child == "b" else []
+                db = project / "events.db"
+                result = self.cli("acquire", ref, *flags, "--workspace", child, "--run", "demo",
+                                  SDD_TIMING_DB=str(db), SDD_TIMING_RUN="demo")
+                self.assertEqual(result.returncode, 0, result.stdout)
+                self.assertFalse(db.exists())
+
+    def test_unknown_or_conflicting_project_skips_collection(self):
+        project = self.db.parent
+        (project / "custom/spec-demo").mkdir(parents=True)
+        (project / ".sdd/spec-demo").mkdir()
+        (project / "other").mkdir()
+        (project / "alias").symlink_to(project / ".sdd")
+        cases = (
+            ("release", "custom/spec-demo"),
+            ("acquire", "spec-demo", "--workspace", "other", "--run", "demo"),
+            ("release", "spec-demo", "--root", "missing"),
+            ("release", "alias/spec-demo"),
+        )
+        for index, args in enumerate(cases):
+            with self.subTest(args=args):
+                db = project / f"unknown-{index}.db"
+                self.cli(*args, SDD_TIMING_DB=str(db), SDD_TIMING_RUN="demo")
+                self.assertFalse(db.exists())
+
+    def test_custom_root_uses_explicit_child_workspace(self):
+        project = self.db.parent / "child"
+        (project / "custom/spec-demo").mkdir(parents=True)
+        (project / ".sdd").mkdir()
+        (project / ".sdd/config.yaml").write_text("process_improvement: true")
+        self.config.write_text("process_improvement: false")
+        result = self.cli("acquire", "spec-demo", "--root", "child/custom",
+                          "--workspace", "child", "--run", "demo",
+                          SDD_TIMING_DB=str(self.db), SDD_TIMING_RUN="demo")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertTrue(self.db.exists())
+
     def test_direct_queries_cannot_read_existing_events(self):
+        (self.config.parent / "spec-demo").mkdir()
         self.span("01", "review", 0, 5)
         before = self.db.read_bytes()
         for enabled in ("true", "false"):
@@ -175,7 +227,7 @@ sys.exit(main(sys.argv[2:], retro=True))
             self.cli(name, feature, **env)
         self.assertFalse(self.db.exists())
         for args in (("archive", feature, "--apply"), ("baseline", feature, "01",
-                     "--workspace", feature, "--evidence", "missing"), ("release", feature)):
+                     "--workspace", self.db.parent, "--evidence", "missing"), ("release", feature)):
             result = self.cli(*args, **env)
             self.assertEqual(result.returncode, 1, result.stderr)
             self.cli(*args, **env)
@@ -246,6 +298,7 @@ sys.exit(main(sys.argv[2:], retro=True))
     def test_optional_project_report_preserves_timing(self):
         import json
         self.span("01", "review", 0, 5)
+        (self.config.parent / "spec-demo").mkdir()
         source = self.db.parent / "report.json"
         slow = {"id": "case-1", "duration_ms": 320}
         source.write_text(json.dumps({"results": [{"details": {"slowest": [slow]}}],

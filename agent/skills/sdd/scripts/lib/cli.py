@@ -1,10 +1,11 @@
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
 from ..api import status
-from .workspace import read_record, resolve_feature, snapshot
+from .workspace import is_spec_name, read_record, resolve_feature, snapshot
 
 
 def read(args):
@@ -94,18 +95,45 @@ def improvement_enabled(project):
     return load_preferences(project).get("process_improvement") is True
 
 
-def feature_project(feature, root=None):
-    feature = Path(feature)
-    if feature.parent.name == "issues":
-        feature = feature.parent.parent
-    root = Path(root or ".sdd") if feature.parent == Path(".") else feature.parent
-    if root.name == "archive":
-        root = root.parent
-    if root.name == ".sdd":
-        return root.parent
-    # A custom Spec root is not itself a project configuration directory.
-    if root.resolve().is_relative_to(Path.cwd()):
-        return Path.cwd()
+def canonical_directory(path):
+    directory = Path(path).resolve(strict=True)
+    if not directory.is_dir() or directory != Path(os.path.abspath(path)):
+        raise ValueError("计时目录归属不明确")
+    return directory
+
+
+def timing_project(args, *, archived=False):
+    """Never infer project ownership from the caller's working directory alone."""
+    try:
+        workspace = getattr(args, "workspace", None)
+        if workspace is not None:
+            workspace = canonical_directory(workspace)
+        if not getattr(args, "feature", None):
+            return workspace if workspace == Path.cwd() else None
+
+        root = getattr(args, "root", None)
+        feature = Path(args.feature)
+        if feature.parent == Path("."):
+            feature = Path(root or ".sdd") / feature
+        if feature.parent.name == "issues":
+            resolve_feature(Path.cwd(), explicit=feature, root=root)
+            feature = feature.parent.parent
+        feature = canonical_directory(feature)
+        if not is_spec_name(feature.name):
+            return None
+        folder = feature.parent
+        if root is not None and canonical_directory(root) != folder:
+            return None
+        if archived and folder.name == "archive":
+            folder = folder.parent
+        if folder.name == ".sdd":
+            project = folder.parent
+            return project if workspace is None or workspace == project else None
+        # For custom roots require both explicit arguments to agree.
+        if root is not None and workspace == folder.parent:
+            return workspace
+    except (OSError, ValueError, RuntimeError):
+        pass
     return None
 
 
@@ -129,7 +157,7 @@ def timing_command(argv, retro):
         report.add_argument("run")
         args = parser.parse_args(argv)
         if args.action == "summary":
-            project = feature_project(args.feature)
+            project = timing_project(args, archived=True)
     try:
         if project is None or not improvement_enabled(project):
             if retro is True:
@@ -249,8 +277,7 @@ def main(argv=None, *, retro=False):
     event = None
     try:
         if argv[0] in TIMED_COMMANDS:
-            project = (feature_project(args.feature, args.root) if getattr(args, "feature", None)
-                       else Path(args.workspace))
+            project = timing_project(args)
             if project is not None and improvement_enabled(project):
                 from . import timing
                 event = timing.begin_command(argv[0], args, TIMED_COMMANDS[argv[0]])

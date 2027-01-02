@@ -119,7 +119,7 @@ class Archive(unittest.TestCase):
         self.addCleanup(cache.cleanup)
         with patch.dict(os.environ, SDD_TIMING_DB=os.path.join(cache.name, "run.db"),
                         SDD_TIMING_RUN="demo", SDD_TIMING_EVENT="dispatch"):
-            self.token = self.call("acquire", self.feature, "--workspace", self.root, "--run", "r")["token"]
+            self.token = self.call("acquire", self.feature, "--workspace", self.root.parent, "--run", "r")["token"]
             self.call("release", self.feature)
             with patch.dict(os.environ, SDD_TIMING_EVENT="precheck", SDD_ACCEPTANCE_CONTEXT="{}"):
                 for _ in range(2):
