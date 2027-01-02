@@ -413,8 +413,10 @@ runpy.run_path(sys.argv[0], run_name='__main__')
                 path.write_text(text.replace("## Outcome", f"## Outcome\n\n### {heading}"))
                 with self.assertRaises(ValueError):
                     parse_ticket(path)
-        path.write_text(text.replace("## Outcome", "## Outcome\n\n### SDD 设计快照说明"))
-        self.assertEqual(parse_ticket(path).snapshot, data["tickets"][0]["snapshot"])
+        for heading in ("SDD 设计快照说明", "SDD 设计快照 view", "SDD 设计快照", "SDD 设计快照 v2 说明"):
+            with self.subTest(heading=heading):
+                path.write_text(text.replace("## Outcome", f"## Outcome\n\n### {heading}"))
+                self.assertEqual(parse_ticket(path).snapshot, data["tickets"][0]["snapshot"])
 
     def test_design_survives_hidden_plan_and_evidence(self):
         from scripts.api import requirements_digest
@@ -522,6 +524,7 @@ runpy.run_path(sys.argv[0], run_name='__main__')
         self.assertEqual(parse_ticket(path).snapshot, batch["tickets"][0]["snapshot"])
         for damaged in (text.replace("订单号必填", "选填"), text.replace("v2 ", "v8 "),
                         text.replace("SDD 设计快照 v2", "SDD 设计快照说明"),
+                        text.replace("SDD 设计快照 v2", "SDD 设计快照 view"),
                         re.sub(r"(?m)^SDD-Snapshot-v2 .*", "", text),
                         text.replace("SDD-Snapshot-v2", "SDD-Snapshot-v1"),
                         text.replace("SDD-Snapshot-v2", "SDD-Snapshot-v3")):
