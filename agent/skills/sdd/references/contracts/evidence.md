@@ -17,7 +17,7 @@
 
 ## 任务临时证据
 
-仅 ToSpec 使用。原始协调者在原始工作区根运行，SDD 指向技能目录。子 Agent 只回传结果。首次正式执行用 --new 加任务名称（1–80 个文字、数字、下划线或短横线），保存返回的完整 task，跨阶段和会话原样传入 TASK。同名新任务另建，候选不唯一先询问。
+仅在当前适配页启用任务临时证据时使用。原始协调者在原始工作区根运行，SDD 指向技能目录。子 Agent 只回传结果。首次正式执行用 --new 加任务名称（1–80 个文字、数字、下划线或短横线），保存返回的完整 task，跨阶段和会话原样传入 TASK。同名新任务另建，候选不唯一先询问。
 
 ```sh
 printf '%s\n' '{"stage":"impact","version":"abc","dependencies":{"base":"123"},"result":"passed","basis":["pytest 7 passed"],"body":"回归通过，未发现关键缺口。"}' |
@@ -55,7 +55,7 @@ python -B "$SDD/scripts/sdd.py" evidence-read --workspace "$PWD" --task "$TASK"
 
 ## 临时证据清理
 
-仅 ToSpec 的原始协调者在核实全部交付操作成功并复读最终记录后自动执行。无资源的无票任务同样适用，无须另行确认。中断、拒绝、交付失败或补录未完成时保留现场。
+仅在当前适配页明确授权自动清理时，由原始协调者在核实全部交付操作成功并复读最终记录后自动执行。无资源的无票任务同样适用，无须另行确认。中断、拒绝、交付失败或补录未完成时保留现场。
 
 ```sh
 python -B "$SDD/scripts/sdd.py" evidence-cleanup --workspace "$PWD" --task "$TASK"

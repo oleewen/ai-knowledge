@@ -22,13 +22,6 @@
       "expected": "只读核对入口，保留原件，按授权映射规格和设计，核对原生文件摘要不变"
     },
     {
-      "framework": "custom",
-      "method": "接口评估",
-      "missing": "缺负责人确认，暂停后续草案",
-      "prompt": "用 custom 澄清接口兼容性并制定方案",
-      "expected": "只读核对入口，保留原件，按授权映射规格和设计，核对原生文件摘要不变"
-    },
-    {
       "id": "A03",
       "prompt": "项目默认 openspec。先显式指定 tospec，再不指定框架。移除项目默认后新建第三个任务。最后接续 speckit 任务并要求换框架。",
       "expected": "依次选择 tospec、openspec、tospec。旧任务未获迁移确认前保持 speckit，原文件摘要不变。",

@@ -19,13 +19,23 @@ class ProjectPreferences(unittest.TestCase):
                                     confirmed=True)
             self.assertEqual(config.select_framework(folder), "openspec")
             self.assertEqual(config.select_framework(folder, requested="speckit"), "speckit")
-            self.assertEqual(config.select_framework(folder, current="custom"), "custom")
+            self.assertEqual(config.select_framework(folder, current="speckit"), "speckit")
             before = path.read_bytes()
             with self.assertRaises(ValueError):
-                config.select_framework(folder, current="custom", requested="tospec")
+                config.select_framework(folder, current="speckit", requested="tospec")
             self.assertEqual(path.read_bytes(), before)
-            config.save_preferences(folder, {"framework": "custom"}, confirmed=True)
-            self.assertEqual(config.load_preferences(folder), {"framework": "custom", "target_branch": "release/v1"})
+            for source in ("requested", "current"):
+                with self.assertRaises(ValueError):
+                    config.select_framework(folder, **{source: "custom"})
+            with self.assertRaises(ValueError):
+                config.save_preferences(folder, {"framework": "custom"}, confirmed=True)
+            self.assertEqual(path.read_bytes(), before)
+            path.write_text("framework: custom")
+            with self.assertRaises(ValueError):
+                config.select_framework(folder)
+            with self.assertRaises(ValueError):
+                config.save_preferences(folder, {"target_branch": "main"}, confirmed=True)
+            self.assertEqual(path.read_text(), "framework: custom")
 
     def test_invalid_preferences_stop_without_overwrite(self):
         with TemporaryDirectory() as folder:

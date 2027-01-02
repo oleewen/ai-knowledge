@@ -1,7 +1,7 @@
 ---
 name: sdd
 description: >
-  明确调用 SDD、要求规格驱动开发、指定 ToSpec、Spec Kit、OpenSpec 或自定义规格流程、接续已有规格任务时启动。
+  明确调用 SDD、要求规格驱动开发、指定 ToSpec、Spec Kit、OpenSpec、接续已有规格任务时启动。
   支持 @sdd @grilling。普通复杂需求仅建议，单独点名其他技能、普通编程、只写 SDX 文档或讨论 SDD 时不接管。
 ---
 
