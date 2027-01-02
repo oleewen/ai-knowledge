@@ -20,3 +20,53 @@ class MarkdownTests(TestCase):
             self.assertTrue(result["diagnostics"])
         raw = b"> - ~~~\n>   # example\n>   ~~~\n# real\n"
         self.assertEqual(len(parse_markdown(raw)["sections"]), 1)
+
+    def test_container_bytes_and_fence(self):
+        from modules.core.foundation.common.markdown import markdown_spans
+        raw = "> - > 中\r\n>   > ~~~py opt\r\n>   > [x](fake)\r\n>   > ~~~\r\n".encode()
+        parsed = parse_markdown(raw)
+        end = len(raw)
+        self.assertEqual(parsed, dict(body_regions=[(0, 11), (end, end)], sections=[],
+                                      excluded=[dict(kind="fence", start_byte=11, end_byte=end)],
+                                      safe_eof_append=True, diagnostics=[]))
+        spans = markdown_spans(raw, parsed)
+        self.assertEqual(spans["body"], [dict(span=(0, 11), containers=(0, 2, 0))])
+        self.assertEqual(spans["fences"], [dict(span=(11, end), containers=(0, 2, 0),
+                                                marker="~~~", language="py", closed=True)])
+        changed = b"> ~~~\nplain\n~~~"
+        result = markdown_spans(changed, parsed)
+        self.assertEqual([d["span"] for d in result["diagnostics"]], [(0, 6), (12, 15)])
+
+    def test_code_and_inline_targets(self):
+        from modules.core.foundation.common.markdown import markdown_spans
+        raw = ("# 中文\r\n## 子\r\n\\` [真](路径(a)) ``[假](x)`a``\r\n"
+               "\r\n    [假](y)\r\n~~~\r\n[假](z)\r\n~~~\r\n`[假](q)").encode()
+        result = markdown_spans(raw, parse_markdown(raw))
+        self.assertEqual([raw[s:e] for s, e in result["inline_code"]], ["``[假](x)`a``".encode()])
+        self.assertEqual([raw[s:e] for s, e in result["targets"]], ["路径(a)".encode()])
+        self.assertEqual(result["diagnostics"][0]["code"], "unclosed_inline_code")
+
+    def test_reference_definitions_in_containers(self):
+        from modules.core.foundation.common.markdown import markdown_spans
+        raw = ("> - > [文][A]\r\n>   > [a]:\r\n>   >   <中文 文件> \"标题\"\r\n"
+               "\r\n[id]: one\r\n[ID]: two\r\n[bad]:\r\n\r\n[真](ok)").encode()
+        result = markdown_spans(raw, parse_markdown(raw))
+        self.assertEqual([raw[s:e] for s, e in result["targets"]],
+                         ["中文 文件".encode(), b"one", b"two", b"ok"])
+        self.assertEqual([d["code"] for d in result["diagnostics"]],
+                         ["ambiguous_reference", "missing_reference_target"])
+
+    def test_multiline_example_and_literal_destination(self):
+        from modules.core.foundation.common.markdown import markdown_spans
+        raw = b"> `code\r\n> [x](fake)` [a](<real path>)\r\n> [b]: next\r\n"
+        result = markdown_spans(raw, parse_markdown(raw))
+        self.assertEqual([raw[s:e] for s, e in result["targets"]], [b"real path", b"next"])
+        self.assertEqual(result["diagnostics"], [])
+
+    def test_unclosed_code_stops_at_next_item(self):
+        from modules.core.foundation.common.markdown import markdown_spans
+        raw = b"- `[x](fake)\n- [x](ok)\n- [a]:\n- other\n"
+        result = markdown_spans(raw, parse_markdown(raw))
+        self.assertEqual([raw[s:e] for s, e in result["targets"]], [b"ok"])
+        self.assertEqual([d["code"] for d in result["diagnostics"]],
+                         ["unclosed_inline_code", "missing_reference_target"])

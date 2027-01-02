@@ -1,4 +1,5 @@
 """Markdown byte ranges; keep all offsets relative to the original input."""
+from functools import lru_cache
 import re
 
 RE_FENCE = re.compile(rb"^ {0,3}(`{3,}|~{3,})([^\r\n]*)\r?\n?$")
@@ -33,6 +34,7 @@ def is_paragraph_line(line: bytes) -> bool:
     return True
 
 
+@lru_cache(maxsize=1)
 def _scan(content: bytes):
     """Locate body bytes outside metadata and code; report safe EOF appends."""
     offset = 0
@@ -43,6 +45,8 @@ def _scan(content: bytes):
     paragraph_open = False
     indented_code = False
     in_frontmatter = False
+    lines = {}
+    closed = set()
     regions = []
     excluded = []
     opening = 0
@@ -120,6 +124,8 @@ def _scan(content: bytes):
                 offset += line_size
                 continue
             indented_code = False
+        block_start = not paragraph_open or not line.strip() or RE_PARAGRAPH_BREAK.match(line)
+        lines[offset] = (tuple(containers), len(line), bool(block_start))
         match = RE_FENCE.match(line)
         if match:
             ticks, remainder = match.groups()
@@ -130,6 +136,7 @@ def _scan(content: bytes):
                     fence = ticks
             elif (ticks[:1] == fence[:1]
                   and len(ticks) >= len(fence) and not remainder.strip()):
+                closed.add(opening)
                 excluded.append(("fence", opening, offset + line_size))
                 fence = None
                 section_start = offset + line_size
@@ -141,16 +148,17 @@ def _scan(content: bytes):
         regions.append((section_start, len(content)))
     else:
         excluded.append(("frontmatter" if in_frontmatter else "fence", opening, len(content)))
-    return regions, safe_append, excluded
+    return regions, safe_append, excluded, lines, closed
 
 
 def body_regions(content: bytes):
-    return _scan(content)[:2]
+    regions, safe, *_ = _scan(content)
+    return regions.copy(), safe
 
 
 def parse_markdown(content: bytes):
     """Report ATX sections and safe byte ranges without normalizing line endings."""
-    regions, safe, excluded = _scan(content)
+    regions, safe, excluded, *_ = _scan(content)
     sections = []
     stack = []
     for start, end in regions:
@@ -175,6 +183,169 @@ def parse_markdown(content: bytes):
             offset += len(raw)
     diagnostics = [] if safe else [{"code": "unclosed_" + excluded[-1][0],
                                     "span": excluded[-1][1:]}]
-    return dict(body_regions=regions, safe_eof_append=safe, sections=sections,
+    return dict(body_regions=regions.copy(), safe_eof_append=safe, sections=sections,
                 excluded=[dict(kind=k, start_byte=a, end_byte=b) for k, a, b in excluded],
                 diagnostics=diagnostics)
+
+
+def markdown_spans(content: bytes, parsed: dict) -> dict:
+    """Query original half-open byte spans using the matching block scan."""
+    regions, _, excluded, lines, closed = _scan(content)
+    if (parsed["body_regions"] != regions or
+            [(x["kind"], x["start_byte"], x["end_byte"]) for x in parsed["excluded"]] != excluded):
+        parsed = parse_markdown(content)
+    body = []
+    fences = []
+    diagnostics = []
+    for start, end in parsed["body_regions"]:
+        for raw in content[start:end].splitlines(keepends=True):
+            body.append(dict(span=(start, start + len(raw)), containers=lines[start][0]))
+            start += len(raw)
+    for kind, start, end in excluded:
+        if kind != "fence":
+            continue
+        containers, size, _ = lines[start]
+        first = content[start:end].splitlines(keepends=True)[0].expandtabs(4)
+        marker, info = RE_FENCE.match(first[-size:]).groups()
+        fences.append(dict(span=(start, end), containers=containers, marker=marker.decode(),
+                           language=(info.split() or [b""])[0].decode(), closed=start in closed))
+        if start not in closed:
+            diagnostics.append(dict(code="unclosed_fence", span=(start, end)))
+    diagnostics.extend(d.copy() for d in parsed["diagnostics"] if d["code"] != "unclosed_fence")
+    code = []
+    targets = []
+    labels = set()
+    for start, end in _blocks(body, lines):
+        visible = _mask_code(content[start:end], start, code, diagnostics)
+        _inline_targets(visible, start, targets, diagnostics)
+        _definitions(content, visible, start, lines, labels, targets, diagnostics)
+    targets.sort()
+    diagnostics.sort(key=lambda item: item["span"])
+    return dict(body=body, fences=fences, inline_code=code, targets=targets,
+                diagnostics=diagnostics)
+
+
+def _blocks(body, lines):
+    start = end = 0
+    for item in body:
+        left, right = item["span"]
+        if left != end or lines[left][2]:
+            if start < end:
+                yield start, end
+            start = left
+        end = right
+    if start < end:
+        yield start, end
+
+
+def _mask_code(raw, base, code, diagnostics):
+    """Mask code without moving later targets. Only equal runs close a span."""
+    visible = bytearray(raw)
+    opening = None
+    for match in re.finditer(rb"`+", raw):
+        if opening is None:
+            pos = match.start()
+            while pos and raw[pos - 1:pos] == b"\\":
+                pos -= 1
+            if (match.start() - pos) % 2 == 0:
+                opening = match
+        elif opening[0] == match[0]:
+            start, end = opening.start(), match.end()
+            code.append((base + start, base + end))
+            visible[start:end] = re.sub(rb"[^\r\n]", b" ", raw[start:end])
+            opening = None
+    if opening is not None:
+        start = opening.start()
+        diagnostics.append(dict(code="unclosed_inline_code", span=(base + start, base + len(raw))))
+        visible[start:] = re.sub(rb"[^\r\n]", b" ", raw[start:])
+    return bytes(visible)
+
+
+def _inline_targets(raw, base, targets, diagnostics):
+    for match in re.finditer(rb"(?<!\\)\[[^\]\r\n]*\]\([ \t]*", raw):
+        target = _destination(raw, match.end())
+        if target:
+            start, end, pos = target
+            if re.compile(rb"""[ \t]*(?:(?:"[^"\r\n]*"|'[^'\r\n]*')[ \t]*)?\)""").match(raw, pos):
+                targets.append((base + start, base + end))
+                continue
+        diagnostics.append(dict(code="unclosed_link", span=(base + match.start(), base + match.end())))
+
+
+def _destination(raw, start):
+    """Return target bounds and cursor after any enclosing angle brackets."""
+    if raw.startswith(b"<", start):
+        match = re.compile(rb"<([^<>\r\n]*)>").match(raw, start)
+        if match:
+            return start + 1, match.end() - 1, match.end()
+        return None
+    depth = 0
+    pos = start
+    while pos < len(raw):
+        char = raw[pos:pos + 1]
+        if char == b"\\" and pos + 1 < len(raw):
+            pos += 1
+        elif char == b"(":
+            depth += 1
+        elif char == b")":
+            if depth == 0:
+                break
+            depth -= 1
+        elif char.isspace():
+            break
+        pos += 1
+    if not depth:
+        return start, pos, pos
+
+
+def _definitions(content, visible, base, lines, labels, targets, diagnostics):
+    pending = None
+    for raw in visible.splitlines(keepends=True):
+        end = base + len(raw)
+        containers, size, _ = lines[base]
+        # Only the prefix is tab-expanded by the block scanner for positioning.
+        skip = len(content[base:end].expandtabs(4)) - size
+        prefix = 0
+        column = 0
+        while column < skip:
+            column += 4 - column % 4 if content[base + prefix] == 9 else 1
+            prefix += 1
+        start = base + prefix
+        text = raw[prefix:].rstrip(b"\r\n")
+        base = end
+        definition = re.match(rb" {0,3}\[([^\[\]]+)\]:", text)
+        if pending:
+            if containers != pending["containers"] or definition or not text.strip():
+                diagnostics.append(pending["error"])
+            else:
+                target = _reference_target(text, start)
+                if target:
+                    targets.append(target)
+                else:
+                    diagnostics.append(pending["error"])
+            pending = None
+        if not definition:
+            continue
+        label = " ".join(definition[1].decode().casefold().split())
+        span = (start + definition.start(1), start + definition.end(1))
+        if label in labels:
+            diagnostics.append(dict(code="ambiguous_reference", span=span))
+        labels.add(label)
+        rest = text[definition.end():]
+        error = dict(code="missing_reference_target", span=span)
+        if not rest.strip():
+            pending = dict(containers=containers, error=error)
+        elif target := _reference_target(rest, start + definition.end()):
+            targets.append(target)
+        else:
+            diagnostics.append(error)
+    if pending:
+        diagnostics.append(pending["error"])
+
+
+def _reference_target(text, base):
+    target = _destination(text, len(text) - len(text.lstrip()))
+    if target:
+        start, end, pos = target
+        if pos == len(text) or text[pos:pos + 1].isspace():
+            return base + start, base + end
