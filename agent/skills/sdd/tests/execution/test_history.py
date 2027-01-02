@@ -1,4 +1,6 @@
+import sqlite3
 import tempfile
+from contextlib import closing
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -34,9 +36,9 @@ class History(unittest.TestCase):
                                    retro=True, output_success=True)
         return owner
 
-    def compare(self, **flags):
+    def compare(self, versions=("old", "new"), **flags):
         from scripts.lib.history import compare
-        return compare(self.db, self.project, self.owners, versions=("old", "new"),
+        return compare(self.db, self.project, self.owners, versions=versions,
                        **({"retro": True, "history": True} | flags))
 
     def test_explicit_only_project_bound_summary_first(self):
@@ -70,6 +72,20 @@ class History(unittest.TestCase):
         self.assertEqual(result["details"], [live.parent])
         self.assertEqual(result["raw"][live.parent]["status"], "failed")
         self.assertIn("ungrouped-details", result["bias"])
+
+    def test_unmaintained_expiry_is_read_only_and_scoped(self):
+        selected = self.add()
+        self.add()
+        self.owners = [selected]
+        self.now.return_value = 2592099
+        self.assertEqual(self.compare()["expired"], [])
+        self.now.return_value += 1
+        result = self.compare()
+        self.assertEqual(result["expired"], [selected.parent])
+        self.assertEqual(result["raw"], {})
+        self.assertEqual(self.compare(details=True)["expired"], [selected.parent])
+        with closing(sqlite3.connect(self.db)) as conn:
+            self.assertEqual(conn.execute("SELECT count(*) FROM spans").fetchone(), (2,))
 
     def test_faster_successes_do_not_hide_reliability_loss(self):
         for _ in range(10):
@@ -128,7 +144,55 @@ class History(unittest.TestCase):
         self.assertEqual(result["expired"], [old.parent, self.owners[1].parent])
         self.assertEqual(result["details"], [])
 
+    def test_unknown_version_cannot_turn_100_to_70_into_a_speedup(self):
+        self.add("unknown", full_seconds=100)
+        self.add("new", main_seconds=56, full_seconds=70)
+        pair = self.compare(("unknown", "new"))["tracks"]["real"]
+        self.assertFalse(pair["faster"])
+        self.assertFalse(pair["comparable"])
+        self.assertIn("version", pair["mismatch"])
+        self.assertEqual(pair["median_delta"], {})
+
     def test_unknown_recovery_count_is_not_zero(self):
         self.add("old", recoveries=None)
         group = self.compare()["tracks"]["real"]["groups"]["old"]
         self.assertIsNone(group["recoveries"])
+
+    def test_retries_are_separate_from_recoveries_and_unknown_is_preserved(self):
+        self.add("old", retries=2, recoveries=1)
+        self.add("old", retries=3, recoveries=0, status="failed")
+        self.owners.append(self.owners[-1].requirement())
+        self.add("new", retries=0)
+        self.add("new")
+        groups = self.compare()["tracks"]["real"]["groups"]
+        self.assertEqual(groups["old"]["retries"], 5)
+        self.assertEqual(groups["old"]["recoveries"], 1)
+        self.assertIsNone(groups["new"]["retries"])
+
+    def test_unknown_collection_times_do_not_infer_expiry_or_block_other_samples(self):
+        bad = self.add()
+        live = self.add()
+        with closing(sqlite3.connect(self.db)) as conn, conn:
+            conn.execute("UPDATE improvement_runs SET collected_at='unknown' WHERE run IN (?,?)",
+                         (bad.parent, bad.run))
+        for details in (False, True):
+            result = self.compare(details=details)
+            self.assertEqual(result["expiry_unknown"], [bad.parent])
+            self.assertEqual(result["expired"], [])
+            self.assertEqual(result["details"], [live.parent] if details else [])
+
+    def test_identical_missing_features_cannot_establish_comparability(self):
+        self.add("old", risk=None, environment="UNKNOWN")
+        self.add("new", risk=None, environment="UNKNOWN", main_seconds=56, full_seconds=70)
+        pair = self.compare()["tracks"]["real"]
+        self.assertCountEqual(pair["mismatch"], ["risk", "environment"])
+        self.assertFalse(pair["faster"])
+
+    def test_unpaired_events_cannot_produce_a_partial_history(self):
+        bad = self.add()
+        timing.record(self.db, "start", bad.run, "01", "review", 2, "a"*40, owner=bad)
+        with closing(sqlite3.connect(self.db)) as conn, conn:
+            conn.execute("DELETE FROM span_context WHERE run=? AND attempt=2", (bad.run,))
+        result = self.compare(details=True)
+        self.assertEqual(result["missing"], [bad.parent])
+        self.assertEqual(result["raw"], {})
