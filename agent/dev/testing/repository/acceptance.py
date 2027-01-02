@@ -4,12 +4,13 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
 
-from ..discovery import discover
+from ..discovery import _python_env, discover
 from ..receipt import read_evidence
 
 INSTALLER = "skill:agent-install:agent-install-python"
@@ -70,6 +71,20 @@ def reference(repo, root, state):
     rows = [r for r in json.loads(data)["results"] if r["identity"] == INSTALLER]
     if len(rows) != 1 or not rows[0]["details"].get("cases"):
         raise ValueError(f"缺少安装器功能用例 {INSTALLER}")
+    # Collect the unfiltered plan without running installer tests a second time.
+    env = _python_env(repo)
+    env.pop("PYTEST_ADDOPTS", None)
+    collected = subprocess.check_output(
+        [sys.executable, "-B", "-m", "pytest", "-p", "no:cacheprovider", "--collect-only",
+         "--color=no", "-q", "-o", "addopts=", str(tests)], cwd=repo, env=env, text=True)
+    expected = re.findall(r"(?m)^(\d+) tests? collected\b", collected)
+    actual = rows[0]["details"]["cases"]
+    log = read_evidence(root / "full" / rows[0]["evidence"]["artifact"])
+    if len(expected) != 1:
+        raise ValueError(f"无法核实安装器功能覆盖 {INSTALLER}")
+    expected = int(expected[0])
+    if type(actual) is not int or actual != expected or re.search(rb"\b[1-9]\d* deselected\b", log):
+        raise ValueError(f"安装器功能覆盖不完整 {INSTALLER} 应收 {expected} 实收 {actual}")
     return dict(identity=INSTALLER, runner=suite["runner"], path=str(tests.relative_to(repo)),
                 full=state["full"], integration=state["integration"],
                 integration_cases=installation_cases(repo, root, state),

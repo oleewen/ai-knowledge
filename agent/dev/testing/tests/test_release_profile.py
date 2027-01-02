@@ -60,6 +60,28 @@ class ReleaseCheckout(TinyCheckout):
 
 
 class ReleaseReuse(ReleaseCheckout, unittest.TestCase):
+    def test_filtered_installer_success_cannot_supply_full_coverage(self):
+        tests = self.repo / "agent/skills/agent-install/tests"
+        (tests / "test_more.py").write_text("def test_error(): pass\ndef test_rollback(): pass\n")
+        for options in ("-k test_install", "--ignore=agent/skills/agent-install/tests/test_more.py"):
+            with self.subTest(options=options), patch.dict(os.environ, PYTEST_ADDOPTS=options):
+                self.check_filtered_report(options)
+
+    def check_filtered_report(self, options):
+        gate = Gate(self.repo)
+        state = gate.ensure()
+        root = gate.root / state["round_id"]
+        report = json.loads((root / "full/report.json").read_bytes())
+        row, = [r for r in report["results"] if r["identity"] == acceptance.INSTALLER]
+        self.assertEqual(row["details"]["cases"], 1)
+        log = (root / "full" / row["evidence"]["artifact"]).read_text()
+        if options.startswith("-k"):
+            self.assertIn("1 passed, 2 deselected", log)
+        else:
+            self.assertNotIn("deselected", log)
+        with self.assertRaisesRegex(ValueError, "安装器功能覆盖"):
+            acceptance.reference(self.repo, root, state)
+
     def test_release_then_source_apply_reuses_only_this_checkout(self):
         calls = self.repo.parent / "calls"
         self.rules.write_text('REPOSITORY_QUICK=(smoke)\nrun_suite() { echo full >> "$CALLS"; echo OK; }\n')
