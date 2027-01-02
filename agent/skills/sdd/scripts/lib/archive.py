@@ -129,32 +129,77 @@ def check_links(feature, target, entries, tickets=None):
                 raise ValueError(f"归档将改变引用 {relative} → {link}")
 
 
+def _check_target(target):
+    parent = target.parent
+    if (parent.is_symlink() or (parent.exists() and not parent.is_dir())
+            or os.path.lexists(target)):
+        raise ValueError(f"归档目标冲突 {target}")
+
+
+def _preflight(feature, target, context=None):
+    from .recovery.transfer import require_idle
+
+    _check_target(target)
+    require_idle(feature)
+    entries = materials(feature)
+    for name in (".sdd-owner", ".sdd-writer"):
+        path = feature / name
+        if read_record(path, snapshot(path)):
+            raise ValueError("仍有活跃调度者")
+    if Path("execution.yaml") in entries:
+        from .recovery.baseline import verify_closed
+        verify_closed(feature)
+    view = Snapshot(feature)
+    errors = acceptance_errors(feature, snapshot=view, context=context)
+    if errors:
+        raise ValueError("；".join(errors))
+    check_links(feature, target, entries, view.tickets)
+    return entries
+
+
+def _verify_preflight(feature, target, entries):
+    _check_target(target)
+    if materials(feature) != entries:
+        raise ValueError(f"预检期间 Feature 已改变 {feature}")
+
+
+def preflight_checklist(items):
+    """Check all approved (source, target, acceptance context) rows without moving."""
+    checked = {}
+    with ExitStack() as locks:
+        for source, target, context in items:
+            feature = resolve_feature(Path.cwd(), explicit=source, root=source.parent)
+            if feature != source or target != feature.parent / "archive" / feature.name:
+                raise ValueError(f"归档清单路径不符 {source} → {target}")
+            if feature in checked:
+                raise ValueError(f"归档清单重复 {feature}")
+            if not isinstance(context, dict):
+                raise ValueError(f"缺少验收上下文 {feature}")
+            locks.enter_context(locked(feature))
+            try:
+                entries = _preflight(feature, target, context)
+            except (OSError, ValueError, RuntimeError) as exc:
+                raise ValueError(f"{feature}: {exc}") from exc
+            checked[feature] = target, entries
+        results = []
+        for feature, (target, entries) in checked.items():
+            _verify_preflight(feature, target, entries)
+            # Keep file snapshots comparable after a JSON evidence round trip.
+            manifest = {str(path): list(value) if isinstance(value, tuple) else value
+                        for path, value in entries.items()}
+            results.append(dict(state="completed", source=str(feature), target=str(target),
+                                materials=manifest))
+        return results
+
+
 def archive(args):
     feature = resolve_feature(Path.cwd(), explicit=args.feature, root=args.root or ".sdd")
     target = feature.parent / "archive" / feature.name
     with locked(feature):
-        parent = target.parent
-        if (parent.is_symlink() or (parent.exists() and not parent.is_dir())
-                or os.path.lexists(target)):
-            raise ValueError(f"归档目标冲突 {target}")
-        from .recovery.transfer import LOG, require_idle
-        require_idle(feature)
-        entries = materials(feature)
-        for name in (".sdd-owner", ".sdd-writer"):
-            path = feature / name
-            if read_record(path, snapshot(path)):
-                raise ValueError("仍有活跃调度者")
-        if Path("execution.yaml") in entries:
-            from .recovery.baseline import verify_closed
-            verify_closed(feature)
-        view = Snapshot(feature)
-        errors = acceptance_errors(feature, snapshot=view)
-        if errors:
-            raise ValueError("；".join(errors))
-        check_links(feature, target, entries, view.tickets)
-        if materials(feature) != entries:
-            raise ValueError("预检期间 Feature 已改变")
+        entries = _preflight(feature, target)
+        _verify_preflight(feature, target, entries)
         if args.apply:
+            from .recovery.transfer import LOG
             target.parent.mkdir(exist_ok=True)
             move_exclusive(feature, target)
             try:

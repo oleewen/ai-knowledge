@@ -35,6 +35,51 @@ class Archive(unittest.TestCase):
             self.assertEqual(before, self.snapshot())
         return data
 
+    def test_checklist_preflight_is_read_only(self):
+        from shutil import copytree
+        from scripts.lib.archive import preflight_checklist
+        from scripts.lib.ownership import locked
+
+        sources = [self.feature] + [copytree(self.feature, self.root / f"spec-{n}") for n in range(2, 5)]
+        items = [(src, self.root / "archive" / src.name, self.context) for src in sources]
+        retained = self.root / "retained"
+        retained.mkdir()
+        (retained / "proof").write_text("unique")
+        before = self.snapshot()
+        results = preflight_checklist(items)
+        self.assertEqual(json.loads(json.dumps(results)), results)
+        self.assertEqual([row["state"] for row in results], ["completed"] * 4)
+        self.assertEqual([row["target"] for row in results], [str(dst) for _, dst, _ in items])
+        self.assertFalse(self.target.parent.exists())
+        with locked(sources[3]), self.assertRaisesRegex(ValueError, "正在写入.*spec-4"):
+            preflight_checklist(items)
+        conflict = items[2][1]
+        conflict.mkdir(parents=True)
+        with self.assertRaisesRegex(ValueError, "归档目标冲突.*spec-3"):
+            preflight_checklist(items)
+        self.assertEqual(list(conflict.parent.iterdir()), [conflict])
+        self.assertTrue(all(src.is_dir() for src in sources))
+        self.assertEqual(before, self.snapshot())
+
+    def test_checklist_preflight_requires_current_evidence(self):
+        from scripts.lib.archive import preflight_checklist
+
+        before = self.snapshot()
+        for context in (None, dict(self.context, version="later"), dict(self.context, published_issues=[])):
+            with self.subTest(context=context), self.assertRaisesRegex(ValueError, "spec-demo"):
+                preflight_checklist([(self.feature, self.target, context)])
+        with self.assertRaisesRegex(ValueError, "清单路径"):
+            preflight_checklist([(self.feature, self.target.parent / "other", self.context)])
+        self.assertEqual(before, self.snapshot())
+
+        def changed_during_preview():
+            yield self.feature, self.target, self.context
+            (self.feature / "proof").write_text("late evidence")
+
+        with self.assertRaisesRegex(ValueError, "spec-demo"):
+            preflight_checklist(changed_during_preview())
+        self.assertFalse(self.target.parent.exists())
+
     def test_consensus_cannot_be_archived_with_an_explicit_root(self):
         self.root = self.root / "consensus"
         self.root.mkdir()

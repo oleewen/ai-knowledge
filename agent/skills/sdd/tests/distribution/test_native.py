@@ -157,14 +157,19 @@ class NativeStages(unittest.TestCase):
         for rule in ("统一确认一次", "禁止合入 `main`", "原始基线分支", "受委派者",
                      "无待处理资源", "git branch -d", "禁止强制", "不推送"):
             self.assertIn(rule, policy)
-        steps = ["1. **合并**", "2. **清理**", "3. **归档**"]
-        merge, clean, archive = [policy.index(step) for step in steps]
-        self.assertIn("释放前", policy)
-        self.assertIn("暂停全部收尾", policy)
+        steps = ["1. **合并**", "2. **整批预检**", "3. **归档**", "4. **清理**"]
+        merge, preview, archive, clean = [policy.index(step) for step in steps]
+        for rule in ("释放前", "暂停全部收尾", "未明确批准则不执行",
+                     "拒绝时保留现场，不合并、不归档、不清理", "保留工作区", "保留项"):
+            self.assertIn(rule, policy[:merge])
+        for rule in ("最终版本复验", "审查", "唯一证据"):
+            self.assertIn(rule, policy[merge:preview])
+        for rule in ("--dry-run", "preflight_checklist", "整批均不移动、不清理"):
+            self.assertIn(rule, policy[preview:archive])
+        self.assertIn("--apply", policy[archive:clean])
+        self.assertIn("全批核验", policy[archive:clean])
+        self.assertIn("实施分支", policy[clean:])
         self.assertIn(".sdd-writer", policy)
-        self.assertIn("--dry-run", policy[merge:clean])
-        self.assertIn("实施分支", policy[clean:archive])
-        self.assertIn("--apply", policy[archive:])
         acceptance = (refs / "contracts/acceptance.md").read_text()
         self.assertNotIn("scripts/sdd.py archive", acceptance)
         self.assertIn("finish.md#归档", acceptance.split("## 归档\n")[1])
