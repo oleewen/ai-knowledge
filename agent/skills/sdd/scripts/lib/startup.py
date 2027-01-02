@@ -19,19 +19,6 @@ from .tickets import Snapshot, execution_records, inspect_feature, load_ticket
 from .workspace import digest, export_materials, read_record, resolve_feature, resolve_issue, snapshot
 
 
-def register_startup(commands):
-    from .verify import register
-    register(commands)
-    for name in ("prepare", "start", "integrate", "complete"):
-        sub = commands.add_parser(name)
-        sub.add_argument("feature")
-        if name in ("start", "integrate"):
-            sub.add_argument("issue")
-        sub.add_argument("--root")
-        sub.add_argument("--apply", action="store_true")
-        sub.set_defaults(handler=command, operation=name, cannot_return=False)
-
-
 def command(args):
     data = json.load(sys.stdin, object_pairs_hook=unique_fields)
     if args.operation not in ("prepare", "start"):
@@ -464,12 +451,7 @@ def start(args):
     return result
 
 
-def progress(args, result):
-    feature = resolve_feature(Path.cwd(), explicit=args.feature, root=args.root)
-    lease = feature / ".sdd-owner"
-    owner = read_record(lease, snapshot(lease))
-    if not owner or not owner.get("startup"):
-        return
+def progress(feature, owner, result):
     steps = result["startup"] = {}
     try:
         token = os.environ.get("SDD_TOKEN", "")

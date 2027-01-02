@@ -1,5 +1,5 @@
 """Local POSIX dispatch and ticket ownership."""
-from contextlib import contextmanager, nullcontext
+from contextlib import nullcontext
 from datetime import datetime, timezone
 import ctypes
 import hmac
@@ -15,25 +15,7 @@ import yaml
 
 from .acceptance import acceptance_errors, requirements_digest
 from .tickets import Snapshot, inspect_feature, TicketLoader
-from .workspace import digest, read_record, resolve_feature, resolve_issue, snapshot, verify
-
-
-@contextmanager
-def locked(directory):
-    try:
-        import fcntl
-    except ImportError:
-        raise ValueError("当前环境缺少 fcntl，无法安全加锁，已拒绝写入") from None
-
-    fd = os.open(directory, os.O_RDONLY | os.O_DIRECTORY)
-    try:
-        try:
-            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            raise ValueError(f"正在写入 {directory}") from None
-        yield
-    finally:
-        os.close(fd)
+from .workspace import digest, locked, read_record, resolve_feature, resolve_issue, snapshot, verify
 
 
 def atomic_move(src, dst, exchange):

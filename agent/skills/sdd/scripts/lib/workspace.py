@@ -2,9 +2,32 @@
 
 import hashlib
 import json
+import os
 import re
 import sys
+from contextlib import contextmanager
 from pathlib import Path
+
+
+@contextmanager
+def locked(directory, *, read_only=False):
+    try:
+        import fcntl
+    except ImportError:
+        if read_only:
+            yield False
+            return
+        raise ValueError("当前环境缺少 fcntl，无法安全加锁，已拒绝写入") from None
+
+    fd = os.open(directory, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise ValueError(f"正在写入 {directory}") from None
+        yield True
+    finally:
+        os.close(fd)
 
 
 class WorkspaceError(ValueError):
