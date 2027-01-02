@@ -193,10 +193,27 @@ def conflicts(left, right):
             or bool(identities & other_ids or databases & other_databases or ports & other_ports))
 
 
-def resource_keys(resource):
-    """Exact keys for start after the coordinator has checked ancestor overlaps."""
+EXCLUSIVE = "sdd:v2:exclusive"
+
+
+def key_conflicts(busy, resources):
+    """Legacy names compare exactly. Physical paths also reserve their descendants."""
+    if not busy:
+        return False
+    if EXCLUSIVE in busy or EXCLUSIVE in resources or not busy.isdisjoint(resources):
+        return True
+
+    def paths(keys):
+        return conflict_keys(Path(key[5:]) for key in keys if key.startswith("path:/"))
+
+    return overlaps(paths(busy), paths(resources))
+
+
+def resource_keys(resource, exclusive=False):
+    """Carry physical occupancy into start."""
     paths, _, identities, databases, ports = resource
-    return sorted([f"path:{path}" for path in paths]
+    return sorted(([EXCLUSIVE] if exclusive else [])
+                  + [f"path:{path}" for path in paths]
                   + [f"inode:{device}:{inode}" for device, inode in identities]
                   + [f"db:{name}" for name in databases]
                   + [f"port:{port}" for port in ports])
@@ -207,7 +224,8 @@ def physical_batch(ready, active, active_ids, tasks, limit, serial_safe):
     busy = [declaration(item, physical=True) for item in active]
     if None in busy or SERIAL_ONLY in busy:
         raise ValueError("在途物理资源无法界定")
-    occupied = dict(zip(active_ids, busy))
+    occupied = {key: resource_keys(resource, item.get("exclusive"))
+                for key, resource, item in zip(active_ids, busy, active)}
     exclusive_busy = any(item.get("exclusive") for item in active)
     batch, deferred = [], []
     for key in ready:
@@ -226,13 +244,13 @@ def physical_batch(ready, active, active_ids, tasks, limit, serial_safe):
             continue
         if any(conflicts(resource, other) for other in busy):
             continue
-        occupied[key] = resource
+        occupied[key] = resource_keys(resource, exclusive)
         busy.append(resource)
         batch.append(key)
         if exclusive:
             break
     return dict(batch=batch, deferred=deferred,
-                resources={key: resource_keys(value) for key, value in occupied.items()})
+                resources=occupied)
 
 
 def propose(data, *, preflight=False, limit=None):
@@ -314,7 +332,7 @@ def propose(data, *, preflight=False, limit=None):
                 continue
             busy.append(resources)
             batch.append(key)
-        elif busy.isdisjoint(resources):
+        elif not key_conflicts(busy, resources):
             busy.update(resources)
             batch.append(key)
     return dict(batch=batch)

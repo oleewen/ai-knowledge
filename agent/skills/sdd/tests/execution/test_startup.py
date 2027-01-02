@@ -271,6 +271,26 @@ class Startup(unittest.TestCase):
                     worker="two", evidence="evidence/base.txt", authorized=True, host_confirmed=True,
                     resources={"01": ["db"], "02": ["db"]})
         self.request("start", data, "02", fail=True)
+        from scripts.lib.dispatch import propose
+
+        def keys(issue, tree, **options):
+            item = dict(workspace=str(self.root / tree), **options)
+            request = dict(resource_version=2, ready=[issue], active=[], serial_safe=True,
+                           candidates={issue: item})
+            return propose(request, preflight=True)["resources"][issue]
+
+        one = keys("01", "one", exclusive=True)
+        two = keys("02", "two", planned=True)
+        self.request("start", dict(data, resources={"01": one, "02": two}), "02", fail=True)
+        self.assertFalse((self.root / "two").exists())
+        cache = self.root / "cache"
+        for left, right in ((cache, cache / "db"), (cache / "db", cache)):
+            resources = {"01": keys("01", "one", shared=[str(left)]),
+                         "02": keys("02", "two", planned=True, shared=[str(right)])}
+            self.request("start", dict(data, resources=resources), "02", fail=True)
+        resources = {"01": keys("01", "one", shared=[str(cache)]),
+                     "02": keys("02", "two", planned=True, shared=[str(self.root / "cache2")])}
+        self.request("start", dict(data, resources=resources), "02")
         data["resources"]["02"] = ["other"]
         plan = self.request("start", data, "02")
         data.update(plan["ticket_version"], revision=plan["revision"])
