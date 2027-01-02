@@ -26,6 +26,23 @@ CANDIDATE = {
 }
 
 
+def is_legacy(root):
+    manifest = root / "agent/skills/sdd/manifest.yaml"
+    return yaml.safe_load(manifest.read_bytes())["dependencies"] == LEGACY["sdd"][2]
+
+
+def candidate_source(root, candidate):
+    # Any deviation from the historical declaration must face the full candidate audit.
+    if not is_legacy(root):
+        return root
+    if not candidate:
+        raise ValueError("legacy only: set SDD_I05_CANDIDATE for combined replay")
+    source = Path(candidate).resolve()
+    if is_legacy(source):
+        raise ValueError("SDD_I05_CANDIDATE points to a legacy distribution")
+    return source
+
+
 def closure(lock, generation):
     expected = {"legacy": LEGACY, "candidate": CANDIDATE}[generation]
     packages = lock["packages"]
