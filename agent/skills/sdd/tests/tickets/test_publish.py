@@ -659,7 +659,12 @@ runpy.run_path(sys.argv[0], run_name='__main__')
 
         rule = "C01 v2.1 仅待审 可通过"
         read_lines({"C01": "v2.1"}, rule)
-        read_lines({}, "无，两行为独立")
+        for marker in ("无", "无。", "无.", "无共享约束", "无共享约束。", "无共享约束."):
+            with self.subTest(marker=marker):
+                read_lines({}, marker)
+        for invalid in ("无。C02 unknown 禁止", "无共享约束：C02 v1 禁止", "无，两行为独立", "无。。"):
+            with self.subTest(invalid=invalid), self.assertRaisesRegex(ValueError, "共享约束"):
+                read_lines({}, invalid)
         for extra in ("C02 unknown 禁止", "退款 v1. 禁止", "C02", "C02 禁止", "- C02 v1 禁止"):
             with self.subTest(extra=extra), self.assertRaisesRegex(ValueError, "共享约束"):
                 read_lines({"C01": "v2.1"}, rule + "\n" + extra)

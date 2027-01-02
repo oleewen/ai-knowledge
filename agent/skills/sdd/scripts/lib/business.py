@@ -58,7 +58,7 @@ def read(content, left, right, headings, visible):
         raise ValueError("业务快照或正文摘要不匹配")
     texts = {}
     declared = source["shared"]
-    if not declared and len(shared) == 1 and re.fullmatch(r"无(?:共享约束)?(?:[，,：:。].*)?", shared[0]):
+    if not declared and len(shared) == 1 and re.fullmatch(r"无(?:共享约束)?[。.]?", shared[0]):
         return source, texts
     for line in shared:
         parts = line.split(maxsplit=2)
