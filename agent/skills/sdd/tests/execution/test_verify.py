@@ -115,6 +115,9 @@ class Gate:
         self.assertTrue(result["ok"], result)
         self.assertFalse(result["regression_ready"])
         self.assertEqual(["--affected", "--affected"], dispatched())
+        expected = ["Gate.ticket_preflight", "base=" + base, "require_partial=True"]
+        self.assertIn(expected, result["executed"])
+        self.assertTrue(any(row["command"] == expected for row in result["checks"]))
         self.assertTrue(landing_host.preflight(self.root, self.a))
         self.assertEqual(["--affected", "--affected", "--preflight"], dispatched())
 
@@ -122,6 +125,11 @@ class Gate:
         self.git("-c", "user.name=test", "-c", "user.email=test@example.org", "commit", "-qam", "broken")
         with self.assertRaisesRegex(ValueError, "demo"):
             landing_host.preflight(self.root, base)
+        failed = self.verify(candidate=self.git("rev-parse", "HEAD"), base=base)
+        self.assertFalse(failed["ok"])
+        self.assertIn(expected, failed["executed"])
+        self.assertTrue(any(row["command"] == expected and row["status"] == "failed"
+                            for row in failed["checks"]))
 
     def test_review_before_execution_and_delta_after_valid_result(self):
         runs = self.project()

@@ -257,6 +257,47 @@ runpy.run_path({str(scripts / 'sdd.py')!r}, run_name="__main__")
         self.invoke(True, fail=True)
         self.assertEqual(version, test_ownership.version(self.fixture.ticket))
 
+    def gate_fixture(self, methods):
+        self.prepare()
+        f = self.fixture
+        gate = f.main / "agent/dev/testing/regression.py"
+        gate.parent.mkdir(parents=True)
+        gate.write_text("class Gate:\n    def __init__(self, root): self.root = root\n" + methods)
+        f.git(f.main, "add", gate)
+        f.git(f.main, "commit", "-qm", "gate")
+        head = f.git(f.main, "rev-parse", "HEAD")
+        self.request.update(base=head, expected_head=head, commit=head)
+        self.grant.update(expected_head=head, commit=head)
+        self.grant["checks"].append("preflight")
+        self.preview()
+
+    def test_landing_records_dispatched_gate_and_coverage(self):
+        for methods, command, coverage in (
+            ("    def preflight(self, base): pass\n", "Gate.preflight", "full"),
+            ("    def ticket_preflight(self, base): return 'affected'\n"
+             "    def preflight(self, base): raise AssertionError()\n", "Gate.ticket_preflight", "affected"),
+            ("    def ticket_preflight(self, base): return 'full'\n"
+             "    def preflight(self, base): pass\n", "Gate.ticket_preflight", "full"),
+        ):
+            with self.subTest(command=command, coverage=coverage):
+                self.gate_fixture(methods)
+                self.invoke(True)
+                line = next(line for line in self.fixture.ticket.read_text().splitlines()
+                            if line.startswith("SDD-Integration-v1 "))
+                diff, gate = json.loads(line.split(" ", 1)[1])["review"]["checks"]
+                self.assertEqual("diff-check", diff["command"])
+                self.assertEqual((command, coverage, "pass"),
+                                 (gate["command"], gate["coverage"], gate["result"]))
+
+    def test_failed_ticket_gate_never_retries_legacy_or_registers(self):
+        self.gate_fixture("    def ticket_preflight(self, base): raise ValueError('broken consumer')\n"
+                          "    def preflight(self, base): pass\n")
+        version = test_ownership.version(self.fixture.ticket)
+        result = str(self.invoke(True, fail=True))
+        self.assertIn("Gate.ticket_preflight", result)
+        self.assertIn("broken consumer", result)
+        self.assertEqual(version, test_ownership.version(self.fixture.ticket))
+
     def test_project_preflight_is_mandatory_and_receives_no_lease(self):
         self.prepare()
         f = self.fixture

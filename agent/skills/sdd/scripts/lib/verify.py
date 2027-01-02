@@ -239,7 +239,9 @@ def execute(root, out, state, options):
     if full and not complete_round(state):
         raise ValueError("缺同轮全量证据")
     runner = ["bash", "agent/dev/testing/run.sh"]
-    affected = runner + ["--affected", "--affected-base", options["base"]]
+    partial = not full and state.get("partial") is True
+    affected = (["Gate.ticket_preflight", "base=" + options["base"], "require_partial=True"]
+                if partial else runner + ["--affected", "--affected-base", options["base"]])
     for row in checks:
         if row["status"] == "passed":
             continue
@@ -257,8 +259,10 @@ def execute(root, out, state, options):
         if command not in out["executed"]:
             out["executed"].append(command)
             try:
-                if not full and command == affected and state.get("partial") is True:
-                    gate(root, out, "ticket_preflight", base=options["base"], require_partial=True)
+                if partial and command == affected:
+                    coverage = gate(root, out, "ticket_preflight", base=options["base"], require_partial=True)
+                    if coverage != "affected":
+                        raise ValueError("定向检查未确认受影响范围")
                 else:
                     run(root, out, command)
             except (ValueError, OSError):

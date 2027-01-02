@@ -372,7 +372,16 @@ main() {
     run_integration "$pattern"
     return
   fi
-  local allow_consumers="$RUN_INTEGRATION"
+  local allow_consumers="$RUN_INTEGRATION" ticket=0
+  if [[ "${AFFECTED_LOCAL_GATE:-}" == 1 && -n "$RESULTS_DIR" && ${#AFFECTED_BASE_ARGS[@]} -gt 0 ]]; then
+    if [[ "$SUITE" == integration ]]; then
+      read_affected || test_fail "Integration 影响分析失败"
+      [[ "$MODE" == affected && "$RUN_INTEGRATION" == 1 ]] || test_fail "Integration 影响范围已变化"
+      ticket=1
+    elif [[ -z "$SUITE" && "$MODE" == affected && "$RELEASE" == 0 ]]; then
+      ticket=1
+    fi
+  fi
   local -a suites=()
   local s
   if [[ -n "$SUITE" ]]; then
@@ -426,7 +435,8 @@ main() {
     REPOSITORY_PREFLIGHT="${REPOSITORY_PREFLIGHT:-custom}" "${check[@]}" "${extra[@]}" <<<"$plan"
     if (( PREFLIGHT )); then return 0; fi
   elif [[ "$LIST" == 0 && "$project" == 1 &&
-          ( "$SUITE" == integration || "$RUN_INTEGRATION" == 1 ) ]]; then
+          ( "$SUITE" == integration || "$RUN_INTEGRATION" == 1 ) &&
+          "$ticket" == 0 ]]; then
     # A standalone integration run has no Full plan. Check it without dispatching Full.
     local full_plan
     full_plan="$(MODE=full STRICT=1 plan_suites "${required[*]}")"

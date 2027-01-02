@@ -217,6 +217,70 @@ class Impact(unittest.TestCase):
         self.commit()
         return config, title
 
+    def test_ticket_integration_does_not_run_full_consumers(self):
+        import shutil
+        from unittest.mock import patch
+        from agent.dev.testing.regression import Gate
+
+        # This checkout has its own runner and never invokes the parent suites.
+        env = patch.dict(os.environ, AGENT_REGRESSION_ACTIVE="", TEST_PYTHON=sys.executable,
+                         PYTHON=sys.executable)
+        env.start()
+        self.addCleanup(env.stop)
+        self.gotchas_checkout()
+        testing = self.root / "agent/dev/testing"
+        shutil.copytree(HERE, testing, ignore=shutil.ignore_patterns("tests"))
+        lib = Path("agent/modules/core/foundation/scripts/lib")
+        shutil.copytree(HERE.parents[2] / lib, self.root / lib)
+        with (testing / "repository/profiles.sh").open("a") as stream:
+            stream.write('\nrun_suite() { echo OK; }\n')
+        probe = testing / "preflight.py"
+        probe.write_text(probe.read_text().replace('if __name__ == "__main__":',
+            'if __name__ == "__main__":\n'
+            '    with Path(".git/probes").open("a") as log: print(*sys.argv[1:], file=log)'))
+        (self.skills / "sdd/tests/test_demo.py").write_text(
+            "import unittest\nclass Case(unittest.TestCase):\n"
+            "    def test_required(self): pass\n")
+        (self.skills / "sdd/tests/support/test_ids.json").write_text(
+            '{"old":"test_demo.Case.test_required"}')
+        integration = testing.parent / "integration"
+        integration.mkdir()
+        (integration / "test_one.py").write_text(
+            "import unittest\nfrom pathlib import Path\nclass Case(unittest.TestCase):\n"
+            "    def test_run(self): Path(__file__).parents[3].joinpath('.git/ran').touch()\n")
+        path = self.skills / "sdd/scripts/lib/verify.py"
+        path.parent.mkdir(parents=True)
+        path.touch()
+        (self.root / ".gitignore").write_text(".agent-regression/\n")
+        self.commit()
+        path.write_text("# only change\n")
+        gate = Gate(self.root)
+        trace = self.root / ".git/probes"
+        trace.touch()
+        ran = self.root / ".git/ran"
+
+        def consumers():
+            return [line for line in trace.read_text().splitlines() if "--consumers" in line]
+
+        self.assertEqual("affected", gate.ticket_preflight("HEAD"))
+        self.assertTrue(ran.exists())
+        self.assertEqual([], consumers())
+        ran.rename(self.root / ".git/ticket")
+        state = gate.ensure(targets=["development"], base="HEAD")
+        self.assertFalse(state["ready"])
+        self.assertTrue(ran.exists())
+        self.assertEqual([], consumers())
+        standalone = subprocess.run(["bash", testing / "run.sh", "--suite", "integration"],
+                                    cwd=self.root, capture_output=True, text=True)
+        self.assertNotEqual(standalone.returncode, 0)
+        self.assertEqual(1, len(consumers()))
+        self.assertIn("--project", consumers()[0])
+        (self.root / "unknown").touch()
+        with self.assertRaisesRegex(ValueError, "回归预检失败"):
+            gate.ticket_preflight("HEAD")
+        self.assertEqual(2, len(consumers()))
+        self.assertIn("--project", consumers()[1])
+
     def test_committed_missing_or_weakened_installer_contract_blocks_both_phases(self):
         config, title = self.gotchas_checkout()
         original = config.read_text()

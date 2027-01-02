@@ -229,7 +229,8 @@ class Gate:
         if not plan.partial:
             if require_partial:
                 raise ValueError("影响范围已扩大，须重新预览")
-            return self.preflight(base)
+            self.preflight(base)
+            return "full"
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp) / "affected"
             env = self._environment(AFFECTED_LOCAL_GATE="1")
@@ -240,6 +241,7 @@ class Gate:
             subprocess.run([sys.executable, "-B", self.runner.with_name("affected.py"),
                             "--root", self.repo, "--base", plan.base, "--verify-local", folder],
                            cwd=self.repo, env=env, check=True, input=expected, text=True)
+        return "affected"
 
     def _run(self, name, *args, **extra):
         env = self._environment(**extra)
@@ -430,6 +432,8 @@ class Gate:
             if folder.exists() or folder.is_symlink():
                 folder.rename(folder.with_name(f"invalid-{uuid.uuid4().hex}"))
             env = self._environment(TEST_ROUND_ID=round_id, TEST_BASELINE=state["baseline"])
+            if identity == "integration" and check["suite"] == "affected":
+                env["AFFECTED_LOCAL_GATE"] = "1"
             subprocess.run([*check["command"], "--results-dir", folder], cwd=self.repo,
                            env=env, stdout=subprocess.PIPE, check=True)
             digest = verified()
@@ -486,8 +490,11 @@ class Gate:
                 if not reasons:
                     continue
                 if partial and name not in state:
+                    command = [*RUNNER, "--suite", identity]
+                    if identity == "integration":
+                        command.extend(["--affected-base", base])
                     checks.append(dict(identity=identity, label=identity, suite="affected",
-                                       required_by=reasons, command=[*RUNNER, "--suite", identity],
+                                       required_by=reasons, command=command,
                                        status="missing", source="not_run", reason="missing",
                                        evidence="", digest=""))
                     continue
