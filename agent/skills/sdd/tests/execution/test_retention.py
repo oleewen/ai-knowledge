@@ -209,11 +209,6 @@ class Retention(unittest.TestCase):
         self.assertEqual(len(self.snapshot().events), 1)
 
     def test_legacy_report_filters_without_claiming_or_changing_database(self):
-        from contextlib import redirect_stdout
-        from io import StringIO
-        import json
-        from scripts.lib import cli
-
         db = self.project / "legacy.db"
         timing.record(db, "start", "legacy", "01", "review", 1, "a"*40)
         self.now.return_value += 1
@@ -221,9 +216,8 @@ class Retention(unittest.TestCase):
         timing.record(db, "ok", "legacy", "01", "review", 2, "a"*40)
         before = db.read_bytes()
         self.now.return_value = 2592100
-        with patch.object(Path, "cwd", return_value=self.project), redirect_stdout(StringIO()) as out:
-            self.assertEqual(cli.main(["timing", "report", str(db), "legacy"], retro=True), 0)
-        self.assertEqual([e["attempt"] for e in json.loads(out.getvalue())["events"]], [2])
+        events = timing.report(db, "legacy")["events"]
+        self.assertEqual([e["attempt"] for e in events], [2])
         self.now.return_value += 1
         with self.assertRaises(ValueError):
             timing.report(db, "legacy")
@@ -297,3 +291,39 @@ class Retention(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self.save(retry)
         self.assertEqual([e["attempt"] for e in self.snapshot().events], [2, 3])
+
+    def test_cli_rejects_foreign_legacy_database_before_reading_details(self):
+        import os
+        from contextlib import redirect_stderr, redirect_stdout
+        from io import StringIO
+        from scripts.lib import cli
+
+        feature = self.config.parent / "spec-a"
+        feature.mkdir()
+        foreign = self.project / "other"
+        (foreign / ".sdd").mkdir(parents=True)
+        (foreign / ".sdd/config.yaml").write_text("process_improvement: false")
+        db = foreign / "legacy.db"
+        timing.record(db, "start", "demo", "01", "review", 1, "a"*40)
+        before = db.read_bytes()
+        connect = sqlite3.connect
+        statements = []
+
+        def traced(*args, **kwargs):
+            conn = connect(*args, **kwargs)
+            conn.set_trace_callback(statements.append)
+            return conn
+
+        env = dict(SDD_TIMING_DB=str(db), SDD_TIMING_RUN="demo")
+        for args in (["summary", str(feature), "--full"], ["report", str(db), "demo"]):
+            with self.subTest(action=args[0]), patch.dict(os.environ, env), \
+                    patch.object(Path, "cwd", return_value=self.project), \
+                    patch.object(sqlite3, "connect", traced), \
+                    redirect_stdout(StringIO()) as output, redirect_stderr(StringIO()):
+                statements.clear()
+                with self.assertRaises(SystemExit) as failure:
+                    cli.main(["timing", *args], retro=True)
+                self.assertEqual(failure.exception.code, 1)
+                self.assertEqual(output.getvalue(), "")
+                self.assertNotRegex(" ".join(statements).lower(), r"\b(spans|span_context)\b")
+                self.assertEqual(db.read_bytes(), before)

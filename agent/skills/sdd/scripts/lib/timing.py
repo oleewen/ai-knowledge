@@ -432,15 +432,19 @@ def _retro_report(db, project, run, full, owner=None):
     from .retention import snapshot
     uri = Path(db).resolve().as_uri() + "?mode=ro"
     with closing(sqlite3.connect(uri, uri=True, timeout=0.2)) as conn:
-        if not conn.execute("SELECT 1 FROM sqlite_master WHERE name='improvement_runs'").fetchone():
-            return report(db, run, full=full)
-        if owner is None:
-            key = project_key(project)
-            row = conn.execute("SELECT parent_run,spec FROM improvement_runs WHERE project=? AND run=?",
-                               (key, run)).fetchone()
-            if not row:
-                raise ValueError("missing project binding")
-            owner = Scope(key, row[0] or run, run, row[1])
+        if not conn.execute("""SELECT 1 FROM sqlite_master
+                WHERE type='table' AND name='improvement_runs'""").fetchone():
+            raise ValueError("missing project binding")
+        key = project_key(project)
+        physical = owner.run if owner is not None else run
+        row = conn.execute("SELECT parent_run,spec FROM improvement_runs WHERE project=? AND run=?",
+                           (key, physical)).fetchone()
+        if not row:
+            raise ValueError("missing project binding")
+        bound = Scope(key, row[0] or physical, physical, row[1])
+        if owner is not None and owner != bound:
+            raise ValueError("conflicting project binding")
+        owner = bound
     view = snapshot(db, project, owner, retro=True)
     return _report(list(normalize(e for e in view.events if e["run"] == owner.run)), full)
 

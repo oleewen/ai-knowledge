@@ -301,7 +301,10 @@ sys.exit(main(sys.argv[2:], retro=True))
 
     def test_optional_project_report_preserves_timing(self):
         import json
-        self.span("01", "review", 0, 5)
+        owner = scope(self.db.parent, "demo", "spec-demo")
+        for action, second in (("start", 0), ("ok", 5)):
+            timing.record(self.db, action, owner.run, "01", "review", 1, "a"*40,
+                          owner=owner, wall=self.epoch + second, monotonic=second)
         (self.config.parent / "spec-demo").mkdir()
         source = self.db.parent / "report.json"
         slow = {"id": "case-1", "duration_ms": 320}
