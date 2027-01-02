@@ -40,7 +40,7 @@ def required(root):
             if not tests.is_dir() and "tests" in read_yaml(manifest).get("distribution", {}).get("dev", []):
                 raise ValueError(f"{manifest}: missing {tests}")
         for tests in sorted(base.rglob("tests")):
-            if not tests.is_dir() or "tests" in tests.parent.relative_to(base).parts:
+            if tests.parent == base or not tests.is_dir() or "tests" in tests.parent.relative_to(base).parts:
                 continue
             meta = read_yaml(tests.parent / "manifest.yaml")
             source = tests / "suites.yaml"
