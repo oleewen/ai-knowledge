@@ -631,21 +631,32 @@ from scripts.lib.publish import execute
 feature = Path(sys.argv[2]).resolve()
 stop = sys.argv[4]
 sync, unlink = os.fsync, os.unlink
+marker = feature / ".publish-pending.json"
+def arm_swap():
+    from scripts.lib.publish import filesystem
+    read = filesystem.read_identity
+    def swap_after_check(root, relative):
+        result = read(root, relative)
+        if relative == marker.name:
+            filesystem.read_identity = read
+            issues = feature / "issues"
+            issues.rename(feature / "original")
+            issues.mkdir()
+        return result
+    filesystem.read_identity = swap_after_check
+if stop == "swap-before-clear":
+    from scripts.lib import publish
+    validate = publish.validate_batch
+    def validate_then_arm(view, rows, confirmed):
+        result = validate(view, rows, confirmed)
+        if view.feature == feature:
+            arm_swap()
+        return result
+    publish.validate_batch = validate_then_arm
 def interrupt(fd):
     sync(fd)
-    marker = feature / ".publish-pending.json"
     if stop == "swap" and marker.exists() and os.path.samestat(os.fstat(fd), feature.stat()):
-        from scripts.lib.publish import filesystem
-        read = filesystem.read_identity
-        def swap_after_check(root, relative):
-            result = read(root, relative)
-            if relative == marker.name:
-                filesystem.read_identity = read
-                issues = feature / "issues"
-                issues.rename(feature / "original")
-                issues.mkdir()
-            return result
-        filesystem.read_identity = swap_after_check
+        arm_swap()
     if marker.exists() and stop.endswith(".md"):
         names = list(json.loads(marker.read_bytes())["files"])
         written = [name for name in names if (feature / "issues" / name).exists()]
@@ -677,6 +688,16 @@ print(json.dumps(execute(args, authorize=authorized)))
         self.assertTrue((self.feature / ".publish-pending.json").is_file())
         self.assertIn("发布目录", result.stderr)
         self.assertNotEqual(result.returncode, 0)
+
+    def test_replaced_issues_before_clear_keeps_pending(self):
+        batch = self.business()
+        result = self.candidate(batch, self.digest(batch), "swap-before-clear")
+        original = self.feature / "original"
+        self.assertEqual(len(list(original.glob("*.md"))), 2, result.stderr)
+        self.assertEqual(list((self.feature / "issues").iterdir()), [])
+        self.assertTrue((self.feature / ".publish-pending.json").is_file())
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("发布目录", result.stderr)
 
     def test_business_interrupt_and_replay(self):
         from scripts.lib.publish import require_complete
