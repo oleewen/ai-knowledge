@@ -80,7 +80,12 @@ def advance(args, ticket, claim, root, path, token, host, guard, pin):
             failure["output"] = str(error)
             if isinstance(error, subprocess.CalledProcessError):
                 output = os.fsdecode(error.stdout or "") + os.fsdecode(error.stderr or "")
-                failure.update(command=error.cmd, output=output or str(error))
+                cmd = error.cmd
+                if isinstance(cmd, (list, tuple)):
+                    cmd = [os.fsdecode(arg) for arg in cmd]
+                else:
+                    cmd = os.fsdecode(cmd)
+                failure.update(command=cmd, output=output or str(error))
             if git.common_dir(trial) == git.common_dir(root):
                 failure.update(conflicts=query(trial, "diff", "--name-only", "--diff-filter=U",
                                                "-z").split("\0")[:-1],

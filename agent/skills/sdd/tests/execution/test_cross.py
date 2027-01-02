@@ -2,6 +2,7 @@
 import json
 import subprocess
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 from execution import test_integration
@@ -101,9 +102,9 @@ class Cross(unittest.TestCase):
         self.assertEqual(self.git("rev-parse", "HEAD"), m)
         self.assertEqual(self.runs, ["trial", "landed"])
 
-    def check_failure_report(self, stdout, stderr, expected):
+    def check_failure_report(self, stdout, stderr, expected, *, cmd=("checker",), saved=None):
         self.prepare()
-        error = subprocess.CalledProcessError(7, ["checker"], output=stdout, stderr=stderr)
+        error = subprocess.CalledProcessError(7, cmd, output=stdout, stderr=stderr)
 
         def fail():
             raise error
@@ -118,9 +119,16 @@ class Cross(unittest.TestCase):
             dispatch(self.args)
         self.assertIs(caught.exception.__cause__, error)
         report = json.loads(next(self.feature.glob(".sdd-failure-*")).read_bytes())
-        self.assertEqual(report["command"], ["checker"])
+        self.assertEqual(report["command"], ["checker"] if saved is None else saved)
         self.assertEqual(report["output"], expected or str(error))
         self.assertEqual(self.git("rev-parse", "HEAD"), self.base)
+
+    def test_checker_path_and_bytes(self):
+        self.check_failure_report(None, None, None, cmd=[Path("bin/check"), b"--strict"],
+                                  saved=["bin/check", "--strict"])
+
+    def test_checker_bytes_command(self):
+        self.check_failure_report(None, None, None, cmd=b"checker", saved="checker")
 
     def test_checker_without_capture(self):
         self.check_failure_report(None, None, None)
