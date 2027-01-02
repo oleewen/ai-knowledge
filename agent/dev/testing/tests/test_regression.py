@@ -106,12 +106,86 @@ class Regression(TinyCheckout, unittest.TestCase):
                          {key for key, row in checks.items() if row["status"] == "planned"})
         self.assertEqual(["--suite", "extra"], checks["extra"]["command"][-2:])
 
-    def test_inspect_development(self):
-        from agent.dev.testing.regression import Gate
+    def commit_fixture(self):
+        (self.repo / ".gitignore").write_text(".agent-regression/\n")
         subprocess.run(["git", "init", "-q"], cwd=self.repo, check=True)
         subprocess.run(["git", "add", "."], cwd=self.repo, check=True)
         subprocess.run(["git", "-c", "user.name=test", "-c", "user.email=test@example.org",
                         "commit", "-qm", "fixture"], cwd=self.repo, check=True)
+
+    def test_development_executes_only_affected_and_project_checks(self):
+        from agent.dev.testing.regression import Gate
+        tests = self.repo / "agent/modules/example/nested/tests"
+        tests.mkdir(parents=True)
+        (tests.parent / "manifest.yaml").write_text("kind: module\nname: example/nested\n")
+        (tests / "suites.yaml").write_text(
+            "suites:\n  - id: custom\n    runner: unittest\n    path: .\n")
+        shutil.copy(self.case, tests)
+        self.case.write_text("raise AssertionError('unrelated integration')\n")
+        self.commit_fixture()
+        (tests.parent / "example.py").write_text("value = 1\n")
+        gate = Gate(self.repo)
+        options = dict(targets=["development"], base="HEAD")
+        result = gate.ensure(**options)
+        self.assertEqual({"smoke", "module:example/nested:custom"},
+                         {c["identity"] for c in result["checks"] if c["source"] == "execute"})
+        self.assertFalse(result["ready"])
+        self.assertFalse(gate.preview()["ready"])
+        self.assertEqual(["reuse", "reuse"], [c["source"] for c in gate.inspect(**options)["checks"]])
+
+    def test_development_runs_selected_consumer_cases(self):
+        from agent.dev.testing.regression import Gate
+        module = self.repo / "agent/modules/knowledge/indexing/example"
+        module.mkdir(parents=True)
+        (module / "manifest.yaml").write_text("kind: module\nname: knowledge/indexing/example\n")
+        for name in ("enterprise_cutover_14", "enterprise_business_12", "enterprise_data_11",
+                     "product_landscape_09", "application_principles_10", "platform_08",
+                     "order_journey_13"):
+            shutil.copy(self.case, self.case.with_name(f"test_{name}.py"))
+        self.case.write_text("raise AssertionError('unrelated integration')\n")
+        self.commit_fixture()
+        (module / "example.py").write_text("value = 1\n")
+        result = Gate(self.repo).ensure(targets=["development"], base="HEAD")
+        self.assertEqual({"smoke", "affected-consumers"},
+                         {c["identity"] for c in result["checks"] if c["status"] == "passed"})
+
+        consumer = next(c for c in result["checks"] if c["identity"] == "affected-consumers")
+        report = json.loads((self.repo / consumer["evidence"]).read_text())
+        self.assertEqual(7, len(report["results"][0]["details"]["collected"]))
+        self.case.with_name("test_platform_08.py").write_text("raise AssertionError('selected')\n")
+        self.commit_fixture()
+        (module / "example.py").write_text("value = 2\n")
+        with self.assertRaises((ValueError, subprocess.CalledProcessError)):
+            Gate(self.repo).ensure(targets=["development"], base="HEAD")
+
+    def test_development_unknown_base_or_path_requires_complete_round(self):
+        from agent.dev.testing.regression import Gate
+        self.commit_fixture()
+        gate = Gate(self.repo)
+        for base in ("missing-revision", "HEAD"):
+            with self.subTest(base=base):
+                (self.repo / "unknown").write_text(base)
+                result = gate.ensure(targets=["development"], base=base)
+                self.assertTrue(result["ready"])
+                self.assertEqual(["full", "integration"], [c["suite"] for c in result["checks"]])
+                self.assertTrue(all(c["source"] == "execute" for c in result["checks"]))
+
+    def test_development_with_release_still_requires_integration(self):
+        from agent.dev.testing.regression import Gate
+        self.commit_fixture()
+        (self.testing / "smoke").mkdir()
+        (self.testing / "smoke/change").touch()
+        gate = Gate(self.repo)
+        self.assertFalse(gate.ensure(targets=["development"], base="HEAD")["ready"])
+        result = gate.ensure(targets=["development", "release"], base="HEAD")
+        self.assertTrue(result["ready"])
+        self.assertEqual(["release"], result["checks"][1]["required_by"])
+        self.assertEqual("integration", result["checks"][1]["identity"])
+        self.assertEqual("planned", result["checks"][-1]["status"])
+
+    def test_inspect_development(self):
+        from agent.dev.testing.regression import Gate
+        self.commit_fixture()
         state = Gate(self.repo).inspect(targets=["development"], base="HEAD")
         checks = {row["identity"]: row for row in state["checks"]}
         self.assertIn("project", checks["smoke"]["required_by"])
