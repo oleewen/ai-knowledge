@@ -306,3 +306,153 @@ class Serial(unittest.TestCase):
             dispatch(self.args, check=lambda: verify(evidence, proof))
         self.assertEqual(snapshot(self.path), before)
         self.assertEqual(self.call("status", self.feature)["ready"], [])
+
+    def assess(self, action, **options):
+        _, stamp, _, digest = helpers.version(self.path)
+        args = dict(action="assess", feature=self.feature, root=None, issue="01",
+                    expected_head=self.git("rev-parse", "HEAD"), mtime_ns=stamp,
+                    sha256=digest, decision=[action, "接口变化", "回放失败"], problem="B06")
+        return dispatch(SimpleNamespace(**dict(args, **options)))
+
+    def test_repair(self):
+        from scripts.lib.change import plan
+        self.prepare()
+        self.ticket("04")
+        self.enable_fixture()
+        dispatch(self.args)
+        original = self.head
+        result = plan(self.feature, ["01"], {"01": ("rework", "接口变化")})
+        self.assertEqual(result["reopen"], ["01"])
+        self.assertEqual(result["refresh"], ["02", "03"])
+        self.assertEqual(self.assess("rework")["status"], "pending")
+        self.assertEqual(self.call("status", self.feature)["ready"], ["01", "04"])
+        self.claim("01", self.base, fail=True)
+        branch = "ticket-01-fix-1"
+        self.claim("01", original)
+        self.assertEqual(self.git("rev-parse", branch), original)
+        self.land_repair(branch, "fixed")
+        self.assertEqual(self.path.read_text().count("SDD-Integration-v1 "), 2)
+        self.assertIn(original, self.path.read_text())
+        self.assertEqual(self.call("status", self.feature)["ready"], ["02", "03", "04"])
+
+    def land_repair(self, branch, content):
+        self.git("switch", "-q", branch)
+        (self.repo / "01").write_text(content)
+        self.git("commit", "-qam", "repair")
+        self.head = self.git("rev-parse", "HEAD")
+        self.git("switch", "-q", "serial")
+        self.git("merge", "--ff-only", branch)
+        self.implement("01", self.path)
+        dispatch(self.args)
+
+    def test_recheck(self):
+        from scripts.lib.ownership import locked
+        self.prepare()
+        self.enable_fixture()
+        dispatch(self.args)
+        before = self.path.read_bytes()
+        with locked(self.repo), self.assertRaises(ValueError):
+            self.assess("reverify")
+        self.assess("unaffected", decision=["unaffected", "无关章节",
+                                           {"status": "verified", "evidence": "v1 兼容"}])
+        self.assertEqual(self.path.read_bytes(), before)
+        self.path.write_bytes(before.replace(b"status: integrated", b"status: resolved"))
+        self.assertEqual(self.assess("reverify")["status"], "integrated")
+        self.assertIn("reverify", self.path.read_text())
+        self.assertEqual(self.git("rev-parse", "HEAD"), self.head)
+        self.assertEqual(self.call("status", self.feature)["ready"], ["02", "03"])
+        self.git("revert", "--no-edit", self.head)
+        with self.assertRaises(ValueError):
+            self.assess("reverify")
+
+    def test_two_failed_repairs_stop_for_diagnosis(self):
+        self.prepare()
+        self.enable_fixture()
+        dispatch(self.args)
+        for number in (1, 2):
+            self.assess("rework")
+            branch = f"ticket-01-fix-{number}"
+            self.git("branch", branch, self.head)
+            self.claim("01", self.head)
+            self.land_repair(branch, str(number))
+        self.assertEqual(self.assess("rework")["status"], "blocked")
+        self.assertIn("根因", self.path.read_text())
+        self.assertEqual(self.call("status", self.feature)["ready"], [])
+
+    def test_recheck_consumer_after_upstream_fix(self):
+        self.prepare()
+        self.enable_fixture()
+        dispatch(self.args)
+        self.claim("02", self.head)
+        self.commit("02")
+        consumer = self.feature / "issues/02-example.md"
+        self.implement("02", consumer)
+        dispatch(self.args)
+        self.assess("rework")
+        self.git("branch", "ticket-01-fix-1", self.head)
+        self.claim("01", self.head)
+        self.land_repair("ticket-01-fix-1", "fixed")
+        from scripts.lib.tickets import inspect_feature
+        self.assertNotIn("02", inspect_feature(self.feature)["integrated_heads"])
+        self.path = consumer
+        self.assess("reverify", issue="02")
+        self.assertIn("02", inspect_feature(self.feature)["integrated_heads"])
+        consumer.write_text(consumer.read_text().replace("回放失败", "伪造"))
+        self.assertNotIn("02", inspect_feature(self.feature)["integrated_heads"])
+
+    def test_rollback_before_assessment_freezes_repair(self):
+        self.prepare()
+        self.enable_fixture()
+        dispatch(self.args)
+        first = self.head
+        self.claim("02", first)
+        self.commit("02")
+        self.implement("02", self.feature / "issues/02-example.md")
+        dispatch(self.args)
+        self.git("checkout", "-q", "-B", "serial", first)
+        with self.assertRaisesRegex(ValueError, "恢复"):
+            self.assess("rework")
+
+    def test_repair_uses_new_independent_landing(self):
+        self.prepare()
+        other = self.ticket("04")
+        self.enable_fixture()
+        dispatch(self.args)
+        self.assess("rework")
+        self.claim("04", self.head)
+        self.commit("04")
+        self.implement("04", other)
+        dispatch(self.args)
+        self.claim("01", self.head)
+        self.assertEqual(self.git("rev-parse", "ticket-01-fix-1"), self.head)
+
+    def test_pending_repair_retains_lease_and_rejects_external_changes(self):
+        self.prepare()
+        self.enable_fixture()
+        dispatch(self.args)
+        with self.assertRaisesRegex(ValueError, "版本"):
+            self.assess("rework", sha256="0" * 64)
+        self.assess("rework")
+        self.call("release", self.feature, fail=True)
+        self.path.write_text(self.path.read_text().replace("ticket-01-fix-1", "other"))
+        self.claim("01", self.head, fail=True)
+        self.assertEqual(self.git("branch", "--list", "other"), "")
+
+    def test_repair_branch_drift_during_review_blocks_publication(self):
+        self.prepare()
+        self.enable_fixture()
+        dispatch(self.args)
+        self.assess("rework")
+        self.claim("01", self.head)
+        branch = "ticket-01-fix-1"
+        original = self.review
+
+        def review(landing):
+            data = original(landing)
+            data["checks"][0]["run"] = lambda: not self.git("branch", "-f", branch, self.base)
+            return data
+
+        self.review = review
+        self.enable_fixture()
+        with self.assertRaisesRegex(ValueError, "修复分支"):
+            self.land_repair(branch, "changed")
