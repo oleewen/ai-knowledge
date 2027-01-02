@@ -8,7 +8,7 @@ import sys
 import uuid
 
 from .measurement import compare
-from .regression import Gate, SUITES, schedule
+from .regression import Gate, SUITES, schedule, validate_schedule_load
 from .receipt import read_evidence
 
 
@@ -86,7 +86,8 @@ def sample(repo, load):
             raise ValueError("实测额度与计划不符")
         rows.append(dict(phase="round", temperature="warm", mode=mode, conditions=conditions,
                          seconds=run["elapsed"], round_id=result["round_id"],
-                         jobs=jobs, measured_load=run["conditions"]["load"]))
+                         jobs=jobs, measured_load=run["conditions"].get("load")))
+    validate_schedule_load(rows)
     comparison = compare(rows)
     if not comparison:
         raise ValueError("样本不可比")
@@ -101,6 +102,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--isolated", action="store_true", required=True,
                         help="确认两套件的可写路径和夹具已隔离")
-    parser.add_argument("--load", required=True, help="经确认的稳定负载组")
+    parser.add_argument("--load", required=True, help="负载组标签。六轮实测的一分钟平均负载须为非负有限值，极差不得超过 1")
     args = parser.parse_args()
     print(json.dumps(sample(Path.cwd(), args.load.strip())))

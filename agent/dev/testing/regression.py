@@ -80,6 +80,16 @@ def _inputs(repo):
     return digest.hexdigest(), {key: value.hexdigest() for key, value in groups.items()}
 
 
+def validate_schedule_load(rows):
+    """Limit drift across all trials to one unit of one-minute system load."""
+    loads = [row.get("measured_load") for row in rows]
+    if not loads or any(type(n) not in (int, float) or n < 0 or not math.isfinite(n)
+                        for n in loads):
+        raise ValueError("实测负载缺失或无效")
+    if max(loads) - min(loads) > 1:
+        raise ValueError("实测负载极差超过 1，样本不可比")
+
+
 def schedule(profile, total):
     full, integration = (profile["seconds"][name] for name in SUITES)
     if not all(math.isfinite(t) and t > 0 for t in (full, integration)):
@@ -422,6 +432,7 @@ class Gate:
                 return {}, ""
             profile = json.loads(read_evidence(self.root / "schedule.json"))
             rows = profile["samples"]
+            validate_schedule_load(rows)
             conditions = rows[0]["conditions"]
             required = dict(baseline=state["baseline"], sample=state["inputs"]["plan"],
                             machine=platform.platform(), tools=sys.version, jobs=total,
