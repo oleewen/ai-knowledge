@@ -197,6 +197,7 @@ def evidenced_advance(feature, main, owner, token, graph, records, base, head):
     if git(main, "merge-base", base, head) != base:
         return False
     view = Snapshot(feature)
+    advances = {}
     for key, state in graph["statuses"].items():
         if state not in ("implemented", "integrated", "resolved"):
             continue
@@ -207,22 +208,34 @@ def evidenced_advance(feature, main, owner, token, graph, records, base, head):
         if (not anchor or anchor.get("issue") != key or claim.get("run") != owner["run"]
                 or claim.get("workspace") != str(main)
                 or proof != signature(token, key, {k: v for k, v in claim.items() if k != "signature"})
-                or anchor["integration"] != checkout(main) or anchor["base"] != base
+                or anchor["integration"] != checkout(main) or anchor["base"] != claim.get("base")
                 or anchor.get("documents") != document_versions(feature)
                 or verified_references(view, key) is None):
             continue
         report = evidence_record(peer.blocks)
-        if (report.get("version") != head or report.get("dirty") != "clean"
+        end = report.get("version")
+        if (not isinstance(end, str) or report.get("dirty") != "clean"
                 or report.get("requirements") != anchor["requirements"]):
             continue
-        source = Path(anchor["workspace"])
-        if source == main or checkout(source) != anchor["source"]:
-            continue
-        tip = git(source, "rev-parse", "HEAD")
-        if tip == head or (tip != base and git(main, "merge-base", base, tip) == base
-                           and git(main, "show", "-s", "--format=%P", head) == f"{base} {tip}"):
-            return True
-    return False
+        advances.setdefault(end, []).append(anchor)
+
+    # Only follow exact evidence endpoints. Git ancestry alone cannot bridge a gap.
+    while head != base:
+        parents = set()
+        for anchor in advances.get(head, ()):
+            start = anchor["base"]
+            source = Path(anchor["workspace"])
+            if start == head or source == main or checkout(source) != anchor["source"]:
+                continue
+            tip = git(source, "rev-parse", "HEAD")
+            if tip == start or git(main, "merge-base", start, tip) != start:
+                continue
+            if tip == head or git(main, "show", "-s", "--format=%P", head) == f"{start} {tip}":
+                parents.add(start)
+        if len(parents) != 1:
+            return False
+        head = parents.pop()
+    return True
 
 
 def start(args):
