@@ -2,7 +2,7 @@
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/../../../skills/agent-install/tests/test-lib.sh"
 fixture_setup
-# 原样取新版技能和模块清单，按实际依赖复制隔离源。
+# 按实际依赖复制隔离源，包测试不参与升级回滚样本。
 roots=sdx/architecture,knowledge/instance/cli,agent-upgrade
 "$TEST_PYTHON" -B - "$ROOT_DIR/agent" "$meta/agent" "$roots" <<'PY'
 import shutil, sys
@@ -24,6 +24,13 @@ while pending:
     pending.extend(Path("modules", name) for name in data.get("dependencies", {}))
     shutil.copytree(root, target / path, dirs_exist_ok=True, ignore=shutil.ignore_patterns(
         "tests", "__pycache__", "*.pyc", ".DS_Store", ".pytest_cache"))
+    # 先核实原包，再仅从精简副本的开发资源声明中移除 tests。
+    dev = data["distribution"].get("dev", [])
+    if "tests" in dev:
+        if not (root / "tests").is_dir():
+            raise FileNotFoundError(root / "tests")
+        dev.remove("tests")
+        (target / path / "manifest.yaml").write_text(yaml.safe_dump(data, sort_keys=False))
 PY
 install_packages "$roots"
 export HOME="$home" PYTHONPATH="" PYTHONDONTWRITEBYTECODE=1
