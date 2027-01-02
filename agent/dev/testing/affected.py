@@ -224,18 +224,34 @@ def needs_integration(path: str) -> bool:
     return any(marker in path or path == marker.rstrip("/") for marker in INTEGRATION_MARKERS)
 
 
-def select(root: Path, base: str | None, repository: list[str]) -> dict[str, str]:
+def select(root: Path, base: str | None, repository: list[str], *, candidate=False) -> dict[str, str]:
     packages, path_to_identity, by_name = load_packages(root)
+    inventory = discover(root, strict=candidate)
     files = changed_files(root, base)
     if files is None:
         return {"mode": "full", "reason": "not-git", "suites": "", "integration": "1"}
     if not files:
         return {"mode": "full", "reason": "clean", "suites": "", "integration": "1"}
+    if candidate and any(
+        path.startswith(("agent/skills/agent-install/", "agent/modules/core/",
+                         "agent/modules/sdx/architecture/", "agent/dev/architecture/"))
+        or path.endswith(("/manifest.yaml", "/tests/suites.yaml"))
+        or "/contracts/" in path or "/distribution/" in path
+        for path in files
+    ):
+        return {"mode": "full", "reason": "interface", "suites": "", "integration": "1"}
     if any(is_cross_cutting(path) for path in files):
         return {"mode": "full", "reason": "cross-cutting", "suites": "", "integration": "1"}
 
     rev = reverse_deps(packages, by_name)
     suites: set[str] = set()
+    if candidate:
+        for identity, suite in inventory.items():
+            for rule in suite.get("affected", []):
+                for trigger in rule["paths"]:
+                    if any(path.startswith(trigger[:-2]) if trigger.endswith("/**")
+                           else path == trigger for path in files):
+                        suites.add(identity)
     seeds: set[tuple[str, str]] = set()
     integration = False
     saw_doc = False
@@ -269,7 +285,7 @@ def select(root: Path, base: str | None, repository: list[str]) -> dict[str, str
         impacted.update({("module", "knowledge/ontology/engine"), ("module", "knowledge/instance/cli")})
     if CHAPTERS <= cases:
         impacted.add(("module", "knowledge/indexing/navigation"))
-    for identity, suite in discover(root).items():
+    for identity, suite in inventory.items():
         kind, name, _ = identity.split(":", 2)
         if ((kind, name) in impacted and "explicit" not in suite.get("tags", [])):
             suites.add(identity)
@@ -299,9 +315,10 @@ def main() -> int:
     parser.add_argument("--root", type=Path, required=True)
     parser.add_argument("--base")
     parser.add_argument("--repository", nargs="*", default=[])
+    parser.add_argument("--candidate", action="store_true")
     args = parser.parse_args()
     try:
-        result = select(args.root.resolve(), args.base, args.repository)
+        result = select(args.root.resolve(), args.base, args.repository, candidate=args.candidate)
     except (ValueError, OSError) as error:
         print(f"影响分析解析失败: {error}", file=sys.stderr)
         return 2
