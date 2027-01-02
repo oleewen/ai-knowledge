@@ -90,9 +90,8 @@ class Gate:
         args = ["bash", self.runner, "--preflight"]
         if base is not None:
             args.extend(["--affected-base", base])
-        # Export the profile switch so profiles.sh can report its selection to Python.
         result = subprocess.run(args, cwd=self.repo, text=True, capture_output=True,
-                                env=self._environment(REPOSITORY_PREFLIGHT="custom"))
+                                env=self._environment())
         if result.returncode:
             raise ValueError(f"回归预检失败 {result.stderr}{result.stdout}".strip())
         if result.stderr:

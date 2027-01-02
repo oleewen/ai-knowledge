@@ -15,6 +15,13 @@ from affected import changed_files, dependency_identity, load_packages
 from discovery import discover, read_regular, read_yaml
 
 
+# Project policy is independent of the runner's REPOSITORY_QUICK registration.
+PROJECT_CHECKS = (
+    "bash-guard", "shared-runtime", "test-core", "testing-tests",
+    "link-reachable", "bootstrap", "evaluation-routing", "high-risk-acceptance",
+)
+
+
 def compare(stage, expected, actual):
     want, got = Counter(expected), Counter(actual)
     if want != got or any(n > 1 for n in got.values()):
@@ -126,6 +133,7 @@ def main():
     parser.add_argument("--received", type=Path)
     parser.add_argument("--consumers", action="store_true")
     parser.add_argument("--plan-only", action="store_true")
+    parser.add_argument("--integration", action="store_true")
     parser.add_argument("--project", action="store_true")
     parser.add_argument("--base")
     args = parser.parse_args()
@@ -162,10 +170,20 @@ def main():
     # Reduced checkouts supply their own profile without the repository switch.
     # Still reconcile every suite and managed case in their Full plan.
     reduced = (args.project and os.getenv("REPOSITORY_PREFLIGHT") == "custom"
-               and not (root / "agent/dev/architecture").exists()
-               and not (root / "agent/skills/sdd").exists())
+               and not (root / "agent/dev/architecture").exists())
+    # Install fixtures ship SDD runtime references without development tests.
+    sdd = root / "agent/skills/sdd"
+    if reduced and sdd.exists():
+        distribution = read_yaml(sdd / "manifest.yaml").get("distribution", {})
+        reduced = ("SKILL.md" in distribution.get("include", [])
+                   and not (sdd / "tests").exists())
     if args.project and not reduced and "skill:sdd:sdd" not in labels:
         raise ValueError("agent/skills/sdd/tests/suites.yaml: missing skill:sdd:sdd")
+    if args.project and not reduced:
+        checks = list(PROJECT_CHECKS)
+        if args.integration:
+            checks.append("integration")
+        compare("repository/profiles.sh", checks, args.repository)
     verify_cases(root, packages, labels, args.received, args.plan_only)
     if args.consumers and not reduced:
         consumers(root, args.base)
