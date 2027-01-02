@@ -36,6 +36,21 @@ class YamlTests(TestCase):
         self.assertEqual(yaml.loads("!!omap [{b: 1}, {a: 2}]"), [("b", 1), ("a", 2)])
         self.assertEqual(yaml.loads("!!pairs [{a: 1}, {a: 2}]"), [("a", 1), ("a", 2)])
 
+    def test_nested_collection_tags_are_checked_before_construction(self):
+        for source, column in (
+            ("!!omap [!bad {a: 1}]", 9),
+            ("x: !!pairs [!!python/object:secret {a: 1}]", 13),
+            ("x: {<<: !bad {a: 1}}", 9),
+            ("x: {<<: !bad [{a: 1}]}", 9),
+            ("x: {<<: [{a: 1}, !bad {b: 2}]}", 18),
+            ("x: {<<: {<<: !!str {a: 1}}}", 14),
+        ):
+            for strict in (False, True):
+                with self.subTest(source=source, strict=strict):
+                    with self.assertRaises(yaml.YamlError) as error:
+                        yaml.loads(source, string_keys=strict)
+                    self.assertEqual(str(error.exception), f"parse at 1:{column}")
+
     def test_invalid_timestamp_reports_location_without_payload(self):
         with self.assertRaises(yaml.YamlError) as error:
             yaml.loads("!!timestamp secret")

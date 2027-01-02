@@ -29,6 +29,20 @@ def loads(source, *, string_keys=False):
     yaml = _backend()
 
     class Loader(yaml.SafeLoader):
+        def compose_node(self, parent, index):
+            # Merges, omap and pairs can consume containers without constructing them.
+            node = super().compose_node(parent, index)
+            if isinstance(node, yaml.MappingNode):
+                allowed = ("tag:yaml.org,2002:map", "tag:yaml.org,2002:set")
+            elif isinstance(node, yaml.SequenceNode):
+                allowed = ("tag:yaml.org,2002:seq", "tag:yaml.org,2002:omap",
+                           "tag:yaml.org,2002:pairs")
+            else:
+                return node
+            if node.tag not in allowed:
+                raise YamlError("parse", node.start_mark)
+            return node
+
         def flatten_mapping(self, node):
             merged = False
             for key, _ in node.value:
