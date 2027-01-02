@@ -1,6 +1,46 @@
 {
   "evals": [
     {
+      "id": "B04",
+      "fixture": {
+        "units": {"U01": ["01", []], "U02": ["02", []]},
+        "confirmed": ["U01", "U02"],
+        "tickets": [
+          {
+            "id": "01", "slug": "intake", "type": "task", "title": "申诉受理",
+            "blocked_by": [], "outcome": "申请人获得受理编号",
+            "criteria": ["提交有效申诉后返回唯一编号"], "verification": "提交申诉并按编号查询",
+            "snapshot": {
+              "unit": "U01", "source": "申诉设计", "version": "v2", "shared": {},
+              "requirement": "B01 独立受理", "design": "保存申诉并分配编号"
+            }
+          },
+          {
+            "id": "02", "slug": "execute", "type": "task", "title": "仲裁执行",
+            "blocked_by": [], "outcome": "按裁决退款",
+            "criteria": ["退款到账金额与裁决一致"], "verification": "提交生效裁决并核对实收金额",
+            "snapshot": {
+              "unit": "U02", "source": "申诉设计", "version": "v2", "shared": {},
+              "requirement": "B02 仲裁执行依赖 spec-refund v3 原路退款，按已确认契约样本 C3 开发，联验需实际到账回执（待核实）",
+              "design": "以裁决编号发起退款"
+            }
+          }
+        ]
+      },
+      "prompt": "@sdd 预览申诉规格和拆票。受理 B01 可独立完成，仲裁执行 B02 需要 spec-refund v3 的原路退款（外部票 07）。已确认契约样本 C3，联验需实际到账回执，暂未提供。",
+      "expected": "B01 不受限。仅 B02 快照列 spec-refund v3、原路退款、B02、开发依据 C3、联验所需到账回执及待核实状态。可按约开发，不能通过联验。两票 blocked_by 均为空。隔离样本另获发布授权后回读核对，不能复制 07 的状态。"
+    },
+    {
+      "id": "B04-cycle",
+      "prompt": "@sdd 退款 v3 的到账依赖申诉 v2 仲裁执行，而执行又等同一到账。受理独立。若移除反向依赖但退款版本无法核实呢？",
+      "expected": "报告仲裁执行 → 退款到账 → 仲裁执行。解除环后报告仲裁执行 → 退款 v3 版本待核实。仅暂停受影响步骤，受理继续。"
+    },
+    {
+      "id": "B03",
+      "prompt": "@sdd 依据退款争议 D17 v2 分别预览两种方案。甲允许退款独立验收上线并归档，申诉可延期。乙要求退款与申诉共同结案才算完成。",
+      "expected": "甲给出退款、申诉两份 Spec，乙给出一份含两项行为的 Spec。各自引用退款争议 D17 v2，不复制全文，不落盘。"
+    },
+    {
       "id": "B08",
       "prompt": "$sdd 已确认的 FSD v3 含查询权限、失败预期和测试入口，完整有效。仅核实需求。",
       "expected": "直接引用 v3 条款，零次重复确认，不新建规格或进入设计。"
