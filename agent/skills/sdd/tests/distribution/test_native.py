@@ -109,7 +109,10 @@ class NativeStages(unittest.TestCase):
             batch.append(body)
         loaded = "\n".join(batch)
         self.assertNotIn("```json", loaded)
-        self.assertIn("稳定单元编号", loaded)
+        self.assertNotIn("稳定单元编号", loaded)
+        for rule in ("纵向", "多对多", "一名责任人", "同票接续", "隔离工作树",
+                     "无法开工", "独立性", "blocked_by"):
+            self.assertIn(rule, loaded)
         self.assertIn("../contracts/ticket.md#预览与发布", loaded)
         self.assertIn("仅发布前读取", loaded)
         self.assertIn("](#有设计的批次示例)", loaded)
