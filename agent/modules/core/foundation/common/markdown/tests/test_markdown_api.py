@@ -94,3 +94,37 @@ class MarkdownTests(TestCase):
         self.assertEqual(result["targets"], [])
         self.assertEqual(result["diagnostics"], [])
         self.assertEqual(result["inline_code"], [(2, len(raw))])
+
+    def test_titles_hide_link_syntax_only_inside_the_link(self):
+        from modules.core.foundation.common.markdown import markdown_spans
+        raw = (b'[x](url "[fake](bad)")[y](ok)\r\n'
+               b"[id]: <one path> '[fake](bad)'\r\n"
+               b'> [next]:\r\n>   two\r\n>   "[fake](bad)"\r\n'
+               b'> [real](end)')
+        result = markdown_spans(raw, parse_markdown(raw))
+        self.assertEqual([raw[s:e] for s, e in result["targets"]],
+                         [b"url", b"ok", b"one path", b"two", b"end"])
+        self.assertEqual(result["diagnostics"], [])
+
+    def test_unclosed_destinations_scale_and_recover_after_whitespace(self):
+        from time import process_time
+        from timeit import repeat
+        from modules.core.foundation.common.markdown import markdown_spans
+
+        def elapsed(size):
+            raw = b"[](" * size + b" [real](ok)"
+            parsed = parse_markdown(raw)
+            result = markdown_spans(raw, parsed)
+            self.assertEqual(result["targets"], [(len(raw) - 3, len(raw) - 1)])
+            self.assertEqual(result["diagnostics"][0], dict(code="unclosed_link", span=(0, 3)))
+            return min(repeat(lambda: markdown_spans(raw, parsed),
+                              timer=process_time, number=1, repeat=3))
+
+        small = elapsed(128)
+        self.assertLess(elapsed(1024), 24 * small)
+
+    def test_reference_title_does_not_swallow_trailing_inline_link(self):
+        from modules.core.foundation.common.markdown import markdown_spans
+        raw = rb'[id]: url "a \" [fake](bad)" [real](ok)'
+        result = markdown_spans(raw, parse_markdown(raw))
+        self.assertEqual([raw[s:e] for s, e in result["targets"]], [b"url", b"ok"])

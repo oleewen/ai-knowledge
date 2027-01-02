@@ -217,8 +217,7 @@ def markdown_spans(content: bytes, parsed: dict) -> dict:
     labels = set()
     for start, end in _blocks(body, lines):
         visible = _mask_code(content[start:end], start, code, diagnostics)
-        _inline_targets(visible, start, targets, diagnostics)
-        _definitions(content, visible, start, lines, labels, targets, diagnostics)
+        _links(content, visible, start, lines, labels, targets, diagnostics)
     targets.sort()
     diagnostics.sort(key=lambda item: item["span"])
     return dict(body=body, fences=fences, inline_code=code, targets=targets,
@@ -263,28 +262,44 @@ def _mask_code(raw, base, code, diagnostics):
     return bytes(visible)
 
 
+_OPENER = re.compile(rb"(?<!\\)\[[^\]\r\n]*(\]\([ \t]*)?")
+_TITLE = re.compile(rb"""(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\((?:\\.|[^()\\])*\))[ \t]*""")
+_SPACE = re.compile(rb"[ \t]*")
+
+
+def _after_title(raw, pos):
+    close = _SPACE.match(raw, pos).end()
+    if close > pos and (title := _TITLE.match(raw, close)):
+        return title.end()
+    return close
+
+
 def _inline_targets(raw, base, targets, diagnostics):
-    # All openers before the next ] share the same possible suffix.
-    # Consume the label even when that suffix is absent to avoid rescanning.
-    for match in re.finditer(rb"(?<!\\)\[[^\]\r\n]*(\]\([ \t]*)?", raw):
+    cursor = 0
+    while match := _OPENER.search(raw, cursor):
+        cursor = match.end()
         if match[1] is None:
             continue
-        target = _destination(raw, match.end())
+        # Even an unbalanced bare destination owns the scanned token.
+        # Resume at its boundary instead of trying every nested opener.
+        target, cursor = _destination(raw, cursor)
         if target:
-            start, end, pos = target
-            if re.compile(rb"""[ \t]*(?:(?:"[^"\r\n]*"|'[^'\r\n]*')[ \t]*)?\)""").match(raw, pos):
+            start, end = target
+            close = _after_title(raw, cursor)
+            if raw.startswith(b")", close):
                 targets.append((base + start, base + end))
+                cursor = close + 1
                 continue
         diagnostics.append(dict(code="unclosed_link", span=(base + match.start(), base + match.end())))
 
 
 def _destination(raw, start):
-    """Return target bounds and cursor after any enclosing angle brackets."""
+    """Return optional bounds and the resume cursor, including on failure."""
     if raw.startswith(b"<", start):
         match = re.compile(rb"<([^<>\r\n]*)>").match(raw, start)
         if match:
-            return start + 1, match.end() - 1, match.end()
-        return None
+            return (start + 1, match.end() - 1), match.end()
+        return None, start + 1
     depth = 0
     pos = start
     while pos < len(raw):
@@ -300,12 +315,12 @@ def _destination(raw, start):
         elif char.isspace():
             break
         pos += 1
-    if not depth:
-        return start, pos, pos
+    return (None if depth else (start, pos)), pos
 
 
-def _definitions(content, visible, base, lines, labels, targets, diagnostics):
+def _links(content, visible, base, lines, labels, targets, diagnostics):
     pending = None
+    title_container = None
     for raw in visible.splitlines(keepends=True):
         end = base + len(raw)
         containers, size, _ = lines[base]
@@ -320,38 +335,44 @@ def _definitions(content, visible, base, lines, labels, targets, diagnostics):
         text = raw[prefix:].rstrip(b"\r\n")
         base = end
         definition = re.match(rb" {0,3}\[([^\[\]]+)\]:", text)
-        if pending:
-            if containers != pending["containers"] or definition or not text.strip():
-                diagnostics.append(pending["error"])
-            else:
-                target = _reference_target(text, start)
-                if target:
-                    targets.append(target)
-                else:
-                    diagnostics.append(pending["error"])
-            pending = None
-        if not definition:
+        if title_container == containers and _TITLE.fullmatch(text.lstrip()):
+            title_container = None
             continue
-        label = " ".join(definition[1].decode().casefold().split())
-        span = (start + definition.start(1), start + definition.end(1))
-        if label in labels:
-            diagnostics.append(dict(code="ambiguous_reference", span=span))
-        labels.add(label)
-        rest = text[definition.end():]
-        error = dict(code="missing_reference_target", span=span)
-        if not rest.strip():
-            pending = dict(containers=containers, error=error)
-        elif target := _reference_target(rest, start + definition.end()):
-            targets.append(target)
+        title_container = None
+        if pending and (definition or containers != pending["containers"] or not text.strip()):
+            diagnostics.append(pending["error"])
+            pending = None
+
+        if definition:
+            label = " ".join(definition[1].decode().casefold().split())
+            span = (start + definition.start(1), start + definition.end(1))
+            if label in labels:
+                diagnostics.append(dict(code="ambiguous_reference", span=span))
+            labels.add(label)
+            error = dict(code="missing_reference_target", span=span)
+            start += definition.end()
+            text = text[definition.end():]
+            if not text.strip():
+                pending = dict(containers=containers, error=error)
+                continue
+        elif pending:
+            error = pending["error"]
+            pending = None
         else:
+            _inline_targets(raw, end - len(raw), targets, diagnostics)
+            continue
+
+        # Same-line and continued definitions consume exactly the same syntax.
+        target, pos = _destination(text, len(text) - len(text.lstrip()))
+        if not target or (pos < len(text) and not text[pos:pos + 1].isspace()):
             diagnostics.append(error)
+        else:
+            left, right = target
+            targets.append((start + left, start + right))
+            if not text[pos:].strip():
+                title_container = containers
+                continue
+            pos = _after_title(text, pos)
+        _inline_targets(text[pos:], start + pos, targets, diagnostics)
     if pending:
         diagnostics.append(pending["error"])
-
-
-def _reference_target(text, base):
-    target = _destination(text, len(text) - len(text.lstrip()))
-    if target:
-        start, end, pos = target
-        if pos == len(text) or text[pos:pos + 1].isspace():
-            return base + start, base + end
