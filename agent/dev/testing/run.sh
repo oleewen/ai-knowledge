@@ -35,6 +35,15 @@ source "$ROOT/agent/dev/testing/repository/profiles.sh"
 export PYTHONDONTWRITEBYTECODE=1
 export AGENT_REGRESSION_ACTIVE=1
 
+# These controls belong to this dispatcher only.
+peer_done="${AGENT_PEER_DONE:-}"
+total_jobs="${AGENT_TOTAL_JOBS:-}"
+file_order="${AGENT_FILE_ORDER:-}"
+unset AGENT_PEER_DONE AGENT_TOTAL_JOBS AGENT_FILE_ORDER
+if [[ ! "$total_jobs" =~ ^[1-9][0-9]{0,5}$ ]]; then
+  peer_done=''
+  file_order=''
+fi
 INTEGRATION="$ROOT/agent/dev/integration"
 LIST=0
 MODE='affected'
@@ -230,6 +239,7 @@ launch_suite() {
   STARTED["$name"]=${EPOCHREALTIME:-0}
   log="$(suite_log_path "$name")"
   (
+    export TEST_JOBS="$2"
     if [[ "$name" == integration ]]; then
       run_integration 'test_*.py'
     else
@@ -261,7 +271,7 @@ run_selected_suites() {
   jobs="$TEST_JOBS"
   declare -gA SUITE_PIDS=() STARTED=()
   FAILED=0
-  if (( jobs <= 1 )); then
+  if (( jobs <= 1 )) && [[ -z "$peer_done" ]]; then
     for name in "${suites[@]}"; do
       if [[ "$name" == integration ]]; then
         run_recorded integration run_integration 'test_*.py' || FAILED=$((FAILED + 1))
@@ -274,15 +284,23 @@ run_selected_suites() {
     done
     return 0
   fi
+  local slots=1
+  if [[ -z "$peer_done" ]] && (( ${#suites[@]} < jobs )); then
+    slots=$(( jobs / ${#suites[@]} ))
+  fi
   for name in "${suites[@]}"; do
     while (( ${#SUITE_PIDS[@]} >= jobs )); do
-      wait -n || true
+      if [[ -n "$peer_done" && "$jobs" != "$total_jobs" ]]; then
+        if [[ -f "$peer_done" ]]; then jobs="$total_jobs"; else sleep .02; fi
+      else
+        wait -n || true
+      fi
       reap_finished
     done
     if [[ "$FAIL_FAST" == 1 && "$FAILED" -gt 0 ]]; then
       break
     fi
-    launch_suite "$name"
+    launch_suite "$name" "$slots"
   done
   while (( ${#SUITE_PIDS[@]} > 0 )); do
     wait -n || true
@@ -429,6 +447,7 @@ main() {
   fi
   if [[ -n "${AGENT_RELEASE_JOBS+x}" && "${TEST_FAIL_FAST:-}" == 1 ]]; then FAIL_FAST=1; fi
   unset AGENT_RELEASE_JOBS
+  if [[ -z "$JOBS" && "${TEST_JOBS:-}" =~ ^[1-9][0-9]*$ ]]; then JOBS="$TEST_JOBS"; fi
   [[ -n "$JOBS" ]] || JOBS="$(default_jobs)"
   TEST_JOBS="$JOBS"
   export TEST_JOBS

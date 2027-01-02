@@ -137,6 +137,23 @@ def save(repo, phase, start, events, outcome, round_id="", *, report=None, work=
     if data is None:
         return
     data.update(phase=phase, round_id=round_id, start=float(start), end=end, conditions=conditions)
+    if work and (work / "files.tsv").is_file():
+        files = []
+        for line in (work / "files.tsv").read_text().splitlines():
+            name, slots, begin, finish = line.split("\t")
+            files.append(dict(name=name, jobs=int(slots), start=float(begin), end=float(finish)))
+        data["files"] = sorted(files, key=lambda row: row["start"])
+    if work:
+        # File intervals replace their enclosing integration span in this count.
+        spans = [(a, b) for kind, identity, a, b in data["events"]
+                 if kind == "execute" and not (identity == "integration" and "files" in data)]
+        spans.extend((row["start"], row["end"]) for row in data.get("files", []))
+        edges = [(point, delta) for a, b in spans if a < b for point, delta in ((a, 1), (b, -1))]
+        active = peak = 0
+        for _, delta in sorted(edges):
+            active += delta
+            peak = max(peak, active)
+        data["peak_jobs"] = peak
     payload = json.dumps(data, allow_nan=False)
     root = Path(repo) / ".agent-regression"
     root.mkdir(exist_ok=True)
