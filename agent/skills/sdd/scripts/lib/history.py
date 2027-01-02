@@ -13,12 +13,13 @@ from .cli import improvement_enabled
 
 
 def compare(db, project, owners, *, versions, retro=False, history=False, details=False,
-            sample_by_parent=None):
+            sample_by_parent=None, current=None):
     """M04 passes resolved Scopes and (baseline, candidate) version labels after opt-in.
 
     Use matching sample labels (real or isolated) and inclusive elapsed windows
     including diagnostics. sample_by_parent supplies verified real/isolated labels
-    for unsaved receipts only. Missing features preclude a speed comparison.
+    for unsaved receipts only. current is the coordinator's (owner, summary)
+    before persistence. Missing features preclude a speed comparison.
     expired flags known gaps, expiry_unknown flags unverifiable collection dates.
     faster describes this track only. Never extrapolate to the whole project.
     """
@@ -44,6 +45,9 @@ def compare(db, project, owners, *, versions, retro=False, history=False, detail
                     WHERE other.project=p.project AND other.outcome_task=p.outcome_task
                     AND other.run<>p.run)""", (key, parent)).fetchone()
             summary = json.loads(row[0]) if row and row[0] else None
+            # Only selected, unambiguous owners reach this fallback. Persisted data wins.
+            if row and summary is None and current and owner == current[0]:
+                summary = current[1]
             expired = bool(row and row[1])
             if row and summary is None:
                 data, expired, unknown = _unsaved(conn, owner, now, expired, details is True)
@@ -62,7 +66,7 @@ def compare(db, project, owners, *, versions, retro=False, history=False, detail
     # Only the receipt can establish a version. Never infer a sample from other runs.
     for parent, data in result["raw"].items():
         if "version" not in data or data["version"] not in versions or data["status"] not in (
-                "failed", "interrupted", "terminated"):
+                "completed", "failed", "interrupted", "terminated"):
             if "ungrouped-details" not in result["bias"]:
                 result["bias"].append("ungrouped-details")
             continue
@@ -128,7 +132,8 @@ def _unsaved(conn, owner, now, expired, details):
     parent = parent or dict(run=owner.parent, outcome=None, outcome_clock=None)
     view = retention.Snapshot(owner, parent, runs[1:], events, expired, None, "")
     data = delivery_metrics.calculate(view, full=False)
-    if (not expired and parent["outcome"] and re.fullmatch(r"[0-9a-f]{64}", parent["outcome_task"] or "")
+    # The query above dates the receipt independently of expired window events.
+    if (parent["outcome"] and re.fullmatch(r"[0-9a-f]{64}", parent["outcome_task"] or "")
             and re.fullmatch(r"[0-9a-f]{40}(?:[0-9a-f]{24})?", parent["outcome_version"] or "")):
         data["version"] = parent["outcome_version"]
     return data, expired, False

@@ -525,10 +525,32 @@ sys.exit(main(sys.argv[2:], retro=True))
             if status == "completed":
                 args = dict(request="/sdd /retro", task=json.loads(result.stdout)["task"],
                             available=True, action="resume", output=output, analyze=lambda: True)
-                retro.run(project, self.db, alias, **args, labels=dict(sample=sample))
-        self.assertEqual(len(calls), 17)
-        retro.run(project, self.db, "run-16", **args, history=True, details=True,
-                  owners=owners, versions=(old, new), sample_by_parent=samples)
+                if index != 16:
+                    retro.run(project, self.db, alias, **args, labels=dict(sample=sample))
+        self.assertEqual(len(calls), 16)
+        current = owners[16]
+        # Only the coordinator's in-memory summary carries this sample label.
+        del samples[current.parent]
+        options = dict(history=True, versions=(old, new), sample_by_parent=samples,
+                       labels=dict(sample="real"))
+        for selected, details, expected in ((owners[:16], False, 6), (owners, False, 7),
+                                             (owners + [current], True, 10)):
+            retro.run(project, self.db, "run-16", **dict(args, analyze=lambda: False),
+                      **options, owners=selected, details=details)
+            comparison = calls[-1]
+            group = comparison["tracks"]["real"]["groups"][new]
+            self.assertEqual(group["total"], expected)
+            self.assertNotIn(current.parent, comparison["details"])
+            self.assertNotIn(current.parent, comparison["missing"])
+            if not details:
+                self.assertEqual(comparison["raw"], {})
+        mapped = dict(options, labels={}, sample_by_parent={**samples, current.parent: "real"})
+        retro.run(project, self.db, "run-16", **dict(args, analyze=lambda: False),
+                  **mapped, details=True, owners=owners)
+        self.assertEqual(calls[-1]["tracks"]["real"]["groups"][new]["success_rate"], .7)
+        retro.run(project, self.db, "run-16", **args, **mapped, details=True, owners=owners)
+        self.assertEqual(calls[-1]["tracks"]["real"]["groups"][new]["success_rate"], .7)
+        retro.run(project, self.db, "run-16", **args, **options, details=True, owners=owners)
         history = calls[-1]
         self.assertEqual(history["summaries"], 17)
         pair = history["tracks"]["real"]
@@ -540,6 +562,32 @@ sys.exit(main(sys.argv[2:], retro=True))
         self.assertFalse(pair["faster"])
         for sample in ("isolated", "unknown"):
             self.assertEqual(history["tracks"][sample]["groups"][new]["statuses"], {"failed": 1})
+
+    def test_selected_completed_receipts_count_before_first_retro(self):
+        import json
+        from scripts.lib import history
+
+        project = self.db.parent
+        version = "b"*40
+        owners = []
+        for index, status in enumerate(["completed"]*7 + ["failed", "interrupted", "terminated"]):
+            alias = f"raw-{index}"
+            data = dict(stage="delivery", result=status, version=version,
+                        dependencies={}, basis=["verified"], body="done")
+            result = self.cli("evidence-append", "--workspace", project, "--new", "demo",
+                              stdin=json.dumps(data).encode(), SDD_TIMING_DB=str(self.db),
+                              SDD_TIMING_RUN=alias)
+            self.assertEqual(result.returncode, 0, result.stdout)
+            owners.append(scope(project, alias))
+        options = dict(versions=("a"*40, version), history=True,
+                       sample_by_parent={owner.parent: "real" for owner in owners})
+        before = self.db.read_bytes()
+        self.assertEqual(history.compare(self.db, project, owners, retro=True, **options)["raw"], {})
+        result = history.compare(self.db, project, owners, retro=True, details=True, **options)
+        group = result["tracks"]["real"]["groups"][version]
+        self.assertEqual((group["total"], group["success_rate"]), (10, .7))
+        self.assertEqual(result["summaries"], 0)
+        self.assertEqual(self.db.read_bytes(), before)
 
     def test_first_receipt_without_run_override(self):
         import json

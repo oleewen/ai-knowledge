@@ -88,6 +88,24 @@ class History(unittest.TestCase):
         self.assertEqual(result["raw"][live.parent]["status"], "failed")
         self.assertIn("ungrouped-details", result["bias"])
 
+    def test_recent_failure_counts_even_when_the_run_started_31_days_ago(self):
+        version = "b"*40
+        long_run = self.add()
+        self.now.return_value += 31*86400
+        improvement.verified_result(self.db, long_run.requirement(),
+            dict(stage="delivery", result="failed", task="long", sequence=1,
+                 version=version), confirmed_at=None)
+        for status in ["completed"]*7 + ["failed", "interrupted", "terminated"]:
+            self.add(version, status=status)
+        options = dict(versions=("a"*40, version), sample_by_parent={long_run.parent: "real"})
+        self.assertEqual(self.compare(**options)["missing"], [long_run.parent])
+        result = self.compare(**options, details=True)
+        self.assertIn(long_run.parent, result["expired"])
+        group = result["tracks"]["real"]["groups"][version]
+        self.assertEqual((group["total"], group["success_rate"]), (11, 7/11))
+        self.now.return_value += 30*86400
+        self.assertEqual(self.compare(**options, details=True)["missing"], [long_run.parent])
+
     def test_unmaintained_expiry_is_read_only_and_scoped(self):
         selected = self.add()
         self.add()

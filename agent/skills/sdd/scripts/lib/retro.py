@@ -67,8 +67,15 @@ def run(project, db, alias, *, request, action, task, available, output, analyze
         if history is True:
             from collections import Counter
             from .history import compare
+            owners = tuple(owners)
+            if (view.summary is None and not summary["sample"]
+                    and any(item.requirement() == owner for item in owners)):
+                sample = (sample_by_parent or {}).get(owner.parent)
+                if sample in ("real", "isolated"):
+                    summary["sample"] = sample
             comparison = compare(db, project, owners, versions=versions, retro=True,
-                                 history=True, details=details, sample_by_parent=sample_by_parent)
+                                 history=True, details=details, sample_by_parent=sample_by_parent,
+                                 current=(owner, summary) if view.summary is None else None)
             comparison["detail_statuses"] = dict(Counter(
                 row["status"] for row in comparison["raw"].values()))
             if output(comparison) is not True:
