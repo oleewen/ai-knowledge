@@ -1,4 +1,5 @@
 """Read-only framework selection in the installed skill."""
+import os
 from pathlib import Path
 import re
 import sys
@@ -41,6 +42,8 @@ def framework_name(key, *, root=ROOT):
         raise ValueError(f"框架声明缺失或为软链：{key}")
     lines = []
     with path.open("rb") as source:
+        if os.fstat(source.fileno()).st_nlink > 1:
+            raise ValueError(f"框架声明为硬链接：{key}")
         for line in source:
             lines.append(line)
             if len(lines) > 1 and line.rstrip() in (b"---", b"..."):

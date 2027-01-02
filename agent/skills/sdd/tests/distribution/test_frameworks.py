@@ -29,6 +29,16 @@ class Frameworks(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "迁移"):
             select(root=self.root, current="other", requested="demo-v2")
 
+    def test_hardlinked_declaration_is_rejected(self):
+        import os
+
+        os.link(self.declare("demo"), self.root / "outside.md")
+        with self.assertRaises(ValueError):
+            frameworks.select_framework(root=self.root, requested="demo")
+        names, errors = frameworks.list_frameworks(root=self.root)
+        self.assertNotIn("demo", names)
+        self.assertIn("demo.md", errors)
+
     def test_invalid_preference_never_falls_back(self):
         self.declare("tospec")
         self.declare("custom")
