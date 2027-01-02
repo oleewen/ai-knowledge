@@ -279,6 +279,8 @@ def dispatch(args, *, startup=None, check=None):
                     def check_checkout():
                         require_serial_start(args, owner, graph, issue)
                 status, data = prepare_change(args, owner, token, graph, path, versions)
+                if args.action == "integrate" and check:
+                    check()  # The host's landing checks may have changed baseline evidence.
                 if acquiring:
                     old, current = publish_pair(lease, old, writer, current,
                                                 json.dumps(owner).encode(), guard)
