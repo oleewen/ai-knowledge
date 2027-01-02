@@ -745,6 +745,9 @@ if __name__ == "__main__":
         options = dict(targets=args.target, required=args.require_suite, base=args.affected_base)
         result = (gate.inspect(**options) if args.inspect or args.preflight
                   else gate.ensure(diagnose=True, **options))
+        if set(result["scope"]) - {"development"}:
+            from .sdd_compatibility import candidate_inputs
+            result["candidate"] = candidate_inputs(gate.repo, gate._clean_commit())
         print(json.dumps(result))
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
         sys.exit(str(error))

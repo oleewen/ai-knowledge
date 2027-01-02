@@ -26,6 +26,39 @@ CANDIDATE = {
 }
 
 
+def candidate_inputs(root, clean_commit):
+    """Compare source declarations only. Installation and suite evidence are independent."""
+    packages = {}
+    status = "matched" if clean_commit else "unknown"
+    for name, (version, contract, dependencies) in CANDIDATE.items():
+        kind = "skill" if name == "sdd" else "module"
+        path = Path("agent") / (kind + "s") / name / "manifest.yaml"
+        expected = dict(kind=kind, name=name, version=version, contract=contract,
+                        dependencies=dependencies)
+        try:
+            source = root / path
+            if not source.is_file() or source.resolve() != source:
+                raise ValueError
+            from agent.modules.core.development.packaging import parse_manifest, validate_v2
+            manifest = parse_manifest(source.read_text(encoding="utf-8"))
+            validate_v2(manifest)
+            actual = {key: manifest.get(key) for key in expected}
+            json.dumps(actual, allow_nan=False)
+        except (ImportError, OSError, ValueError, TypeError, yaml.YAMLError):
+            packages[name] = dict(path=str(path), status="unknown", expected=expected)
+            if status != "conflict":
+                status = "unknown"
+            continue
+        differences = {key: dict(expected=value, actual=actual[key])
+                       for key, value in expected.items() if actual[key] != value}
+        if differences:
+            status = "conflict"
+        packages[name] = dict(path=str(path), status="conflict" if differences else "matched",
+                              differences=differences, **actual)
+    return dict(status=status, worktree=str(root), clean_commit=clean_commit, packages=packages,
+                install_unknown=["packages", "destination", "environment", "approval"])
+
+
 def is_legacy(root):
     manifest = root / "agent/skills/sdd/manifest.yaml"
     return yaml.safe_load(manifest.read_bytes())["dependencies"] == LEGACY["sdd"][2]

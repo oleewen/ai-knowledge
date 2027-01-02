@@ -52,6 +52,71 @@ class Regression(TinyCheckout, unittest.TestCase):
         self.assertFalse((self.repo / ".agent-regression").exists())
         self.assertNotEqual(query("--inspect", "--preflight").returncode, 0)
 
+    def candidate_manifest(self):
+        parser = Path("agent/modules/core/development/packaging/__init__.py")
+        (self.repo / parser).parent.mkdir(parents=True)
+        shutil.copyfile(ROOT / parser, self.repo / parser)
+        from agent.dev.testing.sdd_compatibility import CANDIDATE
+
+        for name in CANDIDATE:
+            directory = "skills" if name == "sdd" else "modules"
+            relative = Path("agent") / directory / name / "manifest.yaml"
+            (self.repo / relative).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / relative, self.repo / relative)
+        return self.repo / "agent/skills/sdd/manifest.yaml"
+
+    def test_candidate_rejects_invalid_manifest(self):
+        manifest = self.candidate_manifest()
+        original = manifest.read_text()
+        cmd = [sys.executable, "-B", "-m", "agent.dev.testing.regression", "--inspect",
+               "--target", "release"]
+        for key, text in (
+            ("version", "version: 2026.1231.1\n" + original),
+            ("dependency", original.replace("dependencies:\n", "dependencies:\n"
+                                            "  core/foundation/common/git: invalid\n")),
+            ("export", original.replace("exports:\n", "exports:\n  entry: other.md\n")),
+            ("schema", original.replace("schema: 2", "schema: 1")),
+        ):
+            with self.subTest(key=key):
+                manifest.write_text(text)
+                self.commit_fixture()
+                candidate = json.loads(subprocess.check_output(cmd, cwd=self.repo))["candidate"]
+                self.assertEqual("unknown", candidate["packages"]["sdd"]["status"])
+                self.assertEqual("unknown", candidate["status"])
+
+    def test_inspect_release_candidate(self):
+        from agent.dev.testing.sdd_compatibility import CANDIDATE
+
+        manifest = self.candidate_manifest()
+        # Replay the two sides of 92ec810b independently of later version bumps.
+        declaration = self.testing / "sdd_compatibility.py"
+        version = CANDIDATE["sdd"][0]
+        declaration.write_text(declaration.read_text().replace(
+            f'"sdd": ("{version}"', '"sdd": ("2027.0102.1"'))
+        manifest.write_text(manifest.read_text().replace(version, "2026.1231.1"))
+        self.commit_fixture()
+        cmd = [sys.executable, "-B", "-m", "agent.dev.testing.regression", "--inspect",
+               "--target", "release", "--target", "source-install"]
+        state = json.loads(subprocess.check_output(cmd, cwd=self.repo))
+        candidate = state["candidate"]
+        self.assertEqual(str(self.repo.resolve()), candidate["worktree"])
+        head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=self.repo, text=True)
+        self.assertEqual(head.strip(), candidate["clean_commit"])
+        self.assertEqual("conflict", candidate["status"])
+        self.assertEqual({"version": {"expected": "2027.0102.1", "actual": "2026.1231.1"}},
+                         candidate["packages"]["sdd"]["differences"])
+        self.assertIn("core/foundation/common/git", candidate["packages"]["sdd"]["dependencies"])
+        self.assertEqual(["packages", "destination", "environment", "approval"],
+                         candidate["install_unknown"])
+        self.assertFalse((self.repo / ".agent-regression").exists())
+
+        original = manifest.with_name("outside.yaml")
+        manifest.rename(original)
+        manifest.symlink_to(original)
+        unknown = json.loads(subprocess.check_output(cmd, cwd=self.repo))["candidate"]
+        self.assertIsNone(unknown["clean_commit"])
+        self.assertEqual("unknown", unknown["packages"]["sdd"]["status"])
+
     def test_inspect_invalid(self):
         from agent.dev.testing.regression import Gate
         gate = Gate(self.repo)
@@ -541,7 +606,7 @@ exit 2
             distribution={"include": ["manifest.yaml", "SKILL.md"]})))
         return home
 
-    def test_install_and_publish_block_failure_and_share_success(self):
+    def delivery_fixture(self):
         home = self.demo_home()
         record = self.repo.parent / "record.json"
         record.write_text(json.dumps(dict(version="2026.1228.1", roots={"skill:demo": None},
@@ -580,6 +645,55 @@ exit 2
             self.assertEqual(result.returncode, 0, result.stderr)
             return json.loads(result.stdout)
 
+        return home, output, commit, run, preview
+
+    def test_release_then_install_reuses_round(self):
+        home, _, commit, run, preview = self.delivery_fixture()
+        runner = self.testing / "run.sh"
+        trace = self.repo.parent / "commands"
+        runner.write_text('if [[ " $* " != *" --print-plan "* ]]; then echo "${@:1:2}" >> ../commands; fi\n'
+                          + runner.read_text())
+        commit(self.repo)
+        cmd = [sys.executable, "-B", "-m", "agent.dev.testing.regression", "--inspect",
+               "--target", "release"]
+        candidate = json.loads(subprocess.check_output(cmd, cwd=self.repo))
+        self.assertFalse(trace.exists())
+        result = run("apply", True, "--approve", preview(True)["approval"])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        evidence = json.loads(result.stdout)["evidence"]
+        self.assertEqual(candidate["baseline"], evidence["baseline"])
+        self.assertCountEqual(["--preflight", "--full --no-integration", "--suite integration"],
+                              trace.read_text().splitlines())
+
+        added = json.loads(subprocess.check_output(cmd + ["--target", "source-install"], cwd=self.repo))
+        self.assertEqual(["reuse", "reuse"], [c["source"] for c in added["checks"][:2]])
+        plan = preview()
+        self.assertNotEqual(run("apply").returncode, 0)
+        self.assertFalse(list(home.iterdir()))
+        result = run("apply", False, "--approve", plan["approval"])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        installed = json.loads(result.stdout)["regression"]
+        for key in ("round_id", "baseline", "full", "integration"):
+            self.assertEqual(evidence[key], installed[key])
+        self.assertEqual(plan["regression"], installed)
+        self.assertEqual("hello", (home / ".agents/skills/demo/SKILL.md").read_text().splitlines()[-1])
+        after = preview()
+        self.assertEqual(str(home.resolve()), after["target"])
+        self.assertEqual(plan["lock"], after["lock"])
+        self.assertFalse(after["conflicts"])
+        self.assertEqual(["--preflight"], trace.read_text().splitlines()[3:])
+
+        other = self.repo.parent / "other"
+        subprocess.run(["git", "clone", "-q", self.repo, other], check=True)
+        fresh = json.loads(subprocess.check_output(cmd + ["--target", "source-install"], cwd=other))
+        self.assertTrue(candidate["candidate"]["clean_commit"])
+        self.assertEqual(candidate["candidate"]["clean_commit"], fresh["candidate"]["clean_commit"])
+        self.assertNotEqual(installed["baseline"], fresh["baseline"])
+        self.assertFalse(fresh["ready"])
+        self.assertEqual(["full", "integration"], fresh["missing"])
+
+    def test_install_and_publish_block_failure_and_share_success(self):
+        home, output, commit, run, preview = self.delivery_fixture()
         ok = self.case.read_text()
         self.case.write_text(ok.replace("(True)", "(False)"))
         commit(self.repo)
