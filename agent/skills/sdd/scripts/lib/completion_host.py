@@ -3,7 +3,6 @@ import json
 import os
 import re
 import stat
-import sys
 from pathlib import Path
 
 import yaml
@@ -44,26 +43,21 @@ def grant_path(feature, root):
     return path
 
 
+_reader = None
+
+
+def register_reader(reader):
+    """Called once by the trusted launcher before CLI dispatch."""
+    global _reader
+    if _reader is not None or not callable(reader):
+        raise ValueError("宿主 R03 核验入口无效或已注册")
+    _reader = reader
+
+
 def live_regression(root, proof):
-    """Use the deployment's R03 reader, never the candidate's Gate or runner."""
-    host = Path(__file__).resolve().parents[4]
-    reader = host / "dev/testing/regression.py"
-    if not reader.is_file():
+    if _reader is None:
         raise ValueError("宿主缺少 R03 输入核验入口")
-    sys.path.insert(0, str(host))
-    try:
-        from dev.testing import regression
-    finally:
-        sys.path.pop(0)
-    if Path(regression.__file__).resolve() != reader.resolve():
-        raise ValueError("宿主 R03 输入核验入口不符")
-
-    class Replay(regression.Gate):
-        def plan(self, name):
-            # preview normally invokes run.sh. Only replay plans from verified E10.
-            return [tuple(row) for row in proof["suite_plans"][name]]
-
-    state = Replay(root).preview()
+    state = _reader(root, proof["suite_plans"])
     if proof["targets"] != ["development"] and not state["ready"]:
         raise ValueError("回归现场或回执已失效")
     return state
