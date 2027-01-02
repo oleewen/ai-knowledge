@@ -30,6 +30,27 @@ class MeasurementTests(unittest.TestCase):
         with self.assertLogs(level="WARNING"), self.assertRaises(ZeroDivisionError):
             measurement.diagnose(None, lambda: 1 / 0)
 
+    def test_broken_warning_handler_preserves_business_outcome(self):
+        import logging
+
+        class BrokenHandler(logging.Handler):
+            def emit(self, record):
+                raise OSError("log unavailable")
+
+        def fail():
+            raise error
+
+        logger = logging.getLogger()
+        handler = BrokenHandler()
+        logger.addHandler(handler)
+        self.addCleanup(logger.removeHandler, handler)
+        result = object()
+        self.assertIs(result, measurement.diagnose(None, lambda: result))
+        error = RuntimeError("business failure")
+        with self.assertRaises(RuntimeError) as caught:
+            measurement.diagnose(None, fail)
+        self.assertIs(error, caught.exception)
+
     def test_existing_reports_preserve_identity_and_case_cost(self):
         report = {"results": [{"identity": "suite/a", "execution": {"label": "a"},
                                "details": {"outcome": "PASS", "processes": [
@@ -66,10 +87,18 @@ class MeasurementTests(unittest.TestCase):
     def test_compare_requires_matched_alternating_rounds(self):
         conditions = dict(machine="a", tools="b", jobs=1, load="serial",
                           sample="suite.case", outcome="PASS", isolated=True)
-        rows = [dict(mode=mode, seconds=value, conditions=conditions)
+        rows = [dict(mode=mode, seconds=value, conditions=conditions,
+                     phase="first", temperature="cold")
                 for mode, value in zip(["on", "off"] * 3, [1, 4, 2, 5, 3, 6])]
         self.assertEqual(2, measurement.compare(rows)["on"]["median"])
-        for bad in (rows[:-2], rows[::-1][:1] + rows[1:], rows + [
+        warm = [dict(row, temperature="warm") for row in rows]
+        self.assertEqual(5, measurement.compare(warm)["off"]["median"])
+        for bad in (
+                [row if row["mode"] == "on" else warm[i] for i, row in enumerate(rows)],
+                rows[:-1] + [dict(rows[-1], phase="repair")],
+                [dict(row, temperature=None) for row in rows],
+                [dict(row, phase="") for row in rows],
+                rows[:-2], rows[::-1][:1] + rows[1:], rows + [
                 dict(rows[0], conditions=dict(conditions, sample="other")), rows[1]],
                 [dict(row, conditions={}) for row in rows]):
             with self.assertLogs(level="WARNING"):

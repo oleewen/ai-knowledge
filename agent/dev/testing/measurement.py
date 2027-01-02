@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import logging
 import math
+from contextlib import suppress
 from functools import wraps
 from collections import defaultdict
 
@@ -23,7 +24,8 @@ def _optional(func):
         try:
             return func(*args, **kwargs)
         except Exception as exc:
-            logging.warning("计时未知 %s: %s", func.__name__, exc)
+            with suppress(Exception):  # A failing log handler is also diagnostic only.
+                logging.warning("计时未知 %s: %s", func.__name__, exc)
             return None
     return collect
 
@@ -114,6 +116,9 @@ def compare(rows):
 
     if len(rows) < 6 or len(rows) % 2:
         raise ValueError("need at least three pairs")
+    phase, temperature = rows[0]["phase"], rows[0]["temperature"]
+    if not isinstance(phase, str) or not phase.strip() or temperature not in ("cold", "warm"):
+        raise ValueError("unverified sample group")
     conditions = rows[0]["conditions"]
     if (not all(conditions.get(k) for k in ("machine", "tools", "jobs", "load", "sample"))
             or conditions.get("outcome") != "PASS" or conditions.get("isolated") is not True):
@@ -123,6 +128,7 @@ def compare(rows):
     for row in rows:
         mode, seconds = row["mode"], row["seconds"]
         if (mode == previous or row["conditions"] != conditions
+                or row["phase"] != phase or row["temperature"] != temperature
                 or not math.isfinite(seconds) or seconds < 0):
             raise ValueError("unmatched samples")
         values[mode].append(seconds)

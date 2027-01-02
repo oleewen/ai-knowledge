@@ -43,7 +43,9 @@ done
 
 ## 待接线
 
+真实入口由 R01 集成。采集失败时尽力告警，即使日志处理器抛出 OSError，也保留业务返回值或原异常。
+
 1. run.sh 在发布报告后、清理工作目录前将报告对象、status.tsv 行、同一时钟的起止秒、额外事件和条件传给 collect。独立保存返回值，写失败只告警，保留原退出码和证据。未提供报告时可直接调用 summary。
 2. regression.py 在核实同轮复用、重新执行和有明确起止的排队处提供 (类别, 身份, 起点, 终点)。execute 和 retry 合并算 busy，逐次累加算 work。reuse 只计核验时间，wait 未知为 null。已按 retry 计入的区间勿再传为 execute。分组为次数和区间并集秒数。
 3. release.py 可按阶段独立记录。详细模式使用 diagnose(接收函数, 操作, *参数)，仅分析当前线程。结果与异常原样传递。计时不写回放行报告。
-4. R08 按阶段与冷暖拆组，给每条记录附相同 conditions，含 machine、tools、jobs、load、sample（含套件、用例、次数）、outcome 和 isolated。compare 仅汇总交替且满足三对的可比样本。缺条件、身份或结果变化时保留原始观察，不报收益。
+4. R08 按阶段与冷暖拆组，给每条记录附相同 conditions，含 machine、tools、jobs、load、sample（含套件、用例、次数）、outcome 和 isolated。compare 要求每条记录顶层都有相同的非空 phase 和相同的 temperature（cold 或 warm）。混组或缺字段时返回 None。每组的 on、off 须交替且至少三对。缺条件、身份或结果变化时保留原始观察，不报收益。
