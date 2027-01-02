@@ -601,6 +601,75 @@ runpy.run_path(sys.argv[0], run_name='__main__')
         row["outcome"] = original
         self.assertNotEqual(self.run_plan(batch).returncode, 0)
 
+    def signed_review_revision(self):
+        revision = dict(source="退款", versions=["v3", "v4"], shared={"C01": ["v2", "v3"]},
+                        before={}, after={}, reviewer="审核人", diff="审核增加签名", authorization="D187",
+                        decisions={"1": ["unaffected", "申请不涉及签名",
+                                         {"status": "verified", "evidence": "申请回放通过"}]})
+        design = self.feature / "design.md"
+        design.write_text("SDD-Revision " + json.dumps(revision))
+        return design, revision
+
+    def test_business_undeclared_shared_rule(self):
+        from scripts.lib.business import trailer
+        from scripts.lib.tickets import parse_ticket
+
+        batch = self.business()
+        preview = json.loads(self.run_plan(batch).stdout)
+        row = batch["tickets"][0]
+        body = row["outcome"]
+        row["outcome"] = body.replace("### 前置", "C02 v1 待审不可通过\n### 前置")
+        result = self.run_plan(batch)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("C02", result.stdout)
+        result = self.run_plan(batch, "--approved", preview["approval"], "--authorized")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse((self.feature / "issues").exists())
+
+        def section(text):
+            return text + "\n\n" + trailer(row["snapshot"], text)
+
+        issues = self.feature / "issues"
+        issues.mkdir()
+        path = issues / "1-switch.md"
+        path.write_text(preview["files"][path.name].replace(section(body), section(row["outcome"])))
+        with self.assertRaisesRegex(ValueError, "C02"):
+            parse_ticket(path)
+        batch["tickets"].pop(0)
+        batch["confirmed"]["behaviors"].pop("申请")
+        self.assertNotEqual(self.run_plan(batch).returncode, 0)
+
+    def test_business_single_stale_version(self):
+        from scripts.lib.tickets import inspect_feature
+
+        batch = self.business()
+        preview = json.loads(self.run_plan(batch).stdout)
+        design, revision = self.signed_review_revision()
+        for args in [(), ("--approved", preview["approval"], "--authorized")]:
+            result = self.run_plan(batch, *args)
+            self.assertNotEqual(result.returncode, 0, result.stdout)
+            self.assertIn("原批准摘要不匹配" if args else "C01", result.stdout)
+        self.assertFalse((self.feature / "issues").exists())
+
+        # A verified decision permits retaining ticket 1, never creating it on v2.
+        first = self.business()
+        first["tickets"].pop()
+        first["confirmed"]["behaviors"].pop("审核")
+        result = self.run_plan(first)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("新票须使用当前共享约束版本", result.stdout)
+
+        issues = self.feature / "issues"
+        issues.mkdir()
+        (issues / "1-switch.md").write_text(preview["files"]["1-switch.md"])
+        self.assertEqual(inspect_feature(self.feature)["ready"], ["1"])
+        batch["tickets"].pop(0)
+        batch["confirmed"]["behaviors"].pop("申请")
+        self.assertNotEqual(self.run_plan(batch).returncode, 0)
+        revision["decisions"]["1"][2]["status"] = "unknown"
+        design.write_text("SDD-Revision " + json.dumps(revision))
+        self.assertEqual(inspect_feature(self.feature)["ready"], [])
+
     def test_business_cross_batch_compatibility(self):
         from scripts.lib.tickets import inspect_feature
 
@@ -619,12 +688,7 @@ runpy.run_path(sys.argv[0], run_name='__main__')
         result = self.run_plan(batch)
         self.assertNotEqual(result.returncode, 0, result.stdout)
         self.assertIn("C01", result.stdout)
-        revision = dict(source="退款", versions=["v3", "v4"], shared={"C01": ["v2", "v3"]},
-                        before={}, after={}, reviewer="审核人", diff="审核增加签名", authorization="D187",
-                        decisions={"1": ["unaffected", "申请不涉及签名",
-                                         {"status": "verified", "evidence": "申请回放通过"}]})
-        design = self.feature / "design.md"
-        design.write_text("SDD-Revision " + json.dumps(revision))
+        design, revision = self.signed_review_revision()
         preview = self.run_plan(batch)
         self.assertEqual(preview.returncode, 0, preview.stdout)
         self.assertEqual(json.loads(preview.stdout)["coverage"], {"审核": {"2": ["状态机"]}})
