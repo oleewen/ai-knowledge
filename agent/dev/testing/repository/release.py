@@ -329,7 +329,23 @@ def summarize(root: Path, *, round_id: str = "", baseline: str = "", repo=None, 
     return dict(checks=checks, behavior_evidence="NOT_REQUIRED", release_allowed=allowed)
 
 
-def prepare(repo, events):
+def _export_full(source, output, digest):
+    data = read_evidence(source / "report.json")
+    if _sha256(data) != digest:
+        raise ValueError("Full 报告与同轮回执不符")
+    report = json.loads(data)
+    for index, row in enumerate(report["results"], 1):
+        name = f"suite.{index}"
+        log = read_evidence(source / name)
+        if _sha256(log) != row["evidence"]["sha256"]:
+            raise ValueError(f"Full 证据摘要不一致: {name}")
+        with (output / name).open("xb") as target:
+            target.write(log)
+    (output / "results.tsv").write_bytes(read_evidence(source / "results.tsv"))
+    return report
+
+
+def prepare(repo, events, results_dir=None):
     """Acquire the installer's round and keep each release attempt separate."""
     if __package__:
         from ..regression import Gate
@@ -355,10 +371,11 @@ def prepare(repo, events):
                    cwd=repo, env=env, stdout=sys.stderr, check=True)
     result = summarize(root, round_id=round_id, baseline=baseline, repo=repo,
                        events=events, extra_root=extra)
+    report = _export_full(root / "full", results_dir, state["full"]) if results_dir else None
     gate.recheck(state)
     result.update(round_id=round_id, baseline=baseline, evidence_root=str(root),
                   regression_reason="同一工作树、输入、计划及同轮回执已复核")
-    return result
+    return result, report
 
 
 def main():
@@ -373,9 +390,11 @@ def main():
     start = diagnostic("now")
     if args.prepare:
         try:
-            result = prepare(Path(__file__).resolve().parents[4], events)
+            result, report = prepare(Path(__file__).resolve().parents[4], events,
+                                     args.out.parent if args.out else None)
             args.round_id = result["round_id"]
         except (OSError, ValueError, subprocess.CalledProcessError) as exc:
+            report = dict(complete=False, results=[])
             result = dict(release_allowed=False, errors=[str(exc)])
     elif args.root:
         result = summarize(args.root, round_id=args.round_id, baseline=args.baseline, events=events)
@@ -387,7 +406,7 @@ def main():
     if args.out:
         args.out.write_text(text, encoding="utf-8")
         if args.prepare:
-            report = dict(complete="checks" in result, release=result, release_allowed=result["release_allowed"])
+            report.update(release=result, release_allowed=result["release_allowed"])
             args.out.with_name("report.json").write_text(json.dumps(report), encoding="utf-8")
     print(text, end="")
     return 0 if result["release_allowed"] else 1

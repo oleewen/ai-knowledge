@@ -59,7 +59,14 @@ class ReleaseReuse(TinyCheckout, unittest.TestCase):
             ["bash", self.testing / "run.sh", "--release", "--jobs", "1", "--results-dir", output],
             cwd=self.repo, env=env, text=True, capture_output=True)
         self.assertEqual(repeated.returncode, 0, repeated.stdout + repeated.stderr)
-        release = json.loads((output / "report.json").read_text())["release"]
+        report = json.loads((output / "report.json").read_text())
+        source = Gate(self.repo).root / state["round_id"] / "full"
+        full = json.loads((source / "report.json").read_text())
+        self.assertTrue(full["results"])
+        release = json.loads((output / "release.json").read_text())
+        self.assertEqual(report, {**full, "release": release, "release_allowed": True})
+        for name in ["results.tsv", *(row["evidence"]["artifact"] for row in full["results"])]:
+            self.assertEqual((output / name).read_bytes(), (source / name).read_bytes())
         self.assertEqual(release["round_id"], state["round_id"])
         self.assertIn("jobs=1)", repeated.stderr.replace("）", ")"))
         self.assertEqual(calls.read_text().splitlines(), ["full", "integration"])
