@@ -190,3 +190,51 @@ class MarkdownTests(TestCase):
             with self.subTest(raw=raw):
                 result = markdown_spans(raw, parse_markdown(raw))
                 self.assertEqual([raw[s:e] for s, e in result["targets"]], expected)
+
+    def test_inline_bracket_escape_parity(self):
+        from modules.core.foundation.common.markdown import markdown_spans
+        for raw, expected in [
+            (rb"[a\](fake)b](real)", [b"real"]),
+            (rb"[a\\](real)b](fake)", [b"real"]),
+            (rb"[a\\\](fake)b](real)", [b"real"]),
+            (rb"\[x](fake) \\[y](real) \\\[z](fake)", [b"real"]),
+            (rb"[a\[b\](fake)c](real)", [b"real"]),
+            (rb"[a\](fake)", []),
+            (rb"[a\]`](fake)`b](real)", [b"real"]),
+            (rb"\\`[x](fake)` \`[y](real)", [b"real"]),
+        ]:
+            with self.subTest(raw=raw):
+                result = markdown_spans(raw, parse_markdown(raw))
+                self.assertEqual([raw[s:e] for s, e in result["targets"]], expected)
+                self.assertEqual(result["diagnostics"], [])
+
+    def test_reference_delimiters_respect_label_boundaries(self):
+        from modules.core.foundation.common.markdown import markdown_spans
+        for raw, expected in [
+            (rb"[a\]: fake", []),
+            (rb"[a\\]: real", [b"real"]),
+            (rb"[a\[b\]c]: real", [b"real"]),
+            (rb"[a`]: fake`b](real)", [b"real"]),
+        ]:
+            with self.subTest(raw=raw):
+                result = markdown_spans(raw, parse_markdown(raw))
+                self.assertEqual([raw[s:e] for s, e in result["targets"]], expected)
+
+    def test_balanced_labels_keep_titles_out_of_body(self):
+        from modules.core.foundation.common.markdown import markdown_spans
+        for raw in [
+            rb'[a\\[b]c](real "[x](fake)")',
+            rb'[a`b`]: real "[x](fake)"',
+            rb'[a[b`]`]c](real "[x](fake)")',
+        ]:
+            with self.subTest(raw=raw):
+                result = markdown_spans(raw, parse_markdown(raw))
+                self.assertEqual([raw[s:e] for s, e in result["targets"]], [b"real"])
+                self.assertEqual(result["diagnostics"], [])
+
+    def test_nested_link_diagnoses_outer_candidate_and_skips_title(self):
+        from modules.core.foundation.common.markdown import markdown_spans
+        raw = b'[a[b](inner)c](outer "[x](fake)") [y](real)'
+        result = markdown_spans(raw, parse_markdown(raw))
+        self.assertEqual([raw[s:e] for s, e in result["targets"]], [b"inner", b"real"])
+        self.assertEqual(result["diagnostics"], [dict(code="ambiguous_link", span=(0, 33))])

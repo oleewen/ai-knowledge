@@ -236,16 +236,20 @@ def _blocks(body, lines):
         yield start, end
 
 
-_TOKEN = re.compile(rb"(?<!\\)\[|\](\([ \t]*)?|`+")
+_TOKEN = re.compile(rb"\[|\](\([ \t]*)?|`+")
 _TICKS = re.compile(rb"`+")
 
 
-def _after_code(raw, base, match, code, diagnostics):
-    pos = match.start()
+def _escaped(raw, start):
+    pos = start
     while pos and raw[pos - 1:pos] == b"\\":
         pos -= 1
+    return (start - pos) % 2 == 1
+
+
+def _after_code(raw, base, match, code, diagnostics):
     # An odd backslash run escapes only the first backtick.
-    start = match.start() + (match.start() - pos) % 2
+    start = match.start() + _escaped(raw, match.start())
     width = match.end() - start
     if not width:
         return match.end()
@@ -268,20 +272,23 @@ def _after_title(raw, pos):
     return close
 
 
-def _inline_targets(raw, base, cursor, limit, label, targets, code, diagnostics):
+def _inline_targets(raw, base, cursor, limit, openers, targets, code, diagnostics):
     # Consume code and complete links in source order. Neither can open
     # inside the other’s content, but a link label may contain code.
     while match := _TOKEN.search(raw, cursor, limit):
         cursor = match.end()
-        if match[0] == b"[":
-            if label is None:
-                label = match.start()
-            continue
         if match[0].startswith(b"`"):
             cursor = _after_code(raw, base, match, code, diagnostics)
             continue
-        opener, label = label, None
-        if opener is None or match[1] is None:
+        if _escaped(raw, match.start()):
+            continue
+        if match[0] == b"[":
+            openers.append(match.start())
+            continue
+        if not openers:
+            continue
+        opener = openers.pop()
+        if match[1] is None:
             continue
         # Even an unbalanced bare destination owns the scanned token.
         # Resume at its boundary instead of trying every nested opener.
@@ -290,11 +297,17 @@ def _inline_targets(raw, base, cursor, limit, label, targets, code, diagnostics)
             start, end = target
             close = _after_title(raw, cursor)
             if raw.startswith(b")", close):
-                targets.append((base + start, base + end))
                 cursor = close + 1
+                # Targets are emitted in source order. A target inside this
+                # label makes the outer link ambiguous, including its title.
+                if targets and targets[-1][0] > base + opener:
+                    diagnostics.append(dict(code="ambiguous_link",
+                                            span=(base + opener, base + cursor)))
+                else:
+                    targets.append((base + start, base + end))
                 continue
         diagnostics.append(dict(code="unclosed_link", span=(base + opener, base + match.end())))
-    return cursor, label
+    return cursor
 
 
 def _destination(raw, start):
@@ -322,6 +335,21 @@ def _destination(raw, start):
     return (None if depth else (start, pos)), pos
 
 
+def _definition(text):
+    match = re.match(rb" {0,3}\[((?:\\.|[^\\\[\]])+)\]:", text)
+    if not match:
+        return None
+    # A possible ]: inside code belongs to the inline scanner instead.
+    width = 0
+    for ticks in _TICKS.finditer(text, match.start(1), match.end(1)):
+        size = ticks.end() - ticks.start()
+        if not width:
+            width = size - _escaped(text, ticks.start())
+        elif size == width:
+            width = 0
+    return None if width else match
+
+
 def _links(content, visible, base, lines, labels, targets, code, diagnostics):
     # Replace container prefixes with spaces so continuation whitespace
     # preserves the original byte positions, including tabs and CRLF.
@@ -344,15 +372,14 @@ def _links(content, visible, base, lines, labels, targets, code, diagnostics):
 
     pending = None
     title_container = None
-    # One open inline label per block, including soft breaks and code spans.
-    # Nested brackets are not balanced. Reference definitions interrupt labels.
-    inline_label = None
+    # Soft breaks preserve label depth. Definitions interrupt labels.
+    openers = []
     cursor = 0
     for start, end, containers in rows:
         if cursor >= end - origin:
             continue
         text = bytes(block[start - origin:end - origin]).rstrip(b"\r\n")
-        definition = cursor <= start - origin and re.match(rb" {0,3}\[([^\[\]]+)\]:", text)
+        definition = cursor <= start - origin and _definition(text)
         if title_container == containers:
             title = _TITLE.match(block, start - origin + len(text) - len(text.lstrip()))
             if title and (title.end() == len(block) or block[title.end()] in b"\r\n"):
@@ -365,7 +392,7 @@ def _links(content, visible, base, lines, labels, targets, code, diagnostics):
             pending = None
 
         if definition:
-            inline_label = None
+            openers.clear()
             label = " ".join(definition[1].decode().casefold().split())
             span = (start + definition.start(1), start + definition.end(1))
             if label in labels:
@@ -381,9 +408,9 @@ def _links(content, visible, base, lines, labels, targets, code, diagnostics):
             error = pending["error"]
             pending = None
         else:
-            cursor, inline_label = _inline_targets(
+            cursor = _inline_targets(
                 block, origin, max(cursor, start - origin), end - origin,
-                inline_label, targets, code, diagnostics)
+                openers, targets, code, diagnostics)
             continue
 
         # Same-line and continued definitions consume exactly the same syntax.
@@ -398,7 +425,7 @@ def _links(content, visible, base, lines, labels, targets, code, diagnostics):
                 title_container = containers
                 continue
             cursor = _after_title(block, start - origin + pos)
-        cursor, inline_label = _inline_targets(
-            block, origin, cursor, end - origin, None, targets, code, diagnostics)
+        cursor = _inline_targets(
+            block, origin, cursor, end - origin, openers, targets, code, diagnostics)
     if pending:
         diagnostics.append(pending["error"])
