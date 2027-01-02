@@ -444,3 +444,93 @@ sys.exit(main(sys.argv[2:], retro=True))
         result = self.retro("summary", feature, "--full", SDD_TIMING_DB=str(self.db),
                             SDD_TIMING_RUN="demo")
         self.assertEqual(result.stdout, b"")
+
+    def test_child_delivery_returns_to_parent(self):
+        import json
+        import sqlite3
+        feature = self.config.parent / "spec-a"
+        feature.mkdir()
+        env = dict(SDD_TIMING_DB=str(self.db), SDD_TIMING_RUN="demo")
+        self.cli("release", feature, **env)
+        child = scope(self.db.parent, "demo", feature.name)
+        env["SDD_TIMING_RUN"] = child.run
+        data = dict(stage="delivery", result="completed", version="v1",
+                    dependencies={}, basis=["verified"], body="done")
+        result = self.cli("evidence-append", "--workspace", self.db.parent, "--new", "demo",
+                          stdin=json.dumps(data).encode(), **env)
+        self.assertEqual(result.returncode, 0, result.stdout)
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(db.execute("SELECT run FROM improvement_runs WHERE outcome='completed'"
+                                        " AND outcome_at IS NOT NULL").fetchall(), [(child.parent,)])
+            self.assertEqual(db.execute("SELECT run FROM spans WHERE stage='verification'").fetchall(),
+                             [(child.parent,)])
+
+    def test_retry_after_missed_terminal_has_no_endpoint(self):
+        import json
+        import sqlite3
+        for status in ("completed", "terminated"):
+            target = ("--new", "demo")
+            for db in (self.db.parent, self.db):
+                data = dict(stage="delivery", result=status, version="v1",
+                            dependencies={}, basis=["verified"], body="done")
+                result = self.cli("evidence-append", "--workspace", self.db.parent, *target,
+                                  stdin=json.dumps(data).encode(), SDD_TIMING_DB=str(db),
+                                  SDD_TIMING_RUN=status)
+                self.assertEqual(result.returncode, 0, result.stdout)
+                if db == self.db.parent:
+                    self.assertIn(b"Timing unavailable", result.stderr)
+                target = ("--task", json.loads(result.stdout)["task"])
+            with sqlite3.connect(self.db) as db:
+                self.assertEqual(db.execute("SELECT outcome,outcome_at FROM improvement_runs WHERE run=?",
+                    (scope(self.db.parent, status).run,)).fetchone(), (status, None))
+
+    def test_baseline_registered_worktree_only(self):
+        import json
+        import sqlite3
+        import subprocess
+        from .test_ownership import Ownership, version
+
+        project = self.db.parent / "repo"
+        project.mkdir()
+        self.feature = project / ".sdd/spec-a"
+        (self.feature / "issues").mkdir(parents=True)
+        (self.feature / "spec.md").write_text("# Spec")
+        config = self.feature.parent / "config.yaml"
+        config.write_text("process_improvement: true")
+        ticket = Ownership.ticket(self)
+        (self.feature / "evidence").mkdir()
+        (self.feature / "evidence/base.txt").write_text("verified")
+        work = self.db.parent / "worker"
+
+        def git(*args):
+            return subprocess.check_output(["git", "-C", project, *args], text=True).strip()
+
+        git("init", "-q", "-b", "main")
+        git("add", "-f", ".sdd/config.yaml")
+        git("-c", "user.name=test", "-c", "user.email=test@example.org",
+            "commit", "--allow-empty", "--no-gpg-sign", "-qm", "base")
+        git("worktree", "add", "-qb", "task", work)
+        env = dict(SDD_TIMING_DB=str(self.db), SDD_TIMING_RUN="demo")
+        result = self.cli("acquire", self.feature, "--workspace", project, "--run", "r", **env)
+        env["SDD_TOKEN"] = json.loads(result.stdout)["token"]
+        result = self.cli("claim", self.feature, "01", "--worker", "w", "--branch", "task",
+                          "--base", git("rev-parse", "HEAD"), *version(ticket), **env)
+        self.assertEqual(result.returncode, 0, result.stdout)
+
+        def baseline(folder):
+            return self.cli("baseline", self.feature, "01", "--workspace", folder,
+                            "--evidence", "evidence/base.txt", **env)
+
+        other = self.db.parent / "other"
+        git("init", "-q", other)
+        baseline(other)
+        nested = work / "nested"
+        nested.mkdir()
+        baseline(nested)
+        result = baseline(work)
+        self.assertEqual(result.returncode, 0, result.stdout)
+        config.write_text("process_improvement: false")
+        baseline(work)
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(db.execute("SELECT run,ticket,result FROM spans WHERE stage='verification'"
+                                        ).fetchall(), [(scope(project, "demo", "spec-a").run, "01", "ok")])

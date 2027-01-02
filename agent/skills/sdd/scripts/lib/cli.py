@@ -102,6 +102,22 @@ def canonical_directory(path):
     return directory
 
 
+def registered_worktree(project, feature, workspace):
+    """Require both exact checkout roots, a shared Git directory and registered paths."""
+    from .recovery.baseline import git
+
+    if Path(git(feature, "rev-parse", "--show-toplevel")).resolve(strict=True) != project:
+        return False
+    if Path(git(workspace, "rev-parse", "--show-toplevel")).resolve(strict=True) != workspace:
+        return False
+    common = ("rev-parse", "--path-format=absolute", "--git-common-dir")
+    if git(project, *common) != git(workspace, *common):
+        return False
+    entries = git(project, "worktree", "list", "--porcelain", "-z").split("\0\0")
+    roots = {entry.partition("\0")[0] for entry in entries}
+    return {f"worktree {project}", f"worktree {workspace}"} <= roots
+
+
 def timing_project(args, *, archived=False):
     """Never infer project ownership from the caller's working directory alone."""
     try:
@@ -128,7 +144,11 @@ def timing_project(args, *, archived=False):
             folder = folder.parent
         if folder.name == ".sdd":
             project = folder.parent
-            return project if workspace is None or workspace == project else None
+            if workspace is None or workspace == project:
+                return project
+            if getattr(args, "action", None) == "baseline" and registered_worktree(project, feature, workspace):
+                return project
+            return None
         # For custom roots require both explicit arguments to agree.
         if root is not None and workspace == folder.parent:
             return workspace

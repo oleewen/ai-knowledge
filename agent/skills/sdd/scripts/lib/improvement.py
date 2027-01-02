@@ -22,6 +22,9 @@ class Scope(NamedTuple):
     run: str
     spec: str | None
 
+    def requirement(self):
+        return Scope(self.project, self.parent, self.parent, None)
+
 
 def scope(project, alias, spec=None):
     """Stable project and requirement keys, independent of the archive directory."""

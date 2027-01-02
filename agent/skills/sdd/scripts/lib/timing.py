@@ -316,6 +316,8 @@ def begin_command(name, args, stage, project):
             return None
         db = collection_db()
         owner = resolve_scope(db, project, run, spec)
+        if name in ("evidence-append", "evidence-cleanup"):
+            owner = owner.requirement()
         run = owner.run
         identity = os.getenv("SDD_TIMING_EVENT") or os.urandom(16).hex()
         digest = hashlib.sha256(f"{name}:{identity}".encode()).digest()
@@ -344,10 +346,14 @@ def capture_delivery(project, result):
         records, gap = read_records(folder)
         if gap or len(records) != result["sequence"]:
             raise ValueError("unverified receipt")
-        confirmed = time.time()
+        # A repeated receipt cannot establish the time of a missed first confirmation.
+        prior_terminal = any(row["stage"] == "delivery" and row["result"] in ("completed", "terminated")
+                             for row in records[:-1])
+        confirmed = None if prior_terminal else time.time()
         alias = os.getenv("SDD_TIMING_RUN") or task_run(folder)
         db = collection_db()
-        verified_result(db, resolve_scope(db, project, alias), records[-1], confirmed_at=confirmed,
+        owner = resolve_scope(db, project, alias).requirement()
+        verified_result(db, owner, records[-1], confirmed_at=confirmed,
                         clock_id=os.getenv("SDD_TIMING_CLOCK"))
     except Exception:
         unavailable()
