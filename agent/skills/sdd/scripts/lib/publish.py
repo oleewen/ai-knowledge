@@ -419,8 +419,8 @@ def _publish_business(feature, expected, data, files, approved, authorize):
         for name, body in files:
             if name not in present:
                 guard()
-                created = filesystem.create_exclusive(issues, name, body.encode())
-                expected[issues / name] = created[1:]
+                expected[issues / name] = publish_new(
+                    directory, name, body.encode(), guard, lambda: None)
                 os.fsync(directory)
         if len(present) == len(files):
             os.fsync(directory)
