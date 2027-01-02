@@ -16,7 +16,7 @@ META_ROOT="$ROOT"
 # and the suite runner sets its own parallelism and pytest options.
 release_env=(env)
 release_values=()
-for key in BASH5 TEST_PYTHON KNOWLEDGE_PYTHON PYTHON TEST_JOBS PYTEST_ADDOPTS; do
+for key in AGENT_REGRESSION_ACTIVE BASH5 TEST_PYTHON KNOWLEDGE_PYTHON PYTHON TEST_JOBS PYTEST_ADDOPTS; do
   if [[ -n "${!key+x}" ]]; then
     release_values+=("$key=${!key}")
   else
@@ -28,11 +28,22 @@ release_env+=("${release_values[@]}")
 source "$ROOT/agent/modules/core/foundation/scripts/lib/bash.sh"
 # shellcheck source=test-core.sh
 source "$ROOT/agent/dev/testing/test-core.sh"
+# A nested checkout owns its profile, including when it defines no switch.
+unset REPOSITORY_PREFLIGHT
 # shellcheck source=repository/profiles.sh
 source "$ROOT/agent/dev/testing/repository/profiles.sh"
 export PYTHONDONTWRITEBYTECODE=1
 export AGENT_REGRESSION_ACTIVE=1
 
+# These controls belong to this dispatcher only.
+peer_done="${AGENT_PEER_DONE:-}"
+total_jobs="${AGENT_TOTAL_JOBS:-}"
+file_order="${AGENT_FILE_ORDER:-}"
+unset AGENT_PEER_DONE AGENT_TOTAL_JOBS AGENT_FILE_ORDER
+if [[ ! "$total_jobs" =~ ^[1-9][0-9]{0,5}$ ]]; then
+  peer_done=''
+  file_order=''
+fi
 INTEGRATION="$ROOT/agent/dev/integration"
 LIST=0
 MODE='affected'
@@ -44,6 +55,7 @@ FAIL_FAST=0
 AFFECTED_BASE_ARGS=()
 AFFECTED_REASON=''
 AFFECTED_CASES=''
+PREFLIGHT=0
 STRICT=0
 RELEASE=0
 
@@ -55,6 +67,7 @@ usage() {
   --affected       显式 Affected
   --quick          quick 包套件及 ${REPOSITORY_QUICK[*]}
   --full           快速检查和所有常规包套件
+  --preflight      仅核对 Full、依赖、架构及安装引用，可指定 --affected-base
   --print-plan     只列出标签与完整套件身份
   --list           列出场景模块或 Affected/Quick/Full 选集后退出
   --suite NAME     仅运行指定套件（短名、路径，或 integration / model-version / install / release / compatibility / repository / cutover / architecture）
@@ -78,6 +91,7 @@ parse_args() {
     --affected) MODE='affected'; shift ;;
     --strict) STRICT=1; shift ;;
     --release) RELEASE=1; shift ;;
+    --preflight) PREFLIGHT=1; shift ;;
     --print-plan) LIST=2; shift ;;
     --list) LIST=1; shift ;;
     --quick) MODE='quick'; shift ;;
@@ -107,7 +121,20 @@ parse_args() {
   done
 }
 
+# The outer recorder owns log, even when dispatch selects the wrong suite.
+record_identity() {
+  if [[ "$MODE" == full && "${REPOSITORY_PREFLIGHT:-0}" == 1 ]]; then
+    printf '%s\n' "$1" >>"$log.identity" || return 1
+  fi
+}
+
+run_package() {
+  record_identity "${!#}" || return 1
+  "$PYTHON" -B "$ROOT/agent/dev/testing/discovery.py" "$ROOT" "$@"
+}
+
 run_integration() {
+  record_identity integration || return 1
   local item failed=0
   local -a patterns
   read -ra patterns <<<"$1"
@@ -143,12 +170,12 @@ suite_log_path() {
 }
 
 run_recorded() {
-  local label="$1" code=0 start=$EPOCHREALTIME
+  local label="$1" code=0 start=${EPOCHREALTIME:-0}
   shift
   local log
   log="$(suite_log_path "$label")"
   ( "$@" ) >"$log" 2>&1 || code=$?
-  printf '%s\t%d\t%s\t%s\t%s\n' "$label" "$code" "$log" "$start" "$EPOCHREALTIME" >>"$SUITE_STATUS_FILE"
+  printf '%s\t%d\t%s\t%s\t%s\n' "$label" "$code" "$log" "$start" "${EPOCHREALTIME:-0}" >>"$SUITE_STATUS_FILE"
   return "$code"
 }
 
@@ -209,9 +236,10 @@ print_summary() {
 launch_suite() {
   local name="$1"
   local log
-  STARTED["$name"]=$EPOCHREALTIME
+  STARTED["$name"]=${EPOCHREALTIME:-0}
   log="$(suite_log_path "$name")"
   (
+    export TEST_JOBS="$2"
     if [[ "$name" == integration ]]; then
       run_integration 'test_*.py'
     else
@@ -228,7 +256,7 @@ reap_finished() {
     if ! kill -0 "$pid" 2>/dev/null; then
       code=0
       wait "$pid" || code=$?
-      printf '%s\t%d\t%s\t%s\t%s\n' "$name" "$code" "$(suite_log_path "$name")" "${STARTED[$name]}" "$EPOCHREALTIME" >>"$SUITE_STATUS_FILE"
+      printf '%s\t%d\t%s\t%s\t%s\n' "$name" "$code" "$(suite_log_path "$name")" "${STARTED[$name]}" "${EPOCHREALTIME:-0}" >>"$SUITE_STATUS_FILE"
       unset 'SUITE_PIDS[$name]'
       if [[ "$code" -ne 0 ]]; then
         FAILED=$((FAILED + 1))
@@ -243,7 +271,7 @@ run_selected_suites() {
   jobs="$TEST_JOBS"
   declare -gA SUITE_PIDS=() STARTED=()
   FAILED=0
-  if (( jobs <= 1 )); then
+  if (( jobs <= 1 )) && [[ -z "$peer_done" ]]; then
     for name in "${suites[@]}"; do
       if [[ "$name" == integration ]]; then
         run_recorded integration run_integration 'test_*.py' || FAILED=$((FAILED + 1))
@@ -256,15 +284,23 @@ run_selected_suites() {
     done
     return 0
   fi
+  local slots=1
+  if [[ -z "$peer_done" ]] && (( ${#suites[@]} < jobs )); then
+    slots=$(( jobs / ${#suites[@]} ))
+  fi
   for name in "${suites[@]}"; do
     while (( ${#SUITE_PIDS[@]} >= jobs )); do
-      wait -n || true
+      if [[ -n "$peer_done" && "$jobs" != "$total_jobs" ]]; then
+        if [[ -f "$peer_done" ]]; then jobs="$total_jobs"; else sleep .02; fi
+      else
+        wait -n || true
+      fi
       reap_finished
     done
     if [[ "$FAIL_FAST" == 1 && "$FAILED" -gt 0 ]]; then
       break
     fi
-    launch_suite "$name"
+    launch_suite "$name" "$slots"
   done
   while (( ${#SUITE_PIDS[@]} > 0 )); do
     wait -n || true
@@ -279,8 +315,10 @@ dispatch() {
     run_integration "$AFFECTED_CASES"
   elif [[ "$key" == *:* ]]; then
     local cases=''
-    [[ -z "$RESULTS_DIR" ]] || cases="$(suite_log_path "$1").cases"
-    TEST_CASE_DIR="$cases" PATH="$(dirname "$BASH5"):$PATH" "$PYTHON" -B "$ROOT/agent/dev/testing/discovery.py" "$ROOT" --suite "$key"
+    if [[ -n "$RESULTS_DIR" || "$MODE" == full ]]; then
+      cases="$(suite_log_path "$1").cases"
+    fi
+    TEST_CASE_DIR="$cases" PATH="$(dirname "$BASH5"):$PATH" run_package --suite "$key"
   else
     run_suite "$key"
   fi
@@ -293,7 +331,16 @@ plan_suites() {
 }
 
 main() {
+  # status.tsv requires numeric endpoints. Leave the diagnostic start empty
+  # when the clock is missing so the zero placeholders cannot become a sample.
+  local measurement_start="${EPOCHREALTIME:-}"
   parse_args "$@"
+  if (( PREFLIGHT )); then
+    [[ -z "$SUITE$RESULTS_DIR" && "$LIST" == 0 && "$RELEASE" == 0 ]] || test_fail "--preflight 需独立执行"
+    MODE=full
+    RUN_INTEGRATION=0
+    STRICT=1
+  fi
   if [[ "$LIST" == 0 && -n "$RESULTS_DIR" ]]; then
     mkdir -m 700 -- "$RESULTS_DIR" || exit 1
     printf '%s\n' '{"complete": false, "results": []}' >"$RESULTS_DIR/report.json"
@@ -301,6 +348,15 @@ main() {
     trap 'exit 130' INT
     trap 'record_exit "$?"' EXIT
     printf 'suite\texit_code\tlog\n' >"$RESULTS_DIR/results.tsv"
+  fi
+
+  if (( RELEASE && ! LIST )) && [[ -z "${RELEASE_EVIDENCE_ROOT:-}" ]]; then
+    local -a prepare=(--prepare)
+    release_env+=("AGENT_RELEASE_JOBS=$JOBS")
+    (( ! FAIL_FAST )) || release_env+=("TEST_FAIL_FAST=1")
+    [[ -z "$RESULTS_DIR" ]] || prepare+=(--out "$RESULTS_DIR/release.json")
+    "${release_env[@]}" "$PYTHON" -B "$ROOT/agent/dev/testing/repository/release.py" "${prepare[@]}"
+    return
   fi
 
   source "$ROOT/agent/dev/testing/repository/scenarios.sh"
@@ -348,6 +404,30 @@ main() {
     suites=("${REPOSITORY_QUICK[@]}")
   fi
   plan="$(plan_suites "${suites[*]}")"
+  local -a check=("$PYTHON" -B "$ROOT/agent/dev/testing/preflight.py" "$ROOT")
+  local -a required=("${REPOSITORY_QUICK[@]}")
+  local project="${REPOSITORY_PREFLIGHT:-0}"
+  if [[ "$MODE" == full && "$LIST" != 1 && ( "$project" == 1 || "$PREFLIGHT" == 1 ) ]]; then
+    check+=(--project)
+    if (( RUN_INTEGRATION && ! RELEASE )); then
+      required+=(integration)
+      check+=(--integration)
+    fi
+    check+=(--repository "${required[@]}")
+    local -a extra=(--plan-only)
+    if (( PREFLIGHT || LIST == 0 )); then
+      extra=(--consumers "${AFFECTED_BASE_ARGS[@]}")
+    fi
+    REPOSITORY_PREFLIGHT="${REPOSITORY_PREFLIGHT:-custom}" "${check[@]}" "${extra[@]}" <<<"$plan"
+    if (( PREFLIGHT )); then return 0; fi
+  elif [[ "$LIST" == 0 && "$project" == 1 &&
+          ( "$SUITE" == integration || "$RUN_INTEGRATION" == 1 ) ]]; then
+    # A standalone integration run has no Full plan. Check it without dispatching Full.
+    local full_plan
+    full_plan="$(MODE=full STRICT=1 plan_suites "${required[*]}")"
+    "${check[@]}" --project --consumers "${AFFECTED_BASE_ARGS[@]}" \
+      --repository "${required[@]}" <<<"$full_plan"
+  fi
   if [[ "$LIST" == 2 ]]; then
     printf '%s\n' "$plan"
     return
@@ -361,6 +441,13 @@ main() {
     fi
     return
   fi
+  # Gate dispatches release children without command-line scheduling flags.
+  if [[ -z "$JOBS" && "${AGENT_RELEASE_JOBS:-}" =~ ^[1-9][0-9]*$ ]]; then
+    JOBS="$AGENT_RELEASE_JOBS"
+  fi
+  if [[ -n "${AGENT_RELEASE_JOBS+x}" && "${TEST_FAIL_FAST:-}" == 1 ]]; then FAIL_FAST=1; fi
+  unset AGENT_RELEASE_JOBS
+  if [[ -z "$JOBS" && "${TEST_JOBS:-}" =~ ^[1-9][0-9]*$ ]]; then JOBS="$TEST_JOBS"; fi
   [[ -n "$JOBS" ]] || JOBS="$(default_jobs)"
   TEST_JOBS="$JOBS"
   export TEST_JOBS
@@ -400,7 +487,10 @@ main() {
     printf '未执行范围：integration（agent/dev/integration/test_*.py）\n'
     [[ "$MODE" == full ]] || printf 'integration integration\n' >>"$SUITE_LOG_DIR/plan"
   fi
-  "$PYTHON" -B "$ROOT/agent/dev/testing/reporting.py" "$RESULTS_DIR" "$SUITE_LOG_DIR"
+  if [[ "$MODE" == full && "$project" == 1 ]]; then
+    "${check[@]}" --received "$SUITE_LOG_DIR" <<<"$plan" || return 1
+  fi
+  "$PYTHON" -B "$ROOT/agent/dev/testing/reporting.py" "$RESULTS_DIR" "$SUITE_LOG_DIR" "$measurement_start"
 
   local rc=0 release
   if (( RELEASE == 1 )); then

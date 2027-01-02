@@ -293,15 +293,45 @@ class Startup(unittest.TestCase):
         self.assertIn("baseline", self.request("start", data, "02", "--apply")["completed"])
         self.assertEqual(self.git(self.root / "peer", "rev-parse", "HEAD"), self.head)
 
+    def test_expanded_claim_resumes_after_serial_landing(self):
+        self.apply(self.prepare)
+        self.apply(self.start(self.main))
+        peer = test_ownership.Ownership.ticket(self, "02")
+        (self.feature / "evidence/peer.txt").write_text("peer baseline")
+        work = self.root / "peer"
+        data = dict(run="r", worker="peer", workspace=str(work), branch="peer",
+                    base=self.base, evidence="evidence/peer.txt")
+        initial = dict(data, resources={"01": ["a"], "02": ["b"]})
+        plan = self.request("start", initial, "02")
+        initial.update(plan["ticket_version"], revision=plan["revision"],
+                       host_confirmed=True, authorized=True)
+        self.request("start", initial, "02", "--apply")
+        original = test_ownership.version(peer)
+        self.land_started_first()
+        baseline = test_ownership.version(self.feature / "execution.yaml")
+        self.request("start", dict(data, base=self.head), "02", fail=True)
+        plan = self.request("start", data, "02")
+        data.update(plan["ticket_version"], revision=plan["revision"],
+                    host_confirmed=True, authorized=True)
+        resumed = self.request("start", data, "02", "--apply")
+        self.assertIn("baseline", resumed["completed"])
+        self.assertEqual(resumed["base"], self.base)
+        self.assertEqual(self.git(work, "rev-parse", "HEAD"), self.base)
+        self.assertEqual(test_ownership.version(peer), original)
+        self.assertEqual(test_ownership.version(self.feature / "execution.yaml"), baseline)
+
     def land_first(self):
+        self.apply(self.prepare)
+        self.apply(self.start(self.main))
+        self.land_started_first()
+
+    def land_started_first(self):
         from io import StringIO
         from types import SimpleNamespace
         from unittest.mock import patch
         from scripts.lib import integration, startup
         from execution.test_integration import Serial
 
-        self.apply(self.prepare)
-        self.apply(self.start(self.main))
         (self.main / "01").write_text("change")
         self.git(self.main, "add", "01")
         self.git(self.main, "-c", "user.name=T", "-c", "user.email=t@example.org",

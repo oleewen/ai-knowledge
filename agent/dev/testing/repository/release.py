@@ -5,16 +5,22 @@ import argparse
 import hashlib
 import json
 import math
+import os
+import tempfile
 from collections import Counter
 import subprocess
 import sys
 from pathlib import Path
 
 if __package__:
-    from ..reporting import log_result
+    from . import acceptance
+    from ..receipt import read_evidence
+    from ..reporting import diagnostic, log_result
 else:
     sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-    from dev.testing.reporting import log_result
+    from dev.testing.repository import acceptance
+    from dev.testing.receipt import read_evidence
+    from dev.testing.reporting import diagnostic, log_result
 
 REQUIRED_CHECKS = ("full", "integration", "architecture", "install")
 _OUTCOMES = frozenset({"PASS", "FAIL", "ERROR", "SKIP", "NOT_RUN"})
@@ -22,7 +28,7 @@ _OUTCOMES = frozenset({"PASS", "FAIL", "ERROR", "SKIP", "NOT_RUN"})
 
 def _report(path: Path):
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
+        data = json.loads(read_evidence(path).decode("utf-8"))
     except (OSError, ValueError):
         return None
     return data if isinstance(data, dict) else None
@@ -92,7 +98,7 @@ def _row_is_valid(row: dict, folder: Path, round_id: str, baseline: str) -> tupl
                 errors.append("artifacts 与 evidence 不一致")
             path = folder / artifact
             try:
-                data = path.read_bytes()
+                data = read_evidence(path)
             except (OSError, ValueError):
                 errors.append(f"证据产物不可读: {artifact}")
             else:
@@ -242,8 +248,8 @@ def validate_suite(folder, plan, round_id, baseline):
             return "ERROR", ["套件执行记录不符"]
         expected.append(f"{label}\t0\t{artifact}")
     try:
-        if ((folder / "exit-code").read_text().strip() != "0"
-                or (folder / "results.tsv").read_text().splitlines() != expected):
+        if (read_evidence(folder / "exit-code").decode("utf-8").strip() != "0"
+                or read_evidence(folder / "results.tsv").decode("utf-8").splitlines() != expected):
             return "ERROR", ["退出码或执行表不一致"]
     except (ValueError, OSError):
         return "ERROR", ["缺少执行表或退出码"]
@@ -278,48 +284,138 @@ def _validate_architecture(report: dict | None, folder: Path, round_id: str, bas
     return "PASS", []
 
 
-def summarize(root: Path, *, round_id: str = "", baseline: str = "", repo=None):
+def summarize(root: Path, *, round_id: str = "", baseline: str = "", repo=None, events=None, extra_root=None):
     """Check the same running-tree plans as CI, plus release-only evidence."""
     if __package__:
-        from ..regression import Gate, SUITES, fingerprint
+        from ..regression import Gate, SUITES
     else:
-        from dev.testing.regression import Gate, SUITES, fingerprint
+        from dev.testing.regression import Gate, SUITES
 
     gate = Gate(repo or Path(__file__).resolve().parents[4])
-    current = fingerprint(gate.repo)
+    try:
+        state = gate.preview()
+    except (OSError, ValueError, subprocess.CalledProcessError) as exc:
+        state = {"error": str(exc)}
     root = Path(root)
     checks = {}
     for name in REQUIRED_CHECKS:
-        folder = root / name
+        begin = diagnostic("now") if events is not None else None
+        folder = (root if name in SUITES else extra_root or root) / name
         if name in SUITES:
             try:
-                if current != baseline:
+                if "error" in state:
+                    raise ValueError(state["error"])
+                if state["baseline"] != baseline:
                     raise ValueError("回归输入指纹不符")
-                status, errors = validate_suite(folder, gate.plan(name), round_id, baseline)
+                if state["round_id"] != round_id or name in state["missing"]:
+                    raise ValueError("同轮回执无效或缺失")
+                if root == gate.root / round_id:
+                    status, errors = "PASS", []
+                else:
+                    # Legacy replay directories must match the verified round byte for byte.
+                    if _sha256(read_evidence(folder / "report.json")) != state[name]:
+                        raise ValueError("回放报告与同轮回执不符")
+                    status, errors = validate_suite(folder, gate.plan(name), round_id, baseline)
             except (OSError, ValueError, subprocess.CalledProcessError) as exc:
                 status, errors = "ERROR", [str(exc)]
         else:
             report = _report(folder / "report.json")
-            validator = _validate_architecture if name == "architecture" else _validate_standard
-            status, errors = validator(report, folder, round_id, baseline)
-        checks[name] = dict(status=status, evidence=f"{name}/report.json")
+            if name == "architecture":
+                status, errors = _validate_architecture(report, folder, round_id, baseline)
+            else:
+                status, errors = acceptance.validate(gate.repo, root, folder, report, state)
+        if events is not None:
+            events.append(("execute", name, begin, diagnostic("now")))
+        checks[name] = dict(status=status, evidence=str(folder.relative_to(root) / "report.json"))
         if errors:
             checks[name]["errors"] = errors
     allowed = all(checks[name]["status"] == "PASS" for name in REQUIRED_CHECKS)
     return dict(checks=checks, behavior_evidence="NOT_REQUIRED", release_allowed=allowed)
 
 
+def _export_full(source, output, digest):
+    data = read_evidence(source / "report.json")
+    if _sha256(data) != digest:
+        raise ValueError("Full 报告与同轮回执不符")
+    report = json.loads(data)
+    for index, row in enumerate(report["results"], 1):
+        name = f"suite.{index}"
+        log = read_evidence(source / name)
+        if _sha256(log) != row["evidence"]["sha256"]:
+            raise ValueError(f"Full 证据摘要不一致: {name}")
+        with (output / name).open("xb") as target:
+            target.write(log)
+    (output / "results.tsv").write_bytes(read_evidence(source / "results.tsv"))
+    return report
+
+
+def prepare(repo, events, results_dir=None):
+    """Acquire the installer's round and keep each release attempt separate."""
+    if __package__:
+        from ..regression import Gate
+    else:
+        from dev.testing.regression import Gate
+
+    gate = Gate(repo)
+    state = gate.ensure(os.getenv("TEST_BASELINE") or None)
+    round_id, baseline = state["round_id"], state["baseline"]
+    if os.getenv("TEST_ROUND_ID") not in (None, "", round_id):
+        raise ValueError("回归轮次不符")
+    root = gate.root / round_id
+    extra = Path(tempfile.mkdtemp(prefix="release-", dir=root))
+    env = dict(os.environ, TEST_ROUND_ID=round_id, TEST_BASELINE=baseline,
+               AGENT_REGRESSION_ACTIVE="1")
+    env.pop("SUITE_TEST_ROOT", None)
+    architecture = extra / "architecture"
+    architecture.mkdir()
+    with (architecture / "report.json").open("xb") as output:
+        subprocess.run([sys.executable, "-B", repo / "agent/dev/architecture/cli.py"],
+                       cwd=repo, env=env, stdout=output, check=True)
+    install = extra / "install"
+    try:
+        acceptance.execute(repo, root, install, state)
+    except (OSError, ValueError, subprocess.CalledProcessError) as exc:
+        with (install / "report.json").open("x") as output:
+            json.dump(dict(round_id=round_id, baseline=baseline, error=str(exc)), output)
+    result = summarize(root, round_id=round_id, baseline=baseline, repo=repo,
+                       events=events, extra_root=extra)
+    report = _export_full(root / "full", results_dir, state["full"]) if results_dir else None
+    gate.recheck(state)
+    result.update(round_id=round_id, baseline=baseline, evidence_root=str(root),
+                  regression_reason="同一工作树、输入、计划及同轮回执已复核")
+    return result, report
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("root", type=Path)
+    parser.add_argument("root", type=Path, nargs="?")
+    parser.add_argument("--prepare", action="store_true")
     parser.add_argument("--round-id", default="")
     parser.add_argument("--baseline", default="")
     parser.add_argument("--out", type=Path)
     args = parser.parse_args()
-    result = summarize(args.root, round_id=args.round_id, baseline=args.baseline)
+    events = []
+    start = diagnostic("now")
+    if args.prepare:
+        try:
+            result, report = prepare(Path(__file__).resolve().parents[4], events,
+                                     args.out.parent if args.out else None)
+            args.round_id = result["round_id"]
+        except (OSError, ValueError, subprocess.CalledProcessError) as exc:
+            report = dict(complete=False, results=[])
+            result = dict(release_allowed=False, errors=[str(exc)])
+    elif args.root:
+        result = summarize(args.root, round_id=args.round_id, baseline=args.baseline, events=events)
+    else:
+        parser.error("需要证据目录或 --prepare")
+    diagnostic("save", Path(__file__).resolve().parents[4], "release", start, events,
+                     result["release_allowed"], args.round_id)
     text = json.dumps(result, ensure_ascii=False, indent=2) + "\n"
     if args.out:
         args.out.write_text(text, encoding="utf-8")
+        if args.prepare:
+            report.update(release=result, release_allowed=result["release_allowed"])
+            args.out.with_name("report.json").write_text(json.dumps(report), encoding="utf-8")
     print(text, end="")
     return 0 if result["release_allowed"] else 1
 

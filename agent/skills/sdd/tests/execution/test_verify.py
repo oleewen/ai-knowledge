@@ -139,13 +139,36 @@ class Gate:
         self.assertEqual(added["pending"], ["install", "install-approval"])
         self.assertEqual(runs.read_text(), "repair integration\n--suite extra jobs=1\n")
 
+    def test_repaired_report_cannot_change_before_final_check(self):
+        self.project()
+        module = self.root / "agent/dev/testing/regression.py"
+        with module.open("a") as f:
+            f.write("""
+    def inspect(self, **options):
+        return self.report(options, "reuse", "changed", Path(".git/done").exists())
+
+    def ensure(self, baseline, **options):
+        Path(".git/done").touch()
+        return self.report(options, "execute", "original", True)
+
+    def report(self, options, source, digest, ready):
+        checks = [dict(identity=s, suite=s, status="passed" if ready else "missing",
+                       source=source, digest=digest) for s in ("full", "integration")]
+        return dict(scope=options["targets"], baseline="snapshot", inputs={}, ready=ready,
+                    missing=[] if ready else ["full", "integration"], changes=[], checks=checks,
+                    round_id="a"*32, full=digest, integration=digest)
+""")
+        self.git("add", "agent")
+        result = self.verify(candidate=self.commit("changed"), targets=["regression"])
+        self.assertFalse(result["ok"], result)
+
     def test_operation_requires_explicit_candidate_and_targets(self):
         import argparse
         from scripts.lib.verify import register
 
         parser = argparse.ArgumentParser()
         register(parser.add_subparsers())
-        args = parser.parse_args(["verify", "--candidate", self.e, "--target", "development",
+        args = parser.parse_args(["verify", "spec-one", "--candidate", self.e, "--target", "development",
                                   "--target", "release"])
         self.assertEqual(args.candidate, self.e)
         self.assertEqual(args.targets, ["development", "release"])
@@ -227,3 +250,98 @@ class Gate:
                     self.assertFalse(result["ok"], result)
                     self.assertIn("复用证据已失效", result["gaps"])
         self.assertFalse(runs.exists())
+
+
+class VerifyCommand(unittest.TestCase):
+    from execution.test_startup import Startup as Fixture
+    call, request, apply = Fixture.call, Fixture.request, Fixture.apply
+    git, start, invoke = Fixture.git, Fixture.start, Fixture.invoke
+
+    def setUp(self):
+        self.Fixture.setUp(self)
+        self.project = Verify()
+        self.project.root = self.main
+        self.project.data = {}
+
+    def prepare_candidate(self):
+        import os
+        from unittest.mock import patch
+        from execution.test_integration import Serial
+        from scripts.lib import integration
+        from scripts.lib.ownership import dispatch
+
+        self.project.git("add", "agent")
+        self.base = self.prepare[7] = self.project.commit("origin")
+        self.apply(self.prepare)
+        self.apply(self.start(self.main))
+        self.head = self.project.commit("01")
+        Serial.implement(self, "01", self.ticket)
+        with patch.dict(os.environ, SDD_TOKEN=self.token), patch.object(
+                integration, "SERIAL_POLICY", Serial.review.__get__(self)):
+            self.assertEqual(dispatch(self.args)["status"], "integrated")
+        return dict(run="r", workspace=str(self.main), base=self.head,
+                    scope={"first": "01"}, integrated={"01": self.head},
+                    reviews={"high": "passed", "regular": "pending"}, blockers=[],
+                    budget=2, busy=1, inputs="tools", required=[])
+
+    def test_preview_and_approved_execution_use_prepared_origin(self):
+        runs = self.project.project()
+        data = self.prepare_candidate()
+        options = ["--candidate", self.head, "--target", "development"]
+        plan = self.request("verify", data, *options)
+        self.assertEqual(plan["phase"], "preflight", plan)
+        self.assertFalse(runs.exists())
+        data.update(revision=plan["revision"], host_confirmed=True)
+        self.request("verify", data, *options, "--apply", fail=True)
+        data.update(authorized=True)
+        for change in (dict(inputs="drift"), dict(integrated={"01": self.base}),
+                       dict(host_confirmed=1), dict(authorized="yes")):
+            self.request("verify", dict(data, **change), *options, "--apply", fail=True)
+        pending = dict(data, reviews={"high": "pending", "regular": "passed"})
+        preview = self.request("verify", pending, *options, fail=True)
+        self.assertEqual(preview["phase"], "preflight")
+        pending["revision"] = preview["revision"]
+        self.request("verify", pending, *options, "--apply", fail=True)
+        self.assertFalse(runs.exists())
+        result = self.request("verify", data, *options, "--apply")
+        self.assertEqual(result["phase"], "verified")
+        self.assertEqual(result["total"], ["01"])
+        self.assertIn("--affected-base " + self.base, runs.read_text())
+
+    def test_real_round_reuse_and_mixed_report(self):
+        import json
+        import shutil
+        try:
+            from agent.dev.testing.tests.test_regression import TinyCheckout
+            from agent.dev.testing.regression import Gate
+        except ModuleNotFoundError as exc:
+            if exc.name != "agent":
+                raise
+            self.skipTest("需在 PYTHONPATH 提供 R02 工程入口")
+        if not hasattr(Gate, "inspect"):
+            self.skipTest("工程入口尚未包含 R02")
+        TinyCheckout.setUp(self)
+        shutil.copytree(self.repo / "agent", self.main / "agent")
+        data = self.prepare_candidate()
+        data.update(target="regression", candidate=self.head)
+        preview = self.request("verify", data)
+        folder = self.main / ".agent-regression"
+        self.assertFalse(folder.exists())
+        data.update(authorized=True, host_confirmed=True, revision=preview["revision"])
+        first = self.request("verify", data, "--apply")
+        self.assertTrue(first["regression_ready"])
+        data["budget"] += 1
+        data["revision"] = self.request("verify", data)["revision"]
+        second = self.request("verify", data, "--apply")
+        self.assertEqual(first["round_id"], second["round_id"])
+        self.assertEqual([c["source"] for c in second["checks"]], ["reuse", "reuse"])
+        report = folder / first["round_id"] / "integration/report.json"
+        report.write_text(report.read_text() + "\n")
+        data["revision"] = self.request("verify", data)["revision"]
+        repaired = self.request("verify", data, "--apply")
+        self.assertEqual(first["round_id"], repaired["round_id"])
+        self.assertEqual([c["source"] for c in repaired["checks"]], ["reuse", "execute"])
+        report.write_text(json.dumps(dict(json.loads(report.read_text()), round_id="f"*32)))
+        data["revision"] = self.request("verify", data)["revision"]
+        failed = self.request("verify", data, "--apply", fail=True)
+        self.assertIn("拒绝混轮回执", failed["blockers"])

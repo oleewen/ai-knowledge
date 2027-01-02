@@ -20,7 +20,9 @@ from .workspace import digest, export_materials, read_record, resolve_feature, r
 
 
 def register_startup(commands):
-    for name in ("prepare", "start", "integrate", "verify", "complete"):
+    from .verify import register
+    register(commands)
+    for name in ("prepare", "start", "integrate", "complete"):
         sub = commands.add_parser(name)
         sub.add_argument("feature")
         if name in ("start", "integrate"):
@@ -313,7 +315,8 @@ def start(args):
         raise ValueError("并行须独立分支")
     records = execution_records(feature)
     serial = check_resources(args, feature, owner, token, graph, ticket, pin, work, records)
-    if expanding:
+    claimed = ticket["status"] == "claimed"
+    if expanding and not claimed:
         require_verified_base(main, graph, pin, args.base)
         if serial and serial["base"] != args.base:
             raise ValueError("在途票起点与核实版本不符")
@@ -324,7 +327,6 @@ def start(args):
     proof = snapshot(feature / evidence)
     allocation = [owner["startup"], key, args.worker, str(work), args.branch, args.base, evidence, proof]
     reason = "sdd-" + signature(token, "worktree", allocation)
-    claimed = ticket["status"] == "claimed"
     if claimed:
         fields = verified_claim(ticket, owner, token)
         if fields.get("allocation") != reason:
@@ -341,13 +343,17 @@ def start(args):
         raise ValueError("起点或现场漂移")
 
     def check(*, publishing=False):
+        if expanding and claimed and not serial and advanced:
+            # Keep the signed allocation at its original base. Verify the new landing separately.
+            require_verified_base(main, graph, pin, head)
+            git(main, "merge-base", "--is-ancestor", args.base, head)
         if not claimed and inspect_feature(feature) != graph:
             raise ValueError("工单图变化，须重新排程")
         if (versions(feature, main) != before or prepared(owner, token, feature)[1] != pin
                 or snapshot(feature / evidence) != proof
                 or git(main, "rev-parse", "HEAD") != head
                 or serial and git(main, "merge-base", args.base, head) != args.base
-                or advanced and not serial and not evidenced_advance(feature, main, owner, token, graph,
+                or advanced and not serial and not expanding and not evidenced_advance(feature, main, owner, token, graph,
                                                       records, args.base, head)
                 or git(main, "merge-base", pin["base"], args.base) != pin["base"]
                 or not publishing and dirty(main, main, feature, evidence, records, token,
@@ -490,8 +496,8 @@ def progress(args, result):
         result.update(startup={}, startup_blocker=str(error), next="manual")
 
 
-def serial_review(args, data, feature, main, pin, before, result):
-    """Bind serial registration to the reviewed startup resources and request."""
+def landing_review(args, data, feature, main, pin, before, result, host):
+    """Bind registration to the reviewed startup resources and request."""
     fields = ("commit", "expected_head", "self_check")
     allowed = {"run", "workspace", "base", *fields, "authorized", "host_confirmed",
                "revision", "mtime_ns", "sha256"}
@@ -499,7 +505,13 @@ def serial_review(args, data, feature, main, pin, before, result):
             isinstance(data.get(k), str) and data[k].strip() for k in fields):
         raise ValueError("须提供实施提交、预期集成头与自检依据，且不能含未知字段")
     head = result["candidate"]
-    if data["commit"] != head or data["expected_head"] != head or result["evidence"][0] != dict(
+    inputs = ["integrate", args.issue, pin, before]
+    if host is not None:
+        if result["evidence"][0] != dict(head=data["commit"], integration=head):
+            raise ValueError("实施头变化")
+        inputs.extend([data["commit"], data["expected_head"], checkout(Path(host["trial"])),
+                       str(host["trial"]), host["branch"], host["target"], host["sync"]])
+    elif data["commit"] != head or data["expected_head"] != head or result["evidence"][0] != dict(
             head=head, integration=head):
         raise ValueError("串行提交与预期现场不符")
     path = resolve_issue(feature, args.issue)
@@ -510,13 +522,14 @@ def serial_review(args, data, feature, main, pin, before, result):
     args.revision = data.get("revision")
     claim = load_ticket(feature, path)["claim"]
     anchor = execution_records(feature).get(claim["signature"])
-    if not anchor or anchor.get("workspace") != str(main):
-        raise ValueError("串行执行基线不符")
+    workspace = main if host is None else host["source"]
+    if not anchor or anchor.get("workspace") != str(workspace):
+        raise ValueError("执行基线不符")
     evidence = feature / anchor["evidence"]
     proof = snapshot(evidence)
     if not proof or proof[2] != anchor["sha256"]:
         raise ValueError("基线证据变化")
-    revision = approve(args, ["integrate", args.issue, pin, before, proof, head, data["self_check"]])
+    revision = approve(args, [*inputs, proof, head, data["self_check"]])
 
     def check():
         if (versions(feature, main) != before or snapshot(evidence) != proof
@@ -529,16 +542,18 @@ def serial_review(args, data, feature, main, pin, before, result):
     if (str(data.get("mtime_ns")), data.get("sha256")) != (str(stamp), sha):
         raise ValueError("须复核票版本")
     request = SimpleNamespace(action="integrate", feature=feature, root=None, issue=args.issue,
-                              commit=head, expected_head=head, self_check=data["self_check"], **version)
+                              commit=data["commit"], expected_head=data["expected_head"],
+                              self_check=data["self_check"], landing_host=host, **version)
     saved = dispatch(request, check=check)
     if not saved["ok"]:
         return saved
     result["completed"].append("integrated")
-    return dict(result, ticket_version={k: saved[k] for k in version})
+    return dict(result, candidate=git(main, "rev-parse", "HEAD"),
+                ticket_version={k: saved[k] for k in version})
 
 
 def review(args, data):
-    """Only serial landing can delegate writes to a trusted host policy."""
+    """Delegate landing writes to a trusted host policy."""
     from .status import status
     if not isinstance(data, dict) or not all(
             isinstance(data.get(k), str) and data[k].strip() for k in ("run", "workspace", "base")):
@@ -571,11 +586,11 @@ def review(args, data):
         if state in ("integrated", "resolved"):
             completed.append("integrated")
     else:
-        if args.operation == "verify" and (not isinstance(data.get("target"), str)
-                                           or not data["target"].strip() or data.get("candidate") != head):
-            raise ValueError("须提供验收目标与当前候选")
         blockers.extend(key for key, state in graph["statuses"].items()
                         if state not in ("integrated", "resolved"))
+        if args.operation == "verify":
+            from .verify import coordinate
+            return coordinate(args, data, feature, main, pin, graph, report, blockers)
         blockers.extend(report["acceptance_errors"])
         if report["acceptance"] == "completed":
             completed.append("accepted")
@@ -583,12 +598,18 @@ def review(args, data):
             blockers.append("验收未闭合")
     result = dict(ok=True, completed=completed, blockers=blockers, next="manual",
                   evidence=evidence, delivery=report["delivery"], candidate=head)
-    if args.operation == "integrate" and state == "implemented" and pin["mode"] == "serial":
+    if args.operation == "integrate" and state == "implemented":
+        from .integration import CROSS_POLICY
         claim = load_ticket(feature, resolve_issue(feature, args.issue))["claim"]
-        if claim.get("branch") == pin["checkout"]["branch"]:
-            return serial_review(args, data, feature, main, pin, before, result)
-        for key in outstanding_serial(feature, owner, token, graph):
-            blockers.append(f"{key} 串行票尚未核实交回")
+        serial = pin["mode"] == "serial" and claim["branch"] == pin["checkout"]["branch"]
+        if not serial and pin["mode"] == "serial":
+            for key in outstanding_serial(feature, owner, token, graph):
+                blockers.append(f"{key} 串行票尚未核实交回")
+        host = CROSS_POLICY(args.issue) if CROSS_POLICY and not blockers else None
+        if serial and host is not None:
+            raise ValueError("串行执行不可启用跨分支策略")
+        if serial or host is not None:
+            return landing_review(args, data, feature, main, pin, before, result, host)
     if args.apply:
         raise ValueError("当前版本未启用该阶段的组合写入，保留现场")
     return result

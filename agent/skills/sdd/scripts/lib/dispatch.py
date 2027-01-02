@@ -67,25 +67,37 @@ def resource_identities(explicit):
     return identities
 
 
-def declaration(item, *, accepting=False):
+def declaration(item, *, accepting=False, physical=False, candidate=False):
     if item is None:
         return None
-    if not isinstance(item, dict) or item.keys() - {
-            "workspace", "writes", "shared", "databases", "ports"}:
+    fields = {"workspace", "writes", "shared", "databases", "ports"}
+    if physical:
+        fields.update(("planned", "exclusive"))
+    if not isinstance(item, dict) or item.keys() - fields:
         raise ValueError("资源声明字段无效")
     workspace = item.get("workspace")
     if not string_keys([workspace]) or not Path(workspace).is_absolute():
         raise ValueError("workspace 必须为工作树绝对路径")
-    root = Path(workspace).resolve(strict=True)
-    if Path(git(root, "rev-parse", "--show-toplevel").decode().rstrip("\n")) != root:
-        raise ValueError("workspace 须为 Git 工作树根")
-    writes = item.get("writes")
+    planned = item.get("planned", False)
+    if type(item.get("exclusive", False)) is not bool:
+        raise ValueError("exclusive 必须为布尔值")
+    if type(planned) is not bool:
+        raise ValueError("planned 必须为布尔值")
+    if candidate and planned:
+        root = Path(workspace)
+        if root.resolve() != root or os.path.lexists(root) or not root.parent.is_dir():
+            raise ValueError("预留工作树须为规范且尚未占用的路径")
+    else:
+        root = Path(workspace).resolve(strict=True)
+        if Path(git(root, "rev-parse", "--show-toplevel").decode().rstrip("\n")) != root:
+            raise ValueError("workspace 须为 Git 工作树根")
+    writes = item.get("writes", [] if physical else None)
     if writes is None:
         return None
     shared = item.get("shared", [])
     databases = item.get("databases", [])
     ports = item.get("ports", [])
-    if not writes or not all(map(string_keys, (writes, shared, databases))):
+    if (not physical and not writes) or not all(map(string_keys, (writes, shared, databases))):
         raise ValueError("writes 不能为空，路径和数据库须为字符串数组")
     if not isinstance(ports, list) or not all(type(n) is int and 0 < n < 65536 for n in ports):
         raise ValueError("ports 须为有效端口数组")
@@ -113,7 +125,8 @@ def declaration(item, *, accepting=False):
     if identities is None:
         return SERIAL_ONLY
     paths.add(root)  # Workspace ownership only. Never enumerate it implicitly.
-    return conflict_keys(paths), conflict_keys(scopes), identities, set(databases), set(ports)
+    logical = set() if physical else conflict_keys(scopes)
+    return conflict_keys(paths), logical, identities, set(databases), set(ports)
 
 
 def conflict_keys(paths):
@@ -123,11 +136,17 @@ def conflict_keys(paths):
 
 def accept(data, approval):
     """The coordinator supplies the original claim snapshot independently of stdin."""
-    if not isinstance(approval, dict) or set(approval) != {"declaration", "base"}:
+    physical = isinstance(approval, dict) and approval.get("resource_version") == 2
+    fields = {"declaration", "base"}
+    if physical:
+        fields.update(("resource_version", "review"))
+        if type(approval["resource_version"]) is not int:
+            raise ValueError("资源版本无效")
+    if not isinstance(approval, dict) or set(approval) != fields:
         raise ValueError("原批准记录须包含 declaration、base")
     if not isinstance(data, dict) or set(data) != {"declaration", "base", "candidate"}:
         raise ValueError("接收须提供 declaration、base、candidate")
-    approved = declaration(approval["declaration"], accepting=True)
+    approved = declaration(approval["declaration"], accepting=True, physical=physical)
     if approved is None:
         raise ValueError("写入范围未知，暂停接收")
     root, scopes = approved
@@ -142,10 +161,20 @@ def accept(data, approval):
               "--ignore-submodules=none", "-z", base, candidate, "--")
     changed = raw.decode().split("\0")[:-1]
     outside = [name for name in changed
-               if not any(Path(name).is_relative_to(scope) for scope in scopes)]
+               if not physical and not any(Path(name).is_relative_to(scope) for scope in scopes)]
     result = dict(base=base, candidate=candidate, changed=changed, outside=outside)
-    if any(data[key] != approval[key] for key in approval):
+    if any(data[key] != approval[key] for key in ("base", "declaration")):
         result["error"] = "声明或基线与原批准记录不符，暂停相关集成，保留原认领"
+    elif physical:
+        review = approval["review"]
+        if (not isinstance(review, dict) or review.get("candidate") != candidate
+                or review.get("in_scope") is not True or review.get("compatible") is not True):
+            result["error"] = "须核实本次提交的业务范围及设计兼容性"
+        elif git(root, "rev-parse", "HEAD").decode().strip() != candidate:
+            result["error"] = "工作树提交已变化"
+        elif git(root, "--no-optional-locks", "status", "--porcelain=v1", "-z",
+                 "--untracked-files=all", "--ignore-submodules=none"):
+            result["error"] = "工作树存在未提交或未跟踪差异，保留现场"
     elif outside:
         result["error"] = "提交越界，暂停相关集成，保留原认领"
     return result
@@ -164,10 +193,59 @@ def conflicts(left, right):
             or bool(identities & other_ids or databases & other_databases or ports & other_ports))
 
 
+def resource_keys(resource):
+    """Exact keys for start after the coordinator has checked ancestor overlaps."""
+    paths, _, identities, databases, ports = resource
+    return sorted([f"path:{path}" for path in paths]
+                  + [f"inode:{device}:{inode}" for device, inode in identities]
+                  + [f"db:{name}" for name in databases]
+                  + [f"port:{port}" for port in ports])
+
+
+def physical_batch(ready, active, active_ids, tasks, limit, serial_safe):
+    """Read each resource once. Uncertain active occupancy blocks every new writer."""
+    busy = [declaration(item, physical=True) for item in active]
+    if None in busy or SERIAL_ONLY in busy:
+        raise ValueError("在途物理资源无法界定")
+    occupied = dict(zip(active_ids, busy))
+    exclusive_busy = any(item.get("exclusive") for item in active)
+    batch, deferred = [], []
+    for key in ready:
+        if exclusive_busy or len(batch) == limit:
+            break
+        item = tasks.get(key)
+        try:
+            resource = declaration(item, physical=True, candidate=True)
+        except (ValueError, OSError, RuntimeError):
+            resource = None
+        if resource in (None, SERIAL_ONLY):
+            deferred.append(key)
+            continue
+        exclusive = item.get("exclusive", False)
+        if exclusive and (busy or not serial_safe):
+            continue
+        if any(conflicts(resource, other) for other in busy):
+            continue
+        occupied[key] = resource
+        busy.append(resource)
+        batch.append(key)
+        if exclusive:
+            break
+    return dict(batch=batch, deferred=deferred,
+                resources={key: resource_keys(value) for key, value in occupied.items()})
+
+
 def propose(data, *, preflight=False, limit=None):
     if not isinstance(data, dict):
         return dict(batch=[], error="调度输入必须为对象")
-    unknown = data.keys() - {"ready", "active", "candidates", "serial_safe", "dependencies"}
+    version = data.get("resource_version", 1)
+    if type(version) is not int or version not in (1, 2):
+        raise ValueError("资源版本无效")
+    physical = version == 2
+    if physical and not preflight:
+        raise ValueError("资源版本 2 须使用 --preflight")
+    unknown = data.keys() - {"resource_version", "priority_groups", "ready", "active",
+                             "candidates", "serial_safe", "dependencies"}
     if unknown:
         return dict(batch=[], error=f"未知字段 {sorted(unknown)}")
     ready = data.get("ready")
@@ -175,6 +253,13 @@ def propose(data, *, preflight=False, limit=None):
     tasks = data.get("candidates")
     if not string_keys(ready) or len(set(ready)) != len(ready):
         return dict(batch=[], error="ready 必须为无重复的编号数组")
+    active_ids = []
+    if physical and isinstance(active, dict):
+        active_ids = list(active)
+        if not string_keys(active_ids):
+            raise ValueError("在途票号无效")
+        ready = [key for key in ready if key not in active]
+        active = list(active.values())
     if not isinstance(active, list) or (not preflight and not string_keys(active)):
         return dict(batch=[], error="active 必须为资源键数组")
     if not isinstance(tasks, dict):
@@ -182,7 +267,7 @@ def propose(data, *, preflight=False, limit=None):
     if not isinstance(data.get("serial_safe", False), bool):
         return dict(batch=[], error="serial_safe 必须为布尔值")
     for key in ready:
-        if key not in tasks:
+        if not physical and key not in tasks:
             return dict(batch=[], error=f"缺少 candidates.{key}")
     for key, resources in tasks.items():
         if not string_keys([key]) or (not preflight and resources is not None and
@@ -199,6 +284,15 @@ def propose(data, *, preflight=False, limit=None):
                        or len(set(deps)) != len(deps) for deps in graph.values())):
             raise ValueError("dependencies 须覆盖就绪票和所有依赖")
         ready = sorted(ready, key=priorities(graph))
+    groups = data.get("priority_groups", [])
+    if not isinstance(groups, list) or not all(map(string_keys, groups)):
+        raise ValueError("priority_groups 须为票号数组的数组")
+    ranks = {key: rank for rank, group in enumerate(groups) for key in group}
+    if len(ranks) != sum(map(len, groups)):
+        raise ValueError("优先分组票号重复")
+    ready = sorted(ready, key=lambda key: ranks.get(key, len(groups)))
+    if physical:
+        return physical_batch(ready, active, active_ids, tasks, limit, data.get("serial_safe"))
     if preflight:
         busy = [declaration(item) for item in active]
         if None in busy:
@@ -256,6 +350,9 @@ def command(args, graph):
                 raise ValueError(graph["publication_blocker"])
             if not graph["ok"] or "dependencies" not in graph:
                 raise ValueError("活动工单图检查未通过")
+            from .publish import require_complete
+            from .workspace import resolve_feature
+            require_complete(resolve_feature(Path.cwd(), explicit=args.feature, root=args.root))
             required = {key for key, status in graph["statuses"].items()
                         if status in ("claimed", "implemented")}
             active = data.get("active")
@@ -263,7 +360,8 @@ def command(args, graph):
                 if not isinstance(active, dict) or not required <= active.keys():
                     raise ValueError(f"active 须按票号声明全部在途资源 {sorted(required)}")
                 if args.preflight:
-                    data["active"] = list(active.values())
+                    if data.get("resource_version") != 2:
+                        data["active"] = list(active.values())
                 else:
                     if any(not keys or not string_keys(keys) for keys in active.values()):
                         raise ValueError("每张在途票须声明非空资源键数组")
