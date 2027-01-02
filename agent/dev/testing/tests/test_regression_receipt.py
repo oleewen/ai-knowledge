@@ -7,11 +7,47 @@ import sys
 import unittest
 from unittest.mock import patch
 
-from agent.dev.testing.regression import Gate, SUITES
+from agent.dev.testing.regression import Gate, SUITES, fingerprint
 from agent.dev.testing.tests.test_regression import TinyCheckout
 
 
 class Receipt(TinyCheckout, unittest.TestCase):
+    def test_pinned_inputs_invalidate_only_for_selected_upstream_files(self):
+        lock = self.repo / "agent/skills/sdd/tests/upstream/sources.lock.json"
+        lock.parent.mkdir(parents=True)
+        lock.write_text(json.dumps({"license_path": "LICENSE", "skills": {
+            "demo": {"path": "skills/demo", "sha256": {"nested/doc.md": {}}}
+        }}))
+        source = self.repo.parent / "private-upstream"
+        source.mkdir()
+        os.environ.pop("SDD_UPSTREAM_ROOT", None)
+        skipped = fingerprint(self.repo)
+        os.environ["SDD_UPSTREAM_ROOT"] = str(source)
+        empty = fingerprint(self.repo)
+        self.assertNotEqual(empty, skipped)
+
+        license_file = source / "LICENSE"
+        license_file.write_text("private-license")
+        doc = source / "skills/demo/nested/doc.md"
+        doc.parent.mkdir(parents=True)
+        target = source.parent / "private-target"
+        target.write_text("private-one")
+        doc.symlink_to(target)
+        first = fingerprint(self.repo)
+        self.assertNotEqual(first, empty)
+        (source / "unrelated").write_text("ignored")
+        os.environ["SDD_TOKEN"] = "private-secret"
+        self.assertEqual(fingerprint(self.repo), first)
+        for path in (target, license_file):
+            original = path.read_bytes()
+            path.write_bytes(b"x" * len(original))
+            self.assertNotEqual(fingerprint(self.repo), first)
+            path.write_bytes(original)
+        doc.rename(doc.with_suffix(".missing"))
+        self.assertNotEqual(fingerprint(self.repo), first)
+        del os.environ["SDD_UPSTREAM_ROOT"]
+        self.assertEqual(fingerprint(self.repo), skipped)
+
     def test_i05_reuse_requires_unchanged_external_inputs(self):
         sample = self.repo.parent / "private-path"
         manifest = sample / "agent/skills/sdd/manifest.yaml"

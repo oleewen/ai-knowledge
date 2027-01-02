@@ -14,6 +14,7 @@ from pathlib import Path
 import platform
 import re
 import shutil
+import stat
 import subprocess
 import sys
 from typing import NamedTuple
@@ -82,7 +83,36 @@ def _inputs(repo):
         override = os.getenv(key)
         if override:
             _sample_inputs(key, Path(override), add)
+    upstream = os.getenv("SDD_UPSTREAM_ROOT")
+    if upstream:
+        _upstream_inputs(repo, Path(upstream), add)
     return digest.hexdigest(), {key: value.hexdigest() for key, value in groups.items()}
+
+
+def _upstream_inputs(repo, source, add):
+    """Mirror test_pinned_execution_files without walking the upstream checkout."""
+    key = "SDD_UPSTREAM_ROOT"
+    try:
+        if not source.is_absolute():
+            raise ValueError
+        add("parameters", key, str(source))
+        lock = json.loads((repo / "agent/skills/sdd/tests/upstream/sources.lock.json").read_bytes())
+        paths = {Path(lock["license_path"])}
+        for entry in lock["skills"].values():
+            paths.update(Path(entry["path"]) / name for name in entry["sha256"])
+        for name in sorted(paths):
+            if name.is_absolute() or ".." in name.parts:
+                raise ValueError
+            path = source / name
+            try:
+                if not stat.S_ISREG(path.stat().st_mode):
+                    raise ValueError
+                value = hashlib.sha256(path.read_bytes()).hexdigest()
+            except (FileNotFoundError, NotADirectoryError):
+                value = "missing"
+            add("repository", key, str(name), value)
+    except (OSError, RuntimeError, ValueError, TypeError, KeyError, AttributeError):
+        raise ValueError(f"{key} 外部样本无法核实") from None
 
 
 def _sample_inputs(key, source, add):
