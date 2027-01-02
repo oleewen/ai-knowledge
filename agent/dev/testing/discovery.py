@@ -260,6 +260,8 @@ def run_suite(suite, root):
             code = subprocess.call([runner, script], cwd=root, env=env)
             if code:
                 return code
+            if "affected" in suite:
+                print(f"case-passed {script.name}", flush=True)
         return 0
     return subprocess.call(["bash", path], cwd=root)
 
