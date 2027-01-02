@@ -55,14 +55,87 @@ def read(content, left, right, headings, visible):
     if (not body.startswith("\n\n") or not body.endswith("\n\n")
             or tail != trailer(source, body[2:-2])):
         raise ValueError("业务快照或正文摘要不匹配")
+    texts = {}
     for key, version in source["shared"].items():
-        entries = [line.split() for line in shared if line.split()[:1] == [key]]
+        entries = [line.split(maxsplit=2) for line in shared if line.split()[:1] == [key]]
         if len(entries) != 1 or len(entries[0]) < 3 or entries[0][1] != version:
             raise ValueError(f"共享约束 {key} 正文缺失或版本冲突")
-    return source
+        texts[key] = entries[0][2].rstrip()
+    return source, texts
 
 
-def coverage(confirmed, tickets, new_ids):
+def _revisions(feature):
+    from .tickets import outside_fences, parse_markdown
+
+    path = feature / "design.md"
+    if not path.exists():
+        return {}
+    content = path.read_bytes()
+    latest = {}
+    for line in outside_fences(content, parse_markdown(content)).decode().splitlines():
+        if line.startswith("SDD-Revision "):
+            record = json.loads(line.removeprefix("SDD-Revision "))
+            if (not isinstance(record, dict) or not identifier(record.get("source"))
+                    or not isinstance(record.get("shared"), dict)):
+                raise ValueError("设计修订格式无效")
+            for key in record["shared"]:
+                latest[record["source"], key] = record
+    return latest
+
+
+def _compatible(record, key, versions):
+    from .change import _verified_decision
+
+    if not record or not all(isinstance(record.get(k), str) and record[k].strip()
+                             for k in ("reviewer", "authorization", "diff")):
+        return False
+    pair = record["shared"][key]
+    designs = record.get("versions")
+    decisions = record.get("decisions")
+    if (not isinstance(pair, list) or len(pair) != 2 or not all(map(identifier, pair))
+            or set(pair) != versions.keys() or not isinstance(decisions, dict)
+            or not isinstance(designs, list) or len(designs) != 2):
+        return False
+    for version, design in zip(pair, designs):
+        for issue, actual in versions[version].items():
+            if actual != design:
+                return False
+            if version == pair[0]:
+                entry = decisions.get(issue)
+                if not _verified_decision(entry) or entry[0] != "unaffected":
+                    return False
+    return True
+
+
+def check_shared(feature, tickets):
+    consumers = {}
+    known = {}
+    for ticket in tickets:
+        meta = ticket.snapshot
+        for key, text in ticket.shared_text.items():
+            version = meta["shared"][key]
+            versions = consumers.setdefault((meta["source"], key), {})
+            versions.setdefault(version, {})[ticket.header["id"]] = meta["version"]
+            ref = (meta["source"], key, version)
+            if known.setdefault(ref, text) != text:
+                raise ValueError(f"共享约束同版本正文冲突 {key} {version}")
+    revisions = None
+    legacy = {}
+    for (source, key), versions in consumers.items():
+        if len(versions) == 1:
+            continue
+        if revisions is None:
+            revisions = _revisions(feature)
+        record = revisions.get((source, key))
+        if not _compatible(record, key, versions):
+            raise ValueError(f"共享约束 {key} 跨版本兼容性未核实")
+        previous, current = record["shared"][key]
+        for issue in versions[previous]:
+            legacy.setdefault(issue, {})[key] = (current, record["versions"][1])
+    return legacy
+
+
+def coverage(confirmed, tickets, new_ids, legacy):
     reasons = {"joint", "deferred", "delivered"}
     if not isinstance(confirmed, dict):
         raise ValueError("确认范围须为对象")
@@ -93,6 +166,14 @@ def coverage(confirmed, tickets, new_ids):
             behaviors = {name: refs for name, refs in behaviors.items() if name in expected}
             if not behaviors:
                 continue
+            if key in legacy:
+                # Compare only verified changes without rewriting the old snapshot.
+                shared = source["shared"].copy()
+                for constraint, (version, design) in legacy[key].items():
+                    if design != confirmed["version"]:
+                        raise ValueError(f"业务票 {key} 兼容依据与确认版本不符")
+                    shared[constraint] = version
+                source = dict(source, version=confirmed["version"], shared=shared)
         if ticket.header["type"] != "task" or any(
                 source[k] != confirmed[k] for k in ("source", "version", "shared")):
             raise ValueError(f"业务票 {key} 类型、来源、版本或共享约束不符")
