@@ -158,7 +158,7 @@ def execute(args):
         return process(args, folder)
 
 
-def process(args, folder):
+def process(args, folder, *, data=None):
     task = folder.name
     records, gap = read_records(folder) if args.task else ([], None)
     if args.action == "evidence-read":
@@ -173,10 +173,19 @@ def process(args, folder):
                  if all(record[key] == value for key, value in inputs.items())), None)
         return response
 
-    data = json.load(sys.stdin, object_pairs_hook=unique_fields)
+    if data is None:
+        data = json.load(sys.stdin, object_pairs_hook=unique_fields)
     validate(data)
     if gap and gap != input_digest(data):
         raise ValueError("请先核实并补录中断的阶段输入")
+    if not args.dry_run and data["stage"] == "delivery" and data["result"] == "completed":
+        from ..closeout import complete
+        return complete(args, folder, data, records, gap)
+    return append(args, folder, data, records, gap)
+
+
+def append(args, folder, data, records, gap):
+    task = folder.name
     sequence = len(records) + 1
     body = data.pop("body")
     header = yaml.safe_dump(dict(task=task, sequence=sequence, **data), allow_unicode=True)

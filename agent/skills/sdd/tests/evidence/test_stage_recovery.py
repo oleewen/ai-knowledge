@@ -22,23 +22,24 @@ class StageRecovery(ArchiveFixture, StageCase):
 
     def begin(self, version, **dependencies):
         self.data = dict(stage="delivery", version=version, dependencies=dependencies,
-                         result="pending", basis=["checklist"], body="已核对清单")
+                         result="pending", basis=[dependencies.get("archive", version)], body="已核对清单")
         task = self.cli("evidence-append", "--workspace", self.root, "--new", "demo",
                         data=self.data)["task"]
         self.args = ("--workspace", self.root, "--task", task)
 
     def interrupt(self, proof):
+        self.cli("evidence-append", *self.args, data=dict(self.data, result="progress", basis=[proof]))
         self.done = dict(self.data, result="completed", basis=[proof], body="核实交付")
         failure = self.cli("evidence-append", *self.args, data=self.done, short=True)
         self.assertIn("暂停", failure["errors"][0]["message"])
-        self.assertEqual(self.results(), ["pending"])
+        self.assertEqual(self.results(), ["pending", "progress"])
 
     def results(self):
         return [r["result"] for r in self.cli("evidence-read", *self.args)["records"]]
 
     def backfill(self):
         self.cli("evidence-append", *self.args, data=self.done)
-        self.assertEqual(self.results(), ["pending", "completed"])
+        self.assertEqual(self.results(), ["pending", "progress", "completed"])
 
     def test_archive_then_short_write(self):
         self.begin("v1", archive=str(self.target))
