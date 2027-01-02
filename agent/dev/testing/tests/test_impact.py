@@ -1,4 +1,5 @@
 """Public CLI regression samples for local impact selection."""
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -153,6 +154,53 @@ class Impact(unittest.TestCase):
         result = subprocess.run([sys.executable, HERE / "affected.py", "--root", self.root],
                                 capture_output=True, text=True, env={**os.environ, "AFFECTED_LOCAL_GATE": "0"})
         self.assertIn("skill:install:install", result.stdout)
+
+    def test_gotchas_plan_and_receipts_cannot_jointly_drop_or_swap_suites(self):
+        sdd = self.skills / "sdd"
+        support = sdd / "tests/support"
+        support.mkdir(parents=True)
+        (support / "baseline.json").write_text('{"tests":["old"]}')
+        (support / "test_ids.json").write_text('{"old":"Case.required"}')
+        (sdd / "tests/suites.yaml").write_text("suites: [{id: sdd, runner: unittest, path: .}]")
+        (sdd / "manifest.yaml").write_text("kind: skill\nname: sdd\n")
+        title = sdd / "references/gotchas.md"
+        title.parent.mkdir()
+        title.write_text("# Original\n")
+        installer = self.skills / "agent-install"
+        (self.skills / "install").rename(installer)
+        (installer / "manifest.yaml").write_text("kind: skill\nname: agent-install\n")
+        config = installer / "tests/suites.yaml"
+        config.write_text(config.read_text().replace("demo/**", "sdd/references/**")
+                          .replace("id: install", "id: agent-install"))
+        self.commit()
+        title.write_text("# Changed\n")
+        folder = self.root / ".git"
+        (folder / "log").write_text("case-passed check.sh\n")
+        checks = ["bash-guard", "shared-runtime", "test-core", "testing-tests",
+                  "link-reachable", "bootstrap", "evaluation-routing",
+                  "high-risk-acceptance", "integration"]
+        required = ["skill:sdd:sdd", "skill:agent-install:agent-install"]
+        for suites in (required, [], ["skill:reader:reader", "skill:leaf:leaf"]):
+            with self.subTest(suites=suites):
+                keys = checks + suites
+                rows = [{"identity": key, "status": "PASS", "execution": {"recorded": True},
+                         "verification": {"valid": True}, "evidence": {"artifact": "log"}}
+                        for key in keys]
+                if suites == required:
+                    rows[len(checks)]["details"] = {
+                        "collected": ["Case.required"],
+                        "processes": [{"timings": [{"id": "Case.required"}]}]}
+                (folder / "report.json").write_text(json.dumps({"results": rows}))
+                result = subprocess.run(
+                    [sys.executable, HERE / "affected.py", "--root", self.root,
+                     "--verify-local", folder], input="".join(f"{key} {key}\n" for key in keys),
+                    capture_output=True, text=True)
+                if suites == required:
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                else:
+                    self.assertEqual(result.returncode, 2, result.stderr)
+                    for key in required:
+                        self.assertIn(key, result.stderr)
 
     def test_truncated_plan_cannot_hide_missing_project_checks(self):
         (self.root / "agent/dev/architecture").mkdir(parents=True)

@@ -214,12 +214,12 @@ def is_cross_cutting(path: str) -> bool:
     return any(path == prefix or path.startswith(prefix) for prefix in CROSS_CUTTING_PREFIXES)
 
 
-def needs_integration(path: str) -> bool:
+def needs_integration(path: str, *, local_gate: bool) -> bool:
     # Match whole path components even under a mapped documentation root.
     rooted = "/" + path
     if rooted.endswith(("/.docsconfig", "/agent/dev/testing/run.sh")):
         return True
-    if os.environ.get("AFFECTED_LOCAL_GATE") == "1":
+    if local_gate:
         if "/agent/modules/sdx/" in rooted or "/agent/skills/" in rooted:
             return True
     return any(marker in path or path == marker.rstrip("/") for marker in INTEGRATION_MARKERS)
@@ -271,7 +271,8 @@ def project_checkout(root):
     return (root / "agent/dev/architecture").is_dir() or (root / "agent/skills/sdd").is_dir()
 
 
-def select(root: Path, base: str | None, repository: list[str] | None, *, candidate=False) -> dict[str, str]:
+def select(root: Path, base: str | None, repository: list[str] | None, *,
+           candidate=False, local_gate=False) -> dict[str, str]:
     packages, path_to_identity, by_name = load_packages(root)
     inventory = discover(root, strict=candidate)
     project = candidate and project_checkout(root)
@@ -314,7 +315,7 @@ def select(root: Path, base: str | None, repository: list[str] | None, *, candid
         cases.update(consumers(path))
         if path in RUNTIME_COMMANDS:
             cases.add("module_runtime")
-        if needs_integration(path):
+        if needs_integration(path, local_gate=local_gate):
             integration = True
         if is_doc_path(path):
             saw_doc = True
@@ -365,25 +366,52 @@ def select(root: Path, base: str | None, repository: list[str] | None, *, candid
     }
 
 
-def verify_local(root, folder, plan):
+def local_requirements(root, inventory, base):
+    from preflight import PROJECT_CHECKS, required
+
+    # Recompute from Git and declarations, independently of both runner outputs.
+    repository = list(PROJECT_CHECKS) if project_checkout(root) else []
+    selection = select(root, base, repository, candidate=True, local_gate=True)
+    if selection["mode"] == "full":
+        return repository + [key for key, full in required(root) if full] + ["integration"]
+
+    names = selection["suites"].split()
+    if selection["integration"] == "1":
+        names.append("integration")
+    elif selection.get("cases"):
+        names.append("affected-consumers")
+    # Resolve short names such as knowledge-validation to their package identities.
+    expected = set()
+    for name in names:
+        if name not in repository and name not in inventory and name in DOC_GATES:
+            matches = [key for key, suite in inventory.items() if suite["id"] == name]
+            if len(matches) > 1:
+                raise ValueError(f"{name}: ambiguous candidates {matches}")
+            if matches:
+                name = matches[0]
+        expected.add(name)
+    return sorted(expected)
+
+
+def verify_local(root, folder, plan, base=None):
     from preflight import PROJECT_CHECKS, compare, verify_cases
 
     inventory = discover(root, strict=True)
     verify_cases(root, inventory, inventory, None, plan_only=True)
-    expected = []
+    planned = []
     for line in plan:
         if line.strip() and not line.startswith(("Affected 套件: ", "Affected 回退 ")):
             _, identity = line.split()
-            expected.append(identity)
+            planned.append(identity)
     if project_checkout(root):
-        missing = set(PROJECT_CHECKS) - set(expected)
+        missing = set(PROJECT_CHECKS) - set(planned)
         if missing:
             raise ValueError(f"missing project checks: {sorted(missing)}")
     report = json.loads(read_regular(folder / "report.json"))
     received = []
     for row in report["results"]:
         key = row["identity"]
-        if key == "integration" and key not in expected and row["status"] == "NOT_RUN":
+        if key == "integration" and key not in planned and row["status"] == "NOT_RUN":
             continue  # run.sh records excluded integration explicitly
         if (not row["execution"]["recorded"] or row["status"] != "PASS"
                 or not row["verification"]["valid"]):
@@ -406,8 +434,10 @@ def verify_local(root, folder, plan):
             compare(f"{key} cases", [p.name for p in Path(suite["path"]).glob("*.sh")],
                     [line.removeprefix("case-passed ") for line in lines
                      if line.startswith("case-passed ")])
-    if not expected:
+    if not planned:
         raise ValueError("empty local plan")
+    expected = local_requirements(root, inventory, base)
+    compare("local plan", expected, planned)
     compare("local received", expected, received)
 
 
@@ -421,10 +451,11 @@ def main() -> int:
     args = parser.parse_args()
     try:
         if args.verify_local:
-            verify_local(args.root.resolve(), args.verify_local, sys.stdin)
+            verify_local(args.root.resolve(), args.verify_local, sys.stdin, args.base)
             return 0
-        result = select(args.root.resolve(), args.base, args.repository, candidate=(
-            args.candidate or os.environ.get("AFFECTED_LOCAL_GATE") == "1"))
+        local_gate = os.environ.get("AFFECTED_LOCAL_GATE") == "1"
+        result = select(args.root.resolve(), args.base, args.repository,
+                        candidate=args.candidate or local_gate, local_gate=local_gate)
     except (ValueError, OSError, KeyError, TypeError) as error:
         print(f"影响分析解析失败: {error}", file=sys.stderr)
         return 2
