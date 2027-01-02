@@ -79,15 +79,20 @@ def _reusable(feature, root, basis, reuse):
                            if unit.startswith(("file:", "commit:")) and unit not in stale}
 
 
-def _audit(feature, root, candidate, plan, reports, *, issue=None):
-    tickets = plan["tickets"]
+def excluded_reviewers(plan):
     high = plan["high_risk"]
     workers = plan["implementers"]
     verifier, main = plan["verifier"], plan["main"]
     if (type(high) is not bool or not names(workers) or not workers
             or not names([main, verifier]) or (high and verifier in [main, *workers])):
         raise ValueError("审查风险或身份不明")
-    excluded = {main, verifier, *workers}
+    return {main, verifier, *workers}
+
+
+def _audit(feature, root, candidate, plan, reports, *, issue=None):
+    tickets = plan["tickets"]
+    high = plan["high_risk"]
+    excluded = excluded_reviewers(plan)
     ticket_reviewers = set()
     pending = {True: [], False: []}
     combined = issue is None and len(tickets) == 1 and "overall" not in reports

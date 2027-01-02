@@ -23,13 +23,16 @@ class Completion(unittest.TestCase):
     implement = test_integration.Serial.implement
     review = test_integration.Serial.review
 
-    def prepare_host(self):
+    def prepare_host(self, land=None, single=False):
         self.repo = self.main
         self.git(self.main, "branch", "-m", "serial")
-        paths = {"01": self.ticket, "02": test_ownership.Ownership.ticket(self, "02", ["01"])}
+        paths = {"01": self.ticket}
+        if not single:
+            paths["02"] = test_ownership.Ownership.ticket(self, "02", ["01"])
         self.apply(self.prepare)
         self.enterContext(patch.dict(os.environ, SDD_TOKEN=self.token))
-        self.enterContext(patch.object(integration, "SERIAL_POLICY", self.review))
+        if land is None:
+            self.enterContext(patch.object(integration, "SERIAL_POLICY", self.review))
         heads = {}
         self.head = self.base
         for key, path in paths.items():
@@ -44,7 +47,10 @@ class Completion(unittest.TestCase):
                      "-c", "commit.gpgsign=false", "commit", "-qm", key)
             heads[key] = self.head = self.git(self.main, "rev-parse", "HEAD")
             self.implement(key, path)
-            startup.dispatch(self.args)
+            if land is None:
+                startup.dispatch(self.args)
+            else:
+                land(key, path)
         self.context = dict(commands="test", environment="ci", published_issues=list(paths),
                             complex_parallel=True, main="main", implementers=["w"], verifier="qa", impact="diff")
         self.enterContext(patch.dict(os.environ, SDD_ACCEPTANCE_CONTEXT=json.dumps(self.context)))
@@ -54,10 +60,11 @@ class Completion(unittest.TestCase):
             row = dict(record, requirements=requirements_digest(self.feature, key), results=["works"])
             path.write_text(path.read_text().replace("[ ]", "[x]") +
                             "\n```yaml\n" + yaml.safe_dump(row) + "```\n")
-        report = self.feature / "evidence/acceptance.md"
-        report.write_text("```yaml\n" + yaml.safe_dump(dict(
-            record, requirements=requirements_digest(self.feature), verifier="qa",
-            impact_analysis="diff", results={"01": "works", "02": "works"})) + "```\n")
+        if not single:
+            report = self.feature / "evidence/acceptance.md"
+            report.write_text("```yaml\n" + yaml.safe_dump(dict(
+                record, requirements=requirements_digest(self.feature), verifier="qa",
+                impact_analysis="diff", results={"01": "works", "02": "works"})) + "```\n")
         self.data = dict(run="r", workspace=str(self.main), base=self.head, candidate=self.head,
                          published_issues=list(paths), evidence="round", targets=["development"])
         self.facts = dict(candidate=self.head, published_issues=list(paths), evidence="round",
@@ -68,7 +75,8 @@ class Completion(unittest.TestCase):
                                             checks=[dict(identity="unit", status="passed")]),
                           tickets={k: dict(candidate=self.head, review="pass", high_risk=False, results=["works"],
                                            checks=["unit"]) for k in paths})
-        self.enterContext(patch.object(startup, "COMPLETION_POLICY", lambda *_: self.facts, create=True))
+        if land is None:
+            self.enterContext(patch.object(startup, "COMPLETION_POLICY", lambda *_: self.facts))
 
     def complete(self, apply=False):
         args = SimpleNamespace(operation="complete", feature=self.feature, root=None, apply=apply)
@@ -178,3 +186,13 @@ class Completion(unittest.TestCase):
             self.assertTrue(errors())
         path.write_text("changed")
         self.assertTrue(errors())
+
+    def test_high_risk_axes_exclude_coordinator_and_verifier(self):
+        self.prepare_host()
+        self.facts["verification"]["reviews"]["high"] = "passed"
+        for axis in ("standards_by", "behavior_by"):
+            for who in ("main", "qa"):
+                for row in self.facts["tickets"].values():
+                    row.update(high_risk=True, standards_by="a", behavior_by="b")
+                    row[axis] = who
+                self.assertEqual(self.run_plan()["resolved"], [])
