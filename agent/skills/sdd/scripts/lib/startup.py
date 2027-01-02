@@ -20,7 +20,9 @@ from .workspace import digest, export_materials, read_record, resolve_feature, r
 
 
 def register_startup(commands):
-    for name in ("prepare", "start", "integrate", "verify", "complete"):
+    from .verify import register
+    register(commands)
+    for name in ("prepare", "start", "integrate", "complete"):
         sub = commands.add_parser(name)
         sub.add_argument("feature")
         if name in ("start", "integrate"):
@@ -522,11 +524,11 @@ def review(args, data):
         if state in ("integrated", "resolved"):
             completed.append("integrated")
     else:
-        if args.operation == "verify" and (not isinstance(data.get("target"), str)
-                                           or not data["target"].strip() or data.get("candidate") != head):
-            raise ValueError("须提供验收目标与当前候选")
         blockers.extend(key for key, state in graph["statuses"].items()
                         if state not in ("integrated", "resolved"))
+        if args.operation == "verify":
+            from .verify import coordinate
+            return coordinate(args, data, feature, main, pin, graph, report, blockers)
         blockers.extend(report["acceptance_errors"])
         if report["acceptance"] == "completed":
             completed.append("accepted")
