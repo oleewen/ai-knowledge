@@ -171,6 +171,9 @@ def reviewed_verify(feature, root, data, plan, reports):
 
 def reconcile(view, context, records, overall=None):
     """Check ticket Evidence and the separate final report against live inputs."""
+    # Archived continuations have no live context. Review markers still require a plan.
+    if context is None:
+        context = {}
     if ("review_plan" not in context and not any(
             "review" in record or "behaviors" in (view.get(view.resolve(key)).snapshot or {})
             for key, record in records.items()) and (overall is None or "review" not in overall)):

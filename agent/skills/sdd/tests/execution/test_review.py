@@ -226,6 +226,14 @@ class Review(unittest.TestCase):
         reports = self.reports(plan, head)
         return data, plan, reports
 
+    def test_recovery_requires_context_for_published_behavior_snapshot(self):
+        from scripts.lib.review import reconcile
+        from scripts.lib.tickets import Snapshot
+
+        view = Snapshot(self.feature)
+        with self.assertRaisesRegex(ValueError, "审查依据不完整"):
+            reconcile(view, None, {"1": {}}, {})
+
     def test_single_acceptance_checks_separate_overall_review(self):
         from types import SimpleNamespace
         from scripts.lib.review import reconcile
