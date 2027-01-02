@@ -84,7 +84,7 @@ class Archive(unittest.TestCase):
 
     def delivery(self, result, basis):
         record = dict(stage="delivery", version=self.context["version"], dependencies={"scope": "local"},
-                      result=result, basis=[basis, *getattr(self, 'resources', [])] if result == 'pending' else [basis],
+                      result=result, basis=basis if isinstance(basis, list) else [basis],
                       body="approved archive")
         task = ["--task", self.task] if hasattr(self, "task") else ["--new", "closeout"]
         output = subprocess.check_output(
@@ -94,7 +94,7 @@ class Archive(unittest.TestCase):
         self.task = receipt["task"]
         return receipt
 
-    def checklist(self, *, merged=False):
+    def checklist(self, *, before=None, receipt_kind=None):
         from shutil import copytree
         from scripts.lib.archive import preflight_checklist
 
@@ -105,10 +105,12 @@ class Archive(unittest.TestCase):
         (sources[1] / "ref.md").write_text("[outside](../external)")
         items = [(src, self.root / "archive" / src.name, self.context) for src in sources]
         rows = preflight_checklist(items)
-        if merged:
-            self.delivery("pending", "approved merge and archive")
-            self.delivery("progress", "merged")
-        receipt = self.delivery("progress" if merged else "pending", json.dumps(rows))
+        if before is not None:
+            self.delivery("pending", ["merge", "push"])
+            for action in before:
+                self.delivery("progress", action)
+        kind = receipt_kind or ("pending" if before is None else "progress")
+        receipt = self.delivery(kind, [json.dumps(rows), *getattr(self, "resources", [])])
         self.workspace = self.root
         self.scope = dict(workspace=str(self.root), task=self.task, sequence=receipt["sequence"])
         self.pending = self.root / ".sdd" / "evidence" / self.task / f'{receipt["sequence"]:08d}.md'
@@ -289,6 +291,7 @@ class Archive(unittest.TestCase):
         self.finish_archives()
         self.assertEqual(self.cleanup()["state"], "cleaned")
         self.assertFalse(any(src.exists() for src in self.sources))
+        self.assertTrue(self.complete()["written"])
 
     def test_cleanup_keeps_hidden_tracked_edits(self):
         from scripts.lib.recovery.baseline import git
@@ -489,8 +492,49 @@ class Archive(unittest.TestCase):
         self.assertEqual(git(moved[0], "branch", "--show-current"), "worker")
         self.assertFalse(self.tree.exists())
 
+    def test_missing_push_blocks_first_archive(self):
+        sources = self.checklist(before=["merge"])
+        self.archive("--apply", fail=True)
+        self.assertTrue(all(source.is_dir() for source in sources))
+
+    def test_second_pending_cannot_replace_approved_actions(self):
+        self.checklist(before=[], receipt_kind="pending")
+        self.archive("--apply", fail=True)
+
+    def test_second_pending_is_invalid_even_after_all_prior_actions(self):
+        self.checklist(before=["merge", "push"], receipt_kind="pending")
+        self.archive("--apply", fail=True)
+
+    def test_repeated_merge_cannot_replace_push(self):
+        self.checklist(before=["merge", "merge"])
+        self.archive("--apply", fail=True)
+
+    def test_preflight_cannot_count_as_all_prior_progress(self):
+        self.checklist(before=[])
+        self.archive("--apply", fail=True)
+
+    def test_already_archived_batch_still_requires_prior_push(self):
+        self.resources = ["[]"]
+        sources = self.checklist(before=["merge"])
+        # Reconstruct the interrupted state left by the old coordinator.
+        self.target.parent.mkdir()
+        for source in sources:
+            target = self.target.parent / source.name
+            source.rename(target)
+            self.delivery("progress", str(target))
+        self.complete(fail=True)
+        with self.assertRaisesRegex(ValueError, "逐项进度"):
+            self.cleanup()
+
+    def test_verified_prior_actions_allow_completion(self):
+        self.resources = ["[]"]
+        self.sources = self.checklist(before=["merge", "push"])
+        self.finish_archives()
+        self.assertEqual(self.cleanup()["state"], "cleaned")
+        self.assertTrue(self.complete()["written"])
+
     def test_cross_references_use_verified_progress(self):
-        sources = self.checklist(merged=True)
+        sources = self.checklist(before=["merge", "push"])
         original = (sources[1] / "b.md").read_bytes()
         self.archive("--apply")
         self.feature = sources[1]

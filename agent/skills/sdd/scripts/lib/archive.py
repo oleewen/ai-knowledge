@@ -257,6 +257,16 @@ def current_delivery(history):
     return delivery
 
 
+def verify_progress(records):
+    """Match only the actions before the pinned receipt or ordinary completion."""
+    items = records[0]["basis"]
+    progress = [r["basis"] for r in records[1:] if r["result"] == "progress"]
+    if (records[0]["result"] != "pending" or records[-1]["result"] != "progress"
+            or any(r["result"] not in ("progress", "failed", "interrupted") for r in records[1:])
+            or len(set(items)) != len(items) or progress != [[item] for item in items]):
+        raise ValueError("逐项进度与批准清单不符")
+
+
 def _approved_records(scope, context, history):
     from .evidence_core import stage
 
@@ -265,8 +275,10 @@ def _approved_records(scope, context, history):
         raise ValueError("缺少完整归档预检依据")
     sequence = scope.get("sequence")
     basis = next((r for r in records if r["sequence"] == sequence), None)
-    if not basis or basis["result"] not in ("pending", "progress"):
+    if not basis or basis["result"] != ("pending" if basis is records[0] else "progress"):
         raise ValueError("归档预检记录不符")
+    if basis is not records[0]:
+        verify_progress(records[:records.index(basis)])
     # The coordinator pins the original receipt independently of the task locator.
     receipt = Path.cwd() / ".sdd" / "evidence" / basis["task"] / f"{sequence:08d}.md"
     if digest(receipt.read_bytes()) != context.get("archive_receipt"):
@@ -284,10 +296,7 @@ def _approved_records(scope, context, history):
         if (record["version"] != context.get("version")
                 or record["dependencies"] != basis["dependencies"]):
             raise ValueError("归档授权范围或版本变化")
-        if record is records[0] or record is basis or record["result"] in ("failed", "interrupted"):
-            continue
-        # Merge progress precedes the coordinator's pinned preflight receipt.
-        if record["sequence"] < sequence and record["result"] == "progress":
+        if record["sequence"] <= sequence or record["result"] in ("failed", "interrupted"):
             continue
         if done == len(rows) and record["result"] == "progress":
             cleanup.append(record["basis"])

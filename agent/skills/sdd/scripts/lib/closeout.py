@@ -52,7 +52,7 @@ def complete(args, folder, data, records, gap):
         return dict(ok=True, task=args.task, sequence=last["sequence"], written=False,
                     path=str(folder / f"{last['sequence']:08d}.md"))
 
-    from .archive import current_delivery
+    from .archive import current_delivery, verify_progress
 
     delivery = current_delivery(delivery)
     if any(stage.input_digest(r) != stage.input_digest(data) for r in delivery):
@@ -64,11 +64,7 @@ def complete(args, folder, data, records, gap):
                 is_preflight(r["basis"][0]) for r in delivery):
             verify_batch(locks, args.task, delivery)
         elif delivery:
-            items = delivery[0]["basis"]
-            progress = [r["basis"] for r in delivery[1:] if r["result"] == "progress"]
-            if (any(r["result"] not in ("progress", "failed", "interrupted") for r in delivery[1:])
-                    or len(set(items)) != len(items) or progress != [[item] for item in items]):
-                raise ValueError("逐项进度与批准清单不符")
+            verify_progress(delivery)
         receipt = stage.append(args, folder, data.copy(), records, gap)
         history, incomplete = stage.read_records(folder)
     if incomplete or history != records + [dict(data, task=folder.name, sequence=receipt["sequence"])]:
