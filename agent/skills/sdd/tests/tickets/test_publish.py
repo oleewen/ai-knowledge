@@ -401,6 +401,21 @@ runpy.run_path(sys.argv[0], run_name='__main__')
         return dict(tickets=rows, units={"U01": ["01", []], "U02": ["02", ["01"]]},
                     confirmed=["U01", "U02"])
 
+    def test_snapshot_heading_in_legacy_outcome(self):
+        from scripts.lib.tickets import parse_ticket
+
+        data = self.plan()
+        preview = json.loads(self.unified(data).stdout)
+        path = self.feature / "01-switch.md"
+        text = preview["files"][path.name]
+        for heading in ("SDD 设计快照 v2", "SDD 设计快照 v9"):
+            with self.subTest(heading=heading):
+                path.write_text(text.replace("## Outcome", f"## Outcome\n\n### {heading}"))
+                with self.assertRaises(ValueError):
+                    parse_ticket(path)
+        path.write_text(text.replace("## Outcome", "## Outcome\n\n### SDD 设计快照说明"))
+        self.assertEqual(parse_ticket(path).snapshot, data["tickets"][0]["snapshot"])
+
     def test_design_survives_hidden_plan_and_evidence(self):
         from scripts.api import requirements_digest
         from scripts.lib.tickets import parse_ticket
@@ -506,6 +521,9 @@ runpy.run_path(sys.argv[0], run_name='__main__')
         path.write_bytes(text.replace("\n", "\r\n").encode())
         self.assertEqual(parse_ticket(path).snapshot, batch["tickets"][0]["snapshot"])
         for damaged in (text.replace("订单号必填", "选填"), text.replace("v2 ", "v8 "),
+                        text.replace("SDD 设计快照 v2", "SDD 设计快照说明"),
+                        re.sub(r"(?m)^SDD-Snapshot-v2 .*", "", text),
+                        text.replace("SDD-Snapshot-v2", "SDD-Snapshot-v1"),
                         text.replace("SDD-Snapshot-v2", "SDD-Snapshot-v3")):
             path.write_text(damaged)
             with self.assertRaises(ValueError):

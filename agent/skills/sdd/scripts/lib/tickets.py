@@ -218,7 +218,8 @@ def parse_ticket(path):
             visible[start - left:end - left] = re.sub(rb"[^\r\n]", b" ", content[start:end])
     outcome = visible.decode().replace("\r\n", "\n")
     markers = re.findall(r"(?m)^SDD-Snapshot-(\S*)", outcome)
-    versions = [h["heading"] for h in headings if h["heading"].startswith("SDD 设计快照")]
+    versions = [h["heading"] for h in headings
+                if re.match(r"SDD 设计快照(?:$|\s+v)", h["heading"])]
     if versions == [business.HEADING] and markers == ["v2"]:
         source = business.read(content, left, right, headings, visible)
     elif versions in ([], [SOURCE_HEADING[4:]]) and markers in ([], ["v1"]):
