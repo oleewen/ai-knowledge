@@ -54,6 +54,7 @@ distribution:
   - scripts/lib/recovery/baseline.py
   - scripts/lib/recovery/abandon.py
   - scripts/lib/archive.py
+  - scripts/lib/cleanup.py
   - scripts/lib/cli.py
   - scripts/lib/evidence_core/__init__.py
   - scripts/lib/evidence_core/stage.py

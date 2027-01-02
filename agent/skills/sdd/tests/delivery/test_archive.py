@@ -282,6 +282,118 @@ class Archive(unittest.TestCase):
             self.cleanup()
         self.assertTrue(self.writer.exists())
 
+    def test_cleanup_late_ignored_file(self):
+        self.prepare_cleanup()
+        self.finish_archives()
+        popen = subprocess.Popen
+        inserted = []
+
+        def race(command, *args, **kwargs):
+            if not inserted and ("remove" in command or "move" in command) and "worktree" in command:
+                (self.tree / "external").write_text("late user material")
+                inserted.append(True)
+            return popen(command, *args, **kwargs)
+
+        with patch("subprocess.Popen", race), self.assertRaises(ValueError):
+            self.cleanup()
+        self.assertTrue(inserted)
+        self.assertEqual([p.read_text() for p in self.tree.parent.rglob("external")],
+                         ["late user material"])
+        self.assertTrue((self.root / ".git/refs/heads/worker").exists())
+
+    def test_cleanup_late_branch_recreation(self):
+        from scripts.lib.recovery.baseline import git
+        from scripts.lib.workspace import snapshot
+
+        self.prepare_cleanup()
+        self.finish_archives()
+        popen = subprocess.Popen
+        replacement = []
+        ref = self.root / ".git/refs/heads/worker"
+
+        def race(command, *args, **kwargs):
+            if not replacement and ("update-ref" in command or "-d" in command):
+                replacement.append(None)
+                git(self.root, "branch", "-d", "worker")
+                git(self.root, "branch", "worker")
+                replacement[0] = snapshot(ref)
+            return popen(command, *args, **kwargs)
+
+        with patch("subprocess.Popen", race), self.assertRaises(ValueError):
+            self.cleanup()
+        self.assertEqual(replacement, [snapshot(ref)])
+        self.assertIsNotNone(replacement[0])
+
+    def test_cleanup_recovers_writer_receipt_failure(self):
+        from scripts.lib.evidence_core import stage
+
+        self.prepare_cleanup()
+        self.finish_archives()
+        with patch.object(stage, "process", side_effect=self.fail_writer_receipt(stage.process)):
+            with self.assertRaisesRegex(OSError, "receipt"):
+                self.cleanup()
+        self.assertEqual(self.cleanup()["state"], "cleaned")
+        self.assertFalse(self.tree.exists())
+
+    @staticmethod
+    def fail_writer_receipt(process):
+        def append(args, folder, **kwargs):
+            if kwargs.get("data", {}).get("basis", [None])[0] == "writer":
+                raise OSError("receipt failed")
+            return process(args, folder, **kwargs)
+        return append
+
+    def test_cleanup_records_archive_lock_failure(self):
+        from scripts.lib.evidence_core.stage import read_records
+        from scripts.lib.workspace import locked
+
+        self.prepare_cleanup()
+        self.finish_archives()
+        with locked(self.target), self.assertRaisesRegex(ValueError, "正在写入"):
+            self.cleanup()
+        records, gap = read_records(self.pending.parent)
+        self.assertFalse(gap)
+        self.assertEqual(records[-1]["result"], "failed")
+        self.assertIn("已归档待清理", records[-1]["body"])
+        self.assertTrue(self.writer.exists())
+
+    def test_cleanup_preserves_new_files_even_after_isolation(self):
+        from scripts.lib.archive import move_exclusive
+
+        self.prepare_cleanup()
+        self.finish_archives()
+        inserted = []
+
+        def add_material(source, target):
+            if source.name == "policy":
+                late = source.parent / "external"
+                late.write_text("ignored after verification")
+                inserted.append(late)
+            move_exclusive(source, target)
+
+        with patch("scripts.lib.cleanup.move_exclusive", add_material), self.assertRaises(ValueError):
+            self.cleanup()
+        self.assertEqual([p.read_text() for p in inserted], ["ignored after verification"])
+        self.assertTrue((self.root / ".git/refs/heads/worker").exists())
+
+    def test_cleanup_rechecks_checkout_in_prepared_transaction(self):
+        from scripts.lib.recovery.baseline import git
+
+        self.prepare_cleanup()
+        self.finish_archives()
+        popen = subprocess.Popen
+        new = self.tree.parent / "late"
+
+        def race(command, *args, **kwargs):
+            if "update-ref" in command and not new.exists():
+                git(self.root, "worktree", "add", str(new), "worker")
+            return popen(command, *args, **kwargs)
+
+        with patch("subprocess.Popen", race), self.assertRaisesRegex(ValueError, "检出"):
+            self.cleanup()
+        self.assertEqual(git(new, "rev-parse", "HEAD"), self.context["version"])
+        self.assertFalse((self.root / ".git/refs/heads/worker.lock").exists())
+
     def test_cross_references_use_verified_progress(self):
         sources = self.checklist(merged=True)
         original = (sources[1] / "b.md").read_bytes()

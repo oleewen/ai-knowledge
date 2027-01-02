@@ -3,9 +3,11 @@ from argparse import Namespace
 from contextlib import ExitStack
 import json
 import os
+import subprocess
+import tempfile
 from pathlib import Path
 
-from .archive import _check_batch
+from .archive import _batch_receipt, _check_batch, materials, move_exclusive
 from .evidence_core import stage
 from .recovery.baseline import checkout, git
 from .workspace import locked, read_record, snapshot
@@ -65,6 +67,55 @@ def _verify_tree(root, item, row, version, *, marker):
         raise ValueError(f"隔离树有遗留材料 {tree}")
 
 
+def _remove_tree(root, item, row, version):
+    tree = Path(item["tree"])
+    files = {Path(name) for name in git(tree, "ls-files", "-z").split("\0") if name}
+    files.add(Path(".git"))
+    directories = {parent for name in files for parent in name.parents}
+    before = materials(tree)
+    if set(before) != files | directories or any(not isinstance(before[p], tuple) for p in files):
+        raise ValueError(f"隔离树有未知材料 {tree}")
+
+    # Never let Git recursively remove a live worktree. Move its registration
+    # away from the public path, then retire only the files we checked.
+    private = Path(tempfile.mkdtemp(prefix=".sdd-cleanup-", dir=tree.parent))
+    isolated = private / "checkout"
+    try:
+        git(root, "worktree", "move", "--", str(tree), str(isolated))
+        _verify_tree(root, dict(item, tree=str(isolated)), row, version, marker=False)
+        # Git rewrites the checkout pointer on move, even for an absolute gitdir.
+        pointer = Path(".git")
+        moved = materials(isolated)
+        if isinstance(moved.get(pointer), tuple) and moved[pointer][::2] == before[pointer][::2]:
+            before[pointer] = moved[pointer]
+        if os.path.lexists(tree) or moved != before:
+            raise ValueError(f"隔离后工作树变化 {isolated}")
+        slot = private / "retiring"
+        for name in sorted(files, key=lambda path: (path == pointer, path)):
+            if name == pointer and set(materials(isolated)) != directories | {pointer}:
+                raise ValueError(f"隔离树新增材料 {isolated}")
+            move_exclusive(isolated / name, slot)
+            if not slot.is_file() or snapshot(slot) != before[name]:
+                raise ValueError(f"隔离文件变化 {slot}")
+            slot.unlink()
+        for name in sorted(directories, key=lambda path: -len(path.parts)):
+            (isolated / name).rmdir()
+        private.rmdir()
+        # Block recreation of the registered child while Git drops its
+        # administrative entry. Any unexpected path makes exclusive create fail.
+        private.touch(mode=0o600, exist_ok=False)
+        guard = snapshot(private)
+        if (os.path.lexists(tree) or "worktree " + str(isolated) not in _registration(root)
+                or snapshot(private) != guard):
+            raise ValueError(f"隔离树登记变化 {isolated}")
+        git(root, "worktree", "remove", "--", str(isolated))
+        if snapshot(private) != guard:
+            raise ValueError(f"隔离路径变化 {private}")
+        private.unlink()
+    except (ValueError, OSError) as exc:
+        raise ValueError(f"隔离清理暂停，核实 {tree} 和 {private}：{exc}") from exc
+
+
 def _registration(root):
     return git(root, "worktree", "list", "--porcelain", "-z").split("\0")
 
@@ -86,6 +137,33 @@ def _branch_gone(root, item):
         raise ValueError(f"分支仍被检出 {ref}")
     return (ref not in git(root, "for-each-ref", "--format=%(refname)", ref).splitlines()
             and not os.path.lexists(Path(item["identity"]["common"]) / ref))
+
+
+def _delete_branch(root, item, version):
+    """Prepare locks the ref before comparing its original file identity, even for the same OID."""
+    branch = item["identity"]["branch"]
+    ref = "refs/heads/" + branch
+    _check_ref(root, item, version)
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("SDD_", "GIT_"))}
+    with subprocess.Popen(["git", "-C", root, "update-ref", "--no-deref", "--stdin"],
+                          stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                          env=env) as proc:
+        try:
+            proc.stdin.write(f"start\ndelete {ref} {item['head']}\nprepare\n".encode())
+            proc.stdin.flush()
+            if proc.stdout.readline() != b"start: ok\n" or proc.stdout.readline() != b"prepare: ok\n":
+                raise ValueError(f"分支事务准备失败 {ref}")
+            _check_ref(root, item, version)
+            if not _tree_gone(root, item) or _branch_gone(root, item):
+                raise ValueError(f"分支或工作树变化 {ref}")
+            output, error = proc.communicate(b"commit\n")
+            if proc.returncode or output != b"commit: ok\n":
+                raise ValueError(f"分支事务失败 {ref} {os.fsdecode(error)}")
+        finally:
+            # EOF without commit aborts a prepared transaction.
+            if proc.poll() is None:
+                proc.stdin.close()
+                proc.wait()
 
 
 def _plan(root, resources, sources):
@@ -132,14 +210,26 @@ def _steps(root, resources, rows, version, progress):
             raise ValueError(f"隔离树同名重建 {tree}")
         row = rows[item["source"]]
         with locked(tree):
-            if item["writer"] is not None and marker not in progress:
-                _verify_tree(root, item, row, version, marker=True)
-                writer.unlink()
-                if os.path.lexists(writer):
-                    raise ValueError(f"释放标记重建 {writer}")
-                yield marker
+            if item["writer"] is not None:
+                saved = tree / ".sdd-writer.released"
+                if os.path.lexists(saved):
+                    if checkout(tree) != item["identity"]:
+                        raise ValueError(f"隔离树归属不符 {tree}")
+                    _released(saved, item["writer"])
+                    if os.path.lexists(writer):
+                        raise ValueError(f"释放标记重建 {writer}")
+                    if marker not in progress:
+                        move_exclusive(saved, writer)
+                if marker not in progress:
+                    _verify_tree(root, item, row, version, marker=True)
+                    move_exclusive(writer, saved)
+                    _released(saved, item["writer"])
+                    yield marker
+                if os.path.lexists(saved):
+                    _released(saved, item["writer"])
+                    saved.unlink()
             _verify_tree(root, item, row, version, marker=False)
-            git(root, "worktree", "remove", "--", str(tree))
+            _remove_tree(root, item, row, version)
             if not _tree_gone(root, item):
                 raise ValueError(f"隔离树未移除 {tree}")
             yield removed
@@ -152,8 +242,7 @@ def _steps(root, resources, rows, version, progress):
         if not _branch_gone(root, item):
             if removed in progress:
                 raise ValueError(f"分支同名重建 {branch}")
-            _check_ref(root, item, version)
-            git(root, "branch", "-d", "--", branch)
+            _delete_branch(root, item, version)
             if not _branch_gone(root, item):
                 raise ValueError(f"分支未移除 {branch}")
         if removed not in progress:
@@ -164,7 +253,14 @@ def cleanup_checklist():
     """Revalidate every archived item before processing the approved local resources."""
     root = Path.cwd()
     with ExitStack() as locks:
-        rows, basis, progress = _check_batch(None, locks)
+        context, rows, done, basis, progress = _batch_receipt(locks)
+        if done != len(rows):
+            raise ValueError("全批归档尚未完成")
+        try:
+            _check_batch(None, locks, context, rows, done)
+        except (ValueError, OSError, RuntimeError) as exc:
+            _record(basis, "failed", ["已归档待清理"], f"已归档待清理，{exc}")
+            raise
         by_source = {row["source"]: row for row in rows}
         if len(basis["basis"]) != 2:
             raise ValueError("缺少批准的清理范围")

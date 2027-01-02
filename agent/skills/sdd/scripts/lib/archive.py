@@ -271,18 +271,21 @@ def _approved(scope, context):
     return rows, done, basis, cleanup
 
 
-def _check_batch(args, locks):
-    from .recovery.transfer import LOG
-    from .status import status
+def _batch_receipt(locks):
     from .evidence_core.stage import unique_fields
 
     context = json.loads(os.environ.get("SDD_ACCEPTANCE_CONTEXT", "{}"), object_pairs_hook=unique_fields)
     scope = json.loads(os.environ["SDD_ARCHIVE_TASK"], object_pairs_hook=unique_fields)
     locks.enter_context(locked(Path.cwd() / ".sdd" / "evidence"))
     rows, done, basis, cleanup = _approved(scope, context)
+    return context, rows, done, basis, cleanup
+
+
+def _check_batch(args, locks, context, rows, done):
+    from .recovery.transfer import LOG
+    from .status import status
+
     if args is None:
-        if done != len(rows):
-            raise ValueError("全批归档尚未完成")
         feature = None
     else:
         root = Path(args.root or ".sdd").resolve()
@@ -332,7 +335,7 @@ def _check_batch(args, locks):
         if check_links(location, entries, moved=moved, origin=source) != links:
             raise ValueError(f"原引用变化 {source}")
     if feature is None:
-        return rows, basis, cleanup
+        return
     if feature not in moved:
         resolve_feature(Path.cwd(), explicit=feature, root=root)
     return feature, rows[done], moved, context
@@ -341,7 +344,8 @@ def _check_batch(args, locks):
 def archive(args):
     with ExitStack() as locks:
         if "SDD_ARCHIVE_TASK" in os.environ:
-            feature, row, moved, context = _check_batch(args, locks)
+            context, rows, done, _, _ = _batch_receipt(locks)
+            feature, row, moved, context = _check_batch(args, locks, context, rows, done)
         else:
             supplied = json.loads(os.environ.get("SDD_ACCEPTANCE_CONTEXT", "{}"))
             if isinstance(supplied, dict) and "archive_receipt" in supplied:
