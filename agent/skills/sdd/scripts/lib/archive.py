@@ -203,7 +203,7 @@ def git_candidate(workspace, version):
             continue
         if marker.is_symlink() or Path(git(root, "rev-parse", "--show-toplevel")).resolve() != root:
             raise ValueError("Git 工作区归属不符")
-        head = git(root, "rev-parse", "--verify", "HEAD")
+        head = git(root, "rev-parse", "--verify", "HEAD^{commit}")
         if version != head:
             # A prefix alone is insufficient: it must identify exactly one object.
             if (not isinstance(version, str) or not re.fullmatch("[0-9a-fA-F]{4,64}", version)
@@ -216,9 +216,20 @@ def git_candidate(workspace, version):
 
 def verify_candidate(workspace, version, rows, *, required=False):
     candidate = git_candidate(workspace, version)
-    if ((required and candidate is None)
-            or any("git_candidate" not in row or row["git_candidate"] != candidate for row in rows)):
-        raise ValueError("Git 候选与原预检不符")
+    if required and candidate is None:
+        raise ValueError("缺少 Git 候选")
+    checked = {workspace}
+    for row in rows:
+        if "git_candidate" not in row or row["git_candidate"] != candidate:
+            raise ValueError("Git 候选与原预检不符")
+        # The original parent may now be inside a different worktree.
+        parent = Path(row["source"]).parent
+        if parent in checked:
+            continue
+        if (not parent.is_relative_to(workspace) or parent.resolve(strict=True) != parent
+                or git_candidate(parent, version) != candidate):
+            raise ValueError(f"Git 来源归属变化 {parent}")
+        checked.add(parent)
 
 
 def preflight_checklist(items):

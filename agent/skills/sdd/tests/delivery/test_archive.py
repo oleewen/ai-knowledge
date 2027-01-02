@@ -30,7 +30,7 @@ class Archive(unittest.TestCase):
     def archive(self, *flags, fail=False):
         before = self.snapshot()
         result = subprocess.run([sys.executable, "-B", CLI, "archive", self.feature,
-                                 "--root", self.root, *flags], capture_output=True, text=True,
+                                 "--root", self.feature.parent, *flags], capture_output=True, text=True,
                                 cwd=getattr(self, "workspace", None))
         self.assertEqual(result.returncode, int(fail), result.stderr + result.stdout)
         data = json.loads(result.stdout)
@@ -100,12 +100,13 @@ class Archive(unittest.TestCase):
         from shutil import copytree
         from scripts.lib.archive import preflight_checklist
 
-        sources = [self.feature] + [copytree(self.feature, self.root / f"spec-{n}") for n in range(2, 5)]
+        parent = self.feature.parent
+        sources = [self.feature] + [copytree(self.feature, parent / f"spec-{n}") for n in range(2, 5)]
         (sources[0] / "a.md").write_bytes(b"[B](../spec-2/spec.md)\r\n")
         (sources[1] / "b.md").write_bytes(b"[A](../spec-demo/spec.md)\r\n")
-        (self.root / "external").write_bytes(b"outside")
+        (parent / "external").write_bytes(b"outside")
         (sources[1] / "ref.md").write_text("[outside](../external)")
-        items = [(src, self.root / "archive" / src.name, self.context) for src in sources]
+        items = [(src, parent / "archive" / src.name, self.context) for src in sources]
         rows = preflight_checklist(items)
         if before is not None:
             self.delivery("pending", ["merge", "push"])
@@ -319,6 +320,50 @@ class Archive(unittest.TestCase):
         self.cleanup()
         self.recover_after_lock_failure()
         self.assertFalse(self.tree.exists())
+
+    def replace_source_repository(self):
+        from scripts.lib.recovery.baseline import git
+
+        parent = self.root / ".sdd"
+        parent.mkdir()
+        self.path = parent / self.path.relative_to(self.root)
+        self.feature = self.feature.rename(parent / self.feature.name)
+        self.prepare_cleanup(empty=True)
+        self.finish_archives()
+        git(parent, "init", "-b", "nested")
+        git(parent, "-c", "user.name=test", "-c", "user.email=test@example.org",
+            "commit", "--allow-empty", "-m", "nested")
+        self.assertNotEqual(git(parent, "rev-parse", "HEAD"), self.context["version"])
+
+    def hide_commit_object(self):
+        from scripts.lib.recovery.baseline import git
+
+        self.prepare_cleanup(empty=True)
+        self.finish_archives()
+        head = self.context["version"]
+        obj = self.root / ".git/objects" / head[:2] / head[2:]
+        obj.rename(self.root / "hidden-commit")
+        self.assertEqual(git(self.root, "rev-parse", "--verify", "HEAD"), head)
+        with self.assertRaises(ValueError):
+            git(self.root, "rev-parse", "--verify", "HEAD^{commit}")
+
+    def test_intermediate_repository_blocks_cleanup(self):
+        self.replace_source_repository()
+        with self.assertRaises(ValueError):
+            self.cleanup()
+
+    def test_intermediate_repository_blocks_completion(self):
+        self.replace_source_repository()
+        self.complete(fail=True)
+
+    def test_missing_commit_blocks_cleanup(self):
+        self.hide_commit_object()
+        with self.assertRaises(ValueError):
+            self.cleanup()
+
+    def test_missing_commit_blocks_completion(self):
+        self.hide_commit_object()
+        self.complete(fail=True)
 
     def test_removed_git_cannot_downgrade_preflight(self):
         self.prepare_cleanup(empty=True)
