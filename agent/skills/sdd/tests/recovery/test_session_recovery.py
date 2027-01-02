@@ -95,18 +95,28 @@ class Dispatch(test_recovery.RecoveryFixture):
     def test_trusted_thread_auto(self):
         from unittest.mock import patch
         from scripts.lib.cli import main
-        from contextlib import redirect_stdout
-        from io import StringIO
         import os
         identity = dict(machine="local", host="app", thread="one")
         for path in (self.feature / ".sdd-owner", self.main / ".sdd-writer"):
             doc = json.loads(path.read_bytes())
             path.write_text(json.dumps(dict(doc, session=identity)))
-        out = StringIO()
+        before = [version(self.feature / ".sdd-owner"), version(self.main / ".sdd-writer")]
         with patch("scripts.lib.recovery.session.verified_identity", return_value=identity), \
-                patch.dict(os.environ, SDD_TOKEN=""), redirect_stdout(out):
-            self.assertEqual(main([*map(str, self.args), "--auto"]), 0)
-        self.assertEqual(json.loads(out.getvalue())["recovered"], ["01"])
+                patch.dict(os.environ, SDD_TOKEN=""):
+            self.assertEqual(main([*map(str, self.args), "--auto"]), 1)
+        self.assertEqual(before, [version(self.feature / ".sdd-owner"), version(self.main / ".sdd-writer")])
+        plan = self.call(*self.args)
+        self.assertFalse(plan["automatic"])
+
+    def test_approval_is_required_after_preflight(self):
+        before = version(self.ticket)
+        plan = self.call(*self.args)
+        self.assertFalse(plan["automatic"])
+        self.assertEqual(before, version(self.ticket))
+        self.assertFalse((self.feature / ".sdd-recovery.json").exists())
+
+        result = self.call(*self.args, "--approve", plan["digest"])
+        self.assertEqual(result["recovered"], ["01"])
 
     def test_unknown_document_cannot_be_auto_approved_by_owned_flag(self):
         from unittest.mock import patch

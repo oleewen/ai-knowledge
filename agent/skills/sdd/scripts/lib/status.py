@@ -77,8 +77,8 @@ def status(workspace, *, root=None, explicit=None, context=None, associated=None
     action = step
     if differences:
         action = "reconcile"
-    elif session["action"] in ("manual", "return"):
-        action = session["action"]
+    elif session["action"] == "manual":
+        action = "manual"
     elif result["state"] == "draft" and "step" in hints:
         step = hints["step"]
         action = "resume"

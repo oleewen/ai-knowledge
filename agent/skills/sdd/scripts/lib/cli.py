@@ -229,7 +229,8 @@ def main(argv=None, *, retro=False):
     sub = commands.add_parser("session")
     sub.add_argument("feature")
     sub.add_argument("--root")
-    sub.add_argument("--cannot-return", action="store_true")
+    sub.add_argument("--cannot-return", action="store_true",
+                     help="已废弃，保留兼容；不再要求返回原会话")
     sub.set_defaults(handler=session_command)
     for name in ("check", "status"):
         sub = commands.add_parser(name)
@@ -272,10 +273,11 @@ def main(argv=None, *, retro=False):
     sub.add_argument("feature")
     sub.add_argument("--root")
     sub.add_argument("--owned", action="append", default=[])
-    sub.add_argument("--cannot-return", action="store_true")
+    sub.add_argument("--cannot-return", action="store_true",
+                     help="已废弃，保留兼容；不再要求返回原会话")
     mode = sub.add_mutually_exclusive_group()
-    mode.add_argument("--approve")
-    mode.add_argument("--auto", action="store_true")
+    mode.add_argument("--approve", help="按已展示的现场摘要执行人工授权换权")
+    mode.add_argument("--auto", action="store_true", help="已禁用，固定拒绝自动换权")
     sub.set_defaults(handler=session_preflight)
     sub = commands.add_parser("abandon")
     sub.add_argument("feature")

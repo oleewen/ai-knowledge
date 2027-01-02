@@ -23,7 +23,7 @@
 | 单票或简单串行 | [执行与认领](contracts/execution.md) · [基线](contracts/execution.md#建立基线) · [释放](contracts/execution.md#释放与历史核查) · [Git](contracts/git.md) |
 | 复杂并行另读 | [排程](contracts/scheduling.md) · [工作树与试合并](contracts/git.md#工作树与试合并) |
 | 变更传播 | [修订](contracts/change.md) |
-| 凭据遗失或异常释放 | [恢复](contracts/execution-recovery.md) |
+| 任务暂停、恢复、凭据遗失或异常释放 | [恢复](contracts/execution-recovery.md) |
 | 仅验收 | [材料与判定](contracts/acceptance.md) |
 | 留证、复用或补录 | [证据有效性](contracts/evidence.md) |
 | 归档预检或执行 | [归档](contracts/finish.md#归档) |

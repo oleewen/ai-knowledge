@@ -20,7 +20,11 @@ class Session(unittest.TestCase):
             self.token = self.call(*self.acquire)["token"]
             pair = [self.feature / ".sdd-owner", self.root / ".sdd-writer"]
             before = list(map(version, pair))
-            self.assertEqual(self.call("session", self.feature)["action"], "manual")
+            result = self.call("session", self.feature)
+            self.assertEqual(result["action"], "continue")
+            self.assertEqual(result["identity"], "unknown")
+            self.assertEqual(result["credential"], "valid")
+            self.assertEqual(result["options"], [])
             self.assertEqual(before, list(map(version, pair)))
             for path in pair:
                 self.assertIsNone(json.loads(path.read_bytes())["session"])
@@ -36,7 +40,7 @@ class Session(unittest.TestCase):
         lease.write_text(json.dumps(legacy))
         self.call("session", self.feature, fail=True)
         writer.write_bytes(lease.read_bytes())
-        self.assertEqual(self.call("session", self.feature)["action"], "manual")
+        self.assertEqual(self.call("session", self.feature)["action"], "continue")
         self.call("release", self.feature)
 
     def test_verified_host_for_both_modes(self):
@@ -58,19 +62,35 @@ class Session(unittest.TestCase):
             self.assertEqual(json.loads(lease.read_bytes())["session"], original)
             self.assertNotIn(self.token, lease.read_text())
             before = version(lease)
-            self.assertEqual(run(original, "session", self.feature)["action"], "continue")
+            result = run(original, "session", self.feature)
+            self.assertEqual(result["action"], "continue")
+            self.assertEqual(result["identity"], "same")
+            self.assertEqual(result["credential"], "valid")
+            self.assertEqual(result["options"], [])
             self.assertEqual(before, version(lease))
-            self.assertEqual(self.call("session", self.feature)["action"], "manual")
             other = dict(original, thread="two")
             result = run(other, "session", self.feature)
-            self.assertEqual(result["action"], "return")
-            self.assertEqual(result["session"], original)
-            self.assertEqual(run(other, "session", self.feature,
-                                 "--cannot-return")["action"], "manual")
-            for identity in (None, dict(original, machine="remote")):
-                self.assertEqual(run(identity, "session", self.feature)["action"], "manual")
+            self.assertEqual(result["action"], "continue")
+            self.assertEqual(result["identity"], "different")
+            self.assertEqual(result["credential"], "valid")
+            self.assertEqual(result["options"], [])
+            for identity, expected in ((None, "unknown"), (dict(original, machine="remote"), "different")):
+                result = run(identity, "session", self.feature)
+                self.assertEqual(result["action"], "continue")
+                self.assertEqual(result["identity"], expected)
+                self.assertEqual(result["credential"], "valid")
             self.token, saved = "", self.token
-            self.assertEqual(run(original, "session", self.feature)["action"], "manual")
+            result = run(original, "session", self.feature)
+            self.assertEqual(result["action"], "manual")
+            self.assertEqual(result["identity"], "same")
+            self.assertEqual(result["credential"], "missing")
+            self.assertEqual(result["options"], ["force_transfer"])
+            result = run(other, "session", self.feature)
+            self.assertEqual(result["options"], ["provide_token", "force_transfer"])
+            self.token = "wrong"
+            result = run(other, "session", self.feature)
+            self.assertEqual(result["credential"], "invalid")
+            self.assertEqual(result["options"], ["force_transfer"])
             self.token = saved
             self.assertEqual(before, version(lease))
             if args == self.acquire:

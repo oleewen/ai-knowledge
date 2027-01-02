@@ -30,12 +30,29 @@ def session_command(args):
 def guidance(owner, args):
     identity = verified_identity()
     original = owner.get("session")
-    if (original and identity and original["machine"] == identity["machine"]
-            and original != identity and not args.cannot_return):
-        return dict(ok=True, action="return", session=original,
-                    guidance="请返回原宿主和线程，确认无法返回后再人工预检")
+    if not identity or not original:
+        session_state = "unknown"
+    elif identity == original:
+        session_state = "same"
+    else:
+        session_state = "different"
     token = os.environ.get("SDD_TOKEN", "")
-    if identity and original == identity and token and secrets.compare_digest(
-            owner["proof"], digest(token.encode())):
-        return dict(ok=True, action="continue", guidance="沿用原凭据按原契约继续")
-    return dict(ok=True, action="manual", guidance="人工预检，换权须独立授权")
+    valid = bool(token and token.isascii() and
+                 secrets.compare_digest(owner["proof"], digest(token.encode())))
+    credential = "valid" if valid else ("missing" if not token else "invalid")
+    if valid:
+        return dict(ok=True, action="continue", identity=session_state,
+                    credential=credential, options=[],
+                    guidance="有效凭据通过现场核验后沿用原权")
+    if credential == "missing" and session_state != "same":
+        return dict(ok=True, action="manual", identity=session_state,
+                    credential=credential,
+                    options=["provide_token", "force_transfer"],
+                    guidance="缺少 SDD_TOKEN，并提供凭据或强制换权两个选项")
+    if credential == "missing":
+        return dict(ok=True, action="manual", identity=session_state,
+                    credential=credential, options=["force_transfer"],
+                    guidance="原会话缺少 SDD_TOKEN，引导强制换权；预检须独立授权")
+    return dict(ok=True, action="manual", identity=session_state,
+                credential=credential, options=["force_transfer"],
+                guidance="SDD_TOKEN 无效，引导强制换权；预检须独立授权")

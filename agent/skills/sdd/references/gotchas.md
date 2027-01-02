@@ -3,6 +3,7 @@
 - 选错任务或框架冲突，查[选择与迁移](frameworks.md)。
 - 权限不足或无法限制副作用，查[调用方式](invocation.md)。
 - 交接缺项或执行者失联，查[委派与回收](delegation.md)。
+- 任务暂停或上下文压缩后恢复，先按[会话识别](contracts/execution.md#只读会话识别)选择续接或人工换权。
 - 凭据遗失或占用冲突，查[写权恢复](contracts/execution-recovery.md)。
 - 验收证据失效，查[验收契约](contracts/acceptance.md)。
 - 追问来源冲突或规格依据不完整，查[追问](#grilling)和[规格](#to-spec)。

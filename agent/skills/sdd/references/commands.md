@@ -15,7 +15,7 @@
 | archive | [归档预检与执行](contracts/finish.md#归档) |
 | timing | [计时与摘要](contracts/finish.md#交付计时) |
 
-接续先用 session 只读识别。session-recover 默认为预检，显式换权会改变占用与认领。
+任务暂停、中断或上下文压缩后恢复，先用 session 只读识别。有效 `SDD_TOKEN` 可直接跨会话续接；凭据缺失或无效时按返回选项引导提供凭据或强制换权。session-recover 默认为只读预检，`--auto` 固定拒绝，只有 `--approve DIGEST` 会变更占用与认领。
 
 ## 只读命令
 

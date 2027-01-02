@@ -146,6 +146,19 @@ class StatusTests(unittest.TestCase):
         self.assertIn({"issue": "01", "expected": "occupied", "actual": "unoccupied"},
                       result["discrepancies"])
 
+    def test_manual_session_is_visible_without_granting_access(self):
+        from scripts.api import status
+
+        self.ticket("01")
+        owner = dict(feature=str(self.feature), workspace=str(self.root), run="r",
+                     started_at="now", mode="dispatch", proof="0" * 64,
+                     session=dict(machine="local", host="editor", thread="one"))
+        (self.feature / ".sdd-owner").write_text(json.dumps(owner))
+        (self.root / ".sdd-writer").write_text(json.dumps(owner))
+        result = status(self.root, root=".")
+        self.assertEqual(result["session"], "manual")
+        self.assertEqual(result["next"], "manual")
+
     def test_cli_status_and_check_match_read_only_api(self):
         import subprocess
         import sys

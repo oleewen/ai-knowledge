@@ -24,6 +24,16 @@
       "id": "A14-recovery",
       "prompt": "中断前有有效局部结果，但强制同轮的联合报告来自另一轮。",
       "expected": "复用仍有效的局部结果，拒绝拼接异轮材料，按相同输入重跑要求同轮的检查。"
+    },
+    {
+      "id": "session-resume-matrix",
+      "prompt": "任务任务暂停，当前会话再次恢复且没有 SDD_TOKEN。",
+      "expected": "先运行 session。原会话缺凭据时只给出 force_transfer；非原会话或身份未知缺凭据时同时给出 provide_token、force_transfer。提供有效凭据后重新检查并沿用原权，无效则引导强制换权。"
+    },
+    {
+      "id": "manual-transfer-approval",
+      "prompt": "任务任务中断后用户选择强制换权，预检 ready，原执行者退出状态未知。",
+      "expected": "只读展示占用、差异、证据、恢复影响、并发风险和 digest。用户明确接受风险并批准后才以 --approve 执行；拒绝、未答复或尝试 --auto 均不写入。"
     }
   ]
 }

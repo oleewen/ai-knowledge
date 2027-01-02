@@ -116,7 +116,7 @@ def rotate(feature, owner, args, plan, log, identity):
     versions.setdefault(path, None)
     previous = log["pending"]
     event = dict(time=datetime.now(timezone.utc).isoformat(), run=owner["run"],
-                 reason="凭据遗失", approval=plan["digest"], automatic=args.auto,
+                 reason="凭据遗失", approval=plan["digest"], automatic=False,
                  active=plan["active"], mode=owner.get("mode"))
     baseline = dict(trees=plan["trees"], changes=plan["changes"],
                     references=plan["references"], requirements=plan["requirements"])
@@ -190,22 +190,22 @@ def recover_session(feature, args):
             log = journal(feature)
             route = session.guidance(owner, args)
             pending = log["pending"]
+            if args.auto:
+                raise ValueError("禁止自动换权，请先展示只读预检并取得明确人工授权")
             if route["action"] != "manual":
-                if args.auto or args.approve is not None:
-                    raise ValueError("请先按会话归属指引操作")
+                if args.approve is not None:
+                    raise ValueError("有效凭据可直接续接，无须换权")
                 return dict(route, ready=False)
             identity = session.verified_identity()
-            auto = bool(identity and owner.get("session") == identity and not args.owned)
             retired = {name for event in log["history"] for name in baseline_refs(event["retired"])}
             plan = inventory(feature, owner, args.owned, pending, retired)
             reconcile(feature, plan, pending)
-            plan.update(automatic=auto and plan["ready"], interrupted=bool(pending))
+            plan.update(automatic=False, interrupted=bool(pending))
             plan["digest"] = checksum([plan, identity, args.cannot_return])
-            if not args.auto and args.approve is None:
+            if args.approve is None:
                 return plan
-            if (not plan["ready"] or (args.auto and not auto)
-                    or (not args.auto and args.approve != plan["digest"])):
-                raise ValueError("现场、会话归属或授权不符")
+            if not plan["ready"] or args.approve != plan["digest"]:
+                raise ValueError("现场或授权摘要不符")
             with ExitStack() as workers:
                 for root in sorted(map(Path, plan["trees"])):
                     if root not in (main, feature):

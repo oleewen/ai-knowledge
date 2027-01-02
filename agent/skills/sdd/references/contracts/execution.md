@@ -6,14 +6,15 @@
 
 ## 只读会话识别
 
-接续前运行 `python -B scripts/sdd.py session FEATURE [--root DIR] [--cannot-return]`。单票和多票共用两份占用中的 session 字段。可信宿主适配提供 machine、host、thread 三个标识，无法核实时写 null。旧记录缺字段仍可读。凭据仅存摘要。
+任务暂停、中断或上下文压缩后恢复，先运行 `python -B scripts/sdd.py session FEATURE [--root DIR]`。`--cannot-return` 仅为兼容旧调用，不再具有授权或前置语义。单票和多票共用两份占用中的 session 字段。可信宿主适配提供 machine、host、thread 三个标识，无法核实时写 null。旧记录缺字段仍可读。凭据仅存摘要。
 
 - `unoccupied` 表示 Feature 没有占用，仍须按原流程取得写权。两份活动记录冲突时停止核查。
-- `continue` 仅在三个标识可信且一致、SDD_TOKEN 校验通过时自动沿用原权，后续操作仍执行原有检查。
-- `return` 显示本机原宿主和线程，先引导返回。仅在用户确认无法返回后加 `--cannot-return` 转人工预检，该确认不授权换权。
-- `manual` 要求人工预检。异机、旧记录、凭据无效或归属不明均不得据此接管。换权须独立授权。
+- `continue` 表示 `SDD_TOKEN` 校验通过，可以跨会话沿用原权；后续操作仍执行原有工作区、工单、认领签名、证据和版本检查。`identity` 仅提示 same、different 或 unknown，不阻止有效凭据续接。
+- `manual` 表示不能沿用原权。响应同时给出 `identity`、`credential` 和 `options`。非原会话或身份未知且凭据缺失时提供 provide_token、force_transfer；原会话凭据缺失或任意身份凭据无效时只提供 force_transfer，主动引导人工换权。
+- 选择提供凭据时，只通过当前会话的安全环境注入 `SDD_TOKEN` 后重新运行 session。不得写入工单、日志、命令参数、项目文件或委派上下文。当前会话只保留本次可用凭据，不新增持久化。
+- 选择 force_transfer 只启动[只读预检](execution-recovery.md#遗失凭据预检)，不代表授权。所有换权均须人工明确授权；可信原会话也不得自动换权。
 
-当前未核实 Codex 可信线程接口，实际宿主默认人工预检。环境变量、run 和超时均不能证明归属。模拟适配只验证分支行为。
+当前未核实 Codex 可信线程接口，实际宿主默认将身份记为 unknown；环境变量、run 和超时均不能证明归属。模拟适配只验证分支行为。
 
 需核查跨会话现场时见[跨会话恢复](execution-recovery.md#跨会话恢复)。凭据遗失、换权或异常释放时查[写权恢复](execution-recovery.md)。
 
@@ -74,7 +75,7 @@ LOCATION
 
 ## 建立基线
 
-仅在需要跨会话自动恢复或多工作区时，由持有 SDD_TOKEN 的负责人调用[基线工具](../../scripts/lib/recovery/baseline.py)。仍以工单为唯一进度来源。没有 execution.yaml 时无需补建。存在时每条基线须声明整数 format_version: 1，写入时一并签名。读写均只支持这一版，任一记录版本未知、损坏或缺失时，停止调度、恢复和归档，保留原件供人工核实，仅在明确授权迁移且复验通过后继续。
+仅在需要跨会话恢复证据或多工作区时，由持有 SDD_TOKEN 的负责人调用[基线工具](../../scripts/lib/recovery/baseline.py)。仍以工单为唯一进度来源。没有 execution.yaml 时无需补建。存在时每条基线须声明整数 format_version: 1，写入时一并签名。读写均只支持这一版，任一记录版本未知、损坏或缺失时，停止调度、恢复和归档，保留原件供人工核实，仅在明确授权迁移且复验通过后继续。
 
 在认领时用完整提交号作为 base，独立 worktree 指定实施分支。核实自建资源来源，把基线验证结果放在 Feature 的 evidence/ 下。认领后、动工前运行 `baseline FEATURE ISSUE --workspace 实施根目录 --evidence evidence/base.txt`。两个工作区须同仓、干净、位于同一起点。已有修改先保留并另行隔离。工具按认领签名向 execution.yaml 追加一次签名基线，绑定实施者、工作区、分支、起点、要求摘要及证据路径和摘要。建立基线前逐份确认当前 Spec 材料归属。新签名的 documents 记录 spec.md、design.md、state.yaml 和旧 plan.md 的缺席状态或 inode、纳秒修改时间和 SHA-256。恢复时同内容外改也保留现场。旧签名按原字段验证，缺少 documents 时若有可选材料，先人工核验。state.yaml 只提供线索，不能代替工单、授权或验收证据。
 
