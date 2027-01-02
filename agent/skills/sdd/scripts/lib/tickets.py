@@ -160,11 +160,11 @@ def parse_ticket(path):
         raise ValueError("id 须为非空字符串")
     if ticket.get("type") not in ("task", "verification"):
         raise ValueError("无效 type")
-    if ticket.get("status") not in ("pending", "claimed", "implemented", "blocked", "resolved"):
+    if ticket.get("status") not in ("pending", "claimed", "implemented", "blocked", "integrated", "resolved"):
         raise ValueError("无效 status")
     if ticket["status"] == "pending" and "claim" in ticket:
         raise ValueError("pending 不得携带认领")
-    if ticket["status"] in ("claimed", "implemented"):
+    if ticket["status"] in ("claimed", "implemented", "integrated"):
         claim = ticket.get("claim")
         keys = ("run", "workspace", "worker", "base", "started_at", "signature", "requirements_digest")
         if (not isinstance(claim, dict)
@@ -299,6 +299,7 @@ def inspect_feature(feature, *, snapshot=None):
     blocked = {key: {"reason": item["reason"], "unblock_when": item["unblock_when"]}
                for key, item in tickets.items() if statuses[key] == "blocked"}
     ready, waiting, unmet_by_issue = [], {}, {}
+    heads = {}
     if not errors:
         prerequisites = {ref for deps in graph.values() for ref in deps}
         accepted = snapshot.accepted
@@ -307,8 +308,15 @@ def inspect_feature(feature, *, snapshot=None):
                     and accepted.issuperset(graph[key])
                     and verified_references(snapshot, key) is not None):
                 accepted.add(key)
+        usable = set(accepted)
+        for key in order:
+            if statuses[key] == "integrated" and usable.issuperset(graph[key]):
+                from .integration import available
+                if head := available(snapshot, key):
+                    heads[key] = head
+                    usable.add(key)
         for key, deps in graph.items():
-            unmet = [ref for ref in deps if ref not in accepted]
+            unmet = [ref for ref in deps if ref not in usable]
             if unmet:
                 unmet_by_issue[key] = unmet
             if statuses[key] != "pending":
@@ -317,5 +325,6 @@ def inspect_feature(feature, *, snapshot=None):
                 waiting[key] = unmet
             else:
                 ready.append(key)
-    return {"ok": not errors, "errors": errors, "ready": ready, "waiting": waiting,
+    extra = {"integrated_heads": heads} if "integrated" in statuses.values() else {}
+    return {**extra, "ok": not errors, "errors": errors, "ready": ready, "waiting": waiting,
             "unmet_dependencies": unmet_by_issue, "blocked": blocked, "statuses": statuses, "dependencies": graph}

@@ -346,8 +346,55 @@ def progress(args, result):
         result.update(startup={}, startup_blocker=str(error), next="manual")
 
 
+def serial_review(args, data, feature, main, pin, before, result):
+    """Bind serial registration to the reviewed startup resources and request."""
+    fields = ("commit", "expected_head", "self_check")
+    allowed = {"run", "workspace", "base", *fields, "authorized", "host_confirmed",
+               "revision", "mtime_ns", "sha256"}
+    if data.keys() - allowed or not all(
+            isinstance(data.get(k), str) and data[k].strip() for k in fields):
+        raise ValueError("须提供实施提交、预期集成头与自检依据，且不能含未知字段")
+    head = result["candidate"]
+    if data["commit"] != head or data["expected_head"] != head or result["evidence"][0] != dict(
+            head=head, integration=head):
+        raise ValueError("串行提交与预期现场不符")
+    path = resolve_issue(feature, args.issue)
+    _, stamp, sha = before[str(path)]
+    version = dict(mtime_ns=str(stamp), sha256=sha)
+    args.authorized = data.get("authorized") is True
+    args.host_confirmed = data.get("host_confirmed") is True
+    args.revision = data.get("revision")
+    claim = load_ticket(feature, path)["claim"]
+    anchor = execution_records(feature).get(claim["signature"])
+    if not anchor or anchor.get("workspace") != str(main):
+        raise ValueError("串行执行基线不符")
+    evidence = feature / anchor["evidence"]
+    proof = snapshot(evidence)
+    if not proof or proof[2] != anchor["sha256"]:
+        raise ValueError("基线证据变化")
+    revision = approve(args, ["integrate", args.issue, pin, before, proof, head, data["self_check"]])
+
+    def check():
+        if (versions(feature, main) != before or snapshot(evidence) != proof
+                or document_versions(feature) != pin["documents"] or checkout(main) != pin["checkout"]):
+            raise ValueError("预检后现场变化")
+
+    check()
+    if not args.apply:
+        return dict(result, revision=revision, ticket_version=version)
+    if (str(data.get("mtime_ns")), data.get("sha256")) != (str(stamp), sha):
+        raise ValueError("须复核票版本")
+    request = SimpleNamespace(action="integrate", feature=feature, root=None, issue=args.issue,
+                              commit=head, expected_head=head, self_check=data["self_check"], **version)
+    saved = dispatch(request, check=check)
+    if not saved["ok"]:
+        return saved
+    result["completed"].append("integrated")
+    return dict(result, ticket_version={k: saved[k] for k in version})
+
+
 def review(args, data):
-    """Read only until the landing and acceptance consumers enable writes."""
+    """Only serial landing can delegate writes to a trusted host policy."""
     from .status import status
     if not isinstance(data, dict) or not all(
             isinstance(data.get(k), str) and data[k].strip() for k in ("run", "workspace", "base")):
@@ -366,6 +413,7 @@ def review(args, data):
     completed = []
     evidence = []
     if args.operation == "integrate":
+        before = versions(feature, main)
         state = graph["statuses"].get(args.issue)
         if state in ("claimed", "implemented"):
             args.action, args.exited_worker = "recover", None
@@ -389,7 +437,10 @@ def review(args, data):
             completed.append("accepted")
         elif args.operation == "complete":
             blockers.append("验收未闭合")
+    result = dict(ok=True, completed=completed, blockers=blockers, next="manual",
+                  evidence=evidence, delivery=report["delivery"], candidate=head)
+    if args.operation == "integrate" and state == "implemented" and pin["mode"] == "serial":
+        return serial_review(args, data, feature, main, pin, before, result)
     if args.apply:
         raise ValueError("当前版本未启用该阶段的组合写入，保留现场")
-    return dict(ok=True, completed=completed, blockers=blockers, next="manual",
-                evidence=evidence, delivery=report["delivery"], candidate=head)
+    return result

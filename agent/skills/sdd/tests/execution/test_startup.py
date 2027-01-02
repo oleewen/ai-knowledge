@@ -154,6 +154,61 @@ class Startup(unittest.TestCase):
                   "--workspace", self.main, "--base", self.base, "--evidence", "evidence/base.txt",
                   fail=True)
 
+    def test_serial_integration_after_start(self):
+        from io import StringIO
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from scripts.lib import integration, startup
+        from execution.test_integration import Serial
+
+        self.apply(self.prepare)
+        self.apply(self.start(self.main))
+        (self.main / "01").write_text("change")
+        self.git(self.main, "add", "01")
+        self.git(self.main, "-c", "user.name=T", "-c", "user.email=t@example.org",
+                 "-c", "commit.gpgsign=false", "commit", "-qm", "01")
+        self.head = self.git(self.main, "rev-parse", "HEAD")
+        self.call("update", self.feature, "01", "--worker", "w", "--from", "claimed",
+                  "--to", "implemented", *test_ownership.version(self.ticket))
+        data = dict(run="r", workspace=str(self.main), base=self.head, commit=self.head,
+                    expected_head=self.head, self_check="unit passed")
+        preview = self.request("integrate", data, "01")
+        self.assertEqual(preview["blockers"], [])
+        data.update(preview["ticket_version"], authorized=True, host_confirmed=True,
+                    revision=preview["revision"])
+        self.request("integrate", data, "01", "--apply", fail=True)
+        self.args = SimpleNamespace(operation="integrate", feature=self.feature, root=None,
+                                    issue="01", apply=True)
+        with patch.dict(os.environ, SDD_TOKEN=self.token), patch.object(
+                integration, "SERIAL_POLICY", Serial.review.__get__(self)):
+            with patch("sys.stdin", StringIO(json.dumps(dict(data, self_check="changed")))):
+                with self.assertRaisesRegex(ValueError, "预览版本"):
+                    startup.command(self.args)
+            proof = self.feature / "evidence/base.txt"
+            proof.write_bytes(proof.read_bytes())
+            with patch("sys.stdin", StringIO(json.dumps(data))):
+                with self.assertRaisesRegex(ValueError, "预览版本"):
+                    startup.command(self.args)
+            data["revision"] = self.request("integrate", data, "01")["revision"]
+
+            def change_evidence(landing):
+                proof.write_bytes(proof.read_bytes())
+                return Serial.review(self, landing)
+
+            with patch.object(integration, "SERIAL_POLICY", change_evidence), patch(
+                    "sys.stdin", StringIO(json.dumps(data))):
+                with self.assertRaisesRegex(ValueError, "预检后现场变化"):
+                    startup.command(self.args)
+            data["revision"] = self.request("integrate", data, "01")["revision"]
+            with patch("sys.stdin", StringIO(json.dumps(data))):
+                self.assertIn("integrated", startup.command(self.args)["completed"])
+        self.assertIn("integrated", self.request("integrate", data, "01")["completed"])
+        test_ownership.Ownership.ticket(self, "02", ["01"])
+        following = ["start", self.feature, "02", "--worker", "next", "--run", "r",
+                     "--workspace", self.main, "--base", self.head, "--evidence", "evidence/base.txt"]
+        self.call(*following, fail=True)
+        self.assertIn("baseline", self.apply([*following, "--returned", "01"])["completed"])
+
     def test_remaining_commands_report_gaps_without_advancing_ticket(self):
         self.apply(self.prepare)
         self.apply(self.start(self.main))
