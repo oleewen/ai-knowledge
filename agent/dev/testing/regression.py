@@ -20,6 +20,13 @@ from .receipt import command_inputs, differences, read_evidence
 from .repository.release import validate_suite
 
 SUITES = {"full": ["--full", "--no-integration"], "integration": ["--suite", "integration"]}
+TARGETS = {
+    "regression": (),
+    "development": (),
+    "release": ("architecture", "install", "combination", "release-approval"),
+    "source-install": ("target-preview", "source-checks", "install-approval", "locked-recheck"),
+}
+RUNNER = ["bash", "agent/dev/testing/run.sh"]
 EXCLUDED = {".git", ".venv", ".worktrees", ".sdd", ".agent-regression", ".agents",
             ".codex", ".pytest_cache", ".hypothesis", "__pycache__", ".mypy_cache",
             ".ruff_cache", "node_modules", ".DS_Store"}
@@ -118,26 +125,32 @@ class Gate:
             self._plans[key] = self.plan(name)
         return self._plans[key]
 
-    def preview(self, *, reuse=None):
+    def preview(self, *, reuse=None, details=None):
         self._plans.clear()
-        return self._inspect(*_inputs(self.repo), reuse=reuse)
+        return self._inspect(*_inputs(self.repo), reuse=reuse, details=details)
 
-    def _inspect(self, baseline, inputs, *, reuse=None):
+    def _inspect(self, baseline, inputs, *, reuse=None, details=None):
         if not self.runner.is_file():
             return dict(round_id="", baseline=baseline, ready=False, missing=list(SUITES),
                         inputs=inputs, changes=["plan"])
         plans = {name: self._expected(name, baseline) for name in SUITES}
         inputs["plan"] = hashlib.sha256(json.dumps(plans, sort_keys=True).encode()).hexdigest()
+        if details is None:
+            details = {}
         changes = ["unknown"]
         try:
             receipt = json.loads(read_evidence(self.root / "current.json"))
             if isinstance(receipt, dict):
                 changes = differences(receipt, baseline, inputs)
-            if (changes or not isinstance(receipt, dict)
-                    or not isinstance(receipt.get("round_id"), str)
-                    or not re.fullmatch("[0-9a-f]{32}", receipt["round_id"])
-                    or self.root.is_symlink() or (self.root / receipt["round_id"]).is_symlink()):
+                candidate = receipt.get("round_id")
+                if (not isinstance(candidate, str) or not re.fullmatch("[0-9a-f]{32}", candidate)
+                        or self.root.is_symlink() or (self.root / candidate).is_symlink()):
+                    changes.append("round")
+            if changes:
                 receipt = {}
+        except FileNotFoundError:
+            changes = ["missing"]
+            receipt = {}
         except (OSError, ValueError):
             receipt = {}
         round_id = receipt.get("round_id", "")
@@ -147,7 +160,10 @@ class Gate:
                 begin = diagnostic("now") if reuse is not None else None
                 folder = self.root / round_id / name
                 try:
+                    details[name] = ("invalid", "report", "")
                     report = read_evidence(folder / "report.json")
+                    digest = hashlib.sha256(report).hexdigest()
+                    details[name] = ("invalid", "report", digest)
                     data = json.loads(report)
                     if not isinstance(data, dict):
                         continue
@@ -159,9 +175,20 @@ class Gate:
                          and other != round_id) or data.get("baseline") != baseline):
                         changes.append("round" if other != round_id else "unknown")
                         valid.clear()
+                        details.clear()
                         round_id = ""
                         break
-                    digest = hashlib.sha256(report).hexdigest()
+                    rows = data.get("results")
+                    details[name] = ("invalid", "digest" if digest != receipt.get(name)
+                                     else "validation", digest)
+                    if isinstance(rows, list):
+                        for (_, identity), row in zip(plans[name], rows):
+                            if not isinstance(row, dict) or row.get("identity") != identity:
+                                continue
+                            if row.get("status") == "SKIP":
+                                details[name, identity] = ("skipped", "suite_skipped", digest)
+                            elif row.get("status") == "FAIL":
+                                details[name, identity] = ("failed", "suite_failed", digest)
                     if digest != receipt.get(name):
                         continue
                     status, _ = validate_suite(folder, plans[name], round_id, baseline)
@@ -170,6 +197,7 @@ class Gate:
                         if reuse is not None:
                             reuse[name] = ("reuse", name, begin, diagnostic("now"))
                 except FileNotFoundError:
+                    details[name] = ("missing", "report", "")
                     changes.append("missing")
                 except (OSError, ValueError):
                     changes.append("evidence")
@@ -178,6 +206,78 @@ class Gate:
             changes.append("evidence" if round_id else "unknown")
         return dict(round_id=round_id, baseline=baseline, ready=not missing, missing=missing,
                     inputs=inputs, changes=list(dict.fromkeys(changes)), **valid)
+
+    def _target_plan(self, targets, required, base):
+        """Only Full + Integration determine ready. Other obligations stay separate."""
+        scope = list(dict.fromkeys(targets or ["regression"]))
+        if not set(scope) <= TARGETS.keys():
+            raise ValueError("未知回归目标")
+        affected = {}
+        affected_args = ["--affected", "--affected-base", base or "HEAD"]
+        if "development" in scope:
+            output = subprocess.check_output([*RUNNER, *affected_args, "--print-plan"],
+                                             cwd=self.repo, env=self._environment(), text=True)
+            for line in output.splitlines():
+                if line.startswith("Affected "):
+                    continue
+                label, identity = line.split()
+                affected[identity] = label
+            if not affected:
+                raise ValueError("影响计划为空")
+        return scope, dict.fromkeys(required), affected, affected_args
+
+    def inspect(self, *, targets=(), required=(), base=None):
+        plan = self._target_plan(targets, required, base)
+        details = {}
+        state = self.preview(details=details)
+        return self._diagnosis(state, details, plan)
+
+    def _diagnosis(self, state, details, plan, executed=()):
+        scope, pending, affected, affected_args = plan
+        checks = []
+        for name, args in SUITES.items():
+            for label, identity in self._expected(name, state["baseline"]):
+                reasons = [target for target in scope if target != "development"]
+                if "development" in scope:
+                    project = name == "full" and ":" not in identity
+                    if project or identity in affected:
+                        reasons.append("development")
+                    if project:
+                        reasons.append("project")
+                    if identity in affected:
+                        reasons.append("affected")
+                        del affected[identity]
+                if identity in pending:
+                    reasons.append("targeted")
+                    del pending[identity]
+                if not reasons:
+                    continue
+                passed = name in state
+                default = "missing" if state["changes"] == ["missing"] else "invalid"
+                fallback = details.get(name, (default, ",".join(state["changes"]), ""))
+                status, reason, digest = details.get((name, identity), fallback)
+                checks.append(dict(identity=identity, label=label, suite=name,
+                                   required_by=reasons, command=[*RUNNER, *args],
+                                   status="passed" if passed else status,
+                                   source="execute" if name in executed else "reuse" if passed else "not_run",
+                                   reason="verified" if passed else reason,
+                                   evidence=f".agent-regression/{state['round_id']}/{name}/report.json"
+                                   if state["round_id"] else "", digest=state.get(name, digest)))
+
+        def obligation(identity, suite, reasons, command):
+            checks.append(dict(identity=identity, label=identity, suite=suite, required_by=reasons,
+                               command=command, status="planned", source="not_run",
+                               reason="outside_regression", evidence="", digest=""))
+
+        for identity in affected:
+            pending.pop(identity, None)
+            obligation(identity, "affected", ["development", "affected"], [*RUNNER, *affected_args])
+        for identity in pending:
+            obligation(identity, "targeted", [*scope, "targeted"], [*RUNNER, "--suite", identity])
+        for target in scope:
+            for identity in TARGETS[target]:
+                obligation(identity, target, [target], [])
+        return dict(schema_version=1, scope=scope, checks=checks, **state)
 
     def bind(self, plan):
         """Bind approval to inputs, independent of evidence acquired after preview."""
@@ -194,7 +294,7 @@ class Gate:
                 or self._inspect(baseline, inputs) != evidence):
             raise ValueError("回归输入或证据已变化，须重新预览")
 
-    def ensure(self, baseline=None):
+    def ensure(self, baseline=None, *, diagnose=False, targets=(), required=(), base=None):
         if os.getenv("AGENT_REGRESSION_ACTIVE"):
             raise ValueError("禁止回归套件递归执行")
         if not self.runner.is_file():
@@ -222,7 +322,12 @@ class Gate:
             jobs = {}
             outcome = "ERROR"
             try:
+                self.preflight(base)
+                plan = self._target_plan(targets, required, base)
                 result = self._ensure_locked(baseline, events, state, jobs)
+                if diagnose or targets or required:
+                    executed = {event[1] for event in events if event[0] in ("execute", "retry")}
+                    result = self._diagnosis(result, {}, plan, executed=executed)
                 outcome = "PASS"
                 return result
             finally:
@@ -230,7 +335,6 @@ class Gate:
                            state.get("round_id", ""), jobs=jobs)
 
     def _ensure_locked(self, baseline, events, state, jobs):
-        self.preflight()
         reuse = {}
         state.update(self.preview(reuse=reuse))
         if ((baseline is not None and baseline != state["baseline"])
@@ -286,16 +390,22 @@ class Gate:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--preflight", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--inspect", action="store_true")
+    mode.add_argument("--preflight", action="store_true")
     parser.add_argument("--affected-base")
+    parser.add_argument("--target", action="append", choices=TARGETS)
+    parser.add_argument("--require-suite", action="append", default=[])
     args = parser.parse_args()
     gate = Gate(Path.cwd())
-    if args.preflight:
-        try:
-            gate.preflight(args.affected_base)
-        except ValueError as error:
-            sys.exit(str(error))
-    elif args.affected_base is not None:
+    if args.affected_base is not None and not (args.preflight or "development" in (args.target or [])):
         parser.error("--affected-base requires --preflight")
-    else:
-        print(json.dumps(gate.ensure()))
+    try:
+        if args.preflight:
+            gate.preflight(args.affected_base)
+        options = dict(targets=args.target, required=args.require_suite, base=args.affected_base)
+        result = (gate.inspect(**options) if args.inspect or args.preflight
+                  else gate.ensure(diagnose=True, **options))
+        print(json.dumps(result))
+    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+        sys.exit(str(error))
