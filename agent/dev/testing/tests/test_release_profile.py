@@ -247,6 +247,28 @@ class ReleaseProfile(ReleaseCheckout, unittest.TestCase):
         self.assertFalse(result["release_allowed"])
         self.assertIn("组合", str(result["checks"]["install"]))
 
+    def test_sdd_requires_transitive_runtime(self):
+        self._standard(self.batch, "install")
+        self._architecture(self.batch)
+        result = self.summarize(self.batch)
+        self.assertTrue(result["release_allowed"], result["checks"]["install"])
+
+        path = self.batch / "install/sdd.json"
+        record = json.loads(path.read_bytes())
+        runtime = "core/foundation/common/runtime"
+        record["installed"].pop(runtime)
+        packages = record["lock"]["packages"]
+        packages[:] = [p for p in packages if p["name"] != runtime]
+        path.write_text(json.dumps(record))
+        report = path.with_name("report.json")
+        data = json.loads(report.read_bytes())
+        data["combinations"]["sdd"]["sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
+        report.write_text(json.dumps(data))
+
+        result = self.summarize(self.batch)
+        self.assertFalse(result["release_allowed"])
+        self.assertIn("依赖闭包", str(result["checks"]["install"]))
+
     def test_rehashed_combination_requires_each_installed_root_and_closure(self):
         self._standard(self.batch, "install")
         self._architecture(self.batch)

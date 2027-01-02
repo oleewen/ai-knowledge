@@ -16,7 +16,11 @@ from ..receipt import read_evidence
 INSTALLER = "skill:agent-install:agent-install-python"
 # Independent expectations for the combinations in skills/sdd/tests/release_cases.py.
 PLAN = {
-    ("sdd",): ("core/foundation/common/markdown",),
+    ("sdd",): (
+        "core/foundation/common/filesystem", "core/foundation/common/git",
+        "core/foundation/common/markdown", "core/foundation/common/yaml",
+        "core/foundation/common/runtime",  # Transitive dependency of git.
+    ),
     ("sdx-srs", "kn-tag"): (
         "sdx/shared", "core/foundation/scripts/lib", "sdx/srs",
         "knowledge/authoring/authoring/overview", "knowledge/ontology/model",
