@@ -57,11 +57,19 @@ class Archive(unittest.TestCase):
                     self.archive("--apply", fail=True)
                     self.assertFalse(self.target.exists())
 
+    def enable_timing(self):
+        self.root = self.root / ".sdd"
+        self.root.mkdir()
+        self.feature = self.feature.rename(self.root / self.feature.name)
+        self.target = self.root / "archive" / self.feature.name
+        (self.root / "config.yaml").write_text("process_improvement: true")
+
     def test_closed_stderr_and_unavailable_timing_preserve_archive_result(self):
         import io
         from contextlib import redirect_stderr, redirect_stdout
         from scripts.lib.cli import main
 
+        self.enable_timing()
         args = ["archive", str(self.feature), "--root", str(self.root), "--apply"]
         closed = io.StringIO()
         closed.close()
@@ -96,8 +104,12 @@ class Archive(unittest.TestCase):
     call = test_acceptance.Acceptance.call
 
     def test_dispatch_to_delivery_summary_survives_archive(self):
+        import io
+        from contextlib import redirect_stdout
         from scripts.api import resolve_feature
+        from scripts.lib.cli import main
 
+        self.enable_timing()
         consensus = self.root / "consensus" / "demo.md"
         consensus.parent.mkdir()
         consensus.write_bytes(b"shared")
@@ -114,9 +126,10 @@ class Archive(unittest.TestCase):
                     self.archive("--apply", fail=True)
             with patch.dict(os.environ, SDD_TIMING_EVENT="verified"):
                 self.archive("--apply")
-            output = subprocess.check_output([sys.executable, "-B", CLI, "timing", "summary",
-                                              self.feature, "--full"])
-        events = json.loads(output)["events"]
+            with redirect_stdout(io.StringIO()) as output:
+                args = ["timing", "summary", str(self.target), "--full"]
+                self.assertEqual(main(args, retro=True), 0)
+            events = json.loads(output.getvalue())["events"]
         self.assertEqual([(e["stage"], e["result"]) for e in events], [
             ("dispatch", "ok"), ("dispatch", "ok"), ("delivery", "failed"), ("delivery", "ok")])
         self.assertEqual(consensus.read_bytes(), b"shared")

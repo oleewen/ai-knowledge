@@ -23,8 +23,10 @@ def _path(workspace):
 
 
 def _validate(workspace, data):
-    if not isinstance(data, dict) or data.keys() - {"framework", "target_branch"}:
-        raise ValueError("仅接受项目框架和目标分支")
+    if not isinstance(data, dict) or data.keys() - {"framework", "target_branch", "process_improvement"}:
+        raise ValueError("仅接受项目框架、目标分支和过程改进开关")
+    if not isinstance(data.get("process_improvement", False), bool):
+        raise ValueError("process_improvement 必须为布尔值")
     if "framework" in data:
         frameworks.framework_name(data["framework"])
     if "target_branch" in data:

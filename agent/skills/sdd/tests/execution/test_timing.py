@@ -46,14 +46,17 @@ class Timing(unittest.TestCase):
         self.assertIsNone(result["ticket_to_acceptance"])
 
     def test_command_handoff_and_closed_fields(self):
-        import json
         import subprocess
         import sys
+
+        config = self.db.parent / ".sdd/config.yaml"
+        config.parent.mkdir()
+        config.write_text("process_improvement: true")
 
         def command(*args):
             cli = Path(__file__).resolve().parents[2] / "scripts/sdd.py"
             return subprocess.run([sys.executable, "-B", cli, "timing", *args],
-                                  env={"PRIVATE": "secret-value"}, capture_output=True)
+                                  cwd=self.db.parent, env={"PRIVATE": "secret-value"}, capture_output=True)
 
         identity = ("run-1", "02", "review", "1", "b"*40)
         for action in ("start", "ok"):
@@ -64,7 +67,8 @@ class Timing(unittest.TestCase):
             self.assertNotEqual(rejected.returncode, 0)
             self.assertNotIn(extra.encode(), rejected.stderr)
         output = command("report", self.db, "run-1")
-        self.assertEqual(json.loads(output.stdout)["events"][0]["result"], "ok")
+        self.assertEqual(output.stdout, b"")
+        self.assertEqual(timing.report(self.db, "run-1")["events"][0]["result"], "ok")
         for sensitive in (b"secret-value", b"raw dialogue"):
             self.assertNotIn(sensitive, self.db.read_bytes() + output.stdout)
         self.assertNotEqual(command("start", self.db.parent, *identity).returncode, 0)

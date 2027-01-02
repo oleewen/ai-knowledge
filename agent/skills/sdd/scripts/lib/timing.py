@@ -1,9 +1,8 @@
 """Optional local handoff log. All report durations are seconds.
 
-From the skill root, use a private local database on one host and boot:
+From an opted-in project root, use a private local database on one host and boot:
   python -B scripts/sdd.py timing start run.db run-1 02 implementation 1 "$SHA"
   python -B scripts/sdd.py timing ok run.db run-1 02 implementation 1 "$SHA" --evidence logs/test.log
-  python -B scripts/sdd.py timing report run.db run-1
 
 Use the same full commit and identity at both ends. Repeat delivery is
 idempotent. Increment attempt for each new interval, including after interrupted
@@ -16,8 +15,7 @@ windows are null. Test attempts above 1 denote reruns. Report critical-path
 segments as critical; annotations never add work. Counters are null if absent.
 
 Mutating commands use $XDG_CACHE_HOME/sdd/timing.db (default ~/.cache/sdd)
-and a hash of the task directory. Query with:
-  python -B scripts/sdd.py timing summary /absolute/path/to/spec-demo [--full]
+and a hash of the task directory. Queries require explicit SDD retrospective context.
 Override with SDD_TIMING_DB and SDD_TIMING_RUN for isolated runs. Set
 SDD_TIMING_EVENT per logical invocation to deduplicate retries. Never reuse
 that ID for a new attempt. A zero candidate means no full revision was supplied.
@@ -276,22 +274,14 @@ def summary(db, run):
         return None
 
 
-COMMANDS = {
-    **dict.fromkeys(("acquire", "release", "claim", "update", "single-claim",
-                     "single-update", "recover", "abandon", "session-recover"), "dispatch"),
-    "baseline": "verification", "evidence-append": "verification",
-    "archive": "delivery", "evidence-cleanup": "cleanup",
-}
-
-
 def default_db():
     cache = Path(os.getenv("XDG_CACHE_HOME") or Path.home() / ".cache")
     return cache / "sdd" / "timing.db"
 
 
-def begin_command(name, args):
+def begin_command(name, args, stage):
     """Observe mutations only. SDD_TIMING_EVENT is a logical invocation ID across retries."""
-    if (name not in COMMANDS or getattr(args, "dry_run", False)
+    if (getattr(args, "dry_run", False)
             or name == "archive" and not args.apply
             or name == "session-recover" and not (args.approve or args.auto)):
         return None
@@ -317,7 +307,7 @@ def begin_command(name, args):
         candidate = getattr(args, "base", None) or ""
         if not re.fullmatch(r"[0-9a-f]{40}(?:[0-9a-f]{24})?", candidate):
             candidate = "0"*40  # No verified full revision available.
-        key = (run, ticket, COMMANDS[name], attempt, candidate)
+        key = (run, ticket, stage, attempt, candidate)
         context = dict(phase=os.getenv("SDD_TIMING_PHASE"), clock_id=os.getenv("SDD_TIMING_CLOCK"),
                        automatic=True)
         if collect(db, "start", *key, **context):
@@ -350,34 +340,32 @@ def diagnostics(path):
         return {"slowest": None, "invalidation": None}
 
 
-class Parser(argparse.ArgumentParser):
-    def error(self, message):
-        self.exit(2, "Invalid timing arguments. See --help.\n")
-
-
-def main(argv=None):
-    import sqlite3
-    parser = Parser(description=__doc__, allow_abbrev=False,
-                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+def write_command(argv, parser_type):
+    parser = parser_type(description=__doc__, allow_abbrev=False,
+                         formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="action", required=True)
-    query = commands.add_parser("summary", allow_abbrev=False)
-    query.add_argument("feature")
-    query.add_argument("--project-report", type=Path)
-    query.add_argument("--full", action="store_true")
-    for action in ("start", "ok", "failed", "interrupted", "report"):
+    for action in ("start", "ok", "failed", "interrupted"):
         cmd = commands.add_parser(action, allow_abbrev=False)
         cmd.add_argument("db")
         cmd.add_argument("run")
-        if action != "report":
-            cmd.add_argument("ticket")
-            cmd.add_argument("stage", choices=STAGES)
-            cmd.add_argument("attempt", type=int)
-            cmd.add_argument("candidate")
-            cmd.add_argument("--phase", choices=PHASES, default=os.getenv("SDD_TIMING_PHASE"))
-            cmd.add_argument("--clock-id", default=os.getenv("SDD_TIMING_CLOCK"))
-            cmd.add_argument("--resource")
-            cmd.add_argument("--evidence")
+        cmd.add_argument("ticket")
+        cmd.add_argument("stage", choices=STAGES)
+        cmd.add_argument("attempt", type=int)
+        cmd.add_argument("candidate")
+        cmd.add_argument("--phase", choices=PHASES, default=os.getenv("SDD_TIMING_PHASE"))
+        cmd.add_argument("--clock-id", default=os.getenv("SDD_TIMING_CLOCK"))
+        cmd.add_argument("--resource")
+        cmd.add_argument("--evidence")
     args = parser.parse_args(argv)
+    import sqlite3
+    try:
+        record(**vars(args))
+    except (sqlite3.Error, OSError, ValueError):
+        parser.exit(1, "Timing unavailable or invalid metadata. Preserve the log and disable timing.\n")
+
+
+def query(args, parser):
+    import sqlite3
     try:
         if args.action == "summary":
             db = os.getenv("SDD_TIMING_DB") or default_db()
@@ -392,7 +380,5 @@ def main(argv=None):
             print(json.dumps(data, sort_keys=True))
         elif args.action == "report":
             print(json.dumps(report(args.db, args.run), sort_keys=True))
-        else:
-            record(**vars(args))
     except (sqlite3.Error, OSError, ValueError):
         parser.exit(1, "Timing unavailable or invalid metadata. Preserve the log and disable timing.\n")

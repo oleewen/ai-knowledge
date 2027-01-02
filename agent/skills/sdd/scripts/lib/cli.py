@@ -81,11 +81,77 @@ def register_startup(commands):
         sub.set_defaults(handler=startup_command, operation=name, cannot_return=False)
 
 
-def main(argv=None):
+TIMED_COMMANDS = {
+    **dict.fromkeys(("acquire", "release", "claim", "update", "single-claim",
+                     "single-update", "recover", "abandon", "session-recover"), "dispatch"),
+    "baseline": "verification", "evidence-append": "verification",
+    "archive": "delivery", "evidence-cleanup": "cleanup",
+}
+
+
+def improvement_enabled(project):
+    from .config import load_preferences
+    return load_preferences(project).get("process_improvement") is True
+
+
+def feature_project(feature, root=None):
+    feature = Path(feature)
+    if feature.parent.name == "issues":
+        feature = feature.parent.parent
+    root = Path(root or ".sdd") if feature.parent == Path(".") else feature.parent
+    if root.name == "archive":
+        root = root.parent
+    if root.name == ".sdd":
+        return root.parent
+    # A custom Spec root is not itself a project configuration directory.
+    if root.resolve().is_relative_to(Path.cwd()):
+        return Path.cwd()
+    return None
+
+
+class TimingParser(argparse.ArgumentParser):
+    def error(self, message):
+        self.exit(2, "Invalid timing arguments. See --help.\n")
+
+
+def timing_command(argv, retro):
+    query = argv and argv[0] in ("summary", "report")
+    project = Path.cwd()
+    if query:
+        parser = TimingParser(allow_abbrev=False)
+        commands = parser.add_subparsers(dest="action", required=True)
+        summary = commands.add_parser("summary", allow_abbrev=False)
+        summary.add_argument("feature")
+        summary.add_argument("--project-report", type=Path)
+        summary.add_argument("--full", action="store_true")
+        report = commands.add_parser("report", allow_abbrev=False)
+        report.add_argument("db")
+        report.add_argument("run")
+        args = parser.parse_args(argv)
+        if args.action == "summary":
+            project = feature_project(args.feature)
+    try:
+        if project is None or not improvement_enabled(project):
+            if retro is True:
+                print("项目未开启过程改进")
+                return 0
+            return 1
+    except (ValueError, OSError) as exc:
+        print(exc, file=sys.stderr)
+        return 1
+    if query and retro is not True:
+        return 1
+    from . import timing
+    if query:
+        return timing.query(args, parser) or 0
+    return timing.write_command(argv, TimingParser) or 0
+
+
+def main(argv=None, *, retro=False):
+    """Only the SDD coordinator can supply explicit retrospective context."""
     argv = sys.argv[1:] if argv is None else argv
     if argv and argv[0] == "timing":
-        from . import timing
-        return timing.main(argv[1:]) or 0
+        return timing_command(argv[1:], retro)
     parser = argparse.ArgumentParser()
     from .evidence_core.stage import register
     commands = parser.add_subparsers(required=True)
@@ -180,9 +246,14 @@ def main(argv=None):
     mode.add_argument("--apply", action="store_true", help="重新预检后移动")
     sub.set_defaults(handler=archive_command)
     args = parser.parse_args(argv)
-    from . import timing
-    event = timing.begin_command(argv[0], args)
+    event = None
     try:
+        if argv[0] in TIMED_COMMANDS:
+            project = (feature_project(args.feature, args.root) if getattr(args, "feature", None)
+                       else Path(args.workspace))
+            if project is not None and improvement_enabled(project):
+                from . import timing
+                event = timing.begin_command(argv[0], args, TIMED_COMMANDS[argv[0]])
         if hasattr(args, "issue") and Path(args.feature).parent.name == "issues":
             args.feature = resolve_feature(Path.cwd(), root=args.root,
                                            explicit=args.feature, issue=args.issue)
@@ -190,8 +261,10 @@ def main(argv=None):
     except (OSError, ValueError) as exc:
         result = {"ok": False, "errors": [{"code": "input", "message": str(exc)}], "ready": []}
     except BaseException:
-        timing.finish_command(event, "interrupted")
+        if event:
+            timing.finish_command(event, "interrupted")
         raise
-    timing.finish_command(event, "ok" if result["ok"] else "failed")
+    if event:
+        timing.finish_command(event, "ok" if result["ok"] else "failed")
     print(json.dumps(result, ensure_ascii=False))
     return 0 if result["ok"] else 1

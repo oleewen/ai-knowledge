@@ -8,7 +8,13 @@
 
 按本次指定、项目偏好、选择器默认值 依次选择。仅列候选不算指定。缺件不静默切换或初始化。可提示保存本次选择，未确认不创建目录或写配置。
 
-以项目根为 workspace，调用[配置模块](../scripts/lib/config.py)的 select_framework(workspace, requested=...)。仅在确认具体偏好后调用 save_preferences(workspace, changes, confirmed=True)。.sdd/config.yaml 为可选映射，仅接受 framework（已安装声明的 id）和 target_branch（本地短分支名）。选择框架、读取已有配置和保存均需 PyYAML>=6,<7。各层键须为字符串且不得重复。更新保留未指定字段，按键排序，以 UTF-8 和 LF 重写，不保留注释。保存时按设备、inode、纳秒修改时间和 SHA-256 复核原件，缺件时仅排他创建。遇到外改或锁争用时停止，重新读取并确认。目标分支不授予合并权。配置无效时暂停依赖它的操作。
+以项目根为 workspace，调用[配置模块](../scripts/lib/config.py)的 select_framework(workspace, requested=...)。仅在确认具体偏好后调用 save_preferences(workspace, changes, confirmed=True)。.sdd/config.yaml 为可选映射，仅接受 framework（已安装声明的 id）、target_branch（本地短分支名）和 process_improvement（布尔值）。
+
+仅在项目根的 \`.sdd/config.yaml\` 中显式设置 \`process_improvement: true\` 才采集计时事件。缺文件、缺字段或 \`false\` 时不加载计时模块，不建库、不读写事件、不输出耗时或提示复盘。显式组合 \`/sdd /retro\` 只说明项目未开启过程改进。字符串、数字、重复键或配置路径冲突按配置错误处理。旧版读取端会拒绝新字段，升级后仍须单独确认才可保存。
+
+开启后普通执行只采集。仅在用户明确选择 \`/sdd /retro\` 时才允许查询。单独 \`/retro\` 沿用原生入口。环境变量、已有计时库或直接调用 \`timing report\`、\`timing summary\` 均不能授权查询。手工记录事件时从项目根运行命令。关闭后停止采集，不回填关闭期间的事件。
+
+选择框架、读取已有配置和保存均需 PyYAML>=6,<7。各层键须为字符串且不得重复。更新保留未指定字段，按键排序，以 UTF-8 和 LF 重写，不保留注释。保存时按设备、inode、纳秒修改时间和 SHA-256 复核原件，缺件时仅排他创建。遇到外改或锁争用时停止，重新读取并确认。目标分支不授予合并权。配置无效时暂停依赖它的操作。
 
 ## 接续与迁移
 
