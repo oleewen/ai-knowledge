@@ -3,6 +3,7 @@
 import hashlib
 import json
 import re
+import sys
 from pathlib import Path
 
 
@@ -253,11 +254,18 @@ def preview_consensus(root, *, originals, history, attachments):
         raise WorkspaceError("先单独核实附件归属与引用")
     edits = {}
     for path, version in versions.items():
-        if path in archived or path.suffix != ".md":
+        if path.suffix != ".md":
             continue
         data = path.read_bytes()
         verify(path, version)
         if b"decision-consensus/" not in data:
+            continue
+        if path in archived:
+            # Frozen v1 evidence binds the digest immediately after the link.
+            for _, end, sha in _consensus_links(root, path, data, mapping):
+                binding = re.match(rb"\)[ \t]+([0-9a-f]{64})(?=\s|$)", data[end:])
+                if not binding or binding[1].decode() != sha:
+                    raise WorkspaceError(f"归档绑定缺失或原稿摘要不符 {path}")
             continue
         parts = path.relative_to(root).parts
         if not is_spec_name(parts[0]) or "evidence" in parts[1:-1]:
@@ -268,16 +276,37 @@ def preview_consensus(root, *, originals, history, attachments):
     return plan
 
 
-def _active_links(root, path, data, mapping):
-    """Only local Markdown destinations with a proven source are automatic."""
-    def replace(match):
+def _consensus_links(root, path, data, mapping):
+    # Load Foundation only for previews, as standalone callers add only the skill root.
+    sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
+    try:
+        from modules.core.foundation.common.markdown import markdown_spans, parse_markdown
+    finally:
+        sys.path.pop(0)
+
+    spans = markdown_spans(data, parse_markdown(data))
+    if spans["diagnostics"]:
+        raise WorkspaceError(f"须人工核对引用 {path}")
+    visible = bytearray(data)
+    for start, end in spans["inline_code"] + [item["span"] for item in spans["fences"]]:
+        visible[start:end] = b" " * (end - start)
+    for start, end in spans["targets"]:
+        target = data[start:end]
+        match = re.fullmatch(rb"((?:\.\./)+decision-consensus/[^/#?\s]+)(?:[#?].*)?", target)
+        if not match or target.count(b"decision-consensus/") != 1:
+            continue
         ref = match[1].decode()
         resolved = (path.parent / ref).resolve()
         if not resolved.is_relative_to(root) or str(resolved.relative_to(root)) not in mapping:
             raise WorkspaceError(f"未映射引用 {ref}")
-        return match[0].replace(b"decision-consensus/", b"consensus/")
-
-    updated = re.sub(rb"\]\(((?:\.\./)+decision-consensus/[^/#?\s)]+)(?=[#?)])", replace, data)
-    if b"decision-consensus/" in updated:
+        visible[start:end] = b" " * (end - start)
+        yield start, end, mapping[str(resolved.relative_to(root))][1]
+    if b"decision-consensus/" in visible:
         raise WorkspaceError(f"须人工核对引用 {path}")
-    return updated
+
+
+def _active_links(root, path, data, mapping):
+    updated = bytearray(data)
+    for start, end, _ in reversed(list(_consensus_links(root, path, data, mapping))):
+        updated[start:end] = data[start:end].replace(b"decision-consensus/", b"consensus/", 1)
+    return bytes(updated)

@@ -128,3 +128,34 @@ class ConsensusMigration(unittest.TestCase):
         evidence.write_bytes(b"[topic](../../decision-consensus/topic.md)")
         with self.assertRaises(ValueError):
             self.preview()
+
+    def test_preview_preserves_code_examples_beside_live_link(self):
+        samples = b"~~~md\r\n" + self.link + b"\r\n~~~\r\n\r\n``" + self.link + b"`` "
+        self.active.write_bytes(samples + self.link)
+        self.assertEqual(self.preview().edits[self.active],
+                         samples + b"[topic](../consensus/topic.md#D124)")
+
+    def test_preview_rejects_revision_newer_than_archive_binding(self):
+        revised = b"topic revision 2"
+        self.old.write_bytes(revised)
+        self.originals[self.old] = hashlib.sha256(revised).hexdigest()
+        with self.assertRaisesRegex(workspace.WorkspaceError, "归档绑定"):
+            self.preview()
+        self.assertEqual(self.old.read_bytes(), revised)
+        self.assertEqual(self.active.read_bytes(), self.link)
+        self.assertFalse(self.new.exists())
+
+    def test_preview_requires_manual_review_for_ambiguous_markdown(self):
+        for data in (b"`" + self.link, b"~~~\n" + self.link, b"plain " + self.link[6:]):
+            with self.subTest(data=data):
+                self.active.write_bytes(data)
+                with self.assertRaisesRegex(workspace.WorkspaceError, "人工核对"):
+                    self.preview()
+
+    def test_preview_requires_digest_next_to_each_archived_link(self):
+        path = self.root / "archive/spec-done/joint.md"
+        data = path.read_bytes().split(self.sha.encode())[0] + b"\nother " + self.sha.encode()
+        path.write_bytes(data)
+        self.history[path] = hashlib.sha256(data).hexdigest()
+        with self.assertRaisesRegex(workspace.WorkspaceError, "归档绑定"):
+            self.preview()
