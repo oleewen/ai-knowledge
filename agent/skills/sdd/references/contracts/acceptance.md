@@ -48,6 +48,22 @@ feature 为活动目录绝对 Path。用 `current_context(feature, supplied)` �
 2. 统一报告 requirements 填 `requirements_digest(feature)`，同时绑定所有票的证据。勾选或追加执行证据不改变单票需求摘要，验收仍检查勾选和证据，证据变化后须复核统一报告。各票可在不同版本验证，负责人须核实与最终版本的等效性并在统一报告逐票说明。归档前用 `acceptance_errors(feature, context=context)` 检查全图、每票和最终记录，另查认领、冲突和引用。
 3. check 和 status 的 ok 表示读取与图检查结果。无票有报告时按验证结果区分 verifying 和 completed。其余 state 从空集 draft、全待办 ready、可推进 implementing、无法推进或图错误 blocked 推导，blocked 字段单列障碍。全 resolved 时按 acceptance_errors 区分 verifying 与 completed。显式读取根下 archive 中的 Feature 得到 archived，证据通过才标记完成，否则验收和交付均为 unknown，排除在活动定位之外，不重新认领或恢复实施。归档成功后若记录缺失，仅核实并补录、处理遗留清理，不重放已完成操作。请求交付时按[本地收尾](finish.md)统一确认，未获批准保留活动目录。对外发布须另行授权。
 
+## 按候选逐票结案（隔离联验）
+
+沿用 C01 v4 的写权和现场快照、C02 v4 的签名集成记录、C03 v5 的工程验证结果。旧活动任务继续使用原工具。仅兼容宿主可安装 `startup.COMPLETION_POLICY(feature, head)` 只读查询。默认关闭组合写入，禁止从标准输入安装策略或接受自报通过。独立单票直接验收和无票路径保持原规则。
+
+1. 主 Agent 先调用 `complete FEATURE`。标准输入 JSON 提供 run、workspace、base、candidate、published_issues、targets 和 evidence（本轮证据引用）。base 和 candidate 均填当前完整提交号。现场上下文沿用上文规则。清单须与独立核实的批准范围、发布记录和现场票图一致。
+2. 核对 ready、blockers 和 revision 后，在相同输入中追加 revision、authorized 和 host_confirmed 真值，再用 `--apply`。只按依赖顺序写合格的 integrated 票，resolved 列出本次写入。中断后重新预览，复核已结案票，不改写仍有效的记录。现场变化即停。
+3. acceptance_errors 单列整体障碍。仅 acceptance 为 completed 才通过。delivery 仍为 pending，保留调度权与工作树，交付另行授权。
+
+宿主按候选重新查询以下材料，缺项或失效按影响补查。证据真伪、独立身份、风险分类和实际调用清单由宿主核实，不能以目录现状或验收报告反填。
+
+- candidate、published_issues、evidence 及 verification。后者取 verify 实际执行结果，复核工程输入、目标、同轮回执和失效诊断。高风险审查须在验证前通过。每票在 tickets 下按编号提供 candidate、review（pass）、high_risk、checks（实际通过的检查标识列表）及 results（逐项对照票内实测）。高风险另给不同非实施者的 standards_by 和 behavior_by。共享客观材料时各自保留结论。
+- overall 提供 candidate、review、reviewer、coverage（全票号列表）、verifier、verdict 和 gaps。两项结论均须 pass，整体审查者与独立验收者分离。现场提供正式 impact、main 和完整 implementers，联合报告仍须绑定每票证据。
+- consumers 按 F01～F06、R06 列出实际消费方。独立核查安装闭包、版本锁、历史样本和遗留调用。compatibility 提供 candidate、auditor、legacy_calls、gaps，以及 migration 下每个接口每个消费方的证据。signature、recovery、upgrade、installation、history 分别保留签名、恢复、升级、安装和历史回放依据。每份依据沿用非空 references 映射，实读文件核对摘要。未处置调用或缺口阻断完成。
+
+正常释放前由宿主在整体验收通过后独立留存该候选的全票原件摘要。释放后只读复核时，以 sealed_tickets 提供文件名到 SHA-256 的映射，不能从当前工单反填。复核空闲标记、历史记录、同候选证据及工单原件，不据此恢复写权。
+
 ## 同仓试点（默认关闭）
 
 仅本项目经维护者授权、保护核对、前批证据与独立覆盖确认后启用。协调者在验收前固定集成候选完整提交号，向 current_context 传入 version、实际 commands 和 pilot_issue（本票字符串编号，统一验收指定本轮一张已完成票作为工作区依据）。仅在协调者环境提供 SDD_TOKEN，禁止写入上下文或证据。复核、更新和 status 均沿用本次上下文，命令行通过 SDD_ACCEPTANCE_CONTEXT 传入。不得删去试点字段绕过失败。

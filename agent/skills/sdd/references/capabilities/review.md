@@ -13,7 +13,7 @@
 
 ## 核对逐票与整体范围
 
-从候选 Git 根运行 `python /path/to/sdd/scripts/sdd.py review <Feature绝对路径>`，标准输入为 JSON。默认只读。主 Agent 独立核实认领、合入记录、自审及有效实测结果，使用完整提交号。只在获准执行候选工程检查时加 `--verify`。
+在候选 Git 根目录，通过 [SDD 本地工具](../commands.md)运行子命令 `review <Feature绝对路径>`，标准输入为 JSON。默认只读。主 Agent 独立核实认领、合入记录、自审及有效实测结果，使用完整提交号。只在获准执行候选工程检查时加 `--verify`。
 
 1. 逐票在集成后即可开始。传 `base`（原始起点 P）、`before`（正式合入前集成头）、`candidate`（正式合入结果）和字符串 `issue`。读返回的 `basis.design` 中 W09 Markdown 正文，按 `commits` 核对 P 以来提交，按 `landed` 区分新合入历史。逐个对照 `merges` 的父提交、同步来源和冲突处理记录，以 `git diff before candidate` 核对正式净差异。同步带入的上游成果单列。
 2. 全部适用票合入后只传 `base`（A）和 `candidate`（E）。每位整体审查者取得完整规格、设计、全部提交及差异。按工程规范与架构、业务行为、数据与安全、测试分工。按文件或提交分配，逐项对账 `basis.units`，包含净变化文件、提交、合并、工单及多票的 `cross-ticket`。对跨界接口另按 `interface:接口名` 分配责任人。每项都要有规范与行为结论。

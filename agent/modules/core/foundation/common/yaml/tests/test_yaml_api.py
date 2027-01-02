@@ -145,7 +145,11 @@ class YamlTests(TestCase):
         root = Path(__file__).resolve().parents[7]
         prefix = "core/foundation/common/"
         calls = {
-            "filesystem": "assert filesystem.snapshot('.', 'modules/core/foundation/common/filesystem/manifest.yaml').digest",
+            "filesystem": (
+                "import hashlib; "
+                "assert filesystem.snapshot(sys.argv[2], 'sample.txt').digest "
+                "== hashlib.sha256(b'fixture').hexdigest()"
+            ),
             "git": "assert git.inspect(sys.argv[1])['root']",
             "markdown": "assert markdown.is_paragraph_line(b'text')",
             "yaml": "assert yaml.loads('ok') == 'ok'",
@@ -165,9 +169,11 @@ class YamlTests(TestCase):
                                  {prefix + p for p in expected})
                 store = home / ".agents"
                 script = "import sys; from modules.core.foundation.common import " + ", ".join(requested) + "; "
+                if "filesystem" in requested:
+                    (home / "sample.txt").write_bytes(b"fixture")
                 check = script + "; ".join(calls[name] for name in requested)
                 flags = "-E" if "yaml" in expected else "-ES"
-                subprocess.run([sys.executable, flags, "-c", check, str(root)],
+                subprocess.run([sys.executable, flags, "-c", check, str(root), str(home)],
                                cwd=store, check=True)
                 if "yaml" not in expected:
                     continue

@@ -14,6 +14,7 @@ from pathlib import Path
 import platform
 import re
 import shutil
+import stat
 import subprocess
 import sys
 from typing import NamedTuple
@@ -82,7 +83,36 @@ def _inputs(repo):
         override = os.getenv(key)
         if override:
             _sample_inputs(key, Path(override), add)
+    upstream = os.getenv("SDD_UPSTREAM_ROOT")
+    if upstream:
+        _upstream_inputs(repo, Path(upstream), add)
     return digest.hexdigest(), {key: value.hexdigest() for key, value in groups.items()}
+
+
+def _upstream_inputs(repo, source, add):
+    """Mirror test_pinned_execution_files without walking the upstream checkout."""
+    key = "SDD_UPSTREAM_ROOT"
+    try:
+        if not source.is_absolute():
+            raise ValueError
+        add("parameters", key, str(source))
+        lock = json.loads((repo / "agent/skills/sdd/tests/upstream/sources.lock.json").read_bytes())
+        paths = {Path(lock["license_path"])}
+        for entry in lock["skills"].values():
+            paths.update(Path(entry["path"]) / name for name in entry["sha256"])
+        for name in sorted(paths):
+            if name.is_absolute() or ".." in name.parts:
+                raise ValueError
+            path = source / name
+            try:
+                if not stat.S_ISREG(path.stat().st_mode):
+                    raise ValueError
+                value = hashlib.sha256(path.read_bytes()).hexdigest()
+            except (FileNotFoundError, NotADirectoryError):
+                value = "missing"
+            add("repository", key, str(name), value)
+    except (OSError, RuntimeError, ValueError, TypeError, KeyError, AttributeError):
+        raise ValueError(f"{key} 外部样本无法核实") from None
 
 
 def _sample_inputs(key, source, add):
@@ -292,15 +322,19 @@ class Gate:
         if not set(scope) <= TARGETS.keys():
             raise ValueError("未知回归目标")
         affected = {}
-        base = base or "HEAD"
+        base = base or ""
         partial = False
         if "development" in scope:
             revision = subprocess.run(["git", "rev-parse", "--verify", "--quiet", "--end-of-options",
-                                       f"{base}^{{tree}}"], cwd=self.repo, capture_output=True)
-            if revision.returncode:
-                print(f"无法核实影响基线 {base}，回退完整回归", file=sys.stderr)
+                                       f"{base}^{{commit}}"], cwd=self.repo, capture_output=True, text=True)
+            start = revision.stdout.strip()
+            if (not base or revision.returncode or subprocess.run(
+                    ["git", "merge-base", "--is-ancestor", start, "HEAD"],
+                    cwd=self.repo, capture_output=True).returncode):
+                print("无法核实影响基线，回退完整回归", file=sys.stderr)
                 args = ["--full"]
             else:
+                base = start
                 args = ["--affected", "--affected-base", base]
             output = subprocess.check_output([*RUNNER, *args, "--print-plan"], cwd=self.repo,
                                              env=self._environment(AFFECTED_LOCAL_GATE="1"), text=True)
@@ -475,6 +509,33 @@ class Gate:
                 or self._inspect(baseline, inputs) != evidence):
             raise ValueError("回归输入或证据已变化，须重新预览")
 
+    def _clean_commit(self):
+        head = subprocess.run(["git", "rev-parse", "--verify", "HEAD"], cwd=self.repo,
+                              capture_output=True, text=True)
+        if head.returncode:
+            return None
+        status = subprocess.run(["git", "status", "--porcelain", "--untracked-files=normal"],
+                                cwd=self.repo, capture_output=True)
+        if not status.returncode and not status.stdout:
+            return head.stdout.strip()
+        return None
+
+    def _record_verified(self, commit, state, result):
+        # A failed/new round can replace current.json. Keep the last success separately.
+        if not commit or commit != self._clean_commit():
+            return
+        reports = {name: state[name] for name in SUITES if name in state}
+        for check in result.get("checks", []):
+            if check["suite"] in ("affected", "targeted") and check["status"] == "passed":
+                reports[Path(check["evidence"]).parent.name] = check["digest"]
+        if not reports:
+            return
+        record = dict(commit=commit, round_id=state["round_id"], baseline=state["baseline"],
+                      reports=reports)
+        tmp = self.root / uuid.uuid4().hex
+        tmp.write_text(json.dumps(record))
+        tmp.replace(self.root / "verified.json")
+
     def ensure(self, baseline=None, *, diagnose=False, targets=(), required=(), base=None):
         if os.getenv("AGENT_REGRESSION_ACTIVE"):
             raise ValueError("禁止回归套件递归执行")
@@ -503,6 +564,7 @@ class Gate:
             jobs = {}
             outcome = "ERROR"
             try:
+                commit = self._clean_commit()
                 self.preflight(base)
                 plan = self._target_plan(targets, required, base)
                 result = self._ensure_locked(baseline, events, state, jobs, plan.partial)
@@ -519,6 +581,7 @@ class Gate:
                             raise ValueError("开发回归计划或证据已变化，须重新预览")
                     elif any(c["suite"] == "targeted" for c in result["checks"]):
                         self.recheck(state)
+                self._record_verified(commit, state, result)
                 outcome = "PASS"
                 return result
             finally:

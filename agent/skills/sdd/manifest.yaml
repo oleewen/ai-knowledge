@@ -46,6 +46,7 @@ distribution:
   - scripts/lib/ownership.py
   - scripts/lib/startup.py
   - scripts/lib/integration.py
+  - scripts/lib/landing_host.py
   - scripts/lib/cross.py
   - scripts/lib/recovery/__init__.py
   - scripts/lib/recovery/session.py
@@ -62,6 +63,7 @@ distribution:
   - assets/spec-template.md
   - assets/design-template.md
   - scripts/lib/acceptance.py
+  - scripts/lib/completion.py
   - scripts/lib/review.py
   - scripts/lib/verify.py
   - scripts/lib/timing.py
