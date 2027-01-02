@@ -189,3 +189,61 @@ class Resources(unittest.TestCase):
         self.approval = self.root / "APPROVAL.json"
         self.approval.write_text(json.dumps(approval))
         self.assertEqual(self.check("--accept", **returned)["changed"], ["schema/model"])
+
+    def test_physical_refill_and_start_resources(self):
+        first = dict(workspace=str(self.a), writes=["schema/model"], ports=[8080])
+        peer = dict(workspace=str(self.b), writes=["schema/model"])
+        data = dict(resource_version=2, ready=["1", "2"], active=[],
+                    candidates={"1": first, "2": peer})
+        result = self.check("--preflight", **data)
+        self.assertEqual(result["batch"], ["1", "2"])
+        for tree, behavior in ((self.a, "refund"), (self.b, "ledger")):
+            (tree / "schema/model").write_text(behavior)
+        self.assertEqual((self.a / "schema/model").read_text(), "refund")
+        self.assertEqual((self.b / "schema/model").read_text(), "ledger")
+        keys = result["resources"]
+        peer["exclusive"] = True
+        self.assertEqual(self.check("--preflight", **data)["batch"], ["1"])
+        window = dict(data, ready=["2", "1"], serial_safe=True)
+        self.assertEqual(self.check("--preflight", **window)["batch"], ["2"])
+        self.assertEqual(self.check("--preflight", **dict(window, active=[peer]))["batch"], [])
+        peer.pop("exclusive")
+        self.assertEqual(self.check("--preflight", **dict(data, active=[None]), code=1)["batch"], [])
+        for field, value in (("ports", [8080]), ("databases", ["refund"]),
+                             ("shared", [str(self.root / "cache")])):
+            first[field] = peer[field] = value
+            self.assertEqual(self.check("--preflight", **data)["batch"], ["1"])
+            peer.pop(field)
+        from scripts.lib.dispatch import propose
+        request = dict(ready=["2"], active=keys["1"], candidates={"2": keys["2"]})
+        self.assertEqual(propose(request, limit=1)["batch"], ["2"])
+        peer["ports"] = [8080]
+        blocked = self.check("--preflight", **dict(data, active=[first],
+                                                  ready=["2"]))
+        self.assertEqual(blocked["batch"], [])
+        self.assertEqual(blocked["resources"], {})
+
+    def test_physical_accept_binds_business_review_to_clean_candidate(self):
+        scope = dict(workspace=str(self.a))
+        (self.a / "refund").write_text("new route")
+        candidate = self.commit()
+        data = dict(base=self.base, declaration=scope, candidate=candidate)
+        review = dict(candidate=candidate, in_scope=True, compatible=True)
+        self.approval = self.root / "review.json"
+
+        def inspect(code, **changes):
+            record = dict(resource_version=2, base=self.base, declaration=scope,
+                          review=dict(review, **changes))
+            self.approval.write_text(json.dumps(record))
+            return self.check("--accept", code, **data)
+
+        self.assertEqual(inspect(0)["changed"], ["refund"])
+        inspect(1, in_scope=False)
+        inspect(1, compatible=None)
+        inspect(1, candidate=self.base)
+        external = self.a / "user-note"
+        external.write_text("keep")
+        inspect(1)
+        self.assertEqual(external.read_text(), "keep")
+        self.commit()
+        inspect(1)
