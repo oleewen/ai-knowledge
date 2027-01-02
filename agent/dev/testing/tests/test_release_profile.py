@@ -40,7 +40,10 @@ class ReleaseCheckout(TinyCheckout):
         env.start()
         self.addCleanup(env.stop)
         for name in ("skills/sdd", "skills/sdx-srs", "skills/kn-tag",
-                     "modules/core/foundation/common/markdown", "modules/sdx/shared", "modules/sdx/srs",
+                     "modules/core/foundation/common/filesystem", "modules/core/foundation/common/git",
+                     "modules/core/foundation/common/markdown", "modules/core/foundation/common/yaml",
+                     "modules/core/foundation/common/runtime",  # Transitive dependency of git.
+                     "modules/sdx/shared", "modules/sdx/srs",
                      "modules/knowledge/authoring/authoring/overview", "modules/knowledge/ontology/model",
                      "modules/knowledge/authoring/maintenance/tag"):
             shutil.copytree(ROOT / "agent" / name, self.repo / "agent" / name,
