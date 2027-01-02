@@ -142,6 +142,8 @@ def read_record(path, version):
     # Legacy leases can finish and release, but cannot authorize new claims.
     if isinstance(record, dict) and record.get("mode") in ("single", "dispatch"):
         keys.add("mode")
+        if "startup" in record:
+            keys.add("startup")
         if record["mode"] == "single" and "resumed_claim" in record:
             keys.add("resumed_claim")
     if "mode" in keys and "session" in record and (
