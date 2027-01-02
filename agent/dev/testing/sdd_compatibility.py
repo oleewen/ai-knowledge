@@ -14,7 +14,7 @@ LEGACY = {
     COMMON + "markdown": ("2026.1219.1", "1.0.0", {}),
 }
 CANDIDATE = {
-    "sdd": ("2026.1231.1", "2.0.0", {
+    "sdd": ("2027.0102.1", "2.0.0", {
         COMMON + "markdown": "[1.1.0, 2.0.0)", COMMON + "yaml": BASE,
         COMMON + "filesystem": "[1.3.0, 2.0.0)", COMMON + "git": "[1.1.0, 2.0.0)",
     }),
