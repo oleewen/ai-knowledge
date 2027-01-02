@@ -135,6 +135,8 @@ def rotate(feature, owner, args, plan, log, identity):
     log["history"].append(event)
 
     def guard():
+        from ..publish import require_complete
+        require_complete(feature, locked=True)
         for file, expected in versions.items():
             verify(file, expected)
         for name, change in plan["changes"].items():
@@ -178,6 +180,8 @@ def rotate(feature, owner, args, plan, log, identity):
 def recover_session(feature, args):
     lease = feature / ".sdd-owner"
     with locked(feature):
+        from ..publish import require_complete
+        require_complete(feature, locked=True)
         owner = read_record(lease, snapshot(lease))
         if not owner:
             raise ValueError("无活动占用")

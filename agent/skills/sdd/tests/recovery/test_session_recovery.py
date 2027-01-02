@@ -168,6 +168,17 @@ class SingleTransfer(test_recovery.RecoveryFixture):
         self.args = ["session-recover", self.feature]
         self.report.rename(self.root / "unused-fixture")
 
+    def test_pending_batch_prevents_reclaim_even_with_prior_approval(self):
+        plan = self.call(*self.args)
+        saved = version(self.ticket)
+        marker = self.feature / ".publish-pending.json"
+        marker.write_text("broken")
+        for options in ([], ["--owned", marker], ["--approve", plan["digest"]], ["--auto"]):
+            result = self.call(*self.args, *options, fail=True)
+            self.assertIn("未核验发布批次", str(result))
+        self.assertEqual(version(self.ticket), saved)
+        self.assertFalse((self.feature / ".sdd-recovery.json").exists())
+
     def test_interrupted_single(self):
         import yaml
         from scripts.lib.recovery import transfer

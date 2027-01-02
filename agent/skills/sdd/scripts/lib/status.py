@@ -42,9 +42,20 @@ def status(workspace, *, root=None, explicit=None, context=None, associated=None
             return _view(archived_status(path), view)
     feature = resolve_feature(workspace, root=root, explicit=explicit,
                               context=context, associated=associated)
-    snapshot = Snapshot(feature)
-    graph = inspect_feature(feature, snapshot=snapshot)
+    from .ownership import locked
+    from .publish import require_complete
+
+    blocker = None
+    with locked(feature):
+        try:
+            require_complete(feature, locked=True)
+        except (ValueError, OSError) as error:
+            blocker = str(error)
+        snapshot = Snapshot(feature)
+        graph = inspect_feature(feature, snapshot=snapshot)
     result = feature_status(feature, graph, snapshot=snapshot)
+    if blocker:
+        result.update(publication_blocker=blocker, ready=[], state="blocked")
     accepted = result["state"] == "completed"
     hints, differences = checkpoint(feature, graph["statuses"])
     stage = "delivery" if accepted else "development"
@@ -72,6 +83,8 @@ def status(workspace, *, root=None, explicit=None, context=None, associated=None
     result.update(acceptance="completed" if accepted else "pending", delivery="pending",
                   stage=stage, step=step, discrepancies=differences,
                   session=session["action"], next=action)
+    if blocker:
+        result["next"] = "manual"
     return _view(result, view)
 
 
@@ -85,5 +98,5 @@ def _view(result, view):
     }
     if view not in fields:
         raise ValueError(f"未知状态视图 {view}")
-    keys = ("ok", "errors", "state", "discrepancies") + fields[view]
+    keys = ("ok", "errors", "state", "discrepancies", "publication_blocker") + fields[view]
     return {key: result[key] for key in keys if key in result}

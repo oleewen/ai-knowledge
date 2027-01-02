@@ -48,6 +48,52 @@ class Startup(unittest.TestCase):
         return self.call(*args, "--apply", "--authorized", "--host-confirmed",
                          "--revision", plan["revision"], **kwargs)
 
+    def test_pending_batch_blocks_all_claim_paths(self):
+        marker = self.feature / ".publish-pending.json"
+        version = test_ownership.version(self.ticket)
+        flags = ["--worker", "w", "--base", self.base, *version]
+        marker.write_text("broken")
+        for args in (self.prepare, ["acquire", self.feature, "--workspace", self.main, "--run", "r"],
+                     ["single-claim", self.feature, "--workspace", self.main, *flags]):
+            self.assertIn("范围不明", str(self.call(*args, fail=True)))
+        self.assertFalse((self.feature / ".sdd-owner").exists())
+        marker.rename(self.root / "broken")
+        self.apply(self.prepare)
+        args = self.start(self.main)
+        preview = self.call(*args)
+        marker.write_text(json.dumps({"files": {"02-new.md": "pending"}}))
+        for command in (["claim", self.feature, "01", *flags],
+                        [*args, "--apply", "--authorized", "--host-confirmed",
+                         "--revision", preview["revision"], *version]):
+            self.assertIn("02-new.md", str(self.call(*command, fail=True)))
+        self.assertEqual(version, test_ownership.version(self.ticket))
+
+    def test_pending_batch_publisher_interruption_and_replay(self):
+        from tickets.test_publish import Replay
+
+        publisher = Replay()
+        publisher.feature = self.feature = self.other
+        batch = publisher.business()
+        digest = publisher.digest(batch)
+        stopped = publisher.candidate(batch, digest, "2-switch.md")
+        self.assertEqual(stopped.returncode, 77, stopped.stderr)
+        ticket = self.feature / "issues/1-switch.md"
+        version = test_ownership.version(ticket)
+        report = self.call("status", self.feature)
+        self.assertEqual(report["ready"], [])
+        self.assertIn("2-switch.md", report["publication_blocker"])
+        data = dict(active=[], candidates={"1": ["src"], "2": ["docs"]})
+        for action in ("schedule", "dispatch"):
+            result = self.request(action, data, "--limit", "2", fail=True)
+            self.assertEqual(result["batch"], [])
+            self.assertIn("未核验", result["error"])
+        self.call("single-claim", self.feature, "--workspace", self.main,
+                  "--worker", "w", "--base", self.base, *version, fail=True)
+        self.assertEqual(test_ownership.version(ticket), version)
+        resumed = publisher.candidate(batch, digest)
+        self.assertEqual(resumed.returncode, 0, resumed.stderr)
+        self.assertEqual(self.request("dispatch", data, "--limit", "2")["batch"], ["1", "2"])
+
     def test_open_scope_pins_origin_and_rechecks_inputs(self):
         preview = self.call(*self.prepare)
         lease = self.feature / ".sdd-owner"
@@ -140,6 +186,79 @@ class Startup(unittest.TestCase):
         data.update(plan["ticket_version"])
         self.request("start", data, "01", "--apply")
 
+    def test_expansion_checks_writer_before_creating_tree(self):
+        self.apply(self.prepare)
+        self.apply(self.start(self.main))
+        test_ownership.Ownership.ticket(self, "02")
+        work = self.root / "peer"
+        data = dict(run="r", worker="peer", workspace=str(work), branch="peer",
+                    base=self.base, evidence="evidence/base.txt", until="worktree",
+                    resources={"01": ["a"], "02": ["b"]})
+        (self.main / ".sdd-writer").write_text("null")
+        self.request("start", data, "02", fail=True)
+        self.assertFalse(work.exists())
+
+    def test_serial_expansion_preserves_inflight_work(self):
+        self.apply(self.prepare)
+        self.apply(self.start(self.main))
+        original = test_ownership.version(self.ticket)
+        for content in ("one", "two"):
+            (self.main / "partial").write_text(content)
+            self.git(self.main, "add", "partial")
+            self.git(self.main, "-c", "user.name=T", "-c", "user.email=t@example.org",
+                     "-c", "commit.gpgsign=false", "commit", "-qm", content)
+        head = self.git(self.main, "rev-parse", "HEAD")
+        (self.main / "partial").write_text("unfinished")
+        from tickets.test_publish import Replay
+
+        publisher = Replay()
+        publisher.feature = self.feature
+        batch = publisher.business()
+        for row, key in zip(batch["tickets"], ("02", "03")):
+            row["id"] = key
+        batch["tickets"][1]["blocked_by"] = ["01"]
+        digest = publisher.digest(batch)
+        interrupted = publisher.candidate(batch, digest, "03-switch.md")
+        self.assertEqual(interrupted.returncode, 77, interrupted.stderr)
+        peer = self.feature / "issues/02-switch.md"
+        work = self.root / "peer"
+        data = dict(run="r", worker="peer", workspace=str(work), branch="peer",
+                    base=self.base, evidence="evidence/base.txt",
+                    resources={"01": ["a"], "02": ["b"]})
+        self.assertIn("未核验", str(self.request("start", data, "02", fail=True)))
+        self.assertEqual(self.call("recover", self.feature, "01")["action"], "hold")
+        resumed = publisher.candidate(batch, digest)
+        self.assertEqual(resumed.returncode, 0, resumed.stderr)
+        self.assertEqual(self.call("status", self.feature)["ready"], ["02"])
+        unknown = self.main / ".sdd/unknown"
+        unknown.parent.mkdir()
+        unknown.write_text("unverified")
+        self.request("start", data, "02", fail=True)
+        unknown.rename(self.root / "preserved")
+        self.request("start", dict(data, base=head), "02", fail=True)
+        self.request("start", dict(data, resources={"01": ["a"], "03": ["b"]}), "03", fail=True)
+        self.assertFalse(work.exists())
+        self.call("claim", self.feature, "02", "--worker", "peer", "--base", head,
+                  "--branch", "peer", *test_ownership.version(peer), fail=True)
+        plan = self.request("start", data, "02")
+        data.update(plan["ticket_version"], revision=plan["revision"],
+                    host_confirmed=True, authorized=True)
+        result = self.request("start", data, "02", "--apply")
+        self.assertIn("baseline", result["completed"])
+        self.assertEqual(self.git(work, "rev-parse", "HEAD"), self.base)
+        self.assertFalse((work / "partial").exists())
+        self.assertEqual(self.git(self.main, "rev-parse", "HEAD"), head)
+        self.assertEqual((self.main / "partial").read_text(), "unfinished")
+        self.assertEqual(test_ownership.version(self.ticket), original)
+        self.call("update", self.feature, "02", "--worker", "peer", "--from", "claimed",
+                  "--to", "implemented", *test_ownership.version(peer))
+        review = self.request("integrate", dict(run="r", workspace=str(self.main), base=head), "02")
+        self.assertIn("01", str(review["blockers"]))
+        self.call("update", self.feature, "01", "--worker", "w", "--from", "claimed",
+                  "--to", "pending", "--reason", "interrupted", *original)
+        review = self.request("integrate", dict(run="r", workspace=str(self.main), base=head), "02")
+        self.assertIn("01", str(review["blockers"]))
+
     def test_serial_reuse_rejects_unintegrated_return(self):
         self.apply(self.prepare)
         self.apply(self.start(self.main))
@@ -155,6 +274,26 @@ class Startup(unittest.TestCase):
                   fail=True)
 
     def test_serial_integration_after_start(self):
+        self.land_first()
+        test_ownership.Ownership.ticket(self, "02", ["01"])
+        following = ["start", self.feature, "02", "--worker", "next", "--run", "r",
+                     "--workspace", self.main, "--base", self.head, "--evidence", "evidence/base.txt"]
+        self.call(*following, fail=True)
+        self.assertIn("baseline", self.apply([*following, "--returned", "01"])["completed"])
+
+    def test_expansion_after_handback_requires_latest_head_and_isolation(self):
+        self.land_first()
+        test_ownership.Ownership.ticket(self, "02", ["01"])
+        data = dict(run="r", worker="peer", workspace=str(self.root / "peer"), branch="peer",
+                    base=self.head, evidence="evidence/base.txt")
+        self.request("start", dict(data, base=self.base), "02", fail=True)
+        plan = self.request("start", data, "02")
+        data.update(plan["ticket_version"], revision=plan["revision"],
+                    host_confirmed=True, authorized=True)
+        self.assertIn("baseline", self.request("start", data, "02", "--apply")["completed"])
+        self.assertEqual(self.git(self.root / "peer", "rev-parse", "HEAD"), self.head)
+
+    def land_first(self):
         from io import StringIO
         from types import SimpleNamespace
         from unittest.mock import patch
@@ -203,11 +342,6 @@ class Startup(unittest.TestCase):
             with patch("sys.stdin", StringIO(json.dumps(data))):
                 self.assertIn("integrated", startup.command(self.args)["completed"])
         self.assertIn("integrated", self.request("integrate", data, "01")["completed"])
-        test_ownership.Ownership.ticket(self, "02", ["01"])
-        following = ["start", self.feature, "02", "--worker", "next", "--run", "r",
-                     "--workspace", self.main, "--base", self.head, "--evidence", "evidence/base.txt"]
-        self.call(*following, fail=True)
-        self.assertIn("baseline", self.apply([*following, "--returned", "01"])["completed"])
 
     def test_remaining_commands_report_gaps_without_advancing_ticket(self):
         self.apply(self.prepare)
@@ -239,7 +373,9 @@ class Startup(unittest.TestCase):
         fd = os.open(self.feature, os.O_RDONLY)
         try:
             fcntl.flock(fd, fcntl.LOCK_EX)
-            self.apply(self.prepare, fail=True)
+            self.call(*self.prepare, fail=True)
+            self.call(*self.prepare, "--apply", "--authorized", "--host-confirmed",
+                      "--revision", with_lock["revision"], fail=True)
         finally:
             os.close(fd)
         self.assertFalse((self.feature / ".sdd-owner").exists())

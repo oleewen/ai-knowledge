@@ -170,6 +170,10 @@ def dispatch(args, *, startup=None, check=None):
     with locked(feature):
         from .recovery.transfer import require_idle
         require_idle(feature)
+        assigning = acquiring or args.action == "claim"
+        if assigning:
+            from .publish import require_complete
+            require_complete(feature, locked=True)
         old = snapshot(lease)
         owner = read_record(lease, old)
         if acquiring:
@@ -215,6 +219,8 @@ def dispatch(args, *, startup=None, check=None):
             check_checkout = None
 
             def guard():
+                if assigning:
+                    require_complete(feature, locked=True)
                 if check_checkout:
                     check_checkout()
                 verify(lease, old)
@@ -268,16 +274,33 @@ def dispatch(args, *, startup=None, check=None):
                 if args.action == "integrate":
                     from .integration import clean_head
                     branch = tickets.get(path).header.get("claim", {}).get("branch")
+                    if owner.get("startup"):
+                        from .startup import outstanding_serial, prepared
+                        _, pin = prepared(owner, token, feature)
+                        if (branch != pin["checkout"]["branch"]
+                                and outstanding_serial(feature, owner, token, graph)):
+                            raise ValueError("串行票尚未核实交回")
 
                     def check_checkout():
                         if clean_head(workspace, branch)[1] != args.expected_head:
                             raise ValueError("登记前集成头变化")
-                elif args.action == "claim" and "integrated_heads" in graph:
-                    from .integration import require_serial_start
-                    issue = tickets.get(path).header["id"]
+                elif args.action == "claim":
+                    isolated = False
+                    if owner.get("startup"):
+                        from .startup import prepared, require_verified_base
+                        if not check or not getattr(args, "allocation", None):
+                            raise ValueError("已准备的编排须通过 start 核实工作区与资源")
+                        _, pin = prepared(owner, token, feature)
+                        isolated = args.branch != pin["checkout"]["branch"]
+                    if "integrated_heads" in graph:
+                        from .integration import require_serial_start
+                        issue = tickets.get(path).header["id"]
 
-                    def check_checkout():
-                        require_serial_start(args, owner, graph, issue)
+                        def check_checkout():
+                            if isolated:
+                                require_verified_base(workspace, graph, pin, args.base)
+                            else:
+                                require_serial_start(args, owner, graph, issue)
                 status, data = prepare_change(args, owner, token, graph, path, versions)
                 if args.action == "integrate" and check:
                     check()  # The host's landing checks may have changed baseline evidence.
