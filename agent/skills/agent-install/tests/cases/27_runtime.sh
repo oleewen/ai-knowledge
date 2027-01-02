@@ -5,7 +5,7 @@ fixture_setup
 # 原样取新版模块清单，按实际依赖复制隔离源。
 roots=sdx/architecture,knowledge/instance/cli
 "$TEST_PYTHON" -B - "$ROOT_DIR/agent" "$meta/agent" "$roots" <<'PY'
-import shutil, sys
+import shlex, shutil, sys
 from pathlib import Path
 import yaml
 
@@ -24,6 +24,13 @@ while pending:
     pending.extend(Path("modules", name) for name in data.get("dependencies", {}))
     shutil.copytree(root, target / path, dirs_exist_ok=True, ignore=shutil.ignore_patterns(
         "tests", "__pycache__", "*.pyc", ".DS_Store", ".pytest_cache"))
+    # 隔离源只含运行时依赖，按原清单声明为模块生成导出路径测试。
+    if "tests" in data["distribution"].get("dev", []):
+        tests = target / path / "tests"
+        tests.mkdir()
+        checks = [f"test -e {shlex.quote(item)}" for item in data["exports"].values()]
+        (tests / "test_exports.sh").write_text(
+            'set -e\ncd "$(dirname "$0")/.."\n' + "\n".join(checks) + '\necho "exports OK"\n')
 PY
 # 安装时保留消费端已有的工作区配置。
 mkdir -p "$store"

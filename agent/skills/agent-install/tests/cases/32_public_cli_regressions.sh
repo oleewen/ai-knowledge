@@ -22,6 +22,12 @@ echo 'not: [' >"$demo/manifest.yaml"
 package skill broken
 echo 'not: [' >"$meta/agent/skills/broken/manifest.yaml"
 reject preview --meta "$meta" --packages broken
+# 独立根仍可预览，执行前的仓级预检必须拦截坏清单。
+preview --meta "$meta" --packages agent-publish
+reject apply --meta "$meta" --packages agent-publish --approve "$(approval)"
+assert_contains "回归预检失败" "$log"
+package skill broken
+package skill demo
 install_packages agent-publish
 assert_file_exists "$ide/agent-publish/SKILL.md"
 assert_file_exists "$store/modules/platform/distribution/publishing/__init__.py"
