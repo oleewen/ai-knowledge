@@ -7,8 +7,6 @@ description: >
 
 # SDD
 
-识别目标 → 选用框架 → 需求澄清 → 设计实现 → 交付归档 → 复盘改进
-
 ## 边界
 
 | 负责 | 不负责 |
@@ -17,11 +15,11 @@ description: >
 
 ## 最短路径
 
-先读[授权与停点](references/gates.md)和[工作流](references/workflow.md)。从[索引](references/README.md)按需加载当前框架、阶段、能力和操作契约。已读且未变化的不重读。异常才查[写权恢复](references/contracts/execution-recovery.md)或[排障](references/gotchas.md)。
+启动时同批核实[全局门禁](references/gates.md)和[工作流](references/workflow.md)，由工作流定位当前阶段。仅维护或审计时查[参考索引](references/README.md)，异常时查[排障](references/gotchas.md)。
 
 ## 最少输入 / 风险约束
 
-按[门禁](references/gates.md)核对项目位置、目标、终点和禁令。新任务按本次指定、项目默认、ToSpec 选择，接续沿用原框架。风险升级时补齐必检。
+按[门禁](references/gates.md)核对项目位置、目标、终点和禁令。风险升级时补齐必检。
 
 ## 产出
 
