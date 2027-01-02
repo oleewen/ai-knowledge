@@ -44,15 +44,17 @@ class LandingHost(unittest.TestCase):
         shutil.copytree(test_ownership.CLI.parent, scripts)
         (deploy / "modules").symlink_to(test_ownership.CLI.parents[3] / "modules")
         self.cli = scripts / "sdd.py"
-        self.proof = deploy / "approval.json"
+        self.proof = deploy / "sdd-landing.json"
         policy = scripts / "lib/landing_host.py"
-        policy.write_text(policy.read_text().replace(
-            "APPROVAL = None", f"APPROVAL = Path({str(self.proof)!r})"))
+        location = 'Path("/private/etc" if sys.platform == "darwin" else "/etc")'
+        source = policy.read_text()
+        self.assertIn(location, source)
+        policy.write_text(source.replace(location, f"Path({str(deploy)!r})"))
 
     def invoke(self, apply=False, fail=False):
         f = self.fixture
         result = subprocess.run([sys.executable, "-I", "-B", self.cli, "integrate", f.feature,
-                                 "01", *(["--apply"] if apply else [])],
+                                 self.grant["issue"], *(["--apply"] if apply else [])],
                                 input=json.dumps(self.request), text=True, capture_output=True,
                                 env=dict(os.environ, SDD_TOKEN=f.token))
         self.assertEqual(result.returncode, int(fail), result.stdout + result.stderr)
@@ -63,6 +65,91 @@ class LandingHost(unittest.TestCase):
         plan = self.invoke()
         self.request.update(plan["ticket_version"], revision=plan["revision"],
                             authorized=True, host_confirmed=True)
+
+    def test_serial_then_parallel_to_acceptance(self):
+        self.prepare()
+        f = self.fixture
+        self.preview()
+        first = self.invoke(True)["candidate"]
+        second = test_ownership.Ownership.ticket(f, "02", ["01"])
+        work = f.root / "worker"
+        f.apply(["start", f.feature, "02", "--run", "r", "--worker", "w", "--branch", "task",
+                 "--workspace", work, "--base", first, "--evidence", "evidence/base.txt"])
+        (work / "02").write_text("next\n")
+        f.git(work, "add", "02")
+        f.git(work, "commit", "-qm", "next")
+        f.call("update", f.feature, "02", "--worker", "w", "--from", "claimed",
+               "--to", "implemented", *test_ownership.version(second))
+        commit = f.git(work, "rev-parse", "HEAD")
+        trial = f.root / "trial"
+        f.git(f.main, "worktree", "add", "-qb", "trial", trial)
+        claim = yaml.safe_load(second.read_text().split("---")[1])["claim"]
+        self.grant.update(issue="02", claim=claim["signature"], commit=commit,
+                          ticket=[second.stat().st_ino, second.stat().st_mtime_ns, test_ownership.version(second)[3]],
+                          source=str(work), trial=str(trial), branch="trial", scope="approved change for 02",
+                          tree=f.git(work, "rev-parse", "HEAD^{tree}"))
+        self.request = dict(run="r", workspace=str(f.main), base=first, commit=commit,
+                            expected_head=first, self_check="unit passed")
+        self.preview()
+        head = self.invoke(True)["candidate"]
+        self.assert_acceptance({"01": first, "02": head}, {"01": f.ticket, "02": second})
+
+    def assert_acceptance(self, heads, paths):
+        from hashlib import sha256
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from scripts.lib import startup
+        from scripts.lib.acceptance import requirements_digest
+
+        f = self.fixture
+        head = heads["02"]
+        context = dict(commands="test", environment="ci", published_issues=list(paths),
+                       complex_parallel=True, main="main", implementers=["w"], verifier="qa", impact="diff")
+        record = dict(format_version=1, version=head, dirty="clean", environment="ci",
+                      commands="test", standards="pass", behavior="pass", verdict="pass")
+        for key, path in paths.items():
+            row = dict(record, requirements=requirements_digest(f.feature, key), results=["works"])
+            path.write_text(path.read_text().replace("[ ]", "[x]") +
+                            "\n```yaml\n" + yaml.safe_dump(row) + "```\n")
+        report = f.feature / "evidence/acceptance.md"
+        report.write_text("```yaml\n" + yaml.safe_dump(dict(
+            record, requirements=requirements_digest(f.feature), verifier="qa",
+            impact_analysis="diff", results={key: "works" for key in paths})) + "```\n")
+        proof = f.feature / "evidence/replay.txt"
+        proof.write_text("isolated replay")
+        ref = {"evidence/replay.txt": sha256(proof.read_bytes()).hexdigest()}
+        consumers = {k: ["complete"] for k in ("F01", "F02", "F03", "F04", "F05", "F06", "R06")}
+        facts = dict(candidate=head, published_issues=list(paths), evidence="round",
+                     verification=dict(ok=True, phase="verified", candidate=head, tickets=heads,
+                                       targets=["development"], gaps=[], tree=str(f.main), scope={k: k for k in paths},
+                                       reviews={"high": "not_applicable"},
+                                       checks=[dict(identity="unit", status="passed")]),
+                     tickets={key: dict(candidate=head, review="pass", high_risk=False,
+                                         results=["works"], checks=["unit"]) for key in paths},
+                     overall=dict(candidate=head, review="pass", coverage=list(paths),
+                                  reviewer="reviewer", verifier="qa", verdict="pass", gaps=[]),
+                     consumers=consumers, compatibility=dict(
+                         candidate=head, auditor="audit", legacy_calls=[], gaps=[],
+                         migration={k: {"complete": ref} for k in consumers},
+                         signature=ref, recovery=ref, upgrade=ref, installation=ref, history=ref))
+        data = dict(run="r", workspace=str(f.main), base=head, candidate=head,
+                    published_issues=list(paths), evidence="round", targets=["development"])
+        args = SimpleNamespace(operation="complete", feature=f.feature, root=None, apply=False)
+        with patch.dict(os.environ, SDD_TOKEN=f.token, SDD_ACCEPTANCE_CONTEXT=json.dumps(context)), \
+                patch.object(startup, "COMPLETION_POLICY", lambda *_: facts):
+            original = paths["02"].read_text()
+            paths["02"].write_text(original.replace("unit passed", "tampered"))
+            with self.assertRaisesRegex(ValueError, "集成记录失效"):
+                startup.review(args, data.copy())
+            paths["02"].write_text(original)
+            plan = startup.review(args, data.copy())
+            self.assertEqual(plan["ready"], list(paths), plan)
+            args.apply = True
+            result = startup.review(args, dict(data, authorized=True, host_confirmed=True,
+                                               revision=plan["revision"]))
+            self.assertEqual(result["resolved"], list(paths))
+            self.assertEqual(result["acceptance"], "completed", result)
+            self.assertEqual(result["delivery"], "pending")
 
     def test_serial(self):
         self.prepare()
@@ -88,6 +175,22 @@ class LandingHost(unittest.TestCase):
         self.assertEqual(result["candidate"], f.git(trial, "rev-parse", "HEAD"))
         self.assertEqual(result["candidate"], f.git(f.main, "rev-parse", "HEAD"))
 
+    def test_cross_read_only_and_revoked_grant(self):
+        self.prepare_cross()
+        f = self.fixture
+        version = test_ownership.version(f.ticket)
+        self.preview()
+        approved = self.request
+        self.request = dict(run="r", workspace=str(f.main), base=f.base)
+        self.assertIn("implemented", self.invoke()["completed"])
+        self.request = approved
+        self.proof.chmod(0o666)
+        self.assertIn("权限不可信", str(self.invoke(True, fail=True)))
+        self.proof.rename(self.proof.with_suffix(".withdrawn"))
+        self.assertIn("缺少宿主授权", str(self.invoke(True, fail=True)))
+        self.assertEqual(f.git(f.main, "rev-parse", "HEAD"), f.base)
+        self.assertEqual(version, test_ownership.version(f.ticket))
+
     def test_unapproved_candidate_stops_before_fast_forward(self):
         self.prepare_cross()
         f = self.fixture
@@ -95,6 +198,12 @@ class LandingHost(unittest.TestCase):
         version = test_ownership.version(f.ticket)
         self.preview()
         self.assertIn("净差异未经批准", str(self.invoke(True, fail=True)))
+        from scripts.lib.recovery.baseline import signed_record
+
+        report, = f.feature.glob(".sdd-failure-*")
+        failure = json.loads(report.read_bytes())
+        self.assertTrue(signed_record(f.token, "failure:01", failure))
+        self.assertFalse(signed_record(f.token, "failure:01", dict(failure, output="forged")))
         self.assertEqual(f.git(f.main, "rev-parse", "HEAD"), f.base)
         self.assertEqual(version, test_ownership.version(f.ticket))
 
@@ -102,7 +211,9 @@ class LandingHost(unittest.TestCase):
         self.prepare()
         version = test_ownership.version(self.fixture.ticket)
         self.request.update(authorized=True, host_confirmed=True)
-        self.assertIn("缺少宿主授权", str(self.invoke(fail=True)))
+        plan = self.invoke()
+        self.request.update(plan["ticket_version"], revision=plan["revision"])
+        self.assertIn("缺少宿主授权", str(self.invoke(True, fail=True)))
         for fields in (dict(commit="0" * 40), dict(returned=["w"]), dict(scope=""),
                        dict(checks=[]), dict(checks=["touch marker"]), dict(self_check="other")):
             self.proof.write_text(json.dumps(dict(self.grant, **fields)))

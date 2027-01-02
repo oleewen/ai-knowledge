@@ -1,7 +1,7 @@
 """Deployment-owned landing authority. Never discover grants from CLI, env or project.
 
-After consumer qualification the trusted installation may pin an absolute path
-in a host-only directory. Only the independent coordinator may publish there.
+The independent coordinator publishes sdd-landing.json in the system configuration
+directory. An absent grant leaves the legacy read-only preview available.
 A grant attests the whole immutable claim-to-commit range, self-check, complete
 writer roster and project-required check set. Withdraw it to revoke authority.
 """
@@ -15,7 +15,8 @@ from .dispatch import string_keys, unique_fields
 from .recovery.baseline import git
 from .workspace import snapshot, verify
 
-APPROVAL = None
+HOST = Path("/private/etc" if sys.platform == "darwin" else "/etc")
+APPROVAL = HOST / "sdd-landing.json"
 GATE = "agent/dev/testing/regression.py"
 PREFLIGHT = """
 import sys
@@ -43,18 +44,26 @@ def preflight(root, base):
     return True
 
 
+def verify_grant(stamp):
+    info = APPROVAL.stat()
+    if info.st_uid != HOST.stat().st_uid or info.st_mode & 0o022 or info.st_nlink != 1:
+        raise ValueError("宿主授权文件权限不可信")
+    verify(APPROVAL, stamp)
+
+
 def bind(issue, claim, main, target, data, ticket):
-    if APPROVAL is None:
+    if APPROVAL is None or not APPROVAL.is_absolute():
         return None
-    if (not APPROVAL.is_absolute() or APPROVAL.resolve() != APPROVAL
+    if (APPROVAL.resolve() != APPROVAL
             or APPROVAL.is_relative_to(main)
             or not APPROVAL.is_file() and APPROVAL.exists()):
         raise ValueError("宿主授权路径无效")
     stamp = snapshot(APPROVAL)
     if not stamp:
-        raise ValueError("缺少宿主授权")
+        return None
+    verify_grant(stamp)
     grant = json.loads(APPROVAL.read_bytes(), object_pairs_hook=unique_fields)
-    verify(APPROVAL, stamp)
+    verify_grant(stamp)
     expected = dict(issue=issue, ticket=list(ticket), claim=claim["signature"], target=target,
                     **{k: data.get(k) for k in ("commit", "expected_head", "self_check")})
     cross = claim["branch"] != target
@@ -95,7 +104,7 @@ class Authority:
         self.stamp = stamp
 
     def validate(self):
-        verify(APPROVAL, self.stamp)
+        verify_grant(self.stamp)
 
     def cross(self):
         self.validate()
