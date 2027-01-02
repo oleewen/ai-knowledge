@@ -13,10 +13,12 @@ import sys
 from pathlib import Path
 
 if __package__:
+    from . import acceptance
     from ..receipt import read_evidence
     from ..reporting import diagnostic, log_result
 else:
     sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+    from dev.testing.repository import acceptance
     from dev.testing.receipt import read_evidence
     from dev.testing.reporting import diagnostic, log_result
 
@@ -318,8 +320,10 @@ def summarize(root: Path, *, round_id: str = "", baseline: str = "", repo=None, 
                 status, errors = "ERROR", [str(exc)]
         else:
             report = _report(folder / "report.json")
-            validator = _validate_architecture if name == "architecture" else _validate_standard
-            status, errors = validator(report, folder, round_id, baseline)
+            if name == "architecture":
+                status, errors = _validate_architecture(report, folder, round_id, baseline)
+            else:
+                status, errors = acceptance.validate(gate.repo, root, folder, report, state)
         if events is not None:
             events.append(("execute", name, begin, diagnostic("now")))
         checks[name] = dict(status=status, evidence=str(folder.relative_to(root) / "report.json"))
@@ -367,8 +371,12 @@ def prepare(repo, events, results_dir=None):
     with (architecture / "report.json").open("xb") as output:
         subprocess.run([sys.executable, "-B", repo / "agent/dev/architecture/cli.py"],
                        cwd=repo, env=env, stdout=output, check=True)
-    subprocess.run(["bash", gate.runner, "--suite", "install", "--results-dir", extra / "install"],
-                   cwd=repo, env=env, stdout=sys.stderr, check=True)
+    install = extra / "install"
+    try:
+        acceptance.execute(repo, root, install, state)
+    except (OSError, ValueError, subprocess.CalledProcessError) as exc:
+        with (install / "report.json").open("x") as output:
+            json.dump(dict(round_id=round_id, baseline=baseline, error=str(exc)), output)
     result = summarize(root, round_id=round_id, baseline=baseline, repo=repo,
                        events=events, extra_root=extra)
     report = _export_full(root / "full", results_dir, state["full"]) if results_dir else None
