@@ -221,6 +221,26 @@ class Gate:
         if result.stderr:
             print(result.stderr, file=sys.stderr, end="")
 
+    def ticket_preflight(self, base, *, require_partial=False):
+        """Run the approved ticket range without publishing formal evidence."""
+        if os.getenv("AGENT_REGRESSION_ACTIVE"):
+            raise ValueError("禁止回归套件递归执行")
+        plan = self._target_plan(["development"], (), base)
+        if not plan.partial:
+            if require_partial:
+                raise ValueError("影响范围已扩大，须重新预览")
+            return self.preflight(base)
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp) / "affected"
+            env = self._environment(AFFECTED_LOCAL_GATE="1")
+            subprocess.run([*RUNNER, "--affected", "--affected-base", plan.base,
+                            "--strict", "--results-dir", folder], cwd=self.repo,
+                           env=env, check=True, stdout=sys.stderr)
+            expected = "".join(f"{label} {key}\n" for key, label in plan.affected.items())
+            subprocess.run([sys.executable, "-B", self.runner.with_name("affected.py"),
+                            "--root", self.repo, "--base", plan.base, "--verify-local", folder],
+                           cwd=self.repo, env=env, check=True, input=expected, text=True)
+
     def _run(self, name, *args, **extra):
         env = self._environment(**extra)
         return subprocess.run(["bash", self.runner, *SUITES[name], *args], cwd=self.repo,
@@ -428,7 +448,10 @@ class Gate:
         plan = self._target_plan(targets, required, base)
         details = {}
         state = self.preview(details=details)
-        return self._resolve(state, details, plan, execute=False)
+        result = self._resolve(state, details, plan, execute=False)
+        if plan.partial:
+            result["partial"] = True
+        return result
 
     def _resolve(self, state, details, plan, *, execute, executed=()):
         result = self._diagnosis(state, details, plan, executed)
@@ -572,8 +595,9 @@ class Gate:
             outcome = "ERROR"
             try:
                 commit = self._clean_commit()
-                self.preflight(base)
                 plan = self._target_plan(targets, required, base)
+                if not plan.partial:
+                    self.preflight(base)
                 result = self._ensure_locked(baseline, events, state, jobs, plan.partial)
                 if diagnose or targets or required:
                     executed = {event[1] for event in events if event[0] in ("execute", "retry")}

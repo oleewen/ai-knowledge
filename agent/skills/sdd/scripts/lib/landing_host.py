@@ -23,7 +23,8 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path.cwd()))
 from agent.dev.testing.regression import Gate
-Gate(Path.cwd()).preflight(base=sys.argv[1])
+gate = Gate(Path.cwd())
+getattr(gate, "ticket_preflight", gate.preflight)(base=sys.argv[1])
 """
 
 

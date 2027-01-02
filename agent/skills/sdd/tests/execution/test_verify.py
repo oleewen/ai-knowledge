@@ -77,6 +77,52 @@ class Gate:
         self.data["candidate"] = self.commit("project")
         return self.root / ".git/runs"
 
+    def test_ticket_and_development_dispatch_only_selected_checks(self):
+        import shutil
+        from scripts.lib import landing_host
+        try:
+            from agent.dev.testing.tests.test_regression import TinyCheckout
+        except ModuleNotFoundError as exc:
+            if exc.name != "agent":
+                raise
+            self.skipTest("需在 PYTHONPATH 提供工程入口")
+        TinyCheckout.setUp(self)
+        with self.rules.open("a") as stream:
+            stream.write('echo "$@" >> "$ROOT/.git/dispatch"\n')
+        shutil.copytree(self.repo / "agent", self.root / "agent",
+                        ignore=shutil.ignore_patterns("__pycache__", "*.pyc", ".pytest_cache"))
+        module = self.root / "agent/modules/demo"
+        tests = module / "tests"
+        tests.mkdir(parents=True)
+        (module / "manifest.yaml").write_text("kind: module\nname: demo\n")
+        (tests / "suites.yaml").write_text("suites: [{id: demo, runner: unittest, path: .}]\n")
+        shutil.copy(self.case, tests)
+        self.git("add", "agent")
+        base = self.commit("origin")
+        (module / "change.py").touch()
+        self.git("add", "agent")
+        self.git("-c", "user.name=test", "-c", "user.email=test@example.org", "commit", "-qm", "change")
+        head = self.git("rev-parse", "HEAD")
+        trace = self.root / ".git/dispatch"
+
+        def dispatched():
+            return [line.split()[0] for line in trace.read_text().splitlines()
+                    if line.startswith(("--affected ", "--preflight")) and "--print-plan" not in line]
+
+        self.assertTrue(landing_host.preflight(self.root, base))
+        self.assertEqual(["--affected"], dispatched())
+        result = self.verify(candidate=head, base=base)
+        self.assertTrue(result["ok"], result)
+        self.assertFalse(result["regression_ready"])
+        self.assertEqual(["--affected", "--affected"], dispatched())
+        self.assertTrue(landing_host.preflight(self.root, self.a))
+        self.assertEqual(["--affected", "--affected", "--preflight"], dispatched())
+
+        (tests / self.case.name).write_text("raise AssertionError('selected consumer')\n")
+        self.git("-c", "user.name=test", "-c", "user.email=test@example.org", "commit", "-qam", "broken")
+        with self.assertRaisesRegex(ValueError, "demo"):
+            landing_host.preflight(self.root, base)
+
     def test_review_before_execution_and_delta_after_valid_result(self):
         runs = self.project()
         early = self.verify(reviews={"high": "pending", "regular": "passed"})

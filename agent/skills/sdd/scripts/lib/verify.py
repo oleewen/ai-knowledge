@@ -170,13 +170,14 @@ def previous(root, data, out):
 
 def project(root, data, out, authorize):
     out["phase"] = "preflight"
-    gate(root, out, "preflight", base=out["base"])
     targets = out["targets"].copy()
     if not out["base"] and "development" in targets:
         targets.remove("development")
         if "regression" not in targets:
             targets.append("regression")
     options = dict(targets=targets, required=data["required"], base=out["base"])
+    if targets != ["development"]:
+        gate(root, out, "preflight", base=out["base"])
     state = gate(root, out, "inspect", **options)
     out["environment"] = {k: v for k, v in state["inputs"].items() if k != "repository"}
     out["plan"] = [row.copy() for row in state["checks"]]
@@ -189,6 +190,8 @@ def project(root, data, out, authorize):
             if incremental["baseline"] != state["baseline"] or incremental["inputs"] != state["inputs"]:
                 raise ValueError("影响分析期间输入变化")
             state = incremental
+        if state.get("partial") is not True:
+            gate(root, out, "preflight", base=options["base"])
     preview = authorize is not None and not authorize(out, state)
     reviews = data["reviews"]
     if not isinstance(reviews, dict) or reviews.get("candidate", out["candidate"]) != out["candidate"]:
@@ -254,7 +257,10 @@ def execute(root, out, state, options):
         if command not in out["executed"]:
             out["executed"].append(command)
             try:
-                run(root, out, command)
+                if not full and command == affected and state.get("partial") is True:
+                    gate(root, out, "ticket_preflight", base=options["base"], require_partial=True)
+                else:
+                    run(root, out, command)
             except (ValueError, OSError):
                 row.update(status="failed", reason="execution")
                 raise
