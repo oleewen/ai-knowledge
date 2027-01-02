@@ -32,6 +32,7 @@ distribution:
   - scripts/lib/status.py
   - scripts/lib/state.py
   - assets/ticket-template.md
+  - scripts/lib/business.py
   - scripts/lib/tickets.py
   - scripts/lib/publish.py
   - scripts/lib/schedule.py

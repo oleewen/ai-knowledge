@@ -10,6 +10,7 @@ import re
 import yaml
 
 from .evidence_core.requirements import TicketLoader, verified_references
+from . import business
 from .workspace import resolve_issue
 
 # scripts/sdd.py and direct API callers add only the skill root.
@@ -208,7 +209,22 @@ def parse_ticket(path):
         if not content[a:b].strip():
             raise ValueError(f"缺少 {name}")
     _, left, right = sections["Outcome"]
-    source = read_source(content[left:right].decode().replace("\r\n", "\n"))
+    headings = [h for h in parsed["sections"]
+                if h["level"] == 3 and left < h["start_byte"] < right]
+    visible = bytearray(content[left:right])
+    for region in parsed["excluded"]:
+        start, end = region["start_byte"], region["end_byte"]
+        if region["kind"] == "fence" and left <= start < right:
+            visible[start - left:end - left] = re.sub(rb"[^\r\n]", b" ", content[start:end])
+    outcome = visible.decode().replace("\r\n", "\n")
+    markers = re.findall(r"(?m)^SDD-Snapshot-(\S*)", outcome)
+    versions = [h["heading"] for h in headings if h["heading"].startswith("SDD 设计快照")]
+    if versions == [business.HEADING] and markers == ["v2"]:
+        source = business.read(content, left, right, headings, visible)
+    elif versions in ([], [SOURCE_HEADING[4:]]) and markers in ([], ["v1"]):
+        source = read_source(outcome)
+    else:
+        raise ValueError("设计快照重复、缺失或版本未知")
     if source is not None:
         for name in ("Verification", "Evidence"):
             if name not in sections:
