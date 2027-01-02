@@ -44,6 +44,7 @@ FAIL_FAST=0
 AFFECTED_BASE_ARGS=()
 AFFECTED_REASON=''
 AFFECTED_CASES=''
+PREFLIGHT=0
 STRICT=0
 RELEASE=0
 
@@ -55,6 +56,7 @@ usage() {
   --affected       显式 Affected
   --quick          quick 包套件及 ${REPOSITORY_QUICK[*]}
   --full           快速检查和所有常规包套件
+  --preflight      仅核对 Full、依赖、架构及安装引用，可指定 --affected-base
   --print-plan     只列出标签与完整套件身份
   --list           列出场景模块或 Affected/Quick/Full 选集后退出
   --suite NAME     仅运行指定套件（短名、路径，或 integration / model-version / install / release / compatibility / repository / cutover / architecture）
@@ -78,6 +80,7 @@ parse_args() {
     --affected) MODE='affected'; shift ;;
     --strict) STRICT=1; shift ;;
     --release) RELEASE=1; shift ;;
+    --preflight) PREFLIGHT=1; shift ;;
     --print-plan) LIST=2; shift ;;
     --list) LIST=1; shift ;;
     --quick) MODE='quick'; shift ;;
@@ -279,7 +282,9 @@ dispatch() {
     run_integration "$AFFECTED_CASES"
   elif [[ "$key" == *:* ]]; then
     local cases=''
-    [[ -z "$RESULTS_DIR" ]] || cases="$(suite_log_path "$1").cases"
+    if [[ -n "$RESULTS_DIR" || "$MODE" == full ]]; then
+      cases="$(suite_log_path "$1").cases"
+    fi
     TEST_CASE_DIR="$cases" PATH="$(dirname "$BASH5"):$PATH" "$PYTHON" -B "$ROOT/agent/dev/testing/discovery.py" "$ROOT" --suite "$key"
   else
     run_suite "$key"
@@ -294,6 +299,12 @@ plan_suites() {
 
 main() {
   parse_args "$@"
+  if (( PREFLIGHT )); then
+    [[ -z "$SUITE$RESULTS_DIR" && "$LIST" == 0 && "$RELEASE" == 0 ]] || test_fail "--preflight 需独立执行"
+    MODE=full
+    RUN_INTEGRATION=0
+    STRICT=1
+  fi
   if [[ "$LIST" == 0 && -n "$RESULTS_DIR" ]]; then
     mkdir -m 700 -- "$RESULTS_DIR" || exit 1
     printf '%s\n' '{"complete": false, "results": []}' >"$RESULTS_DIR/report.json"
@@ -348,6 +359,27 @@ main() {
     suites=("${REPOSITORY_QUICK[@]}")
   fi
   plan="$(plan_suites "${suites[*]}")"
+  local -a check=("$PYTHON" -B "$ROOT/agent/dev/testing/preflight.py" "$ROOT")
+  local -a required=("${REPOSITORY_QUICK[@]}")
+  local project="${REPOSITORY_PREFLIGHT:-0}"
+  if [[ "$MODE" == full && "$LIST" != 1 && ( "$project" == 1 || "$PREFLIGHT" == 1 ) ]]; then
+    check+=(--project)
+    if (( RUN_INTEGRATION && ! RELEASE )); then required+=(integration); fi
+    check+=(--repository "${required[@]}")
+    local -a extra=()
+    if (( PREFLIGHT || LIST == 0 )); then
+      extra=(--consumers "${AFFECTED_BASE_ARGS[@]}")
+    fi
+    "${check[@]}" "${extra[@]}" <<<"$plan"
+    if (( PREFLIGHT )); then return 0; fi
+  elif [[ "$LIST" == 0 && "$project" == 1 &&
+          ( "$SUITE" == integration || "$RUN_INTEGRATION" == 1 ) ]]; then
+    # A standalone integration run has no Full plan. Check it without dispatching Full.
+    local full_plan
+    full_plan="$(MODE=full STRICT=1 plan_suites "${required[*]}")"
+    "${check[@]}" --project --consumers "${AFFECTED_BASE_ARGS[@]}" \
+      --repository "${required[@]}" <<<"$full_plan"
+  fi
   if [[ "$LIST" == 2 ]]; then
     printf '%s\n' "$plan"
     return
@@ -399,6 +431,9 @@ main() {
   if [[ -z "$SUITE" && "$RUN_INTEGRATION" == 0 ]]; then
     printf '未执行范围：integration（agent/dev/integration/test_*.py）\n'
     [[ "$MODE" == full ]] || printf 'integration integration\n' >>"$SUITE_LOG_DIR/plan"
+  fi
+  if [[ "$MODE" == full && "$project" == 1 ]]; then
+    "${check[@]}" --received "$SUITE_LOG_DIR" <<<"$plan" || FAILED=$((FAILED + 1))
   fi
   "$PYTHON" -B "$ROOT/agent/dev/testing/reporting.py" "$RESULTS_DIR" "$SUITE_LOG_DIR"
 

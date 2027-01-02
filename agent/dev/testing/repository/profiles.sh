@@ -1,4 +1,10 @@
 # 仓库自身的快速检查。包测试由 runner.py 读取包声明。
+# 精简运行库也复用此入口。仓库检查由架构目录或 SDD 包标识，缺少任一项仍须报错。
+REPOSITORY_PREFLIGHT=0
+if [[ -d "$ROOT/agent/dev/architecture" || -d "$ROOT/agent/skills/sdd" ||
+      ( -d "$ROOT/agent/skills" && -f "$ROOT/agent/dev/testing/preflight.py" ) ]]; then
+  REPOSITORY_PREFLIGHT=1
+fi
 REPOSITORY_QUICK=(bash-guard shared-runtime test-core testing-tests link-reachable bootstrap evaluation-routing high-risk-acceptance)
 
 run_suite() {
