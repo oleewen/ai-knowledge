@@ -147,6 +147,35 @@ exit 2
         subprocess.run(["bash", self.testing / "run.sh", "--full", "--no-integration"],
                        cwd=self.repo, check=True)
 
+    def test_measurement_write_failure_does_not_change_evidence(self):
+        from agent.dev.testing.regression import Gate
+        gate = Gate(self.repo)
+        gate.root.mkdir()
+        target = self.repo.parent / "outside"
+        target.mkdir()
+        (gate.root / "measurements").symlink_to(target)
+        with self.assertLogs(level="WARNING") as warnings:
+            first = gate.ensure()
+        self.assertIn("计时未知", str(warnings.output))
+        gate.recheck(first)
+        self.assertTrue(first["ready"])
+        self.assertFalse(list(target.iterdir()))
+
+    def test_broken_diagnostics_preserve_gate_decisions(self):
+        (self.testing / "measurement.py").write_text("raise OSError('offline')\n")
+        command = [sys.executable, "-B", "-m", "agent.dev.testing.regression"]
+        for fail in (False, True):
+            if fail:
+                self.case.write_text(self.case.read_text().replace("True)", "False)"))
+            result = subprocess.run(command, cwd=self.repo, capture_output=True, text=True)
+            self.assertIn("计时未知", result.stderr)
+            if fail:
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("integration 回归失败", result.stderr)
+            else:
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertTrue(json.loads(result.stdout)["ready"])
+
     def test_reuse_and_repair_only_missing_evidence(self):
         from agent.dev.testing.regression import Gate
         gate = Gate(self.repo)
@@ -165,6 +194,18 @@ exit 2
         self.assertEqual(repaired["round_id"], first["round_id"])
         self.assertEqual(full.stat().st_mtime_ns, before)
         gate.recheck(repaired)
+        logs = gate.root / "measurements"
+        suites = [json.loads(path.read_text()) for path in logs.glob("suite-*.json")]
+        self.assertEqual(len(suites), 3)
+        self.assertTrue(any(row["slowest_ms"] for row in suites))
+        rounds = [json.loads(path.read_text()) for path in logs.glob("round-*.json")]
+        self.assertCountEqual([sorted((kind, label) for kind, label, *_ in row["events"]
+                                     if kind != "wait") for row in rounds], [
+            [("execute", "full"), ("execute", "integration")],
+            [("reuse", "full"), ("reuse", "integration")],
+            [("retry", "integration"), ("reuse", "full")],
+        ])
+        self.assertTrue(all(row["wait"] is not None for row in rounds))
         self.case.write_text(self.case.read_text() + "# dirty")
         with self.assertRaises(ValueError):
             gate.recheck(repaired)

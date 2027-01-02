@@ -15,6 +15,7 @@ import subprocess
 import sys
 import uuid
 
+from .reporting import diagnostic
 from .receipt import command_inputs, differences, read_evidence
 from .repository.release import validate_suite
 
@@ -117,11 +118,11 @@ class Gate:
             self._plans[key] = self.plan(name)
         return self._plans[key]
 
-    def preview(self):
+    def preview(self, *, reuse=None):
         self._plans.clear()
-        return self._inspect(*_inputs(self.repo))
+        return self._inspect(*_inputs(self.repo), reuse=reuse)
 
-    def _inspect(self, baseline, inputs):
+    def _inspect(self, baseline, inputs, *, reuse=None):
         if not self.runner.is_file():
             return dict(round_id="", baseline=baseline, ready=False, missing=list(SUITES),
                         inputs=inputs, changes=["plan"])
@@ -143,6 +144,7 @@ class Gate:
         valid = {}
         if round_id:
             for name in SUITES:
+                begin = diagnostic("now") if reuse is not None else None
                 folder = self.root / round_id / name
                 try:
                     report = read_evidence(folder / "report.json")
@@ -165,6 +167,8 @@ class Gate:
                     status, _ = validate_suite(folder, plans[name], round_id, baseline)
                     if status == "PASS":
                         valid[name] = digest
+                        if reuse is not None:
+                            reuse[name] = ("reuse", name, begin, diagnostic("now"))
                 except FileNotFoundError:
                     changes.append("missing")
                 except (OSError, ValueError):
@@ -211,17 +215,31 @@ class Gate:
         finally:
             os.close(directory)
         with os.fdopen(fd, "w") as lock:
+            start = diagnostic("now")
             fcntl.flock(lock, fcntl.LOCK_EX)
-            return self._ensure_locked(baseline)
+            events = [("wait", "round.lock", start, diagnostic("now"))]
+            state = {}
+            jobs = {}
+            outcome = "ERROR"
+            try:
+                result = self._ensure_locked(baseline, events, state, jobs)
+                outcome = "PASS"
+                return result
+            finally:
+                diagnostic("save", self.repo, "round", start, events, outcome,
+                           state.get("round_id", ""), jobs=jobs)
 
-    def _ensure_locked(self, baseline):
+    def _ensure_locked(self, baseline, events, state, jobs):
         self.preflight()
-        state = self.preview()
+        reuse = {}
+        state.update(self.preview(reuse=reuse))
         if ((baseline is not None and baseline != state["baseline"])
                 or (self._bound_plan and self._bound_plan != state["inputs"]["plan"])):
             raise ValueError("回归输入已变化，须重新预览")
+        events.extend(event for name, event in reuse.items() if name in state)
         if state["ready"]:
             return state
+        repair = bool(state["round_id"]) and len(state["missing"]) < len(SUITES)
         if self.root.is_symlink():
             raise ValueError("回归目录不能为链接")
         if not state["round_id"] or len(state["missing"]) == len(SUITES):
@@ -230,23 +248,25 @@ class Gate:
         batch.mkdir(parents=True, exist_ok=True)
         if batch.is_symlink():
             raise ValueError("轮次目录不能为链接")
-        jobs = {}
         if any(name in state for name in SUITES):
             previous = json.loads(read_evidence(self.root / "current.json")).get("jobs")
             if isinstance(previous, dict):
-                jobs = {name: previous[name] for name in SUITES
-                        if name in state and type(previous.get(name)) is int}
+                jobs.update({name: previous[name] for name in SUITES
+                             if name in state and type(previous.get(name)) is int})
         for name in state["missing"]:
             plan = self._expected(name, state["baseline"])
             folder = batch / name
             if folder.exists() or folder.is_symlink():
                 folder.rename(batch / f"invalid-{uuid.uuid4().hex}")
+            begin = diagnostic("now")
             try:
                 output = self._run(name, "--results-dir", folder,
                                    TEST_ROUND_ID=state["round_id"], TEST_BASELINE=state["baseline"])
             except subprocess.CalledProcessError as exc:
                 print(exc.stdout, file=sys.stderr)
                 raise ValueError(f"{name} 回归失败，须重新预览") from exc
+            finally:
+                events.append(("retry" if repair else "execute", name, begin, diagnostic("now")))
             status, errors = validate_suite(folder, plan, state["round_id"], state["baseline"])
             if status != "PASS" or fingerprint(self.repo) != state["baseline"]:
                 raise ValueError(f"{name} 输入变化或证据无效，须重新预览 {errors}")
