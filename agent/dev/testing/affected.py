@@ -150,6 +150,11 @@ def changed_files(root: Path, base: str | None) -> list[str] | None:
     previous = verified_commit(root, start)
     if previous and previous != start:
         revisions_to_check.append((previous,))
+    elif previous is None and base is not None:
+        # A net diff hides reverted changes. Recover touched paths without trusting D.
+        history = git_required(root, "log", "--format=", "--name-only", "-z", "-m",
+                               "--no-renames", "--end-of-options", f"{start}..HEAD", "--")
+        names.update(filter(None, history.stdout.split("\0")))
     for revisions in revisions_to_check:
         diff = git_required(root, "diff", "--name-only", "-z", "--no-renames", *revisions, "--")
         names.update(filter(None, diff.stdout.split("\0")))

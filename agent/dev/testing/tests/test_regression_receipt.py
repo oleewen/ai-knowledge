@@ -12,6 +12,18 @@ from agent.dev.testing.tests.test_regression import TinyCheckout
 
 
 class Receipt(TinyCheckout, unittest.TestCase):
+    def test_pinned_checkout_without_lock_distinguishes_missing_from_invalid(self):
+        os.environ.pop("SDD_UPSTREAM_ROOT", None)
+        disabled = fingerprint(self.repo)
+        os.environ["SDD_UPSTREAM_ROOT"] = str(self.repo.parent)
+        missing = fingerprint(self.repo)
+        self.assertNotEqual(disabled, missing)
+        lock = self.repo / "agent/skills/sdd/tests/upstream/sources.lock.json"
+        lock.parent.mkdir(parents=True)
+        lock.write_text("{")
+        with self.assertRaisesRegex(ValueError, "SDD_UPSTREAM_ROOT"):
+            fingerprint(self.repo)
+
     def test_pinned_inputs_invalidate_only_for_selected_upstream_files(self):
         lock = self.repo / "agent/skills/sdd/tests/upstream/sources.lock.json"
         lock.parent.mkdir(parents=True)
