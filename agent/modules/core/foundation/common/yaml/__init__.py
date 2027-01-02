@@ -45,11 +45,21 @@ def loads(source, *, string_keys=False):
 
         def flatten_mapping(self, node):
             merged = False
-            for key, _ in node.value:
+            for key, source in node.value:
                 if key.tag == "tag:yaml.org,2002:merge":
                     if merged:
                         raise YamlError("duplicate_key", key.start_mark)
                     merged = True
+                    # Flattening skips constructors for special collections.
+                    if isinstance(source, yaml.SequenceNode):
+                        if source.tag != "tag:yaml.org,2002:seq":
+                            raise YamlError("parse", source.start_mark)
+                        sources = source.value
+                    else:
+                        sources = (source,)
+                    for entry in sources:
+                        if not isinstance(entry, yaml.MappingNode) or entry.tag != "tag:yaml.org,2002:map":
+                            raise YamlError("parse", entry.start_mark)
             super().flatten_mapping(node)
 
         def construct_object(self, node, deep=False):

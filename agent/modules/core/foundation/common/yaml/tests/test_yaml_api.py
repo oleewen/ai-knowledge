@@ -40,6 +40,13 @@ class YamlTests(TestCase):
         for source, column in (
             ("!!omap [!bad {a: 1}]", 9),
             ("x: !!pairs [!!python/object:secret {a: 1}]", 13),
+            ("{<<: !!omap [{a: 1,b: 2}]}", 6),
+            ("{<<: !!omap [{a: 1}]}", 6),
+            ("{<<: !!pairs [{a: 1}]}", 6),
+            ("{<<: !!set {a: null}}", 6),
+            ("{<<: [{a: 1}, !!set {b: null}]}", 15),
+            ("{<<: {<<: !!pairs []}}", 11),
+            ("{s: &s !!set {a: null}, x: {<<: *s}}", 5),
             ("x: {<<: !bad {a: 1}}", 9),
             ("x: {<<: !bad [{a: 1}]}", 9),
             ("x: {<<: [{a: 1}, !bad {b: 2}]}", 18),
@@ -119,4 +126,5 @@ class YamlTests(TestCase):
                        "{<<: {a: 1}, <<: {b: 2}}"):
             with self.subTest(source=source), self.assertRaises(yaml.YamlError):
                 yaml.loads(source, string_keys=True)
+        self.assertEqual(yaml.loads("{<<: !!seq [!!map {a: 1}]}"), {"a": 1})
         self.assertEqual(yaml.loads("{<<: [{a: 1}, {b: 2}]}"), {"a": 1, "b": 2})
