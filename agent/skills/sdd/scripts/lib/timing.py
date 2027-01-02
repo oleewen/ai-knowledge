@@ -36,7 +36,8 @@ WAIT = ("approval", "dependency", "resource")
 
 
 MARKERS = ("agent-create", "agent-reuse", "reopen", "evidence-reuse")
-ANNOTATIONS = MARKERS + ("critical",)
+MILESTONES = ("run-start", "consensus-confirmed")
+ANNOTATIONS = MARKERS + ("critical",) + MILESTONES
 LEGACY = {"to-spec": "specification", "to-tickets": "planning",
           "implement": "implementation", "test": "verification"}
 STAGES = WAIT + ANNOTATIONS + (
@@ -45,7 +46,7 @@ STAGES = WAIT + ANNOTATIONS + (
 
 
 def record(db, action, run, ticket, stage, attempt, candidate, *, wall=None, monotonic=None,
-           resource=None, evidence=None, phase=None, clock_id=None, automatic=False):
+           resource=None, evidence=None, phase=None, clock_id=None, automatic=False, owner=None):
     import sqlite3
     if not (action in ("start", "ok", "failed", "interrupted") and stage in STAGES
             and phase in (*PHASES, None)
@@ -58,17 +59,22 @@ def record(db, action, run, ticket, stage, attempt, candidate, *, wall=None, mon
             and (evidence is None or re.fullmatch(
                 r"(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+[.](?:log|json|md|txt)", evidence))):
         raise ValueError("invalid event metadata")
+    if owner and (owner.run != run or (owner.parent == run and ticket != "-")):
+        raise ValueError("invalid run binding")
+    if stage in MILESTONES:
+        if action != "start" or ticket != "-" or not owner or owner.run != owner.parent:
+            raise ValueError("requirement milestone only")
+        attempt, candidate = 1, "0"*40
     wall = time.time() if wall is None else wall
     monotonic = time.monotonic() if monotonic is None else monotonic
     with closing(sqlite3.connect(db, timeout=0.2)) as conn, conn:
-        conn.execute("""CREATE TABLE IF NOT EXISTS spans (
-            run TEXT, ticket TEXT, stage TEXT, attempt INTEGER, candidate TEXT,
-            start REAL, clock REAL, finish REAL, result TEXT, resource TEXT, evidence TEXT,
-            PRIMARY KEY(run,ticket,stage,attempt,candidate))""")
-        conn.execute("""CREATE TABLE IF NOT EXISTS span_context (
-            run TEXT, ticket TEXT, stage TEXT, attempt INTEGER, candidate TEXT,
-            phase TEXT, clock_id TEXT, automatic INTEGER,
-            PRIMARY KEY(run,ticket,stage,attempt,candidate))""")
+        from .improvement import begin_write, bind
+        begin_write(conn)
+        if owner:
+            bind(conn, owner, wall)
+        elif conn.execute("SELECT 1 FROM sqlite_master WHERE name='improvement_runs'").fetchone():
+            if conn.execute("SELECT 1 FROM improvement_runs WHERE run=?", (run,)).fetchone():
+                raise ValueError("owned run requires scope")
         key = run, ticket, stage, attempt, candidate
         for old, current in LEGACY.items():
             if stage == current and conn.execute(
@@ -77,6 +83,8 @@ def record(db, action, run, ticket, stage, attempt, candidate, *, wall=None, mon
                 return  # Never rewrite or duplicate a historical interval.
         starting = action == "start"
         endpoints = (wall, monotonic, None, None) if starting else (None, None, wall, action)
+        if stage in MILESTONES:
+            endpoints = wall, monotonic, wall, "ok"
         inserted = conn.execute("INSERT OR IGNORE INTO spans VALUES (?,?,?,?,?,?,?,?,?,?,?)",
                                 (*key, *endpoints, resource, evidence))
         if inserted.rowcount:
@@ -279,26 +287,36 @@ def default_db():
     return cache / "sdd" / "timing.db"
 
 
-def begin_command(name, args, stage):
+def collection_db():
+    db = os.getenv("SDD_TIMING_DB")
+    if db:
+        return db
+    db = default_db()
+    db.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    return db
+
+
+def begin_command(name, args, stage, project):
     """Observe mutations only. SDD_TIMING_EVENT is a logical invocation ID across retries."""
     if (getattr(args, "dry_run", False)
             or name == "archive" and not args.apply
             or name == "session-recover" and not (args.approve or args.auto)):
         return None
     try:
-        db = os.getenv("SDD_TIMING_DB")
         run = os.getenv("SDD_TIMING_RUN")
-        if not run:
-            if getattr(args, "feature", None):
-                from .workspace import resolve_feature
-                run = task_run(resolve_feature(Path.cwd(), explicit=args.feature, root=args.root))
-            elif getattr(args, "task", None):
-                run = task_run(Path(args.workspace) / ".sdd" / "evidence" / args.task)
-            else:
-                return None
-        if not db:
-            db = default_db()
-            db.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        from .improvement import resolve_scope
+        spec = None
+        if getattr(args, "feature", None):
+            feature = Path(args.feature)
+            spec = feature.parent.parent.name if feature.parent.name == "issues" else feature.name
+            run = run or task_run(project / ".sdd" / spec)
+        elif not run and getattr(args, "task", None):
+            run = task_run(project / ".sdd" / "evidence" / args.task)
+        elif not run:
+            return None
+        db = collection_db()
+        owner = resolve_scope(db, project, run, spec)
+        run = owner.run
         identity = os.getenv("SDD_TIMING_EVENT") or os.urandom(16).hex()
         digest = hashlib.sha256(f"{name}:{identity}".encode()).digest()
         attempt = int.from_bytes(digest[:7], "big") + 1
@@ -309,12 +327,30 @@ def begin_command(name, args, stage):
             candidate = "0"*40  # No verified full revision available.
         key = (run, ticket, stage, attempt, candidate)
         context = dict(phase=os.getenv("SDD_TIMING_PHASE"), clock_id=os.getenv("SDD_TIMING_CLOCK"),
-                       automatic=True)
+                       automatic=True, owner=owner)
         if collect(db, "start", *key, **context):
             return db, key, context
     except Exception:
         unavailable()
     return None
+
+
+def capture_delivery(project, result):
+    """Read back only after the real append, never on evidence-read or cleanup."""
+    try:
+        from .evidence_core.stage import read_records
+        from .improvement import resolve_scope, verified_result
+        folder = project / ".sdd" / "evidence" / result["task"]
+        records, gap = read_records(folder)
+        if gap or len(records) != result["sequence"]:
+            raise ValueError("unverified receipt")
+        confirmed = time.time()
+        alias = os.getenv("SDD_TIMING_RUN") or task_run(folder)
+        db = collection_db()
+        verified_result(db, resolve_scope(db, project, alias), records[-1], confirmed_at=confirmed,
+                        clock_id=os.getenv("SDD_TIMING_CLOCK"))
+    except Exception:
+        unavailable()
 
 
 def finish_command(event, result):
@@ -355,21 +391,37 @@ def write_command(argv, parser_type):
         cmd.add_argument("--phase", choices=PHASES, default=os.getenv("SDD_TIMING_PHASE"))
         cmd.add_argument("--clock-id", default=os.getenv("SDD_TIMING_CLOCK"))
         cmd.add_argument("--resource")
+        cmd.add_argument("--spec")
         cmd.add_argument("--evidence")
     args = parser.parse_args(argv)
     import sqlite3
     try:
+        spec = vars(args).pop("spec")
+        from .improvement import resolve_scope
+        args.owner = resolve_scope(args.db, Path.cwd(), args.run, spec,
+                                   standalone=spec is None and args.ticket != "-")
+        args.run = args.owner.run
         record(**vars(args))
-    except (sqlite3.Error, OSError, ValueError):
+    except (sqlite3.Error, OSError, ValueError, OverflowError):
         parser.exit(1, "Timing unavailable or invalid metadata. Preserve the log and disable timing.\n")
 
 
-def query(args, parser):
+def query(args, parser, project):
     import sqlite3
     try:
         if args.action == "summary":
             db = os.getenv("SDD_TIMING_DB") or default_db()
-            run = os.getenv("SDD_TIMING_RUN") or task_run(args.feature)
+            from .improvement import resolve_scope
+            spec = Path(args.feature).name
+            run = os.getenv("SDD_TIMING_RUN") or task_run(project / ".sdd" / spec)
+            owner = resolve_scope(db, project, run, spec)
+            with closing(sqlite3.connect(Path(db).resolve().as_uri() + "?mode=ro",
+                                         uri=True, timeout=0.2)) as conn:
+                if conn.execute("SELECT 1 FROM sqlite_master WHERE name='improvement_runs'").fetchone():
+                    if not conn.execute("""SELECT 1 FROM improvement_runs
+                            WHERE project=? AND parent_run=? AND run=? AND spec=?""", owner).fetchone():
+                        raise ValueError("missing spec binding")
+                    run = owner.run
             data = report(db, run) if args.full else summary(db, run)
             if data is None:
                 return 1
@@ -380,5 +432,5 @@ def query(args, parser):
             print(json.dumps(data, sort_keys=True))
         elif args.action == "report":
             print(json.dumps(report(args.db, args.run), sort_keys=True))
-    except (sqlite3.Error, OSError, ValueError):
+    except (sqlite3.Error, OSError, ValueError, OverflowError):
         parser.exit(1, "Timing unavailable or invalid metadata. Preserve the log and disable timing.\n")

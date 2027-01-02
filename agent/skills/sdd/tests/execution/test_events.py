@@ -3,6 +3,7 @@ import unittest
 from pathlib import Path
 
 from scripts.lib import timing
+from scripts.lib.improvement import scope
 
 
 class Events(unittest.TestCase):
@@ -48,11 +49,11 @@ class Events(unittest.TestCase):
             "agent-create": 1, "agent-reuse": 1, "reopen": 1, "evidence-reuse": 1,
             "test": 2, "rerun": 1, "rework": 1})
 
-    def cli(self, *args, **env):
+    def cli(self, *args, stdin=None, **env):
         import subprocess
         import sys
         return subprocess.run([sys.executable, "-B", Path(timing.__file__).parents[1] / "sdd.py", *args],
-                              cwd=self.db.parent, env=env, capture_output=True)
+                              cwd=self.db.parent, env=env, input=stdin, capture_output=True)
 
     def test_disabled_commands_never_load_timing(self):
         import subprocess
@@ -231,9 +232,10 @@ sys.exit(main(sys.argv[2:], retro=True))
             result = self.cli(*args, **env)
             self.assertEqual(result.returncode, 1, result.stderr)
             self.cli(*args, **env)
-        events = timing.report(self.db, "demo")["events"]
+        child = scope(self.db.parent, "demo", feature.name).run
+        events = timing.report(self.db, child)["events"]
         self.assertEqual(sorted(row["stage"] for row in events), ["delivery", "dispatch", "verification"])
-        self.assertIsNone(timing.report(self.db, "demo")["counts"]["rerun"])
+        self.assertIsNone(timing.report(self.db, child)["counts"]["rerun"])
         self.assertTrue(all(row["result"] == "failed" for row in events))
         env["SDD_TIMING_DB"] = str(feature)
         failed = self.cli(*args, **env)
@@ -245,7 +247,7 @@ sys.exit(main(sys.argv[2:], retro=True))
         feature.mkdir()
         self.cli("release", feature, XDG_CACHE_HOME=str(self.db.parent))
         db = self.db.parent / "sdd" / "timing.db"
-        basic = timing.summary(db, timing.task_run(feature))
+        basic = timing.summary(db, scope(self.db.parent, timing.task_run(feature), feature.name).run)
         self.assertEqual(set(basic), {"elapsed", "work", "approval", "unknown", "incomplete", "costs", "wait", "workload"})
         self.assertEqual(basic["incomplete"], 0)
         self.assertIsNone(timing.summary(feature, "demo"))
@@ -271,7 +273,7 @@ sys.exit(main(sys.argv[2:], retro=True))
         self.cli("claim", feature, "spec-demo#01", "--base", "abc", "--worker", "w",
                  "--mtime-ns", "1", "--sha256", "a"*64,
                  SDD_TIMING_DB=str(self.db), SDD_TIMING_RUN="demo")
-        event, = timing.report(self.db, "demo")["events"]
+        event, = timing.report(self.db, scope(self.db.parent, "demo", feature.name).run)["events"]
         self.assertEqual((event["ticket"], event["candidate"]), ("01", "0"*40))
 
     def test_cost_groups_and_clock_boundaries(self):
@@ -324,3 +326,121 @@ sys.exit(main(sys.argv[2:], retro=True))
         self.assertEqual(group["retries"], 1)
         self.assertEqual(group["work"], 5)
         self.assertEqual(group["unknown"], 3)
+
+    def test_scoped_retries(self):
+        import sqlite3
+        self.span("01", "review", 0, 5)
+        env = dict(SDD_TIMING_DB=str(self.db), SDD_TIMING_RUN="demo", SDD_TIMING_EVENT="retry")
+        for name in ("spec-a", "spec-b", "spec-a"):
+            feature = self.config.parent / name
+            feature.mkdir(exist_ok=True)
+            self.cli("claim", feature, "01", "--base", "a"*40, "--worker", "w",
+                     "--mtime-ns", "1", "--sha256", "a"*64, **env)
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM spans WHERE stage='dispatch'").fetchone(), (2,))
+            rows = db.execute("""SELECT spec, ticket, parent_run FROM improvement_runs
+                JOIN spans USING(run) WHERE summary IS NULL ORDER BY spec""").fetchall()
+            self.assertEqual([row[:2] for row in rows], [("spec-a", "01"), ("spec-b", "01")])
+            self.assertEqual(rows[0][2], rows[1][2])
+            self.assertEqual(db.execute("SELECT count(*) FROM improvement_runs WHERE run=?",
+                                        (rows[0][2],)).fetchone(), (1,))
+
+    def test_milestones_and_supplement(self):
+        import sqlite3
+        for marker in ("run-start", "consensus-confirmed"):
+            for attempt in ("1", "2"):
+                result = self.cli("timing", "start", self.db, "demo", "-", marker, attempt, "a"*40)
+                self.assertEqual(result.returncode, 0, result.stderr)
+        for action in ("start", "ok"):
+            result = self.cli("timing", action, self.db, "demo", "01", "rework", "1",
+                              "a"*40, "--spec", "spec-a", "--resource", "omission")
+            self.assertEqual(result.returncode, 0, result.stderr)
+        with sqlite3.connect(self.db) as db:
+            rows = db.execute("""SELECT stage, start=finish FROM spans JOIN improvement_runs USING(run)
+                                 WHERE parent_run IS NULL ORDER BY start""").fetchall()
+            self.assertEqual(rows, [("run-start", 1), ("consensus-confirmed", 1)])
+            self.assertEqual(db.execute("""SELECT spec,resource,result FROM spans
+                JOIN improvement_runs USING(run) WHERE ticket='01'""").fetchall(),
+                [("spec-a", "omission", "ok")])
+
+    def test_delivery_receipt(self):
+        import json
+        import sqlite3
+        import time
+        for outcome in ("completed", "terminated"):
+            env = dict(SDD_TIMING_DB=str(self.db), SDD_TIMING_RUN=outcome, SDD_TIMING_CLOCK="host")
+            target = ("--new", "demo")
+            first = None
+            for status in ("declined", outcome, outcome):
+                data = dict(stage="delivery", version="a"*40, dependencies={}, result=status,
+                            basis=["private-text"], body="private-text")
+                before = time.time()
+                result = self.cli("evidence-append", "--workspace", self.db.parent, *target,
+                                  stdin=json.dumps(data).encode(), **env)
+                self.assertEqual(result.returncode, 0, result.stdout)
+                target = ("--task", json.loads(result.stdout)["task"])
+                with sqlite3.connect(self.db) as db:
+                    row = db.execute("""SELECT outcome,outcome_at,outcome_clock,summary
+                        FROM improvement_runs WHERE run=?""", (scope(self.db.parent, outcome).run,)).fetchone()
+                self.assertEqual(row, (status, row[1], "host", None))
+                if status == "declined":
+                    self.assertIsNone(row[1])
+                elif first is None:
+                    self.assertTrue(before <= row[1] <= time.time())
+                    first = row[1]
+                else:
+                    self.assertEqual(row[1], first)
+            self.assertNotIn(b"private-text", self.db.read_bytes())
+
+    def test_first_receipt_without_run_override(self):
+        import json
+        import sqlite3
+        data = dict(stage="delivery", version="a"*40, dependencies={}, result="completed",
+                    basis=["verified"], body="done")
+        result = self.cli("evidence-append", "--workspace", self.db.parent, "--new", "demo",
+                          stdin=json.dumps(data).encode(), SDD_TIMING_DB=str(self.db))
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertEqual(result.stderr, b"")
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(db.execute("SELECT outcome FROM improvement_runs").fetchall(),
+                             [("completed",)])
+
+    def test_historical_collision(self):
+        import sqlite3
+        child = scope(self.db.parent, "demo", "spec-a").run
+        timing.record(self.db, "start", child, "01", "review", 1, "a"*40)
+        feature = self.config.parent / "spec-a"
+        feature.mkdir()
+        env = dict(SDD_TIMING_DB=str(self.db), SDD_TIMING_RUN="demo")
+        result = self.cli("release", feature, **env)
+        self.assertIn(b"Timing unavailable", result.stderr)
+        result = self.cli("timing", "ok", self.db, child, "01", "review", "1", "a"*40)
+        self.assertNotEqual(result.returncode, 0)
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(db.execute("SELECT result FROM spans").fetchall(), [(None,)])
+
+    def test_resume_child_and_cross_project(self):
+        import sqlite3
+        for project in (self.db.parent, self.db.parent / "other"):
+            feature = project / ".sdd/spec-a"
+            feature.mkdir(parents=True)
+            (feature.parent / "config.yaml").write_text("process_improvement: true")
+            env = dict(SDD_TIMING_DB=str(self.db), SDD_TIMING_RUN="demo", SDD_TIMING_EVENT="same")
+            self.cli("release", feature, **env)
+            env["SDD_TIMING_RUN"] = scope(project, "demo", "spec-a").run
+            self.cli("release", feature, **env)
+        bad = self.cli("timing", "start", self.db, "demo", "01", "review", "1", "a"*40)
+        self.assertNotEqual(bad.returncode, 0)
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(db.execute("""SELECT count(*),count(DISTINCT project)
+                FROM spans JOIN improvement_runs USING(run)""").fetchone(), (2, 2))
+
+    def test_unowned_child_never_used_for_scoped_summary(self):
+        feature = self.config.parent / "spec-a"
+        feature.mkdir()
+        old = scope(self.db.parent, "demo", "spec-a").run
+        timing.record(self.db, "start", old, "01", "review", 1, "a"*40)
+        self.cli("timing", "start", self.db, "demo", "-", "run-start", "1", "0"*40)
+        result = self.retro("summary", feature, "--full", SDD_TIMING_DB=str(self.db),
+                            SDD_TIMING_RUN="demo")
+        self.assertEqual(result.stdout, b"")

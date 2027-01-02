@@ -171,7 +171,7 @@ def timing_command(argv, retro):
         return 1
     from . import timing
     if query:
-        return timing.query(args, parser) or 0
+        return timing.query(args, parser, project) or 0
     return timing.write_command(argv, TimingParser) or 0
 
 
@@ -275,12 +275,15 @@ def main(argv=None, *, retro=False):
     sub.set_defaults(handler=archive_command)
     args = parser.parse_args(argv)
     event = None
+    capture = None
     try:
         if argv[0] in TIMED_COMMANDS:
             project = timing_project(args)
             if project is not None and improvement_enabled(project):
                 from . import timing
-                event = timing.begin_command(argv[0], args, TIMED_COMMANDS[argv[0]])
+                if argv[0] == "evidence-append":
+                    capture = timing.capture_delivery
+                event = timing.begin_command(argv[0], args, TIMED_COMMANDS[argv[0]], project)
         if hasattr(args, "issue") and Path(args.feature).parent.name == "issues":
             args.feature = resolve_feature(Path.cwd(), root=args.root,
                                            explicit=args.feature, issue=args.issue)
@@ -291,6 +294,8 @@ def main(argv=None, *, retro=False):
         if event:
             timing.finish_command(event, "interrupted")
         raise
+    if capture and result.get("written") and result["ok"]:
+        capture(project, result)
     if event:
         timing.finish_command(event, "ok" if result["ok"] else "failed")
     print(json.dumps(result, ensure_ascii=False))

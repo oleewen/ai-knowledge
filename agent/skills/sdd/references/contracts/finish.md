@@ -49,9 +49,13 @@
 
 ## 交付计时
 
-从技能根运行 `python -B scripts/sdd.py timing summary "$FEATURE"`，归档后仍用原活动绝对路径。跨工作区、临时证据和无产物任务从开始就共用 SDD_TIMING_RUN 和同一计时库。无目录时用原工作区路径作查询参数并保留该运行标识。每个逻辑调用单独设置 SDD_TIMING_EVENT，同一调用重试复用，新一轮换值。
+仅在项目开启过程改进时按[框架选择](../frameworks.md#新任务)传递需求别名、计时库和两次注记。普通执行不查询、不汇总。自动钩子按原 Spec 名分配子运行，保留原票号。每个逻辑调用单独设置 SDD_TIMING_EVENT，同一调用重试复用，新一轮换值。正式交付沿用同一 task，追加后工具复读原始结果并留存状态和确认时刻。拒绝本次收尾不算终止。
 
-快速实现只记基础起止，不补建工单或报告。若无自动事件，在实施开始和结束分别运行 `python -B scripts/sdd.py timing start "$SDD_TIMING_DB" "$SDD_TIMING_RUN" - implementation 1 "$BASE"` 和同参数的 ok、failed 或 interrupted 命令。BASE 用同一完整起点提交，无版本时用 40 个零。多票将 - 换为原票号，按重试次数递增轮次，用同一入口在实际派工、复用、等待、测试和返工边界补记自动事件未覆盖的区间。关键路径只标已核实的区段。
+Agent 仅补无法自动推导且有依据的等待或返工，不逐票调用。从项目根运行下例，结束时将 start 换为 ok、failed 或 interrupted，使用相同完整提交和轮次。无版本用 40 个零。全局等待用票号 - 并省略 --spec。等待可用 approval、dependency 或 resource。返工用 rework，已知前期遗漏、实施偏差或新增范围时分别用 --resource omission、deviation 或 addition，依据不明则省略原因。
+
+```sh
+python -B "$SDD/scripts/sdd.py" timing start "$SDD_TIMING_DB" "$SDD_TIMING_RUN" 01 rework 1 "$BASE" --spec spec-demo --resource omission
+```
 
 新写入使用 `clarification`、`specification`、`design`、`planning`、`implementation`、`review`、`verification`。验收、交付、等待等通用事件沿用原名。历史 `to-spec`、`to-tickets`、`implement`、测试事件 `test` 只在读取时分别归入规格、计划、实施、验证，原名见 `original_stage`。历史 `validation` 可能仅为证据操作，保留原类。按运行、票、归一阶段、轮次、候选去重。规格到验收从规格开始算，缺起点返回 null。
 
