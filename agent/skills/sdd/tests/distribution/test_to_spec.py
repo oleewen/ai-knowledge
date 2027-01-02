@@ -87,5 +87,11 @@ class StageContract(unittest.TestCase):
         guide = (refs / "capabilities/design.md").read_text()
         self.assertIn(f"](../../{template})", guide)
         draft = (ROOT / template).read_text()
-        for field in ("责任票", "消费票", "U01", "接口", "索引", "预期", "确认依据"):
+        self.assertNotRegex(draft, r"U01|拟实施票|责任票|消费票|真实前置")
+        for field in ("共享决定", "业务行为", "确认方式", "接口", "索引", "预期", "确认依据"):
             self.assertIn(field, draft)
+
+        for decision in ("--skip-design-confirmation", "强制审批", "自动一致性检查",
+                         "重大未决取舍", "合并确认", "未确认", "完整范围"):
+            self.assertIn(decision, guide)
+        self.assertNotIn("部分确认只可", stage)
