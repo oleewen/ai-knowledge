@@ -354,7 +354,7 @@ def begin_command(name, args, stage, project):
 
 
 def capture_delivery(project, result):
-    """Read back only after the real append, never on evidence-read or cleanup."""
+    """Verify an append or its idempotent receipt, never a dry run or later query."""
     try:
         from .evidence_core.stage import read_records
         from .improvement import resolve_scope, verified_result
@@ -365,7 +365,7 @@ def capture_delivery(project, result):
         # A repeated receipt cannot establish the time of a missed first confirmation.
         prior_terminal = any(row["stage"] == "delivery" and row["result"] in ("completed", "terminated")
                              for row in records[:-1])
-        confirmed = None if prior_terminal else time.time()
+        confirmed = time.time() if result["written"] is True and not prior_terminal else None
         alias = os.getenv("SDD_TIMING_RUN") or task_run(folder)
         db = collection_db()
         owner = resolve_scope(db, project, alias).requirement()

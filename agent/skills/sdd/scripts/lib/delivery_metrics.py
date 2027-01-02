@@ -52,6 +52,15 @@ def calculate(view, *, full=True):
     gaps = []
     data = {"deliveries": int(parent["outcome"] == "completed"),
             "status": parent["outcome"] or "unknown", "gaps": gaps}
+    changes = dict(addition=0, omission=0, deviation=0, unknown=0)
+    for row in rows:
+        if row["stage"] == "rework":
+            reason = row["resource"]
+            changes[reason if row["evidence"] and reason in changes else "unknown"] += 1
+    changes["rework"] = changes["omission"] + changes["deviation"]
+    data["changes"] = changes
+    if changes["unknown"]:
+        gaps.append("unknown-change")
     if view.expired:
         gaps.append("expired")
     if not isinstance(end, (int, float)) or not math.isfinite(end):

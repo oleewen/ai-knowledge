@@ -188,6 +188,63 @@ sys.exit(result)
                             SDD_TIMING_RUN="demo")
         self.assertEqual(result.stdout.decode().strip(), "项目未开启过程改进")
 
+    def test_non_combined_or_blocked_requests_do_not_load_statistics(self):
+        import subprocess
+        import sys
+
+        probe = """
+import sys
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+from scripts.lib import retro
+
+def run(request, action="handoff", available=True):
+    result = retro.run(Path.cwd(), "missing.db", "demo", request=request, action=action,
+                       task="demo", available=available, output=None, analyze=None)
+    assert not any("scripts.lib." + module in sys.modules for module in
+                   ("delivery_metrics", "history", "retention", "timing"))
+    return result
+
+assert run("/retro") is None
+assert run("/sdd") is None
+if sys.argv[2] == "true":
+    assert run("/sdd /retro", None) is None
+    assert run("/sdd /retro", available=False) == "缺少 retro 入口。"
+else:
+    assert run("/sdd /retro") == "未开启过程改进。"
+"""
+        for enabled in ("true", "false"):
+            self.config.write_text("process_improvement: " + enabled)
+            result = subprocess.run([sys.executable, "-B", "-c", probe,
+                                     Path(timing.__file__).parents[2], enabled],
+                                    cwd=self.db.parent, capture_output=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_resume_requires_matching_completion_before_reading_events(self):
+        import json
+        import subprocess
+        import sys
+
+        data = dict(stage="delivery", result="declined", version="a"*40,
+                    dependencies={}, basis=["verified"], body="done")
+        result = self.cli("evidence-append", "--workspace", self.db.parent, "--new", "demo",
+                          stdin=json.dumps(data).encode(), SDD_TIMING_DB=str(self.db),
+                          SDD_TIMING_RUN="demo")
+        task = json.loads(result.stdout)["task"]
+        probe = """
+import sys
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+from scripts.lib import retro
+retro.run(Path.cwd(), "events.db", "demo", request="/sdd /retro", action="resume",
+          task=sys.argv[2], available=True, output=None, analyze=None)
+assert "scripts.lib.retention" not in sys.modules
+"""
+        check = subprocess.run([sys.executable, "-B", "-c", probe,
+                                Path(timing.__file__).parents[2], task],
+                               cwd=self.db.parent, capture_output=True)
+        self.assertEqual(check.returncode, 0, check.stderr)
+
     def test_explicit_retro_only_explains_disabled_project(self):
         self.config.write_text("process_improvement: false")
         result = self.retro("summary", "spec-demo", "--full", SDD_TIMING_DB=str(self.db))
@@ -375,7 +432,7 @@ sys.exit(main(sys.argv[2:], retro=True))
             env = dict(SDD_TIMING_DB=str(self.db), SDD_TIMING_RUN=outcome, SDD_TIMING_CLOCK="host")
             target = ("--new", "demo")
             first = None
-            for status in ("declined", outcome, outcome):
+            for status in ("declined", "pending", "progress", outcome, outcome):
                 data = dict(stage="delivery", version="a"*40, dependencies={}, result=status,
                             basis=["private-text"], body="private-text")
                 before = time.time()
@@ -387,7 +444,7 @@ sys.exit(main(sys.argv[2:], retro=True))
                     row = db.execute("""SELECT outcome,outcome_at,outcome_clock,summary
                         FROM improvement_runs WHERE run=?""", (scope(self.db.parent, outcome).run,)).fetchone()
                 self.assertEqual(row, (status, row[1], "host", None))
-                if status == "declined":
+                if status in ("declined", "pending", "progress"):
                     self.assertIsNone(row[1])
                 elif first is None:
                     self.assertTrue(before <= row[1] <= time.time())
@@ -395,6 +452,46 @@ sys.exit(main(sys.argv[2:], retro=True))
                 else:
                     self.assertEqual(row[1], first)
             self.assertNotIn(b"private-text", self.db.read_bytes())
+
+    def test_resume_and_explicit_history_from_actual_receipts(self):
+        import json
+        from scripts.lib import retro
+
+        project = self.db.parent
+        owners = []
+        calls = []
+
+        def output(data):
+            calls.append(data)
+            return True
+
+        for status in ("failed", "interrupted", "terminated", "completed"):
+            data = dict(stage="delivery", result=status, version="a"*40,
+                        dependencies={}, basis=["verified"], body="done")
+            result = self.cli("evidence-append", "--workspace", project, "--new", "demo",
+                              stdin=json.dumps(data).encode(), SDD_TIMING_DB=str(self.db),
+                              SDD_TIMING_RUN=status)
+            self.assertEqual(result.returncode, 0, result.stdout)
+            receipt = json.loads(result.stdout)
+            owners.append(scope(project, status))
+            args = dict(request="/sdd /retro", task=receipt["task"], available=True,
+                        action="resume", output=output, analyze=lambda: True)
+            retro.run(project, self.db, status, **args)
+            self.assertEqual(len(calls), int(status == "completed"))
+        self.assertEqual(calls[0]["deliveries"], 1)
+        absent = scope(project, "absent")
+        owners.extend([absent, owners[0]])
+        for details in (False, True):
+            retro.run(project, self.db, "completed", **args, history=True, details=details,
+                      owners=owners, versions=("a"*40, "b"*40))
+            history = calls[-1]
+            self.assertEqual(history["summaries"], 1)
+            self.assertIn(absent.parent, history["missing"])
+            if not details:
+                self.assertEqual(history["raw"], {})
+        self.assertEqual(history["detail_statuses"], dict(failed=1, interrupted=1, terminated=1))
+        self.assertTrue(all(row["deliveries"] == 0 for row in history["raw"].values()))
+        self.assertFalse(history["tracks"]["unknown"]["comparable"])
 
     def test_first_receipt_without_run_override(self):
         import json

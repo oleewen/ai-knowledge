@@ -29,6 +29,7 @@
 | 归档预检或执行 | [归档](contracts/finish.md#归档) |
 | 交付后清理失败 | [清理重试](contracts/evidence.md#临时证据清理) |
 | 核对合并、清理、归档和中断恢复 | [操作契约](contracts/finish.md) |
+| 已完成需求的显式组合复盘 | [复盘说明](contracts/retro.md) |
 
 ## 来源
 

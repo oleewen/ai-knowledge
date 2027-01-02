@@ -314,7 +314,7 @@ def main(argv=None, *, retro=False):
         if event:
             timing.finish_command(event, "interrupted")
         raise
-    if capture and result.get("written") and result["ok"]:
+    if capture and not args.dry_run and result["ok"] and "written" in result:
         capture(project, result)
     if event:
         timing.finish_command(event, "ok" if result["ok"] else "failed")

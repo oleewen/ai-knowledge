@@ -221,6 +221,83 @@ class DeliveryWindows(unittest.TestCase):
             self.assertEqual(data[key + "_deducted_seconds"], 1200)
             self.assertEqual(data[key + "_net_seconds"], net*60)
 
+    def test_resumed_changes_need_evidence_and_keep_original_start(self):
+        self.span("run-start", 0)
+        self.span("consensus-confirmed", 1)
+        self.span("implementation", 1, 2, "spec-a")
+        self.receipt(2, "interrupted")
+        self.span("run-start", 10, attempt=2)
+        for i, reason in enumerate(("addition", "omission", "deviation", "addition")):
+            self.span("rework", 10+i, 11+i, "spec-a", attempt=i+1, resource=reason,
+                      evidence="change.md" if i < 3 else None)
+        self.receipt(14, sequence=2)
+        data = self.delivery()
+        self.assertEqual((data["full_seconds"], data["main_unknown_seconds"]), (840, 480))
+        self.assertEqual(data["changes"], dict(addition=1, omission=1, deviation=1,
+                                               unknown=1, rework=2))
+
+    def test_combined_output_then_analysis_then_retention(self):
+        from scripts.lib import retro, retention, improvement
+
+        self.span("run-start", 0)
+        self.span("consensus-confirmed", 1)
+        self.span("review", 1, 5, "spec-a")
+        self.receipt(6, "declined")
+        owner = improvement.scope(self.project, self.alias)
+
+        def view():
+            return retention.snapshot(self.db, self.project, owner, retro=True)
+
+        calls = []
+        def output(data):
+            calls.append(data)
+            return True
+
+        def analyze():
+            calls.append("analysis")
+            return success
+
+        def run(action="handoff", **kwargs):
+            return retro.run(self.project, self.db, self.alias, request="/sdd /retro",
+                             action=action, task=self.alias, available=True,
+                             output=output, analyze=analyze, **kwargs)
+
+        success = False
+        run()
+        self.assertEqual(calls, [])
+        self.receipt(6, sequence=2)
+        run()
+        self.assertEqual(calls[0]["full_seconds"], 360)
+        self.assertEqual(calls[1:], ["analysis"])
+        self.assertTrue(view().events)
+        self.assertIsNone(view().summary)
+        success = True
+        run("resume")
+        self.assertEqual(view().events, [])
+        self.assertEqual(view().summary["main_seconds"], 300)
+        run("resume")
+        self.assertEqual(calls[-2]["full_seconds"], 360)
+        self.assertIn("summary-only", calls[-2]["gaps"])
+
+    def test_history_requires_explicit_selection_and_only_reads_selected_runs(self):
+        from scripts.lib import retro, improvement
+
+        self.span("run-start", 0)
+        self.receipt(6)
+        calls = []
+        def output(data):
+            calls.append(data)
+            return True
+
+        args = dict(request="/sdd /retro", action="handoff", task=self.alias, available=True,
+                    output=output, analyze=lambda: True,
+                    owners=[improvement.scope(self.project, "other")], versions=("v1", "v2"))
+        retro.run(self.project, self.db, self.alias, **args)
+        self.assertEqual(len(calls), 1)
+        retro.run(self.project, self.db, self.alias, **args, history=True)
+        self.assertEqual(calls[2]["missing"], [args["owners"][0].parent])
+        self.assertEqual(calls[2]["summaries"], 0)
+
     def test_joint_work_and_same_ticket_drilldown_per_requirement(self):
         for alias in ("demo", "independent"):
             self.alias = alias
