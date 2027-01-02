@@ -2,6 +2,8 @@
 from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
+import subprocess
+import sys
 from tempfile import TemporaryDirectory
 from threading import Barrier, Lock
 import unittest
@@ -94,6 +96,8 @@ class Closeout(EvidenceCase):
         cases = json.loads((ROOT / "evals/delivery.json").read_text())["evals"]
         for row in next(c for c in cases if c["id"] == "retro")["fixture"]["cases"]:
             with self.subTest(row=row):
+                receipt = self.call("evidence-append", "--new", "demo", data=done)
+                (self.root / ".sdd/config.yaml").write_text(json.dumps(row["preferences"]))
                 actual = retro_action(self.root, receipt, row["preferences"], row["request"],
                                       available=row["available"])
                 self.assertEqual(actual, row["expected"])
@@ -126,3 +130,64 @@ class Closeout(EvidenceCase):
         self.assertIsNone(retro_action(self.root, receipt, {"process_improvement": True},
                                        "full", available=True))
         self.call("evidence-append", "--task", receipt["task"], data=done, expected=1)
+
+    def record(self, task, result, basis, *, fail=False):
+        target = ("--task", task) if task else ("--new", "sample")
+        data = dict(stage="delivery", version="v1", dependencies={}, result=result,
+                    basis=basis, body="verified")
+        return self.call("evidence-append", *target, data=data, expected=int(fail))
+
+    def test_each_approved_item_requires_its_own_progress(self):
+        task = self.record(None, "pending", ["merge", "push"])["task"]
+        self.record(task, "progress", ["merge"])
+        self.record(task, "completed", ["done"], fail=True)
+        self.record(task, "progress", ["push"])
+        self.assertTrue(self.record(task, "completed", ["done"])["written"])
+
+    def test_decline_requires_new_approval_and_fresh_progress(self):
+        task = self.record(None, "pending", ["merge"])["task"]
+        self.record(task, "declined", ["merge"])
+        self.record(task, "progress", ["merge"])
+        self.record(task, "completed", ["done"], fail=True)
+        self.record(task, "pending", ["merge"])
+        self.record(task, "completed", ["done"], fail=True)
+        self.record(task, "progress", ["merge"])
+        self.assertTrue(self.record(task, "completed", ["done"])["written"])
+
+    def test_reusing_receipt_cannot_repeat_prompt(self):
+        from scripts.lib.closeout import retro_action
+
+        receipt = self.record(None, "completed", ["no operations"])
+        config = self.root / ".sdd/config.yaml"
+        config.write_text("process_improvement: true\n")
+        enabled = {"process_improvement": True}
+        self.assertTrue(retro_action(self.root, receipt, enabled, "full", available=True))
+        self.assertIsNone(retro_action(self.root, receipt.copy(), enabled, "full", available=True))
+        script = """import json, sys
+from scripts.lib.closeout import retro_action
+assert retro_action(sys.argv[1], json.loads(sys.argv[2]), {"process_improvement": True},
+                    "/sdd /retro", available=True) is None
+"""
+        subprocess.run([sys.executable, "-B", "-c", script, self.root, json.dumps(receipt)],
+                       cwd=ROOT, check=True)
+        self.assertEqual(len(self.call("evidence-read", "--task", receipt["task"])["records"]), 1)
+        self.call("evidence-cleanup", "--task", receipt["task"], data=None)
+        self.assertFalse(Path(receipt["path"]).parent.exists())
+
+    def test_caller_cannot_enable_disabled_project(self):
+        from scripts.lib.closeout import retro_action
+
+        receipt = self.record(None, "completed", ["no operations"])
+        config = self.root / ".sdd/config.yaml"
+        config.write_text("process_improvement: false\n")
+        self.assertIsNone(retro_action(self.root, receipt, {"process_improvement": True},
+                                       "full", available=True))
+        self.assertEqual(config.read_text(), "process_improvement: false\n")
+
+    def test_duplicate_or_substituted_item_cannot_complete_checklist(self):
+        for replacement in ("merge", "other"):
+            with self.subTest(replacement=replacement):
+                task = self.record(None, "pending", ["merge", "push"])["task"]
+                self.record(task, "progress", ["merge"])
+                self.record(task, "progress", [replacement])
+                self.record(task, "completed", ["done"], fail=True)

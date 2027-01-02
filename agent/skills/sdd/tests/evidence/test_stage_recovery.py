@@ -22,7 +22,7 @@ class StageRecovery(ArchiveFixture, StageCase):
 
     def begin(self, version, **dependencies):
         self.data = dict(stage="delivery", version=version, dependencies=dependencies,
-                         result="pending", basis=["checklist"], body="已核对清单")
+                         result="pending", basis=[dependencies.get("archive", version)], body="已核对清单")
         task = self.cli("evidence-append", "--workspace", self.root, "--new", "demo",
                         data=self.data)["task"]
         self.args = ("--workspace", self.root, "--task", task)

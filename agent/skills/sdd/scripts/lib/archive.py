@@ -237,10 +237,30 @@ def _approved(scope, context):
     return _approved_records(scope, context, history["records"])
 
 
+def current_delivery(history):
+    """A refusal revokes the whole checklist, including partial progress."""
+    delivery = []
+    revoked = False
+    for record in history:
+        if record["stage"] != "delivery":
+            continue
+        if record["result"] in ("completed", "terminated"):
+            raise ValueError("已结束任务不得重新授权")
+        if record["result"] == "declined":
+            delivery.clear()
+            revoked = True
+        elif not revoked or record["result"] == "pending":
+            revoked = False
+            delivery.append(record)
+    if revoked:
+        raise ValueError("拒绝后须重新批准清单并记录 pending")
+    return delivery
+
+
 def _approved_records(scope, context, history):
     from .evidence_core import stage
 
-    records = [r for r in history if r["stage"] == "delivery"]
+    records = current_delivery(history)
     if not records or records[0]["result"] != "pending":
         raise ValueError("缺少完整归档预检依据")
     sequence = scope.get("sequence")

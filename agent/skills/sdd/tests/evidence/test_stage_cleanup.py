@@ -314,7 +314,7 @@ class ArchivedCleanup(ArchiveFixture, CleanupFixture):
         self.write(self.path, dict(self.evidence, references=refs))
         originals = {p.relative_to(self.feature): p.read_bytes()
                      for p in self.feature.rglob("*") if p.is_file()}
-        start = self.append(data=dict(DONE, result="pending"))
+        start = self.append(data=dict(DONE, result="pending", basis=[str(self.target)]))
         self.assertEqual(self.archive("--dry-run")["state"], "completed")
         self.assertFalse(self.target.exists())
         self.assertEqual(self.archive("--apply")["state"], "archived")
