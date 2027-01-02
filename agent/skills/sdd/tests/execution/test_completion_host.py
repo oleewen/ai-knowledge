@@ -6,6 +6,7 @@ import subprocess
 import sys
 import unittest
 from hashlib import sha256
+from pathlib import Path
 from unittest.mock import patch
 
 import yaml
@@ -58,7 +59,6 @@ class Host(unittest.TestCase):
         scripts = deploy / "skills/sdd/scripts"
         shutil.copytree(test_ownership.CLI.parent, scripts)
         (deploy / "modules").symlink_to(test_ownership.CLI.parents[3] / "modules")
-        (deploy / "dev").symlink_to(test_ownership.CLI.parents[3] / "dev")
         home = f.root / "account"
         folder = home / ".sdd-host" / sha256(os.fsencode(f.main)).hexdigest()
         for directory in (home, folder.parent, folder):
@@ -72,6 +72,17 @@ class Host(unittest.TestCase):
         source = policy.read_text()
         if "APPROVAL = None" in source:
             policy.write_text(source.replace("APPROVAL = None", f"APPROVAL = Path({str(self.landing)!r})"))
+        # The coordinator owns a separate runtime. The installation has no dev tree.
+        host = f.root / "coordinator"
+        from agent.dev.testing import completion_reader
+        source_dir = Path(completion_reader.__file__).parent
+        testing = host / source_dir.relative_to(test_ownership.CLI.parents[3])
+        testing.mkdir(parents=True)
+        (host / "skills").symlink_to(deploy / "skills")
+        for name in ("completion_reader.py", "regression.py", "receipt.py", "reporting.py",
+                     "discovery.py", "repository/acceptance.py", "repository/release.py"):
+            (testing / name).parent.mkdir(exist_ok=True)
+            shutil.copy2(source_dir / name, testing / name)
         self.cli = deploy / "run.py"
         self.cli.write_text(f"""import os, pwd, runpy, sys, types
 from pathlib import Path
@@ -81,7 +92,16 @@ def drift(event, args):
 if os.getenv("TEST_DRIFT_AT_WRITE"):
     sys.addaudithook(drift)
 pwd.getpwuid = lambda uid: types.SimpleNamespace(pw_dir={str(home)!r})
-runpy.run_path({str(scripts / 'sdd.py')!r}, run_name="__main__")
+if sys.argv[1] in ("complete", "status"):
+    def guard(event, args):
+        if event == "exec" and Path(args[0].co_filename).is_absolute() and Path(args[0].co_filename).resolve().is_relative_to(Path.cwd()):
+            raise AssertionError("candidate code executed")
+        if event == "subprocess.Popen" and Path(args[0]).name in ("bash", "sh", "run.sh"):
+            raise AssertionError("candidate runner invoked")
+    sys.addaudithook(guard)
+    runpy.run_path({str(testing / 'completion_reader.py')!r}, run_name="__main__")
+else:
+    runpy.run_path({str(scripts / 'sdd.py')!r}, run_name="__main__")
 """)
         f.prepare_host(self.land, single=single)
         if regression:

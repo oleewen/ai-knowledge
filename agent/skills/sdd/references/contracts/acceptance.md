@@ -56,6 +56,18 @@ feature 为活动目录绝对 Path。用 `current_context(feature, supplied)` �
 2. 核对 ready、blockers 和 revision 后，在相同输入中追加 revision、authorized 和 host_confirmed 真值，再用 `--apply`。只按依赖顺序写合格的 integrated 票，resolved 列出本次写入。中断后重新预览，复核已结案票，不改写仍有效的记录。现场变化即停。
 3. acceptance_errors 单列整体障碍。仅 acceptance 为 completed 才通过。delivery 仍为 pending，保留调度权与工作树，交付另行授权。
 
+### 受信任启动器
+
+由协调者固定可信 Python 和独立部署的 `completion_reader.py` 绝对路径（下例分别为 PYTHON 和 LAUNCHER）。从候选工作区根运行，宿主、匹配版本的 SDD 技能、依赖及工具链均须位于候选之外，禁止候选写入或指定这些路径。启动器从自身所在的宿主树加载只读 R03 适配器和配套技能，分派前注册一次。普通技能包无需携带宿主代码，未注册时不得判定结案成功。
+
+```bash
+"$PYTHON" -I -B "$LAUNCHER" complete "$FEATURE" < "$PREVIEW"
+"$PYTHON" -I -B "$LAUNCHER" complete "$FEATURE" --apply < "$APPLY"
+"$PYTHON" -I -B "$LAUNCHER" status "$FEATURE"
+```
+
+请求文件由协调者在候选之外保管，按上文分别准备预览和写入请求，核准预览后才执行第二步。三步沿用已核实的现场环境。核验只回放授权中 E10 的套件计划并重读现场输入及回执，禁止运行候选脚本或从候选导入核验器。缺失入口、授权或现场不符时停止结案。
+
 ### 宿主授权
 
 独立协调者按 OS 当前账户的真实 home 写入 `.sdd-host/<key>/completion.json`。与 E05 的 `landing.json` 同目录，key 是集成工作区规范绝对路径的文件系统编码字节的 SHA-256 小写十六进制。home 不可由组或其他用户写入，两级目录用 0700，文件用 0600。各级归当前用户所有，拒绝链接和项目内授权。路径不从环境、项目或标准输入读取。撤销时撤回授权文件。预览、逐票写入和独立验收都复核授权，换件须重新预览。
