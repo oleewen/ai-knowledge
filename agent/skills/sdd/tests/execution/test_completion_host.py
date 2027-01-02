@@ -7,6 +7,7 @@ import sys
 import unittest
 from hashlib import sha256
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 import yaml
@@ -18,10 +19,50 @@ from scripts.lib.tickets import Snapshot
 
 
 class Host(unittest.TestCase):
-    def command(self, *args, data=None, fail=False):
+    def test_launcher_rejects_host_workspace(self):
+        from agent.dev.testing import completion_reader
+
+        launcher = Path(completion_reader.__file__).resolve()
+        agent = launcher.parents[2]
+        for cwd in (agent / "dev", agent / "modules", agent.parent / "examples", agent.parent):
+            with self.subTest(cwd=cwd):
+                result = subprocess.run([sys.executable, "-I", "-B", launcher, "status", "--help"],
+                                        cwd=cwd, capture_output=True, text=True)
+                self.assertEqual(result.returncode, 1, result.stderr)
+                self.assertIn("独立于候选工作区", result.stderr)
+
+    def test_launcher_rejects_entry_files_linked_into_candidate(self):
+        from agent.dev.testing import completion_reader
+
+        reader = Path(completion_reader.__file__).resolve()
+        source = reader.parents[2]
+        adapter = reader.with_name("regression.py").relative_to(source)
+        entries = (adapter, Path("skills/sdd/scripts/lib/cli.py"),
+                   Path("skills/sdd/scripts/lib/completion_host.py"))
+        for entry in entries:
+            with self.subTest(entry=entry), TemporaryDirectory() as folder:
+                host = Path(folder) / "host"
+                workspace = Path(folder) / "candidate"
+                workspace.mkdir()
+                launcher = host / reader.relative_to(source)
+                launcher.parent.mkdir(parents=True)
+                shutil.copy2(completion_reader.__file__, launcher)
+                for path in entries:
+                    target = host / path
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    if path == entry:
+                        target.symlink_to(shutil.copy2(source / path, workspace))
+                    else:
+                        shutil.copy2(source / path, target)
+                result = subprocess.run([sys.executable, "-I", "-B", launcher, "status", "--help"],
+                                        cwd=workspace, capture_output=True, text=True)
+                self.assertEqual(result.returncode, 1)
+                self.assertIn("可信部署路径", result.stderr)
+
+    def command(self, *args, data=None, fail=False, cwd=None):
         f = self.fixture
         result = subprocess.run([sys.executable, "-I", "-B", self.cli, *args],
-                                cwd=f.main, env=dict(os.environ, HOME=str(f.main), SDD_TOKEN=f.token),
+                                cwd=cwd or f.main, env=dict(os.environ, HOME=str(f.main), SDD_TOKEN=f.token),
                                 input=json.dumps(data), capture_output=True, text=True)
         self.assertEqual(result.returncode, int(fail), result.stdout + result.stderr)
         return json.loads(result.stdout)
@@ -169,6 +210,14 @@ else:
         if revision:
             data.update(revision=revision, authorized=True, host_confirmed=True)
         return self.command("complete", f.feature, *(["--apply"] if revision else []), data=data, fail=fail)
+
+    def test_ticket_workspace_must_match_launch_directory(self):
+        self.setup_host(single=True)
+        self.publish()
+        f = self.fixture
+        other = f.root / "other"
+        other.mkdir()
+        self.command("complete", f.feature, data=f.data, cwd=other, fail=True)
 
     def test_real_cli(self):
         self.setup_host(regression=True)
