@@ -46,7 +46,7 @@ def required(root):
                 yield key, "explicit" not in entry.get("tags", [])
 
 
-def verify_cases(root, packages, labels, logs):
+def verify_cases(root, packages, labels, logs, plan_only):
     tests = root / "agent/skills/sdd/tests"
     managed = {"skill:sdd:sdd": tests} if tests.is_dir() else {}
     for key, suite in packages.items():
@@ -60,10 +60,16 @@ def verify_cases(root, packages, labels, logs):
         original = json.loads((support / "baseline.json").read_text())["tests"]
         mapping = json.loads((support / "test_ids.json").read_text())
         compare(f"{key} historical", original, mapping.keys())
+        if not mapping:
+            raise ValueError(f"{key}: missing historical mapping")
+        compare(f"{key} mapping", set(mapping.values()), mapping.values())
+        # unittest discovery imports candidate code. Planning must remain read-only.
+        if plan_only:
+            continue
         sys.path[:0] = [str(root), str(root / "agent")]
         loader = unittest.TestLoader()
         current = list(case_ids(loader.discover(str(path))))
-        if loader.errors or not current or not mapping:
+        if loader.errors or not current:
             raise ValueError(f"{key} discovery: {loader.errors or 'missing cases or mapping'}")
         compare(key, set(current), current)
         compare(f"{key} mapping", mapping.values(), set(mapping.values()) & set(current))
@@ -118,6 +124,7 @@ def main():
     parser.add_argument("--repository", nargs="*", default=[])
     parser.add_argument("--received", type=Path)
     parser.add_argument("--consumers", action="store_true")
+    parser.add_argument("--plan-only", action="store_true")
     parser.add_argument("--project", action="store_true")
     parser.add_argument("--base")
     args = parser.parse_args()
@@ -140,7 +147,7 @@ def main():
         compare("received", expected, [identities[line.split("\t")[0]] for line in status])
     if args.project and "skill:sdd:sdd" not in labels:
         raise ValueError("agent/skills/sdd/tests/suites.yaml: missing skill:sdd:sdd")
-    verify_cases(root, packages, labels, args.received)
+    verify_cases(root, packages, labels, args.received, args.plan_only)
     if args.consumers:
         consumers(root, args.base)
 

@@ -101,3 +101,25 @@ class Coverage(unittest.TestCase):
     def test_full_cannot_swap_labels_between_package_and_repository(self):
         self.plan = "smoke skill:demo:demo\ndemo smoke\n"
         self.check("--repository", "smoke", error="smoke skill:demo:demo")
+
+    def test_print_plan_does_not_import_managed_tests(self):
+        import shutil
+
+        for path in ("agent/dev/testing", "agent/modules/core/foundation/scripts/lib"):
+            shutil.copytree(CLI.parents[3] / path, self.root / path)
+        tests = self.root / "agent/skills/sdd/tests"
+        support = tests / "support"
+        support.mkdir(parents=True)
+        (tests.parent / "manifest.yaml").write_text("kind: skill\nname: sdd\n")
+        (support / "baseline.json").write_text('{"tests":["old"]}')
+        (support / "test_ids.json").write_text('{"old":"test_probe.Probe.test_ok"}')
+        marker = self.root / "imported"
+        (tests / "test_probe.py").write_text(
+            f"from pathlib import Path\nPath({str(marker)!r}).touch()\n"
+            "import unittest\nclass Probe(unittest.TestCase):\n    def test_ok(self): pass\n")
+        result = subprocess.run(["bash", "agent/dev/testing/run.sh", "--full", "--strict",
+                                 "--no-integration", "--print-plan"], cwd=self.root,
+                                capture_output=True, text=True)
+        self.assertFalse(marker.exists())
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("sdd skill:sdd:sdd", result.stdout.splitlines())

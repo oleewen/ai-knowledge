@@ -366,7 +366,7 @@ main() {
     check+=(--project)
     if (( RUN_INTEGRATION && ! RELEASE )); then required+=(integration); fi
     check+=(--repository "${required[@]}")
-    local -a extra=()
+    local -a extra=(--plan-only)
     if (( PREFLIGHT || LIST == 0 )); then
       extra=(--consumers "${AFFECTED_BASE_ARGS[@]}")
     fi
