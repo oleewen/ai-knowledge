@@ -1,4 +1,8 @@
+import json
 from pathlib import Path
+import subprocess
+import sys
+import tempfile
 import unittest
 
 import yaml
@@ -7,6 +11,50 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 class StageContract(unittest.TestCase):
+    def test_spec_boundary_and_shared_decision_identity(self):
+        guide = (ROOT / "references/capabilities/specification.md").read_text()
+        for term in ("独立验收", "延期", "交付", "归档", "拆为多个 Spec", "保留一个 Spec",
+                     "主题", "决定编号", "修订版本", "不重复转录完整来源"):
+            self.assertIn(term, guide)
+
+    def test_external_capability_handoff_to_consumer_only(self):
+        package = yaml.safe_load((ROOT / "manifest.yaml").read_text())
+        template = (ROOT / package["exports"]["spec"]).read_text()
+        section = template.partition("## 前置依赖与对外能力")[2].partition("## ")[0]
+        self.assertIn("无前置", section)
+        self.assertIn("| 提供方 | 版本 | 能力 | 消费行为 | 满足条件 | 证据 |", section)
+        guides = ROOT / "references/capabilities"
+        spec = (guides / "specification.md").read_text()
+        for rule in ("契约样本", "实际成果", "具体链路", "仅暂停相关行为"):
+            self.assertIn(rule, spec)
+        preview = (guides / "tickets.md").read_text()
+        for rule in ("仅消费票", "快照", "外部票号不得写入 blocked_by", "回读"):
+            self.assertIn(rule, preview)
+
+    def test_appeal_preview_and_isolated_publication(self):
+        cases = json.loads((ROOT / "evals/requirements.json").read_text())["evals"]
+        plan = next(case for case in cases if case["id"] == "B04")["fixture"]
+        with tempfile.TemporaryDirectory() as tmp:
+            feature = Path(tmp) / "spec-appeal"
+            feature.mkdir()
+
+            def publish(*args):
+                result = subprocess.run(
+                    [sys.executable, "-B", ROOT / "scripts/sdd.py", "publish", feature, *args],
+                    input=json.dumps(plan), capture_output=True, text=True)
+                self.assertEqual(result.returncode, 0, result.stderr or result.stdout)
+                return json.loads(result.stdout)
+
+            preview = publish()
+            self.assertFalse((feature / "issues").exists())
+            publish("--approved", preview["approval"])
+            for name in ("01-intake.md", "02-execute.md"):
+                body = (feature / "issues" / name).read_text()
+                self.assertEqual(body, preview["files"][name])
+                self.assertEqual(yaml.safe_load(body.split("---", 2)[1])["blocked_by"], [])
+                for evidence in ("spec-refund v3", "C3", "到账回执"):
+                    self.assertEqual(evidence in body, name == "02-execute.md")
+
     def test_shared_spec_is_distributed(self):
         module = ROOT
         package = yaml.safe_load((module / "manifest.yaml").read_text())
