@@ -32,6 +32,46 @@ class Scheduling(TinyCheckout, unittest.TestCase):
         (gate.root / "schedule.json").write_text(json.dumps(
             dict(samples=rows, seconds=dict(full=1, integration=1), files=files or {})))
 
+    def test_sample_schedule(self):
+        self.case.with_name("test_second.py").write_text(self.case.read_text())
+        os.environ["TEST_JOBS"] = "2"
+        gate = Gate(self.repo)
+        state = gate.ensure()
+        current = (gate.root / "current.json").read_bytes()
+        result = subprocess.run(
+            [sys.executable, "-B", "-m", "agent.dev.testing.sample_schedule",
+             "--isolated", "--load", "controlled"], cwd=self.repo, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        profile = json.loads((gate.root / "schedule.json").read_text())
+        rows = profile["samples"]
+        self.assertEqual([r["mode"] for r in rows], ["off", "on"] * 3)
+        self.assertEqual(len({r["round_id"] for r in rows}), 6)
+        for row in rows:
+            self.assertEqual(row["conditions"]["baseline"], state["baseline"])
+            record, = [data for path in (gate.root / "measurements").glob("round-*")
+                       if (data := json.loads(path.read_text()))["round_id"] == row["round_id"]]
+            self.assertEqual(record["elapsed"], row["seconds"])
+            self.assertEqual(len(record["events"]), 3)
+            slots = 1 if row["mode"] == "on" else 2
+            self.assertEqual(row["jobs"], {"full": slots, "integration": slots})
+        self.assertGreater(profile["files"]["test_example.py"], 0)
+        self.assertEqual((gate.root / "current.json").read_bytes(), current)
+
+    def test_sample_rejects_changed_cases_before_publication(self):
+        os.environ["TEST_JOBS"] = "2"
+        self.case.write_text(
+            "import os, unittest\nclass Example(unittest.TestCase):\n"
+            "    if os.environ.get('TMPDIR', '').rstrip('/').endswith('/integration'):\n"
+            "        def test_changed(self): pass\n"
+            "    def test_ok(self): pass\n")
+        gate = Gate(self.repo)
+        result = subprocess.run(
+            [sys.executable, "-B", "-m", "agent.dev.testing.sample_schedule",
+             "--isolated", "--load", "controlled"], cwd=self.repo, capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("覆盖或跳过项变化", result.stderr)
+        self.assertFalse((gate.root / "schedule.json").exists())
+
     def test_full_failure_drains_peer_and_repairs_only_full(self):
         gate = Gate(self.repo)
         self.rules.write_text('REPOSITORY_QUICK=(smoke)\nrun_suite() { '
@@ -86,13 +126,17 @@ class Scheduling(TinyCheckout, unittest.TestCase):
                              "        self.assertEqual(p.read_text(), 'full\\n')\n")
         gate = Gate(self.repo)
         for key, value in (("jobs", 1), ("isolated", False), ("coverage", "reduced"),
-                           ("candidate", 3), ("nested", 2), ("baseline", "stale")):
+                           ("noisy", None), ("candidate", 3), ("nested", 2), ("baseline", "stale")):
             with self.subTest(key=key):
                 self.schedule(gate, jobs=value if key == "jobs" else 2,
                               candidate=value if key == "candidate" else 1)
                 profile = gate.root / "schedule.json"
                 data = json.loads(profile.read_text())
-                if key not in ("jobs", "candidate"):
+                if key == "noisy":
+                    for row, seconds in zip(data["samples"], [1, 100, 2, 1.99, 3, 1]):
+                        row["seconds"] = seconds
+                    profile.write_text(json.dumps(data))
+                elif key not in ("jobs", "candidate"):
                     for row in data["samples"]:
                         row["conditions"][key] = value
                     profile.write_text(json.dumps(data))
