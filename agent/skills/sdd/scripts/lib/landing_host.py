@@ -1,22 +1,22 @@
-"""Deployment-owned landing authority. Never discover grants from CLI, env or project.
+"""Account-owned landing authority. Never discover grants from CLI, env or project.
 
-The independent coordinator publishes sdd-landing.json in the system configuration
-directory. An absent grant leaves the legacy read-only preview available.
+The coordinator publishes a workspace-specific grant outside the checkout.
+An absent grant leaves the legacy read-only preview available.
 A grant attests the whole immutable claim-to-commit range, self-check, complete
 writer roster and project-required check set. Withdraw it to revoke authority.
 """
 import json
 import os
+import stat
 import subprocess
 import sys
+from hashlib import sha256
 from pathlib import Path
 
 from .dispatch import string_keys, unique_fields
 from .recovery.baseline import git
 from .workspace import snapshot, verify
 
-HOST = Path("/private/etc" if sys.platform == "darwin" else "/etc")
-APPROVAL = HOST / "sdd-landing.json"
 GATE = "agent/dev/testing/regression.py"
 PREFLIGHT = """
 import sys
@@ -44,26 +44,57 @@ def preflight(root, base):
     return True
 
 
-def verify_grant(stamp):
-    info = APPROVAL.stat()
-    if info.st_uid != HOST.stat().st_uid or info.st_mode & 0o022 or info.st_nlink != 1:
+def approval_path(main):
+    try:
+        import pwd
+        home = Path(pwd.getpwuid(os.getuid()).pw_dir)
+    except (ImportError, KeyError) as error:
+        raise ValueError("无法核实宿主账户") from error
+    main = main.resolve(strict=True)
+    key = sha256(os.fsencode(main)).hexdigest()
+    path = home / ".sdd-host" / key / "landing.json"
+    try:
+        resolved = path.resolve()
+    except RuntimeError as error:
+        raise ValueError("宿主授权路径无效") from error
+    if (not home.is_absolute() or home == home.parent or resolved != path
+            or path.is_relative_to(main) or os.getuid() != os.geteuid()):
+        raise ValueError("宿主授权路径无效")
+    for directory in (home, path.parent.parent, path.parent):
+        try:
+            info = directory.lstat()
+        except FileNotFoundError:
+            return None
+        forbidden = 0o022 if directory == home else 0o077
+        if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & forbidden:
+            raise ValueError("宿主授权目录权限不可信")
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        return None
+    if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid()
+            or info.st_mode & 0o077 or info.st_nlink != 1):
         raise ValueError("宿主授权文件权限不可信")
-    verify(APPROVAL, stamp)
+    return path
+
+
+def verify_grant(main, stamp):
+    path = approval_path(main)
+    if path is None:
+        raise ValueError("宿主授权已撤回")
+    verify(path, stamp)
 
 
 def bind(issue, claim, main, target, data, ticket):
-    if APPROVAL is None or not APPROVAL.is_absolute():
+    approval = approval_path(main)
+    if approval is None:
         return None
-    if (APPROVAL.resolve() != APPROVAL
-            or APPROVAL.is_relative_to(main)
-            or not APPROVAL.is_file() and APPROVAL.exists()):
-        raise ValueError("宿主授权路径无效")
-    stamp = snapshot(APPROVAL)
+    stamp = snapshot(approval)
     if not stamp:
         return None
-    verify_grant(stamp)
-    grant = json.loads(APPROVAL.read_bytes(), object_pairs_hook=unique_fields)
-    verify_grant(stamp)
+    verify_grant(main, stamp)
+    grant = json.loads(approval.read_bytes(), object_pairs_hook=unique_fields)
+    verify_grant(main, stamp)
     expected = dict(issue=issue, ticket=list(ticket), claim=claim["signature"], target=target,
                     **{k: data.get(k) for k in ("commit", "expected_head", "self_check")})
     cross = claim["branch"] != target
@@ -90,7 +121,7 @@ def bind(issue, claim, main, target, data, ticket):
     if cross:
         for name in ("source", "trial"):
             path = Path(grant[name])
-            if not path.is_absolute() or path.resolve() != path or not path.is_dir() or APPROVAL.is_relative_to(path):
+            if not path.is_absolute() or path.resolve() != path or not path.is_dir() or approval.is_relative_to(path):
                 raise ValueError("未核实隔离工作区")
     if git(main, "for-each-ref", "--format=%(refname)", "refs/replace/"):
         raise ValueError("无法核实替换后的提交归属")
@@ -104,7 +135,7 @@ class Authority:
         self.stamp = stamp
 
     def validate(self):
-        verify_grant(self.stamp)
+        verify_grant(self.main, self.stamp)
 
     def cross(self):
         self.validate()

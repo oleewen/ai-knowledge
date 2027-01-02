@@ -84,7 +84,7 @@ class Serial(unittest.TestCase):
 
     def test_checks_reuse_only_equivalent_receipts_and_recheck_after_failure(self):
         self.prepare()
-        with self.assertRaisesRegex(ValueError, "未就绪"):
+        with self.assertRaisesRegex(ValueError, "^缺少宿主授权，禁止登记 integrated$"):
             dispatch(self.args)
         runs = []
         passed = False
