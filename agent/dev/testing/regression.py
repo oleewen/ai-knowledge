@@ -142,10 +142,11 @@ class Gate:
             receipt = json.loads(read_evidence(self.root / "current.json"))
             if isinstance(receipt, dict):
                 changes = differences(receipt, baseline, inputs)
-            if (changes or not isinstance(receipt, dict)
-                    or not isinstance(receipt.get("round_id"), str)
-                    or not re.fullmatch("[0-9a-f]{32}", receipt["round_id"])
-                    or self.root.is_symlink() or (self.root / receipt["round_id"]).is_symlink()):
+                candidate = receipt.get("round_id")
+                if (not isinstance(candidate, str) or not re.fullmatch("[0-9a-f]{32}", candidate)
+                        or self.root.is_symlink() or (self.root / candidate).is_symlink()):
+                    changes.append("round")
+            if changes:
                 receipt = {}
         except FileNotFoundError:
             changes = ["missing"]
@@ -206,17 +207,11 @@ class Gate:
         return dict(round_id=round_id, baseline=baseline, ready=not missing, missing=missing,
                     inputs=inputs, changes=list(dict.fromkeys(changes)), **valid)
 
-    def inspect(self, *, targets=(), required=(), base=None):
+    def _target_plan(self, targets, required, base):
         """Only Full + Integration determine ready. Other obligations stay separate."""
         scope = list(dict.fromkeys(targets or ["regression"]))
         if not set(scope) <= TARGETS.keys():
             raise ValueError("未知回归目标")
-        details = {}
-        state = self.preview(details=details)
-        return self._diagnosis(state, details, scope, required, base)
-
-    def _diagnosis(self, state, details, scope, required=(), base=None, executed=()):
-        pending = dict.fromkeys(required)
         affected = {}
         affected_args = ["--affected", "--affected-base", base or "HEAD"]
         if "development" in scope:
@@ -229,6 +224,16 @@ class Gate:
                 affected[identity] = label
             if not affected:
                 raise ValueError("影响计划为空")
+        return scope, dict.fromkeys(required), affected, affected_args
+
+    def inspect(self, *, targets=(), required=(), base=None):
+        plan = self._target_plan(targets, required, base)
+        details = {}
+        state = self.preview(details=details)
+        return self._diagnosis(state, details, plan)
+
+    def _diagnosis(self, state, details, plan, executed=()):
+        scope, pending, affected, affected_args = plan
         checks = []
         for name, args in SUITES.items():
             for label, identity in self._expected(name, state["baseline"]):
@@ -289,7 +294,7 @@ class Gate:
                 or self._inspect(baseline, inputs) != evidence):
             raise ValueError("回归输入或证据已变化，须重新预览")
 
-    def ensure(self, baseline=None, *, diagnose=False):
+    def ensure(self, baseline=None, *, diagnose=False, targets=(), required=(), base=None):
         if os.getenv("AGENT_REGRESSION_ACTIVE"):
             raise ValueError("禁止回归套件递归执行")
         if not self.runner.is_file():
@@ -317,10 +322,12 @@ class Gate:
             jobs = {}
             outcome = "ERROR"
             try:
+                self.preflight(base)
+                plan = self._target_plan(targets, required, base)
                 result = self._ensure_locked(baseline, events, state, jobs)
-                if diagnose:
+                if diagnose or targets or required:
                     executed = {event[1] for event in events if event[0] in ("execute", "retry")}
-                    result = self._diagnosis(result, {}, ["regression"], executed=executed)
+                    result = self._diagnosis(result, {}, plan, executed=executed)
                 outcome = "PASS"
                 return result
             finally:
@@ -328,7 +335,6 @@ class Gate:
                            state.get("round_id", ""), jobs=jobs)
 
     def _ensure_locked(self, baseline, events, state, jobs):
-        self.preflight()
         reuse = {}
         state.update(self.preview(reuse=reuse))
         if ((baseline is not None and baseline != state["baseline"])
@@ -391,16 +397,15 @@ if __name__ == "__main__":
     parser.add_argument("--target", action="append", choices=TARGETS)
     parser.add_argument("--require-suite", action="append", default=[])
     args = parser.parse_args()
-    if (args.target or args.require_suite) and not (args.inspect or args.preflight):
-        parser.error("目标计划需要 --inspect 或 --preflight")
     gate = Gate(Path.cwd())
     if args.affected_base is not None and not (args.preflight or "development" in (args.target or [])):
         parser.error("--affected-base requires --preflight")
     try:
         if args.preflight:
             gate.preflight(args.affected_base)
-        result = (gate.inspect(targets=args.target, required=args.require_suite, base=args.affected_base)
-                  if args.inspect or args.preflight else gate.ensure(diagnose=True))
+        options = dict(targets=args.target, required=args.require_suite, base=args.affected_base)
+        result = (gate.inspect(**options) if args.inspect or args.preflight
+                  else gate.ensure(diagnose=True, **options))
         print(json.dumps(result))
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
         sys.exit(str(error))

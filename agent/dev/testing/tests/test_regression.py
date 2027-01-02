@@ -69,6 +69,29 @@ class Regression(TinyCheckout, unittest.TestCase):
             self.assertEqual(before, report.stat().st_mtime_ns)
             self.assertEqual(["full"], gate.preview()["missing"])
 
+    def test_invalid_round_keeps_reason(self):
+        from agent.dev.testing.regression import Gate
+        gate = Gate(self.repo)
+        gate.ensure()
+        path = gate.root / "current.json"
+        receipt = json.loads(path.read_bytes())
+        for invalid in ("../outside", "", None, 123):
+            with self.subTest(round_id=invalid):
+                receipt["round_id"] = invalid
+                path.write_text(json.dumps(receipt))
+                before = path.stat().st_mtime_ns
+                state = gate.inspect()
+                self.assertFalse(state["ready"])
+                self.assertEqual("", state["round_id"])
+                self.assertEqual(["round"], state["changes"])
+                self.assertEqual([("invalid", "round", "")] * 2,
+                                 [(c["status"], c["reason"], c["evidence"]) for c in state["checks"]])
+                self.assertEqual(before, path.stat().st_mtime_ns)
+
+        receipt["inputs"]["plan"] = "stale"
+        path.write_text(json.dumps(receipt))
+        self.assertEqual(["plan", "round"], gate.inspect()["changes"])
+
     def test_inspect_targets(self):
         from agent.dev.testing.regression import Gate
         gate = Gate(self.repo)
@@ -94,6 +117,35 @@ class Regression(TinyCheckout, unittest.TestCase):
         self.assertIn("project", checks["smoke"]["required_by"])
         self.assertIn("affected", checks["integration"]["required_by"])
         self.assertFalse(state["ready"])
+
+        cmd = [sys.executable, "-B", "-m", "agent.dev.testing.regression",
+               "--target", "development", "--affected-base", "HEAD"]
+        self.assertEqual(state, json.loads(subprocess.check_output([*cmd, "--preflight"], cwd=self.repo)))
+        result = json.loads(subprocess.check_output(cmd, cwd=self.repo))
+        self.assertEqual([(c["identity"], c["required_by"]) for c in state["checks"]],
+                         [(c["identity"], c["required_by"]) for c in result["checks"]])
+
+    def test_target_plan_across_entries(self):
+        cmd = [sys.executable, "-B", "-m", "agent.dev.testing.regression",
+               "--target", "release", "--target", "source-install", "--target", "release",
+               "--require-suite", "smoke", "--require-suite", "extra"]
+
+        def query(*args):
+            return json.loads(subprocess.check_output([*cmd, *args], cwd=self.repo))
+
+        plan = query("--inspect")
+        self.assertEqual(plan, query("--preflight"))
+        self.assertFalse((self.repo / ".agent-regression").exists())
+        result = query()
+        self.assertEqual(["release", "source-install"], result["scope"])
+        self.assertTrue(result["ready"])
+        self.assertEqual(plan["checks"][2:], result["checks"][2:])
+        self.assertEqual(["execute", "execute"], [c["source"] for c in result["checks"][:2]])
+        for row in result["checks"][2:]:
+            self.assertEqual(("planned", "not_run"), (row["status"], row["source"]))
+        reused = query()
+        self.assertEqual(reused, query("--inspect"))
+        self.assertEqual(reused, query("--preflight"))
 
     def test_inspect_execution(self):
         cmd = [sys.executable, "-B", "-m", "agent.dev.testing.regression"]
