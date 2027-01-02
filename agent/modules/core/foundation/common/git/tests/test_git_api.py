@@ -9,13 +9,19 @@ from modules.core.foundation.common import git
 from modules.core.foundation.common.git import inspect
 
 
+def fixture_git(root, *args):
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    env.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
+    return subprocess.check_output(["git", *args], cwd=root, env=env)
+
+
 class GitTests(TestCase):
     def test_temp_repo(self):
         with tempfile.TemporaryDirectory() as tmp:
             with self.assertRaises(subprocess.CalledProcessError):
                 inspect(tmp)
-            subprocess.run(["git", "init", "-q", tmp], check=True)
-            subprocess.run(["git", "-C", tmp, "remote", "add", "other", "local/path"], check=True)
+            fixture_git(tmp, "init", "-q")
+            fixture_git(tmp, "remote", "add", "other", "local/path")
             (Path(tmp) / "a b").touch()
             status = inspect(tmp)
             self.assertIsNone(status["commit"])
@@ -35,7 +41,7 @@ class QueryTests(TestCase):
         self.git("config", "user.name", "Test")
 
     def git(self, *args):
-        return subprocess.check_output(["git", *args], cwd=self.root)
+        return fixture_git(self.root, *args)
 
     def commit(self):
         self.git("commit", "-qm", "fixture", "--allow-empty")
@@ -135,3 +141,37 @@ class QueryTests(TestCase):
             (outside / name).touch()
         with self.assertRaises(subprocess.CalledProcessError):
             git.diff(outside, paths=["one", "two"])
+
+
+class FixtureIsolationTests(TestCase):
+    def test_inherited_git_environment_cannot_redirect_fixture_writes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            host = Path(tmp).resolve()
+            metadata = host / ".git"
+
+            def host_git(*args):
+                return fixture_git(host, *args)
+
+            host_git("init", "-q", "-b", "host")
+            host_git("config", "user.name", "Host")
+            host_git("config", "user.email", "host@example.org")
+            (host / "sentinel").touch()
+            host_git("add", "sentinel")
+            host_git("commit", "-qm", "sentinel")
+
+            def snapshot():
+                return (
+                    (metadata / "config").read_bytes(),
+                    (metadata / "HEAD").read_bytes(),
+                    host_git("show-ref"),
+                    (metadata / "index").read_bytes(),
+                )
+
+            before = snapshot()
+            with patch.dict(os.environ, GIT_DIR=str(metadata), GIT_WORK_TREE=str(host),
+                            GIT_INDEX_FILE=str(metadata / "index")):
+                try:
+                    GitTests("test_temp_repo").debug()
+                    QueryTests("test_binary_diff_preserves_index_worktree_and_refs").debug()
+                finally:
+                    self.assertEqual(before, snapshot())
