@@ -241,6 +241,8 @@ def execute(root, out, state, options):
                 raise
         row.update(status="passed", reason="verified")
     final = gate(root, out, "inspect", **options)
+    if "round" in final["changes"]:
+        raise ValueError("拒绝混轮回执")
     if final["inputs"] != state["inputs"] or final["scope"] != options["targets"]:
         raise ValueError("工程输入或目标漂移")
     reused = {(row["suite"], row["identity"], row["digest"])

@@ -202,22 +202,26 @@ class Gate:
             f.write("""
     def inspect(self, *, targets, required, base):
         receipt = Path(".git/receipt")
-        round_id, digest = receipt.read_text().split()
+        round_id, digest, *changes = receipt.read_text().split()
         receipt.write_text(Path(".git/next").read_text())
         checks = [dict(identity="case", suite="full", status="passed", source="reuse",
                        required_by=["affected"], digest=digest)]
         return dict(scope=targets, baseline="snapshot", inputs={"tools":"v1"},
-                    ready=True, missing=[], changes=[], full=digest, integration="f"*64,
+                    ready=True, missing=[], changes=changes, full=digest, integration="f"*64,
                     checks=checks, round_id=round_id)
 """)
         self.git("add", "agent")
         self.data["candidate"] = self.commit("reuse")
-        for batch, digest in [("b", "d"), ("b", "c"), ("a", "d"), ("a", "c")]:
-            with self.subTest(batch=batch, digest=digest):
+        for batch, digest, change in [("b", "d", ""), ("b", "c", ""), ("a", "d", ""),
+                                      ("a", "c", "round"), ("a", "c", "")]:
+            with self.subTest(batch=batch, digest=digest, change=change):
                 (self.root / ".git/receipt").write_text("a"*32 + " " + "c"*64)
-                (self.root / ".git/next").write_text(batch*32 + " " + digest*64)
+                (self.root / ".git/next").write_text(batch*32 + " " + digest*64 + " " + change)
                 result = self.verify()
-                if (batch, digest) == ("a", "c"):
+                if change:
+                    self.assertFalse(result["ok"], result)
+                    self.assertIn("拒绝混轮回执", result["gaps"])
+                elif (batch, digest) == ("a", "c"):
                     self.assertTrue(result["ok"], result)
                 else:
                     self.assertFalse(result["ok"], result)
