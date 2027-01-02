@@ -58,15 +58,15 @@ def read(content, left, right, headings, visible):
         raise ValueError("业务快照或正文摘要不匹配")
     texts = {}
     declared = source["shared"]
+    if not declared and len(shared) == 1 and re.fullmatch(r"无(?:共享约束)?(?:[，,：:。].*)?", shared[0]):
+        return source, texts
     for line in shared:
         parts = line.split(maxsplit=2)
         if not parts:
             continue
         key = parts[0]
         if key not in declared:
-            if len(parts) >= 2 and VERSION.fullmatch(parts[1]):
-                raise ValueError(f"共享约束 {key} 未在快照声明")
-            continue
+            raise ValueError(f"共享约束 {key} 未在快照声明")
         if key in texts or len(parts) != 3 or parts[1] != declared[key]:
             raise ValueError(f"共享约束 {key} 正文重复、缺失或版本冲突")
         texts[key] = parts[2].rstrip()

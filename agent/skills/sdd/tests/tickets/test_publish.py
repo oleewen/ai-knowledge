@@ -639,6 +639,33 @@ runpy.run_path(sys.argv[0], run_name='__main__')
         batch["confirmed"]["behaviors"].pop("申请")
         self.assertNotEqual(self.run_plan(batch).returncode, 0)
 
+    def test_business_shared_lines(self):
+        from scripts.lib.business import trailer
+        from scripts.lib.tickets import parse_ticket
+
+        batch = self.business()
+        preview = json.loads(self.run_plan(batch).stdout)
+        row = batch["tickets"][0]
+        body = row["outcome"]
+        original = body + "\n\n" + trailer(row["snapshot"], body)
+        path = self.feature / "1-switch.md"
+
+        def read_lines(shared, lines):
+            text = body.replace("C01 v2 仅待审可通过", lines)
+            snapshot = dict(row["snapshot"], shared=shared)
+            section = text + "\n\n" + trailer(snapshot, text)
+            path.write_text(preview["files"][path.name].replace(original, section))
+            parse_ticket(path)
+
+        rule = "C01 v2.1 仅待审 可通过"
+        read_lines({"C01": "v2.1"}, rule)
+        read_lines({}, "无，两行为独立")
+        for extra in ("C02 unknown 禁止", "退款 v1. 禁止", "C02", "C02 禁止", "- C02 v1 禁止"):
+            with self.subTest(extra=extra), self.assertRaisesRegex(ValueError, "共享约束"):
+                read_lines({"C01": "v2.1"}, rule + "\n" + extra)
+        with self.assertRaisesRegex(ValueError, "共享约束"):
+            read_lines({}, "C02 unknown 禁止")
+
     def test_business_single_stale_version(self):
         from scripts.lib.tickets import inspect_feature
 
