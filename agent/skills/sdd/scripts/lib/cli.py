@@ -57,6 +57,11 @@ def main(argv=None):
     register(commands)
     from .startup import register_startup
     register_startup(commands)
+    from .review import command as review_command
+    sub = commands.add_parser("review", help="核对审查依据或按审查结果启动正式验证")
+    sub.add_argument("feature")
+    sub.add_argument("--verify", action="store_true")
+    sub.set_defaults(handler=review_command)
     for name in ("schedule", "dispatch"):
         sub = commands.add_parser(name)
         sub.add_argument("feature", nargs="?")

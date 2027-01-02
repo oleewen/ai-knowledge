@@ -19,7 +19,7 @@ class Completion(unittest.TestCase):
     call = test_startup.Startup.call
     invoke = test_startup.Startup.invoke
     git = test_startup.Startup.git
-    claim = test_integration.Serial.claim
+    start = test_startup.Startup.start
     implement = test_integration.Serial.implement
     review = test_integration.Serial.review
 
@@ -33,7 +33,11 @@ class Completion(unittest.TestCase):
         heads = {}
         self.head = self.base
         for key, path in paths.items():
-            self.claim(key, self.head)
+            args = self.start(self.main) if key == "01" else [
+                "start", self.feature, key, "--run", "r", "--worker", "w",
+                "--workspace", self.main, "--base", self.head,
+                "--evidence", "evidence/base.txt", "--returned", "01"]
+            self.assertIn("baseline", self.apply(args)["completed"])
             (self.main / key).write_text(key)
             self.git(self.main, "add", key)
             self.git(self.main, "-c", "user.name=T", "-c", "user.email=t@example.org",
@@ -51,7 +55,6 @@ class Completion(unittest.TestCase):
             path.write_text(path.read_text().replace("[ ]", "[x]") +
                             "\n```yaml\n" + yaml.safe_dump(row) + "```\n")
         report = self.feature / "evidence/acceptance.md"
-        report.parent.mkdir()
         report.write_text("```yaml\n" + yaml.safe_dump(dict(
             record, requirements=requirements_digest(self.feature), verifier="qa",
             impact_analysis="diff", results={"01": "works", "02": "works"})) + "```\n")

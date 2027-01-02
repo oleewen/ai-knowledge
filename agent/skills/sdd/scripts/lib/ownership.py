@@ -172,6 +172,10 @@ def dispatch(args, *, startup=None, check=None):
     with locked(feature):
         from .recovery.transfer import require_idle
         require_idle(feature)
+        assigning = acquiring or args.action == "claim"
+        if assigning:
+            from .publish import require_complete
+            require_complete(feature, locked=True)
         old = snapshot(lease)
         owner = read_record(lease, old)
         if acquiring:
@@ -216,13 +220,18 @@ def dispatch(args, *, startup=None, check=None):
                 check()
             check_checkout = None
 
-            def guard():
-                if check_checkout:
-                    check_checkout()
+            def verify_owner():
                 verify(lease, old)
                 verify(writer, current)
                 if graph_snapshot(feature) != versions:
                     raise ValueError("工单图有外部修改")
+
+            def guard():
+                if assigning:
+                    require_complete(feature, locked=True)
+                if check_checkout:
+                    check_checkout()
+                verify_owner()
 
             guard()
             active = any(s in ("claimed", "implemented", "integrated") for s in graph["statuses"].values())
@@ -270,23 +279,51 @@ def dispatch(args, *, startup=None, check=None):
                 if args.action == "integrate":
                     from .integration import clean_head
                     branch = tickets.get(path).header.get("claim", {}).get("branch")
+                    if owner.get("startup"):
+                        from .startup import outstanding_serial, prepared
+                        _, pin = prepared(owner, token, feature)
+                        if (branch != pin["checkout"]["branch"]
+                                and outstanding_serial(feature, owner, token, graph)):
+                            raise ValueError("串行票尚未核实交回")
 
                     def check_checkout():
                         if clean_head(workspace, branch)[1] != args.expected_head:
                             raise ValueError("登记前集成头变化")
-                elif args.action == "claim" and "integrated_heads" in graph:
-                    from .integration import require_serial_start
-                    issue = tickets.get(path).header["id"]
+                elif args.action == "claim":
+                    isolated = False
+                    if owner.get("startup"):
+                        from .startup import prepared, require_verified_base
+                        if not check or not getattr(args, "allocation", None):
+                            raise ValueError("已准备的编排须通过 start 核实工作区与资源")
+                        _, pin = prepared(owner, token, feature)
+                        isolated = args.branch != pin["checkout"]["branch"]
+                    if "integrated_heads" in graph:
+                        from .integration import require_serial_start
+                        issue = tickets.get(path).header["id"]
 
-                    def check_checkout():
-                        require_serial_start(args, owner, graph, issue)
-                status, data = prepare_change(args, owner, token, graph, path, versions)
+                        def check_checkout():
+                            if isolated:
+                                require_verified_base(workspace, graph, pin, args.base)
+                            else:
+                                require_serial_start(args, owner, graph, issue)
+
+                def pin_landing(validate):
+                    nonlocal check_checkout
+                    check_checkout = validate
+
+                def before_advance():
+                    verify_owner()
+                    if check and not moved:
+                        check()
+
+                moved = False
+                status, data = prepare_change(args, owner, token, graph, path, versions,
+                                              before_advance, pin_landing)
                 if args.action == "integrate" and check:
                     check()  # The host's landing checks may have changed baseline evidence.
                 if acquiring:
                     old, current = publish_pair(lease, old, writer, current,
                                                 json.dumps(owner).encode(), guard)
-                moved = False
 
                 def mark_moved():
                     nonlocal moved
@@ -336,7 +373,7 @@ def signature(token, key, claim):
     return hmac.digest(token.encode(), data, "sha256").hex()
 
 
-def prepare_change(args, owner, token, graph, path, versions):
+def prepare_change(args, owner, token, graph, path, versions, guard, pin):
     old = versions[path]
     raw = path.read_bytes()
     verify(path, old)
@@ -351,7 +388,7 @@ def prepare_change(args, owner, token, graph, path, versions):
         raise ValueError("工单版本已变化")
     if args.action == "integrate":
         from .integration import integrate
-        body = integrate(args, ticket, owner, token, graph, path, body, nl)
+        body = integrate(args, ticket, owner, token, graph, path, body, nl, guard, pin)
     elif args.action == "complete":
         if ticket["status"] != "integrated" or ticket["id"] not in graph.get("integrated_heads", {}):
             raise ValueError("缺有效集成记录")

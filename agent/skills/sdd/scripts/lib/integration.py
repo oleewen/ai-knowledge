@@ -1,4 +1,4 @@
-"""Serial landing. Only a compatible host may install a trusted project policy."""
+"""Serial and isolated landing. Only a compatible host may install a trusted project policy."""
 from copy import deepcopy
 import json
 import os
@@ -13,6 +13,7 @@ from .workspace import digest, read_record, snapshot
 
 # Closed until all C02 consumers support the new lifecycle. Never CLI input.
 SERIAL_POLICY = None
+CROSS_POLICY = None
 PREFIX = "SDD-Integration-v1 "
 
 
@@ -41,9 +42,11 @@ def direct(root, claim, head):
     return dict(base=base, commits=commits, paths=paths, diff=digest(os.fsencode(delta)))
 
 
-def check_plan(landing):
+def check_plan(landing, policy=None, trial=None):
     """The host audits all commits, scope and handback, and supplies trusted runners."""
-    review = SERIAL_POLICY(deepcopy(landing))
+    review = (policy or SERIAL_POLICY)(deepcopy(landing))
+    if policy and (not isinstance(review, dict) or review.get("trace") != landing["trace"]):
+        raise ValueError("缺少分段归属审核")
     if not isinstance(review, dict) or not all(
             isinstance(review.get(k), str) and review[k].strip() for k in ("scope", "handback")):
         raise ValueError("缺少范围或交回依据")
@@ -54,7 +57,7 @@ def check_plan(landing):
         raise ValueError("缺少落地检查")
     plan = dict(scope=review["scope"], handback=review["handback"], checks=[])
     runners = []
-    for check in checks:
+    for index, check in enumerate(checks):
         fields = ("command", "inputs", "coverage", "dependencies", "environment")
         if not isinstance(check, dict) or not all(
                 isinstance(check.get(k), str) and check[k].strip() for k in fields):
@@ -63,20 +66,35 @@ def check_plan(landing):
         expected.update({k: check[k] for k in fields}, result="pass",
                         reuse=check.get("reuse") is True, formal=check.get("formal") is not False)
         reuse = expected["reuse"] and not expected["formal"] and check.get("receipt") == expected
-        plan["checks"].append(dict(expected, source="equivalent" if reuse else "landed"))
+        if policy:
+            reuse = False
+            if trial and index < len(trial["checks"]):
+                prior = trial["checks"][index]
+                reuse = (expected["reuse"] and not expected["formal"]
+                         and all(expected[k] == prior[k] for k in (*fields, "head", "reuse", "formal"))
+                         and review["scope"] == trial["scope"])
+        source = "equivalent" if reuse else landing.get("phase", "landed")
+        plan["checks"].append(dict(expected, source=source))
         if not reuse:
             runners.append(check.get("run"))
     return plan, runners
 
 
-def integrate(args, ticket, owner, token, graph, path, body, nl):
+def integrate(args, ticket, owner, token, graph, path, body, nl, guard=None, pin=None):
     key = ticket["id"]
-    if SERIAL_POLICY is None:
+    host = CROSS_POLICY(key) if CROSS_POLICY else None
+    if hasattr(args, "landing_host") and args.landing_host != host:
+        raise ValueError("集成策略变化")
+    if host is None and SERIAL_POLICY is None:
         raise ValueError("消费者未就绪，禁止登记 integrated")
     if ticket["status"] != "implemented" or key in graph["unmet_dependencies"]:
         raise ValueError("须已实施且前置可用")
     claim = verified_claim(ticket, owner, token)
     root = Path(owner["workspace"])
+    if host is not None:
+        from .cross import advance
+        record = advance(args, ticket, claim, root, path, token, host, guard, pin)
+        return register(ticket, token, record, body, nl)
     identity, head = clean_head(root, claim.get("branch"))
     requirements = requirements_digest(path.parent.parent, key)
     if (head != args.expected_head or head != args.commit or not isinstance(args.self_check, str)
@@ -93,6 +111,11 @@ def integrate(args, ticket, owner, token, graph, path, body, nl):
     if check_plan(landing)[0] != review or clean_head(root, claim["branch"]) != (identity, head):
         raise ValueError("落地现场或检查输入变化")
     record = dict(landing, review=review)
+    return register(ticket, token, record, body, nl)
+
+
+def register(ticket, token, record, body, nl):
+    key = ticket["id"]
     record["signature"] = signature(token, "integrate:" + key, record)
     ticket["status"] = "integrated"
     line = (PREFIX + json.dumps(record, sort_keys=True)).encode()

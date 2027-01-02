@@ -232,12 +232,17 @@ def _direct(feature, context):
 
 
 def _final(snapshot, statuses, context):
+    from .review import reconcile
+
     feature = snapshot.feature
     report = "evidence/acceptance.md"
     single = len(statuses) == 1
     path = feature / report
     if single and not (path.exists() or path.is_symlink()):
-        return _ticket(snapshot, next(iter(statuses)), context, True)
+        key = next(iter(statuses))
+        _ticket(snapshot, key, context, True)
+        record = evidence_record(snapshot.get(snapshot.resolve(key)).blocks)
+        return reconcile(snapshot, context, {key: record}, record)
     records = {}
     for key in statuses:
         if key not in snapshot.accepted:
@@ -257,6 +262,7 @@ def _final(snapshot, statuses, context):
     if record.get("same_round") or any(item.get("same_round") for item in records.values()):
         context = dict(context, same_round=True)
     _validate(feature, record, _requirements(snapshot, None)[0], None, context, True, ids=statuses)
+    reconcile(snapshot, context, records, record)
     for item in records.values():
         check_round(item, context)
     equivalence = record.get("equivalence", {})
@@ -269,6 +275,8 @@ def _final(snapshot, statuses, context):
 
 def acceptance_errors(feature, issue=None, *, context=None, snapshot=None, graph=None, final=False):
     """Return blocking diagnostics for a proposed resolution or final delivery."""
+    from .review import reconcile
+
     try:
         snapshot = snapshot or Snapshot(feature)
         context = current_context(feature, context)
@@ -285,6 +293,9 @@ def acceptance_errors(feature, issue=None, *, context=None, snapshot=None, graph
             if isinstance(claim, dict) and claim.get("single") is True:
                 final = True
             _ticket(snapshot, issue, context, final)
+            record = evidence_record(snapshot.get(snapshot.resolve(issue)).blocks)
+            single = final and len(list((feature / "issues").glob("*.md"))) == 1
+            reconcile(snapshot, context, {header["id"]: record}, record if single else None)
             if final:
                 report = feature / "evidence/acceptance.md"
                 if ((report.exists() or report.is_symlink())
