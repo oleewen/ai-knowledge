@@ -176,9 +176,12 @@ def test_planned_tree_refill_reaches_start_once():
         assert not two.exists()
         request = dict(run="r", workspace=str(two), branch="two", base=host.base,
                        worker="two", evidence="evidence/base.txt", authorized=True,
-                       host_confirmed=True, resources=proposal["resources"])
+                       host_confirmed=True, resources=proposal["resources"],
+                       resource_version=proposal["resource_version"])
         preview = host.request("start", request, "02")
         request.update(preview["ticket_version"], revision=preview["revision"])
+        host.request("start", dict(request, resource_version=1), "02", "--apply", fail=True)
+        assert not two.exists()
         host.request("start", request, "02", "--apply")
         assert host.git(two, "rev-parse", "HEAD") == host.base
         assert run(data, *args, code=1)["batch"] == []

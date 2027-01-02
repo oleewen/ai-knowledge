@@ -115,7 +115,11 @@ def breakdown(rows):
         stage = row["stage"]
         if row["start"] is None:
             continue
-        if stage not in WAIT + ANNOTATIONS and not row.get("automatic") and stage != "validation":
+        # Legacy commands shared these stages with manual spans. Without a
+        # context row, a hashed invocation ID cannot be distinguished from a round.
+        ambiguous = row.get("automatic") is None and stage in (
+            "dispatch", "validation", "delivery", "cleanup")
+        if stage not in WAIT + ANNOTATIONS and not ambiguous and not row.get("automatic"):
             retries = (retries or 0) + int(row["attempt"] > 1)
         if stage == "verification" and not row.get("automatic"):
             counts["test"] = (counts["test"] or 0) + 1

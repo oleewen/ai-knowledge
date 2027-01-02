@@ -9,7 +9,7 @@ import yaml
 
 from .acceptance import requirements_digest
 from .evidence_core.requirements import evidence_record, verified_references
-from .dispatch import propose, string_keys, unique_fields
+from .dispatch import key_conflicts, string_keys, unique_fields
 from .ownership import dispatch, graph_snapshot, locked, publish, signature, verified_claim
 from .recovery.baseline import checkout, checksum, dirty, document_versions, git
 from .recovery.baseline import execution, materials
@@ -23,19 +23,6 @@ from .workspace import digest, export_materials, read_record, resolve_feature, r
 COMPLETION_POLICY = None
 
 
-def register_startup(commands):
-    from .verify import register
-    register(commands)
-    for name in ("prepare", "start", "integrate", "complete"):
-        sub = commands.add_parser(name)
-        sub.add_argument("feature")
-        if name in ("start", "integrate"):
-            sub.add_argument("issue")
-        sub.add_argument("--root")
-        sub.add_argument("--apply", action="store_true")
-        sub.set_defaults(handler=command, operation=name, cannot_return=False)
-
-
 def command(args):
     data = json.load(sys.stdin, object_pairs_hook=unique_fields)
     if args.operation not in ("prepare", "start"):
@@ -47,7 +34,7 @@ def command(args):
     else:
         required.update(("worker", "evidence"))
         optional.update(branch=None, single=None, until="baseline", mtime_ns=None,
-                        sha256=None, returned=None, resources={})
+                        sha256=None, returned=None, resources={}, resource_version=1)
         args.exited_worker = None
     if (not isinstance(data, dict) or not required <= data.keys()
             or data.keys() - required - optional.keys()):
@@ -56,6 +43,9 @@ def command(args):
         if key == "resources":
             if not isinstance(value, dict) or not all(v and string_keys(v) for v in value.values()):
                 raise ValueError("每票须声明非空资源键数组")
+        elif key == "resource_version":
+            if type(value) is not int or value not in (1, 2):
+                raise ValueError("资源版本无效")
         elif key in ("authorized", "host_confirmed"):
             if type(value) is not bool:
                 raise ValueError("授权与宿主复核须用布尔值")
@@ -208,9 +198,8 @@ def check_resources(args, feature, owner, token, graph, ticket, pin, work, recor
     if busy or args.resources:
         if set(args.resources) != busy | {key}:
             raise ValueError("须按票号复核全部在途资源")
-        proposal = propose(dict(ready=[key], candidates={key: args.resources[key]},
-                                active=[r for k in busy for r in args.resources[k]]), limit=1)
-        if proposal["batch"] != [key]:
+        occupied = {r for k in busy for r in args.resources[k]}
+        if key_conflicts(occupied, args.resources[key], physical=args.resource_version == 2):
             raise ValueError("在途资源冲突")
     return serial
 
@@ -376,6 +365,8 @@ def start(args):
     check()
     inputs = [allocation, before, checkout(work) if exists else None,
               args.until, args.returned, args.resources]
+    if args.resource_version == 2:
+        inputs.append({"resource_version": 2})
     if advanced:
         inputs.append(head)
     revision = approve(args, inputs)
@@ -468,12 +459,7 @@ def start(args):
     return result
 
 
-def progress(args, result):
-    feature = resolve_feature(Path.cwd(), explicit=args.feature, root=args.root)
-    lease = feature / ".sdd-owner"
-    owner = read_record(lease, snapshot(lease))
-    if not owner or not owner.get("startup"):
-        return
+def progress(feature, owner, result):
     steps = result["startup"] = {}
     try:
         token = os.environ.get("SDD_TOKEN", "")

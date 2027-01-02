@@ -43,3 +43,12 @@ class MissingFcntlTest(unittest.TestCase):
             self.assertEqual(set(Path(root).rglob("*")), {
                 feature, feature / "issues", feature / "spec.md",
             })
+
+            marker = feature / ".publish-pending.json"
+            marker.touch()
+            result = invoke("status")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            payload = json.loads(result.stdout)
+            self.assertIn(marker.name, payload["publication_blocker"])
+            self.assertEqual(payload["ready"], [])
+            self.assertEqual(payload["state"], "blocked")

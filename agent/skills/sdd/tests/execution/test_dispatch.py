@@ -20,6 +20,14 @@ class Dispatch(unittest.TestCase):
         self.assertEqual(result.returncode, code, result.stderr)
         return json.loads(result.stdout)
 
+    def test_legacy_resource_names_match_exactly(self):
+        for version in ({}, {"resource_version": 1}):
+            result = self.dispatch(**version, ready=["01", "02", "03"],
+                                   active=["path:/a"], candidates={
+                                       "01": ["path:/a/b"], "02": ["path:/a"],
+                                       "03": ["sdd:v2:exclusive"]})
+            self.assertEqual(result["batch"], ["01", "03"])
+
     def test_documented_example(self):
         refs = ROOT / "references"
         for page in ("commands.md", "contracts/execution.md"):

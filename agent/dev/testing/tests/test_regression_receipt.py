@@ -12,6 +12,37 @@ from agent.dev.testing.tests.test_regression import TinyCheckout
 
 
 class Receipt(TinyCheckout, unittest.TestCase):
+    def test_i05_reuse_requires_unchanged_external_inputs(self):
+        sample = self.repo.parent / "private-path"
+        manifest = sample / "agent/skills/sdd/manifest.yaml"
+        manifest.parent.mkdir(parents=True)
+        for key in ("SDD_I05_CANDIDATE", "SDD_I05_LEGACY"):
+            with self.subTest(key=key), patch.dict(os.environ, {key: str(sample)}):
+                manifest.write_text("private-one")
+                gate = Gate(self.repo)
+                os.environ["TEST_JOBS"] = "8"
+                first = gate.ensure()
+                os.environ["TEST_JOBS"] = "4"
+                self.assertEqual(gate.ensure(), first)
+                self.assertNotIn("private-", (gate.root / "current.json").read_text())
+                manifest.write_text("private-two")
+                state = gate.preview()
+                self.assertEqual(state["missing"], ["full", "integration"])
+                self.assertIn("repository", state["changes"])
+                self.assertNotIn("private-", json.dumps(state))
+                with self.assertRaises(ValueError):
+                    gate.recheck(first)
+                manifest.write_text("private-one")
+                self.assertTrue(gate.preview()["ready"])
+                del os.environ[key]
+                state = gate.preview()
+                self.assertFalse(state["ready"])
+                self.assertIn("parameters", state["changes"])
+                os.environ[key] = str(sample / "missing")
+                with self.assertRaises(ValueError) as error:
+                    gate.preview()
+                self.assertNotIn("private-", str(error.exception))
+
     def test_scheduler_changes_reuse_both_reports(self):
         gate = Gate(self.repo)
         os.environ["TEST_JOBS"] = "8"

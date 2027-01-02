@@ -362,6 +362,11 @@ main() {
   source "$ROOT/agent/dev/testing/repository/scenarios.sh"
   local pattern
   pattern="$(scenario_patterns "$SUITE")"
+  if [[ "$SUITE" == affected-consumers ]]; then
+    AFFECTED_LOCAL_GATE=1 read_affected || test_fail "消费方影响分析失败"
+    [[ -n "$AFFECTED_CASES" && "$RUN_INTEGRATION" == 0 ]] || test_fail "消费方计划已变化"
+    pattern="$AFFECTED_CASES"
+  fi
   if [[ "$LIST" == 1 && -n "$SUITE" ]]; then
     [[ -n "$pattern" ]] || test_fail "--list 需要指定场景套件"
     run_integration "$pattern"

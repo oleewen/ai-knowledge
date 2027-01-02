@@ -7,7 +7,7 @@ from .recovery.session import session_command
 from .state import checkpoint
 from .acceptance import acceptance_errors, feature_status
 from .tickets import Snapshot, inspect_feature
-from .workspace import in_consensus, is_spec_name, resolve_feature
+from .workspace import in_consensus, is_spec_name, locked, resolve_feature
 
 
 class _ArchiveSnapshot(Snapshot):
@@ -42,13 +42,15 @@ def status(workspace, *, root=None, explicit=None, context=None, associated=None
             return _view(archived_status(path), view)
     feature = resolve_feature(workspace, root=root, explicit=explicit,
                               context=context, associated=associated)
-    from .ownership import locked
-    from .publish import require_complete
+    from .publish import check_pending, require_complete
 
     blocker = None
-    with locked(feature):
+    with locked(feature, read_only=True) as acquired:
         try:
-            require_complete(feature, locked=True)
+            if acquired:
+                require_complete(feature, locked=True)
+            else:
+                check_pending(feature)
         except (ValueError, OSError) as error:
             blocker = str(error)
         snapshot = Snapshot(feature)
