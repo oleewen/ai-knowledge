@@ -232,8 +232,16 @@ def _approved(scope, context):
         raise ValueError("归档工作区或预检回执不符")
     history = stage.execute(Namespace(action="evidence-read", workspace=scope["workspace"],
                                       task=scope["task"], current=False))
-    records = [r for r in history["records"] if r["stage"] == "delivery"]
-    if history.get("incomplete") or not records or records[0]["result"] != "pending":
+    if history.get("incomplete"):
+        raise ValueError("缺少完整归档预检依据")
+    return _approved_records(scope, context, history["records"])
+
+
+def _approved_records(scope, context, history):
+    from .evidence_core import stage
+
+    records = [r for r in history if r["stage"] == "delivery"]
+    if not records or records[0]["result"] != "pending":
         raise ValueError("缺少完整归档预检依据")
     sequence = scope.get("sequence")
     basis = next((r for r in records if r["sequence"] == sequence), None)

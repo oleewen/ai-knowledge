@@ -139,7 +139,7 @@ class Cleanup(CleanupFixture):
         self.clean([done], expected=1)
 
     def test_crash_before_publish(self):
-        done = self.append()
+        done = self.append(data=dict(DONE, result="pending"))
         failed = dict(DONE, result="failed")
         self.inject([done], """
     if event == "os.rename" and args[1] == "00000002.md":
@@ -156,6 +156,8 @@ class Cleanup(CleanupFixture):
         self.assertEqual(self.call(*args, data=current)["latest"]["result"], "failed")
         self.clean([done], expected=1)
 
+        self.call("evidence-append", "--task", done["task"], data=DONE, expected=1)
+        self.append(done["task"], dict(DONE, result="progress"))
         self.append(done["task"])
         self.clean([done])
         self.assertEqual(list(Path(done["path"]).parent.parent.iterdir()), [])
@@ -163,7 +165,7 @@ class Cleanup(CleanupFixture):
     def test_crash_after_publish_before_commit(self):
         for result in ("failed", "completed"):
             with self.subTest(result=result):
-                first = self.append()
+                first = self.append(data=DATA if result == "completed" else dict(DONE, result="pending"))
                 self.inject([first], """
     pass
 sys.path.insert(0, str(Path(sys.argv[0]).resolve().parents[1]))
@@ -184,12 +186,13 @@ stage_store.attribute = interrupt
                 self.assertEqual(len(read["records"]), 2)
                 if result == "failed":
                     self.clean([first], expected=1)
-                    self.assertEqual(self.append(task)["sequence"], 3)
+                    self.append(task, dict(DONE, result="progress"))
+                    self.assertEqual(self.append(task)["sequence"], 4)
                 self.clean([first])
                 self.assertFalse(path.parent.exists())
 
     def test_publish_exit_immediately_after_rename(self):
-        first = self.append()
+        first = self.append(data=DATA)
         self.inject([first], """
     pass
 sys.path.insert(0, str(Path(sys.argv[0]).resolve().parents[1]))
@@ -207,7 +210,7 @@ stage_store.move_exclusive = interrupt
         self.assertFalse(Path(first["path"]).parent.exists())
 
     def test_replaced_publish_source_is_preserved(self):
-        first = self.append()
+        first = self.append(data=DATA)
         self.inject([first], """
     if event == "os.rename" and args[1] == "00000002.md":
         replacement = target.parent.parent / "other"
@@ -315,6 +318,7 @@ class ArchivedCleanup(ArchiveFixture, CleanupFixture):
         self.assertEqual(self.archive("--dry-run")["state"], "completed")
         self.assertFalse(self.target.exists())
         self.assertEqual(self.archive("--apply")["state"], "archived")
+        self.append(start["task"], dict(DONE, result="progress", basis=[str(self.target)]))
         done = self.append(start["task"])
         self.clean([start, done])
         self.assertEqual(originals, {p.relative_to(self.target): p.read_bytes()

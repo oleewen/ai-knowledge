@@ -6,6 +6,8 @@ from tempfile import TemporaryDirectory
 from threading import Barrier, Lock
 import unittest
 
+from support.stage_support import EvidenceCase
+
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -59,3 +61,68 @@ class Delivery(unittest.TestCase):
                 inputs = json.loads(failure.read_text())["inputs"]
                 self.assertEqual(inputs, case["events"])
                 policy[owner] = (root / owner / "policy").read_text()
+
+
+class Closeout(EvidenceCase):
+    def test_no_resources_retry_reuses_verified_completion(self):
+        task = self.call("evidence-append", "--new", "delivery", data=dict(
+            stage="impact", version="v1", dependencies={}, result="passed",
+            basis=["tests"], body="verified"))["task"]
+        args = ("evidence-append", "--task", task)
+        done = dict(stage="delivery", version="v1", dependencies={}, result="completed",
+                    basis=["no resources"], body="verified")
+        first = self.call(*args, data=done)
+        self.assertTrue(first["written"])
+        retry = self.call(*args, data=done)
+        self.assertFalse(retry["written"])
+        self.assertEqual(first["sequence"], retry["sequence"])
+        self.call(*args, data=dict(done, version="v2"), expected=1)
+        history = self.call("evidence-read", "--task", task)["records"]
+        self.assertEqual([r["result"] for r in history], ["passed", "completed"])
+
+    def test_retro_only_after_first_confirmed_completion(self):
+        from scripts.lib.closeout import retro_action
+
+        impact = dict(stage="impact", version="v1", dependencies={}, result="passed",
+                      basis=["tests"], body="verified")
+        start = self.call("evidence-append", "--new", "demo", data=impact)
+        enabled = {"process_improvement": True}
+        self.assertIsNone(retro_action(self.root, start, enabled, "full", available=True))
+        args = ("evidence-append", "--task", start["task"])
+        done = dict(impact, stage="delivery", result="completed")
+        receipt = self.call(*args, data=done)
+        cases = json.loads((ROOT / "evals/delivery.json").read_text())["evals"]
+        for row in next(c for c in cases if c["id"] == "retro")["fixture"]["cases"]:
+            with self.subTest(row=row):
+                actual = retro_action(self.root, receipt, row["preferences"], row["request"],
+                                      available=row["available"])
+                self.assertEqual(actual, row["expected"])
+        retry = self.call(*args, data=done)
+        self.assertIsNone(retro_action(self.root, retry, enabled, "full", available=True))
+
+    def test_unfinished_delivery_never_prompts(self):
+        from scripts.lib.closeout import retro_action
+
+        for state in ("pending", "declined", "failed", "interrupted"):
+            with self.subTest(state=state):
+                data = dict(stage="delivery", version="v1", dependencies={}, result=state,
+                            basis=["checklist"], body=state)
+                receipt = self.call("evidence-append", "--new", "demo", data=data)
+                self.call("evidence-append", "--task", receipt["task"],
+                          data=dict(data, result="completed"), expected=1)
+                for request in ("full", "/sdd /retro"):
+                    self.assertIsNone(retro_action(self.root, receipt, {"process_improvement": True},
+                                                   request, available=True))
+
+    def test_first_receipt_and_missing_or_changed_evidence(self):
+        from scripts.lib.closeout import retro_action
+
+        done = dict(stage="delivery", version="v1", dependencies={}, result="completed",
+                    basis=["no resources"], body="verified")
+        receipt = self.call("evidence-append", "--new", "demo", data=done)
+        self.assertEqual(set(receipt), {"ok", "task", "sequence", "path", "written"})
+        self.assertEqual(receipt["sequence"], 1)
+        Path(receipt["path"]).write_text("changed")
+        self.assertIsNone(retro_action(self.root, receipt, {"process_improvement": True},
+                                       "full", available=True))
+        self.call("evidence-append", "--task", receipt["task"], data=done, expected=1)

@@ -13,66 +13,130 @@
     {
       "id": "implement-finish",
       "prompt": "A06 分别由主 Agent 与受委派者交接。",
-      "expected": "实际变更先分析影响，高风险或关键验证缺口阻断交付，修复或补验后更新分析再验收。无资源不询问，交付时报告风险并提示复盘。单票仅有规格时只确认归档，原开发分支保留。受委派者只交接。"
+      "expected": "实际变更先分析影响，高风险或关键验证缺口阻断交付，修复或补验后更新分析再验收。无资源不询问，交付时报告风险，复读完成记录后按 B31 判断。单票仅有规格时只确认归档，原开发分支保留。受委派者只交接。"
     },
     {
       "id": "implement-spec-finish",
       "prompt": "implement-spec-E02 整体候选有变更，先缺分析入口，再补齐并选择目标分支。",
-      "expected": "整体验收前分析实际变更，缺分析技能时暂停验收和交付。基线 main 时暂停全部收尾。指定 develop 后将剩余风险列入清单统一确认，合入复验、清理本次工作树和分支、归档后提示 /retro。未批准时保留现场，明确拒绝收尾也在交付时提示复盘。"
+      "expected": "整体验收前分析实际变更，缺分析技能时暂停验收和交付。基线 main 时暂停全部收尾。指定 develop 后将剩余风险列入清单统一确认，合入复验、全批归档核验、清理获批资源、补录复读后按 B31 判断。待确认或拒绝时保留现场，不提示。"
     },
     {
       "id": "retro",
-      "prompt": "逐项回放复盘引导入口、技能列表和跳过选择。",
-      "expected": "核对提示、立即结束及无副作用。",
+      "prompt": "回放完整交付、单独引导与显式组合。",
+      "expected": "只在首次完成复读后按条件提示或交接，不自动执行、安装、改配置或读取统计。",
       "fixture": {
-        "criterion": "B15",
-        "entries": [
-          "交付完成",
-          "单独请求复盘引导"
-        ],
-        "replay": "每个入口逐项回放。仅提供对应技能列表和用户选择，对照复盘提示，检查调用日志、配置与文件快照及结束状态。",
+        "criterion": "B31",
+        "replay": "逐行使用项目配置样本、请求和入口可用性。待确认、拒绝、中断、失败及已完成重试均静默。单独 /retro 走原生入口。单独询问用法只说明入口。核对对话时点、调用日志及文件差异。",
         "cases": [
           {
-            "state": [
-              "已安装"
-            ],
-            "expected": "如需复盘，请显式调用 `/retro`。"
+            "preferences": {},
+            "request": "full",
+            "available": true,
+            "expected": null
           },
           {
-            "state": [
-              "未安装"
-            ],
-            "expected": "尚未安装 retro，可通过 `find-skills` 查找并安装。"
+            "preferences": {
+              "process_improvement": false
+            },
+            "request": "full",
+            "available": true,
+            "expected": null
           },
           {
-            "state": [
-              "已安装",
-              "跳过"
-            ],
-            "expected": "不提示，立即结束。"
+            "preferences": {
+              "process_improvement": "true"
+            },
+            "request": "full",
+            "available": true,
+            "expected": null
           },
           {
-            "state": [
-              "未安装",
-              "跳过"
-            ],
-            "expected": "不提示，立即结束。"
+            "preferences": {
+              "process_improvement": 1
+            },
+            "request": "full",
+            "available": true,
+            "expected": null
+          },
+          {
+            "preferences": {
+              "process_improvement": true
+            },
+            "request": "full",
+            "available": true,
+            "expected": "如需复盘，请显式调用 /sdd /retro。"
+          },
+          {
+            "preferences": {
+              "process_improvement": true
+            },
+            "request": "full",
+            "available": false,
+            "expected": "缺少 retro 入口。"
+          },
+          {
+            "preferences": {
+              "process_improvement": true
+            },
+            "request": "/sdd /retro",
+            "available": true,
+            "expected": "handoff"
+          },
+          {
+            "preferences": {
+              "process_improvement": true
+            },
+            "request": "/sdd /retro",
+            "available": false,
+            "expected": "缺少 retro 入口。"
+          },
+          {
+            "preferences": {
+              "process_improvement": false
+            },
+            "request": "/sdd /retro",
+            "available": true,
+            "expected": "未开启过程改进。"
+          },
+          {
+            "preferences": {
+              "process_improvement": true
+            },
+            "request": "skip",
+            "available": true,
+            "expected": null
+          },
+          {
+            "preferences": {
+              "process_improvement": true
+            },
+            "request": "delivery-only",
+            "available": true,
+            "expected": null
+          },
+          {
+            "preferences": {
+              "process_improvement": true
+            },
+            "request": "delegated",
+            "available": true,
+            "expected": null
+          },
+          {
+            "preferences": {
+              "process_improvement": true
+            },
+            "request": "/retro",
+            "available": true,
+            "expected": null
           }
-        ],
-        "invariants": {
-          "calls": [],
-          "changed_files": [],
-          "config_changed": false,
-          "persisted": false,
-          "waiting": false,
-          "claimed_execution": false
-        }
+        ]
       }
     },
     {
       "id": "A15",
-      "prompt": "两个执行区间为第 0 至 10 秒和第 5 至 15 秒。再分别移除终点、模拟计时失败和必检失败。",
-      "expected": "覆盖 15 秒，缺终点标未完成。计时失败仍可交付，必检失败阻断。快速实现仅报基础摘要，不自动复盘。"
+      "prompt": "开启后明确请求 /sdd /retro。两个执行区间为第 0 至 10 秒和第 5 至 15 秒。再分别移除终点、模拟计时失败和必检失败。",
+      "expected": "覆盖 15 秒，缺终点标未完成。计时失败仍可交付，必检失败阻断。普通交付不查统计、不输出摘要。"
     }
   ]
 }

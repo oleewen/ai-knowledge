@@ -160,6 +160,40 @@ class Archive(unittest.TestCase):
         with chdir(self.root):
             return cleanup_checklist()
 
+    def complete(self, *, fail=False):
+        data = dict(stage="delivery", version=self.context["version"], dependencies={"scope": "local"},
+                    result="completed", basis=["verified"], body="approved archive")
+        result = subprocess.run([sys.executable, "-B", CLI, "evidence-append", "--workspace",
+                                 self.root, "--task", self.task],
+                                cwd=self.root, input=json.dumps(data), text=True, capture_output=True)
+        self.assertEqual(result.returncode, int(fail), result.stderr + result.stdout)
+        return json.loads(result.stdout)
+
+    def test_completion_requires_archive_and_cleanup_receipts(self):
+        self.prepare_cleanup()
+        self.complete(fail=True)
+        self.finish_archives()
+        self.complete(fail=True)
+        self.assertTrue(self.tree.exists())
+        self.cleanup()
+        with patch.dict(os.environ, SDD_ARCHIVE_TASK="{}"):
+            self.complete(fail=True)
+        with patch.dict(os.environ):
+            del os.environ["SDD_ARCHIVE_TASK"]
+            self.complete(fail=True)
+        with patch.dict(os.environ, SDD_ARCHIVE_TASK=json.dumps(dict(self.scope, task="other"))):
+            self.complete(fail=True)
+        self.assertTrue(self.complete()["written"])
+        self.assertFalse(self.complete()["written"])
+
+    def test_archived_batch_without_resources_still_checks_materials(self):
+        self.resources = ["[]"]
+        self.sources = self.checklist()
+        self.finish_archives()
+        self.assertEqual(self.cleanup()["state"], "cleaned")
+        (self.target / "new").write_text("changed")
+        self.complete(fail=True)
+
     def test_cleanup_only_after_full_batch(self):
         from scripts.lib.recovery.baseline import git
 

@@ -178,6 +178,14 @@ def process(args, folder, *, data=None):
     validate(data)
     if gap and gap != input_digest(data):
         raise ValueError("请先核实并补录中断的阶段输入")
+    if not args.dry_run and data["stage"] == "delivery" and data["result"] == "completed":
+        from ..closeout import complete
+        return complete(args, folder, data, records, gap)
+    return append(args, folder, data, records, gap)
+
+
+def append(args, folder, data, records, gap):
+    task = folder.name
     sequence = len(records) + 1
     body = data.pop("body")
     header = yaml.safe_dump(dict(task=task, sequence=sequence, **data), allow_unicode=True)
