@@ -200,7 +200,8 @@ class Startup(unittest.TestCase):
 
     def test_serial_expansion_preserves_inflight_work(self):
         self.apply(self.prepare)
-        self.apply(self.start(self.main))
+        serial = self.start(self.main)
+        self.apply(serial)
         original = test_ownership.version(self.ticket)
         for content in ("one", "two"):
             (self.main / "partial").write_text(content)
@@ -247,6 +248,8 @@ class Startup(unittest.TestCase):
         self.assertIn("baseline", result["completed"])
         self.assertEqual(self.git(work, "rev-parse", "HEAD"), self.base)
         self.assertFalse((work / "partial").exists())
+        self.call(*serial, "--worker", "other", fail=True)
+        self.assertEqual(self.apply(serial)["next"], "original_worker")
         self.assertEqual(self.git(self.main, "rev-parse", "HEAD"), head)
         self.assertEqual((self.main / "partial").read_text(), "unfinished")
         self.assertEqual(test_ownership.version(self.ticket), original)
