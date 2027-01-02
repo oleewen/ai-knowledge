@@ -44,6 +44,24 @@ single-update 仅接受原单票持有人的活动签名认领。认领后获批
 3. `update FEATURE ISSUE --worker NAME --from OLD --to NEW --mtime-ns NS --sha256 HASH` 使用认领或上次更新返回的 status、mtime_ns 和 sha256。已有工单须先核实原文再取纳秒时间及文件字节摘要。活动认领必须匹配实施者和执行实例。转 blocked 须传 `--reason` 和 `--unblock-when`。安全释放、解除阻塞或重开回 pending 须传 `--reason`。推进至 implemented 或 resolved 要求前置均已解决。两条 resolved 路径均经 [require_acceptance](../../scripts/lib/ownership.py) 检查。
 4. `release FEATURE` 仅允许当前凭据持有者在无 claimed 或 implemented 工单时执行。再次 acquire 产生新凭据，旧凭据失效。进程退出、超时、同名 run 均不转移所有权。
 
+### 主 Agent 本地授权落地
+
+主 Agent 在可信宿主核实业务范围、提交、自检和全部写入者交回情况后逐票授权。下例只打印位置。MAIN 取已核实的集成根，跨分支也用集成根。实际读取使用已核实的工作区，不接受环境、项目、CLI 或旧系统配置指定位置。
+
+```sh
+python -I -B - "$MAIN" <<'LOCATION'
+import hashlib, os, pwd, sys
+from pathlib import Path
+home = Path(pwd.getpwuid(os.getuid()).pw_dir)
+key = hashlib.sha256(os.fsencode(Path(sys.argv[1]).resolve(strict=True))).hexdigest()
+print(home / ".sdd-host" / key / "landing.json")
+LOCATION
+```
+
+1. home 归当前账户且组和其他用户不可写。在所有工作树外建立上述两级私有目录（0700），以 0600 独占新建普通文件，完整写入后再预览。禁用链接。确保同账户没有不可信写入者，同一工作区串行发布。
+2. JSON 按[宿主校验](../../scripts/lib/landing_host.py)填写。issue 为票号字符串，ticket 为当前票的 [inode, mtime_ns, SHA-256]，前两项用整数。claim 取认领签名，target 为集成分支，source 为实施根绝对路径，scope 写明批准范围，writers、returned 分列全部写入者和已交回者。checks 为 ["diff-check"]，涉及工程预检入口时追加 "preflight"。串行 sync 为 {}。跨分支另核实 sync 同步记录、trial 隔离根、branch 试合并分支和 tree 预期合并树。commit、expected_head、self_check 与请求一致。
+3. 从技能根执行 `python -I -B scripts/sdd.py integrate FEATURE ISSUE < request.json`。请求包含 run、workspace、base（当前集成头）、commit（实施提交）、expected_head（预期集成头）、self_check（自检依据）。核实预览后把 ticket_version 内的 mtime_ns、sha256 和顶层 revision 加入原请求，另加 authorized、host_confirmed 两个布尔真值，再加 `--apply` 执行。缺授权不登记，变更后重新核实并预览。完成或撤权时由宿主移走授权文件。落地不代替独立验收。
+
 ## 写入与恢复边界
 
 本地文件系统须支持目录 flock、同目录原子交换和排他创建。macOS 使用 renamex_np，Linux 使用 renameat2，接口或文件系统不支持时停止写入。Feature 下的 .sdd-owner 与集成工作区下的 .sdd-writer 保存同一占用记录，mode 为 single 或 dispatch，凭据只存摘要，释放后内容为 null。缺少 mode 的旧占用可按原门禁收尾和释放，新增认领须释放后重新 acquire。两把锁内串行更新，第二次写入出现 I/O 错误时核对现场再回滚首份记录。跨目录写入没有崩溃事务保证。记录缺失或不一致、凭据丢失时停止并核实现场，禁止按超时接管。

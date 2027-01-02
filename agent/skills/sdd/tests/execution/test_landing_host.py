@@ -5,6 +5,7 @@ import shutil
 import subprocess
 import sys
 import unittest
+from hashlib import sha256
 
 import yaml
 
@@ -43,24 +44,30 @@ class LandingHost(unittest.TestCase):
         scripts = deploy / "skills/sdd/scripts"
         shutil.copytree(test_ownership.CLI.parent, scripts)
         (deploy / "modules").symlink_to(test_ownership.CLI.parents[3] / "modules")
-        self.cli = scripts / "sdd.py"
-        self.proof = deploy / "sdd-landing.json"
-        policy = scripts / "lib/landing_host.py"
-        location = 'Path("/private/etc" if sys.platform == "darwin" else "/etc")'
-        source = policy.read_text()
-        self.assertIn(location, source)
-        policy.write_text(source.replace(location, f"Path({str(deploy)!r})"))
+        key = sha256(os.fsencode(f.main)).hexdigest()
+        self.home = f.root / "account"
+        folder = self.home / ".sdd-host" / key
+        for directory in (self.home, folder.parent, folder):
+            directory.mkdir(mode=0o700)
+        self.proof = folder / "landing.json"
+        # Replace only the OS account lookup in the disposable CLI process.
+        self.cli = deploy / "run.py"
+        self.cli.write_text(f"""import pwd, runpy, types
+pwd.getpwuid = lambda uid: types.SimpleNamespace(pw_dir={str(self.home)!r})
+runpy.run_path({str(scripts / 'sdd.py')!r}, run_name="__main__")
+""")
 
     def invoke(self, apply=False, fail=False):
         f = self.fixture
         result = subprocess.run([sys.executable, "-I", "-B", self.cli, "integrate", f.feature,
                                  self.grant["issue"], *(["--apply"] if apply else [])],
                                 input=json.dumps(self.request), text=True, capture_output=True,
-                                env=dict(os.environ, SDD_TOKEN=f.token))
+                                env=dict(os.environ, HOME=str(f.main), SDD_TOKEN=f.token))
         self.assertEqual(result.returncode, int(fail), result.stdout + result.stderr)
         return json.loads(result.stdout)
 
     def preview(self):
+        self.proof.touch(mode=0o600)
         self.proof.write_text(json.dumps(self.grant))
         plan = self.invoke()
         self.request.update(plan["ticket_version"], revision=plan["revision"],
@@ -95,7 +102,6 @@ class LandingHost(unittest.TestCase):
         self.assert_acceptance({"01": first, "02": head}, {"01": f.ticket, "02": second})
 
     def assert_acceptance(self, heads, paths):
-        from hashlib import sha256
         from types import SimpleNamespace
         from unittest.mock import patch
         from scripts.lib import startup
@@ -150,6 +156,23 @@ class LandingHost(unittest.TestCase):
             self.assertEqual(result["resolved"], list(paths))
             self.assertEqual(result["acceptance"], "completed", result)
             self.assertEqual(result["delivery"], "pending")
+
+    def test_only_private_workspace_grant_is_trusted(self):
+        self.prepare()
+        self.preview()
+        for path, mode in ((self.proof, 0o644), (self.proof.parent, 0o750),
+                           (self.proof.parent.parent, 0o770), (self.home, 0o777)):
+            with self.subTest(path=path):
+                path.chmod(mode)
+                self.assertIn("权限不可信", str(self.invoke(fail=True)))
+                path.chmod(0o600 if path == self.proof else 0o700)
+        other = self.proof.parent.with_name("0" * 64)
+        self.proof.parent.rename(other)
+        plan = self.invoke()
+        self.request.update(plan["ticket_version"], revision=plan["revision"])
+        self.assertIn("缺少宿主授权", str(self.invoke(True, fail=True)))
+        self.proof.parent.symlink_to(other)
+        self.assertIn("路径无效", str(self.invoke(fail=True)))
 
     def test_serial(self):
         self.prepare()
@@ -216,6 +239,7 @@ class LandingHost(unittest.TestCase):
         self.assertIn("缺少宿主授权", str(self.invoke(True, fail=True)))
         for fields in (dict(commit="0" * 40), dict(returned=["w"]), dict(scope=""),
                        dict(checks=[]), dict(checks=["touch marker"]), dict(self_check="other")):
+            self.proof.touch(mode=0o600)
             self.proof.write_text(json.dumps(dict(self.grant, **fields)))
             self.invoke(fail=True)
         self.preview()
@@ -251,6 +275,7 @@ class Gate:
         head = f.git(f.main, "rev-parse", "HEAD")
         self.request.update(base=head, expected_head=head, commit=head)
         self.grant.update(expected_head=head, commit=head)
+        self.proof.touch(mode=0o600)
         self.proof.write_text(json.dumps(self.grant))
         self.assertIn("项目必检", str(self.invoke(fail=True)))
         self.grant["checks"].append("preflight")
