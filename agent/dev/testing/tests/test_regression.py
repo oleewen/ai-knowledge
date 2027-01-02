@@ -36,6 +36,65 @@ class TinyCheckout:
 
 
 class Regression(TinyCheckout, unittest.TestCase):
+    def test_install_profile_isolated_from_parent_project(self):
+        sdd = self.repo / "agent/skills/sdd"
+        sdd.mkdir(parents=True)
+        manifest = sdd / "manifest.yaml"
+        manifest.write_text("kind: skill\nname: sdd\ndistribution: {include: [SKILL.md]}\n")
+        (sdd / "SKILL.md").write_text("runtime")
+        command = [sys.executable, "-B", "-m", "agent.dev.testing.regression"]
+        with patch.dict(os.environ, REPOSITORY_PREFLIGHT="1"):
+            plan = subprocess.run(["bash", self.testing / "run.sh", "--full",
+                                   "--no-integration", "--print-plan"], cwd=self.repo,
+                                  capture_output=True, text=True, check=False)
+            self.assertEqual(plan.returncode, 0, plan.stderr)
+            self.assertEqual(plan.stdout.strip(), "smoke smoke")
+            result = subprocess.run(command + ["--preflight"], cwd=self.repo,
+                                    capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            manifest.write_text("kind: skill\nname: sdd\ndistribution: {dev: [tests]}\n")
+            result = subprocess.run(command + ["--preflight"], cwd=self.repo,
+                                    capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("sdd/tests", result.stderr)
+
+    def test_module_preflight_respects_profile_without_running_suites(self):
+        command = [sys.executable, "-B", "-m", "agent.dev.testing.regression", "--preflight"]
+        self.rules.write_text("REPOSITORY_QUICK=(smoke)\nrun_suite() { touch dispatched; }\n")
+        result = subprocess.run(command, cwd=self.repo, capture_output=True, text=True, timeout=10)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse((self.repo / "dispatched").exists())
+        self.assertFalse((self.repo / ".agent-regression").exists())
+
+        # The standard profile must fail closed even if both project markers are gone.
+        shutil.copyfile(ROOT / "agent/dev/testing/repository/profiles.sh", self.rules)
+        result = subprocess.run(command, cwd=self.repo, capture_output=True, text=True, timeout=10)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("missing skill:sdd:sdd", result.stderr)
+
+    def test_preflight_and_ensure_stop_before_dispatch(self):
+        from agent.dev.testing.regression import Gate
+        runner = self.testing / "run.sh"
+        runner.write_text("""if [[ "$*" == --preflight && "$AGENT_REGRESSION_ACTIVE" == 1 ]]; then
+    echo 'missing skill:sdd:sdd' >&2
+    exit 1
+fi
+touch dispatched
+exit 2
+""")
+        command = [sys.executable, "-B", "-m", "agent.dev.testing.regression", "--preflight"]
+        result = subprocess.run(command, cwd=self.repo, capture_output=True, text=True, timeout=5)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("missing skill:sdd:sdd", result.stderr)
+        self.assertFalse((self.repo / ".agent-regression").exists())
+        with self.assertRaisesRegex(ValueError, "missing skill:sdd:sdd"):
+            Gate(self.repo).ensure()
+        with patch.dict(os.environ, AGENT_REGRESSION_ACTIVE="1"):
+            result = subprocess.run(command, cwd=self.repo, capture_output=True, text=True, timeout=5)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("递归", result.stderr)
+        self.assertFalse((self.repo / "dispatched").exists())
+
     def test_subtests_require_actual_success_even_when_parent_was_timed(self):
         from agent.dev.testing.regression import Gate
         gate = Gate(self.repo)

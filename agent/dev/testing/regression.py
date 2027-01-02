@@ -1,6 +1,8 @@
 """One content-bound Full + Integration round for CI and local operations."""
 from __future__ import annotations
 
+import argparse
+import fcntl
 import hashlib
 import importlib.metadata
 import json
@@ -13,32 +15,44 @@ import subprocess
 import sys
 import uuid
 
+from .receipt import command_inputs, differences, read_evidence
 from .repository.release import validate_suite
 
 SUITES = {"full": ["--full", "--no-integration"], "integration": ["--suite", "integration"]}
 EXCLUDED = {".git", ".venv", ".worktrees", ".sdd", ".agent-regression", ".agents",
             ".codex", ".pytest_cache", ".hypothesis", "__pycache__", ".mypy_cache",
             ".ruff_cache", "node_modules", ".DS_Store"}
-ENV = ("PATH", "BASH5", "TEST_BASH5", "TEST_PYTHON", "PYTHON", "PYTHONPATH",
-       "KNOWLEDGE_PYTHON", "LANG", "LC_ALL", "TZ", "CI", "PYTHONHASHSEED",
-       "PYTEST_ADDOPTS", "PYTEST_DISABLE_PLUGIN_AUTOLOAD", "TEST_JOBS")
+TOOL_ENV = ("PATH", "BASH5", "TEST_BASH5", "TEST_PYTHON", "PYTHON", "KNOWLEDGE_PYTHON")
+PARAM_ENV = ("PYTHONPATH", "LANG", "LC_ALL", "TZ", "CI", "PYTHONHASHSEED",
+             "PYTEST_ADDOPTS", "PYTEST_DISABLE_PLUGIN_AUTOLOAD", "TEST_FAIL_FAST", "TEST_SELECTION")
 
 
 def fingerprint(repo):
+    return _inputs(repo)[0]
+
+
+def _inputs(repo):
     digest = hashlib.sha256()
+    groups = {}
 
-    def add(*values):
-        digest.update(json.dumps(values, sort_keys=True).encode() + b"\n")
+    def add(category, *values):
+        data = json.dumps([category, *values], sort_keys=True).encode() + b"\n"
+        digest.update(data)
+        groups.setdefault(category, hashlib.sha256()).update(data)
 
-    add(platform.platform(), sys.version, sys.executable, {k: os.getenv(k) for k in ENV})
-    add(sorted((d.name, d.version) for d in importlib.metadata.distributions()))
+    add("repository", str(repo.resolve()))
+    add("tools", platform.platform(), sys.version, sys.executable,
+        {k: os.getenv(k) for k in TOOL_ENV})
+    add("parameters", {k: os.getenv(k) for k in PARAM_ENV})
+    add("command", {name: command_inputs(args) for name, args in SUITES.items()})
+    add("dependencies", sorted((d.name, d.version) for d in importlib.metadata.distributions()))
     for tool in ("bash", "git", "perl", "rsync", "rg", "python3", "shellcheck",
                  sys.executable, "/opt/homebrew/bin/bash", "/usr/local/bin/bash",
                  *(os.getenv(key, "") for key in ("BASH5", "TEST_BASH5", "PYTHON",
                                                   "TEST_PYTHON", "KNOWLEDGE_PYTHON"))):
         path = shutil.which(tool)
         if path:
-            add(path, hashlib.sha256(Path(path).read_bytes()).hexdigest())
+            add("tools", path, hashlib.sha256(Path(path).read_bytes()).hexdigest())
 
     def visit(directory):
         for path in sorted(directory.iterdir()):
@@ -46,13 +60,13 @@ def fingerprint(repo):
                 continue
             name = str(path.relative_to(repo))
             if path.is_symlink():
-                add(name, "link", os.readlink(path))
+                add("repository", name, "link", os.readlink(path))
             elif path.is_dir():
                 visit(path)
             elif path.is_file():
-                add(name, path.stat().st_mode & 0o111, hashlib.sha256(path.read_bytes()).hexdigest())
+                add("repository", name, path.stat().st_mode & 0o111, hashlib.sha256(path.read_bytes()).hexdigest())
     visit(repo)
-    return digest.hexdigest()
+    return digest.hexdigest(), {key: value.hexdigest() for key, value in groups.items()}
 
 
 class Gate:
@@ -60,13 +74,31 @@ class Gate:
         self.repo = Path(repo).resolve()
         self.root = self.repo / ".agent-regression"
         self._plans = {}
+        self._bound_plan = None
         self.runner = self.repo / "agent/dev/testing/run.sh"
 
-    def _run(self, name, *args, **extra):
+    def _environment(self, **extra):
         env = dict(os.environ, AGENT_REGRESSION_ACTIVE="1", **extra)
         env.setdefault("PYTHON", sys.executable)
         env.setdefault("TEST_PYTHON", sys.executable)
         env.pop("SUITE_TEST_ROOT", None)
+        return env
+
+    def preflight(self, base=None):
+        if os.getenv("AGENT_REGRESSION_ACTIVE"):
+            raise ValueError("禁止回归套件递归执行")
+        args = ["bash", self.runner, "--preflight"]
+        if base is not None:
+            args.extend(["--affected-base", base])
+        result = subprocess.run(args, cwd=self.repo, text=True, capture_output=True,
+                                env=self._environment())
+        if result.returncode:
+            raise ValueError(f"回归预检失败 {result.stderr}{result.stdout}".strip())
+        if result.stderr:
+            print(result.stderr, file=sys.stderr, end="")
+
+    def _run(self, name, *args, **extra):
+        env = self._environment(**extra)
         return subprocess.run(["bash", self.runner, *SUITES[name], *args], cwd=self.repo,
                               env=env, check=True, text=True, stdout=subprocess.PIPE).stdout
 
@@ -86,12 +118,21 @@ class Gate:
         return self._plans[key]
 
     def preview(self):
-        return self._inspect(fingerprint(self.repo))
+        self._plans.clear()
+        return self._inspect(*_inputs(self.repo))
 
-    def _inspect(self, baseline):
+    def _inspect(self, baseline, inputs):
+        if not self.runner.is_file():
+            return dict(round_id="", baseline=baseline, ready=False, missing=list(SUITES),
+                        inputs=inputs, changes=["plan"])
+        plans = {name: self._expected(name, baseline) for name in SUITES}
+        inputs["plan"] = hashlib.sha256(json.dumps(plans, sort_keys=True).encode()).hexdigest()
+        changes = ["unknown"]
         try:
-            receipt = json.loads((self.root / "current.json").read_text())
-            if (not isinstance(receipt, dict) or receipt.get("baseline") != baseline
+            receipt = json.loads(read_evidence(self.root / "current.json"))
+            if isinstance(receipt, dict):
+                changes = differences(receipt, baseline, inputs)
+            if (changes or not isinstance(receipt, dict)
                     or not isinstance(receipt.get("round_id"), str)
                     or not re.fullmatch("[0-9a-f]{32}", receipt["round_id"])
                     or self.root.is_symlink() or (self.root / receipt["round_id"]).is_symlink()):
@@ -104,35 +145,80 @@ class Gate:
             for name in SUITES:
                 folder = self.root / round_id / name
                 try:
-                    digest = hashlib.sha256((folder / "report.json").read_bytes()).hexdigest()
+                    report = read_evidence(folder / "report.json")
+                    data = json.loads(report)
+                    if not isinstance(data, dict):
+                        continue
+                    if data == {"complete": False, "results": []}:
+                        changes.append("interrupted")
+                        continue
+                    other = data.get("round_id")
+                    if ((isinstance(other, str) and re.fullmatch("[0-9a-f]{32}", other)
+                         and other != round_id) or data.get("baseline") != baseline):
+                        changes.append("round" if other != round_id else "unknown")
+                        valid.clear()
+                        round_id = ""
+                        break
+                    digest = hashlib.sha256(report).hexdigest()
                     if digest != receipt.get(name):
                         continue
-                    status, _ = validate_suite(folder, self._expected(name, baseline), round_id, baseline)
+                    status, _ = validate_suite(folder, plans[name], round_id, baseline)
                     if status == "PASS":
                         valid[name] = digest
-                except (OSError, ValueError, subprocess.CalledProcessError):
-                    continue
+                except FileNotFoundError:
+                    changes.append("missing")
+                except (OSError, ValueError):
+                    changes.append("evidence")
         missing = [name for name in SUITES if name not in valid]
-        return dict(round_id=round_id, baseline=baseline, ready=not missing, missing=missing, **valid)
+        if missing and not changes:
+            changes.append("evidence" if round_id else "unknown")
+        return dict(round_id=round_id, baseline=baseline, ready=not missing, missing=missing,
+                    inputs=inputs, changes=list(dict.fromkeys(changes)), **valid)
 
     def bind(self, plan):
         """Bind approval to inputs, independent of evidence acquired after preview."""
         state = self.preview()
-        payload = json.dumps([str(self.repo), state["baseline"], plan], sort_keys=True)
+        self._bound_plan = state.get("inputs", {}).get("plan")
+        payload = json.dumps([str(self.repo), state["baseline"], self._bound_plan, plan], sort_keys=True)
         return dict(regression=state, approval=hashlib.sha256(payload.encode()).hexdigest())
 
     def recheck(self, evidence):
         # Under the target lock, even a list-only runner invocation is forbidden.
+        baseline, inputs = _inputs(self.repo)
         if (not evidence["ready"] or any((name, evidence["baseline"]) not in self._plans for name in SUITES)
-                or fingerprint(self.repo) != evidence["baseline"]
-                or self._inspect(evidence["baseline"]) != evidence):
+                or baseline != evidence["baseline"]
+                or self._inspect(baseline, inputs) != evidence):
             raise ValueError("回归输入或证据已变化，须重新预览")
 
     def ensure(self, baseline=None):
         if os.getenv("AGENT_REGRESSION_ACTIVE"):
             raise ValueError("禁止回归套件递归执行")
+        if not self.runner.is_file():
+            raise ValueError("缺少回归入口，须重新预览")
+        if self.root.is_symlink():
+            raise ValueError("回归目录不能为链接")
+        self.root.mkdir(exist_ok=True)
+        directory = os.open(self.root, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+        try:
+            flags = os.O_WRONLY | os.O_NOFOLLOW | os.O_NONBLOCK
+            # Concurrent nonexclusive creates can return ENOENT on Darwin.
+            try:
+                fd = os.open("round.lock", flags | os.O_CREAT | os.O_EXCL, 0o600, dir_fd=directory)
+            except FileExistsError:
+                fd = os.open("round.lock", flags, dir_fd=directory)
+        except OSError as exc:
+            raise ValueError("无法安全打开回归轮次锁") from exc
+        finally:
+            os.close(directory)
+        with os.fdopen(fd, "w") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            return self._ensure_locked(baseline)
+
+    def _ensure_locked(self, baseline):
+        self.preflight()
         state = self.preview()
-        if baseline is not None and baseline != state["baseline"]:
+        if ((baseline is not None and baseline != state["baseline"])
+                or (self._bound_plan and self._bound_plan != state["inputs"]["plan"])):
             raise ValueError("回归输入已变化，须重新预览")
         if state["ready"]:
             return state
@@ -144,29 +230,52 @@ class Gate:
         batch.mkdir(parents=True, exist_ok=True)
         if batch.is_symlink():
             raise ValueError("轮次目录不能为链接")
+        jobs = {}
+        if any(name in state for name in SUITES):
+            previous = json.loads(read_evidence(self.root / "current.json")).get("jobs")
+            if isinstance(previous, dict):
+                jobs = {name: previous[name] for name in SUITES
+                        if name in state and type(previous.get(name)) is int}
         for name in state["missing"]:
             plan = self._expected(name, state["baseline"])
             folder = batch / name
             if folder.exists() or folder.is_symlink():
                 folder.rename(batch / f"invalid-{uuid.uuid4().hex}")
             try:
-                self._run(name, "--results-dir", folder, TEST_ROUND_ID=state["round_id"],
-                          TEST_BASELINE=state["baseline"])
+                output = self._run(name, "--results-dir", folder,
+                                   TEST_ROUND_ID=state["round_id"], TEST_BASELINE=state["baseline"])
             except subprocess.CalledProcessError as exc:
                 print(exc.stdout, file=sys.stderr)
                 raise ValueError(f"{name} 回归失败，须重新预览") from exc
             status, errors = validate_suite(folder, plan, state["round_id"], state["baseline"])
             if status != "PASS" or fingerprint(self.repo) != state["baseline"]:
                 raise ValueError(f"{name} 输入变化或证据无效，须重新预览 {errors}")
-            state[name] = hashlib.sha256((folder / "report.json").read_bytes()).hexdigest()
-            receipt = {k: v for k, v in state.items() if k not in ("missing", "ready")}
+            state[name] = hashlib.sha256(read_evidence(folder / "report.json")).hexdigest()
+            receipt = {k: v for k, v in state.items() if k not in ("missing", "ready", "changes")}
+            match = re.search(r" jobs=([0-9]{1,10})[）)]\s*$", output)
+            if match:
+                jobs[name] = int(match[1])
+            receipt["jobs"] = jobs
             tmp = self.root / uuid.uuid4().hex
             tmp.write_text(json.dumps(receipt))
             tmp.replace(self.root / "current.json")
-        state.update(ready=True, missing=[])
+        state.update(ready=True, missing=[], changes=[])
         self.recheck(state)
         return state
 
 
 if __name__ == "__main__":
-    print(json.dumps(Gate(Path.cwd()).ensure()))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--preflight", action="store_true")
+    parser.add_argument("--affected-base")
+    args = parser.parse_args()
+    gate = Gate(Path.cwd())
+    if args.preflight:
+        try:
+            gate.preflight(args.affected_base)
+        except ValueError as error:
+            sys.exit(str(error))
+    elif args.affected_base is not None:
+        parser.error("--affected-base requires --preflight")
+    else:
+        print(json.dumps(gate.ensure()))
