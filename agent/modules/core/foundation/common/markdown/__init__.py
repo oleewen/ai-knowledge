@@ -1,4 +1,5 @@
 """Markdown byte ranges; keep all offsets relative to the original input."""
+from functools import lru_cache
 import re
 
 RE_FENCE = re.compile(rb"^ {0,3}(`{3,}|~{3,})([^\r\n]*)\r?\n?$")
@@ -33,6 +34,7 @@ def is_paragraph_line(line: bytes) -> bool:
     return True
 
 
+@lru_cache(maxsize=1)
 def _scan(content: bytes):
     """Locate body bytes outside metadata and code; report safe EOF appends."""
     offset = 0
@@ -43,6 +45,8 @@ def _scan(content: bytes):
     paragraph_open = False
     indented_code = False
     in_frontmatter = False
+    lines = {}
+    closed = set()
     regions = []
     excluded = []
     opening = 0
@@ -120,6 +124,8 @@ def _scan(content: bytes):
                 offset += line_size
                 continue
             indented_code = False
+        block_start = not paragraph_open or not line.strip() or RE_PARAGRAPH_BREAK.match(line)
+        lines[offset] = (tuple(containers), len(line), bool(block_start))
         match = RE_FENCE.match(line)
         if match:
             ticks, remainder = match.groups()
@@ -130,6 +136,7 @@ def _scan(content: bytes):
                     fence = ticks
             elif (ticks[:1] == fence[:1]
                   and len(ticks) >= len(fence) and not remainder.strip()):
+                closed.add(opening)
                 excluded.append(("fence", opening, offset + line_size))
                 fence = None
                 section_start = offset + line_size
@@ -141,16 +148,17 @@ def _scan(content: bytes):
         regions.append((section_start, len(content)))
     else:
         excluded.append(("frontmatter" if in_frontmatter else "fence", opening, len(content)))
-    return regions, safe_append, excluded
+    return regions, safe_append, excluded, lines, closed
 
 
 def body_regions(content: bytes):
-    return _scan(content)[:2]
+    regions, safe, *_ = _scan(content)
+    return regions.copy(), safe
 
 
 def parse_markdown(content: bytes):
     """Report ATX sections and safe byte ranges without normalizing line endings."""
-    regions, safe, excluded = _scan(content)
+    regions, safe, excluded, *_ = _scan(content)
     sections = []
     stack = []
     for start, end in regions:
@@ -175,6 +183,217 @@ def parse_markdown(content: bytes):
             offset += len(raw)
     diagnostics = [] if safe else [{"code": "unclosed_" + excluded[-1][0],
                                     "span": excluded[-1][1:]}]
-    return dict(body_regions=regions, safe_eof_append=safe, sections=sections,
+    return dict(body_regions=regions.copy(), safe_eof_append=safe, sections=sections,
                 excluded=[dict(kind=k, start_byte=a, end_byte=b) for k, a, b in excluded],
                 diagnostics=diagnostics)
+
+
+def markdown_spans(content: bytes, parsed: dict) -> dict:
+    """Query original half-open byte spans using the matching block scan."""
+    regions, _, excluded, lines, closed = _scan(content)
+    if (parsed["body_regions"] != regions or
+            [(x["kind"], x["start_byte"], x["end_byte"]) for x in parsed["excluded"]] != excluded):
+        parsed = parse_markdown(content)
+    body = []
+    fences = []
+    diagnostics = []
+    for start, end in parsed["body_regions"]:
+        for raw in content[start:end].splitlines(keepends=True):
+            body.append(dict(span=(start, start + len(raw)), containers=lines[start][0]))
+            start += len(raw)
+    for kind, start, end in excluded:
+        if kind != "fence":
+            continue
+        containers, size, _ = lines[start]
+        first = content[start:end].splitlines(keepends=True)[0].expandtabs(4)
+        marker, info = RE_FENCE.match(first[-size:]).groups()
+        fences.append(dict(span=(start, end), containers=containers, marker=marker.decode(),
+                           language=(info.split() or [b""])[0].decode(), closed=start in closed))
+        if start not in closed:
+            diagnostics.append(dict(code="unclosed_fence", span=(start, end)))
+    diagnostics.extend(d.copy() for d in parsed["diagnostics"] if d["code"] != "unclosed_fence")
+    code = []
+    targets = []
+    labels = set()
+    for start, end in _blocks(body, lines):
+        _links(content, content[start:end], start, lines, labels, targets, code, diagnostics)
+    targets.sort()
+    diagnostics.sort(key=lambda item: item["span"])
+    return dict(body=body, fences=fences, inline_code=code, targets=targets,
+                diagnostics=diagnostics)
+
+
+def _blocks(body, lines):
+    start = end = 0
+    for item in body:
+        left, right = item["span"]
+        if left != end or lines[left][2]:
+            if start < end:
+                yield start, end
+            start = left
+        end = right
+    if start < end:
+        yield start, end
+
+
+_TOKEN = re.compile(rb"(?<!\\)\[|\](\([ \t]*)?|`+")
+_TICKS = re.compile(rb"`+")
+
+
+def _after_code(raw, base, match, code, diagnostics):
+    pos = match.start()
+    while pos and raw[pos - 1:pos] == b"\\":
+        pos -= 1
+    # An odd backslash run escapes only the first backtick.
+    start = match.start() + (match.start() - pos) % 2
+    width = match.end() - start
+    if not width:
+        return match.end()
+    for close in _TICKS.finditer(raw, match.end()):
+        if close.end() - close.start() == width:
+            code.append((base + start, base + close.end()))
+            return close.end()
+    diagnostics.append(dict(code="unclosed_inline_code", span=(base + start, base + len(raw))))
+    return len(raw)
+
+
+_TITLE = re.compile(rb"""(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\((?:\\.|[^()\\])*\))[ \t]*""")
+_SPACE = re.compile(rb"[ \t\r\n]*")
+
+
+def _after_title(raw, pos):
+    close = _SPACE.match(raw, pos).end()
+    if close > pos and (title := _TITLE.match(raw, close)):
+        return _SPACE.match(raw, title.end()).end()
+    return close
+
+
+def _inline_targets(raw, base, cursor, limit, targets, code, diagnostics):
+    # Consume code and complete links in source order. Neither can open
+    # inside the other’s content, but a link label may contain code.
+    label = None
+    while match := _TOKEN.search(raw, cursor, limit):
+        cursor = match.end()
+        if match[0] == b"[":
+            if label is None:
+                label = match.start()
+            continue
+        if match[0].startswith(b"`"):
+            cursor = _after_code(raw, base, match, code, diagnostics)
+            continue
+        opener, label = label, None
+        if opener is None or match[1] is None:
+            continue
+        # Even an unbalanced bare destination owns the scanned token.
+        # Resume at its boundary instead of trying every nested opener.
+        target, cursor = _destination(raw, _SPACE.match(raw, cursor).end())
+        if target:
+            start, end = target
+            close = _after_title(raw, cursor)
+            if raw.startswith(b")", close):
+                targets.append((base + start, base + end))
+                cursor = close + 1
+                continue
+        diagnostics.append(dict(code="unclosed_link", span=(base + opener, base + match.end())))
+    return cursor
+
+
+def _destination(raw, start):
+    """Return optional bounds and the resume cursor, including on failure."""
+    if raw.startswith(b"<", start):
+        match = re.compile(rb"<([^<>\r\n]*)>").match(raw, start)
+        if match:
+            return (start + 1, match.end() - 1), match.end()
+        return None, start + 1
+    depth = 0
+    pos = start
+    while pos < len(raw):
+        char = raw[pos:pos + 1]
+        if char == b"\\" and pos + 1 < len(raw):
+            pos += 1
+        elif char == b"(":
+            depth += 1
+        elif char == b")":
+            if depth == 0:
+                break
+            depth -= 1
+        elif char.isspace():
+            break
+        pos += 1
+    return (None if depth else (start, pos)), pos
+
+
+def _links(content, visible, base, lines, labels, targets, code, diagnostics):
+    # Replace container prefixes with spaces so continuation whitespace
+    # preserves the original byte positions, including tabs and CRLF.
+    block = bytearray(visible)
+    rows = []
+    origin = base
+    for raw in visible.splitlines(keepends=True):
+        end = base + len(raw)
+        containers, size, _ = lines[base]
+        # Only the prefix is tab-expanded by the block scanner for positioning.
+        skip = len(content[base:end].expandtabs(4)) - size
+        prefix = 0
+        column = 0
+        while column < skip:
+            column += 4 - column % 4 if content[base + prefix] == 9 else 1
+            prefix += 1
+        block[base - origin:base - origin + prefix] = b" " * prefix
+        rows.append((base + prefix, end, containers))
+        base = end
+
+    pending = None
+    title_container = None
+    cursor = 0
+    for start, end, containers in rows:
+        if cursor >= end - origin:
+            continue
+        text = bytes(block[start - origin:end - origin]).rstrip(b"\r\n")
+        definition = cursor <= start - origin and re.match(rb" {0,3}\[([^\[\]]+)\]:", text)
+        if title_container == containers:
+            title = _TITLE.match(block, start - origin + len(text) - len(text.lstrip()))
+            if title and (title.end() == len(block) or block[title.end()] in b"\r\n"):
+                cursor = title.end()
+                title_container = None
+                continue
+        title_container = None
+        if pending and (definition or containers != pending["containers"] or not text.strip()):
+            diagnostics.append(pending["error"])
+            pending = None
+
+        if definition:
+            label = " ".join(definition[1].decode().casefold().split())
+            span = (start + definition.start(1), start + definition.end(1))
+            if label in labels:
+                diagnostics.append(dict(code="ambiguous_reference", span=span))
+            labels.add(label)
+            error = dict(code="missing_reference_target", span=span)
+            start += definition.end()
+            text = text[definition.end():]
+            if not text.strip():
+                pending = dict(containers=containers, error=error)
+                continue
+        elif pending:
+            error = pending["error"]
+            pending = None
+        else:
+            cursor = _inline_targets(block, origin, max(cursor, start - origin),
+                                     end - origin, targets, code, diagnostics)
+            continue
+
+        # Same-line and continued definitions consume exactly the same syntax.
+        target, pos = _destination(text, len(text) - len(text.lstrip()))
+        if not target or (pos < len(text) and not text[pos:pos + 1].isspace()):
+            diagnostics.append(error)
+            cursor = start - origin + pos
+        else:
+            left, right = target
+            targets.append((start + left, start + right))
+            if not text[pos:].strip():
+                title_container = containers
+                continue
+            cursor = _after_title(block, start - origin + pos)
+        cursor = _inline_targets(block, origin, cursor, end - origin, targets, code, diagnostics)
+    if pending:
+        diagnostics.append(pending["error"])
