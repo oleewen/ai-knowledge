@@ -201,7 +201,10 @@ def run_suite(suite, root):
     if suite["runner"] == "contract":
         return run_contract(path, root)
     if suite["runner"] == "pytest":
-        return subprocess.call([sys.executable, "-B", "-m", "pytest", "-p", "no:cacheprovider",
+        plugin = []
+        if suite.get("identity") == "skill:agent-install:agent-install-python":
+            plugin = ["-p", "agent.dev.testing.installer_evidence"]
+        return subprocess.call([sys.executable, "-B", "-m", "pytest", *plugin, "-p", "no:cacheprovider",
                                 str(path)], cwd=root, env=_python_env(root))
     if suite["runner"] == "unittest":
         target = os.environ.get("TEST_CASE_DIR")

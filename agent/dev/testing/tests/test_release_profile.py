@@ -60,6 +60,28 @@ class ReleaseCheckout(TinyCheckout):
 
 
 class ReleaseReuse(ReleaseCheckout, unittest.TestCase):
+    def test_duplicate_cannot_replace_missing_installer_case(self):
+        tests = "agent/skills/agent-install/tests"
+        (self.repo / tests / "test_skill_package.py").write_text("def test_package(): pass\n")
+        options = f"--keep-duplicates {tests}/test_install.py --ignore={tests}/test_skill_package.py"
+        with patch.dict(os.environ, PYTEST_ADDOPTS=options):
+            gate = Gate(self.repo)
+            state = gate.ensure()
+            root = gate.root / state["round_id"]
+            self.assertEqual(["installed"] * 2,
+                             (self.repo.parent / "installer-calls").read_text().splitlines())
+            with self.assertRaisesRegex(ValueError, "安装器功能覆盖"):
+                acceptance.reference(self.repo, root, state)
+
+    def test_collected_but_skipped_installer_case_cannot_supply_coverage(self):
+        tests = self.repo / "agent/skills/agent-install/tests"
+        (tests / "test_more.py").write_text(
+            "import pytest\ndef test_rollback(): pytest.skip('unavailable')\n")
+        gate = Gate(self.repo)
+        state = gate.ensure()
+        with self.assertRaisesRegex(ValueError, "passed.*test_rollback"):
+            acceptance.reference(self.repo, gate.root / state["round_id"], state)
+
     def test_filtered_installer_success_cannot_supply_full_coverage(self):
         tests = self.repo / "agent/skills/agent-install/tests"
         (tests / "test_more.py").write_text("def test_error(): pass\ndef test_rollback(): pass\n")

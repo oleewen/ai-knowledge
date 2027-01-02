@@ -58,6 +58,18 @@ def installation_cases(repo, root, state):
     return cases
 
 
+def installer_cases(log):
+    records = re.findall(r"(?m)^INSTALLER_CASES (.+)$", log)
+    if len(records) != 1:
+        raise ValueError("无法核实安装器功能覆盖记录")
+    record = json.loads(records[0])
+    for key in ("collected", "passed"):
+        if not isinstance(record, dict) or not isinstance(record.get(key), list) or not all(
+                isinstance(name, str) and name for name in record[key]):
+            raise ValueError(f"安装器功能覆盖记录无效 {key}")
+    return record
+
+
 def reference(repo, root, state):
     # Only the Gate-verified Full command may supply installer functional cases.
     data = read_evidence(root / "full/report.json")
@@ -76,15 +88,20 @@ def reference(repo, root, state):
     env.pop("PYTEST_ADDOPTS", None)
     collected = subprocess.check_output(
         [sys.executable, "-B", "-m", "pytest", "-p", "no:cacheprovider", "--collect-only",
-         "--color=no", "-q", "-o", "addopts=", str(tests)], cwd=repo, env=env, text=True)
-    expected = re.findall(r"(?m)^(\d+) tests? collected\b", collected)
+         "-p", "agent.dev.testing.installer_evidence", "--color=no", "-q", "-o", "addopts=", str(tests)],
+        cwd=repo, env=env, text=True)
+    expected = Counter(installer_cases(collected)["collected"])
     actual = rows[0]["details"]["cases"]
-    log = read_evidence(root / "full" / rows[0]["evidence"]["artifact"])
-    if len(expected) != 1:
-        raise ValueError(f"无法核实安装器功能覆盖 {INSTALLER}")
-    expected = int(expected[0])
-    if type(actual) is not int or actual != expected or re.search(rb"\b[1-9]\d* deselected\b", log):
-        raise ValueError(f"安装器功能覆盖不完整 {INSTALLER} 应收 {expected} 实收 {actual}")
+    log = read_evidence(root / "full" / rows[0]["evidence"]["artifact"]).decode()
+    evidence = installer_cases(log)
+    if (not expected or expected.total() != len(expected) or type(actual) is not int
+            or actual != len(expected) or re.search(r"\b[1-9]\d* deselected\b", log)):
+        raise ValueError(f"安装器功能覆盖不完整 {INSTALLER} 应收 {len(expected)} 实收 {actual}")
+    for phase in ("collected", "passed"):
+        observed = Counter(evidence[phase])
+        if observed != expected:
+            raise ValueError(f"安装器功能覆盖不完整 {phase} 缺少 {expected - observed} "
+                             f"多出 {observed - expected}")
     return dict(identity=INSTALLER, runner=suite["runner"], path=str(tests.relative_to(repo)),
                 full=state["full"], integration=state["integration"],
                 integration_cases=installation_cases(repo, root, state),
