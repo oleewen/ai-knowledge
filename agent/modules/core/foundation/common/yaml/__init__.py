@@ -1,0 +1,87 @@
+"""Strict single-document YAML for Foundation consumers."""
+
+__all__ = ["YamlError", "loads", "dumps"]
+
+
+class YamlError(ValueError):
+    def __init__(self, category, mark=None):
+        self.category = category
+        self.line = mark.line + 1 if mark else None
+        self.column = mark.column + 1 if mark else None
+        location = f" at {self.line}:{self.column}" if mark else ""
+        super().__init__(category + location)
+
+
+def _backend():
+    import re
+
+    try:
+        import yaml
+    except ImportError:
+        raise YamlError("dependency: PyYAML>=6,<7 unavailable") from None
+    version = getattr(yaml, "__version__", "unknown")
+    if not re.fullmatch(r"6(?:[.][0-9]+)*(?:[.]post[0-9]+)?", str(version)):
+        raise YamlError(f"dependency: PyYAML>=6,<7 required, found {version}")
+    return yaml
+
+
+def loads(source, *, string_keys=False):
+    yaml = _backend()
+
+    class Loader(yaml.SafeLoader):
+        def flatten_mapping(self, node):
+            merged = False
+            for key, _ in node.value:
+                if key.tag == "tag:yaml.org,2002:merge":
+                    if merged:
+                        raise YamlError("duplicate_key", key.start_mark)
+                    merged = True
+            super().flatten_mapping(node)
+
+        def construct_object(self, node, deep=False):
+            # SafeLoader builds pairs and ordered maps without construct_mapping.
+            value = super().construct_object(node, deep=deep)
+            if string_keys and node.tag in ("tag:yaml.org,2002:pairs", "tag:yaml.org,2002:omap"):
+                if isinstance(node, yaml.SequenceNode):
+                    for entry in node.value:
+                        if isinstance(entry, yaml.MappingNode):
+                            self.construct_mapping(entry, deep=deep)
+            return value
+
+        def construct_mapping(self, node, deep=False):
+            if isinstance(node, yaml.MappingNode):
+                self.flatten_mapping(node)
+                seen = set()
+                for key_node, _ in node.value:
+                    key = self.construct_object(key_node, deep=deep)
+                    if string_keys and not isinstance(key, str):
+                        raise YamlError("non_string_key", key_node.start_mark)
+                    try:
+                        hash(key)
+                    except TypeError:
+                        raise YamlError("invalid_key", key_node.start_mark) from None
+                    if key in seen:
+                        raise YamlError("duplicate_key", key_node.start_mark)
+                    seen.add(key)
+            return super().construct_mapping(node, deep=deep)
+
+    try:
+        if isinstance(source, bytes):
+            source = source.decode("utf-8")
+        if not isinstance(source, str):
+            raise YamlError("input_type")
+        return yaml.load(source, Loader=Loader)
+    except YamlError:
+        raise
+    except UnicodeDecodeError:
+        raise YamlError("encoding") from None
+    except (yaml.YAMLError, ValueError, ArithmeticError, LookupError, RecursionError) as exc:
+        raise YamlError("parse", getattr(exc, "problem_mark", None)) from None
+
+
+def dumps(data, *, allow_unicode=True, sort_keys=False):
+    yaml = _backend()
+    try:
+        return yaml.safe_dump(data, allow_unicode=allow_unicode, sort_keys=sort_keys)
+    except (yaml.YAMLError, ValueError, TypeError, RecursionError) as exc:
+        raise YamlError("serialize") from None
