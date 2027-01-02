@@ -7,6 +7,24 @@
 
 [清单](manifest.yaml) 导出 [Python 接口](__init__.py)。`inspect(repository)` 返回仓库根、分支、提交、首选远端和原始 NUL 分隔状态。禁用可选锁和交互。`remote.sh` 保留无 Git 命令时的本地配置读取。
 
+## 按需只读查询
+
+下列函数的首参均为本地仓库路径 `repository`。新查询清除继承的 Git 环境变量，禁止传输协议、交互、可选锁与替换对象。结果只代表查询当时的现场，调用方在推进前须复核。
+
+| 接口（省略首参） | 结果 |
+| --- | --- |
+| `valid_branch_name(name)` | 校验字面短分支名，返回布尔值，不检查存在性 |
+| `current_branch()` | 短分支名，分离头返回 `None` |
+| `resolve_commit(revision="HEAD")` | 单次解析提交 ID，空仓或无法解析返回 `None` |
+| `is_ancestor(ancestor, descendant)` | 祖先关系，非祖先返回 `False`，无效提交抛出异常 |
+| `common_dir()` | 多工作树共享的 Git 目录绝对路径 |
+| `worktrees()` | 原始 porcelain 字节，字段以 NUL 分隔，记录以双 NUL 结束 |
+| `status(*, paths=(), untracked=True, ignored=False, renames=True)` | porcelain v1 原始 NUL 字节，默认逐文件列出未跟踪项。包含忽略项时须启用未跟踪项 |
+| `index(*, paths=(), stage=False)` | 索引路径的 NUL 字节，启用 stage 时附模式、对象 ID 和阶段 |
+| `diff(*, paths=(), cached=False, base=None, target=None, renames=True)` | 含二进制补丁的原始字节。默认比较索引与工作区，cached 比较提交与索引。可指定起点，比较两个版本时同时传 base 和 target 并关闭 cached |
+
+`paths` 为相对查询目录的字面路径序列，空序列不限制范围。无匹配返回空字节。除表中约定的否定结果外，Git 失败抛出 `subprocess.CalledProcessError`，超时抛出 `subprocess.TimeoutExpired`。
+
 ## 文件级目标目录树
 
 ```text

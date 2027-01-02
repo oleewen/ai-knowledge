@@ -1,8 +1,19 @@
+from hashlib import sha256
+import os
 from pathlib import Path
 import subprocess
 import tempfile
 from unittest import TestCase
+from unittest.mock import patch
+
+from modules.core.foundation.common import git
 from modules.core.foundation.common.git import inspect
+
+
+def fixture_git(root, *args):
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    env.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
+    return subprocess.check_output(["git", *args], cwd=root, env=env)
 
 
 class GitTests(TestCase):
@@ -10,11 +21,211 @@ class GitTests(TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             with self.assertRaises(subprocess.CalledProcessError):
                 inspect(tmp)
-            subprocess.run(["git", "init", "-q", tmp], check=True)
-            subprocess.run(["git", "-C", tmp, "remote", "add", "other", "local/path"], check=True)
+            fixture_git(tmp, "init", "-q")
+            fixture_git(tmp, "remote", "add", "other", "local/path")
             (Path(tmp) / "a b").touch()
             status = inspect(tmp)
             self.assertIsNone(status["commit"])
             self.assertEqual(status["remote"], "local/path")
             self.assertIn(b"?? a b", status["status"])
             self.assertFalse((Path(tmp) / ".git/index").exists())
+
+
+class QueryTests(TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name).resolve() / "repo"
+        self.root.mkdir()
+        self.git("init", "-q", "-b", "main")
+        self.git("config", "user.email", "test@example.org")
+        self.git("config", "user.name", "Test")
+
+    def git(self, *args):
+        return fixture_git(self.root, *args)
+
+    def commit(self):
+        self.git("commit", "-qm", "fixture", "--allow-empty")
+        return self.git("rev-parse", "HEAD").strip().decode()
+
+    def test_resolve_only_runs_local_revision_query(self):
+        self.assertIsNone(git.resolve_commit(self.root))
+        head = self.commit()
+        with patch.dict(os.environ, GIT_DIR="/missing"), patch(
+            "subprocess.run", wraps=subprocess.run
+        ) as calls:
+            self.assertEqual(git.resolve_commit(self.root, "main"), head)
+        calls.assert_called_once()
+        self.assertIn("rev-parse", calls.call_args.args[0])
+        self.assertEqual(calls.call_args.kwargs["env"]["GIT_OPTIONAL_LOCKS"], "0")
+        self.assertIsNone(git.resolve_commit(self.root, "--help"))
+        with self.assertRaises(subprocess.CalledProcessError):
+            git.resolve_commit(self.root.parent)
+
+    def test_ancestry_distinguishes_failure_and_ignores_replacements(self):
+        first = self.commit()
+        second = self.commit()
+        self.git("replace", second, first)
+        self.assertTrue(git.is_ancestor(self.root, first, second))
+        self.assertFalse(git.is_ancestor(self.root, second, first))
+        with self.assertRaises(subprocess.CalledProcessError):
+            git.is_ancestor(self.root, first, "missing")
+
+    def test_branch_names_are_literal(self):
+        self.assertTrue(git.valid_branch_name(self.root, "topic/a"))
+        for name in ("HEAD", "-bad", "bad..name", "@{-1}", ""):
+            self.assertFalse(git.valid_branch_name(self.root, name))
+
+    def test_linked_detached_worktree_shares_repository(self):
+        self.assertEqual(git.current_branch(self.root), "main")
+        self.commit()
+        other = self.root.parent / "linked tree"
+        self.git("worktree", "add", "-q", "--detach", other)
+        self.assertIsNone(git.current_branch(other))
+        self.assertEqual(git.common_dir(other), str(self.root / ".git"))
+        entries = git.worktrees(other).split(b"\0\0")
+        self.assertEqual(len(entries), 3)
+        self.assertIn(b"branch refs/heads/main", entries[0])
+        self.assertIn(b"worktree " + os.fsencode(other) + b"\0", entries[1])
+
+    def test_status_scope_ignored_untracked_and_rename(self):
+        (self.root / ".gitignore").write_text("ignored\n")
+        (self.root / "old").touch()
+        self.git("add", ".")
+        self.commit()
+        self.git("mv", "old", "new")
+        for name in ("ignored", "-a*\n", "-ab\n"):
+            (self.root / name).touch()
+        self.assertEqual(git.status(self.root, paths=["-a*\n"]), b"?? -a*\n\0")
+        self.assertEqual(git.status(self.root, untracked=False), b"R  new\0old\0")
+        raw = git.status(self.root, ignored=True, renames=False)
+        self.assertIn(b"!! ignored\0", raw)
+        self.assertIn(b"D  old\0", raw)
+        self.assertNotIn(b"ignored", git.status(self.root))
+
+    def test_index_preserves_stage_and_raw_names(self):
+        name = "a\tb\n"
+        (self.root / name).touch()
+        self.git("add", name)
+        self.assertEqual(git.index(self.root), b"a\tb\n\0")
+        self.assertEqual(git.index(self.root, stage=True, paths=[name]),
+                         self.git("ls-files", "-s", "-z"))
+        self.assertEqual(git.index(self.root, paths=["missing"]), b"")
+
+    def test_binary_diff_preserves_index_worktree_and_refs(self):
+        path = self.root / "binary data"
+        path.write_bytes(b"\0original")
+        self.git("add", ".")
+        base = self.commit()
+        path.write_bytes(b"\0staged")
+        self.git("add", ".")
+        path.write_bytes(b"\0working")
+        index = self.root / ".git/index"
+        before = index.read_bytes(), index.stat().st_mtime_ns, self.git("show-ref")
+        for cached in (False, True):
+            flags = ["--cached"] if cached else []
+            expected = self.git("diff", "--no-ext-diff", "--no-textconv", "--binary", *flags)
+            self.assertIn(b"GIT binary patch", expected)
+            self.assertEqual(git.diff(self.root, cached=cached), expected)
+        self.assertEqual(git.diff(self.root, paths=["absent"]), b"")
+        self.assertEqual(before, (index.read_bytes(), index.stat().st_mtime_ns, self.git("show-ref")))
+        self.assertEqual(path.read_bytes(), b"\0working")
+        tip = self.commit()
+        self.assertEqual(git.diff(self.root, base=base, target=tip),
+                         self.git("diff", "--binary", base, tip))
+        with self.assertRaises(ValueError):
+            git.diff(self.root, base="--output=unsafe")
+
+    def test_recovery_inventory_matches_legacy_paths_and_index_digest(self):
+        (self.root / ".gitignore").write_text("*.tmp\n")
+        (self.root / "old\nname").write_text("tracked")
+        self.git("add", ".")
+        self.commit()
+        self.git("mv", "--", "old\nname", "-new\tname")
+        (self.root / ".sdd").mkdir()
+        for name in ("a *\n", ".sdd/空 格.tmp", "outside.tmp"):
+            (self.root / name).touch()
+
+        # recovery/preflight.py inspect_checkout includes ignored files only under .sdd.
+        def paths(raw):
+            return {entry[3:] for entry in raw.split(b"\0") if entry}
+
+        legacy = paths(self.git("status", "--porcelain=v1", "--no-renames", "-z", "-uall"))
+        ignored = self.git("ls-files", "--others", "--ignored", "--exclude-standard",
+                           "-z", "--", ".sdd")
+        legacy.update(filter(None, ignored.split(b"\0")))
+        ordinary = paths(git.status(self.root, renames=False))
+        scoped = paths(git.status(self.root, paths=[".sdd"], ignored=True, renames=False))
+        self.assertEqual(ordinary | scoped, legacy)
+        self.assertEqual(legacy, {b"old\nname", b"-new\tname", b"a *\n",
+                                  ".sdd/空 格.tmp".encode()})
+        self.assertNotEqual(ordinary, legacy)
+        self.assertNotEqual(paths(git.status(self.root, ignored=True, renames=False)), legacy)
+        expected = sha256(self.git("ls-files", "-s", "-z")).hexdigest()
+        self.assertEqual(sha256(git.index(self.root, stage=True)).hexdigest(), expected)
+        self.assertNotEqual(sha256(git.index(self.root)).hexdigest(), expected)
+
+    def test_chapter_review_matches_legacy_binary_patch_and_digest(self):
+        binary = self.root / "data\tfile\n"
+        binary.write_bytes(b"\0before")
+        (self.root / "old name").write_bytes(b"move me")
+        self.git("add", ".")
+        base = self.commit()
+        self.git("mv", "old name", "new\nname")
+        binary.write_bytes(b"\0after\xff")
+        self.git("add", ".")
+        tree = self.git("write-tree").decode().strip()
+        binary.write_bytes(b"\0unstaged")
+
+        # production/build/chapters.py admit hashes the staged tree against the base.
+        legacy = self.git("diff", "--no-relative", "--ignore-submodules=none",
+                          "--no-ext-diff", "--no-textconv", "--binary", base, tree)
+        self.assertIn(b"GIT binary patch", legacy)
+        self.assertIn(b"rename from old name", legacy)
+        patch_bytes = git.diff(self.root, base=base, target=tree)
+        self.assertEqual(patch_bytes, legacy)
+        expected = sha256(legacy).hexdigest()
+        self.assertEqual(sha256(patch_bytes).hexdigest(), expected)
+        self.assertNotEqual(sha256(git.diff(self.root, base=base)).hexdigest(), expected)
+        self.assertNotEqual(git.diff(self.root, base=base, target=tree, renames=False), legacy)
+
+    def test_diff_outside_repository_does_not_compare_loose_files(self):
+        outside = self.root.parent
+        for name in ("one", "two"):
+            (outside / name).touch()
+        with self.assertRaises(subprocess.CalledProcessError):
+            git.diff(outside, paths=["one", "two"])
+
+
+class FixtureIsolationTests(TestCase):
+    def test_inherited_git_environment_cannot_redirect_fixture_writes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            host = Path(tmp).resolve()
+            metadata = host / ".git"
+
+            def host_git(*args):
+                return fixture_git(host, *args)
+
+            host_git("init", "-q", "-b", "host")
+            host_git("config", "user.name", "Host")
+            host_git("config", "user.email", "host@example.org")
+            (host / "sentinel").touch()
+            host_git("add", "sentinel")
+            host_git("commit", "-qm", "sentinel")
+
+            def snapshot():
+                return (
+                    (metadata / "config").read_bytes(),
+                    (metadata / "HEAD").read_bytes(),
+                    host_git("show-ref"),
+                    (metadata / "index").read_bytes(),
+                )
+
+            before = snapshot()
+            with patch.dict(os.environ, GIT_DIR=str(metadata), GIT_WORK_TREE=str(host),
+                            GIT_INDEX_FILE=str(metadata / "index")):
+                try:
+                    GitTests("test_temp_repo").debug()
+                    QueryTests("test_binary_diff_preserves_index_worktree_and_refs").debug()
+                finally:
+                    self.assertEqual(before, snapshot())
