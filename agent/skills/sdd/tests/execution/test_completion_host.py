@@ -31,6 +31,27 @@ class Host(unittest.TestCase):
                 self.assertEqual(result.returncode, 1, result.stderr)
                 self.assertIn("独立于候选工作区", result.stderr)
 
+    def test_launcher_accepts_scripts_markdown(self):
+        from agent.dev.testing import completion_reader
+
+        reader = Path(completion_reader.__file__).resolve()
+        source = reader.parents[2]
+        with TemporaryDirectory() as folder:
+            host = Path(folder) / "host"
+            workspace = Path(folder) / "candidate"
+            workspace.mkdir()
+            launcher = host / reader.relative_to(source)
+            launcher.parent.mkdir(parents=True)
+            shutil.copy2(reader, launcher)
+            shutil.copy2(reader.with_name("regression.py"), launcher.parent)
+            scripts = Path("skills/sdd/scripts")
+            shutil.copytree(source / scripts, host / scripts)
+            (host / "modules").symlink_to(source / "modules")
+            (host / "scripts.md").touch()
+            result = subprocess.run([sys.executable, "-I", "-B", launcher, "status", "--help"],
+                                    cwd=workspace, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_launcher_rejects_candidate_links_before_import(self):
         from agent.dev.testing import completion_reader
 
