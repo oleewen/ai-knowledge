@@ -445,18 +445,25 @@ class Startup(unittest.TestCase):
                            candidates={issue: item})
             return propose(request, preflight=True)["resources"][issue]
 
+        legacy = dict(data, resources={"01": ["path:/a"], "02": ["path:/a/b"]})
+        self.request("start", legacy, "02")
+        self.request("start", dict(legacy, resource_version=1), "02")
+        self.request("start", dict(legacy, resource_version=2), "02", fail=True)
+        self.request("start", dict(legacy, resource_version=3), "02", fail=True)
+
+        physical = dict(data, resource_version=2)
         one = keys("01", "one", exclusive=True)
         two = keys("02", "two", planned=True)
-        self.request("start", dict(data, resources={"01": one, "02": two}), "02", fail=True)
+        self.request("start", dict(physical, resources={"01": one, "02": two}), "02", fail=True)
         self.assertFalse((self.root / "two").exists())
         cache = self.root / "cache"
         for left, right in ((cache, cache / "db"), (cache / "db", cache)):
             resources = {"01": keys("01", "one", shared=[str(left)]),
                          "02": keys("02", "two", planned=True, shared=[str(right)])}
-            self.request("start", dict(data, resources=resources), "02", fail=True)
+            self.request("start", dict(physical, resources=resources), "02", fail=True)
         resources = {"01": keys("01", "one", shared=[str(cache)]),
                      "02": keys("02", "two", planned=True, shared=[str(self.root / "cache2")])}
-        self.request("start", dict(data, resources=resources), "02")
+        self.request("start", dict(physical, resources=resources), "02")
         data["resources"]["02"] = ["other"]
         plan = self.request("start", data, "02")
         data.update(plan["ticket_version"], revision=plan["revision"])
