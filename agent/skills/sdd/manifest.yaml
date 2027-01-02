@@ -66,6 +66,11 @@ distribution:
   - scripts/lib/completion_host.py
   - scripts/lib/review.py
   - scripts/lib/verify.py
+  - scripts/lib/improvement.py
+  - scripts/lib/retention.py
+  - scripts/lib/history.py
+  - scripts/lib/delivery_metrics.py
+  - scripts/lib/retro.py
   - scripts/lib/timing.py
   - scripts/lib/evidence_core/requirements.py
   - assets/acceptance-template.md

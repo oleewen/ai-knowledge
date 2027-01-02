@@ -8,6 +8,19 @@ from scripts.lib import config
 
 
 class ProjectPreferences(unittest.TestCase):
+    def test_process_improvement_requires_boolean(self):
+        with TemporaryDirectory() as folder:
+            for enabled in (False, True):
+                config.save_preferences(folder, {"process_improvement": enabled}, confirmed=True)
+                config.save_preferences(folder, {"framework": "tospec"}, confirmed=True)
+                self.assertIs(config.load_preferences(folder)["process_improvement"], enabled)
+            path = Path(folder) / ".sdd/config.yaml"
+            for value in ('"true"', '1', '0', 'null', 'true\nprocess_improvement: false'):
+                with self.subTest(value=value):
+                    path.write_text("process_improvement: " + value)
+                    with self.assertRaises(ValueError):
+                        config.load_preferences(folder)
+
     def test_selection_and_confirmed_update(self):
         with TemporaryDirectory() as folder:
             path = Path(folder) / ".sdd/config.yaml"

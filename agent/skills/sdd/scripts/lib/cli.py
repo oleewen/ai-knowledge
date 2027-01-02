@@ -1,10 +1,11 @@
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
 from ..api import status
-from .workspace import read_record, resolve_feature, snapshot
+from .workspace import is_spec_name, read_record, resolve_feature, snapshot
 
 
 def read(args):
@@ -81,11 +82,124 @@ def register_startup(commands):
         sub.set_defaults(handler=startup_command, operation=name, cannot_return=False)
 
 
-def main(argv=None):
+TIMED_COMMANDS = {
+    **dict.fromkeys(("acquire", "release", "claim", "update", "single-claim",
+                     "single-update", "recover", "abandon", "session-recover"), "dispatch"),
+    "baseline": "verification", "evidence-append": "verification",
+    "archive": "delivery", "evidence-cleanup": "cleanup",
+}
+
+
+def improvement_enabled(project):
+    from .config import load_preferences
+    return load_preferences(project).get("process_improvement") is True
+
+
+def canonical_directory(path):
+    directory = Path(path).resolve(strict=True)
+    if not directory.is_dir() or directory != Path(os.path.abspath(path)):
+        raise ValueError("计时目录归属不明确")
+    return directory
+
+
+def registered_worktree(project, feature, workspace):
+    """Require both exact checkout roots, a shared Git directory and registered paths."""
+    from .recovery.baseline import git
+
+    if Path(git(feature, "rev-parse", "--show-toplevel")).resolve(strict=True) != project:
+        return False
+    if Path(git(workspace, "rev-parse", "--show-toplevel")).resolve(strict=True) != workspace:
+        return False
+    common = ("rev-parse", "--path-format=absolute", "--git-common-dir")
+    if git(project, *common) != git(workspace, *common):
+        return False
+    entries = git(project, "worktree", "list", "--porcelain", "-z").split("\0\0")
+    roots = {entry.partition("\0")[0] for entry in entries}
+    return {f"worktree {project}", f"worktree {workspace}"} <= roots
+
+
+def timing_project(args, *, archived=False):
+    """Never infer project ownership from the caller's working directory alone."""
+    try:
+        workspace = getattr(args, "workspace", None)
+        if workspace is not None:
+            workspace = canonical_directory(workspace)
+        if not getattr(args, "feature", None):
+            return workspace if workspace == Path.cwd() else None
+
+        root = getattr(args, "root", None)
+        feature = Path(args.feature)
+        if feature.parent == Path("."):
+            feature = Path(root or ".sdd") / feature
+        if feature.parent.name == "issues":
+            resolve_feature(Path.cwd(), explicit=feature, root=root)
+            feature = feature.parent.parent
+        feature = canonical_directory(feature)
+        if not is_spec_name(feature.name):
+            return None
+        folder = feature.parent
+        if root is not None and canonical_directory(root) != folder:
+            return None
+        if archived and folder.name == "archive":
+            folder = folder.parent
+        if folder.name == ".sdd":
+            project = folder.parent
+            if workspace is None or workspace == project:
+                return project
+            if getattr(args, "action", None) == "baseline" and registered_worktree(project, feature, workspace):
+                return project
+            return None
+        # For custom roots require both explicit arguments to agree.
+        if root is not None and workspace == folder.parent:
+            return workspace
+    except (OSError, ValueError, RuntimeError):
+        pass
+    return None
+
+
+class TimingParser(argparse.ArgumentParser):
+    def error(self, message):
+        self.exit(2, "Invalid timing arguments. See --help.\n")
+
+
+def timing_command(argv, retro):
+    query = argv and argv[0] in ("summary", "report")
+    project = Path.cwd()
+    if query:
+        parser = TimingParser(allow_abbrev=False)
+        commands = parser.add_subparsers(dest="action", required=True)
+        summary = commands.add_parser("summary", allow_abbrev=False)
+        summary.add_argument("feature")
+        summary.add_argument("--project-report", type=Path)
+        summary.add_argument("--full", action="store_true")
+        report = commands.add_parser("report", allow_abbrev=False)
+        report.add_argument("db")
+        report.add_argument("run")
+        args = parser.parse_args(argv)
+        if args.action == "summary":
+            project = timing_project(args, archived=True)
+    try:
+        if project is None or not improvement_enabled(project):
+            if retro is True:
+                print("项目未开启过程改进")
+                return 0
+            return 1
+    except (ValueError, OSError) as exc:
+        print(exc, file=sys.stderr)
+        return 1
+    if query and retro is not True:
+        return 1
+    from . import timing
+    if query:
+        return timing.query(args, parser, project) or 0
+    return timing.write_command(argv, TimingParser) or 0
+
+
+def main(argv=None, *, retro=False):
+    """Only the SDD coordinator can supply explicit retrospective context."""
     argv = sys.argv[1:] if argv is None else argv
     if argv and argv[0] == "timing":
-        from . import timing
-        return timing.main(argv[1:]) or 0
+        return timing_command(argv[1:], retro)
     parser = argparse.ArgumentParser()
     from .evidence_core.stage import register
     commands = parser.add_subparsers(required=True)
@@ -180,9 +294,16 @@ def main(argv=None):
     mode.add_argument("--apply", action="store_true", help="重新预检后移动")
     sub.set_defaults(handler=archive_command)
     args = parser.parse_args(argv)
-    from . import timing
-    event = timing.begin_command(argv[0], args)
+    event = None
+    capture = None
     try:
+        if argv[0] in TIMED_COMMANDS:
+            project = timing_project(args)
+            if project is not None and improvement_enabled(project):
+                from . import timing
+                if argv[0] == "evidence-append":
+                    capture = timing.capture_delivery
+                event = timing.begin_command(argv[0], args, TIMED_COMMANDS[argv[0]], project)
         if hasattr(args, "issue") and Path(args.feature).parent.name == "issues":
             args.feature = resolve_feature(Path.cwd(), root=args.root,
                                            explicit=args.feature, issue=args.issue)
@@ -190,8 +311,12 @@ def main(argv=None):
     except (OSError, ValueError) as exc:
         result = {"ok": False, "errors": [{"code": "input", "message": str(exc)}], "ready": []}
     except BaseException:
-        timing.finish_command(event, "interrupted")
+        if event:
+            timing.finish_command(event, "interrupted")
         raise
-    timing.finish_command(event, "ok" if result["ok"] else "failed")
+    if capture and not args.dry_run and result["ok"] and "written" in result:
+        capture(project, result)
+    if event:
+        timing.finish_command(event, "ok" if result["ok"] else "failed")
     print(json.dumps(result, ensure_ascii=False))
     return 0 if result["ok"] else 1

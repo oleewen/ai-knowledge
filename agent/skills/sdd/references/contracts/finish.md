@@ -49,17 +49,19 @@
 
 ## 交付计时
 
-从技能根运行 `python -B scripts/sdd.py timing summary "$FEATURE"`，归档后仍用原活动绝对路径。跨工作区、临时证据和无产物任务从开始就共用 SDD_TIMING_RUN 和同一计时库。无目录时用原工作区路径作查询参数并保留该运行标识。每个逻辑调用单独设置 SDD_TIMING_EVENT，同一调用重试复用，新一轮换值。
+仅在项目开启过程改进时按[框架选择](../frameworks.md#新任务)传递需求别名、计时库和两次注记。普通执行不查询、不汇总。自动钩子按原 Spec 名分配子运行，保留原票号。每个逻辑调用单独设置 SDD_TIMING_EVENT，同一调用重试复用，新一轮换值。正式交付沿用同一 task，追加后工具复读原始结果并留存状态和确认时刻。拒绝本次收尾不算终止。
 
-快速实现只记基础起止，不补建工单或报告。若无自动事件，在实施开始和结束分别运行 `python -B scripts/sdd.py timing start "$SDD_TIMING_DB" "$SDD_TIMING_RUN" - implementation 1 "$BASE"` 和同参数的 ok、failed 或 interrupted 命令。BASE 用同一完整起点提交，无版本时用 40 个零。多票将 - 换为原票号，按重试次数递增轮次，用同一入口在实际派工、复用、等待、测试和返工边界补记自动事件未覆盖的区间。关键路径只标已核实的区段。
+Agent 仅补无法自动推导且有依据的等待或返工，不逐票调用。从项目根运行下例，结束时将 start 换为 ok、failed 或 interrupted，使用相同完整提交和轮次。无版本用 40 个零。全局等待用票号 - 并省略 --spec。等待可用 approval、dependency 或 resource。返工用 rework，已知前期遗漏、实施偏差或新增范围时分别用 --resource omission、deviation 或 addition，同时用 --evidence 指向核实过的项目相对依据。缺依据或原因不明记未知。
+
+```sh
+python -B "$SDD/scripts/sdd.py" timing start "$SDD_TIMING_DB" "$SDD_TIMING_RUN" 01 rework 1 "$BASE" --spec spec-demo --resource omission --evidence evidence/change.md
+```
 
 新写入使用 `clarification`、`specification`、`design`、`planning`、`implementation`、`review`、`verification`。验收、交付、等待等通用事件沿用原名。历史 `to-spec`、`to-tickets`、`implement`、测试事件 `test` 只在读取时分别归入规格、计划、实施、验证，原名见 `original_stage`。历史 `validation` 可能仅为证据操作，保留原类。按运行、票、归一阶段、轮次、候选去重。规格到验收从规格开始算，缺起点返回 null。
 
 首次、增量复验、发行安装分别设置 `SDD_TIMING_PHASE` 为 `initial`、`recheck`、`release`，手动记录也可用 `--phase`。未分类事件只进总计。默认同机同次启动，跨时钟用 `SDD_TIMING_CLOCK` 或 `--clock-id` 区分时间基准。起止保持相同分类和时钟。不同基准不合算历时、并集或并行度。
 
-摘要按秒列出总计和 `costs` 三组。执行并集 `work` 与累计工作量 `workload` 分列。已确认等待 `wait` 取审批、依赖、资源区间并集，可与执行重叠。观测窗口内未覆盖的时间记为 `unknown`。缺失值为 null，断点不全计入 `incomplete`。
-
-用户要求深入分析时运行 `python -B scripts/sdd.py timing summary "$FEATURE" --full`，查看阶段、各票、关键路径、峰值并行度和计数。手动执行轮次大于 1 计入 `retries`，其中验证复跑见 `counts.rerun`。自动调用标识不计轮次。按需追加 `--project-report PATH` 读取本次工程 report.json 的慢用例和验证错误，依据不足返回 null。计时失败只提示，不改变必检结果。
+普通交付只采集。拒绝、待批和进度均无交付终点。完成补录首次漏采时，重复回执只核实状态，时间仍缺失。用户明确选择 /sdd /retro 后才按[复盘说明](retro.md)接续已完成需求。计时失败只提示缺口，不改变必检和交付结果。
 
 ## 共识迁移与历史回放
 
