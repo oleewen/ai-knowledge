@@ -139,6 +139,11 @@ def verified_result(db, owner, record, *, confirmed_at, clock_id=None):
     with closing(sqlite3.connect(db, timeout=0.2)) as conn, conn:
         begin_write(conn)
         bind(conn, owner, now)
+        # BEGIN IMMEDIATE serializes the first binding. Cleanup retains outcome_task.
+        if conn.execute("""SELECT 1 FROM improvement_runs
+                WHERE project=? AND outcome_task=? AND run<>? LIMIT 1""",
+                (owner.project, task, owner.run)).fetchone():
+            raise ValueError("delivery task belongs to another run")
         conn.execute("""UPDATE improvement_runs SET outcome=?,outcome_at=?,outcome_clock=?,
             outcome_collected_at=?,outcome_version=?,outcome_task=?,outcome_sequence=?
             WHERE project=? AND run=? AND (outcome_task IS NULL OR

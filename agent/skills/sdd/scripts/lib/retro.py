@@ -10,10 +10,11 @@ def _has_receipt(db, owner, task_key):
 
     uri = Path(db).resolve().as_uri() + "?mode=ro"
     with closing(sqlite3.connect(uri, uri=True, timeout=0.2)) as conn:
-        return conn.execute("""SELECT 1 FROM improvement_runs
-            WHERE project=? AND run=? AND parent_run IS NULL AND outcome_task=?
-            AND (outcome='completed' OR summary IS NOT NULL)""",
-            (owner.project, owner.parent, task_key)).fetchone() is not None
+        # Older databases may already contain multiple aliases for the same task.
+        matches = conn.execute("""SELECT run, parent_run IS NULL AND
+            (outcome='completed' OR summary IS NOT NULL) FROM improvement_runs
+            WHERE project=? AND outcome_task=? LIMIT 2""", (owner.project, task_key))
+        return matches.fetchall() == [(owner.parent, 1)]
 
 
 def _summary(data, parent, labels):
@@ -46,7 +47,7 @@ def run(project, db, alias, *, request, action, task, available, output, analyze
         owner = resolve_scope(db, project, alias).requirement()
         task_key = sha256(task.encode()).hexdigest()
         if not _has_receipt(db, owner, task_key):
-            return "缺少匹配的交付完成记录。"
+            return "缺少唯一匹配的交付完成记录。"
 
         from .retention import snapshot, save_summary
         view = snapshot(db, project, owner, retro=True)

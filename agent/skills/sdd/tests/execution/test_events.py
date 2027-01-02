@@ -54,6 +54,7 @@ class Events(unittest.TestCase):
     def cli(self, *args, stdin=None, **env):
         import subprocess
         import sys
+        env.setdefault("XDG_CACHE_HOME", str(self.db.parent))
         return subprocess.run([sys.executable, "-B", Path(timing.__file__).parents[1] / "sdd.py", *args],
                               cwd=self.db.parent, env=env, input=stdin, capture_output=True)
 
@@ -261,6 +262,7 @@ sys.path.insert(0, sys.argv[1])
 from scripts.lib.cli import main
 sys.exit(main(sys.argv[2:], retro=True))
 """
+        env.setdefault("XDG_CACHE_HOME", str(self.db.parent))
         return subprocess.run([sys.executable, "-B", "-c", code, Path(timing.__file__).parents[2],
                                "timing", *args], cwd=self.db.parent, env=env, capture_output=True)
 
@@ -565,6 +567,66 @@ sys.exit(main(sys.argv[2:], retro=True))
                                         " AND outcome_at IS NOT NULL").fetchall(), [(child.parent,)])
             self.assertEqual(db.execute("SELECT run FROM spans WHERE stage='verification'").fetchall(),
                              [(child.parent,)])
+
+    def test_replaying_completed_task_under_another_alias_cannot_duplicate_success(self):
+        import json
+        import sqlite3
+        from scripts.lib import retro
+
+        project = self.db.parent
+        data = dict(stage="delivery", result="completed", version="a"*40,
+                    dependencies={}, basis=["verified"], body="done")
+
+        def append(alias, *target):
+            result = self.cli("evidence-append", "--workspace", project, *target,
+                              stdin=json.dumps(data).encode(), SDD_TIMING_DB=str(self.db),
+                              SDD_TIMING_RUN=alias)
+            self.assertEqual(result.returncode, 0, result.stdout)
+            return json.loads(result.stdout)["task"]
+
+        task = append("original", "--new", "demo")
+        outputs = []
+
+        def resume(alias):
+            def output(data):
+                outputs.append((alias, data["status"]))
+                return True
+
+            retro.run(project, self.db, alias, request="/sdd /retro", action="resume",
+                      task=task, available=True, output=output, analyze=lambda: True)
+
+        for alias in ("before", "original", "after"):
+            if alias != "original":
+                self.assertEqual(append(alias, "--task", task), task)
+            resume(alias)
+        with sqlite3.connect(self.db) as db:
+            saved = db.execute("SELECT run FROM improvement_runs WHERE summary IS NOT NULL")
+            self.assertEqual(saved.fetchall(), [(scope(project, "original").parent,)])
+        self.assertEqual(outputs, [("original", "completed")])
+
+    def test_resume_refuses_ambiguous_legacy_task_bindings(self):
+        import json
+        import sqlite3
+        from scripts.lib import retro
+
+        project = self.db.parent
+        data = dict(stage="delivery", result="completed", version="a"*40,
+                    dependencies={}, basis=["verified"], body="done")
+        for alias in ("one", "two"):
+            result = self.cli("evidence-append", "--workspace", project, "--new", "demo",
+                              stdin=json.dumps(data).encode(), SDD_TIMING_DB=str(self.db),
+                              SDD_TIMING_RUN=alias)
+            self.assertEqual(result.returncode, 0, result.stdout)
+        task = json.loads(result.stdout)["task"]
+        # Reproduce a database collected before cross-alias binding checks.
+        with sqlite3.connect(self.db) as db:
+            db.execute("""UPDATE improvement_runs SET outcome_task=(
+                SELECT outcome_task FROM improvement_runs WHERE run=?)""",
+                (scope(project, "two").parent,))
+        outputs = []
+        retro.run(project, self.db, "two", request="/sdd /retro", action="resume",
+                  task=task, available=True, output=outputs.append, analyze=lambda: True)
+        self.assertEqual(outputs, [])
 
     def test_retry_after_missed_terminal_has_no_endpoint(self):
         import json
