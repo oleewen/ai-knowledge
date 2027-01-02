@@ -113,6 +113,42 @@ class Regression(TinyCheckout, unittest.TestCase):
         subprocess.run(["git", "-c", "user.name=test", "-c", "user.email=test@example.org",
                         "commit", "-qm", "fixture"], cwd=self.repo, check=True)
 
+    def test_development_checks_reverts_since_last_verified_commit(self):
+        from agent.dev.testing.regression import Gate
+        for name in ("one", "two", "three"):
+            module = self.repo / "agent/modules" / name
+            tests = module / "tests"
+            tests.mkdir(parents=True)
+            (module / "manifest.yaml").write_text(f"kind: module\nname: {name}\n")
+            (tests / "suites.yaml").write_text(
+                f"suites:\n  - id: {name}\n    runner: unittest\n    path: .\n")
+            shutil.copy(self.case, tests)
+            (module / "value.py").write_text("value = 0\n")
+        self.commit_fixture()
+        start = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=self.repo, text=True).strip()
+        options = dict(targets=["development"], base=start)
+        modules = self.repo / "agent/modules"
+        one = modules / "one/value.py"
+        one.write_text("value = 1\n")
+        self.commit_fixture()
+        verified = Gate(self.repo).ensure(**options)
+        one.write_text("value = 0\n")
+        (modules / "two/value.py").write_text("value = 2\n")
+        self.commit_fixture()
+        expected = {"smoke", "module:one:one", "module:two:two"}
+        plan = Gate(self.repo).inspect(**options)
+        self.assertEqual(expected, {c["identity"] for c in plan["checks"]})
+        report = self.repo / verified["checks"][0]["evidence"]
+        original = report.read_bytes()
+        report.write_bytes(original + b" ")
+        fallback = Gate(self.repo).inspect(**options)
+        self.assertEqual({"smoke", "module:two:two"}, {c["identity"] for c in fallback["checks"]})
+        self.assertTrue(all(c["source"] == "not_run" for c in fallback["checks"]))
+        report.write_bytes(original)
+        result = Gate(self.repo).ensure(**options)
+        self.assertEqual(expected, {c["identity"] for c in result["checks"] if c["source"] == "execute"})
+        self.assertFalse(result["ready"])
+
     def test_development_executes_only_affected_and_project_checks(self):
         from agent.dev.testing.regression import Gate
         tests = self.repo / "agent/modules/example/nested/tests"
@@ -157,6 +193,19 @@ class Regression(TinyCheckout, unittest.TestCase):
         (module / "example.py").write_text("value = 2\n")
         with self.assertRaises((ValueError, subprocess.CalledProcessError)):
             Gate(self.repo).ensure(targets=["development"], base="HEAD")
+
+    def test_missing_or_divergent_start_expands_development_plan(self):
+        from agent.dev.testing.regression import Gate
+        self.commit_fixture()
+        (self.testing / "smoke").mkdir()
+        (self.testing / "smoke/change").touch()
+        other = subprocess.check_output(
+            ["git", "-c", "user.name=test", "-c", "user.email=test@example.org",
+             "commit-tree", "HEAD^{tree}", "-m", "unrelated"], cwd=self.repo, text=True).strip()
+        for base in (None, other):
+            with self.subTest(base=base):
+                plan = Gate(self.repo).inspect(targets=["development"], base=base)
+                self.assertEqual(["full", "integration"], [c["suite"] for c in plan["checks"]])
 
     def test_development_unknown_base_or_path_requires_complete_round(self):
         from agent.dev.testing.regression import Gate
