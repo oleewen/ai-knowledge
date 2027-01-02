@@ -11,6 +11,7 @@ from uuid import uuid4
 
 import yaml
 
+from ..workspace import in_consensus
 from .requirements import TicketLoader
 from . import store
 
@@ -131,6 +132,8 @@ def parse_record(content, task, sequence):
 
 def execute(args):
     root = Path(args.workspace).resolve(strict=True)
+    if in_consensus(root):
+        raise ValueError("共识目录不能用作任务证据工作区")
     task = args.task
     if task is None:
         if not re.fullmatch(NAME, args.new):

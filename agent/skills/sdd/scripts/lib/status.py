@@ -7,7 +7,7 @@ from .recovery.session import session_command
 from .state import checkpoint
 from .acceptance import acceptance_errors, feature_status
 from .tickets import Snapshot, inspect_feature
-from .workspace import is_spec_name, resolve_feature
+from .workspace import in_consensus, is_spec_name, resolve_feature
 
 
 class _ArchiveSnapshot(Snapshot):
@@ -36,7 +36,7 @@ def status(workspace, *, root=None, explicit=None, context=None, associated=None
     if explicit is not None and context is None and associated is None:
         path = Path(workspace) / explicit
         base = (Path(workspace) / (root if root is not None else ".sdd")).resolve()
-        if (path.parent.name == "archive" and is_spec_name(path.name)
+        if (not in_consensus(base) and path.parent.name == "archive" and is_spec_name(path.name)
                 and path.is_dir() and not path.is_symlink()
                 and path.resolve().parent == base / "archive"):
             return _view(archived_status(path), view)

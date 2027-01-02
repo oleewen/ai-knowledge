@@ -35,6 +35,13 @@ class Archive(unittest.TestCase):
             self.assertEqual(before, self.snapshot())
         return data
 
+    def test_consensus_cannot_be_archived_with_an_explicit_root(self):
+        self.root = self.root / "consensus"
+        self.root.mkdir()
+        self.feature = self.feature.rename(self.root / self.feature.name)
+        self.archive("--dry-run", fail=True)
+        self.archive("--apply", fail=True)
+
     def test_publication_required_only_for_whole_feature(self):
         from scripts.api import acceptance_errors
 
@@ -91,7 +98,7 @@ class Archive(unittest.TestCase):
     def test_dispatch_to_delivery_summary_survives_archive(self):
         from scripts.api import resolve_feature
 
-        consensus = self.root / "decision-consensus" / "demo.md"
+        consensus = self.root / "consensus" / "demo.md"
         consensus.parent.mkdir()
         consensus.write_bytes(b"shared")
         self.assertEqual(resolve_feature(self.root, root=self.root), self.feature)
