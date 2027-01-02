@@ -19,6 +19,9 @@ for item in "${retained[@]}" "${excluded[@]}"; do
   mkdir -p "$meta/agent/$(dirname "$item")"
   printf 'reference navigation\n' >"$meta/agent/$item"
 done
+cat >"$demo/tests/test_reference.sh" <<'TEST'
+grep -Fx 'reference navigation' "$(dirname "$0")/references/README.md"
+TEST
 package skill demo '' references/README.md nested/references/README.md
 for phase in fresh upgrade; do
   for item in "${retained[@]}"; do echo "$phase" >"$meta/agent/$item"; done
