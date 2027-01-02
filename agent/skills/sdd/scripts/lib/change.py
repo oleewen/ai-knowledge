@@ -36,6 +36,18 @@ def plan(feature, roots, decisions=None):
                 **groups)
 
 
+def _verified_decision(entry):
+    if not isinstance(entry, list) or len(entry) != 3:
+        return False
+    action, reason, proof = entry
+    if action == "unaffected":
+        if not isinstance(proof, dict) or proof.get("status") != "verified":
+            return False
+        proof = proof.get("evidence")
+    return (action in ("rework", "reverify", "unaffected")
+            and all(isinstance(v, str) and v.strip() for v in (reason, proof)))
+
+
 def preview(feature, change):
     """Filter approved section digests, then expand through actual prerequisites."""
     from .tickets import Snapshot
@@ -72,9 +84,7 @@ def preview(feature, change):
     groups = dict(rework=[], reverify=[], unaffected=[], unknown=[])
     for key in result["pause"]:
         entry = decisions.get(key)
-        if (key in unresolved or not isinstance(entry, list) or len(entry) != 3
-                or not all(isinstance(v, str) and v.strip() for v in entry)
-                or entry[0] not in groups
+        if (key in unresolved or not _verified_decision(entry)
                 or set(graph["dependencies"][key]).intersection(groups["unknown"])):
             groups["unknown"].append(key)
         else:

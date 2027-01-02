@@ -33,7 +33,8 @@ class IncrementalChange(unittest.TestCase):
         change = dict(source="退款", before=old, after=dict(old, 幂等="流水号"), shared={})
         self.assertEqual(preview(self.feature, change)["pause"], ["1"])
         change["after"] = dict(old, 幂等=" ")
-        change["decisions"] = {"1": ["unaffected", "字段无关", "回放通过"]}
+        change["decisions"] = {"1": ["unaffected", "字段无关",
+                                     {"status": "verified", "evidence": "回放通过"}]}
         self.assertEqual(preview(self.feature, change)["unknown"], ["1"])
         change["after"] = old
         change.pop("decisions")
@@ -71,7 +72,18 @@ class IncrementalChange(unittest.TestCase):
         self.assertIn("1", preview(self.feature, revision)["unknown"])
         with self.assertRaises(ValueError):
             apply({"2": drafts["2"]})
-        revision["decisions"]["1"][2] = "旧申请回放通过"
+        for reason, proof in (
+                ("兼容性未知", "待验证"),
+                ("申请无此字段", "旧申请回放通过"),
+                ("申请无此字段", {"status": "pending", "evidence": "回放记录"}),
+                ("申请无此字段", {"status": "verified", "evidence": " "})):
+            with self.subTest(proof=proof):
+                revision["decisions"]["1"] = ["unaffected", reason, proof]
+                self.assertIn("1", preview(self.feature, revision)["unknown"])
+                with self.assertRaises(ValueError):
+                    apply({"2": drafts["2"]})
+        revision["decisions"]["1"] = [
+            "unaffected", "申请无此字段", {"status": "verified", "evidence": "旧申请回放通过"}]
         example = "~~~md\nSDD-Revision " + json.dumps(revision) + "\n~~~"
         (self.feature / "design.md").write_text(example)
         with self.assertRaises(ValueError):
@@ -116,7 +128,8 @@ class IncrementalChange(unittest.TestCase):
 
         self.refund()
         revision = dict(source="退款", before={}, after={}, shared={"C01": ["v1", "v3"]},
-                        decisions={k: ["unaffected", "字段未用", "回放通过"]
+                        decisions={k: ["unaffected", "字段未用",
+                                       {"status": "verified", "evidence": "回放通过"}]
                                    for k in ("1", "2", "03")})
         result = preview(self.feature, revision)
         self.assertEqual(set(result["unknown"]), {"1", "2", "03"})
