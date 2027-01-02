@@ -216,8 +216,7 @@ def markdown_spans(content: bytes, parsed: dict) -> dict:
     targets = []
     labels = set()
     for start, end in _blocks(body, lines):
-        visible = _mask_code(content[start:end], start, code, diagnostics)
-        _links(content, visible, start, lines, labels, targets, diagnostics)
+        _links(content, content[start:end], start, lines, labels, targets, code, diagnostics)
     targets.sort()
     diagnostics.sort(key=lambda item: item["span"])
     return dict(body=body, fences=fences, inline_code=code, targets=targets,
@@ -237,32 +236,27 @@ def _blocks(body, lines):
         yield start, end
 
 
-def _mask_code(raw, base, code, diagnostics):
-    """Mask code without moving later targets. Only equal runs close a span."""
-    visible = bytearray(raw)
-    opening = None
-    for match in re.finditer(rb"`+", raw):
-        if opening is None:
-            pos = match.start()
-            while pos and raw[pos - 1:pos] == b"\\":
-                pos -= 1
-            # An odd backslash run escapes only the first backtick.
-            start = match.start() + (match.start() - pos) % 2
-            if start < match.end():
-                opening = (start, match.end() - start)
-        elif opening[1] == match.end() - match.start():
-            start, end = opening[0], match.end()
-            code.append((base + start, base + end))
-            visible[start:end] = re.sub(rb"[^\r\n]", b" ", raw[start:end])
-            opening = None
-    if opening is not None:
-        start = opening[0]
-        diagnostics.append(dict(code="unclosed_inline_code", span=(base + start, base + len(raw))))
-        visible[start:] = re.sub(rb"[^\r\n]", b" ", raw[start:])
-    return bytes(visible)
+_TOKEN = re.compile(rb"(?<!\\)\[|\](\([ \t]*)?|`+")
+_TICKS = re.compile(rb"`+")
 
 
-_OPENER = re.compile(rb"(?<!\\)\[[^\]\r\n]*(\]\([ \t]*)?")
+def _after_code(raw, base, match, code, diagnostics):
+    pos = match.start()
+    while pos and raw[pos - 1:pos] == b"\\":
+        pos -= 1
+    # An odd backslash run escapes only the first backtick.
+    start = match.start() + (match.start() - pos) % 2
+    width = match.end() - start
+    if not width:
+        return match.end()
+    for close in _TICKS.finditer(raw, match.end()):
+        if close.end() - close.start() == width:
+            code.append((base + start, base + close.end()))
+            return close.end()
+    diagnostics.append(dict(code="unclosed_inline_code", span=(base + start, base + len(raw))))
+    return len(raw)
+
+
 _TITLE = re.compile(rb"""(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\((?:\\.|[^()\\])*\))[ \t]*""")
 _SPACE = re.compile(rb"[ \t\r\n]*")
 
@@ -274,11 +268,21 @@ def _after_title(raw, pos):
     return close
 
 
-def _inline_targets(raw, base, cursor, limit, targets, diagnostics):
-    # Only open on this line, but consume through the end of the link.
-    while match := _OPENER.search(raw, cursor, limit):
+def _inline_targets(raw, base, cursor, limit, targets, code, diagnostics):
+    # Consume code and complete links in source order. Neither can open
+    # inside the other’s content, but a link label may contain code.
+    label = None
+    while match := _TOKEN.search(raw, cursor, limit):
         cursor = match.end()
-        if match[1] is None:
+        if match[0] == b"[":
+            if label is None:
+                label = match.start()
+            continue
+        if match[0].startswith(b"`"):
+            cursor = _after_code(raw, base, match, code, diagnostics)
+            continue
+        opener, label = label, None
+        if opener is None or match[1] is None:
             continue
         # Even an unbalanced bare destination owns the scanned token.
         # Resume at its boundary instead of trying every nested opener.
@@ -290,7 +294,7 @@ def _inline_targets(raw, base, cursor, limit, targets, diagnostics):
                 targets.append((base + start, base + end))
                 cursor = close + 1
                 continue
-        diagnostics.append(dict(code="unclosed_link", span=(base + match.start(), base + match.end())))
+        diagnostics.append(dict(code="unclosed_link", span=(base + opener, base + match.end())))
     return cursor
 
 
@@ -319,7 +323,7 @@ def _destination(raw, start):
     return (None if depth else (start, pos)), pos
 
 
-def _links(content, visible, base, lines, labels, targets, diagnostics):
+def _links(content, visible, base, lines, labels, targets, code, diagnostics):
     # Replace container prefixes with spaces so continuation whitespace
     # preserves the original byte positions, including tabs and CRLF.
     block = bytearray(visible)
@@ -375,7 +379,7 @@ def _links(content, visible, base, lines, labels, targets, diagnostics):
             pending = None
         else:
             cursor = _inline_targets(block, origin, max(cursor, start - origin),
-                                     end - origin, targets, diagnostics)
+                                     end - origin, targets, code, diagnostics)
             continue
 
         # Same-line and continued definitions consume exactly the same syntax.
@@ -390,6 +394,6 @@ def _links(content, visible, base, lines, labels, targets, diagnostics):
                 title_container = containers
                 continue
             cursor = _after_title(block, start - origin + pos)
-        cursor = _inline_targets(block, origin, cursor, end - origin, targets, diagnostics)
+        cursor = _inline_targets(block, origin, cursor, end - origin, targets, code, diagnostics)
     if pending:
         diagnostics.append(pending["error"])

@@ -151,3 +151,18 @@ class MarkdownTests(TestCase):
         self.assertEqual([raw[s:e] for s, e in result["targets"]],
                          [b"url", b"dest", b"end", b"ok"])
         self.assertEqual([d["code"] for d in result["diagnostics"]], ["unclosed_link"])
+
+    def test_title_backticks_do_not_open_code(self):
+        from modules.core.foundation.common.markdown import markdown_spans
+        for raw, targets, code in [
+            (b'[x](url "a`b")[y](ok)', [b"url", b"ok"], []),
+            (b'[a](ok "`") `[f](bad)`', [b"ok"], [b"`[f](bad)`"]),
+            (b'[id]: url\n  "`"\n`[f](bad)`', [b"url"], [b"`[f](bad)`"]),
+            (b'`[a](bad "`") [y](ok)', [b"ok"], [b'`[a](bad "`']),
+            (b'[`[f](bad)`](ok "`")', [b"ok"], [b"`[f](bad)`"]),
+        ]:
+            with self.subTest(raw=raw):
+                result = markdown_spans(raw, parse_markdown(raw))
+                self.assertEqual([raw[s:e] for s, e in result["targets"]], targets)
+                self.assertEqual([raw[s:e] for s, e in result["inline_code"]], code)
+                self.assertEqual(result["diagnostics"], [])
