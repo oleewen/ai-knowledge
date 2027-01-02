@@ -6,7 +6,7 @@ import os
 import subprocess
 from pathlib import Path
 
-from .archive import _batch_receipt, _check_batch, materials, move_exclusive
+from .archive import _batch_receipt, _check_batch, cleanup_recheck, materials, move_exclusive
 from .evidence_core import stage
 from .recovery.baseline import checkout, git
 from .workspace import digest, locked, read_record, snapshot
@@ -238,9 +238,14 @@ def _plan(root, resources, sources):
     return trees + branches
 
 
+def verify_candidate(root, version, resources):
+    if resources or os.path.lexists(root / ".git"):
+        if git(root, "rev-parse", "--verify", "HEAD") != version:
+            raise ValueError("交付版本变化")
+
+
 def _steps(root, resources, rows, version, progress):
-    if resources and git(root, "rev-parse", "HEAD") != version:
-        raise ValueError("交付版本变化")
+    verify_candidate(root, version, resources)
     for item in resources:
         tree = Path(item["tree"])
         writer = tree / ".sdd-writer"
@@ -330,6 +335,16 @@ def cleanup_checklist():
             if action is None:
                 if plan != progress:
                     raise ValueError("清理进度未闭合")
+                # With no remaining operations there is no new action receipt
+                # to supersede a lock failure. Preserve it and identify its retry.
+                folder = root / ".sdd" / "evidence" / basis["task"]
+                history, gap = stage.read_records(folder)
+                if gap:
+                    raise ValueError("清理记录未核实")
+                last = next(r for r in reversed(history) if r["stage"] == "delivery")
+                retry = cleanup_recheck(last)
+                if retry:
+                    _record(basis, "progress", retry, "已重新核实全批归档及清理结果")
                 return dict(state="cleaned")
             _record(basis, "progress", action, "已核实清理结果")
             progress.append(action)

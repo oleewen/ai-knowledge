@@ -267,9 +267,18 @@ def verify_progress(records):
         raise ValueError("逐项进度与批准清单不符")
 
 
+def cleanup_recheck(record):
+    if (record["stage"] == "delivery" and record["result"] == "failed"
+            and record["basis"] == ["已归档待清理"]):
+        return ["清理复核", str(record["sequence"])]
+    return None
+
+
 def _approved_records(scope, context, history):
     from .evidence_core import stage
 
+    if context.get("verified", True) is not True:
+        raise ValueError("必要验证未通过")
     records = current_delivery(history)
     if not records or records[0]["result"] != "pending":
         raise ValueError("缺少完整归档预检依据")
@@ -292,13 +301,16 @@ def _approved_records(scope, context, history):
         raise ValueError("归档清单变化，须重新确认")
     done = 0
     cleanup = []
-    for record in records:
+    for index, record in enumerate(records):
         if (record["version"] != context.get("version")
                 or record["dependencies"] != basis["dependencies"]):
             raise ValueError("归档授权范围或版本变化")
         if record["sequence"] <= sequence or record["result"] in ("failed", "interrupted"):
             continue
         if done == len(rows) and record["result"] == "progress":
+            # A verified retry acknowledges one failure, never a resource action.
+            if record["basis"] == cleanup_recheck(records[index - 1]):
+                continue
             cleanup.append(record["basis"])
             continue
         if (record["result"] != "progress"

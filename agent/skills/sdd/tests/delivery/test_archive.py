@@ -19,6 +19,8 @@ class Archive(unittest.TestCase):
 
     def setUp(self):
         test_acceptance.Acceptance.setUp(self)
+        timing = self.enterContext(TemporaryDirectory())
+        self.enterContext(patch.dict(os.environ, SDD_TIMING_DB=os.path.join(timing, "timing.db")))
         self.path, self.evidence = self.record("01")
         self.target = self.root / "archive" / self.feature.name
         env = patch.dict(os.environ, SDD_ACCEPTANCE_CONTEXT=json.dumps(self.context))
@@ -119,7 +121,7 @@ class Archive(unittest.TestCase):
         os.environ["SDD_ARCHIVE_TASK"] = json.dumps(self.scope)
         return sources
 
-    def prepare_cleanup(self, *, unmerged=False):
+    def prepare_cleanup(self, *, unmerged=False, empty=False):
         from pathlib import Path
         from scripts.lib.recovery.baseline import checkout, git
         from scripts.lib.workspace import snapshot
@@ -134,6 +136,10 @@ class Archive(unittest.TestCase):
         version = git(self.root, "rev-parse", "HEAD")
         self.context["version"] = version
         self.write(self.path, dict(self.evidence, version=version))
+        if empty:
+            self.resources = ["[]"]
+            self.sources = self.checklist()
+            return
         tmp = TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.tree = Path(tmp.name).resolve() / "worker"
@@ -284,6 +290,70 @@ class Archive(unittest.TestCase):
             "commit", "--allow-empty", "-m", "later")
         with self.assertRaisesRegex(ValueError, "交付版本"):
             self.cleanup()
+
+    def recover_after_lock_failure(self):
+        from scripts.lib.evidence_core.stage import read_records
+        from scripts.lib.workspace import locked
+
+        with locked(self.target), self.assertRaisesRegex(ValueError, "正在写入"):
+            self.cleanup()
+        failed, _ = read_records(self.pending.parent)
+        self.assertEqual(failed[-1]["result"], "failed")
+        self.complete(fail=True)
+        self.assertEqual(self.cleanup()["state"], "cleaned")
+        self.assertEqual(self.cleanup()["state"], "cleaned")
+        self.assertTrue(self.complete()["written"])
+        records, gap = read_records(self.pending.parent)
+        self.assertFalse(gap)
+        self.assertEqual(records[:len(failed)], failed)
+        self.assertEqual([r["result"] for r in records[len(failed):]], ["progress", "completed"])
+
+    def test_empty_cleanup_recovers_after_archive_lock_failure(self):
+        self.prepare_cleanup(empty=True)
+        self.finish_archives()
+        self.recover_after_lock_failure()
+
+    def test_removed_resources_recover_after_archive_lock_failure(self):
+        self.prepare_cleanup()
+        self.finish_archives()
+        self.cleanup()
+        self.recover_after_lock_failure()
+        self.assertFalse(self.tree.exists())
+
+    def test_empty_cleanup_rechecks_git_head(self):
+        from scripts.lib.recovery.baseline import git
+
+        self.prepare_cleanup(empty=True)
+        self.finish_archives()
+        self.cleanup()
+        git(self.root, "-c", "user.name=test", "-c", "user.email=test@example.org",
+            "commit", "--allow-empty", "-m", "drift")
+        self.complete(fail=True)
+        with self.assertRaisesRegex(ValueError, "交付版本"):
+            self.cleanup()
+
+    def test_recheck_does_not_override_rejected_or_unverified_delivery(self):
+        self.prepare_cleanup(empty=True)
+        self.finish_archives()
+        with patch.dict(os.environ, SDD_ACCEPTANCE_CONTEXT=json.dumps(dict(self.context, verified=False))):
+            self.complete(fail=True)
+            with self.assertRaises(ValueError):
+                self.cleanup()
+        self.delivery("declined", "stop")
+        with self.assertRaisesRegex(ValueError, "拒绝"):
+            self.cleanup()
+        self.complete(fail=True)
+
+    def test_recheck_cannot_replace_a_missing_resource_action(self):
+        from scripts.lib.workspace import locked
+
+        self.prepare_cleanup()
+        self.finish_archives()
+        with locked(self.target), self.assertRaises(ValueError):
+            self.cleanup()
+        self.delivery("progress", ["清理复核", "6"])
+        self.complete(fail=True)
+        self.assertTrue(self.tree.exists())
 
     def test_cleanup_empty_approved_scope(self):
         self.resources = ["[]"]

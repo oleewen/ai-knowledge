@@ -1,12 +1,14 @@
 """Replay two isolated contributions and their joint acceptance."""
 from concurrent.futures import ThreadPoolExecutor
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
 from threading import Barrier, Lock
 import unittest
+from unittest.mock import patch
 
 from support.stage_support import EvidenceCase
 
@@ -66,6 +68,11 @@ class Delivery(unittest.TestCase):
 
 
 class Closeout(EvidenceCase):
+    def setUp(self):
+        super().setUp()
+        folder = self.enterContext(TemporaryDirectory())
+        self.enterContext(patch.dict(os.environ, SDD_TIMING_DB=str(Path(folder) / "timing.db")))
+
     def test_no_resources_retry_reuses_verified_completion(self):
         task = self.call("evidence-append", "--new", "delivery", data=dict(
             stage="impact", version="v1", dependencies={}, result="passed",
@@ -92,15 +99,20 @@ class Closeout(EvidenceCase):
         self.assertIsNone(retro_action(self.root, start, enabled, "full", available=True))
         args = ("evidence-append", "--task", start["task"])
         done = dict(impact, stage="delivery", result="completed")
-        receipt = self.call(*args, data=done)
+        self.assertTrue(self.call(*args, data=done)["written"])
         cases = json.loads((ROOT / "evals/delivery.json").read_text())["evals"]
         for row in next(c for c in cases if c["id"] == "retro")["fixture"]["cases"]:
-            with self.subTest(row=row):
-                receipt = self.call("evidence-append", "--new", "demo", data=done)
-                (self.root / ".sdd/config.yaml").write_text(json.dumps(row["preferences"]))
-                actual = retro_action(self.root, receipt, row["preferences"], row["request"],
-                                      available=row["available"])
-                self.assertEqual(actual, row["expected"])
+            with self.subTest(row=row), TemporaryDirectory() as folder:
+                root = Path(folder).resolve() / "project"
+                root.mkdir()
+                with (patch.object(self, "root", root),
+                      patch.dict(os.environ, SDD_TIMING_DB=str(root.parent / "timing.db"))):
+                    receipt = self.call("evidence-append", "--new", "demo", data=done)
+                    # Invalid preferences belong only to the prompt replay.
+                    (root / ".sdd/config.yaml").write_text(json.dumps(row["preferences"]))
+                    actual = retro_action(root, receipt, row["preferences"], row["request"],
+                                          available=row["available"])
+                    self.assertEqual(actual, row["expected"])
         retry = self.call(*args, data=done)
         self.assertIsNone(retro_action(self.root, retry, enabled, "full", available=True))
 
@@ -191,3 +203,16 @@ assert retro_action(sys.argv[1], json.loads(sys.argv[2]), {"process_improvement"
                 self.record(task, "progress", ["merge"])
                 self.record(task, "progress", [replacement])
                 self.record(task, "completed", ["done"], fail=True)
+
+    def test_git_candidate_cannot_complete_after_head_drift_without_operations(self):
+        from scripts.lib.recovery.baseline import git
+
+        git(self.root, "init", "-b", "delivery")
+        commit = ("-c", "user.name=test", "-c", "user.email=test@example.org",
+                  "commit", "--allow-empty", "-m", "sample")
+        git(self.root, *commit)
+        candidate = git(self.root, "rev-parse", "HEAD")
+        git(self.root, *commit)
+        done = dict(stage="delivery", version=candidate, dependencies={}, result="completed",
+                    basis=["no operations"], body="verified")
+        self.call("evidence-append", "--new", "demo", data=done, expected=1)
