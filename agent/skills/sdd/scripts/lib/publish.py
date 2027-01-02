@@ -11,7 +11,6 @@ from pathlib import Path
 
 import yaml
 
-from . import ownership
 from .evidence_core.requirements import _requirements
 from .acceptance import feature_status
 from .evidence_core.stage import unique_fields
@@ -32,9 +31,19 @@ FIELDS = {"id", "slug", "title", "type", "blocked_by", "outcome", "criteria", "v
 PENDING = ".publish-pending.json"
 
 
+def check_pending(feature):
+    """无 fcntl 时只查标记存在性，不跟随链接或推断批次范围。"""
+    try:
+        (feature / PENDING).lstat()
+    except FileNotFoundError:
+        return
+    raise ValueError(f"{feature} 存在未核验发布批次（范围不明），暂停新派工，核查 {PENDING}")
+
+
 def require_complete(feature, *, locked=False):
     """只读方检查未完成批次，认领方须在取得 Feature 写锁后再调用。"""
     if not locked:
+        from . import ownership
         with ownership.locked(feature):
             return require_complete(feature, locked=True)
     scope = "范围不明"
@@ -101,6 +110,7 @@ def status(feature, current):
 def snapshot(issues):
     if issues.is_symlink():
         raise ValueError("工单目录不能是符号链接")
+    from . import ownership
     versions = ownership.graph_snapshot(issues.parent)
     for name in ("spec.md", "design.md"):
         path = issues.parent / name
@@ -110,6 +120,7 @@ def snapshot(issues):
 
 def publish_new(directory, name, data, guard, on_link):
     """临时文件、排他链接和清理始终使用同一目录。链接成功后即进入待核实清单。"""
+    from . import ownership
     temp = ".publish-" + secrets.token_hex(16)
     fd = os.open(temp, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600, dir_fd=directory)
     with os.fdopen(fd, "wb") as out:
@@ -192,6 +203,7 @@ def verify_batch(view, rows):
 
 
 def publish_batch(feature, files, expected, rows):
+    from . import ownership
     issues = feature / "issues"
     written = []
     pending = [name for name, _ in files]
@@ -235,6 +247,7 @@ def approval_digest(current, files, target=None):
 
 
 def scoped_digest(feature, expected, current, files, data):
+    from . import ownership
     digest = approval_digest(current, files, feature)
     if isinstance(data, dict):
         sources = [expected[feature / name] for name in ("spec.md", "design.md")]
@@ -327,6 +340,7 @@ def identity(path):
 
 def _publish_business(feature, expected, data, files, approved, authorize):
     """仅由已接入认领保护的调用方传入独立写权复核函数。"""
+    from . import ownership
     issues = feature / "issues"
     rows = data["tickets"]
     hashes = {name: ownership.digest(body.encode()) for name, body in files}
