@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
-from discovery import discover, read_yaml
+from discovery import discover, read_regular, read_yaml
 import subprocess
 import sys
 from pathlib import Path
@@ -224,9 +225,41 @@ def needs_integration(path: str) -> bool:
     return any(marker in path or path == marker.rstrip("/") for marker in INTEGRATION_MARKERS)
 
 
+def full_disagrees(inventory, repository):
+    """Existing reports may widen selection. They never grant a pass."""
+    source = os.environ.get("AFFECTED_FULL_REPORT")
+    if not source:
+        print("Full 对照未知：未提供同轮报告", file=sys.stderr)
+        return False
+    report = json.loads(read_regular(Path(source)))
+    for key in ("round_id", "baseline"):
+        expected = os.environ.get("TEST_" + key.upper())
+        if not expected or report.get(key) != expected:
+            print(f"Full 对照未知：{key} 不可比", file=sys.stderr)
+            return False
+    required = set(repository) | {"integration"} | {
+        key for key, suite in inventory.items() if "explicit" not in suite.get("tags", [])
+    }
+    rows = report["results"]
+    received = [row["identity"] for row in rows]
+    failures = [row["identity"] for row in rows if row["status"] != "PASS"
+                or not row.get("execution", {}).get("recorded")]
+    missing = required - set(received)
+    if (failures or missing or len(received) != len(set(received))
+            or not report.get("complete") or not report.get("evidence_valid")):
+        print(f"Full 对照回退：失败或未执行 {failures}，缺失 {sorted(missing)}", file=sys.stderr)
+        return True
+    return False
+
+
 def select(root: Path, base: str | None, repository: list[str], *, candidate=False) -> dict[str, str]:
     packages, path_to_identity, by_name = load_packages(root)
     inventory = discover(root, strict=candidate)
+    if candidate:
+        from preflight import compare, required
+        compare("discovery", [key for key, _ in required(root)], inventory.keys())
+        if full_disagrees(inventory, repository):
+            return {"mode": "full", "reason": "full-evidence", "suites": "", "integration": "1"}
     files = changed_files(root, base)
     if files is None:
         return {"mode": "full", "reason": "not-git", "suites": "", "integration": "1"}
@@ -319,7 +352,7 @@ def main() -> int:
     args = parser.parse_args()
     try:
         result = select(args.root.resolve(), args.base, args.repository, candidate=args.candidate)
-    except (ValueError, OSError) as error:
+    except (ValueError, OSError, KeyError, TypeError) as error:
         print(f"影响分析解析失败: {error}", file=sys.stderr)
         return 2
     for key in ("mode", "reason", "suites", "integration"):

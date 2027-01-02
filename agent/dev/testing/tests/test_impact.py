@@ -75,3 +75,26 @@ class Impact(unittest.TestCase):
                 stream.write("# changed\n")
             self.assertIn("mode=full", self.plan("--candidate").stdout)
             self.commit()
+
+    def test_candidate_rejects_r01_missing_test_directory_and_dependency(self):
+        manifest = self.skills / "lost/manifest.yaml"
+        manifest.parent.mkdir()
+        for declaration, detail in (("distribution: {dev: [tests]}", "tests"),
+                                    ("dependencies: {missing: '*'}", "missing")):
+            manifest.write_text("kind: skill\nname: lost\n" + declaration + "\n")
+            self.commit()
+            self.title.write_text("# " + detail)
+            result = self.plan("--candidate")
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn(detail, result.stderr)
+
+    def test_same_round_full_failure_outside_selection_restores_full(self):
+        report = self.root / ".git/full.json"
+        report.write_text('{"baseline":"b","round_id":"r","complete":true,'
+                          '"results":[{"identity":"integration","status":"FAIL"}]}')
+        env = dict(os.environ, TEST_BASELINE="b", TEST_ROUND_ID="r",
+                   AFFECTED_FULL_REPORT=str(report))
+        result = subprocess.run([sys.executable, HERE / "affected.py", "--root", self.root,
+                                 "--candidate"], capture_output=True, text=True, env=env)
+        self.assertIn("mode=full", result.stdout)
+        self.assertIn("integration", result.stderr)
