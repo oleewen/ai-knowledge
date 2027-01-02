@@ -20,7 +20,9 @@ from .workspace import digest, export_materials, read_record, resolve_feature, r
 
 
 # Installed only by a compatible trusted host, never supplied on stdin.
-COMPLETION_POLICY = None
+def COMPLETION_POLICY(feature, head):
+    from .completion_host import bind
+    return bind(feature, head)
 
 
 def command(args):
@@ -593,7 +595,9 @@ def review(args, data):
         if args.operation == "verify":
             from .verify import coordinate
             return coordinate(args, data, feature, main, pin, graph, report, blockers)
-        if args.operation == "complete" and COMPLETION_POLICY is not None:
+        if (args.operation == "complete" and COMPLETION_POLICY is not None
+                and not blockers and graph["statuses"]
+                and ("candidate" in data or "integrated" in graph["statuses"].values())):
             from .completion import coordinate
             return coordinate(args, data, feature, main, pin, graph, head)
         blockers.extend(report["acceptance_errors"])

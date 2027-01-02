@@ -64,6 +64,7 @@ distribution:
   - assets/design-template.md
   - scripts/lib/acceptance.py
   - scripts/lib/completion.py
+  - scripts/lib/completion_host.py
   - scripts/lib/review.py
   - scripts/lib/verify.py
   - scripts/lib/timing.py

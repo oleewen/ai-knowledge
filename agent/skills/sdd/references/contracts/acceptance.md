@@ -50,16 +50,22 @@ feature 为活动目录绝对 Path。用 `current_context(feature, supplied)` �
 
 ## 按候选逐票结案（隔离联验）
 
-沿用 C01 v4 的写权和现场快照、C02 v4 的签名集成记录、C03 v5 的工程验证结果。旧活动任务继续使用原工具。仅兼容宿主可安装 `startup.COMPLETION_POLICY(feature, head)` 只读查询。默认关闭组合写入，禁止从标准输入安装策略或接受自报通过。独立单票直接验收和无票路径保持原规则。
+沿用 C01 v4 的写权和现场快照、C02 v4 的签名集成记录、C03 v5 的工程验证结果。旧活动任务继续使用原工具。结案和独立复核按需加载 `startup.COMPLETION_POLICY(feature, head)`。独立单票直接验收和无票路径保持原规则。
 
 1. 主 Agent 先调用 `complete FEATURE`。标准输入 JSON 提供 run、workspace、base、candidate、published_issues、targets 和 evidence（本轮证据引用）。base 和 candidate 均填当前完整提交号。现场上下文沿用上文规则。清单须与独立核实的批准范围、发布记录和现场票图一致。
 2. 核对 ready、blockers 和 revision 后，在相同输入中追加 revision、authorized 和 host_confirmed 真值，再用 `--apply`。只按依赖顺序写合格的 integrated 票，resolved 列出本次写入。中断后重新预览，复核已结案票，不改写仍有效的记录。现场变化即停。
 3. acceptance_errors 单列整体障碍。仅 acceptance 为 completed 才通过。delivery 仍为 pending，保留调度权与工作树，交付另行授权。
 
-宿主按候选重新查询以下材料，缺项或失效按影响补查。证据真伪、独立身份、风险分类和实际调用清单由宿主核实，不能以目录现状或验收报告反填。
+### 宿主授权
 
-- candidate、published_issues、evidence 及 verification。后者取 verify 实际执行结果，复核工程输入、目标、同轮回执和失效诊断。高风险审查须在验证前通过。每票在 tickets 下按编号提供 candidate、review（pass）、high_risk、checks（实际通过的检查标识列表）及 results（逐项对照票内实测）。高风险另给不同非实施者的 standards_by 和 behavior_by。共享客观材料时各自保留结论。
-- overall 提供 candidate、review、reviewer、coverage（全票号列表）、verifier、verdict 和 gaps。两项结论均须 pass，整体审查者与独立验收者分离。现场提供正式 impact、main 和完整 implementers，联合报告仍须绑定每票证据。
+独立协调者按 OS 当前账户的真实 home 写入 `.sdd-host/<key>/completion.json`。与 E05 的 `landing.json` 同目录，key 是集成工作区规范绝对路径的文件系统编码字节的 SHA-256 小写十六进制。home 不可由组或其他用户写入，两级目录用 0700，文件用 0600。各级归当前用户所有，拒绝链接和项目内授权。路径不从环境、项目或标准输入读取。撤销时撤回授权文件。预览、逐票写入和独立验收都复核授权，换件须重新预览。
+
+授权为 JSON 对象。宿主独立核实身份、发布清单、实测及兼容材料，禁止从目录现状或调用方声明反填。授权文件只允许可信协调者写入，同账户的非可信任务须由宿主隔离写权。
+
+- feature 为规格目录的规范绝对路径。candidate、published_issues、evidence 与结案请求一致。context 为本轮验收上下文，含 workspace、commands、environment、main、完整 implementers、verifier、high_risk、published_issues、impact 和 E08 的 review_plan。现场沿用同一上下文。实施者须覆盖认领及签名交回名单。
+- verification 保存同候选 `review FEATURE --verify` 的 E10 实际输出。按准备起点、票级落地版本、范围、目标、检查结果和 E08 结论核对。直接执行须有执行命令，回执须能复读当前轮次、工程输入、基线和对应报告摘要。完整回归同时核对 full 和 integration。
+- tickets 按编号提供 authority（该票 E05 授权文件的 SHA-256）、review（与票内一致的 E08 双轴记录列表）、checks（已通过的检查标识列表）和 results（逐条件实测列表）。按签名落地核对每票起点、合入前版本和落地头。主协调者、实施者和独立验收者均不得承担审查，高风险双轴人员不得重合。
+- overall 提供 review、verifier、verdict（pass）和 report（SHA-256）。多票按 `evidence/acceptance.md` 原始字节计算，整体审查独立覆盖全票及接口。单票按解析后的票内 Evidence 正文 UTF-8 字节计算，沿用 E08 单票合并审查条件，票内须有独立验收者和正式影响分析。新版单票另有统一报告时阻断写入。缺整体依据可保留已完成的逐票结案，整体验收仍待核实。
 - consumers 按 F01～F06、R06 列出实际消费方。独立核查安装闭包、版本锁、历史样本和遗留调用。compatibility 提供 candidate、auditor、legacy_calls、gaps，以及 migration 下每个接口每个消费方的证据。signature、recovery、upgrade、installation、history 分别保留签名、恢复、升级、安装和历史回放依据。每份依据沿用非空 references 映射，实读文件核对摘要。未处置调用或缺口阻断完成。
 
 正常释放前由宿主在整体验收通过后独立留存该候选的全票原件摘要。释放后只读复核时，以 sealed_tickets 提供文件名到 SHA-256 的映射，不能从当前工单反填。复核空闲标记、历史记录、同候选证据及工单原件，不据此恢复写权。

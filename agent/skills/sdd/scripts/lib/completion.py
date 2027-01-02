@@ -13,14 +13,14 @@ from .evidence_core.requirements import check_references, verified_references
 from .workspace import read_record, snapshot
 
 
-def reviewed(row, proof, workers):
+def reviewed(row, proof, excluded):
     if row.get("review") != "pass" or type(row.get("high_risk")) is not bool:
         return False
     if not row["high_risk"]:
         return True
     axes = [row.get("standards_by"), row.get("behavior_by")]
     return (proof["reviews"]["high"] == "passed" and names(axes)
-            and len(set(axes)) == 2 and not workers.intersection(axes))
+            and len(set(axes)) == 2 and not excluded.intersection(axes))
 
 
 def released_heads(view, main, keys, facts):
@@ -50,6 +50,10 @@ def released_heads(view, main, keys, facts):
 def assess(feature, main, head, graph, facts, context, *, replay=None):
     keys = graph["statuses"]
     proof = facts["verification"]
+    if "trusted_context" in facts:
+        context = dict(context, workspace=str(main))
+        if facts["trusted_context"] != context:
+            raise ValueError("验收现场与授权不符")
     view = replay or Snapshot(feature)
     history = released_heads(view, main, keys, facts) if replay else None
     if (sorted(facts["published_issues"]) != sorted(keys)
@@ -68,7 +72,8 @@ def assess(feature, main, head, graph, facts, context, *, replay=None):
     workers = {view.get(view.resolve(key)).header["claim"]["worker"] for key in keys}
     if not workers.issubset(context.get("implementers", [])):
         raise ValueError("实施者清单遗漏实际认领人")
-    workers.update(context["implementers"])
+    from .review import excluded_reviewers
+    excluded = excluded_reviewers(dict(context, high_risk=proof["reviews"]["high"] == "passed"))
     ready, gaps = [], {}
     for key in TopologicalSorter(graph["dependencies"]).static_order():
         row = facts["tickets"].get(key, {})
@@ -78,13 +83,20 @@ def assess(feature, main, head, graph, facts, context, *, replay=None):
             raise ValueError(f"{key} 集成记录失效")
         if any(dep in gaps for dep in graph["dependencies"][key]):
             gaps[key] = ["前置未结案"]
-        elif (row.get("candidate") != head or not reviewed(row, proof, workers)
+        elif (row.get("candidate") != head or not reviewed(row, proof, excluded)
               or not row.get("checks") or not isinstance(row["checks"], list)
               or not passed.issuperset(row["checks"]) or not row.get("results")):
             gaps[key] = ["缺票级审查或实测覆盖"]
         else:
             local = {k: context[k] for k in ("commands", "version", "dirty", "environment")}
-            errors = acceptance_errors(feature, key, context=dict(local, results=row["results"]))
+            if "review_plan" in context:
+                local.update({k: context[k] for k in ("review_plan", "high_risk", "main",
+                                                     "implementers", "verifier", "workspace")})
+                local["complex_parallel"] = True
+            single = len(keys) == 1 and "trusted_context" in facts
+            if single:
+                local.update(changed=True, impact=context.get("impact"))
+            errors = acceptance_errors(feature, key, context=dict(local, results=row["results"]), final=single)
             if errors:
                 gaps[key] = errors
             elif keys[key] == "integrated":
@@ -126,6 +138,8 @@ def coordinate(args, data, feature, main, pin, graph, head):
             or not data.get("evidence") or data["evidence"] != facts["evidence"]
             or data.get("targets") != facts["verification"]["targets"]):
         raise ValueError("授权范围或证据引用不符")
+    if "trusted_context" in facts and facts["verification"]["base"] != pin["base"]:
+        raise ValueError("验证与准备起点不符")
     try:
         ready, gaps = assess(feature, main, head, graph, facts, context)
     except (KeyError, TypeError, AttributeError) as exc:
@@ -206,4 +220,4 @@ def whole(feature, graph, context, view):
         compatibility(feature, facts, workers)
     except (KeyError, TypeError, AttributeError) as exc:
         raise ValueError(f"缺少整体核验材料 {exc}") from exc
-    return dict(context, changed=True, complex_parallel=True)
+    return dict(context, workspace=str(main), changed=True, complex_parallel=True)
