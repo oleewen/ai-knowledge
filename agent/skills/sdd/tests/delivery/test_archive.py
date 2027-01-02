@@ -84,7 +84,8 @@ class Archive(unittest.TestCase):
 
     def delivery(self, result, basis):
         record = dict(stage="delivery", version=self.context["version"], dependencies={"scope": "local"},
-                      result=result, basis=[basis], body="approved archive")
+                      result=result, basis=[basis, *getattr(self, 'resources', [])] if result == 'pending' else [basis],
+                      body="approved archive")
         task = ["--task", self.task] if hasattr(self, "task") else ["--new", "closeout"]
         output = subprocess.check_output(
             [sys.executable, "-B", CLI, "evidence-append", "--workspace", self.root, *task],
@@ -115,6 +116,171 @@ class Archive(unittest.TestCase):
         os.environ["SDD_ACCEPTANCE_CONTEXT"] = json.dumps(self.context)
         os.environ["SDD_ARCHIVE_TASK"] = json.dumps(self.scope)
         return sources
+
+    def prepare_cleanup(self, *, unmerged=False):
+        from pathlib import Path
+        from scripts.lib.recovery.baseline import checkout, git
+        from scripts.lib.workspace import snapshot
+
+        git(self.root, "init", "-b", "delivery")
+        commit = ("-c", "user.name=test", "-c", "user.email=test@example.org",
+                  "commit", "--allow-empty", "-m", "sample")
+        (self.root / ".git/info/exclude").write_text("/spec-*\n/archive/\n/external\n/.sdd/\n")
+        (self.root / "policy").write_text("original")
+        git(self.root, "add", "policy")
+        git(self.root, *commit)
+        version = git(self.root, "rev-parse", "HEAD")
+        self.context["version"] = version
+        self.write(self.path, dict(self.evidence, version=version))
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.tree = Path(tmp.name).resolve() / "worker"
+        git(self.root, "worktree", "add", "-b", "worker", str(self.tree))
+        git(self.root, "branch", "other")
+        if unmerged:
+            git(self.tree, *commit)
+        (self.feature / ".sdd-owner").write_text("null")
+        self.writer = self.tree / ".sdd-writer"
+        self.writer.write_text("null")
+        resource = dict(source=str(self.feature), tree=str(self.tree), identity=checkout(self.tree),
+                        writer=snapshot(self.writer), head=git(self.tree, "rev-parse", "HEAD"),
+                        ref=snapshot(self.root / ".git/refs/heads/worker"))
+        self.resources = [json.dumps([resource])]
+        self.sources = self.checklist()
+
+    def finish_archives(self):
+        for self.feature in self.sources:
+            result = self.archive("--apply")
+            self.delivery("progress", result["target"])
+
+    def cleanup(self):
+        from contextlib import chdir
+        from scripts.lib.cleanup import cleanup_checklist
+
+        with chdir(self.root):
+            return cleanup_checklist()
+
+    def test_cleanup_only_after_full_batch(self):
+        from scripts.lib.recovery.baseline import git
+
+        self.prepare_cleanup()
+        with self.assertRaisesRegex(ValueError, "全批"):
+            self.cleanup()
+        self.assertTrue(self.writer.exists())
+        self.finish_archives()
+        self.assertEqual(self.cleanup()["state"], "cleaned")
+        self.assertFalse(self.tree.exists())
+        self.assertFalse(any(src.exists() for src in self.sources))
+        self.assertEqual((self.target / ".sdd-owner").read_text(), "null")
+        self.assertEqual(git(self.root, "branch", "--format=%(refname:short)").splitlines(),
+                         ["delivery", "other"])
+
+    def test_cleanup_resume_after_branch_failure(self):
+        from scripts.lib.recovery.baseline import git
+        from scripts.lib.evidence_core.stage import read_records
+
+        self.prepare_cleanup()
+        self.finish_archives()
+        lock = self.root / ".git/refs/heads/worker.lock"
+        lock.touch()
+        with self.assertRaises(ValueError):
+            self.cleanup()
+        self.assertFalse(self.tree.exists())
+        records, gap = read_records(self.pending.parent)
+        self.assertFalse(gap)
+        self.assertEqual(records[-1]["result"], "failed")
+        self.assertIn("已归档待清理", records[-1]["body"])
+        lock.unlink()
+        self.tree.mkdir()
+        with self.assertRaisesRegex(ValueError, "重建"):
+            self.cleanup()
+        self.tree.rmdir()
+        git(self.root, "worktree", "add", str(self.tree.parent / "new"), "worker")
+        with self.assertRaisesRegex(ValueError, "检出"):
+            self.cleanup()
+        git(self.root, "worktree", "remove", str(self.tree.parent / "new"))
+        self.assertEqual(self.cleanup()["state"], "cleaned")
+        self.assertEqual(self.cleanup()["state"], "cleaned")
+        records, _ = read_records(self.pending.parent)
+        self.assertEqual([r["basis"] for r in records if r["result"] == "progress"],
+                         [[str(self.root / "archive" / src.name)] for src in self.sources]
+                         + [["writer", str(self.writer)], ["tree", str(self.tree)], ["branch", "worker"]])
+        self.assertFalse(any(src.exists() for src in self.sources))
+
+    def test_cleanup_protects_release_materials_and_locks(self):
+        from scripts.lib.workspace import locked
+
+        self.prepare_cleanup()
+        self.finish_archives()
+        for location in (self.target, self.tree):
+            with locked(location), self.assertRaisesRegex(ValueError, "正在写入"):
+                self.cleanup()
+        for name in ("external", "unique"):
+            material = self.tree / name
+            material.write_text("keep")
+            with self.assertRaisesRegex(ValueError, "遗留材料"):
+                self.cleanup()
+            self.assertEqual(material.read_text(), "keep")
+            material.unlink()
+        self.writer.write_text("null\n")
+        with self.assertRaisesRegex(ValueError, "释放标记"):
+            self.cleanup()
+        self.assertTrue(self.writer.exists())
+        (self.target / ".sdd-owner").write_text("null\n")
+        with self.assertRaisesRegex(ValueError, "归档材料变化"):
+            self.cleanup()
+        self.assertFalse(any(src.exists() for src in self.sources))
+
+    def test_cleanup_rejects_unmerged(self):
+        self.prepare_cleanup(unmerged=True)
+        self.finish_archives()
+        with self.assertRaisesRegex(ValueError, "merge-base"):
+            self.cleanup()
+        self.assertTrue(self.writer.exists())
+
+    def test_cleanup_rechecks_version_even_after_removal(self):
+        from scripts.lib.recovery.baseline import git
+
+        self.prepare_cleanup()
+        self.finish_archives()
+        self.cleanup()
+        git(self.root, "-c", "user.name=test", "-c", "user.email=test@example.org",
+            "commit", "--allow-empty", "-m", "later")
+        with self.assertRaisesRegex(ValueError, "交付版本"):
+            self.cleanup()
+
+    def test_cleanup_empty_approved_scope(self):
+        self.resources = ["[]"]
+        self.sources = self.checklist()
+        self.finish_archives()
+        self.assertEqual(self.cleanup()["state"], "cleaned")
+        self.assertFalse(any(src.exists() for src in self.sources))
+
+    def test_cleanup_keeps_hidden_tracked_edits(self):
+        from scripts.lib.recovery.baseline import git
+
+        self.prepare_cleanup()
+        self.finish_archives()
+        git(self.tree, "update-index", "--assume-unchanged", "policy")
+        policy = self.tree / "policy"
+        policy.write_text("unique edit")
+        with self.assertRaisesRegex(ValueError, "索引"):
+            self.cleanup()
+        self.assertTrue(self.writer.exists())
+        self.assertEqual(policy.read_text(), "unique edit")
+
+    def test_cleanup_rejects_same_name_replacement(self):
+        from scripts.lib.recovery.baseline import git
+
+        self.prepare_cleanup()
+        self.finish_archives()
+        self.writer.unlink()
+        git(self.root, "worktree", "remove", str(self.tree))
+        git(self.root, "worktree", "add", str(self.tree), "worker")
+        self.writer.write_text("null")
+        with self.assertRaisesRegex(ValueError, "归属|释放标记"):
+            self.cleanup()
+        self.assertTrue(self.writer.exists())
 
     def test_cross_references_use_verified_progress(self):
         sources = self.checklist(merged=True)

@@ -251,6 +251,7 @@ def _approved(scope, context):
             or len(set(sources)) != len(rows)):
         raise ValueError("归档清单变化，须重新确认")
     done = 0
+    cleanup = []
     for record in records:
         if (record["version"] != context.get("version")
                 or record["dependencies"] != basis["dependencies"]):
@@ -260,11 +261,14 @@ def _approved(scope, context):
         # Merge progress precedes the coordinator's pinned preflight receipt.
         if record["sequence"] < sequence and record["result"] == "progress":
             continue
-        if (record["result"] != "progress" or done >= len(rows)
+        if done == len(rows) and record["result"] == "progress":
+            cleanup.append(record["basis"])
+            continue
+        if (record["result"] != "progress"
                 or record["basis"] != [rows[done].get("target")]):
             raise ValueError("归档进度不符")
         done += 1
-    return rows, done
+    return rows, done, basis, cleanup
 
 
 def _check_batch(args, locks):
@@ -275,13 +279,18 @@ def _check_batch(args, locks):
     context = json.loads(os.environ.get("SDD_ACCEPTANCE_CONTEXT", "{}"), object_pairs_hook=unique_fields)
     scope = json.loads(os.environ["SDD_ARCHIVE_TASK"], object_pairs_hook=unique_fields)
     locks.enter_context(locked(Path.cwd() / ".sdd" / "evidence"))
-    rows, done = _approved(scope, context)
-    root = Path(args.root or ".sdd").resolve()
-    if done >= len(rows):
-        raise ValueError("归档清单已完成")
-    feature = Path(rows[done]["source"])
-    if Path(args.feature).absolute() != feature or feature.parent != root:
-        raise ValueError("归档顺序或工作区不符")
+    rows, done, basis, cleanup = _approved(scope, context)
+    if args is None:
+        if done != len(rows):
+            raise ValueError("全批归档尚未完成")
+        feature = None
+    else:
+        root = Path(args.root or ".sdd").resolve()
+        if done >= len(rows):
+            raise ValueError("归档清单已完成")
+        feature = Path(rows[done]["source"])
+        if Path(args.feature).absolute() != feature or feature.parent != root:
+            raise ValueError("归档顺序或工作区不符")
     moved = []
     recheck = []
     for index, row in enumerate(rows):
@@ -322,6 +331,8 @@ def _check_batch(args, locks):
     for source, location, entries, links in recheck:
         if check_links(location, entries, moved=moved, origin=source) != links:
             raise ValueError(f"原引用变化 {source}")
+    if feature is None:
+        return rows, basis, cleanup
     if feature not in moved:
         resolve_feature(Path.cwd(), explicit=feature, root=root)
     return feature, rows[done], moved, context
