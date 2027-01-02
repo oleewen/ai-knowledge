@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
+import re
 import json
 import os
 from discovery import discover, read_regular, read_yaml
@@ -103,6 +105,38 @@ def git_required(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
     return proc
 
 
+def verified_commit(root: Path, base: str) -> str | None:
+    """Historical evidence may widen the plan, never satisfy a current obligation."""
+    directory = root / ".agent-regression"
+    if directory.is_symlink():
+        return None
+    try:
+        record = json.loads(read_regular(directory / "verified.json"))
+        commit, batch = record["commit"], record["round_id"]
+        if not re.fullmatch(r"[0-9a-f]{40}(?:[0-9a-f]{24})?", commit) or not re.fullmatch(r"[0-9a-f]{32}", batch):
+            return None
+        if (git(root, "merge-base", "--is-ancestor", base, commit).returncode
+                or git(root, "merge-base", "--is-ancestor", commit, "HEAD").returncode):
+            return None
+        folder = directory / batch
+        if folder.is_symlink() or not record["reports"]:
+            return None
+        for name, digest in record["reports"].items():
+            if not re.fullmatch(r"full|integration|targeted-[0-9a-f]{64}", name):
+                return None
+            suite = folder / name
+            if suite.is_symlink():
+                return None
+            body = read_regular(suite / "report.json")
+            report = json.loads(body)
+            if (hashlib.sha256(body.encode()).hexdigest() != digest
+                    or report["round_id"] != batch or report["baseline"] != record["baseline"]):
+                return None
+        return commit
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return None
+
+
 def changed_files(root: Path, base: str | None) -> list[str] | None:
     probe = git(root, "rev-parse", "--is-inside-work-tree")
     if probe.returncode != 0 or probe.stdout.strip() != "true":
@@ -111,7 +145,12 @@ def changed_files(root: Path, base: str | None) -> list[str] | None:
         return None
     names: set[str] = set()
     # A worktree edit can cancel a staged change in the net diff against base.
-    for revisions in (("HEAD" if base is None else base,), ("--cached",), ()):
+    start = "HEAD" if base is None else base
+    revisions_to_check = [(start,), ("--cached",), ()]
+    previous = verified_commit(root, start)
+    if previous and previous != start:
+        revisions_to_check.append((previous,))
+    for revisions in revisions_to_check:
         diff = git_required(root, "diff", "--name-only", "-z", "--no-renames", *revisions, "--")
         names.update(filter(None, diff.stdout.split("\0")))
     extra = git_required(root, "ls-files", "--others", "--exclude-standard", "-z")
