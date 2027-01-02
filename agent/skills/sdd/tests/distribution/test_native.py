@@ -85,7 +85,7 @@ class NativeStages(unittest.TestCase):
             ("仅澄清", ["stages/requirements.md", "capabilities/clarification.md"]),
             ("澄清后生成规格", ["stages/requirements.md", "capabilities/clarification.md",
                                "capabilities/specification.md"]),
-            ("设计后接续拆票", ["stages/development.md", "capabilities/tickets.md"]),
+            ("设计后接续拆票", ["stages/development.md", "capabilities/tickets.md#拆票方法"]),
         ):
             with self.subTest(scenario=scenario):
                 rows = [line for line in workflow.splitlines() if line.startswith("| " + scenario + " |")]
@@ -95,6 +95,27 @@ class NativeStages(unittest.TestCase):
             self.assertIn(rule, workflow)
         self.assertIn("仅要求澄清时交接即停", (refs / "stages/requirements.md").read_text())
         self.assertIn("仅预览时交回即停", (refs / "stages/development.md").read_text())
+
+    def test_design_resume_defers_publish_example(self):
+        refs = ROOT / "references"
+        workflow = (refs / "workflow.md").read_text()
+        row = next(line for line in workflow.splitlines() if line.startswith("| 设计后接续拆票 |"))
+        batch = []
+        for link in re.findall(r"\]\(([^)]+)\)", row):
+            path, _, section = link.partition("#")
+            body = (refs / path).read_text()
+            if section:
+                body = body.split("\n## " + section + "\n", 1)[1].split("\n## ", 1)[0]
+            batch.append(body)
+        loaded = "\n".join(batch)
+        self.assertNotIn("```json", loaded)
+        self.assertIn("稳定单元编号", loaded)
+        self.assertIn("../contracts/ticket.md#预览与发布", loaded)
+        self.assertIn("仅发布前读取", loaded)
+        self.assertIn("](#有设计的批次示例)", loaded)
+        example = (refs / "capabilities/tickets.md").read_text().split("\n## 有设计的批次示例\n", 1)[1]
+        payload = json.loads(example.split("```json", 1)[1].split("```", 1)[0])
+        self.assertIn(payload["tickets"][0]["snapshot"]["unit"], payload["confirmed"])
 
     def test_local_implementation_authority(self):
         refs = ROOT / "references"
