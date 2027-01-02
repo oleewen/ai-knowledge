@@ -4,15 +4,15 @@
 
 ## 能力导航
 
-[67 个模块包](#67-个目标模块包路径索引)分为 **Core 27**（Foundation 9、Engineering 6、Development 3、Collaboration 8、Writing 1）、**Knowledge 24**（Ontology 5、Instance 4、Federation 1、Distribution 1、Authoring 10、Indexing 3）、**SDX 10**、**Platform 6**（Validation 3、Distribution 3）。导航目录、`agent/dev/`、发行组合和引导资源集合不另计发布单元。
+[68 个模块包](#68-个目标模块包路径索引)分为 **Core 28**（Foundation 10、Engineering 6、Development 3、Collaboration 8、Writing 1）、**Knowledge 24**（Ontology 5、Instance 4、Federation 1、Distribution 1、Authoring 10、Indexing 3）、**SDX 10**、**Platform 6**（Validation 3、Distribution 3）。导航目录、`agent/dev/`、发行组合和引导资源集合不另计发布单元。
 
 > **阅读约定**：模块组 README 维护子包边界、依赖矩阵与协作关系；独立包 README 维护文件级结构、公开契约、使用方式与独立升级验收。各包的直接依赖与公开导出以其 `manifest.yaml` 为准。未落地路径只用代码字体标注。相关入口包括 [Agent 资源入口](../README.md)、[Agent 模块化架构设计](../DESIGN.md)与[知识模块入口](knowledge/README.md)。
 
-### Core（27 包）
+### Core（28 包）
 
 | 模块组 | 能力入口 | 职责范围 | 包说明与清单 |
 | --- | --- | --- | --- |
-| Foundation（9） | 环境/进程；路径、文件摘要、备份、原子替换、文件锁；日志与输出流；Git 仓库操作；Markdown 语法/有效正文/章节边界；工作区发现与上下文；配置读写；公开资源定位；统一 CLI | 9 个叶子独立发布。`common/` 可脱离 Agent 使用，内部仅 `git → runtime`；`workspace`、`config`、`resources` 依赖 `filesystem`，`workspace` 另依赖 `config`；`cli` 按声明发现已安装命令并检查重名，不静态依赖全部提供方；通用基础不得反向依赖 Agent 基础，Foundation 不解析联邦清单或反向依赖 Federation | `agent/modules/core/foundation/README.md`；`common/{runtime,filesystem,logging,git,markdown}` 与 `agent/{workspace,config,resources,cli}` 各自独立包 README（设计已落盘，运行实现未迁移） |
+| Foundation（10） | 环境/进程；路径、文件摘要、备份、原子替换、文件锁；日志与输出流；Git 仓库操作；Markdown 语法/有效正文/章节边界；安全读写 YAML；工作区发现与上下文；配置读写；公开资源定位；统一 CLI | 10 个叶子独立发布。`common/` 可脱离 Agent 使用，内部仅 `git → runtime`；`workspace`、`config`、`resources` 依赖 `filesystem`，`workspace` 另依赖 `config`；`cli` 按声明发现已安装命令并检查重名，不静态依赖全部提供方；通用基础不得反向依赖 Agent 基础，Foundation 不解析联邦清单或反向依赖 Federation | `agent/modules/core/foundation/README.md`；`common/{runtime,filesystem,logging,git,markdown,yaml}` 与 `agent/{workspace,config,resources,cli}` 各自独立包 README（设计已落盘，运行实现未迁移） |
 | Engineering（6） | [工程约定](core/engineering/contracts/CONVENTIONS.md)、[Git 规范](core/engineering/contracts/git.md)；通用架构、DDD/六边形、设计、编码、构建、测试与 Git 审批；Java 架构到包结构；Spring 框架用法；Dubbo Spring 集成；Maven 编译、打包、依赖规则 | `engineering/`、`stacks/` 只作导航，6 个叶子独立发布。`contracts` 依赖 `core/writing`。`java`、`maven` 依赖 `common`；`spring`、`dubbo` 依赖 `java`；Dubbo 按需依赖 Spring；Maven 按需依赖 Java 或 Spring；直接使用 Common 时显式声明；不设 Engineering 统一 CLI，校验由 `platform/validation` 调度 | [五个策略包](core/engineering/README.md)、[contracts 清单](core/engineering/contracts/manifest.yaml)；`common`、`stacks/languages/java`、`stacks/frameworks/spring`、`stacks/middleware/dubbo`、`stacks/build-tools/maven` 各自独立包 README |
 | Development（3） | 清单、身份、版本、运行/研发依赖、能力、导出与派生产物契约；模块布局与边界；Skill 最小结构、布局、路由与编排 | `packaging` 定义通用契约，类型专属规则就近维护；`modules`、`skills` 依赖 `packaging`；运行与研发依赖分别核验；`dev/tooling` 执行源码审计并报告未覆盖项 | `agent/modules/core/development/README.md`；`packaging`、`modules`、`skills` 各自独立包 README（未落地；Packaging 目标态说明见 `agent/modules/core/development/packaging/README.md`） |
 | Collaboration（8） | 逐问/分轮批量提问；意图澄清；决策挑战与收敛；授权范围/复用/失效/撤回；流程状态/动作/Profile；完整单元推进；轻流程；待办生命周期 | `clarification`、`grilling` 依赖 `questioning`；`workflow/cycle` 依赖 `model`、`authorization`、`clarification`、`grilling`；`workflow/light-flow` 依赖 `model`、`authorization`；纯协议模块无需 Foundation 运行时；不解析知识交接字段，不替代 Handoff 的开放任务适配 | `agent/modules/core/collaboration/README.md`；`interaction/{questioning,clarification,grilling,authorization}`、`workflow/{model,cycle,light-flow}`、`session/todo` 各自独立包 README（设计已落盘，运行实现未迁移） |
@@ -104,17 +104,18 @@
 - **Validation / Distribution**。Validation 按注册发现检查器。分发的三个包共用 Packaging 的清单与契约版本规则。
 - **Packaging 示例（目标态）**：`kn-ontology` 实际调用 `knowledge/ontology/model` 公开加载契约和 `knowledge/ontology/engine` 公开构建/校验入口属于运行依赖，必须声明并安装提供方；启用联邦输入或图谱查询能力时，`knowledge/federation` 或相应 Ontology 能力包按启用与否进入能力闭包；读取已交付标准实体批次、`models.json` 及来源/覆盖清单属于仅消费交付物，不要求安装生成方；若实际调用解析实现，则自动转为运行依赖。
 
-## 67 个目标模块包路径索引
+## 68 个目标模块包路径索引
 
-以下路径均相对仓库根。68 份模块清单中，兼容库 `core/foundation/scripts/lib` 不单独发行。其余 67 个模块包与 33 个技能包合计 100 个独立发布单元，详见[发布清单](../DESIGN.md#模块包-67)。
+以下路径均相对仓库根。69 份模块清单中，兼容库 `core/foundation/scripts/lib` 不单独发行。其余 68 个模块包与 33 个技能包合计 101 个独立发布单元，详见[发布清单](../DESIGN.md#模块包-68)。
 
 ```text
-Core / Foundation (9)
+Core / Foundation (10)
 agent/modules/core/foundation/common/runtime
 agent/modules/core/foundation/common/filesystem
 agent/modules/core/foundation/common/logging
 agent/modules/core/foundation/common/git
 agent/modules/core/foundation/common/markdown
+agent/modules/core/foundation/common/yaml
 agent/modules/core/foundation/agent/workspace
 agent/modules/core/foundation/agent/config
 agent/modules/core/foundation/agent/resources
@@ -237,7 +238,7 @@ agent/modules/platform/distribution/publishing
 
 ## 参考入口
 
-- 总体架构、四类关系图例、67 包逐项树与发布单元计数：[Agent 模块化架构设计](../DESIGN.md)
+- 总体架构、四类关系图例、68 包逐项树与发布单元计数：[Agent 模块化架构设计](../DESIGN.md)
 - Packaging 目标态包契约：`agent/modules/core/development/packaging/README.md`（设计文档已落盘，运行实现未迁移）
 - 现行静态依赖与引用审计规则： [依赖与架构图规则](core/development/contracts/dependencies.md)
 - 现行知识模块公开契约入口：[知识模块](knowledge/README.md)

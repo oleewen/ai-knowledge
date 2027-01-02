@@ -1,4 +1,4 @@
-"""100 个独立发布单元（排除兼容库）的源码树与空安装树矩阵。"""
+"""101 个独立发布单元（排除兼容库）的源码树与空安装树矩阵。"""
 from __future__ import annotations
 
 import sys
@@ -18,8 +18,8 @@ REPO = Path(__file__).resolve().parents[3]
 class UnitMatrixTests(unittest.TestCase):
     def test_release_units_match_declared_manifest_set(self):
         units = iter_release_units(REPO)
-        self.assertEqual(len(units), 100)
-        self.assertEqual(sum(u.startswith("agent/modules/") for u in units), 67)
+        self.assertEqual(len(units), 101)
+        self.assertEqual(sum(u.startswith("agent/modules/") for u in units), 68)
         self.assertEqual(sum(u.startswith("agent/skills/") for u in units), 33)
         self.assertEqual(tuple(units), RELEASE_UNITS)
         self.assertNotIn("agent/modules/core/foundation/scripts/lib", units)
