@@ -2,6 +2,7 @@
 import hashlib
 import json
 import os
+import runpy
 import shutil
 import subprocess
 from functools import partial
@@ -9,6 +10,8 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
 
 from agent.dev.testing.tests.test_regression import TinyCheckout
 from agent.dev.testing.regression import Gate
@@ -18,6 +21,81 @@ from agent.dev.testing.repository.release import summarize
 ROOT = Path(__file__).resolve().parents[4]
 RUN = ROOT / "agent/dev/testing/run.sh"
 REPORTING = ROOT / "agent/dev/testing/reporting.py"
+
+
+class ReleaseReuse(TinyCheckout, unittest.TestCase):
+    def test_release_then_source_apply_reuses_only_this_checkout(self):
+        calls = self.repo.parent / "calls"
+        self.rules.write_text('REPOSITORY_QUICK=(smoke)\nrun_suite() { echo full >> "$CALLS"; echo OK; }\n')
+        self.case.write_text(self.case.read_text() +
+                             f"    def test_count(self):\n        with open({str(calls)!r}, 'a') as out: print('integration', file=out)\n")
+        for name in ("task2_sample", "task6_sample", "ontology_generated"):
+            (self.case.parent / f"test_{name}.py").write_text(
+                "import unittest\nclass Sample(unittest.TestCase):\n    def test_ok(self): pass\n")
+        # TinyCheckout has no project manifests. Supply its own project check.
+        (self.testing / "preflight.py").write_text(
+            "from pathlib import Path\nassert Path('agent/dev/architecture/cli.py').is_file()\n")
+        shutil.copytree(ROOT / "agent/dev/architecture", self.repo / "agent/dev/architecture")
+        sample = self.repo / "agent/skills/sample"
+        sample.mkdir(parents=True)
+        (sample / "SKILL.md").write_text("---\nname: sample\n---\nhello")
+        (sample / "manifest.yaml").write_text(json.dumps(dict(
+            schema=2, kind="skill", name="sample", version="2026.1228.1",
+            contract="1.0.0", exports={"entry": "SKILL.md"},
+            distribution={"include": ["manifest.yaml", "SKILL.md"]})))
+        env = dict(os.environ, CALLS=str(calls))
+        for key in ("RELEASE_EVIDENCE_ROOT", "TEST_ROUND_ID", "TEST_BASELINE"):
+            env.pop(key, None)
+        result = subprocess.run(["bash", self.testing / "run.sh", "--release"], cwd=self.repo,
+                                env=env, text=True, capture_output=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        state = Gate(self.repo).preview()
+        self.assertTrue(state["ready"])
+        self.assertIn(state["round_id"], result.stdout)
+        self.assertEqual(calls.read_text().splitlines(), ["full", "integration"])
+
+        output = self.repo.parent / "release-output"
+        repeated = subprocess.run(
+            ["bash", self.testing / "run.sh", "--release", "--jobs", "1", "--results-dir", output],
+            cwd=self.repo, env=env, text=True, capture_output=True)
+        self.assertEqual(repeated.returncode, 0, repeated.stdout + repeated.stderr)
+        report = json.loads((output / "report.json").read_text())
+        source = Gate(self.repo).root / state["round_id"] / "full"
+        full = json.loads((source / "report.json").read_text())
+        self.assertTrue(full["results"])
+        release = json.loads((output / "release.json").read_text())
+        self.assertEqual(report, {**full, "release": release, "release_allowed": True})
+        for name in ["results.tsv", *(row["evidence"]["artifact"] for row in full["results"])]:
+            self.assertEqual((output / name).read_bytes(), (source / name).read_bytes())
+        self.assertEqual(release["round_id"], state["round_id"])
+        self.assertIn("jobs=1)", repeated.stderr.replace("）", ")"))
+        self.assertEqual(calls.read_text().splitlines(), ["full", "integration"])
+
+        adapter = ROOT / "agent/skills/agent-install/scripts/source_gate.py"
+        home = self.repo.parent / "home"
+        home.mkdir()
+        installed = home / ".agents/skills/sample/SKILL.md"
+        args = SimpleNamespace(action="preview", activate_home=False, allow_downgrade=False, approve="")
+        with patch.object(sys, "path", [str(ROOT / "agent"), *sys.path]), patch.dict(os.environ, env):
+            from modules.platform.distribution.installation.source_install import Install
+            bind = runpy.run_path(str(adapter))["bind_and_apply"]
+            request = Install(home, self.repo, ("sample",))
+            plan = request.preview()
+            bind(request, plan, args, self.repo)
+            self.assertEqual(plan["regression"]["round_id"], state["round_id"])
+            args.action = "apply"
+            with self.assertRaisesRegex(ValueError, "重新预览"):
+                bind(request, request.preview(), args, self.repo)
+            self.assertFalse(installed.exists())
+            args.approve = plan["approval"]
+            bind(request, request.preview(), args, self.repo)
+            self.assertEqual(installed.read_bytes(), (sample / "SKILL.md").read_bytes())
+        self.assertEqual(calls.read_text().splitlines(), ["full", "integration"])
+        other = self.repo.parent / "other"
+        shutil.copytree(self.repo, other)
+        subprocess.run([sys.executable, "-B", "-m", "agent.dev.testing.regression"],
+                       cwd=other, env=env, check=True, capture_output=True)
+        self.assertEqual(calls.read_text().splitlines(), ["full", "integration"] * 2)
 
 
 class ReleaseProfile(TinyCheckout, unittest.TestCase):
@@ -70,6 +148,12 @@ class ReleaseProfile(TinyCheckout, unittest.TestCase):
             shutil.copytree(self.batch / name, root / name)
         self._standard(root, "install")
         self._architecture(root)
+
+    def test_matching_reports_without_valid_round_receipt_cannot_release(self):
+        self._standard(self.batch, "install")
+        self._architecture(self.batch)
+        (self.batch.parent / "current.json").write_text("{}")
+        self.assertFalse(self.summarize(self.batch)["release_allowed"])
 
     def test_release_profile_ignores_model_reports(self):
         with tempfile.TemporaryDirectory() as tmp:
