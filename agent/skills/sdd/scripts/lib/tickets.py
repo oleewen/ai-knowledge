@@ -1,5 +1,5 @@
 """Read-only ticket inspection."""
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 import sys
 import hashlib
@@ -30,6 +30,7 @@ class Ticket:
     blocks: list
     prose: bytes
     snapshot: dict | None = None
+    shared_text: dict = field(default_factory=dict)
 
 
 SOURCE_HEADING = "### SDD 设计快照 v1"
@@ -74,6 +75,7 @@ class Snapshot:
         self.paths = {}
         self.tickets = {}
         self.accepted = set()
+        self.legacy_consumers = {}
 
     def resolve(self, issue):
         if issue in self.paths:
@@ -220,8 +222,9 @@ def parse_ticket(path):
     markers = re.findall(r"(?m)^SDD-Snapshot-(\S*)", outcome)
     versions = [h["heading"] for h in headings
                 if re.fullmatch(r"SDD 设计快照\s+v[0-9]+", h["heading"])]
+    shared_text = {}
     if versions == [business.HEADING] and markers == ["v2"]:
-        source = business.read(content, left, right, headings, visible)
+        source, shared_text = business.read(content, left, right, headings, visible)
     elif versions in ([], [SOURCE_HEADING[4:]]) and markers in ([], ["v1"]):
         source = read_source(outcome)
     else:
@@ -253,7 +256,7 @@ def parse_ticket(path):
     requirements = content[match.end():].decode().replace("\r\n", "\n").replace("\r", "\n")
     prose = outside_fences(original, parsed)
     return Ticket(ticket, requirements.strip(), criteria,
-                  evidence, yaml_blocks(original, parsed, first, stop), prose, source)
+                  evidence, yaml_blocks(original, parsed, first, stop), prose, source, shared_text)
 
 
 def inspect_feature(feature, *, snapshot=None):
@@ -282,6 +285,10 @@ def inspect_feature(feature, *, snapshot=None):
         snapshot.paths[key] = resolved
         tickets[key], paths[key] = ticket, path.name
 
+    try:
+        snapshot.legacy_consumers = business.check_shared(feature, snapshot.tickets.values())
+    except (ValueError, OSError) as exc:
+        errors.append({"code": "invalid", "message": str(exc)})
     for key, filename in paths.items():
         if filename[:-3].split("-", 1)[0] != key:
             errors.append({"code": "id_mismatch", "path": filename, "id": key})
