@@ -19,8 +19,35 @@ from . import business
 from .tickets import SOURCE_HEADING, Snapshot, inspect_feature, source_line
 from .workspace import resolve_feature
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
+try:
+    from modules.core.foundation.common import filesystem
+finally:
+    sys.path.pop(0)
+
 MODULE = Path(__file__).resolve().parents[2]
 FIELDS = {"id", "slug", "title", "type", "blocked_by", "outcome", "criteria", "verification", "snapshot"}
+
+
+PENDING = ".publish-pending.json"
+
+
+def require_complete(feature, *, locked=False):
+    """只读方检查未完成批次，认领方须在取得 Feature 写锁后再调用。"""
+    if not locked:
+        with ownership.locked(feature):
+            return require_complete(feature, locked=True)
+    scope = "范围不明"
+    try:
+        _, raw = filesystem.read_identity(feature, PENDING)
+        files = json.loads(raw, object_pairs_hook=unique_fields)["files"]
+        if isinstance(files, dict) and files:
+            scope = "、".join(sorted(files))
+    except FileNotFoundError:
+        return
+    except (filesystem.Conflict, ValueError, TypeError, KeyError, RecursionError):
+        pass
+    raise ValueError(f"{feature} 存在未核验发布批次（{scope}），暂停新派工，核查 {PENDING}")
 
 
 def render(ticket):
@@ -87,6 +114,8 @@ def publish_new(directory, name, data, guard, on_link):
     fd = os.open(temp, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600, dir_fd=directory)
     with os.fdopen(fd, "wb") as out:
         try:
+            if callable(data):
+                data = data(os.fstat(fd))
             out.write(data)
             out.flush()
             os.fsync(fd)
@@ -180,6 +209,7 @@ def publish_batch(feature, files, expected, rows):
 
     try:
         with ownership.locked(feature), ExitStack() as stack:
+            require_complete(feature, locked=True)
             guard()
             issues.mkdir(exist_ok=True)
             directory = os.open(issues, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
@@ -198,10 +228,31 @@ def publish_batch(feature, files, expected, rows):
         raise ValueError(f"{error}；已写 {written}；待核实 {uncertain}；未写 {pending}") from error
 
 
-def approval_digest(current, files):
+def approval_digest(current, files, target=None):
     graph, _ = _requirements(current, None, include_evidence=False)
-    payload = [str(current.feature), graph, files]
+    payload = [str(target or current.feature), graph, files]
     return hashlib.sha256(json.dumps(payload, ensure_ascii=False).encode()).hexdigest()
+
+
+def scoped_digest(feature, expected, current, files, data):
+    digest = approval_digest(current, files, feature)
+    if isinstance(data, dict):
+        sources = [expected[feature / name] for name in ("spec.md", "design.md")]
+        hashes = [version[-1] if version else None for version in sources]
+        scope = data["confirmed"] if "batch_version" in data else sorted(data["confirmed"])
+        digest = ownership.digest(json.dumps([digest, scope, hashes], sort_keys=True).encode())
+    elif spec := expected[feature / "spec.md"]:
+        digest = ownership.digest(json.dumps([digest, spec[-1]]).encode())
+    return digest
+
+
+def validate_batch(view, rows, confirmed):
+    result = status(view.feature, view)
+    verify_batch(view, rows)
+    if confirmed is not None:
+        result["coverage"] = business.coverage(
+            confirmed, view.tickets.values(), {row["id"] for row in rows})
+    return result
 
 
 def arguments(parser):
@@ -216,7 +267,7 @@ def command(args):
         raise ValueError(f"草案字段错误 {exc}") from exc
 
 
-def execute(args):
+def execute(args, *, authorize=None):
     if args.feature.is_symlink():
         raise ValueError("Feature 不能是符号链接")
     feature = args.feature.resolve()
@@ -225,14 +276,23 @@ def execute(args):
     issues = feature / "issues"
     expected = snapshot(issues)
     current = Snapshot(feature)
-    if feature.exists() or args.approved is not None:
-        status(feature, current)
     data = json.load(sys.stdin, object_pairs_hook=unique_fields)
     rows = data["tickets"] if isinstance(data, dict) else data
     files = [render(t) for t in rows]
     if not files:
         raise ValueError("草案为空")
     publishable = check_scope(data, rows, current)
+    business_batch = isinstance(data, dict) and "batch_version" in data
+    if business_batch and args.approved is not None and authorize is not None:
+        if data["confirmed"] is None:
+            raise ValueError("业务范围尚未确认")
+        try:
+            return _publish_business(feature, expected, data, files, args.approved, authorize)
+        except (filesystem.Conflict, filesystem.Unverified) as exc:
+            raise ValueError(f"发布冲突，保留现场 {exc}") from exc
+    if feature.exists() or args.approved is not None:
+        require_complete(feature)
+        status(feature, current)
     with tempfile.TemporaryDirectory() as tmp:
         stage = Path(tmp).resolve() / feature.name
         target = stage / "issues"
@@ -243,25 +303,12 @@ def execute(args):
         for name, content in files:
             with (target / name).open("x") as output:
                 output.write(content)
-        view = Snapshot(stage)
-        status(stage, view)
-        verify_batch(view, rows)
-        business_batch = isinstance(data, dict) and "batch_version" in data
-        report = {}
-        if business_batch:
-            if data["confirmed"] is not None:
-                report["coverage"] = business.coverage(
-                    data["confirmed"], view.tickets.values(), {row["id"] for row in rows})
-            if args.approved is not None:
-                raise ValueError("业务批次当前仅支持预览")
-    digest = approval_digest(current, files)
-    if isinstance(data, dict):
-        sources = [expected[feature / name] for name in ("spec.md", "design.md")]
-        hashes = [version[-1] if version else None for version in sources]
-        scope = data["confirmed"] if business_batch else sorted(data["confirmed"])
-        digest = ownership.digest(json.dumps([digest, scope, hashes], sort_keys=True).encode())
-    elif spec := expected[feature / "spec.md"]:
-        digest = ownership.digest(json.dumps([digest, spec[-1]]).encode())
+        confirmed = data["confirmed"] if business_batch else None
+        result = validate_batch(Snapshot(stage), rows, confirmed)
+        report = {"coverage": result["coverage"]} if confirmed is not None else {}
+        if business_batch and args.approved is not None:
+            raise ValueError("业务批次当前仅支持预览")
+    digest = scoped_digest(feature, expected, current, files, data)
     if snapshot(issues) != expected:
         raise ValueError("工单外改，请重新预览")
     if args.approved is None:
@@ -271,3 +318,120 @@ def execute(args):
     if args.approved != digest:
         raise ValueError("批准摘要不匹配，请重新预览并确认")
     return dict(publish_batch(feature, files, expected, rows), approval=digest, written=True)
+
+
+def identity(path):
+    info = path.lstat()
+    return [info.st_dev, info.st_ino]
+
+
+def _publish_business(feature, expected, data, files, approved, authorize):
+    """仅由已接入认领保护的调用方传入独立写权复核函数。"""
+    issues = feature / "issues"
+    rows = data["tickets"]
+    hashes = {name: ownership.digest(body.encode()) for name, body in files}
+    roots = identity(feature), identity(issues) if issues.exists() else None
+
+    def read_marker():
+        try:
+            return filesystem.read_identity(feature, PENDING)
+        except FileNotFoundError:
+            return None, None
+
+    version, saved = read_marker()
+
+    def guard():
+        if authorize(feature, approved) is not True:
+            raise ValueError("未获发布写权")
+        if (resolve_feature(Path.cwd(), explicit=feature, root=feature.parent) != feature
+                or identity(feature) != roots[0]
+                or (identity(issues) if issues.exists() else None) != roots[1]
+                or snapshot(issues) != expected):
+            raise ValueError("发布目录或原图变化，保留现场")
+        if read_marker()[0] != version:
+            raise ValueError("发布标记被替换，保留现场")
+
+    with ownership.locked(feature), ExitStack() as stack:
+        guard()
+        present = {name for name in hashes if issues / name in expected}
+        if present and not version and present != hashes.keys():
+            raise ValueError("缺少发布标记，不能补发")
+        for name in present:
+            if expected[issues / name][-1] != hashes[name]:
+                raise ValueError(f"已写文件变化 {name}")
+        # 半批本身可能缺少前置，分别验证原图与完整候选图。
+        with tempfile.TemporaryDirectory() as tmp:
+            stage = Path(tmp).resolve() / feature.name
+            target = stage / "issues"
+            target.mkdir(parents=True)
+            for path in expected:
+                if path.parent == issues and path.name not in present:
+                    (target / path.name).write_bytes(path.read_bytes())
+            execution = feature / "execution.yaml"
+            if expected[execution]:
+                (stage / execution.name).write_bytes(execution.read_bytes())
+            original = Snapshot(stage)
+            status(stage, original)
+            if approved != scoped_digest(feature, expected, original, files, data):
+                raise ValueError("原批准摘要不匹配")
+            for name, content in files:
+                with (target / name).open("x") as out:
+                    out.write(content)
+            validate_batch(Snapshot(stage), rows, data["confirmed"])
+        guard()
+        if not version and present:
+            result = validate_batch(Snapshot(feature), rows, data["confirmed"])
+            guard()
+            return dict(result, approval=approved, written=False)
+        if not roots[1]:
+            if version:
+                raise ValueError("发布目录缺失")
+            issues.mkdir()
+            roots = roots[0], identity(issues)
+        record = dict(version=1, feature=str(feature), directories=roots, approval=approved,
+                      original={str(p.relative_to(feature)): v for p, v in expected.items()
+                                if p.parent != issues or p.name not in present},
+                      files=hashes, input=data)
+
+        def encode(device, inode):
+            return json.dumps(dict(record, marker=[device, inode]), sort_keys=True).encode()
+
+        def prepare(info):
+            return encode(info.st_dev, info.st_ino)
+
+        root = os.open(feature, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+        stack.callback(os.close, root)
+        directory = os.open(issues, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+        stack.callback(os.close, directory)
+
+        def verify_directories():
+            if (not os.path.samestat(os.fstat(root), feature.lstat())
+                    or not os.path.samestat(os.fstat(directory), issues.lstat())):
+                raise ValueError("发布目录被替换")
+
+        verify_directories()
+        guard()
+        if version:
+            if saved != encode(version.device, version.inode):
+                raise ValueError("发布标记与原批准输入不符")
+        else:
+            created = publish_new(root, PENDING, prepare, guard, lambda: None)
+            version, saved = read_marker()
+            if version is None or version[1:] != created:
+                raise ValueError("发布标记变化，保留现场")
+        os.fsync(root)
+        for name, body in files:
+            if name not in present:
+                guard()
+                expected[issues / name] = publish_new(
+                    directory, name, body.encode(), guard, lambda: None)
+                os.fsync(directory)
+        if len(present) == len(files):
+            os.fsync(directory)
+        guard()
+        result = validate_batch(Snapshot(feature), rows, data["confirmed"])
+        guard()
+        verify_directories()
+        os.unlink(PENDING, dir_fd=root)
+        os.fsync(root)
+        return dict(result, approval=approved, written=len(present) < len(files))
