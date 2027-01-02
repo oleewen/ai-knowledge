@@ -27,10 +27,18 @@ class WorkspaceTests(unittest.TestCase):
         self.assertEqual(resolve_feature(self.main), self.first)
 
     def test_consensus_is_never_an_active_spec(self):
-        from scripts.api import resolve_feature
+        for folder in ("consensus", "decision-consensus"):
+            for sub in ("", "topic"):
+                root = self.main / folder / sub
+                fake = root / "spec-hidden"
+                fake.mkdir(parents=True)
+                for options in ({"explicit": fake}, {"root": root}, {"context": fake},
+                                {"associated": fake}):
+                    with self.subTest(fake=fake, options=options), self.assertRaises(WorkspaceError):
+                        resolve_feature(self.main, **options)
 
         root = self.main / "custom"
-        consensus = root / "decision-consensus"
+        consensus = root / "consensus"
         consensus.mkdir(parents=True)
         (consensus / "topic.md").write_text("shared")
         nested = consensus / "spec-hidden"
@@ -41,6 +49,15 @@ class WorkspaceTests(unittest.TestCase):
         spec = root / "spec-live"
         spec.mkdir()
         self.assertEqual(resolve_feature(self.main, root=root), spec)
+
+    def test_consensus_archive_is_not_a_status_source(self):
+        from scripts.api import status
+
+        root = self.root / "consensus"
+        fake = root / "archive/spec-hidden"
+        fake.mkdir(parents=True)
+        with self.assertRaises(WorkspaceError):
+            status(self.main, root=root, explicit=fake)
 
     def test_unique_active_with_archived_namesake(self):
         (self.root / "archive" / self.first.name).mkdir(parents=True)

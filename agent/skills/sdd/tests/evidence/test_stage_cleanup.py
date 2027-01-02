@@ -38,6 +38,20 @@ runpy.run_path(sys.argv[0], run_name="__main__")
 
 
 class Cleanup(CleanupFixture):
+    def test_consensus_subtree_cannot_be_a_cleanup_workspace(self):
+        project = self.root
+        self.root = project / "sample"
+        self.root.mkdir()
+        record = self.append()
+        relative = Path(record["path"]).relative_to(self.root)
+        protected = project / ".sdd/consensus/sample"
+        protected.parent.mkdir(parents=True)
+        self.root = self.root.rename(protected)
+        before = (protected / relative).read_bytes()
+        result = self.clean([record], expected=1)
+        self.assertIn("共识", result["errors"][0]["message"])
+        self.assertEqual((protected / relative).read_bytes(), before)
+
     def test_clean_exemption_is_per_untracked_record(self):
         def git(*args):
             subprocess.run(["git", "-c", "user.name=test", "-c", "user.email=t@example.org",
