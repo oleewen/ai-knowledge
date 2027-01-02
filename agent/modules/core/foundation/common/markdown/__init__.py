@@ -264,25 +264,25 @@ def _mask_code(raw, base, code, diagnostics):
 
 _OPENER = re.compile(rb"(?<!\\)\[[^\]\r\n]*(\]\([ \t]*)?")
 _TITLE = re.compile(rb"""(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\((?:\\.|[^()\\])*\))[ \t]*""")
-_SPACE = re.compile(rb"[ \t]*")
+_SPACE = re.compile(rb"[ \t\r\n]*")
 
 
 def _after_title(raw, pos):
     close = _SPACE.match(raw, pos).end()
     if close > pos and (title := _TITLE.match(raw, close)):
-        return title.end()
+        return _SPACE.match(raw, title.end()).end()
     return close
 
 
-def _inline_targets(raw, base, targets, diagnostics):
-    cursor = 0
-    while match := _OPENER.search(raw, cursor):
+def _inline_targets(raw, base, cursor, limit, targets, diagnostics):
+    # Only open on this line, but consume through the end of the link.
+    while match := _OPENER.search(raw, cursor, limit):
         cursor = match.end()
         if match[1] is None:
             continue
         # Even an unbalanced bare destination owns the scanned token.
         # Resume at its boundary instead of trying every nested opener.
-        target, cursor = _destination(raw, cursor)
+        target, cursor = _destination(raw, _SPACE.match(raw, cursor).end())
         if target:
             start, end = target
             close = _after_title(raw, cursor)
@@ -291,6 +291,7 @@ def _inline_targets(raw, base, targets, diagnostics):
                 cursor = close + 1
                 continue
         diagnostics.append(dict(code="unclosed_link", span=(base + match.start(), base + match.end())))
+    return cursor
 
 
 def _destination(raw, start):
@@ -319,8 +320,11 @@ def _destination(raw, start):
 
 
 def _links(content, visible, base, lines, labels, targets, diagnostics):
-    pending = None
-    title_container = None
+    # Replace container prefixes with spaces so continuation whitespace
+    # preserves the original byte positions, including tabs and CRLF.
+    block = bytearray(visible)
+    rows = []
+    origin = base
     for raw in visible.splitlines(keepends=True):
         end = base + len(raw)
         containers, size, _ = lines[base]
@@ -331,13 +335,24 @@ def _links(content, visible, base, lines, labels, targets, diagnostics):
         while column < skip:
             column += 4 - column % 4 if content[base + prefix] == 9 else 1
             prefix += 1
-        start = base + prefix
-        text = raw[prefix:].rstrip(b"\r\n")
+        block[base - origin:base - origin + prefix] = b" " * prefix
+        rows.append((base + prefix, end, containers))
         base = end
-        definition = re.match(rb" {0,3}\[([^\[\]]+)\]:", text)
-        if title_container == containers and _TITLE.fullmatch(text.lstrip()):
-            title_container = None
+
+    pending = None
+    title_container = None
+    cursor = 0
+    for start, end, containers in rows:
+        if cursor >= end - origin:
             continue
+        text = bytes(block[start - origin:end - origin]).rstrip(b"\r\n")
+        definition = cursor <= start - origin and re.match(rb" {0,3}\[([^\[\]]+)\]:", text)
+        if title_container == containers:
+            title = _TITLE.match(block, start - origin + len(text) - len(text.lstrip()))
+            if title and (title.end() == len(block) or block[title.end()] in b"\r\n"):
+                cursor = title.end()
+                title_container = None
+                continue
         title_container = None
         if pending and (definition or containers != pending["containers"] or not text.strip()):
             diagnostics.append(pending["error"])
@@ -359,20 +374,22 @@ def _links(content, visible, base, lines, labels, targets, diagnostics):
             error = pending["error"]
             pending = None
         else:
-            _inline_targets(raw, end - len(raw), targets, diagnostics)
+            cursor = _inline_targets(block, origin, max(cursor, start - origin),
+                                     end - origin, targets, diagnostics)
             continue
 
         # Same-line and continued definitions consume exactly the same syntax.
         target, pos = _destination(text, len(text) - len(text.lstrip()))
         if not target or (pos < len(text) and not text[pos:pos + 1].isspace()):
             diagnostics.append(error)
+            cursor = start - origin + pos
         else:
             left, right = target
             targets.append((start + left, start + right))
             if not text[pos:].strip():
                 title_container = containers
                 continue
-            pos = _after_title(text, pos)
-        _inline_targets(text[pos:], start + pos, targets, diagnostics)
+            cursor = _after_title(block, start - origin + pos)
+        cursor = _inline_targets(block, origin, cursor, end - origin, targets, diagnostics)
     if pending:
         diagnostics.append(pending["error"])

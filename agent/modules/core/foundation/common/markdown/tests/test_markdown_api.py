@@ -128,3 +128,26 @@ class MarkdownTests(TestCase):
         raw = rb'[id]: url "a \" [fake](bad)" [real](ok)'
         result = markdown_spans(raw, parse_markdown(raw))
         self.assertEqual([raw[s:e] for s, e in result["targets"]], [b"url", b"ok"])
+
+    def test_multiline_inline_title_and_destination(self):
+        from modules.core.foundation.common.markdown import markdown_spans
+        for raw, expected in [
+            (b'[x](ok "a\n[y](fake)")', [b"ok"]),
+            ("> [x](\r\n> <中文 路径>\r\n> 'a\r\n> [y](fake)'\r\n> )[z](end)".encode(),
+             ["中文 路径".encode(), b"end"]),
+            (b"[x](\n  bare(a)\n)[z](end)", [b"bare(a)", b"end"]),
+        ]:
+            with self.subTest(raw=raw):
+                result = markdown_spans(raw, parse_markdown(raw))
+                self.assertEqual([raw[s:e] for s, e in result["targets"]], expected)
+                self.assertEqual(result["diagnostics"], [])
+
+    def test_reference_title_continuations_and_unclosed_inline_title(self):
+        from modules.core.foundation.common.markdown import markdown_spans
+        raw = (b'[id]: url "a\n[y](fake)"\n'
+               b"[next]:\n  dest\n  'a\n[y](fake)'\n"
+               b'[x](bad "unfinished\n[real](end)\n\n[after](ok)')
+        result = markdown_spans(raw, parse_markdown(raw))
+        self.assertEqual([raw[s:e] for s, e in result["targets"]],
+                         [b"url", b"dest", b"end", b"ok"])
+        self.assertEqual([d["code"] for d in result["diagnostics"]], ["unclosed_link"])
