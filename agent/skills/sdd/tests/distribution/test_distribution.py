@@ -60,8 +60,10 @@ class Distribution(unittest.TestCase):
 
     def test_selected_skills_only_pull_direct_runtime_modules(self):
         module = load(MODULE)
-        markdown = "core/foundation/common/markdown"
-        self.assertEqual(set(module["dependencies"]), {markdown})
-        catalog = [module, load(AGENT / "modules" / markdown)]
+        common = "core/foundation/common/"
+        direct = {common + name for name in ("markdown", "filesystem", "yaml", "git")}
+        self.assertEqual(set(module["dependencies"]), direct)
+        required = direct | {common + "runtime"}
+        catalog = [module] + [load(AGENT / "modules" / name) for name in required]
         roots = {("skill", "sdd")}
-        self.assertEqual(set(closure(catalog, roots)), roots | {("module", markdown)})
+        self.assertEqual(set(closure(catalog, roots)), roots | {("module", name) for name in required})

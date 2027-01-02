@@ -133,6 +133,9 @@ class ModuleTests(unittest.TestCase):
         self.assertNotIn("contract_version", manifest)
         self.assertEqual(manifest["contract"], "2.0.0")
         self.assertEqual(manifest["dependencies"], {
+            "core/foundation/common/filesystem": "[1.3.0, 2.0.0)",
+            "core/foundation/common/git": "[1.1.0, 2.0.0)",
+            "core/foundation/common/yaml": "[1.0.0, 2.0.0)",
             "core/foundation/common/markdown": "[1.0.0, 2.0.0)",
         })
         exports = manifest["exports"]
