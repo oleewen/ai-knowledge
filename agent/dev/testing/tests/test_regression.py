@@ -178,6 +178,29 @@ class Regression(TinyCheckout, unittest.TestCase):
         subprocess.run(["git", "-c", "user.name=test", "-c", "user.email=test@example.org",
                         "commit", "-qm", "fixture"], cwd=self.repo, check=True)
 
+    def test_only_complete_rounds_run_full_preflight(self):
+        from agent.dev.testing.regression import Gate
+        with self.rules.open("a") as stream:
+            stream.write('echo "$@" >> "$ROOT/.git/dispatch"\n')
+        self.commit_fixture()
+        (self.testing / "smoke").mkdir()
+        (self.testing / "smoke/change").touch()
+        gate = Gate(self.repo)
+        trace = self.repo / ".git/dispatch"
+
+        def preflights():
+            return [line for line in trace.read_text().splitlines() if line.startswith("--preflight")]
+
+        result = gate.ensure(targets=["development"], base="HEAD")
+        self.assertEqual([("smoke", "passed", "execute")],
+                         [(c["identity"], c["status"], c["source"]) for c in result["checks"]])
+        self.assertEqual([], preflights())
+        self.assertTrue(gate.ensure()["ready"])
+        self.assertEqual(["--preflight"], preflights())
+        (self.repo / "unknown").touch()
+        self.assertTrue(gate.ensure(targets=["development"], base="HEAD")["ready"])
+        self.assertEqual(["--preflight", "--preflight --affected-base HEAD"], preflights())
+
     def test_development_checks_reverts_since_last_verified_commit(self):
         from agent.dev.testing.regression import Gate
         for name in ("one", "two", "three"):

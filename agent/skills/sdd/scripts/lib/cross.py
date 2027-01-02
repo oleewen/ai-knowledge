@@ -9,7 +9,7 @@ from uuid import uuid4
 
 from .acceptance import requirements_digest
 from .config import git
-from .integration import check_plan, clean_head
+from .integration import clean_head, run_checks
 from .tickets import execution_records
 from .workspace import digest, snapshot, verify
 from .ownership import locked, publish, signature
@@ -174,13 +174,8 @@ def merge(args, ticket, claim, root, path, token, host, guard, pin, source, tria
 
     def checks(phase, workspace, identity, receipt=None):
         request = dict(landing, phase=phase, workspace=str(workspace), identity=identity)
-        plan, runners = check_plan(request, host["review"], receipt)
-        failure.update(phase=phase, command=[item["command"] for item in plan["checks"]])
-        for run in runners:
-            if not callable(run) or run() is not True:
-                raise ValueError("落地检查失败")
-        if check_plan(request, host["review"], receipt)[0] != plan:
-            raise ValueError("检查输入变化")
+        failure["phase"] = phase
+        plan = run_checks(request, host["review"], receipt, failure=failure)
         return dict(request, review=plan)
 
     journal = path.parent.parent / f".sdd-trial-{landing['claim']}-{candidate}"

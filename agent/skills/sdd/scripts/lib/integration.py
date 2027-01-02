@@ -82,8 +82,28 @@ def check_plan(landing, policy=None, trial=None, *, serial=None):
         source = "equivalent" if reuse else landing.get("phase", "landed")
         plan["checks"].append(dict(expected, source=source))
         if not reuse:
-            runners.append(check.get("run"))
+            runners.append((plan["checks"][-1], check.get("run"), check.get("observed")))
     return plan, runners
+
+
+def run_checks(landing, policy=None, trial=None, *, serial=None, failure=None):
+    plan, runners = check_plan(landing, policy, trial, serial=serial)
+    expected = deepcopy(plan)
+    for row, run, observed in runners:
+        try:
+            if not callable(run) or run() is not True:
+                raise ValueError("落地检查失败")
+        finally:
+            if observed is not None:
+                for key in ("command", "coverage"):
+                    if key in observed:
+                        row[key] = observed[key]
+            if failure is not None:
+                failure["command"] = row["command"]
+    # Compare approved inputs before returning the actual dispatch for signing.
+    if check_plan(landing, policy, trial, serial=serial)[0] != expected:
+        raise ValueError("落地现场或检查输入变化")
+    return plan
 
 
 def cross_host(key, authority):
@@ -131,11 +151,8 @@ def integrate(args, ticket, owner, token, graph, path, body, nl, guard=None, pin
             raise ValueError("修复签名或起点不符")
         verify_repair_tip(root, repair, head)
         landing["repair"] = ticket.pop("repair")
-    review, runners = check_plan(landing, serial=serial)
-    for run in runners:
-        if not callable(run) or run() is not True:
-            raise ValueError("落地检查失败")
-    if check_plan(landing, serial=serial)[0] != review or clean_head(root, claim["branch"]) != (identity, head):
+    review = run_checks(landing, serial=serial)
+    if clean_head(root, claim["branch"]) != (identity, head):
         raise ValueError("落地现场或检查输入变化")
     record = dict(landing, review=review)
     return register(ticket, token, record, body, nl)

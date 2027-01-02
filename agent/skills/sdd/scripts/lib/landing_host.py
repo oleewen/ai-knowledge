@@ -20,10 +20,22 @@ from .workspace import snapshot, verify
 GATE = "agent/dev/testing/regression.py"
 PREFLIGHT = """
 import sys
+from contextlib import redirect_stdout
 from pathlib import Path
 sys.path.insert(0, str(Path.cwd()))
 from agent.dev.testing.regression import Gate
-Gate(Path.cwd()).preflight(base=sys.argv[1])
+gate = Gate(Path.cwd())
+method = "ticket_preflight" if hasattr(gate, "ticket_preflight") else "preflight"
+print("Gate." + method, flush=True)
+with redirect_stdout(sys.stderr):
+    result = getattr(gate, method)(base=sys.argv[1])
+    if result is False:
+        raise ValueError("工程预检失败")
+if method == "preflight":
+    result = "full"
+elif type(result) is not str or result not in ("affected", "full"):
+    raise ValueError("工程预检未返回有效覆盖范围")
+print(result)
 """
 
 
@@ -34,13 +46,24 @@ def project_checks(root, *trees):
     return checks
 
 
-def preflight(root, base):
+def preflight(root, base, observed=None):
     # Only the host-approved tree and this fixed engineering entry may run.
     env = {k: v for k, v in os.environ.items() if not k.startswith(("SDD_", "GIT_", "PYTHON"))}
     proc = subprocess.run([sys.executable, "-I", "-B", "-c", PREFLIGHT, base],
                           cwd=root, env=env, stdin=subprocess.DEVNULL, capture_output=True)
+    lines = os.fsdecode(proc.stdout).splitlines()
+    command = lines[0] if lines else "landing_host.preflight"
+    if command not in ("Gate.ticket_preflight", "Gate.preflight", "landing_host.preflight"):
+        raise ValueError("工程预检入口不符")
+    if observed is not None:
+        observed["command"] = command
     if proc.returncode:
-        raise ValueError(os.fsdecode(proc.stderr or proc.stdout) or "工程预检失败")
+        raise ValueError(f"{command}: {os.fsdecode(proc.stderr or proc.stdout)}")
+    allowed = {"Gate.ticket_preflight": ("affected", "full"), "Gate.preflight": ("full",)}
+    if len(lines) != 2 or lines[1] not in allowed.get(command, ()):
+        raise ValueError(f"{command}: 工程预检未返回有效覆盖范围")
+    if observed is not None:
+        observed["coverage"] = lines[1]
     return True
 
 
@@ -178,15 +201,17 @@ class Authority:
             if path.resolve() != path or not path.is_file():
                 raise ValueError("工程预检入口不可用")
 
+            observed = {}
+
             def run_gate():
                 self.validate()
                 if (git(root, "rev-parse", "HEAD") != end
                         or git(root, "status", "--porcelain", "-z", "--ignored", "--untracked-files=all")
                         not in ("", "?? .sdd-writer\0", "!! .sdd-writer\0")):
                     raise ValueError("工程预检候选变化")
-                return preflight(root, start)
+                return preflight(root, start, observed)
 
-            checks.append(dict(check, command="Gate.preflight", coverage="affected",
+            checks.append(dict(check, command="landing_host.preflight", coverage="project", observed=observed,
                                dependencies=snapshot(path)[2], run=run_gate))
         return dict(claim=landing["claim"], commits=landing["commits"], diff=landing["diff"],
                     trace=landing.get("trace"), scope=grant["scope"],
