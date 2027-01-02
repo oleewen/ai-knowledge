@@ -13,8 +13,8 @@ from .workspace import locked
 
 
 def verify_batch(locks, task, delivery):
-    from .archive import _approved_records, _check_batch
-    from .cleanup import _branch_gone, _plan, _tree_gone, verify_candidate
+    from .archive import _approved_records, _check_batch, verify_candidate
+    from .cleanup import _branch_gone, _plan, _tree_gone
     from .recovery.baseline import git
 
     root = Path.cwd()
@@ -33,7 +33,7 @@ def verify_batch(locks, task, delivery):
     try:
         if _plan(root, resources, sources) != progress:
             raise ValueError("清理进度未闭合")
-        verify_candidate(root, basis["version"], resources)
+        verify_candidate(root, basis["version"], rows, required=bool(resources))
         for item in resources:
             if not _tree_gone(root, item) or not _branch_gone(root, item):
                 raise ValueError("清理现场变化")
@@ -52,7 +52,7 @@ def complete(args, folder, data, records, gap):
         return dict(ok=True, task=args.task, sequence=last["sequence"], written=False,
                     path=str(folder / f"{last['sequence']:08d}.md"))
 
-    from .archive import current_delivery, verify_progress
+    from .archive import current_delivery, git_candidate, verify_progress
 
     delivery = current_delivery(delivery)
     if any(stage.input_digest(r) != stage.input_digest(data) for r in delivery):
@@ -66,9 +66,9 @@ def complete(args, folder, data, records, gap):
         else:
             if delivery:
                 verify_progress(delivery)
-            if re.fullmatch(r"[0-9a-f]{40}(?:[0-9a-f]{24})?", data["version"]):
-                from .cleanup import verify_candidate
-                verify_candidate(Path.cwd(), data["version"], [])
+            # Ordinary evidence also accepts opaque labels such as "abc".
+            if re.fullmatch(r"[0-9a-fA-F]{4,64}", data["version"]):
+                git_candidate(Path.cwd(), data["version"])
         receipt = stage.append(args, folder, data.copy(), records, gap)
         history, incomplete = stage.read_records(folder)
     if incomplete or history != records + [dict(data, task=folder.name, sequence=receipt["sequence"])]:

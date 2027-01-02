@@ -191,6 +191,36 @@ def _verify_preflight(feature, target, entries):
         raise ValueError(f"预检期间 Feature 已改变 {feature}")
 
 
+def git_candidate(workspace, version):
+    """Resolve the enclosing worktree without relying on Git's ambient environment."""
+    from .recovery.baseline import git
+
+    for root in (workspace, *workspace.parents):
+        marker = root / ".git"
+        try:
+            marker.lstat()
+        except FileNotFoundError:
+            continue
+        if marker.is_symlink() or Path(git(root, "rev-parse", "--show-toplevel")).resolve() != root:
+            raise ValueError("Git 工作区归属不符")
+        head = git(root, "rev-parse", "--verify", "HEAD")
+        if version != head:
+            # A prefix alone is insufficient: it must identify exactly one object.
+            if (not isinstance(version, str) or not re.fullmatch("[0-9a-fA-F]{4,64}", version)
+                    or not head.startswith(version.lower())
+                    or git(root, "rev-parse", "--disambiguate=" + version.lower()) != head):
+                raise ValueError("交付版本变化或缩写不唯一")
+        return {"root": str(root), "head": head}
+    return None
+
+
+def verify_candidate(workspace, version, rows, *, required=False):
+    candidate = git_candidate(workspace, version)
+    if ((required and candidate is None)
+            or any("git_candidate" not in row or row["git_candidate"] != candidate for row in rows)):
+        raise ValueError("Git 候选与原预检不符")
+
+
 def preflight_checklist(items):
     """Check all approved (source, target, acceptance context) rows without moving."""
     checked = {}
@@ -205,16 +235,19 @@ def preflight_checklist(items):
                 raise ValueError(f"缺少验收上下文 {feature}")
             locks.enter_context(locked(feature))
             try:
+                candidate = git_candidate(feature.parent, context.get("version"))
                 entries, links = _preflight(feature, target, context)
             except (OSError, ValueError, RuntimeError) as exc:
                 raise ValueError(f"{feature}: {exc}") from exc
-            checked[feature] = target, entries, links, context.get("version")
+            checked[feature] = target, entries, links, context.get("version"), candidate
         results = []
-        for feature, (target, entries, links, version) in checked.items():
+        for feature, (target, entries, links, version, candidate) in checked.items():
             _verify_preflight(feature, target, entries)
+            if git_candidate(feature.parent, version) != candidate:
+                raise ValueError("预检期间 Git 候选变化")
             manifest = _manifest(entries)
             results.append(dict(state="completed", source=str(feature), target=str(target),
-                                materials=manifest, links=links, version=version))
+                                materials=manifest, links=links, version=version, git_candidate=candidate))
         return results
 
 
@@ -334,6 +367,7 @@ def _check_batch(args, locks, context, rows, done):
     from .recovery.transfer import LOG
     from .status import status
 
+    verify_candidate(Path.cwd(), context["version"], rows)
     if args is None:
         feature = None
     else:

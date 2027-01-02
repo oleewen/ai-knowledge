@@ -216,3 +216,16 @@ assert retro_action(sys.argv[1], json.loads(sys.argv[2]), {"process_improvement"
         done = dict(stage="delivery", version=candidate, dependencies={}, result="completed",
                     basis=["no operations"], body="verified")
         self.call("evidence-append", "--new", "demo", data=done, expected=1)
+
+    def test_short_candidate_must_resolve_to_current_head(self):
+        from scripts.lib.recovery.baseline import git
+
+        git(self.root, "init", "-b", "delivery")
+        commit = ("-c", "user.name=test", "-c", "user.email=test@example.org",
+                  "commit", "--allow-empty", "-m", "sample")
+        git(self.root, *commit)
+        done = dict(stage="delivery", version=git(self.root, "rev-parse", "--short", "HEAD"),
+                    dependencies={}, result="completed", basis=["no operations"], body="verified")
+        self.call("evidence-append", "--new", "first", data=done)
+        git(self.root, *commit)
+        self.call("evidence-append", "--new", "second", data=done, expected=1)

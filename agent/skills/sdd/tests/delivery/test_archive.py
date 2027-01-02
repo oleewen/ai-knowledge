@@ -320,6 +320,60 @@ class Archive(unittest.TestCase):
         self.recover_after_lock_failure()
         self.assertFalse(self.tree.exists())
 
+    def test_removed_git_cannot_downgrade_preflight(self):
+        self.prepare_cleanup(empty=True)
+        (self.root / ".git").rename(self.root / "hidden-git")
+        self.archive("--apply", fail=True)
+
+    def check_removed_git(self):
+        from scripts.lib.recovery.baseline import git
+
+        self.prepare_cleanup(empty=True)
+        self.finish_archives()
+        git(self.root, "-c", "user.name=test", "-c", "user.email=test@example.org",
+            "commit", "--allow-empty", "-m", "drift")
+        (self.root / ".git").rename(self.root / "hidden-git")
+
+    def test_removed_git_blocks_completion(self):
+        self.check_removed_git()
+        self.complete(fail=True)
+
+    def test_removed_git_blocks_cleanup(self):
+        self.check_removed_git()
+        with self.assertRaisesRegex(ValueError, "Git"):
+            self.cleanup()
+
+    def drift_nested_workspace(self):
+        from scripts.lib.recovery.baseline import git
+
+        repo = self.root
+        self.root = repo / "sub"
+        self.root.mkdir()
+        self.path = self.root / self.path.relative_to(repo)
+        self.feature = self.feature.rename(self.root / self.feature.name)
+        self.target = self.root / "archive" / self.feature.name
+        git(repo, "init", "-b", "delivery")
+        commit = ("-c", "user.name=test", "-c", "user.email=test@example.org",
+                  "commit", "--allow-empty", "-m", "sample")
+        (repo / ".git/info/exclude").write_text("/sub/")
+        git(repo, *commit)
+        self.context["version"] = git(repo, "rev-parse", "HEAD")
+        self.write(self.path, dict(self.evidence, version=self.context["version"]))
+        self.resources = ["[]"]
+        self.sources = self.checklist()
+        self.finish_archives()
+        self.assertEqual(self.cleanup()["state"], "cleaned")
+        git(repo, *commit)
+
+    def test_nested_workspace_blocks_completion_after_drift(self):
+        self.drift_nested_workspace()
+        self.complete(fail=True)
+
+    def test_nested_workspace_blocks_cleanup_after_drift(self):
+        self.drift_nested_workspace()
+        with self.assertRaisesRegex(ValueError, "交付版本"):
+            self.cleanup()
+
     def test_empty_cleanup_rechecks_git_head(self):
         from scripts.lib.recovery.baseline import git
 

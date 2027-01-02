@@ -6,7 +6,7 @@ import os
 import subprocess
 from pathlib import Path
 
-from .archive import _batch_receipt, _check_batch, cleanup_recheck, materials, move_exclusive
+from .archive import _batch_receipt, _check_batch, cleanup_recheck, materials, move_exclusive, verify_candidate
 from .evidence_core import stage
 from .recovery.baseline import checkout, git
 from .workspace import digest, locked, read_record, snapshot
@@ -238,14 +238,8 @@ def _plan(root, resources, sources):
     return trees + branches
 
 
-def verify_candidate(root, version, resources):
-    if resources or os.path.lexists(root / ".git"):
-        if git(root, "rev-parse", "--verify", "HEAD") != version:
-            raise ValueError("交付版本变化")
-
-
 def _steps(root, resources, rows, version, progress):
-    verify_candidate(root, version, resources)
+    verify_candidate(root, version, rows.values(), required=bool(resources))
     for item in resources:
         tree = Path(item["tree"])
         writer = tree / ".sdd-writer"
