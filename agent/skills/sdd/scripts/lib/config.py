@@ -2,6 +2,8 @@
 from pathlib import Path
 import sys
 
+from . import frameworks
+
 # Direct callers start with only the skill root on sys.path.
 sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
 try:
@@ -23,8 +25,8 @@ def _path(workspace):
 def _validate(workspace, data):
     if not isinstance(data, dict) or data.keys() - {"framework", "target_branch"}:
         raise ValueError("仅接受项目框架和目标分支")
-    if "framework" in data and data["framework"] not in ("tospec", "openspec", "speckit", "custom"):
-        raise ValueError("未知框架")
+    if "framework" in data:
+        frameworks.framework_name(data["framework"])
     if "target_branch" in data:
         branch = data["target_branch"]
         if not isinstance(branch, str) or not git.valid_branch_name(workspace, branch):
@@ -49,12 +51,10 @@ def load_preferences(workspace):
 
 
 def select_framework(workspace, *, requested=None, current=None):
-    for name in (requested, current):
-        if name is not None:
-            _validate(workspace, {"framework": name})
-    if current is not None and requested is not None and current != requested:
-        raise ValueError("先确认框架迁移方案并核实迁移结果")
-    return current or requested or load_preferences(workspace).get("framework", "tospec")
+    project = None
+    if current is None and requested is None:
+        project = load_preferences(workspace).get("framework")
+    return frameworks.select_framework(requested=requested, current=current, project=project)
 
 
 def save_preferences(workspace, changes, *, confirmed=False):

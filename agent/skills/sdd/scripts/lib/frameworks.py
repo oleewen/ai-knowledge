@@ -61,7 +61,7 @@ def list_frameworks(*, root=ROOT):
     """Return valid names by id and diagnostics by filename."""
     names, errors = {}, {}
     for path in sorted(_directory(root).iterdir()):
-        if path.suffix.lower() != ".md":
+        if path.name == "custom.md" or path.suffix.lower() != ".md":
             continue
         try:
             names[path.stem] = framework_name(path.stem, root=root)

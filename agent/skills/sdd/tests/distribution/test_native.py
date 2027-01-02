@@ -98,11 +98,10 @@ class NativeStages(unittest.TestCase):
 
     def test_local_implementation_authority(self):
         refs = ROOT / "references"
-        # Until the adapter migration, the legacy scoped section is still linked.
-        adapter = (refs / "frameworks/tospec.md").read_text()
-        common, _, legacy = (refs / "gates.md").read_text().partition("## ToSpec 实施授权")
-        self.assertNotIn("直接任务、独立单票和受委派任务", common)
-        gates = adapter if "直接任务、独立单票和受委派任务" in adapter else legacy.split("\n## ", 1)[0]
+        gates = (refs / "frameworks/tospec.md").read_text()
+        for path in ("gates.md", "commands.md", "contracts/evidence.md", "frameworks.md"):
+            common = (refs / path).read_text()
+            self.assertNotRegex(common, r"(?i)tospec|spec kit|openspec|custom|直接任务、独立单票和受委派任务")
         worker = (refs / "capabilities/implementation.md").read_text()
         coordinator = (refs / "capabilities/orchestration.md").read_text()
         self.assertIn("仅批准发布工单时，发布后即停", gates)
@@ -249,7 +248,7 @@ class NativeStages(unittest.TestCase):
 
         refs = ROOT / "references"
         cases = json.loads((ROOT / "evals/frameworks.json").read_text())["evals"]
-        self.assertEqual({case["framework"] for case in cases}, {"tospec", "openspec", "speckit", "custom"})
+        self.assertEqual({case["framework"] for case in cases}, {"tospec", "openspec", "speckit"})
         for case in cases:
             with self.subTest(case=case):
                 name = select_framework(ROOT, requested=case["framework"])

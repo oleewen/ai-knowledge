@@ -2,13 +2,13 @@
 
 ## 公共机制
 
-[门禁](gates.md) · [工作流](workflow.md) · [调用](invocation.md) · [委派](delegation.md) · [排障](gotchas.md)
+[门禁](gates.md) · [工作流](workflow.md) · [调用](invocation.md) · [委派](delegation.md) · [排障](gotchas.md) · [旧偏好停用提示](frameworks/custom.md)
 
 ## 六阶段
 
 此处仅供维护时核对文件清单。运行时路由见[工作流](workflow.md)，保留[识别目标](workflow.md#1-识别目标)和[复盘改进](workflow.md#6-复盘改进)定位。
 
-- 框架声明与适配 · [框架选择](frameworks.md) · [ToSpec](frameworks/tospec.md) · [Spec Kit](frameworks/speckit.md) · [OpenSpec](frameworks/openspec.md) · [自定义](frameworks/custom.md)
+- 框架声明与适配 · [框架选择](frameworks.md) · [ToSpec](frameworks/tospec.md) · [Spec Kit](frameworks/speckit.md) · [OpenSpec](frameworks/openspec.md)
 - 阶段判断与停点 · [需求澄清](stages/requirements.md) · [设计实现](stages/development.md) · [交付归档](stages/delivery.md)
 - 方法与质量 · [追问](capabilities/clarification.md) · [规格](capabilities/specification.md) · [设计](capabilities/design.md) · [拆票](capabilities/tickets.md) · [编排](capabilities/orchestration.md) · [实施](capabilities/implementation.md) · [测试](capabilities/testing.md) · [审查](capabilities/review.md) · [影响分析](capabilities/impact-analysis.md) · [验收](capabilities/acceptance.md)
 

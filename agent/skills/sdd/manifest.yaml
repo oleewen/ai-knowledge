@@ -29,6 +29,7 @@ distribution:
   - LICENSE
   - references
   - scripts/lib/config.py
+  - scripts/lib/frameworks.py
   - scripts/lib/change.py
   - scripts/lib/workspace.py
   - scripts/api.py
