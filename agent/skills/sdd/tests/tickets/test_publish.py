@@ -1,4 +1,5 @@
 import json
+import os
 import re
 import subprocess
 import sys
@@ -16,10 +17,10 @@ class Replay(unittest.TestCase):
         self.feature = Path(tmp.name) / "spec-orders"
         self.feature.mkdir()
 
-    def run_plan(self, tickets, *args, feature=None):
+    def run_plan(self, tickets, *args, feature=None, token=""):
         return subprocess.run(
             [sys.executable, "-B", SKILL / "scripts/sdd.py", "publish",
-             str(feature or self.feature), *args],
+             str(feature or self.feature), *args], env=dict(os.environ, SDD_TOKEN=token),
             input=json.dumps(tickets), text=True, capture_output=True)
 
     def digest(self, tickets, feature=None):
@@ -514,9 +515,16 @@ runpy.run_path(sys.argv[0], run_name='__main__')
         result = self.run_plan(batch)
         self.assertEqual(result.returncode, 0, result.stdout)
         preview = json.loads(result.stdout)
-        self.assertFalse(preview["publishable"])
-        self.assertNotEqual(self.run_plan(batch, "--approved", preview["approval"]).returncode, 0)
+        self.assertTrue(preview["publishable"])
+        approved = ("--approved", preview["approval"])
+        self.assertNotEqual(self.run_plan(batch, *approved).returncode, 0)
         self.assertFalse((self.feature / "issues").exists())
+        result = self.run_plan(batch, *approved, "--authorized")
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertTrue(json.loads(result.stdout)["written"])
+        for name, body in preview["files"].items():
+            self.assertEqual((self.feature / "issues" / name).read_text(), body)
+        self.assertFalse((self.feature / ".publish-pending.json").exists())
         path = self.feature / "1-switch.md"
         text = preview["files"][path.name]
         self.assertEqual(text.count("订单号必填"), 1)
@@ -572,6 +580,8 @@ runpy.run_path(sys.argv[0], run_name='__main__')
         preview = json.loads(self.run_plan(batch).stdout)
         self.assertFalse(preview["publishable"])
         self.assertNotIn("coverage", preview)
+        self.assertNotEqual(self.run_plan(batch, "--approved", preview["approval"], "--authorized").returncode, 0)
+        self.assertFalse((self.feature / "issues").exists())
         row = batch["tickets"][0]
         original = row["outcome"]
         for before, after in [("### 前置", "### 需求"), ("### 前置", "前置"),
@@ -621,8 +631,8 @@ runpy.run_path(sys.argv[0], run_name='__main__')
                 require_complete(self.feature)
             self.assertEqual(marker.read_text(), content)
 
-    def candidate(self, data, approval, stop="", granted=True):
-        # 在独立进程模拟 E07 接通后的发布方和进程突然退出。
+    def candidate(self, data, approval, stop="", *, token=""):
+        # 独立进程注入故障，补发通过正式 CLI 验证。
         script = """
 import os, sys, argparse, json
 from pathlib import Path
@@ -669,15 +679,15 @@ def clear(path, *args, **kwargs):
         os._exit(77)
     unlink(path, *args, **kwargs)
 os.fsync, os.unlink = interrupt, clear
-args = argparse.Namespace(feature=feature, approved=sys.argv[3])
+args = argparse.Namespace(feature=feature, approved=sys.argv[3], authorized=True)
 def authorized(target, digest):
     if stop == "revoked" and (feature / "issues/1-switch.md").exists():
         return False
-    return sys.argv[5] == 'True' and target == feature and digest == args.approved
-print(json.dumps(execute(args, authorize=authorized)))
+    return target == feature and digest == args.approved
+print(json.dumps(execute(args, authorize=authorized if stop == "revoked" else None)))
 """
         return subprocess.run([sys.executable, "-B", "-c", script, SKILL, self.feature,
-                               approval, stop, str(granted)], input=json.dumps(data),
+                               approval, stop], input=json.dumps(data), env=dict(os.environ, SDD_TOKEN=token),
                               text=True, capture_output=True)
 
     def test_replaced_issues_after_check_keeps_pending_without_redirect(self):
@@ -699,7 +709,20 @@ print(json.dumps(execute(args, authorize=authorized)))
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("发布目录", result.stderr)
 
+    def test_business_requires_owner_for_active_claim(self):
+        self.assertEqual(self.publish([self.migration()]).returncode, 0)
+        first = self.feature / "issues/01-switch.md"
+        claim = dict(run="r", worker="worker", base="abc", workspace=str(self.feature),
+                     started_at="now", signature="a" * 64, requirements_digest="b" * 64)
+        first.write_text(first.read_text().replace(
+            "status: pending", "status: claimed\nclaim: " + json.dumps(claim)))
+        batch = self.business()
+        result = self.run_plan(batch, "--approved", self.digest(batch), "--authorized")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(list(first.parent.iterdir()), [first])
+
     def test_business_interrupt_and_replay(self):
+        from execution.test_ownership import version
         from scripts.lib.publish import require_complete
 
         for stop, count in [("02-switch.md", 0), ("03-switch.md", 1), ("clear", 2)]:
@@ -708,16 +731,18 @@ print(json.dumps(execute(args, authorize=authorized)))
                 self.feature.mkdir()
                 self.assertEqual(self.publish([self.migration()]).returncode, 0)
                 first = self.feature / "issues/01-switch.md"
-                claim = dict(run="r", worker="worker", base="abc", workspace=str(self.feature),
-                             started_at="now", signature="a" * 64, requirements_digest="b" * 64)
-                first.write_text(first.read_text().replace(
-                    "status: pending", "status: claimed\nclaim: " + json.dumps(claim)))
+                cli = [sys.executable, "-B", SKILL / "scripts/sdd.py"]
+                token = json.loads(subprocess.check_output(
+                    [*cli, "acquire", self.feature, "--workspace", self.feature, "--run", "r"]))["token"]
+                subprocess.check_output(
+                    [*cli, "claim", self.feature, "01", "--worker", "w", "--base", "abc", *version(first)],
+                    env=dict(os.environ, SDD_TOKEN=token))
                 batch = self.business()
                 for row, key in zip(batch["tickets"], ("02", "03")):
                     row["id"] = key
                 batch["tickets"][0]["blocked_by"] = ["03"]
                 digest = self.digest(batch)
-                interrupted = self.candidate(batch, digest, stop)
+                interrupted = self.candidate(batch, digest, stop, token=token)
                 self.assertEqual(interrupted.returncode, 77, interrupted.stderr)
                 marker = self.feature / ".publish-pending.json"
                 saved = json.loads(marker.read_bytes())
@@ -728,11 +753,13 @@ print(json.dumps(execute(args, authorize=authorized)))
                 issues = self.feature / "issues"
                 existing = {p: p.stat().st_mtime_ns for p in issues.glob("*.md")}
                 self.assertEqual(len(existing), count + 1)
-                self.assertNotEqual(self.candidate(batch, digest, granted=False).returncode, 0)
+                approved = ("--approved", digest, "--authorized")
+                self.assertNotEqual(self.run_plan(batch, *approved, token="wrong").returncode, 0)
+                self.assertNotEqual(self.run_plan(batch, "--approved", digest, token=token).returncode, 0)
                 self.assertTrue(marker.exists())
                 self.assertEqual(existing.keys(), set(issues.glob("*.md")))
                 for attempt in range(2):
-                    result = self.candidate(saved["input"], digest)
+                    result = self.run_plan(saved["input"], *approved, token=token)
                     self.assertEqual(result.returncode, 0, result.stderr)
                     self.assertEqual(json.loads(result.stdout)["statuses"]["01"], "claimed")
                     self.assertEqual(json.loads(result.stdout)["written"], attempt == 0 and count < 2)
