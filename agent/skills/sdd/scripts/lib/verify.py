@@ -122,7 +122,12 @@ from agent.dev.testing.regression import Gate
 
 method, options = json.load(sys.stdin)
 gate = Gate(Path.cwd())
-print(json.dumps(getattr(gate, method)(**options)))
+result = getattr(gate, method)(**options)
+if method == "inspect" and "plan" in result["inputs"]:
+    # Preserve the actual R03 plans for read-only replay, including partial targets.
+    result["suite_plans"] = {name: gate._plans[name, result["baseline"]]
+                             for name in ("full", "integration")}
+print(json.dumps(result))
 """
 
 
@@ -130,6 +135,10 @@ def run(root, out, command, payload=None):
     if not stable(root, out["candidate"]):
         raise ValueError("候选已变化")
     env = {k: v for k, v in os.environ.items() if not k.startswith(("SDD_", "GIT_"))}
+    # Only R03's external sample selectors may cross the SDD boundary.
+    for key in ("SDD_UPSTREAM_ROOT", "SDD_I05_CANDIDATE", "SDD_I05_LEGACY"):
+        if key in os.environ:
+            env[key] = os.environ[key]
     env["AGENT_RELEASE_JOBS"] = str(out["jobs"])
     proc = subprocess.run(command, cwd=root, env=env, text=True, capture_output=True,
                           input=json.dumps(payload))
@@ -266,6 +275,8 @@ def execute(root, out, state, options):
             not complete_round(final) or any(final[key] != state[key]
                                              for key in ("round_id", "full", "integration")))):
         raise ValueError("验证输入或回执已变化")
+    if "suite_plans" in final:
+        out["suite_plans"] = final["suite_plans"]
     out["regression_ready"] = full and bool(complete_round(final))
     out["gaps"].extend(out["pending"])
 
