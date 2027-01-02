@@ -12,7 +12,7 @@ class Retention(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
-        self.project = Path(folder.name)
+        self.project = Path(folder.name).resolve()
         self.db = self.project / "events.db"
         self.config = self.project / ".sdd/config.yaml"
         self.config.parent.mkdir()
