@@ -203,7 +203,7 @@ def replace(root, relative, expected, content):
         return actual
 
 
-def _move(fd, source, target, *, swap):
+def _move(fd, source, target, *, swap, guard=None):
     import ctypes
     import sys
 
@@ -218,7 +218,11 @@ def _move(fd, source, target, *, swap):
         move = None
     if move is None:
         raise NotImplementedError("atomic publication unavailable")
-    if move(fd, os.fsencode(source), fd, os.fsencode(target), flags):
+    args = fd, os.fsencode(source), fd, os.fsencode(target), flags
+    # Native exchange cannot condition the swap on inode identity.
+    if guard is not None:
+        guard()
+    if move(*args):
         code = ctypes.get_errno()
         raise OSError(code, os.strerror(code), target)
 
@@ -302,6 +306,35 @@ def _publish(root, relative, expected, content, lock):
             if inspect(leaf) != wanted:
                 raise Conflict(leaf)
 
+        def discard(wanted):
+            # Never unlink a public recovery name. Recheck what actually moved
+            # inside a private directory pinned by fd before removing it.
+            nonlocal recovery
+            stage = ".discard-" + secrets.token_hex(16)
+            os.mkdir(stage, 0o700, dir_fd=fd)
+            private = os.open(stage, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW,
+                              dir_fd=fd)
+            try:
+                directory = os.fstat(private)
+                if directory.st_uid != os.geteuid() or directory.st_mode & 0o077:
+                    raise Conflict(stage)
+                entry = secrets.token_hex(16)
+                os.rename(temp, entry, src_dir_fd=fd, dst_dir_fd=private)
+                recovery = target.parent / stage / entry
+                state = _lookup(private, entry)
+                if state is None:
+                    raise Conflict(stage)
+                base, _, info = _read(private, entry, expected_state=state)
+                if Identity(info.st_dev, info.st_ino, *base) != wanted:
+                    raise Conflict(stage)
+                os.unlink(entry, dir_fd=private)
+                current = os.stat(stage, dir_fd=fd, follow_symlinks=False)
+                if not os.path.samestat(directory, current):
+                    raise Conflict(stage)
+                os.rmdir(stage, dir_fd=fd)
+            finally:
+                os.close(private)
+
         swap = expected is not None
         mode = 0o600
         if "\0" in name:
@@ -331,7 +364,7 @@ def _publish(root, relative, expected, content, lock):
         except (OSError, Conflict, NotImplementedError):
             try:
                 check(temp, candidate)
-                os.unlink(temp, dir_fd=fd)
+                discard(candidate)
             except Exception as error:
                 raise RecoveryRequired(target, recovery) from error
             raise
@@ -343,15 +376,18 @@ def _publish(root, relative, expected, content, lock):
             if displaced == expected:
                 check(name, candidate)
                 check(temp, expected)
-                os.unlink(temp, dir_fd=fd)
+                discard(expected)
                 return candidate
 
             # An unrelated inode at the recovery path is not proof of origin.
             if (displaced.device, displaced.inode) != (expected.device, expected.inode):
                 raise Conflict(temp)
-            check(temp, displaced)
-            check(name, candidate)
-            _move(fd, temp, name, swap=True)
+
+            def guard_restore():
+                check(temp, displaced)
+                check(name, candidate)
+
+            _move(fd, temp, name, swap=True, guard=guard_restore)
             check(name, displaced)
             check(temp, candidate)
         except Exception as error:

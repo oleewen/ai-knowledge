@@ -162,3 +162,46 @@ class PublishTests(TestCase):
             fs.create_exclusive(self.root, "file", b"new")
         self.assertFalse(self.path.exists())
         self.assertEqual(caught.exception.recovery.read_bytes(), b"foreign")
+
+    def test_cleanup_preserves_replaced_entry(self):
+        import os
+
+        old = self.original()
+        for swap in (False, True):
+            other = self.root / "other"
+            other.write_bytes(b"foreign")
+
+            def inject(operation):
+                def run(source, *args, **kwargs):
+                    if str(source).startswith(".publish-") and other.exists():
+                        other.replace(self.root / source)
+                    return operation(source, *args, **kwargs)
+                return run
+
+            with self.subTest(swap=swap), patch.object(os, "unlink", inject(os.unlink)), \
+                    patch.object(os, "rename", inject(os.rename)):
+                with self.assertRaises(fs.RecoveryRequired) as caught:
+                    if swap:
+                        fs.exchange(self.root, "file", old, b"new")
+                    else:
+                        fs.create_exclusive(self.root, "file", b"new")
+                self.assertEqual(caught.exception.recovery.read_bytes(), b"foreign")
+                self.assertEqual(self.path.read_bytes(), b"new" if swap else b"old")
+
+    def test_target_replaced_at_rollback_entry_stays_in_place(self):
+        old = self.original()
+        other = self.root / "other"
+        other.write_bytes(b"later")
+        move = fs._move
+
+        def race(*args, **kwargs):
+            if self.path.read_bytes() == b"old":
+                self.path.write_bytes(b"foreign")
+            else:
+                other.replace(self.path)
+            return move(*args, **kwargs)
+
+        with patch.object(fs, "_move", race), self.assertRaises(fs.RecoveryRequired) as caught:
+            fs.exchange(self.root, "file", old, b"new")
+        self.assertEqual(self.path.read_bytes(), b"later")
+        self.assertEqual(caught.exception.recovery.read_bytes(), b"foreign")
