@@ -132,14 +132,23 @@ class Receipt(TinyCheckout, unittest.TestCase):
                 gate.recheck(evidence)
         self.assertEqual(counter.read_bytes(), before)
 
-    def test_preview_rejects_fifo_report_without_waiting_for_writer(self):
+    def test_preview_rejects_fifo_evidence_without_waiting_for_writer(self):
         gate = Gate(self.repo)
         state = gate.ensure()
-        report = gate.root / state["round_id"] / "integration/report.json"
-        report.rename(report.with_suffix(".original"))
-        os.mkfifo(report)
+        folder = gate.root / state["round_id"] / "integration"
         code = ("import json, sys; from agent.dev.testing.regression import Gate; "
                 "print(json.dumps(Gate(sys.argv[1]).preview()))")
-        result = subprocess.run([sys.executable, "-B", "-c", code, self.repo],
-                                check=True, capture_output=True, timeout=5)
-        self.assertEqual(json.loads(result.stdout)["missing"], ["integration"])
+        for name in ("suite.1", "exit-code", "results.tsv", "report.json"):
+            with self.subTest(name=name):
+                path = folder / name
+                original = path.with_name(name + ".original")
+                path.rename(original)
+                try:
+                    os.mkfifo(path)
+                    result = subprocess.run([sys.executable, "-B", "-c", code, self.repo],
+                                            check=True, capture_output=True, timeout=5)
+                    preview = json.loads(result.stdout)
+                    self.assertFalse(preview["ready"])
+                    self.assertEqual(preview["missing"], ["integration"])
+                finally:
+                    original.replace(path)

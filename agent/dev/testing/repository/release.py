@@ -11,9 +11,11 @@ import sys
 from pathlib import Path
 
 if __package__:
+    from ..receipt import read_evidence
     from ..reporting import log_result
 else:
     sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+    from dev.testing.receipt import read_evidence
     from dev.testing.reporting import log_result
 
 REQUIRED_CHECKS = ("full", "integration", "architecture", "install")
@@ -22,7 +24,7 @@ _OUTCOMES = frozenset({"PASS", "FAIL", "ERROR", "SKIP", "NOT_RUN"})
 
 def _report(path: Path):
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
+        data = json.loads(read_evidence(path).decode("utf-8"))
     except (OSError, ValueError):
         return None
     return data if isinstance(data, dict) else None
@@ -92,7 +94,7 @@ def _row_is_valid(row: dict, folder: Path, round_id: str, baseline: str) -> tupl
                 errors.append("artifacts 与 evidence 不一致")
             path = folder / artifact
             try:
-                data = path.read_bytes()
+                data = read_evidence(path)
             except (OSError, ValueError):
                 errors.append(f"证据产物不可读: {artifact}")
             else:
@@ -242,8 +244,8 @@ def validate_suite(folder, plan, round_id, baseline):
             return "ERROR", ["套件执行记录不符"]
         expected.append(f"{label}\t0\t{artifact}")
     try:
-        if ((folder / "exit-code").read_text().strip() != "0"
-                or (folder / "results.tsv").read_text().splitlines() != expected):
+        if (read_evidence(folder / "exit-code").decode("utf-8").strip() != "0"
+                or read_evidence(folder / "results.tsv").decode("utf-8").splitlines() != expected):
             return "ERROR", ["退出码或执行表不一致"]
     except (ValueError, OSError):
         return "ERROR", ["缺少执行表或退出码"]
