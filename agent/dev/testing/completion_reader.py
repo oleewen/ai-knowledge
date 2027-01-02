@@ -1,5 +1,6 @@
 """Trusted coordinator entry point. Run with -I -B from the candidate workspace."""
 import sys
+from importlib.machinery import all_suffixes
 from pathlib import Path
 
 
@@ -46,10 +47,16 @@ def main():
     # Namespace packages can be shadowed by a regular package on another import path.
     install = skill.parents[1]
     packages = {"scripts": skill, "dev": host, "modules": install}
+    module_names = {name + suffix for name in packages for suffix in all_suffixes()}
     for directory in set(packages.values()):
         for path in directory.iterdir():
-            name = path.name.split(".")[0]
-            if name in packages and (directory != packages[name] or path.name != name):
+            if path.name in packages and directory != packages[path.name]:
+                shadows = path.is_symlink() or path.is_dir()
+            elif path.name in module_names:
+                shadows = path.is_symlink() or path.is_file()
+            else:
+                continue
+            if shadows:
                 raise SystemExit(f"同名包遮蔽可信部署路径: {path}")
     for entry in (host / "dev/testing/regression.py", skill / "scripts/lib/cli.py",
                   skill / "scripts/lib/completion_host.py"):
