@@ -3,6 +3,7 @@ import hashlib
 import json
 import re
 
+VERSION = re.compile(r"v[0-9]+(?:\.[0-9]+)*")
 HEADING = "SDD 设计快照 v2"
 FIELDS = {"source", "version", "shared", "behaviors"}
 REQUIRED = {"目标", "需求", "接口变化", "数据变化", "共享约束", "前置", "验证预期"}
@@ -20,7 +21,7 @@ def validate(source):
             or not all(map(identifier, [source["source"], source["version"], *shared,
                                         *shared.values(), *behaviors]))):
         raise ValueError("业务快照来源、版本或引用无效")
-    if any(not re.fullmatch(r"v[0-9]+(?:\.[0-9]+)*", v) for v in shared.values()):
+    if any(not VERSION.fullmatch(v) for v in shared.values()):
         raise ValueError("共享约束版本未知，须明确数字修订版")
     for refs in behaviors.values():
         if (not isinstance(refs, list) or not refs or not all(map(identifier, refs))
@@ -56,11 +57,22 @@ def read(content, left, right, headings, visible):
             or tail != trailer(source, body[2:-2])):
         raise ValueError("业务快照或正文摘要不匹配")
     texts = {}
-    for key, version in source["shared"].items():
-        entries = [line.split(maxsplit=2) for line in shared if line.split()[:1] == [key]]
-        if len(entries) != 1 or len(entries[0]) < 3 or entries[0][1] != version:
-            raise ValueError(f"共享约束 {key} 正文缺失或版本冲突")
-        texts[key] = entries[0][2].rstrip()
+    declared = source["shared"]
+    for line in shared:
+        parts = line.split(maxsplit=2)
+        if not parts:
+            continue
+        key = parts[0]
+        if key not in declared:
+            if len(parts) >= 2 and VERSION.fullmatch(parts[1]):
+                raise ValueError(f"共享约束 {key} 未在快照声明")
+            continue
+        if key in texts or len(parts) != 3 or parts[1] != declared[key]:
+            raise ValueError(f"共享约束 {key} 正文重复、缺失或版本冲突")
+        texts[key] = parts[2].rstrip()
+    missing = declared.keys() - texts.keys()
+    if missing:
+        raise ValueError(f"共享约束 {sorted(missing)} 正文缺失")
     return source, texts
 
 
@@ -93,11 +105,11 @@ def _compatible(record, key, versions):
     designs = record.get("versions")
     decisions = record.get("decisions")
     if (not isinstance(pair, list) or len(pair) != 2 or not all(map(identifier, pair))
-            or set(pair) != versions.keys() or not isinstance(decisions, dict)
+            or not versions.keys() <= set(pair) or not isinstance(decisions, dict)
             or not isinstance(designs, list) or len(designs) != 2):
         return False
     for version, design in zip(pair, designs):
-        for issue, actual in versions[version].items():
+        for issue, actual in versions.get(version, {}).items():
             if actual != design:
                 return False
             if version == pair[0]:
@@ -119,18 +131,16 @@ def check_shared(feature, tickets):
             ref = (meta["source"], key, version)
             if known.setdefault(ref, text) != text:
                 raise ValueError(f"共享约束同版本正文冲突 {key} {version}")
-    revisions = None
+    revisions = _revisions(feature) if consumers else {}
     legacy = {}
     for (source, key), versions in consumers.items():
-        if len(versions) == 1:
-            continue
-        if revisions is None:
-            revisions = _revisions(feature)
         record = revisions.get((source, key))
+        if record is None and len(versions) == 1:
+            continue
         if not _compatible(record, key, versions):
             raise ValueError(f"共享约束 {key} 跨版本兼容性未核实")
         previous, current = record["shared"][key]
-        for issue in versions[previous]:
+        for issue in versions.get(previous, {}):
             legacy.setdefault(issue, {})[key] = (current, record["versions"][1])
     return legacy
 
