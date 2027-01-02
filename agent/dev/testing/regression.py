@@ -1,6 +1,7 @@
 """One content-bound Full + Integration round for CI and local operations."""
 from __future__ import annotations
 
+import argparse
 import fcntl
 import hashlib
 import importlib.metadata
@@ -76,11 +77,29 @@ class Gate:
         self._bound_plan = None
         self.runner = self.repo / "agent/dev/testing/run.sh"
 
-    def _run(self, name, *args, **extra):
+    def _environment(self, **extra):
         env = dict(os.environ, AGENT_REGRESSION_ACTIVE="1", **extra)
         env.setdefault("PYTHON", sys.executable)
         env.setdefault("TEST_PYTHON", sys.executable)
         env.pop("SUITE_TEST_ROOT", None)
+        return env
+
+    def preflight(self, base=None):
+        if os.getenv("AGENT_REGRESSION_ACTIVE"):
+            raise ValueError("禁止回归套件递归执行")
+        args = ["bash", self.runner, "--preflight"]
+        if base is not None:
+            args.extend(["--affected-base", base])
+        # Export the profile switch so profiles.sh can report its selection to Python.
+        result = subprocess.run(args, cwd=self.repo, text=True, capture_output=True,
+                                env=self._environment(REPOSITORY_PREFLIGHT="custom"))
+        if result.returncode:
+            raise ValueError(f"回归预检失败 {result.stderr}{result.stdout}".strip())
+        if result.stderr:
+            print(result.stderr, file=sys.stderr, end="")
+
+    def _run(self, name, *args, **extra):
+        env = self._environment(**extra)
         return subprocess.run(["bash", self.runner, *SUITES[name], *args], cwd=self.repo,
                               env=env, check=True, text=True, stdout=subprocess.PIPE).stdout
 
@@ -197,6 +216,7 @@ class Gate:
             return self._ensure_locked(baseline)
 
     def _ensure_locked(self, baseline):
+        self.preflight()
         state = self.preview()
         if ((baseline is not None and baseline != state["baseline"])
                 or (self._bound_plan and self._bound_plan != state["inputs"]["plan"])):
@@ -246,4 +266,17 @@ class Gate:
 
 
 if __name__ == "__main__":
-    print(json.dumps(Gate(Path.cwd()).ensure()))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--preflight", action="store_true")
+    parser.add_argument("--affected-base")
+    args = parser.parse_args()
+    gate = Gate(Path.cwd())
+    if args.preflight:
+        try:
+            gate.preflight(args.affected_base)
+        except ValueError as error:
+            sys.exit(str(error))
+    elif args.affected_base is not None:
+        parser.error("--affected-base requires --preflight")
+    else:
+        print(json.dumps(gate.ensure()))

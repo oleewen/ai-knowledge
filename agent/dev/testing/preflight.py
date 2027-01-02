@@ -12,7 +12,7 @@ import unittest
 from case_runner import case_ids
 
 from affected import changed_files, dependency_identity, load_packages
-from discovery import discover, read_yaml
+from discovery import discover, read_regular, read_yaml
 
 
 def compare(stage, expected, actual):
@@ -45,17 +45,6 @@ def required(root):
             for entry in entries:
                 key = f"{tree[:-1]}:{meta['name']}:{entry['id']}"
                 yield key, "explicit" not in entry.get("tags", [])
-
-
-def read_regular(path):
-    fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW)
-    try:
-        if not stat.S_ISREG(os.fstat(fd).st_mode):
-            raise ValueError(f"{path}: expected regular file")
-        with os.fdopen(fd, closefd=False) as stream:
-            return stream.read()
-    finally:
-        os.close(fd)
 
 
 def verify_cases(root, packages, labels, logs, plan_only):
@@ -170,10 +159,15 @@ def main():
                     if not stat.S_ISREG(entry.lstat().st_mode):
                         raise ValueError(f"{entry}: expected regular file")
         compare("received", rows, received)
-    if args.project and "skill:sdd:sdd" not in labels:
+    # Reduced checkouts supply their own profile without the repository switch.
+    # Still reconcile every suite and managed case in their Full plan.
+    reduced = (args.project and os.getenv("REPOSITORY_PREFLIGHT") == "custom"
+               and not (root / "agent/dev/architecture").exists()
+               and not (root / "agent/skills/sdd").exists())
+    if args.project and not reduced and "skill:sdd:sdd" not in labels:
         raise ValueError("agent/skills/sdd/tests/suites.yaml: missing skill:sdd:sdd")
     verify_cases(root, packages, labels, args.received, args.plan_only)
-    if args.consumers:
+    if args.consumers and not reduced:
         consumers(root, args.base)
 
 

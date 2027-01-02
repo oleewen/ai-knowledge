@@ -31,6 +31,14 @@ class Coverage(unittest.TestCase):
         else:
             self.assertEqual(run.returncode, 0, run.stderr)
 
+    def test_registration_fifo_is_rejected_without_waiting_for_a_writer(self):
+        package = self.root / "agent/skills/other"
+        package.mkdir()
+        os.mkfifo(package / "manifest.yaml")
+        self.check(error="manifest.yaml: expected regular file")
+        os.mkfifo(self.tests / "suites.yaml")
+        self.check(error="suites.yaml: expected regular file")
+
     def test_full_rejects_replacement_duplicate_and_missing_suite(self):
         for plan in ("demo skill:other:demo\n", self.plan * 2, ""):
             self.plan = plan
