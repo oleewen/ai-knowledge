@@ -152,6 +152,28 @@ class QueryTests(IsolatedGitTestCase):
         self.assertEqual(getattr(error.exception, "after"), ("topic", head))
         self.assertEqual(getattr(error.exception, "status"), b"")
 
+    def test_dirty_after_initial_head_query_blocks_branch_command(self):
+        head = self.commit()
+        real_run = subprocess.run
+        pending = self.root / "pending"
+        writes = []
+
+        def dirty_after_query(argv, **kwargs):
+            if "branch" in argv:
+                writes.append(argv)
+            result = real_run(argv, **kwargs)
+            if "HEAD^{commit}" in argv and not pending.exists():
+                pending.write_bytes(b"local")
+            return result
+
+        with patch("subprocess.run", side_effect=dirty_after_query):
+            with self.assertRaisesRegex(ValueError, "dirty worktree"):
+                git.create_branch(self.root, "late", branch="main", expected=head)
+        self.assertEqual(writes, [])
+        self.assertEqual(pending.read_bytes(), b"local")
+        self.assertEqual(git.resolve_commit(self.root), head)
+        self.assertIsNone(git.resolve_commit(self.root, "late"))
+
     def test_drift_after_head_query_stops_creation(self):
         head = self.commit()
         real_run = subprocess.run

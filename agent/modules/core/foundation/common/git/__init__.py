@@ -140,8 +140,9 @@ def _check(repository, branch, expected):
 def _write(repository, before, *args, ref=None, removal=None):
     if ref is not None:
         _verify_ref(repository, *ref)
-    if _identity(repository) != before:
-        raise ValueError("HEAD changed before write")
+    # Separate Git processes cannot atomically guard the write syscall.
+    # Concurrent changes after each observation can still race the write.
+    _check(repository, *before)
     if removal is not None:
         _check(*removal)
     try:
