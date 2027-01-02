@@ -147,6 +147,37 @@ class Review(unittest.TestCase):
         self.assertTrue(runs.exists())
         self.assertEqual(result["reviews"]["regular"], "pending")
 
+    def test_high_risk_review_rejects_untrusted_missing_or_stale_evidence(self):
+        runs = self.repo.project()
+        head = self.repo.data["candidate"]
+        plan = self.plan(head)
+        data = dict(self.repo.data, integrated={"1": self.repo.d, "2": head},
+                    scope={"申请": "1", "审核": "2"})
+        reports = self.reports(plan, head)
+
+        def blocked(inputs, reason):
+            result = self.verify(inputs, plan, reports)
+            self.assertFalse(result["ok"], result)
+            self.assertIn(reason, result["gaps"])
+            self.assertFalse(runs.exists())
+
+        behavior = reports["overall"][1]
+        reviewer = behavior["reviewer"]
+        behavior["reviewer"] = "dev"
+        blocked(data, "overall 审查身份、依据或覆盖不符")
+        behavior["reviewer"] = reviewer
+
+        second = reports.pop("2")
+        blocked(data, "须先通过高风险审查并解除阻断")
+        reports["2"] = second
+
+        changed = self.repo.commit("fix")
+        current = dict(data, candidate=changed)
+        blocked(current, "overall 审查身份、依据或覆盖不符")
+        result = self.verify(current, plan, self.reports(plan, changed))
+        self.assertTrue(result["ok"], result)
+        self.assertTrue(runs.exists())
+
     def test_reuse_only_unchanged_units_after_fix(self):
         self.repo.project()
         old = self.repo.data["candidate"]
