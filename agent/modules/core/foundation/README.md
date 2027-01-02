@@ -1,20 +1,20 @@
 # Foundation 通用与 Agent 基础
 
-> **定位**：本文是 Core / Foundation 模块组的目标态入口，面向需要复用文件、进程、日志、Git 或 Markdown 能力的包作者，以及需要工作区、配置、资源与统一 CLI 的 Agent 维护者。当前工作树尚未按本文拆分 9 个独立包；正文只描述最终设计，未落地路径仅以文本和代码字体呈现，不伪造可点击入口。
+> **定位**：本文是 Core / Foundation 模块组的目标态入口，面向需要复用文件、进程、日志、Git、Markdown 或 YAML 能力的包作者，以及需要工作区、配置、资源与统一 CLI 的 Agent 维护者。正文只描述最终设计，未落地路径仅以文本和代码字体呈现，不伪造可点击入口。
 
-本组共 **9 个独立发布单元**：`common/` 下 5 个通用基础包，`agent/` 下 4 个 Agent 基础包。`foundation/`、`common/`、`agent/` 仅作导航，不计入包数量，也不独立发布。总体依赖关系见 [Agent 模块化架构设计](../../../DESIGN.md)，Markdown 文档分类与标题约定见 [Markdown 文档规范](../writing/contracts/documents/markdown.md)。
+本组共 **10 个独立发布单元**：`common/` 下 6 个通用基础包，`agent/` 下 4 个 Agent 基础包。`foundation/`、`common/`、`agent/` 仅作导航，不计入包数量，也不独立发布。总体依赖关系见 [Agent 模块化架构设计](../../../DESIGN.md)，Markdown 文档分类与标题约定见 [Markdown 文档规范](../writing/contracts/documents/markdown.md)。
 
 ## 目标与不可越过的边界
 
-- **通用能力可独立使用**：`common/{runtime,filesystem,logging,git,markdown}` 不依赖 Agent 工作区、配置、资源或 CLI，可在没有 Agent 安装树的普通工程中直接调用公开接口。
+- **通用能力可独立使用**：`common/{runtime,filesystem,logging,git,markdown,yaml}` 不依赖 Agent 工作区、配置、资源或 CLI，可在没有 Agent 安装树的普通工程中直接调用公开接口。
 - **Agent 基础按需组合**：消费方只安装并声明实际使用的 `agent/{workspace,config,resources,cli}` 包，不因同属 Foundation 而默认安装整组。
 - **仅消费公开契约**：跨包调用只能经过目标包的公开导出、公开资源或 CLI 入口。私有目录、内部辅助函数、构建脚本和 `agent/dev/` 不构成公开接口。
-- **单向依赖且无环**：`workspace.runtime_scripts` 另需兼容库 `scripts/lib` 的 `docs_core`。九包内部固定运行依赖只有 `git → runtime`，`workspace → filesystem, config`，`config → filesystem`，`resources → filesystem`。通用基础不得反向依赖 Agent 基础；Foundation 不得反向依赖 Federation，也不解析联邦清单。
+- **单向依赖且无环**：`workspace.runtime_scripts` 另需兼容库 `scripts/lib` 的 `docs_core`。十包内部固定运行依赖只有 `git → runtime`，`workspace → filesystem, config`，`config → filesystem`，`resources → filesystem`。通用基础不得反向依赖 Agent 基础；Foundation 不得反向依赖 Federation，也不解析联邦清单。
 - **版本分别管理**：包版本、清单格式、公开契约版本和数据格式版本独立演进。任一方变化都要判定消费者兼容性，不能因同处 Foundation 而捆绑升级。
 
 ## 带逐项职责注释的目标目录树
 
-以下为**最终目标态，未在当前工作树落地**。每个叶子包均独立发布；树中的 `README.md` 只说明本包边界、公开契约、使用与升级验收，不复制其他包规则。
+以下展示目标结构，实际发布内容以各包清单为准。每个叶子包均独立发布；树中的 `README.md` 只说明本包边界、公开契约、使用与升级验收，不复制其他包规则。
 
 ```text
 agent/modules/core/foundation/                      # Foundation 导航目录（不计数）
@@ -44,12 +44,17 @@ agent/modules/core/foundation/                      # Foundation 导航目录（
 │   │   ├── contracts/                              # 仓库状态、差异、分支/提交操作与错误契约
 │   │   ├── src/                                    # Git 操作实现（非公开入口）
 │   │   └── tests/                                  # 临时仓库、脏树、非交互、离线与失败回归
-│   └── markdown/
-│       ├── README.md                               # 语法结构、有效正文区域与章节边界边界
-│       ├── manifest.yaml                           # 包身份、版本、公开能力与导出
-│       ├── contracts/                              # 语法节点、字节区间、章节边界与诊断契约
-│       ├── src/                                    # 解析实现（非公开入口）
-│       └── tests/                                  # frontmatter、围栏代码、嵌套结构、偏移与回归
+│   ├── markdown/
+│   │   ├── README.md                               # 语法结构、有效正文区域与章节边界边界
+│   │   ├── manifest.yaml                           # 包身份、版本、公开能力与导出
+│   │   ├── contracts/                              # 语法节点、字节区间、章节边界与诊断契约
+│   │   ├── src/                                    # 解析实现（非公开入口）
+│   │   └── tests/                                  # frontmatter、围栏代码、嵌套结构、偏移与回归
+│   └── yaml/
+│       ├── README.md                               # 运行前提与调用约定
+│       ├── manifest.yaml                           # 包版本与契约
+│       ├── __init__.py                             # loads、dumps、YamlError
+│       └── tests/                                  # 读写与隔离安装
 └── agent/                                          # Agent 基础导航（不计数）
     ├── workspace/
     │   ├── README.md                               # 工作区发现、上下文与定位优先级边界
@@ -85,7 +90,7 @@ agent/modules/core/foundation/                      # Foundation 导航目录（
         └── tests/                                  # 发现、重名、缺能力、路由、参数、输出与调用回归
 ```
 
-## 5 个通用基础包的边界与独立升级条件
+## 6 个通用基础包的边界与独立升级条件
 
 | 包 | 负责 | 公开输入 → 输出 | 不负责 | 独立升级条件 |
 | --- | --- | --- | --- | --- |
@@ -94,6 +99,7 @@ agent/modules/core/foundation/                      # Foundation 导航目录（
 | `common/logging` | 日志记录、严重级别、输出流选择、结构化与人类可读呈现 | 消息、级别、上下文、目标流 → 确定性输出记录或输出失败 | 不做日志即审计，不承担授权，不解释领域诊断码，不替代调用方退出策略 | 记录字段、流语义、格式稳定性或脱敏规则变化须升级契约；验证 stdout/stderr 分离、顺序、编码、不可写流和敏感字段；不得依赖 Agent 基础 |
 | `common/git` | 仓库状态/差异查询与受控的 Git 操作，统一非交互、错误与结果结构 | 仓库根、操作参数 → 状态、差异、操作结果或明确 Git 错误 | 不维护审批策略、提交规范、发布 Tag 规则或远程授权；不隐式推送 | 直接运行依赖仅为 `runtime`；Git 命令参数、环境或错误语义变化须在公开契约和兼容范围中体现；验证临时仓库、脏工作树、非交互、离线与失败不改写状态 |
 | `common/markdown` | Markdown 语法结构、frontmatter 与代码区排除、有效正文字节区间、章节边界与解析诊断 | 原始字节、方言/选项 → 结构节点、正文区间、章节边界、安全写入位置与诊断 | 不决定文档 A/B/C 分类、不选择文风、不修改正文、不裁定受管区块归属，不解析业务索引 | 偏移语义、边界规则、方言或诊断变化须版本化；新增语法以可选能力演进，默认解析保持原契约；验证 CRLF/BOM、围栏代码、引用/列表嵌套、未闭合围栏、偏移与失败不改写 |
+| [common/yaml](common/yaml/README.md) | 安全读写单文档 | UTF-8 字节或文本与 Python 数据互转 | 字段、权限与原文摘要由调用方校验 | 调用时需要 PyYAML>=6,<7，验证重键、合并、输出顺序和历史字节 |
 
 ## 4 个 Agent 基础包的边界与独立升级条件
 
@@ -108,17 +114,18 @@ agent/modules/core/foundation/                      # Foundation 导航目录（
 
 `●` 表示目标态固定直接运行依赖；空格表示不得静态调用，确有实际调用时必须先补充公开契约与直接依赖声明。箭头从消费方指向提供方。
 
-| 消费方 \ 提供方 | runtime | filesystem | logging | git | markdown | workspace | config | resources | cli |
-| --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `common/runtime` | — |  |  |  |  |  |  |  |  |
-| `common/filesystem` |  | — |  |  |  |  |  |  |  |
-| `common/logging` |  |  | — |  |  |  |  |  |  |
-| `common/git` | ● |  |  | — |  |  |  |  |  |
-| `common/markdown` |  |  |  |  | — |  |  |  |  |
-| `agent/workspace` |  | ● |  |  |  | — | ● |  |  |
-| `agent/config` |  | ● |  |  |  |  | — |  |  |
-| `agent/resources` |  | ● |  |  |  |  |  | — |  |
-| `agent/cli` |  |  |  |  |  |  |  |  | — |
+| 消费方 \ 提供方 | runtime | filesystem | logging | git | markdown | yaml | workspace | config | resources | cli |
+| --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `common/runtime` | — |  |  |  |  |  |  |  |  |  |
+| `common/filesystem` |  | — |  |  |  |  |  |  |  |  |
+| `common/logging` |  |  | — |  |  |  |  |  |  |  |
+| `common/git` | ● |  |  | — |  |  |  |  |  |  |
+| `common/markdown` |  |  |  |  | — |  |  |  |  |  |
+| `common/yaml` |  |  |  |  |  | — |  |  |  |  |
+| `agent/workspace` |  | ● |  |  |  |  | — | ● |  |  |
+| `agent/config` |  | ● |  |  |  |  |  | — |  |  |
+| `agent/resources` |  | ● |  |  |  |  |  |  | — |  |
+| `agent/cli` |  |  |  |  |  |  |  |  |  | — |
 
 - 通用基础 `common/` 可脱离 Agent 使用；其中固定包间依赖仅 `git → runtime`。
 - Agent 基础中 `workspace`、`config`、`resources` 依赖 `filesystem`，`workspace` 另依赖 `config`。

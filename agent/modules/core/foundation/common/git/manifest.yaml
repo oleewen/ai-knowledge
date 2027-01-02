@@ -1,6 +1,6 @@
 kind: module
 name: core/foundation/common/git
-version: 2026.1219.1
+version: 2027.0102.1
 dependencies:
   core/foundation/common/runtime: '[1.0.0, 2.0.0)'
 exports:
@@ -14,4 +14,4 @@ distribution:
   dev:
   - tests
 schema: 2
-contract: 1.0.0
+contract: 1.1.0
